@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Battle VFX preview</title>
+<style>
+  :root { --gold: #c9a24a; --ink: #e9e1c8; --bg: #14120e; --panel: #1f1b14; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.35 Georgia, serif; }
+  header { padding: 10px 12px 4px; }
+  h1 { font-size: 16px; margin: 0; color: var(--gold); letter-spacing: .04em; }
+  header p { margin: 4px 0 0; font-size: 12px; opacity: .75; }
+  #stage { position: relative; margin: 6px auto 0; max-width: 520px; }
+  canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; touch-action: manipulation; }
+  #banner { position: absolute; left: 6%; right: 6%; top: 8px; padding: 8px 12px; background: rgba(8, 8, 16, .72);
+            border: 1px solid var(--gold); border-radius: 3px; text-align: center; opacity: 0; transition: opacity .12s; pointer-events: none; }
+  #banner.on { opacity: 1; }
+  #banner b { display: block; color: #f3d98a; font-size: 15px; letter-spacing: .05em; }
+  #banner i { display: block; font-size: 13px; margin-top: 3px; opacity: .92; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 12px; max-width: 520px; margin: 0 auto; }
+  .row span.l { width: 100%; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--gold); opacity: .85; }
+  button { background: var(--panel); color: var(--ink); border: 1px solid #4a4030; border-radius: 3px; padding: 7px 10px; font: inherit; font-size: 13px; }
+  button.on { border-color: var(--gold); color: #f3d98a; background: #2c2618; }
+  #cast { width: 100%; padding: 11px; font-size: 15px; border-color: var(--gold); color: #f3d98a; }
+  #note { font-size: 12px; opacity: .7; padding: 4px 12px 16px; max-width: 520px; margin: 0 auto; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Battle VFX preview</h1>
+  <p>Dev page (not linked from the game). Phase A and B look test: charge circle, dim, banner, effect, white blinks, shake, number. Tap the board during a cast to skip to the impact.</p>
+</header>
+<div id="stage"><canvas id="cv"></canvas><div id="banner"><b id="bn"></b><i id="bi"></i></div></div>
+<div class="row" id="els"><span class="l">Element</span></div>
+<div class="row" id="roles"><span class="l">Kind of spell</span></div>
+<div class="row" id="opts"><span class="l">Options</span></div>
+<div class="row"><button id="cast">Cast</button></div>
+<div id="note">Units are stand-ins; the game draws its own sprites. Incantations are placeholders until phase D.</div>
+
+<script src="fx_index.js"></script>
+<script src="fx_sprites.js"></script>
+<script>
+(function () {
+  const ELS = ['fire', 'frost', 'lightning', 'holy', 'shadow', 'poison', 'nature', 'arcane', 'mind', 'spirit', 'song'];
+  const COL = { fire: '#ff7a33', frost: '#8fd8ff', lightning: '#ffe14d', holy: '#fff0a0', shadow: '#a064d8', nature: '#7cc480', poison: '#8bd04a', arcane: '#c28bff', mind: '#ff8fd0', spirit: '#9fe6e0', song: '#ffd27a' };
+  const ROLES = { hit: 'Single target', area: 'Splash', chain: 'Chain', line: 'Beam', ring: 'Ring (self)', heal: 'Heal', buff: 'Buff', shield: 'Shield', debuff: 'Debuff', drain: 'Drain', summon: 'Summon' };
+  const NAMES = { fire: 'Firebolt', frost: 'Frost', lightning: 'Lightning', holy: 'Smite', shadow: 'Soul Rend', poison: 'Blight', nature: 'Overgrowth', arcane: 'Arcane Blast', mind: 'Mind Spike', spirit: 'Spirit Mend', song: 'Grand Finale' };
+  const QUOTE = { // placeholders until phase D
+    fire: 'Ash of the first hearth, wake and take your due.', frost: 'Still the river, still the blood, still the breath.',
+    lightning: 'Sky, lend me your temper for a heartbeat.', holy: 'Let the light that judges find its mark.',
+    shadow: 'What the dark has lent, the dark takes back.', poison: 'Rot runs patient. Rot runs deep.',
+    nature: 'Root and thorn, remember the ground you broke.', arcane: 'Layer on layer, the weave pulls tight.',
+    mind: 'Hear me inside your own skull.', spirit: 'The old ones walk beside you. Stand.', song: 'Last verse, loudest chorus.' };
+  let el = 'fire', role = 'hit', charged = true, fast = false, banner = true, busy = false;
+
+  const cv = document.getElementById('cv'), g = cv.getContext('2d');
+  const W = 400, H = 470, TW = 56, TH = 28, N = 6, OX = W / 2, OY = 250, SC = 2;
+  const dpr = Math.min(3, window.devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr;
+  const proj = (x, y) => [OX + (x - y) * TW / 2, OY + (x + y) * TH / 2 - TH * 2.5];
+  const caster = { x: 1, y: 4, name: 'caster', ally: true }, foes = [{ x: 3, y: 1 }, { x: 4, y: 1 }, { x: 3, y: 0 }];
+  const ally = { x: 2, y: 3, ally: true };
+  const units = [caster, ally, ...foes];
+
+  let dim = 0, dimTo = 0, shake = 0, shakeT = 0, nums = [], speed = 1;
+  function targetsFor(r) {
+    if (['heal', 'buff', 'shield'].includes(r)) return [ally];
+    if (r === 'area' || r === 'chain' || r === 'line') return foes;
+    if (r === 'ring') return [ally, foes[0]].filter(u => Math.abs(u.x - caster.x) + Math.abs(u.y - caster.y) <= 4);
+    if (r === 'summon') return [];
+    return [foes[0]];
+  }
+
+  function drawUnit(u, t) {
+    const [px, py] = proj(u.x, u.y), bob = Math.sin(t / 260 + u.x) * 1.2;
+    const charging = u === caster && u.charge;
+    const lift = charging ? Math.sin(t / 120) * 1.5 - 2 : bob;
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(px, py, 15, 7, 0, 0, 7); g.fill();
+    const body = u.ally ? '#3d63c9' : '#b83a3a', rim = u.ally ? '#9fb8ff' : '#ffb0a0';
+    const flash = u.blink && t < u.blink.until && Math.floor((t - u.blink.t0) / 60) % 2 === 0;
+    g.fillStyle = flash ? '#fff' : body; g.strokeStyle = flash ? '#fff' : rim; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(px - 11, py - 4 + lift); g.lineTo(px - 8, py - 34 + lift); g.lineTo(px + 8, py - 34 + lift); g.lineTo(px + 11, py - 4 + lift); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.arc(px, py - 42 + lift, 8, 0, 7); g.fillStyle = flash ? '#fff' : '#e8c9a0'; g.fill(); g.stroke();
+    if (charging) { g.strokeStyle = flash ? '#fff' : rim; g.beginPath(); g.moveTo(px + 9, py - 30 + lift); g.lineTo(px + 16, py - 44 + lift); g.stroke(); }
+  }
+  function drawBoard() {
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const [px, py] = proj(x, y), d = (x + y) % 2;
+      g.beginPath(); g.moveTo(px, py - TH / 2); g.lineTo(px + TW / 2, py); g.lineTo(px, py + TH / 2); g.lineTo(px - TW / 2, py); g.closePath();
+      g.fillStyle = d ? '#4e6b3a' : '#587a40'; g.fill(); g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1; g.stroke();
+      g.fillStyle = '#3a2a1c'; g.beginPath(); g.moveTo(px - TW / 2, py); g.lineTo(px, py + TH / 2); g.lineTo(px, py + TH / 2 + 8); g.lineTo(px - TW / 2, py + 8); g.closePath();
+      if (y === N - 1) g.fill();
+      g.beginPath(); g.moveTo(px + TW / 2, py); g.lineTo(px, py + TH / 2); g.lineTo(px, py + TH / 2 + 8); g.lineTo(px + TW / 2, py + 8); g.closePath();
+      if (x === N - 1) { g.fillStyle = '#2d2016'; g.fill(); }
+    }
+  }
+  let lit = [];
+  function frame() {
+    const t = performance.now();
+    dim += (dimTo - dim) * 0.18;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    let sx = 0, sy = 0;
+    if (t < shakeT) { const k = (shakeT - t) / 260; sx = (Math.random() - .5) * shake * k; sy = (Math.random() - .5) * shake * k; }
+    g.translate(sx, sy);
+    drawBoard();
+    const order = units.slice().sort((a, b) => (a.x + a.y) - (b.x + b.y));
+    for (const u of order) drawUnit(u, t);
+    if (dim > 0.01) { // dim the board, then redraw the lit units on top
+      g.fillStyle = 'rgba(4,4,12,' + (dim * 0.45).toFixed(3) + ')'; g.fillRect(-10, -10, W + 20, H + 20);
+      for (const u of order) if (lit.includes(u)) drawUnit(u, t);
+    }
+    FXS.draw(g, t);
+    for (let i = nums.length - 1; i >= 0; i--) {
+      const n = nums[i], k = (t - n.t0) / 900; if (k >= 1) { nums.splice(i, 1); continue; }
+      const [px, py] = proj(n.u.x, n.u.y), up = Math.min(1, k * 4) * 18;
+      g.font = 'bold 18px Georgia'; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = '#000'; g.globalAlpha = k > .7 ? (1 - k) / .3 : 1;
+      g.strokeText(n.s, px, py - 54 - up); g.fillStyle = n.c; g.fillText(n.s, px, py - 54 - up); g.globalAlpha = 1;
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  const sleep = ms => new Promise(r => setTimeout(r, ms / speed));
+  const atTile = u => proj(u.x, u.y);
+  function hitFx(u, isHeal) {
+    if (!isHeal) { u.blink = { t0: performance.now(), until: performance.now() + 240 }; }
+    nums.push({ u, t0: performance.now(), s: isHeal ? '+18' : String(8 + Math.floor(Math.random() * 9)), c: isHeal ? '#7dff9a' : '#fff' });
+  }
+  function bigShake(px) { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) { shake = px; shakeT = performance.now() + 260; } }
+  function play(key, u, o) {
+    o = o || {}; const [px, py] = u.px ? [u.px, u.py] : atTile(u);
+    return new Promise(res => FXS.play(key, [px, py], { scale: SC, speed, flip: o.flip, onImpact: () => { if (o.onImpact) o.onImpact(); res(); } }));
+  }
+  const pick = r => FXS.pick(el, r);
+
+  async function cast() {
+    if (busy) return; busy = true; speed = fast ? 1 / 0.6 : 1;
+    const r = role, T = targetsFor(r), heal = ['heal', 'buff', 'shield'].includes(r);
+    FXS.preload(['circle', 'cast', 'hit', 'area', 'ring', 'line', 'heal', 'buff', 'shield', 'debuff', 'drain', 'summon', 'spark'].map(pick));
+    // 1. charge: circle under the caster, wind-up at the hand
+    caster.charge = true;
+    const [cx, cy] = atTile(caster);
+    const circ = FXS.charge(pick('circle'), [cx, cy + 2], { scale: SC, speed });
+    await sleep(charged ? 1100 : 420);
+    // 2. dim and light the caster and targets
+    lit = [caster, ...T]; dimTo = 1;
+    // 3. banner
+    const bn = document.getElementById('banner');
+    if (banner) {
+      document.getElementById('bn').textContent = NAMES[el];
+      document.getElementById('bi').textContent = charged ? QUOTE[el] : '';
+      bn.classList.add('on');
+    }
+    await play(pick('cast'), { px: cx + 6, py: cy - 26 });
+    await sleep(banner ? (charged ? 650 : 250) : 120);
+    bn.classList.remove('on');
+    FXS.release(circ); caster.charge = false;
+    // 4. effect and hit
+    const big = charged;
+    const flip = T[0] && atTile(T[0])[0] < cx;
+    if (r === 'hit' || r === 'debuff' || r === 'drain') {
+      await play(pick(r === 'hit' ? 'hit' : r), T[0], { flip: r === 'hit' ? flip : false, onImpact: () => { hitFx(T[0]); if (big) bigShake(6); } });
+      if (r === 'drain') play(pick('heal'), caster, { onImpact: () => hitFx(caster, true) });
+    } else if (r === 'area') {
+      await play(pick('area'), T[0], { onImpact: () => { if (big) bigShake(7); T.forEach(u => { hitFx(u); if (u !== T[0]) play(pick('spark'), { px: atTile(u)[0], py: atTile(u)[1] - 20 }); }); } });
+    } else if (r === 'chain') {
+      for (const u of T) { await play(pick('hit'), u, { onImpact: () => { hitFx(u); bigShake(3); } }); await sleep(90); }
+    } else if (r === 'line') {
+      const [tx, ty] = atTile(T[0]);
+      await play(pick('line'), { px: cx + (tx - cx) * 0.25, py: cy + (ty - cy) * 0.25 - 18 }, { flip, onImpact: () => { bigShake(5); T.forEach(hitFx); } });
+    } else if (r === 'ring') {
+      await play(pick('ring'), caster, { onImpact: () => { bigShake(5); T.filter(u => !u.ally).forEach(u => hitFx(u)); } });
+    } else if (r === 'summon') {
+      await play(pick('summon'), { px: atTile({ x: 2, y: 4 })[0], py: atTile({ x: 2, y: 4 })[1] });
+    } else {
+      await play(pick(r), T[0], { onImpact: () => hitFx(T[0], r === 'heal') });
+    }
+    await sleep(450);
+    // 5. cleanup
+    dimTo = 0; lit = []; busy = false; speed = 1;
+  }
+  cv.addEventListener('click', () => { if (busy) speed = 4; });
+
+  const mk = (row, label, on, fn) => { const b = document.createElement('button'); b.textContent = label; if (on) b.classList.add('on'); b.onclick = () => fn(b); document.getElementById(row).appendChild(b); return b; };
+  const radio = (row, b) => { document.querySelectorAll('#' + row + ' button').forEach(x => x.classList.remove('on')); b.classList.add('on'); };
+  for (const e of ELS) { const b = mk('els', e[0].toUpperCase() + e.slice(1), e === el, b => { el = e; radio('els', b); }); b.style.borderLeft = '4px solid ' + COL[e]; }
+  for (const [k, v] of Object.entries(ROLES)) mk('roles', v, k === role, b => { role = k; radio('roles', b); });
+  mk('opts', 'Charged spell', charged, b => { charged = !charged; b.classList.toggle('on', charged); });
+  mk('opts', 'Banner', banner, b => { banner = !banner; b.classList.toggle('on', banner); });
+  mk('opts', 'Fast', fast, b => { fast = !fast; b.classList.toggle('on', fast); });
+  document.getElementById('cast').onclick = cast;
+})();
+</script>
+</body>
+</html>

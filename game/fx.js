@@ -9,7 +9,9 @@
                                   FX.summon(x, y)
    Setup:  FX.init({ proj(x, y, lift) -> [px, py, R], footprint(u, A, tile) -> [[x,y]..], dist(a, b), host: element })
    Tuning: the STYLE tables below. ELEMENT colours come from ability tags; OVERRIDE changes one ability by id.
-   Setting: FX.level = 0 (off) | 1 (fast) | 2 (normal). Saved in localStorage when available. */
+   Setting: FX.level = 0 (off) | 1 (fast) | 2 (normal). Saved in localStorage when available.
+   Spells use sprite-sheet art when fx_sprites.js and fx_index.js are loaded (see spellFx below); everything else, and spells
+   if the art is missing, uses the drawn effects in this file. FX.settle() gives the ms left until the last spell's hit has played. */
 (function () {
   const ELEMENT = { fire: '#ff7a33', frost: '#8fd8ff', lightning: '#ffe14d', holy: '#fff0a0', shadow: '#a064d8', nature: '#7cc480', poison: '#8bd04a', arcane: '#c28bff', mind: '#ff8fd0', spirit: '#9fe6e0', bleed: '#d94141', song: '#ffd27a', physical: '#e9e4d3' };
   const ORDER = ['fire', 'frost', 'lightning', 'holy', 'shadow', 'poison', 'nature', 'arcane', 'mind', 'spirit', 'bleed', 'song', 'physical'];
@@ -25,6 +27,7 @@
   const FX = { level: 2, lag: 0 };
   try { const v = localStorage.getItem('fxlevel'); if (v !== null && +v >= 0 && +v <= 2) FX.level = +v; } catch (e) { }
   const sp = () => SPEED[FX.level] || 0;
+  const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
   function styleOf(id, A) {
     const o = OVERRIDE[id] || {}, tags = A.tags || [];
@@ -66,8 +69,10 @@
     list = list.filter(e => t < e.t0 + e.dur);
     for (const e of list) { if (t < e.t0) continue; const p = Math.min(1, (t - e.t0) / e.dur); g.save(); try { e.draw(g, p); } catch (err) { e.dur = 0; } g.restore(); }
     // shake
+    if (shake && calm()) shake = null; // reduced motion: no shaking
     if (shake) { const q = (t - shake.t0) / shake.dur; if (q >= 1) { host.style.transform = ''; shake = null; } else if (q >= 0) { const a = shake.amp * (1 - q); host.style.transform = `translate(${(Math.random() - .5) * 2 * a}px,${(Math.random() - .5) * 2 * a}px)`; } }
-    if (list.length || shake) raf = requestAnimationFrame(frame);
+    const sheets = window.FXS ? FXS.draw(g, t) : false;
+    if (list.length || shake || sheets) raf = requestAnimationFrame(frame);
     else { g.clearRect(0, 0, ov.width, ov.height); }
   }
   const pt = (x, y, lift) => ctx.proj(x, y, lift || 0);
@@ -214,23 +219,78 @@
     return ms * (sp() || 1);
   }
 
+  // ---------- sprite-sheet spell effects (fx_sprites.js, art in fx/) ----------
+  // Every spell plays its element's art at the target, anchored on the ground or at the body, at the units' pixel scale
+  // (unit frames are 32 px drawn R*1.7 wide). Returns the real ms until the main hit, or -1 to fall back to the drawn effects.
+  let settleAt = 0;
+  const sheetsOk = () => !!(window.FXS && window.FX_INDEX && Object.keys(window.FX_INDEX).length);
+  const fxScale = R => R * 1.7 / 32;
+  function sheetAt(key, x, y, o) { // o.at: real ms at which this effect's hit should land; o.flip; returns the real ms of its hit
+    const e = key && FXS.info(key); if (!e) return o && o.at || 0;
+    o = o || {}; const s = sp() || 1, hitIn = e.impact * s, delay = Math.max(0, (o.at || 0) - hitIn);
+    FXS.play(key, () => {
+      const [px, py, R] = e.ground ? pt(x, y, 0) : body(x, y);
+      if (!o.aim || !e.dir) return [px, py, fxScale(R)];
+      const [ax, ay] = body(o.aim.x, o.aim.y), dx = ax - px, dy = ay - py; // beams point at the target (mirrored when it is to the left)
+      return [px, py, fxScale(R), dx < 0 ? Math.atan2(dy, -dx) : Math.atan2(dy, dx)];
+    }, { flip: !!((o.flip || (o.aim && pt(o.aim.x, o.aim.y, 0)[0] < pt(x, y, 0)[0])) && e.dir), speed: 1 / s, delay });
+    kick(); return delay + hitIn;
+  }
+  function spellFx(u, id, A, aim, st) {
+    if (!sheetsOk() || !st.spell || A.k === 'trap') return -1;
+    const el = st.el === 'physical' ? 'arcane' : st.el, P = r => FXS.pick(el, r, id);
+    const leftward = pt(aim.x, aim.y, 0)[0] < pt(u.x, u.y, 0)[0] - 1; // target left of the caster on screen
+    let tiles = [[aim.x, aim.y]];
+    if (A.area && ctx.footprint) { try { tiles = ctx.footprint(u, A, aim) || tiles; } catch (e) { } }
+    const hostile = A.k === 'dmg' || A.k === 'debuff'; // sparks and hits only on the side the spell is for
+    const struck = tiles.filter(([x, y]) => { const v = ctx.unitOn ? ctx.unitOn(x, y) : (ctx.unitAt && ctx.unitAt(x, y) ? {} : null); return v && v !== u && (!v.team || (v.team !== u.team) === hostile); });
+    const each = (key, list, gap) => { let fl = 0; (list.length ? list : [[aim.x, aim.y]]).slice(0, 8).forEach(([x, y], i) => { const f = sheetAt(key, x, y, { at: i * gap, flip: leftward }); if (!i) fl = f; }); return fl; };
+    const sparks = (list, at, skip) => list.forEach(([x, y]) => { if (skip && x === skip.x && y === skip.y) return; sheetAt(P('spark'), x, y, { at }); });
+    let fl = 0;
+    if (A.k === 'self') fl = sheetAt(P('self'), u.x, u.y);
+    else if (A.k === 'heal') fl = each(P('heal'), A.area ? struck : [], 90);
+    else if (A.k === 'buff') fl = each(P(A.fx && A.fx.shield ? 'shield' : 'buff'), A.area ? struck : [], 90);
+    else if (A.k === 'debuff') fl = each(P('debuff'), A.area ? struck : [], 90);
+    else if (A.k === 'dmg') {
+      if (A.area === 'chain') { // the first target, then each other struck foe in turn
+        const d = (a, b) => ctx.dist({ x: a[0], y: a[1] }, b), order = struck.slice().sort((a, b) => d(a, aim) - d(b, aim));
+        fl = each(P('hit'), order, 150);
+      } else if (A.area === 'line') {
+        const k = P('line'), e = FXS.info(k);
+        fl = e && e.dir ? sheetAt(k, u.x, u.y, { aim }) : sheetAt(k, aim.x, aim.y); sparks(struck, fl);
+      } else if (A.area && (A.self || A.area === 'all' || A.area === 'ring')) {
+        fl = sheetAt(P('ring'), u.x, u.y); sparks(struck, fl);
+      } else if (A.area === 'splash') {
+        fl = sheetAt(P('area'), aim.x, aim.y); sparks(struck, fl, aim);
+      } else if (A.area) { // cones, stars, crosses, walls: a hit on each struck unit, nearest first
+        const d = (a) => ctx.dist({ x: a[0], y: a[1] }, aim), order = struck.slice().sort((a, b) => d(a) - d(b));
+        fl = order.length ? each(P('hit'), order, 70) : sheetAt(P('area'), aim.x, aim.y);
+      } else fl = sheetAt(P('hit'), aim.x, aim.y, { flip: leftward });
+      if (A.drain) sheetAt(P('drain'), u.x, u.y, { at: fl + T(200) });
+      if ((A.ct || 0) >= 60 && FX.level) { shake = { t0: now() + fl, dur: T(260), amp: 4 }; kick(); } // full-turn spells land hard
+    }
+    return fl;
+  }
+
   // ---------- public hooks ----------
-  FX.init = c => { ctx = c; };
-  FX.setLevel = n => { FX.level = n; try { localStorage.setItem('fxlevel', n); } catch (e) { } if (!n) { list = []; } };
+  FX.init = c => { ctx = c; if (window.FXS) FXS.preloadAll(); };
+  FX.setLevel = n => { FX.level = n; try { localStorage.setItem('fxlevel', n); } catch (e) { } if (!n) { list = []; if (window.FXS) FXS.clear(); } };
   FX.cycle = () => { FX.setLevel((FX.level + 1) % 3); return FX.label(); };
   FX.label = () => ['FX off', 'FX fast', 'FX'][FX.level];
   FX.busy = () => list.length > 0;
-  FX.clear = () => { list = []; if (host) host.style.transform = ''; shake = null; };
+  FX.clear = () => { list = []; if (window.FXS) FXS.clear(); settleAt = 0; if (host) host.style.transform = ''; shake = null; };
+  FX.settle = () => (sp() ? Math.max(0, settleAt - now()) : 0); // ms until the last spell's hit (plus a short tail) has played
 
   FX.cast = function (u, id, A, t, tile) {
     FX.lag = 0; if (!ctx || !sp() || !u) return 0;
     const st = styleOf(id, A), from = { x: u.x, y: u.y }; curEl = st.el;
     const aim = tile || (t ? { x: t.x, y: t.y } : A.self || A.k === 'self' ? from : null);
     if (!aim) return 0;
-    let fl = 0;
-    if (A.k === 'self') { ringPulse([u.x, u.y], st.col, true, 0); fl = 0; }
+    let fl = spellFx(u, id, A, aim, st);
+    if (fl >= 0) { settleAt = Math.max(settleAt, now() + fl + T(350)); }
+    else if (A.k === 'self') { fl = 0; ringPulse([u.x, u.y], st.col, true, 0); }
     else {
-      const far = aim.x !== from.x || aim.y !== from.y;
+      fl = 0; const far = aim.x !== from.x || aim.y !== from.y;
       if (far && st.proj !== 'none') fl = flight(st, from.x, from.y, aim.x, aim.y, 0);
       else if (far && A.k !== 'dmg') fl = flight({ ...st, proj: 'orb' }, from.x, from.y, aim.x, aim.y, 0); // heals and buffs always travel
       if (A.k === 'dmg' || A.k === 'debuff') {
@@ -357,6 +417,7 @@
   };
   FX.summon = function (x, y) {
     if (!ctx || !sp()) return;
+    if (sheetsOk() && FXS.pick('default', 'summon')) { const f = sheetAt(FXS.pick('default', 'summon'), x, y); settleAt = Math.max(settleAt, now() + f + T(350)); return; }
     addT(0, 600, (g, p) => { const [px, py, R] = pt(x, y, 0); g.strokeStyle = '#c28bff'; g.lineWidth = 2.5; g.globalAlpha = 1 - p; for (const k of [0, 1]) { g.beginPath(); g.ellipse(px, py, R * (.4 + .6 * p + k * .25), R * (.4 + .6 * p + k * .25) * .5, 0, 0, 7); g.stroke(); } g.globalAlpha = 1; glow(g, px, py - R * .4, R, '#c28bff', .5 * (1 - p)); });
   };
   FX.death = function (u) {
