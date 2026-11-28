@@ -293,9 +293,16 @@ const KIT={
   gatehouse:{name:'Gatehouse rampart',wall:'ashlar',top:'stone',crenel:1,win:'slit',gate:1},
   well:{name:'Well',wall:'ashlar',top:'stone',solid:1,well:1},
   palisade:{name:'Palisade',wall:'logs',top:'logs',solid:1,stakes:1},
+  house:{name:'House roof',wall:'plaster2',roof:'rooftile',frame:1,win:1,pitch:1},
+  inn:{name:'Inn roof',wall:'plaster',roof:'shingle',frame:1,win:1,pitch:1},
+  hall:{name:'Hall roof',wall:'ashlar',roof:'rooftile',win:'arch',pitch:1,wide:1},
+  stall:{name:'Market stall',wall:'planks',roof:'awning_red',pitch:1},
+  stallb:{name:'Market stall',wall:'planks',roof:'awning_blue',pitch:1},
+  bridge:{name:'Bridge',wall:'logs',top:'planks'},
+  fountain:{name:'Fountain',wall:'ashlar',top:'water',solid:1,fountain:1},
   steps:{name:'Stone steps',wall:'ashlar',top:'stone'},
   crates:{name:'Stacked crates',wall:'planks',top:'planks',crate:1}};
-let BLDG=new Map(),PATH=new Set(); // PATH: tiles drawn as a dirt track (a map's `paths`)
+let BLDG=new Map(),PATH=new Set(),PAVE=new Set(); // PAVE: cobbled tiles (a map's `paved`) // PATH: tiles drawn as a dirt track (a map's `paths`)
 const bldText=k=>{const K=KIT[BLDG.get(k).kind];return K.solid?`${K.name}: blocks movement.`:`${K.name}: height ${fmtH(ht(...k.split(',').map(Number)))}. Units can stand and fight up here.`};
 // A pitched roof is one surface over the whole building: highest along its ridge (the line through its top tiles), falling evenly to
 // half a level below the eaves at the far edges. Gable ends stand higher than the eaves, so their walls rise to meet the roof.
@@ -304,7 +311,7 @@ function roofPlan(b){const wp=(x,y)=>[(x+.5*(y&1))*SQ3,y*1.5],top=b._top;let R0=
   const dist=(px,py)=>Math.min(...segs.map(([p,q])=>{const vx=q[0]-p[0],vy=q[1]-p[1],L=vx*vx+vy*vy,t=L?Math.max(0,Math.min(1,((px-p[0])*vx+(py-p[1])*vy)/L)):0;return Math.hypot(px-p[0]-t*vx,py-p[1]-t*vy)}));
   let maxD=0;for(const [x,y] of b.tiles){const [wx,wy]=wp(x,y);for(let i=0;i<6;i++){const an=(-90+60*i)*Math.PI/180;maxD=Math.max(maxD,dist(wx+Math.cos(an),wy+Math.sin(an)))}}
   const k=(top-(b._wall-.5))/Math.max(.5,maxD);b._roofZ=(px,py)=>top-k*dist(px,py)}
-function applyBuildings(bf){BLDG=new Map();PATH=new Set((bf.paths||[]).map(([x,y])=>x+','+y));for(const b of bf.buildings||[]){const hs=b.tiles.map(([x,y])=>HT[y][x]);b._wall=Math.min(...hs);b._top=Math.max(...hs);if(KIT[b.kind].pitch)roofPlan(b);for(const [x,y] of b.tiles)BLDG.set(x+','+y,b)}}
+function applyBuildings(bf){BLDG=new Map();PATH=new Set((bf.paths||[]).map(([x,y])=>x+','+y));PAVE=new Set((bf.paved||[]).map(([x,y])=>x+','+y));for(const b of bf.buildings||[]){const hs=b.tiles.map(([x,y])=>HT[y][x]);b._wall=Math.min(...hs);b._top=Math.max(...hs);if(KIT[b.kind].pitch)roofPlan(b);for(const [x,y] of b.tiles)BLDG.set(x+','+y,b)}}
 function setMap(key){const m=key&&window.GAME_DATA.maps&&window.GAME_DATA.maps[key];const bf=m||CR.battlefield;HT=bf.heights;VOID=new Set((bf.voids||[]).map(([x,y])=>x+','+y));ROCKS=rockKeys(bf.rocks).concat([...VOID]);POS=bf.spawns;MAPKEY=m?key:'default';THEME=bf.theme||'steel';PROPS=bf.props||{};ZN=bf.zones||{};applySlopes(bf);applyBuildings(bf);
   H=HT.length;W=HT[0].length;MAXH=Math.max(CR.height.maxLevel,...HT.map(r=>Math.max(...r)));CEN={x:(W-1+.5)/2*SQ3,y:(H-1)*.75};EXT=null;ZOOM=null;FOCUSED=null;const bwEl=document.getElementById('bw');if(bwEl){bwEl.scrollLeft=0;bwEl.scrollTop=0}}
 const PICK=Object.keys(JOBS).filter(id=>JOBS[id].selectable);
@@ -1544,6 +1551,7 @@ function drawBoard(mm,tg,stl,A){
     });
     if(K.well){g.beginPath();g.ellipse(cx,cy,R*.42,R*.42*KY,0,0,7);g.fillStyle='#8a8478';g.fill();g.strokeStyle='#3a352d';g.lineWidth=Math.max(1,R*.05);g.stroke();g.beginPath();g.ellipse(cx,cy,R*.27,R*.27*KY,0,0,7);g.fillStyle='#0e1a24';g.fill();
       g.strokeStyle='#4a3418';g.lineWidth=Math.max(1.5,R*.07);ln2([cx-R*.4,cy],[cx-R*.4,cy-R*.75]);ln2([cx+R*.4,cy],[cx+R*.4,cy-R*.75]);ln2([cx-R*.48,cy-R*.75],[cx+R*.48,cy-R*.75])}
+    if(K.fountain){g.strokeStyle='#8a8478';g.lineWidth=Math.max(2,R*.14);poly(C,null,'#8a8478',Math.max(2,R*.16));g.fillStyle='#8a8478';g.fillRect(cx-R*.08,cy-R*.55,R*.16,R*.55);g.beginPath();g.ellipse(cx,cy-R*.55,R*.22,R*.22*KY,0,0,7);g.fill();g.fillStyle='rgba(170,215,240,.8)';g.beginPath();g.ellipse(cx,cy-R*.6,R*.12,R*.12*KY,0,0,7);g.fill()}
     if(K.crate){g.strokeStyle='rgba(40,24,10,.6)';g.lineWidth=Math.max(1,R*.05);ln2(C[0],C[3]);ln2(C[1],C[4])}
   };
   const HZN=HZ?hzLit(ROUND()):null,HZX=HZ?hzLit(ROUND()+1):null,HZC={spikes:['rgba(150,160,170,.3)','#b4bec7'],quicksand:['rgba(200,160,80,.45)','#d2ad62'],fire:['rgba(255,100,30,.42)','#ff7a28'],jet:['rgba(255,120,40,.45)','#ff8a30'],vent:['rgba(205,228,242,.36)','#d4eaf6']};
@@ -1574,7 +1582,7 @@ function drawBoard(mm,tg,stl,A){
         NB6(x,y).forEach(([a,b],i)=>{const p=C[i],q=C[(i+1)%6];if(outEdge(PB,x,y,i)){g.strokeStyle='#3e2c14';g.lineWidth=Math.max(1.5,R*.08);ln2(p,q)}
           else if(zc>=PB._top-1e-6&&inb(a,b)&&ht(a,b)===PB._top&&PB._top>PB._wall){const m=P2(...ring[2*i+1],zr[2*i+1]*LV*R);g.strokeStyle='#5a4220';g.lineWidth=Math.max(2,R*.12);ln2(c,m)}})}}
     else if(sl&&TXF&&!pk)sdone=texFan(CW,[0,1,2,3,4,5].map(i=>TER.corner(x,y,i)),[wx,wy],h,PATH.has(k)?'dirt':TXF[0],`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`);
-    const tdone=sdone||(PB&&TXF?false:TXF&&texTop(C,pk==='w'?'water':pk==='l'?'lava':pk==='h'?'wall':BK?(KIT[BK.kind].roof||KIT[BK.kind].top):PATH.has(k)?'dirt':TXF[0],d,BK?null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
+    const tdone=sdone||(PB&&TXF?false:TXF&&texTop(C,pk==='w'?'water':pk==='l'?'lava':pk==='h'?'wall':BK?(KIT[BK.kind].roof||KIT[BK.kind].top):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,BK?null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
     if(tdone&&pk!=='w'&&pk!=='l'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06+((x+y)%2?.025:0)-(lite?.12:0);poly(C,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`)} // height reads as light: low ground darker, high ground brighter
     if(tdone)poly(C,null,'rgba(8,12,16,.45)',.8);else if(!rdone)poly(C,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
     if(sl&&tdone&&!sdone){const dn=TER.downhill(x,y);if(dn){const [vx,vy]=rot(dn[0],dn[1],th),b2=(-.6*vx+.8*vy)*Math.min(1,dn[2]*3);poly(C,b2>0?`rgba(255,240,210,${.22*b2})`:`rgba(0,0,0,${.4*-b2})`)}} // a slope is lit by the way it faces

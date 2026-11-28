@@ -16,7 +16,7 @@
   const fname = f => (window.GAME_DATA.factions[f] || {}).name || f;
   const setFight = (st, w, enc) => { st.world.wander = Object.assign({}, w, { kind: 'fight', enc, text: w.fightText || w.text }); C.ENCOUNTERS.wander = enc; return { ok: true, fight: true }; };
   const encFor = (st, w, name, faction, enemies, extra) => { const lv = lvl(st) + (extra || 0);
-    return { name, map: C.mapFor(st, w.region, w.to), rec: lv, enemyFaction: faction, enemies: enemies.map(e => Object.assign({}, e)), objective: null, once: false, wander: true, obstacle: w.obstacle, gate: w.gate || null,
+    return { name, map: C.mapFor(st, w.region, w.to, 'road'), rec: lv, enemyFaction: faction, enemies: enemies.map(e => Object.assign({}, e)), objective: null, once: false, wander: true, obstacle: w.obstacle, gate: w.gate || null,
       reward: { xp: Math.round((40 + 14 * lv) * 0.7), gold: 12 + 5 * lv } }; };
   const more = (st, list, base) => { const n = Math.min(list.length, base + Math.floor(lvl(st) / 3)); return list.slice(0, n); };   // bigger groups as you grow
 
