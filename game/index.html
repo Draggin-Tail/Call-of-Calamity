@@ -1306,8 +1306,8 @@ function moveTriggers(mover){ // onEnemyMoveNear: every enemy of the mover gets 
   for(const w of alive())if(w!==mover&&w.team!==mover.team){fire('onEnemyMoveNear',w,{subject:mover,attacker:mover});if(mover.hp<=0||over)return true}
   return false;
 }
-async function moveTo(u,x,y,mcost=moveCost(u),mvr=moveRange(u),std=true,jb=0){ // std=false for dash abilities
-  const path=reach(u,mvr,jb).get(x+','+y);
+async function moveTo(u,x,y,mcost=moveCost(u),mvr=moveRange(u),std=true,jb=0,aid=null){ // std=false for dash abilities (aid: the dash, for its effect)
+  const path=reach(u,mvr,jb).get(x+','+y);if(!std&&window.FX&&FX.dash)FX.dash(u,u.x,u.y,x,y,aid,path.length);
   spent+=mcost;u.movedAny=true;if(std)u.hasMovedThisTurn=true;say(`${u.n} moves`,{dup:1});EV({ev:'move',actor:u.n,tt:tm(u),fx:u.x,fy:u.y,x:x,y:y,steps:path.length,cost:mcost,dash:!std,hid:hidE(u)});mode=null;menu=null;
   const was=busy;busy=true;
   for(const [px,py] of path){u.x=px;u.y=py;render();await sleep(CR.ai.moveStepMs);if(trapCheck(u)||moveTriggers(u)||over)break} // interrupts stop the mover
@@ -1658,7 +1658,7 @@ if(window.FX){
       const px=cv.offsetLeft+t.cx-bw.scrollLeft,py=cv.offsetTop+t.cy-bw.scrollTop,m=48;
       if(px>pL+m&&px<bw.clientWidth-pR-m&&py>pT+m&&py<bw.clientHeight-pB-m)return;
       bw.scrollTo({left:Math.max(0,cv.offsetLeft+t.cx-pL-(bw.clientWidth-pL-pR)/2),top:Math.max(0,cv.offsetTop+t.cy-pT-(bw.clientHeight-pT-pB)/2),behavior:'smooth'})},
-    units:()=>units&&!PL&&!SCENE?alive():[],dist:(a,b)=>dist(a,b),unitAt:(x,y)=>!!alive().find(v=>v.x===x&&v.y===y),unitOn:(x,y)=>alive().find(v=>v.x===x&&v.y===y)||null});
+    units:()=>units&&!PL&&!SCENE?alive():[],mine:u=>tm(u)===VIEWER,hidden:u=>hidE(u),stepMs:CR.ai.moveStepMs,dist:(a,b)=>dist(a,b),unitAt:(x,y)=>!!alive().find(v=>v.x===x&&v.y===y),unitOn:(x,y)=>alive().find(v=>v.x===x&&v.y===y)||null});
   const fb=$('fxb');if(fb)fb.textContent=FX.label();const fbn=$('fxbn');if(fbn&&FX.bannerLabel)fbn.textContent=FX.bannerLabel();
   if(window.SPR)SPR.hook(FX);
 }
@@ -1708,7 +1708,7 @@ async function confirmAct(){
   if(isMove(mode)){ // Move and dash skills: walk to the confirmed tile
     const m=mode,pv=preview;preview=null;if(!mvMap().has(pv.x+','+pv.y)){mode=null;render();return}
     const dashId=m==='move'?null:m;
-    await moveTo(active,pv.x,pv.y,m==='move'?moveCost(active):cost(active,m),m==='move'?moveRange(active):AB[m].mv,m==='move',m==='move'?0:(AB[m].climbBonus||0));
+    await moveTo(active,pv.x,pv.y,m==='move'?moveCost(active):cost(active,m),m==='move'?moveRange(active):AB[m].mv,m==='move',m==='move'?0:(AB[m].climbBonus||0),m==='move'?null:m);
     if(dashId)noteAbility(active,dashId);
     mode=null;menu=null;inspect='';
     if(!over&&active.hp<=0){say(`${active.n} falls`);nextTurn();return}
@@ -1821,7 +1821,7 @@ async function aiStep(u){
       if(!melee.length||foes.some(f=>dist(f,u)===1&&!hidden(f)))continue;
       let best=null,bv=0;for(const [k] of slipMap(u,a)){const [x,y]=k.split(',').map(Number);if(A.climbBonus&&ht(x,y)<=ht(u.x,u.y))continue;const adj=foes.filter(f=>dist(f,{x,y})===1&&!hidden(f));
         for(const f of adj){const v=6+Math.max(...melee.map(m=>est(m,f)))*0.5+(1-f.hp/f.max)*3;if(v>bv){bv=v;best=[x,y]}}}
-      if(best){const tb=A.triggers?3:0;C.push([bv+tb,async()=>{await moveTo(u,best[0],best[1],cost(u,a),A.mv,false,A.climbBonus||0);noteAbility(u,a)},a])}continue}
+      if(best){const tb=A.triggers?3:0;C.push([bv+tb,async()=>{await moveTo(u,best[0],best[1],cost(u,a),A.mv,false,A.climbBonus||0,a);noteAbility(u,a)},a])}continue}
     if(A.k==='trap'){if(traps.some(r=>r.owner===u&&r.a===a))continue;const f0=foes.filter(f=>!hidden(f)).sort((x,y)=>dist(x,u)-dist(y,u))[0];if(!f0||dist(f0,u)<2||dist(f0,u)>6)continue;
       let tile=null,td=99;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!trapTileOk(u,A,x,y))continue;const d=dist({x,y},f0);if(d>=1&&d<td){td=d;tile={x,y}}}
       if(tile)C.push([7,()=>act(u,a,null,tile),a]);continue}
