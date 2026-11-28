@@ -40,6 +40,43 @@
     "poison": "status/poisoned", "bleed": "status/bleeding", "burn": "status/burning-aura", "slow": "status/slowed", "chill": "status/frozen-chill",
     "haste": "status/haste", "stun": "status/stun-stars", "dazed": "status/stun-stars", "mez": "status/sleep", "silence": "status/silenced",
     "charm": "status/charm-hearts", "confused": "status/confused", "marked": "status/target-mark", "empowered": "status/power-up-aura",
-    "reckless": "status/berserk", "bloodthirst": "status/berserk", "wrath": "status/berserk", "regen": "status/blessed"
+    "reckless": "status/berserk", "bloodthirst": "status/berserk", "wrath": "status/berserk", "regen": "status/blessed",
+    "wither": "derived/wither", "pin": "derived/pin", "root": "derived/root", "blind": "derived/blind", "exposed": "derived/exposed",
+    "winded": "derived/winded", "fear": "derived/fear", "grievous": "derived/grievous", "disarm": "derived/disarm", "fatigue": "derived/winded",
+    "judged": "derived/judged", "quarry": "derived/quarry", "shield": "derived/shield", "taunt": "derived/taunt", "guard": "derived/guard",
+    "unmovable": "derived/unmovable", "intercept": "derived/guard", "thorns": "derived/thorns", "standfast": "derived/steeled", "steeled": "derived/steeled",
+    "farsight": "derived/watch", "orders": "derived/orders", "warded": "derived/warded", "evasion": "scifi/cloak-shimmer", "overwatch": "derived/watch",
+    "clarity": "ambient/magic-motes:frost", "deathSave": "holy/halo-crown", "charge": "status/electrified"
+  },
+  "_doc_gaps": "Statuses and moves with no art of their own: pack sheets recoloured, cropped and rescaled in _derive (built as derived/<name>), plus one hand-made sheet (fear).",
+  "_derive": {
+    "root": {"frames": [5, 10], "pingpong": true, "loop": true, "from": "nature/vine-snare"},
+    "pin": {"frames": [5, 10], "pingpong": true, "loop": true, "from": "nature/vine-snare", "tint": [150, 140, 128]},
+    "unmovable": {"frames": [5, 9], "pingpong": true, "loop": true, "from": "status/petrified"},
+    "fear": {"file": "fear.png", "w": 40, "h": 44, "n": 12, "ms": 80, "px": 20, "py": 22, "loop": true},
+    "judged": {"frames": [6, 10], "pingpong": true, "loop": true, "from": "shadow/hex-sigil", "tint": [245, 200, 90], "scale": 0.7},
+    "grievous": {"frames": [6, 10], "pingpong": true, "loop": true, "from": "shadow/hex-sigil", "tint": [225, 50, 50], "scale": 0.7},
+    "blind": {"from": "nature/poison-cloud", "tint": [70, 58, 88], "scale": 0.6, "alpha": 0.9},
+    "winded": {"from": "smoke/chimney-smoke", "scale": 0.6, "loop": true, "alpha": 0.8},
+    "wither": {"from": "ui/debuff-arrow", "frames": [0, 9], "loop": true, "scale": 0.6},
+    "exposed": {"from": "ui/debuff-arrow", "frames": [0, 9], "loop": true, "scale": 0.6, "tint": [230, 60, 50]},
+    "orders": {"from": "ui/buff-arrow", "frames": [2, 9], "loop": true, "scale": 0.6},
+    "quarry": {"from": "status/target-mark", "tint": [255, 140, 40], "scale": 0.8},
+    "shield": {"from": "holy/shield-bubble", "alpha": 0.6, "scale": 0.6},
+    "warded": {"from": "arcane/mana-shield", "alpha": 0.6, "scale": 0.7},
+    "guard": {"frames": [1, 9], "pingpong": true, "loop": true, "from": "holy/barrier-block", "scale": 0.7, "alpha": 0.85},
+    "steeled": {"from": "ice/frost-armor", "tint": [175, 182, 196], "scale": 0.75, "alpha": 0.8},
+    "thorns": {"frames": [8, 16], "pingpong": true, "loop": true, "from": "nature/thorn-wall", "scale": 0.5},
+    "watch": {"from": "scifi/scanner-sweep", "scale": 0.6},
+    "taunt": {"from": "status/power-up-aura", "tint": [255, 80, 60]},
+    "disarm": {"from": "impacts/metal-clang", "scale": 0.75, "loop": true, "ms": 90}
+  },
+  "_doc_move": "move: dashes (dust where they leave, a landing puff where they arrive, or a trail by element). misc: traps, and heals, buffs and debuffs that are not spells.",
+  "move": {
+    "dust": "smoke/dash-dust", "land": "smoke/landing-dust", "blink": "arcane/blink-dash",
+    "fire": "fire/fire-dash", "lightning": "lightning/lightning-dash", "shadow": "shadow/shadow-step"
+  },
+  "misc": {
+    "trap": "arcane/rune-trap", "heal": "ui/heal-plus", "buff": "ui/buff-arrow", "debuff": "ui/debuff-arrow", "shout": "wind/air-burst"
   }
 }

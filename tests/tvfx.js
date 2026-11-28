@@ -140,7 +140,9 @@ const { chromium } = require('playwright');
     FX.clear(); const n0 = FXS.count(); FX.num(t, 12, { crit: true }); out.crit = FXS.count() > n0;
     // statuses: each mapped one is picked up, and FX off shows none
     FX.clear(); const map = FX_MAP.status || {}; out.stMissing = [];
-    for (const k of Object.keys(map)) { t.st = newSt(); t.st[k] = k === 'poison' || k === 'bleed' || k === 'burn' || k === 'regen' ? { n: 2, d: 3 } : 2; if (!FX.statusKeys(t).includes(k)) out.stMissing.push(k); }
+    for (const k of Object.keys(map)) { t.st = newSt(); t.guard = k === 'guard'; t.charge = k === 'charge' ? 2 : 0; // these two live on the unit
+      if (k !== 'guard' && k !== 'charge') t.st[k] = k === 'poison' || k === 'bleed' || k === 'burn' || k === 'regen' ? { n: 2, d: 3 } : 2; if (!FX.statusKeys(t).includes(k)) out.stMissing.push(k); }
+    t.guard = false; t.charge = 0;
     out.stN = Object.keys(map).length; t.st = newSt(); t.st.stun = 1; out.stShown = FX.statusKeys(t).length === 1;
     return out;
   });
@@ -166,6 +168,29 @@ const { chromium } = require('playwright');
   ok(`every charged spell has at least three incantations (${d.n} spells, ${d.lines} lines)` + (d.missing.length ? ': short ' + d.missing.join(', ') : ''), d.n > 20 && !d.missing.length);
   ok(`a spell rotates its lines and never says the same one twice in a row (${d.used} used in 60 casts)`, !d.repeat && d.used === 3);
   ok('no incantation is for a spell that does not exist, repeats another, or runs past 60 characters' + [...d.extra, ...d.dup, ...d.long].map(x => ' ' + x).join(''), !d.extra.length && !d.dup.length && !d.long.length);
+
+  // gaps: dashes, traps, non-spell support, derived sheets
+  const g = await p.evaluate(async () => {
+    const out = {};
+    start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0;
+    const u = mk('squire', 'P', 2, 6), a = mk('squire', 'P', 3, 6), e = mk('squire', 'E', 5, 2);
+    units.push(u, a, e); units.forEach(x => x.hp = x.max = 999); active = u; render(); FX.setLevel(2); FX.clear();
+    const moves = Object.keys(AB).filter(id => AB[id].k === 'move'); out.moves = moves.length; out.noDash = [];
+    for (const id of moves) { FX.clear(); const n0 = FXS.count(); FX.dash(u, 2, 6, 4, 3, id, 3); if (FXS.count() <= n0) out.noDash.push(id); }
+    const trap = Object.keys(AB).find(id => AB[id].k === 'trap'); out.trap = !!trap;
+    if (trap) { FX.clear(); FX.cast(u, trap, AB[trap], null, { x: 4, y: 4 }); out.ownTrap = FXS.count();
+      FX.clear(); FX.cast(e, trap, AB[trap], null, { x: 3, y: 4 }); out.foeTrap = FXS.count(); }
+    const sup = Object.keys(AB).filter(id => { const A = AB[id]; return !(A.tags || []).includes('spell') && (A.k === 'heal' || A.k === 'buff'); });
+    out.sup = sup.length; out.noSup = []; out.supThrow = [];
+    for (const id of sup) { FX.clear(); const n0 = FXS.count(); try { FX.cast(u, id, AB[id], a, AB[id].self ? { x: u.x, y: u.y } : { x: a.x, y: a.y }); } catch (x) { out.supThrow.push(id + ': ' + x.message); } if (FXS.count() <= n0) out.noSup.push(id); }
+    const der = Object.keys(FX_INDEX).filter(k => k.startsWith('derived/'));
+    await Promise.all(der.map(k => new Promise(r => { const im = new Image(); im.onload = () => r(); im.onerror = () => { (out.badImg = out.badImg || []).push(k); r(); }; im.src = FX_INDEX[k].src; })));
+    out.der = der.length; FX.clear(); return out;
+  });
+  ok(`every dash plays a trail or dust (${g.moves} dashes)` + (g.noDash.length ? ': ' + g.noDash.join(', ') : ''), g.moves > 0 && !g.noDash.length);
+  ok(`a trap shows its rune to its own side only (${g.ownTrap} effects, ${g.foeTrap} for the other side)`, g.trap && g.ownTrap > 0 && g.foeTrap === 0);
+  ok(`every non-spell heal and buff plays sprite art (${g.sup} skills)` + (g.noSup.length || g.supThrow.length ? ': ' + [...g.noSup, ...g.supThrow].join(', ') : ''), g.sup > 0 && !g.noSup.length && !g.supThrow.length);
+  ok(`all ${g.der} derived sheets load` + (g.badImg ? ': ' + g.badImg.join(', ') : ''), g.der >= 20 && !g.badImg);
 
   // a few casts on screen (for review)
   if (process.env.SHOTS) {

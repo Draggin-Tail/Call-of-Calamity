@@ -295,7 +295,20 @@
     kick(); return h;
   }
   function physFx(u, id, A, aim, st) {
-    if (!sheetsOk() || st.spell || A.k === 'trap' || A.k === 'move' || A.k === 'self' || !(A.k === 'dmg' || (A.k === 'debuff' && st.proj !== 'none'))) return -1;
+    if (!sheetsOk() || st.spell || A.k === 'move') return -1;
+    const Mi = r => FXS.pick('misc', r);
+    if (A.k === 'trap') return sheetAt(Mi('trap'), aim.x, aim.y); // only the owner's side sees it (FX.cast)
+    if (A.k === 'self') return sheetAt(Mi('buff'), u.x, u.y);
+    if (A.k === 'heal' || A.k === 'buff' || (A.k === 'debuff' && st.proj === 'none')) { // bandages, rallies, shouts, a hamstring cut
+      const ally = A.k !== 'debuff', key = Mi(A.k === 'heal' ? 'heal' : ally ? 'buff' : 'debuff');
+      let tiles = [[aim.x, aim.y]];
+      if (A.area && ctx.footprint) { try { tiles = ctx.footprint(u, A, aim) || tiles; } catch (e) { } }
+      const on = tiles.filter(([x, y]) => { const v = ctx.unitOn && ctx.unitOn(x, y); return v && (!v.team || (v.team === u.team) === ally); });
+      if (A.area && (A.self || A.area === 'ring' || A.area === 'all')) sheetAt(Mi('shout'), u.x, u.y, { flip: pt(aim.x, aim.y, 0)[0] < pt(u.x, u.y, 0)[0] - 1 });
+      let fl = 0; (on.length ? on : [[aim.x, aim.y]]).slice(0, 8).forEach(([x, y], i) => { const f = sheetAt(key, x, y, { at: T(120) + i * T(70) }); if (!i) fl = f; });
+      return fl;
+    }
+    if (!(A.k === 'dmg' || A.k === 'debuff')) return -1;
     const fam = (u.wpn && u.wpn.family) || 'melee', ranged = st.proj !== 'none';
     const leftward = pt(aim.x, aim.y, 0)[0] < pt(u.x, u.y, 0)[0] - 1;
     let tiles = [[aim.x, aim.y]];
@@ -354,11 +367,13 @@
   const R0 = () => (ctx && ctx.proj ? ctx.proj(0, 0, 0)[2] : 20);
 
   // Status loops: one looping effect over each unit with a mapped status (FX_MAP.status), cycling every 1.6 s when it has several.
-  const HEAD = { stun: 1, dazed: 1, mez: 1, silence: 1, charm: 1, confused: 1, marked: 1 };
+  const HEAD = { stun: 1, dazed: 1, mez: 1, silence: 1, charm: 1, confused: 1, marked: 1, fear: 1, blind: 1, winded: 1, fatigue: 1,
+    judged: 1, quarry: 1, deathSave: 1, disarm: 1 };
+  const ON = { guard: u => u.guard, charge: u => u.charge > 0 }; // these live on the unit, not in u.st
   const stOn = v => !!v && (typeof v !== 'number' || v > 0);
   function statusKeys(u) {
     const M = window.FX_MAP && FX_MAP.status; if (!M || !u.st) return [];
-    return Object.keys(M).filter(k => stOn(u.st[k]) && FXS.info(M[k]));
+    return Object.keys(M).filter(k => (ON[k] ? ON[k](u) : stOn(u.st[k])) && FXS.info(M[k]));
   }
   let stLive = false;
   function drawStatus(g, t) {
@@ -375,6 +390,20 @@
     }
   }
   FX.statusKeys = statusKeys;
+
+  // Dashes (k:'move'): a trail by element, or dust where the dasher leaves and a puff where it lands. steps: tiles walked.
+  FX.dash = function (u, x0, y0, x1, y1, id, steps) {
+    if (!ctx || !sp() || !sheetsOk() || !u || (ctx.hidden && ctx.hidden(u))) return 0;
+    const A = AB0(id) || {}, st = styleOf(id, A), Mv = r => FXS.pick('move', r);
+    const flip = pt(x1, y1, 0)[0] < pt(x0, y0, 0)[0] - 1, walk = (steps || 1) * (ctx.stepMs || 120), tags = A.tags || [];
+    const mid = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
+    let fl;
+    if (st.el === 'fire' || st.el === 'lightning') fl = sheetAt(Mv(st.el), mid.x, mid.y, { at: walk / 2, flip });
+    else if (st.el === 'shadow' || tags.includes('stealth')) { sheetAt(Mv('shadow'), x0, y0, { flip }); fl = sheetAt(Mv('shadow'), x1, y1, { at: walk, flip }); }
+    else if (st.el === 'arcane' || tags.includes('blink') || tags.includes('teleport')) fl = sheetAt(Mv('blink'), mid.x, mid.y, { at: walk / 2, flip });
+    else { sheetAt(Mv('dust'), x0, y0, { flip }); fl = sheetAt(Mv('land'), x1, y1, { at: walk }); }
+    settleAt = Math.max(settleAt, now() + fl + T(200)); return fl;
+  };
   FX.kick = () => kick();
 
   // ---------- the casting sequence (phase B) ----------
@@ -507,6 +536,7 @@
     const st = styleOf(id, A), from = { x: u.x, y: u.y }; curEl = st.el;
     const aim = tile || (t ? { x: t.x, y: t.y } : A.self || A.k === 'self' ? from : null);
     if (!aim) return 0;
+    if (A.k === 'trap' && ctx.mine && !ctx.mine(u)) return 0; // a hidden trap shows nothing to the other side
     if (!isSpell(A) && FX.banner && A.k !== 'move' && id !== u.attackId && A.n) { banner(A.n, ''); const n = banT; setTimeout(() => bannerOff(n), T(700)); }
     let fl = spellFx(u, id, A, aim, st);
     if (fl < 0) fl = physFx(u, id, A, aim, st);
