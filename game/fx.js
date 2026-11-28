@@ -378,7 +378,7 @@
   FX.kick = () => kick();
 
   // ---------- the casting sequence (phase B) ----------
-  // Placeholder incantations by element until phase D writes one per charged spell (FX.INCANT.byAbility[id] wins).
+  // Incantations: each charged spell's own line (fx_incant.js, FX.INCANT.byAbility) wins; these element lines are the fallback.
   const INCANT = {
     fire: 'Ash of the first hearth, wake and take your due.', frost: 'Still the river, still the blood, still the breath.',
     lightning: 'Sky, lend me your temper for a heartbeat.', holy: 'Let the light that judges find its mark.',
@@ -386,7 +386,7 @@
     nature: 'Root and thorn, remember the ground you broke.', arcane: 'Layer on layer, the weave pulls tight.',
     mind: 'Hear me inside your own skull.', spirit: 'The old ones walk beside you. Stand.', song: 'Last verse, loudest chorus.'
   };
-  FX.INCANT = { byElement: INCANT, byAbility: {} };
+  FX.INCANT = { byElement: INCANT, byAbility: window.FX_INCANT || {} }; // per-spell lines: fx_incant.js
   FX.banner = 2;
   try { const v = localStorage.getItem('fxbanner'); if (v !== null && +v >= 0 && +v <= 2) FX.banner = +v; } catch (e) { }
   FX.setBanner = n => { FX.banner = n; try { localStorage.setItem('fxbanner', n); } catch (e) { } };

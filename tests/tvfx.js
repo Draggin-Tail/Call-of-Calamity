@@ -4,6 +4,7 @@
 // setting, the charge circle held across turns, released when the cast resolves and shattered when it is interrupted.
 // Phase C: every weapon family has a slash, every weapon skill and shot plays sprite art, volleys rain arrows, explosive shots
 // explode, crits add their burst, and status loops show over units.
+// Phase D: every charged spell has its own incantation (fx_incant.js), and the banner shows it.
 // Browser test: node serve.js &, then NODE_PATH=$(npm root -g) node tvfx.js. SHOTS=dir saves screenshots of a few casts.
 const { chromium } = require('playwright');
 (async () => {
@@ -106,7 +107,7 @@ const { chromium } = require('playwright');
   ok(`banner setting off: no banner, the sequence still plays; the toggle cycles ("${q.label}")`, q.banOff === '' && q.seqOff && /Banner/.test(q.label));
   ok('a charged spell puts up a circle and the casting pose, held while the cast waits', q.cast && q.circle && q.pose && q.circleHeld);
   ok('an interrupted cast shatters its circle', q.broke);
-  ok(`the turn order waits for a charged cast's sequence, with the incantation ("${q.ban2}")`, q.adv && /^Meteor \| \S/.test(q.ban2));
+  ok(`the turn order waits for a charged cast's sequence, with the incantation ("${q.ban2}")`, q.adv && q.ban2 === 'Meteor | ' + 'Stone of the sky, come down burning.');
   ok('then the charged spell resolves, the circle is gone and the turn order goes on', q.resolved);
   ok('FX off: casting stays synchronous', q.offSync);
 
@@ -150,6 +151,18 @@ const { chromium } = require('playwright');
   ok(`a sword swing: the numbers and the battle wait for its hit (${Math.round(c.swing.fl)} ms)`, c.swing.fl > 0 && Math.abs(c.swing.lag - c.swing.fl) < 2 && c.swing.settle > c.swing.fl);
   ok('a critical hit adds its burst', c.crit);
   ok(`all ${c.stN} mapped statuses show a loop over the unit` + (c.stMissing.length ? ': missing ' + c.stMissing.join(', ') : ''), c.stN >= 15 && !c.stMissing.length);
+
+
+  // phase D: incantations
+  const d = await p.evaluate(() => {
+    const charged = Object.keys(AB).filter(id => { const A = AB[id]; return (A.tags || []).includes('spell') && (A.ct || 0) > 0 && A.k !== 'trap' && A.k !== 'move'; });
+    const lines = FX.INCANT.byAbility, missing = charged.filter(id => !lines[id]), extra = Object.keys(lines).filter(id => !AB[id]);
+    const long = Object.entries(lines).filter(([, l]) => l.length > 60).map(([id]) => id);
+    const seen = {}, dup = Object.entries(lines).filter(([, l]) => (seen[l] = (seen[l] || 0) + 1) > 1).map(([id]) => id);
+    return { n: charged.length, missing, extra, long, dup };
+  });
+  ok(`every charged spell has its own incantation (${d.n})` + (d.missing.length ? ': missing ' + d.missing.join(', ') : ''), d.n > 20 && !d.missing.length);
+  ok('no incantation is for a spell that does not exist, repeats another, or runs past 60 characters' + [...d.extra, ...d.dup, ...d.long].map(x => ' ' + x).join(''), !d.extra.length && !d.dup.length && !d.long.length);
 
   // a few casts on screen (for review)
   if (process.env.SHOTS) {
