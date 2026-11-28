@@ -216,7 +216,7 @@
       // people waiting for you here: a scene you closed, put off, or that came due while you stood here
       const f0 = sceneFight(st); if (f0) out.push(h('div', { class: 'card foe' }, whoEl(f0.enc.name), h('div', { class: 'dim', text: 'The fight is still waiting for you here.' }), gap(), btn('Face it', () => openSheet('now'), 'pri full')));
       if (C.movesHere && !f0) C.movesHere(st, at).forEach(m => out.push(h('div', { class: 'card urg' }, whoEl(who(m.who) || 'Someone'), h('div', { class: 'dim', text: m.pending ? 'Is waiting for your answer.' : 'Wants a word with you.' }), gap(),
-        btn(m.pending ? 'Answer' : 'Talk', () => { if (!m.pending && !C.startMove(st, m.id)) return toast('Not now', true); save(); openSheet('now'); }, 'pri full'))));
+        btn(m.pending ? 'Answer' : 'Talk', () => { if (!m.pending && !C.startMove(st, m.id)) return toast('Not now', true); save(); if (!playMove(st, true)) openSheet('now'); }, 'pri full'))));
       return out;
     }
     function placeCards(st) {
@@ -227,7 +227,7 @@
       return out;
     }
     function moveCard(mv) {
-      return h('div', { class: 'card urg' }, mv.who ? whoEl(who(mv.who)) : null, h('div', { style: 'margin:4px 0;white-space:pre-line', text: mv.setup }), (mv.lines || []).filter(Boolean).map(quote), gap(8),
+      return h('div', { class: 'card urg' }, mv.who ? whoEl(who(mv.who)) : null, h('div', { style: 'margin:4px 0;white-space:pre-line', text: mv.setup }), (C.lineStrings ? C.lineStrings(mv.lines || []) : mv.lines || []).filter(Boolean).map(quote), gap(8),
         mv.options.map(o => [btn(o.label, () => did(C.chooseMove(ST(), o.id), mv.who ? who(mv.who) : 'It is done'), 'full'), o.hint ? h('div', { class: 'dim', style: 'font-size:12px;margin:3px 4px 8px;font-style:italic', text: o.hint }) : gap()]));
     }
     function contractSceneCard(cs) {
@@ -459,6 +459,17 @@
         why(ok ? 'No fight. If you hold a Synod rank, they may wonder where you were.' : 'Needs a rogue, scout or assassin in the party.')), pb.firstChild ? pb.firstChild.nextSibling : null);
     }
 
+    // ---------- scenes: a beat with a script plays on the board instead of opening as a card (design/cinematics.md) ----------
+    // It plays once a session by itself; a scene skipped before its choice leaves the beat waiting, and the card shows it as before.
+    const played = {};
+    function playMove(st, asked) {
+      const mv = C.moveBeat(st); if (!mv || !C.SCENES || !C.SCENES[mv.id] || !SH.playScene || (played[mv.id] && !asked)) return false;
+      played[mv.id] = 1; if (open) closeSheet(); let res = null;
+      return SH.playScene(mv.id, {
+        onChoose: id => { takeSnap(); const r = C.chooseMove(ST(), id); if (!r || r.ok === false) return { text: (r && r.reason) || 'Not now.', end: true }; res = r; save(); return { lines: r.lines, text: r.text, end: true }; },
+        onDone: () => { if (res) did(Object.assign({}, res, { text: '' }), mv.who ? who(mv.who) : 'It is done'); else openSheet('now'); } });
+    }
+
     // ---------- the tick: the Story button, and opening by itself when something waits ----------
     function tick() {
       const st = ST(), show = !!st && inGame() && !shellSheetUp() && !open && !window.__campaignBattle;
@@ -467,7 +478,7 @@
       if (!show) return;
       const w = waiting(st).filter(x => x !== 'can_call');   // being able to call the Moot is shown in the Journal, not pushed at you
       const key = w.join('|');
-      if (w.length && key !== lastAuto) { lastAuto = key; openSheet('now'); } else if (!w.length) lastAuto = '';
+      if (w.length && key !== lastAuto) { lastAuto = key; if (!playMove(st)) openSheet('now'); } else if (!w.length) lastAuto = '';
     }
     setInterval(tick, 400); tick();
     const mootOn = st => { const m = C.mootState(st), manual = C.MOOT.manualCalls || ['petition']; return !!(m.called || st.world.realm || (!m.called && C.mootCallReasons(st).some(r => manual.includes(r)))); };
