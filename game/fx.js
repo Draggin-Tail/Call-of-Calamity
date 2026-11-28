@@ -237,7 +237,7 @@
       if (!o.aim || !e.dir) return [px, py, fxScale(R)];
       const [ax, ay] = body(o.aim.x, o.aim.y), dx = ax - px, dy = ay - py; // beams point at the target (mirrored when it is to the left)
       return [px, py, fxScale(R), dx < 0 ? Math.atan2(dy, -dx) : Math.atan2(dy, dx)];
-    }, { flip: !!((o.flip || (o.aim && pt(o.aim.x, o.aim.y, 0)[0] < pt(x, y, 0)[0])) && e.dir), speed: 1 / s, delay });
+    }, { flip: !!((o.flip || (o.aim && pt(o.aim.x, o.aim.y, 0)[0] < pt(x, y, 0)[0])) && e.dir), speed: 1 / s, delay, loop: false }); // a looping sheet (auras, bubbles) plays one pass here, or it never ends
     kick(); return delay + hitIn;
   }
   function spellFx(u, id, A, aim, st) {

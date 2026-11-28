@@ -203,6 +203,15 @@ const { chromium } = require('playwright');
   ok(`an idle board only puts the units back on the drawn terrain (${sp.full} full redraws, ${sp.comp} unit passes in 1.5 s)`, sp.full === 0 && sp.comp >= 5 && sp.live);
   ok(`the board draws at most 2 device pixels per pixel (${sp.dpr.toFixed(2)})`, sp.dpr <= 2.01);
 
+  // a spell whose art is a looping sheet (Dark Pact's aura, a buff's aura, a shield bubble) plays one pass and ends
+  const lp = await p.evaluate(async () => {
+    start(); over = true; busy = true; FX.setLevel(2); FX.clear(); const u = units.find(x => x.team === 'P'), out = {};
+    const ids = Object.keys(AB).filter(id => { const A = AB[id]; return (A.tags || []).includes('spell') && (A.k === 'self' || A.k === 'buff') && !A.ct; }).slice(0, 12);
+    for (const id of ids) { const A = AB[id]; try { FX.cast(u, id, A, u, { x: u.x, y: u.y }); } catch (e) { } }
+    out.n = ids.length; out.during = FXS.count(); await new Promise(r => setTimeout(r, 4000)); out.after = FXS.count(); FX.clear(); return out;
+  });
+  ok(`self and buff spell art ends on its own (${lp.n} spells: ${lp.during} effects playing, ${lp.after} left after 4 s)`, lp.n > 3 && lp.during > 0 && lp.after === 0);
+
   // a few casts on screen (for review)
   if (process.env.SHOTS) {
     const fs = require('fs'); fs.mkdirSync(process.env.SHOTS, { recursive: true });
