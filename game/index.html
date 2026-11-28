@@ -258,6 +258,8 @@ body{display:block}
 <script src="data/scenes.js"></script>
 <script src="data/campaign.js"></script>
 <script src="shell.js"></script>
+<script src="fx_index.js"></script>
+<script src="fx_sprites.js"></script>
 <script src="fx.js"></script>
 <script src="sprites.js"></script>
 <script src="portraits.js"></script>
@@ -1640,7 +1642,7 @@ if(window.FX){
   FX.init({host:$('bw'),canvas:()=>$('cv'),
     proj:(x,y,lift)=>{const [wx,wy]=wpos(x,y),d=ht(x,y)*LV*FXP.R,[px,py]=FXP.P2(wx,wy,d+(lift||0));return[px,py,FXP.R]},
     footprint:(u,A,tile)=>[...aoeFootprint(u,A,tile).tiles].map(k=>k.split(',').map(Number)),
-    dist:(a,b)=>dist(a,b),unitAt:(x,y)=>!!alive().find(v=>v.x===x&&v.y===y)});
+    dist:(a,b)=>dist(a,b),unitAt:(x,y)=>!!alive().find(v=>v.x===x&&v.y===y),unitOn:(x,y)=>alive().find(v=>v.x===x&&v.y===y)||null});
   const fb=$('fxb');if(fb)fb.textContent=FX.label();
   if(window.SPR)SPR.hook(FX);
 }
@@ -1703,7 +1705,10 @@ async function confirmAct(){
   mode=null;menu=null;inspect='';
   if(!over&&active.hp<=0){say(`${active.n} falls`);nextTurn();return}
   render();
+  if(!over&&window.FX&&FX.settle&&FX.settle()>0){busy=true;await fxSettle();busy=false;render()} // let the spell's hit land first
 }
+// Waits (at most 4 s) until the last spell effect's hit has played. Visual only: rules have already resolved.
+async function fxSettle(){if(!window.FX||!FX.settle)return;let w=FX.settle();for(let i=0;w>0&&i<40;i++){await sleep(Math.min(w,100));w=FX.settle()}}
 function cancelAct(){preview=null;mode=null;menu=null;inspect='';render()}
 
 // Enemy AI (scored). Every step, each usable action is scored for what it would do right now, and the best one is taken:
@@ -1847,6 +1852,7 @@ async function ai(){
   busy=true;const u=active;
   try{
     for(let n=0;n<CR.ai.maxActionsPerTurn&&!over;n++){
+      await fxSettle(); // a spell (the last action, or a charged cast that just went off) lands before the next action
       await sleep(CR.ai.thinkDelayMs);
       if(u.hp<=0)break;
       const did=await aiStep(u);render();

@@ -11,6 +11,9 @@
   const ANIM = { idle: { row: 0, n: 4, ms: 260 }, walk: { row: 4, n: 4, ms: 110 }, attack: { row: 8, n: 4, ms: 105 },
                  hit: { row: 12, n: 2, ms: 140 }, death: { row: 16, n: 4, ms: 190 } };
   const DEATH_HOLD = 700, TWEEN = 170;
+  const BLINK = 60; // ms per white blink on a hit (two blinks)
+  const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  let wc = null;
   const now = () => performance.now();
   const cache = {}, st = new WeakMap();
   let proj = null, redraw = null, raf = 0, tmr = 0, lastIdle = 0, getUnits = () => [];
@@ -76,7 +79,7 @@
       const s = S(u), aim = t && t !== u ? { x: t.x, y: t.y } : tile || null;
       s.act = { name: 'attack', t0: now(), dur: ANIM.attack.n * ANIM.attack.ms, aim }; kick();
     },
-    hit(u, delay) { const s = S(u); s.act = { name: 'hit', t0: now() + (delay || 0), dur: ANIM.hit.n * ANIM.hit.ms + 60 }; kick(); },
+    hit(u, delay, blink) { const s = S(u), t0 = now() + (delay || 0); s.act = { name: 'hit', t0, dur: ANIM.hit.n * ANIM.hit.ms + 60 }; if (blink) s.blink = t0; kick(); },
     death(u, delay) { const s = S(u); s.deathAt = now() + (delay || 0); s.act = null; kick(); },
     /* draws the unit standing on (cx, cy); returns the y of the sprite's top edge (for the HP bar) */
     draw(g, u, cx, cy, R, top) {
@@ -114,7 +117,16 @@
       const size = R * (top ? 1.25 : 1.7) * (sh.k || 1), dx = Math.round(px - size / 2), dy = Math.round(top ? py - size * 0.55 : py - size * 0.94 + R * 0.12);
       const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
       const FF = sh.f || F;
-      g.drawImage(im, sh.ox + f * FF, sh.oy + (A.row + DIRS[face]) * FF, FF, FF, dx, dy, Math.round(size), Math.round(size));
+      const sx = sh.ox + f * FF, sy = sh.oy + (A.row + DIRS[face]) * FF;
+      const bk = s.blink != null ? t - s.blink : -1; // hit blink: white on 0-60 ms and 120-180 ms
+      if (bk >= 0 && bk < BLINK * 3 && Math.floor(bk / BLINK) !== 1) {
+        if (!wc) wc = document.createElement('canvas');
+        if (wc.width !== FF) { wc.width = FF; wc.height = FF; }
+        const w = wc.getContext('2d'); w.globalCompositeOperation = 'source-over'; w.clearRect(0, 0, FF, FF); w.drawImage(im, sx, sy, FF, FF, 0, 0, FF, FF);
+        w.globalCompositeOperation = 'source-atop'; w.fillStyle = '#fff'; w.fillRect(0, 0, FF, FF);
+        g.drawImage(wc, 0, 0, FF, FF, dx, dy, Math.round(size), Math.round(size));
+      } else g.drawImage(im, sx, sy, FF, FF, dx, dy, Math.round(size), Math.round(size));
+      if (bk >= BLINK * 3) s.blink = null;
       g.imageSmoothingEnabled = sm;
       return dy + size * 0.12;
     },
@@ -122,16 +134,16 @@
       const t = now();
       for (const u of SPR.units()) {
         const s = st.get(u); if (!s) continue;
-        if ((s.act && t < s.act.t0 + s.act.dur + 40) || (s.walkUntil && t < s.walkUntil + 40) || SPR.dying(u)) return true;
+        if ((s.act && t < s.act.t0 + s.act.dur + 40) || s.blink != null || (s.walkUntil && t < s.walkUntil + 40) || SPR.dying(u)) return true;
       }
       return false;
     },
     hook(FX) {
       if (!FX || FX._sprHooked) return; FX._sprHooked = true;
-      const SPEED = [0, 0.6, 1], lag = () => { const sp = SPEED[FX.level] || 0; return sp ? (FX.lag || 0) / sp : 0; };
+      const lag = () => (FX.level ? FX.lag || 0 : 0); // FX.lag is already real time (scaled by the effects speed)
       const oc = FX.cast, on = FX.num, od = FX.death;
       FX.cast = function (u, id, A, t, tile) { const r = oc.apply(this, arguments); try { if (u && A && A.k !== 'self') SPR.attack(u, t, tile); } catch (e) { } return r; };
-      FX.num = function (u, amount, o) { try { o = o || {}; if (u && !o.heal && !o.shield && amount > 0) SPR.hit(u, lag()); } catch (e) { } return on.apply(this, arguments); };
+      FX.num = function (u, amount, o) { try { o = o || {}; if (u && !o.heal && !o.shield && amount > 0) SPR.hit(u, lag(), !o.dot && FX.level > 0 && !calm()); } catch (e) { } return on.apply(this, arguments); };
       FX.death = function (u) { try { if (u && img(u)) { SPR.death(u, lag() + 120); return; } } catch (e) { } return od.apply(this, arguments); };
     }
   };

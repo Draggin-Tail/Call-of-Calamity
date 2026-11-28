@@ -1,0 +1,24 @@
+{
+  "_ability": { "meteor": { "area": "fire/meteor-strike" } },
+  "_hold": { "arcane/magic-circle": [5, 8] },
+  "_doc": "Hold: frames that loop while a charge waits (one-shot circles: intro, hold, then the release plays the rest). Element -> effect ids for the spell sequence (design/battle_vfx.md). Roles: circle (charge aura under the caster, loops), cast (wind-up at the caster), hit (single target), area (splash centre), ring (self-centred ring), line (beam), heal, buff, shield, debuff, drain. Missing roles fall back to 'default'. 'variant' picks a colour variant of the effect.",
+  "default": {
+    "circle": "arcane/magic-circle", "cast": "arcane/arcane-cast", "hit": "impacts/magic-hit", "area": "explosions/arcane-burst",
+    "ring": "impacts/shockwave-ring", "line": "arcane/arcane-beam", "heal": "holy/holy-heal", "buff": "status/power-up-aura",
+    "shield": "arcane/mana-shield", "debuff": "shadow/hex-sigil", "drain": "shadow/soul-drain", "spark": "impacts/hit-spark",
+    "self": "status/power-up-aura", "summon": "arcane/portal-summon", "broken": "arcane/shield-shatter"
+  },
+  "fire":      { "circle": "arcane/magic-circle:ember", "cast": "fire/fire-cast", "hit": "fire/fireball-impact", "area": "explosions/small-explosion", "ring": "explosions/fire-nova", "line": "fire/flamethrower", "spark": "impacts/hit-spark", "debuff": "status/burning-aura" },
+  "frost":     { "circle": "arcane/magic-circle:frost", "cast": "ice/ice-cast", "hit": "ice/ice-spike", "area": "explosions/frost-explosion", "ring": "ice/frost-nova", "line": "ice/frost-breath", "spark": "impacts/hit-spark:frost", "debuff": "ice/freeze-encase" },
+  "lightning": { "circle": "arcane/magic-circle:solar", "cast": "lightning/lightning-cast", "hit": "lightning/lightning-strike", "area": "lightning/static-burst", "ring": "lightning/thunderclap", "line": "lightning/lightning-whip", "spark": "lightning/static-burst", "heal": "lightning/arc-discharge", "shield": "scifi/energy-shield:solar" },
+  "holy":      { "circle": "arcane/magic-circle:solar", "cast": "holy/holy-cast", "hit": "holy/holy-smite", "area": "holy/holy-nova", "ring": "holy/holy-nova", "line": "holy/divine-beam", "heal": "holy/holy-heal", "buff": "holy/halo-crown", "shield": "holy/shield-bubble", "debuff": "holy/purify", "self": "holy/halo-crown" },
+  "shadow":    { "circle": "arcane/magic-circle", "spark": "impacts/hit-spark:void", "cast": "shadow/shadow-cast", "hit": "shadow/shadow-burst", "area": "shadow/void-implosion", "ring": "shadow/shadow-spikes", "line": "shadow/shadow-tendrils", "debuff": "shadow/curse", "drain": "shadow/soul-drain", "summon": "arcane/portal-summon:void", "self": "shadow/dark-mist" },
+  "poison":    { "circle": "arcane/magic-circle:venom", "cast": "nature/nature-cast", "hit": "nature/acid-splash", "area": "nature/poison-cloud", "ring": "explosions/toxic-explosion", "debuff": "nature/poison-cloud", "spark": "impacts/hit-spark:venom" },
+  "nature":    { "circle": "arcane/magic-circle:venom", "cast": "nature/nature-cast", "hit": "nature/earth-spike", "area": "nature/fissure", "ring": "nature/leaf-storm", "line": "nature/thorn-wall", "heal": "nature/bloom-heal", "buff": "nature/sprout-burst", "shield": "holy/barrier-block", "debuff": "nature/vine-snare", "spark": "impacts/hit-spark:venom" },
+  "arcane":    { "circle": "arcane/magic-circle", "spark": "impacts/hit-spark:void", "cast": "arcane/arcane-cast", "hit": "impacts/magic-hit", "area": "explosions/arcane-burst", "ring": "arcane/dispel", "line": "arcane/arcane-beam", "shield": "arcane/mana-shield", "debuff": "arcane/time-stop" },
+  "mind":      { "circle": "arcane/magic-circle", "spark": "impacts/hit-spark:void", "cast": "arcane/arcane-cast", "hit": "impacts/magic-hit", "area": "explosions/arcane-burst", "debuff": "status/confused" },
+  "spirit":    { "circle": "arcane/magic-circle:spirit", "cast": "water/water-cast", "hit": "impacts/crit-hit:spirit", "area": "impacts/shockwave-ring", "heal": "holy/regen-aura", "spark": "impacts/hit-spark:spirit", "summon": "arcane/portal-summon:spirit" },
+  "song":      { "circle": "arcane/magic-circle:solar", "cast": "holy/holy-cast", "hit": "impacts/shockwave-ring:solar", "area": "impacts/shockwave-ring:solar", "ring": "impacts/shockwave-ring:solar", "buff": "status/haste", "debuff": "status/sleep" },
+  "bleed":     { "hit": "impacts/blood-splat", "debuff": "status/bleeding" },
+  "physical":  { "hit": "impacts/hit-spark", "area": "impacts/ground-slam" }
+}
