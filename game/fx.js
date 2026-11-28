@@ -11,7 +11,10 @@
    Tuning: the STYLE tables below. ELEMENT colours come from ability tags; OVERRIDE changes one ability by id.
    Setting: FX.level = 0 (off) | 1 (fast) | 2 (normal). Saved in localStorage when available.
    Spells use sprite-sheet art when fx_sprites.js and fx_index.js are loaded (see spellFx below); everything else, and spells
-   if the art is missing, uses the drawn effects in this file. FX.settle() gives the ms left until the last spell's hit has played. */
+   if the art is missing, uses the drawn effects in this file. FX.settle() gives the ms left until the last spell's hit has played.
+   The casting sequence (phase B): FX.chargeStart / chargeEnd / chargeBreak keep a magic circle under a charging caster (drawn by
+   sprites.js through FX.under), FX.prelude(u, id, A, t, aim) plays the wind-up, dim, camera and banner before a spell resolves
+   (a promise; resolved at once when effects are off), FX.skipSeq() cuts it short. Banner setting: FX.banner 0 off | 1 names | 2 full. */
 (function () {
   const ELEMENT = { fire: '#ff7a33', frost: '#8fd8ff', lightning: '#ffe14d', holy: '#fff0a0', shadow: '#a064d8', nature: '#7cc480', poison: '#8bd04a', arcane: '#c28bff', mind: '#ff8fd0', spirit: '#9fe6e0', bleed: '#d94141', song: '#ffd27a', physical: '#e9e4d3' };
   const ORDER = ['fire', 'frost', 'lightning', 'holy', 'shadow', 'poison', 'nature', 'arcane', 'mind', 'spirit', 'bleed', 'song', 'physical'];
@@ -66,13 +69,14 @@
     ov.style.left = cv.offsetLeft + 'px'; ov.style.top = cv.offsetTop + 'px'; ov.style.width = cv.clientWidth + 'px'; ov.style.height = cv.style.height || cv.clientHeight + 'px';
     const dpr = cv.width / (cv.clientWidth || cv.width);
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, ov.width, ov.height);
+    drawDim(g, t);
     list = list.filter(e => t < e.t0 + e.dur);
     for (const e of list) { if (t < e.t0) continue; const p = Math.min(1, (t - e.t0) / e.dur); g.save(); try { e.draw(g, p); } catch (err) { e.dur = 0; } g.restore(); }
     // shake
     if (shake && calm()) shake = null; // reduced motion: no shaking
     if (shake) { const q = (t - shake.t0) / shake.dur; if (q >= 1) { host.style.transform = ''; shake = null; } else if (q >= 0) { const a = shake.amp * (1 - q); host.style.transform = `translate(${(Math.random() - .5) * 2 * a}px,${(Math.random() - .5) * 2 * a}px)`; } }
     const sheets = window.FXS ? FXS.draw(g, t) : false;
-    if (list.length || shake || sheets) raf = requestAnimationFrame(frame);
+    if (list.length || shake || sheets || dimA > 0.005 || seqOn) raf = requestAnimationFrame(frame);
     else { g.clearRect(0, 0, ov.width, ov.height); }
   }
   const pt = (x, y, lift) => ctx.proj(x, y, lift || 0);
@@ -272,13 +276,123 @@
     return fl;
   }
 
+  // ---------- the casting sequence (phase B) ----------
+  // Placeholder incantations by element until phase D writes one per charged spell (FX.INCANT.byAbility[id] wins).
+  const INCANT = {
+    fire: 'Ash of the first hearth, wake and take your due.', frost: 'Still the river, still the blood, still the breath.',
+    lightning: 'Sky, lend me your temper for a heartbeat.', holy: 'Let the light that judges find its mark.',
+    shadow: 'What the dark has lent, the dark takes back.', poison: 'Rot runs patient. Rot runs deep.',
+    nature: 'Root and thorn, remember the ground you broke.', arcane: 'Layer on layer, the weave pulls tight.',
+    mind: 'Hear me inside your own skull.', spirit: 'The old ones walk beside you. Stand.', song: 'Last verse, loudest chorus.'
+  };
+  FX.INCANT = { byElement: INCANT, byAbility: {} };
+  FX.banner = 2;
+  try { const v = localStorage.getItem('fxbanner'); if (v !== null && +v >= 0 && +v <= 2) FX.banner = +v; } catch (e) { }
+  FX.setBanner = n => { FX.banner = n; try { localStorage.setItem('fxbanner', n); } catch (e) { } };
+  FX.cycleBanner = () => { FX.setBanner((FX.banner + 2) % 3); return FX.bannerLabel(); };
+  FX.bannerLabel = () => ['Banner off', 'Banner: names', 'Banner: full'][FX.banner];
+
+  const charges = new Map(); // caster -> its magic circle (drawn under the unit by sprites.js)
+  let dimA = 0, dimT = 0, lit = [], seqOn = false, skip = false, wake = [], ban = null, banT = 0;
+  const isSpell = A => !!A && (A.tags || []).includes('spell') && A.k !== 'trap' && A.k !== 'move';
+  const elOf = A => { const e = FX.elementOf(A); return e === 'physical' ? 'arcane' : e; };
+  FX.isSpell = isSpell;
+  FX.wantsPrelude = A => !!(ctx && sp() && sheetsOk() && isSpell(A));
+  function wait(ms) { if (skip) return Promise.resolve(); return new Promise(r => { const id = setTimeout(done, ms); function done() { clearTimeout(id); wake = wake.filter(f => f !== done); r(); } wake.push(done); }); }
+  FX.skipSeq = () => { if (!seqOn) return false; skip = true; wake.slice().forEach(f => f()); return true; };
+  FX.seqBusy = () => seqOn;
+
+  FX.chargeStart = function (u, id, aim) {
+    const A = AB0(id); if (!u || !FX.wantsPrelude(A)) return;
+    FX.chargeEnd(u, true);
+    const h = FXS.charge(FXS.pick(elOf(A), 'circle', id), null, { speed: 1 / (sp() || 1), layer: 'under' });
+    if (h) { charges.set(u, h); u.fxCharge = { aim: aim || null }; if (window.SPR && SPR.kick) SPR.kick(); }
+  };
+  FX.chargeEnd = function (u, quiet) { // the spell goes off: the circle plays its pillar and fades (quiet: just remove it)
+    const h = charges.get(u); if (u) u.fxCharge = null; if (!h) return;
+    if (quiet) { FXS.stop(h); charges.delete(u); } else FXS.release(h);
+  };
+  FX.chargeBreak = function (u) { // interrupted or killed: the circle shatters
+    const h = charges.get(u); if (u) u.fxCharge = null; if (!h) return;
+    FXS.stop(h); charges.delete(u);
+    if (sheetsOk() && sp()) { sheetAt(FXS.pick('default', 'broken'), u.x, u.y); }
+  };
+  FX.charging = u => charges.has(u);
+  FX.underBusy = () => charges.size > 0;
+  FX.under = function (g, u, x, y, R) { // called by sprites.js before it draws the unit standing at (x, y)
+    const h = charges.get(u); if (!h) return;
+    if (!FXS.drawAt(g, h, x, y, fxScale(R))) charges.delete(u);
+  };
+
+  function banner(name, line) {
+    if (!ctx || !ctx.host) return;
+    if (!ban) {
+      const st = document.createElement('style');
+      st.textContent = '#fxban{position:fixed;left:50%;transform:translateX(-50%);z-index:40;width:min(92vw,460px);padding:8px 14px;text-align:center;pointer-events:none;' +
+        'background:rgba(16,24,34,.86);border:1px solid rgba(217,178,90,.7);border-radius:6px;box-shadow:inset 0 0 0 3px rgba(12,19,27,.9),inset 0 0 0 4px rgba(217,178,90,.22),0 8px 22px rgba(0,0,0,.5);' +
+        'opacity:0;transition:opacity .12s}#fxban.on{opacity:1}#fxban b{display:block;color:#e2b24c;font:700 15px Palatino,Georgia,serif;letter-spacing:.05em}' +
+        '#fxban i{display:block;margin-top:3px;color:#e9e4d3;font:italic 13px Palatino,Georgia,serif}#fxban i:empty{display:none}';
+      document.head.appendChild(st);
+      ban = document.createElement('div'); ban.id = 'fxban'; ban.setAttribute('role', 'status'); ban.innerHTML = '<b></b><i></i>'; document.body.appendChild(ban);
+    }
+    const r = ctx.host.getBoundingClientRect(), padT = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--padT')) || 0;
+    ban.style.top = Math.max(8, r.top + Math.min(padT, 120) + 6) + 'px';
+    ban.firstChild.textContent = name || ''; ban.lastChild.textContent = line || '';
+    ban.classList.add('on'); banT++;
+  }
+  function bannerOff(n) { if (ban && (n === undefined || n === banT)) ban.classList.remove('on'); }
+  FX.bannerText = () => (ban && ban.classList.contains('on') ? ban.firstChild.textContent + (ban.lastChild.textContent ? ' | ' + ban.lastChild.textContent : '') : '');
+
+  function drawDim(g, t) {
+    const want = (seqOn || settleAt > t) && lit.length ? 1 : 0, dt = Math.min(64, t - (dimT || t)); dimT = t;
+    dimA = want ? Math.min(1, dimA + dt / T(160)) : Math.max(0, dimA - dt / T(220));
+    if (dimA <= 0.005) { if (!want) lit = []; return; }
+    const W = ov.width, H = ov.height;
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(4,6,14,' + (0.45 * dimA).toFixed(3) + ')'; g.fillRect(0, 0, W, H); g.restore();
+    g.save(); g.globalCompositeOperation = 'destination-out';
+    for (const u of lit) { // soft cut-outs: the caster and its targets stay lit
+      if (!u || u.hp <= 0 && !u.dead) continue; const [x, y, R] = body(u.x, u.y);
+      g.save(); g.translate(x, y - R * 0.15); g.scale(1, 1.5); const gr = g.createRadialGradient(0, 0, 0, 0, 0, R * 1.05);
+      gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.65, 'rgba(0,0,0,.95)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * 1.05, 0, 7); g.fill(); g.restore();
+    }
+    g.restore();
+  }
+
+  // Plays before a spell resolves: the wind-up (instant spells; a charged spell's circle is already up), the dim with the caster and
+  // targets lit, the camera, the banner and the element's cast effect at the caster, then the circle's release. Rules wait for it.
+  FX.prelude = function (u, id, A, t, aim) {
+    if (!u || !FX.wantsPrelude(A)) return Promise.resolve();
+    aim = aim || (t ? { x: t.x, y: t.y } : { x: u.x, y: u.y });
+    const el = elOf(A), P = r => FXS.pick(el, r, id);
+    seqOn = true; skip = false; kick();
+    return (async () => {
+      try {
+        if (!charges.has(u)) { FX.chargeStart(u, id, aim); await wait(T(420)); }
+        else if (u.fxCharge) u.fxCharge.aim = aim;
+        let tiles = [[aim.x, aim.y]]; if (A.area && ctx.footprint) { try { tiles = ctx.footprint(u, A, aim) || tiles; } catch (e) { } }
+        lit = [u, t].concat(tiles.map(([x, y]) => ctx.unitOn && ctx.unitOn(x, y))).filter((v, i, a) => v && a.indexOf(v) === i);
+        if (ctx.focus) try { ctx.focus(aim.x, aim.y); } catch (e) { }
+        const line = FX.banner === 2 && (A.ct || 0) > 0 ? (FX.INCANT.byAbility[id] || INCANT[el] || '') : '';
+        if (FX.banner) banner(A.n, line);
+        const n = banT;
+        sheetAt(P('cast'), u.x, u.y);
+        await wait(T(FX.banner ? (line ? 900 : 520) : 260));
+        bannerOff(n);
+      } finally {
+        FX.chargeEnd(u); seqOn = false; settleAt = Math.max(settleAt, now() + T(200)); kick();
+      }
+    })();
+  };
+  const AB0 = id => (window.GAME_DATA && GAME_DATA.abilities && GAME_DATA.abilities[id]) || (typeof AB !== 'undefined' ? AB[id] : null);
+
   // ---------- public hooks ----------
   FX.init = c => { ctx = c; if (window.FXS) FXS.preloadAll(); };
-  FX.setLevel = n => { FX.level = n; try { localStorage.setItem('fxlevel', n); } catch (e) { } if (!n) { list = []; if (window.FXS) FXS.clear(); } };
+  FX.setLevel = n => { FX.level = n; try { localStorage.setItem('fxlevel', n); } catch (e) { } if (!n) { list = []; if (window.FXS) FXS.clear(); charges.forEach((h, u) => { u.fxCharge = null; }); charges.clear(); lit = []; bannerOff(); } };
   FX.cycle = () => { FX.setLevel((FX.level + 1) % 3); return FX.label(); };
   FX.label = () => ['FX off', 'FX fast', 'FX'][FX.level];
   FX.busy = () => list.length > 0;
-  FX.clear = () => { list = []; if (window.FXS) FXS.clear(); settleAt = 0; if (host) host.style.transform = ''; shake = null; };
+  FX.clear = () => { list = []; if (window.FXS) FXS.clear(); settleAt = 0; charges.forEach((h, u) => { u.fxCharge = null; }); charges.clear(); lit = []; dimA = 0; bannerOff(); if (host) host.style.transform = ''; shake = null; };
   FX.settle = () => (sp() ? Math.max(0, settleAt - now()) : 0); // ms until the last spell's hit (plus a short tail) has played
 
   FX.cast = function (u, id, A, t, tile) {
@@ -286,6 +400,7 @@
     const st = styleOf(id, A), from = { x: u.x, y: u.y }; curEl = st.el;
     const aim = tile || (t ? { x: t.x, y: t.y } : A.self || A.k === 'self' ? from : null);
     if (!aim) return 0;
+    if (!isSpell(A) && FX.banner && A.k !== 'move' && id !== u.attackId && A.n) { banner(A.n, ''); const n = banT; setTimeout(() => bannerOff(n), T(700)); }
     let fl = spellFx(u, id, A, aim, st);
     if (fl >= 0) { settleAt = Math.max(settleAt, now() + fl + T(350)); }
     else if (A.k === 'self') { fl = 0; ringPulse([u.x, u.y], st.col, true, 0); }
@@ -421,6 +536,7 @@
     addT(0, 600, (g, p) => { const [px, py, R] = pt(x, y, 0); g.strokeStyle = '#c28bff'; g.lineWidth = 2.5; g.globalAlpha = 1 - p; for (const k of [0, 1]) { g.beginPath(); g.ellipse(px, py, R * (.4 + .6 * p + k * .25), R * (.4 + .6 * p + k * .25) * .5, 0, 0, 7); g.stroke(); } g.globalAlpha = 1; glow(g, px, py - R * .4, R, '#c28bff', .5 * (1 - p)); });
   };
   FX.death = function (u) {
+    if (u && charges.has(u)) FX.chargeBreak(u);
     if (!ctx || !sp() || !u) return; const x = u.x, y = u.y, team = u.team === 'P' || u.baseTeam === 'P', gl = u.g || '', hold0 = (FX.lag || 0) / (sp() || 1) + 40;
     const hold = hold0, tot = hold + 520;
     addT(0, tot, (g, p) => {
