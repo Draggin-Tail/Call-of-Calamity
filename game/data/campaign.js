@@ -666,7 +666,11 @@
   C.REGION_POOL = { crownlands: 'plains', free_marches: 'plains', river_cities: 'riverbank', voldun: 'ruins', elven_realms: 'forest', dwarven_holds: 'highland', iceflow: 'snow', orc_lands: 'volcanic', goblin_fens: 'marsh' };
   C.mapFor = function (st, region, to) {
     const M = G().maps; if (to && C.NODES[to] && C.NODES[to].type === 'zone' && M[to]) return to;
-    const tag = C.REGION_POOL[region] || (to && C.REGION_POOL[C.areaOf(to)]), list = Object.keys(M).filter(k => M[k].pool === tag);
+    const tag = C.REGION_POOL[region] || (to && C.REGION_POOL[C.areaOf(to)]);
+    // a settlement with its own layouts (data/place_maps.js) uses one of them, in its region's colours
+    const type = to && C.NODES[to] && C.NODES[to].type, own = type ? Object.keys(M).filter(k => M[k].placeOf && M[M[k].placeOf].place === type) : [];
+    if (own.length) { const mine = own.filter(k => M[k].placePool === tag); return pick(st, mine.length ? mine : own.filter(k => M[k].placePool === 'plains')); }
+    const list = Object.keys(M).filter(k => M[k].pool === tag);
     return list.length ? pick(st, list) : Object.keys(M)[0];
   };
   function wanderFight(st, region, kind, opts) {
