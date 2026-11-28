@@ -238,6 +238,7 @@ body{display:block}
 
 <script src="data/combatRules.js"></script>
 <script src="data/maps.js"></script>
+<script src="data/terrain.js"></script>
 <script src="data/arena_maps.js"></script>
 <script src="data/abilities.js"></script>
 <script src="data/classes.js"></script>
@@ -272,7 +273,13 @@ const rockKeys=rs=>(rs||[]).map(r=>Array.isArray(r)?r.join(','):r);
 const SQ3=Math.sqrt(3);
 let VOID=new Set(),ROCKS=rockKeys(CR.battlefield.rocks),HT=CR.battlefield.heights,POS=CR.battlefield.spawns,MAPKEY='default',THEME='steel',PROPS={},ZN={},PL=null;
 const HEIGHT_RULES=CR.height.rulesText;
-function setMap(key){const m=key&&window.GAME_DATA.maps&&window.GAME_DATA.maps[key];const bf=m||CR.battlefield;HT=bf.heights;VOID=new Set((bf.voids||[]).map(([x,y])=>x+','+y));ROCKS=rockKeys(bf.rocks).concat([...VOID]);POS=bf.spawns;MAPKEY=m?key:'default';THEME=bf.theme||'steel';PROPS=bf.props||{};ZN=bf.zones||{};
+// Terrain (data/terrain.js): slopes, cliffs, leaps and pulls. SLOPE holds the sloped tiles of the current map.
+let SLOPE=new Set();
+const gapAt=k=>VOID.has(k)||PROPS[k]==='w'||PROPS[k]==='l'; // what a leap or a pull can cross: holes, deep water, lava
+const TER=GAME_TERRAIN.make({ht:(x,y)=>ht(x,y),inb:(x,y)=>inb(x,y),isSlope:k=>SLOPE.has(k),noBlend:k=>VOID.has(k),gapAt});
+const fmtH=GAME_TERRAIN.fmtH,canStep=(ax,ay,bx,by,j)=>TER.canStep(ax,ay,bx,by,j);
+function applySlopes(bf){SLOPE=new Set();const ss=bf.slopes||[];if(!ss.length)return;HT=HT.map(r=>r.slice());for(const [x,y,h] of ss){HT[y][x]=h;SLOPE.add(x+','+y)}}
+function setMap(key){const m=key&&window.GAME_DATA.maps&&window.GAME_DATA.maps[key];const bf=m||CR.battlefield;HT=bf.heights;VOID=new Set((bf.voids||[]).map(([x,y])=>x+','+y));ROCKS=rockKeys(bf.rocks).concat([...VOID]);POS=bf.spawns;MAPKEY=m?key:'default';THEME=bf.theme||'steel';PROPS=bf.props||{};ZN=bf.zones||{};applySlopes(bf);
   H=HT.length;W=HT[0].length;MAXH=Math.max(CR.height.maxLevel,...HT.map(r=>Math.max(...r)));CEN={x:(W-1+.5)/2*SQ3,y:(H-1)*.75};EXT=null;ZOOM=null;FOCUSED=null;const bwEl=document.getElementById('bw');if(bwEl){bwEl.scrollLeft=0;bwEl.scrollTop=0}}
 const PICK=Object.keys(JOBS).filter(id=>JOBS[id].selectable);
 const SD=k=>CR.statuses[k].desc;
@@ -507,7 +514,7 @@ function confirmPanel(A){
 function movePanel(){
   const m=mode,A=m==='move'?null:AB[m],c=m==='move'?moveCost(active):cost(active,m),mc=A?manaCost(active,m):0,dh=ht(preview.x,preview.y)-ht(active.x,active.y),d=dist(active,preview);
   const foes=alive().filter(f=>f.team!==active.team&&!hidden(f)&&dist(f,preview)<=1).length;
-  return`<div class="pred conf" style="grid-column:1/-1"><div class="hd">${esc(A?A.n:'Move')}: destination</div><div class="pr"><small>${d} tile${d===1?'':'s'} away · height ${ht(preview.x,preview.y)}${dh?' ('+(dh>0?'+':'')+dh+' from here)':''}${foes?' · next to '+foes+' foe'+(foes>1?'s':''):''}</small></div><div class="pr cost"><small>Costs ${c} point${c>1?'s':''}${mc?' · '+mc+' mana':''}${A&&A.cd?' · cooldown '+A.cd:''}</small></div></div>`;
+  return`<div class="pred conf" style="grid-column:1/-1"><div class="hd">${esc(A?A.n:'Move')}: destination</div><div class="pr"><small>${d} tile${d===1?'':'s'} away · height ${fmtH(ht(preview.x,preview.y))}${dh?' ('+(dh>0?'+':'')+fmtH(dh)+' from here)':''}${foes?' · next to '+foes+' foe'+(foes>1?'s':''):''}</small></div><div class="pr cost"><small>Costs ${c} point${c>1?'s':''}${mc?' · '+mc+' mana':''}${A&&A.cd?' · cooldown '+A.cd:''}</small></div></div>`;
 }
 function renderCards(tg,A){
   if(preview&&mode&&isMove(mode)&&!busy&&!over&&!isAI(active)){const c=$('cards');if(c){c.innerHTML=unitCard(active,'now')+'<div class="uc empty">Pick a tile, then Confirm</div>'+movePanel();return}}
@@ -542,9 +549,9 @@ function placeTap(x,y){
     if(PL.sel&&PL.sel!==here){const a=PL.sel,t={x:here.x,y:here.y};here.x=a.x;here.y=a.y;a.x=t.x;a.y=t.y;PL.sel=null}else PL.sel=PL.sel===here?null:here;
     FOCUS=null;inspect=PL.sel?`${PL.sel.n}: tap a blue tile to move there, or another of your units to swap.`:'';render();return;
   }
-  if(here){FOCUS=here;inspect=`${here.n}: ${here.hp}/${here.max} HP · height ${ht(x,y)}. Foes start where you see them.`;PL.sel=null;render();return}
+  if(here){FOCUS=here;inspect=`${here.n}: ${here.hp}/${here.max} HP · height ${fmtH(ht(x,y))}. Foes start where you see them.`;PL.sel=null;render();return}
   if(PL.sel&&inPool&&!ROCKS.includes(k)){PL.sel.x=x;PL.sel.y=y;PL.sel=null;inspect='';render();return}
-  inspect=PROPS[k]==='h'?`Stone wall: ${ht(x,y)} high. Only units that can climb 2 levels can get on top.`:ROCKS.includes(k)?`${PROPN[PROPS[k]]||'Obstacle'}: blocks movement.`:`Height ${ht(x,y)} tile.${inPool?'':' Not a deployment tile.'}`;render();
+  inspect=PROPS[k]==='h'?`Stone wall: ${fmtH(ht(x,y))} high. Only units that can climb 2 levels can get on top.`:ROCKS.includes(k)?`${PROPN[PROPS[k]]||'Obstacle'}: blocks movement.`:`Height ${fmtH(ht(x,y))} tile.${inPool?'':' Not a deployment tile.'}`;render();
 }
 function autoPlace(){mineU().forEach((u,i)=>{u.x=POS.P[i][0];u.y=POS.P[i][1]});PL.sel=null;inspect='';render()}
 function beginBattle(){
@@ -639,10 +646,17 @@ function reach(u,mv=moveRange(u),jb=0,av=null){ // av: tiles to path around (the
     if(d>=mv)continue;
     for(const [nx,ny] of nbrs(x,y)){
       const k=nx+','+ny;
-      if(!inb(nx,ny)||dd.has(k)||ROCKS.includes(k)||(av&&av.has(k))||Math.abs(ht(nx,ny)-ht(x,y))>jumpOf(u,jb))continue;
+      if(!inb(nx,ny)||dd.has(k)||ROCKS.includes(k)||(av&&av.has(k))||!canStep(x,y,nx,ny,jumpOf(u,jb)))continue;
       const o=at(nx,ny);
       if(o&&o.team!==u.team)continue; // enemies block, allies can be passed through
       dd.set(k,d+1);prev.set(k,k0);q.push([nx,ny]);
+      if(!o){const path=[];for(let c=k;c!==null;c=prev.get(c))path.unshift(c.split(',').map(Number));out.set(k,path.slice(1))}
+    }
+    const J=jumpOf(u,jb); // leaping a gap: every hex crossed counts, and the landing must be within Jump of the take-off
+    for(const l of TER.leaps(x,y,TER.leapLen(J))){
+      const k=l.x+','+l.y;if(dd.has(k)||ROCKS.includes(k)||(av&&av.has(k))||d+l.n>mv||Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>J)continue;
+      const o=at(l.x,l.y);if(o&&o.team!==u.team)continue;
+      dd.set(k,d+l.n);prev.set(k,k0);q.push([l.x,l.y]);
       if(!o){const path=[];for(let c=k;c!==null;c=prev.get(c))path.unshift(c.split(',').map(Number));out.set(k,path.slice(1))}
     }
   }
@@ -652,7 +666,7 @@ const slipMap=(u,a)=>{const o=new Map();for(const [k,v] of reach(u,AB[a].mv,AB[a
 const mvMap=()=>mode==='move'?reach(active):(isMove(mode)?slipMap(active,mode):new Map());
 function inRange(from,A,x,y){
   const d=dist(from,{x,y});if(d===0)return true;
-  const dh=ht(from.x,from.y)-ht(x,y);
+  const dh=Math.trunc(ht(from.x,from.y)-ht(x,y)); // whole levels only: halves round down (user, 2026-11-28)
   if(A.r<=CR.targeting.meleeRange)return d===1&&Math.abs(dh)<=CR.targeting.meleeMaxHeightGap; // melee cannot cross a cliff
   return d<=Math.max(CR.height.minRange,A.r+Math.trunc(dh/CR.height.rangedReach.levelsPerRange)+rangeMod(from)); // ranged reach: trunc(height difference / 2), Blind lowers it
 }
@@ -667,7 +681,7 @@ function targets(u,a){
     return false;
   });
 }
-const summonTiles=u=>nbrs(u.x,u.y).filter(([x,y])=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!at(x,y)&&Math.abs(ht(x,y)-ht(u.x,u.y))<=CR.summons.maxHeightStep).map(([x,y])=>x+','+y);
+const summonTiles=u=>nbrs(u.x,u.y).filter(([x,y])=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!at(x,y)&&canStep(u.x,u.y,x,y,CR.summons.maxHeightStep)).map(([x,y])=>x+','+y);
 
 // ---- status rules read from combatRules.statuses (blocks, rangeDelta, skipsTurn, ignoresVanish, ...)
 const stActive=(u,pred)=>Object.keys(CR.statuses).find(k=>u.st[k]>0&&pred(CR.statuses[k]));
@@ -700,9 +714,10 @@ function payHp(u,A){ // hpCostPct: sacrifice floor(current HP x pct), never leth
 // Forced movement (push / pull). A unit can be knocked down any drop (a cliff too) but only up within its climb.
 // Falling costs more with each level: fallBase for the first, then +fallStep more for each level after (3, 3+4, 3+4+5 ...). A push stopped by a unit or rock hurts too.
 const fallDmg=n=>n>0?n*CR.forced.fallBase+CR.forced.fallStep*n*(n-1)/2:0;
-function pushPath(t,from,hexes,dir){ // plans the move without doing it: [[x,y,drop]...] and whether a unit or rock stopped it. Straight line away from (or toward) the source; it never slides around an obstacle.
+function pushPath(t,from,hexes,dir){ // plans the move without doing it: [[x,y,drop]...] and whether a unit or rock stopped it. A push is a straight line away from the source; it never slides around an obstacle or crosses a gap. A pull finds its way toward the source and drags across gaps (TER.pullSteps).
   const px=(x,y)=>[x+(y&1?0.5:0),y*0.8660254];
   let x=t.x,y=t.y;const steps=[];let hit=false;
+  if(dir==='pull'){const st=TER.pullSteps(t,from,hexes,jumpOf(t),(a,b)=>ROCKS.includes(a+','+b)&&!gapAt(a+','+b)||!!at(a,b),dist);return{steps:st,hit,fall:st.reduce((n,s)=>n+(s[2]>jumpOf(t)?fallDmg(Math.floor(s[2])):0),0)}}
   for(let i=0;i<hexes;i++){
     const a0=px(x,y),f0=px(from.x,from.y);let vx=a0[0]-f0[0],vy=a0[1]-f0[1];if(dir==='pull'){vx=-vx;vy=-vy}
     const vl=Math.hypot(vx,vy);if(vl<1e-9)break;
@@ -711,11 +726,12 @@ function pushPath(t,from,hexes,dir){ // plans the move without doing it: [[x,y,d
     if(!best)break;const[a,b]=best;
     if(!inb(a,b))break;
     if(dir==='pull'&&dist({x:a,y:b},from)<1)break;
-    if(ht(a,b)-ht(x,y)>jumpOf(t))break; // a wall higher than its climb stops it
+    if(TER.cliff(x,y,a,b)>jumpOf(t))break; // a wall higher than its climb stops it
+    if(gapAt(a+','+b))break; // a push stops at a gap (user, 2026-11-28)
     if(ROCKS.includes(a+','+b)||at(a,b)){if(dir==='push')hit=true;break}
-    steps.push([a,b,Math.max(0,ht(x,y)-ht(a,b))]);x=a;y=b;
+    steps.push([a,b,Math.max(0,-TER.cliff(x,y,a,b))]);x=a;y=b;
   }
-  return{steps,hit,fall:steps.reduce((n,s)=>n+(s[2]>jumpOf(t)?fallDmg(s[2]):0),0)};
+  return{steps,hit,fall:steps.reduce((n,s)=>n+(s[2]>jumpOf(t)?fallDmg(Math.floor(s[2])):0),0)};
 }
 function forcedMove(t,from,hexes,dir,opts){ // push / pull effects; Rooted units cannot be moved
   if(!from||isBlocked(t,'forcedMove'))return;
@@ -725,7 +741,7 @@ function forcedMove(t,from,hexes,dir,opts){ // push / pull effects; Rooted units
   if(window.FX&&(t.x!==fx0||t.y!==fy0))FX.shove(fx0,fy0,t.x,t.y);
   if(t.x!==fx0||t.y!==fy0){say(`${t.n} is ${dir==='push'?'pushed':'pulled'}`);trapCheck(t)}
   const src=opts&&opts.src;
-  if(P.fall>0&&t.hp>0){say(`${t.n} falls ${P.steps.reduce((n,s)=>n+s[2],0)} level${P.steps.reduce((n,s)=>n+s[2],0)>1?'s':''}`);directLoss(t,P.fall,src)}
+  if(P.fall>0&&t.hp>0){say(`${t.n} falls ${Math.floor(P.steps.reduce((n,s)=>n+s[2],0))} level${Math.floor(P.steps.reduce((n,s)=>n+s[2],0))>1?'s':''}`);directLoss(t,P.fall,src)}
   if(P.hit&&t.hp>0){say(`${t.n} is slammed into an obstacle`);directLoss(t,CR.forced.collision,src)}
 }
 function addShield(t,n){t.st.shield+=n;if(window.FX&&n>0)FX.shield(t,n)}
@@ -949,7 +965,7 @@ function abBonus(u,A,h,amb,chg){ // ability-level power bonuses: echo, spendChar
   if(A.bonusIfMoved&&u.movedAny)b+=A.bonusIfMoved;
   if(A.perDistinct)b+=Math.min(A.perDistinct.max,A.perDistinct.per*Math.max(0,u.usedAb.size-1));
   if(A.exorcism)b+=A.exorcism.perStatus*EXO;
-  const dh=ht(u.x,u.y)-ht(h.x,h.y);
+  const dh=Math.trunc(ht(u.x,u.y)-ht(h.x,h.y)); // whole levels only
   if(A.highGroundBonus&&dh>0)b+=A.highGroundBonus;
   if(A.heightBonus&&dh>0)b+=A.heightBonus*dh;
   return b;
@@ -1015,7 +1031,7 @@ function resolveAct(u,a,t,tile){
     if(h.hp>0)for(const k of hadVs)applyFx(h,A.fxVsStatus[k]); // Consecrate pins Judged foes
     if(A.selfHealIfNegative&&hadNeg&&u.hp>0){u.hp=Math.min(u.max,u.hp+A.selfHealIfNegative)}
     if(A.petStrike&&h.hp>0){const pt=petOf(u);if(pt){
-      if(A.petStrike.teleport&&dist(pt,h)>1){const spot=nbrs(h.x,h.y).filter(([x,y])=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!at(x,y)&&Math.abs(ht(x,y)-ht(h.x,h.y))<=jumpOf(pt)).sort((a,b)=>dist({x:a[0],y:a[1]},pt)-dist({x:b[0],y:b[1]},pt))[0];if(spot){pt.x=spot[0];pt.y=spot[1]}}
+      if(A.petStrike.teleport&&dist(pt,h)>1){const spot=nbrs(h.x,h.y).filter(([x,y])=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!at(x,y)&&canStep(h.x,h.y,x,y,jumpOf(pt))).sort((a,b)=>dist({x:a[0],y:a[1]},pt)-dist({x:b[0],y:b[1]},pt))[0];if(spot){pt.x=spot[0];pt.y=spot[1]}}
       if(dist(pt,h)===1){say(`${pt.n} strikes ${h.n}`);tot+=hurt(pt,h,A.petStrike.p,{},'spirit_bite')}}}
     if(A.swapMeter){TA.gainMeter(u,Math.max(0,h.meter));h.meter=-spent*CR.turn.meterPenaltyPerPointSpent;say(`${u.n} takes ${h.n}'s turn meter`)}
     if(A.markQuarry&&h.hp>0){if(u.quarry&&u.quarry!==h)u.quarry.st.quarry=0;u.quarry=h;h.st.quarry=A.markQuarry} // Tracker: one Quarry at a time
@@ -1272,7 +1288,7 @@ function queue(n=CR.turn.previewQueueLength){
   return out;
 }
 const stText=u=>{const s=u.st,o=[];if(s.shield)o.push('shield '+s.shield);for(const k of TICK)if(s[k])o.push(`${k} ${s[k].d}×${s[k].n}`);DEC.forEach(k=>s[k]&&o.push(k+' '+s[k]));if(s.vanish)o.push('vanished');if(u.charge)o.push('charge '+u.charge);if(u.guard)o.push('guarding');return o.join(', ')};
-const unitTip=u=>{const s=u.st,o=[`${u.n}${u.lvl>1?' (Lv '+u.lvl+')':''} · ${u.hp}/${u.max} HP · Speed ${sp(u)} · Height ${ht(u.x,u.y)}`,loadoutText(u),`Armor ${Math.round(u.armor)}% · Resist ${Math.round(u.res)}% · Mana ${u.mana}/${u.manaMax} (+${u.manaRegen}/turn)`+(u.spellPow?` · Spell +${u.spellPow}%`:'')+(u.healPow?` · Heal +${u.healPow}%`:'')];
+const unitTip=u=>{const s=u.st,o=[`${u.n}${u.lvl>1?' (Lv '+u.lvl+')':''} · ${u.hp}/${u.max} HP · Speed ${sp(u)} · Height ${fmtH(ht(u.x,u.y))}`,loadoutText(u),`Armor ${Math.round(u.armor)}% · Resist ${Math.round(u.res)}% · Mana ${u.mana}/${u.manaMax} (+${u.manaRegen}/turn)`+(u.spellPow?` · Spell +${u.spellPow}%`:'')+(u.healPow?` · Heal +${u.healPow}%`:'')];
   if(s.shield)o.push(SD('shield')+' ('+s.shield+' left)');for(const k of TICK)if(s[k])o.push(SD(k)+` (${s[k].d} x ${s[k].n} turns)`);
   [...DEC,'vanish'].forEach(k=>s[k]&&o.push(SD(k)));if(u.charge)o.push(SD('charge')+' ('+u.charge+')');if(u.guard)o.push(SD('guard'));if(u.armed.length)o.push('Armed: '+u.armed.map(x=>x.spec.label).join(', ')+' (until its next turn)');if(u.cast)o.push(`Casting ${AB[u.cast.a].n} (${Math.round(u.cast.meter/u.cast.need*100)}% charged)`);
   return o.join('\n')};
@@ -1338,7 +1354,8 @@ function render(){if(SCENE){LAST=[new Map(),[],[],null];drawBoard(new Map(),[],[
   $('acts').innerHTML=cfm?`<button class="a cf" onclick="confirmAct()"><span>Confirm</span></button><button class="a cf no" onclick="cancelAct()"><span>Cancel</span></button>`:(list||b);
   $('log').innerHTML=logs.map(l=>`<div>${l}</div>`).join('');
 }
-let KY=.6,LV=.55,CEN={x:(W-1+.5)/2*SQ3,y:(H-1)*.75},VMODE='iso',ZOOM=null,ZEFF=1,FOCUSED=null;try{if(localStorage.getItem('coc_view')==='top'){VMODE='top';KY=1;LV=0}}catch(e){}
+const LV_ISO=1.1; // screen height of one level, in hex radii: about a unit's height (user, 2026-11-28; was .55)
+let KY=.6,LV=LV_ISO,CEN={x:(W-1+.5)/2*SQ3,y:(H-1)*.75},VMODE='iso',ZOOM=null,ZEFF=1,FOCUSED=null;try{if(localStorage.getItem('coc_view')==='top'){VMODE='top';KY=1;LV=0}}catch(e){}
 const VIEW={a:0,t:0}; // current and target view angle in degrees
 let HITS=[],LAST=null,EXT=null,rotRaf=0,FXP=null;
 const wpos=(x,y)=>[(x+.5*(y&1))*SQ3,y*1.5]; // hex centre in flat world space (odd-r rows)
@@ -1359,7 +1376,7 @@ function pickTile(e){
   for(let i=HITS.length-1;i>=0;i--)if(HITS[i].polys.some(P=>inPoly(px,py,P)))return HITS[i];
   return null;
 }
-function toggleView(){VMODE=VMODE==='top'?'iso':'top';KY=VMODE==='top'?1:.6;LV=VMODE==='top'?0:.55;try{localStorage.setItem('coc_view',VMODE)}catch(e){}const b=$('vtb');if(b)b.textContent=VMODE==='top'?'2D':'3D';if(units)render()}
+function toggleView(){VMODE=VMODE==='top'?'iso':'top';KY=VMODE==='top'?1:.6;LV=VMODE==='top'?0:LV_ISO;try{localStorage.setItem('coc_view',VMODE)}catch(e){}const b=$('vtb');if(b)b.textContent=VMODE==='top'?'2D':'3D';if(units)render()}
 function zoomBy(f){ZOOM=Math.min(4,Math.max(1,ZEFF*f));if(units)render()}
 function focusActive(force){ // scroll the zoomed board so the active unit (or your deployment area) is in the middle
   const bw=$('bw');if(!bw||bw.scrollWidth<=bw.clientWidth+2&&bw.scrollHeight<=bw.clientHeight+2)return;
@@ -1446,12 +1463,13 @@ function drawBoard(mm,tg,stl,A){
   for(const t of tiles){
     if(VOID.has(t.x+','+t.y))continue; // a hole in the footprint: nothing drawn, nothing standable
     const {x,y,wx,wy}=t,h=ht(x,y),d=h*LV*R,k=x+','+y,[cx,cy]=P2(wx,wy,d);
-    const C=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180;return P2(wx+Math.cos(an),wy+Math.sin(an),d).slice(0,2)});
+    const sl=SLOPE.has(k),CZ=[0,1,2,3,4,5].map(i=>sl?TER.corner(x,y,i)*LV*R:d); // a slope's corners meet the tiles around it
+    const C=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180;return P2(wx+Math.cos(an),wy+Math.sin(an),CZ[i]).slice(0,2)});
     const lt=24+h*8+((x+y)%2?2:0),polys=[C];
-    if(d>0)for(let i=0;i<6;i++){
+    if(Math.max(...CZ)>0)for(let i=0;i<6;i++){
       const al=-60+60*i+th,facing=Math.sin(al*Math.PI/180);
       if(facing<=.02)continue;
-      const a=C[i],b=C[(i+1)%6],W4=[a,b,[b[0],b[1]+d],[a[0],a[1]+d]];
+      const a=C[i],b=C[(i+1)%6],W4=[a,b,[b[0],b[1]+CZ[(i+1)%6]],[a[0],a[1]+CZ[i]]];if(CZ[i]<=0&&CZ[(i+1)%6]<=0)continue;
       const fdk=(Math.cos((al-45)*Math.PI/180)+1)/2;if(TXF&&texSide(W4,PROPS[k]==='h'?'wall':TXF[1],wx*R,0,`rgba(0,0,0,${.12+.4*fdk})`)){polys.push(W4)}
       else if(PROPS[k]==='h'){const sh=46-14*(Math.cos((al-45)*Math.PI/180)+1)/2;poly(W4,`hsl(38 8% ${sh}%)`,'#1c1a16');g.strokeStyle='rgba(20,18,14,.55)';g.lineWidth=1;const n=Math.max(2,Math.round(h*2));for(let m=1;m<n;m++){const f=m/n;g.beginPath();g.moveTo(a[0],a[1]+d*f);g.lineTo(b[0],b[1]+d*f);g.stroke();for(let jx=0;jx<2;jx++){const u=(jx+.5+(m%2?0:.35))/2.2,px=a[0]+(b[0]-a[0])*u,py=a[1]+(b[1]-a[1])*u;g.beginPath();g.moveTo(px,py+d*f);g.lineTo(px,py+d*(f-1/n));g.stroke()}}polys.push(W4)}
       else{poly(W4,`hsl(${TH.h} ${Math.max(5,TH.s-4)}% ${lt+TH.l-6-10*(Math.cos((al-45)*Math.PI/180)+1)/2}%)`,'#0c141b');polys.push(W4)}
@@ -1461,6 +1479,7 @@ function drawBoard(mm,tg,stl,A){
     const tdone=TXF&&texTop(C,pk==='w'?'water':pk==='l'?'lava':pk==='h'?'wall':TXF[0],d,pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`);
     if(tdone&&pk!=='w'&&pk!=='l'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06+((x+y)%2?.025:0)-(lite?.12:0);poly(C,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`)} // height reads as light: low ground darker, high ground brighter
     if(tdone)poly(C,null,'rgba(8,12,16,.45)',.8);else poly(C,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
+    if(sl&&tdone){const dn=TER.downhill(x,y);if(dn){const [vx,vy]=rot(dn[0],dn[1],th),b2=(-.6*vx+.8*vy)*Math.min(1,dn[2]*3);poly(C,b2>0?`rgba(255,240,210,${.22*b2})`:`rgba(0,0,0,${.4*-b2})`)}} // a slope is lit by the way it faces
     if(VMODE==='top')NBR.forEach(([a,b],i)=>{if(!inb(a,b))return;const dh=h-ht(a,b);if(dh>0){g.beginPath();g.moveTo(C[i][0],C[i][1]);g.lineTo(C[(i+1)%6][0],C[(i+1)%6][1]);g.strokeStyle=dh>1?'#04070a':'rgba(4,7,10,.75)';g.lineWidth=1.5+dh*1.4;g.stroke()}});
     if(pk==='w'){g.strokeStyle='rgba(160,210,240,.35)';g.lineWidth=1;for(let q=-1;q<=1;q+=2){g.beginPath();g.moveTo(cx-R*.4,cy+q*R*.12);g.quadraticCurveTo(cx,cy+q*R*.12-R*.1,cx+R*.4,cy+q*R*.12);g.stroke()}}
     else if(pk==='l'){g.strokeStyle='rgba(255,220,120,.5)';g.lineWidth=1.2;g.beginPath();g.moveTo(cx-R*.45,cy);g.lineTo(cx-R*.1,cy-R*.08);g.lineTo(cx+R*.1,cy+R*.08);g.lineTo(cx+R*.45,cy);g.stroke()}
@@ -1479,7 +1498,7 @@ function drawBoard(mm,tg,stl,A){
     if(castFp.has(k)&&!castAt.has(k))poly(C,'rgba(168,120,255,.16)','#a878ff',1.5);
     if(castAt.has(k))poly(C,'rgba(168,120,255,.32)','#a878ff',3);
     if(PREV&&PREV.tiles.has(k)){const hit=PREV.hit.has(k);poly(C,PREV.ally?(hit?'rgba(90,200,150,.5)':'rgba(90,200,150,.2)'):(hit?'rgba(255,110,60,.5)':'rgba(255,140,60,.2)'),PREV.ally?'#5ac896':'#ff8c3c',hit?3:2)} // targeting preview
-    if(h>0&&!here.length&&!SCENE){g.fillStyle='rgba(255,255,255,.35)';g.font=`${Math.round(R*.34)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(h,cx,cy)}
+    if(h>0&&!here.length&&!SCENE){g.fillStyle='rgba(255,255,255,.35)';g.font=`${Math.round(R*.34)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(fmtH(h),cx,cy)}
     const trp=traps.find(q=>q.x===x&&q.y===y&&q.team===VIEWER);
     if(trp){g.fillStyle='rgba(226,178,76,.9)';g.font=`700 ${Math.round(R*.62)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(AB[trp.a].persist?'▲':'⚠',cx,cy+R*.05)} // only the owner's team can see a trap
     const hit={x,y,polys,cx,cy};HITS.push(hit);
@@ -1533,7 +1552,7 @@ async function tap(x,y){
   if(over)return;
   if(PL){placeTap(x,y);return}
   const ut=atR(x,y);
-  if(!mode||busy||isAI(active)){FOCUS=ut||null;inspect=ut?`${ut.n}: ${ut.hp}/${ut.max} HP · height ${ht(x,y)}${stText(ut)?' · '+stText(ut):''}`:`Height ${ht(x,y)} tile. Hold a tile to read the height rules.`;render();return}
+  if(!mode||busy||isAI(active)){FOCUS=ut||null;inspect=ut?`${ut.n}: ${ut.hp}/${ut.max} HP · height ${fmtH(ht(x,y))}${stText(ut)?' · '+stText(ut):''}`:`Height ${fmtH(ht(x,y))} tile. Hold a tile to read the height rules.`;render();return}
   const k=x+','+y;
   // Double tap: tapping the pending target or tile again does the same as the Confirm button
   if(preview){
@@ -1594,7 +1613,7 @@ async function aiStep(u){
   // walking distance to the nearest foe for this unit's climb (map pass 2): bridges, cliffs, chasms and walls send it the long way round instead of
   // pressing against the straight line; tiles it cannot walk to from here fall back to the straight distance plus a large penalty
   const pdJ=jumpOf(u),pd=new Map(),pq=[];for(const f of foes){const k=f.x+','+f.y;if(!pd.has(k)){pd.set(k,0);pq.push([f.x,f.y])}}
-  for(let i=0;i<pq.length;i++){const [x,y]=pq[i],d=pd.get(x+','+y);for(const [nx,ny] of nbrs(x,y)){const k=nx+','+ny;if(!inb(nx,ny)||pd.has(k)||ROCKS.includes(k)||Math.abs(ht(nx,ny)-ht(x,y))>pdJ)continue;pd.set(k,d+1);pq.push([nx,ny])}}
+  for(let i=0;i<pq.length;i++){const [x,y]=pq[i],d=pd.get(x+','+y);for(const [nx,ny] of nbrs(x,y)){const k=nx+','+ny;if(!inb(nx,ny)||pd.has(k)||ROCKS.includes(k)||!canStep(x,y,nx,ny,pdJ))continue;pd.set(k,d+1);pq.push([nx,ny])}for(const l of TER.leaps(x,y,TER.leapLen(pdJ))){const k=l.x+','+l.y;if(pd.has(k)||ROCKS.includes(k)||Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>pdJ)continue;pd.set(k,d+l.n);pq.push([l.x,l.y])}}
   const usePd=pd.has(u.x+','+u.y),nd=(x,y)=>{if(!usePd)return ndHex(x,y);const v=pd.get(x+','+y);return v===undefined?ndHex(x,y)+40:v};
   const lvl=u.lvPow&&u.lvPow>1?u.lvPow:1,amb=hidden(u),spellUser=t=>t.ab.some(a=>AB[a]&&AB[a].tags&&AB[a].tags.includes('spell')&&AB[a].k==='dmg');
   const est=(a,t)=>{const A=AB[a];let p=(effP(u,A,a)+abBonus(u,A,t,amb,u.charge||0))*abMult(A,t);
@@ -1742,7 +1761,7 @@ function showTip(el,text){
   tipEl.style.top=top+'px';
   tipEl.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';
 }
-const tileTip=(x,y)=>`Height ${ht(x,y)} tile.\n`+HEIGHT_RULES;
+const tileTip=(x,y)=>`Height ${fmtH(ht(x,y))} tile.\n`+HEIGHT_RULES;
 document.addEventListener('pointerdown',e=>{
   const el=e.target.closest('[data-d],#cv');if(!el||el.closest('#over'))return;
   const cx=e.clientX,cy=e.clientY;
