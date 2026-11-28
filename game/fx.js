@@ -69,6 +69,7 @@
     ov.style.left = cv.offsetLeft + 'px'; ov.style.top = cv.offsetTop + 'px'; ov.style.width = cv.clientWidth + 'px'; ov.style.height = cv.style.height || cv.clientHeight + 'px';
     const dpr = cv.width / (cv.clientWidth || cv.width);
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, ov.width, ov.height);
+    drawStatus(g, t);
     drawDim(g, t);
     list = list.filter(e => t < e.t0 + e.dur);
     for (const e of list) { if (t < e.t0) continue; const p = Math.min(1, (t - e.t0) / e.dur); g.save(); try { e.draw(g, p); } catch (err) { e.dur = 0; } g.restore(); }
@@ -77,6 +78,7 @@
     if (shake) { const q = (t - shake.t0) / shake.dur; if (q >= 1) { host.style.transform = ''; shake = null; } else if (q >= 0) { const a = shake.amp * (1 - q); host.style.transform = `translate(${(Math.random() - .5) * 2 * a}px,${(Math.random() - .5) * 2 * a}px)`; } }
     const sheets = window.FXS ? FXS.draw(g, t) : false;
     if (list.length || shake || sheets || dimA > 0.005 || seqOn) raf = requestAnimationFrame(frame);
+    else if (stLive) { raf = -1; setTimeout(() => { raf = 0; kick(); }, 66); } // only status loops: about 15 fps is enough
     else { g.clearRect(0, 0, ov.width, ov.height); }
   }
   const pt = (x, y, lift) => ctx.proj(x, y, lift || 0);
@@ -276,6 +278,105 @@
     return fl;
   }
 
+  // ---------- weapons, projectiles and statuses (phase C) ----------
+  // Melee: the slash for the wielder's weapon family on each struck foe, with a spark at its hit. Ranged: the shot flies (arrow,
+  // thorn, acid glob; thrown things keep the drawn lob) and its impact plays where it lands; volleys rain arrows on every struck
+  // tile; splash shots end in an explosion. Returns the real ms until the main hit, or -1 to keep the drawn effects.
+  const W = r => FXS.pick('weapon', r), S = r => FXS.pick('shot', r);
+  const THROWN = { stone_toss: 'stoneImpact', m_bone_hurl: 'stoneImpact', pocket_sand: 'sandImpact' };
+  function shot(key, from, to, o) { // a looping flight sheet from screen point from() to to() over dur real ms, nose first
+    const e = key && FXS.info(key); if (!e) return;
+    const start = now() + (o.delay || 0), dur = o.dur, arc = o.arc || 0;
+    const h = FXS.play(key, () => {
+      const p = (now() - start) / dur; if (p >= 1) { FXS.stop(h); return null; }
+      const a = from(), b = to(), q = Math.max(0, p), pos = lerpPos(a, b, q, arc), prev = lerpPos(a, b, Math.max(0, q - .03), arc);
+      return [pos[0], pos[1], fxScale(a[2]), Math.atan2(pos[1] - prev[1], pos[0] - prev[0])];
+    }, { loop: true, delay: o.delay || 0, speed: 1 / (sp() || 1) });
+    kick(); return h;
+  }
+  function physFx(u, id, A, aim, st) {
+    if (!sheetsOk() || st.spell || A.k === 'trap' || A.k === 'move' || A.k === 'self' || !(A.k === 'dmg' || (A.k === 'debuff' && st.proj !== 'none'))) return -1;
+    const fam = (u.wpn && u.wpn.family) || 'melee', ranged = st.proj !== 'none';
+    const leftward = pt(aim.x, aim.y, 0)[0] < pt(u.x, u.y, 0)[0] - 1;
+    let tiles = [[aim.x, aim.y]];
+    if (A.area && ctx.footprint) { try { tiles = ctx.footprint(u, A, aim) || tiles; } catch (e) { } }
+    const struck = tiles.filter(([x, y]) => { const v = ctx.unitOn && ctx.unitOn(x, y); return v && v !== u && (!v.team || v.team !== u.team); });
+    const near = a => ctx.dist({ x: a[0], y: a[1] }, aim), order = struck.slice().sort((a, b) => near(a) - near(b));
+    let fl = 0;
+    if (!ranged) {
+      const self = A.area && (A.self || A.area === 'all' || A.area === 'ring');
+      if (self) { fl = sheetAt(W('spin'), u.x, u.y); order.forEach(([x, y]) => sheetAt(W('spark'), x, y, { at: fl })); }
+      else {
+        const k = (A.tags || []).includes('bash') || /bash/.test(id) ? W('bash') : W(fam) || W('melee');
+        (order.length ? order : [[aim.x, aim.y]]).slice(0, 8).forEach(([x, y], i) => {
+          const f = sheetAt(k, x, y, { at: i * T(80), flip: leftward }); if (!i) fl = f;
+          sheetAt(W('spark'), x, y, { at: f });
+        });
+      }
+      if (fam === 'maul' || fam === 'greatsword' || (A.tags || []).includes('stagger')) { shake = { t0: now() + fl, dur: T(180), amp: 2.5 }; kick(); }
+      return fl;
+    }
+    // ranged
+    const el = st.el, d = ctx.dist(u, aim), dur = T(160 + d * 55), bodyAt = (x, y) => () => body(x, y);
+    const thrown = THROWN[id] || (st.proj === 'lob' ? 'stoneImpact' : null);
+    let fk = S('arrowFlight'), ik = S('arrowImpact');
+    if (el === 'nature') { fk = S('thornFlight'); ik = S('thornImpact'); }
+    else if (el === 'poison' && !(u.wpn && u.wpn.ranged)) { fk = S('acidFlight'); ik = S('acidImpact'); }
+    else if (el === 'poison') ik = S('acidImpact');
+    else if (el === 'fire') ik = S('fireImpact');
+    if (thrown) { fl = flight({ ...st, proj: 'lob' }, u.x, u.y, aim.x, aim.y, 0); return sheetAt(S(thrown), aim.x, aim.y, { at: fl }); }
+    if (!(u.wpn && u.wpn.ranged) && el === 'physical' && A.k === 'dmg') { // no bow (a monk's Chi Wave, a beast's lunge): a force burst
+      fl = flight({ ...st, proj: 'orb' }, u.x, u.y, aim.x, aim.y, 0); fl = sheetAt(S('force'), aim.x, aim.y, { at: fl, flip: leftward });
+      if (A.area) order.forEach(([x, y]) => { if (x !== aim.x || y !== aim.y) sheetAt(W('spark'), x, y, { at: fl + near([x, y]) * T(40) }); });
+      return fl;
+    }
+    const boom = A.area === 'splash' && (A.tags || []).includes('stagger'); // explosive shots and bombardments
+    if (A.k === 'debuff') { // nets, smoke, marks: one shot, then dust where it lands
+      shot(fk, bodyAt(u.x, u.y), bodyAt(aim.x, aim.y), { dur, arc: R0() * .5 });
+      return sheetAt(A.area ? S('sandImpact') : ik, aim.x, aim.y, { at: dur, flip: leftward });
+    }
+    if (A.area && A.area !== 'line' && A.area !== 'chain' && !boom) { // a volley: arrows rain on every struck tile
+      const rain = (order.length ? order : tiles).slice(0, 8);
+      shot(fk, bodyAt(u.x, u.y), () => { const [x, y, R] = body(aim.x, aim.y); return [x - R * .6, y - R * 6, R]; }, { dur: T(220), arc: R0() * .8 });
+      rain.forEach(([x, y], i) => {
+        const delay = T(260 + i * 70), fall = T(200);
+        shot(fk, () => { const [bx, by, R] = body(x, y); return [bx - R * .9, by - R * 5.5, R]; }, bodyAt(x, y), { delay, dur: fall });
+        const f = sheetAt(ik, x, y, { at: delay + fall }); if (!i) fl = f;
+      });
+      return fl;
+    }
+    shot(fk, bodyAt(u.x, u.y), bodyAt(aim.x, aim.y), { dur, arc: R0() * .35 });
+    if (boom) { fl = sheetAt(S('boom'), aim.x, aim.y, { at: dur }); order.forEach(([x, y]) => { if (x !== aim.x || y !== aim.y) sheetAt(W('spark'), x, y, { at: fl }); }); shake = { t0: now() + fl, dur: T(200), amp: 3 }; kick(); return fl; }
+    fl = sheetAt(ik, aim.x, aim.y, { at: dur, flip: leftward });
+    if (A.area) order.forEach(([x, y]) => { if (x !== aim.x || y !== aim.y) sheetAt(W('spark'), x, y, { at: fl + near([x, y]) * T(40) }); }); // pierce and lines
+    return fl;
+  }
+  const R0 = () => (ctx && ctx.proj ? ctx.proj(0, 0, 0)[2] : 20);
+
+  // Status loops: one looping effect over each unit with a mapped status (FX_MAP.status), cycling every 1.6 s when it has several.
+  const HEAD = { stun: 1, dazed: 1, mez: 1, silence: 1, charm: 1, confused: 1, marked: 1 };
+  const stOn = v => !!v && (typeof v !== 'number' || v > 0);
+  function statusKeys(u) {
+    const M = window.FX_MAP && FX_MAP.status; if (!M || !u.st) return [];
+    return Object.keys(M).filter(k => stOn(u.st[k]) && FXS.info(M[k]));
+  }
+  let stLive = false;
+  function drawStatus(g, t) {
+    stLive = false;
+    if (!ctx || !ctx.units || !sp() || !sheetsOk()) return;
+    for (const u of ctx.units()) {
+      if (!u || u.hp <= 0 || stOn(u.st && u.st.vanish)) continue;
+      const ks = statusKeys(u); if (!ks.length) continue; stLive = true;
+      const k = ks[Math.floor(t / 1600) % ks.length], key = FX_MAP.status[k], e = FXS.info(key);
+      const [x0, y0, R] = pt(u.x, u.y, 0), s = fxScale(R);
+      const [x, y] = HEAD[k] ? [x0, y0 - R * 1.55] : e.ground ? [x0, y0 + R * .1] : body(u.x, u.y);
+      const f = Math.floor((t + (u.x * 7 + u.y * 13) * 37) / e.ms) % e.n;
+      FXS.paint(g, { key, e, alpha: 0.85, flip: false }, f, x, y, s, 0);
+    }
+  }
+  FX.statusKeys = statusKeys;
+  FX.kick = () => kick();
+
   // ---------- the casting sequence (phase B) ----------
   // Placeholder incantations by element until phase D writes one per charged spell (FX.INCANT.byAbility[id] wins).
   const INCANT = {
@@ -402,6 +503,7 @@
     if (!aim) return 0;
     if (!isSpell(A) && FX.banner && A.k !== 'move' && id !== u.attackId && A.n) { banner(A.n, ''); const n = banT; setTimeout(() => bannerOff(n), T(700)); }
     let fl = spellFx(u, id, A, aim, st);
+    if (fl < 0) fl = physFx(u, id, A, aim, st);
     if (fl >= 0) { settleAt = Math.max(settleAt, now() + fl + T(350)); }
     else if (A.k === 'self') { fl = 0; ringPulse([u.x, u.y], st.col, true, 0); }
     else {
@@ -473,7 +575,7 @@
     floatLines(u, L, { big: o.dot ? 1 : 1 + Math.min(.4, n / 60), rise: o.dot ? .8 : 1.1 });
     if (!o.dot && FX.level) {
       const d0 = (FX.lag || 0) / (sp() || 1);
-      if (o.crit) { shake = { t0: now() + T(d0), dur: T(240), amp: 4 }; flash(d0, '#fff3c0', .35); kick(); }
+      if (o.crit) { shake = { t0: now() + T(d0), dur: T(240), amp: 4 }; flash(d0, '#fff3c0', .35); kick(); if (sheetsOk()) sheetAt(FXS.pick('weapon', 'crit'), u.x, u.y, { at: T(d0) }); }
       else if (n >= 14) { shake = { t0: now() + T(d0), dur: T(140), amp: 2 }; kick(); }
     }
   };
