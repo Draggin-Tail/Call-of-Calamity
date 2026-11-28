@@ -1343,7 +1343,7 @@ const hpNote=X=>(X.hpCostPct?` Costs ${Math.round(X.hpCostPct*100)}% of your cur
 const calcNote=(u,A,a)=>{const t=u&&LO.skillCalcText(u,A,a);return t?` ${LO.typeLabel(A)}${A.k==='dmg'?' skill':''}. YOUR NUMBERS: ${t.head}${t.detail?' ('+t.detail+')':''}.${t.extra.length?' '+t.extra.join('. ')+'.':''}${A.k==='dmg'?' Enemy armor and resistance reduce damage.':''}`:''};
 const sum=(A,u,a)=>[LO.typeLabel(A),(A.p||LO.weaponSkill(A))?(u?(LO.skillCalc(u,A,a)||{total:effP(u,A,a)}).total:A.p)+(A.k==='heal'?' heal':' dmg'):'',LO.manaCost(A)?LO.manaCost(A)+' mana':'',A.r?'r'+A.r:'',A.fx?Object.keys(A.fx).join('/'):'',A.area||'',A.flank?'flank · ambush':'',A.ignore?'pierce':'',A.stagger?'stagger':'',A.drain?'drain':'',A.charge?'+1 pt next turn':'',A.cd?'cd '+A.cd:'',A.ct?'cast '+Math.min(CR.cast.maxCt,A.ct)+'%':'',A.hpCostPct?'-'+Math.round(A.hpCostPct*100)+'% HP':'',A.bloodied?'bloodied':'',A.mv?'dash '+A.mv+' to foe':'',A.k==='summon'?'1 pet':''].filter(Boolean).join(' · ');
 
-function render(){if(SCENE){LAST=[new Map(),[],[],null];drawBoard(new Map(),[],[],null);scenePlace();return}if(PL)return renderPlace();$('app').classList.remove('placing');if(LOGOPEN)setTimeout(drawLog,0);const ob=$('obj');if(ob)ob.textContent=units?objText():'';
+function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[],null];drawBoard(new Map(),[],[],null);scenePlace();return}if(PL)return renderPlace();$('app').classList.remove('placing');if(LOGOPEN)setTimeout(drawLog,0);const ob=$('obj');if(ob)ob.textContent=units?objText():'';
   hideTip();
   $('bar').innerHTML=queue().map(q=>q.cast?`<div class="chip cast ${q.u.team}" ${dd(`${q.u.n}'s ${AB[q.cast].n} resolves here.`)}><span>✦</span><small>${q.u.g}</small></div>`:`<div class="chip ${q.u.team} ${q.now?'now':''} ${q.again?'again':''}" ${dd(unitTip(q.u))}>${portraitHTML(q.u,q.u.baseTeam)}</div>`).join('');
   const mine=!over&&!isAI(active)&&!busy,A=mode&&!isMove(mode)?AB[mode]:null;
@@ -1657,7 +1657,7 @@ if(window.FX){
       const px=cv.offsetLeft+t.cx-bw.scrollLeft,py=cv.offsetTop+t.cy-bw.scrollTop,m=48;
       if(px>pL+m&&px<bw.clientWidth-pR-m&&py>pT+m&&py<bw.clientHeight-pB-m)return;
       bw.scrollTo({left:Math.max(0,cv.offsetLeft+t.cx-pL-(bw.clientWidth-pL-pR)/2),top:Math.max(0,cv.offsetTop+t.cy-pT-(bw.clientHeight-pT-pB)/2),behavior:'smooth'})},
-    dist:(a,b)=>dist(a,b),unitAt:(x,y)=>!!alive().find(v=>v.x===x&&v.y===y),unitOn:(x,y)=>alive().find(v=>v.x===x&&v.y===y)||null});
+    units:()=>units&&!PL&&!SCENE?alive():[],dist:(a,b)=>dist(a,b),unitAt:(x,y)=>!!alive().find(v=>v.x===x&&v.y===y),unitOn:(x,y)=>alive().find(v=>v.x===x&&v.y===y)||null});
   const fb=$('fxb');if(fb)fb.textContent=FX.label();const fbn=$('fxbn');if(fbn&&FX.bannerLabel)fbn.textContent=FX.bannerLabel();
   if(window.SPR)SPR.hook(FX);
 }

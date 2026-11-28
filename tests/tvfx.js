@@ -2,6 +2,8 @@
 // the hit time is handed to the numbers (FX.lag), the battle can wait for it (FX.settle), and FX off plays nothing.
 // Phase B: the casting sequence (wind-up, dim, banner with the incantation on charged spells, then the spell), tap to skip, the banner
 // setting, the charge circle held across turns, released when the cast resolves and shattered when it is interrupted.
+// Phase C: every weapon family has a slash, every weapon skill and shot plays sprite art, volleys rain arrows, explosive shots
+// explode, crits add their burst, and status loops show over units.
 // Browser test: node serve.js &, then NODE_PATH=$(npm root -g) node tvfx.js. SHOTS=dir saves screenshots of a few casts.
 const { chromium } = require('playwright');
 (async () => {
@@ -107,6 +109,47 @@ const { chromium } = require('playwright');
   ok(`the turn order waits for a charged cast's sequence, with the incantation ("${q.ban2}")`, q.adv && /^Meteor \| \S/.test(q.ban2));
   ok('then the charged spell resolves, the circle is gone and the turn order goes on', q.resolved);
   ok('FX off: casting stays synchronous', q.offSync);
+
+
+  // phase C: weapons, shots and statuses
+  const c = await p.evaluate(async () => {
+    const out = {}, sleep = ms => new Promise(r => setTimeout(r, ms));
+    start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0;
+    const u = mk('archer', 'P', 2, 6), m = mk('squire', 'P', 4, 3), t = mk('squire', 'E', 5, 2), t2 = mk('squire', 'E', 6, 2);
+    units.push(u, m, t, t2); units.forEach(x => x.hp = x.max = 999); active = u; render(); FX.setLevel(2); FX.clear();
+    // every weapon family in the game has a slash (or a shot for ranged weapons)
+    const fams = new Set(); const scan = o => { if (!o || typeof o !== 'object') return; if (o.family && typeof o.family === 'string') fams.add(o.family + (o.ranged ? ':r' : '')); for (const v of Object.values(o)) if (v && typeof v === 'object') scan(v); }; scan(GAME_DATA.gear);
+    out.fams = fams.size; out.noSlash = [...fams].filter(f => !f.endsWith(':r') && !FXS.pick('weapon', f)).map(f => f);
+    // every non-spell damage skill (and every ranged debuff shot) plays sprite art
+    const ids = Object.keys(AB).filter(id => { const A = AB[id], tg = A.tags || []; return !tg.includes('spell') && A.k !== 'trap' && A.k !== 'move' && (A.k === 'dmg' || (A.k === 'debuff' && tg.includes('ranged'))); });
+    out.n = ids.length; out.throws = []; out.noArt = [];
+    for (const id of ids) {
+      const A = AB[id], who = (A.tags || []).includes('ranged') || (A.r || 1) > 1 ? u : m, before = FXS.count();
+      try { FX.cast(who, id, A, t, { x: t.x, y: t.y }); } catch (e) { out.throws.push(id + ': ' + e.message); }
+      if (FXS.count() <= before) out.noArt.push(id); FX.clear();
+    }
+    // a volley rains several arrows; an explosive shot ends in the explosion
+    const cnt = id => { FX.clear(); FX.cast(u, id, AB[id], t, { x: t.x, y: t.y }); const keys = []; return FXS.count(); };
+    out.volley = AB.volley ? cnt('volley') : 0; out.shoot = cnt(u.attackId);
+    FX.clear(); FX.cast(u, 'explosive', AB.explosive, t, { x: t.x, y: t.y }); await sleep(30);
+    out.boom = AB.explosive ? FX.settle() > 0 : true;
+    // a basic sword swing waits for its hit, and the numbers with it
+    FX.clear(); const fl = FX.cast(m, m.attackId, AB[m.attackId], t, { x: t.x, y: t.y }); out.swing = { fl, lag: FX.lag, settle: FX.settle() };
+    // a crit adds its burst
+    FX.clear(); const n0 = FXS.count(); FX.num(t, 12, { crit: true }); out.crit = FXS.count() > n0;
+    // statuses: each mapped one is picked up, and FX off shows none
+    FX.clear(); const map = FX_MAP.status || {}; out.stMissing = [];
+    for (const k of Object.keys(map)) { t.st = newSt(); t.st[k] = k === 'poison' || k === 'bleed' || k === 'burn' || k === 'regen' ? { n: 2, d: 3 } : 2; if (!FX.statusKeys(t).includes(k)) out.stMissing.push(k); }
+    out.stN = Object.keys(map).length; t.st = newSt(); t.st.stun = 1; out.stShown = FX.statusKeys(t).length === 1;
+    return out;
+  });
+  ok(`every melee weapon family has a slash (${c.fams} families)` + (c.noSlash.length ? ': ' + c.noSlash.join(', ') : ''), c.fams >= 15 && !c.noSlash.length);
+  ok(`all ${c.n} weapon skills and shots play their effects without errors` + (c.throws.length ? ': ' + c.throws.join('; ') : ''), c.n > 40 && !c.throws.length);
+  ok('every weapon skill and shot plays sprite art' + (c.noArt.length ? ': ' + c.noArt.join(', ') : ''), !c.noArt.length);
+  ok(`a volley rains arrows (${c.volley} effects against ${c.shoot} for one shot), an explosive shot explodes`, c.volley > c.shoot + 2 && c.boom);
+  ok(`a sword swing: the numbers and the battle wait for its hit (${Math.round(c.swing.fl)} ms)`, c.swing.fl > 0 && Math.abs(c.swing.lag - c.swing.fl) < 2 && c.swing.settle > c.swing.fl);
+  ok('a critical hit adds its burst', c.crit);
+  ok(`all ${c.stN} mapped statuses show a loop over the unit` + (c.stMissing.length ? ': missing ' + c.stMissing.join(', ') : ''), c.stN >= 15 && !c.stMissing.length);
 
   // a few casts on screen (for review)
   if (process.env.SHOTS) {
