@@ -212,7 +212,7 @@ body{display:block}
 </style>
 
 <div id="app">
-  <div id="top"><h1>Tactics Prototype</h1><button class="a sm" id="mnb" aria-label="Battle menu" data-d="Menu: effects, the combat log and leaving the battle." onclick="this.parentNode.classList.toggle('open')">⋯</button><span><button class="a sm" id="fxb" onclick="this.textContent=FX.cycle()">FX</button> <button class="a sm" onclick="openLog()">Log</button> <button class="a sm skirm" onclick="showSetup()">Parties</button></span></div>
+  <div id="top"><h1>Tactics Prototype</h1><button class="a sm" id="mnb" aria-label="Battle menu" data-d="Menu: effects, the combat log and leaving the battle." onclick="this.parentNode.classList.toggle('open')">⋯</button><span><button class="a sm" id="fxb" onclick="this.textContent=FX.cycle()">FX</button> <button class="a sm" id="fxbn" onclick="this.textContent=FX.cycleBanner()">Banner</button> <button class="a sm" onclick="openLog()">Log</button> <button class="a sm skirm" onclick="showSetup()">Parties</button></span></div>
   <div id="bar"></div>
   <div id="obj"></div>
   <div id="bwo"><div id="bw"><div id="bwi"><canvas id="cv"></canvas></div></div></div>
@@ -612,6 +612,7 @@ function renderPlace(){
 // Charge-time turn order: meters fill by Speed; the first to reach 100 acts.
 // Next event = a unit's turn meter reaching the threshold, or a pending cast finishing (casts win ties).
 const evSort=(a,b)=>(Math.abs(a.t-b.t)>1e-9?a.t-b.t:0)||a.p-b.p||a.team-b.team;
+let PRE=false; // a charged cast's casting sequence is playing (advance waits for it)
 function advance(){
   for(let i=0;i<200;i++){
     const evs=[];
@@ -622,6 +623,11 @@ function advance(){
     evs.sort(evSort);const e=evs[0];
     alive().forEach(u=>{const d=e.t*sp(u);u.meter+=d;if(u.cast)u.cast.meter+=d});
     if(!e.cast)return e.u;
+    if(!PRE&&window.FX&&FX.wantsPrelude&&FX.wantsPrelude(AB[e.u.cast.a])){ // the casting sequence plays, then the cast resolves and the turn order goes on
+      const u=e.u,c=u.cast,tg=c.t&&c.t.hp>0?c.t:null;PRE=true;busy=true;render();
+      FX.prelude(u,c.a,AB[c.a],tg,c.tile||(tg?{x:tg.x,y:tg.y}:{x:u.x,y:u.y})).then(()=>{PRE=false;busy=false;if(over)return;resolveCast(u);if(over){render();return}nextTurn()});
+      return null;
+    }
     resolveCast(e.u);
     if(over)return null;
   }
@@ -629,7 +635,7 @@ function advance(){
 }
 function nextTurn(){
   const best=advance();
-  if(!best){render();return}
+  if(!best){render();return} // over, or a cast's casting sequence is playing (it calls nextTurn when done)
   TURN++;CUR=null;active=best;if(best.baseTeam==='P'){PT++;if(OBJ&&OBJ.type==='hold'&&PT>1&&(PT-1)%NP===0)holdTick();if(HZ&&PT>1&&(PT-1)%NP===0){hzRound();checkEnd()}}
   active.team=active.baseTeam;active.guard=false;active.hasMovedThisTurn=false;active.movedAny=false;active.tf={};active.usedAb=new Set();active.armed=[];active.pulled=null;spent=0;bonus=active.charge*CR.charge.bonusPointsPerCharge+(active.apBonus||0);mode=null;menu=null;inspect='';FOCUS=null;
   if(active.st.charm>0)active.team=active.baseTeam==='P'?'E':'P'; // charmed: fights for the other team during its own turn
@@ -943,23 +949,26 @@ function act(u,a,t,aim){
   if(LO.isSpell(A)&&A.k!=='self'&&A.k!=='summon'&&(u.st.widen>0||u.st.reach>0||u.st.twin>0)){meta={widen:u.st.widen>0,reach:u.st.reach>0,twin:u.st.twin>0};u.st.widen=u.st.reach=u.st.twin=0}
   spent+=cost(u,a);if(qcOn(u,a))u.st.quickcast=0;noteAbility(u,a,t);payHp(u,A);
   if(A.ct>0)return startCast(u,a,t,g?aim:(t?{x:t.x,y:t.y}:{x:u.x,y:u.y}),meta);
+  if(window.FX&&FX.wantsPrelude&&FX.wantsPrelude(A)) // instant spells play the casting sequence first (a promise; callers await it)
+    return FX.prelude(u,a,A,t,g?aim:(t?{x:t.x,y:t.y}:{x:u.x,y:u.y})).then(()=>{if(!over)resolveActM(u,a,t,g?aim:undefined,meta)});
   resolveActM(u,a,t,g?aim:undefined,meta);
 }
 function resolveActM(u,a,t,tile,meta){u.metaNow=meta||null;try{resolveAct(u,a,t,tile)}finally{u.metaNow=null}}
 function summon(u,a,x,y){
   spent+=cost(u,a);noteAbility(u,a);payHp(u,AB[a]);
   if(AB[a].ct>0)return startCast(u,a,null,{x,y});
+  if(window.FX&&FX.wantsPrelude&&FX.wantsPrelude(AB[a]))return FX.prelude(u,a,AB[a],null,{x,y}).then(()=>{if(!over)resolveSummon(u,a,x,y)});
   resolveSummon(u,a,x,y);
 }
 function startCast(u,a,t,tile,meta){
   const A=AB[a],area=isAreaSkill(A),need=Math.max(CR.cast.minThreshold,Math.min(CR.cast.maxCt,A.ct)-(u.castHaste||0));
   u.cast={a,t:area?null:t,tile:area?tile:null,meter:0,need,meta:meta||null,conf:u.st.confused>0}; // conf: a confused caster's cast may land on any team
-  say(`${u.n} begins casting ${A.n}`);
+  say(`${u.n} begins casting ${A.n}`);if(window.FX&&FX.chargeStart)FX.chargeStart(u,a,tile||(t?{x:t.x,y:t.y}:null));
   fire('onCastStart',u,{ability:a,target:t,subject:t,byOwner:true});
 }
-function cancelCast(u){if(u.cast){const a=u.cast.a;say(`${u.n}'s ${AB[a].n} is interrupted`);u.cast=null;fire('onCastInterrupted',u,{ability:a,byOwner:true})}}
+function cancelCast(u){if(u.cast){const a=u.cast.a;say(`${u.n}'s ${AB[a].n} is interrupted`);u.cast=null;if(window.FX&&FX.chargeBreak)FX.chargeBreak(u);fire('onCastInterrupted',u,{ability:a,byOwner:true})}}
 function resolveCast(u){
-  const c=u.cast;u.cast=null;if(!c||u.hp<=0)return;
+  const c=u.cast;u.cast=null;if(window.FX&&FX.chargeEnd)FX.chargeEnd(u);if(!c||u.hp<=0)return;
   const A=AB[c.a],hostile=A.k==='dmg'||A.k==='debuff';
   if(A.k==='summon'){
     if(at(c.tile.x,c.tile.y)||ROCKS.includes(c.tile.x+','+c.tile.y)){say(`${u.n}'s ${A.n} fizzles`);return}
@@ -1642,8 +1651,14 @@ if(window.FX){
   FX.init({host:$('bw'),canvas:()=>$('cv'),
     proj:(x,y,lift)=>{const [wx,wy]=wpos(x,y),d=ht(x,y)*LV*FXP.R,[px,py]=FXP.P2(wx,wy,d+(lift||0));return[px,py,FXP.R]},
     footprint:(u,A,tile)=>[...aoeFootprint(u,A,tile).tiles].map(k=>k.split(',').map(Number)),
+    focus:(x,y)=>{ // the spell's target: pan only when it is off screen
+      const bw=$('bw'),t=HITS.find(h=>h.x===x&&h.y===y);if(!bw||!t||bw.scrollWidth<=bw.clientWidth+2&&bw.scrollHeight<=bw.clientHeight+2)return;
+      const cv=$('cv'),bi=getComputedStyle($('bwi')),pT=parseFloat(bi.paddingTop)||0,pB=parseFloat(bi.paddingBottom)||0,pL=parseFloat(bi.paddingLeft)||0,pR=parseFloat(bi.paddingRight)||0;
+      const px=cv.offsetLeft+t.cx-bw.scrollLeft,py=cv.offsetTop+t.cy-bw.scrollTop,m=48;
+      if(px>pL+m&&px<bw.clientWidth-pR-m&&py>pT+m&&py<bw.clientHeight-pB-m)return;
+      bw.scrollTo({left:Math.max(0,cv.offsetLeft+t.cx-pL-(bw.clientWidth-pL-pR)/2),top:Math.max(0,cv.offsetTop+t.cy-pT-(bw.clientHeight-pT-pB)/2),behavior:'smooth'})},
     dist:(a,b)=>dist(a,b),unitAt:(x,y)=>!!alive().find(v=>v.x===x&&v.y===y),unitOn:(x,y)=>alive().find(v=>v.x===x&&v.y===y)||null});
-  const fb=$('fxb');if(fb)fb.textContent=FX.label();
+  const fb=$('fxb');if(fb)fb.textContent=FX.label();const fbn=$('fxbn');if(fbn&&FX.bannerLabel)fbn.textContent=FX.bannerLabel();
   if(window.SPR)SPR.hook(FX);
 }
 if(window.SPR){SPR.setUnits(()=>units);SPR.setRedraw(()=>{if(units&&LAST&&!PL)drawBoard(...LAST)})}
@@ -1659,6 +1674,7 @@ function pick(m){
 function guard(){menu=null;const gcost=guardCost(active);if(gcost===null||isBlocked(active,'guard'))return;spent+=gcost;active.guard=true;say(`${active.n} guards`);fire('onGuard',active,{});mode=null;render()}
 async function tap(x,y){
   if(over)return;
+  if(busy&&window.FX&&FX.skipSeq&&FX.skipSeq())return; // a tap cuts the casting sequence short
   if(PL){placeTap(x,y);return}
   const ut=atR(x,y);
   if(!mode||busy||isAI(active)){FOCUS=ut||null;inspect=ut?`${ut.n}: ${ut.hp}/${ut.max} HP · height ${fmtH(ht(x,y))}${stText(ut)?' · '+stText(ut):''}`:(BLDG.has(x+','+y)?bldText(x+','+y):`Height ${fmtH(ht(x,y))} tile. Hold a tile to read the height rules.`);render();return}
@@ -1698,11 +1714,9 @@ async function confirmAct(){
     render();return;
   }
   const a=mode,A=AB[a],pv=preview;preview=null;
-  if(pv.self&&A.k==='self')act(active,a);
-  else if(A.k==='summon')summon(active,a,pv.x,pv.y);
-  else if(pv.unit)act(active,a,pv.unit);
-  else act(active,a,null,A.self?{x:active.x,y:active.y}:{x:pv.x,y:pv.y});
+  const r=pv.self&&A.k==='self'?act(active,a):A.k==='summon'?summon(active,a,pv.x,pv.y):pv.unit?act(active,a,pv.unit):act(active,a,null,A.self?{x:active.x,y:active.y}:{x:pv.x,y:pv.y});
   mode=null;menu=null;inspect='';
+  if(r&&r.then){busy=true;render();try{await r}finally{busy=false}if(over){render();return}} // the casting sequence
   if(!over&&active.hp<=0){say(`${active.n} falls`);nextTurn();return}
   render();
   if(!over&&window.FX&&FX.settle&&FX.settle()>0){busy=true;await fxSettle();busy=false;render()} // let the spell's hit land first
@@ -1840,7 +1854,7 @@ async function aiConfused(u,L){
     const pool=alive().filter(t=>(A.k==='heal'||A.k==='buff'||t!==u)&&!(A.swap&&t===u)&&(t===u||!hidden(t))&&inRange(u,A,t.x,t.y)&&!(A.minR&&dist(u,t)<A.minR));
     if(pool.length)plays.push([a,pool]);
   }
-  if(plays.length){const [a,pool]=plays[Math.floor(Math.random()*plays.length)];act(u,a,pool[Math.floor(Math.random()*pool.length)]);return true}
+  if(plays.length){const [a,pool]=plays[Math.floor(Math.random()*plays.length)];await act(u,a,pool[Math.floor(Math.random()*pool.length)]);return true}
   if(L>=moveCost(u)&&!isBlocked(u,'move')&&!(CR.movement.standardMoveOncePerTurn&&u.hasMovedThisTurn)){
     let best=null,bd=n0.d;
     for(const k of reach(u).keys()){const [x,y]=k.split(',').map(Number),d=dist({x,y},n0.f);if(d<bd){bd=d;best=[x,y]}}

@@ -9,7 +9,9 @@
    FXS.charge(key, pos, o)         -> a charge aura: the intro, then it holds (a looping effect, or the 'hold' frames of a one-shot)
    FXS.release(h)                  -> a held one-shot plays its release (the pillar); a loop ends
    FXS.stop(h)                     -> ends an effect now
-   FXS.draw(g, t)                  -> draws every live effect; true while any is live
+   FXS.draw(g, t)                  -> draws every live effect (but 'under' ones); true while any is live
+   FXS.drawAt(g, h, x, y, s, t)    -> draws one effect at a point (o.layer 'under' effects are drawn this way, by the board
+                                      under a unit); false once it has finished
    FXS.preload(keys) / FXS.preloadAll()
    FXS.info(key)                   -> the index entry (w, h, px, py, n, ms, impact, loop, ground, dir, hold) */
 (function () {
@@ -37,7 +39,7 @@
       o = o || {}; const e = IDX[key];
       if (!e) return null;
       img(key);
-      const h = { key, e, pos, t0: now() + (o.delay || 0), scale: o.scale || 1, flip: !!o.flip, angle: o.angle || 0, loop: o.loop != null ? o.loop : e.loop,
+      const h = { key, e, pos, t0: now() + (o.delay || 0), scale: o.scale || 1, flip: !!o.flip, angle: o.angle || 0, under: o.layer === 'under', loop: o.loop != null ? o.loop : e.loop,
                   speed: o.speed || 1, onImpact: o.onImpact, onDone: o.onDone, hit: false, alpha: o.alpha == null ? 1 : o.alpha };
       live.push(h); return h;
     },
@@ -52,34 +54,49 @@
       else h.dead = true;
     },
     stop(h) { if (h) h.dead = true; },
-    count() { return live.length; },
+    count() { return live.filter(h => !h.under).length; },
     clear() { live.length = 0; },
+    // the frame to show now, or -1 if not started, or null once finished (calls onImpact / onDone as it passes them)
+    frameOf(h, t) {
+      const e = h.e, el = (t - h.t0) * h.speed;
+      if (el < 0) return -1;
+      if (!h.hit && el >= e.impact) { h.hit = true; if (h.onImpact) try { h.onImpact(); } catch (er) { } }
+      let f = Math.floor(el / e.ms);
+      if (h.held && f > e.hold[1]) { const a = e.hold[0], span = e.hold[1] - a + 1; f = a + ((f - a) % span); }
+      else if (h.loop && !h.dead) f %= e.n;
+      if (h.dead || f >= e.n) {
+        if (!h.done) { h.done = true; const i = live.indexOf(h); if (i >= 0) live.splice(i, 1);
+          if (!h.hit && h.onImpact) try { h.onImpact(); } catch (er) { }
+          if (h.onDone) try { h.onDone(); } catch (er) { } }
+        return null;
+      }
+      return f;
+    },
+    paint(g, h, f, x, y, s, ang) {
+      const e = h.e, im = imgs[h.key]; if (!im || !im.ok) return;
+      g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = h.alpha;
+      g.translate(Math.round(x), Math.round(y));
+      if (h.flip) g.scale(-1, 1);
+      if (ang) g.rotate(ang);
+      g.drawImage(im, (f % 8) * e.w, Math.floor(f / 8) * e.h, e.w, e.h, Math.round(-e.px * s), Math.round(-e.py * s), Math.round(e.w * s), Math.round(e.h * s));
+      g.restore();
+    },
+    drawAt(g, h, x, y, s, t) {
+      if (!h || h.done) return false;
+      const f = FXS.frameOf(h, t || now()); if (f === null) return false;
+      if (f >= 0) FXS.paint(g, h, f, x, y, s || h.scale, h.angle);
+      return true;
+    },
     draw(g, t) {
       t = t || now();
-      for (let i = live.length - 1; i >= 0; i--) {
-        const h = live[i], e = h.e, el = (t - h.t0) * h.speed;
-        if (el < 0) continue;
-        if (!h.hit && el >= e.impact) { h.hit = true; if (h.onImpact) try { h.onImpact(); } catch (er) { } }
-        let f = Math.floor(el / e.ms);
-        if (h.held && f > e.hold[1]) { const a = e.hold[0], span = e.hold[1] - a + 1; f = a + ((f - a) % span); }
-        else if (h.loop && !h.dead) f %= e.n;
-        if (h.dead || f >= e.n) {
-          live.splice(i, 1);
-          if (!h.hit && h.onImpact) try { h.onImpact(); } catch (er) { }
-          if (h.onDone) try { h.onDone(); } catch (er) { }
-          continue;
-        }
-        const im = imgs[h.key]; if (!im || !im.ok) continue;
+      for (const h of live.slice()) {
+        if (h.under) { if (h.dead) FXS.frameOf(h, t); continue; }
+        const f = FXS.frameOf(h, t); if (f === null || f < 0) continue;
         let x, y, s = h.scale, ang = h.angle;
         if (typeof h.pos === 'function') { const p = h.pos(); if (!p) continue; x = p[0]; y = p[1]; if (p[2]) s = p[2]; if (p[3] != null) ang = p[3]; } else { x = h.pos[0]; y = h.pos[1]; }
-        g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = h.alpha;
-        g.translate(Math.round(x), Math.round(y));
-        if (h.flip) g.scale(-1, 1);
-        if (ang) g.rotate(ang);
-        g.drawImage(im, (f % 8) * e.w, Math.floor(f / 8) * e.h, e.w, e.h, Math.round(-e.px * s), Math.round(-e.py * s), Math.round(e.w * s), Math.round(e.h * s));
-        g.restore();
+        FXS.paint(g, h, f, x, y, s, ang);
       }
-      return live.length > 0;
+      return live.some(h => !h.under);
     }
   };
   window.FXS = FXS;

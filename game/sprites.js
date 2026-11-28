@@ -97,6 +97,8 @@
       let face = null;
       const act = s.act && t >= s.act.t0 && t < s.act.t0 + s.act.dur ? s.act : null;
       if (act && act.aim) { const p = screenOf(act.aim.x, act.aim.y); if (p) face = dirOf(p[0] - cx, p[1] - cy); }
+      const chg = !top && !act && !(s.deathAt && t >= s.deathAt) && (u.cast || u.fxCharge) && u.hp > 0; // charging a spell: casting pose, facing the target
+      if (chg && !face) { const c = u.cast, a = (u.fxCharge && u.fxCharge.aim) || (c && (c.tile || (c.t && c.t.hp > 0 && { x: c.t.x, y: c.t.y }))); const p = a && screenOf(a.x, a.y); if (p && (p[0] !== cx || p[1] !== cy)) face = dirOf(p[0] - cx, p[1] - cy); }
       if (!face && s.walkUntil && t < s.walkUntil) face = s.face;
       if (!face && u.inScene) { const p = u.faceAt && screenOf(u.faceAt.x, u.faceAt.y); face = (p && dirOf(p[0] - cx, p[1] - cy)) || u.sceneFace || s.face || 'down'; }   // scenes: scripted facing, else the way it last walked
       if (!face) {
@@ -114,6 +116,8 @@
       if (s.deathAt && t >= s.deathAt) { A = ANIM.death; f = Math.min(A.n - 1, Math.floor((t - s.deathAt) / A.ms)); }
       else if (act) { A = ANIM[act.name]; f = Math.min(A.n - 1, Math.floor((t - act.t0) / A.ms)); }
       else if (s.walkUntil && t < s.walkUntil) { A = ANIM.walk; f = Math.floor((t - s.moveT0) / A.ms) % A.n; }
+      else if (chg) { A = ANIM.attack; f = 0; py -= Math.abs(Math.sin((t + s.phase) / 190)) * R * 0.06; } // hold the wind-up frame with a small bob
+      if (!top && window.FX && FX.under) { try { FX.under(g, u, cx, cy, R); } catch (e) { } } // the magic circle under a charging caster
       const size = R * (top ? 1.25 : 1.7) * (sh.k || 1), dx = Math.round(px - size / 2), dy = Math.round(top ? py - size * 0.55 : py - size * 0.94 + R * 0.12);
       const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
       const FF = sh.f || F;
@@ -144,17 +148,17 @@
       const oc = FX.cast, on = FX.num, od = FX.death;
       FX.cast = function (u, id, A, t, tile) { const r = oc.apply(this, arguments); try { if (u && A && A.k !== 'self') SPR.attack(u, t, tile); } catch (e) { } return r; };
       FX.num = function (u, amount, o) { try { o = o || {}; if (u && !o.heal && !o.shield && amount > 0) SPR.hit(u, lag(), !o.dot && FX.level > 0 && !calm()); } catch (e) { } return on.apply(this, arguments); };
-      FX.death = function (u) { try { if (u && img(u)) { SPR.death(u, lag() + 120); return; } } catch (e) { } return od.apply(this, arguments); };
+      FX.death = function (u) { try { if (u && FX.chargeBreak) FX.chargeBreak(u); } catch (e) { } try { if (u && img(u)) { SPR.death(u, lag() + 120); return; } } catch (e) { } return od.apply(this, arguments); };
     }
   };
 
   function loop() {
     raf = 0;
     if (!redraw || document.hidden) return;
-    const t = now(), busy = SPR.busy();
-    if (busy || t - lastIdle > ANIM.idle.ms - 30) { lastIdle = t; try { redraw(); } catch (e) { } }
+    const t = now(), busy = SPR.busy(), aura = !!(window.FX && FX.underBusy && FX.underBusy()); // aura: a magic circle is up (slow redraw)
+    if (busy || aura || t - lastIdle > ANIM.idle.ms - 30) { lastIdle = t; try { redraw(); } catch (e) { } }
     if (busy) raf = requestAnimationFrame(loop);
-    else tmr = setTimeout(() => { tmr = 0; kick(); }, ANIM.idle.ms);
+    else tmr = setTimeout(() => { tmr = 0; kick(); }, aura ? 70 : ANIM.idle.ms);
   }
   function kick() { if (tmr) { clearTimeout(tmr); tmr = 0; } if (!raf) raf = requestAnimationFrame(loop); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
