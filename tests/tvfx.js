@@ -192,6 +192,17 @@ const { chromium } = require('playwright');
   ok(`every non-spell heal and buff plays sprite art (${g.sup} skills)` + (g.noSup.length || g.supThrow.length ? ': ' + [...g.noSup, ...g.supThrow].join(', ') : ''), g.sup > 0 && !g.noSup.length && !g.supThrow.length);
   ok(`all ${g.der} derived sheets load` + (g.badImg ? ': ' + g.badImg.join(', ') : ''), g.der >= 20 && !g.badImg);
 
+  // speed: sprite frames reuse the drawn terrain, and status loops draw on the board, not the effects layer
+  const sp = await p.evaluate(async () => {
+    start(); over = true; busy = true; units.forEach(u => { u.st.poison = { n: 2, d: 3 }; }); render(); FX.clear();
+    let full = 0; const o = drawBoard; drawBoard = function () { full++; return o.apply(this, arguments); };
+    let comp = 0; const oc = COMPOSE; COMPOSE = function () { comp++; return oc.apply(this, arguments); };
+    await new Promise(r => setTimeout(r, 1500)); drawBoard = o;
+    return { full, comp, live: FX.statusLive(), dpr: $('cv').width / $('cv').clientWidth };
+  });
+  ok(`an idle board only puts the units back on the drawn terrain (${sp.full} full redraws, ${sp.comp} unit passes in 1.5 s)`, sp.full === 0 && sp.comp >= 5 && sp.live);
+  ok(`the board draws at most 2 device pixels per pixel (${sp.dpr.toFixed(2)})`, sp.dpr <= 2.01);
+
   // a few casts on screen (for review)
   if (process.env.SHOTS) {
     const fs = require('fs'); fs.mkdirSync(process.env.SHOTS, { recursive: true });

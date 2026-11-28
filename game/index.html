@@ -1170,7 +1170,7 @@ async function sceneWalk(u,to){
 }
 function sceneFocus(u){
   const bw=$('bw');if(!bw||bw.scrollWidth<=bw.clientWidth+2&&bw.scrollHeight<=bw.clientHeight+2)return;
-  const t=u?HITS.find(h=>h.x===(u.tx!==undefined?u.tx:u.x)&&h.y===(u.ty!==undefined?u.ty:u.y)):null,cv=$('cv');const cx=t?t.cx:cv.width/(window.devicePixelRatio||1)/2,cy=t?t.cy:cv.height/(window.devicePixelRatio||1)/2;
+  const t=u?HITS.find(h=>h.x===(u.tx!==undefined?u.tx:u.x)&&h.y===(u.ty!==undefined?u.ty:u.y)):null,cv=$('cv');const cx=t?t.cx:cv.width/Math.min(2,window.devicePixelRatio||1)/2,cy=t?t.cy:cv.height/(window.devicePixelRatio||1)/2;
   bw.scrollTo({left:Math.max(0,cv.offsetLeft+cx-bw.clientWidth/2),top:Math.max(0,cv.offsetTop+cy-bw.clientHeight/2),behavior:SCENE&&SCENE.fast?'auto':'smooth'});
 }
 function sceneLine(who,text,opts){
@@ -1402,7 +1402,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
 const LV_ISO=1.1; // screen height of one level, in hex radii: about a unit's height (user, 2026-11-28; was .55)
 let KY=.6,LV=LV_ISO,CEN={x:(W-1+.5)/2*SQ3,y:(H-1)*.75},VMODE='iso',ZOOM=null,ZEFF=1,FOCUSED=null;try{if(localStorage.getItem('coc_view')==='top'){VMODE='top';KY=1;LV=0}}catch(e){}
 const VIEW={a:0,t:0}; // current and target view angle in degrees
-let HITS=[],LAST=null,EXT=null,rotRaf=0,FXP=null;
+let HITS=[],LAST=null,EXT=null,rotRaf=0,FXP=null,TCV=null,COMPOSE=null; // TCV: the terrain, drawn once per render; COMPOSE: puts the units on it (every sprite frame)
 const wpos=(x,y)=>[(x+.5*(y&1))*SQ3,y*1.5]; // hex centre in flat world space (odd-r rows)
 const rot=(x,y,deg)=>{const t=deg*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return[x*c-y*s,x*s+y*c]};
 function extentWH(w,h){ // widest the board gets over every view angle, so zoom never jumps while rotating
@@ -1481,11 +1481,12 @@ const TEXF={plains:['grass','dirt'],meadow:['grass','dirt'],forest:['grass','dir
   ash:['ash','cliff_stone'],salt:['sand','sand'],quarry:['sand','cliff_stone'],volcanic:['dirt_dark','stone_dark'],stone:['stone','cliff_stone'],ruins:['stone','cliff_stone'],crypt:['stone_dark','stone_dark'],cave:['stone_dark','stone_dark'],obsidian:['stone_dark','stone_dark'],glass:['stone','cliff_stone',.38],snow:['snow','cliff_stone'],steel:['stone','cliff_stone']};
 function texImg(n){let i=TEXI[n];if(!i){i=TEXI[n]=new Image();i.onload=()=>{i.ok=1;if(units&&LAST)drawBoard(...LAST)};i.src='tex/'+n+'.png'}return i.ok?i:null}
 function drawBoard(mm,tg,stl,A){
-  const cv=$('cv'),bww=boardBase(),dpr=window.devicePixelRatio||1,th=VIEW.a,{mx,my}=extent();
-  const zmin=Math.max(1,mx/EXT8.mx),zoom=Math.min(4,ZOOM===null?zmin:Math.max(1,ZOOM)),w=Math.round(bww*zoom);ZEFF=zoom;cv.style.width=w+'px';
+  const cv=$('cv'),bww=boardBase(),dpr=Math.min(2,window.devicePixelRatio||1),th=VIEW.a,{mx,my}=extent();
+  const zmin=Math.max(1,mx/EXT8.mx),zoom=Math.min(4,ZOOM===null?zmin:Math.max(1,ZOOM)),w=Math.round(bww*zoom);ZEFF=zoom;if(cv.style.width!==w+'px')cv.style.width=w+'px';
   const R=w/(2*mx+.3),cys=my*R*KY+MAXH*LV*R+4,hh=Math.ceil(cys+my*R*KY+4);
-  cv.width=Math.round(w*dpr);cv.height=Math.round(hh*dpr);cv.style.height=hh+'px';
-  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,hh);
+  {const W2=Math.round(w*dpr),H2=Math.round(hh*dpr);if(cv.width!==W2)cv.width=W2;if(cv.height!==H2)cv.height=H2;const sh2=hh+'px';if(cv.style.height!==sh2)cv.style.height=sh2} // resizing a canvas reallocates it: only when the size changes
+  if(!TCV)TCV=document.createElement('canvas');if(TCV.width!==cv.width)TCV.width=cv.width;if(TCV.height!==cv.height)TCV.height=cv.height;
+  const cg=cv.getContext('2d'),tg0=TCV.getContext('2d');let g=tg0;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,hh);
   HITS=[];
   const castAt=new Map(); // tile -> casters aiming at it (area skills lock a tile, single-target skills follow their unit)
   for(const c of alive())if(c.cast){const A2=AB[c.cast.a],T=isAreaSkill(A2)?c.cast.tile:(c.cast.t&&c.cast.t.hp>0?{x:c.cast.t.x,y:c.cast.t.y}:null);if(T)castAt.set(T.x+','+T.y,1)}
@@ -1567,8 +1568,9 @@ function drawBoard(mm,tg,stl,A){
     if(K.crate){g.strokeStyle='rgba(40,24,10,.6)';g.lineWidth=Math.max(1,R*.05);ln2(C[0],C[3]);ln2(C[1],C[4])}
   };
   const HZN=HZ?hzLit(ROUND()):null,HZX=HZ?hzLit(ROUND()+1):null,HZC={spikes:['rgba(150,160,170,.3)','#b4bec7'],quicksand:['rgba(200,160,80,.45)','#d2ad62'],fire:['rgba(255,100,30,.42)','#ff7a28'],jet:['rgba(255,120,40,.45)','#ff8a30'],vent:['rgba(205,228,242,.36)','#d4eaf6']};
-  for(const t of tiles){
-    if(VOID.has(t.x+','+t.y))continue; // a hole in the footprint: nothing drawn, nothing standable
+  const TL=[]; // the drawn tiles in paint order, with their screen box (for redrawing the ones in front of a unit)
+  const drawTile=(t,rec)=>{
+    if(VOID.has(t.x+','+t.y))return; // a hole in the footprint: nothing drawn, nothing standable
     const {x,y,wx,wy}=t,h=ht(x,y),d=h*LV*R,k=x+','+y,[cx,cy]=P2(wx,wy,d);
     const sl=SLOPE.has(k),PB=pitchOf(k),CZ=[0,1,2,3,4,5].map(i=>sl?TER.corner(x,y,i)*LV*R:PB?roofCorner(x,y,i,PB)*LV*R:d); // a slope's corners meet the tiles around it
     const C=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180;return P2(wx+Math.cos(an),wy+Math.sin(an),CZ[i]).slice(0,2)});
@@ -1620,7 +1622,21 @@ function drawBoard(mm,tg,stl,A){
     if(h>0&&!here.length&&!SCENE){g.fillStyle='rgba(255,255,255,.35)';g.font=`${Math.round(R*.34)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(fmtH(h),cx,cy)}
     const trp=traps.find(q=>q.x===x&&q.y===y&&q.team===VIEWER);
     if(trp){g.fillStyle='rgba(226,178,76,.9)';g.font=`700 ${Math.round(R*.62)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(AB[trp.a].persist?'▲':'⚠',cx,cy+R*.05)} // only the owner's team can see a trap
-    const hit={x,y,polys,cx,cy};HITS.push(hit);
+    if(castAt.has(k)){g.fillStyle='#d6c2ff';g.font=`${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✦',cx-R*.55,cy+R*.05)}
+    if(rec){const xs=polys.flat().map(q=>q[0]),ys=polys.flat().map(q=>q[1]),up=pk&&!'wlyh'.includes(pk)?R*2.6:PB?R*1.6:BK?R*1.2:0;
+      const hit={x,y,polys,cx,cy};HITS.push(hit);TL.push({t,hit,base:polys.length,cx,cy,bb:[Math.min(...xs),Math.min(...ys)-up,Math.max(...xs),Math.max(...ys)]})}
+  };
+  for(const t of tiles)drawTile(t,true);
+  // the units go on a copy of the terrain; the tiles in front of each one are drawn again over it, clipped to the unit (the painter's order, at a fraction of the cost)
+  const key=cv.width+'x'+cv.height;
+  COMPOSE=()=>{
+    if(cv.width+'x'+cv.height!==key)return false;
+    g=cg;cg.setTransform(1,0,0,1,0,0);cg.globalCompositeOperation='copy';cg.drawImage(TCV,0,0);cg.globalCompositeOperation='source-over';cg.setTransform(dpr,0,0,dpr,0,0);
+    const on=new Map();for(const u of (window.SPR?units.filter(u=>u.hp>0?seenU(u):SPR.dying(u)):alive().filter(u=>seenU(u)))){const q=u.x+','+u.y;if(!on.has(q))on.set(q,[]);on.get(q).push(u)}
+    for(const e of TL)e.hit.polys.length=e.base;
+    for(let i=0;i<TL.length;i++){
+      const e=TL[i],{x,y}=e.t,here0=on.get(x+','+y);if(!here0)continue;
+      const here=here0.sort((a,b)=>(a===active)-(b===active)),{cx,cy,hit}=e;let box=null;
     for(const u of here){
       const r=R*.5,team=u.team==='P',spr=window.SPR&&SPR.ready(u),liv=u.hp>0;
       let by=cy-r*(VMODE==='top'?.15:1.1),topY=by-r;
@@ -1644,9 +1660,15 @@ function drawBoard(mm,tg,stl,A){
       }
       g.globalAlpha=1;
       hit.polys.push([[cx-r,bY-2],[cx+r,bY-2],[cx+r,cy],[cx-r,cy]]);
+      const bx0=[cx-R,Math.min(bY,topY)-R*.6,cx+R,cy+R*.5];box=box?[Math.min(box[0],bx0[0]),Math.min(box[1],bx0[1]),Math.max(box[2],bx0[2]),Math.max(box[3],bx0[3])]:bx0;
     }
-    if(castAt.has(k)){g.fillStyle='#d6c2ff';g.font=`${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✦',cx-R*.55,cy+R*.05)}
-  }
+      if(box){let clip=false;for(let j=i+1;j<TL.length;j++){const f=TL[j].bb;if(f[0]>box[2]||f[2]<box[0]||f[1]>box[3]||f[3]<box[1])continue;
+        if(!clip){clip=true;g.save();g.beginPath();g.rect(box[0],box[1],box[2]-box[0],box[3]-box[1]);g.clip()}drawTile(TL[j].t,false)}if(clip)g.restore()}
+    }
+    if(window.FX&&FX.statusOn)try{FX.statusOn(g)}catch(err){}
+    g=tg0;return true;
+  };
+  COMPOSE();
 }
 if(window.FX){
   FX.init({host:$('bw'),canvas:()=>$('cv'),
@@ -1662,7 +1684,7 @@ if(window.FX){
   const fb=$('fxb');if(fb)fb.textContent=FX.label();const fbn=$('fxbn');if(fbn&&FX.bannerLabel)fbn.textContent=FX.bannerLabel();
   if(window.SPR)SPR.hook(FX);
 }
-if(window.SPR){SPR.setUnits(()=>units);SPR.setRedraw(()=>{if(units&&LAST&&!PL)drawBoard(...LAST)})}
+if(window.SPR){SPR.setUnits(()=>units);SPR.setRedraw(()=>{if(units&&LAST&&!PL&&!(COMPOSE&&COMPOSE()))drawBoard(...LAST)})}
 function toggleMenu(k){menu=menu===k?null:k;mode=null;inspect='';render()}
 function pick(m){
   menu=null;preview=null;
