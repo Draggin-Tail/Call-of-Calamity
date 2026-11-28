@@ -751,9 +751,27 @@ function payHp(u,A){ // hpCostPct: sacrifice floor(current HP x pct), never leth
 // Forced movement (push / pull). A unit can be knocked down any drop (a cliff too) but only up within its climb.
 // Falling costs more with each level: fallBase for the first, then +fallStep more for each level after (3, 3+4, 3+4+5 ...). A push stopped by a unit or rock hurts too.
 const fallDmg=n=>n>0?n*CR.forced.fallBase+CR.forced.fallStep*n*(n-1)/2:0;
-function pushPath(t,from,hexes,dir){ // plans the move without doing it: [[x,y,drop]...] and whether a unit or rock stopped it. Straight line away from (or toward) the source; it never slides around an obstacle.
+function pushPath(t,from,hexes,dir){ // plans the move without doing it: [[x,y,drop]...] and whether a unit or rock stopped it. A push is a straight line away from the source and never slides around an obstacle or crosses a gap; a pull finds its way (below).
   const px=(x,y)=>[x+(y&1?0.5:0),y*0.8660254];
   let x=t.x,y=t.y;const steps=[];let hit=false;
+  if(dir==='pull'){ // a pull (user, 2026-11-28) takes whichever step gets closest to the puller, around obstacles, and drags across gaps (holes, deep water, lava): each hex crossed uses one of its hexes
+    for(let i=0;i<hexes;){
+      const d0=dist({x,y},from);if(d0<=1)break;
+      const a0=px(x,y),f0=px(from.x,from.y),vx=f0[0]-a0[0],vy=f0[1]-a0[1],vl=Math.hypot(vx,vy);let best=null;
+      NB6(x,y).forEach(([a,b],k)=>{
+        let cx=a,cy=b,n=1;while(inb(cx,cy)&&gapAt(cx+','+cy)&&n<=hexes-i){[cx,cy]=NB6(cx,cy)[k];n++}
+        if(n>hexes-i||!inb(cx,cy)||gapAt(cx+','+cy)||ROCKS.includes(cx+','+cy)||at(cx,cy))return;
+        const rise=n===1?cliffAt(x,y,cx,cy):(Math.abs(ht(cx,cy)-ht(x,y))<=.5?0:ht(cx,cy)-ht(x,y));if(rise>jumpOf(t))return; // can't be dragged up a wall higher than its climb
+        const d1=dist({x:cx,y:cy},from);if(d1>=d0)return;
+        const c=px(cx,cy),sc=((c[0]-a0[0])*vx+(c[1]-a0[1])*vy)/(Math.hypot(c[0]-a0[0],c[1]-a0[1])*vl);
+        const o={cx,cy,n,d1,sc,drop:Math.max(0,-rise)};
+        if(!best||d1<best.d1||d1===best.d1&&(n<best.n||n===best.n&&sc>best.sc))best=o;
+      });
+      if(!best)break;
+      steps.push([best.cx,best.cy,best.drop]);x=best.cx;y=best.cy;i+=best.n;
+    }
+    return{steps,hit,fall:steps.reduce((n,s)=>n+(s[2]>jumpOf(t)?fallDmg(Math.floor(s[2])):0),0)};
+  }
   for(let i=0;i<hexes;i++){
     const a0=px(x,y),f0=px(from.x,from.y);let vx=a0[0]-f0[0],vy=a0[1]-f0[1];if(dir==='pull'){vx=-vx;vy=-vy}
     const vl=Math.hypot(vx,vy);if(vl<1e-9)break;
