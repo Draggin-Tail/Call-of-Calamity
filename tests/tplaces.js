@@ -7,7 +7,8 @@ const w = require(process.env.LD || './real_ld.js')(); const D = w.GAME_DATA, C 
 require('../game/data/terrain.js'); const T = (w.GAME_TERRAIN || window.GAME_TERRAIN);
 let fails = 0; const ok = (n, c, info) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c || !info ? '' : '  [' + info + ']')); if (!c) fails++; };
 const M = D.maps, base = Object.keys(M).filter(k => M[k].place && !M[k].placeOf);
-const KINDS = ['cottage', 'barn', 'chapel', 'barracks', 'tower', 'gatehouse', 'well', 'palisade', 'steps', 'crates'];
+const KINDS = ['cottage', 'barn', 'chapel', 'barracks', 'tower', 'gatehouse', 'well', 'palisade', 'steps', 'crates', 'house', 'inn', 'hall', 'stall', 'stallb', 'bridge', 'fountain'];
+const TYPES = ['hamlet', 'village', 'town', 'market', 'road'];
 function reachFrom(m, starts, jump) {
   const HT = m.heights, H = HT.length, W = HT[0].length, S = new Set(m.slopes.map(s => s[0] + ',' + s[1])), R = new Set(m.rocks.map(r => r + ''));
   const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
@@ -27,13 +28,13 @@ for (const id of base) {
   const P = reachFrom(m, m.spawns.P, 1), E = reachFrom(m, m.spawns.E, 1);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = x + ',' + y; if (P.R.has(k)) continue; if (!P.seen.has(k)) bad.push('not reachable with Jump 1 ' + k + ' (h ' + m.heights[y][x] + ')'); }
   if (!m.spawns.E.every(s => P.seen.has(s + ''))) bad.push('sides not joined');
-  const roofs = m.buildings.filter(b => !['well', 'palisade', 'crates', 'steps'].includes(b.kind));
+  const roofs = m.buildings.filter(b => !['well', 'palisade', 'crates', 'steps', 'bridge', 'fountain'].includes(b.kind));
   if (!roofs.length) bad.push('no roofs');
   ok(id + ' (' + m.name + ', ' + W + 'x' + H + ', ' + m.buildings.length + ' buildings)', !bad.length, bad.slice(0, 6).join('; '));
   const pools = Object.keys(M).filter(k => M[k].placeOf === id).map(k => M[k].placePool);
   ok(id + ' has a copy for each of the 8 region pools', pools.length === 8 && new Set(pools).size === 8);
 }
-ok('4 layouts each for hamlet and village', ['hamlet', 'village'].every(t => (types[t] || []).length === 4), JSON.stringify(Object.fromEntries(Object.entries(types).map(([k, v]) => [k, v.length]))));
+ok('4 layouts each for ' + TYPES.join(', '), TYPES.every(t => (types[t] || []).length === 4), JSON.stringify(Object.fromEntries(Object.entries(types).map(([k, v]) => [k, v.length]))));
 // fights at a place of a mapped type land on one of its layouts, in the colours of its region's pool
 {
   const st = w.GAME_SAVE.newGame ? w.GAME_SAVE.newGame({}) : { world: { seed: 1 } };
@@ -42,10 +43,12 @@ ok('4 layouts each for hamlet and village', ['hamlet', 'village'].every(t => (ty
     if (!types[n.type]) continue;
     for (let i = 0; i < 4; i++) { const k = C.mapFor(st, n.region, id), m = M[k]; if (!m || !m.placeOf || M[m.placeOf].place !== n.type) bad.push(id + ' -> ' + k); }
   }
-  ok('C.mapFor gives every hamlet and village one of its layouts', !bad.length, bad.slice(0, 5).join(', '));
+  ok('C.mapFor gives every ' + TYPES.join(', ') + ' place one of its layouts', !bad.length, bad.slice(0, 5).join(', '));
   const z = Object.keys(C.NODES).find(id => C.NODES[id].type === 'zone' && M[id]);
   ok('a wild zone still uses its own map', !z || C.mapFor(st, C.NODES[z].region, z) === z);
-  const town = Object.keys(C.NODES).find(id => C.NODES[id].type === 'town');
-  ok('a town still draws from its region pool (until its phase)', !!M[C.mapFor(st, C.NODES[town].region, town)].pool);
+  const castle = Object.keys(C.NODES).find(id => C.NODES[id].type === 'castle');
+  ok('a castle still draws from its region pool (until its phase)', !!M[C.mapFor(st, C.NODES[castle].region, castle)].pool);
+  const vil = Object.keys(C.NODES).find(id => C.NODES[id].type === 'village'), rk = C.mapFor(st, C.NODES[vil].region, vil, 'road');
+  ok('a fight on the road toward a village (roadblock, border gate) uses a road-stop layout', M[rk] && M[M[rk].placeOf].place === 'road', rk);
 }
 console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);

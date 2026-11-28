@@ -664,11 +664,11 @@
   // A generated fight, in the same shape as a story encounter. Rewards scale with level and are lower than a story fight.
   // Which battle map a meeting uses: a zone has its own map (same key as the zone); anywhere else draws from the terrain pool for that region.
   C.REGION_POOL = { crownlands: 'plains', free_marches: 'plains', river_cities: 'riverbank', voldun: 'ruins', elven_realms: 'forest', dwarven_holds: 'highland', iceflow: 'snow', orc_lands: 'volcanic', goblin_fens: 'marsh' };
-  C.mapFor = function (st, region, to) {
+  C.mapFor = function (st, region, to, asType) {   // asType: use that place type's layouts instead of the place's own (a fight on the road to it)
     const M = G().maps; if (to && C.NODES[to] && C.NODES[to].type === 'zone' && M[to]) return to;
     const tag = C.REGION_POOL[region] || (to && C.REGION_POOL[C.areaOf(to)]);
     // a settlement with its own layouts (data/place_maps.js) uses one of them, in its region's colours
-    const type = to && C.NODES[to] && C.NODES[to].type, own = type ? Object.keys(M).filter(k => M[k].placeOf && M[M[k].placeOf].place === type) : [];
+    const type = asType || (to && C.NODES[to] && C.NODES[to].type), own = type ? Object.keys(M).filter(k => M[k].placeOf && M[M[k].placeOf].place === type) : [];
     if (own.length) { const mine = own.filter(k => M[k].placePool === tag); return pick(st, mine.length ? mine : own.filter(k => M[k].placePool === 'plains')); }
     const list = Object.keys(M).filter(k => M[k].pool === tag);
     return list.length ? pick(st, list) : Object.keys(M)[0];
