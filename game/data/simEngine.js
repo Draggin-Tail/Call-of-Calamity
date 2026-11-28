@@ -37,7 +37,7 @@ window.GAME_DATA = window.GAME_DATA || {};
 
   // ------------------------------------------------------------------ battle state (module level, like index.html)
   let CR, AB, JOBS, BLD, SH, TICK, DEC, NEG;
-  let W = 8, H = 8, HT = [], ROCKS = new Set();
+  let W = 8, H = 8, HT = [], ROCKS = new Set(), SLOPE = new Set(), VOID = new Set(), PROPS = {};
   let units = [], traps = [], active = null, spent = 0, bonus = 0, TURN = 0, over = false, winner = null, CUR = null, FLK = false, EXO = 0;
   let TEL = null, BAT = null, FAT = null;
   let RULES_SRC = null;
@@ -57,6 +57,10 @@ window.GAME_DATA = window.GAME_DATA || {};
   const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   const ht = (x, y) => (HT[y] && HT[y][x] !== undefined) ? HT[y][x] : 0;
   const rockAt = (x, y) => ROCKS.has(x + ',' + y);
+  // terrain (data/terrain.js): slopes, cliffs, leaps and pulls, read from the live map like index.html
+  const gapAt = k => VOID.has(k) || PROPS[k] === 'w' || PROPS[k] === 'l';
+  const TER = window.GAME_TERRAIN.make({ ht: (x, y) => ht(x, y), inb: (x, y) => inb(x, y), isSlope: k => SLOPE.has(k), noBlend: k => VOID.has(k), gapAt });
+  const free = window.GAME_TERRAIN.free;
   const alive = () => units.filter(u => u.hp > 0);
   const at = (x, y) => alive().find(u => u.x === x && u.y === y);
 
@@ -137,10 +141,17 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (d >= mv) continue;
       for (const [nx, ny] of nbrs(x, y)) {
         const k = nx + ',' + ny;
-        if (!inb(nx, ny) || dd.has(k) || rockAt(nx, ny) || Math.abs(ht(nx, ny) - ht(x, y)) > jumpOf(u, jb)) continue;
+        if (!inb(nx, ny) || dd.has(k) || rockAt(nx, ny) || !TER.canStep(x, y, nx, ny, jumpOf(u, jb))) continue;
         const o = at(nx, ny);
         if (o && o.team !== u.team) continue; // enemies block, allies can be passed through
         dd.set(k, d + 1); prev.set(k, k0); q.push([nx, ny]);
+        if (!o) { const path = []; for (let c = k; c !== null; c = prev.get(c)) path.unshift(c.split(',').map(Number)); out.set(k, path.slice(1)); }
+      }
+      const J = jumpOf(u, jb); // leaping a gap: every hex crossed counts, and the landing must be within Jump of the take-off
+      for (const l of TER.leaps(x, y, TER.leapLen(J))) {
+        const k = l.x + ',' + l.y; if (dd.has(k) || rockAt(l.x, l.y) || d + l.n > mv || Math.abs(free(ht(l.x, l.y) - ht(x, y))) > J) continue;
+        const o = at(l.x, l.y); if (o && o.team !== u.team) continue;
+        dd.set(k, d + l.n); prev.set(k, k0); q.push([l.x, l.y]);
         if (!o) { const path = []; for (let c = k; c !== null; c = prev.get(c)) path.unshift(c.split(',').map(Number)); out.set(k, path.slice(1)); }
       }
     }
@@ -149,7 +160,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   const slipMap = (u, a) => { const o = new Map(); for (const [k, v] of reach(u, AB[a].mv, AB[a].climbBonus || 0)) { const [x, y] = k.split(',').map(Number); if (alive().some(f => f.team !== u.team && dist(f, { x, y }) === 1)) o.set(k, v); } return o; };
   function inRange(from, A, x, y) {
     const d = dist(from, { x, y }); if (d === 0) return true;
-    const dh = ht(from.x, from.y) - ht(x, y);
+    const dh = Math.trunc(ht(from.x, from.y) - ht(x, y)); // whole levels only: halves round down
     if (A.r <= CR.targeting.meleeRange) return d === 1 && Math.abs(dh) <= CR.targeting.meleeMaxHeightGap;
     return d <= Math.max(CR.height.minRange, A.r + Math.trunc(dh / CR.height.rangedReach.levelsPerRange) + rangeMod(from));
   }
@@ -164,7 +175,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       return false;
     });
   }
-  const summonTiles = u => nbrs(u.x, u.y).filter(([x, y]) => inb(x, y) && !rockAt(x, y) && !at(x, y) && Math.abs(ht(x, y) - ht(u.x, u.y)) <= CR.summons.maxHeightStep).map(([x, y]) => x + ',' + y);
+  const summonTiles = u => nbrs(u.x, u.y).filter(([x, y]) => inb(x, y) && !rockAt(x, y) && !at(x, y) && TER.canStep(u.x, u.y, x, y, CR.summons.maxHeightStep)).map(([x, y]) => x + ',' + y);
 
   const isAreaSkill = A => !!A.area || A.k === 'summon';
   const groundTargeted = A => SH.isGround(A);
@@ -203,9 +214,10 @@ window.GAME_DATA = window.GAME_DATA || {};
   function directLoss(t, n, src) { const prev = t.hp; t.hp = Math.max(0, t.hp - n); if (TEL && n > 0) { const vc = cls(t); if (vc && !t.owner) vc.taken += Math.min(prev, n); } if (t.hp <= 0) onDeath(t, src); else checkBloodied(t, prev); }
   // Forced movement (push / pull): any drop down, climb only up; falls cost more per level; a push stopped by a unit or rock hurts too (mirrors index.html)
   const fallDmg = n => n > 0 ? n * CR.forced.fallBase + CR.forced.fallStep * n * (n - 1) / 2 : 0;
-  function pushPath(t, from, hexes, dir) {   // straight line away from (or toward) the source; it never slides around an obstacle
+  function pushPath(t, from, hexes, dir) {   // a push: straight line away from the source, never around an obstacle or across a gap; a pull finds its way (TER.pullSteps)
     const px = (x, y) => [x + (y & 1 ? 0.5 : 0), y * 0.8660254];
     let x = t.x, y = t.y; const steps = []; let hit = false;
+    if (dir === 'pull') { const st = TER.pullSteps(t, from, hexes, jumpOf(t), (a, b) => (rockAt(a, b) && !gapAt(a + ',' + b)) || !!at(a, b), dist); return { steps: st, hit, fall: st.reduce((n, s) => n + (s[2] > jumpOf(t) ? fallDmg(Math.floor(s[2])) : 0), 0) }; }
     for (let i = 0; i < hexes; i++) {
       const a0 = px(x, y), f0 = px(from.x, from.y); let vx = a0[0] - f0[0], vy = a0[1] - f0[1]; if (dir === 'pull') { vx = -vx; vy = -vy; }
       const vl = Math.hypot(vx, vy); if (vl < 1e-9) break;
@@ -214,11 +226,12 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (!best) break; const [a, b] = best;
       if (!inb(a, b)) break;
       if (dir === 'pull' && dist({ x: a, y: b }, from) < 1) break;
-      if (ht(a, b) - ht(x, y) > jumpOf(t)) break;
+      if (TER.cliff(x, y, a, b) > jumpOf(t)) break;
+      if (gapAt(a + ',' + b)) break; // a push stops at a gap
       if (rockAt(a, b) || at(a, b)) { if (dir === 'push') hit = true; break; }
-      steps.push([a, b, Math.max(0, ht(x, y) - ht(a, b))]); x = a; y = b;
+      steps.push([a, b, Math.max(0, -TER.cliff(x, y, a, b))]); x = a; y = b;
     }
-    return { steps, hit, fall: steps.reduce((n, s) => n + (s[2] > jumpOf(t) ? fallDmg(s[2]) : 0), 0) };
+    return { steps, hit, fall: steps.reduce((n, s) => n + (s[2] > jumpOf(t) ? fallDmg(Math.floor(s[2])) : 0), 0) };
   }
   function forcedMove(t, from, hexes, dir, opts) {
     if (!from || isBlocked(t, 'forcedMove')) return;
@@ -428,7 +441,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (A.bonusIfMoved && u.movedAny) b += A.bonusIfMoved;
     if (A.perDistinct) b += Math.min(A.perDistinct.max, A.perDistinct.per * Math.max(0, u.usedAb.size - 1));
     if (A.exorcism) b += A.exorcism.perStatus * EXO;
-    const dh = ht(u.x, u.y) - ht(h.x, h.y);
+    const dh = Math.trunc(ht(u.x, u.y) - ht(h.x, h.y)); // whole levels only
     if (A.highGroundBonus && dh > 0) b += A.highGroundBonus;
     if (A.heightBonus && dh > 0) b += A.heightBonus * dh;
     return b;
@@ -498,7 +511,7 @@ window.GAME_DATA = window.GAME_DATA || {};
         const pt = petOf(u);
         if (pt) {
           if (A.petStrike.teleport && dist(pt, h) > 1) {
-            const spot = nbrs(h.x, h.y).filter(([x, y]) => inb(x, y) && !rockAt(x, y) && !at(x, y) && Math.abs(ht(x, y) - ht(h.x, h.y)) <= jumpOf(pt)).sort((x, y) => dist({ x: x[0], y: x[1] }, pt) - dist({ x: y[0], y: y[1] }, pt))[0];
+            const spot = nbrs(h.x, h.y).filter(([x, y]) => inb(x, y) && !rockAt(x, y) && !at(x, y) && TER.canStep(h.x, h.y, x, y, jumpOf(pt))).sort((x, y) => dist({ x: x[0], y: x[1] }, pt) - dist({ x: y[0], y: y[1] }, pt))[0];
             if (spot) { pt.x = spot[0]; pt.y = spot[1]; }
           }
           if (dist(pt, h) === 1) tot += hurt(pt, h, A.petStrike.p, {}, 'spirit_bite');
@@ -828,8 +841,10 @@ window.GAME_DATA = window.GAME_DATA || {};
   function simulateBattle(partyP, partyE, telemetry) {
     initRules();
     const picked = pickBattlefield(), bf = picked.bf;
-    HT = bf.heights; H = HT.length; W = HT[0].length;
-    ROCKS = new Set((bf.rocks || []).map(r => Array.isArray(r) ? r.join(',') : r));
+    HT = bf.heights.map(r => r.slice()); H = HT.length; W = HT[0].length;
+    VOID = new Set((bf.voids || []).map(([x, y]) => x + ',' + y)); PROPS = bf.props || {};
+    SLOPE = new Set(); for (const [x, y, h] of bf.slopes || []) { HT[y][x] = h; SLOPE.add(x + ',' + y); }
+    ROCKS = new Set((bf.rocks || []).map(r => Array.isArray(r) ? r.join(',') : r).concat([...VOID])); // holes block like rocks, as in the game
     // Maps list spawn tiles per side; a bigger squad fills in the nearest free hexes.
     const fillSpawns = (list, n, other) => {
       const out = list.slice(0, n), taken = new Set(list.concat(other).map(q => q.join(',')));

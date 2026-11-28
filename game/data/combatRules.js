@@ -113,7 +113,7 @@ window.GAME_DATA.combatRules = {
     defaultClimb: 1,                       // class.jump overrides (Rogue 2)
     rangedReach: { levelsPerRange: 2 },    // range += Math.trunc((attackerHeight - targetHeight) / levelsPerRange)
     minRange: 1,
-    rulesText: 'Each step can climb or drop at most 1 level (Rogue: 2). Melee cannot reach across a gap of 2+ levels. Ranged skills gain +1 range when attacking from 2 levels higher and lose 1 when attacking from 2 levels lower; a 1-level difference changes nothing. Height gives no damage bonus.'
+    rulesText: 'Slopes and half-level steps are free to walk. A cliff can be climbed or dropped only if it is no higher than the unit\'s Jump (most units 1, Rogue 2). With Jump 2 or more a unit can leap straight over holes, deep water and lava: 1 hex per 2 Jump. Half levels round down for everything below. Melee cannot reach across a gap of 2+ levels. Ranged skills gain +1 range when attacking from 2 levels higher and lose 1 when attacking from 2 levels lower; a 1-level difference changes nothing. Height gives no damage bonus.'
   },
 
   movement: { passThroughAllies: true, enemiesBlock: true, endOnOccupiedTile: false,

@@ -25,5 +25,13 @@ for(const y of [3,4]){for(const [dx,dy] of (y&1?[[1,0],[-1,0],[0,-1],[1,-1],[0,1
   [u,t]=setup();u.x=4;u.y=y;t.x=4+dx;t.y=y+dy;const P=pushPath(t,u,2,'push');const e=P.steps[P.steps.length-1];
   const a=px(u.x,u.y),bb=px(t.x,t.y),c=e&&px(e[0],e[1]);if(!(e&&P.steps.length===2&&Math.abs((bb[0]-a[0])*(c[1]-a[1])-(bb[1]-a[1])*(c[0]-a[0]))<1e-6))allStraight=false}}
 ok('a push goes in a straight line from all six sides',allStraight);
+// gaps, pulls and leaps (design/visual_pass.md, 2026-11-28)
+const water=k=>{ROCKS.push(k);PROPS[k]='w'},dry=()=>{for(const k of Object.keys(PROPS))delete PROPS[k]};
+[u,t]=setup();dry();water('3,3');forcedMove(t,u,2,'push',{src:u});ok('a push stops at deep water and does not hurt',t.x===2&&t.hp===100);
+[u,t]=setup();dry();u.x=0;t.x=4;water('2,3');forcedMove(t,u,3,'pull',{src:u});ok('a 3-hex pull drags across deep water to beside the puller ('+t.x+','+t.y+')',t.x===1&&t.y===3);
+[u,t]=setup();dry();u.x=0;t.x=3;ROCKS.push('2,3');const before=dist(t,u);forcedMove(t,u,2,'pull',{src:u});ok('a pull goes around a rock instead of stopping ('+t.x+','+t.y+')',(t.x!==3||t.y!==3)&&dist(t,u)<before);
+[u,t]=setup();dry();u.x=1;water('2,3');u.jump=2;units.length=1;const m2=reach(u,3);u.jump=1;const m1=reach(u,3);dry();ROCKS.length=0;
+ok('Jump 2 leaps a 1-hex pond (move 3 reaches 3,3 in one leap); Jump 1 cannot leap it',m2.has('3,3')&&m2.get('3,3').length===1&&!(m1.get('3,3')||[]).some(p=>p[0]===2&&p[1]===3));
+[u,t]=setup();units.length=1;HT[3][3]=2;u.jump=1;ok('Jump 1 cannot drop 2 levels, Jump 2 can',(()=>{HT[3][1]=0;u.x=3;u.y=3;const a=reach(u,1).has('2,3');u.jump=2;const b2=reach(u,1).has('2,3');return !a&&b2})());
 return o});
 console.log(r.join('\n'),errs);await b.close()})();

@@ -53,6 +53,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tparty | node | pass |
 | tdungeon | browser | pass |
 | tledge | browser | pass |
+| tterrain | node | pass |
 | tload | browser | pass |
 | tmap | browser | pass (flaky: a click sometimes times out; rerun) |
 | tparty_ui | browser | 2 fail: the outnumbered warning in the briefing |
