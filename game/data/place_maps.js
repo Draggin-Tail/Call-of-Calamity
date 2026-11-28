@@ -332,7 +332,7 @@
     ground: g => { g.row(8, 'w'); g.row(9, 'w'); g.row(7, '='); g.row(10, '='); g.col(8, '=', 0, 6); g.col(9, '=', 11, 17); g.list([[0, 17], [17, 0], [17, 17]], 't'); },
     buildings: [
       long('house', 1, 1, 4, 2, 2.5), hut('house', 8, 2, 2, 2.5), long('house', 12, 1, 4, 2, 2.5), hut('house', 3, 5, 2, 2.5), hut('house', 15, 5, 2, 2.5),
-      ['bridge', [[4, 8, 1], [4, 9, 1]]], ['bridge', [[8, 8, 1], [9, 8, 1], [8, 9, 1], [9, 9, 1]]], ['bridge', [[13, 8, 1], [13, 9, 1]]],
+      ['bridge', [[4, 8, .5], [4, 9, .5]]], ['bridge', [[8, 8, .5], [9, 8, .5], [8, 9, .5], [9, 9, .5]]], ['bridge', [[13, 8, .5], [13, 9, .5]]],
       hut('house', 3, 12, 2, 2.5), long('inn', 10, 12, 5, 3, 3.5), hut('house', 6, 15, 2, 2.5), hut('house', 15, 16, 2, 2.5)],
     P: rect(9, 16, 4, 1).concat(rect(9, 17, 4, 1)),
     E: rect(5, 7, 4, 1).concat(rect(10, 7, 2, 1), rect(7, 6, 2, 1)) });
@@ -359,7 +359,7 @@
   build('pl_market_b', { name: 'Harbour Market', place: 'market', size: [18, 18],
     ground: g => { g.fill(14, 0, 4, 18, 'w'); g.col(13, '='); g.fill(4, 5, 9, 8, '='); g.list([[0, 0], [0, 17]], 't'); },
     buildings: [
-      long('barn', 8, 1, 4, 2, 2.5), ['bridge', [[14, 5, 1], [15, 5, 1], [16, 5, 1]]], ['bridge', [[14, 12, 1], [15, 12, 1], [16, 12, 1]]],
+      long('barn', 8, 1, 4, 2, 2.5), ['bridge', [[14, 5, .5], [15, 5, .5], [16, 5, .5]]], ['bridge', [[14, 12, .5], [15, 12, .5], [16, 12, .5]]],
       stall('stall', 5, 6), stall('stallb', 9, 6), stall('stallb', 5, 10), stall('stall', 9, 10), block('crates', 12, 3, 1, 1, 1), block('crates', 12, 14, 1, 1, 1),
       hut('house', 2, 2, 2, 2.5), long('inn', 1, 13, 4, 3, 3.5), hut('house', 9, 15, 2, 2.5)],
     P: rect(3, 17, 6, 1).concat([[5, 16], [6, 16]]),
@@ -404,7 +404,7 @@
   build('pl_road_c', { name: 'River Bridge', place: 'road', size: [16, 16],
     ground: g => { g.row(7, 'w'); g.row(8, 'w'); g.col(7, ':'); g.col(8, ':'); g.at(13, 7, ':'); g.at(13, 8, ':'); g.list([[1, 6], [11, 6], [4, 9], [15, 9]], 'r');
       g.list([[0, 0], [15, 0], [0, 15], [15, 15], [1, 15]], 't'); },
-    buildings: [['bridge', [[7, 7, 1], [8, 7, 1], [7, 8, 1], [8, 8, 1]]], hut('cottage', 11, 3, 2, 2.5), block('tower', 3, 4, 1, 1, 3), block('steps', 3, 6, 1, 1, 1), block('steps', 3, 5, 1, 1, 2),
+    buildings: [['bridge', [[7, 7, .5], [8, 7, .5], [7, 8, .5], [8, 8, .5]]], hut('cottage', 11, 3, 2, 2.5), block('tower', 3, 4, 1, 1, 3), block('steps', 3, 6, 1, 1, 1), block('steps', 3, 5, 1, 1, 2),
       hut('cottage', 4, 12, 2, 2.5)],
     P: rect(5, 14, 6, 1).concat([[7, 15], [8, 15]]),
     E: rect(6, 5, 4, 1).concat(rect(6, 6, 4, 1)) });

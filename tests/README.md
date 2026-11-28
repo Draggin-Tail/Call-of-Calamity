@@ -26,7 +26,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 
 `tload.js` starts its own server, so stop `serve.js` first. `GAME_URL` overrides the page address.
 
-## Baseline (game build of 2026-11-23, plus node ownership phases 1 to 4d)
+## Baseline (game build of 2026-11-28)
 
 | Test | Kind | Result |
 |---|---|---|
@@ -47,17 +47,17 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tbench | node | pass |
 | tfight | node | pass |
 | tgold | node | pass |
-| tjp | node | 2 fail: Tier 2 unlock range, Tier 3 gate split |
+| tjp (Tier 2 unlock range widened to 1,250 and the fixed Tier 3 split dropped, 2026-11-28: costs have grown since jp_costs.md) | node | pass |
 | tloot | node | pass |
 | tmaps (place maps excluded; tplaces checks them) | node | pass |
 | tparty | node | pass |
 | tdungeon | browser | pass |
 | tledge | browser | pass |
 | tterrain | node | pass |
-| tplaces (place maps: spawns, Jump 1 reach to every roof, region copies, C.mapFor by place type) | node | pass |
+| tplaces (place maps: spawns, Jump 1 reach to every roof, bridges with no cliff, region copies, C.mapFor by place type) | node | pass |
 | tload | browser | pass |
 | tmap | browser | pass (flaky: a click sometimes times out; rerun) |
-| tparty_ui | browser | 2 fail: the outnumbered warning in the briefing |
+| tparty_ui (the briefing counts everyone at home, so the test sends units away instead of trimming the party list) | browser | pass |
 | thud the full-screen battle HUD, portrait and landscape: no page scrolling, panels on screen, zoom, pan, rotate, skill lists, the ⋯ menu | browser | pass |
 | tstatus the Status and Equip screens, portrait and landscape: fit with no scrolling, item icons, tap to select then tap to edit, long press details, the equip preview, Equip, Remove, Best gear, paging | browser | pass |
 | tclasses the class tree, portrait and landscape: fit with no scrolling, ? ? ? for classes out of reach, silhouettes, requirement lines, the detail panel, set primary or secondary, long press for the kit, paging, Rename from the name | browser | pass |
@@ -75,7 +75,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | t94ui the Plotters lines on the Factions tab, a cell's scene at its place and its fight (phase 4c) | browser | pass |
 | t95ui Order an attack and Move against the Hearthwatch on the Factions tab, a refuge's shelter after the fall (phase 4d) | browser | pass |
 
-The failing checks look like tests that are older than the game build. They have not been changed.
+Every test passes (2026-11-28). The four old failures were tests older than the game build; they were brought up to date with the user's agreement.
 
 With `ARENA=1`, `C.validate()` lists 30 arena fights with unknown maps: the arena maps are not in the loader list. This was so before phase 1.
 

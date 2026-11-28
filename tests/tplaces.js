@@ -28,6 +28,9 @@ for (const id of base) {
   const P = reachFrom(m, m.spawns.P, 1), E = reachFrom(m, m.spawns.E, 1);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = x + ',' + y; if (P.R.has(k)) continue; if (!P.seen.has(k)) bad.push('not reachable with Jump 1 ' + k + ' (h ' + m.heights[y][x] + ')'); }
   if (!m.spawns.E.every(s => P.seen.has(s + ''))) bad.push('sides not joined');
+  // a bridge is walked on and off with no climb (user, 2026-11-28: bridges should not be cliffs): every open neighbour of a deck tile meets it within 1/2
+  { const HT = m.heights, inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H, tr = T.make({ ht: (x, y) => HT[y][x], inb, isSlope: () => false, noBlend: () => false, gapAt: k => (m.props || {})[k] === 'w' });
+    for (const b of m.buildings.filter(b => b.kind === 'bridge')) for (const [x, y] of b.tiles) for (const [a, c] of T.nb6(x, y)) if (inb(a, c) && !P.R.has(a + ',' + c) && tr.cliff(x, y, a, c)) bad.push('bridge cliff ' + x + ',' + y + ' to ' + a + ',' + c); }
   const roofs = m.buildings.filter(b => !['well', 'palisade', 'crates', 'steps', 'bridge', 'fountain'].includes(b.kind));
   if (!roofs.length) bad.push('no roofs');
   ok(id + ' (' + m.name + ', ' + W + 'x' + H + ', ' + m.buildings.length + ' buildings)', !bad.length, bad.slice(0, 6).join('; '));

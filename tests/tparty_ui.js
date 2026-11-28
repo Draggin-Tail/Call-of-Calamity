@@ -42,20 +42,20 @@ const away=await p.evaluate(()=>GAME_SHELL.state().dispatch.out[0].unit);const x
 await nav('Map');await nav('Roster');rt=await p.evaluate(()=>document.querySelector('#sh-col').innerText.replace(/\n+/g,' | '));
 const xp1=await xpOf();
 ok('opening the roster after the days brings them home and pays (xp '+xp0+' -> '+xp1+')',xp1>xp0&&/away 0\/3/.test(rt));
-// ---- a level 12 party of 4 meets 4 enemies on a big map ----
+// ---- a level 12 party of 4 meets 4 enemies on a big map (the briefing counts everyone at home, so the fifth unit is sent away) ----
 await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();C.ENCOUNTERS.thornfield_camp.rec=12;const L=GAME_LOADOUT;s.roster.forEach(u=>{u.xp=L.xpForLevel(12);u.level=12});
-  s.dispatch={out:[]};while(s.roster.length<5)GAME_SAVE.recruit(s,'squire',{race:'human'});s.inventory.gold=9000;s.party=s.roster.slice(0,4).map(u=>u.id);s.world.location='thornfield';C.discover(s,'thornfield');GAME_SHELL.render()});
+  s.dispatch={out:[]};while(s.roster.length<5)GAME_SAVE.recruit(s,'squire',{race:'human'});s.dispatch.out.push({unit:s.roster[4].id,kind:Object.keys(GAME_SAVE.RULES.dispatch.kinds)[0],start:s.world.day,end:s.world.day+99,reward:{}});s.inventory.gold=9000;s.party=s.roster.slice(0,4).map(u=>u.id);s.world.location='thornfield';C.discover(s,'thornfield');GAME_SHELL.render()});
 await nav('Map');await p.waitForTimeout(300);await p.evaluate(()=>document.querySelector('button.n[aria-label="Thornfield"]').click());await p.waitForTimeout(500);
 await p.evaluate(()=>[...document.querySelectorAll('#sh-sheet button')].find(x=>/^Fight:/.test(x.innerText.trim())).click());await p.waitForTimeout(500);
 sh=await p.evaluate(()=>document.querySelector('#sh-sheet').innerText.replace(/\n+/g,' | '));
 const nEn=(sh.match(/Enemies: ([^|]*)/)||[])[1]||'';ok('the briefing lists 4 enemies ('+nEn.split(',').length+')',nEn.split(',').length===4);
 ok('four against four: no outnumbered warning',!/outnumber/.test(sh)&&!/This ground holds/.test(sh));
-await p.evaluate(()=>{const s=GAME_SHELL.state();s.party=s.roster.slice(0,3).map(u=>u.id)});
+await p.evaluate(()=>{const s=GAME_SHELL.state();s.dispatch.out.push({unit:s.roster[3].id,kind:s.dispatch.out[0].kind,start:s.world.day,end:s.world.day+99,reward:{}});s.party=s.roster.slice(0,3).map(u=>u.id)});
 await p.evaluate(()=>[...document.querySelectorAll('#sh-sheet button')].find(x=>/Close/.test(x.innerText))?.click());await p.waitForTimeout(300);await p.evaluate(()=>GAME_SHELL.render());await nav('Map');
 await p.evaluate(()=>document.querySelector('button.n[aria-label="Thornfield"]').click());await p.waitForTimeout(400);
 await p.evaluate(()=>[...document.querySelectorAll('#sh-sheet button')].find(x=>/^Fight:/.test(x.innerText.trim())).click());await p.waitForTimeout(500);
 sh=await p.evaluate(()=>document.querySelector('#sh-sheet').innerText.replace(/\n+/g,' | '));ok('with 3 against 4 the briefing warns',/They outnumber you: 4 against your 3/.test(sh));
-await p.evaluate(()=>{const s=GAME_SHELL.state();s.party=s.roster.slice(0,4).map(u=>u.id)});
+await p.evaluate(()=>{const s=GAME_SHELL.state();s.dispatch.out.pop();s.party=s.roster.slice(0,4).map(u=>u.id)});
 await p.evaluate(()=>[...document.querySelectorAll('#sh-sheet button')].find(x=>/Start battle/.test(x.innerText)).click());await p.waitForTimeout(2500);
 const inB=await p.evaluate(()=>document.body.classList.contains('campaign')&&!!window.__campaignBattle);ok('the battle starts with no engine error',inB);
 console.log('page errors:',errs.length?errs:'none');await b.close();})().catch(e=>{console.log('ERR',e.message.split('\n')[0]);process.exit(1)});
