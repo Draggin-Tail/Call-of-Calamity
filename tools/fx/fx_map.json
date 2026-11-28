@@ -12,7 +12,7 @@
   "frost":     { "circle": "arcane/magic-circle:frost", "cast": "ice/ice-cast", "hit": "ice/ice-spike", "area": "explosions/frost-explosion", "ring": "ice/frost-nova", "line": "ice/frost-breath", "spark": "impacts/hit-spark:frost", "debuff": "ice/freeze-encase" },
   "lightning": { "circle": "arcane/magic-circle:solar", "cast": "lightning/lightning-cast", "hit": "lightning/lightning-strike", "area": "lightning/static-burst", "ring": "lightning/thunderclap", "line": "lightning/lightning-whip", "spark": "lightning/static-burst", "heal": "lightning/arc-discharge", "shield": "scifi/energy-shield:solar" },
   "holy":      { "circle": "arcane/magic-circle:solar", "cast": "holy/holy-cast", "hit": "holy/holy-smite", "area": "holy/holy-nova", "ring": "holy/holy-nova", "line": "holy/divine-beam", "heal": "holy/holy-heal", "buff": "holy/halo-crown", "shield": "holy/shield-bubble", "debuff": "holy/purify", "self": "holy/halo-crown" },
-  "shadow":    { "circle": "arcane/magic-circle", "spark": "impacts/hit-spark:void", "cast": "shadow/shadow-cast", "hit": "shadow/shadow-burst", "area": "shadow/void-implosion", "ring": "shadow/shadow-spikes", "line": "shadow/shadow-tendrils", "debuff": "shadow/curse", "drain": "shadow/soul-drain", "summon": "arcane/portal-summon:void", "self": "shadow/dark-mist" },
+  "shadow":    { "circle": "arcane/magic-circle", "spark": "impacts/hit-spark:void", "cast": "shadow/shadow-cast", "hit": "shadow/shadow-burst", "area": "shadow/void-implosion", "ring": "shadow/shadow-spikes", "line": "shadow/shadow-tendrils", "debuff": "shadow/curse", "drain": "shadow/soul-drain", "summon": "arcane/portal-summon:void", "self": "status/power-up-aura:void" },
   "poison":    { "circle": "arcane/magic-circle:venom", "cast": "nature/nature-cast", "hit": "nature/acid-splash", "area": "nature/poison-cloud", "ring": "explosions/toxic-explosion", "debuff": "nature/poison-cloud", "spark": "impacts/hit-spark:venom" },
   "nature":    { "circle": "arcane/magic-circle:venom", "cast": "nature/nature-cast", "hit": "nature/earth-spike", "area": "nature/fissure", "ring": "nature/leaf-storm", "line": "nature/thorn-wall", "heal": "nature/bloom-heal", "buff": "nature/sprout-burst", "shield": "holy/barrier-block", "debuff": "nature/vine-snare", "spark": "impacts/hit-spark:venom" },
   "arcane":    { "circle": "arcane/magic-circle", "spark": "impacts/hit-spark:void", "cast": "arcane/arcane-cast", "hit": "impacts/magic-hit", "area": "explosions/arcane-burst", "ring": "arcane/dispel", "line": "arcane/arcane-beam", "shield": "arcane/mana-shield", "debuff": "arcane/time-stop" },
@@ -46,7 +46,7 @@
     "judged": "derived/judged", "quarry": "derived/quarry", "shield": "derived/shield", "taunt": "derived/taunt", "guard": "derived/guard",
     "unmovable": "derived/unmovable", "intercept": "derived/guard", "thorns": "derived/thorns", "standfast": "derived/steeled", "steeled": "derived/steeled",
     "farsight": "derived/watch", "orders": "derived/orders", "warded": "derived/warded", "evasion": "scifi/cloak-shimmer", "overwatch": "derived/watch",
-    "clarity": "ambient/magic-motes:frost", "deathSave": "holy/halo-crown", "charge": "status/electrified"
+    "clarity": "ambient/magic-motes:frost", "deathSave": "holy/halo-crown", "charge": "ambient/magic-motes:solar"
   },
   "_doc_gaps": "Statuses and moves with no art of their own: pack sheets recoloured, cropped and rescaled in _derive (built as derived/<name>), plus one hand-made sheet (fear).",
   "_derive": {

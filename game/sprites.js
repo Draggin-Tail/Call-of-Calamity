@@ -155,7 +155,7 @@
   function loop() {
     raf = 0;
     if (!redraw || document.hidden) return;
-    const t = now(), busy = SPR.busy(), aura = !!(window.FX && FX.underBusy && FX.underBusy()); // aura: a magic circle is up (slow redraw)
+    const t = now(), busy = SPR.busy(), aura = !!(window.FX && ((FX.underBusy && FX.underBusy()) || (FX.statusLive && FX.statusLive()))); // a magic circle or a status loop is up (slow redraw)
     if (busy || aura || t - lastIdle > ANIM.idle.ms - 30) { lastIdle = t; try { redraw(); } catch (e) { } }
     if (busy) raf = requestAnimationFrame(loop);
     else tmr = setTimeout(() => { tmr = 0; kick(); }, aura ? 70 : ANIM.idle.ms);

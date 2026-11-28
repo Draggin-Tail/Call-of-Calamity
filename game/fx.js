@@ -69,7 +69,6 @@
     ov.style.left = cv.offsetLeft + 'px'; ov.style.top = cv.offsetTop + 'px'; ov.style.width = cv.clientWidth + 'px'; ov.style.height = cv.style.height || cv.clientHeight + 'px';
     const dpr = cv.width / (cv.clientWidth || cv.width);
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, ov.width, ov.height);
-    drawStatus(g, t);
     drawDim(g, t);
     list = list.filter(e => t < e.t0 + e.dur);
     for (const e of list) { if (t < e.t0) continue; const p = Math.min(1, (t - e.t0) / e.dur); g.save(); try { e.draw(g, p); } catch (err) { e.dur = 0; } g.restore(); }
@@ -78,7 +77,6 @@
     if (shake) { const q = (t - shake.t0) / shake.dur; if (q >= 1) { host.style.transform = ''; shake = null; } else if (q >= 0) { const a = shake.amp * (1 - q); host.style.transform = `translate(${(Math.random() - .5) * 2 * a}px,${(Math.random() - .5) * 2 * a}px)`; } }
     const sheets = window.FXS ? FXS.draw(g, t) : false;
     if (list.length || shake || sheets || dimA > 0.005 || seqOn) raf = requestAnimationFrame(frame);
-    else if (stLive) { raf = -1; setTimeout(() => { raf = 0; kick(); }, 66); } // only status loops: about 15 fps is enough
     else { g.clearRect(0, 0, ov.width, ov.height); }
   }
   const pt = (x, y, lift) => ctx.proj(x, y, lift || 0);
@@ -390,6 +388,9 @@
     }
   }
   FX.statusKeys = statusKeys;
+  // status loops are drawn on the board canvas by its unit pass (index.html COMPOSE), so a board with statuses needs no overlay
+  FX.statusOn = g => drawStatus(g, now());
+  FX.statusLive = () => stLive;
 
   // Dashes (k:'move'): a trail by element, or dust where the dasher leaves and a puff where it lands. steps: tiles walked.
   FX.dash = function (u, x0, y0, x1, y1, id, steps) {
@@ -513,7 +514,8 @@
         if (FX.banner) banner(A.n, line);
         const n = banT;
         sheetAt(P('cast'), u.x, u.y);
-        await wait(T(FX.banner ? (line ? 900 : 520) : 260));
+        // reading time, not scaled by Fast: about 1.2 s plus 55 ms a character for an incantation (a 60-character line holds 4.5 s)
+        await wait(FX.banner ? (line ? 1200 + 55 * line.length : 900) : T(260));
         bannerOff(n);
       } finally {
         FX.chargeEnd(u); seqOn = false; settleAt = Math.max(settleAt, now() + T(200)); kick();
