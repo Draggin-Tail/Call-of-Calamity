@@ -49,11 +49,12 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tgold | node | pass |
 | tjp | node | 2 fail: Tier 2 unlock range, Tier 3 gate split |
 | tloot | node | pass |
-| tmaps | node | pass |
+| tmaps (place maps excluded; tplaces checks them) | node | pass |
 | tparty | node | pass |
 | tdungeon | browser | pass |
 | tledge | browser | pass |
 | tterrain | node | pass |
+| tplaces (place maps: spawns, Jump 1 reach to every roof, region copies, C.mapFor by place type) | node | pass |
 | tload | browser | pass |
 | tmap | browser | pass (flaky: a click sometimes times out; rerun) |
 | tparty_ui | browser | 2 fail: the outnumbered warning in the briefing |

@@ -829,7 +829,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   function pickBattlefield() {
     const maps = GAME_DATA.maps || {};
     const choice = document.getElementById('mapFilter') ? document.getElementById('mapFilter').value : 'rotate';
-    const keys = Object.keys(maps);
+    const keys = Object.keys(maps).filter(k => !maps[k].placeOf); // a place layout counts once, not once per region colouring
     if (!keys.length) return { key: 'default', bf: CR.battlefield };
     if (maps[choice]) return { key: choice, bf: maps[choice] };
     const classic = ['classic_ridge', 'corner_ambush', 'twin_cliffs', 'king_spire', 'sunken_causeway'].filter(k => maps[k]);

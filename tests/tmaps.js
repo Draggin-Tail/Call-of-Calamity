@@ -5,7 +5,7 @@
 const w=require(process.env.LD||'./real_ld.js')();const C=w.GAME_CAMPAIGN,D=w.GAME_DATA;let fails=0;
 const ok=(n,c)=>{console.log((c?'PASS':'FAIL')+' '+n);if(!c)fails++};
 const nb=(x,y)=>(y&1?[[1,0],[-1,0],[0,-1],[1,-1],[0,1],[1,1]]:[[1,0],[-1,0],[0,-1],[-1,-1],[0,1],[-1,1]]).map(([a,b])=>[x+a,y+b]);
-const ids=Object.keys(D.maps).filter(k=>!D.maps[k].arena&&D.maps[k].heights.length>=10);
+const ids=Object.keys(D.maps).filter(k=>!D.maps[k].arena&&!D.maps[k].place&&D.maps[k].heights.length>=10); // place maps (data/place_maps.js) have their own checks in tplaces.js
 const bad=[];let nAsym=0;
 for(const id of ids){const m=D.maps[id],H=m.heights.length,W=m.heights[0].length,pr=m.props||{},V=new Set((m.voids||[]).map(v=>v+''));
  const wall=new Set(Object.keys(pr).filter(k=>pr[k]==='h')),rock=new Set((m.rocks||[]).map(r=>r+''));const blocked=k=>V.has(k)||rock.has(k)||wall.has(k);
