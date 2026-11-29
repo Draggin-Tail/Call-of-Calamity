@@ -121,6 +121,7 @@ def M(mid, name, theme, rows, zone=None, sym=False, dungeon=False, pool=None, no
     for side, S in (('P', P), ('E', E)):
         if len({h[y][x] for x, y in S}) > 1: err.append(f'{side} spawns on several levels')
     if any(pr.get(t) == 'h' for t in slopes): err.append('a wall on a slope')
+    if any(pr.get(t) not in (None, 'h') and pr.get(t) not in LIQUID for t in slopes): err.append('a prop on a slope')
     walls_pass(h, pr, void, W, H)
     cap = 10 if tall else 8
     if any(h[y][x] > (cap + 2 if pr.get((x, y)) == 'h' else cap) for y in range(H) for x in range(W) if (x, y) not in void): err.append('too tall')
