@@ -1,0 +1,11 @@
+// Monster and summon art (2026-11-29): the 19 untinted sheets in sprites/gai/mon/ and their portraits load, portraits use them, a monster battle starts clean.
+// Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tmonster_art.js   (writes /tmp/s_mon.png)
+const {chromium}=require('playwright');let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:420,height:860}});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(2500);
+const ids=['dire_wolf','cave_bear','giant_spider','ghoul','banshee','bone_archer','fire_elemental','stone_golem','storm_elemental','drake_whelp','basilisk','maw_horror','elder_drake','barrow_king','spirit_warder','dread_wraith','skeleton','skeleton_archer','bone_golem'];
+const r=await p.evaluate(async ids=>{const out=[];for(const id of ids){const a=(await fetch('sprites/gai/mon/'+id+'.png')).ok,c=(await fetch('portraits_gai/'+id+'.png')).ok;out.push([id,a,c,PORT.url({primary:id,name:'x'},'E')])}return out},ids);
+ok(r.every(x=>x[1]&&x[2]),'all 19 sheets and portraits served');ok(r.every(x=>/portraits_gai\//.test(x[3])),'portraits use the new art '+r.filter(x=>!/portraits_gai/.test(x[3])).map(x=>x[0]));
+await p.click('text=Skirmish');await p.waitForTimeout(800);await p.evaluate(()=>Battle.start({map:'classic_ridge',playerBuilds:[{primary:'squire',level:5,name:'A'},{primary:'necro',level:5,name:'B'},{primary:'archer',level:5,name:'C'}],enemyBuilds:[{primary:'elder_drake',level:5,name:'Drake'},{primary:'dire_wolf',level:5,name:'Wolf'},{primary:'barrow_king',level:5,name:'King'}]}));
+await p.waitForTimeout(2500);await p.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(x=>/Begin battle|Auto-arrange/.test(x.innerText));b&&b.click()});await p.waitForTimeout(300);await p.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(x=>/Begin battle/.test(x.innerText));b&&b.click()});await p.waitForTimeout(2000);await p.screenshot({path:'/tmp/s_mon.png'});
+console.log(errs.join('\n'));ok(!errs.length,'no page errors');await b.close();console.log(fails?fails+' FAIL':'ALL PASS')})();
