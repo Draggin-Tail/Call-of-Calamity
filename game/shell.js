@@ -948,9 +948,14 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       h('div', { style: 'margin-bottom:6px', text: g.line }), g.aside ? h('div', { style: 'margin-bottom:6px', text: g.aside }) : null,
       g.text ? h('div', { class: 'good', text: g.text }) : null, (g.changes || []).length ? S.visibleChanges(ST, g.changes).map(c => h('div', { class: 'dim', text: fname(c.faction) + ' ' + (c.delta > 0 ? '+' : '') + c.delta + ' (now ' + S.tierOf(c.to).name + ')' })) : null);
   }
+  function talkBlock(t) { // taverns v2 phase C: talk of the factions
+    return h('div', { class: 'card', style: 'margin-bottom:10px' }, h('div', { class: 'dim', style: 'font-size:12px;font-style:italic', text: t.faction ? t.who + ', talking about ' + C.tvName(t.faction) : t.who }), h('div', { style: 'margin:2px 0 6px', text: '\u201c' + t.text + '\u201d' }),
+      h('div', { class: 'dim', style: 'font-size:12px', text: t.narr + (t.saved ? ' (In your dossier.)' : '') }));
+  }
   function tavernSheet(sc, id, k, r) {
     r = r || {};
     sheet(sc.title, () => [k ? keeperBlock(k) : null, r.regular ? regularBlock(r.regular) : null, r.wanderer ? h('div', { class: 'card', style: 'margin-bottom:10px' }, npcHead(r.wanderer.name), h('div', { text: r.wanderer.text })) : null,
+      r.talk ? talkBlock(r.talk) : null,
       sc.lines.map(l => h('div', { style: 'margin:0 0 8px' }, h('div', { class: 'dim', style: 'font-size:12px;font-style:italic', text: l.who }), h('div', { text: '\u201c' + l.text + '\u201d' }))),
       sc.narr ? h('div', { class: 'dim', style: 'margin:6px 0 10px', text: sc.narr }) : null,
       sc.found && sc.found.length ? h('div', { class: 'good', style: 'margin-bottom:8px', text: 'On your map: ' + sc.found.join(', ') }) : null,
@@ -1659,11 +1664,11 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       }), 'full')));
     return out.length ? out : null;
   }
-  const KIND_LABEL = { ideal: 'Ideals', strength: 'Strengths', weakness: 'Weaknesses', figure: 'Important figures', view: 'How others see them', secret: 'Secrets' };
+  const KIND_LABEL = { ideal: 'Ideals', custom: 'Customs', where: 'Where they are', ties: 'Wars and allies', strength: 'Strengths', weakness: 'Weaknesses', figure: 'Important figures', story: 'Stories told', view: 'How others see them', secret: 'Secrets' };
   function dossierBlock(f) {
     const es = C.dossier(ST, f); if (!es.length) return null; const out = [h('div', { class: 'sh-h', text: 'What you know' })];
     Object.keys(KIND_LABEL).forEach(k => { const g = es.filter(e => e.kind === k); if (!g.length) return; out.push(h('div', { class: 'dim', style: 'margin:8px 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.04em', text: KIND_LABEL[k] }));
-      g.forEach(e => { const tag = k === 'secret' ? (e.stage === 1 ? (e.state === 'false' ? 'Rumour \u00b7 false' : e.state === 'confirmed' ? 'Rumour \u00b7 confirmed' : 'Rumour \u00b7 unverified') : e.stage === 2 ? 'Evidence' : 'Proof') : (k === 'ideal' ? (e.depth === 2 ? 'What the leadership believes' : e.depth === 1 ? 'What members say' : 'What is said') : '');
+      g.forEach(e => { const tag = e.state && k !== 'secret' ? (e.state === 'false' ? 'Rumour \u00b7 false' : e.state === 'confirmed' ? 'Rumour \u00b7 confirmed' : 'Rumour \u00b7 unverified') : k === 'secret' ? (e.stage === 1 ? (e.state === 'false' ? 'Rumour \u00b7 false' : e.state === 'confirmed' ? 'Rumour \u00b7 confirmed' : 'Rumour \u00b7 unverified') : e.stage === 2 ? 'Evidence' : 'Proof') : (k === 'ideal' ? (e.depth === 2 ? 'What the leadership believes' : e.depth === 1 ? 'What members say' : 'What is said') : '');
         out.push(h('div', { class: 'card', style: e.state === 'false' ? 'opacity:.7' : '' }, tag ? h('span', { class: 'shchip' + (e.stage === 3 ? ' on' : ''), text: tag }) : null,
           h('div', { style: e.state === 'false' ? 'text-decoration:line-through;margin-top:4px' : 'margin-top:' + (tag ? 4 : 0) + 'px', text: e.text }), e.state === 'false' && e.falseText ? h('div', { class: 'good', style: 'margin-top:4px', text: e.falseText }) : null,
           h('div', { class: 'dim', style: 'font-size:12px;margin-top:4px', text: e.src + ' \u00b7 day ' + e.day }))); }); });
@@ -1765,6 +1770,6 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       h('div', { class: 'dim', style: 'margin-top:14px', text: S.storageOk() ? 'Saves are kept in this browser. Download a file to keep a backup.' : 'Browser storage is blocked here: saves last only until you close this page. Download a file to keep your progress.' })));
   }
 
-  window.GAME_SHELL = { state: () => ST, render, playScene, _ownerField: () => ({ builds: ownerField.builds, key: ownerField.key }), showOnMap, nodeSheet: id => nodeSheet(id), openJournal: sub => { if (window.GAME_STORY_SCREENS) window.GAME_STORY_SCREENS.close(); jTab = sub || 'quests'; tab = 'quests'; render(); }, pathTo, travelPath: p => travel(p), open: () => { showShell(true); }, _set: s => { ST = s; view = 'game'; } };
+  window.GAME_SHELL = { state: () => ST, render, playScene, _ownerField: () => ({ builds: ownerField.builds, key: ownerField.key }), showOnMap, nodeSheet: id => nodeSheet(id), factionSheet: f => factionSheet(f), openJournal: sub => { if (window.GAME_STORY_SCREENS) window.GAME_STORY_SCREENS.close(); jTab = sub || 'quests'; tab = 'quests'; render(); }, pathTo, travelPath: p => travel(p), open: () => { showShell(true); }, _set: s => { ST = s; view = 'game'; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();
