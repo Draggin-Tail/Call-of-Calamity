@@ -25,6 +25,8 @@ P = [('afc7acd5-image.jpg', ['monk', 'berserker', 'archer', 'marksman']), ('edca
      ('50a4153e-image.jpg', ['songweaver', 'spellbow', 'paladin', 'blood_knight']), ('a44557a9-image.jpg', ['warrior', 'sentinel', 'bulwark', 'rogue']),
      ('dc48b065-image.jpg', ['tracker', 'cleric', 'druid', 'shaman']), ('28c8fa4e-image.png', ['beastlord', 'ascetic', 'inquisitor', 'stormcaller']),
      ('49a45eb5-image.jpg', ['wizard', 'necro', 'enchanter', 'bard']),
+     # the Ascetic's portrait was redone on its own (the Frostbound sheet had an archer in its slot)
+     ('1a0a798f-image.png', [('ascetic', (0, 0, 1, 1))]),
      # mixed sheets (4 across, 2 down): pick the cells by hand
      ('acd0f814-image.jpg', [('shadowknight', (0, 0, .25, .5)), ('shadowmage', (.25, 0, .5, .5)), ('assassin', (.75, 0, 1, .5)), ('warlord', (0, .5, .25, 1))]),
      ('cd532942-image.jpg', [('squire', (0, 0, .25, .5)), ('scout', (.25, 0, .5, .5)), ('apprentice', (.75, 0, 1, .5)), ('acolyte', (0, .5, .25, 1))])]
