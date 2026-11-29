@@ -92,19 +92,22 @@
   // ---- scene maps: small rooms and yards for indoor scenes, in the battle-map format (they pass tests/tmaps.js) ----
   // Rows of characters: '0'-'8' ground at that height, 'H' a stone wall (def.wall high), 'K' a desk or counter (a crate a level high),
   // and prop letters (t tree, b boulder, c cart, f brazier, n banner pole, e tent, p pillar, a altar, o obelisk, j throne, g gravestone)
-  // standing on ground 0. Open ground at 0 is cobbled when def.pave is set. Scene maps are marked `scene` and kept out of the skirmish list.
+  // standing on ground 0, ':' a dirt road at 0 and ';' one at 1, 'W' a well. Open ground at 0 is cobbled when def.pave is set.
+  // Scene maps are marked `scene` and kept out of the skirmish list.
   const PROPS = 'tbcrgdnfexpjauo';
   function room(id, def) {
-    const rows = def.rows, H = rows.length, W = rows[0].length, heights = [], rocks = [], props = {}, paved = [], desks = [];
+    const rows = def.rows, H = rows.length, W = rows[0].length, heights = [], rocks = [], props = {}, paved = [], desks = [], paths = [], wells = [];
     rows.forEach((row, y) => { if (row.length !== W) throw new Error(id + ': row ' + y + ' is ' + row.length + ' wide');
       heights.push([...row].map((c, x) => {
         if (c >= '0' && c <= '8') { if (c === '0' && def.pave) paved.push([x, y]); return +c; }
         if (c === 'H') { props[x + ',' + y] = 'h'; return def.wall || 6; }
         if (c === 'K') { desks.push([x, y]); return 1; }
+        if (c === ':' || c === ';') { paths.push([x, y]); return c === ':' ? 0 : 1; }
+        if (c === 'W') { wells.push([x, y]); rocks.push([x, y]); return 1; }
         if (PROPS.includes(c)) { props[x + ',' + y] = c; rocks.push([x, y]); return 0; }
         throw new Error(id + ': unknown ' + c + ' at ' + x + ',' + y); })); });
-    window.GAME_DATA.maps[id] = { name: def.name, theme: def.theme, asym: true, scene: true, heights, voids: [], rocks, props, paved, paths: [],
-      buildings: desks.map(t => ({ kind: 'crates', tiles: [t] })), spawns: { P: def.P, E: def.E } };
+    window.GAME_DATA.maps[id] = { name: def.name, theme: def.theme, asym: true, scene: true, heights, voids: [], rocks, props, paved, paths,
+      buildings: desks.map(t => ({ kind: 'crates', tiles: [t] })).concat(wells.map(t => ({ kind: 'well', tiles: [t] }))), spawns: { P: def.P, E: def.E } };
   }
   const line = (y, x0, x1) => { const o = []; for (let x = x0; x <= x1; x++) o.push([x, y]); return o; };
   // Crown Keep: the drill yard under the Marshal's gallery (a walkway three levels up, with steps at the east end), the Marshal's chair
@@ -331,6 +334,23 @@
            'H0000000000H'],
     P: line(10, 1, 4).concat(line(11, 1, 4)), E: line(10, 7, 10).concat(line(11, 7, 10)) });
   // A farmyard: the house with its door, the burned barn still smoking, a cart
+  // Kingsway Cross (the human opening): the north road comes down off a low rise and crosses the east road; the toll-house stands on
+  // the west corner, the well and the notice post on the north verge, a carter's cart on the south one. Nothing tall stands south of
+  // anyone who speaks, so no one is hidden behind it.
+  room('scn_kingsway_cross', { name: 'Kingsway Cross', theme: 'plains', wall: 2,
+    rows: ['1111;;111111',
+           '1111;;111111',
+           '0000::000000',
+           'HH00::000000',
+           'HH00::0nW000',
+           '0000::000000',
+           '::::::::::::',
+           '::::::::::::',
+           '0000::00000c',
+           'b000::000000',
+           '0000::000000',
+           '0000::00000b'],
+    P: line(10, 0, 3).concat(line(11, 0, 3)), E: line(2, 6, 9).concat(line(3, 6, 9)) });
   room('scn_farmyard', { name: 'A farmyard', theme: 'plains', wall: 3,
     rows: ['t000000000tt',
            '0HHHH0000b0t',
@@ -412,12 +432,12 @@
     // The opening at Kingsway Cross: the clerk counts boots, then the crossroads shows the realm instead of telling it (2026-11-29):
     // a Crown crier posts the Interval, a Syndicate wagon rolls through unstopped, a Synod registrar walks a chalk-handed girl to Vol'Dun
     // past a Hearthwatch sister with a cup, and Banner riders watch from the ridge. The opening's first and last paragraphs stay as narration.
-    opening_human: { map: 'road_plains_b', place: 'Kingsway Cross', time: 'Morning', story: st => st.world.flags.opening,
+    opening_human: { map: 'scn_kingsway_cross', place: 'Kingsway Cross', time: 'Morning', story: st => st.world.flags.opening,
       cast: [{ party: 0, at: [2, 11], off: true }, { party: 1, at: [3, 11], off: true }, { party: 2, at: [4, 11], off: true },
         { id: 'clerk', name: 'Toll-clerk', primary: 'acolyte', team: 'E', at: [9, 6], face: 'left' },
         { id: 'crier', name: 'Crown crier', primary: 'squire', team: 'E', at: [7, 5], face: 'up' },
         { id: 'carter', name: 'Carter', primary: 'squire', team: 'E', at: [10, 8], face: 'left' },
-        { id: 'sister', name: 'Hearthwatch sister', primary: 'cleric', team: 'E', at: [7, 8], face: 'up' },
+        { id: 'sister', name: 'Hearthwatch sister', primary: 'cleric', team: 'E', at: [8, 5], face: 'left' },
         { id: 'driver', name: 'Syndicate driver', primary: 'rogue', team: 'E', at: [11, 6], face: 'left', off: true },
         { id: 'registrar', name: 'Synod registrar', primary: 'wizard', team: 'E', at: [11, 7], face: 'left', off: true },
         { id: 'girl', name: 'Girl', primary: 'apprentice', team: 'E', at: [11, 6], face: 'left', off: true },
@@ -443,17 +463,17 @@
         { say: 'carter', text: 'He didn\'t pay.' }, { face: 'clerk', to: 'carter' },
         { say: 'clerk', text: 'Syndicate. Paid in advance.' }, { say: 'carter', text: 'For what?' }, { say: 'clerk', text: 'For everything.' },
         // the Synod and the Hearthwatch: the registrar, the girl, the cup
-        { enter: 'registrar', from: [11, 7], at: [8, 6], wait: false }, { wait: 300 }, { enter: 'girl', from: [11, 6], at: [8, 7] },
+        { enter: 'registrar', from: [11, 7], at: [9, 7], wait: false }, { wait: 300 }, { enter: 'girl', from: [11, 6], at: [8, 7] },
         ...look('girl'), { face: 'clerk', to: 'girl' },
         { narrate: 'A Synod registrar comes down the road with a girl beside him. Her hands are marked with chalk, palm and back.' },
-        { walk: 'sister', to: [7, 7] }, { face: 'sister', to: 'girl' }, { face: 'girl', to: 'sister' },
+        { walk: 'sister', to: [8, 6] }, { face: 'sister', to: 'girl' }, { face: 'girl', to: 'sister' },
         { narrate: 'The sister at the well holds out a cup of water.' },
         { face: 'registrar', to: 'girl' }, { say: 'registrar', text: 'Quickly. Vol\'Dun is a long walk.' },
         { face: 'sister', to: 'registrar' }, { say: 'sister', text: 'Then she\'ll need the water.' },
         { emote: 'girl', mark: '…' }, { exit: 'registrar', to: [0, 6], wait: false }, { wait: 300 }, { exit: 'girl', to: [0, 7] },
-        { face: 'sister', to: 'left' },
+        { walk: 'sister', to: [8, 5] }, { face: 'sister', to: 'left' },
         // the Broken Banner: on the ridge, then gone
-        { enter: 'rider1', from: [4, 0], at: [4, 2], wait: false }, { enter: 'rider2', from: [5, 0], at: [5, 2] },
+        { enter: 'rider1', from: [4, 0], at: [4, 1], wait: false }, { enter: 'rider2', from: [5, 0], at: [5, 1] },
         { focus: 'rider1' }, { emote: 'carter', mark: '!' }, ...look('rider1'), { face: 'clerk', to: 'rider1' },
         { narrate: 'Up on the ridge, two riders under a torn banner sit their horses and watch the crossroads. Then they turn away.' },
         { exit: 'rider1', to: [4, 0], wait: false }, { exit: 'rider2', to: [5, 0] },
