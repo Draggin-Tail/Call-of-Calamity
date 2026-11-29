@@ -55,14 +55,14 @@ M('thornfield_camp', 'Thornfield Raider Camp', 'wheat', [
     '033333333011 | h.e..f.ZZh..',
     '033333333CB1 | h...........',
     '000330000011 | hhh..hhhhh..',
-    'CCCCCCCCCCA0 | ...........t',
-    'BBBBBBBBBB00 | ..........t.',
-    'AAAAAAAAAA00 | ..........t.',
-    '000000000000 | c.t..c.d....',
-    '000000000000 | .....c....t.',
+    'mmmmmmmmmmA0 | ...........t',
+    'MMMMMMMMMM00 | ..........t.',
+    'llllllllll00 | ..........t.',
+    'bLbLLbLbLL00 | c.t..c.d....',
+    'kkkkk1kkkk00 | .....c....t.',
     '000000000000 | PPPP........',
     '000000000000 | PPPP.....t..',
-], zone='enemy_camp', note='Storm the palisaded camp on its rise (3): a front gate at the top of a long open slope, or the sunken east lane up a ramp to the back gate.')
+], zone='enemy_camp', note='Storm the palisaded camp on its rise (3): a front gate at the top of a long, gentle open slope, or the sunken east lane (its banks a short cliff, Jump 2 only) up a ramp to the back gate.')
 
 M('mosswood_camp', 'Mosswood Camp', 'forest', [
     '33CBA00AA444 | tt....t..t.t',
@@ -295,17 +295,17 @@ M('road_volcanic_a', 'Ash Road', 'ash', [
 M('classic_ridge', 'Classic Ridge', 'plains', [
     '3321000000 | b...LEEE.b',
     '3332100000 | .....EEEE.',
-    'C333210001 | ..b.....t.',
-    '2C33321011 | ........b.',
-    'B223332112 | ..........',
-    '1B2CC33322 | .....b....',
-    'A1122C3332 | .t........',
-    'AA1B2CC333 | ..........',
-    '00A1122333 | ......b...',
-    '00AA1B2C33 | .b........',
-    '0000A11223 | PPPP......',
-    '0000AA1B22 | PPPP....b.',
-], note='A ridge runs corner to corner: a long gentle slope on the west approach, a stepped face down to the den in the low ground east of it; the crest is open to whoever climbs first.')
+    'm333210001 | ..b.....t.',
+    'mm33321011 | ........b.',
+    'MMm3332112 | ..........',
+    'lMmmm33322 | .....b....',
+    'L2MMMm3332 | .t........',
+    'LlllMmm333 | ..........',
+    'kLLLlM3333 | ......b...',
+    'k1kLlMmm33 | .b........',
+    '0000LlMMm3 | PPPP......',
+    '0000LllM22 | PPPP....b.',
+], note='A ridge runs corner to corner: a long gentle slope (half a level a tile) on the south-west approach, a stepped face down to the den in the low ground east of it; the crest is open to whoever climbs first.')
 
 M('river_watch', 'River Watch Standoff', 'snow', [
     '111111111111 | tt..LEEE..t.',
@@ -326,7 +326,7 @@ M('iceflow_ambush', 'Iceflow Ambush', 'snow', [
     '44444444444444 | i....LEEE...i.',
     '44444444444444 | ..i..EEEE...i.',
     '4D4444DD4444D4 | ..........i...',
-    '2C2##2CC2##2C2 | i..##....##...',
+    'cC2##2CCc##2Cc | i..##....##...',
     '2B2##2BB2##2B2 | ..i##....##...',
     '1111##11##1111 | ....##..##....',
     '11111111111234 | .....PPPP.....',
@@ -335,7 +335,7 @@ M('iceflow_ambush', 'Iceflow Ambush', 'snow', [
     '11##11111##123 | .i##.....##...',
     '11111111111112 | ......i.......',
     '11111111111111 | ..i.......i...',
-], note='Caught on the glacier: the ambushers come down off the ice shelf (4) through slope chutes between crevasses and sheer ice faces; a serac (5) in the south-east, climbed by icy steps, is the place to hold out.')
+], note='Caught on the glacier: the ambushers come down off the ice shelf (4) through slope chutes between crevasses and sheer ice faces, three of them broken by half-block ledges (2½) that agile units (Jump 2) can climb; a serac (5) in the south-east, climbed by icy steps, is the place to hold out.')
 
 M('forge_trial', 'Forge Trial', 'volcanic', [
     '334444444433 | ..f.LEEE.f..',
@@ -354,9 +354,9 @@ M('forge_trial', 'Forge Trial', 'volcanic', [
 
 M('ashen_obelisk', 'Ashen Obelisk', 'obsidian', [
     '111222222221 | k...........',
-    '112244444421 | ....ELEEE...',
-    '112244444421 | ....E.o..E..',
-    '122244444421 | ......f.E...',
+    '112c444444c1 | ....ELEEE...',
+    '112c444444c1 | ....E.o..E..',
+    '122c444444c1 | ......f.E...',
     '12224DD44421 | ............',
     '01122CC22210 | l..........l',
     '00111BB11100 | ll..k.....ll',
@@ -365,7 +365,7 @@ M('ashen_obelisk', 'Ashen Obelisk', 'obsidian', [
     '000000000000 | ..ll.....k..',
     '000000000000 | ...PPPP.l...',
     '000000000000 | k..PPPP..ll.',
-], note='The warlord waits by the black obelisk on its plinth (4), sheer on every side but the processional ramp in the south; lava fissures split the ash plain below it.')
+], note='The warlord waits by the black obelisk on its plinth (4): a processional ramp in the south, half-block terraces (2½) on both flanks that agile units (Jump 2) can climb from, a sheer back; lava fissures split the ash plain below it.')
 
 M('road_marsh_a', 'Rotten Causeway', 'swamp', [
     '111111111111 | d..LEEE...r.',
