@@ -282,14 +282,15 @@
     const crowned = st => !!(st.world.realm && !['regency', 'broken', 'ledger', 'ilvane'].includes(st.world.realm.outcome));
     const only = (o, cond) => { const c0 = o.if; o.if = st => cond(st) && (!c0 || c0(st)); };
     const after = (m, id, label, go) => { if (!m.options.some(o => o.id === id)) m.options.push({ id, label, go, if: st => !!st.world.realm }); };
-    const relines = (m, alt) => { const base = m.view || (() => m.lines); m.view = st => crowned(st) ? alt : base(st); };
-    let m = mv('crown_lords_hand'); if (m) { only(m.options.find(o => o.id === 'moot'), st => !mootGone(st)); relines(m, ['"The Hand speaks for the throne. There is someone on it now, so mostly the Hand listens. And remembers."']); }
-    m = mv('synod_adept'); if (m) { const w = m.options.find(o => o.id === 'ward'); only(w, st => !st.world.realm); relines(m, ['The Archon: "The Ward needs a king\'s seal. Now there is a king to ask."']);
-      after(m, 'ward_crown', 'Raise the Ward under the new crown', st => { fl(st).synod_adept = 'ward'; C.deed(st, 'synod', 'gray', 1); return { text: 'The Archon\'s letter goes to Crown Keep that night, asking for the new seal. It comes back within the week.' }; }); }
+    const relines = (m, alt) => { const base = m.view || (() => m.lines); m.view = st => crowned(st) ? alt(st) : base(st); };
+    const said = lines => ({ lines, text: C.lineStrings ? C.lineStrings(lines, true).join(' ') : lines.map(l => l.text || l).join(' ') });   // spoken lines for the scene, the same words for the sheet
+    let m = mv('crown_lords_hand'); if (m) { only(m.options.find(o => o.id === 'moot'), st => !mootGone(st)); relines(m, st => [m.lines[0], { who: 'harrow', text: 'The Hand speaks for the throne. There is someone on it now, so mostly the Hand listens. And remembers.' }, m.lines[2]]); }
+    m = mv('synod_adept'); if (m) { const w = m.options.find(o => o.id === 'ward'); only(w, st => !st.world.realm); relines(m, st => [m.lines[0], { who: 'ilvane', text: 'The Ward needs a king\'s seal. Now there is a king to ask.' }]);
+      after(m, 'ward_crown', 'Raise the Ward under the new crown', st => { fl(st).synod_adept = 'ward'; C.deed(st, 'synod', 'gray', 1); return said([{ who: 'ilvane', text: 'Then I will write tonight.' }, 'Her letter goes to Crown Keep, asking for the new seal. It comes back within the week.']); }); }
     m = mv('banner_bearer'); if (m) { only(m.options.find(o => o.id === 'king'), st => !st.world.realm);
-      after(m, 'king_made', '"To the king we made."', st => { fl(st).banner_bearer = 'king'; C.deed(st, 'broken_banner', 'gray', 1); return { text: st.world.realm.outcome === 'wil' ? '"Then we had better keep him one," he says.' : '"Whoever sits there now," he says, "will learn what this banner means."' }; }); }
+      after(m, 'king_made', '"To the king we made."', st => { fl(st).banner_bearer = 'king'; C.deed(st, 'broken_banner', 'gray', 1); return said([{ who: 'old_standard', text: st.world.realm.outcome === 'wil' ? 'Then we had better keep him one.' : 'Whoever sits there now will learn what this banner means.' }]); }); }
     m = mv('synod_tithe'); if (m) { const t = m.options.find(o => o.id === 'truth'); only(t, st => !st.world.realm);
-      after(m, 'truth_crown', 'Carry the truth to Crown Keep', st => { const r = t.go(st); return Object.assign({}, r, { text: 'You climb out with the truth and nowhere to spend it but the throne room. The new court listens, and does not know what to do with it.' }); }); }
+      after(m, 'truth_crown', 'Carry the truth to Crown Keep', st => { const r = t.go(st); return Object.assign({}, r, said(['You climb out with the truth and nowhere to spend it but the throne room.', 'The new court listens, and does not know what to do with it.'])); }); }
   }
 
   C.validateStory = function () {

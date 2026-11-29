@@ -65,106 +65,197 @@
   const B = (id, label, go, cond) => ({ id, label, go, if: cond });
   const beat = (id, who, at, trip, setup, lines, options, extra) => Object.assign({ id, who, at, trip, setup, lines, options }, extra || {});
   const mootTryCall = (st, by) => { const r = C.mootCall(st, by); return r.ok ? r : null; };
+  // Spoken lines (design/cinematics.md, 5b part 3): a line is { who, text } (who a key of C.SPEAKERS) or a plain string for narration.
+  // A result's `lines` play in the scene; `text` is the same words for the story sheet.
+  const S_ = (who, text) => ({ who, text });
+  const talk = lines => C.lineStrings ? C.lineStrings(lines, true).join(' ') : lines.map(l => l.text || l).join(' ');
+  const said = (lines, more) => Object.assign({ lines, text: talk(lines) }, more || {});
   const NEW = [
     // ===== Crown =====
     beat('crown_banneret', 'voss', null, st => rankOf(st, 'crown') >= 3 && !fl(st).crown_banneret,
-      'Twenty lances and a banner with your name on it: Lord Marshal Voss\'s first gift, and his only order. "Keep the road." On the road north, a lord\'s men are burning a Banner village. The lord outranks you. The village is full of people.',
-      ['His captain salutes. "Orders from Lord Osric of Aldermere. Outlaws harboured here. You will want to ride on, sir."'],
-      [B('stop', 'Stop them', st => { fl(st).crown_banneret = day(st); C.harm(st, 'crown', 20); S.changeStanding(st, 'broken_banner', 25, { reason: 'stopped a burning', ripple: false }); C.deed(st, 'crown', 'light', 2, { public: true }); return { text: 'Your lances form up across the road. The captain thinks about it, and turns his men round. Lord Osric will hear of this.' }; }),
-       B('ride', 'Ride on', st => { fl(st).crown_banneret = day(st); C.deed(st, 'crown', 'gray', 1); return { text: 'The smoke follows you for a mile. Your lances do not look at you.' }; }),
-       B('join', 'Lend him your lances', st => { fl(st).crown_banneret = day(st); S.serve(st, 'crown', 40, { reason: 'helped clear the outlaws' }); C.harm(st, 'broken_banner', 30); C.deed(st, 'crown', 'dark', 2, { public: true }); return { text: 'It is over by noon. Lord Osric sends his thanks, and a cask of wine.' }; })]),
+      'Twenty lances and a banner with your name on it: the Lord Marshal\'s first gift to you, and his only order with it. "Keep the road." Three days north, the road runs past a Banner village, and the village is on fire.',
+      ['Lord Osric\'s men are going house to house with torches. They are not hurrying. Someone has told them there is no need.',
+        'Their captain sees your banner, rides over, and salutes as smartly as if this were a parade.',
+        S_('osric_captain', 'Orders from Lord Osric of Aldermere, sir. Outlaws harboured here. These people feed the Banner and hide it, so the village goes.'),
+        S_('lance_sergeant', 'Sir. There are still people in those houses.'),
+        S_('osric_captain', 'Lord Osric outranks you, sir, with respect. You will want to ride on.')],
+      [B('stop', 'Stop them', st => { fl(st).crown_banneret = day(st); C.harm(st, 'crown', 20); S.changeStanding(st, 'broken_banner', 25, { reason: 'stopped a burning', ripple: false }); C.deed(st, 'crown', 'light', 2, { public: true });
+          return said(['Your lances form up across the road, twenty points level.', S_('osric_captain', 'Lord Osric will hear of this, sir.'), 'He thinks about it a moment longer. Then he turns his men round.']); }),
+       B('ride', 'Ride on', st => { fl(st).crown_banneret = day(st); C.deed(st, 'crown', 'gray', 1);
+          return said(['You give the order to ride on.', 'The smoke follows you for a mile. Your lances do not look at you, and the sergeant does not say anything at all.']); }),
+       B('join', 'Lend him your lances', st => { fl(st).crown_banneret = day(st); S.serve(st, 'crown', 40, { reason: 'helped clear the outlaws' }); C.harm(st, 'broken_banner', 30); C.deed(st, 'crown', 'dark', 2, { public: true });
+          return said([S_('osric_captain', 'Very good, sir. The east side first. They always run for the trees.'), 'It is over by noon. Lord Osric sends his thanks, and a cask of wine.']); })]),
     beat('crown_marches', 'voss', null, st => !!fl(st).knighted && !!fl(st).marches_warned && !fl(st).marches_defended && !fl(st).crown_marches && C.NODES[st.world.location] && C.areaOf(st.world.location) === 'free_marches',
-      'The Free Marches: farms, hedgerows, and smoke on the horizon. The raiders will be here by nightfall.\n\nThe garrison captain is glad to see a knight, and gladder still to hand you the decision. "I have forty men. The Lord Marshal\'s orders say hold the gate. My mother lives out on the farms."',
-      ['"We cannot hold the farms and the gate both. Tell me which."'],
-      [B('evacuate', 'Get the farm folk out first', st => { fl(st).crown_marches = 'evacuate'; gw(st, 5, 'evacuated the Marches'); C.deed(st, 'crown', 'light', 2, { public: true }); return { text: 'The carts go south toward Millstream. The gate will be harder to hold now.' }; }),
-       B('gate', 'Hold the gate', st => { fl(st).crown_marches = 'gate'; C.deed(st, 'crown', 'gray', 1); return { text: 'You take the gate. Whatever is outside it is outside it.' }; }),
-       B('burn', 'Burn the fields so the raiders starve', st => { fl(st).crown_marches = 'burn'; gw(st, -5, 'burned the Marches\' harvest'); C.deed(st, 'crown', 'dark', 2, { public: true }); return { text: 'The raiders will go hungry. So will everyone else in the Marches this winter.' }; })]),
+      'The Free Marches: farms, hedgerows, and smoke on the horizon. The raiders will be here by nightfall.',
+      ['The garrison captain meets you at the gate. He is glad to see a knight, and gladder still to hand you the decision.',
+        S_('garrison_captain', 'Forty men, sir. That is what I have. The Lord Marshal\'s orders say hold the gate.'),
+        S_('garrison_captain', 'My mother lives out on the farms. So do most of the men\'s.'),
+        'Out past the wall, a cart is coming in with a whole family on it. Behind it, the smoke is closer than it was.',
+        S_('garrison_captain', 'We cannot hold the farms and the gate both. Tell me which.')],
+      [B('evacuate', 'Get the farm folk out first', st => { fl(st).crown_marches = 'evacuate'; gw(st, 5, 'evacuated the Marches'); C.deed(st, 'crown', 'light', 2, { public: true });
+          return said([S_('garrison_captain', 'Carts, then. Everything with wheels.'), 'The carts go south toward Millstream, loaded with children and chickens and whatever else would fit. The gate will be harder to hold now.']); }),
+       B('gate', 'Hold the gate', st => { fl(st).crown_marches = 'gate'; C.deed(st, 'crown', 'gray', 1);
+          return said([S_('garrison_captain', 'Yes, sir.'), 'You take the gate and close it. Whatever is outside it is outside it.', 'The captain stays on the wall a long while, looking toward the farms.']); }),
+       B('burn', 'Burn the fields so the raiders starve', st => { fl(st).crown_marches = 'burn'; gw(st, -5, 'burned the Marches\' harvest'); C.deed(st, 'crown', 'dark', 2, { public: true });
+          return said([S_('garrison_captain', 'Burn them? Sir, that is next year\'s bread.'), 'It is. By dark the fields are burning from the hedges to the river. The raiders will go hungry. So will everyone else in the Marches this winter.']); })]),
     beat('crown_barrow_writ', 'voss', null, st => proofHeld(st, 'succession') && rankOf(st, 'crown') >= 3 && !fl(st).crown_writ,
-      'The Old King lies still at last. In his hand, under the dust, is a writ with his seal on it, naming no one. If it is read aloud, the Lords can no longer pretend the throne is a mystery. You carry it up into daylight, and Voss is waiting at the top of the stair.',
+      'The Old King lies still at last. In his hand, under the dust, is a writ with his seal on it, naming no one. If it is read aloud, the Lords can no longer pretend the throne is a mystery.',
       [],
-      [B('lords', 'Read it to the Lords at Crown Keep', st => { fl(st).crown_writ = 'read'; spendProof(st, 'succession', 'read'); fl(st).exposed_succession = day(st); S.changeStanding(st, 'crown', -40, { reason: 'shamed the Lords', ripple: false }); C.learn(st, 'writ_read', 'The Hall of Oaths'); C.deed(st, 'crown', 'light', 3, { public: true }); const m = C.mootCheck(st); return { text: 'The hall goes silent. Then very loud. The Interval is over.', moot: m }; }),
-       B('keep', 'Keep it, for now', st => { fl(st).crown_writ = 'kept'; C.deed(st, 'crown', 'gray', 1); return { text: '"Wise," Voss says, "or cowardly. I could never tell the difference either."' }; }),
-       B('harrow', 'Give it to the Steward', st => { fl(st).crown_writ = 'buried'; spendProof(st, 'succession', 'harrow'); st.inventory.gold += 300; S.serve(st, 'crown', 60, { reason: 'kept the Interval' }); C.deed(st, 'crown', 'dark', 2); return { text: 'Harrow reads it once and puts it in the fire. "The realm thanks you," he says, and the purse is heavy.' }; })],
-      { view: st => [C.lean(st, 'crown').lean === 'light' ? '"You are going to do the right thing with that," Voss says, "and it is going to cost us all. Go on."' : C.lean(st, 'crown').lean === 'dark' ? '"I know what you will do with it," Voss says. "I hoped I was wrong about you."' : '"So now you know," Voss says. "What will you do with it?"'] }),
+      [B('lords', 'Read it to the Lords at Crown Keep', st => { fl(st).crown_writ = 'read'; spendProof(st, 'succession', 'read'); fl(st).exposed_succession = day(st); S.changeStanding(st, 'crown', -40, { reason: 'shamed the Lords', ripple: false }); C.learn(st, 'writ_read', 'The Hall of Oaths'); C.deed(st, 'crown', 'light', 3, { public: true }); const m = C.mootCheck(st);
+          return said(['In the Hall of Oaths you read it aloud, every word, to every Lord in the realm.', 'The hall goes silent. Then very loud.', S_('voss', 'Well. The Interval is over.')], { moot: m }); }),
+       B('keep', 'Keep it, for now', st => { fl(st).crown_writ = 'kept'; C.deed(st, 'crown', 'gray', 1);
+          return said(['You fold the writ and put it inside your coat.', S_('voss', 'Wise. Or cowardly. I could never tell the difference either.')]); }),
+       B('harrow', 'Give it to the Steward', st => { fl(st).crown_writ = 'buried'; spendProof(st, 'succession', 'harrow'); st.inventory.gold += 300; S.serve(st, 'crown', 60, { reason: 'kept the Interval' }); C.deed(st, 'crown', 'dark', 2);
+          return said(['Voss watches you ride for Crown Keep, and does not follow.', 'Harrow reads the writ once and puts it in the fire. "The realm thanks you," he says, and the purse is heavy.']); })],
+      { view: st => { const lean = C.lean(st, 'crown').lean;
+          return ['You carry it up into daylight. Lord Marshal Voss is waiting at the top of the stair, alone, with his horse\'s reins over one arm.',
+            S_('voss', 'I knew. Most of us knew. Knowing was never the hard part.'),
+            lean === 'light' ? S_('voss', 'You are going to do the right thing with that, and it is going to cost us all. Go on.')
+              : lean === 'dark' ? S_('voss', 'I know what you will do with it. I hoped I was wrong about you.')
+              : S_('voss', 'So now you know. What will you do with it?')]; } }),
     beat('crown_lords_hand', 'harrow', 'crown_keep', st => rankOf(st, 'crown') >= 4 && !fl(st).crown_hand,
-      'Crown Keep, late. Harrow holds out the seal of the Lord\'s Hand, which has hung on a nail since the last Hand died. It is heavier than it looks.',
-      ['"The Hand speaks for the throne while there is no one on it. You will find that is most of the time. So. What will you do with it?"'],
-      [B('moot', 'Take it, and use it to end the Interval', st => { fl(st).crown_hand = 'moot'; C.deed(st, 'crown', 'light', 2, { public: true }); const m = mootTryCall(st, 'petition'); return { text: 'Harrow\'s face does not change. "As you wish." The notices go up that night.', moot: m }; }),
-       B('keep', 'Take it, and keep the peace', st => { fl(st).crown_hand = 'peace'; C.deed(st, 'crown', 'gray', 1); C.learn(st, 'harrow_ledger', 'Harrow, handing over the seal'); return { text: '"Good," Harrow says. "Peace is underrated by people who have never run out of it."' }; }),
-       B('purse', 'Take it, and the stipend that comes with not asking questions', st => { fl(st).crown_hand = 'purse'; fl(st).pledged_regency = fl(st).pledged_regency || day(st); st.inventory.gold += 250; C.deed(st, 'crown', 'dark', 2); return { text: 'The purse comes with the seal. So does the understanding.' }; })]),
+      'Crown Keep, late. The Steward\'s room is all paper: ledgers to the ceiling, and one candle.',
+      ['Harrow takes the seal of the Lord\'s Hand down from the nail where it has hung since the last Hand died, and holds it out to you. It is heavier than it looks.',
+        S_('harrow', 'The Hand speaks for the throne while there is no one on it. You will find that is most of the time.'),
+        S_('harrow', 'So. What will you do with it?')],
+      [B('moot', 'Take it, and use it to end the Interval', st => { fl(st).crown_hand = 'moot'; C.deed(st, 'crown', 'light', 2, { public: true }); const m = mootTryCall(st, 'petition');
+          return said([S_('harrow', 'As you wish.'), 'His face does not change. The notices go up that night.'], { moot: m }); }),
+       B('keep', 'Take it, and keep the peace', st => { fl(st).crown_hand = 'peace'; C.deed(st, 'crown', 'gray', 1); C.learn(st, 'harrow_ledger', 'Harrow, handing over the seal');
+          return said([S_('harrow', 'Good. Peace is underrated by people who have never run out of it.'), 'He takes down a ledger you have not seen before and opens it for you at the first page. Only the first page.']); }),
+       B('purse', 'Take it, and the stipend that comes with not asking questions', st => { fl(st).crown_hand = 'purse'; fl(st).pledged_regency = fl(st).pledged_regency || day(st); st.inventory.gold += 250; C.deed(st, 'crown', 'dark', 2);
+          return said(['The purse comes with the seal. So does the understanding.', S_('harrow', 'We need not speak of it again.')]); })]),
     // ===== Syndicate =====
     beat('synd_factor', 'crane', null, st => rankOf(st, 'syndicate') >= 3 && !fl(st).synd_factor,
-      'A bad harvest across the Crownlands. The Syndicate holds most of the grain, and the Factors meet in Gildhaven to set the price. The vote is tied. Yours is the deciding voice, and every Factor is watching which way you lean.',
-      ['Crane, quietly: "Every Factor gets one of these. It tells us who they are."'],
-      [B('corner', 'Corner the market', st => { fl(st).synd_factor = 'corner'; st.inventory.gold += 150; S.serve(st, 'syndicate', 60, { reason: 'cornered the grain' }); gw(st, -5, 'hunger in the Crownlands'); C.deed(st, 'syndicate', 'dark', 3, { public: true }); return { text: 'The price doubles. The ledgers sing. The villages do not.' }; }),
-       B('dear', 'Sell dear, not ruinous', st => { fl(st).synd_factor = 'dear'; S.serve(st, 'syndicate', 30, { reason: 'a good price' }); C.deed(st, 'syndicate', 'gray', 1); return { text: 'A good year for the Syndicate, and a hard one for everyone else. Nobody starves.' }; }),
-       B('cost', 'Sell at cost through the winter', st => { fl(st).synd_factor = 'cost'; S.changeStanding(st, 'syndicate', -30, { reason: 'gave away the margin', ripple: false }); gw(st, 6, 'cheap bread in a bad year'); C.deed(st, 'syndicate', 'light', 3, { public: true }); return { text: 'The other Factors call it sentimental. The villages call it a miracle. Crane calls it "noted".' }; })]),
+      'A bad harvest across the Crownlands. The Syndicate holds most of the grain, and the Factors meet in Gildhaven to set the price. The vote is tied. Yours is the deciding voice.',
+      [S_('factor', 'Double. They will pay double, because they will have to.'),
+        S_('factor_b', 'Half of them cannot pay double. People who cannot pay are people who riot.'),
+        'Every Factor at the table turns to see which way you will go. Crane bends to your ear.',
+        S_('crane', 'Every Factor gets one of these. It tells us who they are.')],
+      [B('corner', 'Corner the market', st => { fl(st).synd_factor = 'corner'; st.inventory.gold += 150; S.serve(st, 'syndicate', 60, { reason: 'cornered the grain' }); gw(st, -5, 'hunger in the Crownlands'); C.deed(st, 'syndicate', 'dark', 3, { public: true });
+          return said([S_('factor', 'Double it is.'), 'The price doubles. The ledgers sing. The villages do not.']); }),
+       B('dear', 'Sell dear, not ruinous', st => { fl(st).synd_factor = 'dear'; S.serve(st, 'syndicate', 30, { reason: 'a good price' }); C.deed(st, 'syndicate', 'gray', 1);
+          return said(['You name a price: dear, not ruinous. Nobody at the table loves it, and nobody votes against it.', 'A good year for the Syndicate, and a hard one for everyone else. Nobody starves.']); }),
+       B('cost', 'Sell at cost through the winter', st => { fl(st).synd_factor = 'cost'; S.changeStanding(st, 'syndicate', -30, { reason: 'gave away the margin', ripple: false }); gw(st, 6, 'cheap bread in a bad year'); C.deed(st, 'syndicate', 'light', 3, { public: true });
+          return said([S_('factor', 'Sentimental.'), 'The villages will call it a miracle.', S_('crane', 'Noted.')]); })]),
     beat('synd_hand', 'harrow', 'ledgerhall', st => proofHeld(st, 'hidden_hand') && rankOf(st, 'syndicate') >= 3 && !fl(st).synd_hand,
-      'Ledgerhall after midnight. You lay the Second Book on the table, open at the page with the Steward\'s private seal next to the cipher. Harrow arrives alone, as you asked, and sits down across from you.',
-      ['"So," he says. "Now you know what the Syndicate is. What will you do with it?"'],
-      [B('give', 'Give it back, for a Partner\'s seat', st => { fl(st).synd_hand = 'harrow'; spendProof(st, 'hidden_hand', 'harrow'); promoteTo(st, 'syndicate', 4); C.deed(st, 'syndicate', 'gray', 1); return { text: 'He takes the Book and your hand. "Welcome to the Long Ledger. Under it, anyway."' }; }),
-       B('ledger', 'Keep it, and take a seat beside him', st => { fl(st).synd_hand = 'ledger'; fl(st).long_ledger = day(st); promoteTo(st, 'syndicate', 4); st.inventory.gold += 200; C.learn(st, 'long_ledger_seat', 'Ledgerhall, after midnight'); C.deed(st, 'syndicate', 'dark', 2); return { text: 'He looks at you for a long time. Then he writes out the cipher, a second time, for you. "Partners," he says. He does not mean it.' }; }),
-       B('crane', 'Sell it to Crane', st => { fl(st).synd_hand = 'crane'; spendProof(st, 'hidden_hand', 'sold'); fl(st).crane_hand = day(st); st.inventory.gold += 450; C.deed(st, 'syndicate', 'gray', 1); return { text: 'Crane is waiting outside. Harrow watches you hand it to her and says nothing at all.' }; }),
-       B('expose', 'Read it to the Factors in the morning', st => { fl(st).synd_hand = 'exposed'; spendProof(st, 'hidden_hand', 'read'); fl(st).exposed_hidden_hand = day(st); S.changeStanding(st, 'syndicate', -80, { reason: 'exposed the Hand', ripple: false }); C.deed(st, 'syndicate', 'light', 3, { public: true }); const m = C.mootCheck(st); return { text: 'By noon the whole realm knows who has been holding its debts. Harrow is gone from Ledgerhall before the Factors finish reading.', moot: m }; })]),
+      'Ledgerhall after midnight. You lay the Second Book on the table, open at the page with the Steward\'s private seal next to the cipher.',
+      ['Harrow arrives alone, as you asked. He hangs up his coat, sits down across from you, and reads the page upside down without touching it.',
+        S_('harrow', 'I wondered who it would be. I had a list. You were not at the top of it, if that is any comfort.'),
+        S_('harrow', 'So. Now you know what the Syndicate is. What will you do with it?')],
+      [B('give', 'Give it back, for a Partner\'s seat', st => { fl(st).synd_hand = 'harrow'; spendProof(st, 'hidden_hand', 'harrow'); promoteTo(st, 'syndicate', 4); C.deed(st, 'syndicate', 'gray', 1);
+          return said(['You close the Book and push it across the table. He takes it, and then your hand.', S_('harrow', 'Welcome to the Long Ledger. Under it, anyway.')]); }),
+       B('ledger', 'Keep it, and take a seat beside him', st => { fl(st).synd_hand = 'ledger'; fl(st).long_ledger = day(st); promoteTo(st, 'syndicate', 4); st.inventory.gold += 200; C.learn(st, 'long_ledger_seat', 'Ledgerhall, after midnight'); C.deed(st, 'syndicate', 'dark', 2);
+          return said(['You keep your hand on the Book. He looks at you for a long time. Then he takes a clean sheet and writes out the cipher a second time, for you.', S_('harrow', 'Partners.'), 'He does not mean it.']); }),
+       B('crane', 'Sell it to Crane', st => { fl(st).synd_hand = 'crane'; spendProof(st, 'hidden_hand', 'sold'); fl(st).crane_hand = day(st); st.inventory.gold += 450; C.deed(st, 'syndicate', 'gray', 1);
+          return said(['You pick up the Book and walk out. Crane is waiting outside, as you arranged.', 'Harrow watches you hand it to her through the window, and says nothing at all.']); }),
+       B('expose', 'Read it to the Factors in the morning', st => { fl(st).synd_hand = 'exposed'; spendProof(st, 'hidden_hand', 'read'); fl(st).exposed_hidden_hand = day(st); S.changeStanding(st, 'syndicate', -80, { reason: 'exposed the Hand', ripple: false }); C.deed(st, 'syndicate', 'light', 3, { public: true }); const m = C.mootCheck(st);
+          return said([S_('harrow', 'Ah.'), 'In the morning you read it to the Factors, page by page. By noon the whole realm knows who has been holding its debts. Harrow is gone from Ledgerhall before the Factors finish reading.'], { moot: m }); })]),
     beat('synd_knives', 'harrow', null, st => !!fl(st).long_ledger && !fl(st).harrow_knives && day(st) > fl(st).long_ledger,
-      'You notice the man following you three streets too late.', [],
-      [B('fight', 'Turn and face them', st => { fl(st).harrow_knives = day(st); return Object.assign({ text: 'Three of them. They have a contract and they mean to finish it.' }, fightHere(st, 'ledger_knives')); })], { urgent: true }),
+      'You notice the man following you three streets too late.',
+      ['He stops when you stop. So do the two coming the other way.',
+        S_('collector', 'Nothing personal. A contract is a contract, and this one has your name on the wrapper.'),
+        S_('collector', 'The Steward sends his regards.')],
+      [B('fight', 'Turn and face them', st => { fl(st).harrow_knives = day(st); return Object.assign(said(['Three of them. They have a contract, and they mean to finish it.']), fightHere(st, 'ledger_knives')); })], { urgent: true }),
     beat('synd_partner', 'crane', 'river_cities', st => rankOf(st, 'syndicate') >= 4 && !fl(st).synd_partner,
-      'A Partner\'s seat at the long table in Gildhaven. The other Partners raise their cups. There are nine of them, and Crane is not one. She stands behind your chair, to make sure you notice.',
-      ['"A Partner\'s money can buy anything," the eldest says. "Every Partner tells us what they mean to buy."'],
-      [B('bread', '"Bread. For everyone."', st => { fl(st).synd_partner = 'bread'; C.deed(st, 'syndicate', 'light', 2, { public: true }); return { text: 'Someone laughs. Crane does not.' }; }),
-       B('peace', '"Peace. It is good for business."', st => { fl(st).synd_partner = 'peace'; C.deed(st, 'syndicate', 'gray', 1); return { text: 'They drink to that.' }; }),
-       B('all', '"Everything."', st => { fl(st).synd_partner = 'all'; C.deed(st, 'syndicate', 'dark', 2); return { text: 'They drink to that too, more slowly.' }; })]),
+      'A Partner\'s seat at the long table in Gildhaven. There are nine Partners, and Crane is not one of them. She stands behind your chair, to make sure you notice.',
+      [S_('eldest', 'To our newest Partner.'),
+        'They drink. Then the eldest sets down her cup.',
+        S_('eldest', 'A Partner\'s money can buy anything. So on the first night, every Partner tells us what they mean to buy.')],
+      [B('bread', '"Bread. For everyone."', st => { fl(st).synd_partner = 'bread'; C.deed(st, 'syndicate', 'light', 2, { public: true });
+          return said(['Someone laughs. Crane does not.']); }),
+       B('peace', '"Peace. It is good for business."', st => { fl(st).synd_partner = 'peace'; C.deed(st, 'syndicate', 'gray', 1);
+          return said([S_('eldest', 'To peace, then.'), 'They drink to that.']); }),
+       B('all', '"Everything."', st => { fl(st).synd_partner = 'all'; C.deed(st, 'syndicate', 'dark', 2);
+          return said(['They drink to that too, more slowly.']); })]),
     // ===== Synod =====
     beat('synod_inquisitor', 'thorne', null, st => rankOf(st, 'synod') >= 3 && !fl(st).synod_inquisitor,
-      'Your first hunt as Inquisitor, on a Synod warrant with your name at the top. The hedge-mage is nine years old, and she set a barn on fire by being frightened.',
-      ['Her mother stands in the doorway with a carving knife. She is not going to use it, and she knows it.'],
-      [B('voldun', 'Take her to Vol\'Dun', st => { fl(st).synod_inquisitor = 'voldun'; S.serve(st, 'synod', 50, { reason: 'brought in a wild talent' }); C.deed(st, 'synod', 'dark', 2, { public: true }); return { text: 'Transfer orders, stamped with a closed eye. You do not ask where they go.' }; }),
-       B('school', 'Enrol her at the chantry school, openly, with her mother\'s leave', st => { fl(st).synod_inquisitor = 'school'; S.serve(st, 'synod', 25, { reason: 'enrolled a wild talent' }); C.deed(st, 'synod', 'gray', 1); return { text: 'Her name goes on a list. She is taught. She is also watched, for the rest of her life.' }; }),
-       B('hide', 'Take her to Mother Agathe', st => { fl(st).synod_inquisitor = 'agathe'; S.changeStanding(st, 'synod', -20, { reason: 'lost a wild talent', ripple: false }); gw(st, 5, 'brought a child to sanctuary'); C.deed(st, 'synod', 'light', 2); return { text: 'Agathe takes the girl\'s hand and does not ask you anything at all.' }; })]),
+      'Your first hunt as Inquisitor, on a Synod warrant with your name at the top. The barn behind the house is still smoking.',
+      ['The hedge-mage is nine years old. She set the barn on fire by being frightened, and she is still frightened: the air around her shimmers like a road in summer.',
+        'Her mother stands in the doorway with a carving knife. She is not going to use it, and she knows it.',
+        S_('mother', 'She did not mean it. She never means it. Please.'),
+        S_('child', 'Are you going to take me away?')],
+      [B('voldun', 'Take her to Vol\'Dun', st => { fl(st).synod_inquisitor = 'voldun'; S.serve(st, 'synod', 50, { reason: 'brought in a wild talent' }); C.deed(st, 'synod', 'dark', 2, { public: true });
+          return said(['Transfer orders, stamped with a closed eye. The girl goes north in a closed cart.', 'You do not ask where they go.']); }),
+       B('school', 'Enrol her at the chantry school, openly, with her mother\'s leave', st => { fl(st).synod_inquisitor = 'school'; S.serve(st, 'synod', 25, { reason: 'enrolled a wild talent' }); C.deed(st, 'synod', 'gray', 1);
+          return said([S_('mother', 'I can visit her? You promise?'), 'You promise. Her name goes on a list, and she is taught. She is also watched, for the rest of her life.']); }),
+       B('hide', 'Take her to Mother Agathe', st => { fl(st).synod_inquisitor = 'agathe'; S.changeStanding(st, 'synod', -20, { reason: 'lost a wild talent', ripple: false }); gw(st, 5, 'brought a child to sanctuary'); C.deed(st, 'synod', 'light', 2);
+          return said(['You take her to Whitestone yourself, by the back roads.', 'Agathe takes the girl\'s hand and does not ask you anything at all.']); })]),
     beat('synod_initiation', 'ilvane', 'voldun', st => rankOf(st, 'synod') >= 3 && !fl(st).synod_initiated,
-      'Vol\'Dun, after dark. The Archon meets you at the foot of the black stair with a lamp in each hand. She gives you one. Whatever the Synod has been guarding, you are about to be asked to guard it too.',
-      ['"Everything you have been told about the books is true," she says. "It is just not all of it. Come down."'],
-      [B('down', 'Follow her down', st => { fl(st).synod_initiated = day(st); if (C.reveal) C.reveal(st, 'voldun_undercity'); return { text: 'The stair goes down further than the tower goes up.' }; }),
-       B('later', 'Not yet', () => ({ text: '"It will still be there," she says. "It always is."', repeat: true }))]),
+      'Vol\'Dun, after dark. The Archon meets you at the foot of the black stair with a lamp in each hand.',
+      ['She gives you one. Whatever the Synod has been guarding, you are about to be asked to guard it too.',
+        S_('ilvane', 'Everything you have been told about the books is true. It is just not all of it.'),
+        S_('ilvane', 'Come down.')],
+      [B('down', 'Follow her down', st => { fl(st).synod_initiated = day(st); if (C.reveal) C.reveal(st, 'voldun_undercity');
+          return said(['You follow her down. The stair goes down further than the tower goes up.']); }),
+       B('later', 'Not yet', () => said([S_('ilvane', 'It will still be there. It always is.')], { repeat: true }))]),
     beat('synod_tithe', 'ilvane', 'voldun_undercity', st => cleared(st, 'voldun_undercity') && !fl(st).synod_tithe,
-      'The tithe door. On the other side, something breathes, slow as a tide. The jailers stand aside to let you see the slot where the books go in.',
-      ['The First Jailer, wiping his hands: "One a week keeps it dreaming. Nobody asked us. Nobody thanked us. Now you know."'],
-      [B('join', 'Take up the jailers\' work', st => { fl(st).synod_tithe = 'kept'; if (!promoteTo(st, 'synod', 4)) S.changeStanding(st, 'synod', 300, { reason: 'kept the tithe', ripple: false }); C.deed(st, 'synod', 'gray', 2); return { text: 'You feed it the first book yourself. It is lighter than you expected.' }; }, st => rankOf(st, 'synod') >= 3),
-       B('truth', 'Carry the truth to the Moot', st => { fl(st).synod_tithe = 'truth'; fl(st).sleeper_truth = day(st); S.changeStanding(st, 'synod', -100, { reason: 'betrayed the Undercity', ripple: false }); C.deed(st, 'synod', 'light', 3, { public: true }); return { text: 'The jailers do not stop you leaving. They do not think anyone will believe you.' }; }),
-       B('power', 'Take a book of your own from the hoard', st => { fl(st).synod_tithe = 'taken'; fl(st).hoard_taken = day(st); st.inventory.items.tome_focus = (st.inventory.items.tome_focus || 0) + 1; fl(st).bounty_synod = day(st); C.deed(st, 'synod', 'dark', 3); return { text: 'The hoard is a library of everything forbidden. You take what you want. The breathing on the other side of the door changes, very slightly.' }; })]),
+      'The tithe door. On the other side, something breathes, slow as a tide.',
+      ['The jailers stand aside to let you see the slot where the books go in. Its edges are worn smooth, like the stair.',
+        S_('first_jailer', 'One a week keeps it dreaming.'),
+        S_('first_jailer', 'Nobody asked us. Nobody thanked us. Now you know.')],
+      [B('join', 'Take up the jailers\' work', st => { fl(st).synod_tithe = 'kept'; if (!promoteTo(st, 'synod', 4)) S.changeStanding(st, 'synod', 300, { reason: 'kept the tithe', ripple: false }); C.deed(st, 'synod', 'gray', 2);
+          return said(['You feed it the first book yourself. It is lighter than you expected.']); }, st => rankOf(st, 'synod') >= 3),
+       B('truth', 'Carry the truth to the Moot', st => { fl(st).synod_tithe = 'truth'; fl(st).sleeper_truth = day(st); S.changeStanding(st, 'synod', -100, { reason: 'betrayed the Undercity', ripple: false }); C.deed(st, 'synod', 'light', 3, { public: true });
+          return said(['You turn and start back up the stair.', S_('first_jailer', 'Tell them, then. Nobody will believe you.'), 'The jailers do not stop you leaving.']); }),
+       B('power', 'Take a book of your own from the hoard', st => { fl(st).synod_tithe = 'taken'; fl(st).hoard_taken = day(st); st.inventory.items.tome_focus = (st.inventory.items.tome_focus || 0) + 1; fl(st).bounty_synod = day(st); C.deed(st, 'synod', 'dark', 3);
+          return said(['The hoard is a library of everything forbidden. You take what you want.', 'On the other side of the door, the breathing changes, very slightly.']); })]),
     beat('synod_adept', 'ilvane', 'voldun', st => rankOf(st, 'synod') >= 4 && !fl(st).synod_adept,
       'The Inner Circle meets in a room with no windows and a great many lamps. There is a chair for you, and eleven faces that have been deciding this for forty years.',
-      ['The Archon: "The Ward needs a king\'s seal. The realm needs a king. You could give it both."'],
-      [B('ward', 'Raise the Ward (and call for a king)', st => { fl(st).synod_adept = 'ward'; C.deed(st, 'synod', 'gray', 1); const m = mootTryCall(st, 'ward'); return { text: 'The Archon\'s letter goes to Crown Keep that night: the Synod will anoint no one until a king is chosen.', moot: m }; }),
-       B('starve', 'Starve the tithe, slowly, and say nothing', st => { fl(st).synod_adept = 'starve'; C.deed(st, 'synod', 'light', 2); return { text: 'Fewer books go down each week. Nobody notices but you, and whatever is below.' }; }),
-       B('rule', 'Take the Archon\'s chair', st => { fl(st).synod_adept = 'rule'; C.deed(st, 'synod', 'dark', 3); S.changeStanding(st, 'synod', -40, { reason: 'took the chair', ripple: false }); return { text: 'Ilvane steps aside without a word. She looks almost relieved.' }; }, st => fl(st).synod_tithe === 'taken' || C.lean(st, 'synod').lean === 'dark')]),
+      ['The Archon is the youngest person in the room by thirty years. She waits until you sit.',
+        S_('ilvane', 'The Ward needs a king\'s seal. The realm needs a king. You could give it both.')],
+      [B('ward', 'Raise the Ward (and call for a king)', st => { fl(st).synod_adept = 'ward'; C.deed(st, 'synod', 'gray', 1); const m = mootTryCall(st, 'ward');
+          return said([S_('ilvane', 'Then I will write tonight.'), 'Her letter goes to Crown Keep before morning: the Synod will anoint no one until a king is chosen.'], { moot: m }); }),
+       B('starve', 'Starve the tithe, slowly, and say nothing', st => { fl(st).synod_adept = 'starve'; C.deed(st, 'synod', 'light', 2);
+          return said(['You say nothing in the room. Afterwards, you go below.', 'Fewer books go down each week. Nobody notices but you, and whatever is below.']); }),
+       B('rule', 'Take the Archon\'s chair', st => { fl(st).synod_adept = 'rule'; C.deed(st, 'synod', 'dark', 3); S.changeStanding(st, 'synod', -40, { reason: 'took the chair', ripple: false });
+          return said(['You stand, and walk to the head of the table.', 'Ilvane steps aside without a word. She looks almost relieved.']); }, st => fl(st).synod_tithe === 'taken' || C.lean(st, 'synod').lean === 'dark')]),
     // ===== Broken Banner =====
     beat('banner_captain', 'old_standard', null, st => rankOf(st, 'broken_banner') >= 3 && !fl(st).banner_captain,
-      'A Banner band has turned to plain banditry, robbing the villages the Banner swore to protect. They wear the old colours, so every village they rob blames the whole Banner. Old Standard gives them to you.',
-      ['"They are yours now, Captain. Do what you think is right. I will tell you after if it was."'],
-      [B('punish', 'Hang the leaders, take back what they stole', st => { fl(st).banner_captain = 'punish'; gw(st, 4, 'the Banner kept its word'); C.deed(st, 'broken_banner', 'light', 2, { public: true }); return { text: 'The villages get their goods back, and their faith in the Banner, nearly.' }; }),
-       B('absorb', 'Take them back into the Banner under your eye', st => { fl(st).banner_captain = 'absorb'; S.serve(st, 'broken_banner', 30, { reason: 'more riders' }); C.deed(st, 'broken_banner', 'gray', 1); return { text: 'Thirty more riders. Some of them will even stay honest.' }; }),
-       B('lead', 'Lead them yourself', st => { fl(st).banner_captain = 'lead'; st.inventory.gold += 120; gw(st, -5, 'Banner banditry'); C.deed(st, 'broken_banner', 'dark', 2, { public: true }); return { text: 'The villages learn to fear the old colours. Old Standard does not speak to you for a week.' }; })]),
+      'A Banner band has turned to plain banditry, robbing the villages the Banner swore to protect. They wear the old colours, so every village they rob blames the whole Banner.',
+      ['Old Standard\'s riders bring them in: thirty men in faded colours, and one at the front who still looks proud of it.',
+        S_('bandit_leader', 'We rode at Marrow Ford, same as you, old man. We just stopped waiting for somebody to pay us for it.'),
+        S_('old_standard', 'Nobody is going to pay any of us for it. That was never the point.'),
+        'He turns his back on them, and looks at you.',
+        S_('old_standard', 'They are yours now, Captain. Do what you think is right. I will tell you after if it was.')],
+      [B('punish', 'Hang the leaders, take back what they stole', st => { fl(st).banner_captain = 'punish'; gw(st, 4, 'the Banner kept its word'); C.deed(st, 'broken_banner', 'light', 2, { public: true });
+          return said(['You hang the leaders at the crossroads, where the villages can see, and send back every cart and coin.', 'The villages get their goods back, and their faith in the Banner, nearly.']); }),
+       B('absorb', 'Take them back into the Banner under your eye', st => { fl(st).banner_captain = 'absorb'; S.serve(st, 'broken_banner', 30, { reason: 'more riders' }); C.deed(st, 'broken_banner', 'gray', 1);
+          return said(['You cut them loose and put them under your own eye.', 'Thirty more riders. Some of them will even stay honest.']); }),
+       B('lead', 'Lead them yourself', st => { fl(st).banner_captain = 'lead'; st.inventory.gold += 120; gw(st, -5, 'Banner banditry'); C.deed(st, 'broken_banner', 'dark', 2, { public: true });
+          return said([S_('bandit_leader', 'Now that is a captain.'), 'The villages learn to fear the old colours. Old Standard does not speak to you for a week.']); })]),
     beat('banner_raid', 'old_standard', null, st => rankOf(st, 'broken_banner') >= 3 && !!fl(st).wil_consents && !fl(st).banner_raid,
-      'Wil has a name now, and the Banner has a reason. Old Standard spreads a map: forty Banner riders in the cells at Greywatch Post, waiting for the rope. Some of them were at Marrow Ford.',
-      ['"Bring them home and we have an army. Leave them and we have a story."'],
-      [B('storm', 'Storm the post', st => { fl(st).banner_raid = 'storm'; C.deed(st, 'broken_banner', 'gray', 1, { public: true }); return Object.assign({ text: 'Ropes, ladders, and forty men who have nothing left to lose.' }, fightHere(st, 'banner_raid')); }),
-       B('parley', 'Talk the commander into opening the cells', st => { fl(st).banner_raid = 'parley'; fl(st).banner_homecoming = day(st); S.changeStanding(st, 'crown', -20, { reason: 'a commander shamed', ripple: false }); C.deed(st, 'broken_banner', 'light', 2, { public: true }); return { text: 'It takes a night, and your Crown rank, and every favour you have. The gate opens at dawn.' }; }, st => rankOf(st, 'crown') >= 2),
-       B('wait', 'Not yet', () => ({ text: '"They have waited this long," Old Standard says.', repeat: true }))]),
+      'Wil has a name now, and the Banner has a reason. Old Standard spreads a map across a wagon bed and weighs the corners down with stones.',
+      [S_('old_standard', 'Greywatch Post. Forty Banner riders in the cells under the gatehouse, waiting for the rope. Some of them were at Marrow Ford.'),
+        S_('wil', 'I am wearing the ring now. I suppose that makes them mine to fetch.'),
+        S_('old_standard', 'Bring them home and we have an army. Leave them and we have a story.')],
+      [B('storm', 'Storm the post', st => { fl(st).banner_raid = 'storm'; C.deed(st, 'broken_banner', 'gray', 1, { public: true });
+          return Object.assign(said(['Ropes, ladders, and forty men who have nothing left to lose.']), fightHere(st, 'banner_raid')); }),
+       B('parley', 'Talk the commander into opening the cells', st => { fl(st).banner_raid = 'parley'; fl(st).banner_homecoming = day(st); S.changeStanding(st, 'crown', -20, { reason: 'a commander shamed', ripple: false }); C.deed(st, 'broken_banner', 'light', 2, { public: true });
+          return said(['It takes a night, and your Crown rank, and every favour you have.', 'The gate opens at dawn.']); }, st => rankOf(st, 'crown') >= 2),
+       B('wait', 'Not yet', () => said([S_('old_standard', 'They have waited this long.')], { repeat: true }))]),
     beat('banner_bearer', 'old_standard', 'outlaws_rest', st => rankOf(st, 'broken_banner') >= 4 && !fl(st).banner_bearer,
-      'Old Standard takes the banner down from the oak: the real one, the old king\'s colours, rotten at the edges. He holds it out to you.',
-      ['"I carried it eighteen years. Your turn. Where will you carry it?"'],
-      [B('home', '"Home."', st => { fl(st).banner_bearer = 'home'; C.deed(st, 'broken_banner', 'light', 2, { public: true }); return { text: 'He nods as if that is the only answer, and it might be.' }; }),
-       B('king', '"To the Moot, behind Wil."', st => { fl(st).banner_bearer = 'king'; C.deed(st, 'broken_banner', 'gray', 1); return { text: '"Then we had better make him a king," he says.' }; }),
-       B('us', '"Wherever the Banner can take what it is owed."', st => { fl(st).banner_bearer = 'us'; C.deed(st, 'broken_banner', 'dark', 2); return { text: 'He hands it over anyway. "It has been carried to worse places."' }; })]),
+      'Outlaw\'s Rest, at sundown. Old Standard takes the banner down from the oak: the real one, the old king\'s colours, rotten at the edges.',
+      ['The camp goes quiet. Nobody has seen it off the branch in years.',
+        S_('old_standard', 'I carried it eighteen years. My arms are tired.'),
+        S_('old_standard', 'Your turn. Where will you carry it?')],
+      [B('home', '"Home."', st => { fl(st).banner_bearer = 'home'; C.deed(st, 'broken_banner', 'light', 2, { public: true });
+          return said(['He nods, as if that is the only answer. It might be.']); }),
+       B('king', '"To the Moot, behind Wil."', st => { fl(st).banner_bearer = 'king'; C.deed(st, 'broken_banner', 'gray', 1);
+          return said([S_('old_standard', 'Then we had better make him a king.')]); }),
+       B('us', '"Wherever the Banner can take what it is owed."', st => { fl(st).banner_bearer = 'us'; C.deed(st, 'broken_banner', 'dark', 2);
+          return said(['He hands it over anyway.', S_('old_standard', 'It has been carried to worse places.')]); })]),
     // ===== Hearthwatch (Trusted) =====
     beat('hw_graves', 'agathe', 'whitestone_abbey', st => gwTier(st) === 'trusted' && !!fl(st).hw_ch2 && !fl(st).hw_graves,
-      'Agathe takes you down to the abbey\'s burial ground at night, and stops at a row of new graves with old names. She has never asked you for anything before.',
-      ['"They are empty," she says. "The Synod\'s missing mages. Not all of them went down. Some came here, and I buried their names so the Synod would stop looking."', '"Thorne has found out. He will be here tomorrow."'],
-      [B('defend', 'Defend the abbey', st => { fl(st).hw_graves = 'defend'; C.learn(st, 'agathe_graves', 'Whitestone, at night'); return Object.assign({ text: 'You bar the gate and count the people inside: twelve mages, three wardens, one Abbess.' }, fightHere(st, 'abbey_siege')); }),
-       B('smuggle', 'Get them out tonight, to the Banner', st => { fl(st).hw_graves = 'smuggle'; fl(st).abbey_held = day(st); C.learn(st, 'agathe_graves', 'Whitestone, at night'); C.harm(st, 'synod', 30); S.changeStanding(st, 'broken_banner', 30, { reason: 'twelve hedge-mages', ripple: false }); gw(st, 15, 'saved the hidden mages'); C.deed(st, 'hearthwatch', 'light', 2); return { text: 'Twelve figures in borrowed cloaks, across the fields before dawn. Thorne finds an empty abbey and an old woman making tea.' }; }),
-       B('hand', 'Hand them over before Thorne arrives', st => { fl(st).hw_graves = 'betrayed'; C.learn(st, 'agathe_graves', 'Whitestone, at night'); S.changeStanding(st, 'synod', 80, { reason: 'gave up the hidden mages', ripple: false }); gw(st, -40, 'betrayed Whitestone'); C.deed(st, 'hearthwatch', 'dark', 3, { public: true }); return { text: 'Agathe watches them taken. She does not curse you. That is worse.' }; })])
+      'Whitestone, at night. Agathe takes you down to the abbey\'s burial ground with a lantern, and stops at a row of new graves with old names on them.',
+      ['She has never asked you for anything before.',
+        S_('agathe', 'They are empty. The Synod\'s missing mages. Not all of them went down. Some came here, and I buried their names so the Synod would stop looking.'),
+        S_('agathe', 'Thorne has found out. He will be here tomorrow.')],
+      [B('defend', 'Defend the abbey', st => { fl(st).hw_graves = 'defend'; C.learn(st, 'agathe_graves', 'Whitestone, at night');
+          return Object.assign(said(['You bar the gate and count the people inside: twelve mages, three wardens, one Abbess.']), fightHere(st, 'abbey_siege')); }),
+       B('smuggle', 'Get them out tonight, to the Banner', st => { fl(st).hw_graves = 'smuggle'; fl(st).abbey_held = day(st); C.learn(st, 'agathe_graves', 'Whitestone, at night'); C.harm(st, 'synod', 30); S.changeStanding(st, 'broken_banner', 30, { reason: 'twelve hedge-mages', ripple: false }); gw(st, 15, 'saved the hidden mages'); C.deed(st, 'hearthwatch', 'light', 2);
+          return said(['Twelve figures in borrowed cloaks go across the fields before dawn, toward the Banner.', 'Thorne finds an empty abbey and an old woman making tea.']); }),
+       B('hand', 'Hand them over before Thorne arrives', st => { fl(st).hw_graves = 'betrayed'; C.learn(st, 'agathe_graves', 'Whitestone, at night'); S.changeStanding(st, 'synod', 80, { reason: 'gave up the hidden mages', ripple: false }); gw(st, -40, 'betrayed Whitestone'); C.deed(st, 'hearthwatch', 'dark', 3, { public: true });
+          return said(['You send word to Thorne before he comes.', 'Agathe watches them taken. She does not curse you. That is worse.']); })])
   ];
 
   // stakes, in words, under each choice (writing pass 3): what it buys, what it costs, no numbers
