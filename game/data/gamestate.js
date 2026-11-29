@@ -88,8 +88,10 @@
   S.entryClasses = entryClasses;
   // Sex (design/gender_art.md): every unit is 'm' or 'f'. It only picks the class art and the name list; it never changes a rule.
   // A unit without one (older saves) is a woman when its name is on a race's list of women's names, else a man.
-  const femNames = () => { const o = new Set(); Object.values(G().races || {}).forEach(r => (r.namesF || []).forEach(n => o.add(n))); return o; };
-  S.sexOf = u => !u ? 'm' : (u.sex === 'f' || u.sex === 'm') ? u.sex : femNames().has(String(u.name || '').split(' ')[0]) ? 'f' : 'm';
+  // named women who can join the roster (the regulars' recruits), for saves made before sexes
+  S.WOMEN = ['Tavi Larkspur'];
+  const femNames = () => { const o = new Set(S.WOMEN); Object.values(G().races || {}).forEach(r => (r.namesF || []).forEach(n => o.add(n))); return o; };
+  S.sexOf = u => { if (!u) return 'm'; if (u.sex === 'f' || u.sex === 'm') return u.sex; const n = String(u.name || ''), F = femNames(); return F.has(n) || F.has(n.split(' ')[0]) ? 'f' : 'm'; };
   // recruit names for a race and sex; the plain list stands in for a race without sexed lists
   S.namesFor = (race, sex) => { const R = G().races[race] || {}; return (sex === 'f' ? R.namesF : R.namesM) || R.names || []; };
   S.freeName = function (st, race, sex) {

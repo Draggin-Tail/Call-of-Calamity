@@ -1198,7 +1198,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   // a named NPC's portrait beside their name (portraits/npc/), or just the name
   const npcHead = name => { const src = window.PORT && PORT.npcSrc ? PORT.npcSrc(name) : ''; return src ? h('div', { style: 'display:flex;align-items:center;gap:10px;margin-bottom:2px' }, h('img', { src, alt: '', style: 'width:52px;height:52px;border:1px solid var(--gold);border-radius:4px;background:#1a1f2a;flex:none' }), h('b', { text: name })) : h('b', { text: name }); };
-  const portOf = u => window.PORT && PORT.url ? PORT.url({ name: u.name, race: u.race, primary: u.primary }, 'P') : '';
+  const portOf = u => window.PORT && PORT.url ? PORT.url({ name: u.name, race: u.race, primary: u.primary, sex: u.sex }, 'P') : '';
   const portImg = (u, cls) => { const s = portOf(u); return s ? h('img', { class: cls, alt: '', src: s }) : h('div', { class: cls, text: u.name[0] }); };
   function vicBanner() {
     return h('div', { class: 'vic-ban' }, h('h1', { text: VIC.title }), h('div', { class: 'vic-tag', text: VIC.tag }), h('div', { class: 'dim', text: VIC.line }), VIC.lead ? h('div', { class: 'vic-lead', text: VIC.lead }) : null);
@@ -1371,7 +1371,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function idCard(u, s) {
     const a = LO.xpForLevel(u.level), b = LO.xpForLevel(u.level + 1), capped = u.level >= LO.levelMods(999).level, xp = capped ? 100 : Math.round(100 * (u.xp - a) / Math.max(1, b - a));
     const L = S.learnable(u), jp = S.jpOf(u, u.primary), next = L.skills.concat(L.passives).reduce((m, x) => Math.min(m, x.cost), Infinity);
-    const port = window.PORT && PORT.url ? PORT.url({ name: u.name, race: u.race, primary: u.primary }, 'P') : '';
+    const port = window.PORT && PORT.url ? PORT.url({ name: u.name, race: u.race, primary: u.primary, sex: u.sex }, 'P') : '';
     return frame('stv-id', port ? h('img', { class: 'stv-port', alt: '', src: port }) : h('div', { class: 'stv-port' }),
       h('div', { class: 'stv-bars' }, h('div', { class: 'stv-nm', role: 'button', title: 'Rename', onclick: () => renameSheet(u.id) }, h('span', { text: u.name }), h('small', { text: 'Lv ' + u.level }), h('em', { class: 'stv-pen', text: '✎' })),
         h('div', { class: 'stv-cl' }, (D.races[u.race] ? D.races[u.race].name + ' · ' : '') + cname(u.primary), u.secondary ? h('span', { class: 'sec', text: ' · ' + (D.classes[u.secondary].command || cname(u.secondary)) }) : null),
@@ -1430,7 +1430,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       btn('Remove', () => { const r = S.unequip(ST, u.id, sl); if (!r.ok) toast(r.reason, true); else { toast(iname(r.item) + ' went to the stash'); autosave(); } SV.pick = null; drawStatus(); }, '', !cur),
       btn('Best gear', () => bestGear(u)),
       btn('Equip', () => { const r = S.equip(ST, u.id, pick); if (!r.ok) toast(r.reason, true); else { toast('Equipped ' + iname(pick) + (r.returned && r.returned.length ? '; ' + r.returned.map(iname).join(', ') + ' went to the stash' : '')); autosave(); } SV.pick = null; drawStatus(); }, 'pri', !pick || pick === cur));
-    const mini = frame('stv-mini', window.PORT && PORT.url ? h('img', { class: 'stv-port', alt: '', src: PORT.url({ name: u.name, race: u.race, primary: u.primary }, 'P') }) : null,
+    const mini = frame('stv-mini', window.PORT && PORT.url ? h('img', { class: 'stv-port', alt: '', src: PORT.url({ name: u.name, race: u.race, primary: u.primary, sex: u.sex }, 'P') }) : null,
       h('div', {}, h('div', { class: 'stv-nm' }, h('span', { text: u.name }), h('small', { text: 'Lv ' + u.level })), h('div', { class: 'stv-cl', text: cname(u.primary) + ' · can use ' + canUse(u) })));
     return h('div', { class: 'stv-screen' }, statusHeader('Equip', u, true), h('div', { class: 'stv-a' }, mini, strip, slotList), h('div', { class: 'stv-b' }, items), h('div', { class: 'stv-c' }, cmp, acts));
   }
@@ -1468,7 +1468,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         : k === 's' ? h('div', { class: 'stv-acts' }, btn('Remove', () => setSlot(+id, null), '', !u.passives[+id]))
         : h('div', { class: 'stv-acts' }, btn('Learn', null, 'pri', true));
     }
-    const mini = frame('stv-mini', window.PORT && PORT.url ? h('img', { class: 'stv-port', alt: '', src: PORT.url({ name: u.name, race: u.race, primary: u.primary }, 'P') }) : null,
+    const mini = frame('stv-mini', window.PORT && PORT.url ? h('img', { class: 'stv-port', alt: '', src: PORT.url({ name: u.name, race: u.race, primary: u.primary, sex: u.sex }, 'P') }) : null,
       h('div', {}, h('div', { class: 'stv-nm' }, h('span', { text: u.name }), h('small', { text: 'Lv ' + u.level })), h('div', { class: 'stv-cl', text: cname(u.primary) + ' · ' + pool + ' JP to spend' })));
     return h('div', { class: 'stv-screen' }, statusHeader('Learn', u, true), h('div', { class: 'stv-a' }, mini, strip), h('div', { class: 'stv-b' }, list), h('div', { class: 'stv-c' }, frame('stv-cmp stv-ldet', det), acts));
   }

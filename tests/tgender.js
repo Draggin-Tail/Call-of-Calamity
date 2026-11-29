@@ -22,4 +22,19 @@ const old=C.newGame({race:'human'});old.roster.forEach(u=>delete u.sex);old.rost
 const rep=S.repair(old);const fixed=rep.state||rep;
 ok('repair guesses from the name ('+fixed.roster.map(u=>u.name+':'+u.sex)+')',fixed.roster.map(u=>u.sex).join()==='f,m,f');
 ok('sexOf keeps an explicit sex over the name',S.sexOf({name:'Mira',sex:'m'})==='m');
+// ---- phase 2: enemies, the hero's address, named joiners ----
+{let f=0,m=0;const fixed=[];for(const id of Object.keys(C.ENCOUNTERS)){const e=C.ENCOUNTERS[id];for(const o of (e.options?e.options.map(o=>o.id):[undefined])){const b=C.encounterBuilds(id,o);if(!b)continue;b.builds.forEach(x=>{if(x.sex==='f')f++;else if(x.sex==='m')m++;else fixed.push(x.name)})}}
+ const share=f/(f+m);ok('generic enemies are about 30% women ('+share.toFixed(2)+')',share>0.2&&share<0.4);
+ ok('bosses and named people get no sex from the roll',['Lord Marshal Voss','Factor Crane','Archon Ilvane','Captain Old Standard','The Old King'].every(n=>fixed.includes(n)));
+ const id=Object.keys(C.ENCOUNTERS).find(k=>!C.ENCOUNTERS[k].options&&C.ENCOUNTERS[k].enemies);ok('the same fight gives the same sexes',JSON.stringify(C.encounterBuilds(id).builds.map(x=>x.sex))===JSON.stringify(C.encounterBuilds(id).builds.map(x=>x.sex)));
+ ok('a Bowman is a man, a Fuse Boy has no roll',C.enemySex('x',{}, {name:'Raider Bowman',primary:'archer'},0)==='m'&&C.enemySex('x',{},{name:'Fuse Boy',primary:'apprentice'},0)===undefined);
+ ok('a written sex wins',C.enemySex('x',{},{name:'Raider Bowman',primary:'archer',sex:'f'},0)==='f');
+ ok('arena fighters go by their names',C.enemySex('x',{arena:{}},{name:'Ness Tolliver',primary:'archer'},0)===undefined);}
+{const sm=C.newGame({race:'human'}),sf=C.newGame({race:'human',sexes:['f','f','m']});
+ ok('{sir} for a man',C.fitText(sm,'Yes, {sir}. {Sir}, look.')==='Yes, sir. Sir, look.');
+ ok('{sir} for a woman',C.fitText(sf,'Yes, {sir}. {Sir}, look.')==='Yes, my lady. My lady, look.');
+ const mv=C.MOVES&&C.MOVES.find?C.MOVES.find(m=>m.id==='crown_marches'):null;
+ if(mv){const ls=C.lineStrings(mv.view(sf)).join(' ');ok('the Marches gate scene says my lady to a woman',/my lady/.test(ls)&&!/\bsir\b|\{/.test(ls));ok('and sir to a man',/\bsir\b/.test(C.lineStrings(mv.view(sm)).join(' ')));}
+ else ok('crown_marches move found',false);}
+ok('Tavi Larkspur joins as a woman (old saves too)',S.sexOf({name:'Tavi Larkspur'})==='f'&&D.races&&true);
 console.log(fails?fails+' FAIL':'ALL PASS');process.exit(fails?1:0);

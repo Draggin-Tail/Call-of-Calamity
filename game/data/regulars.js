@@ -31,7 +31,7 @@
         war: '"A war, and the Crown counting soldiers like tithes. I can tell you now: the numbers will not add up."',
         union: '"One realm, they say. One tithe. I will bet you a cup it is still two."',
         gone: '"The Crown is gone, and the rolls with it. Twenty years of counting, and nobody left to read the sums." Hamon pays his tab for the first time anyone can remember, and does not come back.' },
-      gadd: { name: 'Rowan Gadd', desc: 'a young man who was nearly a knight and tells you so', at: 'kingsway_cross',
+      gadd: { name: 'Rowan Gadd', sex: 'm', desc: 'a young man who was nearly a knight and tells you so', at: 'kingsway_cross',
         steps: [{ line: '"You have the look of someone who fights for a living. So do I. Rowan Gadd. I was nearly a knight." He shakes your hand too hard.' },
           { line: '"I was third in my year at the Keep. Third of three. The other two had horses." He laughs, and then he does not.' },
           { need: { tier: 'known' }, line: '"They sent me home for dropping a lance in front of a lord. It was a very heavy lance. The lord was standing very close."', wait: '"Come back another night and I will tell you why they sent me home. I only tell it to faces I know."' },
@@ -105,7 +105,7 @@
           { line: '"They chisel broken oaths off the Oathstone and keep the names underneath, in a crypt nobody visits. Mine is down there. Go and read it for me. I cannot bear to."' }],
         reward: { reveal: 'oathstone_crypt' },
         after: ['"I carved a rune last week. Only a small one. It said what I meant."', '"The clan sent me a cask. No note. From a clan, that is an apology."'] },
-      larkspur: { name: 'Tavi Larkspur', desc: 'a young wood elf who asks about cities and admires your buttons', at: 'tanglewick',
+      larkspur: { name: 'Tavi Larkspur', sex: 'f', desc: 'a young wood elf who asks about cities and admires your buttons', at: 'tanglewick',
         steps: [{ line: '"A traveller! Sit. Tell me about cities. Are the roofs really made of stone? Tavi Larkspur. I am going to see one, one day."' },
           { line: 'She turns a brass button over in her fingers. It is yours. She gives it back, embarrassed. "I like things that come from far away."' },
           { need: { tier: 'known' }, line: '"The Wardens say the world outside is loud and short-lived. I think that is the point of it."', wait: '"Come back again. I want to know you will come back before I tell you anything important."' },
@@ -160,7 +160,7 @@
       const W = R.reward, out = { found: [] };
       if (W.reveal) { const r = C.reveal(st, W.reveal); if (C.discoverRoute) C.discoverRoute(st, R.at, W.reveal); out.found.push(nm(W.reveal)); out.text = nm(W.reveal) + ' is now on your map.'; }
       if (W.lead) { C.discover(st, W.lead); if (C.discoverRoute) C.discoverRoute(st, R.at, W.lead); out.found.push(nm(W.lead)); out.text = nm(W.lead) + ' is now on your map. Something there is worth the walk.'; }
-      if (W.recruit) { const lv = Math.max(3, (S.leaderLevel ? S.leaderLevel(st) : 1) - 2), u = S.makeUnit(st, { primary: W.recruit.primary, name: R.name, race: W.recruit.race, level: lv }); st.roster.push(u); out.unit = u.id; out.text = R.name + ' joins your company.'; }
+      if (W.recruit) { const lv = Math.max(3, (S.leaderLevel ? S.leaderLevel(st) : 1) - 2), u = S.makeUnit(st, { primary: W.recruit.primary, name: R.name, race: W.recruit.race, sex: R.sex, level: lv }); st.roster.push(u); out.unit = u.id; out.text = R.name + ' joins your company.'; }
       if (W.friend) { out.changes = S.changeStanding(st, R.faction, W.friend, { reason: 'A friend: ' + R.name }); out.text = R.name + ' puts in a good word for you with ' + (C.tvName ? C.tvName(R.faction) : R.faction) + '.'; }
       if (W.job) out.text = R.name + '\'s job is with the other work here: ' + W.job.name + '.';
       return out;
