@@ -682,7 +682,7 @@ const jumpOf=(u,extra=0)=>(u.jump||CR.height.defaultClimb)+jumpDelta(u)+extra;
 const zocPenalty=u=>alive().some(f=>f.team!==u.team&&f.st.zoc>0&&dist(f,u)===1)?CR.statuses.zoc.zocRangePenalty:0; // enemy Zone of Control
 const moveRange=u=>Math.max(1,u.mv-zocPenalty(u)+LO.moveMod(u));
 function reach(u,mv=moveRange(u),jb=0,av=null){ // av: tiles to path around (the AI avoids live hazards)
-  // cheapest-path search: a step costs TER.stepCost (1, plus 1 a level climbed up a ledge; slopes and drops cost 1)
+  // cheapest-path search: a step costs TER.stepCost (1, plus 1 for climbing up any ledge; slopes and drops cost 1)
   const J=jumpOf(u,jb),s0=u.x+','+u.y,prev=new Map([[s0,null]]),dd=new Map([[s0,0]]),q=[[u.x,u.y]],done=new Set(),out=new Map(),occ=new Set();
   const relax=(k0,nx,ny,nd)=>{const k=nx+','+ny;if(nd>mv||(dd.has(k)&&dd.get(k)<=nd))return;dd.set(k,nd);prev.set(k,k0);q.push([nx,ny])};
   while(q.length){
@@ -696,7 +696,7 @@ function reach(u,mv=moveRange(u),jb=0,av=null){ // av: tiles to path around (the
       if(o&&o.team!==u.team)continue; // enemies block, allies can be passed through
       if(o)occ.add(k);relax(k0,nx,ny,d+TER.stepCost(x,y,nx,ny));
     }
-    // leaping a gap: every hex crossed counts, the landing must be within Jump of the take-off, and climbing up to it costs as a ledge does
+    // leaping a gap: every hex crossed counts, the landing must be within Jump of the take-off, and climbing up to it costs as a ledge does (+1)
     for(const l of TER.leaps(x,y,TER.leapLen(J))){
       const k=l.x+','+l.y;if(done.has(k)||ROCKS.includes(k)||(av&&av.has(k))||Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>J)continue;
       const o=at(l.x,l.y);if(o&&o.team!==u.team)continue;

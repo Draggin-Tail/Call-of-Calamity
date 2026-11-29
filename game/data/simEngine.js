@@ -135,7 +135,7 @@ window.GAME_DATA = window.GAME_DATA || {};
 
   // ------------------------------------------------------------------ reach, range, targets
   function reach(u, mv = moveRange(u), jb = 0) {
-    // cheapest-path search, as in index.html: a step costs TER.stepCost (1, plus 1 a level climbed up a ledge; slopes and drops cost 1)
+    // cheapest-path search, as in index.html: a step costs TER.stepCost (1, plus 1 for climbing up any ledge; slopes and drops cost 1)
     const J = jumpOf(u, jb), s0 = u.x + ',' + u.y, prev = new Map([[s0, null]]), dd = new Map([[s0, 0]]), q = [[u.x, u.y]], done = new Set(), out = new Map(), occ = new Set();
     const relax = (k0, nx, ny, nd) => { const k = nx + ',' + ny; if (nd > mv || (dd.has(k) && dd.get(k) <= nd)) return; dd.set(k, nd); prev.set(k, k0); q.push([nx, ny]); };
     while (q.length) {

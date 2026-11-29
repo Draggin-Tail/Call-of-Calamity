@@ -37,10 +37,10 @@ window.GAME_TERRAIN = (function () {
       return free(edgeH(bx, by, (i + 3) % 6) - edgeH(ax, ay, i));
     }
     const canStep = (ax, ay, bx, by, jump) => Math.abs(cliff(ax, ay, bx, by)) <= jump;
-    // Moves a step costs (user, 2026-11-29): 1, plus 1 for each whole level climbed up a ledge (a cliff within the unit's Jump).
+    // Moves a step costs (user, 2026-11-29): 1, plus a flat 1 for climbing up any ledge (a cliff within the unit's Jump), whatever its height.
     // Slopes and half steps meet within half a level, so they cost 1; going down costs 1. Above the unit's Jump the step is not allowed at all (canStep).
-    const rise = (from, to) => Math.max(0, Math.floor(free(to - from)));
-    const stepCost = (ax, ay, bx, by) => 1 + Math.max(0, Math.floor(cliff(ax, ay, bx, by)));
+    const rise = (from, to) => free(to - from) > 0 ? 1 : 0;
+    const stepCost = (ax, ay, bx, by) => cliff(ax, ay, bx, by) > 0 ? 2 : 1;
     // leaps from (x,y) over at most L gap tiles in each direction: [{x, y, n}], n = hexes moved (gaps crossed + 1)
     function leaps(x, y, L) {
       const out = []; if (L < 1) return out;
