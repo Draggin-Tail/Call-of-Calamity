@@ -163,7 +163,7 @@
   C.jobDone = (st, id) => { const j = C.jobsOf(st)[id]; return !!(j && j.state === 'done'); };
   C.jobStepDone = (st, job, step, i) => step.flag ? !!st.world.flags[step.flag] : step.tavern ? !!(C.jobsOf(st)[job] && ((st.world.tavern || {})[step.tavern] >= C.jobsOf(st)[job].day)) : step.clear ? (() => { try { return !!C.dungeonStatus(st, step.clear).cleared; } catch (e) { return false; } })() : !!(C.jobsOf(st)[job] && (C.jobsOf(st)[job].seen || {})['s' + i]);
   C.jobReady = (st, id) => C.jobActive(st, id) && C.JOBS[id].steps.every((s, i) => C.jobStepDone(st, id, s, i));
-  C.jobOffers = (st, at) => Object.entries(C.JOBS).filter(([id, j]) => j.at === at && !C.jobsOf(st)[id] && (!j.after || C.jobDone(st, j.after))).map(([id, j]) => Object.assign({ id }, j));
+  C.jobOffers = (st, at) => Object.entries(C.JOBS).filter(([id, j]) => j.at === at && !C.jobsOf(st)[id] && (!j.after || C.jobDone(st, j.after)) && !(C.jobHidden && C.jobHidden(st, id))).map(([id, j]) => Object.assign({ id }, j));
   C.jobReports = (st, at) => Object.entries(C.JOBS).filter(([id, j]) => j.at === at && C.jobReady(st, id)).map(([id, j]) => Object.assign({ id }, j));
   C.jobList = st => Object.entries(C.JOBS).filter(([id]) => C.jobsOf(st)[id]).map(([id, j]) => ({ id, name: j.name, giver: j.giver, at: j.at, state: C.jobsOf(st)[id].state, ready: C.jobReady(st, id), steps: j.steps.map((x, i) => ({ text: x.text, done: C.jobStepDone(st, id, x, i) })) }));
   C.acceptJob = function (st, id) {
@@ -276,7 +276,7 @@
   function tvRumour(st, id, r) {
     const dist = tvDist(id), gated = tvJobGated(), out = [];
     const hid = Object.keys(C.NODES).filter(k => C.NODES[k].hidden && !st.world.flags['reveal_' + k] && !gated.has(k) && !(C.rumourSkip && C.rumourSkip(st, k)) && dist[k] !== undefined && dist[k] <= 3);
-    const told = st.world.tvSeen || (st.world.tvSeen = {}), jobs = Object.entries(C.JOBS).filter(([k, j]) => !told['job_' + k] && !C.jobsOf(st)[k] && j.at !== id && C.isDiscovered(st, j.at) && (!j.after || C.jobDone(st, j.after)));
+    const told = st.world.tvSeen || (st.world.tvSeen = {}), jobs = Object.entries(C.JOBS).filter(([k, j]) => !told['job_' + k] && !C.jobsOf(st)[k] && j.at !== id && C.isDiscovered(st, j.at) && (!j.after || C.jobDone(st, j.after)) && !(C.jobHidden && C.jobHidden(st, k)));
     const opts = []; if (hid.length) opts.push('place'); if (jobs.length) opts.push('job'); if (!opts.length) return null;
     const who = tvPick(r, (C.TV_PEOPLE[C.areaOf(id)] || []).concat(C.TV_PEOPLE.any)), kind = tvPick(r, opts);
     if (kind === 'job') { const [k, j] = tvPick(r, jobs); told['job_' + k] = 1; return { kind: 'rumour', title: 'A rumour', lines: [{ who, text: j.giver === 'general' ? 'I hear folk at ' + C.NODES[j.at].name + ' need a hand with something. Honest work, modest pay.' : 'I hear ' + C.tvName(j.giver) + ' have work going at ' + C.NODES[j.at].name + '. Quiet work, the paying kind.' }], found: [] }; }
@@ -432,7 +432,7 @@
     const here = C.placeEvent(st, id); if (here) out.unshift(here.name + ' here until day ' + here.until + '. ' + here.line);
     const ov = st.factions && st.factions.relationOverrides || {}; Object.keys(ov).slice(-2).forEach(k => { const [a, b] = k.split('>'), base = (window.GAME_DATA.factions[a] && window.GAME_DATA.factions[a].relations || {})[b] || 0; if (Math.abs(ov[k] - base) >= 0.1 && a < b) out.push(ov[k] < base ? C.tvName(a).replace(/^the /, 'The ') + ' and ' + C.tvName(b) + ' are said to be at odds.' : C.tvName(a).replace(/^the /, 'The ') + ' and ' + C.tvName(b) + ' are said to be easing off.'); });
     Object.keys(C.DUNGEONS).filter(d => { try { return C.dungeonStatus(st, d).cleared; } catch (e) { return false; } }).slice(0, 1).forEach(d => out.push('Word is that ' + C.DUNGEONS[d].name + ' has been cleared. Adventurers are asking where the loot went.'));
-    const open = Object.entries(C.JOBS).filter(([k, j]) => j.giver === 'general' && j.at === id && !C.jobsOf(st)[k] && (!j.after || C.jobDone(st, j.after)));
+    const open = Object.entries(C.JOBS).filter(([k, j]) => j.giver === 'general' && j.at === id && !C.jobsOf(st)[k] && (!j.after || C.jobDone(st, j.after)) && !(C.jobHidden && C.jobHidden(st, k)));
     open.forEach(([k, j]) => { (st.world.tvSeen = st.world.tvSeen || {})['job_' + k] = 1; out.push('WANTED: ' + j.name + '. Ask here.'); });
     if (!out.length) out.push('Nothing but a faded notice about stray dogs.');
     return out.slice(0, 5);

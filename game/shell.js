@@ -825,7 +825,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (sv.arena) out.push(arenaCard());
     (sv.bounty || []).forEach(o => out.push(h('div', { class: 'card' }, h('b', { text: 'A price on your head' }), h('div', { class: 'dim', text: o.how === 'pay' ? 'The Syndicate can make ' + fname(o.faction) + '\'s hunters look elsewhere, for a price.' : 'Do penance for ' + o.days + ' days. The Hearthwatch will vouch for you, and the hunters lose the scent.' }), h('div', { style: 'height:6px' }),
       btn(o.how === 'pay' ? 'Pay ' + o.cost + ' g' : 'Do penance (' + o.days + ' days)', () => { const r = C.settleBounty(ST, id, o.faction, o.how); if (!r.ok) { toast(r.reason, true); return; } toast('The hunt is called off'); autosave(); render(); refreshSheet(); }, 'pri full', !o.ok))));
-    if (sv.tavern) out.push(h('div', { class: 'card' }, h('b', { text: 'The tavern' }), h('div', { class: 'dim', style: 'margin:4px 0 8px', text: sv.tavern.doneToday ? 'You have had your fill here today. Come back tomorrow.' : 'Rumours, gossip and the odd quarrel. ' + (sv.tavern.cost ? 'A cup costs ' + sv.tavern.cost + ' g.' : 'The first cup is free on a festival day.') }),
+    if (sv.tavern) out.push(h('div', { class: 'card' }, h('b', { text: 'The tavern' }), (() => { const k = C.keeperAt && C.keeperAt(ST, id); return k ? h('div', { style: 'margin-top:4px', text: k.name + ', ' + k.desc + '. You are ' + k.word + ' here.' }) : null; })(), h('div', { class: 'dim', style: 'margin:4px 0 8px', text: sv.tavern.doneToday ? 'You have had your fill here today. Come back tomorrow.' : 'Rumours, gossip and the odd quarrel. ' + (sv.tavern.cost ? 'A cup costs ' + sv.tavern.cost + ' g.' : 'The first cup is free on a festival day.') }),
       btn(sv.tavern.cost ? 'Sit down for a cup (' + sv.tavern.cost + ' g)' : 'Sit down for a cup (free today)', () => tavernVisit(id), 'full', sv.tavern.doneToday || ST.inventory.gold < sv.tavern.cost)));
     if (here) C.informantAt(ST, id).forEach(inf => out.push(h('div', { class: 'card', style: 'border-color:var(--gold)' }, npcHead(inf.name), h('div', { class: 'dim', style: 'margin:2px 0 6px', text: 'You see ' + inf.desc + ', watching you a little too carefully.' }),
       inf.wait ? h('div', { class: 'dim', text: '"Come back in a few days. I need time to get it out."' }) : h('div', { style: 'margin-bottom:8px', text: inf.line }),
@@ -933,10 +933,18 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   function tavernVisit(id) {
     const r = C.tavernVisit(ST, id); if (!r.ok) { toast(r.reason, true); return; }
-    autosave(); render(); tavernSheet(r.scene, id);
+    autosave(); render(); tavernSheet(r.scene, id, r.keeper);
   }
-  function tavernSheet(sc, id) {
-    sheet(sc.title, () => [
+  function keeperBlock(k) { // taverns v2: the keeper, how well they know you, and what they have to say
+    const q = (who, text) => h('div', { style: 'margin:0 0 8px' }, h('div', { class: 'dim', style: 'font-size:12px;font-style:italic', text: who }), h('div', { text }));
+    return h('div', { class: 'card', style: 'margin-bottom:10px' }, npcHead(k.name), h('div', { class: 'dim', style: 'margin:2px 0 6px', text: k.desc.charAt(0).toUpperCase() + k.desc.slice(1) + '.' }),
+      k.note ? h('div', { style: 'margin-bottom:8px', text: k.note }) : null, q('The keeper', k.line),
+      k.settled ? q('The keeper, quietly', k.settled.text) : null, k.talk ? q('The keeper', k.talk) : null,
+      k.up ? h('div', { class: 'good', style: 'margin-bottom:4px', text: 'You are ' + k.up + ' here now.' }) : h('div', { class: 'dim', style: 'font-size:12px', text: 'You are ' + k.word + ' here.' }),
+      k.job ? h('div', { class: 'good', text: 'The keeper has a favour to ask: ' + k.job + '. It is with the other work here.' }) : null);
+  }
+  function tavernSheet(sc, id, k) {
+    sheet(sc.title, () => [k ? keeperBlock(k) : null,
       sc.lines.map(l => h('div', { style: 'margin:0 0 8px' }, h('div', { class: 'dim', style: 'font-size:12px;font-style:italic', text: l.who }), h('div', { text: '\u201c' + l.text + '\u201d' }))),
       sc.narr ? h('div', { class: 'dim', style: 'margin:6px 0 10px', text: sc.narr }) : null,
       sc.found && sc.found.length ? h('div', { class: 'good', style: 'margin-bottom:8px', text: 'On your map: ' + sc.found.join(', ') }) : null,
