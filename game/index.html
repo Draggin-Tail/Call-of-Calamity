@@ -1141,6 +1141,7 @@ function finishBattle(won){
 // Steps: {say:who, text} {narrate:text} {walk:who, to:[x,y], wait:false} {face:who, to:who|dir} {enter:who, at, from} {exit:who, to}
 //        {emote:who, mark:'!'} {wait:ms} {focus:who, ms} {choose:[{id,label,hint}], who} ; a choose's result is shown as a line from {who} or as narration,
 //        or, when onChoose returns {lines:[{who, text}]}, as those lines in turn (a plain string, or a line whose speaker is not in the cast, is narration).
+//        onChoose may also return {next:[steps]}: they play right after the answer (a choice can come back with what is left to ask).
 let SCENE=null;
 const scU=id=>SCENE&&SCENE.cast[id];
 function sceneStart(sc,cb){
@@ -1215,6 +1216,7 @@ async function sceneRun(){
       let res=S.cb.onChoose?S.cb.onChoose(id):null;if(typeof res==='string')res={text:res};
       if(res&&res.lines&&res.lines.length){for(const l of res.lines){if(SCENE!==S)break;const who=l&&l.who&&scU(l.who)?l.who:null,t=typeof l==='string'?l:l&&l.text||'';if(!t)continue;if(who)sceneFocus(scU(who));sceneLine(who,t);await scTapWait(t.length)}} // a result told as lines, each by its speaker (or narration)
       else if(res&&res.text){sceneLine(st.resultBy||null,res.text);await scTapWait(res.text.length)}
+      if(res&&res.next&&res.next.length)steps.splice(S.i+1,0,...res.next); // more steps after the answer (a choice asked again, someone walking off)
       if(res&&res.end)break;
     }
   }
@@ -1233,7 +1235,7 @@ window.Battle={
     if(window.FX)FX.clear();$('setup').style.display='none';start();
   },
   abort(){if(!ENDED){PL=null;over=true;finishBattle(false)}}, // retreat: counts as a loss
-  scene(sc,cb){sceneStart(sc,cb)},skipScene(){if(SCENE)sceneEnd()},sceneState:()=>SCENE&&{i:SCENE.i,speaker:SCENE.speaker&&SCENE.speaker.cid,choice:SCENE.choice,log:SCENE.log.slice(),units:units.map(u=>({id:u.cid,x:u.x,y:u.y}))},
+  scene(sc,cb){sceneStart(sc,cb)},skipScene(){if(SCENE)sceneEnd()},sceneState:()=>SCENE&&{id:SCENE.sc.id,i:SCENE.i,speaker:SCENE.speaker&&SCENE.speaker.cid,choice:SCENE.choice,log:SCENE.log.slice(),units:units.map(u=>({id:u.cid,x:u.x,y:u.y}))},
   last:null
 };
 // ---- Traps: hidden hex state. Only the owner's team sees them; the first enemy to end a step on one springs it (area effect around the tile).

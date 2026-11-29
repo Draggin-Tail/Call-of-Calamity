@@ -43,6 +43,12 @@
       pitfighters_wraps: st => won(st, 'arena_pit_3'), dust_devil: st => won(st, 'arena_sand_3'), crowds_favourite: st => won(st, 'arena_gold_3'), the_last_bell: st => won(st, 'arena_gate_3'),
       laurel_of_the_sandring: st => (A(st).titles || 0) >= 1, ledger_of_bouts: st => !!A(st).houseBeaten, gamblers_die: st => (A(st).wagersWon || 0) >= 10
     });
+    // The uniques are checked inside the result, before the arena's wrapper (outside it) records a Tourney title: check again after a title,
+    // so the Laurel and the Ledger come with the win that earns them, not with the next fight.
+    const ae0 = C.applyEncounterResult;
+    C.applyEncounterResult = function (st) { const r = ae0.apply(this, arguments);
+      if (r && r.tourney && r.tourney.champion && C.checkUniques) { const got = C.checkUniques(st); if (got.length) r.uniques = (r.uniques || []).concat(got); }
+      return r; };
     if (window.GAME_LOADOUT && window.GAME_LOADOUT.registerAttacks) window.GAME_LOADOUT.registerAttacks();
     return true;
   }

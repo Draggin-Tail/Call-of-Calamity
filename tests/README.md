@@ -60,6 +60,8 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tscene_climax climax beats as scenes (phase 5b part 3): Harrow's seal of the Hand (choice, reply, effect) and the Long Ledger's knives (the fight is set up after the scene), portrait and landscape | browser | pass |
 | tscene_realm the united realm's scenes (phase 5c): the ruler's last charge (speaker set by the realm), a crushed plot's end and the last lamp at the Priory (watch-only, marked seen), portrait and landscape | browser | pass |
 | tscene_cast the major characters' scenes (phase 5d): Harrow's supper, the knighting, Aldermere steel (the fight after the scene), Thorne's parley (he joins), Wil and the ring, Voss after a broken Moot, portrait and landscape | browser | pass |
+| tarena_scenes the Sandring's scenes as data: Tamsin's gate talk (every question once, then the fee), the four walk-outs (only before a rank match not yet won) and handovers (first win only), the Tourney final for every team and the crowning (Laurel first time, the Ledger after the House Champion); the Tourney uniques come with the winning result | node | pass |
+| tscene_arena the Sandring's scenes in the page: the gate talk, the Pit walk-out, a stubbed win, Bram's handover then the results, no scenes on a rematch, the final against the House Champion and the crowning, portrait and landscape | browser | pass |
 | tload | browser | pass |
 | tmap | browser | pass (flaky: a click sometimes times out; rerun) |
 | tparty_ui (the briefing counts everyone at home, so the test sends units away instead of trimming the party list) | browser | pass |
