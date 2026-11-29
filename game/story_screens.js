@@ -467,7 +467,10 @@
       played[mv.id] = 1; if (open) closeSheet(); let res = null;
       return SH.playScene(mv.id, {
         onChoose: id => { takeSnap(); const r = C.chooseMove(ST(), id); if (!r || r.ok === false) return { text: (r && r.reason) || 'Not now.', end: true }; res = r; save(); return { lines: r.lines, text: r.text, end: true }; },
-        onDone: () => { if (res) did(Object.assign({}, res, { text: '' }), mv.who ? who(mv.who) : 'It is done'); else openSheet('now'); } });
+        onDone: () => {
+          // A watch-only meeting has no choice: when it ends (or is skipped) the beat is marked seen and the figures are learned.
+          if (!res && (mv.watch || C.SCENES[mv.id].watch)) { const r = C.chooseMove(ST(), 'on'); save(); if (r && r.ok !== false) toast('Met: ' + (mv.who ? who(mv.who) : 'new faces')); lastAuto = ''; setTimeout(tick, 400); return; }
+          if (res) did(Object.assign({}, res, { text: '' }), mv.who ? who(mv.who) : 'It is done'); else openSheet('now'); } });
     }
 
     // ---------- the tick: the Story button, and opening by itself when something waits ----------

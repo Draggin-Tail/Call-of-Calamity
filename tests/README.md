@@ -56,6 +56,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tterrain | node | pass |
 | tplaces (place maps: spawns, Jump 1 reach to every roof, bridges with no cliff, region copies, C.mapFor by place type) | node | pass |
 | tscenes every scene as data (phase 5b): its map, cast on free tiles, a scene tied to a beat takes its lines and options from the beat, known speakers, the sheet's Name: "text" form, and each induction oath's spoken reply | node | pass |
+| tscene_meet first meetings play by themselves on first arrival, watch only, marked seen at the end; the Crown try-out offer asks take it / not yet and starts the job (phase 5b) | browser | pass |
 | tload | browser | pass |
 | tmap | browser | pass (flaky: a click sometimes times out; rerun) |
 | tparty_ui (the briefing counts everyone at home, so the test sends units away instead of trimming the party list) | browser | pass |

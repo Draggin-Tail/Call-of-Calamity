@@ -19,7 +19,7 @@ const CASES = [['crown', 'crown_keep', 'Crown Keep', 'harte', 'people'], ['syndi
     for (const [f, hall, place, mentor, pick] of CASES) {
       // stand at the hall with the induction due, and let the story screens find it
       await p.evaluate(([f, hall]) => { const C = GAME_CAMPAIGN, S = GAME_SAVE, st = GAME_SHELL.state(); const sh = document.getElementById('ss-sheet'); if (window.GAME_STORY_SCREENS) GAME_STORY_SCREENS.close();
-        st.world.flags.guide_off = 1; st.world.location = hall; st.world.wander = null; st.world.moves.pending = null;
+        st.world.flags.guide_off = 1; C.MEETINGS.meet.forEach(id => { st.world.moves.fired[id] = -1; }); st.world.location = hall; st.world.wander = null; st.world.moves.pending = null;
         if (f === 'hearthwatch') st.world.flags.hw_tryout = 1; else { if (S.sworn && S.sworn(st) && S.sworn(st) !== f) S.leaveRank && S.leaveRank(st, S.sworn(st)); S.joinRank(st, f, { force: true, leave: true }); st.world.flags['induct_due_' + f] = 1; }
         C.checkMoves(st, hall); GAME_STORY_SCREENS.tick(); }, [f, hall]);
       await p.waitForTimeout(700); let s = await st();
