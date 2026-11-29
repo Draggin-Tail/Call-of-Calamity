@@ -59,7 +59,7 @@ ok('four strongholds: hidden dungeons, three floors, borrowed maps', HW.every(f 
   ok('a won fight clears it: the realm is pleased, word goes round', c.cleared > 0 && S.getStanding(st, 'realm') > s0 && out.plotCell && C.relState(st).news.some(x => /has been rooted out/.test(x.text)));
   ok('clearing one of the main plotter\'s cells starts its clock again', c.f !== p.main || p.clock === st.world.day);
   st.world.wander = null; const rv = C.checkMoves(st, c.at);
-  ok('the reveal follows: the plotter names its leader and cause', rv && rv.id === 'plot_reveal_' + c.f && rv.lines.some(l => l.includes(P.by[c.f].leader.split(' ').pop()) || /Marshal|Captain/.test(l)), rv && rv.id);
+  ok('the reveal follows: the plotter names its leader and cause', rv && rv.id === 'plot_reveal_' + c.f && C.lineStrings(rv.lines).some(l => l.includes(P.by[c.f].leader.split(' ').pop()) || /Marshal|Captain/.test(l)), rv && rv.id);
   ok('the reveal offers an informer while cells of theirs are hidden', rv && rv.options.some(o => o.id === 'turn') === (st.inventory.gold >= P.reward.informer));
   st.inventory.gold = 500; delete (st.world.moves.fired || {})['plot_reveal_' + c.f]; st.world.moves.pending = null; const rv2 = C.startMove(st, 'plot_reveal_' + c.f) || C.checkMoves(st, c.at);
   const before = C.plotUnfound(st); const t = C.chooseMove(st, 'turn');
@@ -141,14 +141,14 @@ ok('four strongholds: hidden dungeons, three floors, borrowed maps', HW.every(f 
 { const st = united('ilvane', []); st.factions.standing.realm = 400; S.joinRank(st, 'realm', { force: true });
   if (st.world.moves) st.world.moves.pending = null; let b = C.checkMoves(st, 'crown_keep');
   for (let i = 0; i < 6 && b && b.id !== 'realm_core_1'; i++) { C.chooseMove(st, b.options[0].id); b = C.checkMoves(st, 'crown_keep'); }   // older realm scenes may come first
-  ok('rank 1: the shared core scene, with the flavour\'s line', b && b.id === 'realm_core_1' && b.lines.some(l => /Ascendancy wants every spell/.test(l)) && b.who === 'Warden Vell', b && b.id + ' ' + b.who);
+  ok('rank 1: the shared core scene, with the flavour\'s line', b && b.id === 'realm_core_1' && C.lineStrings(b.lines).some(l => /Ascendancy wants every spell/.test(l)) && b.who === 'Warden Vell', b && b.id + ' ' + b.who);
   C.chooseMove(st, 'ask'); S.promote(st, 'realm', { force: true }); st.world.moves.pending = null;
   const seen = []; for (let i = 0; i < 4; i++) { const x = C.checkMoves(st, 'crown_keep'); if (!x) break; seen.push(x.id); C.chooseMove(st, x.options[0].id); }
   ok('rank 2: the core scene and the flavour\'s own', seen.includes('realm_core_2') && seen.includes('realm_synod_r2'), seen.join());
   S.promote(st, 'realm', { force: true }); S.promote(st, 'realm', { force: true }); const s2 = []; for (let i = 0; i < 4; i++) { const x = C.checkMoves(st, 'crown_keep'); if (!x) break; s2.push(x.id); C.chooseMove(st, x.options[0].id); }
   ok('ranks 3 and 4: the core scenes and the flavour\'s rank 4', ['realm_core_3', 'realm_core_4', 'realm_synod_r4'].every(id => s2.includes(id)) && !s2.some(id => /realm_(crown|syndicate|broken_banner|hearthwatch)_r/.test(id)), s2.join());
   const all = C.MOVES.filter(m => /^(realm_core_|realm_(crown|syndicate|synod|broken_banner|hearthwatch)_r|plot_)/.test(m.id));
-  const text = m => [m.setup].concat(m.lines || []).concat(m.options.map(o => o.label + ' ' + (o.hint || ''))).join(' ');
+  const text = m => [m.setup].concat(C.lineStrings(m.lines || [])).concat(m.options.map(o => o.label + ' ' + (o.hint || ''))).join(' ');
   ok('no Moot named, no light, gray or dark labels', !all.some(m => /\bMoot\b|\b(light|gray|dark)\b/i.test(text(m))));
   ok('stakes in words: no numbers but gold prices', !all.some(m => words(text(m))), all.filter(m => words(text(m))).map(m => m.id).join());
   ok('every flavour has its rank 2 and rank 4 scenes', Object.keys(C.UNION.flavours).every(f => C.MOVES.some(m => m.id === 'realm_' + f + '_r2') && C.MOVES.some(m => m.id === 'realm_' + f + '_r4')));

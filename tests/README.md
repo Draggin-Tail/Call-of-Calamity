@@ -58,6 +58,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tscenes every scene as data (phase 5b): its map, cast on free tiles, a scene tied to a beat takes its lines and options from the beat, known speakers, the sheet's Name: "text" form, and each induction oath's spoken reply | node | pass |
 | tscene_meet first meetings play by themselves on first arrival, watch only, marked seen at the end; the Crown try-out offer asks take it / not yet and starts the job (phase 5b) | browser | pass |
 | tscene_climax climax beats as scenes (phase 5b part 3): Harrow's seal of the Hand (choice, reply, effect) and the Long Ledger's knives (the fight is set up after the scene), portrait and landscape | browser | pass |
+| tscene_realm the united realm's scenes (phase 5c): the ruler's last charge (speaker set by the realm), a crushed plot's end and the last lamp at the Priory (watch-only, marked seen), portrait and landscape | browser | pass |
 | tload | browser | pass |
 | tmap | browser | pass (flaky: a click sometimes times out; rerun) |
 | tparty_ui (the briefing counts everyone at home, so the test sends units away instead of trimming the party list) | browser | pass |
