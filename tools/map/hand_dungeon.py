@@ -746,17 +746,17 @@ M('dgm_bonehall_pit_2', 'The blood sand', 'ash', [
 M('dgm_fading_wards_vault_1', 'The dark pillars', 'obsidian', [
     '000000000000 | k...LEEE...k',
     '000000000000 | ....EEEE....',
-    '001221001221 | ............',
-    '122100122100 | .......o....',
-    '210012210012 | ............',
-    '001221001221 | .........o..',
-    '122100122100 | ............',
-    '210012210012 | ...........o',
-    '001221001221 | ............',
-    '122100122100 | .o..........',
+    '00a11a00a11a | ............',
+    'a11a00a11a00 | .......o....',
+    '1a00a11a00a1 | ............',
+    '00a11a00a11a | .........o..',
+    'a11a00a11a00 | ............',
+    '1a00a11a00a1 | ...........o',
+    '00a11a00a11a | ............',
+    'a11a00a11a00 | .o..........',
     '000000000000 | ....PPPP....',
     '000000000000 | k...PPPP...k',
-], dungeon=True, note='Many small levels: diagonal ribs of floor (1 and 2) run across the hall like ripples, with dark ward-pillars standing on some of the crests.')
+], dungeon=True, note='Many small levels: diagonal ribs of floor (½ and 1) run across the hall like ripples, every step a free half step, with dark ward-pillars standing on some of the crests.')
 
 M('dgm_fading_wards_vault_2', 'The silent ring', 'obsidian', [
     '000000000000 | k..........k',
