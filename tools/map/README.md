@@ -10,7 +10,7 @@ The 126 hand-drawn battle maps and dungeon floors are drawn here and installed i
 - `aicheck.js`: six AI enemies against six idle units on each map, both ways round.
 
 ## Heights
-`0`-`9` flat tiles, `X` a flat tile at 10 (only on a map marked `tall=True`), `A`-`J` slope tiles at 0.5 to 9.5, `#` a void. Steps follow `game/data/terrain.js`: edges that meet within half a level are free, anything more is a ledge that needs Jump and costs a move to climb.
+`0`-`9` flat tiles, `X` a flat tile at 10 (only on a map marked `tall=True`), `A`-`J` steep slopes at 0.5 to 9.5 (1 level a tile), `a`-`j` flat half blocks at 0.5 to 9.5, `K`-`T` and `k`-`t` gentle slopes at 0.25 to 9.25 and 0.75 to 9.75 (half a level a tile: `K k L l M` climbs from 0 to 2½), `#` a void. Steps follow `game/data/terrain.js`: edges that meet within half a level are free; a step over half a level up to 1 is a ledge (costs a move to climb); over 1 and under 2 is a short cliff (Jump 2 only); 2 or more is a cliff.
 
 ## Workflow
 ```

@@ -43,5 +43,10 @@ u.jump=1;ok('Jump 1 cannot climb a 2-level ledge at any cost',!R(9).has('2,3'));
 [u,t]=setup();units.length=1;u.x=1;u.y=3;HT[3][1]=1;ok('stepping down a 1-level ledge costs 1',R(1).has('2,3'));
 [u,t]=setup();units.length=1;u.x=1;u.y=3;HT[3][2]=.5;SLOPE.add('2,3');ok('a slope costs 1, like flat ground',R(1).has('2,3'));SLOPE.clear();
 [u,t]=setup();units.length=1;u.x=1;u.y=3;HT[3][2]=1;HT[3][3]=1;ok('once up, walking along the top costs 1 (3,3 on the ledge: move 2 cannot, move 3 can)',!R(2).has('3,3')&&R(3).has('3,3'));
+// half blocks and gentle slopes (user, 2026-11-29): a flat tile at a half level is a free half step; slopes at x.25 / x.75 rise half a level a tile; a 1½ edge is Jump 2 only
+[u,t]=setup();units.length=1;u.x=1;u.y=3;HT[3][2]=.5;HT[3][3]=1;ok('a flat half block is a free half step: 0, ½, 1 for 2 moves',R(2).has('3,3'));
+[u,t]=setup();units.length=1;u.x=0;u.y=3;HT[3][1]=.25;HT[3][2]=.75;HT[3][3]=1.25;HT[3][4]=1.75;HT[3][5]=2;['1,3','2,3','3,3','4,3'].forEach(k=>SLOPE.add(k));ok('a gentle slope climbs 2 levels over 5 tiles for 5 moves ('+fmtH(.25)+' '+fmtH(1.75)+')',R(5).has('5,3')&&!R(4).has('5,3')&&fmtH(.25)==='¼'&&fmtH(1.75)==='1¾');SLOPE.clear();
+[u,t]=setup();units.length=1;u.x=1;u.y=3;HT[3][2]=1.5;ok('a 1½ edge is a short cliff: Jump 1 cannot climb it',!R(9).has('2,3'));
+u.jump=2;ok('Jump 2 climbs a 1½ edge for 2 moves',R(2).has('2,3')&&!R(1).has('2,3'));
 return o});
 console.log(r.join('\n'),errs);await b.close()})();

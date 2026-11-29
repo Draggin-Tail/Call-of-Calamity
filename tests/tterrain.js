@@ -76,7 +76,7 @@ const dist = (a, b) => { const A = cube(a), B = cube(b), dq = A.q - B.q, dr = A.
 }
 ok('heights show halves', T.fmtH(0.5) === '½' && T.fmtH(1.5) === '1½' && T.fmtH(2) === '2' && T.fmtH(-1.5) === '-1½');
 
-// every map's slopes: in bounds, on open ground, a whole or half level, 0 to 10
+// every map's slopes: in bounds, on open ground, on a quarter level (x.25 / x.75 are gentle slopes, user 2026-11-29), 0 to 10
 const bad = [];
 for (const [id, m] of Object.entries(D.maps)) {
   const H = m.heights.length, W = m.heights[0].length, V = new Set((m.voids || []).map(v => v + '')), R = new Set((m.rocks || []).map(v => v + ''));
@@ -84,9 +84,9 @@ for (const [id, m] of Object.entries(D.maps)) {
     const [x, y, h] = s, k = x + ',' + y;
     if (s.length !== 3 || x < 0 || y < 0 || x >= W || y >= H) bad.push(id + ' slope out of bounds ' + s);
     else if (V.has(k) || R.has(k)) bad.push(id + ' slope on a hole or rock ' + k);
-    else if (!(h >= 0 && h <= 10 && h * 2 === Math.round(h * 2))) bad.push(id + ' slope height ' + h + ' at ' + k);
+    else if (!(h >= 0 && h <= 10 && h * 4 === Math.round(h * 4))) bad.push(id + ' slope height ' + h + ' at ' + k);
   }
 }
-ok('every map slope is in bounds, on open ground, a whole or half level', !bad.length, bad.slice(0, 5).join('; '));
+ok('every map slope is in bounds, on open ground, on a quarter level', !bad.length, bad.slice(0, 5).join('; '));
 
 console.log(fails ? fails + ' FAILED' : 'ALL PASS');

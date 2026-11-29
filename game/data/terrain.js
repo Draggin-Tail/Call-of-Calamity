@@ -1,7 +1,9 @@
 /* Terrain rules shared by the game (index.html) and the simulator (data/simEngine.js): slopes, cliffs, leaps and pulls.
    design/visual_pass.md, "Height scale and step rule" (agreed with the user, 2026-11-28).
 
-   A map may list `slopes: [[x, y, h], ...]`: those tiles stand at height h (halves allowed) and their tops tilt to meet the tiles around them.
+   A map may list `slopes: [[x, y, h], ...]`: those tiles stand at height h and their tops tilt to meet the tiles around them, at most half a
+   level up or down from h at any corner. A slope at x.5 between whole levels is steep (1 level a tile); one at x.25 or x.75 is gentle (half a
+   level a tile). A flat tile may stand at a half level (a half block, written in the map's heights): a free half step.
    A step is measured at the edge the two tiles share. Where the two sides meet within half a level it is free (slopes, ramps, half steps);
    otherwise it is a cliff, and its height must be within the unit's Jump, going up or down.
    A unit can leap straight over gaps (holes in the map, deep water, lava): 1 hex per 2 Jump, onto ground within its Jump of the take-off.
@@ -14,7 +16,8 @@ window.GAME_TERRAIN = (function () {
     ? [[x + 1, y - 1], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x - 1, y], [x, y - 1]]
     : [[x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y + 1], [x - 1, y], [x - 1, y - 1]];
   // nb6 index i is the neighbour across edge i, which runs from corner i to corner i+1 (corners from the top, clockwise)
-  const fmtH = h => h < 0 ? '-' + fmtH(-h) : Number.isInteger(h) ? String(h) : (Math.floor(h) || '') + '½';
+  // a height as players read it: 2, 2½, and on gentle slopes (which rise half a level a tile) 2¼ or 2¾
+  const fmtH = h => { if (h < 0) return '-' + fmtH(-h); const f = h - Math.floor(h); return Number.isInteger(h) ? String(h) : (Math.floor(h) || '') + (f < .375 ? '¼' : f < .625 ? '½' : '¾'); };
   const free = d => Math.abs(d) <= .5 ? 0 : d; // half a level or less is not a climb
 
   function make(ctx) {
