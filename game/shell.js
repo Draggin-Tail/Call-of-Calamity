@@ -764,7 +764,14 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
 
   // ---------- node sheet ----------
   function nodeRisk(id) { const d = C.landDanger(id); return d >= 3 ? 'bandits, beasts and worse.' : d === 2 ? 'raiders and beasts.' : 'mostly petty bandits and strays.'; }
-  function nodeSheet(id) { sheet(C.NODES[id].name, () => nodeBody(id)); }
+  function nodeSheet(id) { if (choiceScene(id)) return; sheet(C.NODES[id].name, () => nodeBody(id)); }
+  const choicePlayed = {};
+  function choiceScene(id) {
+    if (id !== ST.world.location) return false; const sv = C.nodeServices(ST, id), cid = sv.choice;
+    if (!cid || choicePlayed[cid] || !C.SCENES || !C.SCENES[cid] || C.SCENES[cid].move || !C.gateSceneChoose || cid !== 'sandring_gate') return false;
+    choicePlayed[cid] = 1;
+    return playScene(cid, { onChoose: oid => { const x = C.gateSceneChoose(ST, oid); autosave(); return x; }, onDone: () => { autosave(); render(); nodeSheet(id); } });
+  }
   // a road out of somewhere you have been, to somewhere you have not: no name, no details, only the way there
   function unknownSheet(id) {
     const n = C.NODES[id], via = Object.keys(n.links).filter(l => C.isDiscovered(ST, l) && ((ST.world.nodes[l] || {}).visited || ST.world.location === l)), p = pathTo(ST.world.location, id);
@@ -807,7 +814,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (sv.besieged) out.push(h('div', { class: 'card badc', text: 'Raiders hold this place. Services are closed until it is retaken.' }));
     else if (n.faction && !sv.open) out.push(h('div', { class: 'card badc', text: fname(n.faction) + ' will not deal with you while you are Hostile.' }));
     if (sv.encounter) { const e = C.ENCOUNTERS[sv.encounter]; out.push(btn('Fight: ' + e.name + (e.rec ? ' (Lv ' + e.rec + ')' : ''), () => briefing(sv.encounter), 'pri full'), h('div', { style: 'height:8px' })); }
-    if (sv.choice) { const ch = C.CHOICES[sv.choice]; out.push(h('div', { class: 'card' }, h('div', { style: 'white-space:pre-line', text: ch.text }), h('div', { style: 'height:8px' }), ch.options.map(o => [btn(o.label, () => decide(sv.choice, o.id), 'full', false), stakes(o)]))); }
+    if (sv.choice) { const ch = C.CHOICES[sv.choice]; out.push(h('div', { class: 'card' }, h('div', { style: 'white-space:pre-line', text: ch.text }), h('div', { style: 'height:8px' }), (C.choiceLeft ? C.choiceLeft(ST, sv.choice) : ch.options).map(o => [btn(o.label, () => decide(sv.choice, o.id), 'full', false), stakes(o)]))); }
     (sv.jobReports || []).forEach(j => out.push(h('div', { class: 'card' }, h('b', { text: j.name + ' \u2713' }), h('div', { class: 'dim', text: 'All done. Report back for your pay.' }),
       btn('Report back', () => { const r = C.reportJob(ST, j.id); if (!r.ok) { toast(r.reason, true); return; } autosave(); render(); sheet(j.name, () => [h('p', { text: r.text }), r.gold ? h('div', { class: 'good', text: '+' + r.gold + ' g' }) : null, S.visibleChanges(ST, r.changes).map(c => h('div', { class: 'dim', text: fname(c.faction) + ' ' + (c.delta > 0 ? '+' : '') + c.delta + ' (now ' + S.tierOf(c.to).name + ')' })), r.found.length ? h('div', { class: 'card' }, h('b', { text: 'You hear of ' + r.found.join(', ') }), h('div', { class: 'dim', text: 'It is on your map now.' })) : null, C.offersHere ? C.offersHere(ST, id).filter(o => o.faction === j.giver).map(placeOfferCard) : null, btn('Done', closeSheet, (C.offersHere && C.offersHere(ST, id).some(o => o.faction === j.giver) ? '' : 'pri ') + 'full')]); }, 'pri full'))));
     (sv.jobOffers || []).forEach(j => out.push(h('div', { class: 'card' }, h('b', { text: j.name }), h('span', { class: 'shchip', text: fname(j.giver) }), h('p', { class: 'dim', text: j.offer }),
@@ -873,10 +880,12 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         h('div', { class: 'dim', text: 'Gate fee ' + R.fee + ' g \u00b7 purse ' + pay + ' g \u00b7 you have ' + ST.inventory.gold + ' g' }),
         betPicker(boutId, R.fee),
         h('div', { style: 'height:8px' }),
-        btn('Pay the gate and fight', () => { const r = C.arenaEnter(ST, boutId, arenaBet.type ? arenaBet : null); if (!r.ok) { toast(r.reason, true); return; } autosave(); runBattle(boutId, null); }, 'pri full', !party.length),
+        btn('Pay the gate and fight', () => { const r = C.arenaEnter(ST, boutId, arenaBet.type ? arenaBet : null); if (!r.ok) { toast(r.reason, true); return; } autosave(); walkOut(boutId); }, 'pri full', !party.length),
         btn('Back', () => nodeSheet(ST.world.location), 'full')];
     });
   }
+  // the champion's walk-out (design/cinematics.md, the Sandring), then the bout; a skipped scene goes straight to the fight
+  function walkOut(encId) { const sc = C.arenaWalkScene && C.arenaWalkScene(ST, encId); if (!sc || !playScene(sc, { onDone: () => runBattle(encId, null) })) runBattle(encId, null); }
   function tourneyCard() {
     const ts = C.arenaTourneyStatus(ST), T = C.ARENA_TOURNEY, run = ts.run, kids = [h('div', { class: 'row' }, h('b', { class: 'grow', text: 'The Grand Tourney' }), h('span', { class: 'shchip', text: 'entry ' + T.fee + ' g' }))];
     kids.push(h('div', { class: 'dim', text: 'Eight teams, three rounds: the Sand, the Gold Circle, then the Gate. Prizes ' + T.prizes.join(', ') + ' g, and the title.' }));
@@ -892,7 +901,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       const nx = C.arenaTourneyNext(ST), lv = C.ENCOUNTERS[nx.id].rec;
       kids.push(h('div', { style: 'margin:6px 0' }, 'Round ' + run.round + ' of 3. ', run.wins ? 'Beaten so far: ' + run.log.map(i => C.arenaTourneyTeam(i).name).join(', ') + '.' : 'You have not fought yet.'));
       kids.push(h('div', { class: 'card' }, h('b', { text: C.ENCOUNTERS[nx.id].name }), h('div', { class: 'dim', text: nx.team.line }), h('div', { class: 'dim', text: 'Opponents about level ' + lv + ' \u00b7 prize ' + T.prizes[run.round - 1] + ' g' + (run.round === 3 ? ' and the title' : '') }),
-        btn('Fight round ' + run.round, () => { C.ENCOUNTERS[nx.id].rec = lv; autosave(); runBattle(nx.id, null); }, 'pri full', !ST.party.length)));
+        btn('Fight round ' + run.round, () => { C.ENCOUNTERS[nx.id].rec = lv; autosave(); walkOut(nx.id); }, 'pri full', !ST.party.length)));
     } else kids.push(h('div', { class: run.status === 'champion' ? 'good' : 'dim', style: 'margin:6px 0', text: run.status === 'champion' ? 'You won the Tourney this window. Come back when the lists open again.' : 'You are out of this window\u2019s lists. They open again on day ' + ts.window.next + '.' }));
     return h('div', { class: 'card' }, kids);
   }
@@ -946,6 +955,9 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       btn('Close', () => { closeSheet(); render(); }, 'full')]);
   }
   function decide(choiceId, optId) {
+    const ch0 = C.CHOICES[choiceId];
+    if (ch0 && ch0.talkAll && C.talkChoice && optId !== ch0.talkAll) { const r = C.talkChoice(ST, choiceId, optId); if (!r.ok) { toast(r.reason, true); return; }
+      autosave(); render(); const oo = ch0.options.find(x => x.id === optId); sheet(C.NODES[ST.world.location].name, () => [h('div', { text: (oo && oo.reply) || '' }), h('div', { style: 'height:8px' }), btn('Continue', () => nodeSheet(ST.world.location), 'pri full')]); return; }
     const r = C.applyChoice(ST, choiceId, optId); if (!r.ok) { toast(r.reason, true); return; }
     autosave(); render(); const oo = ((C.CHOICES[choiceId] || {}).options || []).find(x => x.id === optId); sheet('Choice made', () => [h('div', { text: (oo && oo.reply) || 'It is done.' }), r.changes.map(c => h('div', { class: 'dim', text: fname(c.faction) + ' ' + (c.delta > 0 ? '+' : '') + c.delta + ' (now ' + S.tierOf(c.to).name + ')' })), h('div', { style: 'height:8px' }), btn('Continue', closeSheet, 'pri full')]);
   }
@@ -1130,6 +1142,8 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       line: [(e ? e.name : 'The fight'), res.won ? 'won in round ' + (res.rounds || res.turns) : 'round ' + (res.rounds || res.turns), (res.fallen || []).length ? (res.fallen || []).length + ' fell' : 'no one fell'].join(' · '),
       spoils, company, best: best && score(best) > 0 ? { u: unit(best), s: st[best] || {} } : null,
       bench: (aw.benchAwards || []).map(b => unit(b.unit)).filter(Boolean), reports, page: 0, goOn, anim: true };
+    const after = C.arenaAfterScene && C.arenaAfterScene(ST, encId, r, res, wasRep);
+    if (after && playScene(after, { onDone: () => drawVictory() })) return;
     drawVictory();
   }
 
