@@ -63,41 +63,44 @@
   L('agathe_graves', 'hearthwatch', 'secret', 'The "missing" mages were not all fed to the dark. Mother Agathe faked their deaths and buried empty coffins under their names.');
 
   const B = (id, label, go, cond) => ({ id, label, go, if: cond });
-  const beat = (id, who, at, trip, setup, lines, options, extra) => Object.assign({ id, who, at, trip, setup, lines, options }, extra || {});
+  // lines that address the hero ({sir}) are shown through view, fitted to the hero's sex (C.fitLines in campaign.js)
+  const TOKEN = /\{[Ss]ir\}/, hasToken = ls => (ls || []).some(l => TOKEN.test(typeof l === 'string' ? l : (l && l.text) || ''));
+  const beat = (id, who, at, trip, setup, lines, options, extra) => Object.assign({ id, who, at, trip, setup, lines, options }, hasToken(lines) ? { view: st => C.fitLines(st, lines) } : {}, extra || {});
   const mootTryCall = (st, by) => { const r = C.mootCall(st, by); return r.ok ? r : null; };
   // Spoken lines (design/cinematics.md, 5b part 3): a line is { who, text } (who a key of C.SPEAKERS) or a plain string for narration.
   // A result's `lines` play in the scene; `text` is the same words for the story sheet.
   const S_ = (who, text) => ({ who, text });
   const talk = lines => C.lineStrings ? C.lineStrings(lines, true).join(' ') : lines.map(l => l.text || l).join(' ');
   const said = (lines, more) => Object.assign({ lines, text: talk(lines) }, more || {});
+  const saidTo = (st, lines, more) => said(C.fitLines(st, lines), more);   // said, with {sir} fitted to the hero
   const NEW = [
     // ===== Crown =====
     beat('crown_banneret', 'voss', null, st => rankOf(st, 'crown') >= 3 && !fl(st).crown_banneret,
       'Twenty lances and a banner with your name on it: the Lord Marshal\'s first gift to you, and his only order with it. "Keep the road." Three days north, the road runs past a Banner village, and the village is on fire.',
       ['Lord Osric\'s men are going house to house with torches. They are not hurrying. Someone has told them there is no need.',
         'Their captain sees your banner, rides over, and salutes as smartly as if this were a parade.',
-        S_('osric_captain', 'Orders from Lord Osric of Aldermere, sir. Outlaws harboured here. These people feed the Banner and hide it, so the village goes.'),
-        S_('lance_sergeant', 'Sir. There are still people in those houses.'),
-        S_('osric_captain', 'Lord Osric outranks you, sir, with respect. You will want to ride on.')],
+        S_('osric_captain', 'Orders from Lord Osric of Aldermere, {sir}. Outlaws harboured here. These people feed the Banner and hide it, so the village goes.'),
+        S_('lance_sergeant', '{Sir}. There are still people in those houses.'),
+        S_('osric_captain', 'Lord Osric outranks you, {sir}, with respect. You will want to ride on.')],
       [B('stop', 'Stop them', st => { fl(st).crown_banneret = day(st); C.harm(st, 'crown', 20); S.changeStanding(st, 'broken_banner', 25, { reason: 'stopped a burning', ripple: false }); C.deed(st, 'crown', 'light', 2, { public: true });
-          return said(['Your lances form up across the road, twenty points level.', S_('osric_captain', 'Lord Osric will hear of this, sir.'), 'He thinks about it a moment longer. Then he turns his men round.']); }),
+          return saidTo(st, ['Your lances form up across the road, twenty points level.', S_('osric_captain', 'Lord Osric will hear of this, {sir}.'), 'He thinks about it a moment longer. Then he turns his men round.']); }),
        B('ride', 'Ride on', st => { fl(st).crown_banneret = day(st); C.deed(st, 'crown', 'gray', 1);
           return said(['You give the order to ride on.', 'The smoke follows you for a mile. Your lances do not look at you, and the sergeant does not say anything at all.']); }),
        B('join', 'Lend him your lances', st => { fl(st).crown_banneret = day(st); S.serve(st, 'crown', 40, { reason: 'helped clear the outlaws' }); C.harm(st, 'broken_banner', 30); C.deed(st, 'crown', 'dark', 2, { public: true });
-          return said([S_('osric_captain', 'Very good, sir. The east side first. They always run for the trees.'), 'It is over by noon. Lord Osric sends his thanks, and a cask of wine.']); })]),
+          return saidTo(st, [S_('osric_captain', 'Very good, {sir}. The east side first. They always run for the trees.'), 'It is over by noon. Lord Osric sends his thanks, and a cask of wine.']); })]),
     beat('crown_marches', 'voss', null, st => !!fl(st).knighted && !!fl(st).marches_warned && !fl(st).marches_defended && !fl(st).crown_marches && C.NODES[st.world.location] && C.areaOf(st.world.location) === 'free_marches',
       'The Free Marches: farms, hedgerows, and smoke on the horizon. The raiders will be here by nightfall.',
       ['The garrison captain meets you at the gate. He is glad to see a knight, and gladder still to hand you the decision.',
-        S_('garrison_captain', 'Forty men, sir. That is what I have. The Lord Marshal\'s orders say hold the gate.'),
+        S_('garrison_captain', 'Forty men, {sir}. That is what I have. The Lord Marshal\'s orders say hold the gate.'),
         S_('garrison_captain', 'My mother lives out on the farms. So do most of the men\'s.'),
         'Out past the wall, a cart is coming in with a whole family on it. Behind it, the smoke is closer than it was.',
         S_('garrison_captain', 'We cannot hold the farms and the gate both. Tell me which.')],
       [B('evacuate', 'Get the farm folk out first', st => { fl(st).crown_marches = 'evacuate'; gw(st, 5, 'evacuated the Marches'); C.deed(st, 'crown', 'light', 2, { public: true });
           return said([S_('garrison_captain', 'Carts, then. Everything with wheels.'), 'The carts go south toward Millstream, loaded with children and chickens and whatever else would fit. The gate will be harder to hold now.']); }),
        B('gate', 'Hold the gate', st => { fl(st).crown_marches = 'gate'; C.deed(st, 'crown', 'gray', 1);
-          return said([S_('garrison_captain', 'Yes, sir.'), 'You take the gate and close it. Whatever is outside it is outside it.', 'The captain stays on the wall a long while, looking toward the farms.']); }),
+          return saidTo(st, [S_('garrison_captain', 'Yes, {sir}.'), 'You take the gate and close it. Whatever is outside it is outside it.', 'The captain stays on the wall a long while, looking toward the farms.']); }),
        B('burn', 'Burn the fields so the raiders starve', st => { fl(st).crown_marches = 'burn'; gw(st, -5, 'burned the Marches\' harvest'); C.deed(st, 'crown', 'dark', 2, { public: true });
-          return said([S_('garrison_captain', 'Burn them? Sir, that is next year\'s bread.'), 'It is. By dark the fields are burning from the hedges to the river. The raiders will go hungry. So will everyone else in the Marches this winter.']); })]),
+          return saidTo(st, [S_('garrison_captain', 'Burn them? {Sir}, that is next year\'s bread.'), 'It is. By dark the fields are burning from the hedges to the river. The raiders will go hungry. So will everyone else in the Marches this winter.']); })]),
     beat('crown_barrow_writ', 'voss', null, st => proofHeld(st, 'succession') && rankOf(st, 'crown') >= 3 && !fl(st).crown_writ,
       'The Old King lies still at last. In his hand, under the dust, is a writ with his seal on it, naming no one. If it is read aloud, the Lords can no longer pretend the throne is a mystery.',
       [],

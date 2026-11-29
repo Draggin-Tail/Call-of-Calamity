@@ -37,6 +37,11 @@
   C.startOptions = () => Object.keys(C.STARTS).filter(r => G().races[r] && G().races[r].active).map(r => ({ race: r, name: G().races[r].name, desc: G().races[r].desc, trait: G().races[r].trait, opening: C.STARTS[r].opening, location: C.STARTS[r].location }));
 
   // Plain-language lines for what a race gives (read from data/races.js, so the creator never drifts from the rules).
+  // How the world addresses the hero (design/gender_art.md): the hero is st.roster[0]. Story text writes {sir} or {Sir};
+  // C.fitText turns it into sir / my lady (Sir / My lady) for this save. C.fitLines does a whole list of lines ({ who, text } or narration).
+  C.heroSex = st => { const u = st && st.roster && st.roster[0]; return u ? S().sexOf(u) : 'm'; };
+  C.fitText = (st, t) => typeof t !== 'string' ? t : t.replace(/\{(S|s)ir\}/g, (_, c) => C.heroSex(st) === 'f' ? (c === 'S' ? 'My lady' : 'my lady') : (c === 'S' ? 'Sir' : 'sir'));
+  C.fitLines = (st, lines) => (lines || []).map(l => !l || typeof l === 'string' ? C.fitText(st, l) : Object.assign({}, l, { text: C.fitText(st, l.text) }));
   C.traitLines = function (raceId) {
     const R = G().races[raceId]; if (!R) return []; const o = [], m = R.statMods || {};
     if (m.hp) o.push((m.hp > 0 ? '+' : '') + m.hp + ' max HP'); if (m.mv) o.push((m.mv > 0 ? '+' : '') + m.mv + ' move'); if (m.jump) o.push((m.jump > 0 ? '+' : '') + m.jump + ' jump'); if (m.spd) o.push((m.spd > 0 ? '+' : '') + m.spd + ' speed');
@@ -947,11 +952,23 @@
     for (let i = 0; out.length < want; i++) { const c = Object.assign({}, (pool.length ? pool : list)[i % (pool.length || list.length)]); delete c.name; delete c.keepClass; delete c.skills; delete c.secSkills; out.push(c); }
     return out;
   };
+  // Enemy sexes (design/gender_art.md): generic fighters are women about 30% of the time, fixed per encounter, slot and name, so a fighter
+  // always looks the same. A sex written on the enemy wins. Arena fighters, bosses ('The ...') and named or titled people get none here:
+  // the art then goes by their name (portraits.js), and a named man stays a man.
+  C.ENEMY_WOMEN = 30;
+  const NAMED = /^The |\b(King|Queen|Lord|Lady|Boy|Girl|Brother|Sister|Father|Mother|Sir|Dame|Archon|Factor|Captain Old Standard|Voss|Crane|Ilvane|Thorne|Marsh|Rook|Vell)\b/;
+  const sexHash = s => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+  C.enemySex = function (encId, e, u, i) {
+    if (u.sex === 'f' || u.sex === 'm') return u.sex;
+    const name = u.name || ''; if ((e && e.arena) || NAMED.test(name)) return undefined;
+    if (/(^|[^o])m[ae]n\b/i.test(name) && !/wom[ae]n\b/i.test(name)) return 'm';   // Bowman, Footman: the name says a man
+    return sexHash(encId + '|' + i + '|' + name) % 100 < C.ENEMY_WOMEN ? 'f' : 'm';
+  };
   C.encounterBuilds = function (encId, optionId) {
     const e = C.ENCOUNTERS[encId]; if (!e) return null;
     const o = e.options ? e.options.find(x => x.id === optionId) : e; if (!o) return null;
     return { map: e.map, swap: !!e.swap, name: e.name, rec: e.rec, level: e.rec, objective: o.objective || e.objective || null, reward: o.reward || e.reward, standing: o.standing || null,
-      builds: C.scaleEnemies(e, o).map((u, i) => ({ id: 'e' + (i + 1), level: e.rec || 1, name: u.name || G().classes[u.primary].name, faction: o.enemyFaction, primary: u.primary, secondary: u.secondary || null, passives: u.passives || [],
+      builds: C.scaleEnemies(e, o).map((u, i) => ({ id: 'e' + (i + 1), level: e.rec || 1, name: u.name || G().classes[u.primary].name, sex: C.enemySex(encId, e, u, i), faction: o.enemyFaction, primary: u.primary, secondary: u.secondary || null, passives: u.passives || [],
         gear: LO().cleanGear(u.primary, u.gear || LO().defaultGear(u.primary), u.passives || []) })) };
   };
   // One line for the briefing: how this fight is won.

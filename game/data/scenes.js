@@ -431,7 +431,9 @@
   // ---- the scenes ----
   const party3 = (a, b, c) => [{ party: 0, at: a }, { party: 1, at: b }, { party: 2, at: c }];
   const who = (id, primary, at, face, extra) => Object.assign({ id, name: (C.SPEAKERS[id] || {}).title || id, primary, team: 'E', at, face }, extra || {});
-  const extra = (id, name, primary, at, face, more) => Object.assign({ id, name, primary, team: 'E', at, face }, more || {});
+  // walk-ons in a class whose first art is a woman (enchanter, songweaver, druid) were drawn as women before both sexes had art; they stay women
+  // (a Lord excepted), so crowds keep their mix (design/gender_art.md)
+  const extra = (id, name, primary, at, face, more) => Object.assign({ id, name, primary, team: 'E', at, face }, ['enchanter', 'songweaver', 'druid'].includes(primary) && !/\bLord\b/.test(name) ? { fem: true } : {}, more || {});
   C.SCENES = {
     // The human opening at Kingsway Cross: the party walks up the road and the Crown's toll-clerk steps out to count them.
     // The opening at Kingsway Cross: the clerk counts boots, then the crossroads shows the realm instead of telling it (2026-11-29):
@@ -939,7 +941,7 @@
     const sc = C.SCENES[id], map = sc && (typeof sc.map === 'function' ? sc.map(st) : sc.map); if (!sc || !window.GAME_DATA.maps[map]) return null;
     const beat = sc.move ? beatFor(st, id) : null; if (sc.move && (!beat || !beat.options.length)) return null;
     const party = (st.party && st.party.length ? st.party : st.roster.map(u => u.id)).map(pid => st.roster.find(u => u.id === pid)).filter(Boolean);
-    const cast = []; (typeof sc.cast === 'function' ? sc.cast(st) : sc.cast).forEach(c => { if (c.party === undefined) { cast.push(Object.assign({}, c)); return; } const u = party[c.party]; if (u) cast.push(Object.assign({ id: 'p' + c.party, name: u.name, race: u.race, primary: u.primary, team: 'P' }, c)); });
+    const cast = []; (typeof sc.cast === 'function' ? sc.cast(st) : sc.cast).forEach(c => { if (c.party === undefined) { cast.push(Object.assign({}, c)); return; } const u = party[c.party]; if (u) cast.push(Object.assign({ id: 'p' + c.party, name: u.name, race: u.race, primary: u.primary, sex: u.sex, team: 'P' }, c)); });
     const ids = new Set(cast.map(c => c.id)), stepsIn0 = typeof sc.steps === 'function' ? sc.steps(st, beat) : sc.steps, stepsIn = beat ? fromBeat(stepsIn0, beat, ids) : stepsIn0;
     const steps = stepsIn.filter(s => { const who = s.say || s.walk || s.face || s.enter || s.exit || s.emote || s.focus; return !who || typeof who !== 'string' || ids.has(who) || s.narrate !== undefined; });   // a missing party member just isn't in the scene
     const st0 = steps.map(s => s.face && typeof s.to === 'string' && /^p\d$/.test(s.to) && !ids.has(s.to) ? Object.assign({}, s, { to: 'down' }) : s);   // facing a missing party member: face the near side instead

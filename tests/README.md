@@ -54,7 +54,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tloot | node | pass |
 | tmaps (place maps excluded; tplaces checks them) | node | pass |
 | tparty | node | pass |
-| tgender sexes on units: name lists per race and sex, the hero and companions, recruiting, builds, old saves guessed from the name | node | pass |
+| tgender sexes on units: name lists per race and sex, the hero and companions, recruiting, builds, old saves guessed from the name; enemies about 30% women, bosses and named people by name, {sir} / my lady, Tavi Larkspur | node | pass |
 | tgender_ui Man / Woman on the new-campaign screen and the recruit sheet, portraits and board art by sex | browser | pass |
 | tdungeon | browser | pass |
 | tledge | browser | pass |
