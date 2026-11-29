@@ -20,16 +20,17 @@ for (const id of Object.keys(C.SCENES)) {
   ok(id + ': nobody stands on a blocked tile or on top of anyone', (() => { const R = new Set((m.rocks || []).map(r => r + '')), P = m.props || {}, seen = new Set(); return s.cast.every(c => { const k = c.at + ''; const free = !R.has(k) && P[k] !== 'h' && !seen.has(k); if (!c.off) seen.add(k); return free; }); })());
   if (!sc.move) continue;
   const mv = C.MOVES.find(x => x.id === id); ok(id + ': is a beat', !!mv);
+  const lines = mv.view ? mv.view(st) : mv.lines;   // a beat may build its lines from the save
   const raw = sc.steps, refs = raw.filter(x => x.line !== undefined || x.ask !== undefined).map(x => x.line !== undefined ? x.line : x.ask);
-  ok(id + ': every line and the question resolve to the beat\'s lines', refs.every(n => mv.lines[n] !== undefined), refs.join());
-  ok(id + ': every line of the beat is used once', mv.lines.every((l, n) => refs.filter(r => r === n).length === 1));
-  const sp = mv.lines.filter(l => l && typeof l === 'object');
+  ok(id + ': every line and the question resolve to the beat\'s lines', refs.every(n => lines[n] !== undefined), refs.join());
+  ok(id + ': every line of the beat is used once', lines.every((l, n) => refs.filter(r => r === n).length === 1));
+  const sp = lines.filter(l => l && typeof l === 'object');
   ok(id + ': every speaker is known and on stage', sp.every(l => C.SPEAKERS[l.who] && ids.has(l.who)), sp.map(l => l.who).join());
   const ch = s.steps.find(x => x.choose);
   if (sc.watch) ok(id + ': a watch scene asks nothing, and its beat has the one quiet option', !ch && s.watch && mv.watch && mv.options.length === 1 && mv.options[0].id === 'on');
-  else ok(id + ': the choice is the beat\'s own, asked by its speaker', ch && ch.choose.map(o => o.id).join() === mv.options.map(o => o.id).join() && ids.has(ch.who));
-  ok(id + ': the sheet shows speech as Name: "text", full name first', (() => { const t = C.lineStrings(mv.lines), first = sp[0]; const i = mv.lines.indexOf(first); return t[i] === C.SPEAKERS[first.who].full + ': "' + first.text + '"' && t.every(x => typeof x === 'string'); })());
-  const words = [mv.setup].concat(mv.lines.map(l => l.text || l)).join(' ');
+  else ok(id + ': the choice is the beat\'s own, asked by its speaker', ch && ch.choose.map(o => o.id).join() === mv.options.filter(o => !o.if || o.if(st)).map(o => o.id).join() && ids.has(ch.who));
+  ok(id + ': the sheet shows speech as Name: "text", full name first', (() => { const t = C.lineStrings(lines), first = sp[0]; const i = lines.indexOf(first); return t[i] === C.SPEAKERS[first.who].full + ': "' + first.text + '"' && t.every(x => typeof x === 'string'); })());
+  const words = [mv.setup].concat(lines.map(l => l.text || l)).join(' ');
   ok(id + ': no numbers or lean labels in the words', !/\d|\b(gray|light path|dark path|lean)\b/i.test(words), words.match(/\d+|\b(gray|light path|dark path|lean)\b/i));
 }
 
@@ -77,4 +78,21 @@ for (const id of C.MEETINGS.offers) {
   }
 }
 { const st = fresh(); const mv = C.MOVES.find(m => m.id === 'offer_broken_banner'); st.world.location = mv.at; const b = C.checkMoves(st, mv.at); ok('offer_broken_banner: waits until the Shares have been seen on an earlier day', !b || b.id !== 'offer_broken_banner', b && b.id); }
+// the climax beats (faction_climax.js): every choice replies in spoken lines by people on stage, with the same words for the sheet
+const CLIMAX = ['crown_banneret', 'crown_marches', 'crown_barrow_writ', 'crown_lords_hand', 'synd_factor', 'synd_hand', 'synd_knives', 'synd_partner', 'synod_inquisitor', 'synod_initiation', 'synod_tithe', 'synod_adept', 'banner_captain', 'banner_raid', 'banner_bearer', 'hw_graves'];
+const FAC = { crown: 'crown', synd: 'syndicate', synod: 'synod', banner: 'broken_banner', hw: 'hearthwatch' };
+ok('every climax beat has a scene', CLIMAX.every(id => C.SCENES[id] && C.SCENES[id].move));
+for (const id of CLIMAX) {
+  const m = C.MOVES.find(x => x.id === id);
+  for (const o of m.options) {
+    const st = fresh(), f = FAC[id.split('_')[0]]; if (f !== 'hearthwatch') S.joinRank(st, f, { force: true });
+    const d = st.world.dossier || (st.world.dossier = { got: {}, secrets: {}, resolved: {}, proof: {}, inf: {}, news: [] }); d.proof.succession = { held: true }; d.proof.hidden_hand = { held: true };
+    st.world.location = m.at || 'crown_keep'; if (['ward_crown', 'king_made', 'truth_crown'].includes(o.id)) st.world.realm = { outcome: 'wil' };
+    const cast = new Set(C.sceneScript(st, id) ? C.sceneScript(st, id).cast.map(c => c.id) : C.SCENES[id].cast.map(c => c.id));
+    let r = null; try { r = o.go(st); } catch (e) { ok(id + '.' + o.id + ': runs', false, e.message); continue; }
+    ok(id + '.' + o.id + ': replies in lines, by people on stage', Array.isArray(r.lines) && r.lines.length >= 1 && r.lines.every(l => typeof l === 'string' || (C.SPEAKERS[l.who] && cast.has(l.who))), JSON.stringify(r.lines));
+    ok(id + '.' + o.id + ': the sheet gets the same words', !!r.text && r.lines.every(l => r.text.includes(l.text || l)));
+    ok(id + '.' + o.id + ': no numbers or lean labels', !/\d|\b(gray|light path|dark path|lean)\b/i.test(r.text), r.text);
+  }
+}
 console.log(fails ? fails + ' FAILED' : 'ALL PASS');
