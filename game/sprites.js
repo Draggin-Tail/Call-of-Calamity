@@ -45,7 +45,8 @@
   function img(u) {
     if (!u || !u.job) return null;
     const team = u.team === 'P' ? 'ally' : 'enemy', race = (u.build && u.build.race) || u.race || 'human';
-    if (GAI && GAI_HAS.includes(u.job)) { const q = load('gai/' + team + '/' + u.job); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
+    const look = window.PORT && PORT.look ? PORT.look(u.job, u) : u.job; // a woman of a class drawn as a man shows a woman's figure (portraits.js)
+    if (GAI && GAI_HAS.includes(look)) { const q = load('gai/' + team + '/' + look); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
     const mi = MONSTER_ORDER.indexOf(u.job);
     if (mi >= 0) {
       const m = load(team + '/monsters');
