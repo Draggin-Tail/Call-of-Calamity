@@ -267,53 +267,97 @@
         trip: st => live(st) && cellsOf(st, f).some(c => c.cleared && !c.rose),
         setup: 'The last of the cell is on their knees in the straw, and talking. They want you to know who they are, and who they follow.',
         view: st => { const p = plot(st), main = p && p.main === f;
-          return [B.cause, main ? '"There are more of us than you have found. And there is a place you will never find, where ' + B.leader + ' waits."' : '"We are not many. But we remember, and we can wait."']; },
-        options: [{ id: 'hand', label: 'Hand them to the realm\'s justice', hint: 'The court will be pleased.', go: st => { S.serve(st, ID, 30, { reason: 'handed a plotter to justice' }); C.deed(st, ID, 'gray', 1, { tag: 'law' }); return { text: 'The wardens take them away. They do not look back.' }; } },
-          { id: 'spare', label: 'Let them go, with a message for their leader', hint: 'Mercy. The court may not see it that way.', go: st => { C.deed(st, ID, 'light', 2, { tag: 'mercy' }); gw(st, 3, 'spared a plotter'); return { text: '"Tell ' + B.leader + ' the realm has room for him, if he wants it." They run.' }; } },
+          return [S_('prisoner', unq(B.cause)), S_('prisoner', main ? 'There are more of us than you have found. And there is a place you will never find, where ' + B.leader + ' waits.' : 'We are not many. But we remember, and we can wait.')]; },
+        options: [{ id: 'hand', label: 'Hand them to the realm\'s justice', hint: 'The court will be pleased.', go: st => { S.serve(st, ID, 30, { reason: 'handed a plotter to justice' }); C.deed(st, ID, 'gray', 1, { tag: 'law' }); return said(['The wardens take them away. They do not look back.']); } },
+          { id: 'spare', label: 'Let them go, with a message for their leader', hint: 'Mercy. The court may not see it that way.', go: st => { C.deed(st, ID, 'light', 2, { tag: 'mercy' }); gw(st, 3, 'spared a plotter'); return said(['You cut the rope and give them a message for ' + B.leader + ': there is room in the realm, if it is wanted.', S_('prisoner', 'I will tell them.'), 'They run.']); } },
           { id: 'turn', label: 'Pay them for another name (' + P.reward.informer + ' gold)', hint: 'Another of their cells.', if: st => st.inventory.gold >= P.reward.informer && openCells(st).some(c => c.f === f && !c.found),
-            go: st => { st.inventory.gold -= P.reward.informer; const c = C.findCell(st, st.world.location, f); C.deed(st, ID, 'gray', 1, { tag: 'cunning' }); return { text: c ? 'They take the coin and give you ' + nm(c.at) + '. They do not meet your eye.' : 'They take the coin and tell you nothing you can use.' }; } }] });
+            go: st => { st.inventory.gold -= P.reward.informer; const c = C.findCell(st, st.world.location, f); C.deed(st, ID, 'gray', 1, { tag: 'cunning' }); return said(c ? ['They take the coin.', S_('prisoner', nm(c.at).charAt(0).toUpperCase() + nm(c.at).slice(1) + '. Ask for the back room.'), 'They do not meet your eye.'] : ['They take the coin and tell you nothing you can use.']); } }] });
     });
+
+    // ---- the rising and the end of the plot: watch-only scenes (design/cinematics.md, 5c). The rising is a cutaway; the end is seen
+    // on the stronghold's last floor. One option, 'on'. ----
+    const Sx = (who, text) => ({ who, text });
+    const RISE = {
+      crown: { setup: 'The Oath Vault, under the oath-stones, the same night. Torches on the swearing stair, and a line of knights kneeling on it.',
+        lines: [Sx('voss', 'Swear to the king who should have been. Not to a seal. Not to a steward. To the king.'), 'They swear. Old voices, most of them, and a few young ones trying to sound old.',
+          Sx('chaplain', 'My lord. Which king?'), Sx('voss', 'There is not one. There has not been one for a long time.'), Sx('voss', 'Then we keep the chair warm until there is.')] },
+      syndicate: { setup: 'The Second Counting-House, under the debtors\' tower. A clerk at every desk, and the scratch of pens like rain.',
+        lines: [Sx('ledger_clerk', 'Lord Dunmere. Four years behind, and his mill pledged twice over.'), Sx('crane', 'He will side with us. Mark him.'),
+          Sx('ledger_clerk', 'The Lady of Applecourt. Paid to the penny.'), Sx('crane', 'Then she will side with the realm. Call in her brother\'s debts instead.'),
+          'By dawn the letters are on the roads, to half the lords in the realm. Each one is very polite, and each one names a sum.'] },
+      synod: { setup: 'The Sealed Scriptorium. It was shut when the Synod fell, and the lamps have been burning ever since.',
+        lines: ['Archon Ilvane walks along the forbidden shelves, unlocking each one with the same small key.', Sx('ilvane', 'The realm can have its laws back when the Ward is safe. I will hand them over myself.'),
+          Sx('adept', 'Archon. When will the Ward be safe?'), 'Ilvane does not answer. She unlocks the next shelf.'] },
+      broken_banner: { setup: 'The Last Camp, in the barrow-cuts, where the Banner hid once before.',
+        lines: ['Old Standard drives a pole into the frozen ground and ties a strip of the old colours to it with his own hands.', 'Riders come in out of the night, one at a time. Some of them swore to the new realm. A few are still wearing its badge.',
+          Sx('last_rider', 'You said you would never do this twice.'), Sx('old_standard', 'I lied.')] } };
+    const END = {
+      crown: { setup: 'The Oath Vault. The last of the Old Oath are on their knees, and their swords are on the floor.',
+        foiled: [Sx('voss', 'I would have done it properly, at least.'), Sx('voss', 'Tell them I kept my oath. That was always the trouble.')],
+        crushed: ['Up on the stones, the Old Oath\'s colours are burning. The realm\'s soldiers come down the stair with ropes.', Sx('voss', 'No need for those. I can walk.'), 'He walks out between them, and does not look back at the stair.'] },
+      syndicate: { setup: 'The Second Counting-House. The ledgers are on the floor, and nobody is writing any more.',
+        foiled: [Sx('crane', 'Every lord on those pages still owes what he owes. All you have done is take away who he owes it to.'), Sx('crane', 'Someone will pick the books up. It might as well be you.')],
+        crushed: ['The realm\'s soldiers come in and start carrying the ledgers out by the armful.', Sx('crane', 'Careful with those. They are worth more than the building.'), 'Crane lets them take her arm, and then her pen.'] },
+      synod: { setup: 'The Sealed Scriptorium. Half the lamps have gone out.',
+        foiled: [Sx('ilvane', 'I was going to give it all back. I want you to know that.'), Sx('ilvane', 'Somebody still has to feed the Ward. Find out who, before you need to.')],
+        crushed: ['The realm\'s soldiers are pulling books off the forbidden shelves.', Sx('ilvane', 'Not those. Please. Burn the rest if you must, but not those.'), 'Nobody listens. She sits down on the floor among the pages.'] },
+      broken_banner: { setup: 'The Last Camp. The fires are going out, one by one.',
+        foiled: [Sx('old_standard', 'Eighteen years I kept them out of the field. Then one bad winter.'), Sx('old_standard', 'Do not hang the young ones. They followed me. That is all they did wrong.')],
+        crushed: ['The old colours are burning on their pole. The realm\'s soldiers stand round the fire and watch.', Sx('old_standard', 'Let it burn. It was only ever cloth.'), 'He holds out his wrists for the rope.'] } };
+    const watchOpt = [{ id: 'on', label: 'Go on', go: () => ({}) }];
+    Object.keys(RISE).forEach(f => {
+      C.MOVES.push({ id: 'plot_rising_' + f, who: f === 'crown' ? 'voss' : f === 'syndicate' ? 'crane' : f === 'synod' ? 'ilvane' : 'old_standard', at: null, watch: true,
+        trip: st => { const p = plot(st); return !!(p && p.main === f && p.risen && !p.ended); }, setup: RISE[f].setup, lines: RISE[f].lines, options: watchOpt });
+      C.MOVES.push({ id: 'plot_end_' + f, who: f === 'crown' ? 'voss' : f === 'syndicate' ? 'crane' : f === 'synod' ? 'ilvane' : 'old_standard', at: null, watch: true,
+        trip: st => { const p = plot(st); return !!(p && p.main === f && p.ended); }, setup: END[f].setup, lines: END[f].foiled,
+        view: st => { const p = plot(st); return p && p.how === 'crushed' ? END[f].crushed : END[f].foiled; }, options: watchOpt });
+    });
+    C.PLOT_SCENES = { rising: Object.keys(RISE).map(f => 'plot_rising_' + f), end: Object.keys(END).map(f => 'plot_end_' + f) };
 
     // ---- the beats ----
     const fvOf = st => C.unionFlavour(st) || {}, fk = st => { const u = C.union(st); return u ? u.flavour : null; };
+    // spoken lines (design/cinematics.md, 5c): the realm's officer speaks the charges, the ruler the last core scene
+    const S_ = (who, text) => ({ who, text }), unq = t => String(t).replace(/^"|"$/g, '');
+    const said = (lines, more) => Object.assign({ lines, text: C.lineStrings ? C.lineStrings(lines, true).join(' ') : lines.map(l => l.text || l).join(' ') }, more || {});
+    const off = st => (C.realmOfficer ? C.realmOfficer(st) : 'herald'), rk = st => (C.rulerSpeaker ? C.rulerSpeaker(st) : 'herald');
     const CORE = [
       { r: 1, setup: 'Your first charge comes with the wax on its seal still soft.',
-        lines: { crown: '"The court wants the roads kept and the oaths kept. Some of the old houses have not sworn yet, and some of them never will."',
-          syndicate: '"The Concord wants the markets open and the books balanced. Somebody is moving money that is in no book at all. Follow it."',
-          synod: '"The Ascendancy wants every spell written down. Somebody is keeping spells that are not. Find out who."',
-          broken_banner: '"We fought for this. Now we have to keep it. The ones we beat have not forgotten, and they have friends in the villages."',
-          hearthwatch: '"The Commonwealth wants the fighting over. The ones who lost do not. Keep your eyes open, and your door too."' },
-        view: st => ['"Welcome to the ' + fvOf(st).name + '. Most of the realm is glad of the peace. Not all of it."', null, '"The losers have hardliners, and the hardliners have cellars. Every board in the realm will pay for news of them."'],
-        options: [{ id: 'ask', label: 'Ask where to start', go: st => { S.serve(st, ID, 10, { reason: 'took the first charge' }); return { text: '"Taverns. Drunk men talk about their grievances. Sober men talk about their plans. Listen for the sober ones."' }; } },
-          { id: 'peace', label: 'Say you will keep the peace, not hunt your neighbours', hint: 'Fair words. The court wanted keener ones.', go: st => { C.deed(st, ID, 'light', 1, { tag: 'mercy' }); return { text: '"Keep it, then. Just don\'t be surprised when it bites."' }; } }] },
+        lines: { crown: 'The court wants the roads kept and the oaths kept. Some of the old houses have not sworn yet, and some of them never will.',
+          syndicate: 'The Concord wants the markets open and the books balanced. Somebody is moving money that is in no book at all. Follow it.',
+          synod: 'The Ascendancy wants every spell written down. Somebody is keeping spells that are not. Find out who.',
+          broken_banner: 'We fought for this. Now we have to keep it. The ones we beat have not forgotten, and they have friends in the villages.',
+          hearthwatch: 'The Commonwealth wants the fighting over. The ones who lost do not. Keep your eyes open, and your door too.' },
+        view: st => [S_(off(st), 'Welcome to the ' + fvOf(st).name + '. Most of the realm is glad of the peace. Not all of it.'), 'spoken', S_(off(st), 'The losers have hardliners, and the hardliners have cellars. Every board in the realm will pay for news of them.')],
+        options: [{ id: 'ask', label: 'Ask where to start', go: st => { S.serve(st, ID, 10, { reason: 'took the first charge' }); return said([S_(off(st), 'Taverns. Drunk men talk about their grievances. Sober men talk about their plans. Listen for the sober ones.')]); } },
+          { id: 'peace', label: 'Say you will keep the peace, not hunt your neighbours', hint: 'Fair words. The court wanted keener ones.', go: st => { C.deed(st, ID, 'light', 1, { tag: 'mercy' }); return said([S_(off(st), 'Keep it, then. Just do not be surprised when it bites.')]); } }] },
       { r: 2, setup: 'Someone you once knew from the old days is waiting by the well, with a bundle under one arm: an old banner, folded small.',
         lines: { crown: 'The Throne\'s law says every old banner goes on the fire.', syndicate: 'The Concord pays a copper for every old banner handed in, and asks no questions.', synod: 'The Ascendancy wants every old banner written down, then burned.',
           broken_banner: 'The Banner Realm burned its own colours the day it won. It expects everyone else to do the same.', hearthwatch: 'The Commonwealth asked for the old banners to be given up. It never said what happens if they are not.' },
-        view: st => ['"They are burning the old colours in the square. I can\'t burn this one. My brother died under it."', '"Let me keep it. I won\'t fly it. I just won\'t burn it."', null],
-        options: [{ id: 'burn', label: 'Take it to the fire yourself', hint: 'The law, kept. Your old friend will not forgive it soon.', go: st => { S.serve(st, ID, 25, { reason: 'burned an old banner' }); C.deed(st, ID, 'gray', 1, { tag: 'law' }); return { text: 'It burns quickly. Old cloth always does.' }; } },
-          { id: 'keep', label: 'Let them keep it', hint: 'A kindness. If the court hears of it, it will not be pleased.', go: st => { C.deed(st, ID, 'light', 2, { tag: 'mercy' }); gw(st, 2, 'let an old banner be'); return { text: '"Thank you." The bundle goes back under the arm, and stays there.' }; } },
-          { id: 'report', label: 'Report them', hint: 'The court will reward it. Everyone at the well will know who did it.', go: st => { S.serve(st, ID, 35, { reason: 'reported an old banner' }); C.deed(st, ID, 'dark', 2, { public: true, tag: 'cruelty' }); return { text: 'The wardens come at dusk. The well is very quiet after that.' }; } }] },
+        view: st => [null, S_('old_friend', 'They are burning the old colours in the square. I can\'t burn this one. My brother died under it.'), S_('old_friend', 'Let me keep it. I won\'t fly it. I just won\'t burn it.')],
+        options: [{ id: 'burn', label: 'Take it to the fire yourself', hint: 'The law, kept. Your old friend will not forgive it soon.', go: st => { S.serve(st, ID, 25, { reason: 'burned an old banner' }); C.deed(st, ID, 'gray', 1, { tag: 'law' }); return said(['It burns quickly. Old cloth always does.']); } },
+          { id: 'keep', label: 'Let them keep it', hint: 'A kindness. If the court hears of it, it will not be pleased.', go: st => { C.deed(st, ID, 'light', 2, { tag: 'mercy' }); gw(st, 2, 'let an old banner be'); return said([S_('old_friend', 'Thank you.'), 'The bundle goes back under the arm, and stays there.']); } },
+          { id: 'report', label: 'Report them', hint: 'The court will reward it. Everyone at the well will know who did it.', go: st => { S.serve(st, ID, 35, { reason: 'reported an old banner' }); C.deed(st, ID, 'dark', 2, { public: true, tag: 'cruelty' }); return said(['The wardens come at dusk. The well is very quiet after that.']); } }] },
       { r: 3, setup: 'The realm is sending its first envoy beyond the human lands, and the court wants a face it can trust riding beside it.',
         lines: { crown: 'An oath-scroll for the Ironbound Holds, sealed with the Throne\'s new seal. The dwarves are said to read every word twice.',
           syndicate: 'A trade mission to the Gilded Anvil, with a price list and a better one hidden under it.',
           synod: 'A warning for the elves: the wards along the border are failing, and the Ascendancy wants them to hear it first.',
           broken_banner: 'A raid on the orc border, the Banner\'s way of saying hello. The court calls it an envoy, with a straight face.',
           hearthwatch: 'A plea to the Mire-Born for peace, carried by a cart of bread and a very nervous clerk.' },
-        view: st => [null, '"What they think of this realm, they will think of you. Try to be worth it."'],
-        options: [{ id: 'plain', label: 'Speak plainly for the realm', hint: 'Honest. The court will like the result more than the method.', go: st => { S.serve(st, ID, 30, { reason: 'rode with the first envoy' }); C.deed(st, ID, 'light', 1, { tag: 'honesty' }); return { text: 'They do not like everything you say. They believe all of it.' }; } },
-          { id: 'flatter', label: 'Say what they want to hear', hint: 'Smooth. Some of it will come back to the realm later.', go: st => { S.serve(st, ID, 30, { reason: 'rode with the first envoy' }); C.deed(st, ID, 'gray', 1, { tag: 'deceit' }); return { text: 'They smile a great deal. You wonder how much of it is meant.' }; } },
-          { id: 'watch', label: 'Say little and watch the envoy', go: st => { S.serve(st, ID, 20, { reason: 'rode with the first envoy' }); return { text: 'You learn more about the realm\'s envoy than about the people you visited.' }; } }] },
+        view: st => [null, S_(off(st), 'What they think of this realm, they will think of you. Try to be worth it.')],
+        options: [{ id: 'plain', label: 'Speak plainly for the realm', hint: 'Honest. The court will like the result more than the method.', go: st => { S.serve(st, ID, 30, { reason: 'rode with the first envoy' }); C.deed(st, ID, 'light', 1, { tag: 'honesty' }); return said(['They do not like everything you say. They believe all of it.']); } },
+          { id: 'flatter', label: 'Say what they want to hear', hint: 'Smooth. Some of it will come back to the realm later.', go: st => { S.serve(st, ID, 30, { reason: 'rode with the first envoy' }); C.deed(st, ID, 'gray', 1, { tag: 'deceit' }); return said(['They smile a great deal. You wonder how much of it is meant.']); } },
+          { id: 'watch', label: 'Say little and watch the envoy', go: st => { S.serve(st, ID, 20, { reason: 'rode with the first envoy' }); return said(['You learn more about the realm\'s envoy than about the people you visited.']); } }] },
       { r: 4, setup: 'You are called to a small room with one window. On the table is a map, and on the map a stain is spreading from the north.',
-        lines: { crown: '"The Throne will hold if its oaths hold. Will yours?"', syndicate: '"Markets close when people are afraid. We cannot afford afraid."', synod: '"The Ward will not hold for ever. We have known that longer than anyone."',
-          broken_banner: '"We have run from worse. We would rather not run again."', hearthwatch: '"Whoever comes through the door, we feed them first and ask questions after. That is the whole of it."' },
-        view: st => { const u = C.union(st); return ['"The Calamity is moving again," says ' + (u ? u.ruler : 'the ruler') + '. "Every land will feel it. The question is whether this realm holds together when it does."', null]; },
-        options: [{ id: 'hold', label: '"Hold the realm together, whatever it costs."', hint: 'The court will lean on you for it.', go: st => { S.serve(st, ID, 40, { reason: 'counselled the ruler' }); C.deed(st, ID, 'gray', 1, { tag: 'law' }); return { text: '"Whatever it costs," the ruler repeats, and writes something down.' }; } },
-          { id: 'open', label: '"Open the gates to whoever runs from it."', hint: 'Mercy. Not everyone at court will thank you.', go: st => { S.serve(st, ID, 20, { reason: 'counselled the ruler' }); C.deed(st, ID, 'light', 2, { tag: 'mercy' }); gw(st, 3, 'spoke for the refugees'); return { text: 'The ruler looks at the map for a long time. "Then we will need more bread."' }; } },
-          { id: 'wall', label: '"Arm the borders, and let the others fend for themselves."', hint: 'Hard. The court will like it more than the villages will.', go: st => { S.serve(st, ID, 40, { reason: 'counselled the ruler' }); C.deed(st, ID, 'dark', 1, { tag: 'cruelty' }); return { text: '"Hard counsel," says the ruler. "Hard times."' }; } }] }
+        lines: { crown: 'The Throne will hold if its oaths hold. Will yours?', syndicate: 'Markets close when people are afraid. We cannot afford afraid.', synod: 'The Ward will not hold for ever. We have known that longer than anyone.',
+          broken_banner: 'We have run from worse. We would rather not run again.', hearthwatch: 'Whoever comes through the door, we feed them first and ask questions after. That is the whole of it.' },
+        view: st => [S_(rk(st), 'The Calamity is moving again. Every land will feel it. The question is whether this realm holds together when it does.'), 'spoken'],
+        options: [{ id: 'hold', label: '"Hold the realm together, whatever it costs."', hint: 'The court will lean on you for it.', go: st => { S.serve(st, ID, 40, { reason: 'counselled the ruler' }); C.deed(st, ID, 'gray', 1, { tag: 'law' }); return said([S_(rk(st), 'Whatever it costs.'), 'A pen scratches. Something is written down.']); } },
+          { id: 'open', label: '"Open the gates to whoever runs from it."', hint: 'Mercy. Not everyone at court will thank you.', go: st => { S.serve(st, ID, 20, { reason: 'counselled the ruler' }); C.deed(st, ID, 'light', 2, { tag: 'mercy' }); gw(st, 3, 'spoke for the refugees'); return said(['A long look at the map.', S_(rk(st), 'Then we will need more bread.')]); } },
+          { id: 'wall', label: '"Arm the borders, and let the others fend for themselves."', hint: 'Hard. The court will like it more than the villages will.', go: st => { S.serve(st, ID, 40, { reason: 'counselled the ruler' }); C.deed(st, ID, 'dark', 1, { tag: 'cruelty' }); return said([S_(rk(st), 'Hard counsel. Hard times.')]); } }] }
     ];
     const CORE_MOVES = CORE.map(b => { const m = { id: 'realm_core_' + b.r, who: 'herald', at: null,
       trip: st => !!C.union(st) && realmRank(st) >= b.r,
-      setup: b.setup, lines: [], view: st => b.view(st).map(x => x === null ? (b.lines[fk(st)] || '') : x).filter(Boolean), options: b.options }; C.MOVES.push(m); return m; });
+      setup: b.setup, lines: [], view: st => { const v = b.view(st), t = b.lines[fk(st)] || ''; return v.map((x, i) => x === null ? t : x === 'spoken' ? (t ? S_((v[i - 1] && v[i - 1].who) || rk(st), t) : '') : x).filter(Boolean); }, options: b.options }; C.MOVES.push(m); return m; });
 
     const serveGo = (n, why, deed, text, extra) => st => { if (n) S.serve(st, ID, n, { reason: why }); if (deed) C.deed(st, ID, deed[0], deed[1], { tag: deed[2], public: !!deed[3] }); if (extra) extra(st); return { text }; };
     const FLAVOUR = {

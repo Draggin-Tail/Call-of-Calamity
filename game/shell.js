@@ -1627,7 +1627,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         const hurt = C.hearthMotionCost(ST);
         return [h('p', { text: 'If you ask, the council will vote for war on the Hearthwatch. The chapels would be fair game for your orders, and the Hearthstone Priory last of all.' }),
           h('p', { class: 'dim', text: 'Mother Agathe will not forgive it: you would lose all your goodwill with the Hearthwatch.' + (hurt.length ? ' Those who value mercy will think much less of you: the ' + hurt.map(fname).join(' and the ') + '.' : '') + ' If the Priory falls, the Hearthwatch is gone for good.' }),
-          btn('Ask for war', () => { const r = C.hearthMotion(ST); closeSheet(); autosave(); render(); toast(r.ok ? r.text : r.reason, !r.ok); }, 'full bad'), h('div', { style: 'height:6px' }), btn('Not now', closeSheet, 'full')];
+          btn('Ask for war', () => { const r = C.hearthMotion(ST); if (r.ok && C.checkMoves) C.checkMoves(ST, ST.world.location); closeSheet(); autosave(); render(); toast(r.ok ? r.text : r.reason, !r.ok); }, 'full bad'), h('div', { style: 'height:6px' }), btn('Not now', closeSheet, 'full')];
       }), 'full')));
     return out.length ? out : null;
   }

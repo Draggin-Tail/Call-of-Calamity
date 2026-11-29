@@ -152,6 +152,29 @@
     };
     C.refuges = st => K.refuges.filter(R => C.NODES[R.id] && st.world.flags && st.world.flags['reveal_' + R.id]).map(R => R.id);
 
+    // ---- the vote and the last lamp: watch-only scenes (design/cinematics.md, 5c). The vote plays in your council's hall after the
+    // motion; the last lamp is a cutaway at the Priory after the Hearthwatch falls. One option, 'on'. ----
+    const Sx = (who, text) => ({ who, text }), watchOpt = [{ id: 'on', label: 'Go on', go: () => ({}) }];
+    const LEADER = { crown: 'voss', syndicate: 'crane', synod: 'ilvane', broken_banner: 'old_standard' };
+    C.MOVES.push({ id: 'hearth_vote', who: 'councillor', at: null, watch: true,
+      trip: st => !!CS(st).hearth && !CS(st).fell && day(st) - CS(st).hearth.day <= 1,   // right after the motion, not on an old save
+      setup: 'The council, behind closed doors. Your motion is on the table: war on the Hearthwatch.', lines: [],
+      view: st => { const f = (CS(st).hearth || {}).faction, L = LEADER[f] || (C.rulerSpeaker ? C.rulerSpeaker(st) : 'herald');
+        return [Sx(L, 'You have heard the motion. The Hearthwatch shelters the people this council has named. It feeds our enemies, and calls it charity.'),
+          Sx('councillor', 'They fed my mother, the winter the mill burned. They never asked whose side she was on.'),
+          Sx(L, 'Noted. Hands.'), 'The hands go up, one after another. The councillor\'s stays down. It is not enough.', Sx(L, 'Carried.'),
+          'Someone at the window says the lamps are still lit at the chapel doors. Nobody answers.']; },
+      options: watchOpt });
+    C.MOVES.push({ id: 'hearth_fall', who: 'teodor', at: null, watch: true,
+      trip: st => !!CS(st).fell && day(st) - CS(st).fell.day <= 7,
+      setup: 'Hearthstone Priory, the night it falls.', lines: [],
+      view: st => { const by = (CS(st).fell || {}).by;
+        return ['The door gives on the third blow. Soldiers' + (by ? ' of the ' + fname(by) : '') + ' come in with their swords out, and find a plain room: a table, and one candle in the window.',
+          'Brother Teodor is sitting at the table, alone.', Sx('soldier', 'Where are they?'), Sx('teodor', 'Gone. All of them, hours ago. You will not find them.'),
+          Sx('teodor', 'Search, by all means. Mind the step by the door; it is loose.'), 'He gets up, takes the candle from the window, and walks out between them with it. Nobody stops him.',
+          'That night, in a mill loft, a shepherd\'s hut, a cask cellar and a quiet room, four candles are lit.']; },
+      options: watchOpt });
+
     C.validateConquest = function () {
       const p = [];
       Object.entries(K.gear).forEach(([f, id]) => { if (!D.gear[id] || !D.gear[id].unique) p.push('conquest: no unique ' + id + ' for ' + f); });

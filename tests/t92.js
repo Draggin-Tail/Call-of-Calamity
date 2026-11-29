@@ -54,7 +54,7 @@ ok('five flavours, six crowning Moot outcomes', Object.keys(U.flavours).length =
   // the opening scene and the oath
   st.world.location = 'crown_keep';
   let b = C.checkMoves(st, 'crown_keep'), guard = 0; while (b && b.id !== 'union_opening' && guard++ < 6) { C.chooseMove(st, b.options[0].id); b = C.checkMoves(st, 'crown_keep'); }
-  ok('the opening scene comes, names the realm and its motto, and offers the oath', !!b && b.id === 'union_opening' && b.lines.join(' ').includes('Restored Throne') && b.lines.join(' ').includes('One road, one law') && b.options.some(o => o.id === 'swear'));
+  ok('the opening scene comes, names the realm and its motto, and offers the oath', !!b && b.id === 'union_opening' && C.lineStrings(b.lines).join(' ').includes('Restored Throne') && C.lineStrings(b.lines).join(' ').includes('One road, one law') && b.options.some(o => o.id === 'swear'));
   ok('the scene tells the player their old title went with their faction', b.lines.some(l => /old title went with the Royalist Crown/.test(l)));
   ok('the oath is also offered in person at Crown Keep', C.offers(st).some(o => o.faction === 'realm' && o.at === 'crown_keep' && o.kind === 'join'));
   C.chooseMove(st, 'swear');

@@ -9,29 +9,42 @@ const INDUCT = { crown: 'fq_induct_crown', syndicate: 'fq_induct_syndicate', syn
 const seen = (st, d) => { const M = st.world.moves || (st.world.moves = { crossed: {}, fired: {}, cancelled: {}, pending: null }); C.MEETINGS.meet.forEach(id => { M.fired[id] = d === undefined ? -1 : d; }); };
 const HALL = { crown: 'crown_keep', syndicate: 'river_cities', synod: 'voldun', broken_banner: 'outlaws_rest', hearthwatch: 'hearthstone_priory' };
 
-for (const id of Object.keys(C.SCENES)) {
-  const sc = C.SCENES[id], st = fresh(), m = D.maps[sc.map];
-  ok(id + ': its map exists', !!m);
-  if (sc.map.startsWith('scn_')) ok(id + ': its map is a scene map, kept out of fights and skirmishes', !!m.scene && !m.place && !m.placeOf && !m.pool);
-  const s = C.sceneScript(st, id); ok(id + ': builds a script', !!s && s.steps.length > 3);
+// 5c scenes need a save that has a realm, a plot or a war on the Hearthwatch; each variant is checked (one per realm flavour, plotter or place)
+const FLAV = ['crown', 'syndicate', 'synod', 'broken_banner', 'hearthwatch'];
+const realm = (f, at) => st => { C.unify(st, f === 'hearthwatch' ? { how: 'moot', flavour: f } : { how: 'war', winner: f, flavour: f }); st.world.location = at || 'crown_keep'; };
+const plotted = (f, how) => st => { C.unify(st, { how: 'war', winner: 'crown', flavour: 'crown' }); st.world.plot = Object.assign(st.world.plot || {}, { main: f, cells: (st.world.plot || {}).cells || [], risen: 1, ended: how ? 2 : undefined, how }); };
+const PREP = { union_opening: FLAV.map(f => realm(f)).concat(FLAV.map(f => realm(f, 'millstream'))) };
+for (let r = 1; r <= 4; r++) PREP['realm_core_' + r] = FLAV.map(f => realm(f));
+['crown', 'syndicate', 'synod', 'broken_banner', 'aldermere'].forEach(f => { PREP['plot_reveal_' + f] = [plotted(f), plotted('crown')]; });
+['crown', 'syndicate', 'synod', 'broken_banner'].forEach(f => { PREP['plot_rising_' + f] = [plotted(f)]; PREP['plot_end_' + f] = [plotted(f, 'foiled'), plotted(f, 'crushed')]; });
+PREP.hearth_vote = ['crown', 'syndicate', 'synod', 'broken_banner'].map(f => st => { realm(f)(st); st.world.conquest = { hearth: { day: st.world.day || 0, by: f, faction: f } }; })
+  .concat([st => { realm('hearthwatch')(st); st.world.conquest = { hearth: { day: 0, by: 'x', faction: 'x' } }; }]);
+PREP.hearth_fall = ['crown', 'synod'].map(f => st => { realm(f)(st); st.world.conquest = { hearth: { day: 0, by: f, faction: f }, fell: { day: 1, by: f } }; });
+const variants = []; for (const id of Object.keys(C.SCENES)) (PREP[id] || [null]).forEach((p, i) => variants.push([id, p, i]));
+for (const [id0, prep, vi] of variants) {
+  const sc = C.SCENES[id0], st = fresh(); if (prep) prep(st);
+  const id = id0, mapId = typeof sc.map === 'function' ? sc.map(st) : sc.map, m = D.maps[mapId], tag = vi ? id + '#' + vi : id;
+  ok(tag + ': its map exists', !!m);
+  if (mapId.startsWith('scn_')) ok(tag + ': its map is a scene map, kept out of fights and skirmishes', !!m.scene && !m.place && !m.placeOf && !m.pool);
+  const s = C.sceneScript(st, id); ok(tag + ': builds a script', !!s && s.steps.length > 3);
   if (!s) continue;
   const ids = new Set(s.cast.map(c => c.id)), bad = s.steps.filter(x => { const who = x.say || x.walk || x.face || x.enter || x.exit || x.emote || x.focus; return who && !ids.has(who); });
-  ok(id + ': every step names someone on stage', !bad.length, JSON.stringify(bad.slice(0, 2)));
-  ok(id + ': nobody stands on a blocked tile or on top of anyone', (() => { const R = new Set((m.rocks || []).map(r => r + '')), P = m.props || {}, seen = new Set(); return s.cast.every(c => { const k = c.at + ''; const free = !R.has(k) && P[k] !== 'h' && !seen.has(k); if (!c.off) seen.add(k); return free; }); })());
+  ok(tag + ': every step names someone on stage', !bad.length, JSON.stringify(bad.slice(0, 2)));
+  ok(tag + ': nobody stands on a blocked tile or on top of anyone', (() => { const R = new Set((m.rocks || []).map(r => r + '')), P = m.props || {}, seen = new Set(); return s.cast.every(c => { const k = c.at + ''; const free = !R.has(k) && P[k] !== 'h' && !seen.has(k); if (!c.off) seen.add(k); return free; }); })());
   if (!sc.move) continue;
-  const mv = C.MOVES.find(x => x.id === id); ok(id + ': is a beat', !!mv);
+  const mv = C.MOVES.find(x => x.id === id); ok(tag + ': is a beat', !!mv);
   const lines = mv.view ? mv.view(st) : mv.lines;   // a beat may build its lines from the save
-  const raw = sc.steps, refs = raw.filter(x => x.line !== undefined || x.ask !== undefined).map(x => x.line !== undefined ? x.line : x.ask);
-  ok(id + ': every line and the question resolve to the beat\'s lines', refs.every(n => lines[n] !== undefined), refs.join());
-  ok(id + ': every line of the beat is used once', lines.every((l, n) => refs.filter(r => r === n).length === 1));
+  const raw = typeof sc.steps === 'function' ? sc.steps(st, { lines, setup: mv.setup, options: mv.options }) : sc.steps, refs = raw.filter(x => x.line !== undefined || x.ask !== undefined).map(x => x.line !== undefined ? x.line : x.ask);
+  ok(tag + ': every line and the question resolve to the beat\'s lines', refs.every(n => lines[n] !== undefined), refs.join());
+  ok(tag + ': every line of the beat is used once', lines.every((l, n) => refs.filter(r => r === n).length === 1));
   const sp = lines.filter(l => l && typeof l === 'object');
-  ok(id + ': every speaker is known and on stage', sp.every(l => C.SPEAKERS[l.who] && ids.has(l.who)), sp.map(l => l.who).join());
+  ok(tag + ': every speaker is known and on stage', sp.every(l => C.SPEAKERS[l.who] && ids.has(l.who)), sp.map(l => l.who).join());
   const ch = s.steps.find(x => x.choose);
-  if (sc.watch) ok(id + ': a watch scene asks nothing, and its beat has the one quiet option', !ch && s.watch && mv.watch && mv.options.length === 1 && mv.options[0].id === 'on');
-  else ok(id + ': the choice is the beat\'s own, asked by its speaker', ch && ch.choose.map(o => o.id).join() === mv.options.filter(o => !o.if || o.if(st)).map(o => o.id).join() && ids.has(ch.who));
-  ok(id + ': the sheet shows speech as Name: "text", full name first', (() => { const t = C.lineStrings(lines), first = sp[0]; const i = lines.indexOf(first); return t[i] === C.SPEAKERS[first.who].full + ': "' + first.text + '"' && t.every(x => typeof x === 'string'); })());
+  if (sc.watch) ok(tag + ': a watch scene asks nothing, and its beat has the one quiet option', !ch && s.watch && mv.watch && mv.options.length === 1 && mv.options[0].id === 'on');
+  else ok(tag + ': the choice is the beat\'s own, asked by its speaker', ch && ch.choose.map(o => o.id).join() === mv.options.filter(o => !o.if || o.if(st)).map(o => o.id).join() && (ch.who ? ids.has(ch.who) : typeof lines[lines.length - 1] === 'string'));   // a question after narration is asked by nobody
+  ok(tag + ': the sheet shows speech as Name: "text", full name first', (() => { const t = C.lineStrings(lines), first = sp[0]; const i = lines.indexOf(first); return t[i] === C.SPEAKERS[first.who].full + ': "' + first.text + '"' && t.every(x => typeof x === 'string'); })());
   const words = [mv.setup].concat(lines.map(l => l.text || l)).join(' ');
-  ok(id + ': no numbers or lean labels in the words', !/\d|\b(gray|light path|dark path|lean)\b/i.test(words), words.match(/\d+|\b(gray|light path|dark path|lean)\b/i));
+  ok(tag + ': no numbers or lean labels in the words', !/\d|\b(gray|light path|dark path|lean)\b/i.test(words), words.match(/\d+|\b(gray|light path|dark path|lean)\b/i));
 }
 
 // choosing an oath: the beat's options give spoken lines back, and the induction still does its work

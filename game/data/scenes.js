@@ -54,13 +54,40 @@
     eldest: { full: 'The eldest Partner', short: 'The eldest', title: 'The eldest Partner' },
     mother: { full: 'The girl\'s mother', short: 'The mother', title: 'The mother' },
     first_jailer: { full: 'The First Jailer', short: 'The First Jailer', title: 'The First Jailer' },
-    bandit_leader: { full: 'The band\'s leader', short: 'The leader', title: 'Band leader' }
+    bandit_leader: { full: 'The band\'s leader', short: 'The leader', title: 'Band leader' },
+    // the realm, its plotters and the Hearthwatch's end (5c)
+    herald: { full: 'The herald', short: 'The herald', title: 'Herald' },
+    ruler: { full: 'The ruler', short: 'The ruler', title: 'The ruler' },
+    prisoner: { full: 'The prisoner', short: 'The prisoner', title: 'Prisoner' },
+    old_friend: { full: 'Your old friend', short: 'Your friend', title: 'An old friend' },
+    chaplain: { full: 'The chaplain', short: 'The chaplain', title: 'Chaplain of the Old Oath' },
+    ledger_clerk: { full: 'The clerk', short: 'The clerk', title: 'Ledger clerk' },
+    adept: { full: 'An adept', short: 'The adept', title: 'Inner Circle adept' },
+    last_rider: { full: 'A rider', short: 'The rider', title: 'A rider' },
+    councillor: { full: 'A councillor', short: 'The councillor', title: 'A councillor' },
+    soldier: { full: 'A soldier', short: 'The soldier', title: 'A soldier' },
+    osric_king: { full: 'King Osric', short: 'Osric', title: 'King Osric' },
+    wil_king: { full: 'King Wil', short: 'Wil', title: 'King Wil' },
+    queen: { full: 'Queen Corisande', short: 'Corisande', title: 'Queen Corisande' }
   };
   // a beat's lines as the sheet shows them: narration as it is, speech as Name: "text" (short names only when `short`)
   C.lineStrings = function (lines, short) {
     const seen = {};
     return (lines || []).map(l => { if (!l || typeof l === 'string') return l; const n = C.SPEAKERS[l.who], name = !n ? l.who : short || seen[l.who] ? n.short : n.full; seen[l.who] = 1; return name + ': "' + l.text + '"'; });
   };
+
+  // who speaks for the united realm: its ruler (by name), and the officer who hands out its charges (by flavour)
+  C.rulerSpeaker = function (st) {
+    const u = C.union && C.union(st), r = (u && u.ruler) || '';
+    return /Harrow|Steward/.test(r) ? 'harrow' : /Osric/.test(r) ? 'osric_king' : /Corisande/.test(r) ? 'queen' : /Wil/.test(r) ? 'wil_king' : /Archon/.test(r) ? 'ilvane'
+      : /Old Standard/.test(r) ? 'old_standard' : /Partners/.test(r) ? 'eldest' : 'ruler';
+  };
+  C.realmOfficer = function (st) { const u = C.union && C.union(st); return ({ crown: 'harte', syndicate: 'marsh', synod: 'vell', broken_banner: 'rook', hearthwatch: 'teodor' })[u && u.flavour] || 'herald'; };
+  const RCLASS = { harrow: 'enchanter', osric_king: 'warlord', queen: 'cleric', wil_king: 'squire', ilvane: 'wizard', old_standard: 'warlord', eldest: 'cleric', ruler: 'paladin',
+    harte: 'warrior', marsh: 'rogue', vell: 'wizard', rook: 'archer', teodor: 'monk', herald: 'squire', voss: 'paladin', crane: 'enchanter' };
+  // a beat's lines in order, the last one asked (for scenes whose line count depends on the save)
+  const flow = (beat, ask) => [{ setup: true }].concat((beat ? beat.lines : []).map((l, i, a) => ask && i === a.length - 1 ? { ask: i } : { line: i }));
+  C.sceneFlow = flow;
 
   // ---- scene maps: small rooms and yards for indoor scenes, in the battle-map format (they pass tests/tmaps.js) ----
   // Rows of characters: '0'-'8' ground at that height, 'H' a stone wall (def.wall high), 'K' a desk or counter (a crate a level high),
@@ -362,6 +389,20 @@
            '0t00000000t0'],
     P: line(10, 0, 3).concat(line(11, 2, 5)), E: line(10, 8, 11).concat(line(9, 8, 11)) });
 
+  // A cellar where a plotters' cell met: straw, barrels, one lamp
+  room('scn_cellar', { name: 'A cellar', theme: 'crypt', pave: true, wall: 4,
+    rows: ['HHHHHHHHHH',
+           'Hb0000f0bH',
+           'H00000000H',
+           'H00000000H',
+           'Hb0000000H',
+           'H00000000H',
+           'H00000000H',
+           'H0000000bH',
+           'H00000000H',
+           'H00000000H'],
+    P: line(8, 1, 4).concat(line(9, 1, 4)), E: line(8, 5, 8).concat(line(9, 5, 8)) });
+
   // ---- the scenes ----
   const party3 = (a, b, c) => [{ party: 0, at: a }, { party: 1, at: b }, { party: 2, at: c }];
   const who = (id, primary, at, face, extra) => Object.assign({ id, name: (C.SPEAKERS[id] || {}).title || id, primary, team: 'E', at, face }, extra || {});
@@ -609,8 +650,88 @@
     hw_graves: { move: true, map: 'scn_abbey_graves', place: 'Whitestone Abbey', time: 'Night',
       cast: party3([5, 10], [4, 11], [6, 11]).concat([who('agathe', 'cleric', [5, 9], 'up')]),
       steps: [{ setup: true }, { walk: 'agathe', to: [6, 5], wait: false }, { wait: 300 }, { walk: 'p0', to: [5, 6], wait: false }, { walk: 'p1', to: [4, 7], wait: false }, { walk: 'p2', to: [6, 7] },
-        { face: 'agathe', to: 'up' }, { face: 'p0', to: 'agathe' }, { line: 0 }, { line: 1 }, { face: 'agathe', to: 'p0' }, { ask: 2 }] }
+        { face: 'agathe', to: 'up' }, { face: 'p0', to: 'agathe' }, { line: 0 }, { line: 1 }, { face: 'agathe', to: 'p0' }, { ask: 2 }] },
+
+    // ===== The united realm, its plotters, and the Hearthwatch's end (5c) =====
+    // The union opening: in the keep yard if you are at Crown Keep, else in a town square as the riders bring the news.
+    union_opening: { move: true, map: st => st.world.location === 'crown_keep' ? 'scn_keep_yard' : 'pl_town_a', place: st => ((C.NODES || {})[st.world.location] || {}).name || 'On the road', time: 'Morning',
+      cast: st => st.world.location === 'crown_keep'
+        ? party3([2, 10], [3, 10], [2, 11]).concat([who('herald', 'squire', [5, 3], 'down'), extra('c1', 'Townsman', 'acolyte', [4, 6], 'up'), extra('c2', 'Townswoman', 'scout', [6, 6], 'up'), extra('c3', 'Soldier', 'sentinel', [5, 7], 'up'),
+          extra('c4', 'Townsman', 'squire', [7, 7], 'up'), extra('c5', 'Townswoman', 'acolyte', [3, 7], 'up'), extra('c6', 'Soldier', 'sentinel', [4, 8], 'up')])
+        : party3([7, 9], [6, 10], [6, 8]).concat([who('herald', 'squire', [9, 0], 'down', { off: true }), extra('c1', 'Townsman', 'acolyte', [10, 10], 'up'), extra('c2', 'Townswoman', 'scout', [10, 11], 'up')]),
+      steps: (st, beat) => st.world.location === 'crown_keep'
+        ? [{ face: 'p0', to: 'herald' }, { face: 'p1', to: 'herald' }, { face: 'p2', to: 'herald' }].concat(flow(beat, true))
+        : [{ face: 'p0', to: 'up' }, { setup: true }, { enter: 'herald', from: [9, 0], at: [8, 9] }, { face: 'herald', to: 'p0' }, { face: 'p0', to: 'herald' }].concat(flow(beat, true).slice(1)) },
+    // the realm's core scenes, ranks one to four: the officer of your realm's flavour speaks the charges; the ruler the last
+    realm_core_1: { move: true, map: 'scn_keep_yard', place: 'Crown Keep', time: 'Morning',
+      cast: st => party3([5, 6], [4, 7], [6, 7]).concat([who(C.realmOfficer(st), RCLASS[C.realmOfficer(st)] || 'squire', [5, 4], 'down'), extra('g1', 'Guard', 'sentinel', [3, 3], 'down'), extra('g2', 'Guard', 'sentinel', [9, 4], 'left')]),
+      steps: (st, beat) => [{ face: 'p0', to: 'up' }, { face: 'p1', to: 'up' }, { face: 'p2', to: 'up' }].concat(flow(beat, true)) },
+    realm_core_2: { move: true, map: 'pl_town_a', place: st => ((C.NODES || {})[st.world.location] || {}).name || 'On the road', time: 'Evening',
+      cast: party3([7, 9], [6, 10], [6, 8]).concat([who('old_friend', 'scout', [10, 8], 'left')]),
+      steps: (st, beat) => [{ setup: true }, { walk: 'old_friend', to: [8, 9] }, { face: 'old_friend', to: 'p0' }, { face: 'p0', to: 'old_friend' }].concat(flow(beat, true).slice(1)) },
+    realm_core_3: { move: true, map: 'scn_keep_yard', place: 'Crown Keep', time: 'Dawn',
+      cast: st => party3([5, 7], [4, 8], [6, 8]).concat([who(C.realmOfficer(st), RCLASS[C.realmOfficer(st)] || 'squire', [5, 5], 'down'), extra('e1', 'Envoy', 'bard', [7, 5], 'left'), extra('e2', 'Envoy\'s guard', 'sentinel', [8, 6], 'left'), extra('e3', 'Clerk', 'apprentice', [8, 5], 'left')]),
+      steps: (st, beat) => [{ face: 'p0', to: 'up' }, { face: 'p1', to: 'up' }, { face: 'p2', to: 'up' }].concat(flow(beat, true)) },
+    realm_core_4: { move: true, map: 'scn_steward_room', place: 'Crown Keep', time: 'Night',
+      cast: st => party3([4, 5], [3, 6], [5, 6]).concat([who(C.rulerSpeaker(st), RCLASS[C.rulerSpeaker(st)] || 'paladin', [4, 2], 'down')]),
+      steps: (st, beat) => [{ face: 'p0', to: 'up' }, { face: 'p1', to: 'up' }, { face: 'p2', to: 'up' }].concat(flow(beat, true)) },
+    // the rising (a cutaway: you are not there) and the end of the plot (on the stronghold's last floor)
+    plot_rising_crown: { move: true, watch: true, map: 'scn_tithe_door', place: 'The Oath Vault', time: 'Night',
+      cast: [who('voss', 'paladin', [5, 2], 'down'), who('chaplain', 'cleric', [6, 3], 'left'), extra('k1', 'Oathsworn Knight', 'warrior', [3, 5], 'up'), extra('k2', 'Oathsworn Knight', 'warrior', [4, 6], 'up'), extra('k3', 'Oathsworn Knight', 'warrior', [5, 6], 'up'), extra('k4', 'Sworn Squire', 'squire', [6, 6], 'up'), extra('k5', 'Loyal Bowman', 'archer', [5, 7], 'up')],
+      steps: (st, beat) => flow(beat, false) },
+    plot_rising_syndicate: { move: true, watch: true, map: 'scn_counting_floor', place: 'The Second Counting-House', time: 'Night',
+      cast: [who('crane', 'enchanter', [5, 5], 'down'), who('ledger_clerk', 'apprentice', [4, 7], 'up'), extra('k1', 'Clerk', 'apprentice', [1, 5], 'up'), extra('k2', 'Clerk', 'apprentice', [7, 5], 'up'), extra('k3', 'Ledger Knife', 'rogue', [10, 3], 'left')],
+      steps: (st, beat) => flow(beat, false) },
+    plot_rising_synod: { move: true, watch: true, map: 'scn_inner_circle', place: 'The Sealed Scriptorium', time: 'Night',
+      cast: [who('ilvane', 'wizard', [3, 2], 'right'), who('adept', 'wizard', [6, 8], 'up'), extra('a2', 'Adept', 'enchanter', [5, 9], 'up'), extra('a3', 'Ward-Breaker', 'enchanter', [7, 9], 'up')],
+      steps: (st, beat) => [{ setup: true }, { line: 0 }, { walk: 'ilvane', to: [8, 2] }, { face: 'ilvane', to: 'down' }].concat(flow(beat, false).slice(2)) },
+    plot_rising_broken_banner: { move: true, watch: true, map: 'scn_rest_fire', place: 'The Last Camp', time: 'Night',
+      cast: [who('old_standard', 'warlord', [6, 5], 'down'), who('last_rider', 'warrior', [6, 10], 'up', { off: true }), extra('r2', 'Rider', 'scout', [4, 10], 'up', { off: true }), extra('r3', 'Rider', 'archer', [8, 10], 'up', { off: true })],
+      steps: (st, beat) => [{ setup: true }, { line: 0 }, { enter: 'r2', from: [4, 11], at: [4, 8], wait: false }, { enter: 'r3', from: [8, 11], at: [8, 8], wait: false }, { enter: 'last_rider', from: [6, 11], at: [6, 8] }, { line: 1 }, { face: 'old_standard', to: 'last_rider' }].concat(flow(beat, false).slice(3)) },
+    plot_end_crown: { move: true, watch: true, map: 'scn_tithe_door', place: 'The Oath Vault', time: 'Night',
+      cast: party3([4, 6], [3, 7], [5, 7]).concat([who('voss', 'paladin', [5, 3], 'down'), extra('k1', 'Oathsworn Knight', 'warrior', [3, 3], 'down'), extra('k2', 'Oathsworn Knight', 'warrior', [7, 3], 'down'),
+        who('soldier', 'sentinel', [4, 9], 'up', { off: true }), extra('s2', 'Soldier', 'sentinel', [5, 9], 'up', { off: true })]),
+      steps: (st, beat) => endSteps(st, beat, 'voss', [[4,9],[4,8],[5,9],[5,8]]) },
+    plot_end_syndicate: { move: true, watch: true, map: 'scn_counting_floor', place: 'The Second Counting-House', time: 'Night',
+      cast: party3([5, 7], [4, 8], [6, 8]).concat([who('crane', 'enchanter', [5, 5], 'down'), extra('k1', 'Clerk', 'apprentice', [7, 5], 'down'),
+        who('soldier', 'sentinel', [0, 10], 'up', { off: true }), extra('s2', 'Soldier', 'sentinel', [1, 10], 'up', { off: true })]),
+      steps: (st, beat) => endSteps(st, beat, 'crane', [[0,10],[2,9],[1,10],[3,9]]) },
+    plot_end_synod: { move: true, watch: true, map: 'scn_inner_circle', place: 'The Sealed Scriptorium', time: 'Night',
+      cast: party3([5, 7], [4, 9], [6, 9]).concat([who('ilvane', 'wizard', [5, 5], 'down'),
+        who('soldier', 'sentinel', [5, 11], 'up', { off: true }), extra('s2', 'Soldier', 'sentinel', [4, 11], 'up', { off: true })]),
+      steps: (st, beat) => endSteps(st, beat, 'ilvane', [[5,11],[5,10],[4,11],[4,10]]) },
+    plot_end_broken_banner: { move: true, watch: true, map: 'scn_rest_fire', place: 'The Last Camp', time: 'Dawn',
+      cast: party3([6, 8], [5, 9], [7, 9]).concat([who('old_standard', 'warlord', [6, 5], 'down'), extra('r1', 'Last Rider', 'warrior', [4, 4], 'down'),
+        who('soldier', 'sentinel', [3, 10], 'up', { off: true }), extra('s2', 'Soldier', 'sentinel', [8, 10], 'up', { off: true })]),
+      steps: (st, beat) => endSteps(st, beat, 'old_standard', [[3,10],[4,8],[8,10],[8,8]]) },
+    // the plot reveals: the last of a cell, on their knees in a cellar
+    // (one scene per plotter; see the loop after this table)
+    // the vote against the Hearthwatch, in your council's hall
+    hearth_vote: { move: true, watch: true, map: 'scn_long_table', place: st => ((C.NODES || {})[st.world.location] || {}).name || 'On the road', time: 'Night',
+      cast: st => { const f = ((st.world.conquest || {}).hearth || {}).faction, L = ({ crown: 'voss', syndicate: 'crane', synod: 'ilvane', broken_banner: 'old_standard' })[f] || C.rulerSpeaker(st);
+        return party3([10, 3], [8, 5], [9, 6]).concat([who(L, RCLASS[L] || 'paladin', [1, 3], 'right'), who('councillor', 'cleric', [5, 2], 'down'),
+          extra('q1', 'Councillor', 'enchanter', [3, 2], 'down'), extra('q2', 'Councillor', 'paladin', [4, 2], 'down'), extra('q3', 'Councillor', 'bard', [6, 2], 'down'), extra('q4', 'Councillor', 'warrior', [7, 2], 'down'),
+          extra('q5', 'Councillor', 'apprentice', [4, 4], 'up'), extra('q6', 'Councillor', 'acolyte', [6, 4], 'up'), extra('win', 'Clerk', 'apprentice', [10, 9], 'up')]); },
+      steps: (st, beat) => [{ face: 'p0', to: 'left' }, { setup: true }, { line: 0 }, { line: 1 }, { line: 2 }, { line: 3 }, { emote: 'councillor', mark: '…' }, { line: 4 }, { face: 'win', to: 'down' }, { line: 5 }] },
+    // the last lamp: a cutaway at the Priory the night it falls
+    hearth_fall: { move: true, watch: true, map: 'scn_priory', place: 'Hearthstone Priory', time: 'Night',
+      cast: [who('teodor', 'monk', [3, 3], 'down'), who('soldier', 'warrior', [4, 9], 'up', { off: true }), extra('s2', 'Soldier', 'sentinel', [3, 9], 'up', { off: true }), extra('s3', 'Soldier', 'archer', [5, 9], 'up', { off: true })],
+      steps: [{ setup: true }, { enter: 'soldier', from: [4, 9], at: [4, 6], wait: false }, { wait: 200 }, { enter: 's2', from: [3, 9], at: [2, 6], wait: false }, { wait: 200 }, { enter: 's3', from: [5, 9], at: [6, 6] },
+        { line: 0 }, { focus: 'teodor' }, { line: 1 }, { line: 2 }, { line: 3 }, { line: 4 }, { walk: 'teodor', to: [4, 2] }, { face: 'teodor', to: 'up' }, { line: 5 }, { exit: 'teodor', to: [4, 9] }, { line: 6 }] }
   };
+  // the end of the plot: if it was crushed (three lines), the realm's soldiers come in first
+  function endSteps(st, beat, leader, d) {
+    const crushed = !!(beat && beat.lines.length === 3);
+    return [{ face: 'p0', to: leader }, { face: 'p1', to: leader }, { face: 'p2', to: leader }, { setup: true }]
+      .concat(crushed ? [{ enter: 'soldier', from: d[0], at: d[1], wait: false }, { wait: 250 }, { enter: 's2', from: d[2], at: d[3] }, { face: 'soldier', to: leader }, { face: 's2', to: leader }] : [])
+      .concat(flow(beat, false).slice(1));
+  }
+  // the plot reveals: the last of a cell, on their knees in a cellar, with two of the realm's wardens behind them
+  ['crown', 'syndicate', 'synod', 'broken_banner', 'aldermere'].forEach(f => {
+    C.SCENES['plot_reveal_' + f] = { move: true, map: 'scn_cellar', place: st => ((C.NODES || {})[st.world.location] || {}).name || 'A cellar', time: 'Night',
+      cast: party3([4, 5], [3, 6], [5, 6]).concat([who('prisoner', 'rogue', [4, 3], 'down'), extra('w1', 'Warden', 'sentinel', [3, 2], 'down'), extra('w2', 'Warden', 'sentinel', [5, 2], 'down')]),
+      steps: [{ face: 'p0', to: 'prisoner' }, { face: 'p1', to: 'prisoner' }, { face: 'p2', to: 'prisoner' }, { setup: true }, { line: 0 }, { emote: 'prisoner', mark: '!' }, { ask: 1 }] };
+  });
 
   // A scene's beat: the pending Move if it is this one (its options already filtered and hinted), else the Move as written.
   function beatFor(st, id) {
@@ -632,13 +753,13 @@
 
   // The script for a scene id, with the party filled in, or null (then the caller shows the old sheet).
   C.sceneScript = function (st, id) {
-    const sc = C.SCENES[id]; if (!sc || !window.GAME_DATA.maps[sc.map]) return null;
+    const sc = C.SCENES[id], map = sc && (typeof sc.map === 'function' ? sc.map(st) : sc.map); if (!sc || !window.GAME_DATA.maps[map]) return null;
     const beat = sc.move ? beatFor(st, id) : null; if (sc.move && (!beat || !beat.options.length)) return null;
     const party = (st.party && st.party.length ? st.party : st.roster.map(u => u.id)).map(pid => st.roster.find(u => u.id === pid)).filter(Boolean);
-    const cast = []; sc.cast.forEach(c => { if (c.party === undefined) { cast.push(Object.assign({}, c)); return; } const u = party[c.party]; if (u) cast.push(Object.assign({ id: 'p' + c.party, name: u.name, race: u.race, primary: u.primary, team: 'P' }, c)); });
+    const cast = []; (typeof sc.cast === 'function' ? sc.cast(st) : sc.cast).forEach(c => { if (c.party === undefined) { cast.push(Object.assign({}, c)); return; } const u = party[c.party]; if (u) cast.push(Object.assign({ id: 'p' + c.party, name: u.name, race: u.race, primary: u.primary, team: 'P' }, c)); });
     const ids = new Set(cast.map(c => c.id)), stepsIn0 = typeof sc.steps === 'function' ? sc.steps(st, beat) : sc.steps, stepsIn = beat ? fromBeat(stepsIn0, beat, ids) : stepsIn0;
     const steps = stepsIn.filter(s => { const who = s.say || s.walk || s.face || s.enter || s.exit || s.emote || s.focus; return !who || typeof who !== 'string' || ids.has(who) || s.narrate !== undefined; });   // a missing party member just isn't in the scene
     const st0 = steps.map(s => s.face && typeof s.to === 'string' && /^p\d$/.test(s.to) && !ids.has(s.to) ? Object.assign({}, s, { to: 'down' }) : s);   // facing a missing party member: face the near side instead
-    return { id, map: sc.map, place: typeof sc.place === 'function' ? sc.place(st) : sc.place, time: sc.time, zoom: sc.zoom, watch: !!sc.watch, cast, steps: st0 };
+    return { id, map, place: typeof sc.place === 'function' ? sc.place(st) : sc.place, time: sc.time, zoom: sc.zoom, watch: !!sc.watch, cast, steps: st0 };
   };
 })();

@@ -227,11 +227,12 @@
       const lead = u.how === 'moot'
         ? (at ? 'The great hall of Crown Keep is packed to the rafters. The crown goes on to a noise like a storm breaking.' : 'Riders come through with the news from Crown Keep: the crown is on, and the bells have not stopped since.')
         : (at ? 'The last enemy banner is burned in the courtyard of Crown Keep, and a new one goes up the pole.' : 'Riders come through with the news: the last of the old powers has fallen, and the human lands answer to one rule now.');
-      const lines = [lead, R + ' rules from Crown Keep, and the realm takes a new name: ' + fv.name + '. Its motto is painted on every gate by nightfall: "' + fv.motto + '"'];
+      const S_ = (who, text) => ({ who, text });
+      const lines = [lead, S_('herald', 'Hear this! ' + R + ' rules from Crown Keep, and from this day the realm is the ' + fv.name + '.'), 'By nightfall the motto is painted on every gate: "' + fv.motto + '"'];
       if (u.posts.length) lines.push(u.posts.join(' '));
       if (u.hearthSeat) lines.push(U.hearthSeat);
       if (u.former) lines.push('Your old title went with the ' + fname(u.former.faction) + '. The new court remembers your name, though.');
-      lines.push(S.canJoin(st, ID).ok ? 'A herald finds you in the crowd. The new realm has a place for you, if you will swear to it.' : 'Nobody asks you to swear to anything yet. The new realm is still learning who its friends are.');
+      lines.push(S.canJoin(st, ID).ok ? S_('herald', 'You there. The new realm has a place for you, if you will swear to it.') : 'Nobody asks you to swear to anything yet. The new realm is still learning who its friends are.');
       return lines; };
     C.MOVES.push({ id: 'union_opening', who: 'herald', at: null,
       trip: st => { const u = union(st); return !!u && !u.seen; },
