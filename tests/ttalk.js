@@ -15,7 +15,8 @@ ok('the talk data checks pass', C.validateTalk().length === 0, C.validateTalk().
 ok('the other data checks still pass', C.validate().length === 0 && C.validateTaverns().length === 0 && C.validateRegulars().length === 0);
 { const L = Object.values(C.LORE).filter(talkOf), fs = new Set(L.map(e => e.faction));
   ok('talk covers the five human factions and no others', fs.size === 5 && ['crown', 'syndicate', 'synod', 'broken_banner', 'hearthwatch'].every(f => fs.has(f)), [...fs].join());
-  ok('each has ideals, leader lines and stories', ['crown', 'syndicate', 'synod', 'broken_banner', 'hearthwatch'].every(f => ['ideal', 'figure', 'story'].every(k => L.some(e => e.faction === f && e.kind === k))));
+  ok('each has ideals, customs, rivals\' views, leader and officer lines and stories', ['crown', 'syndicate', 'synod', 'broken_banner', 'hearthwatch'].every(f => ['ideal', 'custom', 'view', 'figure', 'story'].every(k => L.some(e => e.faction === f && e.kind === k))));
+  ok('25 lines per faction', ['crown', 'syndicate', 'synod', 'broken_banner', 'hearthwatch'].every(f => L.filter(e => e.faction === f).length === 25));
   ok('stories are good and bad, true and false, and every false one says what is really so', L.filter(e => e.truth === false).every(e => e.falseText) && L.some(e => e.truth === true) && L.some(e => e.truth === false));
   ok('every rumour can be settled by a visit to a real place', L.filter(e => e.truth !== undefined).every(e => e.follow && C.NODES[e.follow.visit] && !C.NODES[e.follow.visit].hidden));
   ok('no talk line shows a number for stakes or a raw id', L.every(e => !/_[a-z]/.test(e.text))); }
@@ -41,11 +42,16 @@ ok('north and south', C.talkDir('crown_keep', 'deepdelve') === 'north' && C.talk
   ok('a faction with no places gets no where-line', C.talkWhere(st, 'crown_keep', 'cabal') === null); }
 
 // ---- the visit ----
-{ const st = fresh(); let n = 0, n40 = 0, kinds = {}, facs = new Set(); for (let d = 2; d < 202; d++) { const r = visit(st, 'rivermeet', d); if (r.talk) { n++; if (d < 42) n40++; kinds[r.talk.kind] = 1; facs.add(r.talk.faction); } }
+{ const st = fresh(); let n = 0, n40 = 0, late = 0, kinds = {}, facs = new Set(), subs = {}; for (let d = 2; d < 702; d++) { const r = visit(st, 'rivermeet', d); if (r.talk) { n++; if (d < 42) n40++; if (d >= 600) late++; kinds[r.talk.kind] = 1; if (r.talk.sub) subs[r.talk.sub] = 1; if (r.talk.faction) facs.add(r.talk.faction); } }
   ok('talk comes on most visits while there is something new to say', n40 >= 18 && n40 <= 36, n40);
-  ok('...and dries up at one tavern once everything is said', n < 80, n);
-  ok('all four kinds come up', ['where', 'leader', 'ideal', 'story'].every(k => kinds[k]), JSON.stringify(kinds));
+  ok('...and dries up at one tavern once everything is said', late < 10, late);
+  ok('every kind comes up', ['where', 'leader', 'ideal', 'story', 'custom', 'view', 'hearsay'].every(k => kinds[k]), JSON.stringify(kinds));
+  ok('general rumours of all three kinds come up', subs.local && subs.abroad && subs.tale, JSON.stringify(subs));
   ok('only human factions are talked about', [...facs].every(f => C.TALK.factions.includes(f)), [...facs].join());
+  const heard = Object.keys(st.world.tvGen.heard).map(id => C.HEARSAY.find(e => e.id === id));
+  ok('local gossip only from the tavern\'s own area', heard.filter(e => e.kind === 'local').every(e => e.area === 'crownlands'), heard.filter(e => e.kind === 'local' && e.area !== 'crownlands').map(e => e.id).join());
+  ok('no general rumour is heard twice', n <= 125 + C.HEARSAY.filter(e => e.kind !== 'local' || e.area === 'crownlands').length + 10);
+  ok('general rumours go in no dossier', ['crown', 'syndicate', 'synod', 'broken_banner', 'hearthwatch'].every(f => C.dossier(st, f).every(e => !/^hs_/.test(e.id))));
   ok('every line in the talk data was heard in time', Object.values(C.LORE).filter(talkOf).every(e => C.knows(st, e.id)));
   ok('the same place gives no repeat where-line', (st.world.tvTalk.where.crown || []).length <= 1); }
 { const a = fresh(), b = fresh(); const ra = visit(a, 'rivermeet', 5), rb = visit(b, 'rivermeet', 5);
@@ -72,6 +78,21 @@ ok('north and south', C.talkDir('crown_keep', 'deepdelve') === 'north' && C.talk
 { const st = fresh(); C.learn(st, 'tk_c_l4', 'Heard'); st.world.tvKnown = { rivermeet: 7 };
   let settled = null; for (let d = 2; d < 40 && !settled; d++) { const r = visit(st, 'rivermeet', d); if (r.keeper && r.keeper.settled && r.keeper.settled.id === 'tk_c_l4') settled = r.keeper.settled; }
   ok('a keeper who knows you settles talk about the local owner', settled && settled.truth === false && C.rumourState(st, 'tk_c_l4') === 'false', JSON.stringify(settled)); }
+
+// ---- general rumours ----
+{ ok('about a hundred general rumours', C.HEARSAY.length >= 100, C.HEARSAY.length);
+  ok('local gossip for each human area', ['crownlands', 'free_marches', 'river_cities', 'voldun'].every(a => C.HEARSAY.filter(e => e.area === a).length >= 15));
+  ok('some name a place and are false, some true, each with a note', C.HEARSAY.some(e => e.visit && e.truth === false) && C.HEARSAY.some(e => e.visit && e.truth === true) && C.HEARSAY.filter(e => e.visit).every(e => e.note));
+  const st = fresh(); ok('a rumour about the place you are drinking in is not told there', C.hearsayAt(st, 'duskwater_mill').every(e => e.visit !== 'duskwater_mill') && C.hearsayAt(st, 'rivermeet').some(e => e.visit === 'duskwater_mill'));
+  ok('abroad talk about this very land is not told in it', C.hearsayAt(st, 'deepdelve').every(e => !(e.kind === 'abroad' && e.visit && C.NODES[e.visit].region === C.NODES.deepdelve.region)));
+  st.world.tvGen = { heard: { hs_cl1: 3, hs_cl3: 3 }, noted: {} }; C.takeLoreNews(st);
+  C.lore(st, 'visit:duskwater_mill'); let news = C.takeLoreNews(st);
+  ok('arriving where a false rumour pointed gives a short note on how it really is', news[0] && news[0].kind === 'hearsay' && news[0].truth === false && /turns the right way/.test(news[0].text), JSON.stringify(news));
+  C.lore(st, 'visit:duskwater_mill'); ok('...only the first time', !C.takeLoreNews(st).some(x => x.kind === 'hearsay'));
+  C.lore(st, 'visit:old_milestone'); news = C.takeLoreNews(st); ok('a true one gets its note too', news.some(x => x.kind === 'hearsay' && x.truth === true));
+  C.lore(st, 'visit:wheatvale'); ok('no note for a rumour you never heard', !C.takeLoreNews(st).some(x => x.kind === 'hearsay'));
+  const st2 = fresh(); st2.world.tvGen = { heard: { hs_cl1: 3, bogus: 1, hs_cl2: 'x' }, noted: { nope: 1 }, notes: ['hs_cl1', 'zz'] };
+  const g = S.repair(JSON.parse(JSON.stringify(st2))).state.world.tvGen; ok('repair drops unknown rumours and bad values', g.heard.hs_cl1 === 3 && !g.heard.bogus && !g.heard.hs_cl2 && !g.noted.nope && g.notes.length === 1, JSON.stringify(g)); }
 
 // ---- the world ----
 { const st = fresh(); st.world.fallen = { broken_banner: { day: 1 } };

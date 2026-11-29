@@ -45,7 +45,7 @@ ok('a keeper job is paid on the scaled gold rule', C.JOBS.kp_crown_keep.reward.g
   ok('a regular has a false whisper about the owner settled', r.keeper.settled && r.keeper.settled.truth === false && C.rumourState(st, 's_succ_r2') === 'false', JSON.stringify(r.keeper.settled));
   C.learn(st, 's_succ_r1', 'test'); const r2 = visit(st, 'crown_keep');
   ok('...and a true one confirmed', r2.keeper.settled && r2.keeper.settled.truth === true && C.rumourState(st, 's_succ_r1') === 'confirmed');
-  const r3 = visit(st, 'crown_keep'); ok('...one at a time, and only while there is one to settle', !r3.keeper.settled); }
+  const r3 = visit(st, 'crown_keep'); ok('...one at a time, and only while there is one to settle', !r3.keeper.settled || (C.LORE[r3.keeper.settled.id] || {}).talk, JSON.stringify(r3.keeper.settled)); } // since phase C the keeper also settles tavern talk heard on these visits
 { const st = fresh('crown_keep', 5); C.learn(st, 's_succ_r2', 'test'); st.world.day = 6; st.world.tvKnown = { crown_keep: 6 };
   ok('a known face gets no whisper settled', !C.tavernVisit(st, 'crown_keep').keeper.settled); }
 { const st = fresh('rivermeet', 5); C.learn(st, 's_hand_r2', 'test'); st.world.day = 6; st.world.tvKnown = { rivermeet: 9 };

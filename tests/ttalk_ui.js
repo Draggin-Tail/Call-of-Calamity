@@ -23,5 +23,16 @@ ok('the story is in the save\'s dossier',!!f,f);
 await p.evaluate(f=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();const w=C.talkWhere(s,'crown_keep',f);(s.world.tvTalk=s.world.tvTalk||{where:{}}).where[f]=[{day:s.world.day,at:'crown_keep',text:w}];GAME_SHELL.render();GAME_SHELL.factionSheet(f)},f);await p.waitForTimeout(300);
 t=await sheet();ok('the dossier has "Where they are", as heard',/Where they are/i.test(t)&&/Heard at Crown Keep/.test(t),t.slice(0,1500));
 ok('...and "Stories told" with a rumour tag',/Stories told/i.test(t)&&/Rumour · unverified/i.test(t),t.slice(0,1500));
+// a general rumour: a card with the speaker but no faction, and nothing in the dossier
+const day2=await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();s.inventory.gold=500;s.world.location='crown_keep';
+  for(let d=s.world.day+1;d<s.world.day+300;d++){const c=JSON.parse(JSON.stringify(s));c.world.day=d;const r=C.tavernVisit(c,'crown_keep');if(r.talk&&r.talk.kind==='hearsay')return d;}return 0});
+ok('a day with a general rumour was found',day2>0,day2);
+await p.evaluate(d=>{const s=GAME_SHELL.state();s.world.day=d;GAME_SHELL.render();GAME_SHELL.nodeSheet('crown_keep')},day2);await p.waitForTimeout(300);
+await click(/Sit down for a cup/);await p.waitForTimeout(300);
+const gen=await p.evaluate(()=>{const s=GAME_SHELL.state(),id=Object.keys(s.world.tvGen.heard)[0];return GAME_CAMPAIGN.HEARSAY.find(e=>e.id===id).text});
+t=await sheet();ok('the general rumour shows in the scene, with no faction named and no dossier note',t.includes(gen.slice(0,30))&&!new RegExp('talking about[^|]*\\| \u201c'+gen.slice(0,10)).test(t),t.slice(0,900));
+// customs in the dossier
+await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();C.learn(s,'tk_c_c1','Heard at Crown Keep');GAME_SHELL.render();GAME_SHELL.factionSheet('crown')});await p.waitForTimeout(300);
+t=await sheet();ok('the dossier has a Customs section',/Customs/i.test(t)&&/salute the empty throne/.test(t),t.slice(0,1500));
 ok('no page errors',errs.length===0,errs.join(' | '));
 console.log(fails?fails+' FAILED':'ALL PASS');await b.close();})();
