@@ -38,6 +38,9 @@ for (const [id0, prep, vi] of variants) {
   const ids = new Set(s.cast.map(c => c.id)), bad = s.steps.filter(x => { const who = x.say || x.walk || x.face || x.enter || x.exit || x.emote || x.focus; return who && !ids.has(who); });
   ok(tag + ': every step names someone on stage', !bad.length, JSON.stringify(bad.slice(0, 2)));
   ok(tag + ': nobody stands on a blocked tile or on top of anyone', (() => { const R = new Set((m.rocks || []).map(r => r + '')), P = m.props || {}, seen = new Set(); return s.cast.every(c => { const k = c.at + ''; const free = !R.has(k) && P[k] !== 'h' && !seen.has(k); if (!c.off) seen.add(k); return free; }); })());
+  ok(tag + ': every walk, entrance and exit ends on an open tile', (() => { const R = new Set((m.rocks || []).map(r => r + '')), P = m.props || {}, H = m.heights.length, W = m.heights[0].length;
+    const free = xy => !xy || (xy[0] >= 0 && xy[1] >= 0 && xy[0] < W && xy[1] < H && !R.has(xy + '') && P[xy + ''] !== 'h');
+    return s.steps.every(x => (!x.walk || free(x.to)) && (!x.enter || (free(x.at) && free(x.from))) && (!x.exit || free(x.to))); })());
   if (!sc.move) continue;
   const mv = C.MOVES.find(x => x.id === id); ok(tag + ': is a beat', !!mv);
   const lines = mv.view ? mv.view(st) : mv.lines;   // a beat may build its lines from the save
