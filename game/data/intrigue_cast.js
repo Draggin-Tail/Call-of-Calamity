@@ -217,13 +217,13 @@
   }
   // ---- the engine ----
   const mv = st => st.world.moves || (st.world.moves = { crossed: {}, fired: {}, cancelled: {}, pending: null });
-  function noteCrossed(st) { const M = mv(st); for (const m of C.MOVES) if (!M.fired[m.id] && !M.cancelled[m.id] && M.crossed[m.id] === undefined && m.trip(st)) M.crossed[m.id] = day(st); }
-  function cancel(st, id) { const M = mv(st); if (!M.fired[id]) M.cancelled[id] = day(st); if (M.pending === id) M.pending = null; }
+  function noteCrossed(st) { const M = mv(st); for (const m of C.MOVES) if (M.fired[m.id] === undefined && !M.cancelled[m.id] && M.crossed[m.id] === undefined && m.trip(st)) M.crossed[m.id] = day(st); }
+  function cancel(st, id) { const M = mv(st); if (M.fired[id] === undefined) M.cancelled[id] = day(st); if (M.pending === id) M.pending = null; }
   C.checkMoves = function (st, at) {
     const M = mv(st); at = at || st.world.location;
     noteCrossed(st);
     if (M.pending) return C.moveBeat(st);
-    const due = C.MOVES.filter(m => M.crossed[m.id] !== undefined && !M.fired[m.id] && !M.cancelled[m.id] && (!m.at || m.at === at) && m.trip(st)).sort((a, b) => (!!b.urgent - !!a.urgent) || M.crossed[a.id] - M.crossed[b.id]);   // urgent Moves (a broken pledge) jump the queue
+    const due = C.MOVES.filter(m => M.crossed[m.id] !== undefined && M.fired[m.id] === undefined && !M.cancelled[m.id] && (!m.at || m.at === at) && m.trip(st)).sort((a, b) => (!!b.urgent - !!a.urgent) || M.crossed[a.id] - M.crossed[b.id]);   // urgent Moves (a broken pledge) jump the queue
     if (!due.length) return null; M.pending = due[0].id; return C.moveBeat(st);
   };
   C.moveBeat = function (st) {
@@ -242,11 +242,11 @@
   // Arriving still opens the first one by itself; these are what the place's own sheet lists, so you never have to leave and come back.
   C.movesHere = function (st, at) {
     const M = mv(st); at = at || st.world.location; noteCrossed(st);
-    return C.MOVES.filter(m => m.at === at && (M.pending === m.id || (M.crossed[m.id] !== undefined && !M.fired[m.id] && !M.cancelled[m.id] && m.trip(st)))).map(m => ({ id: m.id, who: m.who, pending: M.pending === m.id }));
+    return C.MOVES.filter(m => m.at === at && (M.pending === m.id || (M.crossed[m.id] !== undefined && M.fired[m.id] === undefined && !M.cancelled[m.id] && m.trip(st)))).map(m => ({ id: m.id, who: m.who, pending: M.pending === m.id }));
   };
   C.startMove = function (st, id) {
     const M = mv(st); if (M.pending && M.pending !== id) return C.moveBeat(st);
-    const m = byId(id); if (!m || (m.at && m.at !== st.world.location) || M.fired[id] || M.cancelled[id] || !m.trip(st)) return null;
+    const m = byId(id); if (!m || (m.at && m.at !== st.world.location) || M.fired[id] !== undefined || M.cancelled[id] || !m.trip(st)) return null;
     M.pending = id; return C.moveBeat(st);
   };
   // Breaking Osric's pledge brings his men at once.
@@ -270,7 +270,7 @@
     if (!C.leverageHeld(st, id)) return { ok: false, reason: 'You do not hold that' };
     if (id === 'lev_corisande' && fl(st).sisters_road_done) return { ok: false, reason: 'Her sister is safe. There is nothing left to use.' };
     const who = FIG[id]; let text = '';
-    if (how === 'cancel') { const M = mv(st), t = C.MOVES.find(m => m.who === who && !M.fired[m.id] && !M.cancelled[m.id]); if (!t) return { ok: false, reason: 'Nothing of theirs to stop' }; cancel(st, t.id); text = 'You make sure ' + C.LEVERAGE[id].who + ' knows what you know. It does not happen.'; }
+    if (how === 'cancel') { const M = mv(st), t = C.MOVES.find(m => m.who === who && M.fired[m.id] === undefined && !M.cancelled[m.id]); if (!t) return { ok: false, reason: 'Nothing of theirs to stop' }; cancel(st, t.id); text = 'You make sure ' + C.LEVERAGE[id].who + ' knows what you know. It does not happen.'; }
     else if (how === 'favour') text = FAVOUR[who](st);
     else return { ok: false, reason: C.mootKnown && !C.mootKnown(st) ? 'There is nothing to pressure them for yet' : 'Pressure is used at the Moot, through canvassing' };
     st.world.leverage[id].spent = how;

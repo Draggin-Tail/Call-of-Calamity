@@ -20,7 +20,30 @@
     rook: { full: 'Sergeant Mags Rook', short: 'Rook', title: 'Sergeant Rook' },
     old_standard: { full: 'Old Standard', short: 'Old Standard', title: 'Old Standard' },
     teodor: { full: 'Brother Teodor', short: 'Teodor', title: 'Brother Teodor' },
-    agathe: { full: 'Mother Agathe', short: 'Agathe', title: 'Mother Agathe' }
+    agathe: { full: 'Mother Agathe', short: 'Agathe', title: 'Mother Agathe' },
+    harrow: { full: 'Steward Edric Harrow', short: 'Harrow', title: 'Steward Harrow' },
+    thorne: { full: 'Inquisitor-Captain Brannoc Thorne', short: 'Thorne', title: 'Inquisitor-Captain Thorne' },
+    corisande: { full: 'Lady Corisande Hale', short: 'Corisande', title: 'Lady Corisande' },
+    osric: { full: 'Lord Osric of Aldermere', short: 'Osric', title: 'Lord Osric' },
+    hask: { full: 'The man in the old coat', short: 'The man', title: 'A man in an old coat' },
+    wil: { full: 'Wil Fenn', short: 'Wil', title: 'Wil Fenn' },
+    // people met in passing
+    farm_boy: { full: 'The farmer\'s boy', short: 'The boy', title: 'Farmer\'s boy' },
+    dunmere_steward: { full: 'Dunmere\'s steward', short: 'The steward', title: 'Dunmere\'s steward' },
+    ship_owner: { full: 'Master Ebb', short: 'Ebb', title: 'Master Ebb' },
+    child: { full: 'A girl', short: 'The girl', title: 'A girl' },
+    hedda: { full: 'Hedda', short: 'Hedda', title: 'Hedda' },
+    young_rider: { full: 'A young rider', short: 'The rider', title: 'A young rider' },
+    driver: { full: 'The driver', short: 'The driver', title: 'The driver' },
+    deserter: { full: 'The wounded man', short: 'The man', title: 'A wounded man' },
+    bounty_man: { full: 'The man with the warrant', short: 'The bounty man', title: 'Bounty man' },
+    synod_clerk: { full: 'The Synod clerk', short: 'The clerk', title: 'Synod clerk' },
+    headman: { full: 'The headman', short: 'The headman', title: 'Headman' },
+    patrol: { full: 'The patrol corporal', short: 'The corporal', title: 'Patrol corporal' },
+    rivermeet_sergeant: { full: 'The Rivermeet sergeant', short: 'The sergeant', title: 'The sergeant' },
+    canalgate_clerk: { full: 'The counting-house clerk', short: 'The clerk', title: 'Counting-house clerk' },
+    orchard_clerk: { full: 'The Orchard Row clerk', short: 'The clerk', title: 'Synod clerk' },
+    chapel_warden: { full: 'The chapel warden', short: 'The warden', title: 'Chapel warden' }
   };
   // a beat's lines as the sheet shows them: narration as it is, speech as Name: "text" (short names only when `short`)
   C.lineStrings = function (lines, short) {
@@ -46,12 +69,13 @@
       buildings: desks.map(t => ({ kind: 'crates', tiles: [t] })), spawns: { P: def.P, E: def.E } };
   }
   const line = (y, x0, x1) => { const o = []; for (let x = x0; x <= x1; x++) o.push([x, y]); return o; };
-  // Crown Keep: the drill yard under the Marshal's gallery (a walkway three levels up, with steps at the east end)
+  // Crown Keep: the drill yard under the Marshal's gallery (a walkway three levels up, with steps at the east end), the Marshal's chair
+  // and the seal table where Harrow sits
   room('scn_keep_yard', { name: 'The drill yard', theme: 'stone', pave: true, wall: 6,
     rows: ['HHHHHHHHHHHH',
            'H3333333333H',
-           'H0000000002H',
-           'H0f000000f1H',
+           'H0000j00002H',
+           'H0f0000KKf1H',
            'n0000000000n',
            '000000000000',
            '000000000000',
@@ -91,7 +115,7 @@
            '000000000000',
            '000000000000'],
     P: line(10, 8, 11).concat(line(11, 8, 11)), E: line(10, 0, 3).concat(line(11, 0, 3)) });
-  // Outlaw's Rest at night: the riders' fire in a clearing ringed with tents and trees
+  // Outlaw's Rest: the riders' fire in a clearing ringed with tents and trees, and a wagon by it
   room('scn_rest_fire', { name: 'The fire at Outlaw\'s Rest', theme: 'camp',
     rows: ['tt00tt00tt0t',
            't00e000e000t',
@@ -99,7 +123,7 @@
            't0000000000t',
            '000000000000',
            'e00000000000',
-           '000000f00000',
+           '000000f00c00',
            '000000000000',
            '00000000000e',
            't0e000000000',
@@ -120,10 +144,69 @@
            'H00000000H'],
     P: line(8, 2, 5).concat(line(9, 2, 5)), E: line(6, 2, 5).concat(line(7, 2, 5)) });
 
+  // Gildhaven: the green room, a long table with the Factor behind it, the door on the near side
+  room('scn_green_room', { name: 'The green room', theme: 'stone', pave: true, wall: 5,
+    rows: ['HHHHHHHHHH',
+           'H00000000H',
+           'H0n0000n0H',
+           'H00KKKK00H',
+           'H00000000H',
+           'H00000000H',
+           'H00000000H',
+           'H00000000H',
+           'H00000000H',
+           'H00000000H'],
+    P: line(8, 2, 5).concat(line(9, 2, 5)), E: line(5, 2, 5).concat(line(6, 2, 5)) });
+  // Vol'Dun: the cathedral steps, a porch three levels up, the plaza below
+  room('scn_cathedral_steps', { name: 'The cathedral steps', theme: 'ruins', wall: 6,
+    rows: ['HHHHHHHHHHHH',
+           'Hp33333333pH',
+           'H3333333333H',
+           '222222222222',
+           '111111111111',
+           'f000000000f0',
+           '000000000000',
+           '000000000000',
+           '000000000000',
+           '000000000000',
+           '000000000000',
+           '000000000000'],
+    P: line(10, 0, 3).concat(line(11, 0, 3)), E: line(10, 8, 11).concat(line(11, 8, 11)) });
+  // Millstream: the chapel, pews either side of the aisle, a soup table before the altar
+  room('scn_chapel', { name: 'The chapel', theme: 'stone', pave: true, wall: 5,
+    rows: ['HHHHHHHHHHHH',
+           'H0000a00000H',
+           'H0f0000000fH',
+           'H0000KK0000H',
+           'H0KKK00KKK0H',
+           'H0000000000H',
+           'H0KKK00KKK0H',
+           'H0000000000H',
+           'H0000000000H',
+           'H0000000000H',
+           'H0000000000H',
+           'H0000000000H'],
+    P: line(10, 1, 4).concat(line(11, 1, 4)), E: line(10, 7, 10).concat(line(11, 7, 10)) });
+  // Aldermere Hold: a drill yard below the hall steps
+  room('scn_hold_yard', { name: 'The hold yard', theme: 'stone', pave: true, wall: 6,
+    rows: ['HHHHHHHHHHHH',
+           'H2222222222H',
+           'n1111111111n',
+           '000000000000',
+           '000000000000',
+           'f0000000000f',
+           '000000000000',
+           '000000000000',
+           '000000000000',
+           '000000000000',
+           '000000000000',
+           '000000000000'],
+    P: line(10, 0, 3).concat(line(11, 0, 3)), E: line(10, 8, 11).concat(line(11, 8, 11)) });
+
   // ---- the scenes ----
   const party3 = (a, b, c) => [{ party: 0, at: a }, { party: 1, at: b }, { party: 2, at: c }];
   const who = (id, primary, at, face, extra) => Object.assign({ id, name: (C.SPEAKERS[id] || {}).title || id, primary, team: 'E', at, face }, extra || {});
-  const extra = (id, name, primary, at, face) => ({ id, name, primary, team: 'E', at, face });
+  const extra = (id, name, primary, at, face, more) => Object.assign({ id, name, primary, team: 'E', at, face }, more || {});
   C.SCENES = {
     // The human opening at Kingsway Cross: the party walks up the road and the Crown's toll-clerk steps out to count them.
     opening_human: { map: 'road_plains_b', place: 'Kingsway Cross', time: 'Morning', story: st => st.world.flags.opening,
@@ -143,9 +226,10 @@
     fq_induct_crown: { move: true, map: 'scn_keep_yard', place: 'Crown Keep', time: 'Dawn',
       cast: party3([9, 7], [8, 7], [7, 7]).concat([extra('r1', 'Recruit', 'squire', [2, 7], 'up'), extra('r2', 'Recruit', 'squire', [3, 7], 'up'), extra('r3', 'Recruit', 'squire', [4, 7], 'up'),
         extra('r4', 'Recruit', 'squire', [5, 7], 'up'), extra('r5', 'Recruit', 'squire', [6, 7], 'up'),
-        who('harte', 'warrior', [1, 6], 'right'), who('voss', 'paladin', [5, 1], 'down')]),
-      steps: [{ face: 'p0', to: 'up' }, { face: 'p1', to: 'up' }, { face: 'p2', to: 'up' }, { setup: true },
-        { walk: 'harte', to: [9, 6] }, { face: 'harte', to: 'p0' },
+        who('harte', 'warrior', [5, 5], 'down'), who('voss', 'paladin', [5, 1], 'down')]),
+      // the line faces Harte, and keeps facing him as he walks it
+      steps: [{ face: 'r1', to: 'harte' }, { face: 'r2', to: 'harte' }, { face: 'r3', to: 'harte' }, { face: 'r4', to: 'harte' }, { face: 'r5', to: 'harte' }, { face: 'p0', to: 'harte' }, { face: 'p1', to: 'harte' }, { face: 'p2', to: 'harte' }, { setup: true },
+        { walk: 'harte', to: [9, 6] }, { face: 'harte', to: 'p0' }, { face: 'r1', to: 'harte' }, { face: 'r2', to: 'harte' }, { face: 'r3', to: 'harte' }, { face: 'r4', to: 'harte' }, { face: 'r5', to: 'harte' }, { face: 'p0', to: 'harte' },
         { line: 0 }, { line: 1 }, { line: 2 }, { face: 'harte', to: 'r3' }, { line: 3 },
         { focus: 'voss' }, { line: 4 }, { face: 'harte', to: 'p0' }, { line: 5 },
         { exit: 'voss', to: [1, 1] }, { line: 6 }, { ask: 7 }] },
@@ -186,7 +270,109 @@
         { face: 'teodor', to: 'up' }, { wait: 300 },
         { line: 0 }, { face: 'teodor', to: 'p0' }, { line: 1 },
         { focus: 'agathe' }, { line: 2 }, { line: 3 }, { face: 'p0', to: 'agathe' }, { face: 'p0', to: 'teodor' },
-        { ask: 4 }] }
+        { ask: 4 }] },
+
+    // ===== First meetings: watch only (data/meetings.js). `watch` scenes end without a choice and mark the beat seen. =====
+    // Crown Keep, petition morning: the ox, the writ, and the seal.
+    meet_crown_keep: { move: true, watch: true, map: 'scn_keep_yard', place: 'Crown Keep', time: 'Morning',
+      cast: party3([5, 10], [6, 11], [4, 11]).concat([who('voss', 'paladin', [5, 3], 'down'), who('harrow', 'enchanter', [7, 2], 'down'),
+        who('farm_boy', 'squire', [5, 4], 'up'), extra('q1', 'Petitioner', 'acolyte', [5, 6], 'up'), who('dunmere_steward', 'bard', [6, 7], 'up'), extra('q2', 'Petitioner', 'scout', [5, 8], 'up'),
+        extra('q3', 'Petitioner', 'acolyte', [6, 9], 'up'), extra('g1', 'Keep guard', 'sentinel', [3, 3], 'down'), extra('g2', 'Keep guard', 'sentinel', [9, 4], 'left')]),
+      steps: [{ face: 'p0', to: 'up' }, { face: 'p1', to: 'up' }, { face: 'p2', to: 'up' }, { setup: true },
+        { focus: 'farm_boy' }, { line: 0 }, { line: 1 }, { line: 2 }, { line: 3 },
+        { focus: 'dunmere_steward' }, { line: 4 }, { walk: 'dunmere_steward', to: [6, 4] }, { face: 'dunmere_steward', to: 'voss' }, { face: 'voss', to: 'dunmere_steward' }, { line: 5 },
+        { focus: 'harrow' }, { line: 6 }, { face: 'harrow', to: 'voss' }, { line: 7 }, { line: 8 },
+        { face: 'voss', to: 'farm_boy' }, { line: 9 }, { line: 10 }, { line: 11 }, { face: 'voss', to: 'left' }, { line: 12 }, { face: 'voss', to: 'down' }, { line: 13 },
+        { exit: 'farm_boy', to: [0, 6] }] },
+    // Gildhaven, the green room: three cargoes, then every cargo.
+    meet_gildhaven: { move: true, watch: true, map: 'scn_green_room', place: 'Gildhaven', time: 'Afternoon',
+      cast: party3([4, 8], [3, 9], [5, 9]).concat([who('crane', 'enchanter', [4, 2], 'down'), who('ship_owner', 'scout', [4, 4], 'up'), extra('clerk', 'Clerk', 'apprentice', [8, 9], 'up', { off: true })]),
+      steps: [{ face: 'p0', to: 'up' }, { face: 'p1', to: 'up' }, { face: 'p2', to: 'up' }, { setup: true },
+        { line: 0 }, { line: 1 }, { line: 2 }, { line: 3 }, { line: 4 }, { line: 5 },
+        { enter: 'clerk', from: [8, 9], at: [5, 2] }, { face: 'clerk', to: 'crane' }, { line: 6 }, { exit: 'clerk', to: [8, 9] },
+        { line: 7 }, { line: 8 }, { line: 9 }, { line: 10 }, { line: 11 }] },
+    // Vol'Dun, the cathedral steps: chalk, and a bone-setter taken below.
+    meet_voldun: { move: true, watch: true, map: 'scn_cathedral_steps', place: 'Vol\'Dun', time: 'Morning',
+      cast: party3([1, 8], [2, 9], [1, 9]).concat([who('ilvane', 'wizard', [4, 4], 'down'), extra('c1', 'Child', 'acolyte', [3, 5], 'up'), who('child', 'acolyte', [4, 5], 'up'), extra('c3', 'Child', 'squire', [5, 5], 'up'),
+        who('thorne', 'inquisitor', [6, 11], 'up', { off: true }), who('hedda', 'druid', [7, 11], 'up', { off: true })]),
+      steps: [{ face: 'p0', to: 'ilvane' }, { face: 'p1', to: 'ilvane' }, { face: 'p2', to: 'ilvane' }, { setup: true },
+        { line: 0 }, { line: 1 }, { line: 2 }, { line: 3 },
+        { line: 4 }, { enter: 'thorne', from: [6, 11], at: [6, 6], wait: false }, { wait: 250 }, { enter: 'hedda', from: [7, 11], at: [7, 6] },
+        { face: 'c1', to: 'thorne' }, { face: 'child', to: 'thorne' }, { face: 'c3', to: 'thorne' }, { face: 'thorne', to: 'ilvane' },
+        { line: 5 }, { line: 6 }, { walk: 'ilvane', to: [6, 5] }, { face: 'ilvane', to: 'hedda' }, { line: 7 }, { line: 8 }, { face: 'hedda', to: 'ilvane' }, { line: 9 }, { line: 10 },
+        { exit: 'hedda', to: [11, 5], wait: false }, { wait: 300 }, { exit: 'thorne', to: [11, 4] },
+        { face: 'ilvane', to: 'up' }, { line: 11 }, { line: 12 }, { walk: 'ilvane', to: [4, 4] }, { face: 'ilvane', to: 'down' }, { face: 'child', to: 'ilvane' }, { line: 13 }] },
+    // Outlaw's Rest: a Crown wagon shared out, a third of it back where it came from.
+    meet_outlaws_rest: { move: true, watch: true, map: 'scn_rest_fire', place: 'Outlaw\'s Rest', time: 'Afternoon',
+      cast: party3([4, 8], [3, 7], [3, 9]).concat([who('old_standard', 'warlord', [6, 5], 'down'), who('young_rider', 'scout', [7, 7], 'up'), who('wil', 'squire', [10, 7], 'left'),
+        who('driver', 'acolyte', [9, 7], 'left'), extra('d1', 'Rider', 'warrior', [8, 4], 'left'), extra('d2', 'Rider', 'archer', [4, 4], 'right'), extra('d3', 'Rider', 'rogue', [8, 8], 'up')]),
+      steps: [{ face: 'p0', to: 'old_standard' }, { face: 'p1', to: 'old_standard' }, { face: 'p2', to: 'old_standard' }, { setup: true },
+        { line: 0 }, { line: 1 }, { line: 2 }, { focus: 'young_rider' }, { line: 3 }, { face: 'old_standard', to: 'young_rider' }, { line: 4 }, { line: 5 }, { line: 6 },
+        { focus: 'wil' }, { line: 7 }, { emote: 'wil', mark: '!' }, { line: 8 }, { face: 'old_standard', to: 'wil' }, { line: 9 },
+        { walk: 'wil', to: [10, 6] }, { face: 'wil', to: 'driver' }, { line: 10 }, { face: 'driver', to: 'old_standard' }, { line: 11 }, { line: 12 }, { line: 13 }] },
+    // Whitestone Abbey at night: a deserter and his hunters at the same fire.
+    meet_whitestone: { move: true, watch: true, map: 'scn_priory', place: 'Whitestone Abbey', time: 'Night',
+      cast: party3([8, 5], [8, 6], [7, 7]).concat([who('agathe', 'cleric', [3, 1], 'down'), extra('warden', 'Warden', 'monk', [5, 7], 'down'), extra('page', 'Page', 'squire', [1, 5], 'right'),
+        who('deserter', 'warrior', [4, 9], 'up', { off: true }), who('bounty_man', 'tracker', [4, 9], 'up', { off: true }), extra('b2', 'Bounty man', 'rogue', [3, 9], 'up', { off: true }), extra('b3', 'Bounty man', 'archer', [5, 9], 'up', { off: true })]),
+      steps: [{ face: 'p0', to: 'agathe' }, { face: 'p1', to: 'agathe' }, { face: 'p2', to: 'agathe' }, { setup: true },
+        { enter: 'deserter', from: [4, 9], at: [4, 6] }, { face: 'warden', to: 'deserter' }, { line: 0 }, { line: 1 },
+        { enter: 'bounty_man', from: [4, 9], at: [4, 9], wait: false }, { enter: 'b2', from: [3, 9], at: [3, 9], wait: false }, { enter: 'b3', from: [5, 9], at: [5, 9] }, { face: 'deserter', to: 'bounty_man' },
+        { line: 2 }, { line: 3 }, { focus: 'agathe' }, { line: 4 }, { line: 5 }, { walk: 'deserter', to: [3, 2], wait: false }, { line: 6 }, { line: 7 },
+        { walk: 'bounty_man', to: [6, 2], wait: false }, { wait: 200 }, { walk: 'b2', to: [6, 3], wait: false }, { wait: 200 }, { walk: 'b3', to: [7, 2] }, { face: 'bounty_man', to: 'agathe' }, { face: 'deserter', to: 'bounty_man' },
+        { line: 8 }, { line: 9 }, { line: 10 }, { wait: 400 },
+        { walk: 'page', to: [2, 2] }, { face: 'page', to: 'agathe' }, { line: 11 }, { exit: 'page', to: [8, 1] }] },
+    // Millstream chapel, market day: soup for everyone, nothing for the Synod.
+    meet_millstream: { move: true, watch: true, map: 'scn_chapel', place: 'Millstream', time: 'Midday',
+      cast: party3([1, 8], [2, 10], [1, 10]).concat([who('corisande', 'cleric', [5, 2], 'down'), extra('w1', 'Warden', 'monk', [7, 2], 'down'),
+        extra('v1', 'Villager', 'acolyte', [6, 4], 'up'), extra('v2', 'Villager', 'scout', [5, 5], 'up'), extra('v3', 'Villager', 'squire', [6, 6], 'up'), extra('v4', 'Villager', 'acolyte', [5, 7], 'up'),
+        who('synod_clerk', 'apprentice', [6, 11], 'up', { off: true })]),
+      steps: [{ face: 'p0', to: 'corisande' }, { face: 'p1', to: 'corisande' }, { face: 'p2', to: 'corisande' }, { setup: true },
+        { line: 0 }, { line: 1 }, { walk: 'v1', to: [9, 5], wait: false }, { enter: 'synod_clerk', from: [6, 11], at: [6, 8] }, { line: 2 },
+        { walk: 'synod_clerk', to: [6, 4] }, { face: 'synod_clerk', to: 'corisande' }, { face: 'corisande', to: 'synod_clerk' },
+        { line: 3 }, { line: 4 }, { line: 5 }, { line: 6 }, { line: 7 }, { walk: 'synod_clerk', to: [9, 7] }, { face: 'corisande', to: 'v2' }, { line: 8 }] },
+    // Aldermere Hold: a heavy purse for the barley, and the boys stay.
+    meet_aldermere: { move: true, watch: true, map: 'scn_hold_yard', place: 'Aldermere Hold', time: 'Morning',
+      cast: party3([1, 9], [0, 10], [1, 10]).concat([who('osric', 'warlord', [5, 4], 'down'), who('headman', 'acolyte', [11, 9], 'left'),
+        extra('s1', 'Spearman', 'sentinel', [3, 6], 'up'), extra('s2', 'Spearman', 'sentinel', [5, 6], 'up'), extra('s3', 'Spearman', 'sentinel', [7, 6], 'up'),
+        extra('s4', 'Spearman', 'sentinel', [2, 7], 'up'), extra('s5', 'Spearman', 'sentinel', [4, 7], 'up'), extra('s6', 'Spearman', 'sentinel', [6, 7], 'up')]),
+      steps: [{ face: 'p0', to: 'osric' }, { face: 'p1', to: 'osric' }, { face: 'p2', to: 'osric' }, { setup: true },
+        { line: 0 }, { focus: 'headman' }, { line: 1 }, { walk: 'headman', to: [6, 4] }, { face: 'osric', to: 'headman' }, { face: 'headman', to: 'osric' },
+        { line: 2 }, { line: 3 }, { face: 'headman', to: 's2' }, { face: 'osric', to: 's2' }, { line: 4 }, { line: 5 }, { face: 'osric', to: 'headman' }, { face: 'headman', to: 'osric' },
+        { line: 6 }, { line: 7 }, { line: 8 }, { line: 9 }, { face: 'osric', to: 'down' }, { line: 10 }, { exit: 'headman', to: [11, 9], wait: false }, { line: 11 }] },
+    // On the road, the first time you share a place with Hask: a false name, and the last button.
+    meet_hask: { move: true, watch: true, map: 'road_plains_a', place: st => ((C.NODES || {})[st.world.location] || {}).name || 'The road', time: 'Evening',
+      cast: party3([1, 9], [0, 8], [0, 9]).concat([who('hask', 'warrior', [3, 8], 'right'), who('patrol', 'squire', [5, 0], 'down', { off: true }),
+        extra('sp1', 'Crown spear', 'sentinel', [6, 0], 'down', { off: true }), extra('sp2', 'Crown spear', 'sentinel', [6, 1], 'down', { off: true }), extra('sp3', 'Crown spear', 'sentinel', [5, 1], 'down', { off: true })]),
+      steps: [{ face: 'p0', to: 'hask' }, { face: 'p1', to: 'hask' }, { face: 'p2', to: 'hask' }, { setup: true }, { line: 0 },
+        { enter: 'patrol', from: [5, 0], at: [4, 8], wait: false }, { wait: 250 }, { enter: 'sp1', from: [6, 0], at: [4, 7], wait: false }, { wait: 250 }, { enter: 'sp2', from: [6, 1], at: [5, 8], wait: false }, { wait: 250 }, { enter: 'sp3', from: [5, 1], at: [5, 9] },
+        { face: 'patrol', to: 'hask' }, { face: 'hask', to: 'patrol' },
+        { line: 1 }, { line: 2 }, { line: 3 }, { line: 4 }, { line: 5 },
+        { exit: 'sp3', to: [5, 1], wait: false }, { exit: 'sp2', to: [6, 1], wait: false }, { exit: 'sp1', to: [6, 0], wait: false }, { exit: 'patrol', to: [5, 0] },
+        { face: 'hask', to: 'down' }, { emote: 'hask', mark: '…' }, { line: 6 }, { line: 7 }] },
+
+    // ===== Try-out offers: the recruiter asks in person (data/meetings.js) =====
+    offer_crown: { move: true, map: 'pl_town_a', place: 'Rivermeet', time: 'Morning',
+      cast: party3([7, 9], [6, 10], [6, 8]).concat([who('rivermeet_sergeant', 'warrior', [10, 8], 'down'), extra('shepherd', 'Shepherd', 'acolyte', [10, 10], 'up'), extra('merchant', 'Merchant', 'bard', [10, 11], 'up')]),
+      steps: [{ face: 'p0', to: 'rivermeet_sergeant' }, { face: 'p1', to: 'rivermeet_sergeant' }, { face: 'p2', to: 'rivermeet_sergeant' }, { setup: true },
+        { focus: 'merchant' }, { line: 0 }, { line: 1 }, { exit: 'shepherd', to: [9, 0], wait: false }, { wait: 500 }, { exit: 'merchant', to: [9, 0], wait: false }, { line: 2 },
+        { walk: 'rivermeet_sergeant', to: [8, 9] }, { face: 'rivermeet_sergeant', to: 'p0' }, { line: 3 }, { ask: 4 }] },
+    offer_syndicate: { move: true, map: 'scn_counting_floor', place: 'Canalgate', time: 'Afternoon',
+      cast: party3([7, 10], [7, 11], [8, 11]).concat([who('canalgate_clerk', 'apprentice', [5, 8], 'down'), extra('depositor', 'Depositor', 'acolyte', [5, 10], 'up'),
+        extra('k1', 'Clerk', 'apprentice', [3, 4], 'down'), extra('k2', 'Clerk', 'apprentice', [6, 4], 'down'), extra('k3', 'Clerk', 'apprentice', [3, 6], 'down')]),
+      steps: [{ face: 'p0', to: 'canalgate_clerk' }, { face: 'p1', to: 'canalgate_clerk' }, { face: 'p2', to: 'canalgate_clerk' }, { setup: true },
+        { line: 0 }, { exit: 'depositor', to: [0, 11] }, { walk: 'p0', to: [5, 10] }, { face: 'p0', to: 'canalgate_clerk' }, { line: 1 }, { line: 2 }, { ask: 3 }] },
+    offer_synod: { move: true, map: 'pl_town_b', place: 'Orchard Row', time: 'Morning',
+      cast: party3([12, 12], [13, 12], [12, 13]).concat([who('orchard_clerk', 'apprentice', [10, 12], 'down'), extra('buyer', 'Villager', 'acolyte', [10, 13], 'up')]),
+      steps: [{ face: 'p0', to: 'orchard_clerk' }, { face: 'p1', to: 'orchard_clerk' }, { face: 'p2', to: 'orchard_clerk' }, { setup: true },
+        { line: 0 }, { exit: 'buyer', to: [9, 17], wait: false }, { line: 1 }, { walk: 'p0', to: [11, 12] }, { face: 'orchard_clerk', to: 'p0' }, { line: 2 }, { ask: 3 }] },
+    offer_broken_banner: { move: true, map: 'scn_rest_fire', place: 'Outlaw\'s Rest', time: 'Evening',
+      cast: party3([6, 9], [5, 10], [7, 10]).concat([who('rook', 'archer', [6, 8], 'down'), extra('d1', 'Rider', 'warrior', [8, 4], 'left'), extra('d2', 'Rider', 'scout', [4, 4], 'right')]),
+      steps: [{ face: 'p0', to: 'rook' }, { face: 'p1', to: 'rook' }, { face: 'p2', to: 'rook' }, { face: 'rook', to: 'down' }, { setup: true },
+        { line: 0 }, { face: 'rook', to: 'p0' }, { line: 1 }, { line: 2 }, { ask: 3 }] },
+    offer_hearthwatch: { move: true, map: 'scn_chapel', place: 'Millstream', time: 'Afternoon',
+      cast: party3([6, 4], [5, 5], [7, 6]).concat([who('chapel_warden', 'monk', [5, 2], 'down')]),
+      steps: [{ face: 'p0', to: 'chapel_warden' }, { face: 'p1', to: 'chapel_warden' }, { face: 'p2', to: 'chapel_warden' }, { setup: true },
+        { line: 0 }, { line: 1 }, { ask: 2 }] }
   };
 
   // A scene's beat: the pending Move if it is this one (its options already filtered and hinted), else the Move as written.
@@ -216,6 +402,6 @@
     const ids = new Set(cast.map(c => c.id)), stepsIn0 = typeof sc.steps === 'function' ? sc.steps(st, beat) : sc.steps, stepsIn = beat ? fromBeat(stepsIn0, beat, ids) : stepsIn0;
     const steps = stepsIn.filter(s => { const who = s.say || s.walk || s.face || s.enter || s.exit || s.emote || s.focus; return !who || typeof who !== 'string' || ids.has(who) || s.narrate !== undefined; });   // a missing party member just isn't in the scene
     const st0 = steps.map(s => s.face && typeof s.to === 'string' && /^p\d$/.test(s.to) && !ids.has(s.to) ? Object.assign({}, s, { to: 'down' }) : s);   // facing a missing party member: face the near side instead
-    return { id, map: sc.map, place: sc.place, time: sc.time, zoom: sc.zoom, cast, steps: st0 };
+    return { id, map: sc.map, place: typeof sc.place === 'function' ? sc.place(st) : sc.place, time: sc.time, zoom: sc.zoom, watch: !!sc.watch, cast, steps: st0 };
   };
 })();
