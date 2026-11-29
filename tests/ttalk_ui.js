@@ -1,0 +1,27 @@
+// Taverns v2 phase C part 1 in the browser: a cup shows the faction talk card (speaker, faction, line, dossier note); the faction's
+// dossier shows "Where they are" and "Stories told" with a rumour tag. Portrait.
+// Serve the game folder on 8766 first (node serve.js &), then: NODE_PATH=$(npm root -g) node ttalk_ui.js
+const {chromium}=require('playwright');
+let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||!info?'':'  ['+info+']'));if(!c)fails++};
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:420,height:860}});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+await p.goto(process.env.GAME_URL||'http://localhost:8766/index.html');await p.waitForTimeout(2500);
+await p.click('text=New campaign');await p.waitForTimeout(400);await p.click('button:has-text("Begin")',{force:true});await p.evaluate(()=>window.Battle&&Battle.skipScene&&Battle.skipScene());await p.waitForTimeout(1000);
+const sheet=()=>p.evaluate(()=>{const e=document.querySelector('#sh-sheet');return e?e.innerText.replace(/\n+/g,' | '):''});
+const click=re=>p.evaluate(src=>{const r=new RegExp(src);const x=[...document.querySelectorAll('#sh-sheet button')].find(x=>r.test(x.innerText));if(x){x.click();return true}return false},re.source);
+ok('the talk loaded in the page',await p.evaluate(()=>!!GAME_CAMPAIGN.TALK&&GAME_CAMPAIGN.validateTalk().length===0));
+await click(/Close|Continue/);
+// find a day whose talk at Crown Keep is a story, using a copy of the save so the real one is untouched
+const day=await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();s.world.flags.guide_off=1;s.world.rbNext=1e9;s.inventory.gold=500;s.world.location='crown_keep';
+  for(let d=Math.max(5,s.world.day+1);d<s.world.day+300;d++){const c=JSON.parse(JSON.stringify(s));c.world.day=d;const r=C.tavernVisit(c,'crown_keep');if(r.talk&&r.talk.kind==='story')return d;}return 0});
+ok('a day with a story was found',day>0,day);
+await p.evaluate(d=>{const s=GAME_SHELL.state();s.world.day=d;GAME_SHELL.render();GAME_SHELL.nodeSheet('crown_keep')},day);await p.waitForTimeout(300);
+ok('the cup can be bought',await click(/Sit down for a cup/));await p.waitForTimeout(300);
+let t=await sheet();ok('the scene shows the talk card: who, which faction, and the line',/, talking about the /.test(t),t.slice(0,900));
+ok('...with the dossier note',/\(In your dossier\.\)/.test(t),t.slice(0,900));
+const f=await p.evaluate(()=>{const s=GAME_SHELL.state(),g=s.world.dossier.got;const id=Object.keys(g).find(k=>GAME_CAMPAIGN.LORE[k]&&GAME_CAMPAIGN.LORE[k].talk&&GAME_CAMPAIGN.LORE[k].kind==='story');return id?GAME_CAMPAIGN.LORE[id].faction:null});
+ok('the story is in the save\'s dossier',!!f,f);
+await p.evaluate(f=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();const w=C.talkWhere(s,'crown_keep',f);(s.world.tvTalk=s.world.tvTalk||{where:{}}).where[f]=[{day:s.world.day,at:'crown_keep',text:w}];GAME_SHELL.render();GAME_SHELL.factionSheet(f)},f);await p.waitForTimeout(300);
+t=await sheet();ok('the dossier has "Where they are", as heard',/Where they are/i.test(t)&&/Heard at Crown Keep/.test(t),t.slice(0,1500));
+ok('...and "Stories told" with a rumour tag',/Stories told/i.test(t)&&/Rumour · unverified/i.test(t),t.slice(0,1500));
+ok('no page errors',errs.length===0,errs.join(' | '));
+console.log(fails?fails+' FAILED':'ALL PASS');await b.close();})();
