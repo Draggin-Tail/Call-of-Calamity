@@ -399,6 +399,8 @@
   };
   window.PORT = PORT;
   Object.keys(NPC).forEach(npcImg);   // load the NPC busts up front so the first scene or battle already has them
-  if (GAI) GAI_CLS.flatMap(j => [j, artKey(j, !BASE_F.includes(j))])
+  // monsters and summons have one portrait each (2026-11-29), shown for both teams
+  const GAI_MON = MON.concat(['spirit_warder', 'dread_wraith', 'skeleton', 'skeleton_archer', 'bone_golem']);
+  if (GAI) GAI_CLS.flatMap(j => [j, artKey(j, !BASE_F.includes(j))]).concat(GAI_MON)
     .forEach(j => { const i = GIMG[j] = new Image(); i.onload = () => { i.ok = true; for (const k in cache) if (k.split('|')[2] === j) delete cache[k]; PORT.onready && PORT.onready(); }; i.onerror = () => { i.bad = true; }; i.src = 'portraits_gai/' + j + '.png'; });
 })();
