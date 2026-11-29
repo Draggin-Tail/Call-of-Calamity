@@ -76,7 +76,7 @@
     const R = RACE[race], K = CLS[job] || CLS.squire, rnd = rng(hash(race + '|' + name));
     const pick = a => a[Math.floor(rnd() * a.length)];
     const skinC = pick(R.skins), hairC = pick(R.hair), eyeC = pick(R.eyes), style = K.hair || pick(R.styles);
-    const female = race !== 'orc' && race !== 'goblin' && !R.beard ? rnd() < .5 : (race === 'dwarf' ? rnd() < .3 : race === 'orc' ? rnd() < .25 : rnd() < .4);
+    const female = (race !== 'orc' && race !== 'goblin' && !R.beard ? rnd() < .5 : (race === 'dwarf' ? rnd() < .3 : race === 'orc' ? rnd() < .25 : rnd() < .4)) || isFem(u);
     const old = rnd() < .18, scar = rnd() < .22, browMood = Math.floor(rnd() * 3), blush = rnd() < .5;
     const SK = ramp(skinC), HR = ramp(old && race !== 'dark_elf' ? '#c8c4bc' : hairC), TR = team === 'E' ? '#c0483a' : '#3f86c0', TRR = ramp(TR);
     const C1 = ramp(K.c1), C2 = ramp(K.c2);
@@ -352,10 +352,24 @@
     const gr = c.createRadialGradient(66, 50, 10, 66, 66, 100); gr.addColorStop(0, team === 'E' ? '#5a2a26' : '#2a3c5e'); gr.addColorStop(1, '#141820');
     c.fillStyle = gr; c.fillRect(0, 0, 132, 132); c.drawImage(i, 0, 0, 132, 132); return o;
   }
+  // Women (2026-11-29): the class art has one look per class, and most are men. A woman whose class looks like a man shows a woman's
+  // figure and face instead, from the few classes drawn as women (enchanter, songweaver, druid); hooded and helmeted classes stay as they are.
+  // Her class, skills and stats are unchanged. A unit is a woman when it carries `fem` (in itself or its build) or its name is listed here.
+  const FEM_NAMES = [/\bAgathe\b/, /\bHester\b/, /^Agent Marsh$/, /^Marsh$/, /\bCrane\b/, /\bVell\b/, /\bCassia\b/, /\bCorisande\b/, /\bBrielle\b/, /\bHedda\b/, /\bMags\b/,
+    /^(Sergeant )?Rook$/, /\bTamsin\b/, /\bNess Tolliver\b/, /^Ness$/, /\bOrsolya\b/, /\bOttoline\b/, /\bIsaura\b/, /\bTessaly\b/, /\bYselle\b/, /\bIvy\b/, /\bEnid\b/,
+    /\bMavis\b/, /\bMother Sable\b/, /\bNeve\b/, /\bOndine\b/, /\bRhea\b/, /\bSister (Moll|Wick)\b/, /\bTess Rooke\b/,
+    /^Hearthwatch sister$/, /^(A |The )?[Gg]irl$/, /^The (girl's )?mother$/, /^Townswoman$/, /^Lady$/, /^Queen\b/, /^The eldest Partner$/, /^A Factor$/];
+  const FEM_LOOK = { acolyte: 'enchanter', apprentice: 'enchanter', cleric: 'enchanter', wizard: 'enchanter', shadowmage: 'enchanter', monk: 'enchanter', ascetic: 'enchanter', inquisitor: 'enchanter',
+    squire: 'songweaver', warrior: 'songweaver', paladin: 'songweaver', archer: 'songweaver', marksman: 'songweaver', ranger: 'songweaver', scout: 'songweaver', spellbow: 'songweaver',
+    berserker: 'songweaver', zen_archer: 'songweaver', bard: 'songweaver', shaman: 'druid', beastlord: 'druid', warden: 'druid' };
+  const femByName = new Map();
+  const isFem = u => { if (!u) return false; const b = u.build || {}; if (u.fem || b.fem) return true;
+    const n = b.name || u.n || u.name; if (!n) return false; if (!femByName.has(n)) femByName.set(n, FEM_NAMES.some(r => r.test(n))); return femByName.get(n); };
+  const lookOf = (job, u) => (isFem(u) && FEM_LOOK[job]) || job;
   const PORT = {
-    ready: true, onready: null, size: 132,
+    ready: true, onready: null, size: 132, fem: isFem, look: lookOf,
     canvas(u, team) {
-      const b = (u && u.build) || u || {}, job = b.primary || u.job;
+      const b = (u && u.build) || u || {}, job = lookOf(b.primary || u.job, u);
       team = team || (u && (u.baseTeam || u.team)) || 'P'; if (team !== 'P' && team !== 'E') team = 'P';
       const ck = [team, b.race || u.race || 'human', job, b.name || u.n || u.name].join('|');
       if (cache[ck]) return cache[ck];
@@ -372,7 +386,7 @@
     // Image-based art (NPC busts, the Google class portraits) is returned as the file path, not a canvas export: Safari on the raw.githack
     // preview counts those images as cross-origin and refuses toDataURL, which used to drop it back to the drawn face.
     url(u, team) {
-      { const b = (u && u.build) || u || {}, job = b.primary || (u && u.job), nk = npcOf(b.name || (u && (u.n || u.name)));
+      { const b = (u && u.build) || u || {}, job = lookOf(b.primary || (u && u.job), u), nk = npcOf(b.name || (u && (u.n || u.name)));
         if (nk) return 'portraits/npc/' + nk + '.png';
         if (GAI && job && GIMG[job] && !GIMG[job].bad) return 'portraits_gai/' + job + '.png'; }
       const c = PORT.canvas(u, team); if (!c) return ''; if (c.url === undefined) { try { c.url = c.toDataURL(); } catch (e) { c.url = ''; } } return c.url; },

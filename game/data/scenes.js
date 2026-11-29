@@ -92,11 +92,11 @@
   // ---- scene maps: small rooms and yards for indoor scenes, in the battle-map format (they pass tests/tmaps.js) ----
   // Rows of characters: '0'-'8' ground at that height, 'H' a stone wall (def.wall high), 'K' a desk or counter (a crate a level high),
   // and prop letters (t tree, b boulder, c cart, f brazier, n banner pole, e tent, p pillar, a altar, o obelisk, j throne, g gravestone)
-  // standing on ground 0, ':' a dirt road at 0 and ';' one at 1, 'W' a well. Open ground at 0 is cobbled when def.pave is set.
+  // standing on ground 0, ':' a dirt road at 0 and ';' one at 1, 'W' a well, 'A'-'G' a slope at .5 ... 6.5. Open ground at 0 is cobbled when def.pave is set.
   // Scene maps are marked `scene` and kept out of the skirmish list.
   const PROPS = 'tbcrgdnfexpjauo';
   function room(id, def) {
-    const rows = def.rows, H = rows.length, W = rows[0].length, heights = [], rocks = [], props = {}, paved = [], desks = [], paths = [], wells = [];
+    const rows = def.rows, H = rows.length, W = rows[0].length, heights = [], rocks = [], props = {}, paved = [], desks = [], paths = [], wells = [], slopes = [];
     rows.forEach((row, y) => { if (row.length !== W) throw new Error(id + ': row ' + y + ' is ' + row.length + ' wide');
       heights.push([...row].map((c, x) => {
         if (c >= '0' && c <= '8') { if (c === '0' && def.pave) paved.push([x, y]); return +c; }
@@ -104,10 +104,11 @@
         if (c === 'K') { desks.push([x, y]); return 1; }
         if (c === ':' || c === ';') { paths.push([x, y]); return c === ':' ? 0 : 1; }
         if (c === 'W') { wells.push([x, y]); rocks.push([x, y]); return 1; }
+        if (c >= 'A' && c <= 'G') { const h = c.charCodeAt(0) - 65 + .5; slopes.push([x, y, h]); return h; } // a slope at .5, 1.5 ... 6.5
         if (PROPS.includes(c)) { props[x + ',' + y] = c; rocks.push([x, y]); return 0; }
         throw new Error(id + ': unknown ' + c + ' at ' + x + ',' + y); })); });
     for (const t of def.roads || []) paths.push(t); // road tiles above height 1
-    window.GAME_DATA.maps[id] = { name: def.name, theme: def.theme, asym: true, scene: true, heights, voids: [], rocks, props, paved, paths,
+    window.GAME_DATA.maps[id] = { name: def.name, theme: def.theme, asym: true, scene: true, heights, voids: [], rocks, props, paved, paths, slopes,
       buildings: desks.map(t => ({ kind: 'crates', tiles: [t] })).concat(wells.map(t => ({ kind: 'well', tiles: [t] }))), spawns: { P: def.P, E: def.E } };
   }
   const line = (y, x0, x1) => { const o = []; for (let x = x0; x <= x1; x++) o.push([x, y]); return o; };
@@ -337,13 +338,13 @@
   // A farmyard: the house with its door, the burned barn still smoking, a cart
   // Kingsway Cross (the human opening): the north road comes down off a low rise and crosses the east road; the toll-house stands on
   // the west corner, the well and the notice post on the north verge, a carter's cart on the south one. The ridge (3) is two rows back,
-  // where the Banner riders watch from. Nothing tall stands south of anyone who speaks, so no one is hidden behind it.
+  // where the Banner riders watch from; the road climbs it on sloped tiles. Nothing tall stands south of anyone who speaks, so no one is hidden behind it.
   room('scn_kingsway_cross', { name: 'Kingsway Cross', theme: 'plains', wall: 2,
     rows: ['333333333333',
            '333333333333',
-           '222222222222',
-           '1111;;111111',
-           '0000::000000',
+           '2222CC222222',
+           '1111BB111111',
+           '0000AA000000',
            'HH00::000000',
            'HH00::0nW000',
            '0000::000000',
@@ -353,7 +354,7 @@
            'b000::000000',
            '0000::000000',
            '0000::00000b'],
-    roads: [[4, 0], [5, 0], [4, 1], [5, 1], [4, 2], [5, 2]],
+    roads: [[4, 0], [5, 0], [4, 1], [5, 1], [4, 2], [5, 2], [4, 3], [5, 3], [4, 4], [5, 4]],
     P: line(12, 0, 3).concat(line(13, 0, 3)), E: line(4, 6, 9).concat(line(5, 6, 9)) });
   room('scn_farmyard', { name: 'A farmyard', theme: 'plains', wall: 3,
     rows: ['t000000000tt',
@@ -441,7 +442,7 @@
         { id: 'clerk', name: 'Toll-clerk', primary: 'acolyte', team: 'E', at: [9, 8], face: 'left' },
         { id: 'crier', name: 'Crown crier', primary: 'squire', team: 'E', at: [7, 7], face: 'up' },
         { id: 'carter', name: 'Carter', primary: 'squire', team: 'E', at: [10, 10], face: 'left' },
-        { id: 'sister', name: 'Hearthwatch sister', primary: 'cleric', portrait: 'songweaver', team: 'E', at: [8, 7], face: 'left' },
+        { id: 'sister', name: 'Hearthwatch sister', primary: 'cleric', team: 'E', at: [8, 7], face: 'left' },
         { id: 'driver', name: 'Syndicate driver', primary: 'rogue', team: 'E', at: [11, 8], face: 'left', off: true },
         { id: 'registrar', name: 'Synod registrar', primary: 'wizard', team: 'E', at: [11, 9], face: 'left', off: true },
         { id: 'girl', name: 'Girl', primary: 'apprentice', team: 'E', at: [11, 8], face: 'left', off: true },
@@ -903,7 +904,7 @@
         steps: (st, beat) => [{ setup: true }, { line: 0 }, { face: 'ilvane', to: 'p0' }].concat(at3('ilvane')).concat([{ ask: 1 }]) },
       realm_broken_banner_r2: { map: 'scn_rest_fire', place: HERE, time: 'Night', cast: party3([6, 8], [5, 9], [7, 9]).concat([who('old_standard', 'warlord', [6, 5], 'down'), extra('yr', 'Young rider', 'scout', [7, 5], 'down')]), steps: talk('old_standard') },
       realm_broken_banner_r4: { map: 'scn_rest_fire', place: HERE, time: 'Dawn',
-        cast: party3([6, 7], [5, 8], [7, 8]).concat([who('old_standard', 'warlord', [6, 5], 'down'), extra('r1', 'Rider', 'scout', [3, 6], 'right'), extra('r2', 'Rider', 'warrior', [10, 6], 'left'), extra('r3', 'Rider', 'archer', [4, 9], 'up'), extra('girl', 'Rider', 'squire', [8, 9], 'up')]),
+        cast: party3([6, 7], [5, 8], [7, 8]).concat([who('old_standard', 'warlord', [6, 5], 'down'), extra('r1', 'Rider', 'scout', [3, 6], 'right'), extra('r2', 'Rider', 'warrior', [10, 6], 'left'), extra('r3', 'Rider', 'archer', [4, 9], 'up'), extra('girl', 'Rider', 'squire', [8, 9], 'up', { fem: true })]),
         steps: talk('old_standard') },
       realm_hearthwatch_r2: { map: 'scn_chapel', place: HERE, time: 'Afternoon',
         cast: party3([5, 10], [4, 11], [6, 11]).concat([who('agathe', 'cleric', [5, 8], 'down'), extra('f1', 'Family', 'acolyte', [3, 5], 'down'), extra('f2', 'Family', 'squire', [8, 5], 'down'), extra('ch', 'Child', 'squire', [4, 7], 'right'), extra('f3', 'Family', 'scout', [7, 7], 'left')]),

@@ -357,7 +357,7 @@ function flank(u,t){ // an ally of the attacker stands on the opposite side of t
 }
 function normBuild(b){
   const o={primary:b.primary,secondary:null,passives:[],gear:{}};if(b.race)o.race=b.race; // race traits (stats, armor, ranged reduction, push immunity)
-  if(b.id!==undefined)o.id=b.id;if(b.name)o.name=b.name;if(b.faction)o.faction=b.faction; // campaign identity, passed through to the unit
+  if(b.id!==undefined)o.id=b.id;if(b.name)o.name=b.name;if(b.fem)o.fem=true;if(b.faction)o.faction=b.faction; // campaign identity, passed through to the unit
   if(b.level>1)o.level=LO.levelMods(b.level).level; // campaign level scales HP and damage (see combatRules.level)
   if(Array.isArray(b.skills))o.skills=b.skills.slice();if(Array.isArray(b.secSkills))o.secSkills=b.secSkills.slice(); // campaign: only skills the unit has learned (JP); absent = the whole kit
   if(BLD.secondarySlots>0&&b.secondary&&b.secondary!==b.primary&&JOBS[b.secondary]&&JOBS[b.secondary].selectable)o.secondary=b.secondary;
@@ -1147,7 +1147,7 @@ const scU=id=>SCENE&&SCENE.cast[id];
 function sceneStart(sc,cb){
   setMap(sc.map);units=[];active=null;PL=null;OBJ=null;HZ=null;traps=[];over=true;busy=true;ENDED=true;LOG=[];logs=[];
   SCENE={sc,cb:cb||{},cast:{},i:0,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null};
-  (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;u.sceneFace=c.face||null;u.title=c.title||'';u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
+  (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;u.sceneFace=c.face||null;u.title=c.title||'';if(c.fem)u.fem=true;u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary,fem:!!c.fem};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
   ZOOM=sc.zoom||(innerHeight>innerWidth?1.8:null);if(window.FX)FX.clear();$('setup').style.display='none';$('over').style.display='none';
   $('app').classList.add('scene');sceneUI();render();setTimeout(()=>{if(!SCENE)return;sceneFocus(null);sceneRun()},60);
 }
