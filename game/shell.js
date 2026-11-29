@@ -484,17 +484,26 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
 
   // ---------- new game ----------
-  let newRace = null, newName = '', newClass = null;
+  let newRace = null, newName = '', newClass = null, newSexes = ['m', 'f', 'm'];   // hero, companion, companion
   function newScreen(c) {
     const opts = C.startOptions(); if (!newRace) newRace = opts[0].race;
     const cur = opts.find(o => o.race === newRace), T = C.STARTS[newRace], R = D.races[newRace];
     const entry = Object.keys(D.classes).filter(id => D.classes[id].tier === 1 && D.classes[id].selectable !== false);
     if (!newClass || !entry.includes(newClass)) newClass = T.recruits[0].primary;
-    const input = h('input', { type: 'text', maxlength: 16, placeholder: R.names[0], value: newName, oninput: e => { newName = e.target.value; } });
-    const dice = () => { const pool = R.names.filter(n => n !== newName); newName = pool[Math.floor(Math.random() * pool.length)] || R.names[0]; render(); };
+    const heroPool = S.namesFor(newRace, newSexes[0]), heroDefault = heroPool[0] || R.names[0];
+    const input = h('input', { type: 'text', maxlength: 16, placeholder: heroDefault, value: newName, oninput: e => { newName = e.target.value; } });
+    const dice = () => { const pool = heroPool.filter(n => n !== newName); newName = pool[Math.floor(Math.random() * pool.length)] || heroDefault; render(); };
+    // Man / Woman (design/gender_art.md): picks the art and the name list. A name the player typed stays; a rolled one follows the new list.
+    const sexPick = i => h('div', { class: 'row', style: 'gap:6px;margin:4px 0' }, [['m', 'Man'], ['f', 'Woman']].map(([x, t]) =>
+      btn(t, () => { if (newSexes[i] === x) return; if (i === 0 && newName && heroPool.includes(newName)) newName = ''; newSexes[i] = x; render(); }, 'sm' + (newSexes[i] === x ? ' pri' : ''))));
+    const face = (primary, sex, name) => h('img', { class: 'sh-face', alt: '', width: 48, height: 48, style: 'border-radius:6px;flex:none;background:#2a3c5e', src: window.PORT ? PORT.url({ primary, sex, name, race: newRace }, 'P') : '' });
+    // the companions as C.newGame will make them: classes from the start, names from each one's list, never the hero's name
+    const comps = (() => { const used = new Set([(newName || '').trim() || heroDefault]);
+      return T.recruits.slice(1).map((r, k) => { const sx = newSexes[k + 1], pool = S.namesFor(newRace, sx), name = pool.find(n => !used.has(n)) || R.names[(k + 1) % R.names.length]; used.add(name); return { primary: r.primary, sex: sx, name, i: k + 1 }; }); })();
     const main = h('div', { class: 'sh-main pad' },
       h('div', { class: 'row sh-nh', style: 'margin-bottom:8px' }, btn('Back', () => { view = 'title'; render(); }, 'sm'), h('h2', { style: 'margin:0', text: 'New campaign' })),
       h('div', { class: 'sh-h', text: 'Your name' }), h('div', { class: 'row' }, h('div', { class: 'grow' }, input), btn('Random', dice, 'sm')),
+      h('div', { class: 'row', style: 'gap:10px;align-items:center;margin-top:6px' }, face(newClass, newSexes[0], 'hero'), sexPick(0)),
       h('div', { class: 'sh-h', text: 'Your people' }),
       opts.map(o => h('div', { class: 'card' + (o.race === newRace ? ' sel' : ''), onclick: () => { newRace = o.race; newClass = null; render(); } },
         h('b', { text: o.name }), h('div', { class: 'dim', text: o.desc }),
@@ -502,13 +511,16 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         h('div', { style: 'margin-top:6px' }, C.traitLines(o.race).map(t => h('span', { class: 'shchip ok', text: t }))),
         h('div', { class: 'dim', style: 'margin-top:4px', text: 'Starts at ' + C.NODES[o.location].name }))),
       h('div', { class: 'sh-h', text: 'Your calling' }),
-      h('div', { class: 'dim', text: 'You begin as this class. Your two companions are fixed for now, and anyone can change class later.' }),
+      h('div', { class: 'dim', text: 'You begin as this class. Anyone can change class later.' }),
       entry.map(id => { const k = D.classes[id]; return h('div', { class: 'card' + (id === newClass ? ' sel' : ''), onclick: () => { newClass = id; render(); } }, h('b', { text: k.name }), h('span', { class: 'dim', text: '  ' + k.role }), h('div', { class: 'dim', text: k.signature })); }),
+      h('div', { class: 'sh-h', text: 'Your companions' }),
+      comps.map(o => h('div', { class: 'card sh-comp', 'data-i': o.i }, h('div', { class: 'row', style: 'gap:10px;align-items:center' }, face(o.primary, o.sex, o.name),
+        h('div', { class: 'grow' }, h('b', { text: o.name }), h('div', { class: 'dim', text: cname(o.primary) })), sexPick(o.i)))),
       h('div', { class: 'card' }, h('div', { class: 'dim', style: 'white-space:pre-line', text: cur.opening }),
         h('div', { class: 'sh-h', text: 'Starting standing' }), (Object.values(T.standing).some(n => n) ? Object.entries(T.standing).filter(([f, n]) => n) : [['', 0]]).map(([f, n]) => !f ? h('span', { class: 'shchip', text: 'No ties yet' }) : h('span', { class: 'shchip', text: fname(f) + ' ' + (n > 0 ? '+' : '') + n }))),
       btn('Begin', () => {
-        const nameVal = (newName || '').trim() || R.names[0];
-        ST = C.newGame({ race: newRace, name: nameVal, heroClass: newClass });
+        const nameVal = (newName || '').trim() || heroDefault;
+        ST = C.newGame({ race: newRace, name: nameVal, heroClass: newClass, sexes: newSexes.slice() });
         ST.player.name = nameVal; ST.meta.name = nameVal + ' · ' + R.name;
         view = 'game'; tab = 'map'; sheetFn = null; document.body.classList.add('campaign'); autosave(); render();
         if (!playScene('opening_' + newRace)) sheet('Your story begins', () => [h('p', { style: 'white-space:pre-line', text: ST.world.flags.opening }), btn('Onward', closeSheet, 'pri full')]);
@@ -1075,12 +1087,19 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     });
   }
   function itemRow(g, action, count) { const it = D.gear[g]; return h('div', { class: 'card' }, h('div', { class: 'row' }, slotIcon(g), h('div', { class: 'grow' }, h('b', { text: it.name + (count > 1 ? ' ×' + count : '') }), h('div', { class: 'dim', text: SLOT_NAME[it.slot] + (it.weapon ? ' · ' + it.weapon.family + (it.weapon.hands === 2 ? ' (2h)' : '') : it.weight ? ' · ' + it.weight : '') }), h('div', { class: 'dim', text: it.desc })), action)); }
+  let recruitSex = 'm';   // the Man / Woman toggle on the recruit sheet (design/gender_art.md); it stays as last set
   function recruitSheet(id) {
     sheet('Recruit', () => {
       const sv = C.nodeServices(ST, id), cost = S.recruitCost(ST), price = cl => Math.round(cost * (C.recruitMult ? C.recruitMult(ST, id, cl) : 1)); if (!sv.recruit) return [h('div', { class: 'dim', text: 'No one is taking on recruits here right now.' })];
       const race = sv.recruit.race;
-      return [h('div', { class: 'dim', text: (D.races[race] ? D.races[race].name + ' recruits' : 'Recruits') + ' start at level ' + S.recruitLevel(ST) + ' and are yours to build. Roster ' + ST.roster.length + '/' + S.RULES.rosterCap + ' · ' + ST.inventory.gold + ' g' }), h('div', { style: 'height:8px' }),
-        S.entryClasses().map(cl => h('div', { class: 'card' }, h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', { text: cname(cl) }), h('div', { class: 'dim', text: D.classes[cl].signature })), btn(price(cl) + ' g', () => { const r = S.recruit(ST, cl, { race, mult: C.recruitMult ? C.recruitMult(ST, id, cl) : 1 }); if (!r.ok) toast(r.reason, true); else { toast(r.unit.name + ' joins you'); autosave(); render(); } }, 'sm pri', ST.inventory.gold < price(cl) || ST.roster.length >= S.RULES.rosterCap))))];
+      const next = S.freeName(ST, race, recruitSex);
+      return [h('div', { class: 'dim', text: (D.races[race] ? D.races[race].name + ' recruits' : 'Recruits') + ' start at level ' + S.recruitLevel(ST) + ' and are yours to build. Roster ' + ST.roster.length + '/' + S.RULES.rosterCap + ' · ' + ST.inventory.gold + ' g' }),
+        h('div', { class: 'row sh-rsex', style: 'gap:6px;align-items:center;margin-top:8px' }, [['m', 'Man'], ['f', 'Woman']].map(([x, t]) => btn(t, () => { recruitSex = x; render(); }, 'sm' + (recruitSex === x ? ' pri' : ''))),
+          h('span', { class: 'dim', text: 'Next to join: ' + next })),
+        h('div', { style: 'height:8px' }),
+        S.entryClasses().map(cl => h('div', { class: 'card' }, h('div', { class: 'row', style: 'gap:10px;align-items:center' },
+          h('img', { alt: '', width: 40, height: 40, style: 'border-radius:6px;flex:none;background:#2a3c5e', src: window.PORT ? PORT.url({ primary: cl, sex: recruitSex, name: next, race }, 'P') : '' }),
+          h('div', { class: 'grow' }, h('b', { text: cname(cl) }), h('div', { class: 'dim', text: D.classes[cl].signature })), btn(price(cl) + ' g', () => { const r = S.recruit(ST, cl, { race, sex: recruitSex, mult: C.recruitMult ? C.recruitMult(ST, id, cl) : 1 }); if (!r.ok) toast(r.reason, true); else { toast(r.unit.name + ' joins you'); autosave(); render(); } }, 'sm pri', ST.inventory.gold < price(cl) || ST.roster.length >= S.RULES.rosterCap))))];
     });
   }
 
@@ -1484,7 +1503,9 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   // the Google class art (sprites/gai, same 4x20 layout) unless ?gai=0 asks for the old chibi sprites
   const SPR_DIR = /[?&]gai=0/.test(location.search) ? 'sprites/ally/' : 'sprites/gai/ally/';
-  const sprite = (c, cls) => h('i', { class: 'stv-spr ' + (SPR_DIR === 'sprites/ally/' ? '' : 'gai ') + (cls || ''), style: "background-image:url('" + SPR_DIR + c + ".png')" });
+  // the class as the unit would look in it: the art for the unit's sex (portraits.js)
+  const sprite = (c, cls, u) => { const k = u && SPR_DIR !== 'sprites/ally/' && window.PORT && PORT.artKey ? PORT.artKey(c, PORT.fem(u)) : c;
+    return h('i', { class: 'stv-spr ' + (SPR_DIR === 'sprites/ally/' ? '' : 'gai ') + (cls || ''), style: "background-image:url('" + SPR_DIR + k + ".png')" }); };
   function classesView(u) {
     const all = treeClasses(); if (!SV.cls || !D.classes[SV.cls]) SV.cls = u.primary;
     const sel = SV.cls, tiers = [...new Set(all.map(c => D.classes[c].tier))].sort();
@@ -1492,7 +1513,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       const el = h('button', { class: 'stv-cc' + (s.un ? '' : ' lock') + (s.known ? '' : ' unk') + (c === u.primary ? ' pri' : '') + (c === u.secondary ? ' sec' : '') + (c === sel ? ' sel' : ''), 'data-c': c, 'aria-label': s.known ? C0.name : 'Unknown class',
         onclick: () => { SV.cls = c; drawStatus(); } },
         c === u.primary ? h('span', { class: 'tag', text: 'P' }) : c === u.secondary ? h('span', { class: 'tag s', text: 'S' }) : null, s.mastered ? h('span', { class: 'star', text: '★' }) : null,
-        h('span', { class: 'ped' }, sprite(c)), h('span', { class: 'n', text: s.known ? C0.name : '? ? ?' }),
+        h('span', { class: 'ped' }, sprite(c, '', u)), h('span', { class: 'n', text: s.known ? C0.name : '? ? ?' }),
         h('span', { class: 'p' }, s.un && !s.mastered ? h('i', { style: 'width:' + Math.round(100 * s.learned / s.size) + '%' }) : null));
       return s.known ? lp(el, () => kitDetail(u, c, 'Tier ' + TIER_ROMAN[C0.tier])) : el; };
     const body = h('div', { class: 'stv-tree' }, tiers.map(t => h('div', { class: 'stv-tier t' + t }, h('div', { class: 'tl', text: 'TIER ' + TIER_ROMAN[t] }), h('div', { class: 'g' }, all.filter(c => D.classes[c].tier === t).map(cell)))));
@@ -1523,7 +1544,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const acts = s.un ? h('div', { class: 'stv-acts' },
       btn(c === u.primary ? 'Primary' : 'Set primary', () => setClassFromTree(u, c, u.secondary === c ? null : u.secondary), 'pri', c === u.primary),
       btn(sec ? 'Remove secondary' : 'Set secondary', () => setClassFromTree(u, u.primary, sec ? null : c), '', c === u.primary)) : null;
-    return [h('div', { class: 'stv-cdh' }, h('span', { class: 'big' + (s.un ? '' : ' lock') }, sprite(c)), h('div', {}, h('b', { class: 'stv-serif', text: s.known ? C0.name : '? ? ?' }),
+    return [h('div', { class: 'stv-cdh' }, h('span', { class: 'big' + (s.un ? '' : ' lock') }, sprite(c, '', u)), h('div', {}, h('b', { class: 'stv-serif', text: s.known ? C0.name : '? ? ?' }),
         h('div', { class: 'dim', text: 'Tier ' + TIER_ROMAN[C0.tier] + (s.known ? ' · ' + (ROLE_NAME[C0.role] || C0.role) : '') + ' · ' + status }))),
       s.un ? h('div', { class: 'stv-req' }, h('span', { text: C0.command || 'Skills' }), pips(s.size, s.learned), h('span', { class: 'dim', text: s.learned + '/' + s.size })) : null,
       reqRows.length && !s.un ? h('div', { class: 'stv-req' }, reqRows) : null,

@@ -86,13 +86,23 @@
   // ---- units and builds ----
   const entryClasses = () => Object.keys(G().classes).filter(id => G().classes[id].selectable !== false && G().classes[id].tier === 1);
   S.entryClasses = entryClasses;
+  // Sex (design/gender_art.md): every unit is 'm' or 'f'. It only picks the class art and the name list; it never changes a rule.
+  // A unit without one (older saves) is a woman when its name is on a race's list of women's names, else a man.
+  const femNames = () => { const o = new Set(); Object.values(G().races || {}).forEach(r => (r.namesF || []).forEach(n => o.add(n))); return o; };
+  S.sexOf = u => !u ? 'm' : (u.sex === 'f' || u.sex === 'm') ? u.sex : femNames().has(String(u.name || '').split(' ')[0]) ? 'f' : 'm';
+  // recruit names for a race and sex; the plain list stands in for a race without sexed lists
+  S.namesFor = (race, sex) => { const R = G().races[race] || {}; return (sex === 'f' ? R.namesF : R.namesM) || R.names || []; };
+  S.freeName = function (st, race, sex) {
+    const taken = new Set((st.roster || []).map(u => u.name)), n = S.namesFor(race, sex).find(x => !taken.has(x)); if (n) return n;
+    let i = 2; while (taken.has('Recruit ' + i)) i++; return 'Recruit ' + i;
+  };
   S.makeUnit = function (st, o) {
     const cls = G().classes[o.primary];
     if (!cls || cls.selectable === false) throw new Error('Unknown or unselectable class: ' + o.primary);
     const id = 'u' + (st.nextId++);
     const passives = (o.passives || []).filter(p => G().passives[p]);
     return {
-      id, name: o.name || cls.name, race: o.race || (st.player && st.player.race) || null,
+      id, name: o.name || cls.name, race: o.race || (st.player && st.player.race) || null, sex: S.sexOf({ sex: o.sex, name: o.name }),
       primary: o.primary, secondary: o.secondary || null, passives,
       gear: o.gear ? clone(o.gear) : LO().defaultGear(o.primary),
       level: LO().levelForXp(o.xp !== undefined ? o.xp : LO().xpForLevel(o.level || 1)), xp: o.xp !== undefined ? o.xp : LO().xpForLevel(o.level || 1),
@@ -104,7 +114,7 @@
   };
   // What the battle engine takes (Battle.start playerBuilds). Gear is cleaned to what the class may legally equip.
   S.toBuild = function (u, faction) {
-    return { id: u.id, name: u.name, race: u.race || null, level: u.level || 1, faction: faction || (u.faction || 'player'), primary: u.primary, secondary: u.secondary || null,
+    return { id: u.id, name: u.name, race: u.race || null, sex: S.sexOf(u), level: u.level || 1, faction: faction || (u.faction || 'player'), primary: u.primary, secondary: u.secondary || null,
       passives: (u.passives || []).slice(), gear: LO().cleanGear(u.primary, u.gear || {}, u.passives || []),
       skills: S.knownSkills(u, u.primary), secSkills: u.secondary ? S.knownSkills(u, u.secondary) : [] };   // only learned skills are usable in battle
   };
@@ -148,6 +158,7 @@
     });
     st.roster.forEach(u => {
       u.name = String(u.name || D.classes[u.primary].name);
+      if (u.sex !== 'm' && u.sex !== 'f') u.sex = S.sexOf(u);                        // saves from before sexes: guessed from the name
       if (u.secondary && (!D.classes[u.secondary] || D.classes[u.secondary].selectable === false || u.secondary === u.primary)) { fixes.push(u.name + ': removed invalid secondary'); u.secondary = null; }
       u.secondary = u.secondary || null;
       const p0 = Array.isArray(u.passives) ? u.passives : [];
@@ -406,10 +417,9 @@
     if (st.roster.length >= R.rosterCap) return { ok: false, reason: 'Your roster is full (' + R.rosterCap + ')' };
     if (!entryClasses().includes(classId)) return { ok: false, reason: 'Recruits start as an entry class' };
     const cost = Math.round(S.recruitCost(st) * mult); if (st.inventory.gold < cost) return { ok: false, reason: 'Needs ' + cost + ' gold (has ' + st.inventory.gold + ')' };
-    const race = opts.race || st.player.race, names = ((G().races[race] || {}).names || []).concat(['Recruit']);
-    const taken = new Set(st.roster.map(u => u.name)); let name = opts.name || names.find(n => !taken.has(n)); if (!name) { let i = 2; while (taken.has('Recruit ' + i)) i++; name = 'Recruit ' + i; }
+    const race = opts.race || st.player.race, sex = opts.sex === 'f' ? 'f' : 'm', name = opts.name || S.freeName(st, race, sex);
     st.inventory.gold -= cost;
-    const u = S.makeUnit(st, { primary: classId, name, race, level: S.recruitLevel(st) }); st.roster.push(u); return { ok: true, cost, unit: u };
+    const u = S.makeUnit(st, { primary: classId, name, race, sex, level: S.recruitLevel(st) }); st.roster.push(u); return { ok: true, cost, unit: u };
   };
 
   // ---- shop and equipment ----

@@ -357,7 +357,7 @@ function flank(u,t){ // an ally of the attacker stands on the opposite side of t
 }
 function normBuild(b){
   const o={primary:b.primary,secondary:null,passives:[],gear:{}};if(b.race)o.race=b.race; // race traits (stats, armor, ranged reduction, push immunity)
-  if(b.id!==undefined)o.id=b.id;if(b.name)o.name=b.name;if(b.fem)o.fem=true;if(b.faction)o.faction=b.faction; // campaign identity, passed through to the unit
+  if(b.id!==undefined)o.id=b.id;if(b.name)o.name=b.name;if(b.fem)o.fem=true;if(b.sex)o.sex=b.sex;if(b.faction)o.faction=b.faction; // campaign identity, passed through to the unit
   if(b.level>1)o.level=LO.levelMods(b.level).level; // campaign level scales HP and damage (see combatRules.level)
   if(Array.isArray(b.skills))o.skills=b.skills.slice();if(Array.isArray(b.secSkills))o.secSkills=b.secSkills.slice(); // campaign: only skills the unit has learned (JP); absent = the whole kit
   if(BLD.secondarySlots>0&&b.secondary&&b.secondary!==b.primary&&JOBS[b.secondary]&&JOBS[b.secondary].selectable)o.secondary=b.secondary;
