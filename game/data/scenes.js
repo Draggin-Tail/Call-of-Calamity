@@ -409,17 +409,59 @@
   const extra = (id, name, primary, at, face, more) => Object.assign({ id, name, primary, team: 'E', at, face }, more || {});
   C.SCENES = {
     // The human opening at Kingsway Cross: the party walks up the road and the Crown's toll-clerk steps out to count them.
+    // The opening at Kingsway Cross: the clerk counts boots, then the crossroads shows the realm instead of telling it (2026-11-29):
+    // a Crown crier posts the Interval, a Syndicate wagon rolls through unstopped, a Synod registrar walks a chalk-handed girl to Vol'Dun
+    // past a Hearthwatch sister with a cup, and Banner riders watch from the ridge. The opening's first and last paragraphs stay as narration.
     opening_human: { map: 'road_plains_b', place: 'Kingsway Cross', time: 'Morning', story: st => st.world.flags.opening,
       cast: [{ party: 0, at: [2, 11], off: true }, { party: 1, at: [3, 11], off: true }, { party: 2, at: [4, 11], off: true },
-        { id: 'clerk', name: 'Toll-clerk', primary: 'acolyte', team: 'E', at: [9, 6], face: 'left' }],
-      steps: st => { const [first, ...rest] = chunks(st.world.flags.opening); return [
+        { id: 'clerk', name: 'Toll-clerk', primary: 'acolyte', team: 'E', at: [9, 6], face: 'left' },
+        { id: 'crier', name: 'Crown crier', primary: 'squire', team: 'E', at: [7, 5], face: 'up' },
+        { id: 'carter', name: 'Carter', primary: 'squire', team: 'E', at: [10, 8], face: 'left' },
+        { id: 'sister', name: 'Hearthwatch sister', primary: 'cleric', team: 'E', at: [7, 8], face: 'up' },
+        { id: 'driver', name: 'Syndicate driver', primary: 'rogue', team: 'E', at: [11, 6], face: 'left', off: true },
+        { id: 'registrar', name: 'Synod registrar', primary: 'wizard', team: 'E', at: [11, 7], face: 'left', off: true },
+        { id: 'girl', name: 'Girl', primary: 'apprentice', team: 'E', at: [11, 6], face: 'left', off: true },
+        { id: 'rider1', name: 'Banner rider', primary: 'warrior', team: 'E', at: [4, 0], face: 'down', off: true },
+        { id: 'rider2', name: 'Banner rider', primary: 'ranger', team: 'E', at: [5, 0], face: 'down', off: true }],
+      steps: st => { const paras = String(st.world.flags.opening || '').split(/\n\s*\n/), first = paras[0] || '', last = paras.length > 1 ? paras[paras.length - 1] : '';
+        const P = ['p0', 'p1', 'p2'], look = to => P.map(p => ({ face: p, to }));
+        return [
         { narrate: first },
         { enter: 'p0', from: [2, 11], at: [4, 8], wait: false }, { wait: 250 }, { enter: 'p1', from: [3, 11], at: [3, 9], wait: false }, { wait: 250 }, { enter: 'p2', from: [4, 11], at: [4, 9] },
-        { emote: 'clerk', mark: '!' }, { walk: 'clerk', to: [5, 7] }, { face: 'clerk', to: 'p0' }, { face: 'p0', to: 'clerk' }, { face: 'p1', to: 'clerk' }, { face: 'p2', to: 'clerk' },
+        { emote: 'clerk', mark: '!' }, { walk: 'clerk', to: [5, 7] }, { face: 'clerk', to: 'p0' }, ...look('clerk'),
         { say: 'clerk', text: 'A halfpenny a head for the Crown\'s road. Three of you, and six boots. I count the boots.' },
-        ...rest.map(t => ({ narrate: t })),
-        { walk: 'clerk', to: [7, 6] }, { face: 'clerk', to: 'p0' }, { face: 'p0', to: 'up' }
-      ]; } },
+        // the Crown: the Interval, and nobody says how long
+        { narrate: 'Behind him, a crier is nailing a notice to the post by the well.' },
+        { focus: 'crier' }, { face: 'crier', to: 'down' }, ...look('crier'), { face: 'carter', to: 'crier' }, { face: 'sister', to: 'crier' },
+        { say: 'crier', text: 'By the Steward\'s seal, in the name of the king who will be: the roads are the Crown\'s, the toll is the Crown\'s, and the Interval continues.' },
+        { say: 'carter', text: 'Continues how long?' },
+        { face: 'crier', to: 'carter' }, { say: 'crier', text: 'That isn\'t on the notice.' },
+        // the Syndicate: paid in advance, for everything
+        { enter: 'driver', from: [11, 6], at: [8, 6] }, { face: 'clerk', to: 'driver' },
+        { narrate: 'A grain wagon with a Syndicate seal on its tailboard rolls through the toll without slowing. The clerk waves it on.' },
+        { exit: 'driver', to: [0, 6], wait: false },
+        { say: 'carter', text: 'He didn\'t pay.' }, { face: 'clerk', to: 'carter' },
+        { say: 'clerk', text: 'Syndicate. Paid in advance.' }, { say: 'carter', text: 'For what?' }, { say: 'clerk', text: 'For everything.' },
+        // the Synod and the Hearthwatch: the registrar, the girl, the cup
+        { enter: 'registrar', from: [11, 7], at: [8, 6], wait: false }, { wait: 300 }, { enter: 'girl', from: [11, 6], at: [8, 7] },
+        ...look('girl'), { face: 'clerk', to: 'girl' },
+        { narrate: 'A Synod registrar comes down the road with a girl beside him. Her hands are marked with chalk, palm and back.' },
+        { walk: 'sister', to: [7, 7] }, { face: 'sister', to: 'girl' }, { face: 'girl', to: 'sister' },
+        { narrate: 'The sister at the well holds out a cup of water.' },
+        { face: 'registrar', to: 'girl' }, { say: 'registrar', text: 'Quickly. Vol\'Dun is a long walk.' },
+        { face: 'sister', to: 'registrar' }, { say: 'sister', text: 'Then she\'ll need the water.' },
+        { emote: 'girl', mark: '…' }, { exit: 'registrar', to: [0, 6], wait: false }, { wait: 300 }, { exit: 'girl', to: [0, 7] },
+        { face: 'sister', to: 'left' },
+        // the Broken Banner: on the ridge, then gone
+        { enter: 'rider1', from: [4, 0], at: [4, 2], wait: false }, { enter: 'rider2', from: [5, 0], at: [5, 2] },
+        { focus: 'rider1' }, { emote: 'carter', mark: '!' }, ...look('rider1'), { face: 'clerk', to: 'rider1' },
+        { narrate: 'Up on the ridge, two riders under a torn banner sit their horses and watch the crossroads. Then they turn away.' },
+        { exit: 'rider1', to: [4, 0], wait: false }, { exit: 'rider2', to: [5, 0] },
+        { say: 'clerk', text: 'Broken Banner. Deserters, or heroes, depending who you ask. Don\'t wave. They remember faces.' },
+        // and you, with no colours
+        { face: 'clerk', to: 'p0' }, ...look('clerk'),
+        { say: 'clerk', text: 'No colours on you. Every one of that lot would like to sell you some.' }
+        ].concat(last ? [{ narrate: last }] : [], [{ walk: 'clerk', to: [7, 6] }, { face: 'clerk', to: 'p0' }, { face: 'p0', to: 'up' }]); } },
 
     // ===== Inductions: the first real meeting with each power (data/faction_quests.js) =====
     // Crown Keep: Harte walks the line of new Swords; Voss watches from the gallery and leaves before the end.
