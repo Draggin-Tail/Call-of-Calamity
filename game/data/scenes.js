@@ -414,7 +414,7 @@
         { id: 'clerk', name: 'Toll-clerk', primary: 'acolyte', team: 'E', at: [9, 6], face: 'left' }],
       steps: st => { const [first, ...rest] = chunks(st.world.flags.opening); return [
         { narrate: first },
-        { enter: 'p0', from: [2, 11], at: [4, 8], wait: false }, { wait: 250 }, { enter: 'p1', from: [3, 11], at: [3, 9], wait: false }, { wait: 250 }, { enter: 'p2', from: [4, 11], at: [5, 9] },
+        { enter: 'p0', from: [2, 11], at: [4, 8], wait: false }, { wait: 250 }, { enter: 'p1', from: [3, 11], at: [3, 9], wait: false }, { wait: 250 }, { enter: 'p2', from: [4, 11], at: [4, 9] },
         { emote: 'clerk', mark: '!' }, { walk: 'clerk', to: [5, 7] }, { face: 'clerk', to: 'p0' }, { face: 'p0', to: 'clerk' }, { face: 'p1', to: 'clerk' }, { face: 'p2', to: 'clerk' },
         { say: 'clerk', text: 'A halfpenny a head for the Crown\'s road. Three of you, and six boots. I count the boots.' },
         ...rest.map(t => ({ narrate: t })),
