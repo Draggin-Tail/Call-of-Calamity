@@ -135,26 +135,27 @@ window.GAME_DATA = window.GAME_DATA || {};
 
   // ------------------------------------------------------------------ reach, range, targets
   function reach(u, mv = moveRange(u), jb = 0) {
-    const prev = new Map([[u.x + ',' + u.y, null]]), dd = new Map([[u.x + ',' + u.y, 0]]), q = [[u.x, u.y]], out = new Map();
+    // cheapest-path search, as in index.html: a step costs TER.stepCost (1, plus 1 a level climbed up a ledge; slopes and drops cost 1)
+    const J = jumpOf(u, jb), s0 = u.x + ',' + u.y, prev = new Map([[s0, null]]), dd = new Map([[s0, 0]]), q = [[u.x, u.y]], done = new Set(), out = new Map(), occ = new Set();
+    const relax = (k0, nx, ny, nd) => { const k = nx + ',' + ny; if (nd > mv || (dd.has(k) && dd.get(k) <= nd)) return; dd.set(k, nd); prev.set(k, k0); q.push([nx, ny]); };
     while (q.length) {
-      const [x, y] = q.shift(), k0 = x + ',' + y, d = dd.get(k0);
+      let bi = 0; for (let i = 1; i < q.length; i++) if (dd.get(q[i][0] + ',' + q[i][1]) < dd.get(q[bi][0] + ',' + q[bi][1])) bi = i;
+      const [x, y] = q.splice(bi, 1)[0], k0 = x + ',' + y; if (done.has(k0)) continue; done.add(k0); const d = dd.get(k0);
       if (d >= mv) continue;
       for (const [nx, ny] of nbrs(x, y)) {
         const k = nx + ',' + ny;
-        if (!inb(nx, ny) || dd.has(k) || rockAt(nx, ny) || !TER.canStep(x, y, nx, ny, jumpOf(u, jb))) continue;
+        if (!inb(nx, ny) || done.has(k) || rockAt(nx, ny) || !TER.canStep(x, y, nx, ny, J)) continue;
         const o = at(nx, ny);
         if (o && o.team !== u.team) continue; // enemies block, allies can be passed through
-        dd.set(k, d + 1); prev.set(k, k0); q.push([nx, ny]);
-        if (!o) { const path = []; for (let c = k; c !== null; c = prev.get(c)) path.unshift(c.split(',').map(Number)); out.set(k, path.slice(1)); }
+        if (o) occ.add(k); relax(k0, nx, ny, d + TER.stepCost(x, y, nx, ny));
       }
-      const J = jumpOf(u, jb); // leaping a gap: every hex crossed counts, and the landing must be within Jump of the take-off
-      for (const l of TER.leaps(x, y, TER.leapLen(J))) {
-        const k = l.x + ',' + l.y; if (dd.has(k) || rockAt(l.x, l.y) || d + l.n > mv || Math.abs(free(ht(l.x, l.y) - ht(x, y))) > J) continue;
+      for (const l of TER.leaps(x, y, TER.leapLen(J))) { // leaping a gap: every hex crossed counts; climbing up to the landing costs as a ledge does
+        const k = l.x + ',' + l.y; if (done.has(k) || rockAt(l.x, l.y) || Math.abs(free(ht(l.x, l.y) - ht(x, y))) > J) continue;
         const o = at(l.x, l.y); if (o && o.team !== u.team) continue;
-        dd.set(k, d + l.n); prev.set(k, k0); q.push([l.x, l.y]);
-        if (!o) { const path = []; for (let c = k; c !== null; c = prev.get(c)) path.unshift(c.split(',').map(Number)); out.set(k, path.slice(1)); }
+        if (o) occ.add(k); relax(k0, l.x, l.y, d + l.n + TER.rise(ht(x, y), ht(l.x, l.y)));
       }
     }
+    for (const k of done) { if (k === s0 || occ.has(k)) continue; const path = []; for (let c = k; c !== null; c = prev.get(c)) path.unshift(c.split(',').map(Number)); out.set(k, path.slice(1)); }
     return out;
   }
   const slipMap = (u, a) => { const o = new Map(); for (const [k, v] of reach(u, AB[a].mv, AB[a].climbBonus || 0)) { const [x, y] = k.split(',').map(Number); if (alive().some(f => f.team !== u.team && dist(f, { x, y }) === 1)) o.set(k, v); } return o; };
