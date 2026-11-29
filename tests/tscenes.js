@@ -20,6 +20,13 @@ for (let r = 1; r <= 4; r++) PREP['realm_core_' + r] = FLAV.map(f => realm(f));
 PREP.hearth_vote = ['crown', 'syndicate', 'synod', 'broken_banner'].map(f => st => { realm(f)(st); st.world.conquest = { hearth: { day: st.world.day || 0, by: f, faction: f } }; })
   .concat([st => { realm('hearthwatch')(st); st.world.conquest = { hearth: { day: 0, by: 'x', faction: 'x' } }; }]);
 PREP.hearth_fall = ['crown', 'synod'].map(f => st => { realm(f)(st); st.world.conquest = { hearth: { day: 0, by: f, faction: f }, fell: { day: 1, by: f } }; });
+// 5d: the realm's flavoured beats need that realm; the morning after the Moot needs its outcome; Wil's beat has three versions
+FLAV.forEach(f => { PREP['realm_' + f + '_r2'] = [realm(f)]; PREP['realm_' + f + '_r4'] = [realm(f)]; });
+PREP.realm_court = ['regency', 'osric', 'corisande', 'wil', 'ledger', 'ilvane', 'broken'].map(o => st => { st.world.realm = { outcome: o }; st.world.location = 'crown_keep'; });
+const dz = st => st.world.dossier || (st.world.dossier = { got: {}, secrets: {}, resolved: {}, proof: {}, inf: {}, news: [] });
+PREP.wil_crown = [null, st => { C.learn(st, 's_prince_e', 'test'); }, st => { dz(st).proof.lost_prince = { held: true }; }];
+PREP.agathe_page = [null, st => { if (S.changeGoodwill) S.changeGoodwill(st, 500, 'test'); }];
+PREP.ilvane_ward = [null, st => { C.moot(st).called = 0; }];
 const variants = []; for (const id of Object.keys(C.SCENES)) (PREP[id] || [null]).forEach((p, i) => variants.push([id, p, i]));
 for (const [id0, prep, vi] of variants) {
   const sc = C.SCENES[id0], st = fresh(); if (prep) prep(st);
@@ -42,7 +49,7 @@ for (const [id0, prep, vi] of variants) {
   const ch = s.steps.find(x => x.choose);
   if (sc.watch) ok(tag + ': a watch scene asks nothing, and its beat has the one quiet option', !ch && s.watch && mv.watch && mv.options.length === 1 && mv.options[0].id === 'on');
   else ok(tag + ': the choice is the beat\'s own, asked by its speaker', ch && ch.choose.map(o => o.id).join() === mv.options.filter(o => !o.if || o.if(st)).map(o => o.id).join() && (ch.who ? ids.has(ch.who) : typeof lines[lines.length - 1] === 'string'));   // a question after narration is asked by nobody
-  ok(tag + ': the sheet shows speech as Name: "text", full name first', (() => { const t = C.lineStrings(lines), first = sp[0]; const i = lines.indexOf(first); return t[i] === C.SPEAKERS[first.who].full + ': "' + first.text + '"' && t.every(x => typeof x === 'string'); })());
+  ok(tag + ': the sheet shows speech as Name: "text", full name first', (() => { const t = C.lineStrings(lines), first = sp[0]; if (!first) return t.every(x => typeof x === 'string'); const i = lines.indexOf(first); return t[i] === C.SPEAKERS[first.who].full + ': "' + first.text + '"' && t.every(x => typeof x === 'string'); })());
   const words = [mv.setup].concat(lines.map(l => l.text || l)).join(' ');
   ok(tag + ': no numbers or lean labels in the words', !/\d|\b(gray|light path|dark path|lean)\b/i.test(words), words.match(/\d+|\b(gray|light path|dark path|lean)\b/i));
 }
@@ -106,6 +113,24 @@ for (const id of CLIMAX) {
     ok(id + '.' + o.id + ': replies in lines, by people on stage', Array.isArray(r.lines) && r.lines.length >= 1 && r.lines.every(l => typeof l === 'string' || (C.SPEAKERS[l.who] && cast.has(l.who))), JSON.stringify(r.lines));
     ok(id + '.' + o.id + ': the sheet gets the same words', !!r.text && r.lines.every(l => r.text.includes(l.text || l)));
     ok(id + '.' + o.id + ': no numbers or lean labels', !/\d|\b(gray|light path|dark path|lean)\b/i.test(r.text), r.text);
+  }
+}
+// the 5d beats (design/cinematics.md): every choice replies in lines, by people on stage, with the same words for the sheet
+const D5 = ['harrow_supper', 'harrow_price', 'harrow_in_person', 'harrow_office', 'stewards_offer', 'banner_pardon', 'osric_purse', 'osric_steel', 'rookwood_choice', 'osric_aldermere', 'corisande_chapel', 'sisters_road', 'brielle_meet', 'brielle_priory', 'corisande_withdraw',
+  'voss_rearguard', 'crown_knighting', 'realm_court', 'ilvane_ward', 'archons_ward', 'ilvane_return', 'synod_warden', 'thorne_parley', 'crane_cipher', 'crane_buyer', 'synd_agent', 'agathe_page', 'agathe_return', 'fq_hw_q3', 'hw_refugees', 'hw_fever_priory',
+  'old_standard', 'banner_rider', 'wil_crown'].concat(FLAV.flatMap(f => ['realm_' + f + '_r2', 'realm_' + f + '_r4']));
+ok('every 5d beat has a scene', D5.length === 44 && D5.every(id => C.SCENES[id] && C.SCENES[id].move), D5.filter(id => !C.SCENES[id]).join());
+for (const id of D5) {
+  const m = C.MOVES.find(x => x.id === id);
+  for (const [vi, prep] of (PREP[id] || [null]).entries()) for (const o of m.options) {
+    const st = fresh(); st.inventory.gold = 2000; if (prep) prep(st); if (o.if && !o.if(st)) continue;
+    const d = dz(st); d.proof.hidden_hand = { held: true }; d.proof.forbidden_hoard = { held: true, defended: 0 };
+    const sc = C.sceneScript(st, id); if (!sc) { ok(id + '.' + o.id + ': has a script in this save', false); continue; }
+    const cast = new Set(sc.cast.map(c => c.id)); let r = null;
+    try { r = o.go(st); } catch (e) { ok(id + '#' + vi + '.' + o.id + ': runs', false, e.message); continue; }
+    ok(id + '#' + vi + '.' + o.id + ': replies in lines, by people on stage', Array.isArray(r.lines) && r.lines.length >= 1 && r.lines.every(l => typeof l === 'string' || (C.SPEAKERS[l.who] && cast.has(l.who))), JSON.stringify(r.lines));
+    ok(id + '#' + vi + '.' + o.id + ': the sheet gets the same words', !!r.text && r.lines.every(l => r.text.includes(l.text || l)));
+    ok(id + '#' + vi + '.' + o.id + ': no numbers or lean labels', !/\d|\b(gray|light path|dark path|lean)\b/i.test(r.text), r.text);
   }
 }
 console.log(fails ? fails + ' FAILED' : 'ALL PASS');

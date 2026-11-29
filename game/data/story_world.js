@@ -93,18 +93,19 @@
     while (q.length) { const x = q.shift(); if (d[x] >= 2) continue; Object.keys(C.NODES[x].links || {}).forEach(y => { if (!(y in d) && C.NODES[y]) { d[y] = d[x] + 1; q.push(y); } }); }
     Object.keys(d).forEach(k => { if (d[k] > 0 && ['town', 'market', 'capital', 'castle'].includes(C.NODES[k].type)) o[k] = 1; }); return o; })();
   const B = (id, label, go, cond) => ({ id, label, go, if: cond });
+  const SW = (who, text) => ({ who, text }), sw = (lines, more) => Object.assign({ lines, text: C.lineStrings ? C.lineStrings(lines, true).join(' ') : lines.map(l => l.text || l).join(' ') }, more || {});   // spoken lines (design/cinematics.md, 5d)
   [{ id: 'corisande_chapel', who: 'corisande', at: 'millstream', meet: 'fig_corisande', trip: st => !st.world.realm,
       setup: 'The chapel at Millstream has a queue out of the door. At the front, a woman in a plain grey dress is handing out loaves, sleeves rolled to the elbow.',
-      lines: ['"Take two," she tells a boy. "One for later. Nobody ever plans for later."', 'A pilgrim beside you whispers: "That is Lady Hale. Royal blood, they say. She comes every market day."'],
-      options: [B('help', 'Help hand out the bread', st => { gw(st, 2, 'helped at Millstream'); C.deed(st, 'hearthwatch', 'light', 1, { public: true }); C.learn(st, 'corisande_bread', 'Millstream chapel'); return { text: '"Thank you," she says, without looking up. "Nobody plans for later. You did."' }; }),
-        B('ask', 'Ask her about the Interval', st => { C.learn(st, 'interval_hint', 'Lady Hale, at Millstream'); C.learn(st, 'corisande_bread', 'Millstream chapel'); return { text: '"It is what the lords call waiting for someone else to be brave," she says, and hands you a loaf.' }; }),
-        B('leave', 'Leave her to it', st => { C.learn(st, 'corisande_bread', 'Millstream chapel'); return {}; })] },
+      lines: ['She bends to a boy at the front of the line.', SW('corisande', 'Take two. One for later. Nobody ever plans for later.'), 'A pilgrim beside you leans in.', SW('pilgrim', 'That is Lady Hale. Royal blood, they say. She comes every market day.')],
+      options: [B('help', 'Help hand out the bread', st => { gw(st, 2, 'helped at Millstream'); C.deed(st, 'hearthwatch', 'light', 1, { public: true }); C.learn(st, 'corisande_bread', 'Millstream chapel'); return sw([SW('corisande', 'Thank you.'), 'She does not look up.', SW('corisande', 'Nobody plans for later. You did.')]); }),
+        B('ask', 'Ask her about the Interval', st => { C.learn(st, 'interval_hint', 'Lady Hale, at Millstream'); C.learn(st, 'corisande_bread', 'Millstream chapel'); return sw([SW('corisande', 'It is what the lords call waiting for someone else to be brave.'), 'She hands you a loaf.']); }),
+        B('leave', 'Leave her to it', st => { C.learn(st, 'corisande_bread', 'Millstream chapel'); return sw(['You leave her to it. The line moves up by one.']); })] },
     { id: 'osric_aldermere', who: 'osric', at: 'aldermere_hold', meet: 'fig_osric', trip: st => !st.world.realm,
       setup: 'The yard at Aldermere Hold is full of spearmen at drill. A big man in a plain coat watches from the steps, and the sergeants watch him.',
-      lines: ['Lord Osric, without turning: "You look like someone who can count. How many do you make it?"'],
-      options: [B('count', '"More than a border needs."', st => { C.learn(st, 'osric_spears', 'Aldermere Hold'); return { text: '"Good," he says. "Then you can count. Most cannot."' }; }),
-        B('whose', '"Whose king are they drilling for?"', st => { C.learn(st, 'osric_spears', 'Aldermere Hold'); C.learn(st, 'interval_hint', 'Aldermere Hold'); return { text: '"Whoever the realm needs," he says, and finally looks at you. "Ask me again after the Interval."' }; }),
-        B('leave', 'Nod and move on', () => ({}))] }
+      lines: ['A sergeant bellows. A hundred spears come down together, and the yard shakes.', 'Lord Osric speaks without turning round.', SW('osric', 'You look like someone who can count. How many do you make it?')],
+      options: [B('count', '"More than a border needs."', st => { C.learn(st, 'osric_spears', 'Aldermere Hold'); return sw([SW('osric', 'Good. Then you can count. Most cannot.')]); }),
+        B('whose', '"Whose king are they drilling for?"', st => { C.learn(st, 'osric_spears', 'Aldermere Hold'); C.learn(st, 'interval_hint', 'Aldermere Hold'); return sw([SW('osric', 'Whoever the realm needs.'), 'He finally looks at you.', SW('osric', 'Ask me again after the Interval.')]); }),
+        B('leave', 'Nod and move on', () => sw(['You nod and move on. The sergeants watch you all the way to the gate.']))] }
   ].forEach(m => { if (C.MOVES && !C.MOVES.some(x => x.id === m.id)) C.MOVES.push(m); });
 
   // ===== 4. Real fights for the Moot, the hold and the Marches =====
@@ -180,15 +181,15 @@
     ilvane: { line: 'The Archon-Regent sits under the Ward\'s lamps in a plain black robe. Thorne stands below her in a Lord Inquisitor\'s chain, and Lady Hale\'s chair is empty.', board: 'By order of the Archon-Regent: the Ward will be fed. Report all hedge-craft. Lord Inquisitor Thorne keeps the roads.', talk: ['A priest on the throne. Well, a regent.', 'They took the herb-woman from our village last week. For a charm against warts.', 'The roads are safe, I\'ll give them that. Nobody is on them.'] },
     broken: { line: 'The Hall of Oaths is half empty. Half the Lords went with Osric, and the other half are counting who went.', board: 'The Moot found no majority. Aldermere calls itself a crown. The Steward keeps the seal, for now.', talk: ['Two crowns now. Which one do I pay?', 'Both, probably.', 'A tax-man from each side came through on the same day. They nodded to each other like it was market day.', 'My cousin marched for Osric. My brother held the Hall. Mother has stopped setting the table.'] }
   };
-  // Voss, the morning after: weary honour, and a line about what it will cost whoever is left holding the road
-  const VOSS_AFTER = {
-    regency: '"Nothing changed," Voss says. "That is the cruelest result, and the safest. The Interval goes on, and I keep the road for a man I do not trust. Thank you for trying."',
-    osric: '"I will serve him," Voss says. "I swore to serve whoever the Lords chose. But I have seen what Osric does with a road he thinks is his, and I am too old to pretend I have not."',
-    corisande: '"She is kind," Voss says, "and kindness needs soldiers. I am going to ask Aldermere to stand down, and Aldermere is going to say no. I would like you with me when it does."',
-    wil: '"A boy from the Banner," Voss says. "I left his people at Marrow Ford. I will carry that to my grave. I would very much like to carry him a sword instead."',
-    ledger: '"I have resigned," Voss says. "I kept the road for a Steward I did not trust. I will not keep it for a ledger that says so out loud. Someone braver than me can explain that to the Lords."',
-    ilvane: '"I will serve the Regent," Voss says. "The Lords chose her. But Thorne has my old maps now, and a list of every village with a hedge-witch in it. I would like you to be on the road when he uses them."',
-    broken: '"Two crowns," Voss says, and laughs, once, without any joy in it. "Half the Lords will march for one, and half for the other. And the road between them is mine to keep. Gods help the road."'
+  // Voss, the morning after: weary honour, and a line about what it will cost whoever is left holding the road (spoken in the scene)
+  const VOSS_SAID = {
+    regency: 'Nothing changed. That is the cruelest result, and the safest. The Interval goes on, and I keep the road for a man I do not trust. Thank you for trying.',
+    osric: 'I will serve him. I swore to serve whoever the Lords chose. But I have seen what Osric does with a road he thinks is his, and I am too old to pretend I have not.',
+    corisande: 'She is kind, and kindness needs soldiers. I am going to ask Aldermere to stand down, and Aldermere is going to say no. I would like you with me when it does.',
+    wil: 'A boy from the Banner. I left his people at Marrow Ford. I will carry that to my grave. I would very much like to carry him a sword instead.',
+    ledger: 'I have resigned. I kept the road for a Steward I did not trust. I will not keep it for a ledger that says so out loud. Someone braver than me can explain that to the Lords.',
+    ilvane: 'I will serve the Regent. The Lords chose her. But Thorne has my old maps now, and a list of every village with a hedge-witch in it. I would like you to be on the road when he uses them.',
+    broken: 'Two crowns. Half the Lords will march for one, and half for the other. And the road between them is mine to keep. Gods help the road.'
   };
   C.AFTER_MOOT = AFTER;
   if (C.TV_GOSSIP) Object.entries(AFTER).forEach(([k, a]) => C.TV_GOSSIP.push({ id: 'realm_' + k, if: st => !!st.world.realm && st.world.realm.outcome === k, lines: a.talk }));
@@ -197,22 +198,22 @@
       if (out[0] && /^Nothing but/.test(out[0])) return [AFTER[rl.outcome].board]; out.splice(1, 0, AFTER[rl.outcome].board); return out.slice(0, 5); }; }
   const B7 = (id, label, go, cond) => ({ id, label, go, if: cond });
   [{ id: 'banner_pardon', who: 'old_standard', at: 'crown_keep', trip: st => jobOn(st, 'old_standards_price') && !fl(st).job_pardon,
-      setup: 'A pardon needs a seal, and every seal at Crown Keep belongs to somebody.', lines: ['Old Standard\'s words: "A seal on it I cannot bite through."'],
-      options: [B7('voss', 'Ask the Lord Marshal to sign it', st => { fl(st).job_pardon = day(st); if (fl(st).voss_pardon) fl(st).voss_pardon = 0; C.deed(st, 'crown', 'light', 1); return { text: 'Voss reads the names twice. "I left some of these men at Marrow Ford," he says, and signs.' }; }, st => !!fl(st).voss_pardon || rankN(st, 'crown') >= 3 || !!fl(st).voss_speak),
-        B7('corisande', 'Ask Lady Hale', st => { fl(st).job_pardon = day(st); C.deed(st, 'hearthwatch', 'light', 1, { public: true }); return { text: 'She writes it on the spot, in her own hand, and seals it with a ring she rarely wears. "If I am queen, it stands. If I am not, it stands anyway."' }; }, st => mootLive(st) && !fl(st).corisande_withdrawn),
-        B7('harrow', 'Ask the Steward, for a price', st => { fl(st).job_pardon = day(st); S.changeStanding(st, 'crown', -20, { reason: 'a pardon for outlaws', ripple: false }); C.deed(st, null, 'gray', 0, { axes: { mercy: 0, honesty: -1 } }); return { text: 'Harrow seals it without reading it. "Everything has a price," he says. "This one you will pay later."' }; }),
-        B7('forge', 'Have the Syndicate forge one (65 gold)', st => { st.inventory.gold -= 65; fl(st).job_pardon = day(st); C.deed(st, 'syndicate', 'gray', 1, { axes: { mercy: 0, honesty: -2 } }); return { text: 'Dov Quill\'s cousin does seals. The wax is perfect. The signature is better than the real one.' }; }, st => rankN(st, 'syndicate') >= 1 && st.inventory.gold >= 65),
-        B7('later', 'Not yet', () => ({ repeat: true }))] },
+      setup: 'A pardon needs a seal, and every seal at Crown Keep belongs to somebody.', lines: ['You have the pardon in your hand, every rider\'s name written out on it. The seal clerk looks at it, and then at you, and waits.', 'Old Standard\'s words come back to you: "A seal on it I cannot bite through."'],
+      options: [B7('voss', 'Ask the Lord Marshal to sign it', st => { fl(st).job_pardon = day(st); if (fl(st).voss_pardon) fl(st).voss_pardon = 0; C.deed(st, 'crown', 'light', 1); return sw(['Voss reads the names twice.', '"I left some of these men at Marrow Ford," he says, and signs.']); }, st => !!fl(st).voss_pardon || rankN(st, 'crown') >= 3 || !!fl(st).voss_speak),
+        B7('corisande', 'Ask Lady Hale', st => { fl(st).job_pardon = day(st); C.deed(st, 'hearthwatch', 'light', 1, { public: true }); return sw(['She writes it on the spot, in her own hand, and seals it with a ring she rarely wears.', '"If I am queen, it stands," she says. "If I am not, it stands anyway."']); }, st => mootLive(st) && !fl(st).corisande_withdrawn),
+        B7('harrow', 'Ask the Steward, for a price', st => { fl(st).job_pardon = day(st); S.changeStanding(st, 'crown', -20, { reason: 'a pardon for outlaws', ripple: false }); C.deed(st, null, 'gray', 0, { axes: { mercy: 0, honesty: -1 } }); return sw(['Harrow seals it without reading it.', '"Everything has a price," he says. "This one you will pay later."']); }),
+        B7('forge', 'Have the Syndicate forge one (65 gold)', st => { st.inventory.gold -= 65; fl(st).job_pardon = day(st); C.deed(st, 'syndicate', 'gray', 1, { axes: { mercy: 0, honesty: -2 } }); return sw(['Dov Quill\'s cousin does seals. The wax is perfect. The signature is better than the real one.']); }, st => rankN(st, 'syndicate') >= 1 && st.inventory.gold >= 65),
+        B7('later', 'Not yet', () => sw(['You fold the pardon away for now.'], { repeat: true }))] },
     { id: 'realm_court', who: 'voss', at: 'crown_keep', trip: st => !!st.world.realm,
-      setup: 'Crown Keep, the first morning after the Moot. Lord Marshal Voss finds you in the yard, and for once he is not giving orders.', lines: [], view: st => { const o = st.world.realm.outcome, a = AFTER[o]; return [a ? a.line : '', VOSS_AFTER[o] || '']; },
-      options: [B7('go', 'Go on', () => ({}))] }
+      setup: 'Crown Keep, the first morning after the Moot. Lord Marshal Voss finds you in the yard, and for once he is not giving orders.', lines: [], view: st => { const o = st.world.realm.outcome, a = AFTER[o]; return [a ? a.line : '', o === 'broken' ? 'He laughs, once, without any joy in it.' : '', VOSS_SAID[o] ? SW('voss', VOSS_SAID[o]) : ''].filter(Boolean); },
+      options: [B7('go', 'Go on', () => sw(['He nods to you, and goes back to his road.']))] }
   ].forEach(m => { if (C.MOVES && !C.MOVES.some(x => x.id === m.id)) C.MOVES.push(m); });
   // Thorne, turned, joins you (if there is room in the roster)
   { const cm1 = C.chooseMove; C.chooseMove = function (st, optId) { const id = st.world.moves && st.world.moves.pending, r = cm1.apply(this, arguments);
       if (r && r.ok && id === 'thorne_parley' && optId === 'show' && !fl(st).thorne_recruited) {
         const D = window.GAME_DATA, cls = D.classes && D.classes.inquisitor && D.classes.inquisitor.selectable !== false ? 'inquisitor' : 'warrior';
-        if (S.makeUnit && st.roster && st.roster.length < ((S.RULES && S.RULES.rosterCap) || 8)) { const u = S.makeUnit(st, { primary: cls, name: 'Brannoc Thorne', race: 'human', level: lvl(st) + 1 }); st.roster.push(u); fl(st).thorne_recruited = day(st); r.recruit = u.name; r.text = (r.text || '') + ' He asks if you have room for one more. You do.'; }
-        else { fl(st).thorne_waiting = day(st); r.text = (r.text || '') + ' He will join you when you have room.'; }
+        if (S.makeUnit && st.roster && st.roster.length < ((S.RULES && S.RULES.rosterCap) || 8)) { const u = S.makeUnit(st, { primary: cls, name: 'Brannoc Thorne', race: 'human', level: lvl(st) + 1 }); st.roster.push(u); fl(st).thorne_recruited = day(st); r.recruit = u.name; r.text = (r.text || '') + ' He asks if you have room for one more. You do.'; if (r.lines) r.lines.push('He asks if you have room for one more. You do.'); }
+        else { fl(st).thorne_waiting = day(st); r.text = (r.text || '') + ' He will join you when you have room.'; if (r.lines) r.lines.push('He will join you when you have room.'); }
       } return r; }; }
   // Brielle's road: with a rogue or scout along you can hide her instead of fighting the patrol
   C.hideBrielle = function (st) {
