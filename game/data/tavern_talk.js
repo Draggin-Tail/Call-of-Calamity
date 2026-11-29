@@ -17,7 +17,10 @@
    - General rumours (C.HEARSAY, about a hundred): local gossip by human area (only in that area's taverns), the other races' lands
      as humans tell it, and old tales. They are never listed anywhere. Some name a real place; true or false, the first arrival
      there after hearing one queues a short note (shown with the dossier news as a toast).
-   State: st.world.tvTalk { where: { faction: [{ day, at, text }] } } and st.world.tvGen { heard: { id: day }, noted: { id: day },
+   - Wars and allies (kind 'ties', worked out from the live world like where-lines): who a faction is at war with, how long, who
+     started it, how it is going (places taken or lost lately, an army at a gate, a siege), talk of terms; its ally; a truce; a quarrel
+     that has not come to war yet. Talked about twice as often while the faction is at war. Kept and shown like where-lines.
+   State: st.world.tvTalk { where: { faction: [{ day, at, text }] }, ties: { faction: [...] } } and st.world.tvGen { heard: { id: day }, noted: { id: day },
    notes: [id] }, both made on first use. */
 (function () {
   function go() {
@@ -30,9 +33,10 @@
     const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
     // names as drinkers say them: "the Crown", "Crown country"
     const SHORT = { crown: 'Crown', syndicate: 'Syndicate', synod: 'Synod', broken_banner: 'Banner', hearthwatch: 'Hearthwatch' };
-    const bare = f => SHORT[f] || C.tvName(f).replace(/^the /i, ''), the = f => 'the ' + bare(f), land = f => bare(f) + ' country';
+    const bare = f => { const n = C.tvName(f).replace(/^the /i, ''); return SHORT[f] && n.includes(SHORT[f]) ? SHORT[f] : n; },   // a rebel name (4c) is said in full
+      the = f => 'the ' + bare(f), land = f => bare(f) + ' country';
 
-    C.TALK = { chance: 65, factions: ['crown', 'syndicate', 'synod', 'broken_banner', 'hearthwatch'], weights: { where: 25, leader: 20, ideal: 10, story: 25, custom: 10, view: 10 }, keep: 3,
+    C.TALK = { chance: 65, factions: ['crown', 'syndicate', 'synod', 'broken_banner', 'hearthwatch'], weights: { where: 25, ties: 25, leader: 20, ideal: 10, story: 25, custom: 10, view: 10 }, keep: 3, tiesAtWar: 2,
       hearsay: 45, hearsayWeights: { local: 50, tale: 25, abroad: 25 },
       dirs: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] };
 
@@ -328,8 +332,39 @@
       return out.join(' ');
     };
 
+    // ---- wars and allies, from the live world ----
+    const gone = (st, f) => !!(C.fallen && C.fallen(st, f));
+    const whileW = n => n < 15 ? 'only lately' : n < 60 ? 'a while now' : 'a long time now';
+    C.talkAtWar = (st, f) => !!(C.relEnemies && st.world.rel && C.relEnemies(st, f).some(g => !gone(st, g)));
+    C.talkTies = function (st, at, f) {
+      if (!C.relEnemies) return null; const r = st.world.rel || { wars: {}, allies: {}, truce: {} };
+      const day = st.world.day || 0, F = cap(the(f)), Fn = the(f), s = f + '|' + at + '|ties', pk = (a, b) => a < b ? a + '|' + b : b + '|' + a;
+      const atk = st.world.atk || {}, ledger = (atk.ledger || []).filter(e => day - e.d < 60), out = [];
+      const enemies = (st.world.rel ? C.relEnemies(st, f) : []).filter(g => !gone(st, g) && D.factions[g]).sort((a, b) => (r.wars[pk(f, b)].since - r.wars[pk(f, a)].since) || (a < b ? -1 : 1));
+      enemies.slice(0, 2).forEach((g, i) => { const w = r.wars[pk(f, g)], G = the(g), long = whileW(day - w.since);
+        let t = i === 0 ? pick([F + ' are at war with ' + G + ', and have been ' + long + '.', 'It is war between ' + Fn + ' and ' + G + ', ' + long + '.'], s + g) : 'They are fighting ' + G + ' as well.';
+        t += ' ' + (w.by === f ? 'They started it.' : cap(G) + ' started it.');
+        const took = ledger.filter(e => e.k === 'took' && e.by === f && e.on === g), lost = ledger.filter(e => e.k === 'took' && e.by === g && e.on === f);
+        const placeOf = (by, on) => (atk.list || []).find(a => a.by === by && a.on === on && C.NODES[a.target] && known(st, a.target));
+        if (took.length > lost.length) t += ' It is going their way: they have taken ' + (took.length === 1 ? 'a place' : 'places') + ' off ' + G + ' lately.';
+        else if (lost.length > took.length) t += ' It is going badly for them: ' + G + ' have taken ' + (lost.length === 1 ? 'a place' : 'places') + ' off them lately.';
+        const siege = placeOf(g, f) || placeOf(f, g);
+        if (siege) { const mine = siege.by === f, where = nm(siege.target);
+          t += siege.stage > 0 ? ' ' + where + ' is under siege' + (mine ? ', and it is ' + Fn + ' outside the walls.' : ', with ' + G + ' outside the walls.')
+            : ' ' + (mine ? cap(Fn) : cap(G)) + ' have an army on the road to ' + where + '.'; }
+        if (C.talking && C.talking(st, f, g)) t += ' There is talk of terms.';
+        out.push(t); });
+      const ally = r.allies[f]; if (ally && !gone(st, ally) && D.factions[ally]) out.push(pick([F + ' stand with ' + the(ally) + '. Cross one and you answer to both.', cap(Fn) + ' and ' + the(ally) + ' are sworn friends these days.'], s + 'a'));
+      Object.entries(r.truce || {}).filter(([k, d]) => d > day && k.split('|').includes(f)).forEach(([k]) => { const g = k.split('|').find(x => x !== f); if (!gone(st, g) && D.factions[g] && out.length < 3) out.push(cap(Fn) + ' and ' + the(g) + ' signed a truce not long ago. It holds, for now.'); });
+      if (!enemies.length && C.relValue) { const sour = C.talkFactions(st).filter(g => g !== f && g !== ally && C.relValue(st, f, g) <= -0.4 && !((r.truce || {})[pk(f, g)] > day)).sort((a, b) => C.relValue(st, f, a) - C.relValue(st, f, b) || (a < b ? -1 : 1));
+        if (sour.length) out.push('There is no love lost between ' + Fn + ' and ' + the(sour[0]) + '. Nobody has drawn a sword yet, but people are waiting for it.'); }
+      if (!out.length) out.push(F + ' are at war with nobody just now' + (ally ? '.' : ', and have no friends to speak of either.'));
+      return out.join(' ');
+    };
+
     // ---- a visit's talk ----
-    const ww = st => st.world.tvTalk || (st.world.tvTalk = { where: {} });
+    const ww = st => { const t = st.world.tvTalk || (st.world.tvTalk = { where: {} }); t.where = t.where || {}; t.ties = t.ties || {}; return t; };
+    const LIVE = { where: (st, at, f) => C.talkWhere(st, at, f), ties: (st, at, f) => C.talkTies(st, at, f) };
     const LKIND = { leader: 'figure', ideal: 'ideal', story: 'story', custom: 'custom', view: 'view' };
     const gw = st => st.world.tvGen || (st.world.tvGen = { heard: {}, noted: {} });
     const regionOf = k => (C.NODES[k] || {}).region;
@@ -341,7 +376,8 @@
       const got = (st.world.dossier || {}).got || {}, own = C.ownerOf(st, at), opts = [];
       C.talkFactions(st).forEach(f => { const fw = (f === own ? 3 : 1) + (S.isMet && S.isMet(st, f) ? 1 : 0);
         Object.entries(C.TALK.weights).forEach(([k, w]) => {
-          if (k === 'where') { const t = C.talkWhere(st, at, f), l = ((st.world.tvTalk || {}).where || {})[f] || []; if (t && !l.some(e => e.text === t)) opts.push({ f, k, w: w * fw, t }); return; }
+          if (LIVE[k]) { const t = LIVE[k](st, at, f), l = ((st.world.tvTalk || {})[k] || {})[f] || []; if (k === 'ties' && C.talkAtWar(st, f)) w *= C.TALK.tiesAtWar;
+            if (t && !l.some(e => e.text === t)) opts.push({ f, k, w: w * fw, t }); return; }
           const fresh = Object.values(C.LORE).filter(e => e.talk && e.faction === f && e.kind === LKIND[k] && !got[e.id]); if (fresh.length) opts.push({ f, k, w: w * fw, fresh }); }); });
       const hs = C.hearsayAt(st, at), who = pick((C.TV_PEOPLE[C.areaOf ? C.areaOf(at) : ''] || []).concat(C.TV_PEOPLE.any), at + '|tkwho|' + st.world.day);
       if (hs.length && (!opts.length || hsh(at + '|tkgen|' + st.world.day) % 100 < C.TALK.hearsay)) {
@@ -354,7 +390,7 @@
       if (!opts.length) return null;
       const tot = opts.reduce((s, o) => s + o.w, 0); let x = hsh(at + '|tkpick|' + st.world.day) % tot, o = opts[0]; for (const p of opts) { x -= p.w; if (x < 0) { o = p; break; } }
       const out = { who, faction: o.f, kind: o.k };
-      if (o.k === 'where') { out.text = o.t; const list = ww(st).where[o.f] = ww(st).where[o.f] || [];
+      if (LIVE[o.k]) { out.text = o.t; const list = ww(st)[o.k][o.f] = ww(st)[o.k][o.f] || [];
         list.push({ day: st.world.day, at, text: out.text }); while (list.length > C.TALK.keep) list.shift(); out.saved = true; }
       else { const e = o.fresh.sort((a, b) => (a.id < b.id ? -1 : 1))[hsh(at + '|tkl|' + st.world.day) % o.fresh.length]; out.text = e.text; out.id = e.id;
         out.saved = C.learn(st, e.id, 'Heard at ' + nm(at)).ok; out.rumour = e.truth !== undefined; }
@@ -373,14 +409,16 @@
     { const n0 = C.takeLoreNews; C.takeLoreNews = function (st) { const g = st.world.tvGen, ids = (g && g.notes) || []; if (g) g.notes = [];
         const pre = ids.map(id => C.HEARSAY.find(e => e.id === id)).filter(Boolean).map(e => ({ kind: 'hearsay', id: e.id, truth: e.truth, text: e.note }));
         return pre.concat(n0.apply(this, arguments)); }; }
-    { const d0 = C.dossier; C.dossier = function (st, f) { const base = d0.apply(this, arguments), w = ((st.world.tvTalk || {}).where || {})[f] || [];
-        return base.concat(w.map((e, i) => ({ id: 'where_' + i, kind: 'where', depth: 0, text: e.text, src: 'Heard at ' + nm(e.at), day: e.day, stage: 0, state: null, falseText: null }))); }; }
-    if (C.dossierCount) { const dc0 = C.dossierCount; C.dossierCount = function (st, f) { return dc0.apply(this, arguments) + (((st.world.tvTalk || {}).where || {})[f] || []).length; }; }
+    const heardLive = (st, k, f) => ((st.world.tvTalk || {})[k] || {})[f] || [];
+    { const d0 = C.dossier; C.dossier = function (st, f) { const base = d0.apply(this, arguments);
+        return base.concat(...Object.keys(LIVE).map(k => heardLive(st, k, f).map((e, i) => ({ id: k + '_' + i, kind: k, depth: 0, text: e.text, src: 'Heard at ' + nm(e.at), day: e.day, stage: 0, state: null, falseText: null })))); }; }
+    if (C.dossierCount) { const dc0 = C.dossierCount; C.dossierCount = function (st, f) { return dc0.apply(this, arguments) + Object.keys(LIVE).reduce((n, k) => n + heardLive(st, k, f).length, 0); }; }
     { const rp0 = S.repair; S.repair = function () {
         const r = rp0.apply(this, arguments), st = r && r.state; if (!st || !st.world || st.world.tvTalk === undefined) return r; const w = st.world;
-        if (!w.tvTalk || typeof w.tvTalk !== 'object') w.tvTalk = {}; if (!w.tvTalk.where || typeof w.tvTalk.where !== 'object') w.tvTalk.where = {};
-        Object.keys(w.tvTalk.where).forEach(f => { const l = w.tvTalk.where[f]; if (!D.factions[f] || !Array.isArray(l)) { delete w.tvTalk.where[f]; return; }
-          w.tvTalk.where[f] = l.filter(e => e && typeof e.text === 'string' && C.NODES[e.at]).slice(-C.TALK.keep); });
+        if (!w.tvTalk || typeof w.tvTalk !== 'object') w.tvTalk = {};
+        Object.keys(LIVE).forEach(k => { const T = w.tvTalk[k] = (w.tvTalk[k] && typeof w.tvTalk[k] === 'object') ? w.tvTalk[k] : {};
+          Object.keys(T).forEach(f => { const l = T[f]; if (!D.factions[f] || !Array.isArray(l)) { delete T[f]; return; }
+            T[f] = l.filter(e => e && typeof e.text === 'string' && C.NODES[e.at]).slice(-C.TALK.keep); }); });
         return r; }; }
     { const rp1 = S.repair; S.repair = function () {
         const r = rp1.apply(this, arguments), st = r && r.state; if (!st || !st.world || st.world.tvGen === undefined) return r; const w = st.world;

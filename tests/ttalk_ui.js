@@ -20,7 +20,8 @@ let t=await sheet();ok('the scene shows the talk card: who, which faction, and t
 ok('...with the dossier note',/\(In your dossier\.\)/.test(t),t.slice(0,900));
 const f=await p.evaluate(()=>{const s=GAME_SHELL.state(),g=s.world.dossier.got;const id=Object.keys(g).find(k=>GAME_CAMPAIGN.LORE[k]&&GAME_CAMPAIGN.LORE[k].talk&&GAME_CAMPAIGN.LORE[k].kind==='story');return id?GAME_CAMPAIGN.LORE[id].faction:null});
 ok('the story is in the save\'s dossier',!!f,f);
-await p.evaluate(f=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();const w=C.talkWhere(s,'crown_keep',f);(s.world.tvTalk=s.world.tvTalk||{where:{}}).where[f]=[{day:s.world.day,at:'crown_keep',text:w}];GAME_SHELL.render();GAME_SHELL.factionSheet(f)},f);await p.waitForTimeout(300);
+await p.evaluate(f=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();const w=C.talkWhere(s,'crown_keep',f);(s.world.tvTalk=s.world.tvTalk||{where:{}}).where[f]=[{day:s.world.day,at:'crown_keep',text:w}];s.world.tvTalk.ties=s.world.tvTalk.ties||{};s.world.tvTalk.ties[f]=[{day:s.world.day,at:'crown_keep',text:'They are at war with nobody, test line.'}];GAME_SHELL.render();GAME_SHELL.factionSheet(f)},f);await p.waitForTimeout(300);
+t=await sheet();ok('the dossier has "Wars and allies"',/Wars and allies/i.test(t)&&/test line/.test(t),t.slice(0,1500));
 t=await sheet();ok('the dossier has "Where they are", as heard',/Where they are/i.test(t)&&/Heard at Crown Keep/.test(t),t.slice(0,1500));
 ok('...and "Stories told" with a rumour tag',/Stories told/i.test(t)&&/Rumour · unverified/i.test(t),t.slice(0,1500));
 // a general rumour: a card with the speaker but no faction, and nothing in the dossier

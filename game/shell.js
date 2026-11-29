@@ -1664,7 +1664,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       }), 'full')));
     return out.length ? out : null;
   }
-  const KIND_LABEL = { ideal: 'Ideals', custom: 'Customs', where: 'Where they are', strength: 'Strengths', weakness: 'Weaknesses', figure: 'Important figures', story: 'Stories told', view: 'How others see them', secret: 'Secrets' };
+  const KIND_LABEL = { ideal: 'Ideals', custom: 'Customs', where: 'Where they are', ties: 'Wars and allies', strength: 'Strengths', weakness: 'Weaknesses', figure: 'Important figures', story: 'Stories told', view: 'How others see them', secret: 'Secrets' };
   function dossierBlock(f) {
     const es = C.dossier(ST, f); if (!es.length) return null; const out = [h('div', { class: 'sh-h', text: 'What you know' })];
     Object.keys(KIND_LABEL).forEach(k => { const g = es.filter(e => e.kind === k); if (!g.length) return; out.push(h('div', { class: 'dim', style: 'margin:8px 0 2px;font-size:12px;text-transform:uppercase;letter-spacing:.04em', text: KIND_LABEL[k] }));

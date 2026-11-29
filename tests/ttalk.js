@@ -41,11 +41,31 @@ ok('north and south', C.talkDir('crown_keep', 'deepdelve') === 'north' && C.talk
   const after = C.talkWhere(st, 'crown_keep', 'synod'); ok('a seat lost changes what is said', before !== after && /no seat to speak of/.test(after), after);
   ok('a faction with no places gets no where-line', C.talkWhere(st, 'crown_keep', 'cabal') === null); }
 
+// ---- wars and allies ----
+{ const st = fresh(); C.relReport(st);
+  ok('before any war, the worst quarrel is talked of', /no love lost between the Crown and the Banner/.test(C.talkTies(st, 'crown_keep', 'crown')), C.talkTies(st, 'crown_keep', 'crown'));
+  ok('...and a faction with no quarrel, war or friend says so', /at war with nobody just now, and have no friends/.test(C.talkTies(st, 'crown_keep', 'hearthwatch')), C.talkTies(st, 'crown_keep', 'hearthwatch'));
+  const r = st.world.rel; r.wars['crown|syndicate'] = { since: 1, by: 'syndicate' }; r.allies.synod = 'hearthwatch'; r.allies.hearthwatch = 'synod'; r.truce['broken_banner|crown'] = 200;
+  st.world.day = 80; st.world.atk = { list: [{ n: 1, by: 'syndicate', on: 'crown', target: 'stonebridge', stage: 1, stages: 3 }], last: {}, fails: {}, seq: 1, ledger: [{ d: 70, k: 'took', by: 'syndicate', on: 'crown' }] };
+  const c = C.talkTies(st, 'crown_keep', 'crown'), y = C.talkTies(st, 'crown_keep', 'syndicate');
+  ok('a war: with whom, how long, who started it', /at war with the Syndicate|war between the Crown and the Syndicate/.test(c) && /a long time now/.test(c) && /The Syndicate started it/.test(c) && /They started it/.test(y), c + ' / ' + y);
+  ok('...how it is going, for each side', /going badly for them/.test(c) && /going their way/.test(y), c + ' / ' + y);
+  ok('...and a siege, named', /Stonebridge is under siege, with the Syndicate outside the walls/.test(c), c);
+  ok('a truce', /Crown and the Banner signed a truce/.test(c), c);
+  ok('an alliance', /Synod stand with the Hearthwatch|Synod and the Hearthwatch are sworn friends/.test(C.talkTies(st, 'crown_keep', 'synod')), C.talkTies(st, 'crown_keep', 'synod'));
+  st.world.atk.list[0].stage = 0; ok('an army on the way, before a siege', /Syndicate have an army on the road to Stonebridge/.test(C.talkTies(st, 'crown_keep', 'crown')));
+  st.world.atk.talks = { 'crown|syndicate': { day: 79 } }; ok('talk of terms', /talk of terms/.test(C.talkTies(st, 'crown_keep', 'crown')));
+  st.world.fallen = { syndicate: { day: 79 } }; ok('a fallen enemy is no longer a war', !/Syndicate/.test(C.talkTies(st, 'crown_keep', 'crown').replace(/Banner/, '')), C.talkTies(st, 'crown_keep', 'crown'));
+  delete st.world.fallen; st.world.tvTalk = { where: {}, ties: {} }; let n = 0, tc = 0; for (let d = 81; d < 400 && n < 40; d++) { const v = visit(st, 'stonebridge', d); if (v.talk && v.talk.faction) { n++; if (v.talk.kind === 'ties') tc++; } }
+  ok('wars come up in the talk, and go in the dossier as "ties"', tc >= 1 && C.dossier(st, 'crown').concat(C.dossier(st, 'syndicate')).some(e => e.kind === 'ties' && /Heard at Stonebridge/.test(e.src)), tc);
+  const r2 = S.repair(JSON.parse(JSON.stringify(Object.assign(st, { world: Object.assign(st.world, { tvTalk: { where: {}, ties: { nope: [], crown: [{ day: 1, at: 'nowhere', text: 'a' }, { day: 2, at: 'rivermeet', text: 'b' }] } } }) })))).state.world.tvTalk.ties;
+  ok('repair cleans the war lines too', !r2.nope && r2.crown.length === 1); }
+
 // ---- the visit ----
 { const st = fresh(); let n = 0, n40 = 0, late = 0, kinds = {}, facs = new Set(), subs = {}; for (let d = 2; d < 702; d++) { const r = visit(st, 'rivermeet', d); if (r.talk) { n++; if (d < 42) n40++; if (d >= 600) late++; kinds[r.talk.kind] = 1; if (r.talk.sub) subs[r.talk.sub] = 1; if (r.talk.faction) facs.add(r.talk.faction); } }
   ok('talk comes on most visits while there is something new to say', n40 >= 18 && n40 <= 36, n40);
   ok('...and dries up at one tavern once everything is said', late < 10, late);
-  ok('every kind comes up', ['where', 'leader', 'ideal', 'story', 'custom', 'view', 'hearsay'].every(k => kinds[k]), JSON.stringify(kinds));
+  ok('every kind comes up', ['where', 'ties', 'leader', 'ideal', 'story', 'custom', 'view', 'hearsay'].every(k => kinds[k]), JSON.stringify(kinds));
   ok('general rumours of all three kinds come up', subs.local && subs.abroad && subs.tale, JSON.stringify(subs));
   ok('only human factions are talked about', [...facs].every(f => C.TALK.factions.includes(f)), [...facs].join());
   const heard = Object.keys(st.world.tvGen.heard).map(id => C.HEARSAY.find(e => e.id === id));
