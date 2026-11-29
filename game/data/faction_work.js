@@ -220,17 +220,18 @@
 
   // ---- the Crown's rank-2 beat: the knighting (a Move in the cast engine) ----
   C.LORE.crown_oath_light = { id: 'crown_oath_light', faction: 'crown', kind: 'ideal', depth: 0, text: 'The old oath: to the weak first, then the realm, then the Crown. Voss swore it once, and says he broke it at Marrow Ford.' };
+  const SP = (who, text) => ({ who, text }), said = (lines, more) => Object.assign({ lines, text: C.lineStrings ? C.lineStrings(lines, true).join(' ') : lines.map(l => l.text || l).join(' ') }, more || {});
   const oath = (path, line, deedW) => st => { fl(st).knighted = day(st); fl(st).crown_oath = path; C.deed(st, 'crown', path, deedW, { public: true, tag: 'oath' });
     if (path === 'light') C.learn(st, 'crown_oath_light', 'Sworn at Crown Keep'); st.inventory.items.chain_hauberk = (st.inventory.items.chain_hauberk || 0) + 1;
-    return { text: line + ' Voss hands you a knight\'s hauberk. "Wear it where people can see. Then they will expect things of you."' }; };
+    return said(line.concat(['He hands you a knight\'s hauberk.', SP('voss', 'Wear it where people can see. Then they will expect things of you.')])); };
   if (C.MOVES && !C.MOVES.some(m => m.id === 'crown_knighting')) C.MOVES.push({
     id: 'crown_knighting', who: 'voss', at: 'crown_keep', meet: 'fig_voss', trip: st => rankOf(st, 'crown') >= 2 && !fl(st).knighted,
     setup: 'A night\'s vigil in the chapel of Crown Keep, alone with a sword on the altar and the old king\'s empty chair behind it.\n\nAt dawn Lord Marshal Voss comes in, stiff with the cold. He is older than he looks from the gallery, and he looks at you as if you might be the last knight he makes.',
-    lines: ['"Every knight swears to something first. The words are the same for everyone. What comes first is not."', '"So. To whom do you swear?"'],
+    lines: [SP('voss', 'Every knight swears to something first. The words are the same for everyone. What comes first is not.'), 'He looks at the empty chair, and then at you.', SP('voss', 'So. To whom do you swear?')],
     options: [
-      { id: 'weak', label: '"To the weak, as the old oath says."', go: oath('light', '"That is the oath I took," Voss says. "I broke it at Marrow Ford. See that you do better."', 2) },
-      { id: 'crown', label: '"To the Crown, whoever wears it."', go: oath('gray', '"An honest answer," Voss says. "Most give that one and pretend they gave the first."', 1) },
-      { id: 'order', label: '"To order, whatever it costs."', go: oath('dark', '"Good," Voss says, and does not smile. "The realm needs a few of those. Not many."', 2) }] });
+      { id: 'weak', label: '"To the weak, as the old oath says."', go: oath('light', [SP('voss', 'That is the oath I took. I broke it at Marrow Ford. See that you do better.')], 2) },
+      { id: 'crown', label: '"To the Crown, whoever wears it."', go: oath('gray', [SP('voss', 'An honest answer. Most give that one, and pretend they gave the first.')], 1) },
+      { id: 'order', label: '"To order, whatever it costs."', go: oath('dark', ['He does not smile.', SP('voss', 'Good. The realm needs a few of those. Not many.')], 2) }] });
 
   // ---- arrival hook: contract steps (after the cast's beats and the road) ----
   { const tr0 = C.travel; C.travel = function (st, to) { const r = tr0.apply(this, arguments); if (!r || !r.ok) return r;
@@ -360,38 +361,40 @@
 
   // ---- rank-2 beats: the Agent, the Warden, the Rider; Hearthwatch chapters 1 and 2 ----
   const beat = (id, who, at, trip, setup, lines, opts) => ({ id, who, at, trip, setup, lines, options: opts });
-  const BO = (id, label, sp, extra) => ({ id, label, go: st => { const t = OPT(sp.f, id, label, sp).effect(st); if (extra) extra(st); return { text: t }; } });
+  const BO = (id, label, sp, extra) => ({ id, label, go: st => { const t = OPT(sp.f, id, label, sp).effect(st); if (extra) extra(st); return sp.lines ? said(sp.lines) : { text: t }; } });
   if (C.MOVES) C.MOVES.push(
     beat('synd_agent', 'crane', 'river_cities', st => rankOf(st, SY) >= 2 && !fl(st).synd_agent,
       'In Gildhaven\'s green room, Factor Crane signs your name into a ledger bound in green leather, then turns it round so you can see. Agent Marsh stands behind your chair, very still.',
-      ['"Agents get the first rule. Everyone else learns it the hard way."', '"So tell me what you think it is."'],
-      [BO('paid', '"Every debt gets paid."', { f: SY, deed: ['dark', 2, true], item: 'steel_dagger', flag: 'synd_agent', text: '"Close enough," Crane says. "You will do well here."' }),
-       BO('written', '"Every debt gets written down."', { f: SY, deed: ['gray', 1], item: 'steel_dagger', flag: 'synd_agent', text: '"That is the first rule," Crane says, surprised.' }),
-       BO('person', '"Every debtor is a person."', { f: SY, deed: ['light', 2, true], item: 'steel_dagger', flag: 'synd_agent', text: '"That is not a rule," Crane says. "That is a weakness. Keep it quiet."' })]),
+      [SP('crane', 'Agents get the first rule. Everyone else learns it the hard way.'), 'Behind your chair, Marsh shifts her weight, once.', SP('crane', 'So tell me what you think it is.')],
+      [BO('paid', '"Every debt gets paid."', { f: SY, deed: ['dark', 2, true], item: 'steel_dagger', flag: 'synd_agent', lines: [SP('crane', 'Close enough. You will do well here.')] }),
+       BO('written', '"Every debt gets written down."', { f: SY, deed: ['gray', 1], item: 'steel_dagger', flag: 'synd_agent', lines: ['She looks up, surprised.', SP('crane', 'That is the first rule.')] }),
+       BO('person', '"Every debtor is a person."', { f: SY, deed: ['light', 2, true], item: 'steel_dagger', flag: 'synd_agent', lines: [SP('crane', 'That is not a rule. That is a weakness. Keep it quiet.')] })]),
     beat('synod_warden', 'ilvane', 'voldun', st => rankOf(st, SN) >= 2 && !fl(st).synod_warden,
       'In the Ward-Hall, Archon Ilvane herself presses the Warden\'s brand into a dish of hot wax and hands you the seal. Warden Vell watches from the ring of stones, and nods once.',
-      ['"Magic is a fire," the Archon says. "Every Warden says what they do with fire, once, and we write it down. You will be held to it."'],
-      [BO('bank', '"I bank it, so it cannot spread."', { f: SN, deed: ['light', 1], item: 'mana_ring', flag: 'synod_warden', text: 'She writes it down. "A careful answer."' }),
-       BO('guard', '"I guard it, so no one else can use it."', { f: SN, deed: ['gray', 1], item: 'mana_ring', flag: 'synod_warden', text: 'She writes it down. "The usual answer."' }),
-       BO('own', '"I keep it."', { f: SN, deed: ['dark', 2], item: 'mana_ring', flag: 'synod_warden', text: 'She looks at you for a long time before she writes it down. "The Inner Circle\'s answer."' })]),
+      ['The wax is still warm in your hand.', SP('ilvane', 'Magic is a fire. Every Warden says what they do with fire, once, and we write it down. You will be held to it.')],
+      [BO('bank', '"I bank it, so it cannot spread."', { f: SN, deed: ['light', 1], item: 'mana_ring', flag: 'synod_warden', lines: ['She writes it down.', SP('ilvane', 'A careful answer.')] }),
+       BO('guard', '"I guard it, so no one else can use it."', { f: SN, deed: ['gray', 1], item: 'mana_ring', flag: 'synod_warden', lines: ['She writes it down.', SP('ilvane', 'The usual answer.')] }),
+       BO('own', '"I keep it."', { f: SN, deed: ['dark', 2], item: 'mana_ring', flag: 'synod_warden', lines: ['She looks at you for a long time before she writes it down.', SP('ilvane', 'The Inner Circle\'s answer.')] })]),
     beat('banner_rider', 'old_standard', 'outlaws_rest', st => rankOf(st, BB) >= 2 && !fl(st).banner_rider,
       'At the fire, in front of everyone, Old Standard ties a strip of the old banner round your arm: faded red, older than you, and stiff with something that was once blood.',
-      ['"Every rider tells me once why they ride. Then I never ask again."'],
-      [BO('king', '"For the old kingdom."', { f: BB, deed: ['gray', 1], item: 'traveler_boots', flag: 'banner_rider', text: '"Good," he says. "Somebody should remember it."' }),
-       BO('villages', '"For the villages nobody else will defend."', { f: BB, deed: ['light', 2, true], item: 'traveler_boots', flag: 'banner_rider', text: '"That is what we were for," he says quietly.' }),
-       BO('plunder', '"For whatever I can carry."', { f: BB, deed: ['dark', 2], item: 'traveler_boots', flag: 'banner_rider', text: '"Honest," he says. "We have plenty of those."' })]),
+      ['He pulls the knot tight. Round the fire, the riders have gone quiet.', SP('old_standard', 'Every rider tells me once why they ride. Then I never ask again.')],
+      [BO('king', '"For the old kingdom."', { f: BB, deed: ['gray', 1], item: 'traveler_boots', flag: 'banner_rider', lines: [SP('old_standard', 'Good. Somebody should remember it.')] }),
+       BO('villages', '"For the villages nobody else will defend."', { f: BB, deed: ['light', 2, true], item: 'traveler_boots', flag: 'banner_rider', lines: ['He is quiet for a moment.', SP('old_standard', 'That is what we were for.')] }),
+       BO('plunder', '"For whatever I can carry."', { f: BB, deed: ['dark', 2], item: 'traveler_boots', flag: 'banner_rider', lines: [SP('old_standard', 'Honest. We have plenty of those.')] })]),
     beat('hw_refugees', 'agathe', 'millstream', st => !!fl(st).marches_warned && !fl(st).hw_ch1,
       'The chapel at Millstream is full: families from the Marches, sleeping between the pews. The warden looks at you as if you might be help.',
-      ['"They keep coming. Forty last night, more today. We have bread for two more days."', 'A boy of about six is asleep on the chapel\'s last sack of flour, holding a wooden sword.', '"The Crown has grain at Rivermeet," the warden says. "It will want a reason. What would you do?"'],
-      [BO('open', 'Give what you have and stay to help (50 gold)', { f: HW, cost: 50, serve: 10, deed: ['light', 2, true], flag: 'hw_ch1', text: 'You stay the night. In the morning, so do they.' }),
-       BO('crown', 'Petition the Crown for grain', { f: HW, serve: 5, deed: ['gray', 1], flag: 'hw_ch1', text: 'The Crown sends half a cart and a lecture. It is something.' }),
-       BO('move', 'Tell them to move on to the next town', { f: HW, serve: -3, deed: ['dark', 1], flag: 'hw_ch1', text: 'They go. The warden does not look at you again.' })]),
+      [SP('chapel_warden', 'They keep coming. Forty last night, more today. We have bread for two more days.'), 'A boy of about six is asleep on the chapel\'s last sack of flour, holding a wooden sword.',
+       SP('chapel_warden', 'The Crown has grain at Rivermeet. It will want a reason. What would you do?')],
+      [BO('open', 'Give what you have and stay to help (50 gold)', { f: HW, cost: 50, serve: 10, deed: ['light', 2, true], flag: 'hw_ch1', lines: ['You stay the night. In the morning, so do they.'] }),
+       BO('crown', 'Petition the Crown for grain', { f: HW, serve: 5, deed: ['gray', 1], flag: 'hw_ch1', lines: ['The Crown sends half a cart and a lecture.', SP('chapel_warden', 'It is something.')] }),
+       BO('move', 'Tell them to move on to the next town', { f: HW, serve: -3, deed: ['dark', 1], flag: 'hw_ch1', lines: ['They go. The warden does not look at you again.'] })]),
     beat('hw_fever_priory', 'agathe', 'hearthstone_priory', st => !!fl(st).hw_ch1 && workRank(st, HW) >= 1 && !fl(st).hw_ch2,
       'Fever in the mother-house itself. Mother Agathe is in the infirmary with her sleeves rolled up, and she does not look up.',
-      ['"The Synod will cure it in a day, if we let them in. They will also write down the name of everyone sleeping here."', '"Some of the people sleeping here would rather not be written down."'],
-      [BO('nurse', 'Help nurse it out (three days)', { f: HW, serve: 15, days: 3, deed: ['light', 2], flag: 'hw_ch2', text: 'Three days. Two people die who might have lived. Nobody is written down.' }),
-       BO('synod', 'Bring in the Synod', { f: HW, serve: 5, help: { synod: 20 }, deed: ['gray', 1], flag: 'hw_ch2', text: 'Nobody dies. The Synod\'s clerks fill a ledger.' }),
-       BO('names', 'Bring in the Synod, and give them the names they want', { f: HW, serve: -5, help: { synod: 40 }, deed: ['dark', 2], flag: 'hw_ch2', text: 'Nobody dies of the fever. Agathe will not speak to you for a long time.' })])
+      [SP('agathe', 'The Synod will cure it in a day, if we let them in. They will also write down the name of everyone sleeping here.'), 'She wrings out a cloth and lays it on a forehead, and moves to the next bed.',
+       SP('agathe', 'Some of the people sleeping here would rather not be written down.')],
+      [BO('nurse', 'Help nurse it out (three days)', { f: HW, serve: 15, days: 3, deed: ['light', 2], flag: 'hw_ch2', lines: ['Three days. Two people die who might have lived. Nobody is written down.'] }),
+       BO('synod', 'Bring in the Synod', { f: HW, serve: 5, help: { synod: 20 }, deed: ['gray', 1], flag: 'hw_ch2', lines: ['Nobody dies. The Synod\'s clerks fill a ledger.'] }),
+       BO('names', 'Bring in the Synod, and give them the names they want', { f: HW, serve: -5, help: { synod: 40 }, deed: ['dark', 2], flag: 'hw_ch2', lines: ['Nobody dies of the fever.', 'Agathe will not speak to you for a long time.'] })])
   );
 
   C.validateWork = function () {

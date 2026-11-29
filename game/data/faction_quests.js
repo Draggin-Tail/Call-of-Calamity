@@ -332,7 +332,7 @@
   const jobOn = (id, flag) => st => C.jobActive(st, id) && !fl(st)[flag];
   const done = (flag, how) => st => { fl(st)[flag] = mark(st); if (how) fl(st)[flag + '_how'] = how; };
   const fightOpts = (key, label) => [Object.assign(O('fight', label, st => startFight(st, key)), { hint: 'A fight. Lose, and you can come back and try again.' }), Object.assign(O('later', 'Not yet', () => ({ repeat: true, text: 'It will still be here when you come back.' })), { hint: 'Walk away for now. It waits for you here.' })];
-  const choice = (job, flag, f, list) => list.map(([id, label, path, w, extra, text, cond]) => O(id, label, st => { done(flag, id)(st); if (path) deed(st, f, path, w); const t = extra ? extra(st) : null; return { text: t || text }; }, cond));
+  const choice = (job, flag, f, list) => list.map(([id, label, path, w, extra, text, cond]) => O(id, label, st => { done(flag, id)(st); if (path) deed(st, f, path, w); const t = extra ? extra(st) : null; return { text: t || text, lines: [t || text] }; }, cond));
 
   // inductions
   function induct(f, oathLeanText) {
@@ -515,7 +515,7 @@
         ['name', 'Tell her where he is sleeping', 'dark', 2, st => { gw(st, -8, 'gave up a guest'); S.changeStanding(st, 'synod', 10, { reason: 'helped an inquisitor', ripple: false }); return null; }, 'She thanks you and goes in. The warden puts the candle out.']])),
     scene('fq_hw_q3', 'agathe', 'whitestone_abbey', jobOn('hw_q3', 'hw_q3_done'),
       'Mother Agathe listens to you ask, mending all the while. Then she unlocks a drawer and puts the abbey register on the table between you, open at a winter page.',
-      ['"I will not read it to her," she says. "You may. Then you will be the one who decided. That is the price."', 'The entry is short: a foundling taken in, the mother a hedge-woman hidden from the Synod, gone in the spring. Name withheld for her safety.'],
+      [{ who: 'agathe', text: 'I will not read it to her. You may. Then you will be the one who decided. That is the price.' }, 'The entry is short: a foundling taken in, the mother a hedge-woman hidden from the Synod, gone in the spring. Name withheld for her safety.'],
       choice('hw_q3', 'hw_q3_done', HW, [['tell', 'Copy it out for Nell, word for word', 'light', 2, null, 'Agathe watches you copy it and says nothing. When you finish she closes the book very gently.'],
         ['spare', 'Tell Nell the page said nothing', 'gray', 1, null, 'You close the register. Agathe raises an eyebrow, which is the most she has ever shown you.'],
         ['sell', 'Remember the page, and who would pay for it', 'dark', 2, st => { gw(st, -10, 'sold a register page'); S.changeStanding(st, 'synod', 15, { reason: 'sold a hidden name', ripple: false }); st.inventory.gold += 40; return null; }, 'Agathe takes the register back without a word. She knows. She always knows.']])),
