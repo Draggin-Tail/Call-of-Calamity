@@ -13,7 +13,7 @@
 #scn .dlg .tx{flex:1;min-width:0}#scn .dlg b{display:block;font:700 10px system-ui;letter-spacing:.16em;text-transform:uppercase;color:var(--sg);margin-bottom:2px}
 #scn .dlg p{margin:0;font:500 16px/1.35 var(--serif);white-space:pre-line}#scn .dlg.nar p{font-style:italic;font-size:15px}
 #scn .dlg .more{position:absolute;right:10px;bottom:6px;color:var(--sg);font-style:normal;font-size:12px;animation:scb 1s ease-in-out infinite}@keyframes scb{50%{transform:translateY(3px)}}
-#scn .dlg .ch{display:flex;flex-direction:column;gap:6px;margin-top:8px}#scn .dlg .ch .sb{min-height:42px;font:700 14px system-ui}
+#scn .dlg .ch{display:flex;flex-direction:column;gap:6px;margin-top:8px}#scn .dlg .ch .sb{min-height:42px;font:700 14px system-ui}#scn .dlg .ch small{display:block;margin:-2px 4px 2px;font:italic 12px/1.3 system-ui;color:rgba(232,224,206,.72)}
 #scn .tail{position:absolute;width:14px;height:14px;background:rgba(16,24,34,.96);border:1px solid rgba(217,178,90,.7);transform:rotate(45deg)}
 #scn .dlg[data-t=t] .tail{top:-8px;margin-left:-7px;border-right:0;border-bottom:0}#scn .dlg[data-t=b] .tail{bottom:-8px;margin-left:-7px;border-left:0;border-top:0}
 #scn .dlg[data-t=l] .tail{left:-8px;margin-top:-7px;border-right:0;border-top:0}#scn .dlg[data-t=r] .tail{right:-8px;margin-top:-7px;border-left:0;border-bottom:0}
@@ -1139,7 +1139,8 @@ function finishBattle(won){
 // ---- Scenes (design/cinematics.md): a story beat played out on the board, with scripted movement and in-scene choices.
 // Battle.scene(script, {onChoose(id) -> {text}|string, onDone(choice)}). script = {map, place, time, zoom, cast:[{id, name, race, primary, team:'P'|'E', at:[x,y], face, off}], steps:[...]}.
 // Steps: {say:who, text} {narrate:text} {walk:who, to:[x,y], wait:false} {face:who, to:who|dir} {enter:who, at, from} {exit:who, to}
-//        {emote:who, mark:'!'} {wait:ms} {choose:[{id,label}], who} ; a choose's result is shown as a line from {who} or as narration.
+//        {emote:who, mark:'!'} {wait:ms} {focus:who, ms} {choose:[{id,label,hint}], who} ; a choose's result is shown as a line from {who} or as narration,
+//        or, when onChoose returns {lines:[{who, text}]}, as those lines in turn (a plain string, or a line whose speaker is not in the cast, is narration).
 let SCENE=null;
 const scU=id=>SCENE&&SCENE.cast[id];
 function sceneStart(sc,cb){
@@ -1177,7 +1178,7 @@ function sceneLine(who,text,opts){
   const u=who?scU(who):null,d=$('scDlg');SCENE.speaker=u;SCENE.log.push({who:u?u.n:'',text});render();
   const port=u?portraitHTML(u.portrait,u.team):'';
   d.className='dlg on'+(u?'':' nar');
-  d.innerHTML=(u?`<div class="pt">${port}</div>`:'')+`<div class="tx">${u?`<b>${esc(u.n)}</b>`:''}<p>${esc(text)}</p>${opts&&opts.length?'<div class="ch">'+opts.map(o=>`<button class="sb pri" data-c="${esc(o.id)}">${esc(o.label)}</button>`).join('')+'</div>':'<i class="more">▼</i>'}</div><span class="tail"></span>`;
+  d.innerHTML=(u?`<div class="pt">${port}</div>`:'')+`<div class="tx">${u?`<b>${esc(u.n)}</b>`:''}<p>${esc(text)}</p>${opts&&opts.length?'<div class="ch">'+opts.map(o=>`<button class="sb pri" data-c="${esc(o.id)}">${esc(o.label)}</button>${o.hint?`<small>${esc(o.hint)}</small>`:''}`).join('')+'</div>':'<i class="more">▼</i>'}</div><span class="tail"></span>`;
   scenePlace();
 }
 function scenePlace(){ // the dialogue box sits under or over the speaker in portrait, beside in landscape, with a tail pointing at them
@@ -1205,13 +1206,15 @@ async function sceneRun(){
     else if(st.exit){const u=scU(st.exit);if(u){hideDlg();if(st.to)await sceneWalk(u,st.to);units=units.filter(x=>x!==u);render()}}
     else if(st.emote){const u=scU(st.emote);S.emote={u,mark:st.mark||'!',until:performance.now()+900};render();await scWait(900);S.emote=null;render()}
     else if(st.wait){hideDlg();await scWait(st.wait)}
+    else if(st.focus){const u=scU(st.focus);if(u){hideDlg();sceneFocus(u);await scWait(st.ms||500)}}
     else if(st.choose){
       S.fast=false;const opts=st.choose;const u=st.who?scU(st.who):null;if(u)sceneFocus(u);
       sceneLine(st.who||null,st.text||'What do you do?',opts);S.log.pop();
       const id=await new Promise(r=>$('scDlg').querySelectorAll('.ch button').forEach(b=>b.onclick=e=>{e.stopPropagation();r(b.dataset.c)}));
       S.choice=id;S.log.push({who:'',text:'▸ '+(opts.find(o=>o.id===id)||{}).label});
       let res=S.cb.onChoose?S.cb.onChoose(id):null;if(typeof res==='string')res={text:res};
-      if(res&&res.text){sceneLine(st.resultBy||null,res.text);await scTapWait(res.text.length)}
+      if(res&&res.lines&&res.lines.length){for(const l of res.lines){if(SCENE!==S)break;const who=l&&l.who&&scU(l.who)?l.who:null,t=typeof l==='string'?l:l&&l.text||'';if(!t)continue;if(who)sceneFocus(scU(who));sceneLine(who,t);await scTapWait(t.length)}} // a result told as lines, each by its speaker (or narration)
+      else if(res&&res.text){sceneLine(st.resultBy||null,res.text);await scTapWait(res.text.length)}
       if(res&&res.end)break;
     }
   }
@@ -1946,7 +1949,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('#app'))e.preven
 document.addEventListener('click',e=>{
   if(Date.now()<suppress||e.target.closest('.dis')){e.stopPropagation();e.preventDefault()}
 },true);
-$('mapSel').innerHTML=opt('','Default map','')+Object.entries(GD.maps||{}).filter(([k,m])=>!m.arena).map(([k,m])=>opt(k,m.name||k,'')).join('');
+$('mapSel').innerHTML=opt('','Default map','')+Object.entries(GD.maps||{}).filter(([k,m])=>!m.arena&&!m.scene).map(([k,m])=>opt(k,m.name||k,'')).join('');
 buildSetup();
 
 // ---- Combat log panel: detailed event history, filters, per-unit / per-ability stats, export

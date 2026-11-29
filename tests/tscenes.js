@@ -1,0 +1,46 @@
+// Scenes as data (design/cinematics.md, phase 5b): every scene builds a script; a scene tied to a beat (`move`) takes its words from the beat:
+// every {line}/{ask} resolves, every speaker is known and on stage, the map exists and is marked as a scene map, the choice carries the beat's
+// options, and each option's result comes back as spoken lines with a plain-text version for the sheet. Run: cd tests && node tscenes.js | grep -v ^PASS
+const w = require(process.env.LD || './real_ld.js')(); const C = w.GAME_CAMPAIGN, S = w.GAME_SAVE, D = w.GAME_DATA;
+let fails = 0; const ok = (n, c, info) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c || !info ? '' : '  [' + info + ']')); if (!c) fails++; };
+const fresh = () => { const st = C.newGame({ race: 'human' }); st.world.flags.guide_off = 1; return st; };
+const INDUCT = { crown: 'fq_induct_crown', syndicate: 'fq_induct_syndicate', synod: 'fq_induct_synod', broken_banner: 'fq_induct_broken_banner', hearthwatch: 'fq_induct_hearthwatch' };
+const HALL = { crown: 'crown_keep', syndicate: 'river_cities', synod: 'voldun', broken_banner: 'outlaws_rest', hearthwatch: 'hearthstone_priory' };
+
+for (const id of Object.keys(C.SCENES)) {
+  const sc = C.SCENES[id], st = fresh(), m = D.maps[sc.map];
+  ok(id + ': its map exists', !!m);
+  if (sc.map.startsWith('scn_')) ok(id + ': its map is a scene map, kept out of fights and skirmishes', !!m.scene && !m.place && !m.placeOf && !m.pool);
+  const s = C.sceneScript(st, id); ok(id + ': builds a script', !!s && s.steps.length > 3);
+  if (!s) continue;
+  const ids = new Set(s.cast.map(c => c.id)), bad = s.steps.filter(x => { const who = x.say || x.walk || x.face || x.enter || x.exit || x.emote || x.focus; return who && !ids.has(who); });
+  ok(id + ': every step names someone on stage', !bad.length, JSON.stringify(bad.slice(0, 2)));
+  ok(id + ': nobody stands on a blocked tile or on top of anyone', (() => { const R = new Set((m.rocks || []).map(r => r + '')), P = m.props || {}, seen = new Set(); return s.cast.every(c => { const k = c.at + ''; const free = !R.has(k) && P[k] !== 'h' && !seen.has(k); if (!c.off) seen.add(k); return free; }); })());
+  if (!sc.move) continue;
+  const mv = C.MOVES.find(x => x.id === id); ok(id + ': is a beat', !!mv);
+  const raw = sc.steps, refs = raw.filter(x => x.line !== undefined || x.ask !== undefined).map(x => x.line !== undefined ? x.line : x.ask);
+  ok(id + ': every line and the question resolve to the beat\'s lines', refs.every(n => mv.lines[n] !== undefined), refs.join());
+  ok(id + ': every line of the beat is used once', mv.lines.every((l, n) => refs.filter(r => r === n).length === 1));
+  const sp = mv.lines.filter(l => l && typeof l === 'object');
+  ok(id + ': every speaker is known and on stage', sp.every(l => C.SPEAKERS[l.who] && ids.has(l.who)), sp.map(l => l.who).join());
+  const ch = s.steps.find(x => x.choose); ok(id + ': the choice is the beat\'s own, asked by its speaker', ch && ch.choose.map(o => o.id).join() === mv.options.map(o => o.id).join() && ids.has(ch.who));
+  ok(id + ': the sheet shows speech as Name: "text", full name first', (() => { const t = C.lineStrings(mv.lines), first = sp[0]; const i = mv.lines.indexOf(first); return t[i] === C.SPEAKERS[first.who].full + ': "' + first.text + '"' && t.every(x => typeof x === 'string'); })());
+  const words = [mv.setup].concat(mv.lines.map(l => l.text || l)).join(' ');
+  ok(id + ': no numbers or lean labels in the words', !/\d|\b(gray|light path|dark path|lean)\b/i.test(words), words.match(/\d+|\b(gray|light path|dark path|lean)\b/i));
+}
+
+// choosing an oath: the beat's options give spoken lines back, and the induction still does its work
+for (const f of Object.keys(INDUCT)) {
+  for (const o of C.MOVES.find(x => x.id === INDUCT[f]).options) {
+    const st = fresh(); st.world.location = HALL[f];
+    if (f !== 'hearthwatch') { S.joinRank(st, f, { force: true }); st.world.flags['induct_due_' + f] = 1; } else st.world.flags.hw_tryout = 1;
+    const beat = C.checkMoves(st, HALL[f]) || C.startMove(st, INDUCT[f]);
+    const okBeat = beat && beat.id === INDUCT[f]; if (!okBeat) { ok(f + '.' + o.id + ': the induction comes due at the hall', false, beat && beat.id); continue; }
+    const s = C.sceneScript(st, INDUCT[f]); const r = C.chooseMove(st, o.id);
+    ok(f + '.' + o.id + ': the scene is ready and the choice works', !!s && r.ok);
+    ok(f + '.' + o.id + ': the result is spoken lines, by known speakers who are on stage', Array.isArray(r.lines) && r.lines.length >= 2 && r.lines.every(l => typeof l === 'string' || (C.SPEAKERS[l.who] && s.cast.some(c => c.id === l.who))));
+    ok(f + '.' + o.id + ': the sheet gets the same words as text', r.text && r.lines.every(l => r.text.includes(l.text || l)));
+    ok(f + '.' + o.id + ': inducted, oath recorded, token given', !!st.world.flags['inducted_' + f] && (f === 'hearthwatch' ? !!st.world.flags.hw_sworn : st.world.flags['oath_' + f] === o.id) && !!r.item);
+  }
+}
+console.log(fails ? fails + ' FAILED' : 'ALL PASS');
