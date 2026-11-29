@@ -352,22 +352,25 @@
     const gr = c.createRadialGradient(66, 50, 10, 66, 66, 100); gr.addColorStop(0, team === 'E' ? '#5a2a26' : '#2a3c5e'); gr.addColorStop(1, '#141820');
     c.fillStyle = gr; c.fillRect(0, 0, 132, 132); c.drawImage(i, 0, 0, 132, 132); return o;
   }
-  // Women (2026-11-29): the class art has one look per class, and most are men. A woman whose class looks like a man shows a woman's
-  // figure and face instead, from the few classes drawn as women (enchanter, songweaver, druid); hooded and helmeted classes stay as they are.
-  // Her class, skills and stats are unchanged. A unit is a woman when it carries `fem` (in itself or its build) or its name is listed here.
+  // Sexes (design/gender_art.md): every class has art for a man and a woman. The first set is men, except enchanter, songweaver and druid;
+  // the other sex is <class>_f.png (or <class>_m.png for those three), in portraits_gai/ and sprites/gai/<team>/.
+  // A unit's sex: `sex` ('m'/'f') on the unit or its build; else `fem` (scene casts); else the named women listed here; else a man.
   const FEM_NAMES = [/\bAgathe\b/, /\bHester\b/, /^Agent Marsh$/, /^Marsh$/, /\bCrane\b/, /\bVell\b/, /\bCassia\b/, /\bCorisande\b/, /\bBrielle\b/, /\bHedda\b/, /\bMags\b/,
     /^(Sergeant )?Rook$/, /\bTamsin\b/, /\bNess Tolliver\b/, /^Ness$/, /\bOrsolya\b/, /\bOttoline\b/, /\bIsaura\b/, /\bTessaly\b/, /\bYselle\b/, /\bIvy\b/, /\bEnid\b/,
     /\bMavis\b/, /\bMother Sable\b/, /\bNeve\b/, /\bOndine\b/, /\bRhea\b/, /\bSister (Moll|Wick)\b/, /\bTess Rooke\b/,
     /^Hearthwatch sister$/, /^(A |The )?[Gg]irl$/, /^The (girl's )?mother$/, /^Townswoman$/, /^Lady$/, /^Queen\b/, /^The eldest Partner$/, /^A Factor$/];
-  const FEM_LOOK = { acolyte: 'enchanter', apprentice: 'enchanter', cleric: 'enchanter', wizard: 'enchanter', shadowmage: 'enchanter', monk: 'enchanter', ascetic: 'enchanter', inquisitor: 'enchanter',
-    squire: 'songweaver', warrior: 'songweaver', paladin: 'songweaver', archer: 'songweaver', marksman: 'songweaver', ranger: 'songweaver', scout: 'songweaver', spellbow: 'songweaver',
-    berserker: 'songweaver', zen_archer: 'songweaver', bard: 'songweaver', shaman: 'druid', beastlord: 'druid', warden: 'druid' };
+  const GAI_CLS = ['squire','scout','acolyte','apprentice','warrior','sentinel','bulwark','rogue','monk','berserker','archer','marksman','tracker','cleric','druid','shaman','wizard','necro','enchanter','bard',
+    'shadowknight','shadowmage','warlord','assassin','songweaver','spellbow','paladin','blood_knight','warden','siegebreaker','zen_archer','ranger','beastlord','ascetic','inquisitor','stormcaller'];
+  const BASE_F = ['enchanter', 'songweaver', 'druid'];   // classes whose first art is a woman
   const femByName = new Map();
-  const isFem = u => { if (!u) return false; const b = u.build || {}; if (u.fem || b.fem) return true;
+  const isFem = u => { if (!u) return false; const b = u.build || {};
+    const sx = u.sex || b.sex; if (sx === 'f' || sx === 'm') return sx === 'f'; if (u.fem || b.fem) return true;
     const n = b.name || u.n || u.name; if (!n) return false; if (!femByName.has(n)) femByName.set(n, FEM_NAMES.some(r => r.test(n))); return femByName.get(n); };
-  const lookOf = (job, u) => (isFem(u) && FEM_LOOK[job]) || job;
+  // the art key for a class and a unit: the class id for the first art, <class>_f / <class>_m for the other sex
+  const artKey = (job, fem) => { if (!GAI_CLS.includes(job)) return job; const base = BASE_F.includes(job); return fem === base ? job : job + (fem ? '_f' : '_m'); };
+  const lookOf = (job, u) => GAI ? artKey(job, isFem(u)) : job;
   const PORT = {
-    ready: true, onready: null, size: 132, fem: isFem, look: lookOf,
+    ready: true, onready: null, size: 132, fem: isFem, look: lookOf, artKey,
     canvas(u, team) {
       const b = (u && u.build) || u || {}, job = lookOf(b.primary || u.job, u);
       team = team || (u && (u.baseTeam || u.team)) || 'P'; if (team !== 'P' && team !== 'E') team = 'P';
@@ -396,7 +399,6 @@
   };
   window.PORT = PORT;
   Object.keys(NPC).forEach(npcImg);   // load the NPC busts up front so the first scene or battle already has them
-  if (GAI) ['squire','scout','acolyte','apprentice','warrior','sentinel','bulwark','rogue','monk','berserker','archer','marksman','tracker','cleric','druid','shaman','wizard','necro','enchanter','bard',
-    'shadowknight','shadowmage','warlord','assassin','songweaver','spellbow','paladin','blood_knight','warden','siegebreaker','zen_archer','ranger','beastlord','ascetic','inquisitor','stormcaller']
+  if (GAI) GAI_CLS.flatMap(j => [j, artKey(j, !BASE_F.includes(j))])
     .forEach(j => { const i = GIMG[j] = new Image(); i.onload = () => { i.ok = true; for (const k in cache) if (k.split('|')[2] === j) delete cache[k]; PORT.onready && PORT.onready(); }; i.onerror = () => { i.bad = true; }; i.src = 'portraits_gai/' + j + '.png'; });
 })();

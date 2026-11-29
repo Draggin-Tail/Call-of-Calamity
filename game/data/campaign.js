@@ -48,7 +48,11 @@
   C.newGame = function (opts) {
     opts = opts || {}; const race = opts.race, R = G().races[race], T = C.STARTS[race];
     if (!R || !T || !R.active) throw new Error('Race cannot start a game: ' + race);
-    const recruits = T.recruits.map((r, i) => Object.assign({ name: R.names[i % R.names.length], race }, r));
+    // sexes: [hero, companion, companion] ('m' or 'f'); companions start as one woman and one man. Names come from that sex's list.
+    const sexes = T.recruits.map((r, i) => { const x = (opts.sexes || [])[i]; return x === 'f' || x === 'm' ? x : r.sex || (i === 1 ? 'f' : 'm'); }), used = new Set();
+    const typed = opts.name && String(opts.name).trim() ? String(opts.name).trim().slice(0, 16) : null; if (typed) used.add(typed);
+    const recruits = T.recruits.map((r, i) => { const pool = S().namesFor(race, sexes[i]), name = (i === 0 && typed) || pool.find(n => !used.has(n)) || R.names[i % R.names.length]; used.add(name);
+      return Object.assign({ name, race }, r, { sex: sexes[i] }); });
     const hc = opts.heroClass && G().classes[opts.heroClass]; // the hero (first recruit) may start as any entry class
     if (hc && G().classes[opts.heroClass].tier === 1 && G().classes[opts.heroClass].selectable !== false) recruits[0].primary = opts.heroClass;
     if (opts.name && String(opts.name).trim()) recruits[0].name = String(opts.name).trim().slice(0, 16);
