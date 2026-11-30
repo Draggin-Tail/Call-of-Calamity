@@ -219,11 +219,22 @@ const { chromium } = require('playwright');
     const t0 = performance.now(); rotateView(1); while (rotRaf) await new Promise(r => setTimeout(r, 10)); const ms = performance.now() - t0;
     const after = $('cv').width; drawBoard = o;
     let u = null, dest = null; for (const c of alive()) { const d = [...reach(c, 4, 1).entries()].find(([k, pth]) => pth.length >= 3); if (d) { u = c; dest = d; break; } } let walkFull = 0;
-    if (dest) { const o2 = drawBoard; drawBoard = function () { walkFull++; return o2.apply(this, arguments); }; const [x, y] = dest[0].split(',').map(Number); await moveTo(u, x, y, 0, 4, true, 1); drawBoard = o2; }
-    return { ms, full, draft: minW < sharp || devicePixelRatio === 1, sharpEnd: after === sharp, walkFull, walked: !!dest };
+    if (dest) { const d0 = TDRAWS; const [x, y] = dest[0].split(',').map(Number); await moveTo(u, x, y, 0, 4, true, 1); walkFull = TDRAWS - d0; }
+    // a player's move from the menu: the green tiles go (one terrain draw), and the end of the walk and the menu after it draw none
+    over = false; busy = false; let mv = null;
+    start(); over = false; busy = false; spent = 0;
+    const canGo = c => [...reach(c).values()].some(pth => pth.length >= 2);
+    let pu = alive().find(c => c.team === 'P' && canGo(c)); // some maps pen the party in behind ledges: stand one where a foe can move
+    if (!pu) { const f = alive().find(canGo), q = alive().find(c => c.team === 'P'); if (f && q) { [f.x, q.x] = [q.x, f.x]; [f.y, q.y] = [q.y, f.y]; if (canGo(q)) pu = q; } }
+    active = pu || active; render();
+    if (!isAI(active)) { mode = 'move'; render(); const d = [...mvMap().entries()].find(([k, pth]) => pth.length >= 2);
+      if (d) { const [x, y] = d[0].split(',').map(Number); preview = { x, y }; const d0 = TDRAWS; await confirmAct(); mv = TDRAWS - d0; } }
+    over = true; busy = true;
+    return { ms, full, draft: minW < sharp || devicePixelRatio === 1, sharpEnd: after === sharp, walkFull, walked: !!dest, mv };
   });
   ok(`a camera turn ends in about 320 ms (${rv.ms.toFixed(0)} ms, ${rv.full} frames) and its last frame is sharp`, rv.ms < 700 && rv.sharpEnd && rv.draft);
-  ok(`a 3-tile walk does not redraw the terrain at every step (${rv.walkFull} full redraws)`, rv.walked && rv.walkFull <= 2);
+  ok(`a 3-tile walk does not redraw the terrain at every step (${rv.walkFull} terrain draws)`, rv.walked && rv.walkFull <= 1);
+  ok(`a move from the menu draws the terrain once, at its start (${rv.mv} terrain draws)`, rv.mv === 1);
 
   // a few casts on screen (for review)
   if (process.env.SHOTS) {
