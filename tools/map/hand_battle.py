@@ -82,17 +82,17 @@ M('mosswood_camp', 'Mosswood Camp', 'forest', [
 M('signal_tower', 'Signal Tower', 'stone', [
     '2222222222 | ..b.LEEE..',
     '2222222222 | ....EEEE.b',
-    '2222227722 | .f........',
-    '2222276622 | ..........',
-    '2223456222 | ..........',
-    '1122222201 | .b......h.',
-    '1111111111 | ..........',
+    '2222XXXJ22 | ....f.....',
+    '2222XXXI22 | ..........',
+    '2222222H22 | ..........',
+    '22CDEFG722 | .b........',
+    '2222111111 | ..........',
     '0011100000 | ....b.....',
     '0000000110 | .b........',
     '0000000000 | ........b.',
     '0000000000 | ..PPPP....',
     '0000000000 | ..PPPP..b.',
-], note='One dominant high point: a signal tower (7) reached by a single stair that winds up from the yard.')
+], tall=True, note='One dominant high point: a sheer signal tower (10) with the beacon on top, reached by a single ramp that winds round its south and east faces from the yard (2).')
 
 M('beacon_hill', 'Beacon Hill', 'highland', [
     '111111111111 | t..LEEE....t',
@@ -381,9 +381,9 @@ M('road_marsh_a', 'Rotten Causeway', 'swamp', [
 ], pool='marsh', note='Two old causeways over deep water: the west one whole and raised, the east one rotten down to the mud; a stilt hut on a mound (3) between them, joined to the west by a plank walk.')
 
 M('greycrown_peak', 'Greycrown Peak', 'stone', [
-    '55777777788888 | ..............',
-    '55577777778888 | .b...........n',
-    '55557777777888 | ......b.....f.',
+    '5577777778888X | .............n',
+    '55577777778IJX | .b............',
+    '5555777777788X | ......b.....f.',
     '55555777777788 | ..........b...',
     '35555577777778 | b..........p..',
     '33555556777777 | .........p....',
@@ -395,7 +395,7 @@ M('greycrown_peak', 'Greycrown Peak', 'stone', [
     '11113333555556 | ...d.b........',
     '11111333345555 | PPPP..........',
     '11111123335555 | PPPP....d...b.',
-], note='A mountainside in sheer steps from the south-west foot (1) to the crown (8). Each step has one or two stairs; the camp sits on the middle shelf (5).')
+], note='A mountainside in sheer steps from the south-west foot (1) to the high shelf (8), where a short slope climbs to the crown (10) and its banner. Each step has one or two stairs; the camp sits on the middle shelf (5).', tall=True)
 
 M('king_spire', 'King of the Spire', 'highland', [
     '000000000000 | ....LEEE....',
@@ -477,19 +477,19 @@ M('warbanner_hill', 'Warbanner Hill', 'stone', [
 ], note='A war camp on a hilltop (4) inside a stone ring wall: a main gate to the south and a narrow sally gap to the west.')
 
 M('twin_cliffs', 'Twin Clifftops', 'stone', [
-    '666666666666 | ..LEEE.....b',
-    '666666666655 | ..EEEE....b.',
-    '666666666544 | p.....p.....',
-    '666666666433 | .p..f.......',
-    '#####5####3# | #####.####.#',
-    '#####5####3# | #####.####.#',
-    '#####4####3# | #####.####.#',
-    '444444444433 | .....t...t..',
-    '444444444444 | .t.......b..',
-    '444444444444 | ...t........',
-    '444444444444 | .b....PPPP.t',
-    '444444444444 | t.....PPPP..',
-], note='Two clifftops over a bottomless ravine: a narrow bridge drops from the north cliff (6) to the south (4); a low rock arch (3) in the east is the long way round.')
+    'XXXXXXXXXJ9I | ..LEEE..b...',
+    'XXXXXXXXXXX8 | ..EEEE....b.',
+    'XXXXXXXXXXXH | p.....p.....',
+    'XXXXXJXXXX77 | .p..f.......',
+    '#####I####G# | #####.####.#',
+    '#####H####6# | #####.####.#',
+    '#####G####6# | #####.####.#',
+    '666666666666 | .....t...t..',
+    '666666666666 | .t.......b..',
+    '666666666666 | ...t........',
+    '666666666666 | .b....PPPP.t',
+    '666666666666 | t.....PPPP..',
+], tall=True, note='Two clifftops over a bottomless ravine: a narrow slope bridge drops from the north cliff (10) to the south (6); in the east a path winds down the corner of the north cliff and over a rock arch, the long way round.')
 
 M('last_cairn', 'Last Cairn', 'snow', [
     'BCD44442B1 | ...EbbE...',

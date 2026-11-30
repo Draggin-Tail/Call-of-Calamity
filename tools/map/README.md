@@ -6,7 +6,7 @@ The 126 hand-drawn battle maps and dungeon floors are drawn here and installed i
 - `handlib.py`: the format, the checks and the JavaScript writer. Its docstring lists every height and mark character.
 - `hand_maps.py`: the command line.
 - `install.sh`: builds the block and puts it in `game/data/maps.js` (replacing the old block). `GAME_DIR` overrides the game folder.
-- `shoot.js`, `sheet.py`: screenshots of maps at phone width, and contact sheets of 12.
+- `shoot.js`, `sheet.py`: screenshots of maps at phone width (420 px; `W=360` for a narrow phone), and contact sheets of 12.
 - `aicheck.js`: six AI enemies against six idle units on each map, both ways round.
 
 ## Heights
