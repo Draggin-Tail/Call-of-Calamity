@@ -404,19 +404,19 @@ M('dgm_rat_run_warren_2', 'The sorting room', 'cave', [
 ], dungeon=True, note="Nearly flat: aisles of stacked crates, and the smugglers' loading platform (2) in the far corner with one step up.")
 
 M('dgm_voldun_undercity_1', 'The book stair', 'stone', [
-    '666666666666 | f..PPPP.....',
-    '666666666666 | ...PPPP....f',
-    '666666666666 | ............',
-    '000000000055 | hhhhhhhhhh..',
-    '333344445555 | .......c....',
-    '333344445555 | ..c.........',
-    '333344445555 | ............',
-    '220000000000 | ..hhhhhhhhhh',
-    '222111000000 | ............',
-    '222111000000 | .........c..',
-    '222111000000 | ....c..LEEE.',
-    '222111000000 | .......EEEE.',
-], dungeon=True, note='A switchback stair down between towering bookshelves (walls): from the reading floor (6) west along the first flight, back east along the second, to the stacks at the bottom (0). Climbers can cut over the shelves.')
+    'XXXXXXXXXXXX | f..PPPP.....',
+    'XXXXXXXXXXXX | ...PPPP....f',
+    'XXXXXXXXXXXX | ............',
+    '0000000000JJ | hhhhhhhhhh..',
+    '5F6G7H8I9999 | ......c.....',
+    '5F6G7H8I9999 | ..c.........',
+    '5F6G7H8I9999 | ............',
+    'EE########## | ..##########',
+    '4D3C2BA00000 | ............',
+    '4D3C2BA00000 | .........c..',
+    '4D3C2BA00000 | ....c..LEEE.',
+    '4D3C2BA00000 | .......EEEE.',
+], dungeon=True, tall=True, note='A switchback stair down from the reading floor (10), behind a wall of towering bookshelves (12) with a gap at the east end: west down the first flight (9 to 5), round the end of a light-well, and back east down the second (4 to 0) to the stacks at the bottom. Both flights are long slopes; climbers can cut over the shelves.')
 
 M('dgm_rat_run_warren_1', 'Tunnel mouth', 'cave', [
     '#2222222222# | #f.EELEEE.f#',

@@ -1,7 +1,7 @@
 // Screenshots the board of each map at 420 px wide (zoom 1, the whole board in frame). VIEW=top for the top view.
 // node shoot.js <outdir> <id> [<id> ...]   or ALLBATTLE / ALLDGM in place of the ids. The game must be served (tests/serve.js, port 8766).
 const {chromium}=require('playwright');
-(async()=>{const out=process.argv[2];let ids=process.argv.slice(3);const b=await chromium.launch();const p=await b.newPage({viewport:{width:420,height:900},deviceScaleFactor:2});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+(async()=>{const out=process.argv[2];let ids=process.argv.slice(3);const b=await chromium.launch();const p=await b.newPage({viewport:{width:+(process.env.W||420),height:900},deviceScaleFactor:2});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
 await p.goto('http://localhost:'+(process.env.PORT||8766)+'/index.html');await p.waitForTimeout(2500);
 if(ids[0]==='ALLBATTLE')ids=await p.evaluate(()=>Object.keys(GAME_DATA.maps).filter(k=>{const m=GAME_DATA.maps[k];return !k.startsWith('dgm_')&&!m.arena&&!m.place&&!m.scene&&m.heights.length>=10}));
 if(ids[0]==='ALLDGM')ids=await p.evaluate(()=>Object.keys(GAME_DATA.maps).filter(k=>k.startsWith('dgm_')));
