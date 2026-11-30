@@ -1490,12 +1490,27 @@ const TEX=!/[?&]tex=0/.test(location.search),TEXI={};
 const TEXF={plains:['grass','dirt'],meadow:['grass','dirt'],forest:['grass','dirt'],highland:['grass','cliff_stone'],wheat:['grass_dry','dirt'],camp:['grass_dry','dirt'],deepwood:['grass_dark','dirt_dark'],marsh:['grass_wet','mud'],fen:['grass_wet','mud'],swamp:['mud','dirt_dark'],
   ash:['ash','cliff_stone'],salt:['sand','sand'],quarry:['sand','cliff_stone'],volcanic:['dirt_dark','stone_dark'],stone:['stone','cliff_stone'],ruins:['stone','cliff_stone'],crypt:['stone_dark','stone_dark'],cave:['stone_dark','stone_dark'],obsidian:['stone_dark','stone_dark'],glass:['stone','cliff_stone',.38],snow:['snow','cliff_stone'],steel:['stone','cliff_stone']};
 function texImg(n){let i=TEXI[n];if(!i){i=TEXI[n]=new Image();i.onload=()=>{i.ok=1;if(units&&LAST)drawBoard(...LAST)};i.src='tex/'+n+'.png'}return i.ok?i:null}
+// Everything the terrain layer (TCV) depends on, as one string. drawBoard skips the terrain when it has not changed:
+// two renders in a row (the end of a move, then the menu) cost one full draw. Anything new that drawTile reads must go in here.
+let TSIG=null,TDRAWS=0;const OBJID=new WeakMap();let OBJN=0;const oid=o=>o&&typeof o==='object'?(OBJID.get(o)||(OBJID.set(o,++OBJN),OBJN)):String(o);
+function boardSig(mm,tg,stl,A,w,hh,dpr){
+  const aim=!!(A||(tg&&tg.length)); // only aiming reads where units stand (range, targets); glyphs under units are hidden in COMPOSE
+  const U=(units||[]).map(u=>[aim?u.x+','+u.y+','+(u.hp>0?1:0)+','+(seenU(u)?1:0):'',u.cast?[u.cast.a,u.cast.tile&&u.cast.tile.x,u.cast.tile&&u.cast.tile.y,u.cast.t&&u.cast.t.hp>0?u.cast.t.x+','+u.cast.t.y:''].join(':'):''].join(','));
+  let tex=0;for(const k in TEXI)if(TEXI[k].ok)tex++;
+  return [w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
+    [...mm.keys()].join(' '),(tg||[]).map(u=>u.x+','+u.y).join(' '),(stl||[]).join(' '),A?oid(A):'',aim&&active?active.x+','+active.y:'',
+    PREV?[[...PREV.tiles].join(' '),[...PREV.hit].join(' '),PREV.ally?1:0].join('|'):'',
+    OBJ&&OBJ.set?[...OBJ.set].join(' '):'',PL?[PL.sel?PL.sel.x+','+PL.sel.y:'',POS.P.join(' ')].join('|'):'',HZ?ROUND():'',
+    traps.filter(q=>q.team===VIEWER).map(q=>q.x+','+q.y+','+q.a).join(' '),U.join(';')].join('#');
+}
 function drawBoard(mm,tg,stl,A){
   const cv=$('cv'),bww=boardBase(),dpr=DRAFT?1:Math.min(2,window.devicePixelRatio||1),th=VIEW.a,{mx,my}=extent();
   const zmin=Math.max(1,mx/EXT8.mx),zoom=Math.min(4,ZOOM===null?zmin:Math.max(1,ZOOM)),w=Math.round(bww*zoom);ZEFF=zoom;if(cv.style.width!==w+'px')cv.style.width=w+'px';
   const R=w/(2*mx+.3),cys=my*R*KY+MAXH*LV*R+4,hh=Math.ceil(cys+my*R*KY+4);
   {const W2=Math.round(w*dpr),H2=Math.round(hh*dpr);if(cv.width!==W2)cv.width=W2;if(cv.height!==H2)cv.height=H2;const sh2=hh+'px';if(cv.style.height!==sh2)cv.style.height=sh2} // resizing a canvas reallocates it: only when the size changes
   if(!TCV)TCV=document.createElement('canvas');if(TCV.width!==cv.width)TCV.width=cv.width;if(TCV.height!==cv.height)TCV.height=cv.height;
+  const SIG=boardSig(mm,tg,stl,A,w,hh,dpr);if(SIG===TSIG&&COMPOSE&&COMPOSE())return; // nothing on the terrain changed since the last draw: put the units on it again
+  TSIG=null;TDRAWS++;
   const cg=cv.getContext('2d'),tg0=TCV.getContext('2d');let g=tg0;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,hh);
   HITS=[];
   const castAt=new Map(); // tile -> casters aiming at it (area skills lock a tile, single-target skills follow their unit)
@@ -1579,7 +1594,8 @@ function drawBoard(mm,tg,stl,A){
   };
   const HZN=HZ?hzLit(ROUND()):null,HZX=HZ?hzLit(ROUND()+1):null,HZC={spikes:['rgba(150,160,170,.3)','#b4bec7'],quicksand:['rgba(200,160,80,.45)','#d2ad62'],fire:['rgba(255,100,30,.42)','#ff7a28'],jet:['rgba(255,120,40,.45)','#ff8a30'],vent:['rgba(205,228,242,.36)','#d4eaf6']};
   const TL=[]; // the drawn tiles in paint order, with their screen box (for redrawing the ones in front of a unit)
-  const drawTile=(t,rec)=>{
+  const drawTile=(t,rec,nolab)=>{ // nolab: leave out the tile's glyphs (height, flag, hazard), for the spot under a unit (COMPOSE)
+    let gl=0;
     if(VOID.has(t.x+','+t.y))return; // a hole in the footprint: nothing drawn, nothing standable
     const {x,y,wx,wy}=t,h=ht(x,y),d=h*LV*R,k=x+','+y,[cx,cy]=P2(wx,wy,d);
     const sl=SLOPE.has(k),PB=pitchOf(k),CZ=[0,1,2,3,4,5].map(i=>sl?TER.corner(x,y,i)*LV*R:PB?roofCorner(x,y,i,PB)*LV*R:d); // a slope's corners meet the tiles around it
@@ -1617,24 +1633,24 @@ function drawBoard(mm,tg,stl,A){
     else if(pk==='y'){g.fillStyle='rgba(230,240,120,.45)';for(let q=0;q<3;q++){g.beginPath();g.arc(cx+Math.sin(q*2+x)*R*.35,cy+Math.cos(q*3+y)*R*.12,R*.07+((q+x)%2)*R*.03,0,7);g.fill()}}
     else if(pk==='h'){if(VMODE==='top'){g.strokeStyle='rgba(20,18,14,.5)';g.lineWidth=1;for(let m=-1;m<=1;m++){g.beginPath();g.moveTo(cx-R*.6,cy+m*R*.28);g.lineTo(cx+R*.6,cy+m*R*.28);g.stroke()}}}
     else if(pk)VMODE==='top'?drawProp(g,pk,cx,cy+R*.32,R*.7,x*7+y):drawProp(g,pk,cx,cy,R,x*7+y);
-    const here=(window.SPR?units.filter(u=>u.x===x&&u.y===y&&(u.hp>0?seenU(u):SPR.dying(u))):alive().filter(u=>u.x===x&&u.y===y&&seenU(u))).sort((a,b)=>(a===active)-(b===active)),u=atR(x,y);
+    const u=atR(x,y);
     let col=null;
     if((u&&tg.includes(u))||stl.includes(k))col=['rgba(226,178,76,.5)','#e2b24c'];
     else if(mm.has(k))col=['rgba(124,196,128,.45)','#7cc480'];
     else if(A&&A.r&&inRange(active,aimSpec(A),x,y)&&(x!==active.x||y!==active.y||A.k==='heal'||A.k==='buff'))col=['rgba(78,165,204,.4)','#4ea5cc'];
     if(col)poly(C,col[0],col[1],2);
     if(DEP&&DEP.has(k)&&!ROCKS.includes(k))poly(C,PL.sel&&PL.sel.x===x&&PL.sel.y===y?'rgba(226,178,76,.35)':'rgba(78,165,204,.32)',PL.sel&&PL.sel.x===x&&PL.sel.y===y?'#e2b24c':'#4ea5cc',2.5);
-    if(OBJ&&OBJ.set&&OBJ.set.has(k)){poly(C,'rgba(226,178,76,.2)','#e2b24c',2.5);if(!here.length){g.fillStyle='#e2b24c';g.font=`700 ${Math.round(R*.62)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',cx,cy+R*.05)}}
-    if(HZN){const kn=HZN.get(k),kx=HZX.get(k);if(kn){poly(C,HZC[kn][0],HZC[kn][1],1.5);if(!here.length){g.fillStyle=HZC[kn][1];g.font=`700 ${Math.round(R*.46)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kn].g,cx,cy-R*.12)}}else if(kx&&HZK[kx].lit){g.setLineDash([5,4]);poly(C,'rgba(255,170,60,.1)',HZC[kx][1],2);g.setLineDash([]);if(!here.length){g.globalAlpha=.65;g.fillStyle=HZC[kx][1];g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kx].g,cx,cy-R*.12);g.globalAlpha=1}}} // hazards: lit now (filled), lighting next round (dashed)
+    if(OBJ&&OBJ.set&&OBJ.set.has(k)){poly(C,'rgba(226,178,76,.2)','#e2b24c',2.5);gl=1;if(!nolab){g.fillStyle='#e2b24c';g.font=`700 ${Math.round(R*.62)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',cx,cy+R*.05)}}
+    if(HZN){const kn=HZN.get(k),kx=HZX.get(k);if(kn){poly(C,HZC[kn][0],HZC[kn][1],1.5);gl=1;if(!nolab){g.fillStyle=HZC[kn][1];g.font=`700 ${Math.round(R*.46)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kn].g,cx,cy-R*.12)}}else if(kx&&HZK[kx].lit){g.setLineDash([5,4]);poly(C,'rgba(255,170,60,.1)',HZC[kx][1],2);g.setLineDash([]);gl=1;if(!nolab){g.globalAlpha=.65;g.fillStyle=HZC[kx][1];g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kx].g,cx,cy-R*.12);g.globalAlpha=1}}} // hazards: lit now (filled), lighting next round (dashed)
     if(castFp.has(k)&&!castAt.has(k))poly(C,'rgba(168,120,255,.16)','#a878ff',1.5);
     if(castAt.has(k))poly(C,'rgba(168,120,255,.32)','#a878ff',3);
     if(PREV&&PREV.tiles.has(k)){const hit=PREV.hit.has(k);poly(C,PREV.ally?(hit?'rgba(90,200,150,.5)':'rgba(90,200,150,.2)'):(hit?'rgba(255,110,60,.5)':'rgba(255,140,60,.2)'),PREV.ally?'#5ac896':'#ff8c3c',hit?3:2)} // targeting preview
-    if(h>0&&!here.length&&!SCENE){g.fillStyle='rgba(255,255,255,.35)';g.font=`${Math.round(R*.34)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(fmtH(h),cx,cy)}
+    if(h>0&&!SCENE&&VMODE==='top'){gl=1;if(!nolab){g.font=`800 ${Math.round(R*.46)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=Math.max(2,R*.1);g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(fmtH(h),cx,cy);g.fillStyle='#fff6dc';g.fillText(fmtH(h),cx,cy)}} // height numbers: the flat view only (the 3D view shows height as it is)
     const trp=traps.find(q=>q.x===x&&q.y===y&&q.team===VIEWER);
     if(trp){g.fillStyle='rgba(226,178,76,.9)';g.font=`700 ${Math.round(R*.62)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(AB[trp.a].persist?'▲':'⚠',cx,cy+R*.05)} // only the owner's team can see a trap
     if(castAt.has(k)){g.fillStyle='#d6c2ff';g.font=`${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✦',cx-R*.55,cy+R*.05)}
     if(rec){const xs=polys.flat().map(q=>q[0]),ys=polys.flat().map(q=>q[1]),up=pk&&!'wlyh'.includes(pk)?R*2.6:PB?R*1.6:BK?R*1.2:0;
-      const hit={x,y,polys,cx,cy};HITS.push(hit);TL.push({t,hit,base:polys.length,cx,cy,bb:[Math.min(...xs),Math.min(...ys)-up,Math.max(...xs),Math.max(...ys)]})}
+      const hit={x,y,polys,cx,cy};HITS.push(hit);TL.push({t,hit,base:polys.length,cx,cy,gl,bb:[Math.min(...xs),Math.min(...ys)-up,Math.max(...xs),Math.max(...ys)]})}
   };
   for(const t of tiles)drawTile(t,true);
   // the units go on a copy of the terrain; the tiles in front of each one are drawn again over it, clipped to the unit (the painter's order, at a fraction of the cost)
@@ -1647,6 +1663,7 @@ function drawBoard(mm,tg,stl,A){
     for(let i=0;i<TL.length;i++){
       const e=TL[i],{x,y}=e.t,here0=on.get(x+','+y);if(!here0)continue;
       const here=here0.sort((a,b)=>(a===active)-(b===active)),{cx,cy,hit}=e;let box=null;
+      if(e.gl){g.save();g.beginPath();g.rect(cx-R*.5,cy-R*.5,R,R*.95);g.clip();drawTile(e.t,false,true);g.restore()} // the terrain has the tile's glyphs; a unit standing there hides them
     for(const u of here){
       const r=R*.5,team=u.team==='P',spr=window.SPR&&SPR.ready(u),liv=u.hp>0;
       let by=cy-r*(VMODE==='top'?.15:1.1),topY=by-r;
@@ -1678,7 +1695,7 @@ function drawBoard(mm,tg,stl,A){
     if(window.FX&&FX.statusOn)try{FX.statusOn(g)}catch(err){}
     g=tg0;return true;
   };
-  COMPOSE();
+  COMPOSE();TSIG=SIG;
 }
 if(window.FX){
   FX.init({host:$('bw'),canvas:()=>$('cv'),
