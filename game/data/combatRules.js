@@ -60,6 +60,8 @@ window.GAME_DATA.combatRules = {
     // Bigger skills hit harder per AP (user, 2026-11-29): the whole number of a skill (damage, heal or shield) is multiplied by its base AP cost's entry.
     // Aimed at 1 AP 5, 2 AP 11, 3 AP 19, 4 AP 27 (per AP +10%, +27%, +35% over 1 AP); heals and shields lag just behind damage so fights don't stall.
     // The basic Attack is left out (it is the mana-free option). Riders (stagger, slows, pushes, statuses, DoTs) are unchanged.
+    // 3+ AP skills with a cooldown get more on top (user, 2026-11-29: cooldowns should make a skill stronger): +perTurn per turn of cooldown, up to maxTurns.
+    cooldownBonus: { minCost: 3, perTurn: 0.12, maxTurns: 3 },
     costCurve: { dmg: { 2: 1.15, 3: 1.45, 4: 1.5 }, heal: { 2: 1.12, 3: 1.38, 4: 1.42 } },   // multipliers, set so the averages land on the curve after rounding (checked with a sword)
     refWeaponPower: 7,                     // the weapon power the skill p values were converted against
     unarmed: { name: 'Fists', p: 3, r: 1, c: 1, crit: 8 },  // no weapon equipped
