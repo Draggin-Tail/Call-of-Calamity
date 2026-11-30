@@ -67,6 +67,31 @@
     const i = load(team + '/' + u.job);
     return i.ok ? { im: i, ox: 0, oy: 0 } : null;
   }
+  // Feet centring (2026-11-29): the art is not centred in its frames (the feet sit up to 11 of 64 px off, and differ by class and facing).
+  // Once per sheet, measure where the feet stand in each facing's idle frames (the middle of the opaque pixels in the bottom 8 rows of the figure)
+  // and shift every frame of that facing by the same amount, so the unit stands on the hex centre and attack lunges keep their motion.
+  // If the picture can't be read (a page opened from disk), the offset is 0.
+  function feet(sh) {
+    const im = sh.im, key = sh.ox + ',' + sh.oy; im._feet = im._feet || {};
+    if (im._feet[key]) return im._feet[key];
+    const FF = sh.f || F, out = [0, 0, 0, 0];
+    try {
+      const c = document.createElement('canvas'); c.width = FF * ANIM.idle.n; c.height = FF * 4; const w = c.getContext('2d', { willReadFrequently: true });
+      w.drawImage(im, sh.ox, sh.oy + ANIM.idle.row * FF, FF * ANIM.idle.n, FF * 4, 0, 0, FF * ANIM.idle.n, FF * 4);
+      const px = w.getImageData(0, 0, c.width, c.height).data, op = (x, y) => px[(y * c.width + x) * 4 + 3] > 40;
+      for (let d = 0; d < 4; d++) {
+        let sum = 0, n = 0;
+        for (let fr = 0; fr < ANIM.idle.n; fr++) {
+          let bot = -1; for (let y = FF - 1; y >= 0 && bot < 0; y--) for (let x = 0; x < FF; x++) if (op(fr * FF + x, d * FF + y)) { bot = y; break; }
+          if (bot < 0) continue; let lo = FF, hi = -1;
+          for (let y = Math.max(0, bot - 7); y <= bot; y++) for (let x = 0; x < FF; x++) if (op(fr * FF + x, d * FF + y)) { if (x < lo) lo = x; if (x > hi) hi = x; }
+          if (hi >= lo) { sum += (lo + hi + 1) / 2 - FF / 2; n++; }
+        }
+        out[d] = n ? sum / n : 0;
+      }
+    } catch (e) { }
+    return (im._feet[key] = out);
+  }
   function S(u) { let s = st.get(u); if (!s) { s = { phase: Math.random() * 1000 }; st.set(u, s); } return s; }
   function dirOf(dx, dy) {
     if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return null;
@@ -124,7 +149,7 @@
       else if (s.walkUntil && t < s.walkUntil) { A = ANIM.walk; f = Math.floor((t - s.moveT0) / A.ms) % A.n; }
       else if (chg) { A = ANIM.attack; f = 0; py -= Math.abs(Math.sin((t + s.phase) / 190)) * R * 0.06; } // hold the wind-up frame with a small bob
       if (!top && window.FX && FX.under) { try { FX.under(g, u, cx, cy, R); } catch (e) { } } // the magic circle under a charging caster
-      const size = R * (top ? 1.25 : 1.7) * (sh.k || 1), dx = Math.round(px - size / 2), dy = Math.round(top ? py - size * 0.55 : py - size * 0.94 + R * 0.12);
+      const FF0 = sh.f || F, size = R * (top ? 1.25 : 1.7) * (sh.k || 1), dx = Math.round(px - size / 2 - feet(sh)[DIRS[face]] * size / FF0), dy = Math.round(top ? py - size * 0.55 : py - size * 0.94 + R * 0.12);
       const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
       const FF = sh.f || F;
       const sx = sh.ox + f * FF, sy = sh.oy + (A.row + DIRS[face]) * FF;
