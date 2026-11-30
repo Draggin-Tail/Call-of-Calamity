@@ -84,12 +84,16 @@
     { id: 'crown', title: 'Walk to Rivermeet', hint: 'Open the map and tap Rivermeet. Roads take a day each.', done: st => vis(st, 'rivermeet'), lead: ['crown_keep'],
       talk: 'THE CROWN. Rivermeet flies the royal colours, a little faded. The sergeants here pay for steady swords and remember who held a line. They believe order, even stiff and unfair order, is better than a war over the empty throne.\n\nBut the Crown is brittle. Its lords keep their own grain and their own spears, and in the corner of the garrison tavern a Syndicate factor is buying them one debt at a time. A captain mentions Crown Keep, where the throne waits for somebody. You now know the way there.' },
     { id: 'fight', title: 'Win a fight', hint: 'Zones such as the Golden Reach are where trouble finds travellers. Walk in and see.', done: st => fl(st, 'g_fight'), lead: ['canalgate'],
-      talk: 'THE SYNDICATE. The men you beat were debt-collectors, and not very good ones. One carried a ledger slip stamped for Canalgate.\n\nThe Syndicate lends, buys and collects. It paid for bridges when the Crown could not, and it owns half the wells it dug. It says a debt paid is a war nobody fights, and it pays well for anyone useful and quiet. You now know the way to Canalgate.' },
+      talk: st => (fl(st, 'g_collectors') ? 'THE SYNDICATE. The men you beat were debt-collectors, and not very good ones. One carried a ledger slip stamped for Canalgate.' : 'THE SYNDICATE. On the road after the fight, a woman in a good grey coat steps out of a carriage and looks over what you left behind. "Tidy work," she says, and gives you a ledger slip stamped for Canalgate, in case you want more of it.') + '\n\nThe Syndicate lends, buys and collects. It paid for bridges when the Crown could not, and it owns half the wells it dug. It says a debt paid is a war nobody fights, and it pays well for anyone useful and quiet. You now know the way to Canalgate.' },
     { id: 'synod', title: 'Walk to Pennant Green', hint: 'A village on the other side of the crossroads. Pilgrims pass through it.', done: st => vis(st, 'pennant_green'), lead: ['orchard_row'],
       talk: 'THE SYNOD. A pilgrim shares her bread with you on the green and asks nothing for it.\n\nThe Synod keeps the chantries and the hospices, hears confessions and writes everything down. It polices magic, because it has seen what wild magic does to a village, and it never forgets what it has been told. The pilgrim points you to Orchard Row, where the clerks are. You now know the way there.' },
     { id: 'factions', title: 'Open the Factions tab', hint: 'Tap Factions at the bottom. It shows where you stand, offers, and who is watching you.', done: st => fl(st, 'g_factions'), purse: 50,
       talk: 'Nobody owns you yet. Your standing with each power moves with what you do, and what you do for one is noticed by the others.\n\nWhen a power has noticed you, someone of theirs will offer you a try-out. Pass it and they will invite you in. You can serve one, serve two and keep one secret, or stay free. The rest of the map is yours to uncover.' }
   ];
+  // The guided first fight is always Syndicate debt-collectors working the road, so the Syndicate's 'Word on the road' and the tavern lines about the Golden Reach ditch match what was fought.
+  C.GUIDE_FOES = { text: 'Three men in good boots step out of the grass ahead, one with a ledger under his arm. "Road fee," he says, "or the debt is in blood." Your first real test.',
+    enc: st => ({ name: 'Ambush: Debt-collectors', guideFoes: true, enemyFaction: 'outlaws', objective: null,
+      enemies: [{ primary: 'rogue', name: 'Debt-Collector' }, { primary: 'squire', name: 'Hired Fist' }, { primary: 'scout', name: 'Ledger Lookout' }] }) };
   C.guideState = function (st) { const f = st.world.flags; return { off: !!(f.guide_off || f.guide_done), steps: C.GUIDE.map(g => ({ id: g.id, title: g.title, hint: g.hint, done: !!f['gd_' + g.id] })) }; };
   C.guideFlag = (st, k) => { st.world.flags[k] = 1; };
   C.guideSkip = st => { st.world.flags.guide_off = 1; };
@@ -98,7 +102,7 @@
     C.GUIDE.forEach(g => { if (f['gd_' + g.id] || !g.done(st)) return; f['gd_' + g.id] = 1;
       (g.lead || []).forEach(id => C.discoverRoute(st, st.world.location, id)); if (g.purse) st.inventory.gold += g.purse;
       ({ crown: 'crown', fight: 'syndicate', synod: 'synod' })[g.id] && S().markMet(st, ({ crown: 'crown', fight: 'syndicate', synod: 'synod' })[g.id]);
-      out.push({ id: g.id, title: g.title, talk: g.talk, purse: g.purse || 0, lead: g.lead || [] }); });
+      out.push({ id: g.id, title: g.title, talk: typeof g.talk === 'function' ? g.talk(st) : g.talk, purse: g.purse || 0, lead: g.lead || [] }); });
     if (C.GUIDE.every(g => f['gd_' + g.id])) f.guide_done = 1;
     return out;
   };
@@ -248,7 +252,7 @@
     'canopy|crown': [[['The Crown wants timber for ships.', 'The Wardens want the Crown\'s axemen out of the wood.'], ['A tree is a tree.', 'Not to the ones who planted it.']]]
   };
   C.TV_GOSSIP = [ // talk about you; each is told once
-    { id: 'g_fight', if: st => !!st.world.flags.g_fight, lines: ['Somebody put the debt-collectors in the ditch out at the Golden Reach.', 'A hero or a thief, depending who you ask. Three in the party, I heard.'] },
+    { id: 'g_fight', if: st => !!st.world.flags.g_collectors, lines: ['Somebody put the debt-collectors in the ditch out at the Golden Reach.', 'A hero or a thief, depending who you ask. Three in the party, I heard.'] },
     { id: 'toll', if: st => C.jobDone(st, 'toll_road'), lines: ['The Tithe Barn road is open again. The sergeants are telling it like they did it.', 'It was a stranger with a small party. The sergeants would rather you forgot.'] },
     { id: 'debt', if: st => C.jobDone(st, 'pennant_debt'), lines: ['The Pennant Green farmer paid up in the end.', 'Nobody asked how. That is how the Syndicate likes it.'] },
     { id: 'letter', if: st => C.jobDone(st, 'sealed_letter'), lines: ['The clerks at Orchard Row swear the pilgrim\'s seal was never broken.', 'Funny. They swear it a little too hard.'] },
@@ -449,7 +453,7 @@
   C.NPCS = {
     tobb: { name: 'Tobb the Pedlar', desc: 'a pedlar under a pack taller than he is', route: ['kingsway_cross', 'harrow_farms', 'rivermeet', 'heralds_cross', 'wheatvale', 'pennant_green', 'canalgate'],
       lines: ['"New face! Every face is a customer to Tobb. Mind the left strap, it bites. Tin rings, needles, a very nearly silver spoon. No? Tobb will see you again. Tobb sees everybody again."', '"You again! Good. Repeat customers live longest. Tobb has a theory about that, but it costs a copper."', '"I stopped counting miles years ago. I count faces. Yours I know. Crown faces are tired, Syndicate faces are counting, Synod faces are listening. Yours is still making up its mind."', '"A lord\'s man bought every tin ring Tobb had, last week. Said they were for a wedding. Tobb has sold rings to weddings. That was not a wedding. That was an army that wanted to look married."', '"Tobb\'s advice, free, once only: when the great folk start buying, sell. When they start borrowing, leave town."', '"Still here? Still buying? Tobb is touched. Tobb is also out of spoons."'],
-      react: [{ if: st => C.jobDone(st, 'toll_road'), text: '"They say the Tithe Barn road is open. Tobb will be using it, so Tobb thanks you, and so do Tobb\'s feet."' }, { if: st => !!st.world.flags.g_fight, text: '"I saw the Golden Reach from the road. The ditch was full of debt-collectors. Bold! The Syndicate does not like its collectors in ditches. Tobb would buy you a drink, but Tobb would like to keep his customers."' }] },
+      react: [{ if: st => C.jobDone(st, 'toll_road'), text: '"They say the Tithe Barn road is open. Tobb will be using it, so Tobb thanks you, and so do Tobb\'s feet."' }, { if: st => !!st.world.flags.g_collectors, text: '"I saw the Golden Reach from the road. The ditch was full of debt-collectors. Bold! The Syndicate does not like its collectors in ditches. Tobb would buy you a drink, but Tobb would like to keep his customers."' }] },
     maren: { name: 'Sister Maren', desc: 'a travelling pilgrim with a patched Synod mantle', route: ['pennant_green', 'pilgrims_well', 'wheatvale', 'applecourt', 'millstream'],
       lines: ['"Peace on the road. Have you eaten? I have bread, and an opinion about everything, and I will give you both whether you want them or not."', '"The same road twice. Perhaps there is a reason. I was taught there always is. I am less sure than I was, but I still look for it."', '"I pray for the faces I know. You are on the list now, and you do not get a say." She breaks her bread in half. "The Synod says magic must be written down to be safe. I believed that for twenty years. Lately I have been counting the people who go to Vol\'Dun to be written down."', '"I have counted them now. Mages taken \'for questioning\' to Vol\'Dun. None of them come back. Not one, in all the years I have walked this road." She does not look at you. "But their books do. Their books stay."', '"I will tell you something I have told no one." Her voice is very low. "The Archon herself was a hedge-witch once. A girl the Hearthwatch hid from the inquisitors. She was hidden, and now she does the hunting. I do not know what to do with that."', '"Still walking. Still praying. Some days for the Synod, some days for the people it writes down. I hope those are the same prayer. I am no longer sure."', '"You look tired. Sit. Eat. The realm will still be broken in an hour."'],
       react: [{ if: st => C.jobDone(st, 'sealed_letter'), text: '"The Orchard Row clerks said a stranger carried my letter. I did not tell them I knew the stranger. Some things are safer unwritten. You see? I am learning."' }, { if: st => C.jobDone(st, 'hedge_mage'), text: '"I hear the healer has gone from Pale Vigil. I hope she is warm, wherever the road took her. Or wherever the Synod did."' }] },
@@ -744,7 +748,7 @@
       }
     }
     // guided first week: the first zone you walk into while you still have no fight to your name always turns up one (a fair, small one)
-    { const f = st.world.flags; if (f.opening && !f.guide_none && !f.guide_off && !f.guide_done && !f.g_fight && n.type === 'zone' && n.danger > 0) { st.world.calm = 0; const enc = wanderFight(st, region, 'fight', { to }); return setWander(st, { kind: 'fight', region, from, to, day: st.world.day, enc, text: 'Armed strangers step out of the grass ahead. Your first real test.' }); } }
+    { const f = st.world.flags; if (f.opening && !f.guide_none && !f.guide_off && !f.guide_done && !f.g_fight && n.type === 'zone' && n.danger > 0) { st.world.calm = 0; const enc = wanderFight(st, region, 'fight', { to }); Object.assign(enc, C.GUIDE_FOES.enc(st)); return setWander(st, { kind: 'fight', region, from, to, day: st.world.day, enc, text: C.GUIDE_FOES.text }); } }
     { const ph = C.proofHunt(st, region, from, to, days); if (ph) { st.world.calm = 0; return ph; } }
     for (let d = 1; d <= days; d++) {
       if (nb && W.bountyBase && rnd(st) < Math.min(W.bountyCap, W.bountyBase * nb)) { st.world.calm = 0; return hunterFight(st, region, from, to); }
@@ -989,7 +993,7 @@
     if (E && E.dungeon) { const D = C.DUNGEONS[E.dungeon], ds = dgState(st, E.dungeon);
       if (res.won) { ds.stage = E.floor; if (E.floor >= D.floors.length) { ds.cleared = true; ds.clearedDay = st.world.day; ds.clears++; dungeon = { id: E.dungeon, floor: E.floor, final: true, respawn: D.respawn || null }; } else dungeon = { id: E.dungeon, floor: E.floor, final: false }; }
       else { ds.stage = 0; dungeon = { id: E.dungeon, floor: E.floor, failed: true }; } }
-    if (res.won) { st.world.flags.g_fight = 1; if (E && E.winFlag) st.world.flags[E.winFlag] = true; }
+    if (res.won) { if (!st.world.flags.g_fight && E && E.guideFoes) st.world.flags.g_collectors = 1; st.world.flags.g_fight = 1; if (E && E.winFlag) st.world.flags[E.winFlag] = true; }
     if (dungeon && dungeon.final) C.lore(st, 'dungeon:' + dungeon.id);
     const proof = E && E.proofFor ? C.proofResult(st, E.proofFor, !!res.won) : null;
     if (res.won) {

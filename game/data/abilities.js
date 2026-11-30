@@ -74,7 +74,7 @@ window.GAME_DATA.abilities = {
   slash:        { n: 'Slash',           c: 2, m: 4, r: 1, k: 'dmg',    p: 2,  ct: 0, tags: ['damage', 'melee', 'physical'], desc: 'A solid melee sword strike.' },
   brace:        { n: 'Stand Fast',      c: 1, m: 2,       k: 'self',         ct: 0, fx: { standfast: 2 }, cd: 2, tags: ['self', 'physical'], desc: 'Plant your feet: +20% armor for 2 turns.' },
   rally:        { n: 'Rally',           c: 2, m: 4, r: 2, k: 'buff',         ct: 0, fx: { haste: 2 }, tags: ['buff', 'physical'], desc: 'Inspire an ally with +3 Speed for 2 turns.' },
-  stone_toss:   { n: 'Stone Toss',      c: 1, m: 2, r: 3, k: 'dmg',    p: 0,  ct: 0, stagger: 10, tags: ['damage', 'ranged', 'physical', 'stagger'], desc: 'Hurl a stone at close range, dealing 2 damage and 10 stagger.' },
+  stone_toss:   { n: 'Stone Toss',      c: 1, m: 2, r: 3, k: 'dmg',    p: 0,  ct: 0, stagger: 10, wn: 1, tags: ['damage', 'ranged', 'physical', 'stagger'], desc: 'Hurl a stone at close range, dealing 2 damage and 10 stagger.' },
 
   quickstep:    { n: 'Quickstep',       c: 1, m: 2,       k: 'move',         ct: 0, mv: 2, tags: ['dash', 'physical'], desc: 'Dart up to 2 hexes across the battlefield.' },
   shortbow:     { n: 'Leg Shot',        c: 2, m: 4, r: 4, k: 'dmg',    p: 0,  ct: 0, fx: { slow: 1 }, tags: ['damage', 'ranged', 'physical'], desc: 'An arrow at the legs, up to 4 hexes: weapon damage and Slow (1t).' },
