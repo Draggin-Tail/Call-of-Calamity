@@ -374,6 +374,7 @@
     return Object.keys(M).filter(k => (ON[k] ? ON[k](u) : stOn(u.st[k])) && FXS.info(M[k]));
   }
   let stLive = false;
+  const ST_SIZE = { scale: 0.5, headX: 0.5, headY: 1.05, footY: 0.05 };
   function drawStatus(g, t) {
     stLive = false;
     if (!ctx || !ctx.units || !sp() || !sheetsOk()) return;
@@ -381,8 +382,9 @@
       if (!u || u.hp <= 0 || stOn(u.st && u.st.vanish)) continue;
       const ks = statusKeys(u); if (!ks.length) continue; stLive = true;
       const k = ks[Math.floor(t / 1600) % ks.length], key = FX_MAP.status[k], e = FXS.info(key);
-      const [x0, y0, R] = pt(u.x, u.y, 0), s = fxScale(R);
-      const [x, y] = HEAD[k] ? [x0, y0 - R * 1.55] : e.ground ? [x0, y0 + R * .1] : body(u.x, u.y);
+      // Kept small and out of the way (user, 2026-11-30): body loops sit at the feet, head loops beside the head below the health bar, so neither hides the sprite or its bar.
+      const [x0, y0, R] = pt(u.x, u.y, 0), s = fxScale(R) * ST_SIZE.scale;
+      const [x, y] = HEAD[k] ? [x0 + R * ST_SIZE.headX, y0 - R * ST_SIZE.headY] : [x0, y0 + R * ST_SIZE.footY];
       const f = Math.floor((t + (u.x * 7 + u.y * 13) * 37) / e.ms) % e.n;
       FXS.paint(g, { key, e, alpha: 0.85, flip: false }, f, x, y, s, 0);
     }

@@ -244,8 +244,14 @@
 
     // ---------- story fights ----------
     const LEAVE = { badPaper: 'Back off for now', holdRetake: 'Not today' };
+    // Everyone at home can be deployed, as on the map's fights (shell.js runBattle): the party first, then the roster; the first `lim` start deployed.
+    function lineup(st, map) {
+      const at = u => { const i = (st.party || []).indexOf(u.id); return i < 0 ? 999 : i; };
+      const home = st.roster.filter(u => !S.isAway(st, u.id)).map((u, i) => [u, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map(x => x[0]);
+      const lim = C.partyLimit(st, map); return { lim, party: home.slice(0, lim), bench: home.slice(lim) };
+    }
     function fightCard(st, w) {
-      C.activeWander(st); const info = C.encounterBuilds('wander', null), party = (st.party || []).map(id => st.roster.find(u => u.id === id)).filter(Boolean);
+      C.activeWander(st); const info = C.encounterBuilds('wander', null), party = lineup(st, info.map).party;
       const leave = Object.keys(LEAVE).find(k => w.enc[k]);
       return h('div', { class: 'card foe' }, whoEl(w.enc.name), w.text ? h('div', { style: 'margin:4px 0', text: w.text }) : null,
         h('div', { class: 'dim', text: 'Enemies: ' + info.builds.map(b => (b.name ? b.name + ' (' + cname(b.primary) + ')' : cname(b.primary)) + ' Lv ' + b.level).join(', ') }),
@@ -256,13 +262,14 @@
     }
     function shellOn(on) { const s = document.getElementById('shell'); if (s) s.classList.toggle('on', on); document.body.classList.toggle('campaign', on || !!window.__campaignBattle); }
     function runFight() {
-      const st = ST(); C.activeWander(st); const w = st.world.wander, info = C.encounterBuilds('wander', null), builds = S.partyBuilds(st);
+      const st = ST(); C.activeWander(st); const w = st.world.wander, info = C.encounterBuilds('wander', null), lu = lineup(st, info.map), builds = lu.party.map(u => S.toBuild(u)), bench = lu.bench.map(u => S.toBuild(u));
       takeSnap(); const tag = { hall: w.enc.hall, holdSiege: !!w.enc.holdSiege, holdRetake: !!w.enc.holdRetake, badPaper: !!w.enc.badPaper, name: w.enc.name };
       open = false; sheetEl.classList.remove('on');
       window.__campaignBattle = true; shellOn(false);
       const top = document.querySelector('#top span');
       if (top && !document.getElementById('sh-retreat')) top.appendChild(h('button', { id: 'sh-retreat', class: 'a sm', text: 'Retreat', onclick: e => { const b = e.currentTarget; if (b.dataset.arm) { window.Battle.abort(); return; } b.dataset.arm = '1'; b.textContent = 'Tap again to retreat (counts as a defeat)'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = 'Retreat'; } }, 3000); } }));
-      window.Battle.start({ map: info.map, swapSides: info.swap, objective: info.objective, hideOverlay: true, placement: true, playerBuilds: builds, enemyBuilds: info.builds,
+      window.Battle.start({ map: info.map, swapSides: info.swap, objective: info.objective, hideOverlay: true, placement: true, playerBuilds: builds, benchBuilds: bench, limit: lu.lim, enemyBuilds: info.builds,
+        onDeploy: ids => { if (ids.length && ids.join() !== st.party.join()) S.setParty(st, ids); },
         onEnd: res => { window.__campaignBattle = false; const rb = document.getElementById('sh-retreat'); if (rb) rb.remove(); afterFight(tag, res); } });
     }
     function afterFight(tag, res) {
