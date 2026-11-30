@@ -86,7 +86,7 @@ window.GAME_DATA.classes = {
   },
   bulwark: {
     name: 'Bulwark', command: 'Bastion', g: 'Bu', role: 'tank', tier: 2, requires: ['squire', 'acolyte'],
-    hp: 48, spd: 8, mv: 2, jump: 1, guard: 1,
+    hp: 48, spd: 8, mv: 3, jump: 1, guard: 1,
     ab: ['slam', 'fortify', 'rampart_strike', 'hold', 'phalanx', 'crushing', 'battering_charge', 'bastion_call'],
     arch: 'martial',
     equip: { weapons: ['sword', 'mace', 'maul', 'greatsword', 'javelin'], offhand: ['shield'], armor: ['heavy'] },
