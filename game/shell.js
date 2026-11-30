@@ -121,7 +121,8 @@
 #shell select,#shell input[type=text]{width:100%;min-height:44px;background:var(--rock);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:15px}
 #sh-toast{position:absolute;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));background:#0b1218;border:1px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:14px;display:none;z-index:30;text-align:center}
 body.campaign #top .skirm{display:none}
-.sh-map .qm{position:absolute;transform:translate(calc(-50% - var(--ns,1) * 22px),calc(-100% - var(--ns,1) * 18px)) scale(max(var(--ns,1),.8));min-width:22px;height:22px;border-radius:11px;padding:0 5px;font:800 13px/22px system-ui;text-align:center;pointer-events:none;z-index:5;box-shadow:0 0 0 2px #0e1620,0 2px 6px rgba(0,0,0,.6)}
+.sh-map .qm{position:absolute;transform:translate(calc(-50% - var(--ns,1) * 16px),calc(-50% - var(--ns,1) * 16px)) scale(max(var(--ns,1),.8));min-width:22px;height:22px;border-radius:11px;padding:0 5px;font:800 13px/22px system-ui;text-align:center;pointer-events:none;z-index:5;box-shadow:0 0 0 2px #0e1620,0 2px 6px rgba(0,0,0,.6)}
+.sh-map .qm.qm-unk{transform:translate(calc(-50% - var(--ns,1) * 11px),calc(-50% - var(--ns,1) * 11px)) scale(max(var(--ns,1),.8))}
 .sh-map .qm.q-offer{background:#f2c14e;color:#241a05}.sh-map .qm.q-goal{background:#59c2ff;color:#04121c;animation:qbob 1.2s ease-in-out infinite}.sh-map .qm.q-report{background:#6fd36f;color:#08200a;animation:qbob 1.2s ease-in-out infinite}.sh-map .qm.q-lead{background:#c79cff;color:#1a0a2a}
 .sh-map .n.q-ring{box-shadow:0 0 0 4px rgba(89,194,255,.55),0 0 14px rgba(89,194,255,.8)}
 @keyframes qbob{0%,100%{margin-top:0}50%{margin-top:-5px}}
@@ -700,13 +701,15 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         if (!show[to]) return; const key = [id, to].sort().join('|'); if (seen[key]) return; seen[key] = 1;
         const a = C.isDiscovered(ST, id), b = C.isDiscovered(ST, to); if (!a && !b) return;
         const [x1, y1] = px(n), [x2, y2] = px(C.NODES[to]);
-        svg += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (a && b ? '#e8dcc0' : '#8a8070') + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + (a && b ? '' : '3 8') + '" opacity=".8"/>';
+        svg += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="' + (a && b ? '#e8dcc0' : '#d4c6a4') + '" stroke-width="' + (a && b ? 3 : 3.5) + '" stroke-linecap="round" stroke-dasharray="' + (a && b ? '' : '7 7') + '" opacity="' + (a && b ? '.8' : '.95') + '"/>';   // roads toward places not yet found: dashed, but bright enough to spot
       }));
       svg += '</svg>'; inner.insertAdjacentHTML('beforeend', svg);
     }
     nodes.forEach(([id, n]) => {
       const [x, y] = px(n), disc = C.isDiscovered(ST, id), far = show[id] === 2;
-      if (!disc) { const linked = !n.hidden && Object.keys(n.links).some(l => C.isDiscovered(ST, l) && ((ST.world.nodes[l] || {}).visited || ST.world.location === l)); if (!linked) return; inner.appendChild(h('button', { class: 'n unk', style: 'left:' + x + 'px;top:' + y + 'px', text: '?', 'aria-label': 'Unmarked road', onclick: e => { e.stopPropagation(); unknownSheet(id); } })); return; }
+      if (!disc) { const linked = !n.hidden && Object.keys(n.links).some(l => C.isDiscovered(ST, l) && ((ST.world.nodes[l] || {}).visited || ST.world.location === l)); if (!linked) return; inner.appendChild(h('button', { class: 'n unk', style: 'left:' + x + 'px;top:' + y + 'px', text: '?', 'aria-label': 'Unmarked road', onclick: e => { e.stopPropagation(); unknownSheet(id); } }));
+        const uq = marks[id]; if (uq) inner.appendChild(h('div', { class: 'qm qm-unk q-' + uq.kind, style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns, title: uq.why.join(', '), text: QM_ICON[uq.kind] }));   // a next step on a place you have not found yet still shows, over its ?
+        return; }
       const sv = C.nodeServices(ST, id), cur = ST.world.location === id, atk = sv.attack || null;
       const dgOpen = sv.dungeon && !sv.dungeon.cleared, bk = sv.besieged ? 'siege' : sv.encounter ? 'fight' : sv.choice ? 'scene' : dgOpen ? 'dungeon' : null;   // what is waiting here: fight, story scene, dungeon run, or a siege
       inner.appendChild(h('button', { class: 'n t-' + n.type + (cur ? ' cur' : '') + (bk ? ' w-' + bk : '') + (far ? ' far' : '') + (marks[id] && (marks[id].kind === 'goal' || marks[id].kind === 'report') ? ' q-ring' : '') + (atk ? ' contested' : ''), style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns + ';border-color:' + (cur ? 'var(--gold)' : ownerColor(id)) + (atk ? ';--atk:' + ((D.factions[atk.by] || {}).color || '#c0392b') : ''), onclick: e => { e.stopPropagation(); nodeSheet(id); }, 'aria-label': n.name }, typeIcon(n.type)));
@@ -789,6 +792,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const n = C.NODES[id], via = Object.keys(n.links).filter(l => C.isDiscovered(ST, l) && ((ST.world.nodes[l] || {}).visited || ST.world.location === l)), p = pathTo(ST.world.location, id);
     const leaves = via.length && C.NODES[via[0]].region !== n.region;
     sheet('An unmarked road', () => [h('div', { text: 'A road leads off from ' + via.map(l => C.NODES[l].name).join(' and ') + ' toward somewhere you have not been.' }),
+      (() => { const qm = questMarks()[id]; return qm ? h('div', { class: 'card', style: 'margin-top:6px;border-color:' + ({ offer: '#f2c14e', goal: '#59c2ff', report: '#6fd36f', lead: '#c79cff' })[qm.kind] }, h('b', { text: ({ offer: 'Work here', goal: 'Your next step is down this road', report: 'Report back here', lead: 'Named in a lead' })[qm.kind] }), qm.why.map(t => h('div', { class: 'dim', text: '\u2022 ' + t }))) : null; })(),
       leaves ? h('div', { class: 'dim', style: 'margin-top:6px', text: 'It crosses out of ' + (C.landName(C.NODES[via[0]].region) || 'this land') + '. Borders are watched.' }) : null, h('div', { style: 'height:8px' }),
       p ? btn('Follow the road (' + pathDays(ST.world.location, p) + ' day' + (pathDays(ST.world.location, p) > 1 ? 's' : '') + ')', () => travel(p), 'pri full') : h('div', { class: 'dim', text: 'You cannot get there from here yet.' })]);
   }
