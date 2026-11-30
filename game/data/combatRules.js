@@ -291,7 +291,8 @@ window.GAME_DATA.combatRules = {
   ai: {                                    // (engine) aiStep / ai
     thinkDelayMs: 550, moveStepMs: 120, maxActionsPerTurn: 12,
     healBelowFraction: 0.5, poisonScoreBonus: 8, areaScoreBonus: 3,
-    canHitScoreBonus: 100, heightScorePerLevel: 0.3
+    canHitScoreBonus: 100, heightScorePerLevel: 0.3,
+    rangedMinRange: 3, rangedHeightPerLevel: 2, rangedHeightCap: 6   // ranged units' pull to shoot from above (map pass 3, AI pass)
   },
 
   battlefield: {                           // likely moves to a maps file later
