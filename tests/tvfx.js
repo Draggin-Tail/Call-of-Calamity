@@ -212,6 +212,19 @@ const { chromium } = require('playwright');
   });
   ok(`self and buff spell art ends on its own (${lp.n} spells: ${lp.during} effects playing, ${lp.after} left after 4 s)`, lp.n > 3 && lp.during > 0 && lp.after === 0);
 
+  // the camera turn takes a fixed time and draws at draft quality until its last frame; a walk step redraws only the units
+  const rv = await p.evaluate(async () => {
+    start(); over = true; busy = false; render(); const sharp = $('cv').width;
+    let full = 0, minW = 1e9; const o = drawBoard; drawBoard = function () { full++; const r = o.apply(this, arguments); minW = Math.min(minW, $('cv').width); return r; };
+    const t0 = performance.now(); rotateView(1); while (rotRaf) await new Promise(r => setTimeout(r, 10)); const ms = performance.now() - t0;
+    const after = $('cv').width; drawBoard = o;
+    let u = null, dest = null; for (const c of alive()) { const d = [...reach(c, 4, 1).entries()].find(([k, pth]) => pth.length >= 3); if (d) { u = c; dest = d; break; } } let walkFull = 0;
+    if (dest) { const o2 = drawBoard; drawBoard = function () { walkFull++; return o2.apply(this, arguments); }; const [x, y] = dest[0].split(',').map(Number); await moveTo(u, x, y, 0, 4, true, 1); drawBoard = o2; }
+    return { ms, full, draft: minW < sharp || devicePixelRatio === 1, sharpEnd: after === sharp, walkFull, walked: !!dest };
+  });
+  ok(`a camera turn ends in about 320 ms (${rv.ms.toFixed(0)} ms, ${rv.full} frames) and its last frame is sharp`, rv.ms < 700 && rv.sharpEnd && rv.draft);
+  ok(`a 3-tile walk does not redraw the terrain at every step (${rv.walkFull} full redraws)`, rv.walked && rv.walkFull <= 2);
+
   // a few casts on screen (for review)
   if (process.env.SHOTS) {
     const fs = require('fs'); fs.mkdirSync(process.env.SHOTS, { recursive: true });
