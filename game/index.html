@@ -1863,7 +1863,11 @@ async function aiStep(u){
   if(fin.length&&fin[0][0]>0.5&&!(idle&&canMove&&nd(u.x,u.y)>2)){await fin[0][1]();return true}
   if(L>=moveCost(u)&&!isBlocked(u,'move')&&!(CR.movement.standardMoveOncePerTurn&&u.hasMovedThisTurn)){
     const effs=u.ab.filter(a=>AB[a].k==='dmg').map(a=>[a,effP(u,AB[a],a)]),topP=Math.max(0,...effs.map(e=>e[1])),dmgA=effs.filter(e=>e[1]>0&&e[1]>=topP*0.5).map(e=>AB[e[0]]); // positioning counts only skills at least half as strong as the best one: a weak ranged poke must not pin a melee unit at range 3
-    const score=(x,y)=>{const hit=foes.some(f=>dmgA.some(A=>inRange({x,y,st:u.st},A,f.x,f.y)));return(hit?AI.canHitScoreBonus+nd(x,y):-nd(x,y))+ht(x,y)*AI.heightScorePerLevel-hzRisk(x,y)};
+    // ranged units (best damage skill reaches rangedMinRange or more) seek high ground (map pass 3, AI pass): a tile they can shoot from scores extra for each level
+    // it stands above the foe it can hit from highest up (capped), so archers and casters climb to perches, towers and cliff tops that give them reach and keep melee off
+    const topE=effs.find(e=>e[1]===topP),ranged=!!topE&&AB[topE[0]].r>=AI.rangedMinRange;
+    const upOver=(x,y)=>{if(!ranged)return 0;let b=0;for(const f of foes)if(dmgA.some(A=>inRange({x,y,st:u.st},A,f.x,f.y)))b=Math.max(b,ht(x,y)-ht(f.x,f.y));return Math.min(AI.rangedHeightCap,Math.max(0,b))*AI.rangedHeightPerLevel};
+    const score=(x,y)=>{const hit=foes.some(f=>dmgA.some(A=>inRange({x,y,st:u.st},A,f.x,f.y)));return(hit?AI.canHitScoreBonus+nd(x,y)+upOver(x,y):-nd(x,y))+ht(x,y)*AI.heightScorePerLevel-hzRisk(x,y)};
     let best=null,bs=score(u.x,u.y);
     for(const k of reach(u,moveRange(u),0,hzAvoid()).keys()){const [x,y]=k.split(',').map(Number),s=score(x,y);if(s>bs){bs=s;best=[x,y]}}
     if(!best&&HZ)for(const k of reach(u).keys()){const [x,y]=k.split(',').map(Number),s=score(x,y);if(s>bs){bs=s;best=[x,y]}} // every safe way is blocked: take one hit crossing a hazard rather than stand off forever
