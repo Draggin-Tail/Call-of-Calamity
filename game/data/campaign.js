@@ -83,7 +83,7 @@
       talk: 'The shopkeeper weighs your coin and your companions together. "First time on the crossroads? Then learn this: every road belongs to somebody. Rivermeet, south on the river road, is where the Crown keeps its garrison. Go and see whose roads these are before you get lost on one."' },
     { id: 'crown', title: 'Walk to Rivermeet', hint: 'Open the map and tap Rivermeet. Roads take a day each.', done: st => vis(st, 'rivermeet'), lead: ['crown_keep'],
       talk: 'THE CROWN. Rivermeet flies the royal colours, a little faded. The sergeants here pay for steady swords and remember who held a line. They believe order, even stiff and unfair order, is better than a war over the empty throne.\n\nBut the Crown is brittle. Its lords keep their own grain and their own spears, and in the corner of the garrison tavern a Syndicate factor is buying them one debt at a time. A captain mentions Crown Keep, where the throne waits for somebody. You now know the way there.' },
-    { id: 'fight', title: 'Win a fight', hint: 'Zones such as the Golden Reach are where trouble finds travellers. Walk in and see.', done: st => fl(st, 'g_fight'), lead: ['canalgate'],
+    { id: 'fight', title: 'Win a fight', hint: 'Trouble finds travellers in the Golden Reach. Walk in and see.', done: st => fl(st, 'g_fight'), lead: ['canalgate'],
       talk: st => (fl(st, 'g_collectors') ? 'THE SYNDICATE. The men you beat were debt-collectors, and not very good ones. One carried a ledger slip stamped for Canalgate.' : 'THE SYNDICATE. On the road after the fight, a woman in a good grey coat steps out of a carriage and looks over what you left behind. "Tidy work," she says, and gives you a ledger slip stamped for Canalgate, in case you want more of it.') + '\n\nThe Syndicate lends, buys and collects. It paid for bridges when the Crown could not, and it owns half the wells it dug. It says a debt paid is a war nobody fights, and it pays well for anyone useful and quiet. You now know the way to Canalgate.' },
     { id: 'synod', title: 'Walk to Pennant Green', hint: 'A village on the other side of the crossroads. Pilgrims pass through it.', done: st => vis(st, 'pennant_green'), lead: ['orchard_row'],
       talk: 'THE SYNOD. A pilgrim shares her bread with you on the green and asks nothing for it.\n\nThe Synod keeps the chantries and the hospices, hears confessions and writes everything down. It polices magic, because it has seen what wild magic does to a village, and it never forgets what it has been told. The pilgrim points you to Orchard Row, where the clerks are. You now know the way there.' },
@@ -737,6 +737,7 @@
   }
   // Chance (0..1) that arriving in this place starts a meeting, for the map and the node sheet.
   C.zoneChance = function (id) { const n = C.NODES[id], W = C.WANDER; return n && n.type === 'zone' && n.danger > 0 ? Math.min(W.cap, W.zoneBase + W.perDanger * nodeDanger(id)) : 0; };
+  C.GUIDE_ZONE = 'golden_reach';   // where the guided first fight waits
   C.rollWander = function (st, from, to, days) {
     const W = C.WANDER, n = C.NODES[to], region = C.areaOf(to), calm0 = st.world.calm || 0; let calm = calm0;   // region here is the area: foes, scenes and terrain were written per area
     const hostile = hostileFac(st, to), bm = bountyMap(st), nb = Object.keys(bm).length;
@@ -747,8 +748,8 @@
         return setWander(st, { kind: 'checkpoint', region, from, to, day: st.world.day, faction: hostile, toll, text: 'A ' + C.PATROLS[hostile].name.toLowerCase() + ' holds the road. They know your face.' });
       }
     }
-    // guided first week: the first zone you walk into while you still have no fight to your name always turns up one (a fair, small one)
-    { const f = st.world.flags; if (f.opening && !f.guide_none && !f.guide_off && !f.guide_done && !f.g_fight && n.type === 'zone' && n.danger > 0) { st.world.calm = 0; const enc = wanderFight(st, region, 'fight', { to }); Object.assign(enc, C.GUIDE_FOES.enc(st)); return setWander(st, { kind: 'fight', region, from, to, day: st.world.day, enc, text: C.GUIDE_FOES.text }); } }
+    // guided first week: until you have won a fight, the Golden Reach always turns up the debt-collectors (a fair, small fight); other zones roll as usual (the user's call, 2026-11-29)
+    { const f = st.world.flags; if (f.opening && !f.guide_none && !f.guide_off && !f.guide_done && !f.g_fight && to === C.GUIDE_ZONE && n.type === 'zone' && n.danger > 0) { st.world.calm = 0; const enc = wanderFight(st, region, 'fight', { to }); Object.assign(enc, C.GUIDE_FOES.enc(st)); return setWander(st, { kind: 'fight', region, from, to, day: st.world.day, enc, text: C.GUIDE_FOES.text }); } }
     { const ph = C.proofHunt(st, region, from, to, days); if (ph) { st.world.calm = 0; return ph; } }
     for (let d = 1; d <= days; d++) {
       if (nb && W.bountyBase && rnd(st) < Math.min(W.bountyCap, W.bountyBase * nb)) { st.world.calm = 0; return hunterFight(st, region, from, to); }
