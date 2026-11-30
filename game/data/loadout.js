@@ -138,7 +138,7 @@
   L.wardParts = (u, A) => {
     if (!A || !(A.k === 'buff' || A.k === 'self') || !A.fx || !A.fx.shield || !u) return null;
     const base = A.fx.shield, wp = L.castPart(u, A), spell = L.isSpell(A), sc = LR().wardArmorScale !== undefined ? LR().wardArmorScale : 0.2;
-    const ar = spell ? 0 : (u.armor || 0) * sc, pot = spell ? 1 + (u.spellPow || 0) / 100 : 1, total = Math.round((base + wp + ar) * pot);
+    const ar = spell ? 0 : (u.armor || 0) * sc, pot = (spell ? 1 + (u.spellPow || 0) / 100 : 1) * L.costScale(A), total = Math.round((base + wp + ar) * pot);
     return { base, weapon: wp, armor: ar, pot, total };
   };
   L.wardBonus = (u, A) => { const w = L.wardParts(u, A); return w ? w.total - w.base : 0; };
@@ -158,7 +158,7 @@
       if (A.isAttack) out.parts.push(['Weapon', A.p]); else { if (A.p) out.parts.push(['Skill', A.p]); if (wp) out.parts.push(['Weapon', rnd(wp)]); if (cp) out.parts.push(['Spell share of weapon', rnd(cp)]); }
       if (pb) out.parts.push(['Gear and passives', pb]);
       const raw = (A.p || 0) + wp + cp, p0 = Math.max(1, Math.round((raw + pb) * pot));
-      if (pot !== 1) out.mults.push([L.isSpell(A) ? 'spell power' : 'power', pot]);
+      { const cs = L.costScale(A), pw = pot / cs; if (Math.abs(pw - 1) > 1e-9) out.mults.push([L.isSpell(A) ? 'spell power' : 'power', +pw.toFixed(2)]); if (cs !== 1) out.mults.push(['big-skill bonus', cs]); }
       if (lv !== 1) out.mults.push(['level', lv]);
       out.total = Math.round(p0 * lv);
       if (A.flank) out.notes.push('Flanking x' + R.damage.flankMultiplier + ', from stealth x' + R.damage.ambushMultiplier);
@@ -184,7 +184,7 @@
       out.kind = 'heal';
       const cp = L.castPart(u, A), pot = L.potency(u, A);
       if (A.p) out.parts.push(['Skill', A.p]); if (cp) out.parts.push(['Spell share of weapon', rnd(cp)]);
-      if (pot !== 1) out.mults.push(['heal power', pot]);
+      { const cs = L.costScale(A), pw = pot / cs; if (Math.abs(pw - 1) > 1e-9) out.mults.push(['heal power', +pw.toFixed(2)]); if (cs !== 1) out.mults.push(['big-skill bonus', cs]); }
       if (lv !== 1) out.mults.push(['level', lv]);
       out.total = Math.round(Math.round(((A.p || 0) + cp) * pot) * lv);
       if (A.lowHpBonus) out.notes.push('+' + A.lowHpBonus.p + ' on a target below ' + Math.round(A.lowHpBonus.pct * 100) + '% HP');
@@ -195,7 +195,7 @@
       out.kind = 'shield';
       const w = L.wardParts(u, A) || { base: A.fx.shield, weapon: 0, armor: 0, pot: 1, total: A.fx.shield };
       out.parts.push(['Skill', w.base]); if (Math.round(w.weapon)) out.parts.push(['Weapon share', Math.round(w.weapon)]); if (Math.round(w.armor)) out.parts.push(['Armor', Math.round(w.armor)]);
-      if (w.pot !== 1) out.mults.push(['spell power', w.pot]);
+      { const cs = L.costScale(A), pw = w.pot / cs; if (Math.abs(pw - 1) > 1e-9) out.mults.push(['spell power', +pw.toFixed(2)]); if (cs !== 1) out.mults.push(['big-skill bonus', cs]); }
       out.total = w.total;
       if (A.shieldCap) out.notes.push('Tops your shield up to at most ' + (A.shieldCap + L.wardBonus(u, A)));
       if (A.area) out.notes.push('Each ally in the area gains it');
@@ -222,7 +222,9 @@
   };
 
   // Spell damage and heal scaling (percent).
-  L.potency = (u, A) => A.k === 'heal' ? 1 + (u.healPow || 0) / 100 : (L.isSpell(A) && A.k === 'dmg') ? 1 + (u.spellPow || 0) / 100 : 1;
+  // The AP-cost bonus (combatRules.loadout.costCurve): damage skills use the dmg row, heals and shields the heal row. 1-AP skills and the basic Attack get none.
+  L.costScale = (A) => { if (!A || A.isAttack || !(A.c >= 2)) return 1; const cc = LR().costCurve || {}, row = A.k === 'dmg' ? cc.dmg : (A.k === 'heal' || ((A.k === 'buff' || A.k === 'self') && A.fx && A.fx.shield)) ? cc.heal : null; return (row && row[Math.min(4, A.c)]) || 1; };
+  L.potency = (u, A) => (A.k === 'heal' ? 1 + (u.healPow || 0) / 100 : (L.isSpell(A) && A.k === 'dmg') ? 1 + (u.spellPow || 0) / 100 : 1) * L.costScale(A);
   // Percentage armor (physical) or resistance (spells); blunt weapons shave armor first. Pierce skills skip it.
   L.mitigationPct = function (att, tgt, A) {
     if (!A || A.ignore) return 0;

@@ -46,6 +46,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | ttavern taverns v2 phase A: keepers (15 written, the rest built per place), familiarity in words, the known-face news price, a regular's settled whispers and extra rumours, a friend's keeper job and talk, cooling, a change of owner, saves | node | pass |
 | tregulars taverns v2 phase B: the twelve regulars, nights in, steps and what they wait for, the five rewards, faction regulars at war and after a fall, wanderers dropping in, saves | node | pass |
 | ttalk taverns v2 phase C part 1: faction talk and general rumours (the data, 25 lines a faction, compass directions, where-lines and wars and allies from the live world, every kind, human factions only, the dossier, stories settled by a visit and by the keeper; general rumours by area, abroad and old tales, never twice, arrival notes; the realm, saves) | node | pass |
+| tcostcurve the AP-cost curve: 2+ AP skills hit, heal and shield harder per AP than 1-AP skills; the Attack and riders are unchanged; the skill card shows the bonus | node | pass |
 | tguide_fixes Stone Toss needs no ranged weapon; the guided first fight is debt-collectors and the Syndicate's word matches what was fought | node | pass |
 | tbands | node | pass |
 | tbench | node | pass |
