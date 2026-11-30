@@ -57,6 +57,10 @@ window.GAME_DATA.combatRules = {
   loadout: {
     attackCost: 2,                         // a weapon's own c overrides (daggers and fists cost 1)
     weaponModByCost: { 1: 0.5, 2: 1, 3: 1.25, 4: 1.25 },   // physical skills hit for  weapon power x this + the skill's own p  (skill key wm overrides)
+    // Bigger skills hit harder per AP (user, 2026-11-29): the whole number of a skill (damage, heal or shield) is multiplied by its base AP cost's entry.
+    // Aimed at 1 AP 5, 2 AP 11, 3 AP 19, 4 AP 27 (per AP +10%, +27%, +35% over 1 AP); heals and shields lag just behind damage so fights don't stall.
+    // The basic Attack is left out (it is the mana-free option). Riders (stagger, slows, pushes, statuses, DoTs) are unchanged.
+    costCurve: { dmg: { 2: 1.15, 3: 1.45, 4: 1.5 }, heal: { 2: 1.12, 3: 1.38, 4: 1.42 } },   // multipliers, set so the averages land on the curve after rounding (checked with a sword)
     refWeaponPower: 7,                     // the weapon power the skill p values were converted against
     unarmed: { name: 'Fists', p: 3, r: 1, c: 1, crit: 8 },  // no weapon equipped
     natural: { name: 'Natural weapons', p: 6, r: 1, c: 2, crit: 5 },   // summoned creatures
