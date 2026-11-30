@@ -237,7 +237,7 @@ window.GAME_DATA.classes = {
   // ---- TIER 3: HYBRID MASTER CLASSES (batch 1) ----
   shadowknight: {
     name: 'Shadowknight', command: 'Dread', g: 'Dk', role: 'tank', tier: 3, requires: ['warrior', 'necro'],
-    hp: 48, spd: 7, mv: 2, jump: 1, guard: 1,
+    hp: 48, spd: 7, mv: 4, jump: 1, guard: 1,
     ab: ['dark_grip', 'call_wraith', 'clinging_dark', 'dread_gaze', 'soul_leech', 'harm_touch', 'dread_aura', 'dragging_dark'],
     arch: 'hybrid',
     equip: { weapons: ['sword', 'greatsword', 'mace', 'maul', 'polearm'], offhand: ['shield', 'book'], armor: ['heavy', 'medium'] },
@@ -257,7 +257,7 @@ window.GAME_DATA.classes = {
   },
   warlord: {
     name: 'Warlord', command: 'Banner', g: 'Wl', role: 'tank', tier: 3, requires: ['sentinel', 'bard'],
-    hp: 46, spd: 9, mv: 3, jump: 1, guard: 1,
+    hp: 46, spd: 9, mv: 4, jump: 1, guard: 1,
     ab: ['command_strike', 'banner_slam', 'press_attack', 'rally_point', 'decisive_blow', 'overrun', 'crushing_standard', 'inspire'],
     arch: 'hybrid',
     equip: { weapons: ['sword', 'greatsword', 'polearm', 'spear', 'mace'], offhand: ['shield'], armor: ['heavy', 'medium'] },
@@ -299,7 +299,7 @@ window.GAME_DATA.classes = {
   // ---- TIER 3: HYBRID MASTER CLASSES (batch 2) ----
   paladin: {
     name: 'Paladin', command: 'Chivalry', g: 'Pa', role: 'tank', tier: 3, requires: ['sentinel', 'cleric'],
-    hp: 44, spd: 8, mv: 3, jump: 1, guard: 1,
+    hp: 44, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['holy_strike', 'condemn', 'zealous_charge', 'consecrate', 'righteous_wrath', 'smite_evil', 'aura_courage', 'divine_interv'],
     arch: 'hybrid',
     equip: { weapons: ['sword', 'mace', 'greatsword', 'polearm', 'maul', 'spear'], offhand: ['shield', 'relic'], armor: ['heavy', 'medium'] },
@@ -309,7 +309,7 @@ window.GAME_DATA.classes = {
   },
   blood_knight: {
     name: 'Blood Knight', command: 'Crimson', g: 'Bk', role: 'tank', tier: 3, requires: ['warrior', 'berserker'],
-    hp: 42, spd: 9, mv: 3, jump: 1, guard: null,
+    hp: 42, spd: 9, mv: 4, jump: 1, guard: null,
     ab: ['crimson_aegis', 'sanguine_lance', 'crimson_tithe', 'bloodbath', 'crimson_reaping', 'last_stand', 'death_defiance', 'sanguine_ward'],
     arch: 'martial',
     equip: { weapons: ['sword', 'greatsword', 'mace', 'maul'], offhand: [], armor: ['heavy', 'medium'] },
@@ -319,7 +319,7 @@ window.GAME_DATA.classes = {
   },
   warden: {
     name: 'Warden', command: 'Grove', g: 'Wd', role: 'tank', tier: 3, requires: ['bulwark', 'druid'],
-    hp: 50, spd: 8, mv: 2, jump: 1, guard: 1,
+    hp: 50, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['knotted_fist', 'rootbind', 'barkskin', 'snaring_thicket', 'living_wall', 'earthshaker', 'vine_lash', 'briar_bloom'],
     arch: 'hybrid',
     equip: { weapons: ['mace', 'maul', 'spear', 'polearm', 'staff'], offhand: ['shield'], armor: ['heavy', 'medium'] },
@@ -329,7 +329,7 @@ window.GAME_DATA.classes = {
   },
   siegebreaker: {
     name: 'Siegebreaker', command: 'Ballistics', g: 'Sg', role: 'tank', tier: 3, requires: ['bulwark', 'marksman'],
-    hp: 40, spd: 8, mv: 3, jump: 1, guard: 1,
+    hp: 40, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['buckler_bolt', 'dig_in', 'breaching_shot', 'point_blank', 'counter_battery', 'bombardment', 'smoke_shell', 'reload'],
     arch: 'martial',
     equip: { weapons: ['crossbow', 'handxbow', 'mace', 'maul'], offhand: ['shield'], armor: ['heavy', 'medium'] },
