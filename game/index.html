@@ -1317,7 +1317,7 @@ async function moveTo(u,x,y,mcost=moveCost(u),mvr=moveRange(u),std=true,jb=0,aid
   const path=reach(u,mvr,jb).get(x+','+y);if(!std&&window.FX&&FX.dash)FX.dash(u,u.x,u.y,x,y,aid,path.length);
   spent+=mcost;u.movedAny=true;if(std)u.hasMovedThisTurn=true;say(`${u.n} moves`,{dup:1});EV({ev:'move',actor:u.n,tt:tm(u),fx:u.x,fy:u.y,x:x,y:y,steps:path.length,cost:mcost,dash:!std,hid:hidE(u)});mode=null;menu=null;
   const was=busy;busy=true;
-  for(const [px,py] of path){u.x=px;u.y=py;render();await sleep(CR.ai.moveStepMs);if(trapCheck(u)||moveTriggers(u)||over)break} // interrupts stop the mover
+  let first=true;for(const [px,py] of path){u.x=px;u.y=py;if(first||!(COMPOSE&&COMPOSE()))render();first=false;await sleep(CR.ai.moveStepMs);if(trapCheck(u)||moveTriggers(u)||over)break} // interrupts stop the mover
   if(u.hp>0&&!over)fire('onMove',u,{byOwner:true});
   busy=was;checkEnd();render(); // reaching an objective tile ends the fight
 }
@@ -1409,7 +1409,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
 const LV_ISO=1.1; // screen height of one level, in hex radii: about a unit's height (user, 2026-11-28; was .55)
 let KY=.6,LV=LV_ISO,CEN={x:(W-1+.5)/2*SQ3,y:(H-1)*.75},VMODE='iso',ZOOM=null,ZEFF=1,FOCUSED=null;try{if(localStorage.getItem('coc_view')==='top'){VMODE='top';KY=1;LV=0}}catch(e){}
 const VIEW={a:0,t:0}; // current and target view angle in degrees
-let HITS=[],LAST=null,EXT=null,rotRaf=0,FXP=null,TCV=null,COMPOSE=null; // TCV: the terrain, drawn once per render; COMPOSE: puts the units on it (every sprite frame)
+let DRAFT=false,HITS=[],LAST=null,EXT=null,rotRaf=0,FXP=null,TCV=null,COMPOSE=null; // TCV: the terrain, drawn once per render; COMPOSE: puts the units on it (every sprite frame)
 const wpos=(x,y)=>[(x+.5*(y&1))*SQ3,y*1.5]; // hex centre in flat world space (odd-r rows)
 const rot=(x,y,deg)=>{const t=deg*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return[x*c-y*s,x*s+y*c]};
 function extentWH(w,h){ // widest the board gets over every view angle, so zoom never jumps while rotating
@@ -1436,10 +1436,13 @@ function focusActive(force){ // scroll the zoomed board so the active unit (or y
   const cv=$('cv'),bi=getComputedStyle($('bwi')),pT=parseFloat(bi.paddingTop)||0,pB=parseFloat(bi.paddingBottom)||0,pL=parseFloat(bi.paddingLeft)||0,pR=parseFloat(bi.paddingRight)||0; // aim at the middle of the free area, not of the whole screen
   bw.scrollTo({left:Math.max(0,cv.offsetLeft+t.cx-pL-(bw.clientWidth-pL-pR)/2),top:Math.max(0,cv.offsetTop+t.cy-pT-(bw.clientHeight-pT-pB)/2),behavior:force?'smooth':'auto'});
 }
-function rotateView(dir){VIEW.t+=60*dir;if(!rotRaf)rotRaf=requestAnimationFrame(stepRot)}
+// the turn takes a fixed time (ROT_MS), however many frames the phone manages, so a slow phone draws fewer frames, not a slower turn
+const ROT_MS=320;let rotA=null;
+function rotateView(dir){VIEW.t+=60*dir;rotA={from:VIEW.a,t0:performance.now()};if(!rotRaf)rotRaf=requestAnimationFrame(stepRot)}
 function stepRot(){
-  rotRaf=0;const d=VIEW.t-VIEW.a;
-  if(Math.abs(d)<.5)VIEW.a=VIEW.t;else{VIEW.a+=d*.25;rotRaf=requestAnimationFrame(stepRot)}
+  rotRaf=0;const k=rotA?Math.min(1,(performance.now()-rotA.t0)/ROT_MS):1,e=1-Math.pow(1-k,3); // ease out
+  if(k>=1){VIEW.a=VIEW.t;rotA=null}else{VIEW.a=rotA.from+(VIEW.t-rotA.from)*e;rotRaf=requestAnimationFrame(stepRot)}
+  DRAFT=!!rotRaf; // while the board turns, draw it at 1 device pixel per pixel (a quarter of the work on a 2x screen); the last frame is sharp
   if(units&&LAST)drawBoard(...LAST);
 }
 // Isometric-style view: the board is rotated in the flat plane, then squashed vertically and raised by height.
@@ -1488,7 +1491,7 @@ const TEXF={plains:['grass','dirt'],meadow:['grass','dirt'],forest:['grass','dir
   ash:['ash','cliff_stone'],salt:['sand','sand'],quarry:['sand','cliff_stone'],volcanic:['dirt_dark','stone_dark'],stone:['stone','cliff_stone'],ruins:['stone','cliff_stone'],crypt:['stone_dark','stone_dark'],cave:['stone_dark','stone_dark'],obsidian:['stone_dark','stone_dark'],glass:['stone','cliff_stone',.38],snow:['snow','cliff_stone'],steel:['stone','cliff_stone']};
 function texImg(n){let i=TEXI[n];if(!i){i=TEXI[n]=new Image();i.onload=()=>{i.ok=1;if(units&&LAST)drawBoard(...LAST)};i.src='tex/'+n+'.png'}return i.ok?i:null}
 function drawBoard(mm,tg,stl,A){
-  const cv=$('cv'),bww=boardBase(),dpr=Math.min(2,window.devicePixelRatio||1),th=VIEW.a,{mx,my}=extent();
+  const cv=$('cv'),bww=boardBase(),dpr=DRAFT?1:Math.min(2,window.devicePixelRatio||1),th=VIEW.a,{mx,my}=extent();
   const zmin=Math.max(1,mx/EXT8.mx),zoom=Math.min(4,ZOOM===null?zmin:Math.max(1,ZOOM)),w=Math.round(bww*zoom);ZEFF=zoom;if(cv.style.width!==w+'px')cv.style.width=w+'px';
   const R=w/(2*mx+.3),cys=my*R*KY+MAXH*LV*R+4,hh=Math.ceil(cys+my*R*KY+4);
   {const W2=Math.round(w*dpr),H2=Math.round(hh*dpr);if(cv.width!==W2)cv.width=W2;if(cv.height!==H2)cv.height=H2;const sh2=hh+'px';if(cv.style.height!==sh2)cv.style.height=sh2} // resizing a canvas reallocates it: only when the size changes
