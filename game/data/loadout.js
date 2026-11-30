@@ -223,7 +223,7 @@
 
   // Spell damage and heal scaling (percent).
   // The AP-cost bonus (combatRules.loadout.costCurve): damage skills use the dmg row, heals and shields the heal row. 1-AP skills and the basic Attack get none.
-  L.costScale = (A) => { if (!A || A.isAttack || !(A.c >= 2)) return 1; const cc = LR().costCurve || {}, row = A.k === 'dmg' ? cc.dmg : (A.k === 'heal' || ((A.k === 'buff' || A.k === 'self') && A.fx && A.fx.shield)) ? cc.heal : null; return (row && row[Math.min(4, A.c)]) || 1; };
+  L.costScale = (A) => { if (!A || A.isAttack || !(A.c >= 2)) return 1; const cc = LR().costCurve || {}, row = A.k === 'dmg' ? cc.dmg : (A.k === 'heal' || ((A.k === 'buff' || A.k === 'self') && A.fx && A.fx.shield)) ? cc.heal : null; const cb = LR().cooldownBonus, cdb = (row && cb && A.c >= cb.minCost && A.cd) ? 1 + cb.perTurn * Math.min(cb.maxTurns, A.cd) : 1; return ((row && row[Math.min(4, A.c)]) || 1) * cdb; };
   L.potency = (u, A) => (A.k === 'heal' ? 1 + (u.healPow || 0) / 100 : (L.isSpell(A) && A.k === 'dmg') ? 1 + (u.spellPow || 0) / 100 : 1) * L.costScale(A);
   // Percentage armor (physical) or resistance (spells); blunt weapons shave armor first. Pierce skills skip it.
   L.mitigationPct = function (att, tgt, A) {
