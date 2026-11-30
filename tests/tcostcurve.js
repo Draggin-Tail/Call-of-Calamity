@@ -37,4 +37,9 @@ ok('3-AP skills with a cooldown get the cooldown bonus on top', LO.costScale(AB.
 ok('3-AP skills without one do not', LO.costScale(AB.smite_evil) === CC.dmg[3]);
 ok('2-AP skills with a cooldown do not', !AB.salve.cd || LO.costScale(AB.salve) === CC.heal[2]);
 ok('the cooldown bonus stops at ' + CB.maxTurns + ' turns', [5, 9].every(cd => LO.costScale(Object.assign({}, AB.headshot, { cd })) === CC.dmg[3] * (1 + CB.perTurn * CB.maxTurns)));
+// DoTs and regen on 3+ AP cooldown skills scale like the hit; others don't.
+{ const t = { st: {} }; LO.addDot(t, 'bleed', AB.hemorrhage.fx.bleed, null, 'hemorrhage'); ok('Hemorrhage\'s bleed ticks harder (' + AB.hemorrhage.fx.bleed[1] + ' -> ' + t.st.bleed.inst[0].d + ')', t.st.bleed.inst[0].d === Math.round(AB.hemorrhage.fx.bleed[1] * LO.costScale(AB.hemorrhage))); }
+{ const t = { st: {} }; LO.addDot(t, 'regen', AB.wild_growth.fx.regen, null, 'wild_growth'); ok('Wild Growth\'s regen uses the heal row', t.st.regen.inst[0].d === Math.round(AB.wild_growth.fx.regen[1] * CC.heal[3] * (1 + CB.perTurn * Math.min(CB.maxTurns, AB.wild_growth.cd)))); }
+{ const id = Object.keys(AB).find(i => AB[i].c < 3 && AB[i].fx && Array.isArray(AB[i].fx.poison)); const t = { st: {} }; LO.addDot(t, 'poison', AB[id].fx.poison, null, id); ok('a cheaper skill\'s poison is unchanged (' + id + ')', t.st.poison.inst[0].d === AB[id].fx.poison[1]); }
+ok('the skill card shows the scaled bleed', LO.skillCalc({ wpn: { p: 8, c: 2 } }, AB.hemorrhage, 'hemorrhage').dots[0].per > AB.hemorrhage.fx.bleed[1]);
 console.log(fails ? fails + ' FAILED' : 'ALL PASS');

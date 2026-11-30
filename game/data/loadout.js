@@ -151,7 +151,7 @@
     if (!A || !u) return null;
     const lv = u.lvPow && u.lvPow > 1 ? u.lvPow : 1, out = { kind: null, total: 0, parts: [], mults: [], notes: [], dots: [] };
     const R = G().combatRules, rnd = x => Math.round(x * 10) / 10;
-    const dotOf = fx => { for (const k of ['poison', 'bleed', 'burn']) { const v = fx && fx[k]; if (Array.isArray(v)) out.dots.push({ status: k, per: v[1], turns: v[0], total: v[0] * v[1] }); } };
+    const dotOf = fx => { for (const k of ['poison', 'bleed', 'burn']) { const v = fx && fx[k]; if (Array.isArray(v)) { const per = L.dotPer(A, v[1], k); out.dots.push({ status: k, per, turns: v[0], total: v[0] * per }); } } };
     if (A.k === 'dmg' && (A.p || L.weaponSkill(A) || A.isAttack)) {
       out.kind = 'dmg';
       const wp = L.weaponPart(u, A), cp = (A.p > 0) ? L.castPart(u, A) : 0, pb = L.powerBonus(u, A, id), pot = L.potency(u, A);
@@ -190,7 +190,7 @@
       if (A.lowHpBonus) out.notes.push('+' + A.lowHpBonus.p + ' on a target below ' + Math.round(A.lowHpBonus.pct * 100) + '% HP');
       if (A.consumeShield) out.notes.push('Spends up to ' + A.consumeShield + ' of your shield to heal that much more');
       if (A.area) out.notes.push('Each ally in the area is healed');
-      if (A.fx && Array.isArray(A.fx.regen)) out.dots.push({ status: 'regen', per: A.fx.regen[1], turns: A.fx.regen[0], total: A.fx.regen[0] * A.fx.regen[1] });
+      if (A.fx && Array.isArray(A.fx.regen)) { const per = L.dotPer(A, A.fx.regen[1], 'regen'); out.dots.push({ status: 'regen', per, turns: A.fx.regen[0], total: A.fx.regen[0] * per }); }
     } else if ((A.k === 'buff' || A.k === 'self') && A.fx && A.fx.shield) {
       out.kind = 'shield';
       const w = L.wardParts(u, A) || { base: A.fx.shield, weapon: 0, armor: 0, pot: 1, total: A.fx.shield };
@@ -199,7 +199,7 @@
       out.total = w.total;
       if (A.shieldCap) out.notes.push('Tops your shield up to at most ' + (A.shieldCap + L.wardBonus(u, A)));
       if (A.area) out.notes.push('Each ally in the area gains it');
-      if (A.fx && Array.isArray(A.fx.regen)) out.dots.push({ status: 'regen', per: A.fx.regen[1], turns: A.fx.regen[0], total: A.fx.regen[0] * A.fx.regen[1] });
+      if (A.fx && Array.isArray(A.fx.regen)) { const per = L.dotPer(A, A.fx.regen[1], 'regen'); out.dots.push({ status: 'regen', per, turns: A.fx.regen[0], total: A.fx.regen[0] * per }); }
     } else if ((A.k === 'buff' || A.k === 'self') && A.fx && Array.isArray(A.fx.regen)) {
       out.kind = 'regen'; out.dots.push({ status: 'regen', per: A.fx.regen[1], turns: A.fx.regen[0], total: A.fx.regen[0] * A.fx.regen[1] });
     } else if (A.k === 'trap' && (A.p || A.fx)) {
@@ -295,7 +295,12 @@
   };
   // Poison, bleed, burn and regen stack: every application is its own instance with its own timer. The unit keeps the merged view {n, d} for old readers.
   L.dotSum = e => { e.n = 0; e.d = 0; for (const i of e.inst) { e.d += i.d; if (i.n > e.n) e.n = i.n; } const last = e.inst[e.inst.length - 1]; if (last) { e.sc = last.sc; e.ab = last.ab; } return e; };
+  // DoTs and regen on a 3+ AP skill with a cooldown are part of its power spike (user, 2026-11-29): each tick is scaled like the skill's hit.
+  // Regen uses the heal row, poison, bleed and burn the damage row, whatever kind the skill is.
+  L.dotScale = (A, k) => { const cb = LR().cooldownBonus, cc = LR().costCurve || {}; if (!(A && cb && A.c >= cb.minCost && A.cd)) return 1; const row = k === 'regen' ? cc.heal : cc.dmg; return ((row && row[Math.min(4, A.c)]) || 1) * (1 + cb.perTurn * Math.min(cb.maxTurns, A.cd)); };
+  L.dotPer = (A, per, k) => Math.max(1, Math.round(per * L.dotScale(A, k)));
   L.addDot = (t, k, v, src, ab) => {
+    { const A = ab && G().abilities[ab]; if (A && L.dotScale(A, k) !== 1) v = [v[0], L.dotPer(A, v[1], k)]; }
     let e = t.st[k]; if (!e || typeof e !== 'object') e = t.st[k] = { n: 0, d: 0, inst: [] };
     if (!e.inst) e.inst = [{ n: e.n, d: e.d, sc: e.sc, ab: e.ab }];
     e.inst.push({ n: v[0], d: v[1], sc: src || null, ab: ab || null }); return L.dotSum(e);
