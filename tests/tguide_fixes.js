@@ -17,6 +17,20 @@ ok('the guided fight is debt-collectors', /Debt-collectors/.test(enc.name) && en
   let wv = null; for (let i = 0; i < 20 && !(wv && wv.kind === 'fight'); i++) { const s2 = JSON.parse(JSON.stringify(st)); const r = C.travel(s2, 'golden_reach'); wv = (r && r.wander) || s2.world.wander; }
   ok('walking into the Golden Reach in crossroads week turns up the collectors', wv && wv.kind === 'fight' && wv.enc && wv.enc.guideFoes && /Road fee/.test(wv.text)); }
 
+{ // only the Golden Reach forces the guided fight; other zones roll as usual, even before the first win
+  const zones = Object.keys(C.NODES).filter(id => C.NODES[id].type === 'zone' && C.NODES[id].danger > 0 && id !== 'golden_reach');
+  let n = 0, fights = 0;
+  for (let rep = 0; rep < 20; rep++) for (const z of zones) { const nb = Object.keys(C.NODES[z].links || {}).filter(x => C.NODES[x] && C.NODES[x].type !== 'zone'); if (!nb.length) continue;
+    const st = fresh(); Object.keys(C.NODES).forEach(id => { st.world.flags['gate_' + id] = 1; }); st.world.location = nb[0]; st.world.calm = 5;
+    C.travel(st, z); n++; const wv = st.world.wander; if (wv && wv.kind === 'fight') fights++; if (wv && wv.enc && wv.enc.guideFoes) fights += 1000; }
+  ok(`before the first win, other zones roll as usual (${fights} fights in ${n} entries, none of them the collectors)`, n > 200 && fights > 0 && fights < n * 0.5); }
+{ const st = fresh(); st.world.location = 'kingsway_cross'; let all = true;
+  for (let i = 0; i < 10; i++) { const s2 = JSON.parse(JSON.stringify(st)); C.travel(s2, 'golden_reach'); const wv = s2.world.wander; if (!(wv && wv.kind === 'fight' && wv.enc && wv.enc.guideFoes)) all = false; }
+  ok('the Golden Reach turns up the collectors every time before the first win', all); }
+{ const st = fresh(); st.world.flags.g_fight = 1; st.world.location = 'kingsway_cross'; let g = 0;
+  for (let i = 0; i < 20; i++) { const s2 = JSON.parse(JSON.stringify(st)); C.travel(s2, 'golden_reach'); const wv = s2.world.wander; if (wv && wv.enc && wv.enc.guideFoes) g++; }
+  ok('after a win, the Golden Reach rolls as usual (no collectors)', g === 0); }
+
 const win = (st, e) => { C.ENCOUNTERS.wander = e; const info = C.encounterBuilds('wander'); return C.applyEncounterResult(st, 'wander', null, { won: true, kills: [], survivors: st.roster.map(u => u.id), units: [] }); };
 { const st = fresh(); const e = Object.assign({ map: C.mapFor ? C.mapFor(st, 'human', 'golden_reach') : 'hollow_fields', rec: 1, once: false, wander: true, reward: { xp: 10, gold: 5 } }, C.GUIDE_FOES.enc(st));
   win(st, e); const r = C.guideCheck(st).find(x => x.id === 'fight');
