@@ -265,6 +265,9 @@
       const st = ST(); C.activeWander(st); const w = st.world.wander, info = C.encounterBuilds('wander', null), lu = lineup(st, info.map), builds = lu.party.map(u => S.toBuild(u)), bench = lu.bench.map(u => S.toBuild(u));
       takeSnap(); const tag = { hall: w.enc.hall, holdSiege: !!w.enc.holdSiege, holdRetake: !!w.enc.holdRetake, badPaper: !!w.enc.badPaper, name: w.enc.name };
       open = false; sheetEl.classList.remove('on');
+      // a plain fight (faction quests, road trouble) goes through the map's own battle flow, so it gets the full victory screen (user, 2026-12-01);
+      // the Moot hall and hold fights keep their own result text below
+      if (!tag.hall && !tag.holdSiege && !tag.holdRetake && !tag.badPaper && SH.fightHere) return SH.fightHere();
       window.__campaignBattle = true; shellOn(false);
       const top = document.querySelector('#top span');
       if (top && !document.getElementById('sh-retreat')) top.appendChild(h('button', { id: 'sh-retreat', class: 'a sm', text: 'Retreat', onclick: e => { const b = e.currentTarget; if (b.dataset.arm) { window.Battle.abort(); return; } b.dataset.arm = '1'; b.textContent = 'Tap again to retreat (counts as a defeat)'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = 'Retreat'; } }, 3000); } }));
