@@ -1153,6 +1153,8 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const before = {}; ST.roster.forEach(u => { const t = statsOf(u, u.gear); before[u.id] = { level: u.level, xp: u.xp, hp: t.hp, mp: t.mp, can: can(u), cls: u.primary }; });
     const r = C.applyEncounterResult(ST, encId, optId, res), aw = r.awards || {};
     if (!res.won) { S.advanceDay(ST, 1); }
+    // the road fight is settled now, not when the victory screen closes: until then the Something-needs-you sheet saw it still waiting and offered it again (user, 2026-12-01)
+    if (encId === 'wander') C.endWander(ST);
     autosave(); showShell(true); tab = 'map'; render(); guideCheck();
     const e = C.ENCOUNTERS[encId], stand = S.visibleChanges(ST, aw.standingChanges), info = C.encounterBuilds(encId, optId);
     const lead = res.draw ? 'Both sides went down together. No purse, and the gate keeps your fee.' : res.won ? '' : ((e && e.arena) ? 'Your party was beaten. The gate keeps your fee. ' : res.objective && res.objective !== 'rout' && res.survivors && res.survivors.length ? 'The objective slipped away. ' : 'Your party was beaten. ') + 'A day passes while you recover.';
