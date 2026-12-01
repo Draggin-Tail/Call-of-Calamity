@@ -998,6 +998,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   // Travelling: each hop takes days and the road may throw something at you. A stop for news, or for anything met on the road, pauses the journey; a met-and-settled road meeting carries on to the end of the route.
   const HOP_MS = 520;   // one leg of a journey on the map (the walk animation's hop)
+  let hereFight = false;   // a fight started where you stand (the Something-needs-you sheet): no journey to resume or turn back from afterwards
   let pending = null, trip = null, walkAnim = null, walkTrail = [], roadLog = [], journey = 0;   // roadLog: sights passed on this journey, shown together on arrival
   function travel(path) { journey++; mapRegion = null; pending = path.slice(); trip = null; walkTrail = [ST.world.location]; walkAnim = null; sheetFn = null; roadLog = []; step(); }
   const sightCard = e => h('div', { class: 'card' }, h('div', { text: e.text }), e.note ? h('div', { class: e.gold || (e.found && e.found.length) ? 'good' : 'dim', style: 'margin-top:4px', text: e.note }) : null);
@@ -1153,6 +1154,8 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const before = {}; ST.roster.forEach(u => { const t = statsOf(u, u.gear); before[u.id] = { level: u.level, xp: u.xp, hp: t.hp, mp: t.mp, can: can(u), cls: u.primary }; });
     const r = C.applyEncounterResult(ST, encId, optId, res), aw = r.awards || {};
     if (!res.won) { S.advanceDay(ST, 1); }
+    // the road fight is settled now, not when the victory screen closes: until then the Something-needs-you sheet saw it still waiting and offered it again (user, 2026-12-01)
+    if (encId === 'wander') C.endWander(ST);
     autosave(); showShell(true); tab = 'map'; render(); guideCheck();
     const e = C.ENCOUNTERS[encId], stand = S.visibleChanges(ST, aw.standingChanges), info = C.encounterBuilds(encId, optId);
     const lead = res.draw ? 'Both sides went down together. No purse, and the gate keeps your fee.' : res.won ? '' : ((e && e.arena) ? 'Your party was beaten. The gate keeps your fee. ' : res.objective && res.objective !== 'rout' && res.survivors && res.survivors.length ? 'The objective slipped away. ' : 'Your party was beaten. ') + 'A day passes while you recover.';
@@ -1173,7 +1176,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     (r.drops || []).forEach(i => spoils.push({ item: i }));
     (r.uniques || []).forEach(i => spoils.push({ item: i, unique: true }));
     if (r.purse) spoils.push({ gold: r.purse, text: 'Purse: ' + r.purse + ' gold' });
-    const goOn = () => { VIC = null; drawVictory(); if (r.dungeon) { sheetFn = null; render(); nodeSheet(ST.world.location); return; } if (e && e.arena) { sheetFn = null; render(); nodeSheet(ST.world.location); return; } if (encId !== 'wander') { closeSheet(); return; } if (res.won) resume(); else { C.turnBack(ST, trip && trip.from); pending = null; autosave(); sheetFn = null; render(); } };
+    const goOn = () => { VIC = null; drawVictory(); if (r.dungeon) { sheetFn = null; render(); nodeSheet(ST.world.location); return; } if (e && e.arena) { sheetFn = null; render(); nodeSheet(ST.world.location); return; } if (encId !== 'wander') { closeSheet(); return; } if (hereFight) { hereFight = false; sheetFn = null; render(); return; } if (res.won) resume(); else { C.turnBack(ST, trip && trip.from); pending = null; autosave(); sheetFn = null; render(); } };
     const company = (aw.xpAwards || []).map(x => { const u = unit(x.unit), b = before[x.unit] || {}, jp = (aw.jpAwards || []).find(j => j.unit === x.unit), t = u ? statsOf(u, u.gear) : {};
         const nowCan = u ? [...can(u)].filter(i => !(b.can || new Set()).has(i)) : [];
         return u && { u, x, jp: jp ? jp.jp : 0, b, dhp: t.hp - (b.hp || t.hp), dmp: t.mp - (b.mp || t.mp), learn: nowCan.map(i => aname(i) || (D.passives[i] || {}).name || i) }; }).filter(Boolean);
@@ -1795,6 +1798,6 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       h('div', { class: 'dim', style: 'margin-top:14px', text: S.storageOk() ? 'Saves are kept in this browser. Download a file to keep a backup.' : 'Browser storage is blocked here: saves last only until you close this page. Download a file to keep your progress.' })));
   }
 
-  window.GAME_SHELL = { state: () => ST, render, playScene, _ownerField: () => ({ builds: ownerField.builds, key: ownerField.key }), showOnMap, nodeSheet: id => nodeSheet(id), factionSheet: f => factionSheet(f), openJournal: sub => { if (window.GAME_STORY_SCREENS) window.GAME_STORY_SCREENS.close(); jTab = sub || 'quests'; tab = 'quests'; render(); }, pathTo, travelPath: p => travel(p), open: () => { showShell(true); }, _set: s => { ST = s; view = 'game'; } };
+  window.GAME_SHELL = { state: () => ST, render, playScene, _ownerField: () => ({ builds: ownerField.builds, key: ownerField.key }), showOnMap, nodeSheet: id => nodeSheet(id), factionSheet: f => factionSheet(f), openJournal: sub => { if (window.GAME_STORY_SCREENS) window.GAME_STORY_SCREENS.close(); jTab = sub || 'quests'; tab = 'quests'; render(); }, pathTo, travelPath: p => travel(p), fightHere: () => { hereFight = true; runBattle('wander', null); }, open: () => { showShell(true); }, _set: s => { ST = s; view = 'game'; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();
