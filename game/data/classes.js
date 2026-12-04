@@ -109,7 +109,7 @@ window.GAME_DATA.classes = {
   },
   monk: {
     name: 'Monk', command: 'Martial', g: 'Mo', role: 'melee', tier: 2, requires: ['scout', 'acolyte'],
-    hp: 30, pa: 9, ma: 4, attackK: 0.28572, spd: 10, mv: 4, jump: 2, guard: 1,
+    hp: 30, pa: 9, ma: 4, attackK: 0.44445, spd: 10, mv: 4, jump: 2, guard: 1,
     ab: ['palm', 'force_palm', 'chi_wave', 'chakra', 'flurry', 'wind_step', 'whirlwind_kick', 'tiger_pounce'],
     arch: 'martial',
     equip: { weapons: ['fist'], only: ['fist'], offhand: [], armor: ['medium', 'light'] },
@@ -119,7 +119,7 @@ window.GAME_DATA.classes = {
     signature: 'Hit-and-run striker: stagger palms, ki lines, and a flurry that hits harder when you move first.'
   },
   berserker: {
-    name: 'Berserker', command: 'Frenzy', g: 'Be', role: 'melee', tier: 2, requires: ['squire', 'scout'], painPower: 2,   // Pain Is Power: +2 damage per debuff on himself
+    name: 'Berserker', command: 'Frenzy', g: 'Be', role: 'melee', tier: 2, requires: ['squire', 'scout'], painK: 0.15,   // Pain Is Power: each debuff on himself adds 15% of Physical as damage
     hp: 38, pa: 12, ma: 2, attackK: 0.66667, spd: 9, mv: 3, jump: 1, guard: null,
     ab: ['axe', 'reckless_stance', 'reckless', 'rending', 'hemorrhage', 'exsanguinate', 'throw_caution', 'reaving_charge'],
     arch: 'martial',

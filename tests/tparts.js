@@ -16,7 +16,8 @@ list('no old element names are left in tags', ids.filter(i => A[i].tags.some(t =
 
 // ---- level 1 plays as before (card totals from the build before the parts model) ----
 // Since the big-skill multiplier was removed (user, 2026-12-04), flat bonuses are no longer multiplied: the Monk's +3 unarmed power lands 1 lower on four skills.
-{ const was = require('./parts_level1.json'), bad = []; let n = 0; Object.assign(was.monk, { force_palm: 11, flurry: 20, whirlwind_kick: 23, tiger_pounce: 12 });
+{ const was = require('./parts_level1.json'), bad = []; let n = 0; // Martial Arts is now +3 Physical, not +3 damage (user, 2026-12-04), so the Monk's other skills moved too.
+  Object.assign(was.monk, { force_palm: 10, chi_wave: 13, flurry: 21, whirlwind_kick: 25, tiger_pounce: 12 });
   for (const c in was) { const u = unit(c); for (const a in was[c]) { const id = a.startsWith('atk_') ? u.attackId : a, s = LO.skillCalc(u, A[id], id); n++; if (!s || s.total !== was[c][a]) bad.push(c + ' ' + a + ' ' + was[c][a] + '->' + (s && s.total)); } }
   list('level 1 with default gear: all ' + n + ' damage, heal and shield numbers are unchanged', bad); }
 

@@ -126,7 +126,7 @@
   L.derive = function (classId, gear, passiveIds, raceId, level) {
     const D = G(), cls = D.classes[classId] || {}, gearIds = L.cleanGear(classId, gear || {}, passiveIds);
     const innate = L.innateOf(classId), pas = [...innate.filter(id => !(passiveIds || []).includes(id)), ...(passiveIds || [])];
-    const sources = [], d = { stat: { hp: 0, spd: 0, mv: 0, jump: 0, castHaste: 0 }, cost: {}, power: {}, armor: 0, res: 0, bloodiedArmor: 0, bloodiedRes: 0, painPower: 0, elemRes: {}, immune: [], absorb: [], pa: cls.pa || 0, ma: cls.ma || 0, coefs: {}, crit: 0, guard: false, gear: gearIds, passives: pas };
+    const sources = [], d = { stat: { hp: 0, spd: 0, mv: 0, jump: 0, castHaste: 0 }, cost: {}, power: {}, armor: 0, res: 0, bloodiedArmor: 0, bloodiedRes: 0, painPower: 0, painK: cls.painK || 0, elemRes: {}, immune: [], absorb: [], pa: cls.pa || 0, ma: cls.ma || 0, coefs: {}, crit: 0, guard: false, gear: gearIds, passives: pas };
     let mana = 0, regen = 0;
     const worn = { pa: 0, ma: 0, hp: 0, mana: 0 };   // what gear adds: it grows with its own tier, not with the unit's level
     const take = (src, id, kind) => {
@@ -136,7 +136,7 @@
       for (const k in src.statMods || {}) { if (k === 'mana') mana += src.statMods[k]; else if (k === 'manaRegen') regen += src.statMods[k]; else d.stat[k] = (d.stat[k] || 0) + src.statMods[k]; }
       for (const k in src.costMods || {}) d.cost[k] = (d.cost[k] || 0) + src.costMods[k];
       for (const k in src.powerMods || {}) d.power[k] = (d.power[k] || 0) + src.powerMods[k];
-      d.armor += src.armor || 0; d.res += src.res || 0; d.bloodiedArmor += src.bloodiedArmor || 0; d.bloodiedRes += src.bloodiedRes || 0; d.painPower += src.painPower || 0; d.pa += src.paBonus || 0; d.ma += src.maBonus || 0; d.crit += src.crit || 0;
+      d.armor += src.armor || 0; d.res += src.res || 0; d.bloodiedArmor += src.bloodiedArmor || 0; d.bloodiedRes += src.bloodiedRes || 0; d.painK += src.painK || 0; d.pa += src.paBonus || 0; d.ma += src.maBonus || 0; d.crit += src.crit || 0;
       for (const k of ['immune', 'absorb']) for (const e of src[k] || []) if (!d[k].includes(e)) d[k].push(e);
       for (const k in src.elemRes || {}) d.elemRes[k] = (d.elemRes[k] || 0) + src.elemRes[k];
       if (src.guard) d.guard = true;
@@ -155,11 +155,16 @@
       const dg = cls.gear && cls.gear.MainHand, dw = dg ? L.weaponOf(dg) : (cls.selectable === false ? L.natural() : L.unarmed());
       if (dw && dw.family === w.family && (w.family !== 'axe' || dw.hands === w.hands) && d.coefs.attack === undefined) d.coefs.attack = cls.attackK;
     }
+    // bonuses that need a kind of weapon in hand (passives: armed { when: 'melee' | 'ranged' | 'fist', pa, ma, crit }); bare hands count as melee and fist
+    for (const id of pas) { const b = D.passives[id] && D.passives[id].armed; if (!b) continue;
+      const far = w.r > G().combatRules.targeting.meleeRange;
+      if (b.when === 'fist' ? w.family === 'fist' : b.when === 'ranged' ? far : !far) { d.pa += b.pa || 0; d.ma += b.ma || 0; d.crit += b.crit || 0; } }
     d.shield = !!(gearIds.OffHand && D.gear[gearIds.OffHand].offType === 'shield');
     const lm = L.levelMods(level || 1), r3 = n => Math.round(n * 1000) / 1000;
     d.level = lm.level; d.factor = lm.factor;
     d.pa = r3((d.pa - worn.pa) * lm.factor + worn.pa); d.ma = r3((d.ma - worn.ma) * lm.factor + worn.ma);
     d.hpMax = Math.round(((cls.hp || 0) + d.stat.hp - worn.hp) * lm.factor + worn.hp);
+    d.painPower = r3(d.painK * d.pa);
     const cap = LR().mitigationCap;
     d.armor = Math.min(cap, d.armor); d.res = Math.min(cap, d.res);
     const pool = (LR().mana.pools[cls.arch] || LR().mana.pools.martial);
@@ -189,6 +194,13 @@
   const describe = (u, R) => R.descT.replace(MARK, (m, n, path) => { const v = amount(u, R, path); return typeof v === 'number' && v > 0 ? v : n; });
   const pctText = list => { const sum = new Map(); for (const x of list) { const key = (x.element ? L.cap(x.element) + ' ' : '') + L.statName(x.stat); sum.set(key, (sum.get(key) || 0) + x.k); }
     return [...sum].map(([name, k]) => Math.round(k * 100) + '% ' + name).join(' + '); };
+  // Any item, passive or skill text with the shares worked out: "25% Physical" -> "10 (25% Physical)".
+  L.yourText = function (u, text) {
+    if (!u || !text) return null;
+    const out = String(text).replace(/(\d+)% (Physical|Magic)\b(?! Resist)/g, (m, n, st) => Math.max(1, Math.round(n / 100 * ((st === 'Magic' ? u.ma : u.pa) || 0))) + ' (' + m + ')')
+      .replace(/(\d+)% of your max HP/g, (m, n) => (u.hpMax || u.max) ? Math.max(1, Math.round(n / 100 * (u.hpMax || u.max))) + ' HP (' + m + ')' : m);
+    return out === text ? null : out;
+  };
   // A skill's tags as a line for the screens: "Damage · Ranged · Holy · Spell · Magic".
   L.tagLine = A => ((A && A.tags) || []).map(L.cap).join(' · ');
   // The description as skill screens show it: every amount as a share of Physical or Magic. u is optional (a creature may carry its own coefficients).
@@ -218,17 +230,17 @@
   };
   // Numbers that are not a skill's (gear, passives, statuses) follow the holder's higher stat once it passes a typical level-1 unit's (refStat).
   L.mainStat = u => Math.max((u && u.pa) || 0, (u && u.ma) || 0);
-  L.gearScale = u => Math.max(1, (L.mainStat(u) || 0) / LR().refStat);   // never below the written amount
   L.statusAmt = (u, k) => Math.max(1, Math.round(k * (L.mainStat(u) || LR().refStat)));
-  // A passive's or item's trigger, with its amounts and thresholds scaled to the wearer. Regeneration from them is a share of the receiver's max HP.
+  // A passive's or item's trigger, with its amounts worked out for the wearer. { x, stat } is a share of Physical or Magic, { hp } a share of the wearer's
+  // max HP; plain numbers (AP, mana, charges, turns) stay as written. Regeneration payloads are { pct } of the receiver's max HP.
+  L.shareOf = (u, v) => v && typeof v === 'object' && (typeof v.x === 'number' || typeof v.hp === 'number')
+    ? (n => Math.sign(n) * Math.max(1, Math.round(Math.abs(n))))(typeof v.x === 'number' ? v.x * ((u && (v.stat === 'magic' ? u.ma : u.pa)) || 0) : v.hp * ((u && u.hpMax) || 0)) : v;
   L.wornTrigger = function (u, spec) {
-    const g = L.gearScale(u), s = n => Math.sign(n) * Math.max(1, Math.round(Math.abs(n) * g)), o = JSON.parse(JSON.stringify(spec));
-    if (o.if && o.if.damageAtLeast > 1) o.if.damageAtLeast = s(o.if.damageAtLeast);
+    const s = v => L.shareOf(u, v), o = JSON.parse(JSON.stringify(spec));
+    if (o.if && o.if.damageAtLeast !== undefined) o.if.damageAtLeast = s(o.if.damageAtLeast);
     for (const e of o.effects || []) {
-      if (['damage', 'heal', 'shield'].includes(e.type) && typeof e.amount === 'number') e.amount = s(e.amount);
-      if (typeof e.flat === 'number') e.flat = s(e.flat);
-      if (typeof e.max === 'number') e.max = s(e.max);
-      if (e.type === 'applyStatus' && Array.isArray(e.payload)) e.payload = e.status === 'regen' ? [e.payload[0], { pct: Math.round(e.payload[1] / LR().refHp * 1000) / 10 }] : [e.payload[0], s(e.payload[1])];
+      for (const k of ['amount', 'flat', 'max']) if (e[k] !== undefined) e[k] = s(e[k]);
+      if (e.type === 'applyStatus' && Array.isArray(e.payload) && e.status !== 'regen') e.payload = e.payload.map(s);
       if (e.type === 'armInterrupt') e.effects = L.wornTrigger(u, { effects: e.effects }).effects;
     }
     return o;
@@ -246,7 +258,7 @@
       if (k === aid || k === '*' || (k === 'melee' && A.r <= meleeR) || (k === 'ranged' && A.r > meleeR)) b += pm[k];
       else if (k === 'unarmed' && u.wpn && u.wpn.family === 'fist' && L.usesWeapon(A)) b += pm[k];
     }
-    return b ? Math.round(b * L.gearScale(u)) : 0;
+    return b;
   };
   // The shield an ability grants (wards: a buff or self skill with a shield): its parts, plus armor for physical wards.
   L.wardParts = (u, A) => {
@@ -328,7 +340,7 @@
     if (dots.length) head += (head ? ', plus ' : '') + dots.join(', ');
     const bits = c.parts.map(p => p[0] + ' = ' + p[1]);
     const detail = bits.join(' + ');
-    const src = source.get(A) || A, says = src.descT ? L.resolve(u, src).desc : '';
+    const src = source.get(A) || A, filled = src.descT ? L.resolve(u, src).desc : '', says = filled && (L.yourText(u, filled) || filled);
     return { head: head, detail: detail, extra: says ? c.notes.filter(n => n[0] !== '+') : c.notes, says: says };
   };
 

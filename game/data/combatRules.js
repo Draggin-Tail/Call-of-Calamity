@@ -18,7 +18,7 @@ window.GAME_DATA.combatRules = {
 
   quarry: { damageMultiplier: 1.25 },      // Tracker: bonus damage the hunter deals to its Quarry (traps hit it twice as hard; a kill refunds 1 AP)
   forced: { fallPct: 8, fallStepPct: 2.5, collisionPct: 8 },   // pushes and pulls, as a share of the victim's max HP: a fall costs 8% for the first level, +(8+2.5)% for the second ...; a push stopped by a unit or rock costs 8%
-  ledger: { max: 20 },                     // Paladin: Martyr's Ledger, damage intercepted for allies, spent by Lay on Hands
+  ledger: { maxHpPct: 45 },                 // Paladin: Martyr's Ledger, damage intercepted for allies, spent by Lay on Hands
   metamagic: { twinFraction: 0.4, chainFraction: 0.6, chainRange: 3, splashFraction: 0.6, splashRadius: 1 },   // Wizard: Twin's second cast (full status), Twin Lightning chain, Widen splash on single-target spells
   verse: { max: 6 },                       // Bard: songs banked for Crescendo (each song used adds one, up to this)
   charge: { max: 2, bonusPointsPerCharge: 1, spentLast: true, clearedBy: ['stagger'] },   // Wizard Charge
@@ -280,7 +280,7 @@ window.GAME_DATA.combatRules = {
       refundAP:     '{amount}  only while it is the owner\'s own turn',
       gainCharge:   '{amount, target}',
       gainMana:     '{amount, target}  restores mana (never above the pool)',
-      gainLedger:   '{amount, target}  adds to the unit\'s Martyr\'s Ledger (Paladin; capped by combatRules.ledger.max)',
+      gainLedger:   '{amount, target}  adds to the unit\'s Martyr\'s Ledger (Paladin; capped at combatRules.ledger.maxHpPct of max HP)',
       reduceCooldown: '{ability?, amount, target}',
       modifyDamage: '{flat?, mult?}  changes the damage in an onDamaged / onAllyDamaged event',
       stagger:      '{amount, target}  pushes the target back on the turn meter and cancels its cast',

@@ -96,7 +96,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       wpn: dv.wpn, attackId: dv.attackId, armor: dv.armor, bldArmor: dv.bloodiedArmor, bldRes: dv.bloodiedRes, rangedReduce: dv.rangedReduce, apBonus: dv.apBonus || 0, pushImmune: dv.pushImmune, res: dv.res, elemRes: dv.elemRes,
       crit: dv.crit, canGuard: dv.guard, mana: dv.manaMax, manaMax: dv.manaMax, manaRegen: dv.manaRegen,
       gearIds: dv.gear, passiveIds: dv.passives, x: pos[0], y: pos[1], meter: CR.turn.startingMeter, guard: false, charge: 0, cd: {}, st: newSt(),
-      castHaste: stat.castHaste || 0, painPower: Math.round(((J.painPower || 0) + (dv.painPower || 0)) * LD().gearScale(dv)), quarry: null, metaNow: null, cast: null, hasMovedThisTurn: false, movedAny: false, trig, tf: {}, bf: {}, armed: [], usedAb: new Set(), dead: false
+      castHaste: stat.castHaste || 0, painPower: dv.painPower || 0, quarry: null, metaNow: null, cast: null, hasMovedThisTurn: false, movedAny: false, trig, tf: {}, bf: {}, armed: [], usedAb: new Set(), dead: false
     };
   }
   // Point costs after the secondary penalty, passives and gear.

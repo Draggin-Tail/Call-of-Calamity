@@ -34,12 +34,28 @@ ok('resolving a resolved skill for another unit reads the data again', (() => { 
 
 // ---- falls, collisions, gear and passive amounts ----
 ok('a one-level fall costs 8% of max HP, a collision 8%', LO.fallDmg({ max: 100 }, 1) === 8 && LO.collisionDmg({ max: 200 }) === 16);
-{ const t = { on: 'onHit', if: { damageAtLeast: 8 }, effects: [{ type: 'damage', amount: 4 }, { type: 'applyStatus', status: 'regen', payload: [3, 2] }] };
-  const lo = LO.wornTrigger({ pa: 10, ma: 5 }, t), hi = LO.wornTrigger({ pa: 52, ma: 5 }, t);
-  ok('gear amounts never fall below what is written', lo.effects[0].amount === 4 && lo.if.damageAtLeast === 8);
-  ok('gear amounts and thresholds grow with the wearer', hi.effects[0].amount === 16 && hi.if.damageAtLeast === 32);
+{ const t = { on: 'onHit', if: { damageAtLeast: { hp: 0.2 } }, effects: [{ type: 'damage', amount: { x: 0.25, stat: 'physical' } }, { type: 'applyStatus', status: 'regen', payload: [3, { pct: 5 }] }, { type: 'gainMana', amount: 2 }] };
+  const lo = LO.wornTrigger({ pa: 12, ma: 5, hpMax: 40 }, t), hi = LO.wornTrigger({ pa: 52, ma: 5, hpMax: 180 }, t);
+  ok('gear amounts are the stated share of the stat', lo.effects[0].amount === 3 && hi.effects[0].amount === 13);
+  ok('gear thresholds are a share of max HP', lo.if.damageAtLeast === 8 && hi.if.damageAtLeast === 36);
+  ok('plain numbers such as mana stay as written', hi.effects[2].amount === 2);
   const unitT = { st: {}, max: 200 }; LO.addDot(unitT, 'regen', hi.effects[1].payload, null, null);
   ok('gear regeneration is a share of the receiver\'s max HP', unitT.st.regen.inst[0].d === 10);
-  ok('the written trigger is not changed', t.effects[0].amount === 4); }
+  ok('the written trigger is not changed', t.effects[0].amount.x === 0.25); }
+
+// ---- gear and passive amounts are stated shares, and the text matches the data ----
+{ const bad = [], all = [...Object.entries(D.passives), ...Object.entries(D.gear).filter(([i, g]) => g.triggers)];
+  const shares = [], walk = (v, out) => { if (!v || typeof v !== 'object') return; if (typeof v.x === 'number' || typeof v.hp === 'number' || typeof v.pct === 'number') { out.push(v); return; } for (const k in v) walk(v[k], out); };
+  for (const [id, X] of all) { const out = []; walk(X.triggers, out); const text = X.effect || X.desc || '';
+    for (const v of out) { const n = Math.round(Math.abs(v.pct !== undefined ? v.pct : v.x !== undefined ? v.x * 100 : v.hp * 100)), want = n + '% ' + (v.x !== undefined ? (v.stat === 'magic' ? 'Magic' : 'Physical') : ''); if (!text.includes(want.trim()) || (v.x === undefined && !text.includes(n + '% of'))) bad.push(id + ' ' + want + ' | ' + text); }
+    const flat = []; (function f(t) { for (const e of t || []) { for (const k of ['amount', 'flat', 'max']) if (typeof e[k] === 'number' && ['damage', 'heal', 'shield', 'modifyDamage'].includes(e.type)) flat.push(id); if (e.effects) f(e.effects); } })([].concat(X.triggers || []));
+    if (flat.length || X.powerMods || X.painPower) bad.push(id + ' still has a flat amount'); }
+  ok('every gear and passive amount is a share the text states' + (bad.length ? ': ' + bad.slice(0, 6).join('; ') : ''), bad.length === 0); }
+{ const LO2 = LO, war = LO2.derive('warrior', { MainHand: 'iron_sword' }, ['keen_edge'], null, 1), plain = LO2.derive('warrior', { MainHand: 'iron_sword' }, [], null, 1);
+  ok('Keen Edge adds flat Physical', Math.abs(war.pa - plain.pa - 1.5) < 0.01);
+  const a = LO2.derive('monk', { MainHand: 'wraps' }, [], null, 1), b = LO2.derive('monk', {}, [], null, 1), c = LO2.derive('warrior', { MainHand: 'iron_sword' }, ['martial_arts'], null, 1);
+  ok('Martial Arts counts for bare hands and hand wraps only', b.pa === D.classes.monk.pa + 3 && a.crit === 6 && b.crit === 6 && c.pa === plain.pa && c.crit === plain.crit);
+  const t = LO2.wornTrigger(war, [].concat(D.passives.counterstrike.triggers)[0]);
+  ok('a trigger works out its share for the wearer', t.effects[0].amount === Math.round(0.25 * war.pa) && LO2.yourText(war, D.passives.counterstrike.desc).includes(t.effects[0].amount + ' (25% Physical)')); }
 
 console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exitCode = fails ? 1 : 0;
