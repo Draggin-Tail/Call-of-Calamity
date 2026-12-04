@@ -22,7 +22,13 @@ const left = v => v && typeof v === 'object' && (typeof v.x === 'number' || Obje
   list('every skill resolves to plain numbers and a plain description', bad); }
 { const lo = LO.resolve(unit('cleric', 1), A.aegis_pulse), hi = LO.resolve(unit('cleric', 50), A.aegis_pulse);
   ok('a shield grows with Magic (' + lo.fx.shield + ' -> ' + hi.fx.shield + ')', hi.fx.shield > lo.fx.shield * 2.5);
-  ok('the description shows the unit\'s own number', hi.desc.includes(String(hi.fx.shield))); }
+  const shown = LO.wardFx(unit('cleric', 50), A.aegis_pulse).shield;
+  ok('the filled-in description shows the shield the card grants', hi.desc.includes(String(shown))); }
+{ const bad = []; for (const id in A) { const t = LO.pctDesc(A[id]); if (/\[\d|NaN|undefined/.test(t) || (A[id].descT && !A[id].isAttack && !/% (\w+ )?(Physical|Magic)/.test(t))) bad.push(id + ': ' + t); }
+  list('skill screens describe every amount as a share of Physical or Magic', bad); }
+ok('a percentage includes the big-skill bonus (Heal)', LO.pctDesc(A.heal).includes(Math.round(A.heal.parts[0].k * LO.costScale(A.heal) * 100) + '% Magic'));
+{ const u = unit('cleric', 30), t = LO.skillCalcText(u, A.heal, 'heal');
+  ok('Your numbers gives the total and the filled-in sentence', t.head === LO.skillCalc(u, A.heal, 'heal').total + ' healing' && t.says.includes(String(LO.skillCalc(u, A.heal, 'heal').total))); }
 ok('resolving a resolved skill for another unit reads the data again', (() => { const a = unit('cleric', 50), b = unit('cleric', 1); return LO.resolve(b, LO.resolve(a, A.aegis_pulse)).fx.shield === LO.resolve(b, A.aegis_pulse).fx.shield; })());
 
 // ---- falls, collisions, gear and passive amounts ----

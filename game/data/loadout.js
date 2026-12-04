@@ -51,7 +51,7 @@
       const parts = L.attackParts(w), tags = ['damage', w.spell || w.ranged ? 'ranged' : 'melee', 'weapon'];
       for (const p of parts) { if (!tags.includes(p.stat)) tags.push(p.stat); if (p.element && !tags.includes(p.element)) tags.push(p.element); }
       if (w.spell) tags.push('spell');
-      const how = parts.map(p => fmt(p.k) + ' x ' + L.statName(p.stat) + (p.element ? ' (' + L.cap(p.element) + ')' : '')).join(' + ');
+      const how = parts.map(p => Math.round(p.k * 100) + '% ' + (p.element ? L.cap(p.element) + ' ' : '') + L.statName(p.stat)).join(' + ');
       ab[L.attackId(w)] = { n: 'Attack (' + (w.name || 'Weapon') + ')', c: w.c || WEAPON_DEFAULT_COST(), r: w.r || 1, k: 'dmg', parts, ct: 0, isAttack: 1, wid: w.id, tags,
         desc: (w.name || 'Weapon') + ' strike: ' + how + (w.r > 1 ? ', range ' + w.r : '') + '.' };
     }
@@ -180,18 +180,43 @@
   const fill = (v, stat, key) => { if (isCoef(v)) return Math.max(1, RATES[key] ? Math.round(v.x * stat * 10) / 10 : Math.round(v.x * stat)); if (!v || typeof v !== 'object') return v;
     if (Array.isArray(v)) return v.map(x => fill(x, stat)); const o = {}; for (const k in v) o[k] = k === 'parts' || k === 'tags' ? v[k] : fill(v[k], stat, k); return o; };
   const coefAbility = new WeakMap(), resolved = new WeakMap(), source = new WeakMap();
-  // The description with this unit's numbers in place of the [n:field] marks; field p is the skill's power before loadout bonuses.
-  const describe = (u, R) => R.descT.replace(/\[([\d.]+):([\w.]+)\]/g, (m, n, path) => {
-    const v = path === 'p' ? Math.round(L.base(u, R) * L.costScale(R)) : path.split('.').reduce((o, k) => o === undefined || o === null ? o : o[k], R);
-    return typeof v === 'number' && v > 0 ? v : n; });
+  // What a [n:field] mark is worth for a unit, with everything the card applies: the big-skill bonus on the hit and on wards (plus armor), and the scaling on damage over time.
+  const MARK = /\[([\d.]+):([\w.]+)\]/g, DOTS = ['poison', 'bleed', 'burn', 'regen'];
+  const at = (o, path) => path.split('.').reduce((v, k) => v === undefined || v === null ? v : v[k], o);
+  const isWard = A => (A.k === 'buff' || A.k === 'self') && !!(A.fx && A.fx.shield);
+  const dotKind = path => { const m = /(?:^|\.)fx\.(\w+)\.1$/.exec(path); return m && DOTS.includes(m[1]) ? m[1] : null; };
+  const amount = (u, R, path) => {
+    if (path === 'p') return Math.round(L.base(u, R) * L.costScale(R));
+    if (path === 'fx.shield' && isWard(R)) return L.wardParts(u, R).total;
+    const v = at(R, path), k = dotKind(path); return k && typeof v === 'number' ? L.dotPer(R, v, k) : v;
+  };
+  // The description with this unit's numbers in place of the marks; field p is the skill's power before loadout bonuses.
+  const describe = (u, R) => R.descT.replace(MARK, (m, n, path) => { const v = amount(u, R, path); return typeof v === 'number' && v > 0 ? v : n; });
+  const pctText = list => { const sum = new Map(); for (const x of list) { const key = (x.element ? L.cap(x.element) + ' ' : '') + L.statName(x.stat); sum.set(key, (sum.get(key) || 0) + x.k); }
+    return [...sum].map(([name, k]) => Math.round(k * 100) + '% ' + name).join(' + '); };
+  // The description as skill screens show it: every amount as a share of Physical or Magic. u is optional (a creature may carry its own coefficients).
+  L.pctDesc = function (A, u) {
+    if (!A) return '';
+    const src = source.get(A) || A;
+    if (!src.descT) return src.desc || '';
+    const cs = L.costScale(src), stat = L.statOf(src);
+    const parts = () => L.partValues(u || { pa: 0, ma: 0 }, src).map(x => ({ k: x.k * cs, stat: x.part.stat, element: x.part.element }));
+    return src.descT.replace(MARK, (m, n, path, off, str) => {
+      let list = null;
+      if (path === 'p' || (path === 'fx.shield' && isWard(src) && partsOf(src).length)) list = parts();
+      else { const v = at(src, path), k = dotKind(path); if (isCoef(v)) list = [{ k: v.x * (k ? L.dotScale(src, k) : path === 'fx.shield' && isWard(src) ? cs : 1), stat }]; }
+      if (!list || !list.length) return n;
+      return pctText(list) + (/^ HP\b/.test(str.slice(off + m.length)) ? ' as' : '');
+    });
+  };
   L.resolve = function (u, A) {
     if (!A || !u) return A;
     const src = source.get(A) || A;                       // an already resolved copy is resolved again from the data
     let has = coefAbility.get(src); if (has === undefined) { has = hasCoef(src) || !!src.descT; coefAbility.set(src, has); }
     if (!has) return src;
-    const pa = Math.max(0, u.pa || 0), ma = Math.max(0, u.ma || 0), stat = L.statOf(src) === 'magic' ? ma : pa, key = pa + '/' + ma;
+    const pa = Math.max(0, u.pa || 0), ma = Math.max(0, u.ma || 0), stat = L.statOf(src) === 'magic' ? ma : pa, key = pa + '/' + ma + '/' + (u.armor || 0) + '/' + JSON.stringify(u.coefs || (u.mods && u.mods.coefs) || 0);
     let m = resolved.get(src); if (!m) resolved.set(src, m = new Map());
-    let r = m.get(key); if (!r) { r = fill(src, stat); if (src.descT) r.desc = describe(u, r); source.set(r, src); m.set(key, r); }
+    let r = m.get(key); if (!r) { r = fill(src, stat); source.set(r, src); m.set(key, r); if (src.descT) r.desc = describe(u, r); }
     return r;
   };
   // Numbers that are not a skill's (gear, passives, statuses) follow the holder's higher stat once it passes a typical level-1 unit's (refStat).
@@ -303,14 +328,16 @@
   };
   // Plain-text version for tooltips and cards: { head, detail, extra }.
   L.skillCalcText = function (u, A, id) {
-    const c = L.skillCalc(u, A, id); if (!c) return null;
+    const c = L.skillCalc(u, A, id);
+    if (!c) { const src = A && (source.get(A) || A); return u && src && src.descT ? { head: '', detail: '', extra: [], says: L.resolve(u, src).desc } : null; }
     const word = { dmg: 'damage', heal: 'healing', shield: 'shield', regen: 'regeneration', dot: 'over time' }[c.kind];
     let head = c.kind === 'regen' || c.kind === 'dot' ? '' : c.total + ' ' + word;
     const dots = c.dots.map(d => (d.status === 'regen' ? d.per + ' HP/turn for ' : d.per + ' ' + d.status + '/turn for ') + d.turns + (d.turns === 1 ? ' turn' : ' turns') + ' (' + d.total + ' total)');
     if (dots.length) head += (head ? ', plus ' : '') + dots.join(', ');
     const bits = c.parts.map(p => p[0] + ' = ' + p[1]);
     const detail = bits.join(' + ') + c.mults.map(m => ', x' + (Math.round(m[1] * 100) / 100) + ' ' + m[0]).join('');
-    return { head: head, detail: detail, extra: c.notes };
+    const src = source.get(A) || A, says = src.descT ? L.resolve(u, src).desc : '';
+    return { head: head, detail: detail, extra: says ? c.notes.filter(n => n[0] !== '+') : c.notes, says: says };
   };
 
   // ---- defence ----
