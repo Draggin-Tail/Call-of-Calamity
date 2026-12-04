@@ -1,6 +1,6 @@
 /* Gear tiers (design/gear_tiers.md). Seven material tiers generated from the tier 1 items in gear.js, no random affixes.
    - Tier 1 is gear.js. Tiers 2 to 7 get the id t<N>_<base> (t2_iron_sword), the material word swapped into the name, whole-number stat steps and a price.
-   - Weapons: strike power steps by weapon (+3 melee two-handers, +2 one-handers and ranged two-handers, +1 light weapons, wands, staves, lute).
+   - Weapons and off hands: the flat Physical and Magic bonuses are the tier 1 value x the tier factor (x1, 2, 3, 4, 5, 6.14, 7.29).
    - Armor, shields and helms: armor or resistance +1 every tier on the main stat, the other stat +1 at tiers 3, 5 and 7. HP and mana on armor and shields use
      the tables below (as in Final Fantasy Tactics). This file also sets those tier 1 values on the gear.js items.
    - Accessories do not follow the ladder: grades at tiers 1, 3, 5 and 7 (Fine, Greater, Grand), numbers scaled x1.25 / 1.5 / 1.75. Faction tokens are not tiered.
@@ -19,9 +19,6 @@
     gradeMult: { 1: 1, 3: 1.25, 5: 1.5, 7: 1.75 },
     bands: [1, 8, 15, 22, 29, 37, 45],                                        // first enemy level of each tier (7 to 8 levels wide; the level cap is 50)
     price: [1, 1.6, 2.4, 3.4, 4.6, 6, 8],
-    // strike steps per tier by weapon family (default 1)
-    pStep: { sword: 2, mace: 2, javelin: 2, greatsword: 3, katana: 3, maul: 3, polearm: 3, spear: 3, bow: 2, crossbow: 2, wand: 2, staff: 3 },
-    spellStep: { wand: 3, staff: 5 },                                         // spell power points gained per tier on wands and staves
     // armor tables: main = the stat that steps every tier; hp / mana = [tier 1 value, step]; step is a number per tier, or 'odd' (+1 at tiers 3, 5, 7)
     armor: {
       plate_armor:   { main: 'armor', hp: [4, 4] },
@@ -35,19 +32,25 @@
       buckler:      { main: 'armor', hp: [3, 1] },
       round_shield: { main: 'armor', hp: [4, 1] },
       tower_shield: { main: 'armor', hp: [6, 1] },
-      warding_totem:{ main: 'res', healPow: 'odd' },
-      spellbook:    { spellPow: 'odd', mana: [4, 'odd'] },
+      warding_totem:{ main: 'res' },
+      spellbook:    { mana: [4, 'odd'] },
       tome_focus:   { mana: [8, 'odd'] },
-      holy_relic:   { healPow: 'odd', mana: [2, 'odd'] }
+      holy_relic:   { mana: [2, 'odd'] },
+      battle_codex: { mana: [4, 'odd'] },
+      totem:        { mana: [2, 'odd'] }
     },
     shopCap: { village: 2, town: 3, market: 4, hall: 4, capital: 7 }          // highest tier a settlement of that type stocks (default 2)
   };
+  // Weapons' and off hands' flat Physical and Magic bonuses grow with the tier's level band: 1 + (band - 1) / 7, so x1, 2, 3, 4, 5, 6.14, 7.29 (design/pa_ma_redesign.md, Gear).
+  T.factor = t => 1 + (T.bands[Math.max(1, Math.min(7, t)) - 1] - 1) / 7;
+  const exact = n => Math.round(n * 1000) / 1000;
+  const grow = (it, b, f) => ['paBonus', 'maBonus'].forEach(x => { if (b[x]) it[x] = exact(b[x] * f); });
   const odd = k => Math.floor(k / 2), stepOf = (s, k) => s === 'odd' ? odd(k) : (s || 0) * k;
   const clone = o => JSON.parse(JSON.stringify(o));
   const baseIds = Object.keys(G);
   const isAcc = it => it.slot === 'Accessory' && !it.token;
   const family = it => it.weapon ? (['bow', 'crossbow', 'staff', 'instrument', 'wand'].includes(it.weapon.family) ? 'wood' : 'metal')
-    : it.slot === 'OffHand' ? (it.offType === 'book' ? 'cloth' : it.offType === 'relic' && it.res ? 'wood' : 'metal') : it.weight === 'light' ? 'cloth' : 'metal';
+    : it.slot === 'OffHand' ? (it.offType === 'book' ? 'cloth' : it.offType === 'relic' && (it.res || it.paBonus) ? 'wood' : 'metal') : it.weight === 'light' ? 'cloth' : 'metal';
   const add = (o, k, n) => { if (n) o[k] = (o[k] || 0) + n; };
   const sm = (it, k, v) => { it.statMods = Object.assign({}, it.statMods); it.statMods[k] = v; };
 
@@ -55,45 +58,28 @@
   function scaled(id, t) {
     const b = G[id], it = clone(b), k = t - 1, o = odd(k); it.base = id; it.tier = t; delete it.price;
     if (b.weapon) {
-      const w = it.weapon, f = w.family;
-      w.p = b.weapon.p + (T.pStep[f] !== undefined ? T.pStep[f] : 1) * k;
+      const w = it.weapon;
+      grow(it, b, T.factor(t));
       if (w.ignoreArmor) w.ignoreArmor += k;
-      if (T.spellStep[f]) add(it, 'spellPow', T.spellStep[f] * k); else if (f === 'instrument') add(it, 'healPow', k);
     } else if (T.armor[id] || T.off[id]) {
       const R = T.armor[id] || T.off[id];
       if (R.main) { const other = R.main === 'armor' ? 'res' : 'armor'; add(it, R.main, k); if (T.armor[id]) add(it, other, o); }
       if (R.hp) sm(it, 'hp', R.hp[0] + stepOf(R.hp[1], k));
       if (R.mana) sm(it, 'mana', R.mana[0] + stepOf(R.mana[1], k));
-      if (R.healPow) add(it, 'healPow', stepOf(R.healPow, k));
-      if (R.spellPow) add(it, 'spellPow', stepOf(R.spellPow, k));
-      if (T.armor[id]) { if (b.spellPow) add(it, 'spellPow', o); }
+      if (T.off[id]) grow(it, b, T.factor(t));
     } else if (isAcc(b)) {
       const f = T.gradeMult[t], r = v => Math.round(v * f);
-      ['armor', 'res', 'crit', 'spellPow', 'healPow'].forEach(x => { if (it[x]) it[x] = r(it[x]); });
+      ['armor', 'res', 'crit'].forEach(x => { if (it[x]) it[x] = r(it[x]); });
+      grow(it, b, f);
       for (const e in it.elemRes || {}) it.elemRes[e] = r(it.elemRes[e]);
       for (const s in it.statMods || {}) if (s === 'hp' || s === 'mana') it.statMods[s] = r(it.statMods[s]);
     }
     return it;
   }
-  const bonus = it => {
-    const p = [], s = it.statMods || {};
-    if (it.armor) p.push('+' + it.armor + '% armor'); if (it.res) p.push('+' + it.res + '% resistance');
-    if (it.spellPow) p.push('+' + it.spellPow + '% spell power'); if (it.healPow) p.push('+' + it.healPow + '% heal power');
-    if (s.hp) p.push((s.hp > 0 ? '+' : '') + s.hp + ' HP'); if (s.mana) p.push('+' + s.mana + ' mana'); if (s.manaRegen) p.push('+' + s.manaRegen + ' mana regeneration');
-    if (s.spd) p.push((s.spd > 0 ? '+' : '') + s.spd + ' Speed'); return p.join(', ');
-  };
-  function describe(it, b) {
-    if (it.weapon) {                                     // keep the flavour text, refresh the numbers
-      const w = it.weapon; let d = b.desc.replace(/Attack: \d+ damage/, 'Attack: ' + w.p + ' damage');
-      if (w.ignoreArmor) d = d.replace(/ignores \d+% of armor/, 'ignores ' + w.ignoreArmor + '% of armor');
-      if (it.spellPow) d = d.replace(/\+\d+% spell power/, '+' + it.spellPow + '% spell power');
-      if (it.healPow) d = d.replace(/\+\d+% heal power/, '+' + it.healPow + '% heal power');
-      return d;
-    }
-    if (it.offType === 'shield') return (it.costMods && it.costMods.guard ? 'Small shield: lets you Guard, Guard costs 1 less, ' : 'Lets you Guard. ') + bonus(it) + '.';
-    if (it.slot === 'Head' || it.slot === 'Body') return { heavy: 'Heavy. ', medium: 'Medium. ', light: 'Light. ' }[it.weight] + bonus(it) + '.';
-    if (it.slot === 'OffHand') return bonus(it) + '.';
-    return it.desc;
+  // the item card text: the flavour line, then every number, built from the data (loadout.js)
+  function describe(it) {
+    const LO = window.GAME_LOADOUT, line = LO && LO.statLine ? LO.statLine(it) : '';
+    return (it.flavour || '') + (it.flavour && line ? ' ' : '') + line;
   }
   const nameOf = (b, t) => {
     if (b.tier > 1 || t === 1) return b.name;
@@ -106,22 +92,24 @@
 
   // ---- build: tier 1 values on the gear.js items, then tiers 2 to 7 ----
   const made = {};
+  // tier 1 weapons and armour keep gear.js's flavour text and get their numbers from the data; accessories keep their own text (swapped number by number below)
   baseIds.forEach(id => { const b = G[id]; if (b.token || !(b.weapon || T.armor[id] || T.off[id] || isAcc(b))) return; b.tier = 1; b.base = id;
-    if (T.armor[id] || T.off[id]) { const s1 = scaled(id, 1); ['armor', 'res', 'spellPow', 'healPow', 'statMods'].forEach(x => { if (s1[x] !== undefined) b[x] = s1[x]; }); }
-    b.desc = describe(b, Object.assign({}, b)); made[id] = true; });
+    if (T.armor[id] || T.off[id]) { const s1 = scaled(id, 1); ['armor', 'res', 'statMods'].forEach(x => { if (s1[x] !== undefined) b[x] = s1[x]; }); }
+    if (!isAcc(b)) { b.flavour = b.weapon || b.slot === 'OffHand' && b.offType !== 'shield' ? b.desc : ''; if (b.offType === 'shield') b.flavour = ''; if (b.weight) b.flavour = ''; b.desc = describe(b); } made[id] = true; });
   baseIds.forEach(id => { if (!made[id]) return; const b = G[id];
     for (let t = 2; t <= 7; t++) {
       if (isAcc(b) && !T.grades[t]) continue;
-      const it = scaled(id, t); it.name = nameOf(b, t); it.price = priceOf(b, t); it.desc = describe(it, b); G['t' + t + '_' + id] = it;
+      const it = scaled(id, t); it.name = nameOf(b, t); it.price = priceOf(b, t); if (!isAcc(b)) it.desc = describe(it); G['t' + t + '_' + id] = it;
     }
   });
   // accessory descriptions: swap each number in the base text for the scaled one
   Object.keys(G).forEach(id => { const it = G[id]; if (!(it.tier > 1 && isAcc(it))) return; const b = G[it.base]; let d = b.desc;
     if (it.statMods && it.statMods.hp !== undefined && b.statMods) d = d.replace(/\+\d+ max HP/, '+' + it.statMods.hp + ' max HP');
     if (it.statMods && it.statMods.mana !== undefined && b.statMods && b.statMods.mana) d = d.replace(/\+\d+ mana(?! reg)/, '+' + it.statMods.mana + ' mana');
-    if (it.crit) d = d.replace(/\+\d+% crit/, '+' + it.crit + '% crit'); if (it.spellPow) d = d.replace(/\+\d+% spell/, '+' + it.spellPow + '% spell'); if (it.healPow) d = d.replace(/\+\d+% heal/, '+' + it.healPow + '% heal');
-    if (it.armor) d = d.replace(/\+\d+% armor/, '+' + it.armor + '% armor'); if (it.res) d = d.replace(/\+\d+% resistance(?! to)/, '+' + it.res + '% resistance');
-    for (const e in it.elemRes || {}) d = d.replace(/\+\d+% resistance to/, '+' + it.elemRes[e] + '% resistance to'); it.desc = d; });
+    if (it.crit) d = d.replace(/\+\d+% crit/, '+' + it.crit + '% crit');
+    if (it.maBonus) d = d.replace(/\+[\d.]+ Magic/, '+' + (Math.round(it.maBonus * 10) / 10) + ' Magic');
+    if (it.armor) d = d.replace(/\+\d+% armor/, '+' + it.armor + '% armor'); if (it.res) d = d.replace(/\+\d+% Resist/, '+' + it.res + '% Resist');
+    for (const e in it.elemRes || {}) d = d.replace(/\+\d+% (\w+) Resist/, '+' + it.elemRes[e] + '% $1 Resist'); it.desc = d; });
 
   // every tiered weapon needs its Attack ability (loadout.js registered only the tier 1 weapons when it loaded)
   if (window.GAME_LOADOUT && window.GAME_LOADOUT.registerAttacks) window.GAME_LOADOUT.registerAttacks();

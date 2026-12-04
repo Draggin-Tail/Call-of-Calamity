@@ -31,7 +31,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | Test | Kind | Result |
 |---|---|---|
 | t83 uniques (40 since phase 4d; the strongholds give their leaders' pieces) | node | pass |
-| t84 spell weapon share | node | pass |
+| tparts the parts model (phase 1; replaces t84): tags and elements on every skill, level-1 numbers unchanged against `parts_level1.json`, defence per part, damage over time, resist statuses, hybrids and axes, weapon needs, the Monk and Ascetic lock, old saves | node | pass |
 | t85 node ownership (phase 1) | node | pass |
 | t86 one faction at a time, rival markups, Banner capital (phase 2) | node | pass |
 | t87 the two new Moot claimants (the Long Ledger, Archon Ilvane) | node | pass |

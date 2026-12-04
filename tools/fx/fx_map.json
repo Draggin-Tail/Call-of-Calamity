@@ -24,7 +24,7 @@
   "_doc_c": "Phase C. weapon: melee slash by weapon family (u.wpn.family); 'melee' is the fallback, 'spin' the self-centred sweep, 'spark' the hit under every slash, 'crit' a critical hit. shot: projectiles (a *Flight key loops while it flies, the matching *Impact plays where it lands). status: a looping effect over a unit while it has that status (one shown at a time, cycling).",
   "weapon": {
     "melee": "melee/quickdraw-slash", "sword": "melee/quickdraw-slash", "katana": "melee/quickdraw-slash", "greatsword": "melee/greatsword-sweep",
-    "dagger": "melee/dagger-slash", "mace": "melee/hammer-smash", "maul": "melee/hammer-smash", "polearm": "melee/axe-smear", "spear": "melee/spear-thrust",
+    "dagger": "melee/dagger-slash", "mace": "melee/hammer-smash", "maul": "melee/hammer-smash", "polearm": "melee/axe-smear", "axe": "melee/axe-smear", "spear": "melee/spear-thrust",
     "fist": "impacts/punch-hit", "staff": "impacts/punch-hit", "wand": "impacts/punch-hit", "instrument": "impacts/punch-hit",
     "beast": "melee/shadow-claw", "dragon": "melee/shadow-claw", "undead": "melee/scythe-reap", "natural": "melee/shadow-claw", "elemental": "impacts/magic-hit",
     "spin": "melee/spin-slash", "bash": "melee/shield-bash", "spark": "impacts/hit-spark", "crit": "impacts/crit-hit", "slam": "impacts/ground-slam"

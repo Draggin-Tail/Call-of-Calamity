@@ -56,22 +56,22 @@ window.GAME_DATA.combatRules = {
   // Weapons, armor, crit and mana (data/loadout.js reads this; both the game and the simulator use it).
   loadout: {
     attackCost: 2,                         // a weapon's own c overrides (daggers and fists cost 1)
-    weaponModByCost: { 1: 0.5, 2: 1, 3: 1.25, 4: 1.25 },   // physical skills hit for  weapon power x this + the skill's own p  (skill key wm overrides)
+    // The basic Attack is this coefficient times the wielder's Physical (spell weapons: Magic). Set so level 1 with default gear hits as it did before the parts model.
+    attackK: { sword: 0.535, mace: 0.759, dagger: 0.357, wand: 0.52, staff: 0.669, bow: 0.463, crossbow: 0.337, greatsword: 0.649, fist: 0.275, natural: 0.545, katana: 0.625, maul: 0.667, polearm: 0.625, spear: 0.58, javelin: 0.43, handxbow: 0.533, axe1: 0.562, axe2: 0.681, instrument: 0.923 },   // basic Attack coefficient by weapon family; a class overrides its starting family (classes.js attackK)
     // Bigger skills hit harder per AP (user, 2026-11-29): the whole number of a skill (damage, heal or shield) is multiplied by its base AP cost's entry.
     // Aimed at 1 AP 5, 2 AP 11, 3 AP 19, 4 AP 27 (per AP +10%, +27%, +35% over 1 AP); heals and shields lag just behind damage so fights don't stall.
     // The basic Attack is left out (it is the mana-free option). Riders (stagger, slows, pushes, statuses, DoTs) are unchanged.
     // 3+ AP skills with a cooldown get more on top (user, 2026-11-29: cooldowns should make a skill stronger): +perTurn per turn of cooldown, up to maxTurns.
     cooldownBonus: { minCost: 3, perTurn: 0.12, maxTurns: 3 },
     costCurve: { dmg: { 2: 1.15, 3: 1.45, 4: 1.5 }, heal: { 2: 1.12, 3: 1.38, 4: 1.42 } },   // multipliers, set so the averages land on the curve after rounding (checked with a sword)
-    refWeaponPower: 7,                     // the weapon power the skill p values were converted against
-    unarmed: { name: 'Fists', p: 3, r: 1, c: 1, crit: 8 },  // no weapon equipped
-    natural: { name: 'Natural weapons', p: 6, r: 1, c: 2, crit: 5 },   // summoned creatures
+    unarmed: { name: 'Fists', r: 1, c: 1, crit: 8 },  // no weapon equipped
+    natural: { name: 'Natural weapons', r: 1, c: 2, crit: 5 },   // summoned creatures
     critMultiplier: 1.5,
     critCap: 60,      // percent
-    wardArmorScale: 0.1,                   // physical shields add this many shield points per point of armor % (spell wards use spell power instead)
-    spellWeaponShare: 0.3,                 // spells, heals and spell wards add this share of the equipped weapon's strike (x the skill's cost multiplier)
+    wardArmorScale: 0.1,                   // physical shields add this many shield points per point of armor %
     baseSpellCrit: 5,                      // percent, spells and spell weapons
-    mitigationCap: 60,                     // armor and resistance never reduce more than this percent
+    mitigationCap: 60,                     // armor and Resist never reduce more than this percent
+    resistFloor: -50,                      // Resist can go negative (a weakness) down to this
     minHit: 1,                             // a hit that connects always does at least this much
     mana: {
       costPerAP: 2,                        // default mana cost = AP cost x this (skill key m overrides); Attack and Guard cost none
@@ -178,6 +178,15 @@ window.GAME_DATA.combatRules = {
 
     // ---- Class fantasy pass (2026-11-21) ----
     // stackable: N = max stacks (value is the timer; stacks live in unit.stk). atStacks: {stacks: {status: turns}} fires extra statuses.
+    // ---- resist statuses, one per element (design/status_effects_2.md): -10% per stack, up to 4, refreshed by a new stack. Nothing applies them yet. ----
+    scorched:  { negative: true, label: 'Scorched', resElement: 'fire', resPerStack: -10, stackable: 4, decrement: 'ownTurnEnd', desc: 'Scorched: -10% Fire Resist per stack (up to 4).' },
+    frostbite: { negative: true, label: 'Frostbite', resElement: 'cold', resPerStack: -10, stackable: 4, decrement: 'ownTurnEnd', desc: 'Frostbite: -10% Cold Resist per stack (up to 4).' },
+    shock:     { negative: true, label: 'Shock', resElement: 'electric', resPerStack: -10, stackable: 4, decrement: 'ownTurnEnd', desc: 'Shock: -10% Electric Resist per stack (up to 4).' },
+    condemn:   { negative: true, label: 'Condemn', resElement: 'holy', resPerStack: -10, stackable: 4, decrement: 'ownTurnEnd', desc: 'Condemn: -10% Holy Resist per stack (up to 4).' },
+    gloom:     { negative: true, label: 'Gloom', resElement: 'dark', resPerStack: -10, stackable: 4, decrement: 'ownTurnEnd', desc: 'Gloom: -10% Dark Resist per stack (up to 4).' },
+    sickened:  { negative: true, label: 'Sickened', resElement: 'poison', resPerStack: -10, stackable: 4, decrement: 'ownTurnEnd', desc: 'Sickened: -10% Poison Resist per stack (up to 4).' },
+    spores:    { negative: true, label: 'Spores', resElement: 'nature', resPerStack: -10, stackable: 4, decrement: 'ownTurnEnd', desc: 'Spores: -10% Nature Resist per stack (up to 4).' },
+    unraveled: { negative: true, label: 'Unraveled', resElement: 'arcane', resPerStack: -10, stackable: 4, decrement: 'ownTurnEnd', desc: 'Unraveled: -10% Arcane Resist per stack (up to 4).' },
     exposed:   { negative: true, label: 'Exposed', armorBonus: -10, stackable: 4, decrement: 'ownTurnEnd', desc: 'Exposed: -10% armor per stack (up to 4). Sunder stacks it.' },
     chill:     { negative: true, label: 'Chill', speedDelta: -2, stackable: 3, atStacks: { 3: { pin: 1 } }, decrement: 'ownTurnEnd', desc: 'Chill: -2 Speed per stack (up to 3). At 3 stacks the target is also pinned for a turn.' },
     reckless:  { label: 'Reckless', selfDebuff: true, damageDealtMultiplier: 1.4, damageTakenMultiplier: 1.3, decrement: 'ownTurnEnd', desc: 'Reckless: deals 40% more damage, takes 30% more.' },
@@ -188,7 +197,7 @@ window.GAME_DATA.combatRules = {
     disarm:    { negative: true, label: 'Disarmed', blocks: ['tag:physical'], decrement: 'ownTurnEnd', desc: 'Disarmed: cannot use weapon (physical) skills.' },
     fatigue:   { negative: true, label: 'Fatigue', apDelta: -1, decrement: 'ownTurnEnd', desc: 'Fatigue: 1 fewer action point on its next turn.' },
     orders:    { label: 'Orders', apDelta: 1, decrement: 'ownTurnEnd', desc: 'Orders: 1 extra action point on its next turn.' },
-    warded:    { label: 'Warded', resBonus: 30, decrement: 'ownTurnEnd', desc: 'Warded: +30% resistance against spells.' },
+    warded:    { label: 'Warded', resBonus: 30, decrement: 'ownTurnEnd', desc: 'Warded: +30% Resist.' },
     evasion:   { label: 'Evasion', decrement: 'ownTurnEnd', desc: 'Evasion: the next hit against it misses (used once).' },
     overwatch: { label: 'Overwatch', decrement: 'ownTurnEnd', desc: 'Overwatch: takes a free shot at the first enemy that moves into its range.' },
     clarity:   { label: 'Clarity', manaRegen: 3, decrement: 'ownTurnEnd', desc: 'Clarity: +3 mana at the start of its turns.' },
@@ -291,7 +300,8 @@ window.GAME_DATA.combatRules = {
       summon:       '{unitId, count?, max?}  spawns that class id on an open hex next to the owner; replaces the owner\'s previous summon of the same id'
     },
     tags: ['melee', 'ranged', 'damage', 'heal', 'buff', 'debuff', 'self', 'dash', 'summon', 'pet', 'spirit', 'area', 'physical', 'spell',
-           'fire', 'frost', 'lightning', 'arcane', 'holy', 'nature', 'shadow', 'mind', 'song', 'poison', 'bleed', 'stagger', 'pierce', 'drain']
+           'magic', 'weapon',
+           'fire', 'cold', 'electric', 'arcane', 'holy', 'nature', 'dark', 'song', 'poison', 'bleed', 'stagger', 'pierce', 'drain']
   },
 
   ai: {                                    // (engine) aiStep / ai

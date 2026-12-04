@@ -1,32 +1,46 @@
 /* Loadout rules shared by the game (index.html) and the simulator (data/simEngine.js).
-   Pure helpers: equipment access, a unit's derived stats (weapon, armor, resistance, spell/heal power, crit, mana),
-   weapon-driven damage, mitigation, crit and mana costs. Numbers live in combatRules.loadout, gear.js, passives.js and classes.js.
+   Pure helpers: equipment access, a unit's derived stats (Physical, Magic, weapon, armor, Resist, crit, mana),
+   damage from a skill's parts, defence, crit and mana costs. Numbers live in combatRules.loadout, abilities.js, gear.js, passives.js and classes.js.
+   Parts (design/damage_types_and_elements.md): an ability's  parts: [{ stat: 'physical'|'magic', k, element?, weapon? }]  and its power is the sum of k x stat.
+   A part with no element and stat physical meets Armor; an elemental part meets Resist plus that element's bonus; an untyped magic part meets general Resist only.
    Load after combatRules, classes, abilities, passives, gear. */
 (function () {
   const G = () => window.GAME_DATA;
   const LR = () => G().combatRules.loadout;
-  const ELEMENTS = ['fire', 'frost', 'lightning', 'arcane', 'holy', 'nature', 'shadow', 'song', 'mind'];
+  const ELEMENTS = ['fire', 'cold', 'electric', 'holy', 'dark', 'poison', 'nature', 'arcane'];
   const L = {};
 
   // ---- ability classification ----
   L.typeLabel = A => !A ? '' : A.k === 'heal' ? 'Heal' : A.k === 'buff' ? 'Buff' : (A.tags || []).includes('spell') ? 'Spell' : 'Physical';
   L.isSpell = A => !!A && (A.tags || []).includes('spell');
-  L.elementOf = A => (A && A.tags || []).find(t => ELEMENTS.includes(t)) || null;
-  // Physical damage skills are built on the equipped weapon: damage = weapon strike x weaponMod + the skill's own p.
-  L.weaponSkill = A => !!A && A.k === 'dmg' && !A.isAttack && !L.isSpell(A) && !(A.petStrike && !A.p);
-  L.weaponMod = A => (A.wm !== undefined ? A.wm : ((LR().weaponModByCost || {})[A.c] !== undefined ? LR().weaponModByCost[A.c] : 1));
+  L.ELEMENTS = ELEMENTS;
+  const partsOf = A => (A && A.parts) || [];
+  L.hasPower = A => partsOf(A).length > 0;
+  // The element a skill is drawn and logged with: its first elemental part, else an element tag.
+  L.elementOf = A => { const p = partsOf(A).find(x => x.element); return p ? p.element : (A && A.tags || []).find(t => ELEMENTS.includes(t)) || null; };
+  L.usesWeapon = A => !!A && (!!A.isAttack || partsOf(A).some(p => p.weapon));
+  // A damage skill with a Weapon part (range, crit and weapon effects come from the equipped weapon). The basic Attack is not counted.
+  L.weaponSkill = A => !!A && A.k === 'dmg' && !A.isAttack && partsOf(A).some(p => p.weapon);
 
   // ---- weapons ----
   const WEAPON_DEFAULT_COST = () => LR().attackCost || 2;
   L.weaponOf = function (itemId) {
-    const R = LR(), it = itemId && G().gear[itemId];
+    const it = itemId && G().gear[itemId];
     if (it && it.weapon) return Object.assign({ id: itemId, name: it.name, item: it }, it.weapon);
     return null;
   };
   L.unarmed = () => Object.assign({ id: 'unarmed', family: 'fist', hands: 1 }, LR().unarmed);
   L.natural = () => Object.assign({ id: 'natural', family: 'natural', hands: 1 }, LR().natural);
-  // The weapon's strike value on a 2-AP footing (a 1-AP dagger counts double), used by weapon skills.
-  L.strike = w => w.p * (WEAPON_DEFAULT_COST() / (w.c || WEAPON_DEFAULT_COST()));
+  // The basic Attack's coefficient: by weapon family (axes by hands; they sit 5% above the sword and the greatsword).
+  L.attackK = function (w) {
+    const K = LR().attackK, key = w.family === 'axe' ? 'axe' + w.hands : w.family;
+    return K[key] !== undefined ? K[key] : K.sword;
+  };
+  L.attackParts = function (w) {
+    const k = L.attackK(w), part = (stat, n, el) => { const o = { stat, k: n, weapon: 1 }; if (el) o.element = el; return o; };
+    if (w.hybrid) return [part('physical', k / 2), part('magic', k / 2, w.element)]; // half Physical, half Magic (the wand and staff hybrids keep an element on the Magic half)
+    return [w.spell ? part('magic', k, w.element) : part('physical', k)];
+  };
   // Every weapon gets a registered Attack ability (atk_<id>) so the whole targeting / cost / log machinery just works.
   L.attackId = w => 'atk_' + w.id;
   L.registerAttacks = function () {
@@ -34,11 +48,34 @@
     for (const id of Object.keys(D.gear)) { const w = L.weaponOf(id); if (w) list.push(w); }
     list.push(L.unarmed(), L.natural());
     for (const w of list) {
-      const tags = ['damage', w.spell ? 'ranged' : (w.ranged ? 'ranged' : 'melee'), w.spell ? 'spell' : 'physical'];
-      if (w.element) tags.push(w.element);
-      ab[L.attackId(w)] = { n: 'Attack (' + (w.name || 'Weapon') + ')', c: w.c || WEAPON_DEFAULT_COST(), r: w.r || 1, k: 'dmg', p: w.p, ct: 0, isAttack: 1, wid: w.id, tags,
-        desc: (w.name || 'Weapon') + ' strike: ' + w.p + ' damage' + (w.r > 1 ? ', range ' + w.r : '') + (w.spell ? ' (' + (w.element || 'spell') + ', reduced by resistance)' : '') + '.' };
+      const parts = L.attackParts(w), tags = ['damage', w.spell || w.ranged ? 'ranged' : 'melee', 'weapon'];
+      for (const p of parts) { if (!tags.includes(p.stat)) tags.push(p.stat); if (p.element && !tags.includes(p.element)) tags.push(p.element); }
+      if (w.spell) tags.push('spell');
+      const how = parts.map(p => fmt(p.k) + ' x ' + L.statName(p.stat) + (p.element ? ' (' + L.cap(p.element) + ')' : '')).join(' + ');
+      ab[L.attackId(w)] = { n: 'Attack (' + (w.name || 'Weapon') + ')', c: w.c || WEAPON_DEFAULT_COST(), r: w.r || 1, k: 'dmg', parts, ct: 0, isAttack: 1, wid: w.id, tags,
+        desc: (w.name || 'Weapon') + ' strike: ' + how + (w.r > 1 ? ', range ' + w.r : '') + '.' };
     }
+    L.nameAbilities();
+  };
+  // parts are looked up per unit (monsters override some coefficients), so every ability carries its own id
+  L.nameAbilities = () => { const ab = G().abilities; for (const id in ab) ab[id].id = id; };
+  L.cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+  L.statName = s => s === 'magic' ? 'Magic' : 'Physical';
+  const fmt = n => String(Math.round(n * 100) / 100);
+  // The numbers on an item card, built from its data.
+  L.statLine = function (it) {
+    const r1 = n => String(Math.round(n * 10) / 10), p = [], s = it.statMods || {}, w = it.weapon;
+    let head = w ? (w.hands === 2 && !/^Two-handed/.test(it.flavour || '') ? 'Two-handed. ' : '') : it.weight ? { heavy: 'Heavy. ', medium: 'Medium. ', light: 'Light. ' }[it.weight] : it.guard ? 'Lets you Guard. ' : '';
+    if (it.paBonus) p.push('+' + r1(it.paBonus) + ' Physical'); if (it.maBonus) p.push('+' + r1(it.maBonus) + ' Magic');
+    if (w) { if (w.r > 1) p.push('range ' + w.r); if (w.c === 1) p.push('1 AP'); if (w.crit) p.push(w.crit + '% crit'); if (w.critFlank) p.push('+' + w.critFlank + '% crit from flank or stealth'); if (w.ignoreArmor) p.push('ignores ' + w.ignoreArmor + '% of armor'); }
+    if (it.armor) p.push('+' + it.armor + '% armor'); if (it.res) p.push('+' + it.res + '% Resist');
+    for (const e in it.elemRes || {}) p.push('+' + it.elemRes[e] + '% ' + L.cap(e) + ' Resist');
+    for (const e of it.immune || []) p.push('immune to ' + L.cap(e)); for (const e of it.absorb || []) p.push('absorbs ' + L.cap(e));
+    if (it.crit) p.push('+' + it.crit + '% crit chance');
+    if (s.hp) p.push((s.hp > 0 ? '+' : '') + s.hp + ' HP'); if (s.mana) p.push('+' + s.mana + ' mana'); if (s.manaRegen) p.push('+' + s.manaRegen + ' mana regeneration');
+    if (s.spd) p.push((s.spd > 0 ? '+' : '') + s.spd + ' Speed'); if (s.mv) p.push('+' + s.mv + ' move'); if (s.jump) p.push('+' + s.jump + ' jump');
+    if (it.costMods && it.costMods.guard) p.push('Guard costs ' + -it.costMods.guard + ' less');
+    return head + (p.length ? p.join(', ') + '.' : '');
   };
 
   // ---- equipment access ----
@@ -52,7 +89,13 @@
     const D = G(), c = D.classes[classId], it = D.gear[itemId];
     if (!c || !it) return false;
     const eq = c.equip || {}, un = L.unlocksOf([...(passiveIds || []), ...L.innateOf(classId)]);
-    if (it.slot === 'MainHand') return !!it.weapon && ((eq.weapons || []).includes(it.weapon.family) || un.weapons.includes(it.weapon.family));
+    if (it.slot === 'MainHand') {
+      if (!it.weapon) return false;
+      const f = it.weapon.family;
+      if (eq.only && !eq.only.includes(f)) return false;                              // Monk, Ascetic: fists or bare hands, whatever passives say
+      if (it.weapon.hands === 2 && (eq.oneHand || []).includes(f)) return false;      // Ranger, Scout: one-handed axes only
+      return (eq.weapons || []).includes(f) || un.weapons.includes(f);
+    }
     if (it.slot === 'OffHand') return (eq.offhand || []).includes(it.offType) || un.offhand.includes(it.offType);
     if (it.slot === 'Head' || it.slot === 'Body') return (eq.armor || []).includes(it.weight) || un.armor.includes(it.weight);
     return true;
@@ -78,12 +121,12 @@
   };
 
   // ---- a unit's derived loadout ----
-  // Returns { wpn, attackId, armor, res, elemRes, spellPow, healPow, crit, guard, stat{hp,spd,mv,jump,castHaste}, cost{}, power{}, manaMax, manaRegen, sources[] }
+  // Returns { pa, ma, wpn, attackId, armor, res, elemRes, immune[], absorb[], shield, coefs{}, crit, guard, stat{hp,spd,mv,jump,castHaste}, cost{}, power{}, manaMax, manaRegen, sources[] }
   // `sources` are the passive/gear objects (for trigger normalisation by the caller).
   L.derive = function (classId, gear, passiveIds, raceId) {
     const D = G(), cls = D.classes[classId] || {}, gearIds = L.cleanGear(classId, gear || {}, passiveIds);
     const innate = L.innateOf(classId), pas = [...innate.filter(id => !(passiveIds || []).includes(id)), ...(passiveIds || [])];
-    const sources = [], d = { stat: { hp: 0, spd: 0, mv: 0, jump: 0, castHaste: 0 }, cost: {}, power: {}, armor: 0, res: 0, bloodiedArmor: 0, bloodiedRes: 0, painPower: 0, elemRes: {}, spellPow: 0, healPow: 0, crit: 0, guard: false, gear: gearIds, passives: pas };
+    const sources = [], d = { stat: { hp: 0, spd: 0, mv: 0, jump: 0, castHaste: 0 }, cost: {}, power: {}, armor: 0, res: 0, bloodiedArmor: 0, bloodiedRes: 0, painPower: 0, elemRes: {}, immune: [], absorb: [], pa: cls.pa || 0, ma: cls.ma || 0, coefs: {}, crit: 0, guard: false, gear: gearIds, passives: pas };
     let mana = 0, regen = 0;
     const take = (src, id, kind) => {
       if (!src) return;
@@ -91,7 +134,8 @@
       for (const k in src.statMods || {}) { if (k === 'mana') mana += src.statMods[k]; else if (k === 'manaRegen') regen += src.statMods[k]; else d.stat[k] = (d.stat[k] || 0) + src.statMods[k]; }
       for (const k in src.costMods || {}) d.cost[k] = (d.cost[k] || 0) + src.costMods[k];
       for (const k in src.powerMods || {}) d.power[k] = (d.power[k] || 0) + src.powerMods[k];
-      d.armor += src.armor || 0; d.res += src.res || 0; d.bloodiedArmor += src.bloodiedArmor || 0; d.bloodiedRes += src.bloodiedRes || 0; d.painPower += src.painPower || 0; d.spellPow += src.spellPow || 0; d.healPow += src.healPow || 0; d.crit += src.crit || 0;
+      d.armor += src.armor || 0; d.res += src.res || 0; d.bloodiedArmor += src.bloodiedArmor || 0; d.bloodiedRes += src.bloodiedRes || 0; d.painPower += src.painPower || 0; d.pa += src.paBonus || 0; d.ma += src.maBonus || 0; d.crit += src.crit || 0;
+      for (const k of ['immune', 'absorb']) for (const e of src[k] || []) if (!d[k].includes(e)) d[k].push(e);
       for (const k in src.elemRes || {}) d.elemRes[k] = (d.elemRes[k] || 0) + src.elemRes[k];
       if (src.guard) d.guard = true;
     };
@@ -100,10 +144,17 @@
     const rc = raceId && D.races && D.races[raceId]; // race traits (data/races.js): flat stat mods, armor, ranged damage reduction, push immunity
     d.rangedReduce = 0; d.pushImmune = false;
     const ct = cls.traits; // creature traits (monsters): flat armor/res, elemental weaknesses (negative elemRes), ranged reduction, push immunity
-    if (ct) { d.armor += ct.armor || 0; d.res += ct.res || 0; for (const k in ct.elemRes || {}) d.elemRes[k] = (d.elemRes[k] || 0) + ct.elemRes[k]; for (const k in ct.statMods || {}) d.stat[k] = (d.stat[k] || 0) + ct.statMods[k]; d.rangedReduce = ct.rangedReduce || 0; d.pushImmune = !!ct.pushImmune; d.apBonus = ct.ap || 0; for (const k in ct.powerMods || {}) d.power[k] = (d.power[k] || 0) + ct.powerMods[k]; }
+    if (ct) { d.armor += ct.armor || 0; d.res += ct.res || 0; for (const k in ct.elemRes || {}) d.elemRes[k] = (d.elemRes[k] || 0) + ct.elemRes[k]; for (const k in ct.statMods || {}) d.stat[k] = (d.stat[k] || 0) + ct.statMods[k]; d.rangedReduce = ct.rangedReduce || 0; d.pushImmune = !!ct.pushImmune; d.apBonus = ct.ap || 0; for (const k in ct.powerMods || {}) d.power[k] = (d.power[k] || 0) + ct.powerMods[k]; Object.assign(d.coefs, ct.k || {}); for (const k of ['immune', 'absorb']) for (const e of ct[k] || []) if (!d[k].includes(e)) d[k].push(e); }
     if (rc) { for (const k in rc.statMods || {}) d.stat[k] = (d.stat[k] || 0) + rc.statMods[k]; d.armor += rc.armor || 0; d.rangedReduce = rc.rangedReduce || 0; d.pushImmune = !!rc.pushImmune; }
     const w = gearIds.MainHand ? L.weaponOf(gearIds.MainHand) : (cls.selectable === false ? L.natural() : L.unarmed());
     d.wpn = w; d.attackId = L.attackId(w);
+    // a class (or creature) hits with its own Attack coefficient while it holds its starting weapon family (classes.js attackK)
+    if (cls.attackK && !w.hybrid) {
+      const dg = cls.gear && cls.gear.MainHand, dw = dg ? L.weaponOf(dg) : (cls.selectable === false ? L.natural() : L.unarmed());
+      if (dw && dw.family === w.family && (w.family !== 'axe' || dw.hands === w.hands) && d.coefs.attack === undefined) d.coefs.attack = cls.attackK;
+    }
+    d.shield = !!(gearIds.OffHand && D.gear[gearIds.OffHand].offType === 'shield');
+    d.pa = Math.round(d.pa * 1000) / 1000; d.ma = Math.round(d.ma * 1000) / 1000;
     const cap = LR().mitigationCap;
     d.armor = Math.min(cap, d.armor); d.res = Math.min(cap, d.res);
     const pool = (LR().mana.pools[cls.arch] || LR().mana.pools.martial);
@@ -112,55 +163,49 @@
     return d;
   };
 
-  // ---- damage ----
+  // ---- power from parts ----
+  // The coefficient of one part for this unit: a monster may override the first part of a shared skill (classes.js traits.k; the natural Attack is 'attack').
+  const coefOf = (u, A, p, i) => { const c = u && (u.coefs || (u.mods && u.mods.coefs)); if (c && i === 0) { const key = A.isAttack ? 'attack' : A.id; if (c[key] !== undefined) return c[key]; } return p.k; };
+  L.partValues = (u, A) => partsOf(A).map((p, i) => { const k = coefOf(u, A, p, i), stat = (p.stat === 'magic' ? u.ma : u.pa) || 0; return { part: p, k, stat, v: k * stat }; });
+  L.base = (u, A) => u && A ? L.partValues(u, A).reduce((s, x) => s + x.v, 0) : 0;
   // Flat power a unit adds to this ability (passives and gear powerMods; 'unarmed' applies to fist attacks).
   L.powerBonus = function (u, A, aid) {
     let b = 0; const meleeR = G().combatRules.targeting.meleeRange, pm = u.mods ? u.mods.power : u.powerMods || {};
     for (const k in pm) {
       if (k === aid || k === '*' || (k === 'melee' && A.r <= meleeR) || (k === 'ranged' && A.r > meleeR)) b += pm[k];
-      else if (k === 'unarmed' && u.wpn && u.wpn.family === 'fist' && (A.isAttack || L.weaponSkill(A))) b += pm[k];
+      else if (k === 'unarmed' && u.wpn && u.wpn.family === 'fist' && L.usesWeapon(A)) b += pm[k];
     }
     return b;
   };
-  // The weapon's contribution to a physical skill (not to the Attack itself, whose p is already the weapon).
-  L.weaponPart = (u, A) => (L.weaponSkill(A) && u.wpn) ? L.strike(u.wpn) * L.weaponMod(A) : 0;
-  // Spells, heals and wards also build on the equipped weapon: a share of its strike (combatRules.loadout.spellWeaponShare, default 30%),
-  // scaled by the skill's cost like a weapon skill. Wards are any buff that grants a shield, spell or physical.
-  L.castPart = function (u, A) {
-    if (!A || !u || !u.wpn) return 0;
-    const spellDmg = A.k === 'dmg' && !A.isAttack && L.isSpell(A), heal = A.k === 'heal', ward = (A.k === 'buff' || A.k === 'self') && !!(A.fx && A.fx.shield);
-    if (!(spellDmg || heal || ward)) return 0;
-    const share = LR().spellWeaponShare !== undefined ? LR().spellWeaponShare : 0.3;
-    return share * L.strike(u.wpn) * L.weaponMod(A);
-  };
-  // The shield an ability grants once the weapon share is added (wards only).
-  // Shields (buff or self skills): base + weapon share (+ armor for physical shields), then x spell power for spell wards.
+  // The AP-cost bonus (combatRules.loadout.costCurve): damage skills use the dmg row, heals and shields the heal row. 1-AP skills and the basic Attack get none.
+  L.costScale = (A) => { if (!A || A.isAttack || !(A.c >= 2)) return 1; const cc = LR().costCurve || {}, row = A.k === 'dmg' ? cc.dmg : (A.k === 'heal' || ((A.k === 'buff' || A.k === 'self') && A.fx && A.fx.shield)) ? cc.heal : null; const cb = LR().cooldownBonus, cdb = (row && cb && A.c >= cb.minCost && A.cd) ? 1 + cb.perTurn * Math.min(cb.maxTurns, A.cd) : 1; return ((row && row[Math.min(4, A.c)]) || 1) * cdb; };
+  // The shield an ability grants (wards: a buff or self skill with a shield). Parts, plus armor for physical wards, then the AP-cost bonus.
   L.wardParts = (u, A) => {
     if (!A || !(A.k === 'buff' || A.k === 'self') || !A.fx || !A.fx.shield || !u) return null;
-    const base = A.fx.shield, wp = L.castPart(u, A), spell = L.isSpell(A), sc = LR().wardArmorScale !== undefined ? LR().wardArmorScale : 0.2;
-    const ar = spell ? 0 : (u.armor || 0) * sc, pot = (spell ? 1 + (u.spellPow || 0) / 100 : 1) * L.costScale(A), total = Math.round((base + wp + ar) * pot);
-    return { base, weapon: wp, armor: ar, pot, total };
+    const parts = L.partValues(u, A), physical = parts.length && parts.every(x => x.part.stat === 'physical');
+    const base = parts.length ? parts.reduce((s, x) => s + x.v, 0) : A.fx.shield, sc = LR().wardArmorScale !== undefined ? LR().wardArmorScale : 0.2;
+    const ar = physical ? (u.armor || 0) * sc : 0, pot = L.costScale(A), total = Math.round((base + ar) * pot);
+    return { base, parts, armor: ar, pot, total };
   };
-  L.wardBonus = (u, A) => { const w = L.wardParts(u, A); return w ? w.total - w.base : 0; };
-  L.wardFx = (u, A) => { const w = L.wardParts(u, A); return w && w.total !== w.base ? Object.assign({}, A.fx, { shield: w.total }) : (A && A.fx); };
+  L.wardBonus = (u, A) => { const w = L.wardParts(u, A); return w ? w.total - A.fx.shield : 0; };
+  L.wardFx = (u, A) => { const w = L.wardParts(u, A); return w && w.total !== A.fx.shield ? Object.assign({}, A.fx, { shield: w.total }) : (A && A.fx); };
 
   // ---- skill card numbers ----
-  // Calculated output of a skill for a unit (armor and resistance of the target are not known, so they are left out).
-  // u = anything with { wpn, spellPow, healPow, mods:{power} | powerMods, lvPow }. Returns { kind, total, parts:[[label,n]], mults:[[label,x]], notes:[...], dots:[...] } or null for skills with no number.
+  // Calculated output of a skill for a unit (armor and Resist of the target are not known, so they are left out).
+  // u = anything with { pa, ma, wpn, armor, mods:{power} | powerMods, lvPow }. Returns { kind, total, parts:[[label,n]], mults:[[label,x]], notes:[...], dots:[...] } or null for skills with no number.
+  const partRows = (u, A) => L.partValues(u, A).map(x => [fmt(x.k) + ' x ' + L.statName(x.part.stat) + ' ' + Math.round(x.stat * 10) / 10 + (x.part.element ? ' ' + L.cap(x.part.element) : ''), Math.round(x.v * 10) / 10]);
   L.skillCalc = function (u, A, id) {
     if (!A || !u) return null;
     const lv = u.lvPow && u.lvPow > 1 ? u.lvPow : 1, out = { kind: null, total: 0, parts: [], mults: [], notes: [], dots: [] };
-    const R = G().combatRules, rnd = x => Math.round(x * 10) / 10;
+    const R = G().combatRules, base = L.base(u, A), cs = L.costScale(A);
     const dotOf = fx => { for (const k of ['poison', 'bleed', 'burn']) { const v = fx && fx[k]; if (Array.isArray(v)) { const per = L.dotPer(A, v[1], k); out.dots.push({ status: k, per, turns: v[0], total: v[0] * per }); } } };
-    if (A.k === 'dmg' && (A.p || L.weaponSkill(A) || A.isAttack)) {
+    const scaleNote = () => { if (cs !== 1) out.mults.push(['big-skill bonus', cs]); if (lv !== 1) out.mults.push(['level', lv]); };
+    if (A.k === 'dmg' && L.hasPower(A)) {
       out.kind = 'dmg';
-      const wp = L.weaponPart(u, A), cp = (A.p > 0) ? L.castPart(u, A) : 0, pb = L.powerBonus(u, A, id), pot = L.potency(u, A);
-      if (A.isAttack) out.parts.push(['Weapon', A.p]); else { if (A.p) out.parts.push(['Skill', A.p]); if (wp) out.parts.push(['Weapon', rnd(wp)]); if (cp) out.parts.push(['Spell share of weapon', rnd(cp)]); }
-      if (pb) out.parts.push(['Gear and passives', pb]);
-      const raw = (A.p || 0) + wp + cp, p0 = Math.max(1, Math.round((raw + pb) * pot));
-      { const cs = L.costScale(A), pw = pot / cs; if (Math.abs(pw - 1) > 1e-9) out.mults.push([L.isSpell(A) ? 'spell power' : 'power', +pw.toFixed(2)]); if (cs !== 1) out.mults.push(['big-skill bonus', cs]); }
-      if (lv !== 1) out.mults.push(['level', lv]);
-      out.total = Math.round(p0 * lv);
+      const pb = L.powerBonus(u, A, id);
+      out.parts = partRows(u, A); if (pb) out.parts.push(['gear and passives', pb]);
+      scaleNote();
+      out.total = Math.round(Math.max(1, Math.round((base + pb) * cs)) * lv);
       if (A.flank) out.notes.push('Flanking x' + R.damage.flankMultiplier + ', from stealth x' + R.damage.ambushMultiplier);
       if (A.echo && A.echo.p) out.notes.push('+' + A.echo.p + ' if you used another skill this turn');
       if (A.bloodied && A.bloodied.p) out.notes.push('+' + A.bloodied.p + ' while Bloodied');
@@ -176,35 +221,31 @@
       if (A.spendVerse) out.notes.push('+' + A.spendVerse.per + ' per banked verse (spends them)');
       if (A.perDistinct) out.notes.push('+' + A.perDistinct.per + ' per other skill used this turn');
       if (A.bonusFromOwnShield) out.notes.push('+1 per ' + A.bonusFromOwnShield + ' of your shield');
-      if (A.area === 'chain') { const C = R.areaShapes && R.areaShapes.chain; if (C) out.notes.push('Chains to ' + C.extraTargets + ' more for ' + C.extraPower + ' power each'); }
+      if (A.area === 'chain') { const C = R.areaShapes && R.areaShapes.chain; if (C) out.notes.push('Chains to ' + C.extraTargets + ' more for ' + Math.round((A.chainShare || 1) * 100) + '% power each'); }
       else if (A.area) out.notes.push('Each target in the area takes this');
       if (A.ignore) out.notes.push('Ignores shield and Guard');
       dotOf(A.fx);
-    } else if (A.k === 'heal' && (A.p || L.castPart(u, A))) {
-      out.kind = 'heal';
-      const cp = L.castPart(u, A), pot = L.potency(u, A);
-      if (A.p) out.parts.push(['Skill', A.p]); if (cp) out.parts.push(['Spell share of weapon', rnd(cp)]);
-      { const cs = L.costScale(A), pw = pot / cs; if (Math.abs(pw - 1) > 1e-9) out.mults.push(['heal power', +pw.toFixed(2)]); if (cs !== 1) out.mults.push(['big-skill bonus', cs]); }
-      if (lv !== 1) out.mults.push(['level', lv]);
-      out.total = Math.round(Math.round(((A.p || 0) + cp) * pot) * lv);
+    } else if (A.k === 'heal' && L.hasPower(A)) {
+      out.kind = 'heal'; out.parts = partRows(u, A); scaleNote();
+      out.total = Math.round(Math.round(base * cs) * lv);
       if (A.lowHpBonus) out.notes.push('+' + A.lowHpBonus.p + ' on a target below ' + Math.round(A.lowHpBonus.pct * 100) + '% HP');
       if (A.consumeShield) out.notes.push('Spends up to ' + A.consumeShield + ' of your shield to heal that much more');
       if (A.area) out.notes.push('Each ally in the area is healed');
       if (A.fx && Array.isArray(A.fx.regen)) { const per = L.dotPer(A, A.fx.regen[1], 'regen'); out.dots.push({ status: 'regen', per, turns: A.fx.regen[0], total: A.fx.regen[0] * per }); }
     } else if ((A.k === 'buff' || A.k === 'self') && A.fx && A.fx.shield) {
       out.kind = 'shield';
-      const w = L.wardParts(u, A) || { base: A.fx.shield, weapon: 0, armor: 0, pot: 1, total: A.fx.shield };
-      out.parts.push(['Skill', w.base]); if (Math.round(w.weapon)) out.parts.push(['Weapon share', Math.round(w.weapon)]); if (Math.round(w.armor)) out.parts.push(['Armor', Math.round(w.armor)]);
-      { const cs = L.costScale(A), pw = w.pot / cs; if (Math.abs(pw - 1) > 1e-9) out.mults.push(['spell power', +pw.toFixed(2)]); if (cs !== 1) out.mults.push(['big-skill bonus', cs]); }
+      const w = L.wardParts(u, A);
+      out.parts = w.parts.length ? partRows(u, A) : [['Skill', A.fx.shield]]; if (Math.round(w.armor)) out.parts.push(['armor', Math.round(w.armor * 10) / 10]);
+      if (w.pot !== 1) out.mults.push(['big-skill bonus', w.pot]);
       out.total = w.total;
       if (A.shieldCap) out.notes.push('Tops your shield up to at most ' + (A.shieldCap + L.wardBonus(u, A)));
       if (A.area) out.notes.push('Each ally in the area gains it');
       if (A.fx && Array.isArray(A.fx.regen)) { const per = L.dotPer(A, A.fx.regen[1], 'regen'); out.dots.push({ status: 'regen', per, turns: A.fx.regen[0], total: A.fx.regen[0] * per }); }
     } else if ((A.k === 'buff' || A.k === 'self') && A.fx && Array.isArray(A.fx.regen)) {
       out.kind = 'regen'; out.dots.push({ status: 'regen', per: A.fx.regen[1], turns: A.fx.regen[0], total: A.fx.regen[0] * A.fx.regen[1] });
-    } else if (A.k === 'trap' && (A.p || A.fx)) {
-      out.kind = 'dmg'; out.total = A.p || 0; out.parts.push(['Trap', A.p || 0]); dotOf(A.fx);
-      if (!A.p) return out.dots.length ? out : null;
+    } else if (A.k === 'trap' && (L.hasPower(A) || A.fx)) {
+      out.kind = 'dmg'; out.total = Math.round(base); out.parts = partRows(u, A); dotOf(A.fx);
+      if (!L.hasPower(A)) return out.dots.length ? out : null;
     } else if (A.fx) { dotOf(A.fx); if (out.dots.length) out.kind = 'dot'; else return null; }
     else return null;
     return out;
@@ -216,44 +257,74 @@
     let head = c.kind === 'regen' || c.kind === 'dot' ? '' : c.total + ' ' + word;
     const dots = c.dots.map(d => (d.status === 'regen' ? d.per + ' HP/turn for ' : d.per + ' ' + d.status + '/turn for ') + d.turns + (d.turns === 1 ? ' turn' : ' turns') + ' (' + d.total + ' total)');
     if (dots.length) head += (head ? ', plus ' : '') + dots.join(', ');
-    const bits = c.parts.map(p => p[0].toLowerCase() + ' ' + p[1]);
-    const detail = c.parts.length > 1 || c.mults.length ? bits.join(' + ') + c.mults.map(m => ', x' + (Math.round(m[1] * 100) / 100) + ' ' + m[0]).join('') : '';
+    const bits = c.parts.map(p => p[0] + ' = ' + p[1]);
+    const detail = bits.join(' + ') + c.mults.map(m => ', x' + (Math.round(m[1] * 100) / 100) + ' ' + m[0]).join('');
     return { head: head, detail: detail, extra: c.notes };
   };
 
-  // Spell damage and heal scaling (percent).
-  // The AP-cost bonus (combatRules.loadout.costCurve): damage skills use the dmg row, heals and shields the heal row. 1-AP skills and the basic Attack get none.
-  L.costScale = (A) => { if (!A || A.isAttack || !(A.c >= 2)) return 1; const cc = LR().costCurve || {}, row = A.k === 'dmg' ? cc.dmg : (A.k === 'heal' || ((A.k === 'buff' || A.k === 'self') && A.fx && A.fx.shield)) ? cc.heal : null; const cb = LR().cooldownBonus, cdb = (row && cb && A.c >= cb.minCost && A.cd) ? 1 + cb.perTurn * Math.min(cb.maxTurns, A.cd) : 1; return ((row && row[Math.min(4, A.c)]) || 1) * cdb; };
-  L.potency = (u, A) => (A.k === 'heal' ? 1 + (u.healPow || 0) / 100 : (L.isSpell(A) && A.k === 'dmg') ? 1 + (u.spellPow || 0) / 100 : 1) * L.costScale(A);
-  // Percentage armor (physical) or resistance (spells); blunt weapons shave armor first. Pierce skills skip it.
-  L.mitigationPct = function (att, tgt, A) {
-    if (!A || A.ignore) return 0;
-    const rr = (tgt.rangedReduce && (A.tags || []).includes('ranged')) ? tgt.rangedReduce : 0; // Wood Elf: less damage from ranged attacks
-    const base = L.mitigationBase(att, tgt, A);
-    return rr ? 100 - (100 - base) * (1 - rr / 100) : base;
-  };
-  // Blood Knight: extra armor / resistance (percent points) while at or below the bloodied HP threshold (passive fields bloodiedArmor, bloodiedRes).
+  // ---- defence ----
+  // Blood Knight: extra armor / Resist (percent points) while at or below the bloodied HP threshold (passive fields bloodiedArmor, bloodiedRes).
   L.bloodiedDef = function (tgt, kind) {
     const v = kind === 'res' ? tgt.bldRes : tgt.bldArmor;
     return (v && tgt.hp <= tgt.max * G().combatRules.resourceCosts.bloodiedThreshold) ? v : 0;
   };
-  L.mitigationBase = function (att, tgt, A) {
-    if (L.isSpell(A)) { let rb = 0; const S2 = G().combatRules.statuses || {}; if (tgt.st) for (const k in S2) if (S2[k].resBonus && tgt.st[k] > 0) rb += S2[k].resBonus; return Math.max(-50, Math.min(LR().mitigationCap, (tgt.res || 0) + L.bloodiedDef(tgt, 'res') + rb + ((tgt.elemRes || {})[L.elementOf(A)] || 0))); }   // Warded
-    const ig = (att && att.wpn && (A.isAttack || L.weaponSkill(A))) ? (att.wpn.ignoreArmor || 0) : 0;
-    let ar = (tgt.armor || 0) + L.bloodiedDef(tgt, 'armor'); const SS = G().combatRules.statuses || {}; if (tgt.st) for (const k in SS) if (SS[k].armorBonus && tgt.st[k] > 0) ar += SS[k].armorBonus * L.stacks(tgt, k);   // Stand Fast, Exposed (negative, per stack) and the like
+  // Resist against one element (null = untyped magic, general Resist only): general Resist, Warded, the element's bonus, the element's resist statuses. -50 to 60.
+  L.resistPct = function (tgt, element) {
+    let r = (tgt.res || 0) + L.bloodiedDef(tgt, 'res'); const S = SSR();
+    if (tgt.st) for (const k in S) {
+      if (S[k].resBonus && tgt.st[k] > 0) r += S[k].resBonus;
+      if (element && S[k].resElement === element && tgt.st[k] > 0) r += S[k].resPerStack * L.stacks(tgt, k);
+    }
+    if (element) r += (tgt.elemRes || {})[element] || 0;
+    return Math.max(LR().resistFloor, Math.min(LR().mitigationCap, r));
+  };
+  // Armor against a physical part; blunt weapons shave armor first on Weapon parts.
+  L.armorPct = function (att, tgt, weaponPart) {
+    const ig = (weaponPart && att && att.wpn) ? (att.wpn.ignoreArmor || 0) : 0;
+    let ar = (tgt.armor || 0) + L.bloodiedDef(tgt, 'armor'); const S = SSR(); if (tgt.st) for (const k in S) if (S[k].armorBonus && tgt.st[k] > 0) ar += S[k].armorBonus * L.stacks(tgt, k);   // Stand Fast, Exposed (negative, per stack) and the like
     ar = Math.max(0, ar);
     return Math.min(LR().mitigationCap, ar * (1 - ig / 100));
   };
-  L.mitigate = function (dmg, att, tgt, A) {
-    if (dmg <= 0) return dmg;
-    const pct = L.mitigationPct(att, tgt, A);
-    return pct > 0 ? Math.max(LR().minHit, Math.round(dmg * (1 - pct / 100))) : pct < 0 ? Math.round(dmg * (1 - pct / 100)) : dmg;
+  // Percent one part loses against this target. 100 = immune; 200 = absorbed (the part heals instead).
+  L.partPct = function (att, tgt, p) {
+    if (p.element) {
+      if ((tgt.absorb || []).includes(p.element)) return 200;
+      if ((tgt.immune || []).includes(p.element)) return 100;
+      return L.resistPct(tgt, p.element);
+    }
+    return p.stat === 'magic' ? L.resistPct(tgt, null) : L.armorPct(att, tgt, !!p.weapon);
   };
+  // Each part meets its own defence: the skill's percentage is the parts' percentages weighted by what each part contributes.
+  L.mitigationBase = function (att, tgt, A) {
+    if (!L.hasPower(A)) return L.armorPct(att, tgt, false); // flat physical damage (traps, pet bites)
+    let vals = att ? L.partValues(att, A) : [], sum = vals.reduce((s, x) => s + x.v, 0);
+    if (!(sum > 0)) { vals = partsOf(A).map(p => ({ part: p, v: p.k })); sum = vals.reduce((s, x) => s + x.v, 0); }
+    return sum > 0 ? vals.reduce((s, x) => s + x.v * L.partPct(att, tgt, x.part), 0) / sum : 0;
+  };
+  // Armor or Resist cut for this hit. Pierce skills skip it.
+  L.mitigationPct = function (att, tgt, A) {
+    if (!A || A.ignore) return 0;
+    const rr = (tgt.rangedReduce && (A.tags || []).includes('ranged')) ? tgt.rangedReduce : 0; // Wood Elf: less damage from ranged attacks
+    const base = L.mitigationBase(att, tgt, A);
+    return rr && base < 100 ? 100 - (100 - base) * (1 - rr / 100) : base;
+  };
+  // Damage after a defence percentage: below zero means the target absorbs it and heals.
+  L.applyPct = (dmg, pct) => {
+    if (dmg <= 0 || !pct) return dmg;
+    const out = Math.round(dmg * (1 - pct / 100));
+    return pct > 0 && pct < 100 ? Math.max(LR().minHit, out) : out;
+  };
+  L.mitigate = (dmg, att, tgt, A) => L.applyPct(dmg, L.mitigationPct(att, tgt, A));
+  // The word the log uses for a skill's defence.
+  L.defLabel = A => { const ps = partsOf(A); const res = ps.filter(p => p.element || p.stat === 'magic').length; return !res ? 'Armor' : res === ps.length ? 'Resist' : 'Armor and Resist'; };
+  // Damage over time is met by its element: Bleed by Armor, Poison and Burn by their Resist.
+  const DOT_PART = { bleed: { stat: 'physical' }, poison: { stat: 'magic', element: 'poison' }, burn: { stat: 'magic', element: 'fire' } };
+  L.dotDefence = (tgt, kind, amt) => { const p = DOT_PART[kind]; return p ? L.applyPct(amt, L.partPct(null, tgt, p)) : amt; };
   // Crit chance in percent for this hit (0 for non-damage). `flanked` = flank or ambush.
   L.critChance = function (att, A, flanked) {
     if (!att || !A || A.k !== 'dmg') return 0;
     const R = LR(); let c = att.crit || 0;
-    if (A.isAttack || L.weaponSkill(A)) { c += (att.wpn.crit || 0) + (flanked ? (att.wpn.critFlank || 0) : 0); }
+    if (L.usesWeapon(A)) { c += (att.wpn.crit || 0) + (flanked ? (att.wpn.critFlank || 0) : 0); }
     else c += R.baseSpellCrit;
     return Math.max(0, Math.min(R.critCap, c));
   };
@@ -261,8 +332,15 @@
 
   // ---- mana ----
   L.manaCost = A => (!A || A.isAttack) ? 0 : (A.m !== undefined ? A.m : (A.c || 0) * LR().mana.costPerAP);
-  // A weapon skill that needs a ranged weapon the unit does not hold (obvious cases only).
-  L.weaponBlocked = (u, A) => !!(L.weaponSkill(A) && (A.tags || []).includes('ranged') && !A.wn && u.wpn && !u.wpn.ranged);
+  // Why the unit's equipment does not allow this skill, or '' when it does. A skill's  needs: [families or 'shield']  is met by any one of them
+  // (bare hands count as 'fist'; creatures with natural weapons are exempt). Ranged weapon skills also need a ranged weapon (wn: 1 exempts).
+  const NEED_WORD = { fist: 'fist weapons or bare hands', shield: 'a shield', bow: 'a bow', crossbow: 'a crossbow' };
+  L.weaponBlocked = (u, A) => {
+    const w = u && u.wpn; if (!A || !w) return '';
+    if (A.needs && w.family !== 'natural' && !A.needs.some(n => n === 'shield' ? u.shield : w.family === n)) return 'Needs ' + A.needs.map(n => NEED_WORD[n] || 'a ' + n).join(' or ') + '.';
+    if (L.weaponSkill(A) && !L.isSpell(A) && (A.tags || []).includes('ranged') && !A.wn && !w.ranged) return 'Needs a ranged weapon.';
+    return '';
+  };
 
   // ---- levels ----
   const sumRates = (segs, lv) => { let prev = 1, add = 0; for (const [end, rate] of segs) { const top = Math.min(lv, end); if (top > prev) add += rate * (top - prev); prev = end; } return add; };

@@ -12,27 +12,9 @@
   const clone = o => JSON.parse(JSON.stringify(o));
   const U = D.uniques = {};
 
-  const bonus = it => {
-    const p = [], s = it.statMods || {};
-    if (it.armor) p.push('+' + it.armor + '% armor'); if (it.res) p.push('+' + it.res + '% resistance');
-    for (const e in it.elemRes || {}) p.push('+' + it.elemRes[e] + '% resistance to ' + e);
-    if (it.spellPow) p.push('+' + it.spellPow + '% spell power'); if (it.healPow) p.push('+' + it.healPow + '% heal power'); if (it.crit) p.push('+' + it.crit + '% crit chance');
-    if (s.hp) p.push((s.hp > 0 ? '+' : '') + s.hp + ' HP'); if (s.mana) p.push('+' + s.mana + ' mana'); if (s.manaRegen) p.push('+' + s.manaRegen + ' mana regeneration');
-    if (s.spd) p.push((s.spd > 0 ? '+' : '') + s.spd + ' Speed'); if (s.mv) p.push('+' + s.mv + ' move'); if (s.jump) p.push('+' + s.jump + ' jump');
-    return p.join(', ');
-  };
-  const stats = it => {
-    if (it.weapon) {
-      const w = it.weapon, p = ['Attack: ' + w.p + ' damage'];
-      if (w.r > 1) p.push('range ' + w.r); if (w.ignoreArmor) p.push('ignores ' + w.ignoreArmor + '% of armor'); if (w.c === 1) p.push('1 AP');
-      const b = bonus(it);
-      return (w.hands === 2 ? 'Two-handed. ' : '') + p.join(', ') + '.' + (b ? ' ' + b + '.' : '');
-    }
-    const w = it.weight ? { heavy: 'Heavy. ', medium: 'Medium. ', light: 'Light. ' }[it.weight] : (it.guard ? 'Lets you Guard. ' : '');
-    const b = bonus(it); return w + (b ? b + '.' : '');
-  };
+  const stats = it => (window.GAME_LOADOUT && window.GAME_LOADOUT.statLine) ? window.GAME_LOADOUT.statLine(it) : '';
 
-  // spec: { base, tier, name, lore, effect, add?: {armor,res,spellPow,healPow,crit,statMods,elemRes}, triggers? } or, for accessories, { acc: {slot data}, ... }
+  // spec: { base, tier, name, lore, effect, add?: {armor,res,paBonus,maBonus,crit,statMods,elemRes}, triggers? } or, for accessories, { acc: {slot data}, ... }
   function make(id, s) {
     let it;
     if (s.acc) it = Object.assign({ slot: 'Accessory' }, clone(s.acc));
@@ -40,7 +22,7 @@
       const src = s.tier === 1 ? G[s.base] : G['t' + s.tier + '_' + s.base];
       if (!src) throw new Error('uniques: no source item for ' + id + ' (' + s.base + ' tier ' + s.tier + ')');
       it = clone(src); delete it.base; delete it.tier; delete it.price;
-      for (const k of ['armor', 'res', 'spellPow', 'healPow', 'crit']) if (s.add && s.add[k]) it[k] = (it[k] || 0) + s.add[k];
+      for (const k of ['armor', 'res', 'paBonus', 'maBonus', 'crit']) if (s.add && s.add[k]) it[k] = (it[k] || 0) + s.add[k];
       if (s.add && s.add.statMods) { it.statMods = Object.assign({}, it.statMods); for (const k in s.add.statMods) it.statMods[k] = (it.statMods[k] || 0) + s.add.statMods[k]; }
       if (s.add && s.add.elemRes) { it.elemRes = Object.assign({}, it.elemRes); for (const k in s.add.elemRes) it.elemRes[k] = (it.elemRes[k] || 0) + s.add.elemRes[k]; }
     }
@@ -67,8 +49,8 @@
     acc: { statMods: { hp: 4 }, triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'self', status: 'regen', payload: [3, 2] }])] } });
   make('rimeheart', { base: 'staff_cold', tier: 3, name: 'Rimeheart',
     lore: 'The ice at its core has never melted, not even beside a forge.',
-    effect: 'A frost hit slows the target for a turn, once a turn.',
-    triggers: [T('onHit', { abilityTag: 'frost' }, 'oncePerTurn', [{ type: 'applyStatus', target: 'victim', status: 'slow', turns: 1 }])] });
+    effect: 'A cold hit slows the target for a turn, once a turn.',
+    triggers: [T('onHit', { abilityTag: 'cold' }, 'oncePerTurn', [{ type: 'applyStatus', target: 'victim', status: 'slow', turns: 1 }])] });
   make('bog_priests_censer', { base: 'holy_relic', tier: 3, name: "Bog-Priest's Censer",
     lore: 'The idol\'s priests burned something sweet in it. It still smells of reeds.',
     effect: 'A heal also clears one bad status from the target, once a turn.',

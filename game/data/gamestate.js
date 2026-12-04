@@ -168,7 +168,13 @@
       if (u.passives.length !== p0.length) fixes.push(u.name + ': removed invalid passives');
       const g0 = isObj(u.gear) ? u.gear : {};
       u.gear = LO().cleanGear(u.primary, g0, u.passives);
-      if (Object.keys(u.gear).length !== Object.keys(g0).filter(k => g0[k]).length) fixes.push(u.name + ': removed gear this class cannot use');
+      // Gear the class can no longer wear (rules changed, e.g. Monk and Ascetic may only wield fist weapons) goes back to the stash, never lost.
+      const off = Object.keys(g0).filter(sl => g0[sl] && u.gear[sl] !== g0[sl]);
+      if (off.length) {
+        const back = off.map(sl => g0[sl]).filter(id => D.gear && D.gear[id]);
+        for (const id of back) st.inventory.items[id] = (st.inventory.items[id] || 0) + 1;
+        fixes.push(u.name + ': removed gear this class cannot use' + (back.length ? ' (moved to the stash: ' + back.map(id => D.gear[id].name).join(', ') + ')' : ''));
+      }
       u.xp = int(u.xp, 0, 1e9); u.level = LO().levelForXp(u.xp);                      // level always follows total XP
       const jp0 = isObj(u.jp) ? u.jp : {}; u.jp = {};                                   // an old single number becomes an empty set of pools
       for (const c of Object.keys(jp0)) if (D.classes[c] && D.classes[c].selectable !== false) u.jp[c] = int(jp0[c], 0, 1e9);

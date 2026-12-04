@@ -23,6 +23,7 @@
     stone_toss: { proj: 'lob', color: '#b9a98a' },
     pocket_sand: { proj: 'lob', color: '#d9c28a', impact: 'puff' }
   };
+  const ALIAS = { cold: 'frost', electric: 'lightning', dark: 'shadow' }; // element tags that are drawn with art keyed by an older name
   const SPEED = [0, 0.6, 1]; // time scale by level: off, fast, normal
 
   let ctx = null, ov = null, g = null, list = [], raf = 0, lag = 0, shake = null, host = null, curEl = 'physical';
@@ -33,8 +34,8 @@
   const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
   function styleOf(id, A) {
-    const o = OVERRIDE[id] || {}, tags = A.tags || [];
-    let el = ORDER.find(t => tags.includes(t)) || 'physical';
+    const o = OVERRIDE[id] || {}, tags = (A.tags || []).map(t => ALIAS[t] || t);
+    let el = ORDER.find(t => tags.includes(t)) || (tags.includes('magic') && !tags.includes('physical') ? 'arcane' : 'physical');
     const col = o.color || ELEMENT[el];
     const ranged = tags.includes('ranged') || (A.r || 1) > 1, spell = tags.includes('spell');
     let proj = o.proj;

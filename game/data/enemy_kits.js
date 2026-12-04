@@ -8,6 +8,7 @@
      three signature skills, wherever they appear.
    - Gear: each enemy's gear tier is rolled once per fight (C.GEAR_RULES): mostly one behind the fight's band, some at it, some one ahead; leaders at or above it.
    - Each enemy knows 50-75% of its class's skills, picked at random.
+   - A secondary only offers skills the enemy's weapon or shield allows, and a class with none is not picked.
    - Secondary classes (from level 2): about 60% get one that fits their class, 25% none, 15% a completely random one; never a class still closed to enemies at this level. The secondary also has 50-75% of its skills.
    - Picks are made once per fight and kept, so the briefing and the battle match. Road fights keep them in the save. */
 (function () {
@@ -71,10 +72,13 @@
       opts = opts || {}; if (!sel(b.primary)) return null;
       const base = opts.cap === false ? b.primary : C.capClass(b.primary, lv), kit = { primary: opts.upgrade ? C.upgradeClass(base, lv) : base };
       kit.skills = b.skills ? b.skills.slice() : someOf(CL()[kit.primary].ab, kit.primary, lv);
+      // a secondary is only worth knowing for skills the enemy's weapon (or shield) allows (the skills' `needs`)
+      const held = kit.primary === b.primary && b.gear ? b.gear : LO.defaultGear(kit.primary), dv = LO.derive(kit.primary, LO.cleanGear(kit.primary, held, b.passives || []), b.passives || []);
+      const secPool = x => CL()[x].ab.filter(a => !CL()[kit.primary].ab.includes(a) && !LO.weaponBlocked(dv, D.abilities[a]));
       let sec = b.secondary && sel(b.secondary) && open(b.secondary, lv) ? b.secondary : null;
-      if (!sec && lv >= K.secondary.fromLevel) { const r = rnd(), all = Object.keys(CL()).filter(x => sel(x) && x !== kit.primary && open(x, lv));
-        if (r >= K.secondary.none) sec = r < K.secondary.none + K.secondary.fitting ? (pick(C.fittingClasses(kit.primary, lv)) || pick(all)) : pick(all); }
-      if (sec) { kit.secondary = sec; kit.secSkills = b.secSkills ? b.secSkills.slice() : someOf(CL()[sec].ab.filter(a => !CL()[kit.primary].ab.includes(a)), sec, lv); }
+      if (!sec && lv >= K.secondary.fromLevel) { const r = rnd(), good = x => secPool(x).length > 0, all = Object.keys(CL()).filter(x => sel(x) && x !== kit.primary && open(x, lv) && good(x));
+        if (r >= K.secondary.none) sec = r < K.secondary.none + K.secondary.fitting ? (pick(C.fittingClasses(kit.primary, lv).filter(good)) || pick(all)) : pick(all); }
+      if (sec) { kit.secondary = sec; kit.secSkills = b.secSkills ? b.secSkills.slice() : someOf(secPool(sec), sec, lv); }
       return kit;
     };
     // The story's named characters: a set class (whole kit) and a set secondary (three signature skills), the same every time.
