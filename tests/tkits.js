@@ -87,6 +87,13 @@ ok('the wall stands for two of the Bulwark\'s turns',r.n1===3&&r.n2===0,r);
 r=await run(async()=>{setup(['bulwark'],['warrior']);const [bw,f]=units;P(bw,3,3);P(f,4,3);const d=async(a,s)=>{f.hp=500;f.st.wither=0;bw.st.shield=s;await cast(bw,a,f);return 500-f.hp};return{r0:await d('rampart_strike',0),r12:await d('rampart_strike',12),c0:await d('crushing',0),c12:await d('crushing',12)}});
 ok('Rampart Strike and Crushing Blow grow with the shield held',r.r12>r.r0&&r.c12>r.c0,r);
 
+r=await run(async()=>{setup(['bulwark','bulwark'],['warrior']);const [a,b2,f]=units;P(a,3,3);P(b2,5,3);P(f,4,3);await cast(a,'hold',a);await cast(b2,'hold',b2);const hits=[];const old=resolveAct;window.resolveAct=(u,id,t,tl)=>{hits.push(units.indexOf(u));return old(u,id,t,tl)};turn(f);await moveTo(f,4,5);window.resolveAct=old;return hits});
+ok('leaving two units\' zones draws a blow from each',r.includes(0)&&r.includes(1)&&r.length===2,r);
+
+r=await run(()=>{const w=id=>LO.weaponOf(id),ins=Object.keys(GAME_DATA.gear).filter(id=>GAME_DATA.gear[id].weapon&&GAME_DATA.gear[id].weapon.family==='instrument');
+  return ins.map(id=>({id,hy:!!w(id).hybrid,p:LO.attackParts(w(id)).map(p=>p.stat+(p.element?':'+p.element:'')).join('+')}))});
+ok('instrument attacks are elementless Magic; only the Bladed Harp line splits half Physical',r.length>1&&r.every(x=>x.p===(x.id.includes('bladed_harp')?'physical+magic':'magic')),r);
+
 // ---- a whole fight run by the AI, to catch crashes ----
 await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
 await p.evaluate(()=>{const mk=id=>toBuild(id);Battle.start({playerBuilds:['bulwark','warlord','bard'].map(mk),enemyBuilds:['bulwark','warlord','bard'].map(mk),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
