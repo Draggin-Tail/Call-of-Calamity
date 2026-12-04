@@ -7,7 +7,7 @@ const w = require('./real_ld.js')(); const C = w.GAME_CAMPAIGN, D = w.GAME_DATA,
 const A = D.abilities.stone_toss;
 ok('Stone Toss is marked as needing no particular weapon', A.wn === 1);
 ok('a Squire with a sword is not blocked from Stone Toss', !LO.weaponBlocked({ wpn: { ranged: 0 } }, A));
-ok('a skill without the mark is still blocked with a melee weapon', LO.weaponBlocked({ wpn: { ranged: 0 } }, Object.assign({}, A, { wn: undefined })));
+ok('a skill without the mark is still blocked with a melee weapon', LO.weaponBlocked({ wpn: { ranged: 0 } }, Object.assign({}, A, { wn: undefined, parts: [{ stat: 'physical', k: 1, weapon: 1 }] })));
 
 // ---- the guided first fight ----
 const fresh = () => { const st = C.newGame({ race: 'human', name: 'T' }); st.world.rbNext = 1e9; st.world.flags.opening = 1; return st; };

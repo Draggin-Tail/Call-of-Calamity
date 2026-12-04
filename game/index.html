@@ -382,7 +382,7 @@ function mk(build,team,x,y){
   const prim=b.skills?J.ab.filter(a=>b.skills.includes(a)):J.ab;
   const lm=LO.levelMods(b.level||1),hp=Math.round((J.hp+stat.hp)*lm.hp);
   return{lvl:lm.level,lvPow:lm.power,job:b.primary,build:b,team,uid:b.id!==undefined?b.id:null,faction:b.faction||null,n:b.name||J.name+(dup?' '+(dup+1):''),g:J.g,hp,max:hp,spd:J.spd+stat.spd,mv:J.mv+stat.mv,jump:(J.jump||CR.height.defaultClimb)+stat.jump,
-    ab:[dv.attackId,...prim,...sec],secAbs:new Set(sec),mods,wpn:dv.wpn,attackId:dv.attackId,armor:dv.armor,bldArmor:dv.bloodiedArmor,bldRes:dv.bloodiedRes,rangedReduce:dv.rangedReduce,apBonus:dv.apBonus||0,pushImmune:dv.pushImmune,res:dv.res,elemRes:dv.elemRes,spellPow:dv.spellPow,healPow:dv.healPow,crit:dv.crit,canGuard:dv.guard,mana:dv.manaMax,manaMax:dv.manaMax,manaRegen:dv.manaRegen,x,y,meter:CR.turn.startingMeter,guard:false,charge:0,cd:{},st:newSt(),castHaste:stat.castHaste||0,painPower:(J.painPower||0)+(dv.painPower||0),quarry:null,metaNow:null,cast:null,hasMovedThisTurn:false,trig,tf:{},bf:{},armed:[],baseTeam:team,usedAb:new Set(),dead:false};
+    ab:[dv.attackId,...prim,...sec],secAbs:new Set(sec),mods,wpn:dv.wpn,attackId:dv.attackId,armor:dv.armor,bldArmor:dv.bloodiedArmor,bldRes:dv.bloodiedRes,rangedReduce:dv.rangedReduce,apBonus:dv.apBonus||0,pushImmune:dv.pushImmune,res:dv.res,elemRes:dv.elemRes,immune:dv.immune,absorb:dv.absorb,pa:dv.pa,ma:dv.ma,shield:dv.shield,coefs:dv.coefs,crit:dv.crit,canGuard:dv.guard,mana:dv.manaMax,manaMax:dv.manaMax,manaRegen:dv.manaRegen,x,y,meter:CR.turn.startingMeter,guard:false,charge:0,cd:{},st:newSt(),castHaste:stat.castHaste||0,painPower:(J.painPower||0)+(dv.painPower||0),quarry:null,metaNow:null,cast:null,hasMovedThisTurn:false,trig,tf:{},bf:{},armed:[],baseTeam:team,usedAb:new Set(),dead:false};
 }
 // Point costs and power after secondary penalty, passives and gear.
 const moveCost=u=>Math.max(BLD.minMoveCost,CR.turn.moveCost+(u.mods.cost.move||0));
@@ -391,8 +391,8 @@ const qcOn=(u,a)=>!!(u.st&&u.st.quickcast>0&&AB[a]&&AB[a].k!=='self'&&AB[a].k!==
 const cost=(u,a)=>AB[a].free?0:Math.max(BLD.minAbilityCost,AB[a].c+(u.secAbs.has(a)?BLD.secondaryCostPenalty:0)+(u.mods.cost[a]||0)-(qcOn(u,a)?1:0));
 function powerBonus(u,A,a){return LO.powerBonus(u,A,a)}
 const manaCost=(u,a)=>LO.manaCost(AB[a]);
-// Effective damage or heal of a skill for this unit: weapon strike + skill power + gear, then spell or heal power. (Crit and armor come later.)
-const effP=(u,A,a)=>{let p=(A.p||0)+(LO.weaponSkill(A)?LO.weaponPart(u,A):0)+LO.castPart(u,A);if(A.k==='dmg'&&p>0)p+=powerBonus(u,A,a);return Math.round(p*LO.potency(u,A))};
+// Effective damage or heal of a skill for this unit: its parts (coefficient x Physical or Magic) + gear, then the AP-cost bonus. (Crit and defence come later.)
+const effP=(u,A,a)=>{if(!LO.hasPower(A))return 0;let p=LO.base(u,A);if(A.k==='dmg')p+=powerBonus(u,A,a);return Math.round(p*LO.costScale(A))};
 let FLK=false; // the current hit is a flank or ambush (dagger crits)
 const loadoutText=u=>{const b=u.build,o=[JOBS[b.primary].name+(b.secondary?' / '+JOBS[b.secondary].name:'')];
   if(b.passives.length)o.push('Passives: '+b.passives.map(id=>PAS[id].name).join(', '));
@@ -474,16 +474,16 @@ function start(){
 }
 // ---- Predicted result of a single-target skill on one unit, with no side effects. Mirrors resolveAct + hurt: weapon + skill power, ability bonuses, flank / ambush,
 // level, Wither, Empowered, damage-taken statuses, crit, armor or resist, Guard and shields. Not counted: Intercept, Death Ward, reactions and other triggers.
-function predict(u,a,h,pOver){
+function predict(u,a,h,share){
   const A=AB[a];if(!A||!h)return null;
-  if(A.k==='heal'){let P=Math.round((A.p+LO.castPart(u,A))*LO.potency(u,A)*(u.lvPow||1));if(A.lowHpBonus&&h.hp<h.max*A.lowHpBonus.pct)P+=A.lowHpBonus.p;return{heal:Math.max(0,Math.min(P,h.max-h.hp)),raw:P}}
+  if(A.k==='heal'){let P=Math.round(LO.base(u,A)*LO.costScale(A)*(u.lvPow||1));if(A.lowHpBonus&&h.hp<h.max*A.lowHpBonus.pct)P+=A.lowHpBonus.p;return{heal:Math.max(0,Math.min(P,h.max-h.hp)),raw:P}}
   if(A.k!=='dmg')return null;
-  const D=CR.damage,amb=u.st.vanish>0,bld=!!A.bloodied&&u.hp<=u.max*CR.resourceCosts.bloodiedThreshold,p0=pOver!==undefined?pOver:(A.p||0),p00=p0+(LO.weaponSkill(A)?LO.weaponPart(u,A):0)+(p0>0?LO.castPart(u,A):0);
+  const D=CR.damage,amb=u.st.vanish>0,bld=!!A.bloodied&&u.hp<=u.max*CR.resourceCosts.bloodiedThreshold,p00=LO.base(u,A)*(share===undefined?1:share);
   if(!(p00>0))return null;
   const sF=FLK,sE=EXO;
   try{
     FLK=amb||flank(u,h);EXO=0;
-    let p=Math.max(1,Math.round((p00+powerBonus(u,A,a)+(bld&&A.bloodied.p||0)+abBonus(u,A,h,amb,A.spendCharge&&A.spendCharge.dmgPer?u.charge:0))*LO.potency(u,A)*abMult(A,h)));let fl='';
+    let p=Math.max(1,Math.round((p00+powerBonus(u,A,a)+(bld&&A.bloodied.p||0)+abBonus(u,A,h,amb,A.spendCharge&&A.spendCharge.dmgPer?u.charge:0))*LO.costScale(A)*abMult(A,h)));let fl='';
     if(A.flank){if(amb){p*=D.ambushMultiplier;fl='ambush'}else if(FLK){p=Math.ceil(p*D.flankMultiplier);fl='flank'}}
     const calc=crit=>{let d=p;
       if(u.lvPow&&u.lvPow>1)d=Math.round(d*u.lvPow);
@@ -491,11 +491,11 @@ function predict(u,a,h,pOver){
       if(u.st.empowered>0)d=Math.ceil(d*CR.statuses.empowered.damageDealtMultiplier);
       for(const k in CR.statuses){const D2=CR.statuses[k];if(D2.damageTakenMultiplier&&h.st[k]>0)d=Math.ceil(d*D2.damageTakenMultiplier)}
       if(crit)d=Math.ceil(d*LO.critMult());
-      const mp=LO.mitigationPct(u,h,A);if(mp>0)d=Math.max(CR.loadout.minHit,Math.round(d*(1-mp/100)));
+      d=LO.mitigate(d,u,h,A);if(d<0)return{d:0,sh:0,soak:-d};
       let sh=0;if(!A.ignore){if(h.guard)d=Math.ceil(d*D.guardMultiplier);sh=Math.min(h.st.shield,d);d-=sh}
-      return{d,sh}};
+      return{d,sh,soak:0}};
     const n=calc(false),c=calc(true);
-    return{dmg:n.d,crit:c.d,chance:Math.round(LO.critChance(u,A,FLK)||0),shield:n.sh,fl,ko:n.d>=h.hp,koCrit:c.d>=h.hp}
+    return{dmg:n.d,crit:c.d,chance:Math.round(LO.critChance(u,A,FLK)||0),shield:n.sh,fl:n.soak?'absorbed, heals '+n.soak:fl,ko:n.d>=h.hp,koCrit:c.d>=h.hp}
   }finally{FLK=sF;EXO=sE}
 }
 function predRows(tg,A){
@@ -526,9 +526,9 @@ function fxList(fx){ // statuses a skill applies, in words
 }
 function affected(A){ // units the pending skill will touch, each with the power it uses
   const pv=preview;if(!pv)return[];
-  if(pv.self&&A.k==='self')return[{h:active,p:A.p}];
-  if(pv.unit&&!PREV)return[{h:pv.unit,p:A.p}];
-  if(PREV){const C=A.area==='chain'?CR.areaShapes.chain:null,pr=pv.unit;return alive().filter(f=>PREV.hit.has(f.x+','+f.y)).sort((a,b)=>(a===pr?-1:b===pr?1:0)).map(f=>({h:f,p:C&&f!==pr?C.extraPower:A.p}))}
+  if(pv.self&&A.k==='self')return[{h:active,p:1}];
+  if(pv.unit&&!PREV)return[{h:pv.unit,p:1}];
+  if(PREV){const C=A.area==='chain',pr=pv.unit;return alive().filter(f=>PREV.hit.has(f.x+','+f.y)).sort((a,b)=>(a===pr?-1:b===pr?1:0)).map(f=>({h:f,p:C&&f!==pr?A.chainShare:1}))}
   return[];
 }
 function effRow(A,e){
@@ -643,7 +643,7 @@ function nextTurn(){
   for(const k of TICK){ // start of own turn: poison/bleed/burn hurt, regen heals
     const p=active.st[k];if(!p)continue;
     const prev=active.hp,nInst=LO.dotInsts(p).length;let tick=0;
-    if(CR.statuses[k].negative){tick=Math.min(prev,LO.dotInsts(p).reduce((s,i)=>s+i.d,0));active.hp=Math.max(0,prev-tick);if(window.FX&&tick>0)FX.num(active,tick,{dot:k});say(`${active.n} takes ${tick} ${k}`+(nInst>1?` (${nInst} stacks)`:''),{dup:1});EV({ev:'dot',tgt:active.n,tt:tm(active),status:k,amt:tick,left:p.n-1,hp0:prev,hp1:active.hp})}
+    if(CR.statuses[k].negative){tick=Math.min(prev,LO.dotInsts(p).reduce((s,i)=>s+LO.dotDefence(active,k,i.d),0));tick=Math.max(tick,prev-active.max);active.hp=Math.max(0,prev-tick);if(window.FX&&tick>0)FX.num(active,tick,{dot:k});say(tick<0?`${active.n} absorbs the ${k} (+${-tick})`:`${active.n} takes ${tick} ${k}`+(nInst>1?` (${nInst} stacks)`:''),{dup:1});EV({ev:'dot',tgt:active.n,tt:tm(active),status:k,amt:tick,left:p.n-1,hp0:prev,hp1:active.hp})}
     else{const want=Math.round(LO.dotInsts(p).reduce((s,i)=>s+i.d,0)*LO.healMult(active)),h=Math.min(want,active.max-active.hp);active.hp+=h;if(window.FX&&h>0)FX.num(active,h,{regen:1});say(`${active.n} regenerates ${h}`,{dup:1});EV({ev:'heal',src:active.n,st:tm(active),tgt:active.n,tt:tm(active),ab:k,amt:h,over:want-h,hp0:prev,hp1:active.hp})}
     if(LO.dotAdvance(p)){active.st[k]=null;EV({ev:'expire',tgt:active.n,tt:tm(active),status:k});fire('onStatusExpired',active,{status:k})}
     if(active.hp<=0){onDeath(active,null,k);break}
@@ -739,7 +739,7 @@ const blockReason=(u,a)=>{
   if(isBlocked(u,'ability'))return blocker(u,'ability')+'.';
   if(A.k==='move'&&isBlocked(u,'dash'))return blocker(u,'dash')+'.';
   if(manaCost(u,a)>u.mana)return 'Not enough mana ('+manaCost(u,a)+' needed, '+u.mana+' left).';
-  if(LO.weaponBlocked(u,A))return 'Needs a ranged weapon.';
+  {const wb=LO.weaponBlocked(u,A);if(wb)return wb}
   const k=stActive(u,D=>(D.blocks||[]).some(b=>b.startsWith('tag:')&&(A.tags||[]).includes(b.slice(4))));
   return k?CR.statuses[k].label+'.':'';
 };
@@ -833,7 +833,7 @@ const TA={
     for(const k of L){if(c>=n)break;if(CR.statuses[k]&&t.st[k]){t.st[k]=CR.statuses[k].tick?null:0;c++;say(`${t.n} loses ${k}`);if(window.FX)FX.text(t,'Dispelled','#cfd6dd')}}
   },
   detonateDots(o,t,mult,list){
-    let tot=0;for(const k of (list||['poison','bleed','burn']))if(t.st[k]){tot+=LO.dotTotal(t.st[k]);t.st[k]=null}
+    let tot=0;for(const k of (list||['poison','bleed','burn']))if(t.st[k]){tot+=Math.max(0,LO.dotDefence(t,k,LO.dotTotal(t.st[k])));t.st[k]=null}
     tot=Math.floor(tot*mult);if(tot>0){say(`${t.n}'s wounds detonate`);directLoss(t,tot,o);checkEnd()}
   },
   gainMeter(t,n){if(t===active)t.meterBank=(t.meterBank||0)+n;else t.meter+=n}, // the active unit's meter is reset when its turn ends, so bank it
@@ -886,7 +886,8 @@ function hurt(u,t,p,A,aid){
   if(u.quarry===t&&t.st.quarry>0){d=Math.ceil(d*CR.quarry.damageMultiplier);M.push('Quarry ×'+CR.quarry.damageMultiplier)} // Tracker's Quarry
   for(const k in CR.statuses){const D2=CR.statuses[k];if(D2.damageTakenMultiplier&&t.st[k]>0){d=Math.ceil(d*D2.damageTakenMultiplier);M.push((D2.label||k)+' ×'+D2.damageTakenMultiplier)}} // Marked, Steeled...
   if(A.k==='dmg'){const ch=LO.critChance(u,A,FLK);if(ch>0&&Math.random()*100<ch){d=Math.ceil(d*LO.critMult());M.push('Crit ×'+LO.critMult())}} // weapon and spell crits
-  {const mp=LO.mitigationPct(u,t,A);if(mp>0){d=Math.max(CR.loadout.minHit,Math.round(d*(1-mp/100)));M.push((LO.isSpell(A)?'Resist ':'Armor ')+Math.round(mp)+'%')}}
+  {const mp=LO.mitigationPct(u,t,A);if(mp){d=LO.applyPct(d,mp);M.push(LO.defLabel(A)+' '+Math.round(mp)+'%')}}
+  if(d<0){const g=Math.min(-d,t.max-t.hp),hp0=t.hp;t.hp+=g;say(`${t.n} absorbs ${A.n||'the hit'} (+${g})`);if(window.FX&&g>0)FX.num(t,g,{heal:1});EV({ev:'heal',src:u.n,st:tm(u),tgt:t.n,tt:tm(t),ab:aid||null,amt:g,over:-d-g,hp0,hp1:t.hp});return 0} // absorb: the hit heals
   if(d>0){const ft=LO.flatTaken(t);if(ft){d+=ft;M.push('Judged +'+ft)}} // Judged: +2 holy damage, ignores armor
   if(!A.ignore){if(t.guard){d=Math.ceil(d*D.guardMultiplier);M.push('Guard ×'+D.guardMultiplier)}const pre0=d,ab=Math.min(t.st.shield,d);t.st.shield-=ab;d-=ab;SHD=ab}
   const PRE=d+SHD;
@@ -1033,7 +1034,7 @@ function resolveAct(u,a,t,tile){
   }
   if(A.k==='heal'||A.k==='buff'){
     const grp=groundTargeted(A)?areaUnits(u,A,tile||(t?{x:t.x,y:t.y}:{x:u.x,y:u.y})):[t],out=[]; // area heals and buffs affect every ally in the footprint
-    let P=Math.round((A.p+(A.k==='heal'?LO.castPart(u,A):0))*LO.potency(u,A)*(A.k==='heal'&&u.lvPow?u.lvPow:1));if(A.k==='heal'&&A.consumeShield){const x=Math.min(u.st.shield,A.consumeShield);u.st.shield-=x;P+=x} // Lay on Hands spends your shield
+    let P=A.k==='heal'?Math.round(LO.base(u,A)*LO.costScale(A)*(u.lvPow||1)):0;if(A.k==='heal'&&A.consumeShield){const x=Math.min(u.st.shield,A.consumeShield);u.st.shield-=x;P+=x} // Lay on Hands spends your shield
     let ch=0;const SC=A.spendCharge;if(SC&&(SC.healPer||SC.shieldPer)){ch=spendAllCharge(u);if(ch===0&&A.bankIfEmpty)u.charge=Math.min(CR.charge.max,u.charge+A.bankIfEmpty);if(SC.healPer)P+=ch*SC.healPer}
     if(!grp.length){say(`${u.n}'s ${A.n} reaches no one`);return}
     if(A.swap&&t&&t!==u){swapPlaces(u,t);say(`${u.n} swaps places with ${t.n}`);return}
@@ -1059,20 +1060,20 @@ function resolveAct(u,a,t,tile){
   }
   const amb=u.st.vanish>0;u.st.vanish=0;
   const bld=!!A.bloodied&&u.hp<=u.max*CR.resourceCosts.bloodiedThreshold; // Bloodied: caster at or below the HP threshold
-  const ground=groundTargeted(A),ctr=t||tile||{x:u.x,y:u.y},hits=(!ground&&t)?[[t,A.p]]:[],foes=alive().filter(f=>(u.st.confused>0?f!==u:f.team!==u.team)&&f!==t);
-  if(ground){areaUnits(u,A,tile||ctr).forEach(f=>hits.push([f,A.p]));if(hits.length)t=hits.slice().sort((a,b)=>dist(a[0],ctr)-dist(b[0],ctr))[0][0]} // the footprint decides who is hit; the nearest hit is the 'primary' for triggers
-  if(A.area==='chain'){const C=CR.areaShapes.chain;foes.filter(f=>dist(f,ctr)<=C.radius).sort((a,b)=>dist(a,ctr)-dist(b,ctr)).slice(0,C.extraTargets).forEach(f=>hits.push([f,C.extraPower]))}
+  const ground=groundTargeted(A),ctr=t||tile||{x:u.x,y:u.y},hits=(!ground&&t)?[[t,1]]:[],foes=alive().filter(f=>(u.st.confused>0?f!==u:f.team!==u.team)&&f!==t);
+  if(ground){areaUnits(u,A,tile||ctr).forEach(f=>hits.push([f,1]));if(hits.length)t=hits.slice().sort((a,b)=>dist(a[0],ctr)-dist(b[0],ctr))[0][0]} // the footprint decides who is hit; the nearest hit is the 'primary' for triggers
+  if(A.area==='chain'){const C=CR.areaShapes.chain;foes.filter(f=>dist(f,ctr)<=C.radius).sort((a,b)=>dist(a,ctr)-dist(b,ctr)).slice(0,C.extraTargets).forEach(f=>hits.push([f,A.chainShare]))}
   let tot=0;const pDone=[],chg=A.spendCharge&&A.spendCharge.dmgPer?spendAllCharge(u):0;
   const rfx=A.randomFx?A.randomFx[Math.floor(Math.random()*A.randomFx.length)]:null;if(rfx)say(`${u.n}'s song carries ${Object.keys(rfx)[0]}`);
   if(A.spendVerse){say(`${u.n} releases ${u.verse||0} verse${(u.verse||0)===1?'':'s'}`)}
   EXO=0;if(A.exorcism)for(const m of alive().filter(f=>f.team===u.team&&dist(f,u)<=A.exorcism.radius)){EXO+=NEG.filter(k=>m.st[k]).length;cleanse(m,99)} // Exorcism: cleanse first, power scales with what was removed
-  for(const [h,p0] of hits){
+  for(const [h,share] of hits){
     const hadNeg=NEG.some(k=>h.st[k]),hadVs=A.fxVsStatus?Object.keys(A.fxVsStatus).filter(k=>h.st[k]>0):[];
-    const p00=p0+(LO.weaponSkill(A)?LO.weaponPart(u,A):0)+(p0>0?LO.castPart(u,A):0); // physical skills build on the equipped weapon
-    let p=p00>0&&A.k==='dmg'?Math.max(1,Math.round((p00+powerBonus(u,A,a)+(bld&&A.bloodied.p||0)+abBonus(u,A,h,amb,chg))*LO.potency(u,A)*SCALE*abMult(A,h))):p00;const pb=p;let FL='';
+    const p00=LO.base(u,A)*share; // parts: coefficient x Physical or Magic; chain extras take a share
+    let p=p00>0&&A.k==='dmg'?Math.max(1,Math.round((p00+powerBonus(u,A,a)+(bld&&A.bloodied.p||0)+abBonus(u,A,h,amb,chg))*LO.costScale(A)*SCALE*abMult(A,h))):p00;const pb=p;let FL='';
     FLK=amb||flank(u,h);
     if(A.flank){if(amb){p*=CR.damage.ambushMultiplier;FL='ambush ×'+CR.damage.ambushMultiplier}else if(flank(u,h)){p=Math.ceil(p*CR.damage.flankMultiplier);FL='flank ×'+CR.damage.flankMultiplier}}
-    if(p>0){HC={p0:p00,bonus:pb-p00,fl:FL};tot+=hurt(u,h,p,A,a);HC=null}
+    if(p>0){HC={p0:Math.round(p00*10)/10,bonus:Math.round((pb-p00)*10)/10,fl:FL};tot+=hurt(u,h,p,A,a);HC=null}
     pDone.push([h,p]);
     if(A.consumeStatus&&h.st[A.consumeStatus]>0){h.st[A.consumeStatus]=0;say(`${h.n}'s ${CR.statuses[A.consumeStatus].label} is consumed`)} // Smite Evil consumes Judged
     if(h.hp>0)for(const k of hadVs)applyFx(h,A.fxVsStatus[k]); // Consecrate pins Judged foes
@@ -1243,7 +1244,7 @@ window.Battle={
 // ---- Traps: hidden hex state. Only the owner's team sees them; the first enemy to end a step on one springs it (area effect around the tile).
 const VIEWER='P',seenU=u=>u.team===VIEWER||!hidden(u),trapAt=(x,y)=>traps.find(r=>r.x===x&&r.y===y);
 function trapTileOk(u,A,x,y){return inb(x,y)&&!ROCKS.includes(x+','+y)&&(A.persist||(!at(x,y)&&!trapAt(x,y)))&&inRange(u,aimSpec(A),x,y)}
-function trapHit(A,a,own,f){if(A.p)hurt(own,f,A.p*(own.quarry===f&&f.st.quarry>0?2:1),{},a);if(f.hp>0&&A.fx)applyFx(f,A.fx)}
+function trapHit(A,a,own,f){if(LO.hasPower(A))hurt(own,f,Math.round(LO.base(own,A))*(own.quarry===f&&f.st.quarry>0?2:1),A,a);if(f.hp>0&&A.fx)applyFx(f,A.fx)}
 function placeTrap(u,a,tile){
   const A=AB[a];if(A.cd)u.cd[a]=A.cd;
   if(!tile||(!A.persist&&(at(tile.x,tile.y)||trapAt(tile.x,tile.y)))){say(`${u.n}'s ${A.n} fizzles`);return}
@@ -1340,7 +1341,9 @@ function queue(n=CR.turn.previewQueueLength){
   return out;
 }
 const stText=u=>{const s=u.st,o=[];if(s.shield)o.push('shield '+s.shield);for(const k of TICK)if(s[k])o.push(`${k} ${s[k].d}×${s[k].n}`);DEC.forEach(k=>s[k]&&o.push(k+' '+s[k]));if(s.vanish)o.push('vanished');if(u.charge)o.push('charge '+u.charge);if(u.guard)o.push('guarding');return o.join(', ')};
-const unitTip=u=>{const s=u.st,o=[`${u.n}${u.lvl>1?' (Lv '+u.lvl+')':''} · ${u.hp}/${u.max} HP · Speed ${sp(u)} · Height ${fmtH(ht(u.x,u.y))}`,loadoutText(u),`Armor ${Math.round(u.armor)}% · Resist ${Math.round(u.res)}% · Mana ${u.mana}/${u.manaMax} (+${u.manaRegen}/turn)`+(u.spellPow?` · Spell +${u.spellPow}%`:'')+(u.healPow?` · Heal +${u.healPow}%`:'')];
+const r1=n=>Math.round((n||0)*10)/10;
+const elemText=u=>LO.ELEMENTS.map(e=>(u.immune||[]).includes(e)?' · immune '+LO.cap(e):(u.absorb||[]).includes(e)?' · absorbs '+LO.cap(e):(u.elemRes||{})[e]?' · '+LO.cap(e)+' '+u.elemRes[e]+'%':'').join('');
+const unitTip=u=>{const s=u.st,o=[`${u.n}${u.lvl>1?' (Lv '+u.lvl+')':''} · ${u.hp}/${u.max} HP · Speed ${sp(u)} · Height ${fmtH(ht(u.x,u.y))}`,loadoutText(u),`Physical ${r1(u.pa)} · Magic ${r1(u.ma)}`,`Armor ${Math.round(u.armor)}% · Resist ${Math.round(u.res)}%`+elemText(u)+` · Mana ${u.mana}/${u.manaMax} (+${u.manaRegen}/turn)`];
   if(s.shield)o.push(SD('shield')+' ('+s.shield+' left)');for(const k of TICK)if(s[k])o.push(SD(k)+` (${s[k].d} x ${s[k].n} turns)`);
   [...DEC,'vanish'].forEach(k=>s[k]&&o.push(SD(k)));if(u.charge)o.push(SD('charge')+' ('+u.charge+')');if(u.guard)o.push(SD('guard'));if(u.armed.length)o.push('Armed: '+u.armed.map(x=>x.spec.label).join(', ')+' (until its next turn)');if(u.cast)o.push(`Casting ${AB[u.cast.a].n} (${Math.round(u.cast.meter/u.cast.need*100)}% charged)`);
   return o.join('\n')};
@@ -1348,8 +1351,8 @@ const dd=t=>`data-d="${t.replace(/"/g,'&quot;')}"`;
 const ICON={unmovable:'⚓',empowered:'⚔',mez:'❂',intercept:'⛨',deathSave:'✚',thorns:'✱',zoc:'⌖',siege:'▣',steeled:'▤',standfast:'▣',farsight:'◉',burn:'♨',stun:'✸',silence:'⊘',root:'⚓',blind:'◐',marked:'◎',charm:'♥',confused:'?',dontAct:'∅',exposed:'▽',chill:'❄',reckless:'⚡',winded:'≈',dazed:'✧',fear:'☠',grievous:'⊖',disarm:'✕',fatigue:'⏷',orders:'⏶',warded:'◈',evasion:'↯',overwatch:'⌖',clarity:'✦',bloodthirst:'☥',quarry:'⌾',widen:'⇔',reach:'⇢',twin:'⧉',judged:'⚖',wrath:'⚔'};
 const badge=u=>{const s=u.st;return(s.shield?'◈':'')+(s.poison?'☠':'')+(s.bleed?'≋':'')+(s.regen?'✚':'')+(s.slow?'▼':'')+(s.pin?'×':'')+(s.wither?'▽':'')+(s.taunt?'!':'')+(s.vanish?'~':'')+(u.charge?'⚡'+u.charge:'')+(u.cast?'✦':'')+(u.armed.length?'◉':'')+Object.keys(ICON).filter(k=>s[k]).map(k=>ICON[k]).join('')};
 const hpNote=X=>(X.hpCostPct?` Costs ${Math.round(X.hpCostPct*100)}% of your current HP (never lethal).`:'')+(X.bloodied?` Bloodied (HP at or below ${Math.round(CR.resourceCosts.bloodiedThreshold*100)}%):${X.bloodied.p?' +'+X.bloodied.p+' power':''}${X.bloodied.drainMult?' heal x'+X.bloodied.drainMult:''}.`:'');
-const calcNote=(u,A,a)=>{const t=u&&LO.skillCalcText(u,A,a);return t?` ${LO.typeLabel(A)}${A.k==='dmg'?' skill':''}. YOUR NUMBERS: ${t.head}${t.detail?' ('+t.detail+')':''}.${t.extra.length?' '+t.extra.join('. ')+'.':''}${A.k==='dmg'?' Enemy armor and resistance reduce damage.':''}`:''};
-const sum=(A,u,a)=>[LO.typeLabel(A),(A.p||LO.weaponSkill(A))?(u?(LO.skillCalc(u,A,a)||{total:effP(u,A,a)}).total:A.p)+(A.k==='heal'?' heal':' dmg'):'',LO.manaCost(A)?LO.manaCost(A)+' mana':'',A.r?'r'+A.r:'',A.fx?Object.keys(A.fx).join('/'):'',A.area||'',A.flank?'flank · ambush':'',A.ignore?'pierce':'',A.stagger?'stagger':'',A.drain?'drain':'',A.charge?'+1 pt next turn':'',A.cd?'cd '+A.cd:'',A.ct?'cast '+Math.min(CR.cast.maxCt,A.ct)+'%':'',A.hpCostPct?'-'+Math.round(A.hpCostPct*100)+'% HP':'',A.bloodied?'bloodied':'',A.mv?'dash '+A.mv+' to foe':'',A.k==='summon'?'1 pet':''].filter(Boolean).join(' · ');
+const calcNote=(u,A,a)=>{const t=u&&LO.skillCalcText(u,A,a);return t?` ${LO.typeLabel(A)}${A.k==='dmg'?' skill':''}. YOUR NUMBERS: ${t.head}${t.detail?' ('+t.detail+')':''}.${t.extra.length?' '+t.extra.join('. ')+'.':''}${A.k==='dmg'?' Enemy Armor and Resist reduce damage.':''}`:''};
+const sum=(A,u,a)=>[LO.typeLabel(A),u&&LO.hasPower(A)&&(A.k==='dmg'||A.k==='heal'||A.k==='trap')?(LO.skillCalc(u,A,a)||{total:effP(u,A,a)}).total+(A.k==='heal'?' heal':' dmg'):'',LO.manaCost(A)?LO.manaCost(A)+' mana':'',A.r?'r'+A.r:'',A.fx?Object.keys(A.fx).join('/'):'',A.area||'',A.flank?'flank · ambush':'',A.ignore?'pierce':'',A.stagger?'stagger':'',A.drain?'drain':'',A.charge?'+1 pt next turn':'',A.cd?'cd '+A.cd:'',A.ct?'cast '+Math.min(CR.cast.maxCt,A.ct)+'%':'',A.hpCostPct?'-'+Math.round(A.hpCostPct*100)+'% HP':'',A.bloodied?'bloodied':'',A.mv?'dash '+A.mv+' to foe':'',A.k==='summon'?'1 pet':''].filter(Boolean).join(' · ');
 
 function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[],null];drawBoard(new Map(),[],[],null);scenePlace();return}if(PL)return renderPlace();$('app').classList.remove('placing');if(LOGOPEN)setTimeout(drawLog,0);const ob=$('obj');if(ob)ob.textContent=units?objText():'';
   hideTip();
@@ -1796,7 +1799,7 @@ async function aiStep(u){
   const est=(a,t)=>{const A=AB[a];let p=(effP(u,A,a)+abBonus(u,A,t,amb,u.charge||0))*abMult(A,t);
     if(A.flank&&(amb||flank(u,t)))p*=amb?2:1.5;p*=lvl;if(u.st.wither)p*=CR.damage.witherMultiplier;
     for(const k in CR.statuses){const D2=CR.statuses[k];if(D2.damageTakenMultiplier&&t.st[k]>0)p*=D2.damageTakenMultiplier}
-    const mp=LO.mitigationPct(u,t,A);if(mp>0)p=Math.max(CR.loadout.minHit,p*(1-mp/100));
+    const mp=LO.mitigationPct(u,t,A);if(mp)p=mp>=100?0:Math.max(CR.loadout.minHit,p*(1-mp/100));
     if(!A.ignore){if(t.guard)p*=CR.damage.guardMultiplier;p-=Math.min(t.st.shield||0,p)*0.6}return Math.max(0,p)};
   const RW={slow:3,pin:4,root:4,stun:9,wither:3,marked:3,blind:3,taunt:2,confused:7,charm:9,mez:8,dontAct:8,silence:t=>spellUser(t)?7:2,exposed:3,chill:3,judged:5,fear:8,grievous:t=>t.max-t.hp>6||t.ab.some(x=>AB[x]&&AB[x].k==='heal')?4:1.5,disarm:t=>t.ab.some(x=>AB[x]&&AB[x].tags&&AB[x].tags.includes('physical')&&AB[x].k==='dmg')?5:1,fatigue:6,quarry:2};
   const rider=(A,t)=>{let v=0;const fx=A.fx||{};

@@ -1,6 +1,6 @@
 // Skill budget audit (design/skill_budget.md, step 1). Read-only: changes nothing in the game.
 // For every player skill it works out a power budget from its limits (AP curve, cooldown, cast time, mana, area)
-// and compares it with what the skill delivers (its number with a reference weapon, plus its riders priced in damage points).
+// and compares it with what the skill delivers (its number for a level-1 unit of its class with starting gear, plus its riders priced in damage points).
 // Run: cd tests && node ../tools/skill_budget.js [--all] [--csv] [--class=wizard]
 //   default: only skills off budget (ratio under 0.75 or over 1.3), worst first. --all lists every skill.
 // The prices below are DRAFTS (open questions in the design doc). Tune them here, not in the game.
@@ -11,8 +11,7 @@ const args = process.argv.slice(2), ALL = args.includes('--all'), CSV = args.inc
 const CLS = (args.find(a => a.startsWith('--class=')) || '').slice(8);
 
 const P = {
-  refWeapon: { p: 8, c: 2 },      // an iron sword
-  perAP: 4.7,                     // what a plain 1-AP skill delivers per AP with that weapon (measured 2026-11-29)
+  perAP: 4.7,                     // what a plain 1-AP skill delivers per AP with an iron sword (measured 2026-11-29)
   cdPerTurn: 0.10, cdMax: 3,      // each turn of cooldown buys +10% (up to 3 turns)
   ctPer100: 0.25,                 // cast time: ct 40 = +10%, ct 80 = +20%
   manaPerPoint: 0.04,             // each mana above the default (2 per AP) buys +4%; below it costs 4%
@@ -36,7 +35,8 @@ for (const [id, A] of Object.entries(AB)) {
   if (A.isAttack || id.startsWith('atk_') || !A.c) continue;
   const own = owners[id] || []; if (!own.length) continue;                          // enemy-only and unused skills are skipped
   if (CLS && !own.includes(CLS)) continue;
-  const u = { wpn: P.refWeapon, armor: 20 }, calc = LO.skillCalc(u, A, id) || { total: 0, kind: null };
+  const u = LO.derive(own[0], D.classes[own[0]].gear || {}, []); u.mods = { power: u.power, coefs: u.coefs };
+  const calc = LO.skillCalc(u, A, id) || { total: 0, kind: null };
   const notes = [];
   // what it delivers
   let num = calc.total || 0, riders = 0;

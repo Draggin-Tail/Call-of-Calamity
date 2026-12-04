@@ -5,14 +5,13 @@
   const D = window.GAME_DATA, G = D && D.gear; if (!G || !D.uniques || D.arenaUniques) return; D.arenaUniques = 1;
   const clone = o => JSON.parse(JSON.stringify(o)), U = D.uniques;
   const T = (on, ifc, limit, effects) => { const o = { on, effects }; if (ifc) o.if = ifc; if (limit) o.limit = limit; return o; };
-  const bonus = it => { const p = [], s = it.statMods || {}; if (it.armor) p.push('+' + it.armor + '% armor'); if (it.res) p.push('+' + it.res + '% resistance'); if (it.spellPow) p.push('+' + it.spellPow + '% spell power'); if (it.crit) p.push('+' + it.crit + '% crit chance'); if (s.hp) p.push('+' + s.hp + ' HP'); if (s.mana) p.push('+' + s.mana + ' mana'); if (s.spd) p.push('+' + s.spd + ' Speed'); return p.join(', '); };
   function make(id, s) {
     let it;
     if (s.acc) it = Object.assign({ slot: 'Accessory' }, clone(s.acc));
     else { const src = s.tier === 1 ? G[s.base] : G['t' + s.tier + '_' + s.base]; if (!src) { console.warn('arena uniques: no source for ' + id); return; } it = clone(src); delete it.base; delete it.tier; delete it.price; for (const k in (s.add || {})) if (k !== 'statMods') it[k] = (it[k] || 0) + s.add[k]; if (s.add && s.add.statMods) { it.statMods = Object.assign({}, it.statMods); for (const k in s.add.statMods) it.statMods[k] = (it.statMods[k] || 0) + s.add.statMods[k]; } }
     it.name = s.name; it.unique = 1; it.equiv = s.equiv || s.tier; it.lore = s.lore; it.effect = s.effect; it.triggers = s.triggers;
-    const w = it.weapon, b = bonus(it);
-    it.desc = s.lore + ' ' + s.effect + (w ? ' Attack: ' + w.p + ' damage' + (w.r > 1 ? ', range ' + w.r : '') + '.' : '') + (b ? ' ' + b + '.' : '');
+    const line = window.GAME_LOADOUT && window.GAME_LOADOUT.statLine ? window.GAME_LOADOUT.statLine(it) : '';
+    it.desc = s.lore + ' ' + s.effect + (line ? ' ' + line : '');
     G[id] = it; U[id] = it;
   }
   make('pitfighters_wraps', { base: 'wraps', tier: 2, name: "Pitfighter's Wraps", lore: 'Sweat-black linen from the Pit. The Sandmaster pays for these in blood and keeps the wearer.',

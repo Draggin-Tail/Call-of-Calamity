@@ -42,7 +42,7 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
  // long press an equipment row
  const hold=async sel=>{const el=await p.$(sel);const bb=await el.boundingBox();await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await p.mouse.down();await p.waitForTimeout(650);await p.mouse.up();await p.waitForTimeout(150)};
  await hold('#stv .stv-eq .stv-row');s=await st();
- ok(/Iron Sword/.test(s.det)&&/Attack: \d+ damage/.test(s.det)&&/Worn by/.test(s.det),o+': holding an item shows its details');
+ ok(/Iron Sword/.test(s.det)&&/Attack uses Physical/.test(s.det)&&/\+4 Physical/.test(s.det)&&/Worn by/.test(s.det),o+': holding an item shows its details');
  ok(s.mode==='stv-status',o+': a long press does not also tap (stays on Status)');
  await p.evaluate(()=>document.querySelector('#stv .stv-det').click());await p.waitForTimeout(100);
  await hold('#stv .stv-ab .stv-row');s=await st();
@@ -65,7 +65,7 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
  ok(rows[0]==='Iron Sword'&&rows.includes('Steel Sword')&&rows.includes('Spear')&&rows.includes('Iron Mace'),o+': the list has the worn item first, then what the stash holds ('+rows.join(', ')+')');
  await p.evaluate(()=>[...document.querySelectorAll('#stv .stv-list .stv-row')].find(r=>r.querySelector('b').textContent==='Spear').click());await p.waitForTimeout(150);
  const cmp=await p.evaluate(()=>document.querySelector('#stv .stv-cmp').textContent);
- ok(/Weapon/.test(cmp)&&/→/.test(cmp)&&/Two-handed: the Round Shield goes back/.test(cmp),o+': picking a two-hander previews the change and warns about the shield');
+ ok(/Physical/.test(cmp)&&/→/.test(cmp)&&/Two-handed: the Round Shield goes back/.test(cmp),o+': picking a two-hander previews the change and warns about the shield');
  ok(await p.evaluate(()=>!!document.querySelector('#stv .stv-cg .up,#stv .stv-cg .dn')),o+': changes are coloured up or down');
  await p.evaluate(()=>[...document.querySelectorAll('#stv .stv-list .stv-row')].find(r=>r.querySelector('b').textContent==='Steel Sword').click());await p.waitForTimeout(100);
  await p.evaluate(()=>[...document.querySelectorAll('#stv .stv-acts button')].find(x=>x.textContent==='Equip').click());await p.waitForTimeout(150);

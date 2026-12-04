@@ -1276,9 +1276,12 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   function stashSheet() { sheet('Stash', () => { const it = Object.entries(ST.inventory.items); return it.length ? it.map(([g, n]) => itemRow(g, null, n)) : h('div', { class: 'dim', text: 'Nothing in the stash. Gear comes from drops and shops; items you unequip land here.' }); }); }
 
+  const num1 = n => Math.round((n || 0) * 10) / 10;
+  // what skill numbers are computed from: the unit's derived loadout and level
+  const calcUnit = u => { const dv = LO.derive(u.primary, u.gear, u.passives, u.race); return Object.assign({}, dv, { mods: { power: dv.power, coefs: dv.coefs }, lvPow: LO.levelMods(u.level).power }); };
   function unitSummary(u) {
     const d = LO.derive(u.primary, u.gear, u.passives, u.race), cls = D.classes[u.primary], lm = LO.levelMods(u.level), hp = Math.round((cls.hp + d.stat.hp) * lm.hp);
-    return h('div', { class: 'dim', text: 'HP ' + hp + ' · armor ' + Math.round(d.armor) + '% · res ' + Math.round(d.res) + '% · move ' + (cls.mv + d.stat.mv) + ' · jump ' + (cls.jump + d.stat.jump) + ' · mana ' + d.manaMax + (u.level > 1 ? ' · power ×' + lm.power.toFixed(2) : '') });
+    return h('div', { class: 'dim', text: 'HP ' + hp + ' · Physical ' + num1(d.pa) + ' · Magic ' + num1(d.ma) + ' · armor ' + Math.round(d.armor) + '% · Resist ' + Math.round(d.res) + '% · move ' + (cls.mv + d.stat.mv) + ' · jump ' + (cls.jump + d.stat.jump) + ' · mana ' + d.manaMax + (u.level > 1 ? ' · power ×' + lm.power.toFixed(2) : '') });
   }
   // The skill's real numbers for this unit's gear and level (enemy armor and resistance not included).
   function calcLines(cu, A, a) {
@@ -1296,17 +1299,18 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function statsOf(u, gear) {
     const d = LO.derive(u.primary, gear, u.passives, u.race), cls = D.classes[u.primary], lm = LO.levelMods(u.level), w = d.wpn || {};
     return { hp: Math.round((cls.hp + d.stat.hp) * lm.hp), mp: d.manaMax, mv: cls.mv + d.stat.mv, jump: (cls.jump || D.combatRules.height.defaultClimb) + d.stat.jump, spd: cls.spd + d.stat.spd,
-      armor: Math.round(d.armor), res: Math.round(d.res), crit: Math.round(d.crit + (w.crit || 0)), wpn: w.p ? Math.round(LO.strike(w)) : 0, range: w.r || 1, guard: !!(d.guard || cls.guard), power: lm.power, d };
+      armor: Math.round(d.armor), res: Math.round(d.res), crit: Math.round(d.crit + (w.crit || 0)), pa: num1(d.pa), ma: num1(d.ma), range: w.r || 1, guard: !!(d.guard || cls.guard), power: lm.power, d };
   }
+  const powerText = it => [it.paBonus ? '+' + num1(it.paBonus) + ' Physical' : null, it.maBonus ? '+' + num1(it.maBonus) + ' Magic' : null].filter(Boolean);
   function itemLine(id) {   // one short line: what the item mostly does
     const it = D.gear[id]; if (!it) return '';
-    if (it.weapon) { const w = it.weapon; return Math.round(LO.strike(Object.assign({}, w))) + ' dmg · ' + (w.hands === 2 ? 'two-handed' : w.r > 1 ? 'range ' + w.r : 'melee'); }
+    if (it.weapon) { const w = it.weapon; return powerText(it).join(' ') + ' · ' + (w.hands === 2 ? 'two-handed' : w.r > 1 ? 'range ' + w.r : 'melee'); }
     const p = [];
     if (it.guard) p.push('Guard');
-    if (it.armor) p.push('+' + it.armor + '% armor'); if (it.res) p.push('+' + it.res + '% resist');
-    if (it.spellPow) p.push('+' + it.spellPow + '% spell'); if (it.healPow) p.push('+' + it.healPow + '% heal'); if (it.crit) p.push('+' + it.crit + '% crit');
+    p.push(...powerText(it)); if (it.armor) p.push('+' + it.armor + '% armor'); if (it.res) p.push('+' + it.res + '% Resist');
+    if (it.crit) p.push('+' + it.crit + '% crit');
     const sm = it.statMods || {}; if (sm.hp) p.push('+' + sm.hp + ' HP'); if (sm.spd) p.push((sm.spd > 0 ? '+' : '') + sm.spd + ' Speed'); if (sm.mv) p.push('+' + sm.mv + ' Move'); if (sm.mana) p.push('+' + sm.mana + ' mana');
-    if (!p.length && it.elemRes) Object.keys(it.elemRes).forEach(k => p.push('+' + it.elemRes[k] + '% vs ' + k));
+    if (!p.length && it.elemRes) Object.keys(it.elemRes).forEach(k => p.push('+' + it.elemRes[k] + '% ' + LO.cap(k) + ' Resist'));
     return p.slice(0, 2).join(' · ') || (it.effect ? 'Special effect' : '');
   }
   function slotIcon(id, big) {
@@ -1335,14 +1339,14 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function itemDetail(id, u) {
     const it = D.gear[id], t = II() ? II().tier(id) : 1, w = it.weapon, who = Object.keys(D.classes).filter(c => D.classes[c].selectable !== false && LO.canEquip(c, id, [])).map(cname);
     return [h('div', { class: 'stv-dh' }, slotIcon(id, true), h('div', {}, h('b', { class: 'stv-serif', text: it.name }), h('div', { class: 'dim', text: SLOT_NAME[it.slot] + ' · ' + TIER_NAME(t) + (w ? ' · ' + w.family + (w.hands === 2 ? ', two-handed' : '') : it.weight ? ' · ' + it.weight : it.offType ? ' · ' + it.offType : '') }))),
-      w ? h('div', { class: 'gold', text: 'Attack: ' + Math.round(LO.strike(Object.assign({}, w))) + ' damage, ' + (w.r > 1 ? 'range ' + w.r : 'melee') + (w.c ? ' · ' + w.c + ' AP' : '') + (w.crit ? ' · ' + w.crit + '% crit' : '') }) : null,
+      w ? h('div', { class: 'gold', text: 'Attack uses ' + (w.hybrid ? 'Physical and Magic' : w.spell ? 'Magic' : 'Physical') + ', ' + (w.r > 1 ? 'range ' + w.r : 'melee') + (w.c ? ' · ' + w.c + ' AP' : '') + (w.crit ? ' · ' + w.crit + '% crit' : '') }) : null,
       h('div', { text: it.desc || '' }), it.effect ? h('div', { class: 'gold', text: it.effect }) : null, it.lore ? h('div', { class: 'dim', style: 'font-style:italic', text: it.lore }) : null,
       h('div', { class: 'dim', text: who.length ? 'Worn by: ' + who.join(', ') : 'Only some passives let a unit use this.' }),
       u && !LO.canEquip(u.primary, id, u.passives) ? h('div', { class: 'bad', text: cname(u.primary) + ' cannot use this.' }) : null,
       it.price ? h('div', { class: 'dim', text: 'Shop price about ' + it.price + ' g' }) : null];
   }
   function skillDetail(a, u) {
-    const A = D.abilities[a] || {}, dv = LO.derive(u.primary, u.gear, u.passives, u.race), cu = { wpn: dv.wpn, spellPow: dv.spellPow, healPow: dv.healPow, armor: dv.armor, mods: { power: dv.power }, lvPow: LO.levelMods(u.level).power };
+    const A = D.abilities[a] || {}, cu = calcUnit(u);
     return [h('b', { class: 'stv-serif', text: aname(a) }), h('div', { class: 'dim', text: [A.c !== undefined ? A.c + ' AP' : null, A.r !== undefined ? (A.r > 1 ? 'range ' + A.r : A.r === 0 ? 'self' : 'melee') : null, A.mana ? A.mana + ' mana' : null, A.cd ? 'cooldown ' + A.cd : null, A.tags && A.tags.includes('spell') ? 'spell' : null].filter(Boolean).join(' · ') }),
       h('div', { text: A.desc || '' }), calcLines(cu, A, a)];
   }
@@ -1386,7 +1390,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   function statGrid(s) {
     const c = (l, v) => h('div', {}, h('span', { text: l }), h('b', { text: v }));
-    return frame('stv-stats', c('Move', s.mv), c('Jump', s.jump), c('Speed', s.spd), c('Armor', s.armor + '%'), c('Resist', s.res + '%'), c('Crit', s.crit + '%'), c('Weapon', s.wpn || '—'), c('Guard', s.guard ? 'Yes' : 'No'), c('Power', '×' + s.power.toFixed(2)));
+    return frame('stv-stats', c('Physical', s.pa), c('Magic', s.ma), c('Power', '×' + s.power.toFixed(2)), c('Armor', s.armor + '%'), c('Resist', s.res + '%'), c('Crit', s.crit + '%'), c('Speed', s.spd), c('Move/Jump', s.mv + ' / ' + s.jump), c('Guard', s.guard ? 'Yes' : 'No'));
   }
   function row(icon, small, name, sub, key, onTap, lpFn) {
     const sel = SV.sel === key;
@@ -1444,7 +1448,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   // ----- learn: skills and passives of the primary class, in the Status style (replaces the old unit sheet's Skills and Passives tabs) -----
   function learnView(u) {
     const lt = SV.lt || 'skills', cls = D.classes[u.primary], pool = S.jpOf(u, u.primary), known = new Set(S.knownSkills(u, u.primary)), L = S.learnable(u), P = D.passives;
-    const dv = LO.derive(u.primary, u.gear, u.passives, u.race), cu = { wpn: dv.wpn, spellPow: dv.spellPow, healPow: dv.healPow, armor: dv.armor, mods: { power: dv.power }, lvPow: LO.levelMods(u.level).power };
+    const cu = calcUnit(u);
     const pick = SV.pick, sel = k => k === pick ? ' sel' : '';
     const tap = k => () => { SV.pick = k === pick ? null : k; drawStatus(); };
     const lrow = (k, icon, name, sub, right, lpFn) => { const r = h('div', { class: 'stv-row' + sel(k), role: 'button', onclick: tap(k) }, icon, h('span', { class: 't' }, h('b', { text: name }), sub ? h('i', { text: sub }) : null), right); return lpFn ? lp(r, lpFn) : r; };
@@ -1491,7 +1495,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const cur = u.gear[sl];
     if (!pick || pick === cur) return [colHead('IF EQUIPPED'), h('div', { class: 'dim', style: 'padding:4px 0', text: 'Tap an item to see what it would change. Hold it for its details.' })];
     const next = LO.cleanGear(u.primary, Object.assign({}, u.gear, { [sl]: pick }), u.passives), a = statsOf(u, u.gear), b = statsOf(u, next);
-    const rows = [['Weapon', 'wpn'], ['Armor', 'armor', '%'], ['Resist', 'res', '%'], ['HP', 'hp'], ['MP', 'mp'], ['Speed', 'spd'], ['Move', 'mv'], ['Crit', 'crit', '%']];
+    const rows = [['Physical', 'pa'], ['Magic', 'ma'], ['Armor', 'armor', '%'], ['Resist', 'res', '%'], ['HP', 'hp'], ['MP', 'mp'], ['Speed', 'spd'], ['Move', 'mv'], ['Crit', 'crit', '%']];
     const lost = SLOTS.filter(x => x !== sl && u.gear[x] && next[x] !== u.gear[x]);
     return [colHead('IF EQUIPPED: ' + iname(pick).toUpperCase()), h('div', { class: 'stv-cg' },
       rows.map(([l, k, suf]) => { const x = a[k], y = b[k], cls = y > x ? 'up' : y < x ? 'dn' : ''; return h('div', {}, h('span', { text: l }), h('b', { class: cls, text: x === y ? x + (suf || '') : x + ' → ' + y + (suf || '') })); }),
@@ -1564,7 +1568,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     autosave(); drawStatus();
   }
   // Best gear: every slot keeps its kind of item (a sword stays a sword, medium armour stays medium) and takes the strongest one in the stash. An empty slot takes the strongest anything.
-  function gearScore(g) { const it = D.gear[g]; if (!it) return -1; const sm = it.statMods || {}, w = it.weapon; return (w ? LO.strike(Object.assign({}, w)) * 3 : 0) + (it.armor || 0) + (it.res || 0) * 0.8 + (sm.hp || 0) * 0.5 + (it.spellPow || 0) * 0.6 + (it.healPow || 0) * 0.5 + (sm.mana || 0) * 0.4 + (it.crit || 0) * 0.6 + (sm.spd || 0) * 6 + (sm.mv || 0) * 6 + (II() ? II().tier(g) * 0.01 : 0); }
+  function gearScore(g, u) { const it = D.gear[g]; if (!it) return -1; const sm = it.statMods || {}, w = it.weapon; const dv = u && w ? LO.derive(u.primary, Object.assign({}, u.gear, { MainHand: g }), u.passives, u.race) : null, hit = dv && dv.wpn.id === g ? LO.base(dv, D.abilities[dv.attackId]) * 2 / (w.c || 2) : 0; return hit * 3 + (it.armor || 0) + (it.res || 0) * 0.8 + (sm.hp || 0) * 0.5 + (w ? 0 : ((it.paBonus || 0) + (it.maBonus || 0)) * 5) + (sm.mana || 0) * 0.4 + (it.crit || 0) * 0.6 + (sm.spd || 0) * 6 + (sm.mv || 0) * 6 + (II() ? II().tier(g) * 0.01 : 0); }
   function kindOf(g) { const it = D.gear[g]; return it.weapon ? 'w:' + it.weapon.family + ':' + it.weapon.hands : it.offType ? 'o:' + it.offType : it.weight ? 'a:' + it.weight : 'x:' + g; }
   function bestGear(u) {
     const changed = [];
@@ -1572,8 +1576,8 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       if (sl === 'Accessory' && u.gear[sl]) continue;   // accessories are a build choice: only an empty slot is filled
       if (sl === 'OffHand') { const m = u.gear.MainHand && D.gear[u.gear.MainHand].weapon; if (m && m.hands === 2) continue; }
       const cur = u.gear[sl], pool = wearable(u, sl).filter(g => !cur || kindOf(g) === kindOf(cur));
-      const best = pool.sort((a, b) => gearScore(b) - gearScore(a))[0];
-      if (best && (!cur || gearScore(best) > gearScore(cur))) { const r = S.equip(ST, u.id, best); if (r.ok) changed.push(iname(best)); }
+      const best = pool.sort((a, b) => gearScore(b, u) - gearScore(a, u))[0];
+      if (best && (!cur || gearScore(best, u) > gearScore(cur, u))) { const r = S.equip(ST, u.id, best); if (r.ok) changed.push(iname(best)); }
     }
     if (changed.length) { toast('Best gear: ' + changed.join(', ')); autosave(); } else toast('Already wearing the best of each kind you have');
     SV.pick = null; drawStatus();
