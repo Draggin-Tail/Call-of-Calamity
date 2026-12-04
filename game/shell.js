@@ -1351,7 +1351,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function skillDetail(a, u) {
     const A = D.abilities[a] || {}, cu = calcUnit(u);
     return [h('b', { class: 'stv-serif', text: aname(a) }), h('div', { class: 'dim', text: [A.c !== undefined ? A.c + ' AP' : null, A.r !== undefined ? (A.r > 1 ? 'range ' + A.r : A.r === 0 ? 'self' : 'melee') : null, A.mana ? A.mana + ' mana' : null, A.cd ? 'cooldown ' + A.cd : null, A.tags && A.tags.includes('spell') ? 'spell' : null].filter(Boolean).join(' · ') }),
-      h('div', { text: A.desc || '' }), calcLines(cu, A, a)];
+      h('div', { text: LO.resolve(cu, A).desc || '' }), calcLines(cu, A, a)];
   }
   function kitDetail(u, c, role) {
     const C0 = D.classes[c], known = new Set(S.knownSkills(u, c));
@@ -1461,9 +1461,9 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (lt === 'skills') {
       list = frame('stv-col stv-list', colHead(cname(u.primary).toUpperCase() + (S.isMastered(u, u.primary) ? ' · MASTERED' : ''), pool + ' JP'),
         cls.ab.map(a => { const A = D.abilities[a] || {}, ok = known.has(a), c = S.skillCost(u.primary, a);
-          return lrow('a:' + a, abIcon(ok ? '✓' : '✦', ok ? 'k' : 's'), aname(a), (A.c !== undefined ? A.c + ' AP · ' : '') + (A.desc || ''), ok ? knownTag : cost(c, pool >= c), () => skillDetail(a, u)); }));
+          return lrow('a:' + a, abIcon(ok ? '✓' : '✦', ok ? 'k' : 's'), aname(a), (A.c !== undefined ? A.c + ' AP · ' : '') + (LO.resolve(cu, A).desc || ''), ok ? knownTag : cost(c, pool >= c), () => skillDetail(a, u)); }));
       const a = pick && pick.startsWith('a:') ? pick.slice(2) : null, A = a ? D.abilities[a] || {} : null, c = a ? S.skillCost(u.primary, a) : 0, ok = a && known.has(a);
-      det = a ? [colHead(aname(a).toUpperCase(), A.c !== undefined ? A.c + ' AP' : ''), h('div', { class: 'stv-desc', text: A.desc || '' }), calcLines(cu, A, a), h('div', { class: 'dim stv-hint', text: ok ? 'Already learned.' : c + ' JP of ' + pool + ' in ' + cname(u.primary) + '.' })]
+      det = a ? [colHead(aname(a).toUpperCase(), A.c !== undefined ? A.c + ' AP' : ''), h('div', { class: 'stv-desc', text: LO.resolve(cu, A).desc || '' }), calcLines(cu, A, a), h('div', { class: 'dim stv-hint', text: ok ? 'Already learned.' : c + ' JP of ' + pool + ' in ' + cname(u.primary) + '.' })]
         : [colHead('SKILL'), h('div', { class: 'dim', style: 'padding:4px 0', text: 'Tap a skill to read it. Skills are learned with JP earned in this class. Hold one for its full details.' })];
       acts = h('div', { class: 'stv-acts' }, btn(a && !ok ? 'Learn · ' + c + ' JP' : 'Learn', () => { const r = S.learnSkill(ST, u.id, a); if (!r.ok) { toast(r.reason, true); return; } autosave(); render();
         toast(r.unlocked.length ? 'Unlocked: ' + r.unlocked.map(cname).join(', ') : r.mastered ? cname(u.primary) + ' mastered!' : 'Learned ' + aname(a)); drawStatus(); }, 'pri', !a || ok || pool < c));
