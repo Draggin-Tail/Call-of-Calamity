@@ -28,7 +28,7 @@ const P = {
 const DOTS = ['burn', 'bleed', 'poison', 'regen'];
 // Keys with effects too special to price by formula: the skill is marked for a look by hand.
 const SPECIAL = ['triggers', 'summonId', 'swap', 'swapPet', 'swapMeter', 'transferStatus', 'cleanse', 'refundAP', 'drain', 'drainAlly', 'drainPerDebuff', 'drainIfPulled',
-  'spendCharge', 'spendVerse', 'charge', 'echo', 'perDistinct', 'detonateRegen', 'consumeStatus', 'randomFx', 'exorcism', 'ledgerHeal', 'persist', 'markQuarry', 'petStrike', 'free'];
+  'spendCharge', 'spendVerse', 'charge', 'echo', 'perDistinct', 'detonateRegen', 'consumeStatus', 'randomEach', 'exorcism', 'shieldScale', 'orderAlly', 'banner', 'pincer', 'trample', 'doctrine', 'wall', 'ledgerHeal', 'persist', 'markQuarry', 'petStrike', 'free'];
 
 const owners = {}; for (const [cid, C] of Object.entries(D.classes)) if (C.selectable !== false) for (const a of (C.ab || [])) (owners[a] = owners[a] || []).push(cid);
 const rows = [];

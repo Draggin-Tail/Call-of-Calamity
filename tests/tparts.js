@@ -15,7 +15,7 @@ list('no ability still carries the old base power', ids.filter(i => A[i].p !== u
 list('no old element names are left in tags', ids.filter(i => A[i].tags.some(t => ['frost', 'lightning', 'shadow', 'mind', 'death', 'decay'].includes(t))));
 
 // ---- level 1 numbers match the snapshot ----
-// parts_level1.json was retaken after the Phase 3 class pass (class stats tuned, one Attack coefficient per weapon family). Retake it only when level-1 numbers are meant to change.
+// parts_level1.json was retaken after Phase 4's first skill group (Bard, Warlord, Bulwark reworked; instruments on Magic). Retake it only when level-1 numbers are meant to change.
 { const was = require('./parts_level1.json'), bad = []; let n = 0;
   for (const c in was) { const u = unit(c); for (const a in was[c]) { const id = a.startsWith('atk_') ? u.attackId : a, s = LO.skillCalc(u, A[id], id); n++; if (!s || s.total !== was[c][a]) bad.push(c + ' ' + a + ' ' + was[c][a] + '->' + (s && s.total)); } }
   list('level 1 with default gear: all ' + n + ' damage, heal and shield numbers match the snapshot', bad); }
@@ -59,7 +59,7 @@ list('every tier of the axes and hybrids exists', ['hand_axe', 'battle_axe', 'ru
 ok('the Ranger takes the one-handed axe only', LO.canEquip('ranger', 'hand_axe', []) && !LO.canEquip('ranger', 'battle_axe', []));
 
 // ---- skills that need a weapon ----
-list('needs name a weapon family or a shield', ids.filter(i => (A[i].needs || []).some(n => n !== 'shield' && !weapons.some(x => G[x].weapon.family === n))));
+list('needs name a weapon family, a shield or melee', ids.filter(i => (A[i].needs || []).some(n => n !== 'shield' && n !== 'melee' && !weapons.some(x => G[x].weapon.family === n))));
 { const bad = [];
   for (const c of SEL) { const u = unit(c); for (const a of D.classes[c].ab) if (LO.weaponBlocked(u, A[a])) bad.push(c + ' ' + a); }
   list('every class can use its own skills with its starting gear', bad); }

@@ -84,7 +84,7 @@
     // The story's named characters: a set class (whole kit) and a set secondary (three signature skills), the same every time.
     C.NAMED = {
       'Lord Osric':           { primary: 'warlord',    secondary: 'bulwark',   secSkills: ['phalanx', 'hold', 'crushing'] },        // leads from behind a wall of Aldermere spears
-      'Lord Marshal Voss':    { primary: 'paladin',    secondary: 'warlord',   secSkills: ['command_strike', 'rally_point', 'decisive_blow'] }, // the realm's old knight, and its marshal
+      'Lord Marshal Voss':    { primary: 'paladin',    secondary: 'warlord',   secSkills: ['command_strike', 'pincer', 'overrun'] }, // the realm's old knight, and its marshal
       'Brannoc Thorne':       { primary: 'inquisitor', secondary: 'warrior',   secSkills: ['bash', 'riposte', 'execute'] },         // the Synod's hunter; finishes what he starts
       'Captain Old Standard': { primary: 'warlord',    secondary: 'berserker', secSkills: ['reckless', 'bloodlust', 'hemorrhage'] }, // eighteen years with the banner; first blood
       'Inquisitor-Captain':   { primary: 'inquisitor', secondary: 'wizard',    secSkills: ['fire', 'frost', 'bolt'] },              // hunts mages with magic
