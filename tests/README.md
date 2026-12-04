@@ -31,7 +31,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | Test | Kind | Result |
 |---|---|---|
 | t83 uniques (40 since phase 4d; the strongholds give their leaders' pieces) | node | pass |
-| tparts the parts model (phase 1; replaces t84): tags and elements on every skill, level-1 numbers unchanged against `parts_level1.json`, defence per part, damage over time, resist statuses, hybrids and axes, weapon needs, the Monk and Ascetic lock, old saves | node | pass |
+| tparts the parts model (phase 1; replaces t84): tags and elements on every skill, level-1 numbers against `parts_level1.json` (retaken after the phase 3 class pass), one Attack coefficient per weapon family, the tier stat ladder, defence per part, damage over time, resist statuses, hybrids and axes, weapon needs, the Monk and Ascetic lock, old saves | node | pass |
 | tlevel level and tiers (phase 2): level factor, gear growth, mana and regeneration (no NaN), skill numbers from stats, falls and gear amounts | node | pass |
 | t85 node ownership (phase 1) | node | pass |
 | t86 one faction at a time, rival markups, Banner capital (phase 2) | node | pass |

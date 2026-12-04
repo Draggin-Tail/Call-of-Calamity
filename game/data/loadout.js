@@ -150,7 +150,7 @@
     if (rc) { for (const k in rc.statMods || {}) d.stat[k] = (d.stat[k] || 0) + rc.statMods[k]; d.armor += rc.armor || 0; d.rangedReduce = rc.rangedReduce || 0; d.pushImmune = !!rc.pushImmune; }
     const w = gearIds.MainHand ? L.weaponOf(gearIds.MainHand) : (cls.selectable === false ? L.natural() : L.unarmed());
     d.wpn = w; d.attackId = L.attackId(w);
-    // a class (or creature) hits with its own Attack coefficient while it holds its starting weapon family (classes.js attackK)
+    // a creature or summon hits with its own Attack coefficient while it holds its natural weapon (classes.js attackK)
     if (cls.attackK && !w.hybrid) {
       const dg = cls.gear && cls.gear.MainHand, dw = dg ? L.weaponOf(dg) : (cls.selectable === false ? L.natural() : L.unarmed());
       if (dw && dw.family === w.family && (w.family !== 'axe' || dw.hands === w.hands) && d.coefs.attack === undefined) d.coefs.attack = cls.attackK;
