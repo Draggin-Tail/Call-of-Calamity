@@ -106,7 +106,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   const cost = (u, a) => AB[a].free ? 0 : Math.max(BLD.minAbilityCost, AB[a].c + (u.secAbs.has(a) ? BLD.secondaryCostPenalty : 0) + (u.mods.cost[a] || 0) - (qcOn(u, a) ? 1 : 0));
   const manaCost = (u, a) => LD().manaCost(AB[a]);
   const powerBonus = (u, A, a) => LD().powerBonus(u, A, a);
-  const effP = (u, A, a) => { A = LD().resolve(u, A); if (!LD().hasPower(A)) return 0; let p = LD().base(u, A); if (A.k === 'dmg') p += powerBonus(u, A, a); return Math.round(p * LD().costScale(A)); };
+  const effP = (u, A, a) => { A = LD().resolve(u, A); if (!LD().hasPower(A)) return 0; let p = LD().base(u, A); if (A.k === 'dmg') p += powerBonus(u, A, a); return Math.round(p); };
 
   // ------------------------------------------------------------------ status rules (combatRules.statuses)
   const jumpDelta = u => { let d = 0; if (u && u.st) for (const k in u.st) if (u.st[k] > 0 && CR.statuses[k] && CR.statuses[k].jumpDelta) d += CR.statuses[k].jumpDelta; return d; };
@@ -462,7 +462,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     }
     if (A.k === 'heal' || A.k === 'buff') {
       const grp = groundTargeted(A) ? areaUnits(u, A, tile || (t ? { x: t.x, y: t.y } : { x: u.x, y: u.y })) : [t];
-      let P = A.k === 'heal' ? Math.round(LD().base(u, A) * LD().costScale(A) * fat.heal) : 0;
+      let P = A.k === 'heal' ? Math.round(LD().base(u, A) * fat.heal) : 0;
       if (A.k === 'heal' && A.consumeShield) { const x = Math.min(u.st.shield, A.consumeShield); u.st.shield -= x; P += x; }
       let ch = 0; const SC = A.spendCharge;
       if (SC && (SC.healPer || SC.shieldPer)) { ch = spendAllCharge(u); if (ch === 0 && A.bankIfEmpty) u.charge = Math.min(CR.charge.max, u.charge + A.bankIfEmpty); if (SC.healPer) P += ch * SC.healPer; }
@@ -499,7 +499,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     for (const [h, share] of hits) {
       const hadNeg = NEG.some(k => h.st[k]), hadVs = A.fxVsStatus ? Object.keys(A.fxVsStatus).filter(k => h.st[k] > 0) : [];
       const p00 = LD().base(u, A) * share;
-      let p = p00 > 0 && A.k === 'dmg' ? Math.max(1, Math.round((p00 + powerBonus(u, A, a) + (bld && A.bloodied.p || 0) + abBonus(u, A, h, amb, chg) + fat.dmg) * LD().costScale(A) * SCALE * abMult(A, h))) : p00;
+      let p = p00 > 0 && A.k === 'dmg' ? Math.max(1, Math.round((p00 + powerBonus(u, A, a) + (bld && A.bloodied.p || 0) + abBonus(u, A, h, amb, chg) + fat.dmg) * SCALE * abMult(A, h))) : p00;
       FLK = amb || flank(u, h);
       if (A.flank) { if (amb) p *= CR.damage.ambushMultiplier; else if (flank(u, h)) p = Math.ceil(p * CR.damage.flankMultiplier); }
       if (p > 0) tot += hurt(u, h, p, A, a);

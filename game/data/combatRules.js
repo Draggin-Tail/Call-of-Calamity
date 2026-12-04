@@ -59,12 +59,7 @@ window.GAME_DATA.combatRules = {
     attackCost: 2,                         // a weapon's own c overrides (daggers and fists cost 1)
     // The basic Attack is this coefficient times the wielder's Physical (spell weapons: Magic). Set so level 1 with default gear hits as it did before the parts model.
     attackK: { sword: 0.535, mace: 0.759, dagger: 0.357, wand: 0.52, staff: 0.669, bow: 0.463, crossbow: 0.337, greatsword: 0.649, fist: 0.275, natural: 0.545, katana: 0.625, maul: 0.667, polearm: 0.625, spear: 0.58, javelin: 0.43, handxbow: 0.533, axe1: 0.562, axe2: 0.681, instrument: 0.923 },   // basic Attack coefficient by weapon family; a class overrides its starting family (classes.js attackK)
-    // Bigger skills hit harder per AP (user, 2026-11-29): the whole number of a skill (damage, heal or shield) is multiplied by its base AP cost's entry.
-    // Aimed at 1 AP 5, 2 AP 11, 3 AP 19, 4 AP 27 (per AP +10%, +27%, +35% over 1 AP); heals and shields lag just behind damage so fights don't stall.
-    // The basic Attack is left out (it is the mana-free option). Riders (stagger, slows, pushes, statuses, DoTs) are unchanged.
-    // 3+ AP skills with a cooldown get more on top (user, 2026-11-29: cooldowns should make a skill stronger): +perTurn per turn of cooldown, up to maxTurns.
-    cooldownBonus: { minCost: 3, perTurn: 0.12, maxTurns: 3 },
-    costCurve: { dmg: { 2: 1.15, 3: 1.45, 4: 1.5 }, heal: { 2: 1.12, 3: 1.38, 4: 1.42 } },   // multipliers, set so the averages land on the curve after rounding (checked with a sword)
+    // Bigger skills hit harder per AP: that is part of each skill's own coefficients (abilities.js), with no multiplier on top (user, 2026-12-04).
     unarmed: { name: 'Fists', r: 1, c: 1, crit: 8 },  // no weapon equipped
     natural: { name: 'Natural weapons', r: 1, c: 2, crit: 5 },   // summoned creatures
     critMultiplier: 1.5,

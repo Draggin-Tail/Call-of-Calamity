@@ -474,7 +474,7 @@ window.GAME_DATA.classes = {
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'beast',
-    traits: { k: { m_fang: 0.78572 }, elemRes: { fire: -25 } },
+    traits: { k: { m_fang: 0.90358 }, elemRes: { fire: -25 } },
     signature: 'Webs foes and poisons them from range.'
   },
   ghoul: {
@@ -484,7 +484,7 @@ window.GAME_DATA.classes = {
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'undead',
-    traits: { k: { m_fang: 0.52942 }, elemRes: { holy: -35, dark: 40 } },
+    traits: { k: { m_fang: 0.60883 }, elemRes: { holy: -35, dark: 40 } },
     signature: 'Carrion-eater that rots its prey.'
   },
   banshee: {
@@ -504,7 +504,7 @@ window.GAME_DATA.classes = {
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'undead',
-    traits: { k: { m_fang: 0.47369 }, rangedReduce: 20, elemRes: { holy: -25, dark: 40 } },
+    traits: { k: { m_fang: 0.54474 }, rangedReduce: 20, elemRes: { holy: -25, dark: 40 } },
     signature: 'Risen archer rattling with old arrows.'
   },
   fire_elemental: {
@@ -544,7 +544,7 @@ window.GAME_DATA.classes = {
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'dragon',
-    traits: { k: { m_fang: 0.84616 }, ap: 1, armor: 15, elemRes: { fire: 40, cold: -30 } },
+    traits: { k: { m_fang: 0.97308 }, ap: 1, armor: 15, elemRes: { fire: 40, cold: -30 } },
     signature: 'Young drake; breath and bite.'
   },
   basilisk: {
@@ -554,7 +554,7 @@ window.GAME_DATA.classes = {
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'dragon',
-    traits: { k: { m_spit: 0.78948 }, ap: 1, armor: 20, elemRes: { nature: 30, arcane: 30 } },
+    traits: { k: { m_spit: 0.9079 }, ap: 1, armor: 20, elemRes: { nature: 30, arcane: 30 } },
     signature: 'Stone-eyed lurker whose gaze slows and withers.'
   },
   maw_horror: {
@@ -564,7 +564,7 @@ window.GAME_DATA.classes = {
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'dragon',
-    traits: { k: { m_maul: 1.07693 }, ap: 1, elemRes: { arcane: 60, holy: -20 } },
+    traits: { k: { m_maul: 1.23847 }, ap: 1, elemRes: { arcane: 60, holy: -20 } },
     signature: 'Gibbering thing from the deep places; regrows.'
   },
   elder_drake: {
@@ -574,7 +574,7 @@ window.GAME_DATA.classes = {
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'dragon', boss: true,
-    traits: { k: { m_fire_breath: 1.925, m_tail: 1.21429, m_maul: 1.35715 }, ap: 3, armor: 25, rangedReduce: 10, elemRes: { fire: 60, cold: -30, electric: -10 } },
+    traits: { k: { m_fire_breath: 3.46115, m_tail: 1.39643, m_maul: 1.56072 }, ap: 3, armor: 25, rangedReduce: 10, elemRes: { fire: 60, cold: -30, electric: -10 } },
     signature: 'Ancient drake; a boss-grade terror.'
   },
   barrow_king: {
@@ -584,7 +584,7 @@ window.GAME_DATA.classes = {
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'undead', boss: true,
-    traits: { k: { m_rot_claw: 0.88236, m_drain: 1.06667, m_slam: 1.38236 }, ap: 2, armor: 20, elemRes: { holy: -35, dark: 60 } },
+    traits: { k: { m_rot_claw: 1.01471, m_drain: 1.22667, m_slam: 2.24495 }, ap: 2, armor: 20, elemRes: { holy: -35, dark: 60 } },
     signature: 'A crowned dead lord who will not stay buried.'
   }
 };

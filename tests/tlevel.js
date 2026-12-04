@@ -26,7 +26,8 @@ const left = v => v && typeof v === 'object' && (typeof v.x === 'number' || Obje
   ok('the filled-in description shows the shield the card grants', hi.desc.includes(String(shown))); }
 { const bad = []; for (const id in A) { const t = LO.pctDesc(A[id]); if (/\[\d|NaN|undefined/.test(t) || (A[id].descT && !A[id].isAttack && !/% (\w+ )?(Physical|Magic)/.test(t))) bad.push(id + ': ' + t); }
   list('skill screens describe every amount as a share of Physical or Magic', bad); }
-ok('a percentage includes the big-skill bonus (Heal)', LO.pctDesc(A.heal).includes(Math.round(A.heal.parts[0].k * LO.costScale(A.heal) * 100) + '% Magic'));
+ok('the percentage is the skill\'s coefficient (Heal)', LO.pctDesc(A.heal).includes(Math.round(A.heal.parts[0].k * 100) + '% Magic'));
+ok('every skill has a tag line', Object.values(A).every(a => LO.tagLine(a).length > 0));
 { const u = unit('cleric', 30), t = LO.skillCalcText(u, A.heal, 'heal');
   ok('Your numbers gives the total and the filled-in sentence', t.head === LO.skillCalc(u, A.heal, 'heal').total + ' healing' && t.says.includes(String(LO.skillCalc(u, A.heal, 'heal').total))); }
 ok('resolving a resolved skill for another unit reads the data again', (() => { const a = unit('cleric', 50), b = unit('cleric', 1); return LO.resolve(b, LO.resolve(a, A.aegis_pulse)).fx.shield === LO.resolve(b, A.aegis_pulse).fx.shield; })());

@@ -392,7 +392,7 @@ const cost=(u,a)=>AB[a].free?0:Math.max(BLD.minAbilityCost,AB[a].c+(u.secAbs.has
 function powerBonus(u,A,a){return LO.powerBonus(u,A,a)}
 const manaCost=(u,a)=>LO.manaCost(AB[a]);
 // Effective damage or heal of a skill for this unit: its parts (coefficient x Physical or Magic) + gear, then the AP-cost bonus. (Crit and defence come later.)
-const effP=(u,A,a)=>{A=LO.resolve(u,A);if(!LO.hasPower(A))return 0;let p=LO.base(u,A);if(A.k==='dmg')p+=powerBonus(u,A,a);return Math.round(p*LO.costScale(A))};
+const effP=(u,A,a)=>{A=LO.resolve(u,A);if(!LO.hasPower(A))return 0;let p=LO.base(u,A);if(A.k==='dmg')p+=powerBonus(u,A,a);return Math.round(p)};
 let FLK=false; // the current hit is a flank or ambush (dagger crits)
 const loadoutText=u=>{const b=u.build,o=[JOBS[b.primary].name+(b.secondary?' / '+JOBS[b.secondary].name:'')];
   if(b.passives.length)o.push('Passives: '+b.passives.map(id=>PAS[id].name).join(', '));
@@ -476,14 +476,14 @@ function start(){
 // level, Wither, Empowered, damage-taken statuses, crit, armor or resist, Guard and shields. Not counted: Intercept, Death Ward, reactions and other triggers.
 function predict(u,a,h,share){
   const A=LO.resolve(u,AB[a]);if(!A||!h)return null;
-  if(A.k==='heal'){let P=Math.round(LO.base(u,A)*LO.costScale(A));if(A.lowHpBonus&&h.hp<h.max*A.lowHpBonus.pct)P+=A.lowHpBonus.p;return{heal:Math.max(0,Math.min(P,h.max-h.hp)),raw:P}}
+  if(A.k==='heal'){let P=Math.round(LO.base(u,A));if(A.lowHpBonus&&h.hp<h.max*A.lowHpBonus.pct)P+=A.lowHpBonus.p;return{heal:Math.max(0,Math.min(P,h.max-h.hp)),raw:P}}
   if(A.k!=='dmg')return null;
   const D=CR.damage,amb=u.st.vanish>0,bld=!!A.bloodied&&u.hp<=u.max*CR.resourceCosts.bloodiedThreshold,p00=LO.base(u,A)*(share===undefined?1:share);
   if(!(p00>0))return null;
   const sF=FLK,sE=EXO;
   try{
     FLK=amb||flank(u,h);EXO=0;
-    let p=Math.max(1,Math.round((p00+powerBonus(u,A,a)+(bld&&A.bloodied.p||0)+abBonus(u,A,h,amb,A.spendCharge&&A.spendCharge.dmgPer?u.charge:0))*LO.costScale(A)*abMult(A,h)));let fl='';
+    let p=Math.max(1,Math.round((p00+powerBonus(u,A,a)+(bld&&A.bloodied.p||0)+abBonus(u,A,h,amb,A.spendCharge&&A.spendCharge.dmgPer?u.charge:0))*abMult(A,h)));let fl='';
     if(A.flank){if(amb){p*=D.ambushMultiplier;fl='ambush'}else if(FLK){p=Math.ceil(p*D.flankMultiplier);fl='flank'}}
     const calc=crit=>{let d=p;
       if(u.st.wither)d=Math.round(d*D.witherMultiplier);
@@ -1032,7 +1032,7 @@ function resolveAct(u,a,t,tile){
   }
   if(A.k==='heal'||A.k==='buff'){
     const grp=groundTargeted(A)?areaUnits(u,A,tile||(t?{x:t.x,y:t.y}:{x:u.x,y:u.y})):[t],out=[]; // area heals and buffs affect every ally in the footprint
-    let P=A.k==='heal'?Math.round(LO.base(u,A)*LO.costScale(A)):0;if(A.k==='heal'&&A.consumeShield){const x=Math.min(u.st.shield,A.consumeShield);u.st.shield-=x;P+=x} // Lay on Hands spends your shield
+    let P=A.k==='heal'?Math.round(LO.base(u,A)):0;if(A.k==='heal'&&A.consumeShield){const x=Math.min(u.st.shield,A.consumeShield);u.st.shield-=x;P+=x} // Lay on Hands spends your shield
     let ch=0;const SC=A.spendCharge;if(SC&&(SC.healPer||SC.shieldPer)){ch=spendAllCharge(u);if(ch===0&&A.bankIfEmpty)u.charge=Math.min(CR.charge.max,u.charge+A.bankIfEmpty);if(SC.healPer)P+=ch*SC.healPer}
     if(!grp.length){say(`${u.n}'s ${A.n} reaches no one`);return}
     if(A.swap&&t&&t!==u){swapPlaces(u,t);say(`${u.n} swaps places with ${t.n}`);return}
@@ -1068,7 +1068,7 @@ function resolveAct(u,a,t,tile){
   for(const [h,share] of hits){
     const hadNeg=NEG.some(k=>h.st[k]),hadVs=A.fxVsStatus?Object.keys(A.fxVsStatus).filter(k=>h.st[k]>0):[];
     const p00=LO.base(u,A)*share; // parts: coefficient x Physical or Magic; chain extras take a share
-    let p=p00>0&&A.k==='dmg'?Math.max(1,Math.round((p00+powerBonus(u,A,a)+(bld&&A.bloodied.p||0)+abBonus(u,A,h,amb,chg))*LO.costScale(A)*SCALE*abMult(A,h))):p00;const pb=p;let FL='';
+    let p=p00>0&&A.k==='dmg'?Math.max(1,Math.round((p00+powerBonus(u,A,a)+(bld&&A.bloodied.p||0)+abBonus(u,A,h,amb,chg))*SCALE*abMult(A,h))):p00;const pb=p;let FL='';
     FLK=amb||flank(u,h);
     if(A.flank){if(amb){p*=CR.damage.ambushMultiplier;FL='ambush ×'+CR.damage.ambushMultiplier}else if(flank(u,h)){p=Math.ceil(p*CR.damage.flankMultiplier);FL='flank ×'+CR.damage.flankMultiplier}}
     if(p>0){HC={p0:Math.round(p00*10)/10,bonus:Math.round((pb-p00)*10)/10,fl:FL};tot+=hurt(u,h,p,A,a);HC=null}
@@ -1389,7 +1389,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
     const X=LO.resolve(active,AB[a]),c=cost(active,a),pw=X.k==='dmg'?powerBonus(active,X,a):0;
     const why=L<c?'Not enough points.':blockReason(active,a)?blockReason(active,a):(active.cd[a]>0)?'Cooldown: '+active.cd[a]+' more turn'+(active.cd[a]>1?'s':'')+'.':(X.ct>0&&active.cast)?'Already casting '+AB[active.cast.a].n+'.':(X.k==='move'&&!slipMap(active,a).size)?'No enemy within dash range to land next to.':(X.charge&&active.charge>=CR.charge.max)?'Charge is full.':(X.k==='summon'&&!summonTiles(active).length)?'No free tile next to you.':'';
     const dis=!mine||!!why,notes=(c!==X.c?` Base cost ${X.c}, now ${c} from your loadout.`:'')+(active.secAbs.has(a)?' Secondary-class skill.':'')+(pw?` Loadout bonus: +${pw} power.`:'')+(X.ct>0?` Cast time ${Math.min(CR.cast.maxCt,X.ct)}%: lands after a delay shown on the turn bar; a stagger hit cancels it.`:'')+hpNote(X);
-    return `<button class="a ${rep?'rep':''} ${mode===a?'sel':''} ${dis?'dis':''}" ${dd(`${rep?'Repeat your last action. ':''}${X.n} (${c} pt): ${LO.pctDesc(X,active)}`+calcNote(active,X,a)+notes+(mine&&why?' ('+why+')':''))} onclick="pick('${a}')"><span>${rep?'↻ Repeat: ':''}${X.n}<small>${sum(X,active,a)}</small></span><b>${c}</b></button>`;
+    return `<button class="a ${rep?'rep':''} ${mode===a?'sel':''} ${dis?'dis':''}" ${dd(`${rep?'Repeat your last action. ':''}${X.n} (${c} pt): ${LO.pctDesc(X,active)}${X.tags&&X.tags.length?' Tags: '+LO.tagLine(X)+'.':''}`+calcNote(active,X,a)+notes+(mine&&why?' ('+why+')':''))} onclick="pick('${a}')"><span>${rep?'↻ Repeat: ':''}${X.n}<small>${sum(X,active,a)}</small></span><b>${c}</b></button>`;
   };
   if(active.lastAb&&AB[active.lastAb]&&active.ab.includes(active.lastAb))b=abBtn(active.lastAb,true)+b; // repeat last action: the skill this unit used last, one tap to pick it again
   // One command button per class (primary, then secondary); each opens that class's skill list.

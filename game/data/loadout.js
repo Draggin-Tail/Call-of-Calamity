@@ -180,31 +180,28 @@
   const fill = (v, stat, key) => { if (isCoef(v)) return Math.max(1, RATES[key] ? Math.round(v.x * stat * 10) / 10 : Math.round(v.x * stat)); if (!v || typeof v !== 'object') return v;
     if (Array.isArray(v)) return v.map(x => fill(x, stat)); const o = {}; for (const k in v) o[k] = k === 'parts' || k === 'tags' ? v[k] : fill(v[k], stat, k); return o; };
   const coefAbility = new WeakMap(), resolved = new WeakMap(), source = new WeakMap();
-  // What a [n:field] mark is worth for a unit, with everything the card applies: the big-skill bonus on the hit and on wards (plus armor), and the scaling on damage over time.
-  const MARK = /\[([\d.]+):([\w.]+)\]/g, DOTS = ['poison', 'bleed', 'burn', 'regen'];
+  // What a [n:field] mark is worth for a unit: the skill's parts for p, and the card total (parts plus armor) for a ward's shield.
+  const MARK = /\[([\d.]+):([\w.]+)\]/g;
   const at = (o, path) => path.split('.').reduce((v, k) => v === undefined || v === null ? v : v[k], o);
   const isWard = A => (A.k === 'buff' || A.k === 'self') && !!(A.fx && A.fx.shield);
-  const dotKind = path => { const m = /(?:^|\.)fx\.(\w+)\.1$/.exec(path); return m && DOTS.includes(m[1]) ? m[1] : null; };
-  const amount = (u, R, path) => {
-    if (path === 'p') return Math.round(L.base(u, R) * L.costScale(R));
-    if (path === 'fx.shield' && isWard(R)) return L.wardParts(u, R).total;
-    const v = at(R, path), k = dotKind(path); return k && typeof v === 'number' ? L.dotPer(R, v, k) : v;
-  };
+  const amount = (u, R, path) => path === 'p' ? Math.round(L.base(u, R)) : path === 'fx.shield' && isWard(R) ? L.wardParts(u, R).total : at(R, path);
   // The description with this unit's numbers in place of the marks; field p is the skill's power before loadout bonuses.
   const describe = (u, R) => R.descT.replace(MARK, (m, n, path) => { const v = amount(u, R, path); return typeof v === 'number' && v > 0 ? v : n; });
   const pctText = list => { const sum = new Map(); for (const x of list) { const key = (x.element ? L.cap(x.element) + ' ' : '') + L.statName(x.stat); sum.set(key, (sum.get(key) || 0) + x.k); }
     return [...sum].map(([name, k]) => Math.round(k * 100) + '% ' + name).join(' + '); };
+  // A skill's tags as a line for the screens: "Damage · Ranged · Holy · Spell · Magic".
+  L.tagLine = A => ((A && A.tags) || []).map(L.cap).join(' · ');
   // The description as skill screens show it: every amount as a share of Physical or Magic. u is optional (a creature may carry its own coefficients).
   L.pctDesc = function (A, u) {
     if (!A) return '';
     const src = source.get(A) || A;
     if (!src.descT) return src.desc || '';
-    const cs = L.costScale(src), stat = L.statOf(src);
-    const parts = () => L.partValues(u || { pa: 0, ma: 0 }, src).map(x => ({ k: x.k * cs, stat: x.part.stat, element: x.part.element }));
+    const stat = L.statOf(src);
+    const parts = () => L.partValues(u || { pa: 0, ma: 0 }, src).map(x => ({ k: x.k, stat: x.part.stat, element: x.part.element }));
     return src.descT.replace(MARK, (m, n, path, off, str) => {
       let list = null;
       if (path === 'p' || (path === 'fx.shield' && isWard(src) && partsOf(src).length)) list = parts();
-      else { const v = at(src, path), k = dotKind(path); if (isCoef(v)) list = [{ k: v.x * (k ? L.dotScale(src, k) : path === 'fx.shield' && isWard(src) ? cs : 1), stat }]; }
+      else { const v = at(src, path); if (isCoef(v)) list = [{ k: v.x, stat }]; }
       if (!list || !list.length) return n;
       return pctText(list) + (/^ HP\b/.test(str.slice(off + m.length)) ? ' as' : '');
     });
@@ -251,37 +248,33 @@
     }
     return b ? Math.round(b * L.gearScale(u)) : 0;
   };
-  // The AP-cost bonus (combatRules.loadout.costCurve): damage skills use the dmg row, heals and shields the heal row. 1-AP skills and the basic Attack get none.
-  L.costScale = (A) => { if (!A || A.isAttack || !(A.c >= 2)) return 1; const cc = LR().costCurve || {}, row = A.k === 'dmg' ? cc.dmg : (A.k === 'heal' || ((A.k === 'buff' || A.k === 'self') && A.fx && A.fx.shield)) ? cc.heal : null; const cb = LR().cooldownBonus, cdb = (row && cb && A.c >= cb.minCost && A.cd) ? 1 + cb.perTurn * Math.min(cb.maxTurns, A.cd) : 1; return ((row && row[Math.min(4, A.c)]) || 1) * cdb; };
-  // The shield an ability grants (wards: a buff or self skill with a shield). Parts, plus armor for physical wards, then the AP-cost bonus.
+  // The shield an ability grants (wards: a buff or self skill with a shield): its parts, plus armor for physical wards.
   L.wardParts = (u, A) => {
     A = L.resolve(u, A);
     if (!A || !(A.k === 'buff' || A.k === 'self') || !A.fx || !A.fx.shield || !u) return null;
     const parts = L.partValues(u, A), physical = parts.length && parts.every(x => x.part.stat === 'physical');
     const base = parts.length ? parts.reduce((s, x) => s + x.v, 0) : A.fx.shield, sc = LR().wardArmorScale !== undefined ? LR().wardArmorScale : 0.2;
-    const ar = physical ? (u.armor || 0) * sc : 0, pot = L.costScale(A), total = Math.round((base + ar) * pot);
-    return { base, parts, armor: ar, pot, total };
+    const ar = physical ? (u.armor || 0) * sc : 0, total = Math.round(base + ar);
+    return { base, parts, armor: ar, total };
   };
   L.wardBonus = (u, A) => { A = L.resolve(u, A); const w = L.wardParts(u, A); return w ? w.total - A.fx.shield : 0; };
   L.wardFx = (u, A) => { A = L.resolve(u, A); const w = L.wardParts(u, A); return w && w.total !== A.fx.shield ? Object.assign({}, A.fx, { shield: w.total }) : (A && A.fx); };
 
   // ---- skill card numbers ----
   // Calculated output of a skill for a unit (armor and Resist of the target are not known, so they are left out).
-  // u = anything with { pa, ma, wpn, armor, mods:{power} | powerMods }. Returns { kind, total, parts:[[label,n]], mults:[[label,x]], notes:[...], dots:[...] } or null for skills with no number.
+  // u = anything with { pa, ma, wpn, armor, mods:{power} | powerMods }. Returns { kind, total, parts:[[label,n]], notes:[...], dots:[...] } or null for skills with no number.
   const partRows = (u, A) => L.partValues(u, A).map(x => [fmt(x.k) + ' x ' + L.statName(x.part.stat) + ' ' + Math.round(x.stat * 10) / 10 + (x.part.element ? ' ' + L.cap(x.part.element) : ''), Math.round(x.v * 10) / 10]);
   L.skillCalc = function (u, A, id) {
     if (!A || !u) return null;
     A = L.resolve(u, A);
-    const out = { kind: null, total: 0, parts: [], mults: [], notes: [], dots: [] };
-    const R = G().combatRules, base = L.base(u, A), cs = L.costScale(A);
-    const dotOf = fx => { for (const k of ['poison', 'bleed', 'burn']) { const v = fx && fx[k]; if (Array.isArray(v)) { const per = L.dotPer(A, v[1], k); out.dots.push({ status: k, per, turns: v[0], total: v[0] * per }); } } };
-    const scaleNote = () => { if (cs !== 1) out.mults.push(['big-skill bonus', cs]); };
+    const out = { kind: null, total: 0, parts: [], notes: [], dots: [] };
+    const R = G().combatRules, base = L.base(u, A);
+    const dotOf = fx => { for (const k of ['poison', 'bleed', 'burn']) { const v = fx && fx[k]; if (Array.isArray(v)) { const per = v[1]; out.dots.push({ status: k, per, turns: v[0], total: v[0] * per }); } } };
     if (A.k === 'dmg' && L.hasPower(A)) {
       out.kind = 'dmg';
       const pb = L.powerBonus(u, A, id);
       out.parts = partRows(u, A); if (pb) out.parts.push(['gear and passives', pb]);
-      scaleNote();
-      out.total = Math.max(1, Math.round((base + pb) * cs));
+      out.total = Math.max(1, Math.round(base + pb));
       if (A.flank) out.notes.push('Flanking x' + R.damage.flankMultiplier + ', from stealth x' + R.damage.ambushMultiplier);
       if (A.echo && A.echo.p) out.notes.push('+' + A.echo.p + ' if you used another skill this turn');
       if (A.bloodied && A.bloodied.p) out.notes.push('+' + A.bloodied.p + ' while Bloodied');
@@ -302,21 +295,20 @@
       if (A.ignore) out.notes.push('Ignores shield and Guard');
       dotOf(A.fx);
     } else if (A.k === 'heal' && L.hasPower(A)) {
-      out.kind = 'heal'; out.parts = partRows(u, A); scaleNote();
-      out.total = Math.round(base * cs);
+      out.kind = 'heal'; out.parts = partRows(u, A);
+      out.total = Math.round(base);
       if (A.lowHpBonus) out.notes.push('+' + A.lowHpBonus.p + ' on a target below ' + Math.round(A.lowHpBonus.pct * 100) + '% HP');
       if (A.consumeShield) out.notes.push('Spends up to ' + A.consumeShield + ' of your shield to heal that much more');
       if (A.area) out.notes.push('Each ally in the area is healed');
-      if (A.fx && Array.isArray(A.fx.regen)) { const per = L.dotPer(A, A.fx.regen[1], 'regen'); out.dots.push({ status: 'regen', per, turns: A.fx.regen[0], total: A.fx.regen[0] * per }); }
+      if (A.fx && Array.isArray(A.fx.regen)) { const per = A.fx.regen[1]; out.dots.push({ status: 'regen', per, turns: A.fx.regen[0], total: A.fx.regen[0] * per }); }
     } else if ((A.k === 'buff' || A.k === 'self') && A.fx && A.fx.shield) {
       out.kind = 'shield';
       const w = L.wardParts(u, A);
       out.parts = w.parts.length ? partRows(u, A) : [['Skill', A.fx.shield]]; if (Math.round(w.armor)) out.parts.push(['armor', Math.round(w.armor * 10) / 10]);
-      if (w.pot !== 1) out.mults.push(['big-skill bonus', w.pot]);
       out.total = w.total;
       if (A.shieldCap) out.notes.push('Tops your shield up to at most ' + (A.shieldCap + L.wardBonus(u, A)));
       if (A.area) out.notes.push('Each ally in the area gains it');
-      if (A.fx && Array.isArray(A.fx.regen)) { const per = L.dotPer(A, A.fx.regen[1], 'regen'); out.dots.push({ status: 'regen', per, turns: A.fx.regen[0], total: A.fx.regen[0] * per }); }
+      if (A.fx && Array.isArray(A.fx.regen)) { const per = A.fx.regen[1]; out.dots.push({ status: 'regen', per, turns: A.fx.regen[0], total: A.fx.regen[0] * per }); }
     } else if ((A.k === 'buff' || A.k === 'self') && A.fx && Array.isArray(A.fx.regen)) {
       out.kind = 'regen'; out.dots.push({ status: 'regen', per: A.fx.regen[1], turns: A.fx.regen[0], total: A.fx.regen[0] * A.fx.regen[1] });
     } else if (A.k === 'trap' && (L.hasPower(A) || A.fx)) {
@@ -335,7 +327,7 @@
     const dots = c.dots.map(d => (d.status === 'regen' ? d.per + ' HP/turn for ' : d.per + ' ' + d.status + '/turn for ') + d.turns + (d.turns === 1 ? ' turn' : ' turns') + ' (' + d.total + ' total)');
     if (dots.length) head += (head ? ', plus ' : '') + dots.join(', ');
     const bits = c.parts.map(p => p[0] + ' = ' + p[1]);
-    const detail = bits.join(' + ') + c.mults.map(m => ', x' + (Math.round(m[1] * 100) / 100) + ' ' + m[0]).join('');
+    const detail = bits.join(' + ');
     const src = source.get(A) || A, says = src.descT ? L.resolve(u, src).desc : '';
     return { head: head, detail: detail, extra: says ? c.notes.filter(n => n[0] !== '+') : c.notes, says: says };
   };
@@ -454,13 +446,8 @@
   };
   // Poison, bleed, burn and regen stack: every application is its own instance with its own timer. The unit keeps the merged view {n, d} for old readers.
   L.dotSum = e => { e.n = 0; e.d = 0; for (const i of e.inst) { e.d += i.d; if (i.n > e.n) e.n = i.n; } const last = e.inst[e.inst.length - 1]; if (last) { e.sc = last.sc; e.ab = last.ab; } return e; };
-  // DoTs and regen on a 3+ AP skill with a cooldown are part of its power spike (user, 2026-11-29): each tick is scaled like the skill's hit.
-  // Regen uses the heal row, poison, bleed and burn the damage row, whatever kind the skill is.
-  L.dotScale = (A, k) => { const cb = LR().cooldownBonus, cc = LR().costCurve || {}; if (!(A && cb && A.c >= cb.minCost && A.cd)) return 1; const row = k === 'regen' ? cc.heal : cc.dmg; return ((row && row[Math.min(4, A.c)]) || 1) * (1 + cb.perTurn * Math.min(cb.maxTurns, A.cd)); };
-  L.dotPer = (A, per, k) => Math.max(1, Math.round(per * L.dotScale(A, k)));
   L.addDot = (t, k, v, src, ab) => {
     if (v[1] && typeof v[1] === 'object') v = [v[0], Math.max(1, Math.round((t.max || LR().refHp) * v[1].pct / 100))];   // a share of max HP (gear and passive regeneration)
-    { const A = ab && G().abilities[ab]; if (A && L.dotScale(A, k) !== 1) v = [v[0], L.dotPer(A, v[1], k)]; }
     let e = t.st[k]; if (!e || typeof e !== 'object') e = t.st[k] = { n: 0, d: 0, inst: [] };
     if (!e.inst) e.inst = [{ n: e.n, d: e.d, sc: e.sc, ab: e.ab }];
     e.inst.push({ n: v[0], d: v[1], sc: src || null, ab: ab || null }); return L.dotSum(e);
