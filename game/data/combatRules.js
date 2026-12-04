@@ -20,7 +20,8 @@ window.GAME_DATA.combatRules = {
   forced: { fallPct: 8, fallStepPct: 2.5, collisionPct: 8 },   // pushes and pulls, as a share of the victim's max HP: a fall costs 8% for the first level, +(8+2.5)% for the second ...; a push stopped by a unit or rock costs 8%
   ledger: { maxHpPct: 45 },                 // Paladin: Martyr's Ledger, damage intercepted for allies, spent by Lay on Hands
   metamagic: { twinFraction: 0.4, chainFraction: 0.6, chainRange: 3, splashFraction: 0.6, splashRadius: 1 },   // Wizard: Twin's second cast (full status), Twin Lightning chain, Widen splash on single-target spells
-  verse: { max: 6 },                       // Bard: songs banked for Crescendo (each song used adds one, up to this)
+  doctrines: ['blitz', 'bastion', 'skirmish'],   // Warlord: one per team, statuses doc_<id> (bonus) and doc_<id>_cost (drawback)
+  verse: { max: 6 },                       // Bard: verses banked for Crescendo (each song, and each Attack with an instrument, adds one, up to this)
   charge: { max: 2, bonusPointsPerCharge: 1, spentLast: true, clearedBy: ['stagger'] },   // Wizard Charge
   cooldowns: { decrementAt: 'ownTurnEnd' },
   resourceCosts: {                         // HP-as-a-resource & low-HP threshold mechanics
@@ -58,7 +59,7 @@ window.GAME_DATA.combatRules = {
   loadout: {
     attackCost: 2,                         // a weapon's own c overrides (daggers and fists cost 1)
     // The basic Attack is this coefficient times the wielder's Physical (spell weapons: Magic). Set so level 1 with default gear hits as it did before the parts model.
-    attackK: { sword: 0.535, mace: 0.759, dagger: 0.357, wand: 0.52, staff: 0.669, bow: 0.463, crossbow: 0.337, greatsword: 0.649, fist: 0.33, natural: 0.545, katana: 0.625, maul: 0.667, polearm: 0.625, spear: 0.58, javelin: 0.43, handxbow: 0.533, axe1: 0.562, axe2: 0.681, instrument: 0.923 },   // basic Attack coefficient by weapon family, the same for every class; creatures and summons keep their own (classes.js attackK)
+    attackK: { sword: 0.535, mace: 0.759, dagger: 0.357, wand: 0.52, staff: 0.669, bow: 0.463, crossbow: 0.337, greatsword: 0.649, fist: 0.33, natural: 0.545, katana: 0.625, maul: 0.667, polearm: 0.625, spear: 0.58, javelin: 0.43, handxbow: 0.533, axe1: 0.562, axe2: 0.681, instrument: 0.5 },   // basic Attack coefficient by weapon family, the same for every class; creatures and summons keep their own (classes.js attackK)
     // Bigger skills hit harder per AP: that is part of each skill's own coefficients (abilities.js), with no multiplier on top (user, 2026-12-04).
     unarmed: { name: 'Fists', r: 1, c: 1, crit: 8 },  // no weapon equipped
     natural: { name: 'Natural weapons', r: 1, c: 2, crit: 5 },   // summoned creatures
@@ -129,6 +130,17 @@ window.GAME_DATA.combatRules = {
     bleed:   { negative: true, label: 'Bleed',   payload: '[turns, damage]', tick: 'ownTurnStart', desc: 'Bleed: takes physical hemorrhage damage at the start of each turn.' },
     regen:   { label: 'Regen',   payload: '[turns, heal]',   tick: 'ownTurnStart', desc: 'Regen: restores HP at the start of each of its turns.' },
     slow:    { negative: true, label: 'Slow',    speedDelta: -3, decrement: 'ownTurnEnd', desc: 'Slow: -3 Speed, so it acts later.' },
+    dizzy:     { negative: true, label: 'Dizzy', weaponCostDelta: 1, decrement: 'ownTurnEnd', desc: 'Dizzy: basic Attack and weapon skills cost 1 more AP.' },
+    disrupt:   { negative: true, label: 'Disrupt', freezeCooldowns: 1, decrement: 'ownTurnEnd', desc: 'Disrupt: cooldowns do not count down.' },
+    quick:     { label: 'Quick', moveDelta: 1, decrement: 'ownTurnEnd', desc: 'Quick: +1 Move.' },
+    rage:      { label: 'Rage', stackable: 4, paPerStack: 0.1, gainOnHurt: 3, decrement: 'ownTurnEnd', desc: 'Rage: +10% Physical per stack (up to 4). Taking damage adds a stack.' },
+    holdline:  { label: 'Holding the Line', zone: 1, decrement: 'ownTurnEnd', desc: 'Holding the Line: with a melee weapon, strikes foes that move out of its reach.' },
+    doc_blitz:        { label: 'Blitz', damageDealtMultiplier: 1.2, killRefund: 1, desc: 'Blitz doctrine: +20% damage; a kill returns 1 AP once a turn.' },
+    doc_blitz_cost:   { label: 'Blitz drawback', armorBonus: -20, resBonus: -20, desc: 'Blitz drawback: -20 armor and Resist.' },
+    doc_bastion:      { label: 'Bastion', armorBonus: 20, resBonus: 20, desc: 'Bastion doctrine: +20 armor and Resist.' },
+    doc_bastion_cost: { label: 'Bastion drawback', moveDelta: -2, damageDealtMultiplier: 0.85, desc: 'Bastion drawback: -2 Move and -15% damage.' },
+    doc_skirmish:     { label: 'Skirmish', moveDelta: 1, speedDelta: 2, freeStep: 1, desc: 'Skirmish doctrine: +1 Move, +2 Speed and a free 1-hex step after attacking.' },
+    doc_skirmish_cost:{ label: 'Skirmish drawback', damageDealtMultiplier: 0.8, healMultiplier: 0.75, desc: 'Skirmish drawback: -20% damage and -25% healing received.' },
     haste:   { label: 'Haste',   speedDelta: 3,  decrement: 'ownTurnEnd', desc: 'Haste: +3 Speed.' },
     wither:  { negative: true, label: 'Wither',  damageMultiplier: 0.7, decrement: 'ownTurnEnd', desc: 'Wither: deals 30% less damage.' },
     pin:     { negative: true, label: 'Pinned',  blocks: ['move', 'dash'], decrement: 'ownTurnEnd', desc: 'Pinned: cannot move on its next turn.' },

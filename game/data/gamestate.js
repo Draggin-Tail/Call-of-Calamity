@@ -179,6 +179,8 @@
       const jp0 = isObj(u.jp) ? u.jp : {}; u.jp = {};                                   // an old single number becomes an empty set of pools
       for (const c of Object.keys(jp0)) if (D.classes[c] && D.classes[c].selectable !== false) u.jp[c] = int(jp0[c], 0, 1e9);
       const lr0 = isObj(u.learned) ? u.learned : {}; u.learned = {};
+      // Warlord's rework replaced these skills: the JP spent on them comes back to the Warlord pool.
+      if (Array.isArray(lr0.warlord)) { const gone = { banner_slam: 90, press_attack: 130, rally_point: 175, decisive_blow: 220, crushing_standard: 225, inspire: 350 }; const back = Array.from(new Set(lr0.warlord)).reduce((n, a) => n + (gone[a] || 0), 0); if (back) { u.jp.warlord = (u.jp.warlord || 0) + back; fixes.push(u.name + ': ' + back + ' Warlord JP returned (the class was reworked)'); } }
       for (const c of Object.keys(lr0)) if (D.classes[c] && D.classes[c].selectable !== false && Array.isArray(lr0[c])) u.learned[c] = Array.from(new Set(lr0[c].filter(a => D.classes[c].ab.includes(a))));
       u.passivesKnown = Array.from(new Set([...(Array.isArray(u.passivesKnown) ? u.passivesKnown : []), ...u.passives].filter(p => D.passives[p])));
       u.unlocked = Array.from(new Set([...entryClasses(), ...(Array.isArray(u.unlocked) ? u.unlocked : []).filter(c => D.classes[c] && D.classes[c].selectable !== false), u.primary]));

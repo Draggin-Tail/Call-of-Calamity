@@ -88,13 +88,13 @@ window.GAME_DATA.classes = {
   },
   bulwark: {
     name: 'Bulwark', command: 'Bastion', g: 'Bu', role: 'tank', tier: 2, requires: ['squire', 'acolyte'],
-    hp: 39, pa: 10, ma: 2, spd: 8, mv: 3, jump: 1, guard: 1,
+    hp: 48, pa: 12, ma: 3, spd: 8, mv: 3, jump: 1, guard: 1,
     ab: ['slam', 'fortify', 'rampart_strike', 'hold', 'phalanx', 'crushing', 'battering_charge', 'bastion_call'],
     arch: 'martial',
     equip: { weapons: ['sword', 'mace', 'maul', 'greatsword', 'javelin', 'axe'], offhand: ['shield'], armor: ['heavy'] },
     gear: { MainHand: 'iron_mace', OffHand: 'tower_shield', Head: 'plate_helm', Body: 'plate_armor' },
     selectable: true,
-    signature: 'Immovable juggernaut: cannot be pushed, holds chokepoints with shields and taunts, and hammers harder the more shield it carries.'
+    signature: 'Immovable juggernaut: walls off ground, strikes foes that slip its zone, and hammers harder the more shield it carries.'
   },
 
   // ---- TIER 2: MELEE (6 abilities each) ----
@@ -227,13 +227,13 @@ window.GAME_DATA.classes = {
   },
   bard: {
     name: 'Bard', command: 'Performance', g: 'Ba', role: 'support', tier: 2, requires: ['squire', 'apprentice'],
-    hp: 21, pa: 3, ma: 5, spd: 11, mv: 4, jump: 1, guard: 1,
+    hp: 28, pa: 4, ma: 7, spd: 11, mv: 4, jump: 1, guard: 1,
     ab: ['ballad', 'anthem', 'discord', 'dirge', 'encore', 'crescendo', 'war_drums', 'fickle_song'],
     arch: 'hybrid',
     equip: { weapons: ['instrument', 'sword', 'dagger', 'handxbow', 'wand'], offhand: [], armor: ['light', 'medium'] },
     gear: { MainHand: 'lute', Head: 'silk_hood', Body: 'mystic_robe' },
     selectable: true,
-    signature: 'Fast battle minstrel shaping tempo with area songs, tempo shields, and sonic interrupts.'
+    signature: 'Fast battle minstrel whose wide songs set the tempo, banking verses for a Crescendo.'
   },
 
   // ---- TIER 3: HYBRID MASTER CLASSES (batch 1) ----
@@ -259,13 +259,13 @@ window.GAME_DATA.classes = {
   },
   warlord: {
     name: 'Warlord', command: 'Banner', g: 'Wl', role: 'tank', tier: 3, requires: ['sentinel', 'bard'],
-    hp: 60, pa: 14, ma: 7, spd: 9, mv: 4, jump: 1, guard: 1,
-    ab: ['command_strike', 'banner_slam', 'press_attack', 'rally_point', 'decisive_blow', 'overrun', 'crushing_standard', 'inspire'],
+    hp: 46, pa: 11, ma: 5, spd: 9, mv: 4, jump: 1, guard: 1,
+    ab: ['command_strike', 'banner_plant', 'pincer', 'overrun', 'rally_cry', 'blitz', 'bastion', 'skirmish'],
     arch: 'hybrid',
     equip: { weapons: ['sword', 'greatsword', 'polearm', 'spear', 'mace', 'axe'], offhand: ['shield'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'iron_sword', OffHand: 'round_shield', Head: 'plate_helm', Body: 'plate_armor' },
     selectable: true,
-    signature: 'Banner commander chaining different commands each turn for echo bonuses and repositioning allies.'
+    signature: 'Banner commander who sets a doctrine for the whole party, flanks with Pincer and charges through lines.'
   },
   assassin: {
     name: 'Assassin', command: 'Lethality', g: 'As', role: 'melee', tier: 3, requires: ['rogue', 'archer'],

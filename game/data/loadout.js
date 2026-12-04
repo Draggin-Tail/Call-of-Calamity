@@ -39,7 +39,7 @@
   L.attackParts = function (w) {
     const k = L.attackK(w), part = (stat, n, el) => { const o = { stat, k: n, weapon: 1 }; if (el) o.element = el; return o; };
     if (w.hybrid) return [part('physical', k / 2), part('magic', k / 2, w.element)]; // half Physical, half Magic (the wand and staff hybrids keep an element on the Magic half)
-    return [w.spell ? part('magic', k, w.element) : part('physical', k)];
+    return [w.spell || w.magic ? part('magic', k, w.element) : part('physical', k)];   // magic: instruments strike with Magic but are not spells
   };
   // Every weapon gets a registered Attack ability (atk_<id>) so the whole targeting / cost / log machinery just works.
   L.attackId = w => 'atk_' + w.id;
@@ -249,7 +249,8 @@
   // ---- power from parts ----
   // The coefficient of one part for this unit: a monster may override the first part of a shared skill (classes.js traits.k; the natural Attack is 'attack').
   const coefOf = (u, A, p, i) => { const c = u && (u.coefs || (u.mods && u.mods.coefs)); if (c && i === 0) { const key = A.isAttack ? 'attack' : A.id; if (c[key] !== undefined) return c[key]; } return p.k; };
-  L.partValues = (u, A) => partsOf(A).map((p, i) => { const k = coefOf(u, A, p, i), stat = (p.stat === 'magic' ? u.ma : u.pa) || 0; return { part: p, k, stat, v: k * stat }; });
+  L.rageMult = u => { const D = G().combatRules.statuses.rage; return D && u && u.st && u.st.rage > 0 ? 1 + D.paPerStack * L.stacks(u, 'rage') : 1; };
+  L.partValues = (u, A) => partsOf(A).map((p, i) => { const k = coefOf(u, A, p, i), stat = p.stat === 'magic' ? u.ma || 0 : (u.pa || 0) * L.rageMult(u); return { part: p, k, stat, v: k * stat }; });
   L.base = (u, A) => u && A ? L.partValues(u, A).reduce((s, x) => s + x.v, 0) : 0;
   // Flat power a unit adds to this ability (passives and gear powerMods; 'unarmed' applies to fist attacks).
   L.powerBonus = function (u, A, aid) {
@@ -300,6 +301,8 @@
       if (A.bonusIfPetAdjacent) out.notes.push('+' + A.bonusIfPetAdjacent + ' if your summon is adjacent');
       if (A.spendCharge && A.spendCharge.dmgPer) out.notes.push('+' + A.spendCharge.dmgPer + ' per banked Charge (spends it)');
       if (A.spendVerse) out.notes.push('+' + A.spendVerse.per + ' per banked verse (spends them)');
+      if (A.shieldScale) out.notes.push('+' + A.shieldScale.per + ' per ' + A.shieldScale.every + ' shield held');
+      if (A.pincer) out.notes.push('x' + A.pincer.mult + ' with an ally on the far side');
       if (A.perDistinct) out.notes.push('+' + A.perDistinct.per + ' per other skill used this turn');
       if (A.bonusFromOwnShield) out.notes.push('+1 per ' + A.bonusFromOwnShield + ' of your shield');
       if (A.area === 'chain') { const C = R.areaShapes && R.areaShapes.chain; if (C) out.notes.push('Chains to ' + C.extraTargets + ' more for ' + Math.round((A.chainShare || 1) * 100) + '% power each'); }
@@ -423,10 +426,42 @@
   const NEED_WORD = { fist: 'fist weapons or bare hands', shield: 'a shield', bow: 'a bow', crossbow: 'a crossbow' };
   L.weaponBlocked = (u, A) => {
     const w = u && u.wpn; if (!A || !w) return '';
-    if (A.needs && w.family !== 'natural' && !A.needs.some(n => n === 'shield' ? u.shield : w.family === n)) return 'Needs ' + A.needs.map(n => NEED_WORD[n] || 'a ' + n).join(' or ') + '.';
+    if (A.needs && A.needs.includes('melee') && !L.meleeWeapon(w)) return 'Needs a melee weapon.';
+    if (A.needs && !A.needs.includes('melee') && w.family !== 'natural' && !A.needs.some(n => n === 'shield' ? u.shield : w.family === n)) return 'Needs ' + A.needs.map(n => NEED_WORD[n] || 'a ' + n).join(' or ') + '.';
     if (L.weaponSkill(A) && !L.isSpell(A) && (A.tags || []).includes('ranged') && !A.wn && !w.ranged) return 'Needs a ranged weapon.';
     return '';
   };
+
+  // ---- Dizzy, doctrines (Warlord), Zone of Control (Bulwark) and the far side of a foe (Pincer): shared by both engines ----
+  L.meleeWeapon = w => !!w && !w.ranged && !w.spell && !w.magic;
+  L.costDelta = (u, A) => { let d = 0; const S = SSR(); if (u && u.st && A && (A.isAttack || (A.tags || []).includes('weapon'))) for (const k in S) if (S[k].weaponCostDelta && u.st[k] > 0) d += S[k].weaponCostDelta; return d; };
+  L.cooldownsFrozen = u => { const S = SSR(); return !!(u && u.st) && Object.keys(S).some(k => S[k].freezeCooldowns && u.st[k] > 0); };
+  // One doctrine per team: the one declared last by a Warlord still standing. Allies beside their side's banner ignore the drawback.
+  L.syncDoctrines = (units, banners, dist) => {
+    const list = G().combatRules.doctrines || [], lead = {};
+    for (const u of units) if (u.hp > 0 && u.doctrine && (!lead[u.baseTeam] || u.doctrineSeq > lead[u.baseTeam].doctrineSeq)) lead[u.baseTeam] = u;
+    for (const m of units) {
+      if (m.hp <= 0) continue;
+      const l = lead[m.baseTeam], beside = (banners || []).some(b => b.team === m.baseTeam && dist(b, m) <= 1);
+      for (const k of list) { const on = !!l && l.doctrine === k; m.st['doc_' + k] = on ? 1 : 0; m.st['doc_' + k + '_cost'] = on && !beside ? 1 : 0; }
+    }
+  };
+  // Foes of the mover whose zone it is leaving when it steps off `from`: Hold the Line, or standing in their side's Phalanx Wall.
+  // Needs a melee weapon and a unit able to act; the weapon's range is the zone's reach. One Opportunity Strike per foe per round.
+  L.zoneStrikers = (mover, from, units, dist, walls, round) => units.filter(z => z.hp > 0 && z.team !== mover.team
+    && (z.st.holdline > 0 || (walls || []).some(w => w.team === z.baseTeam && w.x === z.x && w.y === z.y))
+    && L.meleeWeapon(z.wpn) && !(z.st.stun > 0 || z.st.dontAct > 0 || z.st.mez > 0 || z.st.charm > 0)
+    && dist(z, from) <= (z.wpn.r || 1) && !(z.zoneHit && z.zoneHit.get(mover) === round));
+  L.zoneMark = (z, mover, round) => { (z.zoneHit || (z.zoneHit = new Map())).set(mover, round); };
+  // Walls and banners are board objects { x, y, team, owner, turns }. A wall stops only the other side's movement (shots and spells pass over).
+  L.wallBlocks = (walls, x, y, team) => !!walls && walls.some(w => w.x === x && w.y === y && w.team !== team);
+  L.fieldTick = (list, owner) => { for (let i = list.length - 1; i >= 0; i--) if (list[i].owner === owner && --list[i].turns <= 0) list.splice(i, 1); };
+  L.fieldDrop = (list, owner) => { for (let i = list.length - 1; i >= 0; i--) if (list[i].owner === owner) list.splice(i, 1); };
+  // Command Strike: the closest ally within range that has no Orders yet.
+  L.orderTarget = (u, units, dist, range) => units.filter(f => f !== u && f.hp > 0 && f.team === u.team && !(f.st.orders > 0) && dist(f, u) <= range).sort((a, b) => dist(a, u) - dist(b, u))[0] || null;
+  // Pincer: an ally of the attacker stands on the far side of the target.
+  L.pincered = (u, t, units) => { if (!t) return false; const f = L.farSide(u, t); return units.some(a => a !== u && a.hp > 0 && a.team === u.team && a.x === f.x && a.y === f.y); };
+  L.farSide = (att, tgt) => { const SH = window.GAME_SHAPES, d = SH.DIRS[SH.dirIndex(att, tgt)], c = SH.toCube(tgt.x, tgt.y); return SH.fromCube(c.q + d[0], c.r + d[1]); };
 
   // ---- levels ----
   L.levelMods = level => { const R = G().combatRules.level, lv = Math.max(1, Math.min(R.cap, Math.floor(+level || 1))); return { level: lv, factor: 1 + (lv - 1) / R.factorSpan, mana: 1 + (lv - 1) / R.manaSpan }; };
