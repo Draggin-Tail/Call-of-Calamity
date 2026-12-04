@@ -358,7 +358,7 @@ function flank(u,t){ // an ally of the attacker stands on the opposite side of t
 function normBuild(b){
   const o={primary:b.primary,secondary:null,passives:[],gear:{}};if(b.race)o.race=b.race; // race traits (stats, armor, ranged reduction, push immunity)
   if(b.id!==undefined)o.id=b.id;if(b.name)o.name=b.name;if(b.fem)o.fem=true;if(b.sex)o.sex=b.sex;if(b.faction)o.faction=b.faction; // campaign identity, passed through to the unit
-  if(b.level>1)o.level=LO.levelMods(b.level).level; // campaign level scales HP and damage (see combatRules.level)
+  if(b.level>1)o.level=LO.levelMods(b.level).level; // campaign level scales Physical, Magic, HP and mana (see combatRules.level)
   if(Array.isArray(b.skills))o.skills=b.skills.slice();if(Array.isArray(b.secSkills))o.secSkills=b.secSkills.slice(); // campaign: only skills the unit has learned (JP); absent = the whole kit
   if(BLD.secondarySlots>0&&b.secondary&&b.secondary!==b.primary&&JOBS[b.secondary]&&JOBS[b.secondary].selectable)o.secondary=b.secondary;
   for(const id of b.passives||[])if(id&&PAS[id]&&!o.passives.includes(id)&&o.passives.length<BLD.passiveSlots)o.passives.push(id);
@@ -375,14 +375,14 @@ function fleeMove(u){
 function mk(build,team,x,y){
   const b=normBuild(typeof build==='string'?toBuild(build):build),J=JOBS[b.primary];
   const dup=units.filter(u=>u.team===team&&u.job===b.primary).length;
-  const dv=LO.derive(b.primary,b.gear,b.passives,b.race);
+  const dv=LO.derive(b.primary,b.gear,b.passives,b.race,b.level);
   const mods={cost:dv.cost,power:dv.power},stat=dv.stat,trig={};
-  dv.sources.forEach(sr=>TR.normalize(sr.src).forEach((sp,i)=>{(trig[sp.on]=trig[sp.on]||[]).push({id:sr.id+'#'+i,spec:sp})})); // behavioural triggers from JSON
+  dv.sources.forEach(sr=>TR.normalize(sr.src).map(sp=>LO.wornTrigger(dv,sp)).forEach((sp,i)=>{(trig[sp.on]=trig[sp.on]||[]).push({id:sr.id+'#'+i,spec:sp})})); // behavioural triggers from JSON
   const sec=b.secondary?JOBS[b.secondary].ab.filter(a=>AB[a]&&!J.ab.includes(a)&&(!b.secSkills||b.secSkills.includes(a))):[];
   const prim=b.skills?J.ab.filter(a=>b.skills.includes(a)):J.ab;
-  const lm=LO.levelMods(b.level||1),hp=Math.round((J.hp+stat.hp)*lm.hp);
-  return{lvl:lm.level,lvPow:lm.power,job:b.primary,build:b,team,uid:b.id!==undefined?b.id:null,faction:b.faction||null,n:b.name||J.name+(dup?' '+(dup+1):''),g:J.g,hp,max:hp,spd:J.spd+stat.spd,mv:J.mv+stat.mv,jump:(J.jump||CR.height.defaultClimb)+stat.jump,
-    ab:[dv.attackId,...prim,...sec],secAbs:new Set(sec),mods,wpn:dv.wpn,attackId:dv.attackId,armor:dv.armor,bldArmor:dv.bloodiedArmor,bldRes:dv.bloodiedRes,rangedReduce:dv.rangedReduce,apBonus:dv.apBonus||0,pushImmune:dv.pushImmune,res:dv.res,elemRes:dv.elemRes,immune:dv.immune,absorb:dv.absorb,pa:dv.pa,ma:dv.ma,shield:dv.shield,coefs:dv.coefs,crit:dv.crit,canGuard:dv.guard,mana:dv.manaMax,manaMax:dv.manaMax,manaRegen:dv.manaRegen,x,y,meter:CR.turn.startingMeter,guard:false,charge:0,cd:{},st:newSt(),castHaste:stat.castHaste||0,painPower:(J.painPower||0)+(dv.painPower||0),quarry:null,metaNow:null,cast:null,hasMovedThisTurn:false,trig,tf:{},bf:{},armed:[],baseTeam:team,usedAb:new Set(),dead:false};
+  const hp=dv.hpMax;
+  return{lvl:dv.level,factor:dv.factor,job:b.primary,build:b,team,uid:b.id!==undefined?b.id:null,faction:b.faction||null,n:b.name||J.name+(dup?' '+(dup+1):''),g:J.g,hp,max:hp,spd:J.spd+stat.spd,mv:J.mv+stat.mv,jump:(J.jump||CR.height.defaultClimb)+stat.jump,
+    ab:[dv.attackId,...prim,...sec],secAbs:new Set(sec),mods,wpn:dv.wpn,attackId:dv.attackId,armor:dv.armor,bldArmor:dv.bloodiedArmor,bldRes:dv.bloodiedRes,rangedReduce:dv.rangedReduce,apBonus:dv.apBonus||0,pushImmune:dv.pushImmune,res:dv.res,elemRes:dv.elemRes,immune:dv.immune,absorb:dv.absorb,pa:dv.pa,ma:dv.ma,shield:dv.shield,coefs:dv.coefs,crit:dv.crit,canGuard:dv.guard,mana:dv.manaMax,manaMax:dv.manaMax,manaRegen:dv.manaRegen,x,y,meter:CR.turn.startingMeter,guard:false,charge:0,cd:{},st:newSt(),castHaste:stat.castHaste||0,painPower:Math.round(((J.painPower||0)+(dv.painPower||0))*LO.gearScale(dv)),quarry:null,metaNow:null,cast:null,hasMovedThisTurn:false,trig,tf:{},bf:{},armed:[],baseTeam:team,usedAb:new Set(),dead:false};
 }
 // Point costs and power after secondary penalty, passives and gear.
 const moveCost=u=>Math.max(BLD.minMoveCost,CR.turn.moveCost+(u.mods.cost.move||0));
@@ -392,7 +392,7 @@ const cost=(u,a)=>AB[a].free?0:Math.max(BLD.minAbilityCost,AB[a].c+(u.secAbs.has
 function powerBonus(u,A,a){return LO.powerBonus(u,A,a)}
 const manaCost=(u,a)=>LO.manaCost(AB[a]);
 // Effective damage or heal of a skill for this unit: its parts (coefficient x Physical or Magic) + gear, then the AP-cost bonus. (Crit and defence come later.)
-const effP=(u,A,a)=>{if(!LO.hasPower(A))return 0;let p=LO.base(u,A);if(A.k==='dmg')p+=powerBonus(u,A,a);return Math.round(p*LO.costScale(A))};
+const effP=(u,A,a)=>{A=LO.resolve(u,A);if(!LO.hasPower(A))return 0;let p=LO.base(u,A);if(A.k==='dmg')p+=powerBonus(u,A,a);return Math.round(p*LO.costScale(A))};
 let FLK=false; // the current hit is a flank or ambush (dagger crits)
 const loadoutText=u=>{const b=u.build,o=[JOBS[b.primary].name+(b.secondary?' / '+JOBS[b.secondary].name:'')];
   if(b.passives.length)o.push('Passives: '+b.passives.map(id=>PAS[id].name).join(', '));
@@ -475,8 +475,8 @@ function start(){
 // ---- Predicted result of a single-target skill on one unit, with no side effects. Mirrors resolveAct + hurt: weapon + skill power, ability bonuses, flank / ambush,
 // level, Wither, Empowered, damage-taken statuses, crit, armor or resist, Guard and shields. Not counted: Intercept, Death Ward, reactions and other triggers.
 function predict(u,a,h,share){
-  const A=AB[a];if(!A||!h)return null;
-  if(A.k==='heal'){let P=Math.round(LO.base(u,A)*LO.costScale(A)*(u.lvPow||1));if(A.lowHpBonus&&h.hp<h.max*A.lowHpBonus.pct)P+=A.lowHpBonus.p;return{heal:Math.max(0,Math.min(P,h.max-h.hp)),raw:P}}
+  const A=LO.resolve(u,AB[a]);if(!A||!h)return null;
+  if(A.k==='heal'){let P=Math.round(LO.base(u,A)*LO.costScale(A));if(A.lowHpBonus&&h.hp<h.max*A.lowHpBonus.pct)P+=A.lowHpBonus.p;return{heal:Math.max(0,Math.min(P,h.max-h.hp)),raw:P}}
   if(A.k!=='dmg')return null;
   const D=CR.damage,amb=u.st.vanish>0,bld=!!A.bloodied&&u.hp<=u.max*CR.resourceCosts.bloodiedThreshold,p00=LO.base(u,A)*(share===undefined?1:share);
   if(!(p00>0))return null;
@@ -486,7 +486,6 @@ function predict(u,a,h,share){
     let p=Math.max(1,Math.round((p00+powerBonus(u,A,a)+(bld&&A.bloodied.p||0)+abBonus(u,A,h,amb,A.spendCharge&&A.spendCharge.dmgPer?u.charge:0))*LO.costScale(A)*abMult(A,h)));let fl='';
     if(A.flank){if(amb){p*=D.ambushMultiplier;fl='ambush'}else if(FLK){p=Math.ceil(p*D.flankMultiplier);fl='flank'}}
     const calc=crit=>{let d=p;
-      if(u.lvPow&&u.lvPow>1)d=Math.round(d*u.lvPow);
       if(u.st.wither)d=Math.round(d*D.witherMultiplier);
       if(u.st.empowered>0)d=Math.ceil(d*CR.statuses.empowered.damageDealtMultiplier);
       for(const k in CR.statuses){const D2=CR.statuses[k];if(D2.damageTakenMultiplier&&h.st[k]>0)d=Math.ceil(d*D2.damageTakenMultiplier)}
@@ -715,7 +714,7 @@ function inRange(from,A,x,y){
   return d<=Math.max(CR.height.minRange,A.r+Math.trunc(dh/CR.height.rangedReach.levelsPerRange)+rangeMod(from)); // ranged reach: trunc(height difference / 2), Blind lowers it
 }
 function targets(u,a){
-  const A=AB[a];
+  const A=LO.resolve(u,AB[a]);
   return alive().filter(t=>{
     if(!inRange(u,A,t.x,t.y))return false;
     if(A.minR&&dist(u,t)<A.minR)return false; // minimum range
@@ -756,12 +755,11 @@ function payHp(u,A){ // hpCostPct: sacrifice floor(current HP x pct), never leth
   if(c>0){const prev=u.hp;u.hp-=c;say(`${u.n} sacrifices ${c} HP`);checkBloodied(u,prev)}
 }
 // Forced movement (push / pull). A unit can be knocked down any drop (a cliff too) but only up within its climb.
-// Falling costs more with each level: fallBase for the first, then +fallStep more for each level after (3, 3+4, 3+4+5 ...). A push stopped by a unit or rock hurts too.
-const fallDmg=n=>n>0?n*CR.forced.fallBase+CR.forced.fallStep*n*(n-1)/2:0;
+// Falls and collisions take a share of the victim's max HP; each further level of a fall costs a little more than the last (combatRules.forced).
 function pushPath(t,from,hexes,dir){ // plans the move without doing it: [[x,y,drop]...] and whether a unit or rock stopped it. A push is a straight line away from the source; it never slides around an obstacle or crosses a gap. A pull finds its way toward the source and drags across gaps (TER.pullSteps).
   const px=(x,y)=>[x+(y&1?0.5:0),y*0.8660254];
   let x=t.x,y=t.y;const steps=[];let hit=false;
-  if(dir==='pull'){const st=TER.pullSteps(t,from,hexes,jumpOf(t),(a,b)=>ROCKS.includes(a+','+b)&&!gapAt(a+','+b)||!!at(a,b),dist);return{steps:st,hit,fall:st.reduce((n,s)=>n+(s[2]>jumpOf(t)?fallDmg(Math.floor(s[2])):0),0)}}
+  if(dir==='pull'){const st=TER.pullSteps(t,from,hexes,jumpOf(t),(a,b)=>ROCKS.includes(a+','+b)&&!gapAt(a+','+b)||!!at(a,b),dist);return{steps:st,hit,fall:st.reduce((n,s)=>n+(s[2]>jumpOf(t)?LO.fallDmg(t,Math.floor(s[2])):0),0)}}
   for(let i=0;i<hexes;i++){
     const a0=px(x,y),f0=px(from.x,from.y);let vx=a0[0]-f0[0],vy=a0[1]-f0[1];if(dir==='pull'){vx=-vx;vy=-vy}
     const vl=Math.hypot(vx,vy);if(vl<1e-9)break;
@@ -775,7 +773,7 @@ function pushPath(t,from,hexes,dir){ // plans the move without doing it: [[x,y,d
     if(ROCKS.includes(a+','+b)||at(a,b)){if(dir==='push')hit=true;break}
     steps.push([a,b,Math.max(0,-TER.cliff(x,y,a,b))]);x=a;y=b;
   }
-  return{steps,hit,fall:steps.reduce((n,s)=>n+(s[2]>jumpOf(t)?fallDmg(Math.floor(s[2])):0),0)};
+  return{steps,hit,fall:steps.reduce((n,s)=>n+(s[2]>jumpOf(t)?LO.fallDmg(t,Math.floor(s[2])):0),0)};
 }
 function forcedMove(t,from,hexes,dir,opts){ // push / pull effects; Rooted units cannot be moved
   if(!from||isBlocked(t,'forcedMove'))return;
@@ -786,7 +784,7 @@ function forcedMove(t,from,hexes,dir,opts){ // push / pull effects; Rooted units
   if(t.x!==fx0||t.y!==fy0){say(`${t.n} is ${dir==='push'?'pushed':'pulled'}`);trapCheck(t)}
   const src=opts&&opts.src;
   if(P.fall>0&&t.hp>0){say(`${t.n} falls ${Math.floor(P.steps.reduce((n,s)=>n+s[2],0))} level${Math.floor(P.steps.reduce((n,s)=>n+s[2],0))>1?'s':''}`);directLoss(t,P.fall,src)}
-  if(P.hit&&t.hp>0){say(`${t.n} is slammed into an obstacle`);directLoss(t,CR.forced.collision,src)}
+  if(P.hit&&t.hp>0){say(`${t.n} is slammed into an obstacle`);directLoss(t,LO.collisionDmg(t),src)}
 }
 function addShield(t,n){t.st.shield+=n;if(window.FX&&n>0)FX.shield(t,n)}
 function directLoss(t,n,src){const prev=t.hp;t.hp=Math.max(0,t.hp-n);if(window.FX&&n>0)FX.num(t,n,{});say(`${t.n} takes ${n}`);if(t.hp<=0)onDeath(t,src);else checkBloodied(t,prev)}
@@ -796,7 +794,7 @@ const TA={
   specsFor(o,trgName,ctx){
     const out=(o.trig[trgName]||[]).map(x=>({id:x.id,spec:x.spec}));
     if(ctx.byOwner&&ctx.ability&&AB[ctx.ability]&&AB[ctx.ability].triggers)
-      AB[ctx.ability].triggers.forEach((sp,i)=>{if(sp.on===trgName)out.push({id:'ab:'+ctx.ability+'#'+i,spec:sp})});
+      LO.resolve(o,AB[ctx.ability]).triggers.forEach((sp,i)=>{if(sp.on===trgName)out.push({id:'ab:'+ctx.ability+'#'+i,spec:sp})});
     for(const ar of o.armed)if(ar.spec.on===trgName)out.push({id:'armed:'+ar.spec.label,spec:ar.spec,armed:ar});
     return out;
   },
@@ -847,7 +845,7 @@ const TA={
     const tiles=summonTiles(o);if(!tiles.length)return;
     const mine=units.filter(s=>s.owner===o&&s.job===id&&s.hp>0),max=(opt&&opt.max)||1;
     while(mine.length>=max){const s=mine.shift();s.hp=0;s.dead=true}
-    const [x,y]=tiles[0].split(',').map(Number),s=mk(id,o.team,x,y);s.owner=o;s.meter=CR.summons.initialMeter;units.push(s);say(`${o.name||o.n} summons ${s.n}`);
+    const [x,y]=tiles[0].split(',').map(Number),s=mk(Object.assign({},toBuild(id),{level:o.lvl}),o.team,x,y);s.owner=o;s.meter=CR.summons.initialMeter;units.push(s);say(`${o.name||o.n} summons ${s.n}`);
   },
   say:t=>say(t),warn:t=>console.warn(t)
 };
@@ -869,17 +867,17 @@ function applyFx(t,fx){
   if(window.FX)for(const k in fx){if(k==='shield')continue;const bad=NEG.includes(k),D0=CR.statuses[k];FX.status(t,bad?'debuff':'buff',k);if(D0&&D0.label&&!(k==='vanish'&&tm(t)!==VIEWER))FX.text(t,D0.label,bad?'#dcc0ff':'#ffe27a')}
   for(const k in fx){
     const v=fx[k],D=CR.statuses[k];
-    if(Array.isArray(v))LO.addDot(t,k,v,CUR&&CUR.u?(CUR.u.root||CUR.u.job):null,CUR?CUR.a:null);else if(LO.stackApply(t,k,v)){}else if(k==='shield'){const cp0=CUR&&AB[CUR.a]&&AB[CUR.a].shieldCap,cp=cp0&&cp0+(CUR.u?LO.wardBonus(CUR.u,AB[CUR.a]):0),s0=t.st.shield;t.st.shield=cp?Math.max(t.st.shield,Math.min(t.st.shield+v,cp)):t.st.shield+v;if(window.FX&&t.st.shield>s0)FX.shield(t,t.st.shield-s0)}else t.st[k]=v; // shieldCap: the skill tops the shield up to the cap instead of stacking
+    if(Array.isArray(v))LO.addDot(t,k,v,CUR&&CUR.u?(CUR.u.root||CUR.u.job):null,CUR?CUR.a:null);else if(LO.stackApply(t,k,v)){}else if(k==='shield'){const CA=CUR&&AB[CUR.a]&&LO.resolve(CUR.u,AB[CUR.a]),cp0=CA&&CA.shieldCap,cp=cp0&&cp0+(CUR.u?LO.wardBonus(CUR.u,CA):0),s0=t.st.shield;t.st.shield=cp?Math.max(t.st.shield,Math.min(t.st.shield+v,cp)):t.st.shield+v;if(window.FX&&t.st.shield>s0)FX.shield(t,t.st.shield-s0)}else t.st[k]=v; // shieldCap: the skill tops the shield up to the cap instead of stacking
     EV({ev:'status',tgt:t.n,tt:tm(t),status:k,val:v,src:CUR&&CUR.u?CUR.u.n:null,ab:CUR?CUR.a:null,hid:k==='vanish'&&tm(t)!==VIEWER});
     if(D&&D.clearsOnApply){if(D.clearsOnApply.includes('cast'))cancelCast(t);if(D.clearsOnApply.includes('charge'))t.charge=0} // Stun drops casts and Charge
     fire('onStatusApplied',t,{status:k});
   }
 }
+const counterDmg=t=>Math.max(1,Math.round(CR.damage.guardCounter.k*t.pa)); // Warrior's Guard counter: a share of Physical
 function hurt(u,t,p,A,aid){
   const D=CR.damage,GC=D.guardCounter;
   const hc=HC;HC=null;let d=p,SHD=0,ICP=0;const M=[];
   if(t.st.evasion>0){t.st.evasion=0;say(`${t.n} evades the hit`);return 0} // Evasion: the hit misses
-  if(u.lvPow&&u.lvPow>1){d=Math.round(d*u.lvPow);M.push('Level '+u.lvl+' ×'+u.lvPow.toFixed(2))}
   if(u.st.wither){d=Math.round(d*D.witherMultiplier);M.push('Wither ×'+D.witherMultiplier)}
   if(u.st.empowered>0){d=Math.ceil(d*CR.statuses.empowered.damageDealtMultiplier);M.push('Empowered ×'+CR.statuses.empowered.damageDealtMultiplier)} // Press the Attack
   {const dm=LO.dealtMult(u);if(dm!==1){d=Math.ceil(d*dm);M.push('Reckless ×'+dm)}} // Reckless
@@ -888,7 +886,7 @@ function hurt(u,t,p,A,aid){
   if(A.k==='dmg'){const ch=LO.critChance(u,A,FLK);if(ch>0&&Math.random()*100<ch){d=Math.ceil(d*LO.critMult());M.push('Crit ×'+LO.critMult())}} // weapon and spell crits
   {const mp=LO.mitigationPct(u,t,A);if(mp){d=LO.applyPct(d,mp);M.push(LO.defLabel(A)+' '+Math.round(mp)+'%')}}
   if(d<0){const g=Math.min(-d,t.max-t.hp),hp0=t.hp;t.hp+=g;say(`${t.n} absorbs ${A.n||'the hit'} (+${g})`);if(window.FX&&g>0)FX.num(t,g,{heal:1});EV({ev:'heal',src:u.n,st:tm(u),tgt:t.n,tt:tm(t),ab:aid||null,amt:g,over:-d-g,hp0,hp1:t.hp});return 0} // absorb: the hit heals
-  if(d>0){const ft=LO.flatTaken(t);if(ft){d+=ft;M.push('Judged +'+ft)}} // Judged: +2 holy damage, ignores armor
+  if(d>0){const ft=LO.flatTaken(t,u);if(ft){d+=ft;M.push('Judged +'+ft)}} // Judged: +2 holy damage, ignores armor
   if(!A.ignore){if(t.guard){d=Math.ceil(d*D.guardMultiplier);M.push('Guard ×'+D.guardMultiplier)}const pre0=d,ab=Math.min(t.st.shield,d);t.st.shield-=ab;d-=ab;SHD=ab}
   const PRE=d+SHD;
   // Intercept: an adjacent Intercepting ally of the victim takes half of the hit (after the victim's shield)
@@ -912,9 +910,9 @@ function hurt(u,t,p,A,aid){
   if(d>0)for(const k in CR.statuses)if(CR.statuses[k].breaksOnDamage&&t.st[k]>0){t.st[k]=0;say(`${t.n} is shaken out of ${CR.statuses[k].label}`)} // Mesmerized
   if(t.hp<=0)onDeath(t,u,aid);else checkBloodied(t,prev);
   if(d>0)fire('onHit',u,{attacker:u,victim:t,subject:t,damage:d,ability:aid||null,byOwner:true});
-  if(d>0&&t.st.wrath>0&&u.st.judged>0&&u.hp>0){say(`${u.n} is struck by Righteous Wrath`);directLoss(u,CR.statuses.wrath.judgedReflect,t)} // Righteous Wrath
-  if(d>0&&t.st.thorns>0&&u.hp>0&&aid&&AB[aid]&&AB[aid].r<=CR.targeting.meleeRange&&dist(u,t)===1){say(`${u.n} is pricked by thorns`);directLoss(u,CR.statuses.thorns.reflectDamage,t)} // melee hits on a Thorns unit
-  if(!A.ignore&&t.guard&&GC.classes.includes(t.job)&&dist(u,t)===GC.range&&t.hp>0){const pv=u.hp;u.hp=Math.max(0,u.hp-GC.damage);say(`${t.n} counters ${u.n} for ${GC.damage}`+(u.hp?'':' — down'));if(u.hp<=0)onDeath(u,t);else checkBloodied(u,pv)}
+  if(d>0&&t.st.wrath>0&&u.st.judged>0&&u.hp>0){say(`${u.n} is struck by Righteous Wrath`);directLoss(u,LO.statusAmt(t,CR.statuses.wrath.judgedReflectK),t)} // Righteous Wrath
+  if(d>0&&t.st.thorns>0&&u.hp>0&&aid&&AB[aid]&&AB[aid].r<=CR.targeting.meleeRange&&dist(u,t)===1){say(`${u.n} is pricked by thorns`);directLoss(u,LO.statusAmt(t,CR.statuses.thorns.reflectK),t)} // melee hits on a Thorns unit
+  if(!A.ignore&&t.guard&&GC.classes.includes(t.job)&&dist(u,t)===GC.range&&t.hp>0){const pv=u.hp,cd=counterDmg(t);u.hp=Math.max(0,u.hp-cd);say(`${t.n} counters ${u.n} for ${cd}`+(u.hp?'':' — down'));if(u.hp<=0)onDeath(u,t);else checkBloodied(u,pv)}
   return d;
 }
 const SH=window.GAME_SHAPES;
@@ -947,7 +945,7 @@ function aoeFootprint(u,A,ctr){
 const areaUnits=(u,A,aim)=>{const fp=aoeFootprint(u,A,aim);return alive().filter(f=>fp.hit.has(f.x+','+f.y))}; // units a ground-aimed area skill affects
 // Entry point for every skill: spends the points now, then resolves immediately or starts a cast (ct = cast time %).
 function act(u,a,t,aim){
-  const A=AB[a],g=groundTargeted(A);
+  const A=LO.resolve(u,AB[a]),g=groundTargeted(A);
   if(g){if(!aim)aim=t?{x:t.x,y:t.y}:{x:u.x,y:u.y};aim=aimOf(u,metaA(u,A)||A,aim);t=null} // ground skills lock a tile, not a unit
   let meta=null; // Metamagic: the next spell takes Widen / Reach / Twin and uses them up
   if(LO.isSpell(A)&&A.k!=='self'&&A.k!=='summon'&&(u.st.widen>0||u.st.reach>0||u.st.twin>0)){meta={widen:u.st.widen>0,reach:u.st.reach>0,twin:u.st.twin>0};u.st.widen=u.st.reach=u.st.twin=0}
@@ -965,7 +963,7 @@ function summon(u,a,x,y){
   resolveSummon(u,a,x,y);
 }
 function startCast(u,a,t,tile,meta){
-  const A=AB[a],area=isAreaSkill(A),need=Math.max(CR.cast.minThreshold,Math.min(CR.cast.maxCt,A.ct)-(u.castHaste||0));
+  const A=LO.resolve(u,AB[a]),area=isAreaSkill(A),need=Math.max(CR.cast.minThreshold,Math.min(CR.cast.maxCt,A.ct)-(u.castHaste||0));
   u.cast={a,t:area?null:t,tile:area?tile:null,meter:0,need,meta:meta||null,conf:u.st.confused>0}; // conf: a confused caster's cast may land on any team
   say(`${u.n} begins casting ${A.n}`);if(window.FX&&FX.chargeStart)FX.chargeStart(u,a,tile||(t?{x:t.x,y:t.y}:null));
   fire('onCastStart',u,{ability:a,target:t,subject:t,byOwner:true});
@@ -973,7 +971,7 @@ function startCast(u,a,t,tile,meta){
 function cancelCast(u){if(u.cast){const a=u.cast.a;say(`${u.n}'s ${AB[a].n} is interrupted`);u.cast=null;if(window.FX&&FX.chargeBreak)FX.chargeBreak(u);fire('onCastInterrupted',u,{ability:a,byOwner:true})}}
 function resolveCast(u){
   const c=u.cast;u.cast=null;if(window.FX&&FX.chargeEnd)FX.chargeEnd(u);if(!c||u.hp<=0)return;
-  const A=AB[c.a],hostile=A.k==='dmg'||A.k==='debuff';
+  const A=LO.resolve(u,AB[c.a]),hostile=A.k==='dmg'||A.k==='debuff';
   if(A.k==='summon'){
     if(at(c.tile.x,c.tile.y)||ROCKS.includes(c.tile.x+','+c.tile.y)){say(`${u.n}'s ${A.n} fizzles`);return}
     say(`${u.n}'s ${A.n} resolves`);fire('onCastResolve',u,{ability:c.a,byOwner:true});resolveSummon(u,c.a,c.tile.x,c.tile.y);return;
@@ -1021,7 +1019,7 @@ function abBonus(u,A,h,amb,chg){ // ability-level power bonuses: echo, spendChar
 function abMult(A,h){let m=1;for(const k in A.multVsStatus||{})if(h&&h.st[k])m*=A.multVsStatus[k];return m} // Breaching Shot: double damage to a shielded target
 let SCALE=1; // Twin's second cast deals a fraction of the damage
 function resolveAct(u,a,t,tile){
-  const A=AB[a];CUR={u,a,tile:tile||(t?{x:t.x,y:t.y}:{x:u.x,y:u.y})};if(window.FX)FX.cast(u,a,A,t,tile);
+  const A=LO.resolve(u,AB[a]);CUR={u,a,tile:tile||(t?{x:t.x,y:t.y}:{x:u.x,y:u.y})};if(window.FX)FX.cast(u,a,A,t,tile);
   if(A.k==='trap'){placeTrap(u,a,tile);return}
   if(A.k==='self'){
     if(A.spendCharge&&A.spendCharge.shieldPer){const n=spendAllCharge(u);if(n>0){addShield(u,n*A.spendCharge.shieldPer);say(`${u.n} spends ${n} Charge for ${n*A.spendCharge.shieldPer} shield`)}}
@@ -1034,7 +1032,7 @@ function resolveAct(u,a,t,tile){
   }
   if(A.k==='heal'||A.k==='buff'){
     const grp=groundTargeted(A)?areaUnits(u,A,tile||(t?{x:t.x,y:t.y}:{x:u.x,y:u.y})):[t],out=[]; // area heals and buffs affect every ally in the footprint
-    let P=A.k==='heal'?Math.round(LO.base(u,A)*LO.costScale(A)*(u.lvPow||1)):0;if(A.k==='heal'&&A.consumeShield){const x=Math.min(u.st.shield,A.consumeShield);u.st.shield-=x;P+=x} // Lay on Hands spends your shield
+    let P=A.k==='heal'?Math.round(LO.base(u,A)*LO.costScale(A)):0;if(A.k==='heal'&&A.consumeShield){const x=Math.min(u.st.shield,A.consumeShield);u.st.shield-=x;P+=x} // Lay on Hands spends your shield
     let ch=0;const SC=A.spendCharge;if(SC&&(SC.healPer||SC.shieldPer)){ch=spendAllCharge(u);if(ch===0&&A.bankIfEmpty)u.charge=Math.min(CR.charge.max,u.charge+A.bankIfEmpty);if(SC.healPer)P+=ch*SC.healPer}
     if(!grp.length){say(`${u.n}'s ${A.n} reaches no one`);return}
     if(A.swap&&t&&t!==u){swapPlaces(u,t);say(`${u.n} swaps places with ${t.n}`);return}
@@ -1109,7 +1107,8 @@ function resolveAct(u,a,t,tile){
 function resolveSummon(u,a,x,y){
   const id=AB[a].summonId||'skeleton';
   units.forEach(s=>{if(s.owner===u&&s.hp>0){s.hp=0;s.dead=true}}); // one pet at a time per summoner: a new summon replaces the old one
-  const s=mk(id,u.team,x,y);s.owner=u;s.meter=CR.summons.initialMeter;units.push(s);if(window.FX)FX.summon(x,y);say(`${u.n} summons ${s.n}`);
+  const s=mk(Object.assign({},toBuild(id),{level:u.lvl}),u.team,x,y);s.owner=u; // a summon grows with its caller's level
+  s.meter=CR.summons.initialMeter;units.push(s);if(window.FX)FX.summon(x,y);say(`${u.n} summons ${s.n}`);
 }
 function checkEnd(){
   const p=alive().some(u=>u.baseTeam==='P'),e=alive().some(u=>u.baseTeam==='E');
@@ -1246,7 +1245,7 @@ const VIEWER='P',seenU=u=>u.team===VIEWER||!hidden(u),trapAt=(x,y)=>traps.find(r
 function trapTileOk(u,A,x,y){return inb(x,y)&&!ROCKS.includes(x+','+y)&&(A.persist||(!at(x,y)&&!trapAt(x,y)))&&inRange(u,aimSpec(A),x,y)}
 function trapHit(A,a,own,f){if(LO.hasPower(A))hurt(own,f,Math.round(LO.base(own,A))*(own.quarry===f&&f.st.quarry>0?2:1),A,a);if(f.hp>0&&A.fx)applyFx(f,A.fx)}
 function placeTrap(u,a,tile){
-  const A=AB[a];if(A.cd)u.cd[a]=A.cd;
+  const A=LO.resolve(u,AB[a]);if(A.cd)u.cd[a]=A.cd;
   if(!tile||(!A.persist&&(at(tile.x,tile.y)||trapAt(tile.x,tile.y)))){say(`${u.n}'s ${A.n} fizzles`);return}
   traps=traps.filter(r=>!(r.owner===u&&r.a===a)); // only one of each trap per caster: a new cast clears the old
   const tl=A.persist?SH.footprint(A,u,tile,inb).filter(([x,y])=>!ROCKS.includes(x+','+y)):[[tile.x,tile.y]];
@@ -1260,7 +1259,7 @@ function trapCheck(m){ // true when the mover sprang a one-shot trap (hazards th
   let stop=false,any=false;
   for(const r of traps.filter(q=>q.x===m.x&&q.y===m.y&&q.team!==m.team)){
     if(!traps.includes(r)||m.hp<=0)continue;
-    const A=AB[r.a],own=r.owner;any=true;
+    const own=r.owner,A=LO.resolve(own,AB[r.a]);any=true;
     if(A.persist){say(`${m.n} steps on ${A.n}`);EV({ev:'spring',tgt:m.n,tt:tm(m),src:own.n,st:tm(own),ab:r.a,x:r.x,y:r.y,lingering:1});trapHit(A,r.a,own,m);continue}
     traps.splice(traps.indexOf(r),1);stop=true;
     const tiles=new Set(SH.footprint(A,own,{x:r.x,y:r.y},inb).map(([x,y])=>x+','+y));
@@ -1357,7 +1356,7 @@ const sum=(A,u,a)=>[LO.typeLabel(A),u&&LO.hasPower(A)&&(A.k==='dmg'||A.k==='heal
 function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[],null];drawBoard(new Map(),[],[],null);scenePlace();return}if(PL)return renderPlace();$('app').classList.remove('placing');if(LOGOPEN)setTimeout(drawLog,0);const ob=$('obj');if(ob)ob.textContent=units?objText():'';
   hideTip();
   $('bar').innerHTML=queue().map(q=>q.cast?`<div class="chip cast ${q.u.team}" ${dd(`${q.u.n}'s ${AB[q.cast].n} resolves here.`)}><span>✦</span><small>${q.u.g}</small></div>`:`<div class="chip ${q.u.team} ${q.now?'now':''} ${q.again?'again':''}" ${dd(unitTip(q.u))}>${portraitHTML(q.u,q.u.baseTeam)}</div>`).join('');
-  const mine=!over&&!isAI(active)&&!busy,A=mode&&!isMove(mode)?AB[mode]:null;
+  const mine=!over&&!isAI(active)&&!busy,A=mode&&!isMove(mode)?LO.resolve(active,AB[mode]):null;
   PREV=null;
   if(preview&&A){ // a pending target: self, one unit, a ground tile or a summon tile. Area skills also draw their footprint.
     if(preview.self&&A.k==='self'){}
@@ -1387,7 +1386,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   const mc=moveCost(active),gc=guardCost(active),gBlock=blocker(active,'guard'),GC=CR.damage.guardCounter,counters=GC.classes.includes(active.job);
   let b=`<button class="a ${mode==='move'?'sel':''} ${mine&&L>=mc&&!pinned&&!movedLock?'':'dis'}" ${dd(`Move: walk up to ${active.mv} tiles for a flat ${mc} points, however far. You can pass through allies, but not enemies. Each step can climb or drop at most ${active.jump} level${active.jump>1?'s':''}.`+(mine&&pinned?' ('+blocker(active,'move')+'.)':mine&&movedLock?' (Already moved this turn. Dash skills still work.)':mine&&L<mc?' (Not enough points.)':''))} onclick="pick('move')"><span>Move<small>${active.mv} tiles</small></span><b>${mc}</b></button>`;
   const abBtn=(a,rep)=>{
-    const X=AB[a],c=cost(active,a),pw=X.k==='dmg'?powerBonus(active,X,a):0;
+    const X=LO.resolve(active,AB[a]),c=cost(active,a),pw=X.k==='dmg'?powerBonus(active,X,a):0;
     const why=L<c?'Not enough points.':blockReason(active,a)?blockReason(active,a):(active.cd[a]>0)?'Cooldown: '+active.cd[a]+' more turn'+(active.cd[a]>1?'s':'')+'.':(X.ct>0&&active.cast)?'Already casting '+AB[active.cast.a].n+'.':(X.k==='move'&&!slipMap(active,a).size)?'No enemy within dash range to land next to.':(X.charge&&active.charge>=CR.charge.max)?'Charge is full.':(X.k==='summon'&&!summonTiles(active).length)?'No free tile next to you.':'';
     const dis=!mine||!!why,notes=(c!==X.c?` Base cost ${X.c}, now ${c} from your loadout.`:'')+(active.secAbs.has(a)?' Secondary-class skill.':'')+(pw?` Loadout bonus: +${pw} power.`:'')+(X.ct>0?` Cast time ${Math.min(CR.cast.maxCt,X.ct)}%: lands after a delay shown on the turn bar; a stagger hit cancels it.`:'')+hpNote(X);
     return `<button class="a ${rep?'rep':''} ${mode===a?'sel':''} ${dis?'dis':''}" ${dd(`${rep?'Repeat your last action. ':''}${X.n} (${c} pt): ${X.desc}`+calcNote(active,X,a)+notes+(mine&&why?' ('+why+')':''))} onclick="pick('${a}')"><span>${rep?'↻ Repeat: ':''}${X.n}<small>${sum(X,active,a)}</small></span><b>${c}</b></button>`;
@@ -1404,7 +1403,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
     b+=`<button class="a cmd ${open||picked?'sel':''}" ${dd(`${nm}: ${J.name} skills`+(C.k==='s'?` (secondary class${BLD.secondaryCostPenalty?', +'+BLD.secondaryCostPenalty+' point each':''})`:'')+'. Tap to open the list.')} onclick="toggleMenu('${C.k}')"><span>${nm}<small>${picked?AB[picked].n:C.abs.length+' skill'+(C.abs.length>1?'s':'')}</small></span><b>${open?'▴':'▾'}</b></button>`;
     if(open)list=`<button class="a cmd back sel" ${dd('Back to the command list.')} onclick="toggleMenu('${C.k}')"><span>◂ ${nm}</span></button>`+C.abs.map(a=>abBtn(a)).join(''); // an open list replaces the commands, FFT style
   }
-  b+=`<button class="a ${mine&&gc!==null&&!gBlock&&L>=gc&&!active.guard?'':'dis'}" ${dd(gc===null?(JOBS[active.job].guard===null?'This class cannot Guard.':'Guard needs a shield (or the Weapon Block passive).'):gBlock?gBlock+': cannot Guard.':`Guard (${gc} pt): halves damage taken until your next turn. Pierce attacks ignore it.`+(counters?` Counters melee attackers for ${GC.damage} damage.`:''))} onclick="guard()"><span>Guard<small>${counters?'halve dmg · counter':'halve dmg'}</small></span><b>${gc===null?'—':gc}</b></button>`;
+  b+=`<button class="a ${mine&&gc!==null&&!gBlock&&L>=gc&&!active.guard?'':'dis'}" ${dd(gc===null?(JOBS[active.job].guard===null?'This class cannot Guard.':'Guard needs a shield (or the Weapon Block passive).'):gBlock?gBlock+': cannot Guard.':`Guard (${gc} pt): halves damage taken until your next turn. Pierce attacks ignore it.`+(counters?` Counters melee attackers for ${counterDmg(active)} damage.`:''))} onclick="guard()"><span>Guard<small>${counters?'halve dmg · counter':'halve dmg'}</small></span><b>${gc===null?'—':gc}</b></button>`;
   const cfm=!!(mine&&preview&&(A||(mode&&isMove(mode))));$('app').classList.toggle('confirming',cfm);
   $('acts').innerHTML=cfm?`<button class="a cf" onclick="confirmAct()"><span>Confirm</span></button><button class="a cf no" onclick="cancelAct()"><span>Cancel</span></button>`:(list||b);
   $('log').innerHTML=logs.map(l=>`<div>${l}</div>`).join('');
@@ -1743,7 +1742,7 @@ async function tap(x,y){
   }else if(AB[mode].k==='summon'){
     if(!summonTiles(active).includes(k))return;preview={x,y};render();return;
   }else if(groundTargeted(AB[mode])){
-    const A=AB[mode],aim=A.self?{x:active.x,y:active.y}:{x,y};
+    const A=LO.resolve(active,AB[mode]),aim=A.self?{x:active.x,y:active.y}:{x,y};
     if(A.k==='trap'?!trapTileOk(active,A,x,y):A.self?(x!==active.x||y!==active.y):(ROCKS.includes(k)||!inRange(active,aimSpec(A),x,y)))return; // aim at any tile in range, empty ground included
     preview={x:aim.x,y:aim.y};render();return; // tap previews the footprint and the result; Confirm casts
   }else{
@@ -1766,7 +1765,7 @@ async function confirmAct(){
     if(!over&&active.hp<=0){say(`${active.n} falls`);nextTurn();return}
     render();return;
   }
-  const a=mode,A=AB[a],pv=preview;preview=null;
+  const a=mode,A=LO.resolve(active,AB[a]),pv=preview;preview=null;
   const r=pv.self&&A.k==='self'?act(active,a):A.k==='summon'?summon(active,a,pv.x,pv.y):pv.unit?act(active,a,pv.unit):act(active,a,null,A.self?{x:active.x,y:active.y}:{x:pv.x,y:pv.y});
   mode=null;menu=null;inspect='';
   if(r&&r.then){busy=true;render();try{await r}finally{busy=false}if(over){render();return}} // the casting sequence
@@ -1795,41 +1794,41 @@ async function aiStep(u){
   const pdDone=new Set(),pdSet=(k,v,x,y)=>{if(pd.has(k)&&pd.get(k)<=v)return;pd.set(k,v);pq.push([x,y])}; // the unit walks toward the foe, so each step is costed from (nx,ny) to (x,y)
   while(pq.length){let bi=0;for(let i=1;i<pq.length;i++)if(pd.get(pq[i][0]+','+pq[i][1])<pd.get(pq[bi][0]+','+pq[bi][1]))bi=i;const [x,y]=pq.splice(bi,1)[0],k0=x+','+y;if(pdDone.has(k0))continue;pdDone.add(k0);const d=pd.get(k0);for(const [nx,ny] of nbrs(x,y)){const k=nx+','+ny;if(!inb(nx,ny)||pdDone.has(k)||ROCKS.includes(k)||!canStep(nx,ny,x,y,pdJ))continue;pdSet(k,d+TER.stepCost(nx,ny,x,y),nx,ny)}for(const l of TER.leaps(x,y,TER.leapLen(pdJ))){const k=l.x+','+l.y;if(pdDone.has(k)||ROCKS.includes(k)||Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>pdJ)continue;pdSet(k,d+l.n+TER.rise(ht(l.x,l.y),ht(x,y)),l.x,l.y)}}
   const usePd=pd.has(u.x+','+u.y),nd=(x,y)=>{if(!usePd)return ndHex(x,y);const v=pd.get(x+','+y);return v===undefined?ndHex(x,y)+40:v};
-  const lvl=u.lvPow&&u.lvPow>1?u.lvPow:1,amb=hidden(u),spellUser=t=>t.ab.some(a=>AB[a]&&AB[a].tags&&AB[a].tags.includes('spell')&&AB[a].k==='dmg');
-  const est=(a,t)=>{const A=AB[a];let p=(effP(u,A,a)+abBonus(u,A,t,amb,u.charge||0))*abMult(A,t);
-    if(A.flank&&(amb||flank(u,t)))p*=amb?2:1.5;p*=lvl;if(u.st.wither)p*=CR.damage.witherMultiplier;
+  const lvl=u.factor||1,amb=hidden(u),spellUser=t=>t.ab.some(a=>AB[a]&&AB[a].tags&&AB[a].tags.includes('spell')&&AB[a].k==='dmg');
+  const est=(a,t)=>{const A=LO.resolve(u,AB[a]);let p=(effP(u,A,a)+abBonus(u,A,t,amb,u.charge||0))*abMult(A,t);
+    if(A.flank&&(amb||flank(u,t)))p*=amb?2:1.5;if(u.st.wither)p*=CR.damage.witherMultiplier;
     for(const k in CR.statuses){const D2=CR.statuses[k];if(D2.damageTakenMultiplier&&t.st[k]>0)p*=D2.damageTakenMultiplier}
     const mp=LO.mitigationPct(u,t,A);if(mp)p=mp>=100?0:Math.max(CR.loadout.minHit,p*(1-mp/100));
     if(!A.ignore){if(t.guard)p*=CR.damage.guardMultiplier;p-=Math.min(t.st.shield||0,p)*0.6}return Math.max(0,p)};
-  const RW={slow:3,pin:4,root:4,stun:9,wither:3,marked:3,blind:3,taunt:2,confused:7,charm:9,mez:8,dontAct:8,silence:t=>spellUser(t)?7:2,exposed:3,chill:3,judged:5,fear:8,grievous:t=>t.max-t.hp>6||t.ab.some(x=>AB[x]&&AB[x].k==='heal')?4:1.5,disarm:t=>t.ab.some(x=>AB[x]&&AB[x].tags&&AB[x].tags.includes('physical')&&AB[x].k==='dmg')?5:1,fatigue:6,quarry:2};
+  const RW={slow:3,pin:4,root:4,stun:9,wither:3,marked:3,blind:3,taunt:2,confused:7,charm:9,mez:8,dontAct:8,silence:t=>spellUser(t)?7:2,exposed:3,chill:3,judged:5,fear:8,grievous:t=>t.max-t.hp>6*lvl||t.ab.some(x=>AB[x]&&AB[x].k==='heal')?4:1.5,disarm:t=>t.ab.some(x=>AB[x]&&AB[x].tags&&AB[x].tags.includes('physical')&&AB[x].k==='dmg')?5:1,fatigue:6,quarry:2};
   const rider=(A,t)=>{let v=0;const fx=A.fx||{};
   if(A.drainIfPulled&&u.pulled&&u.pulled.has(t))v+=7; // Soul Leech on a pulled foe: full heal
   if(u.ab.includes('soul_leech')&&!(u.cd.soul_leech>0)&&L>=A.c+2&&A.triggers&&A.triggers.some(g=>g.effects&&g.effects.some(e=>e.type==='pull'&&e.target==='victim')))v+=4; // setting up Leech
     if(A.stagger)v+=t.cast?10+A.stagger/5:A.stagger/5;
-    for(const k of ['poison','bleed','burn'])if(fx[k]&&!t.st[k]){const q=Array.isArray(fx[k])?fx[k]:[2,fx[k]];v+=q[0]*q[1]*0.8}
+    for(const k of ['poison','bleed','burn'])if(fx[k]&&!t.st[k]){const q=Array.isArray(fx[k])?fx[k]:[2,fx[k]];v+=q[0]*q[1]/lvl*0.8}
     for(const k in fx){const w=RW[k];if(w&&!(t.st[k]>0))v+=typeof w==='function'?w(t):w}
     if(A.triggers&&A.triggers.some(g=>g.effects&&g.effects.some(e=>/push|pull|stealMeter|stripBuffs|detonateDots/.test(e.type))))v+=3;
-    for(const g of A.triggers||[])for(const e of g.effects||[])if((e.type==='push'||e.type==='pull')&&e.target==='victim'){const P=pushPath(t,u,e.hexes||1,e.type);v+=P.fall+(P.hit?CR.forced.collision:0)} // a push off a ledge or into a wall is worth its damage
-    if(A.drain||A.drainShield||A.drainAlly)v+=2;if(A.petStrike)v+=(A.petStrike.p||4)*lvl;if(A.aiBonus)v+=A.aiBonus;if(A.randomFx)v+=3.5;for(const g of A.triggers||[])for(const e of g.effects||[]){if(e.type==='gainCharge'&&e.target==='self'&&u.charge<CR.charge.max)v+=2.5;if(e.type==='heal'&&e.target==='self')v+=Math.min(e.amount,u.max-u.hp)*0.8;if(e.type==='gainMana'&&e.target==='self'&&u.manaMax&&u.mana<u.manaMax*0.6)v+=Math.min(e.amount,u.manaMax-u.mana)*0.6}return v};
+    for(const g of A.triggers||[])for(const e of g.effects||[])if((e.type==='push'||e.type==='pull')&&e.target==='victim'){const P=pushPath(t,u,e.hexes||1,e.type);v+=(P.fall+(P.hit?LO.collisionDmg(t):0))/lvl} // a push off a ledge or into a wall is worth its damage
+    if(A.drain||A.drainShield||A.drainAlly)v+=2;if(A.petStrike)v+=(A.petStrike.p?A.petStrike.p/lvl:4);if(A.aiBonus)v+=A.aiBonus;if(A.randomFx)v+=3.5;for(const g of A.triggers||[])for(const e of g.effects||[]){if(e.type==='gainCharge'&&e.target==='self'&&u.charge<CR.charge.max)v+=2.5;if(e.type==='heal'&&e.target==='self')v+=Math.min(e.amount,u.max-u.hp)/lvl*0.8;if(e.type==='gainMana'&&e.target==='self'&&u.manaMax&&u.mana<u.manaMax*0.6)v+=Math.min(e.amount,u.manaMax-u.mana)*0.6}return v};
   const ally=(A,t)=>{let v=0;const fx=A.fx||{},th=near(t,3)>0;
-    if(fx.shield)v+=Math.max(0,Math.min(fx.shield,12)-(t.st.shield||0)*0.6)*(th?0.7:0.25);if(fx.haste&&!(t.st.haste>0))v+=4;if(fx.empowered&&!(t.st.empowered>0))v+=5;
-    if(fx.regen&&!(t.st.regen>0)){const q=fx.regen;v+=Math.min(q[0]*q[1],t.max-t.hp)*0.6}if(fx.deathSave&&!(t.st.deathSave>0))v+=t.hp<t.max*0.5?9:2;
+    if(fx.shield)v+=Math.max(0,Math.min(fx.shield/lvl,12)-(t.st.shield||0)/lvl*0.6)*(th?0.7:0.25);if(fx.haste&&!(t.st.haste>0))v+=4;if(fx.empowered&&!(t.st.empowered>0))v+=5;
+    if(fx.regen&&!(t.st.regen>0)){const q=fx.regen;v+=Math.min(q[0]*q[1],t.max-t.hp)/lvl*0.6}if(fx.deathSave&&!(t.st.deathSave>0))v+=t.hp<t.max*0.5?9:2;
     for(const k of ['zoc','thorns','intercept','steeled','unmovable','farsight','vanish','siege'])if(fx[k]&&!(t.st[k]>0))v+=th?3:1;
     if(A.cleanse)v+=5*NEG.filter(k=>t.st[k]).length;if(A.transferStatus&&NEG.some(k=>t.st[k]))v+=6;
     if(A.triggers)for(const g of A.triggers)for(const e of g.effects||[])if(e.type==='gainMeter'&&e.target==='target')v+=Math.min(e.amount||0,100-t.meter)/6;
     if(A.aiBonus)v+=A.aiBonus;
     if(!Object.keys(fx).length&&!A.cleanse&&!A.transferStatus)v+=2;return v};
-  const heal=(a,t)=>{const A=AB[a],miss=t.max-t.hp,P=effP(u,A,a)*lvl;if(miss<Math.max(3,P*0.4))return 0;return Math.min(P,miss)*(t.hp<t.max*AI.healBelowFraction?1.6:1)+ally(A,t)};
+  const heal=(a,t)=>{const A=LO.resolve(u,AB[a]),miss=t.max-t.hp,P=effP(u,A,a);if(miss<Math.max(3*lvl,P*0.4))return 0;return Math.min(P,miss)/lvl*(t.hp<t.max*AI.healBelowFraction?1.6:1)+ally(A,t)};
   const pick=(a,list)=>{const tn=list.filter(x=>x.st.taunt>0&&x.team!==u.team);return tn.length?tn:list};
   const C=[]; // [value, how(), ability]
-  for(const a of ok){const A=AB[a];
+  for(const a of ok){const A=LO.resolve(u,AB[a]);
     if(A.k==='summon'){if(!units.some(s=>s.owner===u&&s.hp>0)){const back=A.spot==='back',ts=summonTiles(u).map(k=>k.split(',').map(Number)).sort((x,y)=>back?nd(...y)-nd(...x):nd(...x)-nd(...y)),sid=A.summonId||'skeleton',d0=nd(u.x,u.y),sv=sid==='bone_golem'?(d0<=3?26:19):sid==='skeleton_archer'?(d0>6?24:d0>3?22:17):(d0>3&&d0<=6?24:d0<=3?21:20) /* pick the pet that fits: close fight golem, mid skeleton, far archer */;if(ts.length)C.push([sv,()=>summon(u,a,...ts[0]),a])}continue}
     if(A.k==='dmg'||A.k==='debuff'){
       if(groundTargeted(A)){const aims=A.self?[{x:u.x,y:u.y}]:pick(a,foes.filter(f=>!hidden(f)||A.revealsHidden)).map(f=>({x:f.x,y:f.y}));
         for(const aim of aims){const fp=aoeFootprint(u,A,aim);if(!fp.hit.size||(!A.self&&!inRange(u,A,aim.x,aim.y)))continue;let v=0;
-          for(const f of foes)if(fp.hit.has(f.x+','+f.y)){const d=A.k==='dmg'?est(a,f):0;v+=d+rider(A,f)+(d>=f.hp?12:0)}
+          for(const f of foes)if(fp.hit.has(f.x+','+f.y)){const d=A.k==='dmg'?est(a,f):0;v+=d/lvl+rider(A,f)+(d>=f.hp?12:0)}
           if(v>0)C.push([v,()=>act(u,a,null,aim),a])}}
-      else for(const t of pick(a,targets(u,a))){const d=A.k==='dmg'?est(a,t):0,v=d+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3;if(v>0)C.push([v,()=>act(u,a,t),a])}
+      else for(const t of pick(a,targets(u,a))){const d=A.k==='dmg'?est(a,t):0,v=d/lvl+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3;if(v>0)C.push([v,()=>act(u,a,t),a])}
       continue}
     if(A.k==='heal'){if(groundTargeted(A)){for(const t of alive().filter(f=>f.team===u.team&&f.hp<f.max)){const g=areaUnits(u,A,{x:t.x,y:t.y});const v=g.reduce((s,m)=>s+heal(a,m),0);if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}}
       else for(const t of targets(u,a)){const v=heal(a,t);if(v>0)C.push([v,()=>act(u,a,t),a])}continue}
@@ -1838,14 +1837,14 @@ async function aiStep(u){
       else for(const t of pool){const v=ally(A,t)+(A.triggers&&t!==u?(Object.values(t.cd||{}).filter(n=>n>0).length):0);if(v>0)C.push([v,()=>act(u,a,t),a])}continue}
     if(A.k==='self'){let v=0;const fx=A.fx||{},th=near(u,2);
       if(A.charge)v+=u.charge<CR.charge.max?4:0;
-      if(fx.shield)v+=(A.shieldCap?Math.min(fx.shield,12,Math.max(0,A.shieldCap-(u.st.shield||0))):Math.max(0,Math.min(fx.shield,12)-(u.st.shield||0)*0.6))*(th?0.7:(A.shieldCap&&near(u,5)?0.5:0.15));
+      if(fx.shield)v+=(A.shieldCap?Math.min(fx.shield/lvl,12,Math.max(0,A.shieldCap-(u.st.shield||0))/lvl):Math.max(0,Math.min(fx.shield/lvl,12)-(u.st.shield||0)/lvl*0.6))*(th?0.7:(A.shieldCap&&near(u,5)?0.5:0.15));
       if(fx.vanish&&!amb)v+=near(u,5)?(u.ab.some(x=>AB[x]&&(AB[x].flank||AB[x].bonusIfVanished))?10:4):0;
       if(fx.taunt)v+=alive().some(m=>m.team===u.team&&m!==u&&near(m,2))&&u.hp>u.max*0.5?5:0;
       for(const k of ['steeled','thorns','zoc','unmovable','standfast'])if(fx[k]&&!(u.st[k]>0))v+=th?4:0.5;
       if(fx.siege&&!(u.st.siege>0))v+=u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r>2)&&nd(u.x,u.y)<=5?4:0;
       if(fx.farsight&&!(u.st.farsight>0))v+=3;if(fx.haste&&!(u.st.haste>0))v+=4;
-      if(fx.reckless&&!(u.st.reckless>0))v+=near(u,3)?6+(u.painPower||0):0; // Berserker: take the risk when a fight is close
-      if(u.painPower)for(const k of ['exposed','winded','dazed'])if(fx[k]&&!(u.st[k]>0))v+=near(u,3)?2+u.painPower:0;
+      if(fx.reckless&&!(u.st.reckless>0))v+=near(u,3)?6+(u.painPower||0)/lvl:0; // Berserker: take the risk when a fight is close
+      if(u.painPower)for(const k of ['exposed','winded','dazed'])if(fx[k]&&!(u.st[k]>0))v+=near(u,3)?2+u.painPower/lvl:0;
       if(fx.evasion&&!(u.st.evasion>0))v+=near(u,2)?4:0;
       if(fx.wrath&&!(u.st.wrath>0))v+=foes.some(f=>f.st.judged>0&&dist(f,u)<=3)?8:0;
       if((fx.widen||fx.reach||fx.twin)&&!(u.st.widen>0||u.st.reach>0||u.st.twin>0)){ // Metamagic: only worth the AP when a spell can follow
@@ -1856,24 +1855,24 @@ async function aiStep(u){
           if(fx.reach)v+=f0&&!sp1.some(x=>inRange(u,AB[x],f0.x,f0.y))?8:0.5}
       }
       if(fx.quickcast&&!(u.st.quickcast>0))v+=u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&LO.isSpell(AB[x])&&AB[x].c>=2&&cost(u,x)<=L&&manaCost(u,x)<=u.mana&&!(u.cd[x]>0)&&!blockReason(u,x))?4:0; // Quick Cast: only when a 2+ AP spell can follow
-      if(fx.regen&&!(u.st.regen>0))v+=Math.min(fx.regen[0]*fx.regen[1],u.max-u.hp)*0.5;
+      if(fx.regen&&!(u.st.regen>0))v+=Math.min(fx.regen[0]*fx.regen[1],u.max-u.hp)/lvl*0.5;
       if(A.triggers&&A.triggers.some(g=>g.effects&&g.effects.some(e=>e.type==='armInterrupt')))v+=near(u,2)?6:1;
       if(A.refundAP)v+=u.hp>u.max*0.6&&L<=2?5:0;
-      if(A.spendCharge&&A.spendCharge.shieldPer)v+=(u.charge||0)*A.spendCharge.shieldPer*(th?0.7:0.2);
+      if(A.spendCharge&&A.spendCharge.shieldPer)v+=(u.charge||0)*A.spendCharge.shieldPer/lvl*(th?0.7:0.2);
       if(A.hpCostPct)v-=u.hp<u.max*0.5?6:1;
       if(fx.deathSave&&!(u.st.deathSave>0))v+=near(u,3)&&u.hp>u.max*0.3?9:0;
       if(A.aiBonus)v+=A.aiBonus;
       for(const g of A.triggers||[])for(const e of g.effects||[]){
         if(e.type==='teleport'&&e.anchor==='nearestEnemy'){const f0=foes.filter(f=>!hidden(f)).sort((p,q)=>dist(p,u)-dist(q,u))[0];if(f0&&dist(f0,u)<=1&&u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r>2)){const all=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)all.push({x,y});const hx=TR.pickTeleportHex(e.mode,u,f0,e.hexes,{dist,all:()=>all,free:(x,y)=>!ROCKS.includes(x+','+y)&&!at(x,y)});if(hx&&dist(hx,f0)>dist(u,f0)+1)v+=6+(u.hp<u.max*0.5?5:0)}}
         if(e.type==='reduceCooldown'&&e.target==='self')v+=Object.values(u.cd).filter(n=>n>0).length*3;
-        if(e.type==='heal'&&e.target==='self')v+=Math.min(e.amount,u.max-u.hp)*0.8;
+        if(e.type==='heal'&&e.target==='self')v+=Math.min(e.amount,u.max-u.hp)/lvl*0.8;
         if(e.type==='gainMana'&&e.target==='self'&&u.manaMax&&u.mana<u.manaMax*0.6)v+=Math.min(e.amount,u.manaMax-u.mana)*0.6;
-        if(e.type==='heal'&&e.target==='pet'){const pt=petOf(u);if(pt)v+=Math.min(e.amount,pt.max-pt.hp)*0.8}}
+        if(e.type==='heal'&&e.target==='pet'){const pt=petOf(u);if(pt)v+=Math.min(e.amount,pt.max-pt.hp)/lvl*0.8}}
       if(v>0)C.push([v,()=>act(u,a,u),a]);continue}
     if(A.k==='move'){const melee=u.ab.filter(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r<=1&&x!==a);
       if(!melee.length||foes.some(f=>dist(f,u)===1&&!hidden(f)))continue;
       let best=null,bv=0;for(const [k] of slipMap(u,a)){const [x,y]=k.split(',').map(Number);if(A.climbBonus&&ht(x,y)<=ht(u.x,u.y))continue;const adj=foes.filter(f=>dist(f,{x,y})===1&&!hidden(f));
-        for(const f of adj){const v=6+Math.max(...melee.map(m=>est(m,f)))*0.5+(1-f.hp/f.max)*3;if(v>bv){bv=v;best=[x,y]}}}
+        for(const f of adj){const v=6+Math.max(...melee.map(m=>est(m,f)))/lvl*0.5+(1-f.hp/f.max)*3;if(v>bv){bv=v;best=[x,y]}}}
       if(best){const tb=A.triggers?3:0;C.push([bv+tb,async()=>{await moveTo(u,best[0],best[1],cost(u,a),A.mv,false,A.climbBonus||0,a);noteAbility(u,a)},a])}continue}
     if(A.k==='trap'){if(traps.some(r=>r.owner===u&&r.a===a))continue;const f0=foes.filter(f=>!hidden(f)).sort((x,y)=>dist(x,u)-dist(y,u))[0];if(!f0||dist(f0,u)<2||dist(f0,u)>6)continue;
       let tile=null,td=99;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!trapTileOk(u,A,x,y))continue;const d=dist({x,y},f0);if(d>=1&&d<td){td=d;tile={x,y}}}
@@ -1908,7 +1907,7 @@ async function aiConfused(u,L){
   // random skill on a random unit of EITHER team: attacks, debuffs, heals and buffs all roll (a heal or buff may land on a foe, an attack or debuff on an ally)
   const opts=u.ab.filter(a=>['dmg','debuff','heal','buff'].includes(AB[a].k)&&cost(u,a)<=L&&!(AB[a].ct>0&&u.cast)&&!(u.cd[a]>0)&&!blockReason(u,a));
   const plays=[];
-  for(const a of opts){const A=AB[a];
+  for(const a of opts){const A=LO.resolve(u,AB[a]);
     const pool=alive().filter(t=>(A.k==='heal'||A.k==='buff'||t!==u)&&!(A.swap&&t===u)&&(t===u||!hidden(t))&&inRange(u,A,t.x,t.y)&&!(A.minR&&dist(u,t)<A.minR));
     if(pool.length)plays.push([a,pool]);
   }

@@ -1,8 +1,8 @@
 /* Gear tiers (design/gear_tiers.md). Seven material tiers generated from the tier 1 items in gear.js, no random affixes.
    - Tier 1 is gear.js. Tiers 2 to 7 get the id t<N>_<base> (t2_iron_sword), the material word swapped into the name, whole-number stat steps and a price.
    - Weapons and off hands: the flat Physical and Magic bonuses are the tier 1 value x the tier factor (x1, 2, 3, 4, 5, 6.14, 7.29).
-   - Armor, shields and helms: armor or resistance +1 every tier on the main stat, the other stat +1 at tiers 3, 5 and 7. HP and mana on armor and shields use
-     the tables below (as in Final Fantasy Tactics). This file also sets those tier 1 values on the gear.js items.
+   - Armor, shields and helms: armor or resistance +1 every tier on the main stat, the other stat +1 at tiers 3, 5 and 7. HP grows with the level curve; mana uses
+     the tables below. This file also sets those tier 1 values on the gear.js items.
    - Accessories do not follow the ladder: grades at tiers 1, 3, 5 and 7 (Fine, Greater, Grand), numbers scaled x1.25 / 1.5 / 1.75. Faction tokens are not tiered.
    - GAME_DATA.gearTiers: bands, tierForLevel, tierItem(id, tier), baseOf(id), shopCap. GAME_LOADOUT.tierOf(id).
    - Campaign hooks (shop stock by party level and settlement, road traders, reward items) are at the bottom and wait for GAME_CAMPAIGN.
@@ -19,19 +19,19 @@
     gradeMult: { 1: 1, 3: 1.25, 5: 1.5, 7: 1.75 },
     bands: [1, 8, 15, 22, 29, 37, 45],                                        // first enemy level of each tier (7 to 8 levels wide; the level cap is 50)
     price: [1, 1.6, 2.4, 3.4, 4.6, 6, 8],
-    // armor tables: main = the stat that steps every tier; hp / mana = [tier 1 value, step]; step is a number per tier, or 'odd' (+1 at tiers 3, 5, 7)
+    // armor tables: main = the stat that steps every tier; hp = [tier 1 value] (grows by the tier factor); mana = [tier 1 value, step], a number per tier or 'odd' (+1 at tiers 3, 5, 7)
     armor: {
-      plate_armor:   { main: 'armor', hp: [4, 4] },
-      plate_helm:    { main: 'armor', hp: [2, 2] },
-      chain_hauberk: { main: 'armor', hp: [3, 3], mana: [2, 'odd'] },
-      chain_coif:    { main: 'armor', hp: [2, 1], mana: [1, 0] },
-      mystic_robe:   { main: 'res',   hp: [2, 1], mana: [4, 1] },
-      silk_hood:     { main: 'res',   hp: [1, 'odd'], mana: [2, 1] }
+      plate_armor:   { main: 'armor', hp: [4] },
+      plate_helm:    { main: 'armor', hp: [2] },
+      chain_hauberk: { main: 'armor', hp: [3], mana: [2, 'odd'] },
+      chain_coif:    { main: 'armor', hp: [2], mana: [1, 0] },
+      mystic_robe:   { main: 'res',   hp: [2], mana: [4, 1] },
+      silk_hood:     { main: 'res',   hp: [1], mana: [2, 1] }
     },
     off: {                                                                    // off hand: each stat [step]; HP and mana as armor
-      buckler:      { main: 'armor', hp: [3, 1] },
-      round_shield: { main: 'armor', hp: [4, 1] },
-      tower_shield: { main: 'armor', hp: [6, 1] },
+      buckler:      { main: 'armor', hp: [3] },
+      round_shield: { main: 'armor', hp: [4] },
+      tower_shield: { main: 'armor', hp: [6] },
       warding_totem:{ main: 'res' },
       spellbook:    { mana: [4, 'odd'] },
       tome_focus:   { mana: [8, 'odd'] },
@@ -41,8 +41,9 @@
     },
     shopCap: { village: 2, town: 3, market: 4, hall: 4, capital: 7 }          // highest tier a settlement of that type stocks (default 2)
   };
-  // Weapons' and off hands' flat Physical and Magic bonuses grow with the tier's level band: 1 + (band - 1) / 7, so x1, 2, 3, 4, 5, 6.14, 7.29 (design/pa_ma_redesign.md, Gear).
-  T.factor = t => 1 + (T.bands[Math.max(1, Math.min(7, t)) - 1] - 1) / 7;
+  // Weapons' and off hands' flat Physical and Magic bonuses, and HP on armour and shields, grow with the level curve at the tier's first level:
+  // 1 + (band - 1) / 14, so x1, 1.5, 2, 2.5, 3, 3.57, 4.14 (design/pa_ma_redesign.md, Gear and Phase 2).
+  T.factor = t => 1 + (T.bands[Math.max(1, Math.min(7, t)) - 1] - 1) / D.combatRules.level.factorSpan;
   const exact = n => Math.round(n * 1000) / 1000;
   const grow = (it, b, f) => ['paBonus', 'maBonus'].forEach(x => { if (b[x]) it[x] = exact(b[x] * f); });
   const odd = k => Math.floor(k / 2), stepOf = (s, k) => s === 'odd' ? odd(k) : (s || 0) * k;
@@ -64,7 +65,7 @@
     } else if (T.armor[id] || T.off[id]) {
       const R = T.armor[id] || T.off[id];
       if (R.main) { const other = R.main === 'armor' ? 'res' : 'armor'; add(it, R.main, k); if (T.armor[id]) add(it, other, o); }
-      if (R.hp) sm(it, 'hp', R.hp[0] + stepOf(R.hp[1], k));
+      if (R.hp) sm(it, 'hp', Math.round(R.hp[0] * T.factor(t)));
       if (R.mana) sm(it, 'mana', R.mana[0] + stepOf(R.mana[1], k));
       if (T.off[id]) grow(it, b, T.factor(t));
     } else if (isAcc(b)) {

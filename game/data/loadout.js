@@ -72,7 +72,7 @@
     for (const e in it.elemRes || {}) p.push('+' + it.elemRes[e] + '% ' + L.cap(e) + ' Resist');
     for (const e of it.immune || []) p.push('immune to ' + L.cap(e)); for (const e of it.absorb || []) p.push('absorbs ' + L.cap(e));
     if (it.crit) p.push('+' + it.crit + '% crit chance');
-    if (s.hp) p.push((s.hp > 0 ? '+' : '') + s.hp + ' HP'); if (s.mana) p.push('+' + s.mana + ' mana'); if (s.manaRegen) p.push('+' + s.manaRegen + ' mana regeneration');
+    if (s.hp) p.push((s.hp > 0 ? '+' : '') + s.hp + ' HP'); if (s.mana) p.push('+' + s.mana + ' mana'); if (s.manaRegen) p.push('+' + s.manaRegen * G().combatRules.loadout.mana.regenPointPct + '% mana regeneration');
     if (s.spd) p.push((s.spd > 0 ? '+' : '') + s.spd + ' Speed'); if (s.mv) p.push('+' + s.mv + ' move'); if (s.jump) p.push('+' + s.jump + ' jump');
     if (it.costMods && it.costMods.guard) p.push('Guard costs ' + -it.costMods.guard + ' less');
     return head + (p.length ? p.join(', ') + '.' : '');
@@ -123,14 +123,16 @@
   // ---- a unit's derived loadout ----
   // Returns { pa, ma, wpn, attackId, armor, res, elemRes, immune[], absorb[], shield, coefs{}, crit, guard, stat{hp,spd,mv,jump,castHaste}, cost{}, power{}, manaMax, manaRegen, sources[] }
   // `sources` are the passive/gear objects (for trigger normalisation by the caller).
-  L.derive = function (classId, gear, passiveIds, raceId) {
+  L.derive = function (classId, gear, passiveIds, raceId, level) {
     const D = G(), cls = D.classes[classId] || {}, gearIds = L.cleanGear(classId, gear || {}, passiveIds);
     const innate = L.innateOf(classId), pas = [...innate.filter(id => !(passiveIds || []).includes(id)), ...(passiveIds || [])];
     const sources = [], d = { stat: { hp: 0, spd: 0, mv: 0, jump: 0, castHaste: 0 }, cost: {}, power: {}, armor: 0, res: 0, bloodiedArmor: 0, bloodiedRes: 0, painPower: 0, elemRes: {}, immune: [], absorb: [], pa: cls.pa || 0, ma: cls.ma || 0, coefs: {}, crit: 0, guard: false, gear: gearIds, passives: pas };
     let mana = 0, regen = 0;
+    const worn = { pa: 0, ma: 0, hp: 0, mana: 0 };   // what gear adds: it grows with its own tier, not with the unit's level
     const take = (src, id, kind) => {
       if (!src) return;
       sources.push({ id: kind + id, src });
+      if (kind === 'g:') { const m = src.statMods || {}; worn.pa += src.paBonus || 0; worn.ma += src.maBonus || 0; worn.hp += m.hp || 0; worn.mana += m.mana || 0; }
       for (const k in src.statMods || {}) { if (k === 'mana') mana += src.statMods[k]; else if (k === 'manaRegen') regen += src.statMods[k]; else d.stat[k] = (d.stat[k] || 0) + src.statMods[k]; }
       for (const k in src.costMods || {}) d.cost[k] = (d.cost[k] || 0) + src.costMods[k];
       for (const k in src.powerMods || {}) d.power[k] = (d.power[k] || 0) + src.powerMods[k];
@@ -154,13 +156,60 @@
       if (dw && dw.family === w.family && (w.family !== 'axe' || dw.hands === w.hands) && d.coefs.attack === undefined) d.coefs.attack = cls.attackK;
     }
     d.shield = !!(gearIds.OffHand && D.gear[gearIds.OffHand].offType === 'shield');
-    d.pa = Math.round(d.pa * 1000) / 1000; d.ma = Math.round(d.ma * 1000) / 1000;
+    const lm = L.levelMods(level || 1), r3 = n => Math.round(n * 1000) / 1000;
+    d.level = lm.level; d.factor = lm.factor;
+    d.pa = r3((d.pa - worn.pa) * lm.factor + worn.pa); d.ma = r3((d.ma - worn.ma) * lm.factor + worn.ma);
+    d.hpMax = Math.round(((cls.hp || 0) + d.stat.hp - worn.hp) * lm.factor + worn.hp);
     const cap = LR().mitigationCap;
     d.armor = Math.min(cap, d.armor); d.res = Math.min(cap, d.res);
     const pool = (LR().mana.pools[cls.arch] || LR().mana.pools.martial);
-    d.manaMax = Math.max(0, pool.max + mana); d.manaRegen = Math.max(0, pool.regen + regen);
+    const M = LR().mana;
+    d.manaMax = Math.max(0, Math.round((pool.max + mana - worn.mana) * lm.mana + worn.mana));
+    d.manaRegen = Math.max(0, Math.round(d.manaMax * (M.regenPct + regen * M.regenPointPct) / 100));
     d.sources = sources;
     return d;
+  };
+
+  // ---- skill numbers ----
+  // Every other HP amount on a skill (bleeds, poisons, burns, regens, shields, bonus damage, strikes by a skill's trigger) is written as  { x: coefficient }
+  // and read as coefficient x the user's Physical or Magic, the stat of the skill's first part. resolve() returns the ability with the numbers filled in.
+  L.statOf = A => { const p = partsOf(A)[0]; return p ? p.stat : ((A && A.tags) || []).includes('magic') ? 'magic' : 'physical'; };
+  const isCoef = v => v && typeof v === 'object' && typeof v.x === 'number';
+  const hasCoef = v => isCoef(v) || (!!v && typeof v === 'object' && Object.values(v).some(hasCoef));
+  const RATES = { dmgPer: 1, healPer: 1, shieldPer: 1, per: 1, max: 1 };   // per-charge and per-verse rates keep a decimal; the total is rounded where it lands
+  const fill = (v, stat, key) => { if (isCoef(v)) return Math.max(1, RATES[key] ? Math.round(v.x * stat * 10) / 10 : Math.round(v.x * stat)); if (!v || typeof v !== 'object') return v;
+    if (Array.isArray(v)) return v.map(x => fill(x, stat)); const o = {}; for (const k in v) o[k] = k === 'parts' || k === 'tags' ? v[k] : fill(v[k], stat, k); return o; };
+  const coefAbility = new WeakMap(), resolved = new WeakMap(), source = new WeakMap();
+  // The description with this unit's numbers in place of the [n:field] marks; field p is the skill's power before loadout bonuses.
+  const describe = (u, R) => R.descT.replace(/\[([\d.]+):([\w.]+)\]/g, (m, n, path) => {
+    const v = path === 'p' ? Math.round(L.base(u, R) * L.costScale(R)) : path.split('.').reduce((o, k) => o === undefined || o === null ? o : o[k], R);
+    return typeof v === 'number' && v > 0 ? v : n; });
+  L.resolve = function (u, A) {
+    if (!A || !u) return A;
+    const src = source.get(A) || A;                       // an already resolved copy is resolved again from the data
+    let has = coefAbility.get(src); if (has === undefined) { has = hasCoef(src) || !!src.descT; coefAbility.set(src, has); }
+    if (!has) return src;
+    const pa = Math.max(0, u.pa || 0), ma = Math.max(0, u.ma || 0), stat = L.statOf(src) === 'magic' ? ma : pa, key = pa + '/' + ma;
+    let m = resolved.get(src); if (!m) resolved.set(src, m = new Map());
+    let r = m.get(key); if (!r) { r = fill(src, stat); if (src.descT) r.desc = describe(u, r); source.set(r, src); m.set(key, r); }
+    return r;
+  };
+  // Numbers that are not a skill's (gear, passives, statuses) follow the holder's higher stat once it passes a typical level-1 unit's (refStat).
+  L.mainStat = u => Math.max((u && u.pa) || 0, (u && u.ma) || 0);
+  L.gearScale = u => Math.max(1, (L.mainStat(u) || 0) / LR().refStat);   // never below the written amount
+  L.statusAmt = (u, k) => Math.max(1, Math.round(k * (L.mainStat(u) || LR().refStat)));
+  // A passive's or item's trigger, with its amounts and thresholds scaled to the wearer. Regeneration from them is a share of the receiver's max HP.
+  L.wornTrigger = function (u, spec) {
+    const g = L.gearScale(u), s = n => Math.sign(n) * Math.max(1, Math.round(Math.abs(n) * g)), o = JSON.parse(JSON.stringify(spec));
+    if (o.if && o.if.damageAtLeast > 1) o.if.damageAtLeast = s(o.if.damageAtLeast);
+    for (const e of o.effects || []) {
+      if (['damage', 'heal', 'shield'].includes(e.type) && typeof e.amount === 'number') e.amount = s(e.amount);
+      if (typeof e.flat === 'number') e.flat = s(e.flat);
+      if (typeof e.max === 'number') e.max = s(e.max);
+      if (e.type === 'applyStatus' && Array.isArray(e.payload)) e.payload = e.status === 'regen' ? [e.payload[0], { pct: Math.round(e.payload[1] / LR().refHp * 1000) / 10 }] : [e.payload[0], s(e.payload[1])];
+      if (e.type === 'armInterrupt') e.effects = L.wornTrigger(u, { effects: e.effects }).effects;
+    }
+    return o;
   };
 
   // ---- power from parts ----
@@ -175,37 +224,39 @@
       if (k === aid || k === '*' || (k === 'melee' && A.r <= meleeR) || (k === 'ranged' && A.r > meleeR)) b += pm[k];
       else if (k === 'unarmed' && u.wpn && u.wpn.family === 'fist' && L.usesWeapon(A)) b += pm[k];
     }
-    return b;
+    return b ? Math.round(b * L.gearScale(u)) : 0;
   };
   // The AP-cost bonus (combatRules.loadout.costCurve): damage skills use the dmg row, heals and shields the heal row. 1-AP skills and the basic Attack get none.
   L.costScale = (A) => { if (!A || A.isAttack || !(A.c >= 2)) return 1; const cc = LR().costCurve || {}, row = A.k === 'dmg' ? cc.dmg : (A.k === 'heal' || ((A.k === 'buff' || A.k === 'self') && A.fx && A.fx.shield)) ? cc.heal : null; const cb = LR().cooldownBonus, cdb = (row && cb && A.c >= cb.minCost && A.cd) ? 1 + cb.perTurn * Math.min(cb.maxTurns, A.cd) : 1; return ((row && row[Math.min(4, A.c)]) || 1) * cdb; };
   // The shield an ability grants (wards: a buff or self skill with a shield). Parts, plus armor for physical wards, then the AP-cost bonus.
   L.wardParts = (u, A) => {
+    A = L.resolve(u, A);
     if (!A || !(A.k === 'buff' || A.k === 'self') || !A.fx || !A.fx.shield || !u) return null;
     const parts = L.partValues(u, A), physical = parts.length && parts.every(x => x.part.stat === 'physical');
     const base = parts.length ? parts.reduce((s, x) => s + x.v, 0) : A.fx.shield, sc = LR().wardArmorScale !== undefined ? LR().wardArmorScale : 0.2;
     const ar = physical ? (u.armor || 0) * sc : 0, pot = L.costScale(A), total = Math.round((base + ar) * pot);
     return { base, parts, armor: ar, pot, total };
   };
-  L.wardBonus = (u, A) => { const w = L.wardParts(u, A); return w ? w.total - A.fx.shield : 0; };
-  L.wardFx = (u, A) => { const w = L.wardParts(u, A); return w && w.total !== A.fx.shield ? Object.assign({}, A.fx, { shield: w.total }) : (A && A.fx); };
+  L.wardBonus = (u, A) => { A = L.resolve(u, A); const w = L.wardParts(u, A); return w ? w.total - A.fx.shield : 0; };
+  L.wardFx = (u, A) => { A = L.resolve(u, A); const w = L.wardParts(u, A); return w && w.total !== A.fx.shield ? Object.assign({}, A.fx, { shield: w.total }) : (A && A.fx); };
 
   // ---- skill card numbers ----
   // Calculated output of a skill for a unit (armor and Resist of the target are not known, so they are left out).
-  // u = anything with { pa, ma, wpn, armor, mods:{power} | powerMods, lvPow }. Returns { kind, total, parts:[[label,n]], mults:[[label,x]], notes:[...], dots:[...] } or null for skills with no number.
+  // u = anything with { pa, ma, wpn, armor, mods:{power} | powerMods }. Returns { kind, total, parts:[[label,n]], mults:[[label,x]], notes:[...], dots:[...] } or null for skills with no number.
   const partRows = (u, A) => L.partValues(u, A).map(x => [fmt(x.k) + ' x ' + L.statName(x.part.stat) + ' ' + Math.round(x.stat * 10) / 10 + (x.part.element ? ' ' + L.cap(x.part.element) : ''), Math.round(x.v * 10) / 10]);
   L.skillCalc = function (u, A, id) {
     if (!A || !u) return null;
-    const lv = u.lvPow && u.lvPow > 1 ? u.lvPow : 1, out = { kind: null, total: 0, parts: [], mults: [], notes: [], dots: [] };
+    A = L.resolve(u, A);
+    const out = { kind: null, total: 0, parts: [], mults: [], notes: [], dots: [] };
     const R = G().combatRules, base = L.base(u, A), cs = L.costScale(A);
     const dotOf = fx => { for (const k of ['poison', 'bleed', 'burn']) { const v = fx && fx[k]; if (Array.isArray(v)) { const per = L.dotPer(A, v[1], k); out.dots.push({ status: k, per, turns: v[0], total: v[0] * per }); } } };
-    const scaleNote = () => { if (cs !== 1) out.mults.push(['big-skill bonus', cs]); if (lv !== 1) out.mults.push(['level', lv]); };
+    const scaleNote = () => { if (cs !== 1) out.mults.push(['big-skill bonus', cs]); };
     if (A.k === 'dmg' && L.hasPower(A)) {
       out.kind = 'dmg';
       const pb = L.powerBonus(u, A, id);
       out.parts = partRows(u, A); if (pb) out.parts.push(['gear and passives', pb]);
       scaleNote();
-      out.total = Math.round(Math.max(1, Math.round((base + pb) * cs)) * lv);
+      out.total = Math.max(1, Math.round((base + pb) * cs));
       if (A.flank) out.notes.push('Flanking x' + R.damage.flankMultiplier + ', from stealth x' + R.damage.ambushMultiplier);
       if (A.echo && A.echo.p) out.notes.push('+' + A.echo.p + ' if you used another skill this turn');
       if (A.bloodied && A.bloodied.p) out.notes.push('+' + A.bloodied.p + ' while Bloodied');
@@ -227,7 +278,7 @@
       dotOf(A.fx);
     } else if (A.k === 'heal' && L.hasPower(A)) {
       out.kind = 'heal'; out.parts = partRows(u, A); scaleNote();
-      out.total = Math.round(Math.round(base * cs) * lv);
+      out.total = Math.round(base * cs);
       if (A.lowHpBonus) out.notes.push('+' + A.lowHpBonus.p + ' on a target below ' + Math.round(A.lowHpBonus.pct * 100) + '% HP');
       if (A.consumeShield) out.notes.push('Spends up to ' + A.consumeShield + ' of your shield to heal that much more');
       if (A.area) out.notes.push('Each ally in the area is healed');
@@ -330,6 +381,10 @@
   };
   L.critMult = () => LR().critMultiplier;
 
+  // ---- falls and collisions: a share of the victim's max HP ----
+  L.fallDmg = (t, n) => { const F = G().combatRules.forced; return n > 0 ? Math.max(1, Math.round(((t && t.max) || LR().refHp) * (n * F.fallPct + F.fallStepPct * n * (n - 1) / 2) / 100)) : 0; };
+  L.collisionDmg = t => Math.max(1, Math.round(((t && t.max) || LR().refHp) * G().combatRules.forced.collisionPct / 100));
+
   // ---- mana ----
   L.manaCost = A => (!A || A.isAttack) ? 0 : (A.m !== undefined ? A.m : (A.c || 0) * LR().mana.costPerAP);
   // Why the unit's equipment does not allow this skill, or '' when it does. A skill's  needs: [families or 'shield']  is met by any one of them
@@ -343,8 +398,7 @@
   };
 
   // ---- levels ----
-  const sumRates = (segs, lv) => { let prev = 1, add = 0; for (const [end, rate] of segs) { const top = Math.min(lv, end); if (top > prev) add += rate * (top - prev); prev = end; } return add; };
-  L.levelMods = level => { const R = G().combatRules.level, lv = Math.max(1, Math.min(R.cap, Math.floor(+level || 1))); return { level: lv, hp: 1 + sumRates(R.hp, lv), power: 1 + sumRates(R.power, lv) }; };
+  L.levelMods = level => { const R = G().combatRules.level, lv = Math.max(1, Math.min(R.cap, Math.floor(+level || 1))); return { level: lv, factor: 1 + (lv - 1) / R.factorSpan, mana: 1 + (lv - 1) / R.manaSpan }; };
   L.xpToNext = lv => { const R = G().combatRules.level; return R.xp.base + R.xp.step * (lv - 1); };
   L.xpForLevel = lv => { let t = 0; for (let i = 1; i < lv; i++) t += L.xpToNext(i); return t; };
   L.levelForXp = xp => { const cap = G().combatRules.level.cap; let lv = 1, need = L.xpToNext(1); xp = Math.max(0, +xp || 0); while (lv < cap && xp >= need) { xp -= need; lv++; need = L.xpToNext(lv); } return lv; };
@@ -359,8 +413,8 @@
   L.apMod = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].apDelta && u.st[k] > 0) d += S[k].apDelta; return d; };
   L.healMult = t => { let m = 1; const S = SSR(); if (t && t.st) for (const k in S) if (S[k].healMultiplier && t.st[k] > 0) m *= S[k].healMultiplier; return m; };
   L.dealtMult = u => { let m = 1; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].damageDealtMultiplier && !S[k].consumedOnAttack && u.st[k] > 0) m *= S[k].damageDealtMultiplier; return m; };
-  L.manaRegenBonus = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].manaRegen && u.st[k] > 0) d += S[k].manaRegen; return d; };
-  L.flatTaken = t => { let d = 0; const S = SSR(); if (t && t.st) for (const k in S) if (S[k].flatDamageTaken && t.st[k] > 0) d += S[k].flatDamageTaken; return d; };   // Judged
+  L.manaRegenBonus = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].manaRegenPct && u.st[k] > 0) d += Math.max(1, Math.round((u.manaMax || 0) * S[k].manaRegenPct / 100)); return d; };
+  L.flatTaken = (t, att) => { let d = 0; const S = SSR(); if (t && t.st) for (const k in S) if (S[k].flatTakenK && t.st[k] > 0) d += L.statusAmt(att, S[k].flatTakenK); return d; };   // Judged
   L.lifesteal = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].lifesteal && u.st[k] > 0) d += S[k].lifesteal; return d; };
   // Negative statuses on the unit itself, for Pain Is Power (Reckless counts although it is a buff).
   L.selfDebuffs = u => { let n = 0; const S = SSR(); if (u && u.st) for (const k in S) if ((S[k].negative || S[k].selfDebuff) && (S[k].tick ? u.st[k] : u.st[k] > 0)) n++; return n; };
@@ -378,6 +432,7 @@
   L.dotScale = (A, k) => { const cb = LR().cooldownBonus, cc = LR().costCurve || {}; if (!(A && cb && A.c >= cb.minCost && A.cd)) return 1; const row = k === 'regen' ? cc.heal : cc.dmg; return ((row && row[Math.min(4, A.c)]) || 1) * (1 + cb.perTurn * Math.min(cb.maxTurns, A.cd)); };
   L.dotPer = (A, per, k) => Math.max(1, Math.round(per * L.dotScale(A, k)));
   L.addDot = (t, k, v, src, ab) => {
+    if (v[1] && typeof v[1] === 'object') v = [v[0], Math.max(1, Math.round((t.max || LR().refHp) * v[1].pct / 100))];   // a share of max HP (gear and passive regeneration)
     { const A = ab && G().abilities[ab]; if (A && L.dotScale(A, k) !== 1) v = [v[0], L.dotPer(A, v[1], k)]; }
     let e = t.st[k]; if (!e || typeof e !== 'object') e = t.st[k] = { n: 0, d: 0, inst: [] };
     if (!e.inst) e.inst = [{ n: e.n, d: e.d, sc: e.sc, ab: e.ab }];

@@ -77,7 +77,7 @@ window.GAME_DATA.passives = {
     triggers: [ { on: 'onKill', limit: 'oncePerTurn', effects: [ { type: 'heal', target: 'self', amount: 6 } ] } ] },
   scarred_hide:    { name: 'Scarred Hide',    desc: '+4 max HP and +2% armor.', statMods: { hp: 4 }, armor: 2 },
   savage_edge:     { name: 'Savage Edge',     desc: '+5% crit chance.', crit: 5 },
-  focus_chi:       { name: 'Focus Chi',       desc: '+2 mana and +1 mana regeneration.', statMods: { mana: 2, manaRegen: 1 } },
+  focus_chi:       { name: 'Focus Chi',       desc: '+2 mana and +3% mana regeneration.', statMods: { mana: 2, manaRegen: 1 } },
   // ---- tier 2: ranged ----
   quick_draw:      { name: 'Quick Draw',      desc: 'Start the battle with Haste for 1 turn.',
     triggers: [ { on: 'onBattleStart', effects: [ { type: 'applyStatus', target: 'self', status: 'haste', turns: 1 } ] } ] },
@@ -94,7 +94,7 @@ window.GAME_DATA.passives = {
     triggers: [ { on: 'onTurnStart', effects: [ { type: 'cleanse', target: 'self', count: 1 } ] } ] },
   verdant_mantle:  { name: 'Verdant Mantle',  desc: 'Start the battle with Regen (3 HP for 3 turns).',
     triggers: [ { on: 'onBattleStart', effects: [ { type: 'applyStatus', target: 'self', status: 'regen', payload: [3, 3] } ] } ] },
-  nature_bond:     { name: 'Nature Bond',     desc: '+1 mana regeneration.', statMods: { manaRegen: 1 } },
+  nature_bond:     { name: 'Nature Bond',     desc: '+3% mana regeneration.', statMods: { manaRegen: 1 } },
   wild_growth:     { name: 'Wild Growth',     desc: '+0.8 Magic.', maBonus: 0.8 },
   spirit_ward:     { name: 'Spirit Ward',     desc: '+4% Resist.', res: 4 },
   warding_drum:    { name: 'Warding Drum',    desc: 'At the start of the battle every ally gains a 3 point shield.',

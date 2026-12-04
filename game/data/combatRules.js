@@ -17,7 +17,7 @@ window.GAME_DATA.combatRules = {
   },
 
   quarry: { damageMultiplier: 1.25 },      // Tracker: bonus damage the hunter deals to its Quarry (traps hit it twice as hard; a kill refunds 1 AP)
-  forced: { fallBase: 3, fallStep: 1, collision: 3 },   // pushes and pulls: a fall costs 3 for the first level, +(3+1) for the second, +(3+2) for the third ...; a push stopped by a unit or rock costs 3
+  forced: { fallPct: 8, fallStepPct: 2.5, collisionPct: 8 },   // pushes and pulls, as a share of the victim's max HP: a fall costs 8% for the first level, +(8+2.5)% for the second ...; a push stopped by a unit or rock costs 8%
   ledger: { max: 20 },                     // Paladin: Martyr's Ledger, damage intercepted for allies, spent by Lay on Hands
   metamagic: { twinFraction: 0.4, chainFraction: 0.6, chainRange: 3, splashFraction: 0.6, splashRadius: 1 },   // Wizard: Twin's second cast (full status), Twin Lightning chain, Widen splash on single-target spells
   verse: { max: 6 },                       // Bard: songs banked for Crescendo (each song used adds one, up to this)
@@ -36,12 +36,13 @@ window.GAME_DATA.combatRules = {
   },                                              // e.g. Vanish cd:3
   summons: { maxPerOwner: 1, placement: 'adjacent', maxHeightStep: 1, initialMeter: 40, replaceOnRecast: true },
 
-  // Levels (campaign only; the simulator and skirmish default to level 1). Per-level growth is piecewise: [[upToLevel, ratePerLevel], ...].
-  // HP grows by a share of the unit's full max HP, power multiplies final damage and healing. Nothing else scales.
+  // Levels (campaign only; the simulator and skirmish default to level 1). A class's Physical, Magic and HP (with passive, race and creature bonuses)
+  // are multiplied by 1 + (level - 1) / factorSpan: x1 at level 1, x4.5 at level 50 (design/pa_ma_redesign.md, Phase 2). Gear is added on top and grows
+  // by its own tier. Mana pools grow by 1 + (level - 1) / manaSpan: x2 at level 50. Speed does not grow.
   level: {
     cap: 50,
-    hp:    [[20, 0.03], [50, 0.01]],                   // +3% per level to level 20 (+57%), then +1% per level to 50 (+87%)
-    power: [[20, 0.02], [50, 0.007]],                  // +2% per level to 20 (+38%), then +0.7% per level to 50 (+59%)
+    factorSpan: 14,
+    manaSpan: 49,
     xp: { base: 50, step: 15 },                        // XP to go from level L to L+1 = base + step x (L - 1)
     xpAdjust: { perLevel: 0.15, min: 0.25, max: 1.5 }  // XP x (1 + perLevel x (encounter level - unit level)), clamped
   },
@@ -71,15 +72,17 @@ window.GAME_DATA.combatRules = {
     wardArmorScale: 0.1,                   // physical shields add this many shield points per point of armor %
     baseSpellCrit: 5,                      // percent, spells and spell weapons
     mitigationCap: 60,                     // armor and Resist never reduce more than this percent
+    refStat: 13, refHp: 40,        // a typical level-1 unit: what gear, passive and status numbers are measured against
     resistFloor: -50,                      // Resist can go negative (a weakness) down to this
     minHit: 1,                             // a hit that connects always does at least this much
     mana: {
       costPerAP: 2,                        // default mana cost = AP cost x this (skill key m overrides); Attack and Guard cost none
       pools: {                             // by class arch (classes.js)
-        caster:  { max: 30, regen: 4 },
-        hybrid:  { max: 24, regen: 3 },
-        martial: { max: 18, regen: 2 }
-      }
+        caster:  { max: 30 },
+        hybrid:  { max: 24 },
+        martial: { max: 18 }
+      },
+      regenPct: 12, regenPointPct: 3       // mana back at the start of a turn, % of the unit's pool; each +1 mana regeneration on gear or a passive adds regenPointPct
     }
   },
 
@@ -90,7 +93,7 @@ window.GAME_DATA.combatRules = {
     witherMultiplier: 0.7,                 // applied to the withered attacker's damage; round
     guardMultiplier: 0.5,                  // round up
     pierceIgnores: ['guard', 'shield', 'counter'],   // abilities flagged ignore:1
-    guardCounter: { classes: ['warrior'], damage: 4, range: 1, needsGuard: true },
+    guardCounter: { classes: ['warrior'], k: 0.25, range: 1, needsGuard: true },
     healCappedAtMissingHp: true
   },
 
@@ -169,7 +172,7 @@ window.GAME_DATA.combatRules = {
     intercept: { label: 'Intercepting', redirectsAllyDamage: 0.5, decrement: 'ownTurnEnd',
                 desc: 'Intercepting: takes half of the damage dealt to adjacent allies.' },
     deathSave: { label: 'Death Ward', desc: 'Death Ward: the next lethal hit leaves this unit on the stored HP instead (used once).' },   // value = HP restored, no timer
-    thorns:    { label: 'Thorns', reflectDamage: 4, decrement: 'ownTurnEnd', desc: 'Thorns: adjacent attackers take 4 damage when they hit this unit.' },
+    thorns:    { label: 'Thorns', reflectK: 0.3, decrement: 'ownTurnEnd', desc: 'Thorns: adjacent attackers take damage (30% of this unit\'s higher stat) when they hit it.' },
     zoc:       { label: 'Zone of Control', zocRangePenalty: 1, decrement: 'ownTurnEnd', desc: 'Zone of Control: enemies that start a Move adjacent to this unit have 1 less Move range.' },
     siege:     { label: 'Sieged', rangeDelta: 1, blocks: ['move', 'dash'], decrement: 'ownTurnEnd', desc: 'Sieged: +1 range on ranged skills, but cannot move.' },
     standfast: { label: 'Stand Fast', armorBonus: 20, decrement: 'ownTurnEnd', desc: 'Stand Fast: +20% armor against physical hits.' },
@@ -200,10 +203,10 @@ window.GAME_DATA.combatRules = {
     warded:    { label: 'Warded', resBonus: 30, decrement: 'ownTurnEnd', desc: 'Warded: +30% Resist.' },
     evasion:   { label: 'Evasion', decrement: 'ownTurnEnd', desc: 'Evasion: the next hit against it misses (used once).' },
     overwatch: { label: 'Overwatch', decrement: 'ownTurnEnd', desc: 'Overwatch: takes a free shot at the first enemy that moves into its range.' },
-    clarity:   { label: 'Clarity', manaRegen: 3, decrement: 'ownTurnEnd', desc: 'Clarity: +3 mana at the start of its turns.' },
+    clarity:   { label: 'Clarity', manaRegenPct: 10, decrement: 'ownTurnEnd', desc: 'Clarity: +10% of its mana pool at the start of its turns.' },
     bloodthirst:{ label: 'Bloodthirst', lifesteal: 25, decrement: 'ownTurnEnd', desc: 'Bloodthirst: heals for 25% of the damage it deals.' },
-    judged:    { negative: true, label: 'Judged', flatDamageTaken: 2, decrement: 'ownTurnEnd', desc: 'Judged: every hit against it deals +2 holy damage (ignores armor). Paladin skills punish it further; Smite Evil consumes the mark.' },
-    wrath:     { label: 'Righteous Wrath', judgedReflect: 4, decrement: 'ownTurnEnd', desc: 'Righteous Wrath: a Judged enemy that hits this unit takes 4 holy damage.' },
+    judged:    { negative: true, label: 'Judged', flatTakenK: 0.15, decrement: 'ownTurnEnd', desc: 'Judged: every hit against it deals extra holy damage (15% of the attacker\'s higher stat, ignores armor). Paladin skills punish it further; Smite Evil consumes the mark.' },
+    wrath:     { label: 'Righteous Wrath', judgedReflectK: 0.3, decrement: 'ownTurnEnd', desc: 'Righteous Wrath: a Judged enemy that hits this unit takes holy damage (30% of this unit\'s higher stat).' },
     quarry:    { negative: true, label: 'Quarry', ignoresVanish: true, decrement: 'ownTurnEnd', desc: 'Quarry: hunted by a Tracker. It cannot hide from them, and they hit it harder.' },
     // Metamagic (Wizard): the next spell this turn is reshaped. Consumed by that spell, gone at end of turn.
     widen:     { label: 'Widen', decrement: 'ownTurnEnd', desc: 'Widen: the next spell has a wider area.' },
