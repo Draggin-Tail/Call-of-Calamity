@@ -6,11 +6,12 @@
 // The prices below are DRAFTS (open questions in the design doc). Tune them here, not in the game.
 const path = require('path');
 const w = require(path.join(__dirname, '..', 'tests', 'real_ld.js'))();
-const D = w.GAME_DATA, LO = w.GAME_LOADOUT, AB = D.abilities, CC = D.combatRules.loadout.costCurve;
+const D = w.GAME_DATA, LO = w.GAME_LOADOUT, AB = D.abilities;
 const args = process.argv.slice(2), ALL = args.includes('--all'), CSV = args.includes('--csv');
 const CLS = (args.find(a => a.startsWith('--class=')) || '').slice(8);
 
 const P = {
+  curve: { 2: 1.15, 3: 1.45, 4: 1.5 },   // what a bigger skill should deliver per AP over a 1-AP one (built into the skill coefficients)
   perAP: 4.7,                     // what a plain 1-AP skill delivers per AP with an iron sword (measured 2026-11-29)
   cdPerTurn: 0.10, cdMax: 3,      // each turn of cooldown buys +10% (up to 3 turns)
   ctPer100: 0.25,                 // cast time: ct 40 = +10%, ct 80 = +20%
@@ -54,7 +55,7 @@ for (const [id, A] of Object.entries(AB)) {
   const area = !!A.area;
   const delivered = num + riders;
   // its budget
-  const curve = A.c >= 2 ? (CC.dmg[Math.min(4, A.c)] || 1) : 1;
+  const curve = A.c >= 2 ? (P.curve[Math.min(4, A.c)] || 1) : 1;
   const mana = A.m !== undefined ? A.m : A.c * 2, extraMana = mana - A.c * 2;
   const budget = P.perAP * A.c * curve * (1 + P.cdPerTurn * Math.min(P.cdMax, A.cd || 0)) * (1 + P.ctPer100 * (A.ct || 0) / 100)
     * Math.max(0.5, 1 + P.manaPerPoint * extraMana) * (area ? P.areaPerTarget : 1);

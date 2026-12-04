@@ -17,8 +17,8 @@ window.GAME_DATA.combatRules = {
   },
 
   quarry: { damageMultiplier: 1.25 },      // Tracker: bonus damage the hunter deals to its Quarry (traps hit it twice as hard; a kill refunds 1 AP)
-  forced: { fallBase: 3, fallStep: 1, collision: 3 },   // pushes and pulls: a fall costs 3 for the first level, +(3+1) for the second, +(3+2) for the third ...; a push stopped by a unit or rock costs 3
-  ledger: { max: 20 },                     // Paladin: Martyr's Ledger, damage intercepted for allies, spent by Lay on Hands
+  forced: { fallPct: 8, fallStepPct: 2.5, collisionPct: 8 },   // pushes and pulls, as a share of the victim's max HP: a fall costs 8% for the first level, +(8+2.5)% for the second ...; a push stopped by a unit or rock costs 8%
+  ledger: { maxHpPct: 45 },                 // Paladin: Martyr's Ledger, damage intercepted for allies, spent by Lay on Hands
   metamagic: { twinFraction: 0.4, chainFraction: 0.6, chainRange: 3, splashFraction: 0.6, splashRadius: 1 },   // Wizard: Twin's second cast (full status), Twin Lightning chain, Widen splash on single-target spells
   verse: { max: 6 },                       // Bard: songs banked for Crescendo (each song used adds one, up to this)
   charge: { max: 2, bonusPointsPerCharge: 1, spentLast: true, clearedBy: ['stagger'] },   // Wizard Charge
@@ -36,12 +36,13 @@ window.GAME_DATA.combatRules = {
   },                                              // e.g. Vanish cd:3
   summons: { maxPerOwner: 1, placement: 'adjacent', maxHeightStep: 1, initialMeter: 40, replaceOnRecast: true },
 
-  // Levels (campaign only; the simulator and skirmish default to level 1). Per-level growth is piecewise: [[upToLevel, ratePerLevel], ...].
-  // HP grows by a share of the unit's full max HP, power multiplies final damage and healing. Nothing else scales.
+  // Levels (campaign only; the simulator and skirmish default to level 1). A class's Physical, Magic and HP (with passive, race and creature bonuses)
+  // are multiplied by 1 + (level - 1) / factorSpan: x1 at level 1, x4.5 at level 50 (design/pa_ma_redesign.md, Phase 2). Gear is added on top and grows
+  // by its own tier. Mana pools grow by 1 + (level - 1) / manaSpan: x2 at level 50. Speed does not grow.
   level: {
     cap: 50,
-    hp:    [[20, 0.03], [50, 0.01]],                   // +3% per level to level 20 (+57%), then +1% per level to 50 (+87%)
-    power: [[20, 0.02], [50, 0.007]],                  // +2% per level to 20 (+38%), then +0.7% per level to 50 (+59%)
+    factorSpan: 14,
+    manaSpan: 49,
     xp: { base: 50, step: 15 },                        // XP to go from level L to L+1 = base + step x (L - 1)
     xpAdjust: { perLevel: 0.15, min: 0.25, max: 1.5 }  // XP x (1 + perLevel x (encounter level - unit level)), clamped
   },
@@ -58,12 +59,7 @@ window.GAME_DATA.combatRules = {
     attackCost: 2,                         // a weapon's own c overrides (daggers and fists cost 1)
     // The basic Attack is this coefficient times the wielder's Physical (spell weapons: Magic). Set so level 1 with default gear hits as it did before the parts model.
     attackK: { sword: 0.535, mace: 0.759, dagger: 0.357, wand: 0.52, staff: 0.669, bow: 0.463, crossbow: 0.337, greatsword: 0.649, fist: 0.275, natural: 0.545, katana: 0.625, maul: 0.667, polearm: 0.625, spear: 0.58, javelin: 0.43, handxbow: 0.533, axe1: 0.562, axe2: 0.681, instrument: 0.923 },   // basic Attack coefficient by weapon family; a class overrides its starting family (classes.js attackK)
-    // Bigger skills hit harder per AP (user, 2026-11-29): the whole number of a skill (damage, heal or shield) is multiplied by its base AP cost's entry.
-    // Aimed at 1 AP 5, 2 AP 11, 3 AP 19, 4 AP 27 (per AP +10%, +27%, +35% over 1 AP); heals and shields lag just behind damage so fights don't stall.
-    // The basic Attack is left out (it is the mana-free option). Riders (stagger, slows, pushes, statuses, DoTs) are unchanged.
-    // 3+ AP skills with a cooldown get more on top (user, 2026-11-29: cooldowns should make a skill stronger): +perTurn per turn of cooldown, up to maxTurns.
-    cooldownBonus: { minCost: 3, perTurn: 0.12, maxTurns: 3 },
-    costCurve: { dmg: { 2: 1.15, 3: 1.45, 4: 1.5 }, heal: { 2: 1.12, 3: 1.38, 4: 1.42 } },   // multipliers, set so the averages land on the curve after rounding (checked with a sword)
+    // Bigger skills hit harder per AP: that is part of each skill's own coefficients (abilities.js), with no multiplier on top (user, 2026-12-04).
     unarmed: { name: 'Fists', r: 1, c: 1, crit: 8 },  // no weapon equipped
     natural: { name: 'Natural weapons', r: 1, c: 2, crit: 5 },   // summoned creatures
     critMultiplier: 1.5,
@@ -71,15 +67,17 @@ window.GAME_DATA.combatRules = {
     wardArmorScale: 0.1,                   // physical shields add this many shield points per point of armor %
     baseSpellCrit: 5,                      // percent, spells and spell weapons
     mitigationCap: 60,                     // armor and Resist never reduce more than this percent
+    refStat: 13, refHp: 40,        // a typical level-1 unit: what gear, passive and status numbers are measured against
     resistFloor: -50,                      // Resist can go negative (a weakness) down to this
     minHit: 1,                             // a hit that connects always does at least this much
     mana: {
       costPerAP: 2,                        // default mana cost = AP cost x this (skill key m overrides); Attack and Guard cost none
       pools: {                             // by class arch (classes.js)
-        caster:  { max: 30, regen: 4 },
-        hybrid:  { max: 24, regen: 3 },
-        martial: { max: 18, regen: 2 }
-      }
+        caster:  { max: 30 },
+        hybrid:  { max: 24 },
+        martial: { max: 18 }
+      },
+      regenPct: 12, regenPointPct: 3       // mana back at the start of a turn, % of the unit's pool; each +1 mana regeneration on gear or a passive adds regenPointPct
     }
   },
 
@@ -90,7 +88,7 @@ window.GAME_DATA.combatRules = {
     witherMultiplier: 0.7,                 // applied to the withered attacker's damage; round
     guardMultiplier: 0.5,                  // round up
     pierceIgnores: ['guard', 'shield', 'counter'],   // abilities flagged ignore:1
-    guardCounter: { classes: ['warrior'], damage: 4, range: 1, needsGuard: true },
+    guardCounter: { classes: ['warrior'], k: 0.25, range: 1, needsGuard: true },
     healCappedAtMissingHp: true
   },
 
@@ -169,7 +167,7 @@ window.GAME_DATA.combatRules = {
     intercept: { label: 'Intercepting', redirectsAllyDamage: 0.5, decrement: 'ownTurnEnd',
                 desc: 'Intercepting: takes half of the damage dealt to adjacent allies.' },
     deathSave: { label: 'Death Ward', desc: 'Death Ward: the next lethal hit leaves this unit on the stored HP instead (used once).' },   // value = HP restored, no timer
-    thorns:    { label: 'Thorns', reflectDamage: 4, decrement: 'ownTurnEnd', desc: 'Thorns: adjacent attackers take 4 damage when they hit this unit.' },
+    thorns:    { label: 'Thorns', reflectK: 0.3, decrement: 'ownTurnEnd', desc: 'Thorns: adjacent attackers take damage (30% of this unit\'s higher stat) when they hit it.' },
     zoc:       { label: 'Zone of Control', zocRangePenalty: 1, decrement: 'ownTurnEnd', desc: 'Zone of Control: enemies that start a Move adjacent to this unit have 1 less Move range.' },
     siege:     { label: 'Sieged', rangeDelta: 1, blocks: ['move', 'dash'], decrement: 'ownTurnEnd', desc: 'Sieged: +1 range on ranged skills, but cannot move.' },
     standfast: { label: 'Stand Fast', armorBonus: 20, decrement: 'ownTurnEnd', desc: 'Stand Fast: +20% armor against physical hits.' },
@@ -200,10 +198,10 @@ window.GAME_DATA.combatRules = {
     warded:    { label: 'Warded', resBonus: 30, decrement: 'ownTurnEnd', desc: 'Warded: +30% Resist.' },
     evasion:   { label: 'Evasion', decrement: 'ownTurnEnd', desc: 'Evasion: the next hit against it misses (used once).' },
     overwatch: { label: 'Overwatch', decrement: 'ownTurnEnd', desc: 'Overwatch: takes a free shot at the first enemy that moves into its range.' },
-    clarity:   { label: 'Clarity', manaRegen: 3, decrement: 'ownTurnEnd', desc: 'Clarity: +3 mana at the start of its turns.' },
+    clarity:   { label: 'Clarity', manaRegenPct: 10, decrement: 'ownTurnEnd', desc: 'Clarity: +10% of its mana pool at the start of its turns.' },
     bloodthirst:{ label: 'Bloodthirst', lifesteal: 25, decrement: 'ownTurnEnd', desc: 'Bloodthirst: heals for 25% of the damage it deals.' },
-    judged:    { negative: true, label: 'Judged', flatDamageTaken: 2, decrement: 'ownTurnEnd', desc: 'Judged: every hit against it deals +2 holy damage (ignores armor). Paladin skills punish it further; Smite Evil consumes the mark.' },
-    wrath:     { label: 'Righteous Wrath', judgedReflect: 4, decrement: 'ownTurnEnd', desc: 'Righteous Wrath: a Judged enemy that hits this unit takes 4 holy damage.' },
+    judged:    { negative: true, label: 'Judged', flatTakenK: 0.15, decrement: 'ownTurnEnd', desc: 'Judged: every hit against it deals extra holy damage (15% of the attacker\'s higher stat, ignores armor). Paladin skills punish it further; Smite Evil consumes the mark.' },
+    wrath:     { label: 'Righteous Wrath', judgedReflectK: 0.3, decrement: 'ownTurnEnd', desc: 'Righteous Wrath: a Judged enemy that hits this unit takes holy damage (30% of this unit\'s higher stat).' },
     quarry:    { negative: true, label: 'Quarry', ignoresVanish: true, decrement: 'ownTurnEnd', desc: 'Quarry: hunted by a Tracker. It cannot hide from them, and they hit it harder.' },
     // Metamagic (Wizard): the next spell this turn is reshaped. Consumed by that spell, gone at end of turn.
     widen:     { label: 'Widen', decrement: 'ownTurnEnd', desc: 'Widen: the next spell has a wider area.' },
@@ -282,7 +280,7 @@ window.GAME_DATA.combatRules = {
       refundAP:     '{amount}  only while it is the owner\'s own turn',
       gainCharge:   '{amount, target}',
       gainMana:     '{amount, target}  restores mana (never above the pool)',
-      gainLedger:   '{amount, target}  adds to the unit\'s Martyr\'s Ledger (Paladin; capped by combatRules.ledger.max)',
+      gainLedger:   '{amount, target}  adds to the unit\'s Martyr\'s Ledger (Paladin; capped at combatRules.ledger.maxHpPct of max HP)',
       reduceCooldown: '{ability?, amount, target}',
       modifyDamage: '{flat?, mult?}  changes the damage in an onDamaged / onAllyDamaged event',
       stagger:      '{amount, target}  pushes the target back on the turn meter and cancels its cast',

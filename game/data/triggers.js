@@ -104,7 +104,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     cleanse: (A, e, o, c, ts) => ts.forEach(t => A.cleanse(t, e.count || 1, e.statuses || null)),
     refundAP: (A, e, o, c) => { const n = amount(A, e, o, c); if (n > 0) A.refundAP(o, n); },
     gainCharge: (A, e, o, c, ts) => ts.forEach(t => A.gainCharge(t, e.amount || 1)),
-    gainLedger: (A, e, o, c, ts) => ts.forEach(t => { t.ledger = Math.min(window.GAME_DATA.combatRules.ledger.max, (t.ledger || 0) + (e.amount || 0)); }),
+    gainLedger: (A, e, o, c, ts) => ts.forEach(t => { t.ledger = Math.min(Math.max(1, Math.round(t.max * window.GAME_DATA.combatRules.ledger.maxHpPct / 100)), (t.ledger || 0) + (e.amount || 0)); }),
     gainMana: (A, e, o, c, ts) => ts.forEach(t => A.gainMana(t, e.amount || 0)),
     reduceCooldown: (A, e, o, c, ts) => ts.forEach(t => A.reduceCooldown(t, e.ability || null, e.amount || 1)),
     modifyDamage: (A, e, o, c) => {

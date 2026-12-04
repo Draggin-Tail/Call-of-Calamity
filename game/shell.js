@@ -1278,15 +1278,17 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
 
   const num1 = n => Math.round((n || 0) * 10) / 10;
   // what skill numbers are computed from: the unit's derived loadout and level
-  const calcUnit = u => { const dv = LO.derive(u.primary, u.gear, u.passives, u.race); return Object.assign({}, dv, { mods: { power: dv.power, coefs: dv.coefs }, lvPow: LO.levelMods(u.level).power }); };
+  const calcUnit = u => { const dv = LO.derive(u.primary, u.gear, u.passives, u.race, u.level); return Object.assign({}, dv, { mods: { power: dv.power, coefs: dv.coefs } }); };
   function unitSummary(u) {
-    const d = LO.derive(u.primary, u.gear, u.passives, u.race), cls = D.classes[u.primary], lm = LO.levelMods(u.level), hp = Math.round((cls.hp + d.stat.hp) * lm.hp);
+    const d = LO.derive(u.primary, u.gear, u.passives, u.race, u.level), cls = D.classes[u.primary], hp = d.hpMax;
     return h('div', { class: 'dim', text: 'HP ' + hp + ' · Physical ' + num1(d.pa) + ' · Magic ' + num1(d.ma) + ' · armor ' + Math.round(d.armor) + '% · Resist ' + Math.round(d.res) + '% · move ' + (cls.mv + d.stat.mv) + ' · jump ' + (cls.jump + d.stat.jump) + ' · mana ' + d.manaMax + (u.level > 1 ? ' · power ×' + lm.power.toFixed(2) : '') });
   }
+  const tagsOf = A => A.tags && A.tags.length ? h('div', { class: 'stv-tags', style: 'font-size:12px;color:#8fb7d9;margin-top:2px', text: LO.tagLine(A) }) : null;
   // The skill's real numbers for this unit's gear and level (enemy armor and resistance not included).
   function calcLines(cu, A, a) {
     const t = LO.skillCalcText(cu, A, a); if (!t) return null;
-    return h('div', { style: 'margin-top:4px' }, h('div', { class: 'gold', text: t.head }), t.detail ? h('div', { class: 'dim', text: t.detail }) : null, t.extra.map(x => h('div', { class: 'dim', text: x })));
+    return h('div', { class: 'stv-yours', style: 'margin-top:8px' }, h('b', { class: 'gold', text: 'Your numbers' }), t.head ? h('div', { class: 'gold', text: t.head }) : null, t.detail ? h('div', { class: 'dim', text: t.detail }) : null,
+      t.says ? h('div', { text: t.says }) : null, t.extra.map(x => h('div', { class: 'dim', text: x })));
   }
 
   // ---------- status and equip screens (UI pass phase 2, FFT style) ----------
@@ -1297,9 +1299,9 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   const II = () => window.ITEM_ICON;
   const TIER_NAME = t => t ? 'Tier ' + t : 'Unique';
   function statsOf(u, gear) {
-    const d = LO.derive(u.primary, gear, u.passives, u.race), cls = D.classes[u.primary], lm = LO.levelMods(u.level), w = d.wpn || {};
-    return { hp: Math.round((cls.hp + d.stat.hp) * lm.hp), mp: d.manaMax, mv: cls.mv + d.stat.mv, jump: (cls.jump || D.combatRules.height.defaultClimb) + d.stat.jump, spd: cls.spd + d.stat.spd,
-      armor: Math.round(d.armor), res: Math.round(d.res), crit: Math.round(d.crit + (w.crit || 0)), pa: num1(d.pa), ma: num1(d.ma), range: w.r || 1, guard: !!(d.guard || cls.guard), power: lm.power, d };
+    const d = LO.derive(u.primary, gear, u.passives, u.race, u.level), cls = D.classes[u.primary], w = d.wpn || {};
+    return { hp: d.hpMax, mp: d.manaMax, mv: cls.mv + d.stat.mv, jump: (cls.jump || D.combatRules.height.defaultClimb) + d.stat.jump, spd: cls.spd + d.stat.spd,
+      armor: Math.round(d.armor), res: Math.round(d.res), crit: Math.round(d.crit + (w.crit || 0)), pa: num1(d.pa), ma: num1(d.ma), range: w.r || 1, guard: !!(d.guard || cls.guard), d };
   }
   const powerText = it => [it.paBonus ? '+' + num1(it.paBonus) + ' Physical' : null, it.maBonus ? '+' + num1(it.maBonus) + ' Magic' : null].filter(Boolean);
   function itemLine(id) {   // one short line: what the item mostly does
@@ -1336,29 +1338,35 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const box = h('div', { class: 'stv-det', onclick: () => box.remove() }, h('div', { class: 'stv-frame stv-detb', onclick: e => e.stopPropagation() }, content, h('div', { class: 'stv-close' }, btn('Close', () => box.remove(), 'sm'))));
     root.appendChild(box);
   }
+  // Item and passive text states shares of Physical, Magic or max HP; under "Your numbers" they are worked out for the unit looking at it.
+  function yourNumbers(text, u) {
+    if (!u) return null;
+    const t = LO.yourText(calcUnit(u), text); if (!t) return null;
+    return h('div', { class: 'stv-yours', style: 'margin-top:8px' }, h('b', { class: 'gold', text: 'Your numbers' }), h('div', { text: t }));
+  }
   function itemDetail(id, u) {
     const it = D.gear[id], t = II() ? II().tier(id) : 1, w = it.weapon, who = Object.keys(D.classes).filter(c => D.classes[c].selectable !== false && LO.canEquip(c, id, [])).map(cname);
     return [h('div', { class: 'stv-dh' }, slotIcon(id, true), h('div', {}, h('b', { class: 'stv-serif', text: it.name }), h('div', { class: 'dim', text: SLOT_NAME[it.slot] + ' · ' + TIER_NAME(t) + (w ? ' · ' + w.family + (w.hands === 2 ? ', two-handed' : '') : it.weight ? ' · ' + it.weight : it.offType ? ' · ' + it.offType : '') }))),
       w ? h('div', { class: 'gold', text: 'Attack uses ' + (w.hybrid ? 'Physical and Magic' : w.spell ? 'Magic' : 'Physical') + ', ' + (w.r > 1 ? 'range ' + w.r : 'melee') + (w.c ? ' · ' + w.c + ' AP' : '') + (w.crit ? ' · ' + w.crit + '% crit' : '') }) : null,
-      h('div', { text: it.desc || '' }), it.effect ? h('div', { class: 'gold', text: it.effect }) : null, it.lore ? h('div', { class: 'dim', style: 'font-style:italic', text: it.lore }) : null,
+      h('div', { text: it.desc || '' }), it.effect ? h('div', { class: 'gold', text: it.effect }) : null, yourNumbers(it.effect || '', u), it.lore ? h('div', { class: 'dim', style: 'font-style:italic', text: it.lore }) : null,
       h('div', { class: 'dim', text: who.length ? 'Worn by: ' + who.join(', ') : 'Only some passives let a unit use this.' }),
       u && !LO.canEquip(u.primary, id, u.passives) ? h('div', { class: 'bad', text: cname(u.primary) + ' cannot use this.' }) : null,
       it.price ? h('div', { class: 'dim', text: 'Shop price about ' + it.price + ' g' }) : null];
   }
   function skillDetail(a, u) {
     const A = D.abilities[a] || {}, cu = calcUnit(u);
-    return [h('b', { class: 'stv-serif', text: aname(a) }), h('div', { class: 'dim', text: [A.c !== undefined ? A.c + ' AP' : null, A.r !== undefined ? (A.r > 1 ? 'range ' + A.r : A.r === 0 ? 'self' : 'melee') : null, A.mana ? A.mana + ' mana' : null, A.cd ? 'cooldown ' + A.cd : null, A.tags && A.tags.includes('spell') ? 'spell' : null].filter(Boolean).join(' · ') }),
-      h('div', { text: A.desc || '' }), calcLines(cu, A, a)];
+    return [h('b', { class: 'stv-serif', text: aname(a) }), h('div', { class: 'dim', text: [A.c !== undefined ? A.c + ' AP' : null, A.r !== undefined ? (A.r > 1 ? 'range ' + A.r : A.r === 0 ? 'self' : 'melee') : null, A.mana ? A.mana + ' mana' : null, A.cd ? 'cooldown ' + A.cd : null].filter(Boolean).join(' · ') }),
+      h('div', { text: LO.pctDesc(A, cu) }), tagsOf(A), calcLines(cu, A, a)];
   }
   function kitDetail(u, c, role) {
     const C0 = D.classes[c], known = new Set(S.knownSkills(u, c));
     return [h('b', { class: 'stv-serif', text: C0.command || cname(c) }), h('div', { class: 'dim', text: role + ' · ' + cname(c) + ' · ' + known.size + ' of ' + C0.ab.length + ' skills learned' + (S.isMastered(u, c) ? ' (mastered)' : '') }),
       C0.signature ? h('div', { text: C0.signature }) : null,
-      h('div', { class: 'stv-kit' }, C0.ab.map(a => { const A = D.abilities[a] || {}; return h('div', { class: known.has(a) ? '' : 'no' }, h('b', { text: aname(a) + (A.c !== undefined ? '  ' + A.c + ' AP' : '') + (known.has(a) ? '' : ' · not learned') }), h('div', { class: 'dim', text: A.desc || '' })); }))];
+      h('div', { class: 'stv-kit' }, C0.ab.map(a => { const A = D.abilities[a] || {}; return h('div', { class: known.has(a) ? '' : 'no' }, h('b', { text: aname(a) + (A.c !== undefined ? '  ' + A.c + ' AP' : '') + (known.has(a) ? '' : ' · not learned') }), h('div', { class: 'dim', text: LO.pctDesc(A) }), tagsOf(A)); }))];
   }
-  function passiveDetail(p) {
+  function passiveDetail(p, u) {
     const P = D.passives[p] || {};
-    return [h('b', { class: 'stv-serif', text: nm(D.passives, p) }), h('div', { class: 'dim', text: 'Passive' + (P.teacher ? ' · taught by ' + cname(P.teacher) : '') + (P.jp ? ' · ' + P.jp + ' JP' : '') }), h('div', { text: P.desc || '' })];
+    return [h('b', { class: 'stv-serif', text: nm(D.passives, p) }), h('div', { class: 'dim', text: 'Passive' + (P.teacher ? ' · taught by ' + cname(P.teacher) : '') + (P.jp ? ' · ' + P.jp + ' JP' : '') }), h('div', { text: P.desc || '' }), yourNumbers(P.desc, u)];
   }
 
   function openStatus(id, mode, slot) { SV = { id, mode: mode || 'status', sel: SV && SV.id === id ? SV.sel : 'primary', slot: slot || 'MainHand', pick: null, lt: mode === 'learn' ? slot || 'skills' : null }; drawStatus(); }
@@ -1390,7 +1398,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   function statGrid(s) {
     const c = (l, v) => h('div', {}, h('span', { text: l }), h('b', { text: v }));
-    return frame('stv-stats', c('Physical', s.pa), c('Magic', s.ma), c('Power', '×' + s.power.toFixed(2)), c('Armor', s.armor + '%'), c('Resist', s.res + '%'), c('Crit', s.crit + '%'), c('Speed', s.spd), c('Move/Jump', s.mv + ' / ' + s.jump), c('Guard', s.guard ? 'Yes' : 'No'));
+    return frame('stv-stats', c('Physical', s.pa), c('Magic', s.ma), c('Mana', s.mp), c('Armor', s.armor + '%'), c('Resist', s.res + '%'), c('Crit', s.crit + '%'), c('Speed', s.spd), c('Move/Jump', s.mv + ' / ' + s.jump), c('Guard', s.guard ? 'Yes' : 'No'));
   }
   function row(icon, small, name, sub, key, onTap, lpFn) {
     const sel = SV.sel === key;
@@ -1406,7 +1414,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const ab = frame('stv-col stv-ab', colHead('ABILITIES'),
       row(abIcon('✦', 'k'), 'Primary', pc.command || cname(u.primary), cname(u.primary) + ' · ' + S.knownSkills(u, u.primary).length + ' of ' + pc.ab.length, 'primary', () => openStatus(u.id, 'classes'), () => kitDetail(u, u.primary, 'Primary')),
       row(abIcon('✧', 's'), 'Secondary', sc ? sc.command || cname(u.secondary) : 'None', sc ? cname(u.secondary) + (S.isMastered(u, u.secondary) ? ' · mastered' : ' · ' + S.knownSkills(u, u.secondary).length + ' learned') : 'Pick one in Classes', 'secondary', () => openStatus(u.id, 'classes'), sc ? () => kitDetail(u, u.secondary, 'Secondary') : null),
-      [0, 1].map(i => { const p = u.passives[i]; return row(abIcon('◆', 'p'), 'Passive', p ? nm(D.passives, p) : 'Empty', null, 'pas' + i, () => openStatus(u.id, 'learn', 'passives'), p ? () => passiveDetail(p) : null); }),
+      [0, 1].map(i => { const p = u.passives[i]; return row(abIcon('◆', 'p'), 'Passive', p ? nm(D.passives, p) : 'Empty', null, 'pas' + i, () => openStatus(u.id, 'learn', 'passives'), p ? () => passiveDetail(p, u) : null); }),
       row(abIcon('+', 'k'), null, 'Learn skills', S.jpOf(u, u.primary) + ' JP', 'learn', () => openStatus(u.id, 'learn', 'skills')));
     const help = frame('stv-help', helpFor(u));
     const acts = h('div', { class: 'stv-acts' }, btn('Classes', () => openStatus(u.id, 'classes')), btn('Equip', () => openStatus(u.id, 'equip', 'MainHand'), 'pri'), btn('Learn', () => openStatus(u.id, 'learn', 'skills')));
@@ -1458,18 +1466,18 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (lt === 'skills') {
       list = frame('stv-col stv-list', colHead(cname(u.primary).toUpperCase() + (S.isMastered(u, u.primary) ? ' · MASTERED' : ''), pool + ' JP'),
         cls.ab.map(a => { const A = D.abilities[a] || {}, ok = known.has(a), c = S.skillCost(u.primary, a);
-          return lrow('a:' + a, abIcon(ok ? '✓' : '✦', ok ? 'k' : 's'), aname(a), (A.c !== undefined ? A.c + ' AP · ' : '') + (A.desc || ''), ok ? knownTag : cost(c, pool >= c), () => skillDetail(a, u)); }));
+          return lrow('a:' + a, abIcon(ok ? '✓' : '✦', ok ? 'k' : 's'), aname(a), (A.c !== undefined ? A.c + ' AP · ' : '') + LO.pctDesc(A, cu), ok ? knownTag : cost(c, pool >= c), () => skillDetail(a, u)); }));
       const a = pick && pick.startsWith('a:') ? pick.slice(2) : null, A = a ? D.abilities[a] || {} : null, c = a ? S.skillCost(u.primary, a) : 0, ok = a && known.has(a);
-      det = a ? [colHead(aname(a).toUpperCase(), A.c !== undefined ? A.c + ' AP' : ''), h('div', { class: 'stv-desc', text: A.desc || '' }), calcLines(cu, A, a), h('div', { class: 'dim stv-hint', text: ok ? 'Already learned.' : c + ' JP of ' + pool + ' in ' + cname(u.primary) + '.' })]
+      det = a ? [colHead(aname(a).toUpperCase(), A.c !== undefined ? A.c + ' AP' : ''), h('div', { class: 'stv-desc', text: LO.pctDesc(A, cu) }), tagsOf(A), h('div', { class: 'dim stv-hint', text: (ok ? 'Already learned.' : c + ' JP of ' + pool + ' in ' + cname(u.primary) + '.') + ' Hold the skill for your numbers.' })]
         : [colHead('SKILL'), h('div', { class: 'dim', style: 'padding:4px 0', text: 'Tap a skill to read it. Skills are learned with JP earned in this class. Hold one for its full details.' })];
       acts = h('div', { class: 'stv-acts' }, btn(a && !ok ? 'Learn · ' + c + ' JP' : 'Learn', () => { const r = S.learnSkill(ST, u.id, a); if (!r.ok) { toast(r.reason, true); return; } autosave(); render();
         toast(r.unlocked.length ? 'Unlocked: ' + r.unlocked.map(cname).join(', ') : r.mastered ? cname(u.primary) + ' mastered!' : 'Learned ' + aname(a)); drawStatus(); }, 'pri', !a || ok || pool < c));
     } else {
       const setSlot = (i, id) => { const ids = [u.passives[0], u.passives[1]]; ids[i] = id; if (id && ids[1 - i] === id) ids[1 - i] = null; const r = S.setPassives(ST, u.id, ids); if (!r.ok) toast(r.reason, true); else { toast(r.returned && r.returned.length ? 'Gear the unit can no longer wear went to the stash' : id ? nm(P, id) + ' set' : 'Slot emptied'); autosave(); render(); } drawStatus(); };
       list = frame('stv-col stv-list', colHead('EQUIPPED', '2 slots'),
-        [0, 1].map(i => { const p = u.passives[i]; return lrow('s:' + i, abIcon('◆', 'p'), p ? nm(P, p) : 'Empty slot', p ? P[p].desc : 'Choose a known passive below', null, p ? () => passiveDetail(p) : null); }),
-        u.passivesKnown.length ? [colHead('KNOWN'), u.passivesKnown.map(p => lrow('k:' + p, abIcon('✓', 'p'), nm(P, p), P[p].desc, u.passives.includes(p) ? h('span', { class: 'stv-e', text: 'E' }) : null, () => passiveDetail(p)))] : null,
-        [colHead('LEARN FROM ' + cname(u.primary).toUpperCase(), pool + ' JP'), L.passives.length ? L.passives.map(p => lrow('l:' + p.id, abIcon('◇', 'p'), nm(P, p.id), P[p.id].desc, cost(p.cost, pool >= p.cost), () => passiveDetail(p.id)))
+        [0, 1].map(i => { const p = u.passives[i]; return lrow('s:' + i, abIcon('◆', 'p'), p ? nm(P, p) : 'Empty slot', p ? P[p].desc : 'Choose a known passive below', null, p ? () => passiveDetail(p, u) : null); }),
+        u.passivesKnown.length ? [colHead('KNOWN'), u.passivesKnown.map(p => lrow('k:' + p, abIcon('✓', 'p'), nm(P, p), P[p].desc, u.passives.includes(p) ? h('span', { class: 'stv-e', text: 'E' }) : null, () => passiveDetail(p, u)))] : null,
+        [colHead('LEARN FROM ' + cname(u.primary).toUpperCase(), pool + ' JP'), L.passives.length ? L.passives.map(p => lrow('l:' + p.id, abIcon('◇', 'p'), nm(P, p.id), P[p.id].desc, cost(p.cost, pool >= p.cost), () => passiveDetail(p.id, u)))
           : h('div', { class: 'dim', style: 'padding:4px', text: 'Nothing left to learn from ' + cname(u.primary) + '.' })]);
       const k = pick ? pick.slice(0, 1) : null, id = pick ? pick.slice(2) : null, lp0 = k === 'l' ? L.passives.find(x => x.id === id) : null, pid = k === 's' ? u.passives[+id] : id;
       det = pid ? [colHead(nm(P, pid).toUpperCase(), k === 's' ? 'Slot ' + (+id + 1) : k === 'l' ? lp0.cost + ' JP' : 'Known'), h('div', { class: 'stv-desc', text: P[pid].desc })]
@@ -1568,7 +1576,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     autosave(); drawStatus();
   }
   // Best gear: every slot keeps its kind of item (a sword stays a sword, medium armour stays medium) and takes the strongest one in the stash. An empty slot takes the strongest anything.
-  function gearScore(g, u) { const it = D.gear[g]; if (!it) return -1; const sm = it.statMods || {}, w = it.weapon; const dv = u && w ? LO.derive(u.primary, Object.assign({}, u.gear, { MainHand: g }), u.passives, u.race) : null, hit = dv && dv.wpn.id === g ? LO.base(dv, D.abilities[dv.attackId]) * 2 / (w.c || 2) : 0; return hit * 3 + (it.armor || 0) + (it.res || 0) * 0.8 + (sm.hp || 0) * 0.5 + (w ? 0 : ((it.paBonus || 0) + (it.maBonus || 0)) * 5) + (sm.mana || 0) * 0.4 + (it.crit || 0) * 0.6 + (sm.spd || 0) * 6 + (sm.mv || 0) * 6 + (II() ? II().tier(g) * 0.01 : 0); }
+  function gearScore(g, u) { const it = D.gear[g]; if (!it) return -1; const sm = it.statMods || {}, w = it.weapon; const dv = u && w ? LO.derive(u.primary, Object.assign({}, u.gear, { MainHand: g }), u.passives, u.race, u.level) : null, hit = dv && dv.wpn.id === g ? LO.base(dv, D.abilities[dv.attackId]) * 2 / (w.c || 2) : 0; return hit * 3 + (it.armor || 0) + (it.res || 0) * 0.8 + (sm.hp || 0) * 0.5 + (w ? 0 : ((it.paBonus || 0) + (it.maBonus || 0)) * 5) + (sm.mana || 0) * 0.4 + (it.crit || 0) * 0.6 + (sm.spd || 0) * 6 + (sm.mv || 0) * 6 + (II() ? II().tier(g) * 0.01 : 0); }
   function kindOf(g) { const it = D.gear[g]; return it.weapon ? 'w:' + it.weapon.family + ':' + it.weapon.hands : it.offType ? 'o:' + it.offType : it.weight ? 'a:' + it.weight : 'x:' + g; }
   function bestGear(u) {
     const changed = [];

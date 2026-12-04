@@ -32,6 +32,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 |---|---|---|
 | t83 uniques (40 since phase 4d; the strongholds give their leaders' pieces) | node | pass |
 | tparts the parts model (phase 1; replaces t84): tags and elements on every skill, level-1 numbers unchanged against `parts_level1.json`, defence per part, damage over time, resist statuses, hybrids and axes, weapon needs, the Monk and Ascetic lock, old saves | node | pass |
+| tlevel level and tiers (phase 2): level factor, gear growth, mana and regeneration (no NaN), skill numbers from stats, falls and gear amounts | node | pass |
 | t85 node ownership (phase 1) | node | pass |
 | t86 one faction at a time, rival markups, Banner capital (phase 2) | node | pass |
 | t87 the two new Moot claimants (the Long Ledger, Archon Ilvane) | node | pass |
@@ -48,7 +49,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | ttalk taverns v2 phase C part 1: faction talk and general rumours (the data, 25 lines a faction, compass directions, where-lines and wars and allies from the live world, every kind, human factions only, the dossier, stories settled by a visit and by the keeper; general rumours by area, abroad and old tales, never twice, arrival notes; the realm, saves) | node | pass |
 | tquestfight_once a quest fight is settled at once (no second prompt), and one from the "Something needs you" sheet gets the full victory screen | browser | pass |
 | tstoryfight_ui a story fight from the "Something needs you" sheet lets you deploy anyone at home, up to the fight's limit | browser | pass |
-| tcostcurve the AP-cost curve: 2+ AP skills hit, heal and shield harder per AP than 1-AP skills; the Attack and riders are unchanged; the skill card shows the bonus | node | pass |
+| tcostcurve the AP curve lives in the skill coefficients: per AP, 2 and 3 AP damage skills average more than 1 AP; no hidden multiplier; cards match the parts; damage over time ticks as written | node | pass |
 | tguide_fixes Stone Toss needs no ranged weapon; the guided first fight is debt-collectors and the Syndicate's word matches what was fought | node | pass |
 | tbands | node | pass |
 | tbench | node | pass |

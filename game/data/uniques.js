@@ -41,12 +41,12 @@
     triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'refundAP', amount: 1 }])] });
   make('tollkeepers_cudgel', { base: 'iron_mace', tier: 2, name: "Tollkeeper's Cudgel",
     lore: "The last keeper's club, worn smooth by a great many unpaid tolls.",
-    effect: 'A hit of 8 or more staggers the target (pushes it back in the turn order), once a turn.',
-    triggers: [T('onHit', { damageAtLeast: 8 }, 'oncePerTurn', [{ type: 'stagger', target: 'victim', amount: 15 }])] });
+    effect: 'A hit of at least 65% Physical staggers the target (pushes it back in the turn order), once a turn.',
+    triggers: [T('onHit', { damageAtLeast: { x: 0.65, stat: 'physical' } }, 'oncePerTurn', [{ type: 'stagger', target: 'victim', amount: 15 }])] });
   make('wellwater_charm', { equiv: 2, name: 'Wellwater Charm',
     lore: 'A pebble from the bottom of the well. It is damp, however long it sits in a pocket.',
-    effect: 'You begin each battle with Regen: 2 HP at the start of your first 3 turns.',
-    acc: { statMods: { hp: 4 }, triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'self', status: 'regen', payload: [3, 2] }])] } });
+    effect: 'You begin each battle with Regen: 5% of your max HP at the start of your first 3 turns.',
+    acc: { statMods: { hp: 4 }, triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'self', status: 'regen', payload: [3, { pct: 5 }] }])] } });
   make('rimeheart', { base: 'staff_cold', tier: 3, name: 'Rimeheart',
     lore: 'The ice at its core has never melted, not even beside a forge.',
     effect: 'A cold hit slows the target for a turn, once a turn.',
@@ -73,16 +73,16 @@
     triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'applyStatus', target: 'self', status: 'empowered', turns: 1 }])] });
   make('oathbreaker', { base: 'iron_sword', tier: 4, name: 'Oathbreaker',
     lore: 'It was cut from the Oathstone before the names were. It has no scruples about the wounded.',
-    effect: 'A hit on a target below 40% health deals 4 more, ignoring armor, once a turn.',
-    triggers: [T('onHit', { subjectHpBelowPct: 40 }, 'oncePerTurn', [{ type: 'damage', target: 'victim', amount: 4, direct: true }])] });
+    effect: 'A hit on a target below 40% health deals 35% Physical more, ignoring armor, once a turn.',
+    triggers: [T('onHit', { subjectHpBelowPct: 40 }, 'oncePerTurn', [{ type: 'damage', target: 'victim', amount: { x: 0.35, stat: 'physical' }, direct: true }])] });
   make('crown_of_the_old_king', { base: 'plate_helm', tier: 4, name: 'Crown of the Old King',
     lore: 'The dead lord wore it with his bones. It asks for quiet, and gets it.',
     effect: 'When you Guard, every enemy next to you is staggered.',
     triggers: [T('onGuard', null, null, [{ type: 'stagger', target: 'enemiesWithin', radius: 1, amount: 20 }])] });
   make('the_master_batch', { base: 'staff_storm', tier: 4, name: 'The Master Batch',
     lore: 'Made from the vat that went wrong, and still going.',
-    effect: 'When you kill, every enemy within 2 hexes takes 4, ignoring armor, once a turn.',
-    triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'damage', target: 'enemiesWithin', radius: 2, amount: 4, direct: true }])] });
+    effect: 'When you kill, every enemy within 2 hexes takes 35% Magic as damage, ignoring armor, once a turn.',
+    triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'damage', target: 'enemiesWithin', radius: 2, amount: { x: 0.35, stat: 'magic' }, direct: true }])] });
   make('right_of_the_pit', { base: 'greatsword', tier: 5, name: 'Right of the Pit',
     lore: 'Champions earned it by standing. It goes to whoever is left.',
     effect: 'Your first hit each turn knocks the target back a hex.',
@@ -93,8 +93,8 @@
     acc: { res: 5, triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'allEnemies', status: 'silence', turns: 1 }])] } });
   make('the_first_ward', { base: 'spellbook', tier: 5, name: 'The First Ward',
     lore: 'Written by the first ward-keeper. Its first page is a refusal.',
-    effect: 'Once a battle, the first hit of 10 or more you take is halved.',
-    triggers: [T('onDamaged', { damageAtLeast: 10 }, 'oncePerBattle', [{ type: 'modifyDamage', mult: 0.5 }])] });
+    effect: 'Once a battle, the first hit of at least 25% of your max HP you take is halved.',
+    triggers: [T('onDamaged', { damageAtLeast: { hp: 0.25 } }, 'oncePerBattle', [{ type: 'modifyDamage', mult: 0.5 }])] });
 
   // ------------------------------------------------------------------ faction ranks and a job
   make('bannerets_rampart', { base: 'tower_shield', tier: 4, name: "Banneret's Rampart",
@@ -107,8 +107,8 @@
     acc: { armor: 4, res: 4, triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'self', status: 'haste', turns: 1 }, { type: 'applyStatus', target: ALL, status: 'haste', turns: 1 }])] } });
   make('widows_needle', { base: 'steel_dagger', tier: 4, name: "Widow's Needle",
     lore: 'Syndicate steel that never took a name, only a debt.',
-    effect: 'A hit from a flank makes the target bleed (3 a turn for 2 turns), once a turn.',
-    triggers: [T('onHit', { isFlanking: true }, 'oncePerTurn', [{ type: 'applyStatus', target: 'victim', status: 'bleed', payload: [2, 3] }])] });
+    effect: 'A hit from a flank makes the target bleed (25% Physical a turn for 2 turns), once a turn.',
+    triggers: [T('onHit', { isFlanking: true }, 'oncePerTurn', [{ type: 'applyStatus', target: 'victim', status: 'bleed', payload: [2, { x: 0.25, stat: 'physical' }] }])] });
   make('ledger_hood', { base: 'silk_hood', tier: 5, name: 'Ledger-Hood',
     lore: 'A counting-house hood with lenses sewn in. It never lets a number go.',
     effect: 'The first target you hit each turn is Marked and takes 25% more damage for a turn.',
@@ -123,17 +123,17 @@
     triggers: [T('onTurnStart', null, null, [{ type: 'cleanse', target: 'self', count: 1 }])] });
   make('pike_of_the_old_line', { base: 'spear', tier: 4, name: 'Pike of the Old Line',
     lore: 'Sergeant Rook counts it among the men.',
-    effect: 'If you end a turn without moving, the first enemy that moves within 2 hexes takes 5, ignoring armor.',
+    effect: 'If you end a turn without moving, the first enemy that moves within 2 hexes takes 40% Physical as damage, ignoring armor.',
     triggers: [T('onTurnEnd', { selfHasMoved: false }, null, [{ type: 'armInterrupt', on: 'onEnemyMoveNear', if: { withinHexes: 2 }, label: 'Pike set',
-      effects: [{ type: 'damage', target: 'subject', amount: 5, direct: true }] }])] });
+      effects: [{ type: 'damage', target: 'subject', amount: { x: 0.4, stat: 'physical' }, direct: true }] }])] });
   make('the_red_standard', { base: 'halberd', tier: 5, name: 'The Red Standard',
     lore: "A strip of old red cloth on a halberd shaft: a company's last colours.",
-    effect: 'When you kill, allies within 2 hexes recover 4 HP, once a turn.',
-    triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'heal', target: 'alliesWithin', radius: 2, amount: 4 }])] });
+    effect: 'When you kill, allies within 2 hexes recover 35% Physical as HP, once a turn.',
+    triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'heal', target: 'alliesWithin', radius: 2, amount: { x: 0.35, stat: 'physical' } }])] });
   make('hearthwardens_lamp', { base: 'holy_relic', tier: 4, name: "Hearthwarden's Lamp",
     lore: 'The lamp from the Priory door. Brother Teodor has never once locked it.',
-    effect: 'At the start of battle, you and your allies gain Regen: 2 HP for 2 turns.',
-    triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'self', status: 'regen', payload: [2, 2] }, { type: 'applyStatus', target: ALL, status: 'regen', payload: [2, 2] }])] });
+    effect: 'At the start of battle, you and your allies gain Regen: 5% of max HP a turn for 2 turns.',
+    triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'self', status: 'regen', payload: [2, { pct: 5 }] }, { type: 'applyStatus', target: ALL, status: 'regen', payload: [2, { pct: 5 }] }])] });
 
   // ------------------------------------------------------------------ capitals taken, and the plotters' leaders (Phase 4d, conquest.js)
   // A capital's piece goes to the player who fought at its last stand (on either side) or ordered the attack; a leader's piece is the
@@ -156,8 +156,8 @@
     acc: { statMods: { hp: 6, mv: 1 }, triggers: [T('onBloodied', null, 'oncePerBattle', [{ type: 'applyStatus', target: 'self', status: 'haste', turns: 1 }, { type: 'applyStatus', target: ALL, status: 'haste', turns: 1 }])] } });
   make('priory_hearthstone', { equiv: 5, name: 'The Priory Hearthstone',
     lore: 'A stone from the Priory hearth, still warm. Whoever took the Priory took this too, and it does not seem to mind who holds it.',
-    effect: 'The first time you drop to half health in a battle, allies within 2 hexes recover 6 HP.',
-    acc: { res: 6, statMods: { hp: 8 }, triggers: [T('onBloodied', null, 'oncePerBattle', [{ type: 'heal', target: 'alliesWithin', radius: 2, amount: 6 }])] } });
+    effect: 'The first time you drop to half health in a battle, allies within 2 hexes recover 50% Magic as HP.',
+    acc: { res: 6, statMods: { hp: 8 }, triggers: [T('onBloodied', null, 'oncePerBattle', [{ type: 'heal', target: 'alliesWithin', radius: 2, amount: { x: 0.5, stat: 'magic' } }])] } });
   make('marshals_edge', { base: 'iron_sword', tier: 5, name: "The Marshal's Edge",
     lore: 'Lord Marshal Voss carried it for the old oath, and drew it last for the old oath too.',
     effect: 'A kill gives you Haste for a turn, once a turn.',
@@ -168,8 +168,8 @@
     acc: { crit: 4, statMods: { spd: 1 }, triggers: [T('onHit', null, 'oncePerBattle', [{ type: 'applyStatus', target: 'victim', status: 'marked', turns: 2 }])] } });
   make('ilvanes_circlet', { equiv: 5, name: "Ilvane's Circlet",
     lore: 'A plain silver band the Archon wore under her hood. The Inner Circle took its name from it.',
-    effect: 'You begin each battle with a ward of 6.',
-    acc: { res: 6, statMods: { mana: 4 }, triggers: [T('onBattleStart', null, null, [{ type: 'shield', target: 'self', amount: 6 }])] } });
+    effect: 'You begin each battle with a ward of 50% Magic.',
+    acc: { res: 6, statMods: { mana: 4 }, triggers: [T('onBattleStart', null, null, [{ type: 'shield', target: 'self', amount: { x: 0.5, stat: 'magic' } }])] } });
   make('old_standards_horn', { equiv: 5, name: "Old Standard's Horn",
     lore: 'A cracked hunting horn that called the Banner home. Captain Old Standard blew it once more, at the end.',
     effect: 'The first time you drop to half health in a battle, your allies gain Haste for a turn.',
@@ -195,16 +195,16 @@
     triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'self', status: 'steeled', turns: 1 }])] });
   make('thornmail', { base: 'plate_armor', tier: 4, name: 'Thornmail',
     lore: 'Bark-plated steel. Whoever grabs it regrets it, in a small way, a lot.',
-    effect: 'Every melee hit you take costs the attacker 3, ignoring armor.',
-    triggers: [T('onDamaged', { withinHexes: 1, abilityTag: 'melee' }, null, [{ type: 'damage', target: 'attacker', amount: 3, direct: true }])] });
+    effect: 'Every melee hit you take costs the attacker 25% Physical, ignoring armor.',
+    triggers: [T('onDamaged', { withinHexes: 1, abilityTag: 'melee' }, null, [{ type: 'damage', target: 'attacker', amount: { x: 0.25, stat: 'physical' }, direct: true }])] });
   make('emberwick', { base: 'wand_fire', tier: 3, name: 'Emberwick',
     lore: "Its flame has burned since the chapel's last candle.",
-    effect: 'A fire hit sets the target burning (2 a turn for 2 turns), once a turn.',
-    triggers: [T('onHit', { abilityTag: 'fire' }, 'oncePerTurn', [{ type: 'applyStatus', target: 'victim', status: 'burn', payload: [2, 2] }])] });
+    effect: 'A fire hit sets the target burning (15% Magic a turn for 2 turns), once a turn.',
+    triggers: [T('onHit', { abilityTag: 'fire' }, 'oncePerTurn', [{ type: 'applyStatus', target: 'victim', status: 'burn', payload: [2, { x: 0.15, stat: 'magic' }] }])] });
   make('runefall_totem', { base: 'warding_totem', tier: 4, name: 'Runefall Totem',
     lore: 'A runestone wedged in a stone fist. It holds when the owner does not.',
-    effect: 'The first time you drop to half health in a battle, a ward of 8 rises around you.',
-    triggers: [T('onBloodied', null, 'oncePerBattle', [{ type: 'shield', target: 'self', amount: 8 }])] });
+    effect: 'The first time you drop to half health in a battle, a ward of 65% Magic rises around you.',
+    triggers: [T('onBloodied', null, 'oncePerBattle', [{ type: 'shield', target: 'self', amount: { x: 0.65, stat: 'magic' } }])] });
 
   // Uniques never show in the skirmish lists (the stash and the shops use item ids directly).
   const LO = window.GAME_LOADOUT;

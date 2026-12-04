@@ -15,20 +15,20 @@
     G[id] = it; U[id] = it;
   }
   make('pitfighters_wraps', { base: 'wraps', tier: 2, name: "Pitfighter's Wraps", lore: 'Sweat-black linen from the Pit. The Sandmaster pays for these in blood and keeps the wearer.',
-    effect: 'A hit on a target below half health deals 2 more damage, once a turn.',
-    triggers: [T('onHit', { subjectHpBelowPct: 50 }, 'oncePerTurn', [{ type: 'damage', target: 'victim', amount: 2 }])] });
+    effect: 'A hit on a target below half health deals 15% Physical more damage, once a turn.',
+    triggers: [T('onHit', { subjectHpBelowPct: 50 }, 'oncePerTurn', [{ type: 'damage', target: 'victim', amount: { x: 0.15, stat: 'physical' } }])] });
   make('dust_devil', { base: 'katana', tier: 3, name: 'Dust-Devil', lore: 'A thin blade that won the Sand ring more than once. Nobody remembers who owned it first.',
     effect: 'A kill grants haste for 1 turn, once a turn.',
     triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'applyStatus', target: 'self', status: 'haste', turns: 1 }])] });
   make('crowds_favourite', { base: 'chain_hauberk', tier: 4, name: "Crowd's Favourite", lore: 'Gilded rings sewn in for the cheering. They turn a blade as well as plain ones.',
-    effect: 'A ward of 6 rises around you at the start of each battle.', add: { statMods: { hp: 4 } },
-    triggers: [T('onBattleStart', null, null, [{ type: 'shield', target: 'self', amount: 6 }])] });
+    effect: 'A ward of 50% Physical rises around you at the start of each battle.', add: { statMods: { hp: 4 } },
+    triggers: [T('onBattleStart', null, null, [{ type: 'shield', target: 'self', amount: { x: 0.5, stat: 'physical' } }])] });
   make('the_last_bell', { base: 'longbow', tier: 5, name: 'The Last Bell', lore: 'The Gate ring rings a bell for the final bout. This bow was drawn when it stopped.',
-    effect: 'A hit from higher ground deals 3 more damage, once a turn.',
-    triggers: [T('onHit', { heightAdvantage: true }, 'oncePerTurn', [{ type: 'damage', target: 'victim', amount: 3 }])] });
+    effect: 'A hit from higher ground deals 25% Physical more damage, once a turn.',
+    triggers: [T('onHit', { heightAdvantage: true }, 'oncePerTurn', [{ type: 'damage', target: 'victim', amount: { x: 0.25, stat: 'physical' } }])] });
   make('laurel_of_the_sandring', { equiv: 4, name: 'Laurel of the Sandring', lore: 'Dry leaves on a brass band, handed to the Tourney champion.',
-    effect: 'A kill heals every ally for 3, once a turn.',
-    acc: { statMods: { hp: 6 }, triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'heal', target: 'allAllies', amount: 3 }])] } });
+    effect: 'A kill heals every ally for 25% Physical, once a turn.',
+    acc: { statMods: { hp: 6 }, triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'heal', target: 'allAllies', amount: { x: 0.25, stat: 'physical' } }])] } });
   make('ledger_of_bouts', { base: 'spellbook', tier: 4, name: 'Ledger of Bouts', lore: "The House Champion's own book of wins, rival names inked out one by one.",
     effect: 'A kill cuts the cooldown of all your abilities by 1, once a turn.',
     triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'reduceCooldown', target: 'self', amount: 1 }])] });

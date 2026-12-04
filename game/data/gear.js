@@ -169,7 +169,7 @@ window.GAME_DATA.gear = {
   round_shield:{ name: 'Round Shield', slot: 'OffHand', desc: 'Lets you Guard. +5% armor.', guard: 1, armor: 5, offType: 'shield' },
   tower_shield:{ name: 'Tower Shield', slot: 'OffHand', desc: 'Lets you Guard. +8% armor, -1 Speed.', guard: 1, armor: 8, statMods: { spd: -1 }, offType: 'shield' },
   spellbook:   { name: 'Spellbook',    slot: 'OffHand', desc: 'Notes in the margins.', maBonus: 1, statMods: { mana: 4 }, offType: 'book' },
-  tome_focus:  { name: 'Tome of Focus',slot: 'OffHand', desc: '+8 mana, +1 mana regeneration.', statMods: { mana: 8, manaRegen: 1 }, offType: 'book' },
+  tome_focus:  { name: 'Tome of Focus',slot: 'OffHand', desc: '+8 mana, +3% mana regeneration.', statMods: { mana: 8, manaRegen: 1 }, offType: 'book' },
   holy_relic:  { name: 'Holy Relic',   slot: 'OffHand', desc: 'A saint\'s keepsake.', maBonus: 1.5, statMods: { mana: 2 }, offType: 'relic' },
   warding_totem:{ name: 'Warding Totem', slot: 'OffHand', desc: 'Carved against ill luck.', res: 10, maBonus: 0.8, offType: 'relic' },
 
@@ -187,7 +187,7 @@ window.GAME_DATA.gear = {
   traveler_boots:{ name: 'Traveler Boots', slot: 'Accessory', desc: '+1 move range.', statMods: { mv: 1 } },
   vigor_ring:  { name: 'Ring of Vigor',slot: 'Accessory', desc: '+5 max HP.', statMods: { hp: 5 } },
   mana_ring:   { name: 'Mana Ring',    slot: 'Accessory', desc: '+8 mana.', statMods: { mana: 8 } },
-  siphon_band: { name: 'Siphon Band',  slot: 'Accessory', desc: '+1 mana regeneration.', statMods: { manaRegen: 1 } },
+  siphon_band: { name: 'Siphon Band',  slot: 'Accessory', desc: '+3% mana regeneration.', statMods: { manaRegen: 1 } },
   focus_charm: { name: 'Focus Charm',  slot: 'Accessory', desc: '+6% crit chance.', crit: 6 },
   sage_pendant:{ name: 'Sage Pendant', slot: 'Accessory', desc: '+1 Magic.', maBonus: 1 },
   healer_locket:{ name: "Healer's Locket", slot: 'Accessory', desc: '+1 Magic.', maBonus: 1 },

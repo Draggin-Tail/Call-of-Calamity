@@ -33,26 +33,28 @@ const mkA=(log,extra)=>Object.assign({specsFor:(o,n)=>(o.trig[n]||[]).map(x=>({i
   damage:(s,t,n,op)=>log.push('damage '+t.n+' '+n),heal:(s,t,n)=>log.push('heal '+t.n+' '+n),shield:(s,t,n)=>log.push('shield '+t.n+' '+n),status:(s,t,n,v)=>log.push('status '+t.n+' '+n),cleanse:(t,n)=>log.push('cleanse '+t.n),
   refundAP:(u,n)=>log.push('refund '+n),gainCharge(){},reduceCooldown(){},stagger:(t,n)=>log.push('stagger '+t.n),cancelCast(){},forcedMove:(t,f,h)=>log.push('push '+t.n+' '+h),arm:(o,sp)=>log.push('arm '+sp.label),disarm(){},say(){},warn:m=>log.push('WARN '+m),
   stripBuffs:(t,n)=>log.push('strip '+t.n),detonateDots(){},gainMeter:(t,n)=>log.push('meter '+t.n+' '+n),teleport(){},summon(){}},extra);
-const unit=(n,team,gear)=>{const o={n,team,hp:30,max:40,st:{},tf:{},bf:{},trig:{}};LO.derive(cls.find(c=>Object.values(gear||{}).every(i=>LO.canEquip(c,i,[])))||'warrior',gear||{},[]).sources.forEach(sr=>TR.normalize(sr.src).forEach((sp,i)=>{(o.trig[sp.on]=o.trig[sp.on]||[]).push({id:sr.id+'#'+i,spec:sp})}));return o};
+// amounts reach the runner as the engines pass them: each stated share worked out for the wearer (loadout.wornTrigger)
+const share=(u,k,stat)=>Math.max(1,Math.round(k*(stat==='magic'?u.d.ma:u.d.pa)));
+const unit=(n,team,gear)=>{const o={n,team,hp:30,max:40,st:{},tf:{},bf:{},trig:{}};const d=LO.derive(cls.find(c=>Object.values(gear||{}).every(i=>LO.canEquip(c,i,[])))||'warrior',gear||{},[]);o.d=d;d.sources.forEach(sr=>TR.normalize(sr.src).map(sp=>LO.wornTrigger(d,sp)).forEach((sp,i)=>{(o.trig[sp.on]=o.trig[sp.on]||[]).push({id:sr.id+'#'+i,spec:sp})}));return o};
 { let log=[];const me=unit('Me','P',{MainHand:'rat_kings_tooth'}),foe=unit('Foe','E');TR.run(mkA(log,{}),'onKill',me,{victim:foe});TR.run(mkA(log,{}),'onKill',me,{victim:foe});
   ok("Rat King's Tooth refunds 1 AP once a turn",log.join()==='refund 1'); }
 { let log=[];const me=unit('Me','P',{MainHand:'oathbreaker'}),weak=unit('Weak','E');weak.hp=10;weak.max=40;TR.run(mkA(log,{}),'onHit',me,{victim:weak,damage:6});
-  ok('Oathbreaker adds 4 to a target below 40%',log.join()==='damage Weak 4');
+  ok('Oathbreaker adds 35% Physical to a target below 40%',log.join()==='damage Weak '+share(me,0.35));
   log=[];const hale=unit('Hale','E');hale.hp=40;TR.run(mkA(log,{}),'onHit',unit('Me2','P',{MainHand:'oathbreaker'}),{victim:hale,damage:6});ok('Oathbreaker does nothing to a healthy target',log.length===0); }
 { let log=[];const me=unit('Me','P',{MainHand:'widows_needle'}),foe=unit('Foe','E');TR.run(mkA(log,{flank:false}),'onHit',me,{victim:foe,damage:6});const l1=log.length;TR.run(mkA(log,{flank:true}),'onHit',me,{victim:foe,damage:6});
   ok("Widow's Needle bleeds only from a flank",l1===0&&log.join()==='status Foe bleed'); }
 { let log=[];const me=unit('Me','P',{Body:'cerecloth_of_applecourt'}),ctx={damage:99,preventDeath:false};TR.run(mkA(log,{}),'onLethalDamage',me,ctx);const a=ctx.preventDeath,k=ctx.keepHp;const ctx2={damage:99};TR.run(mkA(log,{}),'onLethalDamage',me,ctx2);
   ok('Cerecloth saves you once a battle, at 1 HP',a===true&&k===1&&!ctx2.preventDeath); }
 { let log=[];const me=unit('Me','P',{OffHand:'the_first_ward'}),ctx={damage:12};TR.run(mkA(log,{}),'onDamaged',me,ctx);const a=ctx.damage;const c2={damage:12};TR.run(mkA(log,{}),'onDamaged',me,c2);const c3={damage:6};const me2=unit('M3','P',{OffHand:'the_first_ward'});TR.run(mkA(log,{}),'onDamaged',me2,c3);
-  ok('The First Ward halves the first hit of 10+ once, and ignores small hits',a===6&&c2.damage===12&&c3.damage===6); }
+  ok('The First Ward halves the first big hit once, and ignores small hits',a===6&&c2.damage===12&&c3.damage===6); }
 { let log=[];const me=unit('Me','P',{MainHand:'the_master_batch'}),a=unit('A','E'),b=unit('B','E');TR.run(mkA(log,{units:[me,a,b]}),'onKill',me,{victim:a});
   ok('The Master Batch hits the nearby living enemies on a kill',log.filter(x=>x.startsWith('damage')).length>=1&&log.every(x=>!x.startsWith('WARN'))); }
 { let log=[];const me=unit('Me','P',{Head:'crown_of_the_old_king'}),a=unit('A','E');TR.run(mkA(log,{units:[me,a]}),'onGuard',me,{});ok('Crown of the Old King staggers adjacent enemies on Guard',log.join()==='stagger A'); }
 { let log=[];const me=unit('Me','P',{Body:'thornmail'}),att=unit('Att','E');TR.run(mkA(log,{tagMap:{atk:['melee']}}),'onDamaged',me,{attacker:att,damage:8,ability:'atk',subject:att});
-  ok('Thornmail hits back a melee attacker',log.join()==='damage Att 3'); }
+  ok('Thornmail hits back a melee attacker for 25% Physical',log.join()==='damage Att '+share(me,0.25)); }
 { let log=[];const me=unit('Me','P',{MainHand:'pike_of_the_old_line'});TR.run(mkA(log,{}),'onTurnEnd',me,{});ok('Pike of the Old Line arms an interrupt when you end a turn without moving',log.join()==='arm Pike set'); }
 { let log=[];const me=unit('Me','P',{Accessory:'stewards_seal',MainHand:'iron_sword'}),a=unit('A','P');TR.run(mkA(log,{units:[me,a]}),'onBattleStart',me,{});ok("Steward's Seal hastes you and your allies",log.join()==='status Me haste,status A haste'); }
-{ let log=[];const me=unit('Me','P',{OffHand:'runefall_totem'});TR.run(mkA(log,{}),'onBloodied',me,{});TR.run(mkA(log,{}),'onBloodied',me,{});ok('Runefall Totem raises a ward once a battle',log.join()==='shield Me 8'); }
+{ let log=[];const me=unit('Me','P',{OffHand:'runefall_totem'});TR.run(mkA(log,{}),'onBloodied',me,{});TR.run(mkA(log,{}),'onBloodied',me,{});ok('Runefall Totem raises a ward of 65% Magic once a battle',log.join()==='shield Me '+share(me,0.65,'magic')); }
 { let log=[];const me=unit('Me','P',{MainHand:'the_last_word'});TR.run(mkA(log,{tagMap:{fireball:['spell']}}),'onAbilityUsed',me,{ability:'fireball'});TR.run(mkA(log,{tagMap:{fireball:['spell']}}),'onAbilityUsed',me,{ability:'fireball'});TR.run(mkA(log,{tagMap:{slash:['melee']}}),'onAbilityUsed',unit('M2','P',{MainHand:'the_last_word'}),{ability:'slash'});
   ok('The Last Word refunds 1 AP on the first spell only',log.join()==='refund 1'); }
 // ---- where they are found ----
