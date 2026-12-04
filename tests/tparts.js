@@ -1,4 +1,4 @@
-// The parts model (phase 1): tags, elements, defence, gear, weapon needs, old saves, and level 1 playing as before.
+// The parts model (phase 1): tags, elements, defence, gear, weapon needs, old saves, and level-1 numbers.
 // Run: cd tests && node tparts.js | grep -v ^PASS
 let fails = 0; const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) fails++; };
 const list = (n, bad) => ok(n + (bad.length ? ': ' + bad.slice(0, 12).join(', ') : ''), !bad.length);
@@ -14,12 +14,17 @@ list('a skill with a Weapon part has the weapon tag', ids.filter(i => (A[i].part
 list('no ability still carries the old base power', ids.filter(i => A[i].p !== undefined || A[i].wm !== undefined));
 list('no old element names are left in tags', ids.filter(i => A[i].tags.some(t => ['frost', 'lightning', 'shadow', 'mind', 'death', 'decay'].includes(t))));
 
-// ---- level 1 plays as before (card totals from the build before the parts model) ----
-// Since the big-skill multiplier was removed (user, 2026-12-04), flat bonuses are no longer multiplied: the Monk's +3 unarmed power lands 1 lower on four skills.
-{ const was = require('./parts_level1.json'), bad = []; let n = 0; // Martial Arts is now +3 Physical, not +3 damage (user, 2026-12-04), so the Monk's other skills moved too.
-  Object.assign(was.monk, { force_palm: 10, chi_wave: 13, flurry: 21, whirlwind_kick: 25, tiger_pounce: 12 });
+// ---- level 1 numbers match the snapshot ----
+// parts_level1.json was retaken after the Phase 3 class pass (class stats tuned, one Attack coefficient per weapon family). Retake it only when level-1 numbers are meant to change.
+{ const was = require('./parts_level1.json'), bad = []; let n = 0;
   for (const c in was) { const u = unit(c); for (const a in was[c]) { const id = a.startsWith('atk_') ? u.attackId : a, s = LO.skillCalc(u, A[id], id); n++; if (!s || s.total !== was[c][a]) bad.push(c + ' ' + a + ' ' + was[c][a] + '->' + (s && s.total)); } }
-  list('level 1 with default gear: all ' + n + ' damage, heal and shield numbers are unchanged', bad); }
+  list('level 1 with default gear: all ' + n + ' damage, heal and shield numbers match the snapshot', bad); }
+
+// ---- class pass (phase 3) ----
+list('no playable class overrides its weapon\'s Attack coefficient', SEL.filter(c => D.classes[c].attackK !== undefined));
+ok('two classes with the same weapon family hit with the same coefficient', LO.attackK(unit('warrior').wpn) === LO.attackK(unit('squire').wpn) && unit('warrior').coefs.attack === undefined && unit('squire').coefs.attack === undefined);
+{ const avg = t => { const x = SEL.filter(c => D.classes[c].tier === t); return x.reduce((a, c) => a + D.classes[c].pa + D.classes[c].ma, 0) / x.length; };
+  ok('higher class tiers have a bigger Physical + Magic total on average', avg(1) < avg(2) && avg(2) < avg(3)); }
 
 // ---- defence ----
 { const t = (o) => Object.assign({ armor: 40, res: 20, elemRes: { fire: 30, cold: -100 }, st: {}, hp: 50, max: 50 }, o);

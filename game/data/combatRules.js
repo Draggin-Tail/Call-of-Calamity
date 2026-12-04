@@ -58,7 +58,7 @@ window.GAME_DATA.combatRules = {
   loadout: {
     attackCost: 2,                         // a weapon's own c overrides (daggers and fists cost 1)
     // The basic Attack is this coefficient times the wielder's Physical (spell weapons: Magic). Set so level 1 with default gear hits as it did before the parts model.
-    attackK: { sword: 0.535, mace: 0.759, dagger: 0.357, wand: 0.52, staff: 0.669, bow: 0.463, crossbow: 0.337, greatsword: 0.649, fist: 0.275, natural: 0.545, katana: 0.625, maul: 0.667, polearm: 0.625, spear: 0.58, javelin: 0.43, handxbow: 0.533, axe1: 0.562, axe2: 0.681, instrument: 0.923 },   // basic Attack coefficient by weapon family; a class overrides its starting family (classes.js attackK)
+    attackK: { sword: 0.535, mace: 0.759, dagger: 0.357, wand: 0.52, staff: 0.669, bow: 0.463, crossbow: 0.337, greatsword: 0.649, fist: 0.33, natural: 0.545, katana: 0.625, maul: 0.667, polearm: 0.625, spear: 0.58, javelin: 0.43, handxbow: 0.533, axe1: 0.562, axe2: 0.681, instrument: 0.923 },   // basic Attack coefficient by weapon family, the same for every class; creatures and summons keep their own (classes.js attackK)
     // Bigger skills hit harder per AP: that is part of each skill's own coefficients (abilities.js), with no multiplier on top (user, 2026-12-04).
     unarmed: { name: 'Fists', r: 1, c: 1, crit: 8 },  // no weapon equipped
     natural: { name: 'Natural weapons', r: 1, c: 2, crit: 5 },   // summoned creatures
