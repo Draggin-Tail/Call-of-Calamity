@@ -1,7 +1,8 @@
 /* Item icons: small pixel pictures for gear (16x16, drawn 2x or 3x with hard edges). The art is from the Glionox item pack, packed into icons.png by
    tools/icons/build.py: one icon per base item type, tinted per tier by material (metal Iron grey ... Starforged violet, wood Ash ... Worldwood, cloth),
    and one icon per unique. The drawn placeholders below are kept as the fallback (sheet not loaded yet, or an item with no icon).
-   ITEM_ICON.url(itemId, px) -> data URL; ITEM_ICON.tier(itemId) -> 1..10, or 0 for a unique; ITEM_ICON.color(tier) -> frame colour.
+   ITEM_ICON.url(itemId, px) -> data URL; ITEM_ICON.tier(itemId) -> 1..11, or 0 for a unique; ITEM_ICON.color(tier, itemId) -> frame colour
+   (a tier 11 piece takes its element's colour).
    Each base item shares one picture; its tier changes the metal or cloth colours (Iron grey ... Starforged violet). */
 (function () {
   'use strict';
@@ -419,6 +420,7 @@ coin:`
   const METAL = [null, ['#5d5f65', '#8d8f96', '#c4c6cc'], ['#556373', '#8a9db0', '#cfdeeb'], ['#6f7d8b', '#b2c1cf', '#f0f6fc'], ['#4f7f8f', '#86c4d4', '#d8f6ff'], ['#2f6e62', '#5fb3a0', '#bff0e0'], ['#7a2f2a', '#c4574a', '#ffb7a0'], ['#4f3a80', '#9479d0', '#eee0ff']];
   const CLOTH = [null, ['#5c4a32', '#a08560'], ['#3a4f6e', '#5f7fae'], ['#3d6fb0', '#6fa3e6'], ['#38667a', '#69b6cf'], ['#2c5a4a', '#57a88c'], ['#6e2a3a', '#b8506a'], ['#3e2c6e', '#8466d0']];
   const FRAME = ['#e2b24c', '#8a8f96', '#9fb4c8', '#e8f1fa', '#9fe3f2', '#6fd1bf', '#f08a72', '#b99cf0'];   // 0 = unique (gold)
+  const ELEMENT = { fire: '#ff7a3c', cold: '#6fd8ff', electric: '#ffe14d', holy: '#fff1c2', dark: '#a35cff', poison: '#8fe04a', nature: '#3fbf6f', arcane: '#ff6fd0' };   // tier 11 frames
   // the pictures and colour ramps come in seven steps; the ten tiers share them
   const LOOK = [1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7], look = t => LOOK[t] === undefined ? 7 : LOOK[t];
   const G = () => window.GAME_DATA;
@@ -463,7 +465,7 @@ coin:`
     return (cache[key] = url);
   }
   window.ITEM_ICON = {
-    tier, pic, color: t => (t === 0 ? FRAME[0] : FRAME[look(t)] || FRAME[1]),
+    tier, pic, color: (t, id) => { const it = id && G().gear[id]; if (it && it.element && ELEMENT[it.element]) return ELEMENT[it.element]; return t === 0 ? FRAME[0] : FRAME[look(t)] || FRAME[1]; },
     url: (id, s) => packed(id, tier(id), s || 2) || draw(pic(id), tier(id), s || 2), onready: null,
     has: id => !!sheetOf(id),
     // [column, row] of the item's 16 px cell in icons.png, for a CSS background (no canvas: Safari on the githack preview refuses to export it)

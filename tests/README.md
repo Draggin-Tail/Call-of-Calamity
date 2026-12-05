@@ -34,7 +34,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tparts the parts model (phase 1; replaces t84): tags and elements on every skill, level-1 numbers against `parts_level1.json` (retaken after the phase 3 class pass, Phase 4 and the Phase 5 Speed trades), one Attack coefficient per weapon family, the tier stat ladder, defence per part, damage over time, resist statuses, hybrids and axes, weapon needs, the Monk and Ascetic lock, old saves | node | pass |
 | tspeed Phase 5, Speed: the seven retuned classes and their pools, plate -1, Tower Shield ranged cover, the one-grade Swift Charm and its gating, the old-save repair | node | pass |
 | tlevel level and tiers (phase 2): level factor, gear growth, mana and regeneration (no NaN), skill numbers from stats, falls and gear amounts | node | pass |
-| tgear ten gear tiers: ladder names, the x8 gear curve, armour tables, hybrid lines and hybrid tiers, migration of seven-tier saves | node | pass |
+| tgear ten gear tiers: ladder names, the x8 gear curve, armour tables, hybrid lines and hybrid tiers, migration of seven-tier saves | node | pass; tier 11: the elemental items, the weapon rider and signature statuses, level 50 finds |
 | t85 node ownership (phase 1) | node | pass |
 | t86 one faction at a time, rival markups, Banner capital (phase 2) | node | pass |
 | t87 the two new Moot claimants (the Long Ledger, Archon Ilvane) | node | pass |

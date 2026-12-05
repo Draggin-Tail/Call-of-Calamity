@@ -3,7 +3,9 @@
      Each region has favoured items (weight 4 against 1), never an exclusive list. The fill is seeded by the place's id, so a place keeps its character.
      Eight items that no shop sold are stocked by named specialist places (L.specialty); the Gloom pair at Low Docks only at Friendly standing with the Syndicate.
    - Drops: after a won fight, one chance at one item a slain foe was wearing (even weights), plus a separate chance at a small purse of gold.
-     Wild monsters, summons and the arena drop nothing. The roll is seeded by the fight, the day, the foes slain and the battle count, so a reload does not reroll it.
+     Wild monsters, summons and the arena drop nothing (but see the tier 11 finds below). The roll is seeded by the fight, the day, the foes slain and the battle count, so a reload does not reroll it.
+   - Tier 11 (design/gear_tiers_11.md) is only found, by a party of level 50: a won road or war fight (L.elite.chance, more when its leader fell),
+     and always from the boss of a plot stronghold. The land the fight is in favours two elements.
    - Result: C.applyEncounterResult returns { drops: [itemId], purse: gold } besides what it returned before. Everything is in GAME_CAMPAIGN.LOOT to tune. */
 (function () {
   function go() {
@@ -38,6 +40,9 @@
       purse: {                                                                            // [chance, share of the standard pay for a fight at that level (C.goldFor)]
         ordinary: [0.35, 0.15], leaderFell: [0.60, 0.25], named: [1, 0.25], floor: [0.35, 0.15], boss: [1, 0.25], min: 5
       },
+      elite: { level: 50, chance: 0.05, leaderFell: 0.15, favourWeight: 4,                 // tier 11 finds
+        lands: { crownlands: ['holy', 'electric'], free_marches: ['electric', 'nature'], dwarven_holds: ['fire', 'arcane'], iceflow: ['cold', 'electric'], river_cities: ['poison', 'dark'],
+          voldun: ['arcane', 'holy'], elven_realms: ['nature', 'arcane'], orc_lands: ['fire', 'dark'], goblin_fens: ['poison', 'nature'] } },
       signature: {                                                                        // foe class: extra items it can drop besides what it wears
         necro: ['staff_shadow', 'siphon_band'], shadowmage: ['staff_shadow'], shadowknight: ['siphon_band'], blood_knight: ['siphon_band']
       },
@@ -69,6 +74,31 @@
     };
     Object.keys(C.NODES).forEach(id => { if (C.NODES[id].shop && !C.NODES[id]._lootFilled) { C.fillShop(id); C.NODES[id]._lootFilled = true; } });
     Object.entries(L.specialtyFriendly).forEach(([id, items]) => { const n = C.NODES[id]; if (n && n.shop) n.shopFriendly = (n.shopFriendly || []).concat(items.filter(i => G[i] && !(n.shopFriendly || []).includes(i))); });
+
+    // ---- tier 11 finds ----
+    // the element first (the land's two weigh more), then any piece of that element
+    C.elitePick = (area, r) => {
+      const fav = L.elite.lands[area] || [], list = T.elite.elements, w = list.map(e => fav.includes(e) ? L.elite.favourWeight : 1);
+      let x = r() * w.reduce((a, b) => a + b, 0), el = list[list.length - 1];
+      for (let i = 0; i < list.length; i++) { x -= w[i]; if (x < 0) { el = list[i]; break; } }
+      const pool = T.eliteIds.filter(i => G[i].element === el); return pool[Math.floor(r() * pool.length)];
+    };
+    const partyAt = st => { const l = (st.party || []).map(id => ((st.roster || []).find(u => u.id === id) || {}).level || 1); return l.length ? Math.round(l.reduce((a, b) => a + b, 0) / l.length) : 1; };
+    // { chance, area } for a fight before it is settled, or null if it can give no tier 11 piece
+    C.eliteChance = (st, encId, optionId, res) => {
+      const E = C.ENCOUNTERS[encId]; if (!E || E.arena || !(res && res.won) || res.draw || partyAt(st) < L.elite.level) return null;
+      if (E.dungeon) { const d = C.DUNGEONS[E.dungeon]; return d && d.plot && E.floor === d.floors.length ? { chance: 1, area: C.areaOf(d.parent) } : null; }
+      const war = /^atk_/.test(encId); if (encId !== 'wander' && !war) return null;
+      const info = C.encounterBuilds(encId, optionId), lead = info && info.objective && info.objective.type === 'leader' ? info.builds[info.objective.leader || 0] : null;
+      const fell = !!(lead && (res.kills || []).some(k => k.victimTeam === 'E' && String(k.victim) === String(lead.id)));
+      const w = st.world.wander || {};
+      return { chance: fell ? L.elite.leaderFell : L.elite.chance, area: C.areaOf(war ? st.world.location : w.to || w.at || st.world.location) };
+    };
+    { const ae1 = C.applyEncounterResult; C.applyEncounterResult = function (st, encId, optionId, res) {
+        const f = C.eliteChance(st, encId, optionId, res), seed = 'elite|' + encId + '|' + st.world.day + '|' + (st.campaign && st.campaign.battles || []).length + '|' + (res && res.turns || 0) + '|' + ((res && res.kills) || []).map(k => k.victim).join(',');
+        const out = ae1.apply(this, arguments); if (!f || !out || !out.ok) return out;
+        const r = rng(seed); if (r() < f.chance) { const id = C.elitePick(f.area, r); st.inventory.items[id] = (st.inventory.items[id] || 0) + 1; out.drops = (out.drops || []).concat(id); }
+        return out; }; }
 
     // ---- drops ----
     const wearsGear = b => b && b.gear && Object.keys(b.gear).length && D.classes[b.primary] && D.classes[b.primary].selectable !== false && !D.classes[b.primary].monster;

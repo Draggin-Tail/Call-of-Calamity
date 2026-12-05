@@ -647,7 +647,7 @@ function advance(){
 function nextTurn(){
   const pet=FOLLOW&&FOLLOW.hp>0?FOLLOW:null;FOLLOW=null;const best=pet||advance();
   if(!best){render();return} // over, or a cast's casting sequence is playing (it calls nextTurn when done)
-  TURN++;CUR=null;active=best;if(best.baseTeam==='P'&&!best.follows){PT++;if(OBJ&&OBJ.type==='hold'&&PT>1&&(PT-1)%NP===0)holdTick();if(HZ&&PT>1&&(PT-1)%NP===0){hzRound();checkEnd()}}
+  TURN++;best.nTurn=(best.nTurn||0)+1;CUR=null;active=best;if(best.baseTeam==='P'&&!best.follows){PT++;if(OBJ&&OBJ.type==='hold'&&PT>1&&(PT-1)%NP===0)holdTick();if(HZ&&PT>1&&(PT-1)%NP===0){hzRound();checkEnd()}}
   active.team=active.baseTeam;active.guard=false;active.hasMovedThisTurn=false;active.movedAny=false;active.tf={};active.riposte=null;for(const k in CR.statuses)if(CR.statuses[k].clearsAtTurnStart)active.st[k]=0;LO.stanceTurnStart(active);active.usedAb=new Set();active.armed=[];active.pulled=null;spent=0;bonus=active.charge*CR.charge.bonusPointsPerCharge+(active.apBonus||0);mode=null;menu=null;inspect='';FOCUS=null;
   active.killRefunded=false;active.freeStep=false;active.blinked=false;LO.fieldTick(wilds,active);LO.wildSpread(wilds,active,nbrs);LO.fieldTick(walls,active);LO.fieldTick(banners,active);LO.fieldTick(oils,active);LO.fieldTick(totems,active);LO.fieldTick(holyGround,active);LO.fieldTick(wells,active);LO.fieldTick(rifts,active);LO.corpseTick(corpses,ROUND());syncField();
   if(active.st.charm>0)active.team=active.baseTeam==='P'?'E':'P'; // charmed: fights for the other team during its own turn
@@ -1252,6 +1252,7 @@ function resolveAct(u,a,t,tile,over0){
     if(A.stunIfFlank&&FLK&&p>0&&!dodge&&h.hp>0&&!h.totem)applyFx(h,{stun:1}); // Cheap Shot
     {const bf=LO.breakerFx(u,A);if(bf&&p>0&&!dodge&&h.hp>0&&!h.totem)applyFx(h,bf)} // Breaker Stance
     if(rider&&p>0&&!dodge&&h.hp>0&&!h.totem){elemStrike(u,h,rider.power,rider.element,rider.kind);if(h.hp>0)applyFx(h,rider.fx,{discharge:CR.statuses.static.discharge.k*rider.ma})} // Enchanter: the weapon's element rides on every hit
+    {const W=LO.weaponRider(u,A);if(W&&p>0&&!dodge&&h.hp>0&&!h.totem){elemStrike(u,h,W.power,W.element,'weapon_'+W.element);const sf=h.hp>0&&LO.signatureFx(u,h,W.element,TURN);if(sf)applyFx(h,sf)}} // tier 11 weapons
     if(A.consumeStatus&&h.st[A.consumeStatus]>0){h.st[A.consumeStatus]=0;say(`${h.n}'s ${CR.statuses[A.consumeStatus].label} is consumed`)} // Smite Evil consumes Judged
     if(h.hp>0)for(const k of hadVs)applyFx(h,A.fxVsStatus[k]); // Consecrate pins Judged foes
     const landedHit=p>0&&!dodge;

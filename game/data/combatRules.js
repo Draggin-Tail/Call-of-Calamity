@@ -161,6 +161,12 @@ window.GAME_DATA.combatRules = {
   movement: { passThroughAllies: true, enemiesBlock: true, endOnOccupiedTile: false,
               standardMoveOncePerTurn: true },   // Move command only; dash abilities (k:'move') ignore this
 
+  // Tier 11 weapons: the signature status of each element. turns (stacks for Chill and Static); k = damage per tick as a share of the attacker's main stat;
+  // every = at most once in that many of the target's own turns.
+  weaponElements: {
+    fire: { status: 'burn', turns: 2, k: 0.25 }, cold: { status: 'chill', turns: 1 }, electric: { status: 'static', turns: 1 }, poison: { status: 'poison', turns: 3, k: 0.2 },
+    nature: { status: 'root', turns: 1, every: 3 }, arcane: { status: 'madness', turns: 2 }, holy: { status: 'exalted', turns: 2 }, dark: { status: 'grievous', turns: 2 }
+  },
   statuses: {                              // keys match unit.st in the engine
     shield:  { label: 'Shield',  stacks: 'sum', decrement: null,       desc: 'Shield: absorbs damage before HP.' },
     poison:  { negative: true, label: 'Poison',  payload: '[turns, damage]', tick: 'ownTurnStart', desc: 'Poison: takes damage at the start of each of its turns.' },

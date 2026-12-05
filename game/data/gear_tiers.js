@@ -1,4 +1,4 @@
-/* Gear tiers (design/gear_tiers_11.md). Ten tiers generated from the tier 1 items in gear.js, no random affixes (the elemental eleventh tier is not built).
+/* Gear tiers (design/gear_tiers_11.md). Ten tiers generated from the tier 1 items in gear.js, no random affixes, and an elemental eleventh tier.
    - Tier 1 is gear.js. Tiers 2 to 10 get the id t<N>_<base> (t2_iron_sword).
    - Weapons are named by weapon type (a ladder of ten names each), armour and off hands by material, accessories by grade.
    - Flat Physical and Magic bonuses and armour and shield HP are the tier 1 value x the gear factor, 1 + (level - 1) / 7 at the tier's first level (x1 to x7.29).
@@ -8,6 +8,9 @@
    - Accessories do not follow the ladder: grades at tiers 1, 4, 7 and 10 (Fine, Greater, Grand). Flat Physical, Magic and HP follow the gear factor,
      percentages x1.25 / 1.5 / 1.75, mana the mana pool curve. Faction tokens are not tiered.
    - GAME_DATA.gearTiers: bands, max, tierForLevel, tierItem(id, tier), baseOf(id), pureAt(id, tier), migrate(save), shopCap. GAME_LOADOUT.tierOf(id).
+   - Tier 11 (T.elite) is level 50, one item per base and element (t11_<element>_<base>; a wand or staff only in its own element: t11_wand_cold).
+     Weapons add elemental damage (20% of their bonus) and the element's signature status; armour and off hands resist it. Accessories have none.
+     T.max stays 10: shops, enemy gear and rewards never reach tier 11. It is only found (data/loot.js).
    - Campaign hooks (shop stock by party level and settlement, road traders, reward items) are at the bottom and wait for GAME_CAMPAIGN.
    Numbers are a first pass: tune in T below. */
 (function () {
@@ -15,6 +18,20 @@
   const list = s => s.split(', ');
   const T = D.gearTiers = {
     max: 10,
+    elite: { tier: 11, level: 50, price: 8, armorGain: 6, elemShare: 0.2, resist: { Body: 25, Head: 15, OffHand: 15 },
+      mana: { mystic_robe: 8, silk_hood: 4, chain_hauberk: 4, chain_coif: 2, spellbook: 8, tome_focus: 16, holy_relic: 4, battle_codex: 8, totem: 4 },
+      elements: ['fire', 'cold', 'electric', 'holy', 'dark', 'poison', 'nature', 'arcane'],
+      wood: ['longbow', 'runebow', 'crossbow', 'hand_crossbow', 'lute', 'warstaff'],       // weapons named in wood (with wands and staffs); wraps are cloth, the rest metal
+      materials: {
+        fire:     { metal: 'Incarnadine', leather: 'Emberhide',       cloth: 'Blazebraid',      wood: 'Emberwood' },
+        cold:     { metal: 'Cobalt',      leather: 'Rimehide',        cloth: 'Frostweave',      wood: 'Frostbark' },
+        electric: { metal: 'Ohmium',      leather: 'Voltaic Leather', cloth: 'Charged Cloth',   wood: 'Stormheart Wood' },
+        holy:     { metal: 'Beryllium',   leather: 'Hallowed Hide',   cloth: 'Celestial Cloth', wood: 'Cloudgrove' },
+        dark:     { metal: 'Ebonite',     leather: 'Darkhide',        cloth: 'Ebonweave',       wood: 'Ebonwood' },
+        poison:   { metal: 'Blightsteel', leather: 'Tainted Leather', cloth: 'Baneweave',       wood: 'Swampash' },
+        nature:   { metal: 'Fey Steel',   leather: 'Thicket Hide',    cloth: 'Vineweave',       wood: 'Entwood' },
+        arcane:   { metal: 'Xenium',      leather: 'Mystic Leather',  cloth: 'Aethersilk',      wood: 'Seerwood' }
+      } },
     materials: {
       metal:   list('Bronze, Iron, Steel, Silver, Palladium, Orichalcum, Viridium, Mithril, Adamantine, Starmetal'),
       leather: list('Rawhide, Leather, Fine Leather, Thick Leather, Rugged Leather, Savage Leather, Exotic Leather, Primeval Leather, Abyssal Leather, Dragonscale'),
@@ -96,8 +113,9 @@
   // Weapons' and off hands' flat Physical and Magic bonuses, and HP on armour and shields, grow with the gear curve at the tier's first level.
   // It is steeper than the level curve of the units (user, 2026-12-05: x8 for gear only).
   const clampTier = t => Math.max(1, Math.min(T.max, t));
-  T.factor = t => 1 + (T.bands[clampTier(t) - 1] - 1) / D.combatRules.level.gearSpan;
-  const poolFactor = t => 1 + (T.bands[t - 1] - 1) / D.combatRules.level.manaSpan;
+  const levelOf = t => t === T.elite.tier ? T.elite.level : T.bands[clampTier(t) - 1];
+  T.factor = t => 1 + (levelOf(t) - 1) / D.combatRules.level.gearSpan;
+  const poolFactor = t => 1 + (levelOf(t) - 1) / D.combatRules.level.manaSpan;
   const exact = n => Math.round(n * 1000) / 1000;
   const grow = (it, b, f) => ['paBonus', 'maBonus'].forEach(x => { if (b[x]) it[x] = exact(b[x] * f); });
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -121,10 +139,10 @@
         it.flavour = T.hybrid[ladderKey(id)][t];
       }
     } else if (T.armor[id] || T.off[id]) {
-      const R = T.armor[id] || T.off[id], g = T.armorGain[k];
+      const R = T.armor[id] || T.off[id], top = t === T.elite.tier, g = top ? T.elite.armorGain : T.armorGain[k];
       if (R.main) { const other = R.main === 'armor' ? 'res' : 'armor'; add(it, R.main, g); if (T.armor[id]) add(it, other, Math.floor(g / 2)); }
       if (R.hp) sm(it, 'hp', Math.round(R.hp * T.factor(t)));
-      if (R.mana) sm(it, 'mana', R.mana[k]);
+      if (R.mana) sm(it, 'mana', top ? T.elite.mana[id] : R.mana[k]);
       if (T.off[id]) grow(it, b, T.factor(t));
     } else if (isAcc(b) && t > 1) {
       const m = T.gradeMult[t], r = v => Math.round(v * m);
@@ -176,6 +194,22 @@
     if (it.maBonus) d = d.replace(/\+[\d.]+ Magic/, '+' + (Math.round(it.maBonus * 10) / 10) + ' Magic');
     if (it.armor) d = d.replace(/\+\d+% armor/, '+' + it.armor + '% armor'); if (it.res) d = d.replace(/\+\d+% Resist/, '+' + it.res + '% Resist');
     for (const e in it.elemRes || {}) d = d.replace(/\+\d+% (\w+) Resist/, '+' + it.elemRes[e] + '% $1 Resist'); it.desc = d; });
+
+  // ---- tier 11: the elemental pieces, found only ----
+  const E = T.elite, matOf = id => { const m = material(id); if (m) return m[0]; return elemental(id) || E.wood.includes(id) ? 'wood' : 'metal'; };
+  const WAND_ELEMENT = { storm: 'electric', shadow: 'dark' };
+  T.eliteIds = [];
+  baseIds.forEach(id => { if (!made[id] || isAcc(G[id])) return; const b = G[id], own = elemental(id);
+    (own ? [WAND_ELEMENT[own[2]] || own[2]] : E.elements).forEach(el => {
+      const it = scaled(id, E.tier, true), word = E.materials[el][matOf(id)], m = material(id);
+      it.element = el; it.price = Math.round(b.price * E.price / 5) * 5;
+      it.name = word + ' ' + (m ? m[1] : T.ladders[own ? own[1] : id][T.max - 1]);
+      if (it.weapon) it.weapon.elem = { element: el, power: exact(E.elemShare * Math.max(it.paBonus || 0, it.maBonus || 0)) };
+      else { it.elemRes = Object.assign({}, it.elemRes); add(it.elemRes, el, E.resist[it.slot]); }
+      it.desc = describe(it);
+      const key = own ? 't11_' + id : 't11_' + el + '_' + id; G[key] = it; T.eliteIds.push(key);
+    });
+  });
 
   // every tiered weapon needs its Attack ability (loadout.js registered only the tier 1 weapons when it loaded)
   if (window.GAME_LOADOUT && window.GAME_LOADOUT.registerAttacks) window.GAME_LOADOUT.registerAttacks();
