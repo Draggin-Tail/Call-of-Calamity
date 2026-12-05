@@ -40,7 +40,7 @@
     const step = (c, d, n) => ({ q: c.q + DIRS[d][0] * n, r: c.r + DIRS[d][1] * n });
     const addC = c => { const o = fromCube(c.q, c.r); add(o.x, o.y); };
     if (shape === 'splash' || shape === 'ring') {
-      const R = A.radius || 1;
+      const R = A.radius === 0 ? 0 : A.radius || 1;
       for (let dq = -R; dq <= R; dq++) for (let dr = -R; dr <= R; dr++) {
         const c = { q: cc.q + dq, r: cc.r + dr };
         const d = cdist(c, cc);

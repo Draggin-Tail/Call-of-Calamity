@@ -218,14 +218,36 @@
       return pctText(list) + (/^ HP\b/.test(str.slice(off + m.length)) ? ' as' : '');
     });
   };
+  // ---- what the holder changes about a skill's shape: weapon range (wr), the nocked arrow and Aim ----
+  L.shooter = w => !!w && ['bow', 'crossbow', 'handxbow'].includes(w.family);
+  const shapeOf = (u, src) => {
+    const w = u.wpn; if (!w || !src) return null;
+    const wr = src.wr && w.family !== 'natural' ? w.r || 1 : 0;                                     // creatures keep the skill's own range
+    const arrow = u.arrow && (src.arrows || (src.isAttack && L.shooter(w))) && L.shooter(w) ? u.arrow : null;
+    const aim = u.aim > 0 && w.ranged && L.weaponSkill(src) ? u.aim : 0;
+    return wr || arrow || aim ? { wr, arrow, aim, key: wr + ':' + (arrow || '') + ':' + aim } : null;
+  };
+  const shape = (u, r, sh) => {
+    const R = G().combatRules;
+    if (sh.wr) r.r = sh.wr;
+    if (sh.arrow) { const D = R.arrows[sh.arrow];
+      if (D.bleed || D.fx) r.fx = Object.assign({}, r.fx, D.fx, D.bleed ? { bleed: [D.bleed[0], Math.max(1, Math.round(D.bleed[1] * (u.pa || 0)))] } : null);
+      if (D.stagger) r.stagger = (r.stagger || 0) + D.stagger;
+      if (D.power) r.parts = r.parts.map(p => Object.assign({}, p, { k: p.k * D.power }));
+      if (D.range && (r.r || 1) > 1) r.r = Math.max(2, r.r + D.range);
+    }
+    if (sh.aim) r.r += sh.aim * R.aim.range;
+    if (r.lineRange) r.len = r.r;
+  };
   L.resolve = function (u, A) {
     if (!A || !u) return A;
     const src = source.get(A) || A;                       // an already resolved copy is resolved again from the data
     let has = coefAbility.get(src); if (has === undefined) { has = hasCoef(src) || !!src.descT; coefAbility.set(src, has); }
-    if (!has) return src;
-    const pa = Math.max(0, u.pa || 0), ma = Math.max(0, u.ma || 0), stat = L.statOf(src) === 'magic' ? ma : pa, key = pa + '/' + ma + '/' + (u.armor || 0) + '/' + JSON.stringify(u.coefs || (u.mods && u.mods.coefs) || 0);
+    const sh = shapeOf(u, src);
+    if (!has && !sh) return src;
+    const pa = Math.max(0, u.pa || 0), ma = Math.max(0, u.ma || 0), stat = L.statOf(src) === 'magic' ? ma : pa, key = pa + '/' + ma + '/' + (u.armor || 0) + '/' + JSON.stringify(u.coefs || (u.mods && u.mods.coefs) || 0) + (sh ? '/' + sh.key : '');
     let m = resolved.get(src); if (!m) resolved.set(src, m = new Map());
-    let r = m.get(key); if (!r) { r = fill(src, stat); source.set(r, src); m.set(key, r); if (src.descT) r.desc = describe(u, r); }
+    let r = m.get(key); if (!r) { r = fill(src, stat); if (sh) shape(u, r, sh); source.set(r, src); m.set(key, r); if (src.descT) r.desc = describe(u, r); }
     return r;
   };
   // Numbers that are not a skill's (gear, passives, statuses) follow the holder's higher stat once it passes a typical level-1 unit's (refStat).
@@ -289,6 +311,10 @@
       out.parts = partRows(u, A); if (pb) out.parts.push(['gear and passives', pb]);
       out.total = Math.max(1, Math.round(base + pb));
       if (A.flank) out.notes.push('Flanking x' + R.damage.flankMultiplier + ', from stealth x' + R.damage.ambushMultiplier);
+      if (A.shots) out.notes.push(A.shots + ' shots, each for this much');
+      if (A.rimShare) out.notes.push(Math.round(out.total * A.rimShare) + ' on the hexes beside the target');
+      if (A.quarryMult) out.notes.push('x' + A.quarryMult + ' against your Quarry');
+      if (A.spendAim) out.notes.push('x' + (1 + (u.aim || 0) * A.spendAim.per) + ' from Aim: +' + Math.round(A.spendAim.per * 100) + '% a stack, all spent');
       if (A.echo && A.echo.p) out.notes.push('+' + A.echo.p + ' if you used another skill this turn');
       if (A.bloodied && A.bloodied.p) out.notes.push('+' + A.bloodied.p + ' while Bloodied');
       for (const k in A.bonusVsStatus || {}) out.notes.push('+' + A.bonusVsStatus[k] + ' against ' + ((R.statuses[k] || {}).label || k));
@@ -413,8 +439,19 @@
     if (L.usesWeapon(A)) { c += (att.wpn.crit || 0) + (flanked ? (att.wpn.critFlank || 0) : 0); }
     else c += R.baseSpellCrit;
     const S = SSR(); if (att.st) for (const k in S) if (S[k].critDelta && att.st[k] > 0) c += S[k].critDelta;   // Blind
+    if (att.aim > 0 && L.weaponSkill(A)) c += att.aim * G().combatRules.aim.crit;
+    if (L.focused(att, A)) return 100;                                                                          // Focus ignores the cap
     return Math.max(0, Math.min(R.critCap, c));
   };
+  // Focus: the next shot (a Weapon hit with a ranged weapon) is a sure crit, and that crit uses it up.
+  L.focused = (u, A) => !!(u && u.st && u.st.focus > 0 && u.wpn && u.wpn.ranged && L.usesWeapon(A));
+  // Aim (Marksman): gained by Steady Aim, lost on a Move or a dash. The third stack grants Focus.
+  L.aimGain = u => { const R = G().combatRules.aim, was = u.aim || 0; u.aim = Math.min(R.max, was + 1); if (u.aim === R.max && was < R.max) { u.st.focus = Math.max(u.st.focus || 0, R.focusTurns); return true; } return false; };
+  L.aimMult = (u, A) => A && A.spendAim && u ? 1 + (u.aim || 0) * A.spendAim.per : 1;
+  // Quarry (Tracker): the hunter's statuses on its Quarry last a turn longer.
+  L.quarryStretch = (src, t, k, v) => { if (!src || !t || src.quarry !== t || !(t.st.quarry > 0) || k === 'quarry') return v; const D = SSR()[k] || {}; if (Array.isArray(v)) return k === 'regen' ? v : [v[0] + 1, v[1]]; return D.negative && typeof v === 'number' ? v + 1 : v; };
+  // A splash may hit its centre harder than the hexes beside it (Volley).
+  L.areaShare = (A, f, ctr) => A && A.rimShare && ctr && !(f.x === ctr.x && f.y === ctr.y) ? A.rimShare : 1;
   // Multiplier of a critical hit; Feral raises it (and is spent by that crit).
   L.critMult = u => { let m = LR().critMultiplier; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].critMultiplier && u.st[k] > 0) m = Math.max(m, S[k].critMultiplier); return m; };
   L.spendCritStatus = u => { const S = SSR(); if (u && u.st) for (const k in S) if (S[k].critMultiplier) u.st[k] = 0; };
@@ -436,7 +473,7 @@
   L.weaponBlocked = (u, A) => {
     const w = u && u.wpn; if (!A || !w) return '';
     if (A.needs && A.needs.includes('melee') && !L.meleeWeapon(w)) return 'Needs a melee weapon.';
-    if (A.needs && !A.needs.includes('melee') && w.family !== 'natural' && !A.needs.some(n => n === 'shield' ? u.shield : w.family === n)) return 'Needs ' + A.needs.map(n => NEED_WORD[n] || 'a ' + n).join(' or ') + '.';
+    if (A.needs && !A.needs.includes('melee') && w.family !== 'natural' && !A.needs.some(n => n === 'shield' ? u.shield : w.family === n)) return 'Needs ' + (A.needsSay || A.needs.map(n => NEED_WORD[n] || 'a ' + n).join(' or ')) + '.';
     if (L.weaponSkill(A) && !L.isSpell(A) && (A.tags || []).includes('ranged') && !A.wn && !w.ranged) return 'Needs a ranged weapon.';
     return '';
   };
@@ -471,6 +508,22 @@
   // Pincer: an ally of the attacker stands on the far side of the target.
   L.pincered = (u, t, units) => { if (!t) return false; const f = L.farSide(u, t); return units.some(a => a !== u && a.hp > 0 && a.team === u.team && a.x === f.x && a.y === f.y); };
   L.farSide = (att, tgt) => { const SH = window.GAME_SHAPES, d = SH.DIRS[SH.dirIndex(att, tgt)], c = SH.toCube(tgt.x, tgt.y); return SH.fromCube(c.q + d[0], c.r + d[1]); };
+
+  // ---- Tracker's traps ----
+  // The chain a sprung trap sets off: every other chain trap of its side within reach, and so on outwards, nearest first.
+  L.trapChain = (first, traps, abOf, dist) => {
+    const reach = G().combatRules.trapChain.reach, out = [first], seen = new Set(out);
+    for (let i = 0; i < out.length; i++) traps.filter(r => !seen.has(r) && r.team === first.team && abOf(r).chain && dist(r, out[i]) <= reach).sort((a, b) => dist(a, out[i]) - dist(b, out[i])).forEach(r => { seen.add(r); out.push(r); });
+    return out;
+  };
+  // Damage multiplier of the n-th trap in a chain (0 first); `boost` is what the trap before it added (Explosive Trap).
+  L.chainMult = (n, boost) => 1 + n * G().combatRules.trapChain.link + (boost || 0);
+  // Over the cap, the oldest chain trap of a caster gives way.
+  L.trapTrim = (traps, owner, abOf) => { const max = G().combatRules.trapChain.max, mine = traps.filter(r => r.owner === owner && abOf(r).chain); for (const r of mine.slice(0, Math.max(0, mine.length - max))) traps.splice(traps.indexOf(r), 1); };
+  // Lay oil (it never stacks on a hex), and the Fire damage a flare does to a unit standing in it.
+  L.oilLay = (oils, tiles, owner, A) => { for (const [x, y] of tiles) { for (let i = oils.length - 1; i >= 0; i--) if (oils[i].x === x && oils[i].y === y) oils.splice(i, 1); oils.push({ x, y, team: owner.team, owner, turns: A.oil.turns, flare: A.oil.flare }); } };
+  L.oilUnder = (oils, f) => oils.find(o => o.x === f.x && o.y === f.y && o.team !== f.team) || null;
+  L.flareDmg = (o, f) => L.applyPct(o.flare * (o.owner.quarry === f && f.st.quarry > 0 ? 2 : 1), L.partPct(null, f, { stat: 'magic', element: 'fire' }));
 
   // ---- levels ----
   L.levelMods = level => { const R = G().combatRules.level, lv = Math.max(1, Math.min(R.cap, Math.floor(+level || 1))); return { level: lv, factor: 1 + (lv - 1) / R.factorSpan, mana: 1 + (lv - 1) / R.manaSpan }; };

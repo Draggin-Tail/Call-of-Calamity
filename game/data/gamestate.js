@@ -163,7 +163,9 @@
       if (u.sex !== 'm' && u.sex !== 'f') u.sex = S.sexOf(u);                        // saves from before sexes: guessed from the name
       if (u.secondary && (!D.classes[u.secondary] || D.classes[u.secondary].selectable === false || u.secondary === u.primary)) { fixes.push(u.name + ': removed invalid secondary'); u.secondary = null; }
       u.secondary = u.secondary || null;
-      const p0 = Array.isArray(u.passives) ? u.passives : [];
+      const renamed = p => p === 'deadeye' ? 'keen_eye' : p;   // the crit passive made way for the Marksman's Deadeye skill
+      if (Array.isArray(u.passivesKnown)) u.passivesKnown = u.passivesKnown.map(renamed);
+      const p0 = Array.isArray(u.passives) ? u.passives.map(renamed) : [];
       u.passives = p0.filter((p, i) => D.passives[p] && p0.indexOf(p) === i).slice(0, D.combatRules.build.passiveSlots);
       if (u.passives.length !== p0.length) fixes.push(u.name + ': removed invalid passives');
       const g0 = isObj(u.gear) ? u.gear : {};
@@ -181,6 +183,9 @@
       const lr0 = isObj(u.learned) ? u.learned : {}; u.learned = {};
       // Warlord's rework replaced these skills: the JP spent on them comes back to the Warlord pool.
       if (Array.isArray(lr0.warlord)) { const gone = { banner_slam: 90, press_attack: 130, rally_point: 175, decisive_blow: 220, crushing_standard: 225, inspire: 350 }; const back = Array.from(new Set(lr0.warlord)).reduce((n, a) => n + (gone[a] || 0), 0); if (back) { u.jp.warlord = (u.jp.warlord || 0) + back; fixes.push(u.name + ': ' + back + ' Warlord JP returned (the class was reworked)'); } }
+      // The archer family's rework replaced these skills: the JP spent on them comes back to that class's pool.
+      { const GONE = { archer: { shoot: 70, pin_shot: 105, longshot: 175, signal_arrow: 70 }, marksman: { overwatch: 105 }, tracker: { trap: 140, net_cast: 175, tripwire: 280 } };
+        for (const c in GONE) if (Array.isArray(lr0[c])) { const back = Array.from(new Set(lr0[c])).reduce((n, a) => n + (GONE[c][a] || 0), 0); if (back) { u.jp[c] = (u.jp[c] || 0) + back; fixes.push(u.name + ': ' + back + ' ' + D.classes[c].name + ' JP returned (the class was reworked)'); } } }
       for (const c of Object.keys(lr0)) if (D.classes[c] && D.classes[c].selectable !== false && Array.isArray(lr0[c])) u.learned[c] = Array.from(new Set(lr0[c].filter(a => D.classes[c].ab.includes(a))));
       u.passivesKnown = Array.from(new Set([...(Array.isArray(u.passivesKnown) ? u.passivesKnown : []), ...u.passives].filter(p => D.passives[p])));
       u.unlocked = Array.from(new Set([...entryClasses(), ...(Array.isArray(u.unlocked) ? u.unlocked : []).filter(c => D.classes[c] && D.classes[c].selectable !== false), u.primary]));
