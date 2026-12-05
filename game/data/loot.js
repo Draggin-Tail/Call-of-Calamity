@@ -77,11 +77,11 @@
     function pickDrop(info, slain, leaderFell, r) {
       const band = T.tierForLevel(info.rec || 1);
       if (leaderFell && r() < L.drop.leaderAccessory) {
-        const acc = sellable.filter(i => G[i].slot === 'Accessory'); if (acc.length) return T.tierItem(acc[Math.floor(r() * acc.length)], band);
+        const acc = sellable.filter(i => G[i].slot === 'Accessory' && T.reached(i, band)); if (acc.length) return T.tierItem(acc[Math.floor(r() * acc.length)], band);
       }
       const pool = [];
       slain.forEach(b => {
-        const worn = Object.values(b.gear).filter(canDrop); worn.forEach(i => pool.push(i));
+        const worn = Object.values(b.gear).filter(i => canDrop(i) && T.reached(i, band)); worn.forEach(i => pool.push(i));
         const tier = Math.max(1, ...worn.map(i => T.tierOfItem(i)));
         (L.signature[b.primary] || []).forEach(i => { if (canDrop(i)) pool.push(T.tierItem(i, tier)); });
         if (isCaster(b) && b.faction === L.iceFaction && canDrop('staff_cold')) pool.push(T.tierItem('staff_cold', tier));

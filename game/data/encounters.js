@@ -321,7 +321,7 @@
       floors: [FL('The nave', 'necro:Choir Shade', 'acolyte:Penitent Ghost', 'squire:Hollow Monk'), FL('The cantor\'s gallery', 'wizard:Whisper Cantor', 'necro:Choir Shade', 'acolyte:Penitent Ghost'), BOSS('The last hymn', 'cleric:Choirmaster', 'necro:Choir Shade', 'wizard:Whisper Cantor')] },
     silt_wharf_undercroft: { name: 'Silt Wharf Undercroft', parent: 'silt_wharf', pos: [0.5342, 0.5509], tier: 2, rec: 6, respawn: 12, hidden: true, reveal: { auto: true, minLevel: 4 },
       desc: 'A drowned warehouse under the wharf, where cargo is moved that no ledger lists.', why: 'The Syndicate never admits to it, so someone always moves in to take over the trade.',
-      first: { gold: 200, items: { swift_charm: 1 } },
+      first: { gold: 200, items: { traveler_boots: 1 } },
       floors: [FL('The loading dock', 'rogue:Dock Knife', 'archer:Dock Sniper', 'squire:Stevedore'), FL('The sunk cellar', 'marksman:Counting-House Gun', 'rogue:Dock Knife', 'shaman:Fence'), BOSS('The sub-ledger', 'warlord:Wharf Master', 'marksman:Counting-House Gun', 'rogue:Dock Knife')] },
     applecourt_cellars: { name: 'Applecourt Cellars', parent: 'applecourt', pos: [0.5703, 0.2588], tier: 2, rec: 6, respawn: null, hidden: true, reveal: { auto: false },
       desc: 'The manor\'s lord has not been seen in months. The cellars go further than the manor does.', why: 'What lived here is put down for good, if you finish it.',
