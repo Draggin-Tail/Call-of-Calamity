@@ -47,7 +47,8 @@
     storm_elemental: 1.4, drake_whelp: 1.3, basilisk: 1.4, maw_horror: 1.4, elder_drake: 1.9, barrow_king: 1.5,
     spirit_warder: 1.3, dread_wraith: 1.3, skeleton: 1.3, skeleton_archer: 1.3, bone_golem: 1.6 };
   // Named characters with their own board art (2026-12-05): one untinted sheet for both teams, sprites/gai/npc/<id>.png, matched on the name
-  const GAI_NPC = ['voss', 'harrow', 'osric', 'corisande', 'ilvane', 'thorne', 'crane', 'agathe', 'old_standard', 'hask', 'wil', 'brielle', 'harte', 'teodor', 'marsh', 'vell'];
+  const GAI_NPC = ['voss', 'harrow', 'osric', 'corisande', 'ilvane', 'thorne', 'crane', 'agathe', 'old_standard', 'hask', 'wil', 'brielle', 'harte', 'teodor', 'marsh', 'vell',
+    'rook', 'kit', 'nell', 'tobin', 'aldo', 'aldric', 'corley', 'maren', 'tobb', 'wen', 'dov', 'ysolde'];
   function img(u) {
     if (!u || !u.job) return null;
     if (GAI && !u.totem && window.PORT && PORT.npcId) {
