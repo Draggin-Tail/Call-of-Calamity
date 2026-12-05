@@ -640,6 +640,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (A.stunIfFlank && FLK && p > 0 && !dodge && h.hp > 0 && !h.totem) applyFx(h, { stun: 1 });
       { const bf = LD().breakerFx(u, A); if (bf && p > 0 && !dodge && h.hp > 0 && !h.totem) applyFx(h, bf); }   // Breaker Stance
       if (rider && p > 0 && !dodge && h.hp > 0 && !h.totem) { elemStrike(u, h, rider.power, rider.element, rider.kind); if (h.hp > 0) applyFx(h, rider.fx, { discharge: CR.statuses.static.discharge.k * rider.ma }); }   // Enchanter
+      { const W = LD().weaponRider(u, A); if (W && p > 0 && !dodge && h.hp > 0 && !h.totem) { elemStrike(u, h, W.power, W.element, 'weapon_' + W.element); const sf = h.hp > 0 && LD().signatureFx(u, h, W.element, TURN); if (sf) applyFx(h, sf); } }   // tier 11 weapons
       if (A.consumeStatus && h.st[A.consumeStatus] > 0) h.st[A.consumeStatus] = 0;   // Smite Evil consumes Judged
       if (h.hp > 0) for (const k of hadVs) applyFx(h, A.fxVsStatus[k]);   // Consecrate pins Judged foes
       const landedHit = p > 0 && !dodge;
@@ -1235,7 +1236,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   // Starts the next turn. Returns false when the unit died or the battle ended before it could act.
   function beginTurn(best) {
-    TURN++; active = best; if (best.baseTeam === 'P' && !best.follows) PT++;
+    TURN++; best.nTurn = (best.nTurn || 0) + 1; active = best; if (best.baseTeam === 'P' && !best.follows) PT++;
     active.team = active.baseTeam; active.guard = false; active.hasMovedThisTurn = false; active.movedAny = false; active.usedSkill = false; active.riposte = null; for (const k in CR.statuses) if (CR.statuses[k].clearsAtTurnStart) active.st[k] = 0; LD().stanceTurnStart(active); active.tf = {}; active.usedAb = new Set(); active.armed = []; active.pulled = null;
     spent = 0; bonus = active.charge * CR.charge.bonusPointsPerCharge + (active.apBonus || 0);
     active.killRefunded = false; active.freeStep = false; active.blinked = false; LD().fieldTick(wilds, active); LD().wildSpread(wilds, active, nbrs); LD().fieldTick(walls, active); LD().fieldTick(banners, active); LD().fieldTick(oils, active); LD().fieldTick(totems, active); LD().fieldTick(holyGround, active); LD().fieldTick(wells, active); LD().fieldTick(rifts, active); LD().corpseTick(corpses, ROUND()); syncField();

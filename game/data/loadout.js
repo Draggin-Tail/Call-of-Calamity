@@ -69,6 +69,7 @@
     let head = w ? (w.hands === 2 && !/^Two-handed/.test(it.flavour || '') ? 'Two-handed. ' : '') : it.weight ? { heavy: 'Heavy. ', medium: 'Medium. ', light: 'Light. ' }[it.weight] : it.guard ? 'Lets you Guard. ' : '';
     if (it.paBonus) p.push('+' + r1(it.paBonus) + ' Physical'); if (it.maBonus) p.push('+' + r1(it.maBonus) + ' Magic');
     if (w) { if (w.r > 1) p.push('range ' + w.r); if (w.c === 1) p.push('1 AP'); if (w.crit) p.push(w.crit + '% crit'); if (w.critFlank) p.push('+' + w.critFlank + '% crit from flank or stealth'); if (w.ignoreArmor) p.push('ignores ' + w.ignoreArmor + '% of armor'); }
+    if (w && w.elem) p.push('weapon hits add ' + r1(w.elem.power) + ' ' + L.cap(w.elem.element) + ' damage and ' + G().combatRules.statuses[G().combatRules.weaponElements[w.elem.element].status].label);
     if (it.armor) p.push('+' + it.armor + '% armor'); if (it.res) p.push('+' + it.res + '% Resist');
     for (const e in it.elemRes || {}) p.push('+' + it.elemRes[e] + '% ' + L.cap(e) + ' Resist');
     for (const e of it.immune || []) p.push('immune to ' + L.cap(e)); for (const e of it.absorb || []) p.push('absorbs ' + L.cap(e));
@@ -894,6 +895,17 @@
     const E = SSR()[kind].enchant, ma = (u.ench && u.ench.ma) || u.ma || LR().refStat, fx = Object.assign({}, E.fx);
     if (E.burn) fx.burn = [E.burn.turns, Math.max(1, Math.round(E.burn.k * ma))];
     return { kind, element: E.element, power: E.k * ma, ma, fx };
+  };
+  // ---- tier 11 weapons (design/gear_tiers_11.md): what a weapon hit adds, and the element's signature status ----
+  L.weaponRider = (u, A) => (A && A.k === 'dmg' && L.usesWeapon(A) && u.wpn && u.wpn.elem) || null;
+  // The status this hit puts on the target, or null: once per target in an attacker's turn (turn = the battle's turn count), and for some only every few of the target's own turns.
+  L.signatureFx = function (u, t, el, turn) {
+    const S = G().combatRules.weaponElements[el]; t.sig = t.sig || {};
+    if (t.sig[el] && t.sig[el].turn === turn) return null;
+    if (S.every && t.sig[el] && (t.nTurn || 0) - t.sig[el].own < S.every) return null;
+    t.sig[el] = { turn, own: t.nTurn || 0 };
+    const stat = L.mainStat(u) || LR().refStat;
+    return { [S.status]: S.k ? [S.turns, Math.max(1, Math.round(S.k * stat))] : S.turns };
   };
   // Madness: casting a spell hurts the caster by the mana spent, times their level factor.
   L.madness = (u, A, mana) => u && u.st && u.st.madness > 0 && L.isSpell(A) && mana > 0 ? Math.max(1, Math.round(mana * L.levelMods(u.lvl || 1).factor)) : 0;

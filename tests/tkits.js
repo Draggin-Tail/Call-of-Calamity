@@ -14,7 +14,7 @@ let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===u
 await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(2000);
 // A fresh fight on open ground, with the AI switched off so each check moves the units itself. Returns nothing; page globals do the rest.
 await p.evaluate(()=>{window.ai=async()=>{};window.CR=GAME_DATA.combatRules;
-  window.setup=(mine,theirs)=>{Battle.start({playerBuilds:mine.map(toBuild),enemyBuilds:theirs.map(toBuild),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true});
+  window.setup=(mine,theirs)=>{const mkb=x=>typeof x==='string'?toBuild(x):x;Battle.start({playerBuilds:mine.map(mkb),enemyBuilds:theirs.map(mkb),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true});
     HT.forEach(r=>r.fill(0));ROCKS.length=0;if(VOID.clear)VOID.clear();else VOID.length=0;if(SLOPE.clear)SLOPE.clear();HZ=null;
     units.forEach((u,i)=>{u.x=i;u.y=u.team==='P'?0:H-1;u.hp=u.max=500;u.mana=u.manaMax=99;u.crit=null})};
   window.P=(u,x,y)=>{u.x=x;u.y=y};
@@ -24,6 +24,17 @@ await p.evaluate(()=>{window.ai=async()=>{};window.CR=GAME_DATA.combatRules;
 });
 const run=fn=>p.evaluate(fn);
 
+// Tier 11 weapons (design/gear_tiers_11.md): elemental damage on weapon hits, the signature status once a turn, resistance, and an AI fight.
+const t11=await run(async()=>{const arm=(el)=>{const b=toBuild('warrior');b.gear={MainHand:'t11_'+el+'_iron_sword'};b.level=50;return b};
+  setup([arm('fire')],['warrior','warrior']);const [w,f]=units;P(w,3,3);P(f,4,3);w.crit=0;const h0=f.hp;LOG.length=0;await cast(w,w.attackId,f);
+  const ev=LOG.filter(e=>e.ev==='dmg'&&e.ab==='weapon_fire').length,burn=f.st.burn&&LO.dotTotal(f.st.burn);await cast(w,w.attackId,f);const burn2=f.st.burn&&LO.dotTotal(f.st.burn);
+  const el={};for(const e of GAME_DATA.gearTiers.elite.elements){setup([arm(e)],['warrior']);const [a,t]=units;P(a,3,3);P(t,4,3);await cast(a,a.attackId,t);el[e]=!!t.st[CR.weaponElements[e].status]}
+  return{ev,burn,burn2,el}});
+ok('a tier 11 sword adds fire damage and Burn, once a turn per target',t11.ev===1&&t11.burn>0&&t11.burn2===t11.burn,t11);
+ok('each element lands its status',Object.values(t11.el).every(Boolean),t11.el);
+const t11b=await run(async()=>{const els=GAME_DATA.gearTiers.elite.elements,mk=(c,i)=>{const b=toBuild(c);b.level=50;b.gear={MainHand:'t11_'+els[i]+'_iron_sword',Body:'t11_'+els[(i+3)%8]+'_plate_armor'};return b};
+  Battle.start({playerBuilds:[0,1,2,3].map(i=>mk('warrior',i)),enemyBuilds:[4,5,6,7].map(i=>mk('warrior',i)),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true});return units.every(u=>u.wpn.elem)});
+ok('eight warriors start a fight in tier 11',t11b,t11b);
 let r=await run(async()=>{setup(['bard','warrior'],['warrior','warrior']);const [bd,al,f1,f2]=units;const A=LO.resolve(bd,AB[bd.attackId]);
   P(bd,3,3);P(f1,4,3);P(al,2,3);const v0=bd.verse||0;await cast(bd,bd.attackId,f1);const v1=bd.verse;await cast(bd,'war_drums',null,{x:3,y:3});
   return{stat:A.parts[0].stat,v0,v1,v2:bd.verse,emp:al.st.empowered,rage:al.st.rage,spd:LO.speedMod(al)}});

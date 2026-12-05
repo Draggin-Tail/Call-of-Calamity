@@ -31,4 +31,32 @@ ok('uniques are built on the pure piece', Object.values(D.uniques).every(u => !u
   ok('old tiers 1 to 7 become 1, 2, 4, 5, 6, 8, 10', i.t2_iron_sword === 1 && i.t4_iron_sword === 2 && i.t10_plate_armor === 1 && r.roster[0].gear.MainHand === 't8_iron_sword' && r.roster[0].gear.Body === 't5_chain_hauberk');
   ok('accessory grades, the Swift Charm and the removed 50/50 weapons carry over ' + JSON.stringify(i), i.t7_vigor_ring === 1 && i.swift_charm === 1 && i.claws === 3 && i.t5_spellcleaver === 1 && i.t10_battle_axe === 1 && i.runeblade === 1 && i.oathbreaker === 1);
   const again = S.repair(JSON.parse(JSON.stringify(r))).state; ok('a second load changes nothing', JSON.stringify(again.inventory) === JSON.stringify(r.inventory) && JSON.stringify(again.roster[0].gear) === JSON.stringify(r.roster[0].gear)); }
+// ---- tier 11: the elemental pieces ----
+{ const E = T.elite, ids = T.eliteIds, t11 = (el, b) => G['t11_' + el + '_' + b];
+  ok('tier 11: every weapon, armour and off hand in all eight elements, wands and staffs in their own (' + ids.length + ' items)', ids.length > 150 && Object.keys(G).filter(i => G[i].tier === 1 && !G[i].token && G[i].slot !== 'Accessory').every(b => /^(wand|staff)_/.test(b) ? !!G['t11_' + b] : E.elements.every(e => !!t11(e, b))));
+  ok('tier 11 names are element material plus the tier 10 name', t11('cold', 'iron_sword').name === 'Cobalt Conquest Sword' && t11('cold', 'longbow').name === 'Frostbark Gothic Bow' && G.t11_wand_cold.name === 'Frostbark Lich Wand' && t11('cold', 'chain_hauberk').name === 'Rimehide Jerkin');
+  ok('tier 11 numbers: x8 weapons, armour +6, HP and mana', close(t11('fire', 'iron_sword').paBonus, 32) && close(t11('fire', 'iron_sword').weapon.elem.power, 6.4) && t11('fire', 'plate_armor').armor === 30 && t11('fire', 'plate_armor').statMods.hp === 32 && t11('fire', 'mystic_robe').statMods.mana === 8 && t11('fire', 'tome_focus').statMods.mana === 16);
+  ok('tier 11 armour resists its element', t11('dark', 'plate_armor').elemRes.dark === 25 && t11('dark', 'plate_helm').elemRes.dark === 15 && t11('dark', 'buckler').elemRes.dark === 15 && /Dark Resist/.test(t11('dark', 'buckler').desc));
+  ok('no shop, rarity roll or tierItem reaches tier 11', T.max === 10 && T.tierForLevel(50) === 10 && T.tierItem('iron_sword', 11) === 't10_iron_sword' && Object.values(C.NODES).every(n => !(n.shop || []).some(i => String(i).startsWith('t11_'))));
+  const A = D.abilities, sword = LO.derive('squire', { MainHand: 't11_fire_iron_sword' }, []), u = Object.assign({ lvl: 50 }, sword), atk = LO.resolve(u, A[u.attackId]), rd = LO.weaponRider(u, atk);
+  ok('a weapon hit carries the element', rd && rd.element === 'fire' && close(rd.power, 6.4) && !LO.weaponRider(LO.derive('squire', { MainHand: 't10_iron_sword' }, []), atk));
+  const h = { nTurn: 1 };
+  ok('the signature status lands once per target per turn', LO.signatureFx(u, h, 'fire', 5).burn[0] === 2 && LO.signatureFx(u, h, 'fire', 5) === null && !!LO.signatureFx(u, h, 'fire', 6));
+  const r = { nTurn: 1 }; const a = LO.signatureFx(u, r, 'nature', 1); r.nTurn = 3; const b = LO.signatureFx(u, r, 'nature', 3); r.nTurn = 4; const c = LO.signatureFx(u, r, 'nature', 4);
+  ok('Root only every third turn of the target', !!a && b === null && !!c);
+  ok('all eight signature statuses exist', E.elements.every(e => D.combatRules.statuses[D.combatRules.weaponElements[e].status]));
+}
+// ---- tier 11 finds ----
+{ const st = C.newGame({ race: 'human' }); const lv = n => st.party.forEach(id => { const u = st.roster.find(x => x.id === id); u.level = n; });
+  C.ENCOUNTERS.wander = { name: 'x', map: Object.keys(D.maps)[0], rec: 50, enemyFaction: 'outlaws', enemies: [{ primary: 'squire' }], objective: { type: 'leader', leader: 0 }, reward: {} };
+  st.world.wander = { kind: 'fight', at: st.world.location, to: st.world.location, enc: C.ENCOUNTERS.wander };
+  lv(49); ok('nothing below level 50', C.eliteChance(st, 'wander', undefined, { won: true, kills: [] }) === null);
+  lv(50); const p = C.eliteChance(st, 'wander', undefined, { won: true, kills: [] }), q = C.eliteChance(st, 'wander', undefined, { won: true, kills: [{ victim: 'e1', victimTeam: 'E' }] });
+  ok('road fight 5%, 15% when the leader falls, nothing for a loss', p.chance === 0.05 && q.chance === 0.15 && C.eliteChance(st, 'wander', undefined, { won: false }) === null);
+  const plot = Object.keys(C.DUNGEONS).find(k => C.DUNGEONS[k].plot), n = C.DUNGEONS[plot].floors.length;
+  ok('a plot stronghold boss always gives one', C.eliteChance(st, 'dg_' + plot + '_' + n, undefined, { won: true }).chance === 1 && C.eliteChance(st, 'dg_' + plot + '_1', undefined, { won: true }) === null);
+  let k = 0, n2 = 4000, x = 7; const rnd = () => { x = (x * 48271) % 2147483647; return x / 2147483647; }; const area = 'iceflow';
+  for (let i = 0; i < n2; i++) { const id = C.elitePick(area, rnd); if (['cold', 'electric'].includes(G[id].element)) k++; }
+  ok('the land favours two elements (' + Math.round(100 * k / n2) + '%)', k / n2 > 0.48 && k / n2 < 0.66);
+}
 console.log(fails ? fails + ' FAILED' : 'ALL PASS');

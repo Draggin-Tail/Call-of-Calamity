@@ -1317,7 +1317,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   function slotIcon(id, big) {
     if (!id) return h('span', { class: 'stv-slot empty' });
-    const t = II() ? II().tier(id) : 1, cell = II() && II().cell ? II().cell(id) : null, url = !cell && II() ? II().url(id, 2) : '', s = h('span', { class: 'stv-slot' + (big ? ' big' : ''), style: '--tc:' + (II() ? II().color(t) : '#8a8f96') });
+    const t = II() ? II().tier(id) : 1, cell = II() && II().cell ? II().cell(id) : null, url = !cell && II() ? II().url(id, 2) : '', s = h('span', { class: 'stv-slot' + (big ? ' big' : ''), style: '--tc:' + (II() ? II().color(t, id) : '#8a8f96') });
     if (cell) s.appendChild(h('i', { class: 'ii', style: '--c:' + cell[0] + ';--r:' + cell[1] })); else if (url) s.appendChild(h('img', { alt: '', src: url })); else s.appendChild(h('b', { text: (D.gear[id].name || '?')[0] }));
     s.appendChild(h('em', { text: t ? String(t) : 'U' })); return s;
   }
