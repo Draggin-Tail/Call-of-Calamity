@@ -2,6 +2,7 @@
 // new statuses, Warlord doctrines, banner, Pincer, Command Strike, Overrun, Hold the Line's Zone of Control and the Phalanx Wall.
 // Entry classes (entry_classes_kit.md): Parry, Feral, Blind's crit loss, Triage, the leap, regen length and the stack riders.
 // The archer family: arrows, Aim and Focus, weapon needs, chain traps and oil, and an AI fight between them.
+// The healers: Triage, Blessing, holy ground, Tranquility, Thorn Whip, totems and their echo network, and an AI fight.
 // Drives the real battle engine in the page. Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tkits.js | grep -v ^PASS
 const {chromium}=require('playwright');
 let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===undefined?'':'  ['+JSON.stringify(info)+']'));if(!c)fails++};
@@ -155,6 +156,46 @@ ok('a Tracker keeps three chain traps; the oldest makes way',r.n===3&&!r.first,r
 r=await run(async()=>{setup(['tracker'],['warrior','warrior']);const [u,f]=units;P(u,1,3);P(f,7,3);await cast(u,'oil_trap',null,{x:4,y:3});turn(f);await moveTo(f,4,3);const oiled=oils.length,h=f.hp;CUR={u,a:'x'};applyFx(f,{burn:[1,1]});return{oiled,flare:h-f.hp,left:oils.length}});
 ok('Burn sets the oil underfoot alight',r.oiled>0&&r.flare>0&&r.left===r.oiled-1,r);
 
+// ---- the healers (design/cleric_kit.md, druid_kit.md, shaman_kit.md) ----
+r=await run(async()=>{setup(['cleric','warrior'],['warrior','warrior']);const [cl,al,f]=units;P(cl,3,3);P(al,4,3);P(f,3,4);
+  const P0=LO.base(cl,LO.resolve(cl,AB.radiant_surge));al.max=al.hp=1000;al.hp=500;await cast(cl,'radiant_surge',al);const surge=al.hp-500;
+  al.hp=al.max-1;await cast(cl,'mend',al);const g=holyGround.map(q=>[q.x,q.y]);const g1=holyGround.length;
+  al.hp=500;turn(al);fieldTurn(al);const regen=al.hp-500;
+  return{P0,surge,g,g1,regen}});
+ok('Radiant Surge doubles Triage (+50% at half HP)',r.surge===Math.round(r.P0*1.5),r);
+ok('a wasted heal sanctifies the hex, which restores an ally there',r.g1===1&&r.g[0][0]===4&&r.regen>0,r);
+r=await run(async()=>{setup(['cleric','warrior'],['warrior','warrior']);const [cl,al,f]=units;P(cl,3,3);P(al,4,4);P(f,5,3);cl.mana=50;
+  await cast(cl,'smite',f);const b=cl.bless,ex=f.st.exalted;al.hp=100;P(al,4,3);const h=al.hp;await cast(al,al.attackId,f);const drink=al.hp-h;
+  const m=cl.mana;al.hp=100;await cast(cl,'heal',al);const casting=cl.mana;return{b,ex,drink,free:m-casting,b2:cl.bless}});
+ok('Smite banks a Blessing and lights the target: allies who hit it heal',r.b===1&&r.ex>0&&r.drink>0,r);
+ok('the next heal spends the Blessing instead of mana',r.free===0&&r.b2===0,r);
+r=await run(async()=>{setup(['cleric','warrior'],['warrior','warrior']);const [cl,al,f]=units;P(cl,3,3);P(al,4,3);P(f,7,3);al.st.stun=1;al.st.slow=2;await cast(cl,'mercy',al);
+  const a={stun:al.st.stun,slow:al.st.slow,t:al.st.tranquil};applyFx(al,{root:2,wither:2});
+  await cast(cl,'hallow',null,{x:6,y:3});const n=holyGround.length,h=f.hp;turn(f);await moveTo(f,6,3);return{a,root:al.st.root,wither:al.st.wither,n,burn:h-f.hp}});
+ok('Mercy cleanses two and grants Tranquility against control',!r.a.stun&&!r.a.slow&&r.a.t>0&&!r.root&&r.wither>0,r);
+ok('Hallow covers a hex and its neighbours and burns a foe who walks in',r.n===7&&r.burn>0,r);
+r=await run(async()=>{setup(['druid'],['warrior','warrior']);const [d,f,g]=units;P(d,2,3);P(f,4,3);P(g,6,6);const A=LO.resolve(d,AB.thorn_whip);
+  await cast(d,'thorn_whip',null,{x:3,y:3});const a=500-f.hp;f.hp=500;f.st.spores=0;f.st.root=2;await cast(d,'thorn_whip',null,{x:3,y:3});const b=500-f.hp;
+  await cast(d,'thorns',d);return{a,b,sp:f.st.spores,th:d.st.thorns,rg:!!d.st.regen,el:d.thornsEl}});
+ok('Thorn Whip hits a Rooted foe harder and leaves Spores',r.a>0&&r.b>r.a&&r.sp>0,r);
+ok('Briar Thorns gives Thorns of Nature with regeneration',r.th>0&&r.rg&&r.el==='nature',r);
+r=await run(async()=>{setup(['shaman','warrior','warrior'],['warrior','warrior']);const [sh,a,b2,f,g]=units;P(sh,0,3);P(a,2,3);P(b2,5,3);P(f,7,0);P(g,7,6);
+  await cast(sh,'ward_totem',null,{x:1,y:3});await cast(sh,'flame_totem',null,{x:2,y:4});await cast(sh,'tide_totem',null,{x:3,y:3});
+  const n=totems.length,block=!!at(1,3),walk=reach(a).has('1,3');await cast(sh,'ward_totem',null,{x:4,y:3});const cap={n:totems.length,first:totems.some(t=>t.x===1&&t.y===3)};
+  a.hp=200;b2.hp=200;await cast(sh,'spirit_mend',a);const echo={a:a.hp-200,b:b2.hp-200};
+  a.st.shield=0;turn(a);P(a,4,4);fieldTurn(a);const ward=a.st.shield;a.mana=10;
+  return{n,block,walk,cap,echo,ward,flame:LO.totemMult(totems,a,dist)}});
+ok('totems stand in their hex and nobody walks onto them',r.n===3&&r.block&&!r.walk,r);
+ok('a fourth totem replaces the oldest',r.cap.n===3&&!r.cap.first,r.cap);
+ok('a heal echoes at half strength through linked totems',r.echo.a>0&&Math.abs(r.echo.b-r.echo.a/2)<=1,r);
+ok('Ward Totem shields an ally as its turn starts; Flame Totem adds damage',r.ward>0&&r.flame>1,r);
+r=await run(async()=>{setup(['shaman','warrior'],['warrior','warrior']);const [sh,al,f]=units;P(sh,1,3);P(al,5,3);P(f,3,5);
+  await cast(sh,'tide_totem',null,{x:2,y:3});const t=totems[0],k=KILLS.length;P(f,3,3);const can=(turn(f),targets(f,f.attackId).includes(t));const h=t.hp;
+  await cast(f,f.attackId,t);const hurtT=h-t.hp;t.hp=1;await cast(f,f.attackId,t);const gone=totems.length===0&&KILLS.length===k;
+  P(f,7,6);await cast(sh,'spirit_recall',al);return{can,hurtT,gone,d:dist(sh,al)}});
+ok('a foe can strike a totem and break it, which is no kill',r.can&&r.hurtT>0&&r.gone,r);
+ok('Spirit Recall pulls an ally toward the Shaman',r.d<4,r);
+
 // ---- a whole fight run by the AI, to catch crashes ----
 await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
 await p.evaluate(()=>{const mk=id=>toBuild(id);Battle.start({playerBuilds:['bulwark','warlord','bard','squire','scout'].map(mk),enemyBuilds:['squire','scout','acolyte','apprentice','bulwark'].map(mk),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
@@ -168,6 +209,13 @@ await p.evaluate(()=>{GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRu
 await p.waitForTimeout(25000);
 r=await p.evaluate(()=>({turns:TURN,over,used:[...new Set(LOG.filter(e=>e.ab).map(e=>e.ab))]}));
 ok('an AI fight between the archer kits runs without errors',r.turns>10&&!errs.length,{turns:r.turns,errs:errs.slice(0,3)});
+console.log('AI used: '+r.used.join(' '));
+await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
+await p.evaluate(()=>{const mk=id=>toBuild(id);Battle.start({playerBuilds:['cleric','druid','shaman','warrior','bulwark'].map(mk),enemyBuilds:['shaman','cleric','druid','warrior','archer'].map(mk),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
+await p.evaluate(()=>{GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRules.ai.moveStepMs=0;window.__t=setInterval(()=>{if(!over&&!busy&&active&&!isAI(active)){busy=true;(async()=>{try{for(let n=0;n<6&&!over&&active.hp>0;n++){busy=false;const more=await aiStep(active);busy=true;if(!more)break}}finally{busy=false}if(!over)endTurn()})()}},30)});
+await p.waitForTimeout(25000);
+r=await p.evaluate(()=>({turns:TURN,over,used:[...new Set(LOG.filter(e=>e.ab).map(e=>e.ab))]}));
+ok('an AI fight between the healer kits runs without errors',r.turns>10&&!errs.length,{turns:r.turns,errs:errs.slice(0,3)});
 console.log('AI used: '+r.used.join(' '));
 ok('no page errors',!errs.length,errs.slice(0,3));
 await b.close();console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)})();

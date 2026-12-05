@@ -166,12 +166,12 @@ window.GAME_DATA.classes = {
   cleric: {
     name: 'Cleric', command: 'Devotion', g: 'Cl', role: 'healer', tier: 2, requires: ['acolyte'],
     hp: 31, pa: 4, ma: 12, spd: 8, mv: 3, jump: 1, guard: 1,
-    ab: ['mend', 'heal', 'smite', 'radiant_surge', 'pray', 'holy_nova', 'mercy', 'circle_mending'],
+    ab: ['mend', 'heal', 'radiant_surge', 'smite', 'holy_nova', 'mercy', 'circle_mending', 'hallow'],
     arch: 'caster',
     equip: { weapons: ['mace', 'staff', 'wand'], offhand: ['shield', 'relic', 'book'], armor: ['medium', 'light'] },
     gear: { MainHand: 'iron_mace', OffHand: 'holy_relic', Head: 'silk_hood', Body: 'mystic_robe' },
     selectable: true,
-    signature: 'Devout priest of burst restoration: big single-target heals, extra power on the near-dead, and radiant smites.'
+    signature: 'Devout priest of burst restoration: heals grow on the badly hurt, smites earn free heals, and hallowed ground holds the line.'
   },
   druid: {
     name: 'Druid', command: 'Nature', g: 'Dr', role: 'healer', tier: 2, requires: ['scout', 'acolyte'],
@@ -186,12 +186,12 @@ window.GAME_DATA.classes = {
   shaman: {
     name: 'Shaman', command: 'Spirits', g: 'Sh', role: 'healer', tier: 2, requires: ['acolyte', 'apprentice'],
     hp: 27, pa: 3, ma: 8, spd: 9, mv: 3, jump: 1, guard: 1,
-    ab: ['spirit_mend', 'warding_chant', 'plague', 'totem', 'chain_heal', 'earth_shock', 'spirit_recall', 'ward_breaker'],
+    ab: ['spirit_mend', 'warding_chant', 'ward_totem', 'flame_totem', 'tide_totem', 'chain_heal', 'earth_shock', 'spirit_recall'],
     arch: 'caster',
     equip: { weapons: ['staff', 'mace', 'wand'], offhand: ['relic', 'shield', 'book'], armor: ['light', 'medium'] },
     gear: { MainHand: 'wand_nature', OffHand: 'warding_totem', Head: 'silk_hood', Body: 'mystic_robe' },
     selectable: true,
-    signature: 'Ancestral mystic of shields: wards and totems blanket allies, with chain heals and seismic shocks to back it up.'
+    signature: 'Ancestral mystic of shields: plants a network of totems that wards and heals echo through.'
   },
 
   // ---- TIER 2: CASTERS & SUPPORT (6 abilities each) ----

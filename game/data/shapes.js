@@ -77,7 +77,7 @@
   function neighbours(x, y) { const c = toCube(x, y); return DIRS.map(d => fromCube(c.q + d[0], c.r + d[1])).map(o => [o.x, o.y]); }
 
   // Shapes that are aimed at a tile on the ground (everything except unit-based chain and summons).
-  const isGround = A => !!A.area && A.area !== 'chain' && A.k !== 'summon';
+  const isGround = A => A.k === 'totem' || (!!A.area && A.area !== 'chain' && A.k !== 'summon');
   const NAMES = { splash: 'Burst', ring: 'Ring', line: 'Line', cone: 'Cone', star: 'Star', wall: 'Wall', arc: 'Sweep', all: 'Battlefield', chain: 'Chain' };
 
   window.GAME_SHAPES = { DIRS, toCube, fromCube, dirIndex, footprint, isGround, NAMES };

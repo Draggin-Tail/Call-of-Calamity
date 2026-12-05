@@ -317,6 +317,7 @@
       if (A.spendAim) out.notes.push('x' + (1 + (u.aim || 0) * A.spendAim.per) + ' from Aim: +' + Math.round(A.spendAim.per * 100) + '% a stack, all spent');
       if (A.echo && A.echo.p) out.notes.push('+' + A.echo.p + ' if you used another skill this turn');
       if (A.bloodied && A.bloodied.p) out.notes.push('+' + A.bloodied.p + ' while Bloodied');
+      if (A.multIfAny) out.notes.push('x' + A.multIfAny.m + ' on a ' + A.multIfAny.keys.map(k => (R.statuses[k] || {}).label || k).join(' or ') + ' target');
       for (const k in A.bonusVsStatus || {}) out.notes.push('+' + A.bonusVsStatus[k] + ' against ' + ((R.statuses[k] || {}).label || k));
       if (A.bonusPerNegative) out.notes.push('+' + A.bonusPerNegative + ' per negative status on the target');
       if (A.heightBonus) out.notes.push('+' + A.heightBonus + ' per level of height advantage');
@@ -339,6 +340,8 @@
       out.kind = 'heal'; out.parts = partRows(u, A);
       out.total = Math.round(base);
       if (A.lowHpBonus) out.notes.push('+' + A.lowHpBonus.p + ' on a target below ' + Math.round(A.lowHpBonus.pct * 100) + '% HP');
+      if (A.echoNet) out.notes.push('Echoes at ' + Math.round(A.echoNet * 100) + '% to one ally at each linked totem');
+      if (A.sanctify) out.notes.push('Overflow sanctifies the hex for ' + A.sanctify + ' turns');
       if (A.triage) out.notes.push('+' + Math.round(A.triage.per * 100) + '% per ' + Math.round(A.triage.every * 100) + '% of HP the target is missing, up to +' + Math.round(A.triage.cap * 100) + '%');
       if (A.consumeShield) out.notes.push('Spends up to ' + A.consumeShield + ' of your shield to heal that much more');
       if (A.area) out.notes.push('Each ally in the area is healed');
@@ -466,7 +469,48 @@
   L.collisionDmg = t => Math.max(1, Math.round(((t && t.max) || LR().refHp) * G().combatRules.forced.collisionPct / 100));
 
   // ---- mana ----
-  L.manaCost = A => (!A || A.isAttack) ? 0 : (A.m !== undefined ? A.m : (A.c || 0) * LR().mana.costPerAP);
+  L.manaCost = (A, u) => (!A || A.isAttack || (u && u.bless > 0 && A.k === 'heal')) ? 0 : (A.m !== undefined ? A.m : (A.c || 0) * LR().mana.costPerAP);
+  // Cleric: Smite and Holy Nova bank a Blessing; the next heal spends one instead of mana. Call once per cast, after paying.
+  L.blessingStep = (u, A) => {
+    if (A.k === 'heal' && u.bless > 0 && L.manaCost(A) > 0) u.bless--;
+    if (A.blessing) u.bless = Math.min(G().combatRules.blessing.max, (u.bless || 0) + A.blessing);
+  };
+  // Cleric: sanctified ground. One cast makes one patch (several hexes); a caster keeps combatRules.holyGround.patches of them.
+  L.sanctify = (ground, owner, tiles, A, turns, patch) => {
+    const H = A.holy || {};
+    for (const [x, y] of tiles) {
+      for (let i = ground.length - 1; i >= 0; i--) if (ground[i].owner === owner && ground[i].x === x && ground[i].y === y) ground.splice(i, 1);
+      ground.push({ x, y, team: owner.baseTeam, owner, turns, patch, regen: H.regen || 1, dmg: H.dmg || 1 });
+    }
+    const mine = [...new Set(ground.filter(g => g.owner === owner).map(g => g.patch))];
+    while (mine.length > G().combatRules.holyGround.patches) { const old = mine.shift(); for (let i = ground.length - 1; i >= 0; i--) if (ground[i].owner === owner && ground[i].patch === old) ground.splice(i, 1); }
+  };
+  // The strongest patch under a unit: ally = true for its owner's side, false for the other.
+  L.groundUnder = (ground, u, ally) => ground.filter(g => g.x === u.x && g.y === u.y && (g.team === u.team) === ally).sort((a, b) => ally ? b.regen - a.regen : b.dmg - a.dmg)[0] || null;
+  L.totemName = k => ({ ward: 'Ward Totem', flame: 'Flame Totem', tide: 'Tide Totem' })[k];
+  L.holyDmg = (g, f) => Math.max(1, Math.round(L.applyPct(g.dmg, L.mitigationPct(g.owner, f, { k: 'dmg', parts: [{ stat: 'magic', k: 1, element: 'holy' }] }))));
+  // Shaman totems. Auras of one kind do not stack.
+  const inAura = (t, u, dist) => dist(t, u) <= G().combatRules.totems.radius;
+  L.totemAura = (totems, u, kind, ally, dist) => totems.filter(t => t.hp > 0 && t.totem === kind && (t.baseTeam === u.team) === ally && inAura(t, u, dist)).sort((a, b) => (b.pulse || 0) - (a.pulse || 0))[0] || null;
+  L.totemMult = (totems, u, dist) => u && totems.length && L.totemAura(totems, u, 'flame', true, dist) ? 1 + G().combatRules.totems.flameDmg : 1;
+  // A new totem beyond the cap removes the caster's oldest.
+  L.totemTrim = (totems, owner) => { const mine = totems.filter(t => t.owner === owner); while (mine.length > G().combatRules.totems.max) { const t = mine.shift(); t.hp = 0; totems.splice(totems.indexOf(t), 1); } };
+  // The totem network: the caster's totems joined by links to any totem whose aura holds the target.
+  L.totemNet = (totems, owner, target, dist) => {
+    const R = G().combatRules.totems, mine = totems.filter(t => t.owner === owner && t.hp > 0), start = mine.filter(t => inAura(t, target, dist)), net = start.slice();
+    for (let i = 0; i < net.length; i++) for (const t of mine) if (!net.includes(t) && dist(t, net[i]) <= R.link) net.push(t);
+    return { start: start[0] || null, linked: start.length ? net.filter(t => t !== start[0]) : [] };
+  };
+  // Who an echoed heal or ward reaches: one ally per linked totem, the neediest (heal) or least shielded (ward). Nobody twice, never the first target.
+  L.echoTargets = (totems, owner, target, allies, dist, ward) => {
+    const out = [];
+    for (const t of L.totemNet(totems, owner, target, dist).linked) {
+      const best = allies.filter(f => f !== target && !out.includes(f) && f.hp > 0 && inAura(t, f, dist) && (ward || f.hp < f.max))
+        .sort((a, b) => ward ? (a.st.shield || 0) - (b.st.shield || 0) : (b.max - b.hp) - (a.max - a.hp))[0];
+      if (best) out.push(best);
+    }
+    return out;
+  };
   // Why the unit's equipment does not allow this skill, or '' when it does. A skill's  needs: [families or 'shield']  is met by any one of them
   // (bare hands count as 'fist'; creatures with natural weapons are exempt). Ranged weapon skills also need a ranged weapon (wn: 1 exempts).
   const NEED_WORD = { fist: 'fist weapons or bare hands', shield: 'a shield', bow: 'a bow', crossbow: 'a crossbow' };

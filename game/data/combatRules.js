@@ -21,6 +21,9 @@ window.GAME_DATA.combatRules = {
   ledger: { maxHpPct: 45 },                 // Paladin: Martyr's Ledger, damage intercepted for allies, spent by Lay on Hands
   metamagic: { twinFraction: 0.4, chainFraction: 0.6, chainRange: 3, splashFraction: 0.6, splashRadius: 1 },   // Wizard: Twin's second cast (full status), Twin Lightning chain, Widen splash on single-target spells
   aim: { max: 3, range: 1, crit: 10, focusTurns: 2 },   // Marksman: stacks from Steady Aim only, lost on a Move or a dash
+  totems: { max: 3, radius: 2, link: 3, turns: 4, flameDmg: 0.15, tideMana: 3, shieldStacks: 2 },   // Shaman
+  holyGround: { patches: 2 },                            // Cleric: sanctified ground, kept per caster
+  blessing: { max: 2 },                                  // Cleric: each Smite or Holy Nova banks one; a heal spends it instead of mana
   trapChain: { max: 3, reach: 3, link: 0.2 },            // Tracker: chain traps set each other off, each link hitting harder
   arrows: {                                              // Archer's Quiver: the nocked arrow rides on shots with a bow or crossbow
     barbed:    { label: 'Barbed', bleed: [3, 0.1667] },                 // turns, share of Physical a turn
@@ -219,6 +222,8 @@ window.GAME_DATA.combatRules = {
     orders:    { label: 'Orders', apDelta: 1, decrement: 'ownTurnEnd', desc: 'Orders: 1 extra action point on its next turn.' },
     warded:    { label: 'Warded', resBonus: 30, decrement: 'ownTurnEnd', desc: 'Warded: +30% Resist.' },
     evasion:   { label: 'Evasion', decrement: 'ownTurnEnd', desc: 'Evasion: the next hit against it misses (used once).' },
+    exalted:   { negative: true, label: 'Exalted Light', lifeBack: 0.25, decrement: 'ownTurnEnd', desc: 'Exalted Light: foes of this unit heal for 25% of the damage they deal to it.' },
+    tranquil:  { label: 'Tranquility', immune: ['stun', 'freeze', 'root', 'pin', 'mez', 'charm', 'confused', 'fear', 'silence', 'disarm', 'dontAct', 'slow', 'chill'], decrement: 'ownTurnEnd', desc: 'Tranquility: immune to control (stun, root, pin, charm, fear, silence, slow and the like).' },
     focus:     { label: 'Focus', guaranteedCrit: 1, decrement: 'ownTurnEnd', desc: 'Focus: the next shot is a sure critical hit.' },
     overwatch: { label: 'Overwatch', decrement: 'ownTurnEnd', desc: 'Overwatch: takes a free shot at the first enemy that moves into its range.' },
     clarity:   { label: 'Clarity', manaRegenPct: 10, decrement: 'ownTurnEnd', desc: 'Clarity: +10% of its mana pool at the start of its turns.' },
