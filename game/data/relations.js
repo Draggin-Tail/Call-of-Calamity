@@ -133,6 +133,7 @@
     function checkPair(st, a, b) {
       const r = RS(st), k = pk(a, b), v = rel(st, a, b), me = sworn(st), cool = r.cool[k] && r.cool[k] > day(st);
       const pend = r.pending && pk(r.pending.faction, r.pending.with) === k;
+      if (C.relHold && C.relHold(st, a, b)) return;                        // another rule holds this pair (war_end.js)
       if (r.wars[k]) { if (v > pairLine(st, a, b, 'peace')) makePeace(st, a, b); return; }
       if (r.allies[a] === b) { if (v < pairLine(st, a, b, 'allyBreak')) breakAlly(st, a, b); return; }
       if (pend || cool) return;
