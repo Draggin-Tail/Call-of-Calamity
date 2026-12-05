@@ -313,6 +313,7 @@
       out.kind = 'heal'; out.parts = partRows(u, A);
       out.total = Math.round(base);
       if (A.lowHpBonus) out.notes.push('+' + A.lowHpBonus.p + ' on a target below ' + Math.round(A.lowHpBonus.pct * 100) + '% HP');
+      if (A.triage) out.notes.push('+' + Math.round(A.triage.per * 100) + '% per ' + Math.round(A.triage.every * 100) + '% of HP the target is missing, up to +' + Math.round(A.triage.cap * 100) + '%');
       if (A.consumeShield) out.notes.push('Spends up to ' + A.consumeShield + ' of your shield to heal that much more');
       if (A.area) out.notes.push('Each ally in the area is healed');
       if (A.fx && Array.isArray(A.fx.regen)) { const per = A.fx.regen[1]; out.dots.push({ status: 'regen', per, turns: A.fx.regen[0], total: A.fx.regen[0] * per }); }
@@ -411,9 +412,17 @@
     const R = LR(); let c = att.crit || 0;
     if (L.usesWeapon(A)) { c += (att.wpn.crit || 0) + (flanked ? (att.wpn.critFlank || 0) : 0); }
     else c += R.baseSpellCrit;
+    const S = SSR(); if (att.st) for (const k in S) if (S[k].critDelta && att.st[k] > 0) c += S[k].critDelta;   // Blind
     return Math.max(0, Math.min(R.critCap, c));
   };
-  L.critMult = () => LR().critMultiplier;
+  // Multiplier of a critical hit; Feral raises it (and is spent by that crit).
+  L.critMult = u => { let m = LR().critMultiplier; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].critMultiplier && u.st[k] > 0) m = Math.max(m, S[k].critMultiplier); return m; };
+  L.spendCritStatus = u => { const S = SSR(); if (u && u.st) for (const k in S) if (S[k].critMultiplier) u.st[k] = 0; };
+  // Parry: a damaging hit from an adjacent attacker with a melee skill or a melee weapon.
+  L.meleeHit = (att, A, d) => !!(att && A && A.k === 'dmg' && d === 1 && (A.r <= 1 || (L.usesWeapon(A) && L.meleeWeapon(att.wpn))));
+  L.canRiposte = u => !!(u && u.hp > 0 && u.attackId && !['stun', 'mez', 'dontAct', 'fear', 'charm', 'confused'].some(k => u.st[k] > 0));
+  // Triage (Salve): the heal grows with the share of HP the target is missing.
+  L.triageMult = (A, t) => { const T = A && A.triage; if (!T || !t || !t.max) return 1; return 1 + Math.min(T.cap, Math.floor((1 - t.hp / t.max) / T.every + 1e-9) * T.per); };
 
   // ---- falls and collisions: a share of the victim's max HP ----
   L.fallDmg = (t, n) => { const F = G().combatRules.forced; return n > 0 ? Math.max(1, Math.round(((t && t.max) || LR().refHp) * (n * F.fallPct + F.fallStepPct * n * (n - 1) / 2) / 100)) : 0; };

@@ -1,5 +1,6 @@
 // Phase 4 skills, first group (design/bard_kit.md, warlord_kit.md, bulwark_kit.md): instruments on Magic, verses, Crescendo, the
 // new statuses, Warlord doctrines, banner, Pincer, Command Strike, Overrun, Hold the Line's Zone of Control and the Phalanx Wall.
+// Entry classes (entry_classes_kit.md): Parry, Feral, Blind's crit loss, Triage, the leap, regen length and the stack riders.
 // Drives the real battle engine in the page. Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tkits.js | grep -v ^PASS
 const {chromium}=require('playwright');
 let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===undefined?'':'  ['+JSON.stringify(info)+']'));if(!c)fails++};
@@ -94,12 +95,41 @@ r=await run(()=>{const w=id=>LO.weaponOf(id),ins=Object.keys(GAME_DATA.gear).fil
   return ins.map(id=>({id,hy:!!w(id).hybrid,p:LO.attackParts(w(id)).map(p=>p.stat+(p.element?':'+p.element:'')).join('+')}))});
 ok('instrument attacks are elementless Magic; only the Bladed Harp line splits half Physical',r.length>1&&r.every(x=>x.p===(x.id.includes('bladed_harp')?'physical+magic':'magic')),r);
 
+// ---- entry classes ----
+r=await run(async()=>{setup(['squire'],['warrior','warrior']);const [sq,f]=units;P(sq,3,3);P(f,4,3);await cast(sq,'brace',sq);const on=sq.st.parry;
+  const h0=sq.hp,g0=f.hp;await cast(f,f.attackId,sq);const first={d:h0-sq.hp,back:g0-f.hp,left:sq.st.parry};const h1=sq.hp,g1=f.hp;await cast(f,f.attackId,sq);
+  const second={d:h1-sq.hp,back:g1-f.hp};sq.st.parry=1;turn(sq);endTurn(true);const kept=sq.st.parry;return{on,first,second,kept}});
+ok('Parry halves the next melee hit and strikes back, once',r.on===1&&r.first.back>0&&r.first.left===0&&r.second.back===0&&r.first.d<r.second.d,r);
+ok('Parry outlasts the end of its owner\'s turn',r.kept===1,r);
+
+r=await run(async()=>{setup(['squire'],['archer']);const [sq,f]=units;P(sq,1,3);P(f,4,3);sq.st.parry=1;const g=f.hp;await cast(f,f.attackId,sq);return{p:sq.st.parry,g:g-f.hp}});
+ok('a shot from range does not trigger Parry',r.p===1&&r.g===0,r);
+
+r=await run(()=>{setup(['scout'],['warrior']);const u=units[0],A={k:'dmg',parts:[{stat:'physical',k:1,weapon:1}]};u.crit=50;const c0=LO.critChance(u,A,false);u.st.blind=1;const c1=LO.critChance(u,A,false);u.st.blind=0;u.st.feral=2;const m=LO.critMult(u);LO.spendCritStatus(u);return{c0,c1,m,after:u.st.feral,base:LO.critMult(u)}});
+ok('Blind takes 20 crit; Feral makes the next crit x2.5 and is spent',r.c0-r.c1===20&&r.m===2.5&&r.after===0&&r.base===1.5,r);
+
+r=await run(async()=>{setup(['scout'],['warrior']);const [sc,f]=units;P(sc,3,3);P(f,4,3);sc.wpn=Object.assign({},sc.wpn,{r:1,ranged:false});await cast(sc,'hit_and_fade',f);
+  const at={x:sc.x,y:sc.y},fer=sc.st.feral,m=stepMap(sc),far=[...m.keys()].map(k=>k.split(',').map(Number)).sort((a,b)=>dist({x:b[0],y:b[1]},f)-dist({x:a[0],y:a[1]},f))[0];
+  const max=Math.max(...[...m.keys()].map(k=>{const [x,y]=k.split(',').map(Number);return dist(at,{x,y})}));active=sc;mode='step';preview={x:far[0],y:far[1]};window.isAI=()=>false;busy=false;await confirmAct();return{at,fer,max,now:{x:sc.x,y:sc.y},far,free:!!sc.freeStep}});
+ok('Hit and Fade stays put, grants Feral and offers a free leap of up to 2',r.at.x===3&&r.fer===2&&r.max===2&&r.now.x===r.far[0]&&r.now.y===r.far[1]&&!r.free,r);
+
+r=await run(async()=>{setup(['acolyte','warrior'],['warrior']);const [ac,al]=units;P(ac,3,3);P(al,2,3);al.hp=al.max-20;const h0=al.hp;await cast(ac,'salve',al);const low=al.hp-h0;al.hp=100;const h1=al.hp;await cast(ac,'salve',al);return{low,high:al.hp-h1}});
+ok('Salve heals up to 25% more on a badly hurt target',r.high>=Math.round(r.low*1.2)&&r.high<=Math.ceil(r.low*1.26),r);
+
+r=await run(async()=>{setup(['acolyte','warrior'],['warrior']);const [ac,al]=units;P(ac,3,3);P(al,2,3);await cast(ac,'ward_light',al);const e=al.st.regen.n;al.st.regen=null;await cast(ac,'soothing_circle',null,{x:3,y:3});return{e,al:al.st.regen&&al.st.regen.inst.length,me:ac.st.regen&&ac.st.regen.inst.length,n:al.st.regen&&al.st.regen.n}});
+ok('Elixir and Soothing Circle regenerate for 4 turns, once each',r.e===4&&r.n===4&&r.al===1&&r.me===1,r);
+
+r=await run(async()=>{setup(['apprentice','squire'],['warrior']);const [ap,sq,f]=units;P(ap,3,3);P(f,5,3);P(sq,2,3);await cast(ap,'ember',f);await cast(ap,'chill',f);await cast(sq,'rally',ap);turn(ap);const sc=cost(ap,'spark');
+  const s={sc:f.st.scorched>0,fb:f.st.frostbite>0,ch:f.st.chill>0,h:ap.st.haste,q:ap.st.quick};setup(['scout'],['warrior']);const [u,g]=units;P(u,3,3);P(g,4,3);await cast(u,'pocket_sand',g);s.sand=[g.st.blind,g.st.slow,g.st.wither];u.st.quick=0;turn(u);noteAbility(u,'quickstep');s.qs=u.st.quick;return s});
+ok('Ember scorches, Chill frostbites, Rally gives Quick',r.sc&&r.fb&&r.ch&&r.h>0&&r.q>0,r);
+ok('Pocket Sand blinds, slows and withers; Quickstep gives Quick',r.sand.every(x=>x>0)&&r.qs>0,r);
+
 // ---- a whole fight run by the AI, to catch crashes ----
 await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
-await p.evaluate(()=>{const mk=id=>toBuild(id);Battle.start({playerBuilds:['bulwark','warlord','bard'].map(mk),enemyBuilds:['bulwark','warlord','bard'].map(mk),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
+await p.evaluate(()=>{const mk=id=>toBuild(id);Battle.start({playerBuilds:['bulwark','warlord','bard','squire','scout'].map(mk),enemyBuilds:['squire','scout','acolyte','apprentice','bulwark'].map(mk),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
 await p.evaluate(()=>{GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRules.ai.moveStepMs=0;window.__t=setInterval(()=>{if(!over&&!busy&&active&&!isAI(active)){busy=true;(async()=>{try{for(let n=0;n<6&&!over&&active.hp>0;n++){busy=false;const more=await aiStep(active);busy=true;if(!more)break}}finally{busy=false}if(!over)endTurn()})()}},30)});
 await p.waitForTimeout(25000);
 r=await p.evaluate(()=>({turns:TURN,over,log:LOG.length}));
-ok('an AI fight between the three kits runs without errors',r.turns>10&&!errs.length,{r,errs:errs.slice(0,3)});
+ok('an AI fight between the new kits runs without errors',r.turns>10&&!errs.length,{r,errs:errs.slice(0,3)});
 ok('no page errors',!errs.length,errs.slice(0,3));
 await b.close();console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)})();
