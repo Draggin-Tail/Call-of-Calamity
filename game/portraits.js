@@ -330,11 +330,10 @@
   const NPC = { voss: /\bVoss\b/, harrow: /\bHarrow\b(?! Farms)/, osric: /\bOsric\b/, corisande: /\bCorisande\b/, ilvane: /\bIlvane\b/, thorne: /\bThorne\b/, crane: /\bCrane\b/,
     agathe: /\bAgathe\b/, old_standard: /\bOld Standard\b/, hask: /\bHask\b/, wil: /\bWil( Fenn)?\b|\bKing Wil\b/, brielle: /\bBrielle\b/, harte: /\bHarte\b/, teodor: /\bTeodor\b/,
     marsh: /\bHester Marsh\b|\bAgent Marsh\b/, vell: /\bCassia Vell\b|\bWarden Vell\b/, rook: /\bMags Rook\b|\bSergeant Rook\b/, kit: /\bKit Ashby\b/, nell: /^Nell\b/, tobin: /\bTobin Reed\b|^Tobin\b/,
-    aldo: /\bBrother Aldo\b/, aldric: /\bNovice Aldric\b/, corley: /\bCorley\b/, maren: /\bMaren\b/, tobb: /\bTobb\b/, wen: /\bOld Wen\b/, dov: /\bDov Quill\b/, ysolde: /\bYsolde\b/,
-    calloway: /\bCalloway\b/, brask: /\bBrask\b/, hesketh: /\bHesketh\b/, greaves: /\bGreaves\b/ };
+    aldo: /\bBrother Aldo\b/, aldric: /\bNovice Aldric\b/, corley: /\bCorley\b/, maren: /\bMaren\b/, tobb: /\bTobb\b/, wen: /\bOld Wen\b/, dov: /\bDov Quill\b/, ysolde: /\bYsolde\b/ };
   const NIMG = {};
   // "Osric's man" or "Harrow's clerk" is someone else
-  const NPC_OTHERS = /\b(Voss|Harrow|Osric|Corisande|Ilvane|Thorne|Crane|Agathe|Old Standard|Hask|Wil|Brielle|Harte|Teodor|Marsh|Vell|Rook|Kit|Nell|Tobin|Aldo|Aldric|Corley|Maren|Tobb|Wen|Dov|Ysolde|Calloway|Brask|Hesketh|Greaves)['’]s\b/;
+  const NPC_OTHERS = /\b(Voss|Harrow|Osric|Corisande|Ilvane|Thorne|Crane|Agathe|Old Standard|Hask|Wil|Brielle|Harte|Teodor|Marsh|Vell|Rook|Kit|Nell|Tobin|Aldo|Aldric|Corley|Maren|Tobb|Wen|Dov|Ysolde)['’]s\b/;
   const npcOf = name => { if (!name || NPC_OTHERS.test(name)) return null; for (const k in NPC) if (NPC[k].test(name)) return k; return null; };
   function npcImg(k) {
     let i = NIMG[k];
