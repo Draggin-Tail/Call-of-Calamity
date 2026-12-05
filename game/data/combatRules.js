@@ -33,6 +33,13 @@ window.GAME_DATA.combatRules = {
   },
   doctrines: ['blitz', 'bastion', 'skirmish'],   // Warlord: one per team, statuses doc_<id> (bonus) and doc_<id>_cost (drawback)
   verse: { max: 6 },                       // Bard: verses banked for Crescendo (each song, and each Attack with an instrument, adds one, up to this)
+  flow: { max: 3 },                                       // Monk: openers build it, finishers spend it, gone at end of turn
+  shade: { max: 3 },                                      // Shadowmage's own Charge
+  coatings: { hits: 3, vanishMult: 2, poisonTurns: 3, sickened: 3, mana: 3, manaShare: 0.5, stagger: 10 },   // Rogue
+  link: { breakRange: 6, share: 0.25 },                   // Ascetic's Spirit Link
+  contract: { mult: 1.15 },                               // Assassin
+  vantage: { per: 0.15, max: 0.45 },                      // Zen Archer
+  rifts: { turns: 3, pulseRadius: 1 },                    // Shadowmage
   charge: { max: 2, bonusPointsPerCharge: 1, spentLast: true, clearedBy: ['stagger'] },   // Wizard Charge
   cooldowns: { decrementAt: 'ownTurnEnd' },
   resourceCosts: {                         // HP-as-a-resource & low-HP threshold mechanics
@@ -248,6 +255,9 @@ window.GAME_DATA.combatRules = {
     fatigue:   { negative: true, label: 'Fatigue', apDelta: -1, decrement: 'ownTurnEnd', desc: 'Fatigue: 1 fewer action point on its next turn.' },
     orders:    { label: 'Orders', apDelta: 1, decrement: 'ownTurnEnd', desc: 'Orders: 1 extra action point on its next turn.' },
     warded:    { label: 'Warded', resBonus: 30, decrement: 'ownTurnEnd', desc: 'Warded: +30% Resist.' },
+    contract:    { label: 'Contract', desc: 'Contract: an Assassin has taken a contract on it. That Assassin hits it harder and it cannot hide from them.' },
+    featherfall: { label: 'Featherfall', noFallDamage: 1, freeDrop: 1, decrement: 'ownTurnEnd', desc: 'Featherfall: no fall damage, and it can drop down any cliff.' },
+    cloudstep:   { label: 'Cloud Step', jumpDelta: 2, decrement: 'ownTurnEnd', desc: 'Cloud Step: +2 climb until the end of this turn.' },
     evasion:   { label: 'Evasion', decrement: 'ownTurnEnd', desc: 'Evasion: the next hit against it misses (used once).' },
     exalted:   { negative: true, label: 'Exalted Light', lifeBack: 0.25, decrement: 'ownTurnEnd', desc: 'Exalted Light: foes of this unit heal for 25% of the damage they deal to it.' },
     tranquil:  { label: 'Tranquility', immune: ['stun', 'freeze', 'root', 'pin', 'mez', 'charm', 'confused', 'fear', 'silence', 'disarm', 'dontAct', 'slow', 'chill'], decrement: 'ownTurnEnd', desc: 'Tranquility: immune to control (stun, root, pin, charm, fear, silence, slow and the like).' },

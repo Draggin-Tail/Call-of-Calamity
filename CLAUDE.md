@@ -39,6 +39,7 @@ A tactics game for phones, written in plain JavaScript with no build step.
 - Don't decide anything listed under "Open questions" in a design doc. Ask.
 - Ask the user for decisions with the question tool (multiple choice, recommended option first), not in plain text.
 - If the code and a design doc disagree, tell the user before changing either.
+- Bonuses on damage skills are percentages of the skill's damage, never flat numbers (decided 2026-12-05). Where a kit doc gives a flat bonus, convert it to a percent of the level-1 damage, rounded to 5%.
 - Keep old saves loading. Add a migration in `GAME_SAVE.repair` when the save shape changes.
 - Run the tests before and after a change. A test that fails on the baseline is reported, not silently edited.
 
