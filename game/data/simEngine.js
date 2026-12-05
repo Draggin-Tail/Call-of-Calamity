@@ -18,7 +18,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     const el = document.getElementById('buildMode');
     const mode = el ? el.value : 'base';
     if (cls.selectable === false) return { gear: {}, passives: [] };
-    // Gear tier (design/gear_tiers.md): every unit's gear is moved to the chosen tier (1 to 7) with GAME_DATA.gearTiers.tierItem. Uniques are never in the pool.
+    // Gear tier (design/gear_tiers_11.md): every unit's gear is moved to the chosen tier (1 to 10) with GAME_DATA.gearTiers.tierItem. Uniques are never in the pool.
     const tierSel = document.getElementById('gearTier'), tierN = tier || (tierSel ? (parseInt(tierSel.value, 10) || 1) : 1), GT = GAME_DATA.gearTiers;
     const tiered = g => { if (tierN > 1 && GT) for (const sl of Object.keys(g)) if (g[sl]) g[sl] = GT.tierItem(g[sl], tierN); return g; };
     if (mode !== 'equipped' && mode !== 'gear') return { gear: tiered(Object.assign({}, LD().defaultGear(classId))), passives: [] };

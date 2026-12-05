@@ -71,6 +71,7 @@ window.GAME_DATA.combatRules = {
   level: {
     cap: 50,
     factorSpan: 14,
+    gearSpan: 7,                 // gear grows faster than the units: 1 + (level - 1) / gearSpan (design/gear_tiers_11.md)
     manaSpan: 49,
     xp: { base: 50, step: 15 },                        // XP to go from level L to L+1 = base + step x (L - 1)
     xpAdjust: { perLevel: 0.15, min: 0.25, max: 1.5 }  // XP x (1 + perLevel x (encounter level - unit level)), clamped

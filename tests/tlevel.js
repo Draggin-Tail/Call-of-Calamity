@@ -9,7 +9,7 @@ const close = (a, b) => Math.abs(a - b) < 0.01;
 
 ok('the level factor is 1 at level 1, 1.5 at 8 and 4.5 at 50', close(LO.levelMods(1).factor, 1) && close(LO.levelMods(8).factor, 1.5) && close(LO.levelMods(50).factor, 4.5));
 ok('no level power multiplier is left', LO.levelMods(50).power === undefined && LO.levelMods(50).hp === undefined);
-ok('each gear tier grows as the level factor of its first level', T.bands.every((b, i) => close(T.factor(i + 1), LO.levelMods(b).factor)));
+ok('each gear tier grows as 1 + (its first level - 1) / 7, steeper than the units', T.bands.every((b, i) => close(T.factor(i + 1), 1 + (b - 1) / 7) && T.factor(i + 1) >= LO.levelMods(b).factor));
 { const bad = []; for (const c of CLS) for (const lv of [1, 8, 30, 50]) { const u = unit(c, lv); for (const k of ['pa', 'ma', 'hpMax', 'manaMax', 'manaRegen']) if (!Number.isFinite(u[k])) bad.push(c + ' L' + lv + ' ' + k); }
   list('every class has finite Physical, Magic, HP, mana and regeneration at every level', bad); }
 ok('a bare unit\'s Physical and HP follow the factor', (() => { const a = unit('warrior', 1, {}), b = unit('warrior', 50, {}); return close(b.pa / a.pa, 4.5) && Math.abs(b.hpMax - a.hpMax * 4.5) <= 3; })());
