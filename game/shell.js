@@ -1207,19 +1207,12 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       return out;
     });
   }
-  // Who holds the place a scene's title names, for its card. A place that is not on the map (a cellar, a road) names no one.
-  function holderOf(place) {
-    const id = place && Object.keys(C.NODES).find(k => C.NODES[k].name === place); if (!id) return null;
-    const o = C.ownerOf(ST, id); if (!o) return null;
-    const text = o === 'player' ? 'Your hold' : o === 'neutral' ? 'Unclaimed' : o === 'monsters' ? 'Overrun by monsters' : 'Held by the ' + fname(o).replace(/^the /i, '');
-    return { text, color: ownerColor(id) };
-  }
   // A story scene on the battle board (design/cinematics.md). Returns false when there is no script, so the caller shows its sheet instead.
   function playScene(id, cb) {
     const sc = typeof id === 'object' ? id : C.sceneScript && C.sceneScript(ST, id); if (!sc || !window.Battle || !window.Battle.scene) return false;
     sheetFn = null; refreshSheet(); window.__campaignBattle = true;
-    // the title card's extras: who holds the place, and a quick opening for a scene seen before. The shell stays up until the screen has faded to black.
-    const seen = ST.world.sceneSeen || (ST.world.sceneSeen = {}), intro = { holder: holderOf(sc.place), brief: !!seen[sc.id] }; if (sc.id) seen[sc.id] = 1;
+    // the title card's extras: the faction the scene is about, and a quick opening for a scene seen before. The shell stays up until the screen has faded to black.
+    const seen = ST.world.sceneSeen || (ST.world.sceneSeen = {}), intro = { faction: C.sceneFaction ? C.sceneFaction(ST, sc.id) : null, brief: !!seen[sc.id] }; if (sc.id) seen[sc.id] = 1;
     window.Battle.scene(Object.assign({}, sc, { intro }), { onCovered: () => showShell(false), onChoose: cb && cb.onChoose, onDone: ch => { window.__campaignBattle = false; showShell(true); render(); if (cb && cb.onDone) cb.onDone(ch); } });
     return true;
   }

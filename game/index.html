@@ -1437,7 +1437,7 @@ function sceneStart(sc,cb){
   ZOOM=sc.zoom||(innerHeight>innerWidth?1.8:null);if(window.FX)FX.clear();$('setup').style.display='none';$('over').style.display='none';
   $('app').classList.add('scene');sceneUI();render();sceneIntro(SCENE);
 }
-// ---- the opening of a scene, as FFT does it: fade to black, a title card (place, time, who holds it), then the board fades up while the
+// ---- the opening of a scene, as FFT does it: fade to black, a title card (place, time, the faction it is about), then the board fades up while the
 // camera swings a quarter turn into place and pushes in on whoever acts first. A scene seen before (sc.intro.brief) runs it quickly.
 // A tap cuts to the end of it. The close fades to black, then up again on whatever comes next.
 const INTRO={cover:350,card:2300,brief:800,swing:1900,swingBrief:750,turn:90,out:450};
@@ -1488,7 +1488,7 @@ function sceneUI(){
   $('scAuto').onclick=e=>{SCENE.auto=!SCENE.auto;e.currentTarget.classList.toggle('on',SCENE.auto);if(SCENE.auto)sceneTap()};
   $('scSkip').onclick=()=>{SCENE.fast=true;sceneTap()};
 }
-function sceneCard(){const sc=SCENE.sc,h=sc.intro&&sc.intro.holder;
+function sceneCard(){const sc=SCENE.sc,h=sc.intro&&sc.intro.faction;
   return `<div class="scfx" id="scFx"><div class="ttl"><i>${esc(sc.place||'')}</i><hr><small>${esc(sc.time||'')}</small>${h?`<span class="own" style="--own:${esc(h.color||'#8a8f96')}">${esc(h.text)}</span>`:''}</div></div>`}
 function sceneTap(){if(SCENE&&SCENE.wake){const w=SCENE.wake;SCENE.wake=null;w()}}
 const scWait=ms=>new Promise(r=>{if(SCENE.fast)return r();const t=setTimeout(()=>{SCENE.wake=null;r()},ms);SCENE.wake=()=>{clearTimeout(t);r()}});

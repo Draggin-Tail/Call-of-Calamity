@@ -14,7 +14,7 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
       place:(document.querySelector('#scn .pl')||{}).textContent||'',scroll:document.documentElement.scrollHeight>innerHeight+1}});
   // the opening, FFT-style: black, a title card, then the board fades up as the camera turns into place
   const card=await p.evaluate(()=>({s:Battle.sceneState(),on:document.querySelector('#scFx .ttl').classList.contains('on'),text:document.querySelector('#scFx .ttl').innerText,black:getComputedStyle(document.getElementById('scFx')).opacity}));
-  ok(card.s.intro&&card.on&&card.black==='1'&&/Kingsway Cross/i.test(card.text)&&/Morning/i.test(card.text)&&/Held by the .*Crown/i.test(card.text),o+': a title card on black names the place, the time and who holds it ('+card.text.replace(/\n+/g,' / ')+')');
+  ok(card.s.intro&&card.on&&card.black==='1'&&/Kingsway Cross/i.test(card.text)&&/Morning/i.test(card.text)&&!/Held by|Crown/i.test(card.text),o+': a title card on black names the place and the time, and no faction for the opening ('+card.text.replace(/\n+/g,' / ')+')');
   if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/scene_'+o+'_0.png'});
   await p.waitForFunction(()=>{const s=Battle.sceneState();return s&&s.view<-5},null,{timeout:8000,polling:30});
   ok(true,o+': the camera swings in as the board fades up');
@@ -66,6 +66,10 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
   await tap();await p.waitForTimeout(150);ok(await p.evaluate(()=>{const s=Battle.sceneState();return s&&s.closing}),o+': the scene fades to black as it ends');
   await p.waitForTimeout(1200);ok(!(await p.evaluate(()=>document.querySelector('.scfx'))),o+': the black clears afterwards');
   ok(await p.evaluate(()=>window.__done)==='stop'&&!(await st()).on,o+': the scene ends and reports the choice');
+  // the card names the faction a scene is about, not who holds the ground
+  await p.evaluate(()=>GAME_SHELL.playScene('meet_whitestone')||GAME_SHELL.playScene({id:'meet_whitestone',map:'road_plains_b',place:'Whitestone Abbey',time:'Night',cast:[],steps:[]},{}));
+  const own=await p.evaluate(()=>(document.querySelector('#scFx .own')||{}).textContent||'');ok(own==='Hearthwatch',o+': the card names the faction the scene is about ('+own+')');
+  await p.evaluate(()=>Battle.skipScene());await p.waitForTimeout(200);
   // a scene seen before opens quickly
   const t=await p.evaluate(()=>new Promise(r=>{const go=done=>{const t0=performance.now();GAME_SHELL.playScene({id:'t_again',map:'road_plains_b',place:'Test Field',time:'Dusk',cast:[{id:'a',name:'Voss',primary:'squire',team:'E',at:[5,6]}],steps:[{say:'a',text:'Again.'}]},{});
     const i=setInterval(()=>{const s=Battle.sceneState();if(s&&!s.intro){clearInterval(i);Battle.skipScene();done(performance.now()-t0)}},30)};go(a=>setTimeout(()=>go(z=>r([a,z])),200))}));
