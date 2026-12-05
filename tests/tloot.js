@@ -44,8 +44,8 @@ const rate = (n, f, pick) => { let k = 0; for (let i = 0; i < n; i++) if (pick(f
 { const r = rate(400, i => fight(5, humans(3), null, { day: i + 1 }), x => (x.out.drops || []).length > 1); ok('never more than one item', r === 0); }
 { let bad = 0, uniq = 0; for (let i = 0; i < 500; i++) { const x = fight(9, humans(3), null, { day: i + 1 }); (x.out.drops || []).forEach(d => { if (G[d].unique || G[d].token) uniq++; const worn = x.info.builds.flatMap(b => Object.values(b.gear)); if (!worn.includes(d) && !SIG.has(T.baseOf(d)) && G[d].slot !== 'Accessory') bad++; }); }
   ok('a drop is something a foe wore (or a signature item), never a unique or token', bad === 0 && uniq === 0, bad + ' off-pool, ' + uniq + ' unique'); }
-{ let n = 0, t = 0; for (let i = 0; i < 400; i++) { const x = fight(25, humans(3), null, { day: i + 1 }); (x.out.drops || []).forEach(d => { n++; if (T.tierOfItem(d) >= 3 && T.tierOfItem(d) <= 5) t++; }); }
-  ok('the drop keeps the tier the foe wore (band 4, level 25: tiers 3 to 5)', n > 60 && t === n, t + '/' + n); }
+{ let n = 0, t = 0; for (let i = 0; i < 400; i++) { const x = fight(25, humans(3), null, { day: i + 1 }); (x.out.drops || []).forEach(d => { n++; if (G[d].slot === 'Accessory' ? [4, 7].includes(T.tierOfItem(d)) : T.tierOfItem(d) >= 5 && T.tierOfItem(d) <= 7) t++; }); }
+  ok('the drop keeps the tier the foe wore (tier 6, level 25: tiers 5 to 7)', n > 60 && t === n, t + '/' + n); }
 { let acc = 0, tot = 0; for (let i = 0; i < 1500; i++) { const x = fight(5, humans(3), { objective: { type: 'leader', leader: 0 } }, { day: i + 1 }); (x.out.drops || []).forEach(d => { tot++; if (G[d].slot === 'Accessory') acc++; }); }
   ok('about a quarter of a leader\'s drops are accessories (' + Math.round(100 * acc / tot) + '%)', acc / tot > 0.17 && acc / tot < 0.33); }
 { const mon = [{ primary: 'dire_wolf' }, { primary: 'dire_wolf' }, { primary: 'cave_bear' }]; const k = rate(200, i => fight(5, mon, { enemyFaction: 'wild' }, { day: i + 1 }), x => (x.out.drops || []).length > 0 || x.out.purse > 0); ok('wild monsters drop nothing and carry no purse', k === 0); }

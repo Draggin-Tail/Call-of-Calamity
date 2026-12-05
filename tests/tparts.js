@@ -49,10 +49,10 @@ list('every weapon has an Attack made of Weapon parts', weapons.filter(i => { co
 { const pure = { runeblade: 'iron_sword', scepter: null, flamberge: 'greatsword', hand_axe: null };
   ok('a hybrid Attack is half Physical, half Magic', (() => { const p = A.atk_runeblade.parts; return p.length === 2 && p[0].stat === 'physical' && p[1].stat === 'magic' && p[0].k === p[1].k; })());
   const sum = i => (G[i].paBonus || 0) + (G[i].maBonus || 0);
-  ok('a hybrid gives the same total as the pure piece it sits beside', Math.abs(sum('runeblade') - sum(pure.runeblade)) < 1e-9 && Math.abs(sum('flamberge') - sum(pure.flamberge)) < 1e-9);
+  ok('a hybrid line gives 60% of its family in each stat', ['paBonus', 'maBonus'].every(k => Math.abs(G.runeblade[k] - 0.6 * sum(pure.runeblade)) < 1e-9 && Math.abs(G.spellcleaver[k] - 0.6 * sum(pure.flamberge)) < 1e-9));
   ok('an axe is about 5% over the sword or two-hander', Math.abs(sum('hand_axe') / sum('iron_sword') - 1.05) < 0.01 && Math.abs(sum('battle_axe') / sum('greatsword') - 1.05) < 0.01); }
 list('item names are used once', Object.values(G).map(g => g.name).filter((n, i, a) => a.indexOf(n) !== i));
-list('every tier of the axes and hybrids exists', ['hand_axe', 'battle_axe', 'runeblade', 'totem', 'battle_codex'].filter(i => !Object.keys(G).includes(T.tierItem(i, 7)) || T.tierItem(i, 7) === i));
+list('every tier of the axes and hybrids exists', ['hand_axe', 'battle_axe', 'runeblade', 'totem', 'battle_codex'].filter(i => !Object.keys(G).includes(T.tierItem(i, 10)) || T.tierItem(i, 10) === i));
 { const bad = [];
   for (const c of ['monk', 'ascetic']) for (const i of weapons) if (G[i].weapon.family !== 'fist' && LO.canEquip(c, i, Object.keys(D.passives))) bad.push(c + ' ' + i);
   list('the Monk and Ascetic wield fist weapons or nothing, whatever their passives', bad); }
