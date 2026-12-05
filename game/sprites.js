@@ -46,8 +46,14 @@
   const GAI_MON = { dire_wolf: 1.3, cave_bear: 1.5, giant_spider: 1.3, ghoul: 1.3, banshee: 1.3, bone_archer: 1.3, fire_elemental: 1.4, stone_golem: 1.6,
     storm_elemental: 1.4, drake_whelp: 1.3, basilisk: 1.4, maw_horror: 1.4, elder_drake: 1.9, barrow_king: 1.5,
     spirit_warder: 1.3, dread_wraith: 1.3, skeleton: 1.3, skeleton_archer: 1.3, bone_golem: 1.6 };
+  // Named characters with their own board art (2026-12-05): one untinted sheet for both teams, sprites/gai/npc/<id>.png, matched on the name
+  const GAI_NPC = ['voss', 'harrow', 'osric', 'corisande', 'ilvane', 'thorne', 'crane', 'agathe', 'old_standard', 'hask', 'wil', 'brielle', 'harte', 'teodor', 'marsh', 'vell'];
   function img(u) {
     if (!u || !u.job) return null;
+    if (GAI && !u.totem && window.PORT && PORT.npcId) {
+      const id = PORT.npcId((u.build && u.build.name) || u.n || u.name);
+      if (GAI_NPC.includes(id)) { const q = load('gai/npc/' + id); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
+    }
     if (GAI && GAI_MON[u.job]) { const q = load('gai/mon/' + u.job); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: GAI_MON[u.job] }; if (!q.bad) return null; }
     const team = u.team === 'P' ? 'ally' : 'enemy', race = (u.build && u.build.race) || u.race || 'human';
     const look = window.PORT && PORT.look ? PORT.look(u.job, u) : u.job; // the art for the unit's sex: <class> or <class>_f / _m (portraits.js)
