@@ -700,7 +700,7 @@
   function makeTrader(st) {
     const ids = Object.keys(G().gear).filter(g => G().gear[g].price && G().gear[g].price <= 200 && !(G().gear[g].tier > 1) && !G().gear[g].token); let stock = [];   // tier 1 ids, raised to the party's band below
     while (stock.length < 4 && ids.length) stock.push(ids.splice(Math.floor(rnd(st) * ids.length), 1)[0]);
-    if (C.promoteStock && C.shopTier) stock = C.promoteStock(stock, Math.max(1, Math.min(7, G().gearTiers.tierForLevel(partyLevel(st)))), 'trader|' + st.world.day);
+    if (C.promoteStock && C.shopTier) stock = C.promoteStock(stock, G().gearTiers.tierForLevel(partyLevel(st)), 'trader|' + st.world.day);
     return { stock, mult: 0.9 };
   }
   function pickRoadEvent(st, region) {

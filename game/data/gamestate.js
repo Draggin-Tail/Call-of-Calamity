@@ -128,7 +128,7 @@
     opts = opts || {};
     const now = Date.now();
     const st = {
-      v: S.VERSION,
+      v: S.VERSION, gearVer: 2,
       meta: { name: opts.name || 'New game', slot: opts.slot || null, created: now, updated: now },
       player: { name: opts.name || 'Hero', race: opts.race || null },
       roster: [], party: [],
@@ -150,6 +150,7 @@
     const fixes = [], st = clone(state), D = G();
     st.inventory = isObj(st.inventory) ? st.inventory : { gold: 0, items: {} };
     st.inventory.gold = int(st.inventory.gold, 0, 1e9); st.inventory.items = isObj(st.inventory.items) ? st.inventory.items : {};
+    if (D.gearTiers && D.gearTiers.migrate(st)) fixes.push('Gear moved to the ten new tiers');
     { // the Swift Charm has one grade now: owned higher grades become it
       const old = /^t\d_swift_charm$/, items = st.inventory.items;
       for (const k of Object.keys(items)) if (old.test(k)) { items.swift_charm = (int(items.swift_charm, 0, 9999) || 0) + (int(items[k], 0, 9999) || 0); delete items[k]; }

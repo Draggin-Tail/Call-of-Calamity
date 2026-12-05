@@ -23,7 +23,7 @@
      crit (percent points), guard:1 (lets the wearer Guard)
    Which classes can use which item is decided by the primary class (classes.js equip) and unlocked further by passives (passives.js unlocks).
    Numbers are a first pass: tune freely.
-   Tiers 2 to 7 are generated from these items by data/gear_tiers.js (design/gear_tiers.md), which also sets the HP, mana and armor numbers of armor and shields. */
+   Tiers 2 to 10 are generated from these items by data/gear_tiers.js (design/gear_tiers_11.md), which also names every tier and sets the HP, mana and armor numbers of armor and shields. */
 window.GAME_DATA = window.GAME_DATA || {};
 window.GAME_DATA.gear = {
   // ---------------- ONE-HANDED WEAPONS ----------------
@@ -120,47 +120,30 @@ window.GAME_DATA.gear = {
                  maBonus: 4,
                  weapon: { family: 'staff', hands: 2, r: 3, c: 2, crit: 10, spell: 1, element: 'nature' } },
 
+  wand_poison: { name: 'Venom Wand',   slot: 'MainHand', desc: 'Spell weapon, poison.',
+                 maBonus: 3,
+                 weapon: { family: 'wand', hands: 1, r: 3, c: 2, crit: 10, spell: 1, element: 'poison' } },
+  staff_poison:{ name: 'Venom Staff',  slot: 'MainHand', desc: 'Two-handed spell weapon, poison.',
+                 maBonus: 4,
+                 weapon: { family: 'staff', hands: 2, r: 3, c: 2, crit: 10, spell: 1, element: 'poison' } },
+
   // ---------------- AXES (raw damage: about 5% over the sword, or over the greatsword beside the two-hander) ----------------
   hand_axe:    { name: 'Iron Hand Axe',  slot: 'MainHand', desc: 'Raw damage.', paBonus: 4.2, weapon: { family: 'axe', hands: 1, r: 1, c: 2, crit: 10 } },
   battle_axe:  { name: 'Iron Battle Axe', slot: 'MainHand', desc: 'Two-handed. Raw damage.', paBonus: 6.3, weapon: { family: 'axe', hands: 2, r: 1, c: 2, crit: 10 } },
 
-  // ---------------- HYBRID WEAPONS: the same total as a pure piece of the tier, half Physical, half Magic. The Attack splits the same way. ----------------
-  runeblade: { name: 'Iron Runeblade', slot: 'MainHand', desc: 'A blade cut with runes.', paBonus: 2, maBonus: 2,
+  // ---------------- HYBRID LINES: 60% of the family's value in Physical and 60% in Magic, with the family's perk. The Attack splits half and half. ----------------
+  runeblade: { name: 'Etched Blade', slot: 'MainHand', desc: 'A blade cut with runes.', paBonus: 2.4, maBonus: 2.4,
                  weapon: { family: 'sword', hands: 1, r: 1, c: 2, crit: 10, hybrid: 1 } },
-  scepter: { name: 'Iron Scepter', slot: 'MainHand', desc: 'A blunt rod of office.', paBonus: 2, maBonus: 2,
+  scepter: { name: 'Baton', slot: 'MainHand', desc: 'A blunt rod of office.', paBonus: 2.4, maBonus: 2.4,
                  weapon: { family: 'mace', hands: 1, r: 1, c: 2, crit: 5, ignoreArmor: 20, hybrid: 1 } },
-  hexblade: { name: 'Iron Hexblade', slot: 'MainHand', desc: 'A quick, crooked knife.', paBonus: 1, maBonus: 1,
+  hexblade: { name: 'Ritual Knife', slot: 'MainHand', desc: 'A quick, crooked knife.', paBonus: 1.2, maBonus: 1.2,
                  weapon: { family: 'dagger', hands: 1, r: 1, c: 1, crit: 20, critFlank: 40, hybrid: 1 } },
-  talons: { name: 'Iron Talons', slot: 'MainHand', desc: 'Fist weapon: hooked and humming.', paBonus: 0.75, maBonus: 0.75,
-                 weapon: { family: 'fist', hands: 1, r: 1, c: 1, crit: 20, hybrid: 1 } },
-  stylus: { name: 'Ash Stylus', slot: 'MainHand', desc: 'A writing wand with a point.', paBonus: 1.5, maBonus: 1.5,
-                 weapon: { family: 'wand', hands: 1, r: 3, c: 2, crit: 10, ranged: 1, hybrid: 1, element: 'arcane' } },
-  warstaff: { name: 'Ash Warstaff', slot: 'MainHand', desc: 'Two-handed, iron-shod.', paBonus: 2, maBonus: 2,
+  warstaff: { name: 'Quarterstaff', slot: 'MainHand', desc: 'Two-handed, iron-shod.', paBonus: 2.4, maBonus: 2.4,
                  weapon: { family: 'staff', hands: 2, r: 3, c: 2, crit: 10, ranged: 1, hybrid: 1, element: 'arcane' } },
-  scythe: { name: 'Iron Scythe', slot: 'MainHand', desc: 'Two-handed reaping blade.', paBonus: 2.5, maBonus: 2.5,
-                 weapon: { family: 'polearm', hands: 2, r: 2, c: 2, crit: 8, hybrid: 1 } },
-  runebow: { name: 'Ash Runebow', slot: 'MainHand', desc: 'Two-handed, strung with a charm.', paBonus: 1.25, maBonus: 1.25,
+  runebow: { name: 'Carved Bow', slot: 'MainHand', desc: 'Two-handed, strung with a charm.', paBonus: 1.5, maBonus: 1.5,
                  weapon: { family: 'bow', hands: 2, r: 5, c: 2, crit: 10, ranged: 1, hybrid: 1 } },
-  bladed_harp: { name: 'Ash Bladed Harp', slot: 'MainHand', desc: 'Two-handed instrument with an edge.', paBonus: 1.75, maBonus: 1.75,
-                 weapon: { family: 'instrument', hands: 2, r: 2, c: 2, crit: 10, magic: 1, hybrid: 1 } },
-  spirit_dart: { name: 'Iron Spirit Dart', slot: 'MainHand', desc: 'A thrown dart that hunts.', paBonus: 1.5, maBonus: 1.5,
-                 weapon: { family: 'javelin', hands: 1, r: 3, c: 2, crit: 10, ranged: 1, hybrid: 1 } },
-  trident: { name: 'Iron Trident', slot: 'MainHand', desc: 'Two-handed, three points.', paBonus: 2.25, maBonus: 2.25,
-                 weapon: { family: 'spear', hands: 2, r: 2, c: 2, crit: 10, hybrid: 1 } },
-  arbalest: { name: 'Ash Arbalest', slot: 'MainHand', desc: 'Two-handed, etched crossbow.', paBonus: 1.25, maBonus: 1.25,
-                 weapon: { family: 'crossbow', hands: 2, r: 5, c: 2, crit: 5, ignoreArmor: 5, ranged: 1, hybrid: 1 } },
-  runesling: { name: 'Iron Runesling', slot: 'MainHand', desc: 'A hand sling-bow marked with runes.', paBonus: 2, maBonus: 2,
-                 weapon: { family: 'handxbow', hands: 1, r: 3, c: 2, crit: 10, ranged: 1, hybrid: 1 } },
-  flamberge: { name: 'Iron Flamberge', slot: 'MainHand', desc: 'Two-handed, waved blade.', paBonus: 3, maBonus: 3,
+  spellcleaver: { name: 'Etched Claymore', slot: 'MainHand', desc: 'Two-handed, cut with runes.', paBonus: 3.6, maBonus: 3.6,
                  weapon: { family: 'greatsword', hands: 2, r: 1, c: 2, crit: 10, hybrid: 1 } },
-  tachi: { name: 'Iron Tachi', slot: 'MainHand', desc: 'Two-handed, keen and old.', paBonus: 2.5, maBonus: 2.5,
-                 weapon: { family: 'katana', hands: 2, r: 1, c: 2, crit: 20, hybrid: 1 } },
-  gavel: { name: 'Iron Gavel', slot: 'MainHand', desc: 'Two-handed blunt judgement.', paBonus: 2.75, maBonus: 2.75,
-                 weapon: { family: 'maul', hands: 2, r: 1, c: 2, crit: 5, ignoreArmor: 30, hybrid: 1 } },
-  tomahawk: { name: 'Iron Tomahawk', slot: 'MainHand', desc: 'A light axe tied with charms.', paBonus: 2.1, maBonus: 2.1,
-                 weapon: { family: 'axe', hands: 1, r: 1, c: 2, crit: 10, hybrid: 1 } },
-  labrys: { name: 'Iron Labrys', slot: 'MainHand', desc: 'Two-handed double axe.', paBonus: 3.15, maBonus: 3.15,
-                 weapon: { family: 'axe', hands: 2, r: 1, c: 2, crit: 10, hybrid: 1 } },
   battle_codex: { name: 'Linen Battle Codex', slot: 'OffHand', desc: 'Drill notes and war-signs.', paBonus: 0.5, maBonus: 0.5, statMods: { mana: 4 }, offType: 'book' },
   totem:       { name: 'Ash Totem', slot: 'OffHand', desc: 'A carved spirit post, small enough to carry.', paBonus: 0.75, maBonus: 0.75, statMods: { mana: 2 }, offType: 'relic' },
 
@@ -183,7 +166,7 @@ window.GAME_DATA.gear = {
   mystic_robe: { name: 'Mystic Robe',  slot: 'Body', weight: 'light',  desc: 'Light. +3% armor, +21% Resist, +2 mana.', armor: 3, res: 21, statMods: { mana: 2 } },
 
   // ---------------- ACCESSORIES ----------------
-  swift_charm: { name: 'Swift Charm',  slot: 'Accessory', desc: '+1 Speed.', statMods: { spd: 1 }, minTier: 3 },   // one grade; shops and drops only from tier 3
+  swift_charm: { name: 'Swift Charm',  slot: 'Accessory', desc: '+1 Speed.', statMods: { spd: 1 }, minTier: 4 },   // one grade; shops and drops only from tier 4 (level 15)
   traveler_boots:{ name: 'Traveler Boots', slot: 'Accessory', desc: '+1 move range.', statMods: { mv: 1 } },
   vigor_ring:  { name: 'Ring of Vigor',slot: 'Accessory', desc: '+5 max HP.', statMods: { hp: 5 } },
   mana_ring:   { name: 'Mana Ring',    slot: 'Accessory', desc: '+8 mana.', statMods: { mana: 8 } },
@@ -208,8 +191,7 @@ window.GAME_DATA.gear = {
 (function () {
   const P = {
     iron_sword: 60, iron_mace: 60, steel_dagger: 50, hand_crossbow: 70, javelin: 55, wraps: 40, knuckles: 55, claws: 60,
-    hand_axe: 65, battle_axe: 135, runeblade: 60, scepter: 60, hexblade: 50, talons: 60, stylus: 80, warstaff: 120, scythe: 120, runebow: 130, bladed_harp: 90,
-    spirit_dart: 55, trident: 100, arbalest: 130, runesling: 70, flamberge: 130, tachi: 130, gavel: 130, tomahawk: 65, labrys: 135, battle_codex: 70, totem: 80,
+    hand_axe: 65, battle_axe: 135, runeblade: 60, scepter: 60, hexblade: 50, warstaff: 120, runebow: 130, spellcleaver: 130, battle_codex: 70, totem: 80, wand_poison: 80, staff_poison: 120,
     wand_fire: 80, wand_cold: 80, wand_storm: 80, wand_arcane: 80, wand_holy: 80, wand_shadow: 80, wand_nature: 80,
     greatsword: 130, katana: 130, maul: 130, longbow: 130, crossbow: 130, halberd: 120, spear: 100, lute: 90,
     staff_fire: 120, staff_cold: 120, staff_storm: 120, staff_arcane: 120, staff_holy: 120, staff_shadow: 120, staff_nature: 120,

@@ -31,10 +31,10 @@
     const GR = C.GEAR_RULES = { behind: 0.60, at: 0.33, ahead: 0.07, leader: { at: 0.90, ahead: 0.10 } };
     const GT = () => D.gearTiers;
     C.rollGearTier = function (lv, leader, force) {
-      const T = GT(); if (!T) return 1; if (force) return Math.max(1, Math.min(7, force));
+      const T = GT(); if (!T) return 1; if (force) return Math.max(1, Math.min(T.max, force));
       const band = T.tierForLevel(lv); if (band <= 1) return 1;
       const r = rnd(), t = leader ? (r < GR.leader.at ? band : band + 1) : (r < GR.behind ? band - 1 : r < GR.behind + GR.at ? band : band + 1);
-      return Math.max(1, Math.min(7, t));
+      return Math.max(1, Math.min(T.max, t));
     };
     const at = (tbl, n) => { let v = 0; Object.keys(tbl).map(Number).sort((a, b) => a - b).forEach(k => { if (n >= k) v = tbl[k]; }); return n < 0 ? 0 : v; };
     // JP the player needs to unlock a class: the cost of mastering every class it needs, all the way down.

@@ -19,7 +19,7 @@
     let it;
     if (s.acc) it = Object.assign({ slot: 'Accessory' }, clone(s.acc));
     else {
-      const src = s.tier === 1 ? G[s.base] : G['t' + s.tier + '_' + s.base];
+      const src = D.gearTiers.pureAt(s.base, s.tier);                          // a unique is built on the pure piece, never a hybrid tier
       if (!src) throw new Error('uniques: no source item for ' + id + ' (' + s.base + ' tier ' + s.tier + ')');
       it = clone(src); delete it.base; delete it.tier; delete it.price;
       for (const k of ['armor', 'res', 'paBonus', 'maBonus', 'crit']) if (s.add && s.add[k]) it[k] = (it[k] || 0) + s.add[k];
@@ -47,90 +47,90 @@
     lore: 'A pebble from the bottom of the well. It is damp, however long it sits in a pocket.',
     effect: 'You begin each battle with Regen: 5% of your max HP at the start of your first 3 turns.',
     acc: { statMods: { hp: 4 }, triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'self', status: 'regen', payload: [3, { pct: 5 }] }])] } });
-  make('rimeheart', { base: 'staff_cold', tier: 3, name: 'Rimeheart',
+  make('rimeheart', { base: 'staff_cold', tier: 4, name: 'Rimeheart',
     lore: 'The ice at its core has never melted, not even beside a forge.',
     effect: 'A cold hit slows the target for a turn, once a turn.',
     triggers: [T('onHit', { abilityTag: 'cold' }, 'oncePerTurn', [{ type: 'applyStatus', target: 'victim', status: 'slow', turns: 1 }])] });
-  make('bog_priests_censer', { base: 'holy_relic', tier: 3, name: "Bog-Priest's Censer",
+  make('bog_priests_censer', { base: 'holy_relic', tier: 4, name: "Bog-Priest's Censer",
     lore: 'The idol\'s priests burned something sweet in it. It still smells of reeds.',
     effect: 'A heal also clears one bad status from the target, once a turn.',
     triggers: [T('onHeal', null, 'oncePerTurn', [{ type: 'cleanse', target: 'target', count: 1 }])] });
-  make('cantors_lute', { base: 'lute', tier: 3, name: "Cantor's Lute",
+  make('cantors_lute', { base: 'lute', tier: 4, name: "Cantor's Lute",
     lore: 'Kept in tune by a hymn nobody finished.',
     effect: 'The first song each battle costs 2 less AP.',
     triggers: [T('onAbilityUsed', { abilityTag: 'song' }, 'oncePerBattle', [{ type: 'refundAP', amount: 2 }])] });
-  make('dockside_arbalest', { base: 'crossbow', tier: 3, name: 'Dockside Arbalest',
+  make('dockside_arbalest', { base: 'crossbow', tier: 4, name: 'Dockside Arbalest',
     lore: 'Taken from a Syndicate ledger that does not list it.',
     effect: 'You begin each battle with Empowered: your first damaging skill deals 30% more.',
     triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'self', status: 'empowered', turns: 1 }])] });
-  make('cerecloth_of_applecourt', { base: 'chain_hauberk', tier: 3, name: 'Cerecloth of Applecourt',
+  make('cerecloth_of_applecourt', { base: 'chain_hauberk', tier: 4, name: 'Cerecloth of Applecourt',
     lore: "Cut from the lord's own shroud. It would not let him go, and now it will not let you.",
     effect: 'Once a battle, a blow that would kill you leaves you on 1 HP instead.',
     triggers: [T('onLethalDamage', null, 'oncePerBattle', [{ type: 'preventDeath', keepHp: 1 }])] });
-  make('bone_splitter', { base: 'maul', tier: 4, name: 'Bone Splitter',
+  make('bone_splitter', { base: 'maul', tier: 5, name: 'Bone Splitter',
     lore: "The Quarry King's maul. Every grip-wrap is a rib.",
     effect: 'A kill leaves you Empowered: your next damaging skill deals 30% more, once a turn.',
     triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'applyStatus', target: 'self', status: 'empowered', turns: 1 }])] });
-  make('oathbreaker', { base: 'iron_sword', tier: 4, name: 'Oathbreaker',
+  make('oathbreaker', { base: 'iron_sword', tier: 5, name: 'Oathbreaker',
     lore: 'It was cut from the Oathstone before the names were. It has no scruples about the wounded.',
     effect: 'A hit on a target below 40% health deals 35% Physical more, ignoring armor, once a turn.',
     triggers: [T('onHit', { subjectHpBelowPct: 40 }, 'oncePerTurn', [{ type: 'damage', target: 'victim', amount: { x: 0.35, stat: 'physical' }, direct: true }])] });
-  make('crown_of_the_old_king', { base: 'plate_helm', tier: 4, name: 'Crown of the Old King',
+  make('crown_of_the_old_king', { base: 'plate_helm', tier: 5, name: 'Crown of the Old King',
     lore: 'The dead lord wore it with his bones. It asks for quiet, and gets it.',
     effect: 'When you Guard, every enemy next to you is staggered.',
     triggers: [T('onGuard', null, null, [{ type: 'stagger', target: 'enemiesWithin', radius: 1, amount: 20 }])] });
-  make('the_master_batch', { base: 'staff_storm', tier: 4, name: 'The Master Batch',
+  make('the_master_batch', { base: 'staff_storm', tier: 5, name: 'The Master Batch',
     lore: 'Made from the vat that went wrong, and still going.',
     effect: 'When you kill, every enemy within 2 hexes takes 35% Magic as damage, ignoring armor, once a turn.',
     triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'damage', target: 'enemiesWithin', radius: 2, amount: { x: 0.35, stat: 'magic' }, direct: true }])] });
-  make('right_of_the_pit', { base: 'greatsword', tier: 5, name: 'Right of the Pit',
+  make('right_of_the_pit', { base: 'greatsword', tier: 6, name: 'Right of the Pit',
     lore: 'Champions earned it by standing. It goes to whoever is left.',
     effect: 'Your first hit each turn knocks the target back a hex.',
     triggers: [T('onHit', null, 'oncePerTurn', [{ type: 'push', target: 'victim', hexes: 1 }])] });
-  make('hushbell', { equiv: 5, name: 'Hushbell',
+  make('hushbell', { equiv: 6, name: 'Hushbell',
     lore: 'The bell that hung in the undercity, hung so that it could never be rung.',
     effect: 'At the start of battle, every enemy is Silenced for a turn.',
     acc: { res: 5, triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'allEnemies', status: 'silence', turns: 1 }])] } });
-  make('the_first_ward', { base: 'spellbook', tier: 5, name: 'The First Ward',
+  make('the_first_ward', { base: 'spellbook', tier: 6, name: 'The First Ward',
     lore: 'Written by the first ward-keeper. Its first page is a refusal.',
     effect: 'Once a battle, the first hit of at least 25% of your max HP you take is halved.',
     triggers: [T('onDamaged', { damageAtLeast: { hp: 0.25 } }, 'oncePerBattle', [{ type: 'modifyDamage', mult: 0.5 }])] });
 
   // ------------------------------------------------------------------ faction ranks and a job
-  make('bannerets_rampart', { base: 'tower_shield', tier: 4, name: "Banneret's Rampart",
+  make('bannerets_rampart', { base: 'tower_shield', tier: 5, name: "Banneret's Rampart",
     lore: 'Voss handed it over in the yard without a speech. The strap is old and the paint is new.',
     effect: 'When you Guard, you also take half the damage dealt to the allies next to you.',
     triggers: [T('onGuard', null, null, [{ type: 'applyStatus', target: 'self', status: 'intercept', turns: 1 }])] });
-  make('stewards_seal', { equiv: 5, name: "Steward's Seal",
+  make('stewards_seal', { equiv: 6, name: "Steward's Seal",
     lore: 'The Steward\'s order, in brass: stand where you are told, and go when it is said.',
     effect: 'At the start of battle, you and your allies gain Haste for a turn.',
     acc: { armor: 4, res: 4, triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'self', status: 'haste', turns: 1 }, { type: 'applyStatus', target: ALL, status: 'haste', turns: 1 }])] } });
-  make('widows_needle', { base: 'steel_dagger', tier: 4, name: "Widow's Needle",
+  make('widows_needle', { base: 'steel_dagger', tier: 5, name: "Widow's Needle",
     lore: 'Syndicate steel that never took a name, only a debt.',
     effect: 'A hit from a flank makes the target bleed (25% Physical a turn for 2 turns), once a turn.',
     triggers: [T('onHit', { isFlanking: true }, 'oncePerTurn', [{ type: 'applyStatus', target: 'victim', status: 'bleed', payload: [2, { x: 0.25, stat: 'physical' }] }])] });
-  make('ledger_hood', { base: 'silk_hood', tier: 5, name: 'Ledger-Hood',
+  make('ledger_hood', { base: 'silk_hood', tier: 6, name: 'Ledger-Hood',
     lore: 'A counting-house hood with lenses sewn in. It never lets a number go.',
     effect: 'The first target you hit each turn is Marked and takes 25% more damage for a turn.',
     triggers: [T('onHit', null, 'oncePerTurn', [{ type: 'applyStatus', target: 'victim', status: 'marked', turns: 1 }])] });
-  make('inquisitors_rod', { base: 'staff_holy', tier: 4, name: "Inquisitor's Rod",
+  make('inquisitors_rod', { base: 'staff_holy', tier: 5, name: "Inquisitor's Rod",
     lore: 'Chalk on one end and a bell on the other. The bell is for what is not on the list.',
     effect: 'Your first hit each turn strips one blessing or ward from the target.',
     triggers: [T('onHit', null, 'oncePerTurn', [{ type: 'stripBuffs', target: 'victim', count: 1 }])] });
-  make('robe_of_the_quiet_hour', { base: 'mystic_robe', tier: 5, name: 'Robe of the Quiet Hour',
+  make('robe_of_the_quiet_hour', { base: 'mystic_robe', tier: 6, name: 'Robe of the Quiet Hour',
     lore: 'Worn after the lamps go out, by someone who did not let anyone see.',
     effect: 'At the start of each of your turns, one bad status is cleared.',
     triggers: [T('onTurnStart', null, null, [{ type: 'cleanse', target: 'self', count: 1 }])] });
-  make('pike_of_the_old_line', { base: 'spear', tier: 4, name: 'Pike of the Old Line',
+  make('pike_of_the_old_line', { base: 'spear', tier: 5, name: 'Pike of the Old Line',
     lore: 'Sergeant Rook counts it among the men.',
     effect: 'If you end a turn without moving, the first enemy that moves within 2 hexes takes 40% Physical as damage, ignoring armor.',
     triggers: [T('onTurnEnd', { selfHasMoved: false }, null, [{ type: 'armInterrupt', on: 'onEnemyMoveNear', if: { withinHexes: 2 }, label: 'Pike set',
       effects: [{ type: 'damage', target: 'subject', amount: { x: 0.4, stat: 'physical' }, direct: true }] }])] });
-  make('the_red_standard', { base: 'halberd', tier: 5, name: 'The Red Standard',
+  make('the_red_standard', { base: 'halberd', tier: 6, name: 'The Red Standard',
     lore: "A strip of old red cloth on a halberd shaft: a company's last colours.",
     effect: 'When you kill, allies within 2 hexes recover 35% Physical as HP, once a turn.',
     triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'heal', target: 'alliesWithin', radius: 2, amount: { x: 0.35, stat: 'physical' } }])] });
-  make('hearthwardens_lamp', { base: 'holy_relic', tier: 4, name: "Hearthwarden's Lamp",
+  make('hearthwardens_lamp', { base: 'holy_relic', tier: 5, name: "Hearthwarden's Lamp",
     lore: 'The lamp from the Priory door. Brother Teodor has never once locked it.',
     effect: 'At the start of battle, you and your allies gain Regen: 5% of max HP a turn for 2 turns.',
     triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'self', status: 'regen', payload: [2, { pct: 5 }] }, { type: 'applyStatus', target: ALL, status: 'regen', payload: [2, { pct: 5 }] }])] });
@@ -138,70 +138,70 @@
   // ------------------------------------------------------------------ capitals taken, and the plotters' leaders (Phase 4d, conquest.js)
   // A capital's piece goes to the player who fought at its last stand (on either side) or ordered the attack; a leader's piece is the
   // first clear of their stronghold.
-  make('keep_wardens_plate', { base: 'plate_armor', tier: 5, name: "Keep-Warden's Plate",
+  make('keep_wardens_plate', { base: 'plate_armor', tier: 6, name: "Keep-Warden's Plate",
     lore: 'Worn on the walls of Crown Keep by the man who held the gate. The dents are his; the oath stamped inside is the King\'s.',
     effect: 'You begin each battle Steeled. When you Guard, you also take half the damage dealt to the allies next to you.',
     triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'self', status: 'steeled', turns: 1 }]), T('onGuard', null, null, [{ type: 'applyStatus', target: 'self', status: 'intercept', turns: 1 }])] });
-  make('gildhaven_key', { equiv: 5, name: 'The Gildhaven Key',
+  make('gildhaven_key', { equiv: 6, name: 'The Gildhaven Key',
     lore: 'The key to the deepest vault in Gildhaven. Nobody remembers what was kept there; everybody remembers who held it.',
     effect: 'A kill gives back 1 AP, once a turn.',
     acc: { crit: 6, statMods: { spd: 1 }, triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'refundAP', amount: 1 }])] } });
-  make('voldun_canon', { base: 'staff_arcane', tier: 5, name: "The Vol'Dun Canon",
+  make('voldun_canon', { base: 'staff_arcane', tier: 6, name: "The Vol'Dun Canon",
     lore: "The staff the Synod's readers held while the rules of magic were read aloud. It has heard every one of them.",
     effect: 'Your first spell hit each turn Marks the target (it takes 25% more damage for a turn) and slows it.',
     triggers: [T('onHit', { abilityTag: 'spell' }, 'oncePerTurn', [{ type: 'applyStatus', target: 'victim', status: 'marked', turns: 1 }, { type: 'applyStatus', target: 'victim', status: 'slow', turns: 1 }])] });
-  make('outlaws_bell', { equiv: 5, name: "Outlaw's Rest Bell",
+  make('outlaws_bell', { equiv: 6, name: "Outlaw's Rest Bell",
     lore: 'The bell over the gate at Outlaw\'s Rest, rung for every rider who came home. It is small enough to carry, and it still rings.',
     effect: 'The first time you drop to half health in a battle, you and your allies gain Haste for a turn.',
-    acc: { statMods: { hp: 6, mv: 1 }, triggers: [T('onBloodied', null, 'oncePerBattle', [{ type: 'applyStatus', target: 'self', status: 'haste', turns: 1 }, { type: 'applyStatus', target: ALL, status: 'haste', turns: 1 }])] } });
-  make('priory_hearthstone', { equiv: 5, name: 'The Priory Hearthstone',
+    acc: { statMods: { hp: 12, mv: 1 }, triggers: [T('onBloodied', null, 'oncePerBattle', [{ type: 'applyStatus', target: 'self', status: 'haste', turns: 1 }, { type: 'applyStatus', target: ALL, status: 'haste', turns: 1 }])] } });
+  make('priory_hearthstone', { equiv: 6, name: 'The Priory Hearthstone',
     lore: 'A stone from the Priory hearth, still warm. Whoever took the Priory took this too, and it does not seem to mind who holds it.',
     effect: 'The first time you drop to half health in a battle, allies within 2 hexes recover 50% Magic as HP.',
-    acc: { res: 6, statMods: { hp: 8 }, triggers: [T('onBloodied', null, 'oncePerBattle', [{ type: 'heal', target: 'alliesWithin', radius: 2, amount: { x: 0.5, stat: 'magic' } }])] } });
-  make('marshals_edge', { base: 'iron_sword', tier: 5, name: "The Marshal's Edge",
+    acc: { res: 6, statMods: { hp: 16 }, triggers: [T('onBloodied', null, 'oncePerBattle', [{ type: 'heal', target: 'alliesWithin', radius: 2, amount: { x: 0.5, stat: 'magic' } }])] } });
+  make('marshals_edge', { base: 'iron_sword', tier: 6, name: "The Marshal's Edge",
     lore: 'Lord Marshal Voss carried it for the old oath, and drew it last for the old oath too.',
     effect: 'A kill gives you Haste for a turn, once a turn.',
     triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'applyStatus', target: 'self', status: 'haste', turns: 1 }])] });
-  make('cranes_tally', { equiv: 5, name: "Crane's Tally",
+  make('cranes_tally', { equiv: 6, name: "Crane's Tally",
     lore: "Factor Crane's counting-beads, one for every debt still owed. Several of the beads are new.",
     effect: 'The first enemy you hit each battle is Marked for 2 turns.',
     acc: { crit: 4, statMods: { spd: 1 }, triggers: [T('onHit', null, 'oncePerBattle', [{ type: 'applyStatus', target: 'victim', status: 'marked', turns: 2 }])] } });
-  make('ilvanes_circlet', { equiv: 5, name: "Ilvane's Circlet",
+  make('ilvanes_circlet', { equiv: 6, name: "Ilvane's Circlet",
     lore: 'A plain silver band the Archon wore under her hood. The Inner Circle took its name from it.',
     effect: 'You begin each battle with a ward of 50% Magic.',
     acc: { res: 6, statMods: { mana: 4 }, triggers: [T('onBattleStart', null, null, [{ type: 'shield', target: 'self', amount: { x: 0.5, stat: 'magic' } }])] } });
-  make('old_standards_horn', { equiv: 5, name: "Old Standard's Horn",
+  make('old_standards_horn', { equiv: 6, name: "Old Standard's Horn",
     lore: 'A cracked hunting horn that called the Banner home. Captain Old Standard blew it once more, at the end.',
     effect: 'The first time you drop to half health in a battle, your allies gain Haste for a turn.',
-    acc: { statMods: { hp: 6 }, triggers: [T('onBloodied', null, 'oncePerBattle', [{ type: 'applyStatus', target: ALL, status: 'haste', turns: 1 }])] } });
+    acc: { statMods: { hp: 12 }, triggers: [T('onBloodied', null, 'oncePerBattle', [{ type: 'applyStatus', target: ALL, status: 'haste', turns: 1 }])] } });
 
   // ------------------------------------------------------------------ the realm, and places worth the walk
-  make('the_last_word', { base: 'staff_arcane', tier: 5, name: 'The Last Word',
+  make('the_last_word', { base: 'staff_arcane', tier: 6, name: 'The Last Word',
     lore: 'The last thing said in the room is the one that counts.',
     effect: 'The first spell each battle costs 1 less AP.',
     triggers: [T('onAbilityUsed', { abilityTag: 'spell' }, 'oncePerBattle', [{ type: 'refundAP', amount: 1 }])] });
-  make('wayfinders_compass', { equiv: 3, name: "Wayfinder's Compass",
+  make('wayfinders_compass', { equiv: 4, name: "Wayfinder's Compass",
     lore: 'Its needle points at the road. Not north. The road.',
     effect: 'Lets you climb one hex higher and move one hex farther.',
     acc: { statMods: { mv: 1, jump: 1 } } });
-  make('wolfmothers_fang', { base: 'javelin', tier: 3, name: "Wolfmother's Fang",
+  make('wolfmothers_fang', { base: 'javelin', tier: 4, name: "Wolfmother's Fang",
     lore: 'Taken from a den by someone who asked first.',
     effect: 'A kill speeds up your next turn, once a turn.',
     triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'gainMeter', target: 'self', amount: 20 }])] });
-  make('fen_kings_hood', { base: 'chain_coif', tier: 3, name: "Fen King's Hood",
+  make('fen_kings_hood', { base: 'chain_coif', tier: 4, name: "Fen King's Hood",
     lore: 'Woven reed and tarred rope. The crown only looked ridiculous.',
     effect: 'You begin each battle Steeled: you take 30% less damage for a turn.',
     add: { elemRes: { nature: 20 } },
     triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'self', status: 'steeled', turns: 1 }])] });
-  make('thornmail', { base: 'plate_armor', tier: 4, name: 'Thornmail',
+  make('thornmail', { base: 'plate_armor', tier: 5, name: 'Thornmail',
     lore: 'Bark-plated steel. Whoever grabs it regrets it, in a small way, a lot.',
     effect: 'Every melee hit you take costs the attacker 25% Physical, ignoring armor.',
     triggers: [T('onDamaged', { withinHexes: 1, abilityTag: 'melee' }, null, [{ type: 'damage', target: 'attacker', amount: { x: 0.25, stat: 'physical' }, direct: true }])] });
-  make('emberwick', { base: 'wand_fire', tier: 3, name: 'Emberwick',
+  make('emberwick', { base: 'wand_fire', tier: 4, name: 'Emberwick',
     lore: "Its flame has burned since the chapel's last candle.",
     effect: 'A fire hit sets the target burning (15% Magic a turn for 2 turns), once a turn.',
     triggers: [T('onHit', { abilityTag: 'fire' }, 'oncePerTurn', [{ type: 'applyStatus', target: 'victim', status: 'burn', payload: [2, { x: 0.15, stat: 'magic' }] }])] });
-  make('runefall_totem', { base: 'warding_totem', tier: 4, name: 'Runefall Totem',
+  make('runefall_totem', { base: 'warding_totem', tier: 5, name: 'Runefall Totem',
     lore: 'A runestone wedged in a stone fist. It holds when the owner does not.',
     effect: 'The first time you drop to half health in a battle, a ward of 65% Magic rises around you.',
     triggers: [T('onBloodied', null, 'oncePerBattle', [{ type: 'shield', target: 'self', amount: { x: 0.65, stat: 'magic' } }])] });

@@ -29,7 +29,7 @@
         orc_lands: 'greatsword maul halberd knuckles wraps iron_mace plate_armor chain_hauberk tower_shield vigor_ring',
         goblin_fens: 'hand_crossbow steel_dagger javelin wand_nature wand_storm buckler healer_locket ember_ward storm_ward'
       },
-      specialty: { frostgate: ['staff_cold'], koestielve: ['staff_cold'], bilgeport: ['wand_fire'], scriptorium_row: ['wand_arcane'], cogsmith_row: ['staff_storm'], slagmarket: ['claws'], toadstool_market: ['siphon_band'] },
+      specialty: { frostgate: ['staff_cold'], koestielve: ['staff_cold'], bilgeport: ['wand_fire'], scriptorium_row: ['wand_arcane'], cogsmith_row: ['staff_storm'], slagmarket: ['claws'], toadstool_market: ['siphon_band', 'wand_poison'], low_docks: ['staff_poison'] },
       specialtyFriendly: { low_docks: ['wand_shadow', 'staff_shadow'] },                  // stocked only at Friendly or Allied standing (the place's existing shopFriendly list)
       drop: {
         ordinary: 0.30, leaderFell: 0.50, named: 1, floor: 0.35, boss: 1, bossRepeat: 0.5, replay: 0.5,   // chance of one item
@@ -43,7 +43,7 @@
       },
       iceFaction: 'ivory'                                                                 // any caster of this faction can drop the Frost Staff
     };
-    const RARE = ['claws', 'wand_fire', 'wand_arcane', 'wand_shadow', 'staff_cold', 'staff_storm', 'staff_shadow', 'siphon_band'];
+    const RARE = ['claws', 'wand_fire', 'wand_arcane', 'wand_shadow', 'wand_poison', 'staff_poison', 'staff_cold', 'staff_storm', 'staff_shadow', 'siphon_band'];
     const hsh = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
     const rng = seed => { let x = hsh(seed) || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; };
     const baseItems = Object.keys(G).filter(i => !(G[i].tier > 1) && !G[i].unique && !G[i].token && G[i].price);
