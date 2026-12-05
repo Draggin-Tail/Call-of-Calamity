@@ -290,12 +290,12 @@ window.GAME_DATA.classes = {
   spellbow: {
     name: 'Spellbow', command: 'Arcanery', g: 'Sp', role: 'ranged', tier: 3, requires: ['marksman', 'enchanter'],
     hp: 31, pa: 7, ma: 11, spd: 10, mv: 3, jump: 1, guard: 1,
-    ab: ['chrono_arrow', 'quicken', 'flicker_shot', 'mesmerize', 'temporal_swap', 'delay_shot', 'blink_back', 'chrono_snare'],
+    ab: ['ember_shot', 'frost_shot', 'arc_shot', 'quicken', 'flicker_shot', 'mesmerize', 'blink_back', 'prism_burst'],
     arch: 'hybrid',
     equip: { weapons: ['bow', 'crossbow', 'handxbow'], offhand: [], armor: ['light', 'medium'] },
     gear: { MainHand: 'longbow', Head: 'silk_hood', Body: 'chain_hauberk' },
     selectable: true,
-    signature: 'Chrono-arcane marksman stealing enemy turn meter, quickening allies, and shooting then blinking away.'
+    signature: 'Elemental archer whose arrows burst, spray and chain, then who blinks away.'
   },
 
   // ---- TIER 3: HYBRID MASTER CLASSES (batch 2) ----
@@ -322,22 +322,22 @@ window.GAME_DATA.classes = {
   warden: {
     name: 'Warden', command: 'Grove', g: 'Wd', role: 'tank', tier: 3, requires: ['bulwark', 'druid'],
     hp: 47, pa: 9, ma: 7, spd: 8, mv: 4, jump: 1, guard: 1,
-    ab: ['knotted_fist', 'rootbind', 'barkskin', 'snaring_thicket', 'living_wall', 'earthshaker', 'vine_lash', 'briar_bloom'],
+    ab: ['knotted_fist', 'rootbind', 'barkskin', 'briar_bloom', 'lashing_vines', 'earthshaker', 'vine_lash', 'strangling_briars'],
     arch: 'hybrid',
     equip: { weapons: ['mace', 'maul', 'spear', 'polearm', 'staff', 'axe'], offhand: ['shield'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'iron_mace', OffHand: 'round_shield', Head: 'plate_helm', Body: 'plate_armor' },
     selectable: true,
-    signature: 'Living-bark colossus: no healing, only roots, thorns, zone control and knockback.'
+    signature: 'Living-bark colossus: no healing, only roots, thorns, living ground and knockback.'
   },
   siegebreaker: {
     name: 'Siegebreaker', command: 'Ballistics', g: 'Sg', role: 'tank', tier: 3, requires: ['bulwark', 'marksman'],
     hp: 36, pa: 12, ma: 3, spd: 8, mv: 4, jump: 1, guard: 1,
-    ab: ['buckler_bolt', 'dig_in', 'breaching_shot', 'point_blank', 'counter_battery', 'bombardment', 'smoke_shell', 'reload'],
+    ab: ['buckler_bolt', 'dig_in', 'breaching_shot', 'point_blank', 'counter_battery', 'bombardment', 'sapper_shell', 'reload'],
     arch: 'martial',
     equip: { weapons: ['crossbow', 'handxbow', 'mace', 'maul', 'axe'], offhand: ['shield'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'crossbow', Head: 'chain_coif', Body: 'chain_hauberk' },
     selectable: true,
-    signature: 'Armored artilleryman who digs into siege stance, breaks barriers, and shells from range.'
+    signature: 'Armored artilleryman who digs in, breaks barriers and shells from range.'
   },
   zen_archer: {
     name: 'Zen Archer', command: 'Zenith', g: 'Za', role: 'ranged', tier: 3, requires: ['monk', 'archer'],
@@ -352,24 +352,24 @@ window.GAME_DATA.classes = {
   ranger: {
     name: 'Ranger', command: 'Wilds', g: 'Rn', role: 'ranged', tier: 3, requires: ['tracker', 'druid'],
     hp: 27, pa: 7, ma: 5, spd: 10, mv: 4, jump: 2, guard: 1,
-    ab: ['cancel_magic', 'silencing_arrow', 'flush_out', 'call_of_flame', 'hawkeye_shot', 'hail_of_thorns', 'camouflage', 'hunters_insight'],
+    ab: ['cancel_magic', 'silencing_arrow', 'hawkeye_shot', 'call_of_flame', 'hail_of_thorns', 'wildfire', 'camouflage', 'hunters_insight'],
     arch: 'hybrid',
     equip: { weapons: ['bow', 'crossbow', 'dagger', 'sword', 'spear', 'javelin', 'axe'], oneHand: ['axe'], offhand: [], armor: ['medium', 'light'] },
     gear: { MainHand: 'longbow', Head: 'chain_coif', Body: 'chain_hauberk' },
     selectable: true,
-    signature: 'Wildland counter-caster: strips buffs, silences, flushes out stealth, and burns or bleeds from range.'
+    signature: 'Wildland counter-caster who lays thorns and sets them alight, silences and strips magic.'
   },
 
   // ---- TIER 3: HYBRID MASTER CLASSES (batch 3) ----
   beastlord: {
     name: 'Beastlord', command: 'Feral', g: 'Bl', role: 'melee', tier: 3, requires: ['berserker', 'tracker'],
     hp: 45, pa: 15, ma: 5, spd: 9, mv: 4, jump: 2, guard: null,
-    ab: ['call_warder', 'sic_em', 'feral_rend', 'tag_out', 'rampage_order', 'cannibalize', 'bestial_bond', 'savage_pounce'],
+    ab: ['call_warder', 'hunt_order', 'guard_order', 'flank_order', 'sic_em', 'feral_rend', 'rampage_order', 'savage_pounce'],
     arch: 'martial',
     equip: { weapons: ['sword', 'mace', 'greatsword', 'fist', 'polearm', 'axe'], offhand: [], armor: ['medium', 'heavy'] },
     gear: { MainHand: 'claws', Head: 'chain_coif', Body: 'chain_hauberk' },
     selectable: true,
-    signature: 'Feral hunter who fights beside a Spirit Warder, commanding it to leap, flank and strike in unison.'
+    signature: 'Feral hunter whose Spirit Warder fights right after them, by pack order.'
   },
   ascetic: {
     name: 'Ascetic', command: 'Spirit', g: 'Ae', role: 'support', tier: 3, requires: ['monk', 'cleric'],

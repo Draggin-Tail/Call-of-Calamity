@@ -201,7 +201,7 @@
   const MARK = /\[([\d.]+):([\w.]+)\]/g;
   const at = (o, path) => path.split('.').reduce((v, k) => v === undefined || v === null ? v : v[k], o);
   const isWard = A => (A.k === 'buff' || A.k === 'self') && !!(A.fx && A.fx.shield);
-  const amount = (u, R, path) => path === 'p' ? Math.round(L.base(u, R)) : path === 'fx.shield' && isWard(R) ? L.wardParts(u, R).total : at(R, path);
+  const amount = (u, R, path) => path === 'p' ? Math.round(L.base(u, R)) : path === 'spray' ? Math.round(L.base(u, { parts: R.spray.parts })) : path === 'fx.shield' && isWard(R) ? L.wardParts(u, R).total : at(R, path);
   // The description with this unit's numbers in place of the marks; field p is the skill's power before loadout bonuses.
   const describe = (u, R) => R.descT.replace(MARK, (m, n, path) => { const v = amount(u, R, path); return typeof v === 'number' && v > 0 ? v : n; });
   const pctText = list => { const sum = new Map(); for (const x of list) { const key = (x.element ? L.cap(x.element) + ' ' : '') + L.statName(x.stat); sum.set(key, (sum.get(key) || 0) + x.k); }
@@ -225,6 +225,7 @@
     return src.descT.replace(MARK, (m, n, path, off, str) => {
       let list = null;
       if (path === 'p' || (path === 'fx.shield' && isWard(src) && partsOf(src).length)) list = parts();
+      else if (path === 'spray') list = src.spray.parts.map(p => ({ k: p.k, stat: p.stat, element: p.element }));
       else if (path === 'burst' && src.burstMa) list = [{ k: src.burstMa, stat: 'magic' }];
       else { const v = at(src, path); if (isCoef(v)) list = [{ k: v.x, stat }]; }
       if (!list || !list.length) return n;
@@ -335,6 +336,10 @@
     if (A.spendVolts && A.spendVolts.dmgPer) q += (e.chg || 0) * A.spendVolts.dmgPer;
     if (e.amb && A.bonusIfVanished) q += A.bonusIfVanished;
     if (A.rootedAim && !u.movedAny) q += A.rootedAim;
+    if (A.bonusOnWild && e.wild) q += A.bonusOnWild;
+    if (A.vsBarrier && !(h.st.shield > 0) && (h.totem || h.owner || L.warded(h))) q += A.vsBarrier;
+    if (u.st && u.st.entrench > 0 && L.weaponSkill(A)) q += G().combatRules.statuses.entrench.weaponBonus;
+    if (u.follows && u.owner && u.owner.order === 'flank' && e.flk) q += G().combatRules.warder.flankBonus;
     if (A.bonusIfPetAdjacent && e.pet) q += A.bonusIfPetAdjacent;
     if (A.bonusPerNegative) q += A.bonusPerNegative * (e.negatives || 0);
     if (A.shieldScale) q += Math.floor((u.st.shield || 0) / A.shieldScale.every) * A.shieldScale.per;
@@ -380,6 +385,8 @@
       if (A.bonusIfMoved) out.notes.push('+' + A.bonusIfMoved + ' if you moved this turn');
       if (A.bonusIfVanished) out.notes.push('+' + pc(A.bonusIfVanished) + ' from stealth');
       if (A.bonusIfPetAdjacent) out.notes.push('+' + pc(A.bonusIfPetAdjacent) + ' if your summon is adjacent');
+      if (A.bonusOnWild) out.notes.push('+' + pc(A.bonusOnWild) + ' against a foe standing in your Wilds');
+      if (A.vsBarrier) out.notes.push('+' + pc(A.vsBarrier) + ' against a totem, summon or warded unit');
       if (A.spendCharge && A.spendCharge.dmgPer) out.notes.push('+' + pc(A.spendCharge.dmgPer) + ' per banked Charge (spends it)');
       if (A.spendVerse) out.notes.push('+' + pc(A.spendVerse.per) + ' per banked verse (spends them)');
       if (A.shieldScale) out.notes.push('+' + pc(A.shieldScale.per) + ' per ' + A.shieldScale.every + ' shield held');
@@ -528,7 +535,7 @@
   L.collisionDmg = t => Math.max(1, Math.round(((t && t.max) || LR().refHp) * G().combatRules.forced.collisionPct / 100));
 
   // ---- mana ----
-  L.manaCost = (A, u) => (!A || A.isAttack || (u && u.bless > 0 && A.k === 'heal')) ? 0 : (A.m !== undefined ? A.m : (A.c || 0) * LR().mana.costPerAP);
+  L.manaCost = (A, u) => (!A || A.isAttack || (A.emplace && L.emplaced(u)) || (u && u.bless > 0 && A.k === 'heal')) ? 0 : (A.m !== undefined ? A.m : (A.c || 0) * LR().mana.costPerAP);
   // Cleric: Smite and Holy Nova bank a Blessing; the next heal spends one instead of mana. Call once per cast, after paying.
   L.blessingStep = (u, A) => {
     if (A.k === 'heal' && u.bless > 0 && L.manaCost(A) > 0) u.bless--;
@@ -543,6 +550,113 @@
     }
     const mine = [...new Set(ground.filter(g => g.owner === owner).map(g => g.patch))];
     while (mine.length > G().combatRules.holyGround.patches) { const old = mine.shift(); for (let i = ground.length - 1; i >= 0; i--) if (ground[i].owner === owner && ground[i].patch === old) ground.splice(i, 1); }
+  };
+  // ---- Ranger Wilds (thorn, burn) and Warden terrain (briar, vine): visible hexes that work against the other side ----
+  // An entry is { x, y, team, owner, kind, turns, burn, bleed, pow, lash, caught }. The env both engines pass:
+  // { wilds, turn, apply(t, fx, owner, ab), strike(owner, t, power, element, label), shield(t, n), say(text) }
+  const WR = () => G().combatRules.wilds;
+  const wardenGround = e => e.kind === 'briar' || e.kind === 'vine';
+  L.wildLay = (wilds, owner, tiles, A) => {
+    const W = A.wild, caught = new Set();
+    for (const [x, y] of tiles) {
+      for (let i = wilds.length - 1; i >= 0; i--) if (wilds[i].owner === owner && wilds[i].x === x && wilds[i].y === y) wilds.splice(i, 1);
+      wilds.push({ x, y, team: owner.baseTeam, owner, turns: W.turns, kind: W.kind, burn: W.burn || 0, bleed: W.bleed || 0, pow: W.kind === 'briar' ? Math.max(1, Math.round(L.base(owner, A))) : 0, lash: W.lash || 0, caught });
+    }
+  };
+  L.wildsAt = (wilds, x, y) => wilds.filter(e => e.x === x && e.y === y);
+  L.wildCost = (wilds, x, y, u) => wilds.some(e => e.kind === 'thorn' && e.x === x && e.y === y && e.team !== u.baseTeam) ? WR().thornCost : 0;
+  L.onWilds = (wilds, u, t) => wilds.some(e => (e.kind === 'thorn' || e.kind === 'burn') && e.x === t.x && e.y === t.y && e.team === u.baseTeam);
+  const wildBite = (env, e, m) => {
+    if (e.kind === 'thorn') env.apply(m, { bleed: [WR().bleedTurns, Math.max(1, e.bleed)] }, e.owner, 'hail_of_thorns');
+    else if (e.kind === 'burn') env.apply(m, { burn: [WR().burnTurns, Math.max(1, e.burn)] }, e.owner, 'call_of_flame');
+  };
+  const grow = (env, e, m) => { if (!(m.st.thorns > 0)) { m.thornsEl = 'nature'; env.apply(m, { thorns: WR().thornsTurns }, e.owner, 'briar_bloom'); } };
+  // A unit steps (or is shoved: forced) onto a hex. Thorn and burn bite once a turn when walked through; a shove always bites.
+  L.wildEnter = (env, m, forced) => {
+    if (m.hp <= 0 || m.totem) return;
+    for (const e of L.wildsAt(env.wilds, m.x, m.y)) {
+      if (m.hp <= 0) break;
+      if (e.team === m.baseTeam) { if (e.kind === 'briar') grow(env, e, m); continue; }
+      const key = env.turn + ':' + e.kind, seen = m.wildSeen || (m.wildSeen = new Set());
+      if (e.kind === 'thorn' || e.kind === 'burn') { if (!forced && seen.has(key)) continue; seen.add(key); wildBite(env, e, m); }
+      else if (e.kind === 'briar') { env.say(m.n + ' is torn by briars'); env.strike(e.owner, m, e.pow, 'nature', 'briar_bloom'); if (m.hp > 0) env.apply(m, { slow: 1 }, e.owner, 'briar_bloom'); }
+      else if (forced && !e.caught.has(m)) { e.caught.add(m); env.apply(m, { root: 1 }, e.owner, 'lashing_vines'); }
+    }
+  };
+  // The start of a turn on a hex: foes are bitten (vines Root, once each a cast); friends on Warden ground grow Thorns, the Warden a stack and a shield.
+  L.wildTurnStart = (env, u) => {
+    if (u.hp <= 0 || u.totem) return;
+    let own = null;
+    for (const e of L.wildsAt(env.wilds, u.x, u.y)) {
+      if (u.hp <= 0) break;
+      if (e.team === u.baseTeam) { if (wardenGround(e)) { if (e.owner === u) own = e; else grow(env, e, u); } continue; }
+      if (e.kind === 'thorn' || e.kind === 'burn') { (u.wildSeen || (u.wildSeen = new Set())).add(env.turn + ':' + e.kind); wildBite(env, e, u); }
+      else if (e.kind === 'vine' && !e.caught.has(u)) { e.caught.add(u); env.apply(u, { root: 1 }, e.owner, 'lashing_vines'); }
+    }
+    if (own && u.hp > 0) { u.thornsEl = 'nature'; env.apply(u, { thorns: WR().thornsTurns }, u, 'briar_bloom'); env.shield(u, Math.max(1, Math.round(WR().shield * (u.pa || 0)))); }
+  };
+  const light = (e, owner, burn) => { e.kind = 'burn'; e.owner = owner; e.team = owner.baseTeam; e.turns = WR().spreadTurns; e.burn = burn; e.pow = 0; e.lash = 0; };
+  // At the start of its owner's turn, fire creeps one hex along any thorns beside it.
+  L.wildSpread = (wilds, owner, nbrs) => {
+    const lit = wilds.filter(e => e.owner === owner && e.kind === 'burn'); if (!lit.length) return 0;
+    const next = [];
+    for (const t of wilds) if (t.kind === 'thorn' || t.kind === 'briar') { const l = lit.find(l => nbrs(l.x, l.y).some(([x, y]) => x === t.x && y === t.y)); if (l) next.push([t, l.burn]); }
+    for (const [t, b] of next) light(t, owner, b);
+    return next.length;
+  };
+  L.thornsNear = (wilds, u, R, dist) => wilds.filter(e => (e.kind === 'thorn' || e.kind === 'briar') && dist(u, e) <= R);
+  L.wildfire = (wilds, owner, A, dist) => { const due = L.thornsNear(wilds, owner, A.igniteR, dist); for (const e of due) light(e, owner, A.wild.burn); return due; };
+  L.strangleFoes = (wilds, u, units) => units.filter(f => f.hp > 0 && f.team !== u.team && f.st.root > 0 && wilds.some(e => e.owner === u && wardenGround(e) && e.x === f.x && e.y === f.y));
+  L.strangleGrow = (wilds, u) => { for (const e of wilds) if (e.owner === u && wardenGround(e)) e.turns++; };
+  L.vineLash = (wilds, u, t, A) => { if (!A || !(A.isAttack || A.id === 'knotted_fist')) return 0; const e = wilds.find(e => e.owner === u && e.kind === 'vine' && e.x === t.x && e.y === t.y); return e ? e.lash : 0; };
+  // Vine Lash: a free hex of the Warden's own ground beside both of them, when the hauled foe did not land on it.
+  L.ontoWild = (wilds, u, t, nbrs, free) => { const mine = (x, y) => wilds.some(e => e.owner === u && wardenGround(e) && e.x === x && e.y === y);
+    if (mine(t.x, t.y)) return null; const by = nbrs(u.x, u.y); return nbrs(t.x, t.y).find(([x, y]) => mine(x, y) && free(x, y) && by.some(([a, b]) => a === x && b === y)) || null; };
+  // ---- Spellbow: what a spell-arrow does around the foe it hits ----
+  L.sprayTiles = (A, u, t, inb) => {
+    const S = A.spray, SH = window.GAME_SHAPES; if (!S || !t) return [];
+    const out = [[t.x, t.y]], c = SH.toCube(t.x, t.y), add = k => { const d = SH.DIRS[(k + 6) % 6], p = SH.fromCube(c.q + d[0], c.r + d[1]), x = Array.isArray(p) ? p[0] : p.x, y = Array.isArray(p) ? p[1] : p.y; if (inb(x, y)) out.push([x, y]); };
+    if (S.shape === 'ring') for (let k = 0; k < 6; k++) add(k);
+    else if (S.shape === 'cone') { const d = SH.dirIndex(u, t); add(d - 1); add(d); add(d + 1); }
+    return out;
+  };
+  L.sprayHits = (A, u, t, foes, dist, inb) => {
+    const S = A.spray; if (!S || !t) return [];
+    if (S.shape === 'chain') return (t.hp > 0 ? [[t, 1]] : []).concat(foes.filter(f => f !== t && f.hp > 0 && dist(f, t) <= S.range).sort((a, b) => dist(a, t) - dist(b, t)).slice(0, S.shares.length).map((f, i) => [f, S.shares[i]]));
+    const tiles = new Set(L.sprayTiles(A, u, t, inb).map(([x, y]) => x + ',' + y));
+    return foes.filter(f => f.hp > 0 && tiles.has(f.x + ',' + f.y)).map(f => [f, 1]);
+  };
+  L.sprayAbility = A => { const el = A.spray.parts[0].element; return { id: A.id, n: A.n, k: 'dmg', r: A.r, parts: A.spray.parts, tags: ['damage', 'area', el, 'spell', 'magic'] }; };
+  // ---- Siegebreaker: emplacement ----
+  L.emplaced = u => !!(u && u.st && u.st.emplaced > 0);
+  L.dig = u => { if (L.emplaced(u)) { u.st.emplaced = 0; u.st.entrench = 0; return false; } u.st.emplaced = 1; u.st.entrench = 1; u.empAt = u.x + ',' + u.y; return true; };
+  L.empCheck = u => { if (!L.emplaced(u) || u.empAt === u.x + ',' + u.y) return false; u.st.emplaced = 0; u.st.entrench = 0; return true; };
+  L.empRange = (u, A) => L.emplaced(u) && A && (A.isAttack || L.weaponSkill(A)) ? 1 : 0;
+  const wider = new WeakMap();
+  L.siegeA = (u, A) => { if (!A || !A.siegeRaze || !L.emplaced(u)) return A; let w = wider.get(A); if (!w) wider.set(A, w = Object.assign({}, A, { radius: (A.radius || 1) + 1 })); return w; };
+  // An emplaced Bombardment clears the other side's walls and ground effects from the hexes it covers. Returns how many.
+  L.raze = (lists, u, tiles) => { let n = 0; for (const list of lists) for (let i = list.length - 1; i >= 0; i--) { const e = list[i], team = e.owner ? e.owner.baseTeam : e.team; if (team !== u.baseTeam && tiles.has(e.x + ',' + e.y)) { list.splice(i, 1); n++; } } return n; };
+  // ---- Beastlord: the Warder and its orders ----
+  L.warderGuard = (units, t, dist) => t.order === 'guard' ? units.find(s => s.owner === t && s.follows && s.hp > 0 && dist(s, t) === 1) || null : null;
+  L.biteHeal = o => o && o.hp > 0 && o.hp < o.max / 2 ? Math.max(1, Math.round(G().combatRules.warder.biteHeal * (o.pa || 0))) : 0;
+  // Where the Warder goes and whom it bites. env = { owner, foes (those it can see), tiles [{x,y}] it can stand on (its own included), dist, flankAt(tile, foe) }
+  L.warderPlan = (env, pet) => {
+    const { owner: o, foes, tiles, dist } = env, order = o.order || 'hunt';
+    if (!foes.length || !tiles.length) return null;
+    const nearest = p => foes.slice().sort((a, b) => dist(a, p) - dist(b, p) || a.hp - b.hp)[0];
+    let spots = tiles, pool;
+    if (order === 'guard') { const by = tiles.filter(p => dist(p, o) === 1); if (!by.length) { const p = tiles.slice().sort((a, b) => dist(a, o) - dist(b, o))[0]; return { x: p.x, y: p.y, t: foes.find(f => dist(f, p) === 1 && dist(f, o) === 1) || null }; } spots = by; pool = foes.filter(f => dist(f, o) === 1); if (!pool.length) pool = [nearest(o)]; }
+    else if (order === 'flank') pool = [foes.slice().sort((a, b) => a.hp - b.hp || dist(a, pet) - dist(b, pet))[0]];
+    else pool = [o.lastHit && foes.includes(o.lastHit) ? o.lastHit : nearest(pet)];
+    let best = null, bv = -1e9;
+    for (const t of pool) for (const p of spots) {
+      const adj = dist(p, t) === 1; let v = (adj ? 1000 : 0) - dist(p, t) * 10 - dist(p, pet);
+      if (adj && env.flankAt(p, t)) v += 100;
+      if (order === 'flank' && foes.filter(f => dist(f, p) === 1).length > 1) v -= 500;
+      if (v > bv) { bv = v; best = { x: p.x, y: p.y, t }; }
+    }
+    const here = best && dist(best, best.t) === 1 ? best.t : order === 'guard' ? foes.find(f => dist(f, best) === 1 && dist(f, o) === 1) : foes.filter(f => dist(f, best) === 1).sort((a, b) => a.hp - b.hp)[0];
+    return { x: best.x, y: best.y, t: here || null };
   };
   // The strongest patch under a unit: ally = true for its owner's side, false for the other.
   L.groundUnder = (ground, u, ally) => ground.filter(g => g.x === u.x && g.y === u.y && (g.team === u.team) === ally).sort((a, b) => ally ? b.regen - a.regen : b.dmg - a.dmg)[0] || null;
