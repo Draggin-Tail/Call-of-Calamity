@@ -41,11 +41,6 @@ window.FX_INCANT = {
     'A hundred years of growing, all in one breath.',
     'Up through the stone. Take them down with you.'
   ],
-  plague: [
-    'Pass it hand to hand. Leave no one clean.',
-    'One cough, then the next. Spread.',
-    'Sickness of the old spirits, find new homes.'
-  ],
   call_warder: [
     'Old friend of the wild, run with me.',
     'Warder, come out of the trees. We hunt.',

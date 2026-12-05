@@ -252,7 +252,8 @@
     const each = (key, list, gap) => { let fl = 0; (list.length ? list : [[aim.x, aim.y]]).slice(0, 8).forEach(([x, y], i) => { const f = sheetAt(key, x, y, { at: i * gap, flip: leftward }); if (!i) fl = f; }); return fl; };
     const sparks = (list, at, skip) => list.forEach(([x, y]) => { if (skip && x === skip.x && y === skip.y) return; sheetAt(P('spark'), x, y, { at }); });
     let fl = 0;
-    if (A.k === 'self') fl = sheetAt(P('self'), u.x, u.y);
+    if (A.k === 'totem') fl = sheetAt(P('summon') || P('buff'), aim.x, aim.y);
+    else if (A.k === 'self') fl = sheetAt(P('self'), u.x, u.y);
     else if (A.k === 'heal') fl = each(P('heal'), A.area ? struck : [], 90);
     else if (A.k === 'buff') fl = each(P(A.fx && A.fx.shield ? 'shield' : 'buff'), A.area ? struck : [], 90);
     else if (A.k === 'debuff') fl = each(P('debuff'), A.area ? struck : [], 90);
