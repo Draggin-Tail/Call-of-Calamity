@@ -25,7 +25,7 @@ const IDS=['voss','harrow','osric','corisande','ilvane','thorne','crane','agathe
     await p.evaluate(()=>{const s=GAME_SHELL.state();s.world.flags.guide_off=1;GAME_SHELL.playScene({id:'t',map:'road_plains_b',place:'Kingsway Cross',time:'Dusk',
       cast:[{id:'v',name:'Lord Marshal Voss',primary:'warlord',team:'E',at:[5,6],face:'down'},{id:'a',name:'Mother Agathe',primary:'cleric',team:'E',at:[6,7],face:'left'}],
       steps:[{say:'v',text:'Marrow Ford. I know what they say about me.'},{say:'a',text:'Then sit, and say it yourself.'}]})});
-    await p.waitForTimeout(1500);
+    await p.waitForFunction(()=>{const s=Battle.sceneState();return s&&!s.intro},null,{timeout:12000});await p.waitForTimeout(1500);
     const sc=await p.evaluate(()=>{const i=document.querySelector('#scn img');return i?{src:i.src.slice(0,40),w:i.naturalWidth}:null});
     const want=await p.evaluate(()=>[PORT.url({name:'Lord Marshal Voss',primary:'warlord'},'E'),PORT.url({name:'Raider',primary:'warlord'},'E')]);
     const full=await p.evaluate(()=>{const i=document.querySelector('#scn img');return i?i.src:''});
