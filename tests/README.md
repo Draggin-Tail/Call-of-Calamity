@@ -75,6 +75,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tscene_cast the major characters' scenes (phase 5d): Harrow's supper, the knighting, Aldermere steel (the fight after the scene), Thorne's parley (he joins), Wil and the ring, Voss after a broken Moot, portrait and landscape | browser | pass |
 | tarena_scenes the Sandring's scenes as data: Tamsin's gate talk (every question once, then the fee), the four walk-outs (only before a rank match not yet won) and handovers (first win only), the Tourney final for every team and the crowning (Laurel first time, the Ledger after the House Champion); the Tourney uniques come with the winning result | node | pass |
 | tscene_arena the Sandring's scenes in the page: the gate talk, the Pit walk-out, a stubbed win, Bram's handover then the results, no scenes on a rematch, the final against the House Champion and the crowning, portrait and landscape | browser | pass |
+| talerts_ui war news on screen: pop-ups, a long journey halting, Fighting now, the help on ordering attacks, the order card at a hall | browser | pass |
 | tload | browser | pass |
 | tmap | browser | pass (flaky: a click sometimes times out; rerun) |
 | tparty_ui (the briefing counts everyone at home, so the test sends units away instead of trimming the party list) | browser | pass |

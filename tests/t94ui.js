@@ -12,7 +12,7 @@ await closeAll();await p.waitForTimeout(300);await closeAll();
 // Archon Ilvane is crowned; the Crown's and the Banner's seats voted against her
 const cellAt=await p.evaluate(()=>{const C=GAME_CAMPAIGN,S=GAME_SAVE,s=GAME_SHELL.state();s.world.flags.guide_off=1;C.relState(s).next=1e9;s.world.rbNext=1e9;
   C.applyRealm(s,'ilvane');for(let i=0;i<C.UNION.coronation;i++)S.advanceDay(s);C.union(s).seen=1;delete s.world.plot;C.union(s).plotters=['crown','broken_banner'];C.makePlot(s,{});
-  const c=C.findCell(s,'crown_keep');GAME_SHELL.render();return c.at});
+  const c=C.findCell(s,'crown_keep');C.clearAlerts(s);GAME_SHELL.render();return c.at});
 await closeAll();await p.waitForTimeout(300);await closeAll();
 await p.evaluate(()=>[...document.querySelectorAll('#sh-col .sh-tabs button')].find(x=>/Factions/.test(x.innerText)).click());await p.waitForTimeout(400);
 let t=await text('#sh-col');

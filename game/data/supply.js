@@ -74,7 +74,7 @@
       const from = C.ownerOf(st, id); to = to || defectTo(st, id); NS(st, id).owner = to;
       const s = SS(st); delete s.iso[id]; delete s.cut[id]; C.setGarrison(st, id, Math.max(1, Math.floor(C.garrisonBase(id) / 2)));
       if (C.relFlip && to !== 'outlaws') C.relFlip(st, to, from);
-      const n = C.NODES[id].name; C.relNews(st, to === 'outlaws' ? n + ', cut off from the ' + fname(from) + ' too long, has thrown its lot in with the outlaws.' : n + ', cut off from the ' + fname(from) + ' too long, has opened its gates to the ' + fname(to) + '.', 'defect');
+      const n = C.NODES[id].name; C.relNews(st, to === 'outlaws' ? n + ', cut off from the ' + fname(from) + ' too long, has thrown its lot in with the outlaws.' : n + ', cut off from the ' + fname(from) + ' too long, has opened its gates to the ' + fname(to) + '.', 'defect', { at: id });
       return { from, to };
     };
     C.supplyTick = function (st) {

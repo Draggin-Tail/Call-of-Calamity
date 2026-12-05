@@ -122,7 +122,7 @@
       const hurt = C.hearthMotionCost(st);
       hurt.forEach(g => S.changeStanding(st, g, -K.mercyCost * C.IDEALS[g].mercy, { reason: 'moved against the Hearthwatch', ripple: false }));
       CS(st).hearth = { day: day(st), faction: f };
-      C.relNews(st, 'Word goes round that it was put to the vote in the ' + fname(f) + '\'s council, and carried.', 'war');
+      C.relNews(st, 'Word goes round that it was put to the vote in the ' + fname(f) + '\'s council, and carried.', 'war', { quiet: true });
       return { ok: true, f, hurt, broke: !!ok.allied,
         text: 'Nobody speaks for a long time. Then the vote is taken, and it is yours. By morning the heralds are on the roads, and the lamps at the chapel doors are still lit.' };
     };
