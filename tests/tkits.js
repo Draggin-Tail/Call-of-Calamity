@@ -119,9 +119,9 @@ ok('Salve heals up to 25% more on a badly hurt target',r.high>=Math.round(r.low*
 r=await run(async()=>{setup(['acolyte','warrior'],['warrior']);const [ac,al]=units;P(ac,3,3);P(al,2,3);await cast(ac,'ward_light',al);const e=al.st.regen.n;al.st.regen=null;await cast(ac,'soothing_circle',null,{x:3,y:3});return{e,al:al.st.regen&&al.st.regen.inst.length,me:ac.st.regen&&ac.st.regen.inst.length,n:al.st.regen&&al.st.regen.n}});
 ok('Elixir and Soothing Circle regenerate for 4 turns, once each',r.e===4&&r.n===4&&r.al===1&&r.me===1,r);
 
-r=await run(async()=>{setup(['apprentice','squire'],['warrior']);const [ap,sq,f]=units;P(ap,3,3);P(f,5,3);P(sq,2,3);await cast(ap,'ember',f);await cast(ap,'chill',f);await cast(sq,'rally',ap);turn(ap);const sc=cost(ap,'spark');
-  const s={sc:f.st.scorched>0,fb:f.st.frostbite>0,ch:f.st.chill>0,h:ap.st.haste,q:ap.st.quick};setup(['scout'],['warrior']);const [u,g]=units;P(u,3,3);P(g,4,3);await cast(u,'pocket_sand',g);s.sand=[g.st.blind,g.st.slow,g.st.wither];u.st.quick=0;turn(u);noteAbility(u,'quickstep');s.qs=u.st.quick;return s});
-ok('Ember scorches, Chill frostbites, Rally gives Quick',r.sc&&r.fb&&r.ch&&r.h>0&&r.q>0,r);
+r=await run(async()=>{setup(['apprentice','squire'],['warrior']);const [ap,sq,f]=units;P(ap,3,3);P(f,5,3);P(sq,2,3);await cast(ap,'spark',f);const sk=f.st.shock>0;await cast(ap,'ember',f);await cast(ap,'chill',f);await cast(sq,'rally',ap);turn(ap);const sc=cost(ap,'spark');
+  const s={sk,sc:f.st.scorched>0,fb:f.st.frostbite>0,ch:f.st.chill>0,h:ap.st.haste,q:ap.st.quick};setup(['scout'],['warrior']);const [u,g]=units;P(u,3,3);P(g,4,3);await cast(u,'pocket_sand',g);s.sand=[g.st.blind,g.st.slow,g.st.wither];u.st.quick=0;turn(u);noteAbility(u,'quickstep');s.qs=u.st.quick;return s});
+ok('Spark shocks, Ember scorches, Chill frostbites, Rally gives Quick',r.sk&&r.sc&&r.fb&&r.ch&&r.h>0&&r.q>0,r);
 ok('Pocket Sand blinds, slows and withers; Quickstep gives Quick',r.sand.every(x=>x>0)&&r.qs>0,r);
 
 // ---- a whole fight run by the AI, to catch crashes ----
