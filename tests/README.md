@@ -76,6 +76,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tarena_scenes the Sandring's scenes as data: Tamsin's gate talk (every question once, then the fee), the four walk-outs (only before a rank match not yet won) and handovers (first win only), the Tourney final for every team and the crowning (Laurel first time, the Ledger after the House Champion); the Tourney uniques come with the winning result | node | pass |
 | tscene_arena the Sandring's scenes in the page: the gate talk, the Pit walk-out, a stubbed win, Bram's handover then the results, no scenes on a rematch, the final against the House Champion and the crowning, portrait and landscape | browser | pass |
 | talerts_ui war news on screen: pop-ups, a long journey halting, Fighting now, the help on ordering attacks, the order card at a hall | browser | pass |
+| twarend a war that ends: off by default; once on, no peace or new alliances, the numbers and their ramp, a lost capital, saves, and ten games that all unite by war | node | pass (about two minutes) |
 | tassault attacking a bordering place with your own party: rank, borders, starting a war, siege stages, losing, giving up, claiming unclaimed ground | node | pass |
 | tassault_ui the same on screen: the card, the war warning, the briefing, pressing on | browser | pass |
 | tload | browser | pass |
