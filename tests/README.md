@@ -85,7 +85,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tstatus the Status and Equip screens, portrait and landscape: fit with no scrolling, item icons, tap to select then tap to edit, long press details, the equip preview, Equip, Remove, Best gear, paging | browser | pass |
 | tclasses the class tree, portrait and landscape: fit with no scrolling, ? ? ? for classes out of reach, silhouettes, requirement lines, the detail panel, set primary or secondary, long press for the kit, paging, Rename from the name | browser | pass |
 | tvictory the victory screen after a real campaign fight, portrait and landscape, plus a defeat: fit with no scrolling, spoils, greatest contribution (kills and damage), XP bars, level-ups with HP gain, newly learnable skills, long press, Status from a unit, Reports, Continue | browser | pass |
-| tscene the scene engine (phase 5a): the human opening plays after New campaign in portrait and landscape (letterbox, HUD hidden, walking, speaker marker, dialogue box with a tail, Log, Auto, Skip), and a test script checks enter, exit, facing and an in-scene choice | browser | pass |
+| tscene the scene engine (phase 5a): the human opening plays after New campaign in portrait and landscape (letterbox, HUD hidden, walking, speaker marker, dialogue box with a tail, Log, Auto, Skip), and a test script checks enter, exit, facing and an in-scene choice; the opening (a title card on black with place, time and the faction the scene is about, the camera swinging in, a tap cutting it short, the fade out, a quick version for a scene seen before) | browser | pass |
 | tscene_induct the five induction scenes (phase 5b) in portrait and landscape: each plays by itself at its hall, the mentor speaks, the oath is asked in the box, the reply and the token play as lines, the induction is done; skipped before the choice, the card waits with the same words | browser | pass |
 | tnpc named NPC portraits: all 28 busts exist, names match (and places or ordinary units do not), a unit named for an NPC shows the bust in battle, the scene dialogue box shows it (portrait and landscape), and an NPC's card on a place sheet shows it beside the name | browser | pass |
 | tnpc_sprites named characters' board sprites: 28 sheets exist, names match (their people and places do not), each sheet loads for its unit in a scene | | |
@@ -104,6 +104,8 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | t93ui the dials in words on the Factions tab, recruit prices per class on the Recruit sheet (phase 4b) | browser | pass |
 | t94ui the Plotters lines on the Factions tab, a cell's scene at its place and its fight (phase 4c) | browser | pass |
 | t95ui Order an attack and Move against the Hearthwatch on the Factions tab, a refuge's shelter after the fall (phase 4d) | browser | pass |
+
+Seen 2026-12-05, before the scene-opening work: `tscene_realm` fails some `hearth_fall` checks and `t92ui` times out on the union's opening scene.
 
 Every test passes (2026-11-28). The four old failures were tests older than the game build; they were brought up to date with the user's agreement.
 

@@ -18,6 +18,15 @@
 #scn .dlg[data-t=t] .tail{top:-8px;margin-left:-7px;border-right:0;border-bottom:0}#scn .dlg[data-t=b] .tail{bottom:-8px;margin-left:-7px;border-left:0;border-top:0}
 #scn .dlg[data-t=l] .tail{left:-8px;margin-top:-7px;border-right:0;border-top:0}#scn .dlg[data-t=r] .tail{right:-8px;margin-top:-7px;border-left:0;border-bottom:0}
 #scn .slog{position:absolute;z-index:3;left:8px;right:8px;top:calc(64px + env(safe-area-inset-top));bottom:calc(40px + env(safe-area-inset-bottom));display:none;overflow:auto;padding:12px 14px;background:rgba(10,15,21,.97);border:1px solid rgba(217,178,90,.6);border-radius:6px;font:14px/1.4 var(--serif)}
+#scn .lbt,#scn .lbb{transition:transform .45s ease-out}#scn.intro .lbt{transform:translateY(-105%)}#scn.intro .lbb{transform:translateY(105%)}#scn.intro .dlg{display:none}
+.scfx{position:absolute;inset:0;z-index:5;background:#000;opacity:0;pointer-events:none;transition:opacity .45s ease;display:grid;place-items:center;text-align:center}.scfx.on{opacity:1}#scn.intro .scfx,#scn.closing .scfx{pointer-events:auto}
+.scveil{position:fixed;z-index:60}
+.scfx .ttl{opacity:0;transform:translateY(8px);transition:opacity .5s ease,transform .7s ease-out;padding:0 24px;max-width:560px}.scfx .ttl.on{opacity:1;transform:none}
+.scfx .ttl i{display:block;font:italic 600 clamp(28px,8vmin,46px)/1.15 var(--serif);color:#f1e7cb;text-shadow:0 2px 14px rgba(226,178,76,.35)}
+.scfx .ttl hr{border:0;height:1px;width:min(70vw,340px);margin:12px auto;background:linear-gradient(90deg,transparent,var(--sg),transparent);transform:scaleX(0);transition:transform .8s ease-out}.scfx .ttl.on hr{transform:scaleX(1)}
+.scfx .ttl small{display:block;font:700 11px system-ui;letter-spacing:.34em;text-transform:uppercase;color:#9aa3ad;padding-left:.34em}
+.scfx .ttl .own{display:inline-flex;align-items:center;gap:10px;margin-top:18px;font:600 17px var(--serif);color:#e9e4d3}
+.scfx .ttl .own::before,.scfx .ttl .own::after{content:'';width:9px;height:9px;transform:rotate(45deg);background:var(--own);box-shadow:0 0 0 1px rgba(241,231,203,.65)}
 #scn .slog.on{display:block}#scn .slog>b{display:block;font:700 10px system-ui;letter-spacing:.16em;color:var(--sg);margin-bottom:6px}#scn .slog em{font-style:normal;color:var(--sg);font-weight:700}#scn .slog .sb{margin-top:8px}
 @media (orientation:landscape){#app.scene{--padT:44px;--padB:22px}#scn .lbt{height:calc(40px + env(safe-area-inset-top));padding-top:calc(env(safe-area-inset-top) + 3px);padding-bottom:3px}#scn .lbb{height:calc(18px + env(safe-area-inset-bottom))}#scn .pl{flex-direction:row;align-items:baseline;gap:10px}#scn .dlg{width:min(52vw,440px)}#scn .slog{top:46px;bottom:20px}#scn .dlg .pt img,#scn .dlg .pt span{width:54px;height:54px}#scn .dlg p{font-size:15px}}
 </style></head><body>
@@ -1423,21 +1432,64 @@ let SCENE=null;
 const scU=id=>SCENE&&SCENE.cast[id];
 function sceneStart(sc,cb){
   setMap(sc.map);units=[];active=null;PL=null;OBJ=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
-  SCENE={sc,cb:cb||{},cast:{},i:0,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null};
+  SCENE={sc,cb:cb||{},cast:{},i:0,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null,intro:true,cut:false,closing:false};
   (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;u.sceneFace=c.face||null;u.title=c.title||'';if(c.fem)u.fem=true;if(c.sex)u.sex=c.sex;u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary,fem:!!c.fem,sex:c.sex};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
   ZOOM=sc.zoom||(innerHeight>innerWidth?1.8:null);if(window.FX)FX.clear();$('setup').style.display='none';$('over').style.display='none';
-  $('app').classList.add('scene');sceneUI();render();setTimeout(()=>{if(!SCENE)return;sceneFocus(null);sceneRun()},60);
+  $('app').classList.add('scene');sceneUI();render();sceneIntro(SCENE);
+}
+// ---- the opening of a scene, as FFT does it: fade to black, a title card (place, time, the faction it is about), then the board fades up while the
+// camera swings a quarter turn into place and pushes in on whoever acts first. A scene seen before (sc.intro.brief) runs it quickly.
+// A tap cuts to the end of it. The close fades to black, then up again on whatever comes next.
+const INTRO={cover:350,card:2300,brief:800,swing:1900,swingBrief:750,turn:90,out:450};
+const scStill=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const scHold=(S,ms)=>new Promise(r=>{if(S.cut||SCENE!==S)return r();const t=setTimeout(go,ms);function go(){clearTimeout(t);S.wake=null;r()}S.wake=()=>{S.cut=true;go()}});
+function sceneFirst(S){ // where the camera should come to rest: whoever the first staged step is about
+  for(const q of S.sc.steps||[]){if(q.enter){const t=q.at;if(t)return{tx:t[0],ty:t[1]}}const u=scU(q.say||q.walk||q.focus||q.emote||q.face||(q.choose&&q.who));if(u&&units.includes(u))return u}
+  return units[0]||null;
+}
+async function sceneIntro(S){
+  const fx=$('scFx'),card=fx.querySelector('.ttl'),brief=!!(S.sc.intro&&S.sc.intro.brief),cv=$('cv');
+  await sleep(20);if(SCENE!==S)return;fx.classList.add('on');await scHold(S,INTRO.cover);if(SCENE!==S)return;
+  fx.style.opacity=1;if(S.cb.onCovered)S.cb.onCovered(); // the screen is black: whatever was on top of the board can go
+  render();sceneFocus(sceneFirst(S),true);
+  card.classList.add('on');await scHold(S,brief?INTRO.brief:INTRO.card);if(SCENE!==S)return;
+  card.classList.remove('on');await scHold(S,brief?200:450);if(SCENE!==S)return;
+  fx.style.opacity='';fx.classList.remove('on');
+  if(!S.cut&&!scStill())await sceneSwing(S,brief?INTRO.swingBrief:INTRO.swing);if(SCENE!==S)return;
+  S.cut=false;S.intro=false;S.wake=null;sceneCamReset();$('scn').classList.remove('intro');render();
+  await sleep(S.fast?0:250);if(SCENE===S)sceneRun();
+}
+// The turn redraws the board each frame (in draft, as the rotate buttons do); the push in is a CSS transform on the canvas, which costs nothing.
+function sceneSwing(S,ms){
+  const cv=$('cv'),bw=$('bw'),c=cv.getBoundingClientRect(),b=bw.getBoundingClientRect();
+  const s0=Math.max(.5,Math.min(.8,1/ZEFF)),ox=b.left+b.width/2-c.left,oy=b.top+b.height/2-c.top,dx=c.width/2-ox,dy=c.height/2-oy;
+  cv.style.transformOrigin=ox+'px '+oy+'px';
+  return new Promise(done=>{const t0=performance.now();let over=false;
+    const end=()=>{if(over)return;over=true;S.wake=null;done()};
+    const step=()=>{if(over||SCENE!==S)return end();const k=Math.min(1,(performance.now()-t0)/ms),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,s=s0+(1-s0)*e;
+      VIEW.a=VIEW.t-INTRO.turn*(1-e);DRAFT=k<1;cv.style.transform=`translate(${-dx*s*(1-e)}px,${-dy*s*(1-e)}px) scale(${s})`;if(LAST)drawBoard(...LAST);
+      if(k>=1)return end();requestAnimationFrame(step)};
+    S.wake=()=>{S.cut=true;end()};step()});
+}
+function sceneCamReset(){const cv=$('cv');cv.style.transform=cv.style.transformOrigin='';VIEW.a=VIEW.t;DRAFT=false}
+async function sceneFinish(S){
+  S.closing=true;S.wake=null;hideDlg();const o=$('scn');o.classList.add('closing');$('scFx').classList.add('on');
+  await sleep(INTRO.out);if(SCENE!==S)return;
+  const v=document.createElement('div');v.className='scfx scveil on';document.body.appendChild(v);
+  try{sceneEnd()}finally{setTimeout(()=>v.classList.remove('on'),60);setTimeout(()=>v.remove(),60+INTRO.out+50)}
 }
 function sceneUI(){
   let o=$('scn');if(o)o.remove();
-  o=document.createElement('div');o.id='scn';
-  o.innerHTML=`<div class="lbt"><div class="pl"><i>${esc(SCENE.sc.place||'')}</i><small>${esc(SCENE.sc.time||'')}</small></div><button class="sb" id="scLog">Log</button><button class="sb" id="scAuto">Auto</button><button class="sb" id="scSkip">Skip ▸▸</button></div><div class="lbb"></div><div class="dlg" id="scDlg"></div><div class="slog" id="scLogP"></div>`;
+  o=document.createElement('div');o.id='scn';o.className='intro';
+  o.innerHTML=`<div class="lbt"><div class="pl"><i>${esc(SCENE.sc.place||'')}</i><small>${esc(SCENE.sc.time||'')}</small></div><button class="sb" id="scLog">Log</button><button class="sb" id="scAuto">Auto</button><button class="sb" id="scSkip">Skip ▸▸</button></div><div class="lbb"></div><div class="dlg" id="scDlg"></div><div class="slog" id="scLogP"></div>${sceneCard()}`;
   document.body.appendChild(o);
   o.addEventListener('click',e=>{if(e.target.closest('button')||e.target.closest('.slog'))return;sceneTap()});
   $('scLog').onclick=()=>{const p=$('scLogP');p.classList.toggle('on');p.innerHTML='<b>Log</b>'+SCENE.log.map(l=>`<p>${l.who?'<em>'+esc(l.who)+'</em> ':''}${esc(l.text)}</p>`).join('')+'<button class="sb" onclick="this.parentNode.classList.remove(\'on\')">Close</button>';p.scrollTop=p.scrollHeight};
   $('scAuto').onclick=e=>{SCENE.auto=!SCENE.auto;e.currentTarget.classList.toggle('on',SCENE.auto);if(SCENE.auto)sceneTap()};
   $('scSkip').onclick=()=>{SCENE.fast=true;sceneTap()};
 }
+function sceneCard(){const sc=SCENE.sc,h=sc.intro&&sc.intro.faction;
+  return `<div class="scfx" id="scFx"><div class="ttl"><i>${esc(sc.place||'')}</i><hr><small>${esc(sc.time||'')}</small>${h?`<span class="own" style="--own:${esc(h.color||'#8a8f96')}">${esc(h.text)}</span>`:''}</div></div>`}
 function sceneTap(){if(SCENE&&SCENE.wake){const w=SCENE.wake;SCENE.wake=null;w()}}
 const scWait=ms=>new Promise(r=>{if(SCENE.fast)return r();const t=setTimeout(()=>{SCENE.wake=null;r()},ms);SCENE.wake=()=>{clearTimeout(t);r()}});
 const scTapWait=(len)=>new Promise(r=>{if(SCENE.fast)return r();let t=null;const go=()=>{clearTimeout(t);SCENE.wake=null;r()};SCENE.wake=go;SCENE.autoArm=()=>{clearTimeout(t);if(SCENE.auto)t=setTimeout(go,1300+len*28)};SCENE.autoArm()});
@@ -1447,10 +1499,10 @@ async function sceneWalk(u,to){
   const p=reach(u,99,9).get(to[0]+','+to[1])||[[to[0],to[1]]];
   for(const [x,y] of p){u.x=x;u.y=y;render();await sleep(CR.ai.moveStepMs+40)}
 }
-function sceneFocus(u){
+function sceneFocus(u,now){
   const bw=$('bw');if(!bw||bw.scrollWidth<=bw.clientWidth+2&&bw.scrollHeight<=bw.clientHeight+2)return;
   const t=u?HITS.find(h=>h.x===(u.tx!==undefined?u.tx:u.x)&&h.y===(u.ty!==undefined?u.ty:u.y)):null,cv=$('cv');const cx=t?t.cx:cv.width/Math.min(2,window.devicePixelRatio||1)/2,cy=t?t.cy:cv.height/(window.devicePixelRatio||1)/2;
-  bw.scrollTo({left:Math.max(0,cv.offsetLeft+cx-bw.clientWidth/2),top:Math.max(0,cv.offsetTop+cy-bw.clientHeight/2),behavior:SCENE&&SCENE.fast?'auto':'smooth'});
+  bw.scrollTo({left:Math.max(0,cv.offsetLeft+cx-bw.clientWidth/2),top:Math.max(0,cv.offsetTop+cy-bw.clientHeight/2),behavior:now||SCENE&&SCENE.fast?'auto':'smooth'});
 }
 function sceneLine(who,text,opts){
   const u=who?scU(who):null,d=$('scDlg');SCENE.speaker=u;SCENE.log.push({who:u?u.n:'',text});render();
@@ -1497,11 +1549,11 @@ async function sceneRun(){
       if(res&&res.end)break;
     }
   }
-  if(SCENE===S)sceneEnd();
+  if(SCENE===S)sceneFinish(S);
 }
 function hideDlg(){const d=$('scDlg');if(d)d.className='dlg';if(SCENE)SCENE.speaker=null}
 function sceneEnd(){
-  const S=SCENE;if(!S)return;SCENE=null;const o=$('scn');if(o)o.remove();$('app').classList.remove('scene');units=[];ZOOM=null;
+  const S=SCENE;if(!S)return;if(S.wake){const w=S.wake;S.wake=null;w()}SCENE=null;sceneCamReset();if(S.intro&&S.cb.onCovered)S.cb.onCovered();const o=$('scn');if(o)o.remove();$('app').classList.remove('scene');units=[];ZOOM=null;
   if(S.cb.onDone)S.cb.onDone(S.choice);
 }
 window.Battle={
@@ -1512,7 +1564,7 @@ window.Battle={
     if(window.FX)FX.clear();$('setup').style.display='none';start();
   },
   abort(){if(!ENDED){PL=null;over=true;finishBattle(false)}}, // retreat: counts as a loss
-  scene(sc,cb){sceneStart(sc,cb)},skipScene(){if(SCENE)sceneEnd()},sceneState:()=>SCENE&&{id:SCENE.sc.id,i:SCENE.i,speaker:SCENE.speaker&&SCENE.speaker.cid,choice:SCENE.choice,log:SCENE.log.slice(),units:units.map(u=>({id:u.cid,x:u.x,y:u.y}))},
+  scene(sc,cb){sceneStart(sc,cb)},skipScene(){if(SCENE)sceneEnd()},sceneState:()=>SCENE&&{intro:SCENE.intro,closing:SCENE.closing,view:VIEW.a-VIEW.t,id:SCENE.sc.id,i:SCENE.i,speaker:SCENE.speaker&&SCENE.speaker.cid,choice:SCENE.choice,log:SCENE.log.slice(),units:units.map(u=>({id:u.cid,x:u.x,y:u.y}))},
   last:null
 };
 // ---- Traps: hidden hex state. Only the owner's team sees them; the first enemy to end a step on one springs it (area effect around the tile).

@@ -231,6 +231,7 @@
     st.world = isObj(st.world) ? st.world : {}; st.world.day = int(st.world.day, 0, 1e6); st.world.calamity = int(st.world.calamity, 0, 1e6);
     delete st.world.secret;   // double lives were cut (node ownership phase 2)
     st.world.nodes = isObj(st.world.nodes) ? st.world.nodes : {}; st.world.flags = isObj(st.world.flags) ? st.world.flags : {}; st.world.location = st.world.location || null;
+    st.world.sceneSeen = isObj(st.world.sceneSeen) ? st.world.sceneSeen : {};   // scenes already watched open quickly
     st.campaign = isObj(st.campaign) ? st.campaign : {}; st.campaign.completed = Array.isArray(st.campaign.completed) ? st.campaign.completed : [];
     st.campaign.battles = Array.isArray(st.campaign.battles) ? st.campaign.battles.slice(-S.RULES.battleCap) : [];
     st.meta = isObj(st.meta) ? st.meta : { name: 'Recovered game', created: Date.now(), updated: Date.now() };

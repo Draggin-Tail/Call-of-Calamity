@@ -936,6 +936,26 @@
     });
   }
 
+  // ---- the faction a scene represents, for its title card (design/scene_openings.md): whose story it is, whoever holds the ground.
+  // None for scenes about no one power (the opening, Hask, the Sandring) and for the plot reveals, whose card would give the answer away.
+  const ABOUT = {
+    crown: 'fq_induct_crown meet_crown_keep offer_crown crown_banneret crown_marches crown_barrow_writ crown_lords_hand harrow_supper harrow_price harrow_in_person harrow_office stewards_offer voss_rearguard crown_knighting realm_court',
+    syndicate: 'fq_induct_syndicate meet_gildhaven offer_syndicate synd_factor synd_hand synd_knives synd_partner crane_cipher crane_buyer synd_agent',
+    synod: 'fq_induct_synod meet_voldun offer_synod synod_inquisitor synod_initiation synod_tithe synod_adept ilvane_ward archons_ward ilvane_return synod_warden thorne_parley',
+    broken_banner: 'fq_induct_broken_banner meet_outlaws_rest offer_broken_banner banner_captain banner_raid banner_bearer banner_pardon old_standard banner_rider wil_crown',
+    hearthwatch: 'fq_induct_hearthwatch meet_whitestone meet_millstream offer_hearthwatch hw_graves corisande_chapel sisters_road brielle_meet brielle_priory corisande_withdraw agathe_page agathe_return fq_hw_q3 hw_refugees hw_fever_priory hearth_fall',
+    aldermere: 'meet_aldermere osric_purse osric_steel rookwood_choice osric_aldermere',
+    realm: 'union_opening realm_core_1 realm_core_2 realm_core_3 realm_core_4 realm_crown_r2 realm_crown_r4 realm_syndicate_r2 realm_syndicate_r4 realm_synod_r2 realm_synod_r4 realm_broken_banner_r2 realm_broken_banner_r4 realm_hearthwatch_r2 realm_hearthwatch_r4'
+  };
+  const SCENE_OF = {}; Object.entries(ABOUT).forEach(([f, ids]) => ids.split(' ').forEach(id => { SCENE_OF[id] = f; }));
+  C.sceneFaction = function (st, id) {
+    const plot = /^plot_(?:rising|end)_(\w+)$/.exec(id || ''), P0 = plot && C.PLOT && C.PLOT.by[plot[1]];
+    if (P0) return { text: P0.group, color: P0.color };
+    const f = id === 'hearth_vote' ? ((st.world.conquest || {}).hearth || {}).faction || 'realm' : SCENE_OF[id], F = f && window.GAME_DATA.factions[f];
+    if (!F) return null;
+    return { text: f === 'aldermere' ? 'House Aldermere' : F.name, color: F.color };   // "Aldermere Crown" is only its name once it breaks away
+  };
+
   // The script for a scene id, with the party filled in, or null (then the caller shows the old sheet).
   C.sceneScript = function (st, id) {
     const sc = C.SCENES[id], map = sc && (typeof sc.map === 'function' ? sc.map(st) : sc.map); if (!sc || !window.GAME_DATA.maps[map]) return null;

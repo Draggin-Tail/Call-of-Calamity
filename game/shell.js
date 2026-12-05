@@ -1210,8 +1210,10 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   // A story scene on the battle board (design/cinematics.md). Returns false when there is no script, so the caller shows its sheet instead.
   function playScene(id, cb) {
     const sc = typeof id === 'object' ? id : C.sceneScript && C.sceneScript(ST, id); if (!sc || !window.Battle || !window.Battle.scene) return false;
-    sheetFn = null; refreshSheet(); window.__campaignBattle = true; showShell(false);
-    window.Battle.scene(sc, { onChoose: cb && cb.onChoose, onDone: ch => { window.__campaignBattle = false; showShell(true); render(); if (cb && cb.onDone) cb.onDone(ch); } });
+    sheetFn = null; refreshSheet(); window.__campaignBattle = true;
+    // the title card's extras: the faction the scene is about, and a quick opening for a scene seen before. The shell stays up until the screen has faded to black.
+    const seen = ST.world.sceneSeen || (ST.world.sceneSeen = {}), intro = { faction: C.sceneFaction ? C.sceneFaction(ST, sc.id) : null, brief: !!seen[sc.id] }; if (sc.id) seen[sc.id] = 1;
+    window.Battle.scene(Object.assign({}, sc, { intro }), { onCovered: () => showShell(false), onChoose: cb && cb.onChoose, onDone: ch => { window.__campaignBattle = false; showShell(true); render(); if (cb && cb.onDone) cb.onDone(ch); } });
     return true;
   }
   function runBattle(encId, optId) {
