@@ -15,7 +15,7 @@ list('no ability still carries the old base power', ids.filter(i => A[i].p !== u
 list('no old element names are left in tags', ids.filter(i => A[i].tags.some(t => ['frost', 'lightning', 'shadow', 'mind', 'death', 'decay'].includes(t))));
 
 // ---- level 1 numbers match the snapshot ----
-// parts_level1.json was retaken after Phase 4's skill groups (Bard, Warlord, Bulwark; then Archer, Marksman, Tracker; then Cleric, Druid, Shaman; then Wizard, Enchanter, Necromancer). Retake it only when level-1 numbers are meant to change.
+// parts_level1.json was retaken after Phase 4's skill groups (Bard, Warlord, Bulwark; then Archer, Marksman, Tracker; then Cleric, Druid, Shaman; then Wizard, Enchanter, Necromancer; then Warrior, Berserker, Sentinel). Retake it only when level-1 numbers are meant to change.
 { const was = require('./parts_level1.json'), bad = []; let n = 0;
   for (const c in was) { const u = unit(c); for (const a in was[c]) { const id = a.startsWith('atk_') ? u.attackId : a, s = LO.skillCalc(u, A[id], id); n++; if (!s || s.total !== was[c][a]) bad.push(c + ' ' + a + ' ' + was[c][a] + '->' + (s && s.total)); } }
   list('level 1 with default gear: all ' + n + ' damage, heal and shield numbers match the snapshot', bad); }

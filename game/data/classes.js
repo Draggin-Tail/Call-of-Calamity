@@ -69,17 +69,17 @@ window.GAME_DATA.classes = {
   warrior: {
     name: 'Warrior', command: 'Warfare', g: 'Wa', role: 'tank', tier: 2, requires: ['squire'],
     hp: 49, pa: 13, ma: 3, spd: 8, mv: 3, jump: 1, guard: 0,
-    ab: ['pommel', 'cleave', 'bash', 'taunt', 'riposte', 'execute', 'shield_charge', 'war_cry'],
+    ab: ['pommel', 'riposte_stance', 'cleave', 'shield_charge', 'breaker_stance', 'step_in', 'vanguard_stance', 'execute'],
     arch: 'martial',
     equip: { weapons: ['sword', 'mace', 'greatsword', 'maul', 'spear', 'polearm', 'javelin', 'axe'], offhand: ['shield'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'iron_sword', OffHand: 'round_shield', Head: 'plate_helm', Body: 'plate_armor' },
     selectable: true,
-    signature: 'Aggressive bruiser who punishes attackers: free Guard counters, Riposte, arc cleaves, and armor-piercing finishers.'
+    signature: 'Front-line fighter who switches stances: Riposte, Breaker and Vanguard, with armor-cracking strikes and a piercing finisher.'
   },
   sentinel: {
     name: 'Sentinel', command: 'Aegis', g: 'Se', role: 'tank', tier: 2, requires: ['squire', 'acolyte'],
     hp: 47, pa: 11, ma: 8, spd: 7, mv: 3, jump: 1, guard: 1,
-    ab: ['rebuke', 'aegis', 'sanctuary', 'spellstrike', 'vigilant', 'judgment', 'aegis_pulse', 'retribution_ward'],
+    ab: ['rebuke', 'aegis', 'spellward', 'retribution_ward', 'spellstrike', 'sanctuary', 'judgment', 'ward_burst'],
     arch: 'hybrid',
     equip: { weapons: ['sword', 'mace', 'wand'], offhand: ['shield', 'relic'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'iron_sword', OffHand: 'round_shield', Head: 'plate_helm', Body: 'plate_armor' },
@@ -117,17 +117,17 @@ window.GAME_DATA.classes = {
     gear: { MainHand: 'wraps', Head: 'chain_coif', Body: 'chain_hauberk' },
     innate: ['martial_arts'],
     selectable: true,
-    signature: 'Hit-and-run striker: stagger palms, ki lines, and a flurry that hits harder when you move first.'
+    signature: 'Retaliatory protector: wards that burst on the foes around an ally when they are struck, and Ward Burst to spring them all.'
   },
   berserker: {
-    name: 'Berserker', command: 'Frenzy', g: 'Be', role: 'melee', tier: 2, requires: ['squire', 'scout'], painK: 0.15,   // Pain Is Power: each debuff on himself adds 15% of Physical as damage
+    name: 'Berserker', command: 'Frenzy', g: 'Be', role: 'melee', tier: 2, requires: ['squire', 'scout'], painK: 0.08, innateRage: 1,   // Pain Is Power: each debuff on himself adds 8% of Physical as damage. Innate Rage: every hit taken adds a stack
     hp: 36, pa: 11, ma: 2, spd: 9, mv: 3, jump: 1, guard: null,
-    ab: ['axe', 'reckless_stance', 'reckless', 'rending', 'hemorrhage', 'exsanguinate', 'throw_caution', 'reaving_charge'],
+    ab: ['axe', 'reckless_stance', 'open_vein', 'reckless', 'rending', 'hemorrhage', 'exsanguinate', 'reaving_charge'],
     arch: 'martial',
     equip: { weapons: ['sword', 'mace', 'greatsword', 'maul', 'polearm', 'axe'], offhand: [], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'greatsword', Head: 'chain_coif', Body: 'chain_hauberk' },
     selectable: true,
-    signature: 'Cannot Guard. Burns current HP to inflict heavy bleeds, unlock <50% HP Bloodied bonuses, and lifesteal back.'
+    signature: 'Cannot Guard. Every hit taken feeds Rage (more when Bloodied). Pays in blood for power, bleeds foes and drinks it back.'
   },
 
   // ---- TIER 2: RANGED (6 abilities each) ----

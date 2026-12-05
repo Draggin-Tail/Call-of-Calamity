@@ -85,10 +85,10 @@
     C.NAMED = {
       'Lord Osric':           { primary: 'warlord',    secondary: 'bulwark',   secSkills: ['phalanx', 'hold', 'crushing'] },        // leads from behind a wall of Aldermere spears
       'Lord Marshal Voss':    { primary: 'paladin',    secondary: 'warlord',   secSkills: ['command_strike', 'pincer', 'overrun'] }, // the realm's old knight, and its marshal
-      'Brannoc Thorne':       { primary: 'inquisitor', secondary: 'warrior',   secSkills: ['bash', 'riposte', 'execute'] },         // the Synod's hunter; finishes what he starts
+      'Brannoc Thorne':       { primary: 'inquisitor', secondary: 'warrior',   secSkills: ['shield_charge', 'riposte_stance', 'execute'] },         // the Synod's hunter; finishes what he starts
       'Captain Old Standard': { primary: 'warlord',    secondary: 'berserker', secSkills: ['reckless', 'bloodlust', 'hemorrhage'] }, // eighteen years with the banner; first blood
       'Inquisitor-Captain':   { primary: 'inquisitor', secondary: 'wizard',    secSkills: ['fire', 'frost', 'bolt'] },              // hunts mages with magic
-      'Aldermere Captain':    { primary: 'warlord',    secondary: 'warrior',   secSkills: ['cleave', 'bash', 'taunt'] }             // a frontline officer
+      'Aldermere Captain':    { primary: 'warlord',    secondary: 'warrior',   secSkills: ['cleave', 'shield_charge', 'pommel'] }             // a frontline officer
     };
     C.KEEP_CLASS = new Set(Object.keys(C.NAMED));
     const memo = {};

@@ -20,9 +20,9 @@ ok('mana regeneration is 12% of the pool', SEL.every(c => { const u = unit(c, 30
 const left = v => v && typeof v === 'object' && (typeof v.x === 'number' || Object.keys(v).some(k => left(v[k])));
 { const bad = [], u = unit('cleric', 20); for (const id in A) { const R = LO.resolve(u, A[id]); if (left(R)) bad.push(id); else if (/\[\d/.test(R.desc || '') || /\[\d/.test(A[id].desc || '')) bad.push(id + ' desc'); }
   list('every skill resolves to plain numbers and a plain description', bad); }
-{ const lo = LO.resolve(unit('cleric', 1), A.aegis_pulse), hi = LO.resolve(unit('cleric', 50), A.aegis_pulse);
+{ const lo = LO.resolve(unit('cleric', 1), A.aegis), hi = LO.resolve(unit('cleric', 50), A.aegis);
   ok('a shield grows with Magic (' + lo.fx.shield + ' -> ' + hi.fx.shield + ')', hi.fx.shield > lo.fx.shield * 2.5);
-  const shown = LO.wardFx(unit('cleric', 50), A.aegis_pulse).shield;
+  const shown = LO.wardFx(unit('cleric', 50), A.aegis).shield;
   ok('the filled-in description shows the shield the card grants', hi.desc.includes(String(shown))); }
 { const bad = []; for (const id in A) { const t = LO.pctDesc(A[id]); if (/\[\d|NaN|undefined/.test(t) || (A[id].descT && !A[id].isAttack && !/% (\w+ )?(Physical|Magic)/.test(t))) bad.push(id + ': ' + t); }
   list('skill screens describe every amount as a share of Physical or Magic', bad); }
@@ -30,7 +30,7 @@ ok('the percentage is the skill\'s coefficient (Heal)', LO.pctDesc(A.heal).inclu
 ok('every skill has a tag line', Object.values(A).every(a => LO.tagLine(a).length > 0));
 { const u = unit('cleric', 30), t = LO.skillCalcText(u, A.heal, 'heal');
   ok('Your numbers gives the total and the filled-in sentence', t.head === LO.skillCalc(u, A.heal, 'heal').total + ' healing' && t.says.includes(String(LO.skillCalc(u, A.heal, 'heal').total))); }
-ok('resolving a resolved skill for another unit reads the data again', (() => { const a = unit('cleric', 50), b = unit('cleric', 1); return LO.resolve(b, LO.resolve(a, A.aegis_pulse)).fx.shield === LO.resolve(b, A.aegis_pulse).fx.shield; })());
+ok('resolving a resolved skill for another unit reads the data again', (() => { const a = unit('cleric', 50), b = unit('cleric', 1); return LO.resolve(b, LO.resolve(a, A.aegis)).fx.shield === LO.resolve(b, A.aegis).fx.shield; })());
 
 // ---- falls, collisions, gear and passive amounts ----
 ok('a one-level fall costs 8% of max HP, a collision 8%', LO.fallDmg({ max: 100 }, 1) === 8 && LO.collisionDmg({ max: 200 }) === 16);

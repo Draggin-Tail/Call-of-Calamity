@@ -50,3 +50,5 @@ node tfight.js | grep -v ^PASS
 node serve.js &   # for browser tests
 NODE_PATH=$(npm root -g) node tmap.js
 ```
+
+For a batch of class kits (agreed with the user): run the Node tests, the new kit checks (`tkits`), one AI fight and a short crash-check sim. Run screen and menu tests only when those parts change. No balance work or long sims unless asked.

@@ -96,7 +96,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       lvl: dv.level, factor: dv.factor, job: classId, root: classId, team, baseTeam: team, id: team + '_' + idx + '_' + classId, n: J.name + ' ' + team + idx,
       hp, max: hp, spd: J.spd + stat.spd, mv: J.mv + stat.mv, jump: (J.jump || CR.height.defaultClimb) + stat.jump,
       ab: [dv.attackId].concat(J.ab, sec), secAbs: new Set(sec), secId: secCls ? secId : null, mods: { cost: dv.cost, power: dv.power }, pa: dv.pa, ma: dv.ma, shield: dv.shield, coefs: dv.coefs, immune: dv.immune, absorb: dv.absorb,
-      wpn: dv.wpn, attackId: dv.attackId, armor: dv.armor, bldArmor: dv.bloodiedArmor, bldRes: dv.bloodiedRes, rangedReduce: dv.rangedReduce, apBonus: dv.apBonus || 0, pushImmune: dv.pushImmune, res: dv.res, elemRes: dv.elemRes,
+      wpn: dv.wpn, attackId: dv.attackId, armor: dv.armor, bldArmor: dv.bloodiedArmor, bldRes: dv.bloodiedRes, rangedReduce: dv.rangedReduce, apBonus: dv.apBonus || 0, innateRage: dv.innateRage || 0, pushImmune: dv.pushImmune, res: dv.res, elemRes: dv.elemRes,
       crit: dv.crit, canGuard: dv.guard, mana: dv.manaMax, manaMax: dv.manaMax, manaRegen: dv.manaRegen,
       gearIds: dv.gear, passiveIds: dv.passives, x: pos[0], y: pos[1], meter: CR.turn.startingMeter, guard: false, charge: 0, cd: {}, st: newSt(),
       castHaste: stat.castHaste || 0, painPower: dv.painPower || 0, quarry: null, aim: 0, arrow: null, shotList: null, arrowTurn: -1, metaNow: null, cast: null, hasMovedThisTurn: false, movedAny: false, trig, tf: {}, bf: {}, armed: [], usedAb: new Set(), dead: false
@@ -165,7 +165,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   const stepMap = u => { if (u.freeStep && u.freeStep.leap) return leapMap(u); const o = new Map(); if (u.freeStep && !isBlocked(u, 'move')) for (const [k, v] of reach(u, 2)) { const [x, y] = k.split(',').map(Number); if (v.length === 1 && dist(u, { x, y }) === 1) o.set(k, v); } return o; };   // Skirmish: the free 1-hex step
   const leapMap = u => { const o = new Map(); if (isBlocked(u, 'dash')) return o; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!rockAt(x, y) && !at(x, y) && !LD().wallBlocks(walls, x, y, u.team) && dist(u, { x, y }) <= u.freeStep.leap) o.set(x + ',' + y, [[x, y]]); return o; };
-  const slipMap = (u, a) => { const o = new Map(); for (const [k, v] of reach(u, AB[a].mv, AB[a].climbBonus || 0)) { const [x, y] = k.split(',').map(Number); if (alive().some(f => f.team !== u.team && dist(f, { x, y }) === 1)) o.set(k, v); } return o; };
+  const slipMap = (u, a) => { const o = new Map(), A = LD().resolve(u, AB[a]); for (const [k, v] of reach(u, A.mv, A.climbBonus || 0)) { const [x, y] = k.split(',').map(Number); if (alive().some(f => f !== u && (A.beside || f.team !== u.team) && dist(f, { x, y }) === 1)) o.set(k, v); } return o; };
   function inRange(from, A, x, y) {
     const d = dist(from, { x, y }); if (d === 0) return true;
     const dh = Math.trunc(ht(from.x, from.y) - ht(x, y)); // whole levels only: halves round down
@@ -226,7 +226,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   // ------------------------------------------------------------------ triggers adapter (data/triggers.js)
   const cleanse = (u, n, list) => { let c = 0; for (const k of (list || NEG)) { if (c >= n) break; if (CR.statuses[k] && u.st[k]) { if (CR.statuses[k].tick) { if (n >= 99 || LD().dotPopNewest(u.st[k])) u.st[k] = null; } else u.st[k] = 0; c++; } } };   // a one-status cleanse peels the newest stack of a DoT
   function checkBloodied(u, prev) { if (prev > u.max * CR.resourceCosts.bloodiedThreshold && u.hp > 0 && bloodiedAt(u)) fire('onBloodied', u, {}); }
-  function payHp(u, A) { if (!A.hpCostPct) return; const c = Math.min(Math.floor(u.hp * A.hpCostPct), u.hp - 1); if (c > 0) { const prev = u.hp; u.hp -= c; checkBloodied(u, prev); } }
+  function payHp(u, A) { if (!A.hpCostPct && !A.hpCostMax) return; const c = Math.min(A.hpCostMax ? Math.round(u.max * A.hpCostMax) : Math.floor(u.hp * A.hpCostPct), u.hp - 1); if (c > 0) { const prev = u.hp; u.hp -= c; checkBloodied(u, prev); } }
   function directLoss(t, n, src) { const prev = t.hp; t.hp = Math.max(0, t.hp - n); if (TEL && n > 0) { const vc = cls(t); if (vc && !t.owner) vc.taken += Math.min(prev, n); } if (t.hp <= 0) onDeath(t, src); else checkBloodied(t, prev); }
   // Forced movement (push / pull): any drop down, climb only up; falls cost more per level; a push stopped by a unit or rock hurts too (mirrors index.html)
   function pushPath(t, from, hexes, dir) {   // a push: straight line away from the source, never around an obstacle or across a gap; a pull finds its way (TER.pullSteps)
@@ -292,7 +292,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     pet: u => petOf(u) || null, aim: () => CUR && CUR.tile || null,
     flanking: (o, s) => flank(o, s) || (!!FLK && !!CUR && CUR.u === o),
     stripBuffs(t, n, list) {
-      const L = list || Object.keys(CR.statuses).filter(k => !CR.statuses[k].negative && !CR.statuses[k].skipsTurn); let c = 0;
+      const L = list || Object.keys(CR.statuses).filter(k => !CR.statuses[k].negative && !CR.statuses[k].skipsTurn && !CR.statuses[k].stance); let c = 0;
       for (const k of L) { if (c >= n) break; if (CR.statuses[k] && t.st[k]) { t.st[k] = CR.statuses[k].tick ? null : 0; c++; } }
     },
     detonateDots(o, t, mult, list) {
@@ -303,8 +303,8 @@ window.GAME_DATA = window.GAME_DATA || {};
     teleport(t, mode, anchor, hexes) {
       if (!anchor || isBlocked(t, 'dash')) return;
       const all = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) all.push({ x, y });
-      const h = TR().pickTeleportHex(mode, t, anchor, hexes, { dist, all: () => all, free: (x, y) => !rockAt(x, y) && !at(x, y) });
-      if (h) { t.x = h.x; t.y = h.y; if (CUR && CUR.u === t) t.aim = 0; trapCheck(t); }
+      const h = TR().pickTeleportHex(mode, t, anchor, hexes + (mode === 'towardTarget' && LD().vanguardOn(t) ? CR.statuses.stance_vanguard.gapReach : 0), { dist, all: () => all, free: (x, y) => !rockAt(x, y) && !at(x, y) });
+      if (h) { if (t === active) t.hexMoved = (t.hexMoved || 0) + dist(t, h); t.x = h.x; t.y = h.y; if (CUR && CUR.u === t) t.aim = 0; trapCheck(t); }
     },
     summon(o, id, opt) {
       const tiles = summonTiles(o); if (!tiles.length) return;
@@ -351,9 +351,12 @@ window.GAME_DATA = window.GAME_DATA || {};
     for (const k in CR.statuses) if (CR.statuses[k].breaksOnDamage && t.st[k] > 0) t.st[k] = 0;
     directLoss(t, d, src || null);
   }
+  // What a Sentinel's ward needs from the fight when it bursts.
+  const WENV = { units: () => alive(), dist: (a, b) => dist(a, b), strike: (s, t, p, el, l) => elemStrike(s, t, p, el, l), apply: (t, fx) => applyFx(t, fx), cancel: t => cancelCast(t), say() {} };
   function applyFx(t, fx, opt) {
     if (t.totem) return;
     if (t.st.tranquil > 0) { const no = CR.statuses.tranquil.immune; if (Object.keys(fx).some(k => no.includes(k))) fx = Object.fromEntries(Object.keys(fx).filter(k => !no.includes(k)).map(k => [k, fx[k]])); }   // Tranquility
+    if (t.st.ward_sanctuary > 0) { const ctl = LD().controlKeys(fx); if (ctl.length) { fx = Object.fromEntries(Object.keys(fx).filter(k => !ctl.includes(k)).map(k => [k, fx[k]])); LD().springWard(WENV, t, 'sanctuary'); } }   // Sanctuary: the control never lands
     for (const k in fx) {
       const v = LD().quarryStretch(CUR && CUR.u, t, k, fx[k]), D = CR.statuses[k];
       if (Array.isArray(v)) LD().addDot(t, k, v, CUR && CUR.u ? rootOf(CUR.u) : null, CUR ? CUR.a : null);
@@ -379,6 +382,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     const D = CR.damage, GC = D.guardCounter;
     let d = p, SHD = 0, ICP = 0, crit = false;
     if (t.st.evasion > 0) { t.st.evasion = 0; return 0; }   // Evasion: the hit misses
+    const WS = t.totem ? [] : LD().wardsHit(t, u, A, dist(u, t));   // Sentinel wards this hit will spring
     if (u.st.wither) d = Math.round(d * D.witherMultiplier);
     if (u.st.empowered > 0) d = Math.ceil(d * CR.statuses.empowered.damageDealtMultiplier);
     if (totems.length) d = Math.ceil(d * LD().totemMult(totems, u, dist));   // Flame Totem
@@ -416,11 +420,12 @@ window.GAME_DATA = window.GAME_DATA || {};
     }
     if (d > 0) for (const k in CR.statuses) if (CR.statuses[k].breaksOnDamage && t.st[k] > 0) t.st[k] = 0;
     if (t.hp <= 0) onDeath(t, u, aid); else checkBloodied(t, prev);
-    if (d > 0 && t.hp > 0 && t.st.rage > 0) LD().stackApply(t, 'rage', CR.statuses.rage.gainOnHurt);   // Rage builds when struck
+    if (d > 0 && t.hp > 0 && LD().gainsRage(t)) LD().stackApply(t, 'rage', CR.statuses.rage.gainOnHurt);   // Rage builds when struck
     if (d > 0) fire('onHit', u, { attacker: u, victim: t, subject: t, damage: d, ability: aid || null, byOwner: true });
     if (d > 0 && t.st.wrath > 0 && u.st.judged > 0 && u.hp > 0) directLoss(u, LD().statusAmt(t, CR.statuses.wrath.judgedReflectK), t);   // Righteous Wrath
     if (d > 0 && t.st.thorns > 0 && u.hp > 0 && aid && AB[aid] && AB[aid].r <= CR.targeting.meleeRange && dist(u, t) === 1) { const raw = LD().statusAmt(t, CR.statuses.thorns.reflectK); directLoss(u, t.thornsEl ? Math.max(0, LD().applyPct(raw, LD().partPct(null, u, { stat: 'magic', element: t.thornsEl }))) : raw, t); }
     if (!A.ignore && t.guard && GC.classes.includes(t.job) && dist(u, t) === GC.range && t.hp > 0) { const pv = u.hp; u.hp = Math.max(0, u.hp - Math.max(1, Math.round(GC.k * t.pa))); if (TEL) { const gc = cls(t); if (gc) gc.dmg += pv - u.hp; } if (u.hp <= 0) onDeath(u, t); else checkBloodied(u, pv); }
+    for (const n of WS) LD().springWard(WENV, t, n);
     return actual;
   }
 
@@ -472,7 +477,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   const echoed = u => u.usedAb.size >= 2;
   const swapPlaces = (a, b) => { const x = a.x, y = a.y; a.x = b.x; a.y = b.y; b.x = x; b.y = y; };
-  function abMult(A, h, u) { let m = LD().aimMult(u, A); if (A.quarryMult && u && h && u.quarry === h && h.st.quarry > 0) m *= A.quarryMult; for (const k in A.multVsStatus || {}) if (h && h.st[k]) m *= A.multVsStatus[k]; if (A.pincer && u && LD().pincered(u, h, alive())) m *= A.pincer.mult; if (A.multIfAny && h && A.multIfAny.keys.some(k => h.st[k] > 0)) m *= A.multIfAny.m; return m; }   // Breaching Shot: double damage to a shielded target
+  function abMult(A, h, u) { let m = LD().aimMult(u, A) * LD().vanguardMult(u, A, u === active); if (A.quarryMult && u && h && u.quarry === h && h.st.quarry > 0) m *= A.quarryMult; for (const k in A.multVsStatus || {}) if (h && h.st[k]) m *= A.multVsStatus[k]; if (A.pincer && u && LD().pincered(u, h, alive())) m *= A.pincer.mult; if (A.multIfAny && h && A.multIfAny.keys.some(k => h.st[k] > 0)) m *= A.multIfAny.m; return m; }   // Breaching Shot: double damage to a shielded target
   function abBonus(u, A, h, amb, chg) {
     let b = 0;
     if (A.echo && A.echo.p && echoed(u)) b += A.echo.p;
@@ -488,6 +493,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (A.bonusFromOwnShield) b += Math.floor(u.st.shield / A.bonusFromOwnShield);
     if (A.shieldScale) b += Math.floor((u.st.shield || 0) / A.shieldScale.every) * A.shieldScale.per;
     if (A.bonusPerShieldedAlly) b += A.bonusPerShieldedAlly * alive().filter(f => f.team === u.team && f !== u && f.st.shield > 0).length;
+    if (A.bonusPerWardedAlly) b += A.bonusPerWardedAlly * alive().filter(f => f.team === u.team && f !== u && LD().warded(f)).length;
     if (A.bonusIfMoved && u.movedAny) b += A.bonusIfMoved;
     if (A.perDistinct) b += Math.min(A.perDistinct.max, A.perDistinct.per * Math.max(0, u.usedAb.size - 1));
     if (A.exorcism) b += A.exorcism.perStatus * EXO;
@@ -508,6 +514,9 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (A.spendCharge && A.spendCharge.shieldPer) { const n = spendAllCharge(u); if (n > 0) u.st.shield += n * A.spendCharge.shieldPer; }
       if (A.charge) u.charge = Math.min(CR.charge.max, u.charge + A.charge);
       if (A.cd) u.cd[a] = A.cd;
+      if (A.stance) { LD().toggleStance(u, A.stance); return; }
+      if (A.wardBurst) { const due = alive().flatMap(m => LD().wardsOn(m).filter(n => m.wards[n].by.baseTeam === u.baseTeam).map(n => [m, n])); for (const [m, n] of due) if (!over) LD().springWard(WENV, m, n); checkEnd(); return; }
+      if (A.rageGain) for (let i = 0; i < A.rageGain; i++) LD().stackApply(u, 'rage', CR.statuses.rage.gainOnHurt);
       if (A.equip) { u.arrow = u.arrow === A.equip ? null : A.equip; return; }
       if (A.aim) { LD().aimGain(u); return; }
       if (A.swapPet) { const pt = petOf(u); if (pt) swapPlaces(u, pt); }
@@ -542,7 +551,7 @@ window.GAME_DATA = window.GAME_DATA || {};
           const ctx = { target: m, subject: m, amount: h, overflow: over, ability: a, byOwner: true };
           fire('onHeal', u, ctx); if (over > 0) fire('onHealOverflow', u, ctx);
           if (over > 0 && A.sanctify) spill.push([m.x, m.y]);   // Cleric: wasted healing sanctifies the hex
-        } else { if (A.enchant) giveEnchant(u, m, A); if (A.fx) { const f0 = LD().wardFx(u, A); applyFx(m, f0.tranquil && m === u ? Object.assign({}, f0, { tranquil: f0.tranquil + 1 }) : f0); } if (A.thornsElement) m.thornsEl = A.thornsElement; if (ch && SC.shieldPer) m.st.shield += ch * SC.shieldPer; }
+        } else { if (A.enchant) giveEnchant(u, m, A); if (A.ward) LD().grantWard(m, A.ward, u); if (A.fx) { const f0 = LD().wardFx(u, A); applyFx(m, f0.tranquil && m === u ? Object.assign({}, f0, { tranquil: f0.tranquil + 1 }) : f0); } if (A.thornsElement) m.thornsEl = A.thornsElement; if (ch && SC.shieldPer) m.st.shield += ch * SC.shieldPer; }
         if (A.cleanse) cleanse(m, A.cleanse);
         if (A.echo && A.echo.shield && echoed(u)) m.st.shield += A.echo.shield;
       }
@@ -564,6 +573,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     let tot = 0; const pDone = [], chg = A.spendCharge && A.spendCharge.dmgPer ? spendAllCharge(u) : 0;
     const full = !!(A.spendVerse && A.spendVerse.atMax && (u.verse || 0) >= ((CR.verse && CR.verse.max) || 6));
     EXO = 0; if (A.exorcism) for (const m of alive().filter(f => f.team === u.team && dist(f, u) <= A.exorcism.radius)) { EXO += NEG.filter(k => m.st[k]).length; cleanse(m, 99); }
+    const vanUsed = LD().vanguardMult(u, A, u === active) > 1;
     for (let [h, share] of hits) {
       if (A.shots && h.hp <= 0) { h = alive().filter(f => f.team !== u.team && !hidden(f) && inRange(u, A, f.x, f.y)).sort((x, y) => x.hp - y.hp)[0]; if (!h) continue; }   // a shot with no one left to take it picks the weakest foe in reach
       if (u.hp <= 0) break;
@@ -576,6 +586,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       const dodge = h.st.evasion > 0, rider = LD().enchantRider(u, A);
       if (p > 0) tot += hurt(u, h, p, A, a);
       pDone.push([h, p]);
+      { const bf = LD().breakerFx(u, A); if (bf && p > 0 && !dodge && h.hp > 0 && !h.totem) applyFx(h, bf); }   // Breaker Stance
       if (rider && p > 0 && !dodge && h.hp > 0 && !h.totem) { elemStrike(u, h, rider.power, rider.element, rider.kind); if (h.hp > 0) applyFx(h, rider.fx, { discharge: CR.statuses.static.discharge.k * rider.ma }); }   // Enchanter
       if (A.consumeStatus && h.st[A.consumeStatus] > 0) h.st[A.consumeStatus] = 0;   // Smite Evil consumes Judged
       if (h.hp > 0) for (const k of hadVs) applyFx(h, A.fxVsStatus[k]);   // Consecrate pins Judged foes
@@ -613,6 +624,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       }
     }
     if (A.spendVerse) u.verse = 0;
+    if (vanUsed && hits.length) u.vanStruck = true;
     if (A.spendAim) u.aim = 0; else if (A.aimDiscount && u.aim > 0) u.aim--;
     if (A.k === 'dmg' && u.st.empowered > 0) u.st.empowered = 0;
     if (A.drainAlly && tot > 0) {
@@ -738,7 +750,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   function moveTo(u, x, y, mcost = moveCost(u), mvr = moveRange(u), std = true, jb = 0) { // std=false for dash abilities
     const path = reach(u, mvr, jb).get(x + ',' + y);
     spent += mcost; u.movedAny = true; u.aim = 0; if (std) { u.hasMovedThisTurn = true; if (TEL) { const c = cls(u); if (c && !u.owner) c.moveAp += mcost; } }
-    for (const [px, py] of path) { if (zoneCheck(u)) break; u.x = px; u.y = py; if (trapCheck(u) || moveTriggers(u) || over) break; }
+    for (const [px, py] of path) { if (zoneCheck(u)) break; u.x = px; u.y = py; if (u === active) u.hexMoved = (u.hexMoved || 0) + 1; if (trapCheck(u) || moveTriggers(u) || over) break; }
     if (u.hp > 0 && !over) fire('onMove', u, { byOwner: true });
     syncField(); checkEnd();
   }
@@ -749,7 +761,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (u.freeStep && u.freeStep.leap && !(u.st.confused > 0)) { // Hit and Fade: leap clear when that leaves fewer foes adjacent
       const press = p => alive().filter(f => f.team !== u.team && !hidden(f) && dist(f, p) <= 1).length, away = p => Math.min(99, ...alive().filter(f => f.team !== u.team).map(f => dist(f, p)));
       const now = press(u), best = [...leapMap(u).keys()].map(k => k.split(',').map(Number)).map(([x, y]) => ({ x, y, p: press({ x, y }), d: away({ x, y }) })).sort((a, b) => a.p - b.p || b.d - a.d)[0]; u.freeStep = false;
-      if (best && best.p < now) { u.x = best.x; u.y = best.y; u.movedAny = true; u.aim = 0; trapCheck(u); syncField(); checkEnd(); return true; }
+      if (best && best.p < now) { if (u === active) u.hexMoved = (u.hexMoved || 0) + dist(u, best); u.x = best.x; u.y = best.y; u.movedAny = true; u.aim = 0; trapCheck(u); syncField(); checkEnd(); return true; }
     }
     if (u.freeStep && !(u.st.confused > 0)) { // Skirmish: a ranged unit steps back out of reach when that is safe
       const press = p => alive().filter(f => f.team !== u.team && !hidden(f) && dist(f, p) <= 1).length, now = press(u), tiles = [...stepMap(u).keys()]; u.freeStep = false;
@@ -794,7 +806,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       for (const k in fx) { const w = RW[k]; if (w && !(t.st[k] > 0)) v += typeof w === 'function' ? w(t) : w; }
       if (A.triggers && A.triggers.some(g => g.effects && g.effects.some(e => /push|pull|stealMeter|stripBuffs|detonateDots/.test(e.type)))) v += 3;
       for (const g of A.triggers || []) for (const e of g.effects || []) if ((e.type === 'push' || e.type === 'pull') && e.target === 'victim') { const P = pushPath(t, u, e.hexes || 1, e.type); v += (P.fall + (P.hit ? LD().collisionDmg(t) : 0)) / lvl; }   // a push off a ledge or into a wall is worth its damage
-      if (A.drain || A.drainShield || A.drainAlly) v += 2; if (A.leap) v += 2; if (A.selfFx && A.selfFx.feral) v += 1.5; if (A.petStrike) v += A.petStrike.p ? A.petStrike.p / lvl : 4; if (A.aiBonus) v += A.aiBonus; if (A.randomEach) v += 4.5; if (A.banner && u.doctrine) v += 3; if (A.orderAlly && LD().orderTarget(u, alive(), dist, A.orderAlly)) v += 3.5; if (A.pincer && LD().pincered(u, t, alive())) v += A.pincer.stagger / 5; if (A.spendVerse && A.spendVerse.atMax && u.verse >= CR.verse.max) v += 4; for (const g of A.triggers || []) for (const e of g.effects || []) { if (e.type === 'gainCharge' && e.target === 'self' && u.charge < CR.charge.max) v += 2.5; if (e.type === 'heal' && e.target === 'self') v += Math.min(e.amount, u.max - u.hp) / lvl * 0.8; } return v;
+      if (A.drain || A.drainShield || A.drainAlly) v += 2; if (A.drainPerDebuff) v += Math.min(u.max - u.hp, LD().base(u, A) * (A.drain + A.drainPerDebuff * LD().selfDebuffs(u))) / lvl * 0.9; if (A.leap) v += 2; if (A.selfFx && A.selfFx.feral) v += 1.5; if (A.petStrike) v += A.petStrike.p ? A.petStrike.p / lvl : 4; if (A.aiBonus) v += A.aiBonus; if (A.randomEach) v += 4.5; if (A.banner && u.doctrine) v += 3; if (A.orderAlly && LD().orderTarget(u, alive(), dist, A.orderAlly)) v += 3.5; if (A.pincer && LD().pincered(u, t, alive())) v += A.pincer.stagger / 5; if (A.spendVerse && A.spendVerse.atMax && u.verse >= CR.verse.max) v += 4; for (const g of A.triggers || []) for (const e of g.effects || []) { if (e.type === 'gainCharge' && e.target === 'self' && u.charge < CR.charge.max) v += 2.5; if (e.type === 'heal' && e.target === 'self') v += Math.min(e.amount, u.max - u.hp) / lvl * 0.8; } return v;
     };
     // Enchanter: an enchantment is worth most on an ally whose weapon does its work and who is close enough to swing it.
     // which enchantment suits: Frost and Storm count to three, so they gain from stacks already there, a second enchanted ally and many-hit weapons
@@ -811,6 +823,9 @@ window.GAME_DATA = window.GAME_DATA || {};
       for (const k of ['zoc', 'thorns', 'intercept', 'steeled', 'unmovable', 'farsight', 'vanish', 'siege']) if (fx[k] && !(t.st[k] > 0)) v += th ? 3 : 1;
       if (A.cleanse) v += 5 * Math.min(A.cleanse, NEG.filter(k => t.st[k]).length); if (A.transferStatus && NEG.some(k => t.st[k])) v += 6;
       if (A.triggers) for (const g of A.triggers) for (const e of g.effects || []) if (e.type === 'gainMeter' && e.target === 'target') v += Math.min(e.amount || 0, 100 - t.meter) / 6;
+      if (A.ward && !(t.st[CR.wards[A.ward].status] > 0)) { const D = CR.wards[A.ward]; // a ward is worth its burst, if someone is likely to spring it
+        if (D.on === 'control') v += foes.some(f => dist(f, t) <= 6 && f.ab.some(x => AB[x] && LD().controlKeys(AB[x].fx).length)) ? 3.5 : 0.3;
+        else if (foes.some(f => dist(f, t) <= 6 && (D.on === 'spell' ? spellUser(f) : D.on === 'melee' ? f.ab.some(x => AB[x] && AB[x].k === 'dmg' && AB[x].r <= 1) : f.ab.some(x => AB[x] && LD().usesWeapon(AB[x]))))) v += (near(t, 3) ? 1 : 0.4) * (1.5 + D.k * u.ma / lvl * Math.min(3, Math.max(1, near(t, D.radius + 1))) * 0.6); }
       if (A.aiBonus) v += A.aiBonus;
       if (fx.tranquil && !(t.st.tranquil > 0)) v += foes.some(f => dist(f, t) <= 5 && f.ab.some(x => AB[x] && AB[x].fx && Object.keys(AB[x].fx).some(k => CR.statuses.tranquil.immune.includes(k)))) ? 2.5 : 0.2;
       if (!Object.keys(fx).length && !A.cleanse && !A.transferStatus) v += 2; return v;
@@ -863,8 +878,17 @@ window.GAME_DATA = window.GAME_DATA || {};
         if (A.chain && mine.length >= CR.trapChain.max) v -= 3;
         if (v > bv) { bv = v; best = tile; } }
       return best && bv > 1.5 ? [Math.min(14, bv + 2), best] : null; };
+    // Warrior: the stance the fight calls for. Hurt and in contact: Riposte; a gap still to close: Vanguard; otherwise Breaker.
+    const wantStance = () => { const has = n => u.ab.some(x => AB[x] && AB[x].stance === n);
+      if (has('riposte') && u.hp < u.max * 0.45 && near(u, 2)) return 'riposte';
+      if (has('vanguard') && !near(u, 2) && u.ab.some(x => AB[x] && LD().gapCloser(AB[x]))) return 'vanguard';
+      if (has('breaker') && u.ab.some(x => AB[x] && LD().weaponSkill(AB[x]))) return 'breaker';
+      return has('riposte') ? 'riposte' : has('vanguard') ? 'vanguard' : null; };
     for (const a of ok) {
       const A = LD().resolve(u, AB[a]);
+      if (A.stance) { const cur = LD().stanceOf(u); if (u.stanceTurn !== TURN && A.stance === wantStance() && cur !== A.stance && near(u, 7)) C.push([cur ? 4 : 6, () => { u.stanceTurn = TURN; act(u, a, u); }, a]); continue; }
+      if (A.wardBurst) { const due = mates.concat(mates.includes(u) ? [] : [u]).filter(m => LD().wardsOn(m).length), v = due.reduce((s, m) => { const w = LD().wardWorth(WENV, m) / lvl; return s + (w > 0 ? w + 1.5 - LD().wardsOn(m).length : 0); }, 0); if (v > 5) C.push([Math.min(20, v), () => act(u, a, u), a]); continue; }
+      if (A.rageGain) { const cap = LD().rageCap(u), n = LD().stacks(u, 'rage'); if (n < cap && near(u, 3) && u.hp > u.max * 0.3) C.push([3 + Math.min(2, cap - n), () => act(u, a, u), a]); continue; }
       if (A.equip) { const v = arrowValue(a, A); if (v > 0) C.push([v, () => { u.arrowTurn = TURN; act(u, a, u); }, a]); continue; }
       if (A.aim) { if ((u.aim || 0) < CR.aim.max && !near(u, 1)) { const shot = LD().resolve(u, AB[u.attackId]), on = foes.some(f => !hidden(f) && inRange(u, shot, f.x, f.y)), soon = foes.some(f => !hidden(f) && dist(f, u) <= shot.r + (u.aim || 0) + 2);
           const v = on ? 4 + ((u.aim || 0) === CR.aim.max - 1 ? 2 : 0) : soon ? 3.5 : 0; if (v > 0) C.push([v, () => act(u, a, u), a]); } continue; }
@@ -1035,7 +1059,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   // Starts the next turn. Returns false when the unit died or the battle ended before it could act.
   function beginTurn(best) {
     TURN++; active = best; if (best.baseTeam === 'P') PT++;
-    active.team = active.baseTeam; active.guard = false; active.hasMovedThisTurn = false; active.movedAny = false; active.usedSkill = false; active.riposte = null; for (const k in CR.statuses) if (CR.statuses[k].clearsAtTurnStart) active.st[k] = 0; active.tf = {}; active.usedAb = new Set(); active.armed = []; active.pulled = null;
+    active.team = active.baseTeam; active.guard = false; active.hasMovedThisTurn = false; active.movedAny = false; active.usedSkill = false; active.riposte = null; for (const k in CR.statuses) if (CR.statuses[k].clearsAtTurnStart) active.st[k] = 0; LD().stanceTurnStart(active); active.tf = {}; active.usedAb = new Set(); active.armed = []; active.pulled = null;
     spent = 0; bonus = active.charge * CR.charge.bonusPointsPerCharge + (active.apBonus || 0);
     active.killRefunded = false; active.freeStep = false; LD().fieldTick(walls, active); LD().fieldTick(banners, active); LD().fieldTick(oils, active); LD().fieldTick(totems, active); LD().fieldTick(holyGround, active); LD().fieldTick(wells, active); LD().corpseTick(corpses, ROUND()); syncField();
     if (TEL) { const c = cls(active); if (c && !active.owner) c.turns++; for (const id of active.ab) if (abst(id) && !active.owner) abst(id).avail++; }
