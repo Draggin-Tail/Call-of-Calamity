@@ -1412,8 +1412,21 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
 
   window.SIM_API = { simulateBattle: simulateBattle };   // used by the optimal-play checks
-  window.runSimulation = function() {
-    const count = parseInt(document.getElementById('matchCount').value, 10) || 500;
+  // The run is cut into short slices so the page keeps answering taps (a phone would otherwise be frozen for minutes).
+  let running = false, stopAsked = false;
+  const lockControls = on => {
+    document.querySelectorAll('.controls input, .controls select').forEach(e => { e.disabled = on; });   // a match reads some of these, so they stay put during a run
+    const b = document.getElementById('runBtn'); if (b) { b.textContent = on ? 'Stop' : 'Run Sim'; b.disabled = false; }
+  };
+  window.runSimulation = async function() {
+    if (running) { stopAsked = true; const b = document.getElementById('runBtn'); if (b) { b.textContent = 'Stopping…'; b.disabled = true; } return; }
+    running = true; stopAsked = false;
+    try { await runMatches(); }
+    catch (e) { document.getElementById('summaryCards').innerHTML = '<div class="card" style="border:1px solid #ef4444; grid-column: 1 / -1;"><div class="lbl" style="color:#f87171;">The run failed</div><div style="font-size:0.85rem; margin-top:4px;">' + (e && e.message || e) + '</div></div>'; console.error(e); }
+    finally { running = false; lockControls(false); }
+  };
+  async function runMatches() {
+    const wanted = parseInt(document.getElementById('matchCount').value, 10) || 500;
     const filter = document.getElementById('tierFilter').value;
     const teamSize = Math.min(6, Math.max(1, parseInt(document.getElementById('teamSize') ? document.getElementById('teamSize').value : '3', 10) || 3));
 
@@ -1491,7 +1504,13 @@ window.GAME_DATA = window.GAME_DATA || {};
     const secStats = {}, pairStats = {};
     secPool.forEach(id => { secStats[id] = { picks: 0, wins: 0 }; });
 
-    for (let i = 0; i < count; i++) {
+    lockControls(true);
+    const progress = n => { document.getElementById('summaryCards').innerHTML = '<div class="card" style="grid-column: 1 / -1;"><div class="val">' + n + ' / ' + wanted + '</div><div class="lbl">Matches run</div></div>'; };
+    const breathe = () => new Promise(r => setTimeout(r, 0));
+    progress(0); await breathe();
+    let count = 0, slice = Date.now();   // count: matches finished (fewer than asked if stopped)
+    for (let i = 0; i < wanted && !stopAsked; i++) {
+      if (Date.now() - slice > 50) { progress(count); await breathe(); slice = Date.now(); if (stopAsked) break; }
       const pTeam = pickTeam();
       const eTeam = pickTeam();
       pTeam.forEach(id => { telemetry.classStats[id].picks++; });
@@ -1532,7 +1551,9 @@ window.GAME_DATA = window.GAME_DATA || {};
         recordTeam(pTeam, pWon, res.turns);
         recordTeam(eTeam, !pWon, res.turns);
       }
+      count++;
     }
+    if (!count) { document.getElementById('summaryCards').innerHTML = ''; return; }
 
     const drawSub = draws > 0
       ? Object.entries(drawsByMap).map(([k, v]) => k + ': ' + v).join(', ')
@@ -1721,7 +1742,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       renderCompTable('Bottom 10 Lowest Win-Rate Squads (Min ' + minCompSample + ' Matches)', teamSize + '-Class Lineup', botComps) +
       secHtml + loadHtml + heat + bwTable + histHtml + mapTable + abTable;
     makeSortable(document.getElementById('resultsTable'));
-  };
+  }
 
   window.addEventListener('load', function() {
     const box = document.getElementById('summaryCards');
@@ -1731,6 +1752,6 @@ window.GAME_DATA = window.GAME_DATA || {};
         '<div style="font-size:0.85rem; margin-top:4px;">Check that data/combatRules.js, classes.js, and abilities.js loaded without syntax errors.</div></div>';
       return;
     }
-    window.runSimulation();
+    box.innerHTML = '<div class="card" style="grid-column: 1 / -1;"><div class="lbl">Choose your settings, then tap Run Sim</div></div>';
   });
 })();
