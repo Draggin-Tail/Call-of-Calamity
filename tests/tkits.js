@@ -274,8 +274,8 @@ ok('Sanctuary wards a cluster; a control effect is stopped and springs Second Wi
 r=await run(async()=>{setup(['sentinel','squire'],['warrior']);const [s,al,f]=units;P(s,0,0);P(al,3,3);P(f,4,3);await cast(s,'aegis',al);await cast(s,'retribution_ward',s);const h=f.hp;await cast(s,'ward_burst',s);const d=h-f.hp,left=LO.wardsOn(al).length+LO.wardsOn(s).length;
   await cast(s,'aegis',al);for(let i=0;i<3;i++){turn(al);endTurn(true)}return{d,left,fizzle:LO.wardsOn(al).length}});
 ok('Ward Burst springs every ward at once; an untouched ward fizzles',r.d>0&&r.left===0&&r.fizzle===0,r);
-r=await run(async()=>{setup(['sentinel','squire'],['warrior']);const [s,al,f]=units;P(s,0,0);P(al,2,2);P(f,6,6);await cast(s,'aegis',al);const base=LO.base(s,AB.judgment);turn(s);const wl=s.wpn.r;return{b:abBonus(s,LO.resolve(s,AB.judgment),f,false,0),len:LO.resolve(s,AB.spellstrike).len,wl}});
-ok('Radiant Verdict counts warded allies; Spellstrike is as long as the weapon reach',r.b>0&&r.len===r.wl,r);
+r=await run(async()=>{setup(['sentinel','squire'],['warrior']);const [s,al,f]=units;P(s,0,0);P(al,2,2);P(f,6,6);await cast(s,'aegis',al);const base=LO.base(s,AB.judgment);turn(s);const wl=s.wpn.r;return{b:abPct(s,LO.resolve(s,AB.judgment),f,false,0),len:LO.resolve(s,AB.spellstrike).len,wl}});
+ok('Radiant Verdict counts warded allies; Spellstrike is as long as the weapon reach',r.b===.15&&r.len===r.wl,r);
 r=await run(async()=>{setup(['sentinel'],['warrior','warrior']);const [s,f,g]=units;P(s,1,3);P(f,2,3);P(g,3,3);const h=f.hp,hg=g.hp;await cast(s,'spellstrike',null,{x:2,y:3});const sword={f:h-f.hp,g:hg-g.hp};
   s.wpn=Object.assign({},s.wpn,{r:3});const h1=f.hp,h2=g.hp;await cast(s,'spellstrike',null,{x:3,y:3});return{sword,wand:{f:h1-f.hp,g:h2-g.hp}}});
 ok('Spellstrike strikes the line its weapon reaches',r.sword.f>0&&r.sword.g===0&&r.wand.f>0&&r.wand.g>0,r);
@@ -375,6 +375,17 @@ ok('blinks and leaps with no hex limit still move the unit (Shadowstep, Heaven\u
 r=await run(()=>{const S=GAME_SAVE;const st={v:S.VERSION,inventory:{gold:0,items:{}},roster:[{id:'u1',name:'A',primary:'rogue',learned:{rogue:['backstab','poison','venom_coat'],ascetic:['serene_strike'],zen_archer:['wind_vault','stillness_shot'],assassin:['smoke_bomb','shadow_veil'],shadowmage:['rift_step','umbral_sweep']},jp:{},gear:{},passives:[]}],party:['u1']};
   const u=S.repair(st).state.roster[0];return{jp:u.jp,l:u.learned.rogue}});
 ok('an old save gets the JP back for this batch’s removed skills',r.jp.rogue===210&&r.jp.ascetic===225&&r.jp.zen_archer===355&&r.jp.assassin===570&&r.jp.shadowmage===440&&r.l.join()==='backstab',r);
+// ---- percentage bonuses: every conditional or per-point damage bonus is a share of the skill's damage ----
+r=await run(async()=>{const bad=[];const F=['bonusIfVanished','rootedAim','bonusIfPetAdjacent','bonusPerNegative','bonusPerWardedAlly'];
+  for(const [id,A] of Object.entries(GAME_DATA.abilities)){if(A.k!=='dmg')continue;const v=F.map(k=>A[k]).concat(A.echo&&A.echo.p,A.bloodied&&A.bloodied.p,A.spendCharge&&A.spendCharge.dmgPer,A.shadeSpend&&A.shadeSpend.dmgPer,A.spendVerse&&A.spendVerse.per,A.shieldScale&&A.shieldScale.per,A.perDistinct&&A.perDistinct.per,A.exorcism&&A.exorcism.perStatus,...Object.values(A.bonusVsStatus||{}),...Object.values(A.bonusPerStack||{}));
+    if(v.some(x=>x!==undefined&&!(typeof x==='number'&&x>0&&x<1)))bad.push(id)}
+  setup(['shadowmage'],['warrior']);const [u,f]=units;P(u,2,3);P(f,3,3);const A=LO.resolve(u,GAME_DATA.abilities.umbral_ambush);
+  const q=[0,1,3].map(n=>{u.shade=n;return abPct(u,A,f,false,0)});
+  const hit=async n=>{P(u,2,3);P(f,3,3);turn(u);u.shade=n;u.cd={};u.mana=99;f.hp=f.max=999;f.st.shield=0;f.st.guard=0;await cast(u,'umbral_ambush',f);return 999-f.hp};
+  const d0=await hit(0),d3=await hit(3);return{bad,q,d0,d3}});
+ok('damage bonuses are percentages, not flat numbers',!r.bad.length,r.bad);
+ok('Umbral Ambush gains +25% per Charge, in the real hit',r.q[0]===0&&r.q[1]===.25&&r.q[2]===.75&&r.d3>r.d0*1.4&&r.d3<r.d0*2.1,r);
+
 await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
 await p.evaluate(()=>{const mk=id=>toBuild(id);Battle.start({playerBuilds:['monk','rogue','ascetic','zen_archer','assassin','shadowmage'].map(mk),enemyBuilds:['shadowmage','assassin','monk','zen_archer','ascetic','rogue'].map(mk),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
 await p.evaluate(()=>{GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRules.ai.moveStepMs=0;window.__t=setInterval(()=>{if(!over&&!busy&&active&&!isAI(active)){busy=true;(async()=>{try{for(let n=0;n<6&&!over&&active.hp>0;n++){busy=false;const more=await aiStep(active);busy=true;if(!more)break}}finally{busy=false}if(!over)endTurn()})()}},30)});

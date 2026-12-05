@@ -495,28 +495,19 @@ window.GAME_DATA = window.GAME_DATA || {};
   function abMult(A, h, u) { let m = LD().markMult(u, A, h, u && h ? Math.trunc(ht(u.x, u.y) - ht(h.x, h.y)) : 0) * LD().aimMult(u, A) * LD().vanguardMult(u, A, u === active); if (A.quarryMult && u && h && u.quarry === h && h.st.quarry > 0) m *= A.quarryMult; for (const k in A.multVsStatus || {}) if (h && h.st[k]) m *= A.multVsStatus[k]; if (A.pincer && u && LD().pincered(u, h, alive())) m *= A.pincer.mult; if (A.multIfAny && h && A.multIfAny.keys.some(k => h.st[k] > 0)) m *= A.multIfAny.m; return m; }   // Breaching Shot: double damage to a shielded target
   function abBonus(u, A, h, amb, chg) {
     let b = 0;
-    if (A.echo && A.echo.p && echoed(u)) b += A.echo.p;
-    if (A.spendCharge && A.spendCharge.dmgPer) b += chg * A.spendCharge.dmgPer;
-    if (A.shadeSpend) b += (u.shadeNow != null ? u.shadeNow : u.shade || 0) * A.shadeSpend.dmgPer;
-    if (A.spendVerse) b += (u.verse || 0) * A.spendVerse.per;
-    for (const k in A.bonusVsStatus || {}) if (h.st[k]) b += A.bonusVsStatus[k];
-    for (const k in A.bonusPerStack || {}) b += A.bonusPerStack[k] * LD().stacks(h, k);   // Sunder: Execute vs Exposed stacks
-    if (amb && A.bonusIfVanished) b += A.bonusIfVanished;
-    if (A.rootedAim && !u.movedAny) b += A.rootedAim;
-    if (A.bonusIfPetAdjacent) { const pt = petOf(u); if (pt && dist(pt, h) === 1) b += A.bonusIfPetAdjacent; }
-    if (A.bonusPerNegative) b += A.bonusPerNegative * NEG.filter(k => h.st[k]).length;
     if (u.painPower && A.k === 'dmg') b += u.painPower * LD().selfDebuffs(u);   // Berserker: Pain Is Power
     if (A.bonusFromOwnShield) b += Math.floor(u.st.shield / A.bonusFromOwnShield);
-    if (A.shieldScale) b += Math.floor((u.st.shield || 0) / A.shieldScale.every) * A.shieldScale.per;
     if (A.bonusPerShieldedAlly) b += A.bonusPerShieldedAlly * alive().filter(f => f.team === u.team && f !== u && f.st.shield > 0).length;
-    if (A.bonusPerWardedAlly) b += A.bonusPerWardedAlly * alive().filter(f => f.team === u.team && f !== u && LD().warded(f)).length;
     if (A.bonusIfMoved && u.movedAny) b += A.bonusIfMoved;
-    if (A.perDistinct) b += Math.min(A.perDistinct.max, A.perDistinct.per * Math.max(0, u.usedAb.size - 1));
-    if (A.exorcism) b += A.exorcism.perStatus * EXO;
     const dh = Math.trunc(ht(u.x, u.y) - ht(h.x, h.y)); // whole levels only
     if (A.highGroundBonus && dh > 0) b += A.highGroundBonus;
     if (A.heightBonus && dh > 0) b += A.heightBonus * dh;
     return b;
+  }
+  // percentage bonuses on a damage skill, as a share of its damage (rules in GAME_LOADOUT.pctBonus)
+  function abPct(u, A, h, amb, chg) {
+    const pet = A.bonusIfPetAdjacent ? petOf(u) : null;
+    return LD().pctBonus(u, A, { h, amb, chg, echoed: echoed(u), pet: !!pet && dist(pet, h) === 1, negatives: A.bonusPerNegative ? NEG.filter(k => h.st[k]).length : 0, exo: EXO, allies: alive() });
   }
   let SCALE = 1;   // Twin's second cast deals a fraction of the damage
   const enchantOfCast = (u, A) => A.enchant === 'last' ? (u.lastEnch || 'flame_enchant') : A.enchant;
@@ -606,7 +597,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (A.flurry && h.hp <= 0) continue;
       const hadNeg = NEG.some(k => h.st[k]), hadVs = A.fxVsStatus ? Object.keys(A.fxVsStatus).filter(k => h.st[k] > 0) : [];
       const p00 = LD().base(u, A) * share;
-      let p = p00 > 0 && A.k === 'dmg' ? Math.max(1, Math.round((p00 + powerBonus(u, A, a) + (bld && A.bloodied.p || 0) + abBonus(u, A, h, amb, chg) + fat.dmg) * SCALE * abMult(A, h, u))) : p00;
+      let p = p00 > 0 && A.k === 'dmg' ? Math.max(1, Math.round((p00 * (1 + abPct(u, A, h, amb, chg)) + powerBonus(u, A, a) + abBonus(u, A, h, amb, chg) + fat.dmg) * SCALE * abMult(A, h, u))) : p00;
       const pinc = !!A.pincer && LD().pincered(u, h, alive());
       FLK = amb || flank(u, h);
       if (A.flank) { if (amb) p *= CR.damage.ambushMultiplier; else if (flank(u, h)) p = Math.ceil(p * CR.damage.flankMultiplier); }
@@ -827,7 +818,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     const usePd = pd.has(u.x + ',' + u.y), nd = (x, y) => { if (!usePd) return ndHex(x, y); const v = pd.get(x + ',' + y); return v === undefined ? ndHex(x, y) + 40 : v; };
     const lvl = u.factor || 1, amb = hidden(u), spellUser = t => t.ab.some(a => AB[a] && AB[a].tags && AB[a].tags.includes('spell') && AB[a].k === 'dmg');
     const est = (a, t) => {
-      const A = LD().resolve(u, AB[a]); let p = (effP(u, A, a) + abBonus(u, A, t, amb, u.charge || 0)) * abMult(A, t, u) * LD().dealtMult(u) * (totems.length ? LD().totemMult(totems, u, dist) : 1) * (wells.length ? LD().wellMult(wells, u, t, A, dist) : 1);
+      const A = LD().resolve(u, AB[a]); let p = (effP(u, A, a) + abPct(u, A, t, amb, u.charge || 0) * LD().base(u, A) + abBonus(u, A, t, amb, u.charge || 0)) * abMult(A, t, u) * LD().dealtMult(u) * (totems.length ? LD().totemMult(totems, u, dist) : 1) * (wells.length ? LD().wellMult(wells, u, t, A, dist) : 1);
       if (A.flank && (amb || flank(u, t))) p *= amb ? 2 : 1.5; if (A.flurry) p *= A.flurry; if (u.st.wither) p *= CR.damage.witherMultiplier;
       for (const k in CR.statuses) { const D2 = CR.statuses[k]; if (D2.damageTakenMultiplier && t.st[k] > 0) p *= D2.damageTakenMultiplier; }
       const mp = LD().mitigationPct(u, t, A); if (mp) p = mp >= 100 ? 0 : Math.max(CR.loadout.minHit, p * (1 - mp / 100));

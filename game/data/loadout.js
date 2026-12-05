@@ -319,6 +319,30 @@
   L.wardBonus = (u, A) => { A = L.resolve(u, A); const w = L.wardParts(u, A); return w ? w.total - A.fx.shield : 0; };
   L.wardFx = (u, A) => { A = L.resolve(u, A); const w = L.wardParts(u, A); return w && w.total !== A.fx.shield ? Object.assign({}, A.fx, { shield: w.total }) : (A && A.fx); };
 
+  // ---- percentage damage bonuses ----
+  // Every conditional or per-point bonus on a damage skill is a share of that skill's damage (.25 = +25%). The shares add together.
+  // e = { h target, amb from Vanish, chg Charge spent, echoed, pet Warder adjacent, exo statuses Exorcism removed, allies living units }
+  L.pctBonus = function (u, A, e) {
+    const h = e.h; let q = 0;
+    if (A.echo && A.echo.p && e.echoed) q += A.echo.p;
+    if (A.bloodied && A.bloodied.p && u.hp <= u.max * G().combatRules.resourceCosts.bloodiedThreshold) q += A.bloodied.p;
+    if (A.spendCharge && A.spendCharge.dmgPer) q += (e.chg || 0) * A.spendCharge.dmgPer;
+    if (A.shadeSpend) q += (u.shadeNow != null ? u.shadeNow : u.shade || 0) * A.shadeSpend.dmgPer;
+    if (A.spendVerse) q += (u.verse || 0) * A.spendVerse.per;
+    for (const k in A.bonusVsStatus || {}) if (h.st[k]) q += A.bonusVsStatus[k];
+    for (const k in A.bonusPerStack || {}) q += A.bonusPerStack[k] * L.stacks(h, k);
+    if (e.amb && A.bonusIfVanished) q += A.bonusIfVanished;
+    if (A.rootedAim && !u.movedAny) q += A.rootedAim;
+    if (A.bonusIfPetAdjacent && e.pet) q += A.bonusIfPetAdjacent;
+    if (A.bonusPerNegative) q += A.bonusPerNegative * (e.negatives || 0);
+    if (A.shieldScale) q += Math.floor((u.st.shield || 0) / A.shieldScale.every) * A.shieldScale.per;
+    if (A.bonusPerWardedAlly) q += A.bonusPerWardedAlly * e.allies.filter(f => f.team === u.team && f !== u && L.warded(f)).length;
+    if (A.perDistinct) q += Math.min(A.perDistinct.max, A.perDistinct.per * Math.max(0, u.usedAb.size - 1));
+    if (A.exorcism) q += A.exorcism.perStatus * (e.exo || 0);
+    return q;
+  };
+  const pc = v => Math.round(v * 100) + '%';
+
   // ---- skill card numbers ----
   // Calculated output of a skill for a unit (armor and Resist of the target are not known, so they are left out).
   // u = anything with { pa, ma, wpn, armor, mods:{power} | powerMods }. Returns { kind, total, parts:[[label,n]], notes:[...], dots:[...] } or null for skills with no number.
@@ -339,26 +363,29 @@
       if (A.rimShare) out.notes.push(Math.round(out.total * A.rimShare) + ' on the hexes beside the target');
       if (A.quarryMult) out.notes.push('x' + A.quarryMult + ' against your Quarry');
       if (A.spendAim) out.notes.push('x' + (1 + (u.aim || 0) * A.spendAim.per) + ' from Aim: +' + Math.round(A.spendAim.per * 100) + '% a stack, all spent');
-      if (A.echo && A.echo.p) out.notes.push('+' + A.echo.p + ' if you used another skill this turn');
-      if (A.bloodied && A.bloodied.p) out.notes.push('+' + A.bloodied.p + ' while Bloodied');
+      if (A.echo && A.echo.p) out.notes.push('+' + pc(A.echo.p) + ' if you used another skill this turn');
+      if (A.bloodied && A.bloodied.p) out.notes.push('+' + pc(A.bloodied.p) + ' while Bloodied');
       if (A.multIfAny) out.notes.push('x' + A.multIfAny.m + ' on a ' + A.multIfAny.keys.map(k => (R.statuses[k] || {}).label || k).join(' or ') + ' target');
-      for (const k in A.bonusVsStatus || {}) out.notes.push('+' + A.bonusVsStatus[k] + ' against ' + ((R.statuses[k] || {}).label || k));
+      for (const k in A.bonusVsStatus || {}) out.notes.push('+' + pc(A.bonusVsStatus[k]) + ' against ' + ((R.statuses[k] || {}).label || k));
       if (A.flurry) out.notes.push(A.flurry + ' strikes, each for this much');
       if (A.vantage) out.notes.push('Vantage: +' + Math.round(R.vantage.per * 100) + '% per level above the target (up to +' + Math.round(R.vantage.max * 100) + '%)');
       if (A.execute) out.notes.push('+1% per 1% of HP the target is missing (up to +' + Math.round(A.execute * 100) + '%)');
-      if (A.shadeSpend) out.notes.push('+' + A.shadeSpend.dmgPer + ' per Charge (spends it)');
-      if (A.bonusPerNegative) out.notes.push('+' + A.bonusPerNegative + ' per negative status on the target');
+      if (A.shadeSpend) out.notes.push('+' + pc(A.shadeSpend.dmgPer) + ' per Charge (spends it)');
+      if (A.bonusPerNegative) out.notes.push('+' + pc(A.bonusPerNegative) + ' per negative status on the target');
       if (A.heightBonus) out.notes.push('+' + A.heightBonus + ' per level of height advantage');
       if (A.highGroundBonus) out.notes.push('+' + A.highGroundBonus + ' from high ground');
-      if (A.rootedAim) out.notes.push('+' + A.rootedAim + ' if you have not moved');
+      if (A.rootedAim) out.notes.push('+' + pc(A.rootedAim) + ' if you have not moved');
       if (A.bonusIfMoved) out.notes.push('+' + A.bonusIfMoved + ' if you moved this turn');
-      if (A.bonusIfVanished) out.notes.push('+' + A.bonusIfVanished + ' from stealth');
-      if (A.bonusIfPetAdjacent) out.notes.push('+' + A.bonusIfPetAdjacent + ' if your summon is adjacent');
-      if (A.spendCharge && A.spendCharge.dmgPer) out.notes.push('+' + A.spendCharge.dmgPer + ' per banked Charge (spends it)');
-      if (A.spendVerse) out.notes.push('+' + A.spendVerse.per + ' per banked verse (spends them)');
-      if (A.shieldScale) out.notes.push('+' + A.shieldScale.per + ' per ' + A.shieldScale.every + ' shield held');
+      if (A.bonusIfVanished) out.notes.push('+' + pc(A.bonusIfVanished) + ' from stealth');
+      if (A.bonusIfPetAdjacent) out.notes.push('+' + pc(A.bonusIfPetAdjacent) + ' if your summon is adjacent');
+      if (A.spendCharge && A.spendCharge.dmgPer) out.notes.push('+' + pc(A.spendCharge.dmgPer) + ' per banked Charge (spends it)');
+      if (A.spendVerse) out.notes.push('+' + pc(A.spendVerse.per) + ' per banked verse (spends them)');
+      if (A.shieldScale) out.notes.push('+' + pc(A.shieldScale.per) + ' per ' + A.shieldScale.every + ' shield held');
+      for (const k in A.bonusPerStack || {}) out.notes.push('+' + pc(A.bonusPerStack[k]) + ' per ' + ((R.statuses[k] || {}).label || k) + ' stack');
+      if (A.bonusPerWardedAlly) out.notes.push('+' + pc(A.bonusPerWardedAlly) + ' per warded ally');
+      if (A.exorcism) out.notes.push('+' + pc(A.exorcism.perStatus) + ' per status removed');
       if (A.pincer) out.notes.push('x' + A.pincer.mult + ' with an ally on the far side');
-      if (A.perDistinct) out.notes.push('+' + A.perDistinct.per + ' per other skill used this turn');
+      if (A.perDistinct) out.notes.push('+' + pc(A.perDistinct.per) + ' per other skill used this turn');
       if (A.bonusFromOwnShield) out.notes.push('+1 per ' + A.bonusFromOwnShield + ' of your shield');
       if (A.area === 'chain') { const C = R.areaShapes && R.areaShapes.chain; if (C) out.notes.push('Chains to ' + C.extraTargets + ' more for ' + Math.round((A.chainShare || 1) * 100) + '% power each'); }
       else if (A.area) out.notes.push('Each target in the area takes this');
