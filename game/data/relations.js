@@ -56,7 +56,17 @@
     const rel = (st, a, b) => (S.getRelation(st, a, b) + S.getRelation(st, b, a)) / 2;
     const shift = (st, a, b, d) => S.setRelation(st, a, b, rel(st, a, b) + d, { both: true });
     const setRival = (st, a, b, v) => { st.factions.rivalryOverrides = st.factions.rivalryOverrides || {}; st.factions.rivalryOverrides[pk(a, b)] = v; };
-    const news = C.relNews = (st, text, kind) => { const r = RS(st); r.news.push({ day: day(st), text, kind: kind || 'news' }); if (r.news.length > R.news) r.news = r.news.slice(-R.news); };
+    // Major news also waits in a queue (r.alerts) until the player has seen it on screen; it halts a long journey (shell.js).
+    // opts: at (the place it is about), quiet (the player did it or just saw it, so only the roads carry it).
+    const MAJOR = ['war', 'peace', 'ally', 'attack', 'defect', 'fallen', 'union', 'summons', 'orders'];
+    const news = C.relNews = (st, text, kind, opts) => {
+      const r = RS(st), n = { day: day(st), text, kind: kind || 'news' }; r.news.push(n); if (r.news.length > R.news) r.news = r.news.slice(-R.news);
+      if (!MAJOR.includes(n.kind) || (opts && opts.quiet)) return;
+      const q = r.alerts || (r.alerts = []); q.push(Object.assign({ at: (opts && opts.at) || null }, n)); if (q.length > ALERT_CAP) r.alerts = q.slice(-ALERT_CAP);
+    };
+    const ALERT_CAP = 30;
+    C.alerts = st => RS(st).alerts || [];
+    C.clearAlerts = (st, seen) => { const r = RS(st); r.alerts = (r.alerts || []).filter(a => seen && !seen.includes(a)); };
     const atWar = (st, a, b) => !!RS(st).wars[pk(a, b)];
     const allyOf = (st, f) => RS(st).allies[f] || null;
     C.relAtWar = atWar; C.relAllyOf = allyOf; C.relValue = rel;
@@ -176,7 +186,7 @@
     function decline(st, lapsed) {
       const r = RS(st), p = r.pending; if (!p) return; r.pending = null; const k = pk(p.faction, p.with); r.cool[k] = day(st) + R.declineCooldown;
       if (p.kind === 'war') S.setRelation(st, p.faction, p.with, Math.max(rel(st, p.faction, p.with), R.declineTo), { both: true });
-      news(st, lapsed ? 'The ' + fname(p.faction) + '\'s council waited for you, and in the end did nothing.' : 'On your word, the ' + fname(p.faction) + (p.kind === 'war' ? ' stands down.' : ' lets the alliance go.'), 'summons');
+      news(st, lapsed ? 'The ' + fname(p.faction) + '\'s council waited for you, and in the end did nothing.' : 'On your word, the ' + fname(p.faction) + (p.kind === 'war' ? ' stands down.' : ' lets the alliance go.'), 'summons', { quiet: !lapsed });
     }
     C.relDecide = function (st, yes) {
       const r = RS(st), p = r.pending; if (!p) return { ok: false, reason: 'Nobody is waiting for your answer' };

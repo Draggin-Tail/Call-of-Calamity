@@ -164,7 +164,7 @@
       if (led) a.led = true;   // 4d: ordered by the player; it keeps out of the faction's own count and wait
       r.list.push(a); if (!counter && !led) r.last[f] = day(st);
       C.relNews(st, counter ? 'The ' + fname(f) + ' answers by striking at ' + nm(o.target) + ', marching from ' + nm(o.from) + '.'
-        : (led ? 'On your order, the ' : 'The ') + fname(f) + ' is ' + (n ? 'gathering men at ' : 'massing at ') + nm(o.from) + ' to ' + (a.stages > 1 ? 'lay siege to ' : 'take ') + nm(o.target) + ' from the ' + fname(o.on) + '.', 'attack');
+        : (led ? 'On your order, the ' : 'The ') + fname(f) + ' is ' + (n ? 'gathering men at ' : 'massing at ') + nm(o.from) + ' to ' + (a.stages > 1 ? 'lay siege to ' : 'take ') + nm(o.target) + ' from the ' + fname(o.on) + '.', 'attack', { at: o.target, quiet: !!led });
       if (!counter) respond(st, a);
       return a;
     }
@@ -178,7 +178,7 @@
       const mine = AS(st).list.filter(x => x.by === D0).length;
       if (F / (F + G) > A.counterOdds && mine < A.maxActive) { const o = C.attackOptions(st, D0, cut, a.by); if (o.length) { a.answer = 'counter'; launch(st, D0, o[0], true); return; } }
       const n = muster(st, D0, a.target, bz, cut); a.answer = 'hold';
-      if (n) C.relNews(st, 'The ' + fname(D0) + ' is calling in men to hold ' + nm(a.target) + '.', 'attack');
+      if (n) C.relNews(st, 'The ' + fname(D0) + ' is calling in men to hold ' + nm(a.target) + '.', 'attack', { quiet: true });
     }
     // weekly: each faction at war feeds its most outmatched front place, a man from each place away from the fighting
     C.redeploy = function (st, f, cut) {
@@ -261,7 +261,7 @@
       const r = AS(st); (r.held = r.held || {})[id] = day(st); (r.heldBy = r.heldBy || {})[id] = a.by; ledger(st, 'took', a.by, a.on);
     }
     function drop(st, a) { const r = AS(st); r.list = r.list.filter(x => x !== a); }
-    const callOff = (st, a) => { drop(st, a); C.relNews(st, 'The ' + fname(a.by) + ' has called off its attack on ' + nm(a.target) + '.', 'attack'); return { called: true }; };
+    const callOff = (st, a) => { drop(st, a); C.relNews(st, 'The ' + fname(a.by) + ' has called off its attack on ' + nm(a.target) + '.', 'attack', { at: a.target }); return { called: true }; };
     // settle an attack: side 'attack' or 'hold' (the player decided it), or null to roll
     function settle(st, a, side) {
       const r = AS(st), T = nm(a.target), by = fname(a.by), on = fname(a.on);
@@ -273,14 +273,14 @@
       if (won && stage < stages - 1) {   // a stage of a siege: the defenders lose men, and the next stage comes a week later
         bleed(st, a.from); const g = C.garrison(st, a.target), lose = Math.ceil(g / (stages - stage)); if (g > 1) C.setGarrison(st, a.target, Math.max(1, g - lose));
         a.stage = stage + 1; a.lands = day(st) + A.siege.every;
-        C.relNews(st, 'The ' + by + ' has taken ' + sn + ' at ' + T + (side ? ', with your help' : '') + '. ' + cap1(C.stageName(a)) + ' is next.', 'attack');
+        C.relNews(st, 'The ' + by + ' has taken ' + sn + ' at ' + T + (side ? ', with your help' : '') + '. ' + cap1(C.stageName(a)) + ' is next.', 'attack', { at: a.target, quiet: !!side });
         return { won: true, taken: false, stage: stage, stages, stageName: sn, side: side || null };
       }
       drop(st, a); bleed(st, a.from);
       let fell = null;
-      if (won) { const wasCap = isCap(a.target); take(st, a); C.relNews(st, T + ' has fallen to the ' + by + (side ? ', with your help.' : '.'), 'attack');
+      if (won) { const wasCap = isCap(a.target); take(st, a); C.relNews(st, T + ' has fallen to the ' + by + (side ? ', with your help.' : '.'), 'attack', { at: a.target, quiet: !!side });
         if (wasCap && !holdsOther(st, a.on, null)) fell = wipeOut(st, a.on, a.by, side === 'attack', a.target, a); }
-      else { bleed(st, a.target); (r.fails[a.by] = r.fails[a.by] || []).push(day(st)); ledger(st, 'failed', a.by, a.on); C.relNews(st, 'The ' + on + ' beat off the ' + by + ' at ' + T + (stages > 1 && sn ? ' (' + sn + ')' : '') + (side ? ', with your help.' : '.'), 'attack'); }
+      else { bleed(st, a.target); (r.fails[a.by] = r.fails[a.by] || []).push(day(st)); ledger(st, 'failed', a.by, a.on); C.relNews(st, 'The ' + on + ' beat off the ' + by + ' at ' + T + (stages > 1 && sn ? ' (' + sn + ')' : '') + (side ? ', with your help.' : '.'), 'attack', { at: a.target, quiet: !!side }); }
       return { won, taken: !!won, stage, stages, stageName: sn, side: side || null, fell };
     }
     C.attackSettle = settle;
@@ -300,7 +300,7 @@
       if (r.talks) for (const k of Object.keys(r.talks)) if (k.split('|').includes(f)) delete r.talks[k];
       if (r.grab && (r.grab.by === f || r.grab.on === f)) r.grab = null;
       let rank = false; if (S.sworn && S.sworn(st) === f) { delete st.factions.ranks[f]; rank = true; }
-      C.relNews(st, 'The ' + fname(f) + ' is no more. ' + nm(at) + ' flies the colours of the ' + fname(by) + '.', 'fallen');
+      C.relNews(st, 'The ' + fname(f) + ' is no more. ' + nm(at) + ' flies the colours of the ' + fname(by) + '.', 'fallen', { at });
       const gear = C.capitalGear(st, f, by, helped, a || null);
       const after = C.afterFall ? C.afterFall(st, f, by, at, a || null) : null;   // 4d: the Hearthwatch's refuges
       return Object.assign({ faction: f, by, rank, gear: gear || null }, after || {});

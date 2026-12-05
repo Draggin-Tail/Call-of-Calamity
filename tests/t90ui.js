@@ -11,7 +11,7 @@ ok('the attack rules loaded in the page',await p.evaluate(()=>!!GAME_CAMPAIGN.AT
 await close();
 // a war, and the Crown's first attack: on the Lowmeadows, from Wayfarer's Rest
 const T=await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();s.world.flags.guide_off=1;C.relState(s).next=1e9;C.relState(s).wars['broken_banner|crown']={since:s.world.day,by:'crown'};
-  C.attackTick(s);const a=C.attacks(s).find(x=>x.by==='crown');C.discover(s,a.target);C.discover(s,a.from);GAME_SHELL.render();return a.target});
+  C.attackTick(s);C.clearAlerts(s);const a=C.attacks(s).find(x=>x.by==='crown');C.discover(s,a.target);C.discover(s,a.from);GAME_SHELL.render();return a.target});
 const tabs=await p.$$('#sh-col button');for(const x of tabs){if((await x.innerText()).trim()==='Map'){await x.click();break}}await p.waitForTimeout(300);
 const name=await p.evaluate(T=>GAME_CAMPAIGN.NODES[T].name,T);
 ok('the threatened place pulses on the map',await p.evaluate(n=>{const e=document.querySelector('button.n[aria-label="'+n+'"]');return !!e&&e.classList.contains('contested')&&/--atk/.test(e.getAttribute('style'))},name));
