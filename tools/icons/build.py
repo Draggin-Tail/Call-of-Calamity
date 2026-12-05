@@ -61,6 +61,44 @@ for k,(n,mat) in BASE.items():
     IDX[k] = [len(rows), 1 if mat else 0]; rows.append([tint(src(n),mat,t) if mat else src(n) for t in range(1,8)])
 for k,n in UNIQUE.items():
     IDX[k] = [len(rows), 0]; rows.append([src(n)]+[None]*6)
+# Axes have no picture in the pack: they are drawn here, on the same metal ramps (one head for the axe, two for the great axe).
+def axe(great):
+    px={}
+    sd=lambda x,y:(x-y,x+y-15)
+    left={-1:(5,9),-2:(5,9),-3:(4,10),-4:(2,11),-5:(1,11),-6:(2,9)} if not great else {-1:(6,9),-2:(6,10),-3:(4,11),-4:(2,12),-5:(2,12),-6:(4,10)}
+    for y in range(16):
+        for x in range(16):
+            s,d=sd(x,y)
+            side=-d if great and d>0 else d
+            if side in left and left[side][0]<=s<=left[side][1]:
+                a=-side
+                outer = a>=5 or (a==4 and (s<=left[side][0]+1 or s>=left[side][1]-1))
+                inner = a==4 or (a==3 and (s<=left[side][0]+1 or s>=left[side][1]-1))
+                lit = d<0
+                px[x,y]=('hi' if lit else 'mid') if outer else ('mid' if lit else 'dk') if inner else ('S' if a<=1 else 's')
+            elif not great and 1<=d<=2 and 5<=s<=8: px[x,y]='s' if d==1 else 'dk'
+    # haft, bottom-left to just past the head
+    top=13
+    for x in range(2,top+1):
+        y=15-x
+        if (x,y) not in px or great or x>=12: px[x,y]='H' if 3<=x<=5 else 'h'
+        if (x+1,y) not in px and x<top: px[x+1,y]='hd'
+    px[1,14]='mid'; px[2,14]='dk'; px[1,13]='hi'
+    if great: px[13,2]='hi'; px[14,1]='mid'
+    out=dict(px)
+    for (x,y) in px:
+        for dx,dy in ((1,0),(-1,0),(0,1),(0,-1)):
+            q=(x+dx,y+dy)
+            if 0<=q[0]<16 and 0<=q[1]<16 and q not in px: out[q]='o' if (dx<0 or dy<0) else 'O'
+    return out
+def axe_icon(great, t):
+    d,m,l = METAL[t-1]
+    C = {'hi':l,'mid':m,'dk':d,'s':'#68709c','S':'#434a70','h':'#8a3a30','H':'#c8702c','hd':'#5c2830','o':'#4a5282','O':'#1e2440'}
+    im = Image.new('RGBA',(16,16))
+    for (x,y),k in axe(great).items(): im.putpixel((x,y), tuple(int(C[k][i:i+2],16) for i in (1,3,5))+(255,))
+    return im
+for k,great in (('hand_axe',False),('battle_axe',True)):
+    IDX[k] = [len(rows), 1]; rows.append([axe_icon(great,t) for t in range(1,8)])
 sheet = Image.new('RGBA',(16*7,16*len(rows)))
 for r,row in enumerate(rows):
     for c,im in enumerate(row):
