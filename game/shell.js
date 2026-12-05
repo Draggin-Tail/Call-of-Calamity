@@ -1396,9 +1396,11 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         h('div', { class: 'stv-cl' }, (D.races[u.race] ? D.races[u.race].name + ' · ' : '') + cname(u.primary), u.secondary ? h('span', { class: 'sec', text: ' · ' + (D.classes[u.secondary].command || cname(u.secondary)) }) : null),
         bar('hp', 'HP', 100, s.hp + '/' + s.hp), bar('mp', 'MP', 100, s.mp + '/' + s.mp), bar('xp', 'EXP', xp, capped ? 'max' : xp + '%'), bar('jp', 'JP', next === Infinity ? 100 : 100 * jp / next, String(jp))));
   }
+  // tap or hold Speed on the status screen for what a point of it is worth
+  function speedCell(el) { const tip = () => [h('b', { class: 'stv-serif', text: 'Speed' }), h('div', { text: LO.SPEED_TIP })]; el.setAttribute('role', 'button'); el.onclick = () => detail(tip()); return lp(el, tip); }
   function statGrid(s) {
     const c = (l, v) => h('div', {}, h('span', { text: l }), h('b', { text: v }));
-    return frame('stv-stats', c('Physical', s.pa), c('Magic', s.ma), c('Mana', s.mp), c('Armor', s.armor + '%'), c('Resist', s.res + '%'), c('Crit', s.crit + '%'), c('Speed', s.spd), c('Move/Jump', s.mv + ' / ' + s.jump), c('Guard', s.guard ? 'Yes' : 'No'));
+    return frame('stv-stats', c('Physical', s.pa), c('Magic', s.ma), c('Mana', s.mp), c('Armor', s.armor + '%'), c('Resist', s.res + '%'), c('Crit', s.crit + '%'), speedCell(c('Speed', s.spd)), c('Move/Jump', s.mv + ' / ' + s.jump), c('Guard', s.guard ? 'Yes' : 'No'));
   }
   function row(icon, small, name, sub, key, onTap, lpFn) {
     const sel = SV.sel === key;

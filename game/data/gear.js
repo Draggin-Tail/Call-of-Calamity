@@ -167,7 +167,7 @@ window.GAME_DATA.gear = {
   // ---------------- OFF HANDS ----------------
   buckler:     { name: 'Buckler',      slot: 'OffHand', desc: 'Small shield: lets you Guard, Guard costs 1 less, +2% armor.', guard: 1, armor: 2, costMods: { guard: -1 }, offType: 'shield' },
   round_shield:{ name: 'Round Shield', slot: 'OffHand', desc: 'Lets you Guard. +5% armor.', guard: 1, armor: 5, offType: 'shield' },
-  tower_shield:{ name: 'Tower Shield', slot: 'OffHand', desc: 'Lets you Guard. +8% armor, -1 Speed.', guard: 1, armor: 8, statMods: { spd: -1 }, offType: 'shield' },
+  tower_shield:{ name: 'Tower Shield', slot: 'OffHand', desc: 'Lets you Guard. +8% armor, 15% less damage from ranged attacks, -1 Speed.', guard: 1, armor: 8, rangedReduce: 15, statMods: { spd: -1 }, offType: 'shield' },
   spellbook:   { name: 'Spellbook',    slot: 'OffHand', desc: 'Notes in the margins.', maBonus: 1, statMods: { mana: 4 }, offType: 'book' },
   tome_focus:  { name: 'Tome of Focus',slot: 'OffHand', desc: '+8 mana, +3% mana regeneration.', statMods: { mana: 8, manaRegen: 1 }, offType: 'book' },
   holy_relic:  { name: 'Holy Relic',   slot: 'OffHand', desc: 'A saint\'s keepsake.', maBonus: 1.5, statMods: { mana: 2 }, offType: 'relic' },
@@ -176,14 +176,14 @@ window.GAME_DATA.gear = {
   // ---------------- ARMOR ----------------
   // heavy: tanks (high armor, low resistance) / medium: melee and archers (balanced) / light: casters (high resistance, spell and mana bonuses)
   plate_helm:  { name: 'Plate Helm',   slot: 'Head', weight: 'heavy',  desc: 'Heavy. +11% armor, +3% Resist.', armor: 11, res: 3 },
-  plate_armor: { name: 'Plate Armor',  slot: 'Body', weight: 'heavy',  desc: 'Heavy. +24% armor, +7% Resist.', armor: 24, res: 7 },
+  plate_armor: { name: 'Plate Armor',  slot: 'Body', weight: 'heavy',  desc: 'Heavy. +24% armor, +7% Resist, -1 Speed.', armor: 24, res: 7, statMods: { spd: -1 } },
   chain_coif:  { name: 'Chain Coif',   slot: 'Head', weight: 'medium', desc: 'Medium. +8% armor, +6% Resist.', armor: 8, res: 6 },
   chain_hauberk:{ name: 'Chain Hauberk', slot: 'Body', weight: 'medium', desc: 'Medium. +12% armor, +9% Resist.', armor: 12, res: 9 },
   silk_hood:   { name: 'Linen Hood',    slot: 'Head', weight: 'light',  desc: 'Light. +2% armor, +14% Resist, +2 mana.', armor: 2, res: 14, statMods: { mana: 2 } },
   mystic_robe: { name: 'Mystic Robe',  slot: 'Body', weight: 'light',  desc: 'Light. +3% armor, +21% Resist, +2 mana.', armor: 3, res: 21, statMods: { mana: 2 } },
 
   // ---------------- ACCESSORIES ----------------
-  swift_charm: { name: 'Swift Charm',  slot: 'Accessory', desc: '+1 Speed.', statMods: { spd: 1 } },
+  swift_charm: { name: 'Swift Charm',  slot: 'Accessory', desc: '+1 Speed.', statMods: { spd: 1 }, minTier: 3 },   // one grade; shops and drops only from tier 3
   traveler_boots:{ name: 'Traveler Boots', slot: 'Accessory', desc: '+1 move range.', statMods: { mv: 1 } },
   vigor_ring:  { name: 'Ring of Vigor',slot: 'Accessory', desc: '+5 max HP.', statMods: { hp: 5 } },
   mana_ring:   { name: 'Mana Ring',    slot: 'Accessory', desc: '+8 mana.', statMods: { mana: 8 } },
@@ -215,7 +215,7 @@ window.GAME_DATA.gear = {
     staff_fire: 120, staff_cold: 120, staff_storm: 120, staff_arcane: 120, staff_holy: 120, staff_shadow: 120, staff_nature: 120,
     buckler: 50, round_shield: 75, tower_shield: 110, spellbook: 70, tome_focus: 110, holy_relic: 80, warding_totem: 90,
     chain_coif: 50, chain_hauberk: 90, silk_hood: 55, mystic_robe: 100, plate_helm: 90, plate_armor: 180,
-    swift_charm: 120, traveler_boots: 100, vigor_ring: 80, mana_ring: 70, siphon_band: 90, focus_charm: 90, sage_pendant: 100, healer_locket: 90,
+    swift_charm: 290, traveler_boots: 100, vigor_ring: 80, mana_ring: 70, siphon_band: 90, focus_charm: 90, sage_pendant: 100, healer_locket: 90,
     warding_amulet: 110, ember_ward: 60, frost_ward: 60, storm_ward: 60
   };
   const G = window.GAME_DATA.gear;

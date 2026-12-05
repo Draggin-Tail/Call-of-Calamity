@@ -62,6 +62,7 @@
   L.cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
   L.statName = s => s === 'magic' ? 'Magic' : 'Physical';
   const fmt = n => String(Math.round(n * 100) / 100);
+  L.SPEED_TIP = 'Speed fills the turn meter: each point is about 10% more or fewer turns.';
   // The numbers on an item card, built from its data.
   L.statLine = function (it) {
     const r1 = n => String(Math.round(n * 10) / 10), p = [], s = it.statMods || {}, w = it.weapon;
@@ -72,6 +73,7 @@
     for (const e in it.elemRes || {}) p.push('+' + it.elemRes[e] + '% ' + L.cap(e) + ' Resist');
     for (const e of it.immune || []) p.push('immune to ' + L.cap(e)); for (const e of it.absorb || []) p.push('absorbs ' + L.cap(e));
     if (it.crit) p.push('+' + it.crit + '% crit chance');
+    if (it.rangedReduce) p.push(it.rangedReduce + '% less damage from ranged attacks');
     if (s.hp) p.push((s.hp > 0 ? '+' : '') + s.hp + ' HP'); if (s.mana) p.push('+' + s.mana + ' mana'); if (s.manaRegen) p.push('+' + s.manaRegen * G().combatRules.loadout.mana.regenPointPct + '% mana regeneration');
     if (s.spd) p.push((s.spd > 0 ? '+' : '') + s.spd + ' Speed'); if (s.mv) p.push('+' + s.mv + ' move'); if (s.jump) p.push('+' + s.jump + ' jump');
     if (it.costMods && it.costMods.guard) p.push('Guard costs ' + -it.costMods.guard + ' less');
@@ -148,6 +150,7 @@
     const ct = cls.traits; // creature traits (monsters): flat armor/res, elemental weaknesses (negative elemRes), ranged reduction, push immunity
     if (ct) { d.armor += ct.armor || 0; d.res += ct.res || 0; for (const k in ct.elemRes || {}) d.elemRes[k] = (d.elemRes[k] || 0) + ct.elemRes[k]; for (const k in ct.statMods || {}) d.stat[k] = (d.stat[k] || 0) + ct.statMods[k]; d.rangedReduce = ct.rangedReduce || 0; d.pushImmune = !!ct.pushImmune; d.apBonus = ct.ap || 0; for (const k in ct.powerMods || {}) d.power[k] = (d.power[k] || 0) + ct.powerMods[k]; Object.assign(d.coefs, ct.k || {}); for (const k of ['immune', 'absorb']) for (const e of ct[k] || []) if (!d[k].includes(e)) d[k].push(e); }
     if (rc) { for (const k in rc.statMods || {}) d.stat[k] = (d.stat[k] || 0) + rc.statMods[k]; d.armor += rc.armor || 0; d.rangedReduce = rc.rangedReduce || 0; d.pushImmune = !!rc.pushImmune; }
+    for (const sl of D.combatRules.build.equipmentSlots) { const it = gearIds[sl] && D.gear[gearIds[sl]]; if (it && it.rangedReduce) d.rangedReduce = Math.round((100 - (100 - d.rangedReduce) * (1 - it.rangedReduce / 100)) * 1000) / 1000; }   // Tower Shield cover, on top of a race's or creature's own
     const w = gearIds.MainHand ? L.weaponOf(gearIds.MainHand) : (cls.selectable === false ? L.natural() : L.unarmed());
     d.wpn = w; d.attackId = L.attackId(w);
     // a creature or summon hits with its own Attack coefficient while it holds its natural weapon (classes.js attackK)
@@ -167,7 +170,7 @@
     d.painPower = r3(d.painK * d.pa);
     const cap = LR().mitigationCap;
     d.armor = Math.min(cap, d.armor); d.res = Math.min(cap, d.res);
-    const pool = (LR().mana.pools[cls.arch] || LR().mana.pools.martial);
+    const pool = cls.pool ? { max: cls.pool } : (LR().mana.pools[cls.arch] || LR().mana.pools.martial);   // pool: a class that traded mana for Speed, or Speed for mana
     const M = LR().mana;
     d.manaMax = Math.max(0, Math.round((pool.max + mana - worn.mana) * lm.mana + worn.mana));
     d.manaRegen = Math.max(0, Math.round(d.manaMax * (M.regenPct + regen * M.regenPointPct) / 100));
@@ -485,7 +488,7 @@
   // Armor or Resist cut for this hit. Pierce skills skip it.
   L.mitigationPct = function (att, tgt, A) {
     if (!A || A.ignore) return 0;
-    const rr = (tgt.rangedReduce && (A.tags || []).includes('ranged')) ? tgt.rangedReduce : 0; // Wood Elf: less damage from ranged attacks
+    const rr = (tgt.rangedReduce && (A.tags || []).includes('ranged')) ? tgt.rangedReduce : 0; // Wood Elf, Tower Shield: less damage from ranged attacks
     const base = L.mitigationBase(att, tgt, A);
     return rr && base < 100 ? 100 - (100 - base) * (1 - rr / 100) : base;
   };

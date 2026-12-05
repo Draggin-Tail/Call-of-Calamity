@@ -99,7 +99,7 @@
     if (!isAcc(b)) { b.flavour = b.weapon || b.slot === 'OffHand' && b.offType !== 'shield' ? b.desc : ''; if (b.offType === 'shield') b.flavour = ''; if (b.weight) b.flavour = ''; b.desc = describe(b); } made[id] = true; });
   baseIds.forEach(id => { if (!made[id]) return; const b = G[id];
     for (let t = 2; t <= 7; t++) {
-      if (isAcc(b) && !T.grades[t]) continue;
+      if (isAcc(b) && (b.minTier || !T.grades[t])) continue;   // an item with a minTier has no higher grades
       const it = scaled(id, t); it.name = nameOf(b, t); it.price = priceOf(b, t); if (!isAcc(b)) it.desc = describe(it); G['t' + t + '_' + id] = it;
     }
   });
@@ -117,6 +117,8 @@
 
   // ---- helpers ----
   T.baseOf = id => (G[id] && G[id].base) || id;
+  // false while an item with a minTier is still out of reach of this tier (shops and drops)
+  T.reached = (id, t) => !(G[T.baseOf(id)] && G[T.baseOf(id)].minTier > t);
   T.tierForLevel = lv => { let t = 1; T.bands.forEach((b, i) => { if (lv >= b) t = i + 1; }); return t; };
   T.tierOfItem = id => (G[id] && G[id].tier) || 1;
   T.tierItem = function (id, t) {
@@ -146,7 +148,7 @@
     C.promoteStock = (stock, top, seed) => stock.map(id => T.tierItem(id, top - (hsh(seed + '|' + id) % 2 ? 1 : 0)));
     const ns = C.nodeServices;
     C.nodeServices = function (st, id) {
-      const sv = ns.apply(this, arguments); if (sv && sv.shop) { const top = C.shopTier(st, id, sv.tier); sv.shop.stock = C.promoteStock(sv.shop.stock, top, id + '|' + Math.floor(st.world.day / 4)); sv.shop.topTier = top; }
+      const sv = ns.apply(this, arguments); if (sv && sv.shop) { const top = C.shopTier(st, id, sv.tier), band = T.tierForLevel(topLevel(st)); sv.shop.stock = sv.shop.stock.filter(i => T.reached(i, band)); if (sv.shop.notes) sv.shop.notes = sv.shop.notes.filter(n => T.reached(n.out || n.pedlar, band)); sv.shop.stock = C.promoteStock(sv.shop.stock, top, id + '|' + Math.floor(st.world.day / 4)); sv.shop.topTier = top; }
       return sv;
     };
     // reward items take the tier of the fight's level band; a dungeon's last floor is one above

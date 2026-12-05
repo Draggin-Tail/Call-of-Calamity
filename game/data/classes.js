@@ -14,7 +14,7 @@
    jump       max terrain height delta per step
    guard      AP cost to Guard (0 = free, null = cannot Guard)
    ab         array of ability IDs from data/abilities.js
-   arch       caster | hybrid | martial  (sets the mana pool: combatRules.loadout.mana.pools)
+   arch       caster | hybrid | martial  (sets the mana pool: combatRules.loadout.mana.pools; a class's own `pool` replaces it)
    equip      { weapons: [families], offhand: [shield|book|relic], armor: [heavy|medium|light] } what this class may equip as PRIMARY (passives can unlock more); only: [families] = no other weapon, whatever passives say; oneHand: [families] = one-handed pieces of these only
    gear       default loadout { MainHand, OffHand, Head, Body } (item ids from gear.js); the game's presets and the simulator's default build
    innate     passive ids this class always has when it is the PRIMARY (they do not use a passive slot)
@@ -78,7 +78,7 @@ window.GAME_DATA.classes = {
   },
   sentinel: {
     name: 'Sentinel', command: 'Aegis', g: 'Se', role: 'tank', tier: 2, requires: ['squire', 'acolyte'],
-    hp: 47, pa: 11, ma: 8, spd: 7, mv: 3, jump: 1, guard: 1,
+    hp: 45, pa: 10, ma: 8, spd: 8, mv: 3, jump: 1, guard: 1,
     ab: ['rebuke', 'aegis', 'spellward', 'retribution_ward', 'spellstrike', 'sanctuary', 'judgment', 'ward_burst'],
     arch: 'hybrid',
     equip: { weapons: ['sword', 'mace', 'wand'], offhand: ['shield', 'relic'], armor: ['heavy', 'medium'] },
@@ -110,7 +110,7 @@ window.GAME_DATA.classes = {
   },
   monk: {
     name: 'Monk', command: 'Martial', g: 'Mo', role: 'melee', tier: 2, requires: ['scout', 'acolyte'],
-    hp: 39, pa: 12, ma: 5, spd: 10, mv: 4, jump: 2, guard: 1,
+    hp: 37, pa: 11, ma: 5, spd: 11, mv: 4, jump: 2, guard: 1,
     ab: ['palm', 'wind_step', 'chakra', 'tiger_pounce', 'chi_wave', 'force_palm', 'flurry', 'whirlwind_kick'],
     arch: 'martial',
     equip: { weapons: ['fist'], only: ['fist'], offhand: [], armor: ['medium', 'light'] },
@@ -239,7 +239,7 @@ window.GAME_DATA.classes = {
   // ---- TIER 3: HYBRID MASTER CLASSES (batch 1) ----
   shadowknight: {
     name: 'Shadowknight', command: 'Dread', g: 'Dk', role: 'tank', tier: 3, requires: ['warrior', 'necro'],
-    hp: 54, pa: 13, ma: 8, spd: 7, mv: 4, jump: 1, guard: 1,
+    hp: 51, pa: 12, ma: 8, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['dark_grip', 'call_wraith', 'clinging_dark', 'dread_gaze', 'soul_leech', 'harm_touch', 'dread_aura', 'dragging_dark'],
     arch: 'hybrid',
     equip: { weapons: ['sword', 'greatsword', 'mace', 'maul', 'polearm', 'axe'], offhand: ['shield', 'book'], armor: ['heavy', 'medium'] },
@@ -249,7 +249,7 @@ window.GAME_DATA.classes = {
   },
   shadowmage: {
     name: 'Shadowmage', command: 'Umbra', g: 'Sm', role: 'melee', tier: 3, requires: ['rogue', 'wizard'],
-    hp: 32, pa: 8, ma: 7, spd: 10, mv: 4, jump: 2, guard: 1,
+    hp: 34, pa: 8, ma: 7, spd: 9, pool: 26, mv: 4, jump: 2, guard: 1,
     ab: ['arcane_shiv', 'open_rift', 'blink_strike', 'phase_cloak', 'umbral_ambush', 'rift_pulse', 'umbral_snare', 'void_lance'],
     arch: 'hybrid',
     equip: { weapons: ['dagger', 'sword', 'wand'], offhand: ['book'], armor: ['medium', 'light'] },
@@ -259,7 +259,7 @@ window.GAME_DATA.classes = {
   },
   warlord: {
     name: 'Warlord', command: 'Banner', g: 'Wl', role: 'tank', tier: 3, requires: ['sentinel', 'bard'],
-    hp: 46, pa: 11, ma: 5, spd: 9, mv: 4, jump: 1, guard: 1,
+    hp: 48, pa: 12, ma: 5, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['command_strike', 'banner_plant', 'pincer', 'overrun', 'rally_cry', 'blitz', 'bastion', 'skirmish'],
     arch: 'hybrid',
     equip: { weapons: ['sword', 'greatsword', 'polearm', 'spear', 'mace', 'axe'], offhand: ['shield'], armor: ['heavy', 'medium'] },
@@ -311,7 +311,7 @@ window.GAME_DATA.classes = {
   },
   blood_knight: {
     name: 'Blood Knight', command: 'Crimson', g: 'Bk', role: 'tank', tier: 3, requires: ['warrior', 'berserker'],
-    hp: 44, pa: 14, ma: 3, spd: 9, mv: 4, jump: 1, guard: null,
+    hp: 46, pa: 15, ma: 3, spd: 8, mv: 4, jump: 1, guard: null,
     ab: ['crimson_aegis', 'sanguine_lance', 'crimson_tithe', 'bloodbath', 'crimson_reaping', 'sanguine_ward', 'death_defiance', 'reckoning'],
     arch: 'martial',
     equip: { weapons: ['sword', 'greatsword', 'mace', 'maul', 'axe'], offhand: [], armor: ['heavy', 'medium'] },
@@ -373,7 +373,7 @@ window.GAME_DATA.classes = {
   },
   ascetic: {
     name: 'Ascetic', command: 'Spirit', g: 'Ae', role: 'support', tier: 3, requires: ['monk', 'cleric'],
-    hp: 49, pa: 10, ma: 9, spd: 10, mv: 4, jump: 2, guard: 1,
+    hp: 46, pa: 10, ma: 9, spd: 11, pool: 22, mv: 4, jump: 2, guard: 1,
     ab: ['soul_palm', 'spirit_link', 'spirit_swap', 'spirit_tithe', 'spirit_veil', 'transference', 'dragon_palm', 'spirit_ward'],
     arch: 'hybrid',
     equip: { weapons: ['fist'], only: ['fist'], offhand: ['relic'], armor: ['light', 'medium'] },
