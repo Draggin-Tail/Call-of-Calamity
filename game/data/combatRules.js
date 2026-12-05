@@ -105,8 +105,16 @@ window.GAME_DATA.combatRules = {
     witherMultiplier: 0.7,                 // applied to the withered attacker's damage; round
     guardMultiplier: 0.5,                  // round up
     pierceIgnores: ['guard', 'shield', 'counter'],   // abilities flagged ignore:1
-    guardCounter: { classes: ['warrior'], k: 0.25, range: 1, needsGuard: true },
+    guardCounter: { classes: [], k: 0.25, range: 1, needsGuard: true },
     healCappedAtMissingHp: true
+  },
+
+  // Sentinel wards: sprung once, a burst centred on the bearer; damage is k x the Sentinel's Magic at the time of the cast.
+  wards: {
+    aegis:     { status: 'ward_aegis',     on: 'weapon',  label: 'Radiant Burst', radius: 1, k: 0.7, element: 'holy', stagger: 15 },
+    spell:     { status: 'ward_spell',     on: 'spell',   label: 'Arcane Nova',   radius: 2, k: 0.5, element: 'arcane', fx: { unraveled: 3 } },
+    thorn:     { status: 'ward_thorn',     on: 'melee',   label: 'Thorn Burst',   radius: 1, k: 0.5, element: 'nature', fx: { slow: 2 }, selfFx: { thorns: 2 }, thornsEl: 'nature' },
+    sanctuary: { status: 'ward_sanctuary', on: 'control', label: 'Second Wind',   radius: 1, k: 0.4, element: 'holy', selfFx: { tranquil: 1 } }
   },
 
   areaShapes: {
@@ -151,7 +159,14 @@ window.GAME_DATA.combatRules = {
     parry:     { label: 'Parry', parryMultiplier: 0.5, clearsAtTurnStart: 1, desc: 'Parry: the next melee hit is halved and the unit strikes back with its basic Attack if in reach. Lasts until its next turn.' },
     feral:     { label: 'Feral', critMultiplier: 2.5, decrement: 'ownTurnEnd', desc: 'Feral: its next critical hit does x2.5.' },
     quick:     { label: 'Quick', moveDelta: 1, decrement: 'ownTurnEnd', desc: 'Quick: +1 Move.' },
-    rage:      { label: 'Rage', stackable: 4, paPerStack: 0.1, gainOnHurt: 3, decrement: 'ownTurnEnd', desc: 'Rage: +10% Physical per stack (up to 4). Taking damage adds a stack.' },
+    rage:      { label: 'Rage', stackable: 4, paPerStack: 0.1, gainOnHurt: 3, decrement: 'ownTurnEnd', desc: 'Rage: +10% Physical per stack (up to 4; a Bloodied Berserker up to 6). Being hit adds a stack.' },
+    stance_riposte:  { label: 'Riposte Stance', stance: 'riposte', damageDealtMultiplier: 0.85, desc: 'Riposte Stance: Parry renews at the start of each of its turns. Deals 15% less damage.' },
+    stance_breaker:  { label: 'Breaker Stance', stance: 'breaker', armorBonus: -10, desc: 'Breaker Stance: weapon skills that hit add an Exposed stack. -10% armor.' },
+    stance_vanguard: { label: 'Vanguard Stance', stance: 'vanguard', damageTakenMultiplier: 1.15, gapReach: 1, strikeMult: 1.3, movedHexes: 2, desc: 'Vanguard Stance: gap closers reach 1 further; the first strike after moving 2+ hexes in a turn deals +30%. Takes 15% more damage.' },
+    ward_aegis:     { label: 'Aegis Ward', ward: 'aegis', decrement: 'ownTurnEnd', desc: 'Aegis Ward: a weapon hit springs a Radiant Burst.' },
+    ward_spell:     { label: 'Spell Ward', ward: 'spell', decrement: 'ownTurnEnd', desc: 'Spell Ward: a spell hit springs an Arcane Nova.' },
+    ward_thorn:     { label: 'Retribution Ward', ward: 'thorn', decrement: 'ownTurnEnd', desc: 'Retribution Ward: a melee hit springs a Thorn Burst.' },
+    ward_sanctuary: { label: 'Sanctuary Ward', ward: 'sanctuary', decrement: 'ownTurnEnd', desc: 'Sanctuary Ward: a control effect is stopped and springs Second Wind.' },
     holdline:  { label: 'Holding the Line', zone: 1, decrement: 'ownTurnEnd', desc: 'Holding the Line: with a melee weapon, strikes foes that move out of its reach.' },
     doc_blitz:        { label: 'Blitz', damageDealtMultiplier: 1.2, killRefund: 1, desc: 'Blitz doctrine: +20% damage; a kill returns 1 AP once a turn.' },
     doc_blitz_cost:   { label: 'Blitz drawback', armorBonus: -20, resBonus: -20, desc: 'Blitz drawback: -20 armor and Resist.' },

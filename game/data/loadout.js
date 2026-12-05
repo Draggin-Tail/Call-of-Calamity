@@ -126,7 +126,7 @@
   L.derive = function (classId, gear, passiveIds, raceId, level) {
     const D = G(), cls = D.classes[classId] || {}, gearIds = L.cleanGear(classId, gear || {}, passiveIds);
     const innate = L.innateOf(classId), pas = [...innate.filter(id => !(passiveIds || []).includes(id)), ...(passiveIds || [])];
-    const sources = [], d = { stat: { hp: 0, spd: 0, mv: 0, jump: 0, castHaste: 0 }, cost: {}, power: {}, armor: 0, res: 0, bloodiedArmor: 0, bloodiedRes: 0, painPower: 0, painK: cls.painK || 0, elemRes: {}, immune: [], absorb: [], pa: cls.pa || 0, ma: cls.ma || 0, coefs: {}, crit: 0, guard: false, gear: gearIds, passives: pas };
+    const sources = [], d = { stat: { hp: 0, spd: 0, mv: 0, jump: 0, castHaste: 0 }, cost: {}, power: {}, armor: 0, res: 0, bloodiedArmor: 0, bloodiedRes: 0, painPower: 0, painK: cls.painK || 0, innateRage: cls.innateRage || 0, elemRes: {}, immune: [], absorb: [], pa: cls.pa || 0, ma: cls.ma || 0, coefs: {}, crit: 0, guard: false, gear: gearIds, passives: pas };
     let mana = 0, regen = 0;
     const worn = { pa: 0, ma: 0, hp: 0, mana: 0 };   // what gear adds: it grows with its own tier, not with the unit's level
     const take = (src, id, kind) => {
@@ -237,7 +237,8 @@
     const wr = src.wr && w.family !== 'natural' ? w.r || 1 : 0;                                     // creatures keep the skill's own range
     const arrow = u.arrow && (src.arrows || (src.isAttack && L.shooter(w))) && L.shooter(w) ? u.arrow : null;
     const aim = u.aim > 0 && w.ranged && L.weaponSkill(src) ? u.aim : 0;
-    return wr || arrow || aim ? { wr, arrow, aim, key: wr + ':' + (arrow || '') + ':' + aim } : null;
+    const van = L.vanguardOn(u) && L.gapCloser(src) ? G().combatRules.statuses.stance_vanguard.gapReach : 0;   // Warrior's Vanguard Stance
+    return wr || arrow || aim || van ? { wr, arrow, aim, van, key: wr + ':' + (arrow || '') + ':' + aim + ':' + van } : null;
   };
   const shape = (u, r, sh) => {
     const R = G().combatRules;
@@ -249,6 +250,7 @@
       if (D.range && (r.r || 1) > 1) r.r = Math.max(2, r.r + D.range);
     }
     if (sh.aim) r.r += sh.aim * R.aim.range;
+    if (sh.van) { if (r.k === 'move') r.mv += sh.van; else r.r += sh.van; }
     if (r.lineRange) r.len = r.r;
   };
   L.resolve = function (u, A) {
@@ -605,11 +607,56 @@
   // Stackable status (Exposed, Chill): +1 stack up to the cap, timer refreshed, extra statuses at stack thresholds. Returns false for ordinary statuses.
   L.stackApply = (t, k, v) => {
     const D = SSR()[k]; if (!D || !D.stackable || Array.isArray(v)) return false;
-    t.stk = t.stk || {}; const cur = t.st[k] > 0 ? (t.stk[k] || 1) : 0, n = Math.min(D.stackable, cur + 1); t.stk[k] = n; t.st[k] = Math.max(t.st[k] || 0, v);
+    t.stk = t.stk || {}; const cur = t.st[k] > 0 ? (t.stk[k] || 1) : 0, n = Math.min(k === 'rage' ? Math.max(L.rageCap(t), cur) : D.stackable, cur + 1); t.stk[k] = n; t.st[k] = Math.max(t.st[k] || 0, v);
     if (D.atStacks) for (const s in D.atStacks) if (n >= +s) for (const fk in D.atStacks[s]) t.st[fk] = Math.max(t.st[fk] || 0, D.atStacks[s][fk]);
     if (D.resetAt && n >= D.resetAt) { t.st[k] = 0; t.stk[k] = 0; if (D.discharge) t.discharge = true; }   // Chill spends itself into Freeze; Static discharges
     return true;
   };
+  // ---- Berserker: Rage. The innate Rage of a Berserker holds more stacks while Bloodied; stacks already held are never taken away. ----
+  L.rageCap = t => { const R = G().combatRules; return t && t.innateRage && t.hp <= t.max * R.resourceCosts.bloodiedThreshold ? 6 : R.statuses.rage.stackable; };
+  L.gainsRage = t => !!(t && !t.totem && (t.innateRage || t.st.rage > 0));
+  // ---- Warrior: stances (one at a time, until swapped; using the same one again leaves it) ----
+  L.stanceOf = u => { const S = SSR(); if (u && u.st) for (const k in S) if (S[k].stance && u.st[k] > 0) return S[k].stance; return null; };
+  L.toggleStance = (u, name) => {
+    const S = SSR(), was = L.stanceOf(u);
+    for (const k in S) if (S[k].stance) u.st[k] = 0;
+    if (was === 'riposte') u.st.parry = 0;
+    if (was === name) return false;
+    u.st['stance_' + name] = 1; if (name === 'riposte') u.st.parry = 1;
+    return true;
+  };
+  L.stanceTurnStart = u => { u.hexMoved = 0; u.vanStruck = false; if (u.st.stance_riposte > 0) u.st.parry = 1; };
+  L.vanguardOn = u => !!(u && u.st && u.st.stance_vanguard > 0);
+  // A skill that closes on someone: a dash skill, or a strike that carries its user toward the target.
+  L.gapCloser = A => !!A && (A.k === 'move' || (A.triggers || []).some(g => (g.effects || []).some(e => e.type === 'teleport' && e.mode === 'towardTarget')));
+  L.vanguardMult = (u, A, ownTurn) => { const D = SSR().stance_vanguard; return ownTurn && A && A.k === 'dmg' && L.vanguardOn(u) && !u.vanStruck && (u.hexMoved || 0) >= D.movedHexes ? D.strikeMult : 1; };
+  L.breakerFx = (u, A) => u && u.st && u.st.stance_breaker > 0 && L.weaponSkill(A) ? { exposed: 3 } : null;
+  // ---- Sentinel: wards. A ward waits on its bearer and bursts once around it, at the strength of the Sentinel who cast it. ----
+  const WARDS = () => G().combatRules.wards;
+  L.grantWard = (m, name, by) => { if (m.totem) return; m.wards = m.wards || {}; m.wards[name] = { by, ma: by.ma || 0 }; };
+  L.wardsOn = t => { const W = WARDS(); return t && t.st && t.wards ? Object.keys(W).filter(n => t.wards[n] && t.st[W[n].status] > 0) : []; };
+  L.warded = t => L.wardsOn(t).length > 0;
+  // The wards a hit on this unit springs (Sanctuary waits for control instead).
+  L.wardsHit = (t, att, A, d) => L.wardsOn(t).filter(n => { const on = WARDS()[n].on; return on === 'weapon' ? L.usesWeapon(A) : on === 'spell' ? L.isSpell(A) : on === 'melee' ? L.meleeHit(att, A, d) : false; });
+  L.controlKeys = fx => { const no = SSR().tranquil.immune; return Object.keys(fx || {}).filter(k => no.includes(k)); };
+  // env = { units(): living units, dist(a, b), strike(src, t, power, element, label), apply(t, fx), cancel(t), say(text) }
+  L.springWard = function (env, b, name) {
+    const D = WARDS()[name], w = b.wards && b.wards[name]; if (!D || !w || !(b.st[D.status] > 0)) return false;
+    b.st[D.status] = 0; delete b.wards[name];
+    env.say(`${b.n}'s ward bursts: ${D.label}`);
+    if (D.selfFx && b.hp > 0) { env.apply(b, D.selfFx); if (D.thornsEl) b.thornsEl = D.thornsEl; }
+    const side = b.baseTeam || b.team;
+    for (const f of env.units().filter(f => f.team !== side && f !== b && !f.totem && env.dist(f, b) <= D.radius)) {
+      env.strike(w.by, f, D.k * w.ma, D.element, 'ward_' + name);
+      if (f.hp <= 0) continue;
+      if (D.fx) env.apply(f, D.fx);
+      if (D.stagger) { f.meter -= D.stagger; f.charge = 0; env.cancel(f); }
+    }
+    return true;
+  };
+  // What the wards on this unit would do if sprung now (the AI's measure for Ward Burst).
+  L.wardWorth = (env, b) => L.wardsOn(b).reduce((s, n) => { const D = WARDS()[n], side = b.baseTeam || b.team; return s + env.units().filter(f => f.team !== side && !f.totem && env.dist(f, b) <= D.radius).reduce((v, f) => v + Math.max(0, L.elemHit(D.k * b.wards[n].ma, f, D.element)), 0); }, 0);
+
   // ---- elemental strikes that are not a skill's own parts (Static's discharge, an enchantment's bonus): after Resist; below zero the target absorbs it ----
   L.elemHit = (power, tgt, element) => L.applyPct(Math.max(1, Math.round(power)), L.partPct(null, tgt, { stat: 'magic', element }));
   L.dischargePower = att => G().combatRules.statuses.static.discharge.k * (L.mainStat(att) || LR().refStat);
