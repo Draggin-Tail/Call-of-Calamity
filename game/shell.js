@@ -817,9 +817,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         a.stages > 1 ? h('div', { class: 'dim', style: 'margin-top:4px', text: a.stageName === 'the last stand' ? 'If this stage falls, so does the ' + fname(a.on) + '.' : 'It falls in stages: ' + a.stages + ' fights, a week apart. Holding any one of them breaks the siege.' }) : null,
         here && a.sides.length ? [h('div', { class: 'dim', style: 'margin:4px 0 8px', text: 'You could step in. Win, and the matter is settled your way; whoever you fight against will remember it.' }), btn('Step in', () => { const k = C.attackEncounter(ST, id); if (k) briefing(k); }, 'pri full')]
           : !here ? h('div', { class: 'dim', style: 'margin-top:4px', text: 'Be here before then if you want a say in it.' }) : null)); }
-    { const f = S.sworn && S.sworn(ST);   // a place your faction could be ordered against
-      if (C.leadOk && f && sv.owner !== f && C.REL.factions.includes(sv.owner) && C.relAtWar(ST, f, sv.owner) && !sv.attack) { const r = S.getRank(ST, f), need = (S.RANK.ladders[f] || [])[C.CONQUEST.leadRank - 1];
-        out.push(h('div', { class: 'card' }, h('b', { text: 'Enemy ground' }), h('div', { class: 'dim', text: 'The ' + fname(f) + ' is at war with the ' + fname(sv.owner) + '. ' + (r && r.rank >= C.CONQUEST.leadRank ? 'You can order an attack from one of your halls or your capital.' : 'From the rank of ' + (need || 'a senior officer') + ' you can order attacks from your halls.') }))); } }
+    { const c = assaultCard(id, sv); if (c) out.push(c); }
     if (!here) {
       const p = pathTo(ST.world.location, id);
       out.push(p ? btn('Travel here (' + pathDays(ST.world.location, p) + ' day' + (pathDays(ST.world.location, p) > 1 ? 's' : '') + (p.length > 1 ? ', ' + p.length + ' stops' : '') + ' · road risk ' + C.routeRisk(p, ST.world.location) + ')', () => travel(p), 'pri full') : h('div', { class: 'dim', text: 'No known road leads here yet.' }));
@@ -1043,7 +1041,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function ordersNotice() {
     const f = S.sworn && S.sworn(ST), r = f && S.getRank(ST, f); if (!C.CONQUEST || !r || r.rank < C.CONQUEST.leadRank || f === 'hearthwatch' || !C.REL.factions.includes(f)) return;
     const k = 'g_orders_' + f; if (ST.world.flags[k]) return; ST.world.flags[k] = 1;
-    C.relNews(ST, 'You now stand high enough in the ' + fname(f) + ' to order attacks. In wartime, go to one of their halls or their capital and choose a target.', 'orders');
+    C.relNews(ST, 'You now stand high enough in the ' + fname(f) + ' to order attacks. Take your party to a place bordering their land and attack it yourself, or send an army from one of their halls or their capital.', 'orders');
   }
   const sightCard = e => h('div', { class: 'card' }, h('div', { text: e.text }), e.note ? h('div', { class: e.gold || (e.found && e.found.length) ? 'good' : 'dim', style: 'margin-top:4px', text: e.note }) : null);
   function step() {
@@ -1128,6 +1126,31 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     forcedSheet('On the road', () => [h('div', { text: 'You go on your way.' }), lines.map(t => h('div', { class: 'dim', text: t })), h('div', { style: 'height:8px' }), btn('Continue', resume, 'pri full')]);
   }
   let heard = [];
+  // attacking a bordering place with your own party (data/conquest.js)
+  function assaultCard(id, sv) {
+    if (!C.assaultOk) return null; const f = S.sworn && S.sworn(ST); if (!f) return null;
+    const going = C.assault(ST); if (going && going.at === id) return h('div', { class: 'card urg' }, h('b', { text: 'Your attack' }), h('div', { class: 'dim', style: 'margin:4px 0 8px', text: 'Your party holds what it has won. ' + stageUp(going) }), btn('Press on', () => assaultGo(), 'pri full'), h('div', { style: 'height:6px' }), btn('Pull back', () => { C.assaultQuit(ST); autosave(); render(); }, 'full'));
+    const o = C.assaultOk(ST, id);
+    if (o.show && (o.war || o.ok)) {
+      if (sv.attack) return null;   // the army's own card, with Step in, covers it
+      return h('div', { class: 'card' + (o.ok ? ' urg' : '') }, h('b', { text: o.war ? 'Enemy ground' : 'Within reach' }),
+        h('div', { class: 'dim', style: 'margin-top:4px', text: 'This place borders the land of the ' + fname(f) + '. ' + (o.stages > 1 ? 'It falls in ' + (STAGES[o.stages] || 'stages').replace('a siege in ', '') + '.' : 'One fight takes it.') }),
+        o.ok ? [h('div', { style: 'height:8px' }), btn(o.war ? 'Attack with your party' : 'Attack and start a war', () => assaultAsk(id), 'full ' + (o.war ? 'pri' : 'bad'))] : h('div', { class: 'gold', style: 'margin-top:4px', text: o.reason }));
+    }
+    const on = sv.owner;
+    if (on !== f && C.REL.factions.includes(on) && C.relAtWar(ST, f, on) && !sv.attack) return h('div', { class: 'card' }, h('b', { text: 'Enemy ground' }), h('div', { class: 'dim', text: 'The ' + fname(f) + ' is at war with the ' + fname(on) + '. You can attack it yourself once your faction holds land beside it.' }));
+    return null;
+  }
+  const stageUp = s => { const n = C.stageName(s); return (n ? n.charAt(0).toUpperCase() + n.slice(1) + ' comes next. ' : '') + 'Your people are rested; the defenders will be stronger. Pull back or leave, and the ground you won is given up.'; };
+  function assaultAsk(id) {
+    const o = C.assaultOk(ST, id); if (!o.ok) return toast(o.reason, true);
+    const go = () => { const r = C.assaultStart(ST, id); if (!r.ok) return toast(r.reason, true); autosave(); render(); assaultGo(); };
+    if (o.war) return go();
+    sheet('Start a war?', () => [h('p', { text: 'The ' + fname(o.f) + ' is not at war with the ' + fname(o.on) + '. Attack ' + C.NODES[id].name + ' and it will be, from this hour.' }),
+      h('p', { class: 'dim', text: 'There is no taking it back. Their armies may strike at your side\'s places in answer.' }),
+      btn('Attack and start the war', go, 'full bad'), h('div', { style: 'height:6px' }), btn('Not now', () => nodeSheet(id), 'full')]);
+  }
+  function assaultGo() { const k = C.assaultEncounter(ST); if (k) briefing(k); else toast('The chance has passed', true); }
   function arrival(id) { if (!id) return; guideCheck();
     if (roadLog.length) { const log = roadLog; roadLog = []; autosave(); render(); sheet('On the road', () => [log.map(sightCard), btn('Onward', () => { closeSheet(); arrival(id); }, 'pri full')]); return; } const jc = C.jobCheck(ST); if (jc.length) { autosave(); render(); } const sv = C.nodeServices(ST, id), n = C.NODES[id], h2 = heard; heard = []; if (sv.encounter && (n.type === 'road' || n.was === 'battle')) nodeSheet(id); else toast('Arrived at ' + n.name + (h2.length ? '. You hear of ' + h2.join(', ') + '.' : '') + (jc.length ? ' Job step done: ' + jc.map(x => x.step).join('; ') + '.' : ''));
     const lt = C.takeLetters(ST); if (lt.length) { autosave(); render(); sheet('A letter', () => [lt.map(l => h('div', { class: 'card' }, h('div', { class: 'dim', style: 'font-size:12px;font-style:italic', text: 'A sealed note finds you' }), h('div', { text: '\u201c' + l.text + '\u201d' }), h('div', { class: 'good', text: '+' + l.gold + ' g' }))), btn('Pocket it', () => { closeSheet(); render(); }, 'full')]); } }
@@ -1229,7 +1252,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     (r.drops || []).forEach(i => spoils.push({ item: i }));
     (r.uniques || []).forEach(i => spoils.push({ item: i, unique: true }));
     if (r.purse) spoils.push({ gold: r.purse, text: 'Purse: ' + r.purse + ' gold' });
-    const goOn = () => { VIC = null; drawVictory(); if (r.dungeon) { sheetFn = null; render(); nodeSheet(ST.world.location); return; } if (e && e.arena) { sheetFn = null; render(); nodeSheet(ST.world.location); return; } if (encId !== 'wander') { closeSheet(); return; } if (hereFight) { hereFight = false; sheetFn = null; render(); return; } if (res.won) resume(); else { C.turnBack(ST, trip && trip.from); pending = null; autosave(); sheetFn = null; render(); } };
+    const goOn = () => { VIC = null; drawVictory(); if (r.attack && r.attack.direct && C.assault(ST)) { sheetFn = null; render(); const at = ST.world.location; sheet('Press the attack?', () => { const s = C.assault(ST); return s ? [h('p', { text: stageUp(s) }), btn('Press on', assaultGo, 'pri full'), h('div', { style: 'height:6px' }), btn('Pull back', () => { C.assaultQuit(ST); autosave(); closeSheet(); render(); }, 'full')] : [btn('Continue', () => nodeSheet(at), 'pri full')]; }); return; } if (r.dungeon) { sheetFn = null; render(); nodeSheet(ST.world.location); return; } if (e && e.arena) { sheetFn = null; render(); nodeSheet(ST.world.location); return; } if (encId !== 'wander') { closeSheet(); return; } if (hereFight) { hereFight = false; sheetFn = null; render(); return; } if (res.won) resume(); else { C.turnBack(ST, trip && trip.from); pending = null; autosave(); sheetFn = null; render(); } };
     const company = (aw.xpAwards || []).map(x => { const u = unit(x.unit), b = before[x.unit] || {}, jp = (aw.jpAwards || []).find(j => j.unit === x.unit), t = u ? statsOf(u, u.gear) : {};
         const nowCan = u ? [...can(u)].filter(i => !(b.can || new Set()).has(i)) : [];
         return u && { u, x, jp: jp ? jp.jp : 0, b, dhp: t.hp - (b.hp || t.hp), dmp: t.mp - (b.mp || t.mp), learn: nowCan.map(i => aname(i) || (D.passives[i] || {}).name || i) }; }).filter(Boolean);
@@ -1752,7 +1775,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const halls = Object.keys(C.NODES).filter(id => { const n = C.NODES[id]; return C.ownerOf(ST, id) === f && (n.type === 'capital' || n.seat) && placeKnown(id); }).slice(0, 3).map(id => C.NODES[id].name);
     const ranked = r && !r.dormant && r.rank >= C.CONQUEST.leadRank;
     const row = (ok, t) => h('div', { class: ok ? 'good' : 'dim', style: 'margin-top:4px', text: (ok ? '\u2713 ' : '\u25cb ') + t });
-    return h('div', { class: 'card' }, head, h('div', { class: 'dim', text: 'You can fight in any attack your side is part of: get to the place before it lands. To order an attack of your own, you need all of these:' }),
+    return h('div', { class: 'card' }, head, h('div', { class: 'dim', text: 'You can fight in any attack your side is part of: get to the place before it lands. From the rank below, you can also attack a place bordering your faction\'s land with your own party. To send an army, you need all of these:' }),
       row(ranked, 'The rank of ' + (title || 'a senior officer') + ' or higher in the ' + fname(f)),
       row(foes.length > 0, foes.length ? 'At war: with the ' + foes.map(fname).join(' and the ') : 'A war. The ' + fname(f) + ' is at peace for now'),
       row(false, 'To stand at one of their halls or their capital' + (halls.length ? ', such as ' + halls.join(', ') : '')));
