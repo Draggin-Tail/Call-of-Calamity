@@ -330,10 +330,11 @@
   const NPC = { voss: /\bVoss\b/, harrow: /\bHarrow\b(?! Farms)/, osric: /\bOsric\b/, corisande: /\bCorisande\b/, ilvane: /\bIlvane\b/, thorne: /\bThorne\b/, crane: /\bCrane\b/,
     agathe: /\bAgathe\b/, old_standard: /\bOld Standard\b/, hask: /\bHask\b/, wil: /\bWil( Fenn)?\b|\bKing Wil\b/, brielle: /\bBrielle\b/, harte: /\bHarte\b/, teodor: /\bTeodor\b/,
     marsh: /\bHester Marsh\b|\bAgent Marsh\b/, vell: /\bCassia Vell\b|\bWarden Vell\b/, rook: /\bMags Rook\b|\bSergeant Rook\b/, kit: /\bKit Ashby\b/, nell: /^Nell\b/, tobin: /\bTobin Reed\b|^Tobin\b/,
-    aldo: /\bBrother Aldo\b/, aldric: /\bNovice Aldric\b/, corley: /\bCorley\b/, maren: /\bMaren\b/, tobb: /\bTobb\b/, wen: /\bOld Wen\b/, dov: /\bDov Quill\b/, ysolde: /\bYsolde\b/ };
+    aldo: /\bBrother Aldo\b/, aldric: /\bNovice Aldric\b/, corley: /\bCorley\b/, maren: /\bMaren\b/, tobb: /\bTobb\b/, wen: /\bOld Wen\b/, dov: /\bDov Quill\b/, ysolde: /\bYsolde\b/,
+    calloway: /\bCalloway\b/, brask: /\bBrask\b/, hesketh: /\bHesketh\b/, greaves: /\bGreaves\b/ };
   const NIMG = {};
   // "Osric's man" or "Harrow's clerk" is someone else
-  const NPC_OTHERS = /\b(Voss|Harrow|Osric|Corisande|Ilvane|Thorne|Crane|Agathe|Old Standard|Hask|Wil|Brielle|Harte|Teodor|Marsh|Vell|Rook|Kit|Nell|Tobin|Aldo|Aldric|Corley|Maren|Tobb|Wen|Dov|Ysolde)['’]s\b/;
+  const NPC_OTHERS = /\b(Voss|Harrow|Osric|Corisande|Ilvane|Thorne|Crane|Agathe|Old Standard|Hask|Wil|Brielle|Harte|Teodor|Marsh|Vell|Rook|Kit|Nell|Tobin|Aldo|Aldric|Corley|Maren|Tobb|Wen|Dov|Ysolde|Calloway|Brask|Hesketh|Greaves)['’]s\b/;
   const npcOf = name => { if (!name || NPC_OTHERS.test(name)) return null; for (const k in NPC) if (NPC[k].test(name)) return k; return null; };
   function npcImg(k) {
     let i = NIMG[k];
@@ -357,7 +358,7 @@
   // Sexes (design/gender_art.md): every class has art for a man and a woman. The first set is men, except enchanter, songweaver and druid;
   // the other sex is <class>_f.png (or <class>_m.png for those three), in portraits_gai/ and sprites/gai/<team>/.
   // A unit's sex: `sex` ('m'/'f') on the unit or its build; else `fem` (scene casts); else the named women listed here; else a man.
-  const FEM_NAMES = [/\bAgathe\b/, /\bHester\b/, /^Agent Marsh$/, /^Marsh$/, /\bCrane\b/, /\bVell\b/, /\bCassia\b/, /\bCorisande\b/, /\bIlvane\b/, /\bTavi\b/, /\bBrielle\b/, /\bHedda\b/, /\bMags\b/,
+  const FEM_NAMES = [/\bAgathe\b/, /\bCalloway\b/, /\bHester\b/, /^Agent Marsh$/, /^Marsh$/, /\bCrane\b/, /\bVell\b/, /\bCassia\b/, /\bCorisande\b/, /\bIlvane\b/, /\bTavi\b/, /\bBrielle\b/, /\bHedda\b/, /\bMags\b/,
     /^(Sergeant )?Rook$/, /\bTamsin\b/, /\bNess Tolliver\b/, /^Ness$/, /\bOrsolya\b/, /\bOttoline\b/, /\bIsaura\b/, /\bTessaly\b/, /\bYselle\b/, /\bIvy\b/, /\bEnid\b/,
     /\bMavis\b/, /\bMother Sable\b/, /\bNeve\b/, /\bOndine\b/, /\bRhea\b/, /\bSister (Moll|Wick)\b/, /\bTess Rooke\b/,
     /^Hearthwatch sister$/, /^(A |The )?[Gg]irl$/, /^The (girl's )?mother$/, /^Townswoman$/, /^Lady$/, /^Queen\b/, /^The eldest Partner$/, /^A Factor$/];
