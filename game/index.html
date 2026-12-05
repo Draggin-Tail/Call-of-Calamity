@@ -477,7 +477,7 @@ function start(){
 // level, Wither, Empowered, damage-taken statuses, crit, armor or resist, Guard and shields. Not counted: Intercept, Death Ward, reactions and other triggers.
 function predict(u,a,h,share){
   const A=LO.resolve(u,AB[a]);if(!A||!h)return null;
-  if(A.k==='heal'){let P=Math.round(LO.base(u,A));if(A.lowHpBonus&&h.hp<h.max*A.lowHpBonus.pct)P+=A.lowHpBonus.p;return{heal:Math.max(0,Math.min(P,h.max-h.hp)),raw:P}}
+  if(A.k==='heal'){let P=Math.round(LO.base(u,A));if(A.lowHpBonus&&h.hp<h.max*A.lowHpBonus.pct)P+=A.lowHpBonus.p;P=Math.round(P*LO.triageMult(A,h));return{heal:Math.max(0,Math.min(P,h.max-h.hp)),raw:P}}
   if(A.k!=='dmg')return null;
   const D=CR.damage,amb=u.st.vanish>0,bld=!!A.bloodied&&u.hp<=u.max*CR.resourceCosts.bloodiedThreshold,p00=LO.base(u,A)*(share===undefined?1:share);
   if(!(p00>0))return null;
@@ -490,8 +490,9 @@ function predict(u,a,h,share){
       if(u.st.wither)d=Math.round(d*D.witherMultiplier);
       if(u.st.empowered>0)d=Math.ceil(d*CR.statuses.empowered.damageDealtMultiplier);
       d=Math.ceil(d*LO.dealtMult(u));
+      if(h.st.parry>0&&LO.meleeHit(u,A,dist(u,h)))d=Math.ceil(d*CR.statuses.parry.parryMultiplier);
       for(const k in CR.statuses){const D2=CR.statuses[k];if(D2.damageTakenMultiplier&&h.st[k]>0)d=Math.ceil(d*D2.damageTakenMultiplier)}
-      if(crit)d=Math.ceil(d*LO.critMult());
+      if(crit)d=Math.ceil(d*LO.critMult(u));
       d=LO.mitigate(d,u,h,A);if(d<0)return{d:0,sh:0,soak:-d};
       let sh=0;if(!A.ignore){if(h.guard)d=Math.ceil(d*D.guardMultiplier);sh=Math.min(h.st.shield,d);d-=sh}
       return{d,sh,soak:0}};
@@ -639,7 +640,7 @@ function nextTurn(){
   const best=advance();
   if(!best){render();return} // over, or a cast's casting sequence is playing (it calls nextTurn when done)
   TURN++;CUR=null;active=best;if(best.baseTeam==='P'){PT++;if(OBJ&&OBJ.type==='hold'&&PT>1&&(PT-1)%NP===0)holdTick();if(HZ&&PT>1&&(PT-1)%NP===0){hzRound();checkEnd()}}
-  active.team=active.baseTeam;active.guard=false;active.hasMovedThisTurn=false;active.movedAny=false;active.tf={};active.usedAb=new Set();active.armed=[];active.pulled=null;spent=0;bonus=active.charge*CR.charge.bonusPointsPerCharge+(active.apBonus||0);mode=null;menu=null;inspect='';FOCUS=null;
+  active.team=active.baseTeam;active.guard=false;active.hasMovedThisTurn=false;active.movedAny=false;active.tf={};active.riposte=null;for(const k in CR.statuses)if(CR.statuses[k].clearsAtTurnStart)active.st[k]=0;active.usedAb=new Set();active.armed=[];active.pulled=null;spent=0;bonus=active.charge*CR.charge.bonusPointsPerCharge+(active.apBonus||0);mode=null;menu=null;inspect='';FOCUS=null;
   active.killRefunded=false;active.freeStep=false;LO.fieldTick(walls,active);LO.fieldTick(banners,active);syncField();
   if(active.st.charm>0)active.team=active.baseTeam==='P'?'E':'P'; // charmed: fights for the other team during its own turn
   for(const k of TICK){ // start of own turn: poison/bleed/burn hurt, regen heals
@@ -711,7 +712,9 @@ function reach(u,mv=moveRange(u),jb=0,av=null){ // av: tiles to path around (the
   for(const k of done){if(k===s0||occ.has(k))continue;const path=[];for(let c=k;c!==null;c=prev.get(c))path.unshift(c.split(',').map(Number));out.set(k,path.slice(1))}
   return out;
 }
-const stepMap=u=>{const o=new Map();if(u.freeStep&&!isBlocked(u,'move'))for(const [k,v] of reach(u,2)){const [x,y]=k.split(',').map(Number);if(v.length===1&&dist(u,{x,y})===1)o.set(k,v)}return o}; // Skirmish: the free 1-hex step
+const stepMap=u=>{if(u.freeStep&&u.freeStep.leap)return leapMap(u);const o=new Map();if(u.freeStep&&!isBlocked(u,'move'))for(const [k,v] of reach(u,2)){const [x,y]=k.split(',').map(Number);if(v.length===1&&dist(u,{x,y})===1)o.set(k,v)}return o}; // Skirmish: the free 1-hex step
+const leapMap=u=>{const o=new Map();if(isBlocked(u,'dash'))return o;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!ROCKS.includes(x+','+y)&&!at(x,y)&&!LO.wallBlocks(walls,x,y,u.team)&&dist(u,{x,y})<=u.freeStep.leap)o.set(x+','+y,[[x,y]]);return o}; // Hit and Fade
+function leapTo(u,x,y){u.x=x;u.y=y;u.movedAny=true;trapCheck(u);syncField();checkEnd()}
 const slipMap=(u,a)=>{const o=new Map();for(const [k,v] of reach(u,AB[a].mv,AB[a].climbBonus||0)){const [x,y]=k.split(',').map(Number);if(alive().some(f=>f.team!==u.team&&dist(f,{x,y})===1))o.set(k,v)}return o};
 const mvMap=()=>mode==='move'?reach(active):mode==='step'?stepMap(active):(isMove(mode)?slipMap(active,mode):new Map());
 function inRange(from,A,x,y){
@@ -892,7 +895,8 @@ function hurt(u,t,p,A,aid){
   {const dm=LO.dealtMult(u);if(dm!==1){d=Math.ceil(d*dm);M.push('Reckless ×'+dm)}} // Reckless
   if(u.quarry===t&&t.st.quarry>0){d=Math.ceil(d*CR.quarry.damageMultiplier);M.push('Quarry ×'+CR.quarry.damageMultiplier)} // Tracker's Quarry
   for(const k in CR.statuses){const D2=CR.statuses[k];if(D2.damageTakenMultiplier&&t.st[k]>0){d=Math.ceil(d*D2.damageTakenMultiplier);M.push((D2.label||k)+' ×'+D2.damageTakenMultiplier)}} // Marked, Steeled...
-  if(A.k==='dmg'){const ch=LO.critChance(u,A,FLK);if(ch>0&&Math.random()*100<ch){d=Math.ceil(d*LO.critMult());M.push('Crit ×'+LO.critMult())}} // weapon and spell crits
+  if(t.st.parry>0&&LO.meleeHit(u,A,dist(u,t))){d=Math.ceil(d*CR.statuses.parry.parryMultiplier);t.st.parry=0;t.riposte=u;M.push('Parry ×'+CR.statuses.parry.parryMultiplier)}
+  if(A.k==='dmg'){const ch=LO.critChance(u,A,FLK);if(ch>0&&Math.random()*100<ch){const cm=LO.critMult(u);LO.spendCritStatus(u);d=Math.ceil(d*cm);M.push('Crit ×'+cm)}} // weapon and spell crits
   {const mp=LO.mitigationPct(u,t,A);if(mp){d=LO.applyPct(d,mp);M.push(LO.defLabel(A)+' '+Math.round(mp)+'%')}}
   if(d<0){const g=Math.min(-d,t.max-t.hp),hp0=t.hp;t.hp+=g;say(`${t.n} absorbs ${A.n||'the hit'} (+${g})`);if(window.FX&&g>0)FX.num(t,g,{heal:1});EV({ev:'heal',src:u.n,st:tm(u),tgt:t.n,tt:tm(t),ab:aid||null,amt:g,over:-d-g,hp0,hp1:t.hp});return 0} // absorb: the hit heals
   if(d>0){const ft=LO.flatTaken(t,u);if(ft){d+=ft;M.push('Judged +'+ft)}} // Judged: +2 holy damage, ignores armor
@@ -1058,7 +1062,7 @@ function resolveAct(u,a,t,tile){
       if(A.k==='heal'){
         let Pm=P;if(A.lowHpBonus&&m.hp<m.max*A.lowHpBonus.pct)Pm+=A.lowHpBonus.p;
         if(A.detonateRegen&&m.st.regen){Pm+=Math.floor(LO.dotTotal(m.st.regen)*A.detonateRegen);m.st.regen=null;say(`${m.n}'s Regeneration blooms`)}
-        Pm=Math.round(Pm*LO.healMult(m));const h=Math.min(Pm,m.max-m.hp),over=Pm-h,hp0=m.hp;m.hp+=h;if(window.FX&&h>0)FX.num(m,h,{heal:1});out.push(`${m.n} +${h}`);EV({ev:'heal',src:u.n,st:tm(u),tgt:m.n,tt:tm(m),ab:a,amt:h,over,pow:Pm,hp0,hp1:m.hp});
+        Pm=Math.round(Pm*LO.triageMult(A,m)*LO.healMult(m));const h=Math.min(Pm,m.max-m.hp),over=Pm-h,hp0=m.hp;m.hp+=h;if(window.FX&&h>0)FX.num(m,h,{heal:1});out.push(`${m.n} +${h}`);EV({ev:'heal',src:u.n,st:tm(u),tgt:m.n,tt:tm(m),ab:a,amt:h,over,pow:Pm,hp0,hp1:m.hp});
         const ctx={target:m,subject:m,amount:h,overflow:over,ability:a,byOwner:true};
         fire('onHeal',u,ctx);if(over>0)fire('onHealOverflow',u,ctx); // e.g. Overflowing Grace shields the target
       }else{if(A.fx)applyFx(m,LO.wardFx(u,A));if(ch&&SC.shieldPer)addShield(m,ch*SC.shieldPer);out.push(m.n)}
@@ -1119,10 +1123,17 @@ function resolveAct(u,a,t,tile){
   if(A.trample&&u.hp>0&&!over)trampleMove(u,A,aimed);
   if(A.banner&&u.hp>0){LO.fieldDrop(banners,u);banners.push({x:u.x,y:u.y,team:u.baseTeam,owner:u,turns:A.banner});say(`${u.n} plants a banner`)}
   if(u===active&&hits.length&&u.st.doc_skirmish>0&&A.k==='dmg')u.freeStep=true;
+  if(u===active&&A.leap&&u.hp>0&&hits.length)u.freeStep={leap:A.leap}; // Hit and Fade: an optional free leap
+  for(const [h] of hits)if(h.riposte===u){h.riposte=null;riposte(h,u)}
   syncField();
   if(!hits.length)say(`${u.n}'s ${A.n} hits nothing`);
   else say(`${u.n} ${A.n} → ${t?t.n:'the marked tile'}`+(tot?` ${tot}`:'')+(amb&&A.flank?' (ambush)':'')+(bld?' (bloodied)':'')+(hits.length>1?` (+${hits.length-1} more)`:'')+(t&&!t.hp?' — down':''),{dup:1});
   checkEnd();
+}
+function riposte(h,u){ // Parry strikes back with the basic Attack
+  if(over||u.hp<=0||!LO.canRiposte(h)||blockReason(h,h.attackId))return;
+  const A=LO.resolve(h,AB[h.attackId]);if(!inRange(h,A,u.x,u.y))return;
+  say(`${h.n} parries and strikes back`);const keep=CUR,flk=FLK;if(groundTargeted(A))resolveAct(h,h.attackId,null,{x:u.x,y:u.y});else resolveAct(h,h.attackId,u,undefined);CUR=keep;FLK=flk;
 }
 const syncField=()=>{if(units)LO.syncDoctrines(units,banners,dist)};
 function raiseWall(u,A,aim){ // Phalanx Wall: a line that stops the other side's movement
@@ -1391,7 +1402,7 @@ const unitTip=u=>{const s=u.st,o=[`${u.n}${u.lvl>1?' (Lv '+u.lvl+')':''} · ${u.
   [...DEC,'vanish'].forEach(k=>s[k]&&o.push(SD(k)+(CR.statuses[k].stackable?' ('+LO.stacks(u,k)+' stacks)':'')));for(const k of CR.doctrines)for(const d of ['doc_'+k,'doc_'+k+'_cost'])if(s[d])o.push(SD(d));if(u.verse)o.push(`Verses: ${u.verse}/${CR.verse.max} (Crescendo spends them all)`);if(u.charge)o.push(SD('charge')+' ('+u.charge+')');if(u.guard)o.push(SD('guard'));if(u.armed.length)o.push('Armed: '+u.armed.map(x=>x.spec.label).join(', ')+' (until its next turn)');if(u.cast)o.push(`Casting ${AB[u.cast.a].n} (${Math.round(u.cast.meter/u.cast.need*100)}% charged)`);
   return o.join('\n')};
 const dd=t=>`data-d="${t.replace(/"/g,'&quot;')}"`;
-const ICON={unmovable:'⚓',empowered:'⚔',mez:'❂',intercept:'⛨',deathSave:'✚',thorns:'✱',zoc:'⌖',siege:'▣',steeled:'▤',standfast:'▣',farsight:'◉',burn:'♨',stun:'✸',silence:'⊘',root:'⚓',blind:'◐',marked:'◎',charm:'♥',confused:'?',dontAct:'∅',exposed:'▽',chill:'❄',reckless:'⚡',winded:'≈',dazed:'✧',fear:'☠',grievous:'⊖',disarm:'✕',fatigue:'⏷',orders:'⏶',warded:'◈',evasion:'↯',overwatch:'⌖',clarity:'✦',bloodthirst:'☥',quarry:'⌾',widen:'⇔',reach:'⇢',twin:'⧉',judged:'⚖',wrath:'⚔',dizzy:'◎',disrupt:'⌛',quick:'»',rage:'▲',holdline:'⛊',doc_blitz:'♜',doc_bastion:'♜',doc_skirmish:'♜'};
+const ICON={unmovable:'⚓',empowered:'⚔',mez:'❂',intercept:'⛨',deathSave:'✚',thorns:'✱',zoc:'⌖',siege:'▣',steeled:'▤',standfast:'▣',parry:'‡',feral:'✺',farsight:'◉',burn:'♨',stun:'✸',silence:'⊘',root:'⚓',blind:'◐',marked:'◎',charm:'♥',confused:'?',dontAct:'∅',exposed:'▽',chill:'❄',reckless:'⚡',winded:'≈',dazed:'✧',fear:'☠',grievous:'⊖',disarm:'✕',fatigue:'⏷',orders:'⏶',warded:'◈',evasion:'↯',overwatch:'⌖',clarity:'✦',bloodthirst:'☥',quarry:'⌾',widen:'⇔',reach:'⇢',twin:'⧉',judged:'⚖',wrath:'⚔',dizzy:'◎',disrupt:'⌛',quick:'»',rage:'▲',holdline:'⛊',doc_blitz:'♜',doc_bastion:'♜',doc_skirmish:'♜'};
 const badge=u=>{const s=u.st;return(s.shield?'◈':'')+(s.poison?'☠':'')+(s.bleed?'≋':'')+(s.regen?'✚':'')+(s.slow?'▼':'')+(s.pin?'×':'')+(s.wither?'▽':'')+(s.taunt?'!':'')+(s.vanish?'~':'')+(u.charge?'⚡'+u.charge:'')+(u.verse?'♪'+u.verse:'')+(u.cast?'✦':'')+(u.armed.length?'◉':'')+Object.keys(ICON).filter(k=>s[k]).map(k=>ICON[k]).join('')};
 const hpNote=X=>(X.hpCostPct?` Costs ${Math.round(X.hpCostPct*100)}% of your current HP (never lethal).`:'')+(X.bloodied?` Bloodied (HP at or below ${Math.round(CR.resourceCosts.bloodiedThreshold*100)}%):${X.bloodied.p?' +'+X.bloodied.p+' power':''}${X.bloodied.drainMult?' heal x'+X.bloodied.drainMult:''}.`:'');
 const calcNote=(u,A,a)=>{const t=u&&LO.skillCalcText(u,A,a);return t?` ${LO.typeLabel(A)}${A.k==='dmg'?' skill':''}. YOUR NUMBERS: ${t.head}${t.detail?' ('+t.detail+')':''}${t.head?'. ':''}${t.says}${t.extra.length?' '+t.extra.join('. ')+'.':''}${A.k==='dmg'?' Enemy Armor and Resist reduce damage.':''}`:''};
@@ -1429,7 +1440,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   $('hint').textContent=hint;
   const mc=moveCost(active),gc=guardCost(active),gBlock=blocker(active,'guard'),GC=CR.damage.guardCounter,counters=GC.classes.includes(active.job);
   let b=`<button class="a ${mode==='move'?'sel':''} ${mine&&L>=mc&&!pinned&&!movedLock?'':'dis'}" ${dd(`Move: walk up to ${active.mv} tiles for a flat ${mc} points, however far. You can pass through allies, but not enemies. Each step can climb or drop at most ${active.jump} level${active.jump>1?'s':''}.`+(mine&&pinned?' ('+blocker(active,'move')+'.)':mine&&movedLock?' (Already moved this turn. Dash skills still work.)':mine&&L<mc?' (Not enough points.)':''))} onclick="pick('move')"><span>Move<small>${active.mv} tiles</small></span><b>${mc}</b></button>`;
-  if(active.freeStep)b+=`<button class="a ${mode==='step'?'sel':''} ${mine&&stepMap(active).size?'':'dis'}" ${dd('Skirmish: a free step of 1 hex after attacking. You never have to take it.')} onclick="pick('step')"><span>Free step<small>1 hex</small></span><b>0</b></button>`;
+  if(active.freeStep){const lp=active.freeStep.leap;b+=`<button class="a ${mode==='step'?'sel':''} ${mine&&stepMap(active).size?'':'dis'}" ${dd(lp?'Hit and Fade: a free leap of up to '+lp+' hexes. You never have to take it.':'Skirmish: a free step of 1 hex after attacking. You never have to take it.')} onclick="pick('step')"><span>${lp?'Free leap':'Free step'}<small>${lp?lp+' hexes':'1 hex'}</small></span><b>0</b></button>`}
   const abBtn=(a,rep)=>{
     const X=LO.resolve(active,AB[a]),c=cost(active,a),pw=X.k==='dmg'?powerBonus(active,X,a):0;
     const why=L<c?'Not enough points.':blockReason(active,a)?blockReason(active,a):(active.cd[a]>0)?'Cooldown: '+active.cd[a]+' more turn'+(active.cd[a]>1?'s':'')+'.':(X.ct>0&&active.cast)?'Already casting '+AB[active.cast.a].n+'.':(X.k==='move'&&!slipMap(active,a).size)?'No enemy within dash range to land next to.':(X.charge&&active.charge>=CR.charge.max)?'Charge is full.':(X.k==='summon'&&!summonTiles(active).length)?'No free tile next to you.':'';
@@ -1806,7 +1817,7 @@ async function confirmAct(){
   if(over||busy||!preview||!mode||isAI(active))return;
   if(isMove(mode)){ // Move and dash skills: walk to the confirmed tile
     const m=mode,pv=preview;preview=null;if(!mvMap().has(pv.x+','+pv.y)){mode=null;render();return}
-    if(m==='step'){active.freeStep=false;await moveTo(active,pv.x,pv.y,0,2,false);mode=null;inspect='';if(!over&&active.hp<=0){say(`${active.n} falls`);nextTurn();return}render();return}
+    if(m==='step'){const leap=active.freeStep&&active.freeStep.leap;active.freeStep=false;if(leap)leapTo(active,pv.x,pv.y);else await moveTo(active,pv.x,pv.y,0,2,false);mode=null;inspect='';if(!over&&active.hp<=0){say(`${active.n} falls`);nextTurn();return}render();return}
     const dashId=m==='move'?null:m;
     await moveTo(active,pv.x,pv.y,m==='move'?moveCost(active):cost(active,m),m==='move'?moveRange(active):AB[m].mv,m==='move',m==='move'?0:(AB[m].climbBonus||0),m==='move'?null:m);
     if(dashId)noteAbility(active,dashId);
@@ -1834,6 +1845,11 @@ function cancelAct(){preview=null;mode=null;menu=null;inspect='';render()}
 //  If nothing is worth doing, the unit closes in as before. Swaps (Spirit Swap, Tag Out) are still left to players.
 async function aiStep(u){
   const AI=CR.ai,L=left();
+  if(u.freeStep&&u.freeStep.leap&&!(u.st.confused>0)){ // Hit and Fade: leap clear when that leaves fewer foes adjacent
+    const press=p=>alive().filter(f=>f.team!==u.team&&!hidden(f)&&dist(f,p)<=1).length,away=p=>Math.min(99,...alive().filter(f=>f.team!==u.team).map(f=>dist(f,p)));
+    const now=press(u),best=[...leapMap(u).keys()].map(k=>k.split(',').map(Number)).map(([x,y])=>({x,y,p:press({x,y}),d:away({x,y})})).sort((a,b)=>a.p-b.p||b.d-a.d)[0];u.freeStep=false;
+    if(best&&best.p<now){leapTo(u,best.x,best.y);render();return true}
+  }
   if(u.freeStep&&!(u.st.confused>0)){ // Skirmish: a ranged unit steps back out of reach when that is safe
     const press=p=>alive().filter(f=>f.team!==u.team&&!hidden(f)&&dist(f,p)<=1).length,now=press(u),tiles=[...stepMap(u).keys()];u.freeStep=false;
     if(now&&u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r>=AI.rangedMinRange)&&!LO.zoneStrikers(u,{x:u.x,y:u.y},alive(),dist,walls,ROUND()).length){
@@ -1855,18 +1871,18 @@ async function aiStep(u){
     for(const k in CR.statuses){const D2=CR.statuses[k];if(D2.damageTakenMultiplier&&t.st[k]>0)p*=D2.damageTakenMultiplier}
     const mp=LO.mitigationPct(u,t,A);if(mp)p=mp>=100?0:Math.max(CR.loadout.minHit,p*(1-mp/100));
     if(!A.ignore){if(t.guard)p*=CR.damage.guardMultiplier;p-=Math.min(t.st.shield||0,p)*0.6}return Math.max(0,p)};
-  const RW={slow:3,pin:4,root:4,stun:9,wither:3,marked:3,blind:3,taunt:2,confused:7,charm:9,mez:8,dontAct:8,silence:t=>spellUser(t)?7:2,exposed:3,chill:3,judged:5,fear:8,dizzy:t=>t.ab.some(x=>AB[x]&&(AB[x].tags||[]).includes('weapon'))?4:2,disrupt:t=>Object.values(t.cd||{}).some(n=>n>0)?6:2,grievous:t=>t.max-t.hp>6*lvl||t.ab.some(x=>AB[x]&&AB[x].k==='heal')?4:1.5,disarm:t=>t.ab.some(x=>AB[x]&&AB[x].tags&&AB[x].tags.includes('physical')&&AB[x].k==='dmg')?5:1,fatigue:6,quarry:2};
+  const RW={scorched:1,frostbite:1,shock:1,slow:3,pin:4,root:4,stun:9,wither:3,marked:3,blind:3,taunt:2,confused:7,charm:9,mez:8,dontAct:8,silence:t=>spellUser(t)?7:2,exposed:3,chill:3,judged:5,fear:8,dizzy:t=>t.ab.some(x=>AB[x]&&(AB[x].tags||[]).includes('weapon'))?4:2,disrupt:t=>Object.values(t.cd||{}).some(n=>n>0)?6:2,grievous:t=>t.max-t.hp>6*lvl||t.ab.some(x=>AB[x]&&AB[x].k==='heal')?4:1.5,disarm:t=>t.ab.some(x=>AB[x]&&AB[x].tags&&AB[x].tags.includes('physical')&&AB[x].k==='dmg')?5:1,fatigue:6,quarry:t=>3+4*t.hp/t.max};
   const rider=(A,t)=>{let v=0;const fx=A.fx||{};
   if(A.drainIfPulled&&u.pulled&&u.pulled.has(t))v+=7; // Soul Leech on a pulled foe: full heal
   if(u.ab.includes('soul_leech')&&!(u.cd.soul_leech>0)&&L>=A.c+2&&A.triggers&&A.triggers.some(g=>g.effects&&g.effects.some(e=>e.type==='pull'&&e.target==='victim')))v+=4; // setting up Leech
-    if(A.stagger)v+=t.cast?10+A.stagger/5:A.stagger/5;
+    if(A.stagger)v+=t.cast?10+A.stagger/5:A.stagger/7;
     for(const k of ['poison','bleed','burn'])if(fx[k]&&!t.st[k]){const q=Array.isArray(fx[k])?fx[k]:[2,fx[k]];v+=q[0]*q[1]/lvl*0.8}
     for(const k in fx){const w=RW[k];if(w&&!(t.st[k]>0))v+=typeof w==='function'?w(t):w}
     if(A.triggers&&A.triggers.some(g=>g.effects&&g.effects.some(e=>/push|pull|stealMeter|stripBuffs|detonateDots/.test(e.type))))v+=3;
     for(const g of A.triggers||[])for(const e of g.effects||[])if((e.type==='push'||e.type==='pull')&&e.target==='victim'){const P=pushPath(t,u,e.hexes||1,e.type);v+=(P.fall+(P.hit?LO.collisionDmg(t):0))/lvl} // a push off a ledge or into a wall is worth its damage
-    if(A.drain||A.drainShield||A.drainAlly)v+=2;if(A.petStrike)v+=(A.petStrike.p?A.petStrike.p/lvl:4);if(A.aiBonus)v+=A.aiBonus;if(A.randomEach)v+=4.5;if(A.banner&&u.doctrine)v+=3;if(A.orderAlly&&LO.orderTarget(u,alive(),dist,A.orderAlly))v+=3.5;if(A.pincer&&LO.pincered(u,t,alive()))v+=A.pincer.stagger/5;if(A.spendVerse&&A.spendVerse.atMax&&u.verse>=CR.verse.max)v+=4;for(const g of A.triggers||[])for(const e of g.effects||[]){if(e.type==='gainCharge'&&e.target==='self'&&u.charge<CR.charge.max)v+=2.5;if(e.type==='heal'&&e.target==='self')v+=Math.min(e.amount,u.max-u.hp)/lvl*0.8;if(e.type==='gainMana'&&e.target==='self'&&u.manaMax&&u.mana<u.manaMax*0.6)v+=Math.min(e.amount,u.manaMax-u.mana)*0.6}return v};
+    if(A.drain||A.drainShield||A.drainAlly)v+=2;if(A.leap)v+=2;if(A.selfFx&&A.selfFx.feral)v+=1.5;if(A.petStrike)v+=(A.petStrike.p?A.petStrike.p/lvl:4);if(A.aiBonus)v+=A.aiBonus;if(A.randomEach)v+=4.5;if(A.banner&&u.doctrine)v+=3;if(A.orderAlly&&LO.orderTarget(u,alive(),dist,A.orderAlly))v+=3.5;if(A.pincer&&LO.pincered(u,t,alive()))v+=A.pincer.stagger/5;if(A.spendVerse&&A.spendVerse.atMax&&u.verse>=CR.verse.max)v+=4;for(const g of A.triggers||[])for(const e of g.effects||[]){if(e.type==='gainCharge'&&e.target==='self'&&u.charge<CR.charge.max)v+=2.5;if(e.type==='heal'&&e.target==='self')v+=Math.min(e.amount,u.max-u.hp)/lvl*0.8;if(e.type==='gainMana'&&e.target==='self'&&u.manaMax&&u.mana<u.manaMax*0.6)v+=Math.min(e.amount,u.manaMax-u.mana)*0.6}return v};
   const ally=(A,t)=>{let v=0;const fx=A.fx||{},th=near(t,3)>0;
-    if(fx.shield)v+=Math.max(0,Math.min(fx.shield/lvl,12)-(t.st.shield||0)/lvl*0.6)*(th?0.7:0.25);if(fx.haste&&!(t.st.haste>0))v+=4;if(fx.empowered&&!(t.st.empowered>0))v+=5;
+    if(fx.shield)v+=Math.max(0,Math.min(fx.shield/lvl,12)-(t.st.shield||0)/lvl*0.6)*(th?0.7:0.25);if(fx.haste&&!(t.st.haste>0))v+=th?2.5:4;if(fx.clarity&&!(t.st.clarity>0)&&t.manaMax&&t.mana<t.manaMax*0.7)v+=Math.min(8,(t.manaMax-t.mana)*0.35);if(fx.empowered&&!(t.st.empowered>0))v+=5;
     if(fx.regen&&!(t.st.regen>0)){const q=fx.regen;v+=Math.min(q[0]*q[1],t.max-t.hp)/lvl*0.6}if(fx.deathSave&&!(t.st.deathSave>0))v+=t.hp<t.max*0.5?9:2;
     if(fx.quick&&!(t.st.quick>0))v+=th?1.5:3;if(fx.rage&&LO.stacks(t,'rage')<CR.statuses.rage.stackable)v+=th?3.5:1.5;
     for(const k of ['zoc','thorns','intercept','steeled','unmovable','farsight','vanish','siege'])if(fx[k]&&!(t.st[k]>0))v+=th?3:1;
@@ -1874,7 +1890,7 @@ async function aiStep(u){
     if(A.triggers)for(const g of A.triggers)for(const e of g.effects||[])if(e.type==='gainMeter'&&e.target==='target')v+=Math.min(e.amount||0,100-t.meter)/6;
     if(A.aiBonus)v+=A.aiBonus;
     if(!Object.keys(fx).length&&!A.cleanse&&!A.transferStatus)v+=2;return v};
-  const heal=(a,t)=>{const A=LO.resolve(u,AB[a]),miss=t.max-t.hp,P=effP(u,A,a);if(miss<Math.max(3*lvl,P*0.4))return 0;return Math.min(P,miss)/lvl*(t.hp<t.max*AI.healBelowFraction?1.6:1)+ally(A,t)};
+  const heal=(a,t)=>{const A=LO.resolve(u,AB[a]),miss=t.max-t.hp,P=effP(u,A,a);if(miss<Math.max(3*lvl,P*0.4))return 0;return Math.min(P*LO.triageMult(A,t),miss)/lvl*(t.hp<t.max*AI.healBelowFraction?1.6:1)+ally(A,t)};
   const pick=(a,list)=>{const tn=list.filter(x=>x.st.taunt>0&&x.team!==u.team);return tn.length?tn:list};
   const C=[]; // [value, how(), ability]
   // Warlord: which doctrine the fight calls for. A hurt side braces, a side in contact presses, a side still closing skirmishes.
@@ -1904,6 +1920,7 @@ async function aiStep(u){
       if(fx.vanish&&!amb)v+=near(u,5)?(u.ab.some(x=>AB[x]&&(AB[x].flank||AB[x].bonusIfVanished))?10:4):0;
       if(fx.taunt)v+=alive().some(m=>m.team===u.team&&m!==u&&near(m,2))&&u.hp>u.max*0.5?5:0;
       for(const k of ['steeled','thorns','zoc','unmovable','standfast'])if(fx[k]&&!(u.st[k]>0))v+=th?4:0.5;
+      if(fx.parry&&!(u.st.parry>0))v+=near(u,1)?5:near(u,3)?3:0;
       if(fx.siege&&!(u.st.siege>0))v+=u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r>2)&&nd(u.x,u.y)<=5?4:0;
       if(fx.farsight&&!(u.st.farsight>0))v+=3;if(fx.haste&&!(u.st.haste>0))v+=4;
       if(fx.reckless&&!(u.st.reckless>0))v+=near(u,3)?6+(u.painPower||0)/lvl:0; // Berserker: take the risk when a fight is close

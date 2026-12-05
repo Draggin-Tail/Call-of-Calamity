@@ -132,6 +132,8 @@ window.GAME_DATA.combatRules = {
     slow:    { negative: true, label: 'Slow',    speedDelta: -3, decrement: 'ownTurnEnd', desc: 'Slow: -3 Speed, so it acts later.' },
     dizzy:     { negative: true, label: 'Dizzy', weaponCostDelta: 1, decrement: 'ownTurnEnd', desc: 'Dizzy: basic Attack and weapon skills cost 1 more AP.' },
     disrupt:   { negative: true, label: 'Disrupt', freezeCooldowns: 1, decrement: 'ownTurnEnd', desc: 'Disrupt: cooldowns do not count down.' },
+    parry:     { label: 'Parry', parryMultiplier: 0.5, clearsAtTurnStart: 1, desc: 'Parry: the next melee hit is halved and the unit strikes back with its basic Attack if in reach. Lasts until its next turn.' },
+    feral:     { label: 'Feral', critMultiplier: 2.5, decrement: 'ownTurnEnd', desc: 'Feral: its next critical hit does x2.5.' },
     quick:     { label: 'Quick', moveDelta: 1, decrement: 'ownTurnEnd', desc: 'Quick: +1 Move.' },
     rage:      { label: 'Rage', stackable: 4, paPerStack: 0.1, gainOnHurt: 3, decrement: 'ownTurnEnd', desc: 'Rage: +10% Physical per stack (up to 4). Taking damage adds a stack.' },
     holdline:  { label: 'Holding the Line', zone: 1, decrement: 'ownTurnEnd', desc: 'Holding the Line: with a melee weapon, strikes foes that move out of its reach.' },
@@ -158,8 +160,8 @@ window.GAME_DATA.combatRules = {
                 desc: 'Rooted: cannot move and cannot be pushed or pulled.' },
     burn:     { negative: true, label: 'Burn',     payload: '[turns, damage]', tick: 'ownTurnStart', ignoresShield: true,
                 desc: 'Burn: takes fire damage at the start of each of its turns; shields do not absorb it.' },
-    blind:    { negative: true, label: 'Blind',    rangeDelta: -2, decrement: 'ownTurnEnd',
-                desc: 'Blind: ranged attacks and spells lose 2 range (minimum 1).' },
+    blind:    { negative: true, label: 'Blind',    rangeDelta: -2, critDelta: -20, decrement: 'ownTurnEnd',
+                desc: 'Blind: ranged attacks and spells lose 2 range (minimum 1), and -20 crit chance.' },
     marked:   { negative: true, label: 'Marked',   damageTakenMultiplier: 1.25, ignoresVanish: true, decrement: 'ownTurnEnd',
                 desc: 'Marked: takes 25% more damage and can be targeted even while vanished.' },
     charm:    { negative: true, label: 'Charmed',  switchesTeam: true, decrement: 'ownTurnEnd',
@@ -188,7 +190,7 @@ window.GAME_DATA.combatRules = {
 
     // ---- Class fantasy pass (2026-11-21) ----
     // stackable: N = max stacks (value is the timer; stacks live in unit.stk). atStacks: {stacks: {status: turns}} fires extra statuses.
-    // ---- resist statuses, one per element (design/status_effects_2.md): -10% per stack, up to 4, refreshed by a new stack. Nothing applies them yet. ----
+    // ---- resist statuses, one per element (design/status_effects_2.md): -10% per stack, up to 4, refreshed by a new stack. ----
     scorched:  { negative: true, label: 'Scorched', resElement: 'fire', resPerStack: -10, stackable: 4, decrement: 'ownTurnEnd', desc: 'Scorched: -10% Fire Resist per stack (up to 4).' },
     frostbite: { negative: true, label: 'Frostbite', resElement: 'cold', resPerStack: -10, stackable: 4, decrement: 'ownTurnEnd', desc: 'Frostbite: -10% Cold Resist per stack (up to 4).' },
     shock:     { negative: true, label: 'Shock', resElement: 'electric', resPerStack: -10, stackable: 4, decrement: 'ownTurnEnd', desc: 'Shock: -10% Electric Resist per stack (up to 4).' },
