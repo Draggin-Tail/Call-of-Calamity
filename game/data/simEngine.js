@@ -89,10 +89,10 @@ window.GAME_DATA = window.GAME_DATA || {};
     const sec = secCls ? secCls.ab.filter(a => AB[a] && !J.ab.includes(a)) : [];
     const lo = rollLoadout(classId, J, tier);
     const dv = LD().derive(classId, lo.gear, lo.passives, raceId, level || 1);
-    const trig = {};
-    dv.sources.forEach(sr => { if (TR()) TR().normalize(sr.src).map(sp1 => LD().wornTrigger(dv, sp1)).forEach((sp2, i) => { (trig[sp2.on] = trig[sp2.on] || []).push({ id: sr.id + '#' + i, spec: sp2 }); }); });
+    const trigOf = d => { const t = {}; d.sources.forEach(sr => { if (TR()) TR().normalize(sr.src).map(sp1 => LD().wornTrigger(d, sp1)).forEach((sp2, i) => { (t[sp2.on] = t[sp2.on] || []).push({ id: sr.id + '#' + i, spec: sp2 }); }); }); return t; };
+    const trig = trigOf(dv), bare = LD().bareLoadout(classId, lo.gear, lo.passives, raceId, level || 1);   // bare: what is left while Disarmed
     const stat = dv.stat, hp = dv.hpMax;
-    return {
+    return LD().disarmable({
       lvl: dv.level, factor: dv.factor, job: classId, root: classId, team, baseTeam: team, id: team + '_' + idx + '_' + classId, n: J.name + ' ' + team + idx,
       hp, max: hp, spd: J.spd + stat.spd, mv: J.mv + stat.mv, jump: (J.jump || CR.height.defaultClimb) + stat.jump,
       ab: [dv.attackId].concat(J.ab, sec), secAbs: new Set(sec), secId: secCls ? secId : null, mods: { cost: dv.cost, power: dv.power }, pa: dv.pa, ma: dv.ma, shield: dv.shield, coefs: dv.coefs, immune: dv.immune, absorb: dv.absorb,
@@ -100,7 +100,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       crit: dv.crit, canGuard: dv.guard, mana: dv.manaMax, manaMax: dv.manaMax, manaRegen: dv.manaRegen,
       gearIds: dv.gear, passiveIds: dv.passives, x: pos[0], y: pos[1], meter: CR.turn.startingMeter, guard: false, charge: 0, cd: {}, st: newSt(),
       castHaste: stat.castHaste || 0, painPower: dv.painPower || 0, quarry: null, aim: 0, arrow: null, shotList: null, arrowTurn: -1, metaNow: null, cast: null, hasMovedThisTurn: false, movedAny: false, trig, tf: {}, bf: {}, armed: [], usedAb: new Set(), dead: false
-    };
+    }, bare, trigOf(bare));
   }
   // Point costs after the secondary penalty, passives and gear.
   const moveCost = u => Math.max(BLD.minMoveCost, CR.turn.moveCost + (u.mods.cost.move || 0));
@@ -452,6 +452,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   function resolveCast(u) {
     const c = u.cast; u.cast = null; if (!c || u.hp <= 0) return;
     const A = LD().resolve(u, AB[c.a]), hostile = A.k === 'dmg' || A.k === 'debuff';
+    if (LD().weaponBlocked(u, A)) return;   // Disarmed mid-cast
     if (A.k === 'summon') {
       if (at(c.tile.x, c.tile.y) || rockAt(c.tile.x, c.tile.y)) return;
       fire('onCastResolve', u, { ability: c.a, byOwner: true }); resolveSummon(u, c.a, c.tile.x, c.tile.y); return;
@@ -780,7 +781,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (!A.ignore) { if (t.guard) p *= CR.damage.guardMultiplier; p -= Math.min(t.st.shield || 0, p) * 0.6; }
       return Math.max(0, p);
     };
-    const RW = { spores: 1, exalted: t => foes.length && alive().some(m => m.team === u.team && m !== u && m.hp < m.max * 0.8 && dist(m, t) <= 4) ? 4 : 1.5, scorched: 1, frostbite: 1, shock: 1, slow: 3, pin: 4, root: 4, stun: 9, wither: 3, marked: 3, blind: 3, taunt: 2, confused: 7, charm: 9, mez: 8, dontAct: 8, silence: t => spellUser(t) ? 7 : 2, exposed: 3, chill: 3, judged: 5, fear: 8, dizzy: t => t.ab.some(x => AB[x] && (AB[x].tags || []).includes('weapon')) ? 4 : 2, disrupt: t => Object.values(t.cd || {}).some(n => n > 0) ? 6 : 2, grievous: t => t.max - t.hp > 6 * lvl || t.ab.some(x => AB[x] && AB[x].k === 'heal') ? 4 : 1.5, disarm: t => t.ab.some(x => AB[x] && AB[x].tags && AB[x].tags.includes('physical') && AB[x].k === 'dmg') ? 5 : 1, fatigue: 6, gloom: 1, unraveled: 1, static: 1, madness: t => t.manaMax && t.ab.some(x => AB[x] && LD().isSpell(AB[x]) && manaCost(t, x) > 0) ? 7 : 0.2, quarry: t => 3 + 4 * t.hp / t.max, sickened: 1 };
+    const RW = { spores: 1, exalted: t => foes.length && alive().some(m => m.team === u.team && m !== u && m.hp < m.max * 0.8 && dist(m, t) <= 4) ? 4 : 1.5, scorched: 1, frostbite: 1, shock: 1, slow: 3, pin: 4, root: 4, stun: 9, wither: 3, marked: 3, blind: 3, taunt: 2, confused: 7, charm: 9, mez: 8, dontAct: 8, silence: t => spellUser(t) ? 7 : 2, exposed: 3, chill: 3, judged: 5, fear: 8, dizzy: t => t.ab.some(x => AB[x] && (AB[x].tags || []).includes('weapon')) ? 4 : 2, disrupt: t => Object.values(t.cd || {}).some(n => n > 0) ? 6 : 2, grievous: t => t.max - t.hp > 6 * lvl || t.ab.some(x => AB[x] && AB[x].k === 'heal') ? 4 : 1.5, disarm: t => !t.wpn || t.wpn.id === 'unarmed' || t.wpn.id === 'natural' ? 0.2 : t.ab.some(x => AB[x] && LD().weaponSkill(AB[x])) ? 6 : 3, fatigue: 6, gloom: 1, unraveled: 1, static: 1, madness: t => t.manaMax && t.ab.some(x => AB[x] && LD().isSpell(AB[x]) && manaCost(t, x) > 0) ? 7 : 0.2, quarry: t => 3 + 4 * t.hp / t.max, sickened: 1 };
     const rider = (A, t) => {
       if (t.totem) return 0; let v = 0; const fx = A.fx || {};
       if (A.blessing && (u.bless || 0) < CR.blessing.max && u.ab.some(x => AB[x] && AB[x].k === 'heal') && alive().some(m => m.team === u.team && m.hp < m.max * 0.85)) v += 2;

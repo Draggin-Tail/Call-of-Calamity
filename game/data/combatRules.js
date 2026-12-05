@@ -229,7 +229,7 @@ window.GAME_DATA.combatRules = {
     dazed:     { negative: true, label: 'Dazed', rangeDelta: -1, decrement: 'ownTurnEnd', desc: 'Dazed: ranged skills and spells lose 1 range.' },
     fear:      { negative: true, label: 'Fear', blocks: ['ability', 'guard', 'move', 'dash'], aiRule: 'flee', decrement: 'ownTurnEnd', desc: 'Fear: runs away from the caster at the start of its turn and cannot use abilities or Guard.' },
     grievous:  { negative: true, label: 'Grievous', healMultiplier: 0.5, decrement: 'ownTurnEnd', desc: 'Grievous: healing received is halved.' },
-    disarm:    { negative: true, label: 'Disarmed', blocks: ['tag:physical'], decrement: 'ownTurnEnd', desc: 'Disarmed: cannot use weapon (physical) skills.' },
+    disarm:    { negative: true, label: 'Disarmed', decrement: 'ownTurnEnd', desc: 'Disarmed: the weapon is gone. Fights bare-handed, without its Physical, Magic, crit or effects.' },
     fatigue:   { negative: true, label: 'Fatigue', apDelta: -1, decrement: 'ownTurnEnd', desc: 'Fatigue: 1 fewer action point on its next turn.' },
     orders:    { label: 'Orders', apDelta: 1, decrement: 'ownTurnEnd', desc: 'Orders: 1 extra action point on its next turn.' },
     warded:    { label: 'Warded', resBonus: 30, decrement: 'ownTurnEnd', desc: 'Warded: +30% Resist.' },

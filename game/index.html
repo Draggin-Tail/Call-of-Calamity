@@ -378,13 +378,14 @@ function mk(build,team,x,y){
   const b=normBuild(typeof build==='string'?toBuild(build):build),J=JOBS[b.primary];
   const dup=units.filter(u=>u.team===team&&u.job===b.primary).length;
   const dv=LO.derive(b.primary,b.gear,b.passives,b.race,b.level);
-  const mods={cost:dv.cost,power:dv.power},stat=dv.stat,trig={};
-  dv.sources.forEach(sr=>TR.normalize(sr.src).map(sp=>LO.wornTrigger(dv,sp)).forEach((sp,i)=>{(trig[sp.on]=trig[sp.on]||[]).push({id:sr.id+'#'+i,spec:sp})})); // behavioural triggers from JSON
+  const mods={cost:dv.cost,power:dv.power},stat=dv.stat;
+  const trigOf=d=>{const t={};d.sources.forEach(sr=>TR.normalize(sr.src).map(sp=>LO.wornTrigger(d,sp)).forEach((sp,i)=>{(t[sp.on]=t[sp.on]||[]).push({id:sr.id+'#'+i,spec:sp})}));return t}; // behavioural triggers from JSON
+  const trig=trigOf(dv),bare=LO.bareLoadout(b.primary,b.gear,b.passives,b.race,b.level); // bare: what is left while Disarmed
   const sec=b.secondary?JOBS[b.secondary].ab.filter(a=>AB[a]&&!J.ab.includes(a)&&(!b.secSkills||b.secSkills.includes(a))):[];
   const prim=b.skills?J.ab.filter(a=>b.skills.includes(a)):J.ab;
   const hp=dv.hpMax;
-  return{lvl:dv.level,factor:dv.factor,job:b.primary,build:b,team,uid:b.id!==undefined?b.id:null,faction:b.faction||null,n:b.name||J.name+(dup?' '+(dup+1):''),g:J.g,hp,max:hp,spd:J.spd+stat.spd,mv:J.mv+stat.mv,jump:(J.jump||CR.height.defaultClimb)+stat.jump,
-    ab:[dv.attackId,...prim,...sec],secAbs:new Set(sec),mods,wpn:dv.wpn,attackId:dv.attackId,armor:dv.armor,bldArmor:dv.bloodiedArmor,bldRes:dv.bloodiedRes,rangedReduce:dv.rangedReduce,apBonus:dv.apBonus||0,pushImmune:dv.pushImmune,res:dv.res,elemRes:dv.elemRes,immune:dv.immune,absorb:dv.absorb,pa:dv.pa,ma:dv.ma,shield:dv.shield,coefs:dv.coefs,crit:dv.crit,canGuard:dv.guard,mana:dv.manaMax,manaMax:dv.manaMax,manaRegen:dv.manaRegen,x,y,meter:CR.turn.startingMeter,guard:false,charge:0,cd:{},st:newSt(),castHaste:stat.castHaste||0,painPower:dv.painPower||0,quarry:null,aim:0,arrow:null,shotList:null,metaNow:null,cast:null,hasMovedThisTurn:false,trig,tf:{},bf:{},armed:[],baseTeam:team,usedAb:new Set(),dead:false};
+  return LO.disarmable({lvl:dv.level,factor:dv.factor,job:b.primary,build:b,team,uid:b.id!==undefined?b.id:null,faction:b.faction||null,n:b.name||J.name+(dup?' '+(dup+1):''),g:J.g,hp,max:hp,spd:J.spd+stat.spd,mv:J.mv+stat.mv,jump:(J.jump||CR.height.defaultClimb)+stat.jump,
+    ab:[dv.attackId,...prim,...sec],secAbs:new Set(sec),mods,wpn:dv.wpn,attackId:dv.attackId,armor:dv.armor,bldArmor:dv.bloodiedArmor,bldRes:dv.bloodiedRes,rangedReduce:dv.rangedReduce,apBonus:dv.apBonus||0,pushImmune:dv.pushImmune,res:dv.res,elemRes:dv.elemRes,immune:dv.immune,absorb:dv.absorb,pa:dv.pa,ma:dv.ma,shield:dv.shield,coefs:dv.coefs,crit:dv.crit,canGuard:dv.guard,mana:dv.manaMax,manaMax:dv.manaMax,manaRegen:dv.manaRegen,x,y,meter:CR.turn.startingMeter,guard:false,charge:0,cd:{},st:newSt(),castHaste:stat.castHaste||0,painPower:dv.painPower||0,quarry:null,aim:0,arrow:null,shotList:null,metaNow:null,cast:null,hasMovedThisTurn:false,trig,tf:{},bf:{},armed:[],baseTeam:team,usedAb:new Set(),dead:false},bare,trigOf(bare));
 }
 // Point costs and power after secondary penalty, passives and gear.
 const moveCost=u=>Math.max(BLD.minMoveCost,CR.turn.moveCost+(u.mods.cost.move||0));
@@ -1037,6 +1038,7 @@ function cancelCast(u){if(u.cast){const a=u.cast.a;say(`${u.n}'s ${AB[a].n} is i
 function resolveCast(u){
   const c=u.cast;u.cast=null;if(window.FX&&FX.chargeEnd)FX.chargeEnd(u);if(!c||u.hp<=0)return;
   const A=LO.resolve(u,AB[c.a]),hostile=A.k==='dmg'||A.k==='debuff';
+  if(LO.weaponBlocked(u,A)){say(`${u.n}'s ${A.n} fizzles`);return} // Disarmed mid-cast
   if(A.k==='summon'){
     if(at(c.tile.x,c.tile.y)||ROCKS.includes(c.tile.x+','+c.tile.y)){say(`${u.n}'s ${A.n} fizzles`);return}
     say(`${u.n}'s ${A.n} resolves`);fire('onCastResolve',u,{ability:c.a,byOwner:true});resolveSummon(u,c.a,c.tile.x,c.tile.y);return;
@@ -2005,7 +2007,7 @@ async function aiStep(u){
     for(const k in CR.statuses){const D2=CR.statuses[k];if(D2.damageTakenMultiplier&&t.st[k]>0)p*=D2.damageTakenMultiplier}
     const mp=LO.mitigationPct(u,t,A);if(mp)p=mp>=100?0:Math.max(CR.loadout.minHit,p*(1-mp/100));
     if(!A.ignore){if(t.guard)p*=CR.damage.guardMultiplier;p-=Math.min(t.st.shield||0,p)*0.6}return Math.max(0,p)};
-  const RW={scorched:1,frostbite:1,shock:1,slow:3,pin:4,root:4,stun:9,wither:3,marked:3,blind:3,taunt:2,confused:7,charm:9,mez:8,dontAct:8,silence:t=>spellUser(t)?7:2,exposed:3,chill:3,judged:5,fear:8,dizzy:t=>t.ab.some(x=>AB[x]&&(AB[x].tags||[]).includes('weapon'))?4:2,disrupt:t=>Object.values(t.cd||{}).some(n=>n>0)?6:2,grievous:t=>t.max-t.hp>6*lvl||t.ab.some(x=>AB[x]&&AB[x].k==='heal')?4:1.5,disarm:t=>t.ab.some(x=>AB[x]&&AB[x].tags&&AB[x].tags.includes('physical')&&AB[x].k==='dmg')?5:1,fatigue:6,gloom:1,unraveled:1,static:1,madness:t=>t.manaMax&&t.ab.some(x=>AB[x]&&LO.isSpell(AB[x])&&manaCost(t,x)>0)?7:0.2,quarry:t=>3+4*t.hp/t.max,sickened:1,spores:1,exalted:t=>foes.length&&alive().some(m=>m.team===u.team&&m!==u&&m.hp<m.max*0.8&&dist(m,t)<=4)?4:1.5};
+  const RW={scorched:1,frostbite:1,shock:1,slow:3,pin:4,root:4,stun:9,wither:3,marked:3,blind:3,taunt:2,confused:7,charm:9,mez:8,dontAct:8,silence:t=>spellUser(t)?7:2,exposed:3,chill:3,judged:5,fear:8,dizzy:t=>t.ab.some(x=>AB[x]&&(AB[x].tags||[]).includes('weapon'))?4:2,disrupt:t=>Object.values(t.cd||{}).some(n=>n>0)?6:2,grievous:t=>t.max-t.hp>6*lvl||t.ab.some(x=>AB[x]&&AB[x].k==='heal')?4:1.5,disarm:t=>!t.wpn||t.wpn.id==='unarmed'||t.wpn.id==='natural'?0.2:t.ab.some(x=>AB[x]&&LO.weaponSkill(AB[x]))?6:3,fatigue:6,gloom:1,unraveled:1,static:1,madness:t=>t.manaMax&&t.ab.some(x=>AB[x]&&LO.isSpell(AB[x])&&manaCost(t,x)>0)?7:0.2,quarry:t=>3+4*t.hp/t.max,sickened:1,spores:1,exalted:t=>foes.length&&alive().some(m=>m.team===u.team&&m!==u&&m.hp<m.max*0.8&&dist(m,t)<=4)?4:1.5};
   const rider=(A,t)=>{if(t.totem)return 0;let v=0;const fx=A.fx||{};
   if(A.blessing&&(u.bless||0)<CR.blessing.max&&u.ab.some(x=>AB[x]&&AB[x].k==='heal')&&alive().some(m=>m.team===u.team&&m.hp<m.max*0.85))v+=2;
   if(A.drainIfPulled&&u.pulled&&u.pulled.has(t))v+=7; // Soul Leech on a pulled foe: full heal

@@ -229,6 +229,12 @@ ok('two minions at most, the oldest making way; the Golem takes both places; min
 r=await run(async()=>{setup(['necro'],['warrior','warrior','warrior']);const [n,f,g,h2]=units;P(n,1,3);P(f,4,3);P(g,5,3);P(h2,7,6);directLoss(f,9999,null);const h=g.hp;await cast(n,'corpse_burst',null,{x:4,y:3});return{d:h-g.hp,gl:g.st.gloom>0,left:corpses.length}});
 ok('Corpse Burst spends a corpse to hit the foes beside it',r.d>0&&r.gl&&r.left===0,r);
 
+// ---- Disarm ----
+r=await run(async()=>{setup(['rogue','warrior'],['warrior','warrior']);const [ro,al,f,g]=units;P(ro,3,3);P(f,4,3);const snap=()=>({id:f.attackId,ab:f.ab[0],fam:f.wpn.family,pa:f.pa,c:blockReason(f,'slash'),war:blockReason(f,'war_cry'),n:f.ab.length});
+  const a=snap();f.st.disarm=1;const b=snap();const h=al.hp;P(al,5,3);await cast(f,f.attackId,al);const hit=h-al.hp;f.st.disarm=0;return{a,b,hit,c:snap()}});
+ok('Disarm leaves a unit bare-handed: it punches, loses the weapon\'s stats and blade skills, keeps the rest',r.b.id==='atk_unarmed'&&r.b.ab==='atk_unarmed'&&r.b.fam==='fist'&&r.b.pa<r.a.pa&&!!r.b.c&&!r.b.war&&r.b.n===r.a.n&&r.hit>0,r);
+ok('the weapon returns when Disarm ends',r.c.id===r.a.id&&r.c.pa===r.a.pa&&!r.c.c,r);
+
 // ---- a whole fight run by the AI, to catch crashes ----
 await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
 await p.evaluate(()=>{const mk=id=>toBuild(id);Battle.start({playerBuilds:['bulwark','warlord','bard','squire','scout'].map(mk),enemyBuilds:['squire','scout','acolyte','apprentice','bulwark'].map(mk),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});

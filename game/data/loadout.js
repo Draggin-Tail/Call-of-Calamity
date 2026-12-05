@@ -175,6 +175,18 @@
     return d;
   };
 
+  // ---- Disarm: the weapon is gone for the duration ----
+  // The same unit with an empty main hand; and the switch between the two. Offence (Physical, Magic, crit, the Attack, weapon rules, skill
+  // bonuses and the weapon's own effects) follows the status; HP, mana, Speed, Move and defence are left as they are.
+  L.bareLoadout = (classId, gear, passiveIds, raceId, level) => { const g = Object.assign({}, gear || {}); delete g.MainHand; return L.derive(classId, g, passiveIds, raceId, level); };
+  L.disarmable = (u, bare, bareTrig) => {
+    if (bare.attackId === u.attackId) return u;   // bare hands or natural weapons: nothing to take
+    const armed = { pa: u.pa, ma: u.ma, painPower: u.painPower, crit: u.crit, coefs: u.coefs, mods: u.mods, wpn: u.wpn, attackId: u.attackId, ab: u.ab, trig: u.trig };
+    const none = { pa: bare.pa, ma: bare.ma, painPower: bare.painPower || 0, crit: bare.crit, coefs: bare.coefs, mods: { cost: bare.cost, power: bare.power }, wpn: bare.wpn, attackId: bare.attackId, ab: u.ab.map(a => a === u.attackId ? bare.attackId : a), trig: bareTrig };
+    for (const k in armed) Object.defineProperty(u, k, { enumerable: true, configurable: true, get: () => (u.st && u.st.disarm > 0 ? none : armed)[k], set: v => { (u.st && u.st.disarm > 0 ? none : armed)[k] = v; } });
+    return u;
+  };
+
   // ---- skill numbers ----
   // Every other HP amount on a skill (bleeds, poisons, burns, regens, shields, bonus damage, strikes by a skill's trigger) is written as  { x: coefficient }
   // and read as coefficient x the user's Physical or Magic, the stat of the skill's first part. resolve() returns the ability with the numbers filled in.
