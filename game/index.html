@@ -1878,7 +1878,8 @@ async function aiStep(u){
   const pick=(a,list)=>{const tn=list.filter(x=>x.st.taunt>0&&x.team!==u.team);return tn.length?tn:list};
   const C=[]; // [value, how(), ability]
   // Warlord: which doctrine the fight calls for. A hurt side braces, a side in contact presses, a side still closing skirmishes.
-  const mates=alive().filter(f=>f.team===u.team),hpAvg=mates.reduce((s,m)=>s+m.hp/m.max,0)/mates.length,wantDoc=hpAvg<0.55?'bastion':mates.some(m=>near(m,2))?'blitz':'skirmish';
+  const mates=alive().filter(f=>f.team===u.team),hpAvg=mates.reduce((s,m)=>s+m.hp/m.max,0)/mates.length,engaged=mates.some(m=>near(m,2)),wantDoc=hpAvg<(u.doctrine==='bastion'?0.7:0.5)?'bastion':engaged||u.doctrine==='blitz'||u.doctrine==='bastion'?'blitz':'skirmish'; // once fighting, stay on Blitz: every switch costs AP
+ 
   for(const a of ok){const A=LO.resolve(u,AB[a]);
     if(A.spendVerse&&(u.verse||0)<3)continue; // Crescendo waits for verses
     if(A.doctrine){if(A.doctrine===wantDoc&&u.doctrine!==wantDoc)C.push([(u.doctrine?4:9)+mates.length,()=>act(u,a,u),a]);continue}

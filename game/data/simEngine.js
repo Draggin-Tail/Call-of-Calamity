@@ -642,7 +642,18 @@ window.GAME_DATA = window.GAME_DATA || {};
     }
     if (u.st.confused > 0) return aiConfused(u, L);
     const ok = u.ab.filter(a => AB[a] && !AB[a].swap && !AB[a].swapPet && cost(u, a) <= L && !(AB[a].ct > 0 && u.cast) && !(u.cd[a] > 0) && !blockReason(u, a));
-    const foes = alive().filter(f => f.team !== u.team), nd = (x, y) => foes.length ? Math.min(...foes.map(f => dist({ x, y }, f))) : 99, near = (t, r) => foes.filter(f => dist(f, t) <= r).length;
+    const foes = alive().filter(f => f.team !== u.team), ndHex = (x, y) => foes.length ? Math.min(...foes.map(f => dist({ x, y }, f))) : 99, near = (t, r) => foes.filter(f => dist(f, t) <= r).length;
+    // walking distance to the nearest foe for this unit's climb, as in index.html aiStep: cliffs, gaps, bridges and walls send it the long way round
+    const pdJ = jumpOf(u), pd = new Map(), pq = [], pdDone = new Set();
+    for (const f of foes) { const k = f.x + ',' + f.y; if (!pd.has(k)) { pd.set(k, 0); pq.push([f.x, f.y]); } }
+    const pdSet = (k, v, x, y) => { if (pd.has(k) && pd.get(k) <= v) return; pd.set(k, v); pq.push([x, y]); };   // the unit walks toward the foe, so each step is costed from (nx,ny) to (x,y)
+    while (pq.length) {
+      let bi = 0; for (let i = 1; i < pq.length; i++) if (pd.get(pq[i][0] + ',' + pq[i][1]) < pd.get(pq[bi][0] + ',' + pq[bi][1])) bi = i;
+      const [x, y] = pq.splice(bi, 1)[0], k0 = x + ',' + y; if (pdDone.has(k0)) continue; pdDone.add(k0); const d = pd.get(k0);
+      for (const [nx, ny] of nbrs(x, y)) { const k = nx + ',' + ny; if (!inb(nx, ny) || pdDone.has(k) || rockAt(nx, ny) || LD().wallBlocks(walls, nx, ny, u.team) || !TER.canStep(nx, ny, x, y, pdJ)) continue; pdSet(k, d + TER.stepCost(nx, ny, x, y), nx, ny); }
+      for (const l of TER.leaps(x, y, TER.leapLen(pdJ))) { const k = l.x + ',' + l.y; if (pdDone.has(k) || rockAt(l.x, l.y) || LD().wallBlocks(walls, l.x, l.y, u.team) || Math.abs(free(ht(l.x, l.y) - ht(x, y))) > pdJ) continue; pdSet(k, d + l.n + TER.rise(ht(l.x, l.y), ht(x, y)), l.x, l.y); }
+    }
+    const usePd = pd.has(u.x + ',' + u.y), nd = (x, y) => { if (!usePd) return ndHex(x, y); const v = pd.get(x + ',' + y); return v === undefined ? ndHex(x, y) + 40 : v; };
     const lvl = u.factor || 1, amb = hidden(u), spellUser = t => t.ab.some(a => AB[a] && AB[a].tags && AB[a].tags.includes('spell') && AB[a].k === 'dmg');
     const est = (a, t) => {
       const A = LD().resolve(u, AB[a]); let p = (effP(u, A, a) + abBonus(u, A, t, amb, u.charge || 0)) * abMult(A, t, u) * LD().dealtMult(u);
@@ -678,7 +689,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     const heal = (a, t) => { const A = LD().resolve(u, AB[a]), miss = t.max - t.hp, P = effP(u, A, a); if (miss < Math.max(3 * lvl, P * 0.4)) return 0; return Math.min(P, miss) / lvl * (t.hp < t.max * AI.healBelowFraction ? 1.6 : 1) + ally(A, t); };
     const pick = (a, list) => { const tn = list.filter(x => x.st.taunt > 0 && x.team !== u.team); return tn.length ? tn : list; };
     const C = []; // [value, how(), ability]
-    const mates = alive().filter(f => f.team === u.team), hpAvg = mates.reduce((s, m) => s + m.hp / m.max, 0) / mates.length, wantDoc = hpAvg < 0.55 ? 'bastion' : mates.some(m => near(m, 2)) ? 'blitz' : 'skirmish';
+    const mates = alive().filter(f => f.team === u.team), hpAvg = mates.reduce((s, m) => s + m.hp / m.max, 0) / mates.length, engaged = mates.some(m => near(m, 2)), wantDoc = hpAvg < (u.doctrine === 'bastion' ? 0.7 : 0.5) ? 'bastion' : engaged || u.doctrine === 'blitz' || u.doctrine === 'bastion' ? 'blitz' : 'skirmish';   // once fighting, stay on Blitz: every switch costs AP
     for (const a of ok) {
       const A = LD().resolve(u, AB[a]);
       if (A.spendVerse && (u.verse || 0) < 3) continue;   // Crescendo waits for verses
