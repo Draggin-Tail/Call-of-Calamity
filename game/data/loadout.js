@@ -225,6 +225,7 @@
     return src.descT.replace(MARK, (m, n, path, off, str) => {
       let list = null;
       if (path === 'p' || (path === 'fx.shield' && isWard(src) && partsOf(src).length)) list = parts();
+      else if (path === 'burst' && src.burstMa) list = [{ k: src.burstMa, stat: 'magic' }];
       else { const v = at(src, path); if (isCoef(v)) list = [{ k: v.x, stat }]; }
       if (!list || !list.length) return n;
       return pctText(list) + (/^ HP\b/.test(str.slice(off + m.length)) ? ' as' : '');
@@ -238,7 +239,9 @@
     const arrow = u.arrow && (src.arrows || (src.isAttack && L.shooter(w))) && L.shooter(w) ? u.arrow : null;
     const aim = u.aim > 0 && w.ranged && L.weaponSkill(src) ? u.aim : 0;
     const van = L.vanguardOn(u) && L.gapCloser(src) ? G().combatRules.statuses.stance_vanguard.gapReach : 0;   // Warrior's Vanguard Stance
-    return wr || arrow || aim || van ? { wr, arrow, aim, van, key: wr + ':' + (arrow || '') + ':' + aim + ':' + van } : null;
+    // Monk: Flow reshapes a finisher (and turns Chi Wave into one at full Flow)
+    const flow = u.flow > 0 && (src.finisher || (src.finisherAt && u.flow >= src.finisherAt)) ? u.flow : 0;
+    return wr || arrow || aim || van || flow ? { wr, arrow, aim, van, flow, key: wr + ':' + (arrow || '') + ':' + aim + ':' + van + ':' + flow } : null;
   };
   const shape = (u, r, sh) => {
     const R = G().combatRules;
@@ -252,6 +255,13 @@
     if (sh.aim) r.r += sh.aim * R.aim.range;
     if (sh.van) { if (r.k === 'move') r.mv += sh.van; else r.r += sh.van; }
     if (r.lineRange) r.len = r.r;
+    if (sh.flow) {
+      if (r.finisherAt) { r.area = 'cone'; r.len = r.finisherAt; r.opener = 0; r.finisher = 1; }
+      if (r.flowPer) r.parts = r.parts.map(p => Object.assign({}, p, { k: p.k * (1 + r.flowPer * sh.flow) }));
+      if (r.flowStagger && sh.flow >= r.flowStagger) r.stagger *= 2;
+      if (r.flurry) r.flurry += sh.flow;
+      if (r.flowRadius && sh.flow >= r.flowRadius) r.radius = 2;
+    }
   };
   L.resolve = function (u, A) {
     if (!A || !u) return A;
@@ -261,7 +271,7 @@
     if (!has && !sh) return src;
     const pa = Math.max(0, u.pa || 0), ma = Math.max(0, u.ma || 0), stat = L.statOf(src) === 'magic' ? ma : pa, key = pa + '/' + ma + '/' + (u.armor || 0) + '/' + JSON.stringify(u.coefs || (u.mods && u.mods.coefs) || 0) + (sh ? '/' + sh.key : '');
     let m = resolved.get(src); if (!m) resolved.set(src, m = new Map());
-    let r = m.get(key); if (!r) { r = fill(src, stat); if (sh) shape(u, r, sh); source.set(r, src); m.set(key, r); if (src.descT) r.desc = describe(u, r); }
+    let r = m.get(key); if (!r) { r = fill(src, stat); if (src.burstMa) r.burst = Math.max(1, Math.round(src.burstMa * ma)); if (sh) shape(u, r, sh); source.set(r, src); m.set(key, r); if (src.descT) r.desc = describe(u, r); }
     return r;
   };
   // Numbers that are not a skill's (gear, passives, statuses) follow the holder's higher stat once it passes a typical level-1 unit's (refStat).
@@ -333,6 +343,10 @@
       if (A.bloodied && A.bloodied.p) out.notes.push('+' + A.bloodied.p + ' while Bloodied');
       if (A.multIfAny) out.notes.push('x' + A.multIfAny.m + ' on a ' + A.multIfAny.keys.map(k => (R.statuses[k] || {}).label || k).join(' or ') + ' target');
       for (const k in A.bonusVsStatus || {}) out.notes.push('+' + A.bonusVsStatus[k] + ' against ' + ((R.statuses[k] || {}).label || k));
+      if (A.flurry) out.notes.push(A.flurry + ' strikes, each for this much');
+      if (A.vantage) out.notes.push('Vantage: +' + Math.round(R.vantage.per * 100) + '% per level above the target (up to +' + Math.round(R.vantage.max * 100) + '%)');
+      if (A.execute) out.notes.push('+1% per 1% of HP the target is missing (up to +' + Math.round(A.execute * 100) + '%)');
+      if (A.shadeSpend) out.notes.push('+' + A.shadeSpend.dmgPer + ' per Charge (spends it)');
       if (A.bonusPerNegative) out.notes.push('+' + A.bonusPerNegative + ' per negative status on the target');
       if (A.heightBonus) out.notes.push('+' + A.heightBonus + ' per level of height advantage');
       if (A.highGroundBonus) out.notes.push('+' + A.highGroundBonus + ' from high ground');
@@ -479,7 +493,7 @@
   L.triageMult = (A, t) => { const T = A && A.triage; if (!T || !t || !t.max) return 1; return 1 + Math.min(T.cap, Math.floor((1 - t.hp / t.max) / T.every + 1e-9) * T.per); };
 
   // ---- falls and collisions: a share of the victim's max HP ----
-  L.fallDmg = (t, n) => { const F = G().combatRules.forced; return n > 0 ? Math.max(1, Math.round(((t && t.max) || LR().refHp) * (n * F.fallPct + F.fallStepPct * n * (n - 1) / 2) / 100)) : 0; };
+  L.fallDmg = (t, n) => { const F = G().combatRules.forced; return n > 0 && !(t && t.st && t.st.featherfall > 0) ? Math.max(1, Math.round(((t && t.max) || LR().refHp) * (n * F.fallPct + F.fallStepPct * n * (n - 1) / 2) / 100)) : 0; };
   L.collisionDmg = t => Math.max(1, Math.round(((t && t.max) || LR().refHp) * G().combatRules.forced.collisionPct / 100));
 
   // ---- mana ----
@@ -567,6 +581,67 @@
   L.pincered = (u, t, units) => { if (!t) return false; const f = L.farSide(u, t); return units.some(a => a !== u && a.hp > 0 && a.team === u.team && a.x === f.x && a.y === f.y); };
   L.farSide = (att, tgt) => { const SH = window.GAME_SHAPES, d = SH.DIRS[SH.dirIndex(att, tgt)], c = SH.toCube(tgt.x, tgt.y); return SH.fromCube(c.q + d[0], c.r + d[1]); };
 
+  // ---- Monk: Flow. An opener builds 1 if it differs from the last opener this turn; a finisher spends it all. ----
+  L.flowReset = u => { u.flow = 0; u.lastOpener = null; };
+  L.flowStep = (u, A) => { if (!A) return; if (A.finisher) u.flow = 0; else if (A.opener) { if (u.lastOpener !== A.id) u.flow = Math.min(G().combatRules.flow.max, (u.flow || 0) + 1); u.lastOpener = A.id; } };
+  // ---- Rogue: coatings. env = { apply(t, fx), cancel(t) }; foes = those the weapon skill hit. One charge a skill; doubled from Vanish. ----
+  L.coatSet = (u, A) => { u.coat = A.coat; u.coatN = G().combatRules.coatings.hits; u.coatDot = A.coatDot || 0; };
+  L.coatStrike = (env, u, A, foes, hidden) => {
+    if (!(u.coatN > 0) || !A || A.k !== 'dmg' || !L.usesWeapon(A) || !foes.length) return;
+    const C = G().combatRules.coatings, m = hidden ? C.vanishMult : 1;
+    for (const t of foes) {
+      if (t.hp <= 0 || t.totem) continue;
+      if (u.coat === 'poison') env.apply(t, { poison: [C.poisonTurns, Math.max(1, u.coatDot || 1) * m], sickened: C.sickened });
+      else if (u.coat === 'sap') { const n = Math.min(t.mana || 0, C.mana * m); if (n > 0) { t.mana -= n; if (u.manaMax) u.mana = Math.min(u.manaMax, u.mana + Math.floor(n * C.manaShare)); } }
+      else if (u.coat === 'daze') { t.meter -= C.stagger * m; t.charge = 0; env.cancel(t); }
+    }
+    if (--u.coatN <= 0) u.coat = null;
+  };
+  // ---- Ascetic: Spirit Link ----
+  L.linkOf = u => u && u.link && u.link.hp > 0 && !u.link.dead ? u.link : null;
+  L.linkGuard = (units, t) => units.find(a => a !== t && a.hp > 0 && a.link === t) || null;     // the Ascetic who takes a share of t's hurt
+  // At the end of a turn: links to the dead break, and so does one whose pair ends a turn too far apart. Returns the Ascetics who lost theirs.
+  L.linkCheck = (units, ended, dist) => units.filter(u => { const t = u.link; if (!t) return false;
+    if (u.hp > 0 && L.linkOf(u) && !((ended === u || ended === t) && dist(u, t) > G().combatRules.link.breakRange)) return false;
+    u.link = null; return u.hp > 0; });
+  // ---- Assassin: contracts; and the other bonuses that depend on the target. dh = whole levels the attacker stands above it. ----
+  L.signContract = (u, t, units) => { const old = u.contract; if (old && old !== t && !units.some(o => o !== u && o.hp > 0 && o.contract === old)) old.st.contract = 0; u.contract = t; t.st.contract = 1; };
+  L.markMult = (u, A, h, dh) => {
+    if (!u || !h || !A) return 1; const R = G().combatRules; let m = 1;
+    if (u.contract === h) m *= R.contract.mult * (A.contractMult || 1);
+    if (A.execute) m *= 1 + Math.min(A.execute, Math.max(0, 1 - h.hp / h.max));
+    if (A.vantage && dh > 0) m *= 1 + Math.min(R.vantage.max, R.vantage.per * dh);
+    return m;
+  };
+  // ---- Shadowmage: its own Charge (u.shade) and rifts { x, y, owner, team, turns } (aged by L.fieldTick, dropped by L.fieldDrop). ----
+  L.shadeGain = (u, n) => { u.shade = Math.min(G().combatRules.shade.max, (u.shade || 0) + n); };
+  const riftsOf = (rifts, u) => rifts.filter(r => r.owner === u);
+  L.riftsOf = riftsOf;
+  L.riftFree = (rifts, x, y) => !rifts.some(r => r.x === x && r.y === y);
+  L.riftLay = (rifts, u, x, y) => { const mine = riftsOf(rifts, u); if (mine.length >= 2) rifts.splice(rifts.indexOf(mine[0]), 1); rifts.push({ x, y, owner: u, team: u.baseTeam, turns: G().combatRules.rifts.turns }); };
+  L.riftTwin = (rifts, r) => rifts.find(o => o !== r && o.owner === r.owner) || null;
+  L.ownRift = (rifts, u, p) => riftsOf(rifts, u).find(r => r.x === p.x && r.y === p.y) || null;
+  L.nearRift = (rifts, u, t, range, dist) => riftsOf(rifts, u).some(r => dist(r, t) <= range);
+  // A unit that ended its move on a linked rift of its own side: where it comes out, or null (the other end is taken).
+  L.riftExit = (rifts, u, occupied) => { for (const r of rifts) { if (r.team !== u.baseTeam || r.x !== u.x || r.y !== u.y) continue; const o = L.riftTwin(rifts, r); if (o && !occupied(o.x, o.y)) return { from: r, to: o }; } return null; };
+  // Umbral Snare: a foe near one linked end drags in the foes near the other.
+  L.riftEcho = (rifts, u, t, range, dist) => { const m = riftsOf(rifts, u); if (m.length < 2) return null; return dist(t, m[0]) <= range ? m[1] : dist(t, m[1]) <= range ? m[0] : null; };
+  // The tiles of a skill that works through rifts, as a Map 'x,y' -> share of its power; null for any other skill.
+  L.riftShape = (rifts, u, A, aim, inb) => {
+    if (!A || !(A.lance || A.riftAim) || !aim) return null;
+    const SH = window.GAME_SHAPES, out = new Map(), put = (x, y, s) => { const k = x + ',' + y; if (inb(x, y) && (out.get(k) || 0) < s) out.set(k, s); };
+    const burst = (r, s) => SH.footprint({ area: 'splash', radius: G().combatRules.rifts.pulseRadius }, u, r, inb).forEach(([x, y]) => put(x, y, s));
+    if (A.riftAim) { const r = L.ownRift(rifts, u, aim); if (!r) return out; burst(r, 1); const o = L.riftTwin(rifts, r); if (o) burst(o, 1); return out; }
+    const d = SH.DIRS[SH.dirIndex(u, aim)]; let c = SH.toCube(u.x, u.y), through = false;
+    for (let n = 1; n <= (A.len || A.r); n++) {
+      c = { q: c.q + d[0], r: c.r + d[1] }; const p = SH.fromCube(c.q, c.r); put(p.x, p.y, 1);
+      const r = !through && L.ownRift(rifts, u, p); if (!r) continue;
+      burst(r, A.lance); const o = L.riftTwin(rifts, r);
+      if (o) { through = true; put(o.x, o.y, 1); burst(o, A.lance); c = SH.toCube(o.x, o.y); }
+    }
+    return out;
+  };
+
   // ---- Tracker's traps ----
   // The chain a sprung trap sets off: every other chain trap of its side within reach, and so on outwards, nearest first.
   L.trapChain = (first, traps, abOf, dist) => {
@@ -625,7 +700,7 @@
     u.st['stance_' + name] = 1; if (name === 'riposte') u.st.parry = 1;
     return true;
   };
-  L.stanceTurnStart = u => { u.hexMoved = 0; u.vanStruck = false; if (u.st.stance_riposte > 0) u.st.parry = 1; };
+  L.stanceTurnStart = u => { u.hexMoved = 0; u.vanStruck = false; L.flowReset(u); if (u.st.stance_riposte > 0) u.st.parry = 1; };
   L.vanguardOn = u => !!(u && u.st && u.st.stance_vanguard > 0);
   // A skill that closes on someone: a dash skill, or a strike that carries its user toward the target.
   L.gapCloser = A => !!A && (A.k === 'move' || (A.triggers || []).some(g => (g.effects || []).some(e => e.type === 'teleport' && e.mode === 'towardTarget')));

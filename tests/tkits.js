@@ -5,6 +5,7 @@
 // The healers: Triage, Blessing, holy ground, Tranquility, Thorn Whip, totems and their echo network, and an AI fight.
 // The casters: Freeze and Static, the Gravity Well, enchantments, Madness, corpses and minions, and an AI fight.
 // The front line: Warrior stances, Berserker Rage, Sentinel wards, and an AI fight.
+// Monk Flow, Rogue coatings, Spirit Link, Vantage and Featherfall, contracts, Shadowmage rifts and Charge, and an AI fight.
 // Drives the real battle engine in the page. Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tkits.js | grep -v ^PASS
 const {chromium}=require('playwright');
 let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===undefined?'':'  ['+JSON.stringify(info)+']'));if(!c)fails++};
@@ -319,5 +320,68 @@ r=await p.evaluate(()=>({turns:TURN,over,used:[...new Set(LOG.filter(e=>e.ab).ma
 ok('an AI fight between the front-line kits runs without errors',r.turns>10&&!errs.length,{turns:r.turns,errs:errs.slice(0,3)});
 console.log('AI used: '+r.used.join(' '));
 
+// ---- batch 7: Monk, Rogue, Ascetic, Zen Archer, Assassin, Shadowmage ----
+await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
+await p.evaluate(()=>{window.ai=async()=>{};window.CR=GAME_DATA.combatRules;
+  window.setup=(mine,theirs)=>{Battle.start({playerBuilds:mine.map(toBuild),enemyBuilds:theirs.map(toBuild),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true});
+    HT.forEach(r=>r.fill(0));ROCKS.length=0;if(VOID.clear)VOID.clear();else VOID.length=0;if(SLOPE.clear)SLOPE.clear();HZ=null;
+    units.forEach((u,i)=>{u.x=i;u.y=u.team==='P'?0:H-1;u.hp=u.max=500;u.mana=u.manaMax=99;u.crit=null})};
+  window.P=(u,x,y)=>{u.x=x;u.y=y};
+  window.turn=u=>{active=u;spent=0;bonus=20;u.cd={};u.team=u.baseTeam};
+  window.cast=async(u,a,t,aim)=>{active=u;spent=0;bonus=20;u.cd={};const r=act(u,a,t,aim);if(r&&r.then)await r;if(u.cast)resolveCast(u)};
+  Math.random=()=>0.5;});
+r=await run(async()=>{setup(['monk'],['warrior']);const [m,f]=units;P(m,3,3);P(f,4,3);turn(m);LO.flowReset(m);await cast(m,'palm',f);const a=m.flow;await cast(m,'palm',f);const b=m.flow;await cast(m,'chakra',m);const c=m.flow;
+  const fp=LO.resolve(m,AB.force_palm),k=fp.parts[0].k/AB.force_palm.parts[0].k;await cast(m,'tiger_pounce',f);const d=m.flow;m.flow=3;const cw=LO.resolve(m,AB.chi_wave),ww=LO.resolve(m,AB.whirlwind_kick),fs=LO.resolve(m,AB.force_palm).stagger;
+  m.flow=2;const h=LOG.length;await cast(m,'flurry',f);const hits=LOG.slice(h).filter(e=>e.ev==='dmg'&&e.ab==='flurry').length;m.flow=2;turn(m);endTurn(true);return{a,b,c,k,d,area:cw.area,rad:ww.radius,fs,hits,end:m.flow,plain:LO.resolve(m,AB.chi_wave).area}});
+ok('Flow: varied openers build it, finishers grow and spend it, the turn ends it',r.a===1&&r.b===1&&r.c===2&&r.k===1.5&&r.d===0&&r.area==='cone'&&r.plain==='line'&&r.rad===2&&r.fs===30&&r.hits===4&&r.end===0,r);
+r=await run(async()=>{setup(['rogue'],['warrior','warrior']);const [u,f,g]=units;P(u,3,3);P(f,4,3);P(g,9,9);await cast(u,'poison_coat',u);const n0=u.coatN;await cast(u,'backstab',f);const one={n:u.coatN,p:f.st.poison&&f.st.poison.inst[0].d,s:f.st.sickened>0};
+  f.st.poison=null;u.st.vanish=1;await cast(u,'backstab',f);const van=f.st.poison&&f.st.poison.inst[0].d;await cast(u,'sapping_coat',u);const m=f.mana;u.mana=50;await cast(u,'backstab',f);const sap=m-f.mana;
+  f.st.stun=0;P(g,2,3);await cast(u,'cheap_shot',g);const front=g.st.stun||0;u.st.vanish=1;await cast(u,'cheap_shot',f);return{n0,one,van,sap,front,st:f.st.stun,dis:f.st.disarm}});
+ok('coatings ride three weapon hits, doubled from Vanish; Cheap Shot stuns only from stealth or a flank',r.n0===3&&r.one.n===2&&r.one.p>0&&r.one.s&&r.van===r.one.p*2&&r.sap===3&&r.front===0&&r.st>0&&r.dis>0,r);
+r=await run(async()=>{setup(['ascetic','squire','squire'],['warrior']);const [u,al,b,f]=units;P(u,3,3);P(al,2,5);P(f,4,3);P(b,9,0);await cast(u,'spirit_link',al);const linked=u.link===al,tq=al.st.tranquil>0,list=targets(u,'spirit_link').includes(al);
+  const h0=u.hp,a0=al.hp;hurt(f,al,100,{k:'dmg',ignore:1},'x');const share={al:a0-al.hp,u:h0-u.hp};al.hp=300;await cast(u,'spirit_tithe',f);const tithe=al.hp-300;
+  al.st.slow=2;await cast(u,'transference',f);const mv={al:al.st.slow||0,f:f.st.slow};u.hp=400;al.hp=300;await cast(u,'spirit_ward',u);const ward={u:u.hp-400,al:al.hp-300};
+  P(al,10,8);const far=targets(u,'spirit_swap').includes(al),veil=targets(u,'spirit_veil').includes(al),other=targets(u,'spirit_swap').includes(b);turn(u);endTurn(true);return{linked,tq,list,share,tithe,mv,ward,far,veil,other,broke:!u.link}});
+ok('Spirit Link: shares hurt, takes the strikes’ healing, reaches any range and breaks when far',r.linked&&r.tq&&!r.list&&r.share.u>0&&r.share.u<r.share.al&&r.tithe>0&&!r.mv.al&&r.mv.f>0&&r.ward.u>0&&r.ward.al>0&&r.far&&r.veil&&!r.other&&r.broke,r);
+r=await run(async()=>{setup(['zen_archer','squire'],['warrior']);const [u,al,f]=units;P(u,3,3);P(f,5,3);P(al,4,3);const A=LO.resolve(u,AB.gale_shot),m0=abMult(A,f,u);HT[3][3]=2;const m2=abMult(A,f,u);HT[3][3]=9;const m9=abMult(A,f,u);HT[3][3]=0;
+  turn(u);ROCKS.push('3,4');HT[3][6]=4;const map=slipMap(u,'skyward_leap'),over=map.has('6,3'),rock=map.has('3,4');await moveTo(u,6,3,1,3,false,3,'skyward_leap');noteAbility(u,'skyward_leap');const at6=u.x===6&&ht(u.x,u.y)===4,quick=u.st.quick;ROCKS.length=0;
+  HT[3][3]=9;al.x=3;al.y=3;const fall0=LO.fallDmg(al,9);const r0=reach(al,3).size;await cast(u,'featherfall',al);const fall1=LO.fallDmg(al,9),r1=reach(al,3).size;HT[3][3]=0;HT[3][6]=0;al.st.featherfall=0;
+  P(u,3,3);P(f,4,3);await cast(u,'flying_kick',f);return{m0,m2,m9,over,rock,at6,quick,fall0,fall1,r0,r1,step:u.freeStep===true,pushed:f.x>4}});
+ok('Vantage, Skyward Leap, Featherfall and Flying Kick',r.m0===1&&Math.abs(r.m2-1.3)<1e-9&&Math.abs(r.m9-1.45)<1e-9&&r.over&&!r.rock&&r.at6&&r.quick>0&&r.fall0>0&&r.fall1===0&&r.r1>r.r0&&r.step&&r.pushed,r);
+r=await run(async()=>{setup(['assassin','squire'],['warrior','warrior']);const [u,al,f,g]=units;P(u,3,3);P(f,4,3);P(g,8,8);await cast(u,'sign_contract',f);const m=abMult(AB.hidden_blade,f,u),mo=abMult(AB.hidden_blade,f,al);f.st.vanish=1;const see=targets(u,'hidden_blade').includes(f),other=!hidden(f,al);f.st.vanish=0;
+  f.hp=100;const ex=abMult(LO.resolve(u,AB.coup_de_grace),f,u);f.hp=1;active=u;spent=0;bonus=20;u.cd={headshot:2,shadowstep:1};act(u,'hidden_blade',f);const paid={spent,van:u.st.vanish,hs:u.cd.headshot,ss:u.cd.shadowstep};
+  await cast(u,'sign_contract',g);u.st.vanish=0;directLoss(g,999,al);return{m,mo,see,other,ex,paid,slip:u.st.vanish,none:!u.contract}});
+ok('contracts: more damage, no hiding, a payout for the kill and a way out otherwise; Coup de Grâce executes',Math.abs(r.m-1.15)<1e-9&&r.mo===1&&r.see&&!r.other&&r.ex>3&&r.paid.spent===0&&r.paid.van&&r.paid.hs===0&&r.paid.ss===1&&r.slip&&r.none,r);
+r=await run(async()=>{setup(['shadowmage','squire'],['warrior','warrior','warrior']);const [u,al,f,g,h]=units;P(u,2,3);P(al,1,5);P(f,6,1);P(g,3,3);P(h,9,9);u.shade=0;
+  await cast(u,'open_rift',null,{x:3,y:5});await cast(u,'open_rift',null,{x:6,y:2});const two=rifts.length;turn(al);await moveTo(al,3,5);const thru={x:al.x,y:al.y};
+  P(al,0,8);turn(u);await moveTo(u,3,5);const own={x:u.x,y:u.y,s:u.shade};
+  P(u,3,4);const h0=f.hp;await cast(u,'rift_pulse',null,{x:3,y:5});const pulse={d:h0-f.hp,s:u.shade};
+  P(u,2,3);P(g,3,3);await cast(u,'arcane_shiv',g);const sh=u.shade;await cast(u,'umbral_ambush',g);const spent0=u.shade;
+  const ft=aoeFootprint(u,LO.resolve(u,AB.void_lance),{x:3,y:3});
+  P(f,7,2);P(g,3,5);const e0=f.hp;u.st.vanish=0;await cast(u,'umbral_snare',g);const echo=e0-f.hp;
+  P(u,2,3);P(g,3,3);P(h,8,8);P(f,7,7);const gh=g.hp;await cast(u,'blink_strike',h);const blink={moved:u.x!==2||u.y!==3,burst:gh-g.hp,s:u.shade};
+  await cast(u,'open_rift',null,{x:1,y:1});return{two,thru,own,pulse,sh,spent0,echo,blink,n:rifts.length,first:rifts.some(q=>q.x===3&&q.y===5)}});
+ok('rifts pair, carry allies, pulse at both ends and give way to a third',r.two===2&&r.thru.x===6&&r.thru.y===2&&r.pulse.d>0&&r.n===2&&!r.first,r);
+ok('Umbra Charge: stabs, rift steps and blinks build it, finishers spend it; the snare and the blink burst reach further',r.own.s===1&&r.own.x===6&&r.pulse.s===0&&r.sh===1&&r.spent0===0&&r.echo>0&&r.blink.moved&&r.blink.burst>0&&r.blink.s===1,r);
+r=await run(async()=>{setup(['shadowmage'],['warrior']);const [u,f]=units;P(u,0,3);P(f,9,9);rifts.push({x:2,y:3,team:u.baseTeam,owner:u,turns:3},{x:2,y:7,team:u.baseTeam,owner:u,turns:3});const fp=aoeFootprint(u,LO.resolve(u,AB.void_lance),{x:6,y:3});return{a:fp.shares.get('1,3'),exit:fp.shares.get('4,7'),past:fp.shares.get('4,3')||0,burst:fp.shares.get('1,7')}});
+ok('Void Lance goes in one rift and out of the other, each bursting at half',r.a===1&&r.exit===1&&r.past===0&&r.burst===.5,r);
+await p.evaluate(()=>{setup(['shadowmage'],['warrior']);const [u,f]=units;P(u,3,3);P(f,8,8);turn(u);u.ab=u.ab.includes('open_rift')?u.ab:u.ab.concat('open_rift','rift_pulse');mode='open_rift';render()});
+await p.evaluate(()=>tap(4,3));await p.evaluate(()=>confirmAct());
+await p.evaluate(()=>{turn(units[0]);mode='rift_pulse';render()});await p.evaluate(()=>tap(5,3));const miss=await p.evaluate(()=>!preview);await p.evaluate(()=>tap(4,3));
+r=await p.evaluate(()=>({n:rifts.length,pv:!!preview}));
+ok('by tapping: Open Rift places a rift; Rift Pulse aims only at one',r.n===1&&miss&&r.pv,{r,miss});
+r=await run(async()=>{setup(['assassin','zen_archer'],['warrior','warrior']);const [u,z,f,g]=units;P(u,2,3);P(f,4,3);P(z,2,6);P(g,5,6);await cast(u,'shadowstep',f);const a=dist(u,f);await cast(z,'heavens_descent',g);return{a,ax:u.x,b:dist(z,g)}});
+ok('blinks and leaps with no hex limit still move the unit (Shadowstep, Heaven\u2019s Descent)',r.a===1&&r.ax!==2&&r.b===1,r);
+r=await run(()=>{const S=GAME_SAVE;const st={v:S.VERSION,inventory:{gold:0,items:{}},roster:[{id:'u1',name:'A',primary:'rogue',learned:{rogue:['backstab','poison','venom_coat'],ascetic:['serene_strike'],zen_archer:['wind_vault','stillness_shot'],assassin:['smoke_bomb','shadow_veil'],shadowmage:['rift_step','umbral_sweep']},jp:{},gear:{},passives:[]}],party:['u1']};
+  const u=S.repair(st).state.roster[0];return{jp:u.jp,l:u.learned.rogue}});
+ok('an old save gets the JP back for this batch’s removed skills',r.jp.rogue===210&&r.jp.ascetic===225&&r.jp.zen_archer===355&&r.jp.assassin===570&&r.jp.shadowmage===440&&r.l.join()==='backstab',r);
+await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
+await p.evaluate(()=>{const mk=id=>toBuild(id);Battle.start({playerBuilds:['monk','rogue','ascetic','zen_archer','assassin','shadowmage'].map(mk),enemyBuilds:['shadowmage','assassin','monk','zen_archer','ascetic','rogue'].map(mk),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
+await p.evaluate(()=>{GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRules.ai.moveStepMs=0;window.__t=setInterval(()=>{if(!over&&!busy&&active&&!isAI(active)){busy=true;(async()=>{try{for(let n=0;n<6&&!over&&active.hp>0;n++){busy=false;const more=await aiStep(active);busy=true;if(!more)break}}finally{busy=false}if(!over)endTurn()})()}},30)});
+await p.waitForTimeout(30000);
+r=await p.evaluate(()=>({turns:TURN,over,used:[...new Set(LOG.filter(e=>e.ab).map(e=>e.ab))]}));
+ok('an AI fight between the shadow kits runs without errors',r.turns>10&&!errs.length,{turns:r.turns,errs:errs.slice(0,3)});
+console.log('AI used: '+r.used.join(' '));
+await p.screenshot({path:'/tmp/b7/fight.png'});
 ok('no page errors',!errs.length,errs.slice(0,3));
 await b.close();console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)})();

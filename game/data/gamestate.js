@@ -187,7 +187,8 @@
       { const GONE = { archer: { shoot: 70, pin_shot: 105, longshot: 175, signal_arrow: 70 }, marksman: { overwatch: 105 }, tracker: { trap: 140, net_cast: 175, tripwire: 280 },
           cleric: { pray: 175 }, shaman: { plague: 105, totem: 140, ward_breaker: 175 },
       necro: { blight: 70 }, enchanter: { lethargy: 70, psychic_lash: 175, confusion: 210, mirror_ward: 70 },
-      warrior: { bash: 105, taunt: 140, riposte: 175, war_cry: 280 }, berserker: { throw_caution: 210 }, sentinel: { vigilant: 175, aegis_pulse: 105 } };
+      warrior: { bash: 105, taunt: 140, riposte: 175, war_cry: 280 }, berserker: { throw_caution: 210 }, sentinel: { vigilant: 175, aegis_pulse: 105 },
+      rogue: { poison: 105, venom_coat: 105 }, ascetic: { serene_strike: 225 }, zen_archer: { wind_vault: 90, stillness_shot: 265 }, assassin: { smoke_bomb: 220, shadow_veil: 350 }, shadowmage: { rift_step: 90, umbral_sweep: 350 } };
         for (const c in GONE) if (Array.isArray(lr0[c])) { const back = Array.from(new Set(lr0[c])).reduce((n, a) => n + (GONE[c][a] || 0), 0); if (back) { u.jp[c] = (u.jp[c] || 0) + back; fixes.push(u.name + ': ' + back + ' ' + D.classes[c].name + ' JP returned (the class was reworked)'); } } }
       for (const c of Object.keys(lr0)) if (D.classes[c] && D.classes[c].selectable !== false && Array.isArray(lr0[c])) u.learned[c] = Array.from(new Set(lr0[c].filter(a => D.classes[c].ab.includes(a))));
       u.passivesKnown = Array.from(new Set([...(Array.isArray(u.passivesKnown) ? u.passivesKnown : []), ...u.passives].filter(p => D.passives[p])));

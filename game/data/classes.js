@@ -84,7 +84,7 @@ window.GAME_DATA.classes = {
     equip: { weapons: ['sword', 'mace', 'wand'], offhand: ['shield', 'relic'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'iron_sword', OffHand: 'round_shield', Head: 'plate_helm', Body: 'plate_armor' },
     selectable: true,
-    signature: 'Arcane-divine ward-bearer: projects barriers over the whole party and turns a well-shielded team into a radiant verdict.'
+    signature: 'Retaliatory protector: wards that burst on the foes around an ally when they are struck, and Ward Burst to spring them all.'
   },
   bulwark: {
     name: 'Bulwark', command: 'Bastion', g: 'Bu', role: 'tank', tier: 2, requires: ['squire', 'acolyte'],
@@ -101,23 +101,23 @@ window.GAME_DATA.classes = {
   rogue: {
     name: 'Rogue', command: 'Subtlety', g: 'Ro', role: 'melee', tier: 2, requires: ['scout', 'apprentice'],
     hp: 28, pa: 9, ma: 2, spd: 11, mv: 4, jump: 2, guard: 1,
-    ab: ['jab', 'backstab', 'poison', 'vanish', 'slip', 'fan_knives', 'venom_coat', 'cheap_shot'],
+    ab: ['backstab', 'slip', 'poison_coat', 'cheap_shot', 'vanish', 'fan_knives', 'sapping_coat', 'dazing_coat'],
     arch: 'martial',
     equip: { weapons: ['dagger', 'handxbow'], offhand: ['shield'], armor: ['medium', 'light'] },
     gear: { MainHand: 'steel_dagger', OffHand: 'buckler', Head: 'chain_coif', Body: 'chain_hauberk' },
     selectable: true,
-    signature: 'Stealth assassin: slips out of sight after a dash, then ambushes flanked targets with lingering venom.'
+    signature: 'Stealth trickster: slips out of sight, coats the blade in poison or worse, and strikes from behind.'
   },
   monk: {
     name: 'Monk', command: 'Martial', g: 'Mo', role: 'melee', tier: 2, requires: ['scout', 'acolyte'],
     hp: 39, pa: 12, ma: 5, spd: 10, mv: 4, jump: 2, guard: 1,
-    ab: ['palm', 'force_palm', 'chi_wave', 'chakra', 'flurry', 'wind_step', 'whirlwind_kick', 'tiger_pounce'],
+    ab: ['palm', 'wind_step', 'chakra', 'tiger_pounce', 'chi_wave', 'force_palm', 'flurry', 'whirlwind_kick'],
     arch: 'martial',
     equip: { weapons: ['fist'], only: ['fist'], offhand: [], armor: ['medium', 'light'] },
     gear: { MainHand: 'wraps', Head: 'chain_coif', Body: 'chain_hauberk' },
     innate: ['martial_arts'],
     selectable: true,
-    signature: 'Retaliatory protector: wards that burst on the foes around an ally when they are struck, and Ward Burst to spring them all.'
+    signature: 'Martial artist who builds Flow with varied openers, then spends it all in a finisher.'
   },
   berserker: {
     name: 'Berserker', command: 'Frenzy', g: 'Be', role: 'melee', tier: 2, requires: ['squire', 'scout'], painK: 0.08, innateRage: 1,   // Pain Is Power: each debuff on himself adds 8% of Physical as damage. Innate Rage: every hit taken adds a stack
@@ -250,12 +250,12 @@ window.GAME_DATA.classes = {
   shadowmage: {
     name: 'Shadowmage', command: 'Umbra', g: 'Sm', role: 'melee', tier: 3, requires: ['rogue', 'wizard'],
     hp: 32, pa: 8, ma: 7, spd: 10, mv: 4, jump: 2, guard: 1,
-    ab: ['arcane_shiv', 'rift_step', 'blink_strike', 'umbral_ambush', 'rift_pulse', 'void_lance', 'phase_cloak', 'umbral_sweep'],
+    ab: ['arcane_shiv', 'open_rift', 'blink_strike', 'phase_cloak', 'umbral_ambush', 'rift_pulse', 'umbral_snare', 'void_lance'],
     arch: 'hybrid',
     equip: { weapons: ['dagger', 'sword', 'wand'], offhand: ['book'], armor: ['medium', 'light'] },
     gear: { MainHand: 'steel_dagger', OffHand: 'spellbook', Head: 'silk_hood', Body: 'chain_hauberk' },
     selectable: true,
-    signature: 'Arcane nightblade building Charge with stabs and dashes, then spending it all in one strike.'
+    signature: 'Shadow nightblade who links rifts across the field and spends built-up Charge in dark bursts.'
   },
   warlord: {
     name: 'Warlord', command: 'Banner', g: 'Wl', role: 'tank', tier: 3, requires: ['sentinel', 'bard'],
@@ -270,12 +270,12 @@ window.GAME_DATA.classes = {
   assassin: {
     name: 'Assassin', command: 'Lethality', g: 'As', role: 'melee', tier: 3, requires: ['rogue', 'archer'],
     hp: 29, pa: 9, ma: 2, spd: 11, mv: 4, jump: 2, guard: 1,
-    ab: ['hidden_blade', 'shadowstep', 'eviscerate', 'garrote', 'smoke_bomb', 'headshot', 'shadow_veil', 'throwing_knives'],
+    ab: ['hidden_blade', 'sign_contract', 'shadowstep', 'eviscerate', 'throwing_knives', 'garrote', 'headshot', 'coup_de_grace'],
     arch: 'martial',
     equip: { weapons: ['dagger', 'sword', 'katana', 'handxbow', 'javelin'], offhand: [], armor: ['medium', 'light'] },
     gear: { MainHand: 'steel_dagger', Head: 'chain_coif', Body: 'chain_hauberk' },
     selectable: true,
-    signature: 'Stealth executioner: Shadowsteps behind poisoned targets, garrotes flanked foes, and snipes from Vanish.'
+    signature: 'Contract killer: marks one foe, hunts it from stealth and finishes the wounded.'
   },
   songweaver: {
     name: 'Songweaver', command: 'Symphony', g: 'So', role: 'support', tier: 3, requires: ['bard', 'enchanter'],
@@ -342,12 +342,12 @@ window.GAME_DATA.classes = {
   zen_archer: {
     name: 'Zen Archer', command: 'Zenith', g: 'Za', role: 'ranged', tier: 3, requires: ['monk', 'archer'],
     hp: 28, pa: 7, ma: 5, spd: 11, mv: 4, jump: 2, guard: 1,
-    ab: ['lofty_focus', 'wind_vault', 'gale_shot', 'flying_kick', 'heavens_descent', 'stillness_shot', 'skyward_leap', 'cloud_step_shot'],
+    ab: ['lofty_focus', 'skyward_leap', 'gale_shot', 'flying_kick', 'gale_sweep', 'heavens_descent', 'cloud_step_shot', 'featherfall'],
     arch: 'martial',
     equip: { weapons: ['bow', 'spear', 'fist', 'staff'], offhand: [], armor: ['light', 'medium'] },
     gear: { MainHand: 'longbow', Head: 'chain_coif', Body: 'chain_hauberk' },
     selectable: true,
-    signature: 'Acrobatic cliff-runner rewarded for height: climbs where others cannot, kicks foes off ledges, and drops from above.'
+    signature: 'Acrobat of the high ground: leaps anywhere, hits harder from above, and throws foes back with wind and heel.'
   },
   ranger: {
     name: 'Ranger', command: 'Wilds', g: 'Rn', role: 'ranged', tier: 3, requires: ['tracker', 'druid'],
@@ -374,12 +374,12 @@ window.GAME_DATA.classes = {
   ascetic: {
     name: 'Ascetic', command: 'Spirit', g: 'Ae', role: 'support', tier: 3, requires: ['monk', 'cleric'],
     hp: 49, pa: 10, ma: 9, spd: 10, mv: 4, jump: 2, guard: 1,
-    ab: ['soul_palm', 'spirit_swap', 'spirit_tithe', 'spirit_veil', 'transference', 'dragon_palm', 'serene_strike', 'spirit_ward'],
+    ab: ['soul_palm', 'spirit_link', 'spirit_swap', 'spirit_tithe', 'spirit_veil', 'transference', 'dragon_palm', 'spirit_ward'],
     arch: 'hybrid',
     equip: { weapons: ['fist'], only: ['fist'], offhand: ['relic'], armor: ['light', 'medium'] },
     gear: { MainHand: 'wraps', OffHand: 'warding_totem', Head: 'silk_hood', Body: 'mystic_robe' },
     selectable: true,
-    signature: 'Spirit monk who swaps, hides and mends allies through palm strikes rather than healing spells.'
+    signature: 'Spirit monk who links to one ally, mending and shielding it through palm strikes.'
   },
   inquisitor: {
     name: 'Inquisitor', command: 'Penance', g: 'Iq', role: 'healer', tier: 3, requires: ['shaman', 'necro'],
