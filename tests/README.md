@@ -77,6 +77,8 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tscene_arena the Sandring's scenes in the page: the gate talk, the Pit walk-out, a stubbed win, Bram's handover then the results, no scenes on a rematch, the final against the House Champion and the crowning, portrait and landscape | browser | pass |
 | talerts_ui war news on screen: pop-ups, a long journey halting, Fighting now, the help on ordering attacks, the order card at a hall | browser | pass |
 | twarend a war that ends: off by default; once on, no peace or new alliances, the numbers and their ramp, a lost capital, saves, and ten games that all unite by war | node | pass (about two minutes) |
+| tpeace the peace chain (phase 2): starting it, the Lords' and Syndicate's steps, fights and retries, swearing, a war ending, the held peace, shortcuts, safe-conduct, canvassing, closing, saves | node | pass |
+| tpeace_ui the same on screen: Agathe, a seat's scene with its stakes lines, a fight from a scene, the journal | browser | pass |
 | tassault attacking a bordering place with your own party: rank, borders, starting a war, siege stages, losing, giving up, claiming unclaimed ground | node | pass |
 | tassault_ui the same on screen: the card, the war warning, the briefing, pressing on | browser | pass |
 | tload | browser | pass |
