@@ -150,6 +150,11 @@
     const fixes = [], st = clone(state), D = G();
     st.inventory = isObj(st.inventory) ? st.inventory : { gold: 0, items: {} };
     st.inventory.gold = int(st.inventory.gold, 0, 1e9); st.inventory.items = isObj(st.inventory.items) ? st.inventory.items : {};
+    { // the Swift Charm has one grade now: owned higher grades become it
+      const old = /^t\d_swift_charm$/, items = st.inventory.items;
+      for (const k of Object.keys(items)) if (old.test(k)) { items.swift_charm = (int(items.swift_charm, 0, 9999) || 0) + (int(items[k], 0, 9999) || 0); delete items[k]; }
+      for (const u of Array.isArray(st.roster) ? st.roster : []) if (u && u.gear && old.test(u.gear.Accessory)) u.gear.Accessory = 'swift_charm';
+    }
     for (const k of Object.keys(st.inventory.items)) { const n = int(st.inventory.items[k], 0, 9999); if (!n || (D.gear && !D.gear[k])) { if (n) fixes.push('Removed unknown item ' + k); delete st.inventory.items[k]; } else st.inventory.items[k] = n; }
     st.roster = Array.isArray(st.roster) ? st.roster : [];
     const seen = new Set();
