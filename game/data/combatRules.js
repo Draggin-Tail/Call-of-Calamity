@@ -48,6 +48,11 @@ window.GAME_DATA.combatRules = {
   },                                              // e.g. Vanish cd:3
   summons: { maxPerOwner: 1, placement: 'adjacent', maxHeightStep: 1, initialMeter: 40, replaceOnRecast: true },
 
+  // Gravity Well (Wizard): the well stays on the ground, pulls the foes inside at the end of every unit's turn, and its caster's other spells hit them harder.
+  gravityWell: { turns: 2, pull: 1, bonus: 0.2 },
+  // Necromancer: the dead leave corpses (summons and totems do not). rounds = how long one lasts; reach = how far a corpse can be used; minions = how many the raises can keep (a Bone Golem counts as 2).
+  corpses: { max: 6, rounds: 4, reach: 3, minions: 2 },
+
   // Levels (campaign only; the simulator and skirmish default to level 1). A class's Physical, Magic and HP (with passive, race and creature bonuses)
   // are multiplied by 1 + (level - 1) / factorSpan: x1 at level 1, x4.5 at level 50 (design/pa_ma_redesign.md, Phase 2). Gear is added on top and grows
   // by its own tier. Mana pools grow by 1 + (level - 1) / manaSpan: x2 at level 50. Speed does not grow.
@@ -211,7 +216,14 @@ window.GAME_DATA.combatRules = {
     spores:    { negative: true, label: 'Spores', resElement: 'nature', resPerStack: -10, stackable: 4, decrement: 'ownTurnEnd', desc: 'Spores: -10% Nature Resist per stack (up to 4).' },
     unraveled: { negative: true, label: 'Unraveled', resElement: 'arcane', resPerStack: -10, stackable: 4, decrement: 'ownTurnEnd', desc: 'Unraveled: -10% Arcane Resist per stack (up to 4).' },
     exposed:   { negative: true, label: 'Exposed', armorBonus: -10, stackable: 4, decrement: 'ownTurnEnd', desc: 'Exposed: -10% armor per stack (up to 4). Sunder stacks it.' },
-    chill:     { negative: true, label: 'Chill', speedDelta: -2, stackable: 3, atStacks: { 3: { pin: 1 } }, decrement: 'ownTurnEnd', desc: 'Chill: -2 Speed per stack (up to 3). At 3 stacks the target is also pinned for a turn.' },
+    chill:     { negative: true, label: 'Chill', speedDelta: -2, stackable: 3, resetAt: 3, atStacks: { 3: { freeze: 1 } }, decrement: 'ownTurnEnd', desc: 'Chill: -2 Speed per stack (up to 3). The third stack Freezes the target and spends the Chill.' },
+    freeze:    { negative: true, label: 'Frozen', skipsTurn: true, clearsOnApply: ['cast', 'charge'], decrement: 'ownTurnEnd', desc: 'Frozen: loses its next turn; any cast in progress and banked Charge are lost.' },
+    static:    { negative: true, label: 'Static', stackable: 3, resetAt: 3, discharge: { k: 1.5, element: 'electric' }, decrement: 'ownTurnEnd', desc: 'Static: stacks up to 3. The third discharges a lightning burst of 150% of the attacker\'s higher stat and spends the stacks.' },
+    madness:   { negative: true, label: 'Madness', spellBacklash: 1, decrement: 'ownTurnEnd', desc: 'Madness: each spell hurts its caster by the mana spent, times their level factor.' },
+    // Enchanter: one enchantment on a weapon at a time. Each weapon hit adds k x the Enchanter's Magic (as cast) of the element, then the rider.
+    flame_enchant: { label: 'Flame Enchant', enchant: { element: 'fire', k: 0.2, burn: { turns: 2, k: 0.25 }, fx: { scorched: 2 } }, decrement: 'ownTurnEnd', desc: 'Flame Enchant: weapon hits add fire damage, Burn and a Scorched stack.' },
+    frost_enchant: { label: 'Frost Enchant', enchant: { element: 'cold', k: 0.2, fx: { chill: 2 } }, decrement: 'ownTurnEnd', desc: 'Frost Enchant: weapon hits add cold damage and a Chill stack (the third Freezes).' },
+    storm_enchant: { label: 'Storm Enchant', enchant: { element: 'electric', k: 0.2, fx: { static: 3 } }, decrement: 'ownTurnEnd', desc: 'Storm Enchant: weapon hits add electric damage and a Static stack (the third discharges for 150% of the Enchanter\'s Magic).' },
     reckless:  { label: 'Reckless', selfDebuff: true, damageDealtMultiplier: 1.4, damageTakenMultiplier: 1.3, decrement: 'ownTurnEnd', desc: 'Reckless: deals 40% more damage, takes 30% more.' },
     winded:    { negative: true, label: 'Winded', moveDelta: -1, decrement: 'ownTurnEnd', desc: 'Winded: -1 Move range.' },
     dazed:     { negative: true, label: 'Dazed', rangeDelta: -1, decrement: 'ownTurnEnd', desc: 'Dazed: ranged skills and spells lose 1 range.' },
@@ -328,7 +340,7 @@ window.GAME_DATA.combatRules = {
     },
     tags: ['melee', 'ranged', 'damage', 'heal', 'buff', 'debuff', 'self', 'dash', 'summon', 'pet', 'spirit', 'area', 'physical', 'spell',
            'magic', 'weapon',
-           'fire', 'cold', 'electric', 'arcane', 'holy', 'nature', 'dark', 'song', 'poison', 'bleed', 'stagger', 'pierce', 'drain']
+           'fire', 'cold', 'electric', 'arcane', 'holy', 'nature', 'dark', 'song', 'poison', 'bleed', 'stagger', 'pierce', 'drain', 'line', 'terrain', 'control', 'metamagic', 'mana', 'enchant', 'equip']
   },
 
   ai: {                                    // (engine) aiStep / ai

@@ -80,20 +80,10 @@ window.FX_INCANT = {
     'The ground here wants you. Let it have you.'
   ],
   // shadow
-  blight: [
-    'Sour the soil. Rot the root. Foul the well.',
-    'Spoil it all. Let nothing grow here again.',
-    'Black water, black leaf. Drink deep.'
-  ],
   skel: [
     'Get up. Your bones still owe a fight.',
     'Rise, old soldier. One more march.',
     'The grave can wait. Stand.'
-  ],
-  raise_golem: [
-    'Bone on bone, piled high. Stand and guard.',
-    'Many dead, one body. Rise and hold.',
-    'Build a wall of the fallen. Make it walk.'
   ],
   raise_archer: [
     'Up, archer. Your hands still know the string.',
@@ -120,11 +110,6 @@ window.FX_INCANT = {
     'Stop. Your next breath can wait.',
     'Freeze in the moment. Stay there.',
     'Your body forgets how to move. Hold.'
-  ],
-  confusion: [
-    'Which way is home? Which hand is yours?',
-    'Forget your friends. Forget your feet.',
-    'Every face is a stranger now.'
   ],
   // song
   dirge: [

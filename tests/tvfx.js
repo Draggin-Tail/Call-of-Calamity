@@ -245,7 +245,7 @@ const { chromium } = require('playwright');
       const u = mk('wizard', 'P', 2, 6), t = mk('squire', 'E', 4, 3), t2 = mk('squire', 'E', 5, 3), a = mk('cleric', 'P', 3, 6);
       units.push(u, t, t2, a); units.forEach(x => x.hp = x.max = 999); active = u; busy = true; render(); });
     await p.waitForTimeout(600);
-    for (const [id, ms] of [['fire', 330], ['bolt', 420], ['blast', 400], ['meteor', 380], ['heal', 700], ['blight', 300], ['holy_nova', 200], ['curse', 620]]) {
+    for (const [id, ms] of [['fire', 330], ['bolt', 420], ['blast', 400], ['meteor', 380], ['heal', 700], ['corpse_burst', 300], ['holy_nova', 200], ['curse', 620]]) {
       await p.evaluate(id => { FX.clear(); const A = AB[id], u = units[0], t = units[1], a = units[3]; const tg = A.k === 'heal' ? a : t;
         FX.cast(u, id, A, tg, A.self ? { x: u.x, y: u.y } : { x: tg.x, y: tg.y }); }, id);
       await p.waitForTimeout(ms); await p.screenshot({ path: `${process.env.SHOTS}/${id}.png` });

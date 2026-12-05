@@ -62,11 +62,11 @@ window.GAME_TERRAIN = (function () {
     function pullSteps(t, from, hexes, jump, blocked, dist) {
       const px = (x, y) => [x + (y & 1 ? .5 : 0), y * .8660254], f0 = px(from.x, from.y), key = (x, y) => x + ',' + y;
       const start = key(t.x, t.y), best = new Map([[start, { c: 0, x: t.x, y: t.y, prev: null, drop: 0, d: dist(t, from) }]]), open = [start], done = new Set();
-      if (best.get(start).d <= 1) return [];
+      const near = from.into ? 0 : 1; if (best.get(start).d <= near) return [];   // into: a well's centre hex is itself a destination
       while (open.length) {
         open.sort((a, b) => best.get(a).c - best.get(b).c); const k = open.shift(); if (done.has(k)) continue; done.add(k);
         const n0 = best.get(k), a0 = px(n0.x, n0.y), vx = f0[0] - a0[0], vy = f0[1] - a0[1], vl = Math.hypot(vx, vy) || 1;
-        if (n0.d <= 1) continue;
+        if (n0.d <= near) continue;
         const cand = [];
         for (const [a, b] of nb6(n0.x, n0.y)) if (inb(a, b) && !gapAt(key(a, b))) cand.push({ x: a, y: b, n: 1, rise: cliff(n0.x, n0.y, a, b) });
         for (const l of leaps(n0.x, n0.y, 3)) cand.push({ x: l.x, y: l.y, n: l.n, rise: free(ht(l.x, l.y) - ht(n0.x, n0.y)) });
@@ -74,7 +74,7 @@ window.GAME_TERRAIN = (function () {
         cand.sort((p, q) => sc(q) - sc(p)); // straighter first, so it wins ties
         for (const q of cand) {
           const k2 = key(q.x, q.y), c = n0.c + q.n, d = dist({ x: q.x, y: q.y }, from);
-          if (blocked(q.x, q.y) || q.rise > jump || d > n0.d || d < 1) continue;
+          if (blocked(q.x, q.y) || q.rise > jump || d > n0.d || d < near) continue;
           const o = best.get(k2); if (o && o.c <= c) continue;
           best.set(k2, { c, x: q.x, y: q.y, prev: k, drop: Math.max(0, -q.rise), d }); open.push(k2);
         }
