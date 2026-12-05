@@ -25,7 +25,7 @@ const shot = (p, n) => process.env.SHOTS ? p.screenshot({ path: process.env.SHOT
   };
   let t = await open('peace_start', 'Tell me who');
   ok(/Tell me who/.test(t) && /Mother Agathe/i.test(t), 'Agathe asks', t.slice(0, 400)); await shot(p, '1_agathe');
-  ok(/Each will want something/.test(t), 'with a stakes line');
+  ok(/Every seat will want something/.test(t), 'with a stakes line');
   await press('Tell me who'); await p.waitForTimeout(700);
   ok(await p.evaluate(() => GAME_CAMPAIGN.peaceOpen(GAME_SHELL.state())), 'the chain begins');
   t = await open('peace_lords_1', 'Promise them an escort'); ok(/Shame them/.test(t) && /Marshal/i.test(t), 'Voss shows the empty chairs', t.slice(0, 400)); await shot(p, '2_voss');
@@ -40,6 +40,21 @@ const shot = (p, n) => process.env.SHOTS ? p.screenshot({ path: process.env.SHOT
   await p.evaluate(() => { const st = GAME_SHELL.state(); if (st.world.moves) st.world.moves.pending = null; GAME_SHELL.openJournal('leads'); });
   await p.waitForTimeout(700);
   t = await p.evaluate(() => document.querySelector('#sh-col').innerText.replace(/\n+/g, ' | ')); ok(/The peace: The Lords/i.test(t), 'the journal lists the seats', t.slice(0, 900)); await shot(p, '5_journal');
+  // ---- phase 3: a new seat, a clash, the spoiler, the bell ----
+  await p.evaluate(() => { const C = GAME_CAMPAIGN, st = GAME_SHELL.state(); st.world.flags.pc_y1 = 'quiet'; st.world.day = 5; });
+  t = await open('peace_synod_2', 'Give her one night'); ok(/Warden Vell/i.test(t) && /Take the book now/.test(t), 'Vell in the hedge-mage\'s kitchen', t.slice(0, 400)); await shot(p, '6_vell');
+  await p.evaluate(() => { const C = GAME_CAMPAIGN, st = GAME_SHELL.state(); st.world.moves.pending = null; GAME_STORY_SCREENS.close(); C.peaceSwear(st, 'syndicate', 'price'); ['pc_h1', 'pc_h2c', 'pc_h2s', 'pc_h3'].forEach(k => st.world.flags[k] = 'x'); });
+  t = await open('peace_clash_debts_hearthwatch', 'Look for a third way'); ok(/Keep faith with the Syndicate/.test(t) && /They will remember/.test(t), 'the clash and its stakes', t.slice(0, 500)); await shot(p, '7_clash');
+  await press('Look for a third way'); await p.waitForTimeout(500);
+  await p.evaluate(() => { const C = GAME_CAMPAIGN, st = GAME_SHELL.state(); st.world.moves.pending = null; GAME_STORY_SCREENS.close(); st.world.peace.clash.debts.how = 'third'; C.peaceSwear(st, 'lords', 'price'); });
+  const sp = await p.evaluate(() => { const s = GAME_SHELL.state().world.peace.spoil, o = { crown: 'calloway', syndicate: 'brask', synod: 'hesketh', broken_banner: 'greaves' }[s.f]; return { id: 'peace_spoil_' + o + '_' + s.victim + '_' + s.n, o }; });
+  t = await open(sp.id, 'Take them, and the proof'); ok(new RegExp(sp.o, 'i').test(t) && /there is war/.test(t), 'the spoiler stands there', t.slice(0, 500)); await shot(p, '8_spoiler');
+  await p.evaluate(() => { const C = GAME_CAMPAIGN, st = GAME_SHELL.state(); st.world.moves.pending = null; GAME_STORY_SCREENS.close(); st.world.peace.spoil.stage = 'done'; C.peaceSwear(st, 'synod', 'price'); C.peaceSwear(st, 'hearthwatch', 'price'); const r = C.relState(st); r.wars = {}; r.pending = null; GAME_SHELL.openJournal('leads'); });
+  await p.waitForTimeout(500); t = await p.evaluate(() => document.querySelector('#sh-col').innerText.replace(/\n+/g, ' | ')); ok(/The peace: the bell/i.test(t), 'the journal points to the bell', t.slice(0, 700)); await shot(p, '9_leads');
+  t = await open('peace_bell', 'Ring the bell'); ok(/Mother Agathe/i.test(t), 'Agathe under the bell', t.slice(0, 400)); await shot(p, '10_bell');
+  await press('Ring the bell'); await p.waitForTimeout(700);
+  ok(await p.evaluate(() => GAME_CAMPAIGN.moot(GAME_SHELL.state()).by === 'peace'), 'the Moot is called');
+  await p.evaluate(() => { GAME_STORY_SCREENS.close(); GAME_SHELL.openJournal('moot'); }); await p.waitForTimeout(600); await shot(p, '11_moot');
   ok(!errs.length, 'no page errors', errs.join(' | '));
   console.log(fails ? fails + ' FAILED' : 'ALL PASS'); await b.close(); process.exit(fails ? 1 : 0);
 })();

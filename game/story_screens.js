@@ -40,7 +40,7 @@
     const fname = f => (D.factions[f] ? D.factions[f].name : f === 'player' ? 'You' : f);
     const node = id => (C.NODES[id] ? C.NODES[id].name : id);
     const cname = id => (D.classes && D.classes[id] ? D.classes[id].name : id);
-    const WHO = { voss: 'Lord Marshal Voss', crane: 'Factor Crane', ilvane: 'Archon Ilvane', agathe: 'Mother Agathe', old_standard: 'Captain Old Standard', osric: 'Lord Osric', corisande: 'Lady Corisande', thorne: 'Inquisitor-Captain Thorne', harrow: 'Steward Harrow', wil: 'Wil Fenn', brielle: 'Brielle Hale', hask: 'Hask', dov: 'Dov Quill', council: 'The council' };
+    const WHO = { voss: 'Lord Marshal Voss', crane: 'Factor Crane', ilvane: 'Archon Ilvane', agathe: 'Mother Agathe', old_standard: 'Captain Old Standard', osric: 'Lord Osric', corisande: 'Lady Corisande', thorne: 'Inquisitor-Captain Thorne', harrow: 'Steward Harrow', wil: 'Wil Fenn', brielle: 'Brielle Hale', hask: 'Hask', dov: 'Dov Quill', vell: 'Warden Vell', rook: 'Sergeant Rook', teodor: 'Brother Teodor', calloway: 'Lady Idony Calloway', brask: 'Factor Lucan Brask', hesketh: 'Examiner Hesketh', greaves: 'Captain Corvin Greaves', council: 'The council' };
     const who = id => WHO[id] || (id ? String(id).replace(/_/g, ' ').replace(/(^| )./g, c => c.toUpperCase()) : '');
     // the speaker's name, with their portrait when they are a named NPC
     const whoEl = t => { const src = window.PORT && PORT.npcSrc ? PORT.npcSrc(t) : ''; return h('div', { class: 'who' + (src ? ' wp' : '') }, src ? h('img', { src, alt: '' }) : null, h('span', { text: t })); };

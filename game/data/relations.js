@@ -58,7 +58,7 @@
     const setRival = (st, a, b, v) => { st.factions.rivalryOverrides = st.factions.rivalryOverrides || {}; st.factions.rivalryOverrides[pk(a, b)] = v; };
     // Major news also waits in a queue (r.alerts) until the player has seen it on screen; it halts a long journey (shell.js).
     // opts: at (the place it is about), quiet (the player did it or just saw it, so only the roads carry it).
-    const MAJOR = ['war', 'peace', 'ally', 'attack', 'defect', 'fallen', 'union', 'summons', 'orders'];
+    const MAJOR = ['war', 'peace', 'ally', 'attack', 'defect', 'fallen', 'union', 'summons', 'orders', 'accord'];
     const news = C.relNews = (st, text, kind, opts) => {
       const r = RS(st), n = { day: day(st), text, kind: kind || 'news' }; r.news.push(n); if (r.news.length > R.news) r.news = r.news.slice(-R.news);
       if (!MAJOR.includes(n.kind) || (opts && opts.quiet)) return;

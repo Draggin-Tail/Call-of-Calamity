@@ -1006,7 +1006,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   // ---------- major news (data/relations.js queues it): shown as it happens ----------
   const alertsNow = () => (C.alerts ? C.alerts(ST).slice() : []);
   const seen = list => { if (list.length) C.clearAlerts(ST, list); };
-  const ALERT_HEAD = { war: 'War', peace: 'Peace', ally: 'Alliance', attack: 'The war', defect: 'A place changes hands', fallen: 'A fall', union: 'The realm', summons: 'Your council', orders: 'Your new command' };
+  const ALERT_HEAD = { war: 'War', peace: 'Peace', ally: 'Alliance', attack: 'The war', defect: 'A place changes hands', fallen: 'A fall', union: 'The realm', summons: 'Your council', orders: 'Your new command', accord: 'The peace' };
   const placeKnown = id => !!(id && C.NODES[id] && C.isDiscovered(ST, id));
   // how far off a place is, and what you can still do about an attack on it
   function warHint(id) {
