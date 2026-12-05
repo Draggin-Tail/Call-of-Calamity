@@ -6,6 +6,7 @@
 // The casters: Freeze and Static, the Gravity Well, enchantments, Madness, corpses and minions, and an AI fight.
 // The front line: Warrior stances, Berserker Rage, Sentinel wards, and an AI fight.
 // Monk Flow, Rogue coatings, Spirit Link, Vantage and Featherfall, contracts, Shadowmage rifts and Charge, and an AI fight.
+// Knights and casters: Judged, Crimson Debt, Rupture, Storm Charge, the Rod and Storm, songs, and an AI fight.
 // Drives the real battle engine in the page. Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tkits.js | grep -v ^PASS
 const {chromium}=require('playwright');
 let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===undefined?'':'  ['+JSON.stringify(info)+']'));if(!c)fails++};
@@ -394,5 +395,61 @@ r=await p.evaluate(()=>({turns:TURN,over,used:[...new Set(LOG.filter(e=>e.ab).ma
 ok('an AI fight between the shadow kits runs without errors',r.turns>10&&!errs.length,{turns:r.turns,errs:errs.slice(0,3)});
 console.log('AI used: '+r.used.join(' '));
 await p.screenshot({path:'/tmp/b7/fight.png'});
+// ---- Knights and casters: Paladin, Inquisitor, Shadowknight, Blood Knight, Stormcaller, Songweaver ----
+await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
+await p.evaluate(()=>{window.ai=async()=>{};window.CR=GAME_DATA.combatRules;
+  window.setup=(mine,theirs)=>{Battle.start({playerBuilds:mine.map(toBuild),enemyBuilds:theirs.map(toBuild),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true});
+    HT.forEach(r=>r.fill(0));ROCKS.length=0;if(VOID.clear)VOID.clear();else VOID.length=0;if(SLOPE.clear)SLOPE.clear();HZ=null;
+    units.forEach((u,i)=>{u.x=i;u.y=u.team==='P'?0:H-1;u.hp=u.max=500;u.mana=u.manaMax=99;u.crit=null})};
+  window.P=(u,x,y)=>{u.x=x;u.y=y};
+  window.turn=u=>{active=u;spent=0;bonus=20;u.cd={};u.team=u.baseTeam};
+  window.cast=async(u,a,t,aim)=>{turn(u);const r=act(u,a,t,aim);if(r&&r.then)await r;if(u.cast){resolveCast(u)}};
+  Math.random=()=>0.5;
+});
+r=await run(async()=>{setup(['paladin'],['warrior','warrior','warrior']);const [pl,f1,f2,f3]=units;P(pl,3,3);P(f1,4,3);P(f2,6,3);P(f3,8,6);
+  await cast(pl,'holy_strike',f1);const j1=f1.st.judged,ma=f1.judgeMa,flat=LO.flatTaken(f1);applyFx(f1,{vanish:2});const van=f1.st.vanish;
+  await cast(pl,'condemn',f2);const c={j:f2.st.judged,k:LO.stacks(f2,'condemn')};const h3=f3.hp;await cast(pl,'judgement_day',null,{x:pl.x,y:pl.y});
+  return{j1,ma,pma:pl.ma,flat,van,c,after:[LO.stacks(f2,'condemn'),f2.st.exalted,f1.st.exalted,f3.st.exalted||0,h3-f3.hp,f1.st.judged>0]}});
+ok('Holy Strike judges; Judged damage follows the judge\'s Magic and blocks Vanish',r.j1===1&&r.ma===r.pma&&r.flat===Math.max(1,Math.round(.15*r.pma))&&!r.van,r);
+ok('Judge marks and Condemns; Judgement Day hits only the Judged and keeps the marks',r.c.j===3&&r.c.k===1&&r.after[0]===2&&r.after[1]>0&&r.after[2]>0&&r.after[3]===0&&r.after[4]===0&&r.after[5],r);
+r=await run(async()=>{setup(['paladin'],['warrior','warrior']);const [pl,f1,f2]=units;P(pl,3,3);P(f1,4,3);P(f2,2,3);f2.st.judged=2;await cast(pl,'consecrate',null,{x:3,y:3});
+  const g=holyGround.length,pin=[f1.st.pin||0,f2.st.pin];f1.st.judged=0;const h=f1.hp;turn(f1);fieldTurn(f1);return{g,pin,burn:h-f1.hp,j:f1.st.judged}});
+ok('Consecrate pins the Judged and leaves ground that burns and Judges at turn start',r.g===6&&!r.pin[0]&&r.pin[1]>0&&r.burn>0&&r.j===2,r);
+r=await run(async()=>{setup(['inquisitor'],['warrior']);const [iq,f]=units;P(iq,3,3);P(f,5,3);await cast(iq,'scourge',f);const a=[LO.stacks(f,'exposed'),f.st.dizzy];await cast(iq,'heretics_brand',f);const b=LO.stacks(f,'condemn');await cast(iq,'brand_penance',f);return{a,b,c:LO.stacks(f,'unraveled'),m:f.st.marked}});
+ok('Inquisitor lays two stacks at once',r.a[0]===2&&r.a[1]>0&&r.b===2&&r.c===2&&r.m>0,r);
+r=await run(async()=>{setup(['shadowknight'],['warrior']);const [sk,f]=units;P(sk,3,3);P(f,4,3);await cast(sk,'clinging_dark',f);sk.hp=100;const h=f.hp;await cast(sk,'harm_touch',f);return{lost:h-f.hp,healed:sk.hp-100,p:f.st.poison}});
+ok('Rupture bursts the poison and heals the Shadowknight',r.healed>0&&!r.p&&r.lost>20,r);
+r=await run(async()=>{setup(['blood_knight','warrior'],['warrior','warrior']);const [bk,al,f1,f2]=units;P(bk,3,3);P(al,1,5);P(f1,4,3);P(f2,5,3);
+  await cast(bk,'crimson_aegis',bk);const d0=bk.debt;await cast(bk,'sanguine_lance',null,{x:4,y:3});const line=[f1.st.bleed&&1,f2.st.bleed&&1],d1=bk.debt;
+  const hp=bk.hp,take=LO.debtInterest(bk);const blocked=(bk.debt=0,blockReason(bk,'reckoning'));bk.debt=40;const h=f1.hp;await cast(bk,'reckoning',null,{x:4,y:3});const owed=bk.debt;
+  P(al,4,4);await cast(bk,'sanguine_ward',al);turn(al);f2.st.bleed=null;P(al,6,3);hurt(al,f2,10,{k:'dmg'},al.attackId);
+  return{d0,d1,line,take,blocked,rk:h-f1.hp,after:owed,bl:!!f1.st.bleed,link:!!f2.st.bleed}});
+ok('Crimson Debt grows when HP is paid, is repaid by hits and charges interest',r.d0>0&&r.d1<r.d0&&r.take>0,r);
+ok('Sanguine Lance bleeds a line; Reckoning spends the Debt and bursts Bleeds',r.line[0]&&r.line[1]&&r.blocked&&r.rk>20&&r.after===0&&!r.bl,r);
+ok('Blood Link makes the ally\'s hits cause Bleed',r.link,r);
+r=await run(async()=>{setup(['stormcaller','warrior'],['warrior','warrior','warrior']);const [st,al,f1,f2,f3]=units;P(st,2,3);P(al,1,5);P(f1,4,3);P(f2,5,3);P(f3,9,6);
+  await cast(st,'static_field',null,{x:4,y:3});const v1=st.volts;await cast(st,'bolt_rush',null,{x:6,y:3});const rush={x:st.x,y:st.y,v:st.volts};
+  await cast(st,'thunder_mend',al);const sh={s:al.st.shield,v:st.volts};f1.st.static=3;f1.stk={static:2};f2.st.static=0;const h2=f2.hp;P(f1,4,3);P(f2,5,3);CUR={u:st,a:'static_field'};applyFx(f1,{static:3});
+  return{v1,rush,sh,arc:h2-f2.hp}});
+ok('Storm Charge comes from casting; Bolt Rush dashes and gains per foe',r.v1===1&&r.rush.x===6&&r.rush.v===3,r);
+ok('Storm Shield spends all Storm Charge; a discharge arcs to the next foe',r.sh.s>6&&r.sh.v===0&&r.arc>0,r);
+r=await run(async()=>{setup(['stormcaller'],['warrior','warrior']);const [st,f1,f2]=units;P(st,2,3);P(f1,5,3);P(f2,9,6);st.volts=4;await cast(st,'lightning_rod',null,{x:5,y:4});await cast(st,'thunderstorm',null,{x:5,y:3});
+  const made={r:rods.length,s:storms.length,b:storms[0].bolts,v:st.volts},h=f1.hp;turn(st);skyTurn(st);const a={d:h-f1.hp,v:st.volts};skyTurn(st);skyTurn(st);return{made,a,left:rods.length+storms.length}});
+ok('the Rod and the Thunderstorm strike on the caster\'s turns and run out',r.made.r===1&&r.made.s===1&&r.made.b===5&&r.made.v===0&&r.a.d>0&&r.a.v>0&&r.left===0,r);
+r=await run(async()=>{setup(['songweaver','warrior'],['warrior','warrior']);const [sw,al,f1,f2]=units;P(sw,3,3);P(al,5,3);P(f1,8,3);P(f2,9,3);al.hp=300;
+  await cast(sw,'lifesong',null,{x:3,y:3});const h1=al.hp;al.st.slow=2;songsPlay(sw);const h2=al.hp,sl=al.st.slow,none=sw.songs.length;
+  await cast(sw,'thunderous_chorus',null,{x:8,y:3});const a=f1.hp;songsPlay(sw);const again=a-f1.hp;
+  await cast(sw,'warding_hymn',null,{x:3,y:3});al.st.shield=0;sw.st.silence=1;songsPlay(sw);return{h1,h2,sl,none,again,sil:al.st.shield}});
+ok('songs sound again free on the next turn, and Silence stops them',r.h1>300&&r.h2>r.h1&&!r.sl&&r.none===0&&r.again>0&&r.sil===0,r);
+r=await run(async()=>{setup(['songweaver'],['warrior','warrior']);const [sw,f1,f2]=units;P(sw,3,3);P(f1,6,3);P(f2,7,3);await cast(sw,'siren_song',f1);const c=f1.st.charm;f1.st.charm=0;songsPlay(sw);return{c,d:[f1.st.dizzy,f2.st.dizzy]}});
+ok('Siren Song charms, then leaves the foe and its neighbours Dizzy',r.c>0&&r.d[0]>0&&r.d[1]>0,r);
+await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
+await p.evaluate(()=>{const k=['paladin','inquisitor','shadowknight','blood_knight','stormcaller','songweaver'],mk=id=>toBuild(id);Battle.start({playerBuilds:k.map(mk),enemyBuilds:k.slice().reverse().map(mk),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
+await p.evaluate(()=>{GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRules.ai.moveStepMs=0;window.__t=setInterval(()=>{if(!over&&!busy&&active&&!isAI(active)){busy=true;(async()=>{try{for(let n=0;n<6&&!over&&active.hp>0;n++){busy=false;const more=await aiStep(active);busy=true;if(!more)break}}finally{busy=false}if(!over)endTurn()})()}},30)});
+await p.waitForTimeout(40000);
+r=await p.evaluate(()=>({turns:TURN,over,used:[...new Set(LOG.filter(e=>e.ev==='ab').map(e=>e.ab))]}));
+ok('an AI fight between the knight and caster kits runs without errors',r.turns>10&&!errs.length,{turns:r.turns,over:r.over,errs:errs.slice(0,3)});
+console.log('AI used: '+r.used.join(' '));
+await p.screenshot({path:'/tmp/b8/fight.png'});
 ok('no page errors',!errs.length,errs.slice(0,3));
 await b.close();console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)})();

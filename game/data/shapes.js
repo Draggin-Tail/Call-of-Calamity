@@ -48,7 +48,8 @@
         addC(c);
       }
     } else if (shape === 'line') {
-      const d = dirIndex(caster, centre), L = A.len || A.r || 1;
+      const d = dirIndex(caster, centre);
+      let L = A.len || A.r || 1; if (A.dashLine && aim) L = Math.max(1, Math.min(L, cdist(cu, cc)));   // a dash stops at the aimed hex
       for (let n = 1; n <= L; n++) addC(step(cu, d, n));
     } else if (shape === 'cone') {
       const d = dirIndex(caster, centre), L = A.len || A.r || 2, ang = d * 60, pc = pix(cu);
@@ -62,7 +63,7 @@
     } else if (shape === 'star') {
       addC(cc);
       const L = A.len || 2;
-      for (let d = 0; d < 6; d++) for (let n = 1; n <= L; n++) addC(step(cc, d, n));
+      for (let d = 0; d < 6; d++) for (let n = 1; n <= L; n++) { const c = step(cc, d, n); addC(A.jitter ? step(c, A.jitter[d], 1) : c); }   // jitter: each fork lands 1 hex off
     } else if (shape === 'wall') {
       const d = dirIndex(caster, centre);
       addC(cc); addC(step(cc, (d + 1) % 6, 1)); addC(step(cc, (d + 5) % 6, 1));
@@ -77,7 +78,7 @@
   function neighbours(x, y) { const c = toCube(x, y); return DIRS.map(d => fromCube(c.q + d[0], c.r + d[1])).map(o => [o.x, o.y]); }
 
   // Shapes that are aimed at a tile on the ground (everything except unit-based chain and summons).
-  const isGround = A => A.k === 'totem' || A.k === 'rift' || (!!A.area && A.area !== 'chain' && A.k !== 'summon');
+  const isGround = A => A.k === 'totem' || A.k === 'rift' || A.k === 'rod' || (!!A.area && A.area !== 'chain' && A.k !== 'summon');
   const NAMES = { splash: 'Burst', ring: 'Ring', line: 'Line', cone: 'Cone', star: 'Star', wall: 'Wall', arc: 'Sweep', all: 'Battlefield', chain: 'Chain' };
 
   window.GAME_SHAPES = { DIRS, toCube, fromCube, dirIndex, footprint, isGround, NAMES };

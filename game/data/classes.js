@@ -245,7 +245,7 @@ window.GAME_DATA.classes = {
     equip: { weapons: ['sword', 'greatsword', 'mace', 'maul', 'polearm', 'axe'], offhand: ['shield', 'book'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'iron_sword', OffHand: 'round_shield', Head: 'plate_helm', Body: 'plate_armor' },
     selectable: true,
-    signature: 'Unholy plate reaver pulling foes into melee, rotting them, and detonating the rot with Harm Touch.'
+    signature: 'Unholy plate reaver pulling foes into melee, rotting them, and bursting the rot with Rupture.'
   },
   shadowmage: {
     name: 'Shadowmage', command: 'Umbra', g: 'Sm', role: 'melee', tier: 3, requires: ['rogue', 'wizard'],
@@ -280,12 +280,12 @@ window.GAME_DATA.classes = {
   songweaver: {
     name: 'Songweaver', command: 'Symphony', g: 'So', role: 'support', tier: 3, requires: ['bard', 'enchanter'],
     hp: 39, pa: 4, ma: 13, spd: 11, mv: 4, jump: 1, guard: 1,
-    ab: ['motif', 'cleansing_verse', 'counterpoint', 'resonance', 'charm_song', 'grand_finale', 'harmony', 'discordant_chord'],
+    ab: ['motif', 'anthem_valor', 'lifesong', 'warding_hymn', 'tempo_reel', 'thunderous_chorus', 'discordant_dirge', 'siren_song'],
     arch: 'hybrid',
     equip: { weapons: ['instrument', 'wand', 'dagger', 'sword'], offhand: [], armor: ['light', 'medium'] },
     gear: { MainHand: 'lute', Head: 'silk_hood', Body: 'mystic_robe' },
     selectable: true,
-    signature: 'Virtuoso chaining songs into echo bonuses, cleansing allies, and charming enemies.'
+    signature: 'Virtuoso of wide songs that stack and sound again for free on the next turn.'
   },
   spellbow: {
     name: 'Spellbow', command: 'Arcanery', g: 'Sp', role: 'ranged', tier: 3, requires: ['marksman', 'enchanter'],
@@ -302,22 +302,22 @@ window.GAME_DATA.classes = {
   paladin: {
     name: 'Paladin', command: 'Chivalry', g: 'Pa', role: 'tank', tier: 3, requires: ['sentinel', 'cleric'],
     hp: 44, pa: 9, ma: 8, spd: 8, mv: 4, jump: 1, guard: 1,
-    ab: ['holy_strike', 'condemn', 'zealous_charge', 'consecrate', 'righteous_wrath', 'smite_evil', 'aura_courage', 'divine_interv'],
+    ab: ['holy_strike', 'condemn', 'zealous_charge', 'consecrate', 'smite_evil', 'judgement_day', 'aura_courage', 'divine_interv'],
     arch: 'hybrid',
     equip: { weapons: ['sword', 'mace', 'greatsword', 'polearm', 'maul', 'spear', 'axe'], offhand: ['shield', 'relic'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'iron_mace', OffHand: 'round_shield', Head: 'plate_helm', Body: 'plate_armor' },
     selectable: true,
-    signature: 'Armored holy avenger: Condemn Judges one foe, every ally then hits it harder, and Smite Evil cashes the mark in. Punishes Judged enemies, heals nothing.'
+    signature: 'Armored holy avenger who Judges foes many ways: every ally hits them harder, Judgement Day strikes them all, Smite Evil cashes a mark in. Heals nothing.'
   },
   blood_knight: {
     name: 'Blood Knight', command: 'Crimson', g: 'Bk', role: 'tank', tier: 3, requires: ['warrior', 'berserker'],
     hp: 44, pa: 14, ma: 3, spd: 9, mv: 4, jump: 1, guard: null,
-    ab: ['crimson_aegis', 'sanguine_lance', 'crimson_tithe', 'bloodbath', 'crimson_reaping', 'last_stand', 'death_defiance', 'sanguine_ward'],
+    ab: ['crimson_aegis', 'sanguine_lance', 'crimson_tithe', 'bloodbath', 'crimson_reaping', 'sanguine_ward', 'death_defiance', 'reckoning'],
     arch: 'martial',
     equip: { weapons: ['sword', 'greatsword', 'mace', 'maul', 'axe'], offhand: [], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'greatsword', Head: 'plate_helm', Body: 'plate_armor' },
     selectable: true,
-    signature: 'Crimson juggernaut that pays HP for barriers, steals shield from its victims, and hardens when Bloodied.'
+    signature: 'Crimson juggernaut who borrows power with its own blood: Debt feeds its damage, and Reckoning settles it all at once.'
   },
   warden: {
     name: 'Warden', command: 'Grove', g: 'Wd', role: 'tank', tier: 3, requires: ['bulwark', 'druid'],
@@ -394,12 +394,12 @@ window.GAME_DATA.classes = {
   stormcaller: {
     name: 'Stormcaller', command: 'Tempest', g: 'St', role: 'caster', tier: 3, requires: ['shaman', 'wizard'],
     hp: 22, pa: 2, ma: 11, spd: 9, mv: 3, jump: 1, guard: 1,
-    ab: ['static_field', 'gather_storm', 'thunder_mend', 'charged_ward', 'squall', 'tempest_surge', 'thunderclap', 'storm_tap'],
+    ab: ['static_field', 'bolt_rush', 'thunder_mend', 'charged_ward', 'squall', 'lightning_rod', 'thunderstorm', 'tempest_surge'],
     arch: 'caster',
     equip: { weapons: ['staff', 'wand', 'mace'], offhand: ['relic', 'book'], armor: ['light', 'medium'] },
     gear: { MainHand: 'staff_storm', Head: 'silk_hood', Body: 'mystic_robe' },
     selectable: true,
-    signature: 'Storm shaman whose banked Charge feeds heals and wards as readily as the final thunderclap.'
+    signature: 'Storm shaman who gathers Charge from wild strikes and spends it on shields and surging lightning.'
   },
 
   // ---- SUMMONS ----
