@@ -203,27 +203,27 @@ window.GAME_DATA.classes = {
     equip: { weapons: ['wand', 'staff', 'dagger'], offhand: ['book'], armor: ['light'] },
     gear: { MainHand: 'staff_storm', Head: 'silk_hood', Body: 'mystic_robe' },
     selectable: true,
-    signature: 'Elemental evoker unleashing chained lightning and heavy channeled arcane/meteor finishers.'
+    signature: 'Elemental evoker: drags foes into a gravity well, then reshapes bolts of fire, ice and lightning with metamagic.'
   },
   necro: {
     name: 'Necromancer', command: 'Necromancy', g: 'Ne', role: 'caster', tier: 2, requires: ['acolyte', 'apprentice'],
     hp: 24, pa: 3, ma: 11, spd: 8, mv: 3, jump: 1, guard: 1,
-    ab: ['drain', 'blight', 'skel', 'curse', 'dark_pact', 'soul_rend', 'raise_golem', 'raise_archer'],
+    ab: ['drain', 'soul_rend', 'curse', 'skel', 'corpse_burst', 'raise_archer', 'raise_golem', 'dark_pact'],
     arch: 'caster',
     equip: { weapons: ['wand', 'staff', 'dagger', 'polearm'], offhand: ['book'], armor: ['light'] },
     gear: { MainHand: 'wand_shadow', OffHand: 'spellbook', Head: 'silk_hood', Body: 'mystic_robe' },
     selectable: true,
-    signature: 'Death weaver sacrificing life force via Dark Pact to raise skeletons, rot clusters, and drain HP.'
+    signature: 'Death weaver who spends the fallen: raises minions from corpses, bursts them, and buys time with its own blood.'
   },
   enchanter: {
-    name: 'Enchanter', command: 'Chronomancy', g: 'En', role: 'caster', tier: 2, requires: ['squire', 'apprentice'],
+    name: 'Enchanter', command: 'Enchantment', g: 'En', role: 'caster', tier: 2, requires: ['squire', 'apprentice'],
     hp: 27, pa: 3, ma: 11, spd: 9, mv: 3, jump: 1, guard: 1,
-    ab: ['mind_spike', 'lethargy', 'clarity', 'stasis', 'psychic_lash', 'confusion', 'mirror_ward', 'mind_fog'],
+    ab: ['mind_spike', 'flame_enchant', 'frost_enchant', 'storm_enchant', 'clarity', 'mind_fog', 'mass_enchant', 'stasis'],
     arch: 'caster',
     equip: { weapons: ['wand', 'staff', 'dagger'], offhand: ['book'], armor: ['light'] },
     gear: { MainHand: 'wand_arcane', OffHand: 'tome_focus', Head: 'silk_hood', Body: 'mystic_robe' },
     selectable: true,
-    signature: 'Mind and time manipulator dominating action economy with staggers, slows, stasis, and ally haste.'
+    signature: 'Party buffer who sets allies\' weapons alight with fire, frost or storm, and clouds enemy minds.'
   },
   bard: {
     name: 'Bard', command: 'Performance', g: 'Ba', role: 'support', tier: 2, requires: ['squire', 'apprentice'],

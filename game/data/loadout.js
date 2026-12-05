@@ -175,6 +175,18 @@
     return d;
   };
 
+  // ---- Disarm: the weapon is gone for the duration ----
+  // The same unit with an empty main hand; and the switch between the two. Offence (Physical, Magic, crit, the Attack, weapon rules, skill
+  // bonuses and the weapon's own effects) follows the status; HP, mana, Speed, Move and defence are left as they are.
+  L.bareLoadout = (classId, gear, passiveIds, raceId, level) => { const g = Object.assign({}, gear || {}); delete g.MainHand; return L.derive(classId, g, passiveIds, raceId, level); };
+  L.disarmable = (u, bare, bareTrig) => {
+    if (bare.attackId === u.attackId) return u;   // bare hands or natural weapons: nothing to take
+    const armed = { pa: u.pa, ma: u.ma, painPower: u.painPower, crit: u.crit, coefs: u.coefs, mods: u.mods, wpn: u.wpn, attackId: u.attackId, ab: u.ab, trig: u.trig };
+    const none = { pa: bare.pa, ma: bare.ma, painPower: bare.painPower || 0, crit: bare.crit, coefs: bare.coefs, mods: { cost: bare.cost, power: bare.power }, wpn: bare.wpn, attackId: bare.attackId, ab: u.ab.map(a => a === u.attackId ? bare.attackId : a), trig: bareTrig };
+    for (const k in armed) Object.defineProperty(u, k, { enumerable: true, configurable: true, get: () => (u.st && u.st.disarm > 0 ? none : armed)[k], set: v => { (u.st && u.st.disarm > 0 ? none : armed)[k] = v; } });
+    return u;
+  };
+
   // ---- skill numbers ----
   // Every other HP amount on a skill (bleeds, poisons, burns, regens, shields, bonus damage, strikes by a skill's trigger) is written as  { x: coefficient }
   // and read as coefficient x the user's Physical or Magic, the stat of the skill's first part. resolve() returns the ability with the numbers filled in.
@@ -595,8 +607,65 @@
     const D = SSR()[k]; if (!D || !D.stackable || Array.isArray(v)) return false;
     t.stk = t.stk || {}; const cur = t.st[k] > 0 ? (t.stk[k] || 1) : 0, n = Math.min(D.stackable, cur + 1); t.stk[k] = n; t.st[k] = Math.max(t.st[k] || 0, v);
     if (D.atStacks) for (const s in D.atStacks) if (n >= +s) for (const fk in D.atStacks[s]) t.st[fk] = Math.max(t.st[fk] || 0, D.atStacks[s][fk]);
+    if (D.resetAt && n >= D.resetAt) { t.st[k] = 0; t.stk[k] = 0; if (D.discharge) t.discharge = true; }   // Chill spends itself into Freeze; Static discharges
     return true;
   };
+  // ---- elemental strikes that are not a skill's own parts (Static's discharge, an enchantment's bonus): after Resist; below zero the target absorbs it ----
+  L.elemHit = (power, tgt, element) => L.applyPct(Math.max(1, Math.round(power)), L.partPct(null, tgt, { stat: 'magic', element }));
+  L.dischargePower = att => G().combatRules.statuses.static.discharge.k * (L.mainStat(att) || LR().refStat);
+  // ---- Enchanter ----
+  L.enchantOf = u => { const S = SSR(); if (u && u.st) for (const k in S) if (S[k].enchant && u.st[k] > 0) return k; return null; };
+  // Put an enchantment on a unit's weapon: it replaces any other; its strength is the Enchanter's Magic as cast. A self-cast does not spend a turn on the turn it is made.
+  L.enchant = (t, kind, ma, turns, own) => { const S = SSR(); for (const k in S) if (S[k].enchant) t.st[k] = 0; t.st[kind] = turns + (own ? 1 : 0); t.ench = { ma }; };
+  // What a hit of this skill adds for an enchanted unit, or null. Basic attacks and skills with a Weapon part.
+  L.enchantRider = function (u, A) {
+    if (!A || A.k !== 'dmg' || !L.usesWeapon(A)) return null;
+    const kind = L.enchantOf(u); if (!kind) return null;
+    const E = SSR()[kind].enchant, ma = (u.ench && u.ench.ma) || u.ma || LR().refStat, fx = Object.assign({}, E.fx);
+    if (E.burn) fx.burn = [E.burn.turns, Math.max(1, Math.round(E.burn.k * ma))];
+    return { kind, element: E.element, power: E.k * ma, ma, fx };
+  };
+  // Madness: casting a spell hurts the caster by the mana spent, times their level factor.
+  L.madness = (u, A, mana) => u && u.st && u.st.madness > 0 && L.isSpell(A) && mana > 0 ? Math.max(1, Math.round(mana * L.levelMods(u.lvl || 1).factor)) : 0;
+  // ---- Gravity Well: one per caster; a ground area { x, y, radius, team, owner, turns } (L.fieldTick and L.fieldDrop age and drop it) ----
+  L.wellLay = (wells, owner, aim, radius) => { L.fieldDrop(wells, owner); wells.push({ x: aim.x, y: aim.y, radius, team: owner.baseTeam, owner, turns: G().combatRules.gravityWell.turns }); };
+  L.wellMult = (wells, u, t, A, dist) => A && A.k === 'dmg' && !A.well && L.isSpell(A) && wells.some(w => w.owner === u && dist(w, t) <= w.radius) ? 1 + G().combatRules.gravityWell.bonus : 1;
+  // The foes a well drags, those nearest its centre first so the rest pack in around them.
+  L.wellVictims = (w, units, dist) => units.filter(f => f.hp > 0 && !f.totem && f.team !== w.team && dist(f, w) <= w.radius && dist(f, w) > 0).sort((a, b) => dist(a, w) - dist(b, w));
+  // ---- Necromancer: corpses { x, y, until } and minions ----
+  L.corpseAdd = (corpses, v, round) => {
+    if (v.owner || v.totem) return;                                   // summons and totems leave nothing
+    const R = G().combatRules.corpses;
+    for (let i = corpses.length - 1; i >= 0; i--) if (corpses[i].x === v.x && corpses[i].y === v.y) corpses.splice(i, 1);
+    corpses.push({ x: v.x, y: v.y, until: round + R.rounds });
+    while (corpses.length > R.max) corpses.shift();
+  };
+  L.corpseTick = (corpses, round) => { for (let i = corpses.length - 1; i >= 0; i--) if (round >= corpses[i].until) corpses.splice(i, 1); };
+  L.corpseAt = (corpses, x, y) => corpses.find(c => c.x === x && c.y === y) || null;
+  L.corpsesNear = (corpses, u, dist) => corpses.filter(c => dist(c, u) <= G().combatRules.corpses.reach).sort((a, b) => dist(a, u) - dist(b, u));
+  // The corpse hexes a raise can use right now (free ones, with enough corpses in reach); empty means no corpse raise.
+  L.raiseSpots = (corpses, u, A, dist, free) => {
+    if (!A || !A.corpseRaise) return [];
+    const near = L.corpsesNear(corpses, u, dist);
+    return near.length >= (A.corpseRaise.n || 1) ? near.filter(c => free(c.x, c.y)) : [];
+  };
+  // Spends the corpse the minion rises from, and any further ones the raise needs (nearest to it first).
+  L.raiseConsume = (corpses, u, A, x, y, dist) => {
+    const at = L.corpseAt(corpses, x, y); if (!at) return false;
+    corpses.splice(corpses.indexOf(at), 1);
+    for (let i = 1; i < (A.corpseRaise.n || 1); i++) { const c = L.corpsesNear(corpses, u, dist).sort((a, b) => dist(a, at) - dist(b, at))[0]; if (c) corpses.splice(corpses.indexOf(c), 1); }
+    return true;
+  };
+  // Which of the owner's summons a new one replaces. Minions (A.minion = the room it takes) share a limit, oldest first; any other summon still replaces everything.
+  L.summonReplaces = (units, owner, A) => {
+    const mine = units.filter(s => s.owner === owner && s.hp > 0);
+    if (!A.minion) return mine;
+    const out = mine.filter(s => !s.minion), kept = mine.filter(s => s.minion);
+    let room = G().combatRules.corpses.minions - A.minion - kept.reduce((n, s) => n + s.minion, 0);
+    while (room < 0 && kept.length) { const s = kept.shift(); room += s.minion; out.push(s); }
+    return out;
+  };
+  L.minionRoom = (units, owner) => G().combatRules.corpses.minions - units.filter(s => s.owner === owner && s.hp > 0).reduce((n, s) => n + (s.minion || 0), 0);
   // Poison, bleed, burn and regen stack: every application is its own instance with its own timer. The unit keeps the merged view {n, d} for old readers.
   L.dotSum = e => { e.n = 0; e.d = 0; for (const i of e.inst) { e.d += i.d; if (i.n > e.n) e.n = i.n; } const last = e.inst[e.inst.length - 1]; if (last) { e.sc = last.sc; e.ab = last.ab; } return e; };
   L.addDot = (t, k, v, src, ab) => {

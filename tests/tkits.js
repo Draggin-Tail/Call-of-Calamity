@@ -3,6 +3,7 @@
 // Entry classes (entry_classes_kit.md): Parry, Feral, Blind's crit loss, Triage, the leap, regen length and the stack riders.
 // The archer family: arrows, Aim and Focus, weapon needs, chain traps and oil, and an AI fight between them.
 // The healers: Triage, Blessing, holy ground, Tranquility, Thorn Whip, totems and their echo network, and an AI fight.
+// The casters: Freeze and Static, the Gravity Well, enchantments, Madness, corpses and minions, and an AI fight.
 // Drives the real battle engine in the page. Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tkits.js | grep -v ^PASS
 const {chromium}=require('playwright');
 let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===undefined?'':'  ['+JSON.stringify(info)+']'));if(!c)fails++};
@@ -196,6 +197,44 @@ r=await run(async()=>{setup(['shaman','warrior'],['warrior','warrior']);const [s
 ok('a foe can strike a totem and break it, which is no kill',r.can&&r.hurtT>0&&r.gone,r);
 ok('Spirit Recall pulls an ally toward the Shaman',r.d<4,r);
 
+// ---- Wizard ----
+r=await run(async()=>{setup(['wizard'],['warrior','warrior']);const [w,f,g]=units;P(w,1,3);P(f,4,3);P(g,7,6);for(let i=0;i<2;i++)await cast(w,'ice_blast',f);const two={c:LO.stacks(f,'chill'),z:f.st.freeze||0,fb:LO.stacks(f,'frostbite')};
+  f.cast={a:'fire'};await cast(w,'ice_blast',f);return{two,c:LO.stacks(f,'chill'),z:f.st.freeze,cast:!!f.cast}});
+ok('Ice Blast stacks Chill and Frostbite; the third Chill Freezes and breaks a cast',r.two.c===2&&!r.two.z&&r.two.fb===2&&r.c===0&&r.z>0&&!r.cast,r);
+r=await run(async()=>{setup(['wizard'],['warrior','warrior']);const [w,f,g]=units;P(w,1,3);P(f,4,3);P(g,7,6);await cast(w,'bolt',null,{x:4,y:3});const a=LO.stacks(f,'static');await cast(w,'bolt',null,{x:4,y:3});let h=f.hp;await cast(w,'bolt',null,{x:4,y:3});const third=h-f.hp,s=LO.stacks(f,'static');
+  f.st.static=0;f.stk.static=0;f.st.shock=0;f.stk.shock=0;h=f.hp;await cast(w,'bolt',null,{x:4,y:3});return{a,s,third,plain:h-f.hp}});
+ok('Lightning stacks Static; the third discharges',r.a===1&&r.s===0&&r.third>r.plain*1.8,r);
+r=await run(async()=>{setup(['wizard'],['warrior','warrior']);const [w,f,g]=units;P(w,0,3);P(f,6,3);P(g,7,6);await cast(w,'gravity_well',null,{x:5,y:3});const a={n:wells.length,x:f.x,y:f.y};
+  P(f,6,3);turn(g);endTurn(true);const pulled=[f.x,f.y];P(f,5,3);turn(w);const h=f.hp;hurt(w,f,100,{k:'dmg',tags:['spell','magic']},'fire');const d=h-f.hp,h2=f.hp;wells.length=0;hurt(w,f,100,{k:'dmg',tags:['spell','magic']},'fire');return{a,pulled,d,plain:h2-f.hp}});
+ok('Gravity Well drags to its centre, pulls at every turn end and strengthens your other spells',r.a.n===1&&r.a.x===5&&r.pulled[0]===5&&r.pulled[1]===3&&r.d>r.plain,r);
+r=await run(async()=>{setup(['wizard'],['warrior','warrior']);const [w,f,g]=units;P(w,1,3);P(f,4,3);P(g,7,6);await cast(w,'twin',w);await cast(w,'fire',f);return{b:f.st.burn&&f.st.burn.inst.length,s:LO.stacks(f,'scorched')}});
+ok('Twin Firebolt leaves a second Burn and a second Scorched',r.b===2&&r.s===2,r);
+// ---- Enchanter ----
+r=await run(async()=>{setup(['enchanter','warrior'],['warrior','warrior']);const [en,al,f,g]=units;P(en,1,3);P(al,3,3);P(f,4,3);P(g,7,6);let h=f.hp;await cast(al,al.attackId,f);const plain=h-f.hp;await cast(en,'flame_enchant',al);h=f.hp;await cast(al,al.attackId,f);const fl={d:h-f.hp,b:!!f.st.burn,s:f.st.scorched>0};
+  await cast(en,'frost_enchant',al);return{plain,fl,one:[al.st.flame_enchant||0,al.st.frost_enchant>0]}});
+ok('Flame Enchant adds fire damage, Burn and Scorched to weapon hits',r.fl.d>r.plain&&r.fl.b&&r.fl.s,r);
+ok('an ally holds one enchantment at a time',!r.one[0]&&r.one[1],r);
+r=await run(async()=>{setup(['enchanter','warrior','warrior'],['warrior']);const [en,a,b2,f]=units;P(en,3,3);P(a,4,3);P(b2,2,3);P(f,7,6);await cast(en,'storm_enchant',a);await cast(en,'mass_enchant',null,{x:3,y:3});return[en,a,b2].map(u=>u.st.storm_enchant>0)});
+ok('Mass Enchant repeats the last enchantment on every ally close by',r.every(x=>x),r);
+r=await run(async()=>{setup(['enchanter'],['wizard','warrior']);const [en,w,g]=units;P(en,1,3);P(w,4,3);P(g,7,6);await cast(en,'mind_fog',null,{x:4,y:3});const st={f:w.st.fatigue>0,m:w.st.madness>0,s:w.st.slow>0};P(en,7,0);const h=w.hp,m=w.mana;await cast(w,'arcane_ward',w);const free=h-w.hp;await cast(w,'fire',en);return{st,free,d:h-w.hp,spent:m-w.mana}});
+ok('Mind Fog Fatigues, Slows and brings Madness, which makes spells hurt their caster',r.st.f&&r.st.m&&r.st.s&&r.free===0&&r.d>0,r);
+r=await run(async()=>{setup(['enchanter'],['warrior','warrior']);const [en,f,g]=units;P(en,1,3);P(f,4,3);P(g,7,6);await cast(en,'stasis',f);return{p:f.st.pin>0,d:f.st.disrupt>0}});
+ok('Stasis Pins and Disrupts',r.p&&r.d,r);
+// ---- Necromancer ----
+r=await run(async()=>{setup(['necro','warrior'],['warrior','warrior','warrior','warrior']);const [n,al,f,g,h2,i]=units;P(n,2,3);P(al,0,0);P(f,4,3);P(g,4,4);P(h2,7,6);const before={c:cost(n,'skel'),g:blockReason(n,'raise_golem'),b:blockReason(n,'corpse_burst')};
+  directLoss(f,9999,null);directLoss(g,9999,null);const two={n:corpses.length,c:cost(n,'skel'),g:blockReason(n,'raise_golem')};turn(n);await summon(n,'skel',4,3);const pets=units.filter(u=>u.owner===n&&u.hp>0);return{before,two,pets:pets.length,cast:!!n.cast,left:corpses.length}});
+ok('a corpse lets a raise happen at once for 1 AP; the Golem needs two',r.before.c===3&&r.before.g&&r.before.b&&r.two.n===2&&r.two.c===1&&!r.two.g&&r.pets===1&&!r.cast&&r.left===1,r);
+r=await run(async()=>{const [n]=units;const sk=units.find(u=>u.owner===n&&u.hp>0);const ids=()=>units.filter(u=>u.owner===n&&u.hp>0).map(u=>u.minion);resolveSummon(n,'raise_archer',1,3);const two=ids().length,dead=corpses.length;resolveSummon(n,'skel',2,2);const cap={n:ids().length,first:sk.hp>0};resolveSummon(n,'raise_golem',3,2);directLoss(units.find(u=>u.owner===n&&u.hp>0),9999,null);return{two,cap,golem:ids().length,added:corpses.length-dead}});
+ok('two minions at most, the oldest making way; the Golem takes both places; minions leave no corpse',r.two===2&&r.cap.n===2&&!r.cap.first&&r.golem===0&&r.added===0,r);
+r=await run(async()=>{setup(['necro'],['warrior','warrior','warrior']);const [n,f,g,h2]=units;P(n,1,3);P(f,4,3);P(g,5,3);P(h2,7,6);directLoss(f,9999,null);const h=g.hp;await cast(n,'corpse_burst',null,{x:4,y:3});return{d:h-g.hp,gl:g.st.gloom>0,left:corpses.length}});
+ok('Corpse Burst spends a corpse to hit the foes beside it',r.d>0&&r.gl&&r.left===0,r);
+
+// ---- Disarm ----
+r=await run(async()=>{setup(['rogue','warrior'],['warrior','warrior']);const [ro,al,f,g]=units;P(ro,3,3);P(f,4,3);const snap=()=>({id:f.attackId,ab:f.ab[0],fam:f.wpn.family,pa:f.pa,c:blockReason(f,'slash'),war:blockReason(f,'war_cry'),n:f.ab.length});
+  const a=snap();f.st.disarm=1;const b=snap();const h=al.hp;P(al,5,3);await cast(f,f.attackId,al);const hit=h-al.hp;f.st.disarm=0;return{a,b,hit,c:snap()}});
+ok('Disarm leaves a unit bare-handed: it punches, loses the weapon\'s stats and blade skills, keeps the rest',r.b.id==='atk_unarmed'&&r.b.ab==='atk_unarmed'&&r.b.fam==='fist'&&r.b.pa<r.a.pa&&!!r.b.c&&!r.b.war&&r.b.n===r.a.n&&r.hit>0,r);
+ok('the weapon returns when Disarm ends',r.c.id===r.a.id&&r.c.pa===r.a.pa&&!r.c.c,r);
+
 // ---- a whole fight run by the AI, to catch crashes ----
 await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
 await p.evaluate(()=>{const mk=id=>toBuild(id);Battle.start({playerBuilds:['bulwark','warlord','bard','squire','scout'].map(mk),enemyBuilds:['squire','scout','acolyte','apprentice','bulwark'].map(mk),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
@@ -216,6 +255,13 @@ await p.evaluate(()=>{GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRu
 await p.waitForTimeout(25000);
 r=await p.evaluate(()=>({turns:TURN,over,used:[...new Set(LOG.filter(e=>e.ab).map(e=>e.ab))]}));
 ok('an AI fight between the healer kits runs without errors',r.turns>10&&!errs.length,{turns:r.turns,errs:errs.slice(0,3)});
+console.log('AI used: '+r.used.join(' '));
+await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
+await p.evaluate(()=>{const mk=id=>toBuild(id);Battle.start({playerBuilds:['wizard','enchanter','necro','warrior','archer'].map(mk),enemyBuilds:['necro','wizard','enchanter','warrior','bulwark'].map(mk),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
+await p.evaluate(()=>{GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRules.ai.moveStepMs=0;window.__t=setInterval(()=>{if(!over&&!busy&&active&&!isAI(active)){busy=true;(async()=>{try{for(let n=0;n<6&&!over&&active.hp>0;n++){busy=false;const more=await aiStep(active);busy=true;if(!more)break}}finally{busy=false}if(!over)endTurn()})()}},30)});
+await p.waitForTimeout(25000);
+r=await p.evaluate(()=>({turns:TURN,over,used:[...new Set(LOG.filter(e=>e.ab).map(e=>e.ab))]}));
+ok('an AI fight between the caster kits runs without errors',r.turns>10&&!errs.length,{turns:r.turns,errs:errs.slice(0,3)});
 console.log('AI used: '+r.used.join(' '));
 ok('no page errors',!errs.length,errs.slice(0,3));
 await b.close();console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)})();
