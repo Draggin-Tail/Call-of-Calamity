@@ -50,7 +50,10 @@ window.GAME_DATA = window.GAME_DATA || {};
     TICK = Object.keys(CR.statuses).filter(k => CR.statuses[k].tick === 'ownTurnStart');
     DEC = Object.keys(CR.statuses).filter(k => CR.statuses[k].decrement === 'ownTurnEnd');
     NEG = Object.keys(CR.statuses).filter(k => CR.statuses[k].negative);
+    STK = Object.keys(CR.statuses); BLOCKS = new Map(); IGNV = STK.filter(k => CR.statuses[k].ignoresVanish); SKIPS = STK.filter(k => CR.statuses[k].skipsTurn);
+    JUMPK = STK.filter(k => CR.statuses[k].jumpDelta); RANGEK = STK.filter(k => CR.statuses[k].rangeDelta);
   }
+  let STK = [], BLOCKS = new Map(), IGNV = [], SKIPS = [], JUMPK = [], RANGEK = [];   // status lists worked out once: the checks below run millions of times
 
   // ------------------------------------------------------------------ hex board (same maths as index.html)
   const cube = p => ({ q: p.x - (p.y - (p.y & 1)) / 2, r: p.y });
@@ -63,6 +66,31 @@ window.GAME_DATA = window.GAME_DATA || {};
   const gapAt = k => VOID.has(k) || PROPS[k] === 'w' || PROPS[k] === 'l';
   const TER = window.GAME_TERRAIN.make({ ht: (x, y) => ht(x, y), inb: (x, y) => inb(x, y), isSlope: k => SLOPE.has(k), noBlend: k => VOID.has(k), gapAt });
   const free = window.GAME_TERRAIN.free;
+  // The ground never changes during a battle, so each tile's neighbours, cliffs and leaps are worked out once per battle (tile index = y * W + x).
+  let GEO = null;
+  function geo() {
+    if (GEO) return GEO;
+    const steps = new Array(W * H), leapsBy = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) steps[y * W + x] = nbrs(x, y).filter(([a, b]) => inb(a, b) && !rockAt(a, b)).map(([a, b]) => ({ x: a, y: b, i: b * W + a, k: a + ',' + b, out: TER.cliff(x, y, a, b), back: TER.cliff(a, b, x, y) }));
+    const leaps = L => leapsBy[L] || (leapsBy[L] = steps.map((_, i) => { const x = i % W, y = (i - x) / W; return TER.leaps(x, y, L).filter(l => !rockAt(l.x, l.y)).map(l => ({ x: l.x, y: l.y, i: l.y * W + l.x, k: l.x + ',' + l.y, n: l.n, dh: Math.abs(free(ht(l.x, l.y) - ht(x, y))), up: TER.rise(ht(x, y), ht(l.x, l.y)), upBack: TER.rise(ht(l.x, l.y), ht(x, y)) })); }));
+    return (GEO = { steps, leaps });
+  }
+  // walking distance from every tile to the nearest of `from`, for a climb of J: -1 where no walk reaches
+  function walkMap(from, J, team) {
+    const G = geo(), L = G.leaps(TER.leapLen(J)), D = new Int32Array(W * H).fill(-1), done = new Uint8Array(W * H), B = [[]];
+    const shut = walls.length ? (x, y) => LD().wallBlocks(walls, x, y, team) : null;
+    const set = (i, v) => { if (D[i] >= 0 && D[i] <= v) return; D[i] = v; (B[v] || (B[v] = [])).push(i); };
+    for (const f of from) set(f.y * W + f.x, 0);
+    for (let d = 0; d < B.length; d++) {
+      const b = B[d]; if (!b) continue;
+      for (let n = 0; n < b.length; n++) {
+        const i = b[n]; if (done[i] || D[i] !== d) continue; done[i] = 1;
+        for (const s of G.steps[i]) { if (done[s.i] || Math.abs(s.back) > J || (shut && shut(s.x, s.y))) continue; set(s.i, d + (s.back > 0 ? 2 : 1)); }   // the walker goes the other way: from the neighbour to here
+        for (const l of L[i]) { if (done[l.i] || l.dh > J || (shut && shut(l.x, l.y))) continue; set(l.i, d + l.n + l.upBack); }
+      }
+    }
+    return D;
+  }
   const alive = () => units.filter(u => u.hp > 0);
   const standing = () => totems.length ? alive().concat(totems) : alive();   // everything that fills a hex and can be struck: units and totems
   const at = (x, y) => standing().find(u => u.x === x && u.y === y);
@@ -112,17 +140,18 @@ window.GAME_DATA = window.GAME_DATA || {};
   const effP = (u, A, a) => { A = LD().resolve(u, A); if (!LD().hasPower(A)) return 0; let p = LD().base(u, A); if (A.k === 'dmg') p += powerBonus(u, A, a); return Math.round(p); };
 
   // ------------------------------------------------------------------ status rules (combatRules.statuses)
-  const jumpDelta = u => { let d = 0; if (u && u.st) for (const k in u.st) if (u.st[k] > 0 && CR.statuses[k] && CR.statuses[k].jumpDelta) d += CR.statuses[k].jumpDelta; return d; };
+  const jumpDelta = u => { let d = 0; if (u && u.st) for (let i = 0; i < JUMPK.length; i++) if (u.st[JUMPK[i]] > 0) d += CR.statuses[JUMPK[i]].jumpDelta; return d; };
   const jumpOf = (u, extra = 0) => (u.jump || CR.height.defaultClimb) + jumpDelta(u) + extra;
   const zocPenalty = u => alive().some(f => f.team !== u.team && f.st.zoc > 0 && dist(f, u) === 1) ? CR.statuses.zoc.zocRangePenalty : 0;
   const moveRange = u => Math.max(1, u.mv - zocPenalty(u) + LD().moveMod(u));
-  const stActive = (u, pred) => Object.keys(CR.statuses).find(k => u.st[k] > 0 && pred(CR.statuses[k]));
-  const blocker = (u, what) => { const k = stActive(u, D => (D.blocks || []).includes(what)); return k ? CR.statuses[k].label : ''; };
+  const stActive = (u, pred) => STK.find(k => u.st[k] > 0 && pred(CR.statuses[k]));
+  const firstOn = (u, list) => { for (let i = 0; i < list.length; i++) if (u.st[list[i]] > 0) return list[i]; };
+  const blocker = (u, what) => { let l = BLOCKS.get(what); if (!l) BLOCKS.set(what, l = STK.filter(k => (CR.statuses[k].blocks || []).includes(what))); const k = firstOn(u, l); return k ? CR.statuses[k].label : ''; };
   const isBlocked = (u, what) => !!blocker(u, what);
   const petOf = u => units.find(s => s.owner === u && s.hp > 0 && !s.dead);
-  const hidden = (t, v) => !!t.st.vanish && !(v && v.contract === t) && !stActive(t, D => D.ignoresVanish);   // v: who is looking
-  const rangeMod = u => { let d = 0; if (u && u.st) for (const k in u.st) if (u.st[k] > 0 && CR.statuses[k] && CR.statuses[k].rangeDelta) d += CR.statuses[k].rangeDelta; return d; };
-  const skipsTurn = u => !!stActive(u, D => D.skipsTurn);
+  const hidden = (t, v) => !!t.st.vanish && !(v && v.contract === t) && !firstOn(t, IGNV);   // v: who is looking
+  const rangeMod = u => { let d = 0; if (u && u.st) for (let i = 0; i < RANGEK.length; i++) if (u.st[RANGEK[i]] > 0) d += CR.statuses[RANGEK[i]].rangeDelta; return d; };
+  const skipsTurn = u => !!firstOn(u, SKIPS);
   const bloodiedAt = u => u.hp <= u.max * CR.resourceCosts.bloodiedThreshold;
   const blockReason = (u, a) => {
     const A = AB[a];
@@ -142,27 +171,30 @@ window.GAME_DATA = window.GAME_DATA || {};
 
   // ------------------------------------------------------------------ reach, range, targets
   function reach(u, mv = moveRange(u), jb = 0) {
-    // cheapest-path search, as in index.html: a step costs TER.stepCost (1, plus 1 for climbing up any ledge; slopes and drops cost 1)
-    const FF = u.st && u.st.featherfall > 0, J = jumpOf(u, jb), s0 = u.x + ',' + u.y, prev = new Map([[s0, null]]), dd = new Map([[s0, 0]]), q = [[u.x, u.y]], done = new Set(), out = new Map(), occ = new Set();
-    const relax = (k0, nx, ny, nd) => { const k = nx + ',' + ny; if (nd > mv || (dd.has(k) && dd.get(k) <= nd)) return; dd.set(k, nd); prev.set(k, k0); q.push([nx, ny]); };
+    // cheapest-path search, as in index.html: a step costs 1, plus 1 for climbing up any ledge; slopes and drops cost 1. The order tiles come out in matters to the AI.
+    const FF = u.st && u.st.featherfall > 0, J = jumpOf(u, jb), G = geo(), L = G.leaps(TER.leapLen(J)), i0 = u.y * W + u.x;
+    const prev = new Int32Array(W * H).fill(-1), dd = new Int32Array(W * H).fill(-1), q = [i0], done = new Uint8Array(W * H), occ = new Uint8Array(W * H), order = [], out = new Map(), h0 = (x, y) => ht(x, y);
+    const key = new Array(W * H); key[i0] = u.x + ',' + u.y; dd[i0] = 0;
+    const stand = standing(), who = new Array(W * H); for (let n = stand.length - 1; n >= 0; n--) who[stand[n].y * W + stand[n].x] = stand[n];
+    const relax = (from, t, nd) => { if (nd > mv || (dd[t.i] >= 0 && dd[t.i] <= nd)) return; dd[t.i] = nd; prev[t.i] = from; key[t.i] = t.k; q.push(t.i); };
     while (q.length) {
-      let bi = 0; for (let i = 1; i < q.length; i++) if (dd.get(q[i][0] + ',' + q[i][1]) < dd.get(q[bi][0] + ',' + q[bi][1])) bi = i;
-      const [x, y] = q.splice(bi, 1)[0], k0 = x + ',' + y; if (done.has(k0)) continue; done.add(k0); const d = dd.get(k0);
+      let bi = 0; for (let n = 1; n < q.length; n++) if (dd[q[n]] < dd[q[bi]]) bi = n;
+      const i = q[bi]; q.splice(bi, 1); if (done[i]) continue; done[i] = 1; order.push(i); const d = dd[i];
       if (d >= mv) continue;
-      for (const [nx, ny] of nbrs(x, y)) {
-        const k = nx + ',' + ny;
-        if (!inb(nx, ny) || done.has(k) || rockAt(nx, ny) || LD().wallBlocks(walls, nx, ny, u.team) || !(TER.canStep(x, y, nx, ny, J) || (FF && ht(nx, ny) < ht(x, y)))) continue;
-        const o = at(nx, ny);
+      const x = i % W, y = (i - x) / W;
+      for (const s of G.steps[i]) {
+        if (done[s.i] || (walls.length && LD().wallBlocks(walls, s.x, s.y, u.team)) || !(Math.abs(s.out) <= J || (FF && h0(s.x, s.y) < h0(x, y)))) continue;
+        const o = who[s.i];
         if (o && (o.team !== u.team || o.totem)) continue; // enemies and totems block, allies can be passed through
-        if (o) occ.add(k); relax(k0, nx, ny, d + TER.stepCost(x, y, nx, ny) + LD().wildCost(wilds, nx, ny, u));
+        if (o) occ[s.i] = 1; relax(i, s, d + (s.out > 0 ? 2 : 1) + (wilds.length ? LD().wildCost(wilds, s.x, s.y, u) : 0));
       }
-      for (const l of TER.leaps(x, y, TER.leapLen(J))) { // leaping a gap: every hex crossed counts; climbing up to the landing costs as a ledge does
-        const k = l.x + ',' + l.y; if (done.has(k) || rockAt(l.x, l.y) || LD().wallBlocks(walls, l.x, l.y, u.team) || (Math.abs(free(ht(l.x, l.y) - ht(x, y))) > J && !(FF && ht(l.x, l.y) < ht(x, y)))) continue;
-        const o = at(l.x, l.y); if (o && (o.team !== u.team || o.totem)) continue;
-        if (o) occ.add(k); relax(k0, l.x, l.y, d + l.n + TER.rise(ht(x, y), ht(l.x, l.y)) + LD().wildCost(wilds, l.x, l.y, u));
+      for (const l of L[i]) { // leaping a gap: every hex crossed counts; climbing up to the landing costs as a ledge does
+        if (done[l.i] || (walls.length && LD().wallBlocks(walls, l.x, l.y, u.team)) || (l.dh > J && !(FF && h0(l.x, l.y) < h0(x, y)))) continue;
+        const o = who[l.i]; if (o && (o.team !== u.team || o.totem)) continue;
+        if (o) occ[l.i] = 1; relax(i, l, d + l.n + l.up + (wilds.length ? LD().wildCost(wilds, l.x, l.y, u) : 0));
       }
     }
-    for (const k of done) { if (k === s0 || occ.has(k)) continue; const path = []; for (let c = k; c !== null; c = prev.get(c)) path.unshift(c.split(',').map(Number)); out.set(k, path.slice(1)); }
+    for (const i of order) { if (i === i0 || occ[i]) continue; const path = []; for (let c = i; c >= 0; c = prev[c]) path.unshift([c % W, (c - c % W) / W]); out.set(key[i], path.slice(1)); }
     return out;
   }
   const stepMap = u => { if (u.freeStep && u.freeStep.leap) return leapMap(u); const o = new Map(); if (u.freeStep && !isBlocked(u, 'move')) for (const [k, v] of reach(u, 2)) { const [x, y] = k.split(',').map(Number); if (v.length === 1 && dist(u, { x, y }) === 1) o.set(k, v); } return o; };   // Skirmish: the free 1-hex step
@@ -880,16 +912,8 @@ window.GAME_DATA = window.GAME_DATA || {};
     const ok = u.ab.filter(a => AB[a] && !(AB[a].swap && !AB[a].linkReach) && !AB[a].swapPet && cost(u, a) <= L && !(AB[a].ct > 0 && u.cast) && !(u.cd[a] > 0) && !blockReason(u, a));
     const foes = alive().filter(f => f.team !== u.team), ndHex = (x, y) => foes.length ? Math.min(...foes.map(f => dist({ x, y }, f))) : 99, near = (t, r) => foes.filter(f => dist(f, t) <= r).length;
     // walking distance to the nearest foe for this unit's climb, as in index.html aiStep: cliffs, gaps, bridges and walls send it the long way round
-    const pdJ = jumpOf(u), pd = new Map(), pq = [], pdDone = new Set();
-    for (const f of foes) { const k = f.x + ',' + f.y; if (!pd.has(k)) { pd.set(k, 0); pq.push([f.x, f.y]); } }
-    const pdSet = (k, v, x, y) => { if (pd.has(k) && pd.get(k) <= v) return; pd.set(k, v); pq.push([x, y]); };   // the unit walks toward the foe, so each step is costed from (nx,ny) to (x,y)
-    while (pq.length) {
-      let bi = 0; for (let i = 1; i < pq.length; i++) if (pd.get(pq[i][0] + ',' + pq[i][1]) < pd.get(pq[bi][0] + ',' + pq[bi][1])) bi = i;
-      const [x, y] = pq.splice(bi, 1)[0], k0 = x + ',' + y; if (pdDone.has(k0)) continue; pdDone.add(k0); const d = pd.get(k0);
-      for (const [nx, ny] of nbrs(x, y)) { const k = nx + ',' + ny; if (!inb(nx, ny) || pdDone.has(k) || rockAt(nx, ny) || LD().wallBlocks(walls, nx, ny, u.team) || !TER.canStep(nx, ny, x, y, pdJ)) continue; pdSet(k, d + TER.stepCost(nx, ny, x, y), nx, ny); }
-      for (const l of TER.leaps(x, y, TER.leapLen(pdJ))) { const k = l.x + ',' + l.y; if (pdDone.has(k) || rockAt(l.x, l.y) || LD().wallBlocks(walls, l.x, l.y, u.team) || Math.abs(free(ht(l.x, l.y) - ht(x, y))) > pdJ) continue; pdSet(k, d + l.n + TER.rise(ht(l.x, l.y), ht(x, y)), l.x, l.y); }
-    }
-    const usePd = pd.has(u.x + ',' + u.y), nd = (x, y) => { if (!usePd) return ndHex(x, y); const v = pd.get(x + ',' + y); return v === undefined ? ndHex(x, y) + 40 : v; };
+    const pd = walkMap(foes, jumpOf(u), u.team), pdAt = (x, y) => inb(x, y) ? pd[y * W + x] : -1;
+    const usePd = pdAt(u.x, u.y) >= 0, nd = (x, y) => { if (!usePd) return ndHex(x, y); const v = pdAt(x, y); return v < 0 ? ndHex(x, y) + 40 : v; };
     const lvl = u.factor || 1, amb = hidden(u), spellUser = t => t.ab.some(a => AB[a] && AB[a].tags && AB[a].tags.includes('spell') && AB[a].k === 'dmg');
     const est = (a, t) => {
       const A = LD().resolve(u, AB[a]); const chg = A.spendVolts ? u.volts || 0 : u.charge || 0, base = A.debtDmg ? A.debtDmg * (u.debt || 0) : 0; let p = ((A.debtDmg ? base : effP(u, A, a)) + abPct(u, A, t, amb, chg) * (base || LD().base(u, A)) + abBonus(u, A, t, amb, chg)) * abMult(A, t, u) * LD().dealtMult(u) * LD().debtMult(u) * (totems.length ? LD().totemMult(totems, u, dist) : 1) * (wells.length ? LD().wellMult(wells, u, t, A, dist) : 1);
@@ -1315,6 +1339,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     VOID = new Set((bf.voids || []).map(([x, y]) => x + ',' + y)); PROPS = bf.props || {};
     SLOPE = new Set(); for (const [x, y, h] of bf.slopes || []) { HT[y][x] = h; SLOPE.add(x + ',' + y); }
     ROCKS = new Set((bf.rocks || []).map(r => Array.isArray(r) ? r.join(',') : r).concat([...VOID])); // holes block like rocks, as in the game
+    GEO = null;
     // Maps list spawn tiles per side; a bigger squad fills in the nearest free hexes.
     const fillSpawns = (list, n, other) => {
       const out = list.slice(0, n), taken = new Set(list.concat(other).map(q => q.join(',')));
@@ -1411,7 +1436,56 @@ window.GAME_DATA = window.GAME_DATA || {};
       }).join('') + '</tbody></table>';
   }
 
-  window.SIM_API = { simulateBattle: simulateBattle };   // used by the optimal-play checks
+  function freshTelemetry(pool) {
+    const telemetry = { classStats: {}, abStats: {} };
+    pool.forEach(id => {
+      telemetry.classStats[id] = { picks: 0, wins: 0, dmg: 0, heal: 0, turns: 0, idleTurns: 0, taken: 0, absorbed: 0, overheal: 0, kills: 0, deaths: 0, deathTurn: 0, firstBlood: 0, survived: 0, ap: 0, moveAp: 0, dot: 0 };
+    });
+    Object.keys(GAME_DATA.abilities || {}).forEach(abId => {
+      telemetry.abStats[abId] = { casts: 0, dmg: 0, heal: 0, hits: 0, kills: 0, overkill: 0, overheal: 0, absorbed: 0, avail: 0 };
+    });
+    return telemetry;
+  }
+  const addInto = (to, from) => { for (const k in from) { const v = from[k]; if (typeof v === 'number') to[k] = (to[k] || 0) + v; else if (v && typeof v === 'object') addInto(to[k] || (to[k] = {}), v); } return to; };   // telemetry is all running totals
+
+  // ------------------------------------------------------------------ helpers: one background worker per processor core
+  // Each worker loads the same data files and this one, and plays the matches it is sent. Where workers cannot start (a page opened
+  // straight from a file) the matches run on the page itself, as before. window.SIM_WORKERS sets the number (0 = none).
+  const WORKER_SRC = `self.window = self; self.GAME_DATA = {}; let SET = {};
+    self.document = { getElementById: id => id in SET ? { value: SET[id] } : null, querySelectorAll: () => [] };
+    self.onmessage = e => { const m = e.data;
+      try {
+        if (m.scripts) { SET = m.settings; self.SIM_FATIGUE = m.fatigue; importScripts(...m.scripts); self.postMessage({ ready: true }); return; }
+        const tel = SIM_API.freshTelemetry(m.pool), results = m.jobs.map(j => SIM_API.simulateBattle(j.pB, j.eB, tel));
+        self.postMessage({ results, tel });
+      } catch (err) { self.postMessage({ error: String(err && err.message || err) }); } };`;
+  async function startCrew(most) {
+    const asked = window.SIM_WORKERS !== undefined ? window.SIM_WORKERS : Math.min(8, (window.navigator && navigator.hardwareConcurrency) || 2);
+    const n = Math.min(asked, most);
+    if (!n || typeof Worker === 'undefined') return [];
+    const settings = {};
+    document.querySelectorAll('.controls input, .controls select').forEach(el => { if (el.id) settings[el.id] = el.value; });
+    const scripts = Array.from(document.querySelectorAll('script[src]'), el => el.src);
+    let url;
+    try { url = URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })); } catch (e) { return []; }
+    const one = () => new Promise(done => {
+      let w; try { w = new Worker(url); } catch (e) { return done(null); }
+      const fail = () => { clearTimeout(timer); w.terminate(); done(null); }, timer = setTimeout(fail, 15000);
+      w.onerror = fail;
+      w.onmessage = e => { if (!e.data.ready) return fail(); clearTimeout(timer); done(w); };
+      w.postMessage({ scripts, settings, fatigue: !!window.SIM_FATIGUE });
+    });
+    const crew = (await Promise.all(Array.from({ length: n }, one))).filter(Boolean);
+    URL.revokeObjectURL(url);
+    return crew;
+  }
+  const askWorker = (w, msg) => new Promise((done, fail) => {
+    w.onerror = e => fail(new Error(e.message || 'a worker stopped'));
+    w.onmessage = e => e.data.error ? fail(new Error(e.data.error)) : done(e.data);
+    w.postMessage(msg);
+  });
+
+  window.SIM_API = { simulateBattle: simulateBattle, freshTelemetry: freshTelemetry };   // used by the workers and the tests
   // The run is cut into short slices so the page keeps answering taps (a phone would otherwise be frozen for minutes).
   let running = false, stopAsked = false;
   const lockControls = on => {
@@ -1434,13 +1508,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (filter === 'tier2') pool = pool.filter(id => !ENTRY_IDS.includes(id));
     if (filter === 'entry') pool = pool.filter(id => ENTRY_IDS.includes(id));
 
-    const telemetry = { classStats: {}, abStats: {} };
-    pool.forEach(id => {
-      telemetry.classStats[id] = { picks: 0, wins: 0, dmg: 0, heal: 0, turns: 0, idleTurns: 0, taken: 0, absorbed: 0, overheal: 0, kills: 0, deaths: 0, deathTurn: 0, firstBlood: 0, survived: 0, ap: 0, moveAp: 0, dot: 0 };
-    });
-    Object.keys(GAME_DATA.abilities || {}).forEach(abId => {
-      telemetry.abStats[abId] = { casts: 0, dmg: 0, heal: 0, hits: 0, kills: 0, overkill: 0, overheal: 0, absorbed: 0, avail: 0 };
-    });
+    const telemetry = freshTelemetry(pool);
 
     const compStats = {};
     const archStats = {};
@@ -1508,16 +1576,11 @@ window.GAME_DATA = window.GAME_DATA || {};
     const progress = n => { document.getElementById('summaryCards').innerHTML = '<div class="card" style="grid-column: 1 / -1;"><div class="val">' + n + ' / ' + wanted + '</div><div class="lbl">Matches run</div></div>'; };
     const breathe = () => new Promise(r => setTimeout(r, 0));
     progress(0); await breathe();
-    let count = 0, slice = Date.now();   // count: matches finished (fewer than asked if stopped)
-    for (let i = 0; i < wanted && !stopAsked; i++) {
-      if (Date.now() - slice > 50) { progress(count); await breathe(); slice = Date.now(); if (stopAsked) break; }
-      const pTeam = pickTeam();
-      const eTeam = pickTeam();
+    let count = 0;   // matches finished (fewer than asked if stopped)
+    const draw = () => { const pTeam = pickTeam(), eTeam = pickTeam(); return { pTeam, eTeam, pB: withSec(pTeam), eB: withSec(eTeam) }; };
+    const record = ({ pTeam, eTeam, pB, eB }, res) => {
       pTeam.forEach(id => { telemetry.classStats[id].picks++; });
       eTeam.forEach(id => { telemetry.classStats[id].picks++; });
-
-      const pB = withSec(pTeam), eB = withSec(eTeam);
-      const res = simulateBattle(pB, eB, telemetry);
       if (secMode === 'random') {
         const mark = (builds, won) => builds.forEach(b => {
           secStats[b.s].picks++; if (won) secStats[b.s].wins++;
@@ -1552,7 +1615,33 @@ window.GAME_DATA = window.GAME_DATA || {};
         recordTeam(eTeam, !pWon, res.turns);
       }
       count++;
-    }
+    };
+    const began = Date.now(), crew = await startCrew(wanted);
+    try {
+      if (crew.length) {
+        let sent = 0, shown = 0;
+        await Promise.all(crew.map(async w => {
+          let size = 2;   // grows or shrinks so a batch takes about a third of a second: quick to stop, little time lost in messages
+          while (sent < wanted && !stopAsked) {
+            const jobs = Array.from({ length: Math.min(size, wanted - sent) }, draw), t0 = Date.now();
+            sent += jobs.length;
+            const back = await askWorker(w, { pool, jobs });
+            addInto(telemetry, back.tel);
+            back.results.forEach((res, n) => record(jobs[n], res));
+            size = Math.max(1, Math.min(200, Math.round(jobs.length * 330 / Math.max(20, Date.now() - t0))));
+            if (Date.now() - shown > 100) { shown = Date.now(); progress(count); }
+          }
+        }));
+      } else {
+        let slice = Date.now();
+        for (let i = 0; i < wanted && !stopAsked; i++) {
+          if (Date.now() - slice > 50) { progress(count); await breathe(); slice = Date.now(); if (stopAsked) break; }
+          const job = draw();
+          record(job, simulateBattle(job.pB, job.eB, telemetry));
+        }
+      }
+    } finally { crew.forEach(w => w.terminate()); }
+    const took = (Date.now() - began) / 1000;
     if (!count) { document.getElementById('summaryCards').innerHTML = ''; return; }
 
     const drawSub = draws > 0
@@ -1561,6 +1650,7 @@ window.GAME_DATA = window.GAME_DATA || {};
 
     document.getElementById('summaryCards').innerHTML =
       '<div class="card"><div class="val">' + count + ' (' + teamSize + 'v' + teamSize + ')</div><div class="lbl">Matches Simulated</div></div>' +
+      '<div class="card"><div class="val">' + took.toFixed(took < 10 ? 1 : 0) + ' s</div><div class="lbl">Run Time (' + (crew.length ? crew.length + (crew.length > 1 ? ' cores' : ' core') : 'on the page') + ')</div></div>' +
       '<div class="card"><div class="val">' + (document.getElementById('gearTier') ? 'Tier ' + document.getElementById('gearTier').value : 'Tier 1') + '</div><div class="lbl">Gear Tier</div></div>' +
       '<div class="card"><div class="val">' + (totalTurns / count).toFixed(1) + '</div><div class="lbl">Avg Turns / Match</div></div>' +
       '<div class="card"><div class="val" style="color:' + (draws > count * 0.02 ? '#f87171' : '#34d399') + '">' + draws + ' (' + ((draws / count) * 100).toFixed(1) + '%)</div><div class="lbl">Draws</div><div style="font-size:0.7rem;color:#9ca3af;margin-top:2px;">' + drawSub + '</div></div>' +
