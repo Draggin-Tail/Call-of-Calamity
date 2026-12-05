@@ -45,4 +45,13 @@ const fight = (st) => { const k = C.assaultEncounter(st); const b = C.encounterB
   S.repair(s2); ok('a siege under way survives a save', !!C.assault(s2)); S.advanceDay(st, 2); ok('letting time pass gives it up', C.assault(st) === null); }
 { const st = fresh(); rank(st, 'crown', 3); own(st, 'millstream', 'hearthwatch'); const T = borders(st, 'crown').find(id => C.ownerOf(st, id) === 'hearthwatch'); st.world.location = T;
   ok('the Hearthwatch only after the council vote', !!T && !C.assaultOk(st, T).ok && /council/.test(C.assaultOk(st, T).reason), T); }
+const freeAt = st => Object.keys(C.NODES).find(id => !C.NODES[id].hidden && C.ownerOf(st, id) === 'neutral' && C.supplyNeighbours(id).some(y => C.ownerOf(st, y) === 'crown'));
+{ const st = fresh(); rank(st, 'crown', 2); const T = freeAt(st); st.world.location = T; ok('unclaimed, rank 2: shown but not allowed', !!T && C.assaultOk(st, T).show && !C.assaultOk(st, T).ok, T);
+  rank(st, 'crown', 3); const o = C.assaultOk(st, T); ok('rank 3: unclaimed ground can be claimed', o.ok && o.free, o.reason);
+  const wars = JSON.stringify(C.relState(st).wars), r = C.assaultStart(st, T); ok('no war is started', r.ok && !r.declared && JSON.stringify(C.relState(st).wars) === wars);
+  const [k, b] = fight(st); ok('free folk defend it', b.builds.length >= 3, String(b.builds.length));
+  const out = C.applyEncounterResult(st, k, 'attack', won); ok('winning takes it, with men left to hold it', out.attack.taken && C.ownerOf(st, T) === 'crown' && C.garrison(st, T) >= 1 && !st.world.assault, JSON.stringify(out.attack)); }
+{ const st = fresh(); rank(st, 'crown', 3); const T = freeAt(st); st.world.location = T; C.assaultStart(st, T); const [k] = fight(st); C.applyEncounterResult(st, k, 'attack', lost);
+  ok('losing leaves it unclaimed', C.ownerOf(st, T) === 'neutral' && !st.world.assault);
+  for (const f of ['syndicate', 'synod', 'broken_banner']) { const s = fresh(); rank(s, f, 3); const n = Object.keys(C.NODES).filter(id => { s.world.location = id; return C.assaultOk(s, id).ok && C.assaultOk(s, id).free; }); console.log('  unclaimed places ' + f + ' can claim at the start: ' + (n.join(', ') || 'none')); } }
 console.log(fails ? fails + ' FAILED' : 'ALL PASS');
