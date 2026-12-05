@@ -34,6 +34,8 @@ window.GAME_DATA.combatRules = {
   doctrines: ['blitz', 'bastion', 'skirmish'],   // Warlord: one per team, statuses doc_<id> (bonus) and doc_<id>_cost (drawback)
   verse: { max: 6 },                       // Bard: verses banked for Crescendo (each song, and each Attack with an instrument, adds one, up to this)
   flow: { max: 3 },                                       // Monk: openers build it, finishers spend it, gone at end of turn
+  volts: { max: 6 },                                      // Stormcaller's Storm Charge: generated and spent by its own skills
+  debt: { capPct: 0.3, repay: 0.25, interest: 0.1 },      // Blood Knight's Crimson Debt: cap (share of max HP), repaid per damage dealt, lost as HP each own turn
   shade: { max: 3 },                                      // Shadowmage's own Charge
   coatings: { hits: 3, vanishMult: 2, poisonTurns: 3, sickened: 3, mana: 3, manaShare: 0.5, stagger: 10 },   // Rogue
   link: { breakRange: 6, share: 0.25 },                   // Ascetic's Spirit Link
@@ -182,6 +184,8 @@ window.GAME_DATA.combatRules = {
     doc_skirmish:     { label: 'Skirmish', moveDelta: 1, speedDelta: 2, freeStep: 1, desc: 'Skirmish doctrine: +1 Move, +2 Speed and a free 1-hex step after attacking.' },
     doc_skirmish_cost:{ label: 'Skirmish drawback', damageDealtMultiplier: 0.8, healMultiplier: 0.75, desc: 'Skirmish drawback: -20% damage and -25% healing received.' },
     haste:   { label: 'Haste',   speedDelta: 3,  decrement: 'ownTurnEnd', desc: 'Haste: +3 Speed.' },
+    tempo1:  { label: 'Anthem',  speedDelta: 1,  decrement: 'ownTurnEnd', desc: 'Anthem: +1 Speed.' },
+    tempo2:  { label: 'Tempo',   speedDelta: 2,  decrement: 'ownTurnEnd', desc: 'Tempo: +2 Speed.' },
     wither:  { negative: true, label: 'Wither',  damageMultiplier: 0.7, decrement: 'ownTurnEnd', desc: 'Wither: deals 30% less damage.' },
     pin:     { negative: true, label: 'Pinned',  blocks: ['move', 'dash'], decrement: 'ownTurnEnd', desc: 'Pinned: cannot move on its next turn.' },
     taunt:   { label: 'Taunt',   decrement: 'ownTurnEnd', desc: 'Taunt: enemies prefer to attack this unit.' },
@@ -265,8 +269,7 @@ window.GAME_DATA.combatRules = {
     overwatch: { label: 'Overwatch', decrement: 'ownTurnEnd', desc: 'Overwatch: takes a free shot at the first enemy that moves into its range.' },
     clarity:   { label: 'Clarity', manaRegenPct: 10, decrement: 'ownTurnEnd', desc: 'Clarity: +10% of its mana pool at the start of its turns.' },
     bloodthirst:{ label: 'Bloodthirst', lifesteal: 25, decrement: 'ownTurnEnd', desc: 'Bloodthirst: heals for 25% of the damage it deals.' },
-    judged:    { negative: true, label: 'Judged', flatTakenK: 0.15, decrement: 'ownTurnEnd', desc: 'Judged: every hit against it deals extra holy damage (15% of the attacker\'s higher stat, ignores armor). Paladin skills punish it further; Smite Evil consumes the mark.' },
-    wrath:     { label: 'Righteous Wrath', judgedReflectK: 0.3, decrement: 'ownTurnEnd', desc: 'Righteous Wrath: a Judged enemy that hits this unit takes holy damage (30% of this unit\'s higher stat).' },
+    judged:    { negative: true, label: 'Judged', flatTakenK: 0.15, decrement: 'ownTurnEnd', desc: 'Judged: every hit against it deals extra Holy damage (15% of the judging Paladin\'s Magic, ignores armor) and it cannot Vanish. Paladin skills punish it further; Smite Evil consumes the mark.' },
     quarry:    { negative: true, label: 'Quarry', ignoresVanish: true, decrement: 'ownTurnEnd', desc: 'Quarry: hunted by a Tracker. It cannot hide from them, and they hit it harder.' },
     // Metamagic (Wizard): the next spell this turn is reshaped. Consumed by that spell, gone at end of turn.
     widen:     { label: 'Widen', decrement: 'ownTurnEnd', desc: 'Widen: the next spell has a wider area.' },
@@ -308,6 +311,7 @@ window.GAME_DATA.combatRules = {
       onStatusApplied:   'a status was applied to the unit (ctx: status)',
       onStatusExpired:   'a status ran out on the unit (ctx: status)',
       onBloodied:        'the unit dropped to or below the bloodied HP threshold',
+      onDischarge:       'a Static discharge the unit caused went off (ctx: victim)',
       onFlankCheck:      'while testing flank; effect {type:"flankHexes", value:"rear3"} also accepts the two rear-side hexes'
     },
     conditions: {      // everything in "if" must be true. No dice: the game is deterministic.
@@ -346,6 +350,8 @@ window.GAME_DATA.combatRules = {
       refundAP:     '{amount}  only while it is the owner\'s own turn',
       gainCharge:   '{amount, target}',
       gainMana:     '{amount, target}  restores mana (never above the pool)',
+      gainManaPct:  '{pct, target}  restores pct% of the mana pool (at least 1)',
+      gainShade:    '{amount, target}  adds Shadow Charge (combatRules.shade)',
       gainLedger:   '{amount, target}  adds to the unit\'s Martyr\'s Ledger (Paladin; capped at combatRules.ledger.maxHpPct of max HP)',
       reduceCooldown: '{ability?, amount, target}',
       modifyDamage: '{flat?, mult?}  changes the damage in an onDamaged / onAllyDamaged event',

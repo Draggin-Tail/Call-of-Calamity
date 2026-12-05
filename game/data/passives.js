@@ -175,12 +175,12 @@ window.GAME_DATA.passives = {
   iron_faith:      { name: 'Iron Faith',      desc: '+5% Resist.', res: 5 },
   absolution:      { name: 'Absolution',      desc: 'Your heals remove 1 negative status from the target (once per turn).',
     triggers: [ { on: 'onHeal', limit: 'oncePerTurn', effects: [ { type: 'cleanse', target: 'target', count: 1 } ] } ] },
-  storm_surge:     { name: 'Storm Surge',     desc: 'Electric abilities bank 1 Charge (once per turn).',
-    triggers: [ { on: 'onAbilityUsed', if: { abilityTag: 'electric' }, limit: 'oncePerTurn', effects: [ { type: 'gainCharge', amount: 1, target: 'self' } ] } ] },
+  storm_surge:     { name: 'Storm Surge',     desc: 'A Static discharge you cause restores 5% of your mana.',
+    triggers: [ { on: 'onDischarge', effects: [ { type: 'gainManaPct', pct: 5, target: 'self' } ] } ] },
   thunder_veil:    { name: 'Thunder Veil',    desc: '+15% Electric and Cold Resist.', elemRes: { electric: 15, cold: 15 } },
   tempest_mind:    { name: 'Tempest Mind',    desc: '+0.6 Magic.', maBonus: 0.6 },
-  charge_rush:     { name: 'Charge Rush',     desc: 'After you move, bank 1 Charge (once per turn).',
-    triggers: [ { on: 'onMove', limit: 'oncePerTurn', effects: [ { type: 'gainCharge', amount: 1, target: 'self' } ] } ] },
+  charge_rush:     { name: 'Charge Rush',     desc: 'After you move, gain 1 Shadow Charge (once per turn).',
+    triggers: [ { on: 'onMove', limit: 'oncePerTurn', effects: [ { type: 'gainShade', amount: 1, target: 'self' } ] } ] },
   arcane_edge:     { name: 'Arcane Edge',     desc: '+0.3 Magic, and +0.5 Physical while wielding a melee weapon, or none.', armed: { when: 'melee', pa: 0.5 }, maBonus: 0.3 },
   shadow_veil:     { name: 'Shadow Veil',     desc: '+15% Dark and Arcane Resist.', elemRes: { dark: 15, arcane: 15 } }
 };

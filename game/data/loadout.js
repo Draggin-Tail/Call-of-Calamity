@@ -331,6 +331,8 @@
     if (A.spendVerse) q += (u.verse || 0) * A.spendVerse.per;
     for (const k in A.bonusVsStatus || {}) if (h.st[k]) q += A.bonusVsStatus[k];
     for (const k in A.bonusPerStack || {}) q += A.bonusPerStack[k] * L.stacks(h, k);
+    for (const k in A.bonusPerDot || {}) q += A.bonusPerDot[k] * L.dotCount(h, k);
+    if (A.spendVolts && A.spendVolts.dmgPer) q += (e.chg || 0) * A.spendVolts.dmgPer;
     if (e.amb && A.bonusIfVanished) q += A.bonusIfVanished;
     if (A.rootedAim && !u.movedAny) q += A.rootedAim;
     if (A.bonusIfPetAdjacent && e.pet) q += A.bonusIfPetAdjacent;
@@ -382,6 +384,8 @@
       if (A.spendVerse) out.notes.push('+' + pc(A.spendVerse.per) + ' per banked verse (spends them)');
       if (A.shieldScale) out.notes.push('+' + pc(A.shieldScale.per) + ' per ' + A.shieldScale.every + ' shield held');
       for (const k in A.bonusPerStack || {}) out.notes.push('+' + pc(A.bonusPerStack[k]) + ' per ' + ((R.statuses[k] || {}).label || k) + ' stack');
+      for (const k in A.bonusPerDot || {}) out.notes.push('+' + pc(A.bonusPerDot[k]) + ' per ' + ((R.statuses[k] || {}).label || k) + ' on the target');
+      if (A.spendVolts && A.spendVolts.dmgPer) out.notes.push('+' + pc(A.spendVolts.dmgPer) + ' per Storm Charge spent');
       if (A.bonusPerWardedAlly) out.notes.push('+' + pc(A.bonusPerWardedAlly) + ' per warded ally');
       if (A.exorcism) out.notes.push('+' + pc(A.exorcism.perStatus) + ' per status removed');
       if (A.pincer) out.notes.push('x' + A.pincer.mult + ' with an ally on the far side');
@@ -535,7 +539,7 @@
     const H = A.holy || {};
     for (const [x, y] of tiles) {
       for (let i = ground.length - 1; i >= 0; i--) if (ground[i].owner === owner && ground[i].x === x && ground[i].y === y) ground.splice(i, 1);
-      ground.push({ x, y, team: owner.baseTeam, owner, turns, patch, regen: H.regen || 1, dmg: H.dmg || 1 });
+      ground.push({ x, y, team: owner.baseTeam, owner, turns, patch, regen: H.regen === undefined ? 1 : H.regen, dmg: H.dmg || 1, fx: A.groundFx || null, startOnly: A.groundStartOnly || 0 });
     }
     const mine = [...new Set(ground.filter(g => g.owner === owner).map(g => g.patch))];
     while (mine.length > G().combatRules.holyGround.patches) { const old = mine.shift(); for (let i = ground.length - 1; i >= 0; i--) if (ground[i].owner === owner && ground[i].patch === old) ground.splice(i, 1); }
@@ -702,7 +706,7 @@
   L.healMult = t => { let m = 1; const S = SSR(); if (t && t.st) for (const k in S) if (S[k].healMultiplier && t.st[k] > 0) m *= S[k].healMultiplier; return m; };
   L.dealtMult = u => { let m = 1; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].damageDealtMultiplier && !S[k].consumedOnAttack && u.st[k] > 0) m *= S[k].damageDealtMultiplier; return m; };
   L.manaRegenBonus = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].manaRegenPct && u.st[k] > 0) d += Math.max(1, Math.round((u.manaMax || 0) * S[k].manaRegenPct / 100)); return d; };
-  L.flatTaken = (t, att) => { let d = 0; const S = SSR(); if (t && t.st) for (const k in S) if (S[k].flatTakenK && t.st[k] > 0) d += L.statusAmt(att, S[k].flatTakenK); return d; };   // Judged
+  L.flatTaken = t => { let d = 0; const S = SSR(); if (t && t.st) for (const k in S) if (S[k].flatTakenK && t.st[k] > 0) d += Math.max(1, Math.round(S[k].flatTakenK * (t.judgeMa || LR().refStat))); return d; };   // Judged
   L.lifesteal = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].lifesteal && u.st[k] > 0) d += S[k].lifesteal; return d; };
   // Negative statuses on the unit itself, for Pain Is Power (Reckless counts although it is a buff).
   L.selfDebuffs = u => { let n = 0; const S = SSR(); if (u && u.st) for (const k in S) if ((S[k].negative || S[k].selfDebuff) && (S[k].tick ? u.st[k] : u.st[k] > 0)) n++; return n; };
@@ -827,6 +831,66 @@
   L.dotTotal = e => L.dotInsts(e).reduce((s, i) => s + i.n * i.d, 0);   // damage or healing still to come
   L.dotAdvance = e => { if (!e.inst) return --e.n <= 0; e.inst = e.inst.filter(i => --i.n > 0); if (!e.inst.length) return true; L.dotSum(e); return false; };   // true when the last instance ran out
   L.dotPopNewest = e => { if (e.inst && e.inst.length > 1) { e.inst.pop(); L.dotSum(e); return false; } return true; };   // true when nothing is left to keep
+
+
+  // ---- Paladin: Judged. The extra Holy damage follows the Magic of whoever laid the mark, and a Judged unit cannot Vanish. ----
+  L.judgeFx = (t, fx, caster) => {
+    if (fx.judged) { t.judgeMa = (caster && caster.ma) || LR().refStat; t.st.vanish = 0; }
+    if (fx.vanish && t.st.judged > 0) { fx = Object.assign({}, fx); delete fx.vanish; }
+    return fx;
+  };
+  // ---- Blood Knight: Crimson Debt ----
+  const DEBT = () => G().combatRules.debt;
+  L.debtAdd = (u, n) => { u.debt = Math.min(Math.round(u.max * DEBT().capPct), (u.debt || 0) + n); };
+  L.debtMult = u => 1 + (u && u.debt && u.max ? u.debt / u.max : 0);          // +1% damage per 1% of max HP owed
+  L.debtRepay = (u, dealt) => { if (u.debt && dealt > 0) u.debt = Math.max(0, u.debt - Math.max(1, Math.round(dealt * DEBT().repay))); };
+  L.debtInterest = u => { if (!u.debt) return 0; const n = Math.min(Math.max(1, Math.round(u.debt * DEBT().interest)), u.hp - 1); if (n > 0) u.hp -= n; return Math.max(0, n); };   // never below 1 HP
+  L.dotCount = (t, k) => t && t.st && t.st[k] ? L.dotInsts(t.st[k]).length : 0;
+  // ---- Stormcaller: Storm Charge, the Lightning Rod and the Thunderstorm ----
+  L.voltGain = (u, n) => { u.volts = Math.min(G().combatRules.volts.max, (u.volts || 0) + n); };
+  L.voltSpend = u => { const n = u.volts || 0; u.volts = 0; return n; };
+  L.rodLay = (rods, u, x, y, turns) => { for (let i = rods.length - 1; i >= 0; i--) if (rods[i].owner === u) rods.splice(i, 1); rods.push({ x, y, team: u.baseTeam, owner: u, turns }); };
+  L.rodOf = (rods, u) => rods.find(r => r.owner === u) || null;
+  L.stormLay = (storms, u, a, x, y, A) => {
+    const T = A.tempest, extra = Math.min(T.maxExtra, Math.floor((u.volts || 0) / T.voltsPerBolt));
+    u.volts = (u.volts || 0) - extra * T.voltsPerBolt;
+    for (let i = storms.length - 1; i >= 0; i--) if (storms[i].owner === u) storms.splice(i, 1);
+    storms.push({ x, y, team: u.baseTeam, owner: u, a, turns: T.turns, bolts: T.bolts + extra, radius: A.radius });
+  };
+  // A discharge from a Stormcaller bolt arcs to the foes beside its target for half.
+  L.arcTargets = (A, units, t, dist) => A && A.storm ? units.filter(f => f !== t && f.team === t.team && !f.totem && f.hp > 0 && dist(f, t) === 1) : [];
+  // As the caster's turn starts, its Rod charges and its storms strike.
+  // env = { rods, storms, units(), dist(a, b), inb(x, y), width, height, rand(), cast(u, a) (names the skill being resolved), power(u, a), strike(u, f, n, label), apply(f, fx), say(text), bolt(x, y) }
+  L.skyTurn = (env, u) => {
+    const foes = () => env.units().filter(f => f.team !== u.baseTeam && f.hp > 0 && !f.totem);
+    const pick = a => a[Math.floor(env.rand() * a.length)];
+    const rod = L.rodOf(env.rods, u);
+    if (rod) {
+      env.cast(u, 'lightning_rod');
+      for (const f of foes().filter(f => env.dist(f, rod) <= 2)) { L.voltGain(u, 1); env.apply(f, { static: 3 }); }
+    }
+    for (const s of env.storms.filter(s => s.owner === u)) {
+      env.cast(u, s.a);
+      const hexes = []; for (let y = 0; y < env.height; y++) for (let x = 0; x < env.width; x++) if (env.inb(x, y) && env.dist({ x, y }, s) <= s.radius) hexes.push({ x, y });
+      for (let i = 0; i < s.bolts && u.hp > 0 && hexes.length; i++) {
+        const inside = foes().filter(f => env.dist(f, s) <= s.radius), charged = inside.filter(f => f.st.static > 0), byRod = rod ? inside.filter(f => env.dist(f, rod) <= 1) : [];
+        const at = charged.length ? pick(charged) : byRod.length ? pick(byRod) : pick(hexes), c = { x: at.x, y: at.y };
+        env.bolt(c.x, c.y);
+        const hit = foes().filter(f => env.dist(f, c) <= 1).map(f => [f, 1]);
+        if (rod && env.dist(c, rod) <= 1) for (const f of foes()) if (env.dist(f, rod) <= 1 && !hit.some(h => h[0] === f)) hit.push([f, 0.5]);
+        for (const [f, share] of hit) { if (f.hp <= 0) continue; env.cast(u, s.a); env.strike(u, f, Math.max(1, Math.round(env.power(u, s.a) * share)), 'thunderstorm'); if (f.hp > 0) env.apply(f, { static: 3 }); }
+        if (hit.length) L.voltGain(u, 1);
+      }
+      s.turns--;
+    }
+    if (rod) rod.turns--;
+    for (const list of [env.rods, env.storms]) for (let i = list.length - 1; i >= 0; i--) if (list[i].turns <= 0) list.splice(i, 1);
+  };
+  // ---- Songweaver: a song replays, free, as the singer's next turn starts. Recasting refreshes it; Silence stops it. ----
+  const encores = new WeakMap();
+  L.encoreOf = A => { let v = encores.get(A); if (!v) { v = Object.assign({}, A, A.encore, { encore: null, cd: 0 }); encores.set(A, v); } return v; };
+  L.songStart = (u, a, A, t, tile) => { if (!A.encore) return; u.songs = (u.songs || []).filter(s => s.a !== a); const at = tile || t || u; u.songs.push({ a, x: at.x, y: at.y, t: A.encore.followTarget ? t || null : null }); };
+  L.songsDue = u => { const s = u.songs || []; u.songs = []; return u.st.silence > 0 ? [] : s; };
 
   window.GAME_LOADOUT = L;
   if (window.GAME_DATA && window.GAME_DATA.gear && window.GAME_DATA.abilities) L.registerAttacks();

@@ -116,15 +116,5 @@ window.FX_INCANT = {
     'Sing it slow and low. Let their arms grow heavy.',
     'A song for the dead. Listen, and tire.',
     'Mourn with me. Lay your weapons down.'
-  ],
-  charm_song: [
-    'Listen close. You were always on my side.',
-    'Hear my song and forget whose side you were on.',
-    'Sweet words, soft tune. Fight for me now.'
-  ],
-  grand_finale: [
-    'Last verse, loudest chorus. Bring the house down.',
-    'Everyone on their feet for the final note.',
-    'One more time, and this time, louder!'
   ]
 };
