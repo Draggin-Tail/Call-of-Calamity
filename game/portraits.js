@@ -332,7 +332,9 @@
     marsh: /\bHester Marsh\b|\bAgent Marsh\b/, vell: /\bCassia Vell\b|\bWarden Vell\b/, rook: /\bMags Rook\b|\bSergeant Rook\b/, kit: /\bKit Ashby\b/, nell: /^Nell\b/, tobin: /\bTobin Reed\b|^Tobin\b/,
     aldo: /\bBrother Aldo\b/, aldric: /\bNovice Aldric\b/, corley: /\bCorley\b/, maren: /\bMaren\b/, tobb: /\bTobb\b/, wen: /\bOld Wen\b/, dov: /\bDov Quill\b/, ysolde: /\bYsolde\b/ };
   const NIMG = {};
-  const npcOf = name => { if (!name) return null; for (const k in NPC) if (NPC[k].test(name)) return k; return null; };
+  // "Osric's man" or "Harrow's clerk" is someone else
+  const NPC_OTHERS = /\b(Voss|Harrow|Osric|Corisande|Ilvane|Thorne|Crane|Agathe|Old Standard|Hask|Wil|Brielle|Harte|Teodor|Marsh|Vell|Rook|Kit|Nell|Tobin|Aldo|Aldric|Corley|Maren|Tobb|Wen|Dov|Ysolde)['’]s\b/;
+  const npcOf = name => { if (!name || NPC_OTHERS.test(name)) return null; for (const k in NPC) if (NPC[k].test(name)) return k; return null; };
   function npcImg(k) {
     let i = NIMG[k];
     if (!i) { i = NIMG[k] = new Image(); i.onload = () => { i.ok = true; for (const c in cache) if (npcOf(c.split('|')[3]) === k) delete cache[c]; PORT.onready && PORT.onready(); }; i.src = 'portraits/npc/' + k + '.png'; }
@@ -394,6 +396,8 @@
         if (GAI && job && GIMG[job] && !GIMG[job].bad) return 'portraits_gai/' + job + '.png'; }
       const c = PORT.canvas(u, team); if (!c) return ''; if (c.url === undefined) { try { c.url = c.toDataURL(); } catch (e) { c.url = ''; } } return c.url; },
     // the file of a named NPC's bust, or '' (for <img> on story sheets)
+    // the id of the named NPC this name belongs to, or null (sprites.js uses it for their own board art)
+    npcId: npcOf,
     npcSrc(name) { const k = npcOf(name); return k ? 'portraits/npc/' + k + '.png' : ''; },
     classes: () => Object.keys(CLS), races: () => Object.keys(RACE)
   };
