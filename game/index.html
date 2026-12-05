@@ -328,7 +328,7 @@ const ht=(x,y)=>HT[y][x];
 const toBuild=id=>({primary:id,secondary:null,passives:[],gear:LO.defaultGear(id)});
 const DEF={P:CR.battlefield.defaultParties.P.map(toBuild),E:CR.battlefield.defaultParties.E.map(toBuild)};
 let OBJ=null,PT=0,NP=1,HOLD=0; // battle objective (see mkObjective), player turns started, party size, rounds held
-let walls=[],banners=[],oils=[],totems=[],holyGround=[],wells=[],rifts=[],corpses=[],rods=[],storms=[],DSEQ=0; // Gravity Wells, corpses, Phalanx Walls, Warlord banners, Shaman totems, Cleric holy ground, and the order doctrines were declared in
+let walls=[],banners=[],oils=[],totems=[],holyGround=[],wells=[],rifts=[],corpses=[],rods=[],storms=[],wilds=[],DSEQ=0,FOLLOW=null,FORCED=false; // Gravity Wells, corpses, Phalanx Walls, Warlord banners, Shaman totems, Cleric holy ground, and the order doctrines were declared in
 let KILLS=[],BATTLE=null,ENDED=false,LOG=[],TURN=0,CUR=null,HC=null,party=DEF,units,traps=[],active,spent,bonus,mode,over,busy,logs,inspect='',FOCUS=null,menu=null,preview=null,PREV=null,HZ=null,DRAW=false; // HZ: arena hazard groups for this fight; menu: open skill list ('p' primary, 's' secondary)
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -391,7 +391,7 @@ function mk(build,team,x,y){
 const moveCost=u=>Math.max(BLD.minMoveCost,CR.turn.moveCost+(u.mods.cost.move||0));
 const guardCost=u=>(JOBS[u.job].guard===null||!u.canGuard)?null:Math.max(BLD.minGuardCost,JOBS[u.job].guard+(u.mods.cost.guard||0)); // null = cannot Guard
 const qcOn=(u,a)=>!!(u.st&&u.st.quickcast>0&&AB[a]&&AB[a].k!=='self'&&AB[a].k!=='summon'&&LO.isSpell(AB[a])); // Apprentice: Quick Cast takes 1 AP off the next spell
-const cost=(u,a)=>AB[a].free?0:Math.max(BLD.minAbilityCost,(AB[a].corpseRaise&&raiseSpots(u,a).length?AB[a].corpseRaise.c:AB[a].c)+(u.secAbs.has(a)?BLD.secondaryCostPenalty:0)+(u.mods.cost[a]||0)-(qcOn(u,a)?1:0)-(AB[a].aimDiscount&&u.aim>0?AB[a].aimDiscount:0)+LO.costDelta(u,AB[a]));
+const cost=(u,a)=>AB[a].free||AB[a].emplace&&LO.emplaced(u)?0:Math.max(BLD.minAbilityCost,(AB[a].corpseRaise&&raiseSpots(u,a).length?AB[a].corpseRaise.c:AB[a].c)+(u.secAbs.has(a)?BLD.secondaryCostPenalty:0)+(u.mods.cost[a]||0)-(qcOn(u,a)?1:0)-(AB[a].aimDiscount&&u.aim>0?AB[a].aimDiscount:0)+LO.costDelta(u,AB[a]));
 function powerBonus(u,A,a){return LO.powerBonus(u,A,a)}
 const manaCost=(u,a)=>LO.manaCost(AB[a],u);
 // Effective damage or heal of a skill for this unit: its parts (coefficient x Physical or Magic) + gear, then the AP-cost bonus. (Crit and defence come later.)
@@ -467,7 +467,7 @@ function start(){
   units=[];['P','E'].forEach(t=>party[t].forEach((b,i)=>units.push(mk(b,t,...POS[t][i]))));
   OBJ=mkObjective(BATTLE&&BATTLE.objective);PT=0;HOLD=0;NP=units.filter(u=>u.baseTeam==='P').length;
   if(OBJ&&OBJ.type==='leader'){const es=units.filter(u=>u.baseTeam==='E');const L=es[Math.min(OBJ.leader,es.length-1)];if(L)L.leader=true}
-  logs=[];LOG=[];KILLS=[];ENDED=false;TURN=0;CUR=null;HC=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];DSEQ=0;HZ=hzInit();DRAW=false;over=false;busy=false;mode=null;inspect='';bonus=0;
+  logs=[];LOG=[];KILLS=[];ENDED=false;TURN=0;CUR=null;HC=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;DSEQ=0;HZ=hzInit();DRAW=false;over=false;busy=false;mode=null;inspect='';bonus=0;
   $('over').style.display='none';
   FOCUS=null;
   if(BATTLE&&BATTLE.placement&&(POS.P.length>units.filter(u=>u.baseTeam==='P').length||(BATTLE.benchBuilds||[]).length)){ // FFT-style: choose who goes in and arrange them on the blue tiles first
@@ -627,6 +627,7 @@ function advance(){
   for(let i=0;i<200;i++){
     const evs=[];
     for(const u of alive()){
+      if(u.follows)continue; // the Warder acts right after its master
       evs.push({t:Math.max(0,(CR.turn.meterThreshold-u.meter)/sp(u)),p:1,team:u.team==='P'?0:1,u});
       if(u.cast)evs.push({t:Math.max(0,(u.cast.need-u.cast.meter)/sp(u)),p:0,team:0,u,cast:true});
     }
@@ -644,11 +645,11 @@ function advance(){
   return null;
 }
 function nextTurn(){
-  const best=advance();
+  const pet=FOLLOW&&FOLLOW.hp>0?FOLLOW:null;FOLLOW=null;const best=pet||advance();
   if(!best){render();return} // over, or a cast's casting sequence is playing (it calls nextTurn when done)
-  TURN++;CUR=null;active=best;if(best.baseTeam==='P'){PT++;if(OBJ&&OBJ.type==='hold'&&PT>1&&(PT-1)%NP===0)holdTick();if(HZ&&PT>1&&(PT-1)%NP===0){hzRound();checkEnd()}}
+  TURN++;CUR=null;active=best;if(best.baseTeam==='P'&&!best.follows){PT++;if(OBJ&&OBJ.type==='hold'&&PT>1&&(PT-1)%NP===0)holdTick();if(HZ&&PT>1&&(PT-1)%NP===0){hzRound();checkEnd()}}
   active.team=active.baseTeam;active.guard=false;active.hasMovedThisTurn=false;active.movedAny=false;active.tf={};active.riposte=null;for(const k in CR.statuses)if(CR.statuses[k].clearsAtTurnStart)active.st[k]=0;LO.stanceTurnStart(active);active.usedAb=new Set();active.armed=[];active.pulled=null;spent=0;bonus=active.charge*CR.charge.bonusPointsPerCharge+(active.apBonus||0);mode=null;menu=null;inspect='';FOCUS=null;
-  active.killRefunded=false;active.freeStep=false;LO.fieldTick(walls,active);LO.fieldTick(banners,active);LO.fieldTick(oils,active);LO.fieldTick(totems,active);LO.fieldTick(holyGround,active);LO.fieldTick(wells,active);LO.fieldTick(rifts,active);LO.corpseTick(corpses,ROUND());syncField();
+  active.killRefunded=false;active.freeStep=false;active.blinked=false;LO.fieldTick(wilds,active);LO.wildSpread(wilds,active,nbrs);LO.fieldTick(walls,active);LO.fieldTick(banners,active);LO.fieldTick(oils,active);LO.fieldTick(totems,active);LO.fieldTick(holyGround,active);LO.fieldTick(wells,active);LO.fieldTick(rifts,active);LO.corpseTick(corpses,ROUND());syncField();
   if(active.st.charm>0)active.team=active.baseTeam==='P'?'E':'P'; // charmed: fights for the other team during its own turn
   for(const k of TICK){ // start of own turn: poison/bleed/burn hurt, regen heals
     const p=active.st[k];if(!p)continue;
@@ -665,7 +666,7 @@ function nextTurn(){
   checkEnd();
   if(active.hp<=0){if(!over)nextTurn();else render();return}
   say(`${active.n}'s turn`+(active.st.charm>0?' (charmed)':''));EV({ev:'turn',actor:active.n,tt:tm(active),hp:active.hp,max:active.max,ap:apNow()+bonus,stat:stText(active)});
-  active.mana=Math.min(active.manaMax,active.mana+active.manaRegen+LO.manaRegenBonus(active)+(LO.totemAura(totems,active,'tide',true,dist)?CR.totems.tideMana:0)); // mana trickles back at the start of your turn
+  if(!(active.st.empty_mind>0))active.mana=Math.min(active.manaMax,active.mana+active.manaRegen+LO.manaRegenBonus(active)+(LO.totemAura(totems,active,'tide',true,dist)?CR.totems.tideMana:0)); // mana trickles back at the start of your turn
   if(!over&&active.hp>0)skyTurn(active);
   if(!over&&active.hp>0)songsPlay(active);
   fire('onTurnStart',active,{});checkEnd();
@@ -716,6 +717,7 @@ function endTurn(skipped){
   syncField();
   active.team=active.baseTeam; // charm only lasts through its own turn
   wellPull();if(over){render();return}
+  FOLLOW=units.find(s=>s.owner===active&&s.follows&&s.hp>0)||null;
   LO.flowReset(active);for(const x of LO.linkCheck(alive(),active,dist))say(`${x.n}'s Spirit Link breaks`);
   active.meter=-spent*CR.turn.meterPenaltyPerPointSpent+(active.meterBank||0);active.meterBank=0;nextTurn();
 }
@@ -737,13 +739,13 @@ function reach(u,mv=moveRange(u),jb=0,av=null){ // av: tiles to path around (the
       if(!inb(nx,ny)||done.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,nx,ny,u.team)||(av&&av.has(k))||!(canStep(x,y,nx,ny,J)||(FF&&ht(nx,ny)<ht(x,y))))continue; // Featherfall: any drop
       const o=at(nx,ny);
       if(o&&(o.team!==u.team||o.totem))continue; // enemies and totems block, allies can be passed through
-      if(o)occ.add(k);relax(k0,nx,ny,d+TER.stepCost(x,y,nx,ny));
+      if(o)occ.add(k);relax(k0,nx,ny,d+TER.stepCost(x,y,nx,ny)+LO.wildCost(wilds,nx,ny,u));
     }
     // leaping a gap: every hex crossed counts, the landing must be within Jump of the take-off, and climbing up to it costs as a ledge does (+1)
     for(const l of TER.leaps(x,y,TER.leapLen(J))){
       const k=l.x+','+l.y;if(done.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,l.x,l.y,u.team)||(av&&av.has(k))||(Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>J&&!(FF&&ht(l.x,l.y)<ht(x,y))))continue;
       const o=at(l.x,l.y);if(o&&(o.team!==u.team||o.totem))continue;
-      if(o)occ.add(k);relax(k0,l.x,l.y,d+l.n+TER.rise(ht(x,y),ht(l.x,l.y)));
+      if(o)occ.add(k);relax(k0,l.x,l.y,d+l.n+TER.rise(ht(x,y),ht(l.x,l.y))+LO.wildCost(wilds,l.x,l.y,u));
     }
   }
   for(const k of done){if(k===s0||occ.has(k))continue;const path=[];for(let c=k;c!==null;c=prev.get(c))path.unshift(c.split(',').map(Number));out.set(k,path.slice(1))}
@@ -761,8 +763,8 @@ const mvMap=()=>mode==='move'?reach(active):mode==='step'?stepMap(active):(isMov
 function inRange(from,A,x,y){
   const d=dist(from,{x,y});if(d===0)return true;
   const dh=Math.trunc(ht(from.x,from.y)-ht(x,y)); // whole levels only: halves round down (user, 2026-11-28)
-  if(A.r<=CR.targeting.meleeRange)return d===1&&Math.abs(dh)<=CR.targeting.meleeMaxHeightGap; // melee cannot cross a cliff
-  return d<=Math.max(CR.height.minRange,A.r+Math.trunc(dh/CR.height.rangedReach.levelsPerRange)+rangeMod(from)); // ranged reach: trunc(height difference / 2), Blind lowers it
+  if(A.r<=CR.targeting.meleeRange&&!LO.empRange(from,A))return d===1&&Math.abs(dh)<=CR.targeting.meleeMaxHeightGap; // melee cannot cross a cliff
+  return d<=Math.max(CR.height.minRange,A.r+Math.trunc(dh/CR.height.rangedReach.levelsPerRange)+rangeMod(from)+LO.empRange(from,A)); // ranged reach: trunc(height difference / 2), Blind lowers it
 }
 function targets(u,a){
   const A=LO.resolve(u,AB[a]);
@@ -808,7 +810,7 @@ const blockReason=(u,a)=>{
 const hidden=(t,v)=>!!t.st.vanish&&!(v&&v.contract===t)&&!stActive(t,D=>D.ignoresVanish); // v: who is looking (an Assassin sees its contract)
 const rangeMod=u=>{let d=0;if(u&&u.st)for(const k in u.st)if(u.st[k]>0&&CR.statuses[k]&&CR.statuses[k].rangeDelta)d+=CR.statuses[k].rangeDelta;return d};
 const skipsTurn=u=>!!stActive(u,D=>D.skipsTurn);
-const isAI=u=>u.st.confused>0||u.team==='E'; // confused units always act on their own
+const isAI=u=>!!u.follows||u.st.confused>0||u.team==='E'; // confused units always act on their own
 const NEG=Object.keys(CR.statuses).filter(k=>CR.statuses[k].negative);
 function cleanse(u,n,list){let c=0;for(const k of (list||NEG)){if(c>=n)break;if(CR.statuses[k]&&u.st[k]){if(CR.statuses[k].tick){if(n>=99||LO.dotPopNewest(u.st[k]))u.st[k]=null}else u.st[k]=0;c++;say(`${u.n} is cleansed of ${k}`);if(window.FX)FX.text(u,'Cleansed','#bff0d0')}}}
 const bloodiedAt=u=>u.hp<=u.max*CR.resourceCosts.bloodiedThreshold;
@@ -844,7 +846,7 @@ function forcedMove(t,from,hexes,dir,opts){ // push / pull effects; Rooted units
   const fx0=t.x,fy0=t.y,P=pushPath(t,from,hexes,dir);
   for(const[a,b]of P.steps){t.x=a;t.y=b}
   if(window.FX&&(t.x!==fx0||t.y!==fy0))FX.shove(fx0,fy0,t.x,t.y);
-  if(t.x!==fx0||t.y!==fy0){say(`${t.n} is ${dir==='push'?'pushed':'pulled'}`);trapCheck(t)}
+  if(t.x!==fx0||t.y!==fy0){say(`${t.n} is ${dir==='push'?'pushed':'pulled'}`);FORCED=true;try{trapCheck(t)}finally{FORCED=false}}
   const src=opts&&opts.src;
   if(P.fall>0&&t.hp>0){say(`${t.n} falls ${Math.floor(P.steps.reduce((n,s)=>n+s[2],0))} level${Math.floor(P.steps.reduce((n,s)=>n+s[2],0))>1?'s':''}`);directLoss(t,P.fall,src)}
   if(P.hit&&t.hp>0){say(`${t.n} is slammed into an obstacle`);directLoss(t,LO.collisionDmg(t),src)}
@@ -932,7 +934,8 @@ function onDeath(v,killer,aid){ // onKill + onAnyDeath
   for(const w of alive())if(w.contract===v){w.contract=null;w.st.vanish=1; // Assassin: the contract is over
     if(killer===w){if(w===active)spent=Math.max(0,spent-1);const k=Object.keys(w.cd).filter(k=>w.cd[k]>0).sort((a,b)=>w.cd[b]-w.cd[a])[0];if(k)w.cd[k]=0;say(`${w.n} collects on the contract`)}else say(`${w.n}'s contract is taken; they slip away`)}
   LO.corpseAdd(corpses,v,ROUND());
-  LO.fieldDrop(wells,v);LO.fieldDrop(rifts,v);LO.fieldDrop(walls,v);LO.fieldDrop(banners,v);LO.fieldDrop(oils,v);LO.fieldDrop(totems,v);LO.fieldDrop(holyGround,v);LO.fieldDrop(rods,v);LO.fieldDrop(storms,v);syncField(); // a fallen unit's wall, banner and doctrine go with it
+  LO.fieldDrop(wells,v);LO.fieldDrop(rifts,v);LO.fieldDrop(walls,v);LO.fieldDrop(banners,v);LO.fieldDrop(oils,v);LO.fieldDrop(totems,v);LO.fieldDrop(holyGround,v);LO.fieldDrop(rods,v);LO.fieldDrop(storms,v);LO.fieldDrop(wilds,v);syncField();
+  for(const s of units.filter(s=>s.owner===v&&s.follows&&s.hp>0)){s.hp=0;s.dead=true;if(window.FX)FX.death(s);say(`${s.n} fades with its master`)} // a fallen unit's wall, banner and doctrine go with it
   if(killer&&killer===active&&!killer.killRefunded&&stActive(killer,D=>D.killRefund)){killer.killRefunded=true;spent=Math.max(0,spent-1);say(`${killer.n} refunds 1 AP (Blitz)`)}
   if(killer&&killer.quarry===v&&killer===active){spent=Math.max(0,spent-1);say(`${killer.n} refunds 1 AP (Quarry)`)}
   if(killer&&killer.hp>0)fire('onKill',killer,{victim:v,subject:v,ability:aid||null,byOwner:true});
@@ -987,7 +990,8 @@ function hurt(u,t,p,A,aid){
   {const mp=LO.mitigationPct(u,t,A);if(mp){d=LO.applyPct(d,mp);M.push(LO.defLabel(A)+' '+Math.round(mp)+'%')}}
   if(d<0){const g=Math.min(-d,t.max-t.hp),hp0=t.hp;t.hp+=g;say(`${t.n} absorbs ${A.n||'the hit'} (+${g})`);if(window.FX&&g>0)FX.num(t,g,{heal:1});EV({ev:'heal',src:u.n,st:tm(u),tgt:t.n,tt:tm(t),ab:aid||null,amt:g,over:-d-g,hp0,hp1:t.hp});return 0} // absorb: the hit heals
   if(d>0){const ft=LO.flatTaken(t);if(ft){d+=ft;M.push('Judged +'+ft)}} // Judged: extra holy damage, ignores armor
-  if(!A.ignore){if(t.guard){d=Math.ceil(d*D.guardMultiplier);M.push('Guard ×'+D.guardMultiplier)}const pre0=d,ab=Math.min(t.st.shield,d);t.st.shield-=ab;d-=ab;SHD=ab}
+  if(u.team!==t.team)u.lastHit=t;
+  if(!A.ignore){if(t.guard){d=Math.ceil(d*D.guardMultiplier);M.push('Guard ×'+D.guardMultiplier)}const pre0=d,ab=A.pierceShield?0:Math.min(t.st.shield,d);t.st.shield-=ab;d-=ab;SHD=ab}
   const PRE=d+SHD;
   // Intercept: an adjacent Intercepting ally of the victim takes half of the hit (after the victim's shield)
   if(d>0&&!t.totem){
@@ -997,6 +1001,8 @@ function hurt(u,t,p,A,aid){
   }
   if(d>0&&!t.totem){const lg=LO.linkGuard(alive(),t),half=lg?Math.floor(d*CR.link.share):0; // Spirit Link: the Ascetic takes a share
     if(half>0){d-=half;ICP+=half;say(`${lg.n} shares ${half} (Spirit Link)`);const ab3=Math.min(lg.st.shield||0,half);lg.st.shield-=ab3;if(half-ab3>0)directLoss(lg,half-ab3,u)}}
+  if(d>0&&!t.totem){const wg=LO.warderGuard(alive(),t,dist),part=wg?Math.floor(d*CR.warder.guardShare):0; // Guard Order: the Warder takes a share
+    if(part>0){d-=part;ICP+=part;say(`${wg.n} takes ${part} for ${t.n}`);const ab4=Math.min(wg.st.shield||0,part);wg.st.shield-=ab4;if(part-ab4>0)directLoss(wg,part-ab4,u)}}
   // onAllyDamaged: allies with matching triggers may reduce the hit (Ancestral Link); onDamaged: the victim's own reactions
   const allyCtx={attacker:u,victim:t,subject:t,damage:d,ability:aid||null};
   if(d>0&&!t.totem)for(const w of alive())if(w!==t&&w.team===t.team){fire('onAllyDamaged',w,allyCtx);if(allyCtx.damage<=0)break}
@@ -1016,7 +1022,7 @@ function hurt(u,t,p,A,aid){
   if(d>0&&t.hp>0&&LO.gainsRage(t))LO.stackApply(t,'rage',CR.statuses.rage.gainOnHurt); // Rage builds when struck
   if(d>0)fire('onHit',u,{attacker:u,victim:t,subject:t,damage:d,ability:aid||null,byOwner:true});
   if(d>0&&t.hp>0&&u.st.bloodthirst>0&&u.linkBleed)applyFx(t,{bleed:[2,u.linkBleed]}); // Blood Link: the linked ally's hits open wounds
-  if(d>0&&t.st.thorns>0&&u.hp>0&&aid&&AB[aid]&&AB[aid].r<=CR.targeting.meleeRange&&dist(u,t)===1){say(`${u.n} is pricked by thorns`);const raw=LO.statusAmt(t,CR.statuses.thorns.reflectK);directLoss(u,t.thornsEl?Math.max(0,LO.applyPct(raw,LO.partPct(null,u,{stat:'magic',element:t.thornsEl}))):raw,t)} // melee hits on a Thorns unit
+  if(d>0&&t.st.thorns>0&&u.hp>0&&aid&&AB[aid]&&AB[aid].r<=CR.targeting.meleeRange&&dist(u,t)===1){say(`${u.n} is pricked by thorns`);const raw=LO.statusAmt(t,CR.statuses.thorns.reflectK)*Math.max(1,LO.stacks(t,'thorns'));directLoss(u,t.thornsEl?Math.max(0,LO.applyPct(raw,LO.partPct(null,u,{stat:'magic',element:t.thornsEl}))):raw,t)} // melee hits on a Thorns unit
   if(!A.ignore&&t.guard&&GC.classes.includes(t.job)&&dist(u,t)===GC.range&&t.hp>0){const pv=u.hp,cd=counterDmg(t);u.hp=Math.max(0,u.hp-cd);say(`${t.n} counters ${u.n} for ${cd}`+(u.hp?'':' — down'));if(u.hp<=0)onDeath(u,t);else checkBloodied(u,pv)}
   for(const n of WS)LO.springWard(WENV,t,n);
   return d;
@@ -1036,7 +1042,7 @@ const metaA=(u,A)=>{
   return o;
 };
 function aoeFootprint(u,A,ctr){
-  A=metaA(u,A);
+  A=LO.siegeA(u,metaA(u,A));
   const ally=A.k==='heal'||A.k==='buff'||A.k==='totem',pool=A.k==='trap'||A.k==='rift'?[]:(ally?alive():standing()).filter(f=>(ally?f.team===u.team:f.team!==u.team&&!hidden(f,u))&&(!A.onlyStatus||f.st[A.onlyStatus]>0)),hit=new Set(),tiles=new Set();
   if(A.dashLine){const c=dashCells(u,A,ctr);c.forEach(p=>tiles.add(p.x+','+p.y));pool.filter(f=>tiles.has(f.x+','+f.y)).forEach(f=>hit.add(f.x+','+f.y));return{tiles,hit,ally}} // Bolt Rush stops where the way does
   const RS=LO.riftShape(rifts,u,A,ctr,inb); // Rift Pulse and Void Lance work through the rifts
@@ -1053,6 +1059,7 @@ function aoeFootprint(u,A,ctr){
     SH.footprint(A,u,aimOf(u,A,ctr),inb).forEach(([x,y])=>tiles.add(x+','+y));
     pool.filter(f=>tiles.has(f.x+','+f.y)).forEach(f=>hit.add(f.x+','+f.y));
   }
+  if(A.centerOnly)for(const k of [...hit])if(k!==ctr.x+','+ctr.y)hit.delete(k); // Call of Flame strikes the aimed hex; the rest only burns
   return{tiles,hit,ally};
 }
 const shareAt=(fp,A,f,ctr)=>fp&&fp.shares?fp.shares.get(f.x+','+f.y)||0:LO.areaShare(A,f,ctr);
@@ -1066,11 +1073,13 @@ function act(u,a,t,aim){
   if(LO.isSpell(A)&&A.k!=='self'&&A.k!=='summon'&&(u.st.widen>0||u.st.reach>0||u.st.twin>0)){meta={widen:u.st.widen>0,reach:u.st.reach>0,twin:u.st.twin>0};u.st.widen=u.st.reach=u.st.twin=0}
   spent+=cost(u,a);if(qcOn(u,a))u.st.quickcast=0;noteAbility(u,a,t);if(u.hp<=0)return;payHp(u,A);
   if(A.corpse&&aim){const c=LO.corpseAt(corpses,aim.x,aim.y);if(c){corpses.splice(corpses.indexOf(c),1);say(`${u.n} bursts a corpse`)}} // the body is spent as the spell is cast
-  if(A.ct>0)return startCast(u,a,t,g?aim:(t?{x:t.x,y:t.y}:{x:u.x,y:u.y}),meta);
+  if(A.ct>0){if(A.shotBlink)shotBlink(u,A);return startCast(u,a,t,g?aim:(t?{x:t.x,y:t.y}:{x:u.x,y:u.y}),meta)}
   if(window.FX&&FX.wantsPrelude&&FX.wantsPrelude(A)) // instant spells play the casting sequence first (a promise; callers await it)
     return FX.prelude(u,a,A,t,g?aim:(t?{x:t.x,y:t.y}:{x:u.x,y:u.y})).then(()=>{if(!over)resolveActM(u,a,t,g?aim:undefined,meta)});
   resolveActM(u,a,t,g?aim:undefined,meta);
 }
+// Spellbow: after a shot, an optional free blink (1 hex once a turn; Flicker Shot's own is 3).
+function shotBlink(u,A){if(u!==active||u.hp<=0)return;if(A.flickerBlink)u.freeStep={leap:A.flickerBlink};else if(A.shotBlink&&!u.blinked)u.freeStep={leap:A.shotBlink,shot:true}}
 function resolveActM(u,a,t,tile,meta){u.metaNow=meta||null;try{resolveAct(u,a,t,tile)}finally{u.metaNow=null}}
 function summon(u,a,x,y){
   const cheap=raiseSpots(u,a).some(c=>c.x===x&&c.y===y); // Necromancer: a raise on a corpse is quick and has no cast time
@@ -1126,14 +1135,16 @@ function abBonus(u,A,h,amb,chg){ // flat power bonuses (passives and the few dis
 }
 // percentage bonuses on a damage skill, as a share of its damage (rules in GAME_LOADOUT.pctBonus)
 function abPct(u,A,h,amb,chg){const pet=A.bonusIfPetAdjacent?petOf(u):null;
-  return LO.pctBonus(u,A,{h,amb,chg,echoed:echoed(u),pet:!!pet&&dist(pet,h)===1,negatives:A.bonusPerNegative?NEG.filter(k=>h.st[k]).length:0,exo:EXO,allies:alive()})}
+  return LO.pctBonus(u,A,{h,amb,chg,echoed:echoed(u),pet:!!pet&&dist(pet,h)===1,wild:LO.onWilds(wilds,u,h),flk:!!u.follows&&flank(u,h),negatives:A.bonusPerNegative?NEG.filter(k=>h.st[k]).length:0,exo:EXO,allies:alive()})}
 function abMult(A,h,u){let m=LO.markMult(u,A,h,u&&h?Math.trunc(ht(u.x,u.y)-ht(h.x,h.y)):0)*LO.aimMult(u,A)*LO.vanguardMult(u,A,u===active);if(A.quarryMult&&u&&h&&u.quarry===h&&h.st.quarry>0)m*=A.quarryMult;for(const k in A.multVsStatus||{})if(h&&h.st[k])m*=A.multVsStatus[k];if(A.pincer&&u&&LO.pincered(u,h,alive()))m*=A.pincer.mult;if(A.multIfAny&&h&&A.multIfAny.keys.some(k=>h.st[k]>0))m*=A.multIfAny.m;return m} // Breaching Shot: double damage to a shielded target
 let SCALE=1; // Twin's second cast deals a fraction of the damage
+function biteHeal(o){const g=Math.min(o.max-o.hp,Math.round(LO.biteHeal(o)*LO.healMult(o)));if(g>0){o.hp+=g;if(window.FX)FX.num(o,g,{heal:1});say(`${o.n} drinks through the bond (+${g})`,{dup:1})}}
 function resolveAct(u,a,t,tile,over0){
-  let A=LO.resolve(u,over0||AB[a]);CUR={u,a,tile:tile||(t?{x:t.x,y:t.y}:{x:u.x,y:u.y})};if(window.FX)FX.cast(u,a,A,t,tile);
+  let A=LO.siegeA(u,LO.resolve(u,over0||AB[a]));CUR={u,a,tile:tile||(t?{x:t.x,y:t.y}:{x:u.x,y:u.y})};if(window.FX)FX.cast(u,a,A,t,tile);
   if(A.encore)LO.songStart(u,a,A,t,tile); // a song will sound again next turn
   if(A.k==='rod'){if(tile){LO.rodLay(rods,u,tile.x,tile.y,A.rod);say(`${u.n} plants a Lightning Rod`)}return}
   if(A.k==='storm'){if(tile){const had=u.volts||0;LO.stormLay(storms,u,a,tile.x,tile.y,A);say(`${u.n} calls a Thunderstorm`+(had>(u.volts||0)?` (spends ${had-u.volts} Charge)`:''))}return}
+  if(A.k==='terrain'){if(tile){const tl=[...aoeFootprint(u,A,tile).tiles].map(k=>k.split(',').map(Number)).filter(([x,y])=>inb(x,y)&&!ROCKS.includes(x+','+y));LO.wildLay(wilds,u,tl,A);say(`${u.n} raises ${A.n}`);if(A.wild.kind==='briar')for(const f of alive())if(tl.some(([x,y])=>f.x===x&&f.y===y)){LO.wildEnter(WILD,f,true);CUR={u,a,tile}}checkEnd()}return}
   if(A.k==='trap'){placeTrap(u,a,tile);return}
   if(A.k==='totem'){plantTotem(u,A,a,tile);return}
   if(A.k==='rift'){if(!tile||!LO.riftFree(rifts,tile.x,tile.y)){say(`${u.n}'s ${A.n} fizzles`);return}LO.riftLay(rifts,u,tile.x,tile.y);say(`${u.n} opens a rift`+(LO.riftsOf(rifts,u).length>1?'; the pair is linked':''));return}
@@ -1148,10 +1159,15 @@ function resolveAct(u,a,t,tile,over0){
     if(A.wardBurst){const due=alive().flatMap(m=>LO.wardsOn(m).filter(n=>m.wards[n].by.baseTeam===u.baseTeam).map(n=>[m,n]));say(due.length?`${u.n} springs every ward`:`${u.n} has no ward to spring`);for(const [m,n] of due)if(!over)LO.springWard(WENV,m,n);checkEnd();return}
     if(A.rageGain)for(let i=0;i<A.rageGain;i++)LO.stackApply(u,'rage',CR.statuses.rage.gainOnHurt);
     if(A.equip){u.arrow=u.arrow===A.equip?null:A.equip;say(u.arrow?`${u.n} nocks ${A.n.toLowerCase()}`:`${u.n} goes back to plain arrows`,{dup:1});return}
+    if(A.order){u.order=A.order;say(`${u.n} gives the ${A.n}`);return}
+    if(A.emplace){if(LO.dig(u))say(`${u.n} digs in`);else{u.cd[a]=A.packCd;say(`${u.n} packs up`)}syncField();return}
+    if(A.wildfire){const due=LO.wildfire(wilds,u,A,dist);say(due.length?`${u.n} sets the thorns alight`:`${u.n} finds no thorns to light`);for(const f of alive().filter(f=>f.team!==u.team&&due.some(e=>e.x===f.x&&e.y===f.y)))if(u.hp>0)hurt(u,f,Math.max(1,Math.round(LO.base(u,A))),Object.assign({},A,{k:'dmg'}),a);checkEnd();return}
+    if(A.strangle){const n=LO.stacks(u,'thorns'),fs=LO.strangleFoes(wilds,u,alive());LO.strangleGrow(wilds,u);say(n&&fs.length?`${u.n}'s briars strangle`:`${u.n}'s briars grow`);if(n)for(const f of fs)hurt(u,f,Math.max(1,Math.round(LO.base(u,A)*n)),Object.assign({},A,{k:'dmg'}),a);checkEnd();return}
     if(A.aim){const full=LO.aimGain(u);say(`${u.n} takes aim (${u.aim})`+(full?' · Focus':''),{dup:1});return}
     if(A.swapPet){const pt=petOf(u);if(pt)swapPlaces(u,pt)}
     if(A.refundAP&&u===active)bonus+=A.refundAP;
     if(A.fx)applyFx(u,LO.wardFx(u,A));
+    if(A.thornsElement)u.thornsEl=A.thornsElement;
     if(A.doctrine){u.doctrine=A.doctrine;u.doctrineSeq=++DSEQ;syncField()}
     say(`${u.n} uses ${A.n}`,{dup:1});return;
   }
@@ -1225,7 +1241,12 @@ function resolveAct(u,a,t,tile,over0){
     FLK=amb||flank(u,h);
     if(A.flank){if(amb){p*=CR.damage.ambushMultiplier;FL='ambush ×'+CR.damage.ambushMultiplier}else if(flank(u,h)){p=Math.ceil(p*CR.damage.flankMultiplier);FL='flank ×'+CR.damage.flankMultiplier}}
     const dodge=h.st.evasion>0,rider=LO.enchantRider(u,A);
-    if(p>0){HC={p0:Math.round(p00*10)/10,bonus:Math.round((pb-p00)*10)/10,fl:FL};tot+=hurt(u,h,p,A,a);HC=null}
+    const spray=A.spray?LO.sprayHits(A,u,h,foes.concat(foes.includes(h)?[]:[h]).filter(f=>!hidden(f,u)||f===h),dist,inb):null,triAll=A.allStacks&&A.allStacks.need.every(k=>h.st[k]>0),lash=LO.vineLash(wilds,u,h,A);let dealt=0;
+    if(p>0){HC={p0:Math.round(p00*10)/10,bonus:Math.round((pb-p00)*10)/10,fl:FL};dealt=hurt(u,h,p,A,a);tot+=dealt;HC=null}
+    if(lash&&dealt>0&&h.hp>0){say(`The vines lash ${h.n}`);elemStrike(u,h,Math.max(1,Math.round(dealt*lash)),'nature','lashing_vines')}
+    if(a==='spirit_bite'&&dealt>0&&u.owner)biteHeal(u.owner);
+    if(triAll&&p>0&&!dodge&&h.hp>0&&!h.totem)applyFx(h,A.allStacks.fx);
+    if(spray){const SA=LO.sprayAbility(A),pw=LO.base(u,SA);for(const [f,sh] of spray){if(u.hp<=0||f.hp<=0)continue;const evaded=f.st.evasion>0;tot+=hurt(u,f,Math.max(1,Math.round(pw*sh)),SA,a);if(evaded||f.hp<=0||f.totem)continue;const had=LO.stacks(f,'frostbite');applyFx(f,A.spray.fx);if(A.spray.freezeAt&&had<A.spray.freezeAt&&LO.stacks(f,'frostbite')>=A.spray.freezeAt)applyFx(f,{freeze:1})}}
     pDone.push([h,p]);if(p>0&&!dodge)landed.add(h);
     if(A.contract&&h.hp>0&&!h.totem)LO.signContract(u,h,alive());
     if(A.stunIfFlank&&FLK&&p>0&&!dodge&&h.hp>0&&!h.totem)applyFx(h,{stun:1}); // Cheap Shot
@@ -1241,13 +1262,17 @@ function resolveAct(u,a,t,tile,over0){
     if(A.selfHealIfNegative&&hadNeg&&u.hp>0){u.hp=Math.min(u.max,u.hp+A.selfHealIfNegative)}
     if(A.petStrike&&h.hp>0){const pt=petOf(u);if(pt){
       if(A.petStrike.teleport&&dist(pt,h)>1){const spot=nbrs(h.x,h.y).filter(([x,y])=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!at(x,y)&&canStep(h.x,h.y,x,y,jumpOf(pt))).sort((a,b)=>dist({x:a[0],y:a[1]},pt)-dist({x:b[0],y:b[1]},pt))[0];if(spot){pt.x=spot[0];pt.y=spot[1]}}
-      if(dist(pt,h)===1){say(`${pt.n} strikes ${h.n}`);tot+=hurt(pt,h,A.petStrike.p,{},'spirit_bite')}}}
+      if(dist(pt,h)===1){say(`${pt.n} strikes ${h.n}`);const bit=hurt(pt,h,A.petStrike.p,{},'spirit_bite');tot+=bit;if(bit>0)biteHeal(u)}}}
     if(A.swapMeter){TA.gainMeter(u,Math.max(0,h.meter));h.meter=-spent*CR.turn.meterPenaltyPerPointSpent;say(`${u.n} takes ${h.n}'s turn meter`)}
     if(A.markQuarry&&h.hp>0){if(u.quarry&&u.quarry!==h)u.quarry.st.quarry=0;u.quarry=h;h.st.quarry=A.markQuarry} // Tracker: one Quarry at a time
     if(h.hp>0&&lacked.length&&!dodge)for(const k of lacked)applyFx(h,A.fxUnless[k]); // Holy Strike judges the unjudged
     if(h.hp>0&&A.exorcism&&A.exorcism.wither&&EXO&&!dodge)applyFx(h,{wither:EXO});
     if(h.hp>0){if(A.fx)applyFx(h,A.fx);if(A.extraStacks&&!dodge)for(const k in A.extraStacks)for(let i=0;i<A.extraStacks[k];i++)applyFx(h,{[k]:A.fx[k]});if(A.healPerFeared&&h.st.fear>0&&!dodge)feast++;if(A.randomEach){const r=A.randomEach[Math.floor(Math.random()*A.randomEach.length)];applyFx(h,r)}if(full)applyFx(h,A.spendVerse.atMax);const sg=(A.stagger||0)+(pinc?A.pincer.stagger:0);if(sg){h.meter-=sg;h.charge=0;cancelCast(h)}} // stagger interrupts a cast
   }
+  if(A.wild&&u.hp>0)LO.wildLay(wilds,u,[...aoeFootprint(u,A,tile||ctr).tiles].map(k=>k.split(',').map(Number)).filter(([x,y])=>inb(x,y)&&!ROCKS.includes(x+','+y)),A);
+  if(A.breaksWalls||A.siegeRaze&&LO.emplaced(u)){const set=A.siegeRaze?aoeFootprint(u,A,tile||ctr).tiles:new Set(SH.footprint(A,u,aimed,inb).map(([x,y])=>x+','+y));const n=LO.raze(A.siegeRaze?[walls,wilds,holyGround,wells,rifts,oils,traps]:[walls],u,set);if(n)say(`${u.n} blows the ground clear`)}
+  if(A.ontoWild&&t&&t.hp>0&&!isBlocked(t,'forcedMove')){const spot=LO.ontoWild(wilds,u,t,nbrs,(x,y)=>freeHex(t,x,y));if(spot){t.x=spot[0];t.y=spot[1];say(`${t.n} is dragged into the briars`);FORCED=true;try{trapCheck(t)}finally{FORCED=false}}}
+  if(A.shotBlink&&!A.ct||A.flickerBlink)shotBlink(u,A);
   if(A.well&&u.hp>0){ // Gravity Well: the well opens and drags what it caught toward its centre (Twin: twice)
     const c={x:aimed.x,y:aimed.y,into:true},passes=u.metaNow&&u.metaNow.twin?2:1;LO.wellLay(wells,u,c,metaA(u,A).radius);
     for(let i=0;i<passes;i++)for(const [h] of hits.slice().sort((p,q)=>dist(p[0],c)-dist(q[0],c)))if(h.hp>0&&!h.totem)forcedMove(h,c,CR.gravityWell.pull,'pull',{src:u});
@@ -1306,7 +1331,7 @@ function riposte(h,u){ // Parry strikes back with the basic Attack
   const A=LO.resolve(h,AB[h.attackId]);if(!inRange(h,A,u.x,u.y))return;
   say(`${h.n} parries and strikes back`);const keep=CUR,flk=FLK;if(groundTargeted(A))resolveAct(h,h.attackId,null,{x:u.x,y:u.y});else resolveAct(h,h.attackId,u,undefined);CUR=keep;FLK=flk;
 }
-const syncField=()=>{if(units)LO.syncDoctrines(units,banners,dist)};
+const syncField=()=>{if(units){units.forEach(LO.empCheck);LO.syncDoctrines(units,banners,dist)}};
 function plantTotem(u,A,a,tile){ // a solid object: it fills its hex, takes blows, and casts its aura
   if(!tile||at(tile.x,tile.y)){say(`${u.n}'s ${A.n} fizzles`);return}
   const t=mk(Object.assign({},toBuild('skeleton'),{level:u.lvl}),u.baseTeam,tile.x,tile.y),hp=Math.max(1,A.totemHp);
@@ -1316,6 +1341,7 @@ function plantTotem(u,A,a,tile){ // a solid object: it fills its hex, takes blow
 const totemTileOk=(u,A,x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!at(x,y)&&!LO.wallBlocks(walls,x,y,u.team)&&inRange(u,A,x,y);
 function fieldTurn(u){ // start of a turn: what the ground and the totems around give or take
   CUR=null;
+  LO.wildTurnStart(WILD,u);CUR=null;if(u.hp<=0)return;
   const mine=LO.groundUnder(holyGround,u,true);
   if(mine){const h=Math.min(u.max-u.hp,Math.round(mine.regen*LO.healMult(u)));if(h>0){u.hp+=h;if(window.FX)FX.num(u,h,{regen:1});say(`${u.n} is restored by holy ground (+${h})`,{dup:1});EV({ev:'heal',src:mine.owner.n,st:tm(mine.owner),tgt:u.n,tt:tm(u),ab:'hallow',amt:h,over:0,hp0:u.hp-h,hp1:u.hp,note:'ground'})}}
   const foe=LO.groundUnder(holyGround,u,false);u.onHoly=!!foe;if(foe){say(`${u.n} burns on holy ground`);directLoss(u,LO.holyDmg(foe,u),foe.owner);if(foe.fx&&u.hp>0){CUR={u:foe.owner,a:'consecrate'};applyFx(u,foe.fx);CUR=null}}
@@ -1323,6 +1349,8 @@ function fieldTurn(u){ // start of a turn: what the ground and the totems around
   const w=LO.totemAura(totems,u,'ward',true,dist);if(w){const s=u.st.shield,v=Math.min(s+w.pulse,Math.max(s,w.pulse*CR.totems.shieldStacks));if(v>s)addShield(u,v-s)}
   if(LO.totemAura(totems,u,'flame',false,dist))applyFx(u,{scorched:2});
 }
+// Ranger Wilds and Warden terrain: what the shared rules need from the fight.
+const WILD={get wilds(){return wilds},get turn(){return TURN},apply:(t,fx,o,ab)=>{const keep=CUR;CUR={u:o,a:ab};applyFx(t,fx);CUR=keep},strike:(o,t,p,el,l)=>elemStrike(o,t,p,el,l),shield:(t,n)=>addShield(t,n),say:t=>say(t)};
 function raiseWall(u,A,aim){ // Phalanx Wall: a line that stops the other side's movement
   LO.fieldDrop(walls,u);
   for(const k of aoeFootprint(u,A,aim).tiles){const [x,y]=k.split(',').map(Number);if(!inb(x,y)||ROCKS.includes(k))continue;const o=at(x,y);if(o&&(o.team!==u.team||o.totem))continue;walls.push({x,y,team:u.baseTeam,owner:u,turns:A.wall})}
@@ -1353,7 +1381,7 @@ function trampleMove(u,A,aim){ // Overrun, Bolt Rush: charge down the struck lin
 function resolveSummon(u,a,x,y){
   const id=AB[a].summonId||'skeleton';
   for(const s of LO.summonReplaces(units,u,AB[a])){s.hp=0;s.dead=true} // one pet per summoner; a Necromancer keeps two minions, the oldest making way
-  const s=mk(Object.assign({},toBuild(id),{level:u.lvl}),u.team,x,y);s.owner=u;s.minion=AB[a].minion||0; // a summon grows with its caller's level
+  const s=mk(Object.assign({},toBuild(id),{level:u.lvl}),u.team,x,y);s.owner=u;s.minion=AB[a].minion||0;s.follows=!!AB[a].follows; // a summon grows with its caller's level
   s.meter=CR.summons.initialMeter;units.push(s);if(window.FX)FX.summon(x,y);say(`${u.n} summons ${s.n}`);
 }
 function checkEnd(){
@@ -1393,7 +1421,7 @@ function finishBattle(won){
 let SCENE=null;
 const scU=id=>SCENE&&SCENE.cast[id];
 function sceneStart(sc,cb){
-  setMap(sc.map);units=[];active=null;PL=null;OBJ=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];over=true;busy=true;ENDED=true;LOG=[];logs=[];
+  setMap(sc.map);units=[];active=null;PL=null;OBJ=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
   SCENE={sc,cb:cb||{},cast:{},i:0,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null};
   (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;u.sceneFace=c.face||null;u.title=c.title||'';if(c.fem)u.fem=true;if(c.sex)u.sex=c.sex;u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary,fem:!!c.fem,sex:c.sex};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
   ZOOM=sc.zoom||(innerHeight>innerWidth?1.8:null);if(window.FX)FX.clear();$('setup').style.display='none';$('over').style.display='none';
@@ -1518,6 +1546,8 @@ function placeTrap(u,a,tile){
 }
 function trapCheck(m){ // true when the mover sprang a one-shot trap (hazards that linger do not stop movement)
   if(m.hp<=0)return false;
+  if(LO.empCheck(m))say(`${m.n} is forced out of the emplacement`);
+  {const keep=CUR;LO.wildEnter(WILD,m,FORCED);CUR=keep;if(m.hp<=0){checkEnd();return true}}
   if(HZ&&hzEnter(m))return true; // an arena hazard killed the mover
   {const hg=LO.groundUnder(holyGround.filter(g=>!g.startOnly),m,false);if(!hg)m.onHoly=false;else if(!m.onHoly){m.onHoly=true;say(`${m.n} burns on holy ground`);directLoss(m,LO.holyDmg(hg,m),hg.owner);if(m.hp<=0){checkEnd();return true}}}
   let stop=false,any=false;
@@ -1589,7 +1619,7 @@ async function moveTo(u,x,y,mcost=moveCost(u),mvr=moveRange(u),std=true,jb=0,aid
 }
 
 function queue(n=CR.turn.previewQueueLength){
-  const sim=alive().map(u=>({u,m:u.meter,c:u.cast?{m:u.cast.meter,need:u.cast.need,a:u.cast.a}:null}));
+  const sim=alive().filter(u=>!u.follows||u===active).map(u=>({u,m:u.meter,c:u.cast?{m:u.cast.meter,need:u.cast.need,a:u.cast.a}:null}));
   const me=sim.find(x=>x.u===active),out=me?[{u:active,now:true}]:[]; // active can be dead when poison ends the game
   if(me)me.m=-spent*CR.turn.meterPenaltyPerPointSpent;
   while(out.length<n&&sim.length){
@@ -1605,17 +1635,18 @@ function queue(n=CR.turn.previewQueueLength){
   }
   return out;
 }
-const stText=u=>{const s=u.st,o=[];if(s.shield)o.push('shield '+s.shield);for(const k of TICK)if(s[k])o.push(`${k} ${s[k].d}×${s[k].n}`);DEC.forEach(k=>s[k]&&o.push(k+' '+s[k]));for(const k of CR.doctrines)if(s['doc_'+k])o.push(k+' doctrine');if(LO.stanceOf(u))o.push(LO.stanceOf(u)+' stance');if(u.verse)o.push('verses '+u.verse);if(u.flow)o.push('flow '+u.flow);if(u.shade)o.push('charge '+u.shade);if(u.volts)o.push('storm charge '+u.volts);if(u.debt)o.push('debt '+u.debt);if(u.songs&&u.songs.length)o.push('singing '+u.songs.map(x=>AB[x.a].n).join(' + '));if(u.coatN>0)o.push(u.coat+' coat '+u.coatN);if(LO.linkOf(u))o.push('linked to '+u.link.n);if(u.bless)o.push('blessing '+u.bless);if(u.aim)o.push('aim '+u.aim);if(u.arrow)o.push(CR.arrows[u.arrow].label.toLowerCase()+' arrows');if(s.vanish)o.push('vanished');if(u.charge)o.push('charge '+u.charge);if(u.guard)o.push('guarding');return o.join(', ')};
+const CR_ORDER={hunt:'hunt order',guard:'guard order',flank:'flank order'};
+const stText=u=>{const s=u.st,o=[];if(s.shield)o.push('shield '+s.shield);for(const k of TICK)if(s[k])o.push(`${k} ${s[k].d}×${s[k].n}`);DEC.forEach(k=>s[k]&&o.push(k+' '+s[k]));for(const k of CR.doctrines)if(s['doc_'+k])o.push(k+' doctrine');if(LO.stanceOf(u))o.push(LO.stanceOf(u)+' stance');if(u.verse)o.push('verses '+u.verse);if(u.flow)o.push('flow '+u.flow);if(u.shade)o.push('charge '+u.shade);if(u.volts)o.push('storm charge '+u.volts);if(u.debt)o.push('debt '+u.debt);if(u.songs&&u.songs.length)o.push('singing '+u.songs.map(x=>AB[x.a].n).join(' + '));if(u.coatN>0)o.push(u.coat+' coat '+u.coatN);if(LO.linkOf(u))o.push('linked to '+u.link.n);if(u.bless)o.push('blessing '+u.bless);if(u.aim)o.push('aim '+u.aim);if(u.arrow)o.push(CR.arrows[u.arrow].label.toLowerCase()+' arrows');if(s.emplaced)o.push('emplaced');if(u.order&&petOf(u))o.push(CR_ORDER[u.order]);if(s.vanish)o.push('vanished');if(u.charge)o.push('charge '+u.charge);if(u.guard)o.push('guarding');return o.join(', ')};
 const r1=n=>Math.round((n||0)*10)/10;
 const elemText=u=>LO.ELEMENTS.map(e=>(u.immune||[]).includes(e)?' · immune '+LO.cap(e):(u.absorb||[]).includes(e)?' · absorbs '+LO.cap(e):(u.elemRes||{})[e]?' · '+LO.cap(e)+' '+u.elemRes[e]+'%':'').join('');
 const TOTEM_SAYS={ward:t=>`Allies within ${CR.totems.radius} gain ${t.pulse} shield as their turns start.`,flame:t=>`Allies within ${CR.totems.radius} deal +${Math.round(CR.totems.flameDmg*100)}% damage; foes there gain Scorched.`,tide:t=>`Allies within ${CR.totems.radius} regain ${CR.totems.tideMana} extra mana as their turns start.`};
 const unitTip=u=>{if(u.totem)return`${u.n} (${u.baseTeam===VIEWER?'yours':'enemy'}) · ${u.hp}/${u.max} HP · ${u.turns} turn${u.turns>1?'s':''} left\n${TOTEM_SAYS[u.totem](u)}\nTotems within ${CR.totems.link} hexes of each other link.`;const s=u.st,o=[`${u.n}${u.lvl>1?' (Lv '+u.lvl+')':''} · ${u.hp}/${u.max} HP · Speed ${sp(u)} · Height ${fmtH(ht(u.x,u.y))}`,loadoutText(u),`Physical ${r1(u.pa)} · Magic ${r1(u.ma)}`,`Armor ${Math.round(u.armor)}% · Resist ${Math.round(u.res)}%`+elemText(u)+` · Mana ${u.mana}/${u.manaMax} (+${u.manaRegen}/turn)`];
   if(s.shield)o.push(SD('shield')+' ('+s.shield+' left)');for(const k of TICK)if(s[k])o.push(SD(k)+` (${s[k].d} x ${s[k].n} turns)`);
-  if(LO.stanceOf(u))o.push(SD('stance_'+LO.stanceOf(u)));
+  if(LO.stanceOf(u))o.push(SD('stance_'+LO.stanceOf(u)));if(s.emplaced)o.push(SD('emplaced'));if(u.order&&petOf(u))o.push(`Pack order: ${u.order} (the Warder acts right after this unit)`);
   [...DEC,'vanish'].forEach(k=>s[k]&&o.push(SD(k)+(CR.statuses[k].stackable?' ('+LO.stacks(u,k)+' stacks)':'')));for(const k of CR.doctrines)for(const d of ['doc_'+k,'doc_'+k+'_cost'])if(s[d])o.push(SD(d));if(u.bless)o.push(`Blessing: ${u.bless} (each makes one heal free of mana)`);if(u.verse)o.push(`Verses: ${u.verse}/${CR.verse.max} (Crescendo spends them all)`);if(u.aim)o.push(`Aim: ${u.aim}/${CR.aim.max} (+${u.aim*CR.aim.range} range, +${u.aim*CR.aim.crit}% crit on weapon skills; lost on a Move or a dash)`);if(u.arrow)o.push(CR.arrows[u.arrow].label+' arrows nocked');if(u.charge)o.push(SD('charge')+' ('+u.charge+')');if(u.volts)o.push(`Storm Charge: ${u.volts}/${CR.volts.max}`);if(u.debt)o.push(`Crimson Debt: ${u.debt} (+${Math.round(u.debt/u.max*100)}% damage; each hit repays ${CR.debt.repay*100}%; ${CR.debt.interest*100}% is lost as HP each turn)`);if(u.songs&&u.songs.length)o.push('Songs to replay next turn: '+u.songs.map(x=>AB[x.a].n).join(', ')+' (Silence stops them)');if(u.guard)o.push(SD('guard'));if(u.armed.length)o.push('Armed: '+u.armed.map(x=>x.spec.label).join(', ')+' (until its next turn)');if(u.cast)o.push(`Casting ${AB[u.cast.a].n} (${Math.round(u.cast.meter/u.cast.need*100)}% charged)`);
   return o.join('\n')};
 const dd=t=>`data-d="${t.replace(/"/g,'&quot;')}"`;
-const ICON={contract:'◎',featherfall:'❦',cloudstep:'☁',freeze:'❆',static:'ϟ',madness:'※',flame_enchant:'♦',frost_enchant:'❅',storm_enchant:'Ϟ',gloom:'◑',exalted:'☼',tranquil:'☘',unmovable:'⚓',empowered:'⚔',mez:'❂',intercept:'⛨',deathSave:'✚',thorns:'✱',zoc:'⌖',siege:'▣',steeled:'▤',standfast:'▣',parry:'‡',feral:'✺',farsight:'◉',burn:'♨',stun:'✸',silence:'⊘',root:'⚓',blind:'◐',marked:'◎',charm:'♥',confused:'?',dontAct:'∅',exposed:'▽',chill:'❄',reckless:'⚡',winded:'≈',dazed:'✧',fear:'☠',grievous:'⊖',disarm:'✕',fatigue:'⏷',orders:'⏶',warded:'◈',evasion:'↯',overwatch:'⌖',clarity:'✦',bloodthirst:'☥',quarry:'⌾',widen:'⇔',reach:'⇢',twin:'⧉',judged:'⚖',tempo1:'♪',tempo2:'♫',dizzy:'◎',disrupt:'⌛',quick:'»',rage:'▲',holdline:'⛊',stance_riposte:'⛉',stance_breaker:'⛏',stance_vanguard:'➠',ward_aegis:'⬖',ward_spell:'⬗',ward_thorn:'⬘',ward_sanctuary:'⬙',doc_blitz:'♜',doc_bastion:'♜',doc_skirmish:'♜',focus:'✪'};
+const ICON={emplaced:'⌂',entrench:'⛰',empty_mind:'◌',contract:'◎',featherfall:'❦',cloudstep:'☁',freeze:'❆',static:'ϟ',madness:'※',flame_enchant:'♦',frost_enchant:'❅',storm_enchant:'Ϟ',gloom:'◑',exalted:'☼',tranquil:'☘',unmovable:'⚓',empowered:'⚔',mez:'❂',intercept:'⛨',deathSave:'✚',thorns:'✱',zoc:'⌖',siege:'▣',steeled:'▤',standfast:'▣',parry:'‡',feral:'✺',farsight:'◉',burn:'♨',stun:'✸',silence:'⊘',root:'⚓',blind:'◐',marked:'◎',charm:'♥',confused:'?',dontAct:'∅',exposed:'▽',chill:'❄',reckless:'⚡',winded:'≈',dazed:'✧',fear:'☠',grievous:'⊖',disarm:'✕',fatigue:'⏷',orders:'⏶',warded:'◈',evasion:'↯',overwatch:'⌖',clarity:'✦',bloodthirst:'☥',quarry:'⌾',widen:'⇔',reach:'⇢',twin:'⧉',judged:'⚖',tempo1:'♪',tempo2:'♫',dizzy:'◎',disrupt:'⌛',quick:'»',rage:'▲',holdline:'⛊',stance_riposte:'⛉',stance_breaker:'⛏',stance_vanguard:'➠',ward_aegis:'⬖',ward_spell:'⬗',ward_thorn:'⬘',ward_sanctuary:'⬙',doc_blitz:'♜',doc_bastion:'♜',doc_skirmish:'♜',focus:'✪'};
 const badge=u=>{const s=u.st;return(s.shield?'◈':'')+(s.poison?'☠':'')+(s.bleed?'≋':'')+(s.regen?'✚':'')+(s.slow?'▼':'')+(s.pin?'×':'')+(s.wither?'▽':'')+(s.taunt?'!':'')+(s.vanish?'~':'')+(u.charge?'⚡'+u.charge:'')+(u.volts?'☇'+u.volts:'')+(u.debt?'Ð'+u.debt:'')+(u.songs&&u.songs.length?'♬'+u.songs.length:'')+(u.verse?'♪'+u.verse:'')+(u.bless?'✧'+u.bless:'')+(u.aim?'⊕'+u.aim:'')+(u.arrow?'➶':'')+(u.cast?'✦':'')+(u.armed.length?'◉':'')+Object.keys(ICON).filter(k=>s[k]).map(k=>ICON[k]).join('')};
 const hpNote=X=>(X.hpCostPct?` Costs ${Math.round(X.hpCostPct*100)}% of your current HP (never lethal).`:'')+(X.bloodied?` Bloodied (HP at or below ${Math.round(CR.resourceCosts.bloodiedThreshold*100)}%):${X.bloodied.p?' +'+Math.round(X.bloodied.p*100)+'% damage':''}${X.bloodied.drainMult?' heal x'+X.bloodied.drainMult:''}.`:'');
 const calcNote=(u,A,a)=>{const t=u&&LO.skillCalcText(u,A,a);return t?` ${LO.typeLabel(A)}${A.k==='dmg'?' skill':''}. YOUR NUMBERS: ${t.head}${t.detail?' ('+t.detail+')':''}${t.head?'. ':''}${t.says}${t.extra.length?' '+t.extra.join('. ')+'.':''}${A.k==='dmg'?' Enemy Armor and Resist reduce damage.':''}`:''};
@@ -1660,7 +1691,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   $('hint').textContent=hint;
   const mc=moveCost(active),gc=guardCost(active),gBlock=blocker(active,'guard'),GC=CR.damage.guardCounter,counters=GC.classes.includes(active.job);
   let b=`<button class="a ${mode==='move'?'sel':''} ${mine&&L>=mc&&!pinned&&!movedLock?'':'dis'}" ${dd(`Move: walk up to ${active.mv} tiles for a flat ${mc} points, however far. You can pass through allies, but not enemies. Each step can climb or drop at most ${active.jump} level${active.jump>1?'s':''}.`+(mine&&pinned?' ('+blocker(active,'move')+'.)':mine&&movedLock?' (Already moved this turn. Dash skills still work.)':mine&&L<mc?' (Not enough points.)':''))} onclick="pick('move')"><span>Move<small>${active.mv} tiles</small></span><b>${mc}</b></button>`;
-  if(active.freeStep){const lp=active.freeStep.leap;b+=`<button class="a ${mode==='step'?'sel':''} ${mine&&stepMap(active).size?'':'dis'}" ${dd(lp?'Hit and Fade: a free leap of up to '+lp+' hexes. You never have to take it.':'Skirmish: a free step of 1 hex after attacking. You never have to take it.')} onclick="pick('step')"><span>${lp?'Free leap':'Free step'}<small>${lp?lp+' hexes':'1 hex'}</small></span><b>0</b></button>`}
+  if(active.freeStep){const lp=active.freeStep.leap,bk=active.freeStep.shot||active.cls==='Spellbow'||active.ab.includes('flicker_shot');b+=`<button class="a ${mode==='step'?'sel':''} ${mine&&stepMap(active).size?'':'dis'}" ${dd(lp?(bk?'Blink: a free blink of up to '+lp+(lp>1?' hexes':' hex')+'. You never have to take it.':'Hit and Fade: a free leap of up to '+lp+' hexes. You never have to take it.'):'Skirmish: a free step of 1 hex after attacking. You never have to take it.')} onclick="pick('step')"><span>${lp?(bk?'Blink':'Free leap'):'Free step'}<small>${lp?lp+(lp>1?' hexes':' hex'):'1 hex'}</small></span><b>0</b></button>`}
   const abBtn=(a,rep)=>{
     const X=LO.resolve(active,AB[a]),c=cost(active,a),pw=X.k==='dmg'?powerBonus(active,X,a):0;
     const why=L<c?'Not enough points.':blockReason(active,a)?blockReason(active,a):(active.cd[a]>0)?'Cooldown: '+active.cd[a]+' more turn'+(active.cd[a]>1?'s':'')+'.':(X.ct>0&&active.cast&&!raiseSpots(active,a).length)?'Already casting '+AB[active.cast.a].n+'.':(X.k==='move'&&!slipMap(active,a).size)?'No enemy within dash range to land next to.':(X.charge&&active.charge>=CR.charge.max)?'Charge is full.':(X.k==='summon'&&!summonTiles(active,a).length)?'No free tile next to you.':'';
@@ -1779,8 +1810,9 @@ function boardSig(mm,tg,stl,A,w,hh,dpr){
     [...mm.keys()].join(' '),(tg||[]).map(u=>u.x+','+u.y).join(' '),(stl||[]).join(' '),A?oid(A):'',aim&&active?active.x+','+active.y:'',
     PREV?[[...PREV.tiles].join(' '),[...PREV.hit].join(' '),PREV.ally?1:0].join('|'):'',
     OBJ&&OBJ.set?[...OBJ.set].join(' '):'',PL?[PL.sel?PL.sel.x+','+PL.sel.y:'',POS.P.join(' ')].join('|'):'',HZ?ROUND():'',
-    traps.filter(q=>q.team===VIEWER).map(q=>q.x+','+q.y+','+q.a).join(' '),walls.concat(banners,oils).map(q=>q.x+','+q.y+','+q.team).join(' '),oils.length,holyGround.map(q=>q.x+','+q.y+','+q.team).join(' '),rods.concat(storms).map(q=>q.x+','+q.y+','+q.team+','+q.turns).join(' '),[...songZones()].join(' '),wells.map(q=>q.x+','+q.y+','+q.team+','+q.radius).join(' '),corpses.map(q=>q.x+','+q.y).join(' '),rifts.map(q=>q.x+','+q.y+','+q.team).join(' '),U.join(';')].join('#');
+    traps.filter(q=>q.team===VIEWER).map(q=>q.x+','+q.y+','+q.a).join(' '),walls.concat(banners,oils).map(q=>q.x+','+q.y+','+q.team).join(' '),oils.length,holyGround.map(q=>q.x+','+q.y+','+q.team).join(' '),wilds.map(q=>q.x+','+q.y+','+q.team+','+q.kind+','+q.turns).join(' '),rods.concat(storms).map(q=>q.x+','+q.y+','+q.team+','+q.turns).join(' '),[...songZones()].join(' '),wells.map(q=>q.x+','+q.y+','+q.team+','+q.radius).join(' '),corpses.map(q=>q.x+','+q.y).join(' '),rifts.map(q=>q.x+','+q.y+','+q.team).join(' '),U.join(';')].join('#');
 }
+const WILD_LOOK={thorn:{g:'✱',rgb:'120,200,110'},burn:{g:'♨',rgb:'255,140,60'},vine:{g:'§',rgb:'80,180,150'},briar:{g:'❋',rgb:'170,190,80'}};
 function songZones(){const m=new Map();if(units)for(const u of alive())for(const s of u.songs||[])if(AB[s.a].k==='dmg')for(const [x,y] of SH.footprint(AB[s.a],u,s,inb))m.set(x+','+y,u.baseTeam);return m} // where damage songs will sound again
 function drawBoard(mm,tg,stl,A){
   const SONGZONES=songZones();
@@ -1929,6 +1961,8 @@ function drawBoard(mm,tg,stl,A){
     const wl=walls.find(q=>q.x===x&&q.y===y),bn=banners.find(q=>q.x===x&&q.y===y);
     if(wl){const c=wl.team===VIEWER?'#8fb8e0':'#e0907a';poly(C,wl.team===VIEWER?'rgba(110,160,210,.34)':'rgba(210,120,100,.34)',c,3.5);g.fillStyle=c;g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('▦',cx+R*.55,cy+R*.05)}
     if(bn){g.fillStyle=bn.team===VIEWER?'#8fb8e0':'#e0907a';g.font=`700 ${Math.round(R*.66)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',cx-R*.5,cy+R*.1)}
+    const wd=wilds.length&&wilds.find(q=>q.x===x&&q.y===y);
+    if(wd){const mineT=wd.team===VIEWER,W=WILD_LOOK[wd.kind];poly(C,`rgba(${W.rgb},.26)`,mineT?`rgba(${W.rgb},.9)`:'rgba(255,110,130,.9)',1.5);g.fillStyle=`rgb(${W.rgb})`;g.font=`700 ${Math.round(R*.44)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(W.g+wd.turns,cx+R*.42,cy+R*.28)} // Wilds, vines and briars; a red edge marks the foe's
     const hl=holyGround.find(q=>q.x===x&&q.y===y);
     if(hl){const mineH=hl.team===VIEWER;poly(C,mineH?'rgba(255,226,130,.24)':'rgba(255,160,110,.24)',mineH?'rgba(255,226,130,.85)':'rgba(255,150,100,.85)',1.5);g.fillStyle=mineH?'#ffe282':'#ffa06e';g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✚',cx-R*.5,cy-R*.2)} // holy ground
     const st0=storms.length&&storms.find(q=>dist({x,y},q)<=q.radius);
@@ -2060,7 +2094,7 @@ async function confirmAct(){
   if(over||busy||!preview||!mode||isAI(active))return;
   if(isMove(mode)){ // Move and dash skills: walk to the confirmed tile
     const m=mode,pv=preview;preview=null;if(!mvMap().has(pv.x+','+pv.y)){mode=null;render();return}
-    if(m==='step'){const leap=active.freeStep&&active.freeStep.leap;active.freeStep=false;if(leap)leapTo(active,pv.x,pv.y);else await moveTo(active,pv.x,pv.y,0,2,false);mode=null;inspect='';if(!over&&active.hp<=0){say(`${active.n} falls`);nextTurn();return}render();return}
+    if(m==='step'){const leap=active.freeStep&&active.freeStep.leap;if(active.freeStep&&active.freeStep.shot)active.blinked=true;active.freeStep=false;if(leap)leapTo(active,pv.x,pv.y);else await moveTo(active,pv.x,pv.y,0,2,false);mode=null;inspect='';if(!over&&active.hp<=0){say(`${active.n} falls`);nextTurn();return}render();return}
     const dashId=m==='move'?null:m;
     await moveTo(active,pv.x,pv.y,m==='move'?moveCost(active):cost(active,m),m==='move'?moveRange(active):LO.resolve(active,AB[m]).mv,m==='move',m==='move'?0:(AB[m].climbBonus||0),m==='move'?null:m);
     if(dashId)noteAbility(active,dashId);
@@ -2091,8 +2125,8 @@ async function aiStep(u){
   const AI=CR.ai,L=left();
   if(u.freeStep&&u.freeStep.leap&&!(u.st.confused>0)){ // Hit and Fade: leap clear when that leaves fewer foes adjacent
     const press=p=>alive().filter(f=>f.team!==u.team&&!hidden(f)&&dist(f,p)<=1).length,away=p=>Math.min(99,...alive().filter(f=>f.team!==u.team).map(f=>dist(f,p)));
-    const now=press(u),best=[...leapMap(u).keys()].map(k=>k.split(',').map(Number)).map(([x,y])=>({x,y,p:press({x,y}),d:away({x,y})})).sort((a,b)=>a.p-b.p||b.d-a.d)[0];u.freeStep=false;
-    if(best&&best.p<now){leapTo(u,best.x,best.y);render();return true}
+    const now=press(u),was=u.freeStep,best=[...leapMap(u).keys()].map(k=>k.split(',').map(Number)).map(([x,y])=>({x,y,p:press({x,y}),d:away({x,y})})).sort((a,b)=>a.p-b.p||b.d-a.d)[0];u.freeStep=false;
+    if(best&&best.p<now){if(was&&was.shot)u.blinked=true;leapTo(u,best.x,best.y);render();return true}
   }
   if(u.freeStep&&!(u.st.confused>0)){ // Skirmish: a ranged unit steps back out of reach when that is safe
     const press=p=>alive().filter(f=>f.team!==u.team&&!hidden(f)&&dist(f,p)<=1).length,now=press(u),tiles=[...stepMap(u).keys()];u.freeStep=false;
@@ -2115,7 +2149,7 @@ async function aiStep(u){
     if(A.flank&&(amb||flank(u,t)))p*=amb?2:1.5;if(A.flurry)p*=A.flurry;if(u.st.wither)p*=CR.damage.witherMultiplier;
     for(const k in CR.statuses){const D2=CR.statuses[k];if(D2.damageTakenMultiplier&&t.st[k]>0)p*=D2.damageTakenMultiplier}
     const mp=LO.mitigationPct(u,t,A);if(mp)p=mp>=100?0:Math.max(CR.loadout.minHit,p*(1-mp/100));
-    if(!A.ignore){if(t.guard)p*=CR.damage.guardMultiplier;p-=Math.min(t.st.shield||0,p)*0.6}return Math.max(0,p)};
+    if(!A.ignore){if(t.guard)p*=CR.damage.guardMultiplier;if(!A.pierceShield)p-=Math.min(t.st.shield||0,p)*0.6}return Math.max(0,p)};
   const RW={scorched:1,frostbite:1,shock:1,slow:3,pin:4,root:4,stun:9,wither:3,marked:3,blind:3,taunt:2,confused:7,charm:9,mez:8,dontAct:8,silence:t=>spellUser(t)?7:2,exposed:3,chill:3,judged:5,fear:8,dizzy:t=>t.ab.some(x=>AB[x]&&(AB[x].tags||[]).includes('weapon'))?4:2,disrupt:t=>Object.values(t.cd||{}).some(n=>n>0)?6:2,grievous:t=>t.max-t.hp>6*lvl||t.ab.some(x=>AB[x]&&AB[x].k==='heal')?4:1.5,disarm:t=>!t.wpn||t.wpn.id==='unarmed'||t.wpn.id==='natural'?0.2:t.ab.some(x=>AB[x]&&LO.weaponSkill(AB[x]))?6:3,fatigue:6,gloom:1,unraveled:1,static:1,madness:t=>t.manaMax&&t.ab.some(x=>AB[x]&&LO.isSpell(AB[x])&&manaCost(t,x)>0)?7:0.2,quarry:t=>3+4*t.hp/t.max,sickened:1,spores:1,exalted:t=>foes.length&&alive().some(m=>m.team===u.team&&m!==u&&m.hp<m.max*0.8&&dist(m,t)<=4)?4:1.5};
   const rider=(A,t)=>{if(t.totem)return 0;let v=0;const fx=A.fx||{};
   v+=kitRider(A,t);
@@ -2140,6 +2174,9 @@ async function aiStep(u){
   const flowGain=A=>A.opener&&u.lastOpener!==A.id&&(u.flow||0)<CR.flow.max&&u.ab.some(x=>AB[x]&&AB[x].finisher&&cost(u,x)+A.c<=L&&!(u.cd[x]>0)&&!blockReason(u,x))&&near(u,3)>0;
   // Rogue, Ascetic, Shadowmage: what a hit adds besides its damage.
   const kitRider=(A,t)=>{let v=0;
+    if(A.spray){const SA=LO.sprayAbility(A),pw=LO.base(u,SA);for(const [f,sh] of LO.sprayHits(A,u,t,foes.filter(f=>!hidden(f,u)),dist,inb))v+=LO.applyPct(pw*sh,LO.mitigationPct(u,f,SA))/lvl+(f===t?1:1.5)+(A.spray.freezeAt&&LO.stacks(f,'frostbite')===A.spray.freezeAt-1?7:0)}
+    if(A.allStacks&&A.allStacks.need.every(k=>t.st[k]>0))v+=5;
+    if(LO.vineLash(wilds,u,t,A))v+=LO.base(u,A)*0.5/lvl;
     if(flowGain(A))v+=3.5;
     if(u.coatN>0&&LO.usesWeapon(A))v+=u.coat==='poison'?(t.st.poison?1.5:3):u.coat==='sap'?(t.mana>0?2:0):t.cast?9:1.5;
     const lk=LO.linkOf(u);if(lk){const miss=lk.max-lk.hp;if(miss>0&&(A.linkShare||A.linkMend))v+=Math.min(miss,A.linkShare?LO.base(u,A)*A.linkShare:A.linkMend)/lvl*0.8;if(A.linkMove&&NEG.some(k=>lk.st[k]))v+=5}
@@ -2182,6 +2219,13 @@ async function aiStep(u){
     if(fx.tranquil&&!(t.st.tranquil>0))v+=foes.some(f=>dist(f,t)<=5&&f.ab.some(x=>AB[x]&&AB[x].fx&&Object.keys(AB[x].fx).some(k=>CR.statuses.tranquil.immune.includes(k))))?2.5:0.2;
     if(!Object.keys(fx).length&&!A.cleanse&&!A.transferStatus)v+=2;return v};
   const echoV=(A,t,v)=>A.echoNet&&totems.length?LO.echoTargets(totems,u,t,mates,dist,A.k==='buff').reduce((s,m)=>s+(A.k==='buff'?v*A.echoNet*(near(m,3)?0.6:0.2):Math.min(v*A.echoNet,m.max-m.hp))/lvl,0):0;
+  // Warden: ground is worth the foes it catches or fences in, and the friends it arms.
+  const wildPlan=(a,A)=>{let best=null,bv=0;const kind=A.wild.kind;
+    for(const c of alive()){if(!inRange(u,A,c.x,c.y))continue;const fp=aoeFootprint(u,A,c),has=k=>fp.tiles.has(k.x+','+k.y);if(wilds.some(e=>e.owner===u&&e.kind===kind&&e.turns>1&&has(e)))continue;let v=0;
+      for(const f of foes)if(!hidden(f,u)){if(has(f))v+=kind==='briar'?LO.base(u,A)/lvl+3:4.5;else if(nbrs(f.x,f.y).some(([x,y])=>fp.tiles.has(x+','+y)))v+=1}
+      for(const m of mates)if(has(m)&&near(m,3))v+=m===u?2:1;
+      if(v>bv){bv=v;best={x:c.x,y:c.y}}}
+    return best&&bv>=3?[Math.min(14,bv),best]:null};
   // Stormcaller: a rod or a storm is worth the foes it covers now.
   const skyPlan=(a,A)=>{const list=A.k==='rod'?rods:storms;if(list.some(r=>r.owner===u))return null;const rad=A.k==='rod'?2:A.radius;let best=null,bv=0;
     for(const c of alive()){if(!inRange(u,A,c.x,c.y))continue;const near0=foes.filter(f=>!hidden(f,u)&&dist(f,c)<=rad);let v=0;
@@ -2249,6 +2293,11 @@ async function aiStep(u){
     if(A.wardBurst){const due=mates.concat(mates.includes(u)?[]:[u]).filter(m=>LO.wardsOn(m).length),v=due.reduce((s,m)=>{const w=LO.wardWorth(WENV,m)/lvl;return s+(w>0?w+1.5-LO.wardsOn(m).length:0)},0);if(v>5)C.push([Math.min(20,v),()=>act(u,a,u),a]);continue}
     if(A.rageGain){const cap=LO.rageCap(u),n=LO.stacks(u,'rage');if(n<cap&&near(u,3)&&u.hp>u.max*0.3)C.push([3+Math.min(2,cap-n),()=>act(u,a,u),a]);continue}
     if(A.spendVerse&&(u.verse||0)<3)continue; // Crescendo waits for verses
+    if(A.order){const want=u.hp<u.max*0.5&&near(u,2)?'guard':foes.some(f=>f.hp<f.max*0.5)?'flank':'hunt';if(petOf(u)&&A.order===want&&(u.order||'hunt')!==want&&u.orderTurn!==TURN&&near(u,7))C.push([5,()=>{u.orderTurn=TURN;act(u,a,u)},a]);continue}
+    if(A.emplace){const shots=u.ab.filter(x=>AB[x]&&AB[x].k==='dmg').map(x=>LO.resolve(u,AB[x])).filter(S=>S.r>2),dug=LO.emplaced(u),from=dug?u:{x:u.x,y:u.y,st:Object.assign({},u.st,{emplaced:1})},on=foes.some(f=>!hidden(f,u)&&shots.some(S=>inRange(from,S,f.x,f.y)&&!(S.minR&&dist(u,f)<S.minR)));if(dug?!on:on&&!near(u,1))C.push([6,()=>act(u,a,u),a]);continue}
+    if(A.wildfire){const due=LO.thornsNear(wilds,u,A.igniteR,dist);let v=0;for(const f of foes){if(due.some(e=>e.x===f.x&&e.y===f.y))v+=LO.base(u,A)/lvl+4;else if(due.some(e=>dist(e,f)===1))v+=1}if(v>2)C.push([v,()=>act(u,a,u),a]);continue}
+    if(A.strangle){const n=LO.stacks(u,'thorns'),fs=LO.strangleFoes(wilds,u,alive());if(n&&fs.length)C.push([fs.reduce((s,f)=>s+Math.min(f.hp,LO.base(u,A)*n)/lvl+(LO.base(u,A)*n>=f.hp?10:0),0),()=>act(u,a,u),a]);continue}
+    if(A.k==='terrain'){const p=wildPlan(a,A);if(p)C.push([p[0],()=>act(u,a,null,p[1]),a]);continue}
     if(A.equip){const v=arrowValue(a,A);if(v>0)C.push([v,()=>{u.arrowTurn=TURN;act(u,a,u)},a]);continue}
     if(A.aim){if((u.aim||0)<CR.aim.max&&!near(u,1)){const shot=LO.resolve(u,AB[u.attackId]),on=foes.some(f=>!hidden(f,u)&&inRange(u,shot,f.x,f.y)),soon=foes.some(f=>!hidden(f,u)&&dist(f,u)<=shot.r+(u.aim||0)+2);
         const v=on?4+((u.aim||0)===CR.aim.max-1?2:0):soon?3.5:0;if(v>0)C.push([v,()=>act(u,a,u),a])}continue}
@@ -2281,6 +2330,7 @@ async function aiStep(u){
         for(const aim of aims){const fp=aoeFootprint(u,A,aim);if(!fp.hit.size||(!A.self&&!inRange(u,aimSpec(A),aim.x,aim.y)))continue;let v=0;
           for(const f of foes)if(fp.hit.has(f.x+','+f.y)){const d=A.k==='dmg'?est(a,f)*shareAt(fp,A,f,aim):0;v+=d/lvl+rider(A,f)+(d>=f.hp?12:0)}
           if(A.k==='dmg')for(const f of totems)if(f.team!==u.team&&fp.hit.has(f.x+','+f.y)){const d=est(a,f)*shareAt(fp,A,f,aim);v+=Math.min(d,f.hp)/lvl*0.5+(d>=f.hp?5:0)}
+          if(A.wild&&v>0)v+=foes.filter(f=>fp.tiles.has(f.x+','+f.y)).length*1.5;
           if(A.well&&v>0){const mine=wells.find(w=>w.owner===u),n=[...fp.hit].length;v+=n*2.5+(n>1?3:0);if(mine&&foes.some(f=>dist(f,mine)<=mine.radius))v*=0.5} // the well lingers and sets up other spells
           if(A.corpse&&v>0&&u.ab.some(x=>AB[x]&&AB[x].corpseRaise)&&LO.minionRoom(units,u)>0&&corpses.length<2)v-=4; // keep the last body for a raise
           if(A.dashLine&&v>0){const c=dashCells(u,A,aim);let end=null;for(const p of c)if(!at(p.x,p.y))end=p;if(!end)v=0;else{const n=near(end,1);if(u.hp<u.max*0.5)v-=n*3}}
@@ -2345,7 +2395,7 @@ async function aiStep(u){
     // it stands above the foe it can hit from highest up (capped), so archers and casters climb to perches, towers and cliff tops that give them reach and keep melee off
     const topE=effs.find(e=>e[1]===topP),ranged=!!topE&&LO.resolve(u,AB[topE[0]]).r>=AI.rangedMinRange;
     const upOver=(x,y)=>{if(!ranged)return 0;let b=0;for(const f of foes)if(dmgA.some(A=>inRange({x,y,st:u.st},A,f.x,f.y)))b=Math.max(b,ht(x,y)-ht(f.x,f.y));return Math.min(AI.rangedHeightCap,Math.max(0,b))*AI.rangedHeightPerLevel};
-    const score=(x,y)=>{const hit=foes.some(f=>dmgA.some(A=>inRange({x,y,st:u.st},A,f.x,f.y)));return(hit?AI.canHitScoreBonus+nd(x,y)+upOver(x,y):-nd(x,y))+ht(x,y)*AI.heightScorePerLevel-hzRisk(x,y)-(holyGround.length&&holyGround.some(g=>g.x===x&&g.y===y&&g.team!==u.team)?8:0)};
+    const score=(x,y)=>{const hit=foes.some(f=>dmgA.some(A=>inRange({x,y,st:u.st},A,f.x,f.y)));return(hit?AI.canHitScoreBonus+nd(x,y)+upOver(x,y):-nd(x,y))+ht(x,y)*AI.heightScorePerLevel-hzRisk(x,y)-(holyGround.length&&holyGround.some(g=>g.x===x&&g.y===y&&g.team!==u.team)?8:0)-(wilds.length&&wilds.some(g=>g.x===x&&g.y===y&&g.team!==u.baseTeam)?8:0)};
     const zRisk=path=>{let at0={x:u.x,y:u.y},n=0;for(const [px,py] of path){n+=LO.zoneStrikers(u,at0,alive(),dist,walls,ROUND()).length;at0={x:px,y:py}}return n*35}; // walking out of a zone costs a blow
     if(u.aim>0&&foes.some(f=>!hidden(f,u)&&dmgA.some(A=>inRange(u,A,f.x,f.y)))){if(fin.length&&fin[0][0]>0.5){await fin[0][1]();return true}return false} // Aim is worth more than a better tile while a shot is on
     let best=null,bs=score(u.x,u.y);
@@ -2377,9 +2427,20 @@ async function aiConfused(u,L){
   }
   return false;
 }
+// The Warder follows its master's pack order: move, then one bite.
+async function warderTurn(u){
+  const o=u.owner,foes=alive().filter(f=>f.team!==u.team&&!hidden(f,u));
+  const tiles=[{x:u.x,y:u.y}];if(!isBlocked(u,'move'))for(const k of reach(u).keys()){const [x,y]=k.split(',').map(Number);tiles.push({x,y})}
+  const P=o&&LO.warderPlan({owner:o,foes,tiles,dist,flankAt:(p,f)=>{const x=u.x,y=u.y;u.x=p.x;u.y=p.y;const v=flank(u,f);u.x=x;u.y=y;return v}},u);if(!P)return;
+  await sleep(CR.ai.thinkDelayMs);
+  if(P.x!==u.x||P.y!==u.y){await moveTo(u,P.x,P.y);render()}
+  const A=u.hp>0&&!over&&LO.resolve(u,AB.spirit_bite),t=P.t;
+  if(A&&t&&t.hp>0&&inRange(u,A,t.x,t.y)&&cost(u,'spirit_bite')<=left()&&!blockReason(u,'spirit_bite')){await act(u,'spirit_bite',t);await fxSettle();render()}
+}
 async function ai(){
   busy=true;const u=active;
   try{
+    if(u.follows&&!(u.st.confused>0)){await warderTurn(u)}else
     for(let n=0;n<CR.ai.maxActionsPerTurn&&!over;n++){
       await fxSettle(); // a spell (the last action, or a charged cast that just went off) lands before the next action
       await sleep(CR.ai.thinkDelayMs);

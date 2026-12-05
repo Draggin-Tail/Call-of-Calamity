@@ -34,6 +34,9 @@ window.GAME_DATA.combatRules = {
   doctrines: ['blitz', 'bastion', 'skirmish'],   // Warlord: one per team, statuses doc_<id> (bonus) and doc_<id>_cost (drawback)
   verse: { max: 6 },                       // Bard: verses banked for Crescendo (each song, and each Attack with an instrument, adds one, up to this)
   flow: { max: 3 },                                       // Monk: openers build it, finishers spend it, gone at end of turn
+  // Ranger Wilds and Warden terrain (visible hexes), and the Beastlord's Warder.
+  wilds: { burnTurns: 2, bleedTurns: 2, spreadTurns: 3, thornCost: 1, shield: 0.33, thornsTurns: 2 },
+  warder: { guardShare: 0.3, flankBonus: 0.5, biteHeal: 0.13 },
   volts: { max: 6 },                                      // Stormcaller's Storm Charge: generated and spent by its own skills
   debt: { capPct: 0.3, repay: 0.25, interest: 0.1 },      // Blood Knight's Crimson Debt: cap (share of max HP), repaid per damage dealt, lost as HP each own turn
   shade: { max: 3 },                                      // Shadowmage's own Charge
@@ -223,10 +226,13 @@ window.GAME_DATA.combatRules = {
     intercept: { label: 'Intercepting', redirectsAllyDamage: 0.5, decrement: 'ownTurnEnd',
                 desc: 'Intercepting: takes half of the damage dealt to adjacent allies.' },
     deathSave: { label: 'Death Ward', desc: 'Death Ward: the next lethal hit leaves this unit on the stored HP instead (used once).' },   // value = HP restored, no timer
-    thorns:    { label: 'Thorns', reflectK: 0.3, decrement: 'ownTurnEnd', desc: 'Thorns: adjacent attackers take damage (30% of this unit\'s higher stat) when they hit it.' },
+    thorns:    { label: 'Thorns', reflectK: 0.3, stackable: 3, decrement: 'ownTurnEnd', desc: 'Thorns: adjacent attackers take damage (30% of this unit\'s higher stat) when they hit it. Stacks to 3.' },
     zoc:       { label: 'Zone of Control', zocRangePenalty: 1, decrement: 'ownTurnEnd', desc: 'Zone of Control: enemies that start a Move adjacent to this unit have 1 less Move range.' },
     siege:     { label: 'Sieged', rangeDelta: 1, blocks: ['move', 'dash'], decrement: 'ownTurnEnd', desc: 'Sieged: +1 range on ranged skills, but cannot move.' },
     standfast: { label: 'Stand Fast', armorBonus: 20, decrement: 'ownTurnEnd', desc: 'Stand Fast: +20% armor against physical hits.' },
+    emplaced:  { label: 'Emplaced', armorBonus: 20, blocks: ['move', 'dash'], desc: 'Emplaced: +1 range on weapon skills, +20% armor, cannot move.' },
+    entrench:  { label: 'Dug In', weaponBonus: 0.3, decrement: 'ownTurnEnd', desc: 'Dug In: weapon skills deal +30% this turn.' },
+    empty_mind:{ negative: true, label: 'Empty Mind', noManaRegen: 1, decrement: 'ownTurnEnd', desc: 'Empty Mind: no mana returns at the start of its turns.' },
     steeled:   { label: 'Steeled', damageTakenMultiplier: 0.7, decrement: 'ownTurnEnd', desc: 'Steeled: takes 30% less damage.' },
     farsight:  { label: 'Farsight', rangeDelta: 1, jumpDelta: 1, decrement: 'ownTurnEnd', desc: 'Farsight: +1 range on ranged skills and +1 climb.' },
 

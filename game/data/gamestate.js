@@ -184,7 +184,8 @@
       // Warlord's rework replaced these skills: the JP spent on them comes back to the Warlord pool.
       if (Array.isArray(lr0.warlord)) { const gone = { banner_slam: 90, press_attack: 130, rally_point: 175, decisive_blow: 220, crushing_standard: 225, inspire: 350 }; const back = Array.from(new Set(lr0.warlord)).reduce((n, a) => n + (gone[a] || 0), 0); if (back) { u.jp.warlord = (u.jp.warlord || 0) + back; fixes.push(u.name + ': ' + back + ' Warlord JP returned (the class was reworked)'); } }
       // The archer family's rework replaced these skills: the JP spent on them comes back to that class's pool.
-      { const GONE = { archer: { shoot: 70, pin_shot: 105, longshot: 175, signal_arrow: 70 }, marksman: { overwatch: 105 }, tracker: { trap: 140, net_cast: 175, tripwire: 280 },
+      { const GONE = { ranger: { flush_out: 130 }, spellbow: { temporal_swap: 220, delay_shot: 265, chrono_snare: 225 }, siegebreaker: { smoke_shell: 225 }, beastlord: { tag_out: 175, cannibalize: 265, bestial_bond: 225 }, warden: { snaring_thicket: 175, living_wall: 220 },
+          archer: { shoot: 70, pin_shot: 105, longshot: 175, signal_arrow: 70 }, marksman: { overwatch: 105 }, tracker: { trap: 140, net_cast: 175, tripwire: 280 },
           cleric: { pray: 175 }, shaman: { plague: 105, totem: 140, ward_breaker: 175 },
       necro: { blight: 70 }, enchanter: { lethargy: 70, psychic_lash: 175, confusion: 210, mirror_ward: 70 },
       warrior: { bash: 105, taunt: 140, riposte: 175, war_cry: 280 }, berserker: { throw_caution: 210 }, sentinel: { vigilant: 175, aegis_pulse: 105 },
