@@ -273,14 +273,14 @@
       if (won && stage < stages - 1) {   // a stage of a siege: the defenders lose men, and the next stage comes a week later
         bleed(st, a.from); const g = C.garrison(st, a.target), lose = Math.ceil(g / (stages - stage)); if (g > 1) C.setGarrison(st, a.target, Math.max(1, g - lose));
         a.stage = stage + 1; a.lands = day(st) + A.siege.every;
-        C.relNews(st, 'The ' + by + ' has taken ' + sn + ' at ' + T + (side ? ', with your help' : '') + '. ' + cap1(C.stageName(a)) + ' is next.', 'attack', { at: a.target, quiet: !!side });
+        C.relNews(st, 'The ' + by + ' has taken ' + sn + ' at ' + T + (side && !a.direct ? ', with your help' : '') + '. ' + cap1(C.stageName(a)) + ' is next.', 'attack', { at: a.target, quiet: !!side });
         return { won: true, taken: false, stage: stage, stages, stageName: sn, side: side || null };
       }
       drop(st, a); bleed(st, a.from);
       let fell = null;
-      if (won) { const wasCap = isCap(a.target); take(st, a); C.relNews(st, T + ' has fallen to the ' + by + (side ? ', with your help.' : '.'), 'attack', { at: a.target, quiet: !!side });
+      if (won) { const wasCap = isCap(a.target); take(st, a); C.relNews(st, T + ' has fallen to the ' + by + (side && !a.direct ? ', with your help.' : '.'), 'attack', { at: a.target, quiet: !!side });
         if (wasCap && !holdsOther(st, a.on, null)) fell = wipeOut(st, a.on, a.by, side === 'attack', a.target, a); }
-      else { bleed(st, a.target); (r.fails[a.by] = r.fails[a.by] || []).push(day(st)); ledger(st, 'failed', a.by, a.on); C.relNews(st, 'The ' + on + ' beat off the ' + by + ' at ' + T + (stages > 1 && sn ? ' (' + sn + ')' : '') + (side ? ', with your help.' : '.'), 'attack', { at: a.target, quiet: !!side }); }
+      else { bleed(st, a.target); (r.fails[a.by] = r.fails[a.by] || []).push(day(st)); ledger(st, 'failed', a.by, a.on); C.relNews(st, 'The ' + on + ' beat off the ' + by + ' at ' + T + (stages > 1 && sn ? ' (' + sn + ')' : '') + (side && !a.direct ? ', with your help.' : '.'), 'attack', { at: a.target, quiet: !!side }); }
       return { won, taken: !!won, stage, stages, stageName: sn, side: side || null, fell };
     }
     C.attackSettle = settle;

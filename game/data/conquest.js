@@ -21,6 +21,7 @@
     const K = C.CONQUEST = {
       leadRank: 3, motionRank: 4, motionRel: -0.95, mercyCost: 10,
       odds: { good: 0.6, even: 0.4 },
+      assaultRel: -0.75, assaultStep: { levels: 1, men: 1 },   // a war started by your own attack; how much harder each later stage is
       gear: { crown: 'keep_wardens_plate', syndicate: 'gildhaven_key', synod: 'voldun_canon', broken_banner: 'outlaws_bell', hearthwatch: 'priory_hearthstone' },
       // one hidden refuge per old human area, a day from a quiet place
       refuges: [
@@ -98,6 +99,88 @@
       const a = C.attackLaunch(st, ok.f, o, false, true);
       return { ok: true, attack: a, text: 'Riders leave with your orders. The ' + fname(ok.f) + ' gathers at ' + nm(o.from) + ', and will be at ' + nm(o.target) + ' within a week.' };
     };
+
+    // ---- attacking with your own party (user, 2026-12-05; design/war_news.md) ----
+    // From rank 3, standing at a place of another war faction that a road joins to your faction's land, you can attack it yourself: no
+    // warning and no army roll. At peace the attack starts the war (never against an ally or through a truce; the Hearthwatch only after the
+    // motion). A siege is fought stage after stage, the party whole again each time and the defenders stronger. Losing, leaving, or letting
+    // time pass gives the stages up. State: st.world.assault ({ n, at, f, on, stage, stages, day }).
+    const pairKey = (a, b) => [a, b].sort().join('|');
+    const borderFrom = (st, f, id) => C.supplyNeighbours(id).filter(y => C.ownerOf(st, y) === f).sort((a, b) => C.garrison(st, b) - C.garrison(st, a) || (a < b ? -1 : 1))[0] || null;
+    // { show } when the place is one your faction could ever be attacked from; { ok } when you can do it now; otherwise the reason
+    C.assaultOk = function (st, id) {
+      const f = sworn(st), on = C.ownerOf(st, id);
+      if (!warFaction(f) || !C.NODES[id] || on === f || !C.REL.factions.includes(on) || C.fallen(st, on) || !borderFrom(st, f, id)) return { ok: false, show: false, reason: 'Your faction has no way to attack that place' };
+      const war = C.relAtWar(st, f, on), base = { show: true, f, on, war, stages: C.siegeStages(id), from: borderFrom(st, f, id) };
+      const no = reason => Object.assign(base, { ok: false, reason });
+      if (rankIn(st, f) < K.leadRank) { const t = (S.RANK.ladders[f] || [])[K.leadRank - 1]; return no('You can lead an attack from the rank of ' + (t || 'a senior officer') + '.'); }
+      if (!C.attackTargetable(st, id, true)) return no('A capital can be besieged only when its faction holds nothing else.');
+      if (C.attackOn(st, id)) return no('An army is already on its way here.');
+      if (war && C.talking(st, f, on)) return no('Envoys are talking terms. No new attacks while they do.');
+      if (!war) {
+        if (on === HW) return no('Only a vote of your council can start a war on the Hearthwatch.');
+        if (C.relAllyOf(st, f) === on) return no('The ' + fname(on) + ' are your allies.');
+        if ((C.relState(st).truce[pairKey(f, on)] || 0) > day(st)) return no('The truce with the ' + fname(on) + ' still holds.');
+      }
+      if (st.world.location !== id) return no('Stand here with your party to attack it.');
+      return Object.assign(base, { ok: true });
+    };
+    // the siege you have under way here, if it still stands
+    C.assault = function (st) {
+      const s = st.world.assault; if (!s) return null;
+      if (st.world.location !== s.at || day(st) !== s.day || sworn(st) !== s.f || C.ownerOf(st, s.at) !== s.on || !C.relAtWar(st, s.f, s.on) || !borderFrom(st, s.f, s.at)) { delete st.world.assault; return null; }
+      return s;
+    };
+    C.assaultQuit = st => { delete st.world.assault; };
+    C.assaultStart = function (st, id) {
+      const ok = C.assaultOk(st, id); if (!ok.ok) return ok;
+      const going = C.assault(st); if (going) return { ok: true, assault: going, declared: false };
+      if (!ok.war) {
+        const before = C.alerts(st).slice();
+        S.setRelation(st, ok.f, ok.on, Math.min(C.relValue(st, ok.f, ok.on), K.assaultRel), { both: true });
+        C.relDeclareWar(st, ok.f, ok.on);
+        const rs = C.relState(st); if (rs.pending && pairKey(rs.pending.faction, rs.pending.with) === pairKey(ok.f, ok.on)) rs.pending = null;
+        C.clearAlerts(st, C.alerts(st).filter(n => !before.includes(n)));   // you started it: no need to be told
+      }
+      const w = st.world; w.assaultSeq = (w.assaultSeq || 0) + 1;
+      w.assault = { n: w.assaultSeq, at: id, f: ok.f, on: ok.on, stage: 0, stages: ok.stages, day: day(st) };
+      return { ok: true, assault: w.assault, declared: !ok.war };
+    };
+    // the fight for the stage you are at, built when asked for (not saved; the siege is). Later stages: a level higher and one more defender each.
+    C.assaultEncounter = function (st) {
+      const s = C.assault(st); if (!s) return null;
+      const k = 'asl_' + s.n + '_' + s.stage; if (C.ENCOUNTERS[k] && C.ENCOUNTERS[k].siege === s) return k;
+      Object.keys(C.ENCOUNTERS).forEach(x => { if (/^asl_/.test(x)) delete C.ENCOUNTERS[x]; });   // old stages (kept until now: the victory screen reads them)
+      const id = s.at, T = nm(id), A = C.ATTACK, sq = A.squads[s.on] || A.squads.crown;
+      const lv = Math.max(1, Math.round(st.party.map(u => (st.roster.find(x => x.id === u) || {}).level || 1).reduce((x, y) => x + y, 0) / Math.max(1, st.party.length))) || 1;
+      const last = s.stages === A.siege.stages.capital && s.stage === s.stages - 1;
+      const rec = lv + s.stage * K.assaultStep.levels, map = C.mapFor(st, C.NODES[id].region, id);
+      let enemies = sq.enemies.map(e => Object.assign({}, e));
+      if (last) enemies = [{ primary: 'warlord', name: A.leaders[s.on] || 'The Lord of ' + T }].concat(enemies);
+      if (s.stage) {
+        enemies = C.scaleEnemies({ map, rec }, { enemies, objective: last ? { type: 'leader', leader: 0 } : null }).slice();
+        const cap = C.mapCap(map), more = s.stage * K.assaultStep.men;
+        for (let i = 0; i < more && enemies.length < cap; i++) { const c = Object.assign({}, sq.enemies[i % sq.enemies.length]); delete c.name; enemies.push(c); }
+      }
+      const reward = { xp: Math.round((40 + 14 * rec) * 0.8 * (last ? 1.5 : 1)), gold: Math.round((15 + 6 * rec) * (last ? 1.5 : 1)) };
+      const sn = C.stageName(s);
+      const o = { id: 'attack', label: 'Attack ' + T, enemyFaction: s.on, enemies, standing: { [s.f]: A.standing, [s.on]: -A.standing }, reward };
+      if (last) o.objective = { type: 'leader', leader: 0 };
+      C.ENCOUNTERS[k] = { name: 'Your attack on ' + T + (sn ? ': ' + sn : ''), map, rec, assault: s.n, siege: s, once: false, options: [o], reward };
+      return k;
+    };
+    { const ae0 = C.applyEncounterResult; C.applyEncounterResult = function (st, encId, optionId, res) {
+        const m = /^asl_(\d+)_(\d+)$/.exec(encId || ''), s = m && st.world.assault && st.world.assault.n === +m[1] && st.world.assault.stage === +m[2] ? Object.assign({}, st.world.assault) : null;
+        const out = ae0.apply(this, arguments);
+        if (!s || !out) return out;
+        const won = !!(res && res.won && !res.draw);
+        delete st.world.assault;
+        if (C.ownerOf(st, s.at) !== s.on || !C.relAtWar(st, s.f, s.on)) return out;   // the day's news overtook the fight
+        const a = { n: 0, by: s.f, on: s.on, target: s.at, from: borderFrom(st, s.f, s.at) || s.at, stage: s.stage, stages: s.stages, led: true, direct: true,
+          lastFought: s.stages === C.ATTACK.siege.stages.capital && s.stage === s.stages - 1 };
+        out.attack = Object.assign(C.attackSettle(st, a, won ? 'attack' : 'hold'), { target: s.at, by: s.f, on: s.on, direct: true });
+        if (won && !out.attack.taken) st.world.assault = Object.assign(s, { stage: a.stage, day: day(st) });
+        return out; }; }
 
     // ---- moving against the Hearthwatch ----
     C.hearthMotionOk = function (st) {
