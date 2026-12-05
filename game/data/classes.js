@@ -134,32 +134,32 @@ window.GAME_DATA.classes = {
   archer: {
     name: 'Archer', command: 'Archery', g: 'Ar', role: 'ranged', tier: 2, requires: ['scout'],
     hp: 20, pa: 8, ma: 2, spd: 10, mv: 3, jump: 1, guard: 1,
-    ab: ['quick', 'shoot', 'pin_shot', 'volley', 'longshot', 'arrow_storm', 'signal_arrow', 'covering_fire'],
+    ab: ['rapid_fire', 'barbed_arrows', 'pinning_arrows', 'whistling_arrows', 'broadhead_arrows', 'volley', 'covering_fire', 'arrow_storm'],
     arch: 'martial',
     equip: { weapons: ['bow', 'crossbow', 'handxbow', 'dagger'], offhand: [], armor: ['medium', 'light'] },
     gear: { MainHand: 'longbow', Head: 'chain_coif', Body: 'chain_hauberk' },
     selectable: true,
-    signature: 'Mobile bow-master of volume: cheap cadences, longshots, and barrages that blanket a wide area.'
+    signature: 'Bow-master of volume: swaps arrows to bleed, slow, delay or hit harder, then fills the air with them.'
   },
   marksman: {
     name: 'Marksman', command: 'Sharpshoot', g: 'Ma', role: 'ranged', tier: 2, requires: ['squire', 'scout'],
     hp: 20, pa: 9, ma: 2, spd: 9, mv: 3, jump: 1, guard: 1,
-    ab: ['snap_shot', 'pierce_shot', 'cripple_shot', 'snipe', 'steady_aim', 'explosive', 'disrupting_round', 'overwatch'],
+    ab: ['snap_shot', 'steady_aim', 'pierce_shot', 'cripple_shot', 'disrupting_round', 'explosive', 'deadeye', 'snipe'],
     arch: 'martial',
     equip: { weapons: ['crossbow', 'handxbow', 'bow', 'dagger'], offhand: ['shield'], armor: ['medium', 'heavy'] },
     gear: { MainHand: 'crossbow', Head: 'chain_coif', Body: 'chain_hauberk' },
     selectable: true,
-    signature: 'Deployed sniper: armor-piercing bolts that pierce through lines, and aimed shots that reward standing still.'
+    signature: 'Patient sniper: stands still to build Aim for reach and critical hits, then spends it on one great shot.'
   },
   tracker: {
     name: 'Tracker', command: 'Survival', g: 'Tr', role: 'ranged', tier: 2, requires: ['scout', 'apprentice'],
     hp: 32, pa: 11, ma: 3, spd: 10, mv: 4, jump: 2, guard: 1,
-    ab: ['stalk', 'hunt_shot', 'viper', 'trap', 'caltrops', 'pred_mark', 'net_cast', 'tripwire'],
+    ab: ['hunt_shot', 'viper', 'pred_mark', 'caltrops', 'bear_trap', 'explosive_trap', 'oil_trap', 'flash_trap'],
     arch: 'martial',
     equip: { weapons: ['bow', 'javelin', 'spear', 'dagger', 'handxbow'], offhand: ['shield'], armor: ['medium', 'light'] },
     gear: { MainHand: 'longbow', Head: 'chain_coif', Body: 'chain_hauberk' },
     selectable: true,
-    signature: 'Hunter of marked prey: a hidden Snare Trap and lingering Caltrops control the ground, Predator Mark makes a target take and suffer more.'
+    signature: 'Hunter of marked prey: hidden traps that set each other off, and a Quarry that suffers all of it twice over.'
   },
 
   // ---- TIER 2: HEALERS (6 abilities each) ----

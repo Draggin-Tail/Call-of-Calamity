@@ -15,7 +15,7 @@ list('no ability still carries the old base power', ids.filter(i => A[i].p !== u
 list('no old element names are left in tags', ids.filter(i => A[i].tags.some(t => ['frost', 'lightning', 'shadow', 'mind', 'death', 'decay'].includes(t))));
 
 // ---- level 1 numbers match the snapshot ----
-// parts_level1.json was retaken after Phase 4's first skill group (Bard, Warlord, Bulwark reworked; instruments on Magic). Retake it only when level-1 numbers are meant to change.
+// parts_level1.json was retaken after Phase 4's skill groups (Bard, Warlord, Bulwark; then Archer, Marksman, Tracker). Retake it only when level-1 numbers are meant to change.
 { const was = require('./parts_level1.json'), bad = []; let n = 0;
   for (const c in was) { const u = unit(c); for (const a in was[c]) { const id = a.startsWith('atk_') ? u.attackId : a, s = LO.skillCalc(u, A[id], id); n++; if (!s || s.total !== was[c][a]) bad.push(c + ' ' + a + ' ' + was[c][a] + '->' + (s && s.total)); } }
   list('level 1 with default gear: all ' + n + ' damage, heal and shield numbers match the snapshot', bad); }
@@ -72,7 +72,7 @@ ok('a Monk skill is refused with a sword and allowed bare-handed', LO.weaponBloc
 // ---- mana and reach ----
 ok('every ability with an AP cost has its own mana cost', Object.values(A).filter(a => !a.isAttack && a.c > 0).every(a => Number.isFinite(a.m) && a.m >= 0 && LO.manaCost(a) === a.m));
 ok('basic Attacks cost no mana', ids.filter(i => A[i].isAttack).every(i => LO.manaCost(A[i]) === 0));
-ok('ranged weapon skills keep their reach', A.shoot.r === 5 && A.longshot.r === 6 && A.snipe.r === 6 && A.quick.r === 4 && A.shortbow.r === 4 && A.bombardment.r === 6);
+ok('shot skills take the bow\'s reach', ['rapid_fire', 'snipe', 'hunt_shot', 'shortbow'].every(i => LO.resolve(LO.derive('archer', D.classes.archer.gear || {}, []), A[i]).r === 5) && A.bombardment.r === 6);
 
 // ---- old saves ----
 { const st = { v: S.VERSION, inventory: { gold: 0, items: {} }, roster: [{ id: 'u1', primary: 'monk', gear: { MainHand: 'oak_staff' in G ? 'oak_staff' : weapons.find(i => G[i].weapon.family === 'staff') }, passives: [] }], party: ['u1'] };

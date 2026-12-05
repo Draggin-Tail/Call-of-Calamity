@@ -28,6 +28,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     subjectHasStatus: (A, o, c, v) => { const s = subjectOf(c); return !!s && A.has(s, v); },
     subjectLacksStatus: (A, o, c, v) => { const s = subjectOf(c); return !!s && !A.has(s, v); },
     withinHexes: (A, o, c, v) => { const s = subjectOf(c); return !!s && A.dist(o, s) <= v; },
+    withinHexesAim: (A, o, c, v) => { const s = subjectOf(c); return !!s && A.dist(o, s) <= v + (o.aim || 0); },
     subjectIsEnemy: (A, o, c, v) => { const s = subjectOf(c); return !!s && (A.team(s) !== A.team(o)) === !!v; },
     subjectIsAlly: (A, o, c, v) => { const s = subjectOf(c); return !!s && s !== o && (A.team(s) === A.team(o)) === !!v; },
     heightAdvantage: (A, o, c, v) => { const s = subjectOf(c); return !!s && (A.height(o) > A.height(s)) === !!v; },

@@ -20,6 +20,14 @@ window.GAME_DATA.combatRules = {
   forced: { fallPct: 8, fallStepPct: 2.5, collisionPct: 8 },   // pushes and pulls, as a share of the victim's max HP: a fall costs 8% for the first level, +(8+2.5)% for the second ...; a push stopped by a unit or rock costs 8%
   ledger: { maxHpPct: 45 },                 // Paladin: Martyr's Ledger, damage intercepted for allies, spent by Lay on Hands
   metamagic: { twinFraction: 0.4, chainFraction: 0.6, chainRange: 3, splashFraction: 0.6, splashRadius: 1 },   // Wizard: Twin's second cast (full status), Twin Lightning chain, Widen splash on single-target spells
+  aim: { max: 3, range: 1, crit: 10, focusTurns: 2 },   // Marksman: stacks from Steady Aim only, lost on a Move or a dash
+  trapChain: { max: 3, reach: 3, link: 0.2 },            // Tracker: chain traps set each other off, each link hitting harder
+  arrows: {                                              // Archer's Quiver: the nocked arrow rides on shots with a bow or crossbow
+    barbed:    { label: 'Barbed', bleed: [3, 0.1667] },                 // turns, share of Physical a turn
+    pinning:   { label: 'Pinning', fx: { slow: 2 } },
+    whistling: { label: 'Whistling', stagger: 8 },
+    broadhead: { label: 'Broadhead', power: 1.2, range: -1 }
+  },
   doctrines: ['blitz', 'bastion', 'skirmish'],   // Warlord: one per team, statuses doc_<id> (bonus) and doc_<id>_cost (drawback)
   verse: { max: 6 },                       // Bard: verses banked for Crescendo (each song, and each Attack with an instrument, adds one, up to this)
   charge: { max: 2, bonusPointsPerCharge: 1, spentLast: true, clearedBy: ['stagger'] },   // Wizard Charge
@@ -211,6 +219,7 @@ window.GAME_DATA.combatRules = {
     orders:    { label: 'Orders', apDelta: 1, decrement: 'ownTurnEnd', desc: 'Orders: 1 extra action point on its next turn.' },
     warded:    { label: 'Warded', resBonus: 30, decrement: 'ownTurnEnd', desc: 'Warded: +30% Resist.' },
     evasion:   { label: 'Evasion', decrement: 'ownTurnEnd', desc: 'Evasion: the next hit against it misses (used once).' },
+    focus:     { label: 'Focus', guaranteedCrit: 1, decrement: 'ownTurnEnd', desc: 'Focus: the next shot is a sure critical hit.' },
     overwatch: { label: 'Overwatch', decrement: 'ownTurnEnd', desc: 'Overwatch: takes a free shot at the first enemy that moves into its range.' },
     clarity:   { label: 'Clarity', manaRegenPct: 10, decrement: 'ownTurnEnd', desc: 'Clarity: +10% of its mana pool at the start of its turns.' },
     bloodthirst:{ label: 'Bloodthirst', lifesteal: 25, decrement: 'ownTurnEnd', desc: 'Bloodthirst: heals for 25% of the damage it deals.' },
@@ -266,6 +275,7 @@ window.GAME_DATA.combatRules = {
       subjectHpBelowPct: 'the other unit in the event is below N% HP',
       subjectHasStatus: 'the other unit has status X', subjectLacksStatus: 'the other unit lacks status X',
       withinHexes: 'owner is within N hexes of the other unit in the event',
+      withinHexesAim: 'owner is within N hexes, plus its Aim stacks, of the other unit in the event',
       subjectIsEnemy: 'true/false', subjectIsAlly: 'true/false',
       heightAdvantage: 'true/false: owner stands higher than the other unit',
       abilityTag: 'the ability in the event has tag X', abilityKind: 'dmg|heal|buff|debuff|self|move|summon',

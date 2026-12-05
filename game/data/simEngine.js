@@ -40,7 +40,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   let W = 8, H = 8, HT = [], ROCKS = new Set(), SLOPE = new Set(), VOID = new Set(), PROPS = {};
   let units = [], traps = [], active = null, spent = 0, bonus = 0, TURN = 0, over = false, winner = null, CUR = null, FLK = false, EXO = 0;
   let TEL = null, BAT = null, FAT = null;
-  let walls = [], banners = [], DSEQ = 0, PT = 0, NP = 1;   // Phalanx Walls, Warlord banners, doctrine order; player turns for the round count
+  let walls = [], banners = [], oils = [], DSEQ = 0, PT = 0, NP = 1;   // Phalanx Walls, Warlord banners, doctrine order; player turns for the round count
   const ROUND = () => Math.floor(Math.max(0, PT - 1) / Math.max(1, NP)) + 1;
   let RULES_SRC = null;
   function initRules() {
@@ -98,14 +98,14 @@ window.GAME_DATA = window.GAME_DATA || {};
       wpn: dv.wpn, attackId: dv.attackId, armor: dv.armor, bldArmor: dv.bloodiedArmor, bldRes: dv.bloodiedRes, rangedReduce: dv.rangedReduce, apBonus: dv.apBonus || 0, pushImmune: dv.pushImmune, res: dv.res, elemRes: dv.elemRes,
       crit: dv.crit, canGuard: dv.guard, mana: dv.manaMax, manaMax: dv.manaMax, manaRegen: dv.manaRegen,
       gearIds: dv.gear, passiveIds: dv.passives, x: pos[0], y: pos[1], meter: CR.turn.startingMeter, guard: false, charge: 0, cd: {}, st: newSt(),
-      castHaste: stat.castHaste || 0, painPower: dv.painPower || 0, quarry: null, metaNow: null, cast: null, hasMovedThisTurn: false, movedAny: false, trig, tf: {}, bf: {}, armed: [], usedAb: new Set(), dead: false
+      castHaste: stat.castHaste || 0, painPower: dv.painPower || 0, quarry: null, aim: 0, arrow: null, shotList: null, arrowTurn: -1, metaNow: null, cast: null, hasMovedThisTurn: false, movedAny: false, trig, tf: {}, bf: {}, armed: [], usedAb: new Set(), dead: false
     };
   }
   // Point costs after the secondary penalty, passives and gear.
   const moveCost = u => Math.max(BLD.minMoveCost, CR.turn.moveCost + (u.mods.cost.move || 0));
   const guardCost = u => (JOBS[u.job].guard === null || !u.canGuard) ? null : Math.max(BLD.minGuardCost, JOBS[u.job].guard + (u.mods.cost.guard || 0));
   const qcOn = (u, a) => !!(u.st && u.st.quickcast > 0 && AB[a] && AB[a].k !== 'self' && AB[a].k !== 'summon' && LD().isSpell(AB[a]));   // Apprentice: Quick Cast takes 1 AP off the next spell
-  const cost = (u, a) => AB[a].free ? 0 : Math.max(BLD.minAbilityCost, AB[a].c + (u.secAbs.has(a) ? BLD.secondaryCostPenalty : 0) + (u.mods.cost[a] || 0) - (qcOn(u, a) ? 1 : 0) + LD().costDelta(u, AB[a]));
+  const cost = (u, a) => AB[a].free ? 0 : Math.max(BLD.minAbilityCost, AB[a].c + (u.secAbs.has(a) ? BLD.secondaryCostPenalty : 0) + (u.mods.cost[a] || 0) - (qcOn(u, a) ? 1 : 0) - (AB[a].aimDiscount && u.aim > 0 ? AB[a].aimDiscount : 0) + LD().costDelta(u, AB[a]));
   const manaCost = (u, a) => LD().manaCost(AB[a]);
   const powerBonus = (u, A, a) => LD().powerBonus(u, A, a);
   const effP = (u, A, a) => { A = LD().resolve(u, A); if (!LD().hasPower(A)) return 0; let p = LD().base(u, A); if (A.k === 'dmg') p += powerBonus(u, A, a); return Math.round(p); };
@@ -293,7 +293,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (!anchor || isBlocked(t, 'dash')) return;
       const all = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) all.push({ x, y });
       const h = TR().pickTeleportHex(mode, t, anchor, hexes, { dist, all: () => all, free: (x, y) => !rockAt(x, y) && !at(x, y) });
-      if (h) { t.x = h.x; t.y = h.y; trapCheck(t); }
+      if (h) { t.x = h.x; t.y = h.y; if (CUR && CUR.u === t) t.aim = 0; trapCheck(t); }
     },
     summon(o, id, opt) {
       const tiles = summonTiles(o); if (!tiles.length) return;
@@ -322,7 +322,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (aid && abst(aid) && !v.owner) abst(aid).kills++;
       if (BAT && BAT.firstKill == null && !v.owner) { BAT.firstKill = TURN; if (kc) kc.firstBlood++; }
     }
-    LD().fieldDrop(walls, v); LD().fieldDrop(banners, v); syncField();
+    LD().fieldDrop(walls, v); LD().fieldDrop(banners, v); LD().fieldDrop(oils, v); syncField();
     if (killer && killer === active && !killer.killRefunded && stActive(killer, D => D.killRefund)) { killer.killRefunded = true; spent = Math.max(0, spent - 1); }   // Blitz
     if (killer && killer.quarry === v && killer === active) spent = Math.max(0, spent - 1);   // Quarry: a kill refunds 1 AP
     if (killer && killer.hp > 0) fire('onKill', killer, { victim: v, subject: v, ability: aid || null, byOwner: true });
@@ -330,14 +330,20 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   function applyFx(t, fx) {
     for (const k in fx) {
-      const v = fx[k], D = CR.statuses[k];
+      const v = LD().quarryStretch(CUR && CUR.u, t, k, fx[k]), D = CR.statuses[k];
       if (Array.isArray(v)) LD().addDot(t, k, v, CUR && CUR.u ? rootOf(CUR.u) : null, CUR ? CUR.a : null);
       else if (LD().stackApply(t, k, v)) { /* Exposed, Chill: stacked */ }
       else if (k === 'shield') { const CA = CUR && AB[CUR.a] && LD().resolve(CUR.u, AB[CUR.a]), cp0 = CA && CA.shieldCap, cp = cp0 && cp0 + (CUR.u ? LD().wardBonus(CUR.u, CA) : 0); t.st.shield = cp ? Math.max(t.st.shield, Math.min(t.st.shield + v, cp)) : t.st.shield + v; if (TEL && CUR && CUR.u) { const c = cls(CUR.u), s = abst(CUR.a); if (c && !CUR.u.owner) c.heal += v; if (s) s.heal += v; } }
       else t.st[k] = v;
       if (D && D.clearsOnApply) { if (D.clearsOnApply.includes('cast')) cancelCast(t); if (D.clearsOnApply.includes('charge')) t.charge = 0; }
       fire('onStatusApplied', t, { status: k });
+      if (k === 'burn') oilFlare(t);   // a Burn catches the oil underfoot
     }
+  }
+  function oilFlare(f) {
+    const o = f.hp > 0 && LD().oilUnder(oils, f); if (!o) return;
+    oils.splice(oils.indexOf(o), 1); const d = LD().flareDmg(o, f);
+    if (d > 0) { if (TEL) { const c = cls(o.owner), as = abst('oil_trap'); if (c) c.dmg += Math.min(d, f.hp); if (as) as.dmg += Math.min(d, f.hp); } directLoss(f, d, o.owner); }
   }
 
   // ------------------------------------------------------------------ damage (index.html hurt)
@@ -351,7 +357,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (t.st.parry > 0 && LD().meleeHit(u, A, dist(u, t))) { d = Math.ceil(d * CR.statuses.parry.parryMultiplier); t.st.parry = 0; t.riposte = u; }
     if (u.quarry === t && t.st.quarry > 0) d = Math.ceil(d * CR.quarry.damageMultiplier);   // Tracker's Quarry
     for (const k in CR.statuses) { const D2 = CR.statuses[k]; if (D2.damageTakenMultiplier && t.st[k] > 0) d = Math.ceil(d * D2.damageTakenMultiplier); }
-    if (A.k === 'dmg') { const ch = LD().critChance(u, A, FLK); if (ch > 0 && Math.random() * 100 < ch) { d = Math.ceil(d * LD().critMult(u)); LD().spendCritStatus(u); crit = true; } }
+    if (A.k === 'dmg') { const ch = LD().critChance(u, A, FLK); const foc = LD().focused(u, A); if (ch > 0 && Math.random() * 100 < ch) { d = Math.ceil(d * LD().critMult(u)); LD().spendCritStatus(u); if (foc) u.st.focus = 0; crit = true; } }
     d = LD().mitigate(d, u, t, A);
     if (d < 0) { t.hp = Math.min(t.max, t.hp - d); return 0; }   // absorb: the hit heals
     if (d > 0) d += LD().flatTaken(t, u);   // Judged: +2 holy damage, ignores armor
@@ -431,7 +437,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   const echoed = u => u.usedAb.size >= 2;
   const swapPlaces = (a, b) => { const x = a.x, y = a.y; a.x = b.x; a.y = b.y; b.x = x; b.y = y; };
-  function abMult(A, h, u) { let m = 1; for (const k in A.multVsStatus || {}) if (h && h.st[k]) m *= A.multVsStatus[k]; if (A.pincer && u && LD().pincered(u, h, alive())) m *= A.pincer.mult; return m; }   // Breaching Shot: double damage to a shielded target
+  function abMult(A, h, u) { let m = LD().aimMult(u, A); if (A.quarryMult && u && h && u.quarry === h && h.st.quarry > 0) m *= A.quarryMult; for (const k in A.multVsStatus || {}) if (h && h.st[k]) m *= A.multVsStatus[k]; if (A.pincer && u && LD().pincered(u, h, alive())) m *= A.pincer.mult; return m; }   // Breaching Shot: double damage to a shielded target
   function abBonus(u, A, h, amb, chg) {
     let b = 0;
     if (A.echo && A.echo.p && echoed(u)) b += A.echo.p;
@@ -464,6 +470,8 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (A.spendCharge && A.spendCharge.shieldPer) { const n = spendAllCharge(u); if (n > 0) u.st.shield += n * A.spendCharge.shieldPer; }
       if (A.charge) u.charge = Math.min(CR.charge.max, u.charge + A.charge);
       if (A.cd) u.cd[a] = A.cd;
+      if (A.equip) { u.arrow = u.arrow === A.equip ? null : A.equip; return; }
+      if (A.aim) { LD().aimGain(u); return; }
       if (A.swapPet) { const pt = petOf(u); if (pt) swapPlaces(u, pt); }
       if (A.refundAP && u === active) bonus += A.refundAP;
       if (A.fx) applyFx(u, LD().wardFx(u, A));
@@ -503,12 +511,15 @@ window.GAME_DATA = window.GAME_DATA || {};
     const bld = !!A.bloodied && u.hp <= u.max * CR.resourceCosts.bloodiedThreshold;
     const aimed = tile || (t ? { x: t.x, y: t.y } : { x: u.x, y: u.y });
     const ground = groundTargeted(A), ctr = t || tile || { x: u.x, y: u.y }, hits = (!ground && t) ? [[t, 1]] : [], foes = alive().filter(f => (u.st.confused > 0 ? f !== u : f.team !== u.team) && f !== t);
-    if (ground) { areaUnits(u, A, tile || ctr).forEach(f => hits.push([f, 1])); if (hits.length) t = hits.slice().sort((x, y) => dist(x[0], ctr) - dist(y[0], ctr))[0][0]; }
+    if (A.shots && t) { const list = u.shotList && u.shotList.length ? u.shotList : [t]; hits.length = 0; for (let i = 0; i < A.shots; i++) hits.push([list[i] || list[list.length - 1], 1]); } u.shotList = null;
+    if (ground) { areaUnits(u, A, tile || ctr).forEach(f => hits.push([f, LD().areaShare(A, f, ctr)])); if (hits.length) t = hits.slice().sort((x, y) => dist(x[0], ctr) - dist(y[0], ctr))[0][0]; }
     if (A.area === 'chain') { const C = CR.areaShapes.chain; foes.filter(f => dist(f, ctr) <= C.radius).sort((x, y) => dist(x, ctr) - dist(y, ctr)).slice(0, C.extraTargets).forEach(f => hits.push([f, A.chainShare])); }
     let tot = 0; const pDone = [], chg = A.spendCharge && A.spendCharge.dmgPer ? spendAllCharge(u) : 0;
     const full = !!(A.spendVerse && A.spendVerse.atMax && (u.verse || 0) >= ((CR.verse && CR.verse.max) || 6));
     EXO = 0; if (A.exorcism) for (const m of alive().filter(f => f.team === u.team && dist(f, u) <= A.exorcism.radius)) { EXO += NEG.filter(k => m.st[k]).length; cleanse(m, 99); }
-    for (const [h, share] of hits) {
+    for (let [h, share] of hits) {
+      if (A.shots && h.hp <= 0) { h = alive().filter(f => f.team !== u.team && !hidden(f) && inRange(u, A, f.x, f.y)).sort((x, y) => x.hp - y.hp)[0]; if (!h) continue; }   // a shot with no one left to take it picks the weakest foe in reach
+      if (u.hp <= 0) break;
       const hadNeg = NEG.some(k => h.st[k]), hadVs = A.fxVsStatus ? Object.keys(A.fxVsStatus).filter(k => h.st[k] > 0) : [];
       const p00 = LD().base(u, A) * share;
       let p = p00 > 0 && A.k === 'dmg' ? Math.max(1, Math.round((p00 + powerBonus(u, A, a) + (bld && A.bloodied.p || 0) + abBonus(u, A, h, amb, chg) + fat.dmg) * SCALE * abMult(A, h, u))) : p00;
@@ -550,6 +561,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       }
     }
     if (A.spendVerse) u.verse = 0;
+    if (A.spendAim) u.aim = 0; else if (A.aimDiscount && u.aim > 0) u.aim--;
     if (A.k === 'dmg' && u.st.empowered > 0) u.st.empowered = 0;
     if (A.drainAlly && tot > 0) {
       const al = alive().filter(f => f.team === u.team && f !== u && dist(f, u) <= 3 && f.hp < f.max).sort((x, y) => (y.max - y.hp) - (x.max - x.hp))[0];
@@ -593,7 +605,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     for (const c of line) { if (rockAt(c.x, c.y) || LD().wallBlocks(walls, c.x, c.y, u.team) || !TER.canStep(prev.x, prev.y, c.x, c.y, jumpOf(u))) break; path.push(c); prev = c; if (!at(c.x, c.y)) dest = path.length; }
     if (!dest || isBlocked(u, 'dash')) return;
     for (const c of path.slice(0, dest)) { if (zoneCheck(u)) return; u.x = c.x; u.y = c.y; }
-    u.movedAny = true; trapCheck(u);
+    u.movedAny = true; u.aim = 0; trapCheck(u);
   }
   function resolveSummon(u, a, x, y) {
     const id = AB[a].summonId || 'skeleton';
@@ -605,13 +617,34 @@ window.GAME_DATA = window.GAME_DATA || {};
   // ------------------------------------------------------------------ traps
   const trapAt = (x, y) => traps.find(r => r.x === x && r.y === y);
   function trapTileOk(u, A, x, y) { return inb(x, y) && !rockAt(x, y) && (A.persist || (!at(x, y) && !trapAt(x, y))) && inRange(u, aimSpec(A), x, y); }
-  function trapHit(A, a, own, f) { if (LD().hasPower(A)) hurt(own, f, Math.round(LD().base(own, A)) * (own.quarry === f && f.st.quarry > 0 ? 2 : 1), A, a); if (f.hp > 0 && A.fx) applyFx(f, A.fx); }
+  const abOf = r => AB[r.a];
+  function trapHit(A, a, own, f, mult = 1) {
+    const keep = CUR; CUR = { u: own, a };
+    if (LD().hasPower(A)) hurt(own, f, Math.max(1, Math.round(LD().base(own, A) * mult * (own.quarry === f && f.st.quarry > 0 ? 2 : 1))), A, a);
+    if (f.hp > 0 && A.fx) applyFx(f, A.fx.dizzy && f === active ? Object.assign({}, A.fx, { dizzy: A.fx.dizzy + 1 }) : A.fx);
+    CUR = keep;
+  }
+  // A chain trap has been stepped on: it springs, then every chain trap of its side in reach, each link harder than the last.
+  function springChain(first, m) {
+    const chain = LD().trapChain(first, traps, abOf, dist); chain.forEach(r => traps.splice(traps.indexOf(r), 1));
+    let boost = 0;
+    chain.forEach((r, n) => {
+      const own = r.owner, A = LD().resolve(own, AB[r.a]), at0 = { x: r.x, y: r.y }, mult = LD().chainMult(n, boost); boost = A.boost || 0;
+      const tiles = new Set(SH.footprint(A, own, at0, inb).map(([x, y]) => x + ',' + y)), foes = alive().filter(f => f.team !== r.team);
+      let hit = foes.filter(f => tiles.has(f.x + ',' + f.y));
+      if (A.snap) { const v = n === 0 ? m : foes.filter(f => dist(f, at0) <= A.snap).sort((p, q) => (q === own.quarry) - (p === own.quarry) || dist(p, at0) - dist(q, at0))[0]; hit = v && v.hp > 0 ? [v] : []; }
+      for (const f of hit) if (f.hp > 0) trapHit(A, r.a, own, f, mult);
+      if (A.oil) LD().oilLay(oils, [...tiles].map(k => k.split(',').map(Number)).filter(([x, y]) => inb(x, y) && !rockAt(x, y)), own, A);
+      if (A.ignite) for (const o of oils.filter(o => o.team === r.team && tiles.has(o.x + ',' + o.y))) { const f = at(o.x, o.y); if (f && f.team !== o.team) oilFlare(f); const i = oils.indexOf(o); if (i >= 0) oils.splice(i, 1); }
+    });
+  }
   function placeTrap(u, a, tile) {
     const A = LD().resolve(u, AB[a]); if (A.cd) u.cd[a] = A.cd;
     if (!tile || (!A.persist && (at(tile.x, tile.y) || trapAt(tile.x, tile.y)))) return;
-    traps = traps.filter(r => !(r.owner === u && r.a === a));
+    if (!A.chain) traps = traps.filter(r => !(r.owner === u && r.a === a));   // a lingering hazard is one per caster: a new cast moves it
     const tl = A.persist ? SH.footprint(A, u, tile, inb).filter(([x, y]) => !rockAt(x, y)) : [[tile.x, tile.y]];
     tl.forEach(([x, y]) => traps.push({ x, y, team: u.team, owner: u, a }));
+    if (A.chain) LD().trapTrim(traps, u, abOf);
     if (A.persist) { const set = new Set(tl.map(([x, y]) => x + ',' + y)); for (const f of alive().filter(f => f.team !== u.team && set.has(f.x + ',' + f.y))) trapHit(A, a, u, f); }
   }
   function trapCheck(m) { // true when the mover sprang a one-shot trap
@@ -620,6 +653,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (!traps.includes(r) || m.hp <= 0) continue;
       const own = r.owner, A = LD().resolve(own, AB[r.a]); any = true;
       if (A.persist) { trapHit(A, r.a, own, m); continue; }
+      if (A.chain) { stop = true; springChain(r, m); continue; }
       traps.splice(traps.indexOf(r), 1); stop = true;
       const tiles = new Set(SH.footprint(A, own, { x: r.x, y: r.y }, inb).map(([x, y]) => x + ',' + y));
       for (const f of alive().filter(f => f.team !== r.team && tiles.has(f.x + ',' + f.y))) trapHit(A, r.a, own, f);
@@ -633,7 +667,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   function moveTo(u, x, y, mcost = moveCost(u), mvr = moveRange(u), std = true, jb = 0) { // std=false for dash abilities
     const path = reach(u, mvr, jb).get(x + ',' + y);
-    spent += mcost; u.movedAny = true; if (std) { u.hasMovedThisTurn = true; if (TEL) { const c = cls(u); if (c && !u.owner) c.moveAp += mcost; } }
+    spent += mcost; u.movedAny = true; u.aim = 0; if (std) { u.hasMovedThisTurn = true; if (TEL) { const c = cls(u); if (c && !u.owner) c.moveAp += mcost; } }
     for (const [px, py] of path) { if (zoneCheck(u)) break; u.x = px; u.y = py; if (trapCheck(u) || moveTriggers(u) || over) break; }
     if (u.hp > 0 && !over) fire('onMove', u, { byOwner: true });
     syncField(); checkEnd();
@@ -645,7 +679,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (u.freeStep && u.freeStep.leap && !(u.st.confused > 0)) { // Hit and Fade: leap clear when that leaves fewer foes adjacent
       const press = p => alive().filter(f => f.team !== u.team && !hidden(f) && dist(f, p) <= 1).length, away = p => Math.min(99, ...alive().filter(f => f.team !== u.team).map(f => dist(f, p)));
       const now = press(u), best = [...leapMap(u).keys()].map(k => k.split(',').map(Number)).map(([x, y]) => ({ x, y, p: press({ x, y }), d: away({ x, y }) })).sort((a, b) => a.p - b.p || b.d - a.d)[0]; u.freeStep = false;
-      if (best && best.p < now) { u.x = best.x; u.y = best.y; u.movedAny = true; trapCheck(u); syncField(); checkEnd(); return true; }
+      if (best && best.p < now) { u.x = best.x; u.y = best.y; u.movedAny = true; u.aim = 0; trapCheck(u); syncField(); checkEnd(); return true; }
     }
     if (u.freeStep && !(u.st.confused > 0)) { // Skirmish: a ranged unit steps back out of reach when that is safe
       const press = p => alive().filter(f => f.team !== u.team && !hidden(f) && dist(f, p) <= 1).length, now = press(u), tiles = [...stepMap(u).keys()]; u.freeStep = false;
@@ -677,7 +711,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (!A.ignore) { if (t.guard) p *= CR.damage.guardMultiplier; p -= Math.min(t.st.shield || 0, p) * 0.6; }
       return Math.max(0, p);
     };
-    const RW = { scorched: 1, frostbite: 1, shock: 1, slow: 3, pin: 4, root: 4, stun: 9, wither: 3, marked: 3, blind: 3, taunt: 2, confused: 7, charm: 9, mez: 8, dontAct: 8, silence: t => spellUser(t) ? 7 : 2, exposed: 3, chill: 3, judged: 5, fear: 8, dizzy: t => t.ab.some(x => AB[x] && (AB[x].tags || []).includes('weapon')) ? 4 : 2, disrupt: t => Object.values(t.cd || {}).some(n => n > 0) ? 6 : 2, grievous: t => t.max - t.hp > 6 * lvl || t.ab.some(x => AB[x] && AB[x].k === 'heal') ? 4 : 1.5, disarm: t => t.ab.some(x => AB[x] && AB[x].tags && AB[x].tags.includes('physical') && AB[x].k === 'dmg') ? 5 : 1, fatigue: 6, quarry: t => 3 + 4 * t.hp / t.max };
+    const RW = { scorched: 1, frostbite: 1, shock: 1, slow: 3, pin: 4, root: 4, stun: 9, wither: 3, marked: 3, blind: 3, taunt: 2, confused: 7, charm: 9, mez: 8, dontAct: 8, silence: t => spellUser(t) ? 7 : 2, exposed: 3, chill: 3, judged: 5, fear: 8, dizzy: t => t.ab.some(x => AB[x] && (AB[x].tags || []).includes('weapon')) ? 4 : 2, disrupt: t => Object.values(t.cd || {}).some(n => n > 0) ? 6 : 2, grievous: t => t.max - t.hp > 6 * lvl || t.ab.some(x => AB[x] && AB[x].k === 'heal') ? 4 : 1.5, disarm: t => t.ab.some(x => AB[x] && AB[x].tags && AB[x].tags.includes('physical') && AB[x].k === 'dmg') ? 5 : 1, fatigue: 6, quarry: t => 3 + 4 * t.hp / t.max, sickened: 1 };
     const rider = (A, t) => {
       let v = 0; const fx = A.fx || {};
       if (A.stagger) v += t.cast ? 10 + A.stagger / 5 : A.stagger / 7;
@@ -704,8 +738,37 @@ window.GAME_DATA = window.GAME_DATA || {};
     const pick = (a, list) => { const tn = list.filter(x => x.st.taunt > 0 && x.team !== u.team); return tn.length ? tn : list; };
     const C = []; // [value, how(), ability]
     const mates = alive().filter(f => f.team === u.team), hpAvg = mates.reduce((s, m) => s + m.hp / m.max, 0) / mates.length, engaged = mates.some(m => near(m, 2)), wantDoc = hpAvg < (u.doctrine === 'bastion' ? 0.7 : 0.5) ? 'bastion' : engaged || u.doctrine === 'blitz' || u.doctrine === 'bastion' ? 'blitz' : 'skirmish';   // once fighting, stay on Blitz: every switch costs AP
+    // Archer: an arrow is worth what it adds to the next shot, times the shots that can still follow it. One swap a turn.
+    const shotValue = () => { const A = LD().resolve(u, AB[u.attackId]); let b = 0, on = false; for (const t of foes) { if (hidden(t)) continue; const hit = inRange(u, A, t.x, t.y); const v = (est(u.attackId, t) / lvl + rider(A, t) + (est(u.attackId, t) >= t.hp ? 12 : 0)) * (hit ? 1 : 0.5); if (v > b) { b = v; on = hit; } } return [b, on]; };
+    const arrowValue = (a, A) => { if (u.arrowTurn === TURN || u.arrow === A.equip || !LD().shooter(u.wpn)) return 0; const was = u.arrow, now = shotValue()[0]; u.arrow = A.equip; const [then, on] = shotValue(); u.arrow = was;
+      const shots = on ? Math.min(2, Math.floor((L - cost(u, a)) / Math.max(1, cost(u, u.attackId)))) : 0, gain = then - now; return gain > 0.5 ? gain * (1.2 + shots) : 0; };
+    // Tracker: a trap is worth what it would do to the foes likely to step on it (their walk toward us), more when it links into a chain.
+    const walkOf = f => { const goal = mates.slice().sort((p, q) => dist(p, f) - dist(q, f))[0], o = []; let c = { x: f.x, y: f.y }; for (let i = 0; i < f.mv && goal && dist(c, goal) > 1; i++) { const n = nbrs(c.x, c.y).filter(([x, y]) => inb(x, y) && !rockAt(x, y) && TER.canStep(c.x, c.y, x, y, jumpOf(f))).sort((p, q) => dist({ x: p[0], y: p[1] }, goal) - dist({ x: q[0], y: q[1] }, goal))[0]; if (!n) break; c = { x: n[0], y: n[1] }; o.push(n[0] + ',' + n[1]); } return o; };
+    let walks = null;
+    const trapPlan = (a, A) => { walks = walks || foes.filter(f => !hidden(f)).map(f => [f, walkOf(f)]);
+      const worth = (f, m) => { const q = u.quarry === f && f.st.quarry > 0 ? 2 : 1; return LD().applyPct(LD().base(u, A) * m * q, LD().mitigationPct(u, f, A)) / lvl + rider(A, f) * 0.8 + (LD().base(u, A) * m * q >= f.hp ? 8 : 0); };
+      const mine = traps.filter(r => r.owner === u && AB[r.a].chain); let best = null, bv = 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!trapTileOk(u, A, x, y)) continue; const tile = { x, y }, tiles = new Set(SH.footprint(A, u, tile, inb).map(([p, q]) => p + ',' + q));
+        const links = A.chain ? Math.min(2, mine.filter(r => dist(r, tile) <= CR.trapChain.reach).length) : 0, mult = LD().chainMult(links, 0); let v = 0;
+        if (A.persist) for (const f of foes) if (!hidden(f) && tiles.has(f.x + ',' + f.y)) v += worth(f, 1);
+        let step = 0; for (const [f, w] of walks) { let p = 0; for (const t of tiles) { const i = w.indexOf(t); if (i >= 0 && (A.persist || t === x + ',' + y)) p = Math.max(p, 0.8 - 0.08 * i); }
+          if (!p) { const d = dist(tile, f); if (d <= 2 && (A.persist ? tiles.has(x + ',' + y) : true)) p = d === 1 ? 0.35 : 0.2; } if (p) { const v0 = worth(f, mult) * p; if (v0 > step) step = v0; } }
+        v += step;
+        if (step > 0) { if (A.chain) { v += links * 2; for (const [f] of walks) if (dist(f, tile) <= 1 && A.area && A.radius) v += 0.5; }
+          if (A.oil && u.ab.includes('explosive_trap')) v += 1.5; }
+        if (A.chain && mine.length >= CR.trapChain.max) v -= 3;
+        if (v > bv) { bv = v; best = tile; } }
+      return best && bv > 1.5 ? [Math.min(14, bv + 2), best] : null; };
     for (const a of ok) {
       const A = LD().resolve(u, AB[a]);
+      if (A.equip) { const v = arrowValue(a, A); if (v > 0) C.push([v, () => { u.arrowTurn = TURN; act(u, a, u); }, a]); continue; }
+      if (A.aim) { if ((u.aim || 0) < CR.aim.max && !near(u, 1)) { const shot = LD().resolve(u, AB[u.attackId]), on = foes.some(f => !hidden(f) && inRange(u, shot, f.x, f.y)), soon = foes.some(f => !hidden(f) && dist(f, u) <= shot.r + (u.aim || 0) + 2);
+          const v = on ? 4 + ((u.aim || 0) === CR.aim.max - 1 ? 2 : 0) : soon ? 3.5 : 0; if (v > 0) C.push([v, () => act(u, a, u), a]); } continue; }
+      if (A.markQuarry && u.quarry && u.quarry.hp > 0 && u.quarry.st.quarry > 0) continue;   // one Quarry at a time: keep the one in hand
+      if (A.shots) { const pool = pick(a, targets(u, a)); if (pool.length) { const rem = new Map(pool.map(t => [t, t.hp])), list = []; let v = 0;
+          for (let i = 0; i < A.shots; i++) { let bt = null, bv = -1; for (const t of pool) { const r = rem.get(t); if (r <= 0) continue; const d = est(a, t), first = !list.includes(t), w = Math.min(d, r) / lvl + (first ? rider(A, t) + (1 - t.hp / t.max) * 1.5 : (A.stagger || 0) / 7) + (d >= r ? 12 : 0); if (w > bv) { bv = w; bt = t; } }
+            if (!bt) break; list.push(bt); rem.set(bt, rem.get(bt) - est(a, bt)); v += bv; }
+          if (list.length) C.push([v, () => { u.shotList = list; return act(u, a, list[0]); }, a]); } continue; }
       if (A.spendVerse && (u.verse || 0) < 3) continue;   // Crescendo waits for verses
       if (A.doctrine) { if (A.doctrine === wantDoc && u.doctrine !== wantDoc) C.push([(u.doctrine ? 4 : 9) + mates.length, () => act(u, a, u), a]); continue; }
       if (A.fx && A.fx.holdline) { if (!(u.st.holdline > 0) && LD().meleeWeapon(u.wpn) && near(u, 3)) C.push([5 + 2 * Math.min(3, near(u, 3)), () => act(u, a, u), a]); continue; }
@@ -716,10 +779,10 @@ window.GAME_DATA = window.GAME_DATA || {};
           const aims = A.self ? [{ x: u.x, y: u.y }] : pick(a, foes.filter(f => !hidden(f) || A.revealsHidden)).map(f => ({ x: f.x, y: f.y }));
           for (const aim of aims) {
             const fp = aoeFootprint(u, A, aim); if (!fp.hit.size || (!A.self && !inRange(u, A, aim.x, aim.y))) continue; let v = 0;
-            for (const f of foes) if (fp.hit.has(f.x + ',' + f.y)) { const d = A.k === 'dmg' ? est(a, f) : 0; v += d / lvl + rider(A, f) + (d >= f.hp ? 12 : 0); }
+            for (const f of foes) if (fp.hit.has(f.x + ',' + f.y)) { const d = A.k === 'dmg' ? est(a, f) * LD().areaShare(A, f, aim) : 0; v += d / lvl + rider(A, f) + (d >= f.hp ? 12 : 0); }
             if (v > 0) C.push([v, () => act(u, a, null, aim), a]);
           }
-        } else for (const t of pick(a, targets(u, a))) { const d = A.k === 'dmg' ? est(a, t) : 0, v = d / lvl + rider(A, t) + (A.k === 'debuff' ? 1 : 0) + (d >= t.hp ? 12 : 0) + (1 - t.hp / t.max) * 3; if (v > 0) C.push([v, () => act(u, a, t), a]); }
+        } else for (const t of pick(a, targets(u, a))) { const d = A.k === 'dmg' ? est(a, t) : 0, v = d / lvl + rider(A, t) + (A.k === 'debuff' ? 1 : 0) + (d >= t.hp ? 12 : 0) + (1 - t.hp / t.max) * 3 - (A.aimDiscount && u.aim > 0 ? 1 : 0); if (v > 0) C.push([v, () => act(u, a, t), a]); }
         continue;
       }
       if (A.k === 'heal') {
@@ -784,12 +847,7 @@ window.GAME_DATA = window.GAME_DATA || {};
         if (best) { const tb = A.triggers ? 3 : 0; C.push([bv + tb, () => { moveTo(u, best[0], best[1], cost(u, a), A.mv, false, A.climbBonus || 0); noteAbility(u, a); }, a]); }
         continue;
       }
-      if (A.k === 'trap') {
-        if (traps.some(r => r.owner === u && r.a === a)) continue;
-        const f0 = foes.filter(f => !hidden(f)).sort((x, y) => dist(x, u) - dist(y, u))[0]; if (!f0 || dist(f0, u) < 2 || dist(f0, u) > 6) continue;
-        let tile = null, td = 99; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!trapTileOk(u, A, x, y)) continue; const d = dist({ x, y }, f0); if (d >= 1 && d < td) { td = d; tile = { x, y }; } }
-        if (tile) C.push([7, () => act(u, a, null, tile), a]); continue;
-      }
+      if (A.k === 'trap') { if (A.persist && traps.some(r => r.owner === u && r.a === a)) continue; const p = trapPlan(a, A); if (p) C.push([p[0], () => act(u, a, null, p[1]), a]); continue; }
     }
     const mc = a => manaCost(u, a) || 0;
     const fin = C.map(([v, go, a]) => { let s = v / (0.6 + 0.4 * Math.max(1, cost(u, a))); if (u.usedAb && u.usedAb.has(a) && a !== u.attackId) s *= 0.85; if (mc(a) > 0 && u.manaMax && u.mana < u.manaMax * 0.25) s *= 0.8; return [s, go]; }).sort((x, y) => y[0] - x[0]);
@@ -797,7 +855,8 @@ window.GAME_DATA = window.GAME_DATA || {};
     const idle = !fin.length || fin[0][0] < 3; // nothing worth much from here: close in first, then act
     if (fin.length && fin[0][0] > 0.5 && !(idle && canMove && nd(u.x, u.y) > 2)) { fin[0][1](); return true; }
     if (canMove) {
-      const effs = u.ab.filter(a => AB[a].k === 'dmg').map(a => [a, effP(u, AB[a], a)]), topP = Math.max(0, ...effs.map(e => e[1])), dmgA = effs.filter(e => e[1] > 0 && e[1] >= topP * 0.5).map(e => AB[e[0]]);
+      const effs = u.ab.filter(a => AB[a].k === 'dmg').map(a => [a, effP(u, AB[a], a)]), topP = Math.max(0, ...effs.map(e => e[1])), dmgA = effs.filter(e => e[1] > 0 && e[1] >= topP * 0.5).map(e => LD().resolve(u, AB[e[0]]));
+      if (u.aim > 0 && foes.some(f => !hidden(f) && dmgA.some(A => inRange(u, A, f.x, f.y)))) { if (fin.length && fin[0][0] > 0.5) { fin[0][1](); return true; } return false; }   // Aim is worth more than a better tile while a shot is on
       const score = (x, y) => { const hit = foes.some(f => dmgA.some(A => inRange({ x, y, st: u.st }, A, f.x, f.y))); return (hit ? AI.canHitScoreBonus + nd(x, y) : -nd(x, y)) + ht(x, y) * AI.heightScorePerLevel; };
       const zRisk = path => { let at0 = { x: u.x, y: u.y }, n = 0; for (const [px, py] of path) { n += LD().zoneStrikers(u, at0, alive(), dist, walls, ROUND()).length; at0 = { x: px, y: py }; } return n * 35; };
       let best = null, bs = score(u.x, u.y);
@@ -866,7 +925,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     TURN++; active = best; if (best.baseTeam === 'P') PT++;
     active.team = active.baseTeam; active.guard = false; active.hasMovedThisTurn = false; active.movedAny = false; active.usedSkill = false; active.riposte = null; for (const k in CR.statuses) if (CR.statuses[k].clearsAtTurnStart) active.st[k] = 0; active.tf = {}; active.usedAb = new Set(); active.armed = []; active.pulled = null;
     spent = 0; bonus = active.charge * CR.charge.bonusPointsPerCharge + (active.apBonus || 0);
-    active.killRefunded = false; active.freeStep = false; LD().fieldTick(walls, active); LD().fieldTick(banners, active); syncField();
+    active.killRefunded = false; active.freeStep = false; LD().fieldTick(walls, active); LD().fieldTick(banners, active); LD().fieldTick(oils, active); syncField();
     if (TEL) { const c = cls(active); if (c && !active.owner) c.turns++; for (const id of active.ab) if (abst(id) && !active.owner) abst(id).avail++; }
     if (active.st.charm > 0) active.team = active.baseTeam === 'P' ? 'E' : 'P';
     for (const k of TICK) { // start of own turn: poison/bleed/burn hurt, regen heals (each stacked instance ticks on its own)
@@ -942,7 +1001,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     const lvEl = document.getElementById('unitLevel'), level = lvEl ? Math.max(1, parseInt(lvEl.value, 10) || 1) : 1;
     const own = (c, k, d) => (typeof c === 'object' && c[k]) || d;   // an entry may set its own level and gear tier: {p, s, level, tier}
     units = [['P', partyP, spawnsP], ['E', partyE, spawnsE]].flatMap(([t, party, at]) => party.map((c, i) => createUnit(pid(c), t, at[i], i, sid(c), null, own(c, 'level', level), own(c, 'tier'))));
-    traps = []; walls = []; banners = []; DSEQ = 0; PT = 0; NP = partyP.length; active = null; spent = 0; bonus = 0; TURN = 0; over = false; winner = null; CUR = null; EXO = 0;
+    traps = []; walls = []; banners = []; oils = []; DSEQ = 0; PT = 0; NP = partyP.length; active = null; spent = 0; bonus = 0; TURN = 0; over = false; winner = null; CUR = null; EXO = 0;
     TEL = telemetry; BAT = { firstKill: null };
     // Optional sudden death (off by default: the game has none). window.SIM_FATIGUE = true adds damage and halves healing in very long fights.
     const fatStart = 40 + (partyP.length + partyE.length) * 4;

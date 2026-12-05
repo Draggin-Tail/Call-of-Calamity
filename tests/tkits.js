@@ -1,6 +1,7 @@
 // Phase 4 skills, first group (design/bard_kit.md, warlord_kit.md, bulwark_kit.md): instruments on Magic, verses, Crescendo, the
 // new statuses, Warlord doctrines, banner, Pincer, Command Strike, Overrun, Hold the Line's Zone of Control and the Phalanx Wall.
 // Entry classes (entry_classes_kit.md): Parry, Feral, Blind's crit loss, Triage, the leap, regen length and the stack riders.
+// The archer family: arrows, Aim and Focus, weapon needs, chain traps and oil, and an AI fight between them.
 // Drives the real battle engine in the page. Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tkits.js | grep -v ^PASS
 const {chromium}=require('playwright');
 let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===undefined?'':'  ['+JSON.stringify(info)+']'));if(!c)fails++};
@@ -124,6 +125,36 @@ r=await run(async()=>{setup(['apprentice','squire'],['warrior']);const [ap,sq,f]
 ok('Spark shocks, Ember scorches, Chill frostbites, Rally gives Quick',r.sk&&r.sc&&r.fb&&r.ch&&r.h>0&&r.q>0,r);
 ok('Pocket Sand blinds, slows and withers; Quickstep gives Quick',r.sand.every(x=>x>0)&&r.qs>0,r);
 
+// ---- the archer family (design/archer_kit.md, marksman_kit.md, tracker_kit.md) ----
+r=await run(async()=>{setup(['archer'],['warrior','warrior']);const [u,f,g]=units;P(u,2,3);P(f,5,3);P(g,6,3);const range=LO.resolve(u,AB.rapid_fire).r;
+  u.arrow=null;await cast(u,'barbed_arrows',u);const on=u.arrow;const h0=f.hp;await cast(u,'rapid_fire',f);const barbed=LO.dotInsts(f.st.bleed||[]).length;await cast(u,'barbed_arrows',u);const off=u.arrow;
+  u.arrow='broadhead';const br=LO.resolve(u,AB[u.attackId]).r;u.arrow=null;const pl=LO.resolve(u,AB[u.attackId]).r;
+  f.hp=1;turn(u);u.shotList=[f,f,f];const g0=g.hp;act(u,'rapid_fire',f);return{range,on,off,barbed,br,pl,dead:f.hp,over:g0-g.hp,hit:h0}});
+ok('Rapid Fire takes the bow\'s range; Barbed bleeds once a shot; arrows toggle',r.range===5&&r.on==='barbed'&&r.off===null&&r.barbed===3,r);
+ok('Broadhead loses a hex; shots left over after a kill find another foe',r.br===r.pl-1&&r.dead===0&&r.over>0,r);
+
+r=await run(async()=>{setup(['archer'],['warrior','warrior','warrior']);const [u,f,g]=units;P(u,1,3);P(f,5,3);P(g,6,3);const h=f.hp,i=g.hp;await cast(u,'volley',null,{x:5,y:3});return{mid:h-f.hp,rim:i-g.hp}});
+ok('Volley hits the rim for less than the middle',r.rim>0&&r.rim<r.mid,r);
+
+r=await run(async()=>{setup(['marksman'],['warrior','warrior']);const [u,f]=units;P(u,1,3);P(f,5,3);const r0=LO.resolve(u,AB.snap_shot).r,c0=cost(u,'deadeye');
+  for(let n=0;n<3;n++)await cast(u,'steady_aim',u);const A=LO.resolve(u,AB.snap_shot),a3={aim:u.aim,r:A.r,focus:u.st.focus,crit:LO.critChance(u,A,false),c:cost(u,'deadeye')};
+  await cast(u,'snap_shot',f);const after={aim:u.aim,focus:u.st.focus};await cast(u,'snipe',f);const spent=u.aim;u.aim=2;turn(u);await moveTo(u,2,3);return{r0,c0,a3,after,spent,moved:u.aim}});
+ok('Aim stacks to 3 and adds range; the third gives Focus, a sure crit',r.a3.aim===3&&r.a3.r===r.r0+3&&r.a3.focus>0&&r.a3.crit===100,r);
+ok('Deadeye is cheaper with Aim; Focus and Snipe spend; moving loses Aim',r.a3.c===r.c0-1&&!r.after.focus&&r.spent===0&&r.moved===0,r);
+
+r=await run(()=>{setup(['marksman'],['warrior']);const u=units[0];u.wpn=Object.assign({},u.wpn,{family:'sword',r:1,ranged:false});return{no:LO.weaponBlocked(u,AB.snipe),sl:LO.weaponBlocked(u,AB.slash)}});
+ok('a shot needs a bow or crossbow; Slash needs a blade',r.no!==''&&r.sl==='',r);
+
+r=await run(async()=>{setup(['tracker'],['warrior','warrior']);const [u,f,g]=units;P(u,1,3);P(f,7,3);P(g,7,6);await cast(u,'bear_trap',null,{x:4,y:3});await cast(u,'explosive_trap',null,{x:5,y:3});const set=traps.length;
+  const h=f.hp;turn(f);await moveTo(f,4,3);return{set,left:traps.length,dmg:h-f.hp,pin:f.st.pin}});
+ok('stepping on one chain trap sets off its neighbours',r.set===2&&r.left===0&&r.dmg>0&&r.pin>0,r);
+
+r=await run(async()=>{setup(['tracker'],['warrior','warrior']);const [u,f]=units;P(u,1,3);P(f,7,3);for(const [a,x] of [['bear_trap',3],['flash_trap',4],['oil_trap',5],['explosive_trap',2]]){await cast(u,a,null,{x,y:5})}return{n:traps.length,first:traps.some(t=>t.a==='bear_trap')}});
+ok('a Tracker keeps three chain traps; the oldest makes way',r.n===3&&!r.first,r);
+
+r=await run(async()=>{setup(['tracker'],['warrior','warrior']);const [u,f]=units;P(u,1,3);P(f,7,3);await cast(u,'oil_trap',null,{x:4,y:3});turn(f);await moveTo(f,4,3);const oiled=oils.length,h=f.hp;CUR={u,a:'x'};applyFx(f,{burn:[1,1]});return{oiled,flare:h-f.hp,left:oils.length}});
+ok('Burn sets the oil underfoot alight',r.oiled>0&&r.flare>0&&r.left===r.oiled-1,r);
+
 // ---- a whole fight run by the AI, to catch crashes ----
 await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
 await p.evaluate(()=>{const mk=id=>toBuild(id);Battle.start({playerBuilds:['bulwark','warlord','bard','squire','scout'].map(mk),enemyBuilds:['squire','scout','acolyte','apprentice','bulwark'].map(mk),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
@@ -131,5 +162,12 @@ await p.evaluate(()=>{GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRu
 await p.waitForTimeout(25000);
 r=await p.evaluate(()=>({turns:TURN,over,log:LOG.length}));
 ok('an AI fight between the new kits runs without errors',r.turns>10&&!errs.length,{r,errs:errs.slice(0,3)});
+await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
+await p.evaluate(()=>{const mk=id=>toBuild(id);Battle.start({playerBuilds:['archer','marksman','tracker','warrior','acolyte'].map(mk),enemyBuilds:['tracker','archer','marksman','bulwark','scout'].map(mk),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
+await p.evaluate(()=>{GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRules.ai.moveStepMs=0;window.__t=setInterval(()=>{if(!over&&!busy&&active&&!isAI(active)){busy=true;(async()=>{try{for(let n=0;n<6&&!over&&active.hp>0;n++){busy=false;const more=await aiStep(active);busy=true;if(!more)break}}finally{busy=false}if(!over)endTurn()})()}},30)});
+await p.waitForTimeout(25000);
+r=await p.evaluate(()=>({turns:TURN,over,used:[...new Set(LOG.filter(e=>e.ab).map(e=>e.ab))]}));
+ok('an AI fight between the archer kits runs without errors',r.turns>10&&!errs.length,{turns:r.turns,errs:errs.slice(0,3)});
+console.log('AI used: '+r.used.join(' '));
 ok('no page errors',!errs.length,errs.slice(0,3));
 await b.close();console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)})();
