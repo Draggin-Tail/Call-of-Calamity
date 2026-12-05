@@ -103,6 +103,7 @@
       const r = RS(st), k = pk(a, b); if (!r.wars[k]) return; delete r.wars[k]; r.truce[k] = day(st) + pairLine(st, a, b, 'truceDays'); setRival(st, a, b, 'uneasy');
       news(st, 'The ' + fname(a) + ' and the ' + fname(b) + ' have made peace. A truce holds for now.', 'peace');
     }
+    C.relMakePeace = (st, a, b) => makePeace(st, a, b);   // the peace chain (peace_chain.js)
     C.relDeclareWar = (st, by, on) => declareWar(st, by, on);   // 4d: the player's motion against the Hearthwatch
     C.relBreakAlly = (st, a, b) => breakAlly(st, a, b);
     function makeAlly(st, a, b) {
