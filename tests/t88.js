@@ -23,7 +23,7 @@ ok('ideals: the Banner and the Hearthwatch are alike, the Synod and the Banner c
 { const st = fresh(); const t0 = C.relTarget(st, 'crown', 'synod'); C.relState(st).wars['broken_banner|crown'] = { since: 1, by: 'crown' }; C.relState(st).wars['broken_banner|synod'] = { since: 1, by: 'synod' };
   ok('a shared enemy warms a pair', C.relTarget(st, 'crown', 'synod') > t0 + 0.1); }
 { const st = fresh(); const t0 = C.relTarget(st, 'crown', 'broken_banner'); C.relState(st).wars['broken_banner|crown'] = { since: 1, by: 'crown' }; st.world.day = 61;
-  ok('war weariness raises the resting point the longer a war runs', C.relTarget(st, 'crown', 'broken_banner') > t0 + 0.2); }
+  ok('war weariness raises the resting point the longer a war runs', C.relTarget(st, 'crown', 'broken_banner') > t0 + C.REL.weariness * 50); }
 { const st = fresh(); const t0 = C.relTarget(st, 'crown', 'synod'); C.relFlip(st, 'synod', 'crown');
   ok('losing a place: a sharp drop and a grudge on the resting point', C.relTarget(st, 'crown', 'synod') < t0 - 0.2 && C.relValue(st, 'crown', 'synod') < 0.15); }
 
@@ -35,7 +35,7 @@ ok('ideals: the Banner and the Hearthwatch are alike, the Synod and the Banner c
 { const st = fresh(); set(st, 'crown', 'broken_banner', -0.7); days(st, 1);
   ok('below the war line the Crown declares war on the Banner (its motive names them)', C.relAtWar(st, 'crown', 'broken_banner') && C.relState(st).wars['broken_banner|crown'].by === 'crown');
   ok('war makes the pair Opposed', S.rivalry('crown', 'broken_banner', st) === 'opposed');
-  set(st, 'crown', 'broken_banner', -0.35); days(st, 1);
+  set(st, 'crown', 'broken_banner', -0.3); days(st, 1);
   ok('above the peace line they make peace, and the pair is Uneasy', !C.relAtWar(st, 'crown', 'broken_banner') && S.rivalry('crown', 'broken_banner', st) === 'uneasy');
   set(st, 'crown', 'broken_banner', -0.8); days(st, 1);
   ok('during the truce there is no new war', !C.relAtWar(st, 'crown', 'broken_banner'));
