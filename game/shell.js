@@ -81,6 +81,7 @@
 .bar{height:6px;background:var(--rock);border-radius:3px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--ally)}
 .shchip{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--rock);border:1px solid var(--line);font-size:12px;margin:0 4px 4px 0}
 .shchip.ok{border-color:var(--ok);color:var(--ok)}
+.ds-card{text-align:left}.ds-tag{font:italic 17px/1.4 var(--serif,Georgia,serif);color:#f0c35e;margin:0 0 10px}.ds-p{margin:0 0 10px;line-height:1.5}.ds-li{margin:0 0 6px 4px;padding-left:14px;text-indent:-14px;line-height:1.45}.ds-end{font:700 20px/1.3 var(--serif,Georgia,serif);color:#f0c35e;text-align:center;margin:18px 0 6px}
 .sh-title{text-align:center;padding:calc(env(safe-area-inset-top) + 40px) 20px 20px}
 .sh-title h1{font:700 34px Georgia,serif;letter-spacing:.04em;margin:0 0 4px;color:var(--gold)}
 .sh-map{position:relative;overflow:auto;-webkit-overflow-scrolling:touch;background:#0e1a24;touch-action:pan-x pan-y}
@@ -420,6 +421,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (view === 'game') { const ln = C.takeLoreNews(ST); if (ln.length) setTimeout(() => toast(ln.slice(0, 2).map(x => x.text).join(' \u00b7 ')), 80); }
     if (view === 'title') return titleScreen(c);
     if (view === 'new') return newScreen(c);
+    if (view === 'about') return descriptionScreen(c);
     // in game
     c.appendChild(h('div', { class: 'sh-hud' },
       h('span', {}, 'Day ', h('b', { text: ST.world.day }), ' · ', h('span', { class: 'dim', text: C.calendar(ST.world.day).season.name + (C.calendar(ST.world.day).festival ? ' · ' + C.calendar(ST.world.day).festival : '') + ' · ' + (loc() ? loc().name : '') })),
@@ -476,10 +478,78 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
             h('div', { class: 'dim', text: new Date(s.updated).toLocaleString() })), btn('Load', () => loadSlot(s.slot), 'pri sm'))))] : null,
         h('div', { class: 'sh-h', text: 'Play' }),
         btn('New campaign', () => { view = 'new'; render(); }, 'pri full'), h('div', { style: 'height:8px' }),
+        btn('Description', () => { view = 'about'; render(); }, 'full'), h('div', { style: 'height:8px' }),
         btn('Skirmish (battle prototype)', skirmish, 'full'), h('div', { style: 'height:8px' }),
         btn('Balance simulator', openSim, 'full'), h('div', { style: 'height:8px' }),
         btn('Import a save file', importFile, 'full')));
     c.appendChild(wrap);
+  }
+  // ---------- description (the store page text, opened from the title menu) ----------
+  // Kinds: t = tagline, p = paragraph, h = heading, l = bullet, c = closing line. Text matches design/store_page.md in the Project.
+  const DESCRIPTION = [
+    ["t", "An epic tactics RPG across the Realm of Aethelgard. Raise a company, seize the high ground, and decide who you become before the sky breaks."],
+    ["p", "In Aethelgard, everyone is owed something, and someone always comes to collect."],
+    ["p", "The Crown still wears its gold, but no one at court sleeps soundly. Loyalty is a coin, and it is spent daily. Beyond the throne, the dwarves bar their great doors and carve their debts into stone, where they outlive the people who owe them. Under the canopy, the wood elves keep a law of their own: you are never alone in their forests, and you are never told who is watching. In the dark elf houses, matriarchs rule from the shadows and tie every favor like a leash. The orcs settle arguments with strength, the goblins trade in whatever survives, and the high elves say nothing from their towers while seeing everything."],
+    ["p", "Every road leads through someone else's land. Every land has someone who wants you gone, or wants you owing."],
+    ["p", "You begin as a nobody with two companions and a long walk ahead. What you become, and what you owe, is yours to decide."],
+    ["h", "A world that does not wait"],
+    ["p", "Call of Calamity is a sandbox with a story inside it. No one drags you down the main road. Chase rumors, take contracts, enter the arena, clear the dungeons, or see what lies past the next border. The world keeps moving whether you are there or not."],
+    ["p", "Every road, town and border belongs to someone. Cross into the wrong land and the patrols come for you."],
+    ["h", "Powers at war"],
+    ["p", "Five rival powers, each with its own ambitions, and each keeping score."],
+    ["l", "Swear yourself to one power and climb its ranks. Your deeds earn trust, better prices and harder work, or close doors for good."],
+    ["l", "Rival powers go to war. Armies march, towns change hands, and capitals fall under siege. Step in on either side and tip the battle, or let it burn."],
+    ["l", "Be there when the realm's fate is decided, and live with the winner."],
+    ["l", "Grudges and alliances reshape the map around you. A road safe yesterday may be a front line tomorrow."],
+    ["h", "Intrigue, secrets and choices that stick"],
+    ["p", "This is not a tale of good against evil. Most of the time, everyone has a point and everyone has a price."],
+    ["l", "Carry secrets, trade favors and hold leverage over those who would rather you did not."],
+    ["l", "Back a claimant in the struggle for the throne, and live with what follows."],
+    ["l", "Run favors for your faction that turn into fights: escort a courier, hold a bridge, spring a prisoner, burn a warehouse."],
+    ["l", "Sit in the taverns. Keepers, regulars and wanderers trade rumors, and not every rumor is true."],
+    ["l", "Be a hero, a schemer, a mercenary, or something harder to name. The realm will remember."],
+    ["h", "Something is coming"],
+    ["p", "Something stirs above the clouds and beneath the earth. When it reaches Aethelgard, no crown or treaty will matter. Stand aside and watch, or take a hand in how it ends."],
+    ["h", "Build your company"],
+    ["l", "36 classes, and you can mix any two. That is over 1,200 pairings before gear and passives."],
+    ["l", "Master a class to open the next, and switch whenever you like."],
+    ["l", "Outfit your fighters in ten tiers of gear, and hunt the rare uniques hidden in dangerous places."],
+    ["l", "Recruit up to 14, and send them on dispatch missions while others fight. Those on the bench still grow."],
+    ["l", "No permadeath. A lost fight costs you time and gold, not your friends."],
+    ["h", "Fights that reward thinking"],
+    ["l", "No hit chance and no damage rolls. What you see is what happens, so victory comes from position, timing and nerve."],
+    ["l", "Fight on cliffs, slopes, bridges, chasms and choke points across more than 120 hand-drawn maps. Height changes your reach, your footing, and who gets pushed off the ledge."],
+    ["l", "A turn meter where lighter turns bring your next one sooner. Plan a big move, and weigh its price."],
+    ["l", "Hundreds of abilities and status effects. Call a fallen ally back into the fight before the field goes cold."],
+    ["l", "Turn the board, tilt to a top-down view, and find your angle."],
+    ["h", "Choose your race"],
+    ["p", "Start as a Human, Dwarf or Wood Elf. Each begins somewhere completely different, with its own path and setting. Play the role your race would, or break away and go your own way. (Dwarf and Wood Elf are still a work in progress. Other races are in the making.)"],
+    ["h", "A prototype"],
+    ["p", "This is a playable prototype. The art and the engine are placeholders, built to prove the game. The finished game will look and feel far better."],
+    ["h", "Already in the game"],
+    ["l", "A vast open world map of roads, towns, ruins and strongholds"],
+    ["l", "Faction ranks, contracts, jobs, favors and a story of secrets and rival claimants"],
+    ["l", "Wars, sieges and shifting borders between the powers"],
+    ["l", "Taverns with keepers, regulars and rumors"],
+    ["l", "Dungeons, the Sandring arena with betting, shops and loot"],
+    ["l", "A roster of 14, dispatch missions, save and export"],
+    ["h", "Coming next"],
+    ["l", "More playable races: High Elf, Dark Elf, Orc and Goblin"],
+    ["l", "More factions, stories and quests"],
+    ["l", "A full art and engine pass"],
+    ["l", "Balance and polish"],
+    ["c", "How will you answer the call?"]
+  ];
+  function descriptionScreen(c) {
+    const body = DESCRIPTION.map(([k, t]) =>
+      k === 'h' ? h('div', { class: 'sh-h', text: t })
+      : k === 'l' ? h('div', { class: 'ds-li', text: '\u2022 ' + t })
+      : k === 'c' ? h('div', { class: 'ds-end', text: t })
+      : k === 't' ? h('div', { class: 'ds-tag', text: t })
+      : h('p', { class: 'ds-p', text: t }));
+    c.appendChild(h('div', { class: 'sh-main pad' },
+      h('div', { class: 'row sh-nh', style: 'margin-bottom:8px' }, btn('Back', () => { view = 'title'; render(); }, 'sm'), h('h2', { style: 'margin:0', text: 'Call of Calamity' })),
+      h('div', { class: 'card ds-card' }, body)));
   }
   function openSim() { let w = null; try { w = window.open('sim.html', '_blank'); } catch (e) { w = null; } if (!w) location.href = 'sim.html'; } // the headless balance simulator (sim.html), same folder as this page
   function skirmish() { showShell(false); document.body.classList.remove('campaign'); if (window.showSetup) window.showSetup(); }
@@ -522,7 +592,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       h('div', { class: 'row sh-nh', style: 'margin-bottom:8px' }, btn('Back', () => { view = 'title'; render(); }, 'sm'), h('h2', { style: 'margin:0', text: 'New campaign' })),
       h('div', { class: 'sh-h', text: 'Your name' }), h('div', { class: 'row' }, h('div', { class: 'grow' }, input), btn('Random', dice, 'sm')),
       h('div', { class: 'row', style: 'gap:10px;align-items:center;margin-top:6px' }, face(newClass, newSexes[0], 'hero'), sexPick(0)),
-      h('div', { class: 'sh-h', text: 'Your people' }),
+      h('div', { class: 'sh-h', text: 'Your race' }),
       opts.map(o => h('div', { class: 'card' + (o.race === newRace ? ' sel' : ''), onclick: () => { newRace = o.race; newClass = null; render(); } },
         h('b', { text: o.name }), h('div', { class: 'dim', text: o.desc }),
         (o.race === 'dwarf' || o.race === 'wood_elf') ? h('div', { style: 'margin-top:4px;color:var(--gold)', text: 'Work in progress: this people\u2019s story and content are not complete yet.' }) : null,
