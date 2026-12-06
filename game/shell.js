@@ -243,7 +243,7 @@ body.campaign #top .skirm{display:none}
 .stv-cc .n{font:600 9px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.1}
 .stv-cc .p{width:70%;height:3px;border-radius:2px;background:#0008;overflow:hidden;flex:none}.stv-cc .p i{display:block;height:100%;background:linear-gradient(90deg,#b7e3ff,#4b9fd0)}
 .stv-cc .p:empty{background:none}
-.stv-cc .j{font:600 8px system-ui;color:#e2b24c;line-height:1;white-space:nowrap;flex:none}.stv-cc .j:empty{display:none}
+.stv-cc .jd{position:absolute;right:4px;top:11px;width:5px;height:5px;border-radius:50%;background:#e2b24c;box-shadow:0 0 3px #000,0 0 4px #e2b24c}
 .stv-cc.lock .stv-spr,.stv-cdh .big.lock .stv-spr{filter:brightness(.12) saturate(0) drop-shadow(0 0 1px #7a8796)}
 .stv-cc.lock .n{color:#8b96a1}.stv-cc.unk .n{color:#5d6873;letter-spacing:.1em}
 .stv-cc.pri .ped::after{background:radial-gradient(#ffe39a,#b88424 70%);box-shadow:0 0 8px #e2b24c}
@@ -1665,7 +1665,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         onclick: () => { SV.cls = c; drawStatus(); } },
         c === u.primary ? h('span', { class: 'tag', text: 'P' }) : c === u.secondary ? h('span', { class: 'tag s', text: 'S' }) : null, s.mastered ? h('span', { class: 'star', text: '★' }) : null,
         h('span', { class: 'ped' }, sprite(c, '', u)), h('span', { class: 'n', text: s.known ? C0.name : '? ? ?' }),
-        h('span', { class: 'j', text: s.known && S.jpOf(u, c) ? S.jpOf(u, c) + ' JP' : '' }),
+        s.known && S.jpOf(u, c) ? h('span', { class: 'jd' }) : null,
         h('span', { class: 'p' }, s.un && !s.mastered ? h('i', { style: 'width:' + Math.round(100 * s.learned / s.size) + '%' }) : null));
       return s.known ? lp(el, () => kitDetail(u, c, 'Tier ' + TIER_ROMAN[C0.tier])) : el; };
     const body = h('div', { class: 'stv-tree' }, tiers.map(t => h('div', { class: 'stv-tier t' + t }, h('div', { class: 'tl', text: 'TIER ' + TIER_ROMAN[t] }), h('div', { class: 'g' }, all.filter(c => D.classes[c].tier === t).map(cell)))));
