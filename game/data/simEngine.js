@@ -161,6 +161,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (A.dashLine && isBlocked(u, 'dash')) return blocker(u, 'dash');
     if (A.corpse && !corpseAims(u, LD().resolve(u, A)).length) return 'no corpse';
     if (A.corpseRaise && A.corpseRaise.only && !raiseSpots(u, a).length) return 'no corpses';
+    if (A.revive && (u.revived || !reviveSpots(u, a).length)) return 'no body';
     if (isBlocked(u, 'ability')) return blocker(u, 'ability');
     if (A.k === 'move' && isBlocked(u, 'dash')) return blocker(u, 'dash');
     if (manaCost(u, a) > u.mana) return 'mana';
@@ -224,9 +225,10 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   const freeHex = (u, x, y) => inb(x, y) && !rockAt(x, y) && !LD().wallBlocks(walls, x, y, u.team) && !at(x, y);
   const raiseSpots = (u, a) => corpses.length && AB[a] && AB[a].corpseRaise ? LD().raiseSpots(corpses, u, AB[a], dist, (x, y) => freeHex(u, x, y)) : [];   // Necromancer: corpse hexes a raise can use now
-  const summonTiles = (u, a) => { const c = a ? raiseSpots(u, a) : []; if (c.length) return c.map(q => q.x + ',' + q.y); if (a && AB[a].corpseRaise && AB[a].corpseRaise.only) return [];
+  const summonTiles = (u, a) => { if (a && AB[a] && AB[a].revive) return reviveSpots(u, a).map(q => q.x + ',' + q.y); const c = a ? raiseSpots(u, a) : []; if (c.length) return c.map(q => q.x + ',' + q.y); if (a && AB[a].corpseRaise && AB[a].corpseRaise.only) return [];
     return nbrs(u.x, u.y).filter(([x, y]) => freeHex(u, x, y) && TER.canStep(u.x, u.y, x, y, CR.summons.maxHeightStep)).map(([x, y]) => x + ',' + y); };
   const corpseAims = (u, A) => corpses.filter(c => inRange(u, A, c.x, c.y));   // Corpse Burst
+  const reviveSpots = (u, a) => { const A = AB[a]; if (!A || !A.revive || u.revived || !corpses.length) return []; const R = LD().resolve(u, A); return corpses.filter(c => c.who && c.who.team === u.team && !c.who.owner && inRange(u, R, c.x, c.y) && freeHex(u, c.x, c.y)); };   // healers' revives
 
   const isAreaSkill = A => !!A.area || A.k === 'summon';
   const groundTargeted = A => SH.isGround(A);
@@ -822,7 +824,17 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (LD().totemAura(totems, u, 'flame', false, dist)) applyFx(u, { scorched: 2 });
   }
   function holyBurn(g, f) { const d = LD().holyDmg(g, f); if (TEL) { const c = cls(g.owner), s = abst('hallow'); if (c) c.dmg += Math.min(d, f.hp); if (s) s.dmg += Math.min(d, f.hp); } directLoss(f, d, g.owner); }
+  function resolveRevive(u, a, x, y) {
+    const A = LD().resolve(u, AB[a]), R = A.revive, c = LD().corpseAt(corpses, x, y), v = c && c.who;
+    if (!v || v.team !== u.team || !(v.hp <= 0) || at(x, y) || u.revived) return;
+    u.revived = true; corpses.splice(corpses.indexOf(c), 1);
+    if (R.selfCost) u.hp = Math.max(1, u.hp - Math.round(u.hp * R.selfCost));
+    if (R.maxLoss) v.max = Math.max(1, Math.round(v.max * (1 - R.maxLoss)));
+    v.hp = Math.max(1, Math.min(v.max, Math.round(v.max * R.hp))); v.dead = false; v.x = x; v.y = y; v.cast = null; v.meter = 0; v.charge = 0; v.st = newSt();
+    if (A.fx) applyFx(v, A.fx);
+  }
   function resolveSummon(u, a, x, y) {
+    if (AB[a].revive) return resolveRevive(u, a, x, y);
     const id = AB[a].summonId || 'skeleton';
     for (const s of LD().summonReplaces(units, u, AB[a])) { s.hp = 0; s.dead = true; }   // one pet per summoner; a Necromancer keeps two minions
     const s = createUnit(id, u.team, [x, y], 600 + units.length, null, null, u.lvl);   // a summon grows with its caller's level
@@ -1086,6 +1098,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (A.doctrine) { if (A.doctrine === wantDoc && u.doctrine !== wantDoc) C.push([(u.doctrine ? 4 : 9) + mates.length, () => act(u, a, u), a]); continue; }
       if (A.fx && A.fx.holdline) { if (!(u.st.holdline > 0) && LD().meleeWeapon(u.wpn) && near(u, 3)) C.push([5 + 2 * Math.min(3, near(u, 3)), () => act(u, a, u), a]); continue; }
       if (A.wall) { for (const t of targets(u, a).filter(t => t.team === u.team)) { const g = areaUnits(u, A, { x: t.x, y: t.y }); const v = g.reduce((s, m) => s + ally(A, m), 0) + (!walls.some(w => w.owner === u) && near(t, 3) ? 6 : 0); if (v > 0) C.push([v, () => act(u, a, null, { x: t.x, y: t.y }), a]); } continue; }
+      if (A.revive) { for (const c of reviveSpots(u, a)) { const w = c.who, v = 5 + Math.min(9, w.max / 5) + (w.leader ? 3 : 0); C.push([v, () => summon(u, a, c.x, c.y), a]); } continue; }
       if (A.k === 'summon') { const pets = units.filter(s => s.owner === u && s.hp > 0), room = A.minion ? LD().minionRoom(units, u) >= A.minion || (A.minion > 1 && pets.every(s => s.minion < 2) && pets.some(s => s.hp < s.max * 0.5)) : !pets.length; if (room) { const back = A.spot === 'back', ts = summonTiles(u, a).map(k => k.split(',').map(Number)).sort((x, y) => back ? nd(...y) - nd(...x) : nd(...x) - nd(...y)), sid = A.summonId || 'skeleton', d0 = nd(u.x, u.y), sv = sid === 'bone_golem' ? (d0 <= 3 ? 26 : 19) : sid === 'skeleton_archer' ? (d0 > 6 ? 24 : d0 > 3 ? 22 : 17) : (d0 > 3 && d0 <= 6 ? 24 : d0 <= 3 ? 21 : 20) * (pets.length ? 0.8 : 1); if (ts.length) C.push([sv, () => summon(u, a, ...ts[0]), a]); } continue; }
       if (A.coat) { const v = coatValue(a, A); if (v > 0) C.push([v, () => act(u, a, u), a]); continue; }
       if (A.k === 'rift') { const p = riftPlan(a, A); if (p) C.push([p[0], () => act(u, a, null, p[1]), a]); continue; }
