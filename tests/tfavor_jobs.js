@@ -12,7 +12,7 @@ await p.evaluate(()=>{window.ai=async()=>{};window.CR=GAME_DATA.combatRules;wind
 });
 const run=(fn,a)=>p.evaluate(fn,a);
 
-const FACS=['crown','synod','syndicate'];
+const FACS=['crown','synod','syndicate','broken_banner'];
 let r;
 for(const F of FACS){
 r=await run(F=>({n:J.list(F).length,val:J.validate(GAME_DATA).filter(m=>m.startsWith(F+'/')),ids:new Set(J.list(F).map(j=>j.id)).size,kinds:new Set(J.list(F).map(j=>j.kind)).size,shrine:J.list(F).some(j=>j.kind==='shrine')}),F);
