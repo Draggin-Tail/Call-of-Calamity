@@ -27,7 +27,7 @@
     if (job.firstStrike) spec.firstStrike = job.firstStrike;
     return spec;
   };
-  const OBJ_TYPES = ['leader', 'survive', 'hold', 'reach', 'escort', 'destroy', 'work', 'deliver', 'alive', 'edge', 'hold2'];
+  const OBJ_TYPES = ['leader', 'survive', 'hold', 'reach', 'escort', 'destroy', 'work', 'deliver', 'alive', 'edge', 'hold2', 'evacuate'];
   // Problems with the written jobs: bad maps, tiles on rock or off the board, unreachable goals, short start lists, missing text.
   J.validate = function (D) {
     const p = [], maps = D.maps || {};
@@ -56,6 +56,7 @@
           while (q.length) { const [x, y] = q.shift(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const a = x + dx, b = y + dy, k = a + ',' + b; if (a >= 0 && b >= 0 && a < Ww && b < Hh && !block.has(k) && !seen.has(k)) { seen.add(k); q.push([a, b]); } }); }
           if (!seen.has(g.goal.join())) bad('guest cannot reach its goal');
         });
+        if (o && o.type === 'evacuate' && (X.guests || []).length < (o.need || 1)) bad('evacuate needs guests');
         if (o && o.type === 'escort' && !(X.guests || []).length) bad('escort needs a guest');
         if (o && o.type === 'destroy' && !(X.objects || []).some(x => x.tag === 'target')) bad('destroy needs target objects');
         if (o && o.type === 'work' && !(X.objects || []).some(x => x.work)) bad('work needs a worked object');

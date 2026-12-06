@@ -1,4 +1,4 @@
-/* Crown favor jobs (design/faction_favor_fights.md, phase 4): thirteen errands in the Crown's voice: roads, tolls, gates, patrols and surveyors.
+/* Crown favor jobs (design/faction_favor_fights.md, phase 4): fourteen errands in the Crown's voice: roads, tolls, gates, patrols and surveyors.
    Needs favor_jobs.js. Each is a fight with its own win condition; winning earns a favor. Foes scale to the party at build time. */
 (function () {
   const J = window.GAME_FAVOR_JOBS; if (!J || J.jobs.crown) return;
@@ -90,10 +90,18 @@
       text: 'You are inside the smugglers\' camp, unseen. Their ledger is in the master\'s tent. The Crown has been paying for a name in it for years.',
       win: 'You are out with the ledger under your arm and the alarm still ringing behind you. The name in it is a surprise to everyone.',
       lose: 'The camp wakes and you do not get out. The ledger stays where it was.' },
+    { id: 'wayside_shrine', name: 'The wayside shrine', kind: 'shrine', map: 'muster_field',
+      foes: [R('skeleton', 'Restless Dead', 2)],
+      objective: { type: 'work', limit: 14, label: 'Cleanse the wayside shrine' },
+      extras: { objects: [{ id: 'shrine', name: 'Wayside shrine', kind: 'shrine', team: 'P', at: [6, 5], hp: 3, keep: true, work: { ap: 2, times: 6, paced: true } }],
+        spawns: [{ from: 2, every: 1, count: 1, ramp: 0.5, kinds: ['skeleton', 'ghoul', 'skeleton_archer'], say: 'The dead climb out of the verge.' }] },
+      text: 'The Crown\'s milestone shrine has been fouled, and the road\'s dead will not lie while it stays so. Someone must stand at it and see it cleansed.',
+      win: 'The last words are said and the shrine is clean. The dead go back to their ditches, and a patrol rider crosses himself.',
+      lose: 'The shrine is lost to the dead. The road is not walked after dark for a long time.' },
     { id: 'beacon', name: 'The beacon on the rise', kind: 'beacon', map: 'marches_defence',
       foes: [R('warrior', 'Raider Chief'), R('berserker', 'Raider', 2), R('archer', 'Raider Bowman', 2)],
       objective: { type: 'work', limit: 10, label: 'Fire the beacon' },
-      extras: { objects: [{ id: 'beacon', name: 'Signal beacon', kind: 'beacon', team: 'E', at: [5, 2], hp: 1, keep: true, work: { ap: 2, times: 3 } }],
+      extras: { objects: [{ id: 'beacon', name: 'Signal beacon', kind: 'beacon', team: 'E', at: [5, 2], hp: 1, keep: true, work: { ap: 2, times: 3, paced: true } }],
         spawns: [{ from: 3, every: 2, count: 1, kinds: ['archer'], say: 'Archers slip in from the hills.' }] },
       text: 'The garrison needs word of the raiders carried up the line before dark. The beacon is cold, and the raiders are already on the rise.',
       win: 'The beacon catches. The next one answers a mile off, and then a third. The line has its warning.',

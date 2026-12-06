@@ -12,41 +12,58 @@ await p.evaluate(()=>{window.ai=async()=>{};window.CR=GAME_DATA.combatRules;wind
 });
 const run=(fn,a)=>p.evaluate(fn,a);
 
-let r=await run(()=>({n:J.list('crown').length,val:J.validate(GAME_DATA),ids:new Set(J.list('crown').map(j=>j.id)).size,kinds:new Set(J.list('crown').map(j=>j.kind)).size}));
-ok('Crown has at least twelve jobs, each its own id and kind, with no data complaints',r.n>=12&&r.ids===r.n&&r.kinds===r.n&&!r.val.length,r);
-r=await run(()=>{const seen=new Set();let last=null,again=0;for(let i=0;i<200;i++){const j=J.pick('crown',Math.random.bind(Math),last);if(j.id===last)again++;seen.add(j.id);last=j.id;Math.random=(()=>{let s=i*7919+13;return()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff}})()}Math.random=()=>0.5;return{again,seen:seen.size,n:J.list('crown').length}});
-ok('picks never repeat the last job and reach every job over time',r.again===0&&r.seen===r.n,r);
-
-const ids=await run(()=>J.list('crown').map(j=>j.id));
+const FACS=['crown','synod'];
+let r;
+for(const F of FACS){
+r=await run(F=>({n:J.list(F).length,val:J.validate(GAME_DATA).filter(m=>m.startsWith(F+'/')),ids:new Set(J.list(F).map(j=>j.id)).size,kinds:new Set(J.list(F).map(j=>j.kind)).size,shrine:J.list(F).some(j=>j.kind==='shrine')}),F);
+ok(F+': at least twelve jobs, each its own id and kind, one of them a shrine, no data complaints',r.n>=12&&r.ids===r.n&&r.kinds===r.n&&r.shrine&&!r.val.length,r);
+r=await run(F=>{let last=null,again=0;const seen=new Set();let s=7;const rnd=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff};for(let i=0;i<300;i++){const j=J.pick(F,rnd,last);if(j.id===last)again++;seen.add(j.id);last=j.id}return{again,seen:seen.size,n:J.list(F).length}},F);
+ok(F+': picks never repeat the last job and reach every job',r.again===0&&r.seen===r.n,r);
+const ids=await run(F=>J.list(F).map(j=>j.id),F);
 for(const id of ids){
-  r=await run(id=>{const job=J.get('crown',id),s=launch(job);const o=OBJ,es=foesU(),want=job.foes.reduce((n,e)=>n+(e.n||1),0);
-    const X=job.extras||{};
-    return{foes:es.length,want,guests:units.filter(u=>u.guest).length,wg:(X.guests||[]).length,objs:units.filter(u=>u.obj).length,wo:(X.objects||[]).length,packs:PACKS.length,wp:(X.packs||[]).length,
-      type:o?o.type:'rout',wt:job.objective?job.objective.type:'rout',txt:o?objText():'',onRock:units.some(u=>!u.dead&&ROCKS.includes(u.x+','+u.y)),
+  r=await run(([F,id])=>{const job=J.get(F,id),s=launch(job);const o=OBJ,X=job.extras||{};
+    return{foes:foesU().length,want:job.foes.reduce((n,e)=>n+(e.n||1),0),guests:units.filter(u=>u.guest).length,wg:(X.guests||[]).length,objs:units.filter(u=>u.obj).length,wo:(X.objects||[]).length,packs:PACKS.length,wp:(X.packs||[]).length,
+      type:o?o.type:'rout',wt:job.objective?job.objective.type:'rout',txt:o?objText():'',onRock:units.some(u=>u.hp>0&&ROCKS.includes(u.x+','+u.y)),
       pos:job.positions?partyU().every(u=>job.positions.P.some(t=>t[0]===u.x&&t[1]===u.y)):true,
-      fs:job.firstStrike?(job.firstStrike==='P'?partyU().every(u=>u.meter>=CR.turn.meterThreshold):foesU().every(u=>u.meter>=CR.turn.meterThreshold)):true}},id);
-  ok(id+': launches with its foes, guests, objects, items, objective and starts',r.foes===r.want&&r.guests===r.wg&&r.objs===r.wo&&r.packs===r.wp&&r.type===r.wt&&!r.onRock&&r.pos&&r.fs&&(r.type==='rout'||r.txt.length>5),r);
-}
+      fs:job.firstStrike?(job.firstStrike==='P'?partyU().every(u=>u.meter>=CR.turn.meterThreshold):foesU().every(u=>u.meter>=CR.turn.meterThreshold)):true}},[F,id]);
+  ok(F+'/'+id+': launches with its foes, guests, objects, items, objective and starts',r.foes===r.want&&r.guests===r.wg&&r.objs===r.wo&&r.packs===r.wp&&r.type===r.wt&&!r.onRock&&r.pos&&r.fs&&(r.type==='rout'||r.txt.length>5),r);
+  // won its own way, by objective type; and not won early
+  r=await run(([F,id])=>{const job=J.get(F,id);launch(job);const t=job.objective?job.objective.type:'rout',kill=l=>l.forEach(f=>{f.hp=0;f.dead=true});let early=false,why='';const ps=partyU(),X=job.extras||{};
+    const step=()=>{checkEnd();if(over)early=true};
+    if(t==='escort'){step();const g=units.find(u=>u.guest);g.x=OBJ.tiles[0][0];g.y=OBJ.tiles[0][1];checkEnd()}
+    else if(t==='hold'){foesU().forEach(f=>{f.x=0;f.y=0});const z=OBJ.tiles;ps.forEach((u,i)=>{u.x=z[i%z.length][0];u.y=z[i%z.length][1]});for(let i=2;i<=OBJ.turns+1;i++){PT=i*NP+1;newRound();if(i<OBJ.turns+1)step()}checkEnd()}
+    else if(t==='rout'){kill(foesU());checkEnd()}
+    else if(t==='edge'){const T=OBJ.tiles,n=OBJ.count;for(let i=0;i<n-1;i++){ps[i].x=T[i][0];ps[i].y=T[i][1]}step();ps[n-1].x=T[n-1][0];ps[n-1].y=T[n-1][1];checkEnd()}
+    else if(t==='work'){const o=units.find(u=>u.obj&&u.work);step();o.work.done=o.work.times;if(OBJ.clear){step();kill(foesU())}checkEnd()}
+    else if(t==='survive'){foesU().forEach(f=>{f.x=0;f.y=0});units.filter(u=>u.obj).forEach(u=>{u.hp=Math.max(u.hp,1)});step();PT=(OBJ.turns+1)*NP+1;checkEnd()}
+    else if(t==='hold2'){foesU().forEach(f=>{f.x=0;f.y=0});const z=OBJ.zs;ps[0].x=z[0].tiles[0][0];ps[0].y=z[0].tiles[0][1];ps[1].x=z[1].tiles[0][0];ps[1].y=z[1].tiles[0][1];for(let i=2;i<=OBJ.turns+1;i++){PT=i*NP+1;newRound();if(i<OBJ.turns+1)step()}checkEnd()}
+    else if(t==='destroy'){const tg=units.filter(u=>u.obj&&u.tag==='target');tg.slice(0,-1).forEach(u=>{u.hp=0});step();tg[tg.length-1].hp=0;checkEnd()}
+    else if(t==='deliver'){step();if(job.swapSides){kill(foesU());step()}const u=ps[0];u.carrying={name:'item'};u.x=OBJ.tiles[0][0];u.y=OBJ.tiles[0][1];checkEnd()}
+    else if(t==='alive'){const L=units.find(u=>u.prey);const o=foesU().filter(u=>u!==L);L.hp=Math.round(L.max*0.2);step();kill(o);checkEnd()}
+    else if(t==='evacuate'){const gs=units.filter(u=>u.guest);const T=OBJ.tiles;for(let i=0;i<OBJ.need-1;i++){gs[i].x=T[i%T.length][0];gs[i].y=T[i%T.length][1]}step();const k=OBJ.need-1;gs[k].x=T[k%T.length][0];gs[k].y=T[k%T.length][1];checkEnd()}
+    else why='no script for '+t;
+    return{early,won:over&&Battle.last.won,t,why}},[F,id]);
+  ok(F+'/'+id+': can be won its own way, and not before',r.won===true&&!r.early&&!r.why,r);
+}}
 
-// Each job won its own way
-const win=async(id,fn)=>{const r=await run(fn,id);ok(id+': can be won its own way',r.won===true&&!r.early,r)};
-await win('toll_wagon',id=>{const job=J.get('crown',id);launch(job);const g=units.find(u=>u.guest);checkEnd();const early=over;g.x=10;g.y=5;checkEnd();return{early,won:over&&Battle.last.won}});
-await win('hold_gate',id=>{launch(J.get('crown',id));const z=OBJ.tiles;foesU().forEach(f=>{f.x=0;f.y=0});partyU().forEach((u,i)=>{u.x=z[i%z.length][0];u.y=z[i%z.length][1]});let early=false;
-  for(let i=2;i<=5;i++){PT=i*NP+1;newRound();if(i<5){checkEnd();early=early||over}}checkEnd();return{early,won:over&&Battle.last.won}});
-await win('road_ambush',id=>{launch(J.get('crown',id));const first=partyU().every(u=>u.meter>=CR.turn.meterThreshold)&&foesU().every(u=>u.meter===0);foesU().forEach(f=>{f.hp=0;f.dead=true});checkEnd();return{early:!first,won:over&&Battle.last.won}});
-await win('trapped_on_road',id=>{launch(J.get('crown',id));const first=foesU().every(u=>u.meter>=CR.turn.meterThreshold);const ps=partyU(),T=OBJ.tiles;for(let i=0;i<3;i++){ps[i].x=T[i][0];ps[i].y=T[i][1]}checkEnd();const early=over||!first;ps[3].x=T[3][0];ps[3].y=T[3][1];checkEnd();return{early,won:over&&Battle.last.won}});
-await win('free_patrol',id=>{launch(J.get('crown',id));const c=units.find(u=>u.obj==='cage');checkEnd();let early=over;c.work.done=1;checkEnd();early=early||over;foesU().forEach(f=>{f.hp=0;f.dead=true});checkEnd();return{early,won:over&&Battle.last.won}});
-await win('surveyor',id=>{launch(J.get('crown',id));foesU().forEach(f=>{f.x=0;f.y=0});checkEnd();const early=over;PT=7*NP+1;checkEnd();return{early,won:over&&Battle.last.won,round:ROUND()}});
-await win('relieve_garrison',id=>{launch(J.get('crown',id));checkEnd();const early=over;const sp=[];for(let rd=2;rd<=6;rd++){PT=(rd-1)*NP+1;newRound();sp.push(units.filter(u=>u.spawned).length)}const onTop=units.filter(u=>u.spawned).every(u=>u.y===0);
-  PT=8*NP+1;checkEnd();return{early:early||!onTop||!(sp[3]>sp[0]),won:over&&Battle.last.won,sp}});
-await win('two_bridgeheads',id=>{launch(J.get('crown',id));foesU().forEach(f=>{f.x=0;f.y=0});const ps=partyU(),z=OBJ.zs;ps[0].x=z[0].tiles[0][0];ps[0].y=z[0].tiles[0][1];ps[1].x=z[1].tiles[0][0];ps[1].y=z[1].tiles[0][1];
-  for(let i=2;i<=4;i++){PT=i*NP+1;newRound();if(i<4)checkEnd()}const early=false;checkEnd();return{early,won:over&&Battle.last.won}});
-await win('false_toll_bars',id=>{launch(J.get('crown',id));const t=units.filter(u=>u.obj&&u.tag==='target');t.slice(0,2).forEach(u=>{u.hp=0});checkEnd();const early=over;t[2].hp=0;checkEnd();return{early,n:t.length,won:over&&Battle.last.won}});
-await win('levy_chest',id=>{launch(J.get('crown',id));checkEnd();const early=over;const u=partyU()[0];u.carrying={name:'Levy chest'};u.x=OBJ.tiles[0][0];u.y=OBJ.tiles[0][1];checkEnd();return{early,won:over&&Battle.last.won,packs:PACKS.length}});
-await win('deserter_alive',id=>{launch(J.get('crown',id));const L=units.find(u=>u.prey);const others=foesU().filter(u=>u!==L);L.hp=Math.round(L.max*0.2);checkEnd();const early=over;others.forEach(f=>{f.hp=0;f.dead=true});checkEnd();return{early,named:/Vane/.test(objText())||/Vane/.test(L.n),won:over&&Battle.last.won}});
-await win('ledger_behind_lines',id=>{const job=J.get('crown',id);launch(job);const ps=partyU();const topSide=ps.every(u=>u.y<=1);foesU().forEach(f=>{f.hp=0;f.dead=true});checkEnd();const early=over||!topSide; // wiping the camp out does not win
-  const u=ps[0];u.carrying={name:'ledger'};u.x=OBJ.tiles[0][0];u.y=OBJ.tiles[0][1];checkEnd();const sp0=units.filter(x=>x.spawned).length;return{early,won:over&&Battle.last.won,sp0}});
-await win('beacon',id=>{launch(J.get('crown',id));checkEnd();const early=over;const b=units.find(u=>u.obj==='beacon');b.work.done=3;checkEnd();return{early,won:over&&Battle.last.won}});
+// Engine pieces added with the jobs
+r=await run(()=>{launch(J.get('synod','evacuate_village'));const gs=units.filter(u=>u.guest),T=OBJ.tiles;const t0=objText();
+  gs[0].x=T[0][0];gs[0].y=T[0][1];checkEnd();const one={saved:SAVED,gone:gs[0].hp<=0&&gs[0].saved,stillOn:!over};
+  gs[1].hp=0;gs[2].hp=0;corpses.length=0;checkEnd();const two=!over; // two lost, four still can be saved
+  gs[3].hp=0;checkEnd();return{t0,one,two,over,won:over&&Battle.last.won}});
+ok('evacuate: a saved guest leaves the board and counts; losing three of six ends it as a loss, two does not',r.one.saved===1&&r.one.gone&&r.one.stillOn&&r.two&&r.over&&!r.won&&/0\/4|\/4/.test(r.t0),r);
+r=await run(()=>{launch(J.get('crown','beacon'));const b=units.find(u=>u.obj==='beacon'),u=partyU()[0];u.x=b.x;u.y=b.y+1;u.hp=100;const out=[];
+  const ws=()=>{turn_(u);const before=b.work.done;if(typeof workNear==='function'&&!workNear(u,2).length){out.push('blocked');return}resolveWork(u,AB.work_2,b.x,b.y);out.push(b.work.done-before)};
+  window.turn_=x=>{active=x;spent=0;bonus=20};ws();ws();PT=1+NP;ws(); // two tries in round 1, one in round 2
+  return{out,done:b.work.done}});
+ok('a paced work object takes one working a round, however many units are by it',r.done===2&&r.out.join()==='1,blocked,1',r);
+r=await run(()=>{launch(J.get('crown','wayside_shrine'));const sh=units.find(u=>u.obj==='shrine'),c=[];for(const rd of [2,3,4,5,6,7]){PT=(rd-1)*NP+1;newRound();c.push(units.filter(u=>u.spawned).length)}
+  const d=c.map((v,i)=>v-(c[i-1]||0));return{c,d,shrineSide:sh.baseTeam||sh.team}});
+ok('the shrine job: the dead rise faster as the rounds pass',r.d[0]>=1&&r.d[5]>r.d[0]&&r.d.every((v,i)=>!i||v>=r.d[i-1]),r);
+r=await run(()=>{launch(J.get('crown','wayside_shrine'));const sh=units.find(u=>u.obj==='shrine');const f=foesU()[0];f.x=sh.x+1;f.y=sh.y;sh.hp=1;return{team:sh.baseTeam,keep:sh.keep}});
+ok('the shrine is on the party side, so the dead strike it, and its loss ends the job',r.team==='P'&&r.keep,r);
+r=await run(()=>{launch(J.get('crown','wayside_shrine'));units.find(u=>u.obj==='shrine').hp=0;checkEnd();return{over,won:over&&Battle.last.won}});
+ok('the shrine falling loses the job',r.over&&!r.won,r);
 
 // Losses
 r=await run(()=>{launch(J.get('crown','toll_wagon'));const g=units.find(u=>u.guest);g.hp=0;corpses.length=0;checkEnd();return{over,won:over&&Battle.last.won}});

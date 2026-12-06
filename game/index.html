@@ -336,7 +336,7 @@ TR.validate(GD).forEach(m=>console.warn(m)); // reports any unknown trigger/cond
 const ht=(x,y)=>HT[y][x];
 const toBuild=id=>({primary:id,secondary:null,passives:[],gear:LO.defaultGear(id)});
 const DEF={P:CR.battlefield.defaultParties.P.map(toBuild),E:CR.battlefield.defaultParties.E.map(toBuild)};
-let PACKS=[],DELIV=0; // favor fights: items lying on the ground, and how many have been delivered
+let PACKS=[],DELIV=0,SAVED=0,TOTALG=0; // favor fights: items lying on the ground, and how many have been delivered
 const isPartyU=u=>u.baseTeam==='P'&&!u.guest&&!u.obj; // your own party: not an escorted guest, not a map object
 let OBJ=null,PT=0,NP=1,HOLD=0; // battle objective (see mkObjective), player turns started, party size, rounds held
 let walls=[],banners=[],oils=[],totems=[],holyGround=[],wells=[],rifts=[],corpses=[],rods=[],storms=[],wilds=[],DSEQ=0,FOLLOW=null,FORCED=false; // Gravity Wells, corpses, Phalanx Walls, Warlord banners, Shaman totems, Cleric holy ground, and the order doctrines were declared in
@@ -448,9 +448,9 @@ function begin(){BATTLE=null;setMap($('mapSel').value);party={P:[0,1,2].map(i=>r
 function mkObjective(sp){
   if(!sp||!sp.type||sp.type==='rout')return null;
   const o={type:sp.type,turns:sp.turns||0,limit:sp.limit||0,leader:sp.leader||0,label:sp.label||'',tiles:[]};
-  o.count=sp.count||1;o.guest=sp.guest||null;o.noRout=!!sp.noRout||o.type==='alive';o.target=sp.target||0;o.clear=!!sp.clear;o.pct=sp.pct||0.3;
+  o.count=sp.count||1;o.guest=sp.guest||null;o.noRout=!!sp.noRout||o.type==='alive';o.target=sp.target||0;o.clear=!!sp.clear;o.need=sp.need||1;o.pct=sp.pct||0.3;
   if(o.type==='hold2'){const zs=(sp.zones||[]).map(z=>{const t=z.tiles||(z.zone&&ZN[z.zone]?ZN[z.zone].slice():[]);return{tiles:t,set:new Set(t.map(([x,y])=>x+','+y)),n:0,label:z.label||''}});o.zs=zs;o.set=new Set(zs.flatMap(z=>[...z.set]));return o}
-  if(['reach','hold','escort','deliver','edge'].includes(o.type)){
+  if(['reach','hold','escort','deliver','edge','evacuate'].includes(o.type)){
     let t=sp.tiles;
     if(!t&&o.type==='edge'&&sp.side){t=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const e=sp.side==='top'?y===0:sp.side==='bottom'?y===H-1:sp.side==='left'?x===0:x===W-1;if(e&&!ROCKS.includes(x+','+y))t.push([x,y])}} // a flagged border edge
     if(!t&&sp.zone&&ZN[sp.zone])t=ZN[sp.zone].slice();
@@ -472,6 +472,7 @@ function objText0(){
   if(OBJ.type==='reach')return(OBJ.label||'Reach the marked ground')+lim;
   if(OBJ.type==='hold')return`${OBJ.label||'Hold the marked ground'}: ${HOLD}/${OBJ.turns} rounds${lim}`;
   if(OBJ.type==='escort')return(OBJ.label||'Bring the guest to the marked ground')+lim;
+  if(OBJ.type==='evacuate')return`${OBJ.label||'Get them out'}: ${SAVED}/${OBJ.need} saved of ${TOTALG}${lim}`;
   if(OBJ.type==='hold2')return`${OBJ.label||'Hold both points'}: ${OBJ.zs.map(z=>Math.min(z.n,OBJ.turns)+'/'+OBJ.turns).join(' and ')}${lim}`;
   if(OBJ.type==='edge')return`${OBJ.label||'Get your party to the marked edge'}: ${Math.min(alive().filter(u=>isPartyU(u)&&OBJ.set.has(u.x+','+u.y)).length,edgeNeed())}/${edgeNeed()}${lim}`;
   if(OBJ.type==='alive'){const L=units.find(u=>u.prey);return`${OBJ.label||'Take '+(L?L.n:'the target')+' alive'}: bring them below ${Math.round(OBJ.pct*100)}% with none left beside them${lim}`}
@@ -1448,6 +1449,7 @@ function resolveSummon(u,a,x,y){
 function checkEnd(){
   const p=alive().some(isPartyU),e=alive().some(u=>u.baseTeam==='E'&&!u.obj);
   let won=null; // true = win, false = loss, null = fight on
+  if(OBJ&&OBJ.type==='evacuate')alive().filter(u=>u.guest&&OBJ.set.has(u.x+','+u.y)).forEach(u=>{SAVED++;u.saved=true;u.hp=0;u.dead=true;say(`${u.n} is out`)});
   if(OBJ&&OBJ.type==='deliver')alive().filter(u=>u.carrying&&OBJ.set.has(u.x+','+u.y)).forEach(u=>{DELIV++;say(`${u.n} delivers ${u.carrying.name}`);u.carrying=null});
   if(!p&&!e&&HZ){DRAW=true;won=false}
   else if(!p)won=false;
@@ -1458,6 +1460,7 @@ function checkEnd(){
     if(OBJ.type==='leader'){const L=units.find(u=>u.leader);if(!L||L.hp<=0)won=true}
     else if(OBJ.type==='survive'){if(ROUND()>OBJ.turns)won=true}
     else if(OBJ.type==='reach'){if(alive().some(u=>isPartyU(u)&&OBJ.set.has(u.x+','+u.y)))won=true}
+    else if(OBJ.type==='evacuate'){if(SAVED>=OBJ.need)won=true;else if(guestsDown()>TOTALG-OBJ.need){won=false;say('Too many are lost')}}
     else if(OBJ.type==='edge'){if(alive().filter(u=>isPartyU(u)&&OBJ.set.has(u.x+','+u.y)).length>=edgeNeed())won=true}
     else if(OBJ.type==='hold2'){if(OBJ.zs.every(z=>z.n>=OBJ.turns))won=true}
     else if(OBJ.type==='alive'){const L=units.find(u=>u.prey);if(L){if(L.hp<=0){won=false;say(`${L.n} is dead; the job needed them alive`)}else if(!alive().some(u=>u.baseTeam==='E'&&!u.obj&&u!==L)&&L.hp<=L.max*OBJ.pct)won=true}}
@@ -2552,12 +2555,12 @@ async function aiConfused(u,L){
 //   objects:[{id,name,kind,team:'P'|'E',at,hp,tag:'target',keep,work:{ap,times}}], packs:[{id,name,at}] }. Guests walk by AI; objects are units that never act.
 const OBJ_GLYPH={barrel:'▤',stone:'◈',beacon:'✦',cage:'▥',shrine:'✚',engine:'⚙',crate:'▣',bar:'▬'};
 function spawnExtras(){
-  PACKS=[];DELIV=0;const X=BATTLE&&BATTLE.extras;if(!X)return;
+  PACKS=[];DELIV=0;SAVED=0;TOTALG=0;const X=BATTLE&&BATTLE.extras;if(!X)return;TOTALG=(X.guests||[]).length;
   const P0=units.filter(isPartyU),lv=Math.max(1,Math.round(P0.reduce((n,u)=>n+u.lvl,0)/Math.max(1,P0.length)));
   (X.guests||[]).forEach(g=>{const s=mk(Object.assign({},toBuild(g.class||'acolyte'),{level:lv,name:g.name}),'P',g.at[0],g.at[1]);
     s.guest=g.id||g.name||'guest';s.gmode=g.mode||'walk';s.goal=g.goal||null;s.mv=Math.min(s.mv,g.mv||2);s.max=s.hp=Math.max(1,Math.round(s.max*(g.hp||1)));s.n=g.name||s.n;units.push(s)});
   (X.objects||[]).forEach(o=>{const s=mk(Object.assign({},toBuild('prop_object'),{level:lv,name:o.name}),o.team||'E',o.at[0],o.at[1]);
-    s.obj=o.kind||'crate';s.g=OBJ_GLYPH[s.obj]||'▣';s.id=o.id||o.name;s.tag=o.tag||null;s.keep=!!o.keep;s.work=o.work?{ap:o.work.ap,times:o.work.times,done:0}:null;s.pushImmune=true;s.mv=0;s.meter=0;
+    s.obj=o.kind||'crate';s.g=OBJ_GLYPH[s.obj]||'▣';s.id=o.id||o.name;s.tag=o.tag||null;s.keep=!!o.keep;s.work=o.work?{ap:o.work.ap,times:o.work.times,done:0,paced:!!o.work.paced,last:0}:null;s.pushImmune=true;s.mv=0;s.meter=0;
     s.max=s.hp=Math.max(1,Math.round(s.max*(o.hp||1)));s.n=o.name||s.n;units.push(s)});
   (X.packs||[]).forEach(p=>PACKS.push({id:p.id||p.name,name:p.name,x:p.at[0],y:p.at[1]}));
   if(PACKS.length||(X.objects||[]).some(o=>o.work))units.filter(isPartyU).forEach(u=>{if(PACKS.length)u.ab.push('pick_up');[...new Set((X.objects||[]).filter(o=>o.work).map(o=>o.work.ap))].forEach(n=>{if(AB['work_'+n])u.ab.push('work_'+n)})});
@@ -2568,7 +2571,7 @@ async function guestTurn(u){
   if(alive().some(f=>f.team!==u.team&&!f.obj&&dist(f,u)<=1))return;
   let best=null,bd=dist(u,{x:u.goal[0],y:u.goal[1]});
   for(const k of reach(u).keys()){const [x,y]=k.split(',').map(Number),d=dist({x,y},{x:u.goal[0],y:u.goal[1]});if(d<bd){bd=d;best=[x,y]}}
-  if(best){await sleep(CR.ai.thinkDelayMs);await moveTo(u,best[0],best[1])}
+  if(best){await sleep(CR.ai.thinkDelayMs);await moveTo(u,best[0],best[1]);checkEnd()}
 }
 // Reinforcements: BATTLE.extras.spawns = [{ from (round, 2 or later), every, count, ramp, until, kinds:[class id | build], say }]. At each new round that matches,
 // count + ramp x (periods since `from`) foes arrive on random free edge tiles of the map.
@@ -2588,13 +2591,15 @@ function spawnTick(){
     if(made){say(sp.say||'More foes arrive');EV({ev:'spawn',n:made,round:r})}
   }
 }
-const guestLost=()=>units.some(u=>u.guest&&u.hp<=0&&!corpses.some(c=>c.who===u)); // a fallen guest can still be called back while its body lies
+const guestLost=()=>!(OBJ&&OBJ.type==='evacuate')&&units.some(u=>u.guest&&!u.saved&&u.hp<=0&&!corpses.some(c=>c.who===u)); // a fallen guest can still be called back while its body lies
+const guestsDown=()=>units.filter(u=>u.guest&&!u.saved&&u.hp<=0&&!corpses.some(c=>c.who===u)).length; // evacuation counts the lost
 const keepLost=()=>units.some(u=>u.obj&&u.keep&&u.hp<=0);
 function packsNear(u){return PACKS.filter(p=>dist(p,u)<=1)}
-function workNear(u,ap){return units.filter(o=>o.obj&&o.work&&o.hp>0&&o.work.done<o.work.times&&o.work.ap===ap&&dist(o,u)<=1)}
+function workNear(u,ap){return units.filter(o=>o.obj&&o.work&&o.hp>0&&o.work.done<o.work.times&&o.work.ap===ap&&dist(o,u)<=1&&!(o.work.paced&&o.work.last===ROUND()))}
 function resolvePickup(u,a,x,y){const p=PACKS.find(q=>q.x===x&&q.y===y);if(!p||u.carrying||dist(p,u)>1){say(`${u.n} finds nothing to lift`);return}PACKS.splice(PACKS.indexOf(p),1);u.carrying=p;say(`${u.n} picks up ${p.name}`);render()}
 function resolveWork(u,a,x,y){const o=units.find(q=>q.obj&&q.work&&q.x===x&&q.y===y&&q.hp>0);if(!o||o.work.done>=o.work.times){say(`${u.n} has nothing to work here`);return}
-  o.work.done++;say(o.work.done>=o.work.times?`${u.n} finishes work on ${o.n}`:`${u.n} works ${o.n} (${o.work.done}/${o.work.times})`);EV({ev:'work',src:u.n,st:tm(u),tgt:o.n,n:o.work.done});checkEnd()}
+  if(o.work.paced&&o.work.last===ROUND()){say(`${o.n} was worked this round already`);return}
+  o.work.last=ROUND();o.work.done++;say(o.work.done>=o.work.times?`${u.n} finishes work on ${o.n}`:`${u.n} works ${o.n} (${o.work.done}/${o.work.times})`);EV({ev:'work',src:u.n,st:tm(u),tgt:o.n,n:o.work.done});checkEnd()}
 // The Warder follows its master's pack order: move, then one bite.
 async function warderTurn(u){
   const o=u.owner,foes=alive().filter(f=>f.team!==u.team&&!hidden(f,u));
