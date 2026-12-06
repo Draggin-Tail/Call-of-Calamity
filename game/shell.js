@@ -424,10 +424,10 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function guidePanel(c, compact) {
     const gs = C.guideState(ST), open = !compact && !!ST.world.flags.guide_open, nx = gs.steps.find(x => !x.done);
     return h('div', { id: 'sh-guide' },
-      h('div', { class: 'row' }, h('b', { class: 'grow', text: 'The crossroads · ' + c.n + ' of ' + c.of }),
-        compact ? null : btn(open ? 'Hide ▴' : 'Steps ▾', () => { ST.world.flags.guide_open = open ? 0 : 1; tipDraw(); }, 'sm')),
+      h('div', { class: 'row' }, h('b', { class: 'grow', text: (c.title || 'The crossroads') + ' · ' + (c.lesson ? c.n + 1 : c.n) + ' of ' + c.of }),
+        compact || c.lesson ? null : btn(open ? 'Hide ▴' : 'Steps ▾', () => { ST.world.flags.guide_open = open ? 0 : 1; tipDraw(); }, 'sm')),
       h('div', { class: 'tgs', text: 'Now: ' + c.step }), h('div', { class: 'tgsay', text: c.say + (c.lost ? ' Cannot see it? Drag the map, or tap ◎ at the bottom right to find your party.' : '') }),
-      open ? h('div', { class: 'tgl' }, gs.steps.map(x => h('div', { class: x.done ? 'dim' : '', text: (x.done ? '✓ ' : (x === nx ? '▶ ' : '○ ')) + x.title })), nx ? h('div', { class: 'dim', style: 'margin-top:4px', text: nx.hint }) : null) : null);
+      open && !c.lesson ? h('div', { class: 'tgl' }, gs.steps.map(x => h('div', { class: x.done ? 'dim' : '', text: (x.done ? '✓ ' : (x === nx ? '▶ ' : '○ ')) + x.title })), nx ? h('div', { class: 'dim', style: 'margin-top:4px', text: nx.hint }) : null) : null);
   }
   function tutFind(hl) {
     if (!hl) return null;
@@ -657,6 +657,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         h('div', { class: 'sh-h', text: 'Starting standing' }), (Object.values(T.standing).some(n => n) ? Object.entries(T.standing).filter(([f, n]) => n) : [['', 0]]).map(([f, n]) => !f ? h('span', { class: 'shchip', text: 'No ties yet' }) : h('span', { class: 'shchip', text: fname(f) + ' ' + (n > 0 ? '+' : '') + n }))),
       btn('Begin', () => {
         const nameVal = (newName || '').trim() || heroDefault;
+        mapZ.r = {}; mapZ.world = 1; try { localStorage.setItem('coc_mapz2', JSON.stringify(mapZ)); } catch (e) {}
         ST = C.newGame({ race: newRace, name: nameVal, heroClass: newClass, sexes: newSexes.slice() });
         ST.player.name = nameVal; ST.meta.name = nameVal + ' · ' + R.name;
         view = 'game'; tab = 'map'; sheetFn = null; document.body.classList.add('campaign'); autosave(); render();
@@ -785,10 +786,11 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     // base size: a tall region fills the view; a wide one fills the width and at least a squarish height; the world fills the height and scrolls sideways
     const fitOf = () => T ? Math.max(boxW / ratio, Math.min(boxH, boxW * 1.15)) : boxH;
     const minZ = 1, maxZ = T ? 5 : 3, zr = mapZ.r || (mapZ.r = {});
+    const START_ZOOM = { human: 4 };   // the human start region opens close in, so a new player sees a few big markers; they zoom out from there
     // a region opens zoomed in far enough that its places sit about a thumb apart (narrow mountain strips need more)
     const autoZ = T ? (() => { const f = fitOf(), P = Object.values(C.NODES).filter(n => n.region === mode && !n.dungeon && !n.route).map(n => [(n.pos[0] - crop[0]) / cw * f * ratio, (n.pos[1] - crop[1]) / ch * f]);
       const d = P.map((a, i) => Math.min(...P.map((b, j) => i === j ? 1e9 : Math.hypot(a[0] - b[0], a[1] - b[1])))).sort((a, b) => a - b), med = d.length ? d[d.length >> 1] : 60; return Math.min(1.8, Math.max(1, 52 / med)); })() : 1;
-    const Z = Math.min(maxZ, Math.max(minZ, T ? (zr[mode] || autoZ) : (mapZ.world || 1)));
+    const Z = Math.min(maxZ, Math.max(minZ, T ? (zr[mode] || START_ZOOM[mode] || autoZ) : (mapZ.world || 1)));
     const fit = fitOf(), H = Math.round(fit * Z), W = Math.round(H * ratio);
     const proj = p => [(p[0] - crop[0]) / cw * W, (p[1] - crop[1]) / ch * H], px = n => proj(n.pos);
     const ns = (T ? Math.min(1, 0.6 + Z * 0.15) : Math.min(0.7, 0.3 + Z * 0.15)).toFixed(2);
@@ -869,16 +871,20 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       z = Math.min(maxZ, Math.max(minZ, z)); if (Math.abs(z - Z) < 0.001) return;
       cx = cx == null ? box.clientWidth / 2 : cx; cy = cy == null ? box.clientHeight / 2 : cy;
       const fx = (box.scrollLeft + cx) / W, fy = (box.scrollTop + cy) / H;
+      if (z < Z && C.lessonMark && C.lessonMark(ST, 'mc_zoom')) autosave();
       if (T) zr[mode] = z; else mapZ.world = z; try { localStorage.setItem('coc_mapz2', JSON.stringify(mapZ)); } catch (e) {}
       mapRegion = T ? mode : 'world'; mapView = { fx, fy, cx, cy }; render();
     };
-    const centre = p => { box.scrollLeft = proj(p)[0] - box.clientWidth / 2; box.scrollTop = proj(p)[1] - box.clientHeight / 2; };
+    const lessonUse = id => { if (C.lessonMark && C.lessonMark(ST, id)) { autosave(); setTimeout(tipDraw, 0); } };
+    let quiet = Date.now() + 700, sc0 = null;   // scrolls the game makes itself (centring) are not the player's swipe
+    box.addEventListener('scroll', () => { if (Date.now() < quiet) { sc0 = null; return; } if (!sc0) sc0 = [box.scrollLeft, box.scrollTop]; if (Math.hypot(box.scrollLeft - sc0[0], box.scrollTop - sc0[1]) > 40) { sc0 = null; lessonUse('mc_move'); } }, { passive: true });
+    const centre = p => { quiet = Date.now() + 500; box.scrollLeft = proj(p)[0] - box.clientWidth / 2; box.scrollTop = proj(p)[1] - box.clientHeight / 2; };
     const zb = (t, f, lab) => h('button', { class: 'zb', text: t, 'aria-label': lab, onclick: () => setZ(Z * f) });
     // where you are looking, and the way back out to the world
     main.appendChild(h('div', { class: 'mhd' }, T ? btn('◂ World', () => { mapRegion = 'world'; mapView = null; render(); }, 'sm') : null,
       h('span', { class: 'mt' }, h('b', { text: T ? terrName(mode) : 'The Realm' }), h('span', { class: 'dim', text: T ? (C.REGIONS[mode].faction ? ' · ' + fname(C.REGIONS[mode].faction) : '') : ' · tap a land to open it' }))));
     wrap.appendChild(box);
-    wrap.appendChild(h('div', { class: 'zc' }, zb('+', 1.3, 'Zoom in'), zb('−', 1 / 1.3, 'Zoom out'), h('button', { class: 'zb', text: '?', 'aria-label': 'Map key', onclick: mapKey }), h('button', { class: 'zb', text: '◎', 'aria-label': 'Back to your party', onclick: () => { if (T && here === mode || !T) { const n = loc(); if (n) centre(n.pos); } else { mapRegion = null; mapView = null; render(); } } })));
+    wrap.appendChild(h('div', { class: 'zc' }, zb('+', 1.3, 'Zoom in'), zb('−', 1 / 1.3, 'Zoom out'), h('button', { class: 'zb', text: '?', 'aria-label': 'Map key', onclick: () => { lessonUse('mc_key'); mapKey(); } }), h('button', { class: 'zb', text: '◎', 'aria-label': 'Back to your party', onclick: () => { lessonUse('mc_centre'); if (T && here === mode || !T) { const n = loc(); if (n) centre(n.pos); } else { mapRegion = null; mapView = null; render(); } } })));
     // edge tabs: the neighbouring lands, on the side they lie
     if (T) { const cx0 = (crop[0] + crop[2]) / 2, cy0 = (crop[1] + crop[3]) / 2, tabs = [];
       T.next.filter(r => C.TERRITORIES[r] && known[r]).forEach(r => { const c = C.TERRITORIES[r].label, dx = (c[0] - cx0) * 1380, dy = (c[1] - cy0) * 752, side = Math.abs(dx) / boxW > Math.abs(dy) / boxH ? (dx > 0 ? 'r' : 'l') : (dy > 0 ? 'b' : 't');
@@ -896,7 +902,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const endPinch = e => { if (p0 && e.touches.length < 2) { const q = p0; p0 = null; inner.style.transform = ''; setZ(q.z * q.k, q.cx, q.cy); } };
     box.addEventListener('touchend', endPinch); box.addEventListener('touchcancel', endPinch);
     main.appendChild(wrap);
-    mapCentre = () => { if (mapView) { const v = mapView; mapView = null; box.scrollLeft = v.fx * W - v.cx; box.scrollTop = v.fy * H - v.cy; return; } const n = focusNode && C.NODES[focusNode] ? C.NODES[focusNode] : (T && here !== mode ? null : loc()); focusNode = null; centre(n ? n.pos : T ? [(crop[0] + crop[2]) / 2, (crop[1] + crop[3]) / 2] : [0.5, 0.45]); };
+    mapCentre = () => { quiet = Date.now() + 700; if (mapView) { const v = mapView; mapView = null; box.scrollLeft = v.fx * W - v.cx; box.scrollTop = v.fy * H - v.cy; return; } const n = focusNode && C.NODES[focusNode] ? C.NODES[focusNode] : (T && here !== mode ? null : loc()); focusNode = null; centre(n ? n.pos : T ? [(crop[0] + crop[2]) / 2, (crop[1] + crop[3]) / 2] : [0.5, 0.45]); };
     const warn = ST.world.flags.marches_warned && !ST.world.flags.marches_defended && !ST.world.flags.marches_lost ? 'Raiders are massing near the Free Marches. They will strike around day 24.' : (ST.world.flags.marches_lost && !ST.world.flags.marches_defended ? 'The Free Marches have fallen to raiders. Retake them.' : null);
     // the crossroads checklist and its instructions float over the map's upper left (see tipDraw)
     { const kinds = new Set(Object.values(marks).map(q => q.kind)), L = { offer: ['#f2c14e', '#241a05', 'work offered'], goal: ['#59c2ff', '#04121c', 'next step'], report: ['#6fd36f', '#08200a', 'report back'], lead: ['#c79cff', '#1a0a2a', 'a lead'] };
