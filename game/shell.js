@@ -811,6 +811,16 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         : h('div', { class: 'dim', style: 'margin:6px 0', text: x.label + ' \u2014 ' + x.need + '.' })),
       h('div', { style: 'height:8px' }), btn('Back to the hall', () => nodeSheet(id), 'full')]);
   }
+  function folkSheet(id, key, shown) { // beyond the halls: a keeper's topics, and what they say of your deeds
+    const t = C.folkTalk && C.folkTalk(ST, key); if (!t) { nodeSheet(id); return; } autosave();
+    sheet(t.name, () => [h('div', { class: 'card' }, npcHead(t.name), h('div', { class: 'dim', style: 'margin:2px 0 6px', text: t.desc.charAt(0).toUpperCase() + t.desc.slice(1) + '.' }),
+        t.memory ? h('div', { style: 'font-style:italic', text: '\u201c' + t.memory + '\u201d' }) : h('div', { class: 'dim', text: 'They nod to you across the bar.' }),
+        h('div', { class: 'dim', style: 'margin-top:6px;font-size:12px', text: 'You are ' + t.word + ' here.' })),
+      shown ? h('div', { class: 'card', style: 'border-color:var(--gold)' }, h('div', { class: 'dim', style: 'font-size:12px;font-style:italic', text: shown.label }), h('div', { style: 'margin-top:4px', text: '\u201c' + shown.text + '\u201d' }), shown.learned ? h('div', { class: 'good', style: 'margin-top:6px', text: 'Added to your dossier.' }) : null) : null,
+      t.topics.map(x => x.open ? btn(x.label + (x.done ? ' (heard)' : ''), () => { const r = C.folkAsk(ST, key, x.id); autosave(); folkSheet(id, key, r); }, 'full')
+        : h('div', { class: 'dim', style: 'margin:6px 0', text: x.label + ' \u2014 ' + x.need + '.' })),
+      h('div', { style: 'height:8px' }), btn('Back', () => nodeSheet(id), 'full')]);
+  }
   function nodeBody(id) {
     const n = C.NODES[id], sv = C.nodeServices(ST, id), here = ST.world.location === id, out = [];
     out.push(h('div', { class: 'dim', text: n.desc }));
@@ -861,6 +871,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     (sv.bounty || []).forEach(o => out.push(h('div', { class: 'card' }, h('b', { text: 'A price on your head' }), h('div', { class: 'dim', text: o.how === 'pay' ? 'The Syndicate can make ' + fname(o.faction) + '\'s hunters look elsewhere, for a price.' : 'Do penance for ' + o.days + ' days. The Hearthwatch will vouch for you, and the hunters lose the scent.' }), h('div', { style: 'height:6px' }),
       btn(o.how === 'pay' ? 'Pay ' + o.cost + ' g' : 'Do penance (' + o.days + ' days)', () => { const r = C.settleBounty(ST, id, o.faction, o.how); if (!r.ok) { toast(r.reason, true); return; } toast('The hunt is called off'); autosave(); render(); refreshSheet(); }, 'pri full', !o.ok))));
     if (sv.tavern) out.push(h('div', { class: 'card' }, h('b', { text: 'The tavern' }), (() => { const k = C.keeperAt && C.keeperAt(ST, id); return k ? h('div', { style: 'margin-top:4px', text: k.name + ', ' + k.desc + '. You are ' + k.word + ' here.' }) : null; })(), (() => { const g = C.regularAt && C.regularAt(ST, id); return g ? h('div', { class: 'dim', style: 'margin-top:4px', text: (g.met ? g.name + ' is in tonight.' : 'Someone new is in tonight: ' + g.desc + '.') }) : null; })(), h('div', { class: 'dim', style: 'margin:4px 0 8px', text: sv.tavern.doneToday ? 'You have had your fill here today. Come back tomorrow.' : 'Rumours, gossip and the odd quarrel. ' + (sv.tavern.cost ? 'A cup costs ' + sv.tavern.cost + ' g.' : 'The first cup is free on a festival day.') }),
+      (() => { const fk = C.folkAt && C.folkAt(ST, id); return fk ? btn('Talk with ' + fk.name, () => folkSheet(id, fk.key), 'full') : null; })(),
       btn(sv.tavern.cost ? 'Sit down for a cup (' + sv.tavern.cost + ' g)' : 'Sit down for a cup (free today)', () => tavernVisit(id), 'full', sv.tavern.doneToday || ST.inventory.gold < sv.tavern.cost)));
     if (here) C.informantAt(ST, id).forEach(inf => out.push(h('div', { class: 'card', style: 'border-color:var(--gold)' }, npcHead(inf.name), h('div', { class: 'dim', style: 'margin:2px 0 6px', text: 'You see ' + inf.desc + ', watching you a little too carefully.' }),
       inf.wait ? h('div', { class: 'dim', text: '"Come back in a few days. I need time to get it out."' }) : h('div', { style: 'margin-bottom:8px', text: inf.line }),
