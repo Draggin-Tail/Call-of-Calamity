@@ -19,4 +19,10 @@ ok('the other data checks still pass', C.validate().length === 0);
   C.tipResume(st); ok('Help turns tips back on', C.tipOn(st) && !!C.tipNext(st, 'map'));
   C.tipReset(st, 't_menu'); ok('a tip can be read again', !C.tipSeen(st, 't_menu') && C.tipList(st).length === 1); }
 { const st = human(), j = JSON.parse(JSON.stringify(st)); const r = S.repair ? S.repair(j) : null; ok('a save with tips survives a repair', C.tipOn(j)); }
+{ const st = human(); ok('the first fight is coached until a fight is won', C.tipCoach(st)); st.world.flags.g_fight = 1; ok('...and not after', !C.tipCoach(st));
+  const o = human(); ok('a battle tip is fetched by id, once', C.tipGet(o, 'b_move') && C.tipGet(o, 'b_move').id === 'b_move'); C.tipMark(o, 'b_move'); ok('...and not again', !C.tipGet(o, 'b_move'));
+  C.tipSkip(o); ok('Skip stops battle tips too', !C.tipGet(o, 'b_hit') && !C.tipCoach(o));
+  const d = C.newGame({ race: 'dwarf', name: 'D' }); ok('another race is never coached', !C.tipCoach(d) && !C.tipGet(d, 'b_place'));
+  ok('every battle tip and the win tip exist', ['b_place', 'b_order', 'b_move', 'b_hit', 'b_height', 'b_ap', 'b_end', 'b_win'].every(id => C.TUTOR.TIPS.some(t => t.id === id)));
+  ok('the battle tips stay off the screen tabs', C.TUTOR.TIPS.filter(t => t.id[0] === 'b').every(t => ['battle', 'result'].includes(t.ctx))); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
