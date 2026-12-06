@@ -917,7 +917,7 @@
   L.wellVictims = (w, units, dist) => units.filter(f => f.hp > 0 && !f.totem && f.team !== w.team && dist(f, w) <= w.radius && dist(f, w) > 0).sort((a, b) => dist(a, w) - dist(b, w));
   // ---- Necromancer: corpses { x, y, until } and minions ----
   L.corpseAdd = (corpses, v, round) => {
-    if (v.owner || v.totem) return;                                   // summons and totems leave nothing
+    if (v.owner || v.totem || v.obj) return;                          // summons, totems and map objects leave nothing
     const R = G().combatRules.corpses;
     for (let i = corpses.length - 1; i >= 0; i--) if (corpses[i].x === v.x && corpses[i].y === v.y) corpses.splice(i, 1);
     corpses.push({ x: v.x, y: v.y, until: round + R.rounds, who: v });   // who: the fallen unit, so a healer can bring it back
