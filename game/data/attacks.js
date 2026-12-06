@@ -85,7 +85,9 @@
     C.rallying = (st, f) => { if (!WAR().includes(f)) return false; if (!(f in startCount)) startCount[f] = Object.keys(C.NODES).filter(id => C.defaultOwner(id) === f).length;
       let n = 0; for (const id of Object.keys(C.NODES)) if (C.ownerOf(st, id) === f) n++; return !!startCount[f] && n < A.rally.below * startCount[f]; };
     C.homeRally = (st, id) => { const f = C.ownerOf(st, id); return C.rallying(st, f) && nearHome(f, id); };
-    C.defendStrength = (st, id) => C.garrison(st, id) * (C.homeRally(st, id) ? tn(st, 'rallyDefend', A.rally.defend) : 1);
+    // how much each of a faction's men counts for (war_end.js evens the sides this way); 1 everywhere else
+    const might = (st, f) => C.atkMight ? C.atkMight(st, f) : 1;
+    C.defendStrength = (st, id) => C.garrison(st, id) * (C.homeRally(st, id) ? tn(st, 'rallyDefend', A.rally.defend) : 1) * might(st, C.ownerOf(st, id));
     C.regrowFactor = (st, id) => (C.newlyTaken(st, id) ? A.newHold.slow : 1) * (C.homeRally(st, id) ? tn(st, 'rallyFast', A.rally.fast) : 1);
     // suing for terms: a ledger of places taken and attacks failed
     const pk0 = (a, b) => [a, b].sort().join('|');
@@ -139,19 +141,20 @@
       cut = cut || new Set(C.supplyCut(st)); const foes = C.relEnemies(st, f).filter(g => g !== 'hearthwatch' && (!only || g === only) && !C.talking(st, f, g)), M = C.MOTIVES[f] || {};
       if (!foes.length) return [];
       const bz = busy(st), mg = C.attackMargin(st, f), best = {};
+      const sallied = T => tn(st, 'sally', false) && isCap(T) && !AS(st).list.some(a => a.target === T);   // a war to the end: a capital can be besieged while its own army is out
       for (const L of Object.keys(C.NODES)) {
         if (C.ownerOf(st, L) !== f || cut.has(L) || bz.has(L)) continue;
         const R = C.marchReach(st, f, L); let force = null;
         for (const T of Object.keys(R)) {
-          const on = C.ownerOf(st, T); if (!foes.includes(on) || !targetable(st, T) || bz.has(T)) continue;
+          const on = C.ownerOf(st, T); if (!foes.includes(on) || !targetable(st, T) || bz.has(T) && !sallied(T)) continue;
           if (force === null) force = C.garrison(st, L) + pool(st, f, L, bz, cut);
           const b = best[T]; if (!b || force > b.force || force === b.force && R[T] < b.dist) best[T] = { target: T, on, from: L, dist: R[T], force };
         }
       }
       const out = [];
       for (const o of Object.values(best)) {
-        o.garrison = C.defendStrength(st, o.target); if (o.force < mg * o.garrison) continue;
-        const n = C.NODES[o.target]; o.odds = o.force / (o.force + o.garrison);
+        o.garrison = C.defendStrength(st, o.target); const army = o.force * might(st, f); if (army < mg * o.garrison) continue;
+        const n = C.NODES[o.target]; o.odds = army / (army + o.garrison);
         o.score = (A.value[n.type] || A.other) + (C.defaultOwner(o.target) === f ? 2 : 0) + ((M.foes || []).includes(o.on) ? 1 : 0)
           + (f === 'syndicate' && (n.type === 'market' || n.type === 'town') ? 1 : 0) + o.odds - 0.3 * (o.dist - 1);
         if (isCap(o.target)) o.score += tn(st, 'capitalWorth', 0);
@@ -177,7 +180,7 @@
     // the defender's answer: call in men to hold the place, or, if that would not be enough, strike back elsewhere
     function respond(st, a) {
       const D0 = a.on; if (!WAR().includes(D0)) return;
-      const cut = new Set(C.supplyCut(st)), bz = busy(st), F = C.garrison(st, a.from), G = (C.homeRally(st, a.target) ? tn(st, 'rallyDefend', A.rally.defend) : 1) * (C.garrison(st, a.target) + pool(st, D0, a.target, bz, cut));
+      const cut = new Set(C.supplyCut(st)), bz = busy(st), F = C.garrison(st, a.from) * might(st, a.by), G = might(st, D0) * (C.homeRally(st, a.target) ? tn(st, 'rallyDefend', A.rally.defend) : 1) * (C.garrison(st, a.target) + pool(st, D0, a.target, bz, cut));
       const mine = AS(st).list.filter(x => x.by === D0).length;
       if (F / (F + G) > A.counterOdds && mine < tn(st, 'maxActive', A.maxActive)) { const o = C.attackOptions(st, D0, cut, a.by); if (o.length) { a.answer = 'counter'; launch(st, D0, o[0], true); return; } }
       const n = muster(st, D0, a.target, bz, cut); a.answer = 'hold';
@@ -271,7 +274,7 @@
       let won;
       if (side) won = side === 'attack';
       else { if (C.ownerOf(st, a.from) !== a.by) return callOff(st, a);
-        const F = C.garrison(st, a.from) * tn(st, 'edge', 1), gar = C.defendStrength(st, a.target); won = rnd(st) < F / (F + gar); }
+        const F = C.garrison(st, a.from) * tn(st, 'edge', 1) * might(st, a.by), gar = C.defendStrength(st, a.target); won = rnd(st) < F / (F + gar); }
       const stages = a.stages || 1, stage = a.stage || 0, sn = C.stageName(a);
       if (won && stage < stages - 1) {   // a stage of a siege: the defenders lose men, and the next stage comes a week later
         bleed(st, a.from); const g = C.garrison(st, a.target), lose = Math.ceil(g / (stages - stage)); if (g > 1) C.setGarrison(st, a.target, Math.max(1, g - lose));
