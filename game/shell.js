@@ -592,7 +592,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       h('div', { class: 'row sh-nh', style: 'margin-bottom:8px' }, btn('Back', () => { view = 'title'; render(); }, 'sm'), h('h2', { style: 'margin:0', text: 'New campaign' })),
       h('div', { class: 'sh-h', text: 'Your name' }), h('div', { class: 'row' }, h('div', { class: 'grow' }, input), btn('Random', dice, 'sm')),
       h('div', { class: 'row', style: 'gap:10px;align-items:center;margin-top:6px' }, face(newClass, newSexes[0], 'hero'), sexPick(0)),
-      h('div', { class: 'sh-h', text: 'Your people' }),
+      h('div', { class: 'sh-h', text: 'Your race' }),
       opts.map(o => h('div', { class: 'card' + (o.race === newRace ? ' sel' : ''), onclick: () => { newRace = o.race; newClass = null; render(); } },
         h('b', { text: o.name }), h('div', { class: 'dim', text: o.desc }),
         (o.race === 'dwarf' || o.race === 'wood_elf') ? h('div', { style: 'margin-top:4px;color:var(--gold)', text: 'Work in progress: this people\u2019s story and content are not complete yet.' }) : null,
