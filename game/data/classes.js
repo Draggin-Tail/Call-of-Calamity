@@ -402,6 +402,16 @@ window.GAME_DATA.classes = {
     signature: 'Storm shaman who gathers Charge from wild strikes and spends it on shields and surging lightning.'
   },
 
+  // ---- Favor-fight objects (design/faction_favor_fights.md): a map prop with health that is struck like a unit and never acts ----
+  prop_object: {
+    name: 'Object', command: 'Prop', g: '▣', role: 'summon',
+    hp: 24, pa: 0, ma: 0, spd: 1, mv: 0, jump: 0, guard: 0,
+    ab: [],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false,
+    signature: 'A barrel, stone, beacon or cage on the map. It has health and can be struck; it never acts.'
+  },
   // ---- SUMMONS ----
   spirit_warder: {
     name: 'Spirit Warder', command: 'Spirit', g: 'Wr', role: 'summon',

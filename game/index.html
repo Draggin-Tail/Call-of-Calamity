@@ -336,6 +336,8 @@ TR.validate(GD).forEach(m=>console.warn(m)); // reports any unknown trigger/cond
 const ht=(x,y)=>HT[y][x];
 const toBuild=id=>({primary:id,secondary:null,passives:[],gear:LO.defaultGear(id)});
 const DEF={P:CR.battlefield.defaultParties.P.map(toBuild),E:CR.battlefield.defaultParties.E.map(toBuild)};
+let PACKS=[],DELIV=0; // favor fights: items lying on the ground, and how many have been delivered
+const isPartyU=u=>u.baseTeam==='P'&&!u.guest&&!u.obj; // your own party: not an escorted guest, not a map object
 let OBJ=null,PT=0,NP=1,HOLD=0; // battle objective (see mkObjective), player turns started, party size, rounds held
 let walls=[],banners=[],oils=[],totems=[],holyGround=[],wells=[],rifts=[],corpses=[],rods=[],storms=[],wilds=[],DSEQ=0,FOLLOW=null,FORCED=false; // Gravity Wells, corpses, Phalanx Walls, Warlord banners, Shaman totems, Cleric holy ground, and the order doctrines were declared in
 let KILLS=[],BATTLE=null,ENDED=false,LOG=[],TURN=0,CUR=null,HC=null,party=DEF,units,traps=[],active,spent,bonus,mode,over,busy,logs,inspect='',FOCUS=null,menu=null,preview=null,PREV=null,HZ=null,DRAW=false; // HZ: arena hazard groups for this fight; menu: open skill list ('p' primary, 's' secondary)
@@ -446,7 +448,8 @@ function begin(){BATTLE=null;setMap($('mapSel').value);party={P:[0,1,2].map(i=>r
 function mkObjective(sp){
   if(!sp||!sp.type||sp.type==='rout')return null;
   const o={type:sp.type,turns:sp.turns||0,limit:sp.limit||0,leader:sp.leader||0,label:sp.label||'',tiles:[]};
-  if(o.type==='reach'||o.type==='hold'){
+  o.count=sp.count||1;o.guest=sp.guest||null;o.noRout=!!sp.noRout;
+  if(['reach','hold','escort','deliver'].includes(o.type)){
     let t=sp.tiles;
     if(!t&&sp.zone&&ZN[sp.zone])t=ZN[sp.zone].slice();
     else if(!t&&sp.zone==='enemy_camp')t=POS.E.slice();
@@ -466,21 +469,25 @@ function objText0(){
   if(OBJ.type==='survive')return`Survive ${OBJ.turns} rounds · round ${Math.min(ROUND(),OBJ.turns)}/${OBJ.turns}`;
   if(OBJ.type==='reach')return(OBJ.label||'Reach the marked ground')+lim;
   if(OBJ.type==='hold')return`${OBJ.label||'Hold the marked ground'}: ${HOLD}/${OBJ.turns} rounds${lim}`;
+  if(OBJ.type==='escort')return(OBJ.label||'Bring the guest to the marked ground')+lim;
+  if(OBJ.type==='deliver')return`${OBJ.label||'Carry it to the marked ground'}: ${DELIV}/${OBJ.count}${lim}`;
+  if(OBJ.type==='destroy'){const t=units.filter(u=>u.obj&&u.tag==='target');return`${OBJ.label||'Destroy the marked targets'}: ${t.filter(u=>u.hp<=0).length}/${t.length}${lim}`}
+  if(OBJ.type==='work'){const t=units.filter(u=>u.obj&&u.work);return`${OBJ.label||'Finish the work'}: ${t.reduce((n,u)=>n+Math.min(u.work.done,u.work.times),0)}/${t.reduce((n,u)=>n+u.work.times,0)}${lim}`}
   return'';
 }
 function holdTick(){ // at each new round: the party holds if one of them stands on the zone and no foe does
-  const mine=alive().some(u=>u.baseTeam==='P'&&OBJ.set.has(u.x+','+u.y)),theirs=alive().some(u=>u.baseTeam==='E'&&OBJ.set.has(u.x+','+u.y));
+  const mine=alive().some(u=>isPartyU(u)&&OBJ.set.has(u.x+','+u.y)),theirs=alive().some(u=>u.baseTeam==='E'&&!u.obj&&OBJ.set.has(u.x+','+u.y));
   if(mine&&!theirs){HOLD++;say(`The ground is held (${HOLD}/${OBJ.turns})`)}else say(mine?'The ground is contested':'The ground is not held');
 }
 function start(){
   units=[];['P','E'].forEach(t=>party[t].forEach((b,i)=>units.push(mk(b,t,...POS[t][i]))));
-  OBJ=mkObjective(BATTLE&&BATTLE.objective);PT=0;HOLD=0;NP=units.filter(u=>u.baseTeam==='P').length;
-  if(OBJ&&OBJ.type==='leader'){const es=units.filter(u=>u.baseTeam==='E');const L=es[Math.min(OBJ.leader,es.length-1)];if(L)L.leader=true}
+  spawnExtras();OBJ=mkObjective(BATTLE&&BATTLE.objective);PT=0;HOLD=0;NP=units.filter(isPartyU).length;
+  if(OBJ&&OBJ.type==='leader'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.leader,es.length-1)];if(L)L.leader=true}
   logs=[];LOG=[];KILLS=[];ENDED=false;TURN=0;CUR=null;HC=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;DSEQ=0;HZ=hzInit();DRAW=false;over=false;busy=false;mode=null;inspect='';bonus=0;
   $('over').style.display='none';
   FOCUS=null;
-  if(BATTLE&&BATTLE.placement&&(POS.P.length>units.filter(u=>u.baseTeam==='P').length||(BATTLE.benchBuilds||[]).length)){ // FFT-style: choose who goes in and arrange them on the blue tiles first
-    const mineN=units.filter(u=>u.baseTeam==='P');
+  if(BATTLE&&BATTLE.placement&&(POS.P.length>units.filter(isPartyU).length||(BATTLE.benchBuilds||[]).length)){ // FFT-style: choose who goes in and arrange them on the blue tiles first
+    const mineN=units.filter(isPartyU);
     PL={sel:null,limit:Math.max(mineN.length,BATTLE.limit||mineN.length),pool:[...mineN.map((u,i)=>({b:party.P[i],u})),...(BATTLE.benchBuilds||[]).map(b=>({b:normBuild(b),u:null}))]};active=null;render();return}
   units.forEach(u=>fire('onBattleStart',u,{}));nextTurn();
 }
@@ -583,7 +590,7 @@ function renderCards(tg,A){
 
 // ---- Deployment (FFT style): a strip of roster cards with names. Tap a card to bring that unit in (up to the fight's limit) or select it,
 // then tap a blue tile to place it; tap a unit on the board to select it, or another of yours to swap. 'Begin battle' starts the fight.
-const mineU=()=>units.filter(u=>u.baseTeam==='P');
+const mineU=()=>units.filter(isPartyU);
 const plN=()=>PL.pool.filter(e=>e.u).length,plEntry=u=>PL.pool.find(e=>e.u===u);
 const freeSpawn=()=>POS.P.find(([x,y])=>!ROCKS.includes(x+','+y)&&!units.some(u=>u.x===x&&u.y===y));
 function plDeploy(e,x,y){e.u=mk(e.b,'P',x,y);units.push(e.u)}
@@ -636,7 +643,7 @@ function advance(){
   for(let i=0;i<200;i++){
     const evs=[];
     for(const u of alive()){
-      if(u.follows)continue; // the Warder acts right after its master
+      if(u.follows||u.obj)continue; // the Warder acts right after its master; a map object never acts
       evs.push({t:Math.max(0,(CR.turn.meterThreshold-u.meter)/sp(u)),p:1,team:u.team==='P'?0:1,u});
       if(u.cast)evs.push({t:Math.max(0,(u.cast.need-u.cast.meter)/sp(u)),p:0,team:0,u,cast:true});
     }
@@ -656,7 +663,7 @@ function advance(){
 function nextTurn(){
   const pet=FOLLOW&&FOLLOW.hp>0?FOLLOW:null;FOLLOW=null;const best=pet||advance();
   if(!best){render();return} // over, or a cast's casting sequence is playing (it calls nextTurn when done)
-  TURN++;best.nTurn=(best.nTurn||0)+1;CUR=null;active=best;if(best.baseTeam==='P'&&!best.follows){PT++;if(OBJ&&OBJ.type==='hold'&&PT>1&&(PT-1)%NP===0)holdTick();if(HZ&&PT>1&&(PT-1)%NP===0){hzRound();checkEnd()}}
+  TURN++;best.nTurn=(best.nTurn||0)+1;CUR=null;active=best;if(best.baseTeam==='P'&&!best.follows&&!best.guest){PT++;if(OBJ&&OBJ.type==='hold'&&PT>1&&(PT-1)%NP===0)holdTick();if(HZ&&PT>1&&(PT-1)%NP===0){hzRound();checkEnd()}}
   active.team=active.baseTeam;active.guard=false;active.hasMovedThisTurn=false;active.movedAny=false;active.tf={};active.riposte=null;for(const k in CR.statuses)if(CR.statuses[k].clearsAtTurnStart)active.st[k]=0;LO.stanceTurnStart(active);active.usedAb=new Set();active.armed=[];active.pulled=null;spent=0;bonus=active.charge*CR.charge.bonusPointsPerCharge+(active.apBonus||0);mode=null;menu=null;inspect='';FOCUS=null;
   active.killRefunded=false;active.freeStep=false;active.blinked=false;LO.fieldTick(wilds,active);LO.wildSpread(wilds,active,nbrs);LO.fieldTick(walls,active);LO.fieldTick(banners,active);LO.fieldTick(oils,active);LO.fieldTick(totems,active);LO.fieldTick(holyGround,active);LO.fieldTick(wells,active);LO.fieldTick(rifts,active);LO.corpseTick(corpses,ROUND());syncField();
   if(active.st.charm>0)active.team=active.baseTeam==='P'?'E':'P'; // charmed: fights for the other team during its own turn
@@ -799,7 +806,7 @@ function targets(u,a){
 const freeHex=(u,x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!LO.wallBlocks(walls,x,y,u.team)&&!at(x,y);
 const raiseSpots=(u,a)=>corpses.length&&AB[a]&&AB[a].corpseRaise?LO.raiseSpots(corpses,u,AB[a],dist,(x,y)=>freeHex(u,x,y)):[]; // Necromancer: corpse hexes a raise can use now
 // Where a summon can go: the corpses in reach when a raise has them (it rises there), otherwise the free hexes beside the summoner (a Bone Golem needs corpses).
-const summonTiles=(u,a)=>{if(a&&AB[a]&&AB[a].revive)return reviveSpots(u,a).map(q=>q.x+','+q.y);const c=a?raiseSpots(u,a):[];if(c.length)return c.map(q=>q.x+','+q.y);if(a&&AB[a].corpseRaise&&AB[a].corpseRaise.only)return[];
+const summonTiles=(u,a)=>{if(a&&AB[a]&&AB[a].pickup)return packsNear(u).map(p=>p.x+','+p.y);if(a&&AB[a]&&AB[a].work)return workNear(u,AB[a].work).map(o=>o.x+','+o.y);if(a&&AB[a]&&AB[a].revive)return reviveSpots(u,a).map(q=>q.x+','+q.y);const c=a?raiseSpots(u,a):[];if(c.length)return c.map(q=>q.x+','+q.y);if(a&&AB[a].corpseRaise&&AB[a].corpseRaise.only)return[];
   return nbrs(u.x,u.y).filter(([x,y])=>freeHex(u,x,y)&&canStep(u.x,u.y,x,y,CR.summons.maxHeightStep)).map(([x,y])=>x+','+y)};
 const corpseAims=(u,A)=>corpses.filter(c=>inRange(u,A,c.x,c.y)); // Corpse Burst
 // Healers' revives: the bodies of allies in reach whose hex is clear. Once a fight per caster (u.revived).
@@ -818,6 +825,8 @@ const blockReason=(u,a)=>{
   if(A.dashLine&&isBlocked(u,'dash'))return blocker(u,'dash')+'.';
   if(A.corpse&&!corpseAims(u,LO.resolve(u,A)).length)return 'No corpse in range.';
   if(A.corpseRaise&&A.corpseRaise.only&&!raiseSpots(u,a).length)return 'Needs '+A.corpseRaise.n+' corpses within '+CR.corpses.reach+' hexes, one of them clear.';
+  if(A.pickup){if(u.carrying)return 'You are already carrying something.';if(!packsNear(u).length)return 'Nothing to pick up within reach.'}
+  if(A.work&&!workNear(u,A.work).length)return 'Nothing to work within reach.';
   if(A.revive){if(u.revived)return 'You have already called someone back this fight.';if(!reviveSpots(u,a).length)return 'No fallen ally in reach, with a clear hex.'}
   if(isBlocked(u,'ability'))return blocker(u,'ability')+'.';
   if(A.k==='move'&&isBlocked(u,'dash'))return blocker(u,'dash')+'.';
@@ -829,7 +838,7 @@ const blockReason=(u,a)=>{
 const hidden=(t,v)=>!!t.st.vanish&&!(v&&v.contract===t)&&!stActive(t,D=>D.ignoresVanish); // v: who is looking (an Assassin sees its contract)
 const rangeMod=u=>{let d=0;if(u&&u.st)for(const k in u.st)if(u.st[k]>0&&CR.statuses[k]&&CR.statuses[k].rangeDelta)d+=CR.statuses[k].rangeDelta;return d};
 const skipsTurn=u=>!!stActive(u,D=>D.skipsTurn);
-const isAI=u=>!!u.follows||u.st.confused>0||u.team==='E'; // confused units always act on their own
+const isAI=u=>!!u.follows||!!u.guest||u.st.confused>0||u.team==='E'; // confused units always act on their own
 const NEG=Object.keys(CR.statuses).filter(k=>CR.statuses[k].negative);
 function cleanse(u,n,list){let c=0;for(const k of (list||NEG)){if(c>=n)break;if(CR.statuses[k]&&u.st[k]){if(CR.statuses[k].tick){if(n>=99||LO.dotPopNewest(u.st[k]))u.st[k]=null}else u.st[k]=0;c++;say(`${u.n} is cleansed of ${k}`);if(window.FX)FX.text(u,'Cleansed','#bff0d0')}}}
 const bloodiedAt=u=>u.hp<=u.max*CR.resourceCosts.bloodiedThreshold;
@@ -948,6 +957,8 @@ function noteAbility(u,a,t){ // onAbilityUsed + cooldown
 }
 function onDeath(v,killer,aid){ // onKill + onAnyDeath
   if(v.dead)return;v.dead=true;if(window.FX)FX.death(v);
+  if(v.carrying){PACKS.push(Object.assign({},v.carrying,{x:v.x,y:v.y}));say(`${v.carrying.name} is dropped`);v.carrying=null}
+  if(v.obj){say(`${v.n} is destroyed`);EV({ev:'death',tgt:v.n,tt:tm(v),src:killer?killer.n:null,st:killer?tm(killer):null,ab:aid||null,obj:1});return} // an object is not a kill
   if(v.totem){const i=totems.indexOf(v);if(i>=0)totems.splice(i,1);say(`The ${v.n} breaks`);EV({ev:'death',tgt:v.n,tt:tm(v),src:killer?killer.n:null,st:killer?tm(killer):null,ab:aid||null,totem:1});return} // a totem is not a kill
   KILLS.push({killer:killer?(killer.uid!==null?killer.uid:killer.n):null,killerTeam:killer?killer.baseTeam:null,victim:v.uid!==null?v.uid:v.n,victimTeam:v.baseTeam,victimFaction:v.faction||null,ability:aid||null,turn:TURN});EV({ev:'death',tgt:v.n,tt:tm(v),src:killer?killer.n:null,st:killer?tm(killer):null,ab:aid||null});
   for(const w of alive())if(w.contract===v){w.contract=null;w.st.vanish=1; // Assassin: the contract is over
@@ -1210,6 +1221,7 @@ function resolveAct(u,a,t,tile,over0){
     }
     const spill=[],aim0=tile||(t?{x:t.x,y:t.y}:null),first=t||grp.find(m=>aim0&&m.x===aim0.x&&m.y===aim0.y)||grp[0];
     for(const m of grp){
+      if(m.obj&&A.k==='heal')continue; // an object does not heal
       if(A.k==='heal'){
         let Pm=P;if(A.lowHpBonus&&m.hp<m.max*A.lowHpBonus.pct)Pm+=A.lowHpBonus.p;
         if(A.detonateRegen&&m.st.regen){Pm+=Math.floor(LO.dotTotal(m.st.regen)*A.detonateRegen);m.st.regen=null;say(`${m.n}'s Regeneration blooms`)}
@@ -1414,6 +1426,8 @@ function resolveRevive(u,a,x,y){ // a healer brings a fallen ally back from its 
   if(A.fx)applyFx(v,A.fx);
 }
 function resolveSummon(u,a,x,y){
+  if(AB[a].pickup)return resolvePickup(u,a,x,y);
+  if(AB[a].work)return resolveWork(u,a,x,y);
   if(AB[a].revive)return resolveRevive(u,a,x,y);
   const id=AB[a].summonId||'skeleton';
   for(const s of LO.summonReplaces(units,u,AB[a])){s.hp=0;s.dead=true} // one pet per summoner; a Necromancer keeps two minions, the oldest making way
@@ -1421,15 +1435,22 @@ function resolveSummon(u,a,x,y){
   s.meter=CR.summons.initialMeter;units.push(s);if(window.FX)FX.summon(x,y);say(`${u.n} summons ${s.n}`);
 }
 function checkEnd(){
-  const p=alive().some(u=>u.baseTeam==='P'),e=alive().some(u=>u.baseTeam==='E');
+  const p=alive().some(isPartyU),e=alive().some(u=>u.baseTeam==='E'&&!u.obj);
   let won=null; // true = win, false = loss, null = fight on
+  if(OBJ&&OBJ.type==='deliver')alive().filter(u=>u.carrying&&OBJ.set.has(u.x+','+u.y)).forEach(u=>{DELIV++;say(`${u.n} delivers ${u.carrying.name}`);u.carrying=null});
   if(!p&&!e&&HZ){DRAW=true;won=false}
   else if(!p)won=false;
-  else if(!e)won=true; // every objective is also met by wiping the foe out
+  else if(guestLost()){won=false;say('The guest is lost')}
+  else if(keepLost()){won=false;say('What you guarded is destroyed')}
+  else if(!e&&!(OBJ&&OBJ.noRout))won=true; // every objective is also met by wiping the foe out
   else if(OBJ){
     if(OBJ.type==='leader'){const L=units.find(u=>u.leader);if(!L||L.hp<=0)won=true}
     else if(OBJ.type==='survive'){if(ROUND()>OBJ.turns)won=true}
-    else if(OBJ.type==='reach'){if(alive().some(u=>u.baseTeam==='P'&&OBJ.set.has(u.x+','+u.y)))won=true}
+    else if(OBJ.type==='reach'){if(alive().some(u=>isPartyU(u)&&OBJ.set.has(u.x+','+u.y)))won=true}
+    else if(OBJ.type==='escort'){if(alive().some(u=>u.guest&&(!OBJ.guest||u.guest===OBJ.guest)&&OBJ.set.has(u.x+','+u.y)))won=true}
+    else if(OBJ.type==='deliver'){if(DELIV>=OBJ.count)won=true}
+    else if(OBJ.type==='destroy'){const t=units.filter(u=>u.obj&&u.tag==='target');if(t.length&&t.every(u=>u.hp<=0))won=true}
+    else if(OBJ.type==='work'){const t=units.filter(u=>u.obj&&u.work);if(t.length&&t.every(u=>u.work.done>=u.work.times))won=true}
     else if(OBJ.type==='hold'){if(HOLD>=OBJ.turns)won=true}
     if(won===null&&OBJ.limit&&ROUND()>OBJ.limit){won=false;say('Out of time')}
   }
@@ -1441,10 +1462,10 @@ function checkEnd(){
 function finishBattle(won){
   if(ENDED)return;ENDED=true;
   const info=u=>({id:u.uid,name:u.n,job:u.job,faction:u.faction,hp:Math.max(0,u.hp),max:u.max});
-  const mine=units.filter(u=>u.baseTeam==='P'),fk={};
+  const mine=units.filter(isPartyU),fk={};
   KILLS.forEach(k=>{if(k.victimTeam==='E'&&k.victimFaction)fk[k.victimFaction]=(fk[k.victimFaction]||0)+1});
   const ustats={};mine.forEach(u=>{ustats[u.uid]={uses:u.tally?u.tally.uses:0,helps:u.tally?u.tally.helps:0,dmg:u.tally&&u.tally.dmg||0,kills:KILLS.filter(k=>k.killer===u.uid&&k.victimTeam==='E').length,alive:u.hp>0}});
-  const res={won:!!won,draw:!!DRAW,unitStats:ustats,mapKey:MAPKEY,turns:TURN,rounds:ROUND(),objective:OBJ?OBJ.type:'rout',survivors:mine.filter(u=>u.hp>0).map(info),fallen:mine.filter(u=>u.hp<=0).map(info),kills:KILLS.slice(),factionKills:fk,log:LOG.slice()};
+  const res={won:!!won,draw:!!DRAW,unitStats:ustats,mapKey:MAPKEY,turns:TURN,rounds:ROUND(),objective:OBJ?OBJ.type:'rout',survivors:mine.filter(u=>u.hp>0).map(info),fallen:mine.filter(u=>u.hp<=0).map(info),kills:KILLS.slice(),factionKills:fk,log:LOG.slice(),guests:units.filter(u=>u.guest).map(u=>({id:u.guest,name:u.n,alive:u.hp>0,hp:Math.max(0,u.hp)})),delivered:DELIV,objects:units.filter(u=>u.obj).map(u=>({id:u.id,name:u.n,down:u.hp<=0,done:u.work?u.work.done:0}))};
   window.Battle.last=res;
   if(BATTLE&&BATTLE.onEnd){const cb=BATTLE.onEnd;setTimeout(()=>cb(res),0)}
 }
@@ -1698,7 +1719,7 @@ async function moveTo(u,x,y,mcost=moveCost(u),mvr=moveRange(u),std=true,jb=0,aid
 }
 
 function queue(n=CR.turn.previewQueueLength){
-  const sim=alive().filter(u=>!u.follows||u===active).map(u=>({u,m:u.meter,c:u.cast?{m:u.cast.meter,need:u.cast.need,a:u.cast.a}:null}));
+  const sim=alive().filter(u=>(!u.follows&&!u.obj)||u===active).map(u=>({u,m:u.meter,c:u.cast?{m:u.cast.meter,need:u.cast.need,a:u.cast.a}:null}));
   const me=sim.find(x=>x.u===active),out=me?[{u:active,now:true}]:[]; // active can be dead when poison ends the game
   if(me)me.m=-spent*CR.turn.meterPenaltyPerPointSpent;
   while(out.length<n&&sim.length){
@@ -1781,6 +1802,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   if(active.lastAb&&AB[active.lastAb]&&active.ab.includes(active.lastAb))b=abBtn(active.lastAb,true)+b; // repeat last action: the skill this unit used last, one tap to pick it again
   // One command button per class (primary, then secondary); each opens that class's skill list.
   b+=abBtn(active.attackId);
+  active.ab.filter(a=>AB[a]&&(AB[a].pickup||AB[a].work)).forEach(a=>{b+=abBtn(a)}); // favor fights: lift an item, work a marked object
   const cmds=[{k:'p',cls:active.build.primary,abs:JOBS[active.build.primary].ab.filter(a=>active.ab.includes(a)&&!active.secAbs.has(a))}]; // only skills this unit actually has (campaign units know just what they learned)
   const secList=active.ab.filter(a=>active.secAbs.has(a));
   if(active.build.secondary&&secList.length)cmds.push({k:'s',cls:active.build.secondary,abs:secList});
@@ -1886,7 +1908,7 @@ function boardSig(mm,tg,stl,A,w,hh,dpr){
   const aim=!!(A||(tg&&tg.length)); // only aiming reads where units stand (range, targets); glyphs under units are hidden in COMPOSE
   const U=(units||[]).concat(totems).map(u=>[aim?u.x+','+u.y+','+(u.hp>0?1:0)+','+(seenU(u)?1:0):'',u.cast?[u.cast.a,u.cast.tile&&u.cast.tile.x,u.cast.tile&&u.cast.tile.y,u.cast.t&&u.cast.t.hp>0?u.cast.t.x+','+u.cast.t.y:''].join(':'):''].join(','));
   let tex=0;for(const k in TEXI)if(TEXI[k].ok)tex++;
-  return [w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
+  return [PACKS.map(p=>p.x+','+p.y).join(' '),w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
     [...mm.keys()].join(' '),(tg||[]).map(u=>u.x+','+u.y).join(' '),(stl||[]).join(' '),A?oid(A):'',aim&&active?active.x+','+active.y:'',
     PREV?[[...PREV.tiles].join(' '),[...PREV.hit].join(' '),PREV.ally?1:0].join('|'):'',
     OBJ&&OBJ.set?[...OBJ.set].join(' '):'',PL?[PL.sel?PL.sel.x+','+PL.sel.y:'',POS.P.join(' ')].join('|'):'',HZ?ROUND():'',
@@ -2055,6 +2077,7 @@ function drawBoard(mm,tg,stl,A){
     if(gw){const mineW=gw.team===VIEWER,mid=gw.x===x&&gw.y===y;poly(C,mineW?'rgba(150,110,235,.26)':'rgba(215,90,190,.26)',mineW?'rgba(180,150,255,.85)':'rgba(240,130,220,.85)',mid?3:1.5);if(mid){g.strokeStyle=mineW?'#cdb8ff':'#ffa8ea';g.lineWidth=2;for(const k2 of [.5,.32,.15]){g.beginPath();g.ellipse(cx,cy,R*k2,R*k2*.55,0,0,7);g.stroke()}}} // Gravity Well: tinted ground, rings at its centre
     const rf=rifts.length&&rifts.find(q=>q.x===x&&q.y===y);
     if(rf){const linked=!!LO.riftTwin(rifts,rf);poly(C,'rgba(90,40,150,.4)',rf.team===VIEWER?'#b48cff':'#ff8ad0',linked?3:1.5);g.strokeStyle=rf.team===VIEWER?'#d6c2ff':'#ffb8e4';g.lineWidth=Math.max(2,R*.09);g.beginPath();g.ellipse(cx,cy,R*.22,R*.4,0,0,7);g.stroke();if(linked){g.beginPath();g.ellipse(cx,cy,R*.09,R*.2,0,0,7);g.stroke()}} // Shadowmage's rifts
+    if(PACKS.length&&PACKS.some(q=>q.x===x&&q.y===y)){g.save();g.fillStyle='#b88a3d';g.strokeStyle='#141018';g.lineWidth=2;const s=R*.3;g.fillRect(cx-s,cy-s*.8,s*2,s*1.6);g.strokeRect(cx-s,cy-s*.8,s*2,s*1.6);g.restore()}
     if(corpses.length&&LO.corpseAt(corpses,x,y)){g.save();g.lineCap='round';g.lineWidth=Math.max(2,R*.11);g.strokeStyle='#d9d2bd';for(const [x0,y0,x1,y1] of [[-.34,.2,.2,-.04],[-.28,-.06,.26,.22],[-.1,.26,.36,.06]]){g.beginPath();g.moveTo(cx+R*x0,cy+R*y0);g.lineTo(cx+R*x1,cy+R*y1);g.stroke()}g.fillStyle='#efe8d4';g.beginPath();g.arc(cx-R*.02,cy-R*.08,R*.15,0,7);g.fill();g.fillStyle='#2a2420';for(const dx of [-.075,.035]){g.beginPath();g.arc(cx+R*dx,cy-R*.09,R*.038,0,7);g.fill()}g.restore()} // a bone pile
     const ol=oils.find(q=>q.x===x&&q.y===y);
     if(ol){poly(C,'rgba(40,24,8,.5)','rgba(190,140,60,.8)',1.5);g.fillStyle='#d8a85a';g.font=`700 ${Math.round(R*.42)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('●',cx+R*.5,cy-R*.2)}
@@ -2090,6 +2113,9 @@ function drawBoard(mm,tg,stl,A){
         g.fillStyle=col;g.strokeStyle='#141018';g.lineWidth=2;g.beginPath();g.moveTo(cx-pw/2,cy);g.lineTo(cx-pw/2,ty+pw*.4);g.lineTo(cx,ty);g.lineTo(cx+pw/2,ty+pw*.4);g.lineTo(cx+pw/2,cy);g.closePath();g.fill();g.stroke();
         g.fillStyle=team?'#4ea5cc':'#cc6150';g.fillRect(cx-pw/2,cy-ph*.34,pw,ph*.14);
         g.fillStyle='#fff';g.font=`700 ${Math.round(R*.34)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText({ward:'⛨',flame:'♨',tide:'≈'}[u.totem],cx,cy-ph*.55);topY=ty;by=topY+r}
+      else if(u.obj){ // a crate-like block in its side's colour, with its kind's glyph
+        const w2=r*1.15,h2=r*1.25,ty=cy-h2*1.1;g.fillStyle=team?'#2c5a73':'#6f3a2e';g.strokeStyle=team?'#4ea5cc':'#cc6150';g.lineWidth=2.5;g.beginPath();g.rect(cx-w2/2,ty,w2,h2);g.fill();g.stroke();
+        g.fillStyle='#fff';g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(u.g,cx,ty+h2/2);topY=ty;by=topY+r}
       else{
         g.beginPath();g.arc(cx,by,r,0,7);g.fillStyle=team?'#1f5f7c':'#7a2f25';g.fill();g.strokeStyle=team?'#4ea5cc':'#cc6150';g.lineWidth=2;g.stroke();
         g.fillStyle='#fff';g.font=`700 ${Math.round(R*.4)}px Palatino,Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(u.g,cx,by);
@@ -2508,6 +2534,35 @@ async function aiConfused(u,L){
   }
   return false;
 }
+// ---- Favor fights: guests, map objects and carried items (design/faction_favor_fights.md). BATTLE.extras = { guests:[{id,name,class,at,mode:'walk'|'stay',goal,mv,hp}],
+//   objects:[{id,name,kind,team:'P'|'E',at,hp,tag:'target',keep,work:{ap,times}}], packs:[{id,name,at}] }. Guests walk by AI; objects are units that never act.
+const OBJ_GLYPH={barrel:'▤',stone:'◈',beacon:'✦',cage:'▥',shrine:'✚',engine:'⚙',crate:'▣'};
+function spawnExtras(){
+  PACKS=[];DELIV=0;const X=BATTLE&&BATTLE.extras;if(!X)return;
+  const P0=units.filter(isPartyU),lv=Math.max(1,Math.round(P0.reduce((n,u)=>n+u.lvl,0)/Math.max(1,P0.length)));
+  (X.guests||[]).forEach(g=>{const s=mk(Object.assign({},toBuild(g.class||'acolyte'),{level:lv,name:g.name}),'P',g.at[0],g.at[1]);
+    s.guest=g.id||g.name||'guest';s.gmode=g.mode||'walk';s.goal=g.goal||null;s.mv=Math.min(s.mv,g.mv||2);s.max=s.hp=Math.max(1,Math.round(s.max*(g.hp||1)));s.n=g.name||s.n;units.push(s)});
+  (X.objects||[]).forEach(o=>{const s=mk(Object.assign({},toBuild('prop_object'),{level:lv,name:o.name}),o.team||'E',o.at[0],o.at[1]);
+    s.obj=o.kind||'crate';s.g=OBJ_GLYPH[s.obj]||'▣';s.id=o.id||o.name;s.tag=o.tag||null;s.keep=!!o.keep;s.work=o.work?{ap:o.work.ap,times:o.work.times,done:0}:null;s.pushImmune=true;s.mv=0;s.meter=0;
+    s.max=s.hp=Math.max(1,Math.round(s.max*(o.hp||1)));s.n=o.name||s.n;units.push(s)});
+  (X.packs||[]).forEach(p=>PACKS.push({id:p.id||p.name,name:p.name,x:p.at[0],y:p.at[1]}));
+  if(PACKS.length||(X.objects||[]).some(o=>o.work))units.filter(isPartyU).forEach(u=>{if(PACKS.length)u.ab.push('pick_up');[...new Set((X.objects||[]).filter(o=>o.work).map(o=>o.work.ap))].forEach(n=>{if(AB['work_'+n])u.ab.push('work_'+n)})});
+}
+// The guest walks toward its goal a short step each turn, and halts while a foe is next to it. A guest set to stay does nothing.
+async function guestTurn(u){
+  if(u.gmode==='stay'||!u.goal||isBlocked(u,'move'))return;
+  if(alive().some(f=>f.team!==u.team&&!f.obj&&dist(f,u)<=1))return;
+  let best=null,bd=dist(u,{x:u.goal[0],y:u.goal[1]});
+  for(const k of reach(u).keys()){const [x,y]=k.split(',').map(Number),d=dist({x,y},{x:u.goal[0],y:u.goal[1]});if(d<bd){bd=d;best=[x,y]}}
+  if(best){await sleep(CR.ai.thinkDelayMs);await moveTo(u,best[0],best[1])}
+}
+const guestLost=()=>units.some(u=>u.guest&&u.hp<=0&&!corpses.some(c=>c.who===u)); // a fallen guest can still be called back while its body lies
+const keepLost=()=>units.some(u=>u.obj&&u.keep&&u.hp<=0);
+function packsNear(u){return PACKS.filter(p=>dist(p,u)<=1)}
+function workNear(u,ap){return units.filter(o=>o.obj&&o.work&&o.hp>0&&o.work.done<o.work.times&&o.work.ap===ap&&dist(o,u)<=1)}
+function resolvePickup(u,a,x,y){const p=PACKS.find(q=>q.x===x&&q.y===y);if(!p||u.carrying||dist(p,u)>1){say(`${u.n} finds nothing to lift`);return}PACKS.splice(PACKS.indexOf(p),1);u.carrying=p;say(`${u.n} picks up ${p.name}`);render()}
+function resolveWork(u,a,x,y){const o=units.find(q=>q.obj&&q.work&&q.x===x&&q.y===y&&q.hp>0);if(!o||o.work.done>=o.work.times){say(`${u.n} has nothing to work here`);return}
+  o.work.done++;say(o.work.done>=o.work.times?`${u.n} finishes work on ${o.n}`:`${u.n} works ${o.n} (${o.work.done}/${o.work.times})`);EV({ev:'work',src:u.n,st:tm(u),tgt:o.n,n:o.work.done});checkEnd()}
 // The Warder follows its master's pack order: move, then one bite.
 async function warderTurn(u){
   const o=u.owner,foes=alive().filter(f=>f.team!==u.team&&!hidden(f,u));
@@ -2521,7 +2576,7 @@ async function warderTurn(u){
 async function ai(){
   busy=true;const u=active;
   try{
-    if(u.follows&&!(u.st.confused>0)){await warderTurn(u)}else
+    if(u.guest&&!(u.st.confused>0)){await guestTurn(u)}else if(u.follows&&!(u.st.confused>0)){await warderTurn(u)}else
     for(let n=0;n<CR.ai.maxActionsPerTurn&&!over;n++){
       await fxSettle(); // a spell (the last action, or a charged cast that just went off) lands before the next action
       await sleep(CR.ai.thinkDelayMs);
