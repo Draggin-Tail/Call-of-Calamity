@@ -801,10 +801,15 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       rooms.map(r => r.open ? h('div', { style: 'margin-top:6px' }, btn(r.name + ' \u00b7 ' + r.who + (r.away ? ' (away)' : ''), () => roomSheet(id, r.id), 'full'))
         : h('div', { class: 'dim', style: 'margin-top:6px', text: r.name + ' \u2014 ' + r.need + '.' })));
   }
-  function roomSheet(id, room) {
+  function roomSheet(id, room, shown) { // faction life: a person in a room, what they say today, and four topics to ask about
     const t = C.lifeTalk(ST, id, room); if (!t) { nodeSheet(id); return; } autosave();
-    sheet(C.LIFE.ROOMS.find(r => r.id === room).name, () => [h('div', { class: 'card' }, npcHead(t.name), h('div', { class: 'dim', style: 'margin:2px 0 6px', text: t.desc.charAt(0).toUpperCase() + t.desc.slice(1) + '.' }), h('div', { text: t.text })),
-      btn('Back to the hall', () => nodeSheet(id), 'full')]);
+    const tp = C.lifeTopics(ST, id, room), word = { reserved: 'is reserved with you', easy: 'talks easily with you', open: 'speaks openly with you' }[t.trust];
+    sheet(C.LIFE.ROOMS.find(r => r.id === room).name, () => [h('div', { class: 'card' }, npcHead(t.name), h('div', { class: 'dim', style: 'margin:2px 0 6px', text: t.desc.charAt(0).toUpperCase() + t.desc.slice(1) + '.' }), h('div', { text: t.text }),
+        t.mood !== 'away' ? h('div', { class: 'dim', style: 'margin-top:6px;font-size:12px', text: 'They ' + word + '.' }) : null),
+      shown ? h('div', { class: 'card', style: 'border-color:var(--gold)' }, h('div', { class: 'dim', style: 'font-size:12px;font-style:italic', text: shown.label }), h('div', { style: 'margin-top:4px', text: '\u201c' + shown.text + '\u201d' }), shown.learned ? h('div', { class: 'good', style: 'margin-top:6px', text: 'Added to your dossier.' }) : null) : null,
+      tp.map(x => x.open ? btn(x.label + (x.done ? ' (heard)' : ''), () => { const r = C.lifeAsk(ST, id, room, x.id); autosave(); roomSheet(id, room, r); }, 'full')
+        : h('div', { class: 'dim', style: 'margin:6px 0', text: x.label + ' \u2014 ' + x.need + '.' })),
+      h('div', { style: 'height:8px' }), btn('Back to the hall', () => nodeSheet(id), 'full')]);
   }
   function nodeBody(id) {
     const n = C.NODES[id], sv = C.nodeServices(ST, id), here = ST.world.location === id, out = [];

@@ -186,9 +186,149 @@
       broken_banner: ['A rider sizes up your badge and spits. "Wrong colours. Keep your hands in view."', '"Not ours," someone mutters, and a half-dozen eyes turn your way.']
     };
 
+    // ---- dialogue: four topics a person, kept by name. past, belief, others, doubt. What is heard goes into the faction's dossier. ----
+    const TALK = {
+      'Wat Corley': {
+        past: `My master has the voice for it and the knees do not, so I read. I was a baker's boy until a herald heard me shout at a pigeon.`,
+        belief: `That words ought to mean what they say. If the Council proclaims a road open, it should be open. I would like to read one proclamation that was true on the day.`,
+        others: `The Syndicate pays for the printing, so I am told not to say anything about the Syndicate. The Synod checks my spelling. When I read the Banner's name, people throw things. I think that is a kind of attention.`,
+        doubt: `Do the proclamations mean anything? I read them in villages where nobody stops working. I keep waiting for someone to ask what they cost. Nobody does.` },
+      'Odo Brandle': {
+        past: `Thirty-one winters in the stores. I have issued kit to men who came back, and to men whose kit I issued again to someone else. I keep the count either way.`,
+        belief: `That a thing counted is a thing kept. Lords argue over honour. I argue over boots. Boots win more wars, quietly.`,
+        others: `The Syndicate sells us what we cannot make, at a fair price, which is the worst thing about them. The Banner steals our kit and wears it better. The Synod I try not to owe.`,
+        doubt: `Some of what is on these shelves was meant for a garrison that no longer exists. The paperwork says they are fed. I have stopped asking who signs it.` },
+      'Captain Harte': {
+        past: `Thirty years. I started with a spear for a lord who no longer holds his land. Marrow Ford taught the Swords what the Crown's word is worth. I train them to be worth more.`,
+        belief: `The road and the law, the same at both ends. A farmer in Harrow and a lord in the Keep answer to one rule, or nobody does.`,
+        others: `The Syndicate owns half our debt and calls it friendship. The Synod keeps lists on people who did nothing yet. The Banner are our own, gone wrong, and I will not pretend otherwise. The Hearthwatch I leave alone. They bury what we cannot.`,
+        doubt: `I am losing patience with the lords. They ask the Swords to hold roads they will not pay to mend. One day a sergeant will ask me whose law he is holding. I want to have an answer.` },
+      'Lady Idony Calloway': {
+        past: `My father kept the Lords' accounts, and I kept his. People assume a lord's daughter learned manners. I learned who owes what, to whom, and for how long.`,
+        belief: `That the realm holds only while the lords are content. Harte calls that corruption. I call it arithmetic. A lord who is not content sits on his levy.`,
+        others: `The Syndicate is a rival that behaves like a partner, which is useful. The Synod frightens my lords, which is useful too. The Banner reminds them what happens when the Crown's word is cheap.`,
+        doubt: `I was wrong about one thing: that the lords can be bought for ever. Each price is higher than the last. One year there will be nothing left to pay with, and I will not know how to say so.` },
+      'Lord Marshal Voss': {
+        past: `I left good men at Marrow Ford. Every year since, I have tried to make the Crown worth what they paid for it. It has not been a good bargain.`,
+        belief: `Honour is what is left when the oath costs you. I do not pretend the Crown is just. I pretend it can be.`,
+        others: `The Syndicate lends, the Synod watches, the Banner remembers. I have more respect for the last than I say aloud.`,
+        doubt: `How long I can keep the quiet. The Interval was only meant to last a season. Men my age should not be keeping a throne warm.` },
+      'Tobin Reed': {
+        past: `Runner for two years. My father is in Debtors' Tower for a debt he says he never took. Nobody will tell me what he signed. I run notes. I read the ones I am allowed.`,
+        belief: `That a paper is stronger than a sword if the right people agree to believe it. I am told that is the whole trade.`,
+        others: `The Crown's people look at us as if we stole the road. The Synod writes everything down, like us, but they call it duty. The Banner pay in coin, always late and always real.`,
+        doubt: `If a debt can put my father in a tower, what keeps me out of one? I run the notes so I can see the names. Mine is not on one yet.` },
+      'Peg Allard': {
+        past: `I priced fish, then cloth, then people's patience. Stores is the same job. Everything has a rate. The trick is knowing who is allowed to know it.`,
+        belief: `A fair rate is one both sides can live with, said out loud. A hidden rate is a trap. I say mine aloud, and people call that rude.`,
+        others: `The Crown pays slow and complains. The Synod pays in blessings. The Banner pay in whatever they took yesterday. I take it, and weigh it twice.`,
+        doubt: `The rates have all been going one way. The Factors say it is the war. I checked the old books. It was going that way before.` },
+      'Agent Hester Marsh': {
+        past: `I train the runners. I was one. I remember every rate I was ever quoted, and every favour I was told was free.`,
+        belief: `That a debt which can be paid is a friendship, and the ledger is how you tell. I do not object to owing. I object to owing without end.`,
+        others: `Brask will tell you I am soft. The Crown fears us, the Synod disapproves, and the Banner trust us more than they admit. The Hearthwatch never ask for anything, which I find alarming.`,
+        doubt: `Every year more of our debts are the kind that cannot be paid. Nobody decided that. It simply accumulated. I write it all down. Someone will have to read it.` },
+      'Dov Quill': {
+        past: `I keep the small books. Small books are where the real accounts hide, because nobody thinks to look there. I started in a very small one.`,
+        belief: `Everyone owes. The only question is who is allowed to know it. That is not cynicism. It is bookkeeping.`,
+        others: `The Crown has a ledger of promises and has never opened it. The Synod's ledger is longer than ours and has fewer columns. The Banner's is a song. I am fond of it.`,
+        doubt: `I have a list. It is short. It is everyone. Lately I wonder who keeps the list of the people who keep lists. Please do not tell Crane I asked.` },
+      'Factor Lucan Brask': {
+        past: `I came up through collections. Anyone can lend. The craft is making sure it comes back, one way or another. Marsh calls that cruelty. I call it permanence.`,
+        belief: `That a debt which is never cleared binds people better than a law. The Crown binds by fear and the Synod by guilt. We bind by need, which is honest.`,
+        others: `The Crown's lords owe us and think it a favour. The Synod would burn our books if it could. The Banner is a client that has not yet understood it is one.`,
+        doubt: `Sometimes a debtor looks at me and I understand I have made someone who will never forgive. I record it as an asset. It is still there when I close the book.` },
+      'Crane': {
+        past: `I was useful, early, to someone more powerful. Then to someone more powerful than that. Eventually the sequence ended with me.`,
+        belief: `Trade first. Everything else is weather. Kings die and ledgers continue. I chose to be the thing that continues.`,
+        others: `The Crown is a customer. The Synod is a competitor for people's fear. The Banner is an inconvenience I am fond of.`,
+        doubt: `A ledger that balances perfectly is a lie, and I know the sum that does not. I keep it somewhere dry, where nobody will look.` },
+      'Brother Aldo': {
+        past: `I copy names. It is what I am good at, so they kept me. There is family, somewhere south. I would rather talk about the archive.`,
+        belief: `What is written is remembered, and what is remembered cannot hurt you. I was taught it before my letters. I am deciding whether I believe it or only know it.`,
+        others: `The Crown writes laws and does not read them. The Syndicate's ledgers are beautiful. I would like to copy them, which Examiner Hesketh says is the problem. The Banner I have never met anyone who admits to.`,
+        doubt: `My sister lives near the Sunken Cloister, and the Synod keeps a list of the people who live there. I have seen it. I have not looked for her name. I copy that list every week.` },
+      'Wystan Orrell': {
+        past: `Almoner for thirty years. I weigh chalk, bread and mercy with the same hands. The scales do not know the difference. People do.`,
+        belief: `That the Synod gives what it can spare, and sparing is a duty. Every year the question is what we can spare. I answer it honestly. It bothers me that the answer shrinks.`,
+        others: `The Crown wants chalk for its garrisons and never thanks us. The Syndicate sells bread at a price that is almost kindness. The Hearthwatch feed the people we cannot. I do not tell Hesketh that I send them what we can spare.`,
+        doubt: `More goes out to the wards than comes in. Examiner Hesketh says that is the point of wards. I say a ward with nobody left to feed is only a drawing.` },
+      'Warden Vell': {
+        past: `Cassia Vell. I have kept the wards of Vol'Dun since before the war, with chalk in every pocket. I once walked into a village after a wild spell. I do not describe it. I draw circles instead.`,
+        belief: `People first, rules second. I know that is not how it is written. The Synod exists so no village has to bury what a hedge-mage could not hold. If I forget that, I am a clerk with chalk.`,
+        others: `The Crown mean well and arrive late. The Syndicate understand rates, not people. The Banner feed villages, which counts. The Hearthwatch shelter the ones we would list. I try not to be sorry about that.`,
+        doubt: `Hesketh's lists get longer, and every name on them is a person who has done nothing yet. I sign them. I tell myself I only sign the ones I would have named. That has become a very small number.` },
+      'Examiner Hesketh': {
+        past: `Examiner since my third year as a novice. I was always the one who asked what would happen if a thing went wrong. The others called it pessimism. It was arithmetic.`,
+        belief: `Danger is long, so the list is long. Vell loves the village. I love what keeps the village alive. We argue about the order.`,
+        others: `The Crown has no ward at all and calls it freedom. The Syndicate hires hedge-mages and does not ask. The Banner keep no records, which is how I know what they are hiding.`,
+        doubt: `I have never been wrong in the way that matters, because a name goes on the list only when someone is dangerous. But a list that is never wrong cannot be tested. I would like one name to come off it. I cannot think whose.` },
+      'Archon Ilvane': {
+        past: `Archon for some years. Before that a warden, and before that a novice who could not stop asking where the ward stones came from. I stopped asking. I find the weather easier.`,
+        belief: `Stewardship. If dangerous knowledge must be held, better that it is held by those who understand it. I do not think it is right. I think it is the least wrong.`,
+        others: `The Crown is a fire that thinks it is a hearth. The Syndicate keep ledgers the way we keep wards. The Banner remind me what the Ward is for. I would rather they did not.`,
+        doubt: `There will be rain by evening. There always is, when something needs burying. The Ward is kept. I say it so that it is said. I have not said what it costs.` },
+      'Kit Ashby': {
+        past: `I deserted the Crown's levy last spring. They put me on a road I did not know to guard a place I would never see. I walked. Rook found me. Rook feeds people.`,
+        belief: `That no one gets left. It is the Banner's rule. I used to think it was a slogan. I have started to think it is a promise someone will hold me to.`,
+        others: `The Crown has me down as a deserter, which I am. The Syndicate look at us like we owe them. The Synod mostly do not look. I liked it better that way.`,
+        doubt: `My mother is at Hobb's Reach. I have not written. If I write, someone can find her. If I do not, she thinks I am dead. I have not decided which is kinder.` },
+      'Osla Rushe': {
+        past: `Seventeen winters keeping stores for people who move. You learn what is worth carrying. Boots first, then bread, then each other.`,
+        belief: `That sharing is not generosity, it is arithmetic. You have, you give, and next time you might need. Rook says the same with prettier words.`,
+        others: `The Crown's kit comes with a number on it. The Syndicate's comes with a price. Ours comes with a face: whoever had it last. I like that better.`,
+        doubt: `Greaves wants the riders fed first. Rook wants the villages. I have one bag of flour and two orders. Whoever is hungrier by morning, I suppose.` },
+      'Sergeant Rook': {
+        past: `Mags Rook. I counted spears at Marrow Ford, before and after. The after was shorter. I have counted everything since.`,
+        belief: `No one left in the field. That is the Banner. We were left once. We do not leave anyone. Not a rider, not a village.`,
+        others: `The Crown owes us and will not say so. The Syndicate lend to anyone who will listen. The Synod list us without meeting us. The Hearthwatch feed our wounded and ask nothing, and I have never found a way to repay it.`,
+        doubt: `Greaves says feeding villages is how we lose. He may be right. Some winters I count the sacks and the riders and the villages, and the sums do not close. I count anyway.` },
+      'Captain Corvin Greaves': {
+        past: `I led a company before the Banner and I will lead one after it. Rook counts the dead. I try to give him fewer to count.`,
+        belief: `Peace feeds farmers. War feeds riders. If the Banner does not feed its riders first, there is no Banner left to feed the farmers. It is not complicated.`,
+        others: `The Crown wants us gone or grateful. The Syndicate wants us in debt. The Synod wants us listed. The Hearthwatch want us at peace, which is a luxury.`,
+        doubt: `Some bands have started taking from the villages they guard. I know which. I have not stopped them, because the alternative is to watch them starve. Rook knows too. We have not spoken of it.` },
+      'Old Standard': {
+        past: `I have been the storyteller since before the Banner had a name. I tell the story and they borrow it. I think I have forgotten what is in the middle.`,
+        belief: `That the Banner is what is left of an old king's people, and that the story of it is true enough to march on. The officers know it is harder than that. I let them.`,
+        others: `The Crown is the story's villain, and I am sorry for it, because they are all men too. The Syndicate is a long chapter. The Synod does not read stories. The Hearthwatch are the part where the hero sleeps.`,
+        doubt: `A story that holds a camp together is a kind of lie. Not wholly. Mostly. If I tell it wrong, riders go hungry. If I tell it right, someone asks for the end.` },
+      'Ebba Hallam': {
+        past: `I came for bread and stayed for the lamp. I trim it every night. That is my whole history, and I would tell it again.`,
+        belief: `That the lamp stays lit. That is the rule. The rest is detail, and the detail is Teodor's, not mine.`,
+        others: `The Crown's soldiers come to eat and say little. The Banner come to heal. The Synod come to count. The Syndicate come to bargain, and leave a coin in the bowl.`,
+        doubt: `Some nights I wonder who the lamp is lit for. Then someone knocks, and I stop wondering.` },
+      'Brother Anselm Tuck': {
+        past: `I was a quartermaster for a lord, once. I am a steward now. It is the same job with fewer tallies and a kinder master. I miss the tallies.`,
+        belief: `We give blankets, not arms. People can fight on their own time. A blanket never started a war.`,
+        others: `Every side takes our blankets and gives nothing back. That is fine. The only real thief is the cold.`,
+        doubt: `Merrit says the Watch cannot stay out of it. I mend blankets and think: if we choose, whose will go unmended?` },
+      'Brother Teodor': {
+        past: `A soldier, once. I put the sword down, and Hearthstone Priory took me in. I open the door myself now. It is what my hands know.`,
+        belief: `Open doors. No sides. People come here to be safe, not to be right. If we ask whose side they are on, we are a garrison.`,
+        others: `The Crown, the Syndicate, the Synod, the Banner. They have all slept here. I never learned which is which, on purpose.`,
+        doubt: `Merrit says there is no outside. She may be right. If she is, my kindness is a choice in disguise. I am an old soldier. I know what it looks like when a position is held only because nobody has attacked it yet.` },
+      'Sister Merrit Thale': {
+        past: `I came from a chantry that stopped sending word. I decided not to stop asking why. Teodor tolerates that. Agathe tolerates nothing, which helps.`,
+        belief: `Pick a side before one picks us. The neutral are fed to whoever is hungrier. I would rather choose with open eyes than be chosen.`,
+        others: `The Crown would take our land and call it protection. The Synod would list our guests. The Syndicate would buy our silence. The Banner would simply ask, which I find the most honest.`,
+        doubt: `I wonder if I want a side because it is right, or because standing in the middle is tiring. I do not say that to Teodor. He would understand it too well.` },
+      'Mother Agathe': {
+        past: `I have buried more people than the plague. I do not speak of the graves. Sit. Do not speak until I finish.`,
+        belief: `The graves are shut. Sanctuary is safe as long as nobody knows what it hides. Anything else is a story told to the frightened.`,
+        others: `All of them come, and all of them lie. I do not mind. A lie told at a door is a person asking to be let in.`,
+        doubt: `Teodor believes in open doors. Merrit believes in sides. I believe someone has to keep the shut door shut, and that it will be me. Tell neither.` }
+    };
+    const TOPICS = [{ id: 'past', label: 'Ask who they are', kind: 'figure', need: 0, tag: 'on who they are' }, { id: 'belief', label: 'Ask what they believe', kind: 'ideal', need: 0, tag: 'on what they hold to' },
+      { id: 'others', label: 'Ask what they think of the other powers', kind: 'view', need: 3, tag: 'on the other powers' }, { id: 'doubt', label: 'Ask what troubles them', kind: 'weakness', need: 5, tag: 'on what troubles them' }];
+    const slug = n => n.toLowerCase().replace(/[^a-z]+/g, '_').replace(/^_|_$/g, '');
+    const loreId = (name, t) => 'hall_' + slug(name) + '_' + t;
+    Object.keys(P).forEach(f => ['common', 'stores', 'mentor', 'table', 'inner'].forEach(r => { const q = P[f][r]; [q].concat(q && q.swap ? [q.swap] : []).forEach(x => { if (!x || !TALK[x.name]) return;
+      TOPICS.forEach(t => { C.LORE[loreId(x.name, t.id)] = { id: loreId(x.name, t.id), faction: f, kind: t.kind, depth: 0, text: x.name + ', ' + t.tag + ': "' + TALK[x.name][t.id] + '"' }; }); }); }));
+
     // ---- helpers ----
     const HUM = ['crown', 'syndicate', 'synod', 'broken_banner', 'hearthwatch', 'realm'];
-    const life = st => { const w = st.world; if (!w.life || typeof w.life !== 'object') w.life = {}; const L = w.life; ['said', 'rooms'].forEach(k => { if (!L[k] || typeof L[k] !== 'object') L[k] = {}; }); return L; };
+    const life = st => { const w = st.world; if (!w.life || typeof w.life !== 'object') w.life = {}; const L = w.life; ['said', 'rooms', 'know'].forEach(k => { if (!L[k] || typeof L[k] !== 'object') L[k] = {}; }); return L; };
     const day = st => Math.max(1, st.world.day | 0);
     const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); };
     const keyOf = (st, o) => o === 'realm' ? ((C.union(st) || {}).flavour || 'crown') : o;
@@ -226,6 +366,8 @@
       L.last = { id, day: d, text, kind }; return text ? L.last : null;
     };
 
+    const know = (st, name) => { const L = life(st); if (!L.know[name] || typeof L.know[name] !== 'object') L.know[name] = {}; const k = L.know[name]; if (!k.topics || typeof k.topics !== 'object') k.topics = {}; if (!Array.isArray(k.days)) k.days = []; return k; };
+    const trust = k => Object.keys(k.topics).length + Math.min(3, k.days.length), trustWord = n => n >= 5 ? 'open' : n >= 3 ? 'easy' : 'reserved';
     // ---- the hall ----
     const ROOMS = [{ id: 'common', name: 'The common room', rank: 1 }, { id: 'stores', name: 'The stores', rank: 1 }, { id: 'mentor', name: 'The mentor\'s room', rank: 2 },
       { id: 'table', name: 'The war table', rank: 3 }, { id: 'inner', name: 'The inner room', rank: 4 }];
@@ -250,13 +392,27 @@
     C.lifeTalk = function (st, id, room) {
       const rooms = C.lifeHall(st, id), rm = rooms && rooms.find(r => r.id === room); if (!rm || !rm.open) return null;
       const o = C.ownerOf(st, id), rank = standing(st, o), p = person(st, o, room, rank), L = life(st), d = day(st), k = id + '|' + room, pk = keyOf(st, o);
-      if (L.rooms[k] && L.rooms[k].day === d) return Object.assign({ name: p.name, desc: p.desc }, L.rooms[k]);
+      if (!rm.away) { const kn = know(st, p.name); if (!kn.days.includes(d)) kn.days.push(d); }
+      if (L.rooms[k] && L.rooms[k].day === d) return Object.assign({ name: p.name, desc: p.desc, trust: trustWord(trust(know(st, p.name))) }, L.rooms[k]);
       let text, mood;
       if (rm.away) { text = p.name + ' ' + AWAY[room]; mood = 'away'; }
       else if (p.loss && lost(st, o === 'realm' ? 'realm' : o)) { text = take(st, 'hall|' + pk + '|' + room + '|' + p.name + '|loss', p.loss); mood = 'loss'; }
       else if (p.war && atWar(st, o)) { text = take(st, 'hall|' + pk + '|' + room + '|' + p.name + '|war', p.war); mood = 'war'; }
       else { text = take(st, 'hall|' + pk + '|' + room + '|' + p.name, p.base); mood = 'base'; }
-      L.rooms[k] = { day: d, text, mood }; return { name: p.name, desc: p.desc, text, mood };
+      L.rooms[k] = { day: d, text, mood }; return { name: p.name, desc: p.desc, text, mood, trust: trustWord(trust(know(st, p.name))) };
+    };
+
+    // Topics: past and belief are always open; what they think of the others needs a little trust, what troubles them more (a second visit on another day).
+    C.lifeTopics = function (st, id, room) {
+      const t = C.lifeHall(st, id), rm = t && t.find(r => r.id === room); if (!rm || !rm.open || rm.away) return [];
+      const o = C.ownerOf(st, id), p = person(st, o, room, standing(st, o)); if (!p || !TALK[p.name]) return []; const k = know(st, p.name), tr = trust(k);
+      return TOPICS.map(x => ({ id: x.id, label: x.label, done: !!k.topics[x.id], open: tr >= x.need, need: tr >= x.need ? null : x.id === 'others' ? 'They do not know you well enough yet' : 'They will say more when they know you better. Come back another day' }));
+    };
+    C.lifeAsk = function (st, id, room, topic) {
+      const tp = C.lifeTopics(st, id, room).find(x => x.id === topic); if (!tp || !tp.open) return null;
+      const o = C.ownerOf(st, id), p = person(st, o, room, standing(st, o)), k = know(st, p.name), T = TOPICS.find(x => x.id === topic), first = !k.topics[topic];
+      k.topics[topic] = day(st); const lr = C.learn(st, loreId(p.name, topic), 'Told by ' + p.name + ' in the hall');
+      return { name: p.name, label: T.label, text: TALK[p.name][topic], learned: !!(lr && lr.ok), first, trust: trustWord(trust(k)) };
     };
 
     // ---- save repair: keep the state's shape ----
@@ -265,7 +421,7 @@
         if (!L || typeof L !== 'object' || Array.isArray(L)) st.world.life = {}; life(st);
         if (st.world.life.last && typeof st.world.life.last !== 'object') delete st.world.life.last; return r; }; }
 
-    C.LIFE = { P, G, COLD, ROOMS, cls };
+    C.LIFE = { P, G, COLD, ROOMS, cls, TALK, TOPICS };
     C.validateLife = function () {
       const p = [], names = new Set(), bad = /\b(Moot|light|gray|grey|dark)\b/i, str = (t, w) => { if (typeof t !== 'string' || !t.trim()) p.push(w + ': empty line'); else if (bad.test(t.replace(/lightly|lighter|candle/gi, ''))) p.push(w + ': reserved word'); };
       Object.keys(P).forEach(f => { ROOMS.forEach(r => { const q = P[f][r.id]; if (!q) { p.push(f + ' has no ' + r.id); return; }
@@ -277,6 +433,8 @@
         if (n < 16) p.push(f + ': too few greetings (' + n + ')'); if (!COLD[f] || COLD[f].length < 2) p.push('no cold lines for ' + f); (COLD[f] || []).forEach(t => str(t, 'cold ' + f)); });
       ['hall', 'town'].forEach(c => { if (!G.realm[c] || G.realm[c].length < 2) p.push('realm ' + c); }); ['village', 'camp', 'promoted'].forEach(k => { if (!G.realm[k] || !G.realm[k].length) p.push('realm ' + k); });
       ['wary', 'kindly', 'trusted'].forEach(t => { const g = G.hearthwatch[t]; if (!g || !g.hall || !g.other) p.push('hearthwatch ' + t); });
+      names.forEach(n => { if (!TALK[n]) p.push(n + ': no dialogue'); else TOPICS.forEach(t => { str(TALK[n][t.id], n + ' ' + t.id); if (!C.LORE[loreId(n, t.id)]) p.push(n + ' ' + t.id + ': no lore entry'); }); });
+      Object.keys(TALK).forEach(n => { if (!names.has(n)) p.push('dialogue for nobody: ' + n); });
       Object.keys(G).forEach(f => JSON.stringify(G[f]).split('"').forEach(t => { if (t.length > 20) str(t, 'greeting ' + f); }));
       return p;
     };

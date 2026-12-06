@@ -60,6 +60,29 @@ ok('five factions have all five rooms', ['crown', 'syndicate', 'synod', 'broken_
   st.factions.goodwill = 100; const h2 = C.lifeHall(st, 'hearthstone_priory'); ok('a trusted friend gets the war table and the inner room', h2.every(r => r.open), JSON.stringify(h2 && h2.map(r => r.open)));
   ok('the Priory\'s people are its own', h2[2].who === 'Brother Teodor' && h2[3].who === 'Sister Merrit Thale' && h2[4].who === 'Mother Agathe', JSON.stringify(h2.map(r => r.who))); }
 
+// ---- dialogue topics ----
+ok('26 people have four topics each, and each topic is a lore entry', Object.keys(L.TALK).length === 26 && Object.values(L.TALK).every(t => ['past', 'belief', 'others', 'doubt'].every(k => t[k] && t[k].length > 60)));
+{ const st = fresh(); swear(st, 'crown', 2); at(st, 'crown_keep'); C.lifeTalk(st, 'crown_keep', 'mentor');
+  let tp = C.lifeTopics(st, 'crown_keep', 'mentor'); ok('past and belief are open at once; the others are not', tp.length === 4 && tp[0].open && tp[1].open && !tp[2].open && !tp[3].open, JSON.stringify(tp.map(x => x.open)));
+  ok('a locked topic cannot be asked', C.lifeAsk(st, 'crown_keep', 'mentor', 'others') === null);
+  const a = C.lifeAsk(st, 'crown_keep', 'mentor', 'belief'); ok('asking gives the person\'s words and saves them', a && a.name === 'Captain Harte' && a.text === L.TALK['Captain Harte'].belief && a.learned && a.first, JSON.stringify(a));
+  ok('they go into the faction\'s dossier', C.dossier(st, 'crown').some(e => e.kind === 'ideal' && /Captain Harte/.test(e.text) && e.src === 'Told by Captain Harte in the hall'));
+  const b = C.lifeAsk(st, 'crown_keep', 'mentor', 'belief'); ok('asking again does not save twice', b && !b.learned && !b.first);
+  C.lifeAsk(st, 'crown_keep', 'mentor', 'past'); tp = C.lifeTopics(st, 'crown_keep', 'mentor'); ok('knowing them opens what they think of the others', tp[2].open && !tp[3].open, JSON.stringify(tp.map(x => x.open)));
+  const o = C.lifeAsk(st, 'crown_keep', 'mentor', 'others'); ok('...and its words come from them', o && o.text === L.TALK['Captain Harte'].others && o.trust === 'easy', JSON.stringify(o));
+  ok('what troubles them needs another day', !C.lifeTopics(st, 'crown_keep', 'mentor')[3].open);
+  st.world.day += 1; while (C.lifeHall(st, 'crown_keep')[2].away) st.world.day++; C.lifeTalk(st, 'crown_keep', 'mentor'); const t4 = C.lifeTopics(st, 'crown_keep', 'mentor');
+  ok('a second visit opens it', t4[3].open, JSON.stringify(t4.map(x => x.open))); const d = C.lifeAsk(st, 'crown_keep', 'mentor', 'doubt');
+  ok('and they speak openly', d && d.trust === 'open' && d.learned); ok('four kinds in the dossier', new Set(C.dossier(st, 'crown').filter(e => /Captain Harte/.test(e.text)).map(e => e.kind)).size === 4);
+  ok('trust is kept per person', C.lifeTalk(st, 'crown_keep', 'common').trust === 'reserved'); }
+{ const st = fresh(); swear(st, 'crown', 2); at(st, 'crown_keep'); let n = 0; for (let d = 1; d < 80 && !n; d++) { st.world.day = d; if (C.lifeHall(st, 'crown_keep')[2].away) n = d; }
+  st.world.day = n; ok('an away person has no topics', C.lifeTopics(st, 'crown_keep', 'mentor').length === 0); }
+{ const st = fresh(); st.factions.goodwill = 100; at(st, 'hearthstone_priory'); C.lifeTalk(st, 'hearthstone_priory', 'common'); const a = C.lifeAsk(st, 'hearthstone_priory', 'common', 'past');
+  ok('the Hearthwatch\'s people talk too, into its dossier', a && C.dossier(st, 'hearthwatch').some(e => /Ebba Hallam/.test(e.text))); }
+{ const st = fresh(); swear(st, 'syndicate', 4); at(st, 'river_cities'); C.lifeTalk(st, 'river_cities', 'mentor'); const a = C.lifeAsk(st, 'river_cities', 'mentor', 'past'); ok('Dov Quill speaks for himself at rank 4', a && a.name === 'Dov Quill' && a.text === L.TALK['Dov Quill'].past); }
+{ const st = fresh(); swear(st, 'crown', 2); at(st, 'crown_keep'); C.lifeTalk(st, 'crown_keep', 'mentor'); C.lifeAsk(st, 'crown_keep', 'mentor', 'past'); const copy = JSON.parse(JSON.stringify(st));
+  ok('what they know of you saves', copy.world.life.know['Captain Harte'].topics.past > 0); copy.world.life.know = 'junk'; const r = S.repair(copy); ok('a broken knowledge record is repaired', r && typeof r.state.world.life.know === 'object' && !Array.isArray(r.state.world.life.know)); }
+
 // ---- saves ----
 { const st = fresh(); swear(st, 'crown', 2); at(st, 'crown_keep'); C.lifeGreeting(st, 'crown_keep'); C.lifeTalk(st, 'crown_keep', 'common'); const copy = JSON.parse(JSON.stringify(st));
   ok('the life state saves and reloads', copy.world.life && copy.world.life.said && copy.world.life.rooms, JSON.stringify(Object.keys(copy.world.life || {})));
