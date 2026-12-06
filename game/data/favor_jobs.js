@@ -5,26 +5,40 @@
    - foes: a class id and a name; `n` repeats the entry. The first foe is the leader / the prey.
    - dx: levels above the party's average for this job (default 0).
    build(job, level) returns the Battle.start spec, minus the party (the shell adds it) and with the foes as { primary, name, level }.
-   pick(faction, rand, lastId) draws a job at random, never the one just done unless it is the only one. */
+   pick(faction, rand, lastId, flavour) draws a job at random, never the one just done unless it is the only one. */
 (function () {
   const J = window.GAME_FAVOR_JOBS = window.GAME_FAVOR_JOBS || { jobs: {} };
   if (J.add) return;
   J.add = function (f, list) { J.jobs[f] = (J.jobs[f] || []).concat(list); };
   J.list = f => (J.jobs[f] || []).slice();
   J.get = (f, id) => (J.jobs[f] || []).find(j => j.id === id) || null;
-  J.pick = function (f, rand, lastId) {
-    const all = J.jobs[f] || []; if (!all.length) return null;
+  // The realm takes the colour of whoever owns it (the union flavour): its name, ruler and patron phrase fill {R}, {ruler} and {pat} in a job's words.
+  J.flavours = {
+    crown: { R: 'Restored Throne', ruler: 'the Steward', pat: 'the Throne\'s law' },
+    syndicate: { R: 'Ledger Concord', ruler: 'the Partners of the Concord', pat: 'the Concord\'s ledgers' },
+    synod: { R: 'Ascendancy', ruler: 'the Archon', pat: 'the Ward' },
+    broken_banner: { R: 'Free Banner Realm', ruler: 'Captain Old Standard', pat: 'the old Banner' },
+    hearthwatch: { R: 'Hearth Commonwealth', ruler: 'Queen Corisande', pat: 'the open door' } };
+  // Places a job may be set in (campaign regions). A job with `areas` is sent there; the human lands are the first four.
+  J.HUMAN_AREAS = ['crownlands', 'free_marches', 'river_cities', 'voldun'];
+  J.AREAS = J.HUMAN_AREAS.concat(['dwarven_holds', 'elven_realms', 'iceflow', 'orc_lands', 'goblin_fens']);
+  J.pick = function (f, rand, lastId, flavour) {
+    const all = (J.jobs[f] || []).filter(j => !j.flavours || !flavour || j.flavours.indexOf(flavour) >= 0); if (!all.length) return null;
     const pool = all.length > 1 ? all.filter(j => j.id !== lastId) : all;
     return pool[Math.min(pool.length - 1, Math.floor((rand || Math.random)() * pool.length))];
   };
   const clone = o => o == null ? o : JSON.parse(JSON.stringify(o));
-  J.build = function (job, level) {
+  J.build = function (job, level, flavour) {
     const lv = Math.max(1, Math.round(level || 1) + (job.dx || 0)), foes = [];
     (job.foes || []).forEach(e => { for (let i = 0; i < (e.n || 1); i++) foes.push({ primary: e.primary, name: e.name, level: lv }); });
     const spec = { map: job.map, enemyBuilds: foes, objective: clone(job.objective) || null, extras: clone(job.extras) || null, text: job.text, win: job.win, lose: job.lose, name: job.name, id: job.id };
+    if (job.partyLimit) spec.partyLimit = job.partyLimit;
+    if (job.areas) spec.areas = job.areas.slice();
     if (job.positions) spec.positions = clone(job.positions);
     if (job.swapSides) spec.swapSides = true;
     if (job.firstStrike) spec.firstStrike = job.firstStrike;
+    const fv = J.flavours[flavour || 'crown'];
+    if (fv && /\{(R|ruler|pat)\}/.test(JSON.stringify(spec))) return JSON.parse(JSON.stringify(spec).replace(/\{(R|ruler|pat)\}/g, (m, k) => fv[k]));
     return spec;
   };
   const OBJ_TYPES = ['leader', 'survive', 'hold', 'reach', 'escort', 'destroy', 'work', 'deliver', 'alive', 'edge', 'hold2', 'evacuate'];
@@ -43,6 +57,9 @@
         const tile = (t, what) => { if (!Array.isArray(t) || t[0] < 0 || t[1] < 0 || t[0] >= Ww || t[1] >= Hh) bad(what + ' off the board ' + JSON.stringify(t)); else if (block.has(t[0] + ',' + t[1])) bad(what + ' on rock ' + t.join()); };
         const X = j.extras || {}, o = j.objective;
         if (!(j.foes || []).length) bad('needs foes');
+        (j.areas || []).forEach(a => { if (J.AREAS.indexOf(a) < 0) bad('unknown area ' + a); });
+        (j.flavours || []).forEach(a => { if (!J.flavours[a]) bad('unknown flavour ' + a); });
+        Object.keys(J.flavours).forEach(fl => { const left = JSON.stringify(J.build(j, 1, fl)).match(/\{\w+\}/g); if (left) bad('unfilled ' + left[0] + ' for ' + fl); });
         if (o && OBJ_TYPES.indexOf(o.type) < 0) bad('unknown objective ' + o.type);
         if (o && o.tiles) o.tiles.forEach(t => tile(t, 'objective tile'));
         if (o && o.zones) o.zones.forEach(z => (z.tiles || []).forEach(t => tile(t, 'zone tile')));
