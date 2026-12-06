@@ -78,7 +78,7 @@ window.GAME_DATA.classes = {
   },
   sentinel: {
     name: 'Sentinel', command: 'Aegis', g: 'Se', role: 'tank', tier: 2, requires: ['squire', 'acolyte'],
-    hp: 45, pa: 10, ma: 8, spd: 8, mv: 3, jump: 1, guard: 1,
+    hp: 49, pa: 10, ma: 8, spd: 8, mv: 3, jump: 1, guard: 1,
     ab: ['rebuke', 'aegis', 'spellward', 'retribution_ward', 'spellstrike', 'sanctuary', 'judgment', 'ward_burst'],
     arch: 'hybrid',
     equip: { weapons: ['sword', 'mace', 'wand'], offhand: ['shield', 'relic'], armor: ['heavy', 'medium'] },
@@ -239,7 +239,7 @@ window.GAME_DATA.classes = {
   // ---- TIER 3: HYBRID MASTER CLASSES (batch 1) ----
   shadowknight: {
     name: 'Shadowknight', command: 'Dread', g: 'Dk', role: 'tank', tier: 3, requires: ['warrior', 'necro'],
-    hp: 51, pa: 12, ma: 8, spd: 8, mv: 4, jump: 1, guard: 1,
+    hp: 47, pa: 12, ma: 8, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['dark_grip', 'call_wraith', 'clinging_dark', 'dread_gaze', 'soul_leech', 'harm_touch', 'dread_aura', 'dragging_dark'],
     arch: 'hybrid',
     equip: { weapons: ['sword', 'greatsword', 'mace', 'maul', 'polearm', 'axe'], offhand: ['shield', 'book'], armor: ['heavy', 'medium'] },
@@ -279,7 +279,7 @@ window.GAME_DATA.classes = {
   },
   songweaver: {
     name: 'Songweaver', command: 'Symphony', g: 'So', role: 'support', tier: 3, requires: ['bard', 'enchanter'],
-    hp: 39, pa: 4, ma: 13, spd: 11, mv: 4, jump: 1, guard: 1,
+    hp: 34, pa: 4, ma: 13, spd: 11, mv: 4, jump: 1, guard: 1,
     ab: ['motif', 'anthem_valor', 'lifesong', 'warding_hymn', 'tempo_reel', 'thunderous_chorus', 'discordant_dirge', 'siren_song'],
     arch: 'hybrid',
     equip: { weapons: ['instrument', 'wand', 'dagger', 'sword'], offhand: [], armor: ['light', 'medium'] },
