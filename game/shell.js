@@ -869,6 +869,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       c.kind === 'dilemma' ? [btn('Back ' + c.d.m.who + ': ' + c.d.m.label, () => dilemmaPick(id, c.d, 'm'), 'full'), btn('Back ' + c.d.o.who + ': ' + c.d.o.label, () => dilemmaPick(id, c.d, 'o'), 'full')]
       : c.kind === 'summons' ? btn(c.action, () => { const r = C.summonsAnswer(ST); if (!r.ok) { toast(r.reason, true); return; } autosave(); render(); sheet(r.name, () => [h('div', { class: 'card' }, npcHead(r.name), h('div', { style: 'margin-top:6px;font-style:italic', text: r.text }), h('div', { class: 'good', style: 'margin-top:6px', text: 'They think the better of you for coming.' })), btn('Back', () => nodeSheet(id), 'full')]); }, 'full pri')
       : c.kind === 'favor' ? btn(c.action, () => { const r = C.favorAccept(ST); if (!r.ok) { toast(r.reason, true); return; } toast('You agree to go to ' + r.place); autosave(); render(); nodeSheet(id); }, 'full')
+      : c.kind === 'fight' ? btn(c.action, () => { const r = C.favorFightStart(ST); if (!r.ok) { toast(r.reason, true); return; } briefing('favor_fight'); }, 'full pri')
       : c.kind === 'owed' && c.action ? btn(c.action, () => favorSheet(id), 'full')
       : c.kind === 'cool' ? btn('Take it on the chin', () => { C.asksClearCool(ST); autosave(); nodeSheet(id); }, 'full') : null)); });
     if (SS() && SS().mootHere) { const mh = SS().mootHere(ST); if (mh) out.push(mh); }   // the Moot is met in person: its cards lead the sheet
@@ -1241,7 +1242,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       const party = homeUnits(), out = [];
       out.push(h('div', { class: 'dim', text: 'Recommended level ' + (e.rec || 1) + ' · your company: ' + party.map(u => u.name + ' (Lv ' + u.level + ')').join(', ') }));
       const start = (optId) => {
-        const info = C.encounterBuilds(encId, optId), lim = C.partyLimit(ST, info.map), fielded = Math.min(party.length, lim);
+        const info = C.encounterBuilds(encId, optId), lim = info.partyLimit ? Math.min(info.partyLimit, C.partyLimit(ST, info.map)) : C.partyLimit(ST, info.map), fielded = Math.min(party.length, lim);
         return h('div', { class: 'card' },
           h('div', { class: 'gold', text: 'Objective: ' + C.objectiveText(info.objective, info.builds) }),
           info.standing ? h('div', { class: 'dim', text: Object.entries(info.standing).map(([f, n]) => fname(f) + ' ' + (n > 0 ? '+' : '') + n).join(' · ') }) : null,
@@ -1266,12 +1267,12 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     return true;
   }
   function runBattle(encId, optId) {
-    const info = C.encounterBuilds(encId, optId), lim = C.partyLimit(ST, info.map), all = homeUnits().map(u => S.toBuild(u)), builds = all.slice(0, lim);
+    const info = C.encounterBuilds(encId, optId), lim = info.partyLimit ? Math.min(info.partyLimit, C.partyLimit(ST, info.map)) : C.partyLimit(ST, info.map), all = homeUnits().map(u => S.toBuild(u)), builds = all.slice(0, lim);
     // everyone at home is on the deployment screen (the first lim start deployed); whoever is deployed is recorded as the party, so XP and JP follow them
     const bench = all.slice(lim); sheetFn = null; refreshSheet();
     window.__campaignBattle = true; showShell(false); document.body.classList.add('campaign');
     addRetreat();
-    window.Battle.start({ map: info.map, hazards: info.hazards, swapSides: info.swap, objective: info.objective, hideOverlay: true, placement: true, playerBuilds: builds, benchBuilds: bench, limit: lim, onDeploy: ids => { if (ids.length && ids.join() !== ST.party.join()) S.setParty(ST, ids); }, enemyBuilds: info.builds, onEnd: res => { window.__campaignBattle = false; removeRetreat(); afterBattle(encId, optId, res); } });
+    window.Battle.start({ map: info.map, hazards: info.hazards, swapSides: info.swap, objective: info.objective, extras: info.extras || undefined, positions: info.positions || undefined, firstStrike: info.firstStrike || undefined, hideOverlay: true, placement: true, playerBuilds: builds, benchBuilds: bench, limit: lim, onDeploy: ids => { if (ids.length && ids.join() !== ST.party.join()) S.setParty(ST, ids); }, enemyBuilds: info.builds, onEnd: res => { window.__campaignBattle = false; removeRetreat(); afterBattle(encId, optId, res); } });
   }
   function addRetreat() { const top = document.querySelector('#top span'); if (!top || document.getElementById('sh-retreat')) return; const b = h('button', { id: 'sh-retreat', class: 'a sm', text: 'Retreat', onclick: e => { const b = e.currentTarget; if (b.dataset.arm) { window.Battle.abort(); return; } b.dataset.arm = '1'; b.textContent = 'Tap again to retreat (counts as a defeat)'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = 'Retreat'; } }, 3000); } }); top.appendChild(b); }
   function removeRetreat() { const b = document.getElementById('sh-retreat'); if (b) b.remove(); }

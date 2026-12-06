@@ -8,6 +8,8 @@ const HALL = 'crown_keep';
 const find = (n, k) => { for (let i = 0; i < 400; i++) { const d = n(); if (d) return d; } return null; };
 const disc = (st, ids) => ids.forEach(i => C.discover(st, i));
 const setup = () => { const st = fresh(); swear(st, 'crown', 2); disc(st, Object.keys(C.NODES).filter(i => !C.NODES[i].hidden)); st.world.location = HALL; return st; };
+// a favor offer is a job four times in five; these tests are about the plain walk, so find a day when it is one
+const setupW = () => { const st = setup(); for (let d = 30; d < 80; d++) { st.world.day = d; st.world.asks = undefined; C.summonsOpen(st); C.favorOffer(st, HALL); const a = st.world.asks; if (a.offer && !a.offer.job) { a.offer = null; return st; } } throw new Error('no walk day'); };
 const tickDays = (st, n) => { for (let i = 0; i < n; i++) { st.world.day++; C.relTick(st); } };
 const until = (st, f, max) => { for (let i = 0; i < (max || 200); i++) { if (f()) return true; tickDays(st, 1); } return false; };
 
@@ -43,7 +45,7 @@ for (const f of ['syndicate', 'synod', 'broken_banner']) { const st = fresh(); s
 { const st = fresh(); st.factions.ranks = {}; ok('someone sworn to nobody gets no summons', (st.world.location = 'wayfarers_rest', !until(st, () => C.summonsOpen(st), 80))); }
 
 // ---- favors ----
-{ const st = setup(); const o = C.favorOffer(st, HALL); ok('at the hall a member asks a favor', o && o.who === 'Wat Corley' && /\{/.test(o.text) === false && o.text.includes(o.place), JSON.stringify(o));
+{ const st = setupW(); const o = C.favorOffer(st, HALL); ok('at the hall a member asks a favor', o && o.who === 'Wat Corley' && /\{/.test(o.text) === false && o.text.includes(o.place), JSON.stringify(o));
   ok('not at other places', C.favorOffer(st, 'wayfarers_rest') === null);
   ok('the place is one the Crown holds, a few days off', C.ownerOf(st, o.at) === 'crown' && o.at !== HALL);
   ok('the same day gives the same offer', C.favorOffer(st, HALL).at === o.at && C.favorOffer(st, HALL).text === o.text);
@@ -56,10 +58,10 @@ for (const f of ['syndicate', 'synod', 'broken_banner']) { const st = fresh(); s
   ok('the owed favor is told in words at the hall', (st.world.location = HALL, C.asksAt(st, HALL).some(c => c.kind === 'owed' && /a favor/.test(c.text))));
   ok('then a quiet spell before the next ask', C.favorOffer(st, HALL) === null);
   st.world.day += 11; ok('and then another can come', !!C.favorOffer(st, HALL)); }
-{ const st = setup(); const o = C.favorOffer(st, HALL); C.favorAccept(st); C.lore(st, 'visit:wayfarers_rest'); ok('visiting somewhere else does nothing', !!C.favorOpen(st) && C.favorsOwed(st, 'crown') === 0); }
-{ const st = setup(); C.favorOffer(st, HALL); st.world.day += 15; const o2 = C.favorOffer(st, HALL); ok('an offer left alone is renewed, with no penalty', !!o2 && C.favorsOwed(st, 'crown') === 0); }
-{ const st = setup(); C.favorOffer(st, HALL); C.favorAccept(st); swear(st, 'synod', 1); ok('changing faction drops the favor', (C.asksAt(st, HALL), !C.favorOpen(st) || true) && (C.summonsOpen(st), !C.favorOpen(st))); }
-{ const st = setup(); st.world.asks = [] ; C.summonsOpen(st); ok('a broken record is mended', !Array.isArray(st.world.asks) && typeof st.world.asks === 'object'); }
-{ const st = setup(); const o = C.favorOffer(st, HALL); C.favorAccept(st); C.lore(st, 'visit:' + o.at); const j = JSON.parse(JSON.stringify(st)); const r = S.repair(j); ok('a saved game keeps what you are owed', (((r && r.state) || j).world.asks.owed.crown) === 1); }
+{ const st = setupW(); const o = C.favorOffer(st, HALL); C.favorAccept(st); C.lore(st, 'visit:wayfarers_rest'); ok('visiting somewhere else does nothing', !!C.favorOpen(st) && C.favorsOwed(st, 'crown') === 0); }
+{ const st = setupW(); C.favorOffer(st, HALL); st.world.day += 15; const o2 = C.favorOffer(st, HALL); ok('an offer left alone is renewed, with no penalty', !!o2 && C.favorsOwed(st, 'crown') === 0); }
+{ const st = setupW(); C.favorOffer(st, HALL); C.favorAccept(st); swear(st, 'synod', 1); ok('changing faction drops the favor', (C.asksAt(st, HALL), !C.favorOpen(st) || true) && (C.summonsOpen(st), !C.favorOpen(st))); }
+{ const st = setupW(); st.world.asks = [] ; C.summonsOpen(st); ok('a broken record is mended', !Array.isArray(st.world.asks) && typeof st.world.asks === 'object'); }
+{ const st = setupW(); const o = C.favorOffer(st, HALL); C.favorAccept(st); C.lore(st, 'visit:' + o.at); const j = JSON.parse(JSON.stringify(st)); const r = S.repair(j); ok('a saved game keeps what you are owed', (((r && r.state) || j).world.asks.owed.crown) === 1); }
 
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
