@@ -90,6 +90,21 @@ ok('208 lore entries for the halls', Object.keys(C.LORE).filter(k => /^hall_/.te
 { const st = fresh(); swear(st, 'crown', 2); at(st, 'crown_keep'); C.lifeTalk(st, 'crown_keep', 'mentor'); C.lifeAsk(st, 'crown_keep', 'mentor', 'past'); const copy = JSON.parse(JSON.stringify(st));
   ok('what they know of you saves', copy.world.life.know['Captain Harte'].topics.past > 0); copy.world.life.know = 'junk'; const r = S.repair(copy); ok('a broken knowledge record is repaired', r && typeof r.state.world.life.know === 'object' && !Array.isArray(r.state.world.life.know)); }
 
+// ---- memory ----
+ok('every person has a memory line for each way you can be remembered', Object.keys(L.TALK).every(n => ['light', 'gray', 'dark'].every(k => L.MEMORY[n] && L.MEMORY[n][k] && L.MEMORY[n][k].length > 30)));
+{ const st = fresh(); swear(st, 'crown', 2); at(st, 'crown_keep'); st.world.day = 5; while (C.lifeHall(st, 'crown_keep')[2].away) st.world.day++;
+  C.deed(st, 'crown', 'light', 1); ok('a few deeds are not enough to be talked about', C.lifeTalk(st, 'crown_keep', 'mentor').memory == null);
+  st.world.day++; while (C.lifeHall(st, 'crown_keep')[2].away) st.world.day++; C.deed(st, 'crown', 'light', 3); const t = C.lifeTalk(st, 'crown_keep', 'mentor');
+  ok('good deeds are heard of, in his words', t.memory === L.MEMORY['Captain Harte'].light, t.memory); ok('the same day gives the same line', C.lifeTalk(st, 'crown_keep', 'mentor').memory === t.memory);
+  st.world.day++; while (C.lifeHall(st, 'crown_keep')[2].away) st.world.day++; ok('and it is not repeated the next day', C.lifeTalk(st, 'crown_keep', 'mentor').memory == null);
+  C.deed(st, 'crown', 'dark', 9); st.world.day++; while (C.lifeHall(st, 'crown_keep')[2].away) st.world.day++; ok('a change in what you have done is noticed', C.lifeTalk(st, 'crown_keep', 'mentor').memory === L.MEMORY['Captain Harte'].dark);
+  st.world.day += 40; while (C.lifeHall(st, 'crown_keep')[2].away) st.world.day++; ok('after a month it can be said again', C.lifeTalk(st, 'crown_keep', 'mentor').memory === L.MEMORY['Captain Harte'].dark);
+  const sy = fresh(); swear(sy, 'crown', 2); at(sy, 'crown_keep'); C.deed(sy, 'syndicate', 'dark', 9); sy.world.day = 5; while (C.lifeHall(sy, 'crown_keep')[2].away) sy.world.day++; ok('only deeds for their own faction count', C.lifeTalk(sy, 'crown_keep', 'mentor').memory == null); }
+{ const st = fresh(); swear(st, 'crown', 2); S.joinRank(st, 'synod', { force: true, leave: true }); const t = town('crown'); at(st, t); const g = C.lifeGreeting(st, t);
+  ok('ground of a faction you left remembers it', g && g.kind === 'left' && L.LEFT.crown.includes(g.text), JSON.stringify(g));
+  const st2 = fresh(); swear(st2, 'crown', 1); S.leaveRank(st2, 'crown'); at(st2, t); const g2 = C.lifeGreeting(st2, t); ok('even when you serve no one now', g2 && g2.kind === 'left', JSON.stringify(g2));
+  swear(st2, 'crown', 1); st2.world.day = 40; const g3 = C.lifeGreeting(st2, t); ok('and a rejoined faction welcomes you again', g3 && g3.kind !== 'left', JSON.stringify(g3)); }
+
 // ---- saves ----
 { const st = fresh(); swear(st, 'crown', 2); at(st, 'crown_keep'); C.lifeGreeting(st, 'crown_keep'); C.lifeTalk(st, 'crown_keep', 'common'); const copy = JSON.parse(JSON.stringify(st));
   ok('the life state saves and reloads', copy.world.life && copy.world.life.said && copy.world.life.rooms, JSON.stringify(Object.keys(copy.world.life || {})));
