@@ -119,6 +119,8 @@
 .sh-sub button{flex:1;min-height:40px;white-space:nowrap}
 .sh-sub button.on{background:var(--gold);color:#241a05}
 #shell select,#shell input[type=text]{width:100%;min-height:44px;background:var(--rock);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:15px}
+#sh-tip{position:absolute;left:10px;right:10px;bottom:calc(64px + env(safe-area-inset-bottom));background:#0b1218;border:1px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:14px;z-index:40;box-shadow:0 4px 18px rgba(0,0,0,.6)}
+#sh-tip.top{bottom:auto;top:calc(env(safe-area-inset-top) + 8px)}#sh-tip p{margin:4px 0 8px}#sh-tip .row{gap:8px}
 #sh-toast{position:absolute;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));background:#0b1218;border:1px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:14px;display:none;z-index:30;text-align:center}
 body.campaign #top .skirm{display:none}
 .sh-map .qm{position:absolute;transform:translate(calc(-50% - var(--ns,1) * 16px),calc(-50% - var(--ns,1) * 16px)) scale(max(var(--ns,1),.8));min-width:22px;height:22px;border-radius:11px;padding:0 5px;font:800 13px/22px system-ui;text-align:center;pointer-events:none;z-index:5;box-shadow:0 0 0 2px #0e1620,0 2px 6px rgba(0,0,0,.6)}
@@ -401,6 +403,17 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function col() { return document.getElementById('sh-col'); }
   function showShell(on) { document.getElementById('shell').classList.toggle('on', on); document.body.classList.toggle('campaign', on || !!window.__campaignBattle); }
 
+  // first-week tips (design/tutorial_first_week.md): one small card at a time, shown on the screen it belongs to
+  let tipCtx = null;
+  function tipDraw() {
+    const old = document.getElementById('sh-tip'); if (old) old.remove();
+    if (view !== 'game' || !C.tipNext) return; const c = col(); if (!c) return;
+    const t = C.tipNext(ST, tipCtx || tab) || (tipCtx ? C.tipNext(ST, tab) : null); if (!t) return;
+    const done = () => { C.tipMark(ST, t.id); tipCtx = null; autosave(); const e = document.getElementById('sh-tip'); if (e) e.remove(); if (tab === 'menu' && !sheetFn) render(); else setTimeout(tipDraw, 0); };
+    c.appendChild(h('div', { id: 'sh-tip', class: sheetFn ? 'top' : '' }, h('b', { text: t.title }), h('p', { text: t.text }),
+      h('div', { class: 'row' }, btn('Got it', done, 'sm pri grow'), btn('Skip tips', () => { C.tipSkip(ST); tipCtx = null; autosave(); const e = document.getElementById('sh-tip'); if (e) e.remove(); toast('Tips off. Menu > Help turns them back on.'); }, 'sm'))));
+  }
+  function tipPing(ctx) { if (C.tipNext && C.tipNext(ST, ctx)) { tipCtx = ctx; tipDraw(); } }
   function render() {
     if (SV) setTimeout(drawStatus, 0);
     const c = col(); c.innerHTML = '';
@@ -418,6 +431,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     c.appendChild(h('div', { id: 'sh-sheet', onclick: e => { if (e.target.id === 'sh-sheet') userClose(); } }));
     c.appendChild(h('div', { id: 'sh-toast' }));
     if (sheetFn) refreshSheet();
+    tipDraw();
   }
 
   // ---------- sheets (bottom panels) ----------
@@ -780,7 +794,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
 
   // ---------- node sheet ----------
   function nodeRisk(id) { const d = C.landDanger(id); return d >= 3 ? 'bandits, beasts and worse.' : d === 2 ? 'raiders and beasts.' : 'mostly petty bandits and strays.'; }
-  function nodeSheet(id) { if (choiceScene(id)) return; sheet(C.NODES[id].name, () => nodeBody(id)); }
+  function nodeSheet(id) { if (choiceScene(id)) return; sheet(C.NODES[id].name, () => nodeBody(id)); tipPing('place'); }
   const choicePlayed = {};
   function choiceScene(id) {
     if (id !== ST.world.location) return false; const sv = C.nodeServices(ST, id), cid = sv.choice;
@@ -1053,7 +1067,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   const HOP_MS = 520;   // one leg of a journey on the map (the walk animation's hop)
   let hereFight = false;   // a fight started where you stand (the Something-needs-you sheet): no journey to resume or turn back from afterwards
   let pending = null, trip = null, walkAnim = null, walkTrail = [], roadLog = [], journey = 0;   // roadLog: sights passed on this journey, shown together on arrival
-  function travel(path) { journey++; mapRegion = null; pending = path.slice(); trip = null; walkTrail = [ST.world.location]; walkAnim = null; sheetFn = null; roadLog = []; step(); }
+  function travel(path) { tipPing('road'); journey++; mapRegion = null; pending = path.slice(); trip = null; walkTrail = [ST.world.location]; walkAnim = null; sheetFn = null; roadLog = []; step(); }
   // ---------- major news (data/relations.js queues it): shown as it happens ----------
   const alertsNow = () => (C.alerts ? C.alerts(ST).slice() : []);
   const seen = list => { if (list.length) C.clearAlerts(ST, list); };
@@ -1949,6 +1963,13 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     return out;
   }
   function bestiarySheet() { sheet('Bestiary', () => bestiaryBody(true)); }
+  function helpBlock() {
+    if (!C.tipList || !ST.world.flags.tips_on) return null;
+    const seen = C.tipList(ST), off = !!ST.world.flags.tips_off;
+    return h('div', {}, h('div', { class: 'sh-h', text: 'Help' }),
+      seen.length ? seen.map(t => h('div', { class: 'card' }, h('div', { class: 'row' }, h('b', { class: 'grow', text: t.title }), btn('Read', () => sheet(t.title, () => [h('p', { text: t.text }), btn('Close', closeSheet, 'pri full')]), 'sm')))) : h('div', { class: 'dim', text: 'Tips you see will be kept here.' }),
+      off ? btn('Turn tips back on', () => { C.tipResume(ST); autosave(); toast('Tips are on'); render(); }, 'full') : null);
+  }
   function menuScreen(main) {
     const slots = S.listSlots().filter(s => s.slot !== 'auto');
     main.appendChild(h('div', { class: 'pad' },
@@ -1957,6 +1978,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         btn('Save', () => { const r = S.saveSlot(s.slot, ST); toast(r.ok ? 'Saved to slot ' + s.slot : 'Save failed: ' + (r.error || ''), !r.ok); render(); }, 'sm pri'), btn('Load', () => loadSlot(s.slot), 'sm', s.empty || !!s.error)))),
       h('div', { class: 'sh-h', text: 'Backup' }), btn('Download save file', () => { try { S.download(ST, 'call-of-calamity-save.json'); } catch (e) { toast('Download failed', true); } }, 'full'), h('div', { style: 'height:8px' }), btn('Copy save to clipboard', copySave, 'full'), h('div', { style: 'height:8px' }), btn('Import save file', importFile, 'full'), h('div', { style: 'height:8px' }), btn('Paste a save', pasteSave, 'full'),
       h('div', { class: 'sh-h', text: 'Records' }), btn('Bestiary (' + C.bestiaryList(ST).length + ')', bestiarySheet, 'full'),
+      helpBlock(),
       h('div', { class: 'sh-h', text: 'Game' }), btn('Quit to title', () => { autosave(); view = 'title'; sheetFn = null; render(); }, 'full'),
       h('div', { class: 'dim', style: 'margin-top:14px', text: S.storageOk() ? 'Saves are kept in this browser. Download a file to keep a backup.' : 'Browser storage is blocked here: saves last only until you close this page. Download a file to keep your progress.' })));
   }
