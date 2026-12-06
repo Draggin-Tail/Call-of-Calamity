@@ -28,7 +28,7 @@ ok('the other data checks still pass', C.validate().length === 0);
 { const st = human(); ok('no send-off while the checklist is unfinished', !C.tipFarewell(st));
   st.world.flags.guide_done = 1; const f = C.tipFarewell(st); ok('finishing the crossroads gives the send-off', f && f.points.length >= 3 && /explore|road is yours/i.test(f.title + f.text));
   ok('...once only', !C.tipFarewell(st));
-  const k = human(); k.world.flags.guide_off = 1; k.world.flags.guide_done = 1; ok('skipping the checklist gives no send-off', !C.tipFarewell(k));
+  const k = human(); k.world.flags.guide_off = 1; k.world.flags.guide_done = 1; ok('the guide_off test switch gives no send-off', !C.tipFarewell(k));
   const t = human(); t.world.flags.guide_done = 1; C.tipSkip(t); ok('tips off gives none', !C.tipFarewell(t));
   const d = C.newGame({ race: 'dwarf', name: 'D' }); d.world.flags.guide_done = 1; ok('other races get none', !C.tipFarewell(d)); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
