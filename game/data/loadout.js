@@ -198,8 +198,9 @@
   const isCoef = v => v && typeof v === 'object' && typeof v.x === 'number';
   const hasCoef = v => isCoef(v) || (!!v && typeof v === 'object' && Object.values(v).some(hasCoef));
   const RATES = { dmgPer: 1, healPer: 1, shieldPer: 1, per: 1, max: 1 };   // per-charge and per-verse rates keep a decimal; the total is rounded where it lands
-  const fill = (v, stat, key) => { if (isCoef(v)) return Math.max(1, RATES[key] ? Math.round(v.x * stat * 10) / 10 : Math.round(v.x * stat)); if (!v || typeof v !== 'object') return v;
-    if (Array.isArray(v)) return v.map(x => fill(x, stat)); const o = {}; for (const k in v) o[k] = k === 'parts' || k === 'tags' ? v[k] : fill(v[k], stat, k); return o; };
+  // A share marked stat:'magic' (Poison and Burn ticks) reads Magic whatever the skill's own stat.
+  const fill = (v, stat, key, ma) => { if (isCoef(v)) { const s = v.stat === 'magic' ? ma : stat; return Math.max(1, RATES[key] ? Math.round(v.x * s * 10) / 10 : Math.round(v.x * s)); } if (!v || typeof v !== 'object') return v;
+    if (Array.isArray(v)) return v.map(x => fill(x, stat, undefined, ma)); const o = {}; for (const k in v) o[k] = k === 'parts' || k === 'tags' ? v[k] : fill(v[k], stat, k, ma); return o; };
   const coefAbility = new WeakMap(), resolved = new WeakMap(), source = new WeakMap();
   // What a [n:field] mark is worth for a unit: the skill's parts for p, and the card total (parts plus armor) for a ward's shield.
   const MARK = /\[([\d.]+):([\w.]+)\]/g;
@@ -276,7 +277,7 @@
     if (!has && !sh) return src;
     const pa = Math.max(0, u.pa || 0), ma = Math.max(0, u.ma || 0), stat = L.statOf(src) === 'magic' ? ma : pa, key = pa + '/' + ma + '/' + (u.armor || 0) + '/' + JSON.stringify(u.coefs || (u.mods && u.mods.coefs) || 0) + (sh ? '/' + sh.key : '');
     let m = resolved.get(src); if (!m) resolved.set(src, m = new Map());
-    let r = m.get(key); if (!r) { r = fill(src, stat); if (src.burstMa) r.burst = Math.max(1, Math.round(src.burstMa * ma)); if (sh) shape(u, r, sh); source.set(r, src); m.set(key, r); if (src.descT) r.desc = describe(u, r); }
+    let r = m.get(key); if (!r) { r = fill(src, stat, undefined, ma); if (src.burstMa) r.burst = Math.max(1, Math.round(src.burstMa * ma)); if (sh) shape(u, r, sh); source.set(r, src); m.set(key, r); if (src.descT) r.desc = describe(u, r); }
     return r;
   };
   // Numbers that are not a skill's (gear, passives, statuses) follow the holder's higher stat once it passes a typical level-1 unit's (refStat).
