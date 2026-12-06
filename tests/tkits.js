@@ -177,7 +177,7 @@ r=await run(async()=>{setup(['cleric','warrior'],['warrior','warrior']);const [c
   al.hp=al.max-1;await cast(cl,'mend',al);const g=holyGround.map(q=>[q.x,q.y]);const g1=holyGround.length;
   al.hp=500;turn(al);fieldTurn(al);const regen=al.hp-500;
   return{P0,surge,g,g1,regen}});
-ok('Radiant Surge doubles Triage (+50% at half HP)',r.surge===Math.round(r.P0*1.5),r);
+ok('Radiant Surge doubles Triage (+50% at half HP)',r.surge===Math.round(Math.round(r.P0)*1.5),r);
 ok('a wasted heal sanctifies the hex, which restores an ally there',r.g1===1&&r.g[0][0]===4&&r.regen>0,r);
 r=await run(async()=>{setup(['cleric','warrior'],['warrior','warrior']);const [cl,al,f]=units;P(cl,3,3);P(al,4,4);P(f,5,3);cl.mana=50;
   await cast(cl,'smite',f);const b=cl.bless,ex=f.st.exalted;al.hp=100;P(al,4,3);const h=al.hp;await cast(al,al.attackId,f);const drink=al.hp-h;
