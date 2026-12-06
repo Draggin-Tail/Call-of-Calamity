@@ -12,7 +12,7 @@ await p.evaluate(()=>{window.ai=async()=>{};window.CR=GAME_DATA.combatRules;wind
 });
 const run=(fn,a)=>p.evaluate(fn,a);
 
-const FACS=['crown','synod'];
+const FACS=['crown','synod','syndicate'];
 let r;
 for(const F of FACS){
 r=await run(F=>({n:J.list(F).length,val:J.validate(GAME_DATA).filter(m=>m.startsWith(F+'/')),ids:new Set(J.list(F).map(j=>j.id)).size,kinds:new Set(J.list(F).map(j=>j.kind)).size,shrine:J.list(F).some(j=>j.kind==='shrine')}),F);
@@ -38,7 +38,7 @@ for(const id of ids){
     else if(t==='survive'){foesU().forEach(f=>{f.x=0;f.y=0});units.filter(u=>u.obj).forEach(u=>{u.hp=Math.max(u.hp,1)});step();PT=(OBJ.turns+1)*NP+1;checkEnd()}
     else if(t==='hold2'){foesU().forEach(f=>{f.x=0;f.y=0});const z=OBJ.zs;ps[0].x=z[0].tiles[0][0];ps[0].y=z[0].tiles[0][1];ps[1].x=z[1].tiles[0][0];ps[1].y=z[1].tiles[0][1];for(let i=2;i<=OBJ.turns+1;i++){PT=i*NP+1;newRound();if(i<OBJ.turns+1)step()}checkEnd()}
     else if(t==='destroy'){const tg=units.filter(u=>u.obj&&u.tag==='target');tg.slice(0,-1).forEach(u=>{u.hp=0});step();tg[tg.length-1].hp=0;checkEnd()}
-    else if(t==='deliver'){step();if(job.swapSides){kill(foesU());step()}const u=ps[0];u.carrying={name:'item'};u.x=OBJ.tiles[0][0];u.y=OBJ.tiles[0][1];checkEnd()}
+    else if(t==='deliver'){step();if(job.swapSides){kill(foesU());step()}const n=OBJ.count;for(let i=0;i<n;i++){if(i===n-1&&n>1)step();const u=ps[i];u.carrying={name:'item'};u.x=OBJ.tiles[i%OBJ.tiles.length][0];u.y=OBJ.tiles[i%OBJ.tiles.length][1];if(i<n-1)checkEnd()}checkEnd()}
     else if(t==='alive'){const L=units.find(u=>u.prey);const o=foesU().filter(u=>u!==L);L.hp=Math.round(L.max*0.2);step();kill(o);checkEnd()}
     else if(t==='evacuate'){const gs=units.filter(u=>u.guest);const T=OBJ.tiles;for(let i=0;i<OBJ.need-1;i++){gs[i].x=T[i%T.length][0];gs[i].y=T[i%T.length][1]}step();const k=OBJ.need-1;gs[k].x=T[k%T.length][0];gs[k].y=T[k%T.length][1];checkEnd()}
     else why='no script for '+t;
