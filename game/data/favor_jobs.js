@@ -30,7 +30,7 @@
   const clone = o => o == null ? o : JSON.parse(JSON.stringify(o));
   // Spawned foes come in at the party's level, lowered where the numbers lean against the party: the more foes (first wave plus all spawns over the fight) per fighter, the weaker each spawn.
   J.spawnLevel = function (job, level, size) {
-    const L = Math.max(1, Math.round(level || 1)), n = Math.max(1, size || 3), R = (job.objective && (job.objective.limit || job.objective.rounds)) || 8;
+    const L = Math.max(1, Math.round(level || 1)), n = Math.max(1, size || 3), R = Math.min(8, (job.objective && (job.objective.limit || job.objective.rounds)) || 8); // count the first eight rounds: most fights are decided by then
     let total = (job.foes || []).reduce((a, e) => a + (e.n || 1), 0);
     ((job.extras || {}).spawns || []).forEach(sp => { const ev = Math.max(1, sp.every || 1), from = sp.from || 2, to = Math.min(R, sp.until || R); for (let r = from; r <= to; r += ev) total += (sp.count || 1) + Math.floor((sp.ramp || 0) * Math.floor((r - from) / ev)); });
     const ratio = total / n; return Math.max(1, Math.round(L / (ratio > 1 ? 1 + 0.5 * (ratio - 1) : 1)));
