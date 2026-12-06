@@ -3,7 +3,7 @@
 const {chromium}=require('playwright');let fails=0;const ok=(n,c)=>{console.log((c?'PASS':'FAIL')+' '+n);if(!c)fails++};
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.goto(process.env.GAME_URL||'http://localhost:8766/index.html');await p.waitForSelector('#shell.on');
-await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=C.newGame({race:'human'});s.world.flags.guide_off=1;Object.keys(C.NODES).forEach(id=>{C.discover(s,id);if(C.NODES[id].type==='road')s.world.flags['gate_'+id]=1});s.world.rbNext=1e9;Object.assign(C.WANDER,{base:0,zoneBase:0,perDanger:0});C.EVENTS.length=0;GAME_SHELL._set(s);GAME_SHELL.render()});
+await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=C.newGame({race:'human'});s.world.flags.guide_off=1;s.world.flags.tips_off=1;Object.keys(C.NODES).forEach(id=>{C.discover(s,id);if(C.NODES[id].type==='road')s.world.flags['gate_'+id]=1});s.world.rbNext=1e9;Object.assign(C.WANDER,{base:0,zoneBase:0,perDanger:0});C.EVENTS.length=0;GAME_SHELL._set(s);GAME_SHELL.render()});
 await p.waitForTimeout(300);let t=await p.textContent('.mhd');ok('the map opens on the party\'s land (the human land is one region now)',/Verdant Central Plains/.test(t));
 const img=await p.evaluate(()=>getComputedStyle(document.querySelector('.sh-map>div')).backgroundImage);ok('the region shows its own picture',/regions\/human\.jpg/.test(img));
 ok('every territory has a picture file',await p.evaluate(async()=>{for(const t of Object.values(GAME_CAMPAIGN.TERRITORIES)){const r=await fetch(t.img);if(!r.ok)return false}return (await fetch('art/world.jpg')).ok}));
