@@ -8,7 +8,7 @@ const ID = 'wayfarers_rest', KEY = 'keeper:' + ID;
 
 ok('the folk data checks pass', C.validateFolk().length === 0, C.validateFolk().join('; '));
 ok('the other data checks still pass', C.validate().length === 0 && C.validateTalk().length === 0 && C.validateLife().length === 0);
-ok('all fifteen keepers are written', Object.keys(C.KEEPERS).length === 15 && Object.keys(C.FOLK).length === 15);
+ok('all fifteen keepers, five wanderers and three informants are written', Object.keys(C.KEEPERS).length === 15 && Object.keys(C.FOLK).length === 23);
 ok('every written topic is in the dossier lore', Object.values(C.FOLK).every(P => ['past', 'belief', 'reason', 'people', 'war', 'peace'].every(k => Object.values(C.LORE).some(l => l.text.indexOf(P.name + ',') === 0 && l.text.indexOf(P.text[k]) > 0))));
 
 { const st = fresh(); at(st, ID, 0); const f = C.folkAt(st, ID); ok('the keeper is there to talk to', f && f.key === KEY && f.name === C.KEEPERS[ID].name, JSON.stringify(f));
@@ -48,5 +48,26 @@ ok('every written topic is in the dossier lore', Object.values(C.FOLK).every(P =
 { const st = fresh(); at(st, ID, 7); C.folkAsk(st, KEY, 'past'); const j = JSON.parse(JSON.stringify(st)); const r = S.repair(j);
   ok('a saved game comes back with what you heard', ((r && r.state) || j).world.folk.know[KEY].topics.past > 0); }
 { const st = fresh(); st.world.folk = []; S.repair(st); at(st, ID, 0); ok('a broken folk record is mended', C.folkTalk(st, KEY) && !Array.isArray(st.world.folk)); }
+
+// ---- phase 2: wanderers and informants ----
+const wander = (st, id) => { const place = Object.keys(C.NODES).find(p => { st.world.location = p; return C.npcAt(st, p).some(n => n.id === id); }); if (!place) { for (let d = 11; d < 80; d++) { st.world.day = d; const q = C.NPCS[id].route.find(p => C.NODES[p] && C.npcAt(st, p).some(n => n.id === id)); if (q) { st.world.location = q; return q; } } } return place; };
+{ const st = fresh(); const pl = wander(st, 'tobb'); ok('Tobb can be found on his route', !!pl);
+  const k = 'npc:tobb', f = C.folkPeople(st, pl); ok('he is offered as someone to talk to', f.some(x => x.key === k && x.word === 'a stranger to them'), JSON.stringify(f));
+  let t = C.folkTalk(st, k), o = id => t.topics.find(x => x.id === id);
+  ok('a stranger only gets who and what', o('past').open && o('belief').open && !o('reason').open && !o('war').open);
+  ok('and the need is worded for a pedlar, not a tavern', /do not know you yet/.test(o('reason').need) && !/regular/.test(o('war').need), o('war').need);
+  const r = C.folkAsk(st, k, 'belief'); ok('he answers and it is told for the dossier', r && r.text === C.FOLK[k].text.belief && r.learned);
+  st.world.npcMet = { tobb: 1 }; t = C.folkTalk(st, k); ok('one meeting opens reasons and people', t.topics.find(x => x.id === 'reason').open && !t.topics.find(x => x.id === 'war').open && t.word === 'a face they know');
+  st.world.npcMet = { tobb: 3 }; t = C.folkTalk(st, k); ok('three opens the war topic and the summing up', t.topics.every(x => x.open) && t.word === 'a friend of the road');
+  C.deed(st, 'crown', 'light', 6); st.world.day += 1; wander(st, 'tobb'); ok('and he sums up your deeds', C.folkTalk(st, k).memory === C.FOLK[k].text.light, String(C.folkTalk(st, k).memory));
+  const far = Object.keys(C.NODES).find(p => !C.npcAt(st, p).some(n => n.id === 'tobb')); st.world.location = far; ok('away from him you cannot ask', C.folkTalk(st, k) === null && C.folkAsk(st, k, 'past') === null); }
+{ const st = fresh(); const ids = Object.keys(C.NPCS).filter(x => x !== 'dov'); ok('every wanderer but Dov is findable and has all topics', ids.every(id => { const s2 = fresh(); const pl = wander(s2, id); return pl && C.folkTalk(s2, 'npc:' + id).topics.length === 5; })); ok('Dov has none here', !C.FOLK['npc:dov']); }
+{ const st = fresh(); const I = C.INFORMANTS.pell; C.learn(st, C.FOLK['keeper:wayfarers_rest'] && 'folk_' + 'x', 'x'); C.learn(st, Object.keys(C.LORE).find(k => /^folk_/.test(k)), 'x');
+  st.world.location = I.at; st.world.dossier.secrets[I.sid] = 1;
+  const f = C.folkPeople(st, I.at); ok('an informant who has something for you is offered', f.some(x => x.key === 'inf:pell'), JSON.stringify(f) + JSON.stringify(C.informantAt(st, I.at)));
+  let t = C.folkTalk(st, 'inf:pell'); ok('before you hear them out they only say who and what', t && t.topics.filter(x => x.open).length === 2 && t.word === 'a stranger to them');
+  C.informantAct(st, I.at, 'pell', 'listen'); t = C.folkTalk(st, 'inf:pell'); ok('once heard out, they open up', t.topics.every(x => x.open) && /trust/.test(t.word), t.word);
+  ok('their lines go in the dossier', C.folkAsk(st, 'inf:pell', 'reason').learned);
+  C.informantAct(st, I.at, 'pell', 'report'); ok('a reported informant is gone', C.folkPeople(st, I.at).length === 0 && C.folkTalk(st, 'inf:pell') === null); }
 
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);

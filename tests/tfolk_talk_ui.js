@@ -21,5 +21,11 @@ ok('a topic can be asked',await click(/Ask what they believe/));await p.waitForT
 ok('...and gives their words and a dossier note',/Added to your dossier/.test(t)&&/Ask what they believe \(heard\)/.test(t),t.slice(0,700));
 await p.screenshot({path:process.env.SHOT||'/tmp/folk.png'});
 ok('...and a way back',await click(/^Back$/));await p.waitForTimeout(300);t=await sheet();ok('...to the place sheet',/The tavern/.test(t));
+await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();let d=s.world.day,q=null;for(let i=0;i<60&&!q;i++){d++;s.world.day=d;q=C.NPCS.maren.route.find(r=>C.NODES[r]&&C.npcAt(s,r).some(n=>n.id==='maren'))}C.discover(s,q);s.world.location=q;s.world.npcMet={maren:1};GAME_SHELL.render();GAME_SHELL.nodeSheet(q)});await p.waitForTimeout(300);
+t=await sheet();ok('a wanderer on the road offers a talk',/Ask Sister Maren about themselves/.test(t),t.slice(0,500));
+ok('it opens',await click(/Ask Sister Maren about themselves/));await p.waitForTimeout(300);t=await sheet();
+ok('...with a stranger-to-friend word and topics',/a face they know/.test(t)&&/Ask who they are/.test(t),t.slice(0,500));
+ok('a topic can be asked',await click(/Ask why they stay/));await p.waitForTimeout(300);t=await sheet();ok('...and answered',/Added to your dossier/.test(t),t.slice(0,500));
+await p.screenshot({path:process.env.SHOT2||'/tmp/folk2.png'});
 ok('no page errors',errs.length===0,errs.join(' | '));
 console.log(fails?fails+' FAILED':'all passed');await b.close();process.exit(fails?1:0)})();
