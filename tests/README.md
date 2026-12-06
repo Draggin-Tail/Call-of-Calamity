@@ -49,6 +49,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | ttavern taverns v2 phase A: keepers (15 written, the rest built per place), familiarity in words, the known-face news price, a regular's settled whispers and extra rumours, a friend's keeper job and talk, cooling, a change of owner, saves | node | pass |
 | tregulars taverns v2 phase B: the twelve regulars, nights in, steps and what they wait for, the five rewards, faction regulars at war and after a fall, wanderers dropping in, saves | node | pass |
 | ttalk taverns v2 phase C part 1: faction talk and general rumours (the data, 25 lines a faction, compass directions, where-lines and wars and allies from the live world, every kind, human factions only, the dossier, stories settled by a visit and by the keeper; general rumours by area, abroad and old tales, never twice, arrival notes; the realm, saves) | node | pass |
+| tfaction_life faction life phase A: the data, greetings by rank and place (once a day, no repeats, promotion, siege, rival ground, the Hearthwatch's goodwill), the hall's rooms and people by rank, the Syndicate mentor swap, away people, lines that follow wars and lost places, saves | node | pass |
 | tquestfight_once a quest fight is settled at once (no second prompt), and one from the "Something needs you" sheet gets the full victory screen | browser | pass |
 | tstoryfight_ui a story fight from the "Something needs you" sheet lets you deploy anyone at home, up to the fight's limit | browser | pass |
 | tcostcurve the AP curve lives in the skill coefficients: per AP, 2 and 3 AP damage skills average more than 1 AP; no hidden multiplier; cards match the parts; damage over time ticks as written | node | pass |
@@ -100,6 +101,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | ttavern_ui the keeper on the place sheet and in the tavern scene, the step to friend of the house, the keeper job with the place's work | browser | pass |
 | tregulars_ui a regular in tonight on the place sheet, the last step and its reward in the tavern scene | browser | pass |
 | ttalk_ui the faction talk card and a general rumour card in the tavern scene; "Where they are", "Wars and allies", "Stories told" (with a rumour tag) and "Customs" in the dossier | browser | pass |
+| tfaction_life_ui the greeting line and the hall's rooms on the place sheet; a room's sheet and the way back | browser | pass |
 | t86ui phase 2 screens | browser | pass |
 | t88ui the realm on the Factions tab, speaking in council, the council scene (phase 3a) | browser | pass |
 | t89ui the garrison and a cut-off line on the place sheet (phase 3b) | browser | pass |

@@ -796,6 +796,16 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       leaves ? h('div', { class: 'dim', style: 'margin-top:6px', text: 'It crosses out of ' + (C.landName(C.NODES[via[0]].region) || 'this land') + '. Borders are watched.' }) : null, h('div', { style: 'height:8px' }),
       p ? btn('Follow the road (' + pathDays(ST.world.location, p) + ' day' + (pathDays(ST.world.location, p) > 1 ? 's' : '') + ')', () => travel(p), 'pri full') : h('div', { class: 'dim', text: 'You cannot get there from here yet.' })]);
   }
+  function hallBlock(id, rooms) { // faction life phase A: the hall's rooms, each with a person
+    return h('div', { class: 'card', style: 'margin:6px 0' }, h('b', { text: 'The hall' }),
+      rooms.map(r => r.open ? h('div', { style: 'margin-top:6px' }, btn(r.name + ' \u00b7 ' + r.who + (r.away ? ' (away)' : ''), () => roomSheet(id, r.id), 'full'))
+        : h('div', { class: 'dim', style: 'margin-top:6px', text: r.name + ' \u2014 ' + r.need + '.' })));
+  }
+  function roomSheet(id, room) {
+    const t = C.lifeTalk(ST, id, room); if (!t) { nodeSheet(id); return; } autosave();
+    sheet(C.LIFE.ROOMS.find(r => r.id === room).name, () => [h('div', { class: 'card' }, npcHead(t.name), h('div', { class: 'dim', style: 'margin:2px 0 6px', text: t.desc.charAt(0).toUpperCase() + t.desc.slice(1) + '.' }), h('div', { text: t.text })),
+      btn('Back to the hall', () => nodeSheet(id), 'full')]);
+  }
   function nodeBody(id) {
     const n = C.NODES[id], sv = C.nodeServices(ST, id), here = ST.world.location === id, out = [];
     out.push(h('div', { class: 'dim', text: n.desc }));
@@ -824,6 +834,8 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       return out;
     }
     out.push(h('div', { class: 'dim', text: 'You are here.' }));
+    { const g = C.lifeGreeting && C.lifeGreeting(ST, id); if (g) out.push(h('div', { class: 'card', style: 'font-style:italic;margin:6px 0', text: g.text })); }   // faction life phase A: one line for arriving
+    { const hl = C.lifeHall && C.lifeHall(ST, id); if (hl && hl.length) out.push(hallBlock(id, hl)); }
     if (SS() && SS().mootHere) { const mh = SS().mootHere(ST); if (mh) out.push(mh); }   // the Moot is met in person: its cards lead the sheet
     if (SS() && SS().people) out.push(SS().people(ST));
     if (C.offersHere) out.push(C.offersHere(ST, id).map(placeOfferCard));
