@@ -27,5 +27,8 @@ ok('it opens',await click(/Ask Sister Maren about themselves/));await p.waitForT
 ok('...with a stranger-to-friend word and topics',/a face they know/.test(t)&&/Ask who they are/.test(t),t.slice(0,500));
 ok('a topic can be asked',await click(/Ask why they stay/));await p.waitForTimeout(300);t=await sheet();ok('...and answered',/Added to your dossier/.test(t),t.slice(0,500));
 await p.screenshot({path:process.env.SHOT2||'/tmp/folk2.png'});
+await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state(),R=C.REGULARS.hesk;let d=s.world.day;for(let i=0;i<120;i++){d++;s.world.day=d;if(C.regularAt(s,R.at))break}C.discover(s,R.at);s.world.location=R.at;GAME_SHELL.render();GAME_SHELL.nodeSheet(R.at)});await p.waitForTimeout(300);
+t=await sheet();ok('a regular at their table offers a talk',/Ask Wilmot Hesk about themselves/.test(t),t.slice(0,500));
+ok('...and it opens a topic',await click(/Ask Wilmot Hesk about themselves/)&&(await p.waitForTimeout(300),await click(/Ask who they are/)));await p.waitForTimeout(300);t=await sheet();ok('...with an answer',/Added to your dossier/.test(t),t.slice(0,400));
 ok('no page errors',errs.length===0,errs.join(' | '));
 console.log(fails?fails+' FAILED':'all passed');await b.close();process.exit(fails?1:0)})();

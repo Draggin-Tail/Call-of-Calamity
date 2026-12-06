@@ -1,6 +1,6 @@
 /* Beyond the halls: topics and memory for the people of the road and the taverns (design/faction_life_dialogue.md). Needs taverns.js
    (C.keeperOf, C.familiarTier), campaign.js (C.LORE, C.learn, C.lean) and relations.js (C.relAtWar).
-   - Phases 1 and 2 (this file): the 15 written tavern keepers, the wanderers (not Dov, who has hall talk) and the three informants. A wanderer opens with how often you have spoken; an informant opens once you have heard them out. Five topics, opened by how well the house knows you: who they are and what they
+   - Phases 1 and 2 (this file): the 15 written tavern keepers, the wanderers (not Dov, who has hall talk), the three informants and (phase 3) the twelve tavern regulars, who open as their own story moves (a regular's step: 1 known, 3 one of their own). A wanderer opens with how often you have spoken; an informant opens once you have heard them out. Five topics, opened by how well the house knows you: who they are and what they
      believe (a stranger), why they stay and the people around them (a known face), what they want from a war, or of the quiet years when
      none is running (a regular). A regular or friend of the house also hears a line about how your deeds add up, said once and again only
      when the picture changes or a month passes. What you hear goes into the dossier of the faction that holds the place.
@@ -9,7 +9,7 @@
 (function () {
   function go() {
     const C = window.GAME_CAMPAIGN, S = window.GAME_SAVE, D = window.GAME_DATA;
-    if (!C || !S || !D || !C.keeperOf || !C.familiarTier || !C.KEEPERS || !C.TAVERN2 || !C.learn || !C.lean || !C.relAtWar || !C.LORE || !S.repair) return false;
+    if (!C || !S || !D || !C.REGULARS || !C.regularAt || !C.npcAt || !C.informantAt || !C.keeperOf || !C.familiarTier || !C.KEEPERS || !C.TAVERN2 || !C.learn || !C.lean || !C.relAtWar || !C.LORE || !S.repair) return false;
     if (C.FOLK) return true;
     // ---- the written keepers: past, belief, reason, people, war, peace, and a memory line for each way you can be remembered ----
     const KEEP = {
@@ -187,6 +187,127 @@
         light: `They say you are kind. I wish to be kind and I do not know how, with what I carry. If you are kind and know things, then it is possible. Thank you for that.`,
         gray: `They say you are a mixture. I am a novice and not much good at mixtures, but I have noticed that the people who are certain are seldom the ones I trust.`,
         dark: `They say you have done terrible things. I wonder if I would know if someone had done terrible things to me, by writing it down. I wonder what the ledger would say about you.` } };
+    const REG = { // the twelve tavern regulars: key 'reg:<id>'
+      penner: {
+        past: `Twenty years I counted tithes for the Crown. Every sack, every tally-stick, every farmer's face when I told him the number. Then I retired, and found out that dice are honest in a way tithes never were.`,
+        belief: `A number is a promise someone is trying to break. Count it twice. Count it again when they tell you not to. I believe in sums that add, and in cups wagered and paid.`,
+        reason: `I sit here because Harrow Farms is where the tithes came in and I cannot stop listening for the carts. And because my wife thinks I am at the temple. Do not tell her. She thinks I am very devout.`,
+        people: `The farmers still tip their caps to me, God help them, as if I might raise their tithe from this stool. The keeper never asks for the tab. I have a bet with her on how long that lasts, and I am losing.`,
+        war: `A war is a tithe collected in sons. I know what the Crown can raise and I know what it will promise, and the two numbers do not meet. Somebody will be asked for the difference.`,
+        peace: `Quiet years are when the Crown counts its soldiers like tithes and finds the sums fine. They are not fine. They are only quiet. I have a bet on how long.`,
+        light: `They say at the barn road that you did right by folk with nothing to give you for it. I have not won a bet on a person in years. I will bet on you.`,
+        gray: `Your account has entries on both sides. Good. An account with only one side is a lie someone is afraid of. I will wager you know exactly what you owe.`,
+        dark: `I counted for the Crown for twenty years and I never once saw a sum that came out as high as the one people mutter about you. I will bet it is exaggerated. I will not bet much.` },
+      gadd: {
+        past: `I was nearly a knight. Third in my year at the Keep, and that was a fine place to be, third of three. I came home with a sword that does not fit and stories that do.`,
+        belief: `A knight keeps faith. That is the whole of it, whatever they tell you in the yard. You keep it with the poor man and the lord, and you do not drop it, even if it is heavy.`,
+        reason: `Kingsway Cross is where roads meet, and I thought a knight might find work where roads meet. So far I have found a bench and a very patient keeper. I am still hoping.`,
+        people: `The carters are kind and call me Sir Rowan to be funny. I have started answering to it to be braver. The keeper says I should stop. I am considering her advice, slowly.`,
+        war: `A war is where a knight is meant to be. I want to go, and I am terrified, and I have decided those two feelings can sit at the same table.`,
+        peace: `Peace is hard on someone waiting to be needed. I practise at dawn where nobody can see. I do not drop the lance now. Not often.`,
+        light: `They say you are what a knight is meant to be and does not require a horse. I have been telling people that I know you. I do not, yet. I would like to.`,
+        gray: `They say you do hard things for reasons you keep to yourself. At the Keep that would have been called wisdom or treachery depending on who was watching. I am learning to hold both.`,
+        dark: `I have heard what they say. I do not believe all of it, or I would not still be sitting here. But I will admit I check the door when you stand up.` },
+      hesk: {
+        past: `I am an under-clerk. I keep the books of people who could afford to keep their own. My own accounts, I confess, are a matter of slates and hope.`,
+        belief: `I believe a ledger is a kind of honesty. It says what is, not what ought to be. The Syndicate understands that better than the Crown, which is why I am still here, and why I am still poor.`,
+        reason: `I stay at Stonebridge because it is on every road and every debt passes over it. Sitting here, I can see who owes whom. It is the only education the Syndicate ever gave me.`,
+        people: `The factors upstairs call me Hesk the Slate, which is unkind but accurate. There is a clerk at Mercers' Row who once lent me a pen and has never let me forget it. I will repay it one day, with interest.`,
+        war: `War is good for ledgers and bad for everything else. The factors smile, the clerks stay up late and nobody asks what the numbers are for. I am afraid of what I will be asked to write.`,
+        peace: `Quiet years are when the books are audited. Everyone in the building goes pale on the same afternoon. I have learned to be absent for it.`,
+        light: `Your name is spoken kindly upstairs, which is rare. I made sure it got there. A good word costs nothing, but you have to be willing to spend it.`,
+        gray: `You are in a great many books and not all of them agree. In the Syndicate that is considered a sign of a serious person. I put you down as serious.`,
+        dark: `I keep your name in a book I do not show anyone. Not because I think ill of you. Because I have learned that what is written about a person is not always what they did, and I would like to be certain.` },
+      goodbarrow: {
+        past: `Forty years running grain down the river, and some of it was grain. That is all I will say before the third hand of cards.`,
+        belief: `A barge is a small world. You trust the pole, the river and the man who loads it, in that order. I trust people who lose well.`,
+        reason: `The landing is where everyone lies and everyone listens. I lose at cards on purpose so they feel clever, and a clever man talks. It is a gentler trade than the river, and it pays in news.`,
+        people: `Old Wen at the ferry and I have not spoken in years and understand each other perfectly. The loaders bring me whatever they should not have seen. I am a grandmother to a great many thieves.`,
+        war: `A war is the best season for the river and the worst for the people on it. Everyone wants grain, nobody wants to carry it, and the soldiers do not pay. I keep my cargo legal and my mouth closed.`,
+        peace: `Peace is when the books get checked. Honest grain is slow and the other sort is quick. I have been honest for most of forty years, and I would like the other sort to know that.`,
+        light: `Word comes down the river faster than the barges. They say you kept faith with people who could not pay you for it. I will lose at cards to you tonight, and you will know I mean it.`,
+        gray: `You and I are the same sort, I think. We carry what we are paid to carry and we look the other way as much as we have to. I do not hold it against you.`,
+        dark: `I heard something about you from a loader. I do not repeat what I hear from loaders. But I did, for the first time, put my cargo under a cloth.` },
+      tace: {
+        past: `I read for a living. Eleven years copying books for the Synod, in a cold room with a candle that went out whenever I got interested. Then I read one that was not for copying.`,
+        belief: `A page is not dangerous. The wish to keep it from being read is. I believe in reading everything once and burning nothing, though I was taught the opposite with great sincerity.`,
+        reason: `I sit with my back to the lamp because the Rest is where scholars wait for something to happen. My face is in a certain book and I would like to stay out of it. A tavern is a very good place to be forgotten.`,
+        people: `The bookseller on Scriptorium Row sells me blank pages and asks nothing, and that is a friendship. The keeper brings my cup without a word. A woman I once knew uses green ink. I hope she still does.`,
+        war: `A war burns libraries first, and the people who burn them are rarely sorry. I have a small bag of pages I carry, in case. It is heavier than you would think.`,
+        peace: `In quiet times the Synod catalogues. It is the most frightening thing it does. A catalogue is a list of what may be known, and I have seen the margins where it is crossed out.`,
+        light: `I have heard you are kind to people who cannot repay you. I have started reading again because of someone like that. It is a small thing and it is the whole thing.`,
+        gray: `I hear you have made hard choices and have not explained them to everyone. I do not need you to. A scholar learns that most of what matters is in the margin.`,
+        dark: `I read something once that I should not have, and I learned that a person can be dangerous without being wrong. I do not know which you are. I would sooner find out from a distance.` },
+      anwin: {
+        past: `I grow what the Synod tells me to, and a little honey it does not know about. I have been in the Gardens since I was a boy and I know every plant by the sound it makes when it is picked.`,
+        belief: `A garden is the only kind of order I trust. You tend it, it grows, and it does not claim to know better than you do. I wish the rest of the Synod worked that way.`,
+        reason: `Why stay? Because someone must hold the gate when the others forget what it is for. And because a bee that has found its hive does not look for another one.`,
+        people: `The wardens do not look at the gardener, which is why I see so much. The old brothers talk when they think I am asleep. The novices send me their questions and I send back mint, which is not an answer but is always welcome.`,
+        war: `In a war the infirmary wants twice the willow-bark and three times the sleep. I grow what they ask. I have started to wonder how much of the sleep is for the wounded.`,
+        peace: `In the quiet the Gardens go on as they always did, and I would like to think that is a comfort. Some mornings I find that it is only a habit.`,
+        light: `The bees tell me things. Lately they say you are a good person to work near. I do not argue with bees.`,
+        gray: `A good gardener knows that the best soil is a mixture, and that nothing grows in a place with no rot. I would say the same of a person.`,
+        dark: `I leave a jar of honey on the bar for most people. I have decided to leave one for you anyway. I think honey is a very good thing to do, if you are afraid of someone.` },
+      hatch: {
+        past: `I was a sword. Hobb's Reach hires them every spring and buries some every autumn. When my knees went, I stayed on as the one who sings at the buryings.`,
+        belief: `The Banner is the men beside you. That is its whole creed, and it is enough, and it is more than any lord ever offered. A song is how you keep them.`,
+        reason: `I stay because someone should be here when the Banner comes back from a bad season. I will sing for the ones who do not. The tune matters. It is the last thing anyone does for them.`,
+        people: `The young ones ask me for the filthy verses and I give them the true ones. The Reach keeper pours without being asked. There is a man at Outlaw's Rest who knows all the words I have changed, and I will not name him.`,
+        war: `War again. The Banner marches to a tune I wrote, and I would rather it did not. Every soldier thinks the song is about the glory. It is about the ones who stay behind.`,
+        peace: `Peace is when I get to sing the whole of the old song. The Crown's version has the better tune. Ours has the truth in it. I sing both and see who remembers which.`,
+        light: `The lads say you counted the dead without being asked. I did not think anyone still did. I will put you in a verse, if you like. A short one.`,
+        gray: `I have buried men who did good things for bad reasons and bad things for good ones. I put them in the same song. I will put you there too, when the time comes, and I will sing it fair.`,
+        dark: `The lads tell me stories, and I do not like some of them. But a sword is a sword. I have sung over worse men and I would sing over you. I would rather not have to.` },
+      nebb: {
+        past: `I have poached every wood in the Marches and been caught in half of them. I have a scar for each time, and a story for each scar, and a wife who left, though that is a different story.`,
+        belief: `A wood belongs to whoever treats it best. The lords say they own it. The deer say otherwise, and I have always listened to the deer.`,
+        reason: `Driftmoor is the last good ground before the Marches go sour. My knees will not carry me further, and a poacher without his knees is a man with a long tale and no way to prove it.`,
+        people: `The farmhands think I am a drunk. The keeper knows I am a drunk with a compass. A boy from the next farm follows me about asking about the hart, and I am teaching him which way to walk so as not to be seen.`,
+        war: `A war ruins a wood. Soldiers eat what they find and burn what they cannot. I have hidden in more woods than they have marched through, and I have seen a hart run from the fire.`,
+        peace: `Peace is when the lords come back to hunt and the poacher has to be clever again. I find I enjoy it more than I should.`,
+        light: `I hear you let a poor man pass with a hare in his coat and said nothing. That is the oldest courtesy in the Marches. I have a story I will tell you, for it.`,
+        gray: `I hear you will do a thing for a price and a thing for nothing and not tell which is which. That is how a poacher has to live. You and I would get on in a wood.`,
+        dark: `I do not tell the hart to a person who may shoot it. I think I will keep it for another year. It is nothing against you. It is an old tale and an old hart and I am very fond of both.` },
+      kettleborn: {
+        past: `I carve runes. I used to carve oaths, until I carved one wrong. One cut too deep, and a hall fell on a clan that trusted me.`,
+        belief: `A rune is a promise you can see. Once it is cut it is true, whatever you meant. That is the whole terrible beauty of it, and why I do not trust anyone who carves lightly.`,
+        reason: `Stonehearth is where I can hear the work being done. If I go further I will have to explain myself to someone, and I have not got that far. I carve small things now. I am practising meaning what they say.`,
+        people: `The clan sends me a cask, now and then. No note. I do not know whether it is forgiveness or a reminder. A young smith watches my hands when she thinks I cannot see, and I have decided to let her.`,
+        war: `A war needs runes on every blade. I cut them and I do not sleep. If one says too much, a hundred men trust a thing it cannot do.`,
+        peace: `Quiet years are for oaths. People come to be sworn, and wed, and bound, and I have to refuse most of them. I have learned to ask what they mean before I ask what they want.`,
+        light: `Word comes down from the clanhold. They say you keep your word when it costs you. I would carve that for you, if I were still carving oaths. I may. Small.`,
+        gray: `I hear you have broken a promise and kept one in the same week. I know the feeling. A rune does not forgive and neither does a stone. I find that people sometimes do.`,
+        dark: `A broken oath is written under the Oathstone and kept. Remember that. I have been reading my own, and it is not shorter for the years.` },
+      larkspur: {
+        past: `I am a wood elf of Tanglewick. I can shoot, climb and be quiet, which the Wardens say is the only useful thing about me. I have never seen a city, though everyone I meet has.`,
+        belief: `I believe the Wardens are right about most things and wrong about one. They say the world outside is loud and short-lived. I think that is exactly why you should go and see it.`,
+        reason: `I stay because I have not yet been brave enough to go. I come to the tavern to talk to people who have. It is the nearest thing to travelling I can manage without leaving my chair.`,
+        people: `The Wardens are kind to me in the way of people who have made up their minds. My cousin thinks I am a fool and brings me honey every spring. The keeper lets me count the buttons on strangers' coats, which is silly, which I enjoy.`,
+        war: `I have heard of wars and they sound very large. Every account I get is different. I would like to see one, to know which was true. I would also like not to.`,
+        peace: `The quiet is pleasant. I wonder if it is only quiet here. Do cities have quiet? I will have to ask someone who has been, and listen.`,
+        light: `People say you are good. I have a button for people who are, and I do not part with them. I will give you one when I know you better. It is a very good button.`,
+        gray: `People tell me you do things I would not like and things I would love, and they will not say which is which. I think that is what a person is, outside the trees. I would like to see that.`,
+        dark: `I have started to hear things about you. I want to ask whether they are true. I think I want to know more than I want to be afraid. That surprises me.` },
+      emberlip: {
+        past: `I am Ghazra Emberlip and I keep the stories the Legion would rather burn. The Ash-Speakers count what the wins cost. Somebody has to keep the other ledger.`,
+        belief: `A story is a debt. You owe it to the people in it. I believe in telling it whole, with the cost in the last verse, even when the room would prefer the first one.`,
+        reason: `Stilt Market is where everyone stops and nobody stays. I sit still and the stories come to me, and I arm-wrestle them for the rest. A teller who is not strong is only a talker.`,
+        people: `The Legion sends me a captain now and then to ask for a victory song, and I give it with the cost in. An old woman at Grainpit knows the end of a story I only know the start of. I have been sending travellers to her for years.`,
+        war: `War. The Legion will win something and burn something, and I will write down both. I would write down a great deal more if anyone would stay to hear it.`,
+        peace: `In the quiet times people do not want the cost. They want the song. I give them the song, and I leave the cost on the bar where they may pick it up later.`,
+        light: `They tell stories of you at the market. Strange ones, with an ending a child would like. I have put one in my ledger and I will not tell you which.`,
+        gray: `I have a great many stories of you. They do not agree. I have decided to keep them all. A person is not one story, and I am not a teller who needs a tidy ending.`,
+        dark: `I have a story about you and the cost is in the last verse and it is a long one. I will not tell it yet. But I have it, and I keep what I have.` },
+      sootwhistle: {
+        past: `I am an inventor. I have singed eyebrows and a bag that ticks. The Cartel bought three of my inventions. Two worked. They bought the third one too, and that is the one that worries me.`,
+        belief: `A thing works until it does not. I believe in testing it somewhere far from the people you like. I also believe that if you invent a thing, you owe the world the knowledge of what it does.`,
+        reason: `I stay at Marshlight because the fen-gas is good and the neighbours have stopped complaining. Mostly. I have been told to keep the experiments to the east side, where there is more fen.`,
+        people: `The hedge-witch at Reedwife sells me jars and does not ask what for, which is the best sort of friend. The Cartel sends a polite clerk who counts my inventions and goes pale. I like him a great deal.`,
+        war: `A war loves a bright idea and does not ask whether it will go off. I turn down most of the big orders. The ones I take keep me awake. I am small and I am responsible for a great deal of noise.`,
+        peace: `In a quiet year nobody buys, and I am free to invent for no reason at all. This is when the whistling things happen. I find them most satisfying.`,
+        light: `They say you do the sensible thing even when it is dull. I would like to meet more of those. I have a new thing that whistles. I will show it to you, from a safe distance.`,
+        gray: `They say you are not sure whether what you do is right. I find that very comforting. The people who are sure are the ones who put my third invention to use.`,
+        dark: `I have heard of you, and I am sitting a little nearer the door. I am not saying anything. I am only saying that my bag ticks, and I have not yet worked out how to stop it.` } };
     const TOPICS = [{ id: 'past', label: 'Ask who they are', kind: 'figure', need: 0, tag: 'on who they are' }, { id: 'belief', label: 'Ask what they believe', kind: 'ideal', need: 0, tag: 'on what they hold to' },
       { id: 'reason', label: 'Ask why they stay', kind: 'figure', need: 1, tag: 'on why they stay' }, { id: 'people', label: 'Ask about the people around here', kind: 'view', need: 1, tag: 'on the people around them' },
       { id: 'war', label: 'Ask what they want from the war', kind: 'ideal', need: 2, tag: 'on what they want from the war', alt: 'peace', altLabel: 'Ask what they want of these quiet times', altTag: 'on what they want of the quiet years' }];
@@ -196,17 +317,18 @@
       FOLK['keeper:' + id] = { key: 'keeper:' + id, kind: 'keeper', at: id, name: K.name, desc: K.desc, faction: D.factions[f] ? f : null, text: KEEP[id] }; });
     Object.keys(ROAD).forEach(id => { const N = C.NPCS[id]; if (!N) return; FOLK['npc:' + id] = { key: 'npc:' + id, kind: 'wanderer', id, name: N.name, desc: N.desc, faction: ROAD[id].faction, text: ROAD[id] }; });
     Object.keys(INFO).forEach(id => { const I = C.INFORMANTS[id]; if (!I) return; FOLK['inf:' + id] = { key: 'inf:' + id, kind: 'informant', id, name: I.name, desc: I.desc, faction: I.faction, text: INFO[id] }; });
+    Object.keys(REG).forEach(id => { const R = C.REGULARS[id]; if (!R) return; const f = R.faction || C.defaultOwner(R.at); FOLK['reg:' + id] = { key: 'reg:' + id, kind: 'regular', id, at: R.at, name: R.name, desc: R.desc, faction: D.factions[f] ? f : null, text: REG[id] }; });
     Object.values(FOLK).forEach(P => TOPICS.forEach(t => [[t.id, t.tag], t.alt ? [t.alt, t.altTag] : null].filter(Boolean).forEach(([k, tag]) => {
       if (P.faction) C.LORE[loreId(P.name, k)] = { id: loreId(P.name, k), faction: P.faction, kind: t.kind, depth: 0, text: P.name + ', ' + tag + ': "' + P.text[k] + '"' }; })));
     const store = st => { const w = st.world; if (!w.folk || typeof w.folk !== 'object' || Array.isArray(w.folk)) w.folk = {}; ['know', 'said'].forEach(k => { if (!w.folk[k] || typeof w.folk[k] !== 'object' || Array.isArray(w.folk[k])) w.folk[k] = {}; }); return w.folk; };
     const know = (st, key) => { const f = store(st); if (!f.know[key] || typeof f.know[key] !== 'object') f.know[key] = {}; const k = f.know[key]; if (!k.topics || typeof k.topics !== 'object') k.topics = {}; return k; };
     const day = st => Math.max(1, st.world.day | 0), TIERS = C.TAVERN2.tiers.map(t => t.id);
     const warOn = (st, f) => !!f && Object.keys(D.factions).some(x => { try { return x !== f && !(C.fallen && C.fallen(st, x)) && C.relAtWar(st, f, x); } catch (e) { return false; } });
-    const here = (st, P) => { const loc = st.world.location; return P.kind === 'keeper' ? !!C.folkAt(st, loc) && P.at === loc : P.kind === 'wanderer' ? C.npcAt(st, loc).some(n => n.id === P.id) : C.informantAt(st, loc).some(n => n.id === P.id); };
-    const trustOf = (st, P) => P.kind === 'keeper' ? Math.max(0, TIERS.indexOf(C.familiarTier(st, P.at).id)) : P.kind === 'wanderer' ? (m => m >= 3 ? 2 : m >= 1 ? 1 : 0)((st.world.npcMet || {})[P.id] || 0)
+    const here = (st, P) => { const loc = st.world.location; return P.kind === 'keeper' ? !!C.folkAt(st, loc) && P.at === loc : P.kind === 'wanderer' ? C.npcAt(st, loc).some(n => n.id === P.id) : P.kind === 'regular' ? (a => !!a && a.id === P.id)(C.regularAt(st, loc)) : C.informantAt(st, loc).some(n => n.id === P.id); };
+    const trustOf = (st, P) => P.kind === 'keeper' ? Math.max(0, TIERS.indexOf(C.familiarTier(st, P.at).id)) : P.kind === 'wanderer' ? (m => m >= 3 ? 2 : m >= 1 ? 1 : 0)((st.world.npcMet || {})[P.id] || 0) : P.kind === 'regular' ? (m => m >= 3 ? 2 : m >= 1 ? 1 : 0)(((st.world.tvRegs || {})[P.id] || {}).step || 0)
       : (a => a && a.stage >= 1 ? 2 : 0)(C.informantAt(st, st.world.location).find(x => x.id === P.id));
     const whereOf = (st, P) => P.kind === 'keeper' ? P.at : st.world.location;
-    const word = (st, P) => P.kind === 'keeper' ? C.familiarTier(st, P.at).word : P.kind === 'wanderer' ? ['a stranger to them', 'a face they know', 'a friend of the road'][trustOf(st, P)] : trustOf(st, P) ? 'someone they have chosen to trust' : 'a stranger to them';
+    const word = (st, P) => P.kind === 'keeper' ? C.familiarTier(st, P.at).word : P.kind === 'wanderer' ? ['a stranger to them', 'a face they know', 'a friend of the road'][trustOf(st, P)] : P.kind === 'regular' ? ['a stranger to them', 'a face they know', 'one of their own'][trustOf(st, P)] : trustOf(st, P) ? 'someone they have chosen to trust' : 'a stranger to them';
     function memory(st, P) { // how your deeds add up, anywhere: a tavern hears of all of it
       let li = 0, gr = 0, da = 0; ['crown', 'syndicate', 'synod', 'broken_banner', 'hearthwatch', 'realm'].forEach(f => { const a = C.lean(st, f); li += a.light; gr += a.gray; da += a.dark; });
       if (li + gr + da < 3 || trustOf(st, P) < 2) return null; const key = li - da >= 3 ? 'light' : da - li >= 3 ? 'dark' : 'gray', k = know(st, P.key), d = day(st);
@@ -226,7 +348,7 @@
       return { name: P.name, desc: P.desc, word: word(st, P), memory: f.said[key].memory, topics: C.folkTopics(st, key) }; };
     C.folkTopics = function (st, key) {
       const P = FOLK[key]; if (!P || !here(st, P)) return []; const k = know(st, key), tr = trustOf(st, P), war = warOn(st, C.factionOwner(st, whereOf(st, P)) || P.faction);
-      return TOPICS.map(x => { const open = tr >= x.need; return { id: x.id, label: x.alt && !war ? x.altLabel : x.label, done: !!k.topics[x.id], open, need: open ? null : P.kind === 'informant' ? 'They will say more once you have heard them out' : P.kind === 'wanderer' ? (x.need === 1 ? 'They do not know you yet' : 'They will say more when they know you well') : x.need === 1 ? 'They do not know you well enough yet' : 'They will say more when you are a regular here' }; });
+      return TOPICS.map(x => { const open = tr >= x.need; return { id: x.id, label: x.alt && !war ? x.altLabel : x.label, done: !!k.topics[x.id], open, need: open ? null : P.kind === 'informant' ? 'They will say more once you have heard them out' : P.kind === 'wanderer' || P.kind === 'regular' ? (x.need === 1 ? 'They do not know you yet' : 'They will say more when they know you well') : x.need === 1 ? 'They do not know you well enough yet' : 'They will say more when you are a regular here' }; });
     };
     C.folkAsk = function (st, key, topic) {
       const P = FOLK[key], tp = P && C.folkTopics(st, key).find(x => x.id === topic); if (!tp || !tp.open) return null; const T = TOPICS.find(x => x.id === topic), k = know(st, key), first = !k.topics[topic];
@@ -241,6 +363,8 @@
       Object.keys(KEEP).forEach(id => { if (!C.KEEPERS[id]) p.push('keeper text for ' + id + ': no keeper'); });
       Object.keys(ROAD).forEach(id => { if (!C.NPCS[id]) p.push('wanderer text for ' + id + ': no wanderer'); });
       Object.keys(C.NPCS).forEach(id => { if (!ROAD[id] && id !== 'dov') p.push('wanderer ' + id + ': no dialogue'); });
+      Object.keys(REG).forEach(id => { if (!C.REGULARS[id]) p.push('regular text for ' + id + ': no regular'); });
+      Object.keys(C.REGULARS).forEach(id => { if (!REG[id]) p.push('regular ' + id + ': no dialogue'); });
       Object.keys(INFO).forEach(id => { if (!C.INFORMANTS[id]) p.push('informant text for ' + id + ': no informant'); });
       Object.keys(C.INFORMANTS).forEach(id => { if (!INFO[id]) p.push('informant ' + id + ': no dialogue'); });
       Object.keys(C.KEEPERS).forEach(id => { if (!KEEP[id]) p.push('keeper ' + id + ': no dialogue'); });

@@ -8,7 +8,7 @@ const ID = 'wayfarers_rest', KEY = 'keeper:' + ID;
 
 ok('the folk data checks pass', C.validateFolk().length === 0, C.validateFolk().join('; '));
 ok('the other data checks still pass', C.validate().length === 0 && C.validateTalk().length === 0 && C.validateLife().length === 0);
-ok('all fifteen keepers, five wanderers and three informants are written', Object.keys(C.KEEPERS).length === 15 && Object.keys(C.FOLK).length === 23);
+ok('all fifteen keepers, five wanderers, three informants and twelve regulars are written', Object.keys(C.KEEPERS).length === 15 && Object.keys(C.FOLK).length === 35);
 ok('every written topic is in the dossier lore', Object.values(C.FOLK).every(P => ['past', 'belief', 'reason', 'people', 'war', 'peace'].every(k => Object.values(C.LORE).some(l => l.text.indexOf(P.name + ',') === 0 && l.text.indexOf(P.text[k]) > 0))));
 
 { const st = fresh(); at(st, ID, 0); const f = C.folkAt(st, ID); ok('the keeper is there to talk to', f && f.key === KEY && f.name === C.KEEPERS[ID].name, JSON.stringify(f));
@@ -69,5 +69,17 @@ const wander = (st, id) => { const place = Object.keys(C.NODES).find(p => { st.w
   C.informantAct(st, I.at, 'pell', 'listen'); t = C.folkTalk(st, 'inf:pell'); ok('once heard out, they open up', t.topics.every(x => x.open) && /trust/.test(t.word), t.word);
   ok('their lines go in the dossier', C.folkAsk(st, 'inf:pell', 'reason').learned);
   C.informantAct(st, I.at, 'pell', 'report'); ok('a reported informant is gone', C.folkPeople(st, I.at).length === 0 && C.folkTalk(st, 'inf:pell') === null); }
+
+// ---- phase 3: the regulars ----
+const sitting = (st, id, from) => { const R = C.REGULARS[id]; for (let d = Math.max(11, from || 0); d < 200; d++) { st.world.day = d; st.world.location = R.at; if (C.regularAt(st, R.at)) return true; } return false; };
+{ const st = fresh(); ok('every regular can be found at their table', Object.keys(C.REGULARS).every(id => sitting(fresh(), id)));
+  ok('and has all five topics', Object.keys(C.REGULARS).every(id => { const s2 = fresh(); sitting(s2, id); const t = C.folkTalk(s2, 'reg:' + id); return t && t.topics.length === 5 && t.topics.filter(x => x.open).length === 2; }));
+  sitting(st, 'penner'); const k = 'reg:penner'; ok('offered on the place', C.folkPeople(st, 'harrow_farms').some(x => x.key === k && x.word === 'a stranger to them'));
+  const r = C.folkAsk(st, k, 'past'); ok('a stranger gets who they are', r && r.text === C.FOLK[k].text.past && r.learned);
+  st.world.tvRegs = { penner: { step: 1, day: null, done: false, gone: false } }; ok('after one meeting they open up', C.folkTalk(st, k).topics.find(x => x.id === 'reason').open && !C.folkTalk(st, k).topics.find(x => x.id === 'war').open);
+  st.world.tvRegs.penner.step = 3; ok('after three, all topics', C.folkTalk(st, k).topics.every(x => x.open) && C.folkTalk(st, k).word === 'one of their own');
+  C.deed(st, 'crown', 'light', 5); sitting(st, 'penner', st.world.day + 1); ok('and they sum up your deeds', C.folkTalk(st, k).memory === C.FOLK[k].text.light);
+  st.world.tvRegs.penner.gone = 5; ok('one who has gone cannot be asked', C.folkTalk(st, k) === null);
+  const g = fresh(); sitting(g, 'gadd'); g.world.tvRegs = { gadd: { step: 5, done: true } }; ok('a regular who joined your company is not at the table', C.folkTalk(g, 'reg:gadd') === null); }
 
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
