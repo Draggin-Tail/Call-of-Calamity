@@ -33,6 +33,13 @@
     C.tipGet = (st, id) => (C.tipOn(st) && !C.tipSeen(st, id) ? TIPS.find(t => t.id === id) || null : null);
     // the first fight of the game (no fight won yet) is coached; later fights are not
     C.tipCoach = st => !!(C.tipOn(st) && !fl(st).g_fight);
+    // The send-off: shown once, when the crossroads checklist is finished (not when it was skipped), to a player who still has tips on.
+    C.FAREWELL = { title: 'The road is yours', text: 'That is the crossroads: three powers, each with a road of its own, and a great deal more past them. Nobody will tell you where to go now. A few ways to begin:',
+      points: ['Take work. Rivermeet and Pennant Green both have people who pay for steady swords.',
+        'Follow the leads you were given. Crown Keep, Canalgate and Orchard Row are on your map now.',
+        'Fight on the road to make your people stronger, and recruit more wherever a hall or market takes them.',
+        'Save from the Menu whenever you like. Help there keeps every tip you have seen.'] };
+    C.tipFarewell = st => { const f = fl(st); if (!C.tipOn(st) || !f.guide_done || f.guide_off || f.tip_g_send) return null; f.tip_g_send = 1; return C.FAREWELL; };
     C.tipSkip = st => { fl(st).tips_off = 1; };
     C.tipResume = st => { delete fl(st).tips_off; fl(st).tips_on = 1; };
     C.tipList = st => TIPS.filter(t => C.tipSeen(st, t.id));
@@ -40,7 +47,8 @@
     // A new human game starts with tips on; other races start without (they have no guide yet).
     const make = C.newGame;
     C.newGame = function (opts) { const st = make.apply(this, arguments); if (st.player && st.player.race === 'human') fl(st).tips_on = 1; return st; };
-    C.validateTutor = () => { const bad = [], seen = {}; TIPS.forEach(t => { if (seen[t.id]) bad.push('duplicate ' + t.id); seen[t.id] = 1; if (!t.text || !t.title || !t.ctx) bad.push('incomplete ' + t.id); if (/\b(light|gray|dark)\b/i.test(t.text)) bad.push('label word in ' + t.id); }); return bad; };
+    C.validateTutor = () => { const bad = [], seen = {}; TIPS.forEach(t => { if (seen[t.id]) bad.push('duplicate ' + t.id); seen[t.id] = 1; if (!t.text || !t.title || !t.ctx) bad.push('incomplete ' + t.id); if (/\b(light|gray|dark)\b/i.test(t.text)) bad.push('label word in ' + t.id); });
+      if (/\b(light|gray|dark)\b|\d/i.test(C.FAREWELL.text + C.FAREWELL.points.join(' '))) bad.push('label word or number in the send-off'); return bad; };
   }
   // wait for the core, as the other story files do
   (function wait(n) { if (window.GAME_CAMPAIGN && window.GAME_SAVE && window.GAME_CAMPAIGN.newGame) return go(); if (n > 400) return; setTimeout(() => wait(n + 1), 25); })(0);

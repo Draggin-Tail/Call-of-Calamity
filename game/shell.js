@@ -444,7 +444,9 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     return [{ plain: 1, title: 'Level ' + nx[0] + ' is close', talk: 'From level ' + nx[0] + ' your leader takes bigger fights: ' + nx[1] + ' to a side. You have ' + home + ' at home, so recruit ' + (nx[1] - home) + ' more soon. Halls and markets that take recruits are marked on the map (' + S.recruitCost(ST) + ' g each), and new hires start at level 1 and catch up on the bench.' }]; }
   function guideCheck() { const r = C.guideCheck(ST).concat(tierCheck()); if (r.length) { guideQ = guideQ.concat(r); autosave(); setTimeout(guideFlush, 50); } }
   function guideFlush() { if (!guideQ.length || sheetFn || view !== 'game') return; const r = guideQ; guideQ = []; render();
-    sheet(r.every(x => x.plain) ? 'Word of advice' : 'Word on the road', () => [r.map(x => h('div', { class: 'card' }, h('b', { text: x.title + (x.plain ? '' : ' \u2713') }), h('p', { text: x.talk }), x.purse ? h('div', { class: 'good', text: '+' + x.purse + ' g' }) : null)), btn('Onward', closeSheet, 'pri full')]); }
+    const bye = C.tipFarewell ? C.tipFarewell(ST) : null; if (bye) autosave(); // the crossroads are done: send the player off to explore
+    sheet(r.every(x => x.plain) ? 'Word of advice' : 'Word on the road', () => [r.map(x => h('div', { class: 'card' }, h('b', { text: x.title + (x.plain ? '' : ' \u2713') }), h('p', { text: x.talk }), x.purse ? h('div', { class: 'good', text: '+' + x.purse + ' g' }) : null)),
+      bye ? h('div', { class: 'card', style: 'border-color:var(--gold)' }, h('b', { text: bye.title }), h('p', { text: bye.text }), bye.points.map(t => h('div', { style: 'margin:4px 0', text: '\u2022 ' + t }))) : null, btn(bye ? 'Go and explore' : 'Onward', closeSheet, 'pri full')]); }
   // A forced sheet is a road stop (a fight, toll, checkpoint, obstacle or road choice) and what comes after it: no Close button, and tapping outside does nothing.
   // If nothing on it can be pressed (every choice costs gold you lack) it can be closed, so a player is never stuck.
   let sheetForced = false;
@@ -779,7 +781,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const warn = ST.world.flags.marches_warned && !ST.world.flags.marches_defended && !ST.world.flags.marches_lost ? 'Raiders are massing near the Free Marches. They will strike around day 24.' : (ST.world.flags.marches_lost && !ST.world.flags.marches_defended ? 'The Free Marches have fallen to raiders. Retake them.' : null);
     const gs = C.guideState(ST);
     if (!gs.off) { const nx = gs.steps.find(x => !x.done);
-      main.appendChild(h('div', { class: 'card', style: 'margin:8px' }, h('div', { class: 'row' }, h('b', { class: 'grow', text: 'Crossroads week' }), btn('Skip', () => { C.guideSkip(ST); autosave(); render(); }, 'sm')),
+      main.appendChild(h('div', { class: 'card', style: 'margin:8px' }, h('div', { class: 'row' }, h('b', { class: 'grow', text: 'The crossroads' }), btn('Skip', () => { C.guideSkip(ST); autosave(); render(); }, 'sm')),
         gs.steps.map(x => h('div', { class: x.done ? 'dim' : '', text: (x.done ? '\u2713 ' : (x === nx ? '\u25b6 ' : '\u25cb ')) + x.title })), nx ? h('div', { class: 'dim', style: 'margin-top:4px', text: nx.hint }) : null)); }
     { const kinds = new Set(Object.values(marks).map(q => q.kind)), L = { offer: ['#f2c14e', '#241a05', 'work offered'], goal: ['#59c2ff', '#04121c', 'next step'], report: ['#6fd36f', '#08200a', 'report back'], lead: ['#c79cff', '#1a0a2a', 'a lead'] };
       if (kinds.size) wrap.appendChild(h('div', { class: 'qleg' }, Object.keys(L).filter(k => kinds.has(k)).map(k => h('span', {}, h('i', { style: 'background:' + L[k][0] + ';color:' + L[k][1], text: QM_ICON[k] }), L[k][2])))); }
@@ -1936,7 +1938,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (urgent.length) out.push(h('div', { class: 'sh-h', text: 'Needs you now' }), urgent);
     if (ss && ss.mootPlan) { const mp = ss.mootPlan(ST); if (mp) out.push(h('div', { class: 'sh-h', text: 'The Moot' }), mp); }
     const gs = C.guideState(ST);
-    if (!gs.off) { const nx = gs.steps.find(x => !x.done); out.push(h('div', { class: 'sh-h', text: 'Getting started' }), h('div', { class: 'card' }, h('b', { text: 'Crossroads week' }),
+    if (!gs.off) { const nx = gs.steps.find(x => !x.done); out.push(h('div', { class: 'sh-h', text: 'Getting started' }), h('div', { class: 'card' }, h('b', { text: 'The crossroads' }),
       gs.steps.map(x => h('div', { class: x.done ? 'dim' : '', text: (x.done ? '\u2713 ' : (x === nx ? '\u25b6 ' : '\u25cb ')) + x.title })), nx ? h('div', { class: 'dim', style: 'margin-top:4px', text: nx.hint }) : null, nx && GUIDE_AT[nx.id] ? goLine(GUIDE_AT[nx.id], 'Next: go to') : null)); }
     const fx = C.factionNext ? C.factionNext(ST).filter(x => x.at || x.kind === 'progress') : [];
     if (fx.length) out.push(h('div', { class: 'sh-h', text: 'Your factions' }), fx.map(factionStepCard));

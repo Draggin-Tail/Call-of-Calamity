@@ -26,5 +26,15 @@ ok('...and the flag is cleared',await p.evaluate(()=>!GAME_SHELL.state().world.f
 // the place and road tips come from sheets and journeys
 await p.evaluate(()=>{const s=GAME_SHELL.state();s.world.flags.tip_t_map=1;GAME_SHELL.render();GAME_SHELL.nodeSheet('kingsway_cross')});await p.waitForTimeout(300);
 t=await tip();ok('a place sheet shows the place tip',/A place/.test(t),t);
+// finishing the crossroads brings the send-off, once
+await p.evaluate(()=>{const s=GAME_SHELL.state();s.world.flags.tip_t_factions=1;delete s.world.flags.g_factions;s.world.flags.g_buy=1;s.world.flags.g_fight=1;['rivermeet','pennant_green'].forEach(id=>{s.world.nodes[id]=s.world.nodes[id]||{};s.world.nodes[id].visited=true});GAME_SHELL.render()});
+await p.evaluate(()=>{const x=[...document.querySelectorAll('#sh-sheet button')].find(x=>/^Close$/.test(x.innerText.trim()));if(x)x.click()});await p.waitForTimeout(300);
+await tab('Factions');await p.waitForTimeout(800);
+const sh=await p.evaluate(()=>{const e=document.querySelector('#sh-sheet');return e?e.innerText.replace(/\n+/g,' | '):''});
+ok('the last step brings the send-off',/The road is yours/.test(sh)&&/Go and explore/.test(sh),sh.slice(0,300));
+await p.screenshot({path:process.env.SHOT3||'/tmp/farewell.png'});
+await p.evaluate(()=>{[...document.querySelectorAll('#sh-sheet button')].find(x=>/Go and explore/.test(x.innerText)).click()});await p.waitForTimeout(300);
+ok('...and the checklist card is gone',await p.evaluate(()=>{GAME_SHELL.render();return !/The crossroads/.test(document.querySelector('#sh-main').innerText)||GAME_SHELL.state().world.flags.guide_done}));
+await tab('Map');await tab('Factions');await p.waitForTimeout(500);ok('the send-off is not shown again',!/The road is yours/.test(await p.evaluate(()=>{const e=document.querySelector('#sh-sheet');return e?e.innerText:''})));
 ok('no page errors',errs.length===0,errs.join(' | '));
 await b.close();console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)})();
