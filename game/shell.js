@@ -243,6 +243,7 @@ body.campaign #top .skirm{display:none}
 .stv-cc .n{font:600 9px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.1}
 .stv-cc .p{width:70%;height:3px;border-radius:2px;background:#0008;overflow:hidden;flex:none}.stv-cc .p i{display:block;height:100%;background:linear-gradient(90deg,#b7e3ff,#4b9fd0)}
 .stv-cc .p:empty{background:none}
+.stv-cc .j{font:600 8px system-ui;color:#e2b24c;line-height:1;white-space:nowrap;flex:none}.stv-cc .j:empty{display:none}
 .stv-cc.lock .stv-spr,.stv-cdh .big.lock .stv-spr{filter:brightness(.12) saturate(0) drop-shadow(0 0 1px #7a8796)}
 .stv-cc.lock .n{color:#8b96a1}.stv-cc.unk .n{color:#5d6873;letter-spacing:.1em}
 .stv-cc.pri .ped::after{background:radial-gradient(#ffe39a,#b88424 70%);box-shadow:0 0 8px #e2b24c}
@@ -1664,6 +1665,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         onclick: () => { SV.cls = c; drawStatus(); } },
         c === u.primary ? h('span', { class: 'tag', text: 'P' }) : c === u.secondary ? h('span', { class: 'tag s', text: 'S' }) : null, s.mastered ? h('span', { class: 'star', text: '★' }) : null,
         h('span', { class: 'ped' }, sprite(c, '', u)), h('span', { class: 'n', text: s.known ? C0.name : '? ? ?' }),
+        h('span', { class: 'j', text: s.known && S.jpOf(u, c) ? S.jpOf(u, c) + ' JP' : '' }),
         h('span', { class: 'p' }, s.un && !s.mastered ? h('i', { style: 'width:' + Math.round(100 * s.learned / s.size) + '%' }) : null));
       return s.known ? lp(el, () => kitDetail(u, c, 'Tier ' + TIER_ROMAN[C0.tier])) : el; };
     const body = h('div', { class: 'stv-tree' }, tiers.map(t => h('div', { class: 'stv-tier t' + t }, h('div', { class: 'tl', text: 'TIER ' + TIER_ROMAN[t] }), h('div', { class: 'g' }, all.filter(c => D.classes[c].tier === t).map(cell)))));
@@ -1696,6 +1698,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       btn(sec ? 'Remove secondary' : 'Set secondary', () => setClassFromTree(u, u.primary, sec ? null : c), '', c === u.primary)) : null;
     return [h('div', { class: 'stv-cdh' }, h('span', { class: 'big' + (s.un ? '' : ' lock') }, sprite(c, '', u)), h('div', {}, h('b', { class: 'stv-serif', text: s.known ? C0.name : '? ? ?' }),
         h('div', { class: 'dim', text: 'Tier ' + TIER_ROMAN[C0.tier] + (s.known ? ' · ' + (ROLE_NAME[C0.role] || C0.role) : '') + ' · ' + status }))),
+      s.known && S.jpOf(u, c) ? h('div', { class: 'dim', text: S.jpOf(u, c) + ' JP available' + (s.un ? '' : ' (waits until you unlock it)') }) : null,
       s.un ? h('div', { class: 'stv-req' }, h('span', { text: C0.command || 'Skills' }), pips(s.size, s.learned), h('span', { class: 'dim', text: s.learned + '/' + s.size })) : null,
       reqRows.length && !s.un ? h('div', { class: 'stv-req' }, reqRows) : null,
       h('div', { class: 'stv-blurb', text: s.known ? (C0.signature || '') + (s.un ? '' : ' Master ' + (s.req.length > 1 ? 'both classes' : cname(s.req[0])) + ' to unlock.') : 'Unlock ' + (s.req.length > 1 ? 'both of the classes it needs' : 'the class it needs') + ' to learn more.' }),
