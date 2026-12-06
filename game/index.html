@@ -1631,8 +1631,8 @@ function trapCheck(m){ // true when the mover sprang a one-shot trap (hazards th
 // Every lit tile is drawn; a tile that lights next round is outlined a round ahead. Hazard deaths give no kill credit (killer null).
 const HZK={spikes:{n:'Spike plates',t:'the spike plates',g:'✶',dmg:1,fx:()=>({slow:1})},
   quicksand:{n:'Quicksand',t:'the quicksand',g:'≈',dmg:0,fx:()=>({slow:2})},
-  fire:{n:'Burning floor',t:'the burning floor',g:'♨',dmg:1,turn:1,lit:'The floor catches fire',fx:u=>({burn:[2,Math.max(1,Math.round(u.max*.03))]})},
-  jet:{n:'Fire jets',t:'a fire jet',g:'✦',dmg:1,lit:'Fire jets flare',fx:u=>({burn:[2,Math.max(1,Math.round(u.max*.03))]})},
+  fire:{n:'Burning floor',t:'the burning floor',g:'♨',dmg:1,el:'fire',turn:1,lit:'The floor catches fire',fx:u=>({burn:[2,Math.max(1,Math.round(u.max*.03))]})},
+  jet:{n:'Fire jets',t:'a fire jet',g:'✦',dmg:1,el:'fire',lit:'Fire jets flare',fx:u=>({burn:[2,Math.max(1,Math.round(u.max*.03))]})},
   vent:{n:'Steam vents',t:'a steam vent',g:'≋',dmg:1,lit:'Steam bursts from the vents'}};
 const hzSets=g=>g.sets||[g.tiles];
 function hzInit(){const bf=window.GAME_DATA.maps&&window.GAME_DATA.maps[MAPKEY],w=(BATTLE&&BATTLE.hazards)||'full';return bf&&bf.hazards&&w!=='none'?bf.hazards[w]||bf.hazards.full||null:null}
@@ -1647,10 +1647,10 @@ function hzLit(r){ // tile key -> hazard kind lit in round r
 }
 function hzHit(u,kind,how){ // how: 'enter' | 'flare' | 'turn'. ~6% max HP (at least 2), then the status. Lethal, no kill credit.
   const K=HZK[kind];if(u.hp<=0)return false;
-  const amt=K.dmg?Math.max(2,Math.round(u.max*.06)):0,prev=u.hp;
+  const raw=K.dmg?Math.max(2,Math.round(u.max*.06)):0,amt=K.el?LO.applyPct(raw,LO.partPct(null,u,{stat:'magic',element:K.el})):raw,prev=u.hp; // fire hazards are magic Fire damage: Fire Resist
   say(`${u.n} ${how==='enter'?(kind==='quicksand'?'sinks into':'steps onto'):how==='turn'?'is scorched by':'is caught by'} ${K.t}`);
-  EV({ev:'hazard',tgt:u.n,tt:tm(u),kind,how,amt,hp0:prev,hp1:Math.max(0,prev-amt)});
-  if(amt)directLoss(u,amt,null);
+  EV({ev:'hazard',tgt:u.n,tt:tm(u),kind,how,amt,hp0:prev,hp1:Math.max(0,Math.min(u.max,prev-amt))});
+  if(amt>0)directLoss(u,amt,null);else if(amt<0){u.hp=Math.min(u.max,u.hp-amt);say(`${u.n} absorbs the fire`)}
   if(u.hp>0&&K.fx)applyFx(u,K.fx(u));
   return u.hp<=0;
 }
