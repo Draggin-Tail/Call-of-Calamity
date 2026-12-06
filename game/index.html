@@ -169,6 +169,7 @@ body{display:block}
 .zm .vt{font-size:12px}
 #hud{position:absolute;z-index:5;left:0;right:0;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,200px);grid-template-areas:"hint hint" "cards info";gap:6px;align-items:end;padding:28px 6px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(rgba(12,19,27,0),rgba(12,19,27,.88) 34px);pointer-events:none}
 #hud>*{pointer-events:auto}
+#coach{position:absolute;z-index:30;left:50%;transform:translateX(-50%);width:min(94%,420px);box-sizing:border-box;background:#0b1218;border:1px solid var(--gold,#e2b24c);border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.35;color:#e8edf1;box-shadow:0 4px 18px rgba(0,0,0,.6)}#coach p{margin:3px 0 8px}#coach .cb{display:flex;gap:8px}#coach button{flex:1;min-height:36px;border-radius:8px;border:1px solid #3a4a58;background:#16222c;color:#e8edf1;font:600 13px system-ui,sans-serif}#coach button.pri{background:#e2b24c;color:#241a05;border-color:#e2b24c}
 #hint{grid-area:hint;font-size:12px;line-height:1.3;color:#d5dde3;text-shadow:0 1px 2px #000;min-height:0;padding:0 2px}
 #hint:empty{display:none}
 #cards{grid-area:cards;display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -495,7 +496,7 @@ function start(){
   if(OBJ&&OBJ.type==='alive'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.target,es.length-1)];if(L)L.prey=true}
   if(BATTLE&&BATTLE.firstStrike){const T=CR.turn.meterThreshold;units.forEach(u=>{u.meter=u.baseTeam===BATTLE.firstStrike?T:0})} // an ambush gives the party the first strike; a trap gives it to the foe
   if(OBJ&&OBJ.type==='leader'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.leader,es.length-1)];if(L)L.leader=true}
-  logs=[];LOG=[];KILLS=[];ENDED=false;TURN=0;CUR=null;HC=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;DSEQ=0;HZ=hzInit();DRAW=false;over=false;busy=false;mode=null;inspect='';bonus=0;
+  logs=[];LOG=[];KILLS=[];ENDED=false;TURN=0;CUR=null;HC=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;DSEQ=0;HZ=hzInit();DRAW=false;over=false;busy=false;mode=null;inspect='';bonus=0;coachClear();COACHSEEN=new Set();
   $('over').style.display='none';
   FOCUS=null;
   if(BATTLE&&BATTLE.placement&&(POS.P.length>units.filter(isPartyU).length||(BATTLE.benchBuilds||[]).length)){ // FFT-style: choose who goes in and arrange them on the blue tiles first
@@ -638,6 +639,7 @@ function rosterCard(e,i){
   return `<button class="rc ${e.u?'':'off'} ${e.u&&PL.sel===e.u?'sel':''}" onclick="cardTap(${i})"><div class="pt">${portraitHTML({build:b,primary:b.primary,name:nm,g:J.g},'P')}${e.u?'<i class="tick">In</i>':''}</div><b>${esc(nm)}</b><small>${esc(rn+J.name)} · Lv ${b.level||1}</small></button>`;
 }
 function renderPlace(){
+  coach('b_place');
   $('app').classList.add('placing');$('bar').innerHTML='';$('obj').textContent=units?objText():'';drawBoard(new Map(),[],[],null);if(FOCUSED!=='pl'){FOCUSED='pl';focusActive()}
   const n=plN(),f=FOCUS&&units.includes(FOCUS)?FOCUS:null; // a foe you tapped; your own selection is shown on the strip
   $('cards').innerHTML=(f?`<div style="grid-column:1/-1">${unitCard(f)}</div>`:'')+`<div id="deploy"><div class="hd"><span>Your party</span><span>Deployed <b>${n}/${PL.limit}</b></span></div><div class="strip">${PL.pool.map(rosterCard).join('')}</div></div>`;
@@ -1477,7 +1479,7 @@ function checkEnd(){
 // Battle.start({ playerBuilds, enemyBuilds, map, hideOverlay, onEnd(result) })  builds may carry id, name and faction.
 // result = { won, mapKey, turns, survivors[{id,name,faction,hp,max}], fallen[...], kills[{killer,killerTeam,victim,victimTeam,victimFaction,ability,turn}], factionKills{faction:n}, log }
 function finishBattle(won){
-  if(ENDED)return;ENDED=true;
+  if(ENDED)return;ENDED=true;coachClear();
   const info=u=>({id:u.uid,name:u.n,job:u.job,faction:u.faction,hp:Math.max(0,u.hp),max:u.max});
   const mine=units.filter(isPartyU),fk={};
   KILLS.forEach(k=>{if(k.victimTeam==='E'&&k.victimFaction)fk[k.victimFaction]=(fk[k.victimFaction]||0)+1});
@@ -1493,6 +1495,27 @@ function finishBattle(won){
 //        or, when onChoose returns {lines:[{who, text}]}, as those lines in turn (a plain string, or a line whose speaker is not in the cast, is narration).
 //        onChoose may also return {next:[steps]}: they play right after the answer (a choice can come back with what is left to ask).
 let SCENE=null;
+// ---- First-fight coach marks (design/tutorial_first_week.md, phase 2). Battle.start({ coach:{ get(id)->{title,text}|null, mark(id), skip() } }); with no coach nothing happens.
+let COACHQ=[],COACHCUR=null,COACHSEEN=new Set();
+function coach(id){if(!BATTLE||!BATTLE.coach||COACHSEEN.has(id))return;const t=BATTLE.coach.get(id);if(!t)return;COACHSEEN.add(id);COACHQ.push({id,t});coachShow()}
+function coachShow(){
+  if(COACHCUR||!COACHQ.length||!BATTLE||!BATTLE.coach)return;const c=COACHQ.shift();COACHCUR=c.id;
+  const el=document.createElement('div');el.id='coach';const b=document.createElement('b');b.textContent=c.t.title;const p=document.createElement('p');p.textContent=c.t.text;
+  const row=document.createElement('div');row.className='cb';const ok=document.createElement('button');ok.className='pri';ok.textContent='Got it';const sk=document.createElement('button');sk.textContent='Skip tips';
+  ok.onclick=()=>{BATTLE.coach.mark(c.id);coachDone()};sk.onclick=()=>{BATTLE.coach.skip();COACHQ=[];coachDone()};
+  row.append(ok,sk);el.append(b,p,row);const app=$('app');app.appendChild(el);
+  const a=app.getBoundingClientRect(),hd=$('hud').getBoundingClientRect();el.style.bottom=Math.max(8,a.bottom-hd.top+6)+'px';
+}
+function coachDone(){const e=$('coach');if(e)e.remove();COACHCUR=null;setTimeout(coachShow,150)}
+function coachClear(){COACHQ=[];COACHCUR=null;const e=$('coach');if(e)e.remove()}
+function coachCheck(L){ // the moments that matter, asked on every redraw of the player's turn; each tip is queued once
+  coach('b_order');
+  if(!mode&&!active.hasMovedThisTurn)coach('b_move');
+  if((active.hasMovedThisTurn&&!mode)||(mode&&!isMove(mode)))coach('b_hit');
+  if(units.some(e=>e.hp>0&&!e.obj&&e.baseTeam!==active.baseTeam&&dist(e,active)<=2&&Math.abs(ht(e.x,e.y)-ht(active.x,active.y))>=1))coach('b_height');
+  if(spent>0&&L>0&&L<=1)coach('b_ap');
+  if(L===0)coach('b_end');
+}
 const scU=id=>SCENE&&SCENE.cast[id];
 function sceneStart(sc,cb){
   setMap(sc.map);units=[];active=null;PL=null;OBJ=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
@@ -1784,6 +1807,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   const mm=mvMap(),tg=A&&A.k!=='summon'?targets(active,mode):[],stl=A&&A.k==='summon'?summonTiles(active,mode):A&&A.corpse?corpseAims(active,A).map(c=>c.x+','+c.y):[],rg=A?A.r:-1;
   LAST=[mm,tg,stl,A];drawBoard(mm,tg,stl,A);if(active!==FOCUSED){FOCUSED=active;focusActive()}
   const L=left(),pinned=isBlocked(active,'move'),movedLock=CR.movement.standardMoveOncePerTurn&&active.hasMovedThisTurn;
+  if(BATTLE&&BATTLE.coach&&mine)coachCheck(L);
   renderCards(tg,A);$('who').innerHTML=`<span><small>Action points</small></span><span class="pips" ${dd(`Action points. Gold pips are your ${AP} base points each turn; blue pips are banked Charge, spent last. Every point you spend delays your next turn.`)}>${Array.from({length:apNow()+bonus},(_,i)=>`<i class="pip ${i>=apNow()?'b':''} ${i<L?'on':''}"></i>`).join('')}</span><button class="a end tb ${mine?'':'dis'}" ${dd(`End turn: pass to the next unit. Each point you spent delays your next turn by ${CR.turn.meterPenaltyPerPointSpent} on the turn meter, so a lighter turn means acting again sooner.`)} onclick="endTurn()">End turn</button>`;
   let hint;
   if(over)hint='';

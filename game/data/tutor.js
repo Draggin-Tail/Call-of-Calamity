@@ -14,6 +14,15 @@
       { id: 't_roster', ctx: 'party', title: 'Your roster', text: 'The people you take into a fight are your party. The rest wait at home and still learn from your wins. Tap anyone to change their gear and class between fights, never in one.' },
       { id: 't_journal', ctx: 'quests', title: 'The journal', text: 'Every job shows its next step and where to go. Show on map points the way. A red dot on this tab means something is waiting for you.' },
       { id: 't_factions', ctx: 'factions', title: 'The powers', text: 'Your standing with each power moves with what you do, and the others notice. A red dot on this tab means a power wants a word with you.' },
+      // the first fight (asked for by id from the battle; see C.tipGet)
+      { id: 'b_place', ctx: 'battle', title: 'Place your party', text: 'Tap one of your people, then a blue tile to move them there. Press Begin battle when you are ready. Higher ground is an edge.' },
+      { id: 'b_order', ctx: 'battle', title: 'Turn order', text: 'The faces across the top are who acts next. A lighter turn brings your next one round sooner.' },
+      { id: 'b_move', ctx: 'battle', title: 'Your turn', text: 'Tap Move, then a lit tile, then confirm. A move costs the same however far you walk. Moving is not required.' },
+      { id: 'b_hit', ctx: 'battle', title: 'Striking', text: 'Pick a skill, tap a foe it can reach, then confirm. The preview shows what it would do before you commit.' },
+      { id: 'b_height', ctx: 'battle', title: 'Height', text: 'Ground matters. Climbing a ledge costs extra, drops hurt if they are far, and the high ground gives a better shot.' },
+      { id: 'b_ap', ctx: 'battle', title: 'Action points', text: 'Every point you spend delays your next turn. You do not have to spend them all.' },
+      { id: 'b_end', ctx: 'battle', title: 'Ending a turn', text: 'Out of points. Press End turn to pass to the next unit. You can also end early.' },
+      { id: 'b_win', ctx: 'result', title: 'After the fight', text: 'The whole roster shares the spoils. People who stayed home still learn a little, so nobody falls behind.' },
       { id: 't_menu', ctx: 'menu', title: 'Menu', text: 'Save here, in a slot you can load later. Help below keeps every tip you have seen, so none are lost.' }
     ];
     C.TUTOR = { TIPS };
@@ -21,6 +30,9 @@
     C.tipSeen = (st, id) => !!fl(st)['tip_' + id];
     C.tipMark = (st, id) => { fl(st)['tip_' + id] = 1; };
     C.tipNext = (st, ctx) => (C.tipOn(st) ? TIPS.find(t => t.ctx === ctx && !C.tipSeen(st, t.id)) || null : null);
+    C.tipGet = (st, id) => (C.tipOn(st) && !C.tipSeen(st, id) ? TIPS.find(t => t.id === id) || null : null);
+    // the first fight of the game (no fight won yet) is coached; later fights are not
+    C.tipCoach = st => !!(C.tipOn(st) && !fl(st).g_fight);
     C.tipSkip = st => { fl(st).tips_off = 1; };
     C.tipResume = st => { delete fl(st).tips_off; fl(st).tips_on = 1; };
     C.tipList = st => TIPS.filter(t => C.tipSeen(st, t.id));
