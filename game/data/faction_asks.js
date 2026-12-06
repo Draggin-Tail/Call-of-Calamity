@@ -109,18 +109,18 @@
     C.favorOffer = function (st, id) { // a favor on offer at the hall today, or null
       const a = sync(st), f = a.f, hall = f && hallOf(st, f); if (!f || !hall || id !== hall || st.world.location !== hall || a.favor || S.getRank(st, f).rank < 1) return null;
       const d = day(st); if (d < (a.favorQuiet || 0)) return null;
-      if (!a.offer || d - a.offer.day >= ASK.offerHold || C.ownerOf(st, a.offer.at) !== f) { const at = pickPlace(st, f, hall); if (!at) return null; a.offer = { day: d, at, i: hsh(f + '|fi|' + d) % FAV[f].length }; }
-      return { at: a.offer.at, place: C.NODES[a.offer.at].name, who: askerName(st, f), text: fill(FAV[f][a.offer.i].ask, { P: C.NODES[a.offer.at].name, A: askerName(st, f) }) };
+      if (!a.offer || d - a.offer.day >= ASK.offerHold || (C.ownerOf(st, a.offer.at) !== f && !a.offer.job)) { const at = pickPlace(st, f, hall); if (!at) return null; a.offer = { day: d, at, i: hsh(f + '|fi|' + d) % FAV[f].length }; if (C.favorJobPick) C.favorJobPick(st, f, hall, d, a.offer); }
+      return { at: a.offer.at, place: C.NODES[a.offer.at].name, who: askerName(st, f), text: a.offer.job && C.favorJobText ? C.favorJobText(st, a.offer) : fill(FAV[f][a.offer.i].ask, { P: C.NODES[a.offer.at].name, A: askerName(st, f) }) };
     };
     C.favorAccept = function (st) {
       const a = sync(st), f = a.f, o = a.offer; if (!f || !o || a.favor) return { ok: false, reason: 'No favor on offer' };
-      a.favor = { f, at: o.at, i: o.i, day: day(st), exp: day(st) + ASK.favorExp }; a.offer = null; return { ok: true, place: C.NODES[o.at].name };
+      a.favor = { f, at: o.at, i: o.i, day: day(st), exp: day(st) + ASK.favorExp }; if (o.job) { a.favor.job = o.job; a.favor.flav = o.flav || null; } a.offer = null; return { ok: true, place: C.NODES[o.at].name };
     };
-    C.favorOpen = st => { const a = sync(st); return a.favor ? { place: C.NODES[a.favor.at].name, at: a.favor.at, who: askerName(st, a.favor.f), daysLeft: a.favor.exp - day(st) } : null; };
+    C.favorOpen = st => { const a = sync(st); return a.favor ? { place: C.NODES[a.favor.at].name, at: a.favor.at, who: askerName(st, a.favor.f), daysLeft: a.favor.exp - day(st), job: a.favor.job || null } : null; };
     C.favorsOwed = (st, f) => (store(st).owed[f] | 0);
     C.favorWord = (st, f) => { const n = C.favorsOwed(st, f); return n < 1 ? null : n === 1 ? 'a favor' : n < 4 ? 'a few favors' : 'many favors'; };
     function arrive(st, id) {
-      const a = sync(st), v = a.favor; if (!v || v.at !== id || swornF(st) !== v.f) return;
+      const a = sync(st), v = a.favor; if (!v || v.at !== id || swornF(st) !== v.f || v.job) return; // a favor with a job is a fight, settled in favor_fights.js
       a.favor = null; a.favorQuiet = day(st) + ASK.favorQuiet; a.owed[v.f] = (a.owed[v.f] | 0) + 1;
       const text = fill(FAV[v.f][v.i].done, { P: C.NODES[id].name, A: askerName(st, v.f) }); a.fresh = { at: id, day: day(st), text };
       C.relNews(st, text, 'news');
@@ -129,11 +129,12 @@
     // ---- what the place sheet shows ----
     C.asksAt = function (st, id) {
       const a = sync(st), f = a.f; if (!f) return []; const out = [], d = day(st), s = a.summons;
-      if (a.fresh && a.fresh.at === id && d - a.fresh.day <= 3) out.push({ kind: 'done', title: 'A favor done', text: a.fresh.text });
+      if (a.fresh && a.fresh.at === id && d - a.fresh.day <= 3) out.push({ kind: 'done', title: a.fresh.title || 'A favor done', text: a.fresh.text });
+      if (a.favor && a.favor.job && a.favor.at === id && st.world.location === id && C.favorJobCard) { const c = C.favorJobCard(st); if (c) out.push(c); }
       const hall = hallOf(st, f); if (!hall || id !== hall || st.world.location !== hall) return out;
       if (a.cool && a.cool.f === f) out.push({ kind: 'cool', title: mentorName(st, f), text: COOL[f] });
       if (s && s.hall === hall) { const left = s.due - d; out.push({ kind: 'summons', title: 'Summoned', text: 'You were sent for. ' + (left > 1 ? left + ' days remained.' : 'It was nearly too late.'), action: 'Report to ' + mentorName(st, f) }); }
-      else if (a.favor) out.push({ kind: 'open', title: 'A favor you agreed to', text: askerName(st, f) + ' asked you to look in at ' + C.NODES[a.favor.at].name + '. No hurry.' });
+      else if (a.favor) out.push({ kind: 'open', title: 'A favor you agreed to', text: a.favor.job && C.favorJobOpenText ? C.favorJobOpenText(st) : askerName(st, f) + ' asked you to look in at ' + C.NODES[a.favor.at].name + '. No hurry.' });
       else { const o = C.favorOffer(st, id); if (o) out.push({ kind: 'favor', title: o.who + ' asks a favor', text: o.text, action: 'Agree to go to ' + o.place }); }
       const w = C.favorWord(st, f); if (w) out.push({ kind: 'owed', title: 'Owed', text: 'You are owed ' + w + ' here.' });
       return out;
@@ -143,7 +144,7 @@
     { const rt0 = C.relTick; C.relTick = function (st) { const r = rt0.apply(this, arguments); tick(st); return r; }; }
     { const l0 = C.lore; C.lore = function (st, ev) { const r = l0.apply(this, arguments); if (typeof ev === 'string' && ev.startsWith('visit:')) arrive(st, ev.slice(6)); return r; }; }
     { const rp0 = S.repair; S.repair = function () { const r = rp0.apply(this, arguments), st = r && r.state; if (st && st.world && st.world.asks !== undefined) store(st); return r; }; }
-    C.asksApi = { sync, hallOf, mentorName, officerName: (st, f) => people(st, f).table.name, swornF, fill, day, hsh };
+    C.asksApi = { sync, hallOf, walk, store, askerName, mentorName, officerName: (st, f) => people(st, f).table.name, swornF, fill, day, hsh };
     C.ASKS = ASK;
     C.validateAsks = function () {
       const p = [], bad = /\b(Moot|light|gray|grey|dark)\b/i, str = (t, n) => { if (typeof t !== 'string' || t.length < 30) p.push(n + ': missing or short'); else if (bad.test(t)) p.push(n + ': reserved word'); };
