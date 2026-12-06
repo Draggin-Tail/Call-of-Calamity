@@ -10,6 +10,7 @@ const tab=n=>p.evaluate(n=>{[...document.querySelectorAll('.sh-tabs button')].fi
 const tipBtn=n=>p.evaluate(n=>{const x=[...document.querySelectorAll('#sh-tip button')].find(x=>x.innerText.trim()===n);if(x){x.click();return true}return false},n);
 // close the opening sheet if one is up
 await p.evaluate(()=>{const x=[...document.querySelectorAll('#sh-sheet button')].find(x=>/Onward|Close/.test(x.innerText));if(x)x.click()});await p.waitForTimeout(400);
+await p.evaluate(()=>{GAME_SHELL.state().world.flags.mc_done=1;GAME_SHELL.render()});await p.waitForTimeout(300);
 ok('the crossroads checklist shows and has no Skip button',await p.evaluate(()=>{const m=document.querySelector('#sh-main');return /The crossroads/.test(m.innerText)&&![...m.querySelectorAll('button')].some(b=>/^skip$/i.test(b.innerText.trim()))}));
 let t=await tip();ok('the map tip shows first',/The map/.test(t),t);
 await p.screenshot({path:process.env.SHOT||'/tmp/tip_map.png'});

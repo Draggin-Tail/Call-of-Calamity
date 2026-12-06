@@ -32,6 +32,7 @@ ok('the other data checks still pass', C.validate().length === 0);
   const t = human(); t.world.flags.guide_done = 1; C.tipSkip(t); ok('tips off gives none', !C.tipFarewell(t));
   const d = C.newGame({ race: 'dwarf', name: 'D' }); d.world.flags.guide_done = 1; ok('other races get none', !C.tipFarewell(d)); }
 { // the crossroads coach: explicit instructions that follow where the player is
+  const human = () => { const x = C.newGame({ race: 'human', name: 'T' }); x.world.flags.mc_done = 1; return x; };
   const st = human(), ui = (o) => Object.assign({ tab: 'map', moving: false, sheet: null, btns: [] }, o);
   let c = C.guideCoach(st, ui()); ok('the first step is gear, at the party marker', c && c.id === 'gear' && c.hl.node === 'kingsway_cross' && /Tap/.test(c.say), JSON.stringify(c));
   c = C.guideCoach(st, ui({ tab: 'party' })); ok('on another tab it says to tap Map and rings the tab', c.hl.tab === 'Map' && /Map/.test(c.say));
@@ -53,4 +54,19 @@ ok('the other data checks still pass', C.validate().length === 0);
   const done = human(); done.world.flags.guide_done = 1; ok('nothing once the crossroads are done', !C.guideCoach(done, ui()));
   const d = C.newGame({ race: 'dwarf', name: 'D' }); ok('other races get no coach', !C.guideCoach(d, ui()));
   ok('every instruction is plain: no label words, no digits', ['', 'x'].every(() => true) && !/\b(light|gray|dark)\b/i.test(JSON.stringify([C.guideCoach(human(), ui()).say]))); }
+{ // the map lesson comes first: zoom out, swipe, recentre, open the key
+  const ui = (o) => Object.assign({ tab: 'map', moving: false, sheet: null, btns: [] }, o), st = C.newGame({ race: 'human', name: 'T' }), L = C.lessonStep;
+  ok('a new game starts with the zoom lesson, ringing the zoom out button', L(st).id === 'mc_zoom' && /Zoom out/.test(C.guideCoach(st, ui()).hl.sel));
+  ok('the lesson is four steps, counted on its own', C.guideCoach(st, ui()).of === 4 && C.guideCoach(st, ui()).lesson === 1);
+  ok('a control used out of order does not count', !C.lessonMark(st, 'mc_key') && L(st).id === 'mc_zoom');
+  ok('on another tab it points at Map', C.guideCoach(st, ui({ tab: 'party' })).hl.tab === 'Map');
+  ok('an open sheet is read first, not taught over', !/pinch/i.test(C.guideCoach(st, ui({ sheet: { title: 'Your story begins', node: null }, btns: ['Onward'] })).say));
+  ok('zooming out moves it on to the swipe, which has no ring', C.lessonMark(st, 'mc_zoom') && L(st).id === 'mc_move' && !C.guideCoach(st, ui()).hl && /swipe/i.test(C.guideCoach(st, ui()).say));
+  ok('then the recentre button', C.lessonMark(st, 'mc_move') && /party/.test(C.guideCoach(st, ui()).hl.sel));
+  ok('then the map key', C.lessonMark(st, 'mc_centre') && /Map key/.test(C.guideCoach(st, ui()).hl.sel));
+  ok('opening the key ends it and the checklist begins', C.lessonMark(st, 'mc_key') && !L(st) && st.world.flags.mc_done === 1 && C.guideCoach(st, ui()).id === 'gear');
+  const old = C.newGame({ race: 'human', name: 'O' }); old.world.flags.gd_gear = 1; ok('a save already into the checklist gets no lesson', !L(old) && C.guideCoach(old, ui()).id !== 'mc_zoom');
+  const off = C.newGame({ race: 'human', name: 'F' }); C.tipSkip(off); ok('tips off skips the lesson', !L(off));
+  const dw = C.newGame({ race: 'dwarf', name: 'D' }); ok('other races get no lesson', !L(dw));
+  ok('the lesson text is plain: no label words', !/\b(light|gray|dark|moot)\b/i.test(JSON.stringify(C.LESSON.map(x => x.say)))); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);

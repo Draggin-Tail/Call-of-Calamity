@@ -7,7 +7,7 @@ const SH=process.env.SHOTS||null;
 await p.goto(process.env.GAME_URL||'http://localhost:8766/index.html');await p.waitForTimeout(2500);
 await p.click('text=New campaign');await p.waitForTimeout(400);await p.click('button:has-text("Begin")',{force:true});await p.evaluate(()=>Battle.skipScene());await p.waitForTimeout(800);
 await p.evaluate(()=>{const x=[...document.querySelectorAll('#sh-sheet button')].find(x=>/Onward|Close/.test(x.innerText));if(x)x.click()});await p.waitForTimeout(300);
-await p.evaluate(()=>{const s=GAME_SHELL.state();s.world.rbNext=1e9;s.inventory.gold=500});
+await p.evaluate(()=>{const s=GAME_SHELL.state();s.world.rbNext=1e9;s.world.flags.mc_done=1;s.inventory.gold=500});
 const shot=async n=>{if(SH)await p.screenshot({path:SH+'/'+n+'.png'})};
 const say=()=>p.evaluate(()=>{const e=document.querySelector('#sh-guide .tgsay');return e?e.innerText:''});
 const ringed=()=>p.evaluate(()=>{const e=document.querySelector('.tut-hl');return e?(e.getAttribute('aria-label')||e.textContent.trim()).slice(0,40):''});

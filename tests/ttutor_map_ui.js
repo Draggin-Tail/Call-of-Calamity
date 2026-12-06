@@ -1,0 +1,41 @@
+// The map-controls lesson and the start zoom (design/tutorial_first_week.md, phase 5).
+// Serve the game folder on 8766 first (node serve.js &), then: NODE_PATH=$(npm root -g) node ttutor_map_ui.js
+const {chromium}=require('playwright');
+let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||!info?'':'  ['+info+']'));if(!c)fails++};
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+await p.goto(process.env.GAME_URL||'http://localhost:8766/index.html');await p.waitForTimeout(2500);
+await p.evaluate(()=>localStorage.setItem('coc_mapz2',JSON.stringify({world:1,region:1,r:{human:1.2}})));
+await p.click('text=New campaign');await p.waitForTimeout(400);await p.click('button:has-text("Begin")',{force:true});await p.evaluate(()=>Battle.skipScene());await p.waitForTimeout(800);
+await p.evaluate(()=>{const x=[...document.querySelectorAll('#sh-sheet button')].find(x=>/Onward|Close/.test(x.innerText));if(x)x.click()});await p.waitForTimeout(300);
+await p.evaluate(()=>{const s=GAME_SHELL.state();s.world.rbNext=1e9});
+const say=()=>p.evaluate(()=>{const e=document.querySelector('#sh-guide .tgsay');return e?e.innerText:''});
+const head=()=>p.evaluate(()=>{const e=document.querySelector('#sh-guide .row b');return e?e.innerText:''});
+const ring=()=>p.evaluate(()=>{const e=document.querySelector('.tut-hl');return e?e.getAttribute('aria-label'):''});
+const gotIt=()=>p.evaluate(()=>{const x=[...document.querySelectorAll('#sh-tip button')].find(x=>x.innerText.trim()==='Got it');if(x)x.click()});
+const mapW=()=>p.evaluate(()=>document.querySelector('.sh-map > *').getBoundingClientRect().height);
+await gotIt();await p.waitForTimeout(200);
+const stored=await p.evaluate(()=>JSON.parse(localStorage.getItem('coc_mapz2')).r.human);
+ok('a new campaign forgets an old stored zoom',!stored||stored===undefined||stored!==1.2,String(stored));
+const h0=await mapW();const fit=await p.evaluate(()=>Math.max(Math.min(480,innerWidth)/((0.3224*1380)/(0.8019*752)),Math.min(innerHeight-170,Math.min(480,innerWidth)*1.15)));
+ok('the human map opens at about zoom 4',Math.abs(h0/fit-4)<0.15,(h0/fit).toFixed(2));
+ok('the lesson shows first, 1 of 4',/Map controls · 1 of 4/.test(await head()),await head());
+ok('it ring the zoom out button',(await ring())==='Zoom out',await ring());
+ok('it explains the pinch',/pinch/i.test(await say()),await say());
+await p.evaluate(()=>document.querySelector('.tut-hl').click());await p.waitForTimeout(500);
+ok('zooming out shows the swipe step',/2 of 4/.test(await head())&&/swipe/i.test(await say()),await head());
+ok('the map is smaller now',(await mapW())<h0);
+// a swipe: scroll the map by hand well after it has settled
+await p.waitForTimeout(900);
+await p.evaluate(()=>{const m=document.querySelector('.sh-map');m.scrollLeft+=15});await p.waitForTimeout(200);
+ok('a tiny nudge does not count',/2 of 4/.test(await head()));
+await p.evaluate(()=>{const m=document.querySelector('.sh-map');m.scrollLeft+=80;m.dispatchEvent(new Event('scroll'))});await p.waitForTimeout(500);
+ok('a real swipe moves on to recentre',/3 of 4/.test(await head()),await head());ok('...ringing the party button',(await ring())==='Back to your party',await ring());
+await p.evaluate(()=>document.querySelector('.tut-hl').click());await p.waitForTimeout(500);
+ok('recentring moves on to the map key',/4 of 4/.test(await head())&&(await ring())==='Map key',await head()+' '+await ring());
+await p.evaluate(()=>document.querySelector('.tut-hl').click());await p.waitForTimeout(500);
+ok('the key opens',await p.evaluate(()=>/Map key/i.test(document.querySelector('#sh-sheet.on').innerText)));
+ok('the lesson is over',await p.evaluate(()=>GAME_SHELL.state().world.flags.mc_done===1));
+await p.evaluate(()=>{const x=[...document.querySelectorAll('#sh-sheet button')].find(x=>/^Close$/.test(x.innerText.trim()));if(x)x.click()});await p.waitForTimeout(500);
+ok('the crossroads checklist takes over',/The crossroads/.test(await head()),await head());
+ok('no page errors',errs.length===0,errs.join('|'));
+console.log(fails?fails+' FAILED':'ALL PASS');await b.close();process.exit(fails?1:0)})();

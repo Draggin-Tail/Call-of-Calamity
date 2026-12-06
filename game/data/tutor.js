@@ -91,8 +91,25 @@
       synod: (st, ui) => walkTo(ui, 'pennant_green', '', st),
       factions: (st, ui) => ui.sheet ? generic(ui) : ui.tab === 'factions' ? { say: 'Read what each power says about you.' } : { say: 'Tap Factions at the bottom of the screen. It shows who holds the roads and who is watching you.', hl: { tab: 'Factions' } }
     };
+    // the map lesson: four taps of the controls before the checklist starts. Quiet for saves that are already under way (any checklist step done).
+    const LESSON = [
+      { id: 'mc_zoom', say: 'The map opens zoomed in close. Zoom out to see more: put two fingers on the map and slide them together (pinch). Or tap the gold − button at the top right of the map.', hl: { sel: '.zc button[aria-label="Zoom out"]' } },
+      { id: 'mc_move', say: 'Now look around. Put one finger on the map and swipe. The map slides under your finger. Try it now.' },
+      { id: 'mc_centre', say: 'Lost? Tap the ◎ button at the top right of the map. It brings your party back to the middle of the screen.', hl: { sel: '.zc button[aria-label="Back to your party"]' } },
+      { id: 'mc_key', say: 'Last one. Tap the ? button at the top right of the map. It is the map key, and it tells you what every marker means.', hl: { sel: '.zc button[aria-label="Map key"]' } }
+    ];
+    const lessonOn = st => { const f = fl(st); return !!(f.opening && !f.guide_none && !f.guide_off && !f.guide_done && !f.mc_done && C.GUIDE && f.tips_on && !f.tips_off && !Object.keys(f).some(k => /^gd_/.test(k))); };
+    C.LESSON = LESSON;
+    C.lessonStep = st => lessonOn(st) ? LESSON.find(x => !fl(st)[x.id]) || null : null;
+    // the shell reports each control as the player uses it; only the step being taught counts
+    C.lessonMark = (st, id) => { const cur = C.lessonStep(st); if (!cur || cur.id !== id) return false; fl(st)[id] = 1; if (!C.lessonStep(st)) fl(st).mc_done = 1; return true; };
     C.guideCoach = (st, ui) => {
       const f = fl(st); if (!f.opening || f.guide_none || f.guide_off || f.guide_done || !C.GUIDE) return null;
+      const ls = C.lessonStep(st);
+      if (ls) { ui = ui || {}; const n = LESSON.indexOf(ls), head = { lesson: 1, id: ls.id, step: 'Learn the map', n, of: LESSON.length, title: 'Map controls' };
+        if (ui.sheet) { const g = generic(ui); return Object.assign(head, { say: g.say, hl: g.hl || null }); }
+        if (ui.tab !== 'map') return Object.assign(head, { say: 'Tap Map at the bottom of the screen to see the world.', hl: { tab: 'Map' } });
+        return Object.assign(head, { say: ls.say, hl: ls.hl || null }); }
       const gs = C.guideState(st), nx = gs.steps.find(x => !x.done); if (!nx || !COACH[nx.id]) return null; ui = ui || {};
       const r = (ui.moving && !ui.sheet ? { say: 'Your party is walking. Each road takes a day. Wait until it arrives.' } : ui.victory && !ui.sheet ? { say: 'You won. Tap the gold button at the bottom of the screen to carry on.', hl: { sel: '#vic .vic-go' } } : COACH[nx.id](st, ui)) || {}; return { id: nx.id, step: nx.title, say: r.say || nx.hint, hl: r.hl || null, n: gs.steps.filter(x => x.done).length, of: gs.steps.length };
     };
