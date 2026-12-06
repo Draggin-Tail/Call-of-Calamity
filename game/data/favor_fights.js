@@ -57,7 +57,7 @@
       const a = A.sync(st), v = a.favor; if (!v || !v.job) return { ok: false, reason: 'No errand open' };
       if (st.world.location !== v.at) return { ok: false, reason: 'You are not there' };
       const j = jobOf(v.f, v.job); if (!j) return { ok: false, reason: 'The errand is gone' };
-      const lv = lvl(st), b = J.build(j, lv, v.flav || null), rec = lv + (j.dx || 0);
+      const lv = lvl(st), b = J.build(j, lv, v.flav || null, Math.min(8, (st.party || []).length || 3)), rec = lv + (j.dx || 0);
       C.ENCOUNTERS.favor_fight = { name: b.name, map: b.map, rec, enemyFaction: 'outlaws', small: true, favorFight: true, once: false, text: b.text,
         enemies: b.enemyBuilds.map(e => ({ primary: e.primary, name: e.name, keepClass: true })), objective: b.objective, extras: b.extras, positions: b.positions || null, firstStrike: b.firstStrike || null,
         swap: !!b.swapSides, partyLimit: b.partyLimit || 0, reward: { xp: 50 + 12 * rec, gold: 10 + 4 * rec } };

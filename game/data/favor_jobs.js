@@ -28,10 +28,18 @@
     return pool[Math.min(pool.length - 1, Math.floor((rand || Math.random)() * pool.length))];
   };
   const clone = o => o == null ? o : JSON.parse(JSON.stringify(o));
-  J.build = function (job, level, flavour) {
+  // Spawned foes come in at the party's level, lowered where the numbers lean against the party: the more foes (first wave plus all spawns over the fight) per fighter, the weaker each spawn.
+  J.spawnLevel = function (job, level, size) {
+    const L = Math.max(1, Math.round(level || 1)), n = Math.max(1, size || 3), R = (job.objective && (job.objective.limit || job.objective.rounds)) || 8;
+    let total = (job.foes || []).reduce((a, e) => a + (e.n || 1), 0);
+    ((job.extras || {}).spawns || []).forEach(sp => { const ev = Math.max(1, sp.every || 1), from = sp.from || 2, to = Math.min(R, sp.until || R); for (let r = from; r <= to; r += ev) total += (sp.count || 1) + Math.floor((sp.ramp || 0) * Math.floor((r - from) / ev)); });
+    const ratio = total / n; return Math.max(1, Math.round(L / (ratio > 1 ? 1 + 0.5 * (ratio - 1) : 1)));
+  };
+  J.build = function (job, level, flavour, size) {
     const lv = Math.max(1, Math.round(level || 1) + (job.dx || 0)), foes = [];
     (job.foes || []).forEach(e => { for (let i = 0; i < (e.n || 1); i++) foes.push({ primary: e.primary, name: e.name, level: lv }); });
     const spec = { map: job.map, enemyBuilds: foes, objective: clone(job.objective) || null, extras: clone(job.extras) || null, text: job.text, win: job.win, lose: job.lose, name: job.name, id: job.id };
+    if (spec.extras && spec.extras.spawns) { const sl = J.spawnLevel(job, level, Math.min(size || 3, job.partyLimit || 99)); spec.extras.spawns.forEach(sp => { if (sp.level == null) sp.level = sl; }); }
     if (job.partyLimit) spec.partyLimit = job.partyLimit;
     if (job.areas) spec.areas = job.areas.slice();
     if (job.positions) spec.positions = clone(job.positions);

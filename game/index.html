@@ -2581,7 +2581,7 @@ function spawnTick(){
   for(const sp of X.spawns){
     const every=Math.max(1,sp.every||1);if(r<(sp.from||2)||(r-(sp.from||2))%every!==0||(sp.until&&r>sp.until))continue;
     const n=(sp.count||1)+Math.floor((sp.ramp||0)*Math.floor((r-(sp.from||2))/every));
-    const foes=units.filter(u=>u.baseTeam==='E'&&!u.obj),lv=foes.length?Math.round(foes.reduce((s,u)=>s+u.lvl,0)/foes.length):1,fac=(foes[0]||{}).faction||null;
+    const foes=units.filter(u=>u.baseTeam==='E'&&!u.obj),lv=sp.level||(foes.length?Math.round(foes.reduce((s,u)=>s+u.lvl,0)/foes.length):1),fac=(foes[0]||{}).faction||null;
     let made=0;
     for(let i=0;i<n;i++){
       const free=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((x===0||y===0||x===W-1||y===H-1)&&(!sp.side||(sp.side==='top'?y===0:sp.side==='bottom'?y===H-1:sp.side==='left'?x===0:x===W-1))&&!VOID.has(x+','+y)&&!ROCKS.includes(x+','+y)&&!at(x,y))free.push([x,y]);

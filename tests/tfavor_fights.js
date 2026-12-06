@@ -68,4 +68,14 @@ for (const flav of ['crown', 'syndicate', 'synod', 'broken_banner']) {
   ok('a saved fight errand survives a reload', !!C.favorOpen(s2) && C.favorOpen(s2).job === A(st).favor.job); }
 { const st = setup('crown'); const a = A(st); a.favor = { f: 'crown', at: 'wayfarers_rest', i: 0, day: 30, exp: 70 }; C.lore(st, 'visit:wayfarers_rest');
   ok('an old walk errand saved before jobs still finishes by visiting', C.favorsOwed(st, 'crown') === 1 && !C.favorOpen(st)); }
+// Spawned foes come in at the party's level, lowered where the numbers lean against the party.
+{ let n = 0, lower = 0, bad = '';
+  Object.keys(J.jobs).forEach(f => J.jobs[f].forEach(j => {
+    if (!((j.extras || {}).spawns || []).length) return; n++;
+    const l = J.build(j, 12, 'crown', 3).extras.spawns.map(x => x.level);
+    if (l.some(x => !(x >= 1 && x <= 12))) bad += ' range:' + j.id; if (l[0] < 12) lower++;
+    if (J.build(j, 12, 'crown', 8).extras.spawns[0].level < l[0]) bad += ' size:' + j.id;
+    if (J.build(j, 1, 'crown', 3).extras.spawns[0].level !== 1) bad += ' floor:' + j.id; }));
+  ok('spawn levels stay in range, never fall for a bigger party, floor at 1', !bad, bad);
+  ok('crowded jobs get weaker spawns for a party of three (' + lower + ' of ' + n + ')', lower > 0 && lower <= n); }
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
