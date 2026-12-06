@@ -811,6 +811,16 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         : h('div', { class: 'dim', style: 'margin:6px 0', text: x.label + ' \u2014 ' + x.need + '.' })),
       h('div', { style: 'height:8px' }), btn('Back to the hall', () => nodeSheet(id), 'full')]);
   }
+  function favorSheet(id, shown, sub) { // faction life phase B part 2b: calling in a favor owed
+    const m = C.favorMenu && C.favorMenu(ST); if (!m) { nodeSheet(id); return; }
+    const spend = (kind, arg) => { const r = C.favorSpend(ST, kind, arg); if (!r.ok) { toast(r.reason, true); return; } autosave(); render(); favorSheet(id, r); };
+    const list = sub === 'gear' ? C.favorGear(ST) : sub === 'piece' ? C.favorPieces(ST) : null;
+    sheet('Call in a favor', () => [h('div', { class: 'card' }, h('b', { text: m.quartermaster }), h('div', { class: 'dim', style: 'margin-top:4px', text: m.owed ? 'You are owed ' + (C.favorWord(ST, m.f) || 'nothing') + ' here.' : 'You are owed nothing here.' })),
+      shown ? h('div', { class: 'card', style: 'border-color:var(--gold)' }, h('div', { text: shown.text }), shown.item ? h('div', { class: 'good', style: 'margin-top:6px', text: 'Added to your stash.' }) : null) : null,
+      list ? [h('div', { class: 'dim', style: 'margin:6px 0', text: 'Choose one:' }), list.map(x => btn(x.line, () => spend(sub, x.id), 'full')), btn('Not now', () => favorSheet(id), 'full')]
+      : sub === 'train' ? [h('div', { class: 'dim', style: 'margin:6px 0', text: 'Who will train?' }), ST.roster.filter(u => u.primary).map(u => btn(u.name + ' (' + (D.classes[u.primary] || {}).name + ')', () => spend('train', u.id), 'full')), btn('Not now', () => favorSheet(id), 'full')]
+      : [m.options.map(o => o.ok ? btn(o.label + ' (' + o.cost + (o.cost > 1 ? ' favors' : ' favor') + ')', () => o.kind === 'secret' ? spend('secret') : favorSheet(id, null, o.kind), 'full') : h('div', { class: 'dim', style: 'margin:6px 0', text: o.label + ' \u2014 ' + o.why + '.' })), h('div', { style: 'height:8px' }), btn('Back to the hall', () => nodeSheet(id), 'full')]]);
+  }
   function dilemmaPick(id, d, side) { // faction life phase B part 2a: back the mentor or the officer
     const r = C.dilemmaChoose(ST, d.f, d.i, side); if (!r.ok) { toast(r.reason, true); return; } autosave(); render();
     sheet(r.who, () => [h('div', { class: 'card' }, npcHead(r.who), h('div', { style: 'margin-top:6px', text: r.text }), r.note ? h('div', { class: 'dim', style: 'margin-top:8px;font-style:italic', text: r.note }) : null), btn('Back', () => nodeSheet(id), 'full')]);
@@ -859,6 +869,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       c.kind === 'dilemma' ? [btn('Back ' + c.d.m.who + ': ' + c.d.m.label, () => dilemmaPick(id, c.d, 'm'), 'full'), btn('Back ' + c.d.o.who + ': ' + c.d.o.label, () => dilemmaPick(id, c.d, 'o'), 'full')]
       : c.kind === 'summons' ? btn(c.action, () => { const r = C.summonsAnswer(ST); if (!r.ok) { toast(r.reason, true); return; } autosave(); render(); sheet(r.name, () => [h('div', { class: 'card' }, npcHead(r.name), h('div', { style: 'margin-top:6px;font-style:italic', text: r.text }), h('div', { class: 'good', style: 'margin-top:6px', text: 'They think the better of you for coming.' })), btn('Back', () => nodeSheet(id), 'full')]); }, 'full pri')
       : c.kind === 'favor' ? btn(c.action, () => { const r = C.favorAccept(ST); if (!r.ok) { toast(r.reason, true); return; } toast('You agree to go to ' + r.place); autosave(); render(); nodeSheet(id); }, 'full')
+      : c.kind === 'owed' && c.action ? btn(c.action, () => favorSheet(id), 'full')
       : c.kind === 'cool' ? btn('Take it on the chin', () => { C.asksClearCool(ST); autosave(); nodeSheet(id); }, 'full') : null)); });
     if (SS() && SS().mootHere) { const mh = SS().mootHere(ST); if (mh) out.push(mh); }   // the Moot is met in person: its cards lead the sheet
     if (SS() && SS().people) out.push(SS().people(ST));

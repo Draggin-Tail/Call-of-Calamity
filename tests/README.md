@@ -107,6 +107,8 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tfaction_asks_ui the summons card at the hall and the report; a favor asked and agreed | browser | pass |
 | tfaction_dilemmas faction life phase B part 2a: 36 dilemmas (ranks, who speaks, quiet spell, sway and its news, courting, the lasting ideal at four of six, saves and new games, broken records) | node | pass |
 | tfaction_dilemmas_ui the matter before the council at the hall; backing a side and its result | browser | pass |
+| tfaction_favors faction life phase B part 2b: calling in favors (gear order a tier up, faction pieces, training, secrets, costs, hall only, saves) | node | pass |
+| tfaction_favors_ui the owed card, the favor sheet, choosing a piece into the stash | browser | pass |
 | tfolk_talk_ui the Talk button on the tavern card; a keeper's sheet, a topic, the way back | browser | pass |
 | t86ui phase 2 screens | browser | pass |
 | t88ui the realm on the Factions tab, speaking in council, the council scene (phase 3a) | browser | pass |
