@@ -411,6 +411,42 @@
     Object.keys(P).forEach(f => ['common', 'stores', 'mentor', 'table', 'inner'].forEach(r => { const q = P[f][r]; [q].concat(q && q.swap ? [q.swap] : []).forEach(x => { if (!x || !TALK[x.name]) return;
       TOPICS.forEach(t => [[t.id, t.tag], t.alt ? [t.alt, t.altTag] : null].filter(Boolean).forEach(([k, tag]) => { C.LORE[loreId(x.name, k)] = { id: loreId(x.name, k), faction: f, kind: t.kind, depth: 0, text: x.name + ', ' + tag + ': "' + TALK[x.name][k] + '"' }; })); }); }));
 
+    // ---- memory: what a person says when they have heard what you did (read from the deeds you did for their faction). Never a label, always their own words. ----
+    const MEMORY = {
+      'Wat Corley': { light: `Word goes round the heralds. They say you left a village better than you found it. I would like to read that proclamation.`, dark: `They say a village remembers you, and not kindly. I will not read that one aloud. But I heard it.`, gray: `People say different things about you. Some say fair, some say quick. I tell them I only read what is written.` },
+      'Odo Brandle': { light: `The soldiers say you pay for what you take, and put things back where you found them. I wish more did.`, dark: `Word is you take what you need and let the village count the cost. I keep the counts, you know.`, gray: `They say you are practical. That is a word for being generous only when it is cheap.` },
+      'Captain Harte': { light: `The road men speak of you. A farmer said you stopped a lord's man at his gate. That is law done right.`, dark: `I hear what the villages say, and I do not hold with it. Law without mercy is only a bigger sword.`, gray: `I hear you do what the job needs and not more. That is a soldier's virtue. It is not enough, but it is a start.` },
+      'Lady Idony Calloway': { light: `You have an odd habit of making people grateful. It is not always profitable, but it is rare, and I notice.`, dark: `You get results by being feared. I understand it. The lords like it. It does not last.`, gray: `You weigh each case. I respect that. It means you can be persuaded, and I can work with persuadable people.` },
+      'Lord Marshal Voss': { light: `Men who served under me say you have a conscience. Keep it. It will cost you.`, dark: `I have known the kind of soldier a village hates. I was one, once. I do not recommend it.`, gray: `You are neither saint nor villain. That is how most of us live. It is not nothing.` },
+      'Tobin Reed': { light: `On the floor they say you let a debtor off, once. Nobody says who. I would like to know.`, dark: `They say you leaned on someone until they signed. I run those notes. I know what it looks like when the ink is still wet.`, gray: `You pay on time and ask no questions, which is the best a runner can hope for from anyone.` },
+      'Peg Allard': { light: `You pay a fair rate and never haggle the poor. People talk, you know.`, dark: `I heard you squeezed someone who could not afford it. I wrote it in the book. I always write it.`, gray: `You are careful with coin and honest enough. I would trust you with a counter.` },
+      'Agent Hester Marsh': { light: `You forgave something when you did not have to. I wrote it down. It is rarer than it should be.`, dark: `You collected where forgiveness was owed. I will not scold. I will only note it, and remember.`, gray: `You are fair as the market is fair. It is a start. Most of the Syndicate does less.` },
+      'Dov Quill': { light: `I have a small note about you. It says kindly, with a question mark. I like the question mark.`, dark: `I have a note about you. It is short. It says careful. I underlined it.`, gray: `Your page in my book is very middling. I mean that as a compliment. The extremes are where trouble sits.` },
+      'Factor Lucan Brask': { light: `You were soft with a debtor. I have a long memory for soft people. Do not make it a habit.`, dark: `You collect well. I told Marsh. She was not impressed, which means I was right.`, gray: `You balance. It is a talent, and rare. Do not waste it on charity.` },
+      'Crane': { light: `You are generous. That is a cost I can use, if it is kept small.`, dark: `You are hard. That can be useful. It can also become expensive.`, gray: `You are what a ledger wants: steady. I will remember.` },
+      'Brother Aldo': { light: `Some of the lists I copy mention you. People you helped. I copied them slowly.`, dark: `The lists say things about you. I copied them as they are. I am sorry. It is what I do.`, gray: `I copied a line about you, and it said very little. It is the best kind of line to copy.` },
+      'Wystan Orrell': { light: `The wards you kept brought people through the winter. I weighed the bread. It was enough.`, dark: `I hear you were rough with a village. I hope the bread reached them anyway.`, gray: `You do the work and keep your counsel. In my trade that is called steady.` },
+      'Warden Vell': { light: `A villager told me you stayed until the ward held. That is the whole job. I wish I could say it of more.`, dark: `A warden told me what you did. I would rather not repeat it. I would rather you did not do it again.`, gray: `You do what is asked and sometimes a little more. That is a warden's life, most days.` },
+      'Examiner Hesketh': { light: `You have kind habits. They are not on the list. I checked.`, dark: `There are lines about you on the list. I did not write them. I will not erase them.`, gray: `Your name appears twice, and the two entries do not agree. I am interested in that.` },
+      'Archon Ilvane': { light: `People speak of you with something close to warmth. It is a rare weather for a name.`, dark: `Your name is spoken, lately, in a lower voice. Weather turns.`, gray: `You are neither warm nor cold. I admire the temperate. It is hard to keep.` },
+      'Kit Ashby': { light: `The riders say you shared your last loaf with a village. I told them I knew you.`, dark: `They say you left a place worse than you found it. I do not believe it. Tell me I am right.`, gray: `Some days they say you are a good sort. Some days they say you are only careful. I say both.` },
+      'Osla Rushe': { light: `You pay back what you take. I count that. Not many do.`, dark: `I heard you took more than you needed. I do not forget who owes me.`, gray: `You take fair and pay fair. I have no complaints. I am told that is rare.` },
+      'Sergeant Rook': { light: `Villages speak well of you. I count that higher than rank.`, dark: `A village told me what you did. I wrote it down. I count the bad ones too.`, gray: `You are no saint and no wolf. The Banner has both kinds. We make do.` },
+      'Captain Corvin Greaves': { light: `You are soft where I would be hard, and the villagers love you for it. I am trying to work out whether you are a problem.`, dark: `You are the sort the riders would follow. I am trying to decide if that is good.`, gray: `You do the job. I like that. You will do.` },
+      'Old Standard': { light: `There is a verse going round with your name in it. It is not good verse. It is kind.`, dark: `There is a verse with your name in it. I will not sing it. I have not forgotten the tune.`, gray: `No verse yet. A good sign. The ones with verses do not sleep well.` },
+      'Ebba Hallam': { light: `You left a bowl clean and a door shut softly. People notice.`, dark: `Someone came in saying you had hurt them. I fed them. I do not judge. I only remember.`, gray: `You come and go quietly. That is a kind of manners.` },
+      'Brother Anselm Tuck': { light: `A man came through with a blanket you had left him. He said he never got your name. I told him.`, dark: `A man came through bruised, and said your name. I mended the blanket. I have not forgotten.`, gray: `You have never asked for anything, and never taken more. A very restful guest.` },
+      'Brother Teodor': { light: `You have opened doors, I hear. It is the only thing I ask.`, dark: `You have closed them, I hear. It is a harder habit to break than a good one.`, gray: `You have kept to the road. That is enough. The door is open.` },
+      'Sister Merrit Thale': { light: `You are the sort who chooses mercy. That is a side, you know. Do not let anyone tell you it is not.`, dark: `You have chosen, and not the way I would have liked. At least you chose.`, gray: `You have not chosen yet. I notice. I will not pretend I do not.` },
+      'Mother Agathe': { light: `You leave things better than you found them. I notice. I do not say it often.`, dark: `You leave things worse. I notice. I say it less.`, gray: `You leave things as they were. It is the hardest to prove, and the most trustworthy.` }
+    };
+    // Ground of a faction you left remembers it.
+    const LEFT = {
+      crown: [`A gate sergeant knows your face and your oath. "You walked away from us," he says. "The road is still open. Use it, and go."`, `Somebody has taken your name off the board by the door. The whitewash is still wet.`],
+      syndicate: [`A clerk pulls a ledger, finds your page and does not look up. "Your account was closed," she says. "Courtesy remains. Nothing else does."`, `A runner you once knew crosses the street rather than say hello.`],
+      synod: [`A warden stands between you and the chantry door. "You swore here," she says. "I remember your voice. Go in peace, and do not stay."`, `Someone has chalked a small circle on the threshold. It is not to keep you out. It is to note that you were here.`],
+      broken_banner: [`A rider laughs once, without humour. "Back, are you? Or only passing?" The camp goes quiet until you move on.`, `Rook's people do not stop talking. They stop looking at you. It is worse.`]
+    };
     // ---- helpers ----
     const HUM = ['crown', 'syndicate', 'synod', 'broken_banner', 'hearthwatch', 'realm'];
     const life = st => { const w = st.world; if (!w.life || typeof w.life !== 'object') w.life = {}; const L = w.life; ['said', 'rooms', 'know'].forEach(k => { if (!L[k] || typeof L[k] !== 'object') L[k] = {}; }); return L; };
@@ -445,6 +481,8 @@
           else { const pool = (c === 'hall' || c === 'town') && !Array.isArray(g[c]) ? g[c][hi] : g[c]; if (Array.isArray(pool)) { text = take(st, f + '|' + c + '|' + (Array.isArray(g[c]) ? '' : hi), pool); kind = 'rank'; } }
           if (r) L.rank = { f, rank: r.rank };
         }
+      } else if (o && LEFT[o] && o !== f && leftBefore(st, o)) {
+        text = take(st, 'left|' + o, LEFT[o]); kind = 'left';
       } else if (f && o && f !== 'realm' && o !== 'realm' && COLD[o] && ['uneasy', 'opposed'].includes(S.rivalry(f, o, st))) {
         text = take(st, 'cold|' + o, COLD[o]); kind = 'cold';
       }
@@ -453,6 +491,13 @@
 
     const know = (st, name) => { const L = life(st); if (!L.know[name] || typeof L.know[name] !== 'object') L.know[name] = {}; const k = L.know[name]; if (!k.topics || typeof k.topics !== 'object') k.topics = {}; if (!Array.isArray(k.days)) k.days = []; return k; };
     const trust = k => Object.keys(k.topics).length + Math.min(3, k.days.length), trustWord = n => n >= 7 ? 'open' : n >= 3 ? 'easy' : 'reserved';
+    const leftBefore = (st, o) => ((st.factions && st.factions.history) || []).some(h => h && h.faction === o && /left the ranks/.test(h.reason || ''));
+    function memory(st, name, pk, o) { // a line when the deeds you did for them add up; told again only when the picture changes or a month passes
+      if (!C.lean) return null; const a = C.lean(st, pk), b = o === 'realm' ? C.lean(st, 'realm') : { light: 0, gray: 0, dark: 0 };
+      const li = a.light + b.light, gr = a.gray + b.gray, da = a.dark + b.dark; if (li + gr + da < 3) return null;
+      const key = li - da >= 3 ? 'light' : da - li >= 3 ? 'dark' : 'gray', k = know(st, name), d = day(st);
+      if (k.memo && k.memo.key === key && d - k.memo.day < 30) return null; k.memo = { key, day: d }; return MEMORY[name] ? MEMORY[name][key] : null;
+    }
     // ---- the hall ----
     const ROOMS = [{ id: 'common', name: 'The common room', rank: 1 }, { id: 'stores', name: 'The stores', rank: 1 }, { id: 'mentor', name: 'The mentor\'s room', rank: 2 },
       { id: 'table', name: 'The war table', rank: 3 }, { id: 'inner', name: 'The inner room', rank: 4 }];
@@ -484,7 +529,7 @@
       else if (p.loss && lost(st, o === 'realm' ? 'realm' : o)) { text = take(st, 'hall|' + pk + '|' + room + '|' + p.name + '|loss', p.loss); mood = 'loss'; }
       else if (p.war && atWar(st, o)) { text = take(st, 'hall|' + pk + '|' + room + '|' + p.name + '|war', p.war); mood = 'war'; }
       else { text = take(st, 'hall|' + pk + '|' + room + '|' + p.name, p.base); mood = 'base'; }
-      L.rooms[k] = { day: d, text, mood }; return { name: p.name, desc: p.desc, text, mood, trust: trustWord(trust(know(st, p.name))) };
+      const mem = mood === 'away' ? null : memory(st, p.name, pk, o); L.rooms[k] = { day: d, text, mood, memory: mem }; return { name: p.name, desc: p.desc, text, mood, memory: mem, trust: trustWord(trust(know(st, p.name))) };
     };
 
     // Topics: past and belief are always open; what they think of the others needs a little trust, what troubles them more (a second visit on another day).
@@ -508,7 +553,7 @@
         if (!L || typeof L !== 'object' || Array.isArray(L)) st.world.life = {}; life(st);
         if (st.world.life.last && typeof st.world.life.last !== 'object') delete st.world.life.last; return r; }; }
 
-    C.LIFE = { P, G, COLD, ROOMS, cls, TALK, TOPICS };
+    C.LIFE = { P, G, COLD, ROOMS, cls, TALK, TOPICS, MEMORY, LEFT };
     C.validateLife = function () {
       const p = [], names = new Set(), bad = /\b(Moot|light|gray|grey|dark)\b/i, str = (t, w) => { if (typeof t !== 'string' || !t.trim()) p.push(w + ': empty line'); else if (bad.test(t.replace(/lightly|lighter|candle/gi, ''))) p.push(w + ': reserved word'); };
       Object.keys(P).forEach(f => { ROOMS.forEach(r => { const q = P[f][r.id]; if (!q) { p.push(f + ' has no ' + r.id); return; }
@@ -520,6 +565,8 @@
         if (n < 16) p.push(f + ': too few greetings (' + n + ')'); if (!COLD[f] || COLD[f].length < 2) p.push('no cold lines for ' + f); (COLD[f] || []).forEach(t => str(t, 'cold ' + f)); });
       ['hall', 'town'].forEach(c => { if (!G.realm[c] || G.realm[c].length < 2) p.push('realm ' + c); }); ['village', 'camp', 'promoted'].forEach(k => { if (!G.realm[k] || !G.realm[k].length) p.push('realm ' + k); });
       ['wary', 'kindly', 'trusted'].forEach(t => { const g = G.hearthwatch[t]; if (!g || !g.hall || !g.other) p.push('hearthwatch ' + t); });
+      names.forEach(n => ['light', 'gray', 'dark'].forEach(k => str(MEMORY[n] && MEMORY[n][k], n + ' memory ' + k)));
+      ['crown', 'syndicate', 'synod', 'broken_banner'].forEach(f => { if (!LEFT[f] || LEFT[f].length < 2) p.push('left lines for ' + f); (LEFT[f] || []).forEach(t => str(t, 'left ' + f)); });
       names.forEach(n => { if (!TALK[n]) p.push(n + ': no dialogue'); else TOPICS.forEach(t => [t.id, t.alt].filter(Boolean).forEach(k => { str(TALK[n][k], n + ' ' + k); if (!C.LORE[loreId(n, k)]) p.push(n + ' ' + k + ': no lore entry'); })); });
       Object.keys(TALK).forEach(n => { if (!names.has(n)) p.push('dialogue for nobody: ' + n); });
       Object.keys(G).forEach(f => JSON.stringify(G[f]).split('"').forEach(t => { if (t.length > 20) str(t, 'greeting ' + f); }));

@@ -804,7 +804,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function roomSheet(id, room, shown) { // faction life: a person in a room, what they say today, and four topics to ask about
     const t = C.lifeTalk(ST, id, room); if (!t) { nodeSheet(id); return; } autosave();
     const tp = C.lifeTopics(ST, id, room), word = { reserved: 'is reserved with you', easy: 'talks easily with you', open: 'speaks openly with you' }[t.trust];
-    sheet(C.LIFE.ROOMS.find(r => r.id === room).name, () => [h('div', { class: 'card' }, npcHead(t.name), h('div', { class: 'dim', style: 'margin:2px 0 6px', text: t.desc.charAt(0).toUpperCase() + t.desc.slice(1) + '.' }), h('div', { text: t.text }),
+    sheet(C.LIFE.ROOMS.find(r => r.id === room).name, () => [h('div', { class: 'card' }, npcHead(t.name), h('div', { class: 'dim', style: 'margin:2px 0 6px', text: t.desc.charAt(0).toUpperCase() + t.desc.slice(1) + '.' }), h('div', { text: t.text }), t.memory ? h('div', { style: 'margin-top:8px;font-style:italic', text: t.memory }) : null,
         t.mood !== 'away' ? h('div', { class: 'dim', style: 'margin-top:6px;font-size:12px', text: 'They ' + word + '.' }) : null),
       shown ? h('div', { class: 'card', style: 'border-color:var(--gold)' }, h('div', { class: 'dim', style: 'font-size:12px;font-style:italic', text: shown.label }), h('div', { style: 'margin-top:4px', text: '\u201c' + shown.text + '\u201d' }), shown.learned ? h('div', { class: 'good', style: 'margin-top:6px', text: 'Added to your dossier.' }) : null) : null,
       tp.map(x => x.open ? btn(x.label + (x.done ? ' (heard)' : ''), () => { const r = C.lifeAsk(ST, id, room, x.id); autosave(); roomSheet(id, room, r); }, 'full')
