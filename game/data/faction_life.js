@@ -319,12 +319,97 @@
         others: `All of them come, and all of them lie. I do not mind. A lie told at a door is a person asking to be let in.`,
         doubt: `Teodor believes in open doors. Merrit believes in sides. I believe someone has to keep the shut door shut, and that it will be me. Tell neither.` }
     };
+    // ---- more dialogue: why they stay, their own people, and what they want of a war or of quiet years ----
+    const TALK2 = {
+      'Wat Corley': { reason: `Because somebody has to say it out loud. When a herald stops, the proclamation stops being heard anywhere. I would rather be ignored by a crowd than by an empty square.`,
+        people: `Captain Harte thinks I am too soft for the Keep, and he is the only one who teaches me to stand so the voice carries. Lady Calloway tips me a coin after a long reading. I used to think it was kindness. Now I think she wants to know what the crowd does.`,
+        war: `They have me reading muster lists now. I read the names slowly, so somebody hears each one. A herald can do that much.`, peace: `A quiet season is when proclamations matter. Nobody listens to a notice about a war. They listen to one about a bridge.` },
+      'Odo Brandle': { reason: `A man needs somewhere to count. The Crown gave me a shelf, and for thirty-one years the shelf has been honest. That is more than I can say for most of the people who come to it.`,
+        people: `Harte checks every pair of boots himself, though he pretends he is only walking past. Lady Calloway knows my numbers better than I do and says nothing, which I fear more than shouting. I am fond of Wat. He says out loud what the rest of us only count.`,
+        war: `A war empties my shelves before it starts. I would like one winter where I get to refill them. I would like to meet the man who thinks a spear is cheap.`, peace: `In a quiet year I mend. Straps, shafts, hinges. A shelf kept well is a kind of promise.` },
+      'Captain Harte': { reason: `Because the Swords are the only part of the Crown that still does what it says. If I leave, who teaches a boy that an oath is a weight? The lords will not.`,
+        people: `Calloway is cleverer than I am, and cleverer than she admits. She thinks I do not see why the lords must be kept. I see it. I dislike it. Voss gave me a spear when I had nothing, and I have never repaid him, so I stay.`,
+        war: `A war is the road closing. I want it short, and I want it won, and I want the Swords home by harvest. I will not spend a sergeant's life to please a lord's pride.`, peace: `Peace is when the Swords do the dull work: wells, bridges, the road. I like the dull work. A boy who has mended a bridge is harder to turn into a murderer.` },
+      'Lady Idony Calloway': { reason: `Because the alternative is worse, and I am one of the few who has costed it. If the lords walk, the Crown becomes whoever has the most spearmen. I have met that man. He is not kind.`,
+        people: `Harte despises me, and has the right. He has never once lied to me, which is rare in this keep. Voss pretends not to know what I do. I think that is his gift to me, and I try not to waste it.`,
+        war: `A war is the lords' bill coming due. I want it short and I want someone else to pay. I will find a way to make that true.`, peace: `In quiet years I can do my real work: marriages, grain, who owes whom. It is not glamorous. It keeps the realm from needing a war.` },
+      'Lord Marshal Voss': { reason: `I stay because the men at Marrow Ford cannot. That is the whole reason. The rest I tell people so they will stop asking.`,
+        people: `Harte is what I wanted to be at his age, and lost the chance to be. Calloway is what the Crown needs, and I will never thank her for it. Wat reads my words better than I wrote them.`,
+        war: `I want it short. I want the lists of the dead read slowly. And I want, once, to see a lord pay what he promised.`, peace: `Quiet is the only thing I have ever been grateful for. I do not trust it. I take it anyway.` },
+      'Tobin Reed': { reason: `I want to read what my father signed. The Syndicate keeps those papers, and a runner gets closer to them than anyone. So I run.`,
+        people: `Marsh taught me to carry a note without reading it. Then she left one open where I could see. I still do not know if that was a mistake. Dov asks too many questions and writes none down, which scares me more.`,
+        war: `Wars make debts, and debts make papers, and papers keep runners busy. I will be the fastest boy on the floor by spring. I hate that.`, peace: `Quiet makes the floor slow, and slow lets me read. I have started to find my father's name in the wrong books.` },
+      'Peg Allard': { reason: `A fair counter is rare. I would like there to be one place a person can ask the price and be told. I sit at the one I can reach.`,
+        people: `Marsh trained me, and never once told me what to charge. Brask thinks I am sentimental about rates, and he is right. Crane signs what I send up without reading it, which I find alarming, and trust.`,
+        war: `I would like to give the war a number and be done with it. It is bigger than my columns.`, peace: `In a quiet year people ask the price. That is the whole thing I wanted.` },
+      'Agent Hester Marsh': { reason: `I owed someone once, and someone forgave it. I keep thinking the Syndicate could be a place where that happens on purpose.`,
+        people: `Dov reads what I write and pretends he does not. Brask has a talent I lack: he sees what a person will pay for. I disapprove, and I envy it. Crane knows more than both of us, and says less.`,
+        war: `A war is when debts stop being forgiven. I would like to keep a few columns open. I may not be able to.`, peace: `I use quiet years to clear small debts. Nobody notices. That is how you know they were cleared properly.` },
+      'Dov Quill': { reason: `Someone should read the small books. If I stop, they will be read by someone who intends something. I would rather it be me, and I intend only to know.`,
+        people: `Marsh is the best of us, and I told her to her face, and she wrote it down. Brask is exactly as bad as he looks and half as bad as he thinks. Crane I like very much, which is the most dangerous thing I have said today.`,
+        war: `A war is a very thorough audit. Everyone's real accounts come out. I am almost happy, and I am ashamed.`, peace: `Quiet years are for the real work. Nobody watches a clerk in a quiet year, and I like to be unwatched.` },
+      'Factor Lucan Brask': { reason: `Because someone must be unafraid of owed money. Marsh forgives; I collect. Without collection, her forgiveness is only a gift from a bank that will close.`,
+        people: `Marsh is the conscience, and she is welcome to it. Crane is the only man who has ever beaten me in a negotiation, and every year I check the terms hoping to find the flaw. Dov is cleverer than he pretends. I keep him close.`,
+        war: `A war makes people honest about what they owe. A short war does not clear a debt. I would like it long enough to clear one.`, peace: `In quiet years I teach the junior collectors. It is my one soft hour. They learn that mercy is a price too.` },
+      'Crane': { reason: `Because someone who understands the whole must hold it. I am not sure I am the right person. I am the only one who has not refused.`,
+        people: `Marsh is the better of us, and I rely on that. Brask is useful the way a knife is. Dov I would trust with anything but a secret. Peg I should promote. I will not, because she would then have to lie to me.`,
+        war: `A war is a long argument about who is owed. I would like it settled. I will lend to either side until it is.`, peace: `Quiet is when I can think about what the Syndicate is for. I have never finished the thought.` },
+      'Brother Aldo': { reason: `A name is what is left of a person. I copy them so they are left. It is the only way I know to be useful to someone I will never meet.`,
+        people: `Warden Vell lets me copy at her bench and says nothing about my mistakes. Examiner Hesketh corrects every one, and I admit it is the same kindness. Brother Wystan weighs bread and gives me the heel.`,
+        war: `More names, faster. I copy until my hand shakes. If the war is one name, I want it to be mine to copy last.`, peace: `In quiet seasons I copy old lists and learn who was who. It is the nearest I come to travelling.` },
+      'Wystan Orrell': { reason: `A plain wish: that nobody I weigh bread for goes hungry because of my scales. I have been honest for thirty years. It is a smaller thing than it sounds, and I am proud of it.`,
+        people: `Vell takes the chalk and forgets to say thank you, and I forgive her. Hesketh counts what I give out, and I admit he has caught me twice. Aldo is the only novice who asks what I weighed.`,
+        war: `A war spends chalk faster than I can order it. I would trade a great deal for one quiet winter.`, peace: `In peace I weigh out slowly. It is the nearest thing to prayer I have.` },
+      'Warden Vell': { reason: `I have seen a village after a wild spell, and a village after a Synod ward held. The second is better. Everything else I do is in service of the second.`,
+        people: `Hesketh is not cruel. He is afraid, and he thinks fear is a duty. Wystan feeds people we cannot list, and I turn my head. Ilvane taught me to draw a circle, and I still cannot tell what she knows.`,
+        war: `A war empties the wardens and fills the lists. I would send every warden I can to the villages and hold the Keep with novices, if I were allowed.`, peace: `In quiet seasons I walk the green. People tell the truth about what they have seen when nobody is asking.` },
+      'Examiner Hesketh': { reason: `Because I saw what happens when no one is afraid in time. Nobody asks the examiner to be liked. They ask him to be early.`,
+        people: `Vell is better than I am at the thing the Synod claims to be for. I am better at the thing it needs. Ilvane keeps something from me, and I do not ask. Aldo copies my lists and has begun to read them, which I hope worries someone.`,
+        war: `A war makes everyone dangerous. The list is easy to keep. I do not enjoy that.`, peace: `In quiet seasons I review the list. Nobody expects names to come off it. I look anyway.` },
+      'Archon Ilvane': { reason: `Because someone must be able to say it is kept, and mean it. I have decided I can bear to be that person. I have not decided whether I should.`,
+        people: `Vell is the best warden I have, and I have not told her. Hesketh is the best examiner, and I have told him. Aldo copies the names, and I ask him not to read them, which is the only dishonest thing I do daily.`,
+        war: `A war is a long hard rain. I do not enjoy it. I plan for the day after.`, peace: `A quiet year is a gift. I use it to tidy what the war loosened. It is never all tidied.` },
+      'Kit Ashby': { reason: `Rook did not ask what I had done. She fed me and gave me a bow. Nobody had ever fed me before they asked. I would stay for that.`,
+        people: `Rook counts everything, including me, and I like being counted. Greaves says I shoot like I am apologising. He is right. Old Standard tells a story where the deserter wins. I know it is a story, and I ask for it anyway.`,
+        war: `If there is a war I will be in it. I want, just once, to be on the side that is not leaving anyone. I do not know if that is brave or only wanting a story.`, peace: `In quiet seasons I shoot at nothing and write nothing. I think of my mother. I fish.` },
+      'Osla Rushe': { reason: `Someone has to keep the sacks. If I am not here, Rook counts them and Greaves takes them, and nobody asks what is left. I ask.`,
+        people: `Rook trusts me with the sacks and never checks, which is why I never take one. Greaves smiles when he takes an extra loaf, and I let him, and write it down. Kit eats like a boy who has been hungry. I always give him seconds.`,
+        war: `A war is more mouths and less flour. I feed the riders first and the villages second, and I hate that I know the order.`, peace: `In quiet years I trade. A winter coat for a sack of oats. It is almost a pleasure.` },
+      'Sergeant Rook': { reason: `A promise was made at Marrow Ford, by men who are not here to keep it. I am keeping it for them. If I leave, it dies.`,
+        people: `Greaves is not wrong. That is what makes him hard to argue with. Osla keeps the sacks honest. Kit has a mother, and I have made myself not ask where. Old Standard I love, and do not believe, and I would never ask him to stop.`,
+        war: `I will fight if there is no other road. I want the villages behind the Banner, not in front of it. A war that costs a village is a war we have already lost.`, peace: `A quiet winter is the best thing the Banner can offer. I count the sacks twice, because for once the count is good.` },
+      'Captain Corvin Greaves': { reason: `A riders' camp that is not fed does not become a village. It becomes a gang. I stay to see that the Banner does not become a gang. That is not a small job.`,
+        people: `Rook is the best of us and will lose, because she feeds the wrong end first. Old Standard keeps the riders believing, which I cannot do. Osla is the only one who lets me argue about flour. I enjoy it more than I should.`,
+        war: `A war is what a Banner is for. I am not sorry for it. I am sorry for the cost.`, peace: `In peace riders drift. I keep the roster tight and the horses fed. Every quiet year I wait for the one that comes after.` },
+      'Old Standard': { reason: `A story needs someone to tell it. I was there when it began. If I stop, it becomes a thing nobody can correct.`,
+        people: `Rook counts and I tell, and between us we make one honest person. Greaves thinks I am a trick. He is right, and he needs the trick. Kit asks for the story where the deserter wins, and I always give it. It is the only one I know to be true.`,
+        war: `A war is the loudest part of the story. I tell it quietly. The riders do not need it louder.`, peace: `In quiet seasons I tell the middle. It is the part nobody asks for, and the part where people learn who they are.` },
+      'Ebba Hallam': { reason: `I was hungry once and someone asked nothing. I trim the lamp so that can happen again. That is all.`,
+        people: `Brother Teodor eats last and pretends he has already eaten. Sister Merrit argues in her sleep, and I hear it through the wall. Mother Agathe never looks up, and still knows when a bowl is empty.`,
+        war: `More come every week. I count bowls. I do not count sides.`, peace: `In a quiet week I mend. Wicks, hems, hinges. The house likes to be tended.` },
+      'Brother Anselm Tuck': { reason: `I spent a career making sure a lord's men had boots. Here I make sure a stranger has a blanket. It is the same work, and I finally like who I do it for.`,
+        people: `Teodor sits up with the ones who cannot sleep, and thinks no one knows. Merrit is right more often than I would like, and I tell her. Agathe has never asked me for a blanket, and I leave one at her door anyway.`,
+        war: `A war empties the cupboard. I would rather mend than count. I do both.`, peace: `A quiet season means I can wash the blankets properly. Nobody notices. It is why I like it.` },
+      'Brother Teodor': { reason: `I did harm for a lord, once, because it was an order. Here nobody orders me. I stay because the door has to be opened by someone who will not close it.`,
+        people: `Merrit is the best mind in the Watch, and she thinks I am a fool. I think she may be right, and I hope she is wrong. Agathe is the reason there is a house. Ebba is the reason there is a lamp.`,
+        war: `A war brings the frightened. I take them in. I do not pick. If the Watch is asked to pick, I will refuse, and I will mean it.`, peace: `Quiet means the door opens slowly. I am grateful for slow doors.` },
+      'Sister Merrit Thale': { reason: `Because I saw a chantry go quiet and nobody asked why. I will not be the next quiet one. I stay to make noise.`,
+        people: `Teodor is the kindest man I have met, and that is his weakness and his gift. Agathe frightens me, and I think that is on purpose. Ebba is the only person who listens to me without wanting something, so I try to want less.`,
+        war: `A war is the moment we find out whether open doors were a principle or a habit. I want it to be a principle. I am not sure.`, peace: `A quiet season is when we should have decided. We never do. I will say so again, until someone does.` },
+      'Mother Agathe': { reason: `Someone has to know what is under the floor. I do. I stay so that no one finds it by accident.`,
+        people: `Teodor is good. Merrit is right. Ebba is the only one I would trust to say what I should not. I let them argue. It is the loudest sound in the house, and I like it.`,
+        war: `A war brings more graves. I keep the ledger. I always have.`, peace: `In quiet years I could sleep. I do not.` }
+    };
+    Object.keys(TALK2).forEach(n => Object.assign(TALK[n], TALK2[n]));
+    // need: trust score wanted; days: visits on different days wanted. 'war' has two voices (at war, and in quiet times), each its own lore entry.
     const TOPICS = [{ id: 'past', label: 'Ask who they are', kind: 'figure', need: 0, tag: 'on who they are' }, { id: 'belief', label: 'Ask what they believe', kind: 'ideal', need: 0, tag: 'on what they hold to' },
-      { id: 'others', label: 'Ask what they think of the other powers', kind: 'view', need: 3, tag: 'on the other powers' }, { id: 'doubt', label: 'Ask what troubles them', kind: 'weakness', need: 5, tag: 'on what troubles them' }];
+      { id: 'reason', label: 'Ask why they stay', kind: 'figure', need: 2, tag: 'on why they stay' }, { id: 'others', label: 'Ask what they think of the other powers', kind: 'view', need: 3, tag: 'on the other powers' },
+      { id: 'people', label: 'Ask about the people here', kind: 'view', need: 4, tag: 'on the people around them' }, { id: 'war', label: 'Ask what they want from the war', kind: 'ideal', need: 4, tag: 'on what they want from the war', alt: 'peace', altLabel: 'Ask what they want of these quiet times', altTag: 'on what they want of the quiet years' },
+      { id: 'doubt', label: 'Ask what troubles them', kind: 'weakness', need: 5, days: 2, tag: 'on what troubles them' }];
     const slug = n => n.toLowerCase().replace(/[^a-z]+/g, '_').replace(/^_|_$/g, '');
     const loreId = (name, t) => 'hall_' + slug(name) + '_' + t;
     Object.keys(P).forEach(f => ['common', 'stores', 'mentor', 'table', 'inner'].forEach(r => { const q = P[f][r]; [q].concat(q && q.swap ? [q.swap] : []).forEach(x => { if (!x || !TALK[x.name]) return;
-      TOPICS.forEach(t => { C.LORE[loreId(x.name, t.id)] = { id: loreId(x.name, t.id), faction: f, kind: t.kind, depth: 0, text: x.name + ', ' + t.tag + ': "' + TALK[x.name][t.id] + '"' }; }); }); }));
+      TOPICS.forEach(t => [[t.id, t.tag], t.alt ? [t.alt, t.altTag] : null].filter(Boolean).forEach(([k, tag]) => { C.LORE[loreId(x.name, k)] = { id: loreId(x.name, k), faction: f, kind: t.kind, depth: 0, text: x.name + ', ' + tag + ': "' + TALK[x.name][k] + '"' }; })); }); }));
 
     // ---- helpers ----
     const HUM = ['crown', 'syndicate', 'synod', 'broken_banner', 'hearthwatch', 'realm'];
@@ -367,7 +452,7 @@
     };
 
     const know = (st, name) => { const L = life(st); if (!L.know[name] || typeof L.know[name] !== 'object') L.know[name] = {}; const k = L.know[name]; if (!k.topics || typeof k.topics !== 'object') k.topics = {}; if (!Array.isArray(k.days)) k.days = []; return k; };
-    const trust = k => Object.keys(k.topics).length + Math.min(3, k.days.length), trustWord = n => n >= 5 ? 'open' : n >= 3 ? 'easy' : 'reserved';
+    const trust = k => Object.keys(k.topics).length + Math.min(3, k.days.length), trustWord = n => n >= 7 ? 'open' : n >= 3 ? 'easy' : 'reserved';
     // ---- the hall ----
     const ROOMS = [{ id: 'common', name: 'The common room', rank: 1 }, { id: 'stores', name: 'The stores', rank: 1 }, { id: 'mentor', name: 'The mentor\'s room', rank: 2 },
       { id: 'table', name: 'The war table', rank: 3 }, { id: 'inner', name: 'The inner room', rank: 4 }];
@@ -406,13 +491,15 @@
     C.lifeTopics = function (st, id, room) {
       const t = C.lifeHall(st, id), rm = t && t.find(r => r.id === room); if (!rm || !rm.open || rm.away) return [];
       const o = C.ownerOf(st, id), p = person(st, o, room, standing(st, o)); if (!p || !TALK[p.name]) return []; const k = know(st, p.name), tr = trust(k);
-      return TOPICS.map(x => ({ id: x.id, label: x.label, done: !!k.topics[x.id], open: tr >= x.need, need: tr >= x.need ? null : x.id === 'others' ? 'They do not know you well enough yet' : 'They will say more when they know you better. Come back another day' }));
+      const war = atWar(st, o);
+      return TOPICS.map(x => { const okT = tr >= x.need, okD = !x.days || k.days.length >= x.days, open = okT && okD;
+        return { id: x.id, label: x.alt && !war ? x.altLabel : x.label, done: !!k.topics[x.id], open, need: open ? null : !okD ? 'They will say more when they know you better. Come back another day' : x.id === 'others' || x.id === 'reason' ? 'They do not know you well enough yet' : 'They will say more when they know you better' }; });
     };
     C.lifeAsk = function (st, id, room, topic) {
       const tp = C.lifeTopics(st, id, room).find(x => x.id === topic); if (!tp || !tp.open) return null;
       const o = C.ownerOf(st, id), p = person(st, o, room, standing(st, o)), k = know(st, p.name), T = TOPICS.find(x => x.id === topic), first = !k.topics[topic];
-      k.topics[topic] = day(st); const lr = C.learn(st, loreId(p.name, topic), 'Told by ' + p.name + ' in the hall');
-      return { name: p.name, label: T.label, text: TALK[p.name][topic], learned: !!(lr && lr.ok), first, trust: trustWord(trust(k)) };
+      const key = T.alt && !atWar(st, o) ? T.alt : topic; k.topics[topic] = day(st); const lr = C.learn(st, loreId(p.name, key), 'Told by ' + p.name + ' in the hall');
+      return { name: p.name, label: key === T.alt ? T.altLabel : T.label, text: TALK[p.name][key], learned: !!(lr && lr.ok), first, trust: trustWord(trust(k)) };
     };
 
     // ---- save repair: keep the state's shape ----
@@ -433,7 +520,7 @@
         if (n < 16) p.push(f + ': too few greetings (' + n + ')'); if (!COLD[f] || COLD[f].length < 2) p.push('no cold lines for ' + f); (COLD[f] || []).forEach(t => str(t, 'cold ' + f)); });
       ['hall', 'town'].forEach(c => { if (!G.realm[c] || G.realm[c].length < 2) p.push('realm ' + c); }); ['village', 'camp', 'promoted'].forEach(k => { if (!G.realm[k] || !G.realm[k].length) p.push('realm ' + k); });
       ['wary', 'kindly', 'trusted'].forEach(t => { const g = G.hearthwatch[t]; if (!g || !g.hall || !g.other) p.push('hearthwatch ' + t); });
-      names.forEach(n => { if (!TALK[n]) p.push(n + ': no dialogue'); else TOPICS.forEach(t => { str(TALK[n][t.id], n + ' ' + t.id); if (!C.LORE[loreId(n, t.id)]) p.push(n + ' ' + t.id + ': no lore entry'); }); });
+      names.forEach(n => { if (!TALK[n]) p.push(n + ': no dialogue'); else TOPICS.forEach(t => [t.id, t.alt].filter(Boolean).forEach(k => { str(TALK[n][k], n + ' ' + k); if (!C.LORE[loreId(n, k)]) p.push(n + ' ' + k + ': no lore entry'); })); });
       Object.keys(TALK).forEach(n => { if (!names.has(n)) p.push('dialogue for nobody: ' + n); });
       Object.keys(G).forEach(f => JSON.stringify(G[f]).split('"').forEach(t => { if (t.length > 20) str(t, 'greeting ' + f); }));
       return p;
