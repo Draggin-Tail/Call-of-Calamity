@@ -1665,7 +1665,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         onclick: () => { SV.cls = c; drawStatus(); } },
         c === u.primary ? h('span', { class: 'tag', text: 'P' }) : c === u.secondary ? h('span', { class: 'tag s', text: 'S' }) : null, s.mastered ? h('span', { class: 'star', text: '★' }) : null,
         h('span', { class: 'ped' }, sprite(c, '', u)), h('span', { class: 'n', text: s.known ? C0.name : '? ? ?' }),
-        s.known && S.jpOf(u, c) ? h('span', { class: 'jd' }) : null,
+        s.known && !s.mastered && S.jpOf(u, c) ? h('span', { class: 'jd' }) : null,
         h('span', { class: 'p' }, s.un && !s.mastered ? h('i', { style: 'width:' + Math.round(100 * s.learned / s.size) + '%' }) : null));
       return s.known ? lp(el, () => kitDetail(u, c, 'Tier ' + TIER_ROMAN[C0.tier])) : el; };
     const body = h('div', { class: 'stv-tree' }, tiers.map(t => h('div', { class: 'stv-tier t' + t }, h('div', { class: 'tl', text: 'TIER ' + TIER_ROMAN[t] }), h('div', { class: 'g' }, all.filter(c => D.classes[c].tier === t).map(cell)))));
