@@ -78,7 +78,7 @@ window.GAME_DATA.classes = {
   },
   sentinel: {
     name: 'Sentinel', command: 'Aegis', g: 'Se', role: 'tank', tier: 2, requires: ['squire', 'acolyte'],
-    hp: 49, pa: 10, ma: 8, spd: 8, mv: 3, jump: 1, guard: 1,
+    hp: 49, pa: 10, ma: 8, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['rebuke', 'aegis', 'spellward', 'retribution_ward', 'spellstrike', 'sanctuary', 'judgment', 'ward_burst'],
     arch: 'hybrid',
     equip: { weapons: ['sword', 'mace', 'wand'], offhand: ['shield', 'relic'], armor: ['heavy', 'medium'] },
@@ -321,7 +321,7 @@ window.GAME_DATA.classes = {
   },
   warden: {
     name: 'Warden', command: 'Grove', g: 'Wd', role: 'tank', tier: 3, requires: ['bulwark', 'druid'],
-    hp: 47, pa: 9, ma: 7, spd: 8, mv: 4, jump: 1, guard: 1,
+    hp: 54, pa: 9, ma: 7, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['knotted_fist', 'rootbind', 'barkskin', 'briar_bloom', 'lashing_vines', 'earthshaker', 'vine_lash', 'strangling_briars'],
     arch: 'hybrid',
     equip: { weapons: ['mace', 'maul', 'spear', 'polearm', 'staff', 'axe'], offhand: ['shield'], armor: ['heavy', 'medium'] },
