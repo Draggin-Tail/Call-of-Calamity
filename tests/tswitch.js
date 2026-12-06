@@ -22,12 +22,12 @@ st = fresh(); st.world.road = null; C.moot(st).called = 1; C.warAct(st, 9); ok(!
 ok(C.MOVES.filter(m => m.id.startsWith('road_')).every(m => (!m.at || C.NODES[m.at]) && m.options.every(o => o.hint)), 'every scene has a place and stakes lines');
 
 // ---- late, uninvolved: the world decides, by your name ----
-const runWorld = (mercy) => { const g = fresh(); g.world.day = 700; if (mercy) C.deed(g, null, 'light', mercy, { public: true });
+const runWorld = (mercy) => { const g = fresh(); g.world.day = 1000; if (mercy) C.deed(g, null, 'light', mercy, { public: true });
   let n = 0; while (!g.world.warEnd && C.moot(g).called === null && !g.world.union && n < 120) { S.advanceDay(g); n++; } return g; };
 ok(!!runWorld(0).world.road, 'the world turns late');
 const kind = runWorld(30); ok(C.moot(kind).by === 'world', 'a merciful name leans to a Moot');
 days(kind, C.ROAD.sits + 2); ok(!!kind.world.realm, 'and it sits without you');
-const cruel = fresh(); cruel.world.day = 700; C.deed(cruel, null, 'dark', 30, { public: true }); days(cruel, 70); ok(!!cruel.world.warEnd || !!cruel.world.union, 'a harsh name leans to war');
+const cruel = fresh(); cruel.world.day = 1000; C.deed(cruel, null, 'dark', 30, { public: true }); days(cruel, 70); ok(!!cruel.world.warEnd || !!cruel.world.union, 'a harsh name leans to war');
 
 // ---- every idle game ends ----
 const how = { moot: 0, war: 0, none: 0 };

@@ -15,11 +15,11 @@
     const D = window.GAME_DATA;
     const R = C.REL = {
       factions: ['crown', 'syndicate', 'synod', 'broken_banner', 'hearthwatch'],
-      war: -0.6, peace: -0.4, truceDays: 20, ally: 0.5, allyBreak: 0.3,
+      war: -0.6, peace: -0.35, truceDays: 20, ally: 0.5, allyBreak: 0.3,
       rate: 0.01,                         // share of the gap to the resting point closed each day
       border: -0.03, borderCap: -0.15,    // per road between their places
       sharedEnemy: 0.5, foe: -0.35, allyWarm: 0.1,
-      weariness: 0.005, wearinessCap: 0.35, // per day at war
+      weariness: 0.003, wearinessCap: 0.35, // per day at war
       grudge: -0.3, grudgeDays: 60, flipShift: -0.1,
       incidentEvery: [7, 13],
       fight: -0.03, argue: 0.05, argueEvery: 10, argueRank: 2,
@@ -154,10 +154,10 @@
 
     // ---- incidents: motives decide which pairs they hit ----
     C.INCIDENTS = [
-      { id: 'border_raid', d: -0.08, pick: (st, bd) => Object.keys(bd).filter(k => !k.includes('hearthwatch')).map(k => k.split('|')), text: (a, b) => 'Raiders from the ' + fname(a) + ' burned a barn on the ' + fname(b) + '\'s side of the border.' },
-      { id: 'trade_dispute', d: -0.05, pick: () => ['crown', 'synod', 'broken_banner'].map(f => ['syndicate', f]), text: (a, b) => 'The ' + fname(a) + ' and the ' + fname(b) + ' are quarrelling over tolls and bad debts.' },
-      { id: 'debt_called', d: -0.06, pick: () => [['syndicate', 'crown']], text: () => 'The Syndicate has called in a Crown loan early. The Lords are furious.' },
-      { id: 'mage_raid', d: -0.08, pick: () => [['synod', 'broken_banner'], ['synod', 'hearthwatch']], text: (a, b) => 'Synod inquisitors raided a village under the ' + fname(b) + '\'s protection, looking for a hedge-mage.' },
+      { id: 'border_raid', d: -0.12, pick: (st, bd) => Object.keys(bd).filter(k => !k.includes('hearthwatch')).map(k => k.split('|')), text: (a, b) => 'Raiders from the ' + fname(a) + ' burned a barn on the ' + fname(b) + '\'s side of the border.' },
+      { id: 'trade_dispute', d: -0.075, pick: () => ['crown', 'synod', 'broken_banner'].map(f => ['syndicate', f]), text: (a, b) => 'The ' + fname(a) + ' and the ' + fname(b) + ' are quarrelling over tolls and bad debts.' },
+      { id: 'debt_called', d: -0.09, pick: () => [['syndicate', 'crown']], text: () => 'The Syndicate has called in a Crown loan early. The Lords are furious.' },
+      { id: 'mage_raid', d: -0.12, pick: () => [['synod', 'broken_banner'], ['synod', 'hearthwatch']], text: (a, b) => 'Synod inquisitors raided a village under the ' + fname(b) + '\'s protection, looking for a hedge-mage.' },
       { id: 'feast', d: 0.06, pick: () => [['crown', 'synod'], ['crown', 'syndicate'], ['crown', 'hearthwatch']], text: (a, b) => 'The ' + fname(a) + ' held a feast for the ' + fname(b) + '. Toasts were drunk on both sides.' },
       { id: 'charity', d: 0.05, pick: () => ['crown', 'syndicate', 'synod', 'broken_banner'].map(f => ['hearthwatch', f]), text: (a, b) => 'The Hearthwatch fed the ' + fname(b) + '\'s wounded through a hard week. People remember.' },
       { id: 'pardon_offer', d: 0.06, pick: () => [['crown', 'broken_banner'], ['hearthwatch', 'broken_banner']], text: (a, b) => 'The ' + fname(a) + ' offered a pardon to a band of the Banner\'s riders, and some took it.' },

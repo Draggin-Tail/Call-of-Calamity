@@ -14,7 +14,7 @@
     const add = list => list.forEach(m => { if (!C.MOVES.some(x => x.id === m.id)) C.MOVES.push(m); });   // not the chain's own list: the advisor has no fixed place
     const R = C.ROAD = {
       on: true,                                        // tests of the old calls turn it off
-      late: { need: 3, level: 20, day: 400, anyway: 700 },
+      late: { need: 3, level: 20, day: 400, anyway: 1000 },
       tip: 5, talkAt: 3, capital: 2,
       stages: [0, 10, 20, 35, 55],                     // days after the world turns late: rumours, a job, an offer, last word, the world decides
       sits: 30,                                        // a Moot the world called sits without you after this
@@ -109,8 +109,8 @@
     C.roadLate = st => day(st) >= R.late.anyway || Object.values(C.roadSigns(st)).filter(Boolean).length >= R.late.need;
     const committed = st => !!C.peaceState(st) || !!(st.world.road && st.world.road.acts >= R.talkAt) && day(st) < R.late.anyway + 200;
     const wars = st => Object.keys(C.relState(st).wars).length;
-    // above zero leans to a Moot, below to war: your name first, then the jobs you took, then how much is burning
-    C.roadLean = st => { const r = C.reputation(st); return r.mercy + r.honesty + (st.world.road ? st.world.road.nudge * 2 : 0) + (wars(st) <= 1 ? 1 : -1); };
+    // above zero leans to a Moot, below to war: your name first, then the jobs you took, then whether anything is burning
+    C.roadLean = st => { const r = C.reputation(st); return r.mercy + r.honesty + (st.world.road ? st.world.road.nudge * 2 : 0) + (wars(st) ? -1 : 1); };   // with any war burning, a neutral name leans to war
     const STIR = { war: 'Tavern talk: the smiths are working late, and not on ploughs.', moot: 'Tavern talk: there are envoys on the roads, more than anyone can remember.' };
     const LAST = { war: 'Carters say the captains have stopped asking what peace would cost. It may soon be past stopping.', moot: 'They are greasing the old bell rope at Crown Keep. It seems it will ring, with you or without you.' };
     const way = st => C.roadLean(st) > 0 ? 'moot' : 'war';
