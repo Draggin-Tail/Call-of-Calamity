@@ -15,6 +15,10 @@ let t=await sheet();ok('the sheet shows the hall with its rooms',/The hall/.test
 ok('a room above your rank says what opens it',/The war table — Opens at rank 3/.test(t));
 ok('a room opens',await click(/mentor's room/));await p.waitForTimeout(300);t=await sheet();
 ok('...with its person and a line',/Captain Harte/.test(t)&&/Drill-master|drill-master/.test(t),t.slice(0,500));
+ok('...with four topics, two locked',/Ask what they believe/.test(t)&&/Ask what troubles them \u2014 They will say more/.test(t),t.slice(0,900));
+ok('a topic can be asked',await click(/Ask what they believe/));await p.waitForTimeout(300);t=await sheet();
+ok('...and gives their words and a dossier note',/road and the law/.test(t)&&/Added to your dossier/.test(t)&&/Ask what they believe \(heard\)/.test(t),t.slice(0,900));
+await p.screenshot({path:process.env.SHOT||'/tmp/topic.png'});
 ok('...and a way back',await click(/Back to the hall/));await p.waitForTimeout(300);t=await sheet();ok('...to the place sheet',/The hall/.test(t));
 await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();C.discover(s,'harrow_farms');s.world.location='harrow_farms';s.world.day++;GAME_SHELL.render();GAME_SHELL.nodeSheet('harrow_farms')});await p.waitForTimeout(300);
 t=await sheet();const g=await p.evaluate(()=>{const l=GAME_SHELL.state().world.life;return l&&l.last&&l.last.text});ok('a town of your faction shows its greeting',!!g&&t.includes(g),String(g));
