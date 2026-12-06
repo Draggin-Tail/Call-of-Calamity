@@ -243,6 +243,7 @@ body.campaign #top .skirm{display:none}
 .stv-cc .n{font:600 9px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.1}
 .stv-cc .p{width:70%;height:3px;border-radius:2px;background:#0008;overflow:hidden;flex:none}.stv-cc .p i{display:block;height:100%;background:linear-gradient(90deg,#b7e3ff,#4b9fd0)}
 .stv-cc .p:empty{background:none}
+.stv-cc .jd{position:absolute;right:4px;top:11px;width:5px;height:5px;border-radius:50%;background:#e2b24c;box-shadow:0 0 3px #000,0 0 4px #e2b24c}
 .stv-cc.lock .stv-spr,.stv-cdh .big.lock .stv-spr{filter:brightness(.12) saturate(0) drop-shadow(0 0 1px #7a8796)}
 .stv-cc.lock .n{color:#8b96a1}.stv-cc.unk .n{color:#5d6873;letter-spacing:.1em}
 .stv-cc.pri .ped::after{background:radial-gradient(#ffe39a,#b88424 70%);box-shadow:0 0 8px #e2b24c}
@@ -1315,7 +1316,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     VIC = { won: res.won, draw: res.draw, title: res.draw ? 'A Draw' : res.won ? 'The Enemy Is Vanquished' : 'Defeat', tag: res.draw ? 'Neither side stands' : res.won ? 'Victory is yours!' : 'The field is lost', lead,
       line: [(e ? e.name : 'The fight'), res.won ? 'won in round ' + (res.rounds || res.turns) : 'round ' + (res.rounds || res.turns), (res.fallen || []).length ? (res.fallen || []).length + ' fell' : 'no one fell'].join(' · '),
       spoils, company, best: best && score(best) > 0 ? { u: unit(best), s: st[best] || {} } : null,
-      bench: (aw.benchAwards || []).map(b => unit(b.unit)).filter(Boolean), reports, page: 0, goOn, anim: true };
+      bench: (aw.benchAwards || []).map(b => unit(b.unit)).filter(Boolean), shared: (aw.sharedAwards || []).length, reports, page: 0, goOn, anim: true };
     const after = C.arenaAfterScene && C.arenaAfterScene(ST, encId, r, res, wasRep);
     if (after && playScene(after, { onDone: () => drawVictory() })) return;
     drawVictory();
@@ -1349,7 +1350,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const co = frame('vic-co', colHead('THE COMPANY'), h('div', { class: 'vic-rows' }, VIC.company.map(vicRow)));
     const benchN = VIC.bench.map(u => u.name), share = Math.round(100 * S.RULES.bench.rate);
     return h('div', { class: 'vic-screen' }, vicBanner(), h('div', { class: 'vic-l' }, h('div', { class: 'vic-top' }, sp, best)), h('div', { class: 'vic-r' }, co,
-      h('div', { class: 'vic-foot' }, benchN.length ? h('div', { class: 'dim vic-bench', text: 'On the bench: ' + (benchN.length > 3 ? benchN.slice(0, 3).join(', ') + ' and ' + (benchN.length - 3) + ' more' : benchN.join(benchN.length === 2 ? ' and ' : ', ')) + (benchN.length === 1 ? ' takes' : ' take') + ' a ' + share + '% share.' }) : null,
+      h('div', { class: 'vic-foot' }, VIC.shared ? h('div', { class: 'dim vic-bench', text: 'Shared JP: everyone else earns ' + Math.round(100 * S.RULES.jp.share) + '% of each fighter\'s JP, in that fighter\'s class.' }) : null, benchN.length ? h('div', { class: 'dim vic-bench', text: 'On the bench: ' + (benchN.length > 3 ? benchN.slice(0, 3).join(', ') + ' and ' + (benchN.length - 3) + ' more' : benchN.join(benchN.length === 2 ? ' and ' : ', ')) + (benchN.length === 1 ? ' takes' : ' take') + ' a ' + share + '% share.' }) : null,
         btn(VIC.reports.length ? 'Next: reports (' + VIC.reports.length + ')' : 'Continue', () => { if (VIC.reports.length) { VIC.page = 1; drawVictory(); } else VIC.goOn(); }, 'pri vic-go'))));
   }
   function vicRow(c) {
@@ -1664,6 +1665,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         onclick: () => { SV.cls = c; drawStatus(); } },
         c === u.primary ? h('span', { class: 'tag', text: 'P' }) : c === u.secondary ? h('span', { class: 'tag s', text: 'S' }) : null, s.mastered ? h('span', { class: 'star', text: '★' }) : null,
         h('span', { class: 'ped' }, sprite(c, '', u)), h('span', { class: 'n', text: s.known ? C0.name : '? ? ?' }),
+        s.known && !s.mastered && S.jpOf(u, c) ? h('span', { class: 'jd' }) : null,
         h('span', { class: 'p' }, s.un && !s.mastered ? h('i', { style: 'width:' + Math.round(100 * s.learned / s.size) + '%' }) : null));
       return s.known ? lp(el, () => kitDetail(u, c, 'Tier ' + TIER_ROMAN[C0.tier])) : el; };
     const body = h('div', { class: 'stv-tree' }, tiers.map(t => h('div', { class: 'stv-tier t' + t }, h('div', { class: 'tl', text: 'TIER ' + TIER_ROMAN[t] }), h('div', { class: 'g' }, all.filter(c => D.classes[c].tier === t).map(cell)))));
@@ -1696,6 +1698,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       btn(sec ? 'Remove secondary' : 'Set secondary', () => setClassFromTree(u, u.primary, sec ? null : c), '', c === u.primary)) : null;
     return [h('div', { class: 'stv-cdh' }, h('span', { class: 'big' + (s.un ? '' : ' lock') }, sprite(c, '', u)), h('div', {}, h('b', { class: 'stv-serif', text: s.known ? C0.name : '? ? ?' }),
         h('div', { class: 'dim', text: 'Tier ' + TIER_ROMAN[C0.tier] + (s.known ? ' · ' + (ROLE_NAME[C0.role] || C0.role) : '') + ' · ' + status }))),
+      s.known && S.jpOf(u, c) ? h('div', { class: 'dim', text: S.jpOf(u, c) + ' JP available' + (s.un ? '' : ' (waits until you unlock it)') }) : null,
       s.un ? h('div', { class: 'stv-req' }, h('span', { text: C0.command || 'Skills' }), pips(s.size, s.learned), h('span', { class: 'dim', text: s.learned + '/' + s.size })) : null,
       reqRows.length && !s.un ? h('div', { class: 'stv-req' }, reqRows) : null,
       h('div', { class: 'stv-blurb', text: s.known ? (C0.signature || '') + (s.un ? '' : ' Master ' + (s.req.length > 1 ? 'both classes' : cname(s.req[0])) + ' to unlock.') : 'Unlock ' + (s.req.length > 1 ? 'both of the classes it needs' : 'the class it needs') + ' to learn more.' }),

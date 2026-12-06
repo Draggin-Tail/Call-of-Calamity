@@ -40,7 +40,7 @@
     partySize: 3, rosterCap: 14, recruitCost: 100,   // battle party size (the maps have 3 spawn tiles per side), roster limit, gold per recruit (+20 per level)               // items sell back at this share of their price
     fightTiers: [[1, 3], [11, 4], [21, 5], [31, 6]],   // [leader level, fight size]: the most units either side fields in a fight (design/party_slots_and_recruiting.md)
     catchUp: { perLevel: 0.10, max: 1.0 },     // units below the leader's level earn this much more XP and JP per level of gap (up to +100%); it fades as they close the gap
-    bench: { rate: 0.35 },                     // roster units not in the party (and not away) earn this share of the average fielded unit's XP and JP from each battle
+    bench: { rate: 0.25 },                     // roster units not in the party (and not away) earn this share of the average fielded unit's XP and JP from each battle (their own class)
     dispatch: { maxOut: 3, xpBase: 30, xpPerLevel: 12, jpBase: 100, goldShare: 0.5,   // a dispatch pays like a notch below a fight at the leader's level, times the kind's size
       kinds: { patrol: { name: 'Patrol', days: 3, mult: 0.75, desc: 'A short walk of the nearby roads.' },
                escort: { name: 'Escort', days: 6, mult: 1.8, desc: 'Seeing a caravan to the next town and back.' },
@@ -52,7 +52,8 @@
       perKill: 15,
       winBonus: 40,                            // every party member on a win
       koWinFraction: 0.5,                      // knocked-out members get this share of the win bonus (no permadeath, no penalty)
-      repeatFraction: 0.5                      // replaying a completed encounter pays this share
+      repeatFraction: 0.5,                     // replaying a completed encounter pays this share
+      share: 0.25                              // FFT-style sharing: every other roster unit earns this share of each acting unit's base JP, into the ACTING unit's class pool (race rate and catch-up apply to the recipient)
     },
     xp: { perKill: 8 },                        // extra XP per kill on top of the encounter's XP (which every party member gets on a win)
     skill: { base: 100, step: 50, tierMult: { 1: 1, 2: 1, 3: 1.25 }, scale: 0.7 }   // skill 1 of a class is free; skill n costs (base + step*(n-2)) x tier multiplier
@@ -515,14 +516,27 @@
   const jpRateOf = u => (G().races && u.race && G().races[u.race] && G().races[u.race].jpRate) || 1;
   // JP from a battle result (per-unit tallies in res.unitStats). Goes into each unit's current primary class pool; race jpRate applies.
   S.awardJP = function (st, res, opts) {
-    opts = opts || {}; const R = S.RULES.jp, out = [], frac = opts.fraction === undefined ? 1 : opts.fraction; let sum = 0;
+    opts = opts || {}; const R = S.RULES.jp, out = [], acts = [], frac = opts.fraction === undefined ? 1 : opts.fraction; let sum = 0;
     for (const id of st.party) {
       const u = unitOf(st, id); if (!u) continue;
       const s = (res.unitStats && res.unitStats[id]) || { uses: 0, helps: 0, kills: 0, alive: !(res.fallen || []).some(f => f.id === id) };
       const raw = s.uses * R.perAbility + s.helps * R.perHelp + s.kills * R.perKill + (res.won ? R.winBonus * (s.alive ? 1 : R.koWinFraction) : 0) + (res.won && opts.flat ? opts.flat : 0);
       const jp = Math.round(raw * jpRateOf(u) * frac * S.catchUp(st, u)); sum += raw * frac;
       u.jp[u.primary] = S.jpOf(u, u.primary) + jp; out.push({ unit: id, class: u.primary, jp });
+      acts.push({ id, cls: u.primary, raw: raw * frac });
     }
+    // Sharing: every other roster unit (fielded, bench or away) earns a quarter of each actor's base JP in the actor's class, whatever the recipient plays now.
+    const shared = [];
+    for (const r of st.roster) {
+      const from = [];
+      for (const a of acts) {
+        if (a.id === r.id) continue;
+        const jp = Math.round(a.raw * R.share * jpRateOf(r) * S.catchUp(st, r));
+        if (jp > 0) { r.jp[a.cls] = S.jpOf(r, a.cls) + jp; from.push({ from: a.id, class: a.cls, jp }); }
+      }
+      if (from.length) shared.push({ unit: r.id, jp: from.reduce((n, f) => n + f.jp, 0), from });
+    }
+    out.shared = shared;
     out.avgRaw = out.length ? sum / out.length : 0;   // the average fielded unit's JP before race and catch-up: what the bench shares
     return out;
   };
@@ -590,7 +604,7 @@
     if (st.campaign.battles.length > R.battleCap) st.campaign.battles = st.campaign.battles.slice(-R.battleCap);
     S.advanceDay(st, opts.days === undefined ? 1 : opts.days);
     const benchAwards = S.awardBench(st, { jp: jpAwards.avgRaw || 0, xp: benchXp });
-    return { standingChanges: changes, jpAwards, xpAwards, benchAwards };
+    return { standingChanges: changes, jpAwards, xpAwards, benchAwards, sharedAwards: jpAwards.shared || [] };
   };
 
 
