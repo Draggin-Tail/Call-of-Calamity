@@ -12,9 +12,12 @@
     const D = window.GAME_DATA;
     const W = C.WAR_END = {
       factions: ['crown', 'syndicate', 'synod', 'broken_banner'],
-      tune: { margin: 1.15, weary: 0, cooldown: 5, maxActive: 3, reach: 5, rallyDefend: 1.15, rallyFast: 1, edge: 1.15, noTerms: true, capitalFalls: true, capitalWorth: 8 },
+      tune: { margin: 1.15, weary: 0, cooldown: 5, maxActive: 3, reach: 5, rallyDefend: 1.15, rallyFast: 1, edge: 1.15, noTerms: true, capitalFalls: true, capitalWorth: 8, sally: true },
       // after `after` days the press grows each `every` days: the margin falls and the attackers' edge rises, up to the limits
       ramp: { after: 120, every: 45, margin: -0.07, marginMin: 0.8, edge: 0.15, edgeMax: 2, reach: 1, reachMax: 12, share: 0.15, passAt: 3 },
+      // the sides are not the same size (the Crown starts with 35 places, the Banner with 5), so each man of a smaller side counts
+      // for more while this war lasts. Set by simulation: the four win about as often, the Crown a little more.
+      might: { crown: 1.25, syndicate: 0.61, synod: 1.11, broken_banner: 2.25 },
       // a capital stops hiding behind scattered holdings once its faction is down to this share of its starting places
       capitalShare: 0.35
     };
@@ -28,6 +31,7 @@
     const openCapital = (st, f) => W.factions.includes(f) && held(st, f) <= (W.capitalShare + W.ramp.share * steps(st)) * startCount(f);
     // late in the war an army marches through its enemy's land to get at the heart of it
     const passFoes = (st, f, o) => steps(st) >= W.ramp.passAt && W.factions.includes(o) && C.relAtWar(st, f, o);
+    C.atkMight = (st, f) => on(st) ? W.might[f] || 1 : 1;
     C.atkTune = function (st, k) {
       if (!on(st)) return undefined;
       if (k === 'openCapital') return openCapital;
