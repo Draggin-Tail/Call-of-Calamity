@@ -566,9 +566,9 @@ function confirmPanel(A){
   return`<div class="pred conf" style="grid-column:1/-1"><div class="hd">${esc(A.n)}: expected result</div>${body}${sf.length?`<div class="pr"><small>You: ${esc(sf.join(' · '))}</small></div>`:''}<div class="pr cost"><small>Costs ${c} point${c>1?'s':''}${mc?' · '+mc+' mana':''}${A.cd?' · cooldown '+A.cd:''}${A.ct>0?' · cast time '+Math.min(CR.cast.maxCt,A.ct)+'%':''}</small></div></div>`;
 }
 function movePanel(){
-  const m=mode,A=m==='move'?null:AB[m],c=m==='move'?moveCost(active):cost(active,m),mc=A?manaCost(active,m):0,dh=ht(preview.x,preview.y)-ht(active.x,active.y),d=dist(active,preview);
+  const m=mode,A=m==='move'||m==='step'?null:AB[m],nm=A?A.n:m==='move'?'Move':active.freeStep&&active.freeStep.shot?'Blink':active.freeStep&&active.freeStep.leap?'Free leap':'Free step',c=m==='move'?moveCost(active):m==='step'?0:cost(active,m),mc=A?manaCost(active,m):0,dh=ht(preview.x,preview.y)-ht(active.x,active.y),d=dist(active,preview);
   const foes=alive().filter(f=>f.team!==active.team&&!hidden(f)&&dist(f,preview)<=1).length;
-  return`<div class="pred conf" style="grid-column:1/-1"><div class="hd">${esc(A?A.n:'Move')}: destination</div><div class="pr"><small>${d} tile${d===1?'':'s'} away · height ${fmtH(ht(preview.x,preview.y))}${dh?' ('+(dh>0?'+':'')+fmtH(dh)+' from here)':''}${foes?' · next to '+foes+' foe'+(foes>1?'s':''):''}</small></div><div class="pr cost"><small>Costs ${c} point${c>1?'s':''}${mc?' · '+mc+' mana':''}${A&&A.cd?' · cooldown '+A.cd:''}</small></div></div>`;
+  return`<div class="pred conf" style="grid-column:1/-1"><div class="hd">${esc(nm)}: destination</div><div class="pr"><small>${d} tile${d===1?'':'s'} away · height ${fmtH(ht(preview.x,preview.y))}${dh?' ('+(dh>0?'+':'')+fmtH(dh)+' from here)':''}${foes?' · next to '+foes+' foe'+(foes>1?'s':''):''}</small></div><div class="pr cost"><small>Costs ${c} point${c!==1?'s':''}${mc?' · '+mc+' mana':''}${A&&A.cd?' · cooldown '+A.cd:''}</small></div></div>`;
 }
 function renderCards(tg,A){
   if(preview&&mode&&isMove(mode)&&!busy&&!over&&!isAI(active)){const c=$('cards');if(c){c.innerHTML=unitCard(active,'now')+'<div class="uc empty">Pick a tile, then Confirm</div>'+movePanel();return}}
@@ -2116,7 +2116,7 @@ function toggleMenu(k){menu=menu===k?null:k;mode=null;inspect='';render()}
 function pick(m){
   menu=null;preview=null;
   if(m==='move'&&CR.movement.standardMoveOncePerTurn&&active.hasMovedThisTurn)return;
-  if(m!=='move'&&AB[m].k==='self'){mode=mode===m?null:m;preview=mode?{self:true}:null;inspect='';render();return} // self skills also wait for Confirm
+  if(m!=='move'&&m!=='step'&&AB[m].k==='self'){mode=mode===m?null:m;preview=mode?{self:true}:null;inspect='';render();return} // self skills also wait for Confirm
   mode=mode===m?null:m;inspect='';
   if(mode&&!isMove(mode)&&groundTargeted(AB[mode])&&AB[mode].self)preview={x:active.x,y:active.y}; // self-centred shapes show straight away; tap yourself to cast
   render();
