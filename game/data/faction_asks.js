@@ -143,6 +143,7 @@
     { const rt0 = C.relTick; C.relTick = function (st) { const r = rt0.apply(this, arguments); tick(st); return r; }; }
     { const l0 = C.lore; C.lore = function (st, ev) { const r = l0.apply(this, arguments); if (typeof ev === 'string' && ev.startsWith('visit:')) arrive(st, ev.slice(6)); return r; }; }
     { const rp0 = S.repair; S.repair = function () { const r = rp0.apply(this, arguments), st = r && r.state; if (st && st.world && st.world.asks !== undefined) store(st); return r; }; }
+    C.asksApi = { sync, hallOf, mentorName, officerName: (st, f) => people(st, f).table.name, swornF, fill, day, hsh };
     C.ASKS = ASK;
     C.validateAsks = function () {
       const p = [], bad = /\b(Moot|light|gray|grey|dark)\b/i, str = (t, n) => { if (typeof t !== 'string' || t.length < 30) p.push(n + ': missing or short'); else if (bad.test(t)) p.push(n + ': reserved word'); };

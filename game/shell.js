@@ -811,6 +811,10 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         : h('div', { class: 'dim', style: 'margin:6px 0', text: x.label + ' \u2014 ' + x.need + '.' })),
       h('div', { style: 'height:8px' }), btn('Back to the hall', () => nodeSheet(id), 'full')]);
   }
+  function dilemmaPick(id, d, side) { // faction life phase B part 2a: back the mentor or the officer
+    const r = C.dilemmaChoose(ST, d.f, d.i, side); if (!r.ok) { toast(r.reason, true); return; } autosave(); render();
+    sheet(r.who, () => [h('div', { class: 'card' }, npcHead(r.who), h('div', { style: 'margin-top:6px', text: r.text }), r.note ? h('div', { class: 'dim', style: 'margin-top:8px;font-style:italic', text: r.note }) : null), btn('Back', () => nodeSheet(id), 'full')]);
+  }
   function folkSheet(id, key, shown) { // beyond the halls: a keeper's topics, and what they say of your deeds
     const t = C.folkTalk && C.folkTalk(ST, key); if (!t) { nodeSheet(id); return; } autosave();
     sheet(t.name, () => [h('div', { class: 'card' }, npcHead(t.name), h('div', { class: 'dim', style: 'margin:2px 0 6px', text: t.desc.charAt(0).toUpperCase() + t.desc.slice(1) + '.' }),
@@ -852,7 +856,8 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     { const g = C.lifeGreeting && C.lifeGreeting(ST, id); if (g) out.push(h('div', { class: 'card', style: 'font-style:italic;margin:6px 0', text: g.text })); }   // faction life phase A: one line for arriving
     { const hl = C.lifeHall && C.lifeHall(ST, id); if (hl && hl.length) out.push(hallBlock(id, hl)); }
     if (C.asksAt) C.asksAt(ST, id).forEach(c => { out.push(h('div', { class: 'card', style: c.kind === 'cool' ? 'border-color:var(--foe)' : c.kind === 'summons' ? 'border-color:var(--gold)' : '' }, h('b', { text: c.title }), h('div', { style: 'margin-top:4px' + (c.kind === 'cool' ? ';font-style:italic' : ''), text: c.text }),
-      c.kind === 'summons' ? btn(c.action, () => { const r = C.summonsAnswer(ST); if (!r.ok) { toast(r.reason, true); return; } autosave(); render(); sheet(r.name, () => [h('div', { class: 'card' }, npcHead(r.name), h('div', { style: 'margin-top:6px;font-style:italic', text: r.text }), h('div', { class: 'good', style: 'margin-top:6px', text: 'They think the better of you for coming.' })), btn('Back', () => nodeSheet(id), 'full')]); }, 'full pri')
+      c.kind === 'dilemma' ? [btn('Back ' + c.d.m.who + ': ' + c.d.m.label, () => dilemmaPick(id, c.d, 'm'), 'full'), btn('Back ' + c.d.o.who + ': ' + c.d.o.label, () => dilemmaPick(id, c.d, 'o'), 'full')]
+      : c.kind === 'summons' ? btn(c.action, () => { const r = C.summonsAnswer(ST); if (!r.ok) { toast(r.reason, true); return; } autosave(); render(); sheet(r.name, () => [h('div', { class: 'card' }, npcHead(r.name), h('div', { style: 'margin-top:6px;font-style:italic', text: r.text }), h('div', { class: 'good', style: 'margin-top:6px', text: 'They think the better of you for coming.' })), btn('Back', () => nodeSheet(id), 'full')]); }, 'full pri')
       : c.kind === 'favor' ? btn(c.action, () => { const r = C.favorAccept(ST); if (!r.ok) { toast(r.reason, true); return; } toast('You agree to go to ' + r.place); autosave(); render(); nodeSheet(id); }, 'full')
       : c.kind === 'cool' ? btn('Take it on the chin', () => { C.asksClearCool(ST); autosave(); nodeSheet(id); }, 'full') : null)); });
     if (SS() && SS().mootHere) { const mh = SS().mootHere(ST); if (mh) out.push(mh); }   // the Moot is met in person: its cards lead the sheet
