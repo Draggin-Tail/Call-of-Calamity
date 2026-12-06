@@ -1315,7 +1315,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     VIC = { won: res.won, draw: res.draw, title: res.draw ? 'A Draw' : res.won ? 'The Enemy Is Vanquished' : 'Defeat', tag: res.draw ? 'Neither side stands' : res.won ? 'Victory is yours!' : 'The field is lost', lead,
       line: [(e ? e.name : 'The fight'), res.won ? 'won in round ' + (res.rounds || res.turns) : 'round ' + (res.rounds || res.turns), (res.fallen || []).length ? (res.fallen || []).length + ' fell' : 'no one fell'].join(' · '),
       spoils, company, best: best && score(best) > 0 ? { u: unit(best), s: st[best] || {} } : null,
-      bench: (aw.benchAwards || []).map(b => unit(b.unit)).filter(Boolean), reports, page: 0, goOn, anim: true };
+      bench: (aw.benchAwards || []).map(b => unit(b.unit)).filter(Boolean), shared: (aw.sharedAwards || []).length, reports, page: 0, goOn, anim: true };
     const after = C.arenaAfterScene && C.arenaAfterScene(ST, encId, r, res, wasRep);
     if (after && playScene(after, { onDone: () => drawVictory() })) return;
     drawVictory();
@@ -1349,7 +1349,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const co = frame('vic-co', colHead('THE COMPANY'), h('div', { class: 'vic-rows' }, VIC.company.map(vicRow)));
     const benchN = VIC.bench.map(u => u.name), share = Math.round(100 * S.RULES.bench.rate);
     return h('div', { class: 'vic-screen' }, vicBanner(), h('div', { class: 'vic-l' }, h('div', { class: 'vic-top' }, sp, best)), h('div', { class: 'vic-r' }, co,
-      h('div', { class: 'vic-foot' }, benchN.length ? h('div', { class: 'dim vic-bench', text: 'On the bench: ' + (benchN.length > 3 ? benchN.slice(0, 3).join(', ') + ' and ' + (benchN.length - 3) + ' more' : benchN.join(benchN.length === 2 ? ' and ' : ', ')) + (benchN.length === 1 ? ' takes' : ' take') + ' a ' + share + '% share.' }) : null,
+      h('div', { class: 'vic-foot' }, VIC.shared ? h('div', { class: 'dim vic-bench', text: 'Shared JP: everyone else earns ' + Math.round(100 * S.RULES.jp.share) + '% of each fighter\'s JP, in that fighter\'s class.' }) : null, benchN.length ? h('div', { class: 'dim vic-bench', text: 'On the bench: ' + (benchN.length > 3 ? benchN.slice(0, 3).join(', ') + ' and ' + (benchN.length - 3) + ' more' : benchN.join(benchN.length === 2 ? ' and ' : ', ')) + (benchN.length === 1 ? ' takes' : ' take') + ' a ' + share + '% share.' }) : null,
         btn(VIC.reports.length ? 'Next: reports (' + VIC.reports.length + ')' : 'Continue', () => { if (VIC.reports.length) { VIC.page = 1; drawVictory(); } else VIC.goOn(); }, 'pri vic-go'))));
   }
   function vicRow(c) {

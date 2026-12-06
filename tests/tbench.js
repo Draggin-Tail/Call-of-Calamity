@@ -18,11 +18,11 @@ const won=(st,xpBase)=>{const stats={};st.party.forEach(id=>{stats[id]={uses:5,h
 {const st=mk(10),[a,b]=withRecruit(st,2);setLv(a,1);setLv(b,10);const lead=st.roster[0];const eq=st.roster.filter(u=>u!==a&&u!==b).map(u=>u.id);st.party=eq.slice();
  const jp0=S.jpOf(a,a.primary),jb0=S.jpOf(b,b.primary),x0=a.xp,xb0=b.xp;const r=won(st);
  const fieldedJP=r.jpAwards.find(x=>x.unit===lead.id).jp,fieldedXP=r.xpAwards.find(x=>x.unit===lead.id).gained;
- const gotJP=S.jpOf(a,a.primary)-jp0,gotXP=a.xp-x0,gotJPb=S.jpOf(b,b.primary)-jb0,gotXPb=b.xp-xb0;
+ const ba=u=>r.benchAwards.find(x=>x.unit===u.id).jp,gotJP=ba(a),gotXP=a.xp-x0,gotJPb=ba(b),gotXPb=b.xp-xb0;
  ok('the bench is reported',r.benchAwards.length===2);
- ok('a level-10 benched unit earns about 35% of a fielded unit JP and XP ('+gotJPb+'/'+fieldedJP+', '+gotXPb+'/'+fieldedXP+')',Math.abs(gotJPb-0.35*fieldedJP)<=2&&Math.abs(gotXPb-0.35*fieldedXP)<=2);
- ok('a level-1 benched unit earns that with catch-up (about 67%), still less than fighting ('+gotJP+', '+gotXP+')',Math.abs(gotJP-0.665*fieldedJP)<=3&&gotJP<fieldedJP&&gotXP<fieldedXP);
- ok('JP goes into the current main class',(()=>{const u=b;return S.jpOf(u,u.primary)===jb0+gotJPb})());
+ ok('a level-10 benched unit earns about 25% of a fielded unit JP and XP ('+gotJPb+'/'+fieldedJP+', '+gotXPb+'/'+fieldedXP+')',Math.abs(gotJPb-0.25*fieldedJP)<=2&&Math.abs(gotXPb-0.25*fieldedXP)<=2);
+ ok('a level-1 benched unit earns that with catch-up (about 48%), still less than fighting ('+gotJP+', '+gotXP+')',Math.abs(gotJP-0.475*fieldedJP)<=3&&gotJP<fieldedJP&&gotXP<fieldedXP);
+ ok('bench JP goes into the current main class (plus shared JP in the fighters\' class)',(()=>{const u=b;return S.jpOf(u,u.primary)>=jb0+gotJPb})());
  // class change: JP follows the new class
  const c0=S.jpOf(b,'archer');b.primary='scout';const j0=S.jpOf(b,'scout');won(st);ok('after a class change the bench JP goes to the new class',S.jpOf(b,'scout')>j0&&S.jpOf(b,'archer')===c0);}
 // bench on a loss: JP yes, no XP
@@ -57,6 +57,34 @@ const won=(st,xpBase)=>{const stats={};st.party.forEach(id=>{stats[id]={uses:5,h
 {const st=mk(10),[a]=withRecruit(st,1);ok('a fresh unit has things to learn',!S.nothingLeft(a));
  const cls=a.primary;a.learned[cls]=D.classes[cls].ab.slice();a.passivesKnown=Array.from(new Set([...a.passivesKnown,...((D.passiveLists||{})[cls]||[])]));ok('with every skill and passive known there is nothing left',S.nothingLeft(a));
  a.passivesKnown=a.passivesKnown.filter(p=>!(((D.passiveLists||{})[cls]||[]).includes(p)));ok('an unlearned passive means there is still something',((D.passiveLists||{})[cls]||[]).length===0||!S.nothingLeft(a));}
+// ---- JP sharing (FFT style): others earn 25% of each actor's base JP, in the ACTOR's class ----
+{const st=mk(10);const [a,b,c]=withRecruit(st,3);setLv(a,10);setLv(b,10);setLv(c,10);const lead=st.roster[0];
+ lead.primary='archer';b.primary='squire';c.primary='acolyte';st.party=[lead.id];
+ const stats={[lead.id]:{uses:3,helps:0,kills:0,alive:true}};   // raw 18, no win bonus on a loss
+ const arch0=S.jpOf(b,'archer'),sq0=S.jpOf(b,'squire'),ac0=S.jpOf(c,'archer'),lead0=S.jpOf(lead,'archer');
+ const aw=S.awardJP(st,{won:false,unitStats:stats,fallen:[],kills:[]});
+ const exp=Math.round(18*0.25*(w.GAME_DATA.races[b.race].jpRate||1));
+ ok('an Archer earning 18 gives each other unit about 25% in Archer JP ('+(S.jpOf(b,'archer')-arch0)+' vs '+exp+')',S.jpOf(b,'archer')-arch0===exp&&S.jpOf(c,'archer')-ac0===exp&&exp>0);
+ ok('it goes to the actor\'s class, not the recipient\'s current job',S.jpOf(b,'squire')===sq0&&b.primary==='squire');
+ ok('the actor earns no share of their own JP',S.jpOf(lead,'archer')-lead0===18*(w.GAME_DATA.races[lead.race].jpRate||1));
+ ok('shared awards are reported for every other roster unit',aw.shared.length===st.roster.length-1&&!aw.shared.some(x=>x.unit===lead.id));
+ // two fighters: each gets the other's share in the other's class
+ const st2=mk(10),[d]=withRecruit(st2,1);setLv(d,10);const l2=st2.roster[0];l2.primary='archer';d.primary='scout';st2.party=[l2.id,d.id];
+ const d0=S.jpOf(d,'archer'),l0=S.jpOf(l2,'scout');
+ S.awardJP(st2,{won:false,unitStats:{[l2.id]:{uses:4,helps:0,kills:0,alive:true},[d.id]:{uses:2,helps:0,kills:0,alive:true}},fallen:[],kills:[]});
+ const rate=w.GAME_DATA.races[d.race].jpRate||1;
+ ok('fighters share with each other too, class by class',S.jpOf(d,'archer')-d0===Math.round(24*0.25*rate)&&S.jpOf(l2,'scout')-l0===Math.round(12*0.25*rate));
+ // away units and catch-up
+ const st3=mk(11),[e]=withRecruit(st3,1);setLv(e,1);const l3=st3.roster[0];l3.primary='archer';st3.party=[l3.id];S.dispatchSend(st3,e.id,'patrol');
+ const e0=S.jpOf(e,'archer');S.awardJP(st3,{won:false,unitStats:{[l3.id]:{uses:4,helps:0,kills:0,alive:true}},fallen:[],kills:[]});
+ ok('away units share too, with catch-up and race rate on the recipient',S.jpOf(e,'archer')-e0===Math.round(24*0.25*(w.GAME_DATA.races[e.race].jpRate||1)*2));
+ // replay fraction halves the base
+ const st4=mk(10),[f]=withRecruit(st4,1);setLv(f,10);const l4=st4.roster[0];l4.primary='archer';st4.party=[l4.id];const f0=S.jpOf(f,'archer');
+ S.awardJP(st4,{won:false,unitStats:{[l4.id]:{uses:4,helps:0,kills:0,alive:true}},fallen:[],kills:[]},{fraction:0.5});
+ ok('a replay shares half',S.jpOf(f,'archer')-f0===Math.round(12*0.25*(w.GAME_DATA.races[f.race].jpRate||1)));
+ const r4=S.applyBattleResult(st4,{won:true,unitStats:{[l4.id]:{uses:2,helps:0,kills:0,alive:true}},fallen:[],factionKills:{},kills:[],turns:3},{days:0});
+ ok('applyBattleResult returns sharedAwards',Array.isArray(r4.sharedAwards)&&r4.sharedAwards.length>0);
+ ok('saves still repair with shared JP in other classes',(()=>{const rr=S.repair(JSON.parse(JSON.stringify(st))).state;return S.jpOf(rr.roster.find(u=>u.id===b.id),'archer')>0})());}
 // ---- data checks ----
 ok('C.validate is empty',C.validate().length===0);
 console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0);
