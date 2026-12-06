@@ -1,6 +1,6 @@
 // A war that ends (design/war_or_moot.md, build plan phase 1): off by default; once on, no peace, and the war finishes.
 let seed = 99; Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-const w = require(process.env.LD || './real_ld.js')(); const C = w.GAME_CAMPAIGN, S = w.GAME_SAVE;
+const w = require(process.env.LD || './real_ld.js')(); const C = w.GAME_CAMPAIGN, S = w.GAME_SAVE; C.ROAD.on = false;   // the war itself; who starts it is tswitch.js
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const fresh = () => { const st = C.newGame({ race: 'human', name: 'T' }); st.world.rng = (Math.random() * 4294967295) >>> 0; st.world.rbNext = 1e9; return st; };
 const days = (st, n) => { for (let i = 0; i < n; i++) S.advanceDay(st); };

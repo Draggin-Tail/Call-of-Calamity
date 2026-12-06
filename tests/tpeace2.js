@@ -1,7 +1,7 @@
 // The rest of the peace chain (design/peace_chain.md; build plan phase 3): the Synod, Hearthwatch and Banner seats, clashing prices,
 // the spoiler and its repair, and the bell.
 let seed = 77; Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-const w = require(process.env.LD || './real_ld.js')(); const C = w.GAME_CAMPAIGN, S = w.GAME_SAVE;
+const w = require(process.env.LD || './real_ld.js')(); const C = w.GAME_CAMPAIGN, S = w.GAME_SAVE; C.ROAD.on = false;   // these checks are about the old calls (the switch has its own test, tswitch.js)
 let fails = 0; const ok = (c, m, info) => { console.log((c ? 'PASS ' : 'FAIL ') + m + (c || info === undefined ? '' : '  [' + info + ']')); if (!c) fails++; };
 const fresh = () => { const st = C.newGame({ race: 'human', name: 'T' }); st.world.rbNext = 1e9; st.world.day = 5; C.relState(st).day = 5; C.relState(st).next = 1e9; st.inventory.gold = 5000; const r = C.relState(st); r.wars = {}; r.pending = null; return st; };
 const rankUp = (st, f, n) => { S.joinRank(st, f, { force: true }); while (S.getRank(st, f).rank < n) S.promote(st, f, { force: true }); };

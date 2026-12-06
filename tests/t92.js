@@ -3,7 +3,7 @@
 // over, ranks ending, the hand-over of boards, contracts, jobs and standing, closed quest chains, old saves, and sync between saves.
 // Run: cd tests && node t92.js | grep -v ^PASS
 let fails = 0; const ok = (n, c, info) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c || !info ? '' : '  [' + info + ']')); if (!c) fails++; };
-const w = require(process.env.LD || './real_ld.js')(); const C = w.GAME_CAMPAIGN, S = w.GAME_SAVE, U = C.UNION, F = w.GAME_DATA.factions;
+const w = require(process.env.LD || './real_ld.js')(); const C = w.GAME_CAMPAIGN, S = w.GAME_SAVE, U = C.UNION, F = w.GAME_DATA.factions; C.ROAD.on = false;   // these checks are about the old calls (the switch has its own test, tswitch.js)
 const HW = ['crown', 'syndicate', 'synod', 'broken_banner'];
 const fresh = () => { const st = C.newGame({ race: 'human', name: 'T' }); st.world.rbNext = 1e9; st.world.day = 1; C.relState(st).day = 1; C.relState(st).next = 1e9; return st; };
 const days = (st, n) => { for (let i = 0; i < n; i++) S.advanceDay(st); };
