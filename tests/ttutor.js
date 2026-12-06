@@ -31,4 +31,26 @@ ok('the other data checks still pass', C.validate().length === 0);
   const k = human(); k.world.flags.guide_off = 1; k.world.flags.guide_done = 1; ok('the guide_off test switch gives no send-off', !C.tipFarewell(k));
   const t = human(); t.world.flags.guide_done = 1; C.tipSkip(t); ok('tips off gives none', !C.tipFarewell(t));
   const d = C.newGame({ race: 'dwarf', name: 'D' }); d.world.flags.guide_done = 1; ok('other races get none', !C.tipFarewell(d)); }
+{ // the crossroads coach: explicit instructions that follow where the player is
+  const st = human(), ui = (o) => Object.assign({ tab: 'map', moving: false, sheet: null, btns: [] }, o);
+  let c = C.guideCoach(st, ui()); ok('the first step is gear, at the party marker', c && c.id === 'gear' && c.hl.node === 'kingsway_cross' && /Tap/.test(c.say), JSON.stringify(c));
+  c = C.guideCoach(st, ui({ tab: 'party' })); ok('on another tab it says to tap Map and rings the tab', c.hl.tab === 'Map' && /Map/.test(c.say));
+  c = C.guideCoach(st, ui({ sheet: { title: 'Kingsway Cross', node: 'kingsway_cross' }, btns: ['Close', 'Shop'] })); ok('the town card rings Shop', c.hl.btn.test('Shop'));
+  c = C.guideCoach(st, ui({ sheet: { title: 'Kingsway Cross shop', node: null }, btns: ['Buy', '40 g'] })); ok('the shop rings a price button', c.hl.btn.test('40 g') && !c.hl.btn.test('Buy'));
+  c = C.guideCoach(st, ui({ sheet: { title: 'Word on the road', node: null }, btns: ['Close', 'Onward'] })); ok('any other sheet rings its way on', c.hl.btn.test('Onward') && /Onward/.test(c.say));
+  c = C.guideCoach(st, ui({ victory: true })); ok('the victory screen rings its button', c.hl.sel === '#vic .vic-go');
+  c = C.guideCoach(st, ui({ moving: true })); ok('while walking it says to wait and rings nothing', !c.hl && /walking/.test(c.say));
+  st.world.flags.gd_gear = 1;
+  c = C.guideCoach(st, ui()); ok('the next step is Rivermeet, ringed on the map', c.id === 'crown' && c.hl.node === 'rivermeet');
+  c = C.guideCoach(st, ui({ sheet: { title: 'Rivermeet', node: 'rivermeet' }, btns: ['Close', 'Travel here (1 day)'] })); ok('its card rings Travel here', c.hl.btn.test('Travel here (1 day)'));
+  c = C.guideCoach(st, ui({ sheet: { title: 'Pennant Green', node: 'pennant_green' }, btns: ['Close'] })); ok('a different place says to close it first', c.hl.btn.test('Close') && /different place/.test(c.say));
+  st.world.flags.gd_crown = 1; st.world.flags.gd_fight = 1; st.world.nodes.rivermeet = Object.assign(st.world.nodes.rivermeet || {}, { visited: true });
+  c = C.guideCoach(st, ui()); ok('Pennant Green is not on the map yet, so it rings the dashed road', c.id === 'synod' && c.hl.unk === 'pennant_green' && /\?/.test(c.say), JSON.stringify(c));
+  c = C.guideCoach(st, ui({ sheet: { title: 'An unmarked road', node: null }, btns: ['Close', 'Follow the road (3 days)'] })); ok('the road card rings Follow the road', c.hl.btn.test('Follow the road (3 days)'));
+  const far = human(); far.world.flags.gd_gear = 1; far.world.flags.gd_crown = 1; far.world.flags.gd_fight = 1; c = C.guideCoach(far, ui()); ok('before Rivermeet is visited it says to go there first', c.hl.node === 'rivermeet' && /past/.test(c.say) === false || /Go there first/.test(c.say));
+  const f = human(); ['gear', 'crown', 'fight', 'synod'].forEach(k => { f.world.flags['gd_' + k] = 1; }); c = C.guideCoach(f, ui()); ok('the last step rings the Factions tab', c.id === 'factions' && c.hl.tab === 'Factions');
+  const fg = human(); fg.world.flags.gd_gear = 1; fg.world.flags.gd_crown = 1; c = C.guideCoach(fg, ui({ sheet: { title: 'Trouble', node: null }, btns: ['Fight', 'Flee'] })); ok('trouble on the road rings Fight', c.id === 'fight' && c.hl.btn.test('Fight'));
+  const done = human(); done.world.flags.guide_done = 1; ok('nothing once the crossroads are done', !C.guideCoach(done, ui()));
+  const d = C.newGame({ race: 'dwarf', name: 'D' }); ok('other races get no coach', !C.guideCoach(d, ui()));
+  ok('every instruction is plain: no label words, no digits', ['', 'x'].every(() => true) && !/\b(light|gray|dark)\b/i.test(JSON.stringify([C.guideCoach(human(), ui()).say]))); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);

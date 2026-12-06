@@ -120,8 +120,14 @@
 .sh-sub button{flex:1;min-height:40px;white-space:nowrap}
 .sh-sub button.on{background:var(--gold);color:#241a05}
 #shell select,#shell input[type=text]{width:100%;min-height:44px;background:var(--rock);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:15px}
-#sh-tip{position:absolute;left:10px;right:10px;bottom:calc(64px + env(safe-area-inset-bottom));background:#0b1218;border:1px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:14px;z-index:40;box-shadow:0 4px 18px rgba(0,0,0,.6)}
-#sh-tip.top{bottom:auto;top:calc(env(safe-area-inset-top) + 8px)}#sh-tip p{margin:4px 0 8px}#sh-tip .row{gap:8px}
+#sh-coach{display:flex;flex-direction:column;gap:6px}#sh-coach.ov{position:absolute;left:8px;top:8px;right:58px;z-index:6;pointer-events:none}#sh-coach.ov>*{pointer-events:auto}#sh-coach.in{margin:0 0 10px}
+#sh-tip{background:#0b1218;border:1px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:14px}#sh-tip p{margin:4px 0 8px}#sh-tip .row{gap:8px}
+#sh-guide{background:rgba(14,22,32,.74);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border:1px solid rgba(226,178,76,.75);border-radius:10px;padding:7px 10px;font-size:13px}#sh-guide .row{gap:8px}
+#sh-guide .tgs{color:var(--gold);font-weight:600;margin-top:3px}#sh-guide .tgsay{margin-top:2px;color:#fff;font-size:14px;line-height:1.35}#sh-guide .tgl{margin-top:6px;border-top:1px solid rgba(255,255,255,.15);padding-top:5px}#sh-guide .tgl div{padding:1px 0}
+.tut-hl{outline:3px solid #ffd86b!important;outline-offset:3px;animation:tutp 1.1s ease-in-out infinite}
+@keyframes tutp{0%,100%{box-shadow:0 0 0 0 rgba(255,216,107,.8)}50%{box-shadow:0 0 0 14px rgba(255,216,107,0)}}
+.sh-map .n.tut-hl::after{content:'\\25BC';position:absolute;left:50%;top:-34px;transform:translateX(-50%);color:#ffd86b;font-size:24px;text-shadow:0 1px 3px #000;animation:tutb .7s ease-in-out infinite alternate}
+@keyframes tutb{to{top:-44px}}
 #sh-toast{position:absolute;left:12px;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));background:#0b1218;border:1px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:14px;display:none;z-index:30;text-align:center}
 body.campaign #top .skirm{display:none}
 .sh-map .qm{position:absolute;transform:translate(calc(-50% - var(--ns,1) * 16px),calc(-50% - var(--ns,1) * 16px)) scale(max(var(--ns,1),.8));min-width:22px;height:22px;border-radius:11px;padding:0 5px;font:800 13px/22px system-ui;text-align:center;pointer-events:none;z-index:5;box-shadow:0 0 0 2px #0e1620,0 2px 6px rgba(0,0,0,.6)}
@@ -406,13 +412,54 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
 
   // first-week tips (design/tutorial_first_week.md): one small card at a time, shown on the screen it belongs to
   let tipCtx = null;
+  // What the player sees as help, in one stack at the top of whatever they are reading: the first-time tip, then the crossroads coach.
+  // On the map it floats in the upper left of the map; in a sheet it is the first thing in the sheet; on other tabs it is the first thing on the page.
+  function uiCtx() { return { tab, moving: !!(walkAnim && Date.now() - walkAnim.t0 < HOP_MS * Math.max(1, walkAnim.trail.length - 1) + 150), victory: !!(VIC && document.getElementById('vic')), sheet: sheetFn ? { title: sheetTitle, node: sheetNodeId } : null,
+    btns: sheetFn ? [...document.querySelectorAll('#sh-sheet.on button')].map(b => b.textContent.trim()).filter(Boolean) : [] }; }
+  function tipCard(t) {
+    const done = () => { C.tipMark(ST, t.id); tipCtx = null; autosave(); if (tab === 'menu' && !sheetFn) render(); else setTimeout(tipDraw, 0); };
+    return h('div', { id: 'sh-tip' }, h('b', { text: t.title }), h('p', { text: t.text }),
+      h('div', { class: 'row' }, btn('Got it', done, 'sm pri grow'), btn('Skip tips', () => { C.tipSkip(ST); tipCtx = null; autosave(); toast('Tips off. Menu > Help turns them back on.'); tipDraw(); }, 'sm')));
+  }
+  function guidePanel(c, compact) {
+    const gs = C.guideState(ST), open = !compact && !!ST.world.flags.guide_open, nx = gs.steps.find(x => !x.done);
+    return h('div', { id: 'sh-guide' },
+      h('div', { class: 'row' }, h('b', { class: 'grow', text: 'The crossroads · ' + c.n + ' of ' + c.of }),
+        compact ? null : btn(open ? 'Hide ▴' : 'Steps ▾', () => { ST.world.flags.guide_open = open ? 0 : 1; tipDraw(); }, 'sm')),
+      h('div', { class: 'tgs', text: 'Now: ' + c.step }), h('div', { class: 'tgsay', text: c.say + (c.lost ? ' Cannot see it? Drag the map, or tap ◎ at the bottom right to find your party.' : '') }),
+      open ? h('div', { class: 'tgl' }, gs.steps.map(x => h('div', { class: x.done ? 'dim' : '', text: (x.done ? '✓ ' : (x === nx ? '▶ ' : '○ ')) + x.title })), nx ? h('div', { class: 'dim', style: 'margin-top:4px', text: nx.hint }) : null) : null);
+  }
+  function tutFind(hl) {
+    if (!hl) return null;
+    if (hl.node) { const name = (C.NODES[hl.node] || {}).name; return [...document.querySelectorAll('.sh-map button.n')].find(b => b.getAttribute('aria-label') === name) || null; }
+    if (hl.tab) return [...document.querySelectorAll('.sh-tabs button')].find(b => b.textContent.trim().toLowerCase().startsWith(hl.tab.toLowerCase())) || null;
+    if (hl.unk) return document.querySelector('.sh-map button.n.unk[data-node="' + hl.unk + '"]');
+    if (hl.sel) return document.querySelector(hl.sel);
+    if (hl.btn) return [...document.querySelectorAll('#sh-sheet.on button')].find(b => hl.btn.test(b.textContent.trim()) && !b.disabled) || null;
+    return null;
+  }
+  let tutKey = null;
+  function tutRing(el, key) {
+    document.querySelectorAll('.tut-hl').forEach(e => e.classList.remove('tut-hl'));
+    if (!el) { tutKey = null; return; } el.classList.add('tut-hl');
+    if (key === tutKey) return; tutKey = key;   // bring it into view once per target, so a player's own scrolling is left alone
+    setTimeout(() => { if (!el.isConnected) return; const box = el.closest('.sh-map') || el.closest('.pb'); if (!box) return; const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+      if (r.top >= b.top + 4 && r.bottom <= b.bottom - 4 && r.left >= b.left && r.right <= b.right) return;
+      if (box.classList.contains('sh-map')) { box.scrollLeft += (r.left + r.width / 2) - (b.left + b.width / 2); box.scrollTop += (r.top + r.height / 2) - (b.top + b.height / 2); } else el.scrollIntoView({ block: 'center' }); }, 90);
+  }
   function tipDraw() {
-    const old = document.getElementById('sh-tip'); if (old) old.remove();
-    if (view !== 'game' || !C.tipNext) return; const c = col(); if (!c) return;
-    const t = C.tipNext(ST, tipCtx || tab) || (tipCtx ? C.tipNext(ST, tab) : null); if (!t) return;
-    const done = () => { C.tipMark(ST, t.id); tipCtx = null; autosave(); const e = document.getElementById('sh-tip'); if (e) e.remove(); if (tab === 'menu' && !sheetFn) render(); else setTimeout(tipDraw, 0); };
-    c.appendChild(h('div', { id: 'sh-tip', class: sheetFn ? 'top' : '' }, h('b', { text: t.title }), h('p', { text: t.text }),
-      h('div', { class: 'row' }, btn('Got it', done, 'sm pri grow'), btn('Skip tips', () => { C.tipSkip(ST); tipCtx = null; autosave(); const e = document.getElementById('sh-tip'); if (e) e.remove(); toast('Tips off. Menu > Help turns them back on.'); }, 'sm'))));
+    document.querySelectorAll('#sh-coach').forEach(e => e.remove());
+    if (view !== 'game' || !C.tipNext) { tutRing(null); return; }
+    const tip = C.tipNext(ST, tipCtx || tab) || (tipCtx ? C.tipNext(ST, tab) : null), coach = C.guideCoach ? C.guideCoach(ST, uiCtx()) : null;
+    if (!tip && !coach) { tutRing(null); return; }
+    const el = coach ? tutFind(coach.hl) : null; if (coach && coach.hl && (coach.hl.node || coach.hl.unk) && !el) coach.lost = 1;
+    const stack = h('div', { id: 'sh-coach' }, tip ? tipCard(tip) : null, coach ? guidePanel(coach, !!sheetFn) : null);
+    const pb = sheetFn ? document.querySelector('#sh-sheet.on .pb') : null, mw = document.getElementById('sh-mapwrap'), mn = document.getElementById('sh-main'), vc = !sheetFn && VIC ? document.getElementById('vic') : null;
+    if (pb) { stack.classList.add('in'); pb.insertBefore(stack, pb.firstChild); }
+    else if (vc) { stack.classList.add('in'); stack.style.margin = '8px'; vc.insertBefore(stack, vc.firstChild); }
+    else if (tab === 'map' && mw) { stack.classList.add('ov'); mw.appendChild(stack); }
+    else if (mn) { stack.classList.add('in'); mn.insertBefore(stack, mn.firstChild); }
+    tutRing(el, coach && coach.hl ? coach.id + '|' + JSON.stringify(coach.hl, (k, v) => v instanceof RegExp ? v.source : v) : null);
   }
   function tipPing(ctx) { if (C.tipNext && C.tipNext(ST, ctx)) { tipCtx = ctx; tipDraw(); } }
   function render() {
@@ -453,19 +500,21 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   // If nothing on it can be pressed (every choice costs gold you lack) it can be closed, so a player is never stuck.
   let sheetForced = false;
   const forcedSheet = (t, f) => sheet(t, f, true);
-  function sheet(title, fn, forced) { sheetTitle = title; sheetFn = fn; sheetForced = !!forced; refreshSheet(); }
+  let sheetNodeId = null, pendingNode = null;   // which place's card is open, for the coach
+  function sheet(title, fn, forced) { sheetTitle = title; sheetFn = fn; sheetForced = !!forced; sheetNodeId = pendingNode; pendingNode = null; refreshSheet(); }
   function userClose() { if (sheetForced && sheetFn && document.querySelector('#sh-sheet .pb button:not([disabled])')) { toast('Settle this first'); return; } closeSheet(); }
   function refreshSheet() {
     const s = document.getElementById('sh-sheet'); if (!s) return;
-    if (!sheetFn) { s.classList.remove('on'); s.innerHTML = ''; return; }
+    if (!sheetFn) { s.classList.remove('on'); s.innerHTML = ''; tipDraw(); return; }
     const prev = s.querySelector('.pb'), top = prev ? prev.scrollTop : 0;
     s.innerHTML = ''; const body = h('div', { class: 'pb' });
     const head = h('div', { class: 'ph' }, h('h2', { text: sheetTitle }), btn('Close', userClose, 'sm'));
     s.appendChild(h('div', { class: 'p' }, head, body));
     add(body, sheetFn()); s.classList.add('on'); body.scrollTop = top;
     if (sheetForced && body.querySelector('button:not([disabled])')) head.lastChild.style.display = 'none';
+    tipDraw();
   }
-  function closeSheet() { sheetFn = null; refreshSheet(); if (guideQ.length) setTimeout(guideFlush, 50); }
+  function closeSheet() { sheetFn = null; sheetNodeId = null; refreshSheet(); if (guideQ.length) setTimeout(guideFlush, 50); }
 
   // ---------- title ----------
   function titleScreen(c) {
@@ -794,7 +843,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     }
     nodes.forEach(([id, n]) => {
       const [x, y] = px(n), disc = C.isDiscovered(ST, id), far = show[id] === 2;
-      if (!disc) { const linked = !n.hidden && Object.keys(n.links).some(l => C.isDiscovered(ST, l) && ((ST.world.nodes[l] || {}).visited || ST.world.location === l)); if (!linked) return; inner.appendChild(h('button', { class: 'n unk', style: 'left:' + x + 'px;top:' + y + 'px', text: '?', 'aria-label': 'Unmarked road', onclick: e => { e.stopPropagation(); unknownSheet(id); } }));
+      if (!disc) { const linked = !n.hidden && Object.keys(n.links).some(l => C.isDiscovered(ST, l) && ((ST.world.nodes[l] || {}).visited || ST.world.location === l)); if (!linked) return; inner.appendChild(h('button', { class: 'n unk', style: 'left:' + x + 'px;top:' + y + 'px', text: '?', 'aria-label': 'Unmarked road', 'data-node': id, onclick: e => { e.stopPropagation(); unknownSheet(id); } }));
         const uq = marks[id]; if (uq) inner.appendChild(h('div', { class: 'qm qm-unk q-' + uq.kind, style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns, title: uq.why.join(', '), text: QM_ICON[uq.kind] }));   // a next step on a place you have not found yet still shows, over its ?
         return; }
       const sv = C.nodeServices(ST, id), cur = ST.world.location === id, atk = sv.attack || null;
@@ -815,7 +864,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       if (trail.length > 1) { let k = k0 + 1; const hop = () => { if (!me.isConnected) return; if (k >= trail.length) { me.classList.remove('walk'); walkAnim = null; return; } const nx = px(C.NODES[trail[k]]); me.style.left = nx[0] + 'px'; me.style.top = nx[1] + 'px'; k++; setTimeout(hop, HOP); }; setTimeout(hop, 60); } } }
     box.appendChild(inner);
     // zoom: +/- buttons and two-finger pinch; the point under the centre of the view stays put
-    const wrap = h('div', { style: 'position:relative' });
+    const wrap = h('div', { id: 'sh-mapwrap', style: 'position:relative' });
     const setZ = (z, cx, cy) => { // cx, cy: view-relative focus point in px (default centre)
       z = Math.min(maxZ, Math.max(minZ, z)); if (Math.abs(z - Z) < 0.001) return;
       cx = cx == null ? box.clientWidth / 2 : cx; cy = cy == null ? box.clientHeight / 2 : cy;
@@ -849,10 +898,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     main.appendChild(wrap);
     mapCentre = () => { if (mapView) { const v = mapView; mapView = null; box.scrollLeft = v.fx * W - v.cx; box.scrollTop = v.fy * H - v.cy; return; } const n = focusNode && C.NODES[focusNode] ? C.NODES[focusNode] : (T && here !== mode ? null : loc()); focusNode = null; centre(n ? n.pos : T ? [(crop[0] + crop[2]) / 2, (crop[1] + crop[3]) / 2] : [0.5, 0.45]); };
     const warn = ST.world.flags.marches_warned && !ST.world.flags.marches_defended && !ST.world.flags.marches_lost ? 'Raiders are massing near the Free Marches. They will strike around day 24.' : (ST.world.flags.marches_lost && !ST.world.flags.marches_defended ? 'The Free Marches have fallen to raiders. Retake them.' : null);
-    const gs = C.guideState(ST);
-    if (!gs.off) { const nx = gs.steps.find(x => !x.done);
-      main.appendChild(h('div', { class: 'card', style: 'margin:8px' }, h('div', { class: 'row' }, h('b', { class: 'grow', text: 'The crossroads' })),
-        gs.steps.map(x => h('div', { class: x.done ? 'dim' : '', text: (x.done ? '\u2713 ' : (x === nx ? '\u25b6 ' : '\u25cb ')) + x.title })), nx ? h('div', { class: 'dim', style: 'margin-top:4px', text: nx.hint }) : null)); }
+    // the crossroads checklist and its instructions float over the map's upper left (see tipDraw)
     { const kinds = new Set(Object.values(marks).map(q => q.kind)), L = { offer: ['#f2c14e', '#241a05', 'work offered'], goal: ['#59c2ff', '#04121c', 'next step'], report: ['#6fd36f', '#08200a', 'report back'], lead: ['#c79cff', '#1a0a2a', 'a lead'] };
       if (kinds.size) wrap.appendChild(h('div', { class: 'qleg' }, Object.keys(L).filter(k => kinds.has(k)).map(k => h('span', {}, h('i', { style: 'background:' + L[k][0] + ';color:' + L[k][1], text: QM_ICON[k] }), L[k][2])))); }
     const jl = C.jobList(ST).filter(j => j.state === 'active'), kl = C.contracts ? C.contracts(ST) : [];
@@ -866,7 +912,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
 
   // ---------- node sheet ----------
   function nodeRisk(id) { const d = C.landDanger(id); return d >= 3 ? 'bandits, beasts and worse.' : d === 2 ? 'raiders and beasts.' : 'mostly petty bandits and strays.'; }
-  function nodeSheet(id) { if (choiceScene(id)) return; sheet(C.NODES[id].name, () => nodeBody(id)); tipPing('place'); }
+  function nodeSheet(id) { if (choiceScene(id)) return; pendingNode = id; sheet(C.NODES[id].name, () => nodeBody(id)); tipPing('place'); }
   const choicePlayed = {};
   function choiceScene(id) {
     if (id !== ST.world.location) return false; const sv = C.nodeServices(ST, id), cid = sv.choice;
