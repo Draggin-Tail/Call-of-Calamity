@@ -448,7 +448,7 @@ function begin(){BATTLE=null;setMap($('mapSel').value);party={P:[0,1,2].map(i=>r
 function mkObjective(sp){
   if(!sp||!sp.type||sp.type==='rout')return null;
   const o={type:sp.type,turns:sp.turns||0,limit:sp.limit||0,leader:sp.leader||0,label:sp.label||'',tiles:[]};
-  o.count=sp.count||1;o.guest=sp.guest||null;o.noRout=!!sp.noRout||o.type==='alive';o.target=sp.target||0;o.pct=sp.pct||0.3;
+  o.count=sp.count||1;o.guest=sp.guest||null;o.noRout=!!sp.noRout||o.type==='alive';o.target=sp.target||0;o.clear=!!sp.clear;o.pct=sp.pct||0.3;
   if(o.type==='hold2'){const zs=(sp.zones||[]).map(z=>{const t=z.tiles||(z.zone&&ZN[z.zone]?ZN[z.zone].slice():[]);return{tiles:t,set:new Set(t.map(([x,y])=>x+','+y)),n:0,label:z.label||''}});o.zs=zs;o.set=new Set(zs.flatMap(z=>[...z.set]));return o}
   if(['reach','hold','escort','deliver','edge'].includes(o.type)){
     let t=sp.tiles;
@@ -480,6 +480,7 @@ function objText0(){
   if(OBJ.type==='work'){const t=units.filter(u=>u.obj&&u.work);return`${OBJ.label||'Finish the work'}: ${t.reduce((n,u)=>n+Math.min(u.work.done,u.work.times),0)}/${t.reduce((n,u)=>n+u.work.times,0)}${lim}`}
   return'';
 }
+const clr=()=>!OBJ.clear||!alive().some(u=>u.baseTeam==='E'&&!u.obj); // `clear`: the objective also needs every foe down
 const edgeNeed=()=>Math.max(1,Math.min(OBJ.count,NP));
 function holdTick(){ // at each new round: the party holds if one of them stands on the zone and no foe does
   if(OBJ.type==='hold2'){OBJ.zs.forEach((z,i)=>{const m=alive().some(u=>isPartyU(u)&&z.set.has(u.x+','+u.y)),t=alive().some(u=>u.baseTeam==='E'&&!u.obj&&z.set.has(u.x+','+u.y));
@@ -1461,9 +1462,9 @@ function checkEnd(){
     else if(OBJ.type==='hold2'){if(OBJ.zs.every(z=>z.n>=OBJ.turns))won=true}
     else if(OBJ.type==='alive'){const L=units.find(u=>u.prey);if(L){if(L.hp<=0){won=false;say(`${L.n} is dead; the job needed them alive`)}else if(!alive().some(u=>u.baseTeam==='E'&&!u.obj&&u!==L)&&L.hp<=L.max*OBJ.pct)won=true}}
     else if(OBJ.type==='escort'){if(alive().some(u=>u.guest&&(!OBJ.guest||u.guest===OBJ.guest)&&OBJ.set.has(u.x+','+u.y)))won=true}
-    else if(OBJ.type==='deliver'){if(DELIV>=OBJ.count)won=true}
-    else if(OBJ.type==='destroy'){const t=units.filter(u=>u.obj&&u.tag==='target');if(t.length&&t.every(u=>u.hp<=0))won=true}
-    else if(OBJ.type==='work'){const t=units.filter(u=>u.obj&&u.work);if(t.length&&t.every(u=>u.work.done>=u.work.times))won=true}
+    else if(OBJ.type==='deliver'){if(DELIV>=OBJ.count&&clr())won=true}
+    else if(OBJ.type==='destroy'){const t=units.filter(u=>u.obj&&u.tag==='target');if(t.length&&t.every(u=>u.hp<=0)&&clr())won=true}
+    else if(OBJ.type==='work'){const t=units.filter(u=>u.obj&&u.work);if(t.length&&t.every(u=>u.work.done>=u.work.times)&&clr())won=true}
     else if(OBJ.type==='hold'){if(HOLD>=OBJ.turns)won=true}
     if(won===null&&OBJ.limit&&ROUND()>OBJ.limit){won=false;say('Out of time')}
   }
@@ -2549,7 +2550,7 @@ async function aiConfused(u,L){
 }
 // ---- Favor fights: guests, map objects and carried items (design/faction_favor_fights.md). BATTLE.extras = { guests:[{id,name,class,at,mode:'walk'|'stay',goal,mv,hp}],
 //   objects:[{id,name,kind,team:'P'|'E',at,hp,tag:'target',keep,work:{ap,times}}], packs:[{id,name,at}] }. Guests walk by AI; objects are units that never act.
-const OBJ_GLYPH={barrel:'▤',stone:'◈',beacon:'✦',cage:'▥',shrine:'✚',engine:'⚙',crate:'▣'};
+const OBJ_GLYPH={barrel:'▤',stone:'◈',beacon:'✦',cage:'▥',shrine:'✚',engine:'⚙',crate:'▣',bar:'▬'};
 function spawnExtras(){
   PACKS=[];DELIV=0;const X=BATTLE&&BATTLE.extras;if(!X)return;
   const P0=units.filter(isPartyU),lv=Math.max(1,Math.round(P0.reduce((n,u)=>n+u.lvl,0)/Math.max(1,P0.length)));
@@ -2580,7 +2581,7 @@ function spawnTick(){
     const foes=units.filter(u=>u.baseTeam==='E'&&!u.obj),lv=foes.length?Math.round(foes.reduce((s,u)=>s+u.lvl,0)/foes.length):1,fac=(foes[0]||{}).faction||null;
     let made=0;
     for(let i=0;i<n;i++){
-      const free=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((x===0||y===0||x===W-1||y===H-1)&&!VOID.has(x+','+y)&&!ROCKS.includes(x+','+y)&&!at(x,y))free.push([x,y]);
+      const free=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((x===0||y===0||x===W-1||y===H-1)&&(!sp.side||(sp.side==='top'?y===0:sp.side==='bottom'?y===H-1:sp.side==='left'?x===0:x===W-1))&&!VOID.has(x+','+y)&&!ROCKS.includes(x+','+y)&&!at(x,y))free.push([x,y]);
       if(!free.length)break;const [x,y]=free[Math.floor(Math.random()*free.length)],k=sp.kinds[SPAWNSEQ++%sp.kinds.length];
       const b=typeof k==='string'?Object.assign({},toBuild(k),{level:lv,faction:fac}):k;
       const s=mk(b,'E',x,y);s.spawned=true;s.meter=0;units.push(s);made++;if(window.FX)FX.summon(x,y)}

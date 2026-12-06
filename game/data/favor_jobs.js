@@ -1,0 +1,67 @@
+/* Favor jobs (design/faction_favor_fights.md, phase 4): the fights a faction's favor errand can open. Plain data, no screens, standalone
+   (needs only GAME_DATA.maps at validate time). A faction's file (favor_jobs_<faction>.js) calls GAME_FAVOR_JOBS.add(faction, [jobs]).
+   A job: { id, name, kind, map, foes:[{primary,name,n?}], objective?, extras?, positions?, swapSides?, firstStrike?, text, win, lose, [dx] }
+   - objective, extras, positions, firstStrike are exactly what Battle.start takes (see "As built" in the design doc).
+   - foes: a class id and a name; `n` repeats the entry. The first foe is the leader / the prey.
+   - dx: levels above the party's average for this job (default 0).
+   build(job, level) returns the Battle.start spec, minus the party (the shell adds it) and with the foes as { primary, name, level }.
+   pick(faction, rand, lastId) draws a job at random, never the one just done unless it is the only one. */
+(function () {
+  const J = window.GAME_FAVOR_JOBS = window.GAME_FAVOR_JOBS || { jobs: {} };
+  if (J.add) return;
+  J.add = function (f, list) { J.jobs[f] = (J.jobs[f] || []).concat(list); };
+  J.list = f => (J.jobs[f] || []).slice();
+  J.get = (f, id) => (J.jobs[f] || []).find(j => j.id === id) || null;
+  J.pick = function (f, rand, lastId) {
+    const all = J.jobs[f] || []; if (!all.length) return null;
+    const pool = all.length > 1 ? all.filter(j => j.id !== lastId) : all;
+    return pool[Math.min(pool.length - 1, Math.floor((rand || Math.random)() * pool.length))];
+  };
+  const clone = o => o == null ? o : JSON.parse(JSON.stringify(o));
+  J.build = function (job, level) {
+    const lv = Math.max(1, Math.round(level || 1) + (job.dx || 0)), foes = [];
+    (job.foes || []).forEach(e => { for (let i = 0; i < (e.n || 1); i++) foes.push({ primary: e.primary, name: e.name, level: lv }); });
+    const spec = { map: job.map, enemyBuilds: foes, objective: clone(job.objective) || null, extras: clone(job.extras) || null, text: job.text, win: job.win, lose: job.lose, name: job.name, id: job.id };
+    if (job.positions) spec.positions = clone(job.positions);
+    if (job.swapSides) spec.swapSides = true;
+    if (job.firstStrike) spec.firstStrike = job.firstStrike;
+    return spec;
+  };
+  const OBJ_TYPES = ['leader', 'survive', 'hold', 'reach', 'escort', 'destroy', 'work', 'deliver', 'alive', 'edge', 'hold2'];
+  // Problems with the written jobs: bad maps, tiles on rock or off the board, unreachable goals, short start lists, missing text.
+  J.validate = function (D) {
+    const p = [], maps = D.maps || {};
+    Object.keys(J.jobs).forEach(f => {
+      const ids = new Set();
+      J.jobs[f].forEach(j => {
+        const w = f + '/' + j.id, bad = m => p.push(w + ': ' + m);
+        if (ids.has(j.id)) bad('id used twice'); ids.add(j.id);
+        ['name', 'kind', 'text', 'win', 'lose'].forEach(k => { if (!j[k] || typeof j[k] !== 'string') bad('needs ' + k); });
+        const m = maps[j.map]; if (!m) { bad('unknown map ' + j.map); return; }
+        const Hh = m.heights.length, Ww = m.heights[0].length, key = a => Array.isArray(a) ? a.join() : String(a);
+        const block = new Set((m.rocks || []).map(key).concat((m.voids || []).map(key)));
+        const tile = (t, what) => { if (!Array.isArray(t) || t[0] < 0 || t[1] < 0 || t[0] >= Ww || t[1] >= Hh) bad(what + ' off the board ' + JSON.stringify(t)); else if (block.has(t[0] + ',' + t[1])) bad(what + ' on rock ' + t.join()); };
+        const X = j.extras || {}, o = j.objective;
+        if (!(j.foes || []).length) bad('needs foes');
+        if (o && OBJ_TYPES.indexOf(o.type) < 0) bad('unknown objective ' + o.type);
+        if (o && o.tiles) o.tiles.forEach(t => tile(t, 'objective tile'));
+        if (o && o.zones) o.zones.forEach(z => (z.tiles || []).forEach(t => tile(t, 'zone tile')));
+        if (j.positions) { ['P', 'E'].forEach(s => { const l = j.positions[s]; if (!l) return; l.forEach(t => tile(t, 'start tile')); if (s === 'P' && l.length < 8) bad('party start list is short (' + l.length + ')'); if (s === 'E' && l.length < (j.foes || []).reduce((n, e) => n + (e.n || 1), 0)) bad('foe start list is short'); }); }
+        (X.guests || []).forEach(g => { tile(g.at, 'guest'); if (g.goal) tile(g.goal, 'guest goal'); });
+        (X.objects || []).forEach(g => tile(g.at, 'object'));
+        (X.packs || []).forEach(g => tile(g.at, 'pack'));
+        // a walking guest's goal can be reached over open ground (heights ignored: the guest finds its own way)
+        (X.guests || []).forEach(g => {
+          if (g.mode === 'stay' || !g.goal) return; const seen = new Set([g.at.join()]), q = [g.at.slice()];
+          while (q.length) { const [x, y] = q.shift(); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const a = x + dx, b = y + dy, k = a + ',' + b; if (a >= 0 && b >= 0 && a < Ww && b < Hh && !block.has(k) && !seen.has(k)) { seen.add(k); q.push([a, b]); } }); }
+          if (!seen.has(g.goal.join())) bad('guest cannot reach its goal');
+        });
+        if (o && o.type === 'escort' && !(X.guests || []).length) bad('escort needs a guest');
+        if (o && o.type === 'destroy' && !(X.objects || []).some(x => x.tag === 'target')) bad('destroy needs target objects');
+        if (o && o.type === 'work' && !(X.objects || []).some(x => x.work)) bad('work needs a worked object');
+        if (o && o.type === 'deliver' && !(X.packs || []).length) bad('deliver needs items');
+      });
+    });
+    return p;
+  };
+})();
