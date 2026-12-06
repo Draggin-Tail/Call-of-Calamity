@@ -851,6 +851,10 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     out.push(h('div', { class: 'dim', text: 'You are here.' }));
     { const g = C.lifeGreeting && C.lifeGreeting(ST, id); if (g) out.push(h('div', { class: 'card', style: 'font-style:italic;margin:6px 0', text: g.text })); }   // faction life phase A: one line for arriving
     { const hl = C.lifeHall && C.lifeHall(ST, id); if (hl && hl.length) out.push(hallBlock(id, hl)); }
+    if (C.asksAt) C.asksAt(ST, id).forEach(c => { out.push(h('div', { class: 'card', style: c.kind === 'cool' ? 'border-color:var(--foe)' : c.kind === 'summons' ? 'border-color:var(--gold)' : '' }, h('b', { text: c.title }), h('div', { style: 'margin-top:4px' + (c.kind === 'cool' ? ';font-style:italic' : ''), text: c.text }),
+      c.kind === 'summons' ? btn(c.action, () => { const r = C.summonsAnswer(ST); if (!r.ok) { toast(r.reason, true); return; } autosave(); render(); sheet(r.name, () => [h('div', { class: 'card' }, npcHead(r.name), h('div', { style: 'margin-top:6px;font-style:italic', text: r.text }), h('div', { class: 'good', style: 'margin-top:6px', text: 'They think the better of you for coming.' })), btn('Back', () => nodeSheet(id), 'full')]); }, 'full pri')
+      : c.kind === 'favor' ? btn(c.action, () => { const r = C.favorAccept(ST); if (!r.ok) { toast(r.reason, true); return; } toast('You agree to go to ' + r.place); autosave(); render(); nodeSheet(id); }, 'full')
+      : c.kind === 'cool' ? btn('Take it on the chin', () => { C.asksClearCool(ST); autosave(); nodeSheet(id); }, 'full') : null)); });
     if (SS() && SS().mootHere) { const mh = SS().mootHere(ST); if (mh) out.push(mh); }   // the Moot is met in person: its cards lead the sheet
     if (SS() && SS().people) out.push(SS().people(ST));
     if (C.offersHere) out.push(C.offersHere(ST, id).map(placeOfferCard));

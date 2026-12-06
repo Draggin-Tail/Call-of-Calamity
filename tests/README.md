@@ -103,6 +103,8 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tregulars_ui a regular in tonight on the place sheet, the last step and its reward in the tavern scene | browser | pass |
 | ttalk_ui the faction talk card and a general rumour card in the tavern scene; "Where they are", "Wars and allies", "Stories told" (with a rumour tag) and "Customs" in the dossier | browser | pass |
 | tfaction_life_ui the greeting line and the hall's rooms on the place sheet; a room's sheet and the way back | browser | pass |
+| tfaction_asks faction life phase B part 1: summons (timing, news, reminders, report, a miss, a siege, leaving the faction, war voice, every ranked faction), favors (offer, agree, visit, owed in words, quiet spell, renewal), old saves | node | pass |
+| tfaction_asks_ui the summons card at the hall and the report; a favor asked and agreed | browser | pass |
 | tfolk_talk_ui the Talk button on the tavern card; a keeper's sheet, a topic, the way back | browser | pass |
 | t86ui phase 2 screens | browser | pass |
 | t88ui the realm on the Factions tab, speaking in council, the council scene (phase 3a) | browser | pass |
