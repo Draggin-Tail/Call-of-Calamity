@@ -166,7 +166,7 @@ window.GAME_DATA.classes = {
   cleric: {
     name: 'Cleric', command: 'Devotion', g: 'Cl', role: 'healer', tier: 2, requires: ['acolyte'],
     hp: 31, pa: 4, ma: 12, spd: 8, mv: 3, jump: 1, guard: 1,
-    ab: ['mend', 'heal', 'radiant_surge', 'smite', 'holy_nova', 'mercy', 'circle_mending', 'hallow'],
+    ab: ['mend', 'heal', 'radiant_surge', 'smite', 'holy_nova', 'rise_again', 'circle_mending', 'hallow'],
     arch: 'caster',
     equip: { weapons: ['mace', 'staff', 'wand'], offhand: ['shield', 'relic', 'book'], armor: ['medium', 'light'] },
     gear: { MainHand: 'iron_mace', OffHand: 'holy_relic', Head: 'silk_hood', Body: 'mystic_robe' },
@@ -176,7 +176,7 @@ window.GAME_DATA.classes = {
   druid: {
     name: 'Druid', command: 'Nature', g: 'Dr', role: 'healer', tier: 2, requires: ['scout', 'acolyte'],
     hp: 30, pa: 4, ma: 9, spd: 9, mv: 3, jump: 1, guard: 1,
-    ab: ['rejuv', 'wild_growth', 'thorns', 'entangle', 'bloom', 'overgrowth', 'pass_no_trace', 'thorn_whip'],
+    ab: ['rejuv', 'wild_growth', 'thorns', 'entangle', 'bloom', 'overgrowth', 'return_to_seed', 'thorn_whip'],
     arch: 'caster',
     equip: { weapons: ['staff', 'wand', 'mace'], offhand: ['book', 'relic'], armor: ['light', 'medium'] },
     gear: { MainHand: 'staff_nature', Head: 'silk_hood', Body: 'mystic_robe' },
@@ -186,7 +186,7 @@ window.GAME_DATA.classes = {
   shaman: {
     name: 'Shaman', command: 'Spirits', g: 'Sh', role: 'healer', tier: 2, requires: ['acolyte', 'apprentice'],
     hp: 27, pa: 3, ma: 8, spd: 9, mv: 3, jump: 1, guard: 1,
-    ab: ['spirit_mend', 'warding_chant', 'ward_totem', 'flame_totem', 'tide_totem', 'chain_heal', 'earth_shock', 'spirit_recall'],
+    ab: ['spirit_mend', 'warding_chant', 'ward_totem', 'flame_totem', 'tide_totem', 'chain_heal', 'earth_shock', 'call_back_spirit'],
     arch: 'caster',
     equip: { weapons: ['staff', 'mace', 'wand'], offhand: ['relic', 'shield', 'book'], armor: ['light', 'medium'] },
     gear: { MainHand: 'wand_nature', OffHand: 'warding_totem', Head: 'silk_hood', Body: 'mystic_robe' },
@@ -302,7 +302,7 @@ window.GAME_DATA.classes = {
   paladin: {
     name: 'Paladin', command: 'Chivalry', g: 'Pa', role: 'tank', tier: 3, requires: ['sentinel', 'cleric'],
     hp: 44, pa: 9, ma: 8, spd: 8, mv: 4, jump: 1, guard: 1,
-    ab: ['holy_strike', 'condemn', 'zealous_charge', 'consecrate', 'smite_evil', 'judgement_day', 'aura_courage', 'divine_interv'],
+    ab: ['holy_strike', 'condemn', 'zealous_charge', 'consecrate', 'smite_evil', 'judgement_day', 'aura_courage', 'martyrs_return'],
     arch: 'hybrid',
     equip: { weapons: ['sword', 'mace', 'greatsword', 'polearm', 'maul', 'spear', 'axe'], offhand: ['shield', 'relic'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'iron_mace', OffHand: 'round_shield', Head: 'plate_helm', Body: 'plate_armor' },

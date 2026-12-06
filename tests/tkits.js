@@ -184,10 +184,7 @@ r=await run(async()=>{setup(['cleric','warrior'],['warrior','warrior']);const [c
   const m=cl.mana;al.hp=100;await cast(cl,'heal',al);const casting=cl.mana;return{b,ex,drink,free:m-casting,b2:cl.bless}});
 ok('Smite banks a Blessing and lights the target: allies who hit it heal',r.b===1&&r.ex>0&&r.drink>0,r);
 ok('the next heal spends the Blessing instead of mana',r.free===0&&r.b2===0,r);
-r=await run(async()=>{setup(['cleric','warrior'],['warrior','warrior']);const [cl,al,f]=units;P(cl,3,3);P(al,4,3);P(f,7,3);al.st.stun=1;al.st.slow=2;await cast(cl,'mercy',al);
-  const a={stun:al.st.stun,slow:al.st.slow,t:al.st.tranquil};applyFx(al,{root:2,wither:2});
-  await cast(cl,'hallow',null,{x:6,y:3});const n=holyGround.length,h=f.hp;turn(f);await moveTo(f,6,3);return{a,root:al.st.root,wither:al.st.wither,n,burn:h-f.hp}});
-ok('Mercy cleanses two and grants Tranquility against control',!r.a.stun&&!r.a.slow&&r.a.t>0&&!r.root&&r.wither>0,r);
+r=await run(async()=>{setup(['cleric','warrior'],['warrior','warrior']);const [cl,al,f]=units;P(cl,3,3);P(al,4,3);P(f,7,3);await cast(cl,'hallow',null,{x:6,y:3});const n=holyGround.length,h=f.hp;turn(f);await moveTo(f,6,3);return{n,burn:h-f.hp}});
 ok('Hallow covers a hex and its neighbours and burns a foe who walks in',r.n===7&&r.burn>0,r);
 r=await run(async()=>{setup(['druid'],['warrior','warrior']);const [d,f,g]=units;P(d,2,3);P(f,4,3);P(g,6,6);const A=LO.resolve(d,AB.thorn_whip);
   await cast(d,'thorn_whip',null,{x:3,y:3});const a=500-f.hp;f.hp=500;f.st.spores=0;f.st.root=2;await cast(d,'thorn_whip',null,{x:3,y:3});const b=500-f.hp;
@@ -207,9 +204,8 @@ ok('Ward Totem shields an ally as its turn starts; Flame Totem adds damage',r.wa
 r=await run(async()=>{setup(['shaman','warrior'],['warrior','warrior']);const [sh,al,f]=units;P(sh,1,3);P(al,5,3);P(f,3,5);
   await cast(sh,'tide_totem',null,{x:2,y:3});const t=totems[0],k=KILLS.length;P(f,3,3);const can=(turn(f),targets(f,f.attackId).includes(t));const h=t.hp;
   await cast(f,f.attackId,t);const hurtT=h-t.hp;t.hp=1;await cast(f,f.attackId,t);const gone=totems.length===0&&KILLS.length===k;
-  P(f,7,6);await cast(sh,'spirit_recall',al);return{can,hurtT,gone,d:dist(sh,al)}});
+  return{can,hurtT,gone}});
 ok('a foe can strike a totem and break it, which is no kill',r.can&&r.hurtT>0&&r.gone,r);
-ok('Spirit Recall pulls an ally toward the Shaman',r.d<4,r);
 
 // ---- Wizard ----
 r=await run(async()=>{setup(['wizard'],['warrior','warrior']);const [w,f,g]=units;P(w,1,3);P(f,4,3);P(g,7,6);for(let i=0;i<2;i++)await cast(w,'ice_blast',f);const two={c:LO.stacks(f,'chill'),z:f.st.freeze||0,fb:LO.stacks(f,'frostbite')};

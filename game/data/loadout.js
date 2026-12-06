@@ -920,7 +920,7 @@
     if (v.owner || v.totem) return;                                   // summons and totems leave nothing
     const R = G().combatRules.corpses;
     for (let i = corpses.length - 1; i >= 0; i--) if (corpses[i].x === v.x && corpses[i].y === v.y) corpses.splice(i, 1);
-    corpses.push({ x: v.x, y: v.y, until: round + R.rounds });
+    corpses.push({ x: v.x, y: v.y, until: round + R.rounds, who: v });   // who: the fallen unit, so a healer can bring it back
     while (corpses.length > R.max) corpses.shift();
   };
   L.corpseTick = (corpses, round) => { for (let i = corpses.length - 1; i >= 0; i--) if (round >= corpses[i].until) corpses.splice(i, 1); };

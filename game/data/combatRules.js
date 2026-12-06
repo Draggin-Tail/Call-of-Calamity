@@ -384,7 +384,7 @@ window.GAME_DATA.combatRules = {
     },
     tags: ['melee', 'ranged', 'damage', 'heal', 'buff', 'debuff', 'self', 'dash', 'summon', 'pet', 'spirit', 'area', 'physical', 'spell',
            'magic', 'weapon',
-           'fire', 'cold', 'electric', 'arcane', 'holy', 'nature', 'dark', 'song', 'poison', 'bleed', 'stagger', 'pierce', 'drain', 'line', 'terrain', 'control', 'metamagic', 'mana', 'enchant', 'equip']
+           'fire', 'cold', 'electric', 'arcane', 'holy', 'nature', 'dark', 'song', 'poison', 'bleed', 'stagger', 'pierce', 'drain', 'line', 'terrain', 'control', 'metamagic', 'mana', 'enchant', 'equip', 'revive']
   },
 
   ai: {                                    // (engine) aiStep / ai
