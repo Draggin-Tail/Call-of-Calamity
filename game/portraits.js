@@ -357,7 +357,7 @@
   // Sexes (design/gender_art.md): every class has art for a man and a woman. The first set is men, except enchanter, songweaver and druid;
   // the other sex is <class>_f.png (or <class>_m.png for those three), in portraits_gai/ and sprites/gai/<team>/.
   // A unit's sex: `sex` ('m'/'f') on the unit or its build; else `fem` (scene casts); else the named women listed here; else a man.
-  const FEM_NAMES = [/\bAgathe\b/, /\bHester\b/, /^Agent Marsh$/, /^Marsh$/, /\bCrane\b/, /\bVell\b/, /\bCassia\b/, /\bCorisande\b/, /\bIlvane\b/, /\bTavi\b/, /\bBrielle\b/, /\bHedda\b/, /\bMags\b/,
+  const FEM_NAMES = [/\bAgathe\b/, /\bCalloway\b/, /\bHester\b/, /^Agent Marsh$/, /^Marsh$/, /\bCrane\b/, /\bVell\b/, /\bCassia\b/, /\bCorisande\b/, /\bIlvane\b/, /\bTavi\b/, /\bBrielle\b/, /\bHedda\b/, /\bMags\b/,
     /^(Sergeant )?Rook$/, /\bTamsin\b/, /\bNess Tolliver\b/, /^Ness$/, /\bOrsolya\b/, /\bOttoline\b/, /\bIsaura\b/, /\bTessaly\b/, /\bYselle\b/, /\bIvy\b/, /\bEnid\b/,
     /\bMavis\b/, /\bMother Sable\b/, /\bNeve\b/, /\bOndine\b/, /\bRhea\b/, /\bSister (Moll|Wick)\b/, /\bTess Rooke\b/,
     /^Hearthwatch sister$/, /^(A |The )?[Gg]irl$/, /^The (girl's )?mother$/, /^Townswoman$/, /^Lady$/, /^Queen\b/, /^The eldest Partner$/, /^A Factor$/];

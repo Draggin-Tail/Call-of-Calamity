@@ -1,9 +1,10 @@
-/* The peace chain (design/peace_chain.md; build plan phase 2): the engine, and the Lords' and Syndicate's seats.
+/* The peace chain (design/peace_chain.md; build plan phases 2 and 3): the engine, and the Lords' and Syndicate's seats.
    Mother Agathe starts it (rank 3 anywhere, or Trusted by the Hearthwatch). Each seat is three steps and a price; a seat that
    agrees its price swears the peace. When both sides of a war have sworn it ends, each keeping what it holds, and sworn
    factions start no new war with each other. The chain closes when the Moot is called, a realm is made or the war is past stopping.
-   Not here yet (phase 3): the other seats, clashing prices, the spoiler, ringing the bell.
-   State: st.world.peace = { since, seats: { <seat>: { regard, sworn, how, conduct } } }; the steps are flags (pc_*).
+   The Synod's, Hearthwatch's and Banner's seats are in peace_seats.js; clashing prices, the spoiler and the bell in peace_road.js.
+   State: st.world.peace = { since, hwMember, seats: { <seat>: { regard, sworn, how, conduct, promise: [claims], dropped: [claims] } },
+   clash, spoil, ended, fought, broken }; the steps are flags (pc_*).
    Hooks used: C.relHold (relations.js, also war_end.js), C.relMakePeace, C.assaultOk, C.canvassOptions, C.leadList. */
 (function () {
   function go() {
@@ -11,9 +12,20 @@
     if (!C || !S || !C.STORY_WORLD || !C.MOVES || !C.LEADS || !C.REL || !C.relMakePeace || !C.ATTACK || !C.assaultOk || !C.WAR_END || !C.canvassOptions || !C.SPEAKERS || C.PEACE) return false;
     const P = C.PEACE = {
       rank: 3, leverageCost: 40,
+      // price: what the seat asks for when it swears. also: what it stands for without asking (it can still clash).
       seats: {
-        lords: { faction: 'crown', name: 'The Lords', speaker: 'voss', at: 'crown_keep', leverage: 'lev_voss', promise: 'guard', places: ['crown_keep', 'kingsway_cross', 'heralds_cross'] },
-        syndicate: { faction: 'syndicate', name: 'The Syndicate', speaker: 'crane', at: 'grain_exchange', leverage: 'lev_crane', promise: 'debts', places: ['grain_exchange', 'low_docks', 'stonebridge'] }
+        lords: { faction: 'crown', name: 'The Lords', speaker: 'voss', at: 'crown_keep', leverage: 'lev_voss', price: ['guard'], also: ['justice'], places: ['crown_keep', 'kingsway_cross', 'heralds_cross'] },
+        syndicate: { faction: 'syndicate', name: 'The Syndicate', speaker: 'crane', at: 'grain_exchange', leverage: 'lev_crane', price: ['debts'], also: [], places: ['grain_exchange', 'low_docks', 'stonebridge'] },
+        synod: { faction: 'synod', name: 'The Synod', speaker: 'ilvane', at: 'voldun', leverage: 'lev_ilvane', price: ['law'], also: [], places: ['voldun', 'pilgrims_stair', 'vent_hollow'] },
+        hearthwatch: { faction: 'hearthwatch', name: 'The Hearthwatch', speaker: 'agathe', at: 'whitestone_abbey', leverage: 'lev_agathe', price: ['nosteel', 'forgive', 'sanctuary'], also: [], places: ['whitestone_abbey', 'marchwardens_post', 'sunwheel_chapel', 'millstream'] },
+        banner: { faction: 'broken_banner', name: 'The Broken Banner', speaker: 'old_standard', at: 'outlaws_rest', leverage: 'lev_old_standard', price: ['pardon'], also: [], optional: true, places: ['outlaws_rest', 'greywatch_post'] }
+      },
+      claims: { guard: 'the lords\' own armed guard in the hall', nosteel: 'no steel in the hall', debts: 'every debt left standing', forgive: 'the poorest debts forgiven',
+        law: 'Synod law over every hedge-mage', sanctuary: 'a hedge-mage safe under the lamp', pardon: 'a pardon for every rider', justice: 'riders made to answer for what they did' },
+      // two seats whose claims cannot both be promised
+      clashes: {
+        debts: { syndicate: 'debts', hearthwatch: 'forgive' }, steel: { lords: 'guard', hearthwatch: 'nosteel' },
+        law: { synod: 'law', hearthwatch: 'sanctuary' }, pardon: { banner: 'pardon', lords: 'justice' }
       },
       wellRegarded: 2, illRegarded: -2
     };
@@ -40,46 +52,83 @@
     C.peaceEligible = st => !C.peaceClosed(st) && (trusted(st) || C.REL.factions.some(f => rankOf(st, f) >= P.rank));
     C.peaceOpen = st => !!state(st) && !C.peaceClosed(st);
     C.peaceState = st => state(st);
+    // the seats the chain still counts (a fallen faction has no seat)
+    C.peaceSeats = st => Object.keys(P.seats).filter(k => !C.fallen(st, P.seats[k].faction));
     C.peaceSworn = (st, k) => !!(state(st) && state(st).seats[k] && state(st).seats[k].sworn);
     C.peaceRegard = (st, k) => (state(st) && state(st).seats[k] ? state(st).seats[k].regard : 0);
     const needs = (st, k) => C.peaceOpen(st) && !C.fallen(st, P.seats[k].faction) && !C.peaceSworn(st, k);
     // a hostile faction will not see you without the Hearthwatch's safe-conduct
-    const hostile = (st, k) => S.standingTier(st, P.seats[k].faction).id === 'hostile' && sworn(st) !== P.seats[k].faction;
+    const hostile = (st, k) => k !== 'hearthwatch' && S.standingTier(st, P.seats[k].faction).id === 'hostile' && sworn(st) !== P.seats[k].faction;
     const received = (st, k) => !hostile(st, k) || !!rec(st, k).conduct;
-    // a seat's step: 0 to 2 are its chain, 3 is the price. Your own faction goes straight to the price.
-    C.peaceStep = function (st, k) {
-      if (!state(st)) return 0;
-      const f = fl(st), seat = P.seats[k]; if (sworn(st) === seat.faction) return 3;
-      if (k === 'lords') return !f.pc_l1 ? 0 : !f.pc_l2 ? 1 : !f.pc_l3 ? 2 : 3;
-      return !f.pc_s1 ? 0 : !f.pc_s2 ? 1 : !f.pc_s3_won ? 2 : 3;
+    // your own people: no chain to earn their trust, only their price. The Hearthwatch have no ranks: one who is Trusted and serves nobody is theirs.
+    const own = (st, k) => sworn(st) === P.seats[k].faction || (k === 'hearthwatch' && !sworn(st) && !!(state(st) && state(st).hwMember));
+    // a seat's step: 0 to 2 are its chain, 3 is the price
+    const STEP = {
+      lords: f => !f.pc_l1 ? 0 : !f.pc_l2 ? 1 : !f.pc_l3 ? 2 : 3,
+      syndicate: f => !f.pc_s1 ? 0 : !f.pc_s2 ? 1 : !f.pc_s3_won ? 2 : 3,
+      synod: f => !f.pc_y1 ? 0 : !f.pc_y2 ? 1 : !f.pc_y3 ? 2 : 3,
+      hearthwatch: f => !f.pc_h1 ? 0 : !(f.pc_h2c && f.pc_h2s) ? 1 : !f.pc_h3 ? 2 : 3,
+      banner: f => !f.pc_b1 ? 0 : !f.pc_b2 ? 1 : !f.pc_b3 ? 2 : 3
     };
+    C.peaceStep = function (st, k) { if (!state(st)) return 0; return own(st, k) ? 3 : STEP[k](fl(st)); };
+    // the clash waiting to be settled before seat k can name its price: the other side has sworn and been promised the opposite
+    C.peaceClash = function (st, k) {
+      const p = state(st); if (!p) return null;
+      for (const [id, c] of Object.entries(P.clashes)) {
+        if (!c[k] || (p.clash && p.clash[id] && p.clash[id].how)) continue;
+        const j = Object.keys(c).find(x => x !== k), r = p.seats[j];
+        if (C.peaceSworn(st, j) && !C.fallen(st, P.seats[j].faction) && (r.promise || []).includes(c[j]) && !((p.seats[k] || {}).dropped || []).includes(c[k])) return id;
+      }
+      return null;
+    };
+    C.peaceAsks = (st, k) => P.seats[k].price.filter(x => !((state(st) && state(st).seats[k] || {}).dropped || []).includes(x));
     const regard = (st, k, d) => { rec(st, k).regard += d; };
     C.peaceBegin = function (st) {
       if (state(st)) return { ok: false, reason: 'You have already begun' };
       if (!C.peaceEligible(st)) return { ok: false, reason: C.peaceClosed(st) || 'Nobody would listen to you yet' };
-      st.world.peace = { since: day(st), seats: {} };
-      const w = st.world; w.leads = w.leads || {};
-      for (const k of Object.keys(P.seats)) { w.leads['peace_' + k] = { day: day(st) };
-        P.seats[k].places.forEach(id => { if (C.discoverRoute) C.discoverRoute(st, w.location, id); else if (C.discover) C.discover(st, id); }); }
+      st.world.peace = { since: day(st), hwMember: !sworn(st) && trusted(st), seats: {} };
+      openLeads(st);
       return { ok: true };
+    };
+    const reveal = (st, id) => { if (C.discoverRoute) C.discoverRoute(st, st.world.location, id); else if (C.discover) C.discover(st, id); };
+    function openLeads(st) {
+      const w = st.world; w.leads = w.leads || {}; let added = 0;
+      for (const k of Object.keys(P.seats)) { if (w.leads['peace_' + k]) continue; added++; w.leads['peace_' + k] = { day: day(st) }; P.seats[k].places.forEach(id => reveal(st, id)); }
+      return added;
+    }
+    // a save from before every seat was playable
+    { const rp0 = S.repair; S.repair = function () {
+        const r = rp0.apply(this, arguments), st = r && r.state, p = st && st.world && st.world.peace; if (!p) return r;
+        for (const k in p.seats) { const x = p.seats[k]; if (typeof x.promise === 'string') x.promise = [x.promise].concat((P.seats[k] || {}).also || []); }
+        if (openLeads(st) && r.fixes) r.fixes.push('More seats can now be brought to the peace');
+        return r; }; }
+    // a war ends here and now: each side keeps what it holds, and the armies on the road are called home
+    C.peaceEndWar = function (st, f, g) {
+      if (!C.relAtWar(st, f, g)) return false; const key = [f, g].sort().join('|'), p = state(st);
+      C.relMakePeace(st, f, g);
+      if (S.getRelation(st, f, g) <= C.REL.peace) S.setRelation(st, f, g, C.REL.peace + 0.05, { both: true });
+      const atk = C.attackState(st); atk.list = atk.list.filter(a => !(a.by === f && a.on === g || a.by === g && a.on === f));
+      if (atk.talks) delete atk.talks[key];
+      if (atk.grab && (atk.grab.by === f && atk.grab.on === g || atk.grab.by === g && atk.grab.on === f)) atk.grab = null;
+      if (p) { p.ended = p.ended || []; if (!p.ended.includes(key)) p.ended.push(key); }
+      return true;
     };
     // a seat swears: its wars with other sworn seats end, each side keeping what it holds, and the armies go home
     C.peaceSwear = function (st, k, how) {
       if (!needs(st, k)) return { ok: false, reason: 'There is nothing for them to swear' };
       const r = rec(st, k), f = P.seats[k].faction, ended = []; r.sworn = day(st); r.how = how || 'price';
+      r.promise = r.how === 'price' ? C.peaceAsks(st, k).concat(P.seats[k].also) : [];
       for (const j of Object.keys(P.seats)) {
         if (j === k || !C.peaceSworn(st, j)) continue; const g = P.seats[j].faction, rs = C.relState(st), key = [f, g].sort().join('|');
         if (rs.pending && [rs.pending.faction, rs.pending.with].sort().join('|') === key && rs.pending.kind === 'war') rs.pending = null;
         if (!C.relAtWar(st, f, g)) continue;
-        C.relMakePeace(st, f, g); ended.push(g);
-        if (S.getRelation(st, f, g) <= C.REL.peace) S.setRelation(st, f, g, C.REL.peace + 0.05, { both: true });
-        const atk = C.attackState(st); atk.list = atk.list.filter(a => !(a.by === f && a.on === g || a.by === g && a.on === f));
-        if (atk.talks) delete atk.talks[key];
-        if (atk.grab && (atk.grab.by === f && atk.grab.on === g || atk.grab.by === g && atk.grab.on === f)) atk.grab = null;
+        C.peaceEndWar(st, f, g); ended.push(g);
       }
       return { ok: true, seat: k, ended };
     };
-    const heldPair = (st, a, b) => { if (!C.peaceOpen(st)) return false; const x = seatOf(a), y = seatOf(b); return !!x && !!y && C.peaceSworn(st, x) && C.peaceSworn(st, y); };
+    // the held peace lasts while the chain runs, and while the Moot it called is sitting
+    const sitting = st => { const m = C.moot(st); return !!state(st) && m.by === 'peace' && m.called !== null && !m.result && !st.world.warEnd; };
+    const heldPair = (st, a, b) => { if (!C.peaceOpen(st) && !sitting(st)) return false; const x = seatOf(a), y = seatOf(b); return !!x && !!y && C.peaceSworn(st, x) && C.peaceSworn(st, y); };
     C.peaceHeld = heldPair;
     // the held peace: two sworn factions are not allowed to slide into war (alliances still form and break as usual)
     { const h0 = C.relHold; C.relHold = function (st, a, b) {
@@ -97,12 +146,22 @@
     // the journal says where each seat stands
     const LEAD = {
       lords: ['Voss will hear you at Crown Keep.', 'Hold-outs are taking tolls near Kingsway Cross.', 'Bring the last lord through Herald\'s Cross.', 'Settle the Lords\' price with Voss at Crown Keep.'],
-      syndicate: ['Crane will hear you at The Grain Exchange.', 'Something is wrong with the loading at Low Docks.', 'Take the grain train through Stonebridge.', 'Settle the Syndicate\'s price with Crane at The Grain Exchange.']
+      syndicate: ['Crane will hear you at The Grain Exchange.', 'Something is wrong with the loading at Low Docks.', 'Take the grain train through Stonebridge.', 'Settle the Syndicate\'s price with Crane at The Grain Exchange.'],
+      synod: ['The Archon will hear you at Vol\'Dun.', 'Follow whoever took the grimoire to Pilgrim\'s Stair.', 'Something was read aloud near Vent Hollow.', 'Settle the Synod\'s price with the Archon at Vol\'Dun.'],
+      hearthwatch: ['Agathe has a list of names at Whitestone Abbey.', 'Prisoners are held at Marchwarden\'s Post and at Sunwheel Chapel.', 'Walk the freed prisoners home to Millstream.', 'Settle the Hearthwatch\'s price with Agathe at Whitestone Abbey.'],
+      banner: ['Old Standard will talk at Outlaw\'s Rest. They need only come if they are at war.', 'Old Standard has an envoy to choose, at Outlaw\'s Rest.', 'Walk the envoy past Greywatch Post.', 'Settle the Banner\'s price with Old Standard at Outlaw\'s Rest.']
+    };
+    C.peaceLeadText = function (st, k) {
+      if (hostile(st, k) && !rec(st, k).conduct) return 'They will not receive you. Ask Mother Agathe at Whitestone Abbey for a safe-conduct.';
+      const n = C.peaceStep(st, k);
+      if (n === 3 && C.peaceClash(st, k)) { const t = C.peaceThird && C.peaceThird(st, C.peaceClash(st, k));
+        return t ? 'A third way is open: ' + t : 'Two promises clash. Settle it with ' + C.SPEAKERS[P.seats[k].speaker].short + ' at ' + C.NODES[P.seats[k].at].name + '.'; }
+      return LEAD[k][n];
     };
     for (const k of Object.keys(P.seats)) C.LEADS['peace_' + k] = { name: 'The peace: ' + P.seats[k].name, who: 'Mother Agathe', text: LEAD[k][0], done: st => C.peaceSworn(st, k) || !C.peaceOpen(st) || C.fallen(st, P.seats[k].faction) };
     { const ll0 = C.leadList; C.leadList = function (st) { return ll0.apply(this, arguments).map(l => {
         const k = l.id.startsWith('peace_') && l.id.slice(6); if (!k || !P.seats[k] || l.done) return l;
-        return Object.assign(l, { text: hostile(st, k) && !rec(st, k).conduct ? 'They will not receive you. Ask Mother Agathe at Whitestone Abbey for a safe-conduct.' : LEAD[k][C.peaceStep(st, k)] }); }); }; }
+        return Object.assign(l, { text: C.peaceLeadText(st, k) }); }); }; }
     // a safe-conduct also gets you past that faction's checkpoints while you are about the peace
     { const tv0 = C.travel; C.travel = function (st) { if (C.peaceOpen(st)) for (const k of Object.keys(P.seats)) if (needs(st, k) && rec(st, k).conduct) (st.world.pass = st.world.pass || {})[P.seats[k].faction] = st.world.day; return tv0.apply(this, arguments); }; }
 
@@ -113,9 +172,9 @@
       factor: { name: 'The spoilers on the quay', enemies: [{ primary: 'rogue', name: 'Quay Cutter' }, { primary: 'marksman', name: 'Warehouse Gun' }, { primary: 'warrior', name: 'Hired Docker' }], text: 'The factor\'s men have buckets of foul water and very good swords.' },
       train: { name: 'The last front line', enemies: [{ primary: 'warrior', name: 'Deserter Captain' }, { primary: 'scout', name: 'Deserter Outrider' }, { primary: 'archer', name: 'Deserter Bowman' }], text: 'Deserters from both armies, thin as rakes, and the wagons smell of bread.' }
     };
-    function fight(st, key) {
-      const F = FIGHTS[key], at = st.world.location, region = C.NODES[at].region, lv = lvl(st);
-      const enc = { name: F.name, map: C.mapFor(st, region, at), rec: lv + 1, enemyFaction: 'outlaws', enemies: F.enemies.map(e => Object.assign({}, e)), once: false, wander: true, peace: key, reward: { xp: 90 + 16 * lv, gold: 20 + 6 * lv } };
+    function fight(st, key, more) {
+      const F = Object.assign({}, FIGHTS[key], more || {}), at = st.world.location, region = C.NODES[at].region, lv = lvl(st), hard = F.hard || 0;
+      const enc = { name: F.name, map: C.mapFor(st, region, at), rec: lv + 1 + hard, enemyFaction: F.faction || 'outlaws', enemies: F.enemies.map(e => Object.assign({}, e)), objective: F.objective || null, once: false, wander: true, peace: key, reward: { xp: (90 + 16 * lv) * (hard ? 1.4 : 1) | 0, gold: 20 + 6 * lv } };
       st.world.wander = { kind: 'fight', region, from: at, to: at, day: day(st), enc, text: F.text }; C.ENCOUNTERS.wander = enc; return { fight: key };
     }
     const WON = {
@@ -124,8 +183,9 @@
       factor: st => { fl(st).pc_s2 = 'exposed'; regard(st, 'syndicate', 1); C.deed(st, 'syndicate', 'light', 1, { public: true }); },
       train: st => { fl(st).pc_s3_won = day(st); }
     };
+    const LOST = {};
     { const ae0 = C.applyEncounterResult; C.applyEncounterResult = function (st, encId) { const E = C.ENCOUNTERS[encId], res = arguments[3], out = ae0.apply(this, arguments);
-        if (E && E.peace && res && res.won && WON[E.peace] && state(st)) WON[E.peace](st); return out; }; }
+        if (E && E.peace && res && state(st)) { const h = (res.won ? WON : LOST)[E.peace]; if (h) h(st); } return out; }; }
 
     // ---- the scenes ----
     if (C.SPEAKERS && !C.SPEAKERS.dov) C.SPEAKERS.dov = { full: 'Dov Quill', short: 'Dov', title: 'Dov Quill' };
@@ -135,26 +195,31 @@
     const B = (id, label, hint, go, cond) => ({ id, label, hint, go, if: cond });
     const later = text => B('later', 'Not yet', 'It will wait for you.', () => said([text], { repeat: true }));
     const beat = (id, who, at, trip, setup, lines, options) => ({ id, who, at, trip, setup, lines, options });
-    const atStep = (k, n) => st => needs(st, k) && received(st, k) && sworn(st) !== P.seats[k].faction && C.peaceStep(st, k) === n;
-    const fighting = (st, key, lines) => Object.assign(said(lines), fight(st, key), { repeat: true });
+    const atStep = (k, n) => st => needs(st, k) && received(st, k) && !own(st, k) && C.peaceStep(st, k) === n;
+    const fighting = (st, key, lines, more) => Object.assign(said(lines), fight(st, key, more), { repeat: true });
+    const SWORN = { lords: 'Then the Lords will keep it. Put my name to it before I think again.', syndicate: 'Sworn, and witnessed. I do so enjoy a contract everybody signs.',
+      synod: 'It is sworn. I think the weather may hold, after all.', hearthwatch: 'Sworn. Close the door on your way out. The heat.', banner: 'I swear it. First time I\'ve sworn anything to anybody with a roof.' };
     const swear = (st, k, how) => { const r = C.peaceSwear(st, k, how); if (!r.ok) return said([r.reason]);
-      const lines = [k === 'lords' ? S_('voss', 'Then the Lords will keep it. Put my name to it before I think again.') : S_('crane', 'Sworn, and witnessed. I do so enjoy a contract everybody signs.')];
+      const lines = [S_(P.seats[k].speaker, SWORN[k])];
       if (r.ended.length) lines.push('Riders leave within the hour. The war is over, and each side keeps what it holds.');
       return said(lines); };
-    const price = (k, setup, ask, agree, hint) => beat('peace_' + k + '_price', P.seats[k].speaker, P.seats[k].at,
-      st => needs(st, k) && received(st, k) && C.peaceStep(st, k) === 3, setup, ask, [
-        B('agree', agree, hint, st => { rec(st, k).promise = P.seats[k].promise; return swear(st, k, 'price'); }),
-        B('leverage', 'Use what you know. No price.', 'They swear without it, and think far less of you.', st => {
-          const l = st.world.leverage[P.seats[k].leverage]; l.spent = 'peace'; stand(st, P.seats[k].faction, -P.leverageCost, 'forced to swear'); regard(st, k, -2); return swear(st, k, 'leverage'); },
-          st => C.leverageHeld(st, P.seats[k].leverage)),
-        later('The paper stays unsigned.')]);
+    const useLeverage = k => B('leverage', 'Use what you know. No price.', 'They swear without it, and think far less of you.', st => {
+      const l = st.world.leverage[P.seats[k].leverage]; l.spent = 'peace'; stand(st, P.seats[k].faction, -P.leverageCost, 'forced to swear'); regard(st, k, -2); return swear(st, k, 'leverage'); },
+      st => C.leverageHeld(st, P.seats[k].leverage));
+    const price = (k, setup, ask, agree, hint, view) => Object.assign(beat('peace_' + k + '_price', P.seats[k].speaker, P.seats[k].at,
+      st => needs(st, k) && received(st, k) && C.peaceStep(st, k) === 3 && !C.peaceClash(st, k), setup, ask, [
+        B('agree', agree, hint, st => swear(st, k, 'price')), useLeverage(k), later('The paper stays unsigned.')]), view ? { view } : {});
+    const add = list => list.forEach(m => { if (!C.MOVES.some(x => x.id === m.id)) { C.MOVES.push(m); P.moves.push(m); } });
+    P.moves = [];
+    // what the other peace files build with
+    P.kit = { S_, said, B, later, beat, atStep, needs, received, own, rec, regard, state, fight, fighting, swear, useLeverage, price, add, reveal, hostile, FIGHTS, WON, LOST, gw, stand, cost, fl, day, lvl, sworn, trusted };
 
     const MOVES = [
       beat('peace_start', 'agathe', 'whitestone_abbey', st => !state(st) && C.peaceEligible(st),
         'Mother Agathe is copying names into a long book. There are a great many of them, and the ink on the last page is wet.',
         [S_('agathe', 'Dead since the thaw. I have stopped using the small hand.'),
           S_('agathe', 'The throne is empty and they are filling it with these. Somebody has to get them into one room without their swords. They will not come for me. They might for you.')],
-        [B('begin', '"Tell me who."', 'The Lords and the Syndicate come first. Each will want something.', st => { const r = C.peaceBegin(st); return said(r.ok ? [S_('agathe', 'Voss, at Crown Keep. Crane, at The Grain Exchange. Be patient with both. I never managed it.')] : [r.reason]); }),
+        [B('begin', '"Tell me who."', 'Every seat will want something from you. Their wants do not agree.', st => { const r = C.peaceBegin(st); return said(r.ok ? [S_('agathe', 'Voss. Crane. The Archon. Me. The Banner too, if they are fighting. Any order. Be patient with all of them. I never managed it.')] : [r.reason]); }),
           later('"The names will keep coming," she says, and dips the pen.')]),
       beat('peace_conduct', 'agathe', 'whitestone_abbey', st => C.peaceOpen(st) && Object.keys(P.seats).some(k => needs(st, k) && !received(st, k)),
         'Agathe has heard who will not open their doors to you.',
@@ -232,12 +297,12 @@
         [S_('crane', 'A trifle. Whoever ends up in that chair, the debts stand. Every one. Promise me, and I will keep your peace.')],
         'Agree: the debts stand', 'Nobody\'s debts are forgiven by the next ruler. The Syndicate swears the peace.')
     ];
-    MOVES.forEach(m => { if (!C.MOVES.some(x => x.id === m.id)) C.MOVES.push(m); });
+    add(MOVES);
 
     C.validatePeace = function () {
       const p = [];
       for (const k of Object.keys(P.seats)) { const s = P.seats[k]; s.places.forEach(id => { if (!C.NODES[id]) p.push('peace: no place ' + id); }); if (!C.REL.factions.includes(s.faction)) p.push('peace: unknown faction ' + s.faction); if (!C.LEVERAGE[s.leverage]) p.push('peace: unknown leverage ' + s.leverage); }
-      MOVES.forEach(m => { if (!C.NODES[m.at]) p.push('peace: scene ' + m.id + ' has no place'); m.options.forEach(o => { if (!o.hint) p.push('peace: ' + m.id + '.' + o.id + ' has no stakes line'); }); });
+      P.moves.forEach(m => { if (!C.NODES[m.at]) p.push('peace: scene ' + m.id + ' has no place'); m.options.forEach(o => { if (!o.hint) p.push('peace: ' + m.id + '.' + o.id + ' has no stakes line'); }); });
       return p;
     };
     return true;
