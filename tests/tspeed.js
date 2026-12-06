@@ -3,7 +3,7 @@
 let fails = 0; const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) fails++; };
 const w = require('./real_ld.js')(); const D = w.GAME_DATA, LO = w.GAME_LOADOUT, C = w.GAME_CAMPAIGN, S = w.GAME_SAVE, T = D.gearTiers, G = D.gear, A = D.abilities;
 const unit = (c, gear, race) => LO.derive(c, gear || LO.defaultGear(c), [], race, 1);
-const WANT = { sentinel: [8, 45, 10, 8, 24], shadowknight: [8, 51, 12, 8, 24], warlord: [8, 48, 12, 5, 24], blood_knight: [8, 46, 15, 3, 18], monk: [11, 37, 11, 5, 18], ascetic: [11, 46, 10, 9, 22], shadowmage: [9, 34, 8, 7, 26] };
+const WANT = { sentinel: [8, 49, 10, 8, 24], shadowknight: [8, 47, 12, 8, 24], warlord: [8, 48, 12, 5, 24], blood_knight: [8, 46, 15, 3, 18], monk: [11, 37, 11, 5, 18], ascetic: [11, 46, 10, 9, 22], shadowmage: [9, 34, 8, 7, 26] };
 for (const c in WANT) { const k = D.classes[c], u = unit(c, {}), got = [k.spd, k.hp, k.pa, k.ma, u.manaMax]; ok(c + ' Speed, HP, Physical, Magic, mana ' + got.join('/'), got.join() === WANT[c].join()); }
 ok('a class pool grows with level like the arch pools', LO.derive('shadowmage', {}, [], undefined, 50).manaMax === 52);
 const sp = (c, gear) => D.classes[c].spd + unit(c, gear).stat.spd;
