@@ -5,14 +5,14 @@ let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===u
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:664},hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
 await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(2500);
 await p.evaluate(()=>{window.ai=async()=>{};window.CR=GAME_DATA.combatRules;window.J=GAME_FAVOR_JOBS;Math.random=()=>0.5;
-  window.launch=(job,party)=>{const s=J.build(job,5);Battle.start({playerBuilds:(party||['warrior','cleric','rogue','archer','squire','scout']).map(c=>Object.assign(toBuild(c),{level:5})),enemyBuilds:s.enemyBuilds.map(e=>Object.assign(toBuild(e.primary),{level:e.level,name:e.name})),map:s.map,objective:s.objective,extras:s.extras,positions:s.positions,swapSides:s.swapSides,firstStrike:s.firstStrike,hideOverlay:true});
+  window.launch=(job,party)=>{const s=J.build(job,5);Battle.start({playerBuilds:(party||['warrior','cleric','rogue','archer','squire','scout']).slice(0,s.partyLimit||99).map(c=>Object.assign(toBuild(c),{level:5})),enemyBuilds:s.enemyBuilds.map(e=>Object.assign(toBuild(e.primary),{level:e.level,name:e.name})),map:s.map,objective:s.objective,extras:s.extras,positions:s.positions,swapSides:s.swapSides,firstStrike:s.firstStrike,hideOverlay:true});
     units.forEach(u=>{if(!u.guest&&!u.obj){u.hp=u.max=100}});return s};
   window.partyU=()=>units.filter(u=>u.baseTeam==='P'&&!u.guest&&!u.obj);window.foesU=()=>units.filter(u=>u.baseTeam==='E'&&!u.obj);
   window.newRound=()=>{if(OBJ&&(OBJ.type==='hold'||OBJ.type==='hold2'))holdTick();spawnTick()};
 });
 const run=(fn,a)=>p.evaluate(fn,a);
 
-const FACS=['crown','synod','syndicate','broken_banner'];
+const FACS=['crown','synod','syndicate','broken_banner','realm'];
 let r;
 for(const F of FACS){
 r=await run(F=>({n:J.list(F).length,val:J.validate(GAME_DATA).filter(m=>m.startsWith(F+'/')),ids:new Set(J.list(F).map(j=>j.id)).size,kinds:new Set(J.list(F).map(j=>j.kind)).size,shrine:J.list(F).some(j=>j.kind==='shrine')}),F);
@@ -45,6 +45,16 @@ for(const id of ids){
     return{early,won:over&&Battle.last.won,t,why}},[F,id]);
   ok(F+'/'+id+': can be won its own way, and not before',r.won===true&&!r.early&&!r.why,r);
 }}
+
+// The realm takes the colour of its owner and sends you abroad
+r=await run(()=>{const out={},fl=Object.keys(J.flavours);fl.forEach(f=>{const pool=J.list('realm').filter(j=>!j.flavours||j.flavours.includes(f));let last=null,again=0,seen=new Set(),s=5;const rnd=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff};for(let i=0;i<400;i++){const j=J.pick('realm',rnd,last,f);if(j.id===last)again++;seen.add(j.id);last=j.id}
+  out[f]={pool:pool.length,seen:seen.size,again,own:J.pick('realm',()=>0,null,f)&&pool.filter(j=>j.flavours).map(j=>j.id).join()}});
+  const t=J.build(J.get('realm','champion_duel'),5,'synod');const u=J.build(J.get('realm','champion_duel'),5,'syndicate');
+  return{out,names:/Ascendancy/.test(t.text)&&/the Archon/.test(t.text)&&/Ledger Concord/.test(u.text)&&!/\{/.test(t.text+t.win+t.lose),limit:t.partyLimit,foe:t.enemyBuilds.length,lv:t.enemyBuilds[0].level,
+  abroad:J.list('realm').filter(j=>j.areas.some(a=>!J.HUMAN_AREAS.includes(a))).map(j=>j.areas[0]).sort().join(),humanOnly:J.list('realm').filter(j=>j.areas.every(a=>J.HUMAN_AREAS.includes(a))).length}});
+const okF=Object.values(r.out).every(o=>o.pool>=12&&o.seen===o.pool&&o.again===0);
+ok('realm: each owner has a pool of twelve or more, picked at random without repeats, with its own exclusive jobs',okF&&r.out.crown.own==='survey'&&r.out.syndicate.own==='audit'&&r.out.synod.own==='ward_stone'&&r.out.broken_banner.own==='standard'&&r.out.hearthwatch.own==='shelter',r.out);
+ok('realm: the words take the owner\'s name and ruler; the duel is one against one and its foe is a level up; five lands abroad are used',r.names&&r.limit===1&&r.foe===1&&r.lv===6&&r.abroad==='dwarven_holds,elven_realms,goblin_fens,iceflow,orc_lands'&&r.humanOnly>=10,r);
 
 // Engine pieces added with the jobs
 r=await run(()=>{launch(J.get('synod','evacuate_village'));const gs=units.filter(u=>u.guest),T=OBJ.tiles;const t0=objText();
