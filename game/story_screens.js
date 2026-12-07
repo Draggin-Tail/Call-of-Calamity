@@ -271,7 +271,7 @@
       window.__campaignBattle = true; shellOn(false);
       const top = document.querySelector('#top span');
       if (top && !document.getElementById('sh-retreat')) top.appendChild(h('button', { id: 'sh-retreat', class: 'a sm', text: 'Retreat', onclick: e => { const b = e.currentTarget; if (b.dataset.arm) { window.Battle.abort(); return; } b.dataset.arm = '1'; b.textContent = 'Tap again to retreat (counts as a defeat)'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = 'Retreat'; } }, 3000); } }));
-      window.Battle.start({ map: info.map, swapSides: info.swap, objective: info.objective, hideOverlay: true, placement: true, playerBuilds: builds, benchBuilds: bench, limit: lu.lim, enemyBuilds: info.builds,
+      window.Battle.start({ map: info.map, swapSides: info.swap, objective: info.objective, hideOverlay: true, placement: true, ease: info.ease, playerBuilds: builds, benchBuilds: bench, limit: lu.lim, enemyBuilds: info.builds,
         onDeploy: ids => { if (ids.length && ids.join() !== st.party.join()) S.setParty(st, ids); },
         onEnd: res => { window.__campaignBattle = false; const rb = document.getElementById('sh-retreat'); if (rb) rb.remove(); afterFight(tag, res); } });
     }

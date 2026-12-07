@@ -391,11 +391,14 @@ function mk(build,team,x,y){
   const dup=units.filter(u=>u.team===team&&u.job===b.primary).length;
   const dv=LO.derive(b.primary,b.gear,b.passives,b.race,b.level);
   const mods={cost:dv.cost,power:dv.power},stat=dv.stat;
+  const ease=team==='E'&&b.primary!=='prop_object'&&BATTLE&&BATTLE.ease,soft=d=>{if(ease&&d)for(const k of ['pa','ma','painPower'])if(d[k])d[k]*=ease.power}; // campaign difficulty easing (enemy_kits.js, C.EASE)
+  soft(dv);
   const trigOf=d=>{const t={};d.sources.forEach(sr=>TR.normalize(sr.src).map(sp=>LO.wornTrigger(d,sp)).forEach((sp,i)=>{(t[sp.on]=t[sp.on]||[]).push({id:sr.id+'#'+i,spec:sp})}));return t}; // behavioural triggers from JSON
   const trig=trigOf(dv),bare=LO.bareLoadout(b.primary,b.gear,b.passives,b.race,b.level); // bare: what is left while Disarmed
+  soft(bare);
   const sec=b.secondary?JOBS[b.secondary].ab.filter(a=>AB[a]&&!J.ab.includes(a)&&(!b.secSkills||b.secSkills.includes(a))):[];
   const prim=b.skills?J.ab.filter(a=>b.skills.includes(a)):J.ab;
-  const hp=dv.hpMax;
+  const hp=ease?Math.max(1,Math.round(dv.hpMax*ease.hp)):dv.hpMax;
   return LO.disarmable({lvl:dv.level,factor:dv.factor,job:b.primary,build:b,team,uid:b.id!==undefined?b.id:null,faction:b.faction||null,n:b.name||J.name+(dup?' '+(dup+1):''),g:J.g,hp,max:hp,spd:J.spd+stat.spd,mv:J.mv+stat.mv,jump:(J.jump||CR.height.defaultClimb)+stat.jump,
     ab:[dv.attackId,...prim,...sec],secAbs:new Set(sec),mods,wpn:dv.wpn,attackId:dv.attackId,armor:dv.armor,bldArmor:dv.bloodiedArmor,bldRes:dv.bloodiedRes,rangedReduce:dv.rangedReduce,apBonus:dv.apBonus||0,innateRage:dv.innateRage||0,pushImmune:dv.pushImmune,res:dv.res,elemRes:dv.elemRes,immune:dv.immune,absorb:dv.absorb,pa:dv.pa,ma:dv.ma,shield:dv.shield,coefs:dv.coefs,crit:dv.crit,canGuard:dv.guard,mana:dv.manaMax,manaMax:dv.manaMax,manaRegen:dv.manaRegen,x,y,meter:CR.turn.startingMeter,guard:false,charge:0,cd:{},st:newSt(),castHaste:stat.castHaste||0,painPower:dv.painPower||0,quarry:null,aim:0,arrow:null,shotList:null,metaNow:null,cast:null,hasMovedThisTurn:false,trig,tf:{},bf:{},armed:[],baseTeam:team,usedAb:new Set(),dead:false},bare,trigOf(bare));
 }
