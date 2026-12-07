@@ -103,13 +103,15 @@
       if (!kits || kits.length !== info.builds.length) {
         kits = info.builds.map((b, i) => { const src = (E.enemies || [])[i] || {}, N = C.NAMED[b.name];
           if (N && sel(N.primary)) return { primary: N.primary, skills: CL()[N.primary].ab.slice(), secondary: N.secondary, secSkills: N.secSkills.filter(a => CL()[N.secondary].ab.includes(a)) };
+          if (src.plain) { const pc = C.capClass(b.primary, lv); return { primary: pc, skills: [CL()[pc].ab[0]], plain: true }; }   // a player's own start: first skill, no secondary
           return C.rollKit(b, lv, { upgrade: i !== lead && !src.keepClass, cap: !src.keepClass }); });
-        kits.forEach((kit, i) => { if (kit) { const src = (E.enemies || [])[i] || {}, b = info.builds[i]; kit.gearTier = C.rollGearTier(lv, i === lead || !!C.NAMED[b.name], src.gearTier || E.gearTier); } });
+        kits.forEach((kit, i) => { if (kit) { const src = (E.enemies || [])[i] || {}, b = info.builds[i]; kit.gearTier = kit.plain ? 1 : C.rollGearTier(lv, i === lead || !!C.NAMED[b.name], src.gearTier || E.gearTier); } });
         if (encId === 'wander') E._kits = kits; else memo[key] = kits;
       }
       info.builds.forEach((b, i) => { const k = kits[i]; if (!k) return;
         if (k.primary !== b.primary) { const was = b.primary; b.primary = k.primary; b.gear = LO.cleanGear(k.primary, LO.defaultGear(k.primary), b.passives || []); if (b.name === (D.classes[was] || {}).name) b.name = D.classes[k.primary].name; }
         if (k.gearTier > 1 && GT()) b.gear = LO.cleanGear(b.primary, GT().tierGear(b.gear, k.gearTier), b.passives || []);
+        if (k.plain) { b.gear = Object.assign({}, b.gear); delete b.gear.Body; }   // no chest armour
         b.skills = k.skills; if (k.secondary) { b.secondary = k.secondary; b.secSkills = k.secSkills; } });
       // reward items take the fight's level band (a dungeon's last floor one above); the encounter record itself is not changed
       if (info.reward && info.reward.items && C.rewardTier && GT()) { const rt = C.rewardTier(encId, lv), items = {}; for (const id in info.reward.items) { const n = info.reward.items[id], to = GT().tierItem(id, rt); items[to] = (items[to] || 0) + n; } info.reward = Object.assign({}, info.reward, { items }); }
