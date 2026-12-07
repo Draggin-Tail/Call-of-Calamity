@@ -17,14 +17,14 @@
     if (!C || !C.encounterBuilds || C.ENEMY_KITS) return; C.ENEMY_KITS = true;
     const CL = () => D.classes, sel = c => !!(CL()[c] && CL()[c].selectable);
     const K = C.KIT_RULES = {
-      skillShare: [0.5, 0.75],                       // fraction of a class's skills an enemy knows
+      skillShare: [0.35, 0.55],                      // fraction of a class's skills an enemy knows
       thin: { start: 0.5, levels: 4 },               // a Tier 2 or 3 class is thinner just past its gate: the share above is x start at the gate level, rising to x 1 over this many levels (a player has only just unlocked it)
-      secondary: { none: 0.25, fitting: 0.60, random: 0.15, fromLevel: 2 },
+      secondary: { none: 0.60, fitting: 0.30, random: 0.10, fromLevel: 6 },
       // A class is closed to enemies below its gate level. The gate follows what it costs the player to unlock it (JP to master every class it
       // needs, about 100 JP a battle): [JP needed, first enemy level]. Entry classes are open from the start.
-      gate: [[0, 1], [450, 5], [900, 5], [2900, 9], [3350, 10]],
-      tier2: { 0: 0.25, 1: 0.45, 2: 0.65, 3: 0.8, 4: 0.9 },   // chance an entry-class enemy has moved up, by levels past the gate of the class it would move into (4+ uses 4)
-      tier3: { 0: 0.2, 1: 0.35, 2: 0.5, 3: 0.65 }             // same for a Tier 2 enemy moving into a Tier 3 class (3+ uses 3)
+      gate: [[0, 1], [450, 8], [900, 8], [2900, 12], [3350, 13]],
+      tier2: { 0: 0.15, 1: 0.25, 2: 0.35, 3: 0.5, 4: 0.6 },   // chance an entry-class enemy has moved up, by levels past the gate of the class it would move into (4+ uses 4)
+      tier3: { 0: 0.1, 1: 0.2, 2: 0.3, 3: 0.4 }              // same for a Tier 2 enemy moving into a Tier 3 class (3+ uses 3)
     };
     // Enemy gear tier, rolled once per enemy: mostly one tier behind the fight's band, some at it, some one ahead (design/gear_tiers.md).
     // The first band (levels 1 to 7) is all tier 1. Leaders, bosses and named characters are at the band or one ahead. A `gearTier` on an enemy or fight forces it.
@@ -104,7 +104,7 @@
         kits = info.builds.map((b, i) => { const src = (E.enemies || [])[i] || {}, N = C.NAMED[b.name];
           if (N && sel(N.primary)) return { primary: N.primary, skills: CL()[N.primary].ab.slice(), secondary: N.secondary, secSkills: N.secSkills.filter(a => CL()[N.secondary].ab.includes(a)) };
           if (src.plain) { const pc = C.capClass(b.primary, lv); return { primary: pc, skills: [CL()[pc].ab[0]], plain: true }; }   // a player's own start: first skill, no secondary
-          return C.rollKit(b, lv, { upgrade: i !== lead && !src.keepClass, cap: !src.keepClass }); });
+          return C.rollKit(b, lv, { upgrade: i !== lead && !src.keepClass, cap: !src.keepClass || !!E.favorFight }); });
         kits.forEach((kit, i) => { if (kit) { const src = (E.enemies || [])[i] || {}, b = info.builds[i]; kit.gearTier = kit.plain ? 1 : C.rollGearTier(lv, i === lead || !!C.NAMED[b.name], src.gearTier || E.gearTier); } });
         if (encId === 'wander') E._kits = kits; else memo[key] = kits;
       }
@@ -115,6 +115,20 @@
         b.skills = k.skills; if (k.secondary) { b.secondary = k.secondary; b.secSkills = k.secSkills; } });
       // reward items take the fight's level band (a dungeon's last floor one above); the encounter record itself is not changed
       if (info.reward && info.reward.items && C.rewardTier && GT()) { const rt = C.rewardTier(encId, lv), items = {}; for (const id in info.reward.items) { const n = info.reward.items[id], to = GT().tierItem(id, rt); items[to] = (items[to] || 0) + n; } info.reward = Object.assign({}, info.reward, { items }); }
+      // difficulty easing (every campaign fight but the arena): weaker foes, never more at the start than you can field, smaller waves
+      if (!E.arena) { info.ease = C.EASE.foe; C.easeFight(info, fieldSize(info), lv); }
+      return info;
+    };
+    C.EASE = { foe: { hp: 0.85, power: 0.85 }, waves: 0.5 };
+    const fieldSize = info => { try { const st = (window.GAME_SHELL && window.GAME_SHELL.state && window.GAME_SHELL.state()) || C._storyState, S = window.GAME_SAVE; if (!st) return 0;
+      const n = Math.min(C.partyLimit(st, info.map), st.roster.filter(u => !S.isAway(st, u.id)).length); return info.partyLimit ? Math.min(n, info.partyLimit) : n; } catch (e) { return 0; } };
+    // n = how many you can field (0 = unknown, keep the count). The leader or the foe to be taken alive always stays.
+    C.easeFight = function (info, n, lv) {
+      const ob = info.objective, key = ob && ob.type === 'leader' ? 'leader' : ob && ob.type === 'alive' ? 'target' : null;
+      if (n > 0 && info.builds.length > n) { const must = key ? (ob[key] || 0) : -1, keep = info.builds.map((b, i) => i).sort((a, b) => (b === must) - (a === must) || a - b).slice(0, n).sort((a, b) => a - b);
+        info.builds = keep.map(i => info.builds[i]); if (key) info.objective = Object.assign({}, ob, { [key]: keep.indexOf(must) }); }
+      if (info.extras && info.extras.spawns) info.extras = Object.assign({}, info.extras, { spawns: info.extras.spawns.map(sp => Object.assign({}, sp, { count: Math.max(1, Math.floor((sp.count || 1) * C.EASE.waves)), ramp: (sp.ramp || 0) * C.EASE.waves,
+        kinds: sp.kinds.map(x => typeof x === 'string' ? C.capClass(x, sp.level || lv) : x) })) });
       return info;
     };
   }
