@@ -93,7 +93,9 @@
   // The guided first fight is always Syndicate debt-collectors working the road, so the Syndicate's 'Word on the road' and the tavern lines about the Golden Reach ditch match what was fought.
   C.GUIDE_FOES = { text: 'Three men in good boots step out of the grass ahead, one with a ledger under his arm. "Road fee," he says, "or the debt is in blood." Your first real test.',
     enc: st => ({ name: 'Ambush: Debt-collectors', guideFoes: true, enemyFaction: 'outlaws', objective: null,
-      enemies: [{ primary: 'rogue', name: 'Debt-Collector' }, { primary: 'squire', name: 'Hired Fist' }, { primary: 'scout', name: 'Ledger Lookout' }] }) };
+      closeFoe: true,   // one of them starts two tiles from the party's side, so the first hit can be taught
+      // the same footing as the player's own start: the class's first skill only, no secondary class, no chest armour (plain: see enemy_kits.js)
+      enemies: [{ primary: 'rogue', name: 'Debt-Collector', plain: true }, { primary: 'squire', name: 'Hired Fist', plain: true }, { primary: 'scout', name: 'Ledger Lookout', plain: true }] }) };
   C.guideState = function (st) { const f = st.world.flags; return { off: !!(f.guide_off || f.guide_done), steps: C.GUIDE.map(g => ({ id: g.id, title: g.title, hint: g.hint, done: !!f['gd_' + g.id] })) }; };
   C.guideFlag = (st, k) => { st.world.flags[k] = 1; };
   C.guideSkip = st => { st.world.flags.guide_off = 1; };
@@ -973,7 +975,7 @@
     const e = C.ENCOUNTERS[encId]; if (!e) return null;
     const o = e.options ? e.options.find(x => x.id === optionId) : e; if (!o) return null;
     return { map: e.map, swap: !!e.swap, name: e.name, rec: e.rec, level: e.rec, objective: o.objective || e.objective || null, reward: o.reward || e.reward, standing: o.standing || null,
-      extras: e.extras || null, positions: e.positions || null, firstStrike: e.firstStrike || null, partyLimit: e.partyLimit || 0, // favor fights (favor_fights.js)
+      extras: e.extras || null, positions: e.positions || null, closeFoe: !!e.closeFoe, firstStrike: e.firstStrike || null, partyLimit: e.partyLimit || 0, // favor fights (favor_fights.js)
       builds: C.scaleEnemies(e, o).map((u, i) => ({ id: 'e' + (i + 1), level: e.rec || 1, name: u.name || G().classes[u.primary].name, sex: C.enemySex(encId, e, u, i), faction: o.enemyFaction, primary: u.primary, secondary: u.secondary || null, passives: u.passives || [],
         gear: LO().cleanGear(u.primary, u.gear || LO().defaultGear(u.primary), u.passives || []) })) };
   };
