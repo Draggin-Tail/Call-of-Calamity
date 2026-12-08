@@ -1352,11 +1352,20 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     sheet(C.NODES[id].name + ' shop', () => {
       const sv = C.nodeServices(ST, id); if (!sv.shop) return h('div', { text: sv.owner === 'outlaws' ? 'Raiders hold this place now. There is no shop, only what they have not yet carried off.' : sv.tier === 'hostile' ? 'The shutters stay down. The keeper knows the name on the notices, and it is yours.' : 'The shop is closed.' });
       const mult = sv.shop.priceMult, out = [h('div', { class: 'row' }, h('span', { class: 'dim grow', text: mult !== 1 ? (mult < 1 ? Math.round(100 - mult * 100) + '% off' : Math.round(mult * 100 - 100) + '% dearer') + (sv.shop.event ? ' (' + sv.shop.event + ')' : '') + (sv.shop.festival ? ' (' + sv.shop.festival + ')' : '') : 'Standard prices' }), h('b', { class: 'gold', text: ST.inventory.gold + ' g' })),
-        h('div', { class: 'sh-sub', style: 'margin-top:8px' }, btn('Buy', () => { shopTab = 'buy'; refreshSheet(); }, shopTab === 'buy' ? 'on' : ''), btn('Sell', () => { shopTab = 'sell'; refreshSheet(); }, shopTab === 'sell' ? 'on' : ''))];
+        h('div', { class: 'sh-sub', style: 'margin-top:8px' }, btn('Buy', () => { shopTab = 'buy'; refreshSheet(); }, shopTab === 'buy' ? 'on' : ''), btn('Sell', () => { shopTab = 'sell'; refreshSheet(); }, shopTab === 'sell' ? 'on' : '')),
+        btn('Outfit a character', () => openOutfit(id), 'full'), h('div', { style: 'height:8px' })];
       if (shopTab === 'buy') sv.shop.stock.forEach(g => { const p = S.priceOf(g, mult); out.push(itemRow(g, btn(p + ' g', () => { const r = C.buy(ST, id, g); if (!r.ok) toast(r.reason, true); else { toast('Bought ' + iname(g)); autosave(); render(); guideCheck(); } }, 'sm pri', ST.inventory.gold < p))); });
       else { const items = Object.entries(ST.inventory.items); if (!items.length) out.push(h('div', { class: 'dim', text: 'Your stash is empty. Only items in the stash can be sold, not gear a unit is wearing.' })); items.forEach(([g, n]) => out.push(itemRow(g, btn('Sell ' + S.sellValue(g) + ' g', () => { const r = C.sell(ST, id, g); if (!r.ok) toast(r.reason, true); else { toast('Sold ' + iname(g)); autosave(); render(); } }, 'sm'), n))); }
       return out;
     });
+  }
+  // Outfit: the Equip screen with the shop's goods in it (design/shop_outfit.md). SV.shop is the place; Back returns to the shop.
+  function openOutfit(id) { closeSheet(); openStatus(ST.roster[0].id, 'equip', 'MainHand'); SV.shop = id; drawStatus(); }
+  function buyAndEquip(u, sl, g) {
+    if (LO.cleanGear(u.primary, Object.assign({}, u.gear, { [sl]: g }), u.passives)[sl] !== g) { toast(u.name + ' cannot use ' + iname(g) + ' with what they hold', true); return; }
+    const b = C.buy(ST, SV.shop, g); if (!b.ok) { toast(b.reason, true); return; }
+    const r = S.equip(ST, u.id, g); toast(!r.ok ? r.reason : u.name + ' wears ' + iname(g) + (r.returned && r.returned.length ? '; ' + r.returned.map(iname).join(', ') + ' went to the stash' : ''), !r.ok);
+    autosave(); SV.pick = null; drawStatus(); guideCheck();
   }
   function itemRow(g, action, count) { const it = D.gear[g]; return h('div', { class: 'card' }, h('div', { class: 'row' }, slotIcon(g), h('div', { class: 'grow' }, h('b', { text: it.name + (count > 1 ? ' ×' + count : '') }), h('div', { class: 'dim', text: SLOT_NAME[it.slot] + (it.weapon ? ' · ' + it.weapon.family + (it.weapon.hands === 2 ? ' (2h)' : '') : it.weight ? ' · ' + it.weight : '') }), h('div', { class: 'dim', text: it.desc })), action)); }
   function trainSheet(id) {
@@ -1661,7 +1670,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function statusHeader(title, u, nav) {
     const i = ST.roster.indexOf(u), n = ST.roster.length, go = d => { const v = ST.roster[(i + d + n) % n]; SV.id = v.id; SV.pick = null; SV.cls = null; drawStatus(); };
     return frame('stv-hdr', h('h1', {}, title, SV.mode === 'classes' ? h('span', { class: 'stv-who' }, h('b', { text: u.name }), h('small', { text: 'Lv ' + u.level })) : null), nav && n > 1 ? h('div', { class: 'stv-nav' }, h('button', { class: 'stv-arr', 'aria-label': 'Previous unit', onclick: () => go(-1), text: '◂' }), h('span', { text: (i + 1) + ' / ' + n }), h('button', { class: 'stv-arr', 'aria-label': 'Next unit', onclick: () => go(1), text: '▸' })) : null,
-      btn('Back', () => { if (SV.mode !== 'status') { SV.mode = 'status'; SV.pick = null; drawStatus(); } else closeStatus(); }, 'sm'));
+      btn('Back', () => { if (SV.shop) { const at = SV.shop; closeStatus(); shopSheet(at); } else if (SV.mode !== 'status') { SV.mode = 'status'; SV.pick = null; drawStatus(); } else closeStatus(); }, 'sm'));
   }
   function bar(k, l, pct, txt) { return h('div', { class: 'stv-bar' }, h('b', { text: l }), h('div', { class: 'stv-bt ' + k }, h('i', { style: 'width:' + Math.max(0, Math.min(100, pct)) + '%' })), h('span', { text: txt })); }
   function idCard(u, s) {
@@ -1714,23 +1723,25 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   // ----- equip -----
   function wearable(u, sl) { return Object.keys(ST.inventory.items).filter(g => D.gear[g] && D.gear[g].slot === sl && LO.canEquip(u.primary, g, u.passives)); }
   function equipView(u) {
-    const sl = SV.slot, cur = u.gear[sl], opts = wearable(u, sl), pick = SV.pick && (SV.pick === cur || opts.includes(SV.pick)) ? SV.pick : null;
+    const sl = SV.slot, cur = u.gear[sl], opts = wearable(u, sl), sv = SV.shop ? C.nodeServices(ST, SV.shop) : null;
+    const sale = sv && sv.shop ? sv.shop.stock.filter(g => D.gear[g] && D.gear[g].slot === sl && g !== cur && !opts.includes(g) && LO.canEquip(u.primary, g, u.passives)) : [], price = g => S.priceOf(g, sv.shop.priceMult);
+    const pick = SV.pick && (SV.pick === cur || opts.includes(SV.pick) || sale.includes(SV.pick)) ? SV.pick : null, buying = sale.includes(pick);
     const sort = (a, b) => (II() ? II().tier(b) - II().tier(a) : 0) || iname(a).localeCompare(iname(b));
-    const list = [].concat(cur ? [cur] : [], opts.filter(g => g !== cur).sort(sort));
+    const list = [].concat(cur ? [cur] : [], opts.filter(g => g !== cur).sort(sort), sale.slice().sort(sort));
     const strip = frame('stv-strip', SLOTS.map(x => h('button', { class: x === sl ? 'on' : '', onclick: () => { SV.slot = x; SV.pick = null; drawStatus(); } }, slotIcon(u.gear[x]), h('small', { text: SLOT_NAME[x] }))));
     const slotList = frame('stv-col stv-eq', colHead('EQUIPMENT'), SLOTS.map(x => { const g = u.gear[x]; const r = h('div', { class: 'stv-row' + (x === sl ? ' sel' : ''), role: 'button', onclick: () => { SV.slot = x; SV.pick = null; drawStatus(); } }, slotIcon(g), h('span', { class: 't' }, h('small', { text: SLOT_NAME[x] }), h('b', { text: g ? iname(g) : '—' }), h('i', { text: g ? itemLine(g) : 'Empty' }))); return g ? lp(r, () => itemDetail(g, u)) : r; }));
-    const items = frame('stv-col stv-list', colHead(SLOT_NAME[sl].toUpperCase(), opts.length + ' in the stash'),
+    const items = frame('stv-col stv-list', colHead(SLOT_NAME[sl].toUpperCase(), SV.shop ? ST.inventory.gold + ' g' : opts.length + ' in the stash'),
       list.length ? list.map(g => lp(h('div', { class: 'stv-row' + (g === pick ? ' sel' : ''), role: 'button', onclick: () => { SV.pick = g === pick ? null : g; drawStatus(); } }, slotIcon(g), h('span', { class: 't' }, h('b', { text: iname(g) }), h('i', { text: itemLine(g) })),
-        g === cur ? h('span', { class: 'stv-e', text: 'E' }) : ST.inventory.items[g] > 1 ? h('span', { class: 'dim', text: '×' + ST.inventory.items[g] }) : null), () => itemDetail(g, u)))
-        : h('div', { class: 'dim', style: 'padding:8px', text: 'Nothing in the stash that ' + cname(u.primary) + ' can use here. Shops and fights bring more.' }));
+        g === cur ? h('span', { class: 'stv-e', text: 'E' }) : sale.includes(g) ? h('span', { class: price(g) > ST.inventory.gold ? 'bad' : 'gold', text: price(g) + ' g' }) : ST.inventory.items[g] > 1 ? h('span', { class: 'dim', text: '×' + ST.inventory.items[g] }) : null), () => itemDetail(g, u)))
+        : h('div', { class: 'dim', style: 'padding:8px', text: SV.shop ? 'Nothing here or in the stash that ' + cname(u.primary) + ' can use in this slot.' : 'Nothing in the stash that ' + cname(u.primary) + ' can use here. Shops and fights bring more.' }));
     const cmp = frame('stv-cmp', compare(u, sl, pick));
     const acts = h('div', { class: 'stv-acts' },
       btn('Remove', () => { const r = S.unequip(ST, u.id, sl); if (!r.ok) toast(r.reason, true); else { toast(iname(r.item) + ' went to the stash'); autosave(); } SV.pick = null; drawStatus(); }, '', !cur),
-      btn('Best gear', () => bestGear(u)),
-      btn('Equip', () => { const r = S.equip(ST, u.id, pick); if (!r.ok) toast(r.reason, true); else { toast('Equipped ' + iname(pick) + (r.returned && r.returned.length ? '; ' + r.returned.map(iname).join(', ') + ' went to the stash' : '')); autosave(); } SV.pick = null; drawStatus(); }, 'pri', !pick || pick === cur));
+      SV.shop ? null : btn('Best gear', () => bestGear(u)),
+      buying ? btn('Buy & equip (' + price(pick) + ' g)', () => buyAndEquip(u, sl, pick), 'pri', ST.inventory.gold < price(pick)) : btn('Equip', () => { const r = S.equip(ST, u.id, pick); if (!r.ok) toast(r.reason, true); else { toast('Equipped ' + iname(pick) + (r.returned && r.returned.length ? '; ' + r.returned.map(iname).join(', ') + ' went to the stash' : '')); autosave(); } SV.pick = null; drawStatus(); }, 'pri', !pick || pick === cur));
     const mini = frame('stv-mini', window.PORT && PORT.url ? h('img', { class: 'stv-port', alt: '', src: PORT.url({ name: u.name, race: u.race, primary: u.primary, sex: u.sex }, 'P') }) : null,
       h('div', {}, h('div', { class: 'stv-nm' }, h('span', { text: u.name }), h('small', { text: 'Lv ' + u.level })), h('div', { class: 'stv-cl', text: cname(u.primary) + ' · can use ' + canUse(u) })));
-    return h('div', { class: 'stv-screen' }, statusHeader('Equip', u, true), h('div', { class: 'stv-a' }, mini, strip, slotList), h('div', { class: 'stv-b' }, items), h('div', { class: 'stv-c' }, cmp, acts));
+    return h('div', { class: 'stv-screen' }, statusHeader(SV.shop ? 'Outfit' : 'Equip', u, true), h('div', { class: 'stv-a' }, mini, strip, slotList), h('div', { class: 'stv-b' }, items), h('div', { class: 'stv-c' }, cmp, acts));
   }
   // ----- learn: skills and passives of the primary class, in the Status style (replaces the old unit sheet's Skills and Passives tabs) -----
   function learnView(u) {
