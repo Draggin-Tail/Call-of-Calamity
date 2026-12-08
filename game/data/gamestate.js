@@ -551,6 +551,18 @@
     return out;
   };
 
+  // ---- training: the leader (who cannot be dispatched) buys JP with gold and a day (design/leader_training.md) ----
+  S.TRAINING = { jp: 100, fights: 2, days: 1 };   // the price is this many fights' gold at the leader's level
+  S.trainCost = st => { const CAMP = window.GAME_CAMPAIGN, L = S.leaderLevel(st), fight = CAMP && CAMP.goldFor ? CAMP.goldFor(L) : 40 + 9 * L; return Math.round(fight * S.TRAINING.fights / 5) * 5; };
+  S.trainJP = st => Math.round(S.TRAINING.jp * jpRateOf(st.roster[0]));
+  // The caller checks the place (any that recruits).
+  S.train = function (st) {
+    const u = st.roster[0], cost = S.trainCost(st), jp = S.trainJP(st);
+    if (st.inventory.gold < cost) return { ok: false, reason: 'Needs ' + cost + ' gold (has ' + st.inventory.gold + ')' };
+    st.inventory.gold -= cost; u.jp[u.primary] = S.jpOf(u, u.primary) + jp; S.advanceDay(st, S.TRAINING.days);
+    return { ok: true, cost, jp, unit: u };
+  };
+
   // ---- dispatch: send a unit out for a few days of the world clock for XP, JP and gold (design/party_slots_and_recruiting.md) ----
   // st.dispatch = { out: [{ unit, kind, start, end, reward: { xp, jp, gold } }] }. The reward is fixed when they leave; it is paid when they are collected.
   S.dispatchState = st => (st.dispatch && Array.isArray(st.dispatch.out)) ? st.dispatch : (st.dispatch = { out: [] });

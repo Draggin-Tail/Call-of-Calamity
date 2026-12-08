@@ -1043,6 +1043,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (sv.open && (sv.shop || n.recruit) && (sv.rival === 'uneasy' || sv.rival === 'opposed') && S.sworn(ST)) out.push(h('div', { class: 'dim', style: 'margin:0 2px 8px', text: 'They know you serve the ' + fname(S.sworn(ST)) + '. ' + (sv.rival === 'opposed' ? 'Their prices are steep for you, and their recruiters will not deal with you.' : 'Their prices are a little steeper for you.') }));
     if (sv.shop) out.push(btn('Shop', () => shopSheet(id), 'full'), h('div', { style: 'height:8px' }));
     if (sv.recruit) out.push(btn('Recruit (' + S.recruitCost(ST) + ' g)', () => recruitSheet(id), 'full'), h('div', { style: 'height:8px' }));
+    if (sv.recruit) out.push(btn('Train ' + ST.roster[0].name + ' (' + S.trainCost(ST) + ' g)', () => trainSheet(id), 'full'), h('div', { style: 'height:8px' }));
     if (C.sanctuaryAt ? C.sanctuaryAt(ST, id) : n.owner === 'hearthwatch') out.push(h('div', { class: 'card' }, h('b', { text: n.refuge ? 'Hearthwatch refuge' : 'Hearthwatch sanctuary' }), h('div', { class: 'dim', text: 'A bed, a fire and no questions. Your wounds are tended and old trails go cold. Takes a day.' }), h('div', { style: 'height:6px' }), btn('Rest here', () => { S.advanceDay(ST, 1); S.sanctuary(ST); S.changeGoodwill(ST, 1, 'rested at a chapel'); toast('You rest. The road feels a little further behind you.'); autosave(); render(); }, 'pri full')));
     return out;
   }
@@ -1358,6 +1359,14 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     });
   }
   function itemRow(g, action, count) { const it = D.gear[g]; return h('div', { class: 'card' }, h('div', { class: 'row' }, slotIcon(g), h('div', { class: 'grow' }, h('b', { text: it.name + (count > 1 ? ' ×' + count : '') }), h('div', { class: 'dim', text: SLOT_NAME[it.slot] + (it.weapon ? ' · ' + it.weapon.family + (it.weapon.hands === 2 ? ' (2h)' : '') : it.weight ? ' · ' + it.weight : '') }), h('div', { class: 'dim', text: it.desc })), action)); }
+  function trainSheet(id) {
+    sheet('Training', () => {
+      const u = ST.roster[0], cost = S.trainCost(ST); if (!C.nodeServices(ST, id).recruit) return [h('div', { class: 'dim', text: 'No one will train you here right now.' })];
+      return [h('div', { text: u.name + ' spends a day drilling and learns as a ' + cname(u.primary) + '.' }),
+        h('div', { class: 'dim', style: 'margin:4px 0 8px', text: '+' + S.trainJP(ST) + ' JP · one day · you have ' + S.jpOf(u, u.primary) + ' JP and ' + ST.inventory.gold + ' g' }),
+        btn('Train (' + cost + ' g)', () => { const r = S.train(ST); if (!r.ok) toast(r.reason, true); else { toast(u.name + ' gains ' + r.jp + ' JP. A day passes.'); autosave(); render(); } }, 'full pri', ST.inventory.gold < cost)];
+    });
+  }
   let recruitSex = 'm';   // the Man / Woman toggle on the recruit sheet (design/gender_art.md); it stays as last set
   function recruitSheet(id) {
     sheet('Recruit', () => {
