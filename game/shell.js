@@ -1814,7 +1814,8 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   const SPR_DIR = /[?&]gai=0/.test(location.search) ? 'sprites/ally/' : 'sprites/gai/ally/';
   // the class as the unit would look in it: the art for the unit's sex (portraits.js)
   const sprite = (c, cls, u) => { const k = u && SPR_DIR !== 'sprites/ally/' && window.PORT && PORT.artKey ? PORT.artKey(c, PORT.fem(u)) : c;
-    return h('i', { class: 'stv-spr ' + (SPR_DIR === 'sprites/ally/' ? '' : 'gai ') + (cls || ''), style: "background-image:url('" + SPR_DIR + k + ".png')" }); };
+    const own = u && SPR_DIR !== 'sprites/ally/' && window.PORT && PORT.raceArt && PORT.raceArt(u.race, k, 'board') !== k; // the race's own sheet
+    return h('i', { class: 'stv-spr ' + (SPR_DIR === 'sprites/ally/' ? '' : 'gai ') + (cls || ''), style: "background-image:url('" + (own ? 'sprites/gai/' + u.race + '/ally/' : SPR_DIR) + k + ".png')" }); };
   function classesView(u) {
     const all = treeClasses(); if (!SV.cls || !D.classes[SV.cls]) SV.cls = u.primary;
     const sel = SV.cls, tiers = [...new Set(all.map(c => D.classes[c].tier))].sort();
