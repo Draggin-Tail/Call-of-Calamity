@@ -371,15 +371,22 @@
   // the art key for a class and a unit: the class id for the first art, <class>_f / <class>_m for the other sex
   const artKey = (job, fem) => { if (!GAI_CLS.includes(job)) return job; const base = BASE_F.includes(job); return fem === base ? job : job + (fem ? '_f' : '_m'); };
   const lookOf = (job, u) => GAI ? artKey(job, isFem(u)) : job;
+  // Race art (design/wood_elves.md): a race with its own class art keeps it in a folder, sprites/gai/<race>/<team>/ and portraits_gai/<race>/,
+  // with the same keys as the human art. RACE_ART lists the classes that have it (both sexes); any other class shows the human art.
+  const ELF_BOARD = ['squire', 'scout', 'acolyte', 'apprentice', 'warrior', 'sentinel', 'bulwark', 'rogue', 'monk', 'berserker', 'archer', 'marksman', 'tracker', 'cleric', 'druid', 'shaman'];
+  const RACE_ART = { wood_elf: { board: ELF_BOARD, bust: ELF_BOARD.concat(['wizard', 'necro', 'enchanter', 'bard']) } };
+  // the art folder-and-key for a unit of this race: '<race>/<key>' where the race has that class (kind 'board' or 'bust'), else the key
+  const raceArt = (race, key, kind) => { const r = GAI && RACE_ART[race]; return r && r[kind].includes(key.replace(/_[fm]$/, '')) ? race + '/' + key : key; };
   const PORT = {
-    ready: true, onready: null, size: 132, fem: isFem, look: lookOf, artKey,
+    ready: true, onready: null, size: 132, fem: isFem, look: lookOf, artKey, raceArt,
     canvas(u, team) {
       const b = (u && u.build) || u || {}, job = lookOf(b.primary || u.job, u);
       team = team || (u && (u.baseTeam || u.team)) || 'P'; if (team !== 'P' && team !== 'E') team = 'P';
-      const ck = [team, b.race || u.race || 'human', job, b.name || u.n || u.name].join('|');
+      const race = b.race || u.race || 'human', art = raceArt(race, job, 'bust'), own = GIMG[art] && !GIMG[art].bad ? art : job;
+      const ck = [team, race, own, b.name || u.n || u.name].join('|');
       if (cache[ck]) return cache[ck];
       { const nk = npcOf(b.name || u.n || u.name); if (nk) { const nv = npcCanvas(nk, team); if (nv) { cache[ck] = nv; return nv; } npcImg(nk); } }
-      if (GAI && GIMG[job]) { const gv = gai(job, team); if (gv) { cache[ck] = gv; return gv; } }
+      if (GAI && GIMG[own]) { const gv = gai(own, team); if (gv) { cache[ck] = gv; return gv; } }
       let cv = MON.includes(job) ? monster(job, team) : make(u, team);
       if (!cv) return null;
       // tighter crop: keep the middle 48x48 of the 64 grid (head, neck and the top of the shoulders), then scale 3x with hard edges so the card can show it at 72px
@@ -393,7 +400,8 @@
     url(u, team) {
       { const b = (u && u.build) || u || {}, job = lookOf(b.primary || (u && u.job), u), nk = npcOf(b.name || (u && (u.n || u.name)));
         if (nk) return 'portraits/npc/' + nk + '.png';
-        if (GAI && job && GIMG[job] && !GIMG[job].bad) return 'portraits_gai/' + job + '.png'; }
+        if (GAI && job) { const art = raceArt(b.race || (u && u.race), job, 'bust'), own = GIMG[art] && !GIMG[art].bad ? art : job;
+          if (GIMG[own] && !GIMG[own].bad) return 'portraits_gai/' + own + '.png'; } }
       const c = PORT.canvas(u, team); if (!c) return ''; if (c.url === undefined) { try { c.url = c.toDataURL(); } catch (e) { c.url = ''; } } return c.url; },
     // the file of a named NPC's bust, or '' (for <img> on story sheets)
     // the id of the named NPC this name belongs to, or null (sprites.js uses it for their own board art)
@@ -405,6 +413,7 @@
   Object.keys(NPC).forEach(npcImg);   // load the NPC busts up front so the first scene or battle already has them
   // monsters and summons have one portrait each (2026-11-29), shown for both teams
   const GAI_MON = MON.concat(['spirit_warder', 'dread_wraith', 'skeleton', 'skeleton_archer', 'bone_golem']);
-  if (GAI) GAI_CLS.flatMap(j => [j, artKey(j, !BASE_F.includes(j))]).concat(GAI_MON)
+  const sexes = j => [j, artKey(j, !BASE_F.includes(j))];
+  if (GAI) GAI_CLS.flatMap(sexes).concat(GAI_MON, Object.keys(RACE_ART).flatMap(r => RACE_ART[r].bust.flatMap(sexes).map(k => r + '/' + k)))
     .forEach(j => { const i = GIMG[j] = new Image(); i.onload = () => { i.ok = true; for (const k in cache) if (k.split('|')[2] === j) delete cache[k]; PORT.onready && PORT.onready(); }; i.onerror = () => { i.bad = true; }; i.src = 'portraits_gai/' + j + '.png'; });
 })();

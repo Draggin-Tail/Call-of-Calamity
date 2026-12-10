@@ -55,6 +55,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tstoryfight_ui a story fight from the "Something needs you" sheet lets you deploy anyone at home, up to the fight's limit | browser | pass |
 | tcostcurve the AP curve lives in the skill coefficients: per AP, 2 and 3 AP damage skills average more than 1 AP; no hidden multiplier; cards match the parts; damage over time ticks as written | node | pass |
 | tguide_fixes Stone Toss needs no ranged weapon; the guided first fight is debt-collectors and the Syndicate's word matches what was fought | node | pass |
+| telf_art wood elf class art: every listed sheet and portrait exists, wood elves use them on the board and in portraits, humans and unfinished classes keep the human art | browser | pass |
 | tbands | node | pass |
 | tbench | node | pass |
 | tfight | node | pass |

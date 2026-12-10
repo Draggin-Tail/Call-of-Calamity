@@ -49,6 +49,9 @@
   // Named characters with their own board art (2026-12-05): one untinted sheet for both teams, sprites/gai/npc/<id>.png, matched on the name
   const GAI_NPC = ['voss', 'harrow', 'osric', 'corisande', 'ilvane', 'thorne', 'crane', 'agathe', 'old_standard', 'hask', 'wil', 'brielle', 'harte', 'teodor', 'marsh', 'vell',
     'rook', 'kit', 'nell', 'tobin', 'aldo', 'aldric', 'corley', 'maren', 'tobb', 'wen', 'dov', 'ysolde'];
+  // a race's own class art where it has it (portraits.js RACE_ART), else the human sheet
+  const boardPath = (race, team, look) => { const art = window.PORT && PORT.raceArt ? PORT.raceArt(race, look, 'board') : look;
+    return art === look ? 'gai/' + team + '/' + look : 'gai/' + race + '/' + team + '/' + look; };
   function img(u) {
     if (!u || !u.job) return null;
     if (GAI && !u.totem && window.PORT && PORT.npcId) {
@@ -58,7 +61,7 @@
     if (GAI && GAI_MON[u.job]) { const q = load('gai/mon/' + u.job); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: GAI_MON[u.job] }; if (!q.bad) return null; }
     const team = u.team === 'P' ? 'ally' : 'enemy', race = (u.build && u.build.race) || u.race || 'human';
     const look = window.PORT && PORT.look ? PORT.look(u.job, u) : u.job; // the art for the unit's sex: <class> or <class>_f / _m (portraits.js)
-    if (GAI && GAI_HAS.includes(look.replace(/_[fm]$/, ''))) { const q = load('gai/' + team + '/' + look); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
+    if (GAI && GAI_HAS.includes(look.replace(/_[fm]$/, ''))) { const q = load(boardPath(race, team, look)); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
     const mi = MONSTER_ORDER.indexOf(u.job);
     if (mi >= 0) {
       const m = load(team + '/monsters');
