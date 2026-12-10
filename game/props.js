@@ -19,7 +19,7 @@ const poly=(g,P,fill,stroke,lw)=>{g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(
 
 function pen(E){
   const {g,R,th,rot}=E,s=E.s,KY=E.KY;
-  const P=([x,y,z])=>{const [a,b]=E.P2(E.wx+x*s,E.wy+y*s,E.d+z*s*R);return[a,b+(E.oy||0)]};
+  const P=([x,y,z])=>{const [a,b]=E.P2(E.wx+x*s,E.wy+y*s,E.d+z*s*R+((E.gx||0)*x+(E.gy||0)*y)*s/* gx, gy: the ground's slope, px per hex unit */);return[a,b+(E.oy||0)]};
   const SV=([x,y,z])=>{const [rx,ry]=rot(x,y,th);return[rx*R*s,(ry*KY-z)*R*s]};
   const view=norm([0,1,KY]);
   // paint a screen polygon with a material, its texture laid by the 2x2 matrix (u, v) from origin o

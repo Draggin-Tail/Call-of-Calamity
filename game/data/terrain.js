@@ -27,7 +27,8 @@ window.GAME_TERRAIN = (function () {
     function corner(x, y, i) {
       const h = ht(x, y); if (!isSlope(x + ',' + y)) return h;
       const N = nb6(x, y), at = [[x, y], N[(i + 5) % 6], N[i]].filter(([a, b]) => inb(a, b) && !noBlend(a + ',' + b));
-      const sl = at.filter(([a, b]) => isSlope(a + ',' + b)).map(([a, b]) => ht(a, b)), fl = at.filter(([a, b]) => !isSlope(a + ',' + b)).map(([a, b]) => ht(a, b));
+      // (a slope more than a level and a quarter away is across a cliff: it is not met)
+      const sl = at.filter(([a, b]) => isSlope(a + ',' + b) && Math.abs(ht(a, b) - h) <= 1.25).map(([a, b]) => ht(a, b)), fl = at.filter(([a, b]) => !isSlope(a + ',' + b)).map(([a, b]) => ht(a, b));
       const avg = sl.reduce((t, v) => t + v, 0) / sl.length;
       const f = fl.filter(v => Math.abs(v - avg) <= .5).sort((p, q) => Math.abs(p - avg) - Math.abs(q - avg))[0];
       return Math.max(h - .5, Math.min(h + .5, f != null ? f : avg));
