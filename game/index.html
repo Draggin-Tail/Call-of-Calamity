@@ -273,6 +273,7 @@ body{display:block}
 <script src="fx_incant.js"></script>
 <script src="fx.js"></script>
 <script src="sprites.js"></script>
+<script src="props.js"></script>
 <script src="portraits.js"></script>
 <script src="item_icons.js"></script>
 <script>
@@ -1914,31 +1915,6 @@ function stepRot(){
 // Tile palettes per map theme (hue, saturation, lightness shift) and little drawn props for the blocking tiles a map lists in `props`.
 const THEMES={steel:{h:205,s:26,l:0},plains:{h:95,s:30,l:4},wheat:{h:48,s:40,l:7},forest:{h:135,s:28,l:0},deepwood:{h:150,s:26,l:-4},meadow:{h:110,s:34,l:6},marsh:{h:80,s:24,l:-2},swamp:{h:165,s:22,l:-5},snow:{h:205,s:20,l:15},highland:{h:100,s:18,l:2},stone:{h:30,s:9,l:3},cave:{h:262,s:10,l:-6},volcanic:{h:8,s:34,l:-5},ash:{h:20,s:5,l:1},ruins:{h:42,s:12,l:3},crypt:{h:272,s:14,l:-6},camp:{h:32,s:28,l:0},glass:{h:150,s:30,l:5},salt:{h:180,s:12,l:12},fen:{h:60,s:26,l:-3},obsidian:{h:250,s:10,l:-4},quarry:{h:40,s:8,l:6}};
 const PROPN={t:'Tree',d:'Dead tree',b:'Boulder',w:'Deep water',l:'Lava',p:'Ruined pillar',c:'Cart and crates',f:'Brazier',g:'Gravestone',h:'Stone wall',r:'Thick reeds',i:'Ice spire',k:'Crystal',v:'Steam vent',x:'Bone pile',n:'Banner pole',e:'Tent',y:'Sulphur pool',j:'Throne',a:'Altar',u:'Vat',o:'Obelisk'};
-function drawProp(g,k,cx,cy,R,sd){
-  const fillP=(pts,f,st)=>{g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=f;g.fill();if(st){g.strokeStyle=st;g.lineWidth=1;g.stroke()}};
-  const circ=(x,y,r,f)=>{g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=f;g.fill()},ln=(a,b,c,d,col,w)=>{g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.strokeStyle=col;g.lineWidth=w;g.stroke()};
-  ell0(g,cx,cy,R*.55,'rgba(0,0,0,.3)');
-  if(k==='t'){ln(cx,cy,cx,cy-R*.7,'#4a3220',R*.2);circ(cx,cy-R*1.0,R*.55,'#2f6a3a');circ(cx-R*.25,cy-R*.75,R*.4,'#3b7d45');circ(cx+R*.28,cy-R*1.2,R*.35,'#255a30')}
-  else if(k==='d'){ln(cx,cy,cx,cy-R*1.05,'#5a4a3a',R*.16);ln(cx,cy-R*.7,cx-R*.45,cy-R*1.1,'#5a4a3a',R*.1);ln(cx,cy-R*.85,cx+R*.45,cy-R*1.25,'#5a4a3a',R*.1)}
-  else if(k==='b'){fillP([[cx-R*.55,cy],[cx-R*.4,cy-R*.6],[cx,cy-R*.85],[cx+R*.45,cy-R*.5],[cx+R*.6,cy]],'#7b8189','#2b2f35');fillP([[cx-R*.4,cy-R*.6],[cx,cy-R*.85],[cx+R*.1,cy-R*.4]],'#98a0a8')}
-  else if(k==='p'){fillP([[cx-R*.3,cy],[cx-R*.3,cy-R*1.0],[cx+R*.3,cy-R*1.0],[cx+R*.3,cy]],'#a8a08c','#3a362c');fillP([[cx-R*.4,cy-R*1.0],[cx+R*.4,cy-R*1.0],[cx+R*.3,cy-R*1.2],[cx-R*.3,cy-R*1.2]],'#c4bca6','#3a362c');ln(cx-R*.3,cy-R*.4,cx+R*.3,cy-R*.55,'#4b463a',1.5)}
-  else if(k==='c'){fillP([[cx-R*.55,cy],[cx-R*.55,cy-R*.55],[cx+R*.2,cy-R*.55],[cx+R*.2,cy]],'#8a5a2c','#3a2410');fillP([[cx-R*.05,cy-R*.1],[cx-R*.05,cy-R*.75],[cx+R*.5,cy-R*.75],[cx+R*.5,cy-R*.1]],'#a06b34','#3a2410');ln(cx-R*.55,cy-R*.3,cx+R*.2,cy-R*.3,'#3a2410',1)}
-  else if(k==='f'){fillP([[cx-R*.4,cy],[cx-R*.3,cy-R*.45],[cx+R*.3,cy-R*.45],[cx+R*.4,cy]],'#5a5650','#26241f');const fl=1+Math.sin(Date.now()/160+sd)*.08;fillP([[cx-R*.25,cy-R*.45],[cx,cy-R*.45*(1+fl)-R*.5],[cx+R*.25,cy-R*.45]],'#ff8a2a');fillP([[cx-R*.12,cy-R*.45],[cx,cy-R*.95],[cx+R*.12,cy-R*.45]],'#ffd15a')}
-  else if(k==='g'){g.beginPath();g.moveTo(cx-R*.28,cy);g.lineTo(cx-R*.28,cy-R*.6);g.arc(cx,cy-R*.6,R*.28,Math.PI,0);g.lineTo(cx+R*.28,cy);g.closePath();g.fillStyle='#8f959b';g.fill();g.strokeStyle='#2a2e33';g.lineWidth=1;g.stroke();ln(cx,cy-R*.75,cx,cy-R*.4,'#40464c',1.5);ln(cx-R*.12,cy-R*.6,cx+R*.12,cy-R*.6,'#40464c',1.5)}
-  else if(k==='h'){fillP([[cx-R*.75,cy-R*.15],[cx-R*.75,cy-R*1.15],[cx+R*.75,cy-R*1.15],[cx+R*.75,cy-R*.15]],'#8a8478','#2c2a24');fillP([[cx-R*.75,cy-R*1.15],[cx-R*.55,cy-R*1.35],[cx+R*.95,cy-R*1.35],[cx+R*.75,cy-R*1.15]],'#a8a28f','#2c2a24');for(let i=0;i<3;i++)ln(cx-R*.75,cy-R*(.4+i*.3),cx+R*.75,cy-R*(.4+i*.3),'#5a564a',1)}
-  else if(k==='r'){for(let i=-2;i<=2;i++){ln(cx+i*R*.2,cy,cx+i*R*.2+(i%2?R*.1:-R*.1),cy-R*(.7+((i+sd)%3)*.12),'#8a9a4a',R*.1)}for(let i=-1;i<=1;i++)circ(cx+i*R*.3,cy-R*.95-((i+sd)%2)*R*.06,R*.07,'#5a3a1c')}
-  else if(k==='i'){fillP([[cx-R*.4,cy],[cx-R*.15,cy-R*1.1],[cx+R*.05,cy]],'#bfe6f5','#4f7b8c');fillP([[cx,cy],[cx+R*.25,cy-R*.8],[cx+R*.5,cy]],'#9fd0e6','#4f7b8c')}
-  else if(k==='k'){fillP([[cx-R*.4,cy],[cx-R*.2,cy-R*.95],[cx,cy]],'#6fe0a0','#1f6b4a');fillP([[cx,cy],[cx+R*.2,cy-R*.7],[cx+R*.45,cy]],'#4cc388','#1f6b4a');fillP([[cx-R*.15,cy],[cx+R*.02,cy-R*.5],[cx+R*.15,cy]],'#a6ffd0')}
-  else if(k==='v'){ell0(g,cx,cy,R*.45,'#1a1410');const a=.35+.15*Math.sin(Date.now()/300+sd);for(let i=0;i<3;i++)circ(cx+Math.sin(i+sd)*R*.15,cy-R*(.4+i*.35),R*(.18+i*.08),`rgba(200,200,190,${a-i*.08})`)}
-  else if(k==='x'){fillP([[cx-R*.5,cy],[cx-R*.3,cy-R*.4],[cx+R*.2,cy-R*.5],[cx+R*.55,cy]],'#d9d3bd','#6b654f');circ(cx-R*.1,cy-R*.55,R*.2,'#ece6d0');ln(cx-R*.45,cy-R*.1,cx+R*.4,cy-R*.35,'#f3eedc',R*.1)}
-  else if(k==='n'){ln(cx,cy,cx,cy-R*1.5,'#5a4a3a',R*.1);fillP([[cx,cy-R*1.5],[cx+R*.7,cy-R*1.35],[cx+R*.5,cy-R*1.1],[cx+R*.7,cy-R*.9],[cx,cy-R*1.05]],'#a02a22','#3a0f0c')}
-  else if(k==='e'){fillP([[cx-R*.65,cy],[cx,cy-R*1.1],[cx+R*.65,cy]],'#c9b98a','#4a3f22');fillP([[cx-R*.15,cy],[cx,cy-R*.5],[cx+R*.15,cy]],'#3a2a14')}
-  else if(k==='j'){fillP([[cx-R*.45,cy],[cx-R*.45,cy-R*1.45],[cx-R*.25,cy-R*1.65],[cx+R*.25,cy-R*1.65],[cx+R*.45,cy-R*1.45],[cx+R*.45,cy]],'#6b5a3a','#241c0e');fillP([[cx-R*.3,cy-R*.55],[cx-R*.3,cy-R*1.35],[cx+R*.3,cy-R*1.35],[cx+R*.3,cy-R*.55]],'#8a1f2a','#3a0c10');fillP([[cx-R*.6,cy],[cx-R*.6,cy-R*.55],[cx+R*.6,cy-R*.55],[cx+R*.6,cy]],'#8b7a52','#241c0e');circ(cx,cy-R*1.5,R*.09,'#e8c34a');circ(cx-R*.45,cy-R*1.45,R*.07,'#e8c34a');circ(cx+R*.45,cy-R*1.45,R*.07,'#e8c34a')}
-  else if(k==='a'){fillP([[cx-R*.6,cy],[cx-R*.5,cy-R*.6],[cx+R*.5,cy-R*.6],[cx+R*.6,cy]],'#9a948a','#2c2a24');fillP([[cx-R*.7,cy-R*.6],[cx-R*.55,cy-R*.78],[cx+R*.7,cy-R*.78],[cx+R*.55,cy-R*.6]],'#c9c2b2','#2c2a24');const gl=.35+.2*Math.sin(Date.now()/400+sd);circ(cx,cy-R*.9,R*.32,`rgba(170,120,255,${gl})`);ln(cx-R*.35,cy-R*.78,cx-R*.35,cy-R*1.05,'#efe6c8',R*.08);ln(cx+R*.35,cy-R*.78,cx+R*.35,cy-R*1.05,'#efe6c8',R*.08);circ(cx-R*.35,cy-R*1.1,R*.06,'#ffcf5a');circ(cx+R*.35,cy-R*1.1,R*.06,'#ffcf5a')}
-  else if(k==='o'){fillP([[cx-R*.4,cy],[cx-R*.25,cy-R*1.9],[cx,cy-R*2.2],[cx+R*.25,cy-R*1.9],[cx+R*.4,cy]],'#1c1824','#05040a');fillP([[cx,cy],[cx,cy-R*2.2],[cx+R*.25,cy-R*1.9],[cx+R*.4,cy]],'#2c2638');const gl=.45+.25*Math.sin(Date.now()/500+sd);for(let i=0;i<3;i++)ln(cx-R*.12,cy-R*(.5+i*.45),cx+R*.12,cy-R*(.62+i*.45),`rgba(200,120,255,${gl})`,R*.07)}
-  else if(k==='u'){fillP([[cx-R*.6,cy-R*.75],[cx-R*.5,cy],[cx+R*.5,cy],[cx+R*.6,cy-R*.75]],'#4a4640','#1c1a16');g.beginPath();g.ellipse(cx,cy-R*.75,R*.6,R*.6*KY*.6+R*.05,0,0,7);g.fillStyle='#5fbf3a';g.fill();g.strokeStyle='#1c1a16';g.lineWidth=1;g.stroke();ln(cx-R*.55,cy-R*.35,cx+R*.55,cy-R*.35,'#2a2722',R*.08);const bb=(Date.now()/350+sd)%3;circ(cx-R*.2+bb*R*.1,cy-R*.8,R*.08,'#9cf06a');circ(cx+R*.18,cy-R*.72-bb*R*.04,R*.06,'#c6ff92')}
-}
-function ell0(g,cx,cy,rx,f){g.beginPath();g.ellipse(cx,cy,rx,rx*KY,0,0,7);g.fillStyle=f;g.fill()}
 // The board's width at zoom 1: as wide as the free area between the HUD panels, but no taller than it (so landscape fits too).
 function boardBase(){
   const bw=$('bw'),bi=$('bwi');if(!bw||!bi)return 460;
@@ -2059,6 +2035,7 @@ function drawBoard(mm,tg,stl,A){
     if(K.crate){g.strokeStyle='rgba(40,24,10,.6)';g.lineWidth=Math.max(1,R*.05);ln2(C[0],C[3]);ln2(C[1],C[4])}
   };
   const HZN=HZ?hzLit(ROUND()):null,HZX=HZ?hzLit(ROUND()+1):null,HZC={spikes:['rgba(150,160,170,.3)','#b4bec7'],quicksand:['rgba(200,160,80,.45)','#d2ad62'],fire:['rgba(255,100,30,.42)','#ff7a28'],jet:['rgba(255,120,40,.45)','#ff8a30'],vent:['rgba(205,228,242,.36)','#d4eaf6']};
+  const ART={g:null,P2,R,th,KY,rot,pat,theme:THEME,s:1,dpr,draft:DRAFT,key:[MAPKEY,th,R,dpr,KY,THEME,Object.values(TEXI).filter(i=>i.ok).length].join()}; // props.js
   const TL=[]; // the drawn tiles in paint order, with their screen box (for redrawing the ones in front of a unit)
   const drawTile=(t,rec,nolab)=>{ // nolab: leave out the tile's glyphs (height, flag, hazard), for the spot under a unit (COMPOSE)
     let gl=0;
@@ -2066,13 +2043,15 @@ function drawBoard(mm,tg,stl,A){
     const {x,y,wx,wy}=t,h=ht(x,y),d=h*LV*R,k=x+','+y,[cx,cy]=P2(wx,wy,d);
     const sl=SLOPE.has(k),PB=pitchOf(k),CZ=[0,1,2,3,4,5].map(i=>sl?TER.corner(x,y,i)*LV*R:PB?roofCorner(x,y,i,PB)*LV*R:d); // a slope's corners meet the tiles around it
     const C=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180;return P2(wx+Math.cos(an),wy+Math.sin(an),CZ[i]).slice(0,2)});
-    const lt=24+h*8+((x+y)%2?2:0),polys=[C];
+    const lt=24+h*8+((x+y)%2?2:0),polys=[C],lips=[];
+    const art=window.PROPART&&Object.assign(ART,{g,wx,wy,d,x,y,s:1,oy:0});
     if(Math.max(...CZ)>0)for(let i=0;i<6;i++){
       const al=-60+60*i+th,facing=Math.sin(al*Math.PI/180);
       if(facing<=.02)continue;
       const a=C[i],b=C[(i+1)%6],W4=[a,b,[b[0],b[1]+CZ[(i+1)%6]],[a[0],a[1]+CZ[i]]];if(CZ[i]<=0&&CZ[(i+1)%6]<=0)continue;
       const fdk=(Math.cos((al-45)*Math.PI/180)+1)/2;if(TXF&&BLDG.has(k)){bldFace(W4,i,x,y,fdk);polys.push(W4)}
-      else if(TXF&&texSide(W4,PROPS[k]==='h'?'wall':TXF[1],wx*R,0,`rgba(0,0,0,${.12+.4*fdk})`)){polys.push(W4)}
+      else if(TXF&&texSide(W4,PROPS[k]==='h'?'wall':TXF[1],wx*R,0,`rgba(0,0,0,${.12+.4*fdk})`)){polys.push(W4);
+        const [na,nb]=NB6(x,y)[i];if(art&&PROPS[k]!=='h'&&!PATH.has(k)&&!PAVE.has(k)&&(!inb(na,nb)||VOID.has(na+','+nb)||ht(na,nb)<h-.5))lips.push([a,b])}
       else if(PROPS[k]==='h'){const sh=46-14*(Math.cos((al-45)*Math.PI/180)+1)/2;poly(W4,`hsl(38 8% ${sh}%)`,'#1c1a16');g.strokeStyle='rgba(20,18,14,.55)';g.lineWidth=1;const n=Math.max(2,Math.round(h*2));for(let m=1;m<n;m++){const f=m/n;g.beginPath();g.moveTo(a[0],a[1]+d*f);g.lineTo(b[0],b[1]+d*f);g.stroke();for(let jx=0;jx<2;jx++){const u=(jx+.5+(m%2?0:.35))/2.2,px=a[0]+(b[0]-a[0])*u,py=a[1]+(b[1]-a[1])*u;g.beginPath();g.moveTo(px,py+d*f);g.lineTo(px,py+d*(f-1/n));g.stroke()}}polys.push(W4)}
       else{poly(W4,`hsl(${TH.h} ${Math.max(5,TH.s-4)}% ${lt+TH.l-6-10*(Math.cos((al-45)*Math.PI/180)+1)/2}%)`,'#0c141b');polys.push(W4)}
     }
@@ -2093,12 +2072,16 @@ function drawBoard(mm,tg,stl,A){
     if(tdone)poly(C,null,'rgba(8,12,16,.45)',.8);else if(!rdone)poly(C,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
     if(sl&&tdone&&!sdone){const dn=TER.downhill(x,y);if(dn){const [vx,vy]=rot(dn[0],dn[1],th),b2=(-.6*vx+.8*vy)*Math.min(1,dn[2]*3);poly(C,b2>0?`rgba(255,240,210,${.22*b2})`:`rgba(0,0,0,${.4*-b2})`)}} // a slope is lit by the way it faces
     if(tdone&&BK&&!PB)bldTop(C,x,y,h,cx,cy);
+    if(art){
+      if(!DRAFT)lips.forEach(([a,b])=>PROPART.fringe(ART,a,b,TXF[0]));
+      if(pk==='h'){PROPART.cap(ART,C,i=>{const [a,b]=NB6(x,y)[i];return!inb(a,b)||PROPS[a+','+b]!=='h'})}
+      else if(!pk&&!sl&&!BK&&!PATH.has(k)&&!PAVE.has(k)&&!ROCKS.includes(k)&&!SCENE&&!DRAFT)PROPART.ground(ART)}
     if(VMODE==='top')NBR.forEach(([a,b],i)=>{if(!inb(a,b))return;const dh=h-ht(a,b);if(dh>0){g.beginPath();g.moveTo(C[i][0],C[i][1]);g.lineTo(C[(i+1)%6][0],C[(i+1)%6][1]);g.strokeStyle=dh>1?'#04070a':'rgba(4,7,10,.75)';g.lineWidth=1.5+dh*1.4;g.stroke()}});
     if(pk==='w'){g.strokeStyle='rgba(160,210,240,.35)';g.lineWidth=1;for(let q=-1;q<=1;q+=2){g.beginPath();g.moveTo(cx-R*.4,cy+q*R*.12);g.quadraticCurveTo(cx,cy+q*R*.12-R*.1,cx+R*.4,cy+q*R*.12);g.stroke()}}
     else if(pk==='l'){g.strokeStyle='rgba(255,220,120,.5)';g.lineWidth=1.2;g.beginPath();g.moveTo(cx-R*.45,cy);g.lineTo(cx-R*.1,cy-R*.08);g.lineTo(cx+R*.1,cy+R*.08);g.lineTo(cx+R*.45,cy);g.stroke()}
     else if(pk==='y'){g.fillStyle='rgba(230,240,120,.45)';for(let q=0;q<3;q++){g.beginPath();g.arc(cx+Math.sin(q*2+x)*R*.35,cy+Math.cos(q*3+y)*R*.12,R*.07+((q+x)%2)*R*.03,0,7);g.fill()}}
     else if(pk==='h'){if(VMODE==='top'){g.strokeStyle='rgba(20,18,14,.5)';g.lineWidth=1;for(let m=-1;m<=1;m++){g.beginPath();g.moveTo(cx-R*.6,cy+m*R*.28);g.lineTo(cx+R*.6,cy+m*R*.28);g.stroke()}}}
-    else if(pk)VMODE==='top'?drawProp(g,pk,cx,cy+R*.32,R*.7,x*7+y):drawProp(g,pk,cx,cy,R,x*7+y);
+    else if(pk&&art)PROPART.draw(VMODE==='top'?Object.assign(ART,{s:.72,oy:R*.32}):ART,pk);
     const u=atR(x,y);
     let col=null;
     if((u&&tg.includes(u))||stl.includes(k))col=['rgba(226,178,76,.5)','#e2b24c'];
