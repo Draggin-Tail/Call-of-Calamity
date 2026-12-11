@@ -77,6 +77,10 @@ const WET=new Set(['marsh','swamp','fen']),GRASSY=new Set(['plains','meadow','fo
 MAT.leaf=['grass','#3f7d45','rgba(20,90,40,.3)',1];MAT.leafdk=['grass_dark','#2a5a34','rgba(10,60,40,.28)',1];
 
 const ART={
+m(K,E,r){K.shadow(.8,.3,.08,.05);for(const x of [-.66,.66])K.box(x,0,0,.5,.08,.27,0,'planks');K.box(0,.06,.24,.34,.7,.19,0,'planks',{top:'planks2'});K.box(0,-.2,.34,.84,.74,.06,0,'planks')},
+s(K,E,r){K.shadow(.35,.22,.08,.04);K.frustum(0,0,0,.08,.3,.22,8,'iron');K.frustum(0,0,.08,1.15,.06,.05,6,'gold');K.box(0,0,1.15,1.22,.4,.05,0,'gold');
+  for(const [x,z] of [[-.36,1.22],[0,1.36],[.36,1.22]]){K.frustum(x,0,1.18,z+.22,.055,.05,6,'bone');K.glow([x,0,z+.34],.3,'255,190,90',.55);K.dot([x,0,z+.31],.055,'#ffd36a')}},
+z(K,E,r){K.shadow(.55,.32,.14,.06);K.box(0,0,0,.22,.4,.4,0,'stone');K.frustum(0,0,.22,2.1,.27,.23,10,'pale');K.frustum(0,0,2.1,2.28,.25,.38,10,'stone');K.box(0,0,2.28,2.45,.4,.4,0,'stone')},
 t(K,E,r){const snow=E.theme==='snow',lf=LEAFY[E.theme]||['leaf','leafdk'],pine=snow||E.theme==='highland'||r()<(E.theme==='deepwood'?.55:.3),big=.9+r()*.22;
   K.shadow(.62,.38,.16,.06);
   if(!snow){K.patch(0,0,.7,'soil',r,.5)}
@@ -201,6 +205,7 @@ function ground(E){
   else if(th==='volcanic'||th==='obsidian'){if(roll<.16)pebbles('dstone',3);else if(roll<.3){crack(th==='obsidian'?'rgba(170,150,220,.35)':'rgba(255,120,40,.65)')}}
   else if(th==='salt'){if(roll<.2)crack('rgba(120,130,130,.45)');else if(roll<.27)pebbles('pale',3)}
   else if(th==='cave'||th==='crypt'){if(roll<.18)crack('rgba(6,6,10,.5)');else if(roll<.3)pebbles('dstone',3);else if(roll<.34){const [x,y]=spot();K.line([x-.1,y,.02],[x+.1,y+.05,.02],'#cfc8ae',.035);K.dot([x+.1,y+.05,.02],.035,'#cfc8ae')}}
+  else if(th==='chapel'){}
   else{if(roll<.17)crack('rgba(10,10,12,.42)');else if(roll<.28)pebbles(th==='ash'?'dstone':'rock',3);else if(roll<.34)tuft(['#8a8a56','#66683c'],.13)}
 }
 // Turf, snow or sand hanging over a ledge: a and b are the screen ends of the face's top edge, tex the tile's top texture.

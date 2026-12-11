@@ -109,6 +109,7 @@
     }
     for (const s of [...def.P, ...def.E]) if (used.has(s + '')) throw new Error(id + ': spawn on a blocked or built tile ' + s);
     M[id] = { name: def.name, theme: def.theme || 'plains', place: def.place, asym: true, heights, rocks, props, slopes, paths, paved, buildings, spawns: { P: def.P, E: def.E } };
+    Object.assign(M[id], def.extra); // interiors: shell, rug, light, stairs
   }
 
   // ======================= Hamlets (14 x 14): a few houses; the defenders hold the yard =======================
@@ -447,6 +448,34 @@
     props: [[11, 8, 'c'], [5, 8, 'b'], [4, 3, 't'], [11, 3, 'r'], [0, 8, 't'], [7, 0, 't']],
     P: rect(1, 11, 8, 1),
     E: [[10, 1], [8, 0], [9, 0], [9, 1], [10, 0], [11, 2], [10, 2], [10, 3]] });
+
+  // an interior: the nave floor (1), a dais across the far end and a gallery down each side (3), stairs up the middle and into each gallery
+  const stairTiles = [].concat(rect(4, 3, 4, 2), rect(0, 9, 2, 2), rect(10, 9, 2, 2));
+  build('showcase_chapel', { name: 'Chapel Nave (showcase)', theme: 'chapel',
+    ground: [
+      '333333333333',
+      '333333333333',
+      '333333333333',
+      '3311CCCC1133',
+      '3311BBBB1133',
+      '331111111133',
+      '331111111133',
+      '331111111133',
+      '331111111133',
+      'CC11111111CC',
+      'BB11111111BB',
+      '111111111111',
+      '111111111111'],
+    props: [[5, 0, 'a'], [3, 0, 's'], [8, 0, 's'], [2, 5, 'z'], [9, 5, 'z'], [2, 8, 'z'], [9, 8, 'z']]
+      .concat([6, 8].flatMap(y => [3, 4, 7, 8].map(x => [x, y, 'm']))),
+    P: rect(2, 12, 8, 1),
+    E: [[6, 2], [2, 1], [3, 1], [8, 1], [9, 1], [4, 2], [5, 2], [7, 2]],
+    extra: {
+      shell: { top: 8, base: 1, windows: [[1, 0], [3, 0], [5, 0], [6, 0], [8, 0], [10, 0], [0, 2], [0, 4], [0, 6], [0, 8], [11, 2], [11, 4], [11, 6], [11, 8]],
+        banners: [[2, 0], [9, 0], [0, 11], [11, 11]] },
+      rug: [].concat(...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(y => (y & 1 ? [[5, y]] : [[5, y], [6, y]]))),
+      light: [[3, 5, '90,130,230'], [3, 7, '224,70,80'], [8, 5, '224,170,60'], [8, 7, '90,130,230'], [4, 1], [6, 1], [5, 1]],
+      stairs: stairTiles.map(([x, y]) => [x, y, 0, -1]) } });
 
   // ---- one copy of every layout per region pool, in that region's colours ----
   const POOL_THEME = { plains: 'plains', riverbank: 'meadow', ruins: 'salt', forest: 'forest', highland: 'highland', snow: 'snow', volcanic: 'ash', marsh: 'fen' };
