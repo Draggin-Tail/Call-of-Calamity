@@ -284,4 +284,142 @@
     props: [[0, 0, 'c'], [13, 0, 'c'], [9, 1, 'b'], [6, 6, 'c'], [0, 7, 'c'], [13, 7, 'c'], [7, 8, 'b']],
     P: row(0, 4, 7).concat(row(1, 4, 7)),
     E: [[8, 7], [5, 7], [6, 7], [7, 7], [4, 8], [5, 8], [6, 8], [8, 8]] });
+  // The six below keep the heights and blocked tiles of the layouts they replace, so movement and the favor jobs on them are unchanged.
+  const at = (kind, h, ...tiles) => line(kind, tiles, h);
+
+  // ---------------- the muster ground: a timber reviewing stand and a half-built palisade of stone across the middle
+  build('muster_field', { name: 'Muster Field', theme: 'plains',
+    ground: [
+      '111111111111',
+      '111111111111',
+      '111111111111',
+      '111111111111',
+      '000:00000:00',
+      '000:00000:00',
+      '000::0000:00',
+      '0000::000:00',
+      '00000::::000',
+      '000000::0000'],
+    buildings: [
+      at('scaffold', 2, [1, 1], [2, 1], [3, 1], [1, 2], [2, 2]), at('steps', 1, [4, 1], [3, 2])],
+    props: [[1, 0, 'n'], [11, 0, 't'], [4, 2, 'n'], [10, 2, 'c'], [4, 3, 'c'], [10, 3, 'c'], [1, 6, 'e'], [4, 6, 'e'], [7, 6, 'e'], [1, 8, 'e'], [8, 8, 'e'], [11, 8, 'f'], [9, 9, 'e']],
+    P: row(8, 3, 6).concat(row(9, 3, 6)),
+    E: row(0, 5, 8).concat(row(1, 5, 8)) });
+
+  { const m = window.GAME_DATA.maps.muster_field; // the palisade stays a true wall (props 'h'), as it was
+    for (const x of [1, 2, 3, 6, 7, 8, 11]) { m.heights[4][x] = 3; m.props[x + ',4'] = 'h'; } }
+
+  // ---------------- the long raised road: stone paving over banked ditches, a causeway over the gully, a ruined waystation to the east
+  const mileRoad = [].concat(row(0, 2, 6), row(1, 2, 6), row(2, 3, 5), row(3, 3, 5), row(4, 3, 5), row(5, 4, 6), row(6, 3, 5), row(7, 3, 5), row(8, 4, 6), row(9, 4, 6), row(10, 3, 5), row(11, 3, 5), row(12, 2, 6), row(13, 2, 6));
+  build('hungry_mile', { name: 'The Hungry Mile', theme: 'ash',
+    ground: [
+      '1B11111B11',
+      '1B11111B11',
+      '1AB111B011',
+      '1AB1111ABB',
+      '1A11111012',
+      '1001111123',
+      '...111..11',
+      '...111..11',
+      'B1A1111B23',
+      '2101111B12',
+      '101111B01B',
+      '101111BA11',
+      '1111111B11',
+      '1B11111B11'],
+    buildings: [line('paving', mileRoad, 1), at('paving', 2, [8, 6], [8, 7]), at('paving', 3, [9, 6], [9, 7])],
+    props: [[0, 0, 'd'], [9, 0, 'd'], [7, 2, 'd'], [0, 3, 'd'], [4, 4, 'c'], [1, 5, 'd'], [8, 6, 'p'], [4, 7, 'c'], [1, 8, 'd'], [0, 10, 'd'], [7, 10, 'd'], [4, 11, 'c'], [9, 12, 'd'], [0, 13, 'd']],
+    P: row(12, 3, 6).concat(row(13, 3, 6)),
+    E: row(0, 3, 6).concat(row(1, 3, 6)) });
+
+  // ---------------- the watch islet: a plank bridge from each bank, a frozen shallow to the west, a little tower climbed by ledge steps
+  build('river_watch', { name: 'River Watch Standoff', theme: 'snow',
+    ground: [
+      '111111111111',
+      '111111111111',
+      '111111111111',
+      'wwAwwwwwwwww',
+      'wwwA2222wwww',
+      'wwwAB222wwww',
+      'wwww2222wwww',
+      'wwwwwwwwwwww',
+      '111111111111',
+      '111111111111',
+      '111111111111',
+      '111111111111'],
+    buildings: [
+      at('bridge', 1.5, [5, 3], [6, 7]),
+      at('steps', 1, [7, 4]), at('steps', 2, [7, 5]), at('tower', 3, [6, 5])],
+    props: [[0, 0, 't'], [1, 0, 't'], [10, 0, 't'], [2, 1, 'b'], [10, 1, 'b'], [0, 2, 't'], [6, 2, 'd'], [0, 8, 't'], [3, 8, 'b'], [10, 8, 't'], [7, 9, 'b'], [0, 11, 't'], [2, 11, 't'], [10, 11, 't'], [11, 11, 't']],
+    P: [[4, 4], [5, 4], [6, 4], [5, 5], [4, 6], [5, 6], [6, 6], [7, 6]],
+    E: row(0, 4, 7).concat(row(10, 4, 7)) });
+
+  // ---------------- the forge: a stone stack with the anvil on top, a winding stair on the west and ledges on the east, over lava
+  const forgeStair = [[2, 2], [3, 2], [2, 3], [3, 3], [4, 3], [3, 4], [3, 5]];
+  build('forge_trial', { name: 'Forge Trial', theme: 'volcanic',
+    ground: [
+      '334444444433',
+      '344444444443',
+      '23DE11114432',
+      '22CFG1154322',
+      '122B11143200',
+      '011A33332100',
+      'lll=lllll=ll',
+      'lll=lllll=ll',
+      '000000000000',
+      '000000000000',
+      '000000000000',
+      '000000000000'],
+    buildings: [
+      at('paving', 4, [4, 2], [7, 2]), at('paving', 6, [5, 2], [6, 2]), at('paving', 6, [5, 3], [6, 3]),
+      at('paving', 4, [4, 4], [5, 4], [6, 4])],
+    props: [[2, 0, 'f'], [9, 0, 'f'], [4, 2, 'f'], [8, 2, 'f'], [1, 8, 'v'], [8, 8, 'b'], [6, 9, 'v']],
+    P: row(10, 4, 7).concat(row(11, 4, 7)),
+    E: row(0, 4, 7).concat(row(1, 4, 7)),
+    extra: { zones: { centre: [[5, 2], [6, 2], [5, 3], [6, 3]] }, stairs: forgeStair.map(([x, y]) => [x, y, 0, -1]) } });
+
+  // ---------------- the obelisk on its plinth: a processional stair in the south, half-block terraces on both flanks
+  const obeliskStair = [[5, 4], [6, 4], [4, 5], [5, 5], [4, 6], [5, 6], [6, 6], [7, 6], [4, 7], [5, 7], [6, 7], [7, 7]].filter(([x, y]) => y !== 6 || x < 6);
+  build('ashen_obelisk', { name: 'Ashen Obelisk', theme: 'obsidian',
+    ground: [
+      '111222222221',
+      '112222222221',
+      '112222222221',
+      '122222222221',
+      '12222DD22221',
+      'l1122CC2221l',
+      'll111BB111ll',
+      'lll0AAAA00ll',
+      '0ll000000000',
+      '00ll00000000',
+      '00000000l000',
+      '000000000ll0'],
+    buildings: [
+      at('paving', .5, [3, 1], [10, 1], [3, 2], [10, 2], [3, 3], [10, 3]),
+      at('paving', 2, [4, 1], [5, 1], [6, 1], [7, 1], [8, 1], [9, 1], [4, 2], [5, 2], [6, 2], [7, 2], [8, 2], [9, 2], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3], [9, 3], [4, 4], [7, 4], [8, 4], [9, 4])],
+    props: [[0, 0, 'k'], [6, 2, 'o'], [6, 3, 'f'], [4, 6, 'k'], [6, 8, 'k'], [9, 9, 'k'], [0, 11, 'k']],
+    P: row(10, 3, 6).concat(row(11, 3, 6)),
+    E: [[5, 1], [4, 1], [6, 1], [7, 1], [8, 1], [4, 2], [9, 2], [8, 3]],
+    extra: { stairs: obeliskStair.map(([x, y]) => [x, y, 0, -1]) } });
+
+  // ---------------- the rotten causeway: one stone road whole, one broken down to the mud, a stilt hut and plank walk between
+  build('road_marsh_a', { name: 'Rotten Causeway', theme: 'swamp',
+    ground: [
+      '111111111111',
+      '111111111111',
+      '0##wwwwww##0',
+      'w#wwwwwww#ww',
+      'w##wwwwwww0w',
+      'w#w110www0ww',
+      'w#ww11wwww0w',
+      'w#wwwwwww#ww',
+      '0##wwwwww##0',
+      '111111111111'],
+    buildings: [
+      at('scaffold', 1, [3, 5]), at('scaffold', 2, [4, 5]), at('scaffold', 1, [4, 6], [5, 6]),
+      at('bridge', 1, [2, 6], [3, 6])],
+    props: [[0, 0, 'd'], [10, 0, 'r'], [9, 1, 'r'], [5, 5, 'e'], [11, 9, 'd']],
+    P: row(9, 2, 9),
+    E: row(0, 3, 6).concat(row(1, 3, 6)),
+    extra: { pool: 'marsh' } });
 })();
