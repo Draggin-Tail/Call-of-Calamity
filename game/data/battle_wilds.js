@@ -355,4 +355,87 @@
       buildings: [line('bridge', [[7, 3], [8, 3]], 1), line('barge', [[7, 6], [8, 6], [7, 7], [8, 7]], 1)],
       props: [[0, 0, 't'], [1, 2, 't'], [0, 4, 't'], [2, 5, 't'], [0, 8, 't'], [6, 0, 'r'], [6, 5, 'r'], [6, 9, 'r'], [2, 0, 'H'], [6, 7, 'c'], [6, 2, 'L'], [1, 7, 'b']],
       P, E, extra: { pool: 'riverbank', paths: rows(5, 5, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9) } }); }
+
+  // ================ batch 9: the road maps. Each has a road a cart can drive end to end; nothing stands in it.
+  // an unbroken track through the waypoints, a neighbouring tile at a time
+  const trail = pts => { const out = [pts[0]]; for (let i = 1; i < pts.length; i++) { let [x, y] = out[out.length - 1]; const [tx, ty] = pts[i];
+    while (x !== tx || y !== ty) { [x, y] = (y & 1 ? [[x, y - 1], [x + 1, y - 1], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x - 1, y]] : [[x - 1, y - 1], [x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y + 1], [x - 1, y]])
+      .filter(([a, b]) => a >= 0 && b >= 0).reduce((best, n) => spot(...n, tx, ty) < spot(...best, tx, ty) ? n : best, [99, 99]); out.push([x, y]); } } return out; };
+
+  // ---------------- Forest Road: a sunken lane through old trees, a plank bridge over the stream at the bottom of the dip
+  { const P = rows(3, 6, 8, 9), E = rows(3, 6, 0, 1), road = rows(4, 5, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9), stream = [[0, 5], [1, 5], [2, 5], [3, 5], [4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [9, 5]];
+    build('road_forest_a', { name: 'Forest Road', theme: 'forest',
+      ground: shape(10, 10, (x, y) => has(stream, x, y) ? 'w' : 1 + clamp((Math.abs(x + (y & 1) / 2 - 4.7) - 1.4) * .6, 0, 1.5), [[road, 1]]),
+      buildings: [line('bridge', [[4, 5], [5, 5]], 1)],
+      props: [[0, 0, 'T'], [9, 0, 't'], [1, 2, 't'], [8, 2, 'T'], [0, 4, 't'], [9, 4, 't'], [1, 7, 'T'], [8, 7, 't'], [0, 9, 't'], [9, 9, 'T'], [2, 8, 'R'], [7, 3, 'M'], [2, 3, 'b'], [7, 6, 'b'], [3, 4, 'L']],
+      P, E, extra: { pool: 'forest', paths: road } }); }
+
+  // ---------------- Woodland Clearing: a ring of old stones in a round glade, the cart track skirting it
+  { const P = rows(0, 3, 8, 9), E = rows(6, 9, 0, 1);
+    build('road_forest_b', { name: 'Woodland Clearing', theme: 'forest',
+      ground: shape(10, 10, (x, y) => 1 + clamp((spot(x, y, 4, 5) - 2.8) * .5, 0, 1), [[P, 1], [E, 1]]),
+      buildings: [],
+      props: [[2, 5, 'S'], [6, 5, 'S'], [3, 3, 'S'], [5, 3, 'S'], [3, 7, 'S'], [5, 7, 'S'], [0, 0, 'T'], [2, 1, 't'], [4, 0, 'T'], [0, 3, 't'], [1, 5, 'T'], [9, 5, 't'], [9, 9, 'T'], [7, 8, 'T'], [9, 3, 'R'], [2, 4, 'M'], [3, 6, 'M'], [0, 6, 'd']],
+      P, E, extra: { pool: 'forest', paths: trail([[1, 9], [4, 9], [6, 8], [7, 6], [7, 1], [8, 0]]) } }); }
+
+  // ---------------- Mountain Pass: the road climbing to a saddle between two crag-crowned shoulders
+  { const P = rows(2, 9, 11, 11), E = rows(3, 6, 0, 1), way = [[5, 11], [4, 8], [5, 5], [6, 3], [5, 0]];
+    const road = [[5, 11], [5, 10], [4, 9], [5, 8], [4, 7], [5, 6], [5, 5], [5, 4], [5, 3], [5, 2], [5, 1], [5, 0]];
+    build('road_highland_a', { name: 'Mountain Pass', theme: 'stone',
+      ground: shape(12, 12, (x, y) => 1 + clamp(2.4 - Math.abs(y - 5) * .5, 0, 2) + clamp((lineD(x, y, way) - 2) * .8, 0, 3), [[P, 1], [E, 1]]),
+      buildings: [],
+      props: [[0, 5, 'A'], [1, 3, 'A'], [0, 8, 'A'], [11, 5, 'A'], [10, 7, 'A'], [10, 2, 'A'], [2, 6, 'b'], [9, 4, 'b'], [3, 4, 'C'], [8, 6, 'C'], [3, 8, 'n'], [8, 3, 'n'], [0, 0, 't'], [11, 11, 't'], [1, 10, 'b'], [11, 0, 't']],
+      P, E, extra: { pool: 'highland', tall: true, paths: road } }); }
+
+  // ---------------- Switchback: the road to the hold, doubling back up three stone shelves
+  { const P = rows(4, 7, 10, 11), E = rows(3, 6, 0, 1);
+    build('road_highland_b', { name: 'Switchback', theme: 'stone',
+      ground: ['4444444444', '4444444444', '4444444444', '3333333DD3', '3333333333', 'CC22222222', '2222222222', '11111111BB', '1111111111', '1111111111', '1111111111', '1111111111'],
+      buildings: [],
+      props: [[0, 0, 'A'], [9, 0, 'A'], [0, 3, 'b'], [4, 5, 'C'], [9, 5, 't'], [3, 7, 'b'], [0, 7, 't'], [0, 8, 'b'], [9, 9, 'N'], [1, 2, 'n'], [8, 1, 'n'], [9, 3, 't']],
+      P, E, extra: { pool: 'highland', paths: trail([[9, 11], [8, 9], [8, 8], [8, 7], [8, 6], [2, 6], [1, 5], [1, 4], [7, 4], [7, 3], [7, 2], [6, 0]]) } }); }
+
+  // ---------------- Snowfield: a crevasse across the open snow, the road carried over it on planks
+  { const P = rows(4, 7, 8, 9), E = rows(4, 7, 0, 1), crack = rows(0, 9, 4, 5), road = rows(5, 6, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9);
+    build('road_snow_a', { name: 'Snowfield', theme: 'snow',
+      ground: shape(12, 10, (x, y) => has(crack, x, y) ? '.' : 1 + Math.max(0, 1.8 - spot(x, y, 1, 1) * .6, 1.8 - spot(x, y, 10, 7) * .6, 1.2 - spot(x, y, 10, 1) * .5), [[P, 1], [E, 1], [road.filter(([x, y]) => y < 4 || y > 5), 1]]),
+      buildings: [line('bridge', [[5, 4], [6, 4], [5, 5], [6, 5]], 1)],
+      props: [[3, 7, 'D'], [2, 8, 'c'], [0, 0, 't'], [3, 1, 't'], [9, 0, 't'], [11, 2, 'i'], [0, 3, 'i'], [8, 6, 'b'], [1, 6, 't'], [11, 9, 't'], [8, 2, 'C'], [4, 3, 'n'], [7, 6, 'n'], [0, 9, 'b']],
+      P, E, extra: { pool: 'snow', paths: road.filter(([x, y]) => y < 4 || y > 5) } }); }
+
+  // ---------------- Frozen Ford: the road crosses a river gone to ice, black water either side of the crossing
+  { const P = rows(4, 7, 8, 9), E = rows(3, 6, 0, 1);
+    const water = [[0, 4], [1, 4], [3, 4], [4, 4], [0, 5], [2, 5], [3, 5], [10, 4], [11, 4], [11, 5], [4, 5]];
+    const river = rows(0, 11, 4, 5), ice = river.filter(([x, y]) => !has(water, x, y)), road = [[5, 9], [5, 8], [4, 7], [5, 6], [5, 5], [6, 4], [5, 3], [6, 2], [5, 1], [5, 0]];
+    build('road_snow_b', { name: 'Frozen Ford', theme: 'snow',
+      ground: grid(12, 10, (x, y) => has(water, x, y) ? 'w' : has(river, x, y) ? 0 : y < 4 ? [2, 2, 1.5, 1][y] : 1),
+      buildings: [line('ice', ice, .5)],
+      props: [[0, 0, 't'], [1, 1, 't'], [10, 0, 't'], [11, 2, 't'], [2, 2, 'A'], [9, 2, 'C'], [0, 9, 't'], [11, 9, 't'], [2, 8, 'b'], [10, 7, 'b'], [4, 3, 'n'], [7, 3, 'n'], [3, 9, 'i']],
+      P, E, extra: { pool: 'snow', paths: road.filter(([x, y]) => y < 4 || y > 5) } }); }
+
+  // ---------------- Ash Road: the road along an ash bank above the lava, a stone span over the burning rill
+  { const P = rows(0, 1, 3, 4, 5, 6), E = rows(10, 11, 3, 4, 5, 6), rill = [[6, 2], [5, 3], [6, 4], [5, 5], [6, 6], [5, 7], [6, 8]], road = [[0, 4], [1, 4], [2, 4], [3, 4], [4, 4], [5, 4], [6, 4], [7, 4], [8, 4], [9, 4], [10, 4], [11, 4]];
+    build('road_volcanic_a', { name: 'Ash Road', theme: 'ash',
+      ground: shape(12, 10, (x, y) => y >= 8 || has(rill, x, y) && x === 6 && y === 4 ? 'l' : has(rill, x, y) ? 'l' : 1 + Math.max(0, (3 - y) * .7) - (y >= 7 ? .5 : 0), [[P, 1], [E, 1], [road.filter(t => t[0] !== 6), 1]]),
+      buildings: [line('bridge', [[6, 4]], 1)],
+      props: [[2, 1, 'o'], [0, 0, 'b'], [4, 0, 'd'], [8, 1, 'd'], [11, 0, 'b'], [3, 6, 'd'], [8, 6, 'v'], [1, 7, 'b'], [10, 7, 'd'], [9, 2, 'N'], [4, 2, 'f'], [7, 2, 'f'], [2, 3, 'x']],
+      P, E, extra: { pool: 'volcanic', paths: road.filter(t => t[0] !== 6), light: [[6, 6, '255,110,40']] } }); }
+
+  // ---------------- Cinder Flats: black flats ringed by smoking cinder cones, a bad place to be caught
+  { const P = rows(0, 2, 7, 8, 9), E = rows(8, 11, 0, 1), flat = rows(3, 10, 3, 6), cones = [[2, 2], [10, 8]];
+    build('road_volcanic_b', { name: 'Cinder Flats', theme: 'volcanic',
+      ground: shape(12, 10, (x, y) => 1 + Math.max(0, ...cones.map(c => 3 - spot(x, y, ...c) * .7), 1.4 - spot(x, y, 6, 9) * .6), [[P, 1], [E, 1], [flat, 1]]),
+      buildings: [],
+      props: [[2, 2, 'v'], [10, 8, 'v'], [4, 1, 'v'], [0, 4, 'v'], [11, 6, 'v'], [7, 8, 'v'], [4, 8, 'c'], [8, 2, 'n'], [3, 3, 'x'], [10, 5, 'J'], [0, 0, 'b'], [11, 3, 'b'], [5, 9, 'b'], [1, 5, 'd']],
+      P, E, extra: { pool: 'volcanic', paths: trail([[1, 9], [3, 7], [5, 4], [7, 1], [9, 0]]) } }); }
+
+  // ---------------- Reedbank: a slavers' landing on the river: pens, tents and a jetty behind the reeds
+  { const P = rows(6, 9, 8, 9), E = rows(0, 3, 0, 1), water = [[7, 3], [8, 0], [9, 0], [7, 1], [8, 1], [9, 1], [7, 2], [8, 2], [9, 2], [8, 3], [9, 3], [8, 4], [9, 4], [9, 5], [9, 6]];
+    const road = [[8, 9], [7, 8], [7, 7], [6, 6], [6, 5], [5, 4], [4, 3], [3, 2], [2, 1], [2, 0]];
+    const track = trail(road);
+    build('road_marsh_b', { name: 'Reedbank', theme: 'fen',
+      ground: shape(10, 10, (x, y) => has(water, x, y) ? 'w' : x <= 2 && y >= 3 ? 1 + clamp((3 - x) * .5, 0, 1) : 1, [[P, 1], [E, 1]]),
+      buildings: [line('bridge', [[7, 3], [8, 3]], 1)],
+      props: [[3, 6, 'e'], [3, 8, 'e'], [4, 7, 'f'], [8, 6, 'c'], [0, 6, 'H'], [6, 1, 'r'], [7, 4, 'r'], [8, 5, 'r'], [5, 1, 'r'], [0, 2, 'd'], [0, 9, 't'], [2, 9, 'r'], [4, 5, 'x'], [5, 8, 'n'], [3, 4, 'r']],
+      P, E, extra: { pool: 'marsh', paths: track } }); }
 })();
