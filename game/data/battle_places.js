@@ -422,4 +422,22 @@
     P: row(9, 2, 9),
     E: row(0, 3, 6).concat(row(1, 3, 6)),
     extra: { pool: 'marsh' } });
+  // ---------------- restyled in place: stonework and paving drawn over the layout as it is. Heights, slopes and blocked tiles are not
+  // touched, so these change nothing in play.
+  // dress(id, {kind: (h, x, y) => bool}, paved(h, x, y)): the flat, open tiles each test picks
+  function dress(id, kinds, paved) {
+    const m = window.GAME_DATA.maps[id], skip = new Set((m.rocks || []).map(String).concat((m.slopes || []).map(([x, y]) => x + ',' + y)));
+    const pick = test => { const out = []; m.heights.forEach((r, y) => r.forEach((h, x) => { const k = x + ',' + y; if (!skip.has(k) && m.props[k] !== 'h' && test(h, x, y)) { skip.add(k); out.push([x, y]); } })); return out; };
+    m.buildings = (m.buildings || []).concat(Object.entries(kinds).map(([kind, test]) => ({ kind, tiles: pick(test) })).filter(b => b.tiles.length));
+    if (paved) { const R = new Set((m.rocks || []).map(String)); m.paved = []; // paving follows slopes too
+      m.heights.forEach((r, y) => r.forEach((h, x) => { if (!R.has(x + ',' + y) && paved(h, x, y)) m.paved.push([x, y]); })); }
+  }
+  const among = list => { const S = new Set(list.map(String)); return (h, x, y) => S.has(x + ',' + y); };
+
+  dress('king_spire', { paving: h => h >= 1 });                                       // the spire as a stepped stone tower
+  dress('ash_stair', { basalt: h => h >= 2 });                                        // the hillside of broken basalt columns
+  dress('golden_reach', { field: h => h >= 2 });                                      // wheat terraces behind stone retaining walls
+  dress('ashfall_reach', { paving: among([[3, 2], [5, 2], [6, 2], [3, 3], [4, 3], [5, 3], [8, 6], [7, 7], [8, 7], [6, 8], [7, 8], [8, 8]]) }); // the buried houses' floors
+  dress('pyre_field', { paving: h => h >= 3, scaffold: h => h === 2 });               // timber pyre platforms round a stone mound
+  dress('road_plains_a', { paving: h => h >= 3 }, (h, x, y) => x === 5 || x === 6 || y === 4 || y === 5); // two cobbled roads and the wayshrine mound
 })();
