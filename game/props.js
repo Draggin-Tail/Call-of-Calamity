@@ -77,6 +77,40 @@ const WET=new Set(['marsh','swamp','fen']),GRASSY=new Set(['plains','meadow','fo
 MAT.leaf=['grass','#3f7d45','rgba(20,90,40,.3)',1];MAT.leafdk=['grass_dark','#2a5a34','rgba(10,60,40,.28)',1];
 
 const ART={
+E(K,E,r){const x0=E.jl?-.87:-.72,x1=E.jr?.87:.72,t=E.theme,cx=(x0+x1)/2,hw=(x1-x0)/2; // a table; neighbours in the row join into one long board
+  K.shadow(.8,.3,.05,.04);for(const [x,on] of [[x0+.1,!E.jl],[x1-.1,!E.jr]])if(on)for(const y of [-.26,.26])K.limb([x,y,0],[x,y,.55],.12,.12,'logs');
+  K.box(cx,0,.55,.66,hw,.38,0,'planks',{top:'planks2',line:0});
+  const quad=(a,b,c,d,col,st)=>K.flat([[a,c,.665],[b,c,.665],[b,d,.665],[a,d,.665]],col,st,.02);
+  const candle=(x,y)=>{K.frustum(x,y,.66,.72,.1,.07,7,'gold');K.line([x,y,.72],[x,y,.98],'#f1e9cf',.07);K.glow([x,y,1.08],.42,'255,185,90',.6);K.dot([x,y,1.07],.055,'#ffd36a')};
+  const plate=(x,y)=>{K.flat(K.ring(x,y,.67,.13,10),'#cfc8b4','#6d6656',.02);K.flat(K.ring(x,y,.675,.07,8),'#8a5a2c')};
+  if(t==='hall'||t==='greenroom'){quad(x0,x1,-.13,.13,t==='hall'?'#8e1f28':'#1d5a3c');for(const y of [-.13,.13])K.line([x0,y,.67],[x1,y,.67],'#e0b04a',.035);
+    for(const x of [-.45,.35]){plate(x,-.25);plate(x,.25)}for(const [x,y] of [[-.1,-.2],[.62,.18]]){K.frustum(x,y,.66,.84,.03,.07,7,'gold')}candle(0,0);K.rock(.5,-.05,.66,.09,.1,'sack',r)}
+  else if(t==='library'||t==='circle'||t==='counting'){for(let i=0;i<3;i++){const x=x0+.2+r()*(hw*2-.4),y=(r()-.5)*.4;quad(x-.16,x+.16,y-.12,y+.12,'#e6dcc0','#8a7c58');for(const d of [-.05,.02])K.line([x-.1,y+d,.67],[x+.1,y+d,.67],'rgba(60,44,20,.55)',.015)}
+    K.box(x0+.24,-.16,.66,.76,.14,.1,.3,'red');K.box(x0+.24,-.16,.76,.84,.12,.09,-.2,'planks');candle(x1-.22,-.14)}
+  else if(t==='undercroft'){quad(-.46,.42,-.27,.27,'#c9b48a','#5a4624');K.line([-.3,-.1,.675],[.1,.06,.675],'#7a2418',.025);K.line([.1,.06,.675],[.28,-.12,.675],'#7a2418',.025);K.dot([.28,-.12,.68],.05,'#7a2418');K.line([-.2,.2,.68],[.12,.18,.68],'#9aa0aa',.05);candle(.55,-.16)}
+  else if(t==='chapel'){if(!E.jl){K.frustum(x0+.4,0,.66,.98,.2,.27,10,'iron',{top:'soil'});K.glow([x0+.4,0,1.15],.4,'235,235,225',.3)}else{for(const x of [-.5,-.1,.3])plate(x,(r()-.5)*.3);candle(.62,-.1)}K.rock(.2,.2,.66,.1,.09,'sack',r)}
+  else{plate(-.3,.12);plate(.3,-.12);K.rock(0,.08,.66,.12,.12,'sack',r);K.frustum(.45,.18,.66,.94,.1,.06,8,'sack');candle(-.45,-.14)}},
+O(K,E,r){K.shadow(.55,.3,.08,.04);K.box(0,0,0,.1,.32,.28,0,'planks');K.limb([0,0,.1],[0,0,.86],.16,.14,'logs'); // a lectern with an open book
+  const A=[[-.42,-.2,1.14],[.42,-.2,1.14],[.42,.24,.88],[-.42,.24,.88]];K.flat(A,'#5a3a1c','#241407',.04);
+  for(const [a,b] of [[-.36,-.01],[.01,.36]])K.flat([[a,-.17,1.15],[b,-.17,1.15],[b,.19,.93],[a,.19,.93]],'#efe6cc','#9a8a62',.02);
+  for(let i=1;i<5;i++){const y=-.17+i*.072,z=1.155-i*.044;for(const [a,b] of [[-.31,-.06],[.06,.31]])K.line([a,y,z],[b,y,z],'rgba(60,44,20,.6)',.014)}
+  K.line([.46,-.18,.9],[.46,-.18,1.32],'#f1e9cf',.07);K.glow([.46,-.18,1.42],.4,'255,185,90',.55);K.dot([.46,-.18,1.4],.05,'#ffd36a')},
+P(K,E,r){K.shadow(.45,.3,.07,.04);for(const [x,y] of [[-.27,-.24],[.27,-.24],[-.27,.24],[.27,.24]])K.limb([x,y,0],[x,y,.45],.09,.09,'logs'); // a high-backed chair
+  K.box(0,0,.45,.55,.33,.3,0,'planks',{top:'planks2'});K.box(0,.02,.55,.62,.28,.25,0,'red');K.box(0,-.27,.55,1.42,.31,.05,0,'planks');K.box(0,-.22,.78,1.24,.2,.02,0,'red');for(const x of [-.28,.28])K.dot([x,-.27,1.5],.075,'#d8ac3c')},
+V(K,E,r){K.shadow(.85,.34,.1,.06);const barrel=(cx,cy,z,k)=>{K.frustum(cx,cy,z,z+.36*k,.25*k,.33*k,11,'logs',{top:'planks2'});K.frustum(cx,cy,z+.36*k,z+.72*k,.33*k,.25*k,11,'logs',{top:'planks2'});for(const [dz,rr] of [[.12,.295],[.58,.295]])K.frustum(cx,cy,z+dz*k,z+(dz+.06)*k,rr*k,(rr+.004)*k,11,'iron',{open:1})}; // casks, one stacked
+  barrel(-.34,-.18,0,1);barrel(.34,-.2,0,1);barrel(0,-.2,.72,.85);barrel(.1,.36,0,.72)},
+$(K,E,r){K=pen(Object.assign({},E,{s:E.s*1.05}));const y=-.3;K.shadow(1,.35,.05,.05); // the tithe door: an iron door in a stone arch, a lit slot where the books go in
+  K.box(0,y+.12,0,.12,1,.46,0,'dstone');for(const x of [-.78,.78]){K.box(x,y,0,.2,.28,.34,0,'stone');K.box(x,y,.2,1.95,.2,.24,0,'ashlar')}
+  K.box(0,y-.08,.12,1.95,.6,.08,0,'iron');for(const z of [.45,1.45])K.line([-.56,y+.02,z],[.56,y+.02,z],'#15131a',.09);K.line([0,y+.02,.14],[0,y+.02,1.93],'#0c0a10',.04);
+  for(const x of [-.44,-.2,.2,.44])for(const z of [.45,1.45])K.dot([x,y+.03,z],.035,'#8d8a96');
+  K.glow([0,y+.05,.98],.75,'90,235,200',.5);K.line([-.3,y+.05,.98],[.3,y+.05,.98],'#08090c',.17);K.line([-.25,y+.07,.98],[.25,y+.07,.98],'#b8ffe8',.055);
+  K.box(0,y,1.95,2.24,.98,.28,0,'pale');K.box(0,y,2.24,2.46,.56,.22,0,'stone');K.dot([0,y+.24,2.34],.09,'#5fd3b0')},
+'&'(K,E,r){K.shadow(.95,.35,.05,.05);const y=-.34; // a hearth: stone jambs, a deep fire, a mantel and the breast above it
+  K.box(0,y,0,.14,.92,.5,0,'stone');K.box(0,y-.22,.14,1.2,.58,.14,0,'dstone');for(const x of [-.68,.68])K.box(x,y,.14,1.2,.18,.34,0,'ashlar');
+  K.box(0,y,1.2,1.44,.94,.4,0,'pale');K.box(0,y-.1,1.44,2.6,.62,.26,0,'ashlar');
+  K.line([-.4,y+.06,.22],[.4,y+.12,.22],'#3a2210',.13);K.line([-.3,y+.16,.2],[.34,y,.3],'#2a1608',.12);K.glow([0,y+.1,.5],1.25,'255,140,50',.55);
+  const [px,py]=K.P([0,y+.1,.24]),R=E.R*E.s,g=E.g;for(const [w,h,col,o] of [[.4,.85,'#d8461c',0],[.26,.68,'#ff8a2a',-.12],[.2,.6,'#ff8a2a',.2],[.14,.46,'#ffd15a',0],[.06,.24,'#fff3c0',0]]){const cx=px+o*R;g.beginPath();g.moveTo(cx-w*R,py);g.quadraticCurveTo(cx-w*R,py-h*R*.5,cx+w*R*.2,py-h*R);g.quadraticCurveTo(cx+w*R*1.3,py-h*R*.4,cx+w*R,py);g.closePath();g.fillStyle=col;g.fill()}
+  for(const x of [-.6,.55]){K.line([x,y,1.44],[x,y,1.72],'#f1e9cf',.07);K.glow([x,y,1.82],.34,'255,185,90',.6);K.dot([x,y,1.81],.05,'#ffd36a')}K.frustum(.1,y+.05,1.44,1.66,.08,.13,8,'gold')},
 Y(K,E,r){K.shadow(.8,.3,.12,.05);K.box(0,0,0,.16,.8,.34,0,'stone'); // a gallows: two posts, a braced beam and an empty rope
   for(const x of [-.62,.62])K.limb([x,0,.14],[x,0,2.15],.15,.13,'bark');K.limb([-.82,0,2.12],[.82,0,2.12],.16,.16,'logs');
   for(const [x,d] of [[-.62,.4],[.62,-.4]])K.limb([x,0,1.66],[x+d,0,2.08],.08,.08,'logs');K.line([0,.02,2.08],[0,.02,1.38],'#c8ad72',.045);
