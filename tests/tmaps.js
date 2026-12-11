@@ -13,13 +13,13 @@ const ids=Object.keys(D.maps).filter(k=>!D.maps[k].arena&&!D.maps[k].place&&D.ma
 const bad=[];let nAsym=0;
 for(const id of ids){const m=D.maps[id],{HT,tr}=terr(m),cap=m.tall?10:8,H=m.heights.length,W=m.heights[0].length,pr=m.props||{},V=new Set((m.voids||[]).map(v=>v+''));
  const wall=new Set(Object.keys(pr).filter(k=>pr[k]==='h')),rock=new Set((m.rocks||[]).map(r=>r+''));const blocked=k=>V.has(k)||rock.has(k)||wall.has(k);
- if(W<10||W>14||H<10||H>14)bad.push(id+' size');
+ if(W<10||H<10||W>(m.sky?30:14)||H>(m.sky?30:14))bad.push(id+' size'); // story vistas (sky) may be far bigger than a battlefield
  if(m.spawns.P.length<8||m.spawns.E.length<8)bad.push(id+' spawns');
  for(const s of [...m.spawns.P,...m.spawns.E])if(blocked(s+''))bad.push(id+' spawn blocked '+s);
  for(const side of ['P','E'])if(new Set(m.spawns[side].map(([x,y])=>HT[y][x])).size!==1)bad.push(id+' '+side+' not one level');
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=x+','+y;if(V.has(k))continue;if(HT[y][x]>(wall.has(k)?cap+2:cap))bad.push(id+' too tall '+k)}
  const land=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!V.has(x+','+y))land.push(x+','+y);const free=land.filter(k=>!blocked(k));
- if(free.length<0.5*land.length)bad.push(id+' free '+free.length+'/'+land.length);
+ if(!m.sky&&free.length<0.5*land.length)bad.push(id+' free '+free.length+'/'+land.length);
  const reach=st=>{const seen=new Set([st+'']),q=[st];while(q.length){const [x,y]=q.pop();for(const [a,b] of nb(x,y)){const k=a+','+b;if(a<0||b<0||a>=W||b>=H||blocked(k)||seen.has(k))continue;if(tr.canStep(x,y,a,b,1)){seen.add(k);q.push([a,b])}}}return seen};
  const fromE=reach(m.spawns.E[0]),fromP=reach(m.spawns.P[0]);
  if(free.some(k=>!fromE.has(k)))bad.push(id+' cut off');

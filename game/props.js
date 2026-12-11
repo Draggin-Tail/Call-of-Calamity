@@ -11,6 +11,7 @@ const MAT={rock:['cliff_stone','#7d8187',null,1.5],stone:['stone','#9a948a',null
   ashlar:['ashlar','#8a8478',null,1.3],cobble:['cobble','#807a70',null,1.6],logs:['logs','#6b4a2a',null,1],bark:['logs','#4a3220','rgba(30,16,6,.38)',.9],grey:['logs','#7a6c5c','rgba(150,150,140,.38)',.9],
   planks:['planks','#8a5a2c','rgba(110,62,20,.5)',1.1],planks2:['planks','#a06b34','rgba(140,88,34,.42)',1.1],canvas:['plaster','#c9b98a','rgba(190,160,96,.3)',1.5],red:['awning_red','#8a1f2a',null,1.6],
   sack:['thatch','#a8884f','rgba(150,110,60,.35)',.9],iron:['stone_dark','#34323a','rgba(12,12,20,.45)',1.4],bone:['plaster','#e6dfc8','rgba(255,244,210,.18)',1.2],gold:['sand','#d8ac3c','rgba(230,165,25,.62)',1],
+  tile:['rooftile','#9a4a32',null,1.2],shingle:['shingle','#7a5236',null,1.2],slate:['slate','#4a5266',null,1.2],thatch:['thatch','#b09350',null,1.3],plaster:['plaster','#d9cfb4','rgba(236,222,186,.22)',1.5],
   soil:['dirt_dark','#4a3626',null,1.4],dirt:['dirt','#6e5238',null,1.6],ice:['snow','#bfe6f5','rgba(110,190,235,.45)',1.4],snow:['snow','#eef4f8',null,1.4],
   crystal:['water','#5fd39a','rgba(70,235,150,.6)',1],obsidian:['stone_dark','#221c2e','rgba(30,8,54,.5)',1.2],moss:['grass_wet','#5d7a36',null,1.4]};
 const norm=v=>{const m=Math.hypot(...v)||1;return v.map(c=>c/m)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -70,13 +71,38 @@ function pen(E){
     const gr=g.createRadialGradient(x-rr*.4,y-rr*.45,rr*.05,x,y,rr*1.15);gr.addColorStop(0,'rgba(225,245,150,.34)');gr.addColorStop(.45,`rgba(20,50,20,${.08+dim})`);gr.addColorStop(1,`rgba(2,14,10,${.62+dim})`);g.fillStyle=gr;g.fill();
     g.strokeStyle='rgba(8,22,14,.6)';g.lineWidth=Math.max(.7,R*.025);g.stroke();
     for(let i=0;i<9;i++){const t=rand()*TAU,k=Math.sqrt(rand())*rr*.8,px=x+Math.cos(t)*k,py=y+Math.sin(t)*k*.85,lit=py<y&&px<x+rr*.3;g.beginPath();g.ellipse(px,py,rr*.13,rr*.07,rand()*3,0,TAU);g.fillStyle=lit?'rgba(205,235,120,.55)':'rgba(6,26,14,.4)';g.fill()}};
-  return {P,SV,solid,ring,bridge,frustum,box,rock,spike,line,limb,dot,flat,glow,shadow,patch,leaves};
+  // one flat face with its own outward normal (a wall, a roof slope, a gable): painted only when it can be seen
+  const facing=n=>{const v=norm(n),[rx,ry]=rot(v[0],v[1],th);return rx*view[0]+ry*view[1]+v[2]*view[2]};
+  const face=(pts,m,n,o={})=>{if(facing(n)<=.02)return;const v=norm(n),[rx,ry]=rot(v[0],v[1],th),flatTop=Math.hypot(v[0],v[1])<.02,t=flatTop?[1,0,0]:norm([-v[1],v[0],0]);let b=cross(v,t);if(b[2]>0)b=b.map(q=>-q);
+    fill(pts.map(P),m,SV(t),SV(b),P(pts[0]),rx*LIGHT[0]+ry*LIGHT[1]+v[2]*LIGHT[2]-.5,o.line)};
+  const litLine=(p,n,col,w)=>{if(facing(n)>.02)line(p[0],p[1],col,w)};
+  return {face,facing,litLine,P,SV,solid,ring,bridge,frustum,box,rock,spike,line,limb,dot,flat,glow,shadow,patch,leaves};
 }
 const WET=new Set(['marsh','swamp','fen']),GRASSY=new Set(['plains','meadow','forest','deepwood','highland','wheat','camp','marsh','fen','swamp']),
   LEAFY={deepwood:['leafdk','leafdk'],swamp:['leafdk','leaf'],highland:['leafdk','leaf'],wheat:['leaf','leaf'],camp:['leaf','leaf']};
 MAT.leaf=['grass','#3f7d45','rgba(20,90,40,.3)',1];MAT.leafdk=['grass_dark','#2a5a34','rgba(10,60,40,.28)',1];
 
 const ART={
+'{'(K,E,r){const f=E.flip||1,X=v=>v*f;K.shadow(1.35,.34,.05,.05); // a grain wagon under a Syndicate seal (no team drawn for now)
+  const wheel=(x,y)=>{const Z=.34,at=a=>[X(x)+Math.cos(a)*.33,y,Z+Math.sin(a)*.33];for(let i=0;i<10;i++){const a=i*TAU/10;K.line(at(a),at(a+TAU/10),'#2a1a0c',.09);if(i%2===0)K.line([X(x),y,Z],at(a),'#6b4520',.05)}K.dot([X(x),y,Z],.07,'#caa468')};
+  wheel(-1.12,-.46);wheel(-.2,-.46);
+  K.box(X(-.66),0,.4,.5,.68,.4,0,'planks');for(const y of [-.4,.4])K.box(X(-.66),y,.5,.82,.68,.035,0,'planks',{top:'planks2'});K.box(X(-1.34),0,.5,.82,.035,.4,0,'planks2');
+  for(const [x,y,z,rr] of [[-1.05,-.14,.5,.27],[-.62,.1,.5,.3],[-.2,-.1,.5,.26],[-.84,.05,.84,.25],[-.45,-.08,.82,.23]])K.rock(X(x),y,z,rr,rr*1.2,'sack',r,{line:'rgba(70,46,14,.55)'});
+  K.dot([X(-.7),.46,.66],.15,'#d8ac3c');K.dot([X(-.7),.47,.66],.09,'#1f3f6e');K.line([X(-.7),.48,.59],[X(-.7),.48,.73],'#e8c34a',.03);
+  K.box(X(.07),0,.5,.8,.12,.36,0,'planks',{top:'planks2'});for(const y of [-.3,.3])K.line([X(.1),y,.55],[X(.95),y,.78],'#4a2e16',.07);
+  wheel(-1.12,.46);wheel(-.2,.46)},
+'+'(K,E,r){K.shadow(.4,.3,.08,.04);K.box(0,0,0,.18,.26,.26,0,'stone');K.box(0,0,.18,1.05,.09,.09,0,'logs'); // a toll bar, raised
+  const A=[-.12,0,.98],B=[.52,0,2.35];K.limb([-.34,0,.52],A,.11,.11,'grey');K.rock(-.4,0,.36,.17,.24,'stone',r);for(let i=0;i<6;i++){const p=A.map((v,j)=>v+(B[j]-v)*i/6),q=A.map((v,j)=>v+(B[j]-v)*(i+1)/6);K.line(p,q,i%2?'#e9e1c6':'#a32a22',.12)}},
+'('(K,E,r){K.shadow(.3,.28,.06,.03);K.rock(0,0,0,.24,.16,'stone',r);K.limb([0,0,0],[0,0,1.7],.13,.1,'logs'); // a signpost, three boards
+  for(const [z,d,w] of [[1.58,1,.72],[1.3,-1,.66],[1.02,1,.58]]){K.flat([[0,.07,z-.1],[d*w,.07,z-.1],[d*(w+.14),.07,z],[d*w,.07,z+.1],[0,.07,z+.1]],'#9a6c38','#3a2410',.035);K.line([d*.14,.09,z],[d*(w-.08),.09,z],'rgba(40,24,8,.7)',.03)}},
+')'(K,E,r){K.shadow(.55,.3,.08,.04);for(const x of [-.46,.46])K.limb([x,0,0],[x,0,1.62],.13,.11,'bark'); // the notice post: a board of papers under a little roof
+  K.box(0,0,.72,1.42,.46,.05,0,'planks');for(const [x,z,w,h] of [[-.22,1.1,.16,.24],[.2,1.18,.18,.17],[.14,.88,.14,.12]]){K.flat([[x-w,.07,z-h],[x+w,.07,z-h],[x+w,.07,z+h],[x-w,.07,z+h]],'#e9dfc0','#8a7650',.02);for(let i=0;i<3;i++)K.line([x-w+.04,.08,z+h-.08-i*.08],[x+w-.04,.08,z+h-.08-i*.08],'rgba(60,40,16,.6)',.016)}
+  K.dot([-.22,.09,.92],.055,'#8e1f28');K.box(0,0,1.58,1.68,.62,.18,0,'planks',{top:'planks2'})},
+'<'(K,E,r){K.shadow(.35,.3,.1,.04);K.limb([0,0,0],[.06,0,2.3],.1,.07,'bark');K.limb([-.05,0,2.18],[.78,0,2.06],.07,.05,'logs'); // a torn banner on a leaning pole
+  K.flat([[.08,0,2.14],[.74,0,2.05],[.68,0,1.5],[.78,0,1.12],[.55,0,1.36],[.48,0,.98],[.36,0,1.42],[.22,0,1.18],[.1,0,1.4]],'#4b4a52','#17161c',.04);K.line([.16,.02,1.96],[.6,.02,1.52],'#b9ad92',.06);K.line([.6,.02,1.96],[.16,.02,1.52],'#b9ad92',.06)},
+'|'(K,E,r){K.patch(0,0,.98,'soil',r,.8);for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const x=i*.25+(r()-.5)*.1,y=j*.22;if(x*x+y*y>.72)continue;const h=.34+r()*.14,l=(r()-.5)*.12;K.line([x,y,0],[x+l,y,h],'#b8902f',.035);K.dot([x+l,y,h+.04],.055,r()<.5?'#f0d070':'#d9ae48')}}, // standing wheat
+'"'(K,E,r){const lf=LEAFY[E.theme]||['leaf','leafdk'];K.patch(0,0,.6,'soil',r,.25);for(let i=0;i<3;i++){const a=r()*TAU,k=r()*.4;K.leaves([Math.cos(a)*k,Math.sin(a)*k,.14],.2+r()*.1,lf[i%2],r,0)} // low bushes and wildflowers
+  for(let i=0;i<16;i++){const a=r()*TAU,k=Math.sqrt(r())*.75,x=Math.cos(a)*k,y=Math.sin(a)*k,h=.1+r()*.22;K.line([x,y,0],[x,y,h],'#4f7a34',.02);K.dot([x,y,h],.042,['#f4ead0','#e8c34a','#c9566a','#8fa4e8'][r()*4|0])}},
 E(K,E,r){const x0=E.jl?-.87:-.72,x1=E.jr?.87:.72,t=E.theme,cx=(x0+x1)/2,hw=(x1-x0)/2; // a table; neighbours in the row join into one long board
   K.shadow(.8,.3,.05,.04);for(const [x,on] of [[x0+.1,!E.jl],[x1-.1,!E.jr]])if(on)for(const y of [-.26,.26])K.limb([x,y,0],[x,y,.55],.12,.12,'logs');
   K.box(cx,0,.55,.66,hw,.38,0,'planks',{top:'planks2',line:0});
@@ -99,6 +125,10 @@ P(K,E,r){K.shadow(.45,.3,.07,.04);for(const [x,y] of [[-.27,-.24],[.27,-.24],[-.
   K.box(0,0,.45,.55,.33,.3,0,'planks',{top:'planks2'});K.box(0,.02,.55,.62,.28,.25,0,'red');K.box(0,-.27,.55,1.42,.31,.05,0,'planks');K.box(0,-.22,.78,1.24,.2,.02,0,'red');for(const x of [-.28,.28])K.dot([x,-.27,1.5],.075,'#d8ac3c')},
 V(K,E,r){K.shadow(.85,.34,.1,.06);const barrel=(cx,cy,z,k)=>{K.frustum(cx,cy,z,z+.36*k,.25*k,.33*k,11,'logs',{top:'planks2'});K.frustum(cx,cy,z+.36*k,z+.72*k,.33*k,.25*k,11,'logs',{top:'planks2'});for(const [dz,rr] of [[.12,.295],[.58,.295]])K.frustum(cx,cy,z+dz*k,z+(dz+.06)*k,rr*k,(rr+.004)*k,11,'iron',{open:1})}; // casks, one stacked
   barrel(-.34,-.18,0,1);barrel(.34,-.2,0,1);barrel(0,-.2,.72,.85);barrel(.1,.36,0,.72)},
+'!'(K,E,r){K.shadow(.8,.2,0,0);K.glow([0,0,.7],1.5,'255,130,40',.55); // a blaze: timbers alight and smoke going up
+  K.limb([-.5,-.1,.05],[.4,.2,.35],.14,.12,'bark');K.limb([.5,-.2,.05],[-.3,.25,.28],.12,.1,'bark');
+  const R=E.R*E.s,g=E.g,t=Date.now()/220+E.x*3+E.y;for(let i=0;i<4;i++){const [sx,sy]=K.P([Math.sin(i*2+t*.2)*.2+i*.08,0,1.3+i*.36]),rr=R*(.22+i*.09);g.fillStyle=`rgba(40,34,36,${.42-i*.08})`;g.beginPath();g.arc(sx,sy,rr,0,TAU);g.fill()}
+  for(const [dx,dy,k] of [[-.34,0,.8],[.32,-.1,.95],[0,.1,1.3]]){const [x,y]=K.P([dx,dy,.12]),f=k*(1+Math.sin(t+dx*9)*.08);for(const [w,h,col] of [[.26,.78,'#c93a12'],[.18,.6,'#ff7f24'],[.1,.4,'#ffd15a'],[.04,.2,'#fff3c0']]){g.beginPath();g.moveTo(x-w*R,y);g.quadraticCurveTo(x-w*R*1.2,y-h*R*f*.55,x+w*R*.3,y-h*R*f);g.quadraticCurveTo(x+w*R*1.4,y-h*R*f*.4,x+w*R,y);g.closePath();g.fillStyle=col;g.fill()}}},
 $(K,E,r){K=pen(Object.assign({},E,{s:E.s*1.05}));const y=-.3;K.shadow(1,.35,.05,.05); // the tithe door: an iron door in a stone arch, a lit slot where the books go in
   K.box(0,y+.12,0,.12,1,.46,0,'dstone');for(const x of [-.78,.78]){K.box(x,y,0,.2,.28,.34,0,'stone');K.box(x,y,.2,1.95,.2,.24,0,'ashlar')}
   K.box(0,y-.08,.12,1.95,.6,.08,0,'iron');for(const z of [.45,1.45])K.line([-.56,y+.02,z],[.56,y+.02,z],'#15131a',.09);K.line([0,y+.02,.14],[0,y+.02,1.93],'#0c0a10',.04);
@@ -310,12 +340,14 @@ function cap(E,C,open){
 let CKEY='';const CACHE=new Map();
 function draw(E,k){
   if(!ART[k])return;const paint=e=>ART[k](pen(e),e,rng(e.x,e.y,k.charCodeAt(0)));
+  const [bw,up,dn]=BOX[k]||[1.4,2.8,1.1];
   if(E.draft)return paint(E);
   if(E.key!==CKEY){CKEY=E.key;CACHE.clear()}
-  const R=E.R,[cx,cy]=E.P2(E.wx,E.wy,E.d),dpr=E.dpr,ox=Math.floor((cx-R*1.4)*dpr)/dpr,oy=Math.floor((cy-R*2.8)*dpr)/dpr,id=E.x+','+E.y+k;
+  const R=E.R,[cx,cy]=E.P2(E.wx,E.wy,E.d),dpr=E.dpr,ox=Math.floor((cx-R*bw)*dpr)/dpr,oy=Math.floor((cy-R*up)*dpr)/dpr,id=E.x+','+E.y+k;
   let c=CACHE.get(id);
-  if(!c){c=document.createElement('canvas');c.width=Math.ceil(R*2.8*dpr)+2;c.height=Math.ceil(R*3.9*dpr)+2;const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,-ox*dpr,-oy*dpr);paint({...E,g});CACHE.set(id,c)}
+  if(!c){c=document.createElement('canvas');c.width=Math.ceil(R*bw*2*dpr)+2;c.height=Math.ceil(R*(up+dn)*dpr)+2;const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,-ox*dpr,-oy*dpr);paint({...E,g});if(E.haze){g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle=`rgba(150,178,214,${E.haze})`;g.fillRect(0,0,c.width,c.height)}CACHE.set(id,c)} // far things fade toward the sky
   E.g.drawImage(c,ox,oy,c.width/dpr,c.height/dpr);
 }
-window.PROPART={draw,ground,fringe,cap};
+const BOX={},add=(k,fn,box)=>{ART[k]=fn;BOX[k]=box};
+window.PROPART={draw,ground,fringe,cap,add,box:k=>BOX[k]};
 })();
