@@ -329,6 +329,8 @@ const KIT={
   bone:{name:'Bone bridge',wall:'plaster',top:'plaster',lip:1,rib:1,tint:'rgba(214,200,160,.38)'},
   quay:{name:'Stone quay',wall:'ashlar',top:'stone',lip:1},
   terrace:{name:'Walled terrace',wall:'ashlar',top:'grass',lip:1},
+  field:{name:'Walled terrace',wall:'ashlar',lip:1}, // no top of its own: the theme's ground
+  basalt:{name:'Basalt columns',wall:'stone',top:'stone',lip:1,tint:'rgba(22,20,30,.5)'},
   crates:{name:'Stacked crates',wall:'planks',top:'planks',crate:1,tint:'rgba(110,70,30,.42)'}};
 let BLDG=new Map(),PATH=new Set(),PAVE=new Set(); // PAVE: cobbled tiles (a map's `paved`) // PATH: tiles drawn as a dirt track (a map's `paths`)
 const bldText=k=>{const K=KIT[BLDG.get(k).kind];return K.solid?`${K.name}: blocks movement.`:`${K.name}: height ${fmtH(ht(...k.split(',').map(Number)))}. Units can stand and fight up here.`};
@@ -2140,7 +2142,7 @@ function drawBoard(mm,tg,stl,A){
     else if(sl&&TXF&&(!pk||soil)){const z=[0,1,2,3,4,5].map(cz),G=[(z[1]+z[2]-z[4]-z[5])/(2*Math.sqrt(3)),(z[3]+(z[2]+z[4])/2-z[0]-(z[1]+z[5])/2)/3]; // G from the six corners
       sdone=groundTop(C,wx,wy,d,G,PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`);
       if(sdone){grad=G;const m=Math.hypot(...G);if(m>1e-4){const [vx,vy]=rot(-G[0]/m,-G[1]/m,th),b2=(-.6*vx+.8*vy)*Math.min(1,m*LV_ISO*1.2);poly(C,b2>0?`rgba(255,240,210,${.16*b2})`:`rgba(0,0,0,${.3*-b2})`)}}} // one soft light a tile
-    const tdone=sdone||(PB&&TXF?false:TXF&&texTop(C,pk==='w'?'water':pk==='l'?'lava':pk==='h'?'wall':BK?(KIT[BK.kind].roof||KIT[BK.kind].top):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
+    const tdone=sdone||(PB&&TXF?false:TXF&&texTop(C,pk==='w'?'water':pk==='l'?'lava':pk==='h'?'wall':BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
     if(tdone&&pk!=='w'&&pk!=='l'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06+((x+y)%2?.025:0)-(lite?.12:0);poly(C,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`)} // height reads as light: low ground darker, high ground brighter
     if(tdone)poly(C,null,sl?'rgba(8,12,16,.24)':'rgba(8,12,16,.45)',.8);else if(!rdone)poly(C,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
     if(sl&&tdone&&!sdone){const dn=TER.downhill(x,y);if(dn){const [vx,vy]=rot(dn[0],dn[1],th),b2=(-.6*vx+.8*vy)*Math.min(1,dn[2]*3);poly(C,b2>0?`rgba(255,240,210,${.22*b2})`:`rgba(0,0,0,${.4*-b2})`)}} // a slope is lit by the way it faces

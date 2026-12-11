@@ -422,4 +422,43 @@
     P: row(9, 2, 9),
     E: row(0, 3, 6).concat(row(1, 3, 6)),
     extra: { pool: 'marsh' } });
+  // ---------------- restyled in place: stonework and paving drawn over the layout as it is. Heights, slopes and blocked tiles are not
+  // touched, so these change nothing in play.
+  // dress(id, {kind: (h, x, y) => bool}, paved(h, x, y)): the flat, open tiles each test picks
+  function dress(id, kinds, paved) {
+    const m = window.GAME_DATA.maps[id], skip = new Set((m.rocks || []).map(String).concat((m.slopes || []).map(([x, y]) => x + ',' + y)));
+    const pick = test => { const out = []; m.heights.forEach((r, y) => r.forEach((h, x) => { const k = x + ',' + y; if (!skip.has(k) && m.props[k] !== 'h' && test(h, x, y)) { skip.add(k); out.push([x, y]); } })); return out; };
+    m.buildings = (m.buildings || []).concat(Object.entries(kinds).map(([kind, test]) => ({ kind, tiles: pick(test) })).filter(b => b.tiles.length));
+    if (paved) { const R = new Set((m.rocks || []).map(String)); m.paved = []; // paving follows slopes too
+      m.heights.forEach((r, y) => r.forEach((h, x) => { if (!R.has(x + ',' + y) && paved(h, x, y)) m.paved.push([x, y]); })); }
+  }
+  const among = list => { const S = new Set(list.map(String)); return (h, x, y) => S.has(x + ',' + y); };
+
+  dress('king_spire', { paving: h => h >= 1 });                                       // the spire as a stepped stone tower
+  dress('ash_stair', { basalt: h => h >= 2 });                                        // the hillside of broken basalt columns
+  dress('golden_reach', { field: h => h >= 2 });                                      // wheat terraces behind stone retaining walls
+  dress('ashfall_reach', { paving: among([[3, 2], [5, 2], [6, 2], [3, 3], [4, 3], [5, 3], [8, 6], [7, 7], [8, 7], [6, 8], [7, 8], [8, 8]]) }); // the buried houses' floors
+  dress('pyre_field', { paving: h => h >= 3, scaffold: h => h === 2 });               // timber pyre platforms round a stone mound
+  // ---------------- the crossroads: two tracks, clear from edge to edge for carts; the shrine stands on a low mound in the corner
+  // field beside the junction, with a stair up from the road. Low field walls and a farmhouse.
+  build('road_plains_a', { name: 'Crossroads Field', theme: 'plains',
+    ground: [
+      '1111;;1111',
+      '1111;;1111',
+      '1111;;1111',
+      '1111;;1111',
+      ';;;;;;;;;;',
+      ';;;;;;;;;;',
+      '111111BB11',
+      '1111;;1111',
+      '1111;;1111',
+      '1111;;1111'],
+    buildings: [
+      line('paving', [[6, 7], [7, 7], [8, 7], [6, 8], [7, 8]], 1),
+      line('wall', [[6, 2], [6, 3], [8, 3], [9, 3], [0, 6], [1, 6], [3, 6], [3, 7]], .5),
+      hut('cottage', 2, 2, 2, 2.5), block('crates', 7, 3, 1, 1, 1)],
+    props: [[7, 8, 'z'], [8, 7, 'f'], [0, 0, 't'], [9, 9, 't'], [9, 6, 't'], [2, 7, 'c']],
+    P: row(8, 0, 3).concat(row(9, 0, 3)),
+    E: row(0, 7, 9).concat(row(1, 7, 9), [[7, 2], [8, 2]]),
+    extra: { pool: 'plains', stairs: [[6, 6, 0, 1], [7, 6, 0, 1]] } });
 })();
