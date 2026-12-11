@@ -337,7 +337,7 @@ const KIT={
   ice:{name:'River ice',wall:'stone',top:'snow',lip:1,tint:'rgba(120,195,240,.42)'},
   rootshelf:{name:'Root shelf',wall:'logs',lip:1,tint:'rgba(30,18,6,.42)'},
   crates:{name:'Stacked crates',wall:'planks',top:'planks',crate:1,tint:'rgba(110,70,30,.42)'}};
-let BLDG=new Map(),PATH=new Set(),PAVE=new Set(),SPAN=new Set(); // SPAN: bridge tiles over a drop (a map's `spans`), drawn as a thin deck // PAVE: cobbled tiles (a map's `paved`) // PATH: tiles drawn as a dirt track (a map's `paths`)
+let BLDG=new Map(),PATH=new Set(),PAVE=new Set(),UNDER=new Map(); // UNDER: what each bridge tile spans (water, lava, ground or a drop); the bridge draws as a thin deck over it // PAVE: cobbled tiles (a map's `paved`) // PATH: tiles drawn as a dirt track (a map's `paths`)
 const bldText=k=>{const K=KIT[BLDG.get(k).kind];return K.solid?`${K.name}: blocks movement.`:`${K.name}: height ${fmtH(ht(...k.split(',').map(Number)))}. Units can stand and fight up here.`};
 // A pitched roof is one surface over the whole building: highest along its ridge (the line through its top tiles), falling evenly to
 // half a level below the eaves at the far edges. Gable ends stand higher than the eaves, so their walls rise to meet the roof.
@@ -346,7 +346,16 @@ function roofPlan(b){const wp=(x,y)=>[(x+.5*(y&1))*SQ3,y*1.5],top=b._top;let R0=
   const dist=(px,py)=>Math.min(...segs.map(([p,q])=>{const vx=q[0]-p[0],vy=q[1]-p[1],L=vx*vx+vy*vy,t=L?Math.max(0,Math.min(1,((px-p[0])*vx+(py-p[1])*vy)/L)):0;return Math.hypot(px-p[0]-t*vx,py-p[1]-t*vy)}));
   let maxD=0;for(const [x,y] of b.tiles){const [wx,wy]=wp(x,y);for(let i=0;i<6;i++){const an=(-90+60*i)*Math.PI/180;maxD=Math.max(maxD,dist(wx+Math.cos(an),wy+Math.sin(an)))}}
   const k=(top-(b._wall-.5))/Math.max(.5,maxD);b._roofZ=(px,py)=>top-k*dist(px,py)}
-function applyBuildings(bf){BLDG=new Map();PATH=new Set((bf.paths||[]).map(([x,y])=>x+','+y));PAVE=new Set((bf.paved||[]).map(([x,y])=>x+','+y));SPAN=new Set((bf.spans||[]).map(([x,y])=>x+','+y));for(const b of bf.buildings||[]){const hs=b.tiles.map(([x,y])=>HT[y][x]);b._wall=Math.min(...hs);b._top=Math.max(...hs);if(KIT[b.kind].pitch)roofPlan(b);for(const [x,y] of b.tiles)BLDG.set(x+','+y,b)}}
+function applyBuildings(bf){BLDG=new Map();PATH=new Set((bf.paths||[]).map(([x,y])=>x+','+y));PAVE=new Set((bf.paved||[]).map(([x,y])=>x+','+y));for(const b of bf.buildings||[]){const hs=b.tiles.map(([x,y])=>HT[y][x]);b._wall=Math.min(...hs);b._top=Math.max(...hs);if(KIT[b.kind].pitch)roofPlan(b);for(const [x,y] of b.tiles)BLDG.set(x+','+y,b)}findUnder(bf)}
+// what lies under each bridge: the water or lava beside it, else the drop beside it, else the lowest ground round the span (pictures only)
+function findUnder(bf){UNDER=new Map();const deck=new Set((bf.buildings||[]).filter(b=>b.kind==='bridge'||b.kind==='bone').flatMap(b=>b.tiles.map(t=>t+'')));
+  const near=(x,y)=>(y&1?[[x+1,y-1],[x+1,y],[x+1,y+1],[x,y+1],[x-1,y],[x,y-1]]:[[x,y-1],[x+1,y],[x,y+1],[x-1,y+1],[x-1,y],[x-1,y-1]]).filter(([a,c])=>HT[c]&&HT[c][a]!==undefined&&!deck.has(a+','+c));
+  const seen=new Set();for(const first of deck){if(seen.has(first))continue;const span=[first];seen.add(first);
+    for(let i=0;i<span.length;i++){const [x,y]=span[i].split(',').map(Number);for(const k of deck){const [a,c]=k.split(',').map(Number);if(!seen.has(k)&&Math.abs(c-y)<=1&&Math.abs(a-x)<=1){seen.add(k);span.push(k)}}}
+    const side=k=>near(...k.split(',').map(Number)),liquid=L=>{const w=L.filter(([a,c])=>'wl'.includes(PROPS[a+','+c]||'-')&&!VOID.has(a+','+c));return w.length?{kind:PROPS[w[0][0]+','+w[0][1]],h:Math.min(...w.map(([a,c])=>HT[c][a]))}:null},
+      drop=L=>L.some(([a,c])=>VOID.has(a+','+c))?{kind:'.',h:0}:null,all=span.flatMap(side),land=all.filter(([a,c])=>!VOID.has(a+','+c)),
+      rest=liquid(all)||drop(all)||{kind:'',h:land.length?Math.min(...land.map(([a,c])=>HT[c][a])):0};
+    for(const k of span)UNDER.set(k,liquid(side(k))||drop(side(k))||rest)}}
 function setMap(key){const m=key&&window.GAME_DATA.maps&&window.GAME_DATA.maps[key];const bf=m||CR.battlefield;HT=bf.heights;VOID=new Set((bf.voids||[]).map(([x,y])=>x+','+y));ROCKS=rockKeys(bf.rocks).concat([...VOID]);POS=bf.spawns;MAPKEY=m?key:'default';THEME=bf.theme||'steel';PROPS=bf.props||{};ZN=bf.zones||{};applySlopes(bf);applyBuildings(bf);applyShell(bf);
   H=HT.length;W=HT[0].length;MAXH=Math.max(CR.height.maxLevel,SHELL?SHELL.top:0,...HT.map(r=>Math.max(...r)));CEN={x:(W-1+.5)/2*SQ3,y:(H-1)*.75};EXT=null;ZOOM=null;FOCUSED=null;const bwEl=document.getElementById('bw');if(bwEl){bwEl.scrollLeft=0;bwEl.scrollTop=0}}
 const PICK=Object.keys(JOBS).filter(id=>JOBS[id].selectable);
@@ -2031,6 +2040,7 @@ function drawBoard(mm,tg,stl,A){
     if(eb)texSide([pt(0,za-eb),pt(1,zb-eb),pt(1,zb),pt(0,za)],K.roof,x*R,0,dark,ref);
     texSide([pt(0,0),pt(1,0),pt(1,zb-eb),pt(0,za-eb)],K.wall,x*R,0,dark,ref);
     const quad=(v0,v1)=>[at(0,v0),at(1,v0),at(1,v1),at(0,v1)];
+    if(K.rib&&UNDER.has(x+','+y)){g.strokeStyle='#e9e1c6';g.lineCap='round';g.lineWidth=Math.max(1.5,R*.08);g.beginPath();g.moveTo(...pt(.08,0));g.quadraticCurveTo(...pt(.5,-.7),...pt(.92,0));g.stroke();return}
     if(K.rib){poly(quad(0,1),'rgba(120,104,70,.18)');g.beginPath();g.moveTo(...at(.1,1));g.lineTo(...at(.1,.65));g.quadraticCurveTo(...at(.5,.05),...at(.9,.65));g.lineTo(...at(.9,1));g.closePath();g.fillStyle='rgba(16,24,26,.82)';g.fill();g.strokeStyle='#e9e1c6';g.lineWidth=Math.max(2,R*.12);g.lineCap='round';g.stroke();
       for(const f of [0,1]){g.beginPath();g.moveTo(...at(f,1));g.quadraticCurveTo(...at(f?1.12:-.12,.5),...at(f,0));g.stroke()}return}
     if(K.crate){g.strokeStyle='rgba(40,24,10,.75)';g.lineWidth=Math.max(1,R*.05);const n=Math.max(1,Math.round(h*2));for(let m=0;m<n;m++){const v0=m/n,v1=(m+1)/n;ln2(at(0,v0),at(1,v1));ln2(at(1,v0),at(0,v1));ln2(at(0,v0),at(1,v0))}return}
@@ -2118,12 +2128,19 @@ function drawBoard(mm,tg,stl,A){
     if(STAIR.has(k))CZ.fill((h-.5)*LV*R);
     const C=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180;return P2(wx+Math.cos(an),wy+Math.sin(an),CZ[i]).slice(0,2)});
     if(SHELL&&VMODE!=='top')NB6(x,y).forEach(([a,b],i)=>{if(inb(a,b)&&!VOID.has(a+','+b))return;const f=Math.sin((-60+60*i+th)*Math.PI/180);if(f<-.02)shellWall(C[i],C[(i+1)%6],CZ[i],CZ[(i+1)%6],x,y,i,f)});
+    const CW=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180;return[wx+Math.cos(an),wy+Math.sin(an)]});
+    const UN=UNDER.get(k),lows=[]; // a bridge: first the water, lava or ground it spans
+    if(UN&&UN.kind!=='.'&&h-UN.h>.05){const z=UN.h*LV*R,L=CW.map(p=>P2(p[0],p[1],z).slice(0,2)),wet=UN.kind==='w',hot=UN.kind==='l';lows.push(...L,...L.map(p=>[p[0],p[1]+z]));
+      if(z>0)for(let i=0;i<6;i++){if(Math.sin((-60+60*i+th)*Math.PI/180)<=.02)continue;const a=L[i],b=L[(i+1)%6],Q=[a,b,[b[0],b[1]+z],[a[0],a[1]+z]];if(!(TXF&&texSide(Q,TXF[1],wx*R,0,'rgba(0,0,0,.4)')))poly(Q,`hsl(${TH.h} ${TH.s}% 18%)`)}
+      const [mx,my]=P2(wx,wy,z);if(!(TXF&&texTop(L,wet?'water':hot?'lava':TXF[0],z,wet?'rgba(14,44,78,.5)':hot?null:`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`)))poly(L,wet?'hsl(205 45% 22%)':hot?'hsl(16 90% 36%)':`hsl(${TH.h} ${TH.s}% ${24+UN.h*8}%)`);
+      poly(L,'rgba(0,0,0,.22)','rgba(8,12,16,.45)',.8); // in the shade of the deck
+      if(wet||hot){g.strokeStyle=wet?'rgba(160,210,240,.35)':'rgba(255,220,120,.5)';g.lineWidth=1;for(const q of [-1,1]){g.beginPath();g.moveTo(mx-R*.4,my+q*R*.12);g.quadraticCurveTo(mx,my+q*R*.12-R*.1,mx+R*.4,my+q*R*.12);g.stroke()}}}
     const lt=24+h*8+((x+y)%2?2:0),polys=[C],lips=[];
     const art=window.PROPART&&Object.assign(ART,{g,wx,wy,d,x,y,s:1,oy:0,gx:0,gy:0});let grad=null;
     if(Math.max(...CZ)>0)for(let i=0;i<6;i++){
       const al=-60+60*i+th,facing=Math.sin(al*Math.PI/180);
       if(facing<=.02)continue;
-      const a=C[i],b=C[(i+1)%6],deck=SPAN.has(k)?.4*LV*R:1e9,W4=[a,b,[b[0],b[1]+Math.min(deck,CZ[(i+1)%6])],[a[0],a[1]+Math.min(deck,CZ[i])]];if(CZ[i]<=0&&CZ[(i+1)%6]<=0)continue;
+      const a=C[i],b=C[(i+1)%6],deck=!UN?1e9:Math.min(.4,UN.kind==='.'?.4:h-UN.h>.05?h-UN.h:h)*LV*R,W4=[a,b,[b[0],b[1]+Math.min(deck,CZ[(i+1)%6])],[a[0],a[1]+Math.min(deck,CZ[i])]];if(CZ[i]<=0&&CZ[(i+1)%6]<=0)continue;
       const fdk=(Math.cos((al-45)*Math.PI/180)+1)/2;if(TXF&&BLDG.has(k)){bldFace(W4,i,x,y,fdk);polys.push(W4)}
       else if(TXF&&(()=>{const [na,nb]=NB6(x,y)[i],open=!inb(na,nb)||VOID.has(na+','+nb),step=open?-9:TER.cliff(x,y,na,nb),
           nk=na+','+nb,meet=!open&&PROPS[k]!=='h'&&PROPS[nk]!=='h'&&(sl||SLOPE.has(nk))&&(!step||(soft(k)||soft(nk))&&Math.abs(ht(na,nb)-h)<=1.25); // slopes that meet: the sliver between them is more ground, not a cut bank
@@ -2136,7 +2153,6 @@ function drawBoard(mm,tg,stl,A){
     const pk=PROPS[k];
     const NBR=y&1?[[x+1,y-1],[x+1,y],[x+1,y+1],[x,y+1],[x-1,y],[x,y-1]]:[[x,y-1],[x+1,y],[x,y+1],[x-1,y+1],[x-1,y],[x-1,y-1]];
     const BK=BLDG.get(k);let rdone=false,sdone=false;
-    const CW=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180;return[wx+Math.cos(an),wy+Math.sin(an)]});
     if(PB&&TXF){ // a roof tile: twelve triangles (corners and edge midpoints) so ridges and hips fall on triangle edges
       const ring=[],zr=[];CW.forEach((p,i)=>{const q=CW[(i+1)%6],m=[(p[0]+q[0])/2,(p[1]+q[1])/2];ring.push(p,m);zr.push(PB._roofZ(...p),PB._roofZ(...m))});
       const zc=PB._roofZ(wx,wy);
@@ -2203,7 +2219,7 @@ function drawBoard(mm,tg,stl,A){
     const trp=traps.find(q=>q.x===x&&q.y===y&&q.team===VIEWER);
     if(trp){g.fillStyle='rgba(226,178,76,.9)';g.font=`700 ${Math.round(R*.62)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(AB[trp.a].persist?'▲':'⚠',cx,cy+R*.05)} // only the owner's team can see a trap
     if(castAt.has(k)){g.fillStyle='#d6c2ff';g.font=`${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✦',cx-R*.55,cy+R*.05)}
-    if(rec){const xs=polys.flat().map(q=>q[0]),ys=polys.flat().map(q=>q[1]),up=SHELL?Math.max(R*2.6,(SHELL.top-h+1)*LV*R):pk&&!'wlyh'.includes(pk)?R*2.6:PB?R*1.6:BK?R*1.2:0;
+    if(rec){const xs=polys.flat().concat(lows).map(q=>q[0]),ys=polys.flat().concat(lows).map(q=>q[1]),up=SHELL?Math.max(R*2.6,(SHELL.top-h+1)*LV*R):pk&&!'wlyh'.includes(pk)?R*2.6:PB?R*1.6:BK?R*1.2:0;
       const hit={x,y,polys,cx,cy};HITS.push(hit);TL.push({t,hit,base:polys.length,cx,cy,gl,bb:[Math.min(...xs),Math.min(...ys)-up,Math.max(...xs),Math.max(...ys)]})}
   };
   for(const t of tiles)drawTile(t,true);
