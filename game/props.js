@@ -76,7 +76,35 @@ const WET=new Set(['marsh','swamp','fen']),GRASSY=new Set(['plains','meadow','fo
   LEAFY={deepwood:['leafdk','leafdk'],swamp:['leafdk','leaf'],highland:['leafdk','leaf'],wheat:['leaf','leaf'],camp:['leaf','leaf']};
 MAT.leaf=['grass','#3f7d45','rgba(20,90,40,.3)',1];MAT.leafdk=['grass_dark','#2a5a34','rgba(10,60,40,.28)',1];
 
+// a horse standing along x, facing flip (1 right, -1 left), its middle at ox; coat is a material
+function horse(K,r,flip,ox,coat){const X=v=>ox+v*flip,leg=(x,y,bend)=>{K.limb([X(x),y,.66],[X(x+bend),y,.34],.17,.1,coat);K.limb([X(x+bend),y,.34],[X(x),y,.03],.1,.08,coat);K.dot([X(x),y,.05],.06,'#17110c')};
+  leg(-.36,-.17,-.06);leg(.34,-.17,.05);K.limb([X(-.5),0,.9],[X(-.74),0,.34],.17,.05,'iron'); // far legs, tail
+  K.limb([X(-.42),0,.78],[X(.3),0,.8],.46,.44,coat);K.rock(X(-.34),0,.58,.27,.44,coat,r,{line:0});
+  K.limb([X(.28),0,.86],[X(.6),0,1.34],.32,.19,coat);K.limb([X(.56),0,1.38],[X(.9),0,1.13],.22,.12,coat);K.line([X(.57),0,1.43],[X(.54),0,1.58],'#2a1c12',.05);K.line([X(.64),0,1.41],[X(.66),0,1.55],'#2a1c12',.045);
+  K.line([X(.3),.02,1.05],[X(.56),.02,1.42],'#1c130c',.1);K.dot([X(.7),.12,1.31],.027,'#100b08');K.line([X(.66),.12,1.2],[X(.88),.12,1.12],'#3a2410',.025);
+  leg(-.28,.17,-.05);leg(.4,.17,.06)}
+
 const ART={
+'>'(K,E,r){const f=E.flip||1;K.shadow(.72,.3,.05,.04);horse(K,r,f,0,E.x%2?'grey':'bark');K.box(-.04*f,0,.99,1.05,.25,.25,0,'red')},
+'{'(K,E,r){const f=E.flip||1,X=v=>v*f;K.shadow(1.35,.34,.05,.05); // a grain wagon under a Syndicate seal, a horse in the shafts
+  const wheel=(x,y)=>{const Z=.34,at=a=>[X(x)+Math.cos(a)*.33,y,Z+Math.sin(a)*.33];for(let i=0;i<10;i++){const a=i*TAU/10;K.line(at(a),at(a+TAU/10),'#2a1a0c',.09);if(i%2===0)K.line([X(x),y,Z],at(a),'#6b4520',.05)}K.dot([X(x),y,Z],.07,'#caa468')};
+  wheel(-1.12,-.46);wheel(-.2,-.46);
+  K.box(X(-.66),0,.4,.5,.68,.4,0,'planks');for(const y of [-.4,.4])K.box(X(-.66),y,.5,.82,.68,.035,0,'planks',{top:'planks2'});K.box(X(-1.34),0,.5,.82,.035,.4,0,'planks2');
+  for(const [x,y,z,rr] of [[-1.05,-.14,.5,.27],[-.62,.1,.5,.3],[-.2,-.1,.5,.26],[-.84,.05,.84,.25],[-.45,-.08,.82,.23]])K.rock(X(x),y,z,rr,rr*1.2,'sack',r,{line:'rgba(70,46,14,.55)'});
+  K.dot([X(-.7),.46,.66],.15,'#d8ac3c');K.dot([X(-.7),.47,.66],.09,'#1f3f6e');K.line([X(-.7),.48,.59],[X(-.7),.48,.73],'#e8c34a',.03);
+  K.box(X(.07),0,.5,.8,.12,.36,0,'planks',{top:'planks2'});for(const y of [-.3,.3])K.line([X(.1),y,.55],[X(.95),y,.78],'#4a2e16',.07);
+  horse(K,r,f,X(1.12),'bark');K.line([X(.12),.18,1.05],[X(1.55),.1,1.25],'#3a2410',.022);wheel(-1.12,.46);wheel(-.2,.46)},
+'+'(K,E,r){K.shadow(.4,.3,.08,.04);K.box(0,0,0,.18,.26,.26,0,'stone');K.box(0,0,.18,1.05,.09,.09,0,'logs'); // a toll bar, raised
+  const A=[-.12,0,.98],B=[.52,0,2.35];K.limb([-.34,0,.52],A,.11,.11,'grey');K.rock(-.4,0,.36,.17,.24,'stone',r);for(let i=0;i<6;i++){const p=A.map((v,j)=>v+(B[j]-v)*i/6),q=A.map((v,j)=>v+(B[j]-v)*(i+1)/6);K.line(p,q,i%2?'#e9e1c6':'#a32a22',.12)}},
+'('(K,E,r){K.shadow(.3,.28,.06,.03);K.rock(0,0,0,.24,.16,'stone',r);K.limb([0,0,0],[0,0,1.7],.13,.1,'logs'); // a signpost, three boards
+  for(const [z,d,w] of [[1.58,1,.72],[1.3,-1,.66],[1.02,1,.58]]){K.flat([[0,.07,z-.1],[d*w,.07,z-.1],[d*(w+.14),.07,z],[d*w,.07,z+.1],[0,.07,z+.1]],'#9a6c38','#3a2410',.035);K.line([d*.14,.09,z],[d*(w-.08),.09,z],'rgba(40,24,8,.7)',.03)}},
+')'(K,E,r){K.shadow(.55,.3,.08,.04);for(const x of [-.46,.46])K.limb([x,0,0],[x,0,1.62],.13,.11,'bark'); // the notice post: a board of papers under a little roof
+  K.box(0,0,.72,1.42,.46,.05,0,'planks');for(const [x,z,w,h] of [[-.22,1.1,.16,.24],[.2,1.18,.18,.17],[.14,.88,.14,.12]]){K.flat([[x-w,.07,z-h],[x+w,.07,z-h],[x+w,.07,z+h],[x-w,.07,z+h]],'#e9dfc0','#8a7650',.02);for(let i=0;i<3;i++)K.line([x-w+.04,.08,z+h-.08-i*.08],[x+w-.04,.08,z+h-.08-i*.08],'rgba(60,40,16,.6)',.016)}
+  K.dot([-.22,.09,.92],.055,'#8e1f28');K.box(0,0,1.58,1.68,.62,.18,0,'planks',{top:'planks2'})},
+'<'(K,E,r){K.shadow(.35,.3,.1,.04);K.limb([0,0,0],[.06,0,2.3],.1,.07,'bark');K.limb([-.05,0,2.18],[.78,0,2.06],.07,.05,'logs'); // a torn banner on a leaning pole
+  K.flat([[.08,0,2.14],[.74,0,2.05],[.68,0,1.5],[.78,0,1.12],[.55,0,1.36],[.48,0,.98],[.36,0,1.42],[.22,0,1.18],[.1,0,1.4]],'#4b4a52','#17161c',.04);K.line([.16,.02,1.96],[.6,.02,1.52],'#b9ad92',.06);K.line([.6,.02,1.96],[.16,.02,1.52],'#b9ad92',.06)},
+'"'(K,E,r){const lf=LEAFY[E.theme]||['leaf','leafdk'];K.patch(0,0,.6,'soil',r,.25);for(let i=0;i<3;i++){const a=r()*TAU,k=r()*.4;K.leaves([Math.cos(a)*k,Math.sin(a)*k,.14],.2+r()*.1,lf[i%2],r,0)} // low bushes and wildflowers
+  for(let i=0;i<16;i++){const a=r()*TAU,k=Math.sqrt(r())*.75,x=Math.cos(a)*k,y=Math.sin(a)*k,h=.1+r()*.22;K.line([x,y,0],[x,y,h],'#4f7a34',.02);K.dot([x,y,h],.042,['#f4ead0','#e8c34a','#c9566a','#8fa4e8'][r()*4|0])}},
 E(K,E,r){const x0=E.jl?-.87:-.72,x1=E.jr?.87:.72,t=E.theme,cx=(x0+x1)/2,hw=(x1-x0)/2; // a table; neighbours in the row join into one long board
   K.shadow(.8,.3,.05,.04);for(const [x,on] of [[x0+.1,!E.jl],[x1-.1,!E.jr]])if(on)for(const y of [-.26,.26])K.limb([x,y,0],[x,y,.55],.12,.12,'logs');
   K.box(cx,0,.55,.66,hw,.38,0,'planks',{top:'planks2',line:0});

@@ -230,11 +230,13 @@
     P: line(8, 2, 5).concat(line(9, 2, 5)), E: line(5, 2, 5).concat(line(6, 2, 5)) });
   // Vol'Dun: the cathedral porch three levels up, its great door between two towers, and the plaza below
   outdoor('scn_cathedral_steps', { block: [[0, 2], [11, 2]], name: 'The cathedral steps', theme: 'stone',
-    ground: ['000000000000', '000000000000', '000000000000', '000000000000', '000000000000', 'f=========f=', '============', 'n==========n', '============', '============', '============', '============'],
+    ground: ['000000000000', '000000000000', '000000000000', 'CCCCCCCCCCCC', 'BBBBBBBBBBBB', 'AAAAAAAAAAAA', 'f==========f', 'n==========n', '============', '============', '============', '============'],
+    extra: { stairs: area(0, 11, 3, 5).map(([x, y]) => [x, y, 0, -1]) },
     buildings: [['tower', [[0, 0, 7], [1, 0, 7], [0, 1, 7]]], ['tower', [[10, 0, 7], [11, 0, 7], [11, 1, 7]]], ['hall', span(0, 2, 3, 6).concat(span(0, 8, 9, 6))], ['gatehouse', span(0, 4, 7, 6), [5, 0, 2]],
-      ['paving', span(1, 2, 9, 3).concat(span(2, 1, 10, 3))], ['steps', span(3, 0, 11, 2)], ['steps', span(4, 0, 11, 1)]],
+      ['paving', span(1, 2, 9, 3).concat(span(2, 1, 10, 3))]],
     props: put('z', [[1, 1], [10, 1], [2, 1], [9, 1], [1, 2], [10, 2]]).concat(put('f', [[3, 1], [8, 1]]), put('n', [[0, 0], [11, 0]])),
     beams: [[5, 1, '255,205,130', 3, .3]], P: line(10, 0, 3).concat(line(11, 0, 3)), E: line(10, 8, 11).concat(line(11, 8, 11)) });
+
   // Millstream: the chapel, pews either side of the aisle, a soup table before the altar
   room('scn_chapel', { name: 'The chapel', theme: 'chapel',
     rows: ['000s0000s000',
@@ -325,16 +327,22 @@
     rug: area(1, 10, 2, 4).concat([5, 6, 7, 8, 9, 10, 11].flatMap(y => (y & 1 ? [[5, y]] : [[5, y], [6, y]]))), mood: 'rgba(24,20,52,.28)',
     beams: [[2, 6, '130,170,255', 2, .13], [9, 6, '130,170,255', 2, .13]],
     P: line(10, 1, 4).concat(line(11, 1, 4)), E: line(10, 7, 10).concat(line(11, 7, 10)) });
-  // Kingsway Cross (the human opening): the north road comes down off a low rise and crosses the east road; the toll-house stands on
-  // the west corner, the well and the notice post on the north verge, a carter's cart on the south one. The ridge (3) is two rows back,
-  // where the Banner riders watch from; the road climbs it on sloped tiles. Nothing tall stands south of anyone who speaks, so no one is hidden behind it.
-  outdoor('scn_kingsway_cross', { name: 'Kingsway Cross', theme: 'plains',
-    ground: ['333333333333', '333333333333', 'CCCCCCCCCCCC', 'BBBBBBBBBBBB', 'AAAAAAAAAAAA', '0000::000000', '0000::0n0000', '0000::000000', '::::::::::::', '::::::::::::', '0000::00000c', 'b000::000000', '0000::000000', '0000::00000b'],
-    roads: [[4, 0], [5, 0], [4, 1], [5, 1], [4, 2], [5, 2], [4, 3], [5, 3], [4, 4], [5, 4]],
-    buildings: [['house', [[0, 5, 2], [1, 5, 2.5], [0, 6, 2], [1, 6, 2]], [1, 6, 2]], ['well', [[8, 6, 1]]]],
-    props: put('t', [[0, 0], [1, 1], [9, 0], [11, 1], [10, 0], [1, 10], [11, 12]]).concat(put('F', [[2, 7], [3, 5]]), put('S', [[3, 7]]), put('s', [[2, 5]]), put('H', [[11, 6]]), put('V', [[0, 7]])),
-    beams: [[2, 6, '255,190,100', 2.4]],
-    P: line(12, 0, 3).concat(line(13, 0, 3)), E: line(5, 6, 9).concat(line(7, 6, 9)) });
+  // Kingsway Cross (the human opening), the first thing a player sees: the Crown's cobbled east road crossing the old north road, the
+  // toll-house and its bar to the west, market stalls and the well to the east, the north road climbing a long slope to a wooded ridge with a
+  // fallen watchtower, where the Banner riders watch from; hay, fences and a pond to the south. Nothing tall stands south of anyone who speaks.
+  outdoor('scn_kingsway_cross', { block: [[2, 0], [1, 1], [0, 2], [1, 2], [1, 4], [0, 5], [12, 0], [11, 1], [13, 2], [3, 3], [12, 3], [13, 4]], name: 'Kingsway Cross', theme: 'plains',
+    ground: ['33333333333333', '33333333333333', 'CCCCCCCCCCCCCC', 'BBBBBBBBBBBBBB', 'AAAAAAAAAAAAAA', '000000::000000', '000000::000000', '000000::000000',
+      '==============', '==============', '000000::000000', '000000::000000', 'ww0000::000000', 'www000::000000'],
+    roads: [[6, 0], [7, 0], [6, 1], [7, 1], [6, 2], [7, 2], [6, 3], [7, 3], [6, 4], [7, 4]],
+    buildings: [['tower', [[0, 0, 3], [1, 0, 3], [0, 1, 1.5]]], KIT.hut('inn', 2, 6, 2, 2.5, [2, 7, 2]), ['stall', [[10, 5, 1.5]]], ['stallb', [[12, 5, 1.5]]], ['well', [[11, 6, 1]]]],
+    props: put('t', [[3, 0], [4, 0], [10, 0], [13, 0], [2, 1], [13, 1], [0, 3], [13, 3], [13, 10], [0, 10], [13, 12], [12, 1], [10, 3], [12, 2], [12, 4], [11, 4], [1, 3]]).concat(
+      put('H', [[2, 3], [3, 2]]), put('g', [[8, 3]]), put('U', [[4, 1]]), put('F', [[11, 2], [1, 4]]),
+      put('T', [[11, 0]]), put('<', [[9, 1]]), put('N', [[3, 1]]), put('b', [[2, 2], [11, 3], [4, 3]]), put('"', [[5, 2], [8, 2], [10, 2], [5, 4], [9, 3], [13, 5], [4, 2], [9, 2], [5, 3], [10, 1], [3, 10], [9, 12], [5, 12], [1, 10], [0, 11]]),
+      put('B', [[2, 4], [3, 4], [4, 4], [9, 4], [10, 4]]), put('>', [[4, 5]]), put(')', [[9, 5]]), put('(', [[5, 7]]), put('+', [[4, 7], [4, 10]]), put('n', [[3, 7], [8, 10]]),
+      put('s', [[0, 7], [13, 7]]), put('V', [[13, 6], [10, 7], [0, 6]]), put('Q', [[0, 4]]), put('c', [[12, 10]]), put('H', [[10, 12], [11, 11], [1, 11]]), put('F', [[9, 11], [2, 11]])),
+    beams: [[2, 7, '255,200,110', 2.6, .3], [11, 5, '255,210,130', 2.6, .22]],
+    P: line(12, 8, 8).concat(line(13, 8, 12), [[11, 12], [12, 12]]), E: line(6, 4, 5).concat(line(9, 0, 5)) });
+
   // A farmyard: the thatched house with its door, the burned barn still smoking across the yard, hay, a fence and a cart
   outdoor('scn_farmyard', { name: 'A farmyard', theme: 'plains',
     ground: ['t000000000tt', '000000000000', '000000000000', '000:00000000', '000:::000000', '0c00::::::00', '0000::000000', 't000::00000t', '0000::000000', '0000::0000t0', '000000000000', 't0000000000t'],
@@ -413,22 +421,30 @@
     // a Crown crier posts the Interval, a Syndicate wagon rolls through unstopped, a Synod registrar walks a chalk-handed girl to Vol'Dun
     // past a Hearthwatch sister with a cup, and Banner riders watch from the ridge. The opening's first and last paragraphs stay as narration.
     opening_human: { map: 'scn_kingsway_cross', place: 'Kingsway Cross', time: 'Morning', story: st => st.world.flags.opening,
-      cast: [{ party: 0, at: [2, 13], off: true }, { party: 1, at: [3, 13], off: true }, { party: 2, at: [4, 13], off: true },
-        { id: 'clerk', name: 'Toll-clerk', primary: 'acolyte', team: 'E', at: [9, 8], face: 'left' },
-        { id: 'crier', name: 'Crown crier', primary: 'squire', team: 'E', at: [7, 7], face: 'up' },
-        { id: 'carter', name: 'Carter', primary: 'squire', team: 'E', at: [10, 10], face: 'left' },
-        { id: 'sister', name: 'Hearthwatch sister', primary: 'cleric', team: 'E', at: [8, 7], face: 'left' },
-        { id: 'driver', name: 'Syndicate driver', primary: 'rogue', team: 'E', at: [11, 8], face: 'left', off: true },
-        { id: 'registrar', name: 'Synod registrar', primary: 'wizard', team: 'E', at: [11, 9], face: 'left', off: true },
-        { id: 'girl', name: 'Girl', primary: 'apprentice', team: 'E', at: [11, 8], face: 'left', off: true },
-        { id: 'rider1', name: 'Banner rider', primary: 'warrior', team: 'E', at: [4, 0], face: 'down', off: true },
-        { id: 'rider2', name: 'Banner rider', primary: 'ranger', team: 'E', at: [5, 0], face: 'down', off: true }],
+      zoom: 1.05,
+      cast: [{ party: 0, at: [6, 13], off: true }, { party: 1, at: [7, 13], off: true }, { party: 2, at: [6, 13], off: true },
+        { id: 'clerk', name: 'Toll-clerk', primary: 'acolyte', team: 'E', at: [3, 8], face: 'right' },
+        { id: 'crier', name: 'Crown crier', primary: 'squire', team: 'E', at: [9, 6], face: 'up' },
+        { id: 'carter', name: 'Carter', primary: 'squire', team: 'E', at: [11, 10], face: 'left' },
+        { id: 'sister', name: 'Hearthwatch sister', primary: 'cleric', team: 'E', at: [11, 7], face: 'left' },
+        { id: 'driver', name: 'Syndicate driver', primary: 'rogue', team: 'E', at: [13, 8], face: 'left', off: true, mount: 'wagon' },
+        { id: 'registrar', name: 'Synod registrar', primary: 'wizard', team: 'E', at: [13, 9], face: 'left', off: true },
+        { id: 'girl', name: 'Girl', primary: 'apprentice', team: 'E', at: [13, 8], face: 'left', off: true },
+        { id: 'rider1', name: 'Banner rider', primary: 'warrior', team: 'E', at: [6, 0], face: 'down', off: true, mount: 'horse' },
+        { id: 'rider2', name: 'Banner rider', primary: 'ranger', team: 'E', at: [8, 0], face: 'left', off: true, mount: 'horse' },
+        // the crossroads' own people: they say nothing, they make it a place
+        { id: 'guard1', name: 'Toll guard', primary: 'warrior', team: 'E', at: [5, 6], face: 'down' },
+        { id: 'guard2', name: 'Toll guard', primary: 'sentinel', team: 'E', at: [4, 11], face: 'up' },
+        { id: 'trader', name: 'Stallholder', primary: 'acolyte', team: 'E', at: [10, 6], face: 'down' },
+        { id: 'buyer', name: 'Traveller', primary: 'scout', team: 'E', at: [12, 6], face: 'up' },
+        { id: 'farmer', name: 'Farmer', primary: 'squire', team: 'E', at: [2, 10], face: 'right' }],
       steps: st => { const paras = String(st.world.flags.opening || '').split(/\n\s*\n/), first = paras[0] || '', last = paras.length > 1 ? paras[paras.length - 1] : '';
         const P = ['p0', 'p1', 'p2'], look = to => P.map(p => ({ face: p, to }));
         return [
         { narrate: first },
-        { enter: 'p0', from: [2, 13], at: [4, 10], wait: false }, { wait: 250 }, { enter: 'p1', from: [3, 13], at: [3, 11], wait: false }, { wait: 250 }, { enter: 'p2', from: [4, 13], at: [4, 11] },
-        { emote: 'clerk', mark: '!' }, { walk: 'clerk', to: [5, 9] }, { face: 'clerk', to: 'p0' }, ...look('clerk'),
+        { zoom: 2.4, at: 'clerk' },
+        { enter: 'p0', from: [6, 13], at: [6, 10], wait: false }, { wait: 250 }, { enter: 'p1', from: [7, 13], at: [5, 11], wait: false }, { wait: 250 }, { enter: 'p2', from: [6, 13], at: [7, 11] },
+        { emote: 'clerk', mark: '!' }, { walk: 'clerk', to: [6, 9] }, { face: 'clerk', to: 'p0' }, ...look('clerk'),
         { say: 'clerk', text: 'A halfpenny a head for the Crown\'s road. Three of you, and six boots. I count the boots.' },
         // the Crown: the Interval, and nobody says how long
         { narrate: 'Behind him, a crier is nailing a notice to the post by the well.' },
@@ -437,31 +453,31 @@
         { say: 'carter', text: 'Continues how long?' },
         { face: 'crier', to: 'carter' }, { say: 'crier', text: 'That isn\'t on the notice.' },
         // the Syndicate: paid in advance, for everything
-        { enter: 'driver', from: [11, 8], at: [8, 8] }, { face: 'clerk', to: 'driver' },
+        { enter: 'driver', from: [13, 8], at: [9, 8] }, { face: 'clerk', to: 'driver' },
         { narrate: 'A grain wagon with a Syndicate seal on its tailboard rolls through the toll without slowing. The clerk waves it on.' },
-        { exit: 'driver', to: [0, 8], wait: false },
+        { exit: 'driver', to: [0, 8], wait: false }, { wait: 1200 },
         { say: 'carter', text: 'He didn\'t pay.' }, { face: 'clerk', to: 'carter' },
         { say: 'clerk', text: 'Syndicate. Paid in advance.' }, { say: 'carter', text: 'For what?' }, { say: 'clerk', text: 'For everything.' },
         // the Synod and the Hearthwatch: the registrar, the girl, the cup
-        { enter: 'registrar', from: [11, 9], at: [9, 9], wait: false }, { wait: 300 }, { enter: 'girl', from: [11, 8], at: [8, 9] },
+        { enter: 'registrar', from: [13, 9], at: [10, 9], wait: false }, { wait: 300 }, { enter: 'girl', from: [13, 8], at: [9, 9] },
         ...look('girl'), { face: 'clerk', to: 'girl' },
         { narrate: 'A Synod registrar comes down the road with a girl beside him. Her hands are marked with chalk, palm and back.' },
-        { walk: 'sister', to: [8, 8] }, { face: 'sister', to: 'girl' }, { face: 'girl', to: 'sister' },
+        { walk: 'sister', to: [9, 8] }, { face: 'sister', to: 'girl' }, { face: 'girl', to: 'sister' },
         { narrate: 'The sister at the well holds out a cup of water.' },
         { face: 'registrar', to: 'girl' }, { say: 'registrar', text: 'Quickly. Vol\'Dun is a long walk.' },
         { face: 'sister', to: 'registrar' }, { say: 'sister', text: 'Then she\'ll need the water.' },
-        { emote: 'girl', mark: '…' }, { exit: 'registrar', to: [0, 8], wait: false }, { wait: 300 }, { exit: 'girl', to: [0, 9] },
-        { walk: 'sister', to: [8, 7] }, { face: 'sister', to: 'left' },
+        { emote: 'girl', mark: '…' }, { exit: 'registrar', to: [0, 9], wait: false }, { wait: 300 }, { exit: 'girl', to: [0, 8] },
+        { walk: 'sister', to: [11, 7] }, { face: 'sister', to: 'left' },
         // the Broken Banner: on the ridge, then gone
-        { enter: 'rider1', from: [4, 0], at: [4, 1], wait: false }, { enter: 'rider2', from: [5, 0], at: [5, 1] },
+        { enter: 'rider1', from: [6, 0], at: [6, 1], wait: false }, { enter: 'rider2', from: [8, 0], at: [8, 1] },
         { focus: 'rider1' }, { emote: 'carter', mark: '!' }, ...look('rider1'), { face: 'clerk', to: 'rider1' },
         { narrate: 'Up on the ridge, two riders under a torn banner sit their horses and watch the crossroads. Then they turn away.' },
-        { exit: 'rider1', to: [4, 0], wait: false }, { exit: 'rider2', to: [5, 0] },
+        { exit: 'rider1', to: [6, 0], wait: false }, { exit: 'rider2', to: [8, 0] },
         { say: 'clerk', text: 'Broken Banner. Deserters, or heroes, depending who you ask. Don\'t wave. They remember faces.' },
         // and you, with no colours
         { face: 'clerk', to: 'p0' }, ...look('clerk'),
         { say: 'clerk', text: 'No colours on you. Every one of that lot would like to sell you some.' }
-        ].concat(last ? [{ narrate: last }] : [], [{ walk: 'clerk', to: [7, 8] }, { face: 'clerk', to: 'p0' }, { face: 'p0', to: 'up' }]); } },
+        ].concat(last ? [{ zoom: 1.05 }, { narrate: last }, { zoom: 2.4, at: 'p0' }] : [], [{ walk: 'clerk', to: [4, 8] }, { face: 'clerk', to: 'p0' }, { face: 'p0', to: 'up' }]); } },
 
     // ===== Inductions: the first real meeting with each power (data/faction_quests.js) =====
     // Crown Keep: Harte walks the line of new Swords; Voss watches from the gallery and leaves before the end.
