@@ -287,6 +287,16 @@ const { chromium } = require('playwright');
   });
   ok('each Wizard spell has its own art (' + wz.keys.join(', ') + ')', wz.distinct && wz.notShared);
   ok('Firebolt flies, Widen plays its own ring (' + [wz.fire, wz.wid].join(', ') + ' effects live)', wz.fire >= 2 && wz.wid >= 1);
+  // Metamagic rides on the next spell: each one adds its own effect, and Twin's chain draws an arc
+  const mm = await p.evaluate(() => {
+    start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0;
+    const u = mk('wizard', 'P', 1, 5), t = mk('squire', 'E', 4, 5), t2 = mk('squire', 'E', 5, 5); units.push(u, t, t2); units.forEach(x => x.hp = x.max = 999); active = u; busy = true; render();
+    const n = m => { FX.clear(); u.metaNow = m; FX.cast(u, 'fire', AB.fire, t, { x: t.x, y: t.y }); u.metaNow = null; return FXS.count(); };
+    const base = n(null), w = n({ widen: 1 }), r = n({ reach: 1 }), tw = n({ twin: 1 }), both = n({ widen: 1, reach: 1, twin: 1 });
+    FX.clear(); const c0 = FXS.count(); FX.chainArc(t, t2);
+    return { base, w, r, tw, both, chain: FXS.count() - c0 };
+  });
+  ok('Widen, Reach and Twin each add effects to the spell (' + [mm.base, mm.w, mm.r, mm.tw, mm.both].join(', ') + ' live)', mm.w > mm.base && mm.r > mm.base && mm.tw > mm.base && mm.both > mm.w);
   // rifts are art now: a looping tear on each rift hex (own and foe's), and the board keeps redrawing while one stands
   const rf = await p.evaluate(() => { start(); over = true; units.length = 0; const u = mk('shadowmage', 'P', 1, 5), f = mk('shadowmage', 'E', 6, 3); units.push(u, f); active = u; busy = true;
     rifts.length = 0; rifts.push({ x: 3, y: 5, team: 'P', owner: u, turns: 3 }, { x: 4, y: 3, team: 'E', owner: f, turns: 3 }); render();
