@@ -1504,7 +1504,7 @@ function resolveRevive(u,a,x,y){ // a healer brings a fallen ally back from its 
   if(R.maxLoss)v.max=Math.max(1,Math.round(v.max*(1-R.maxLoss)));
   v.hp=Math.max(1,Math.min(v.max,Math.round(v.max*R.hp)));v.dead=false;v.x=x;v.y=y;v.cast=null;v.meter=0;v.charge=0;
   for(const k of Object.keys(v.st))v.st[k]=CR.statuses[k]&&CR.statuses[k].tick?null:0; // every harm and boon gone; cooldowns stay as they were
-  if(window.FX)FX.summon(x,y);
+  if(window.SPR&&SPR.revive)SPR.revive(v);if(window.FX)FX.summon(x,y);
   say(`${u.n} calls ${v.n} back (${A.n})`);EV({ev:'revive',src:u.n,st:tm(u),tgt:v.n,tt:tm(v),ab:a,hp1:v.hp});
   if(A.fx)applyFx(v,A.fx);
 }
@@ -2365,7 +2365,7 @@ function drawBoard(mm,tg,stl,A){
     const rf=rifts.length&&rifts.find(q=>q.x===x&&q.y===y);
     if(rf){const linked=!!LO.riftTwin(rifts,rf);poly(C,'rgba(90,40,150,.4)',rf.team===VIEWER?'#b48cff':'#ff8ad0',linked?3:1.5);g.strokeStyle=rf.team===VIEWER?'#d6c2ff':'#ffb8e4';g.lineWidth=Math.max(2,R*.09);g.beginPath();g.ellipse(cx,cy,R*.22,R*.4,0,0,7);g.stroke();if(linked){g.beginPath();g.ellipse(cx,cy,R*.09,R*.2,0,0,7);g.stroke()}} // Shadowmage's rifts
     if(PACKS.length&&PACKS.some(q=>q.x===x&&q.y===y)){g.save();g.fillStyle='#b88a3d';g.strokeStyle='#141018';g.lineWidth=2;const s=R*.3;g.fillRect(cx-s,cy-s*.8,s*2,s*1.6);g.strokeRect(cx-s,cy-s*.8,s*2,s*1.6);g.restore()}
-    if(corpses.length&&LO.corpseAt(corpses,x,y)){g.save();g.lineCap='round';g.lineWidth=Math.max(2,R*.11);g.strokeStyle='#d9d2bd';for(const [x0,y0,x1,y1] of [[-.34,.2,.2,-.04],[-.28,-.06,.26,.22],[-.1,.26,.36,.06]]){g.beginPath();g.moveTo(cx+R*x0,cy+R*y0);g.lineTo(cx+R*x1,cy+R*y1);g.stroke()}g.fillStyle='#efe8d4';g.beginPath();g.arc(cx-R*.02,cy-R*.08,R*.15,0,7);g.fill();g.fillStyle='#2a2420';for(const dx of [-.075,.035]){g.beginPath();g.arc(cx+R*dx,cy-R*.09,R*.038,0,7);g.fill()}g.restore()} // a bone pile
+
     const ol=oils.find(q=>q.x===x&&q.y===y);
     if(ol){poly(C,'rgba(40,24,8,.5)','rgba(190,140,60,.8)',1.5);g.fillStyle='#d8a85a';g.font=`700 ${Math.round(R*.42)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('●',cx+R*.5,cy-R*.2)}
     const trp=traps.find(q=>q.x===x&&q.y===y&&q.team===VIEWER);
@@ -2394,11 +2394,11 @@ function drawBoard(mm,tg,stl,A){
   COMPOSE=()=>{
     if(cv.width+'x'+cv.height!==key)return false;
     g=cg;cg.setTransform(1,0,0,1,0,0);cg.globalCompositeOperation='copy';cg.drawImage(TCV,0,0);cg.globalCompositeOperation='source-over';cg.setTransform(dpr,0,0,dpr,0,0);
-    const on=new Map();for(const u of (window.SPR?units.filter(u=>u.hp>0?seenU(u):SPR.dying(u)):alive().filter(u=>seenU(u))).concat(totems)){const q=u.x+','+u.y;if(!on.has(q))on.set(q,[]);on.get(q).push(u)}
+    const lying=new Set(corpses.map(c=>c.who)),on=new Map();for(const u of (window.SPR?units.filter(u=>u.hp>0?seenU(u):(SPR.dying(u)||lying.has(u)&&seenU(u)&&SPR.ready(u))):alive().filter(u=>seenU(u))).concat(totems)){const q=u.x+','+u.y;if(!on.has(q))on.set(q,[]);on.get(q).push(u)}
     for(const e of TL)e.hit.polys.length=e.base;
     for(let i=0;i<TL.length;i++){
       const e=TL[i],{x,y}=e.t,here0=on.get(x+','+y);if(!here0)continue;
-      const here=here0.sort((a,b)=>(a===active)-(b===active)),{cx,cy,hit}=e;let box=null;
+      const here=here0.sort((a,b)=>((a.hp<=0)-(b.hp<=0))*-1||(a===active)-(b===active)),{cx,cy,hit}=e;let box=null;
       if(e.gl){g.save();g.beginPath();g.rect(cx-R*.5,cy-R*.5,R,R*.95);g.clip();drawTile(e.t,false,true);g.restore()} // the terrain has the tile's glyphs; a unit standing there hides them
     for(const u of here){
       const r=R*.5,team=u.team==='P',spr=!u.totem&&window.SPR&&SPR.ready(u),liv=u.hp>0;
@@ -2436,7 +2436,7 @@ function drawBoard(mm,tg,stl,A){
         const bd=badge(u);if(bd){g.font='10px system-ui';g.fillStyle='#e9e4d3';g.textAlign='left';g.fillText(bd,cx+r*.6,topY+r*.1)}
       }
       g.globalAlpha=1;
-      hit.polys.push([[cx-r,bY-2],[cx+r,bY-2],[cx+r,cy],[cx-r,cy]]);
+      if(liv||!spr||SPR.dying(u))hit.polys.push([[cx-r,bY-2],[cx+r,bY-2],[cx+r,cy],[cx-r,cy]]); // a body lying on its hex is not a tap target
       const wd=art?R*2.4:R,bx0=[cx-wd,Math.min(bY,topY)-R*.6,cx+wd,cy+R*.5];box=box?[Math.min(box[0],bx0[0]),Math.min(box[1],bx0[1]),Math.max(box[2],bx0[2]),Math.max(box[3],bx0[3])]:bx0;
     }
       if(box){let clip=false;const wide=here.some(u=>u.art||u.mount);for(let j=i+1;j<TL.length;j++){const f=TL[j].bb;if(wide&&TL[j].t.depth<e.t.depth+.5)continue; // a wide actor is not cut by its own rowif(f[0]>box[2]||f[2]<box[0]||f[1]>box[3]||f[3]<box[1])continue;

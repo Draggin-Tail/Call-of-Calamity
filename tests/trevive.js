@@ -37,6 +37,12 @@ ok('the Cleric sees the body and can call it',r.before.why===''&&r.before.tiles.
 ok('Rise Again returns the ally at 35% health, free of harm, with no head start',r.hp===35&&!r.dead&&r.up&&!r.stun&&!r.slow&&!r.shield&&r.meter===0&&r.left===0,r);
 ok('only once a fight per caster',r.used===true&&/already/i.test(r.again),r.again);
 
+// The sprite stands up again after a revive (the death pose used to stay on)
+r=await run(async()=>{setup(['cleric','warrior'],['warrior','warrior']);const [cl,al,f]=units;P(cl,3,3);P(al,4,3);P(f,7,3);kill(al,f);
+  await new Promise(r=>setTimeout(r,400));const downBefore=SPR.down(al);await rev(cl,'rise_again',4,3);await new Promise(r=>setTimeout(r,200));
+  return{downBefore,downAfter:SPR.down(al),dying:SPR.dying(al)}});
+ok('a revived unit drops its death pose and stands up',r.downBefore===true&&r.downAfter===false&&r.dying===false,r);
+
 // Range, foes' bodies, a blocked hex, a necromancer's raise
 r=await run(async()=>{setup(['cleric','warrior'],['warrior','warrior']);const [cl,al,f,g]=units;P(cl,1,1);P(al,8,1);P(f,6,6);P(g,5,6);kill(al,f);const far=blockReason(cl,'rise_again');
   P(al,3,1);corpses.length=0;kill(al,f);P(f,3,1);const blocked=blockReason(cl,'rise_again');
