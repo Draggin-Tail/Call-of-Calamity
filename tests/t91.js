@@ -24,8 +24,8 @@ ok('roads and other small places fall in one stage', C.siegeStages(Object.keys(C
   const r1 = C.attackSettle(st, a, 'attack');
   ok('winning a stage takes it, not the place: the siege goes on to the next a week later', !r1.taken && r1.won && a.stage === 1 && a.lands === st.world.day + 7 && C.ownerOf(st, T) === 'broken_banner' && C.attacks(st).includes(a));
   ok('the defenders lose men with the stage', C.garrison(st, T) === 4, C.garrison(st, T));
-  ok('it is in the news', C.relState(st).news.some(n => n.text.includes('has taken the walls') && n.text.includes('The gate is next')));
-  ok('the sheet shows the siege and its stage', C.nodeServices(st, T).attack.stage === 1 && C.nodeServices(st, T).attack.stageName === 'the gate' && C.nodeServices(st, T).attack.done.join() === 'the walls');
+  ok('it is in the news', C.relState(st).news.some(n => n.text.includes('has taken the walls') && n.text.includes('The inner ward is next')));
+  ok('the sheet shows the siege and its stage', C.nodeServices(st, T).attack.stage === 1 && C.nodeServices(st, T).attack.stageName === 'the inner ward' && C.nodeServices(st, T).attack.done.join() === 'the walls');
   C.attackSettle(st, a, 'attack'); const r3 = C.attackSettle(st, a, 'attack');
   ok('taking the last stage takes the place', r3.taken && C.ownerOf(st, T) === 'crown' && !C.attacks(st).includes(a)); }
 { const st = fresh(); war(st, 'crown', 'broken_banner'); const T = byType(st, 'crown', 'town'), L = byType(st, 'crown', 'castle');
@@ -42,7 +42,7 @@ ok('roads and other small places fall in one stage', C.siegeStages(Object.keys(C
 // ---- stepping in at a stage, and the last stand ----
 { const st = fresh(); war(st, 'crown', 'broken_banner'); const T = byType(st, 'crown', 'castle'), L = byType(st, 'crown', 'town');
   own(st, T, 'broken_banner'); const a = siege(st, 'crown', 'broken_banner', T, L); a.stage = 1; a.lands = st.world.day + 7; st.world.location = T;   // a fight takes time: keep the roll away
-  const k = C.attackEncounter(st, T); ok('the fight is named for its stage', /: the gate$/.test(C.ENCOUNTERS[k].name), C.ENCOUNTERS[k].name);
+  const k = C.attackEncounter(st, T); ok('the fight is named for its stage', /: the inner ward$/.test(C.ENCOUNTERS[k].name), C.ENCOUNTERS[k].name);
   const out = C.applyEncounterResult(st, k, 'attack', { won: true, kills: [], survivors: [] });
   ok('a won fight decides that stage only', out.attack && out.attack.won && !out.attack.taken && a.stage === 2); }
 { const st = fresh(); const cap = capOf('broken_banner'); war(st, 'crown', 'broken_banner');

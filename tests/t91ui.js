@@ -14,7 +14,7 @@ const T=await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();s.world
   (s.world.nodes[T]=s.world.nodes[T]||{}).owner='broken_banner';C.attackState(s).list.push({n:77,by:'crown',on:'broken_banner',target:T,from:L,day:s.world.day,lands:s.world.day+5,stage:1,stages:3});
   C.discover(s,T);GAME_SHELL.render();return T});
 await p.evaluate(T=>GAME_SHELL.nodeSheet(T),T);await p.waitForTimeout(300);
-let t=await sheet();ok('the sheet says it is under siege, what has fallen and what is next',/Under siege/.test(t)&&/has taken the walls/.test(t)&&/The gate comes next, within 5 days/.test(t),t.slice(0,500));
+let t=await sheet();ok('the sheet says it is under siege, what has fallen and what is next',/Under siege/.test(t)&&/has taken the walls/.test(t)&&/The inner ward comes next, within 5 days/.test(t),t.slice(0,500));
 ok('...and how sieges work, in words',/3 fights, a week apart/.test(t)&&!/garrison: \d/i.test(t));
 await close();
 // the Banner down to its capital, the Crown at its last stand

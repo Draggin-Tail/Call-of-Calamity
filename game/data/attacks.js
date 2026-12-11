@@ -54,7 +54,7 @@
       rally: { below: 0.6, reach: 3, defend: 1.5, fast: 0.5 },     // losers rally at home
       sue: { days: 60, need: 3, warm: 0.02, talks: 60, again: 30 }, // suing for terms
       siege: { stages: { hamlet: 1, village: 2, market: 2, town: 2, castle: 3, capital: 4 }, other: 1, every: 7,
-        names: { 1: [null], 2: ['the outer defences', 'the hold-out'], 3: ['the walls', 'the gate', 'the keep'], 4: ['the walls', 'the gate', 'the keep', 'the last stand'] } },
+        names: { 1: [null], 2: ['the outer defences', 'the hold-out'], 3: ['the walls', 'the inner ward', 'the keep'], 4: ['the walls', 'the gate', 'the inner ward', 'the last stand'] } },
       leaders: { crown: 'Lord Marshal Voss', syndicate: 'Factor Crane', synod: 'Archon Ilvane', broken_banner: 'Captain Old Standard', hearthwatch: 'Mother Agathe' },
       value: { castle: 4, town: 3, market: 3, village: 2, hamlet: 1.5 }, other: 1,
       squads: {
@@ -131,6 +131,9 @@
     const holdsOther = (st, f, id) => Object.keys(C.NODES).some(y => y !== id && C.ownerOf(st, y) === f && !outOfReach(f, y));
     C.fallen = (st, f) => !!((st.world.fallen || {})[f]);
     C.siegeStages = id => { const n = C.NODES[id]; return !n ? 1 : isCap(id) ? A.siege.stages.capital : n.formerCapital ? A.siege.stages.castle : (A.siege.stages[n.type] || A.siege.other); };
+    // the ground a stage is fought on, where the place has maps of its own (data/siege_maps.js). A fallen capital, fought in three
+    // stages with four maps, skips the gate.
+    C.siegeMap = (id, stage, stages) => { const L = (window.GAME_SIEGE_MAPS || {})[id]; if (!L || !stages || stages < 2) return null; return L[stage ? Math.max(0, L.length - stages + stage) : 0] || null; };
     C.stageName = (a) => (A.siege.names[a.stages || 1] || [])[a.stage || 0] || null;
     // a capital only once its faction holds nothing else (hidden places and land abroad count)
     // the Hearthwatch only when the player orders it (4d: an attack led by the player's faction)
@@ -375,7 +378,9 @@
         opt.attack.label = 'Join the ' + fname(a.by) + ' against ' + L.name + '\'s last stand'; opt.hold.label = 'Stand with ' + L.name + ' and hold ' + T;
         reward.xp = Math.round(reward.xp * 1.5); reward.gold = Math.round(reward.gold * 1.5);
       }
-      C.ENCOUNTERS[k] = { name: 'The fight for ' + T + (sn ? ': ' + sn : ''), map: a.map, rec: lv + (last ? 2 : 0), attack: a.n, once: false, options: sides.map(s => opt[s]), reward };
+      const own = C.siegeMap(id, a.stage || 0, a.stages);
+      if (own) opt.hold.swap = true; // holding the place, your party stands inside
+      C.ENCOUNTERS[k] = { name: 'The fight for ' + T + (sn ? ': ' + sn : ''), map: own || a.map, rec: lv + (last ? 2 : 0), attack: a.n, once: false, options: sides.map(s => opt[s]), reward };
       return k;
     };
     { const ae0 = C.applyEncounterResult; C.applyEncounterResult = function (st, encId0, optionId, res) {

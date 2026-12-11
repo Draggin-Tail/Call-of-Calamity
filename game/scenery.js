@@ -136,7 +136,29 @@ function windmill(K,E,r){const y=-.5;K.shadow(1.9,.3,.5,-.2);K.rock(0,y,-.55,1.7
 // ---- the stone bridge: parapets and lantern posts along both sides of the deck, running back across the river
 function bridge(K,E,r){for(const x of [-1.72,1.72]){K.box(x,-.75,0,.5,.17,1.55,0,'ashlar',{top:'stone'});K.box(x,-.75,.5,.62,.23,1.6,0,'stone');
     for(const y of [-2.35,.85]){K.box(x,y,0,.66,.25,.25,0,'ashlar');K.box(x,y,.66,.8,.31,.31,0,'stone');K.line([x,y,.8],[x,y,1.02],'#1f1a16',.06);K.glow([x,y,1.1],.45,'255,190,100',.5);K.dot([x,y,1.08],.09,'#ffd36a')}}}
+// ---- a castle's drum tower: battered stone, arrow slits, a crenel ring, a conical slate roof and a long banner in the house colour
+function drumTower(cloth){return(K,E,r)=>{const y=-.1;K.shadow(1.7,.3,.4,-.3);
+  K.frustum(0,y,0,.5,1.36,1.22,12,'rock');K.frustum(0,y,.5,5.1,1.16,1.04,12,'ashlar');
+  for(const z of [2.1,3.7])for(const a of [.35,1.2,1.95,2.8]){const c=Math.cos(a),s=Math.sin(a);K.line([c*1.14,y+s*1.14,z],[c*1.14,y+s*1.14,z+.55],'#171014',.11);if(a>1&&a<2)K.glow([c*1.2,y+s*1.2,z+.25],.35,'255,180,90',.4)}
+  K.frustum(0,y,4.9,5.15,1.2,1.34,12,'stone');K.frustum(0,y,5.15,5.55,1.34,1.34,12,'ashlar');
+  for(let i=0;i<10;i++){const a=i*TAU/10+.3;K.box(Math.cos(a)*1.22,y+Math.sin(a)*1.22,5.55,5.92,.17,.17,a,'stone')}
+  K.spike(0,y,5.55,1.12,2.5,'slate',12,[0,0],r);K.line([0,y,7.9],[0,y,9],'#3a2a18',.08);K.dot([0,y,9.02],.09,'#e0b04a');
+  K.flat([[0,y,8.95],[.95,y,8.78],[.7,y,8.55],[.95,y,8.3],[0,y,8.42]],cloth,'#241008',.04);
+  const f=y+1.2;K.line([-.55,f+.05,4.7],[.55,f+.05,4.7],'#4a3418',.09);
+  K.flat([[-.42,f+.04,4.65],[.42,f+.04,4.65],[.42,f+.14,2.7],[0,f+.15,2.35],[-.42,f+.14,2.7]],cloth,'#e0b04a',.05);
+  K.flat([[0,f+.16,4.2],[.2,f+.16,3.75],[0,f+.17,3.3],[-.2,f+.16,3.75]],'#e0b04a','#5a3c10',.03)}}
+// ---- a great keep behind the walls: a tall stone block with corner turrets, a steep roof, lit windows and the house banner
+function greatKeep(cloth){return(K,E,r)=>{const y=-1,F=frame(0,y,2.5,.9,0);K.shadow(3.6,.3,.5,-.5);
+  walls(K,F,2.62,1.02,0,.45,'rock');walls(K,F,2.5,.9,.45,4,'ashlar');walls(K,F,2.6,1,4,4.25,'stone');const f=F.walls[0];
+  for(const t of [-.66,-.42,.42,.66]){windowAt(K,f,t,1,.07,.8,{arch:true});windowAt(K,f,t,2.55,.07,.8,{arch:true})}
+  doorAt(K,f,0,.2,1.9,{stone:true});
+  K.flat([f[2](-.17,3.85,.1),f[2](.17,3.85,.1),f[2](.17,2.5,.12),f[2](0,2.25,.13),f[2](-.17,2.5,.12)],cloth,'#e0b04a',.05);
+  K.flat([f[2](0,3.5,.15),f[2](.07,3.15,.15),f[2](0,2.8,.15),f[2](-.07,3.15,.15)],'#e0b04a','#5a3c10',.03);
+  roof(K,F,2.3,.85,4.25,1.8,'slate',{eave:.2,gable:'ashlar'});
+  for(const q of [-1,1]){const x=q*2.65,v=y+.8;K.frustum(x,v,0,5,.66,.58,10,'ashlar');K.frustum(x,v,4.9,5.35,.72,.72,10,'stone');K.spike(x,v,5.35,.74,1.9,'slate',10,[0,0],r);
+    for(const z of [1.5,3.2])K.line([x,v+.65,z],[x,v+.65,z+.55],'#171014',.1);
+    K.line([x,v,7.2],[x,v,7.9],'#3a2a18',.06);K.flat([[x,v,7.88],[x+.6,v,7.74],[x+.42,v,7.6],[x+.6,v,7.46],[x,v,7.55]],cloth,'#241008',.035)}}}
 const add=(k,fn,box)=>P.add(k,fn,box); // box: [half width, height, depth below], hex units
-add('bridge',bridge,[2.8,4,1.8]);add('inn',inn,[4.6,8,2]);add('tollhouse',tollhouse,[3,5.8,1.5]);add('cottage',cottage,[3.4,5.4,1.5]);add('barn',barn,[3.8,4.6,1.5]);
+add('bridge',bridge,[2.8,4,1.8]);add('drum_crown',drumTower('#8e1f28'),[2,9.6,1.5]);add('keep_crown',greatKeep('#8e1f28'),[4,8.6,2]);add('inn',inn,[4.6,8,2]);add('tollhouse',tollhouse,[3,5.8,1.5]);add('cottage',cottage,[3.4,5.4,1.5]);add('barn',barn,[3.8,4.6,1.5]);
 add('chapel',chapel,[4.8,10.4,2]);add('windmill',windmill,[3.2,6.8,2]);
 })();
