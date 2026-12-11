@@ -77,6 +77,31 @@ const WET=new Set(['marsh','swamp','fen']),GRASSY=new Set(['plains','meadow','fo
 MAT.leaf=['grass','#3f7d45','rgba(20,90,40,.3)',1];MAT.leafdk=['grass_dark','#2a5a34','rgba(10,60,40,.28)',1];
 
 const ART={
+F(K,E,r){const side=E.y!==8,at=(t,z)=>side?[(t*.5),t,z]:[t,0,z];K.shadow(.7,.2,.05,.03); // a hurdle fence: along the row on the pen's top, down the slant on its side
+  for(const t of [-.78,0,.78])K.limb(at(t,0),at(t,.72),.13,.11,'logs');for(const z of [.3,.58])K.limb(at(-.84,z),at(.84,z+(r()-.5)*.06),.09,.09,'planks')},
+T(K,E,r){const lf=LEAFY[E.theme]||['leaf','leafdk'];K.shadow(1.05,.45,.2,.08);K.patch(0,0,.95,'soil',r,.5); // kept under about 2.6 high: taller art is cut off
+  for(let i=0;i<6;i++){const a=i*TAU/6+r()*.5;K.limb([0,0,.4],[Math.cos(a)*.9,Math.sin(a)*.9,0],.36,.05,'bark')}
+  K.frustum(0,0,0,.95,.5,.3,9,'bark');K.limb([0,0,.7],[-.55,0,1.4],.26,.12,'bark');K.limb([0,0,.75],[.6,0,1.45],.26,.12,'bark');
+  for(const [x,y,z,rr] of [[0,-.4,1.95,.68],[-.72,0,1.55,.64],[.76,0,1.6,.64],[0,.3,1.65,.86]])K.leaves([x,y,z],rr,lf[rr>.66?0:1],r,.08)},
+R(K,E,r){K=pen(Object.assign({},E,{s:E.s*1.3}));K.shadow(.8,.3,.08,.04);const arch=(ax,ay,bx,by,h,w)=>{let p=[ax,ay,0];for(let i=1;i<=8;i++){const t=i/8,q=[ax+(bx-ax)*t,ay+(by-ay)*t,Math.sin(t*Math.PI)*h];K.limb(p,q,w,w*.9,'bark');p=q}};
+  arch(-.8,-.2,.75,.25,1.05,.26);arch(-.3,.65,.45,-.6,.6,.18);K.leaves([.05,0,1.1],.17,'moss',r,0)},
+M(K,E,r){K.shadow(.6,.25,.08,.04);for(const [x,y,h,w] of [[-.18,-.1,.95,.42],[.34,.14,.6,.3],[-.3,.36,.36,.2]]){K.frustum(x,y,0,h,w*.28,w*.2,8,'bone');K.frustum(x,y,h,h+w*.22,w,w*.78,10,'red');K.frustum(x,y,h+w*.22,h+w*.55,w*.78,.06,10,'red');
+    for(let i=0;i<5;i++){const a=i*1.3+r();K.dot([x+Math.cos(a)*w*.55,y+Math.sin(a)*w*.55,h+w*.34],.035,'#f4ead0')}}K.glow([0,0,.7],.7,'255,120,90',.16)},
+S(K,E,r){K.shadow(.5,.32,.14,.06);const lean=(r()-.5)*.18,A=K.ring(0,0,0,.34,6,.4),B=K.ring(lean,0,1.55+r()*.35,.19,6,.4).map((p,i)=>[p[0],p[1],p[2]+(i%3)*.12]);
+  K.solid(K.bridge(A,B).concat([B]),'rock',{top:'moss',topAt:.7});for(const [z,x] of [[.62,0],[.92,.07],[1.18,-.06]]){K.dot([lean*z+x,.3,z],.05,'#9ff0ff');K.glow([lean*z+x,.31,z],.22,'110,225,255',.55)}},
+H(K,E,r){K.shadow(.75,.3,.1,.05);K.frustum(0,0,0,.55,.52,.62,11,'sack');K.frustum(0,0,.55,1.2,.66,.1,11,'sack');K.line([0,0,1.1],[0,0,1.5],'#5a4220',.06);for(let i=0;i<8;i++){const a=r()*TAU;K.line([Math.cos(a)*.5,Math.sin(a)*.5,.05],[Math.cos(a)*.86,Math.sin(a)*.86,0],'#c9a95a',.03)}},
+G(K,E,r){K.shadow(.6,.3,.1,.05);K.glow([0,0,.9],1.1,'120,255,205',.3);K.spike(0,0,0,.34,2.3+r()*.4,'crystal',6,[(r()-.5)*.2,0],r);
+  for(const [x,y,h] of [[-.42,.12,1.15],[.44,-.08,1.4],[.12,.46,.7]])K.spike(x,y,0,.19,h,'ice',5,[x*.5,y*.5],r);K.dot([0,.1,1.5],.05,'#eafff6')},
+L(K,E,r){K.shadow(.3,.25,.08,.04);K.frustum(0,0,0,.1,.24,.2,7,'stone');K.frustum(0,0,.1,1.2,.07,.06,6,'dstone');K.box(0,0,1.2,1.5,.16,.16,0,'iron');K.dot([0,.17,1.34],.08,'#bdf7e0');K.glow([0,0,1.34],.7,'150,255,215',.5);K.frustum(0,0,1.5,1.68,.26,.03,6,'dstone')},
+N(K,E,r){K.shadow(.8,.32,.1,.05);for(const x of [-.62,.62]){K.box(x,0,0,.14,.22,.24,0,'stone');K.box(x,0,.14,1.55,.15,.17,0,'pale')}
+  for(const [x,z,w] of [[-.5,1.55,.24],[-.24,1.8,.22],[.06,1.9,.2]])K.box(x,0,z,z+.24,w,.18,0,'pale');K.box(.62,0,1.55,1.74,.17,.19,0,'stone');K.rock(.2,.3,0,.18,.2,'pale',r)},
+I(K,E,r){K.shadow(.85,.42,.2,.08);for(const [x,y] of [[-.42,-.42],[.42,-.42],[.42,.42],[-.42,.42]])K.limb([x,y,0],[x*.55,y*.55,1.7],.17,.13,'bark');
+  K.box(0,0,.8,.9,.38,.38,0,'planks');K.box(0,0,1.65,1.8,.46,.46,0,'planks');K.frustum(0,0,1.8,2.15,.3,.5,10,'iron',{top:'soil'});K.glow([0,0,2.6],1.5,'255,150,50',.4);
+  const [x,y]=K.P([0,0,2.1]),R=E.R*E.s,g=E.g;for(const [w,h,col] of [[.4,1.05,'#d8461c'],[.28,.82,'#ff8a2a'],[.16,.54,'#ffd15a'],[.07,.28,'#fff3c0']]){g.beginPath();g.moveTo(x-w*R,y);g.quadraticCurveTo(x-w*R,y-h*R*.5,x+w*R*.2,y-h*R);g.quadraticCurveTo(x+w*R*1.4,y-h*R*.4,x+w*R,y);g.closePath();g.fillStyle=col;g.fill()}},
+C(K,E,r){K.shadow(.7,.34,.12,.06);let z=0;for(const rr of [.55,.43,.33,.25,.17]){K.rock((r()-.5)*.1,(r()-.5)*.1,z,rr,rr*.62,'rock',r);z+=rr*.5}K.line([0,0,z],[0,0,z+.6],'#4a2e16',.05);K.flat([[0,0,z+.6],[.4,0,z+.48],[0,0,z+.36]],'#a8362c')},
+J(K,E,r){K=pen(Object.assign({},E,{s:E.s*1.3}));K.shadow(.9,.4,.2,.08);for(let i=0;i<5;i++){const a=i*TAU/5;K.rock(Math.cos(a)*.55,Math.sin(a)*.55,0,.26,.3,'rock',r)}
+  let p=[0,0,0],w=.9;for(let i=1;i<=7;i++){const t=i/7,q=[t*t*.85,0,t*1.95];K.limb(p,q,w,w*.76,'bone');p=q;w*=.76}K.line([0,.35,.4],[.22,.2,1.7],'rgba(90,70,40,.6)',.04)},
+W(K,E,r){K=pen(Object.assign({},E,{s:E.s*1.35}));K.shadow(.9,.25,.05,.03);K.limb([-.8,0,.12],[.8,0,.12],.2,.16,'bone');for(const x of [-.55,-.05,.45])for(const sd of [-1,1]){let p=[x,0,.15];for(let i=1;i<=6;i++){const t=i/6,q=[x+t*.12,sd*Math.sin(t*2.2)*.62,.15+t*1.35-x*.2*t];K.limb(p,q,.15*(1-t*.55),.15*(1-(t+.15)*.55),'bone');p=q}}},
 K(K,E,r){K.shadow(.85,.6,.05,.04);K.box(0,0,0,.42,.38,.38,0,'stone');K.box(0,0,.42,.72,.28,.28,0,'stone');K.box(0,0,.72,.96,.16,.16,0,'stone');K.box(0,0,.96,1.3,.07,.07,0,'iron');
   K.box(0,.39,0,.24,.13,.02,0,'iron');K.glow([0,.44,.12],.3,'255,150,60',.75);K.glow([0,0,1.4],.28,'225,225,215',.35)},
 q(K,E,r){const R=.86,Z=.9,n=10,at=(a,y,k=1)=>[Math.cos(a)*R*k,y,Z+Math.sin(a)*R*k];K.shadow(.85,.3,.05,.04);K.box(0,.34,0,Z+.1,.1,.08,0,'planks');
