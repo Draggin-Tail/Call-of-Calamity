@@ -94,7 +94,11 @@
   // and prop letters (t tree, b boulder, c cart, f brazier, n banner pole, e tent, p pillar, a altar, o obelisk, j throne, g gravestone)
   // standing on ground 0, ':' a dirt road at 0 and ';' one at 1, 'W' a well, 'A'-'G' a slope at .5 ... 6.5. Open ground at 0 is cobbled when def.pave is set.
   // Scene maps are marked `scene` and kept out of the skirmish list.
-  const PROPS = 'tbcrgdnfexpjauo';
+  const PROPS = 'tbcrgdnfexpjauomsz';
+  // furniture for the dressed rooms: '=' table, '?' lectern, '!' chair, '%' casks, '&' hearth; '~' water
+  const FURN = { '=': 'E', '?': 'O', '!': 'P', '%': 'V', '&': '&' };
+  // the lights a prop throws in a dressed room: [levels above its tile, radius, colour, strength]
+  const LAMPS = { '&': [.8, 3.4, '255,140,60', .34], f: [1, 3, '255,150,60', .3], s: [1.5, 2.4, '255,190,100', .26], E: [1.2, 1.7, '255,185,95', .17], O: [1.4, 1.5, '255,185,95', .2], a: [1.4, 2, '255,215,150', .18] };
   function room(id, def) {
     const rows = def.rows, H = rows.length, W = rows[0].length, heights = [], rocks = [], props = {}, paved = [], desks = [], paths = [], wells = [], slopes = [];
     rows.forEach((row, y) => { if (row.length !== W) throw new Error(id + ': row ' + y + ' is ' + row.length + ' wide');
@@ -105,12 +109,24 @@
         if (c === ':' || c === ';') { paths.push([x, y]); return c === ':' ? 0 : 1; }
         if (c === 'W') { wells.push([x, y]); rocks.push([x, y]); return 1; }
         if (c >= 'A' && c <= 'G') { const h = c.charCodeAt(0) - 65 + .5; slopes.push([x, y, h]); return h; } // a slope at .5, 1.5 ... 6.5
+        if (FURN[c]) { props[x + ',' + y] = FURN[c]; rocks.push([x, y]); return 0; }
+        if (c === '~') { props[x + ',' + y] = 'w'; rocks.push([x, y]); return 0; }
         if (PROPS.includes(c)) { props[x + ',' + y] = c; rocks.push([x, y]); return 0; }
         throw new Error(id + ': unknown ' + c + ' at ' + x + ',' + y); })); });
     for (const t of def.roads || []) paths.push(t); // road tiles above height 1
     window.GAME_DATA.maps[id] = { name: def.name, theme: def.theme, asym: true, scene: true, heights, voids: [], rocks, props, paved, paths, slopes,
       buildings: desks.map(t => ({ kind: 'crates', tiles: [t] })).concat(wells.map(t => ({ kind: 'well', tiles: [t] }))), spawns: { P: def.P, E: def.E } };
+    if (!def.shell) return;
+    const glow = [];
+    for (const k in props) { const L = LAMPS[props[k]], [x, y] = k.split(',').map(Number); if (L) glow.push([x, y, heights[y][x] + L[0], L[1], L[2], L[3]]); }
+    for (const [x, y] of def.shell.sconces || []) glow.push([x, y, heights[y][x] + 2.4, 2.2, '255,180,90', .22]);
+    for (const [x, y, c, r, a] of def.beams || []) glow.push([x, y, heights[y][x], r || 2, c, a || .16]); // light falling on the floor
+    Object.assign(window.GAME_DATA.maps[id], { shell: def.shell, rug: def.rug || [], light: [], stairs: def.stairs || [], mood: def.mood, glow });
   }
+  // helpers for the dressed rooms: a block of tiles, the same tiles down the two side walls, and a run along the back
+  const area = (x0, x1, y0, y1) => { const o = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) o.push([x, y]); return o; };
+  const sides = (W, ys) => ys.flatMap(y => [[0, y], [W - 1, y]]);
+  const back = xs => xs.map(x => [x, 0]);
   const line = (y, x0, x1) => { const o = []; for (let x = x0; x <= x1; x++) o.push([x, y]); return o; };
   // Crown Keep: the drill yard under the Marshal's gallery (a walkway three levels up, with steps at the east end), the Marshal's chair
   // and the seal table where Harrow sits
@@ -174,17 +190,19 @@
            'tt0000000ttt'],
     P: line(10, 3, 6).concat(line(11, 3, 6)), E: line(3, 2, 9).slice(0, 8) });
   // Hearthstone Priory: a plain room with a table, one candle in the window, the door on the near side
-  room('scn_priory', { name: 'Hearthstone Priory', theme: 'crypt', pave: true, wall: 4,
-    rows: ['HHHHHHHHHH',
-           'H000f0000H',
-           'H00000000H',
-           'H00000000H',
-           'H00KK0000H',
-           'H00000000H',
-           'H00000000H',
-           'H00000000H',
-           'H00000000H',
-           'H00000000H'],
+  room('scn_priory', { name: 'Hearthstone Priory', theme: 'parlor',
+    rows: ['0s%0&00!s0',
+           '0000000000',
+           '!000000000',
+           '000000000?',
+           '000==00000',
+           'z00000000z',
+           '000000000%',
+           '0000000000',
+           'z00000000z',
+           '0000000000'],
+    shell: { top: 6, base: 0, glass: 'night', windows: [[1, 0], [7, 0], [0, 4], [0, 7]], shelves: [[3, 0], [9, 0], [9, 1], [9, 2]], sconces: [[0, 2], [9, 5], [0, 8], [9, 8]] },
+    rug: area(2, 6, 1, 3), mood: 'rgba(36,22,52,.30)', beams: [[1, 2, '130,170,255', 1.8, .14], [7, 2, '130,170,255', 1.8, .14]],
     P: line(8, 2, 5).concat(line(9, 2, 5)), E: line(6, 2, 5).concat(line(7, 2, 5)) });
 
   // Gildhaven: the green room, a long table with the Factor behind it, the door on the near side
@@ -216,19 +234,22 @@
            '000000000000'],
     P: line(10, 0, 3).concat(line(11, 0, 3)), E: line(10, 8, 11).concat(line(11, 8, 11)) });
   // Millstream: the chapel, pews either side of the aisle, a soup table before the altar
-  room('scn_chapel', { name: 'The chapel', theme: 'stone', pave: true, wall: 5,
-    rows: ['HHHHHHHHHHHH',
-           'H0000a00000H',
-           'H0f0000000fH',
-           'H0000KK0000H',
-           'H0KKK00KKK0H',
-           'H0000000000H',
-           'H0KKK00KKK0H',
-           'H0000000000H',
-           'H0000000000H',
-           'H0000000000H',
-           'H0000000000H',
-           'H0000000000H'],
+  room('scn_chapel', { name: 'The chapel', theme: 'chapel',
+    rows: ['000s0000s000',
+           '00000a000000',
+           '00f000000f00',
+           '000==0000000',
+           '00mmm00mmm00',
+           'z0000000000z',
+           '00mmm000mm00',
+           '000000000000',
+           '000000000000',
+           'z0000000000z',
+           '000000000000',
+           '000000000000'],
+    shell: { top: 8, base: 0, windows: [[1, 0], [4, 0], [5, 0], [6, 0], [7, 0], [10, 0], [0, 2], [0, 6], [11, 2], [11, 6], [0, 10], [11, 10]], banners: [[2, 0], [9, 0], [0, 4], [11, 4], [0, 8], [11, 8]], sconces: [[3, 0], [8, 0]] },
+    rug: [].concat(...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(y => (y & 1 ? [[5, y]] : [[5, y], [6, y]]))), mood: 'rgba(30,24,60,.24)',
+    beams: [[2, 5, '90,140,255', 2.2], [9, 5, '240,180,70', 2.2], [2, 8, '235,80,90', 2.2], [9, 8, '90,200,140', 2.2], [5, 1, '255,225,160', 3, .2]],
     P: line(10, 1, 4).concat(line(11, 1, 4)), E: line(10, 7, 10).concat(line(11, 7, 10)) });
   // Aldermere Hold: a drill yard below the hall steps
   room('scn_hold_yard', { name: 'The hold yard', theme: 'stone', pave: true, wall: 6,
@@ -293,17 +314,20 @@
            '00000000000t'],
     P: line(10, 0, 3).concat(line(11, 0, 3)), E: line(10, 6, 9).concat(line(11, 6, 9)) });
   // Crown Keep: the Steward's room, a desk, the seal on its nail, a candle
-  room('scn_steward_room', { name: 'The Steward\'s room', theme: 'stone', pave: true, wall: 5,
-    rows: ['HHHHHHHHHH',
-           'H0n0000n0H',
-           'H00000000H',
-           'H00KKK000H',
-           'H00000000H',
-           'Hf000000fH',
-           'H00000000H',
-           'H00000000H',
-           'H00000000H',
-           'H00000000H'],
+  room('scn_steward_room', { name: 'The Steward\'s room', theme: 'library',
+    rows: ['1111111111',
+           'AAAAAAAAAA',
+           '!00000000?',
+           '000===0000',
+           '0000000000',
+           'z00000000z',
+           '0000000000',
+           'f00000000f',
+           '0000000000',
+           '0000000000'],
+    stairs: area(0, 9, 1, 1).map(([x, y]) => [x, y, 0, -1]),
+    shell: { top: 7, base: 0, glass: 'night', windows: [[4, 0], [5, 0]], shelves: [[0, 0], [1, 0], [2, 0], [3, 0], [6, 0], [7, 0], [8, 0], [9, 0], [0, 1], [9, 1], [0, 2], [9, 2], [0, 3], [9, 3], [0, 4], [9, 4]], sconces: [[0, 6], [9, 6], [0, 8], [9, 8]] },
+    rug: area(2, 7, 2, 5), mood: 'rgba(26,18,48,.32)', beams: [[4, 2, '140,180,255', 2.6, .2]],
     P: line(8, 1, 4).concat(line(9, 1, 4)), E: line(8, 5, 8).concat(line(9, 5, 8)) });
   // A back street: houses either side, a cart, two ways out
   room('scn_alley', { name: 'A back street', theme: 'stone', pave: true, wall: 4,
@@ -321,19 +345,22 @@
            '000000000000'],
     P: line(10, 0, 3).concat(line(11, 0, 3)), E: line(10, 8, 11).concat(line(11, 8, 11)) });
   // Gildhaven: the Partners' long table
-  room('scn_long_table', { name: 'The long table', theme: 'stone', pave: true, wall: 5,
-    rows: ['HHHHHHHHHHHH',
-           'H0n000000n0H',
-           'H0000000000H',
-           'H0KKKKKKKK0H',
-           'H0000000000H',
-           'Hf00000000fH',
-           'H0000000000H',
-           'H0000000000H',
-           'H0000000000H',
-           'H0000000000H',
-           'H0000000000H',
-           'H0000000000H'],
+  room('scn_long_table', { name: 'The long table', theme: 'hall',
+    rows: ['00s00&000s00',
+           '000000000000',
+           '000000000000',
+           '00========00',
+           '000000000000',
+           'z0000000000z',
+           '000000000000',
+           'f0000000000f',
+           'z0000000000z',
+           '000000000000',
+           '000000000000',
+           'z0000000000z'],
+    shell: { top: 7, base: 0, glass: 'night', cloth: '#1f3f6e', windows: [[1, 0], [3, 0], [8, 0], [10, 0], [0, 3], [11, 3], [0, 6], [11, 6]], banners: [[4, 0], [7, 0], [0, 4], [11, 4], [0, 9], [11, 9]], sconces: [[0, 1], [11, 1], [0, 7], [11, 7], [0, 10], [11, 10]] },
+    rug: area(1, 10, 2, 4).concat([5, 6, 7, 8, 9, 10, 11].flatMap(y => (y & 1 ? [[5, y]] : [[5, y], [6, y]]))), mood: 'rgba(24,20,52,.28)',
+    beams: [[2, 6, '130,170,255', 2, .13], [9, 6, '130,170,255', 2, .13]],
     P: line(10, 1, 4).concat(line(11, 1, 4)), E: line(10, 7, 10).concat(line(11, 7, 10)) });
   // A farmyard: the house with its door, the burned barn still smoking, a cart
   // Kingsway Cross (the human opening): the north road comes down off a low rise and crosses the east road; the toll-house stands on
@@ -415,17 +442,19 @@
     P: line(10, 0, 3).concat(line(11, 2, 5)), E: line(10, 8, 11).concat(line(9, 8, 11)) });
 
   // A cellar where a plotters' cell met: straw, barrels, one lamp
-  room('scn_cellar', { name: 'A cellar', theme: 'crypt', pave: true, wall: 4,
-    rows: ['HHHHHHHHHH',
-           'Hb0000f0bH',
-           'H00000000H',
-           'H00000000H',
-           'Hb0000000H',
-           'H00000000H',
-           'H00000000H',
-           'H0000000bH',
-           'H00000000H',
-           'H00000000H'],
+  room('scn_cellar', { name: 'A cellar', theme: 'undercroft',
+    rows: ['~%%0000%b~',
+           '~00000000~',
+           '~z00=00%z~',
+           '~00000000~',
+           '~00000000~',
+           '~z000000z~',
+           '~00000000~',
+           '~f0000000~',
+           '~00000000~',
+           '~00000000~'],
+    shell: { top: 5, base: 0, rough: 1, sconces: [[2, 0], [7, 0], [0, 4], [9, 4]] },
+    mood: 'rgba(12,16,46,.32)', beams: [[4, 3, '255,190,110', 3.2, .24], [0, 3, '80,190,220', 1.8, .2], [0, 7, '80,190,220', 1.8, .2], [9, 3, '80,190,220', 1.8, .2], [4, 7, '255,175,100', 3, .13]],
     P: line(8, 1, 4).concat(line(9, 1, 4)), E: line(8, 5, 8).concat(line(9, 5, 8)) });
 
   // ---- the scenes ----
