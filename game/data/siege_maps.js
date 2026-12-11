@@ -227,5 +227,101 @@
       ...mirror('great_column', 6.5, 3), ...mirror('great_column', 7, 8), ...mirror('great_column', 7, 18),
       { k: 'hall_doors', x: 7, y: H - 1, dx: -.87, under: [] }] }, 'sg_crown_keep_4'); }
 
+  // ======================= Gildhaven (draft) =======================
+  // 1. The water gate: a stone wall across the town built of tiles, a two-hex gap closed by doors that stand on the hex edges (a thin screen, solid from
+  // every side), a stone bridge over the moat, a tower beside the gate, stairs up the wall inside, and a thatched lean-to outside the west end
+  // that climbs to within a jump of the wall top (the sneaky way up).
+  { const W = 10, H = 14, R = (x, y, w, h) => rect(x, y, w, h), sub = (l, o) => l.filter(([x, y]) => !o.some(([a, c]) => a === x && c === y));
+    const gateT = [[4, 3], [5, 3]], gateE = [[4, 3, 4, 4], [4, 3, 5, 4], [5, 3, 5, 4]], tower = R(6, 3, 2, 2), wallT = [...R(0, 3, 4, 2), ...R(8, 3, 2, 2)];
+    const water = R(0, 8, 10, 2), bridge = R(4, 8, 2, 2);
+    const stairsW = [[3, 2, 2], [2, 2, 3], [1, 2, 4], [0, 2, 5]], stairsE = [[6, 2, 2], [7, 2, 3], [8, 2, 4], [9, 2, 5]];
+    const chapel = R(0, 0, 3, 2), chapelRidge = R(0, 0, 3, 1), store = R(7, 0, 3, 2), storeRidge = R(7, 0, 3, 1);
+    const lean = R(0, 5, 2, 2), leanRidge = R(0, 5, 2, 1);
+    const crates = [[7, 6], [2, 11], [8, 12]], grass = sub(R(0, 10, 10, 4), [[4, 10], [5, 10], ...crates]);
+    const roofs = [['chapel', [...at(sub(chapel, chapelRidge), 4), ...at(chapelRidge, 5)]], ['barn', [...at(sub(store, storeRidge), 3), ...at(storeRidge, 4)]],
+      ['cottage', [...at(sub(lean, leanRidge), 2), ...at(leanRidge, 3)]]];
+    const taken = new Set([...water, ...wallT, ...tower, ...gateT, ...stairsW, ...stairsE, ...roofs.flatMap(r => r[1]), ...grass, ...crates].map(t => t[0] + ',' + t[1])), floor = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!taken.has(x + ',' + y)) floor.push([x, y]);
+    field('river_cities', { name: 'Gildhaven: the water gate', theme: 'stone', size: [W, H], ground: g => {},
+      buildings: [...roofs, ['royalpar', at(wallT, 5)], ['royalpar', at(tower, 7), [-1, -1, -1]], ['steps', [...stairsW, ...stairsE], [-1, -1, -1]],
+        ['river', at(sub(water, bridge), 0), [-1, -1, -1]], ['bridge', at(bridge, 1), [-1, -1, -1]], ['lawn', at(grass, 1), [-1, -1, -1]],
+        ['street', at([...floor, ...gateT], 1), [-1, -1, -1]], ['crates', at(crates, 2), [-1, -1, -1]]],
+      shut: [...sub(water, bridge), ...chapel, ...store, ...tower, ...crates], props: [],
+      landmarks: [{ k: 'winch', x: 1, y: 3, under: [] }, { k: 'chimney', x: 1, y: 0, under: [] },
+        ...[[3, 6], [6, 6], [3, 1], [6, 1]].map(([x, y]) => ({ k: 'lamp', x, y, under: [] })), { k: 'pennants', x: 5, y: 5, under: [] }],
+      P: [...line(12, 1, 4), ...line(13, 1, 4)].map(([x, y]) => [x + 2, y]), E: [...line(0, 3, 6), ...line(1, 3, 6)] });
+    const m = M[NODES.river_cities[NODES.river_cities.length - 1]]; m.gate = { name: 'Water Gate', tiles: gateT, winch: [1, 3], hp: 6 }; m.edgeWalls = gateE.map(e => [...e, 'g']); m.edgeH = 4; m.mood = 'rgba(255,214,150,.08)'; }
+
+  // 2. Canal streets, FFT style (studied from design/map_inspiration.md): chunky blocks, one sloped roof each, a climb up the west bank
+  // (thatched lean-to, then a tile-roofed house, with a stone chapel block behind), a solid timber store and a wharf on the east, a canal with one ford.
+  { const W = 10, H = 14, R = (x, y, w, h) => rect(x, y, w, h), sub = (l, o) => l.filter(([x, y]) => !o.some(([a, c]) => a === x && c === y));
+    const water = R(4, 2, 2, 10), ford = R(4, 7, 2, 2);
+    const chapel = R(0, 0, 3, 3), chapelRidge = R(0, 0, 3, 1);
+    const house = R(0, 3, 3, 2), houseRidge = R(0, 3, 3, 1);
+    const lean = R(0, 5, 3, 2), leanRidge = R(0, 5, 3, 1);
+    const store = R(7, 2, 3, 3), storeRidge = R(7, 2, 3, 1);
+    const wharf = R(7, 5, 3, 2), dock = R(8, 5, 2, 1);
+    const roofs = [['chapel', [...at(sub(chapel, chapelRidge), 5), ...at(chapelRidge, 6)]], ['house', [...at(sub(house, houseRidge), 3), ...at(houseRidge, 4)]],
+      ['cottage', [...at(sub(lean, leanRidge), 2), ...at(leanRidge, 3)]], ['barn', [...at(sub(store, storeRidge), 4), ...at(storeRidge, 5)]],
+      ['barge', at(sub(wharf, dock), 2)], ['cityflat', at(dock, 3)]];
+    const mound = [['lawn', at([...R(6, 9, 4, 1), ...R(6, 10, 2, 1)], 2)], ['lawn', at(R(8, 10, 2, 1), 3)]];
+    const crates = [[1, 9], [3, 10], [7, 12]];
+    const taken = new Set([...water, ...roofs.flatMap(r => r[1]), ...mound.flatMap(r => r[1]), ...crates].map(t => t[0] + ',' + t[1])), floor = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!taken.has(x + ',' + y)) floor.push([x, y]);
+    field('river_cities', { name: 'Gildhaven: the canal streets', theme: 'stone', size: [W, H], ground: g => {},
+      buildings: [...roofs, ...mound, ['river', at(water, 0), [-1, -1, -1]], ['street', at(floor, 1), [-1, -1, -1]], ['crates', at(crates, 2), [-1, -1, -1]]],
+      shut: [...sub(water, ford), ...chapel, ...store, ...crates], props: [],
+      landmarks: [[1, 0], [8, 3]].map(([x, y]) => ({ k: 'chimney', x, y, under: [] }))
+        .concat([[3, 7], [6, 7], [3, 11], [6, 1]].map(([x, y]) => ({ k: 'lamp', x, y, under: [] })), [{ k: 'pennants', x: 5, y: 7, under: [] }],
+          [[0, 7], [6, 12], [3, 0]].map(([x, y]) => ({ k: 'planter', x, y, under: [] }))),
+      P: [...line(13, 1, 8)], E: [...line(0, 3, 6), ...line(1, 3, 6)] });
+    const m = M[NODES.river_cities[NODES.river_cities.length - 1]]; m.mood = 'rgba(255,214,150,.08)'; }
+
+  // 3. The merchants' ward: a wide stone guildhall at the back on a raised terrace with a flight of steps up to it, a basin with a footbridge on
+  // the east, a thatched-roof lean-to on the west to climb by, a lawn mound at the front. Terrace edges are drops you can jump.
+  { const W = 10, H = 14, R = (x, y, w, h) => rect(x, y, w, h), sub = (l, o) => l.filter(([x, y]) => !o.some(([a, c]) => a === x && c === y));
+    const hall = R(1, 0, 8, 3), hallRidge = R(1, 1, 8, 1);
+    const terrace = R(1, 3, 8, 1), flight = R(3, 4, 4, 1), wings = [...R(1, 4, 2, 1), ...R(7, 4, 2, 1)];
+    const lean = R(0, 6, 3, 3), leanRidge = R(0, 6, 3, 1), basin = R(5, 6, 5, 3), bridge = R(7, 6, 2, 3), stall = R(7, 10, 2, 1), stallb = R(1, 13, 2, 1);
+    const mound = [['lawn', at([...R(2, 10, 1, 1), ...R(0, 11, 4, 1)], 2)], ['lawn', at(R(0, 10, 2, 1), 3)]];
+    const crates = [[5, 10], [8, 11], [4, 7]];
+    const roofs = [['hall', [...at(sub(hall, hallRidge), 5), ...at(hallRidge, 6)]], ['cottage', [...at(sub(lean, leanRidge), 2), ...at(leanRidge, 3)]],
+      ['stall', at(stall, 2)], ['stallb', at(stallb, 2)]];
+    const taken = new Set([...roofs.flatMap(r => r[1]), ...terrace, ...flight, ...wings, ...basin, ...mound.flatMap(r => r[1]), ...crates].map(t => t[0] + ',' + t[1])), floor = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!taken.has(x + ',' + y)) floor.push([x, y]);
+    field('river_cities', { name: "Gildhaven: the merchants' ward", theme: 'stone', size: [W, H], ground: g => {},
+      buildings: [...roofs, ...mound, ['street', at(terrace, 3), [-1, -1, -1]], ['quay', at(wings, 3), [-1, -1, -1]], ['steps', at(flight, 2), [-1, -1, -1]],
+        ['river', at(sub(basin, bridge), 0), [-1, -1, -1]], ['bridge', at(bridge, 1), [-1, -1, -1]],
+        ['street', at(floor, 1), [-1, -1, -1]], ['crates', at(crates, 2), [-1, -1, -1]]],
+      shut: [...hall, ...sub(basin, bridge), ...crates], props: [],
+      landmarks: [{ k: 'chimney', x: 2, y: 0, under: [] }, { k: 'chimney', x: 7, y: 1, under: [] },
+        ...[2, 4, 6, 8].map(x => ({ k: 'wall_banner_blue', x, y: 2, under: [] })), { k: 'city_fountain', x: 4, y: 9, under: [] },
+        ...[[3, 5], [6, 5], [3, 13], [6, 13]].map(([x, y]) => ({ k: 'lamp', x, y, under: [] })), { k: 'pennants', x: 5, y: 5, under: [] },
+        ...[[1, 3], [8, 3], [0, 9]].map(([x, y]) => ({ k: 'planter', x, y, under: [] }))],
+      P: [...line(12, 1, 4), ...line(13, 1, 4)].map(([x, y]) => [x + 2, y]), E: [...line(3, 1, 8)] });
+    const m = M[NODES.river_cities[NODES.river_cities.length - 1]]; m.mood = 'rgba(255,214,150,.08)'; }
+
+  // 4. The counting hall: a chequered hall with two long counting tables, a wooden gallery down each side (stairs at the front end), and a marble
+  // dais at the back where the guildmaster keeps the ledger lectern. Levels: floor 1, galleries 2, dais 3.
+  { const rows = ['1133?33311', '1133333311', '1111CC1111', '111BBB1111', '2211111122', '22!===!122', '2211111122', '2211111122', '221!===!22', '2211111122',
+      'BB111111BB', '1111111111', '1%111111%1', '1111111111'], H = rows.length, W = rows[0].length, kinds = {}, stairs = [], rug = [];
+    const stairAt = new Set(['4,2', '5,2', '3,3', '4,3', '5,3', '0,10', '1,10', '8,10', '9,10']), lvl = { '=': 1, '!': 1, '%': 1, '?': 3 };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = rows[y][x];
+      const h = lvl[c] || (c >= 'A' ? 0 : +c), q = x - (y >> 1), grey = ((q - y) % 3 + 3) % 3 === 0;
+      const k = stairAt.has(x + ',' + y) ? 'octw' : h === 3 ? 'veined' : h === 2 ? 'bridge' : grey ? 'octg' : 'octw'; (kinds[k] || (kinds[k] = [])).push([x, y]);
+      if (stairAt.has(x + ',' + y)) stairs.push([x, y, 0, -1]);
+      if ((x === 4 || x === 5) && y >= 3 && !stairAt.has(x + ',' + y)) rug.push([x, y]); }
+    room('sg_river_cities_4', { name: 'Gildhaven: the counting hall', theme: 'hall', rows,
+      shell: { top: 9, base: 0, tall: 3, cloth: '#2c5f8a', tint: 'rgba(214,226,238,.42)', windows: [[2, 0], [5, 0], [7, 0], [0, 5], [9, 5], [0, 8], [9, 8]], banners: [[3, 0], [6, 0], [0, 12], [9, 12]] },
+      rugColor: ['rgba(44,95,138,.92)', '#e3b455'], mood: 'rgba(255,214,150,.09)', stairs, rug,
+      P: [1, 2, 3, 4, 5, 6, 7, 8].map(x => [x, 13]), E: [[5, 1], [4, 1], [6, 1], [3, 1], [7, 1], [3, 0], [5, 0], [6, 0]] });
+    const m = M.sg_river_cities_4; delete m.scene; m.rug = rug; m.stairs = stairs;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (lvl[rows[y][x]]) m.heights[y][x] = lvl[rows[y][x]]; // furniture stands on its floor, not in a pit
+    const arm = (c, y0, z0, y1, z1, w, y, tiles) => ({ from: [c, y0, z0], to: [c, y1, z1], w, y, tiles, base: Math.min(z0, z1) }), on = (ys, xs) => stairs.filter(([x, y]) => ys.includes(y) && xs.includes(x)).map(t => [t[0], t[1]]);
+    m.flights = [arm(4.5, 3.55, 1, 1.55, 3, 2.2, 3, on([2, 3], [3, 4, 5])), arm(.5, 10.55, 1, 9.55, 2, 2.2, 10, on([10], [0, 1])), arm(8.5, 10.55, 1, 9.55, 2, 2.2, 10, on([10], [8, 9]))];
+    m.buildings = Object.entries(kinds).map(([kind, tiles]) => ({ kind, tiles }));
+    add('river_cities', { landmarks: [{ k: 'hall_doors', x: 4, y: 13, dx: 0, under: [] }, { k: 'iron_lamp', x: 3, y: 4, under: [] }, { k: 'iron_lamp', x: 6, y: 4, under: [] },
+      { k: 'planter', x: 2, y: 12, under: [] }, { k: 'planter', x: 7, y: 12, under: [] }, { k: 'great_column', x: 2, y: 2, under: [] }, { k: 'great_column', x: 7, y: 2, under: [] }] }, 'sg_river_cities_4'); }
+
   window.GAME_SIEGE_MAPS = NODES;
 })();
