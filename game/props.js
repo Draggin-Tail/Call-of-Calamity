@@ -77,6 +77,9 @@ const WET=new Set(['marsh','swamp','fen']),GRASSY=new Set(['plains','meadow','fo
 MAT.leaf=['grass','#3f7d45','rgba(20,90,40,.3)',1];MAT.leafdk=['grass_dark','#2a5a34','rgba(10,60,40,.28)',1];
 
 const ART={
+q(K,E,r){const R=.86,Z=.9,n=10,at=(a,y,k=1)=>[Math.cos(a)*R*k,y,Z+Math.sin(a)*R*k];K.shadow(.85,.3,.05,.04);K.box(0,.34,0,Z+.1,.1,.08,0,'planks');
+  for(const y of [-.16,.16])for(let i=0;i<n;i++){const a=i*TAU/n;K.line(at(a,y),at(a+TAU/n,y),'#4a2e16',.11);K.line([0,y,Z],at(a,y),'#6b4520',.07)}
+  for(let i=0;i<n;i++){const a=i*TAU/n;K.line(at(a,-.2,1.1),at(a,.2,1.1),'#8a5a2c',.14)}K.box(0,0,Z-.08,Z+.08,.09,.36,0,'iron')},
 m(K,E,r){K.shadow(.8,.3,.08,.05);for(const x of [-.66,.66])K.box(x,0,0,.5,.08,.27,0,'planks');K.box(0,.06,.24,.34,.7,.19,0,'planks',{top:'planks2'});K.box(0,-.2,.34,.84,.74,.06,0,'planks')},
 s(K,E,r){K.shadow(.35,.22,.08,.04);K.frustum(0,0,0,.08,.3,.22,8,'iron');K.frustum(0,0,.08,1.15,.06,.05,6,'gold');K.box(0,0,1.15,1.22,.4,.05,0,'gold');
   for(const [x,z] of [[-.36,1.22],[0,1.36],[.36,1.22]]){K.frustum(x,0,1.18,z+.22,.055,.05,6,'bone');K.glow([x,0,z+.34],.3,'255,190,90',.55);K.dot([x,0,z+.31],.055,'#ffd36a')}},

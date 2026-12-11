@@ -325,6 +325,7 @@ const KIT={
   steps:{name:'Stone steps',wall:'ashlar',top:'stone'},
   wall:{name:'Yard wall',wall:'ashlar',top:'stone',lip:1},
   scaffold:{name:'Timber scaffold',wall:'logs',top:'planks',lip:1,tint:'rgba(96,58,26,.5)'},
+  bone:{name:'Bone bridge',wall:'plaster',top:'plaster',lip:1,rib:1,tint:'rgba(214,200,160,.38)'},
   quay:{name:'Stone quay',wall:'ashlar',top:'stone',lip:1},
   terrace:{name:'Walled terrace',wall:'ashlar',top:'grass',lip:1},
   crates:{name:'Stacked crates',wall:'planks',top:'planks',crate:1,tint:'rgba(110,70,30,.42)'}};
@@ -1926,7 +1927,7 @@ function stepRot(){
 
 // Tile palettes per map theme (hue, saturation, lightness shift) and little drawn props for the blocking tiles a map lists in `props`.
 const THEMES={steel:{h:205,s:26,l:0},plains:{h:95,s:30,l:4},wheat:{h:48,s:40,l:7},forest:{h:135,s:28,l:0},deepwood:{h:150,s:26,l:-4},meadow:{h:110,s:34,l:6},marsh:{h:80,s:24,l:-2},swamp:{h:165,s:22,l:-5},snow:{h:205,s:20,l:15},highland:{h:100,s:18,l:2},stone:{h:30,s:9,l:3},cave:{h:262,s:10,l:-6},volcanic:{h:8,s:34,l:-5},ash:{h:20,s:5,l:1},ruins:{h:42,s:12,l:3},crypt:{h:272,s:14,l:-6},camp:{h:32,s:28,l:0},glass:{h:150,s:30,l:5},salt:{h:180,s:12,l:12},fen:{h:60,s:26,l:-3},obsidian:{h:250,s:10,l:-4},quarry:{h:40,s:8,l:6},chapel:{h:35,s:14,l:-2}};
-const PROPN={t:'Tree',d:'Dead tree',b:'Boulder',w:'Deep water',l:'Lava',p:'Ruined pillar',c:'Cart and crates',f:'Brazier',g:'Gravestone',h:'Stone wall',r:'Thick reeds',i:'Ice spire',k:'Crystal',v:'Steam vent',x:'Bone pile',n:'Banner pole',e:'Tent',y:'Sulphur pool',j:'Throne',a:'Altar',m:'Pew',s:'Candle stand',z:'Column',u:'Vat',o:'Obelisk'};
+const PROPN={t:'Tree',d:'Dead tree',b:'Boulder',w:'Deep water',l:'Lava',p:'Ruined pillar',c:'Cart and crates',f:'Brazier',g:'Gravestone',h:'Stone wall',r:'Thick reeds',i:'Ice spire',k:'Crystal',v:'Steam vent',x:'Bone pile',n:'Banner pole',e:'Tent',y:'Sulphur pool',j:'Throne',a:'Altar',q:'Water wheel',m:'Pew',s:'Candle stand',z:'Column',u:'Vat',o:'Obelisk'};
 // The board's width at zoom 1: as wide as the free area between the HUD panels, but no taller than it (so landscape fits too).
 function boardBase(){
   const bw=$('bw'),bi=$('bwi');if(!bw||!bi)return 460;
@@ -2022,6 +2023,8 @@ function drawBoard(mm,tg,stl,A){
     if(eb)texSide([pt(0,za-eb),pt(1,zb-eb),pt(1,zb),pt(0,za)],K.roof,x*R,0,dark,ref);
     texSide([pt(0,0),pt(1,0),pt(1,zb-eb),pt(0,za-eb)],K.wall,x*R,0,dark,ref);
     const quad=(v0,v1)=>[at(0,v0),at(1,v0),at(1,v1),at(0,v1)];
+    if(K.rib){poly(quad(0,1),'rgba(120,104,70,.18)');g.beginPath();g.moveTo(...at(.1,1));g.lineTo(...at(.1,.65));g.quadraticCurveTo(...at(.5,.05),...at(.9,.65));g.lineTo(...at(.9,1));g.closePath();g.fillStyle='rgba(16,24,26,.82)';g.fill();g.strokeStyle='#e9e1c6';g.lineWidth=Math.max(2,R*.12);g.lineCap='round';g.stroke();
+      for(const f of [0,1]){g.beginPath();g.moveTo(...at(f,1));g.quadraticCurveTo(...at(f?1.12:-.12,.5),...at(f,0));g.stroke()}return}
     if(K.crate){g.strokeStyle='rgba(40,24,10,.75)';g.lineWidth=Math.max(1,R*.05);const n=Math.max(1,Math.round(h*2));for(let m=0;m<n;m++){const v0=m/n,v1=(m+1)/n;ln2(at(0,v0),at(1,v1));ln2(at(1,v0),at(0,v1));ln2(at(0,v0),at(1,v0))}return}
     if(K.stakes){g.strokeStyle='rgba(30,18,8,.6)';g.lineWidth=Math.max(1,R*.04);for(const f of [.2,.4,.6,.8])ln2(at(f,0),at(f,1));return}
     if(K.frame){texSide(quad(.82,1),'wall',x*R,0,`rgba(0,0,0,${.2+.35*fdk})`,ref); // stone footing
