@@ -262,6 +262,13 @@
       if (A.area === 'chain') { // the first target, then each other struck foe in turn
         const d = (a, b) => ctx.dist({ x: a[0], y: a[1] }, b), order = struck.slice().sort((a, b) => d(a, aim) - d(b, aim));
         fl = each(P('hit'), order, 150);
+      } else if (A.area === 'line' && P('lineFly')) { // a spear of the spell's own: it flies down the line and each foe is struck as it passes
+        const key = P('lineFly'), a = pt(u.x, u.y, 0), b = pt(aim.x, aim.y, 0), dx = b[0] - a[0], dy = b[1] - a[1], dl = Math.hypot(dx, dy) || 1;
+        let end = [aim.x, aim.y], far = ctx.dist(u, aim);
+        for (const [x, y] of tiles) { const c = pt(x, y, 0), vx = c[0] - a[0], vy = c[1] - a[1], vl = Math.hypot(vx, vy); if (vl < 1e-6 || (vx * dx + vy * dy) / (vl * dl) < .9) continue; const d = ctx.dist(u, { x, y }); if (d > far) { far = d; end = [x, y]; } }
+        const dur = T(280 + far * 70); shot(key, () => body(u.x, u.y), () => body(end[0], end[1]), { dur });
+        const at = (x, y) => dur * Math.min(1, ctx.dist(u, { x, y }) / Math.max(1, far));
+        struck.forEach(([x, y]) => sheetAt(P('spark'), x, y, { at: at(x, y) })); fl = at(aim.x, aim.y);
       } else if (A.area === 'line') {
         const k = P('line'), e = FXS.info(k);
         fl = e && e.dir ? sheetAt(k, u.x, u.y, { aim }) : sheetAt(k, aim.x, aim.y); sparks(struck, fl);

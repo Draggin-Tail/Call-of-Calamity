@@ -251,6 +251,17 @@ const { chromium } = require('playwright');
       await p.waitForTimeout(ms); await p.screenshot({ path: `${process.env.SHOTS}/${id}.png` });
     }
   }
+  // Shadowmage spells have their own art (spell-by-spell pass): none shares a look with another spell of its element, and the lance flies
+  const sm = await p.evaluate(() => {
+    const want = { void_lance: 'lineFly', open_rift: 'summon', rift_pulse: 'area', umbral_snare: 'hit', blink_strike: 'hit', umbral_ambush: 'hit', phase_cloak: 'self' };
+    const keys = Object.entries(want).map(([id, role]) => FXS.pick('shadow', role, id)), generic = ['hit', 'area', 'self', 'summon'].map(r => FXS.pick('shadow', r));
+    start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0;
+    const u = mk('shadowmage', 'P', 1, 5), t = mk('squire', 'E', 3, 5), t2 = mk('squire', 'E', 4, 5); units.push(u, t, t2); units.forEach(x => x.hp = x.max = 999); active = u; busy = true; render();
+    FX.clear(); const fl = FX.cast(u, 'void_lance', AB.void_lance, t, { x: t.x, y: t.y }), live = FXS.count();
+    return { keys, distinct: new Set(keys).size === keys.length, notGeneric: keys.every(k => k && !generic.includes(k)), fl, live };
+  });
+  ok('each Shadowmage spell has its own art, none of it the element\'s shared look (' + sm.keys.join(', ') + ')', sm.distinct && sm.notGeneric);
+  ok('Void Lance flies from the caster and strikes each foe in its line (' + sm.live + ' effects live)', sm.keys[0] === 'derived/void_lance' && sm.fl > 0 && sm.live >= 3);
   ok('no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''), !errs.length);
   console.log(o.join('\n')); console.log(o.some(l => l.startsWith('FAIL')) ? o.filter(l => l.startsWith('FAIL')).length + ' FAILED' : 'ALL PASS');
   await b.close();

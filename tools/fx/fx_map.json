@@ -1,5 +1,14 @@
 {
-  "_ability": { "meteor": { "area": "fire/meteor-strike" } },
+  "_ability": {
+    "meteor": { "area": "fire/meteor-strike" },
+    "void_lance": { "lineFly": "derived/void_lance" },
+    "open_rift": { "summon": "shadow/void-rift" },
+    "rift_pulse": { "area": "derived/rift_burst" },
+    "umbral_snare": { "hit": "shadow/shadow-tendrils" },
+    "blink_strike": { "hit": "derived/void_crit" },
+    "umbral_ambush": { "hit": "derived/void_slash" },
+    "phase_cloak": { "self": "shadow/shadow-step" }
+  },
   "_hold": { "arcane/magic-circle": [5, 8] },
   "_doc": "Hold: frames that loop while a charge waits (one-shot circles: intro, hold, then the release plays the rest). Element -> effect ids for the spell sequence (design/battle_vfx.md). Roles: circle (charge aura under the caster, loops), cast (wind-up at the caster), hit (single target), area (splash centre), ring (self-centred ring), line (beam), heal, buff, shield, debuff, drain. Missing roles fall back to 'default'. 'variant' picks a colour variant of the effect.",
   "default": {
@@ -50,6 +59,10 @@
   },
   "_doc_gaps": "Statuses and moves with no art of their own: pack sheets recoloured, cropped and rescaled in _derive (built as derived/<name>), plus one hand-made sheet (fear).",
   "_derive": {
+    "void_lance": {"from": "projectiles/holy-lance-flight", "tint": [125, 60, 225], "scale": 1.6, "loop": true},
+    "rift_burst": {"from": "explosions/implosion", "tint": [125, 60, 225]},
+    "void_crit": {"from": "impacts/crit-hit", "tint": [125, 60, 225]},
+    "void_slash": {"from": "melee/dagger-slash", "tint": [125, 60, 225], "scale": 1.6},
     "root": {"frames": [5, 10], "pingpong": true, "loop": true, "from": "nature/vine-snare"},
     "pin": {"frames": [5, 10], "pingpong": true, "loop": true, "from": "nature/vine-snare", "tint": [150, 140, 128]},
     "unmovable": {"frames": [5, 9], "pingpong": true, "loop": true, "from": "status/petrified"},
