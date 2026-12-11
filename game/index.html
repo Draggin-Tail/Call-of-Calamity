@@ -312,10 +312,12 @@ const KIT={
   hall:{name:'Hall roof',wall:'ashlar',roof:'rooftile',win:'arch',pitch:1,wide:1},
   stall:{name:'Market stall',wall:'planks',roof:'awning_red',pitch:1},
   stallb:{name:'Market stall',wall:'planks',roof:'awning_blue',pitch:1},
-  bridge:{name:'Bridge',wall:'logs',top:'planks'},
+  bridge:{name:'Bridge',wall:'logs',top:'planks',tint:'rgba(96,58,26,.5)'},
   fountain:{name:'Fountain',wall:'ashlar',top:'water',solid:1,fountain:1},
   steps:{name:'Stone steps',wall:'ashlar',top:'stone'},
-  crates:{name:'Stacked crates',wall:'planks',top:'planks',crate:1}};
+  quay:{name:'Stone quay',wall:'ashlar',top:'stone',lip:1},
+  terrace:{name:'Walled terrace',wall:'ashlar',top:'grass',lip:1},
+  crates:{name:'Stacked crates',wall:'planks',top:'planks',crate:1,tint:'rgba(110,70,30,.42)'}};
 let BLDG=new Map(),PATH=new Set(),PAVE=new Set(); // PAVE: cobbled tiles (a map's `paved`) // PATH: tiles drawn as a dirt track (a map's `paths`)
 const bldText=k=>{const K=KIT[BLDG.get(k).kind];return K.solid?`${K.name}: blocks movement.`:`${K.name}: height ${fmtH(ht(...k.split(',').map(Number)))}. Units can stand and fight up here.`};
 // A pitched roof is one surface over the whole building: highest along its ridge (the line through its top tiles), falling evenly to
@@ -2026,6 +2028,7 @@ function drawBoard(mm,tg,stl,A){
     NB6(x,y).forEach(([a,b],i)=>{const p=C[i],q=C[(i+1)%6],out=outEdge(bk,x,y,i),nh=inb(a,b)?ht(a,b):-9;
       if(K.pitch){if(out){g.strokeStyle='#3e2c14';g.lineWidth=Math.max(1.5,R*.08);ln2(p,q)}
         else if(h===bk._top&&nh===h&&bk._top>bk._wall){const m=lerp(p,q,.5);g.strokeStyle='#5a4220';g.lineWidth=Math.max(2,R*.12);g.lineCap='round';ln2([cx,cy],m)}}
+      else if(K.lip&&out&&nh<h-.25){g.lineCap='butt';g.strokeStyle='#cfc6b0';g.lineWidth=Math.max(2,R*.13);ln2(p,q);g.strokeStyle='rgba(40,34,24,.5)';g.lineWidth=1;ln2(p,q)} // a stone lip along the drop
       else if(K.crenel&&out){for(const f of [.08,.58]){const A=lerp(p,q,f),B=lerp(p,q,f+.32),A2=[A[0],A[1]-up],B2=[B[0],B[1]-up];poly([A,B,B2,A2],'#8d877c','#3a352d',Math.max(1,R*.04))}}
       else if(K.stakes&&out){g.fillStyle='#6b4a2a';g.strokeStyle='#2e1e0e';g.lineWidth=1;for(const f of [.1,.35,.6,.85]){const A=lerp(p,q,f-.09),B=lerp(p,q,f+.09),T=lerp(p,q,f);g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(T[0],T[1]-up*1.6);g.lineTo(B[0],B[1]);g.closePath();g.fill();g.stroke()}}
     });
@@ -2067,7 +2070,7 @@ function drawBoard(mm,tg,stl,A){
         NB6(x,y).forEach(([a,b],i)=>{const p=C[i],q=C[(i+1)%6];if(outEdge(PB,x,y,i)){g.strokeStyle='#3e2c14';g.lineWidth=Math.max(1.5,R*.08);ln2(p,q)}
           else if(zc>=PB._top-1e-6&&inb(a,b)&&ht(a,b)===PB._top&&PB._top>PB._wall){const m=P2(...ring[2*i+1],zr[2*i+1]*LV*R);g.strokeStyle='#5a4220';g.lineWidth=Math.max(2,R*.12);ln2(c,m)}})}}
     else if(sl&&TXF&&!pk)sdone=texFan(CW,[0,1,2,3,4,5].map(i=>TER.corner(x,y,i)),[wx,wy],h,PATH.has(k)?'dirt':TXF[0],`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`);
-    const tdone=sdone||(PB&&TXF?false:TXF&&texTop(C,pk==='w'?'water':pk==='l'?'lava':pk==='h'?'wall':BK?(KIT[BK.kind].roof||KIT[BK.kind].top):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,BK?null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
+    const tdone=sdone||(PB&&TXF?false:TXF&&texTop(C,pk==='w'?'water':pk==='l'?'lava':pk==='h'?'wall':BK?(KIT[BK.kind].roof||KIT[BK.kind].top):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
     if(tdone&&pk!=='w'&&pk!=='l'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06+((x+y)%2?.025:0)-(lite?.12:0);poly(C,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`)} // height reads as light: low ground darker, high ground brighter
     if(tdone)poly(C,null,'rgba(8,12,16,.45)',.8);else if(!rdone)poly(C,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
     if(sl&&tdone&&!sdone){const dn=TER.downhill(x,y);if(dn){const [vx,vy]=rot(dn[0],dn[1],th),b2=(-.6*vx+.8*vy)*Math.min(1,dn[2]*3);poly(C,b2>0?`rgba(255,240,210,${.22*b2})`:`rgba(0,0,0,${.4*-b2})`)}} // a slope is lit by the way it faces

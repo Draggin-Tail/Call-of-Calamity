@@ -13,7 +13,7 @@
 (function () {
   const M = window.GAME_DATA.maps;
   const SOLID = { well: 1, palisade: 1, fountain: 1 };
-  const FLAT = { steps: 1, crates: 1, bridge: 1 }; // kinds that need no way up of their own
+  const FLAT = { steps: 1, crates: 1, bridge: 1, quay: 1, terrace: 1 }; // kinds that need no way up of their own
   const PROP = 'tbcrgdnfex';
   // a 7-tile hut around a centre: the centre row (3 tiles) is the ridge, the rows above and below are eaves
   function hut(kind, cx, cy, e, r, door) {
@@ -81,6 +81,8 @@
       }
       buildings.push(b);
     }
+    // props: [[x, y, letter]] stands a prop on the ground as drawn there (a prop letter in `ground` is always at height 0)
+    for (const [x, y, c] of def.props || []) { const k = x + ',' + y; if (used.has(k)) throw new Error(id + ': prop overlaps at ' + k); used.add(k); rocks.push([x, y]); props[k] = c; }
     // every roof can be climbed with Jump 1: where nothing beside a building stands within a level of its eaves, a crate stack goes
     // (a level a crate, as many as it takes) on the free tile beside its eaves furthest from the spawns (never on a track, a spawn or a doorstep)
     const nb = (x, y) => (y & 1 ? [[x + 1, y - 1], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x - 1, y], [x, y - 1]] : [[x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y + 1], [x - 1, y], [x - 1, y - 1]]).filter(([a, c]) => a >= 0 && c >= 0 && a < W && c < H);
@@ -414,6 +416,37 @@
     buildings: [long('chapel', 10, 2, 3, 2, 3), hut('cottage', 4, 3, 2, 2.5), block('tower', 3, 11, 1, 1, 3), block('steps', 5, 11, 1, 1, 1), block('steps', 4, 11, 1, 1, 2)],
     P: rect(5, 14, 6, 1).concat([[7, 15], [8, 15]]),
     E: rect(5, 8, 6, 1).concat([[7, 7], [8, 7]]) });
+
+  // ======================= Showcase (design/map_pass_4.md): one place built as terraces, roofs and crossings =======================
+  // the quay lines the river a level above the water; the chapel yard is a walled terrace two levels above the bank
+  const line = (kind, tiles, h) => [kind, tiles.map(([x, y]) => [x, y, h])];
+  build('showcase_millford', { name: 'Millford (showcase)',
+    ground: [
+      't33333311111',
+      '33333311111t',
+      '333333111111',
+      '331111111111',
+      '000000000000',
+      'wwwwwwwwww=w',
+      'wwwwwwwwww=w',
+      '000000000000',
+      '111111111111',
+      '111111111111',
+      '111111111111',
+      't1111111111t'],
+    buildings: [
+      long('chapel', 1, 0, 3, 1, 2), block('tower', 4, 0, 1, 1, 2),
+      line('terrace', [[0, 3], [1, 3], [4, 2], [5, 2], [5, 1]], 0),
+      block('steps', 2, 3, 2, 1, 1),
+      hut('cottage', 7, 2, 2, 2.5),
+      line('quay', [[0, 4], [1, 4], [2, 4], [3, 4], [4, 4], [5, 4], [6, 4], [7, 4], [8, 4], [9, 4], [10, 4], [11, 4]], 1),
+      line('bridge', [[6, 5], [6, 6]], 1),
+      line('quay', [[0, 7], [1, 7], [2, 7], [3, 7], [4, 7], [5, 7], [6, 7], [7, 7], [8, 7], [9, 7], [10, 7], [11, 7]], 1),
+      hut('house', 2, 9, 2, 2.5), block('crates', 4, 9, 1, 1, 1),
+      ['stall', [[8, 9, 1], [9, 9, 1]]]],
+    props: [[11, 8, 'c'], [5, 8, 'b'], [4, 3, 't'], [11, 3, 'r'], [0, 8, 't'], [7, 0, 't']],
+    P: rect(1, 11, 8, 1),
+    E: [[10, 1], [8, 0], [9, 0], [9, 1], [10, 0], [11, 2], [10, 2], [10, 3]] });
 
   // ---- one copy of every layout per region pool, in that region's colours ----
   const POOL_THEME = { plains: 'plains', riverbank: 'meadow', ruins: 'salt', forest: 'forest', highland: 'highland', snow: 'snow', volcanic: 'ash', marsh: 'fen' };
