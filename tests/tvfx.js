@@ -262,6 +262,19 @@ const { chromium } = require('playwright');
   });
   ok('each Shadowmage spell has its own art, none of it the element\'s shared look (' + sm.keys.join(', ') + ')', sm.distinct && sm.notGeneric);
   ok('Void Lance flies from the caster and strikes each foe in its line (' + sm.live + ' effects live)', sm.keys[0] === 'derived/void_lance' && sm.fl > 0 && sm.live >= 3);
+  // Necromancer spells have their own art too: a bolt that flies, a wisp pulled back, a skull mark, three raises, a burst, a pact
+  const nc = await p.evaluate(() => {
+    const want = { soul_rend: 'fly', drain: 'drainFly', curse: 'debuff', skel: 'summon', raise_archer: 'summon', raise_golem: 'summon', corpse_burst: 'area', dark_pact: 'self' };
+    const keys = Object.entries(want).map(([id, role]) => FXS.pick('shadow', role, id)), generic = ['hit', 'area', 'self', 'summon', 'debuff'].map(r => FXS.pick('shadow', r));
+    start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0;
+    const u = mk('necro', 'P', 1, 5), t = mk('squire', 'E', 4, 5); units.push(u, t); units.forEach(x => x.hp = x.max = 999); active = u; busy = true; render();
+    FX.clear(); const fr = FX.cast(u, 'soul_rend', AB.soul_rend, t, { x: t.x, y: t.y }), flying = FXS.count();
+    FX.clear(); FX.cast(u, 'drain', AB.drain, t, { x: t.x, y: t.y }); const drain = FXS.count();
+    FX.clear(); FX.summon(2, 5, 'skel'); const sk = FXS.count();
+    return { keys, distinct: new Set(keys).size === keys.length, notGeneric: keys.every(k => k && !generic.includes(k)), fr, flying, drain, sk };
+  });
+  ok('each Necromancer spell has its own art (' + nc.keys.join(', ') + ')', nc.distinct && nc.notGeneric);
+  ok('Soul Rend flies, Drain Life plays, a raise plays its own art (' + [nc.flying, nc.drain, nc.sk].join(', ') + ' effects live)', nc.fr > 0 && nc.flying >= 2 && nc.drain >= 1 && nc.sk === 1);
   // rifts are art now: a looping tear on each rift hex (own and foe's), and the board keeps redrawing while one stands
   const rf = await p.evaluate(() => { start(); over = true; units.length = 0; const u = mk('shadowmage', 'P', 1, 5), f = mk('shadowmage', 'E', 6, 3); units.push(u, f); active = u; busy = true;
     rifts.length = 0; rifts.push({ x: 3, y: 5, team: 'P', owner: u, turns: 3 }, { x: 4, y: 3, team: 'E', owner: f, turns: 3 }); render();

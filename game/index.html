@@ -1527,7 +1527,7 @@ function resolveSummon(u,a,x,y){
   const id=AB[a].summonId||'skeleton';
   for(const s of LO.summonReplaces(units,u,AB[a])){s.hp=0;s.dead=true} // one pet per summoner; a Necromancer keeps two minions, the oldest making way
   const s=mk(Object.assign({},toBuild(id),{level:u.lvl}),u.team,x,y);s.owner=u;s.minion=AB[a].minion||0;s.follows=!!AB[a].follows; // a summon grows with its caller's level
-  s.meter=CR.summons.initialMeter;units.push(s);if(window.FX)FX.summon(x,y);say(`${u.n} summons ${s.n}`);
+  s.meter=CR.summons.initialMeter;units.push(s);if(window.FX)FX.summon(x,y,a);say(`${u.n} summons ${s.n}`);
 }
 function checkEnd(){
   gateSync();
