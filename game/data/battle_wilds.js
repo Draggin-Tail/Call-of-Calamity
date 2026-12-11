@@ -105,4 +105,140 @@
     buildings: [],
     props: [[3, 1, 'J'], [2, 3, 'W'], [9, 3, 'b'], [5, 8, 'W'], [11, 8, 'b'], [0, 0, 'b'], [7, 0, 'C'], [13, 11, 'd'], [8, 10, 'W']],
     P: rows(0, 1, 4, 5, 6, 7), E: rows(12, 13, 4, 5, 6, 7) });
+
+  // ================ batch 7: natural ground shaped by rule. shape() reads a height from the tile's place on the hex plane, then holds
+  // the pinned tiles (spawns, job tiles) level and lets the ground fall away from them no faster than half a level a tile.
+  const hexd = (ax, ay, bx, by) => { const q = (x, y) => x - ((y - (y & 1)) >> 1); const dq = q(ax, ay) - q(bx, by), dr = ay - by; return Math.max(Math.abs(dq), Math.abs(dr), Math.abs(dq + dr)); };
+  const dist2 = (px, py, qx, qy) => Math.hypot(px - qx, py - qy);
+  const seg = (px, py, [ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1))); return dist2(px, py, ax + t * dx, ay + t * dy); };
+  const W2 = (x, y) => [x + (y & 1) / 2, y * .866]; // a tile's place on the plane
+  const lineD = (x, y, pts) => { const [px, py] = W2(x, y); let d = 99; for (let i = 1; i < pts.length; i++) d = Math.min(d, seg(px, py, W2(...pts[i - 1]), W2(...pts[i]))); return d; };
+  const spot = (x, y, cx, cy) => dist2(...W2(x, y), ...W2(cx, cy));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  // f returns a height (or a ground letter for water, lava and holes, which the shaping skips); the result has no ledge anywhere
+  function shape(W, H, f, pins = []) {
+    const cells = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let h = f(x, y);
+      if (typeof h !== 'string') {
+        let lo = -9, hi = 99;
+        for (const [tiles, p] of pins) for (const [a, b] of tiles) { const d = hexd(x, y, a, b) * .5; lo = Math.max(lo, p - d); hi = Math.min(hi, p + d); }
+        h = Math.round(clamp(Math.max(Math.min(h, hi), lo), 0, 8) * 2) / 2;
+      }
+      cells.push({ x, y, h });
+    }
+    const land = cells.filter(c => typeof c.h === 'number'), raw = new Map(land.map(c => [c, c.h]));
+    for (const c of land) for (const o of land) c.h = Math.min(c.h, raw.get(o) + hexd(c.x, c.y, o.x, o.y) * .5);
+    const ch = h => typeof h === 'string' ? h : h % 1 ? String.fromCharCode(65 + Math.floor(h)) : String(h);
+    return Array.from({ length: H }, (_, y) => cells.slice(y * W, y * W + W).map(c => ch(c.h)).join(''));
+  }
+  const iced = g => { const ice = []; g.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'A' || c === '0') ice.push([x, y]); })); return [g.map(r => r.replace(/A/g, '0')), ice]; };
+
+  // ---------------- Classic Ridge: a long grass ridge running corner to corner with one saddle through it, a farm's haystacks under it
+  { const P = rows(0, 3, 10, 11), E = rows(4, 7, 0, 1).concat([[8, 1]]).filter(([x, y]) => !(x === 4 && y === 1));
+    build('classic_ridge', { name: 'Classic Ridge', theme: 'plains',
+      ground: shape(10, 12, (x, y) => { const d = lineD(x, y, [[0, 2], [9, 9]]), saddle = spot(x, y, 4, 5.5); return Math.min(clamp(5 - d * 1.1, 1, 4), 2 + Math.max(0, saddle - 1.2) * .7); }, [[P, 1], [E, 1]]),
+      buildings: [],
+      props: [[0, 3, 'C'], [1, 2, 'A'], [8, 8, 'S'], [9, 9, 'A'], [7, 3, 'H'], [8, 4, 'H'], [9, 3, 't'], [1, 7, 'H'], [0, 8, 'F'], [1, 8, 'F'], [0, 0, 't'], [1, 0, 't'], [9, 11, 't'], [6, 10, 'b']],
+      P, E, extra: { paths: [[5, 0], [4, 1], [4, 2], [3, 3], [4, 4], [3, 5], [4, 6], [3, 7], [3, 8], [2, 9], [2, 10]] } }); }
+
+  // ---------------- Corner Ambush: a holloway through the wood, banked high on both sides, turning blind round a great fallen root
+  { const lane = [[1, 11], [2, 8], [2, 5], [4, 3], [7, 2], [11, 0]], P = rows(0, 3, 10, 11), E = rows(8, 11, 0, 1);
+    build('corner_ambush', { name: 'Corner Ambush', theme: 'forest',
+      ground: Array.from({ length: 12 }, (_, y) => Array.from({ length: 12 }, (_, x) => { // the lane floor, then a sheer step of one up onto each bank
+        const d = lineD(x, y, lane), spawn = P.concat(E).some(t => t[0] === x && t[1] === y), h = spawn || d <= 1.3 ? 1 : 2 + Math.round(clamp((d - 2.8) * .5, 0, 1) * 2) / 2;
+        return h % 1 ? String.fromCharCode(65 + Math.floor(h)) : String(h); }).join('')),
+      buildings: [],
+      props: [[5, 5, 'R'], [4, 6, 'M'], [0, 1, 'T'], [3, 0, 't'], [1, 3, 't'], [6, 0, 't'], [7, 5, 'T'], [9, 4, 't'], [10, 7, 'T'], [6, 8, 't'], [5, 10, 't'], [8, 10, 't'], [11, 11, 'T'], [11, 5, 'd'], [0, 6, 't'], [8, 6, 'b'], [3, 7, 'd']],
+      P, E, extra: { paths: [[1, 10], [1, 9], [2, 8], [1, 7], [2, 6], [2, 5], [3, 4], [4, 3], [5, 3], [6, 2], [7, 2], [8, 1], [9, 1]] } }); }
+
+  // ---------------- Twin Clifftops: two high cliffs over a gorge, a plank bridge at each end and a rock stack in the middle
+  build('twin_cliffs', { name: 'Twin Clifftops', theme: 'stone',
+    ground: (() => { const g = shape(12, 12, (x, y) => 5 + Math.max(0, 2 - Math.min(spot(x, y, 11, 0), spot(x, y, 0, 11)) * .55), [[rows(2, 5, 0, 1), 5], [rows(6, 9, 10, 11), 5], [rows(0, 11, 3, 7), 5]]);
+      return g.map((r, y) => y < 4 || y > 6 ? r : [...r].map((c, x) => y === 5 && (x === 5 || x === 6) ? '5' : '.').join('')); })(),
+    buildings: [line('bridge', [[1, 4], [1, 5], [1, 6]], 5), line('bridge', [[10, 4], [10, 5], [10, 6]], 5), line('bridge', [[5, 4], [6, 4], [5, 6], [6, 6]], 5)],
+    props: [[0, 3, 'N'], [2, 7, 'N'], [9, 3, 'n'], [11, 7, 'n'], [11, 0, 'C'], [0, 11, 'C'], [7, 2, 'b'], [4, 9, 'b'], [0, 1, 'd'], [11, 10, 'd'], [8, 1, 'A'], [3, 10, 'A']],
+    P: rows(6, 9, 10, 11), E: rows(2, 5, 0, 1), extra: { tall: true } });
+
+  // ---------------- The Hollow Fields: old barrows in sunken pasture, a cart track straight across, hedge fences and ricks
+  { const P = rows(0, 3, 10, 11), E = rows(8, 11, 0, 1), flat = rows(4, 10, 4, 7);
+    build('hollow_fields', { name: 'The Hollow Fields', theme: 'meadow',
+      ground: shape(12, 12, (x, y) => 1 + Math.max(0, 2.6 - spot(x, y, 2, 2.5) * .8, 2.4 - spot(x, y, 9, 9) * .8, 1.2 - spot(x, y, 6, 1) * .7) - Math.max(0, .9 - spot(x, y, 2, 7) * .5), [[P, 1], [E, 1], [flat, 1]]),
+      buildings: [],
+      props: [[2, 2, 'S'], [9, 9, 'C'], [11, 4, 'F'], [11, 3, 'F'], [7, 2, 'F'], [8, 2, 'F'], [9, 2, 'F'], [2, 8, 'F'], [3, 8, 'F'], [8, 8, 'S'], [10, 10, 'S'], [5, 10, 'H'], [6, 9, 'H'], [0, 0, 't'], [5, 0, 't'], [0, 5, 't'], [11, 7, 't'], [11, 11, 't'], [1, 4, 'd'], [4, 2, 'S']],
+      P, E, extra: { paths: row(5, 0, 11) } }); }
+
+  // ---------------- Gallows Hill: a bare hill with the gibbet on its crown, graves round its foot, a worn track up from the low field
+  { const P = rows(4, 7, 10, 11), E = rows(8, 11, 0, 1);
+    build('gallows_hill', { name: 'Gallows Hill', theme: 'stone',
+      ground: shape(12, 12, (x, y) => clamp(6 - spot(x, y, 3, 2) * 1.05, 1, 5), [[P, 1], [E, 2]]),
+      buildings: [],
+      props: [[3, 2, 'Y'], [1, 1, 'd'], [5, 1, 'S'], [0, 7, 'g'], [11, 8, 'g'], [0, 10, 'g'], [1, 11, 'g'], [2, 10, 'g'], [11, 11, 'g'], [8, 11, 'd'], [11, 2, 'd'], [6, 0, 'g'], [7, 1, 'g'], [0, 0, 'b']],
+      P, E, extra: { paths: [[5, 9], [4, 8], [5, 7], [4, 6], [4, 5], [3, 4], [3, 3]] } }); }
+
+  // ---------------- Greycrown Peak: a long climb to a summit ringed with a crown of crags
+  { const P = rows(0, 3, 12, 13), E = rows(7, 10, 9, 9).concat(rows(8, 11, 10, 10));
+    build('greycrown_peak', { name: 'Greycrown Peak', theme: 'stone',
+      ground: shape(14, 14, (x, y) => clamp(9.2 - spot(x, y, 10, 3) * .75, 1, 8), [[E, 4], [P, 1]]),
+      buildings: [],
+      props: [[10, 3, 'I'], [8, 2, 'A'], [9, 1, 'A'], [11, 1, 'A'], [12, 3, 'A'], [11, 5, 'A'], [8, 4, 'A'], [13, 0, 'A'], [3, 4, 'b'], [4, 8, 'b'], [1, 8, 'd'], [12, 12, 'b'], [6, 12, 'C'], [0, 0, 'A'], [2, 2, 't']],
+      P, E, extra: { tall: true, paths: [[2, 12], [3, 11], [3, 10], [4, 9], [5, 8], [5, 7], [6, 6], [7, 6], [8, 6], [9, 5], [9, 4]] } }); }
+
+  // ---------------- Iceflow Ambush: a sledge train caught on a gravel bar in the middle of a frozen river, black leads open in the ice
+  { const P = rows(5, 8, 6, 7), E = rows(5, 8, 0, 1), river = (x, y) => y >= 4 && y <= 9, bar = (x, y) => y >= 6 && y <= 7 && x >= 4 && x <= 9;
+    const holes = [[2, 4], [3, 5], [10, 5], [11, 4], [2, 8], [3, 8], [10, 9], [11, 8], [6, 9]];
+    const g = shape(14, 12, (x, y) => holes.some(h => h[0] === x && h[1] === y) ? 'w' : river(x, y) ? (bar(x, y) ? 1 : .5) : 1 + Math.min(2, Math.max(0, y < 4 ? 3 - y : y - 9) * 1) * (x < 3 || x > 10 || y < 1 ? 1 : .5), [[P, 1], [E, 2]]);
+    const [ground, ice] = iced(g);
+    build('iceflow_ambush', { name: 'Iceflow Ambush', theme: 'snow', ground,
+      buildings: [line('ice', ice, .5)],
+      props: [[4, 6, 'D'], [9, 7, 'D'], [4, 7, 'c'], [0, 0, 't'], [2, 1, 't'], [11, 0, 't'], [13, 2, 'i'], [0, 3, 'b'], [10, 2, 't'], [0, 10, 'i'], [3, 11, 't'], [10, 11, 't'], [13, 10, 'b']],
+      P, E }); }
+
+  // ---------------- Felled Grove: the loggers' cut, stumps and log stacks and a skid trail below the last of the old trees
+  { const P = rows(3, 6, 10, 11), E = rows(0, 3, 3, 4);
+    build('felled_grove', { name: 'Felled Grove', theme: 'forest',
+      ground: shape(10, 12, (x, y) => clamp(4 - y * .5 + (x > 5 ? .5 : -.5), 1, 3), [[P, 1], [E, 2]]),
+      buildings: [],
+      props: [[1, 1, 'T'], [4, 0, 'T'], [8, 1, 'T'], [6, 2, 't'], [2, 0, 't'], [9, 0, 't'], [5, 4, 'U'], [7, 5, 'Q'], [2, 6, 'U'], [4, 7, 'Q'], [8, 7, 'U'], [1, 8, 'U'], [6, 8, 'U'], [0, 9, 'Q'], [9, 10, 'c'], [8, 10, 'e'], [9, 4, 'U'], [0, 11, 'd']],
+      P, E, extra: { paths: [[5, 2], [4, 3], [5, 5], [4, 6], [5, 7], [5, 8], [6, 9], [7, 10], [7, 11]] } }); }
+
+  // ---------------- Mosswood Camp: poachers' tents in a hollow under a mossy rock shelf, half a stockade across the way in
+  { const P = rows(0, 3, 10, 11), E = rows(4, 7, 2, 3);
+    build('mosswood_camp', { name: 'Mosswood Camp', theme: 'forest',
+      ground: shape(12, 12, (x, y) => 1 + clamp((spot(x, y, 5.5, 3) - 3) * .5, 0, 1.5), [[E, 1], [P, 2]]),
+      buildings: [line('rootshelf', [[9, 0], [10, 0], [11, 0], [10, 1], [11, 1], [11, 2]], 1), line('palisade', [[1, 6], [2, 6], [3, 6]], 2), line('palisade', [[7, 6], [8, 6], [9, 6]], 2)],
+      props: [[3, 1, 'e'], [5, 0, 'e'], [8, 3, 'e'], [5, 4, 'f'], [3, 4, 'c'], [8, 1, 'x'], [0, 0, 'T'], [1, 2, 't'], [0, 5, 't'], [11, 5, 'T'], [10, 8, 't'], [6, 9, 'R'], [4, 8, 't'], [11, 11, 'T'], [8, 11, 'M']],
+      P, E, extra: { paths: [[2, 9], [3, 8], [4, 7], [5, 6], [4, 5], [5, 5]], light: [[5, 4, '255,150,60']] } }); }
+
+  // ---------------- Ember Gallery: an old fire-mine split by a lava channel, two stone bridges and a high natural arch over it
+  { const P = [[0, 4], [1, 4], [0, 7], [1, 7], [0, 8], [1, 8], [0, 9], [1, 9]], E = [[12, 4], [13, 4], [12, 7], [13, 7], [12, 8], [13, 8], [12, 9], [13, 9]];
+    const chan = (x, y) => y >= 3 && (x === 6 || x === 7), arch = [3, 2.5, 2, 1.5];
+    const g = shape(14, 12, (x, y) => y > 10 || (y === 0 && (x < 3 || x > 10)) ? '.' : chan(x, y) ? 'l' : y <= 2 ? clamp(3.5 - Math.max(0, Math.abs(x - 6.5) - 2) * .5, 1, 3) : 1 + Math.max(0, 5 - y) * .0, []);
+    const rowsUp = g.map((r, y) => y !== 3 ? r : [...r].map((c, x) => c === 'l' ? c : x >= 3 && x <= 10 ? 'C' : c).join(''));
+    build('ember_gallery', { name: 'Ember Gallery', theme: 'volcanic', ground: rowsUp,
+      buildings: [line('bridge', [[6, 6], [7, 6]], 1), line('bridge', [[6, 9], [7, 9]], 1), line('paving', rows(6, 7, 0, 2), 0)],
+      props: [[3, 1, 'X'], [10, 1, 'X'], [4, 5, 'z'], [9, 5, 'z'], [4, 8, 'z'], [9, 8, 'z'], [3, 4, 'c'], [10, 10, 'c'], [2, 10, 'v'], [11, 3, 'v'], [0, 2, 'k'], [13, 2, 'k'], [5, 10, 'b'], [8, 7, 'f'], [5, 7, 'f']],
+      P, E, extra: { light: [[6, 4, '255,110,40'], [7, 8, '255,110,40'], [6, 10, '255,110,40']] } }); }
+
+  // ---------------- Snowmelt Tarn: a mountain tarn half under ice, a frozen fall at the head of its cirque, the outflow below
+  { const P = rows(2, 9, 11, 11), E = rows(3, 6, 0, 1);
+    const water = [[3, 5], [4, 5], [5, 5], [2, 6], [3, 6], [4, 6], [5, 6], [6, 6], [3, 7], [4, 7], [5, 7], [8, 8], [9, 9], [9, 10], [10, 11]];
+    const ice = [[6, 5], [7, 6], [6, 7], [7, 7], [2, 7], [2, 5], [6, 4], [5, 4]];
+    const is = (L, x, y) => L.some(t => t[0] === x && t[1] === y);
+    const [ground] = iced(shape(12, 12, (x, y) => is(water, x, y) ? 'w' : is(ice, x, y) ? .5 : clamp(3.5 - y * .6 + Math.max(0, 3 - spot(x, y, 0, 1)) * .8, y > 3 ? 1 : 2, 5), [[ice, .5], [P, 1], [E, 2]]));
+    build('snowmelt_tarn', { name: 'Snowmelt Tarn', theme: 'snow', ground,
+      buildings: [line('ice', ice, .5)],
+      props: [[0, 0, 'i'], [1, 0, 'i'], [0, 1, 'i'], [2, 1, 'A'], [10, 1, 't'], [11, 3, 't'], [8, 2, 'b'], [0, 8, 't'], [1, 10, 'b'], [11, 8, 't'], [8, 10, 'C'], [7, 9, 'b'], [1, 4, 'A']],
+      P, E }); }
+
+  // ---------------- The Frostmarch: the old march road through a broken watch wall, a burnt waystation and the snow lying deep
+  { const P = rows(8, 11, 10, 11), E = rows(5, 8, 0, 1), road = [[6, 1], [6, 2], [6, 3], [6, 4], [6, 5], [6, 6], [7, 7], [7, 8], [8, 9], [8, 10]];
+    const wallT = [[0, 5], [1, 5], [2, 5], [3, 5], [4, 5], [8, 5], [9, 5], [11, 5], [12, 5], [13, 5]];
+    build('frostmarch', { name: 'The Frostmarch', theme: 'snow',
+      ground: shape(14, 12, (x, y) => 1 + Math.max(0, 1.8 - spot(x, y, 1.5, 9) * .55, 1.8 - spot(x, y, 12, 2) * .55), [[P, 1], [E, 1], [road, 1], [wallT.concat(rows(0, 13, 4, 6)), 1]]),
+      buildings: [],
+      props: [[3, 8, 'N'], [2, 7, 'p'], [4, 8, 'p'], [3, 7, 'c'], [11, 8, 'D'], [5, 6, 'n'], [8, 6, 'f'], [10, 3, 't'], [12, 1, 't'], [1, 1, 't'], [3, 2, 'b'], [0, 11, 't'], [1, 9, 'C'], [13, 8, 't'], [12, 10, 'i'], [5, 11, 'i']],
+      P, E, extra: { paths: road.concat([[6, 0], [8, 11]]) } });
+    const m = window.GAME_DATA.maps.frostmarch; // the watch wall: true walls, broken at the gate and in two places
+    for (const [x, y] of wallT) { m.heights[y][x] = [4, 8, 9, 11].includes(x) ? 3 : 4; m.props[x + ',' + y] = 'h'; } }
 })();

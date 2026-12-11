@@ -334,9 +334,10 @@ const KIT={
   basalt:{name:'Basalt columns',wall:'stone',top:'stone',lip:1,tint:'rgba(22,20,30,.5)'},
   glass:{name:'Fused glass',wall:'stone',top:'water',lip:1,tint:'rgba(120,255,200,.34)'},
   barge:{name:'Barge deck',wall:'planks',top:'planks',lip:1,tint:'rgba(58,14,8,.6)'},
+  ice:{name:'River ice',wall:'stone',top:'snow',lip:1,tint:'rgba(120,195,240,.42)'},
   rootshelf:{name:'Root shelf',wall:'logs',lip:1,tint:'rgba(30,18,6,.42)'},
   crates:{name:'Stacked crates',wall:'planks',top:'planks',crate:1,tint:'rgba(110,70,30,.42)'}};
-let BLDG=new Map(),PATH=new Set(),PAVE=new Set(); // PAVE: cobbled tiles (a map's `paved`) // PATH: tiles drawn as a dirt track (a map's `paths`)
+let BLDG=new Map(),PATH=new Set(),PAVE=new Set(),SPAN=new Set(); // SPAN: bridge tiles over a drop (a map's `spans`), drawn as a thin deck // PAVE: cobbled tiles (a map's `paved`) // PATH: tiles drawn as a dirt track (a map's `paths`)
 const bldText=k=>{const K=KIT[BLDG.get(k).kind];return K.solid?`${K.name}: blocks movement.`:`${K.name}: height ${fmtH(ht(...k.split(',').map(Number)))}. Units can stand and fight up here.`};
 // A pitched roof is one surface over the whole building: highest along its ridge (the line through its top tiles), falling evenly to
 // half a level below the eaves at the far edges. Gable ends stand higher than the eaves, so their walls rise to meet the roof.
@@ -345,7 +346,7 @@ function roofPlan(b){const wp=(x,y)=>[(x+.5*(y&1))*SQ3,y*1.5],top=b._top;let R0=
   const dist=(px,py)=>Math.min(...segs.map(([p,q])=>{const vx=q[0]-p[0],vy=q[1]-p[1],L=vx*vx+vy*vy,t=L?Math.max(0,Math.min(1,((px-p[0])*vx+(py-p[1])*vy)/L)):0;return Math.hypot(px-p[0]-t*vx,py-p[1]-t*vy)}));
   let maxD=0;for(const [x,y] of b.tiles){const [wx,wy]=wp(x,y);for(let i=0;i<6;i++){const an=(-90+60*i)*Math.PI/180;maxD=Math.max(maxD,dist(wx+Math.cos(an),wy+Math.sin(an)))}}
   const k=(top-(b._wall-.5))/Math.max(.5,maxD);b._roofZ=(px,py)=>top-k*dist(px,py)}
-function applyBuildings(bf){BLDG=new Map();PATH=new Set((bf.paths||[]).map(([x,y])=>x+','+y));PAVE=new Set((bf.paved||[]).map(([x,y])=>x+','+y));for(const b of bf.buildings||[]){const hs=b.tiles.map(([x,y])=>HT[y][x]);b._wall=Math.min(...hs);b._top=Math.max(...hs);if(KIT[b.kind].pitch)roofPlan(b);for(const [x,y] of b.tiles)BLDG.set(x+','+y,b)}}
+function applyBuildings(bf){BLDG=new Map();PATH=new Set((bf.paths||[]).map(([x,y])=>x+','+y));PAVE=new Set((bf.paved||[]).map(([x,y])=>x+','+y));SPAN=new Set((bf.spans||[]).map(([x,y])=>x+','+y));for(const b of bf.buildings||[]){const hs=b.tiles.map(([x,y])=>HT[y][x]);b._wall=Math.min(...hs);b._top=Math.max(...hs);if(KIT[b.kind].pitch)roofPlan(b);for(const [x,y] of b.tiles)BLDG.set(x+','+y,b)}}
 function setMap(key){const m=key&&window.GAME_DATA.maps&&window.GAME_DATA.maps[key];const bf=m||CR.battlefield;HT=bf.heights;VOID=new Set((bf.voids||[]).map(([x,y])=>x+','+y));ROCKS=rockKeys(bf.rocks).concat([...VOID]);POS=bf.spawns;MAPKEY=m?key:'default';THEME=bf.theme||'steel';PROPS=bf.props||{};ZN=bf.zones||{};applySlopes(bf);applyBuildings(bf);applyShell(bf);
   H=HT.length;W=HT[0].length;MAXH=Math.max(CR.height.maxLevel,SHELL?SHELL.top:0,...HT.map(r=>Math.max(...r)));CEN={x:(W-1+.5)/2*SQ3,y:(H-1)*.75};EXT=null;ZOOM=null;FOCUSED=null;const bwEl=document.getElementById('bw');if(bwEl){bwEl.scrollLeft=0;bwEl.scrollTop=0}}
 const PICK=Object.keys(JOBS).filter(id=>JOBS[id].selectable);
@@ -1934,7 +1935,7 @@ function stepRot(){
 
 // Tile palettes per map theme (hue, saturation, lightness shift) and little drawn props for the blocking tiles a map lists in `props`.
 const THEMES={steel:{h:205,s:26,l:0},plains:{h:95,s:30,l:4},wheat:{h:48,s:40,l:7},forest:{h:135,s:28,l:0},deepwood:{h:150,s:26,l:-4},meadow:{h:110,s:34,l:6},marsh:{h:80,s:24,l:-2},swamp:{h:165,s:22,l:-5},snow:{h:205,s:20,l:15},highland:{h:100,s:18,l:2},stone:{h:30,s:9,l:3},cave:{h:262,s:10,l:-6},volcanic:{h:8,s:34,l:-5},ash:{h:20,s:5,l:1},ruins:{h:42,s:12,l:3},crypt:{h:272,s:14,l:-6},camp:{h:32,s:28,l:0},glass:{h:150,s:30,l:5},salt:{h:180,s:12,l:12},fen:{h:60,s:26,l:-3},obsidian:{h:250,s:10,l:-4},quarry:{h:40,s:8,l:6},chapel:{h:35,s:14,l:-2}};
-const PROPN={t:'Tree',d:'Dead tree',b:'Boulder',w:'Deep water',l:'Lava',p:'Ruined pillar',c:'Cart and crates',f:'Brazier',g:'Gravestone',h:'Stone wall',r:'Thick reeds',i:'Ice spire',k:'Crystal',v:'Steam vent',x:'Bone pile',n:'Banner pole',e:'Tent',y:'Sulphur pool',j:'Throne',a:'Altar',q:'Water wheel',m:'Pew',s:'Candle stand',z:'Column',u:'Vat',o:'Obelisk',K:'Lime kiln',T:'Ancient tree',R:'Great root',M:'Giant mushrooms',S:'Standing stone',H:'Haystack',G:'Glass spire',L:'Lantern post',N:'Broken arch',I:'Great beacon',C:'Cairn',J:"Giant's tooth",W:'Giant ribs',F:'Fence'};
+const PROPN={t:'Tree',d:'Dead tree',b:'Boulder',w:'Deep water',l:'Lava',p:'Ruined pillar',c:'Cart and crates',f:'Brazier',g:'Gravestone',h:'Stone wall',r:'Thick reeds',i:'Ice spire',k:'Crystal',v:'Steam vent',x:'Bone pile',n:'Banner pole',e:'Tent',y:'Sulphur pool',j:'Throne',a:'Altar',q:'Water wheel',m:'Pew',s:'Candle stand',z:'Column',u:'Vat',o:'Obelisk',K:'Lime kiln',T:'Ancient tree',R:'Great root',M:'Giant mushrooms',S:'Standing stone',H:'Haystack',G:'Glass spire',L:'Lantern post',N:'Broken arch',I:'Great beacon',C:'Cairn',Y:'Gallows',Q:'Log stack',U:'Tree stump',D:'Sledge',A:'Granite crag',X:'Pit headframe',J:"Giant's tooth",W:'Giant ribs',F:'Fence'};
 // The board's width at zoom 1: as wide as the free area between the HUD panels, but no taller than it (so landscape fits too).
 function boardBase(){
   const bw=$('bw'),bi=$('bwi');if(!bw||!bi)return 460;
@@ -2122,7 +2123,7 @@ function drawBoard(mm,tg,stl,A){
     if(Math.max(...CZ)>0)for(let i=0;i<6;i++){
       const al=-60+60*i+th,facing=Math.sin(al*Math.PI/180);
       if(facing<=.02)continue;
-      const a=C[i],b=C[(i+1)%6],W4=[a,b,[b[0],b[1]+CZ[(i+1)%6]],[a[0],a[1]+CZ[i]]];if(CZ[i]<=0&&CZ[(i+1)%6]<=0)continue;
+      const a=C[i],b=C[(i+1)%6],deck=SPAN.has(k)?.4*LV*R:1e9,W4=[a,b,[b[0],b[1]+Math.min(deck,CZ[(i+1)%6])],[a[0],a[1]+Math.min(deck,CZ[i])]];if(CZ[i]<=0&&CZ[(i+1)%6]<=0)continue;
       const fdk=(Math.cos((al-45)*Math.PI/180)+1)/2;if(TXF&&BLDG.has(k)){bldFace(W4,i,x,y,fdk);polys.push(W4)}
       else if(TXF&&(()=>{const [na,nb]=NB6(x,y)[i],open=!inb(na,nb)||VOID.has(na+','+nb),step=open?-9:TER.cliff(x,y,na,nb),
           nk=na+','+nb,meet=!open&&PROPS[k]!=='h'&&PROPS[nk]!=='h'&&(sl||SLOPE.has(nk))&&(!step||(soft(k)||soft(nk))&&Math.abs(ht(na,nb)-h)<=1.25); // slopes that meet: the sliver between them is more ground, not a cut bank
