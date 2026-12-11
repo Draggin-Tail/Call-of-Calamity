@@ -153,7 +153,7 @@
       '222211111111',
       '222211111111',
       '222211111111',
-      '222211111111',
+      '22221GFEDCB1',
       '222211111111',
       '111111111111',
       '111111111111',
@@ -164,12 +164,11 @@
       '111111111111'],
     buildings: [
       line('tower', row(1, 5, 7).concat(row(2, 5, 6)), 6),
-      line('steps', [[9, 3]], 1), line('steps', [[8, 3]], 2), line('steps', [[7, 3]], 3), line('steps', [[6, 3]], 4), line('steps', [[5, 3]], 5),
       line('wall', row(6, 0, 2), 1), line('wall', row(6, 9, 11), 1)],
     props: [[7, 1, 'f'], [0, 0, 'b'], [11, 0, 'd'], [10, 4, 'b'], [3, 5, 'c'], [2, 8, 'b'], [9, 9, 'b'], [0, 11, 'd']],
     P: row(11, 2, 9),
     E: [[2, 0], [1, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1], [1, 2]],
-    extra: { tall: true } });
+    extra: { tall: true, stairs: row(3, 5, 10).map(([x, y]) => [x, y, -1, 0]) } });
 
   // ---------------- a humped bone bridge between walled bridge-heads, with a one-file reed ford far to the west
   build('bone_bridge', { name: 'Bone Bridge', theme: 'fen',
