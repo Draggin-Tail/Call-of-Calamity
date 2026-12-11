@@ -275,6 +275,18 @@ const { chromium } = require('playwright');
   });
   ok('each Necromancer spell has its own art (' + nc.keys.join(', ') + ')', nc.distinct && nc.notGeneric);
   ok('Soul Rend flies, Drain Life plays, a raise plays its own art (' + [nc.flying, nc.drain, nc.sk].join(', ') + ' effects live)', nc.fr > 0 && nc.flying >= 2 && nc.drain >= 1 && nc.sk === 1);
+  // Wizard spells: a flying bolt each, a lightning arc, a vortex, three different metamagic looks, a mana swirl
+  const wz = await p.evaluate(() => {
+    const want = { fire: ['fly', 'fire'], ice_blast: ['fly', 'cold'], bolt: ['line', 'electric'], gravity_well: ['area', 'arcane'], widen: ['buff', 'arcane'], reach: ['buff', 'arcane'], twin: ['buff', 'arcane'], arcane_ward: ['self', 'arcane'] };
+    const keys = Object.entries(want).map(([id, [role, el]]) => FXS.pick(el, role, id)), shared = FXS.pick('arcane', 'buff');
+    start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0;
+    const u = mk('wizard', 'P', 1, 5), t = mk('squire', 'E', 4, 5); units.push(u, t); units.forEach(x => x.hp = x.max = 999); active = u; busy = true; render();
+    FX.clear(); FX.cast(u, 'fire', AB.fire, t, { x: t.x, y: t.y }); const fire = FXS.count();
+    FX.clear(); FX.cast(u, 'widen', AB.widen, u, { x: u.x, y: u.y }); const wid = FXS.count();
+    return { keys, distinct: new Set(keys).size === keys.length, notShared: keys.every(k => k && k !== shared), fire, wid };
+  });
+  ok('each Wizard spell has its own art (' + wz.keys.join(', ') + ')', wz.distinct && wz.notShared);
+  ok('Firebolt flies, Widen plays its own ring (' + [wz.fire, wz.wid].join(', ') + ' effects live)', wz.fire >= 2 && wz.wid >= 1);
   // rifts are art now: a looping tear on each rift hex (own and foe's), and the board keeps redrawing while one stands
   const rf = await p.evaluate(() => { start(); over = true; units.length = 0; const u = mk('shadowmage', 'P', 1, 5), f = mk('shadowmage', 'E', 6, 3); units.push(u, f); active = u; busy = true;
     rifts.length = 0; rifts.push({ x: 3, y: 5, team: 'P', owner: u, turns: 3 }, { x: 4, y: 3, team: 'E', owner: f, turns: 3 }); render();

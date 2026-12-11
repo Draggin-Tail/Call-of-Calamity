@@ -310,9 +310,9 @@
     if (!sheetsOk() || st.spell || A.k === 'move') return -1;
     const Mi = r => FXS.pick('misc', r);
     if (A.k === 'trap') return sheetAt(Mi('trap'), aim.x, aim.y); // only the owner's side sees it (FX.cast)
-    if (A.k === 'self') return sheetAt(Mi('buff'), u.x, u.y);
+    if (A.k === 'self') return sheetAt(FXS.pick('misc', 'buff', id), u.x, u.y); // a skill with its own art in _ability uses it
     if (A.k === 'heal' || A.k === 'buff' || (A.k === 'debuff' && st.proj === 'none')) { // bandages, rallies, shouts, a hamstring cut
-      const ally = A.k !== 'debuff', key = Mi(A.k === 'heal' ? 'heal' : ally ? 'buff' : 'debuff');
+      const ally = A.k !== 'debuff', key = FXS.pick('misc', A.k === 'heal' ? 'heal' : ally ? 'buff' : 'debuff', id);
       let tiles = [[aim.x, aim.y]];
       if (A.area && ctx.footprint) { try { tiles = ctx.footprint(u, A, aim) || tiles; } catch (e) { } }
       const on = tiles.filter(([x, y]) => { const v = ctx.unitOn && ctx.unitOn(x, y); return v && (!v.team || (v.team === u.team) === ally); });
