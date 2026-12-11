@@ -31,7 +31,7 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
   // party has walked in, the clerk has come up and is speaking
   for(let i=0;i<10&&s.s.speaker!=='clerk';i++){await p.waitForTimeout(500);s=await st()}
   ok(s.s.speaker==='clerk'&&/halfpenny/.test(s.dlg)&&/Toll-clerk/i.test(s.dlg),o+': the clerk speaks, named in the box ('+s.s.speaker+')');
-  ok(s.s.units.filter(u=>/^p\d/.test(u.id)).length===3&&s.s.units.find(u=>u.id==='p0').y===10,o+': the party walked in to the crossroads ('+JSON.stringify(s.s.units)+')');
+  ok(s.s.units.filter(u=>/^p\d/.test(u.id)).length===3&&s.s.units.find(u=>u.id==='p0').y===22,o+': the party walked in to the crossroads ('+JSON.stringify(s.s.units)+')');
   ok(s.dvis&&/^[tblr]$/.test(s.tail),o+': the box is on screen with a tail toward the speaker ('+s.tail+')');
   const tailOk=await p.evaluate(()=>{const d=document.getElementById('scDlg'),t=d.querySelector('.tail').getBoundingClientRect();return t.width>0});ok(tailOk,o+': the tail is drawn');
   if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/scene_'+o+'_2.png'});

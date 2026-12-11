@@ -132,16 +132,27 @@
   const KIT = window.GAME_MAPKIT;
   // lights out of doors: [levels above its tile, radius, colour, strength at dusk]
   const OUT = { f: [1, 3, '255,150,60', .34], '!': [1, 3.4, '255,120,40', .4], s: [1.5, 2.6, '255,190,100', .32], E: [1.2, 1.8, '255,185,95', .22], S: [.9, 1.4, '110,225,255', .18], L: [1.3, 2.4, '150,255,215', .28] };
+  // a big scattered map: close off any free tile the spawns cannot walk to
+  function seal(m) {
+    const HT = m.heights.map(r => r.slice()), sl = new Set(); for (const [x, y, h] of m.slopes || []) { HT[y][x] = h; sl.add(x + ',' + y); }
+    const H = HT.length, W = HT[0].length, inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H, rock = new Set(m.rocks.map(r => r + ''));
+    const nb = (x, y) => (y & 1 ? [[x + 1, y - 1], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x - 1, y], [x, y - 1]] : [[x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y + 1], [x - 1, y], [x - 1, y - 1]]);
+    const q = [m.spawns.E[0]], seen = new Set([q[0] + '']);
+    while (q.length) { const [x, y] = q.pop(); for (const [a, b] of nb(x, y)) { const k = a + ',' + b; if (inb(a, b) && !rock.has(k) && !seen.has(k) && Math.abs(HT[b][a] - HT[y][x]) <= 1) { seen.add(k); q.push([a, b]); } } }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!rock.has(x + ',' + y) && !seen.has(x + ',' + y)) m.rocks.push([x, y]);
+  }
   function outdoor(id, def) {
     KIT.build(id, Object.assign({ noStairs: true }, def));
     const m = window.GAME_DATA.maps[id], glow = [];
     m.paths.push(...def.roads || []);
     m.rocks.push(...def.block || []); // pockets and mound tops nobody can walk to
     // roofs, towers and walls are scenery: only stonework and steps can be walked on
-    for (const b of m.buildings) if (b.kind !== 'paving' && b.kind !== 'steps') m.rocks.push(...b.tiles.filter(t => !m.rocks.some(r => r + '' === t + '')));
+    for (const b of m.buildings) if (b.kind !== 'paving' && b.kind !== 'steps' && b.kind !== 'bridge') m.rocks.push(...b.tiles.filter(t => !m.rocks.some(r => r + '' === t + '')));
     for (const k in m.props) { const L = OUT[m.props[k]], [x, y] = k.split(',').map(Number); if (L) glow.push([x, y, m.heights[y][x] + L[0], L[1], L[2], L[3]]); }
     for (const [x, y, c, r, a] of def.beams || []) glow.push([x, y, m.heights[y][x] + .5, r || 2, c || '255,190,110', a || .24]); // light from windows and doors
     Object.assign(m, { scene: true, sky: true, glow });
+    for (const k of ['landmarks', 'haze']) if (def[k]) m[k] = def[k];
+    if (def.seal) seal(m);
   }
   // building tiles: a row at one height, and a list at one height
   const tilesAt = (list, h) => list.map(([x, y]) => [x, y, h]);
@@ -327,21 +338,49 @@
     rug: area(1, 10, 2, 4).concat([5, 6, 7, 8, 9, 10, 11].flatMap(y => (y & 1 ? [[5, y]] : [[5, y], [6, y]]))), mood: 'rgba(24,20,52,.28)',
     beams: [[2, 6, '130,170,255', 2, .13], [9, 6, '130,170,255', 2, .13]],
     P: line(10, 1, 4).concat(line(11, 1, 4)), E: line(10, 7, 10).concat(line(11, 7, 10)) });
-  // Kingsway Cross (the human opening), the first thing a player sees: the Crown's cobbled east road crossing the old north road, the
-  // toll-house and its bar to the west, market stalls and the well to the east, the north road climbing a long slope to a wooded ridge with a
-  // fallen watchtower, where the Banner riders watch from; hay, fences and a pond to the south. Nothing tall stands south of anyone who speaks.
-  outdoor('scn_kingsway_cross', { block: [[2, 0], [1, 1], [0, 2], [1, 2], [1, 4], [0, 5], [12, 0], [11, 1], [13, 2], [3, 3], [12, 3], [13, 4]], name: 'Kingsway Cross', theme: 'plains',
-    ground: ['33333333333333', '33333333333333', 'CCCCCCCCCCCCCC', 'BBBBBBBBBBBBBB', 'AAAAAAAAAAAAAA', '000000::000000', '000000::000000', '000000::000000',
-      '==============', '==============', '000000::000000', '000000::000000', 'ww0000::000000', 'www000::000000'],
-    roads: [[6, 0], [7, 0], [6, 1], [7, 1], [6, 2], [7, 2], [6, 3], [7, 3], [6, 4], [7, 4]],
-    buildings: [['tower', [[0, 0, 3], [1, 0, 3], [0, 1, 1.5]]], KIT.hut('inn', 2, 6, 2, 2.5, [2, 7, 2]), ['stall', [[10, 5, 1.5]]], ['stallb', [[12, 5, 1.5]]], ['well', [[11, 6, 1]]]],
-    props: put('t', [[3, 0], [4, 0], [10, 0], [13, 0], [2, 1], [13, 1], [0, 3], [13, 3], [13, 10], [0, 10], [13, 12], [12, 1], [10, 3], [12, 2], [12, 4], [11, 4], [1, 3]]).concat(
-      put('H', [[2, 3], [3, 2]]), put('g', [[8, 3]]), put('U', [[4, 1]]), put('F', [[11, 2], [1, 4]]),
-      put('T', [[11, 0]]), put('<', [[9, 1]]), put('N', [[3, 1]]), put('b', [[2, 2], [11, 3], [4, 3]]), put('"', [[5, 2], [8, 2], [10, 2], [5, 4], [9, 3], [13, 5], [4, 2], [9, 2], [5, 3], [10, 1], [3, 10], [9, 12], [5, 12], [1, 10], [0, 11]]),
-      put('B', [[2, 4], [3, 4], [4, 4], [9, 4], [10, 4]]), put('>', [[4, 5]]), put(')', [[9, 5]]), put('(', [[5, 7]]), put('+', [[4, 7], [4, 10]]), put('n', [[3, 7], [8, 10]]),
-      put('s', [[0, 7], [13, 7]]), put('V', [[13, 6], [10, 7], [0, 6]]), put('Q', [[0, 4]]), put('c', [[12, 10]]), put('H', [[10, 12], [11, 11], [1, 11]]), put('F', [[9, 11], [2, 11]])),
-    beams: [[2, 7, '255,200,110', 2.6, .3], [11, 5, '255,210,130', 2.6, .22]],
-    P: line(12, 8, 8).concat(line(13, 8, 12), [[11, 12], [12, 12]]), E: line(6, 4, 5).concat(line(9, 0, 5)) });
+  // Kingsway Cross (the human opening), the first thing a player sees, so a whole valley: a low wooded ridge far off, gentle slopes with a windmill, a river and its stone bridge, farms, the chapel of the Hearth, the coaching inn and toll-house
+  // on the king's road, and wheat fields in front. Nothing tall stands south of anyone who speaks.
+  (() => {
+    const W = 20, rows = ['3', '3', '3', 'C', 'C', 'B', 'B', 'A', 'A', '0', '0', 'w', 'w', '0', '0', '0', '0', '0', '0', '0', '=', '=', '0', '0', '0', '0', '0', '0'];
+    const bridge = [9, 10], H = rows.length;
+    // rolling hills either side of the road: [x, y, height added, reach]
+    const knolls = [[4, 5, 1, 3.6], [18, 6, 1, 3.8], [0, 8, .5, 3]];
+    const LEVEL = { F: 5.5, E: 4.5, D: 3.5, C: 2.5, B: 1.5, A: .5 };
+    const ground = rows.map((c, y) => { if (y > 8) return c === 'w' ? 'w'.repeat(9) + '00' + 'w'.repeat(9) : c.repeat(W);
+      let r = ''; for (let x = 0; x < W; x++) {
+        const up = x === 9 || x === 10 ? 0 : Math.max(0, ...knolls.map(([a, b, h, d]) => h * (1 - Math.hypot(x - a, y - b) / d)));
+        const h = Math.min(3.5, (LEVEL[c] !== undefined ? LEVEL[c] : +c) + Math.round(up * 2) / 2);
+        r += h % 1 ? 'ABCDEFGH'[h - .5] : String(h); }
+      return r; });
+    const roads = []; for (let y = 0; y < H; y++) if (rows[y] !== 'w' && rows[y] !== '=') for (const x of bridge) roads.push([x, y]);
+    // landmarks: where each stands (the middle of its front row), and the tiles under it
+    const lands = [['windmill', 4, 5, 1, 2], ['cottage', 4, 10, 2, 2], ['barn', 16, 9, 2, 2], ['cottage', 16, 14, 2, 2], ['chapel', 15, 17, 3, 3], ['inn', 3, 18, 3, 3], ['tollhouse', 7, 19, 1, 2]];
+    const under = []; for (const [, x, y, hw, deep] of lands) for (let j = 0; j < deep; j++) for (let i = -hw; i <= hw; i++) under.push([x + i, y - j]);
+    const used = new Set(under.map(t => t + ''));
+    // [x, y] kept bare: where people stand and walk, and the road to them
+    const keep = new Set(); const clear = (x0, x1, y) => { for (let x = x0; x <= x1; x++) keep.add(x + ',' + y); };
+    clear(0, 19, 20); clear(0, 19, 21); clear(8, 11, 19); clear(11, 15, 19); clear(11, 14, 18); clear(15, 19, 19); clear(8, 11, 22); clear(15, 15, 22); clear(4, 4, 23); clear(8, 11, 23); clear(4, 12, 1); clear(8, 10, 0); clear(2, 12, 5); clear(8, 11, 24);
+    for (let y = 0; y < H; y++) clear(9, 10, y); clear(8, 11, 26); clear(8, 11, 27);
+    const props = [], put1 = (x, y, c) => { const k = x + ',' + y; if (x < 0 || x >= W || used.has(k) || keep.has(k) || rows[y] === 'w') return; used.add(k); props.push([x, y, c]); };
+    // set pieces first
+    for (const [x, y, c] of [[6, 1, '<'], [2, 2, 'N'], [3, 1, 'S'], [13, 17, 'L'], [12, 19, ')'], [8, 19, '('], [11, 19, '+'], [8, 22, '+'], [12, 18, 'n'], [7, 22, 'n'], [18, 19, 'V'], [11, 22, 's'], [0, 19, 'V'], [1, 19, 'Q'], [13, 19, 's'], [5, 8, 'U'], [14, 7, 'g'], [3, 23, 'c'], [6, 24, 'H'], [2, 26, 'H'], [17, 24, 'H'], [12, 15, 'f']]) put1(x, y, c);
+    for (let x = 0; x < W; x++) { if (x < 8 || x > 11) { put1(x, 10, x % 5 === 2 ? 'b' : '"'); put1(x, 13, x % 4 === 1 ? 'b' : '"'); } if (x % 7 !== 3) { put1(x, 22, x < 8 || x > 11 ? 'B' : '"'); } }
+    for (let x = 12; x <= 18; x++) for (const y of [24, 25]) put1(x, y, '|'); for (let x = 1; x <= 6; x++) for (const y of [25, 26]) put1(x, y, '|');
+    for (let x = 12; x <= 17; x++) for (const y of [7, 8]) put1(x, y, (x + y) % 5 ? '|' : 'H');
+    // woods: thick along the edges and the ridge, thinning into the open
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const n = ((x * 73856093) ^ (y * 19349663)) >>> 0, edge = x < 2 || x > W - 3, h = (n % 100) / 100;
+      const grove = Math.sin(x * 1.1 + y * .5) + Math.sin(x * .45 - y * .9); // clumps, not an even scatter
+      const wood = y < 3 ? .5 : y < 10 ? (edge ? .85 : x < 8 || x > 11 ? (grove > .5 ? .7 : .07) : 0) : edge ? .55 : .05;
+      if (h < wood && !(y > 22 && !edge)) put1(x, y, y < 6 ? (n % 3 ? 't' : 'T') : n % 11 === 0 ? 'T' : 't');
+      else if (h > .9 && y < 24) put1(x, y, n % 2 ? '"' : 'b');
+    }
+    return outdoor('scn_kingsway_cross', { name: 'Kingsway Cross', theme: 'plains', ground, roads, props, block: under,
+      buildings: [['paving', [[9, 11, .5], [10, 11, .5], [9, 12, .5], [10, 12, .5]]], ['well', [[16, 19, 1]]], ['stall', [[18, 18, 1.5]]], ['stallb', [[19, 19, 1.5]]]],
+      beams: [[3, 19, '255,200,110', 2.6, .3], [7, 19, '255,200,110', 2.2, .28], [13, 17, '255,210,130', 2.4, .25], [15, 17, '255,190,110', 2.2, .2], [16, 14, '255,200,110', 1.8, .2], [4, 10, '255,200,110', 1.8, .2]],
+      landmarks: lands.map(([k, x, y]) => ({ k, x, y })).concat([{ k: 'bridge', x: 9, y: 12, dx: .866 }]), haze: 9, seal: true,
+      P: line(26, 8, 11).concat(line(27, 8, 11)), E: line(21, 12, 19) });
+  })();
 
   // A farmyard: the thatched house with its door, the burned barn still smoking across the yard, hay, a fence and a cart
   outdoor('scn_farmyard', { name: 'A farmyard', theme: 'plains',
@@ -421,30 +460,31 @@
     // a Crown crier posts the Interval, a Syndicate wagon rolls through unstopped, a Synod registrar walks a chalk-handed girl to Vol'Dun
     // past a Hearthwatch sister with a cup, and Banner riders watch from the ridge. The opening's first and last paragraphs stay as narration.
     opening_human: { map: 'scn_kingsway_cross', place: 'Kingsway Cross', time: 'Morning', story: st => st.world.flags.opening,
-      zoom: 1.05,
-      cast: [{ party: 0, at: [6, 13], off: true }, { party: 1, at: [7, 13], off: true }, { party: 2, at: [6, 13], off: true },
-        { id: 'clerk', name: 'Toll-clerk', primary: 'acolyte', team: 'E', at: [3, 8], face: 'right' },
-        { id: 'crier', name: 'Crown crier', primary: 'squire', team: 'E', at: [9, 6], face: 'up' },
-        { id: 'carter', name: 'Carter', primary: 'squire', team: 'E', at: [11, 10], face: 'left' },
-        { id: 'sister', name: 'Hearthwatch sister', primary: 'cleric', team: 'E', at: [11, 7], face: 'left' },
-        { id: 'driver', name: 'Syndicate driver', primary: 'rogue', team: 'E', at: [13, 8], face: 'left', off: true, mount: 'wagon' },
-        { id: 'registrar', name: 'Synod registrar', primary: 'wizard', team: 'E', at: [13, 9], face: 'left', off: true },
-        { id: 'girl', name: 'Girl', primary: 'apprentice', team: 'E', at: [13, 8], face: 'left', off: true },
-        { id: 'rider1', name: 'Banner rider', primary: 'warrior', team: 'E', at: [6, 0], face: 'down', off: true, mount: 'horse' },
-        { id: 'rider2', name: 'Banner rider', primary: 'ranger', team: 'E', at: [8, 0], face: 'left', off: true, mount: 'horse' },
+      zoom: 1.6, talkZoom: 4.8, // starts on the whole valley, then goes in and stays close
+      cast: [{ party: 0, at: [9, 27], off: true }, { party: 1, at: [10, 27], off: true }, { party: 2, at: [9, 27], off: true },
+        { id: 'clerk', name: 'Toll-clerk', primary: 'acolyte', team: 'E', at: [7, 20], face: 'right' },
+        { id: 'crier', name: 'Crown crier', primary: 'squire', team: 'E', at: [13, 18], face: 'up' },
+        { id: 'carter', name: 'Carter', primary: 'squire', team: 'E', at: [15, 22], face: 'left' },
+        { id: 'sister', name: 'Hearthwatch sister', primary: 'cleric', team: 'E', at: [15, 19], face: 'left' },
+        { id: 'driver', name: 'Syndicate driver', primary: 'rogue', team: 'E', at: [19, 20], face: 'left', off: true, mount: 'wagon' },
+        { id: 'registrar', name: 'Synod registrar', primary: 'wizard', team: 'E', at: [19, 21], face: 'left', off: true },
+        { id: 'girl', name: 'Girl', primary: 'apprentice', team: 'E', at: [19, 20], face: 'left', off: true },
+        { id: 'rider1', name: 'Banner rider', primary: 'warrior', team: 'E', at: [8, 0], face: 'down', off: true },
+        { id: 'rider2', name: 'Banner rider', primary: 'ranger', team: 'E', at: [10, 0], face: 'left', off: true },
         // the crossroads' own people: they say nothing, they make it a place
-        { id: 'guard1', name: 'Toll guard', primary: 'warrior', team: 'E', at: [5, 6], face: 'down' },
-        { id: 'guard2', name: 'Toll guard', primary: 'sentinel', team: 'E', at: [4, 11], face: 'up' },
-        { id: 'trader', name: 'Stallholder', primary: 'acolyte', team: 'E', at: [10, 6], face: 'down' },
-        { id: 'buyer', name: 'Traveller', primary: 'scout', team: 'E', at: [12, 6], face: 'up' },
-        { id: 'farmer', name: 'Farmer', primary: 'squire', team: 'E', at: [2, 10], face: 'right' }],
+        { id: 'guard1', name: 'Toll guard', primary: 'warrior', team: 'E', at: [11, 20], face: 'left' },
+        { id: 'guard2', name: 'Toll guard', primary: 'sentinel', team: 'E', at: [8, 21], face: 'up' },
+        { id: 'trader', name: 'Stallholder', primary: 'acolyte', team: 'E', at: [18, 19], face: 'down' },
+        { id: 'buyer', name: 'Traveller', primary: 'scout', team: 'E', at: [17, 19], face: 'right' },
+        { id: 'farmer', name: 'Farmer', primary: 'squire', team: 'E', at: [4, 23], face: 'right' }],
       steps: st => { const paras = String(st.world.flags.opening || '').split(/\n\s*\n/), first = paras[0] || '', last = paras.length > 1 ? paras[paras.length - 1] : '';
         const P = ['p0', 'p1', 'p2'], look = to => P.map(p => ({ face: p, to }));
         return [
         { narrate: first },
-        { zoom: 2.4, at: 'clerk' },
-        { enter: 'p0', from: [6, 13], at: [6, 10], wait: false }, { wait: 250 }, { enter: 'p1', from: [7, 13], at: [5, 11], wait: false }, { wait: 250 }, { enter: 'p2', from: [6, 13], at: [7, 11] },
-        { emote: 'clerk', mark: '!' }, { walk: 'clerk', to: [6, 9] }, { face: 'clerk', to: 'p0' }, ...look('clerk'),
+        { zoom: 4.8, at: [9, 21], ms: 3500 },
+        { zoom: 4.8, at: [9, 21], ms: 500 },
+        { enter: 'p0', from: [9, 27], at: [9, 22], wait: false }, { wait: 250 }, { enter: 'p1', from: [10, 27], at: [8, 23], wait: false }, { wait: 250 }, { enter: 'p2', from: [9, 27], at: [10, 23] },
+        { emote: 'clerk', mark: '!' }, { walk: 'clerk', to: [9, 21] }, { face: 'clerk', to: 'p0' }, ...look('clerk'),
         { say: 'clerk', text: 'A halfpenny a head for the Crown\'s road. Three of you, and six boots. I count the boots.' },
         // the Crown: the Interval, and nobody says how long
         { narrate: 'Behind him, a crier is nailing a notice to the post by the well.' },
@@ -453,31 +493,31 @@
         { say: 'carter', text: 'Continues how long?' },
         { face: 'crier', to: 'carter' }, { say: 'crier', text: 'That isn\'t on the notice.' },
         // the Syndicate: paid in advance, for everything
-        { enter: 'driver', from: [13, 8], at: [9, 8] }, { face: 'clerk', to: 'driver' },
+        { enter: 'driver', from: [19, 20], at: [12, 20] }, { face: 'clerk', to: 'driver' },
         { narrate: 'A grain wagon with a Syndicate seal on its tailboard rolls through the toll without slowing. The clerk waves it on.' },
-        { exit: 'driver', to: [0, 8], wait: false }, { wait: 1200 },
+        { exit: 'driver', to: [0, 20], wait: false }, { wait: 1200 },
         { say: 'carter', text: 'He didn\'t pay.' }, { face: 'clerk', to: 'carter' },
         { say: 'clerk', text: 'Syndicate. Paid in advance.' }, { say: 'carter', text: 'For what?' }, { say: 'clerk', text: 'For everything.' },
         // the Synod and the Hearthwatch: the registrar, the girl, the cup
-        { enter: 'registrar', from: [13, 9], at: [10, 9], wait: false }, { wait: 300 }, { enter: 'girl', from: [13, 8], at: [9, 9] },
+        { enter: 'registrar', from: [19, 21], at: [13, 21], wait: false }, { wait: 300 }, { enter: 'girl', from: [19, 20], at: [12, 21] },
         ...look('girl'), { face: 'clerk', to: 'girl' },
         { narrate: 'A Synod registrar comes down the road with a girl beside him. Her hands are marked with chalk, palm and back.' },
-        { walk: 'sister', to: [9, 8] }, { face: 'sister', to: 'girl' }, { face: 'girl', to: 'sister' },
+        { walk: 'sister', to: [12, 20] }, { face: 'sister', to: 'girl' }, { face: 'girl', to: 'sister' },
         { narrate: 'The sister at the well holds out a cup of water.' },
         { face: 'registrar', to: 'girl' }, { say: 'registrar', text: 'Quickly. Vol\'Dun is a long walk.' },
         { face: 'sister', to: 'registrar' }, { say: 'sister', text: 'Then she\'ll need the water.' },
-        { emote: 'girl', mark: '…' }, { exit: 'registrar', to: [0, 9], wait: false }, { wait: 300 }, { exit: 'girl', to: [0, 8] },
-        { walk: 'sister', to: [11, 7] }, { face: 'sister', to: 'left' },
+        { emote: 'girl', mark: '…' }, { exit: 'registrar', to: [0, 21], wait: false }, { wait: 300 }, { exit: 'girl', to: [0, 20] },
+        { walk: 'sister', to: [15, 19] }, { face: 'sister', to: 'left' },
         // the Broken Banner: on the ridge, then gone
-        { enter: 'rider1', from: [6, 0], at: [6, 1], wait: false }, { enter: 'rider2', from: [8, 0], at: [8, 1] },
+        { zoom: 3.2, at: [9, 2], ms: 2600 }, { enter: 'rider1', from: [8, 0], at: [8, 1], wait: false }, { enter: 'rider2', from: [10, 0], at: [10, 1] },
         { focus: 'rider1' }, { emote: 'carter', mark: '!' }, ...look('rider1'), { face: 'clerk', to: 'rider1' },
         { narrate: 'Up on the ridge, two riders under a torn banner sit their horses and watch the crossroads. Then they turn away.' },
-        { exit: 'rider1', to: [6, 0], wait: false }, { exit: 'rider2', to: [8, 0] },
+        { exit: 'rider1', to: [8, 0], wait: false }, { exit: 'rider2', to: [10, 0] }, { zoom: 4.8, at: 'p0', ms: 2000 },
         { say: 'clerk', text: 'Broken Banner. Deserters, or heroes, depending who you ask. Don\'t wave. They remember faces.' },
         // and you, with no colours
         { face: 'clerk', to: 'p0' }, ...look('clerk'),
         { say: 'clerk', text: 'No colours on you. Every one of that lot would like to sell you some.' }
-        ].concat(last ? [{ zoom: 1.05 }, { narrate: last }, { zoom: 2.4, at: 'p0' }] : [], [{ walk: 'clerk', to: [4, 8] }, { face: 'clerk', to: 'p0' }, { face: 'p0', to: 'up' }]); } },
+        ].concat(last ? [{ narrate: last }] : [], [{ walk: 'clerk', to: [7, 20] }, { face: 'clerk', to: 'p0' }, { face: 'p0', to: 'up' }]); } },
 
     // ===== Inductions: the first real meeting with each power (data/faction_quests.js) =====
     // Crown Keep: Harte walks the line of new Swords; Voss watches from the gallery and leaves before the end.
@@ -954,6 +994,6 @@
     const ids = new Set(cast.map(c => c.id)), stepsIn0 = typeof sc.steps === 'function' ? sc.steps(st, beat) : sc.steps, stepsIn = beat ? fromBeat(stepsIn0, beat, ids) : stepsIn0;
     const steps = stepsIn.filter(s => { const who = s.say || s.walk || s.face || s.enter || s.exit || s.emote || s.focus; return !who || typeof who !== 'string' || ids.has(who) || s.narrate !== undefined; });   // a missing party member just isn't in the scene
     const st0 = steps.map(s => s.face && typeof s.to === 'string' && /^p\d$/.test(s.to) && !ids.has(s.to) ? Object.assign({}, s, { to: 'down' }) : s);   // facing a missing party member: face the near side instead
-    return { id, map, place: typeof sc.place === 'function' ? sc.place(st) : sc.place, time: sc.time, zoom: sc.zoom, watch: !!sc.watch, cast, steps: st0 };
+    return { id, map, place: typeof sc.place === 'function' ? sc.place(st) : sc.place, time: sc.time, zoom: sc.zoom, talkZoom: sc.talkZoom, watch: !!sc.watch, cast, steps: st0 };
   };
 })();
