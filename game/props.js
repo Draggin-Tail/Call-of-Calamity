@@ -94,6 +94,7 @@ X(K,E,r){K.shadow(.8,.34,.12,.06);K.patch(0,0,.7,'soil',r,.6); // a pit headfram
   for(const [x,y] of [[-.55,-.3],[.55,-.3],[-.55,.3],[.55,.3]])K.limb([x,y,0],[x*.35,y*.5,2.1],.14,.11,'bark');K.limb([-.42,0,2.1],[.42,0,2.1],.14,.14,'logs');
   for(let i=0;i<10;i++){const a=i*Math.PI/5,b=a+Math.PI/5;K.line([Math.cos(a)*.3,.2,2.02+Math.sin(a)*.3],[Math.cos(b)*.3,.2,2.02+Math.sin(b)*.3],'#2a2830',.08);if(i%2===0)K.line([0,.2,2.02],[Math.cos(a)*.3,.2,2.02+Math.sin(a)*.3],'#4a4652',.04)}
   K.line([.3,.22,2.02],[.3,.22,.55],'#55505c',.05);K.frustum(.3,.22,.2,.55,.15,.2,8,'iron',{top:'soil'})},
+B(K,E,r){ART.F(K,{y:8},r)},
 F(K,E,r){const side=E.y!==8,at=(t,z)=>side?[(t*.5),t,z]:[t,0,z];K.shadow(.7,.2,.05,.03); // a hurdle fence: along the row on the pen's top, down the slant on its side
   for(const t of [-.78,0,.78])K.limb(at(t,0),at(t,.72),.13,.11,'logs');for(const z of [.3,.58])K.limb(at(-.84,z),at(.84,z+(r()-.5)*.06),.09,.09,'planks')},
 T(K,E,r){const lf=LEAFY[E.theme]||['leaf','leafdk'];K.shadow(1.05,.45,.2,.08);K.patch(0,0,.95,'soil',r,.5); // kept under about 2.6 high: taller art is cut off
