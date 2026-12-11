@@ -168,34 +168,64 @@
     m.mood = 'rgba(255,206,110,.12)';
     m.glow = [[8, 6, 5, 7, '255,226,160', .22], [8, 23, 2, 8, '255,226,160', .14]]; }
 
-  // 4. The throne hall: the dais and the Marshal's chair under the arched windows, two stone fountain runs, galleries along both walls.
-  { const area = (x0, x1, y0, y1) => rect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
-    room('sg_crown_keep_4', { name: 'Crown Keep: the throne hall', theme: 'hall',
-      rows: ['2222f2j22f2222',
-             '22222222222222',
-             '22222222222222',
-             '22BBBBBBBBBB22',
-             '22AAAAAAAAAA22',
-             '2100z0000z0012',
-             '210~~0000~~012',
-             '210~~0000~~012',
-             '2100z0000z0012',
-             '000000000000' + '00',
-             '000~00000~' + '0000',
-             '0000z0000z0000',
-             '00000000000000',
-             '00000000000000',
-             '00000000000000',
-             'f000000000000f'],
-      shell: { top: 9, base: 0, cloth: '#8e1f28', windows: [[2, 0], [3, 0], [5, 0], [8, 0], [10, 0], [11, 0], [0, 6], [13, 6], [0, 11], [13, 11]], banners: [[1, 0], [4, 0], [9, 0], [12, 0], [0, 3], [13, 3], [0, 9], [13, 9]], sconces: sidesOf(14, [2, 8, 13]) },
-      stairs: area(2, 11, 3, 4).map(([x, y]) => [x, y, 0, -1]),
-      rug: area(6, 7, 1, 15), rugColor: ['rgba(142,31,40,.92)', '#e0b04a'], mood: 'rgba(40,20,30,.14)',
-      beams: [[3, 1, '255,226,170', 3, .2], [10, 1, '255,226,170', 3, .2], [3, 9, '255,226,170', 3, .12], [10, 12, '255,226,170', 3, .12]],
-      P: line(14, 3, 10), E: [6, 5, 7, 4, 8, 3, 9, 10].map(x => [x, 2]) }); // the leader first, before the chair
-    for (const x of [4, 6, 9]) M.sg_crown_keep_4.heights[0][x] = 2; // the chair and its braziers stand on the dais
-    M.sg_crown_keep_4.glow.forEach(g => { if (g[1] === 0 && g[0] >= 4 && g[0] <= 9) g[2] += 2; });
-    delete M.sg_crown_keep_4.scene; add('crown_keep', {}, 'sg_crown_keep_4'); }
-  function sidesOf(W, ys) { return ys.flatMap(y => [[0, y], [W - 1, y]]); }
+  // 4. The throne hall, after the user's reference: an apse of tall gold lattice windows, the chair between two great winged
+  // statues on the high dais, chevron stairs down to a pointed landing, one stair on to the nave, a railed balcony down each
+  // side with its own stair, griffins by the entrance steps and great columns in the walls. Mirrored; odd rows drop a tile.
+  // Levels: entrance 1, nave 2, landing and balconies 4, dais 5.
+  { const W = 15, H = 20, voids = [], rows = [], kinds = {}, rug = [], stairs = [];
+    const midOf = (x, y) => x + (y & 1 ? .5 : 0) - 7;
+    const cell = (d, r) => { // [level, stair?]
+      if ((r === 0 && d > 4.5) || (r === 1 && d > 5.5)) return null;
+      if (r === 4 && d <= 3.5) return [4.5, 1];
+      if (r <= 3 || (r === 4 && d <= 4.5)) return [d <= 4.5 ? 5 : 4];
+      if (d <= 1.5 && (r === 10 || r === 11)) return [r === 10 ? 3.5 : 2.5, 1];
+      if (r <= 6 || (r === 7 && d <= 5) || (r === 8 && d <= 4) || (r === 9 && d <= 2.5)) return [4];
+      if (d >= 4.5 && r >= 11 && r <= 13) return [4];
+      if (d >= 4.5 && (r === 14 || r === 15)) return [r === 14 ? 3.5 : 2.5, 1];
+      if (r === 17 && d <= 3.5) return [1.5, 1];
+      return [r >= 17 ? 1 : 2]; };
+    for (let y = 0; y < H; y++) { let line = '';
+      for (let x = 0; x < W; x++) { if (x === W - 1 && y & 1) { voids.push([x, y]); line += '0'; continue; }
+        const mid = midOf(x, y), d = Math.abs(mid), c = cell(d, y);
+        if (!c) { voids.push([x, y]); line += '0'; continue; }
+        const [h, stair] = c; line += stair ? 'ABCDE'[h - .5] : h;
+        if (stair) stairs.push([x, y, 0, -1]);
+        const runner = (d <= 1 && (y <= 11 || y >= 16)) || (d >= 5.5 && d <= 6 && y >= 11 && y <= 15);
+        if (runner && !(y === 0)) rug.push([x, y]);
+        const tiled = (y <= 9 && d <= 6) || (y > 9 && y < 17 && d <= 2.5), q = x - (y >> 1), grey = ((q - y) % 3 + 3) % 3 === 0;
+        const k = stair ? 'octw' : tiled ? (grey ? 'octg' : 'octw') : 'veined'; (kinds[k] || (kinds[k] = [])).push([x, y]); }
+      rows.push(line); }
+    const sym = (d, y) => { const o = []; for (let x = 0; x < W - (y & 1); x++) if (Math.abs(Math.abs(midOf(x, y)) - d) < .26) o.push([x, y]); return o; };
+    const back = ds => ds.flatMap(d => sym(d, 0)), front = ds => ds.flatMap(d => sym(d, H - 1));
+    room('sg_crown_keep_4', { name: 'Crown Keep: the throne hall', theme: 'hall', rows,
+      shell: { top: 13, base: 0, pale: true, tall: 4.2, glass: 'gold', sun: true, cloth: '#c25a30', tint: 'rgba(232,222,206,.5)',
+        windows: back([0, 1, 3, 4]).concat(front([4.5, 5.5]), [[0, 8], [14, 8], [0, 16], [14, 16]]),
+        banners: back([2]).concat(front([3.5]), [[0, 12], [14, 12]]) },
+      rugColor: ['rgba(196,88,46,.93)', '#e3b455'], mood: 'rgba(255,196,110,.1)',
+      P: [[7, 18], [6, 18], [8, 18], [5, 18], [9, 18], [6, 19], [7, 19], [4, 18]],
+      E: [[7, 2], [6, 2], [8, 2], [5, 2], [9, 2], [4, 2], [10, 2], [7, 3]] }); // the leader first, before the chair
+    const m = M.sg_crown_keep_4, gone = new Set(voids.map(String));
+    m.voids = voids; m.rocks = m.rocks.filter(t => !gone.has(String(t)));
+    m.heights[0][7] = 5; m.props['7,0'] = 'j'; m.rocks.push([7, 0]); // the chair itself, at the head of the apse
+    m.buildings = Object.entries(kinds).map(([kind, tiles]) => ({ kind, tiles }));
+    m.rug = rug; m.stairs = stairs; m.rails = true; m.head = 2;
+    const on = (rs, lo, hi) => stairs.filter(([x, y]) => rs.includes(y) && Math.abs(midOf(x, y)) >= lo && Math.abs(midOf(x, y)) <= hi).map(s => [s[0], s[1]]);
+    const arm = (c, y0, z0, y1, z1, w, y, tiles) => ({ from: [c, y0, z0], to: [c, y1, z1], w, y, tiles, base: Math.min(z0, z1) });
+    const left = t => t.filter(([x, y]) => midOf(x, y) < 0), right = t => t.filter(([x, y]) => midOf(x, y) > 0);
+    m.flights = [arm(7, 4.55, 4, 3.55, 5, 7.2, 4, on([4], 0, 3.5)),
+      arm(7, 11.55, 2, 9.55, 4, 4, 11, on([10, 11], 0, 1.5)),
+      arm(1.3, 15.55, 2, 13.55, 4, 3, 15, left(on([14, 15], 4.5, 8))), arm(12.7, 15.55, 2, 13.55, 4, 3, 15, right(on([14, 15], 4.5, 8))),
+      arm(7, 17.55, 1, 16.55, 2, 8, 17, on([17], 0, 3.5))];
+    m.glow.push([7, 1, 7, 7, '255,230,170', .26], [7, 11, 2, 7, '255,226,160', .12], [7, 18, 2, 6, '255,226,160', .12]);
+    delete m.scene;
+    const mirror = (k, d, y) => sym(d, y).map(([x]) => ({ k, x, y, dx: 0, under: [[x, y]] }));
+    const [aL, aR] = sym(4, 4), [gL, gR] = sym(4.5, 17), mark = (k, [x, y]) => ({ k, x, y, dx: 0, under: [[x, y]] });
+    add('crown_keep', { landmarks: [mark('angel_great_l', aL), mark('angel_great_r', aR), mark('griffin_l', gL), mark('griffin_r', gR),
+      ...mirror('green_chair', 2.5, 1), ...mirror('green_chair', 3.5, 1),
+      ...mirror('palm', 5.5, 5), ...mirror('palm', 5.5, 11),
+      ...mirror('iron_lamp', 2, 8),
+      ...mirror('great_column', 6.5, 3), ...mirror('great_column', 7, 8), ...mirror('great_column', 7, 18),
+      { k: 'hall_doors', x: 7, y: H - 1, dx: -.87, under: [] }] }, 'sg_crown_keep_4'); }
 
   window.GAME_SIEGE_MAPS = NODES;
 })();
