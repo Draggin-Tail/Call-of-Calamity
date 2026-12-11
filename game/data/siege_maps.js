@@ -323,5 +323,84 @@
     add('river_cities', { landmarks: [{ k: 'hall_doors', x: 4, y: 13, dx: 0, under: [] }, { k: 'iron_lamp', x: 3, y: 4, under: [] }, { k: 'iron_lamp', x: 6, y: 4, under: [] },
       { k: 'planter', x: 2, y: 12, under: [] }, { k: 'planter', x: 7, y: 12, under: [] }, { k: 'great_column', x: 2, y: 2, under: [] }, { k: 'great_column', x: 7, y: 2, under: [] }] }, 'sg_river_cities_4'); }
 
+
+  // ---- Vol'Dun, capital of the Ascendant Synod: a pale hill city of towers, brass and herb terraces (not volcanic: plains and hills) ----
+  // 1. The pilgrims' gate: the city stands on a raised platform; the approach climbs two garden terraces to a forecourt under the wall. Stairs inside
+  // climb to the wall top (winch for the gate there); outside, a thatched lean-to on the west and a timber barn on the east climb to within a jump of it.
+  { const W = 12, H = 14, R = (x, y, w, h) => rect(x, y, w, h), sub = (l, o) => l.filter(([x, y]) => !o.some(([a, c]) => a === x && c === y));
+    const gateT = [[5, 3], [6, 3]], gateE = [[5, 3, 5, 4], [5, 3, 6, 4], [6, 3, 6, 4]];
+    const towerW = R(3, 3, 2, 2), towerE = R(7, 3, 2, 2), wallT = [...R(0, 3, 3, 2), ...R(9, 3, 3, 2)];
+    const stairs = [[0, 0, 4], [1, 0, 4], [0, 1, 5], [1, 1, 5], [0, 2, 6], [1, 2, 6], [10, 0, 4], [11, 0, 4], [10, 1, 5], [11, 1, 5], [10, 2, 6], [11, 2, 6]];
+    const hostel = R(3, 0, 3, 2), hostelRidge = R(3, 0, 3, 1), belfry = R(7, 0, 3, 2);
+    const leanW = R(0, 5, 2, 2), leanWr = R(0, 5, 2, 1), leanE = R(10, 5, 2, 2), leanEr = R(10, 5, 2, 1);
+    const stall = R(8, 6, 2, 1), stallb = R(2, 6, 2, 1);
+    const lawnHi = [...R(0, 8, 4, 2), ...R(8, 8, 4, 2)], lawnLo = [...R(0, 10, 2, 2), ...R(10, 10, 2, 2)];
+    const crates = [[6, 8], [2, 12], [9, 12]];
+    const roofs = [['cityroofd', [...at(sub(hostel, hostelRidge), 5), ...at(hostelRidge, 6)]], ['tower', at(belfry, 8)],
+      ['cottage', [...at(sub(leanW, leanWr), 4), ...at(leanWr, 5)]], ['barn', [...at(sub(leanE, leanEr), 4), ...at(leanEr, 5)]]];
+    const taken = new Set([...roofs.flatMap(r => r[1]), ...wallT, ...towerW, ...towerE, ...gateT, ...stairs, ...stall, ...stallb, ...lawnHi, ...lawnLo, ...crates].map(t => t[0] + ',' + t[1])), inner = [], fore = [], mid = [], low = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!taken.has(x + ',' + y)) (y < 3 ? inner : y < 8 ? fore : y < 10 ? mid : low).push([x, y]);
+    field('voldun', { name: "Vol'Dun: the pilgrims' gate", theme: 'stone', size: [W, H], ground: g => {},
+      buildings: [...roofs, ['cityflat', at(wallT, 6)], ['cityflat', at([...towerW, ...towerE], 8), [-1, -1, -1]], ['steps', stairs, [-1, -1, -1]],
+        ['stall', at(stall, 4)], ['stallb', at(stallb, 4)], ['lawn', at(lawnHi, 2), [-1, -1, -1]], ['lawn', at(lawnLo, 1), [-1, -1, -1]],
+        ['street', at([...inner, ...fore, ...gateT], 3), [-1, -1, -1]], ['street', at(mid, 2), [-1, -1, -1]], ['street', at(low, 1), [-1, -1, -1]], ['crates', [[6, 8, 3], [2, 12, 2], [9, 12, 2]], [-1, -1, -1]]],
+      shut: [...hostel, ...belfry, ...towerW, ...towerE, ...stall, ...stallb, ...crates], props: [],
+      landmarks: [{ k: 'winch', x: 2, y: 3, under: [] }, { k: 'chimney', x: 4, y: 0, under: [] },
+        ...[[4, 6], [7, 6], [4, 9], [7, 9], [2, 2], [9, 2]].map(([x, y]) => ({ k: 'lamp', x, y, under: [] })), { k: 'pennants', x: 6, y: 7, under: [] }],
+      P: [...line(12, 1, 4), ...line(13, 1, 4)].map(([x, y]) => [x + 4, y]), E: line(2, 2, 9) });
+    const m = M[NODES.voldun[NODES.voldun.length - 1]]; m.gate = { name: "Pilgrims' Gate", tiles: gateT, winch: [2, 3], hp: 6 }; m.edgeWalls = gateE.map(e => [...e, 'g']); m.edgeH = 3; m.mood = 'rgba(214,210,255,.08)'; }
+
+  // 2. The switchback lanes: a hillside street climbing five tiers; each tier has a block of houses with a gap at alternating ends, so the way up zigzags.
+  { const W = 10, H = 14, R = (x, y, w, h) => rect(x, y, w, h), sub = (l, o) => l.filter(([x, y]) => !o.some(([a, c]) => a === x && c === y));
+    const A = R(0, 9, 7, 2), Ar = R(0, 9, 7, 1), B = R(3, 6, 7, 2), Br = R(3, 6, 7, 1), C = R(0, 3, 7, 2), Cr = R(0, 3, 7, 1);
+    const roofs = [['cityroofr', [...at(sub(A, Ar), 4), ...at(Ar, 5)]], ['cityroofd', [...at(sub(B, Br), 5), ...at(Br, 6)]], ['chapel', [...at(sub(C, Cr), 6), ...at(Cr, 7)]]];
+    const tier = y => y >= 11 ? 1 : y >= 8 ? 2 : y >= 5 ? 3 : y >= 2 ? 4 : 5, crates = [[8, 12], [1, 7], [8, 2]], well = [[9, 9]];
+    const taken = new Set([...roofs.flatMap(r => r[1]), ...crates, ...well].map(t => t[0] + ',' + t[1])), by = {};
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!taken.has(x + ',' + y)) (by[tier(y)] || (by[tier(y)] = [])).push([x, y]);
+    field('voldun', { name: "Vol'Dun: the switchback lanes", theme: 'stone', size: [W, H], ground: g => {},
+      buildings: [...roofs, ...Object.entries(by).map(([h, l]) => ['street', at(l, +h), [-1, -1, -1]]), ['crates', [[8, 12, 2], [1, 7, 4], [8, 2, 5]], [-1, -1, -1]], ['well', at(well, 2), [-1, -1, -1]]],
+      shut: [...A, ...B, ...C, ...crates, ...well], props: [],
+      landmarks: [[2, 9], [5, 6], [2, 3]].map(([x, y]) => ({ k: 'chimney', x, y, under: [] }))
+        .concat([[8, 11], [1, 8], [8, 5], [1, 2], [5, 12]].map(([x, y]) => ({ k: 'lamp', x, y, under: [] })), [{ k: 'pennants', x: 5, y: 0, under: [] }],
+          [[9, 13], [0, 5], [9, 3]].map(([x, y]) => ({ k: 'planter', x, y, under: [] }))),
+      P: [...line(12, 1, 4), ...line(13, 1, 4)].map(([x, y]) => [x + 2, y]), E: [...line(0, 2, 6), ...line(1, 2, 6)] });
+    const m = M[NODES.voldun[NODES.voldun.length - 1]]; m.mood = 'rgba(214,210,255,.08)'; }
+
+  // 3. The Sunwheel cloister: an arcade ring round a garden courtyard (open north and south, stairs up to its flat roof), the Sunwheel chapel behind,
+  // a bell tower beside it and pilgrims' lodgings across the way.
+  { const W = 10, H = 14, R = (x, y, w, h) => rect(x, y, w, h), sub = (l, o) => l.filter(([x, y]) => !o.some(([a, c]) => a === x && c === y));
+    const ring = sub(sub(R(2, 4, 6, 6), R(3, 5, 4, 4)), [[4, 4], [5, 4], [4, 9], [5, 9]]), yard = R(3, 5, 4, 4), steps = [[2, 10], [1, 4], [8, 7]];
+    const chapel = R(2, 0, 6, 3), chapelRidge = R(2, 1, 6, 1), belfry = R(0, 0, 2, 3), lodge = R(8, 0, 2, 3), lodgeRidge = R(8, 1, 2, 1), stall = R(8, 11, 2, 1);
+    const fountain = [[4, 6], [5, 7]];
+    const roofs = [['chapel', [...at(sub(chapel, chapelRidge), 5), ...at(chapelRidge, 6)]], ['tower', at(belfry, 7)], ['cityroofr', [...at(sub(lodge, lodgeRidge), 3), ...at(lodgeRidge, 4)]], ['stallb', at(stall, 2)]];
+    const crates = [[0, 8], [9, 7], [1, 12]];
+    const taken = new Set([...roofs.flatMap(r => r[1]), ...ring, ...yard, ...steps, ...crates].map(t => t[0] + ',' + t[1])), floor = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!taken.has(x + ',' + y)) floor.push([x, y]);
+    field('voldun', { name: "Vol'Dun: the Sunwheel cloister", theme: 'stone', size: [W, H], ground: g => {},
+      buildings: [...roofs, ['cityflat', at(ring, 3)], ['steps', at(steps, 2), [-1, -1, -1]], ['lawn', at(sub(yard, fountain), 1), [-1, -1, -1]], ['fountain', at(fountain, 1), [-1, -1, -1]],
+        ['street', at(floor, 1), [-1, -1, -1]], ['crates', at(crates, 2), [-1, -1, -1]]],
+      shut: [...chapel, ...belfry, ...lodge, ...stall, ...fountain, ...crates], props: [],
+      landmarks: [{ k: 'chimney', x: 9, y: 0, under: [] }, ...[3, 6].map(x => ({ k: 'wall_banner_blue', x, y: 2, under: [] })),
+        ...[[0, 4], [8, 9], [1, 13], [8, 13], [4, 10], [5, 3]].map(([x, y]) => ({ k: 'lamp', x, y, under: [] })), { k: 'pennants', x: 5, y: 11, under: [] },
+        ...[[0, 6], [9, 5], [6, 12]].map(([x, y]) => ({ k: 'planter', x, y, under: [] }))],
+      P: [...line(12, 1, 4), ...line(13, 1, 4)].map(([x, y]) => [x + 2, y]), E: [...line(3, 1, 8)] });
+    const m = M[NODES.voldun[NODES.voldun.length - 1]]; m.mood = 'rgba(214,210,255,.08)'; }
+
+  // 4. The Synod Tower's orrery chamber, dressed like the Synod's scene rooms (night windows, purple cloth and banners, sconces): two tiers
+  // (a ward-stone ring, a runed dais with the lectern) over the dark floor, scribes' desks for cover.
+  { const rows = ['0000000000', '0011111100', '0111111110', '0112222110', '0122222210', '0122?22210', '0122222210', '0112222110', '0111111110', '0011111100', '0000000000', '0=0000000=', '0000000000', '0000000000'], H = rows.length, W = rows[0].length, kinds = {};
+    const lvl = { '=': 0, '?': 2 };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = rows[y][x], h = c in lvl ? lvl[c] : +c; if (h) (kinds[h === 2 ? 'synodrune' : 'synodstone'] || (kinds[h === 2 ? 'synodrune' : 'synodstone'] = [])).push([x, y]); }
+    room('sg_voldun_4', { name: "Vol'Dun: the orrery chamber", theme: 'wardhall', rows,
+      shell: { top: 9, base: 0, glass: 'night', cloth: '#4a2a72', tint: 'rgba(60,50,120,.18)', windows: [[1, 0], [2, 0], [4, 0], [5, 0], [7, 0], [8, 0]], banners: [[3, 0], [6, 0], [0, 4], [9, 4], [0, 9], [9, 9]], sconces: [2, 6, 10].flatMap(y => [[0, y], [9, y]]) },
+      rug: [10, 11, 12, 13].flatMap(y => [[4, y], [5, y]]), rugColor: ['rgba(66,40,108,.9)', '#b9c4dc'], mood: 'rgba(16,14,52,.34)',
+      beams: [[4, 5, '150,130,255', 3.5, .2], [2, 1, '140,170,255', 2.4, .14], [7, 1, '140,170,255', 2.4, .14]],
+      P: [1, 2, 3, 4, 5, 6, 7, 8].map(x => [x, 13]), E: [[2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [3, 2], [6, 2]] });
+    const m = M.sg_voldun_4; delete m.scene;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (rows[y][x] === '?') m.heights[y][x] = 2;
+    m.buildings = Object.entries(kinds).map(([kind, tiles]) => ({ kind, tiles }));
+    add('voldun', { landmarks: [{ k: 'hall_doors', x: 4, y: 13, dx: 0, under: [] }, { k: 'iron_lamp', x: 3, y: 11, under: [] }, { k: 'iron_lamp', x: 6, y: 11, under: [] },
+      { k: 'planter', x: 2, y: 12, under: [] }, { k: 'planter', x: 7, y: 12, under: [] }, { k: 'great_column', x: 1, y: 2, under: [] }, { k: 'great_column', x: 8, y: 2, under: [] }] }, 'sg_voldun_4'); }
+
   window.GAME_SIEGE_MAPS = NODES;
 })();
