@@ -262,6 +262,13 @@
       if (A.area === 'chain') { // the first target, then each other struck foe in turn
         const d = (a, b) => ctx.dist({ x: a[0], y: a[1] }, b), order = struck.slice().sort((a, b) => d(a, aim) - d(b, aim));
         fl = each(P('hit'), order, 150);
+      } else if (A.area === 'line' && P('lineFly')) { // a spear of the spell's own: it flies down the line and each foe is struck as it passes
+        const key = P('lineFly'), a = pt(u.x, u.y, 0), b = pt(aim.x, aim.y, 0), dx = b[0] - a[0], dy = b[1] - a[1], dl = Math.hypot(dx, dy) || 1;
+        let end = [aim.x, aim.y], far = ctx.dist(u, aim);
+        for (const [x, y] of tiles) { const c = pt(x, y, 0), vx = c[0] - a[0], vy = c[1] - a[1], vl = Math.hypot(vx, vy); if (vl < 1e-6 || (vx * dx + vy * dy) / (vl * dl) < .9) continue; const d = ctx.dist(u, { x, y }); if (d > far) { far = d; end = [x, y]; } }
+        const dur = T(280 + far * 70); shot(key, () => body(u.x, u.y), () => body(end[0], end[1]), { dur });
+        const at = (x, y) => dur * Math.min(1, ctx.dist(u, { x, y }) / Math.max(1, far));
+        struck.forEach(([x, y]) => sheetAt(P('spark'), x, y, { at: at(x, y) })); fl = at(aim.x, aim.y);
       } else if (A.area === 'line') {
         const k = P('line'), e = FXS.info(k);
         fl = e && e.dir ? sheetAt(k, u.x, u.y, { aim }) : sheetAt(k, aim.x, aim.y); sparks(struck, fl);
@@ -395,7 +402,22 @@
   FX.statusKeys = statusKeys;
   // status loops are drawn on the board canvas by its unit pass (index.html COMPOSE), so a board with statuses needs no overlay
   FX.statusOn = g => drawStatus(g, now());
-  FX.statusLive = () => stLive;
+  // Shadowmage rifts: a looping tear stands on each rift's hex (the board's own marker is only the fallback when there is no art)
+  let rLive = false;
+  const RIFT = { scale: 0.6 };
+  FX.riftArt = () => !!(ctx && ctx.rifts && sp() && sheetsOk() && FXS.info(FXS.pick('misc', 'rift')));
+  FX.riftsOn = g => {
+    rLive = false; if (!FX.riftArt()) return;
+    const rs = ctx.rifts(); if (!rs.length) return; rLive = true; const t = now();
+    for (const r of rs) {
+      const key = FXS.pick('misc', r.mine ? 'rift' : 'riftFoe') || FXS.pick('misc', 'rift'), e = FXS.info(key); if (!e) continue;
+      const [x0, y0, R] = pt(r.x, r.y, 0), s = fxScale(R) * RIFT.scale, a = r.linked ? 1 : .75;
+      g.save(); g.fillStyle = r.mine ? 'rgba(130,70,220,.35)' : 'rgba(235,85,150,.35)'; g.globalAlpha = a * (r.fading ? .6 : 1); g.beginPath(); g.ellipse(x0, y0 + R * .1, R * .62, R * .3, 0, 0, 7); g.fill(); g.restore(); // a stain on the ground, brighter when the pair is linked
+      const f = Math.floor((t + (r.x * 7 + r.y * 13) * 53) / e.ms) % e.n;
+      FXS.paint(g, { key, e, alpha: a * (r.fading ? .6 : 1), flip: false }, f, x0, y0 + R * .2 - (e.h - e.py) * s, s, 0);
+    }
+  };
+  FX.statusLive = () => stLive || rLive;
 
   // Dashes (k:'move'): a trail by element, or dust where the dasher leaves and a puff where it lands. steps: tiles walked.
   FX.dash = function (u, x0, y0, x1, y1, id, steps) {
