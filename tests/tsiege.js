@@ -10,7 +10,8 @@ for(const [node,ids] of Object.entries(S)){ok(node+': one map for each stage',id
   for(const [x,y,h] of m.slopes||[]){HT[y][x]=h;Sl.add(x+','+y)}
   const tr=T.make({ht:(x,y)=>HT[y][x],inb:(x,y)=>x>=0&&y>=0&&y<H&&x<W,isSlope:k=>Sl.has(k),noBlend:k=>V.has(k),gapAt:k=>V.has(k)||(m.props||{})[k]==='w'}),blocked=k=>V.has(k)||R.has(k);
   const J=m.gate?2:1,reach=s=>{const seen=new Set([s+'']),q=[s];while(q.length){const [x,y]=q.pop();for(const [a,b] of nb(x,y)){const k=a+','+b;if(a<0||b<0||a>=W||b>=H||blocked(k)||seen.has(k)||!tr.canStep(x,y,a,b,J))continue;seen.add(k);q.push([a,b])}for(const l of tr.leaps(x,y,tr.leapLen(J))){const k=l.x+','+l.y;if(!blocked(k)&&!seen.has(k)&&Math.abs(HT[l.y][l.x]-HT[y][x])<=J){seen.add(k);q.push([l.x,l.y])}}}return seen};
-  const bad=[];if(W>20||H>20)bad.push('size');
+  // the capital's inner ward is taller: its palace takes rows of its own behind the top terrace (approved by picture)
+  const bad=[],big=id==='sg_crown_keep_3'?[17,32]:[20,20];if(W>big[0]||H>big[1])bad.push('size');
   for(const side of ['P','E']){const sp=m.spawns[side];if(sp.length<8)bad.push(side+' spawns');for(const s of sp)if(blocked(s+''))bad.push(side+' blocked '+s);if(new Set(sp.map(([x,y])=>HT[y][x])).size!==1)bad.push(side+' not level')}
   if(!bad.length){const a=reach(m.spawns.P[0]),b=reach(m.spawns.E[0]);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=x+','+y;if(!blocked(k)&&(!a.has(k)||!b.has(k)))bad.push('cut off '+k)}}
   ok(id+' '+W+'x'+H,!bad.length,bad.slice(0,14).join(' | '))}}

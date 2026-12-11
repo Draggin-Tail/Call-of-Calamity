@@ -105,23 +105,68 @@
     const hexd = (a, b, c, d) => { const q = (x, y) => x - (y - (y & 1)) / 2, dq = q(a, b) - q(c, d), dr = b - d; return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2; };
     m.rug = street.filter(([x, y]) => hexd(x, y, 8, 8) <= 2); m.rugColor = ['rgba(176,92,60,.26)', 'rgba(240,222,170,.75)']; }
 
-  // 3. The inner ward: the great hall across the back with the barracks, the chapel and the stables round the well yard. The roofs are the
-  // high ground (crates beside them).
-  field('crown_keep', { name: 'Crown Keep: the inner ward', theme: 'stone', size: [18, 18],
-    ground: g => {
-      g.fill(0, 0, 18, 18, '='); g.fill(6, 7, 6, 5, '0'); g.col(8, '=', 6, 17); g.col(9, '=', 6, 17);
-      g.list([[0, 6], [17, 6], [0, 11], [17, 11]], 't'); g.list([[6, 6], [11, 6], [6, 12], [11, 12]], 'f');
-      g.list([[5, 14], [12, 14]], 'c'); g.list([[2, 16], [15, 16]], 'b'); g.list([[7, 17], [10, 17]], 'n');
-    },
-    buildings: [
-      long('hall', 5, 1, 8, 2, 2.5), hut('barracks', 2, 5, 2, 2.5), hut('chapel', 15, 5, 3, 3.5),
-      long('barn', 1, 10, 4, 2, 2.5), hut('house', 14, 11, 2, 2.5),
-      block('well', 8, 9, 1, 1, 1),
-      // a crate stack beside every roof: the way up
-      ['crates', [[4, 3, 1], [13, 3, 1], [3, 7, 1], [14, 7, 2], [15, 7, 1], [4, 11, 1], [13, 13, 1]]]],
-    landmarks: [drum('drum_crown', 0, 1, .4), drum('drum_crown', 16, 1, .4)],
-    P: rect(3, 16, 5, 1).concat(rect(10, 16, 4, 1)).slice(0, 9),
-    E: line(5, 6, 11).concat(line(4, 8, 10)) });
+  // 3. The inner ward, to the user's colour plan over their reference: bridge and sunken garden 1, promenade 2, side walks 3,
+  // plaza 4, terraces 6, with stairs only where painted. Each row below is its left half (and the middle tile on even rows);
+  // the map is mirrored, so odd rows leave their last tile out.
+  // g garden, d bridge deck, G promenade, T side walk, B plaza, P terrace, r#.# stair, h# hedge or balustrade, x palace, w river, l bridge rail
+  { const W = 17, plan = [
+      'P P P P m9 n11 n11 n11 n11',          'P P P m10 m10 n11 n12 n13',
+      'P q15 q15 m10 m10 n11 n11 n12.5 n13', 'P q15 q15 m10 m10 n11 n12 n13',
+      'P P P m10 m10 m13 m11 m12 m13',        'P P P P h5 h5 r5 r5',          'P P P P h5 h5 r4.5 r4.5 r4.5', 'P P P P h4 B B B',
+      'P P P P r5.5 r5.5 B B B',  'h4 h4 h4 h4 r4.5 r4.5 B B',    'B B B B B B B B B',            'h4 h4 h4 h4 B B B B',
+      'h3 r3.5 r3.5 B B B B B B', 'r3.5 r3.5 h3 B B B B B',       'T g g B r3.5 r3 r2.5 L L',     'T g g g g g g r1.5',
+      'T h1 g g g g g g g',       'T g g g g g g g',              'h2 r2.5 r2.5 g g g g g g',     'h2 r2.5 r2.5 g r1.5 r1.5 h1 r1.5',
+      'G G G G G G G G G',        'G G G G G G G G',              'G G G G G G G G G',            'h2 h2 h2 h2 h2 l r1.5 r1.5',
+      'w w w w w l r1.5 r1.5 r1.5', 'w w w w w l d d',            'w w w w w l d d d',            'w w w w w l d d',
+      'w w w w w l d d d',        'w w w w w l d d',              'w w w w w l d d d',            'w w w w w l d d' ];
+    const H = plan.length, D = 4, kinds = { g: ['lawn', 1], d: ['street', 1], G: ['street', 2], T: ['court', 3], B: ['court', 4], P: ['court', 6], x: ['court', 6], L: ['court', 2], w: ['river', 0], l: ['paving', 2] };
+    const groups = new Map(), shut = [], stairs = [], voids = [];
+    const tree = [[8, 6], [7, 5], [8, 5]], pool = [[8, 12], [7, 13], [8, 13], [8, 14]], house = [[2, 11], [13, 11]].slice(0, 1);
+    const solid = new Set(tree.concat(pool, house).map(String));
+    plan.forEach((line, y) => { const half = line.split(' '), odd = y & 1, full = half.concat((odd ? half.slice() : half.slice(0, -1)).reverse());
+      full.forEach((c, x) => { const stair = c[0] === 'r', hedge = c[0] === 'h', pal = c[0] === 'm' ? 'palace' : c[0] === 'n' ? 'palroof' : c[0] === 'q' ? 'paltower' : null;
+        const [kind, h] = pal ? [pal, +c.slice(1)] : stair ? ['steps', +c.slice(1)] : hedge ? ['lawn', +c.slice(1)] : kinds[c], k = kind + ' ' + h;
+        if (!groups.has(k)) groups.set(k, [kind, h, []]); groups.get(k)[2].push([x, y]);
+        if (pal || hedge || c === 'x' || c === 'w' || c === 'l' || solid.has(x + ',' + (y - D))) shut.push([x, y]);
+        if (stair) { const q = x < 8 ? -1 : 1, edge = x < 3 || x > 13; // which way each flight climbs, so its treads lie square to it
+          const way = y === 10 + D && !edge ? [q, 0] : [0, -1];
+          stairs.push([x, y, way[0], way[1]]); } });
+      if (odd) voids.push([W - 1, y]); });
+    const parts = [...groups.values()].map(([kind, h, t]) => [kind, at(t, h), [-1, -1, -1]]);
+    const L = (k, list, dxw) => list.map(([x, y]) => ({ k, x, y: y + D, dx: dxw || 0, under: [] }));
+    const both = list => list.flatMap(([x, y]) => { const m = (y & 1 ? 15 : 16) - x; return m === x ? [[x, y]] : [[x, y], [m, y]]; });
+    const down = l => l.map(([x, y]) => [x, y + D]);
+    field('crown_keep', { name: 'Crown Keep: the inner ward', theme: 'stone', size: [W, H],
+      ground: g => g.list(voids, '.'), buildings: parts, props: [], shut,
+      landmarks: [{ k: 'bare_tree', x: 7, y: 7, dx: .87, under: [] },
+        { k: 'garden_pool', x: 8, y: 14, dx: 0, under: [] }, { k: 'gazebo', x: 2, y: 11, dx: 0, under: [] },
+        { k: 'moon_ponds', x: 12, y: 13, dx: .87, under: [] }]
+        .map(l => ({ ...l, y: l.y + D })).concat([[1, 2], [14, 2], [1, 3], [14, 3]].slice(0, 2).map(([x, y]) => ({ k: 'tower_spire', x, y: y + 1, dx: x < 8 ? .87 : -.87, under: [] })))
+        .concat(L('angel', both([[2, 1]])), L('iron_lamp', both([[6, 3], [0, 4], [4, 9], [0, 16], [5, 18]])),
+          L('hedge', both([[4, 1], [5, 1], [4, 2], [5, 2], [4, 3], [0, 5], [0, 7], [2, 9], [3, 11], [1, 12], [4, 13], [5, 14], [0, 14], [0, 15], [6, 15], [1, 19], [3, 19]])),
+          L('bench', both([[5, 12]])), L('bridge_pier', both([[5, 22], [5, 26]])),
+          L('river_banner', both([[0, 20], [2, 20]])), L('swans', [[13, 24], [2, 25]])),
+      P: down([[7, 23], [8, 23], [7, 24], [8, 24], [9, 24], [6, 23], [9, 23], [8, 22]]),
+      E: down([[4, 6], [12, 6], [6, 6], [10, 6], [6, 8], [10, 8], [7, 8], [9, 8]]) });
+    const m = M.sg_crown_keep_3;
+    m.head = 3; m.face = { '8,4,2': 'doorR', '8,4,3': 'doorL', '1,3,2': 'banner', '14,3,3': 'banner' }; m.stairs = stairs; m.rails = true;
+    m.slopes = stairs.map(([x, y]) => [x, y, m.heights[y][x]]);   // the flights are ramps: stepped to look at, free to walk
+    // each flight as one piece: from the foot to the head [col, row, level], its width, and the tiles under it
+    const mir = f => ({ ...f, from: [16 - f.from[0], f.from[1], f.from[2]], to: [16 - f.to[0], f.to[1], f.to[2]], tiles: f.tiles.map(([x, y]) => [(y & 1 ? 15 : 16) - x, y]) });
+    const side = [
+      { from: [5.25, 5.45, 4], to: [3.55, 3.75, 6], w: 2.5, y: 5, tiles: [[4, 4], [5, 4], [4, 5], [5, 5]] },          // plaza to the terrace
+      { from: [.35, 9.9, 3], to: [2.3, 7.9, 4], w: 2.1, y: 9, tiles: [[1, 8], [2, 8], [0, 9], [1, 9]] },              // side walk to the plaza
+      { from: [6.55, 10, 2], to: [3.45, 10, 4], w: 1.5, y: 10, tiles: [[4, 10], [5, 10], [6, 10]] },                  // the split stair, one arm
+      { from: [2.65, 15.55, 2], to: [.9, 13.6, 3], w: 2.1, y: 15, tiles: [[1, 14], [2, 14], [1, 15], [2, 15]] },      // promenade to the side walk
+      { from: [5, 14.55, 1], to: [5, 15.55, 2], w: 3, y: 15, tiles: [[4, 15], [5, 15]] }];                            // garden steps
+    const mid = [
+      { from: [8, 2.55, 4], to: [8, .55, 6], w: 6.6, y: 2, tiles: [[6, 1], [7, 1], [8, 1], [9, 1], [6, 2], [7, 2], [8, 2], [9, 2], [10, 2], [6, 2]] },
+      { from: [8, 11.55, 1], to: [8, 10.5, 2], w: 2.9, y: 11, tiles: [[7, 11], [8, 11]] },
+      { from: [8, 14.55, 1], to: [8, 15.55, 2], w: 3, y: 15, tiles: [[7, 15], [8, 15]] },
+      { from: [8, 20.5, 1], to: [8, 18.55, 2], w: 6, y: 20, tiles: [[6, 19], [7, 19], [8, 19], [9, 19], [6, 20], [7, 20], [8, 20], [9, 20], [10, 20]] }];
+    m.flights = side.concat(side.map(mir), mid).map(f => ({ ...f, y: f.y + D, from: [f.from[0], f.from[1] + D, f.from[2]], to: [f.to[0], f.to[1] + D, f.to[2]], tiles: down(f.tiles) })).map(f => ({ ...f, base: Math.min(f.from[2], f.to[2]), tiles: f.tiles.filter(([x, y]) => stairs.some(s => s[0] === x && s[1] === y)) }));
+    m.mood = 'rgba(255,206,110,.12)';
+    m.glow = [[8, 6, 5, 7, '255,226,160', .22], [8, 23, 2, 8, '255,226,160', .14]]; }
 
   // 4. The throne hall: the dais and the Marshal's chair under the arched windows, two stone fountain runs, galleries along both walls.
   { const area = (x0, x1, y0, y1) => rect(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
