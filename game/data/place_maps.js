@@ -13,8 +13,8 @@
 (function () {
   const M = window.GAME_DATA.maps;
   const SOLID = { well: 1, palisade: 1, fountain: 1 };
-  const FLAT = { steps: 1, crates: 1, bridge: 1, quay: 1, terrace: 1, wall: 1, scaffold: 1, bone: 1 }; // kinds that need no way up of their own
-  const PROP = 'tbcrgdnfex';
+  const FLAT = { steps: 1, crates: 1, bridge: 1, quay: 1, terrace: 1, wall: 1, scaffold: 1, bone: 1, paving: 1 }; // kinds that need no way up of their own
+  const PROP = 'tbcrgdnfexlvk';
   // a 7-tile hut around a centre: the centre row (3 tiles) is the ridge, the rows above and below are eaves
   function hut(kind, cx, cy, e, r, door) {
     const o = cy & 1, T = [[cx - 1, cy, r], [cx, cy, r], [cx + 1, cy, r]];
@@ -46,12 +46,13 @@
   function build(id, def) {
     if (typeof def.ground === 'function') def.ground = art(def.size[0], def.size[1], def.ground);
     const H = def.ground.length, W = def.ground[0].length;
-    const heights = [], rocks = [], props = {}, slopes = [], paths = [], paved = [];
+    const heights = [], rocks = [], props = {}, slopes = [], paths = [], paved = [], voids = [];
     def.ground.forEach((row, y) => {
       if (row.length !== W) throw new Error(id + ': ground row ' + y + ' is ' + row.length + ' wide, not ' + W);
       const hr = [];
       [...row].forEach((c, x) => {
-        if (c >= '0' && c <= '8') hr.push(+c);
+        if (c === '.') { hr.push(0); voids.push([x, y]); } // a hole in the map
+        else if (c >= '0' && c <= '8') hr.push(+c);
         else if (c >= 'A' && c <= 'H') { const h = c.charCodeAt(0) - 65 + .5; hr.push(h); slopes.push([x, y, h]); }
         else if (c === ':' || c === ';') { hr.push(c === ':' ? 0 : 1); paths.push([x, y]); }
         else if (c === '=' || c === '#') { hr.push(c === '=' ? 0 : 1); paved.push([x, y]); }
@@ -66,7 +67,7 @@
       const b = { kind, tiles: [] };
       for (const [x, y, h] of tiles) {
         const k = x + ',' + y; if (x < 0 || y < 0 || x >= W || y >= H) throw new Error(id + ': ' + kind + ' off the map at ' + k);
-        if ((kind === 'bridge' || kind === 'bone') && props[k] === 'w') { delete props[k]; used.delete(k); const ri = rocks.findIndex(r => r + '' === k); if (ri >= 0) rocks.splice(ri, 1); } // a bridge spans water
+        if ((kind === 'bridge' || kind === 'bone') && (props[k] === 'w' || props[k] === 'l')) { delete props[k]; used.delete(k); const ri = rocks.findIndex(r => r + '' === k); if (ri >= 0) rocks.splice(ri, 1); } // a bridge spans water
         if (used.has(k)) throw new Error(id + ': ' + kind + ' overlaps at ' + k);
         used.add(k); heights[y][x] += h; b.tiles.push([x, y]);
         const si = slopes.findIndex(s => s[0] === x && s[1] === y); if (si >= 0) slopes.splice(si, 1);
@@ -107,8 +108,9 @@
       chain.forEach(([a, c], n) => { heights[c][a] = wall - 1 - n; used.add(a + ',' + c); buildings.push({ kind: 'crates', tiles: [[a, c]] });
         const si = slopes.findIndex(s => s[0] === a && s[1] === c); if (si >= 0) slopes.splice(si, 1); });
     }
-    for (const s of [...def.P, ...def.E]) if (used.has(s + '')) throw new Error(id + ': spawn on a blocked or built tile ' + s);
+    for (const s of [...def.P, ...def.E]) if (used.has(s + '') && !buildings.some(o => o.kind === 'paving' && o.tiles.some(t => t + '' === s + ''))) throw new Error(id + ': spawn on a blocked or built tile ' + s);
     M[id] = { name: def.name, theme: def.theme || 'plains', place: def.place, asym: true, heights, rocks, props, slopes, paths, paved, buildings, spawns: { P: def.P, E: def.E } };
+    if (voids.length) M[id].voids = voids;
     Object.assign(M[id], def.extra); // interiors: shell, rug, light, stairs
   }
 
