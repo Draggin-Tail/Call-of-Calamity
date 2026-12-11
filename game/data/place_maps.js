@@ -13,7 +13,7 @@
 (function () {
   const M = window.GAME_DATA.maps;
   const SOLID = { well: 1, palisade: 1, fountain: 1 };
-  const FLAT = { palace: 1, paltower: 1, river: 1, court: 1, lawn: 1, street: 1, steps: 1, crates: 1, bridge: 1, quay: 1, terrace: 1, wall: 1, scaffold: 1, bone: 1, paving: 1, glass: 1, barge: 1, rootshelf: 1, ice: 1, shallow: 1 }; // kinds that need no way up of their own
+  const FLAT = { octw: 1, octg: 1, veined: 1, palace: 1, paltower: 1, river: 1, court: 1, lawn: 1, street: 1, steps: 1, crates: 1, bridge: 1, quay: 1, terrace: 1, wall: 1, scaffold: 1, bone: 1, paving: 1, glass: 1, barge: 1, rootshelf: 1, ice: 1, shallow: 1 }; // kinds that need no way up of their own
   const PROP = 'tbcrgdnfexlvk';
   // a 7-tile hut around a centre: the centre row (3 tiles) is the ridge, the rows above and below are eaves
   function hut(kind, cx, cy, e, r, door) {
