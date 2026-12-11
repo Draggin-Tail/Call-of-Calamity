@@ -291,6 +291,7 @@ let VOID=new Set(),ROCKS=rockKeys(CR.battlefield.rocks),HT=CR.battlefield.height
 const HEIGHT_RULES=CR.height.rulesText;
 // Terrain (data/terrain.js): slopes, cliffs, leaps and pulls. SLOPE holds the sloped tiles of the current map.
 let SLOPE=new Set();
+const WELDS=new WeakMap(); // shared slope corners, per height grid (see weld in drawBoard)
 const gapAt=k=>VOID.has(k)||PROPS[k]==='w'||PROPS[k]==='l'; // what a leap or a pull can cross: holes, deep water, lava
 const TER=GAME_TERRAIN.make({ht:(x,y)=>ht(x,y),inb:(x,y)=>inb(x,y),isSlope:k=>SLOPE.has(k),noBlend:k=>VOID.has(k),gapAt});
 const NB6=GAME_TERRAIN.nb6,fmtH=GAME_TERRAIN.fmtH,canStep=(ax,ay,bx,by,j)=>TER.canStep(ax,ay,bx,by,j);
@@ -2055,7 +2056,10 @@ function drawBoard(mm,tg,stl,A){
   const soft=k=>!!PROPS[k]&&!'wlyh'.includes(PROPS[k])&&!BLDG.has(k);
   // Shared corners (picture only): the tiles meeting at a hex corner draw it at one height wherever the rules call the step between
   // them free, so slopes join without slivers. Flat tiles keep their own height and the slopes come to them; ledges stay apart.
-  const weld=(x,y,i)=>{const N=NB6(x,y),T=[[x,y,i]];for(const [n,o] of [[N[(i+5)%6],2],[N[i],4]])if(inb(n[0],n[1])&&!VOID.has(n[0]+','+n[1]))T.push([n[0],n[1],(i+o)%6]);
+  // worked out once per map: the heights never change during a battle, and the board redraws often
+  const WC=WELDS.get(HT)||WELDS.set(HT,new Map()).get(HT);
+  const weld=(x,y,i)=>{const id=(y*64+x)*6+i;let v=WC.get(id);if(v===undefined)WC.set(id,v=weldAt(x,y,i));return v};
+  const weldAt=(x,y,i)=>{const N=NB6(x,y),T=[[x,y,i]];for(const [n,o] of [[N[(i+5)%6],2],[N[i],4]])if(inb(n[0],n[1])&&!VOID.has(n[0]+','+n[1]))T.push([n[0],n[1],(i+o)%6]);
     const K=T.map(([a,b])=>a+','+b),tilts=n=>SLOPE.has(K[n])||soft(K[n]),own=n=>SLOPE.has(K[n])?TER.corner(...T[n]):ht(T[n][0],T[n][1]);
     const wet=n=>PROPS[K[n]]==='w'||PROPS[K[n]]==='l'||PROPS[K[n]]==='y';
     const joined=(m,n)=>soft(K[m])||soft(K[n])||wet(m)||wet(n)?Math.abs(ht(T[m][0],T[m][1])-ht(T[n][0],T[n][1]))<=1.5:!TER.cliff(T[m][0],T[m][1],T[n][0],T[n][1]);
