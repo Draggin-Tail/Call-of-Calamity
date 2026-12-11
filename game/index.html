@@ -322,6 +322,9 @@ const KIT={
   barracks:{name:'Barracks roof',wall:'plaster',roof:'rooftile',frame:1,win:1,pitch:1},
   tower:{name:'Tower top',wall:'ashlar',top:'stone',crenel:1,win:'slit'},
   gatehouse:{name:'Gatehouse rampart',wall:'ashlar',top:'stone',crenel:1,win:'slit',gate:1},
+  royal:{name:'Crown wall',wall:'ashlar',top:'stone',lip:1,trim:1,tint:'rgba(224,194,134,.28)'},
+  royalpar:{name:'Crown battlement',wall:'ashlar',top:'stone',crenel:1,parapet:1,win:'slit',trim:1,tint:'rgba(224,194,134,.28)'},
+  crag:{name:'Rock crag',wall:'stone',top:'stone',lip:1,tint:'rgba(128,116,96,.3)'},
   well:{name:'Well',wall:'ashlar',top:'stone',solid:1,well:1},
   palisade:{name:'Palisade',wall:'logs',top:'logs',solid:1,stakes:1},
   house:{name:'House roof',wall:'plaster2',roof:'rooftile',frame:1,win:1,pitch:1},
@@ -825,13 +828,13 @@ function reach(u,mv=moveRange(u),jb=0,av=null){ // av: tiles to path around (the
       const k=nx+','+ny;
       if(!inb(nx,ny)||done.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,nx,ny,u.team)||(av&&av.has(k))||!(canStep(x,y,nx,ny,J)||(FF&&ht(nx,ny)<ht(x,y))))continue; // Featherfall: any drop
       const o=at(nx,ny);
-      if(o&&(o.team!==u.team||o.totem))continue; // enemies and totems block, allies can be passed through
+      if(o&&(o.team!==u.team||o.totem||o.gate))continue; // enemies and totems block, allies can be passed through
       if(o)occ.add(k);relax(k0,nx,ny,d+TER.stepCost(x,y,nx,ny)+LO.wildCost(wilds,nx,ny,u));
     }
     // leaping a gap: every hex crossed counts, the landing must be within Jump of the take-off, and climbing up to it costs as a ledge does (+1)
     for(const l of TER.leaps(x,y,TER.leapLen(J))){
       const k=l.x+','+l.y;if(done.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,l.x,l.y,u.team)||(av&&av.has(k))||(Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>J&&!(FF&&ht(l.x,l.y)<ht(x,y))))continue;
-      const o=at(l.x,l.y);if(o&&(o.team!==u.team||o.totem))continue;
+      const o=at(l.x,l.y);if(o&&(o.team!==u.team||o.totem||o.gate))continue;
       if(o)occ.add(k);relax(k0,l.x,l.y,d+l.n+TER.rise(ht(x,y),ht(l.x,l.y))+LO.wildCost(wilds,l.x,l.y,u));
     }
   }
@@ -870,7 +873,7 @@ function targets(u,a){
 const freeHex=(u,x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!LO.wallBlocks(walls,x,y,u.team)&&!at(x,y);
 const raiseSpots=(u,a)=>corpses.length&&AB[a]&&AB[a].corpseRaise?LO.raiseSpots(corpses,u,AB[a],dist,(x,y)=>freeHex(u,x,y)):[]; // Necromancer: corpse hexes a raise can use now
 // Where a summon can go: the corpses in reach when a raise has them (it rises there), otherwise the free hexes beside the summoner (a Bone Golem needs corpses).
-const summonTiles=(u,a)=>{if(a&&AB[a]&&AB[a].pickup)return packsNear(u).map(p=>p.x+','+p.y);if(a&&AB[a]&&AB[a].work)return workNear(u,AB[a].work).map(o=>o.x+','+o.y);if(a&&AB[a]&&AB[a].revive)return reviveSpots(u,a).map(q=>q.x+','+q.y);const c=a?raiseSpots(u,a):[];if(c.length)return c.map(q=>q.x+','+q.y);if(a&&AB[a].corpseRaise&&AB[a].corpseRaise.only)return[];
+const summonTiles=(u,a)=>{if(a&&AB[a]&&AB[a].winch)return gateShut()&&onWinch(u)?[u.x+','+u.y]:[];if(a&&AB[a]&&AB[a].pickup)return packsNear(u).map(p=>p.x+','+p.y);if(a&&AB[a]&&AB[a].work)return workNear(u,AB[a].work).map(o=>o.x+','+o.y);if(a&&AB[a]&&AB[a].revive)return reviveSpots(u,a).map(q=>q.x+','+q.y);const c=a?raiseSpots(u,a):[];if(c.length)return c.map(q=>q.x+','+q.y);if(a&&AB[a].corpseRaise&&AB[a].corpseRaise.only)return[];
   return nbrs(u.x,u.y).filter(([x,y])=>freeHex(u,x,y)&&canStep(u.x,u.y,x,y,CR.summons.maxHeightStep)).map(([x,y])=>x+','+y)};
 const corpseAims=(u,A)=>corpses.filter(c=>inRange(u,A,c.x,c.y)); // Corpse Burst
 // Healers' revives: the bodies of allies in reach whose hex is clear. Once a fight per caster (u.revived).
@@ -889,6 +892,7 @@ const blockReason=(u,a)=>{
   if(A.dashLine&&isBlocked(u,'dash'))return blocker(u,'dash')+'.';
   if(A.corpse&&!corpseAims(u,LO.resolve(u,A)).length)return 'No corpse in range.';
   if(A.corpseRaise&&A.corpseRaise.only&&!raiseSpots(u,a).length)return 'Needs '+A.corpseRaise.n+' corpses within '+CR.corpses.reach+' hexes, one of them clear.';
+  if(A.winch){if(!gateShut())return 'The gate is already open.';if(!onWinch(u))return 'Stand on the winch to work it.'}
   if(A.pickup){if(u.carrying)return 'You are already carrying something.';if(!packsNear(u).length)return 'Nothing to pick up within reach.'}
   if(A.work&&!workNear(u,A.work).length)return 'Nothing to work within reach.';
   if(A.revive){if(u.revived)return 'You have already called someone back this fight.';if(!reviveSpots(u,a).length)return 'No fallen ally in reach, with a clear hex.'}
@@ -1490,6 +1494,7 @@ function resolveRevive(u,a,x,y){ // a healer brings a fallen ally back from its 
   if(A.fx)applyFx(v,A.fx);
 }
 function resolveSummon(u,a,x,y){
+  if(AB[a].winch){openGate(u);checkEnd();return}
   if(AB[a].pickup)return resolvePickup(u,a,x,y);
   if(AB[a].work)return resolveWork(u,a,x,y);
   if(AB[a].revive)return resolveRevive(u,a,x,y);
@@ -1499,6 +1504,7 @@ function resolveSummon(u,a,x,y){
   s.meter=CR.summons.initialMeter;units.push(s);if(window.FX)FX.summon(x,y);say(`${u.n} summons ${s.n}`);
 }
 function checkEnd(){
+  gateSync();
   const p=alive().some(isPartyU),e=alive().some(u=>u.baseTeam==='E'&&!u.obj);
   let won=null; // true = win, false = loss, null = fight on
   if(OBJ&&OBJ.type==='evacuate')alive().filter(u=>u.guest&&OBJ.set.has(u.x+','+u.y)).forEach(u=>{SAVED++;u.saved=true;u.hp=0;u.dead=true;say(`${u.n} is out`)});
@@ -1915,7 +1921,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   if(active.lastAb&&AB[active.lastAb]&&active.ab.includes(active.lastAb))b=abBtn(active.lastAb,true)+b; // repeat last action: the skill this unit used last, one tap to pick it again
   // One command button per class (primary, then secondary); each opens that class's skill list.
   b+=abBtn(active.attackId);
-  active.ab.filter(a=>AB[a]&&(AB[a].pickup||AB[a].work)).forEach(a=>{b+=abBtn(a)}); // favor fights: lift an item, work a marked object
+  active.ab.filter(a=>AB[a]&&(AB[a].pickup||AB[a].work||AB[a].winch)).forEach(a=>{b+=abBtn(a)}); // favor fights: lift an item, work a marked object
   const cmds=[{k:'p',cls:active.build.primary,abs:JOBS[active.build.primary].ab.filter(a=>active.ab.includes(a)&&!active.secAbs.has(a))}]; // only skills this unit actually has (campaign units know just what they learned)
   const secList=active.ab.filter(a=>active.secAbs.has(a));
   if(active.build.secondary&&secList.length)cmds.push({k:'s',cls:active.build.secondary,abs:secList});
@@ -2012,7 +2018,7 @@ function drawBoard(mm,tg,stl,A){
   const dpr=LANDS.length?Math.min(dpr0,Math.sqrt(7e6/(w*hh))):dpr0; // a big map seen close: keep the canvas within what a phone can hold
   {const W2=Math.round(w*dpr),H2=Math.round(hh*dpr);if(cv.width!==W2)cv.width=W2;if(cv.height!==H2)cv.height=H2;const sh2=hh+'px';if(cv.style.height!==sh2)cv.style.height=sh2} // resizing a canvas reallocates it: only when the size changes
   if(!TCV)TCV=document.createElement('canvas');if(TCV.width!==cv.width)TCV.width=cv.width;if(TCV.height!==cv.height)TCV.height=cv.height;
-  const SIG=boardSig(mm,tg,stl,A,w,hh,dpr);if(SIG===TSIG&&COMPOSE&&COMPOSE())return; // nothing on the terrain changed since the last draw: put the units on it again
+  const SIG=boardSig(mm,tg,stl,A,w,hh,dpr)+(GATE&&GATE.open?'|open':'');if(SIG===TSIG&&COMPOSE&&COMPOSE())return; // nothing on the terrain changed since the last draw: put the units on it again
   TSIG=null;TDRAWS++;
   const cg=cv.getContext('2d'),tg0=TCV.getContext('2d');let g=tg0;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,hh);
   HITS=[];
@@ -2071,6 +2077,7 @@ function drawBoard(mm,tg,stl,A){
     if(eb)texSide([pt(0,za-eb),pt(1,zb-eb),pt(1,zb),pt(0,za)],K.roof,x*R,0,dark,ref);
     texSide([pt(0,0),pt(1,0),pt(1,zb-eb),pt(0,za-eb)],K.wall,x*R,0,dark,ref);
     const quad=(v0,v1)=>[at(0,v0),at(1,v0),at(1,v1),at(0,v1)];
+    if(K.trim&&out&&wt>1){const b=v=>v/wt;poly([at(0,0),at(1,0),at(1,b(.26)),at(0,b(.26))],'rgba(250,240,212,.8)');g.strokeStyle='#c9a24a';g.lineWidth=Math.max(1.5,R*.07);ln2(at(0,b(.34)),at(1,b(.34)))}
     if(K.rib){poly(quad(0,1),'rgba(120,104,70,.18)');g.beginPath();g.moveTo(...at(.1,1));g.lineTo(...at(.1,.65));g.quadraticCurveTo(...at(.5,.05),...at(.9,.65));g.lineTo(...at(.9,1));g.closePath();g.fillStyle='rgba(16,24,26,.82)';g.fill();g.strokeStyle='#e9e1c6';g.lineWidth=Math.max(2,R*.12);g.lineCap='round';g.stroke();
       for(const f of [0,1]){g.beginPath();g.moveTo(...at(f,1));g.quadraticCurveTo(...at(f?1.12:-.12,.5),...at(f,0));g.stroke()}return}
     if(K.crate){g.strokeStyle='rgba(40,24,10,.75)';g.lineWidth=Math.max(1,R*.05);const n=Math.max(1,Math.round(h*2));for(let m=0;m<n;m++){const v0=m/n,v1=(m+1)/n;ln2(at(0,v0),at(1,v1));ln2(at(1,v0),at(0,v1));ln2(at(0,v0),at(1,v0))}return}
@@ -2094,7 +2101,7 @@ function drawBoard(mm,tg,stl,A){
       if(K.pitch){if(out){g.strokeStyle='#3e2c14';g.lineWidth=Math.max(1.5,R*.08);ln2(p,q)}
         else if(h===bk._top&&nh===h&&bk._top>bk._wall){const m=lerp(p,q,.5);g.strokeStyle='#5a4220';g.lineWidth=Math.max(2,R*.12);g.lineCap='round';ln2([cx,cy],m)}}
       else if(K.lip&&out&&nh<h-.25){g.lineCap='butt';g.strokeStyle='#cfc6b0';g.lineWidth=Math.max(2,R*.13);ln2(p,q);g.strokeStyle='rgba(40,34,24,.5)';g.lineWidth=1;ln2(p,q)} // a stone lip along the drop
-      else if(K.crenel&&out){for(const f of [.08,.58]){const A=lerp(p,q,f),B=lerp(p,q,f+.32),A2=[A[0],A[1]-up],B2=[B[0],B[1]-up];poly([A,B,B2,A2],'#8d877c','#3a352d',Math.max(1,R*.04))}}
+      else if(K.crenel&&out&&!(K.parapet&&nh>h-.75)){for(const f of [.08,.58]){const A=lerp(p,q,f),B=lerp(p,q,f+.32),A2=[A[0],A[1]-up],B2=[B[0],B[1]-up];poly([A,B,B2,A2],'#8d877c','#3a352d',Math.max(1,R*.04))}}
       else if(K.stakes&&out){g.fillStyle='#6b4a2a';g.strokeStyle='#2e1e0e';g.lineWidth=1;for(const f of [.1,.35,.6,.85]){const A=lerp(p,q,f-.09),B=lerp(p,q,f+.09),T=lerp(p,q,f);g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(T[0],T[1]-up*1.6);g.lineTo(B[0],B[1]);g.closePath();g.fill();g.stroke()}}
     });
     if(K.well){g.beginPath();g.ellipse(cx,cy,R*.42,R*.42*KY,0,0,7);g.fillStyle='#8a8478';g.fill();g.strokeStyle='#3a352d';g.lineWidth=Math.max(1,R*.05);g.stroke();g.beginPath();g.ellipse(cx,cy,R*.27,R*.27*KY,0,0,7);g.fillStyle='#0e1a24';g.fill();
@@ -2272,7 +2279,7 @@ function drawBoard(mm,tg,stl,A){
     if(castAt.has(k)){g.fillStyle='#d6c2ff';g.font=`${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✦',cx-R*.55,cy+R*.05)}
     if(hz)for(const q of polys)poly(q,`rgba(150,178,214,${hz*.8})`);
     const lands=LANDS.length&&lastOf[y]===x?LANDS.filter(l=>l.y===y&&(uy===undefined||l.y>uy)):[];
-    for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:ht(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,haze:hazeAt(l.y-2)*.6}),l.k)}
+    for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:ht(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,haze:hazeAt(l.y-2)*.6}),l.k==='gate_crown'&&GATE&&GATE.open?'gate_crown_open':l.k)}
     if(rec){const xs=polys.flat().concat(lows).map(q=>q[0]),ys=polys.flat().concat(lows).map(q=>q[1]),up=SHELL?Math.max(R*2.6,(SHELL.top-h+1)*LV*R):pk&&!'wlyh'.includes(pk)?R*2.6:PB?R*1.6:BK?R*1.2:0;
       const hit={x,y,polys,cx,cy};HITS.push(hit);TL.push({t,hit,base:polys.length,cx,cy,gl,bb:[Math.min(...xs),Math.min(...ys)-up,Math.max(...xs),Math.max(...ys)]});
       const e=TL[TL.length-1];for(const l of lands){const b=landBox(l);e.bb=[Math.min(e.bb[0],b[0]),Math.min(e.bb[1],b[1]),Math.max(e.bb[2],b[2]),Math.max(e.bb[3],b[3])]}}
@@ -2294,7 +2301,7 @@ function drawBoard(mm,tg,stl,A){
       let by=cy-r*(VMODE==='top'?.15:1.1),topY=by-r;
       const art=u.art||u.mount; // a scene's wagon: drawn as a prop that moves with its unit; `mount` seats the unit on it
       if(art&&window.PROPART){PROPART.draw(Object.assign(ART,{g,wx:(u.x+.5*(u.y&1))*SQ3,wy:u.y*1.5,d:ht(u.x,u.y)*LV*R,x:u.x,y:u.y,s:1.3,oy:0,gx:0,gy:0,haze:0,flip:u.hdg||1}),'{')}
-      if(!art)ell(cx,cy,R*.55,'rgba(0,0,0,.35)');
+      if(!art&&!u.gate)ell(cx,cy,R*.55,'rgba(0,0,0,.35)');
       if(spr&&liv&&!art&&(!SCENE||team))ell(cx,cy,R*.62,team?'rgba(61,107,224,.24)':'rgba(204,70,58,.24)',team?'#3d6be0':'#cc463a',2.5); // team ring at the unit's feet
       if(u===active&&liv)ell(cx,cy,R*.74,null,'#e2b24c',2.5);
       if(u.guard&&liv)ell(cx,cy,R*.84,null,'#8da1af',2,[4,3]);
@@ -2303,6 +2310,7 @@ function drawBoard(mm,tg,stl,A){
       else if(spr&&u.mount){const f=u.hdg||1,seat=cy-R*1.02,sx=cx+f*R*.1; // on the wagon's bench, legs out of sight
         g.save();g.beginPath();g.rect(cx-R*3,cy-R*6,R*6,seat-(cy-R*6));g.clip();topY=SPR.draw(g,u,sx,seat+R*.5,R,VMODE==='top');g.restore();by=topY+r;}
       else if(spr){topY=SPR.draw(g,u,cx,cy,R,VMODE==='top');by=topY+r}
+      else if(u.gate){hit.polys.push([[cx-R*.85,cy-R*2.2],[cx+R*.85,cy-R*2.2],[cx+R*.85,cy+R*.5],[cx-R*.85,cy+R*.5]]);g.globalAlpha=1;continue} // the gate is its landmark: tap the doors; one bar for both below
       else if(u.totem){ // a carved post in its element's colour, banded in its side's
         const col={ward:'#a98a5a',flame:'#d9662f',tide:'#3f9fc4'}[u.totem],pw=R*.42,ph=R*.95,ty=cy-ph;
         g.fillStyle=col;g.strokeStyle='#141018';g.lineWidth=2;g.beginPath();g.moveTo(cx-pw/2,cy);g.lineTo(cx-pw/2,ty+pw*.4);g.lineTo(cx,ty);g.lineTo(cx+pw/2,ty+pw*.4);g.lineTo(cx+pw/2,cy);g.closePath();g.fill();g.stroke();
@@ -2330,6 +2338,8 @@ function drawBoard(mm,tg,stl,A){
       if(box){let clip=false;const wide=here.some(u=>u.art||u.mount);for(let j=i+1;j<TL.length;j++){const f=TL[j].bb;if(wide&&TL[j].t.depth<e.t.depth+.5)continue; // a wide actor is not cut by its own rowif(f[0]>box[2]||f[2]<box[0]||f[1]>box[3]||f[3]<box[1])continue;
         if(!clip){clip=true;g.save();g.beginPath();g.rect(box[0],box[1],box[2]-box[0],box[3]-box[1]);g.clip()}drawTile(TL[j].t,false,false,y)}if(clip)g.restore()}
     }
+    if(gateShut()){const L=GATE.leaves,p=L.map(l=>{const [wx,wy]=wpos(l.x,l.y);return P2(wx,wy,ht(l.x,l.y)*LV*R)}),bx=p.reduce((n,q)=>n+q[0],0)/p.length,by=p.reduce((n,q)=>n+q[1],0)/p.length-R*2.3,bw=R*2.4,aim=A&&A.k!=='summon'&&L.some(l=>tg.includes(l));
+      g.fillStyle='#000c';g.fillRect(bx-bw/2-1,by-1,bw+2,8);g.fillStyle='#e2b24c';g.fillRect(bx-bw/2,by,bw*Math.max(0,L[0].hp)/L[0].max,6);if(aim){g.strokeStyle='#ff6a4a';g.lineWidth=2.5;g.strokeRect(bx-bw/2-3,by-3,bw+6,12)}}
     if(window.FX&&FX.statusOn)try{FX.statusOn(g)}catch(err){}
     if(MOOD){g.save();g.globalCompositeOperation='source-atop';g.fillStyle=MOOD;g.fillRect(0,0,w,hh);
       for(const [x,y,z,r,c,al] of GLOWS){const [wx,wy]=wpos(x,y),p=P2(wx,wy,z*LV*R),rr=r*R,gr=g.createRadialGradient(p[0],p[1],0,p[0],p[1],rr);gr.addColorStop(0,`rgba(${c},${al})`);gr.addColorStop(.45,`rgba(${c},${al*.45})`);gr.addColorStop(1,`rgba(${c},0)`);g.fillStyle=gr;g.fillRect(p[0]-rr,p[1]-rr,rr*2,rr*2)}
@@ -2439,13 +2449,17 @@ async function aiStep(u){
       if(best&&best.p<now){u.freeStep=true;const go=moveTo(u,best.x,best.y,0,2,false);u.freeStep=false;await go;return true}}
   }
   if(u.st.confused>0)return aiConfused(u,L);
+  if(gateShut()&&u.team!==GATE.team&&L>=AB.open_gate.c&&!isBlocked(u,'ability')){ // a shut gate: an attacker on the winch, or a step from it, opens the way
+    if(onWinch(u)){spent+=AB.open_gate.c;openGate(u);checkEnd();return true}
+    const [wx,wy]=GATE.winch;if(L>=moveCost(u)+AB.open_gate.c&&!u.hasMovedThisTurn&&!isBlocked(u,'move')&&reach(u).has(wx+','+wy)){await moveTo(u,wx,wy);return true}
+  }
   const ok=u.ab.filter(a=>AB[a]&&!(AB[a].swap&&!AB[a].linkReach)&&!AB[a].swapPet&&cost(u,a)<=L&&!(AB[a].ct>0&&u.cast)&&!(u.cd[a]>0)&&!blockReason(u,a));
   const foes=alive().filter(f=>f.team!==u.team),ndHex=(x,y)=>foes.length?Math.min(...foes.map(f=>dist({x,y},f))):99,near=(t,r)=>foes.filter(f=>dist(f,t)<=r).length;
   // walking distance to the nearest foe for this unit's climb (map pass 2): bridges, cliffs, chasms and walls send it the long way round instead of
   // pressing against the straight line; tiles it cannot walk to from here fall back to the straight distance plus a large penalty
   const pdJ=jumpOf(u),pd=new Map(),pq=[];for(const f of foes){const k=f.x+','+f.y;if(!pd.has(k)){pd.set(k,0);pq.push([f.x,f.y])}}
   const pdDone=new Set(),pdSet=(k,v,x,y)=>{if(pd.has(k)&&pd.get(k)<=v)return;pd.set(k,v);pq.push([x,y])}; // the unit walks toward the foe, so each step is costed from (nx,ny) to (x,y)
-  while(pq.length){let bi=0;for(let i=1;i<pq.length;i++)if(pd.get(pq[i][0]+','+pq[i][1])<pd.get(pq[bi][0]+','+pq[bi][1]))bi=i;const [x,y]=pq.splice(bi,1)[0],k0=x+','+y;if(pdDone.has(k0))continue;pdDone.add(k0);const d=pd.get(k0);for(const [nx,ny] of nbrs(x,y)){const k=nx+','+ny;if(!inb(nx,ny)||pdDone.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,nx,ny,u.team)||!canStep(nx,ny,x,y,pdJ))continue;pdSet(k,d+TER.stepCost(nx,ny,x,y),nx,ny)}for(const l of TER.leaps(x,y,TER.leapLen(pdJ))){const k=l.x+','+l.y;if(pdDone.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,l.x,l.y,u.team)||Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>pdJ)continue;pdSet(k,d+l.n+TER.rise(ht(l.x,l.y),ht(x,y)),l.x,l.y)}}
+  while(pq.length){let bi=0;for(let i=1;i<pq.length;i++)if(pd.get(pq[i][0]+','+pq[i][1])<pd.get(pq[bi][0]+','+pq[bi][1]))bi=i;const [x,y]=pq.splice(bi,1)[0],k0=x+','+y;if(pdDone.has(k0))continue;pdDone.add(k0);const d=pd.get(k0);for(const [nx,ny] of nbrs(x,y)){const k=nx+','+ny;if(!inb(nx,ny)||pdDone.has(k)||ROCKS.includes(k)||(GATE&&u.team===GATE.team&&gateAt(nx,ny))||LO.wallBlocks(walls,nx,ny,u.team)||!canStep(nx,ny,x,y,pdJ))continue;pdSet(k,d+TER.stepCost(nx,ny,x,y),nx,ny)}for(const l of TER.leaps(x,y,TER.leapLen(pdJ))){const k=l.x+','+l.y;if(pdDone.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,l.x,l.y,u.team)||Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>pdJ)continue;pdSet(k,d+l.n+TER.rise(ht(l.x,l.y),ht(x,y)),l.x,l.y)}}
   const usePd=pd.has(u.x+','+u.y),nd=(x,y)=>{if(!usePd)return ndHex(x,y);const v=pd.get(x+','+y);return v===undefined?ndHex(x,y)+40:v};
   const mates=alive().filter(f=>f.team===u.team);
   const lvl=u.factor||1,amb=hidden(u),spellUser=t=>t.ab.some(a=>AB[a]&&AB[a].tags&&AB[a].tags.includes('spell')&&AB[a].k==='dmg');
@@ -2735,8 +2749,25 @@ async function aiConfused(u,L){
 // ---- Favor fights: guests, map objects and carried items (design/faction_favor_fights.md). BATTLE.extras = { guests:[{id,name,class,at,mode:'walk'|'stay',goal,mv,hp}],
 //   objects:[{id,name,kind,team:'P'|'E',at,hp,tag:'target',keep,work:{ap,times}}], packs:[{id,name,at}] }. Guests walk by AI; objects are units that never act.
 const OBJ_GLYPH={barrel:'▤',stone:'◈',beacon:'✦',cage:'▥',shrine:'✚',engine:'⚙',crate:'▣',bar:'▬'};
+// A siege gate (design/siege_maps.md): the map's `gate` = { tiles, winch, hp, name }. One pool of health across its leaves, shut to both
+// sides, opened by breaking it or by an attacker working the winch they stand on. The defenders are the side that holds the place.
+let GATE=null;
+const gateShut=()=>!!GATE&&!GATE.open,onWinch=u=>!!GATE&&u.x===GATE.winch[0]&&u.y===GATE.winch[1];
+const gateAt=(x,y)=>gateShut()&&GATE.tiles.some(t=>t[0]===x&&t[1]===y);
+function spawnGate(){
+  GATE=null;const D=(window.GAME_DATA.maps[MAPKEY]||{}).gate;if(!D)return;
+  const team=BATTLE&&BATTLE.swapSides?'P':'E',foes=units.filter(u=>u.team!==team),lv=Math.max(1,Math.round(foes.reduce((n,u)=>n+u.lvl,0)/Math.max(1,foes.length)));
+  const leaves=D.tiles.map(([x,y])=>{const s=mk(Object.assign({},toBuild('prop_object'),{level:lv,name:D.name||'Gate'}),team,x,y);s.obj='gate';s.gate=true;s.id='gate';s.g='▮';s.pushImmune=true;s.mv=0;s.meter=0;s.n=D.name||'Gate';s.max=s.hp=Math.round(s.max*D.hp);units.push(s);return s});
+  GATE={tiles:D.tiles,winch:D.winch,team,leaves,open:false};
+  if(team!=='P')units.filter(isPartyU).forEach(u=>u.ab.push('open_gate'));
+}
+function openGate(by){
+  if(!gateShut())return;GATE.open=true;GATE.leaves.forEach(l=>{l.hp=0;l.dead=true});
+  say(by?`${by.n} works the winch: the gate swings open`:'The gate gives way');if(by)EV({ev:'work',src:by.n,st:tm(by),tgt:GATE.leaves[0].n,n:1});
+}
+function gateSync(){if(!gateShut())return;const hp=Math.max(0,Math.min(...GATE.leaves.map(l=>l.hp)));GATE.leaves.forEach(l=>l.hp=hp);if(!hp)openGate()}
 function spawnExtras(){
-  PACKS=[];DELIV=0;SAVED=0;TOTALG=0;const X=BATTLE&&BATTLE.extras;if(!X)return;TOTALG=(X.guests||[]).length;
+  spawnGate();PACKS=[];DELIV=0;SAVED=0;TOTALG=0;const X=BATTLE&&BATTLE.extras;if(!X)return;TOTALG=(X.guests||[]).length;
   const P0=units.filter(isPartyU),lv=Math.max(1,Math.round(P0.reduce((n,u)=>n+u.lvl,0)/Math.max(1,P0.length)));
   (X.guests||[]).forEach(g=>{const s=mk(Object.assign({},toBuild(g.class||'acolyte'),{level:lv,name:g.name}),'P',g.at[0],g.at[1]);
     s.guest=g.id||g.name||'guest';s.gmode=g.mode||'walk';s.goal=g.goal||null;s.mv=Math.min(s.mv,g.mv||2);s.max=s.hp=Math.max(1,Math.round(s.max*(g.hp||1)));s.n=g.name||s.n;units.push(s)});

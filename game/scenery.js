@@ -158,7 +158,37 @@ function greatKeep(cloth){return(K,E,r)=>{const y=-1,F=frame(0,y,2.5,.9,0);K.sha
   for(const q of [-1,1]){const x=q*2.65,v=y+.8;K.frustum(x,v,0,5,.66,.58,10,'ashlar');K.frustum(x,v,4.9,5.35,.72,.72,10,'stone');K.spike(x,v,5.35,.74,1.9,'slate',10,[0,0],r);
     for(const z of [1.5,3.2])K.line([x,v+.65,z],[x,v+.65,z+.55],'#171014',.1);
     K.line([x,v,7.2],[x,v,7.9],'#3a2a18',.06);K.flat([[x,v,7.88],[x+.6,v,7.74],[x+.42,v,7.6],[x+.6,v,7.46],[x,v,7.55]],cloth,'#241008',.035)}}}
+// ---- the gate: two iron-bound doors, two hexes wide, between stone posts with nothing over them
+function greatGate(cloth,open){return(K,E,r)=>{const y=-1,P=(x,z,o=0)=>[x,y+o,z],G='#e8bd55',D='#6a4510';
+  for(const q of [-1,1]){if(!open){K.flat([P(0,0),P(q*1.5,0),P(q*1.5,2.35),P(q*1.05,2.75),P(q*.5,2.98),P(0,3.05)],'#6b3a22','#241408',.07);
+    for(const x of [.4,.8,1.2])K.line(P(q*x,.05,.03),P(q*x,2.95-x*.32,.03),'rgba(30,16,4,.5)',.03);
+    for(const z of [.4,1.15,2.2]){K.line(P(q*.05,z,.05),P(q*1.45,z,.05),G,.11);for(const x of [.3,.65,1,1.3])K.dot(P(q*x,z,.08),.045,D)}
+    K.flat([P(q*.45,1.45,.1),P(q*1.05,1.45,.1),P(q*1.08,1.95,.1),P(q*.92,1.72,.1),P(q*.75,2.02,.1),P(q*.58,1.72,.1),P(q*.42,1.95,.1)],G,D,.035)}
+    else{K.flat([P(q*1.5,0),P(q*1.12,0,-.8),P(q*1.12,2.5,-.8),P(q*1.5,2.4)],'#4f2b1a','#241408',.07);for(const z of [.4,1.15,2.2])K.line(P(q*1.48,z,.03),P(q*1.14,z,-.76),G,.09)}
+    const x=q*1.82;K.box(x,y,0,.35,.42,.44,0,'stone');K.box(x,y,.35,3.5,.25,.3,0,'pale',{top:'stone'});K.box(x,y,3.5,3.75,.37,.42,0,'stone');
+    K.dot([x,y,4],.23,G);K.dot([x,y,4.3],.11,G);
+    K.line([x,y,4.3],[x,y,5.4],'#3a2a18',.07);K.flat([[x,y,5.38],[x+q*1,y,5.18],[x+q*.72,y,5],[x+q*1,y,4.82],[x,y,4.72]],cloth,G,.04);
+    K.glow([x,y+.45,2.1],.9,'255,170,70',.6);K.line([x,y+.34,1.7],[x,y+.5,2.05],'#3a2a18',.09);K.dot([x,y+.52,2.2],.14,'#ff9a3c')}
+  if(!open){K.line(P(0,0,.06),P(0,3.05,.06),'#170f08',.08);K.dot(P(-.16,1.15,.13),.1,G);K.dot(P(.16,1.15,.13),.1,G)}}}
+// ---- the house banner down a gate tower's front face, hung from its top
+function towerBanner(cloth){return(K,E,r)=>{const B=(x,z,o=0)=>[x,1.06+o,z],G='#e8bd55';K.line(B(-1,-.62),B(1,-.62),'#4a3418',.14);for(const q of [-1,1])K.dot(B(q*1,-.62),.13,G);
+  K.flat([B(-.82,-.68),B(.82,-.68),B(.82,-3.75),B(0,-4.4),B(-.82,-3.75)],cloth,G,.12);
+  K.flat([B(-.5,-1.75,.04),B(-.55,-1.05,.04),B(-.24,-1.4,.04),B(0,-.9,.04),B(.24,-1.4,.04),B(.55,-1.05,.04),B(.5,-1.75,.04)],G,'#6a4510',.04);
+  K.flat([B(0,-2.05,.04),B(.42,-2.75,.04),B(0,-3.5,.04),B(-.42,-2.75,.04)],G,'#6a4510',.04);K.dot(B(0,-2.75,.07),.16,cloth)}}
+function wallBanner(cloth){return(K,E,r)=>{const B=(x,z,o=0)=>[x,1.04+o,z],G='#e8bd55';K.line(B(-.55,-.7),B(.55,-.7),'#4a3418',.11);
+  K.flat([B(-.42,-.74),B(.42,-.74),B(.42,-2.65),B(0,-3.1),B(-.42,-2.65)],cloth,G,.07);K.flat([B(0,-1.25,.04),B(.22,-1.7,.04),B(0,-2.2,.04),B(-.22,-1.7,.04)],G,'#6a4510',.03)}}
+function winch(K,E,r){const G='#e8bd55';const ring=(rr,z)=>Array.from({length:18},(_,i)=>[Math.cos(i/18*TAU)*rr,Math.sin(i/18*TAU)*rr,z]);
+  K.flat(ring(.74,.06),'#3b2a18','#14100c',.06);K.flat(ring(.58,.09),'#a8773c','#2b2620',.05);
+  for(let i=0;i<6;i++){const a=i/6*TAU+.3;K.line([0,0,.12],[Math.cos(a)*.78,Math.sin(a)*.78,.12],'#3a2410',.13);K.dot([Math.cos(a)*.8,Math.sin(a)*.8,.13],.1,G)}
+  K.dot([0,0,.18],.24,'#2b2620');K.dot([0,0,.22],.14,G)}
+// ---- the causeway's two low stone rails with their end posts
+function causeway(K,E,r){const G='#e8bd55';for(const x of [-2.25,2.25]){K.box(x,-2,0,.45,.16,2.4,0,'pale',{top:'stone'});
+  K.box(x,-3.4,0,1,.4,.4,0,'pale',{top:'stone'});K.box(x,-3.4,1,1.18,.5,.5,0,'stone');
+  K.frustum(x,-3.4,1.18,2.3,.38,.22,8,'pale');K.frustum(x,-3.4,2.3,2.65,.32,.27,8,'pale');K.frustum(x,-3.4,2.65,3.15,.19,.17,8,'pale');
+  K.frustum(x,-3.4,3.1,3.26,.22,.22,8,'gold');for(let i=0;i<5;i++)K.dot([x+Math.cos(i*TAU/5+.6)*.18,-3.4+Math.sin(i*TAU/5+.6)*.18,3.4],.065,G);
+  K.line([x,-2.98,1.18],[x,-2.98,2.45],'#e4ded0',.1);K.line([x-.2,-2.97,2.38],[x+.2,-2.97,2.38],G,.09);
+  K.box(x,.4,0,.9,.32,.32,0,'pale',{top:'stone'});K.frustum(x,.4,.9,1.2,.2,.38,10,'gold');K.glow([x,.4,1.55],1,'255,165,60',.65);K.dot([x,.4,1.38],.2,'#ff8a2a');K.dot([x,.4,1.58],.11,'#ffe08a')}}
 const add=(k,fn,box)=>P.add(k,fn,box); // box: [half width, height, depth below], hex units
-add('bridge',bridge,[2.8,4,1.8]);add('drum_crown',drumTower('#8e1f28'),[2,9.6,1.5]);add('keep_crown',greatKeep('#8e1f28'),[4,8.6,2]);add('inn',inn,[4.6,8,2]);add('tollhouse',tollhouse,[3,5.8,1.5]);add('cottage',cottage,[3.4,5.4,1.5]);add('barn',barn,[3.8,4.6,1.5]);
+add('bridge',bridge,[2.8,4,1.8]);add('gate_crown',greatGate('#8e1f28'),[3.2,6,1.8]);add('gate_crown_open',greatGate('#8e1f28',1),[3.2,6,1.8]);add('tower_banner',towerBanner('#8e1f28'),[1.4,0,5]);add('wall_banner',wallBanner('#8e1f28'),[.8,0,3.5]);add('winch',winch,[1.1,1,.8]);add('causeway',causeway,[3,8,1.8]);add('drum_crown',drumTower('#8e1f28'),[2,9.6,1.5]);add('keep_crown',greatKeep('#8e1f28'),[4,8.6,2]);add('inn',inn,[4.6,8,2]);add('tollhouse',tollhouse,[3,5.8,1.5]);add('cottage',cottage,[3.4,5.4,1.5]);add('barn',barn,[3.8,4.6,1.5]);
 add('chapel',chapel,[4.8,10.4,2]);add('windmill',windmill,[3.2,6.8,2]);
 })();

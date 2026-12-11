@@ -28,31 +28,48 @@
   const drum = (k, x, y, dx) => ({ k, x, y, dx, under: [[x, y], [x + 1, y], [x, y - 1], [x + 1, y - 1]] });
 
   // ======================= Crown Keep =======================
-  // 1. The Crown Wall: the long curtain at 3 with a tower at each shoulder. Three ways up: the breach the rams made (slopes), the siege
-  // tower and the ladder stage. A ditch cuts the field, crossed at three places.
-  field('crown_keep', { name: 'Crown Keep: the walls', theme: 'plains', size: [18, 20],
-    ground: g => {
-      g.fill(0, 0, 18, 7, '=');
-      g.row(12, 'w', 0, 1); g.row(12, 'w', 5, 7); g.row(12, 'w', 10, 12); g.row(12, 'w', 16, 17);
-      g.list([[0, 15], [17, 14]], 't'); g.list([[6, 15], [11, 15]], 'b'); g.list([[1, 18], [16, 18]], 'e'); g.list([[0, 19], [17, 19]], 'n'); g.list([[8, 19], [9, 19]], 'c');
-      g.list([[1, 10], [10, 10]], 'x'); g.list([[2, 8], [6, 9], [2, 10], [2, 9]], 'b'); g.list([[3, 2], [14, 2]], 'f');
-      g.col(8, ':', 13, 18); g.col(9, ':', 13, 18);
-      g.list([[3, 10], [4, 10], [5, 10]], 'A'); g.list([[3, 9], [4, 9], [5, 9]], 'B'); g.list([[3, 8], [4, 8]], 'C'); // the breach
-    },
-    buildings: [
-      ['wall', at(line(6, 0, 17).filter(([x]) => x !== 6 && x !== 11), 3)], ['wall', at(line(7, 2, 15).filter(([x]) => x !== 6 && x !== 11), 3)],
-      ['tower', at([[6, 6], [11, 6], [6, 7], [11, 7]], 4)], // the two wall towers, a step above the walk
-      // the siege tower and the ladder stage, one level a step
-      ['scaffold', [[9, 10, 1], [10, 9, 1], [8, 10, 1]]], ['scaffold', [[9, 9, 2], [9, 8, 2], [8, 9, 2]]],
-      ['scaffold', [[14, 9, 1], [14, 8, 2]]],
-      // the defenders' stairs behind the wall
-      ['steps', [[1, 4, 1], [1, 5, 2], [16, 4, 1], [16, 5, 2]]], ['steps', [[8, 4, 1], [8, 5, 2], [9, 4, 1], [9, 5, 2]]]],
-    props: [[6, 6, 'n'], [11, 6, 'n'], [2, 6, 'f'], [15, 6, 'f']],
-    shut: [[0, 7], [1, 7], [16, 7], [17, 7], [0, 6], [17, 6], [0, 8], [1, 8], [16, 8], [17, 8]],
-    landmarks: [keep('keep_crown', 9, 2), drum('drum_crown', 0, 7, .4), drum('drum_crown', 16, 7, .4)],
-    roads: [[3, 10], [4, 10], [5, 10], [3, 9], [4, 9], [5, 9], [3, 8], [4, 8]], // the breach is churned earth
-    P: rect(3, 17, 4, 1).concat(rect(11, 17, 4, 1)),
-    E: line(7, 2, 5).concat(line(7, 12, 15)) });
+  // 1. The Crown Gate (look draft, as the user marked it up): a straight wall two hexes wide, a two-hex gate and bridge over the
+  // gorge, a tower two levels above the wall on each side of the bridge with a stair step down to the wall, stairs behind the wall
+  // ends into a shallow courtyard, the winch on the left wall, and rocks climbing to the left wall's end (every gap needs Jump 2).
+  { const W = 16, H = 13, row = (y, x0, x1) => line(y, x0, x1), flip = list => list.map(([x, y, h]) => [15 - x, y, h]);
+    const grade = [[4, 4, 4.5], [5, 4, 5], [5, 5, 5.5]], stair = [...grade, ...flip(grade)]; // half-level steps up to each tower
+    const walls = [...row(3, 0, 6), ...row(3, 9, 15), ...row(4, 0, 3), ...row(4, 6, 6), ...row(4, 9, 9), ...row(4, 12, 15), [6, 5], [9, 5]];
+    const towers = [[5, 6], [6, 6], [9, 6], [10, 6], [5, 7], [6, 7], [9, 7], [10, 7]];
+    // the cliff shelf, a jump from the bridge: 3 under the wall, its last two hexes sloping up to 2 under; the right one is for show
+    const ledge = [[5, 8, 1], [4, 7, 1], [4, 6, 1], [4, 5, 1], [3, 5, 1], [2, 5, 1], [1, 5, 1.5], [0, 5, 2]], show = flip(ledge);
+    const deck = []; for (let y = 3; y <= 10; y++) deck.push([7, y], [8, y]);
+    deck.push(...row(11, 6, 9), ...row(12, 6, 9));
+    const back = [[0, 2, 1.5], [1, 2, 1], [2, 2, .5], [15, 2, 1.5], [14, 2, 1], [13, 2, .5]];
+    const built = new Set([...walls, ...stair, ...towers, ...deck, ...ledge, ...show].map(([x, y]) => x + ',' + y));
+    field('crown_keep', { name: 'Crown Keep: the Crown Gate', theme: 'stone', size: [W, H],
+      ground: g => {
+        g.fill(0, 0, W, 3, '2');
+        // below the walls: green banks and the river that guards the king's door
+        for (let y = 3; y < H; y++) for (let x = 0; x < W; x++)
+          g.list([[x, y]], built.has(x + ',' + y) ? '0' : (y === 8 && (x === 6 || x === 9)) || y === 9 || y === 10 || (y === 11 && (x < 3 || x > 12)) ? 'w' : (x * 7 + y * 5) % 11 === 0 ? 'b' : (x + y * 2) % 7 === 0 ? 'r' : 't');
+        g.list([[0, 0], [1, 0], [3, 0], [12, 0], [14, 0], [15, 0], [0, 1], [3, 1], [12, 1], [15, 1]], 't'); g.list([[6, 2], [9, 2]], 'f'); g.list([[5, 1], [10, 1]], 'n');
+      },
+      buildings: [
+        ['royal', at(deck.filter(([x, y]) => y > 3), 1), [-1, -1, -1]], ['royal', [[7, 3, 1.5], [8, 3, 1.5]], [-1, -1, -1]], // the way in slopes up behind the gate
+        ['royalpar', [...at(walls, 4), ...stair]], // one wall top, stairs and all: battlements only round its outline
+        ['royalpar', at(towers, 6), [-1, -1, -1]],
+        ['scaffold', back],
+        ['crag', [...ledge, ...show], [-1, -1, -1]]],
+      props: [[10, 8, 'b'], [11, 6, 'b']],
+      shut: show.map(([x, y]) => [x, y]),
+      landmarks: [{ k: 'winch', x: 2, y: 3, under: [] }, { k: 'gate_crown', x: 7, y: 4, dx: 1.3, under: [] },
+        { k: 'causeway', x: 7, y: 10, dx: 1.3, under: [] }, { k: 'tower_banner', x: 5, y: 7, dx: .87, under: [] }, { k: 'tower_banner', x: 9, y: 7, dx: .87, under: [] }]
+        .concat([1, 3, 12, 14].map(x => ({ k: 'wall_banner', x, y: 4, under: [] }))),
+      P: [...row(11, 6, 9), ...row(12, 6, 9)],
+      E: [[0, 3], [1, 3], [3, 3], [5, 3], [10, 3], [12, 3], [13, 3], [14, 3]] });
+    const m = M.sg_crown_keep_1;
+    m.gate = { name: 'Crown Gate', tiles: [[7, 3], [8, 3]], winch: [2, 3], hp: 6 };
+    m.mood = 'rgba(255,176,90,.08)';
+    m.stairs = [[4, 4, 1, 0], [5, 4, 1, 0], [5, 5, .5, .87], [11, 4, -1, 0], [10, 4, -1, 0], [10, 5, -.5, .87]];
+    for (let y = 0; y < 3; y++) for (let x = 0; x < W; x++) if (!m.rocks.some(r => r[0] === x && r[1] === y) && !back.some(t => t[0] === x && t[1] === y)) m.paved.push([x, y]);
+    // the royal road: a red runner from the head of the causeway through the gate into the courtyard
+    m.rug = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].flatMap(y => [[7, y], [8, y]]); m.rugColor = ['rgba(122,24,36,.74)', '#d9ae4e'];
+    m.glow = [[6, 2], [9, 2]].map(([x, y]) => [x, y, 3, 3, '255,160,70', .35]); }
 
   // 2. The King's Gate: the moat, the drawbridge and the barbican posts, then the gate passage between the two great gate towers.
   field('crown_keep', { name: "Crown Keep: the King's Gate", theme: 'plains', size: [18, 20],

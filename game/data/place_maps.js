@@ -109,7 +109,7 @@
       chain.forEach(([a, c], n) => { heights[c][a] = wall - 1 - n; used.add(a + ',' + c); buildings.push({ kind: 'crates', tiles: [[a, c]] });
         const si = slopes.findIndex(s => s[0] === a && s[1] === c); if (si >= 0) slopes.splice(si, 1); });
     }
-    for (const s of [...def.P, ...def.E]) if (used.has(s + '') && !buildings.some(o => (o.kind === 'paving' || o.kind === 'wall') && o.tiles.some(t => t + '' === s + ''))) throw new Error(id + ': spawn on a blocked or built tile ' + s);
+    for (const s of [...def.P, ...def.E]) if (used.has(s + '') && !buildings.some(o => (o.kind === 'paving' || o.kind === 'wall' || o.kind === 'royal' || o.kind === 'royalpar') && o.tiles.some(t => t + '' === s + ''))) throw new Error(id + ': spawn on a blocked or built tile ' + s);
     M[id] = { name: def.name, theme: def.theme || 'plains', place: def.place, asym: true, heights, rocks, props, slopes, paths, paved, buildings, spawns: { P: def.P, E: def.E } };
     if (voids.length) M[id].voids = voids;
     Object.assign(M[id], def.extra); // interiors: shell, rug, light, stairs
