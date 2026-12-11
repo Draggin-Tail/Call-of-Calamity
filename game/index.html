@@ -335,6 +335,7 @@ const KIT={
   glass:{name:'Fused glass',wall:'stone',top:'water',lip:1,tint:'rgba(120,255,200,.34)'},
   barge:{name:'Barge deck',wall:'planks',top:'planks',lip:1,tint:'rgba(58,14,8,.6)'},
   ice:{name:'River ice',wall:'stone',top:'snow',lip:1,tint:'rgba(120,195,240,.42)'},
+  shallow:{name:'Shallows',wall:'stone',top:'water',tint:'rgba(88,104,60,.34)'},
   rootshelf:{name:'Root shelf',wall:'logs',lip:1,tint:'rgba(30,18,6,.42)'},
   crates:{name:'Stacked crates',wall:'planks',top:'planks',crate:1,tint:'rgba(110,70,30,.42)'}};
 let BLDG=new Map(),PATH=new Set(),PAVE=new Set(),ARCH=new Map(),UNDER=new Map(); // UNDER: what each bridge tile spans (water, lava, ground or a drop); the bridge draws as a thin deck over it // PAVE: cobbled tiles (a map's `paved`) // PATH: tiles drawn as a dirt track (a map's `paths`)
@@ -1951,7 +1952,7 @@ function stepRot(){
 
 // Tile palettes per map theme (hue, saturation, lightness shift) and little drawn props for the blocking tiles a map lists in `props`.
 const THEMES={steel:{h:205,s:26,l:0},plains:{h:95,s:30,l:4},wheat:{h:48,s:40,l:7},forest:{h:135,s:28,l:0},deepwood:{h:150,s:26,l:-4},meadow:{h:110,s:34,l:6},marsh:{h:80,s:24,l:-2},swamp:{h:165,s:22,l:-5},snow:{h:205,s:20,l:15},highland:{h:100,s:18,l:2},stone:{h:30,s:9,l:3},cave:{h:262,s:10,l:-6},volcanic:{h:8,s:34,l:-5},ash:{h:20,s:5,l:1},ruins:{h:42,s:12,l:3},crypt:{h:272,s:14,l:-6},camp:{h:32,s:28,l:0},glass:{h:150,s:30,l:5},salt:{h:180,s:12,l:12},fen:{h:60,s:26,l:-3},obsidian:{h:250,s:10,l:-4},quarry:{h:40,s:8,l:6},chapel:{h:35,s:14,l:-2}};
-const PROPN={t:'Tree',d:'Dead tree',b:'Boulder',w:'Deep water',l:'Lava',p:'Ruined pillar',c:'Cart and crates',f:'Brazier',g:'Gravestone',h:'Stone wall',r:'Thick reeds',i:'Ice spire',k:'Crystal',v:'Steam vent',x:'Bone pile',n:'Banner pole',e:'Tent',y:'Sulphur pool',j:'Throne',a:'Altar',q:'Water wheel',m:'Pew',s:'Candle stand',z:'Column',u:'Vat',o:'Obelisk',K:'Lime kiln',T:'Ancient tree',R:'Great root',M:'Giant mushrooms',S:'Standing stone',H:'Haystack',G:'Glass spire',L:'Lantern post',N:'Broken arch',I:'Great beacon',C:'Cairn',Y:'Gallows',Q:'Log stack',U:'Tree stump',D:'Sledge',A:'Granite crag',X:'Pit headframe',J:"Giant's tooth",W:'Giant ribs',F:'Fence'};
+const PROPN={t:'Tree',d:'Dead tree',b:'Boulder',w:'Deep water',l:'Lava',p:'Ruined pillar',c:'Cart and crates',f:'Brazier',g:'Gravestone',h:'Stone wall',r:'Thick reeds',i:'Ice spire',k:'Crystal',v:'Steam vent',x:'Bone pile',n:'Banner pole',e:'Tent',y:'Sulphur pool',j:'Throne',a:'Altar',q:'Water wheel',m:'Pew',s:'Candle stand',z:'Column',u:'Vat',o:'Obelisk',K:'Lime kiln',T:'Ancient tree',R:'Great root',M:'Giant mushrooms',S:'Standing stone',H:'Haystack',G:'Glass spire',L:'Lantern post',N:'Broken arch',I:'Great beacon',C:'Cairn',Y:'Gallows',Q:'Log stack',U:'Tree stump',D:'Sledge',A:'Granite crag',X:'Pit headframe',J:"Giant's tooth",W:'Giant ribs',F:'Fence',B:'Fence'};
 // The board's width at zoom 1: as wide as the free area between the HUD panels, but no taller than it (so landscape fits too).
 function boardBase(){
   const bw=$('bw'),bi=$('bwi');if(!bw||!bi)return 460;
@@ -2175,11 +2176,11 @@ function drawBoard(mm,tg,stl,A){
         const c=P2(wx,wy,zc*LV*R);g.lineCap='round';
         NB6(x,y).forEach(([a,b],i)=>{const p=C[i],q=C[(i+1)%6];if(outEdge(PB,x,y,i)){g.strokeStyle='#3e2c14';g.lineWidth=Math.max(1.5,R*.08);ln2(p,q)}
           else if(zc>=PB._top-1e-6&&inb(a,b)&&ht(a,b)===PB._top&&PB._top>PB._wall){const m=P2(...ring[2*i+1],zr[2*i+1]*LV*R);g.strokeStyle='#5a4220';g.lineWidth=Math.max(2,R*.12);ln2(c,m)}})}}
-    else if(sl&&TXF&&(!pk||soil)){const z=[0,1,2,3,4,5].map(cz),G=[(z[1]+z[2]-z[4]-z[5])/(2*Math.sqrt(3)),(z[3]+(z[2]+z[4])/2-z[0]-(z[1]+z[5])/2)/3]; // G from the six corners
+    else if(sl&&TXF&&pk!=='y'&&(!pk||soil)){const z=[0,1,2,3,4,5].map(cz),G=[(z[1]+z[2]-z[4]-z[5])/(2*Math.sqrt(3)),(z[3]+(z[2]+z[4])/2-z[0]-(z[1]+z[5])/2)/3]; // G from the six corners
       sdone=groundTop(C,wx,wy,d,G,PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`);
       if(sdone){grad=G;const m=Math.hypot(...G);if(m>1e-4){const [vx,vy]=rot(-G[0]/m,-G[1]/m,th),b2=(-.6*vx+.8*vy)*Math.min(1,m*LV_ISO*1.2);poly(C,b2>0?`rgba(255,240,210,${.16*b2})`:`rgba(0,0,0,${.3*-b2})`)}}} // one soft light a tile
-    const tdone=sdone||(PB&&TXF?false:TXF&&texTop(C,pk==='w'?'water':pk==='l'?'lava':pk==='h'?'wall':BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
-    if(tdone&&pk!=='w'&&pk!=='l'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06+((x+y)%2?.025:0)-(lite?.12:0);poly(C,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`)} // height reads as light: low ground darker, high ground brighter
+    const tdone=sdone||(PB&&TXF?false:TXF&&texTop(C,pk==='w'||pk==='y'?'water':pk==='l'?'lava':pk==='h'?'wall':BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':pk==='y'?'rgba(222,196,24,.68)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
+    if(tdone&&pk!=='w'&&pk!=='l'&&pk!=='y'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06+((x+y)%2?.025:0)-(lite?.12:0);poly(C,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`)} // height reads as light: low ground darker, high ground brighter
     if(tdone)poly(C,null,sl?'rgba(8,12,16,.24)':'rgba(8,12,16,.45)',.8);else if(!rdone)poly(C,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
     if(sl&&tdone&&!sdone){const dn=TER.downhill(x,y);if(dn){const [vx,vy]=rot(dn[0],dn[1],th),b2=(-.6*vx+.8*vy)*Math.min(1,dn[2]*3);poly(C,b2>0?`rgba(255,240,210,${.22*b2})`:`rgba(0,0,0,${.4*-b2})`)}} // a slope is lit by the way it faces
     if(tdone&&BK&&!PB)bldTop(C,x,y,h,cx,cy);

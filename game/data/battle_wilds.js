@@ -241,4 +241,118 @@
       P, E, extra: { paths: road.concat([[6, 0], [8, 11]]) } });
     const m = window.GAME_DATA.maps.frostmarch; // the watch wall: true walls, broken at the gate and in two places
     for (const [x, y] of wallT) { m.heights[y][x] = [4, 8, 9, 11].includes(x) ? 3 : 4; m.props[x + ',' + y] = 'h'; } }
+
+  // ================ batch 8
+  const pick = (g, ch) => where(g, c => c === ch);
+  const chr = h => h % 1 ? String.fromCharCode(65 + Math.floor(h)) : String(h);
+  const grid = (W, H, f) => Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => { const h = f(x, y); return typeof h === 'string' ? h : chr(h); }).join(''));
+  const has = (L, x, y) => L.some(t => t[0] === x && t[1] === y);
+
+  // ---------------- Elk Meadow: a herders' hamlet on a high pasture, paddock fences and hay between the two houses
+  { const P = rows(0, 3, 10, 11), E = rows(5, 8, 0, 1);
+    build('elk_meadow', { name: 'Elk Meadow', theme: 'highland',
+      ground: shape(12, 12, (x, y) => 1 + clamp((8 - y) * .4, 0, 2), [[rows(0, 4, 3, 5).concat(rows(7, 11, 5, 7)), 2], [P, 1], [E, 3]]),
+      buildings: [hut('cottage', 2, 4, 2, 2.5), hut('barn', 9, 6, 2, 2.5)],
+      props: [[5, 8, 'B'], [6, 8, 'B'], [7, 8, 'B'], [8, 8, 'B'], [8, 9, 'F'], [8, 10, 'F'], [7, 3, 'B'], [8, 3, 'B'], [9, 3, 'B'], [10, 3, 'F'], [9, 2, 'H'], [10, 1, 'H'], [6, 10, 'H'], [0, 8, 'c'], [11, 9, 'H'], [0, 0, 't'], [3, 0, 't'], [11, 0, 't'], [0, 1, 'b'], [11, 11, 't'], [10, 11, 't']],
+      P, E, extra: { paths: [[5, 2], [5, 3], [5, 4], [5, 5], [5, 6], [4, 7], [4, 8], [3, 9]] } }); }
+
+  // ---------------- Last Cairn: the great cairn on a snow knoll where the highlands end in a drop
+  { const P = rows(3, 6, 10, 11), E = rows(3, 6, 0, 1), edge = (x, y) => x === 9 || (x === 8 && y >= 3 && y <= 7) || (x === 7 && (y === 5 || y === 6));
+    build('last_cairn', { name: 'Last Cairn', theme: 'snow',
+      ground: shape(10, 12, (x, y) => edge(x, y) ? '.' : 1 + Math.max(0, 3 - spot(x, y, 5, 5) * .75, 1 - y * .2), [[P, 1], [E, 2]]),
+      buildings: [],
+      props: [[5, 5, 'I'], [4, 5, 'C'], [6, 4, 'C'], [5, 7, 'C'], [2, 3, 'C'], [7, 8, 'C'], [1, 7, 'C'], [4, 3, 'n'], [6, 6, 'n'], [0, 0, 't'], [1, 1, 't'], [0, 4, 't'], [0, 9, 'b'], [1, 11, 't'], [8, 10, 'i'], [8, 1, 'i'], [8, 8, 'b']],
+      P, E, extra: { paths: [[4, 9], [4, 8], [3, 7], [3, 6], [3, 5], [3, 4], [4, 2]] } }); }
+
+  // ---------------- Reedmarch: the cart causeway through reeds taller than a man, plank bridge over the cut, a stuck wagon
+  { const P = rows(5, 8, 10, 11), E = rows(4, 7, 0, 1), bar = [[1, 5], [2, 5], [1, 6], [2, 6]];
+    const water = rows(0, 11, 5, 6).filter(([x, y]) => !has(bar, x, y)).concat([[1, 3], [2, 3], [10, 3], [0, 4], [1, 4], [2, 4], [3, 4], [10, 4], [11, 4], [2, 7], [3, 7], [10, 7], [11, 7], [9, 3], [9, 4]]);
+    build('reed_marsh', { name: 'Reedmarch', theme: 'marsh',
+      ground: grid(12, 12, (x, y) => has(water, x, y) ? 'w' : 1),
+      buildings: [line('bridge', [[6, 5], [7, 5], [6, 6], [7, 6]], 1)],
+      props: [[0, 0, 'r'], [1, 1, 'r'], [3, 2, 'r'], [10, 0, 'r'], [11, 1, 'r'], [4, 3, 'r'], [9, 2, 'r'], [0, 8, 'r'], [1, 9, 'r'], [2, 9, 'r'], [10, 8, 'r'], [9, 9, 'r'], [10, 9, 'r'], [3, 11, 'r'], [11, 11, 'r'], [4, 4, 'r'], [9, 8, 'c'], [5, 4, 'L'], [8, 9, 'L'], [0, 10, 'd'], [3, 1, 'r'], [4, 8, 'r']],
+      P, E, extra: { paths: rows(6, 7, 0, 1, 2, 3, 4, 7, 8, 9, 10, 11) } }); }
+
+  // ---------------- Obsidian Terraces: black glass stepping up to a long crest, sheer risers with a ramp at either end
+  { const P = rows(0, 1, 2, 3, 4, 5), E = rows(12, 13, 5, 6, 7, 8);
+    const g = grid(14, 12, (x, y) => { const w = x + Math.round(Math.sin(y * .75) * .9), d = Math.abs(w - 6.5);
+      if (x < 2 || x > 11) return 1;
+      return (y === 1 || y === 10) ? 1 + Math.round(clamp((5.5 - d) * .5, 0, 2) * 2) / 2 : d < 1.6 ? 3 : d < 3.6 ? 2 : 1; });
+    build('obsidian_terraces', { name: 'Obsidian Terraces', theme: 'obsidian', ground: g,
+      buildings: [line('basalt', [[6, 2], [7, 7]], 1), line('glass', [[6, 5], [7, 5], [6, 6], [5, 3], [8, 8]], 0)],
+      props: [[6, 4, 'G'], [7, 9, 'G'], [4, 2, 'k'], [9, 3, 'k'], [3, 7, 'k'], [10, 9, 'k'], [1, 8, 'G'], [12, 2, 'G'], [0, 0, 'b'], [13, 11, 'b'], [2, 10, 'k'], [11, 0, 'k']],
+      P, E }); }
+
+  // ---------------- Molten Run: a river of slow fire; the orcs' bone arch, and the stones they cross on dares
+  { const P = rows(0, 1, 6, 7, 8, 9), E = rows(12, 13, 0, 1, 2, 3), river = (x, y) => lineD(x, y, [[4, 0], [6, 4], [11, 9]]) < 1.35;
+    const stones = rows(0, 13, 8).filter(([x, y]) => river(x, y)), span = rows(0, 13, 3).filter(([x, y]) => river(x, y));
+    build('molten_run', { name: 'Molten Run', theme: 'volcanic',
+      ground: shape(14, 10, (x, y) => has(stones, x, y) ? 1 : river(x, y) ? 'l' : 1 + Math.max(0, 1.5 - Math.min(spot(x, y, 10, 3), spot(x, y, 2, 2)) * .5), [[P, 1], [E, 1], [span.map(([x, y]) => [x - 1, y]).slice(0, 1).concat([[span[span.length - 1][0] + 1, 3]]), 1]]),
+      buildings: [line('bone', span.slice(0, 1).concat(span.slice(-1)), .5), line('bone', span.slice(1, -1), 1)].filter(b => b[1].length).map(([k, t]) => [k, t.map(([x, y, h]) => [x, y, h + 1])]),
+      props: [[3, 2, 'W'], [10, 2, 'J'], [2, 4, 'x'], [13, 9, 'v'], [0, 0, 'b'], [1, 0, 'b'], [12, 5, 'x'], [3, 9, 'v'], [13, 6, 'b'], [0, 3, 'f'], [11, 4, 'f'], [8, 0, 'b']],
+      P, E }); }
+
+  // ---------------- The Cooling Fields: orc smallholdings on the new black ground, green plots between seams that still glow
+  { const P = rows(4, 7, 10, 11), E = rows(4, 7, 0, 1);
+    const seam = [[0, 4], [1, 4], [2, 4], [2, 5], [9, 7], [10, 7], [11, 7], [9, 6], [0, 8], [11, 3]];
+    const plots = rows(2, 4, 7, 8).concat(rows(7, 9, 3, 4), rows(1, 3, 2));
+    build('cooling_fields', { name: 'The Cooling Fields', theme: 'volcanic',
+      ground: grid(12, 12, (x, y) => has(seam, x, y) ? 'l' : 1),
+      buildings: [line('terrace', plots, 0), hut('barn', 9, 9, 2, 2.5)],
+      props: [[1, 6, 'B'], [2, 6, 'B'], [3, 6, 'B'], [4, 6, 'B'], [7, 5, 'B'], [8, 5, 'B'], [9, 5, 'B'], [10, 5, 'B'], [1, 10, 'e'], [2, 11, 'e'], [10, 1, 'e'], [3, 9, 'f'], [5, 5, 'H'], [6, 6, 'H'], [8, 2, 'H'], [0, 0, 'b'], [0, 11, 'v'], [11, 0, 'v'], [5, 3, 'x'], [1, 1, 'n']],
+      P, E, extra: { paths: [[5, 9], [5, 8], [6, 7], [5, 6], [6, 5], [5, 4], [6, 3], [5, 2]] } }); }
+
+  // ---------------- Rotwood: a drowned wood of dead trees, boardwalks strung between the hummocks
+  { const P = [[0, 2], [1, 2], [0, 3], [1, 3], [0, 4], [1, 4], [0, 6], [1, 6]], E = [[10, 6], [11, 6], [10, 7], [11, 7], [10, 8], [11, 8], [10, 10], [11, 10]];
+    const walks = [[3, 2], [4, 2], [5, 2], [6, 2], [3, 9], [4, 9], [5, 9], [6, 9], [5, 5], [5, 6], [5, 3], [5, 8]];
+    const wet = (x, y) => x >= 3 && x <= 8 && !((y >= 4 && y <= 4 && x >= 4 && x <= 6) || (y === 7 && x >= 4 && x <= 6) || (x >= 7 && y >= 1 && y <= 3) || (x >= 7 && y >= 8 && y <= 10) || (x === 3 && (y === 5 || y === 6)));
+    build('rotwood', { name: 'Rotwood', theme: 'swamp',
+      ground: grid(12, 12, (x, y) => wet(x, y) || y === 0 && x > 2 && x < 9 || (x === 11 && y < 3) || (x === 0 && y > 8) ? 'w' : 1),
+      buildings: [line('bridge', walks, 1)],
+      props: [[0, 0, 'd'], [2, 1, 'd'], [1, 8, 'd'], [2, 10, 'd'], [2, 4, 'd'], [4, 4, 'd'], [6, 7, 'd'], [8, 3, 'd'], [9, 0, 'd'], [10, 4, 'd'], [8, 8, 'd'], [9, 11, 'd'], [11, 5, 'd'], [7, 10, 'M'], [7, 8, 'M'], [1, 0, 'r'], [10, 2, 'r'], [2, 11, 'r'], [8, 1, 'x']],
+      P, E }); }
+
+  // ---------------- The Sump: the pit the fen drains into, shelving down to black water, one plank span across the middle
+  { const P = rows(3, 6, 10, 11), E = rows(3, 6, 0, 1), c = (x, y) => spot(x, y, 5.5, 5.5);
+    const span = rows(0, 11, 6).filter(([x, y]) => c(x, y) < 2.1);
+    build('the_sump', { name: 'The Sump', theme: 'cave',
+      ground: shape(12, 12, (x, y) => c(x, y) > 6.4 ? '.' : c(x, y) < 2.1 ? 'w' : 1 + clamp((c(x, y) - 2.4) * .7, 0, 2), [[P, 2.5], [E, 2.5]]),
+      buildings: [line('bridge', span, 1)],
+      props: [[3, 3, 'k'], [8, 4, 'k'], [3, 8, 'M'], [8, 8, 'k'], [2, 5, 'x'], [9, 6, 'x'], [6, 3, 'b'], [5, 8, 'b'], [1, 6, 'M'], [10, 5, 'M'], [2, 2, 'b'], [9, 9, 'b']],
+      P, E, extra: { light: [[3, 3, '90,220,170'], [8, 4, '90,220,170'], [8, 8, '90,220,170']] } }); }
+
+  // ---------------- Sulphur Springs: yellow pools shelving down the hillside, and the alchemists' harvesting rig at the head of them
+  { const P = [[1, 9], [0, 10], [1, 10], [2, 10], [0, 11], [1, 11], [2, 11], [3, 11]], E = [[5, 0], [6, 0], [7, 0], [8, 0], [5, 1], [6, 1], [7, 1], [8, 1]];
+    build('sulphur_springs', { name: 'Sulphur Springs', theme: 'fen',
+      ground: shape(12, 12, (x, y) => 1 + clamp((x + (11 - y) - 5) * .35, 0, 3), [[P, 1], [E, 3]]),
+      buildings: [],
+      props: [[9, 2, 'y'], [10, 2, 'y'], [9, 3, 'y'], [8, 4, 'y'], [7, 4, 'y'], [6, 5, 'y'], [7, 5, 'y'], [6, 6, 'y'], [4, 7, 'y'], [3, 7, 'y'], [4, 8, 'y'], [2, 8, 'y'], [3, 3, 'y'], [2, 3, 'y'], [8, 8, 'y'], [9, 8, 'y'],
+        [10, 0, 'X'], [11, 1, 'u'], [11, 2, 'u'], [3, 1, 'e'], [2, 1, 'c'], [11, 6, 'v'], [0, 4, 'v'], [10, 5, 'u'], [5, 10, 'c'], [0, 0, 'd'], [11, 11, 'd']],
+      P, E }); }
+
+  // ---------------- Leech Ford: a broad slow river with two lanes of shallows, and the bones of those who dawdled
+  { const P = rows(2, 9, 11, 11), E = rows(4, 7, 0, 1), river = (x, y) => y >= 4 && y <= 7;
+    const ford = [[2, 4], [3, 4], [2, 5], [3, 5], [2, 6], [3, 6], [2, 7], [3, 7], [8, 4], [9, 4], [8, 5], [8, 6], [7, 6], [7, 7], [8, 7]];
+    build('leech_ford', { name: 'Leech Ford', theme: 'marsh',
+      ground: grid(12, 12, (x, y) => river(x, y) ? 'w' : 1),
+      buildings: [line('shallow', ford, .5)],
+      props: [[0, 3, 'r'], [1, 3, 'r'], [4, 3, 'r'], [10, 3, 'r'], [11, 3, 'r'], [0, 8, 'r'], [4, 8, 'r'], [5, 8, 'r'], [10, 8, 'r'], [6, 3, 'x'], [10, 9, 'x'], [1, 8, 'x'], [0, 0, 't'], [11, 0, 't'], [2, 1, 'd'], [9, 2, 'd'], [0, 11, 't'], [11, 11, 't'], [6, 9, 'L'], [5, 2, 'b']],
+      P, E, extra: { paths: [[5, 10], [4, 9], [3, 9], [2, 8], [2, 3], [3, 2], [7, 9], [7, 8], [8, 3], [7, 2]] } }); }
+
+  // ---------------- Mist Trail: one winding raised path through the bog, lanterns along it, broken by a cut with a plank across
+  { const P = rows(6, 9, 10, 11), E = rows(2, 5, 0, 1), way = [[7, 11], [8, 9], [9, 7], [6, 6], [3, 5], [2, 3], [4, 0]];
+    const cut = [[4, 5], [5, 5], [4, 6], [3, 7], [5, 4], [3, 8], [4, 4]], pools = [[1, 1], [0, 2], [8, 2], [9, 2], [9, 3], [8, 3], [1, 8], [2, 9], [1, 9], [10, 10], [11, 5], [11, 4], [5, 9], [4, 10], [6, 3]];
+    build('mist_trail', { name: 'Mist Trail', theme: 'swamp',
+      ground: shape(12, 12, (x, y) => has(cut, x, y) || has(pools, x, y) ? 'w' : 1 + clamp(2 - lineD(x, y, way), 0, 1), [[P, 2], [E, 2]]),
+      buildings: [line('bridge', [[4, 5], [5, 5]], 2)],
+      props: [[6, 10, 'L']].slice(1).concat([[10, 8, 'L'], [7, 5, 'L'], [1, 4, 'L'], [6, 1, 'L'], [7, 9, 'N'], [0, 0, 'd'], [7, 0, 'd'], [10, 1, 'd'], [11, 8, 'd'], [0, 6, 'd'], [3, 10, 'd'], [7, 3, 'M'], [2, 11, 'M'], [10, 6, 'r'], [0, 11, 'r'], [11, 11, 'd'], [7, 8, 'r'], [9, 5, 'd']]),
+      P, E, extra: { paths: [[7, 11], [8, 10], [8, 9], [9, 8], [9, 7], [8, 6], [7, 6], [6, 6], [6, 5], [3, 5], [3, 4], [2, 3], [3, 2], [3, 1], [4, 0]] } }); }
+
+  // ---------------- River Bank: the towpath under a wooded slope, a jetty into the river and a barge tied up
+  { const P = rows(3, 4, 6, 7, 8, 9), E = rows(3, 4, 0, 1, 2, 3);
+    build('road_river_a', { name: 'River Bank', theme: 'marsh',
+      ground: grid(10, 10, (x, y) => x >= 7 ? 'w' : x <= 2 ? 1 + (3 - x) * .5 : 1),
+      buildings: [line('bridge', [[7, 3], [8, 3]], 1), line('barge', [[7, 6], [8, 6], [7, 7], [8, 7]], 1)],
+      props: [[0, 0, 't'], [1, 2, 't'], [0, 4, 't'], [2, 5, 't'], [0, 8, 't'], [6, 0, 'r'], [6, 5, 'r'], [6, 9, 'r'], [2, 0, 'H'], [6, 7, 'c'], [6, 2, 'L'], [1, 7, 'b']],
+      P, E, extra: { pool: 'riverbank', paths: rows(5, 5, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9) } }); }
 })();
