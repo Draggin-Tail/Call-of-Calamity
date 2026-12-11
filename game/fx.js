@@ -279,8 +279,12 @@
       } else if (A.area) { // cones, stars, crosses, walls: a hit on each struck unit, nearest first
         const d = (a) => ctx.dist({ x: a[0], y: a[1] }, aim), order = struck.slice().sort((a, b) => d(a) - d(b));
         fl = order.length ? each(P('hit'), order, 70) : sheetAt(P('area'), aim.x, aim.y);
+      } else if (P('fly')) { // a bolt of the spell's own flies from the caster, then the hit lands where it arrives
+        const dur = T(150 + ctx.dist(u, aim) * 55); shot(P('fly'), () => body(u.x, u.y), () => body(aim.x, aim.y), { dur });
+        fl = sheetAt(P('hit'), aim.x, aim.y, { at: dur, flip: leftward });
       } else fl = sheetAt(P('hit'), aim.x, aim.y, { flip: leftward });
-      if (A.drain) sheetAt(P('drain'), u.x, u.y, { at: fl + T(200) });
+      if (A.drain && P('drainFly')) shot(P('drainFly'), () => body(aim.x, aim.y), () => body(u.x, u.y), { delay: fl, dur: T(180 + ctx.dist(u, aim) * 60) }); // the life is pulled back to the caster
+      else if (A.drain) sheetAt(P('drain'), u.x, u.y, { at: fl + T(200) });
       if ((A.ct || 0) >= 60 && FX.level) { shake = { t0: now() + fl, dur: T(260), amp: 4 }; kick(); } // full-turn spells land hard
     }
     return fl;
@@ -697,9 +701,9 @@
     addT(d, 480, (g, p) => { const [px, py, R] = pt(x, y, 0); ringW(g, px, py, R * (.4 + 1.1 * p), 3, col, 1 - p); g.fillStyle = col; g.globalAlpha = 1 - p; for (let i = 0; i < 8; i++) { const an = i * .785; shard(g, px + Math.cos(an) * R * .7 * p, py + Math.sin(an) * R * .35 * p - R * .2 * p, R * .22 * (1 - p * .5), R * .06, an); } g.globalAlpha = 1; });
     if (FX.level) { shake = { t0: now() + T(d), dur: T(130), amp: 2 }; kick(); }
   };
-  FX.summon = function (x, y) {
+  FX.summon = function (x, y, id) { // id: the summoning skill, for its own art
     if (!ctx || !sp()) return;
-    if (sheetsOk() && FXS.pick('default', 'summon')) { const f = sheetAt(FXS.pick('default', 'summon'), x, y); settleAt = Math.max(settleAt, now() + f + T(350)); return; }
+    if (sheetsOk() && FXS.pick('default', 'summon', id)) { const f = sheetAt(FXS.pick('default', 'summon', id), x, y); settleAt = Math.max(settleAt, now() + f + T(350)); return; }
     addT(0, 600, (g, p) => { const [px, py, R] = pt(x, y, 0); g.strokeStyle = '#c28bff'; g.lineWidth = 2.5; g.globalAlpha = 1 - p; for (const k of [0, 1]) { g.beginPath(); g.ellipse(px, py, R * (.4 + .6 * p + k * .25), R * (.4 + .6 * p + k * .25) * .5, 0, 0, 7); g.stroke(); } g.globalAlpha = 1; glow(g, px, py - R * .4, R, '#c28bff', .5 * (1 - p)); });
   };
   FX.death = function (u) {
