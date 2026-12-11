@@ -24,7 +24,6 @@
     m.paths.push(...def.roads || []);
     add(node, def.landmarks ? { landmarks: def.landmarks, haze: def.haze || 0 } : {}, id);
   }
-  const keep = (k, x, y) => ({ k, x, y, under: [0, 1, 2].flatMap(j => [-3, -2, -1, 0, 1, 2, 3].map(i => [x + i, y - j])) });
   const drum = (k, x, y, dx) => ({ k, x, y, dx, under: [[x, y], [x + 1, y], [x, y - 1], [x + 1, y - 1]] });
 
   // ======================= Crown Keep =======================
@@ -71,28 +70,40 @@
     m.rug = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].flatMap(y => [[7, y], [8, y]]); m.rugColor = ['rgba(122,24,36,.74)', '#d9ae4e'];
     m.glow = [[6, 2], [9, 2]].map(([x, y]) => [x, y, 3, 3, '255,160,70', .35]); }
 
-  // 2. The King's Gate: the moat, the drawbridge and the barbican posts, then the gate passage between the two great gate towers.
-  field('crown_keep', { name: "Crown Keep: the King's Gate", theme: 'plains', size: [18, 20],
-    ground: g => {
-      g.fill(0, 0, 18, 8, '='); g.fill(0, 11, 18, 2, 'w');
-      g.col(8, '=', 8, 10); g.col(9, '=', 8, 10); g.col(10, '=', 8, 10);
-      g.col(7, ':', 14, 19); g.col(8, ':', 13, 19); g.col(9, ':', 13, 19); g.col(10, ':', 13, 19);
-      g.list([[3, 15], [14, 15]], 'b'); g.list([[0, 17], [17, 16]], 't'); g.list([[1, 19], [16, 19]], 'e'); g.list([[2, 13], [15, 13]], 'n'); g.list([[5, 16], [12, 16]], 'c');
-      g.list([[7, 2], [11, 2]], 'f'); g.list([[2, 1], [15, 1]], 'V'.replace('V', 'c'));
-    },
-    buildings: [
-      // the drawbridge and, west and east, a plank stage the attackers have thrown over the moat
-      ['bridge', [[8, 11, 0], [9, 11, 0], [10, 11, 0], [8, 12, 0], [9, 12, 0], [10, 12, 0]]], ['bridge', [[2, 11, 0], [2, 12, 0], [15, 11, 0], [15, 12, 0]]],
-      ['gatehouse', [[5, 8, 4], [6, 8, 4], [7, 8, 4], [5, 9, 4], [6, 9, 4], [7, 9, 4]]], ['gatehouse', [[11, 8, 4], [12, 8, 4], [13, 8, 4], [11, 9, 4], [12, 9, 4], [13, 9, 4]]],
-      span('wall', 8, 0, 4, 3), span('wall', 8, 14, 17, 3),
-      // scaling stairs the attackers can reach, one to each wing
-      ['scaffold', [[1, 10, 1], [1, 9, 2], [16, 10, 1], [16, 9, 2]]],
-      ['steps', [[4, 6, 1], [4, 7, 2], [14, 6, 1], [14, 7, 2]]],
-      ['paving', [[8, 6, 0], [9, 6, 0], [10, 6, 0]]]],
-    props: [[5, 9, 'n'], [13, 9, 'n'], [2, 8, 'f'], [15, 8, 'f']],
-    landmarks: [keep('keep_crown', 9, 2), drum('drum_crown', 0, 4, .4), drum('drum_crown', 16, 4, .4)],
-    P: rect(3, 17, 4, 1).concat(rect(11, 17, 4, 1)),
-    E: line(5, 5, 8).concat(line(5, 10, 13)) });
+  // 2. City streets: a plain battle in a back quarter of the city (no objective of its own). Low pitched roofs with pale stone edges
+  // and ridges, narrow paved lanes, a small yard with a fountain, porches and crate stacks as the ways up, and timber lying about.
+  { const W = 15, H = 17, row = (y, x0, x1) => line(y, x0, x1);
+    // the L-shaped house: its ridge turns the corner with it
+    const ell = [...row(7, 1, 5), ...row(8, 1, 5), ...row(9, 1, 5), ...row(10, 2, 4), ...row(11, 2, 9), ...row(12, 2, 9), ...row(13, 2, 9)];
+    const ridge = new Set([...row(8, 2, 3), [3, 9], [3, 10], [3, 11], ...row(12, 4, 8)].map(t => t + ''));
+    const roofs = [
+      long('cityroof', 3, 1, 8, 2, 2.5),
+      long('cityroofd', 12, 1, 3, 2, 2.5), long('cityroofd', 12, 6, 3, 3, 3.5), long('cityroofr', 12, 9, 3, 2, 2.5),
+      ['cityroof', ell.map(t => [...t, ridge.has(t + '') ? 2.5 : 2])],
+      ['cityroofr', [...at(row(15, 4, 9), 2), ...at(row(16, 4, 9), 2.5)]],
+      ['terrace', at([...rect(0, 0, 1, 3), ...rect(0, 14, 2, 2)], 1), [-1, -1, -1]], // raised gardens
+      ['steps', at([[7, 4], [8, 4], [11, 9], [11, 10]], 1), [-1, -1, -1]], // stone porches
+      ['crates', at([[0, 9], [10, 12], [11, 1], [3, 15]], 1), [-1, -1, -1]],
+      ['fountain', [[8, 8, 0]], [-1, -1, -1]]];
+    const built = new Set(roofs.flatMap(r => r[1].map(([x, y]) => x + ',' + y)));
+    const street = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!built.has(x + ',' + y)) street.push([x, y]);
+    field('crown_keep', { name: 'Crown Keep: the city streets', theme: 'stone', size: [W, H],
+      ground: g => {},
+      buildings: [...roofs, ['street', at(street, 0), [-1, -1, -1]]],
+      props: [[1, 0, 'c'], [11, 0, 'c'], [2, 5, 'c'], [6, 10, 'c'], [10, 7, 'c'], [14, 12, 'c'], [2, 15, 't'], [11, 12, 't'], [0, 11, 't'], [14, 5, 't'], [0, 6, 't'], [14, 7, 'c'], [5, 10, 'c']],
+      landmarks: [[4, 1], [9, 3], [13, 1], [13, 6], [1, 7], [14, 10], [5, 13], [8, 16]].map(([x, y]) => ({ k: 'chimney', x, y, under: [] }))
+        .concat([[6, 5], [9, 5], [6, 9], [10, 10], [2, 4], [13, 12], [7, 14], [1, 12]].map(([x, y]) => ({ k: 'planter', x, y, under: [] })),
+          [[5, 6], [11, 7], [11, 12], [2, 14]].filter(([x, y]) => !(x === 11 && y === 12)).map(([x, y]) => ({ k: 'lamp', x, y, under: [] })),
+          [{ k: 'city_fountain', x: 8, y: 8, under: [] }, { k: 'pennants', x: 8, y: 6, under: [] }],
+          [[0, 1], [0, 15], [1, 14]].map(([x, y]) => ({ k: 'planter', x, y, under: [] }))),
+      P: [...row(14, 11, 14), ...row(15, 11, 14)],
+      E: [[1, 4], [2, 4], [1, 5], [3, 5], [11, 2], [11, 3], [11, 4], [10, 5]] });
+    const m = M['sg_crown_keep_2'];
+    m.mood = 'rgba(255,206,130,.08)';
+    m.glow = [[7, 8, 2, 5, '255,222,150', .3], [8, 5, 2, 3, '255,222,150', .18]];
+    // a warm inlaid circle of paving round the fountain
+    const hexd = (a, b, c, d) => { const q = (x, y) => x - (y - (y & 1)) / 2, dq = q(a, b) - q(c, d), dr = b - d; return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2; };
+    m.rug = street.filter(([x, y]) => hexd(x, y, 8, 8) <= 2); m.rugColor = ['rgba(176,92,60,.26)', 'rgba(240,222,170,.75)']; }
 
   // 3. The inner ward: the great hall across the back with the barracks, the chapel and the stables round the well yard. The roofs are the
   // high ground (crates beside them).

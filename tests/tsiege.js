@@ -14,7 +14,7 @@ for(const [node,ids] of Object.entries(S)){ok(node+': one map for each stage',id
   for(const side of ['P','E']){const sp=m.spawns[side];if(sp.length<8)bad.push(side+' spawns');for(const s of sp)if(blocked(s+''))bad.push(side+' blocked '+s);if(new Set(sp.map(([x,y])=>HT[y][x])).size!==1)bad.push(side+' not level')}
   if(!bad.length){const a=reach(m.spawns.P[0]),b=reach(m.spawns.E[0]);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=x+','+y;if(!blocked(k)&&(!a.has(k)||!b.has(k)))bad.push('cut off '+k)}}
   ok(id+' '+W+'x'+H,!bad.length,bad.slice(0,14).join(' | '))}}
-// the siege picks the stage's own map, and a fallen capital (three stages) skips the gate
+// the siege picks the stage's own map, and a fallen capital (three stages) skips the city streets
 ok('stage maps are picked in order',[0,1,2,3].map(i=>C.siegeMap('crown_keep',i,4)).join()===S.crown_keep.join());
 ok('three stages of a capital: walls, ward, hall',[0,1,2].map(i=>C.siegeMap('crown_keep',i,3)).join()===[0,2,3].map(i=>S.crown_keep[i]).join());
 ok('a place without maps of its own has none',C.siegeMap('dunmere_keep',0,3)===null);
