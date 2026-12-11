@@ -37,7 +37,7 @@ window.GAME_DATA = window.GAME_DATA || {};
 
   // ------------------------------------------------------------------ battle state (module level, like index.html)
   let CR, AB, JOBS, BLD, SH, TICK, DEC, NEG;
-  let W = 8, H = 8, HT = [], ROCKS = new Set(), SLOPE = new Set(), VOID = new Set(), PROPS = {};
+  let W = 8, H = 8, HT = [], ROCKS = new Set(), SLOPE = new Set(), VOID = new Set(), PROPS = {}, EW = new Set();
   let units = [], traps = [], active = null, spent = 0, bonus = 0, TURN = 0, over = false, winner = null, CUR = null, FLK = false, EXO = 0;
   let TEL = null, BAT = null, FAT = null;
   let walls = [], banners = [], oils = [], totems = [], holyGround = [], wells = [], rifts = [], corpses = [], rods = [], storms = [], wilds = [], FOLLOW = null, FORCED = false, DSEQ = 0, PT = 0, NP = 1;   // Phalanx Walls, Warlord banners, doctrine order; player turns for the round count
@@ -64,7 +64,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   const rockAt = (x, y) => ROCKS.has(x + ',' + y);
   // terrain (data/terrain.js): slopes, cliffs, leaps and pulls, read from the live map like index.html
   const gapAt = k => VOID.has(k) || PROPS[k] === 'w' || PROPS[k] === 'l';
-  const TER = window.GAME_TERRAIN.make({ ht: (x, y) => ht(x, y), inb: (x, y) => inb(x, y), isSlope: k => SLOPE.has(k), noBlend: k => VOID.has(k), gapAt });
+  const TER = window.GAME_TERRAIN.make({ ht: (x, y) => ht(x, y), inb: (x, y) => inb(x, y), isSlope: k => SLOPE.has(k), noBlend: k => VOID.has(k), gapAt, edgeWall: (ax, ay, bx, by) => EW.size > 0 && EW.has(ax + ',' + ay + '>' + bx + ',' + by) });
   const free = window.GAME_TERRAIN.free;
   // The ground never changes during a battle, so each tile's neighbours, cliffs and leaps are worked out once per battle (tile index = y * W + x).
   let GEO = null;
@@ -1351,6 +1351,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     HT = bf.heights.map(r => r.slice()); H = HT.length; W = HT[0].length;
     VOID = new Set((bf.voids || []).map(([x, y]) => x + ',' + y)); PROPS = bf.props || {};
     SLOPE = new Set(); for (const [x, y, h] of bf.slopes || []) { HT[y][x] = h; SLOPE.add(x + ',' + y); }
+    EW = new Set(); for (const [ax, ay, bx, by] of bf.edgeWalls || []) { EW.add(ax + ',' + ay + '>' + bx + ',' + by); EW.add(bx + ',' + by + '>' + ax + ',' + ay); }
     ROCKS = new Set((bf.rocks || []).map(r => Array.isArray(r) ? r.join(',') : r).concat([...VOID])); // holes block like rocks, as in the game
     GEO = null;
     // Maps list spawn tiles per side; a bigger squad fills in the nearest free hexes.
