@@ -13,7 +13,7 @@
 (function () {
   const M = window.GAME_DATA.maps;
   const SOLID = { well: 1, palisade: 1, fountain: 1 };
-  const FLAT = { steps: 1, crates: 1, bridge: 1, quay: 1, terrace: 1, wall: 1, scaffold: 1, bone: 1, paving: 1 }; // kinds that need no way up of their own
+  const FLAT = { steps: 1, crates: 1, bridge: 1, quay: 1, terrace: 1, wall: 1, scaffold: 1, bone: 1, paving: 1, glass: 1, barge: 1, rootshelf: 1 }; // kinds that need no way up of their own
   const PROP = 'tbcrgdnfexlvk';
   // a 7-tile hut around a centre: the centre row (3 tiles) is the ridge, the rows above and below are eaves
   function hut(kind, cx, cy, e, r, door) {
@@ -67,8 +67,9 @@
       const b = { kind, tiles: [] };
       for (const [x, y, h] of tiles) {
         const k = x + ',' + y; if (x < 0 || y < 0 || x >= W || y >= H) throw new Error(id + ': ' + kind + ' off the map at ' + k);
-        if ((kind === 'bridge' || kind === 'bone') && (props[k] === 'w' || props[k] === 'l')) { delete props[k]; used.delete(k); const ri = rocks.findIndex(r => r + '' === k); if (ri >= 0) rocks.splice(ri, 1); } // a bridge spans water
+        if ((kind === 'bridge' || kind === 'bone' || kind === 'barge') && (props[k] === 'w' || props[k] === 'l')) { delete props[k]; used.delete(k); const ri = rocks.findIndex(r => r + '' === k); if (ri >= 0) rocks.splice(ri, 1); } // a bridge spans water
         if (used.has(k)) throw new Error(id + ': ' + kind + ' overlaps at ' + k);
+        if (kind === 'bridge') { const vi2 = voids.findIndex(v => v + '' === k); if (vi2 >= 0) voids.splice(vi2, 1); } // or a drop
         used.add(k); heights[y][x] += h; b.tiles.push([x, y]);
         const si = slopes.findIndex(s => s[0] === x && s[1] === y); if (si >= 0) slopes.splice(si, 1);
         const pi = paths.findIndex(s => s[0] === x && s[1] === y); if (pi >= 0) paths.splice(pi, 1);
