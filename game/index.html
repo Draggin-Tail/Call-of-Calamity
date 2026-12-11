@@ -249,6 +249,7 @@ body{display:block}
 <script src="data/combatRules.js"></script>
 <script src="data/maps.js"></script>
 <script src="data/place_maps.js"></script>
+<script src="data/battle_places.js"></script>
 <script src="data/terrain.js"></script>
 <script src="data/arena_maps.js"></script>
 <script src="data/abilities.js"></script>
@@ -321,6 +322,8 @@ const KIT={
   bridge:{name:'Bridge',wall:'logs',top:'planks',tint:'rgba(96,58,26,.5)'},
   fountain:{name:'Fountain',wall:'ashlar',top:'water',solid:1,fountain:1},
   steps:{name:'Stone steps',wall:'ashlar',top:'stone'},
+  wall:{name:'Yard wall',wall:'ashlar',top:'stone',lip:1},
+  scaffold:{name:'Timber scaffold',wall:'logs',top:'planks',lip:1,tint:'rgba(96,58,26,.5)'},
   quay:{name:'Stone quay',wall:'ashlar',top:'stone',lip:1},
   terrace:{name:'Walled terrace',wall:'ashlar',top:'grass',lip:1},
   crates:{name:'Stacked crates',wall:'planks',top:'planks',crate:1,tint:'rgba(110,70,30,.42)'}};
@@ -2050,7 +2053,7 @@ function drawBoard(mm,tg,stl,A){
   const shellWall=(a,b,za,zb,x,y,i,facing)=>{ // a, b: the floor edge's screen ends; za, zb: their heights in px
     const U=LV*R,k=x+','+y,top=SHELL.top*U,at=(f,z)=>[a[0]+(b[0]-a[0])*f,(a[1]+za)+((b[1]+zb)-(a[1]+za))*f-z*U];
     const W4=[[a[0],a[1]+za-top],[b[0],b[1]+zb-top],b,a],al=-60+60*i+th,side=(Math.cos((al+135)*Math.PI/180)+1)/2;
-    texSide(W4,'ashlar',a[0],0,`rgba(12,8,10,${.28+.3*side})`,[a,b]);
+    texSide(W4,SHELL.tex||'ashlar',a[0],0,`rgba(12,8,10,${.28+.3*side})`,[a,b]);
     const sh=g.createLinearGradient(0,at(.5,SHELL.top)[1],0,at(.5,SHELL.top*.45)[1]);sh.addColorStop(0,'rgba(6,4,8,.8)');sh.addColorStop(1,'rgba(6,4,8,0)');poly(W4,sh);
     const base=Math.max(SHELL.base,ht(x,y)),lw=Math.max(1,R*.05);
     if(WIN.has(k)){const z0=base+.9,z1=Math.min(SHELL.top-1.4,z0+2.6),f0=.16,f1=.84,arch=()=>{g.beginPath();g.moveTo(...at(f0,z0));g.lineTo(...at(f0,z1));g.quadraticCurveTo(...at(f0,z1+.75),...at(.5,z1+1));g.quadraticCurveTo(...at(f1,z1+.75),...at(f1,z1));g.lineTo(...at(f1,z0));g.closePath()};
@@ -2062,7 +2065,7 @@ function drawBoard(mm,tg,stl,A){
       poly([at(.24,z1),at(.76,z1),at(.76,z0),at(.5,z0-.45),at(.24,z0)],'#8e1f28','#e0b04a',lw*1.4);poly([at(.5,z1-.5),at(.66,z1-1.05),at(.5,z1-1.6),at(.34,z1-1.05)],'#e0b04a','#5a3c10',1);
       g.strokeStyle='#4a3418';g.lineWidth=lw*2;ln2(at(.16,z1+.06),at(.84,z1+.06))}
     const cap=[at(0,SHELL.top),at(1,SHELL.top)];g.lineCap='butt';g.strokeStyle='#07060a';g.lineWidth=Math.max(3,R*.22);ln2(...cap);
-    g.strokeStyle='#8a806c';g.lineWidth=lw;ln2(at(0,SHELL.top-.16),at(1,SHELL.top-.16));
+    if(SHELL.rough)return;g.strokeStyle='#8a806c';g.lineWidth=lw;ln2(at(0,SHELL.top-.16),at(1,SHELL.top-.16));
   };
   const rugOn=(P,edge)=>{poly(P,'rgba(146,24,34,.9)');poly(P,null,'rgba(60,8,12,.55)',1);if(edge)edge()};
   const clipBand=(P,s,lo,hi)=>{const cut=(Q,keep,lim)=>{const out=[];for(let i=0;i<Q.length;i++){const p=Q[i],q=Q[(i+1)%Q.length],a=keep(s(p),lim),b=keep(s(q),lim);if(a)out.push(p);if(a!==b){const t=(lim-s(p))/(s(q)-s(p));out.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}}return out};return cut(cut(P,(v,l)=>v>=l-1e-9,lo),(v,l)=>v<=l+1e-9,hi)};

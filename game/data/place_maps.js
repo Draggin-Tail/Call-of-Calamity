@@ -13,7 +13,7 @@
 (function () {
   const M = window.GAME_DATA.maps;
   const SOLID = { well: 1, palisade: 1, fountain: 1 };
-  const FLAT = { steps: 1, crates: 1, bridge: 1, quay: 1, terrace: 1 }; // kinds that need no way up of their own
+  const FLAT = { steps: 1, crates: 1, bridge: 1, quay: 1, terrace: 1, wall: 1, scaffold: 1 }; // kinds that need no way up of their own
   const PROP = 'tbcrgdnfex';
   // a 7-tile hut around a centre: the centre row (3 tiles) is the ridge, the rows above and below are eaves
   function hut(kind, cx, cy, e, r, door) {
@@ -111,6 +111,9 @@
     M[id] = { name: def.name, theme: def.theme || 'plains', place: def.place, asym: true, heights, rocks, props, slopes, paths, paved, buildings, spawns: { P: def.P, E: def.E } };
     Object.assign(M[id], def.extra); // interiors: shell, rug, light, stairs
   }
+
+  // the builder, for the battle maps built as places (battle_places.js)
+  window.GAME_MAPKIT = { build, hut, long, block, rect, line: (kind, tiles, h) => [kind, tiles.map(([x, y]) => [x, y, h])] };
 
   // ======================= Hamlets (14 x 14): a few houses; the defenders hold the yard =======================
   build('pl_hamlet_a', { name: 'Well Green', place: 'hamlet',
