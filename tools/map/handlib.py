@@ -27,6 +27,7 @@ the levels, and counts of slopes, half blocks, ledges (over half a level, up to 
 only) and cliffs (2 or more).
 """
 import json, heapq
+from smooth import smooth
 
 PROPS = set('tdbwlpcfghrikvxneyjauo')
 LIQUID = set('wly')
@@ -53,6 +54,7 @@ def hch(c):
 
 def fmt_h(v, slope):
     f = v - int(v)
+    if slope and not f: return '~'
     if slope: return {.5: SLOPE_CH, .25: GENT_LO, .75: GENT_HI}[f][int(v)]
     if f: return HALF_CH[int(v)]
     return 'X' if v == 10 else str(int(v))
@@ -65,7 +67,7 @@ class Terrain:
         h = s.h[y][x]
         if (x, y) not in s.sl: return h
         N = nb(x, y); at = [t for t in [(x, y), N[(i + 5) % 6], N[i]] if s.inb(*t) and t not in s.void]
-        sl = [s.h[b][a] for a, b in at if (a, b) in s.sl]; fl = [s.h[b][a] for a, b in at if (a, b) not in s.sl]
+        sl = [s.h[b][a] for a, b in at if (a, b) in s.sl and abs(s.h[b][a] - h) <= 1.25]; fl = [s.h[b][a] for a, b in at if (a, b) not in s.sl]
         avg = sum(sl) / len(sl)
         f = sorted([v for v in fl if abs(v - avg) <= .5], key=lambda v: abs(v - avg))
         return max(h - .5, min(h + .5, f[0] if f else avg))
@@ -130,6 +132,7 @@ def M(mid, name, theme, rows, zone=None, sym=False, dungeon=False, pool=None, no
             elif c == 'Z': Z.append((x, y))
             else: assert c == '.', f'{mid}: bad mark {c!r} at {x},{y}'
     E = L + E
+    if not dungeon: smooth(mid, h, slopes, void, pr, W, H, set(P) | set(E) | set(Z), nb)
     err = []
     if not (10 <= W <= 14 and 10 <= H <= 14): err.append(f'size {W}x{H}')
     if len(P) < 8 or len(E) < 8: err.append(f'spawns P{len(P)} E{len(E)}')
