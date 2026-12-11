@@ -402,7 +402,22 @@
   FX.statusKeys = statusKeys;
   // status loops are drawn on the board canvas by its unit pass (index.html COMPOSE), so a board with statuses needs no overlay
   FX.statusOn = g => drawStatus(g, now());
-  FX.statusLive = () => stLive;
+  // Shadowmage rifts: a looping tear stands on each rift's hex (the board's own marker is only the fallback when there is no art)
+  let rLive = false;
+  const RIFT = { scale: 0.6 };
+  FX.riftArt = () => !!(ctx && ctx.rifts && sp() && sheetsOk() && FXS.info(FXS.pick('misc', 'rift')));
+  FX.riftsOn = g => {
+    rLive = false; if (!FX.riftArt()) return;
+    const rs = ctx.rifts(); if (!rs.length) return; rLive = true; const t = now();
+    for (const r of rs) {
+      const key = FXS.pick('misc', r.mine ? 'rift' : 'riftFoe') || FXS.pick('misc', 'rift'), e = FXS.info(key); if (!e) continue;
+      const [x0, y0, R] = pt(r.x, r.y, 0), s = fxScale(R) * RIFT.scale, a = r.linked ? 1 : .75;
+      g.save(); g.fillStyle = r.mine ? 'rgba(130,70,220,.35)' : 'rgba(235,85,150,.35)'; g.globalAlpha = a * (r.fading ? .6 : 1); g.beginPath(); g.ellipse(x0, y0 + R * .1, R * .62, R * .3, 0, 0, 7); g.fill(); g.restore(); // a stain on the ground, brighter when the pair is linked
+      const f = Math.floor((t + (r.x * 7 + r.y * 13) * 53) / e.ms) % e.n;
+      FXS.paint(g, { key, e, alpha: a * (r.fading ? .6 : 1), flip: false }, f, x0, y0 + R * .2 - (e.h - e.py) * s, s, 0);
+    }
+  };
+  FX.statusLive = () => stLive || rLive;
 
   // Dashes (k:'move'): a trail by element, or dust where the dasher leaves and a puff where it lands. steps: tiles walked.
   FX.dash = function (u, x0, y0, x1, y1, id, steps) {

@@ -262,6 +262,12 @@ const { chromium } = require('playwright');
   });
   ok('each Shadowmage spell has its own art, none of it the element\'s shared look (' + sm.keys.join(', ') + ')', sm.distinct && sm.notGeneric);
   ok('Void Lance flies from the caster and strikes each foe in its line (' + sm.live + ' effects live)', sm.keys[0] === 'derived/void_lance' && sm.fl > 0 && sm.live >= 3);
+  // rifts are art now: a looping tear on each rift hex (own and foe's), and the board keeps redrawing while one stands
+  const rf = await p.evaluate(() => { start(); over = true; units.length = 0; const u = mk('shadowmage', 'P', 1, 5), f = mk('shadowmage', 'E', 6, 3); units.push(u, f); active = u; busy = true;
+    rifts.length = 0; rifts.push({ x: 3, y: 5, team: 'P', owner: u, turns: 3 }, { x: 4, y: 3, team: 'E', owner: f, turns: 3 }); render();
+    const g = document.createElement('canvas').getContext('2d'); FX.riftsOn(g);
+    return { art: FX.riftArt(), live: FX.statusLive(), own: FXS.pick('misc', 'rift'), foe: FXS.pick('misc', 'riftFoe'), info: !!FXS.info(FXS.pick('misc', 'riftFoe')) }; });
+  ok('a rift is a looping tear (own and foe\'s colours) and keeps the board redrawing (' + rf.own + ', ' + rf.foe + ')', rf.art && rf.live && rf.own !== rf.foe && rf.info);
   ok('no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''), !errs.length);
   console.log(o.join('\n')); console.log(o.some(l => l.startsWith('FAIL')) ? o.filter(l => l.startsWith('FAIL')).length + ' FAILED' : 'ALL PASS');
   await b.close();

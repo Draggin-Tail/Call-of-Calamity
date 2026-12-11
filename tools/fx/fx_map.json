@@ -60,6 +60,7 @@
   "_doc_gaps": "Statuses and moves with no art of their own: pack sheets recoloured, cropped and rescaled in _derive (built as derived/<name>), plus one hand-made sheet (fear).",
   "_derive": {
     "void_lance": {"from": "projectiles/holy-lance-flight", "tint": [125, 60, 225], "scale": 1.6, "loop": true},
+    "rift_foe": {"from": "shadow/void-rift", "tint": [235, 85, 150], "loop": true},
     "rift_burst": {"from": "explosions/implosion", "tint": [125, 60, 225]},
     "void_crit": {"from": "impacts/crit-hit", "tint": [125, 60, 225]},
     "void_slash": {"from": "melee/dagger-slash", "tint": [125, 60, 225], "scale": 1.6},
@@ -90,6 +91,7 @@
     "fire": "fire/fire-dash", "lightning": "lightning/lightning-dash", "shadow": "shadow/shadow-step"
   },
   "misc": {
-    "trap": "arcane/rune-trap", "heal": "ui/heal-plus", "buff": "ui/buff-arrow", "debuff": "ui/debuff-arrow", "shout": "wind/air-burst"
+    "trap": "arcane/rune-trap", "heal": "ui/heal-plus", "buff": "ui/buff-arrow", "debuff": "ui/debuff-arrow", "shout": "wind/air-burst",
+    "rift": "shadow/void-rift", "riftFoe": "derived/rift_foe"
   }
 }
