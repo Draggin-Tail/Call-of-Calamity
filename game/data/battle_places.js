@@ -461,4 +461,67 @@
     P: row(8, 0, 3).concat(row(9, 0, 3)),
     E: row(0, 7, 9).concat(row(1, 7, 9), [[7, 2], [8, 2]]),
     extra: { pool: 'plains', stairs: [[6, 6, 0, 1], [7, 6, 0, 1]] } });
+  // ---------------- the farm: a barn on a rise behind a stair, the sunken track running clear between the fields, an orchard in rows
+  build('road_plains_b', { name: 'Farm Track', theme: 'wheat',
+    ground: [
+      '111111111111',
+      '122222211111',
+      '122222211111',
+      '122222211111',
+      '122222211111',
+      '111BB1111111',
+      '::::::::::::',
+      '::::::::::::',
+      '111111111111',
+      '111111111111',
+      '111111111111',
+      '111111111111'],
+    buildings: [
+      long('barn', 2, 2, 4, 2, 2.5),
+      line('wall', [[0, 5], [1, 5], [2, 5], [5, 5], [6, 5]], .5),
+      block('crates', 9, 9, 1, 1, 1)],
+    props: [[0, 0, 't'], [0, 2, 't'], [8, 3, 't'], [10, 3, 't'], [8, 5, 't'], [10, 5, 't'], [11, 4, 'c'], [5, 8, 't'], [7, 8, 't'], [5, 10, 't'], [7, 10, 't'], [10, 10, 'c'], [11, 11, 't']],
+    P: row(10, 0, 3).concat(row(11, 0, 3)),
+    E: row(0, 8, 11).concat(row(1, 8, 11)),
+    extra: { pool: 'plains', stairs: [[3, 5, 0, -1], [4, 5, 0, -1]] } });
+
+  const MAPS = window.GAME_DATA.maps;
+
+  // ---------------- the sunken causeway: a paved road that steps down to a drowned stretch and up again, broken arches at its kerbs,
+  // a narrow reed ford along each side as the long way round
+  const end = row(0, 3, 8).concat(row(1, 3, 8), row(2, 3, 8), row(9, 3, 8), row(10, 3, 8), row(11, 3, 8));
+  build('sunken_causeway', { name: 'Sunken Causeway', theme: 'marsh',
+    ground: [
+      '111111111111',
+      '111111111111',
+      'w0w111111w0w',
+      'w0wwBBBBww0w',
+      'w0ww####ww0w',
+      'w0ww####ww0w',
+      'w0ww####ww0w',
+      'w0ww####ww0w',
+      'w0wwBBBBww0w',
+      'w0w111111w0w',
+      '111111111111',
+      '111111111111'],
+    buildings: [line('paving', end, 1)],
+    props: [[0, 0, 'r'], [10, 0, 'r'], [3, 2, 'p'], [8, 2, 'p'], [3, 9, 'p'], [8, 9, 'p'], [0, 11, 'r'], [10, 11, 'r']],
+    P: row(10, 3, 6).concat(row(11, 3, 6)),
+    E: row(0, 3, 6).concat(row(1, 3, 6)),
+    extra: { stairs: row(3, 4, 7).map(([x, y]) => [x, y, 0, -1]).concat(row(8, 4, 7).map(([x, y]) => [x, y, 0, 1])) } });
+
+  // ---------------- peat cuttings: the cut trenches are trodden brown peat, the banks still turfed
+  dress('mirefen', {});
+  MAPS.mirefen.paths = []; MAPS.mirefen.heights.forEach((r, y) => r.forEach((h, x) => { if (h < 2 && !MAPS.mirefen.props[x + ',' + y]) MAPS.mirefen.paths.push([x, y]); }));
+
+  // ---------------- salt pans: plank walkways on the rims between the pans, and the salt-works shed under a proper roof
+  const shed = []; for (let y = 4; y <= 6; y++) for (let x = 9; x <= 11; x++) shed.push([x, y]);
+  { const m = MAPS.saltmere; for (const [x, y] of shed) { m.heights[y][x] = y === 5 ? 3 : 2.5; delete m.props[x + ',' + y]; m.rocks = m.rocks.filter(r => r + '' !== x + ',' + y); m.slopes = (m.slopes || []).filter(([a, b]) => a !== x || b !== y); }
+    m.heights[3][11] = 1.5; // a crate up to the eaves
+    m.buildings = [{ kind: 'barn', tiles: shed, door: [10, 6, 2] }, { kind: 'crates', tiles: [[11, 3]] }]; }
+  dress('saltmere', { scaffold: (h, x, y) => y !== 3 | x !== 11 && h === .5 && !shed.some(t => t + '' === x + ',' + y) });
+
+  // ---------------- the quarry isle: lime kilns on the plateau, a cut stone stair and a timber jetty at the only landing
+  for (const [k, p] of Object.entries(MAPS.quicklime_pits.props)) if (p === 'f') MAPS.quicklime_pits.props[k] = 'K';
+  dress('quicklime_pits', { scaffold: (h, x, y) => y >= 10 && x >= 7, steps: (h, x, y) => (y === 8 || y === 9) && x >= 7 && x <= 10 && h <= 2 });
 })();

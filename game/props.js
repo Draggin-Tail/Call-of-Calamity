@@ -77,6 +77,8 @@ const WET=new Set(['marsh','swamp','fen']),GRASSY=new Set(['plains','meadow','fo
 MAT.leaf=['grass','#3f7d45','rgba(20,90,40,.3)',1];MAT.leafdk=['grass_dark','#2a5a34','rgba(10,60,40,.28)',1];
 
 const ART={
+K(K,E,r){K.shadow(.85,.6,.05,.04);K.box(0,0,0,.42,.38,.38,0,'stone');K.box(0,0,.42,.72,.28,.28,0,'stone');K.box(0,0,.72,.96,.16,.16,0,'stone');K.box(0,0,.96,1.3,.07,.07,0,'iron');
+  K.box(0,.39,0,.24,.13,.02,0,'iron');K.glow([0,.44,.12],.3,'255,150,60',.75);K.glow([0,0,1.4],.28,'225,225,215',.35)},
 q(K,E,r){const R=.86,Z=.9,n=10,at=(a,y,k=1)=>[Math.cos(a)*R*k,y,Z+Math.sin(a)*R*k];K.shadow(.85,.3,.05,.04);K.box(0,.34,0,Z+.1,.1,.08,0,'planks');
   for(const y of [-.16,.16])for(let i=0;i<n;i++){const a=i*TAU/n;K.line(at(a,y),at(a+TAU/n,y),'#4a2e16',.11);K.line([0,y,Z],at(a,y),'#6b4520',.07)}
   for(let i=0;i<n;i++){const a=i*TAU/n;K.line(at(a,-.2,1.1),at(a,.2,1.1),'#8a5a2c',.14)}K.box(0,0,Z-.08,Z+.08,.09,.36,0,'iron')},
