@@ -418,6 +418,9 @@ const inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 const alive=()=>units.filter(u=>u.hp>0);
 const standing=()=>totems.length?alive().concat(totems):alive(); // everything that fills a hex and can be struck: units and totems
 const at=(x,y)=>standing().find(u=>u.x===x&&u.y===y);
+const riftAtHex=(x,y)=>rifts.length>0?rifts.find(r=>r.x===x&&r.y===y):undefined;
+const bodyAt=(x,y)=>corpses.length>0&&corpses.some(c=>c.x===x&&c.y===y);
+const noStop=(x,y)=>bodyAt(x,y)||!!riftAtHex(x,y); // bodies and rifts: walked over, never stood on // a fallen unit's body: it can be walked over but nobody may stand on it, so a revive or a raise always has its hex
 const atR=(x,y)=>alive().find(u=>u===active&&u.x===x&&u.y===y)||at(x,y);
 const say=(t,o)=>{logs.unshift(t);logs=logs.slice(0,3);LOG.push({ev:'msg',turn:TURN,seq:LOG.length,t,dup:!!(o&&o.dup),hid:!!(o&&o.hid)})};
 const EV=o=>{o.turn=TURN;o.seq=LOG.length;LOG.push(o);return o};
@@ -846,25 +849,29 @@ function reach(u,mv=moveRange(u),jb=0,av=null){ // av: tiles to path around (the
       if(!inb(nx,ny)||done.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,nx,ny,u.team)||(av&&av.has(k))||!(canStep(x,y,nx,ny,J)||(FF&&ht(nx,ny)<ht(x,y))))continue; // Featherfall: any drop
       const o=at(nx,ny);
       if(o&&(o.team!==u.team||o.totem||o.gate))continue; // enemies and totems block, allies can be passed through
-      if(o)occ.add(k);relax(k0,nx,ny,d+TER.stepCost(x,y,nx,ny)+LO.wildCost(wilds,nx,ny,u));
+      if(o||bodyAt(nx,ny))occ.add(k);relax(k0,nx,ny,d+TER.stepCost(x,y,nx,ny)+LO.wildCost(wilds,nx,ny,u));
     }
     // leaping a gap: every hex crossed counts, the landing must be within Jump of the take-off, and climbing up to it costs as a ledge does (+1)
     for(const l of TER.leaps(x,y,TER.leapLen(J))){
       const k=l.x+','+l.y;if(done.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,l.x,l.y,u.team)||(av&&av.has(k))||(Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>J&&!(FF&&ht(l.x,l.y)<ht(x,y))))continue;
       const o=at(l.x,l.y);if(o&&(o.team!==u.team||o.totem||o.gate))continue;
-      if(o)occ.add(k);relax(k0,l.x,l.y,d+l.n+TER.rise(ht(x,y),ht(l.x,l.y))+LO.wildCost(wilds,l.x,l.y,u));
+      if(o||bodyAt(l.x,l.y))occ.add(k);relax(k0,l.x,l.y,d+l.n+TER.rise(ht(x,y),ht(l.x,l.y))+LO.wildCost(wilds,l.x,l.y,u));
     }
   }
-  for(const k of done){if(k===s0||occ.has(k))continue;const path=[];for(let c=k;c!==null;c=prev.get(c))path.unshift(c.split(',').map(Number));out.set(k,path.slice(1))}
+  for(const k of done){if(k===s0||occ.has(k))continue;const path=[];for(let c=k;c!==null;c=prev.get(c))path.unshift(c.split(',').map(Number));const [kx,ky]=path[path.length-1];if(riftAtHex(kx,ky)&&!riftLand(u,kx,ky,path[path.length-2]))continue; // nobody stops on a rift: your own side steps through it, so it needs a way out
+    out.set(k,path.slice(1))}
   return out;
 }
 const stepMap=u=>{if(u.freeStep&&u.freeStep.leap)return leapMap(u);const o=new Map();if(u.freeStep&&!isBlocked(u,'move'))for(const [k,v] of reach(u,2)){const [x,y]=k.split(',').map(Number);if(v.length===1&&dist(u,{x,y})===1)o.set(k,v)}return o}; // Skirmish: the free 1-hex step
-const leapMap=u=>{const o=new Map();if(isBlocked(u,'dash'))return o;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!ROCKS.includes(x+','+y)&&!at(x,y)&&!LO.wallBlocks(walls,x,y,u.team)&&dist(u,{x,y})<=u.freeStep.leap)o.set(x+','+y,[[x,y]]);return o}; // Hit and Fade
+const leapMap=u=>{const o=new Map();if(isBlocked(u,'dash'))return o;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!ROCKS.includes(x+','+y)&&!at(x,y)&&!noStop(x,y)&&!LO.wallBlocks(walls,x,y,u.team)&&dist(u,{x,y})<=u.freeStep.leap)o.set(x+','+y,[[x,y]]);return o}; // Hit and Fade
 // Shadowmage: ending a move on a linked rift of your side brings you out of the other.
-function riftStep(u){const ex=rifts.length&&LO.riftExit(rifts,u,(x,y)=>!!at(x,y));if(!ex)return;u.x=ex.to.x;u.y=ex.to.y;say(`${u.n} steps through a rift`);if(ex.from.owner===u)LO.shadeGain(u,1);trapCheck(u);syncField()}
+const riftFreeSpot=(u,x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!LO.wallBlocks(walls,x,y,u.team)&&!at(x,y)&&!noStop(x,y);
+const riftLand=(u,x,y,entry)=>{const r=rifts.find(q=>q.x===x&&q.y===y&&q.team===u.baseTeam);return r?LO.riftLanding(rifts,r,entry,(a,b)=>riftFreeSpot(u,a,b),nbrs):null}; // where a unit stepping into the rift at x,y comes out, or null
+// Shadowmage: stepping into a rift of your side brings you out beside the other one, on the side opposite the one you came in from.
+function riftStep(u,entry){const to=rifts.length&&riftLand(u,u.x,u.y,entry);if(!to)return;const r=rifts.find(q=>q.x===u.x&&q.y===u.y&&q.team===u.baseTeam);u.x=to[0];u.y=to[1];say(`${u.n} steps through a rift`);if(r&&r.owner===u)LO.shadeGain(u,1);trapCheck(u);syncField()}
 function leapTo(u,x,y){if(u===active)u.hexMoved=(u.hexMoved||0)+dist(u,{x,y});u.x=x;u.y=y;u.movedAny=true;u.aim=0;trapCheck(u);syncField();checkEnd()}
 const slipMap=(u,a)=>{const o=new Map(),A=LO.resolve(u,AB[a]);
-  if(A.freeLeap){if(!isBlocked(u,'dash'))for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=dist(u,{x,y});if(d<1||d>A.mv||ROCKS.includes(x+','+y)||at(x,y)||LO.wallBlocks(walls,x,y,u.team))continue;if(Math.abs(GAME_TERRAIN.free(ht(x,y)-ht(u.x,u.y)))<=jumpOf(u,A.climbBonus||0)||(u.st.featherfall>0&&ht(x,y)<ht(u.x,u.y)))o.set(x+','+y,[[x,y]])}return o} // Skyward Leap: over anything
+  if(A.freeLeap){if(!isBlocked(u,'dash'))for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=dist(u,{x,y});if(d<1||d>A.mv||ROCKS.includes(x+','+y)||at(x,y)||noStop(x,y)||LO.wallBlocks(walls,x,y,u.team))continue;if(Math.abs(GAME_TERRAIN.free(ht(x,y)-ht(u.x,u.y)))<=jumpOf(u,A.climbBonus||0)||(u.st.featherfall>0&&ht(x,y)<ht(u.x,u.y)))o.set(x+','+y,[[x,y]])}return o} // Skyward Leap: over anything
   for(const [k,v] of reach(u,A.mv,A.climbBonus||0)){const [x,y]=k.split(',').map(Number);if(alive().some(f=>f!==u&&(A.beside||f.team!==u.team)&&dist(f,{x,y})===1))o.set(k,v)}return o};
 const mvMap=()=>mode==='move'?reach(active):mode==='step'?stepMap(active):(isMove(mode)?slipMap(active,mode):new Map());
 function inRange(from,A,x,y){
@@ -891,7 +898,7 @@ const freeHex=(u,x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!LO.wallBlocks(walls,
 const raiseSpots=(u,a)=>corpses.length&&AB[a]&&AB[a].corpseRaise?LO.raiseSpots(corpses,u,AB[a],dist,(x,y)=>freeHex(u,x,y)):[]; // Necromancer: corpse hexes a raise can use now
 // Where a summon can go: the corpses in reach when a raise has them (it rises there), otherwise the free hexes beside the summoner (a Bone Golem needs corpses).
 const summonTiles=(u,a)=>{if(a&&AB[a]&&AB[a].winch)return gateShut()&&onWinch(u)?[u.x+','+u.y]:[];if(a&&AB[a]&&AB[a].pickup)return packsNear(u).map(p=>p.x+','+p.y);if(a&&AB[a]&&AB[a].work)return workNear(u,AB[a].work).map(o=>o.x+','+o.y);if(a&&AB[a]&&AB[a].revive)return reviveSpots(u,a).map(q=>q.x+','+q.y);const c=a?raiseSpots(u,a):[];if(c.length)return c.map(q=>q.x+','+q.y);if(a&&AB[a].corpseRaise&&AB[a].corpseRaise.only)return[];
-  return nbrs(u.x,u.y).filter(([x,y])=>freeHex(u,x,y)&&canStep(u.x,u.y,x,y,CR.summons.maxHeightStep)).map(([x,y])=>x+','+y)};
+  return nbrs(u.x,u.y).filter(([x,y])=>freeHex(u,x,y)&&!noStop(x,y)&&canStep(u.x,u.y,x,y,CR.summons.maxHeightStep)).map(([x,y])=>x+','+y)};
 const corpseAims=(u,A)=>corpses.filter(c=>inRange(u,A,c.x,c.y)); // Corpse Burst
 // Healers' revives: the bodies of allies in reach whose hex is clear. Once a fight per caster (u.revived).
 const reviveSpots=(u,a)=>{const A=AB[a];if(!A||!A.revive||u.revived||!corpses.length)return[];const R=LO.resolve(u,A);return corpses.filter(c=>c.who&&c.who.team===u.team&&!c.who.owner&&inRange(u,R,c.x,c.y)&&freeHex(u,c.x,c.y))};
@@ -934,10 +941,11 @@ function payHp(u,A){ // hpCostPct: sacrifice floor(current HP x pct); hpCostMax:
 }
 // Forced movement (push / pull). A unit can be knocked down any drop (a cliff too) but only up within its climb.
 // Falls and collisions take a share of the victim's max HP; each further level of a fall costs a little more than the last (combatRules.forced).
+const trimBody=st=>{while(st.length&&noStop(st[st.length-1][0],st[st.length-1][1]))st.pop();return st}; // a forced move never ends on a body: it stops short of it
 function pushPath(t,from,hexes,dir){ // plans the move without doing it: [[x,y,drop]...] and whether a unit or rock stopped it. A push is a straight line away from the source; it never slides around an obstacle or crosses a gap. A pull finds its way toward the source and drags across gaps (TER.pullSteps).
   const px=(x,y)=>[x+(y&1?0.5:0),y*0.8660254];
   let x=t.x,y=t.y;const steps=[];let hit=false;
-  if(dir==='pull'){const st=TER.pullSteps(t,from,hexes,jumpOf(t),(a,b)=>ROCKS.includes(a+','+b)&&!gapAt(a+','+b)||LO.wallBlocks(walls,a,b,t.team)||!!at(a,b),dist);return{steps:st,hit,fall:st.reduce((n,s)=>n+(s[2]>jumpOf(t)?LO.fallDmg(t,Math.floor(s[2])):0),0)}}
+  if(dir==='pull'){const st=trimBody(TER.pullSteps(t,from,hexes,jumpOf(t),(a,b)=>ROCKS.includes(a+','+b)&&!gapAt(a+','+b)||LO.wallBlocks(walls,a,b,t.team)||!!at(a,b),dist));return{steps:st,hit,fall:st.reduce((n,s)=>n+(s[2]>jumpOf(t)?LO.fallDmg(t,Math.floor(s[2])):0),0)}}
   for(let i=0;i<hexes;i++){
     const a0=px(x,y),f0=px(from.x,from.y);let vx=a0[0]-f0[0],vy=a0[1]-f0[1];if(dir==='pull'){vx=-vx;vy=-vy}
     const vl=Math.hypot(vx,vy);if(vl<1e-9)break;
@@ -951,6 +959,7 @@ function pushPath(t,from,hexes,dir){ // plans the move without doing it: [[x,y,d
     if(ROCKS.includes(a+','+b)||LO.wallBlocks(walls,a,b,t.team)||at(a,b)){if(dir==='push')hit=true;break}
     steps.push([a,b,Math.max(0,-TER.cliff(x,y,a,b))]);x=a;y=b;
   }
+  trimBody(steps);
   return{steps,hit,fall:steps.reduce((n,s)=>n+(s[2]>jumpOf(t)?LO.fallDmg(t,Math.floor(s[2])):0),0)};
 }
 function forcedMove(t,from,hexes,dir,opts){ // push / pull effects; Rooted units cannot be moved
@@ -1018,7 +1027,7 @@ const TA={
   teleport(t,mode,anchor,hexes){
     if(!anchor||isBlocked(t,'dash'))return;
     const all=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)all.push({x,y});
-    const h=TR.pickTeleportHex(mode,t,anchor,hexes===undefined?undefined:hexes+(mode==='towardTarget'&&LO.vanguardOn(t)?CR.statuses.stance_vanguard.gapReach:0),{dist,all:()=>all,free:(x,y)=>!ROCKS.includes(x+','+y)&&!at(x,y)});
+    const h=TR.pickTeleportHex(mode,t,anchor,hexes===undefined?undefined:hexes+(mode==='towardTarget'&&LO.vanguardOn(t)?CR.statuses.stance_vanguard.gapReach:0),{dist,all:()=>all,free:(x,y)=>!ROCKS.includes(x+','+y)&&!at(x,y)&&!noStop(x,y)});
     if(h){const x0=t.x,y0=t.y;if(t===active)t.hexMoved=(t.hexMoved||0)+dist(t,h);t.x=h.x;t.y=h.y;if(CUR&&CUR.u===t)t.aim=0;if(window.FX)FX.blink(x0,y0,h.x,h.y);say(`${t.n} blinks`);trapCheck(t)}
   },
   summon(o,id,opt){
@@ -1180,7 +1189,7 @@ function aoeFootprint(u,A,ctr){
   return{tiles,hit,ally};
 }
 const shareAt=(fp,A,f,ctr)=>fp&&fp.shares?fp.shares.get(f.x+','+f.y)||0:LO.areaShare(A,f,ctr);
-const riftTileOk=(u,A,x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!LO.wallBlocks(walls,x,y,u.team)&&LO.riftFree(rifts,x,y)&&inRange(u,A,x,y);
+const riftTileOk=(u,A,x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!LO.wallBlocks(walls,x,y,u.team)&&!at(x,y)&&!bodyAt(x,y)&&LO.riftFree(rifts,x,y)&&inRange(u,A,x,y);
 const areaUnits=(u,A,aim)=>{const fp=aoeFootprint(u,A,aim);return (fp.ally?alive():standing()).filter(f=>fp.hit.has(f.x+','+f.y))}; // units a ground-aimed area skill affects
 // Entry point for every skill: spends the points now, then resolves immediately or starts a cast (ct = cast time %).
 function act(u,a,t,aim){
@@ -1264,7 +1273,7 @@ function resolveAct(u,a,t,tile,over0){
   if(A.k==='terrain'){if(tile){const tl=[...aoeFootprint(u,A,tile).tiles].map(k=>k.split(',').map(Number)).filter(([x,y])=>inb(x,y)&&!ROCKS.includes(x+','+y));LO.wildLay(wilds,u,tl,A);say(`${u.n} raises ${A.n}`);if(A.wild.kind==='briar')for(const f of alive())if(tl.some(([x,y])=>f.x===x&&f.y===y)){LO.wildEnter(WILD,f,true);CUR={u,a,tile}}checkEnd()}return}
   if(A.k==='trap'){placeTrap(u,a,tile);return}
   if(A.k==='totem'){plantTotem(u,A,a,tile);return}
-  if(A.k==='rift'){if(!tile||!LO.riftFree(rifts,tile.x,tile.y)){say(`${u.n}'s ${A.n} fizzles`);return}LO.riftLay(rifts,u,tile.x,tile.y);say(`${u.n} opens a rift`+(LO.riftsOf(rifts,u).length>1?'; the pair is linked':''));return}
+  if(A.k==='rift'){if(!tile||!LO.riftFree(rifts,tile.x,tile.y)||at(tile.x,tile.y)||bodyAt(tile.x,tile.y)){say(`${u.n}'s ${A.n} fizzles`);return}LO.riftLay(rifts,u,tile.x,tile.y);say(`${u.n} opens a rift`+(LO.riftsOf(rifts,u).length>1?'; the pair is linked':''));return}
   if(A.k==='self'){
     if(u===active)LO.flowStep(u,A);
     if(A.shadeGain)LO.shadeGain(u,A.shadeGain);
@@ -1381,7 +1390,7 @@ function resolveAct(u,a,t,tile,over0){
     if(A.voltPerHit&&landedHit)LO.voltGain(u,A.voltPerHit);
     if(A.selfHealIfNegative&&hadNeg&&u.hp>0){u.hp=Math.min(u.max,u.hp+A.selfHealIfNegative)}
     if(A.petStrike&&h.hp>0){const pt=petOf(u);if(pt){
-      if(A.petStrike.teleport&&dist(pt,h)>1){const spot=nbrs(h.x,h.y).filter(([x,y])=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!at(x,y)&&canStep(h.x,h.y,x,y,jumpOf(pt))).sort((a,b)=>dist({x:a[0],y:a[1]},pt)-dist({x:b[0],y:b[1]},pt))[0];if(spot){pt.x=spot[0];pt.y=spot[1]}}
+      if(A.petStrike.teleport&&dist(pt,h)>1){const spot=nbrs(h.x,h.y).filter(([x,y])=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!at(x,y)&&!noStop(x,y)&&canStep(h.x,h.y,x,y,jumpOf(pt))).sort((a,b)=>dist({x:a[0],y:a[1]},pt)-dist({x:b[0],y:b[1]},pt))[0];if(spot){pt.x=spot[0];pt.y=spot[1]}}
       if(dist(pt,h)===1){say(`${pt.n} strikes ${h.n}`);const bit=strike(pt,h,A.petStrike.p,{},'spirit_bite');tot+=bit;if(bit>0)biteHeal(u)}}}
     if(A.swapMeter){TA.gainMeter(u,Math.max(0,h.meter));h.meter=-spent*CR.turn.meterPenaltyPerPointSpent;say(`${u.n} takes ${h.n}'s turn meter`)}
     if(A.markQuarry&&h.hp>0){if(u.quarry&&u.quarry!==h)u.quarry.st.quarry=0;u.quarry=h;h.st.quarry=A.markQuarry} // Tracker: one Quarry at a time
@@ -1391,7 +1400,7 @@ function resolveAct(u,a,t,tile,over0){
   }
   if(A.wild&&u.hp>0)LO.wildLay(wilds,u,[...aoeFootprint(u,A,tile||ctr).tiles].map(k=>k.split(',').map(Number)).filter(([x,y])=>inb(x,y)&&!ROCKS.includes(x+','+y)),A);
   if(A.breaksWalls||A.siegeRaze&&LO.emplaced(u)){const set=A.siegeRaze?aoeFootprint(u,A,tile||ctr).tiles:new Set(SH.footprint(A,u,aimed,inb).map(([x,y])=>x+','+y));const n=LO.raze(A.siegeRaze?[walls,wilds,holyGround,wells,rifts,oils,traps]:[walls],u,set);if(n)say(`${u.n} blows the ground clear`)}
-  if(A.ontoWild&&t&&t.hp>0&&!isBlocked(t,'forcedMove')){const spot=LO.ontoWild(wilds,u,t,nbrs,(x,y)=>freeHex(t,x,y));if(spot){t.x=spot[0];t.y=spot[1];say(`${t.n} is dragged into the briars`);FORCED=true;try{trapCheck(t)}finally{FORCED=false}}}
+  if(A.ontoWild&&t&&t.hp>0&&!isBlocked(t,'forcedMove')){const spot=LO.ontoWild(wilds,u,t,nbrs,(x,y)=>freeHex(t,x,y)&&!noStop(x,y));if(spot){t.x=spot[0];t.y=spot[1];say(`${t.n} is dragged into the briars`);FORCED=true;try{trapCheck(t)}finally{FORCED=false}}}
   if(A.shotBlink&&!A.ct||A.flickerBlink)shotBlink(u,A);
   if(A.well&&u.hp>0){ // Gravity Well: the well opens and drags what it caught toward its centre (Twin: twice)
     const c={x:aimed.x,y:aimed.y,into:true},passes=u.metaNow&&u.metaNow.twin?2:1;LO.wellLay(wells,u,c,metaA(u,A).radius);
@@ -1458,7 +1467,7 @@ function plantTotem(u,A,a,tile){ // a solid object: it fills its hex, takes blow
   Object.assign(t,{n:A.n,g:'♦',totem:A.totem,owner:u,turns:CR.totems.turns,pulse:A.pulse||0,hp,max:hp,armor:0,bldArmor:0,res:0,bldRes:0,elemRes:{},immune:[],absorb:[],rangedReduce:0,trig:{},ab:[],mana:0,manaMax:0,shield:false,canGuard:false,pushImmune:true,meter:0});
   totems.push(t);LO.totemTrim(totems,u);say(`${u.n} plants a ${A.n}`);EV({ev:'totem',actor:u.n,tt:tm(u),ab:a,x:tile.x,y:tile.y});
 }
-const totemTileOk=(u,A,x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!at(x,y)&&!LO.wallBlocks(walls,x,y,u.team)&&inRange(u,A,x,y);
+const totemTileOk=(u,A,x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!at(x,y)&&!noStop(x,y)&&!LO.wallBlocks(walls,x,y,u.team)&&inRange(u,A,x,y);
 function fieldTurn(u){ // start of a turn: what the ground and the totems around give or take
   CUR=null;
   LO.wildTurnStart(WILD,u);CUR=null;if(u.hp<=0)return;
@@ -1493,7 +1502,7 @@ function dashCells(u,A,aim){ // the tiles of a charge line that can be walked, i
   return path;
 }
 function trampleMove(u,A,aim){ // Overrun, Bolt Rush: charge down the struck line to the furthest open tile
-  const path=dashCells(u,A,aim);let dest=null;path.forEach((c,i)=>{if(!at(c.x,c.y))dest=i+1});
+  const path=dashCells(u,A,aim);let dest=null;path.forEach((c,i)=>{if(!at(c.x,c.y)&&!noStop(c.x,c.y))dest=i+1});
   if(!dest||isBlocked(u,'dash'))return;
   for(const c of path.slice(0,dest)){if(zoneCheck(u))return;u.x=c.x;u.y=c.y}
   u.movedAny=true;u.aim=0;trapCheck(u);
@@ -1506,7 +1515,7 @@ function resolveRevive(u,a,x,y){ // a healer brings a fallen ally back from its 
   if(R.maxLoss)v.max=Math.max(1,Math.round(v.max*(1-R.maxLoss)));
   v.hp=Math.max(1,Math.min(v.max,Math.round(v.max*R.hp)));v.dead=false;v.x=x;v.y=y;v.cast=null;v.meter=0;v.charge=0;
   for(const k of Object.keys(v.st))v.st[k]=CR.statuses[k]&&CR.statuses[k].tick?null:0; // every harm and boon gone; cooldowns stay as they were
-  if(window.FX)FX.summon(x,y);
+  if(window.SPR&&SPR.revive)SPR.revive(v);if(window.FX)FX.summon(x,y);
   say(`${u.n} calls ${v.n} back (${A.n})`);EV({ev:'revive',src:u.n,st:tm(u),tgt:v.n,tt:tm(v),ab:a,hp1:v.hp});
   if(A.fx)applyFx(v,A.fx);
 }
@@ -1847,8 +1856,8 @@ async function moveTo(u,x,y,mcost=moveCost(u),mvr=moveRange(u),std=true,jb=0,aid
   const path=aid&&AB[aid]&&AB[aid].freeLeap?[[x,y]]:reach(u,mvr,jb).get(x+','+y);if(!std&&aid&&window.FX&&FX.dash)FX.dash(u,u.x,u.y,x,y,aid,path.length);
   spent+=mcost;u.movedAny=true;u.aim=0;if(std)u.hasMovedThisTurn=true;say(`${u.n} moves`,{dup:1});EV({ev:'move',actor:u.n,tt:tm(u),fx:u.x,fy:u.y,x:x,y:y,steps:path.length,cost:mcost,dash:!std,hid:hidE(u)});mode=null;menu=null;
   const was=busy;busy=true;
-  let first=true;for(const [px,py] of path){if(zoneCheck(u))break;u.x=px;u.y=py;if(u===active)u.hexMoved=(u.hexMoved||0)+1;if(first||!(COMPOSE&&COMPOSE()))render();first=false;await sleep(CR.ai.moveStepMs);if(trapCheck(u)||moveTriggers(u)||over)break} // interrupts stop the mover
-  if(u.hp>0&&!over)riftStep(u);
+  let first=true,ent=null;for(const [px,py] of path){if(zoneCheck(u))break;ent=[u.x,u.y];u.x=px;u.y=py;if(u===active)u.hexMoved=(u.hexMoved||0)+1;if(first||!(COMPOSE&&COMPOSE()))render();first=false;await sleep(CR.ai.moveStepMs);if(trapCheck(u)||moveTriggers(u)||over)break} // interrupts stop the mover
+  if(u.hp>0&&!over)riftStep(u,ent);
   if(u.hp>0&&!over)fire('onMove',u,{byOwner:true});
   syncField();busy=was;checkEnd();render(); // reaching an objective tile ends the fight
 }
@@ -2367,7 +2376,7 @@ function drawBoard(mm,tg,stl,A){
     const rf=rifts.length&&rifts.find(q=>q.x===x&&q.y===y);
     if(rf){const linked=!!LO.riftTwin(rifts,rf);poly(C,'rgba(90,40,150,.4)',rf.team===VIEWER?'#b48cff':'#ff8ad0',linked?3:1.5);g.strokeStyle=rf.team===VIEWER?'#d6c2ff':'#ffb8e4';g.lineWidth=Math.max(2,R*.09);g.beginPath();g.ellipse(cx,cy,R*.22,R*.4,0,0,7);g.stroke();if(linked){g.beginPath();g.ellipse(cx,cy,R*.09,R*.2,0,0,7);g.stroke()}} // Shadowmage's rifts
     if(PACKS.length&&PACKS.some(q=>q.x===x&&q.y===y)){g.save();g.fillStyle='#b88a3d';g.strokeStyle='#141018';g.lineWidth=2;const s=R*.3;g.fillRect(cx-s,cy-s*.8,s*2,s*1.6);g.strokeRect(cx-s,cy-s*.8,s*2,s*1.6);g.restore()}
-    if(corpses.length&&LO.corpseAt(corpses,x,y)){g.save();g.lineCap='round';g.lineWidth=Math.max(2,R*.11);g.strokeStyle='#d9d2bd';for(const [x0,y0,x1,y1] of [[-.34,.2,.2,-.04],[-.28,-.06,.26,.22],[-.1,.26,.36,.06]]){g.beginPath();g.moveTo(cx+R*x0,cy+R*y0);g.lineTo(cx+R*x1,cy+R*y1);g.stroke()}g.fillStyle='#efe8d4';g.beginPath();g.arc(cx-R*.02,cy-R*.08,R*.15,0,7);g.fill();g.fillStyle='#2a2420';for(const dx of [-.075,.035]){g.beginPath();g.arc(cx+R*dx,cy-R*.09,R*.038,0,7);g.fill()}g.restore()} // a bone pile
+
     const ol=oils.find(q=>q.x===x&&q.y===y);
     if(ol){poly(C,'rgba(40,24,8,.5)','rgba(190,140,60,.8)',1.5);g.fillStyle='#d8a85a';g.font=`700 ${Math.round(R*.42)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('●',cx+R*.5,cy-R*.2)}
     const trp=traps.find(q=>q.x===x&&q.y===y&&q.team===VIEWER);
@@ -2396,11 +2405,11 @@ function drawBoard(mm,tg,stl,A){
   COMPOSE=()=>{
     if(cv.width+'x'+cv.height!==key)return false;
     g=cg;cg.setTransform(1,0,0,1,0,0);cg.globalCompositeOperation='copy';cg.drawImage(TCV,0,0);cg.globalCompositeOperation='source-over';cg.setTransform(dpr,0,0,dpr,0,0);
-    const on=new Map();for(const u of (window.SPR?units.filter(u=>u.hp>0?seenU(u):SPR.dying(u)):alive().filter(u=>seenU(u))).concat(totems)){const q=u.x+','+u.y;if(!on.has(q))on.set(q,[]);on.get(q).push(u)}
+    const lying=new Set(corpses.map(c=>c.who)),on=new Map();for(const u of (window.SPR?units.filter(u=>u.hp>0?seenU(u):(SPR.dying(u)||lying.has(u)&&seenU(u)&&SPR.ready(u))):alive().filter(u=>seenU(u))).concat(totems)){const q=u.x+','+u.y;if(!on.has(q))on.set(q,[]);on.get(q).push(u)}
     for(const e of TL)e.hit.polys.length=e.base;
     for(let i=0;i<TL.length;i++){
       const e=TL[i],{x,y}=e.t,here0=on.get(x+','+y);if(!here0)continue;
-      const here=here0.sort((a,b)=>(a===active)-(b===active)),{cx,cy,hit}=e;let box=null;
+      const here=here0.sort((a,b)=>((a.hp<=0)-(b.hp<=0))*-1||(a===active)-(b===active)),{cx,cy,hit}=e;let box=null;
       if(e.gl){g.save();g.beginPath();g.rect(cx-R*.5,cy-R*.5,R,R*.95);g.clip();drawTile(e.t,false,true);g.restore()} // the terrain has the tile's glyphs; a unit standing there hides them
     for(const u of here){
       const r=R*.5,team=u.team==='P',spr=!u.totem&&window.SPR&&SPR.ready(u),liv=u.hp>0;
@@ -2438,7 +2447,7 @@ function drawBoard(mm,tg,stl,A){
         const bd=badge(u);if(bd){g.font='10px system-ui';g.fillStyle='#e9e4d3';g.textAlign='left';g.fillText(bd,cx+r*.6,topY+r*.1)}
       }
       g.globalAlpha=1;
-      hit.polys.push([[cx-r,bY-2],[cx+r,bY-2],[cx+r,cy],[cx-r,cy]]);
+      if(liv||!spr||SPR.dying(u))hit.polys.push([[cx-r,bY-2],[cx+r,bY-2],[cx+r,cy],[cx-r,cy]]); // a body lying on its hex is not a tap target
       const wd=art?R*2.4:R,bx0=[cx-wd,Math.min(bY,topY)-R*.6,cx+wd,cy+R*.5];box=box?[Math.min(box[0],bx0[0]),Math.min(box[1],bx0[1]),Math.max(box[2],bx0[2]),Math.max(box[3],bx0[3])]:bx0;
     }
       if(box){let clip=false;const wide=here.some(u=>u.art||u.mount);for(let j=i+1;j<TL.length;j++){const f=TL[j].bb;if(wide&&TL[j].t.depth<e.t.depth+.5)continue; // a wide actor is not cut by its own rowif(f[0]>box[2]||f[2]<box[0]||f[1]>box[3]||f[3]<box[1])continue;
@@ -2758,7 +2767,7 @@ async function aiStep(u){
           if(A.wild&&v>0)v+=foes.filter(f=>fp.tiles.has(f.x+','+f.y)).length*1.5;
           if(A.well&&v>0){const mine=wells.find(w=>w.owner===u),n=[...fp.hit].length;v+=n*2.5+(n>1?3:0);if(mine&&foes.some(f=>dist(f,mine)<=mine.radius))v*=0.5} // the well lingers and sets up other spells
           if(A.corpse&&v>0&&u.ab.some(x=>AB[x]&&AB[x].corpseRaise)&&LO.minionRoom(units,u)>0&&corpses.length<2)v-=4; // keep the last body for a raise
-          if(A.dashLine&&v>0){const c=dashCells(u,A,aim);let end=null;for(const p of c)if(!at(p.x,p.y))end=p;if(!end)v=0;else{const n=near(end,1);if(u.hp<u.max*0.5)v-=n*3}}
+          if(A.dashLine&&v>0){const c=dashCells(u,A,aim);let end=null;for(const p of c)if(!at(p.x,p.y)&&!noStop(p.x,p.y))end=p;if(!end)v=0;else{const n=near(end,1);if(u.hp<u.max*0.5)v-=n*3}}
           if(v>0)C.push([v,()=>act(u,a,null,aim),a])}}
       else for(const t of pick(a,targets(u,a))){const d=A.k==='dmg'?est(a,t):0,v=t.totem?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3-(A.aimDiscount&&u.aim>0?1:0);if(v>0)C.push([v,()=>act(u,a,t),a])}
       continue}
@@ -2796,7 +2805,7 @@ async function aiStep(u){
       if(fx.deathSave&&!(u.st.deathSave>0))v+=near(u,3)&&u.hp>u.max*0.3?9:0;
       if(A.aiBonus)v+=A.aiBonus;
       for(const g of A.triggers||[])for(const e of g.effects||[]){
-        if(e.type==='teleport'&&e.anchor==='nearestEnemy'){const f0=foes.filter(f=>!hidden(f,u)).sort((p,q)=>dist(p,u)-dist(q,u))[0];if(f0&&dist(f0,u)<=1&&u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r>2)){const all=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)all.push({x,y});const hx=TR.pickTeleportHex(e.mode,u,f0,e.hexes,{dist,all:()=>all,free:(x,y)=>!ROCKS.includes(x+','+y)&&!at(x,y)});if(hx&&dist(hx,f0)>dist(u,f0)+1)v+=6+(u.hp<u.max*0.5?5:0)}}
+        if(e.type==='teleport'&&e.anchor==='nearestEnemy'){const f0=foes.filter(f=>!hidden(f,u)).sort((p,q)=>dist(p,u)-dist(q,u))[0];if(f0&&dist(f0,u)<=1&&u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r>2)){const all=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)all.push({x,y});const hx=TR.pickTeleportHex(e.mode,u,f0,e.hexes,{dist,all:()=>all,free:(x,y)=>!ROCKS.includes(x+','+y)&&!at(x,y)&&!noStop(x,y)});if(hx&&dist(hx,f0)>dist(u,f0)+1)v+=6+(u.hp<u.max*0.5?5:0)}}
         if(e.type==='reduceCooldown'&&e.target==='self')v+=Object.values(u.cd).filter(n=>n>0).length*3;
         if(e.type==='heal'&&e.target==='self')v+=Math.min(e.amount,u.max-u.hp)/lvl*0.8;
         if(e.type==='gainMana'&&e.target==='self'&&u.manaMax&&u.mana<u.manaMax*0.6)v+=Math.min(e.amount,u.manaMax-u.mana)*0.6;

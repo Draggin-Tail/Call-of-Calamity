@@ -774,6 +774,16 @@
   L.nearRift = (rifts, u, t, range, dist) => riftsOf(rifts, u).some(r => dist(r, t) <= range);
   // A unit that ended its move on a linked rift of its own side: where it comes out, or null (the other end is taken).
   L.riftExit = (rifts, u, occupied) => { for (const r of rifts) { if (r.team !== u.baseTeam || r.x !== u.x || r.y !== u.y) continue; const o = L.riftTwin(rifts, r); if (o && !occupied(o.x, o.y)) return { from: r, to: o }; } return null; };
+  // A unit stepping into a linked rift of its own side comes out beside the other end, on the side opposite the one it came in from (the way it was heading); if that hex is taken, the nearest free side to it. Null: no link or no room.
+  L.riftLanding = (rifts, r, entry, free, nbrs) => {
+    const o = L.riftTwin(rifts, r); if (!o) return null;
+    const px = (x, y) => [x + (y & 1 ? 0.5 : 0), y * 0.8660254];
+    const a = px(r.x, r.y), b = px(o.x, o.y), e = entry ? px(entry[0], entry[1]) : null;
+    const vx = e ? a[0] - e[0] : 0, vy = e ? a[1] - e[1] : 0, vl = Math.hypot(vx, vy);
+    const opts = nbrs(o.x, o.y).filter(([x, y]) => free(x, y)); if (!opts.length) return null;
+    if (vl < 1e-9) return opts[0];
+    return opts.map(n => { const c = px(n[0], n[1]), dx = c[0] - b[0], dy = c[1] - b[1]; return [(dx * vx + dy * vy) / (Math.hypot(dx, dy) * vl), n]; }).sort((p, q) => q[0] - p[0])[0][1];
+  };
   // Umbral Snare: a foe near one linked end drags in the foes near the other.
   L.riftEcho = (rifts, u, t, range, dist) => { const m = riftsOf(rifts, u); if (m.length < 2) return null; return dist(t, m[0]) <= range ? m[1] : dist(t, m[1]) <= range ? m[0] : null; };
   // The tiles of a skill that works through rifts, as a Map 'x,y' -> share of its power; null for any other skill.

@@ -37,6 +37,40 @@ ok('the Cleric sees the body and can call it',r.before.why===''&&r.before.tiles.
 ok('Rise Again returns the ally at 35% health, free of harm, with no head start',r.hp===35&&!r.dead&&r.up&&!r.stun&&!r.slow&&!r.shield&&r.meter===0&&r.left===0,r);
 ok('only once a fight per caster',r.used===true&&/already/i.test(r.again),r.again);
 
+// The sprite stands up again after a revive (the death pose used to stay on)
+r=await run(async()=>{setup(['cleric','warrior'],['warrior','warrior']);const [cl,al,f]=units;P(cl,3,3);P(al,4,3);P(f,7,3);kill(al,f);
+  await new Promise(r=>setTimeout(r,400));const downBefore=SPR.down(al);await rev(cl,'rise_again',4,3);await new Promise(r=>setTimeout(r,200));
+  return{downBefore,downAfter:SPR.down(al),dying:SPR.dying(al)}});
+ok('a revived unit drops its death pose and stands up',r.downBefore===true&&r.downAfter===false&&r.dying===false,r);
+
+// A body can be walked over but never stood on
+r=await run(()=>{setup(['warrior','warrior'],['warrior','warrior']);const [a,al,f]=units;P(a,3,3);P(al,5,3);P(f,8,8);kill(al,f);
+  const m=reach(a,4),stop=m.has('5,3'),beyond=[...m.keys()].some(k=>{const [x,y]=k.split(',').map(Number);return dist({x,y},{x:5,y:3})===1&&dist({x,y},a)>2}),
+   other=m.has('4,3');
+  const pp=pushPath(f,{x:8,y:3},0,'push');P(f,6,3);const push=pushPath(f,{x:7,y:3},3,'push');const end=push.steps.length?push.steps[push.steps.length-1]:null;
+  return{stop,beyond,other,endOnBody:!!end&&bodyAt(end[0],end[1]),free:freeHex(a,5,3),bodyAt:bodyAt(5,3)}});
+ok('a unit may pass over a body but cannot stop on it',r.stop===false&&r.other===true&&r.beyond===true&&r.bodyAt===true,r);
+ok('a push never ends on a body',r.endOnBody===false,r);
+r=await run(()=>{setup(['cleric','warrior'],['warrior','warrior']);const [cl,al,f]=units;P(cl,3,3);P(al,4,3);P(f,7,3);kill(al,f);turn(cl);
+  const tiles=summonTiles(cl,'rise_again').includes('4,3'),next=nbrs(cl.x,cl.y).filter(([x,y])=>freeHex(cl,x,y)&&!bodyAt(x,y)).length;
+  const m=reach(f,6);return{tiles,bodyBlocked:!m.has('4,3'),next}});
+ok('the body hex stays free for a revive, and nobody can walk onto it',r.tiles===true&&r.bodyBlocked===true,r);
+
+// Rifts and totems: not on an occupied hex, nobody stops on a rift, your side comes out opposite the side it entered
+r=await run(async()=>{setup(['shadowmage','warrior'],['warrior','warrior']);const [u,al,f,g]=units;P(u,2,3);P(al,4,3);P(f,9,9);P(g,8,8);turn(u);u.ab=u.ab.includes('open_rift')?u.ab:u.ab.concat('open_rift');
+  const A=LO.resolve(u,AB.open_rift),onUnit=riftTileOk(u,A,al.x,al.y),onSelf=riftTileOk(u,A,u.x,u.y);kill(g,u);const onBody=riftTileOk(u,A,8,8),clear=riftTileOk(u,A,3,3);
+  rifts.length=0;rifts.push({x:3,y:3,team:u.baseTeam,owner:u,turns:3},{x:7,y:3,team:u.baseTeam,owner:u,turns:3});
+  const foeRoutes=reach(f,12);P(f,3,4);const fm=reach(f,3);const foeStops=fm.has('3,3'),foePasses=[...fm.keys()].some(k=>k==='3,2'||k==='2,2'||k==='4,2');
+  P(al,2,3);const am=reach(al,3),mine=am.has('3,3');await moveTo(al,3,3);const out={x:al.x,y:al.y};
+  return{onUnit,onSelf,onBody,clear,foeStops,foePasses,mine,out,onRift:al.x===7&&al.y===3}});
+ok('a rift cannot be placed on a unit or a body',r.onUnit===false&&r.onSelf===false&&r.onBody===false&&r.clear===true,r);
+ok('a foe cannot stop on a rift hex',r.foeStops===false,r);
+ok('your side steps in at 3,3 coming from the west and comes out on the east side of the other rift (8,3)',r.mine===true&&!r.onRift&&r.out.x===8&&r.out.y===3,r);
+r=await run(()=>{setup(['shaman','warrior'],['warrior','warrior']);const [sh,al,f,g]=units;P(sh,2,3);P(al,4,3);P(f,9,9);P(g,8,8);turn(sh);const id=Object.keys(AB).find(k=>AB[k].k==='totem'&&sh.ab.includes(k))||Object.keys(AB).find(k=>AB[k].k==='totem');
+  const A=LO.resolve(sh,AB[id]);const onUnit=totemTileOk(sh,A,al.x,al.y);kill(g,sh);const onBody=totemTileOk(sh,A,8,8);rifts.push({x:3,y:4,team:sh.baseTeam,owner:sh,turns:3});const onRift=totemTileOk(sh,A,3,4);const clear=totemTileOk(sh,A,3,3);
+  return{id,onUnit,onBody,onRift,clear}});
+ok('a totem cannot be placed on a unit, a body or a rift',r.onUnit===false&&r.onBody===false&&r.onRift===false&&r.clear===true,r);
+
 // Range, foes' bodies, a blocked hex, a necromancer's raise
 r=await run(async()=>{setup(['cleric','warrior'],['warrior','warrior']);const [cl,al,f,g]=units;P(cl,1,1);P(al,8,1);P(f,6,6);P(g,5,6);kill(al,f);const far=blockReason(cl,'rise_again');
   P(al,3,1);corpses.length=0;kill(al,f);P(f,3,1);const blocked=blockReason(cl,'rise_again');

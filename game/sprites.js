@@ -114,6 +114,7 @@
     setUnits(fn) { getUnits = fn; },
     ready(u) { return !!img(u); },
     dying(u) { const s = st.get(u); return !!(s && s.deathAt && now() < s.deathAt + ANIM.death.n * ANIM.death.ms + DEATH_HOLD); },
+    down(u) { const s = st.get(u); return !!(s && s.deathAt && now() >= s.deathAt); }, // drawn in its death pose
     setRedraw(fn) { redraw = fn; },
     frame(projector) { proj = projector; },
     attack(u, t, tile) {
@@ -122,6 +123,7 @@
     },
     hit(u, delay, blink) { const s = S(u), t0 = now() + (delay || 0); s.act = { name: 'hit', t0, dur: ANIM.hit.n * ANIM.hit.ms + 60 }; if (blink) s.blink = t0; kick(); },
     death(u, delay) { const s = S(u); s.deathAt = now() + (delay || 0); s.act = null; kick(); },
+    revive(u) { const s = S(u); s.deathAt = null; s.act = null; s.blink = null; s.walkUntil = 0; s.tile = [u.x, u.y]; s.pos = null; kick(); }, // a unit called back stands up: drop the death pose
     /* draws the unit standing on (cx, cy); returns the y of the sprite's top edge (for the HP bar) */
     draw(g, u, cx, cy, R, top) {
       const sh = img(u); if (!sh) return null; const im = sh.im;

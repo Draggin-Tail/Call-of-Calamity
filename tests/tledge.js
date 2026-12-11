@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
 await p.goto(process.env.GAME_URL||'http://localhost:8766/index.html');
 const r=await p.evaluate(()=>{Math.random=()=>0.99;const o=[],ok=(n,c)=>o.push((c?'PASS ':'FAIL ')+n);
 start();over=false;
-const setup=()=>{for(const row of HT)row.fill(0);ROCKS.length=0;units.length=0;const u=mk('warrior','P',1,3),t=mk('squire','E',2,3);units.push(u,t);units.forEach(x=>x.hp=x.max=100);active=u;return[u,t]};
+const setup=()=>{for(const row of HT)row.fill(0);ROCKS.length=0;units.length=0;corpses.length=0;const u=mk('warrior','P',1,3),t=mk('squire','E',2,3);units.push(u,t);units.forEach(x=>x.hp=x.max=100);active=u;return[u,t]};
 let u,t;
 for(const [drop,exp] of [[1,0],[2,19],[3,32],[4,47]]){[u,t]=setup();HT[3][3]=-drop;forcedMove(t,u,1,'push',{src:u});ok('push down '+drop+' level(s) (jump 1): '+exp+' fall damage, lands on the low tile ('+(100-t.hp)+')',t.x===3&&100-t.hp===exp)}
 [u,t]=setup();HT[3][3]=-5;forcedMove(t,u,1,'push',{src:u});ok('a 5-level cliff can be pushed off',t.x===3&&t.hp<100);

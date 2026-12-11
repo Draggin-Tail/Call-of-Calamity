@@ -31,6 +31,11 @@ window.FX_INCANT = {
     'Whatever rides them, get down and get out.'
   ],
   // nature and poison
+  return_to_seed: [
+    'Give yourself to the ground. It will give you back.',
+    'Down into the soil, and up again. Wake.',
+    'The earth keeps nothing it can lend. Rise.'
+  ],
   entangle: [
     'Roots, take the ankles. Hold them fast.',
     'The ground remembers you. It will not let go.',

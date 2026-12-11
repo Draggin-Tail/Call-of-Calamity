@@ -368,9 +368,9 @@ r=await run(async()=>{setup(['shadowmage','squire'],['warrior','warrior','warrio
   const ft=aoeFootprint(u,LO.resolve(u,AB.void_lance),{x:3,y:3});
   P(f,7,2);P(g,3,5);const e0=f.hp;u.st.vanish=0;await cast(u,'umbral_snare',g);const echo=e0-f.hp;
   P(u,2,3);P(g,3,3);P(h,8,8);P(f,7,7);const gh=g.hp;await cast(u,'blink_strike',h);const blink={moved:u.x!==2||u.y!==3,burst:gh-g.hp,s:u.shade};
-  await cast(u,'open_rift',null,{x:1,y:1});return{two,thru,own,pulse,sh,spent0,echo,blink,n:rifts.length,first:rifts.some(q=>q.x===3&&q.y===5)}});
-ok('rifts pair, carry allies, pulse at both ends and give way to a third',r.two===2&&r.thru.x===6&&r.thru.y===2&&r.pulse.d>0&&r.n===2&&!r.first,r);
-ok('Umbra Charge: stabs, rift steps and blinks build it, finishers spend it; the snare and the blink burst reach further',r.own.s===1&&r.own.x===6&&r.pulse.s===0&&r.sh===1&&r.spent0===0&&r.echo>0&&r.blink.moved&&r.blink.burst>0&&r.blink.s===1,r);
+  await cast(u,'open_rift',null,{x:1,y:1});return{two,thru,own,thruD:dist(thru,{x:6,y:2}),ownD:dist(own,{x:6,y:2}),pulse,sh,spent0,echo,blink,n:rifts.length,first:rifts.some(q=>q.x===3&&q.y===5)}});
+ok('rifts pair, carry allies, pulse at both ends and give way to a third',r.two===2&&r.thruD===1&&r.pulse.d>0&&r.n===2&&!r.first,r);
+ok('Umbra Charge: stabs, rift steps and blinks build it, finishers spend it; the snare and the blink burst reach further',r.own.s===1&&r.ownD===1&&r.pulse.s===0&&r.sh===1&&r.spent0===0&&r.echo>0&&r.blink.moved&&r.blink.burst>0&&r.blink.s===1,r);
 r=await run(async()=>{setup(['shadowmage'],['warrior']);const [u,f]=units;P(u,0,3);P(f,9,9);rifts.push({x:2,y:3,team:u.baseTeam,owner:u,turns:3},{x:2,y:7,team:u.baseTeam,owner:u,turns:3});const fp=aoeFootprint(u,LO.resolve(u,AB.void_lance),{x:6,y:3});return{a:fp.shares.get('1,3'),exit:fp.shares.get('4,7'),past:fp.shares.get('4,3')||0,burst:fp.shares.get('1,7')}});
 ok('Void Lance goes in one rift and out of the other, each bursting at half',r.a===1&&r.exit===1&&r.past===0&&r.burst===.5,r);
 await p.evaluate(()=>{setup(['shadowmage'],['warrior']);const [u,f]=units;P(u,3,3);P(f,8,8);turn(u);u.ab=u.ab.includes('open_rift')?u.ab:u.ab.concat('open_rift','rift_pulse');mode='open_rift';render()});

@@ -94,6 +94,9 @@ window.GAME_DATA = window.GAME_DATA || {};
   const alive = () => units.filter(u => u.hp > 0);
   const standing = () => totems.length ? alive().concat(totems) : alive();   // everything that fills a hex and can be struck: units and totems
   const at = (x, y) => standing().find(u => u.x === x && u.y === y);
+  const riftAtHex = (x, y) => rifts.length > 0 ? rifts.find(r => r.x === x && r.y === y) : undefined;
+  const bodyAt = (x, y) => corpses.length > 0 && corpses.some(c => c.x === x && c.y === y);
+  const noStop = (x, y) => bodyAt(x, y) || !!riftAtHex(x, y);   // bodies and rifts: walked over, never stood on
 
   function flank(u, t) { // an ally of the attacker stands on the opposite side of the target
     if (dist(u, t) !== 1) return false;
@@ -187,21 +190,21 @@ window.GAME_DATA = window.GAME_DATA || {};
         if (done[s.i] || (walls.length && LD().wallBlocks(walls, s.x, s.y, u.team)) || !(Math.abs(s.out) <= J || (FF && h0(s.x, s.y) < h0(x, y)))) continue;
         const o = who[s.i];
         if (o && (o.team !== u.team || o.totem)) continue; // enemies and totems block, allies can be passed through
-        if (o) occ[s.i] = 1; relax(i, s, d + (s.out > 0 ? 2 : 1) + (wilds.length ? LD().wildCost(wilds, s.x, s.y, u) : 0));
+        if (o || bodyAt(s.x, s.y)) occ[s.i] = 1; relax(i, s, d + (s.out > 0 ? 2 : 1) + (wilds.length ? LD().wildCost(wilds, s.x, s.y, u) : 0));
       }
       for (const l of L[i]) { // leaping a gap: every hex crossed counts; climbing up to the landing costs as a ledge does
         if (done[l.i] || (walls.length && LD().wallBlocks(walls, l.x, l.y, u.team)) || (l.dh > J && !(FF && h0(l.x, l.y) < h0(x, y)))) continue;
         const o = who[l.i]; if (o && (o.team !== u.team || o.totem)) continue;
-        if (o) occ[l.i] = 1; relax(i, l, d + l.n + l.up + (wilds.length ? LD().wildCost(wilds, l.x, l.y, u) : 0));
+        if (o || bodyAt(l.x, l.y)) occ[l.i] = 1; relax(i, l, d + l.n + l.up + (wilds.length ? LD().wildCost(wilds, l.x, l.y, u) : 0));
       }
     }
-    for (const i of order) { if (i === i0 || occ[i]) continue; const path = []; for (let c = i; c >= 0; c = prev[c]) path.unshift([c % W, (c - c % W) / W]); out.set(key[i], path.slice(1)); }
+    for (const i of order) { if (i === i0 || occ[i]) continue; const path = []; for (let c = i; c >= 0; c = prev[c]) path.unshift([c % W, (c - c % W) / W]); const [kx, ky] = path[path.length - 1]; if (riftAtHex(kx, ky) && !riftLand(u, kx, ky, path[path.length - 2])) continue; out.set(key[i], path.slice(1)); }
     return out;
   }
   const stepMap = u => { if (u.freeStep && u.freeStep.leap) return leapMap(u); const o = new Map(); if (u.freeStep && !isBlocked(u, 'move')) for (const [k, v] of reach(u, 2)) { const [x, y] = k.split(',').map(Number); if (v.length === 1 && dist(u, { x, y }) === 1) o.set(k, v); } return o; };   // Skirmish: the free 1-hex step
-  const leapMap = u => { const o = new Map(); if (isBlocked(u, 'dash')) return o; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!rockAt(x, y) && !at(x, y) && !LD().wallBlocks(walls, x, y, u.team) && dist(u, { x, y }) <= u.freeStep.leap) o.set(x + ',' + y, [[x, y]]); return o; };
+  const leapMap = u => { const o = new Map(); if (isBlocked(u, 'dash')) return o; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!rockAt(x, y) && !at(x, y) && !noStop(x, y) && !LD().wallBlocks(walls, x, y, u.team) && dist(u, { x, y }) <= u.freeStep.leap) o.set(x + ',' + y, [[x, y]]); return o; };
   const slipMap = (u, a) => { const o = new Map(), A = LD().resolve(u, AB[a]);
-    if (A.freeLeap) { if (!isBlocked(u, 'dash')) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = dist(u, { x, y }); if (d < 1 || d > A.mv || rockAt(x, y) || at(x, y) || LD().wallBlocks(walls, x, y, u.team)) continue; if (Math.abs(free(ht(x, y) - ht(u.x, u.y))) <= jumpOf(u, A.climbBonus || 0) || (u.st.featherfall > 0 && ht(x, y) < ht(u.x, u.y))) o.set(x + ',' + y, [[x, y]]); } return o; }   // Skyward Leap
+    if (A.freeLeap) { if (!isBlocked(u, 'dash')) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = dist(u, { x, y }); if (d < 1 || d > A.mv || rockAt(x, y) || at(x, y) || noStop(x, y) || LD().wallBlocks(walls, x, y, u.team)) continue; if (Math.abs(free(ht(x, y) - ht(u.x, u.y))) <= jumpOf(u, A.climbBonus || 0) || (u.st.featherfall > 0 && ht(x, y) < ht(u.x, u.y))) o.set(x + ',' + y, [[x, y]]); } return o; }   // Skyward Leap
     for (const [k, v] of reach(u, A.mv, A.climbBonus || 0)) { const [x, y] = k.split(',').map(Number); if (alive().some(f => f !== u && (A.beside || f.team !== u.team) && dist(f, { x, y }) === 1)) o.set(k, v); } return o; };
   function inRange(from, A, x, y) {
     const d = dist(from, { x, y }); if (d === 0) return true;
@@ -226,7 +229,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   const freeHex = (u, x, y) => inb(x, y) && !rockAt(x, y) && !LD().wallBlocks(walls, x, y, u.team) && !at(x, y);
   const raiseSpots = (u, a) => corpses.length && AB[a] && AB[a].corpseRaise ? LD().raiseSpots(corpses, u, AB[a], dist, (x, y) => freeHex(u, x, y)) : [];   // Necromancer: corpse hexes a raise can use now
   const summonTiles = (u, a) => { if (a && AB[a] && AB[a].revive) return reviveSpots(u, a).map(q => q.x + ',' + q.y); const c = a ? raiseSpots(u, a) : []; if (c.length) return c.map(q => q.x + ',' + q.y); if (a && AB[a].corpseRaise && AB[a].corpseRaise.only) return [];
-    return nbrs(u.x, u.y).filter(([x, y]) => freeHex(u, x, y) && TER.canStep(u.x, u.y, x, y, CR.summons.maxHeightStep)).map(([x, y]) => x + ',' + y); };
+    return nbrs(u.x, u.y).filter(([x, y]) => freeHex(u, x, y) && !noStop(x, y) && TER.canStep(u.x, u.y, x, y, CR.summons.maxHeightStep)).map(([x, y]) => x + ',' + y); };
   const corpseAims = (u, A) => corpses.filter(c => inRange(u, A, c.x, c.y));   // Corpse Burst
   const reviveSpots = (u, a) => { const A = AB[a]; if (!A || !A.revive || u.revived || !corpses.length) return []; const R = LD().resolve(u, A); return corpses.filter(c => c.who && c.who.team === u.team && !c.who.owner && inRange(u, R, c.x, c.y) && freeHex(u, c.x, c.y)); };   // healers' revives
 
@@ -263,7 +266,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     return { tiles, hit, ally };
   }
   const shareAt = (fp, A, f, ctr) => fp && fp.shares ? fp.shares.get(f.x + ',' + f.y) || 0 : LD().areaShare(A, f, ctr);
-  const riftTileOk = (u, A, x, y) => inb(x, y) && !rockAt(x, y) && !LD().wallBlocks(walls, x, y, u.team) && LD().riftFree(rifts, x, y) && inRange(u, A, x, y);
+  const riftTileOk = (u, A, x, y) => inb(x, y) && !rockAt(x, y) && !LD().wallBlocks(walls, x, y, u.team) && !at(x, y) && !bodyAt(x, y) && LD().riftFree(rifts, x, y) && inRange(u, A, x, y);
   const areaUnits = (u, A, aim) => { const fp = aoeFootprint(u, A, aim); return (fp.ally ? alive() : standing()).filter(f => fp.hit.has(f.x + ',' + f.y)); };
 
   // ------------------------------------------------------------------ telemetry helpers
@@ -276,10 +279,11 @@ window.GAME_DATA = window.GAME_DATA || {};
   function payHp(u, A) { if (!A.hpCostPct && !A.hpCostMax) return; const c = Math.min(A.hpCostMax ? Math.round(u.max * A.hpCostMax) : Math.floor(u.hp * A.hpCostPct), u.hp - 1); if (c > 0) { const prev = u.hp; u.hp -= c; if (A.debt) LD().debtAdd(u, c); checkBloodied(u, prev); } }
   function directLoss(t, n, src) { const prev = t.hp; t.hp = Math.max(0, t.hp - n); if (TEL && n > 0) { const vc = cls(t); if (vc && !t.owner) vc.taken += Math.min(prev, n); } if (t.hp <= 0) onDeath(t, src); else checkBloodied(t, prev); }
   // Forced movement (push / pull): any drop down, climb only up; falls cost more per level; a push stopped by a unit or rock hurts too (mirrors index.html)
+  const trimBody = st => { while (st.length && noStop(st[st.length - 1][0], st[st.length - 1][1])) st.pop(); return st; };
   function pushPath(t, from, hexes, dir) {   // a push: straight line away from the source, never around an obstacle or across a gap; a pull finds its way (TER.pullSteps)
     const px = (x, y) => [x + (y & 1 ? 0.5 : 0), y * 0.8660254];
     let x = t.x, y = t.y; const steps = []; let hit = false;
-    if (dir === 'pull') { const st = TER.pullSteps(t, from, hexes, jumpOf(t), (a, b) => (rockAt(a, b) && !gapAt(a + ',' + b)) || LD().wallBlocks(walls, a, b, t.team) || !!at(a, b), dist); return { steps: st, hit, fall: st.reduce((n, s) => n + (s[2] > jumpOf(t) ? LD().fallDmg(t, Math.floor(s[2])) : 0), 0) }; }
+    if (dir === 'pull') { const st = trimBody(TER.pullSteps(t, from, hexes, jumpOf(t), (a, b) => (rockAt(a, b) && !gapAt(a + ',' + b)) || LD().wallBlocks(walls, a, b, t.team) || !!at(a, b), dist)); return { steps: st, hit, fall: st.reduce((n, s) => n + (s[2] > jumpOf(t) ? LD().fallDmg(t, Math.floor(s[2])) : 0), 0) }; }
     for (let i = 0; i < hexes; i++) {
       const a0 = px(x, y), f0 = px(from.x, from.y); let vx = a0[0] - f0[0], vy = a0[1] - f0[1]; if (dir === 'pull') { vx = -vx; vy = -vy; }
       const vl = Math.hypot(vx, vy); if (vl < 1e-9) break;
@@ -293,6 +297,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (rockAt(a, b) || LD().wallBlocks(walls, a, b, t.team) || at(a, b)) { if (dir === 'push') hit = true; break; }
       steps.push([a, b, Math.max(0, -TER.cliff(x, y, a, b))]); x = a; y = b;
     }
+    trimBody(steps);
     return { steps, hit, fall: steps.reduce((n, s) => n + (s[2] > jumpOf(t) ? LD().fallDmg(t, Math.floor(s[2])) : 0), 0) };
   }
   function forcedMove(t, from, hexes, dir, opts) {
@@ -351,7 +356,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     teleport(t, mode, anchor, hexes) {
       if (!anchor || isBlocked(t, 'dash')) return;
       const all = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) all.push({ x, y });
-      const h = TR().pickTeleportHex(mode, t, anchor, hexes === undefined ? undefined : hexes + (mode === 'towardTarget' && LD().vanguardOn(t) ? CR.statuses.stance_vanguard.gapReach : 0), { dist, all: () => all, free: (x, y) => !rockAt(x, y) && !at(x, y) });
+      const h = TR().pickTeleportHex(mode, t, anchor, hexes === undefined ? undefined : hexes + (mode === 'towardTarget' && LD().vanguardOn(t) ? CR.statuses.stance_vanguard.gapReach : 0), { dist, all: () => all, free: (x, y) => !rockAt(x, y) && !at(x, y) && !noStop(x, y) });
       if (h) { if (t === active) t.hexMoved = (t.hexMoved || 0) + dist(t, h); t.x = h.x; t.y = h.y; if (CUR && CUR.u === t) t.aim = 0; trapCheck(t); }
     },
     summon(o, id, opt) {
@@ -571,7 +576,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (A.k === 'terrain') { if (tile) { const tl = [...aoeFootprint(u, A, tile).tiles].map(k => k.split(',').map(Number)).filter(([x, y]) => inb(x, y) && !rockAt(x, y)); LD().wildLay(wilds, u, tl, A); if (A.wild.kind === 'briar') for (const f of alive()) if (tl.some(([x, y]) => f.x === x && f.y === y)) { LD().wildEnter(WILD, f, true); CUR = { u, a, tile }; } checkEnd(); } return; }
     if (A.k === 'trap') { placeTrap(u, a, tile); return; }
     if (A.k === 'totem') { plantTotem(u, A, a, tile); return; }
-    if (A.k === 'rift') { if (tile && LD().riftFree(rifts, tile.x, tile.y)) LD().riftLay(rifts, u, tile.x, tile.y); return; }
+    if (A.k === 'rift') { if (tile && LD().riftFree(rifts, tile.x, tile.y) && !at(tile.x, tile.y) && !bodyAt(tile.x, tile.y)) LD().riftLay(rifts, u, tile.x, tile.y); return; }
     if (A.k === 'self') {
       if (u === active) LD().flowStep(u, A);
       if (A.shadeGain) LD().shadeGain(u, A.shadeGain);
@@ -691,7 +696,7 @@ window.GAME_DATA = window.GAME_DATA || {};
         const pt = petOf(u);
         if (pt) {
           if (A.petStrike.teleport && dist(pt, h) > 1) {
-            const spot = nbrs(h.x, h.y).filter(([x, y]) => inb(x, y) && !rockAt(x, y) && !at(x, y) && TER.canStep(h.x, h.y, x, y, jumpOf(pt))).sort((x, y) => dist({ x: x[0], y: x[1] }, pt) - dist({ x: y[0], y: y[1] }, pt))[0];
+            const spot = nbrs(h.x, h.y).filter(([x, y]) => inb(x, y) && !rockAt(x, y) && !at(x, y) && !noStop(x, y) && TER.canStep(h.x, h.y, x, y, jumpOf(pt))).sort((x, y) => dist({ x: x[0], y: x[1] }, pt) - dist({ x: y[0], y: y[1] }, pt))[0];
             if (spot) { pt.x = spot[0]; pt.y = spot[1]; }
           }
           if (dist(pt, h) === 1) { const bit = strike(pt, h, A.petStrike.p, {}, 'spirit_bite'); tot += bit; if (bit > 0) biteHeal(u); }
@@ -705,7 +710,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     }
     if (A.wild && u.hp > 0) LD().wildLay(wilds, u, [...aoeFootprint(u, A, tile || ctr).tiles].map(k => k.split(',').map(Number)).filter(([x, y]) => inb(x, y) && !rockAt(x, y)), A);
     if (A.breaksWalls || A.siegeRaze && LD().emplaced(u)) LD().raze(A.siegeRaze ? [walls, wilds, holyGround, wells, rifts, oils, traps] : [walls], u, A.siegeRaze ? aoeFootprint(u, A, tile || ctr).tiles : new Set(SH.footprint(A, u, aimed, inb).map(([x, y]) => x + ',' + y)));
-    if (A.ontoWild && t && t.hp > 0 && !isBlocked(t, 'forcedMove')) { const spot = LD().ontoWild(wilds, u, t, nbrs, (x, y) => freeHex(t, x, y)); if (spot) { t.x = spot[0]; t.y = spot[1]; FORCED = true; try { trapCheck(t); } finally { FORCED = false; } } }
+    if (A.ontoWild && t && t.hp > 0 && !isBlocked(t, 'forcedMove')) { const spot = LD().ontoWild(wilds, u, t, nbrs, (x, y) => freeHex(t, x, y) && !noStop(x, y)); if (spot) { t.x = spot[0]; t.y = spot[1]; FORCED = true; try { trapCheck(t); } finally { FORCED = false; } } }
     if (A.shotBlink && !A.ct || A.flickerBlink) shotBlink(u, A);
     if (A.well && u.hp > 0) { // Gravity Well: the well opens and drags what it caught toward its centre (Twin: twice)
       const c = { x: aimed.x, y: aimed.y, into: true }, passes = u.metaNow && u.metaNow.twin ? 2 : 1; LD().wellLay(wells, u, c, metaA(u, A).radius);
@@ -801,7 +806,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     return path;
   }
   function trampleMove(u, A, aim) { // Overrun, Bolt Rush: charge down the struck line to the furthest open tile
-    const path = dashCells(u, A, aim); let dest = 0; path.forEach((c, i) => { if (!at(c.x, c.y)) dest = i + 1; });
+    const path = dashCells(u, A, aim); let dest = 0; path.forEach((c, i) => { if (!at(c.x, c.y) && !noStop(c.x, c.y)) dest = i + 1; });
     if (!dest || isBlocked(u, 'dash')) return;
     for (const c of path.slice(0, dest)) { if (zoneCheck(u)) return; u.x = c.x; u.y = c.y; }
     u.movedAny = true; u.aim = 0; trapCheck(u);
@@ -812,7 +817,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     Object.assign(t, { n: A.n, root: rootOf(u), totem: A.totem, owner: u, turns: CR.totems.turns, pulse: A.pulse || 0, hp, max: hp, armor: 0, bldArmor: 0, res: 0, bldRes: 0, elemRes: {}, immune: [], absorb: [], rangedReduce: 0, trig: {}, ab: [], mana: 0, manaMax: 0, shield: false, canGuard: false, pushImmune: true, meter: 0 });
     totems.push(t); LD().totemTrim(totems, u);
   }
-  const totemTileOk = (u, A, x, y) => inb(x, y) && !rockAt(x, y) && !at(x, y) && !LD().wallBlocks(walls, x, y, u.team) && inRange(u, A, x, y);
+  const totemTileOk = (u, A, x, y) => inb(x, y) && !rockAt(x, y) && !at(x, y) && !noStop(x, y) && !LD().wallBlocks(walls, x, y, u.team) && inRange(u, A, x, y);
   function fieldTurn(u) { // start of a turn: what the ground and the totems around give or take
     CUR = null;
     LD().wildTurnStart(WILD, u); CUR = null; if (u.hp <= 0) return;
@@ -895,12 +900,14 @@ window.GAME_DATA = window.GAME_DATA || {};
     for (const w of alive()) if (w !== mover && w.team !== mover.team) { fire('onEnemyMoveNear', w, { subject: mover, attacker: mover }); if (mover.hp <= 0 || over) return true; }
     return false;
   }
-  function riftStep(u) { const ex = rifts.length && LD().riftExit(rifts, u, (x, y) => !!at(x, y)); if (!ex) return; u.x = ex.to.x; u.y = ex.to.y; if (ex.from.owner === u) LD().shadeGain(u, 1); trapCheck(u); syncField(); }
+  const riftFreeSpot = (u, x, y) => inb(x, y) && !rockAt(x, y) && !LD().wallBlocks(walls, x, y, u.team) && !at(x, y) && !noStop(x, y);
+  const riftLand = (u, x, y, entry) => { const r = rifts.find(q => q.x === x && q.y === y && q.team === u.baseTeam); return r ? LD().riftLanding(rifts, r, entry, (a, b) => riftFreeSpot(u, a, b), nbrs) : null; };
+  function riftStep(u, entry) { const to = rifts.length && riftLand(u, u.x, u.y, entry); if (!to) return; const r = rifts.find(q => q.x === u.x && q.y === u.y && q.team === u.baseTeam); u.x = to[0]; u.y = to[1]; if (r && r.owner === u) LD().shadeGain(u, 1); trapCheck(u); syncField(); }
   function moveTo(u, x, y, mcost = moveCost(u), mvr = moveRange(u), std = true, jb = 0, aid = null) { // std=false for dash abilities
     const path = aid && AB[aid] && AB[aid].freeLeap ? [[x, y]] : reach(u, mvr, jb).get(x + ',' + y);
     spent += mcost; u.movedAny = true; u.aim = 0; if (std) { u.hasMovedThisTurn = true; if (TEL) { const c = cls(u); if (c && !u.owner) c.moveAp += mcost; } }
-    for (const [px, py] of path) { if (zoneCheck(u)) break; u.x = px; u.y = py; if (u === active) u.hexMoved = (u.hexMoved || 0) + 1; if (trapCheck(u) || moveTriggers(u) || over) break; }
-    if (u.hp > 0 && !over) riftStep(u);
+    let ent = null; for (const [px, py] of path) { if (zoneCheck(u)) break; ent = [u.x, u.y]; u.x = px; u.y = py; if (u === active) u.hexMoved = (u.hexMoved || 0) + 1; if (trapCheck(u) || moveTriggers(u) || over) break; }
+    if (u.hp > 0 && !over) riftStep(u, ent);
     if (u.hp > 0 && !over) fire('onMove', u, { byOwner: true });
     syncField(); checkEnd();
   }
@@ -1125,7 +1132,7 @@ window.GAME_DATA = window.GAME_DATA || {};
             if (A.wild && v > 0) v += foes.filter(f => fp.tiles.has(f.x + ',' + f.y)).length * 1.5;
             if (A.well && v > 0) { const mine = wells.find(w => w.owner === u), n = fp.hit.size; v += n * 2.5 + (n > 1 ? 3 : 0); if (mine && foes.some(f => dist(f, mine) <= mine.radius)) v *= 0.5; }   // the well lingers and sets up other spells
             if (A.corpse && v > 0 && u.ab.some(x => AB[x] && AB[x].corpseRaise) && LD().minionRoom(units, u) > 0 && corpses.length < 2) v -= 4;   // keep the last body for a raise
-            if (A.dashLine && v > 0) { let end = null; for (const p of dashCells(u, A, aim)) if (!at(p.x, p.y)) end = p; if (!end) v = 0; else if (u.hp < u.max * 0.5) v -= near(end, 1) * 3; }
+            if (A.dashLine && v > 0) { let end = null; for (const p of dashCells(u, A, aim)) if (!at(p.x, p.y) && !noStop(p.x, p.y)) end = p; if (!end) v = 0; else if (u.hp < u.max * 0.5) v -= near(end, 1) * 3; }
             if (v > 0) C.push([v, () => act(u, a, null, aim), a]);
           }
         } else for (const t of pick(a, targets(u, a))) { const d = A.k === 'dmg' ? est(a, t) : 0, v = t.totem ? Math.min(d, t.hp) / lvl * 0.5 + (d >= t.hp ? 5 : 0) : d / lvl + rider(A, t) + (A.k === 'debuff' ? 1 : 0) + (d >= t.hp ? 12 : 0) + (1 - t.hp / t.max) * 3 - (A.aimDiscount && u.aim > 0 ? 1 : 0); if (v > 0) C.push([v, () => act(u, a, t), a]); }
@@ -1174,7 +1181,7 @@ window.GAME_DATA = window.GAME_DATA || {};
         if (fx.deathSave && !(u.st.deathSave > 0)) v += near(u, 3) && u.hp > u.max * 0.3 ? 9 : 0;
         if (A.aiBonus) v += A.aiBonus;
         for (const g of A.triggers || []) for (const e of g.effects || []) {
-          if (e.type === 'teleport' && e.anchor === 'nearestEnemy') { const f0 = foes.filter(f => !hidden(f, u)).sort((p, q) => dist(p, u) - dist(q, u))[0]; if (f0 && dist(f0, u) <= 1 && u.ab.some(x => AB[x] && AB[x].k === 'dmg' && AB[x].r > 2)) { const all = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) all.push({ x, y }); const hx = TR().pickTeleportHex(e.mode, u, f0, e.hexes, { dist, all: () => all, free: (x, y) => !rockAt(x, y) && !at(x, y) }); if (hx && dist(hx, f0) > dist(u, f0) + 1) v += 6 + (u.hp < u.max * 0.5 ? 5 : 0); } }
+          if (e.type === 'teleport' && e.anchor === 'nearestEnemy') { const f0 = foes.filter(f => !hidden(f, u)).sort((p, q) => dist(p, u) - dist(q, u))[0]; if (f0 && dist(f0, u) <= 1 && u.ab.some(x => AB[x] && AB[x].k === 'dmg' && AB[x].r > 2)) { const all = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) all.push({ x, y }); const hx = TR().pickTeleportHex(e.mode, u, f0, e.hexes, { dist, all: () => all, free: (x, y) => !rockAt(x, y) && !at(x, y) && !noStop(x, y) }); if (hx && dist(hx, f0) > dist(u, f0) + 1) v += 6 + (u.hp < u.max * 0.5 ? 5 : 0); } }
           if (e.type === 'reduceCooldown' && e.target === 'self') v += Object.values(u.cd).filter(n => n > 0).length * 3;
           if (e.type === 'heal' && e.target === 'self') v += Math.min(e.amount, u.max - u.hp) / lvl * 0.8;
           if (e.type === 'gainMana' && e.target === 'self' && u.manaMax && u.mana < u.manaMax * 0.6) v += Math.min(e.amount, u.manaMax - u.mana) * 0.6;
