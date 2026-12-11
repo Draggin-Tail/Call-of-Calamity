@@ -90,7 +90,7 @@
     const nb = (x, y) => (y & 1 ? [[x + 1, y - 1], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x - 1, y], [x, y - 1]] : [[x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y + 1], [x - 1, y], [x - 1, y - 1]]).filter(([a, c]) => a >= 0 && c >= 0 && a < W && c < H);
     const spawn = new Set([...def.P, ...def.E].map(s => s + '')), onPath = new Set(paths.concat(paved).map(s => s + ''));
     const roofed = new Set(buildings.filter(o => !FLAT[o.kind]).flatMap(o => o.tiles.map(t => t + '')));
-    for (const b of buildings.slice()) {
+    for (const b of def.noStairs ? [] : buildings.slice()) {
       if (SOLID[b.kind] || FLAT[b.kind] || b.kind === 'tower' || b.kind === 'gatehouse') continue; // towers and gates are reached by drawn stairs or ramparts
       const mine = new Set(b.tiles.map(t => t + '')), wall = Math.min(...b.tiles.map(([x, y]) => heights[y][x]));
       const eaves = b.tiles.filter(([x, y]) => heights[y][x] === wall), side = [];

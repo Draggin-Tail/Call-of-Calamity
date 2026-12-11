@@ -303,12 +303,15 @@ function applySlopes(bf){SLOPE=new Set();const ss=bf.slopes||[];if(!ss.length)re
 // Interiors (design/map_pass_4.md): `shell` {top, base, windows, banners} stands tall walls along every edge of the floor that
 // faces away from the camera, so the near side is always cut away; `rug` and `light` ([x,y] or [x,y,'r,g,b']) are painted on the tiles;
 // `stairs` [x,y,ux,uy] draws a slope tile as three steps climbing toward (ux,uy). All of these are pictures only.
-let SHELL=null,RUG=new Set(),LIT=new Map(),STAIR=new Map(),WIN=new Set(),BAN=new Set(),SHELF=new Set(),SCONCE=new Set(),MOOD=null,GLOWS=[],RUGC;
+let SHELL=null,RUG=new Set(),LIT=new Map(),STAIR=new Map(),WIN=new Set(),BAN=new Set(),SHELF=new Set(),SCONCE=new Set(),MOOD=null,GLOWS=[],RUGC,LAMPLIT=0;
+// An outdoor scene map (`sky: true`) is lit for the scene's time of day: [the colour over the picture, how strong its lights are, how lit its windows are]
+const SKYLIT={Dawn:['rgba(150,80,120,.20)',.6,.3],Morning:['rgba(255,214,150,.07)',.2,0],Midday:[null,.15,0],Afternoon:['rgba(255,170,70,.10)',.25,0],Evening:['rgba(140,60,50,.24)',.8,.6],Dusk:['rgba(70,34,92,.33)',1,.8],Night:['rgba(8,16,62,.42)',1.35,1]};
+function applySky(bf,time){if(!bf||!bf.sky)return;const S=SKYLIT[time]||SKYLIT.Morning;MOOD=S[0];LAMPLIT=S[2];GLOWS=(bf.glow||[]).map(([x,y,z,r,c,a])=>[x,y,z,r,c,Math.min(.7,a*S[1])]);TSIG=null}
 // `shell.shelves` lines those walls with bookcases, `shell.sconces` hangs a candle there, `shell.glass:'night'` makes the windows moonlit.
 // `shell.tint` washes the walls in a colour and `rugColor` [fill, edge] changes the carpet.
 // `mood` is a colour laid over the whole finished picture and `glow` [x,y,levels,radius,'r,g,b',alpha] are the lights drawn over it.
 const keys=a=>new Set((a||[]).map(([x,y])=>x+','+y));
-function applyShell(bf){SHELL=bf.shell||null;RUG=keys(bf.rug);LIT=new Map((bf.light||[]).map(([x,y,c])=>[x+','+y,c||'255,214,150']));STAIR=new Map((bf.stairs||[]).map(([x,y,ux,uy])=>[x+','+y,[ux,uy]]));WIN=keys(SHELL&&SHELL.windows);BAN=keys(SHELL&&SHELL.banners);SHELF=keys(SHELL&&SHELL.shelves);SCONCE=keys(SHELL&&SHELL.sconces);RUGC=bf.rugColor||['rgba(146,24,34,.9)','#e0b04a'];MOOD=bf.mood||null;GLOWS=bf.glow||[]}
+function applyShell(bf){SHELL=bf.shell||null;RUG=keys(bf.rug);LIT=new Map((bf.light||[]).map(([x,y,c])=>[x+','+y,c||'255,214,150']));STAIR=new Map((bf.stairs||[]).map(([x,y,ux,uy])=>[x+','+y,[ux,uy]]));WIN=keys(SHELL&&SHELL.windows);BAN=keys(SHELL&&SHELL.banners);SHELF=keys(SHELL&&SHELL.shelves);SCONCE=keys(SHELL&&SHELL.sconces);RUGC=bf.rugColor||['rgba(146,24,34,.9)','#e0b04a'];LAMPLIT=0;MOOD=bf.mood||null;GLOWS=bf.glow||[]}
 // KIT says how a kind is painted: wall texture, roof or top texture, timber frame, windows, battlements, stakes.
 const KIT={
   cottage:{name:'Cottage roof',wall:'plaster',roof:'thatch',frame:1,win:1,pitch:1},
@@ -1570,7 +1573,7 @@ function coachCheck(L){ // the moments that matter, asked on every redraw of the
 }
 const scU=id=>SCENE&&SCENE.cast[id];
 function sceneStart(sc,cb){
-  setMap(sc.map);units=[];active=null;PL=null;OBJ=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
+  setMap(sc.map);applySky(window.GAME_DATA.maps[sc.map],sc.time);units=[];active=null;PL=null;OBJ=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
   SCENE={sc,cb:cb||{},cast:{},i:0,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null,intro:true,cut:false,closing:false};
   (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;u.sceneFace=c.face||null;u.title=c.title||'';if(c.fem)u.fem=true;if(c.sex)u.sex=c.sex;u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary,fem:!!c.fem,sex:c.sex};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
   ZOOM=sc.zoom||(innerHeight>innerWidth?1.8:null);if(window.FX)FX.clear();$('setup').style.display='none';$('over').style.display='none';
@@ -1955,7 +1958,7 @@ function stepRot(){
 
 // Tile palettes per map theme (hue, saturation, lightness shift) and little drawn props for the blocking tiles a map lists in `props`.
 const THEMES={steel:{h:205,s:26,l:0},plains:{h:95,s:30,l:4},wheat:{h:48,s:40,l:7},forest:{h:135,s:28,l:0},deepwood:{h:150,s:26,l:-4},meadow:{h:110,s:34,l:6},marsh:{h:80,s:24,l:-2},swamp:{h:165,s:22,l:-5},snow:{h:205,s:20,l:15},highland:{h:100,s:18,l:2},stone:{h:30,s:9,l:3},cave:{h:262,s:10,l:-6},volcanic:{h:8,s:34,l:-5},ash:{h:20,s:5,l:1},ruins:{h:42,s:12,l:3},crypt:{h:272,s:14,l:-6},camp:{h:32,s:28,l:0},glass:{h:150,s:30,l:5},salt:{h:180,s:12,l:12},fen:{h:60,s:26,l:-3},obsidian:{h:250,s:10,l:-4},quarry:{h:40,s:8,l:6},chapel:{h:35,s:14,l:-2},parlor:{h:28,s:30,l:0},library:{h:20,s:28,l:-4},hall:{h:34,s:16,l:2},undercroft:{h:220,s:16,l:-6},wardhall:{h:245,s:18,l:-3},greenroom:{h:130,s:24,l:-2},circle:{h:275,s:22,l:-6},counting:{h:24,s:30,l:-2}};
-const PROPN={t:'Tree',d:'Dead tree',b:'Boulder',w:'Deep water',l:'Lava',p:'Ruined pillar',c:'Cart and crates',f:'Brazier',g:'Gravestone',h:'Stone wall',r:'Thick reeds',i:'Ice spire',E:'Table',O:'Writing desk',P:'Chair',V:'Barrels','&':'Hearth','$':'Tithe door',k:'Crystal',v:'Steam vent',x:'Bone pile',n:'Banner pole',e:'Tent',y:'Sulphur pool',j:'Throne',a:'Altar',q:'Water wheel',m:'Pew',s:'Candle stand',z:'Column',u:'Vat',o:'Obelisk',K:'Lime kiln',T:'Ancient tree',R:'Great root',M:'Giant mushrooms',S:'Standing stone',H:'Haystack',G:'Glass spire',L:'Lantern post',N:'Broken arch',I:'Great beacon',C:'Cairn',Y:'Gallows',Q:'Log stack',U:'Tree stump',D:'Sledge',A:'Granite crag',X:'Pit headframe',J:"Giant's tooth",W:'Giant ribs',F:'Fence',B:'Fence'};
+const PROPN={t:'Tree',d:'Dead tree',b:'Boulder',w:'Deep water',l:'Lava',p:'Ruined pillar',c:'Cart and crates',f:'Brazier',g:'Gravestone',h:'Stone wall',r:'Thick reeds',i:'Ice spire',E:'Table',O:'Writing desk',P:'Chair',V:'Barrels','&':'Hearth','$':'Tithe door','!':'Fire',k:'Crystal',v:'Steam vent',x:'Bone pile',n:'Banner pole',e:'Tent',y:'Sulphur pool',j:'Throne',a:'Altar',q:'Water wheel',m:'Pew',s:'Candle stand',z:'Column',u:'Vat',o:'Obelisk',K:'Lime kiln',T:'Ancient tree',R:'Great root',M:'Giant mushrooms',S:'Standing stone',H:'Haystack',G:'Glass spire',L:'Lantern post',N:'Broken arch',I:'Great beacon',C:'Cairn',Y:'Gallows',Q:'Log stack',U:'Tree stump',D:'Sledge',A:'Granite crag',X:'Pit headframe',J:"Giant's tooth",W:'Giant ribs',F:'Fence',B:'Fence'};
 // The board's width at zoom 1: as wide as the free area between the HUD panels, but no taller than it (so landscape fits too).
 function boardBase(){
   const bw=$('bw'),bi=$('bwi');if(!bw||!bi)return 460;
@@ -2063,9 +2066,9 @@ function drawBoard(mm,tg,stl,A){
     if(door&&K.gate){const top=Math.max(.15,1-1.6/Math.max(1,h));g.beginPath();const p0=at(.18,1),p1=at(.82,1),q1=at(.82,top+.12),q0=at(.18,top+.12),m=at(.5,top);g.moveTo(p0[0],p0[1]);g.lineTo(q0[0],q0[1]);g.quadraticCurveTo(m[0],m[1]-R*.15,q1[0],q1[1]);g.lineTo(p1[0],p1[1]);g.closePath();g.fillStyle='#17120d';g.fill();g.strokeStyle='#5a5246';g.lineWidth=lw*1.5;g.stroke();
       g.strokeStyle='rgba(120,110,95,.7)';g.lineWidth=Math.max(1,R*.04);for(const f of [.32,.5,.68])ln2(at(f,top+.08),at(f,1));for(const v of [top+.35,top+.6,top+.85])ln2(at(.2,v),at(.8,v))} // portcullis
     else if(door){const w0=K.wide?.15:.28,w1=K.wide?.85:.72;poly([at(w0,.3),at(w1,.3),at(w1,1),at(w0,1)],'#4a2f18',BEAM,lw);g.strokeStyle='rgba(20,12,6,.6)';g.lineWidth=1;for(const f of K.wide?[.38,.5,.62]:[.43,.57])ln2(at(f,.32),at(f,1));if(K.wide){g.strokeStyle=BEAM;g.lineWidth=lw;ln2(at(w0,.3),at(.5,1));ln2(at(w1,.3),at(.5,1))}}
-    else if(K.win==='arch'){const p0=at(.38,.6),p1=at(.62,.6),m=at(.5,.18);g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(...at(.38,.3));g.quadraticCurveTo(m[0],m[1],...at(.62,.3));g.lineTo(p1[0],p1[1]);g.closePath();g.fillStyle='#1d1812';g.fill();g.strokeStyle='#6b6458';g.lineWidth=lw;g.stroke();g.fillStyle=`rgba(120,170,230,${.22-.12*fdk})`;g.fill()}
+    else if(K.win==='arch'){const p0=at(.38,.6),p1=at(.62,.6),m=at(.5,.18);g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(...at(.38,.3));g.quadraticCurveTo(m[0],m[1],...at(.62,.3));g.lineTo(p1[0],p1[1]);g.closePath();g.fillStyle='#1d1812';g.fill();g.strokeStyle='#6b6458';g.lineWidth=lw;g.stroke();g.fillStyle=LAMPLIT>.5?`rgba(255,196,110,${LAMPLIT*.85})`:`rgba(120,170,230,${.22-.12*fdk})`;g.fill()}
     else if(K.win==='slit'){g.strokeStyle='#14110d';g.lineWidth=Math.max(2,R*.09);ln2(at(.5,.25),at(.5,.45))}
-    else if(K.win){poly([at(.3,.22),at(.7,.22),at(.7,.55),at(.3,.55)],'#1d1812',BEAM,lw);poly([at(.34,.26),at(.66,.26),at(.66,.51),at(.34,.51)],`rgba(255,196,110,${.18-.1*fdk})`);g.strokeStyle=BEAM;g.lineWidth=Math.max(1,R*.04);ln2(at(.5,.22),at(.5,.55));ln2(at(.3,.38),at(.7,.38))}
+    else if(K.win){poly([at(.3,.22),at(.7,.22),at(.7,.55),at(.3,.55)],'#1d1812',BEAM,lw);poly([at(.34,.26),at(.66,.26),at(.66,.51),at(.34,.51)],`rgba(255,196,110,${Math.max(.18-.1*fdk,.92*LAMPLIT)})`);g.strokeStyle=BEAM;g.lineWidth=Math.max(1,R*.04);ln2(at(.5,.22),at(.5,.55));ln2(at(.3,.38),at(.7,.38))}
   };
   // the top: a pitched roof shades toward its eaves and shows a ridge; flat tops get battlements, stakes, a well shaft or crate lids
   const bldTop=(C,x,y,h,cx,cy)=>{

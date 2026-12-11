@@ -99,6 +99,10 @@ P(K,E,r){K.shadow(.45,.3,.07,.04);for(const [x,y] of [[-.27,-.24],[.27,-.24],[-.
   K.box(0,0,.45,.55,.33,.3,0,'planks',{top:'planks2'});K.box(0,.02,.55,.62,.28,.25,0,'red');K.box(0,-.27,.55,1.42,.31,.05,0,'planks');K.box(0,-.22,.78,1.24,.2,.02,0,'red');for(const x of [-.28,.28])K.dot([x,-.27,1.5],.075,'#d8ac3c')},
 V(K,E,r){K.shadow(.85,.34,.1,.06);const barrel=(cx,cy,z,k)=>{K.frustum(cx,cy,z,z+.36*k,.25*k,.33*k,11,'logs',{top:'planks2'});K.frustum(cx,cy,z+.36*k,z+.72*k,.33*k,.25*k,11,'logs',{top:'planks2'});for(const [dz,rr] of [[.12,.295],[.58,.295]])K.frustum(cx,cy,z+dz*k,z+(dz+.06)*k,rr*k,(rr+.004)*k,11,'iron',{open:1})}; // casks, one stacked
   barrel(-.34,-.18,0,1);barrel(.34,-.2,0,1);barrel(0,-.2,.72,.85);barrel(.1,.36,0,.72)},
+'!'(K,E,r){K.shadow(.8,.2,0,0);K.glow([0,0,.7],1.5,'255,130,40',.55); // a blaze: timbers alight and smoke going up
+  K.limb([-.5,-.1,.05],[.4,.2,.35],.14,.12,'bark');K.limb([.5,-.2,.05],[-.3,.25,.28],.12,.1,'bark');
+  const R=E.R*E.s,g=E.g,t=Date.now()/220+E.x*3+E.y;for(let i=0;i<4;i++){const [sx,sy]=K.P([Math.sin(i*2+t*.2)*.2+i*.08,0,1.3+i*.36]),rr=R*(.22+i*.09);g.fillStyle=`rgba(40,34,36,${.42-i*.08})`;g.beginPath();g.arc(sx,sy,rr,0,TAU);g.fill()}
+  for(const [dx,dy,k] of [[-.34,0,.8],[.32,-.1,.95],[0,.1,1.3]]){const [x,y]=K.P([dx,dy,.12]),f=k*(1+Math.sin(t+dx*9)*.08);for(const [w,h,col] of [[.26,.78,'#c93a12'],[.18,.6,'#ff7f24'],[.1,.4,'#ffd15a'],[.04,.2,'#fff3c0']]){g.beginPath();g.moveTo(x-w*R,y);g.quadraticCurveTo(x-w*R*1.2,y-h*R*f*.55,x+w*R*.3,y-h*R*f);g.quadraticCurveTo(x+w*R*1.4,y-h*R*f*.4,x+w*R,y);g.closePath();g.fillStyle=col;g.fill()}}},
 $(K,E,r){K=pen(Object.assign({},E,{s:E.s*1.05}));const y=-.3;K.shadow(1,.35,.05,.05); // the tithe door: an iron door in a stone arch, a lit slot where the books go in
   K.box(0,y+.12,0,.12,1,.46,0,'dstone');for(const x of [-.78,.78]){K.box(x,y,0,.2,.28,.34,0,'stone');K.box(x,y,.2,1.95,.2,.24,0,'ashlar')}
   K.box(0,y-.08,.12,1.95,.6,.08,0,'iron');for(const z of [.45,1.45])K.line([-.56,y+.02,z],[.56,y+.02,z],'#15131a',.09);K.line([0,y+.02,.14],[0,y+.02,1.93],'#0c0a10',.04);
