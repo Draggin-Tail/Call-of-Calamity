@@ -8,7 +8,8 @@ const nb=(x,y)=>(y&1?[[1,0],[-1,0],[0,-1],[1,-1],[0,1],[1,1]]:[[1,0],[-1,0],[0,-
 for(const [node,ids] of Object.entries(S)){ok(node+': one map for each stage',ids.length===C.siegeStages(node),ids.length+' of '+C.siegeStages(node));
  for(const id of ids){const m=M[id],H=m.heights.length,W=m.heights[0].length,HT=m.heights.map(r=>r.slice()),Sl=new Set(),V=new Set((m.voids||[]).map(v=>v+'')),R=new Set(m.rocks.map(r=>r+''));
   for(const [x,y,h] of m.slopes||[]){HT[y][x]=h;Sl.add(x+','+y)}
-  const tr=T.make({ht:(x,y)=>HT[y][x],inb:(x,y)=>x>=0&&y>=0&&y<H&&x<W,isSlope:k=>Sl.has(k),noBlend:k=>V.has(k),gapAt:k=>V.has(k)||(m.props||{})[k]==='w'}),blocked=k=>V.has(k)||R.has(k);
+  const EW=new Set();for(const [ax,ay,bx,by,kd] of m.edgeWalls||[])if(kd!=='g'){EW.add(ax+','+ay+'>'+bx+','+by);EW.add(bx+','+by+'>'+ax+','+ay)} // the gate edges stand open for the reach check, as gate tiles do
+  const tr=T.make({ht:(x,y)=>HT[y][x],inb:(x,y)=>x>=0&&y>=0&&y<H&&x<W,isSlope:k=>Sl.has(k),noBlend:k=>V.has(k),gapAt:k=>V.has(k)||(m.props||{})[k]==='w',edgeWall:(ax,ay,bx,by)=>EW.has(ax+','+ay+'>'+bx+','+by)}),blocked=k=>V.has(k)||R.has(k);
   const J=m.gate?2:1,reach=s=>{const seen=new Set([s+'']),q=[s];while(q.length){const [x,y]=q.pop();for(const [a,b] of nb(x,y)){const k=a+','+b;if(a<0||b<0||a>=W||b>=H||blocked(k)||seen.has(k)||!tr.canStep(x,y,a,b,J))continue;seen.add(k);q.push([a,b])}for(const l of tr.leaps(x,y,tr.leapLen(J))){const k=l.x+','+l.y;if(!blocked(k)&&!seen.has(k)&&Math.abs(HT[l.y][l.x]-HT[y][x])<=J){seen.add(k);q.push([l.x,l.y])}}}return seen};
   // the capital's inner ward is taller: its palace takes rows of its own behind the top terrace (approved by picture)
   const bad=[],big=id==='sg_crown_keep_3'?[17,32]:[20,20];if(W>big[0]||H>big[1])bad.push('size');

@@ -36,6 +36,7 @@ window.GAME_TERRAIN = (function () {
     const edgeH = (x, y, i) => isSlope(x + ',' + y) ? (corner(x, y, i) + corner(x, y, (i + 1) % 6)) / 2 : ht(x, y);
     // the cliff a step crosses: + up, - down, 0 when the ground meets
     function cliff(ax, ay, bx, by) {
+      if (ctx.edgeWall && ctx.edgeWall(ax, ay, bx, by)) return 99; // a wall standing on the edge between the two hexes
       const i = nb6(ax, ay).findIndex(([a, b]) => a === bx && b === by);
       if (i < 0) return free(ht(bx, by) - ht(ax, ay));
       return free(edgeH(bx, by, (i + 3) % 6) - edgeH(ax, ay, i));

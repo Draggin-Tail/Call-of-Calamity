@@ -56,13 +56,13 @@
         ['crag', [...ledge, ...show], [-1, -1, -1]]],
       props: [[10, 8, 'b'], [11, 6, 'b']],
       shut: show.map(([x, y]) => [x, y]),
-      landmarks: [{ k: 'winch', x: 2, y: 3, under: [] }, { k: 'gate_crown', x: 7, y: 4, dx: 1.3, under: [] },
-        { k: 'causeway', x: 7, y: 10, dx: 1.3, under: [] }, { k: 'tower_banner', x: 5, y: 7, dx: .87, under: [] }, { k: 'tower_banner', x: 9, y: 7, dx: .87, under: [] }]
+      landmarks: [{ k: 'winch', x: 2, y: 3, under: [] }, { k: 'causeway', x: 7, y: 10, dx: 1.3, under: [] }, { k: 'tower_banner', x: 5, y: 7, dx: .87, under: [] }, { k: 'tower_banner', x: 9, y: 7, dx: .87, under: [] }]
         .concat([1, 3, 12, 14].map(x => ({ k: 'wall_banner', x, y: 4, under: [] }))),
       P: [...row(11, 6, 9), ...row(12, 6, 9)],
       E: [[0, 3], [1, 3], [3, 3], [5, 3], [10, 3], [12, 3], [13, 3], [14, 3]] });
     const m = M.sg_crown_keep_1;
     m.gate = { name: 'Crown Gate', tiles: [[7, 3], [8, 3]], winch: [2, 3], hp: 6 };
+    m.edgeWalls = [[7, 3, 7, 4, 'g'], [7, 3, 8, 4, 'g'], [8, 3, 8, 4, 'g']]; m.edgeH = 3; // the doors stand on the edges south of the gate hexes
     m.mood = 'rgba(255,176,90,.08)';
     m.stairs = [[4, 4, 1, 0], [5, 4, 1, 0], [5, 5, .5, .87], [11, 4, -1, 0], [10, 4, -1, 0], [10, 5, -.5, .87]];
     for (let y = 0; y < 3; y++) for (let x = 0; x < W; x++) if (!m.rocks.some(r => r[0] === x && r[1] === y) && !back.some(t => t[0] === x && t[1] === y)) m.paved.push([x, y]);
