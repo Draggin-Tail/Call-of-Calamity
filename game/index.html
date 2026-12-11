@@ -2053,6 +2053,17 @@ function drawBoard(mm,tg,stl,A){
   const HZN=HZ?hzLit(ROUND()):null,HZX=HZ?hzLit(ROUND()+1):null,HZC={spikes:['rgba(150,160,170,.3)','#b4bec7'],quicksand:['rgba(200,160,80,.45)','#d2ad62'],fire:['rgba(255,100,30,.42)','#ff7a28'],jet:['rgba(255,120,40,.45)','#ff8a30'],vent:['rgba(205,228,242,.36)','#d4eaf6']};
   const ART={g:null,P2,R,th,KY,rot,pat,theme:THEME,s:1,dpr,draft:DRAFT,key:[MAPKEY,th,R,dpr,KY,THEME,Object.values(TEXI).filter(i=>i.ok).length].join()}; // props.js
   const soft=k=>!!PROPS[k]&&!'wlyh'.includes(PROPS[k])&&!BLDG.has(k);
+  // Shared corners (picture only): the tiles meeting at a hex corner draw it at one height wherever the rules call the step between
+  // them free, so slopes join without slivers. Flat tiles keep their own height and the slopes come to them; ledges stay apart.
+  const weld=(x,y,i)=>{const N=NB6(x,y),T=[[x,y,i]];for(const [n,o] of [[N[(i+5)%6],2],[N[i],4]])if(inb(n[0],n[1])&&!VOID.has(n[0]+','+n[1]))T.push([n[0],n[1],(i+o)%6]);
+    const K=T.map(([a,b])=>a+','+b),tilts=n=>SLOPE.has(K[n])||soft(K[n]),own=n=>SLOPE.has(K[n])?TER.corner(...T[n]):ht(T[n][0],T[n][1]);
+    const wet=n=>PROPS[K[n]]==='w'||PROPS[K[n]]==='l'||PROPS[K[n]]==='y';
+    const joined=(m,n)=>soft(K[m])||soft(K[n])||wet(m)||wet(n)?Math.abs(ht(T[m][0],T[m][1])-ht(T[n][0],T[n][1]))<=1.5:!TER.cliff(T[m][0],T[m][1],T[n][0],T[n][1]);
+    if(!tilts(0))return own(0);
+    const G=[0];for(let q=0;q<G.length;q++)for(let n=1;n<T.length;n++)if(!G.includes(n)&&joined(G[q],n))G.push(n);
+    const flat=G.filter(n=>!tilts(n)).map(own),me=own(0);
+    if(flat.length)return flat.reduce((p,q)=>Math.abs(q-me)<Math.abs(p-me)?q:p);
+    return G.reduce((v,n)=>v+own(n),0)/G.length};
   // ---- interiors (applyShell above): tall far walls with windows and banners, stairs, rugs ----
   const GLASS=['168,34,44','34,78,168','214,160,48','52,130,84'];
   const shellWall=(a,b,za,zb,x,y,i,facing)=>{ // a, b: the floor edge's screen ends; za, zb: their heights in px
@@ -2087,8 +2098,8 @@ function drawBoard(mm,tg,stl,A){
     if(VOID.has(t.x+','+t.y))return; // a hole in the footprint: nothing drawn, nothing standable
     const {x,y,wx,wy}=t,h=ht(x,y),d=h*LV*R,k=x+','+y,[cx,cy]=P2(wx,wy,d);
     // the ground under a prop is drawn flowing into the slopes beside it (the tile is blocked, so this is only a picture)
-    const PN=soft(k)?NB6(x,y):null,soil=PN&&[0,1,2,3,4,5].map(i=>{const v=[[PN[i],4],[PN[(i+5)%6],2]].filter(([[a,b]])=>inb(a,b)&&SLOPE.has(a+','+b)&&!VOID.has(a+','+b)).map(([[a,b],o])=>TER.corner(a,b,(i+o)%6)).filter(z=>Math.abs(z-h)<=1.25);return v.length?v.reduce((p,q)=>p+q,0)/v.length:h});
-    const sl=SLOPE.has(k)||!!soil&&soil.some(z=>z!==h),cz=i=>soil?soil[i]:TER.corner(x,y,i),PB=pitchOf(k),CZ=[0,1,2,3,4,5].map(i=>sl?cz(i)*LV*R:PB?roofCorner(x,y,i,PB)*LV*R:d); // a slope's corners meet the tiles around it
+    const soil=soft(k)&&NB6(x,y).some(([a,b])=>inb(a,b)&&SLOPE.has(a+','+b)&&!VOID.has(a+','+b)&&Math.abs(ht(a,b)-h)<=1.5)?[0,1,2,3,4,5].map(i=>weld(x,y,i)):null;
+    const sl=SLOPE.has(k)||!!soil&&soil.some(z=>z!==h),cz=i=>soil?soil[i]:weld(x,y,i),PB=pitchOf(k),CZ=[0,1,2,3,4,5].map(i=>sl?cz(i)*LV*R:PB?roofCorner(x,y,i,PB)*LV*R:d); // a slope's corners meet the tiles around it
     if(STAIR.has(k))CZ.fill((h-.5)*LV*R);
     const C=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180;return P2(wx+Math.cos(an),wy+Math.sin(an),CZ[i]).slice(0,2)});
     if(SHELL&&VMODE!=='top')NB6(x,y).forEach(([a,b],i)=>{if(inb(a,b)&&!VOID.has(a+','+b))return;const f=Math.sin((-60+60*i+th)*Math.PI/180);if(f<-.02)shellWall(C[i],C[(i+1)%6],CZ[i],CZ[(i+1)%6],x,y,i,f)});
@@ -2101,8 +2112,9 @@ function drawBoard(mm,tg,stl,A){
       const fdk=(Math.cos((al-45)*Math.PI/180)+1)/2;if(TXF&&BLDG.has(k)){bldFace(W4,i,x,y,fdk);polys.push(W4)}
       else if(TXF&&(()=>{const [na,nb]=NB6(x,y)[i],open=!inb(na,nb)||VOID.has(na+','+nb),step=open?-9:TER.cliff(x,y,na,nb),
           nk=na+','+nb,meet=!open&&PROPS[k]!=='h'&&PROPS[nk]!=='h'&&(sl||SLOPE.has(nk))&&(!step||(soft(k)||soft(nk))&&Math.abs(ht(na,nb)-h)<=1.25); // slopes that meet: the sliver between them is more ground, not a cut bank
-        if(!texSide(W4,PROPS[k]==='h'?'wall':meet?TXF[0]:TXF[1],wx*R,0,`rgba(0,0,0,${meet?.18:.12+.4*fdk})`))return false;
-        if(art&&PROPS[k]!=='h'&&!PATH.has(k)&&!PAVE.has(k)&&step<0&&!meet)lips.push([a,b]);return true})()){polys.push(W4)}
+        const bank=!meet&&!open&&sl&&SLOPE.has(nk)&&Math.abs(step)<1.5;
+        if(!texSide(W4,PROPS[k]==='h'?'wall':meet||bank?TXF[0]:TXF[1],wx*R,0,`rgba(0,0,0,${meet?.18:bank?.3:.12+.4*fdk})`))return false;
+        if(art&&PROPS[k]!=='h'&&!PATH.has(k)&&!PAVE.has(k)&&step<0&&!meet&&!bank)lips.push([a,b]);return true})()){polys.push(W4)}
       else if(PROPS[k]==='h'){const sh=46-14*(Math.cos((al-45)*Math.PI/180)+1)/2;poly(W4,`hsl(38 8% ${sh}%)`,'#1c1a16');g.strokeStyle='rgba(20,18,14,.55)';g.lineWidth=1;const n=Math.max(2,Math.round(h*2));for(let m=1;m<n;m++){const f=m/n;g.beginPath();g.moveTo(a[0],a[1]+d*f);g.lineTo(b[0],b[1]+d*f);g.stroke();for(let jx=0;jx<2;jx++){const u=(jx+.5+(m%2?0:.35))/2.2,px=a[0]+(b[0]-a[0])*u,py=a[1]+(b[1]-a[1])*u;g.beginPath();g.moveTo(px,py+d*f);g.lineTo(px,py+d*(f-1/n));g.stroke()}}polys.push(W4)}
       else{poly(W4,`hsl(${TH.h} ${Math.max(5,TH.s-4)}% ${lt+TH.l-6-10*(Math.cos((al-45)*Math.PI/180)+1)/2}%)`,'#0c141b');polys.push(W4)}
     }
@@ -2122,7 +2134,7 @@ function drawBoard(mm,tg,stl,A){
       if(sdone){grad=G;const m=Math.hypot(...G);if(m>1e-4){const [vx,vy]=rot(-G[0]/m,-G[1]/m,th),b2=(-.6*vx+.8*vy)*Math.min(1,m*LV_ISO*1.2);poly(C,b2>0?`rgba(255,240,210,${.16*b2})`:`rgba(0,0,0,${.3*-b2})`)}}} // one soft light a tile
     const tdone=sdone||(PB&&TXF?false:TXF&&texTop(C,pk==='w'?'water':pk==='l'?'lava':pk==='h'?'wall':BK?(KIT[BK.kind].roof||KIT[BK.kind].top):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
     if(tdone&&pk!=='w'&&pk!=='l'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06+((x+y)%2?.025:0)-(lite?.12:0);poly(C,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`)} // height reads as light: low ground darker, high ground brighter
-    if(tdone)poly(C,null,'rgba(8,12,16,.45)',.8);else if(!rdone)poly(C,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
+    if(tdone)poly(C,null,sl?'rgba(8,12,16,.24)':'rgba(8,12,16,.45)',.8);else if(!rdone)poly(C,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
     if(sl&&tdone&&!sdone){const dn=TER.downhill(x,y);if(dn){const [vx,vy]=rot(dn[0],dn[1],th),b2=(-.6*vx+.8*vy)*Math.min(1,dn[2]*3);poly(C,b2>0?`rgba(255,240,210,${.22*b2})`:`rgba(0,0,0,${.4*-b2})`)}} // a slope is lit by the way it faces
     if(tdone&&BK&&!PB)bldTop(C,x,y,h,cx,cy);
     if(STAIR.has(k))stairs(x,y,wx,wy,h,k);
