@@ -77,6 +77,23 @@ const WET=new Set(['marsh','swamp','fen']),GRASSY=new Set(['plains','meadow','fo
 MAT.leaf=['grass','#3f7d45','rgba(20,90,40,.3)',1];MAT.leafdk=['grass_dark','#2a5a34','rgba(10,60,40,.28)',1];
 
 const ART={
+Y(K,E,r){K.shadow(.8,.3,.12,.05);K.box(0,0,0,.16,.8,.34,0,'stone'); // a gallows: two posts, a braced beam and an empty rope
+  for(const x of [-.62,.62])K.limb([x,0,.14],[x,0,2.15],.15,.13,'bark');K.limb([-.82,0,2.12],[.82,0,2.12],.16,.16,'logs');
+  for(const [x,d] of [[-.62,.4],[.62,-.4]])K.limb([x,0,1.66],[x+d,0,2.08],.08,.08,'logs');K.line([0,.02,2.08],[0,.02,1.38],'#c8ad72',.045);
+  for(let i=0;i<8;i++){const a=i*Math.PI/4,b=a+Math.PI/4;K.line([Math.sin(a)*.13,.02,1.24+Math.cos(a)*.15],[Math.sin(b)*.13,.02,1.24+Math.cos(b)*.15],'#c8ad72',.045)}},
+Q(K,E,r){K.shadow(.8,.32,.1,.06);const log=(y,z)=>{K.limb([-.68,y,z],[.68,y,z],.3,.3,'bark');K.dot([.69,y,z],.13,'#caa468');K.dot([.69,y,z],.05,'#8a6232')}; // a stack of felled logs, end grain showing
+  log(-.28,.17);log(.28,.17);log(0,.46);log(.02+r()*.06,.74)},
+U(K,E,r){K.shadow(.55,.3,.08,.04);K.patch(0,0,.62,'soil',r,.45);for(let i=0;i<5;i++){const a=i*1.25+r();K.limb([0,0,.2],[Math.cos(a)*.62,Math.sin(a)*.62,0],.2,.04,'bark')}
+  K.frustum(0,0,0,.42,.34,.28,9,'bark',{top:'planks2'});K.line([.05,0,.43],[.3,.14,.82],'#5a3a1c',.06);K.flat([[0,-.02,.42],[.16,.02,.44],[.14,.04,.62],[.02,0,.58]],'#aeb6bc')},
+D(K,E,r){K.shadow(.8,.32,.08,.05);K.patch(0,0,.8,'snow',r,.5); // a freight sledge, one load slipping off
+  for(const y of [-.34,.34]){K.limb([-.75,y,.07],[.55,y,.07],.09,.09,'grey');K.limb([.55,y,.07],[.82,y,.38],.09,.06,'grey')}
+  K.box(-.08,0,.16,.28,.6,.38,0,'planks');K.box(-.3,0,.28,.66,.24,.28,.1,'planks',{top:'planks2'});K.box(.25,-.04,.28,.52,.2,.24,-.15,'sack');K.line([-.55,.36,.28],[.5,.36,.28],'#3a2410',.04)},
+A(K,E,r){K.shadow(.85,.36,.14,.07);K.spike(0,0,0,.46,1.9+r()*.5,'rock',5,[(r()-.5)*.3,0],r); // a crag: a crown of grey stone teeth
+  for(const [x,y,h,w] of [[-.46,.16,1.05,.3],[.48,-.1,1.35,.28],[.14,.46,.6,.26]])K.spike(x,y,0,w,h+r()*.2,'rock',5,[x*.35,y*.35],r);K.rock(-.3,-.36,0,.24,.24,'stone',r)},
+X(K,E,r){K.shadow(.8,.34,.12,.06);K.patch(0,0,.7,'soil',r,.6); // a pit headframe: leaning timbers, a wheel and a chain
+  for(const [x,y] of [[-.55,-.3],[.55,-.3],[-.55,.3],[.55,.3]])K.limb([x,y,0],[x*.35,y*.5,2.1],.14,.11,'bark');K.limb([-.42,0,2.1],[.42,0,2.1],.14,.14,'logs');
+  for(let i=0;i<10;i++){const a=i*Math.PI/5,b=a+Math.PI/5;K.line([Math.cos(a)*.3,.2,2.02+Math.sin(a)*.3],[Math.cos(b)*.3,.2,2.02+Math.sin(b)*.3],'#2a2830',.08);if(i%2===0)K.line([0,.2,2.02],[Math.cos(a)*.3,.2,2.02+Math.sin(a)*.3],'#4a4652',.04)}
+  K.line([.3,.22,2.02],[.3,.22,.55],'#55505c',.05);K.frustum(.3,.22,.2,.55,.15,.2,8,'iron',{top:'soil'})},
 F(K,E,r){const side=E.y!==8,at=(t,z)=>side?[(t*.5),t,z]:[t,0,z];K.shadow(.7,.2,.05,.03); // a hurdle fence: along the row on the pen's top, down the slant on its side
   for(const t of [-.78,0,.78])K.limb(at(t,0),at(t,.72),.13,.11,'logs');for(const z of [.3,.58])K.limb(at(-.84,z),at(.84,z+(r()-.5)*.06),.09,.09,'planks')},
 T(K,E,r){const lf=LEAFY[E.theme]||['leaf','leafdk'];K.shadow(1.05,.45,.2,.08);K.patch(0,0,.95,'soil',r,.5); // kept under about 2.6 high: taller art is cut off
