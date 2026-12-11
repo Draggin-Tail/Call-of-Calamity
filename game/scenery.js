@@ -5,7 +5,7 @@ const TAU=Math.PI*2,P=window.PROPART;
 const WOOD='#3b2616',TRIM='#c9bd9c';
 // a box turned by yaw: its corners in the ground plane, and a way to put points on its four walls
 function frame(u,v,w,d,yaw){const c=Math.cos(yaw),s=Math.sin(yaw),at=(a,b,z)=>[u+a*c-b*s,v+a*s+b*c,z];
-  const side=(a,b)=>[a*c-b*s,a*s+b*c,0];
+  const side=(a,b,z=0)=>[a*c-b*s,a*s+b*c,z]; // z: the upward part of a roof slope's normal
   // walls: [normal, half length, point(s: -1..1 along it, height, lift off the face)]
   const walls=[[side(0,1),w,(t,z,o=0)=>at(t*w,d+o,z)],[side(1,0),d,(t,z,o=0)=>at(w+o,-t*d,z)],[side(-1,0),d,(t,z,o=0)=>at(-w-o,t*d,z)],[side(0,-1),w,(t,z,o=0)=>at(-t*w,-d-o,z)]];
   return{at,side,walls}}
