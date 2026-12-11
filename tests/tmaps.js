@@ -9,7 +9,7 @@ const nb=(x,y)=>(y&1?[[1,0],[-1,0],[0,-1],[1,-1],[0,1],[1,1]]:[[1,0],[-1,0],[0,-
 global.window=global.window||{};require('../game/data/terrain.js');const T=w.GAME_TERRAIN||global.window.GAME_TERRAIN;
 const terr=m=>{const HT=m.heights.map(r=>r.slice()),S=new Set();for(const [x,y,h] of m.slopes||[]){HT[y][x]=h;S.add(x+','+y)}const V=new Set((m.voids||[]).map(v=>v+''));
  return {HT,tr:T.make({ht:(x,y)=>HT[y][x],inb:(x,y)=>x>=0&&y>=0&&y<HT.length&&x<HT[0].length,isSlope:k=>S.has(k),noBlend:k=>V.has(k),gapAt:()=>false})}};
-const ids=Object.keys(D.maps).filter(k=>!D.maps[k].arena&&!D.maps[k].place&&D.maps[k].heights.length>=10); // place maps (data/place_maps.js) have their own checks in tplaces.js
+const ids=Object.keys(D.maps).filter(k=>!D.maps[k].arena&&!D.maps[k].place&&!D.maps[k].siege&&D.maps[k].heights.length>=10); // place maps (data/place_maps.js) have their own checks in tplaces.js
 const bad=[];let nAsym=0;
 for(const id of ids){const m=D.maps[id],{HT,tr}=terr(m),cap=m.tall?10:8,H=m.heights.length,W=m.heights[0].length,pr=m.props||{},V=new Set((m.voids||[]).map(v=>v+''));
  const wall=new Set(Object.keys(pr).filter(k=>pr[k]==='h')),rock=new Set((m.rocks||[]).map(r=>r+''));const blocked=k=>V.has(k)||rock.has(k)||wall.has(k);

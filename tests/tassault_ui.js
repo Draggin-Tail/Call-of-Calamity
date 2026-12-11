@@ -26,6 +26,6 @@ await p.evaluate(()=>window.__end({won:true,kills:[],survivors:[],rounds:3}));aw
 for(let i=0;i<6;i++){await p.evaluate(()=>{const x=[...document.querySelectorAll("#vic button")].find(x=>/Next|Continue|Onward|Done|Map/i.test(x.innerText));if(x)x.click()});await p.waitForTimeout(400)}
 t=await sheet();ok('after the victory screen you can press on',/Press the attack\?/.test(t)&&/Press on/.test(t)&&/Pull back/.test(t),t.slice(0,400)+' / '+await p.evaluate(()=>(document.querySelector('#vic')||{}).innerText));
 await press('^Press on$');await p.waitForTimeout(300);
-t=await sheet();ok('the next stage is the gate',/the gate/.test(t)&&/Start battle/.test(t),t.slice(0,400));
+t=await sheet();ok('the next stage is the inner ward',/the inner ward/.test(t)&&/Start battle/.test(t),t.slice(0,400));
 ok('no page errors',errs.length===0,errs.join(' | '));
 console.log(fails?fails+' FAILED':'ALL PASS');await b.close();})();

@@ -442,6 +442,7 @@ window.GAME_DATA.abilities = {
   // ---- Combat revives (design/combat_revives.md): a healer brings a fallen ally back from its body. Once per fight per caster; a necromancer's raise or burst on the body denies it.
   // ---- Favor fights: lifting a carried item and working a marked object (design/faction_favor_fights.md). Added to the party's skill lists only in a fight that has them.
   pick_up: { n: 'Pick up', c: 2, m: 0, r: 1, k: 'summon', ct: 0, pickup: 1, tags: ['self'], desc: 'Lift the item at your feet or next to you. It is heavy: 2 AP. You carry one at a time, and it drops where you fall.' },
+  open_gate: { n: 'Open the gate', c: 2, m: 0, r: 0, k: 'summon', ct: 0, winch: 1, tags: ['self'], desc: 'Standing on the winch, spend 2 AP to open the gate.' },
   work_2: { n: 'Work', c: 2, m: 0, r: 1, k: 'summon', ct: 0, work: 2, tags: ['self'], desc: 'Spend 2 AP working a marked object next to you.' },
   work_3: { n: 'Work (heavy)', c: 3, m: 0, r: 1, k: 'summon', ct: 0, work: 3, tags: ['self'], desc: 'Spend 3 AP working a marked object next to you.' },
   work_4: { n: 'Work (long)', c: 4, m: 0, r: 1, k: 'summon', ct: 0, work: 4, tags: ['self'], desc: 'Spend 4 AP working a marked object next to you.' },

@@ -123,6 +123,7 @@
     for (const [x, y, c, r, a] of def.beams || []) glow.push([x, y, heights[y][x], r || 2, c, a || .16]); // light falling on the floor
     Object.assign(window.GAME_DATA.maps[id], { shell: def.shell, rug: def.rug || [], light: [], stairs: def.stairs || [], rugColor: def.rugColor, mood: def.mood, glow });
   }
+  window.GAME_ROOM = room; // the castles' last fights are dressed rooms too (data/siege_maps.js)
   // helpers for the dressed rooms: a block of tiles, the same tiles down the two side walls, and a run along the back
   const area = (x0, x1, y0, y1) => { const o = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) o.push([x, y]); return o; };
   const sides = (W, ys) => ys.flatMap(y => [[0, y], [W - 1, y]]);

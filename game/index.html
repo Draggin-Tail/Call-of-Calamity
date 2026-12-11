@@ -268,6 +268,7 @@ body{display:block}
 <script src="data/roads_gen.js"></script>
 <script src="data/encounters.js"></script>
 <script src="data/scenes.js"></script>
+<script src="data/siege_maps.js"></script>
 <script src="data/campaign.js"></script>
 <script src="shell.js"></script>
 <script src="fx_index.js"></script>
@@ -304,7 +305,7 @@ function applySlopes(bf){SLOPE=new Set();const ss=bf.slopes||[];if(!ss.length)re
 // Interiors (design/map_pass_4.md): `shell` {top, base, windows, banners} stands tall walls along every edge of the floor that
 // faces away from the camera, so the near side is always cut away; `rug` and `light` ([x,y] or [x,y,'r,g,b']) are painted on the tiles;
 // `stairs` [x,y,ux,uy] draws a slope tile as three steps climbing toward (ux,uy). All of these are pictures only.
-let LANDS=[],HAZE=0,SHELL=null,RUG=new Set(),LIT=new Map(),STAIR=new Map(),WIN=new Set(),BAN=new Set(),SHELF=new Set(),SCONCE=new Set(),MOOD=null,GLOWS=[],RUGC,LAMPLIT=0;
+let LANDS=[],HAZE=0,SHELL=null,RUG=new Set(),LIT=new Map(),STAIR=new Map(),WIN=new Set(),BAN=new Set(),SHELF=new Set(),SCONCE=new Set(),MOOD=null,GLOWS=[],RUGC,LAMPLIT=0,FACE={},FLIGHTS=[],FLIGHT=new Map(),RAILS=false,HEADROOM=0; // HEADROOM: extra sky above the board for a tall landmark, in hex units
 // An outdoor scene map (`sky: true`) is lit for the scene's time of day: [the colour over the picture, how strong its lights are, how lit its windows are]
 const SKYLIT={Dawn:['rgba(150,80,120,.20)',.6,.3],Morning:['rgba(255,214,150,.07)',.2,0],Midday:[null,.15,0],Afternoon:['rgba(255,170,70,.10)',.25,0],Evening:['rgba(140,60,50,.24)',.8,.6],Dusk:['rgba(70,34,92,.33)',1,.8],Night:['rgba(8,16,62,.42)',1.35,1]};
 function applySky(bf,time){if(!bf||!bf.sky)return;const S=SKYLIT[time]||SKYLIT.Morning;MOOD=S[0];LAMPLIT=S[2];GLOWS=(bf.glow||[]).map(([x,y,z,r,c,a])=>[x,y,z,r,c,Math.min(.7,a*S[1])]);TSIG=null}
@@ -312,7 +313,7 @@ function applySky(bf,time){if(!bf||!bf.sky)return;const S=SKYLIT[time]||SKYLIT.M
 // `shell.tint` washes the walls in a colour and `rugColor` [fill, edge] changes the carpet.
 // `mood` is a colour laid over the whole finished picture and `glow` [x,y,levels,radius,'r,g,b',alpha] are the lights drawn over it.
 const keys=a=>new Set((a||[]).map(([x,y])=>x+','+y));
-function applyShell(bf){LANDS=bf.landmarks||[];HAZE=bf.haze||0;SHELL=bf.shell||null;RUG=keys(bf.rug);LIT=new Map((bf.light||[]).map(([x,y,c])=>[x+','+y,c||'255,214,150']));STAIR=new Map((bf.stairs||[]).map(([x,y,ux,uy])=>[x+','+y,[ux,uy]]));WIN=keys(SHELL&&SHELL.windows);BAN=keys(SHELL&&SHELL.banners);SHELF=keys(SHELL&&SHELL.shelves);SCONCE=keys(SHELL&&SHELL.sconces);RUGC=bf.rugColor||['rgba(146,24,34,.9)','#e0b04a'];LAMPLIT=0;MOOD=bf.mood||null;GLOWS=bf.glow||[]}
+function applyShell(bf){LANDS=bf.landmarks||[];HAZE=bf.haze||0;SHELL=bf.shell||null;RUG=keys(bf.rug);LIT=new Map((bf.light||[]).map(([x,y,c])=>[x+','+y,c||'255,214,150']));STAIR=new Map((bf.stairs||[]).map(([x,y,ux,uy])=>[x+','+y,[ux,uy]]));WIN=keys(SHELL&&SHELL.windows);BAN=keys(SHELL&&SHELL.banners);SHELF=keys(SHELL&&SHELL.shelves);SCONCE=keys(SHELL&&SHELL.sconces);RUGC=bf.rugColor||['rgba(146,24,34,.9)','#e0b04a'];LAMPLIT=0;HEADROOM=bf.head||0;RAILS=!!bf.rails;FACE=bf.face||{};FLIGHTS=bf.flights||[];FLIGHT=new Map(FLIGHTS.flatMap(f=>f.tiles.map(t=>[t[0]+','+t[1],f])));MOOD=bf.mood||null;GLOWS=bf.glow||[]}
 // KIT says how a kind is painted: wall texture, roof or top texture, timber frame, windows, battlements, stakes.
 const KIT={
   cottage:{name:'Cottage roof',wall:'plaster',roof:'thatch',frame:1,win:1,pitch:1},
@@ -321,6 +322,18 @@ const KIT={
   barracks:{name:'Barracks roof',wall:'plaster',roof:'rooftile',frame:1,win:1,pitch:1},
   tower:{name:'Tower top',wall:'ashlar',top:'stone',crenel:1,win:'slit'},
   gatehouse:{name:'Gatehouse rampart',wall:'ashlar',top:'stone',crenel:1,win:'slit',gate:1},
+  royal:{name:'Crown wall',wall:'ashlar',top:'stone',lip:1,trim:1,tint:'rgba(224,194,134,.28)'},
+  royalpar:{name:'Crown battlement',wall:'ashlar',top:'stone',crenel:1,parapet:1,win:'slit',trim:1,tint:'rgba(224,194,134,.28)'},
+  cityroof:{name:'Low roof',wall:'plaster2',roof:'shingle',pretty:['rgba(255,226,170,.30)','#3f6a5a','#9c3b34'],pitch:1,rim:1},
+  cityroofd:{name:'Low roof',wall:'plaster',roof:'slate',pretty:['rgba(170,200,196,.30)','#34567a','#2f5d78'],pitch:1,rim:1},
+  cityroofr:{name:'Low roof',wall:'plaster',roof:'rooftile',pretty:['rgba(255,190,130,.30)','#5c6b33','#6b7f3a'],pitch:1,rim:1},
+  palace:{name:'Palace wall',wall:'ashlar',top:'stone',lip:1,trim:1,palace:1,paint:'rgba(246,226,180,.52)',tint:'rgba(246,222,170,.5)'},
+  paltower:{name:'Palace tower',wall:'ashlar',top:'stone',lip:1,trim:1,palace:2,paint:'rgba(246,226,180,.52)',tint:'rgba(246,222,170,.5)'},
+  palroof:{name:'Palace roof',wall:'ashlar',roof:'slate',pitch:1,rim:1,palace:1,paint:'rgba(246,226,180,.52)',tint:'rgba(70,160,115,.55)'},
+  court:{name:'Royal court',wall:'ashlar',top:'ashlar',lip:1,trim:1,tint:'rgba(255,214,140,.46)'},
+  lawn:{name:'Garden lawn',wall:'ashlar',top:'grass',lip:1,tint:'rgba(206,222,72,.34)'},
+  street:{name:'Paved street',plain:1,wall:'ashlar',top:'ashlar',tint:'rgba(246,218,156,.4)'},
+  crag:{name:'Rock crag',wall:'stone',top:'stone',lip:1,tint:'rgba(128,116,96,.3)'},
   well:{name:'Well',wall:'ashlar',top:'stone',solid:1,well:1},
   palisade:{name:'Palisade',wall:'logs',top:'logs',solid:1,stakes:1},
   house:{name:'House roof',wall:'plaster2',roof:'rooftile',frame:1,win:1,pitch:1},
@@ -328,6 +341,7 @@ const KIT={
   hall:{name:'Hall roof',wall:'ashlar',roof:'rooftile',win:'arch',pitch:1,wide:1},
   stall:{name:'Market stall',wall:'planks',roof:'awning_red',pitch:1},
   stallb:{name:'Market stall',wall:'planks',roof:'awning_blue',pitch:1},
+  river:{name:'River',wall:'stone',top:'water',tint:'rgba(126,226,188,.36)'},
   bridge:{name:'Bridge',wall:'logs',top:'planks',tint:'rgba(96,58,26,.5)'},
   fountain:{name:'Fountain',wall:'ashlar',top:'water',solid:1,fountain:1},
   steps:{name:'Stone steps',wall:'ashlar',top:'stone'},
@@ -346,7 +360,7 @@ const KIT={
   rootshelf:{name:'Root shelf',wall:'logs',lip:1,tint:'rgba(30,18,6,.42)'},
   crates:{name:'Stacked crates',wall:'planks',top:'planks',crate:1,tint:'rgba(110,70,30,.42)'}};
 let BLDG=new Map(),PATH=new Set(),PAVE=new Set(),ARCH=new Map(),UNDER=new Map(); // UNDER: what each bridge tile spans (water, lava, ground or a drop); the bridge draws as a thin deck over it // PAVE: cobbled tiles (a map's `paved`) // PATH: tiles drawn as a dirt track (a map's `paths`)
-const bldText=k=>{const K=KIT[BLDG.get(k).kind];return K.solid?`${K.name}: blocks movement.`:`${K.name}: height ${fmtH(ht(...k.split(',').map(Number)))}. Units can stand and fight up here.`};
+const bldText=k=>{const K=KIT[BLDG.get(k).kind];return K.plain?`Height ${fmtH(ht(...k.split(',').map(Number)))}.`:K.solid?`${K.name}: blocks movement.`:`${K.name}: height ${fmtH(ht(...k.split(',').map(Number)))}. Units can stand and fight up here.`};
 // A pitched roof is one surface over the whole building: highest along its ridge (the line through its top tiles), falling evenly to
 // half a level below the eaves at the far edges. Gable ends stand higher than the eaves, so their walls rise to meet the roof.
 function roofPlan(b){const wp=(x,y)=>[(x+.5*(y&1))*SQ3,y*1.5],top=b._top;let R0=b.tiles.filter(([x,y])=>HT[y][x]===top);if(top===b._wall)R0=b.tiles;
@@ -824,13 +838,13 @@ function reach(u,mv=moveRange(u),jb=0,av=null){ // av: tiles to path around (the
       const k=nx+','+ny;
       if(!inb(nx,ny)||done.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,nx,ny,u.team)||(av&&av.has(k))||!(canStep(x,y,nx,ny,J)||(FF&&ht(nx,ny)<ht(x,y))))continue; // Featherfall: any drop
       const o=at(nx,ny);
-      if(o&&(o.team!==u.team||o.totem))continue; // enemies and totems block, allies can be passed through
+      if(o&&(o.team!==u.team||o.totem||o.gate))continue; // enemies and totems block, allies can be passed through
       if(o)occ.add(k);relax(k0,nx,ny,d+TER.stepCost(x,y,nx,ny)+LO.wildCost(wilds,nx,ny,u));
     }
     // leaping a gap: every hex crossed counts, the landing must be within Jump of the take-off, and climbing up to it costs as a ledge does (+1)
     for(const l of TER.leaps(x,y,TER.leapLen(J))){
       const k=l.x+','+l.y;if(done.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,l.x,l.y,u.team)||(av&&av.has(k))||(Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>J&&!(FF&&ht(l.x,l.y)<ht(x,y))))continue;
-      const o=at(l.x,l.y);if(o&&(o.team!==u.team||o.totem))continue;
+      const o=at(l.x,l.y);if(o&&(o.team!==u.team||o.totem||o.gate))continue;
       if(o)occ.add(k);relax(k0,l.x,l.y,d+l.n+TER.rise(ht(x,y),ht(l.x,l.y))+LO.wildCost(wilds,l.x,l.y,u));
     }
   }
@@ -869,7 +883,7 @@ function targets(u,a){
 const freeHex=(u,x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!LO.wallBlocks(walls,x,y,u.team)&&!at(x,y);
 const raiseSpots=(u,a)=>corpses.length&&AB[a]&&AB[a].corpseRaise?LO.raiseSpots(corpses,u,AB[a],dist,(x,y)=>freeHex(u,x,y)):[]; // Necromancer: corpse hexes a raise can use now
 // Where a summon can go: the corpses in reach when a raise has them (it rises there), otherwise the free hexes beside the summoner (a Bone Golem needs corpses).
-const summonTiles=(u,a)=>{if(a&&AB[a]&&AB[a].pickup)return packsNear(u).map(p=>p.x+','+p.y);if(a&&AB[a]&&AB[a].work)return workNear(u,AB[a].work).map(o=>o.x+','+o.y);if(a&&AB[a]&&AB[a].revive)return reviveSpots(u,a).map(q=>q.x+','+q.y);const c=a?raiseSpots(u,a):[];if(c.length)return c.map(q=>q.x+','+q.y);if(a&&AB[a].corpseRaise&&AB[a].corpseRaise.only)return[];
+const summonTiles=(u,a)=>{if(a&&AB[a]&&AB[a].winch)return gateShut()&&onWinch(u)?[u.x+','+u.y]:[];if(a&&AB[a]&&AB[a].pickup)return packsNear(u).map(p=>p.x+','+p.y);if(a&&AB[a]&&AB[a].work)return workNear(u,AB[a].work).map(o=>o.x+','+o.y);if(a&&AB[a]&&AB[a].revive)return reviveSpots(u,a).map(q=>q.x+','+q.y);const c=a?raiseSpots(u,a):[];if(c.length)return c.map(q=>q.x+','+q.y);if(a&&AB[a].corpseRaise&&AB[a].corpseRaise.only)return[];
   return nbrs(u.x,u.y).filter(([x,y])=>freeHex(u,x,y)&&canStep(u.x,u.y,x,y,CR.summons.maxHeightStep)).map(([x,y])=>x+','+y)};
 const corpseAims=(u,A)=>corpses.filter(c=>inRange(u,A,c.x,c.y)); // Corpse Burst
 // Healers' revives: the bodies of allies in reach whose hex is clear. Once a fight per caster (u.revived).
@@ -888,6 +902,7 @@ const blockReason=(u,a)=>{
   if(A.dashLine&&isBlocked(u,'dash'))return blocker(u,'dash')+'.';
   if(A.corpse&&!corpseAims(u,LO.resolve(u,A)).length)return 'No corpse in range.';
   if(A.corpseRaise&&A.corpseRaise.only&&!raiseSpots(u,a).length)return 'Needs '+A.corpseRaise.n+' corpses within '+CR.corpses.reach+' hexes, one of them clear.';
+  if(A.winch){if(!gateShut())return 'The gate is already open.';if(!onWinch(u))return 'Stand on the winch to work it.'}
   if(A.pickup){if(u.carrying)return 'You are already carrying something.';if(!packsNear(u).length)return 'Nothing to pick up within reach.'}
   if(A.work&&!workNear(u,A.work).length)return 'Nothing to work within reach.';
   if(A.revive){if(u.revived)return 'You have already called someone back this fight.';if(!reviveSpots(u,a).length)return 'No fallen ally in reach, with a clear hex.'}
@@ -1489,6 +1504,7 @@ function resolveRevive(u,a,x,y){ // a healer brings a fallen ally back from its 
   if(A.fx)applyFx(v,A.fx);
 }
 function resolveSummon(u,a,x,y){
+  if(AB[a].winch){openGate(u);checkEnd();return}
   if(AB[a].pickup)return resolvePickup(u,a,x,y);
   if(AB[a].work)return resolveWork(u,a,x,y);
   if(AB[a].revive)return resolveRevive(u,a,x,y);
@@ -1498,6 +1514,7 @@ function resolveSummon(u,a,x,y){
   s.meter=CR.summons.initialMeter;units.push(s);if(window.FX)FX.summon(x,y);say(`${u.n} summons ${s.n}`);
 }
 function checkEnd(){
+  gateSync();
   const p=alive().some(isPartyU),e=alive().some(u=>u.baseTeam==='E'&&!u.obj);
   let won=null; // true = win, false = loss, null = fight on
   if(OBJ&&OBJ.type==='evacuate')alive().filter(u=>u.guest&&OBJ.set.has(u.x+','+u.y)).forEach(u=>{SAVED++;u.saved=true;u.hp=0;u.dead=true;say(`${u.n} is out`)});
@@ -1914,7 +1931,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   if(active.lastAb&&AB[active.lastAb]&&active.ab.includes(active.lastAb))b=abBtn(active.lastAb,true)+b; // repeat last action: the skill this unit used last, one tap to pick it again
   // One command button per class (primary, then secondary); each opens that class's skill list.
   b+=abBtn(active.attackId);
-  active.ab.filter(a=>AB[a]&&(AB[a].pickup||AB[a].work)).forEach(a=>{b+=abBtn(a)}); // favor fights: lift an item, work a marked object
+  active.ab.filter(a=>AB[a]&&(AB[a].pickup||AB[a].work||AB[a].winch)).forEach(a=>{b+=abBtn(a)}); // favor fights: lift an item, work a marked object
   const cmds=[{k:'p',cls:active.build.primary,abs:JOBS[active.build.primary].ab.filter(a=>active.ab.includes(a)&&!active.secAbs.has(a))}]; // only skills this unit actually has (campaign units know just what they learned)
   const secList=active.ab.filter(a=>active.secAbs.has(a));
   if(active.build.secondary&&secList.length)cmds.push({k:'s',cls:active.build.secondary,abs:secList});
@@ -1979,7 +1996,7 @@ function boardBase(){
   const bw=$('bw'),bi=$('bwi');if(!bw||!bi)return 460;
   const cs=getComputedStyle(bi),px=k=>parseFloat(cs[k])||0;
   const aw=Math.max(200,bw.clientWidth-px('paddingLeft')-px('paddingRight')),ah=Math.max(160,bw.clientHeight-px('paddingTop')-px('paddingBottom'));
-  const {mx,my}=extent(),byH=(ah-8)*(2*mx+.3)/(2*my*KY+MAXH*LV);
+  const {mx,my}=extent(),byH=(ah-8)*(2*mx+.3)/(2*my*KY+MAXH*LV+HEADROOM);
   return Math.max(200,Math.min(aw,byH));
 }
 // Board textures: tile tops, cliff faces, walls, water and lava (Screaming Brain Studios Tiny Texture Packs, CC0; game/tex/).
@@ -2007,11 +2024,11 @@ function drawBoard(mm,tg,stl,A){
   const SONGZONES=songZones();
   const cv=$('cv'),bww=boardBase(),dpr0=DRAFT?1:Math.min(2,window.devicePixelRatio||1),th=VIEW.a,{mx,my}=extent();
   const zmin=SCENE&&LANDS.length?1:Math.max(1,mx/EXT8.mx),zoom=Math.min(SCENE&&LANDS.length?6:4,ZOOM===null?zmin:Math.max(1,ZOOM)),w=Math.round(bww*zoom);ZEFF=zoom;if(cv.style.width!==w+'px')cv.style.width=w+'px';
-  const R=w/(2*mx+.3),cys=my*R*KY+MAXH*LV*R+4,hh=Math.ceil(cys+my*R*KY+4);
+  const R=w/(2*mx+.3),cys=my*R*KY+(MAXH*LV+HEADROOM)*R+4,hh=Math.ceil(cys+my*R*KY+4);
   const dpr=LANDS.length?Math.min(dpr0,Math.sqrt(7e6/(w*hh))):dpr0; // a big map seen close: keep the canvas within what a phone can hold
   {const W2=Math.round(w*dpr),H2=Math.round(hh*dpr);if(cv.width!==W2)cv.width=W2;if(cv.height!==H2)cv.height=H2;const sh2=hh+'px';if(cv.style.height!==sh2)cv.style.height=sh2} // resizing a canvas reallocates it: only when the size changes
   if(!TCV)TCV=document.createElement('canvas');if(TCV.width!==cv.width)TCV.width=cv.width;if(TCV.height!==cv.height)TCV.height=cv.height;
-  const SIG=boardSig(mm,tg,stl,A,w,hh,dpr);if(SIG===TSIG&&COMPOSE&&COMPOSE())return; // nothing on the terrain changed since the last draw: put the units on it again
+  const SIG=boardSig(mm,tg,stl,A,w,hh,dpr)+(GATE&&GATE.open?'|open':'');if(SIG===TSIG&&COMPOSE&&COMPOSE())return; // nothing on the terrain changed since the last draw: put the units on it again
   TSIG=null;TDRAWS++;
   const cg=cv.getContext('2d'),tg0=TCV.getContext('2d');let g=tg0;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,hh);
   HITS=[];
@@ -2070,10 +2087,39 @@ function drawBoard(mm,tg,stl,A){
     if(eb)texSide([pt(0,za-eb),pt(1,zb-eb),pt(1,zb),pt(0,za)],K.roof,x*R,0,dark,ref);
     texSide([pt(0,0),pt(1,0),pt(1,zb-eb),pt(0,za-eb)],K.wall,x*R,0,dark,ref);
     const quad=(v0,v1)=>[at(0,v0),at(1,v0),at(1,v1),at(0,v1)];
+    if(K.trim&&out&&wt>1){const b=v=>v/wt;poly([at(0,0),at(1,0),at(1,b(.26)),at(0,b(.26))],'rgba(250,240,212,.8)');g.strokeStyle='#c9a24a';g.lineWidth=Math.max(1.5,R*.07);ln2(at(0,b(.34)),at(1,b(.34)))}
+    if(K.palace){ // the palace's masonry: a cream wash, string courses, and per face a window, or the door, rose or banner the map names
+      poly(quad(0,1),K.paint);if(K.pitch)texSide([pt(0,za-eb),pt(1,zb-eb),pt(1,zb),pt(0,za)],K.roof,x*R,0,dark,ref),poly([pt(0,za-eb),pt(1,zb-eb),pt(1,zb),pt(0,za)],K.tint);
+      // heights on this face are counted from the floor in front of it, not from the foot of the column, so nothing hides below the terrace
+      const [na,nb]=NB6(x,y)[i],floor=Math.max(6,inb(na,nb)&&!VOID.has(na+','+nb)?ht(na,nb):0),vis=wt-floor;if(!out||vis<1)return;const [L0,L1]=A[0]<B[0]?[A,B]:[B,A],P=(u,z)=>[L0[0]+(L1[0]-L0[0])*u,L0[1]+(L1[1]-L0[1])*u-(z+floor)*U],lw=Math.max(1,R*.045),G='#d9a43a',
+        what=FACE[x+','+y+','+i],arch=(u,w,z0,z1,fill,edge,e=lw*1.6)=>{g.beginPath();g.moveTo(...P(u-w,z0));g.lineTo(...P(u-w,z1));g.quadraticCurveTo(...P(u-w*.85,z1+w*1.5),...P(u,z1+w*2.2));g.quadraticCurveTo(...P(u+w*.85,z1+w*1.5),...P(u+w,z1));g.lineTo(...P(u+w,z0));g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle=edge;g.lineWidth=e;g.stroke()},
+        band=z=>{g.strokeStyle='rgba(250,240,212,.9)';g.lineWidth=Math.max(2,R*.1);ln2(P(0,z),P(1,z))};
+      g.save();g.beginPath();g.moveTo(...P(0,0));g.lineTo(...P(1,0));g.lineTo(...P(1,vis));g.lineTo(...P(0,vis));g.closePath();g.clip();
+      g.strokeStyle='rgba(110,86,50,.55)';g.lineWidth=Math.max(1.5,R*.07);ln2(P(0,0),P(0,vis));band(.35);if(vis>5)band(4.2);
+      if(what==='doorL'||what==='doorR'){const u=what==='doorL'?1:0;arch(u,.95,0,2.3,'#e9dcb6','#8a734a');arch(u,.7,0,2.1,'#6d4128','#2e1a0c');for(const z of [.7,1.6]){g.strokeStyle=G;g.lineWidth=lw;ln2(P(u-.66,z),P(u+.66,z))}
+        const c=P(u,Math.min(vis-2,6.2)),rr=R*.95;for(const [r,f,s] of [[1,'#efe4c2','#8a734a'],[.8,'#33475e','#8a734a'],[.22,'#d9a43a','#6a4510']]){g.beginPath();g.arc(c[0],c[1],rr*r,0,7);g.fillStyle=f;g.fill();g.strokeStyle=s;g.lineWidth=lw;g.stroke()}
+        for(let q=0;q<8;q++){const an=q*Math.PI/4;g.strokeStyle='#efe4c2';g.lineWidth=lw*1.4;ln2(c,[c[0]+Math.cos(an)*rr*.8,c[1]+Math.sin(an)*rr*.8]);g.beginPath();g.arc(c[0]+Math.cos(an)*rr*.52,c[1]+Math.sin(an)*rr*.52,rr*.14,0,7);g.fillStyle=['#8d6f9e','#6f8fb0','#b9884a','#6f9c86'][q%4];g.fill()}}
+      else if(what==='banner'){const top=vis-2.4,bot=Math.max(1,top-5.5);const S=[P(.2,top),P(.8,top),P(.8,bot),P(.5,bot+.7),P(.2,bot)];poly(S,'#2b3d5c',G,lw*1.8);const m=P(.5,(top+bot)/2+.4);poly([[m[0],m[1]-R*.32],[m[0]+R*.16,m[1]],[m[0],m[1]+R*.32],[m[0]-R*.16,m[1]]],G,'#6a4510',1);g.strokeStyle='#3a2a14';g.lineWidth=Math.max(2,R*.1);ln2(P(.1,top),P(.9,top))}
+      else{arch(.5,.2,.9,Math.min(2.7,vis-1),'#33475e','#efe4c2');g.strokeStyle='#efe4c2';g.lineWidth=lw;ln2(P(.5,.9),P(.5,Math.min(3,vis-.7)));
+        if(vis>6.5&&K.palace===1)arch(.5,.14,5,6,'#33475e','#efe4c2')}
+      if(K.palace===2&&vis>6)for(const u of [.3,.7]){arch(u,.12,vis-2.1,vis-1.1,'#8a4f2c','#e9dcb6');g.strokeStyle='#4a2612';g.lineWidth=lw;for(let z=vis-1.95;z<vis-1;z+=.22)ln2(P(u-.12,z),P(u+.12,z))}
+      g.restore();return}
     if(K.rib){poly(quad(0,1),'rgba(120,104,70,.18)');g.beginPath();g.moveTo(...at(.1,1));g.lineTo(...at(.1,.65));g.quadraticCurveTo(...at(.5,.05),...at(.9,.65));g.lineTo(...at(.9,1));g.closePath();g.fillStyle='rgba(16,24,26,.82)';g.fill();g.strokeStyle='#e9e1c6';g.lineWidth=Math.max(2,R*.12);g.lineCap='round';g.stroke();
       for(const f of [0,1]){g.beginPath();g.moveTo(...at(f,1));g.quadraticCurveTo(...at(f?1.12:-.12,.5),...at(f,0));g.stroke()}return}
     if(K.crate){g.strokeStyle='rgba(40,24,10,.75)';g.lineWidth=Math.max(1,R*.05);const n=Math.max(1,Math.round(h*2));for(let m=0;m<n;m++){const v0=m/n,v1=(m+1)/n;ln2(at(0,v0),at(1,v1));ln2(at(1,v0),at(0,v1));ln2(at(0,v0),at(1,v0))}return}
     if(K.stakes){g.strokeStyle='rgba(30,18,8,.6)';g.lineWidth=Math.max(1,R*.04);for(const f of [.2,.4,.6,.8])ln2(at(f,0),at(f,1));return}
+    if(K.pretty){ // a painted town house: stone footing and cornice, a window here and there with shutters and flowers, awnings over doors
+      const [paint,shut,awn]=K.pretty,lw=Math.max(1,R*.05);poly(quad(0,1),paint);texSide(quad(.8,1),'ashlar',x*R,0,`rgba(0,0,0,${.08+.35*fdk})`,ref);
+      poly(quad(.8,.84),'rgba(240,228,198,.85)');poly(quad(0,.08),'rgba(240,228,198,.9)');g.strokeStyle='rgba(60,40,20,.55)';g.lineWidth=1;ln2(at(0,.08),at(1,.08));
+      if(!out||wt<.8)return;
+      const door=bk.door&&bk.door[0]===x&&bk.door[1]===y&&bk.door[2]===i,n=(x*5+y*11+i*3)%7,arch=(f0,f1,v0,v1,fill,edge)=>{g.beginPath();g.moveTo(...at(f0,v1));g.lineTo(...at(f0,v0));g.quadraticCurveTo(...at((f0+f1)/2,v0-.2),...at(f1,v0));g.lineTo(...at(f1,v1));g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle=edge;g.lineWidth=lw*1.6;g.stroke()};
+      if(door||n===1){arch(.28,.72,.45,1,'#5a3418','#efe2bc');g.strokeStyle='rgba(20,10,4,.55)';g.lineWidth=1;ln2(at(.5,.38),at(.5,1));g.fillStyle='#e8bd55';g.beginPath();g.arc(...at(.42,.74),Math.max(1,R*.04),0,7);g.fill();
+        const aw=(f,v)=>{const p=at(f,v);return[p[0],p[1]+(v>.3?R*.07:0)]};for(let k=0;k<6;k++){const f0=.12+k*.127,f1=f0+.127;poly([aw(f0,.18),aw(f1,.18),aw(f1,.34),aw((f0+f1)/2,.4),aw(f0,.34)],k%2?'#efe2bc':awn)}g.strokeStyle='rgba(40,20,8,.6)';g.lineWidth=lw;ln2(at(.12,.18),at(.882,.18))}
+      else if(n===3||n===5){arch(.34,.66,.34,.62,LAMPLIT>.5?'#ffcf7a':'#2b3540','#efe2bc');g.strokeStyle='#efe2bc';g.lineWidth=1;ln2(at(.5,.27),at(.5,.62));ln2(at(.34,.45),at(.66,.45));
+        for(const [f0,f1] of [[.2,.32],[.68,.8]])poly([at(f0,.31),at(f1,.31),at(f1,.62),at(f0,.62)],shut,'rgba(20,12,6,.7)',1);
+        poly([at(.28,.63),at(.72,.63),at(.69,.72),at(.31,.72)],'#6a4326','#2c1a0a',1);for(let k=0;k<5;k++){const p=at(.33+k*.085,.62);g.fillStyle='#4f7a36';g.beginPath();g.arc(p[0],p[1],Math.max(1.5,R*.07),0,7);g.fill();g.fillStyle=['#d8485c','#f2c14e','#e9e4f2'][(k+n+x)%3];g.beginPath();g.arc(p[0]+(k%2?1:-1),p[1]-R*.04,Math.max(1,R*.038),0,7);g.fill()}}
+      else if(n===6){let q=(x*37+y*101+i*13)>>>0;for(let k=0;k<22;k++){q=(q*1103515245+12345)>>>0;const f=.04+((q>>>8)%60)/100*(1-k/34),v=.05+k/30+((q>>>18)%10)/100;g.fillStyle=['#46672f','#5d8a3a','#3a5628'][k%3];g.beginPath();g.arc(...at(f,v),Math.max(1.2,R*(.085-k*.0022)),0,7);g.fill()}}
+      return}
     if(K.frame){texSide(quad(.82,1),'wall',x*R,0,`rgba(0,0,0,${.2+.35*fdk})`,ref); // stone footing
       g.strokeStyle=BEAM;g.lineWidth=Math.max(1.5,R*.09);g.lineCap='round';ln2(at(0,0),at(0,.82));ln2(at(1,0),at(1,.82));ln2(at(0,.82),at(1,.82));ln2(at(0,.02),at(1,.02))}
     else if(K.wall==='ashlar'&&!K.pitch&&out){g.strokeStyle='rgba(20,18,14,.35)';g.lineWidth=Math.max(1,R*.05);ln2(at(0,.02),at(1,.02))}
@@ -2093,7 +2139,7 @@ function drawBoard(mm,tg,stl,A){
       if(K.pitch){if(out){g.strokeStyle='#3e2c14';g.lineWidth=Math.max(1.5,R*.08);ln2(p,q)}
         else if(h===bk._top&&nh===h&&bk._top>bk._wall){const m=lerp(p,q,.5);g.strokeStyle='#5a4220';g.lineWidth=Math.max(2,R*.12);g.lineCap='round';ln2([cx,cy],m)}}
       else if(K.lip&&out&&nh<h-.25){g.lineCap='butt';g.strokeStyle='#cfc6b0';g.lineWidth=Math.max(2,R*.13);ln2(p,q);g.strokeStyle='rgba(40,34,24,.5)';g.lineWidth=1;ln2(p,q)} // a stone lip along the drop
-      else if(K.crenel&&out){for(const f of [.08,.58]){const A=lerp(p,q,f),B=lerp(p,q,f+.32),A2=[A[0],A[1]-up],B2=[B[0],B[1]-up];poly([A,B,B2,A2],'#8d877c','#3a352d',Math.max(1,R*.04))}}
+      else if(K.crenel&&out&&!(K.parapet&&nh>h-.75)){for(const f of [.08,.58]){const A=lerp(p,q,f),B=lerp(p,q,f+.32),A2=[A[0],A[1]-up],B2=[B[0],B[1]-up];poly([A,B,B2,A2],'#8d877c','#3a352d',Math.max(1,R*.04))}}
       else if(K.stakes&&out){g.fillStyle='#6b4a2a';g.strokeStyle='#2e1e0e';g.lineWidth=1;for(const f of [.1,.35,.6,.85]){const A=lerp(p,q,f-.09),B=lerp(p,q,f+.09),T=lerp(p,q,f);g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(T[0],T[1]-up*1.6);g.lineTo(B[0],B[1]);g.closePath();g.fill();g.stroke()}}
     });
     if(K.well){g.beginPath();g.ellipse(cx,cy,R*.42,R*.42*KY,0,0,7);g.fillStyle='#8a8478';g.fill();g.strokeStyle='#3a352d';g.lineWidth=Math.max(1,R*.05);g.stroke();g.beginPath();g.ellipse(cx,cy,R*.27,R*.27*KY,0,0,7);g.fillStyle='#0e1a24';g.fill();
@@ -2155,8 +2201,42 @@ function drawBoard(mm,tg,stl,A){
       texTop(S,'stone',z*U,'rgba(255,236,200,.1)');poly(S,null,'rgba(8,10,14,.5)',.8);
       if(RUG.has(k))rugOn(S);
       S.forEach((A,i)=>{const p=P[i],q=P[(i+1)%P.length],[,ny]=rot((p[0]+q[0])/2-m[0],(p[1]+q[1])/2-m[1],th);if(ny>.05){g.strokeStyle=RUG.has(k)?RUGC[1]:'#d9d0bb';g.lineWidth=Math.max(1,R*.07);ln2(A,S[(i+1)%S.length])}})}};
+  // half walls (a map with rails:true): a low stone wall along the top of every drop and down the open sides of stairs. Pictures only
+  const rails=(x,y,wx,wy,h,k,CZ)=>{const st=STAIR.has(k),up=R*.27,w=Math.max(1,R*.04),segs=[];
+    // an edge gets a wall only where it is a real drop: compared at the shared edge itself, so a flight's ramp counts by where it actually is.
+    // Nothing is ever walled between two tiles of a flight
+    const edgeZ=(tx,ty,i)=>{if(!STAIR.has(tx+','+ty))return ht(tx,ty);const c=rampTop(tx,ty,ht(tx,ty),tx+','+ty);return(c[i]+c[(i+1)%6])/2};
+    const own=BLDG.get(k);if(own&&KIT[own.kind].palace)return;
+    NB6(x,y).forEach(([a,b],i)=>{if(!inb(a,b)||VOID.has(a+','+b))return;const nk=a+','+b;if(st&&STAIR.has(nk))return;
+      if(FLIGHT.has(k)||FLIGHT.has(nk))return; // a flight carries its own balustrades
+      const way=STAIR.get(k)||STAIR.get(nk),an=(-60+60*i)*Math.PI/180;
+      if(way&&Math.abs(Math.cos(an)*way[0]+Math.sin(an)*way[1])>=.6)return; // a flight is walled only down its two sides, never across or on it
+      const flight=st||STAIR.has(nk),drop=edgeZ(x,y,i)-edgeZ(a,b,(i+3)%6);if(drop<(flight?.6:1))return;
+      const pt=j=>{const an=(-90+60*j)*Math.PI/180;return P2(wx+Math.cos(an)*.93,wy+Math.sin(an)*.93,CZ[j]).slice(0,2)};segs.push([pt(i),pt((i+1)%6)])});
+    segs.sort((p,q)=>p[0][1]+p[1][1]-q[0][1]-q[1][1]);const lift=p=>[p[0],p[1]-up];
+    for(const [A,B] of segs){poly([A,B,lift(B),lift(A)],'#c9b78e','#6f5c3a',w);g.strokeStyle='#f3e8c8';g.lineCap='round';g.lineWidth=Math.max(2,R*.15);ln2(lift(A),lift(B));
+      for(const p of [A,B]){const t=R*.1;poly([[p[0]-t,p[1]],[p[0]+t,p[1]],[p[0]+t,p[1]-up*1.35],[p[0]-t,p[1]-up*1.35]],'#e2d3ab','#6f5c3a',w);g.fillStyle='#f6eed2';g.beginPath();g.arc(p[0],p[1]-up*1.45,t*1.15,0,7);g.fill()}}};
+  // a stair that is a slope (listed in both stairs and slopes): the tilted top, with tread lines across the climb that run on from tile to tile
+  const treads=(C,CZ,wx,wy,k,f)=>{const A0=f&&flightAxis(f),[ux,uy]=f?[A0.ux,A0.uy]:STAIR.get(k),W6=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180;return[wx+Math.cos(an),wy+Math.sin(an)]}),s=W6.map(p=>p[0]*ux+p[1]*uy),gap=.34;
+    poly(C,'rgba(255,236,200,.1)');
+    for(let t=Math.ceil(Math.min(...s)/gap+.05)*gap;t<Math.max(...s)-.04;t+=gap){const pts=[];
+      for(let i=0;i<6;i++){const j=(i+1)%6,a=s[i]-t,b=s[j]-t;if(a*b>0||a===b)continue;const f=a/(a-b);pts.push(P2(W6[i][0]+(W6[j][0]-W6[i][0])*f,W6[i][1]+(W6[j][1]-W6[i][1])*f,CZ[i]+(CZ[j]-CZ[i])*f).slice(0,2))}
+      if(pts.length<2)continue;const A=pts[0],B=pts[pts.length-1];
+      g.lineCap='butt';g.strokeStyle='rgba(40,32,20,.55)';g.lineWidth=Math.max(1.5,R*.09);ln2([A[0],A[1]+R*.05],[B[0],B[1]+R*.05]);g.strokeStyle='#e8dec4';g.lineWidth=Math.max(1,R*.06);ln2(A,B)}};
+  // a ramp is drawn as one true incline from the level below it to the level above (the walking rules are the slope's), so its treads run straight
+  const rampTop=(x,y,h,k)=>{const [ux,uy]=STAIR.get(k),up=[],down=[],avg=a=>a.length?a.reduce((p,q)=>p+q,0)/a.length:h,ext=Math.abs(uy)>Math.abs(ux)?.5:.866;
+    NB6(x,y).forEach(([a,b],i)=>{if(!inb(a,b)||VOID.has(a+','+b))return;const an=(-60+60*i)*Math.PI/180,d=Math.cos(an)*ux+Math.sin(an)*uy,hn=ht(a,b);if(Math.abs(d)<.6||Math.abs(hn-h)>1.25)return;(d>0?up:down).push(STAIR.has(a+','+b)?(h+hn)/2:hn)});
+    const zu=avg(up),zd=avg(down);return[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180,s=(Math.cos(an)*ux+Math.sin(an)*uy)/ext;return zd+(zu-zd)*(Math.max(-1,Math.min(1,s))+1)/2})};
+  // a whole flight of steps on its hexes: one even slope along its hex direction from the foot's level to the head's, so
+  // neighbouring tiles share every corner and the treads run on; a stone kerb goes round its two sides (pictures only)
+  const flightAxis=f=>{const dx=(f.to[0]-f.from[0])*SQ3,dy=(f.to[1]-f.from[1])*1.5,an=Math.round(Math.atan2(dy,dx)/(Math.PI/6))*Math.PI/6,ux=Math.cos(an),uy=Math.sin(an),
+      c=f.tiles.map(([a,b])=>(a+.5*(b&1))*SQ3*ux+b*1.5*uy),e=Math.abs(uy)>Math.abs(ux)?.5:.866;return{ux,uy,lo:Math.min(...c)-e,hi:Math.max(...c)+e}};
+  const flightZ=(wx,wy,f)=>{const {ux,uy,lo,hi}=flightAxis(f);return[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180,t=((wx+Math.cos(an))*ux+(wy+Math.sin(an))*uy-lo)/(hi-lo);return f.from[2]+(f.to[2]-f.from[2])*Math.max(0,Math.min(1,t))})};
+  const kerb=(x,y,C,wx,wy,f)=>{const {ux,uy,lo,hi}=flightAxis(f);NB6(x,y).forEach(([a,b],i)=>{if(FLIGHT.get(a+','+b)===f)return;
+      const an=(-60+60*i)*Math.PI/180,s=(wx+Math.cos(an)*.866)*ux+(wy+Math.sin(an)*.866)*uy;if(s<lo+.3||s>hi-.3)return; // the foot and the head stay open
+      const A=C[i],B=C[(i+1)%6];g.lineCap='round';g.strokeStyle='#6f5c3a';g.lineWidth=Math.max(3,R*.24);ln2(A,B);g.strokeStyle='#f3e8c8';g.lineWidth=Math.max(2,R*.15);ln2([A[0],A[1]-R*.05],[B[0],B[1]-R*.05])})};
   const hazeAt=y=>HAZE&&y<HAZE?Math.round((1-y/HAZE)*40)/100:0;
-  const lastOf={};for(const t of tiles)lastOf[t.y]=t.x; // a landmark is painted with the last tile of its front row
+  const lastOf={};for(const t of tiles)if(!VOID.has(t.x+','+t.y))lastOf[t.y]=t.x; // a landmark is painted with the last tile of its front row
   const landBox=l=>{const [wx,wy]=wpos(l.x,l.y),d=ht(l.x,l.y)*LV*R,[cx,cy]=P2(wx+(l.dx||0),wy,d),[bw,up,dn]=PROPART.box(l.k);return[cx-bw*R,cy-up*R,cx+bw*R,cy+dn*R]};
   const TL=[]; // the drawn tiles in paint order, with their screen box (for redrawing the ones in front of a unit)
   const drawTile=(t,rec,nolab,uy)=>{ // uy: redrawn over a unit standing in that row // nolab: leave out the tile's glyphs (height, flag, hazard), for the spot under a unit (COMPOSE)
@@ -2166,7 +2246,9 @@ function drawBoard(mm,tg,stl,A){
     // the ground under a prop is drawn flowing into the slopes beside it (the tile is blocked, so this is only a picture)
     const soil=soft(k)&&NB6(x,y).some(([a,b])=>inb(a,b)&&SLOPE.has(a+','+b)&&!VOID.has(a+','+b)&&Math.abs(ht(a,b)-h)<=1.5)?[0,1,2,3,4,5].map(i=>weld(x,y,i)):null;
     const sl=SLOPE.has(k)||!!soil&&soil.some(z=>z!==h),cz=i=>soil?soil[i]:weld(x,y,i),PB=pitchOf(k),CZ=[0,1,2,3,4,5].map(i=>sl?cz(i)*LV*R:PB?roofCorner(x,y,i,PB)*LV*R:d); // a slope's corners meet the tiles around it
-    if(STAIR.has(k))CZ.fill((h-.5)*LV*R);
+    if(STAIR.has(k)&&!SLOPE.has(k))CZ.fill((h-.5)*LV*R);
+    if(FLIGHT.has(k))flightZ(wx,wy,FLIGHT.get(k)).forEach((z,i)=>CZ[i]=z*LV*R);
+    else if(STAIR.has(k)&&SLOPE.has(k))rampTop(x,y,h,k).forEach((z,i)=>CZ[i]=z*LV*R);
     const corner=i=>{const an=(-90+60*i)*Math.PI/180;return[wx+Math.cos(an),wy+Math.sin(an)]};
     if(AR)for(let i=0;i<6;i++)CZ[i]=archAt(AR,...corner(i)).z*LV*R;
     const C=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180;return P2(wx+Math.cos(an),wy+Math.sin(an),CZ[i]).slice(0,2)});
@@ -2191,7 +2273,11 @@ function drawBoard(mm,tg,stl,A){
         g.strokeStyle='#efe7cc';g.lineCap='round';g.lineWidth=Math.max(2,R*.11);g.beginPath();S.forEach((s,n)=>n?g.lineTo(...s[1]):g.moveTo(...s[1]));g.stroke();
         polys.push(face);continue}
       const a=C[i],b=C[(i+1)%6],deck=!UN?1e9:Math.min(.4,UN.kind==='.'?.4:h-UN.h>.05?h-UN.h:h)*LV*R,W4=[a,b,[b[0],b[1]+Math.min(deck,CZ[(i+1)%6])],[a[0],a[1]+Math.min(deck,CZ[i])]];if(CZ[i]<=0&&CZ[(i+1)%6]<=0)continue;
-      const fdk=(Math.cos((al-45)*Math.PI/180)+1)/2;if(TXF&&BLDG.has(k)){bldFace(W4,i,x,y,fdk);polys.push(W4)}
+      const fdk=(Math.cos((al-45)*Math.PI/180)+1)/2;if(TXF&&BLDG.has(k)){
+        if(KIT[BLDG.get(k).kind].palace){ // below the palace's own terrace the side is plain cliff like the rest of the board: no masonry, no windows
+          const up=P=>[P[0],P[1]-6*LV*R],far=P=>[P[0],P[1]-60*LV*R];texSide(W4,KIT.court.wall,x*R,0,`rgba(0,0,0,${.12+.4*fdk})`);
+          g.save();g.beginPath();[up(W4[3]),up(W4[2]),far(W4[2]),far(W4[3])].forEach((P,n)=>n?g.lineTo(...P):g.moveTo(...P));g.closePath();g.clip();bldFace(W4,i,x,y,fdk);g.restore()}
+        else bldFace(W4,i,x,y,fdk);polys.push(W4)}
       else if(TXF&&(()=>{const [na,nb]=NB6(x,y)[i],open=!inb(na,nb)||VOID.has(na+','+nb),step=open?-9:TER.cliff(x,y,na,nb),
           nk=na+','+nb,meet=!open&&PROPS[k]!=='h'&&PROPS[nk]!=='h'&&(sl||SLOPE.has(nk))&&(!step||(soft(k)||soft(nk))&&Math.abs(ht(na,nb)-h)<=1.25); // slopes that meet: the sliver between them is more ground, not a cut bank
         const bank=!meet&&!open&&sl&&SLOPE.has(nk)&&Math.abs(step)<1.5;
@@ -2208,18 +2294,21 @@ function drawBoard(mm,tg,stl,A){
       const zc=PB._roofZ(wx,wy);
       if(texFan(ring,zr,[wx,wy],zc,KIT[PB.kind].roof,null)){rdone=true;poly(C,null,'rgba(8,12,16,.3)',.8);
         const c=P2(wx,wy,zc*LV*R);g.lineCap='round';
-        NB6(x,y).forEach(([a,b],i)=>{const p=C[i],q=C[(i+1)%6];if(outEdge(PB,x,y,i)){g.strokeStyle='#3e2c14';g.lineWidth=Math.max(1.5,R*.08);ln2(p,q)}
-          else if(zc>=PB._top-1e-6&&inb(a,b)&&ht(a,b)===PB._top&&PB._top>PB._wall){const m=P2(...ring[2*i+1],zr[2*i+1]*LV*R);g.strokeStyle='#5a4220';g.lineWidth=Math.max(2,R*.12);ln2(c,m)}})}}
-    else if(sl&&TXF&&pk!=='y'&&(!pk||soil)){const z=[0,1,2,3,4,5].map(cz),G=[(z[1]+z[2]-z[4]-z[5])/(2*Math.sqrt(3)),(z[3]+(z[2]+z[4])/2-z[0]-(z[1]+z[5])/2)/3]; // G from the six corners
+        NB6(x,y).forEach(([a,b],i)=>{const p=C[i],q=C[(i+1)%6];if(outEdge(PB,x,y,i)){const rim=KIT[PB.kind].rim,E=rim?[P2(...ring[2*i],zr[2*i]*LV*R),P2(...ring[2*i+1],zr[2*i+1]*LV*R),P2(...ring[(2*i+2)%12],zr[(2*i+2)%12]*LV*R)]:[p,q];
+            for(const [c0,w] of rim?[['#2a1e10',.2],['#cfc4a6',.12]]:[['#3e2c14',.08]]){g.strokeStyle=c0;g.lineWidth=Math.max(1.5,R*w);for(let n=1;n<E.length;n++)ln2(E[n-1],E[n])}}
+          else if(zc>=PB._top-1e-6&&inb(a,b)&&ht(a,b)===PB._top&&PB._top>PB._wall){const m=P2(...ring[2*i+1],zr[2*i+1]*LV*R);g.strokeStyle=KIT[PB.kind].rim?'#cfc4a6':'#5a4220';g.lineWidth=Math.max(2,R*.12);ln2(c,m)}})}}
+    else if(sl&&TXF&&pk!=='y'&&(!pk||soil)&&!STAIR.has(k)){const z=[0,1,2,3,4,5].map(cz),G=[(z[1]+z[2]-z[4]-z[5])/(2*Math.sqrt(3)),(z[3]+(z[2]+z[4])/2-z[0]-(z[1]+z[5])/2)/3]; // G from the six corners
       sdone=groundTop(C,wx,wy,d,G,PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`);
       if(sdone){grad=G;const m=Math.hypot(...G);if(m>1e-4){const [vx,vy]=rot(-G[0]/m,-G[1]/m,th),b2=(-.6*vx+.8*vy)*Math.min(1,m*LV_ISO*1.2);poly(C,b2>0?`rgba(255,240,210,${.16*b2})`:`rgba(0,0,0,${.3*-b2})`)}}} // one soft light a tile
-    const tdone=sdone||(PB&&TXF?false:TXF&&texTop(C,pk==='w'||pk==='y'?'water':pk==='l'?'lava':pk==='h'?'wall':BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':pk==='y'?'rgba(222,196,24,.68)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
+    const tdone=sdone||(PB&&TXF?false:TXF&&texTop(C,pk==='w'||pk==='y'?'water':pk==='l'?'lava':pk==='h'?'wall':FLIGHT.has(k)?KIT.court.top:BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,FLIGHT.has(k)?KIT.court.tint:BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':pk==='y'?'rgba(222,196,24,.68)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
     if(tdone&&pk!=='w'&&pk!=='l'&&pk!=='y'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06+((x+y)%2?.025:0)-(lite?.12:0);poly(C,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`)} // height reads as light: low ground darker, high ground brighter
     if(tdone)poly(C,null,sl?'rgba(8,12,16,.24)':'rgba(8,12,16,.45)',.8);else if(!rdone)poly(C,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
     if(sl&&tdone&&!sdone){const dn=TER.downhill(x,y);if(dn){const [vx,vy]=rot(dn[0],dn[1],th),b2=(-.6*vx+.8*vy)*Math.min(1,dn[2]*3);poly(C,b2>0?`rgba(255,240,210,${.22*b2})`:`rgba(0,0,0,${.4*-b2})`)}} // a slope is lit by the way it faces
     if(tdone&&BK&&!PB)bldTop(C,x,y,h,cx,cy);
-    if(STAIR.has(k))stairs(x,y,wx,wy,h,k);
+    if(FLIGHT.has(k)){treads(C,CZ,wx,wy,k,FLIGHT.get(k));kerb(x,y,C,wx,wy,FLIGHT.get(k))}
+    if(STAIR.has(k)&&!FLIGHT.has(k)){if(SLOPE.has(k))treads(C,CZ,wx,wy,k);else stairs(x,y,wx,wy,h,k)}
     else if(RUG.has(k))rugOn(C,()=>NB6(x,y).forEach(([a,b],i)=>{if(!RUG.has(a+','+b)){g.strokeStyle=RUGC[1];g.lineWidth=Math.max(1.5,R*.09);ln2(C[i],C[(i+1)%6])}}));
+    if(RAILS)rails(x,y,wx,wy,h,k,CZ);
     if(SHELL&&!sl)NB6(x,y).forEach(([a,b],i)=>{if(inb(a,b)&&ht(a,b)<=h-1){g.strokeStyle='#d9d0bb';g.lineWidth=Math.max(1.5,R*.1);ln2(C[i],C[(i+1)%6])}});
     if(LIT.has(k)){const c=LIT.get(k),gr=g.createRadialGradient(cx,cy,0,cx,cy,R);gr.addColorStop(0,`rgba(${c},.42)`);gr.addColorStop(1,`rgba(${c},.08)`);poly(C,gr)}
     if(art){
@@ -2271,7 +2360,7 @@ function drawBoard(mm,tg,stl,A){
     if(castAt.has(k)){g.fillStyle='#d6c2ff';g.font=`${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✦',cx-R*.55,cy+R*.05)}
     if(hz)for(const q of polys)poly(q,`rgba(150,178,214,${hz*.8})`);
     const lands=LANDS.length&&lastOf[y]===x?LANDS.filter(l=>l.y===y&&(uy===undefined||l.y>uy)):[];
-    for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:ht(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,haze:hazeAt(l.y-2)*.6}),l.k)}
+    for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:ht(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,haze:hazeAt(l.y-2)*.6}),l.k==='gate_crown'&&GATE&&GATE.open?'gate_crown_open':l.k)}
     if(rec){const xs=polys.flat().concat(lows).map(q=>q[0]),ys=polys.flat().concat(lows).map(q=>q[1]),up=SHELL?Math.max(R*2.6,(SHELL.top-h+1)*LV*R):pk&&!'wlyh'.includes(pk)?R*2.6:PB?R*1.6:BK?R*1.2:0;
       const hit={x,y,polys,cx,cy};HITS.push(hit);TL.push({t,hit,base:polys.length,cx,cy,gl,bb:[Math.min(...xs),Math.min(...ys)-up,Math.max(...xs),Math.max(...ys)]});
       const e=TL[TL.length-1];for(const l of lands){const b=landBox(l);e.bb=[Math.min(e.bb[0],b[0]),Math.min(e.bb[1],b[1]),Math.max(e.bb[2],b[2]),Math.max(e.bb[3],b[3])]}}
@@ -2293,7 +2382,7 @@ function drawBoard(mm,tg,stl,A){
       let by=cy-r*(VMODE==='top'?.15:1.1),topY=by-r;
       const art=u.art||u.mount; // a scene's wagon: drawn as a prop that moves with its unit; `mount` seats the unit on it
       if(art&&window.PROPART){PROPART.draw(Object.assign(ART,{g,wx:(u.x+.5*(u.y&1))*SQ3,wy:u.y*1.5,d:ht(u.x,u.y)*LV*R,x:u.x,y:u.y,s:1.3,oy:0,gx:0,gy:0,haze:0,flip:u.hdg||1}),'{')}
-      if(!art)ell(cx,cy,R*.55,'rgba(0,0,0,.35)');
+      if(!art&&!u.gate)ell(cx,cy,R*.55,'rgba(0,0,0,.35)');
       if(spr&&liv&&!art&&(!SCENE||team))ell(cx,cy,R*.62,team?'rgba(61,107,224,.24)':'rgba(204,70,58,.24)',team?'#3d6be0':'#cc463a',2.5); // team ring at the unit's feet
       if(u===active&&liv)ell(cx,cy,R*.74,null,'#e2b24c',2.5);
       if(u.guard&&liv)ell(cx,cy,R*.84,null,'#8da1af',2,[4,3]);
@@ -2302,6 +2391,7 @@ function drawBoard(mm,tg,stl,A){
       else if(spr&&u.mount){const f=u.hdg||1,seat=cy-R*1.02,sx=cx+f*R*.1; // on the wagon's bench, legs out of sight
         g.save();g.beginPath();g.rect(cx-R*3,cy-R*6,R*6,seat-(cy-R*6));g.clip();topY=SPR.draw(g,u,sx,seat+R*.5,R,VMODE==='top');g.restore();by=topY+r;}
       else if(spr){topY=SPR.draw(g,u,cx,cy,R,VMODE==='top');by=topY+r}
+      else if(u.gate){hit.polys.push([[cx-R*.85,cy-R*2.2],[cx+R*.85,cy-R*2.2],[cx+R*.85,cy+R*.5],[cx-R*.85,cy+R*.5]]);g.globalAlpha=1;continue} // the gate is its landmark: tap the doors; one bar for both below
       else if(u.totem){ // a carved post in its element's colour, banded in its side's
         const col={ward:'#a98a5a',flame:'#d9662f',tide:'#3f9fc4'}[u.totem],pw=R*.42,ph=R*.95,ty=cy-ph;
         g.fillStyle=col;g.strokeStyle='#141018';g.lineWidth=2;g.beginPath();g.moveTo(cx-pw/2,cy);g.lineTo(cx-pw/2,ty+pw*.4);g.lineTo(cx,ty);g.lineTo(cx+pw/2,ty+pw*.4);g.lineTo(cx+pw/2,cy);g.closePath();g.fill();g.stroke();
@@ -2329,6 +2419,8 @@ function drawBoard(mm,tg,stl,A){
       if(box){let clip=false;const wide=here.some(u=>u.art||u.mount);for(let j=i+1;j<TL.length;j++){const f=TL[j].bb;if(wide&&TL[j].t.depth<e.t.depth+.5)continue; // a wide actor is not cut by its own rowif(f[0]>box[2]||f[2]<box[0]||f[1]>box[3]||f[3]<box[1])continue;
         if(!clip){clip=true;g.save();g.beginPath();g.rect(box[0],box[1],box[2]-box[0],box[3]-box[1]);g.clip()}drawTile(TL[j].t,false,false,y)}if(clip)g.restore()}
     }
+    if(gateShut()){const L=GATE.leaves,p=L.map(l=>{const [wx,wy]=wpos(l.x,l.y);return P2(wx,wy,ht(l.x,l.y)*LV*R)}),bx=p.reduce((n,q)=>n+q[0],0)/p.length,by=p.reduce((n,q)=>n+q[1],0)/p.length-R*2.3,bw=R*2.4,aim=A&&A.k!=='summon'&&L.some(l=>tg.includes(l));
+      g.fillStyle='#000c';g.fillRect(bx-bw/2-1,by-1,bw+2,8);g.fillStyle='#e2b24c';g.fillRect(bx-bw/2,by,bw*Math.max(0,L[0].hp)/L[0].max,6);if(aim){g.strokeStyle='#ff6a4a';g.lineWidth=2.5;g.strokeRect(bx-bw/2-3,by-3,bw+6,12)}}
     if(window.FX&&FX.statusOn)try{FX.statusOn(g)}catch(err){}
     if(MOOD){g.save();g.globalCompositeOperation='source-atop';g.fillStyle=MOOD;g.fillRect(0,0,w,hh);
       for(const [x,y,z,r,c,al] of GLOWS){const [wx,wy]=wpos(x,y),p=P2(wx,wy,z*LV*R),rr=r*R,gr=g.createRadialGradient(p[0],p[1],0,p[0],p[1],rr);gr.addColorStop(0,`rgba(${c},${al})`);gr.addColorStop(.45,`rgba(${c},${al*.45})`);gr.addColorStop(1,`rgba(${c},0)`);g.fillStyle=gr;g.fillRect(p[0]-rr,p[1]-rr,rr*2,rr*2)}
@@ -2438,13 +2530,17 @@ async function aiStep(u){
       if(best&&best.p<now){u.freeStep=true;const go=moveTo(u,best.x,best.y,0,2,false);u.freeStep=false;await go;return true}}
   }
   if(u.st.confused>0)return aiConfused(u,L);
+  if(gateShut()&&u.team!==GATE.team&&L>=AB.open_gate.c&&!isBlocked(u,'ability')){ // a shut gate: an attacker on the winch, or a step from it, opens the way
+    if(onWinch(u)){spent+=AB.open_gate.c;openGate(u);checkEnd();return true}
+    const [wx,wy]=GATE.winch;if(L>=moveCost(u)+AB.open_gate.c&&!u.hasMovedThisTurn&&!isBlocked(u,'move')&&reach(u).has(wx+','+wy)){await moveTo(u,wx,wy);return true}
+  }
   const ok=u.ab.filter(a=>AB[a]&&!(AB[a].swap&&!AB[a].linkReach)&&!AB[a].swapPet&&cost(u,a)<=L&&!(AB[a].ct>0&&u.cast)&&!(u.cd[a]>0)&&!blockReason(u,a));
   const foes=alive().filter(f=>f.team!==u.team),ndHex=(x,y)=>foes.length?Math.min(...foes.map(f=>dist({x,y},f))):99,near=(t,r)=>foes.filter(f=>dist(f,t)<=r).length;
   // walking distance to the nearest foe for this unit's climb (map pass 2): bridges, cliffs, chasms and walls send it the long way round instead of
   // pressing against the straight line; tiles it cannot walk to from here fall back to the straight distance plus a large penalty
   const pdJ=jumpOf(u),pd=new Map(),pq=[];for(const f of foes){const k=f.x+','+f.y;if(!pd.has(k)){pd.set(k,0);pq.push([f.x,f.y])}}
   const pdDone=new Set(),pdSet=(k,v,x,y)=>{if(pd.has(k)&&pd.get(k)<=v)return;pd.set(k,v);pq.push([x,y])}; // the unit walks toward the foe, so each step is costed from (nx,ny) to (x,y)
-  while(pq.length){let bi=0;for(let i=1;i<pq.length;i++)if(pd.get(pq[i][0]+','+pq[i][1])<pd.get(pq[bi][0]+','+pq[bi][1]))bi=i;const [x,y]=pq.splice(bi,1)[0],k0=x+','+y;if(pdDone.has(k0))continue;pdDone.add(k0);const d=pd.get(k0);for(const [nx,ny] of nbrs(x,y)){const k=nx+','+ny;if(!inb(nx,ny)||pdDone.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,nx,ny,u.team)||!canStep(nx,ny,x,y,pdJ))continue;pdSet(k,d+TER.stepCost(nx,ny,x,y),nx,ny)}for(const l of TER.leaps(x,y,TER.leapLen(pdJ))){const k=l.x+','+l.y;if(pdDone.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,l.x,l.y,u.team)||Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>pdJ)continue;pdSet(k,d+l.n+TER.rise(ht(l.x,l.y),ht(x,y)),l.x,l.y)}}
+  while(pq.length){let bi=0;for(let i=1;i<pq.length;i++)if(pd.get(pq[i][0]+','+pq[i][1])<pd.get(pq[bi][0]+','+pq[bi][1]))bi=i;const [x,y]=pq.splice(bi,1)[0],k0=x+','+y;if(pdDone.has(k0))continue;pdDone.add(k0);const d=pd.get(k0);for(const [nx,ny] of nbrs(x,y)){const k=nx+','+ny;if(!inb(nx,ny)||pdDone.has(k)||ROCKS.includes(k)||(GATE&&u.team===GATE.team&&gateAt(nx,ny))||LO.wallBlocks(walls,nx,ny,u.team)||!canStep(nx,ny,x,y,pdJ))continue;pdSet(k,d+TER.stepCost(nx,ny,x,y),nx,ny)}for(const l of TER.leaps(x,y,TER.leapLen(pdJ))){const k=l.x+','+l.y;if(pdDone.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,l.x,l.y,u.team)||Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>pdJ)continue;pdSet(k,d+l.n+TER.rise(ht(l.x,l.y),ht(x,y)),l.x,l.y)}}
   const usePd=pd.has(u.x+','+u.y),nd=(x,y)=>{if(!usePd)return ndHex(x,y);const v=pd.get(x+','+y);return v===undefined?ndHex(x,y)+40:v};
   const mates=alive().filter(f=>f.team===u.team);
   const lvl=u.factor||1,amb=hidden(u),spellUser=t=>t.ab.some(a=>AB[a]&&AB[a].tags&&AB[a].tags.includes('spell')&&AB[a].k==='dmg');
@@ -2734,8 +2830,25 @@ async function aiConfused(u,L){
 // ---- Favor fights: guests, map objects and carried items (design/faction_favor_fights.md). BATTLE.extras = { guests:[{id,name,class,at,mode:'walk'|'stay',goal,mv,hp}],
 //   objects:[{id,name,kind,team:'P'|'E',at,hp,tag:'target',keep,work:{ap,times}}], packs:[{id,name,at}] }. Guests walk by AI; objects are units that never act.
 const OBJ_GLYPH={barrel:'▤',stone:'◈',beacon:'✦',cage:'▥',shrine:'✚',engine:'⚙',crate:'▣',bar:'▬'};
+// A siege gate (design/siege_maps.md): the map's `gate` = { tiles, winch, hp, name }. One pool of health across its leaves, shut to both
+// sides, opened by breaking it or by an attacker working the winch they stand on. The defenders are the side that holds the place.
+let GATE=null;
+const gateShut=()=>!!GATE&&!GATE.open,onWinch=u=>!!GATE&&u.x===GATE.winch[0]&&u.y===GATE.winch[1];
+const gateAt=(x,y)=>gateShut()&&GATE.tiles.some(t=>t[0]===x&&t[1]===y);
+function spawnGate(){
+  GATE=null;const D=(window.GAME_DATA.maps[MAPKEY]||{}).gate;if(!D)return;
+  const team=BATTLE&&BATTLE.swapSides?'P':'E',foes=units.filter(u=>u.team!==team),lv=Math.max(1,Math.round(foes.reduce((n,u)=>n+u.lvl,0)/Math.max(1,foes.length)));
+  const leaves=D.tiles.map(([x,y])=>{const s=mk(Object.assign({},toBuild('prop_object'),{level:lv,name:D.name||'Gate'}),team,x,y);s.obj='gate';s.gate=true;s.id='gate';s.g='▮';s.pushImmune=true;s.mv=0;s.meter=0;s.n=D.name||'Gate';s.max=s.hp=Math.round(s.max*D.hp);units.push(s);return s});
+  GATE={tiles:D.tiles,winch:D.winch,team,leaves,open:false};
+  if(team!=='P')units.filter(isPartyU).forEach(u=>u.ab.push('open_gate'));
+}
+function openGate(by){
+  if(!gateShut())return;GATE.open=true;GATE.leaves.forEach(l=>{l.hp=0;l.dead=true});
+  say(by?`${by.n} works the winch: the gate swings open`:'The gate gives way');if(by)EV({ev:'work',src:by.n,st:tm(by),tgt:GATE.leaves[0].n,n:1});
+}
+function gateSync(){if(!gateShut())return;const hp=Math.max(0,Math.min(...GATE.leaves.map(l=>l.hp)));GATE.leaves.forEach(l=>l.hp=hp);if(!hp)openGate()}
 function spawnExtras(){
-  PACKS=[];DELIV=0;SAVED=0;TOTALG=0;const X=BATTLE&&BATTLE.extras;if(!X)return;TOTALG=(X.guests||[]).length;
+  spawnGate();PACKS=[];DELIV=0;SAVED=0;TOTALG=0;const X=BATTLE&&BATTLE.extras;if(!X)return;TOTALG=(X.guests||[]).length;
   const P0=units.filter(isPartyU),lv=Math.max(1,Math.round(P0.reduce((n,u)=>n+u.lvl,0)/Math.max(1,P0.length)));
   (X.guests||[]).forEach(g=>{const s=mk(Object.assign({},toBuild(g.class||'acolyte'),{level:lv,name:g.name}),'P',g.at[0],g.at[1]);
     s.guest=g.id||g.name||'guest';s.gmode=g.mode||'walk';s.goal=g.goal||null;s.mv=Math.min(s.mv,g.mv||2);s.max=s.hp=Math.max(1,Math.round(s.max*(g.hp||1)));s.n=g.name||s.n;units.push(s)});

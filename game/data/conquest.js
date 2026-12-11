@@ -159,7 +159,7 @@
       const id = s.at, T = nm(id), A = C.ATTACK, free = s.on === FREE, sq = free ? K.freeSquad : A.squads[s.on] || A.squads.crown;
       const lv = Math.max(1, Math.round(st.party.map(u => (st.roster.find(x => x.id === u) || {}).level || 1).reduce((x, y) => x + y, 0) / Math.max(1, st.party.length))) || 1;
       const last = s.stages === A.siege.stages.capital && s.stage === s.stages - 1;
-      const rec = lv + s.stage * K.assaultStep.levels, map = C.mapFor(st, C.NODES[id].region, id);
+      const rec = lv + s.stage * K.assaultStep.levels, map = C.siegeMap(id, s.stage, s.stages) || C.mapFor(st, C.NODES[id].region, id);
       let enemies = sq.enemies.map(e => Object.assign({}, e));
       if (last) enemies = [{ primary: 'warlord', name: A.leaders[s.on] || 'The Lord of ' + T }].concat(enemies);
       if (s.stage) {

@@ -13,7 +13,7 @@
 (function () {
   const M = window.GAME_DATA.maps;
   const SOLID = { well: 1, palisade: 1, fountain: 1 };
-  const FLAT = { steps: 1, crates: 1, bridge: 1, quay: 1, terrace: 1, wall: 1, scaffold: 1, bone: 1, paving: 1, glass: 1, barge: 1, rootshelf: 1, ice: 1, shallow: 1 }; // kinds that need no way up of their own
+  const FLAT = { palace: 1, paltower: 1, river: 1, court: 1, lawn: 1, street: 1, steps: 1, crates: 1, bridge: 1, quay: 1, terrace: 1, wall: 1, scaffold: 1, bone: 1, paving: 1, glass: 1, barge: 1, rootshelf: 1, ice: 1, shallow: 1 }; // kinds that need no way up of their own
   const PROP = 'tbcrgdnfexlvk';
   // a 7-tile hut around a centre: the centre row (3 tiles) is the ridge, the rows above and below are eaves
   function hut(kind, cx, cy, e, r, door) {
@@ -109,7 +109,7 @@
       chain.forEach(([a, c], n) => { heights[c][a] = wall - 1 - n; used.add(a + ',' + c); buildings.push({ kind: 'crates', tiles: [[a, c]] });
         const si = slopes.findIndex(s => s[0] === a && s[1] === c); if (si >= 0) slopes.splice(si, 1); });
     }
-    for (const s of [...def.P, ...def.E]) if (used.has(s + '') && !buildings.some(o => o.kind === 'paving' && o.tiles.some(t => t + '' === s + ''))) throw new Error(id + ': spawn on a blocked or built tile ' + s);
+    for (const s of [...def.P, ...def.E]) if (used.has(s + '') && !buildings.some(o => (o.kind === 'paving' || o.kind === 'wall' || o.kind === 'royal' || o.kind === 'royalpar' || o.kind === 'street' || o.kind === 'court' || o.kind === 'lawn') && o.tiles.some(t => t + '' === s + ''))) throw new Error(id + ': spawn on a blocked or built tile ' + s);
     M[id] = { name: def.name, theme: def.theme || 'plains', place: def.place, asym: true, heights, rocks, props, slopes, paths, paved, buildings, spawns: { P: def.P, E: def.E } };
     if (voids.length) M[id].voids = voids;
     Object.assign(M[id], def.extra); // interiors: shell, rug, light, stairs
