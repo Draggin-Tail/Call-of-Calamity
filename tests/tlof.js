@@ -16,8 +16,8 @@ const stopped=(a)=>!!lofBlock(u,R(a),u,t.x,t.y);
 const hit=a=>{const h=t.hp;resolveAct(u,a,t,undefined);return h-t.hp};
 setup('bow');ok('flat ground: a clear shot',!stopped(u.attackId)&&hit(u.attackId)>0);
 setup('bow');HT[3][2]=1;ok('a 1-level step does not stop a flat shot',LOF.need(1,3,4,3).peak===0);
-for(const [f,arc] of [['bow',2],['javelin',1],['crossbow',0],['handxbow',0],['wand',0],['staff',0]]){setup(f);ok(f+' may arc '+arc,LO.shot(u,R(u.attackId))===arc,LO.shot(u,R(u.attackId)))}
-setup('bow');HT[3][2]=HT[3][3]=2;ok('a bow arcs over a 2-level rise',!stopped(u.attackId)&&hit(u.attackId)>0);
+for(const [f,arc] of [['bow',4],['javelin',1],['crossbow',0],['handxbow',0],['wand',0],['staff',0]]){setup(f);ok(f+' may arc '+arc,LO.shot(u,R(u.attackId))===arc,LO.shot(u,R(u.attackId)))}
+setup('bow');HT[3][2]=HT[3][3]=4;ok('a bow arcs over a 4-level rise',!stopped(u.attackId)&&hit(u.attackId)>0);
 setup('crossbow');HT[3][2]=HT[3][3]=2;ok('a crossbow cannot',stopped(u.attackId)&&hit(u.attackId)===0,LOF.need(1,3,4,3));
 setup('bow');HT[3][2]=HT[3][3]=5;ok('a bow cannot clear a 5-level rise',stopped(u.attackId)&&hit(u.attackId)===0);
 for(const f of ['sword','spear','polearm','instrument']){setup(f);HT[3][2]=6;ok(f+' is not a shot',LO.shot(u,R(u.attackId))===null)}
@@ -25,6 +25,7 @@ const tree={rocks:[[2,3],[3,3]],props:{'2,3':'t','3,3':'t'}};
 setup('crossbow',tree);ok('trees stop a bolt, and are named',stopped(u.attackId)&&lofBlock(u,R(u.attackId),u,4,3).name==='a tree',lofBlock(u,R(u.attackId),u,4,3));
 setup('crossbow',{rocks:[[2,3],[3,3]],props:{'2,3':'w','3,3':'l'}});ok('water and lava do not',!stopped(u.attackId));
 setup('crossbow',{edgeWalls:[[2,3,3,3]]});ok('an inner wall stops a bolt',stopped(u.attackId));
+setup('bow',{edgeWalls:[[2,3,3,3]]});ok('a bow lobs over an inner wall',!stopped(u.attackId));
 // weapon skills follow the weapon in hand
 for(const a of ['slash','rampart_strike','execute','crushing']){setup('bow');HT[3][2]=HT[3][3]=5;ok(a+' with a bow is stopped',hit(a)===0);setup('bow');ok(a+' with a bow lands on open ground',hit(a)>0)}
 setup('sword');ok('a sword strike is never a shot',LO.shot(u,R('slash'))===null);
@@ -54,6 +55,27 @@ ok('the hint says confirming does nothing',/will do nothing/.test(document.getEl
 preview=null;render();
 ok('the target list says so before a target is picked',/Blocked by high ground/.test(document.getElementById('cards').textContent));
 preview={unit:t};window.FX=FX0;render();{const h=t.hp;await confirmAct();await new Promise(s=>setTimeout(s,1500));ok('a confirmed blocked shot does nothing',t.hp===h&&!mode,[t.hp,h,mode])}
+// units in the way: u at (1,3), a body at (2,3), the target at (4,3)
+let m;const mid=(team,x=2)=>{m=mk(toBuild('squire'),team,x,3);m.hp=m.max=1000;m.n=team==='P'?'Ally':'Other';units.push(m);return m};
+const shoot=a=>{const h=t.hp,g=m.hp;resolveAct(u,a,t,undefined);return[h-t.hp,g-m.hp]};
+for(const team of ['P','E']){setup('crossbow');mid(team);const [a,c]=shoot(u.attackId);ok('a bolt is taken by the '+(team==='P'?'ally':'foe')+' in the way',a===0&&c>0,[a,c])}
+for(const [f,a] of [['wand','fire'],['crossbow','slash'],['staff',null]]){setup(f);mid('P');const [x,y]=shoot(a||u.attackId);ok((a||f)+' hits who is in the way',x===0&&y>0,[x,y])}
+for(const f of ['bow','javelin']){setup(f);mid('P');if(f==='javelin')t.x=4;const [x,y]=shoot(u.attackId);ok('a '+f+' arcs over a head on level ground',x>0&&y===0,[x,y])}
+setup('bow');mid('P');HT[3][2]=4;{const [x,y]=shoot(u.attackId);ok('not over someone standing high',x===0&&y>0,[x,y,LOF.need(1,3,4,3,{max:4,body:lofBody(u)})])}
+setup('crossbow');for(const x of [0,1])HT[3][x]=3;mid('P');{const [x,y]=shoot(u.attackId);ok('from high ground a bolt goes over their head',x>0&&y===0,[x,y])}
+setup('crossbow');mid('P');HT[3][3]=5;{const [x,y]=shoot(u.attackId);ok('someone before a wall takes it',x===0&&y>0,[x,y])}
+setup('crossbow');mid('P',3);HT[3][2]=5;{const [x,y]=shoot(u.attackId);ok('someone behind a wall does not',x===0&&y===0,[x,y])}
+setup('crossbow');mid('E');m.st.vanish=2;{const [x,y]=shoot(u.attackId);ok('a hidden foe gets in nobody’s way',x>0&&y===0,[x,y])}
+setup('crossbow');mid('P');{const [x,y]=shoot('rapid_fire');ok('every Rapid Fire shot is taken',x===0&&y>0,[x,y])}
+setup('crossbow');mid('P');ok('a piercing line goes through bodies',aoeFootprint(u,R('pierce_shot'),{x:4,y:3}).hit.has('4,3'));
+setup('crossbow');mid('P');{const fp=aoeFootprint(u,R('explosive'),{x:4,y:3});ok('an explosive bolt goes off on who is in the way',fp.hit.has('2,3')&&!fp.hit.has('4,3'),[...fp.hit])}
+setup('bow');mid('P');ok('Volley still lands on the target',aoeFootprint(u,R('volley'),{x:4,y:3}).hit.has('4,3'));
+setup('crossbow');mid('P');arm(t,'crossbow');t.st={};{const g=m.hp,h=u.hp;riposte(t,u);ok('no strike back through a body',u.hp===h&&m.hp===g)}
+setup('crossbow');mid('P');u.ab=[u.attackId];u.ai=true;{const g=m.hp;GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRules.ai.moveStepMs=0;for(let i=0;i<4;i++)await aiStep(u);ok('the AI never shoots its own side',m.hp===g,[g,m.hp,u.x,u.y])}
+setup('crossbow');mid('P');u.ab=[u.attackId];mode=u.attackId;preview={unit:t};render();
+{const c=document.getElementById('cards').textContent,h=document.getElementById('hint').textContent;ok('the panel names who takes it',/Ally/.test(c)&&/your own, in the way of/.test(c),c.slice(0,250));ok('the hint too',/Ally \(your own\) is in the way/.test(h),h)}
+preview=null;render();ok('the target list says who is hit instead',/Hits Ally \(your own\) instead/.test(document.getElementById('cards').textContent));
+preview={unit:t};render();{const h=t.hp,g=m.hp;await confirmAct();await new Promise(s=>setTimeout(s,1500));ok('confirming hits the one in the way',t.hp===h&&m.hp<g,[t.hp,m.hp,mode])}
 // every map loads and can be asked
 let n=0,bad=[];for(const k in GAME_DATA.maps){try{setMap(k);LOF.need(0,0,W-1,H-1);n++}catch(e){bad.push(k+' '+e.message)}}ok('every map answers ('+n+')',!bad.length,bad.slice(0,3));
 over=true;return o});

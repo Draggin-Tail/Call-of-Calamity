@@ -613,6 +613,7 @@ function predRows(tg,A){
   if(!A||!tg||!tg.length||(A.k!=='dmg'&&A.k!=='heal')||groundTargeted(A))return'';
   const R=LO.siegeA(active,A),rows=tg.slice(0,8).map(h=>{const r=predict(active,mode,h);if(!r)return'';
     const nm=`<b class="${h.baseTeam}">${esc(h.n)}</b>`,w=lofBlock(active,R,active,h.x,h.y);
+    if(w&&w.unit)return`<div class="pr">${nm}<span class="v">0</span><small>Hits ${esc(w.name)}${w.unit.team===active.team?' (your own)':''} instead</small></div>`;
     if(w)return`<div class="pr">${nm}<span class="v">0</span><small>Blocked by ${esc(w.name)}</small></div>`;
     if(r.heal!==undefined)return`<div class="pr">${nm}<span class="v good">+${r.heal}</span><small>${h.hp}/${h.max} HP${r.heal<r.raw?' · full':''}</small></div>`;
     const left=Math.max(0,h.hp-r.dmg);
@@ -637,19 +638,22 @@ function fxList(fx){ // statuses a skill applies, in words
   const o=[];for(const k in fx||{}){const v=fx[k];if(k==='shield')o.push('+'+v+' shield');else if(Array.isArray(v))o.push(stLabel(k)+' '+v[1]+'×'+v[0]);else o.push(stLabel(k)+(typeof v==='number'&&v>1?' '+v+' turns':''))}
   return o;
 }
+// a shot at e.h: the entry for whoever really takes it (instead: the one aimed at)
+function reached(A,e){const w=lofBlock(active,LO.siegeA(active,A),active,e.h.x,e.h.y);return w&&w.unit?Object.assign({},e,{h:w.unit,instead:e.h}):e}
 function affected(A){ // units the pending skill will touch, each with the power it uses
   const pv=preview;if(!pv)return[];
   if(pv.self&&A.k==='self')return[{h:active,p:1}];
-  if(pv.shots){const m=new Map();for(let i=0;i<A.shots;i++){const h=pv.shots[i]||pv.unit;m.set(h,(m.get(h)||0)+1)}return[...m].map(([h,n])=>({h,p:1,n}))}
-  if(pv.unit&&A.flurry)return[{h:pv.unit,p:1,n:A.flurry}];
-  if(pv.unit&&!PREV)return[{h:pv.unit,p:1}];
+  if(pv.shots){const m=new Map();for(let i=0;i<A.shots;i++){const h=pv.shots[i]||pv.unit;m.set(h,(m.get(h)||0)+1)}return[...m].map(([h,n])=>reached(A,{h,p:1,n}))}
+  if(pv.unit&&A.flurry)return[reached(A,{h:pv.unit,p:1,n:A.flurry})];
+  if(pv.unit&&!PREV)return[reached(A,{h:pv.unit,p:1})];
   if(PREV){const C=A.area==='chain',pr=pv.unit;return (A.k==='dmg'?standing():alive()).filter(f=>PREV.hit.has(f.x+','+f.y)).sort((a,b)=>(a===pr?-1:b===pr?1:0)).map(f=>({h:f,p:C&&f!==pr?A.chainShare:shareAt(PREV,A,f,pv.x===undefined?null:pv)}))}
   return[];
 }
 function effRow(A,e){
   const h=e.h,a=mode,parts=[];let big='✦',cls='';
   const fx=A.k==='buff'?LO.wardFx(active,A):A.fx;
-  const ps=preview&&(h===preview.unit||preview.shots)?pendingShot(A):null,w=ps&&lofBlock(active,ps.R,active,h.x,h.y);
+  const ps=preview&&!e.instead&&(h===preview.unit||preview.shots)?pendingShot(A):null,w=ps&&lofBlock(active,ps.R,active,h.x,h.y);
+  if(e.instead)parts.push((h.team===active.team?'your own, ':'')+'in the way of '+e.instead.n);
   if(w)return`<div class="pr"><b class="${h.baseTeam}">${esc(h.n)}</b><span class="v">0</span><small>Blocked by ${esc(w.name)}</small></div>`;
   if(A.k==='dmg'){const r=predict(active,a,h,e.p);if(r){big='−'+r.dmg+(e.n>1?' ×'+e.n:'');if(e.n)parts.push(e.n+' shot'+(e.n>1?'s':''));if(r.shield)parts.push(r.shield+' absorbed by shield');if(r.fl)parts.push(r.fl);if(r.chance)parts.push(r.chance+'% crit for '+r.crit);const sh=h.st.shield||0,lost=e.n>1?Math.max(0,r.dmg+(r.shield||0))*e.n-Math.min(sh,(r.dmg+(r.shield||0))*e.n):r.dmg;parts.push((e.n>1?lost>=h.hp:r.ko)?'KO':'leaves '+Math.max(0,h.hp-lost)+' HP')}}
   else if(A.k==='heal'){const r=predict(active,a,h);if(r){big='+'+r.heal;cls='good';parts.push(h.hp+r.heal+'/'+h.max+' HP')}}
@@ -661,7 +665,7 @@ function confirmPanel(A){
   const aff=affected(A),c=cost(active,mode),mc=manaCost(active,mode);
   const sf=A.selfFx?fxList(A.selfFx):[];
   let body=aff.map(e=>effRow(A,e)).join('');
-  const ps=pendingShot(A);if(ps&&ps.stop&&!aff.length)body=`<div class="pr"><small>Blocked by ${esc(ps.stop.name)}: this will do nothing.</small></div>`;
+  const ps=pendingShot(A);if(ps&&ps.stop&&!ps.stop.unit&&!aff.length)body=`<div class="pr"><small>Blocked by ${esc(ps.stop.name)}: this will do nothing.</small></div>`;
   if(!body)body=`<div class="pr"><small>${A.k==='rift'?'Opens a rift end on that tile.':A.k==='totem'?'Plants it there. Allies shaded green stand in its aura.':A.revive?'Brings the fallen ally back at '+Math.round(A.revive.hp*100)+'% health.':A.k==='summon'?'Summons '+esc((JOBS[A.summonId||'skeleton']||{name:'a minion'}).name)+' on that tile.':A.k==='trap'?'Hides it on that tile. Only your team can see it.':'Nothing stands in the area.'}</small></div>`;
   return`<div class="pred conf" style="grid-column:1/-1"><div class="hd">${esc(A.n)}: expected result</div>${body}${sf.length?`<div class="pr"><small>You: ${esc(sf.join(' · '))}</small></div>`:''}<div class="pr cost"><small>Costs ${c} point${c>1?'s':''}${mc?' · '+mc+' mana':''}${A.cd?' · cooldown '+A.cd:''}${A.ct>0?' · cast time '+Math.min(CR.cast.maxCt,A.ct)+'%':''}</small></div></div>`;
 }
@@ -673,7 +677,7 @@ function movePanel(){
 function renderCards(tg,A){
   if(preview&&mode&&isMove(mode)&&!busy&&!over&&!isAI(active)){const c=$('cards');if(c){c.innerHTML=unitCard(active,'now')+'<div class="uc empty">Pick a tile, then Confirm</div>'+movePanel();return}}
   if(A&&preview&&!isMove(mode)&&!busy&&!over&&!isAI(active)){ // confirm step: the acting unit, the primary target and what will happen
-    const c=$('cards');if(!c)return;const aff=affected(A),prim=(preview.unit)||(aff.find(e=>e.h!==active)||{}).h||null,ps=pendingShot(A),stopped=!!(ps&&ps.stop&&prim===preview.unit),pr=prim&&A.k==='dmg'?(stopped?{dmg:0}:predict(active,mode,prim)):null;
+    const c=$('cards');if(!c)return;const aff=affected(A),ps=pendingShot(A),inway=preview.unit&&ps&&ps.stop&&ps.stop.unit,prim=inway||(preview.unit)||(aff.find(e=>e.h!==active)||{}).h||null,stopped=!!(ps&&ps.stop&&!ps.stop.unit&&prim===preview.unit),pr=prim&&A.k==='dmg'?(stopped?{dmg:0}:predict(active,mode,prim)):null;
     c.innerHTML=unitCard(active,'now')+(prim?unitCard(prim,'',stopped?'0':pr?'−'+pr.dmg:(A.k==='heal'?'+'+(predict(active,mode,prim)||{}).heal:'')):'<div class="uc empty">No target card</div>')+confirmPanel(A);return;
   }
   const c=$('cards');if(!c)return;
@@ -890,17 +894,22 @@ function inRange(from,A,x,y){
 // Line of fire (design/line_of_fire.md, data/lof.js). A shot that the ground stops can still be taken: it does nothing.
 let LOFM=CR.battlefield;
 const LOF=GAME_LOF.make({ht:(x,y)=>ht(x,y),map:()=>LOFM,extra:(x,y)=>gateAt(x,y)?{h:EDGEH,name:'the gate'}:0});
-// what stops u's skill A (resolved) from `from` to (x,y): {x, y, name}, or null when it gets there
-function lofBlock(u,A,from,x,y){
-  const peak=LO.shot(u,A);if(peak===null)return null;
-  const n=LOF.need(from.x,from.y,x,y,gateAt(x,y));return n.peak>peak+1e-6?n:null;
+// who stands in the way of u's shot: anyone but the shooter. A gate is ground (above), and a hidden foe gets in nobody's way.
+const lofBody=u=>(x,y)=>standing().find(v=>v.x===x&&v.y===y&&v!==u&&!v.gate&&!(v.team!==u.team&&hidden(v,u)))||null;
+// the flight of u's skill A (resolved) from `from` to (x,y), or null when it is not a shot. A piercing line goes through bodies.
+function lofPath(u,A,from,x,y){
+  const max=LO.shot(u,A);if(max===null)return null;
+  return LOF.need(from.x,from.y,x,y,{max,noExtra:gateAt(x,y),body:A.area==='line'?null:lofBody(u)});
 }
+// what keeps it from arriving: {x, y, name, unit (who takes it instead, or null for the ground)}, or null when it gets there
+const lofBlock=(u,A,from,x,y)=>{const n=lofPath(u,A,from,x,y);return n&&n.stop};
 const canHit=(u,A,from,t)=>inRange(from,A,t.x,t.y)&&!lofBlock(u,A,from,t.x,t.y);
 // The pending shot, for the screens: {to, stop} (stop: what it runs into), or null when the aimed skill is not a shot
 function pendingShot(A){
   if(!preview||!A||!active)return null;const R=LO.siegeA(active,A);if(LO.shot(active,R)===null)return null;
   const to=preview.unit||(preview.x!==undefined&&groundTargeted(A)?preview:null);if(!to)return null;
-  return{to,stop:R.area==='line'?null:lofBlock(active,R,active,to.x,to.y),R};
+  const path=R.area==='line'?null:lofPath(active,R,active,to.x,to.y);
+  return{to,path,stop:path&&path.stop,R};
 }
 function targets(u,a){
   const A=LO.resolve(u,AB[a]);
@@ -1203,7 +1212,9 @@ function lancePath(u,A,aim){
 function aoeFootprint(u,A,ctr){
   const fp=rawFootprint(u,A,ctr),R=LO.siegeA(u,metaA(u,A));if(LO.shot(u,R)===null||!R.area||R.area==='chain')return fp;
   if(R.area==='line'){for(const k of [...fp.tiles]){const [x,y]=k.split(',').map(Number);if(inb(x,y)&&lofBlock(u,R,u,x,y)){fp.tiles.delete(k);fp.hit.delete(k)}}}
-  else{const w=lofBlock(u,R,u,ctr.x,ctr.y);if(w)return{tiles:new Set(),hit:new Set(),ally:fp.ally,blocked:w}}
+  else{const w=lofBlock(u,R,u,ctr.x,ctr.y);if(w){
+    if(!w.unit)return{tiles:new Set(),hit:new Set(),ally:fp.ally,blocked:w};
+    const at2=rawFootprint(u,A,{x:w.x,y:w.y});at2.hit.add(w.x+','+w.y);at2.blocked=w;return at2}} // it goes off on whoever is in the way
   return fp;
 }
 function rawFootprint(u,A,ctr){
@@ -1306,7 +1317,8 @@ let SCALE=1; // Twin's second cast deals a fraction of the damage
 function biteHeal(o){const g=Math.min(o.max-o.hp,Math.round(LO.biteHeal(o)*LO.healMult(o)));if(g>0){o.hp+=g;if(window.FX)FX.num(o,g,{heal:1});say(`${o.n} drinks through the bond (+${g})`,{dup:1})}}
 function resolveAct(u,a,t,tile,over0){
   let A=LO.siegeA(u,LO.resolve(u,over0||AB[a]));CUR={u,a,tile:tile||(t?{x:t.x,y:t.y}:{x:u.x,y:u.y})};
-  const stop=t&&!groundTargeted(A)?lofBlock(u,A,u,t.x,t.y):null; // the shot flies as far as what stops it
+  let stop=t&&!groundTargeted(A)&&!A.shots?lofBlock(u,A,u,t.x,t.y):null; // the shot flies as far as what stops it
+  if(stop&&stop.unit){say(`${stop.name} is in the way of ${u.n}'s ${A.n}`);t=stop.unit;CUR.tile={x:t.x,y:t.y};stop=null} // and whoever is in the way takes it
   if(window.FX){if(stop)FX.cast(u,a,A,undefined,{x:stop.x,y:stop.y});else FX.cast(u,a,A,t,tile)}
   if(A.encore)LO.songStart(u,a,A,t,tile); // a song will sound again next turn
   if(A.k==='rod'){if(tile){LO.rodLay(rods,u,tile.x,tile.y,A.rod);say(`${u.n} plants a Lightning Rod`)}return}
@@ -1398,12 +1410,14 @@ function resolveAct(u,a,t,tile,over0){
   if(A.spendVerse){say(`${u.n} releases ${u.verse||0} verse${(u.verse||0)===1?'':'s'}`)}
   EXO=0;if(A.exorcism)for(const m of alive().filter(f=>f.team===u.team&&dist(f,u)<=A.exorcism.radius)){EXO+=NEG.filter(k=>m.st[k]).length;cleanse(m,99)} // Exorcism: cleanse first, power scales with what was removed
   const vanUsed=LO.vanguardMult(u,A,u===active)>1;
-  if(stop&&!A.shots&&hits.length)hits.length=1; // nothing carries on from a shot that never arrived
+  if(stop&&hits.length)hits.length=1; // nothing carries on from a shot that never arrived
   for(let [h,share] of hits){
     if(A.shots&&h.hp<=0){h=alive().filter(f=>f.team!==u.team&&!hidden(f)&&canHit(u,A,u,f)).sort((x,y)=>x.hp-y.hp)[0];if(!h)continue} // a shot with no one left to take it picks the weakest foe in reach
     if(u.hp<=0)break;
     if(A.flurry&&h.hp<=0)continue;
-    if(!ground&&(h===t||A.shots)){const w=lofBlock(u,A,u,h.x,h.y);if(w){say(`${u.n}'s ${A.n} is stopped by ${w.name}`);if(window.FX)FX.text(h,'Blocked','#c8d2da');continue}}
+    if(!ground&&(h===t||A.shots)){const w=lofBlock(u,A,u,h.x,h.y);
+      if(w&&w.unit){say(`${w.name} is in the way`);h=w.unit}
+      else if(w){say(`${u.n}'s ${A.n} is stopped by ${w.name}`);if(window.FX)FX.text(h,'Blocked','#c8d2da');continue}}
     const hadNeg=NEG.some(k=>h.st[k]),hadVs=A.fxVsStatus?Object.keys(A.fxVsStatus).filter(k=>h.st[k]>0):[];
     const wasJudged=h.st.judged>0,lacked=A.fxUnless?Object.keys(A.fxUnless).filter(k=>!(h.st[k]>0)):[],bleeds=LO.dotCount(h,'bleed');
     const p00=(A.debtDmg?A.debtDmg*(u.debtNow||0):LO.base(u,A))*share; // parts: coefficient x Physical or Magic; chain extras take a share
@@ -1419,7 +1433,7 @@ function resolveAct(u,a,t,tile,over0){
     if(triAll&&p>0&&!dodge&&h.hp>0&&!h.totem)applyFx(h,A.allStacks.fx);
     if(spray){const SA=LO.sprayAbility(A),pw=LO.base(u,SA);for(const [f,sh] of spray){if(u.hp<=0||f.hp<=0)continue;const evaded=f.st.evasion>0;tot+=strike(u,f,Math.max(1,Math.round(pw*sh)),SA,a);if(evaded||f.hp<=0||f.totem)continue;const had=LO.stacks(f,'frostbite');applyFx(f,A.spray.fx);if(A.spray.freezeAt&&had<A.spray.freezeAt&&LO.stacks(f,'frostbite')>=A.spray.freezeAt)applyFx(f,{freeze:1})}}
     pDone.push([h,p]);if(p>0&&!dodge)landed.add(h);
-    if(A.contract&&h.hp>0&&!h.totem)LO.signContract(u,h,alive());
+    if(A.contract&&h.team!==u.team&&h.hp>0&&!h.totem)LO.signContract(u,h,alive());
     if(A.stunIfFlank&&FLK&&p>0&&!dodge&&h.hp>0&&!h.totem)applyFx(h,{stun:1}); // Cheap Shot
     {const bf=LO.breakerFx(u,A);if(bf&&p>0&&!dodge&&h.hp>0&&!h.totem)applyFx(h,bf)} // Breaker Stance
     if(rider&&p>0&&!dodge&&h.hp>0&&!h.totem){elemStrike(u,h,rider.power,rider.element,rider.kind);if(h.hp>0)applyFx(h,rider.fx,{discharge:CR.statuses.static.discharge.k*rider.ma})} // Enchanter: the weapon's element rides on every hit
@@ -1435,8 +1449,8 @@ function resolveAct(u,a,t,tile,over0){
     if(A.petStrike&&h.hp>0){const pt=petOf(u);if(pt){
       if(A.petStrike.teleport&&dist(pt,h)>1){const spot=nbrs(h.x,h.y).filter(([x,y])=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!at(x,y)&&!noStop(x,y)&&canStep(h.x,h.y,x,y,jumpOf(pt))).sort((a,b)=>dist({x:a[0],y:a[1]},pt)-dist({x:b[0],y:b[1]},pt))[0];if(spot){pt.x=spot[0];pt.y=spot[1]}}
       if(dist(pt,h)===1){say(`${pt.n} strikes ${h.n}`);const bit=strike(pt,h,A.petStrike.p,{},'spirit_bite');tot+=bit;if(bit>0)biteHeal(u)}}}
-    if(A.swapMeter){TA.gainMeter(u,Math.max(0,h.meter));h.meter=-spent*CR.turn.meterPenaltyPerPointSpent;say(`${u.n} takes ${h.n}'s turn meter`)}
-    if(A.markQuarry&&h.hp>0){if(u.quarry&&u.quarry!==h)u.quarry.st.quarry=0;u.quarry=h;h.st.quarry=A.markQuarry} // Tracker: one Quarry at a time
+    if(A.swapMeter&&h.team!==u.team){TA.gainMeter(u,Math.max(0,h.meter));h.meter=-spent*CR.turn.meterPenaltyPerPointSpent;say(`${u.n} takes ${h.n}'s turn meter`)}
+    if(A.markQuarry&&h.team!==u.team&&h.hp>0){if(u.quarry&&u.quarry!==h)u.quarry.st.quarry=0;u.quarry=h;h.st.quarry=A.markQuarry} // Tracker: one Quarry at a time
     if(h.hp>0&&lacked.length&&!dodge)for(const k of lacked)applyFx(h,A.fxUnless[k]); // Holy Strike judges the unjudged
     if(h.hp>0&&A.exorcism&&A.exorcism.wither&&EXO&&!dodge)applyFx(h,{wither:EXO});
     if(h.hp>0){if(A.fx)applyFx(h,A.fx);if(A.extraStacks&&!dodge)for(const k in A.extraStacks)for(let i=0;i<A.extraStacks[k];i++)applyFx(h,{[k]:A.fx[k]});if(A.healPerFeared&&h.st.fear>0&&!dodge)feast++;if(A.randomEach){const r=A.randomEach[Math.floor(Math.random()*A.randomEach.length)];applyFx(h,r)}if(full)applyFx(h,A.spendVerse.atMax);const sg=(A.stagger||0)+(pinc?A.pincer.stagger:0);if(sg){h.meter-=sg;h.charge=0;cancelCast(h)}} // stagger interrupts a cast
@@ -1485,7 +1499,7 @@ function resolveAct(u,a,t,tile,over0){
   if(A.banner&&u.hp>0){LO.fieldDrop(banners,u);banners.push({x:u.x,y:u.y,team:u.baseTeam,owner:u,turns:A.banner});say(`${u.n} plants a banner`)}
   if(u===active&&hits.length&&u.st.doc_skirmish>0&&A.k==='dmg')u.freeStep=true;
   if(u===active&&A.leap&&u.hp>0&&hits.length)u.freeStep={leap:A.leap}; // Hit and Fade: an optional free leap
-  for(const [h] of hits)if(h.riposte===u){h.riposte=null;riposte(h,u)}
+  for(const [h] of hits)if(h.riposte===u){h.riposte=null;if(h.team!==u.team||u.st.confused>0)riposte(h,u)}
   syncField();
   if(!hits.length)say(`${u.n}'s ${A.n} hits nothing`);
   else say(`${u.n} ${A.n} → ${t?t.n:'the marked tile'}`+(tot?` ${tot}`:'')+(amb&&A.flank?' (ambush)':'')+(bld?' (bloodied)':'')+(hits.length>1?` (+${hits.length-1} more)`:'')+(t&&!t.hp?' — down':''),{dup:1});
@@ -1978,7 +1992,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   if(over)hint='';
   else if(mine&&preview&&mode&&isMove(mode))hint='Confirm, or tap the same tile again, to move there. Tap another green tile to change.';
   else if(mine&&A&&preview&&preview.shots)hint=preview.shots.length<A.shots?`Shot ${preview.shots.length} of ${A.shots} aimed. Tap a foe for the next, or Confirm to send the rest at ${preview.unit.n}.`:`All ${A.shots} shots aimed. Confirm, or tap a foe to start over.`;
-  else if(mine&&A&&preview&&pendingShot(A)&&pendingShot(A).stop)hint=`Blocked by ${pendingShot(A).stop.name}: confirming will do nothing. Move, or tap another target.`;
+  else if(mine&&A&&preview&&pendingShot(A)&&pendingShot(A).stop)hint=pendingShot(A).stop.unit?`${pendingShot(A).stop.name}${pendingShot(A).stop.unit.team===active.team?' (your own)':''} is in the way and will take it. Confirm, move, or tap another target.`:`Blocked by ${pendingShot(A).stop.name}: confirming will do nothing. Move, or tap another target.`;
   else if(mine&&A&&preview)hint=`Confirm, or tap ${preview.unit?preview.unit.n:preview.self||A.self?'yourself':'the same tile'} again, to use ${A.n}${preview.unit?' on '+preview.unit.n:''}. Tap another target to re-aim.`;
   else if(inspect&&!mode)hint=inspect;
   else if(isMove(mode))hint='Tap a green tile to move.';
@@ -2525,7 +2539,7 @@ function drawBoard(mm,tg,stl,A){
     const ps=!over&&!busy&&A?pendingShot(A):null;
     if(ps){ // the path of the aimed shot: its arc, and a cross on what stops it
       const end=ps.stop||ps.to,from=active,[ax,ay]=wpos(from.x,from.y),[bx,by]=wpos(ps.to.x,ps.to.y),[sx,sy]=wpos(end.x,end.y);
-      const z0=ht(from.x,from.y)+GAME_LOF.EYE,z1=ht(ps.to.x,ps.to.y)+GAME_LOF.EYE,need=LOF.need(from.x,from.y,ps.to.x,ps.to.y,gateAt(ps.to.x,ps.to.y)),peak=Math.min(need.peak,LO.shot(active,ps.R));
+      const z0=ht(from.x,from.y)+GAME_LOF.EYE,z1=ht(ps.to.x,ps.to.y)+GAME_LOF.EYE,peak=ps.path?Math.min(ps.path.peak,LO.shot(active,ps.R)):0;
       const whole=Math.hypot(bx-ax,by-ay),upTo=ps.stop&&whole?Math.min(1,Math.hypot(sx-ax,sy-ay)/whole):1;
       const at=t=>P2(ax+(bx-ax)*t,ay+(by-ay)*t,(z0+(z1-z0)*t+peak*4*t*(1-t))*LV*R);
       const col=ps.stop?'#ff6a4a':'#ffe9a8';g.save();g.lineCap='round';
@@ -2843,7 +2857,7 @@ async function aiStep(u){
         if(A.riftAim)aims=LO.riftsOf(rifts,u).map(r=>({x:r.x,y:r.y}));
         if(A.corpse)aims=corpseAims(u,A).map(c=>({x:c.x,y:c.y}));
         if(A.well){const seen=new Set(aims.map(p=>p.x+','+p.y));for(const p of aims.slice())for(const [x,y] of nbrs(p.x,p.y))if(inb(x,y)&&!ROCKS.includes(x+','+y)&&!seen.has(x+','+y)){seen.add(x+','+y);aims.push({x,y})}}
-        for(const aim of aims){const fp=aoeFootprint(u,A,aim);if(!fp.hit.size||(!A.self&&!inRange(u,aimSpec(A),aim.x,aim.y)))continue;let v=0;
+        for(const aim of aims){const fp=aoeFootprint(u,A,aim);if(!fp.hit.size||fp.blocked||(!A.self&&!inRange(u,aimSpec(A),aim.x,aim.y)))continue;let v=0;
           for(const f of foes)if(fp.hit.has(f.x+','+f.y)){const d=A.k==='dmg'?est(a,f)*shareAt(fp,A,f,aim):0;v+=d/lvl+rider(A,f)+(d>=f.hp?12:0)}
           if(A.k==='dmg')for(const f of totems)if(f.team!==u.team&&fp.hit.has(f.x+','+f.y)){const d=est(a,f)*shareAt(fp,A,f,aim);v+=Math.min(d,f.hp)/lvl*0.5+(d>=f.hp?5:0)}
           if(A.wild&&v>0)v+=foes.filter(f=>fp.tiles.has(f.x+','+f.y)).length*1.5;
