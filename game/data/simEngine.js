@@ -212,6 +212,11 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (A.r <= CR.targeting.meleeRange && !LD().empRange(from, A)) return d === 1 && Math.abs(dh) <= CR.targeting.meleeMaxHeightGap;
     return d <= Math.max(CR.height.minRange, A.r + Math.trunc(dh / CR.height.rangedReach.levelsPerRange) + rangeMod(from) + LD().empRange(from, A));
   }
+  // line of fire (design/line_of_fire.md), as in the game
+  let LOFM = null;
+  const LOF = window.GAME_LOF.make({ ht: (x, y) => ht(x, y), map: () => LOFM });
+  function lofBlock(u, A, from, x, y) { const peak = LD().shot(u, A); if (peak === null) return null; const n = LOF.need(from.x, from.y, x, y); return n.peak > peak + 1e-6 ? n : null; }
+  const canHit = (u, A, from, t) => inRange(from, A, t.x, t.y) && !lofBlock(u, A, from, t.x, t.y);
   function targets(u, a) {
     const A = LD().resolve(u, AB[a]);
     return (A.k === 'dmg' ? standing() : alive()).filter(t => {
@@ -246,6 +251,12 @@ window.GAME_DATA = window.GAME_DATA || {};
     return o;
   };
   function aoeFootprint(u, A, ctr) {
+    const fp = rawFootprint(u, A, ctr), R = LD().siegeA(u, metaA(u, A)); if (LD().shot(u, R) === null || !R.area || R.area === 'chain') return fp;
+    if (R.area === 'line') { for (const k of [...fp.tiles]) { const [x, y] = k.split(',').map(Number); if (inb(x, y) && lofBlock(u, R, u, x, y)) { fp.tiles.delete(k); fp.hit.delete(k); } } }
+    else if (lofBlock(u, R, u, ctr.x, ctr.y)) return { tiles: new Set(), hit: new Set(), ally: fp.ally };
+    return fp;
+  }
+  function rawFootprint(u, A, ctr) {
     A = LD().siegeA(u, metaA(u, A));
     const ally = A.k === 'heal' || A.k === 'buff' || A.k === 'totem', pool = A.k === 'trap' || A.k === 'rift' ? [] : (ally ? alive() : standing()).filter(f => (ally ? f.team === u.team : f.team !== u.team && !hidden(f, u)) && (!A.onlyStatus || f.st[A.onlyStatus] > 0)), hit = new Set(), tiles = new Set();
     if (A.dashLine) { dashCells(u, A, ctr).forEach(p => tiles.add(p.x + ',' + p.y)); pool.filter(f => tiles.has(f.x + ',' + f.y)).forEach(f => hit.add(f.x + ',' + f.y)); return { tiles, hit, ally }; }   // Bolt Rush stops where the way does
@@ -660,10 +671,13 @@ window.GAME_DATA = window.GAME_DATA || {};
     const full = !!(A.spendVerse && A.spendVerse.atMax && (u.verse || 0) >= ((CR.verse && CR.verse.max) || 6));
     EXO = 0; if (A.exorcism) for (const m of alive().filter(f => f.team === u.team && dist(f, u) <= A.exorcism.radius)) { EXO += NEG.filter(k => m.st[k]).length; cleanse(m, 99); }
     const vanUsed = LD().vanguardMult(u, A, u === active) > 1;
+    const stop = t && !ground ? lofBlock(u, A, u, t.x, t.y) : null;
+    if (stop && !A.shots && hits.length) hits.length = 1;
     for (let [h, share] of hits) {
-      if (A.shots && h.hp <= 0) { h = alive().filter(f => f.team !== u.team && !hidden(f) && inRange(u, A, f.x, f.y)).sort((x, y) => x.hp - y.hp)[0]; if (!h) continue; }   // a shot with no one left to take it picks the weakest foe in reach
+      if (A.shots && h.hp <= 0) { h = alive().filter(f => f.team !== u.team && !hidden(f) && canHit(u, A, u, f)).sort((x, y) => x.hp - y.hp)[0]; if (!h) continue; }   // a shot with no one left to take it picks the weakest foe in reach
       if (u.hp <= 0) break;
       if (A.flurry && h.hp <= 0) continue;
+      if (!ground && (h === t || A.shots) && lofBlock(u, A, u, h.x, h.y)) continue;
       const hadNeg = NEG.some(k => h.st[k]), hadVs = A.fxVsStatus ? Object.keys(A.fxVsStatus).filter(k => h.st[k] > 0) : [];
       const wasJudged = h.st.judged > 0, lacked = A.fxUnless ? Object.keys(A.fxUnless).filter(k => !(h.st[k] > 0)) : [], bleeds = LD().dotCount(h, 'bleed');
       const p00 = (A.debtDmg ? A.debtDmg * (u.debtNow || 0) : LD().base(u, A)) * share;
@@ -726,7 +740,7 @@ window.GAME_DATA = window.GAME_DATA || {};
         for (const [h, pp] of pDone.slice()) { const f = enemies().filter(x => x !== h && dist(x, h) <= MM.chainRange).sort((x, y) => dist(x, h) - dist(y, h))[0]; if (f && pp > 0) tot += strike(u, f, Math.max(1, Math.round(pp * MM.chainFraction)), A, a); }
       }
       if (meta.twin && A.twin === 'repeat') { // cast it again: 40% damage, full status; retarget the nearest legal target, fizzle if none
-        let t2 = t && t.hp > 0 && !hidden(t) ? t : enemies().filter(f => inRange(u, A, f.x, f.y)).sort((x, y) => dist(x, u) - dist(y, u))[0];
+        let t2 = t && t.hp > 0 && !hidden(t) ? t : enemies().filter(f => canHit(u, A, u, f)).sort((x, y) => dist(x, u) - dist(y, u))[0];
         if (t2 && !over) { SCALE = MM.twinFraction; u.metaNow = { widen: meta.widen, reach: meta.reach }; try { resolveAct(u, a, t2, undefined); } finally { SCALE = 1; } }
       }
     }
@@ -765,7 +779,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   function riposte(h, u) { // Parry strikes back with the basic Attack
     if (over || u.hp <= 0 || !LD().canRiposte(h) || blockReason(h, h.attackId)) return;
-    const A = LD().resolve(h, AB[h.attackId]); if (!inRange(h, A, u.x, u.y)) return;
+    const A = LD().resolve(h, AB[h.attackId]); if (!canHit(h, A, h, u)) return;
     const keep = CUR, flk = FLK; if (groundTargeted(A)) resolveAct(h, h.attackId, null, { x: u.x, y: u.y }); else resolveAct(h, h.attackId, u, undefined); CUR = keep; FLK = flk;
   }
   const syncField = () => { units.forEach(LD().empCheck); LD().syncDoctrines(units, banners, dist); };
@@ -1053,11 +1067,11 @@ window.GAME_DATA = window.GAME_DATA || {};
     // Spirit Recall: bring an ally out of the thick of it.
     const recallValue = (A, t) => { if (isBlocked(t, 'forcedMove')) return 0; const P = pushPath(t, u, A.recall, 'pull'), end = P.steps[P.steps.length - 1]; if (!end) return 0;
       const to = { x: end[0], y: end[1] }, now = near(t, 1), then = near(to, 1); if (then >= now) return 0; return (now - then) * (t.hp < t.max * 0.5 ? 7 : t.hp < t.max * 0.75 ? 3 : 0.5) - P.fall / lvl; };
-    const pick = (a, list) => { const tn = list.filter(x => x.st.taunt > 0 && x.team !== u.team); return tn.length ? tn : list; };
+    const pick = (a, all) => { const R = LD().resolve(u, AB[a]), list = all.filter(x => !lofBlock(u, R, u, x.x, x.y)), tn = list.filter(x => x.st.taunt > 0 && x.team !== u.team); return tn.length ? tn : list; };
     const C = []; // [value, how(), ability]
     const mates = alive().filter(f => f.team === u.team), hpAvg = mates.reduce((s, m) => s + m.hp / m.max, 0) / mates.length, engaged = mates.some(m => near(m, 2)), wantDoc = hpAvg < (u.doctrine === 'bastion' ? 0.7 : 0.5) ? 'bastion' : engaged || u.doctrine === 'blitz' || u.doctrine === 'bastion' ? 'blitz' : 'skirmish';   // once fighting, stay on Blitz: every switch costs AP
     // Archer: an arrow is worth what it adds to the next shot, times the shots that can still follow it. One swap a turn.
-    const shotValue = () => { const A = LD().resolve(u, AB[u.attackId]); let b = 0, on = false; for (const t of foes) { if (hidden(t)) continue; const hit = inRange(u, A, t.x, t.y); const v = (est(u.attackId, t) / lvl + rider(A, t) + (est(u.attackId, t) >= t.hp ? 12 : 0)) * (hit ? 1 : 0.5); if (v > b) { b = v; on = hit; } } return [b, on]; };
+    const shotValue = () => { const A = LD().resolve(u, AB[u.attackId]); let b = 0, on = false; for (const t of foes) { if (hidden(t)) continue; const hit = canHit(u, A, u, t); const v = (est(u.attackId, t) / lvl + rider(A, t) + (est(u.attackId, t) >= t.hp ? 12 : 0)) * (hit ? 1 : 0.5); if (v > b) { b = v; on = hit; } } return [b, on]; };
     const arrowValue = (a, A) => { if (u.arrowTurn === TURN || u.arrow === A.equip || !LD().shooter(u.wpn)) return 0; const was = u.arrow, now = shotValue()[0]; u.arrow = A.equip; const [then, on] = shotValue(); u.arrow = was;
       const shots = on ? Math.min(2, Math.floor((L - cost(u, a)) / Math.max(1, cost(u, u.attackId)))) : 0, gain = then - now; return gain > 0.5 ? gain * (1.2 + shots) : 0; };
     // Tracker: a trap is worth what it would do to the foes likely to step on it (their walk toward us), more when it links into a chain.
@@ -1089,12 +1103,12 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (A.wardBurst) { const due = mates.concat(mates.includes(u) ? [] : [u]).filter(m => LD().wardsOn(m).length), v = due.reduce((s, m) => { const w = LD().wardWorth(WENV, m) / lvl; return s + (w > 0 ? w + 1.5 - LD().wardsOn(m).length : 0); }, 0); if (v > 5) C.push([Math.min(20, v), () => act(u, a, u), a]); continue; }
       if (A.rageGain) { const cap = LD().rageCap(u), n = LD().stacks(u, 'rage'); if (n < cap && near(u, 3) && u.hp > u.max * 0.3) C.push([3 + Math.min(2, cap - n), () => act(u, a, u), a]); continue; }
       if (A.order) { const want = u.hp < u.max * 0.5 && near(u, 2) ? 'guard' : foes.some(f => f.hp < f.max * 0.5) ? 'flank' : 'hunt'; if (petOf(u) && A.order === want && (u.order || 'hunt') !== want && u.orderTurn !== TURN && near(u, 7)) C.push([5, () => { u.orderTurn = TURN; act(u, a, u); }, a]); continue; }
-      if (A.emplace) { const shots = u.ab.filter(x => AB[x] && AB[x].k === 'dmg').map(x => LD().resolve(u, AB[x])).filter(S => S.r > 2), dug = LD().emplaced(u), from = dug ? u : { x: u.x, y: u.y, st: Object.assign({}, u.st, { emplaced: 1 }) }, on = foes.some(f => !hidden(f, u) && shots.some(S => inRange(from, S, f.x, f.y) && !(S.minR && dist(u, f) < S.minR))); if (dug ? !on : on && !near(u, 1)) C.push([6, () => act(u, a, u), a]); continue; }
+      if (A.emplace) { const shots = u.ab.filter(x => AB[x] && AB[x].k === 'dmg').map(x => LD().resolve(u, AB[x])).filter(S => S.r > 2), dug = LD().emplaced(u), from = dug ? u : { x: u.x, y: u.y, st: Object.assign({}, u.st, { emplaced: 1 }) }, on = foes.some(f => !hidden(f, u) && shots.some(S => canHit(u, S, from, f) && !(S.minR && dist(u, f) < S.minR))); if (dug ? !on : on && !near(u, 1)) C.push([6, () => act(u, a, u), a]); continue; }
       if (A.wildfire) { const due = LD().thornsNear(wilds, u, A.igniteR, dist); let v = 0; for (const f of foes) { if (due.some(e => e.x === f.x && e.y === f.y)) v += LD().base(u, A) / lvl + 4; else if (due.some(e => dist(e, f) === 1)) v += 1; } if (v > 2) C.push([v, () => act(u, a, u), a]); continue; }
       if (A.strangle) { const n = LD().stacks(u, 'thorns'), fs = LD().strangleFoes(wilds, u, alive()); if (n && fs.length) C.push([fs.reduce((s, f) => s + Math.min(f.hp, LD().base(u, A) * n) / lvl + (LD().base(u, A) * n >= f.hp ? 10 : 0), 0), () => act(u, a, u), a]); continue; }
       if (A.k === 'terrain') { const p = wildPlan(a, A); if (p) C.push([p[0], () => act(u, a, null, p[1]), a]); continue; }
       if (A.equip) { const v = arrowValue(a, A); if (v > 0) C.push([v, () => { u.arrowTurn = TURN; act(u, a, u); }, a]); continue; }
-      if (A.aim) { if ((u.aim || 0) < CR.aim.max && !near(u, 1)) { const shot = LD().resolve(u, AB[u.attackId]), on = foes.some(f => !hidden(f, u) && inRange(u, shot, f.x, f.y)), soon = foes.some(f => !hidden(f, u) && dist(f, u) <= shot.r + (u.aim || 0) + 2);
+      if (A.aim) { if ((u.aim || 0) < CR.aim.max && !near(u, 1)) { const shot = LD().resolve(u, AB[u.attackId]), on = foes.some(f => !hidden(f, u) && canHit(u, shot, u, f)), soon = foes.some(f => !hidden(f, u) && dist(f, u) <= shot.r + (u.aim || 0) + 2);
           const v = on ? 4 + ((u.aim || 0) === CR.aim.max - 1 ? 2 : 0) : soon ? 3.5 : 0; if (v > 0) C.push([v, () => act(u, a, u), a]); } continue; }
       if (A.markQuarry && u.quarry && u.quarry.hp > 0 && u.quarry.st.quarry > 0) continue;   // one Quarry at a time: keep the one in hand
       if (A.shots) { const pool = pick(a, targets(u, a)); if (pool.length) { const rem = new Map(pool.map(t => [t, t.hp])), list = []; let v = 0;
@@ -1112,7 +1126,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (A.linkAlly) { const cur = LD().linkOf(u), now = cur ? linkNeed(cur) : 0; for (const t of targets(u, a)) { const v = cur ? linkNeed(t) - now - 3 : linkNeed(t) + 3; if (v > 1) C.push([Math.min(14, v), () => act(u, a, t), a]); } continue; }
       if (A.contract) { if ((u.contract && u.contract.hp > 0 && u.contract.st.contract > 0) || amb) continue; for (const t of pick(a, targets(u, a))) if (!t.totem && dist(t, u) <= u.mv + 3) C.push([6 + (1 - t.hp / t.max) * 5 + (t.max <= u.max * 1.2 ? 2 : 0), () => act(u, a, t), a]); continue; }
       if (A.freeLeap) { const shot = u.ab.filter(x => AB[x] && AB[x].k === 'dmg' && AB[x].r >= AI.rangedMinRange).map(x => LD().resolve(u, AB[x]));
-        if (shot.length && !(u.st.quick > 0 && !near(u, 1))) { const worth = (x, y) => { let b = 0; for (const f of foes) if (!hidden(f, u) && shot.some(S => inRange({ x, y, st: u.st }, S, f.x, f.y))) b = Math.max(b, 2 + Math.min(3, Math.max(0, ht(x, y) - ht(f.x, f.y))) * 2.5); return b - foes.filter(f => dist(f, { x, y }) === 1).length * 4; };
+        if (shot.length && !(u.st.quick > 0 && !near(u, 1))) { const worth = (x, y) => { let b = 0; for (const f of foes) if (!hidden(f, u) && shot.some(S => canHit(u, S, { x, y, st: u.st }, f))) b = Math.max(b, 2 + Math.min(3, Math.max(0, ht(x, y) - ht(f.x, f.y))) * 2.5); return b - foes.filter(f => dist(f, { x, y }) === 1).length * 4; };
           let best = null, bv = worth(u.x, u.y) + 2; for (const k of slipMap(u, a).keys()) { const [x, y] = k.split(',').map(Number), v = worth(x, y); if (v > bv) { bv = v; best = [x, y]; } }
           if (best) C.push([Math.min(12, bv), () => { moveTo(u, best[0], best[1], cost(u, a), A.mv, false, A.climbBonus || 0, a); noteAbility(u, a); }, a]); continue; } }
       if (A.k === 'rod' || A.k === 'storm') { const p = skyPlan(a, A); if (p) C.push([p[0], () => act(u, a, null, p[1]), a]); continue; }
@@ -1169,7 +1183,7 @@ window.GAME_DATA = window.GAME_DATA || {};
             const f0 = foes.filter(f => !hidden(f, u)).sort((p, q) => dist(p, u) - dist(q, u))[0], crowd = f0 ? near(f0, 2) : 0;
             if (fx.twin) v += u.mana >= 14 ? 5 : 1.5;
             if (fx.widen) v += crowd >= 2 ? 2 + 2 * crowd : 1;
-            if (fx.reach) v += f0 && !sp1.some(x => inRange(u, AB[x], f0.x, f0.y)) ? 8 : 0.5;
+            if (fx.reach) v += f0 && !sp1.some(x => canHit(u, LD().resolve(u, AB[x]), u, f0)) ? 8 : 0.5;
           }
         }
         if (fx.quickcast && !(u.st.quickcast > 0)) v += u.ab.some(x => AB[x] && AB[x].k === 'dmg' && LD().isSpell(AB[x]) && AB[x].c >= 2 && cost(u, x) <= L && manaCost(u, x) <= u.mana && !(u.cd[x] > 0) && !blockReason(u, x)) ? 4 : 0;   // Quick Cast: only when a 2+ AP spell can follow
@@ -1209,10 +1223,10 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (fin.length && fin[0][0] > 0.5 && !(idle && canMove && nd(u.x, u.y) > 2)) { fin[0][1](); return true; }
     if (canMove) {
       const effs = u.ab.filter(a => AB[a].k === 'dmg' && !AB[a].corpse).map(a => [a, effP(u, AB[a], a)]), topP = Math.max(0, ...effs.map(e => e[1])), dmgA = effs.filter(e => e[1] > 0 && e[1] >= topP * 0.5).map(e => LD().resolve(u, AB[e[0]]));
-      if (u.aim > 0 && foes.some(f => !hidden(f, u) && dmgA.some(A => inRange(u, A, f.x, f.y)))) { if (fin.length && fin[0][0] > 0.5) { fin[0][1](); return true; } return false; }   // Aim is worth more than a better tile while a shot is on
+      if (u.aim > 0 && foes.some(f => !hidden(f, u) && dmgA.some(A => canHit(u, A, u, f)))) { if (fin.length && fin[0][0] > 0.5) { fin[0][1](); return true; } return false; }   // Aim is worth more than a better tile while a shot is on
       const topE = effs.find(e => e[1] === topP), ranged = !!topE && LD().resolve(u, AB[topE[0]]).r >= AI.rangedMinRange;   // ranged fighters seek high ground
-      const upOver = (x, y) => { if (!ranged) return 0; let b = 0; for (const f of foes) if (dmgA.some(A => inRange({ x, y, st: u.st }, A, f.x, f.y))) b = Math.max(b, ht(x, y) - ht(f.x, f.y)); return Math.min(AI.rangedHeightCap, Math.max(0, b)) * AI.rangedHeightPerLevel; };
-      const score = (x, y) => { const hit = foes.some(f => dmgA.some(A => inRange({ x, y, st: u.st }, A, f.x, f.y))); return (hit ? AI.canHitScoreBonus + nd(x, y) + upOver(x, y) : -nd(x, y)) + ht(x, y) * AI.heightScorePerLevel - (holyGround.length && holyGround.some(g => g.x === x && g.y === y && g.team !== u.team) ? 8 : 0) - (wilds.length && wilds.some(g => g.x === x && g.y === y && g.team !== u.baseTeam) ? 8 : 0); };
+      const upOver = (x, y) => { if (!ranged) return 0; let b = 0; for (const f of foes) if (dmgA.some(A => canHit(u, A, { x, y, st: u.st }, f))) b = Math.max(b, ht(x, y) - ht(f.x, f.y)); return Math.min(AI.rangedHeightCap, Math.max(0, b)) * AI.rangedHeightPerLevel; };
+      const score = (x, y) => { const hit = foes.some(f => dmgA.some(A => canHit(u, A, { x, y, st: u.st }, f))); return (hit ? AI.canHitScoreBonus + nd(x, y) + upOver(x, y) : -nd(x, y)) + ht(x, y) * AI.heightScorePerLevel - (holyGround.length && holyGround.some(g => g.x === x && g.y === y && g.team !== u.team) ? 8 : 0) - (wilds.length && wilds.some(g => g.x === x && g.y === y && g.team !== u.baseTeam) ? 8 : 0); };
       const zRisk = path => { let at0 = { x: u.x, y: u.y }, n = 0; for (const [px, py] of path) { n += LD().zoneStrikers(u, at0, alive(), dist, walls, ROUND()).length; at0 = { x: px, y: py }; } return n * 35; };
       let best = null, bs = score(u.x, u.y);
       for (const [k, path] of reach(u)) { const [x, y] = k.split(',').map(Number), s = score(x, y) - zRisk(path); if (s > bs) { bs = s; best = [x, y]; } }
@@ -1355,7 +1369,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   function simulateBattle(partyP, partyE, telemetry) {
     initRules();
     const picked = pickBattlefield(), bf = picked.bf;
-    HT = bf.heights.map(r => r.slice()); H = HT.length; W = HT[0].length;
+    LOFM = bf; HT = bf.heights.map(r => r.slice()); H = HT.length; W = HT[0].length;
     VOID = new Set((bf.voids || []).map(([x, y]) => x + ',' + y)); PROPS = bf.props || {};
     SLOPE = new Set(); for (const [x, y, h] of bf.slopes || []) { HT[y][x] = h; SLOPE.add(x + ',' + y); }
     EW = new Set(); for (const [ax, ay, bx, by] of bf.edgeWalls || []) { EW.add(ax + ',' + ay + '>' + bx + ',' + by); EW.add(bx + ',' + by + '>' + ax + ',' + ay); }

@@ -661,6 +661,23 @@
   L.emplaced = u => !!(u && u.st && u.st.emplaced > 0);
   L.dig = u => { if (L.emplaced(u)) { u.st.emplaced = 0; u.st.entrench = 0; return false; } u.st.emplaced = 1; u.st.entrench = 1; u.empAt = u.x + ',' + u.y; return true; };
   L.empCheck = u => { if (!L.emplaced(u) || u.empAt === u.x + ',' + u.y) return false; u.st.emplaced = 0; u.st.entrench = 0; return true; };
+  // ---- line of fire (design/line_of_fire.md): is this a shot the ground can stop, and how high may it arc?
+  // Returns null for anything terrain never stops (melee, leaps and charges, areas that fall from above, minds and powers that need no path),
+  // else the arc it may take in levels (0 = flat). `shot` on an ability: 'bolt' a straight spell, 'thrown', 'bow', 'aimed' (a burst sent by the weapon).
+  const ARC = { bow: 2, javelin: 1 }, FIXED = { bolt: 0, thrown: 1, bow: 2 };
+  L.shot = (u, A) => {
+    if (!A || (A.k !== 'dmg' && A.k !== 'debuff')) return null;
+    const tags = A.tags || [], line = A.area === 'line';
+    if (tags.includes('dash')) return null;
+    if (FIXED[A.shot] !== undefined) return FIXED[A.shot];
+    const byWeapon = A.wr || A.isAttack || (tags.includes('ranged') && L.usesWeapon(A));
+    if (!byWeapon) return null;
+    if (A.area && !line && A.area !== 'chain' && A.shot !== 'aimed') return null;
+    const w = (u && u.wpn) || null;
+    if (!w || w.family === 'natural') return tags.includes('ranged') && (A.r || 1) > 1 ? 1 : null; // a creature's own spit or bolt
+    if (!(w.ranged || w.spell)) return null;
+    return line ? 0 : ARC[w.family] || 0;
+  };
   L.empRange = (u, A) => L.emplaced(u) && A && (A.isAttack || L.weaponSkill(A)) ? 1 : 0;
   const wider = new WeakMap();
   L.siegeA = (u, A) => { if (!A || !A.siegeRaze || !L.emplaced(u)) return A; let w = wider.get(A); if (!w) wider.set(A, w = Object.assign({}, A, { radius: (A.radius || 1) + 1 })); return w; };
