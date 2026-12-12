@@ -287,6 +287,15 @@ const { chromium } = require('playwright');
   });
   ok('each Wizard spell has its own art (' + wz.keys.join(', ') + ')', wz.distinct && wz.notShared);
   ok('Firebolt flies, Widen plays its own ring (' + [wz.fire, wz.wid].join(', ') + ' effects live)', wz.fire >= 2 && wz.wid >= 1);
+  // Cleric, Druid and Stormcaller: every spell has art of its own, none shared with another in the batch
+  const b4 = await p.evaluate(() => {
+    const want = { mend: ['holy', 'heal'], heal: ['holy', 'heal'], radiant_surge: ['holy', 'heal'], smite: ['holy', 'hit'], holy_nova: ['holy', 'ring'], rise_again: ['holy', 'summon'], circle_mending: ['holy', 'heal'], hallow: ['holy', 'buff'],
+      rejuv: ['nature', 'buff'], wild_growth: ['nature', 'buff'], thorns: ['nature', 'buff'], entangle: ['nature', 'debuff'], bloom: ['nature', 'heal'], overgrowth: ['nature', 'area'], return_to_seed: ['nature', 'summon'], thorn_whip: ['nature', 'lineFly'],
+      static_field: ['lightning', 'area'], bolt_rush: ['lightning', 'line'], thunder_mend: ['lightning', 'buff'], charged_ward: ['lightning', 'hit'], squall: ['lightning', 'hit'], lightning_rod: ['lightning', 'summon'], thunderstorm: ['lightning', 'area'], tempest_surge: ['lightning', 'hit'] };
+    const keys = Object.entries(want).map(([id, [el, role]]) => FXS.pick(el, role, id));
+    return { n: keys.length, keys, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean) };
+  });
+  ok('each Cleric, Druid and Stormcaller spell has its own art (' + b4.n + ' spells)', b4.all && b4.distinct);
   // Metamagic rides on the next spell: each one adds its own effect, and Twin's chain draws an arc
   const mm = await p.evaluate(() => {
     start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0;
