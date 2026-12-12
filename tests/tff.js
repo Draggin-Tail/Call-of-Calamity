@@ -66,5 +66,14 @@ setup();traps.length=0;placeTrap(u,'explosive_trap',{x:3,y:4});trapCheck(Object.
 ally.x=3;ally.y=3;foe.x=3;foe.y=4;trapCheck(foe);ok('a foe does, and the blast catches your own',ally.hp<1000&&foe.hp<1000,[ally.hp,foe.hp,traps.length]);traps.length=0;
 setup();wilds.length=0;window.FX=undefined;LO.wildLay(wilds,u,[[1,4]],R('call_of_flame'));mode='move';spent=0;bonus=20;{const g=[...reach(u).keys()].includes('1,4');if(g){await tap(1,4);ok('moving onto your own fire is warned',/would hurt you/.test(document.getElementById('hint').textContent),document.getElementById('hint').textContent)}else ok('fire tile reachable',false,[...reach(u).keys()].slice(0,8))}wilds.length=0;
 
+// Spellbow sprays: ring and cone catch allies, the chain stays on foes
+const sp=a=>LO.sprayHits(R(a),u,foe,units,dist,inb).map(h=>h[0]);
+setup();{ally.x=3;ally.y=3;u.x=3;u.y=2;foe.x=4;foe.y=3;far.x=9;
+  ok('the ember ring catches allies, not the archer',sp('ember_shot').includes(ally)&&!sp('ember_shot').includes(u));
+  u.x=2;u.y=3;ally.x=5;ok('the frost cone catches an ally behind the target',sp('frost_shot').includes(ally),[ally.x,ally.y]);
+  ok('the arc chain stays on foes',!sp('arc_shot').includes(ally));
+  mode='frost_shot';preview={unit:foe};ok('the warning names the ally in the spray',ownHit(R('frost_shot')).includes(ally));preview=null;
+  const h=ally.hp;resolveAct(u,'frost_shot',foe,undefined);ok('the spray hurts them',ally.hp<h,[h,ally.hp])}
+
 over=true;return o});
 console.log(r.join('\n'));console.log(errs.length?'FAIL page errors '+errs.slice(0,3):'PASS no page errors');const f=r.filter(l=>l.startsWith('FAIL')).length+(errs.length?1:0);console.log(f?f+' FAILED':'ALL PASS');await b.close();process.exit(f?1:0)})();

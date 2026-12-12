@@ -692,7 +692,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       FLK = amb || flank(u, h);
       if (A.flank) { if (amb) p *= CR.damage.ambushMultiplier; else if (flank(u, h)) p = Math.ceil(p * CR.damage.flankMultiplier); }
       const dodge = h.st.evasion > 0, rider = LD().enchantRider(u, A);
-      const spray = A.spray ? LD().sprayHits(A, u, h, foes.concat(foes.includes(h) ? [] : [h]).filter(f => !hidden(f, u) || f === h), dist, inb) : null, triAll = A.allStacks && A.allStacks.need.every(k => h.st[k] > 0), lash = LD().vineLash(wilds, u, h, A);
+      const spray = A.spray ? LD().sprayHits(A, u, h, alive().filter(f => !hidden(f, u) || f.team === u.team || f === h), dist, inb) : null, triAll = A.allStacks && A.allStacks.need.every(k => h.st[k] > 0), lash = LD().vineLash(wilds, u, h, A);
       let dealt = 0; if (p > 0) { dealt = strike(u, h, p, A, a); tot += dealt; }
       if (lash && dealt > 0 && h.hp > 0) elemStrike(u, h, Math.max(1, Math.round(dealt * lash)), 'nature', 'lashing_vines');
       if (a === 'spirit_bite' && dealt > 0 && u.owner) biteHeal(u.owner);
@@ -989,7 +989,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     // Rogue, Ascetic, Shadowmage: what a hit adds besides its damage.
     const kitRider = (A, t) => {
       let v = 0;
-      if (A.spray) { const SA = LD().sprayAbility(A), pw = LD().base(u, SA); for (const [f, sh] of LD().sprayHits(A, u, t, foes.filter(f => !hidden(f, u)), dist, inb)) v += LD().applyPct(pw * sh, LD().mitigationPct(u, f, SA)) / lvl + (f === t ? 1 : 1.5) + (A.spray.freezeAt && LD().stacks(f, 'frostbite') === A.spray.freezeAt - 1 ? 7 : 0); }
+      if (A.spray) { const SA = LD().sprayAbility(A), pw = LD().base(u, SA); for (const [f, sh] of LD().sprayHits(A, u, t, alive().filter(f => f.team === u.team || !hidden(f, u)), dist, inb)) { const d = LD().applyPct(pw * sh, LD().mitigationPct(u, f, SA)); if (f.team === u.team) v -= 1.5 * (d / lvl + 1.5) + (d >= f.hp && !f.totem ? 50 : 0); else v += d / lvl + (f === t ? 1 : 1.5) + (A.spray.freezeAt && LD().stacks(f, 'frostbite') === A.spray.freezeAt - 1 ? 7 : 0); } }
       if (A.allStacks && A.allStacks.need.every(k => t.st[k] > 0)) v += 5;
       if (LD().vineLash(wilds, u, t, A)) v += LD().base(u, A) * 0.5 / lvl;
       if (flowGain(A)) v += 3.5;

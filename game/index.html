@@ -655,6 +655,7 @@ const harmful=A=>A&&(A.k==='dmg'||A.k==='debuff');
 const odd=(A,t)=>harmful(A)?t.team===active.team:!!A&&A.k==='heal'&&t.team!==active.team;
 const ownHit=A=>{if(!A)return[];const out=affected(A).map(e=>e.h).filter(h=>odd(A,h));
   if(A.widenSplash&&preview&&preview.unit&&active.st.widen>0&&LO.isSpell(A))for(const f of alive())if(f!==preview.unit&&f.team===active.team&&dist(f,preview.unit)<=CR.metamagic.splashRadius&&!out.includes(f))out.push(f); // Widen's splash
+  if(A.spray&&preview&&preview.unit)for(const [f] of LO.sprayHits(A,active,preview.unit,alive().filter(f=>f.team===active.team),dist,inb))if(!out.includes(f))out.push(f);
   return out};
 function effRow(A,e){
   const h=e.h,a=mode,parts=[];let big='✦',cls='';
@@ -1437,7 +1438,7 @@ function resolveAct(u,a,t,tile,over0){
     FLK=amb||flank(u,h);
     if(A.flank){if(amb){p*=CR.damage.ambushMultiplier;FL='ambush ×'+CR.damage.ambushMultiplier}else if(flank(u,h)){p=Math.ceil(p*CR.damage.flankMultiplier);FL='flank ×'+CR.damage.flankMultiplier}}
     const dodge=h.st.evasion>0,rider=LO.enchantRider(u,A);
-    const spray=A.spray?LO.sprayHits(A,u,h,foes.concat(foes.includes(h)?[]:[h]).filter(f=>!hidden(f,u)||f===h),dist,inb):null,triAll=A.allStacks&&A.allStacks.need.every(k=>h.st[k]>0),lash=LO.vineLash(wilds,u,h,A);let dealt=0;
+    const spray=A.spray?LO.sprayHits(A,u,h,alive().filter(f=>!hidden(f,u)||f.team===u.team||f===h),dist,inb):null,triAll=A.allStacks&&A.allStacks.need.every(k=>h.st[k]>0),lash=LO.vineLash(wilds,u,h,A);let dealt=0;
     if(p>0){HC={p0:Math.round(p00*10)/10,bonus:Math.round((pb-p00)*10)/10,fl:FL};dealt=strike(u,h,p,A,a);tot+=dealt;HC=null}
     if(lash&&dealt>0&&h.hp>0){say(`The vines lash ${h.n}`);elemStrike(u,h,Math.max(1,Math.round(dealt*lash)),'nature','lashing_vines')}
     if(a==='spirit_bite'&&dealt>0&&u.owner)biteHeal(u.owner);
@@ -2718,7 +2719,8 @@ async function aiStep(u){
   const flowGain=A=>A.opener&&u.lastOpener!==A.id&&(u.flow||0)<CR.flow.max&&u.ab.some(x=>AB[x]&&AB[x].finisher&&cost(u,x)+A.c<=L&&!(u.cd[x]>0)&&!blockReason(u,x))&&near(u,3)>0;
   // Rogue, Ascetic, Shadowmage: what a hit adds besides its damage.
   const kitRider=(A,t)=>{let v=0;
-    if(A.spray){const SA=LO.sprayAbility(A),pw=LO.base(u,SA);for(const [f,sh] of LO.sprayHits(A,u,t,foes.filter(f=>!hidden(f,u)),dist,inb))v+=LO.applyPct(pw*sh,LO.mitigationPct(u,f,SA))/lvl+(f===t?1:1.5)+(A.spray.freezeAt&&LO.stacks(f,'frostbite')===A.spray.freezeAt-1?7:0)}
+    if(A.spray){const SA=LO.sprayAbility(A),pw=LO.base(u,SA);for(const [f,sh] of LO.sprayHits(A,u,t,alive().filter(f=>f.team===u.team||!hidden(f,u)),dist,inb)){const d=LO.applyPct(pw*sh,LO.mitigationPct(u,f,SA));
+      if(f.team===u.team)v-=AI_OWN*(d/lvl+1.5)+(d>=f.hp&&!f.totem?50:0);else v+=d/lvl+(f===t?1:1.5)+(A.spray.freezeAt&&LO.stacks(f,'frostbite')===A.spray.freezeAt-1?7:0)}}
     if(A.allStacks&&A.allStacks.need.every(k=>t.st[k]>0))v+=5;
     if(LO.vineLash(wilds,u,t,A))v+=LO.base(u,A)*0.5/lvl;
     if(flowGain(A))v+=3.5;
