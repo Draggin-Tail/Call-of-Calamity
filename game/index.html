@@ -193,6 +193,7 @@ body{display:block}
 #acts button.a.cf{justify-content:center;font-family:system-ui}
 #acts button.a.cf{background:var(--ally);border-color:var(--ally)}#acts button.a.cf.no{background:var(--t2);border-color:var(--line)}
 #acts button.end{background:var(--ally)}
+#app.skills .zm{display:none}
 #cards .pred{background:var(--frame);border-color:var(--fline)}
 #app.placing{--padB:330px}
 #app.confirming #hud{grid-template-columns:minmax(0,1fr);grid-template-areas:"hint" "cards" "info"}
@@ -270,6 +271,7 @@ body{display:block}
 <script src="data/scenes.js"></script>
 <script src="data/siege_maps.js"></script>
 <script src="data/campaign.js"></script>
+<script src="skillcard.js"></script>
 <script src="shell.js"></script>
 <script src="fx_index.js"></script>
 <script src="fx_sprites.js"></script>
@@ -1922,7 +1924,8 @@ const ICON={emplaced:'⌂',entrench:'⛰',empty_mind:'◌',contract:'◎',feathe
 const badge=u=>{const s=u.st;return(s.shield?'◈':'')+(s.poison?'☠':'')+(s.bleed?'≋':'')+(s.regen?'✚':'')+(s.slow?'▼':'')+(s.pin?'×':'')+(s.wither?'▽':'')+(s.taunt?'!':'')+(s.vanish?'~':'')+(u.charge?'⚡'+u.charge:'')+(u.volts?'☇'+u.volts:'')+(u.debt?'Ð'+u.debt:'')+(u.songs&&u.songs.length?'♬'+u.songs.length:'')+(u.verse?'♪'+u.verse:'')+(u.bless?'✧'+u.bless:'')+(u.aim?'⊕'+u.aim:'')+(u.arrow?'➶':'')+(u.cast?'✦':'')+(u.armed.length?'◉':'')+Object.keys(ICON).filter(k=>s[k]).map(k=>ICON[k]).join('')};
 const hpNote=X=>(X.hpCostPct?` Costs ${Math.round(X.hpCostPct*100)}% of your current HP (never lethal).`:'')+(X.bloodied?` Bloodied (HP at or below ${Math.round(CR.resourceCosts.bloodiedThreshold*100)}%):${X.bloodied.p?' +'+Math.round(X.bloodied.p*100)+'% damage':''}${X.bloodied.drainMult?' heal x'+X.bloodied.drainMult:''}.`:'');
 const calcNote=(u,A,a)=>{const t=u&&LO.skillCalcText(u,A,a);return t?` ${LO.typeLabel(A)}${A.k==='dmg'?' skill':''}. YOUR NUMBERS: ${t.head}${t.detail?' ('+t.detail+')':''}${t.head?'. ':''}${t.says}${t.extra.length?' '+t.extra.join('. ')+'.':''}${A.k==='dmg'?' Enemy Armor and Resist reduce damage.':''}`:''};
-const sum=(A,u,a)=>[LO.typeLabel(A),u&&LO.hasPower(A)&&(A.k==='dmg'||A.k==='heal'||A.k==='trap')?(LO.skillCalc(u,A,a)||{total:effP(u,A,a)}).total+(A.k==='heal'?' heal':' dmg'):'',LO.manaCost(A,u)?LO.manaCost(A,u)+' mana':'',A.r?'r'+A.r:'',A.fx?Object.keys(A.fx).join('/'):'',A.area||'',A.flank?'flank · ambush':'',A.ignore?'pierce':'',A.stagger?'stagger':'',A.drain?'drain':'',A.charge?'+1 pt next turn':'',A.cd?'cd '+A.cd:'',A.ct?'cast '+Math.min(CR.cast.maxCt,A.ct)+'%':'',A.hpCostPct?'-'+Math.round(A.hpCostPct*100)+'% HP':'',A.bloodied?'bloodied':'',A.mv?'dash '+A.mv+(A.beside?' beside anyone':' to foe'):'',A.k==='summon'?(A.revive?'needs a body':A.minion?'minion'+(A.minion>1?' ×'+A.minion:''):'1 pet'):'',A.corpse?'needs a corpse':''].filter(Boolean).join(' · ');
+const sum=(A,u,a)=>window.GAME_CARD.row(A,{id:a,unit:u,mana:LO.manaCost(A,u)})+(A.charge?' · +1 pt next turn':'');
+let SKNOTES={}; // what the hold card adds for each menu button: why it is off, loadout changes
 
 function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[],null];drawBoard(new Map(),[],[],null);scenePlace();return}if(PL)return renderPlace();$('app').classList.remove('placing');if(LOGOPEN)setTimeout(drawLog,0);const ob=$('obj');if(ob)ob.textContent=units?objText():'';
   hideTip();
@@ -1970,7 +1973,8 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
     const X=LO.resolve(active,AB[a]),c=cost(active,a),pw=X.k==='dmg'?powerBonus(active,X,a):0;
     const why=L<c?'Not enough points.':blockReason(active,a)?blockReason(active,a):(active.cd[a]>0)?'Cooldown: '+active.cd[a]+' more turn'+(active.cd[a]>1?'s':'')+'.':(X.ct>0&&active.cast&&!raiseSpots(active,a).length)?'Already casting '+AB[active.cast.a].n+'.':(X.k==='move'&&!slipMap(active,a).size)?'No enemy within dash range to land next to.':(X.charge&&active.charge>=CR.charge.max)?'Charge is full.':(X.k==='summon'&&!summonTiles(active,a).length)?'No free tile next to you.':'';
     const dis=!mine||!!why,quick=raiseSpots(active,a).length>0,notes=(quick?' A corpse is in reach: the minion rises there at once.':'')+(A0=>A0?` It casts ${CR.statuses[A0].label}.`:'')(X.enchant==='last'?enchantOfCast(active,X):null)+(c!==X.c&&!quick?` Base cost ${X.c}, now ${c} from your loadout.`:'')+(active.secAbs.has(a)?' Secondary-class skill.':'')+(pw?` Loadout bonus: +${pw} power.`:'')+(X.ct>0&&!quick?` Cast time ${Math.min(CR.cast.maxCt,X.ct)}%: lands after a delay shown on the turn bar; a stagger hit cancels it.`:'')+hpNote(X);
-    return `<button class="a ${rep?'rep':''} ${mode===a?'sel':''} ${dis?'dis':''}" ${dd(`${rep?'Repeat your last action. ':''}${X.n} (${c} pt): ${LO.pctDesc(X,active)}${X.tags&&X.tags.length?' Tags: '+LO.tagLine(X)+'.':''}`+calcNote(active,X,a)+notes+(mine&&why?' ('+why+')':''))} onclick="pick('${a}')"><span>${rep?'↻ Repeat: ':''}${X.n}${X.equip&&active.arrow===X.equip?' ✓':''}<small>${sum(X,active,a)}</small></span><b>${c}</b></button>`;
+    SKNOTES[a]={ap:c,notes:[mine&&why?why:'',notes.trim()]};
+    return `<button class="a ${rep?'rep':''} ${mode===a?'sel':''} ${dis?'dis':''}" data-sk="${a}" ${dd(`${rep?'Repeat your last action. ':''}${X.n} (${c} pt): ${LO.pctDesc(X,active)}${X.tags&&X.tags.length?' Tags: '+LO.tagLine(X)+'.':''}`+calcNote(active,X,a)+notes+(mine&&why?' ('+why+')':''))} onclick="pick('${a}')"><span>${rep?'↻ Repeat: ':''}${X.n}${X.equip&&active.arrow===X.equip?' ✓':''}<small>${sum(X,active,a)}</small></span><b>${c}</b></button>`;
   };
   if(active.lastAb&&AB[active.lastAb]&&active.ab.includes(active.lastAb))b=abBtn(active.lastAb,true)+b; // repeat last action: the skill this unit used last, one tap to pick it again
   // One command button per class (primary, then secondary); each opens that class's skill list.
@@ -1987,6 +1991,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   }
   b+=`<button class="a ${mine&&gc!==null&&!gBlock&&L>=gc&&!active.guard?'':'dis'}" ${dd(gc===null?(JOBS[active.job].guard===null?'This class cannot Guard.':'Guard needs a shield (or the Weapon Block passive).'):gBlock?gBlock+': cannot Guard.':`Guard (${gc} pt): halves damage taken until your next turn. Pierce attacks ignore it.`+(counters?` Counters melee attackers for ${counterDmg(active)} damage.`:''))} onclick="guard()"><span>Guard<small>${counters?'halve dmg · counter':'halve dmg'}</small></span><b>${gc===null?'—':gc}</b></button>`;
   const cfm=!!(mine&&preview&&(A||(mode&&isMove(mode))));$('app').classList.toggle('confirming',cfm);
+  $('app').classList.toggle('skills',!!list&&!cfm); // an open skill list takes the camera buttons' room
   $('acts').innerHTML=cfm?`<button class="a cf" onclick="confirmAct()"><span>Confirm</span></button><button class="a cf no" onclick="cancelAct()"><span>Cancel</span></button>`:(list||b);
   $('log').innerHTML=logs.map(l=>`<div>${l}</div>`).join('');
 }
@@ -3004,6 +3009,8 @@ document.addEventListener('pointerdown',e=>{
   const cx=e.clientX,cy=e.clientY;
   clearTimeout(holdT);
   holdT=setTimeout(()=>{
+    const sk=el.dataset.sk;
+    if(sk&&units&&active){const k=SKNOTES[sk]||{},S=LO.resolve(active,AB[sk]);GAME_CARD.open(AB[sk],{id:sk,name:S.n,unit:active,ap:k.ap,mana:LO.manaCost(S,active),notes:k.notes,maths:true,tag:active.secAbs.has(sk)?'Secondary-class skill':''});held=true;return}
     let t=el.dataset.d,anchor=el;
     if(!t&&el.id==='cv'){
       const k=pickTile({clientX:cx,clientY:cy});
