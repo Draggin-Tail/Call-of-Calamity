@@ -305,6 +305,15 @@ const { chromium } = require('playwright');
     return { n: keys.length, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean) };
   });
   ok('each Enchanter, Bard and Inquisitor spell has its own art (' + b5.n + ' spells)', b5.all && b5.distinct);
+  // Shaman, Spellbow and Shadowknight: every spell has art of its own
+  const b6 = await p.evaluate(() => {
+    const want = { spirit_mend: ['nature', 'heal'], warding_chant: ['nature', 'buff'], ward_totem: ['nature', 'summon'], flame_totem: ['fire', 'summon'], tide_totem: ['water', 'summon'], chain_heal: ['nature', 'heal'], earth_shock: ['nature', 'hit'], call_back_spirit: ['spirit', 'summon'],
+      ember_shot: ['fire', 'fly'], frost_shot: ['frost', 'fly'], arc_shot: ['lightning', 'fly'], quicken: ['arcane', 'buff'], flicker_shot: ['arcane', 'area'], mesmerize: ['arcane', 'debuff'], blink_back: ['arcane', 'self'], prism_burst: ['arcane', 'area'],
+      dark_grip: ['shadow', 'hit'], call_wraith: ['shadow', 'summon'], clinging_dark: ['shadow', 'hit'], dread_gaze: ['shadow', 'debuff'], harm_touch: ['shadow', 'hit'], dread_aura: ['shadow', 'ring'], dragging_dark: ['shadow', 'lineFly'] };
+    const keys = Object.entries(want).map(([id, [el, role]]) => FXS.pick(el, role, id));
+    return { n: keys.length, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean) };
+  });
+  ok('each Shaman, Spellbow and Shadowknight spell has its own art (' + b6.n + ' spells)', b6.all && b6.distinct);
   // Metamagic rides on the next spell: each one adds its own effect, and Twin's chain draws an arc
   const mm = await p.evaluate(() => {
     start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0;
