@@ -57,7 +57,7 @@
   const MON = {
     cave_bear: { f: 96, k: 2.025, foot: 0.917, mid: 0.698, head: 0.490 },
     giant_spider: { f: 80, k: 2.109, foot: 0.900, mid: 0.669, head: 0.425 },
-    dire_wolf: { f: 80, k: 2.025, foot: 0.900, mid: 0.637, head: 0.388 },
+    dire_wolf: { f: 80, k: 1.688, foot: 0.900, mid: 0.609, head: 0.125 },
     stone_golem: { f: 80, k: 2.194, foot: 0.900, mid: 0.537, head: 0.188 },
     bone_golem: { f: 112, k: 2.244, foot: 0.929, mid: 0.522, head: 0.125 },
     fire_elemental: { f: 80, k: 1.941, foot: 0.900, mid: 0.519, head: 0.150 },

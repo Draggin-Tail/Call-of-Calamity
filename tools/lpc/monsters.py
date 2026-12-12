@@ -7,6 +7,7 @@
   bear/Bear/            Bear Enemy by Twizzydoesntcode (attack/, death/, idle/ with frames/)
   sampler/<pack>/       free-pixel-monsters-sampler-20
   spiders/LPC_Spiders/  [LPC] Spider
+  wolf/wolf.png         [LPC] Wolf Animation by Redshrike and William.Thompsonj, one colour
   dragon/{west,east,down,up}.png   Red Dragon: reddragonfly3, reddragonfly_2, reddragonfly2, reddragonfly4
 
 Sheets are 4 columns x 20 rows (idle, walk, attack, hit, death; down, left, right, up) of square cells with the
@@ -173,6 +174,53 @@ def spider():
     report('giant_spider', cell, 1.25)
 
 
+def wolf():
+    sheet = load('wolf/wolf.png')                                    # magenta behind, one-pixel grid lines
+    a = np.array(sheet)
+    a[(a[..., 0] > 240) & (a[..., 1] < 20) & (a[..., 2] > 240)] = 0
+    sheet, cell = Image.fromarray(a), 80
+    tops = (2, 35, 100, 133, 166, 199, 232, 297, 330, 363)           # rows of the side views: die, howl, walk, run, bite
+
+    def front(c, r):                                                 # down is columns 0-4, up is 5-9
+        return sheet.crop((c * 33 + 1, r * 65 + 1, c * 33 + 33, r * 65 + 65))
+
+    def side(c, r):                                                  # rows 0-4 face right, 5-9 left
+        y = tops[r]
+        return sheet.crop((c * 65 + 332, y, c * 65 + 396, y + (64 if r in (1, 6) else 32)))
+
+    rows = {k: [] for k in ('idle', 'walk', 'attack', 'hit', 'death')}
+    for face, aim in (('down', (0, 1)), ('left', (-1, 0)), ('right', (1, 0)), ('up', (0, -1))):
+        if face in ('down', 'up'):
+            col = 0 if face == 'down' else 5
+            get, stand = front, (col, 0 if face == 'down' else 2)
+            idle = [(col + i, 0) for i in ((0, 1, 2, 3) if face == 'down' else (0, 0, 0, 0))]
+            walk = [(col + i, 2) for i in range(4)]
+            bite = [(col + i, 4) for i in (0, 1, 2, 3)]
+            die = [(col + i, 1) for i in range(4)]
+        else:
+            base = 0 if face == 'right' else 5
+            get, stand = side, (0, base + 2)
+            idle = [(0, base + 2)] * 4
+            walk = [(i, base + 2) for i in (1, 2, 3, 4)]
+            bite = [(i, base + 4) for i in (1, 2, 3, 4)]
+            die = [(i, base) for i in range(4)]
+        ref = get(*stand).getbbox()                                  # one window per direction keeps the motion
+
+        def at(f, dx=0, dy=0, shade=1):
+            out = Image.new('RGBA', (cell, cell))
+            im = fade(get(*f), shade)
+            out.paste(im, (cell // 2 - (ref[0] + ref[2]) // 2 + dx, cell - 8 - ref[3] + dy), im)
+            return under(cell, out, max(24, (ref[2] - ref[0]) * .85))
+        still_tail = [at(f, 0, -1 if face == 'up' and i > 1 else 0) for i, f in enumerate(idle)]
+        rows['idle'].append(still_tail)
+        rows['walk'].append([at(f) for f in walk])
+        rows['attack'].append([at(f, aim[0] * d, aim[1] * d) for f, d in zip(bite, (-2, 4, 7, 2))])
+        rows['hit'].append([at(stand, -aim[0] * d, -aim[1] * d) for d in (4, 6, 3, 1)])
+        rows['death'].append([at(f, shade=s) for f, s in zip(die, (1, .9, .8, .7))])
+    write('dire_wolf', cell, rows)
+    report('dire_wolf', cell, 1.0)
+
+
 def drake(name, size, cell, recolour=None):
     sheets = [load(f'dragon/{d}.png') for d in ('down', 'west', 'east', 'up')]
 
@@ -209,7 +257,7 @@ def main():
         return defringe(load(f'{pack}/{folder}/{path}.png'))
     bear()
     spider()
-    still('dire_wolf', mon('beasts/dire_wolf'), 1.2, 80)
+    wolf()
     still('stone_golem', mon('constructs/stone_golem'), 1.3, 80)
     still('bone_golem', mon('bosses/boss_bone_colossus', 'sprites_96px'), .95, 112)
     still('fire_elemental', mon('elementals/fire_elemental'), 1.15, 80)
