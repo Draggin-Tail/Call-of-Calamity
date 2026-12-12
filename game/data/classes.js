@@ -597,5 +597,76 @@ window.GAME_DATA.classes = {
     selectable: false, monster: true, family: 'undead', boss: true,
     traits: { k: { m_rot_claw: 1.01471, m_drain: 1.22667, m_slam: 2.24495 }, ap: 2, armor: 20, elemRes: { holy: -35, dark: 60 } },
     signature: 'A crowned dead lord who will not stay buried.'
+  },
+  // ---- variants and new creatures (2026-12-12): units only, not yet placed on maps or in battles ----
+  snow_wolf: {
+    name: 'Snow Wolf', command: 'Beast', g: 'Sw', role: 'melee',
+    hp: 26, pa: 10, ma: 2, attackK: 0.7, spd: 12, mv: 5, jump: 2, guard: 1,
+    ab: ['m_frost_fang','m_howl'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { elemRes: { cold: 40, fire: -25 } },
+    signature: 'White-coated pack hunter whose bite chills.'
+  },
+  frost_bear: {
+    name: 'Frost Bear', command: 'Beast', g: 'Fb', role: 'melee',
+    hp: 64, pa: 22, ma: 2, attackK: 0.54546, spd: 7, mv: 3, jump: 1, guard: 1,
+    ab: ['m_maul','m_ice_stomp'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { ap: 1, armor: 15, elemRes: { cold: 40, fire: -25 } },
+    signature: 'Snow-country brute that shakes the ice under its foes.'
+  },
+  frost_spider: {
+    name: 'Frost Spider', command: 'Beast', g: 'Fs', role: 'melee',
+    hp: 40, pa: 14, ma: 6, attackK: 0.78572, spd: 10, mv: 4, jump: 3, guard: 1,
+    ab: ['m_frost_spit','m_web','m_fang'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { k: { m_fang: 0.90358 }, elemRes: { cold: 40, fire: -40 } },
+    signature: 'Pale spider that webs and chills from range.'
+  },
+  venom_spider: {
+    name: 'Venom Spider', command: 'Beast', g: 'Vs', role: 'melee',
+    hp: 40, pa: 14, ma: 6, attackK: 0.78572, spd: 10, mv: 4, jump: 3, guard: 1,
+    ab: ['m_spit','m_web','m_venom_bite'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { elemRes: { poison: 50, fire: -25 } },
+    signature: 'Marsh spider whose bite opens the way for more venom.'
+  },
+  ice_golem: {
+    name: 'Ice Golem', command: 'Construct', g: 'Ig', role: 'melee',
+    hp: 100, pa: 27, ma: 1, attackK: 0.51852, spd: 5, mv: 2, jump: 1, guard: 1,
+    ab: ['m_slam','m_freeze_burst'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'elemental',
+    traits: { ap: 2, armor: 40, rangedReduce: 25, pushImmune: true, elemRes: { cold: 60, fire: -40, arcane: -25 } },
+    signature: 'Walking glacier that freezes whatever crowds it.'
+  },
+  water_elemental: {
+    name: 'Water Elemental', command: 'Elemental', g: 'We', role: 'melee',
+    hp: 34, pa: 2, ma: 14, attackK: 5, spd: 12, mv: 4, jump: 4, guard: 1,
+    ab: ['m_cold_touch','m_tidal_surge'],
+    arch: 'caster',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'elemental',
+    traits: { elemRes: { cold: 70, fire: 30, electric: -40 } },
+    signature: 'Living water; lightning runs straight through it.'
+  },
+  bog_ooze: {
+    name: 'Bog Ooze', command: 'Horror', g: 'Bo', role: 'melee',
+    hp: 62, pa: 16, ma: 10, attackK: 0.7, spd: 6, mv: 3, jump: 1, guard: 1,
+    ab: ['m_slam','m_acid_splash','m_regrow'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { ap: 1, armor: 10, rangedReduce: 15, elemRes: { poison: 60, fire: -30 } },
+    signature: 'Slow marsh slime that eats through armour and knits itself back.'
   }
 };

@@ -1,0 +1,50 @@
+// Monster variants and new creatures (2026-12-12): the seven units load, scale with level, have their art, and fight under the AI.
+// Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tmonster_variants.js
+const fs = require('fs'); let fails = 0; const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) fails++; };
+const w = require('./real_ld.js')(), D = w.GAME_DATA, LO = w.GAME_LOADOUT, C = w.GAME_CAMPAIGN;
+const NEW = { snow_wolf: 'dire_wolf', frost_bear: 'cave_bear', frost_spider: 'giant_spider', venom_spider: 'giant_spider', ice_golem: 'stone_golem', water_elemental: 'storm_elemental', bog_ooze: null };
+const ids = Object.keys(NEW);
+ok('all seven are monsters with their skills', ids.every(i => { const c = D.classes[i]; return c && c.monster && !c.selectable && c.ab.every(a => D.abilities[a]); }));
+ok('variants keep their base stats', ids.every(i => !NEW[i] || ['hp', 'pa', 'ma', 'spd', 'mv', 'jump'].every(k => D.classes[i][k] === D.classes[NEW[i]][k])));
+ok('each has a bestiary entry with a home', ids.every(i => C.BEASTS[i] && C.BEASTS[i].hab));
+ok('none is placed on the map yet', C.MONSTER_SETS.every(s => s.enemies.every(e => !ids.includes(e.primary))));
+ok('each has a board sheet and a portrait', ids.every(i => fs.existsSync(__dirname + '/../game/sprites/mon/' + i + '.png') && fs.existsSync(__dirname + '/../game/portraits_gai/' + i + '.png')));
+(async () => {
+  const { chromium } = require('playwright'); const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 }), errs = [], seen = new Set();
+  p.on('pageerror', e => errs.push(e.message)); p.on('response', r => { if (/sprites\/mon\//.test(r.url()) && r.ok()) seen.add(r.url().split('/').pop().replace('.png', '')); });
+  await p.goto(process.env.GAME_URL || 'http://localhost:8766/index.html'); await p.waitForTimeout(2500);
+  // levels: everything finite and growing
+  const lv = await p.evaluate(ids => ids.map(i => [1, 25, 50].map(level => { Battle.start({ playerBuilds: [{ primary: i, level }], enemyBuilds: [{ primary: 'squire', level }], map: 'classic_ridge', hideOverlay: true });
+    const u = units[0]; return [u.max, u.pa, u.ma].concat(u.ab.map(a => { const s = LO.skillCalc(u, LO.resolve(u, AB[a]), a); return s ? s.total : 0; })); })), ids);
+  ok('stats and skill numbers are finite at levels 1, 25 and 50', lv.every(x => x.every(r => r.every(Number.isFinite))));
+  ok('health grows with level', lv.every(x => x[1][0] > x[0][0] * 2 && x[2][0] > x[1][0]));
+  if (process.env.SHOW) ids.forEach((i, n) => console.log(i, JSON.stringify(lv[n])));
+  // each new skill lands what its card says
+  const fx = await p.evaluate(async () => { window.__ai = window.ai; window.ai = async () => {}; const old = Math.random; Math.random = () => 0.5; const out = {};
+    for (const [id, skill, want] of [['snow_wolf', 'm_frost_fang', 'chill'], ['frost_bear', 'm_ice_stomp', 'chill'], ['frost_spider', 'm_frost_spit', 'chill'], ['venom_spider', 'm_venom_bite', 'poison,sickened'],
+      ['ice_golem', 'm_freeze_burst', 'chill'], ['water_elemental', 'm_cold_touch', 'slow'], ['water_elemental', 'm_tidal_surge', ''], ['bog_ooze', 'm_acid_splash', 'exposed']]) {
+      Battle.start({ playerBuilds: [{ primary: id, level: 5 }], enemyBuilds: [{ primary: 'warrior', level: 5 }], map: 'classic_ridge', hideOverlay: true });
+      await new Promise(res => setTimeout(res, 300)); HT.forEach(r => r.fill(0)); ROCKS.length = 0;
+      const [u, t] = units; u.x = 3; u.y = 3; t.x = 4; t.y = 3; t.hp = t.max = 500; u.mana = 99; active = u; spent = 0; bonus = 20; u.cd = {};
+      const r = act(u, skill, t, { x: 4, y: 3 }); if (r && r.then) await r; if (u.cast) resolveCast(u);
+      out[skill] = { hurt: 500 - t.hp, has: want.split(',').filter(Boolean).every(k => t.st[k]), moved: t.x !== 4 || t.y !== 3 };
+    }
+    Math.random = old; window.ai = window.__ai; return out; });
+  ok('each new skill hurts and lands its status', Object.values(fx).every(x => x.hurt > 0 && x.has));
+  ok('Tidal Surge pushes', fx.m_tidal_surge.moved);
+  if (process.env.SHOW) console.log(JSON.stringify(fx));
+  // two fights the AI plays for both sides
+  const used = new Set(); let turns = 0;
+  for (const [mine, theirs] of [[['snow_wolf', 'frost_bear', 'frost_spider', 'ice_golem'], ['venom_spider', 'water_elemental', 'bog_ooze', 'bog_ooze']], [['venom_spider', 'water_elemental', 'bog_ooze'], ['snow_wolf', 'frost_spider', 'frost_bear']]]) {
+    await p.reload(); await p.waitForTimeout(1800);
+    await p.evaluate(([mine, theirs]) => { const mk = i => ({ primary: i, level: 8 }); Battle.start({ playerBuilds: mine.map(mk), enemyBuilds: theirs.map(mk), map: 'classic_ridge', hideOverlay: true });
+      GAME_DATA.combatRules.ai.thinkDelayMs = 0; GAME_DATA.combatRules.ai.moveStepMs = 0;
+      setInterval(() => { if (!over && !busy && active && !isAI(active)) { busy = true; (async () => { try { for (let n = 0; n < 6 && !over && active.hp > 0; n++) { busy = false; const more = await aiStep(active); busy = true; if (!more) break; } } finally { busy = false; } if (!over) endTurn(); })(); } }, 30); }, [mine, theirs]);
+    await p.waitForTimeout(20000);
+    const r = await p.evaluate(() => ({ turns: TURN, used: LOG.filter(e => e.ab).map(e => e.ab) })); turns += r.turns; r.used.forEach(a => used.add(a));
+  }
+  ok('two AI fights run', turns > 20);
+  console.log('art loaded:', [...seen].join(), '\nskills the AI used:', [...used].join(), '| turns', turns);
+  ok('no page errors', !errs.length); if (errs.length) console.log(errs.slice(0, 5));
+  await b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
+})();
