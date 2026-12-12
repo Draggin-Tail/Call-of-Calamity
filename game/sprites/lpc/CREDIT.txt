@@ -1,0 +1,6 @@
+Board sprites built from the Liberated Pixel Cup collection, through the Universal LPC Spritesheet Character Generator
+https://github.com/liberatedpixelcup/Universal-LPC-Spritesheet-Character-Generator
+
+Authors, licences and source links for every picture used are in CREDITS.csv beside this file. The art is under a mix of
+CC0, OGA-BY, CC-BY, CC-BY-SA and GPL; all but CC0 require this credit, and CC-BY-SA / GPL require that changed art be
+shared under the same terms. The sheets here are such changes: layers combined and recoloured by tools/lpc/build.py.
