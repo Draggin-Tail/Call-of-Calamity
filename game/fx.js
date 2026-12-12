@@ -434,7 +434,21 @@
       FXS.paint(g, { key, e, alpha: a * (r.fading ? .6 : 1), flip: false }, f, x0, y0 + R * .2 - (e.h - e.py) * s, s, 0);
     }
   };
-  FX.statusLive = () => stLive || rLive;
+  // Ground effects that stay (holy ground, wilds, storms, rods, wells, walls, banners, oil, my traps, song zones, arena hazards): looping art on each tile, under the units
+  let gLive = false;
+  FX.groundArt = () => !!(ctx && ctx.ground && sp() && sheetsOk() && FXS.info(FXS.pick('ground', 'holy')));
+  FX.groundOn = g => {
+    gLive = false; if (!FX.groundArt()) return;
+    const list = ctx.ground(); if (!list.length) return; gLive = true; const t = now();
+    for (const it of list) {
+      const key = FXS.pick('ground', it.kind), e = FXS.info(key); if (!e) continue;
+      const [x0, y0, R] = pt(it.x, it.y, 0), big = it.radius ? .6 + .45 * it.radius : 1, s = fxScale(R) * big * (e.gs || 1);
+      if (it.radius && !(it.kind === 'storm' || it.kind === 'well')) continue;
+      const f = Math.floor((t + (it.x * 7 + it.y * 13) * 53) / e.ms) % e.n;
+      FXS.paint(g, { key, e, alpha: it.mine === false && it.kind !== 'storm' && it.kind !== 'well' && !it.kind.startsWith('hz_') ? .85 : 1, flip: false }, f, x0, y0 + R * .2 - (e.h - e.py) * s, s, 0);
+    }
+  };
+  FX.statusLive = () => stLive || rLive || gLive;
 
   // Dashes (k:'move'): a trail by element, or dust where the dasher leaves and a puff where it lands. steps: tiles walked.
   FX.dash = function (u, x0, y0, x1, y1, id, steps) {
