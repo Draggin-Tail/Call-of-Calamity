@@ -471,7 +471,7 @@ await p.evaluate(()=>{window.ai=async()=>{};window.CR=GAME_DATA.combatRules;
 });
 r=await run(async()=>{setup(['ranger'],['warrior','warrior']);const [rg,f1,f2]=units;P(rg,2,3);P(f1,6,3);P(f2,9,6);await cast(rg,'hail_of_thorns',null,{x:6,y:3});
   const laid=wilds.length,cost=LO.wildCost(wilds,6,3,f1),mine=LO.wildCost(wilds,6,3,rg);const near=wilds.filter(e=>dist(rg,e)<=4).length;await cast(rg,'wildfire',rg);return{laid,cost,mine,near,burn:wilds.filter(e=>e.kind==='burn').length}});
-ok('Hail of Thorns lays thorns that slow foes only; Wildfire sets them alight',r.laid>3&&r.cost===1&&r.mine===0&&r.near>0&&r.burn===r.near,r);
+ok('Hail of Thorns lays thorns that slow anyone, the maker too; Wildfire sets them alight',r.laid>3&&r.cost===1&&r.mine===1&&r.near>0&&r.burn===r.near,r);
 r=await run(async()=>{setup(['spellbow'],['warrior','warrior']);const [sb,f1,f2]=units;P(sb,2,3);P(f1,5,3);P(f2,6,3);await cast(sb,'ember_shot',f1);const fs=sb.freeStep&&sb.freeStep.leap,sc=[f1.st.scorched>0,f2.st.scorched>0];
   f1.st.frostbite=2;f1.stk=Object.assign(f1.stk||{},{frostbite:2});await cast(sb,'frost_shot',f1);return{fs,sc,frz:f1.st.freeze}});
 ok('Spellbow arrows spray their element and give a blink; the third Frostbite Freezes',r.fs===1&&r.sc[0]&&r.sc[1]&&r.frz>0,r);

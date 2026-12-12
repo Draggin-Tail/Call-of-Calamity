@@ -51,5 +51,20 @@ hurtAll();ally.x=2;ally.y=3;foe.x=1;foe.y=4;foe.st.poison={n:3,d:2};ally.st.pois
 // the AI counts healing a foe against a burst
 setup();ally.x=3;ally.y=3;ally.hp=900;foe.hp=100;foe.x=3;foe.y=4;window.FX=undefined;{const h=foe.hp;await aiCast('bloom');ok('the AI does not mend a badly hurt foe to top up its own',foe.hp===h,[foe.hp,ally.hp])}
 
+// lingering ground, traps and no-damage areas catch everyone (phase 4)
+setup();{ok('a no-damage harmful area catches your own',['dirge','mind_fog','fickle_song'].every(a=>{const f=fpOf(a,3,3);return f.hit.has('3,3')&&f.hit.has('4,3')}));
+  ok('and the caster, aimed over them',fpOf('dirge',1,3).hit.has('1,3'))}
+setup();storms.length=0;LO.stormLay(storms,u,'thunderstorm',3,3,R('thunderstorm'));{foe.st.static=3;const a=ally.hp,f=foe.hp;u.volts=0;skyTurn(u);ok('a storm burns your own too',ally.hp<a&&foe.hp<f,[a-ally.hp,f-foe.hp]);storms.length=0}
+setup();foe.x=far.x=40;storms.length=0;LO.stormLay(storms,u,'thunderstorm',3,3,R('thunderstorm'));{const a=ally.hp;u.volts=0;skyTurn(u);ok('a storm with no foe under it earns no Charge',(u.volts||0)===0,u.volts);storms.length=0}
+setup();rods.length=0;LO.rodLay(rods,u,3,3,R('lightning_rod').rod);u.volts=0;skyTurn(u);ok('a rod charges your own with Static, counting only foes',ally.st.static>0&&foe.st.static>0&&u.volts===1,[ally.st.static,u.volts]);rods.length=0;
+for(const [a,n] of [['call_of_flame','burning'],['hail_of_thorns','thorn']]){setup();wilds.length=0;LO.wildLay(wilds,u,[[3,3],[1,3]],R(a));const h=ally.hp;LO.wildTurnStart(WILD,ally);const m=u.hp;LO.wildTurnStart(WILD,u);
+  ok(n+' hexes bite your own, the maker too',(ally.hp<h||Object.keys(ally.st).some(k=>ally.st[k]))&&(u.hp<m||Object.keys(u.st).some(k=>u.st[k])),[h-ally.hp,ally.st,m-u.hp,u.st]);wilds.length=0}
+setup();wilds.length=0;LO.wildLay(wilds,u,[[3,3]],R('briar_bloom'));{const h=ally.hp;LO.wildTurnStart(WILD,ally);ok('briars still spare your own',ally.hp===h);wilds.length=0}
+setup();ok('oil lies under your own too',!!LO.oilUnder([{x:3,y:3,team:u.team}],ally));
+ok('a gravity well drags your own',LO.wellVictims({team:u.baseTeam,x:2,y:3,radius:3},[ally,foe,u],dist).includes(ally));
+setup();traps.length=0;placeTrap(u,'explosive_trap',{x:3,y:4});trapCheck(Object.assign(ally,{x:3,y:4}));ok('your own never set off your trap',traps.length===1&&ally.hp===1000);
+ally.x=3;ally.y=3;foe.x=3;foe.y=4;trapCheck(foe);ok('a foe does, and the blast catches your own',ally.hp<1000&&foe.hp<1000,[ally.hp,foe.hp,traps.length]);traps.length=0;
+setup();wilds.length=0;window.FX=undefined;LO.wildLay(wilds,u,[[1,4]],R('call_of_flame'));mode='move';spent=0;bonus=20;{const g=[...reach(u).keys()].includes('1,4');if(g){await tap(1,4);ok('moving onto your own fire is warned',/would hurt you/.test(document.getElementById('hint').textContent),document.getElementById('hint').textContent)}else ok('fire tile reachable',false,[...reach(u).keys()].slice(0,8))}wilds.length=0;
+
 over=true;return o});
 console.log(r.join('\n'));console.log(errs.length?'FAIL page errors '+errs.slice(0,3):'PASS no page errors');const f=r.filter(l=>l.startsWith('FAIL')).length+(errs.length?1:0);console.log(f?f+' FAILED':'ALL PASS');await b.close();process.exit(f?1:0)})();

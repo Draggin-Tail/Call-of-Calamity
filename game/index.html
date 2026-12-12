@@ -653,7 +653,9 @@ function affected(A){ // units the pending skill will touch, each with the power
 const harmful=A=>A&&(A.k==='dmg'||A.k==='debuff');
 // is t on the unusual side for this skill: your own under an attack, a foe under a heal?
 const odd=(A,t)=>harmful(A)?t.team===active.team:!!A&&A.k==='heal'&&t.team!==active.team;
-const ownHit=A=>A?affected(A).map(e=>e.h).filter(h=>odd(A,h)):[];
+const ownHit=A=>{if(!A)return[];const out=affected(A).map(e=>e.h).filter(h=>odd(A,h));
+  if(A.widenSplash&&preview&&preview.unit&&active.st.widen>0&&LO.isSpell(A))for(const f of alive())if(f!==preview.unit&&f.team===active.team&&dist(f,preview.unit)<=CR.metamagic.splashRadius&&!out.includes(f))out.push(f); // Widen's splash
+  return out};
 function effRow(A,e){
   const h=e.h,a=mode,parts=[];let big='✦',cls='';
   const fx=A.k==='buff'?LO.wardFx(active,A):A.fx;
@@ -1411,7 +1413,7 @@ function resolveAct(u,a,t,tile,over0){
   if(A.shadeSpend){u.shadeNow=u.shade||0;u.shade=0}
   if(A.debtDmg){u.debtNow=u.debt||0;u.debt=0;say(`${u.n} settles a Debt of ${u.debtNow}`)} // Reckoning
   if(A.forkJitter&&ground){A=Object.assign({},A,{jitter:[0,1,2,3,4,5].map(()=>Math.floor(Math.random()*6))});const fp=aoeFootprint(u,A,tile||ctr);hits.length=0;areaUnits(u,A,tile||ctr).forEach(f=>hits.push([f,shareAt(fp,A,f,ctr)]));if(hits.length)t=hits[0][0]} // Tempest Surge: each fork strays
-  if(A.storm){const rod=LO.rodOf(rods,u);if(rod){const cover=ground?aoeFootprint(u,A,tile||ctr).tiles:new Set(t?[t.x+','+t.y]:[]);if(cover.has(rod.x+','+rod.y))for(const f of alive().filter(f=>f.team!==u.team&&!f.totem&&dist(f,rod)<=1&&!hits.some(h=>h[0]===f)))hits.push([f,0.5])}} // a bolt through the Rod arcs on
+  if(A.storm){const rod=LO.rodOf(rods,u);if(rod){const cover=ground?aoeFootprint(u,A,tile||ctr).tiles:new Set(t?[t.x+','+t.y]:[]);if(cover.has(rod.x+','+rod.y))for(const f of alive().filter(f=>!f.totem&&dist(f,rod)<=1&&!hits.some(h=>h[0]===f)))hits.push([f,0.5])}} // a bolt through the Rod arcs on
   const landed=new Set();
   let drawn=0;const strike=(...x)=>{const r=hurt(...x);if(r>0)drawn+=LOST;return r}; // drawn: the HP actually taken, which is what drains feed on (no overkill)
   let tot=0,feast=0,fed=0;const pDone=[],chg=A.spendCharge&&A.spendCharge.dmgPer?spendAllCharge(u):A.spendVolts&&A.spendVolts.dmgPer?LO.voltSpend(u):0;
@@ -1475,7 +1477,7 @@ function resolveAct(u,a,t,tile,over0){
   if(u.metaNow&&A.k==='dmg'){ // Metamagic riders
     const MM=CR.metamagic,meta=u.metaNow,enemies=()=>alive().filter(f=>f.team!==u.team&&!hidden(f));
     if(meta.widen&&A.widenSplash&&t&&pDone.length){const pT=pDone[0][1];
-      for(const f of enemies().filter(f=>f!==t&&dist(f,t)<=MM.splashRadius)){if(pT>0)tot+=strike(u,f,Math.max(1,Math.round(pT*MM.splashFraction)),A,a);if(f.hp>0&&A.fx)applyFx(f,A.fx)}}
+      for(const f of alive().filter(f=>f!==t&&(f.team===u.team||!hidden(f))&&dist(f,t)<=MM.splashRadius)){if(pT>0)tot+=strike(u,f,Math.max(1,Math.round(pT*MM.splashFraction)),A,a);if(f.hp>0&&A.fx)applyFx(f,A.fx)}}
     if(meta.twin&&A.twin==='chain'){for(const[h,pp]of pDone.slice()){const f=enemies().filter(x=>x!==h&&dist(x,h)<=MM.chainRange).sort((x,y)=>dist(x,h)-dist(y,h))[0];if(f&&pp>0){say(`Lightning chains to ${f.n}`);if(window.FX&&FX.chainArc)FX.chainArc(h,f);tot+=strike(u,f,Math.max(1,Math.round(pp*MM.chainFraction)),A,a)}}}
     if(meta.twin&&A.twin==='repeat'){
       const t2=t&&t.hp>0&&!hidden(t)?t:enemies().filter(f=>canHit(u,A,u,f)).sort((x,y)=>dist(x,u)-dist(y,u))[0];
@@ -1836,12 +1838,12 @@ function springChain(first,m){
   chain.forEach((r,n)=>{
     const own=r.owner,A=LO.resolve(own,AB[r.a]),at0={x:r.x,y:r.y},mult=LO.chainMult(n,boost);boost=A.boost||0;
     const tiles=new Set(SH.footprint(A,own,at0,inb).map(([x,y])=>x+','+y)),foes=alive().filter(f=>f.team!==r.team);
-    let hit=foes.filter(f=>tiles.has(f.x+','+f.y));
+    let hit=alive().filter(f=>tiles.has(f.x+','+f.y));
     if(A.snap){const v=n===0?m:foes.filter(f=>dist(f,at0)<=A.snap).sort((p,q)=>(q===own.quarry)-(p===own.quarry)||dist(p,at0)-dist(q,at0))[0];hit=v&&v.hp>0?[v]:[]}
     if(window.FX)FX.spring(r.x,r.y);say(n?`${A.n} is set off too`:`${m.n} springs ${A.n}!`);EV({ev:'spring',tgt:(hit[0]||m).n,tt:tm(hit[0]||m),src:own.n,st:tm(own),ab:r.a,x:r.x,y:r.y,link:n});
     for(const f of hit)if(f.hp>0)trapHit(A,r.a,own,f,mult);
     if(A.oil)LO.oilLay(oils,[...tiles].map(k=>k.split(',').map(Number)).filter(([x,y])=>inb(x,y)&&!ROCKS.includes(x+','+y)),own,A);
-    if(A.ignite)for(const o of oils.filter(o=>o.team===r.team&&tiles.has(o.x+','+o.y))){const f=at(o.x,o.y);if(f&&f.team!==o.team)oilFlare(f);const i=oils.indexOf(o);if(i>=0)oils.splice(i,1)}
+    if(A.ignite)for(const o of oils.filter(o=>o.team===r.team&&tiles.has(o.x+','+o.y))){const f=at(o.x,o.y);if(f)oilFlare(f);const i=oils.indexOf(o);if(i>=0)oils.splice(i,1)}
   });
 }
 function placeTrap(u,a,tile){
@@ -1869,7 +1871,7 @@ function trapCheck(m){ // true when the mover sprang a one-shot trap (hazards th
     traps.splice(traps.indexOf(r),1);stop=true;
     const tiles=new Set(SH.footprint(A,own,{x:r.x,y:r.y},inb).map(([x,y])=>x+','+y));
     if(window.FX)FX.spring(r.x,r.y);say(`${m.n} springs ${A.n}!`);EV({ev:'spring',tgt:m.n,tt:tm(m),src:own.n,st:tm(own),ab:r.a,x:r.x,y:r.y});
-    for(const f of alive().filter(f=>f.team!==r.team&&tiles.has(f.x+','+f.y)))trapHit(A,r.a,own,f);
+    for(const f of alive().filter(f=>tiles.has(f.x+','+f.y)))trapHit(A,r.a,own,f);
   }
   if(any)checkEnd();return stop;
 }
@@ -1999,10 +2001,11 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   renderCards(tg,A);$('who').innerHTML=`<span><small>Action points</small></span><span class="pips" ${dd(`Action points. Gold pips are your ${AP} base points each turn; blue pips are banked Charge, spent last. Every point you spend delays your next turn.`)}>${Array.from({length:apNow()+bonus},(_,i)=>`<i class="pip ${i>=apNow()?'b':''} ${i<L?'on':''}"></i>`).join('')}</span><button class="a end tb ${mine?'':'dis'}" ${dd(`End turn: pass to the next unit. Each point you spent delays your next turn by ${CR.turn.meterPenaltyPerPointSpent} on the turn meter, so a lighter turn means acting again sooner.`)} onclick="endTurn()">End turn</button>`;
   let hint;
   if(over)hint='';
-  else if(mine&&preview&&mode&&isMove(mode))hint='Confirm, or tap the same tile again, to move there. Tap another green tile to change.';
+  else if(mine&&preview&&mode&&isMove(mode)){hint='Confirm, or tap the same tile again, to move there. Tap another green tile to change.';
+    const g=wilds.find(e=>e.x===preview.x&&e.y===preview.y&&e.team===active.baseTeam&&(e.kind==='thorn'||e.kind==='burn'));if(g)hint=`Your side's ${g.kind==='burn'?'fire':'thorns'} would hurt you there. Confirm to move anyway, or tap another green tile.`}
   else if(mine&&A&&preview&&preview.shots)hint=preview.shots.length<A.shots?`Shot ${preview.shots.length} of ${A.shots} aimed. Tap a foe for the next, or Confirm to send the rest at ${preview.unit.n}.`:`All ${A.shots} shots aimed. Confirm, or tap a foe to start over.`;
   else if(mine&&A&&preview&&pendingShot(A)&&pendingShot(A).stop)hint=pendingShot(A).stop.unit?`${pendingShot(A).stop.name}${pendingShot(A).stop.unit.team===active.team?' (your own)':''} is in the way and will take it. Confirm, move, or tap another target.`:`Blocked by ${pendingShot(A).stop.name}: confirming will do nothing. Move, or tap another target.`;
-  else if(mine&&A&&preview&&ownHit(A).length)hint=groundTargeted(A)?`Also ${harmful(A)?'hits your own':'heals foes'}: ${ownHit(A).map(h=>h===active?'yourself':h.n).join(', ')}. Confirm, or tap another tile to re-aim.`:`${ownHit(A)[0].n} is ${harmful(A)?'your own':'a foe'}. Confirm to use ${A.n} on them anyway, or tap another target.`;
+  else if(mine&&A&&preview&&ownHit(A).length)hint=groundTargeted(A)||ownHit(A)[0]!==preview.unit?`Also ${harmful(A)?'hits your own':'heals foes'}: ${ownHit(A).map(h=>h===active?'yourself':h.n).join(', ')}. Confirm, or tap another tile to re-aim.`:`${ownHit(A)[0].n} is ${harmful(A)?'your own':'a foe'}. Confirm to use ${A.n} on them anyway, or tap another target.`;
   else if(mine&&A&&preview)hint=`Confirm, or tap ${preview.unit?preview.unit.n:preview.self||A.self?'yourself':'the same tile'} again, to use ${A.n}${preview.unit?' on '+preview.unit.n:''}. Tap another target to re-aim.`;
   else if(inspect&&!mode)hint=inspect;
   else if(isMove(mode))hint='Tap a green tile to move.';
@@ -2012,7 +2015,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   else if(PREV&&A.k==='rift')hint=`Tap the same tile again to open the rift there.`;
   else if(A&&A.k==='rift'&&!PREV)hint=`Tap a tile within range ${A.r}. Two rifts make a linked pair; a third replaces the oldest.`;
   else if(A&&A.riftAim&&!PREV)hint=LO.riftsOf(rifts,active).length?`Tap one of your rifts within range ${A.r}.`:'You have no rift open.';
-  else if(PREV&&A.k==='trap')hint=`Trap blast: the shaded tiles. Tap the same tile again to hide it there.`;
+  else if(PREV&&A.k==='trap')hint=`Trap blast: the shaded tiles. Only a foe can set it off, but the blast catches anyone there. Tap the same tile again to hide it.`;
   else if(PREV)hint=`${SH.NAMES[A.area]||'Area'}: ${PREV.hit.size} ${PREV.ally?'ally':'target'}${PREV.hit.size===1?'':'s'} affected.`+(A.self?' Tap yourself again to cast.':' Tap the same tile again to cast, or another tile to re-aim.');
   else if(PREV&&A.k==='totem')hint=`The shaded tiles are its aura. Tap the same tile again to plant it there.`;
   else if(A&&A.k==='totem')hint=`Tap an empty tile within range ${A.r}. You can keep ${CR.totems.max} totems; the oldest makes way.`;
@@ -2453,7 +2456,7 @@ function drawBoard(mm,tg,stl,A){
     if(wl){const c=wl.team===VIEWER?'#8fb8e0':'#e0907a';poly(C,wl.team===VIEWER?'rgba(110,160,210,.34)':'rgba(210,120,100,.34)',c,3.5);g.fillStyle=c;g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('▦',cx+R*.55,cy+R*.05)}
     if(bn){g.fillStyle=bn.team===VIEWER?'#8fb8e0':'#e0907a';g.font=`700 ${Math.round(R*.66)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',cx-R*.5,cy+R*.1)}
     const wd=wilds.length&&wilds.find(q=>q.x===x&&q.y===y);
-    if(wd){const mineT=wd.team===VIEWER,W=WILD_LOOK[wd.kind];poly(C,`rgba(${W.rgb},.26)`,mineT?`rgba(${W.rgb},.9)`:'rgba(255,110,130,.9)',1.5);g.fillStyle=`rgb(${W.rgb})`;g.font=`700 ${Math.round(R*.44)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(W.g+wd.turns,cx+R*.42,cy+R*.28)} // Wilds, vines and briars; a red edge marks the foe's
+    if(wd){const mineT=wd.team===VIEWER&&wd.kind!=='thorn'&&wd.kind!=='burn',W=WILD_LOOK[wd.kind];poly(C,`rgba(${W.rgb},.26)`,mineT?`rgba(${W.rgb},.9)`:'rgba(255,110,130,.9)',1.5);g.fillStyle=`rgb(${W.rgb})`;g.font=`700 ${Math.round(R*.44)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(W.g+wd.turns,cx+R*.42,cy+R*.28)} // Wilds, vines and briars; a red edge marks the foe's
     const hl=holyGround.find(q=>q.x===x&&q.y===y);
     if(hl){const mineH=hl.team===VIEWER;poly(C,mineH?'rgba(255,226,130,.24)':'rgba(255,160,110,.24)',mineH?'rgba(255,226,130,.85)':'rgba(255,150,100,.85)',1.5);g.fillStyle=mineH?'#ffe282':'#ffa06e';g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✚',cx-R*.5,cy-R*.2)} // holy ground
     const st0=storms.length&&storms.find(q=>dist({x,y},q)<=q.radius);
@@ -2772,6 +2775,7 @@ async function aiStep(u){
     for(const c of alive()){if(!inRange(u,A,c.x,c.y))continue;const near0=foes.filter(f=>!hidden(f,u)&&dist(f,c)<=rad);let v=0;
       if(A.k==='rod'){v=near0.length*3+(u.ab.some(x=>AB[x]&&(AB[x].spendVolts||AB[x].tempest))?near0.length:0)}
       else{const rod=LO.rodOf(rods,u),pw=LO.base(u,A)/lvl;v=near0.length?pw*(Math.min(3,near0.length)*1.4+(near0.some(f=>f.st.static>0)?1:0)+(rod&&dist(rod,c)<=A.radius?1:0))*(1+0.2*Math.min(3,Math.floor((u.volts||0)/2))):0}
+      if(v>0)v-=alive().filter(f=>f.team===u.team&&dist(f,c)<=rad).length*(A.k==='rod'?3:AI_OWN*LO.base(u,A)/lvl);
       if(v>bv){bv=v;best={x:c.x,y:c.y}}}
     return best&&bv>=4?[Math.min(24,bv),best]:null};
   const heal=(a,t)=>{const A=LO.resolve(u,AB[a]),P=effP(u,A,a),lk=A.linkToo&&t===u?LO.linkOf(u):null,miss=Math.max(t.max-t.hp,lk?lk.max-lk.hp:0);if(miss<Math.max(3*lvl,P*0.4))return 0;const v=Math.min(P*LO.triageMult(A,t),miss)/lvl*(t.hp<t.max*AI.healBelowFraction?1.6:1)+ally(A,t);return u.bless>0&&LO.manaCost(AB[a])>0?v*1.15:v};
@@ -2938,7 +2942,7 @@ async function aiStep(u){
     // it stands above the foe it can hit from highest up (capped), so archers and casters climb to perches, towers and cliff tops that give them reach and keep melee off
     const topE=effs.find(e=>e[1]===topP),ranged=!!topE&&LO.resolve(u,AB[topE[0]]).r>=AI.rangedMinRange;
     const upOver=(x,y)=>{if(!ranged)return 0;let b=0;for(const f of foes)if(dmgA.some(A=>canHit(u,A,{x,y,st:u.st},f)))b=Math.max(b,ht(x,y)-ht(f.x,f.y));return Math.min(AI.rangedHeightCap,Math.max(0,b))*AI.rangedHeightPerLevel};
-    const score=(x,y)=>{const hit=foes.some(f=>dmgA.some(A=>canHit(u,A,{x,y,st:u.st},f)));return(hit?AI.canHitScoreBonus+nd(x,y)+upOver(x,y):-nd(x,y))+ht(x,y)*AI.heightScorePerLevel-hzRisk(x,y)-(holyGround.length&&holyGround.some(g=>g.x===x&&g.y===y&&g.team!==u.team)?8:0)-(wilds.length&&wilds.some(g=>g.x===x&&g.y===y&&g.team!==u.baseTeam)?8:0)};
+    const score=(x,y)=>{const hit=foes.some(f=>dmgA.some(A=>canHit(u,A,{x,y,st:u.st},f)));return(hit?AI.canHitScoreBonus+nd(x,y)+upOver(x,y):-nd(x,y))+ht(x,y)*AI.heightScorePerLevel-hzRisk(x,y)-(holyGround.length&&holyGround.some(g=>g.x===x&&g.y===y&&g.team!==u.team)?8:0)-(wilds.length&&wilds.some(g=>g.x===x&&g.y===y&&(g.team!==u.baseTeam||g.kind==='thorn'||g.kind==='burn'))?8:0)};
     const zRisk=path=>{let at0={x:u.x,y:u.y},n=0;for(const [px,py] of path){n+=LO.zoneStrikers(u,at0,alive(),dist,walls,ROUND()).length;at0={x:px,y:py}}return n*35}; // walking out of a zone costs a blow
     if(u.aim>0&&foes.some(f=>!hidden(f,u)&&dmgA.some(A=>canHit(u,A,u,f)))){if(fin.length&&fin[0][0]>0.5){await fin[0][1]();return true}return false} // Aim is worth more than a better tile while a shot is on
     let best=null,bs=score(u.x,u.y);

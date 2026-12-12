@@ -236,6 +236,7 @@
     const out = [], needs = A.needs || [], shots = ['bow', 'crossbow', 'handxbow'];
     if (L.usesWeapon(A)) out.push('Weapon');
     if (L.friendly(A)) out.push('Hits everyone');
+    if (A.k === 'trap' && A.radius > 0 && A.area === 'splash') out.push('Blast hits everyone');
     if (A.k === 'heal' && A.area) out.push('Heals anyone');
     if (A.wr || A.isAttack) out.push('Weapon range');
     if (ONLY[needs[0]]) out.push(ONLY[needs[0]]);
@@ -596,7 +597,7 @@
     }
   };
   L.wildsAt = (wilds, x, y) => wilds.filter(e => e.x === x && e.y === y);
-  L.wildCost = (wilds, x, y, u) => wilds.some(e => e.kind === 'thorn' && e.x === x && e.y === y && e.team !== u.baseTeam) ? WR().thornCost : 0;
+  L.wildCost = (wilds, x, y, u) => wilds.some(e => e.kind === 'thorn' && e.x === x && e.y === y) ? WR().thornCost : 0;
   L.onWilds = (wilds, u, t) => wilds.some(e => (e.kind === 'thorn' || e.kind === 'burn') && e.x === t.x && e.y === t.y && e.team === u.baseTeam);
   const wildBite = (env, e, m) => {
     if (e.kind === 'thorn') env.apply(m, { bleed: [WR().bleedTurns, Math.max(1, e.bleed)] }, e.owner, 'hail_of_thorns');
@@ -608,7 +609,7 @@
     if (m.hp <= 0 || m.totem) return;
     for (const e of L.wildsAt(env.wilds, m.x, m.y)) {
       if (m.hp <= 0) break;
-      if (e.team === m.baseTeam) { if (e.kind === 'briar') grow(env, e, m); continue; }
+      if (e.team === m.baseTeam && wardenGround(e)) { if (e.kind === 'briar') grow(env, e, m); continue; } // Warden ground arms friends; other ground bites anyone
       const key = env.turn + ':' + e.kind, seen = m.wildSeen || (m.wildSeen = new Set());
       if (e.kind === 'thorn' || e.kind === 'burn') { if (!forced && seen.has(key)) continue; seen.add(key); wildBite(env, e, m); }
       else if (e.kind === 'briar') { env.say(m.n + ' is torn by briars'); env.strike(e.owner, m, e.pow, 'nature', 'briar_bloom'); if (m.hp > 0) env.apply(m, { slow: 1 }, e.owner, 'briar_bloom'); }
@@ -621,7 +622,7 @@
     let own = null;
     for (const e of L.wildsAt(env.wilds, u.x, u.y)) {
       if (u.hp <= 0) break;
-      if (e.team === u.baseTeam) { if (wardenGround(e)) { if (e.owner === u) own = e; else grow(env, e, u); } continue; }
+      if (e.team === u.baseTeam && wardenGround(e)) { if (e.owner === u) own = e; else grow(env, e, u); continue; }
       if (e.kind === 'thorn' || e.kind === 'burn') { (u.wildSeen || (u.wildSeen = new Set())).add(env.turn + ':' + e.kind); wildBite(env, e, u); }
       else if (e.kind === 'vine' && !e.caught.has(u)) { e.caught.add(u); env.apply(u, { root: 1 }, e.owner, 'lashing_vines'); }
     }
@@ -680,9 +681,9 @@
     if (!(w.ranged || w.spell)) return null;
     return line ? 0 : ARC[w.family] || 0;
   };
-  // ---- friendly fire (design/friendly_fire.md): a damaging area strikes everyone in it, the caster too when it is aimed over them.
+  // ---- friendly fire (design/friendly_fire.md): a harmful area strikes everyone in it, the caster too when it is aimed over them.
   // Chains pick their targets, and a skill that only finds a status (Judgement Day) stays on foes.
-  L.friendly = A => !!A && A.k === 'dmg' && !!A.area && A.area !== 'chain' && !A.onlyStatus;
+  L.friendly = A => !!A && (A.k === 'dmg' || A.k === 'debuff') && !!A.area && A.area !== 'chain' && !A.onlyStatus;
   L.empRange = (u, A) => L.emplaced(u) && A && (A.isAttack || L.weaponSkill(A)) ? 1 : 0;
   const wider = new WeakMap();
   L.siegeA = (u, A) => { if (!A || !A.siegeRaze || !L.emplaced(u)) return A; let w = wider.get(A); if (!w) wider.set(A, w = Object.assign({}, A, { radius: (A.radius || 1) + 1 })); return w; };
@@ -862,7 +863,7 @@
   L.trapTrim = (traps, owner, abOf) => { const max = G().combatRules.trapChain.max, mine = traps.filter(r => r.owner === owner && abOf(r).chain); for (const r of mine.slice(0, Math.max(0, mine.length - max))) traps.splice(traps.indexOf(r), 1); };
   // Lay oil (it never stacks on a hex), and the Fire damage a flare does to a unit standing in it.
   L.oilLay = (oils, tiles, owner, A) => { for (const [x, y] of tiles) { for (let i = oils.length - 1; i >= 0; i--) if (oils[i].x === x && oils[i].y === y) oils.splice(i, 1); oils.push({ x, y, team: owner.team, owner, turns: A.oil.turns, flare: A.oil.flare }); } };
-  L.oilUnder = (oils, f) => oils.find(o => o.x === f.x && o.y === f.y && o.team !== f.team) || null;
+  L.oilUnder = (oils, f) => oils.find(o => o.x === f.x && o.y === f.y) || null;
   L.flareDmg = (o, f) => L.applyPct(o.flare * (o.owner.quarry === f && f.st.quarry > 0 ? 2 : 1), L.partPct(null, f, { stat: 'magic', element: 'fire' }));
 
   // ---- levels ----
@@ -971,7 +972,7 @@
   L.wellLay = (wells, owner, aim, radius) => { L.fieldDrop(wells, owner); wells.push({ x: aim.x, y: aim.y, radius, team: owner.baseTeam, owner, turns: G().combatRules.gravityWell.turns }); };
   L.wellMult = (wells, u, t, A, dist) => A && A.k === 'dmg' && !A.well && L.isSpell(A) && wells.some(w => w.owner === u && dist(w, t) <= w.radius) ? 1 + G().combatRules.gravityWell.bonus : 1;
   // The foes a well drags, those nearest its centre first so the rest pack in around them.
-  L.wellVictims = (w, units, dist) => units.filter(f => f.hp > 0 && !f.totem && f.team !== w.team && dist(f, w) <= w.radius && dist(f, w) > 0).sort((a, b) => dist(a, w) - dist(b, w));
+  L.wellVictims = (w, units, dist) => units.filter(f => f.hp > 0 && !f.totem && dist(f, w) <= w.radius && dist(f, w) > 0).sort((a, b) => dist(a, w) - dist(b, w));
   // ---- Necromancer: corpses { x, y, until } and minions ----
   L.corpseAdd = (corpses, v, round) => {
     if (v.owner || v.totem || v.obj) return;                          // summons, totems and map objects leave nothing
@@ -1050,11 +1051,12 @@
   // env = { rods, storms, units(), dist(a, b), inb(x, y), width, height, rand(), cast(u, a) (names the skill being resolved), power(u, a), strike(u, f, n, label), apply(f, fx), say(text), bolt(x, y) }
   L.skyTurn = (env, u) => {
     const foes = () => env.units().filter(f => f.team !== u.baseTeam && f.hp > 0 && !f.totem);
+    const all = () => env.units().filter(f => f.hp > 0 && !f.totem);
     const pick = a => a[Math.floor(env.rand() * a.length)];
     const rod = L.rodOf(env.rods, u);
     if (rod) {
       env.cast(u, 'lightning_rod');
-      for (const f of foes().filter(f => env.dist(f, rod) <= 2)) { L.voltGain(u, 1); env.apply(f, { static: 3 }); }
+      for (const f of all().filter(f => env.dist(f, rod) <= 2)) { if (f.team !== u.baseTeam) L.voltGain(u, 1); env.apply(f, { static: 3 }); }
     }
     for (const s of env.storms.filter(s => s.owner === u)) {
       env.cast(u, s.a);
@@ -1063,10 +1065,10 @@
         const inside = foes().filter(f => env.dist(f, s) <= s.radius), charged = inside.filter(f => f.st.static > 0), byRod = rod ? inside.filter(f => env.dist(f, rod) <= 1) : [];
         const at = charged.length ? pick(charged) : byRod.length ? pick(byRod) : pick(hexes), c = { x: at.x, y: at.y };
         env.bolt(c.x, c.y);
-        const hit = foes().filter(f => env.dist(f, c) <= 1).map(f => [f, 1]);
-        if (rod && env.dist(c, rod) <= 1) for (const f of foes()) if (env.dist(f, rod) <= 1 && !hit.some(h => h[0] === f)) hit.push([f, 0.5]);
+        const hit = all().filter(f => env.dist(f, c) <= 1).map(f => [f, 1]); // the bolts seek foes, but burn whoever is there
+        if (rod && env.dist(c, rod) <= 1) for (const f of all()) if (env.dist(f, rod) <= 1 && !hit.some(h => h[0] === f)) hit.push([f, 0.5]);
         for (const [f, share] of hit) { if (f.hp <= 0) continue; env.cast(u, s.a); env.strike(u, f, Math.max(1, Math.round(env.power(u, s.a) * share)), 'thunderstorm'); if (f.hp > 0) env.apply(f, { static: 3 }); }
-        if (hit.length) L.voltGain(u, 1);
+        if (hit.some(h => h[0].team !== u.baseTeam)) L.voltGain(u, 1);
       }
       s.turns--;
     }

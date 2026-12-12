@@ -671,7 +671,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (A.shadeSpend) { u.shadeNow = u.shade || 0; u.shade = 0; }
     if (A.debtDmg) { u.debtNow = u.debt || 0; u.debt = 0; }   // Reckoning
     if (A.forkJitter && ground) { A = Object.assign({}, A, { jitter: [0, 1, 2, 3, 4, 5].map(() => Math.floor(Math.random() * 6)) }); const fp = aoeFootprint(u, A, tile || ctr); hits.length = 0; areaUnits(u, A, tile || ctr).forEach(f => hits.push([f, shareAt(fp, A, f, ctr)])); if (hits.length) t = hits[0][0]; }   // Tempest Surge: each fork strays
-    if (A.storm) { const rod = LD().rodOf(rods, u); if (rod) { const cover = ground ? aoeFootprint(u, A, tile || ctr).tiles : new Set(t ? [t.x + ',' + t.y] : []); if (cover.has(rod.x + ',' + rod.y)) for (const f of alive().filter(f => f.team !== u.team && !f.totem && dist(f, rod) <= 1 && !hits.some(h => h[0] === f))) hits.push([f, 0.5]); } }   // a bolt through the Rod arcs on
+    if (A.storm) { const rod = LD().rodOf(rods, u); if (rod) { const cover = ground ? aoeFootprint(u, A, tile || ctr).tiles : new Set(t ? [t.x + ',' + t.y] : []); if (cover.has(rod.x + ',' + rod.y)) for (const f of alive().filter(f => !f.totem && dist(f, rod) <= 1 && !hits.some(h => h[0] === f))) hits.push([f, 0.5]); } }   // a bolt through the Rod arcs on
     const landed = new Set();
     let drawn = 0; const strike = (...x) => { const r = hurt(...x); if (r > 0) drawn += LOST; return r; };   // drawn: the HP actually taken, which is what drains feed on (no overkill)
     let tot = 0, feast = 0, fed = 0; const pDone = [], chg = A.spendCharge && A.spendCharge.dmgPer ? spendAllCharge(u) : A.spendVolts && A.spendVolts.dmgPer ? LD().voltSpend(u) : 0;
@@ -740,7 +740,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       const MM = CR.metamagic, meta = u.metaNow, enemies = () => alive().filter(f => f.team !== u.team && !hidden(f));
       if (meta.widen && A.widenSplash && t && pDone.length) { // Widen on a single-target spell: a splash around the target, same riders
         const pT = pDone[0][1];
-        for (const f of enemies().filter(f => f !== t && dist(f, t) <= MM.splashRadius)) { if (pT > 0) tot += strike(u, f, Math.max(1, Math.round(pT * MM.splashFraction)), A, a); if (f.hp > 0 && A.fx) applyFx(f, A.fx); }
+        for (const f of alive().filter(f => f !== t && (f.team === u.team || !hidden(f)) && dist(f, t) <= MM.splashRadius)) { if (pT > 0) tot += strike(u, f, Math.max(1, Math.round(pT * MM.splashFraction)), A, a); if (f.hp > 0 && A.fx) applyFx(f, A.fx); }
       }
       if (meta.twin && A.twin === 'chain') { // every enemy hit sends a chain to the nearest other enemy
         for (const [h, pp] of pDone.slice()) { const f = enemies().filter(x => x !== h && dist(x, h) <= MM.chainRange).sort((x, y) => dist(x, h) - dist(y, h))[0]; if (f && pp > 0) tot += strike(u, f, Math.max(1, Math.round(pp * MM.chainFraction)), A, a); }
@@ -883,11 +883,11 @@ window.GAME_DATA = window.GAME_DATA || {};
     chain.forEach((r, n) => {
       const own = r.owner, A = LD().resolve(own, AB[r.a]), at0 = { x: r.x, y: r.y }, mult = LD().chainMult(n, boost); boost = A.boost || 0;
       const tiles = new Set(SH.footprint(A, own, at0, inb).map(([x, y]) => x + ',' + y)), foes = alive().filter(f => f.team !== r.team);
-      let hit = foes.filter(f => tiles.has(f.x + ',' + f.y));
+      let hit = alive().filter(f => tiles.has(f.x + ',' + f.y));
       if (A.snap) { const v = n === 0 ? m : foes.filter(f => dist(f, at0) <= A.snap).sort((p, q) => (q === own.quarry) - (p === own.quarry) || dist(p, at0) - dist(q, at0))[0]; hit = v && v.hp > 0 ? [v] : []; }
       for (const f of hit) if (f.hp > 0) trapHit(A, r.a, own, f, mult);
       if (A.oil) LD().oilLay(oils, [...tiles].map(k => k.split(',').map(Number)).filter(([x, y]) => inb(x, y) && !rockAt(x, y)), own, A);
-      if (A.ignite) for (const o of oils.filter(o => o.team === r.team && tiles.has(o.x + ',' + o.y))) { const f = at(o.x, o.y); if (f && f.team !== o.team) oilFlare(f); const i = oils.indexOf(o); if (i >= 0) oils.splice(i, 1); }
+      if (A.ignite) for (const o of oils.filter(o => o.team === r.team && tiles.has(o.x + ',' + o.y))) { const f = at(o.x, o.y); if (f) oilFlare(f); const i = oils.indexOf(o); if (i >= 0) oils.splice(i, 1); }
     });
   }
   function placeTrap(u, a, tile) {
@@ -911,7 +911,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (A.chain) { stop = true; springChain(r, m); continue; }
       traps.splice(traps.indexOf(r), 1); stop = true;
       const tiles = new Set(SH.footprint(A, own, { x: r.x, y: r.y }, inb).map(([x, y]) => x + ',' + y));
-      for (const f of alive().filter(f => f.team !== r.team && tiles.has(f.x + ',' + f.y))) trapHit(A, r.a, own, f);
+      for (const f of alive().filter(f => tiles.has(f.x + ',' + f.y))) trapHit(A, r.a, own, f);
     }
     if (any) checkEnd();
     return stop;
@@ -1048,6 +1048,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       for (const c of alive()) { if (!inRange(u, A, c.x, c.y)) continue; const near0 = foes.filter(f => !hidden(f, u) && dist(f, c) <= rad); let v = 0;
         if (A.k === 'rod') v = near0.length * 3 + (u.ab.some(x => AB[x] && (AB[x].spendVolts || AB[x].tempest)) ? near0.length : 0);
         else { const rod = LD().rodOf(rods, u), pw = LD().base(u, A) / lvl; v = near0.length ? pw * (Math.min(3, near0.length) * 1.4 + (near0.some(f => f.st.static > 0) ? 1 : 0) + (rod && dist(rod, c) <= A.radius ? 1 : 0)) * (1 + 0.2 * Math.min(3, Math.floor((u.volts || 0) / 2))) : 0; }
+        if (v > 0) v -= alive().filter(f => f.team === u.team && dist(f, c) <= rad).length * (A.k === 'rod' ? 3 : 1.5 * LD().base(u, A) / lvl);
         if (v > bv) { bv = v; best = { x: c.x, y: c.y }; } }
       return best && bv >= 4 ? [Math.min(24, bv), best] : null; };
     const heal = (a, t) => { const A = LD().resolve(u, AB[a]), P = effP(u, A, a), lk = A.linkToo && t === u ? LD().linkOf(u) : null, miss = Math.max(t.max - t.hp, lk ? lk.max - lk.hp : 0); if (miss < Math.max(3 * lvl, P * 0.4)) return 0; const v = Math.min(P * LD().triageMult(A, t), miss) / lvl * (t.hp < t.max * AI.healBelowFraction ? 1.6 : 1) + ally(A, t); return u.bless > 0 && LD().manaCost(AB[a]) > 0 ? v * 1.15 : v; };
@@ -1233,7 +1234,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (u.aim > 0 && foes.some(f => !hidden(f, u) && dmgA.some(A => canHit(u, A, u, f)))) { if (fin.length && fin[0][0] > 0.5) { fin[0][1](); return true; } return false; }   // Aim is worth more than a better tile while a shot is on
       const topE = effs.find(e => e[1] === topP), ranged = !!topE && LD().resolve(u, AB[topE[0]]).r >= AI.rangedMinRange;   // ranged fighters seek high ground
       const upOver = (x, y) => { if (!ranged) return 0; let b = 0; for (const f of foes) if (dmgA.some(A => canHit(u, A, { x, y, st: u.st }, f))) b = Math.max(b, ht(x, y) - ht(f.x, f.y)); return Math.min(AI.rangedHeightCap, Math.max(0, b)) * AI.rangedHeightPerLevel; };
-      const score = (x, y) => { const hit = foes.some(f => dmgA.some(A => canHit(u, A, { x, y, st: u.st }, f))); return (hit ? AI.canHitScoreBonus + nd(x, y) + upOver(x, y) : -nd(x, y)) + ht(x, y) * AI.heightScorePerLevel - (holyGround.length && holyGround.some(g => g.x === x && g.y === y && g.team !== u.team) ? 8 : 0) - (wilds.length && wilds.some(g => g.x === x && g.y === y && g.team !== u.baseTeam) ? 8 : 0); };
+      const score = (x, y) => { const hit = foes.some(f => dmgA.some(A => canHit(u, A, { x, y, st: u.st }, f))); return (hit ? AI.canHitScoreBonus + nd(x, y) + upOver(x, y) : -nd(x, y)) + ht(x, y) * AI.heightScorePerLevel - (holyGround.length && holyGround.some(g => g.x === x && g.y === y && g.team !== u.team) ? 8 : 0) - (wilds.length && wilds.some(g => g.x === x && g.y === y && (g.team !== u.baseTeam || g.kind === 'thorn' || g.kind === 'burn')) ? 8 : 0); };
       const zRisk = path => { let at0 = { x: u.x, y: u.y }, n = 0; for (const [px, py] of path) { n += LD().zoneStrikers(u, at0, alive(), dist, walls, ROUND()).length; at0 = { x: px, y: py }; } return n * 35; };
       let best = null, bs = score(u.x, u.y);
       for (const [k, path] of reach(u)) { const [x, y] = k.split(',').map(Number), s = score(x, y) - zRisk(path); if (s > bs) { bs = s; best = [x, y]; } }
