@@ -1,5 +1,8 @@
 /* Unit sprites: animated pixel-art sheets drawn on the board in place of the two-letter glyph tokens.
-   Art: sprites/ally/<classId>.png (royal blue) and sprites/enemy/<classId>.png (crimson), 32x32 frames.
+   Art in use: sprites/lpc/{ally,enemy}/<look>.png for classes and sprites/lpc/npc/<id>.png for named characters, 128px frames built by
+   tools/lpc/build.py (design/lpc_sprites.md). ?lpc=0 shows the earlier sheets in sprites/gai/ (still used for monsters and for a race's own
+   class art), ?gai=0 the old chibi ones below.
+   Old art: sprites/ally/<classId>.png (royal blue) and sprites/enemy/<classId>.png (crimson), 32x32 frames.
    Races: one atlas per team and race, sprites/<team>/<raceId>.png (dwarf, wood_elf, high_elf, dark_elf, orc, goblin).
    Each atlas holds every class sheet (128x640) in a 6-wide grid, in ATLAS_ORDER; a class missing from it falls back to the human sheet.
    Sheet layout (same for every class): 4 columns x 20 rows. Row = animation x direction
@@ -49,6 +52,10 @@
   // Named characters with their own board art (2026-12-05): one untinted sheet for both teams, sprites/gai/npc/<id>.png, matched on the name
   const GAI_NPC = ['voss', 'harrow', 'osric', 'corisande', 'ilvane', 'thorne', 'crane', 'agathe', 'old_standard', 'hask', 'wil', 'brielle', 'harte', 'teodor', 'marsh', 'vell',
     'rook', 'kit', 'nell', 'tobin', 'aldo', 'aldric', 'corley', 'maren', 'tobb', 'wen', 'dov', 'ysolde'];
+  const LPC = GAI && !/[?&]lpc=0/.test(location.search);
+  // An LPC cell is twice a gai one and the figure sits higher in it: k is the drawn size; foot and mid place the figure's feet (side view)
+  // and middle (top view) on the hex; head is where the HP bar sits, as a share of the drawn size.
+  const lpcSheet = key => { const q = load('lpc/' + key); return q.ok ? { im: q, ox: 0, oy: 0, f: 128, k: 2.7, foot: .751, mid: .567, head: .36 } : q.bad ? undefined : null; };
   // a race's own class art where it has it (portraits.js RACE_ART), else the human sheet
   const boardPath = (race, team, look) => { const art = window.PORT && PORT.raceArt ? PORT.raceArt(race, look, 'board') : look;
     return art === look ? 'gai/' + team + '/' + look : 'gai/' + race + '/' + team + '/' + look; };
@@ -56,12 +63,14 @@
     if (!u || !u.job) return null;
     if (GAI && !u.totem && window.PORT && PORT.npcId) {
       const id = PORT.npcId((u.build && u.build.name) || u.n || u.name);
-      if (GAI_NPC.includes(id)) { const q = load('gai/npc/' + id); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
+      if (GAI_NPC.includes(id)) { const l = LPC ? lpcSheet('npc/' + id) : undefined; if (l !== undefined) return l; const q = load('gai/npc/' + id); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
     }
     if (GAI && GAI_MON[u.job]) { const q = load('gai/mon/' + u.job); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: GAI_MON[u.job] }; if (!q.bad) return null; }
     const team = u.team === 'P' ? 'ally' : 'enemy', race = (u.build && u.build.race) || u.race || 'human';
     const look = window.PORT && PORT.look ? PORT.look(u.job, u) : u.job; // the art for the unit's sex: <class> or <class>_f / _m (portraits.js)
-    if (GAI && GAI_HAS.includes(look.replace(/_[fm]$/, ''))) { const q = load(boardPath(race, team, look)); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
+    if (GAI && GAI_HAS.includes(look.replace(/_[fm]$/, ''))) { const path = boardPath(race, team, look);
+      const l = LPC && path === 'gai/' + team + '/' + look ? lpcSheet(team + '/' + look) : undefined; if (l !== undefined) return l; // a missing sheet falls back to gai
+      const q = load(path); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
     const mi = MONSTER_ORDER.indexOf(u.job);
     if (mi >= 0) {
       const m = load(team + '/monsters');
@@ -110,6 +119,7 @@
   function screenOf(x, y) { return proj ? proj(x, y) : null; }
 
   const SPR = {
+    lpc: LPC, // the story screens draw the same sheets (shell.js)
     units: () => getUnits() || [],
     setUnits(fn) { getUnits = fn; },
     ready(u) { return !!img(u); },
@@ -161,7 +171,7 @@
       else if (s.walkUntil && t < s.walkUntil) { A = ANIM.walk; f = Math.floor((t - s.moveT0) / A.ms) % A.n; }
       else if (chg) { A = ANIM.attack; f = 0; py -= Math.abs(Math.sin((t + s.phase) / 190)) * R * 0.06; } // hold the wind-up frame with a small bob
       if (!top && window.FX && FX.under) { try { FX.under(g, u, cx, cy, R); } catch (e) { } } // the magic circle under a charging caster
-      const FF0 = sh.f || F, size = R * (top ? 1.25 : 1.7) * (sh.k || 1), dx = Math.round(px - size / 2 - feet(sh)[DIRS[face]] * size / FF0), dy = Math.round(top ? py - size * 0.55 : py - size * 0.94 + R * 0.12);
+      const FF0 = sh.f || F, size = R * (top ? 1.25 : 1.7) * (sh.k || 1), dx = Math.round(px - size / 2 - feet(sh)[DIRS[face]] * size / FF0), dy = Math.round(top ? py - size * (sh.mid || 0.55) : py - size * (sh.foot || 0.94) + R * 0.12);
       const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
       const FF = sh.f || F;
       const sx = sh.ox + f * FF, sy = sh.oy + (A.row + DIRS[face]) * FF;
@@ -175,7 +185,7 @@
       } else g.drawImage(im, sx, sy, FF, FF, dx, dy, Math.round(size), Math.round(size));
       if (bk >= BLINK * 3) s.blink = null;
       g.imageSmoothingEnabled = sm;
-      return dy + size * 0.12;
+      return dy + size * (sh.head || 0.12);
     },
     busy() {
       const t = now();
