@@ -51,5 +51,39 @@ hurtAll();ally.x=2;ally.y=3;foe.x=1;foe.y=4;foe.st.poison={n:3,d:2};ally.st.pois
 // the AI counts healing a foe against a burst
 setup();ally.x=3;ally.y=3;ally.hp=900;foe.hp=100;foe.x=3;foe.y=4;window.FX=undefined;{const h=foe.hp;await aiCast('bloom');ok('the AI does not mend a badly hurt foe to top up its own',foe.hp===h,[foe.hp,ally.hp])}
 
+// lingering ground, traps and no-damage areas catch everyone (phase 4)
+setup();{ok('a no-damage harmful area catches your own',['dirge','mind_fog','fickle_song'].every(a=>{const f=fpOf(a,3,3);return f.hit.has('3,3')&&f.hit.has('4,3')}));
+  ok('and the caster, aimed over them',fpOf('dirge',1,3).hit.has('1,3'))}
+setup();storms.length=0;LO.stormLay(storms,u,'thunderstorm',3,3,R('thunderstorm'));{foe.st.static=3;const a=ally.hp,f=foe.hp;u.volts=0;skyTurn(u);ok('a storm burns your own too',ally.hp<a&&foe.hp<f,[a-ally.hp,f-foe.hp]);storms.length=0}
+setup();foe.x=far.x=40;storms.length=0;LO.stormLay(storms,u,'thunderstorm',3,3,R('thunderstorm'));{const a=ally.hp;u.volts=0;skyTurn(u);ok('a storm with no foe under it earns no Charge',(u.volts||0)===0,u.volts);storms.length=0}
+setup();rods.length=0;LO.rodLay(rods,u,3,3,R('lightning_rod').rod);u.volts=0;skyTurn(u);ok('a rod charges your own with Static, counting only foes',ally.st.static>0&&foe.st.static>0&&u.volts===1,[ally.st.static,u.volts]);rods.length=0;
+for(const [a,n] of [['call_of_flame','burning'],['hail_of_thorns','thorn']]){setup();wilds.length=0;LO.wildLay(wilds,u,[[3,3],[1,3]],R(a));const h=ally.hp;LO.wildTurnStart(WILD,ally);const m=u.hp;LO.wildTurnStart(WILD,u);
+  ok(n+' hexes bite your own, the maker too',(ally.hp<h||Object.keys(ally.st).some(k=>ally.st[k]))&&(u.hp<m||Object.keys(u.st).some(k=>u.st[k])),[h-ally.hp,ally.st,m-u.hp,u.st]);wilds.length=0}
+setup();wilds.length=0;LO.wildLay(wilds,u,[[3,3]],R('briar_bloom'));{const h=ally.hp;LO.wildTurnStart(WILD,ally);ok('briars still spare your own',ally.hp===h);wilds.length=0}
+setup();ok('oil lies under your own too',!!LO.oilUnder([{x:3,y:3,team:u.team}],ally));
+ok('a gravity well drags your own',LO.wellVictims({team:u.baseTeam,x:2,y:3,radius:3},[ally,foe,u],dist).includes(ally));
+setup();traps.length=0;placeTrap(u,'explosive_trap',{x:3,y:4});trapCheck(Object.assign(ally,{x:3,y:4}));ok('your own never set off your trap',traps.length===1&&ally.hp===1000);
+ally.x=3;ally.y=3;foe.x=3;foe.y=4;trapCheck(foe);ok('a foe does, and the blast catches your own',ally.hp<1000&&foe.hp<1000,[ally.hp,foe.hp,traps.length]);traps.length=0;
+setup();wilds.length=0;window.FX=undefined;LO.wildLay(wilds,u,[[1,4]],R('call_of_flame'));mode='move';spent=0;bonus=20;{const g=[...reach(u).keys()].includes('1,4');if(g){await tap(1,4);ok('moving onto your own fire is warned',/would hurt you/.test(document.getElementById('hint').textContent),document.getElementById('hint').textContent)}else ok('fire tile reachable',false,[...reach(u).keys()].slice(0,8))}wilds.length=0;
+
+// Spellbow sprays: ring and cone catch allies, the chain stays on foes
+const sp=a=>LO.sprayHits(R(a),u,foe,units,dist,inb).map(h=>h[0]);
+setup();{ally.x=3;ally.y=3;u.x=3;u.y=2;foe.x=4;foe.y=3;far.x=9;
+  ok('the ember ring catches allies, not the archer',sp('ember_shot').includes(ally)&&!sp('ember_shot').includes(u));
+  u.x=2;u.y=3;ally.x=5;ok('the frost cone catches an ally behind the target',sp('frost_shot').includes(ally),[ally.x,ally.y]);
+  ok('the arc chain stays on foes',!sp('arc_shot').includes(ally));
+  mode='frost_shot';preview={unit:foe};ok('the warning names the ally in the spray',ownHit(R('frost_shot')).includes(ally));preview=null;
+  const h=ally.hp;resolveAct(u,'frost_shot',foe,undefined);ok('the spray hurts them',ally.hp<h,[h,ally.hp])}
+
+// highlights: sprays and jumps light the tiles they will reach
+const look=(a,t)=>{mode=a;preview={unit:t};render();return SPLASH};
+setup();window.FX=undefined;{u.x=2;u.y=3;foe.x=3;foe.y=3;ally.x=4;ally.y=3;far.x=9;spent=0;bonus=20;
+  let s=look('ember_shot',foe);ok('the ember ring lights its tiles',s&&s.tiles.size===7&&s.hit.has(ally),s&&[...s.tiles]);
+  s=look('frost_shot',foe);ok('the frost cone lights its tiles',s&&s.tiles.size===4&&s.hit.has(ally),s&&[...s.tiles]);
+  ally.x=9;ally.y=9;far.x=4;far.y=4;s=look('arc_shot',foe);ok('the arc chain lights who it jumps to',s&&s.hit.has(far)&&s.tiles.has('4,4'),s&&[...s.tiles]);
+  ok('and names them',/Also reaches/.test(document.getElementById('hint').textContent),document.getElementById('hint').textContent);
+  u.st.twin=1;mode='bolt';preview={x:3,y:3};render();ok('a Twinned bolt lights its chain',SPLASH&&SPLASH.hit.has(far),SPLASH&&[...SPLASH.tiles]);u.st.twin=0;
+  render();ok('no Twin, no chain',!SPLASH||!SPLASH.hit.has(far));preview=null;render();ok('the highlight clears',SPLASH===null)}
+
 over=true;return o});
 console.log(r.join('\n'));console.log(errs.length?'FAIL page errors '+errs.slice(0,3):'PASS no page errors');const f=r.filter(l=>l.startsWith('FAIL')).length+(errs.length?1:0);console.log(f?f+' FAILED':'ALL PASS');await b.close();process.exit(f?1:0)})();
