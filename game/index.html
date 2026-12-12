@@ -649,11 +649,14 @@ function affected(A){ // units the pending skill will touch, each with the power
   if(PREV){const C=A.area==='chain',pr=pv.unit;return (A.k==='dmg'?standing():alive()).filter(f=>PREV.hit.has(f.x+','+f.y)).sort((a,b)=>(a===pr?-1:b===pr?1:0)).map(f=>({h:f,p:C&&f!==pr?A.chainShare:shareAt(PREV,A,f,pv.x===undefined?null:pv)}))}
   return[];
 }
+// the confirm step's warning: who of yours a damaging area will catch
+const ownHit=A=>A&&A.k==='dmg'&&groundTargeted(A)?affected(A).map(e=>e.h).filter(h=>h.team===active.team):[];
 function effRow(A,e){
   const h=e.h,a=mode,parts=[];let big='✦',cls='';
   const fx=A.k==='buff'?LO.wardFx(active,A):A.fx;
   const ps=preview&&!e.instead&&(h===preview.unit||preview.shots)?pendingShot(A):null,w=ps&&lofBlock(active,ps.R,active,h.x,h.y);
   if(e.instead)parts.push((h.team===active.team?'your own, ':'')+'in the way of '+e.instead.n);
+  else if(A.k==='dmg'&&h.team===active.team)parts.push(h===active?'yourself':'your own');
   if(w)return`<div class="pr"><b class="${h.baseTeam}">${esc(h.n)}</b><span class="v">0</span><small>Blocked by ${esc(w.name)}</small></div>`;
   if(A.k==='dmg'){const r=predict(active,a,h,e.p);if(r){big='−'+r.dmg+(e.n>1?' ×'+e.n:'');if(e.n)parts.push(e.n+' shot'+(e.n>1?'s':''));if(r.shield)parts.push(r.shield+' absorbed by shield');if(r.fl)parts.push(r.fl);if(r.chance)parts.push(r.chance+'% crit for '+r.crit);const sh=h.st.shield||0,lost=e.n>1?Math.max(0,r.dmg+(r.shield||0))*e.n-Math.min(sh,(r.dmg+(r.shield||0))*e.n):r.dmg;parts.push((e.n>1?lost>=h.hp:r.ko)?'KO':'leaves '+Math.max(0,h.hp-lost)+' HP')}}
   else if(A.k==='heal'){const r=predict(active,a,h);if(r){big='+'+r.heal;cls='good';parts.push(h.hp+r.heal+'/'+h.max+' HP')}}
@@ -677,7 +680,7 @@ function movePanel(){
 function renderCards(tg,A){
   if(preview&&mode&&isMove(mode)&&!busy&&!over&&!isAI(active)){const c=$('cards');if(c){c.innerHTML=unitCard(active,'now')+'<div class="uc empty">Pick a tile, then Confirm</div>'+movePanel();return}}
   if(A&&preview&&!isMove(mode)&&!busy&&!over&&!isAI(active)){ // confirm step: the acting unit, the primary target and what will happen
-    const c=$('cards');if(!c)return;const aff=affected(A),ps=pendingShot(A),inway=preview.unit&&ps&&ps.stop&&ps.stop.unit,prim=inway||(preview.unit)||(aff.find(e=>e.h!==active)||{}).h||null,stopped=!!(ps&&ps.stop&&!ps.stop.unit&&prim===preview.unit),pr=prim&&A.k==='dmg'?(stopped?{dmg:0}:predict(active,mode,prim)):null;
+    const c=$('cards');if(!c)return;const aff=affected(A),ps=pendingShot(A),inway=preview.unit&&ps&&ps.stop&&ps.stop.unit,prim=inway||(preview.unit)||(aff.find(e=>e.h.team!==active.team)||aff.find(e=>e.h!==active)||{}).h||null,stopped=!!(ps&&ps.stop&&!ps.stop.unit&&prim===preview.unit),pr=prim&&A.k==='dmg'?(stopped?{dmg:0}:predict(active,mode,prim)):null;
     c.innerHTML=unitCard(active,'now')+(prim?unitCard(prim,'',stopped?'0':pr?'−'+pr.dmg:(A.k==='heal'?'+'+(predict(active,mode,prim)||{}).heal:'')):'<div class="uc empty">No target card</div>')+confirmPanel(A);return;
   }
   const c=$('cards');if(!c)return;
@@ -1091,6 +1094,7 @@ function onDeath(v,killer,aid){ // onKill + onAnyDeath
   LO.corpseAdd(corpses,v,ROUND());
   LO.fieldDrop(wells,v);LO.fieldDrop(rifts,v);LO.fieldDrop(walls,v);LO.fieldDrop(banners,v);LO.fieldDrop(oils,v);LO.fieldDrop(totems,v);LO.fieldDrop(holyGround,v);LO.fieldDrop(rods,v);LO.fieldDrop(storms,v);LO.fieldDrop(wilds,v);syncField();
   for(const s of units.filter(s=>s.owner===v&&s.follows&&s.hp>0)){s.hp=0;s.dead=true;if(window.FX)FX.death(s);say(`${s.n} fades with its master`)} // a fallen unit's wall, banner and doctrine go with it
+  if(killer&&killer.team===v.team)killer=null; // felling your own earns nothing
   if(killer&&killer===active&&!killer.killRefunded&&stActive(killer,D=>D.killRefund)){killer.killRefunded=true;spent=Math.max(0,spent-1);say(`${killer.n} refunds 1 AP (Blitz)`)}
   if(killer&&killer.quarry===v&&killer===active){spent=Math.max(0,spent-1);say(`${killer.n} refunds 1 AP (Quarry)`)}
   if(killer&&killer.hp>0)fire('onKill',killer,{victim:v,subject:v,ability:aid||null,byOwner:true});
@@ -1219,7 +1223,7 @@ function aoeFootprint(u,A,ctr){
 }
 function rawFootprint(u,A,ctr){
   A=LO.siegeA(u,metaA(u,A));
-  const ally=A.k==='heal'||A.k==='buff'||A.k==='totem',pool=A.k==='trap'||A.k==='rift'?[]:(ally?alive():standing()).filter(f=>(ally?f.team===u.team:f.team!==u.team&&!hidden(f,u))&&(!A.onlyStatus||f.st[A.onlyStatus]>0)),hit=new Set(),tiles=new Set();
+  const ally=A.k==='heal'||A.k==='buff'||A.k==='totem',pool=A.k==='trap'||A.k==='rift'?[]:(ally?alive():standing()).filter(f=>(ally?f.team===u.team:LO.friendly(A)&&f.team===u.team?!f.gate&&(f!==u||!A.self):f.team!==u.team&&!hidden(f,u))&&(!A.onlyStatus||f.st[A.onlyStatus]>0)),hit=new Set(),tiles=new Set();
   if(A.dashLine){const c=dashCells(u,A,ctr);c.forEach(p=>tiles.add(p.x+','+p.y));pool.filter(f=>tiles.has(f.x+','+f.y)).forEach(f=>hit.add(f.x+','+f.y));return{tiles,hit,ally}} // Bolt Rush stops where the way does
   const RS=LO.riftShape(rifts,u,A,ctr,inb); // Rift Pulse and Void Lance work through the rifts
   if(RS){RS.forEach((s,k)=>tiles.add(k));pool.filter(f=>tiles.has(f.x+','+f.y)).forEach(f=>hit.add(f.x+','+f.y));return{tiles,hit,ally,shares:RS}}
@@ -1395,7 +1399,7 @@ function resolveAct(u,a,t,tile,over0){
   const aimed=tile||(t?{x:t.x,y:t.y}:{x:u.x,y:u.y}); // where the skill was pointed (the charge follows it)
   const ground=groundTargeted(A),ctr=t||tile||{x:u.x,y:u.y},hits=(!ground&&t)?[[t,1]]:[],foes=alive().filter(f=>(u.st.confused>0?f!==u:f.team!==u.team)&&f!==t);
   if(A.shots&&t){const list=u.shotList&&u.shotList.length?u.shotList:[t];hits.length=0;for(let i=0;i<A.shots;i++)hits.push([list[i]||list[list.length-1],1])}u.shotList=null;
-  if(ground){const fp=aoeFootprint(u,A,tile||ctr);areaUnits(u,A,tile||ctr).forEach(f=>hits.push([f,shareAt(fp,A,f,ctr)]));if(hits.length)t=hits.slice().sort((a,b)=>dist(a[0],ctr)-dist(b[0],ctr))[0][0]} // the footprint decides who is hit; the nearest hit is the 'primary' for triggers
+  if(ground){const fp=aoeFootprint(u,A,tile||ctr);areaUnits(u,A,tile||ctr).forEach(f=>hits.push([f,shareAt(fp,A,f,ctr)]));if(hits.length)t=hits.slice().sort((a,b)=>(a[0].team===u.team)-(b[0].team===u.team)||dist(a[0],ctr)-dist(b[0],ctr))[0][0]} // the footprint decides who is hit; the nearest hit is the 'primary' for triggers
   if(A.area==='chain'){const C=CR.areaShapes.chain;foes.filter(f=>dist(f,ctr)<=C.radius).sort((a,b)=>dist(a,ctr)-dist(b,ctr)).slice(0,C.extraTargets).forEach(f=>hits.push([f,A.chainShare]))}
   if(A.flurry&&t){hits.length=0;for(let i=0;i<A.flurry;i++)hits.push([t,1])}
   if(A.riftEcho&&t){const o=LO.riftEcho(rifts,u,t,A.riftEcho,dist);if(o)foes.filter(f=>!hidden(f,u)&&dist(f,o)<=A.riftEcho).forEach(f=>hits.push([f,1]))}
@@ -1993,6 +1997,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   else if(mine&&preview&&mode&&isMove(mode))hint='Confirm, or tap the same tile again, to move there. Tap another green tile to change.';
   else if(mine&&A&&preview&&preview.shots)hint=preview.shots.length<A.shots?`Shot ${preview.shots.length} of ${A.shots} aimed. Tap a foe for the next, or Confirm to send the rest at ${preview.unit.n}.`:`All ${A.shots} shots aimed. Confirm, or tap a foe to start over.`;
   else if(mine&&A&&preview&&pendingShot(A)&&pendingShot(A).stop)hint=pendingShot(A).stop.unit?`${pendingShot(A).stop.name}${pendingShot(A).stop.unit.team===active.team?' (your own)':''} is in the way and will take it. Confirm, move, or tap another target.`:`Blocked by ${pendingShot(A).stop.name}: confirming will do nothing. Move, or tap another target.`;
+  else if(mine&&A&&preview&&ownHit(A).length)hint=`Also hits your own: ${ownHit(A).map(h=>h===active?'yourself':h.n).join(', ')}. Confirm, or tap another tile to re-aim.`;
   else if(mine&&A&&preview)hint=`Confirm, or tap ${preview.unit?preview.unit.n:preview.self||A.self?'yourself':'the same tile'} again, to use ${A.n}${preview.unit?' on '+preview.unit.n:''}. Tap another target to re-aim.`;
   else if(inspect&&!mode)hint=inspect;
   else if(isMove(mode))hint='Tap a green tile to move.';
@@ -2646,6 +2651,7 @@ function cancelAct(){preview=null;mode=null;menu=null;inspect='';render()}
 //  dashes count when they put a foe in reach; traps when foes are on their way. Cheap actions are not over-rated (score per AP,
 //  softened), repeating a skill this turn costs a little, and low mana makes skills a little less attractive than the free Attack.
 //  If nothing is worth doing, the unit closes in as before. Swaps (Spirit Swap, Tag Out) are still left to players.
+const AI_OWN=1.5; // the AI counts harm to its own as worth half again the same harm to a foe
 async function aiStep(u){
   const AI=CR.ai,L=left();
   if(u.freeStep&&u.freeStep.leap&&!(u.st.confused>0)){ // Hit and Fade: leap clear when that leaves fewer foes adjacent
@@ -2859,6 +2865,7 @@ async function aiStep(u){
         if(A.well){const seen=new Set(aims.map(p=>p.x+','+p.y));for(const p of aims.slice())for(const [x,y] of nbrs(p.x,p.y))if(inb(x,y)&&!ROCKS.includes(x+','+y)&&!seen.has(x+','+y)){seen.add(x+','+y);aims.push({x,y})}}
         for(const aim of aims){const fp=aoeFootprint(u,A,aim);if(!fp.hit.size||fp.blocked||(!A.self&&!inRange(u,aimSpec(A),aim.x,aim.y)))continue;let v=0;
           for(const f of foes)if(fp.hit.has(f.x+','+f.y)){const d=A.k==='dmg'?est(a,f)*shareAt(fp,A,f,aim):0;v+=d/lvl+rider(A,f)+(d>=f.hp?12:0)}
+          if(LO.friendly(A)){let ko=false;for(const f of standing())if(f.team===u.team&&!f.gate&&fp.hit.has(f.x+','+f.y)){const d=est(a,f)*shareAt(fp,A,f,aim);if(f.totem)v-=Math.min(d,f.hp)/lvl*0.5;else{ko=ko||d>=f.hp;v-=AI_OWN*(d/lvl+rider(A,f))}}if(ko)continue}
           if(A.k==='dmg')for(const f of totems)if(f.team!==u.team&&fp.hit.has(f.x+','+f.y)){const d=est(a,f)*shareAt(fp,A,f,aim);v+=Math.min(d,f.hp)/lvl*0.5+(d>=f.hp?5:0)}
           if(A.wild&&v>0)v+=foes.filter(f=>fp.tiles.has(f.x+','+f.y)).length*1.5;
           if(A.well&&v>0){const mine=wells.find(w=>w.owner===u),n=[...fp.hit].length;v+=n*2.5+(n>1?3:0);if(mine&&foes.some(f=>dist(f,mine)<=mine.radius))v*=0.5} // the well lingers and sets up other spells

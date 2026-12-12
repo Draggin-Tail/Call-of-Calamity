@@ -261,7 +261,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   function rawFootprint(u, A, ctr) {
     A = LD().siegeA(u, metaA(u, A));
-    const ally = A.k === 'heal' || A.k === 'buff' || A.k === 'totem', pool = A.k === 'trap' || A.k === 'rift' ? [] : (ally ? alive() : standing()).filter(f => (ally ? f.team === u.team : f.team !== u.team && !hidden(f, u)) && (!A.onlyStatus || f.st[A.onlyStatus] > 0)), hit = new Set(), tiles = new Set();
+    const ally = A.k === 'heal' || A.k === 'buff' || A.k === 'totem', pool = A.k === 'trap' || A.k === 'rift' ? [] : (ally ? alive() : standing()).filter(f => (ally ? f.team === u.team : LD().friendly(A) && f.team === u.team ? !f.gate && (f !== u || !A.self) : f.team !== u.team && !hidden(f, u)) && (!A.onlyStatus || f.st[A.onlyStatus] > 0)), hit = new Set(), tiles = new Set();
     if (A.dashLine) { dashCells(u, A, ctr).forEach(p => tiles.add(p.x + ',' + p.y)); pool.filter(f => tiles.has(f.x + ',' + f.y)).forEach(f => hit.add(f.x + ',' + f.y)); return { tiles, hit, ally }; }   // Bolt Rush stops where the way does
     const RS = LD().riftShape(rifts, u, A, ctr, inb);   // Rift Pulse and Void Lance work through the rifts
     if (RS) { RS.forEach((sh, k) => tiles.add(k)); pool.filter(f => tiles.has(f.x + ',' + f.y)).forEach(f => hit.add(f.x + ',' + f.y)); return { tiles, hit, ally, shares: RS }; }
@@ -409,6 +409,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     LD().corpseAdd(corpses, v, ROUND());
     LD().fieldDrop(wells, v); LD().fieldDrop(rifts, v); LD().fieldDrop(walls, v); LD().fieldDrop(banners, v); LD().fieldDrop(oils, v); LD().fieldDrop(totems, v); LD().fieldDrop(holyGround, v); LD().fieldDrop(rods, v); LD().fieldDrop(storms, v); LD().fieldDrop(wilds, v); syncField();
     for (const s of units.filter(s => s.owner === v && s.follows && s.hp > 0)) { s.hp = 0; s.dead = true; }
+    if (killer && killer.team === v.team) killer = null;   // felling your own earns nothing
     if (killer && killer === active && !killer.killRefunded && stActive(killer, D => D.killRefund)) { killer.killRefunded = true; spent = Math.max(0, spent - 1); }   // Blitz
     if (killer && killer.quarry === v && killer === active) spent = Math.max(0, spent - 1);   // Quarry: a kill refunds 1 AP
     if (killer && killer.hp > 0) fire('onKill', killer, { victim: v, subject: v, ability: aid || null, byOwner: true });
@@ -662,7 +663,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     const aimed = tile || (t ? { x: t.x, y: t.y } : { x: u.x, y: u.y });
     const ground = groundTargeted(A), ctr = t || tile || { x: u.x, y: u.y }, hits = (!ground && t) ? [[t, 1]] : [], foes = alive().filter(f => (u.st.confused > 0 ? f !== u : f.team !== u.team) && f !== t);
     if (A.shots && t) { const list = u.shotList && u.shotList.length ? u.shotList : [t]; hits.length = 0; for (let i = 0; i < A.shots; i++) hits.push([list[i] || list[list.length - 1], 1]); } u.shotList = null;
-    if (ground) { const fp = aoeFootprint(u, A, tile || ctr); areaUnits(u, A, tile || ctr).forEach(f => hits.push([f, shareAt(fp, A, f, ctr)])); if (hits.length) t = hits.slice().sort((x, y) => dist(x[0], ctr) - dist(y[0], ctr))[0][0]; }
+    if (ground) { const fp = aoeFootprint(u, A, tile || ctr); areaUnits(u, A, tile || ctr).forEach(f => hits.push([f, shareAt(fp, A, f, ctr)])); if (hits.length) t = hits.slice().sort((x, y) => (x[0].team === u.team) - (y[0].team === u.team) || dist(x[0], ctr) - dist(y[0], ctr))[0][0]; }
     if (A.area === 'chain') { const C = CR.areaShapes.chain; foes.filter(f => dist(f, ctr) <= C.radius).sort((x, y) => dist(x, ctr) - dist(y, ctr)).slice(0, C.extraTargets).forEach(f => hits.push([f, A.chainShare])); }
     if (A.flurry && t) { hits.length = 0; for (let i = 0; i < A.flurry; i++) hits.push([t, 1]); }
     if (A.riftEcho && t) { const o = LD().riftEcho(rifts, u, t, A.riftEcho, dist); if (o) foes.filter(f => !hidden(f, u) && dist(f, o) <= A.riftEcho).forEach(f => hits.push([f, 1])); }
@@ -1146,6 +1147,7 @@ window.GAME_DATA = window.GAME_DATA || {};
           for (const aim of aims) {
             const fp = aoeFootprint(u, A, aim); if (!fp.hit.size || fp.blocked || (!A.self && !inRange(u, aimSpec(A), aim.x, aim.y))) continue; let v = 0;
             for (const f of foes) if (fp.hit.has(f.x + ',' + f.y)) { const d = A.k === 'dmg' ? est(a, f) * shareAt(fp, A, f, aim) : 0; v += d / lvl + rider(A, f) + (d >= f.hp ? 12 : 0); }
+            if (LD().friendly(A)) { let ko = false; for (const f of standing()) if (f.team === u.team && !f.gate && fp.hit.has(f.x + ',' + f.y)) { const d = est(a, f) * shareAt(fp, A, f, aim); if (f.totem) v -= Math.min(d, f.hp) / lvl * 0.5; else { ko = ko || d >= f.hp; v -= 1.5 * (d / lvl + rider(A, f)); } } if (ko) continue; }   // its own count against it
             if (A.k === 'dmg') for (const f of totems) if (f.team !== u.team && fp.hit.has(f.x + ',' + f.y)) { const d = est(a, f) * shareAt(fp, A, f, aim); v += Math.min(d, f.hp) / lvl * 0.5 + (d >= f.hp ? 5 : 0); }
             if (A.wild && v > 0) v += foes.filter(f => fp.tiles.has(f.x + ',' + f.y)).length * 1.5;
             if (A.well && v > 0) { const mine = wells.find(w => w.owner === u), n = fp.hit.size; v += n * 2.5 + (n > 1 ? 3 : 0); if (mine && foes.some(f => dist(f, mine) <= mine.radius)) v *= 0.5; }   // the well lingers and sets up other spells
