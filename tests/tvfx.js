@@ -366,6 +366,21 @@ const { chromium } = require('playwright');
   });
   ok('every ground effect (' + gr.keys.length + ' kinds) has its own looping art', gr.all && gr.distinct && gr.on);
   ok('the board lists holy ground, a wild, a storm, a well and a lit hazard as ground effects (' + gr.kindsLive.join(', ') + ')', ['holy', 'vine', 'storm', 'well', 'hz_fire'].every(k => gr.kindsLive.includes(k)));
+  // Twin's repeat cast plays after the first, and a Void Lance goes through a rift and out of its twin
+  const tl = await p.evaluate(() => {
+    start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0; rifts.length = 0; corpses.length = 0;
+    const u = mk('shadowmage', 'P', 1, 3), t = mk('squire', 'E', 2, 3); units.push(u, t); units.forEach(x => x.hp = x.max = 999); active = u; busy = true;
+    const A = LO.resolve(u, AB.void_lance), none = lancePath(u, A, { x: 2, y: 3 });
+    rifts.push({ x: 3, y: 3, team: 'P', owner: u, turns: 3 }, { x: 6, y: 3, team: 'P', owner: u, turns: 3 }); render();
+    const legs = lancePath(u, A, { x: 2, y: 3 });
+    FX.clear(); const flat = FX.cast(u, 'void_lance', A, null, { x: 2, y: 3 }); const live = FXS.count();
+    rifts.length = 0; FX.clear(); const w = mk('wizard', 'P', 1, 5), f = mk('squire', 'E', 4, 5); units.push(w, f);
+    const one = FX.cast(w, 'fire', AB.fire, f, { x: f.x, y: f.y }); FX.clear(); w.metaNow = { echo: 1 }; const two = FX.cast(w, 'fire', AB.fire, f, { x: f.x, y: f.y }); w.metaNow = null;
+    return { none: none.length, legs: legs.map(l => l.n), flat, live, gap: two - one };
+  });
+  ok('a lance with no rift flies one leg; with a rift pair it flies two (' + tl.none + ' leg, then ' + tl.legs.join(' + ') + ' steps)', tl.none === 1 && tl.legs.length === 2 && tl.legs[0] === 2 && tl.legs[1] >= 1);
+  ok('the lance through rifts plays its flights and flares (' + tl.live + ' effects, hit at ' + Math.round(tl.flat) + ' ms)', tl.live >= 5 && tl.flat > 0);
+  ok("Twin's repeat cast starts about half a second after the first (" + Math.round(tl.gap) + ' ms later)', tl.gap >= 300);
   // Metamagic rides on the next spell: each one adds its own effect, and Twin's chain draws an arc
   const mm = await p.evaluate(() => {
     start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0;

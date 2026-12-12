@@ -32,6 +32,8 @@
       return k && IDX[k] ? k : null;
     },
     info(key) { return IDX[key] || null; },
+    mark() { return live.length; }, // effects started after this call can be moved later in time as a group (Twin's repeat cast)
+    shiftSince(m, ms) { for (let i = m; i < live.length; i++) live[i].t0 += ms; },
     ready(key) { const i = img(key); return !!(i && i.ok); },
     preload(keys) { for (const k of keys) if (k) img(k); },
     preloadAll() { FXS.preload(Object.keys(IDX)); },
