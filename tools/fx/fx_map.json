@@ -177,6 +177,12 @@
   "song":      { "circle": "arcane/magic-circle:solar", "cast": "holy/holy-cast", "hit": "impacts/shockwave-ring:solar", "area": "impacts/shockwave-ring:solar", "ring": "impacts/shockwave-ring:solar", "buff": "status/haste", "debuff": "status/sleep" },
   "bleed":     { "hit": "impacts/blood-splat", "debuff": "status/bleeding" },
   "physical":  { "hit": "impacts/hit-spark", "area": "impacts/ground-slam" },
+  "ground": {
+    "holy": "derived/ground_holy", "thorn": "derived/thorn_patch", "burn": "fire/ground-flames", "vine": "nature/vine-snare", "briar": "nature/sprout-burst",
+    "storm": "lightning/storm-field", "rod": "status/electrified", "well": "arcane/gravity-well", "wall": "holy/barrier-block", "banner": "derived/ground_banner",
+    "oil": "derived/ground_oil", "trap": "arcane/rune-trap", "song": "derived/ground_song",
+    "hz_spikes": "derived/hz_spikes", "hz_quicksand": "derived/hz_quicksand", "hz_fire": "derived/hz_fire", "hz_jet": "derived/hz_jet", "hz_vent": "smoke/steam-vent"
+  },
   "_doc_c": "Phase C. weapon: melee slash by weapon family (u.wpn.family); 'melee' is the fallback, 'spin' the self-centred sweep, 'spark' the hit under every slash, 'crit' a critical hit. shot: projectiles (a *Flight key loops while it flies, the matching *Impact plays where it lands). status: a looping effect over a unit while it has that status (one shown at a time, cycling).",
   "weapon": {
     "melee": "melee/quickdraw-slash", "sword": "melee/sword-combo", "katana": "melee/quickdraw-slash", "greatsword": "melee/greatsword-sweep",
@@ -290,6 +296,14 @@
     "bolt_flight": {"from": "projectiles/arrow-flight", "tint": [190, 195, 210], "scale": 0.8, "loop": true},
     "javelin_flight": {"from": "projectiles/holy-lance-flight", "tint": [215, 185, 130], "scale": 0.9, "loop": true},
     "javelin_impact": {"from": "projectiles/holy-lance-impact", "tint": [215, 185, 130]},
+    "ground_holy": {"from": "ambient/magic-motes", "tint": [255, 226, 130], "scale": 1.0, "loop": true},
+    "ground_song": {"from": "ambient/magic-motes", "tint": [255, 150, 200], "scale": 1.0, "loop": true},
+    "ground_banner": {"from": "status/power-up-aura", "scale": 0.9, "loop": true},
+    "ground_oil": {"from": "nature/mud-splash", "tint": [35, 28, 50], "scale": 1.0, "loop": true},
+    "hz_fire": {"from": "fire/ground-flames", "scale": 1.25, "loop": true},
+    "hz_quicksand": {"from": "nature/quicksand", "scale": 0.4, "loop": true},
+    "hz_spikes": {"from": "nature/earth-spike", "scale": 0.5, "loop": true},
+    "hz_jet": {"from": "fire/fire-pillar", "scale": 0.7, "loop": true},
     "heal_plus": {"from": "ui/heal-plus", "scale": 1.8},
     "nova_gold": {"from": "holy/holy-nova", "tint": [255, 215, 120], "scale": 1.15},
     "hallow_halo": {"from": "holy/halo-crown", "tint": [255, 225, 140], "scale": 1.4},

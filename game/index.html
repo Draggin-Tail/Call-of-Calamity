@@ -1844,6 +1844,23 @@ function hzRound(){ // a new round starts: tiles that light now catch whoever st
   for(const [k,kind] of nxt)if(!now.has(k)&&HZK[kind].lit)soon.add(kind);
   for(const kind of soon)say(`${HZK[kind].n} next round`);
 }
+// Everything lying on the ground that stays (for FX.groundOn): holy ground, wilds, storms, rods, song zones, wells, walls, banners, oil, my own lingering traps, lit arena hazards
+function groundList(){
+  if(!units||PL||SCENE)return [];
+  const L=[],mine=t=>t===VIEWER;
+  for(const q of holyGround)L.push({kind:'holy',x:q.x,y:q.y,mine:mine(q.team)});
+  for(const q of wilds)L.push({kind:q.kind,x:q.x,y:q.y,mine:mine(q.team)});
+  for(const q of storms)L.push({kind:'storm',x:q.x,y:q.y,mine:mine(q.team),radius:q.radius});
+  for(const q of rods)L.push({kind:'rod',x:q.x,y:q.y,mine:mine(q.team)});
+  for(const q of wells)L.push({kind:'well',x:q.x,y:q.y,mine:mine(q.team),radius:q.radius});
+  for(const q of walls)L.push({kind:'wall',x:q.x,y:q.y,mine:mine(q.team)});
+  for(const q of banners)L.push({kind:'banner',x:q.x,y:q.y,mine:mine(q.team)});
+  for(const q of oils)L.push({kind:'oil',x:q.x,y:q.y,mine:mine(q.team)});
+  for(const q of traps)if(mine(q.team))L.push({kind:'trap',x:q.x,y:q.y,mine:true});
+  try{for(const [k,z] of songZones())L.push({kind:'song',x:+k.split(',')[0],y:+k.split(',')[1],mine:z===VIEWER})}catch(e){}
+  if(HZ)for(const [k,kind] of hzLit(ROUND()))L.push({kind:'hz_'+kind,x:+k.split(',')[0],y:+k.split(',')[1],mine:false});
+  return L;
+}
 function hzTurn(u){const r=ROUND(),k=u.x+','+u.y,kind=hzLit(r).get(k);if(kind&&HZK[kind].turn&&hzLit(r-1).get(k)===kind)hzHit(u,kind,'turn')} // standing in fire: it burns again at your turn start
 function hzBanner(){if(!HZ||over)return'';const now=hzLit(ROUND()),s=new Set();for(const [k,kind] of hzLit(ROUND()+1))if(!now.has(k)&&HZK[kind].lit)s.add(HZK[kind].n);return s.size?'⚠ '+[...s].join(', ')+' next round':''}
 const hzAvoid=()=>HZ?new Set(hzLit(ROUND()).keys()):null; // tiles the AI paths around right now
@@ -2405,6 +2422,7 @@ function drawBoard(mm,tg,stl,A){
   COMPOSE=()=>{
     if(cv.width+'x'+cv.height!==key)return false;
     g=cg;cg.setTransform(1,0,0,1,0,0);cg.globalCompositeOperation='copy';cg.drawImage(TCV,0,0);cg.globalCompositeOperation='source-over';cg.setTransform(dpr,0,0,dpr,0,0);
+    if(window.FX&&FX.groundOn)try{FX.groundOn(g)}catch(err){} // ground effects lie under the units
     const lying=new Set(corpses.map(c=>c.who)),on=new Map();for(const u of (window.SPR?units.filter(u=>u.hp>0?seenU(u):(SPR.dying(u)||lying.has(u)&&seenU(u)&&SPR.ready(u))):alive().filter(u=>seenU(u))).concat(totems)){const q=u.x+','+u.y;if(!on.has(q))on.set(q,[]);on.get(q).push(u)}
     for(const e of TL)e.hit.polys.length=e.base;
     for(let i=0;i<TL.length;i++){
@@ -2475,6 +2493,7 @@ if(window.FX){
       if(px>pL+m&&px<bw.clientWidth-pR-m&&py>pT+m&&py<bw.clientHeight-pB-m)return;
       bw.scrollTo({left:Math.max(0,cv.offsetLeft+t.cx-pL-(bw.clientWidth-pL-pR)/2),top:Math.max(0,cv.offsetTop+t.cy-pT-(bw.clientHeight-pT-pB)/2),behavior:'smooth'})},
     units:()=>units&&!PL&&!SCENE?alive():[],mine:u=>tm(u)===VIEWER,hidden:u=>hidE(u),stepMs:CR.ai.moveStepMs,dist:(a,b)=>dist(a,b),unitAt:(x,y)=>!!alive().find(v=>v.x===x&&v.y===y),unitOn:(x,y)=>alive().find(v=>v.x===x&&v.y===y)||null,
+    ground:()=>groundList(),
     rifts:()=>units&&!PL&&!SCENE?rifts.map(r=>({x:r.x,y:r.y,mine:r.team===VIEWER,linked:!!LO.riftTwin(rifts,r),fading:r.turns<=1})):[]});
   const fb=$('fxb');if(fb)fb.textContent=FX.label();const fbn=$('fxbn');if(fbn&&FX.bannerLabel)fbn.textContent=FX.bannerLabel();
   if(window.SPR)SPR.hook(FX);

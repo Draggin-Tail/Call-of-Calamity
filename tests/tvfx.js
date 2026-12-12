@@ -351,6 +351,21 @@ const { chromium } = require('playwright');
   ok('every melee weapon family has its own strike art (' + wp.keys.length + ' families)', wp.keys.every(Boolean) && wp.melee);
   ok('bow, crossbow, hand crossbow, javelin and war-staff each fly a different shot', wp.flights.every(Boolean) && wp.shots);
   ok('wands and staffs fly their own bolt in all eight elements', wp.wandOk);
+  // Ground effects that stay on the board have looping art of their own, drawn under the units
+  const gr = await p.evaluate(() => {
+    const kinds = ['holy', 'thorn', 'burn', 'vine', 'briar', 'storm', 'rod', 'well', 'wall', 'banner', 'oil', 'trap', 'song', 'hz_spikes', 'hz_quicksand', 'hz_fire', 'hz_jet', 'hz_vent'];
+    const keys = kinds.map(k => FXS.pick('ground', k));
+    start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0;
+    const u = mk('warrior', 'P', 1, 3), t = mk('squire', 'E', 5, 3); units.push(u, t); active = u; busy = true;
+    holyGround.length = wilds.length = storms.length = wells.length = rods.length = 0; HZ = null;
+    holyGround.push({ x: 2, y: 4, team: 'P', turns: 3 }); wilds.push({ x: 3, y: 4, team: 'P', kind: 'vine', turns: 3 }); storms.push({ x: 4, y: 4, team: 'P', radius: 1, turns: 3, owner: u }); wells.push({ x: 5, y: 4, team: 'P', radius: 1, turns: 3, owner: u });
+    HZ = [{ kind: 'fire', tiles: [[1, 5]] }]; render();
+    const list = groundList(), kindsLive = list.map(q => q.kind);
+    const on = FX.groundArt(); HZ = null; holyGround.length = wilds.length = storms.length = wells.length = 0;
+    return { keys, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean), on, kindsLive };
+  });
+  ok('every ground effect (' + gr.keys.length + ' kinds) has its own looping art', gr.all && gr.distinct && gr.on);
+  ok('the board lists holy ground, a wild, a storm, a well and a lit hazard as ground effects (' + gr.kindsLive.join(', ') + ')', ['holy', 'vine', 'storm', 'well', 'hz_fire'].every(k => gr.kindsLive.includes(k)));
   // Metamagic rides on the next spell: each one adds its own effect, and Twin's chain draws an arc
   const mm = await p.evaluate(() => {
     start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0;
