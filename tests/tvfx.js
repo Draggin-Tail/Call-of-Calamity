@@ -323,6 +323,15 @@ const { chromium } = require('playwright');
     return { n: keys.length, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean) };
   });
   ok('each Acolyte, Apprentice and Sentinel spell has its own art (' + b7.n + ' spells)', b7.all && b7.distinct);
+  // Songweaver, Paladin and Warden: every spell has art of its own
+  const b8 = await p.evaluate(() => {
+    const want = { anthem_valor: ['song', 'buff'], lifesong: ['song', 'heal'], warding_hymn: ['song', 'buff'], tempo_reel: ['song', 'buff'], thunderous_chorus: ['song', 'area'], discordant_dirge: ['song', 'area'], siren_song: ['song', 'debuff'],
+      condemn: ['holy', 'hit'], consecrate: ['holy', 'ring'], smite_evil: ['holy', 'hit'], judgement_day: ['holy', 'ring'], aura_courage: ['holy', 'buff'], martyrs_return: ['holy', 'summon'],
+      rootbind: ['nature', 'hit'], briar_bloom: ['nature', 'summon'], lashing_vines: ['nature', 'summon'], vine_lash: ['nature', 'hit'], strangling_briars: ['nature', 'self'] };
+    const keys = Object.entries(want).map(([id, [el, role]]) => FXS.pick(el, role, id));
+    return { n: keys.length, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean) };
+  });
+  ok('each Songweaver, Paladin and Warden spell has its own art (' + b8.n + ' spells)', b8.all && b8.distinct);
   // Metamagic rides on the next spell: each one adds its own effect, and Twin's chain draws an arc
   const mm = await p.evaluate(() => {
     start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0;
