@@ -238,7 +238,7 @@
       if (!o.aim || !e.dir) return [px, py, fxScale(R)];
       const [ax, ay] = body(o.aim.x, o.aim.y), dx = ax - px, dy = ay - py; // beams point at the target (mirrored when it is to the left)
       return [px, py, fxScale(R), dx < 0 ? Math.atan2(dy, -dx) : Math.atan2(dy, dx)];
-    }, { flip: !!((o.flip || (o.aim && pt(o.aim.x, o.aim.y, 0)[0] < pt(x, y, 0)[0])) && e.dir), speed: 1 / s, delay, loop: false }); // a looping sheet (auras, bubbles) plays one pass here, or it never ends
+    }, { flip: !!((o.flip || (o.aim && pt(o.aim.x, o.aim.y, 0)[0] < pt(x, y, 0)[0])) && e.dir), speed: 1 / s, delay, loop: false, skip: o.land ? e.impact : 0 }); // land: our own shot just flew in, so the sheet's lead-in (its own incoming arrow or fireball) stays hidden // a looping sheet (auras, bubbles) plays one pass here, or it never ends
     kick(); return delay + hitIn;
   }
   function spellFx(u, id, A, aim, st) {
@@ -292,7 +292,7 @@
         shot(P('pullFly'), () => body(aim.x, aim.y), () => body(u.x, u.y), { dur: T(200 + ctx.dist(u, aim) * 60) });
       } else if (P('fly')) { // a bolt of the spell's own flies from the caster, then the hit lands where it arrives
         const dur = T(150 + ctx.dist(u, aim) * 55); shot(P('fly'), () => body(u.x, u.y), () => body(aim.x, aim.y), { dur });
-        fl = sheetAt(P('hit'), aim.x, aim.y, { at: dur, flip: leftward });
+        fl = sheetAt(P('hit'), aim.x, aim.y, { at: dur, flip: leftward, land: 1 });
       } else fl = sheetAt(P('hit'), aim.x, aim.y, { flip: leftward });
       if (A.drain && P('drainFly')) shot(P('drainFly'), () => body(aim.x, aim.y), () => body(u.x, u.y), { delay: fl, dur: T(180 + ctx.dist(u, aim) * 60) }); // the life is pulled back to the caster
       else if (A.drain) sheetAt(P('drain'), u.x, u.y, { at: fl + T(200) });
@@ -362,16 +362,16 @@
     else if (el === 'poison') ik = S('acidImpact');
     else if (el === 'fire') ik = S('fireImpact');
     if (u.wpn && u.wpn.ranged && (el === 'physical' || el === 'arcane')) { const wf = u.wpn.family; fk = S(wf + 'Flight') || fk; ik = S(wf + 'Impact') || ik; } // a crossbow bolt, a hand-crossbow dart, a javelin, a war-staff orb
-    if (thrown) { fl = flight({ ...st, proj: 'lob' }, u.x, u.y, aim.x, aim.y, 0); return sheetAt(S(thrown), aim.x, aim.y, { at: fl }); }
+    if (thrown) { fl = flight({ ...st, proj: 'lob' }, u.x, u.y, aim.x, aim.y, 0); return sheetAt(S(thrown), aim.x, aim.y, { at: fl, land: 1 }); }
     if (!(u.wpn && u.wpn.ranged) && el === 'physical' && A.k === 'dmg') { // no bow (a monk's Chi Wave, a beast's lunge): a force burst
-      fl = flight({ ...st, proj: 'orb' }, u.x, u.y, aim.x, aim.y, 0); fl = sheetAt(S('force'), aim.x, aim.y, { at: fl, flip: leftward });
+      fl = flight({ ...st, proj: 'orb' }, u.x, u.y, aim.x, aim.y, 0); fl = sheetAt(S('force'), aim.x, aim.y, { at: fl, flip: leftward, land: 1 });
       if (A.area) order.forEach(([x, y]) => { if (x !== aim.x || y !== aim.y) sheetAt(W('spark'), x, y, { at: fl + near([x, y]) * T(40) }); });
       return fl;
     }
     const boom = A.area === 'splash' && (A.tags || []).includes('stagger'); // explosive shots and bombardments
     if (A.k === 'debuff') { // nets, smoke, marks: one shot, then dust where it lands
       shot(fk, bodyAt(u.x, u.y), bodyAt(aim.x, aim.y), { dur, arc: R0() * .5 });
-      return sheetAt(A.area ? S('sandImpact') : ik, aim.x, aim.y, { at: dur, flip: leftward });
+      return sheetAt(A.area ? S('sandImpact') : ik, aim.x, aim.y, { at: dur, flip: leftward, land: 1 });
     }
     if (A.area && A.area !== 'line' && A.area !== 'chain' && !boom) { // a volley: arrows rain on every struck tile
       const rain = (order.length ? order : tiles).slice(0, 8);
@@ -379,13 +379,13 @@
       rain.forEach(([x, y], i) => {
         const delay = T(260 + i * 70), fall = T(200);
         shot(fk, () => { const [bx, by, R] = body(x, y); return [bx - R * .9, by - R * 5.5, R]; }, bodyAt(x, y), { delay, dur: fall });
-        const f = sheetAt(ik, x, y, { at: delay + fall }); if (!i) fl = f;
+        const f = sheetAt(ik, x, y, { at: delay + fall, land: 1 }); if (!i) fl = f;
       });
       return fl;
     }
     shot(fk, bodyAt(u.x, u.y), bodyAt(aim.x, aim.y), { dur, arc: R0() * .35 });
     if (boom) { fl = sheetAt(S('boom'), aim.x, aim.y, { at: dur }); order.forEach(([x, y]) => { if (x !== aim.x || y !== aim.y) sheetAt(W('spark'), x, y, { at: fl }); }); shake = { t0: now() + fl, dur: T(200), amp: 3 }; kick(); return fl; }
-    fl = sheetAt(ik, aim.x, aim.y, { at: dur, flip: leftward });
+    fl = sheetAt(ik, aim.x, aim.y, { at: dur, flip: leftward, land: 1 });
     if (A.area) order.forEach(([x, y]) => { if (x !== aim.x || y !== aim.y) sheetAt(W('spark'), x, y, { at: fl + near([x, y]) * T(40) }); }); // pierce and lines
     return fl;
   }
