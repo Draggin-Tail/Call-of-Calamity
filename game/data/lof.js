@@ -1,13 +1,13 @@
 /* Line of fire (design/line_of_fire.md): which shots terrain can stop, shared by the game (index.html) and the simulator (data/simEngine.js).
    A shot runs from 1 level above the shooter's feet to 1 level above the target's, across the hexes between them. Ground, a tall prop,
-   a building or an inner wall that rises above it stops it. A shot that may arc (bows 2 levels, javelins and thrown things 1) takes the
-   lowest arc that clears. Where the line runs along the edge between two hexes, it passes if either side is clear.
+   a building or an inner wall that rises above it stops it. A shot that may arc (bows 4 levels, javelins and thrown things 1) takes the
+   lowest arc that clears. A unit in the way takes the shot, friend or foe, unless the arc passes over it. Where the line runs along the edge between two hexes, it passes if either side is clear.
    Which skills are shots, and how high each may arc, is GAME_LOADOUT.shot(u, A); this file only knows the ground.
 
    GAME_LOF.make({ ht(x, y), map(), extra?(x, y) }): map() is the battle map in play (its voids, rocks, props, buildings, landmarks and
    edgeWalls are read from it, once per map), extra is anything standing on a tile right now (a shut siege gate). */
 window.GAME_LOF = (function () {
-  const EYE = 1, EPS = 1e-6, EMPTY = {};
+  const EYE = 1, BODY = 1.5, EPS = 1e-6, EMPTY = {}; // a shot leaves and lands 1 level up; a unit stands 1.5 tall
   // levels a prop adds to the ground under it, and what to call it
   const PROP = { t: [2, 'a tree'], d: [2, 'a dead tree'], p: [2, 'a pillar'], i: [2, 'an ice spire'], k: [2, 'a crystal'], n: [1, 'a banner pole'], o: [2, 'an obelisk'],
     T: [3, 'an ancient tree'], R: [2, 'a great root'], M: [2, 'giant mushrooms'], S: [2, 'a standing stone'], z: [2, 'a column'], G: [2, 'a glass spire'], I: [3, 'a great beacon'],
@@ -42,30 +42,40 @@ window.GAME_LOF = (function () {
       I = { voids, solid, walls, wallH: bf.edgeH || 4, props };
       cache.set(bf, I); return I;
     }
-    // The arc a shot from (ax,ay) to (bx,by) needs: { peak (0 = flat clears), x, y, name (what stands highest in the way) }.
-    function need(ax, ay, bx, by, noExtra) {
-      const I = info(ctx.map() || EMPTY), A = cube(ax, ay), B = cube(bx, by), dq = B[0] - A[0], dr = B[1] - A[1], d = (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
-      if (d < 2) return { peak: 0 };
-      const z0 = ctx.ht(ax, ay) + EYE, z1 = ctx.ht(bx, by) + EYE;
+    // A shot from (ax,ay) to (bx,by) that may arc `max` levels: { peak (the arc it takes; 0 = flat), stop: null or {x, y, name, unit?} }.
+    // It takes the lowest arc that clears the ground and, where the limit allows, the heads in the way. `body(x,y)` is who stands there
+    // (left out: nobody gets in the way). The first unit it cannot pass over takes it; else the ground that is too high stops it.
+    // When the ground stops it, peak is the arc it would have needed.
+    function need(ax, ay, bx, by, o) {
+      o = o || {};
+      const max = o.max || 0, I = info(ctx.map() || EMPTY), A = cube(ax, ay), B = cube(bx, by), dq = B[0] - A[0], dr = B[1] - A[1], d = (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
+      if (d < 2) return { peak: 0, stop: null };
+      const z0 = ctx.ht(ax, ay) + EYE, z1 = ctx.ht(bx, by) + EYE, arc = (top, t) => (top - (z0 + (z1 - z0) * t)) / (4 * t * (1 - t)); // the arc needed to pass over `top` at t
       let best = null;
       for (const e of [1e-6, -1e-6]) { // the two ways round a line that runs along hex edges
-        let worst = { peak: 0 }, px = ax, py = ay;
+        const ground = [], bodies = []; let px = ax, py = ay;
         for (let i = 1; i <= d; i++) {
           const f = i / d, [x, y] = i === d ? [bx, by] : hexRound(A[0] + dq * f + e, A[1] + dr * f + 2 * e), k = key(x, y);
-          const take = (top, t, name) => { const line = z0 + (z1 - z0) * t, over = top - line; if (over <= EPS) return; const peak = over / (4 * t * (1 - t)); if (peak > worst.peak) worst = { peak, x, y, name }; };
-          if (I.walls.size && I.walls.has(px + ',' + py + '>' + k)) take(Math.max(ctx.ht(px, py), ctx.ht(x, y)) + I.wallH, (i - .5) / d, 'a wall');
+          const take = (top, at, name) => { const n = arc(top, at / d); if (n > EPS) ground.push({ n, at, x, y, name }); };
+          if (I.walls.size && I.walls.has(px + ',' + py + '>' + k)) take(Math.max(ctx.ht(px, py), ctx.ht(x, y)) + I.wallH, i - .5, 'a wall');
           if (i < d && !I.voids.has(k)) {
-            const g = ctx.ht(x, y), s = I.solid.get(k), x2 = noExtra || !ctx.extra ? 0 : ctx.extra(x, y);
+            const g = ctx.ht(x, y), s = I.solid.get(k), x2 = o.noExtra || !ctx.extra ? 0 : ctx.extra(x, y);
             const up = Math.max(s ? s[0] : 0, x2 ? x2.h : 0);
-            take(g + up, f, x2 && x2.h >= (s ? s[0] : 0) ? x2.name : s ? (I.props[k] === 'h' ? 'a wall' : s[1]) : I.props[k] === 'h' ? 'a wall' : 'high ground');
+            take(g + up, i, x2 && x2.h >= (s ? s[0] : 0) ? x2.name : s ? (I.props[k] === 'h' ? 'a wall' : s[1]) : I.props[k] === 'h' ? 'a wall' : 'high ground');
+            const v = o.body && o.body(x, y);
+            if (v) { const n = arc(g + BODY, f); if (n > EPS) bodies.push({ n, at: i, x, y, unit: v, name: v.n }); }
           }
           px = x; py = y;
         }
-        if (!best || worst.peak < best.peak) best = worst;
+        const wall = ground.find(q => q.n > max + EPS);
+        const peak = wall ? max : Math.max(0, ...ground.map(q => q.n), ...bodies.map(q => q.n).filter(n => n <= max + EPS));
+        const hit = bodies.find(q => q.n > peak + EPS && (!wall || q.at < wall.at)), stop = hit || wall || null;
+        const res = { peak: hit ? peak : wall ? Math.max(...ground.map(q => q.n)) : peak, stop: stop && { x: stop.x, y: stop.y, name: stop.name, unit: stop.unit || null }, rank: hit ? 1 : wall ? 2 : 0 };
+        if (!best || res.rank < best.rank || (res.rank === best.rank && res.peak < best.peak)) best = res;
       }
       return best;
     }
     return { need };
   }
-  return { make, EYE };
+  return { make, EYE, BODY };
 })();

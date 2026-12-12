@@ -215,7 +215,8 @@ window.GAME_DATA = window.GAME_DATA || {};
   // line of fire (design/line_of_fire.md), as in the game
   let LOFM = null;
   const LOF = window.GAME_LOF.make({ ht: (x, y) => ht(x, y), map: () => LOFM });
-  function lofBlock(u, A, from, x, y) { const peak = LD().shot(u, A); if (peak === null) return null; const n = LOF.need(from.x, from.y, x, y); return n.peak > peak + 1e-6 ? n : null; }
+  const lofBody = u => (x, y) => standing().find(v => v.x === x && v.y === y && v !== u && !v.gate && !(v.team !== u.team && hidden(v, u))) || null;
+  function lofBlock(u, A, from, x, y) { const max = LD().shot(u, A); return max === null ? null : LOF.need(from.x, from.y, x, y, { max, body: A.area === 'line' ? null : lofBody(u) }).stop; }
   const canHit = (u, A, from, t) => inRange(from, A, t.x, t.y) && !lofBlock(u, A, from, t.x, t.y);
   function targets(u, a) {
     const A = LD().resolve(u, AB[a]);
@@ -253,7 +254,9 @@ window.GAME_DATA = window.GAME_DATA || {};
   function aoeFootprint(u, A, ctr) {
     const fp = rawFootprint(u, A, ctr), R = LD().siegeA(u, metaA(u, A)); if (LD().shot(u, R) === null || !R.area || R.area === 'chain') return fp;
     if (R.area === 'line') { for (const k of [...fp.tiles]) { const [x, y] = k.split(',').map(Number); if (inb(x, y) && lofBlock(u, R, u, x, y)) { fp.tiles.delete(k); fp.hit.delete(k); } } }
-    else if (lofBlock(u, R, u, ctr.x, ctr.y)) return { tiles: new Set(), hit: new Set(), ally: fp.ally };
+    else { const w = lofBlock(u, R, u, ctr.x, ctr.y); if (w) {
+      if (!w.unit) return { tiles: new Set(), hit: new Set(), ally: fp.ally, blocked: w };
+      const at2 = rawFootprint(u, A, { x: w.x, y: w.y }); at2.hit.add(w.x + ',' + w.y); at2.blocked = w; return at2; } }
     return fp;
   }
   function rawFootprint(u, A, ctr) {
@@ -580,6 +583,8 @@ window.GAME_DATA = window.GAME_DATA || {};
   function biteHeal(o) { const g = Math.min(o.max - o.hp, Math.round(LD().biteHeal(o) * LD().healMult(o))); if (g > 0) o.hp += g; }
   function resolveAct(u, a, t, tile, over0) {
     let A = LD().siegeA(u, LD().resolve(u, over0 || AB[a])); CUR = { u, a, tile: tile || (t ? { x: t.x, y: t.y } : { x: u.x, y: u.y }) };
+    let stop = t && !groundTargeted(A) && !A.shots ? lofBlock(u, A, u, t.x, t.y) : null;   // the shot flies as far as what stops it
+    if (stop && stop.unit) { t = stop.unit; CUR.tile = { x: t.x, y: t.y }; stop = null; }   // and whoever is in the way takes it
     const fat = FAT ? FAT() : { dmg: 0, heal: 1 };
     if (A.encore) LD().songStart(u, a, A, t, tile);   // a song will sound again next turn
     if (A.k === 'rod') { if (tile) LD().rodLay(rods, u, tile.x, tile.y, A.rod); return; }
@@ -671,13 +676,12 @@ window.GAME_DATA = window.GAME_DATA || {};
     const full = !!(A.spendVerse && A.spendVerse.atMax && (u.verse || 0) >= ((CR.verse && CR.verse.max) || 6));
     EXO = 0; if (A.exorcism) for (const m of alive().filter(f => f.team === u.team && dist(f, u) <= A.exorcism.radius)) { EXO += NEG.filter(k => m.st[k]).length; cleanse(m, 99); }
     const vanUsed = LD().vanguardMult(u, A, u === active) > 1;
-    const stop = t && !ground ? lofBlock(u, A, u, t.x, t.y) : null;
-    if (stop && !A.shots && hits.length) hits.length = 1;
+    if (stop && hits.length) hits.length = 1;
     for (let [h, share] of hits) {
       if (A.shots && h.hp <= 0) { h = alive().filter(f => f.team !== u.team && !hidden(f) && canHit(u, A, u, f)).sort((x, y) => x.hp - y.hp)[0]; if (!h) continue; }   // a shot with no one left to take it picks the weakest foe in reach
       if (u.hp <= 0) break;
       if (A.flurry && h.hp <= 0) continue;
-      if (!ground && (h === t || A.shots) && lofBlock(u, A, u, h.x, h.y)) continue;
+      if (!ground && (h === t || A.shots)) { const w = lofBlock(u, A, u, h.x, h.y); if (w && w.unit) h = w.unit; else if (w) continue; }
       const hadNeg = NEG.some(k => h.st[k]), hadVs = A.fxVsStatus ? Object.keys(A.fxVsStatus).filter(k => h.st[k] > 0) : [];
       const wasJudged = h.st.judged > 0, lacked = A.fxUnless ? Object.keys(A.fxUnless).filter(k => !(h.st[k] > 0)) : [], bleeds = LD().dotCount(h, 'bleed');
       const p00 = (A.debtDmg ? A.debtDmg * (u.debtNow || 0) : LD().base(u, A)) * share;
@@ -693,7 +697,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (triAll && p > 0 && !dodge && h.hp > 0 && !h.totem) applyFx(h, A.allStacks.fx);
       if (spray) { const SA = LD().sprayAbility(A), pw = LD().base(u, SA); for (const [f, sh] of spray) { if (u.hp <= 0 || f.hp <= 0) continue; const evaded = f.st.evasion > 0; tot += strike(u, f, Math.max(1, Math.round(pw * sh)), SA, a); if (evaded || f.hp <= 0 || f.totem) continue; const had = LD().stacks(f, 'frostbite'); applyFx(f, A.spray.fx); if (A.spray.freezeAt && had < A.spray.freezeAt && LD().stacks(f, 'frostbite') >= A.spray.freezeAt) applyFx(f, { freeze: 1 }); } }
       pDone.push([h, p]); if (p > 0 && !dodge) landed.add(h);
-      if (A.contract && h.hp > 0 && !h.totem) LD().signContract(u, h, alive());
+      if (A.contract && h.team !== u.team && h.hp > 0 && !h.totem) LD().signContract(u, h, alive());
       if (A.stunIfFlank && FLK && p > 0 && !dodge && h.hp > 0 && !h.totem) applyFx(h, { stun: 1 });
       { const bf = LD().breakerFx(u, A); if (bf && p > 0 && !dodge && h.hp > 0 && !h.totem) applyFx(h, bf); }   // Breaker Stance
       if (rider && p > 0 && !dodge && h.hp > 0 && !h.totem) { elemStrike(u, h, rider.power, rider.element, rider.kind); if (h.hp > 0) applyFx(h, rider.fx, { discharge: CR.statuses.static.discharge.k * rider.ma }); }   // Enchanter
@@ -716,8 +720,8 @@ window.GAME_DATA = window.GAME_DATA || {};
           if (dist(pt, h) === 1) { const bit = strike(pt, h, A.petStrike.p, {}, 'spirit_bite'); tot += bit; if (bit > 0) biteHeal(u); }
         }
       }
-      if (A.swapMeter) { TA.gainMeter(u, Math.max(0, h.meter)); h.meter = -spent * CR.turn.meterPenaltyPerPointSpent; }
-      if (A.markQuarry && h.hp > 0) { if (u.quarry && u.quarry !== h) u.quarry.st.quarry = 0; u.quarry = h; h.st.quarry = A.markQuarry; }   // Tracker: one Quarry at a time
+      if (A.swapMeter && h.team !== u.team) { TA.gainMeter(u, Math.max(0, h.meter)); h.meter = -spent * CR.turn.meterPenaltyPerPointSpent; }
+      if (A.markQuarry && h.team !== u.team && h.hp > 0) { if (u.quarry && u.quarry !== h) u.quarry.st.quarry = 0; u.quarry = h; h.st.quarry = A.markQuarry; }   // Tracker: one Quarry at a time
       if (h.hp > 0 && lacked.length && !dodge) for (const k of lacked) applyFx(h, A.fxUnless[k]);   // Holy Strike judges the unjudged
       if (h.hp > 0 && A.exorcism && A.exorcism.wither && EXO && !dodge) applyFx(h, { wither: EXO });
       if (h.hp > 0) { if (A.fx) applyFx(h, A.fx); if (A.extraStacks && !dodge) for (const k in A.extraStacks) for (let i = 0; i < A.extraStacks[k]; i++) applyFx(h, { [k]: A.fx[k] }); if (A.healPerFeared && h.st.fear > 0 && !dodge) feast++; if (A.randomEach) applyFx(h, A.randomEach[Math.floor(Math.random() * A.randomEach.length)]); if (full) applyFx(h, A.spendVerse.atMax); const sg = (A.stagger || 0) + (pinc ? A.pincer.stagger : 0); if (sg) { h.meter -= sg; h.charge = 0; cancelCast(h); } }
@@ -773,7 +777,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (A.banner && u.hp > 0) { LD().fieldDrop(banners, u); banners.push({ x: u.x, y: u.y, team: u.baseTeam, owner: u, turns: A.banner }); }
     if (u === active && hits.length && u.st.doc_skirmish > 0 && A.k === 'dmg') u.freeStep = true;
     if (u === active && A.leap && u.hp > 0 && hits.length) u.freeStep = { leap: A.leap };   // Hit and Fade
-    for (const [h] of hits) if (h.riposte === u) { h.riposte = null; riposte(h, u); }
+    for (const [h] of hits) if (h.riposte === u) { h.riposte = null; if (h.team !== u.team || u.st.confused > 0) riposte(h, u); }
     syncField();
     checkEnd();
   }
@@ -1140,7 +1144,7 @@ window.GAME_DATA = window.GAME_DATA || {};
           if (A.corpse) aims = corpseAims(u, A).map(c => ({ x: c.x, y: c.y }));
           if (A.well) { const seen = new Set(aims.map(p => p.x + ',' + p.y)); for (const p of aims.slice()) for (const [x, y] of nbrs(p.x, p.y)) if (inb(x, y) && !rockAt(x, y) && !seen.has(x + ',' + y)) { seen.add(x + ',' + y); aims.push({ x, y }); } }
           for (const aim of aims) {
-            const fp = aoeFootprint(u, A, aim); if (!fp.hit.size || (!A.self && !inRange(u, aimSpec(A), aim.x, aim.y))) continue; let v = 0;
+            const fp = aoeFootprint(u, A, aim); if (!fp.hit.size || fp.blocked || (!A.self && !inRange(u, aimSpec(A), aim.x, aim.y))) continue; let v = 0;
             for (const f of foes) if (fp.hit.has(f.x + ',' + f.y)) { const d = A.k === 'dmg' ? est(a, f) * shareAt(fp, A, f, aim) : 0; v += d / lvl + rider(A, f) + (d >= f.hp ? 12 : 0); }
             if (A.k === 'dmg') for (const f of totems) if (f.team !== u.team && fp.hit.has(f.x + ',' + f.y)) { const d = est(a, f) * shareAt(fp, A, f, aim); v += Math.min(d, f.hp) / lvl * 0.5 + (d >= f.hp ? 5 : 0); }
             if (A.wild && v > 0) v += foes.filter(f => fp.tiles.has(f.x + ',' + f.y)).length * 1.5;

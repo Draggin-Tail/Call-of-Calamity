@@ -413,7 +413,7 @@ await p.evaluate(()=>{window.ai=async()=>{};window.CR=GAME_DATA.combatRules;
   window.cast=async(u,a,t,aim)=>{turn(u);const r=act(u,a,t,aim);if(r&&r.then)await r;if(u.cast){resolveCast(u)}};
   Math.random=()=>0.5;
 });
-r=await run(async()=>{setup(['paladin'],['warrior','warrior','warrior']);const [pl,f1,f2,f3]=units;P(pl,3,3);P(f1,4,3);P(f2,6,3);P(f3,8,6);
+r=await run(async()=>{setup(['paladin'],['warrior','warrior','warrior']);const [pl,f1,f2,f3]=units;P(pl,3,3);P(f1,4,3);P(f2,0,3);P(f3,8,6);
   await cast(pl,'holy_strike',f1);const j1=f1.st.judged,ma=f1.judgeMa,flat=LO.flatTaken(f1);applyFx(f1,{vanish:2});const van=f1.st.vanish;
   await cast(pl,'condemn',f2);const c={j:f2.st.judged,k:LO.stacks(f2,'condemn')};const h3=f3.hp;await cast(pl,'judgement_day',null,{x:pl.x,y:pl.y});
   return{j1,ma,pma:pl.ma,flat,van,c,after:[LO.stacks(f2,'condemn'),f2.st.exalted,f1.st.exalted,f3.st.exalted||0,h3-f3.hp,f1.st.judged>0]}});
