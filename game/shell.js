@@ -1569,7 +1569,9 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const d = LO.derive(u.primary, u.gear, u.passives, u.race, u.level), cls = D.classes[u.primary], hp = d.hpMax;
     return h('div', { class: 'dim', text: 'HP ' + hp + ' · Physical ' + num1(d.pa) + ' · Magic ' + num1(d.ma) + ' · armor ' + Math.round(d.armor) + '% · Resist ' + Math.round(d.res) + '% · move ' + (cls.mv + d.stat.mv) + ' · jump ' + (cls.jump + d.stat.jump) + ' · mana ' + d.manaMax + (u.level > 1 ? ' · power ×' + lm.power.toFixed(2) : '') });
   }
-  const tagsOf = A => A.tags && A.tags.length ? h('div', { class: 'stv-tags', style: 'font-size:12px;color:#8fb7d9;margin-top:2px', text: LO.tagLine(A) }) : null;
+  const tagsOf = A => A.tags && A.tags.length ? h('div', { class: 'stv-tags', style: 'font-size:12px;color:#8fb7d9;margin-top:2px' },
+    LO.weaponTags(A).map(t => h('span', { style: 'display:inline-block;border:1px solid var(--gold);color:var(--gold);border-radius:6px;padding:0 6px;margin:0 4px 3px 0;font-weight:700', text: t })),
+    h('div', { text: A.tags.filter(t => t !== 'weapon').map(LO.cap).join(' · ') })) : null;
   // The skill's real numbers for this unit's gear and level (enemy armor and resistance not included).
   function calcLines(cu, A, a) {
     const t = LO.skillCalcText(cu, A, a); if (!t) return null;
@@ -1641,7 +1643,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   function skillDetail(a, u) {
     const A = D.abilities[a] || {}, cu = calcUnit(u);
-    return [h('b', { class: 'stv-serif', text: aname(a) }), h('div', { class: 'dim', text: [A.c !== undefined ? A.c + ' AP' : null, A.r !== undefined ? (A.r > 1 ? 'range ' + A.r : A.r === 0 ? 'self' : 'melee') : null, A.mana ? A.mana + ' mana' : null, A.cd ? 'cooldown ' + A.cd : null].filter(Boolean).join(' · ') }),
+    return [h('b', { class: 'stv-serif', text: aname(a) }), h('div', { class: 'dim', text: [A.c !== undefined ? A.c + ' AP' : null, A.r !== undefined ? (A.wr ? 'weapon range' : A.r > 1 ? 'range ' + A.r : A.r === 0 ? 'self' : 'melee') : null, A.mana ? A.mana + ' mana' : null, A.cd ? 'cooldown ' + A.cd : null].filter(Boolean).join(' · ') }),
       h('div', { text: LO.pctDesc(A, cu) }), tagsOf(A), calcLines(cu, A, a)];
   }
   function kitDetail(u, c, role) {

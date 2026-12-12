@@ -22,7 +22,7 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
  ok(s.frames.every(f=>f.v),o+': every panel is on screen ('+s.frames.filter(f=>!f.v).map(f=>f.c).join(',')+')');
  ok(s.icons>=4,o+': equipped items show their pixel icons ('+s.icons+')');
  ok(s.acts.join()==='Classes,Equip,Learn',o+': Classes, Equip and Learn buttons');
- ok(/Basics/.test(s.help)&&/Slash/.test(s.help),o+': the help box explains the primary and lists its skills');
+ ok(/Basics/.test(s.help)&&/Strike/.test(s.help),o+': the help box explains the primary and lists its skills');
  // tap a passive row once: help changes, no sheet
  await p.evaluate(()=>[...document.querySelectorAll('#stv .stv-ab .stv-row')][2].click());await p.waitForTimeout(150);s=await st();
  ok(/passive slot/i.test(s.help)&&!s.sheet,o+': one tap selects a row and explains it');

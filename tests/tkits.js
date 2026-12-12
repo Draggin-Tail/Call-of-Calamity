@@ -159,7 +159,7 @@ ok('Aim stacks to 3 and adds range; the third gives Focus, a sure crit',r.a3.aim
 ok('Deadeye is cheaper with Aim; Focus and Snipe spend; moving loses Aim',r.a3.c===r.c0-1&&!r.after.focus&&r.spent===0&&r.moved===0,r);
 
 r=await run(()=>{setup(['marksman'],['warrior']);const u=units[0];u.wpn=Object.assign({},u.wpn,{family:'sword',r:1,ranged:false});return{no:LO.weaponBlocked(u,AB.snipe),sl:LO.weaponBlocked(u,AB.slash)}});
-ok('a shot needs a bow or crossbow; Slash needs a blade',r.no!==''&&r.sl==='',r);
+ok('a shot needs a bow or crossbow; Strike works with any weapon',r.no!==''&&r.sl==='',r);
 
 r=await run(async()=>{setup(['tracker'],['warrior','warrior']);const [u,f,g]=units;P(u,1,3);P(f,7,3);P(g,7,6);await cast(u,'bear_trap',null,{x:4,y:3});await cast(u,'explosive_trap',null,{x:5,y:3});const set=traps.length;
   const h=f.hp;turn(f);await moveTo(f,4,3);return{set,left:traps.length,dmg:h-f.hp,pin:f.st.pin}});
@@ -240,7 +240,7 @@ r=await run(async()=>{setup(['necro'],['warrior','warrior','warrior']);const [n,
 ok('Corpse Burst spends a corpse to hit the foes beside it',r.d>0&&r.gl&&r.left===0,r);
 
 // ---- Disarm ----
-r=await run(async()=>{setup(['rogue','warrior'],['warrior','warrior']);const [ro,al,f,g]=units;P(ro,3,3);P(f,4,3);const snap=()=>({id:f.attackId,ab:f.ab[0],fam:f.wpn.family,pa:f.pa,c:blockReason(f,'slash'),war:blockReason(f,'step_in'),n:f.ab.length});
+r=await run(async()=>{setup(['rogue','warrior'],['warrior','warrior']);const [ro,al,f,g]=units;P(ro,3,3);P(f,4,3);const snap=()=>({id:f.attackId,ab:f.ab[0],fam:f.wpn.family,pa:f.pa,c:blockReason(f,'cleave'),war:blockReason(f,'step_in'),n:f.ab.length});
   const a=snap();f.st.disarm=1;const b=snap();const h=al.hp;P(al,5,3);await cast(f,f.attackId,al);const hit=h-al.hp;f.st.disarm=0;return{a,b,hit,c:snap()}});
 ok('Disarm leaves a unit bare-handed: it punches, loses the weapon\'s stats and blade skills, keeps the rest',r.b.id==='atk_unarmed'&&r.b.ab==='atk_unarmed'&&r.b.fam==='fist'&&r.b.pa<r.a.pa&&!!r.b.c&&!r.b.war&&r.b.n===r.a.n&&r.hit>0,r);
 ok('the weapon returns when Disarm ends',r.c.id===r.a.id&&r.c.pa===r.a.pa&&!r.c.c,r);
