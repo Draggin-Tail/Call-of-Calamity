@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""Builds the monster sheets in game/sprites/mon/ from downloaded packs (design/lpc_sprites.md, "Monsters").
+
+  python3 -I tools/lpc/monsters.py <folder>        # needs Pillow and numpy
+
+<folder> holds the unpacked downloads, which are not in the repo:
+  bear/Bear/            Bear Enemy by Twizzydoesntcode (attack/, death/, idle/ with frames/)
+  sampler/<pack>/       free-pixel-monsters-sampler-20
+  spiders/LPC_Spiders/  [LPC] Spider
+  wolf/wolf.png         [LPC] Wolf Animation by Redshrike and William.Thompsonj, one colour
+  dragon/{west,east,down,up}.png   Red Dragon: reddragonfly3, reddragonfly_2, reddragonfly2, reddragonfly4
+
+Sheets are 4 columns x 20 rows (idle, walk, attack, hit, death; down, left, right, up) of square cells with the
+feet 8 px above the bottom. Prints the table game/sprites.js needs (cell size, drawn size, anchors)."""
+import glob, os, sys
+import numpy as np
+from PIL import Image, ImageDraw
+
+SRC = sys.argv[1]
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'game', 'sprites', 'mon')
+NONE = (0, 0, 0, 0)
+
+
+def load(path):
+    return Image.open(os.path.join(SRC, path)).convert('RGBA')
+
+
+def hard(im, at=100):
+    a = np.array(im)
+    a[..., 3] = np.where(a[..., 3] > at, 255, 0)
+    a[a[..., 3] == 0] = 0
+    return Image.fromarray(a)
+
+
+def defringe(im):
+    """The sampler leaves magenta specks round its figures: clear edge pixels of that hue."""
+    a = np.array(im).astype(int)
+    for _ in range(2):
+        solid = np.pad(a[..., 3] > 0, 1)
+        edge = solid[1:-1, 1:-1] & ~(solid[:-2, 1:-1] & solid[2:, 1:-1] & solid[1:-1, :-2] & solid[1:-1, 2:])
+        r, g, b = a[..., 0], a[..., 1], a[..., 2]
+        a[edge & (r > 50) & (b > 30) & (g < r * .6) & (g < b * .75)] = 0
+    return Image.fromarray(a.astype(np.uint8))
+
+
+def ramp(im, cols):
+    a = np.array(im).astype(float)
+    lum, m = a[..., :3] @ [.3, .59, .11], a[..., 3] > 0
+    lo, hi = np.percentile(lum[m], 2), np.percentile(lum[m], 98)
+    t = np.clip((lum - lo) / (hi - lo), 0, 1) * (len(cols) - 1)
+    a[..., :3] = np.stack([np.interp(t, range(len(cols)), [c[k] for c in cols]) for k in range(3)], -1)
+    return hard(Image.fromarray(a.astype(np.uint8)))
+
+
+STORM = [(18, 10, 40), (58, 40, 120), (110, 92, 200), (176, 176, 246), (255, 246, 170)]
+WHELP = [(10, 24, 12), (24, 66, 34), (46, 112, 52), (90, 160, 70), (210, 226, 120)]
+
+
+def place(cell, im, dx=0, dy=0):
+    """A figure centred in a cell with its feet 8 px above the bottom, then moved by dx, dy."""
+    out = Image.new('RGBA', (cell, cell))
+    out.paste(im, ((cell - im.width) // 2 + dx, cell - 8 - im.height + dy), im)
+    return out
+
+
+def under(cell, fig, width):
+    """Adds the ground shadow. Its alpha stays at 40 so the game's feet measurement ignores it."""
+    out = Image.new('RGBA', (cell, cell))
+    ImageDraw.Draw(out).ellipse((cell / 2 - width / 2, cell - 13, cell / 2 + width / 2, cell - 4), fill=(0, 0, 0, 40))
+    out.alpha_composite(fig)
+    return out
+
+
+def fade(im, shade, alpha=1.0):
+    a = np.array(im).astype(float)
+    a[..., :3] *= shade
+    a[..., 3] *= alpha
+    return Image.fromarray(a.astype(np.uint8))
+
+
+def topple(im, step, sign):
+    """A still figure falling over: tilt, then slump flat."""
+    angle, squash = [(8, 1), (30, .9), (62, .75), (90, .8)][step]
+    r = im.rotate(angle * sign, Image.NEAREST, expand=True)
+    r = r.crop(r.getbbox())
+    if squash < 1:
+        r = r.resize((r.width, max(1, round(r.height * squash))), Image.NEAREST)
+    return fade(r, [1, .92, .8, .65][step])
+
+
+def write(name, cell, rows):
+    """rows[anim][direction] is four cells."""
+    out = Image.new('RGBA', (cell * 4, cell * 20))
+    for a, anim in enumerate(('idle', 'walk', 'attack', 'hit', 'death')):
+        for d, frames in enumerate(rows[anim]):
+            for x, im in enumerate(frames):
+                out.paste(im, (x * cell, (a * 4 + d) * cell))
+    out.save(os.path.join(OUT, name + '.png'))
+
+
+def report(name, cell, scale):
+    a = np.array(Image.open(os.path.join(OUT, name + '.png')).convert('RGBA'))
+    tops, mids = [], []
+    for d in range(4):
+        ys = np.where((a[d * cell:(d + 1) * cell, :cell, 3] > 40).any(axis=1))[0]
+        tops.append(ys[0]); mids.append((ys[0] + ys[-1]) / 2)
+    print(f"    {name}: {{ f: {cell}, k: {2.7 * cell / 128 * scale:.3f}, foot: {(cell - 8) / cell:.3f}, "
+          f"mid: {np.mean(mids) / cell:.3f}, head: {min(tops) / cell:.3f} }},")
+
+
+def still(name, sprite, scale, cell):
+    """Animates one still picture (facing left): breathe, hop, lunge, flinch, fall. Down uses it as is, right and up mirrored."""
+    sprite = sprite.crop(sprite.getbbox())
+    width = sprite.width * .8
+    rows = {k: [] for k in ('idle', 'walk', 'attack', 'hit', 'death')}
+    lunge = [(-3, 0), (5, -1), (8, 0), (2, 0)]
+    for face, aim in (('l', (-1, .3)), ('l', (-1, 0)), ('r', (1, 0)), ('r', (1, -.3))):
+        im = sprite if face == 'l' else sprite.transpose(Image.FLIP_LEFT_RIGHT)
+        tall = im.resize((im.width, im.height + 1), Image.NEAREST)
+        at = lambda fig, dx=0, dy=0: under(cell, place(cell, fig, dx, dy), width)
+        rows['idle'].append([at(im), at(im), at(tall), at(tall)])
+        rows['walk'].append([at(im), at(im, 0, -3), at(im), at(tall, 0, -2)])
+        rows['attack'].append([at(im, round(aim[0] * d), round(aim[1] * d) + y) for d, y in lunge])
+        rows['hit'].append([at(fade(im, 1), round(-aim[0] * d), 0) for d in (4, 6, 3, 1)])
+        fall = [at(topple(im, i, 1 if face == 'r' else -1)) for i in range(4)]
+        rows['death'].append(fall)
+    write(name, cell, rows)
+    report(name, cell, scale)
+
+
+def bear():
+    def frame(a, i):
+        im = load(f'bear/Bear/{a}/frames/bear-{a}-{i:02d}.png')     # drawn large: a quarter of it is game size
+        return hard(im.resize((im.width // 4, im.height // 4), Image.BOX))
+    ref = frame('idle', 1).getbbox()                                 # one window for every frame keeps the motion
+    cx, foot, cell = (ref[0] + ref[2]) // 2, ref[3], 96
+
+    def at(a, i, flip=False, dx=0, dy=0):
+        out = Image.new('RGBA', (cell, cell))
+        im = frame(a, i)
+        out.paste(im, (cell // 2 - cx + dx, cell - 8 - foot + dy), im)
+        if flip:
+            out = out.transpose(Image.FLIP_LEFT_RIGHT)
+        return under(cell, out, (ref[2] - ref[0]) * .85)
+    rows = {k: [] for k in ('idle', 'walk', 'attack', 'hit', 'death')}
+    for flip in (False, False, True, True):
+        rows['idle'].append([at('idle', i, flip) for i in (1, 3, 6, 8)])
+        rows['walk'].append([at('idle', 1, flip), at('idle', 3, flip, 0, -2), at('idle', 6, flip), at('idle', 8, flip, 0, -2)])
+        rows['attack'].append([at('attack', i, flip) for i in (2, 4, 5, 7)])
+        rows['hit'].append([at('idle', 1, flip, d) for d in (3, 5, 2, 1)])
+        rows['death'].append([at('death', i, flip) for i in (2, 4, 6, 8)])
+    write('cave_bear', cell, rows)
+    report('cave_bear', cell, 1.0)
+
+
+def spider():
+    sheet, cell = load('spiders/LPC_Spiders/spider03.png'), 80
+    order = (2, 1, 3, 0)                                             # game down, left, right, up -> LPC row
+
+    def at(c, r, shade=1, alpha=1.0):
+        im = sheet.crop((c * 64, r * 64, c * 64 + 64, r * 64 + 64))
+        feet = sheet.crop((4 * 64, (r % 4) * 64, 5 * 64, (r % 4) * 64 + 64)).getbbox()[3]   # where it stands when still
+        out = Image.new('RGBA', (cell, cell))
+        out.paste(im, (8, cell - 8 - (feet if r < 4 else 52)), im)
+        return under(cell, fade(out, shade, alpha), 40)
+    rows = {k: [] for k in ('idle', 'walk', 'attack', 'hit', 'death')}
+    for r in order:
+        rows['idle'].append([at(4, r), at(4, r), at(9, r), at(9, r)])
+        rows['walk'].append([at(c, r) for c in (4, 5, 7, 8)])
+        rows['attack'].append([at(c, r) for c in (0, 1, 2, 3)])
+        rows['hit'].append([at(c, r) for c in (3, 3, 0, 4)])
+        rows['death'].append([at(c, 4) for c in (0, 1, 2, 3)])
+    write('giant_spider', cell, rows)
+    report('giant_spider', cell, 1.25)
+
+
+def wolf():
+    sheet = load('wolf/wolf.png')                                    # magenta behind, one-pixel grid lines
+    a = np.array(sheet)
+    a[(a[..., 0] > 240) & (a[..., 1] < 20) & (a[..., 2] > 240)] = 0
+    sheet, cell = Image.fromarray(a), 80
+    tops = (2, 35, 100, 133, 166, 199, 232, 297, 330, 363)           # rows of the side views: die, howl, walk, run, bite
+
+    def front(c, r):                                                 # down is columns 0-4, up is 5-9
+        return sheet.crop((c * 33 + 1, r * 65 + 1, c * 33 + 33, r * 65 + 65))
+
+    def side(c, r):                                                  # rows 0-4 face right, 5-9 left
+        y = tops[r]
+        return sheet.crop((c * 65 + 332, y, c * 65 + 396, y + (64 if r in (1, 6) else 32)))
+
+    rows = {k: [] for k in ('idle', 'walk', 'attack', 'hit', 'death')}
+    for face, aim in (('down', (0, 1)), ('left', (-1, 0)), ('right', (1, 0)), ('up', (0, -1))):
+        if face in ('down', 'up'):
+            col = 0 if face == 'down' else 5
+            get, stand = front, (col, 0 if face == 'down' else 2)
+            idle = [(col + i, 0) for i in ((0, 1, 2, 3) if face == 'down' else (0, 0, 0, 0))]
+            walk = [(col + i, 2) for i in range(4)]
+            bite = [(col + i, 4) for i in (0, 1, 2, 3)]
+            die = [(col + i, 1) for i in range(4)]
+        else:
+            base = 0 if face == 'right' else 5
+            get, stand = side, (0, base + 2)
+            idle = [(0, base + 2)] * 4
+            walk = [(i, base + 2) for i in (1, 2, 3, 4)]
+            bite = [(i, base + 4) for i in (1, 2, 3, 4)]
+            die = [(i, base) for i in range(4)]
+        ref = get(*stand).getbbox()                                  # one window per direction keeps the motion
+
+        def at(f, dx=0, dy=0, shade=1):
+            out = Image.new('RGBA', (cell, cell))
+            im = fade(get(*f), shade)
+            out.paste(im, (cell // 2 - (ref[0] + ref[2]) // 2 + dx, cell - 8 - ref[3] + dy), im)
+            return under(cell, out, max(24, (ref[2] - ref[0]) * .85))
+        still_tail = [at(f, 0, -1 if face == 'up' and i > 1 else 0) for i, f in enumerate(idle)]
+        rows['idle'].append(still_tail)
+        rows['walk'].append([at(f) for f in walk])
+        rows['attack'].append([at(f, aim[0] * d, aim[1] * d) for f, d in zip(bite, (-2, 4, 7, 2))])
+        rows['hit'].append([at(stand, -aim[0] * d, -aim[1] * d) for d in (4, 6, 3, 1)])
+        rows['death'].append([at(f, shade=s) for f, s in zip(die, (1, .9, .8, .7))])
+    write('dire_wolf', cell, rows)
+    report('dire_wolf', cell, 1.0)
+
+
+def drake(name, size, cell, recolour=None):
+    sheets = [load(f'dragon/{d}.png') for d in ('down', 'west', 'east', 'up')]
+
+    def cut(sheet, i):
+        im = sheet.crop((i % 4 * 205, i // 4 * 161, i % 4 * 205 + 205, i // 4 * 161 + 161))
+        im = hard(im.resize((round(205 * size), round(161 * size)), Image.LANCZOS))
+        return ramp(im, recolour) if recolour else im
+
+    def at(im, dx=0, dy=0):
+        out = Image.new('RGBA', (cell, cell))
+        out.paste(im, ((cell - im.width) // 2 + dx, cell - im.height - 4 + dy), im)
+        return under(cell, out, im.width * .4)
+    rows = {k: [] for k in ('idle', 'walk', 'attack', 'hit', 'death')}
+    for sheet, aim in zip(sheets, ((0, 1), (-1, 0), (1, 0), (0, -1))):
+        rows['idle'].append([at(cut(sheet, i), 0, y) for i, y in ((0, 0), (2, 0), (4, -2), (6, -1))])
+        rows['walk'].append([at(cut(sheet, i), 0, y) for i, y in ((1, 0), (3, -1), (5, -3), (7, -1))])
+        rows['attack'].append([at(cut(sheet, i), aim[0] * d, aim[1] * d) for i, d in ((9, -3), (11, 4), (12, 9), (14, 3))])
+        rows['hit'].append([at(cut(sheet, 5), -aim[0] * d, -aim[1] * d) for d in (4, 6, 3, 1)])
+        fall = []
+        for i, (frame, squash, shade) in enumerate(((3, 1, 1), (4, .85, .9), (5, .65, .8), (5, .5, .65))):
+            im = cut(sheet, frame)
+            im = im.crop(im.getbbox())
+            fall.append(at(fade(im.resize((im.width, max(1, round(im.height * squash))), Image.NEAREST), shade)))
+        rows['death'].append(fall)
+    write(name, cell, rows)
+    report(name, cell, 1.0)
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    pack = os.path.relpath(glob.glob(os.path.join(SRC, 'sampler', '*'))[0], SRC)
+
+    def mon(path, folder='sprites_64px'):
+        return defringe(load(f'{pack}/{folder}/{path}.png'))
+    bear()
+    spider()
+    wolf()
+    still('stone_golem', mon('constructs/stone_golem'), 1.3, 80)
+    still('bone_golem', mon('bosses/boss_bone_colossus', 'sprites_96px'), .95, 112)
+    still('fire_elemental', mon('elementals/fire_elemental'), 1.15, 80)
+    still('storm_elemental', ramp(mon('elementals/water_elemental'), STORM), 1.15, 80)
+    drake('drake_whelp', .36, 96, WHELP)
+    drake('elder_drake', .52, 128)
+
+
+if __name__ == '__main__':
+    main()

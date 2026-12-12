@@ -53,6 +53,18 @@
   const GAI_NPC = ['voss', 'harrow', 'osric', 'corisande', 'ilvane', 'thorne', 'crane', 'agathe', 'old_standard', 'hask', 'wil', 'brielle', 'harte', 'teodor', 'marsh', 'vell',
     'rook', 'kit', 'nell', 'tobin', 'aldo', 'aldric', 'corley', 'maren', 'tobb', 'wen', 'dov', 'ysolde'];
   const LPC = GAI && !/[?&]lpc=0/.test(location.search);
+  // Monsters with art from downloaded packs (2026-12-12, tools/lpc/monsters.py, which prints this table): sprites/mon/<id>.png, f is the cell size
+  const MON = {
+    cave_bear: { f: 96, k: 2.025, foot: 0.917, mid: 0.698, head: 0.490 },
+    giant_spider: { f: 80, k: 2.109, foot: 0.900, mid: 0.669, head: 0.425 },
+    dire_wolf: { f: 80, k: 1.688, foot: 0.900, mid: 0.609, head: 0.125 },
+    stone_golem: { f: 80, k: 2.194, foot: 0.900, mid: 0.537, head: 0.188 },
+    bone_golem: { f: 112, k: 2.244, foot: 0.929, mid: 0.522, head: 0.125 },
+    fire_elemental: { f: 80, k: 1.941, foot: 0.900, mid: 0.519, head: 0.150 },
+    storm_elemental: { f: 80, k: 1.941, foot: 0.900, mid: 0.519, head: 0.150 },
+    drake_whelp: { f: 96, k: 2.025, foot: 0.917, mid: 0.624, head: 0.365 },
+    elder_drake: { f: 128, k: 2.700, foot: 0.938, mid: 0.609, head: 0.328 },
+  };
   // An LPC cell is twice a gai one and the figure sits higher in it: k is the drawn size; foot and mid place the figure's feet (side view)
   // and middle (top view) on the hex; head is where the HP bar sits, as a share of the drawn size.
   const lpcSheet = key => { const q = load('lpc/' + key); return q.ok ? { im: q, ox: 0, oy: 0, f: 128, k: 2.7, foot: .751, mid: .567, head: .36 } : q.bad ? undefined : null; };
@@ -65,6 +77,7 @@
       const id = PORT.npcId((u.build && u.build.name) || u.n || u.name);
       if (GAI_NPC.includes(id)) { const l = LPC ? lpcSheet('npc/' + id) : undefined; if (l !== undefined) return l; const q = load('gai/npc/' + id); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
     }
+    if (LPC && MON[u.job]) { const q = load('mon/' + u.job); if (q.ok) return Object.assign({ im: q, ox: 0, oy: 0 }, MON[u.job]); if (!q.bad) return null; }
     if (GAI && GAI_MON[u.job]) { const q = load('gai/mon/' + u.job); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: GAI_MON[u.job] }; if (!q.bad) return null; }
     const team = u.team === 'P' ? 'ally' : 'enemy', race = (u.build && u.build.race) || u.race || 'human';
     const look = window.PORT && PORT.look ? PORT.look(u.job, u) : u.job; // the art for the unit's sex: <class> or <class>_f / _m (portraits.js)

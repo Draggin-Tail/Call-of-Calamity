@@ -1,0 +1,13 @@
+Monster sheets built by tools/lpc/monsters.py from these downloads.
+
+cave_bear: "Bear Enemy" by Twizzydoesntcode. CC0 1.0 (the author's licence notes that some material may be AI generated).
+  https://twizzydoesntcode.itch.io/free-pixel-art-bear-enemy-idle-attack-death
+giant_spider: "[LPC] Spider" by Stephen "Redshrike" Challener and William.Thompsonj. CC-BY 3.0 / OGA-BY 3.0.
+  https://opengameart.org/content/lpc-spider
+dire_wolf: "[LPC] Wolf Animation" by Stephen "Redshrike" Challener, with William.Thompsonj. CC-BY 3.0 / OGA-BY 3.0.
+  https://opengameart.org/content/lpc-wolf-animation
+drake_whelp (recoloured, resized), elder_drake (resized): "Red Dragon" by ZaPaper. CC-BY 3.0.
+  https://opengameart.org/content/red-dragon
+stone_golem, bone_golem, fire_elemental, storm_elemental (recoloured): "Free Pixel RPG Monsters, 20 sprite sampler"
+  (AI assisted). Use in games and modification allowed; the files may not be resold or redistributed as an asset pack.
+  https://yoookurigmailcom.itch.io/rpg-pixel-monsters-177
