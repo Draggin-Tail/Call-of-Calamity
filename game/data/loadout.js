@@ -236,6 +236,7 @@
     const out = [], needs = A.needs || [], shots = ['bow', 'crossbow', 'handxbow'];
     if (L.usesWeapon(A)) out.push('Weapon');
     if (L.friendly(A)) out.push('Hits everyone');
+    if (A.k === 'heal' && A.area) out.push('Heals anyone');
     if (A.wr || A.isAttack) out.push('Weapon range');
     if (ONLY[needs[0]]) out.push(ONLY[needs[0]]);
     else if (needs.length && needs.every(n => shots.includes(n))) out.push(needs.includes('bow') ? 'Bow / crossbow only' : 'Crossbow only');

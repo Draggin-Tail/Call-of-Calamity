@@ -261,7 +261,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   function rawFootprint(u, A, ctr) {
     A = LD().siegeA(u, metaA(u, A));
-    const ally = A.k === 'heal' || A.k === 'buff' || A.k === 'totem', pool = A.k === 'trap' || A.k === 'rift' ? [] : (ally ? alive() : standing()).filter(f => (ally ? f.team === u.team : LD().friendly(A) && f.team === u.team ? !f.gate && (f !== u || !A.self) : f.team !== u.team && !hidden(f, u)) && (!A.onlyStatus || f.st[A.onlyStatus] > 0)), hit = new Set(), tiles = new Set();
+    const ally = A.k === 'heal' || A.k === 'buff' || A.k === 'totem', pool = A.k === 'trap' || A.k === 'rift' ? [] : (ally ? alive() : standing()).filter(f => (ally ? f.team === u.team || A.k === 'heal' && !f.gate && !hidden(f, u) : LD().friendly(A) && f.team === u.team ? !f.gate && (f !== u || !A.self) : f.team !== u.team && !hidden(f, u)) && (!A.onlyStatus || f.st[A.onlyStatus] > 0)), hit = new Set(), tiles = new Set();
     if (A.dashLine) { dashCells(u, A, ctr).forEach(p => tiles.add(p.x + ',' + p.y)); pool.filter(f => tiles.has(f.x + ',' + f.y)).forEach(f => hit.add(f.x + ',' + f.y)); return { tiles, hit, ally }; }   // Bolt Rush stops where the way does
     const RS = LD().riftShape(rifts, u, A, ctr, inb);   // Rift Pulse and Void Lance work through the rifts
     if (RS) { RS.forEach((sh, k) => tiles.add(k)); pool.filter(f => tiles.has(f.x + ',' + f.y)).forEach(f => hit.add(f.x + ',' + f.y)); return { tiles, hit, ally, shares: RS }; }
@@ -637,18 +637,19 @@ window.GAME_DATA = window.GAME_DATA || {};
       }
       const spill = [], aim0 = tile || (t ? { x: t.x, y: t.y } : null), first = t || grp.find(m => aim0 && m.x === aim0.x && m.y === aim0.y) || grp[0];
       for (const m of grp) {
+        const foe = A.k === 'heal' && m.team !== u.team;   // healing a foe gives HP only: no buff, cleanse or reward
         if (A.k === 'heal') {
           let Pm = P; if (A.lowHpBonus && m.hp < m.max * A.lowHpBonus.pct) Pm += A.lowHpBonus.p;
           if (A.detonateRegen && m.st.regen) { Pm += Math.floor(LD().dotTotal(m.st.regen) * A.detonateRegen); m.st.regen = null; }
           Pm = Math.round(Pm * LD().triageMult(A, m) * LD().healMult(m)); const h = Math.min(Pm, m.max - m.hp), over = Pm - h; m.hp += h;
           if (TEL) { const c = cls(u), s = abst(a); if (c && !u.owner) { c.heal += h; c.overheal += over; } if (s) { s.heal += h; s.overheal += over; } }
           const ctx = { target: m, subject: m, amount: h, overflow: over, ability: a, byOwner: true };
-          fire('onHeal', u, ctx); if (over > 0) fire('onHealOverflow', u, ctx);
-          if (over > 0 && A.sanctify) spill.push([m.x, m.y]);   // Cleric: wasted healing sanctifies the hex
+          if (!foe) { fire('onHeal', u, ctx); if (over > 0) fire('onHealOverflow', u, ctx); }
+          if (over > 0 && A.sanctify && !foe) spill.push([m.x, m.y]);   // Cleric: wasted healing sanctifies the hex
         } else { if (A.enchant) giveEnchant(u, m, A); if (A.ward) LD().grantWard(m, A.ward, u); if (A.fx) { const f0 = LD().wardFx(u, A); applyFx(m, f0.tranquil && m === u ? Object.assign({}, f0, { tranquil: f0.tranquil + 1 }) : f0); } if (A.thornsElement) m.thornsEl = A.thornsElement; if (ch && SC.shieldPer) m.st.shield += ch * SC.shieldPer; if (volts) m.st.shield += Math.round(volts * A.spendVolts.shieldPer); if (A.linkBleed) m.linkBleed = A.linkBleed; if (A.giveMana && m.manaMax) m.mana = Math.min(m.manaMax, m.mana + A.giveMana); if (A.cdCut) for (const k in m.cd) if (m.cd[k] > 0) m.cd[k] = Math.max(0, m.cd[k] - A.cdCut); }
         if (A.linkAlly && m !== u) u.link = m;
-        if (A.cleanse) cleanse(m, A.cleanse);
-        if (A.echo && A.echo.shield && echoed(u)) m.st.shield += A.echo.shield;
+        if (A.cleanse && !foe) cleanse(m, A.cleanse);
+        if (A.echo && A.echo.shield && echoed(u) && !foe) m.st.shield += A.echo.shield;
       }
       if (A.enchant && A.enchant !== 'last') u.lastEnch = A.enchant;
       if (spill.length) LD().sanctify(holyGround, u, spill, A, A.sanctify, ++DSEQ);
@@ -1159,7 +1160,7 @@ window.GAME_DATA = window.GAME_DATA || {};
         continue;
       }
       if (A.k === 'heal') {
-        if (groundTargeted(A)) { for (const t of alive().filter(f => f.team === u.team && f.hp < f.max)) { const g = areaUnits(u, A, { x: t.x, y: t.y }); const v = g.reduce((s, m) => s + heal(a, m), 0) + echoV(A, t, effP(u, A, a)); if (v > 0) C.push([v, () => act(u, a, null, { x: t.x, y: t.y }), a]); } }
+        if (groundTargeted(A)) { for (const t of alive().filter(f => f.team === u.team && f.hp < f.max)) { const g = areaUnits(u, A, { x: t.x, y: t.y }); const v = g.reduce((s, m) => s + (m.team === u.team ? heal(a, m) : -(m.hp < m.max ? 1.5 * Math.min(effP(u, A, a), m.max - m.hp) / lvl * (m.hp < m.max * AI.healBelowFraction ? 1.6 : 1) + 2 : 0)), 0) + echoV(A, t, effP(u, A, a)); if (v > 0) C.push([v, () => act(u, a, null, { x: t.x, y: t.y }), a]); } }
         else for (const t of targets(u, a)) { const h0 = heal(a, t), v = h0 ? h0 + echoV(A, t, effP(u, A, a)) : 0; if (v > 0) C.push([v, () => act(u, a, t), a]); }
         continue;
       }
