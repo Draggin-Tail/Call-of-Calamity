@@ -13,7 +13,7 @@
     "hallow": { "buff": "derived/hallow_halo" },
     "rejuv": { "buff": "nature/pollen-drift" },
     "wild_growth": { "buff": "nature/sprout-burst" },
-    "thorns": { "buff": "nature/thorn-wall" },
+    "thorns": { "buff": "arcane/magic-circle:venom" },
     "entangle": { "debuff": "nature/vine-snare" },
     "bloom": { "heal": "nature/bloom-heal" },
     "overgrowth": { "area": "nature/spore-burst" },
