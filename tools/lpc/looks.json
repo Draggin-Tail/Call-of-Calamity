@@ -85,11 +85,11 @@
 },
 "ramps":{"obsidian":[[8,6,11],[17,15,22],[25,22,31],[33,29,41],[50,45,62]],"porcelain":[[60,44,56],[158,136,146],[208,194,198],[238,231,230],[253,251,249]]},
 "races":{
-"wood_elf":{"skin":{"light":"olive","olive":"bronze","amber":"bronze"},"ears":"head/ears/elven/adult","beards":false,"cloth":{"brown":"forest","walnut":"forest"}},
-"high_elf":{"skin":{"*":"porcelain"},"ears":"head/ears/elven/adult","beards":false,"hair":"platinum"},
+"wood_elf":{"open":{"armet":"bascinet","greathelm":"close"},"skin":{"light":"olive","olive":"bronze","amber":"bronze"},"ears":"head/ears/elven/adult","beards":false,"cloth":{"brown":"forest","walnut":"forest"}},
+"high_elf":{"open":{"armet":"bascinet","greathelm":"close"},"skin":{"*":"porcelain"},"ears":"head/ears/elven/adult","beards":false,"hair":"platinum"},
 "dark_elf":{"skin":{"*":"obsidian"},"ears":"head/ears/elven/adult","beards":false,"hair":"white","helmets":false,"styles":{"m":{"paladin":"xlong","sentinel":"xlong","bulwark":"xlong","shadowknight":"xlong","warlord":"xlong","blood_knight":"xlong","enchanter":"xlong","shadowmage":"xlong","inquisitor":"xlong","spellbow":"xlong","zen_archer":"xlong","ranger":"xlong","siegebreaker":"high_ponytail"},"f":{"blood_knight":"xlong"}}},
-"dwarf":{"skin":{},"cuts":[0.31,0.41,0.52,0.66,0.76,0.86],"widen":[55,58,70,73],"beard":[[110,"beards/beard/winter/male"],[111,"beards/mustache/walrus/male"]]},
+"dwarf":{"open":{"armet":"bascinet","greathelm":"close"},"skin":{},"cuts":[0.31,0.41,0.52,0.66,0.76,0.86],"widen":[55,58,70,73],"beard":[[110,"beards/beard/winter/male"],[111,"beards/mustache/walrus/male"]]},
 "orc":{"skin":{"*":"dark_green"},"head":{"m":"head/heads/orc/male","f":"head/heads/orc/female"},"beards":false,"hair":"black","widen":[59,69],"helmets":false,"styles":{"m":{"sentinel":"buzzcut","bulwark":"bald","shadowknight":"long","warlord":"high_ponytail","blood_knight":"messy1","siegebreaker":"bald"},"f":{"blood_knight":"high_ponytail"}}},
-"goblin":{"skin":{"*":"green"},"head":{"m":"head/heads/goblin/adult","f":"head/heads/goblin/adult"},"beards":false,"hair":"black","cuts":[0.28,0.41,0.55,0.69,0.83,0.9]}
+"goblin":{"open":{"armet":"bascinet","greathelm":"close"},"skin":{"*":"green"},"head":{"m":"head/heads/goblin/adult","f":"head/heads/goblin/adult"},"beards":false,"hair":"black","cuts":[0.28,0.41,0.55,0.69,0.83,0.9]}
 }
 }

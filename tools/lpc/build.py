@@ -3,7 +3,7 @@
 
   git clone --depth 1 https://github.com/liberatedpixelcup/Universal-LPC-Spritesheet-Character-Generator /tmp/lpc
   python3 tools/lpc/build.py /tmp/lpc            # needs Pillow and numpy; slow (about 20 minutes on two cores)
-  python3 tools/lpc/build.py /tmp/lpc orc        # just one race's sheets
+  python3 tools/lpc/build.py /tmp/lpc orc        # just one race's sheets (class names after it: just those)
 
 Writes game/sprites/lpc/{ally,enemy,npc}/<key>.png, the same for each race under <race>/{ally,enemy}/, and CREDITS.csv. Sheets are 4 columns x 20 rows of 128 px cells
 (idle, walk, attack, hit, death; down, left, right, up), with the 64 px LPC frame in the middle of each cell.
@@ -121,6 +121,10 @@ def race_look(look, race, sex, cls):
         look = [l for l in look if not l[1].startswith(('hat/helmet', 'hat/accessory'))]
     out = []
     for z, folder, material, colour in look:
+        if folder.startswith('hat/helmet/'):                   # an open-faced helmet in place of a closed one
+            kind = folder.split('/')[2]
+            if kind in race.get('open', {}):
+                folder = f'hat/helmet/{race["open"][kind]}/*'
         if folder.startswith('hat/'):
             z = [z, 'hat']                                     # remembered so that a race can seat hats higher
         if material == 'body':
@@ -263,6 +267,8 @@ def classes(job):
     race_id, looks = job
     race = looks['races'].get(race_id)
     for name, c in looks['classes'].items():
+        if looks.get('only') and name not in looks['only']:
+            continue
         for sex in 'mf':
             key = name if (sex == 'f') == (name in BASE_F) else f'{name}_{sex}'
             for folder, team in (('ally', 'blue'), ('enemy', 'red')):
@@ -274,6 +280,7 @@ def main():
     looks = json.load(open(os.path.join(HERE, 'looks.json')))
     RAMPS.update(looks['ramps'])
     only = [a for a in sys.argv[2:] if a in looks['races']]        # naming races rebuilds just their sheets
+    looks['only'] = [a for a in sys.argv[2:] if a in looks['classes']]   # naming classes too rebuilds just those
     jobs = [(r, looks) for r in only] if only else [(None, looks)] + [(r, looks) for r in looks['races']]
     with Pool(initializer=RAMPS.update, initargs=(looks['ramps'],)) as pool:
         for used in pool.map(classes, jobs, chunksize=1):
