@@ -411,7 +411,7 @@ let PACKS=[],DELIV=0,SAVED=0,TOTALG=0; // favor fights: items lying on the groun
 const isPartyU=u=>u.baseTeam==='P'&&!u.guest&&!u.obj; // your own party: not an escorted guest, not a map object
 let OBJ=null,PT=0,NP=1,HOLD=0; // battle objective (see mkObjective), player turns started, party size, rounds held
 let walls=[],banners=[],oils=[],totems=[],holyGround=[],wells=[],rifts=[],corpses=[],rods=[],storms=[],wilds=[],DSEQ=0,FOLLOW=null,FORCED=false; // Gravity Wells, corpses, Phalanx Walls, Warlord banners, Shaman totems, Cleric holy ground, and the order doctrines were declared in
-let KILLS=[],BATTLE=null,ENDED=false,LOG=[],TURN=0,CUR=null,HC=null,party=DEF,units,traps=[],active,spent,bonus,mode,over,busy,logs,inspect='',FOCUS=null,menu=null,preview=null,PREV=null,HZ=null,DRAW=false; // HZ: arena hazard groups for this fight; menu: open skill list ('p' primary, 's' secondary)
+let KILLS=[],BATTLE=null,ENDED=false,LOG=[],TURN=0,CUR=null,HC=null,party=DEF,units,traps=[],active,spent,bonus,mode,over,busy,logs,inspect='',FOCUS=null,menu=null,preview=null,PREV=null,SPLASH=null,HZ=null,DRAW=false; // HZ: arena hazard groups for this fight; menu: open skill list ('p' primary, 's' secondary)
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const cube=p=>({q:p.x-(p.y-(p.y&1))/2,r:p.y});
@@ -653,9 +653,22 @@ function affected(A){ // units the pending skill will touch, each with the power
 const harmful=A=>A&&(A.k==='dmg'||A.k==='debuff');
 // is t on the unusual side for this skill: your own under an attack, a foe under a heal?
 const odd=(A,t)=>harmful(A)?t.team===active.team:!!A&&A.k==='heal'&&t.team!==active.team;
+// What a pending skill reaches beyond its own footprint: Spellbow sprays, Widen's splash, Twin chains, the Rod's splash and Static arcs.
+// Mirrors resolveAct. Returns {tiles, hit:[units]} or null; hidden foes are not given away.
+function splashOf(A){
+  if(!preview||!A||!harmful(A))return null;
+  let t=preview.unit||null;if(t&&!PREV){const ps=pendingShot(A);if(ps&&ps.stop){if(!ps.stop.unit)return null;t=ps.stop.unit}} // a stopped shot goes off on the blocker, or nowhere
+  const prim=PREV?affected(A).map(e=>e.h):t?[t]:[],tiles=new Set(),hit=new Set(),MM=CR.metamagic,seen=f=>f.team===active.team||!hidden(f,active);
+  const mark=(x,y)=>tiles.add(x+','+y),add=f=>{mark(f.x,f.y);hit.add(f)},disc=(x,y,r)=>{for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(inb(i,j)&&dist({x:i,y:j},{x,y})<=r)mark(i,j)};
+  if(A.spray&&t){if(A.spray.shape!=='chain')LO.sprayTiles(A,active,t,inb).forEach(([x,y])=>mark(x,y));LO.sprayHits(A,active,t,alive().filter(f=>seen(f)||f===t),dist,inb).forEach(([f])=>add(f))}
+  if(A.widenSplash&&t&&active.st.widen>0&&LO.isSpell(A)){disc(t.x,t.y,MM.splashRadius);alive().filter(f=>f!==t&&seen(f)&&dist(f,t)<=MM.splashRadius).forEach(add)}
+  if(A.storm){const rod=LO.rodOf(rods,active),cover=PREV?PREV.tiles:new Set(t?[t.x+','+t.y]:[]);
+    if(rod&&cover.has(rod.x+','+rod.y)){disc(rod.x,rod.y,1);for(const f of alive().filter(f=>!f.totem&&seen(f)&&dist(f,rod)<=1&&!prim.includes(f))){add(f);prim.push(f)}}}
+  if(A.twin==='chain'&&active.st.twin>0&&LO.isSpell(A))for(const h of prim){const f=alive().filter(f=>f.team!==active.team&&!hidden(f,active)&&f!==h&&dist(f,h)<=MM.chainRange).sort((a,b)=>dist(a,h)-dist(b,h))[0];if(f)add(f)}
+  if(A.storm)for(const h of prim)if(LO.stacks(h,'static')+(A.fx&&A.fx.static||0)>=CR.statuses.static.resetAt)LO.arcTargets(A,alive().filter(seen),h,dist).forEach(add);
+  return tiles.size?{tiles,hit,prim}:null}
 const ownHit=A=>{if(!A)return[];const out=affected(A).map(e=>e.h).filter(h=>odd(A,h));
-  if(A.widenSplash&&preview&&preview.unit&&active.st.widen>0&&LO.isSpell(A))for(const f of alive())if(f!==preview.unit&&f.team===active.team&&dist(f,preview.unit)<=CR.metamagic.splashRadius&&!out.includes(f))out.push(f); // Widen's splash
-  if(A.spray&&preview&&preview.unit)for(const [f] of LO.sprayHits(A,active,preview.unit,alive().filter(f=>f.team===active.team),dist,inb))if(!out.includes(f))out.push(f);
+  for(const h of (splashOf(A)||{hit:[]}).hit)if(odd(A,h)&&!out.includes(h))out.push(h); // sprays, splashes and jumps beyond the footprint
   return out};
 function effRow(A,e){
   const h=e.h,a=mode,parts=[];let big='✦',cls='';
@@ -1995,6 +2008,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
     else preview=null;
   }else if(preview&&mode&&isMove(mode)&&preview.x!==undefined&&mvMap().has(preview.x+','+preview.y)){PREV={tiles:new Set([preview.x+','+preview.y]),hit:new Set([preview.x+','+preview.y]),ally:true}} // pending move: the destination tile is shaded green
   else preview=null;
+  SPLASH=mine&&A&&preview?splashOf(A):null;
   const mm=mvMap(),tg=A&&A.k!=='summon'?targets(active,mode,!isAI(active)):[],stl=A&&A.k==='summon'?summonTiles(active,mode):A&&A.corpse?corpseAims(active,A).map(c=>c.x+','+c.y):[],rg=A?A.r:-1;
   LAST=[mm,tg,stl,A];drawBoard(mm,tg,stl,A);if(active!==FOCUSED){FOCUSED=active;focusActive()}
   const L=left(),pinned=isBlocked(active,'move'),movedLock=CR.movement.standardMoveOncePerTurn&&active.hasMovedThisTurn;
@@ -2025,6 +2039,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   else if(A&&LO.shot(active,A)!==null)hint=(tg.some(t=>!odd(A,t))?`Blue tiles show range ${A.r}. Tap a gold unit.`:`Blue tiles show range ${A.r}. No target in range.`)+' Red: no clear shot.';
   else if(A)hint=tg.some(t=>!odd(A,t))?`Blue tiles show range ${A.r}. Tap a gold unit.`:`Blue tiles show range ${A.r}. No target in range.`;
   else hint=mine?(pinned?blocker(active,'move')+': you cannot move this turn.':'Choose an action. Tap a unit to inspect it. Swipe the board or use ↺ ↻ to rotate.'):(active.team==='E'?'Enemy turn…':'');
+  if(SPLASH){const more=[...SPLASH.hit].filter(h=>h.team!==active.team&&!SPLASH.prim.includes(h));if(more.length)hint+=` Also reaches: ${more.map(h=>h.n).join(', ')}.`}
   $('hint').textContent=hint;
   const mc=moveCost(active),gc=guardCost(active),gBlock=blocker(active,'guard'),GC=CR.damage.guardCounter,counters=GC.classes.includes(active.job);
   let b=`<button class="a ${mode==='move'?'sel':''} ${mine&&L>=mc&&!pinned&&!movedLock?'':'dis'}" ${dd(`Move: walk up to ${active.mv} tiles for a flat ${mc} points, however far. You can pass through allies, but not enemies. Each step can climb or drop at most ${active.jump} level${active.jump>1?'s':''}.`+(mine&&pinned?' ('+blocker(active,'move')+'.)':mine&&movedLock?' (Already moved this turn. Dash skills still work.)':mine&&L<mc?' (Not enough points.)':''))} onclick="pick('move')"><span>Move<small>${active.mv} tiles</small></span><b>${mc}</b></button>`;
@@ -2123,7 +2138,7 @@ function boardSig(mm,tg,stl,A,w,hh,dpr){
   let tex=0;for(const k in TEXI)if(TEXI[k].ok)tex++;
   return [PACKS.map(p=>p.x+','+p.y).join(' '),w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
     [...mm.keys()].join(' '),(tg||[]).map(u=>u.x+','+u.y).join(' '),(stl||[]).join(' '),A?oid(A):'',aim&&active?active.x+','+active.y:'',
-    PREV?[[...PREV.tiles].join(' '),[...PREV.hit].join(' '),PREV.ally?1:0].join('|'):'',
+    PREV?[[...PREV.tiles].join(' '),[...PREV.hit].join(' '),PREV.ally?1:0].join('|'):'',SPLASH?[...SPLASH.tiles].join(' ')+'|'+[...SPLASH.hit].map(f=>f.x+','+f.y).join(' '):'',
     OBJ&&OBJ.set?[...OBJ.set].join(' '):'',PL?[PL.sel?PL.sel.x+','+PL.sel.y:'',POS.P.join(' ')].join('|'):'',HZ?ROUND():'',
     traps.filter(q=>q.team===VIEWER).map(q=>q.x+','+q.y+','+q.a).join(' '),walls.concat(banners,oils).map(q=>q.x+','+q.y+','+q.team).join(' '),oils.length,holyGround.map(q=>q.x+','+q.y+','+q.team).join(' '),wilds.map(q=>q.x+','+q.y+','+q.team+','+q.kind+','+q.turns).join(' '),rods.concat(storms).map(q=>q.x+','+q.y+','+q.team+','+q.turns).join(' '),[...songZones()].join(' '),wells.map(q=>q.x+','+q.y+','+q.team+','+q.radius).join(' '),corpses.map(q=>q.x+','+q.y).join(' '),rifts.map(q=>q.x+','+q.y+','+q.team).join(' '),U.join(';')].join('#');
 }
@@ -2452,6 +2467,7 @@ function drawBoard(mm,tg,stl,A){
     if(castFp.has(k)&&!castAt.has(k))poly(C,'rgba(168,120,255,.16)','#a878ff',1.5);
     if(castAt.has(k))poly(C,'rgba(168,120,255,.32)','#a878ff',3);
     if(PREV&&PREV.tiles.has(k)){const hit=PREV.hit.has(k);poly(C,PREV.ally?(hit?'rgba(90,200,150,.5)':'rgba(90,200,150,.2)'):(hit?'rgba(255,110,60,.5)':'rgba(255,140,60,.2)'),PREV.ally?'#5ac896':'#ff8c3c',hit?3:2)} // targeting preview
+    if(SPLASH&&SPLASH.tiles.has(k)&&!(PREV&&PREV.hit.has(k))){let on=false;for(const f of SPLASH.hit)if(f.x===x&&f.y===y)on=true;poly(C,on?'rgba(255,110,60,.5)':'rgba(255,140,60,.2)','#ff8c3c',on?3:2)} // sprays and jumps
     if(h>0&&!SCENE&&VMODE==='top'){gl=1;if(!nolab){g.font=`800 ${Math.round(R*.46)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=Math.max(2,R*.1);g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(fmtH(h),cx,cy);g.fillStyle='#fff6dc';g.fillText(fmtH(h),cx,cy)}} // height numbers: the flat view only (the 3D view shows height as it is)
     const wl=walls.find(q=>q.x===x&&q.y===y),bn=banners.find(q=>q.x===x&&q.y===y);
     if(wl){const c=wl.team===VIEWER?'#8fb8e0':'#e0907a';poly(C,wl.team===VIEWER?'rgba(110,160,210,.34)':'rgba(210,120,100,.34)',c,3.5);g.fillStyle=c;g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('▦',cx+R*.55,cy+R*.05)}

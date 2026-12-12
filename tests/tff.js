@@ -75,5 +75,15 @@ setup();{ally.x=3;ally.y=3;u.x=3;u.y=2;foe.x=4;foe.y=3;far.x=9;
   mode='frost_shot';preview={unit:foe};ok('the warning names the ally in the spray',ownHit(R('frost_shot')).includes(ally));preview=null;
   const h=ally.hp;resolveAct(u,'frost_shot',foe,undefined);ok('the spray hurts them',ally.hp<h,[h,ally.hp])}
 
+// highlights: sprays and jumps light the tiles they will reach
+const look=(a,t)=>{mode=a;preview={unit:t};render();return SPLASH};
+setup();window.FX=undefined;{u.x=2;u.y=3;foe.x=3;foe.y=3;ally.x=4;ally.y=3;far.x=9;spent=0;bonus=20;
+  let s=look('ember_shot',foe);ok('the ember ring lights its tiles',s&&s.tiles.size===7&&s.hit.has(ally),s&&[...s.tiles]);
+  s=look('frost_shot',foe);ok('the frost cone lights its tiles',s&&s.tiles.size===4&&s.hit.has(ally),s&&[...s.tiles]);
+  ally.x=9;ally.y=9;far.x=4;far.y=4;s=look('arc_shot',foe);ok('the arc chain lights who it jumps to',s&&s.hit.has(far)&&s.tiles.has('4,4'),s&&[...s.tiles]);
+  ok('and names them',/Also reaches/.test(document.getElementById('hint').textContent),document.getElementById('hint').textContent);
+  u.st.twin=1;mode='bolt';preview={x:3,y:3};render();ok('a Twinned bolt lights its chain',SPLASH&&SPLASH.hit.has(far),SPLASH&&[...SPLASH.tiles]);u.st.twin=0;
+  render();ok('no Twin, no chain',!SPLASH||!SPLASH.hit.has(far));preview=null;render();ok('the highlight clears',SPLASH===null)}
+
 over=true;return o});
 console.log(r.join('\n'));console.log(errs.length?'FAIL page errors '+errs.slice(0,3):'PASS no page errors');const f=r.filter(l=>l.startsWith('FAIL')).length+(errs.length?1:0);console.log(f?f+' FAILED':'ALL PASS');await b.close();process.exit(f?1:0)})();
