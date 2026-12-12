@@ -3,7 +3,7 @@
 
   git clone --depth 1 https://github.com/liberatedpixelcup/Universal-LPC-Spritesheet-Character-Generator /tmp/lpc
   python3 tools/lpc/build.py /tmp/lpc            # needs Pillow and numpy; slow (about 20 minutes on two cores)
-  python3 tools/lpc/build.py /tmp/lpc orc        # just one race's sheets, without CREDITS.csv
+  python3 tools/lpc/build.py /tmp/lpc orc        # just one race's sheets
 
 Writes game/sprites/lpc/{ally,enemy,npc}/<key>.png, the same for each race under <race>/{ally,enemy}/, and CREDITS.csv. Sheets are 4 columns x 20 rows of 128 px cells
 (idle, walk, attack, hit, death; down, left, right, up), with the 64 px LPC frame in the middle of each cell.
@@ -102,8 +102,23 @@ def pelt(im):                                                  # the top of an a
     return out
 
 
-def race_look(look, race, sex):
+def hair_layers(style, colour):
+    if style == 'bald':
+        return []
+    d = f'hair/{style}/adult'
+    if os.path.isdir(ART + d + '/fg'):
+        return [[120, d + '/fg', 'hair', colour], [9, d + '/bg', 'hair', colour]]
+    return [[120, d, 'hair', colour]]
+
+
+def race_look(look, race, sex, cls):
     """A class look as a member of a race wears it (the "races" table in looks.json)."""
+    style = race.get('styles', {}).get(sex, {}).get(cls)       # a hair style of the race's own for this class
+    if style:
+        colour = race.get('hair') or next((c for _, f, m, c in look if m == 'hair'), 'dark_brown')
+        look = [l for l in look if not l[1].startswith('hair/')] + hair_layers(style, colour)
+    if not race.get('helmets', True):                          # helmets, and the horns and plumes on them
+        look = [l for l in look if not l[1].startswith(('hat/helmet', 'hat/accessory'))]
     out = []
     for z, folder, material, colour in look:
         if folder.startswith('hat/'):
@@ -149,11 +164,11 @@ def reshape(cell, body, race):
     return Image.fromarray(a), dy
 
 
-def sheet(sex, look, weapon, team, race=None):
+def sheet(sex, look, weapon, team, race=None, cls=None):
     attack = weapon['anim']
     race = race or {}
     if race:
-        look = race_look(look, race, sex)
+        look = race_look(look, race, sex, cls)
     anims = {}
     for a in ('walk', attack, 'hurt'):
         parts = []
@@ -251,7 +266,7 @@ def classes(job):
         for sex in 'mf':
             key = name if (sex == 'f') == (name in BASE_F) else f'{name}_{sex}'
             for folder, team in (('ally', 'blue'), ('enemy', 'red')):
-                save(sheet(sex, c[sex], looks['weapons'][c['weapon']], team, race), os.path.join(OUT, race_id or '', folder, key + '.png'))
+                save(sheet(sex, c[sex], looks['weapons'][c['weapon']], team, race, name), os.path.join(OUT, race_id or '', folder, key + '.png'))
     return USED
 
 
@@ -264,11 +279,15 @@ def main():
         for used in pool.map(classes, jobs, chunksize=1):
             USED.update(used)
     weapons = looks['weapons']
+    if only:                                                   # keep the credits of everything not rebuilt
+        with open(os.path.join(OUT, 'CREDITS.csv'), newline='') as fh:
+            USED.update(r['file'] for r in csv.DictReader(fh))
+    else:
+        for name, c in looks['npcs'].items():
+            save(sheet(c['sex'], c['layers'], weapons[c['weapon']], 'blue'), os.path.join(OUT, 'npc', name + '.png'))
+    loose = credits()
     if only:
         return
-    for name, c in looks['npcs'].items():
-        save(sheet(c['sex'], c['layers'], weapons[c['weapon']], 'blue'), os.path.join(OUT, 'npc', name + '.png'))
-    loose = credits()
     print(len(looks['classes']) * 4 * len(jobs), 'class sheets,', len(looks['npcs']), 'character sheets,', len(USED), 'source files,', len(loose), 'credited by folder')
     if '-v' in sys.argv:
         for p, k in loose:
