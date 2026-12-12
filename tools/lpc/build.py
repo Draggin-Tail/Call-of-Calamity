@@ -102,6 +102,15 @@ def pelt(im):                                                  # the top of an a
     return out
 
 
+def open_face(im, sex, anim):
+    """Cuts the visor out of a closed helmet: clears it wherever an open bascinet would let the face show."""
+    head = layer(sex, f'head/heads/human/{"male" if sex == "m" else "female"}', anim, None, None)
+    hole = layer(sex, 'hat/helmet/bascinet/adult', anim, 'metal', 'steel')
+    a = np.array(im)
+    a[(np.array(head)[:, :, 3] > 0) & (np.array(hole)[:, :, 3] == 0), 3] = 0
+    return Image.fromarray(a)
+
+
 def hair_layers(style, colour):
     if style == 'bald':
         return []
@@ -181,6 +190,8 @@ def sheet(sex, look, weapon, team, race=None, cls=None):
             im = layer(sex, folder, a, material, team if colour == '$team' else colour[team == 'red'] if isinstance(colour, list) else colour)
             if not im:
                 continue
+            if folder.split('/')[:2] == ['hat', 'helmet'] and folder.split('/')[2] in race.get('cut', ()):
+                im = open_face(im, sex, a)
             if z == 'PELT':
                 z, im = 135, pelt(im)
             elif 'masks' in folder:
@@ -286,14 +297,15 @@ def main():
         for used in pool.map(classes, jobs, chunksize=1):
             USED.update(used)
     weapons = looks['weapons']
-    if only:                                                   # keep the credits of everything not rebuilt
+    some = only or looks['only']
+    if some:                                                   # keep the credits of everything not rebuilt
         with open(os.path.join(OUT, 'CREDITS.csv'), newline='') as fh:
             USED.update(r['file'] for r in csv.DictReader(fh))
     else:
         for name, c in looks['npcs'].items():
             save(sheet(c['sex'], c['layers'], weapons[c['weapon']], 'blue'), os.path.join(OUT, 'npc', name + '.png'))
     loose = credits()
-    if only:
+    if some:
         return
     print(len(looks['classes']) * 4 * len(jobs), 'class sheets,', len(looks['npcs']), 'character sheets,', len(USED), 'source files,', len(loose), 'credited by folder')
     if '-v' in sys.argv:
