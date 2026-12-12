@@ -7,6 +7,7 @@
   bear/Bear/            Bear Enemy by Twizzydoesntcode (attack/, death/, idle/ with frames/)
   sampler/<pack>/       free-pixel-monsters-sampler-20
   spiders/LPC_Spiders/  [LPC] Spider
+  lpcmon/{bat,big_worm,man_eater_flower,slime}.png   LPC Monsters
   wolf/wolf.png         [LPC] Wolf Animation by Redshrike and William.Thompsonj, one colour
   dragon/{west,east,down,up}.png   Red Dragon: reddragonfly3, reddragonfly_2, reddragonfly2, reddragonfly4
 
@@ -257,6 +258,34 @@ def wolf():
     report('dire_wolf', cell, 1.0)
 
 
+def lpc4(name, sheet, n, cell, frames, scale, shadow):
+    """One of the LPC Monsters sheets (rows up, left, down, right; n px frames). frames: column numbers per animation.
+    The ground is the bottom of column 0 in each row, so a flyer hovers. A death frame also fades and may slump."""
+    im = load(f'lpcmon/{sheet}.png')
+    rows = {k: [] for k in ('idle', 'walk', 'attack', 'hit', 'death')}
+    for row, aim in ((2, (0, 1)), (1, (-1, 0)), (3, (1, 0)), (0, (0, -1))):
+        def cut(c):
+            return im.crop((c * n, row * n, (c + 1) * n, (row + 1) * n))
+        ground = cut(0).getbbox()[3]
+
+        def at(c, dx=0, dy=0, shade=1, squash=1):
+            fig = cut(c)
+            if squash < 1:
+                low = fig.crop((0, 0, n, ground)).resize((n, max(1, round(ground * squash))), Image.NEAREST)
+                fig = Image.new('RGBA', (n, n))
+                fig.paste(low, (0, ground - low.height))
+            out = Image.new('RGBA', (cell, cell))
+            out.paste(fade(fig, shade), ((cell - n) // 2 + dx, cell - 8 - ground + dy), fade(fig, shade))
+            return under(cell, out, shadow) if shadow else out
+        rows['idle'].append([at(c) for c in frames['idle']])
+        rows['walk'].append([at(c) for c in frames['walk']])
+        rows['attack'].append([at(c, aim[0] * d, aim[1] * d) for c, d in zip(frames['attack'], (-2, 4, 7, 2))])
+        rows['hit'].append([at(frames['hit'], -aim[0] * d, -aim[1] * d) for d in (4, 6, 3, 1)])
+        rows['death'].append([at(c, 0, 0, s, q) for c, s, q in frames['death']])
+    write(name, cell, rows)
+    report(name, cell, scale)
+
+
 def drake(name, size, cell, recolour=None):
     sheets = [load(f'dragon/{d}.png') for d in ('down', 'west', 'east', 'up')]
 
@@ -308,6 +337,16 @@ def main():
     recolour('dire_wolf', 'snow_wolf', SNOW, 1.0)
     recolour('cave_bear', 'frost_bear', SNOW, 1.0)
     recolour('stone_golem', 'ice_golem', ICE, 1.3)
+    # common creatures (2026-12-12): four from the LPC Monsters pack, two still pictures from the sampler
+    lpc4('giant_bat', 'bat', 64, 80, {'idle': (1, 2, 3, 4), 'walk': (1, 2, 3, 4), 'attack': (1, 5, 5, 2), 'hit': 6,
+         'death': ((6, 1, 1), (6, .9, .8), (0, .8, 1), (0, .65, 1))}, 1.0, 30)
+    sink = ((2, 1, .9), (3, .9, .75), (3, .8, .5), (3, .65, .35))
+    lpc4('cave_worm', 'big_worm', 64, 80, {'idle': (0, 1, 2, 1), 'walk': (0, 1, 2, 3), 'attack': (3, 4, 5, 0), 'hit': 2, 'death': sink}, 1.0, 0)
+    lpc4('man_eater', 'man_eater_flower', 128, 128, {'idle': (0, 1, 2, 1), 'walk': (0, 1, 2, 3), 'attack': (3, 4, 5, 0), 'hit': 4, 'death': sink}, 1.0, 44)
+    lpc4('acid_ooze', 'slime', 64, 80, {'idle': (0, 1, 2, 1), 'walk': (0, 1, 4, 3), 'attack': (3, 4, 1, 0), 'hit': 3, 'death': sink}, 1.25, 30)
+    still('scorpion', mon('insects/scorpion'), 1.15, 80)
+    still('marsh_crab', mon('aquatic/giant_crab'), 1.15, 80)
+    portraits([('giant_bat', 0), ('scorpion', 1), ('marsh_crab', 0), ('man_eater', 0), ('acid_ooze', 0), ('cave_worm', 0)])
     portraits([('snow_wolf', 1), ('frost_bear', 1), ('frost_spider', 0), ('venom_spider', 0), ('ice_golem', 0), ('water_elemental', 0), ('bog_ooze', 0)])
 
 

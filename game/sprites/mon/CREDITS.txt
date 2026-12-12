@@ -14,3 +14,6 @@ stone_golem, bone_golem, fire_elemental, storm_elemental (recoloured): "Free Pix
 Variants (same authors and licences as their source): snow_wolf from dire_wolf, frost_bear from cave_bear, ice_golem from stone_golem (recoloured);
   frost_spider, venom_spider are other colours of the LPC spider; water_elemental, bog_ooze (recoloured) from the sampler.
   Their portraits in game/portraits_gai/ are cut from these sheets.
+giant_bat, cave_worm, man_eater, acid_ooze: "LPC Monsters" by CharlesGabriel, bagzie and bluecarrot16. CC-BY-SA 3.0 / GPL 3.0.
+  https://opengameart.org/content/lpc-monsters
+scorpion, marsh_crab: from the same sampler as stone_golem.

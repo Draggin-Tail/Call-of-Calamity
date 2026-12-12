@@ -67,7 +67,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tgender sexes on units: name lists per race and sex, the hero and companions, recruiting, builds, old saves guessed from the name; enemies about 30% women, bosses and named people by name, {sir} / my lady, Tavi Larkspur | node | pass |
 | tgender_ui Man / Woman on the new-campaign screen and the recruit sheet, portraits and board art by sex | browser | pass |
 | tmonster_art the 19 monster and summon sheets and portraits load and show, a monster battle starts with no page errors, nine of them draw pack art from sprites/mon/ | browser | pass |
-`tmonster_variants.js` (browser) covers the seven variants and new creatures of 2026-12-12: stats by level, art, each new skill, and two AI fights.
+`tmonster_variants.js` (browser) covers the thirteen variants and new creatures of 2026-12-12: stats by level, art, each new skill, and two AI fights.
 | tdungeon | browser | pass |
 | tledge | browser | pass |
 | tterrain | node | pass |
