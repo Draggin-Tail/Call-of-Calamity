@@ -54,6 +54,11 @@ ok('the hint says confirming does nothing',/will do nothing/.test(document.getEl
 preview=null;render();
 ok('the target list says so before a target is picked',/Blocked by high ground/.test(document.getElementById('cards').textContent));
 preview={unit:t};window.FX=FX0;render();{const h=t.hp;await confirmAct();await new Promise(s=>setTimeout(s,1500));ok('a confirmed blocked shot does nothing',t.hp===h&&!mode,[t.hp,h,mode])}
+// every area skill can be aimed at any tile in range: empty ground, water or an obstacle
+for(const [what,map] of [['empty ground',{}],['a tree',{rocks:[[4,3]],props:{'4,3':'t'}}],['water',{rocks:[[4,3]],props:{'4,3':'w'}}]]){const no=[];
+  for(const id in AB){const A=AB[id];if(!A.area||!['dmg','heal','debuff','buff'].includes(A.k)||A.self||A.corpse||A.riftAim)continue;
+    setup('bow',map);if(map.rocks)ROCKS.push('4,3');t.x=7;t.y=7;PREV=null;preview=null;mode=id;const d=LO.resolve(u,A);if(!inRange(u,aimSpec(d),4,3))u.x=4-(d.minR||1);await tap(4,3);if(!preview||preview.x!==4)no.push(id)}
+  ok('every area skill aims at '+what,!no.length,no)}
 // every map loads and can be asked
 let n=0,bad=[];for(const k in GAME_DATA.maps){try{setMap(k);LOF.need(0,0,W-1,H-1);n++}catch(e){bad.push(k+' '+e.message)}}ok('every map answers ('+n+')',!bad.length,bad.slice(0,3));
 over=true;return o});
