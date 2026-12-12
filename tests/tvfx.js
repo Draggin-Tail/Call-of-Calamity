@@ -341,6 +341,16 @@ const { chromium } = require('playwright');
     return { n: keys.length, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean) };
   });
   ok('each of these ' + b9.n + ' spells has its own art', b9.all && b9.distinct);
+  // Every weapon family strikes with a look of its own, and the ranged ones fly their own shot
+  const wp = await p.evaluate(() => {
+    const fams = ['sword', 'katana', 'greatsword', 'dagger', 'mace', 'maul', 'axe', 'polearm', 'spear', 'fist', 'instrument', 'staff'];
+    const keys = fams.map(f => FXS.pick('weapon', f)), flights = ['bow', 'crossbow', 'handxbow', 'javelin', 'staff'].map(f => f === 'bow' ? FXS.pick('shot', 'arrowFlight') : FXS.pick('shot', f + 'Flight'));
+    const wands = ['fire', 'frost', 'lightning', 'holy', 'shadow', 'poison', 'nature', 'arcane'].map(e => [FXS.pick(e, 'wandFly'), FXS.pick(e, 'staffFly')]).flat();
+    return { keys, flights, wands, melee: new Set(keys).size === keys.length, shots: new Set(flights).size === flights.length, wandOk: wands.every(Boolean) && new Set(wands).size === wands.length };
+  });
+  ok('every melee weapon family has its own strike art (' + wp.keys.length + ' families)', wp.keys.every(Boolean) && wp.melee);
+  ok('bow, crossbow, hand crossbow, javelin and war-staff each fly a different shot', wp.flights.every(Boolean) && wp.shots);
+  ok('wands and staffs fly their own bolt in all eight elements', wp.wandOk);
   // Metamagic rides on the next spell: each one adds its own effect, and Twin's chain draws an arc
   const mm = await p.evaluate(() => {
     start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0;
