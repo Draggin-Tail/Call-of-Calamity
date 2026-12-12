@@ -310,9 +310,9 @@
     if (!sheetsOk() || st.spell || A.k === 'move') return -1;
     const Mi = r => FXS.pick('misc', r);
     if (A.k === 'trap') return sheetAt(Mi('trap'), aim.x, aim.y); // only the owner's side sees it (FX.cast)
-    if (A.k === 'self') return sheetAt(Mi('buff'), u.x, u.y);
+    if (A.k === 'self') return sheetAt(FXS.pick('misc', 'buff', id), u.x, u.y); // a skill with its own art in _ability uses it
     if (A.k === 'heal' || A.k === 'buff' || (A.k === 'debuff' && st.proj === 'none')) { // bandages, rallies, shouts, a hamstring cut
-      const ally = A.k !== 'debuff', key = Mi(A.k === 'heal' ? 'heal' : ally ? 'buff' : 'debuff');
+      const ally = A.k !== 'debuff', key = FXS.pick('misc', A.k === 'heal' ? 'heal' : ally ? 'buff' : 'debuff', id);
       let tiles = [[aim.x, aim.y]];
       if (A.area && ctx.footprint) { try { tiles = ctx.footprint(u, A, aim) || tiles; } catch (e) { } }
       const on = tiles.filter(([x, y]) => { const v = ctx.unitOn && ctx.unitOn(x, y); return v && (!v.team || (v.team === u.team) === ally); });
@@ -564,6 +564,35 @@
   FX.clear = () => { list = []; if (window.FXS) FXS.clear(); settleAt = 0; charges.forEach((h, u) => { u.fxCharge = null; }); charges.clear(); lit = []; dimA = 0; bannerOff(); if (host) host.style.transform = ''; shake = null; };
   FX.settle = () => (sp() ? Math.max(0, settleAt - now()) : 0); // ms until the last spell's hit (plus a short tail) has played
 
+  // Metamagic riding on a spell: Widen sends a violet wave out of the target tile, Reach draws a cyan streak the whole way and a ring at the far end,
+  // Twin leaves a hologram echo behind the caster (a repeat cast arrives with m.echo and shows the echo again, fainter)
+  function metaFx(u, m, aim) {
+    const s = sp() || 1, from = { x: u.x, y: u.y };
+    if (m.widen) {
+      sheetAt(FXS.pick('misc', 'buff', 'widen'), aim.x, aim.y, { at: T(260) });
+      addT(160, 520, (g, p) => { const [px, py, R] = pt(aim.x, aim.y, 0); ringW(g, px, py, R * (.6 + 2.4 * p), 4 * (1 - p) + 1, '#b982ff', .85 * (1 - p)); ringW(g, px, py, R * (.4 + 1.7 * p), 2, '#fff', .5 * (1 - p)); });
+    }
+    if (m.reach) {
+      sheetAt(FXS.pick('misc', 'buff', 'reach'), aim.x, aim.y, { at: T(300) });
+      addT(0, 560, (g, p) => {
+        const [x0, y0] = pt(from.x, from.y, 0), [x1, y1, R] = pt(aim.x, aim.y, 0), q = Math.min(1, p * 2.2), a = 1 - p;
+        const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, 'rgba(110,215,255,0)'); gr.addColorStop(1, 'rgba(160,235,255,' + (.8 * a) + ')');
+        g.save(); g.strokeStyle = gr; g.lineWidth = 3 * a + 1; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0 + (x1 - x0) * q, y0 + (y1 - y0) * q); g.stroke(); g.restore();
+        ringW(g, x1, y1, R * (.5 + 1.2 * p), 2, '#7fe3ff', .8 * a);
+      });
+    }
+    if (m.twin || m.echo) sheetAt(FXS.pick('misc', 'buff', 'twin'), u.x, u.y, { at: T(m.echo ? 150 : 100) });
+  }
+  // A chaining spell (Twin on Lightning) jumps from one foe to the next
+  FX.chainArc = function (a, b) {
+    if (!ctx || !sp() || !a || !b) return;
+    addT((FX.lag || 0) / (sp() || 1) + 80, 320, (g, p) => {
+      const [x0, y0] = body(a.x, a.y), [x1, y1] = body(b.x, b.y), n = 7; g.save(); g.globalAlpha = 1 - p * p; g.lineCap = 'round'; g.lineJoin = 'round';
+      const seed = Math.floor(p * 6); const pts = []; for (let i = 0; i <= n; i++) { const f = i / n, j = (i && i < n) ? Math.sin(seed * 12.9 + i * 78.2) * 7 : 0; pts.push([x0 + (x1 - x0) * f + j * (y1 - y0) / 40, y0 + (y1 - y0) * f - j * (x1 - x0) / 40]); }
+      for (const [w, c] of [[5, 'rgba(110,190,255,.45)'], [2, '#e8f6ff']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); }
+      g.restore();
+    }); kick();
+  };
   FX.cast = function (u, id, A, t, tile) {
     FX.lag = 0; if (!ctx || !sp() || !u) return 0;
     const st = styleOf(id, A), from = { x: u.x, y: u.y }; curEl = st.el;
@@ -571,6 +600,7 @@
     if (!aim) return 0;
     if (A.k === 'trap' && ctx.mine && !ctx.mine(u)) return 0; // a hidden trap shows nothing to the other side
     if (!isSpell(A) && FX.banner && A.k !== 'move' && id !== u.attackId && A.n) { banner(A.n, ''); const n = banT; setTimeout(() => bannerOff(n), T(700)); }
+    if (u.metaNow && isSpell(A) && A.k !== 'self' && A.k !== 'summon') metaFx(u, u.metaNow, aim);
     let fl = spellFx(u, id, A, aim, st);
     if (fl < 0) fl = physFx(u, id, A, aim, st);
     if (fl >= 0) { settleAt = Math.max(settleAt, now() + fl + T(350)); }

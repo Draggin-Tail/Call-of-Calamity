@@ -1410,10 +1410,10 @@ function resolveAct(u,a,t,tile,over0){
     const MM=CR.metamagic,meta=u.metaNow,enemies=()=>alive().filter(f=>f.team!==u.team&&!hidden(f));
     if(meta.widen&&A.widenSplash&&t&&pDone.length){const pT=pDone[0][1];
       for(const f of enemies().filter(f=>f!==t&&dist(f,t)<=MM.splashRadius)){if(pT>0)tot+=strike(u,f,Math.max(1,Math.round(pT*MM.splashFraction)),A,a);if(f.hp>0&&A.fx)applyFx(f,A.fx)}}
-    if(meta.twin&&A.twin==='chain'){for(const[h,pp]of pDone.slice()){const f=enemies().filter(x=>x!==h&&dist(x,h)<=MM.chainRange).sort((x,y)=>dist(x,h)-dist(y,h))[0];if(f&&pp>0){say(`Lightning chains to ${f.n}`);tot+=strike(u,f,Math.max(1,Math.round(pp*MM.chainFraction)),A,a)}}}
+    if(meta.twin&&A.twin==='chain'){for(const[h,pp]of pDone.slice()){const f=enemies().filter(x=>x!==h&&dist(x,h)<=MM.chainRange).sort((x,y)=>dist(x,h)-dist(y,h))[0];if(f&&pp>0){say(`Lightning chains to ${f.n}`);if(window.FX&&FX.chainArc)FX.chainArc(h,f);tot+=strike(u,f,Math.max(1,Math.round(pp*MM.chainFraction)),A,a)}}}
     if(meta.twin&&A.twin==='repeat'){
       const t2=t&&t.hp>0&&!hidden(t)?t:enemies().filter(f=>inRange(u,A,f.x,f.y)).sort((x,y)=>dist(x,u)-dist(y,u))[0];
-      if(t2&&!over){say(`${A.n} is cast again`);SCALE=MM.twinFraction;u.metaNow={widen:meta.widen,reach:meta.reach};try{resolveAct(u,a,t2,undefined)}finally{SCALE=1}}
+      if(t2&&!over){say(`${A.n} is cast again`);SCALE=MM.twinFraction;u.metaNow={widen:meta.widen,reach:meta.reach,echo:1};try{resolveAct(u,a,t2,undefined)}finally{SCALE=1}}
     }
   }
   u.shadeNow=null;u.debtNow=0;
