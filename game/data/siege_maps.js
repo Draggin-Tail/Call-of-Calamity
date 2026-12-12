@@ -402,5 +402,75 @@
     add('voldun', { landmarks: [{ k: 'hall_doors', x: 4, y: 13, dx: 0, under: [] }, { k: 'iron_lamp', x: 3, y: 11, under: [] }, { k: 'iron_lamp', x: 6, y: 11, under: [] },
       { k: 'planter', x: 2, y: 12, under: [] }, { k: 'planter', x: 7, y: 12, under: [] }, { k: 'great_column', x: 1, y: 2, under: [] }, { k: 'great_column', x: 8, y: 2, under: [] }] }, 'sg_voldun_4'); }
 
+
+  // ======================= Outlaw's Rest (the Broken Banner's capital) =======================
+  // A hidden forest camp round a hollow oak: log and canvas, torn red cloth, no stone anywhere. Real terrain (dirt and roots), not paving.
+  // 1. The stockade: a plain one-hex log wall, 3 high, with the gate near the east end, a stream and ford below, timber stairs up the inside, and a rocky
+  // bluff on the east (jump onto it, climb, cross the fallen log) that leads onto the wall top beside the winch (the sneaky way in).
+  { const W = 12, H = 14, R = (x, y, w, h) => rect(x, y, w, h), sub = (l, o) => l.filter(([x, y]) => !o.some(([a, c]) => a === x && c === y));
+    const gateT = [[6, 3], [7, 3]], gateE = [[6, 3, 6, 4], [6, 3, 7, 4], [7, 3, 7, 4]];
+    const wallT = [...R(0, 3, 6, 1), ...R(8, 3, 2, 1)], log = [[10, 3, 3]];
+    const stairs = [[0, 0, 1], [1, 0, 1], [0, 1, 2], [1, 1, 2], [0, 2, 3], [1, 2, 3], [8, 0, 1], [9, 0, 1], [8, 1, 2], [9, 1, 2], [8, 2, 3], [9, 2, 3]];
+    const water = R(0, 10, 12, 2), ford = R(0, 10, 2, 2);
+    const rows = [...Array(10).fill('111111111111'), '000000000000', '000000000000', '111111111111', '111111111111'].map(r => r.split(''));
+    for (const [x, y, h] of [[10, 5, 3], [11, 5, 3], [10, 4, 4], [11, 4, 4], [11, 3, 3]]) rows[y][x] = '' + h;
+    const bluff = [[10, 5], [11, 5], [10, 4], [11, 4], [10, 3], [11, 3]];
+    field('outlaws_rest', { name: "Outlaw's Rest: the gauntlet", theme: 'forest', size: [W, H], ground: rows.map(r => r.join('')),
+      buildings: [['scaffold', at(wallT, 3)], ['scaffold', stairs, [-1, -1, -1]],
+        ['bridge', log, [-1, -1, -1]], ['river', at(sub(water, ford), 0), [-1, -1, -1]], ['bridge', at(ford, 1), [-1, -1, -1]]],
+      shut: [...sub(water, ford)],
+      props: [[11, 9, 'T'], [0, 8, 'T'], [0, 13, 't'], [11, 13, 't'], [4, 6, 'Q'], [7, 6, 'Q'], [3, 12, 'd'], [2, 12, 'x'], [10, 12, 'V'], [3, 1, 'Q'], [9, 1, 'V'], [10, 0, 'T'], [4, 0, 't']],
+      roads: [[0, 13], [0, 12], [0, 9], [1, 8], [2, 7], [3, 6], [5, 6], [6, 5], [6, 4]], landmarks: [{ k: 'winch', x: 8, y: 3, under: [] }, { k: 'pennants', x: 6, y: 6, under: [] }],
+      P: [...line(12, 1, 4), ...line(13, 1, 4)].map(([x, y]) => [x + 4, y]), E: [...line(2, 2, 7), ...line(2, 10, 11)] });
+    const m = M[NODES.outlaws_rest[NODES.outlaws_rest.length - 1]]; m.gate = { name: 'Stockade Gate', tiles: gateT, winch: [8, 3], hp: 6 }; m.edgeWalls = gateE.map(e => [...e, 'g']); m.edgeH = 3; m.mood = 'rgba(255,170,90,.07)'; }
+
+  // 2. The camp: a bowl in the forest with a fire at the bottom, a broken ring of wagons, tents, a thatched hut to climb, a longhouse on the west rim and
+  // a dark-red cook deck; no streets, just trodden earth.
+  { const W = 12, H = 14, R = (x, y, w, h) => rect(x, y, w, h), sub = (l, o) => l.filter(([x, y]) => !o.some(([a, c]) => a === x && c === y));
+    const longh = R(0, 2, 4, 2), longhRidge = R(0, 2, 4, 1), stall = R(8, 3, 2, 1), stallb = R(5, 3, 2, 1), hut = R(10, 6, 2, 2), hutRidge = R(10, 6, 2, 1), deck = R(0, 6, 3, 2);
+    const hs = [2, 2, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1];
+    const rows = hs.map(h => ('' + h).repeat(W));
+    field('outlaws_rest', { name: "Outlaw's Rest: the camp", theme: 'forest', size: [W, H], ground: rows,
+      buildings: [['barn', [...at(sub(longh, longhRidge), 2), ...at(longhRidge, 3)]], ['stall', at(stall, 1)], ['stallb', at(stallb, 1)],
+        ['cottage', [...at(sub(hut, hutRidge), 1), ...at(hutRidge, 2)]], ['barge', at(deck, 1), [-1, -1, -1]]],
+      shut: [...longh, ...stall, ...stallb, ...hut],
+      props: [[4, 5, '{'], [7, 5, '{'], [3, 9, '{'], [8, 9, '{'], [5, 7, 'c'], [4, 7, 'Q'], [7, 7, 'Q'], [2, 5, 'V'], [9, 7, 'V'], [0, 0, 'T'], [11, 0, 'T'], [0, 12, 'T'], [11, 12, 'T'], [10, 0, 't'], [1, 0, 't'], [10, 4, 't'], [1, 11, 't'], [6, 10, 'U'], [10, 9, 'x']],
+      landmarks: [{ k: 'pennants', x: 6, y: 2, under: [] }],
+      P: [...line(12, 1, 4), ...line(13, 1, 4)].map(([x, y]) => [x + 4, y]), E: line(1, 2, 9) });
+    const m = M[NODES.outlaws_rest[NODES.outlaws_rest.length - 1]]; m.mood = 'rgba(255,170,90,.07)'; }
+
+  // hex helpers (odd-r offset): the oak is a hexagon, outside and in.
+  const hexTiles = (cx, cz, r, W, H) => { const cube = (c, z) => c - (z - (z & 1)) / 2, out = [];
+    for (let z = 0; z < H; z++) for (let c = 0; c < W; c++) { const dx = cube(c, z) - cube(cx, cz), dz = z - cz; if (Math.max(Math.abs(dx), Math.abs(dz), Math.abs(-dx - dz)) <= r) out.push([c, z]); } return out; };
+
+  // 3. The hollow oak: a hexagonal trunk with a hexagonal timber deck round it, reached by plank stairs west and east; huts and tents on the ground below.
+  { const W = 12, H = 14, R = (x, y, w, h) => rect(x, y, w, h), sub = (l, o) => l.filter(([x, y]) => !o.some(([a, c]) => a === x && c === y));
+    const trunk = hexTiles(6, 6, 1, W, H), deckAll = hexTiles(6, 6, 3, W, H), deck = sub(deckAll, trunk), stairsW = [[1, 6, 1], [2, 6, 2]], stairsE = [[10, 6, 2], [11, 6, 1]];
+    const hut = R(0, 10, 3, 2), hutRidge = R(0, 10, 3, 1), tent = R(9, 10, 2, 1), onDeck = new Set(deckAll.map(t => t + ''));
+    const props = [[0, 0, 'T'], [11, 0, 'T'], [0, 13, 'T'], [11, 13, 'T'], [2, 9, 'Q'], [10, 9, 'Q'], [5, 11, 'c'], [3, 13, 'U'], [9, 12, 'x'], [11, 4, 'd'], [0, 3, 't'], [11, 8, 't'], [1, 4, 'V']].filter(([x, y]) => !onDeck.has(x + ',' + y));
+    const eSpawn = [...deck.filter(([x, y]) => y === 3), ...deck.filter(([x, y]) => y === 4)].slice(0, 8);
+    field('outlaws_rest', { name: "Outlaw's Rest: the hollow oak", theme: 'forest', size: [W, H], ground: Array(H).fill('1'.repeat(W)),
+      buildings: [['palisade', at(trunk, 6)], ['scaffold', at(deck, 3), [-1, -1, -1]], ['scaffold', [...stairsW, ...stairsE], [-1, -1, -1]],
+        ['cottage', [...at(sub(hut, hutRidge), 1), ...at(hutRidge, 2)]], ['stallb', at(tent, 1)]],
+      shut: [...trunk, ...hut, ...tent], props, landmarks: [{ k: 'pennants', x: 6, y: 10, under: [] }],
+      P: [...line(12, 1, 4), ...line(13, 1, 4)].map(([x, y]) => [x + 4, y]), E: eSpawn });
+    const m = M[NODES.outlaws_rest[NODES.outlaws_rest.length - 1]]; m.mood = 'rgba(255,170,90,.07)'; }
+
+  // 4. Inside the oak: a hexagonal hollow, as if inside the trunk. The floor is a hexagon of plank; the corners are left open (voids) so only the room's ordinary walls show. A root dais at the back
+  // with the chairs, a council table and casks, torn red banners, firelight.
+  { const W = 13, H = 13, floor = hexTiles(6, 6, 6, W, H), isFloor = new Set(floor.map(t => t + '')), rows = [];
+    for (let y = 0; y < H; y++) { let r = ''; for (let x = 0; x < W; x++) r += !isFloor.has(x + ',' + y) ? 'H' : y <= 3 ? '1' : '0'; rows.push(r); }
+    const put = (x, y, c) => { rows[y] = rows[y].slice(0, x) + c + rows[y].slice(x + 1); };
+    put(6, 0, '!'); put(7, 0, '!'); for (const x of [4, 5, 6, 7, 8]) put(x, 6, '='); for (const [x, y] of [[3, 4], [9, 4], [3, 9], [9, 9]]) put(x, y, '%');
+    room('sg_outlaws_rest_4', { name: "Outlaw's Rest: the hollow", theme: 'counting', rows,
+      shell: { top: 9, base: 0, cloth: '#8a1f2a', tint: 'rgba(120,60,20,.22)', windows: [], banners: [[5, 0], [8, 0], [0, 4], [12, 4], [0, 9], [12, 9]], sconces: [2, 6, 10].flatMap(y => [[0, y], [12, y]]) },
+      rug: [], mood: 'rgba(40,16,6,.30)', stairs: [], beams: [[6, 6, '255,140,50', 4.5, .3], [6, 1, '255,160,80', 2.6, .16]],
+      P: floor.filter(([x, y]) => y === 11).slice(0, 8), E: floor.filter(([x, y]) => y === 1).slice(0, 8) });
+    const m = M.sg_outlaws_rest_4; delete m.scene;
+    const all = [], voids = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = rows[y][x]; if (c === 'H') { m.heights[y][x] = 0; voids.push([x, y]); } else if (!'=%'.includes(c)) { if (c === '!') m.heights[y][x] = 1; all.push([x, y, c === '1' || c === '!' ? 1 : 0]); } }
+    m.buildings = [{ kind: 'scaffold', tiles: all }]; m.voids = voids; // the corners outside the hexagon are open, so the room shows only its ordinary walls
+    add('outlaws_rest', { landmarks: [{ k: 'pennants', x: 6, y: 5, under: [] }] }, 'sg_outlaws_rest_4'); }
+
   window.GAME_SIEGE_MAPS = NODES;
 })();
