@@ -243,7 +243,8 @@
   }
   function spellFx(u, id, A, aim, st) {
     if (!sheetsOk() || !st.spell || A.k === 'trap') return -1;
-    const el = st.el === 'physical' ? 'arcane' : st.el, P = r => FXS.pick(el, r, id);
+    const el = st.el === 'physical' ? 'arcane' : st.el, wk = /^atk_(?:t\d+_)?(wand|staff)_/.exec(id), // a wand or staff attack flies its own bolt (a wand quick and small, a staff a slow orb)
+      P = r => (r === 'fly' && wk && FXS.pick(el, wk[1] + 'Fly')) || FXS.pick(el, r, id);
     const leftward = pt(aim.x, aim.y, 0)[0] < pt(u.x, u.y, 0)[0] - 1; // target left of the caster on screen
     let tiles = [[aim.x, aim.y]];
     if (A.area && ctx.footprint) { try { tiles = ctx.footprint(u, A, aim) || tiles; } catch (e) { } }
@@ -331,7 +332,8 @@
       return fl;
     }
     if (!(A.k === 'dmg' || A.k === 'debuff')) return -1;
-    const fam = (u.wpn && u.wpn.family) || 'melee', ranged = st.proj !== 'none';
+    const fam = (u.wpn && u.wpn.family) || 'melee', reachMelee = id === u.attackId && ['spear', 'polearm', 'instrument'].includes(fam), // a spear, halberd or lute reaches two hexes but still strikes: a melee art, not a thrown orb
+      ranged = st.proj !== 'none' && !reachMelee;
     const leftward = pt(aim.x, aim.y, 0)[0] < pt(u.x, u.y, 0)[0] - 1;
     let tiles = [[aim.x, aim.y]];
     if (A.area && ctx.footprint) { try { tiles = ctx.footprint(u, A, aim) || tiles; } catch (e) { } }
@@ -359,6 +361,7 @@
     else if (el === 'poison' && !(u.wpn && u.wpn.ranged)) { fk = S('acidFlight'); ik = S('acidImpact'); }
     else if (el === 'poison') ik = S('acidImpact');
     else if (el === 'fire') ik = S('fireImpact');
+    if (u.wpn && u.wpn.ranged && (el === 'physical' || el === 'arcane')) { const wf = u.wpn.family; fk = S(wf + 'Flight') || fk; ik = S(wf + 'Impact') || ik; } // a crossbow bolt, a hand-crossbow dart, a javelin, a war-staff orb
     if (thrown) { fl = flight({ ...st, proj: 'lob' }, u.x, u.y, aim.x, aim.y, 0); return sheetAt(S(thrown), aim.x, aim.y, { at: fl }); }
     if (!(u.wpn && u.wpn.ranged) && el === 'physical' && A.k === 'dmg') { // no bow (a monk's Chi Wave, a beast's lunge): a force burst
       fl = flight({ ...st, proj: 'orb' }, u.x, u.y, aim.x, aim.y, 0); fl = sheetAt(S('force'), aim.x, aim.y, { at: fl, flip: leftward });
