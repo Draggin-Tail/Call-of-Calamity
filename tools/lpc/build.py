@@ -2,13 +2,16 @@
 """Builds the LPC board sprites (design/lpc_sprites.md) from looks.json.
 
   git clone --depth 1 https://github.com/liberatedpixelcup/Universal-LPC-Spritesheet-Character-Generator /tmp/lpc
-  python3 tools/lpc/build.py /tmp/lpc            # needs Pillow and numpy
+  python3 tools/lpc/build.py /tmp/lpc            # needs Pillow and numpy; slow (about 20 minutes on two cores)
+  python3 tools/lpc/build.py /tmp/lpc orc        # just one race's sheets, without CREDITS.csv
 
-Writes game/sprites/lpc/{ally,enemy,npc}/<key>.png and CREDITS.csv. Sheets are 4 columns x 20 rows of 128 px cells
+Writes game/sprites/lpc/{ally,enemy,npc}/<key>.png, the same for each race under <race>/{ally,enemy}/, and CREDITS.csv. Sheets are 4 columns x 20 rows of 128 px cells
 (idle, walk, attack, hit, death; down, left, right, up), with the 64 px LPC frame in the middle of each cell.
 looks.json: a look is a list of layers [z, folder, material, colour]. '*' in a folder stands for the body type,
 '$team' for the team colour ([ally, enemy] where the two differ some other way), and z "PELT" for an animal head worn on top of the hair. Weapons show only while attacking."""
 import csv, json, os, sys
+from functools import lru_cache
+from multiprocessing import Pool
 import numpy as np
 from PIL import Image
 
@@ -22,9 +25,20 @@ METAL_FROM_CLOTH = {'blood': 'maroon', 'black': 'black'}      # metal colours LP
 BASE_F = ('enchanter', 'songweaver', 'druid')                 # classes whose unsuffixed sheet is the woman (portraits.js)
 DIRS = (2, 1, 3, 0)                                           # game order down, left, right, up -> LPC row
 PALETTES, CACHE, USED = {}, {}, set()
+RAMPS = {}                                                    # skin tones LPC lacks, dark to light (looks.json)
+GREEN_HEADS = ('head/heads/orc', 'head/heads/goblin')         # drawn in the green skin, not the light one
 
 
 def palette(material, name):
+    if material == 'body' and name in RAMPS:                   # spread the ramp over the light skin's shades
+        lum = [.3 * r + .59 * g + .11 * b for r, g, b in palette('body', 'light')]
+        ramp, lo, hi = RAMPS[name], min(lum), max(lum)
+
+        def at(t):
+            i = min(int(t * (len(ramp) - 1)), len(ramp) - 2)
+            f = t * (len(ramp) - 1) - i
+            return tuple(round(ramp[i][k] * (1 - f) + ramp[i + 1][k] * f) for k in range(3))
+        return [at((v - lo) / (hi - lo)) for v in lum]
     if material == 'metal' and name in METAL_FROM_CLOTH:
         material, name = 'cloth', METAL_FROM_CLOTH[name]
     f = FILE.get(material, material)
@@ -37,9 +51,10 @@ def load(path, material=None, colour=None):
     key = (path, material, colour)
     if key not in CACHE:
         a = np.array(Image.open(ART + path).convert('RGBA'))
-        if material and colour != BASE[material]:
+        base = 'green' if material == 'body' and path.startswith(GREEN_HEADS) else BASE.get(material)
+        if material and colour != base:
             src = a.copy()
-            for old, new in zip(palette(material, BASE[material]), palette(material, colour)):
+            for old, new in zip(palette(material, base), palette(material, colour)):
                 m = (src[:, :, 0] == old[0]) & (src[:, :, 1] == old[1]) & (src[:, :, 2] == old[2]) & (src[:, :, 3] > 0)
                 a[m, :3] = new
         CACHE[key] = Image.fromarray(a)
@@ -87,36 +102,107 @@ def pelt(im):                                                  # the top of an a
     return out
 
 
-def sheet(sex, look, weapon, team):
+def race_look(look, race, sex):
+    """A class look as a member of a race wears it (the "races" table in looks.json)."""
+    out = []
+    for z, folder, material, colour in look:
+        if folder.startswith('hat/'):
+            z = [z, 'hat']                                     # remembered so that a race can seat hats higher
+        if material == 'body':
+            colour = race['skin'].get(colour, race['skin'].get('*', colour))
+        if material == 'hair' and not folder.startswith('beards') and 'hair' in race:
+            colour = race['hair']
+        if material == 'cloth' and isinstance(colour, str):
+            colour = race.get('cloth', {}).get(colour, colour)
+        if folder.startswith('beards') and not race.get('beards', True):
+            continue
+        if 'head' in race:
+            if folder.startswith('head/faces'):
+                continue
+            if folder.startswith('head/heads/human'):
+                folder, colour = race['head'][sex], race['skin']['*']
+        out.append([z, folder, material, colour])
+    heads = [c for _, f, _, c in out if f.startswith('head/heads')]
+    if race.get('ears') and heads:                             # no ears on a skull
+        out.append([121, race['ears'], 'body', heads[0]])
+    if sex == 'm' and race.get('beard') and not any(f.startswith('beards') for _, f, _, _ in out):
+        hair = [c for _, f, m, c in out if m == 'hair']
+        out += [[[z, 'beard'], f, 'hair', hair[0] if hair else 'redhead'] for z, f in race['beard']]
+    return out
+
+
+def reshape(cell, body, race):
+    """Shortens and widens one 128 px frame. Rows come out of the body only (neck to feet), so heads keep their shape, and a
+    crouching or fallen body loses fewer. Returns the new frame and how far the hands moved down."""
+    box = body.getbbox()
+    a = np.array(cell)
+    dy = 0
+    if race.get('cuts') and box:
+        top, h = box[1], box[3] - box[1]
+        n = min(len(race['cuts']), round(len(race['cuts']) * h / 29))
+        cuts = sorted({top + round(f * h) for f in np.array(race['cuts'])[np.linspace(0, len(race['cuts']) - 1, n).round().astype(int)]})
+        a = np.concatenate([np.zeros((len(cuts), 128, 4), np.uint8), np.delete(a, cuts, axis=0)])
+        dy = sum(c > top + h * .55 for c in cuts)
+    if race.get('widen'):                                      # double the named columns, keeping the figure centred
+        cols = sorted(list(range(128)) + race['widen'])
+        a = a[:, cols[len(race['widen']) // 2:][:128]]
+    return Image.fromarray(a), dy
+
+
+def sheet(sex, look, weapon, team, race=None):
     attack = weapon['anim']
+    race = race or {}
+    if race:
+        look = race_look(look, race, sex)
     anims = {}
     for a in ('walk', attack, 'hurt'):
         parts = []
         for z, folder, material, colour in look:
+            z, tag = z if isinstance(z, list) else (z, '')     # race_look marks hats and the beards it adds
             im = layer(sex, folder, a, material, team if colour == '$team' else colour[team == 'red'] if isinstance(colour, list) else colour)
-            if im:
-                if z == 'PELT':
-                    parts.append((135, pelt(im), 64))
-                else:
-                    parts.append((z, half(im) if 'masks' in folder else im, 64))
+            if not im:
+                continue
+            if z == 'PELT':
+                z, im = 135, pelt(im)
+            elif 'masks' in folder:
+                im = half(im)
+            kind = 'shadow' if folder.startswith('shadow') else 'body' if folder.startswith('body/bodies') else tag
+            parts.append((z, im, 64, kind))
         if a == attack:
-            parts += [(z, load(p), size) for z, p, size in weapon['layers'] if os.path.exists(ART + p)]
+            parts += [(z, load(p), size, 'weapon') for z, p, size in weapon['layers'] if os.path.exists(ART + p)]
         anims[a] = sorted(parts, key=lambda t: t[0])
 
-    def frame(a, i, row):
+    def frame(a, i, row, wanted):
         c = Image.new('RGBA', (192, 192))                      # room for oversize weapons
-        for _, im, s in anims[a]:
+        for z, im, s, kind in anims[a]:
             r = row if im.height >= s * 4 else 0               # 'hurt' has one row
-            if (i + 1) * s > im.width:
+            if (i + 1) * s > im.width or not wanted(z, kind):
                 continue
             c.alpha_composite(im.crop((i * s, r * s, (i + 1) * s, (r + 1) * s)), ((192 - s) // 2,) * 2)
         return c.crop((32, 32, 160, 160))
+
+    @lru_cache(maxsize=None)                                   # idle and hit frames repeat
+    def cell(a, i, row):
+        if not (race.get('cuts') or race.get('widen')):
+            return frame(a, i, row, lambda z, k: True)
+        # The figure is reshaped; the weapon is not, and follows the hands down. A shadow stays put, except under a fallen
+        # figure, where it must keep the figure's shape; an added beard is left off there (it would stick out under the head).
+        fallen = a == 'hurt' and i >= 4
+        apart = ('weapon', 'beard') if fallen else ('weapon', 'shadow')
+        figure, dy = reshape(frame(a, i, row, lambda z, k: k not in apart), frame(a, i, row, lambda z, k: k == 'body'), race)
+        out = frame(a, i, row, lambda z, k: k == 'shadow' and not fallen)
+        behind = frame(a, i, row, lambda z, k: k == 'weapon' and z < 10)
+        front = frame(a, i, row, lambda z, k: k == 'weapon' and z >= 10)
+        out.alpha_composite(behind, (0, dy))
+        out.alpha_composite(figure)
+        out.alpha_composite(front, (0, dy))
+        return out
 
     blocks = (('walk', (0, 0, 0, 0)), ('walk', (1, 3, 5, 7)), (attack, weapon['frames']), ('hurt', (0, 1, 0, 1)), ('hurt', (2, 3, 4, 5)))
     out = Image.new('RGBA', (512, 2560))
     for y, (a, idx, d) in enumerate((a, idx, d) for a, idx in blocks for d in DIRS):
         for x, i in enumerate(idx):
-            out.paste(frame(a, i, d), (x * 128, y * 128))
+            out.paste(cell(a, i, d), (x * 128, y * 128))
     return out
 
 
@@ -157,18 +243,33 @@ def credits():
     return loose
 
 
-def main():
-    looks = json.load(open(os.path.join(HERE, 'looks.json')))
-    weapons = looks['weapons']
+def classes(job):
+    """Every class sheet of one race (None: human), both sexes and both teams. Returns the source files used."""
+    race_id, looks = job
+    race = looks['races'].get(race_id)
     for name, c in looks['classes'].items():
         for sex in 'mf':
             key = name if (sex == 'f') == (name in BASE_F) else f'{name}_{sex}'
             for folder, team in (('ally', 'blue'), ('enemy', 'red')):
-                save(sheet(sex, c[sex], weapons[c['weapon']], team), os.path.join(OUT, folder, key + '.png'))
+                save(sheet(sex, c[sex], looks['weapons'][c['weapon']], team, race), os.path.join(OUT, race_id or '', folder, key + '.png'))
+    return USED
+
+
+def main():
+    looks = json.load(open(os.path.join(HERE, 'looks.json')))
+    RAMPS.update(looks['ramps'])
+    only = [a for a in sys.argv[2:] if a in looks['races']]        # naming races rebuilds just their sheets
+    jobs = [(r, looks) for r in only] if only else [(None, looks)] + [(r, looks) for r in looks['races']]
+    with Pool(initializer=RAMPS.update, initargs=(looks['ramps'],)) as pool:
+        for used in pool.map(classes, jobs, chunksize=1):
+            USED.update(used)
+    weapons = looks['weapons']
+    if only:
+        return
     for name, c in looks['npcs'].items():
         save(sheet(c['sex'], c['layers'], weapons[c['weapon']], 'blue'), os.path.join(OUT, 'npc', name + '.png'))
     loose = credits()
-    print(len(looks['classes']) * 4, 'class sheets,', len(looks['npcs']), 'character sheets,', len(USED), 'source files,', len(loose), 'credited by folder')
+    print(len(looks['classes']) * 4 * len(jobs), 'class sheets,', len(looks['npcs']), 'character sheets,', len(USED), 'source files,', len(loose), 'credited by folder')
     if '-v' in sys.argv:
         for p, k in loose:
             print(' ', p, '<-', k)
