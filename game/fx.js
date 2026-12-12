@@ -263,6 +263,11 @@
       if (A.area === 'chain') { // the first target, then each other struck foe in turn
         const d = (a, b) => ctx.dist({ x: a[0], y: a[1] }, b), order = struck.slice().sort((a, b) => d(a, aim) - d(b, aim));
         fl = each(P('hit'), order, 150);
+      } else if (A.area === 'line' && P('lineFly') && A.lance && ctx.lancePath && (ctx.lancePath(u, A, aim) || []).length > 1) { // a lance through a rift: in at one end, out of the twin, on to the far end
+        const key = P('lineFly'), legs = ctx.lancePath(u, A, aim), pause = T(90); let at0 = 0; const t0s = [], durs = [];
+        legs.forEach((lg, i) => { const d = T(150 + Math.max(1, lg.n) * 70); t0s.push(at0); durs.push(d); shot(key, () => body(lg.a.x, lg.a.y), () => body(lg.b.x, lg.b.y), { delay: at0, dur: d }); if (i < legs.length - 1) { sheetAt(P('spark'), lg.b.x, lg.b.y, { at: at0 + d }); sheetAt(P('spark'), legs[i + 1].a.x, legs[i + 1].a.y, { at: at0 + d + pause }); } at0 += d + pause; });
+        const tm = (x, y) => Math.min(...legs.map((lg, i) => { const k = ctx.dist(lg.a, { x, y }), on = k + ctx.dist({ x, y }, lg.b) <= lg.n + 1; return t0s[i] + durs[i] * (on ? Math.min(1, k / Math.max(1, lg.n)) : 1); }));
+        struck.forEach(([x, y]) => sheetAt(P('spark'), x, y, { at: tm(x, y) })); fl = tm(aim.x, aim.y);
       } else if (A.area === 'line' && P('lineFly')) { // a spear of the spell's own: it flies down the line and each foe is struck as it passes
         const key = P('lineFly'), a = pt(u.x, u.y, 0), b = pt(aim.x, aim.y, 0), dx = b[0] - a[0], dy = b[1] - a[1], dl = Math.hypot(dx, dy) || 1;
         let end = [aim.x, aim.y], far = ctx.dist(u, aim);
@@ -309,9 +314,9 @@
   const THROWN = { stone_toss: 'stoneImpact', m_bone_hurl: 'stoneImpact', pocket_sand: 'sandImpact' };
   function shot(key, from, to, o) { // a looping flight sheet from screen point from() to to() over dur real ms, nose first
     const e = key && FXS.info(key); if (!e) return;
-    const start = now() + (o.delay || 0), dur = o.dur, arc = o.arc || 0;
+    const dur = o.dur, arc = o.arc || 0;
     const h = FXS.play(key, () => {
-      const p = (now() - start) / dur; if (p >= 1) { FXS.stop(h); return null; }
+      const p = (now() - h.t0) / dur; if (p >= 1) { FXS.stop(h); return null; }
       const a = from(), b = to(), q = Math.max(0, p), pos = lerpPos(a, b, q, arc), prev = lerpPos(a, b, Math.max(0, q - .03), arc);
       return [pos[0], pos[1], fxScale(a[2]), Math.atan2(pos[1] - prev[1], pos[0] - prev[0])];
     }, { loop: true, delay: o.delay || 0, speed: 1 / (sp() || 1) });
@@ -620,7 +625,16 @@
       g.restore();
     }); kick();
   };
+  // Twin's repeat cast arrives with m.echo: it plays a moment after the first, so the two do not overlap (the rules resolve at once; the numbers wait with it)
+  const ECHO_GAP = 520;
   FX.cast = function (u, id, A, t, tile) {
+    const m = u && u.metaNow; if (!(m && m.echo) || !ctx || !sp()) return castNow(u, id, A, t, tile);
+    const lm = FXS.mark(), ln = list.length, sh0 = shake, fl = castNow(u, id, A, t, tile), D = T(ECHO_GAP);
+    for (let i = ln; i < list.length; i++) list[i].t0 += D;
+    FXS.shiftSince(lm, D); if (shake && shake !== sh0) shake.t0 += D; settleAt += D;
+    FX.lag = (FX.lag || 0) + D; setTimeout(() => { FX.lag = 0; }, 0); kick(); return fl + D;
+  };
+  function castNow(u, id, A, t, tile) {
     FX.lag = 0; if (!ctx || !sp() || !u) return 0;
     const st = styleOf(id, A), from = { x: u.x, y: u.y }; curEl = st.el;
     const aim = tile || (t ? { x: t.x, y: t.y } : A.self || A.k === 'self' ? from : null);

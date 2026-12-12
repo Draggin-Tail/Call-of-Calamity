@@ -1167,6 +1167,17 @@ const metaA=(u,A)=>{
   if(metaOn(u,'reach')&&(o.area==='line'||o.area==='cone'))o=Object.assign({},o,{len:(o.len||o.r||1)+2});
   return o;
 };
+// Void Lance through rifts: the legs it flies, as [{a,b,n}] (start tile, end tile, steps); more than one when it goes in a rift of its caster and comes out of the twin (mirrors LO.riftShape)
+function lancePath(u,A,aim){
+  if(!A||!A.lance||!aim)return null;
+  const d=SH.DIRS[SH.dirIndex(u,aim)];let c=SH.toCube(u.x,u.y),through=false,start={x:u.x,y:u.y},last=start,cnt=0;const legs=[];
+  for(let n=1;n<=(A.len||A.r);n++){
+    c={q:c.q+d[0],r:c.r+d[1]};const p=SH.fromCube(c.q,c.r);if(inb(p.x,p.y)){last={x:p.x,y:p.y};cnt++}
+    const r=!through&&LO.ownRift(rifts,u,p);if(!r)continue;const o=LO.riftTwin(rifts,r);
+    if(o){legs.push({a:start,b:last,n:cnt});through=true;c=SH.toCube(o.x,o.y);start={x:o.x,y:o.y};last=start;cnt=0}
+  }
+  legs.push({a:start,b:last,n:cnt});return legs;
+}
 function aoeFootprint(u,A,ctr){
   A=LO.siegeA(u,metaA(u,A));
   const ally=A.k==='heal'||A.k==='buff'||A.k==='totem',pool=A.k==='trap'||A.k==='rift'?[]:(ally?alive():standing()).filter(f=>(ally?f.team===u.team:f.team!==u.team&&!hidden(f,u))&&(!A.onlyStatus||f.st[A.onlyStatus]>0)),hit=new Set(),tiles=new Set();
@@ -2494,6 +2505,7 @@ if(window.FX){
       bw.scrollTo({left:Math.max(0,cv.offsetLeft+t.cx-pL-(bw.clientWidth-pL-pR)/2),top:Math.max(0,cv.offsetTop+t.cy-pT-(bw.clientHeight-pT-pB)/2),behavior:'smooth'})},
     units:()=>units&&!PL&&!SCENE?alive():[],mine:u=>tm(u)===VIEWER,hidden:u=>hidE(u),stepMs:CR.ai.moveStepMs,dist:(a,b)=>dist(a,b),unitAt:(x,y)=>!!alive().find(v=>v.x===x&&v.y===y),unitOn:(x,y)=>alive().find(v=>v.x===x&&v.y===y)||null,
     ground:()=>groundList(),
+    lancePath:(u,A,aim)=>lancePath(u,A,aim),
     rifts:()=>units&&!PL&&!SCENE?rifts.map(r=>({x:r.x,y:r.y,mine:r.team===VIEWER,linked:!!LO.riftTwin(rifts,r),fading:r.turns<=1})):[]});
   const fb=$('fxb');if(fb)fb.textContent=FX.label();const fbn=$('fxbn');if(fbn&&FX.bannerLabel)fbn.textContent=FX.bannerLabel();
   if(window.SPR)SPR.hook(FX);
