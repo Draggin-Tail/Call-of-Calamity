@@ -235,6 +235,7 @@
     if (!A) return [];
     const out = [], needs = A.needs || [], shots = ['bow', 'crossbow', 'handxbow'];
     if (L.usesWeapon(A)) out.push('Weapon');
+    if (L.friendly(A)) out.push('Hits everyone');
     if (A.wr || A.isAttack) out.push('Weapon range');
     if (ONLY[needs[0]]) out.push(ONLY[needs[0]]);
     else if (needs.length && needs.every(n => shots.includes(n))) out.push(needs.includes('bow') ? 'Bow / crossbow only' : 'Crossbow only');
@@ -678,6 +679,9 @@
     if (!(w.ranged || w.spell)) return null;
     return line ? 0 : ARC[w.family] || 0;
   };
+  // ---- friendly fire (design/friendly_fire.md): a damaging area strikes everyone in it, the caster too when it is aimed over them.
+  // Chains pick their targets, and a skill that only finds a status (Judgement Day) stays on foes.
+  L.friendly = A => !!A && A.k === 'dmg' && !!A.area && A.area !== 'chain' && !A.onlyStatus;
   L.empRange = (u, A) => L.emplaced(u) && A && (A.isAttack || L.weaponSkill(A)) ? 1 : 0;
   const wider = new WeakMap();
   L.siegeA = (u, A) => { if (!A || !A.siegeRaze || !L.emplaced(u)) return A; let w = wider.get(A); if (!w) wider.set(A, w = Object.assign({}, A, { radius: (A.radius || 1) + 1 })); return w; };
