@@ -366,6 +366,15 @@ const { chromium } = require('playwright');
   });
   ok('every ground effect (' + gr.keys.length + ' kinds) has its own looping art', gr.all && gr.distinct && gr.on);
   ok('the board lists holy ground, a wild, a storm, a well and a lit hazard as ground effects (' + gr.kindsLive.join(', ') + ')', ['holy', 'vine', 'storm', 'well', 'hz_fire'].every(k => gr.kindsLive.includes(k)));
+  // A shot's impact art has its own incoming arrow or fireball in front of the hit; after our own flight it stays hidden (no second shot coming in sideways)
+  const lead = await p.evaluate(() => {
+    start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0; rifts.length = 0; corpses.length = 0;
+    const w = mk('wizard', 'P', 1, 3), a = mk('archer', 'P', 1, 5), f = mk('squire', 'E', 5, 3), g = mk('squire', 'E', 5, 5); units.push(w, a, f, g); units.forEach(x => x.hp = x.max = 999); active = w; busy = true; render();
+    const seen = [], op = FXS.play; FXS.play = function (k, pos, o) { const h = op.apply(this, arguments); if (h && /impact/.test(k)) seen.push(h); return h; };
+    FX.clear(); FX.cast(w, 'fire', AB.fire, f, { x: f.x, y: f.y }); FX.cast(a, a.attackId, LO.resolve(a, AB[a.attackId]), g, { x: g.x, y: g.y }); FXS.play = op;
+    return seen.map(h => ({ key: h.key, skip: h.skip, impact: h.e.impact, early: FXS.frameOf(h, h.t0 + Math.max(0, h.skip / h.speed - 20)) }));
+  });
+  ok('the fireball and arrow impacts hide their own incoming shot (' + lead.map(l => l.key + ' ' + l.skip + ' ms').join(', ') + ')', lead.length >= 2 && lead.every(l => l.skip === l.impact && l.skip > 0 && l.early === -1));
   // Twin's repeat cast plays after the first, and a Void Lance goes through a rift and out of its twin
   const tl = await p.evaluate(() => {
     start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0; rifts.length = 0; corpses.length = 0;

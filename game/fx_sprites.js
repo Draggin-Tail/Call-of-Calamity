@@ -42,7 +42,7 @@
       if (!e) return null;
       img(key);
       const h = { key, e, pos, t0: now() + (o.delay || 0), scale: o.scale || 1, flip: !!o.flip, angle: o.angle || 0, under: o.layer === 'under', loop: o.loop != null ? o.loop : e.loop,
-                  speed: o.speed || 1, onImpact: o.onImpact, onDone: o.onDone, hit: false, alpha: o.alpha == null ? 1 : o.alpha };
+                  speed: o.speed || 1, skip: o.skip || 0, onImpact: o.onImpact, onDone: o.onDone, hit: false, alpha: o.alpha == null ? 1 : o.alpha };
       live.push(h); return h;
     },
     charge(key, pos, o) {
@@ -62,6 +62,7 @@
     frameOf(h, t) {
       const e = h.e, el = (t - h.t0) * h.speed;
       if (el < 0) return -1;
+      if (h.skip && el < h.skip) return -1; // a hidden lead-in (an incoming arrow or fireball our own shot already flew)
       if (!h.hit && el >= e.impact) { h.hit = true; if (h.onImpact) try { h.onImpact(); } catch (er) { } }
       let f = Math.floor(el / e.ms);
       if (h.held && f > e.hold[1]) { const a = e.hold[0], span = e.hold[1] - a + 1; f = a + ((f - a) % span); }
