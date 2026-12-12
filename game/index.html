@@ -611,7 +611,7 @@ function predict(u,a,h,share){
 }
 function predRows(tg,A){
   if(!A||!tg||!tg.length||(A.k!=='dmg'&&A.k!=='heal')||groundTargeted(A))return'';
-  const R=LO.siegeA(active,A),rows=tg.slice(0,8).map(h=>{const r=predict(active,mode,h);if(!r)return'';
+  const R=LO.siegeA(active,A),rows=tg.filter(h=>A.k!=='dmg'||h.team!==active.team).slice(0,8).map(h=>{const r=predict(active,mode,h);if(!r)return'';
     const nm=`<b class="${h.baseTeam}">${esc(h.n)}</b>`,w=lofBlock(active,R,active,h.x,h.y);
     if(w&&w.unit)return`<div class="pr">${nm}<span class="v">0</span><small>Hits ${esc(w.name)}${w.unit.team===active.team?' (your own)':''} instead</small></div>`;
     if(w)return`<div class="pr">${nm}<span class="v">0</span><small>Blocked by ${esc(w.name)}</small></div>`;
@@ -650,13 +650,14 @@ function affected(A){ // units the pending skill will touch, each with the power
   return[];
 }
 // the confirm step's warning: who of yours a damaging area will catch
-const ownHit=A=>A&&A.k==='dmg'&&groundTargeted(A)?affected(A).map(e=>e.h).filter(h=>h.team===active.team):[];
+const harmful=A=>A&&(A.k==='dmg'||A.k==='debuff');
+const ownHit=A=>harmful(A)?affected(A).map(e=>e.h).filter(h=>h.team===active.team):[];
 function effRow(A,e){
   const h=e.h,a=mode,parts=[];let big='✦',cls='';
   const fx=A.k==='buff'?LO.wardFx(active,A):A.fx;
   const ps=preview&&!e.instead&&(h===preview.unit||preview.shots)?pendingShot(A):null,w=ps&&lofBlock(active,ps.R,active,h.x,h.y);
   if(e.instead)parts.push((h.team===active.team?'your own, ':'')+'in the way of '+e.instead.n);
-  else if(A.k==='dmg'&&h.team===active.team)parts.push(h===active?'yourself':'your own');
+  else if(harmful(A)&&h.team===active.team)parts.push(h===active?'yourself':'your own');
   if(w)return`<div class="pr"><b class="${h.baseTeam}">${esc(h.n)}</b><span class="v">0</span><small>Blocked by ${esc(w.name)}</small></div>`;
   if(A.k==='dmg'){const r=predict(active,a,h,e.p);if(r){big='−'+r.dmg+(e.n>1?' ×'+e.n:'');if(e.n)parts.push(e.n+' shot'+(e.n>1?'s':''));if(r.shield)parts.push(r.shield+' absorbed by shield');if(r.fl)parts.push(r.fl);if(r.chance)parts.push(r.chance+'% crit for '+r.crit);const sh=h.st.shield||0,lost=e.n>1?Math.max(0,r.dmg+(r.shield||0))*e.n-Math.min(sh,(r.dmg+(r.shield||0))*e.n):r.dmg;parts.push((e.n>1?lost>=h.hp:r.ko)?'KO':'leaves '+Math.max(0,h.hp-lost)+' HP')}}
   else if(A.k==='heal'){const r=predict(active,a,h);if(r){big='+'+r.heal;cls='good';parts.push(h.hp+r.heal+'/'+h.max+' HP')}}
@@ -914,7 +915,8 @@ function pendingShot(A){
   const path=R.area==='line'?null:lofPath(active,R,active,to.x,to.y);
   return{to,path,stop:path&&path.stop,R};
 }
-function targets(u,a){
+// `own` (a player aiming) lets attacks and harmful spells pick your own units too; the AI never asks for them
+function targets(u,a,own){
   const A=LO.resolve(u,AB[a]);
   return (A.k==='dmg'?standing():alive()).filter(t=>{
     if(A.recall&&t===u)return false;
@@ -922,7 +924,7 @@ function targets(u,a){
     if(A.linkAlly&&(t===u||t===u.link))return false;
     if(A.k==='heal'&&A.linkToo&&t===u){const l=LO.linkOf(u);if(l&&(l.hp<l.max||NEG.some(k=>l.st[k])))return true}
     if(A.minR&&dist(u,t)<A.minR)return false; // minimum range
-    if(A.k==='dmg'||A.k==='debuff')return t.team!==u.team&&(A.revealsHidden||!hidden(t,u));
+    if(A.k==='dmg'||A.k==='debuff')return t.team!==u.team?A.revealsHidden||!hidden(t,u):!!own&&t!==u&&!t.gate;
     if(A.k==='heal')return t.team===u.team&&t.hp<t.max;
     if(A.k==='buff')return t.team===u.team;
     return false;
@@ -1271,7 +1273,7 @@ function summon(u,a,x,y){
 }
 function startCast(u,a,t,tile,meta){
   const A=LO.resolve(u,AB[a]),area=isAreaSkill(A),need=Math.max(CR.cast.minThreshold,Math.min(CR.cast.maxCt,A.ct)-(u.castHaste||0));
-  u.cast={a,t:area?null:t,tile:area?tile:null,meter:0,need,meta:meta||null,conf:u.st.confused>0}; // conf: a confused caster's cast may land on any team
+  u.cast={a,t:area?null:t,tile:area?tile:null,meter:0,need,meta:meta||null,conf:u.st.confused>0||!!(t&&t.team===u.team&&(A.k==='dmg'||A.k==='debuff'))}; // conf: a confused caster's cast may land on any team
   say(`${u.n} begins casting ${A.n}`);if(window.FX&&FX.chargeStart)FX.chargeStart(u,a,tile||(t?{x:t.x,y:t.y}:null));
   fire('onCastStart',u,{ability:a,target:t,subject:t,byOwner:true});
 }
@@ -1987,7 +1989,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
     else preview=null;
   }else if(preview&&mode&&isMove(mode)&&preview.x!==undefined&&mvMap().has(preview.x+','+preview.y)){PREV={tiles:new Set([preview.x+','+preview.y]),hit:new Set([preview.x+','+preview.y]),ally:true}} // pending move: the destination tile is shaded green
   else preview=null;
-  const mm=mvMap(),tg=A&&A.k!=='summon'?targets(active,mode):[],stl=A&&A.k==='summon'?summonTiles(active,mode):A&&A.corpse?corpseAims(active,A).map(c=>c.x+','+c.y):[],rg=A?A.r:-1;
+  const mm=mvMap(),tg=A&&A.k!=='summon'?targets(active,mode,!isAI(active)):[],stl=A&&A.k==='summon'?summonTiles(active,mode):A&&A.corpse?corpseAims(active,A).map(c=>c.x+','+c.y):[],rg=A?A.r:-1;
   LAST=[mm,tg,stl,A];drawBoard(mm,tg,stl,A);if(active!==FOCUSED){FOCUSED=active;focusActive()}
   const L=left(),pinned=isBlocked(active,'move'),movedLock=CR.movement.standardMoveOncePerTurn&&active.hasMovedThisTurn;
   if(BATTLE&&BATTLE.coach&&mine)coachCheck(L);
@@ -1997,7 +1999,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   else if(mine&&preview&&mode&&isMove(mode))hint='Confirm, or tap the same tile again, to move there. Tap another green tile to change.';
   else if(mine&&A&&preview&&preview.shots)hint=preview.shots.length<A.shots?`Shot ${preview.shots.length} of ${A.shots} aimed. Tap a foe for the next, or Confirm to send the rest at ${preview.unit.n}.`:`All ${A.shots} shots aimed. Confirm, or tap a foe to start over.`;
   else if(mine&&A&&preview&&pendingShot(A)&&pendingShot(A).stop)hint=pendingShot(A).stop.unit?`${pendingShot(A).stop.name}${pendingShot(A).stop.unit.team===active.team?' (your own)':''} is in the way and will take it. Confirm, move, or tap another target.`:`Blocked by ${pendingShot(A).stop.name}: confirming will do nothing. Move, or tap another target.`;
-  else if(mine&&A&&preview&&ownHit(A).length)hint=`Also hits your own: ${ownHit(A).map(h=>h===active?'yourself':h.n).join(', ')}. Confirm, or tap another tile to re-aim.`;
+  else if(mine&&A&&preview&&ownHit(A).length)hint=groundTargeted(A)?`Also hits your own: ${ownHit(A).map(h=>h===active?'yourself':h.n).join(', ')}. Confirm, or tap another tile to re-aim.`:`${ownHit(A)[0].n} is your own. Confirm to use ${A.n} on them anyway, or tap another target.`;
   else if(mine&&A&&preview)hint=`Confirm, or tap ${preview.unit?preview.unit.n:preview.self||A.self?'yourself':'the same tile'} again, to use ${A.n}${preview.unit?' on '+preview.unit.n:''}. Tap another target to re-aim.`;
   else if(inspect&&!mode)hint=inspect;
   else if(isMove(mode))hint='Tap a green tile to move.';
@@ -2013,8 +2015,8 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   else if(A&&A.k==='totem')hint=`Tap an empty tile within range ${A.r}. You can keep ${CR.totems.max} totems; the oldest makes way.`;
   else if(A&&A.k==='trap')hint=`Tap a tile within range ${A.r} to preview, tap again to hide it there. Only your team can see it. ${A.chain?'You can keep '+CR.trapChain.max+' chain traps; the oldest makes way.':'A new cast replaces your old one.'}`;
   else if(A&&groundTargeted(A))hint=A.self?`${SH.NAMES[A.area]} around you. Tap yourself to preview.`:`${SH.NAMES[A.area]}: blue tiles show range ${A.r}. Tap any tile to aim, empty ground included.`;
-  else if(A&&LO.shot(active,A)!==null)hint=(tg.length?`Blue tiles show range ${A.r}. Tap a gold unit.`:`Blue tiles show range ${A.r}. No target in range.`)+' Red: no clear shot.';
-  else if(A)hint=tg.length?`Blue tiles show range ${A.r}. Tap a gold unit.`:`Blue tiles show range ${A.r}. No target in range.`;
+  else if(A&&LO.shot(active,A)!==null)hint=(tg.some(t=>!harmful(A)||t.team!==active.team)?`Blue tiles show range ${A.r}. Tap a gold unit.`:`Blue tiles show range ${A.r}. No target in range.`)+' Red: no clear shot.';
+  else if(A)hint=tg.some(t=>!harmful(A)||t.team!==active.team)?`Blue tiles show range ${A.r}. Tap a gold unit.`:`Blue tiles show range ${A.r}. No target in range.`;
   else hint=mine?(pinned?blocker(active,'move')+': you cannot move this turn.':'Choose an action. Tap a unit to inspect it. Swipe the board or use ↺ ↻ to rotate.'):(active.team==='E'?'Enemy turn…':'');
   $('hint').textContent=hint;
   const mc=moveCost(active),gc=guardCost(active),gBlock=blocker(active,'guard'),GC=CR.damage.guardCounter,counters=GC.classes.includes(active.job);
@@ -2431,7 +2433,8 @@ function drawBoard(mm,tg,stl,A){
     else if(pk&&art&&(ART.jl=PROPS[(x-1)+','+y]===pk,ART.jr=PROPS[(x+1)+','+y]===pk,1))PROPART.draw(VMODE==='top'?Object.assign(ART,{s:.72,oy:R*.32}):ART,pk);
     const u=atR(x,y);
     let col=null;
-    if((u&&tg.includes(u))||stl.includes(k))col=['rgba(226,178,76,.5)','#e2b24c'];
+    if(u&&tg.includes(u)&&u.team===active.team&&harmful(AB[mode]))col=['rgba(232,126,60,.28)','#e87e3c']; // your own: can be hit, marked apart
+    else if((u&&tg.includes(u))||stl.includes(k))col=['rgba(226,178,76,.5)','#e2b24c'];
     else if(mm.has(k))col=['rgba(124,196,128,.45)','#7cc480'];
     else if(A&&A.r&&inRange(active,aimSpec(A),x,y)&&(x!==active.x||y!==active.y||A.k==='heal'||A.k==='buff'))col=['rgba(78,165,204,.4)','#4ea5cc'];
     if(col&&A&&!mm.has(k)&&!stl.includes(k)&&lofBlock(active,LO.siegeA(active,A),active,x,y))col=['rgba(150,45,45,.36)','#c96a62']; // no clear shot there
@@ -2611,7 +2614,7 @@ async function tap(x,y){
     if((A.riftAim&&!LO.ownRift(rifts,active,{x,y}))||(A.k==='trap'?!trapTileOk(active,A,x,y):A.k==='rift'?!riftTileOk(active,A,x,y):A.k==='totem'?!totemTileOk(active,A,x,y):A.self?(x!==active.x||y!==active.y):((A.area?VOID.has(k):ROCKS.includes(k))||!inRange(active,aimSpec(A),x,y)||(A.corpse&&!LO.corpseAt(corpses,x,y)))))return; // aim at any tile in range: empty ground, and for an area also water or an obstacle
     preview={x:aim.x,y:aim.y};render();return; // tap previews the footprint and the result; Confirm casts
   }else{
-    if(!ut||!targets(active,mode).includes(ut))return;
+    if(!ut||!targets(active,mode,true).includes(ut))return;
     const n=AB[mode].shots; // several shots: each tap aims the next one (the same foe may take more than one); Confirm sends any left over at the last
     preview=n?{unit:ut,shots:(preview&&preview.shots&&preview.shots.length<n?preview.shots:[]).concat(ut)}:{unit:ut};render();return; // tap shows the target's card and the prediction; Confirm acts
   }

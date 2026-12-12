@@ -28,5 +28,15 @@ setup();{far.x=5;far.y=3;const h=await aiCast('meteor');const c=u.cast,f=c&&fpOf
 setup();window.FX=FX0;mode='meteor';spent=0;bonus=20;preview={x:3,y:3};render();{const c=document.getElementById('cards').textContent,h=document.getElementById('hint').textContent;
   ok('the panel marks your own',/your own/.test(c),c.slice(0,300));ok('the hint warns by name',/Also hits your own: Friend/.test(h),h)}
 setup();mode='meteor';preview={x:6,y:6};render();ok('no warning when only foes or nobody stand there',!/Also hits/.test(document.getElementById('hint').textContent));
+// aiming single skills at your own
+const aim=()=>{setup();window.FX=undefined;ally.x=2;ally.y=3;spent=0;bonus=20;mode='slash'};
+aim();ok('the AI target list has foes only',!targets(u,'slash').includes(ally));
+ok('a player can aim an attack at their own, never at themselves',targets(u,'slash',true).includes(ally)&&!targets(u,'slash',true).includes(u));
+await tap(2,3);ok('tapping your own previews it',preview&&preview.unit===ally,preview&&preview.unit&&preview.unit.n);
+{const h=document.getElementById('hint').textContent,c=document.getElementById('cards').textContent;ok('the hint and panel warn',/Friend is your own/.test(h)&&/your own/.test(c),[h,c.slice(0,200)])}
+{const h=ally.hp;await confirmAct();await new Promise(s=>setTimeout(s,600));ok('confirming hits them',ally.hp<h,[h,ally.hp])}
+aim();ally.st.mez=2;resolveAct(u,'slash',ally,undefined);ok('a blow wakes your own sleeper',!(ally.st.mez>0),ally.st.mez);
+aim();{const d=Object.keys(AB).find(k=>AB[k].k==='debuff'&&!AB[k].area&&!AB[k].ct);ok('harmful spells aim at your own too ('+d+')',targets(u,d,true).includes(ally)||!inRange(u,LO.resolve(u,AB[d]),2,3))}
+ok('heals and buffs are unchanged',(()=>{aim();ally.hp=500;const h=Object.keys(AB).find(k=>AB[k].k==='heal'&&!AB[k].area);return targets(u,h,true).every(t=>t.team===u.team)})());
 over=true;return o});
 console.log(r.join('\n'));console.log(errs.length?'FAIL page errors '+errs.slice(0,3):'PASS no page errors');const f=r.filter(l=>l.startsWith('FAIL')).length+(errs.length?1:0);console.log(f?f+' FAILED':'ALL PASS');await b.close();process.exit(f?1:0)})();
