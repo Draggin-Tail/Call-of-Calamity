@@ -219,7 +219,21 @@
     return out === text ? null : out;
   };
   // A skill's tags as a line for the screens: "Damage · Ranged · Holy · Spell · Magic".
-  L.tagLine = A => ((A && A.tags) || []).map(L.cap).join(' · ');
+  // The tags players read for how a skill meets the weapon in hand: does it carry weapon effects, does it take the weapon's range,
+  // and which equipment it is limited to. Worked out from the skill's data, so no skill can be tagged wrongly.
+  const ONLY = { melee: 'Melee only', shield: 'Shield only', fist: 'Fists only' };
+  L.weaponTags = A => {
+    if (!A) return [];
+    const out = [], needs = A.needs || [], shots = ['bow', 'crossbow', 'handxbow'];
+    if (L.usesWeapon(A)) out.push('Weapon');
+    if (A.wr || A.isAttack) out.push('Weapon range');
+    if (ONLY[needs[0]]) out.push(ONLY[needs[0]]);
+    else if (needs.length && needs.every(n => shots.includes(n))) out.push(needs.includes('bow') ? 'Bow / crossbow only' : 'Crossbow only');
+    else if (needs.length) out.push('Bladed only');
+    else if (L.weaponSkill(A) && !L.isSpell(A) && (A.tags || []).includes('ranged') && !A.wn) out.push('Ranged only');
+    return out;
+  };
+  L.tagLine = A => L.weaponTags(A).concat(((A && A.tags) || []).filter(t => t !== 'weapon').map(L.cap)).join(' · ');
   // The description as skill screens show it: every amount as a share of Physical or Magic. u is optional (a creature may carry its own coefficients).
   L.pctDesc = function (A, u) {
     if (!A) return '';
@@ -247,11 +261,13 @@
     const van = L.vanguardOn(u) && L.gapCloser(src) ? G().combatRules.statuses.stance_vanguard.gapReach : 0;   // Warrior's Vanguard Stance
     // Monk: Flow reshapes a finisher (and turns Chi Wave into one at full Flow)
     const flow = u.flow > 0 && (src.finisher || (src.finisherAt && u.flow >= src.finisherAt)) ? u.flow : 0;
-    return wr || arrow || aim || van || flow ? { wr, arrow, aim, van, flow, key: wr + ':' + (arrow || '') + ':' + aim + ':' + van + ':' + flow } : null;
+    const far = !!(wr && (w.ranged || w.spell));                                                    // a strike made with a shot or a wand is a ranged one
+    return wr || arrow || aim || van || flow ? { wr, far, arrow, aim, van, flow, key: wr + ':' + far + ':' + (arrow || '') + ':' + aim + ':' + van + ':' + flow } : null;
   };
   const shape = (u, r, sh) => {
     const R = G().combatRules;
     if (sh.wr) r.r = sh.wr;
+    if (sh.far && r.tags.includes('melee')) r.tags = r.tags.map(t => t === 'melee' ? 'ranged' : t);
     if (sh.arrow) { const D = R.arrows[sh.arrow];
       if (D.bleed || D.fx) r.fx = Object.assign({}, r.fx, D.fx, D.bleed ? { bleed: [D.bleed[0], Math.max(1, Math.round(D.bleed[1] * (u.pa || 0)))] } : null);
       if (D.stagger) r.stagger = (r.stagger || 0) + D.stagger;
@@ -696,7 +712,7 @@
     const w = u && u.wpn; if (!A || !w) return '';
     if (A.needs && A.needs.includes('melee') && !L.meleeWeapon(w)) return 'Needs a melee weapon.';
     if (A.needs && !A.needs.includes('melee') && w.family !== 'natural' && !A.needs.some(n => n === 'shield' ? u.shield : w.family === n)) return 'Needs ' + (A.needsSay || A.needs.map(n => NEED_WORD[n] || 'a ' + n).join(' or ')) + '.';
-    if (L.weaponSkill(A) && !L.isSpell(A) && (A.tags || []).includes('ranged') && !A.wn && !w.ranged) return 'Needs a ranged weapon.';
+    if (L.weaponSkill(A) && !L.isSpell(A) && ((source.get(A) || A).tags || []).includes('ranged') && !A.wn && !w.ranged) return 'Needs a ranged weapon.';
     return '';
   };
 

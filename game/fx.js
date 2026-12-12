@@ -337,7 +337,7 @@
       return fl;
     }
     if (!(A.k === 'dmg' || A.k === 'debuff')) return -1;
-    const fam = (u.wpn && u.wpn.family) || 'melee', reachMelee = id === u.attackId && ['spear', 'polearm', 'instrument'].includes(fam), // a spear, halberd or lute reaches two hexes but still strikes: a melee art, not a thrown orb
+    const fam = (u.wpn && u.wpn.family) || 'melee', reachMelee = (id === u.attackId || A.wr) && ['spear', 'polearm', 'instrument'].includes(fam), // a spear, halberd or lute reaches two hexes but still strikes: a melee art, not a thrown orb
       ranged = st.proj !== 'none' && !reachMelee;
     const leftward = pt(aim.x, aim.y, 0)[0] < pt(u.x, u.y, 0)[0] - 1;
     let tiles = [[aim.x, aim.y]];
