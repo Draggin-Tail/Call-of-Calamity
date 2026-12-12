@@ -309,7 +309,7 @@ const { chromium } = require('playwright');
   const b6 = await p.evaluate(() => {
     const want = { spirit_mend: ['nature', 'heal'], warding_chant: ['nature', 'buff'], ward_totem: ['nature', 'summon'], flame_totem: ['fire', 'summon'], tide_totem: ['water', 'summon'], chain_heal: ['nature', 'heal'], earth_shock: ['nature', 'hit'], call_back_spirit: ['spirit', 'summon'],
       ember_shot: ['fire', 'fly'], frost_shot: ['frost', 'fly'], arc_shot: ['lightning', 'fly'], quicken: ['arcane', 'buff'], flicker_shot: ['arcane', 'area'], mesmerize: ['arcane', 'debuff'], blink_back: ['arcane', 'self'], prism_burst: ['arcane', 'area'],
-      dark_grip: ['shadow', 'hit'], call_wraith: ['shadow', 'summon'], clinging_dark: ['shadow', 'hit'], dread_gaze: ['shadow', 'debuff'], harm_touch: ['shadow', 'hit'], dread_aura: ['shadow', 'ring'], dragging_dark: ['shadow', 'lineFly'] };
+      dark_grip: ['shadow', 'pullFly'], call_wraith: ['shadow', 'summon'], clinging_dark: ['shadow', 'hit'], dread_gaze: ['shadow', 'debuff'], harm_touch: ['shadow', 'hit'], dread_aura: ['shadow', 'ring'], dragging_dark: ['shadow', 'pullLine'] };
     const keys = Object.entries(want).map(([id, [el, role]]) => FXS.pick(el, role, id));
     return { n: keys.length, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean) };
   });
