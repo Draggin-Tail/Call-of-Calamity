@@ -314,6 +314,15 @@ const { chromium } = require('playwright');
     return { n: keys.length, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean) };
   });
   ok('each Shaman, Spellbow and Shadowknight spell has its own art (' + b6.n + ' spells)', b6.all && b6.distinct);
+  // Acolyte, Apprentice and Sentinel: every spell has art of its own
+  const b7 = await p.evaluate(() => {
+    const want = { spirit_spark: ['holy', 'fly'], salve: ['nature', 'heal'], ward_light: ['holy', 'buff'], chant: ['holy', 'buff'], radiant_bolt: ['holy', 'fly'], soothing_circle: ['holy', 'buff'],
+      spark: ['lightning', 'fly'], ember: ['fire', 'fly'], chill: ['frost', 'fly'], quick_cast: ['arcane', 'self'], frost_nova: ['frost', 'ring'], flash_step: ['arcane', 'self'],
+      aegis: ['holy', 'buff'], spellward: ['arcane', 'buff'], retribution_ward: ['nature', 'buff'], spellstrike: ['holy', 'line'], sanctuary: ['holy', 'buff'], judgment: ['holy', 'hit'], ward_burst: ['arcane', 'self'] };
+    const keys = Object.entries(want).map(([id, [el, role]]) => FXS.pick(el, role, id));
+    return { n: keys.length, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean) };
+  });
+  ok('each Acolyte, Apprentice and Sentinel spell has its own art (' + b7.n + ' spells)', b7.all && b7.distinct);
   // Metamagic rides on the next spell: each one adds its own effect, and Twin's chain draws an arc
   const mm = await p.evaluate(() => {
     start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0;
