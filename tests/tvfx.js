@@ -48,7 +48,7 @@ const { chromium } = require('playwright');
     // one instant spell through the real rules: damage applies at once, the numbers and the battle wait for the hit
     const hp0 = t.hp; resolveActM(u, 'frost', t);
     out.dmgNow = t.hp < hp0; out.lag = FX.lag; out.settle = FX.settle(); out.live = FXS.count();
-    out.impact = FXS.info(FXS.pick('frost', 'hit')).impact;
+    out.impact = FXS.info(FXS.pick('frost', 'hit', 'frost')).impact;
     const t0 = performance.now(); await fxSettle(); out.waited = performance.now() - t0; out.settleAfter = FX.settle();
     // FX off: nothing plays, nothing waits
     FX.clear(); FX.setLevel(0); const fl = FX.cast(u, 'fire', AB.fire, t); out.off = { fl, live: FXS.count(), settle: FX.settle() };
@@ -332,6 +332,15 @@ const { chromium } = require('playwright');
     return { n: keys.length, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean) };
   });
   ok('each Songweaver, Paladin and Warden spell has its own art (' + b8.n + ' spells)', b8.all && b8.distinct);
+  // Ranger, Ascetic, Zen Archer, Beastlord, the loose spells and the monster spells: every one has art of its own
+  const b9 = await p.evaluate(() => {
+    const want = { cancel_magic: ['nature', 'debuff'], call_of_flame: ['fire', 'area'], wildfire: ['fire', 'self'], call_warder: ['nature', 'summon'], spirit_link: ['spirit', 'buff'], spirit_swap: ['spirit', 'buff'], spirit_veil: ['spirit', 'buff'], featherfall: ['arcane', 'buff'],
+      focus: ['arcane', 'self'], mana: ['arcane', 'self'], frost: ['frost', 'hit'], blast: ['arcane', 'line'], guardian_oath: ['holy', 'heal'], lay_on_hands: ['holy', 'heal'], purifying_light: ['holy', 'buff'],
+      m_wail: ['shadow', 'debuff'], m_drain: ['shadow', 'drainFly'], m_ember: ['fire', 'hit'], m_flame_burst: ['fire', 'area'], m_spark: ['lightning', 'lineFly'], m_frost_breath: ['frost', 'hit'], m_fire_breath: ['fire', 'hit'], m_gaze: ['arcane', 'debuff'] };
+    const keys = Object.entries(want).map(([id, [el, role]]) => FXS.pick(el, role, id));
+    return { n: keys.length, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean) };
+  });
+  ok('each of these ' + b9.n + ' spells has its own art', b9.all && b9.distinct);
   // Metamagic rides on the next spell: each one adds its own effect, and Twin's chain draws an arc
   const mm = await p.evaluate(() => {
     start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0;
