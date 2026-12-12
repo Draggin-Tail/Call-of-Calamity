@@ -296,6 +296,15 @@ const { chromium } = require('playwright');
     return { n: keys.length, keys, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean) };
   });
   ok('each Cleric, Druid and Stormcaller spell has its own art (' + b4.n + ' spells)', b4.all && b4.distinct);
+  // Enchanter, Bard and Inquisitor: every spell has art of its own
+  const b5 = await p.evaluate(() => {
+    const want = { mind_spike: ['arcane', 'fly'], flame_enchant: ['fire', 'buff'], frost_enchant: ['frost', 'buff'], storm_enchant: ['lightning', 'buff'], clarity: ['arcane', 'buff'], mind_fog: ['arcane', 'debuff'], mass_enchant: ['arcane', 'buff'], stasis: ['arcane', 'hit'],
+      ballad: ['song', 'heal'], anthem: ['song', 'buff'], discord: ['song', 'hit'], dirge: ['song', 'debuff'], encore: ['song', 'buff'], crescendo: ['song', 'area'], war_drums: ['song', 'buff'], fickle_song: ['song', 'debuff'],
+      lash_penance: ['holy', 'hit'], absolve: ['holy', 'buff'], blood_offering: ['holy', 'heal'], heretics_brand: ['holy', 'hit'], scourge: ['holy', 'hit'], exorcism: ['holy', 'hit'], brand_penance: ['holy', 'debuff'], cleansing_fire: ['holy', 'area'] };
+    const keys = Object.entries(want).map(([id, [el, role]]) => FXS.pick(el, role, id));
+    return { n: keys.length, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean) };
+  });
+  ok('each Enchanter, Bard and Inquisitor spell has its own art (' + b5.n + ' spells)', b5.all && b5.distinct);
   // Metamagic rides on the next spell: each one adds its own effect, and Twin's chain draws an arc
   const mm = await p.evaluate(() => {
     start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0;
