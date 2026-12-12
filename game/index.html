@@ -611,7 +611,7 @@ function predict(u,a,h,share){
 }
 function predRows(tg,A){
   if(!A||!tg||!tg.length||(A.k!=='dmg'&&A.k!=='heal')||groundTargeted(A))return'';
-  const R=LO.siegeA(active,A),rows=tg.filter(h=>A.k!=='dmg'||h.team!==active.team).slice(0,8).map(h=>{const r=predict(active,mode,h);if(!r)return'';
+  const R=LO.siegeA(active,A),rows=tg.filter(h=>!odd(A,h)).slice(0,8).map(h=>{const r=predict(active,mode,h);if(!r)return'';
     const nm=`<b class="${h.baseTeam}">${esc(h.n)}</b>`,w=lofBlock(active,R,active,h.x,h.y);
     if(w&&w.unit)return`<div class="pr">${nm}<span class="v">0</span><small>Hits ${esc(w.name)}${w.unit.team===active.team?' (your own)':''} instead</small></div>`;
     if(w)return`<div class="pr">${nm}<span class="v">0</span><small>Blocked by ${esc(w.name)}</small></div>`;
@@ -649,18 +649,20 @@ function affected(A){ // units the pending skill will touch, each with the power
   if(PREV){const C=A.area==='chain',pr=pv.unit;return (A.k==='dmg'?standing():alive()).filter(f=>PREV.hit.has(f.x+','+f.y)).sort((a,b)=>(a===pr?-1:b===pr?1:0)).map(f=>({h:f,p:C&&f!==pr?A.chainShare:shareAt(PREV,A,f,pv.x===undefined?null:pv)}))}
   return[];
 }
-// the confirm step's warning: who of yours a damaging area will catch
+// the confirm step's warning: who on the unusual side the skill will touch
 const harmful=A=>A&&(A.k==='dmg'||A.k==='debuff');
-const ownHit=A=>harmful(A)?affected(A).map(e=>e.h).filter(h=>h.team===active.team):[];
+// is t on the unusual side for this skill: your own under an attack, a foe under a heal?
+const odd=(A,t)=>harmful(A)?t.team===active.team:!!A&&A.k==='heal'&&t.team!==active.team;
+const ownHit=A=>A?affected(A).map(e=>e.h).filter(h=>odd(A,h)):[];
 function effRow(A,e){
   const h=e.h,a=mode,parts=[];let big='✦',cls='';
   const fx=A.k==='buff'?LO.wardFx(active,A):A.fx;
   const ps=preview&&!e.instead&&(h===preview.unit||preview.shots)?pendingShot(A):null,w=ps&&lofBlock(active,ps.R,active,h.x,h.y);
   if(e.instead)parts.push((h.team===active.team?'your own, ':'')+'in the way of '+e.instead.n);
-  else if(harmful(A)&&h.team===active.team)parts.push(h===active?'yourself':'your own');
+  else if(odd(A,h))parts.push(h===active?'yourself':harmful(A)?'your own':'a foe');
   if(w)return`<div class="pr"><b class="${h.baseTeam}">${esc(h.n)}</b><span class="v">0</span><small>Blocked by ${esc(w.name)}</small></div>`;
   if(A.k==='dmg'){const r=predict(active,a,h,e.p);if(r){big='−'+r.dmg+(e.n>1?' ×'+e.n:'');if(e.n)parts.push(e.n+' shot'+(e.n>1?'s':''));if(r.shield)parts.push(r.shield+' absorbed by shield');if(r.fl)parts.push(r.fl);if(r.chance)parts.push(r.chance+'% crit for '+r.crit);const sh=h.st.shield||0,lost=e.n>1?Math.max(0,r.dmg+(r.shield||0))*e.n-Math.min(sh,(r.dmg+(r.shield||0))*e.n):r.dmg;parts.push((e.n>1?lost>=h.hp:r.ko)?'KO':'leaves '+Math.max(0,h.hp-lost)+' HP')}}
-  else if(A.k==='heal'){const r=predict(active,a,h);if(r){big='+'+r.heal;cls='good';parts.push(h.hp+r.heal+'/'+h.max+' HP')}}
+  else if(A.k==='heal'){const r=predict(active,a,h);if(r){big='+'+r.heal;cls=h.team===active.team?'good':'';parts.push(h.hp+r.heal+'/'+h.max+' HP');if(h.team!==active.team)parts.push('HP only')}}
   else if(fx&&fx.shield){big='+'+fx.shield;cls='good'}
   const l=fxList(fx).filter(t=>!(fx&&fx.shield&&t.endsWith('shield')&&big==='+'+fx.shield));
   return`<div class="pr"><b class="${h.baseTeam}">${esc(h.n)}</b><span class="v ${cls}">${big}</span><small>${esc(parts.concat(l).join(' · '))}</small></div>`;
@@ -681,7 +683,7 @@ function movePanel(){
 function renderCards(tg,A){
   if(preview&&mode&&isMove(mode)&&!busy&&!over&&!isAI(active)){const c=$('cards');if(c){c.innerHTML=unitCard(active,'now')+'<div class="uc empty">Pick a tile, then Confirm</div>'+movePanel();return}}
   if(A&&preview&&!isMove(mode)&&!busy&&!over&&!isAI(active)){ // confirm step: the acting unit, the primary target and what will happen
-    const c=$('cards');if(!c)return;const aff=affected(A),ps=pendingShot(A),inway=preview.unit&&ps&&ps.stop&&ps.stop.unit,prim=inway||(preview.unit)||(aff.find(e=>e.h.team!==active.team)||aff.find(e=>e.h!==active)||{}).h||null,stopped=!!(ps&&ps.stop&&!ps.stop.unit&&prim===preview.unit),pr=prim&&A.k==='dmg'?(stopped?{dmg:0}:predict(active,mode,prim)):null;
+    const c=$('cards');if(!c)return;const aff=affected(A),ps=pendingShot(A),inway=preview.unit&&ps&&ps.stop&&ps.stop.unit,prim=inway||(preview.unit)||(aff.find(e=>e.h!==active&&!odd(A,e.h))||aff.find(e=>e.h!==active)||{}).h||null,stopped=!!(ps&&ps.stop&&!ps.stop.unit&&prim===preview.unit),pr=prim&&A.k==='dmg'?(stopped?{dmg:0}:predict(active,mode,prim)):null;
     c.innerHTML=unitCard(active,'now')+(prim?unitCard(prim,'',stopped?'0':pr?'−'+pr.dmg:(A.k==='heal'?'+'+(predict(active,mode,prim)||{}).heal:'')):'<div class="uc empty">No target card</div>')+confirmPanel(A);return;
   }
   const c=$('cards');if(!c)return;
@@ -915,7 +917,7 @@ function pendingShot(A){
   const path=R.area==='line'?null:lofPath(active,R,active,to.x,to.y);
   return{to,path,stop:path&&path.stop,R};
 }
-// `own` (a player aiming) lets attacks and harmful spells pick your own units too; the AI never asks for them
+// `own` (a player aiming) lets attacks and harmful spells pick your own units, and heals pick foes; the AI never asks for them
 function targets(u,a,own){
   const A=LO.resolve(u,AB[a]);
   return (A.k==='dmg'?standing():alive()).filter(t=>{
@@ -925,7 +927,7 @@ function targets(u,a,own){
     if(A.k==='heal'&&A.linkToo&&t===u){const l=LO.linkOf(u);if(l&&(l.hp<l.max||NEG.some(k=>l.st[k])))return true}
     if(A.minR&&dist(u,t)<A.minR)return false; // minimum range
     if(A.k==='dmg'||A.k==='debuff')return t.team!==u.team?A.revealsHidden||!hidden(t,u):!!own&&t!==u&&!t.gate;
-    if(A.k==='heal')return t.team===u.team&&t.hp<t.max;
+    if(A.k==='heal')return(t.team===u.team||!!own&&!t.gate&&!hidden(t,u))&&t.hp<t.max;
     if(A.k==='buff')return t.team===u.team;
     return false;
   });
@@ -1225,7 +1227,7 @@ function aoeFootprint(u,A,ctr){
 }
 function rawFootprint(u,A,ctr){
   A=LO.siegeA(u,metaA(u,A));
-  const ally=A.k==='heal'||A.k==='buff'||A.k==='totem',pool=A.k==='trap'||A.k==='rift'?[]:(ally?alive():standing()).filter(f=>(ally?f.team===u.team:LO.friendly(A)&&f.team===u.team?!f.gate&&(f!==u||!A.self):f.team!==u.team&&!hidden(f,u))&&(!A.onlyStatus||f.st[A.onlyStatus]>0)),hit=new Set(),tiles=new Set();
+  const ally=A.k==='heal'||A.k==='buff'||A.k==='totem',pool=A.k==='trap'||A.k==='rift'?[]:(ally?alive():standing()).filter(f=>(ally?f.team===u.team||A.k==='heal'&&!f.gate&&!hidden(f,u):LO.friendly(A)&&f.team===u.team?!f.gate&&(f!==u||!A.self):f.team!==u.team&&!hidden(f,u))&&(!A.onlyStatus||f.st[A.onlyStatus]>0)),hit=new Set(),tiles=new Set();
   if(A.dashLine){const c=dashCells(u,A,ctr);c.forEach(p=>tiles.add(p.x+','+p.y));pool.filter(f=>tiles.has(f.x+','+f.y)).forEach(f=>hit.add(f.x+','+f.y));return{tiles,hit,ally}} // Bolt Rush stops where the way does
   const RS=LO.riftShape(rifts,u,A,ctr,inb); // Rift Pulse and Void Lance work through the rifts
   if(RS){RS.forEach((s,k)=>tiles.add(k));pool.filter(f=>tiles.has(f.x+','+f.y)).forEach(f=>hit.add(f.x+','+f.y));return{tiles,hit,ally,shares:RS}}
@@ -1375,17 +1377,18 @@ function resolveAct(u,a,t,tile,over0){
     const spill=[],aim0=tile||(t?{x:t.x,y:t.y}:null),first=t||grp.find(m=>aim0&&m.x===aim0.x&&m.y===aim0.y)||grp[0];
     for(const m of grp){
       if(m.obj&&A.k==='heal')continue; // an object does not heal
+      const foe=A.k==='heal'&&m.team!==u.team; // healing a foe gives HP only: no buff, cleanse or reward (design/friendly_fire.md)
       if(A.k==='heal'){
         let Pm=P;if(A.lowHpBonus&&m.hp<m.max*A.lowHpBonus.pct)Pm+=A.lowHpBonus.p;
         if(A.detonateRegen&&m.st.regen){Pm+=Math.floor(LO.dotTotal(m.st.regen)*A.detonateRegen);m.st.regen=null;say(`${m.n}'s Regeneration blooms`)}
         Pm=Math.round(Pm*LO.triageMult(A,m)*LO.healMult(m));const h=Math.min(Pm,m.max-m.hp),over=Pm-h,hp0=m.hp;m.hp+=h;if(window.FX&&h>0)FX.num(m,h,{heal:1});out.push(`${m.n} +${h}`);EV({ev:'heal',src:u.n,st:tm(u),tgt:m.n,tt:tm(m),ab:a,amt:h,over,pow:Pm,hp0,hp1:m.hp});
         const ctx={target:m,subject:m,amount:h,overflow:over,ability:a,byOwner:true};
-        fire('onHeal',u,ctx);if(over>0)fire('onHealOverflow',u,ctx); // e.g. Overflowing Grace shields the target
-        if(over>0&&A.sanctify)spill.push([m.x,m.y]); // Cleric: wasted healing sanctifies the hex
+        if(!foe){fire('onHeal',u,ctx);if(over>0)fire('onHealOverflow',u,ctx)} // e.g. Overflowing Grace shields the target
+        if(over>0&&A.sanctify&&!foe)spill.push([m.x,m.y]); // Cleric: wasted healing sanctifies the hex
       }else{if(A.enchant)giveEnchant(u,m,A);if(A.ward)LO.grantWard(m,A.ward,u);if(A.fx){const f0=LO.wardFx(u,A);applyFx(m,f0.tranquil&&m===u?Object.assign({},f0,{tranquil:f0.tranquil+1}):f0)}if(A.thornsElement)m.thornsEl=A.thornsElement;if(ch&&SC.shieldPer)addShield(m,ch*SC.shieldPer);if(volts)addShield(m,Math.round(volts*A.spendVolts.shieldPer));if(A.linkBleed)m.linkBleed=A.linkBleed;if(A.giveMana&&m.manaMax)m.mana=Math.min(m.manaMax,m.mana+A.giveMana);if(A.cdCut)for(const k in m.cd)if(m.cd[k]>0)m.cd[k]=Math.max(0,m.cd[k]-A.cdCut);out.push(m.n)}
       if(A.linkAlly&&m!==u){u.link=m;say(`${u.n} links to ${m.n}`)}
-      if(A.cleanse)cleanse(m,A.cleanse);
-      if(A.echo&&A.echo.shield&&echoed(u)){addShield(m,A.echo.shield)}
+      if(A.cleanse&&!foe)cleanse(m,A.cleanse);
+      if(A.echo&&A.echo.shield&&echoed(u)&&!foe){addShield(m,A.echo.shield)}
     }
     if(A.enchant&&A.enchant!=='last')u.lastEnch=A.enchant;
     if(spill.length)LO.sanctify(holyGround,u,spill,A,A.sanctify,++DSEQ);
@@ -1999,7 +2002,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   else if(mine&&preview&&mode&&isMove(mode))hint='Confirm, or tap the same tile again, to move there. Tap another green tile to change.';
   else if(mine&&A&&preview&&preview.shots)hint=preview.shots.length<A.shots?`Shot ${preview.shots.length} of ${A.shots} aimed. Tap a foe for the next, or Confirm to send the rest at ${preview.unit.n}.`:`All ${A.shots} shots aimed. Confirm, or tap a foe to start over.`;
   else if(mine&&A&&preview&&pendingShot(A)&&pendingShot(A).stop)hint=pendingShot(A).stop.unit?`${pendingShot(A).stop.name}${pendingShot(A).stop.unit.team===active.team?' (your own)':''} is in the way and will take it. Confirm, move, or tap another target.`:`Blocked by ${pendingShot(A).stop.name}: confirming will do nothing. Move, or tap another target.`;
-  else if(mine&&A&&preview&&ownHit(A).length)hint=groundTargeted(A)?`Also hits your own: ${ownHit(A).map(h=>h===active?'yourself':h.n).join(', ')}. Confirm, or tap another tile to re-aim.`:`${ownHit(A)[0].n} is your own. Confirm to use ${A.n} on them anyway, or tap another target.`;
+  else if(mine&&A&&preview&&ownHit(A).length)hint=groundTargeted(A)?`Also ${harmful(A)?'hits your own':'heals foes'}: ${ownHit(A).map(h=>h===active?'yourself':h.n).join(', ')}. Confirm, or tap another tile to re-aim.`:`${ownHit(A)[0].n} is ${harmful(A)?'your own':'a foe'}. Confirm to use ${A.n} on them anyway, or tap another target.`;
   else if(mine&&A&&preview)hint=`Confirm, or tap ${preview.unit?preview.unit.n:preview.self||A.self?'yourself':'the same tile'} again, to use ${A.n}${preview.unit?' on '+preview.unit.n:''}. Tap another target to re-aim.`;
   else if(inspect&&!mode)hint=inspect;
   else if(isMove(mode))hint='Tap a green tile to move.';
@@ -2015,8 +2018,8 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   else if(A&&A.k==='totem')hint=`Tap an empty tile within range ${A.r}. You can keep ${CR.totems.max} totems; the oldest makes way.`;
   else if(A&&A.k==='trap')hint=`Tap a tile within range ${A.r} to preview, tap again to hide it there. Only your team can see it. ${A.chain?'You can keep '+CR.trapChain.max+' chain traps; the oldest makes way.':'A new cast replaces your old one.'}`;
   else if(A&&groundTargeted(A))hint=A.self?`${SH.NAMES[A.area]} around you. Tap yourself to preview.`:`${SH.NAMES[A.area]}: blue tiles show range ${A.r}. Tap any tile to aim, empty ground included.`;
-  else if(A&&LO.shot(active,A)!==null)hint=(tg.some(t=>!harmful(A)||t.team!==active.team)?`Blue tiles show range ${A.r}. Tap a gold unit.`:`Blue tiles show range ${A.r}. No target in range.`)+' Red: no clear shot.';
-  else if(A)hint=tg.some(t=>!harmful(A)||t.team!==active.team)?`Blue tiles show range ${A.r}. Tap a gold unit.`:`Blue tiles show range ${A.r}. No target in range.`;
+  else if(A&&LO.shot(active,A)!==null)hint=(tg.some(t=>!odd(A,t))?`Blue tiles show range ${A.r}. Tap a gold unit.`:`Blue tiles show range ${A.r}. No target in range.`)+' Red: no clear shot.';
+  else if(A)hint=tg.some(t=>!odd(A,t))?`Blue tiles show range ${A.r}. Tap a gold unit.`:`Blue tiles show range ${A.r}. No target in range.`;
   else hint=mine?(pinned?blocker(active,'move')+': you cannot move this turn.':'Choose an action. Tap a unit to inspect it. Swipe the board or use ↺ ↻ to rotate.'):(active.team==='E'?'Enemy turn…':'');
   $('hint').textContent=hint;
   const mc=moveCost(active),gc=guardCost(active),gBlock=blocker(active,'guard'),GC=CR.damage.guardCounter,counters=GC.classes.includes(active.job);
@@ -2433,7 +2436,7 @@ function drawBoard(mm,tg,stl,A){
     else if(pk&&art&&(ART.jl=PROPS[(x-1)+','+y]===pk,ART.jr=PROPS[(x+1)+','+y]===pk,1))PROPART.draw(VMODE==='top'?Object.assign(ART,{s:.72,oy:R*.32}):ART,pk);
     const u=atR(x,y);
     let col=null;
-    if(u&&tg.includes(u)&&u.team===active.team&&harmful(AB[mode]))col=['rgba(232,126,60,.28)','#e87e3c']; // your own: can be hit, marked apart
+    if(u&&tg.includes(u)&&odd(AB[mode],u))col=['rgba(232,126,60,.28)','#e87e3c']; // your own under an attack, or a foe under a heal: marked apart
     else if((u&&tg.includes(u))||stl.includes(k))col=['rgba(226,178,76,.5)','#e2b24c'];
     else if(mm.has(k))col=['rgba(124,196,128,.45)','#7cc480'];
     else if(A&&A.r&&inRange(active,aimSpec(A),x,y)&&(x!==active.x||y!==active.y||A.k==='heal'||A.k==='buff'))col=['rgba(78,165,204,.4)','#4ea5cc'];
@@ -2877,7 +2880,7 @@ async function aiStep(u){
           if(v>0)C.push([v,()=>act(u,a,null,aim),a])}}
       else for(const t of pick(a,targets(u,a))){const d=A.k==='dmg'?est(a,t):0,v=t.totem?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3-(A.aimDiscount&&u.aim>0?1:0);if(v>0)C.push([v,()=>act(u,a,t),a])}
       continue}
-    if(A.k==='heal'){if(groundTargeted(A)){for(const t of alive().filter(f=>f.team===u.team&&f.hp<f.max)){const g=areaUnits(u,A,{x:t.x,y:t.y});const v=g.reduce((s,m)=>s+heal(a,m),0)+echoV(A,t,effP(u,A,a));if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}}
+    if(A.k==='heal'){if(groundTargeted(A)){for(const t of alive().filter(f=>f.team===u.team&&f.hp<f.max)){const g=areaUnits(u,A,{x:t.x,y:t.y});const v=g.reduce((s,m)=>s+(m.team===u.team?heal(a,m):-(m.hp<m.max?AI_OWN*Math.min(effP(u,A,a),m.max-m.hp)/lvl*(m.hp<m.max*AI.healBelowFraction?1.6:1)+2:0)),0)+echoV(A,t,effP(u,A,a));if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}}
       else for(const t of targets(u,a)){const h0=heal(a,t),v=h0?h0+echoV(A,t,effP(u,A,a)):0;if(v>0)C.push([v,()=>act(u,a,t),a])}continue}
     if(A.k==='buff'){if(A.swap){const lk=A.linkReach&&LO.linkOf(u);if(lk&&targets(u,a).includes(lk)&&lk.hp<lk.max*0.45&&near(lk,1)>near(u,1)&&u.hp/u.max>lk.hp/lk.max+0.25)C.push([5+2*(near(lk,1)-near(u,1)),()=>act(u,a,lk),a]);continue}const pool=targets(u,a).filter(t=>t.team===u.team);
       if(groundTargeted(A)){for(const t of pool){const v=areaUnits(u,A,{x:t.x,y:t.y}).reduce((s,m)=>s+ally(A,m),0)+(A.selfFx&&A.self?ally({fx:A.selfFx},u):0);if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}}
