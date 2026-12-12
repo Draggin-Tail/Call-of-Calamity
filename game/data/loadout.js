@@ -211,6 +211,15 @@
   const describe = (u, R) => R.descT.replace(MARK, (m, n, path) => { const v = amount(u, R, path); return typeof v === 'number' && v > 0 ? v : n; });
   const pctText = list => { const sum = new Map(); for (const x of list) { const key = (x.element ? L.cap(x.element) + ' ' : '') + L.statName(x.stat); sum.set(key, (sum.get(key) || 0) + x.k); }
     return [...sum].map(([name, k]) => Math.round(k * 100) + '% ' + name).join(' + '); };
+  // The description split so a screen can mark the numbers worked out for this unit: [{ t, calc }].
+  L.descParts = function (u, A) {
+    const R = L.resolve(u, A), src = source.get(R) || R;
+    if (!src.descT) return [{ t: src.desc || '' }];
+    const out = []; let at0 = 0;
+    src.descT.replace(MARK, (m, n, path, off) => { out.push({ t: src.descT.slice(at0, off) }); const v = amount(u, R, path); out.push(typeof v === 'number' && v > 0 ? { t: String(v), calc: true } : { t: n }); at0 = off + m.length; return m; });
+    out.push({ t: src.descT.slice(at0) });
+    return out;
+  };
   // Any item, passive or skill text with the shares worked out: "25% Physical" -> "10 (25% Physical)".
   L.yourText = function (u, text) {
     if (!u || !text) return null;

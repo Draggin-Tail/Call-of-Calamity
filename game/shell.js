@@ -1569,16 +1569,6 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const d = LO.derive(u.primary, u.gear, u.passives, u.race, u.level), cls = D.classes[u.primary], hp = d.hpMax;
     return h('div', { class: 'dim', text: 'HP ' + hp + ' · Physical ' + num1(d.pa) + ' · Magic ' + num1(d.ma) + ' · armor ' + Math.round(d.armor) + '% · Resist ' + Math.round(d.res) + '% · move ' + (cls.mv + d.stat.mv) + ' · jump ' + (cls.jump + d.stat.jump) + ' · mana ' + d.manaMax + (u.level > 1 ? ' · power ×' + lm.power.toFixed(2) : '') });
   }
-  const tagsOf = A => A.tags && A.tags.length ? h('div', { class: 'stv-tags', style: 'font-size:12px;color:#8fb7d9;margin-top:2px' },
-    LO.weaponTags(A).map(t => h('span', { style: 'display:inline-block;border:1px solid var(--gold);color:var(--gold);border-radius:6px;padding:0 6px;margin:0 4px 3px 0;font-weight:700', text: t })),
-    h('div', { text: A.tags.filter(t => t !== 'weapon').map(LO.cap).join(' · ') })) : null;
-  // The skill's real numbers for this unit's gear and level (enemy armor and resistance not included).
-  function calcLines(cu, A, a) {
-    const t = LO.skillCalcText(cu, A, a); if (!t) return null;
-    return h('div', { class: 'stv-yours', style: 'margin-top:8px' }, h('b', { class: 'gold', text: 'Your numbers' }), t.head ? h('div', { class: 'gold', text: t.head }) : null, t.detail ? h('div', { class: 'dim', text: t.detail }) : null,
-      t.says ? h('div', { text: t.says }) : null, t.extra.map(x => h('div', { class: 'dim', text: x })));
-  }
-
   // ---------- status and equip screens (UI pass phase 2, FFT style) ----------
   // Full-screen views over the shell: Status (stats, equipment with item icons, abilities, a help box) and Equip (slots, the items this unit can wear, what changes).
   // Tap a row to read about it in the help box; tap it again to change it. Hold any item, skill or passive for its full details.
@@ -1642,15 +1632,14 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       it.price ? h('div', { class: 'dim', text: 'Shop price about ' + it.price + ' g' }) : null];
   }
   function skillDetail(a, u) {
-    const A = D.abilities[a] || {}, cu = calcUnit(u);
-    return [h('b', { class: 'stv-serif', text: aname(a) }), h('div', { class: 'dim', text: [A.c !== undefined ? A.c + ' AP' : null, A.r !== undefined ? (A.wr ? 'weapon range' : A.r > 1 ? 'range ' + A.r : A.r === 0 ? 'self' : 'melee') : null, A.mana ? A.mana + ' mana' : null, A.cd ? 'cooldown ' + A.cd : null].filter(Boolean).join(' · ') }),
-      h('div', { text: LO.pctDesc(A, cu) }), tagsOf(A), calcLines(cu, A, a)];
+    const A = D.abilities[a] || {};
+    return [GAME_CARD.build(A, { id: a, name: aname(a), unit: calcUnit(u), maths: true })];
   }
   function kitDetail(u, c, role) {
-    const C0 = D.classes[c], known = new Set(S.knownSkills(u, c));
+    const C0 = D.classes[c], known = new Set(S.knownSkills(u, c)), cu = calcUnit(u);
     return [h('b', { class: 'stv-serif', text: C0.command || cname(c) }), h('div', { class: 'dim', text: role + ' · ' + cname(c) + ' · ' + known.size + ' of ' + C0.ab.length + ' skills learned' + (S.isMastered(u, c) ? ' (mastered)' : '') }),
       C0.signature ? h('div', { text: C0.signature }) : null,
-      h('div', { class: 'stv-kit' }, C0.ab.map(a => { const A = D.abilities[a] || {}; return h('div', { class: known.has(a) ? '' : 'no' }, h('b', { text: aname(a) + (A.c !== undefined ? '  ' + A.c + ' AP' : '') + (known.has(a) ? '' : ' · not learned') }), h('div', { class: 'dim', text: LO.pctDesc(A) }), tagsOf(A)); }))];
+      h('div', { class: 'stv-kit gc-kit' }, C0.ab.map(a => { const card = GAME_CARD.build(D.abilities[a] || {}, { id: a, name: aname(a), unit: cu, tag: known.has(a) ? '' : 'Skill not learned' }); if (!known.has(a)) card.classList.add('no'); return card; }))];
   }
   function passiveDetail(p, u) {
     const P = D.passives[p] || {};
@@ -1758,10 +1747,10 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (lt === 'skills') {
       list = frame('stv-col stv-list', colHead(cname(u.primary).toUpperCase() + (S.isMastered(u, u.primary) ? ' · MASTERED' : ''), pool + ' JP'),
         cls.ab.map(a => { const A = D.abilities[a] || {}, ok = known.has(a), c = S.skillCost(u.primary, a);
-          return lrow('a:' + a, abIcon(ok ? '✓' : '✦', ok ? 'k' : 's'), aname(a), (A.c !== undefined ? A.c + ' AP · ' : '') + LO.pctDesc(A, cu), ok ? knownTag : cost(c, pool >= c), () => skillDetail(a, u)); }));
+          return lrow('a:' + a, abIcon(ok ? '✓' : '✦', ok ? 'k' : 's'), aname(a), (A.c !== undefined ? A.c + ' AP · ' : '') + LO.resolve(cu, A).desc, ok ? knownTag : cost(c, pool >= c), () => skillDetail(a, u)); }));
       const a = pick && pick.startsWith('a:') ? pick.slice(2) : null, A = a ? D.abilities[a] || {} : null, c = a ? S.skillCost(u.primary, a) : 0, ok = a && known.has(a);
-      det = a ? [colHead(aname(a).toUpperCase(), A.c !== undefined ? A.c + ' AP' : ''), h('div', { class: 'stv-desc', text: LO.pctDesc(A, cu) }), tagsOf(A), h('div', { class: 'dim stv-hint', text: (ok ? 'Already learned.' : c + ' JP of ' + pool + ' in ' + cname(u.primary) + '.') + ' Hold the skill for your numbers.' })]
-        : [colHead('SKILL'), h('div', { class: 'dim', style: 'padding:4px 0', text: 'Tap a skill to read it. Skills are learned with JP earned in this class. Hold one for its full details.' })];
+      det = a ? [GAME_CARD.build(A, { id: a, name: aname(a), unit: cu }), h('div', { class: 'dim stv-hint', text: (ok ? 'Already learned.' : c + ' JP of ' + pool + ' in ' + cname(u.primary) + '.') + ' Hold the skill for your numbers.' })]
+        : [colHead('SKILL'), h('div', { class: 'dim', style: 'padding:4px 0', text: 'Tap a skill to read it. Skills are learned with JP earned in this class. Hold one for your numbers.' })];
       acts = h('div', { class: 'stv-acts' }, btn(a && !ok ? 'Learn · ' + c + ' JP' : 'Learn', () => { const r = S.learnSkill(ST, u.id, a); if (!r.ok) { toast(r.reason, true); return; } autosave(); render();
         toast(r.unlocked.length ? 'Unlocked: ' + r.unlocked.map(cname).join(', ') : r.mastered ? cname(u.primary) + ' mastered!' : 'Learned ' + aname(a)); drawStatus(); }, 'pri', !a || ok || pool < c));
     } else {
