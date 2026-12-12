@@ -2589,7 +2589,7 @@ async function tap(x,y){
     if(!summonTiles(active,mode).includes(k))return;preview={x,y};render();return;
   }else if(groundTargeted(AB[mode])){
     const A=LO.resolve(active,AB[mode]),aim=A.self?{x:active.x,y:active.y}:{x,y};
-    if((A.riftAim&&!LO.ownRift(rifts,active,{x,y}))||(A.k==='trap'?!trapTileOk(active,A,x,y):A.k==='rift'?!riftTileOk(active,A,x,y):A.k==='totem'?!totemTileOk(active,A,x,y):A.self?(x!==active.x||y!==active.y):(ROCKS.includes(k)||!inRange(active,aimSpec(A),x,y)||(A.corpse&&!LO.corpseAt(corpses,x,y)))))return; // aim at any tile in range, empty ground included
+    if((A.riftAim&&!LO.ownRift(rifts,active,{x,y}))||(A.k==='trap'?!trapTileOk(active,A,x,y):A.k==='rift'?!riftTileOk(active,A,x,y):A.k==='totem'?!totemTileOk(active,A,x,y):A.self?(x!==active.x||y!==active.y):((A.area?VOID.has(k):ROCKS.includes(k))||!inRange(active,aimSpec(A),x,y)||(A.corpse&&!LO.corpseAt(corpses,x,y)))))return; // aim at any tile in range: empty ground, and for an area also water or an obstacle
     preview={x:aim.x,y:aim.y};render();return; // tap previews the footprint and the result; Confirm casts
   }else{
     if(!ut||!targets(active,mode).includes(ut))return;
