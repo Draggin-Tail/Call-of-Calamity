@@ -664,7 +664,7 @@
   // ---- line of fire (design/line_of_fire.md): is this a shot the ground can stop, and how high may it arc?
   // Returns null for anything terrain never stops (melee, leaps and charges, areas that fall from above, minds and powers that need no path),
   // else the arc it may take in levels (0 = flat). `shot` on an ability: 'bolt' a straight spell, 'thrown', 'bow', 'aimed' (a burst sent by the weapon).
-  const ARC = { bow: 2, javelin: 1 }, FIXED = { bolt: 0, thrown: 1, bow: 2 };
+  const ARC = { bow: 4, javelin: 1 }, FIXED = { bolt: 0, thrown: 1, bow: 4 };
   L.shot = (u, A) => {
     if (!A || (A.k !== 'dmg' && A.k !== 'debuff')) return null;
     const tags = A.tags || [], line = A.area === 'line';
