@@ -6,8 +6,8 @@ const NEW = { snow_wolf: 'dire_wolf', frost_bear: 'cave_bear', frost_spider: 'gi
   giant_bat: null, scorpion: null, marsh_crab: null, man_eater: null, acid_ooze: null, cave_worm: null };
 const ids = Object.keys(NEW);
 ok('all thirteen are monsters with their skills', ids.every(i => { const c = D.classes[i]; return c && c.monster && !c.selectable && c.ab.every(a => D.abilities[a]); }));
-// Venom Spit is the Giant Spider's own skill, refused to every creature since the weapon check of line of fire: reported, not changed here
-ok('none of their own skills needs a weapon they cannot carry', ids.every(i => D.classes[i].ab.every(a => a === 'm_spit' || !LO.weaponBlocked(LO.derive(i, {}, []), D.abilities[a]))));
+// every creature, old and new: its ranged skills were once refused as "Needs a ranged weapon" (Venom Spit, Bone Shard)
+ok('no monster skill needs a weapon it cannot carry', Object.keys(D.classes).filter(i => D.classes[i].monster).every(i => D.classes[i].ab.every(a => !LO.weaponBlocked(LO.derive(i, {}, []), D.abilities[a]))));
 ok('variants keep their base stats', ids.every(i => !NEW[i] || ['hp', 'pa', 'ma', 'spd', 'mv', 'jump'].every(k => D.classes[i][k] === D.classes[NEW[i]][k])));
 ok('each has a bestiary entry with a home', ids.every(i => C.BEASTS[i] && C.BEASTS[i].hab));
 ok('none is placed on the map yet', C.MONSTER_SETS.every(s => s.enemies.every(e => !ids.includes(e.primary))));

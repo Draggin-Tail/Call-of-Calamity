@@ -747,7 +747,7 @@
     const w = u && u.wpn; if (!A || !w) return '';
     if (A.needs && A.needs.includes('melee') && !L.meleeWeapon(w)) return 'Needs a melee weapon.';
     if (A.needs && !A.needs.includes('melee') && w.family !== 'natural' && !A.needs.some(n => n === 'shield' ? u.shield : w.family === n)) return 'Needs ' + (A.needsSay || A.needs.map(n => NEED_WORD[n] || 'a ' + n).join(' or ')) + '.';
-    if (L.weaponSkill(A) && !L.isSpell(A) && ((source.get(A) || A).tags || []).includes('ranged') && !A.wn && !w.ranged) return 'Needs a ranged weapon.';
+    if (L.weaponSkill(A) && !L.isSpell(A) && ((source.get(A) || A).tags || []).includes('ranged') && !A.wn && !w.ranged && w.family !== 'natural') return 'Needs a ranged weapon.';
     return '';
   };
 
