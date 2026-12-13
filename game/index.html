@@ -1966,6 +1966,7 @@ function groundList(){
   if(!units||PL||SCENE)return [];
   const L=[],mine=t=>t===VIEWER;
   for(const q of holyGround)L.push({kind:'holy',x:q.x,y:q.y,mine:mine(q.team)});
+  for(const q of mires)L.push({kind:'mire',x:q.x,y:q.y,mine:mine(q.team)});
   for(const q of wilds)L.push({kind:q.kind,x:q.x,y:q.y,mine:mine(q.team)});
   for(const q of storms)L.push({kind:'storm',x:q.x,y:q.y,mine:mine(q.team),radius:q.radius});
   for(const q of rods)L.push({kind:'rod',x:q.x,y:q.y,mine:mine(q.team)});
@@ -2512,7 +2513,7 @@ function drawBoard(mm,tg,stl,A){
     const wd=wilds.length&&wilds.find(q=>q.x===x&&q.y===y);
     if(wd){const mineT=wd.team===VIEWER&&wd.kind!=='thorn'&&wd.kind!=='burn',W=WILD_LOOK[wd.kind];poly(C,`rgba(${W.rgb},.26)`,mineT?`rgba(${W.rgb},.9)`:'rgba(255,110,130,.9)',1.5);g.fillStyle=`rgb(${W.rgb})`;g.font=`700 ${Math.round(R*.44)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(W.g+wd.turns,cx+R*.42,cy+R*.28)} // Wilds, vines and briars; a red edge marks the foe's
     const mr=mires.length&&mires.find(q=>q.x===x&&q.y===y);
-    if(mr){const mineM=mr.team===VIEWER;poly(C,mineM?'rgba(110,190,90,.3)':'rgba(130,150,40,.42)',mineM?'rgba(150,230,120,.85)':'rgba(190,210,70,.9)',1.5);g.fillStyle=mineM?'#b8f0a0':'#d8e86a';g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('≈',cx,cy)}
+    if(mr){const mineM=mr.team===VIEWER;poly(C,mineM?'rgba(110,190,90,.3)':'rgba(130,150,40,.42)',mineM?'rgba(150,230,120,.85)':'rgba(190,210,70,.9)',1.5);g.fillStyle=mineM?'#b8f0a0':'#d8e86a';g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';if(!(window.FX&&FX.groundArt&&FX.groundArt()))g.fillText('≈',cx,cy)}   // the bubbling art replaces the mark
     const hl=holyGround.find(q=>q.x===x&&q.y===y);
     if(hl){const mineH=hl.team===VIEWER;poly(C,mineH?'rgba(255,226,130,.24)':'rgba(255,160,110,.24)',mineH?'rgba(255,226,130,.85)':'rgba(255,150,100,.85)',1.5);g.fillStyle=mineH?'#ffe282':'#ffa06e';g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✚',cx-R*.5,cy-R*.2)} // holy ground
     const st0=storms.length&&storms.find(q=>dist({x,y},q)<=q.radius);

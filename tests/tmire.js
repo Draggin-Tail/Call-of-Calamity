@@ -25,6 +25,14 @@ r=await run(()=>{const w=foes.find(f=>f.n==='Wizard'),q=mires[0];units.forEach(u
 ok('fire dries the bog it lands on',r.had&&r.gone,r);
 r=await run(()=>{boss.hp=boss.bossFloor;const n=units.length;BOSS.check();const s=units.slice(n);return{n:s.length,near:s.every(q=>dist(q,boss)<=2),names:s.map(q=>q.n)}});
 ok('wounded, it splits off spawn beside itself',r.n===2&&r.near,r);
+r=await run(async()=>{const q=mires.find(z=>z.owner===boss&&z.y>=4&&!units.some(u=>u!==boss&&u.hp>0&&u.x===z.x&&u.y===z.y));const own=()=>mires.some(z=>z.x===boss.x&&z.y===boss.y);
+  mires=[q];const free=(x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!at(x,y)&&!noStop(x,y),put=(x,y)=>{boss.x=x;boss.y=y};
+  const away=d=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(free(x,y)&&dist({x,y},q)===d&&Math.abs(ht(x,y)-ht(q.x,q.y))<=1)return put(x,y)};away(1);units.forEach(u=>{if(u!==boss&&Math.abs(u.x-q.x)<3&&Math.abs(u.y-q.y)<4){u.x=8;u.y=10}});
+  const go=async()=>{active=boss;spent=0;bonus=0;boss.cast=null;boss.rushWait=9;boss.hasMovedThisTurn=false;boss.st.stun=boss.st.slow=boss.st.root=0;await BOSS.turn(boss)};
+  boss.hp=boss.max;await go();const whole=own();boss.hp=Math.round(boss.max/2);await go();const there=own(),held=boss.hasMovedThisTurn;
+  away(4);const d0=dist(boss,q);await go();return{whole,there,held,d0,d1:dist(boss,q)}});
+ok('hurt, it walks to its bog and stays; unhurt it does not bother',!r.whole&&r.there&&r.held,r);
+ok('with the bog out of reach it heads that way',r.d1<r.d0,r);
 // the crown
 r=await run(()=>{const LO=GAME_LOADOUT,d=l=>LO.derive('wizard',{Head:'mire_crown'},[],null,l),x=LO.derive('wizard',{},[],null,1);
   return{mire:!!d(1).mire,grow:d(29).ma-LO.derive('wizard',{},[],null,29).ma>(d(1).ma-x.ma)*4,mv:d(1).move-x.move,all:['warrior','wizard','archer','cleric'].every(c=>LO.canEquip(c,'mire_crown',[])),hid:!LO.itemsFor('wizard','Head',[]).includes('mire_crown')}});
