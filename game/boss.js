@@ -108,7 +108,7 @@
     const med = ys[ys.length >> 1], side = med >= u.y ? 1 : -1;
     let row = Math.round((u.y + med) / 2);
     if (Math.abs(row - u.y) < 2) row = u.y + 2 * side; // never through its own body
-    const g = (B.walls = (B.walls || 0) + 1) % 2 ? [1, 2, 7] : [2, 6, 7];
+    const g = (B.walls = (B.walls || 0) + 1) % 2 ? [2, 3, 8] : [3, 8, 9];
     const out = [];
     for (let x = 0; x < W; x++) if (!g.includes(x) && inb(x, row) && !ROCKS.includes(x + ',' + row) && gap(u, x, row) > 0) out.push([x, row]);
     return out;
@@ -169,6 +169,12 @@
       if (o.hp > 0) applyFx(o, { chill: 1 });
     }
     if (window.FX) FX.lag = lag;
+    if (ARENA) { // the ice of the tarn cracks, then gives way
+      const open = ARENA.stomped(c.boss.tiles, B.phase, (x, y) => !at(x, y));
+      for (const [x, y] of open) { PROPS[x + ',' + y] = 'w'; ROCKS.push(x + ',' + y); if (window.FX && FX.summon) FX.slam(u, [[x, y]], 160); }
+      if (open.length) say('The ice gives way!');
+      TSIG = null;
+    }
     checkEnd();
   }
   function raiseWall(u, c) {

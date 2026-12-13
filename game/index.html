@@ -283,6 +283,7 @@ body{display:block}
 <script src="boss.js"></script>
 <script src="props.js"></script>
 <script src="scenery.js"></script>
+<script src="arena_tooth.js"></script>
 <script src="portraits.js"></script>
 <script src="item_icons.js"></script>
 <script>
@@ -311,6 +312,7 @@ function applySlopes(bf){SLOPE=new Set();const ss=bf.slopes||[];if(!ss.length)re
 // Interiors (design/map_pass_4.md): `shell` {top, base, windows, banners} stands tall walls along every edge of the floor that
 // faces away from the camera, so the near side is always cut away; `rug` and `light` ([x,y] or [x,y,'r,g,b']) are painted on the tiles;
 // `stairs` [x,y,ux,uy] draws a slope tile as three steps climbing toward (ux,uy). All of these are pictures only.
+let ARENA=null; // the arena's own ground, sky and weather (arena_tooth.js)
 let LANDS=[],HAZE=0,SHELL=null,RUG=new Set(),LIT=new Map(),STAIR=new Map(),WIN=new Set(),BAN=new Set(),SHELF=new Set(),SCONCE=new Set(),MOOD=null,GLOWS=[],RUGC,LAMPLIT=0,FACE={},FLIGHTS=[],FLIGHT=new Map(),RAILS=false,HEADROOM=0; // HEADROOM: extra sky above the board for a tall landmark, in hex units
 // An outdoor scene map (`sky: true`) is lit for the scene's time of day: [the colour over the picture, how strong its lights are, how lit its windows are]
 const SKYLIT={Dawn:['rgba(150,80,120,.20)',.6,.3],Morning:['rgba(255,214,150,.07)',.2,0],Midday:[null,.15,0],Afternoon:['rgba(255,170,70,.10)',.25,0],Evening:['rgba(140,60,50,.24)',.8,.6],Dusk:['rgba(70,34,92,.33)',1,.8],Night:['rgba(8,16,62,.42)',1.35,1]};
@@ -397,7 +399,7 @@ function findUnder(bf){UNDER=new Map();ARCH=new Map();const bone=new Set((bf.bui
       for(const k of span)ARCH.set(k,A)}}}
 // a point on a bone arch: u runs -1..1 from bank to bank; the deck above, the curve of the underside below
 function archAt(A,wx,wy){const u=Math.max(-1,Math.min(1,((A.axis==='y'?wy:wx)-A.mid)/A.half)),z=A.top-A.fall*u*u;return{z,under:Math.max(0,Math.min(z-.3,(A.top-.4)*Math.sqrt(Math.max(0,1-u*u/.81))))}}
-function setMap(key){const m=key&&window.GAME_DATA.maps&&window.GAME_DATA.maps[key];const bf=m||CR.battlefield;LOFM=bf;HT=bf.heights;VOID=new Set((bf.voids||[]).map(([x,y])=>x+','+y));ROCKS=rockKeys(bf.rocks).concat([...VOID]);POS=bf.spawns;MAPKEY=m?key:'default';THEME=bf.theme||'steel';PROPS=bf.props||{};ZN=bf.zones||{};applySlopes(bf);applyBuildings(bf);applyShell(bf);EDGEW=new Map();EDGEH=bf.edgeH||4;for(const [ax,ay,bx,by,kd] of bf.edgeWalls||[]){EDGEW.set(ax+','+ay+'>'+bx+','+by,kd||'w');EDGEW.set(bx+','+by+'>'+ax+','+ay,kd||'w')}
+function setMap(key){const m=key&&window.GAME_DATA.maps&&window.GAME_DATA.maps[key];const bf=m||CR.battlefield;LOFM=bf;ARENA=bf.arena?window.ARENA_TOOTH:null;if(ARENA)ARENA.reset();MOOD=ARENA?bf.mood:null;GLOWS=ARENA?bf.glow:[];HT=bf.heights;VOID=new Set((bf.voids||[]).map(([x,y])=>x+','+y));ROCKS=rockKeys(bf.rocks).concat([...VOID]);POS=bf.spawns;MAPKEY=m?key:'default';THEME=bf.theme||'steel';PROPS=ARENA?{...bf.props}:bf.props||{};ZN=bf.zones||{};applySlopes(bf);applyBuildings(bf);applyShell(bf);EDGEW=new Map();EDGEH=bf.edgeH||4;for(const [ax,ay,bx,by,kd] of bf.edgeWalls||[]){EDGEW.set(ax+','+ay+'>'+bx+','+by,kd||'w');EDGEW.set(bx+','+by+'>'+ax+','+ay,kd||'w')}
   H=HT.length;W=HT[0].length;MAXH=Math.max(CR.height.maxLevel,SHELL?SHELL.top:0,...HT.map(r=>Math.max(...r)))+(EDGEW.size?EDGEH:0);CEN={x:(W-1+.5)/2*SQ3,y:(H-1)*.75};EXT=null;ZOOM=null;FOCUSED=null;const bwEl=document.getElementById('bw');if(bwEl){bwEl.scrollLeft=0;bwEl.scrollTop=0}}
 const PICK=Object.keys(JOBS).filter(id=>JOBS[id].selectable);
 const SD=k=>CR.statuses[k].desc;
@@ -428,7 +430,8 @@ const onTiles=(u,set)=>u.size===7?bodyCells(u).some(([x,y])=>set.has(x+','+y)):s
 const nearCell=(from,x,y)=>{const t=units&&units.find(v=>v.size===7&&v.hp>0&&v.x===x&&v.y===y);if(!t||t===from||from.x===x&&from.y===y)return[x,y];
   return bodyCells(t).filter(([a,b])=>inb(a,b)).sort((p,q)=>hexDist(from,{x:p[0],y:p[1]})-hexDist(from,{x:q[0],y:q[1]}))[0]||[x,y]};
 // can the whole body stand with its centre on x,y? It tramples ice walls.
-const fits=(u,x,y)=>bodyCells(u,x,y).every(([a,b])=>{if(!inb(a,b)||ROCKS.includes(a+','+b)||LO.wallBlocks(walls,a,b,u.team))return false;const o=standing().find(v=>v!==u&&covers(v,a,b));return!o||o.obj==='ice'});
+const fits=(u,x,y)=>bodyCells(u,x,y).every(([a,b])=>{if(!inb(a,b)||ROCKS.includes(a+','+b)&&!(ARENA&&ARENA.holes.has(a+','+b))|| // a giant wades the broken tarn
+  LO.wallBlocks(walls,a,b,u.team))return false;const o=standing().find(v=>v!==u&&covers(v,a,b));return!o||o.obj==='ice'});
 function trample(u){for(const [a,b] of bodyCells(u)){const o=standing().find(v=>v.obj==='ice'&&covers(v,a,b));if(o){o.hp=0;onDeath(o,u,null)}}}
 const nbrs=(x,y)=>(y&1?[[1,0],[-1,0],[0,-1],[1,-1],[0,1],[1,1]]:[[1,0],[-1,0],[0,-1],[-1,-1],[0,1],[-1,1]]).map(([dx,dy])=>[x+dx,y+dy]);
 const inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
@@ -2200,7 +2203,7 @@ function boardSig(mm,tg,stl,A,w,hh,dpr){
   const aim=!!(A||(tg&&tg.length)); // only aiming reads where units stand (range, targets); glyphs under units are hidden in COMPOSE
   const U=(units||[]).concat(totems).map(u=>[aim?u.x+','+u.y+','+(u.hp>0?1:0)+','+(seenU(u)?1:0):'',u.cast?[u.cast.a,u.cast.tile&&u.cast.tile.x,u.cast.tile&&u.cast.tile.y,u.cast.t&&u.cast.t.hp>0?u.cast.t.x+','+u.cast.t.y:'',u.cast.boss?BOSS.danger(u).join(';'):''].join(':'):''].join(','));
   let tex=0;for(const k in TEXI)if(TEXI[k].ok)tex++;
-  return [PACKS.map(p=>p.x+','+p.y).join(' '),w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
+  return [ARENA?ARENA.sig():'',PACKS.map(p=>p.x+','+p.y).join(' '),w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
     [...mm.keys()].join(' '),(tg||[]).map(u=>u.x+','+u.y).join(' '),(stl||[]).join(' '),A?oid(A):'',aim&&active?active.x+','+active.y:'',
     PREV?[[...PREV.tiles].join(' '),[...PREV.hit].join(' '),PREV.ally?1:0].join('|'):'',SPLASH?[...SPLASH.tiles].join(' ')+'|'+[...SPLASH.hit].map(f=>f.x+','+f.y).join(' '):'',
     OBJ&&OBJ.set?[...OBJ.set].join(' '):'',PL?[PL.sel?PL.sel.x+','+PL.sel.y:'',POS.P.join(' ')].join('|'):'',HZ?ROUND():'',
@@ -2222,6 +2225,7 @@ function drawBoard(mm,tg,stl,A){
   TSIG=null;TDRAWS++;
   const cg=cv.getContext('2d'),tg0=TCV.getContext('2d');let g=tg0;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,hh);
   HITS=[];
+  if(ARENA)ARENA.backdrop(g,w,hh,ARENA.level());
   const castAt=new Map(); // tile -> casters aiming at it (area skills lock a tile, single-target skills follow their unit)
   for(const c of alive())if(c.cast){const A2=AB[c.cast.a],T=isAreaSkill(A2)?c.cast.tile:(c.cast.t&&c.cast.t.hp>0?{x:c.cast.t.x,y:c.cast.t.y}:null);if(T)castAt.set(T.x+','+T.y,1)}
   const castFp=new Set(); // faint footprint of pending area casts
@@ -2497,12 +2501,13 @@ function drawBoard(mm,tg,stl,A){
       if(sdone){grad=G;const m=Math.hypot(...G);if(m>1e-4){const [vx,vy]=rot(-G[0]/m,-G[1]/m,th),b2=(-.6*vx+.8*vy)*Math.min(1,m*LV_ISO*1.2);poly(C,b2>0?`rgba(255,240,210,${.16*b2})`:`rgba(0,0,0,${.3*-b2})`)}}} // one soft light a tile
     const tdone=sdone||(PB&&TXF?false:TXF&&texTop(C,pk==='w'||pk==='y'?'water':pk==='l'?'lava':pk==='h'?'wall':FLIGHT.has(k)?KIT.court.top:BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,FLIGHT.has(k)?KIT.court.tint:BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':pk==='y'?'rgba(222,196,24,.68)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
     if(tdone&&pk!=='w'&&pk!=='l'&&pk!=='y'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06+((x+y)%2?.025:0)-(lite?.12:0);poly(C,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`)} // height reads as light: low ground darker, high ground brighter
-    if(tdone)poly(C,null,sl?'rgba(8,12,16,.24)':'rgba(8,12,16,.45)',.8);else if(!rdone)poly(C,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
+    if(tdone)poly(C,null,sl||ARENA?'rgba(8,12,16,.24)':'rgba(8,12,16,.45)',.8);else if(!rdone)poly(C,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
     if(sl&&tdone&&!sdone){const dn=TER.downhill(x,y);if(dn){const [vx,vy]=rot(dn[0],dn[1],th),b2=(-.6*vx+.8*vy)*Math.min(1,dn[2]*3);poly(C,b2>0?`rgba(255,240,210,${.22*b2})`:`rgba(0,0,0,${.4*-b2})`)}} // a slope is lit by the way it faces
     if(tdone&&BK&&!PB)bldTop(C,x,y,h,cx,cy);
     if(BK&&!STAIR.has(k)&&!RUG.has(k)){const K0=KIT[BK.kind],m=C.reduce((a,p)=>[a[0]+p[0]/6,a[1]+p[1]/6],[0,0]),mix=(p,f)=>[m[0]+(p[0]-m[0])*f,m[1]+(p[1]-m[1])*f];
       if(K0.oct){const P=C.map(p=>mix(p,.8));poly(P,K0.oct,'rgba(184,140,62,.85)',Math.max(1,R*.05));for(const i of [0,2,4]){const c=mix(C[i],.93),s=R*.15;poly([[c[0],c[1]-s*KY*1.2],[c[0]+s,c[1]],[c[0],c[1]+s*KY*1.2],[c[0]-s,c[1]]],'#d0a04a','#7a5618',.8)}}
       else if(K0.vein&&(x+y)%2===0){poly(C.map(p=>mix(p,.66)),null,'rgba(186,148,74,.7)',Math.max(1,R*.05));poly(C.map(p=>mix(p,.22)),null,'rgba(186,148,74,.7)',Math.max(1,R*.045))}}
+    if(ARENA&&!ROCKS.includes(k)||ARENA&&ARENA.holes.has(k)){const [ax,ay]=wpos(...ARENA.centre);ARENA.paint(g,C,x,y,cx,cy,R,(q,v)=>P2(ax+q,ay+v,HT[ARENA.centre[1]][ARENA.centre[0]]*LV*R))}
     if(FLIGHT.has(k)){treads(C,CZ,wx,wy,k,FLIGHT.get(k));kerb(x,y,C,wx,wy,FLIGHT.get(k))}
     if(STAIR.has(k)&&!FLIGHT.has(k)){if(SLOPE.has(k))treads(C,CZ,wx,wy,k);else stairs(x,y,wx,wy,h,k)}
     else if(RUG.has(k))rugOn(C,()=>NB6(x,y).forEach(([a,b],i)=>{if(!RUG.has(a+','+b)){g.strokeStyle=RUGC[1];g.lineWidth=Math.max(1.5,R*.09);ln2(C[i],C[(i+1)%6])}}));

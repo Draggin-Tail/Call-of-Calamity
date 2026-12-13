@@ -68,6 +68,13 @@ ok('cold builds with hits taken and dealt, then bursts: foes near are hurt and f
 // Drawn and tapped as one big thing
 r=await run(async()=>{const g=go();render();await new Promise(z=>setTimeout(z,600));const u=g.u,c=bodyCells(u)[3];return{atR:atR(c[0],c[1])===u}});
 ok('tapping any of its hexes picks it',r.atR,r);
+r=await run(()=>{const g=go(),u=g.u,tarn=[...ARENA.lake].map(k=>k.split(',').map(Number)),free=()=>tarn.filter(([x,y])=>!at(x,y));
+  const A=ARENA,calm=A.stomped(free(),0,()=>true).length+A.cracked.size; // before it is hurt the ice holds
+  A.stomped(free(),1,()=>true);const cracked=A.cracked.size,first=A.holes.size;const [sx,sy]=[...A.cracked][0].split(',').map(Number);
+  let open=[];for(let i=0;i<9;i++)open=open.concat(A.stomped(free(),2,(x,y)=>!(x===sx&&y===sy)));
+  const dry=!A.holes.has(sx+','+sy);const n=A.holes.size;go();return{calm,cracked,first,n,dry,reset:ARENA.cracked.size+ARENA.holes.size,size:[W,H],tarn:tarn.length}});
+ok('the tarn cracks under a hurt giant, gives way on the next stomp, never under anyone, never past half, and freezes over for the next fight',r.calm===0&&r.cracked===5&&r.first===0&&r.n>0&&r.n<=11&&r.n<r.tarn&&r.dry&&r.reset===0&&r.size.join()==='12,14',r);
+
 if(process.env.SHOTS){await run(async()=>{const g=go(),u=g.u;turn(u);const [w]=g.party,[x,y]=ring(u,1);P(w,x,y);await BOSS.turn(u);render()});await p.waitForTimeout(1500);await p.screenshot({path:process.env.SHOTS+'/colossus.png'});
   await run(async()=>{const u=BOSS.state().u;resolveCast(u);BOSS.state().step=2;turn(u);await BOSS.turn(u);resolveCast(u);render()});await p.waitForTimeout(1500);await p.screenshot({path:process.env.SHOTS+'/colossus_wall.png'})}
 
