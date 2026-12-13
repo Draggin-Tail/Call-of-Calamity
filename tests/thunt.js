@@ -8,10 +8,15 @@ await p.click('text=New campaign');await p.waitForTimeout(400);await p.click('bu
 const run=(fn,a)=>p.evaluate(fn,a);
 let r=await run(()=>{const C=GAME_CAMPAIGN,S=GAME_SAVE,st=GAME_SHELL.state();st.inventory.gold=999;st.world.flags.guide_off=1;
   const inn=Object.keys(C.NODES).find(k=>C.hasTavern(k));C.discover(st,inn);st.world.location=inn;window.__inn=inn;
-  const low=C.huntRumour(st);const lv=n=>st.roster.forEach(u=>u.level=n);lv(11);window.__lv=lv;
-  const v=C.tavernVisit(st,inn);st.world.day++;const v2=C.tavernVisit(st,inn);window.__second=v2.scene&&v2.scene.lines[0].text;
-  return{low,leader:S.leaderLevel(st),text:v.ok&&v.scene.lines[0].text,found:v.scene&&v.scene.found,again:v2.ok&&v2.scene.lines.some(l=>/Long Stair since/.test(l.text)),at:C.huntAt(st,'long_stair'),seen:C.isDiscovered(st,'long_stair'),probs:C.validate()}});
+  const low=C.huntRumour(st,()=>0);const lv=n=>st.roster.forEach(u=>u.level=n);lv(11);window.__lv=lv;
+  // the odds: how often a round brings one up (on a copy, so nothing is marked), and which come first
+  const odds=C.HUNT_ODDS,copy=()=>JSON.parse(JSON.stringify(st));let heard=0;const firsts=new Set();
+  for(let i=1;i<=3000;i++){const s2=copy();s2.inventory.gold=999;s2.world.tvCount=i;const q=C.tavernVisit(s2,inn);const h=(q.ok&&q.scene&&q.scene.found&&Object.keys(s2.world.hunts||{}));if(h&&h.length){heard++;firsts.add(h[0])}}
+  C.HUNT_ODDS=1;const wait=st.world.hunts||(st.world.hunts={});wait.crowned_mire={heard:true}; // the Bull's turn first, for the steps below
+  const v=C.tavernVisit(st,inn);delete st.world.hunts.crowned_mire;st.world.day++;const v2=C.tavernVisit(st,inn);window.__second=v2.scene&&v2.scene.lines[0].text;
+  return{low,odds,heard,firsts:[...firsts].sort(),leader:S.leaderLevel(st),text:v.ok&&v.scene.lines[0].text,found:v.scene&&v.scene.found,again:v2.ok&&v2.scene.lines.some(l=>/Long Stair since/.test(l.text)),at:C.huntAt(st,'long_stair'),seen:C.isDiscovered(st,'long_stair'),probs:C.validate()}});
 ok('no rumour below level 11',r.low===null,r);
+ok('each round has about a one in ten chance of a hunt, in no set order',r.odds===0.1&&r.heard>240&&r.heard<360&&r.firsts.join()==='crowned_mire,stair_bull',r);
 ok('from level 11 the next tavern visit tells it once and marks the Long Stair',/Long Stair/.test(r.text)&&!r.again&&r.at&&!r.at.killed&&r.seen,r);
 ok('the campaign data is still sound',!r.probs.length,r.probs.slice(0,3));
 await run(()=>{const st=GAME_SHELL.state();st.world.location='long_stair';st.world.wander=null;GAME_SHELL.render()});await p.waitForTimeout(500);

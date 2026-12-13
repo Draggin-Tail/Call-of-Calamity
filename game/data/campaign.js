@@ -356,7 +356,7 @@
     const first = st.world.tvCount === 1; const order = []; const bag = kinds.slice(); // weighted draw without the kind used last time
     while (bag.length) { const tot = bag.reduce((s, k) => s + W[k] * (k === recent[recent.length - 1] ? .3 : 1), 0); let x = r() * tot, ch = bag[0]; for (const k of bag) { x -= W[k] * (k === recent[recent.length - 1] ? .3 : 1); if (x <= 0) { ch = k; break; } } order.push(ch); bag.splice(bag.indexOf(ch), 1); }
     if (first) order.unshift('rumour');
-    if (C.huntRumour) sc = C.huntRumour(st);   // a new hunt is the talk of the house (data/hunts.js)
+    if (C.huntRumour) sc = C.huntRumour(st, tvRng('hunt|' + id + '|' + st.world.day + '|' + st.world.tvCount));   // now and then a new hunt is the talk of the house (data/hunts.js)
     for (const k of sc ? [] : order) {
       if (k === 'rumour') sc = tvRumour(st, id, r); else if (k === 'whisper') sc = tvWhisper(st, id, r); else if (k === 'overheard') { sc = (r() < 0.4 ? tvGossip(st, r) : null) || tvSquabble(st, id, r) || tvGossip(st, r); } else sc = tvHint(st, id, r);
       if (sc) break;
