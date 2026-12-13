@@ -35,7 +35,7 @@ window.GAME_DATA.combatRules = {
   verse: { max: 6 },                       // Bard: verses banked for Crescendo (each song, and each Attack with an instrument, adds one, up to this)
   flow: { max: 3 },                                       // Monk: openers build it, finishers spend it, gone at end of turn
   // Ranger Wilds and Warden terrain (visible hexes), and the Beastlord's Warder.
-  wilds: { burnTurns: 2, bleedTurns: 2, spreadTurns: 3, thornCost: 1, shield: 0.33, thornsTurns: 2 },
+  wilds: { vineLashRange: 3, burnTurns: 2, bleedTurns: 2, spreadTurns: 3, thornCost: 1, shield: 0.33, thornsTurns: 2 },
   warder: { guardShare: 0.3, flankBonus: 0.5, biteHeal: 0.13 },
   volts: { max: 6 },                                      // Stormcaller's Storm Charge: generated and spent by its own skills
   debt: { capPct: 0.3, repay: 0.25, interest: 0.1 },      // Blood Knight's Crimson Debt: cap (share of max HP), repaid per damage dealt, lost as HP each own turn

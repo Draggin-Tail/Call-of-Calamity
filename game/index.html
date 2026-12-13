@@ -1459,9 +1459,9 @@ function resolveAct(u,a,t,tile,over0){
     FLK=amb||flank(u,h);
     if(A.flank){if(amb){p*=CR.damage.ambushMultiplier;FL='ambush ×'+CR.damage.ambushMultiplier}else if(flank(u,h)){p=Math.ceil(p*CR.damage.flankMultiplier);FL='flank ×'+CR.damage.flankMultiplier}}
     const dodge=h.st.evasion>0,rider=LO.enchantRider(u,A);
-    const spray=A.spray?LO.sprayHits(A,u,h,alive().filter(f=>!hidden(f,u)||f.team===u.team||f===h),dist,inb):null,triAll=A.allStacks&&A.allStacks.need.every(k=>h.st[k]>0),lash=LO.vineLash(wilds,u,h,A);let dealt=0;
+    const spray=A.spray?LO.sprayHits(A,u,h,alive().filter(f=>!hidden(f,u)||f.team===u.team||f===h),dist,inb):null,triAll=A.allStacks&&A.allStacks.need.every(k=>h.st[k]>0),lashers=LO.vineLashers(wilds,u,h,A,dist);let dealt=0;
     if(p>0){HC={p0:Math.round(p00*10)/10,bonus:Math.round((pb-p00)*10)/10,fl:FL};dealt=strike(u,h,p,A,a);tot+=dealt;HC=null}
-    if(lash&&dealt>0&&h.hp>0){say(`The vines lash ${h.n}`);elemStrike(u,h,Math.max(1,Math.round(dealt*lash)),'nature','lashing_vines')}
+    if(lashers.length&&dealt>0&&h.hp>0){const l0=window.FX&&FX.lag||0;say(`The vines lash ${h.n}`);lashers.forEach((e,i)=>{if(h.hp<=0)return;if(window.FX){FX.vineLash&&FX.vineLash(e,h,i);FX.lag=l0+170+i*90}elemStrike(u,h,Math.max(1,Math.round(dealt*e.lash)),'nature','lashing_vines')});if(window.FX)FX.lag=l0}
     if(a==='spirit_bite'&&dealt>0&&u.owner)biteHeal(u.owner);
     if(triAll&&p>0&&!dodge&&h.hp>0&&!h.totem)applyFx(h,A.allStacks.fx);
     if(spray){const SA=LO.sprayAbility(A),pw=LO.base(u,SA);for(const [f,sh] of spray){if(u.hp<=0||f.hp<=0)continue;const evaded=f.st.evasion>0;tot+=strike(u,f,Math.max(1,Math.round(pw*sh)),SA,a);if(evaded||f.hp<=0||f.totem)continue;const had=LO.stacks(f,'frostbite');applyFx(f,A.spray.fx);if(A.spray.freezeAt&&had<A.spray.freezeAt&&LO.stacks(f,'frostbite')>=A.spray.freezeAt)applyFx(f,{freeze:1})}}
@@ -2762,7 +2762,7 @@ async function aiStep(u){
     if(A.spray){const SA=LO.sprayAbility(A),pw=LO.base(u,SA);for(const [f,sh] of LO.sprayHits(A,u,t,alive().filter(f=>f.team===u.team||!hidden(f,u)),dist,inb)){const d=LO.applyPct(pw*sh,LO.mitigationPct(u,f,SA));
       if(f.team===u.team)v-=AI_OWN*(d/lvl+1.5)+(d>=f.hp&&!f.totem?50:0);else v+=d/lvl+(f===t?1:1.5)+(A.spray.freezeAt&&LO.stacks(f,'frostbite')===A.spray.freezeAt-1?7:0)}}
     if(A.allStacks&&A.allStacks.need.every(k=>t.st[k]>0))v+=5;
-    if(LO.vineLash(wilds,u,t,A))v+=LO.base(u,A)*0.5/lvl;
+    {const vl=LO.vineLash(wilds,u,t,A,dist);if(vl)v+=LO.base(u,A)*vl/lvl}
     if(flowGain(A))v+=3.5;
     if(u.coatN>0&&LO.usesWeapon(A))v+=u.coat==='poison'?(t.st.poison?1.5:3):u.coat==='sap'?(t.mana>0?2:0):t.cast?9:1.5;
     const lk=LO.linkOf(u);if(lk){const miss=lk.max-lk.hp;if(miss>0&&(A.linkShare||A.linkMend))v+=Math.min(miss,A.linkShare?LO.base(u,A)*A.linkShare:A.linkMend)/lvl*0.8;if(A.linkMove&&NEG.some(k=>lk.st[k]))v+=5}
