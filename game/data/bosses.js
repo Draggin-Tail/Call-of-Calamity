@@ -20,7 +20,7 @@
     },
     // A Calamity: a giant of 7 hexes that comes at its own level. Its stomps strike rings around it; its ice walls cut the arena in two.
     frost_colossus: {
-      name: 'The Frost Colossus', class: 'ice_golem', map: 'boss_giants_tooth', size: 7, fixedLv: 20, hp: 6, power: 0.65,
+      name: 'The Frost Colossus', class: 'ice_golem', skin: 'frost_colossus', map: 'boss_giants_tooth', size: 7, fixedLv: 20, hp: 6, power: 0.65,
       spd: 3, mv: 1, recover: 1,
       stomp: { ability: 'boss_stomp', need: 80, near: [1, 2], far: [3, 4] },
       wall: { ability: 'boss_icewall', need: 80, turns: 4, hp: 0.04 },

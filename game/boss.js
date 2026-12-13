@@ -146,14 +146,21 @@
       pick === 'near' ? 'The Colossus lifts its foot.' : 'The Colossus raises both fists high.');
     if (B.follow) u.rushWait = 0;
   }
+  // The blow comes down: the swing, then the shake and snow as it lands. Damage numbers wait for it; returns the old wait.
+  function land(u, tiles) {
+    if (window.SPR && SPR.slam) SPR.slam(u);
+    if (window.FX && FX.slam) FX.slam(u, tiles, 110);
+    const lag = window.FX ? FX.lag : 0; if (window.FX) FX.lag = 110;
+    return lag;
+  }
   function stomp(u, c) {
     const A = LO.resolve(u, AB[c.a]);
     CUR = { u, a: c.a, tile: { x: u.x, y: u.y } };
     say('The mountain shakes!');
+    const lag = land(u, c.boss.tiles);
     const hit = new Set();
     for (const [x, y] of c.boss.tiles) {
       const o = at(x, y);
-      if (window.FX && (x + y) % 3 === 0) FX.spring && FX.spring(x, y);
       if (!o || o === u || hit.has(o) || u.hp <= 0) continue;
       if (o.obj === 'ice') { o.hp = 0; onDeath(o, u, c.a); continue; } // its own stomp breaks its walls
       if (o.obj) continue;
@@ -161,20 +168,23 @@
       hurt(u, o, Math.max(1, Math.round(LO.base(u, A))), A, c.a);
       if (o.hp > 0) applyFx(o, { chill: 1 });
     }
+    if (window.FX) FX.lag = lag;
     checkEnd();
   }
   function raiseWall(u, c) {
     const A = LO.resolve(u, AB[c.a]), W0 = B.def.wall;
     CUR = { u, a: c.a, tile: { x: u.x, y: u.y } };
     say('A wall of ice bursts from the ground!');
+    const lag = land(u, c.boss.tiles);
     for (const [x, y] of c.boss.tiles) {
       const o = at(x, y);
       if (o) { if (o !== u && !o.obj && u.hp > 0) { hurt(u, o, Math.max(1, Math.round(LO.base(u, A))), A, c.a); if (o.hp > 0) applyFx(o, { chill: 1 }); } continue; }
       const s = mk(Object.assign({}, toBuild('prop_object'), { level: u.lvl, name: 'Ice Wall' }), u.baseTeam, x, y);
       s.obj = 'ice'; s.g = '▮'; s.n = 'Ice Wall'; s.pushImmune = true; s.mv = 0; s.meter = 0; s.melt = W0.turns;
       s.max = s.hp = Math.max(1, Math.round(u.max * W0.hp)); units.push(s);
-      if (window.FX) FX.summon(x, y);
+      s.born = performance.now() + 100; // it shoots up as the fists land
     }
+    if (window.FX) FX.lag = lag;
     checkEnd();
   }
 
@@ -224,6 +234,7 @@
       u.ab = def.phases[0].skills.slice();
       u.spd += def.spd || 0;
       u.mv += def.mv || 0;
+      if (def.skin) u.skin = def.skin;
       if (def.size) { u.size = def.size; u.pushImmune = true; trample(u); }
       u.pa *= (def.power || 1) * sc.power; u.ma *= (def.power || 1) * sc.power;
       u.rushWait = def.phases[0].firstRush || 0;

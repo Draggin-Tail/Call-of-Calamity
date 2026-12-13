@@ -2184,7 +2184,7 @@ function boardBase(){
   const bw=$('bw'),bi=$('bwi');if(!bw||!bi)return 460;
   const cs=getComputedStyle(bi),px=k=>parseFloat(cs[k])||0;
   const aw=Math.max(200,bw.clientWidth-px('paddingLeft')-px('paddingRight')),ah=Math.max(160,bw.clientHeight-px('paddingTop')-px('paddingBottom'));
-  const {mx,my}=extent(),byH=(ah-8)*(2*mx+.3)/(2*my*KY+MAXH*LV+HEADROOM);
+  const {mx,my}=extent(),byH=(ah-8)*(2*mx+.3)/(2*my*KY+MAXH*LV+headroom());
   return Math.max(200,Math.min(aw,byH));
 }
 // Board textures: tile tops, cliff faces, walls, water and lava (Screaming Brain Studios Tiny Texture Packs, CC0; game/tex/).
@@ -2208,11 +2208,13 @@ function boardSig(mm,tg,stl,A,w,hh,dpr){
 }
 const WILD_LOOK={thorn:{g:'✱',rgb:'120,200,110'},burn:{g:'♨',rgb:'255,140,60'},vine:{g:'§',rgb:'80,180,150'},briar:{g:'❋',rgb:'170,190,80'}};
 function songZones(){const m=new Map();if(units)for(const u of alive())for(const s of u.songs||[])if(AB[s.a].k==='dmg')for(const [x,y] of SH.footprint(AB[s.a],u,s,inb))m.set(x+','+y,u.baseTeam);return m} // where damage songs will sound again
+// a giant on the board needs more sky above the far row, or its raised fists are cut off
+const headroom=()=>HEADROOM+(units&&units.some(big)?2.4:0);
 function drawBoard(mm,tg,stl,A){
   const SONGZONES=songZones();
   const cv=$('cv'),bww=boardBase(),dpr0=DRAFT?1:Math.min(2,window.devicePixelRatio||1),th=VIEW.a,{mx,my}=extent();
   const zmin=SCENE&&LANDS.length?1:Math.max(1,mx/EXT8.mx),zoom=Math.min(SCENE&&LANDS.length?6:4,ZOOM===null?zmin:Math.max(1,ZOOM)),w=Math.round(bww*zoom);ZEFF=zoom;if(cv.style.width!==w+'px')cv.style.width=w+'px';
-  const R=w/(2*mx+.3),cys=my*R*KY+(MAXH*LV+HEADROOM)*R+4,hh=Math.ceil(cys+my*R*KY+4);
+  const R=w/(2*mx+.3),cys=my*R*KY+(MAXH*LV+headroom())*R+4,hh=Math.ceil(cys+my*R*KY+4);
   const dpr=LANDS.length?Math.min(dpr0,Math.sqrt(7e6/(w*hh))):dpr0; // a big map seen close: keep the canvas within what a phone can hold
   {const W2=Math.round(w*dpr),H2=Math.round(hh*dpr);if(cv.width!==W2)cv.width=W2;if(cv.height!==H2)cv.height=H2;const sh2=hh+'px';if(cv.style.height!==sh2)cv.style.height=sh2} // resizing a canvas reallocates it: only when the size changes
   if(!TCV)TCV=document.createElement('canvas');if(TCV.width!==cv.width)TCV.width=cv.width;if(TCV.height!==cv.height)TCV.height=cv.height;
@@ -2615,7 +2617,7 @@ function drawBoard(mm,tg,stl,A){
         g.fillStyle=team?'#4ea5cc':'#cc6150';g.fillRect(cx-pw/2,cy-ph*.34,pw,ph*.14);
         g.fillStyle='#fff';g.font=`700 ${Math.round(R*.34)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText({ward:'⛨',flame:'♨',tide:'≈'}[u.totem],cx,cy-ph*.55);topY=ty;by=topY+r}
       else if(u.obj==='ice'){ // a jagged slab of ice
-        const w2=R*1.5,h2=R*1.7,p=[[-.5,0],[-.42,-.72],[-.2,-.55],[0,-1],[.18,-.66],[.4,-.86],[.5,0]].map(([a,b])=>[cx+a*w2,cy+R*.2+b*h2]);
+        const up=u.born?Math.max(.02,Math.min(1,(performance.now()-u.born)/260)):1,w2=R*1.5,h2=R*1.7*up,p=[[-.5,0],[-.42,-.72],[-.2,-.55],[0,-1],[.18,-.66],[.4,-.86],[.5,0]].map(([a,b])=>[cx+a*w2,cy+R*.2+b*h2]);
         poly(p,'rgba(150,205,235,.88)','#e8f6ff',1.5);g.strokeStyle='rgba(40,90,130,.55)';g.lineWidth=1;g.beginPath();g.moveTo(cx-w2*.2,cy);g.lineTo(cx-w2*.05,cy-h2*.6);g.moveTo(cx+w2*.22,cy);g.lineTo(cx+w2*.28,cy-h2*.5);g.stroke();topY=cy-h2*.8;by=topY+r}
       else if(u.obj==='pillar'){ // a stone column, taller than a man
         const w2=r*.95,h2=r*3,ty=cy-h2;g.fillStyle='#8d877b';g.fillRect(cx-w2/2,ty,w2,h2);g.fillStyle='rgba(0,0,0,.28)';g.fillRect(cx+w2*.08,ty,w2*.42,h2);
