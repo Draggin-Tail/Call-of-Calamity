@@ -1,12 +1,13 @@
-// Monster variants and new creatures (2026-12-12): the eighteen units load, scale with level, have their art, and fight under the AI.
+// Monster variants and new creatures (2026-12-12): the twenty-eight units load, scale with level, have their art, and fight under the AI.
 // Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tmonster_variants.js
 const fs = require('fs'); let fails = 0; const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) fails++; };
 const w = require('./real_ld.js')(), D = w.GAME_DATA, LO = w.GAME_LOADOUT, C = w.GAME_CAMPAIGN;
 const NEW = { snow_wolf: 'dire_wolf', frost_bear: 'cave_bear', frost_spider: 'giant_spider', venom_spider: 'giant_spider', ice_golem: 'stone_golem', water_elemental: 'storm_elemental', bog_ooze: null,
   giant_bat: null, scorpion: null, marsh_crab: null, man_eater: null, acid_ooze: null, cave_worm: null,
-  imp: null, watching_eye: null, mimic: null, minotaur: null, crowned_slime: null };
+  imp: null, watching_eye: null, mimic: null, minotaur: null, crowned_slime: null,
+  frost_imp: 'imp', venom_imp: 'imp', storm_eye: 'watching_eye', ember_eye: 'watching_eye', iron_mimic: 'mimic', gilded_mimic: 'mimic', frost_minotaur: 'minotaur', lava_minotaur: 'minotaur', frost_crowned_slime: 'crowned_slime', ember_crowned_slime: 'crowned_slime' };
 const ids = Object.keys(NEW);
-ok('all eighteen are monsters with their skills', ids.every(i => { const c = D.classes[i]; return c && c.monster && !c.selectable && c.ab.every(a => D.abilities[a]); }));
+ok('all twenty-eight are monsters with their skills', ids.every(i => { const c = D.classes[i]; return c && c.monster && !c.selectable && c.ab.every(a => D.abilities[a]); }));
 // every creature, old and new: its ranged skills were once refused as "Needs a ranged weapon" (Venom Spit, Bone Shard)
 ok('no monster skill needs a weapon it cannot carry', Object.keys(D.classes).filter(i => D.classes[i].monster).every(i => D.classes[i].ab.every(a => !LO.weaponBlocked(LO.derive(i, {}, []), D.abilities[a]))));
 ok('variants keep their base stats', ids.every(i => !NEW[i] || ['hp', 'pa', 'ma', 'spd', 'mv', 'jump'].every(k => D.classes[i][k] === D.classes[NEW[i]][k])));
@@ -28,7 +29,8 @@ ok('each has a board sheet and a portrait', ids.every(i => fs.existsSync(__dirna
     for (const [id, skill, want] of [['snow_wolf', 'm_frost_fang', 'chill'], ['frost_bear', 'm_ice_stomp', 'chill'], ['frost_spider', 'm_frost_spit', 'chill'], ['venom_spider', 'm_venom_bite', 'poison,sickened'],
       ['ice_golem', 'm_freeze_burst', 'chill'], ['water_elemental', 'm_cold_touch', 'slow'], ['water_elemental', 'm_tidal_surge', ''], ['bog_ooze', 'm_acid_splash', 'exposed'],
       ['giant_bat', 'm_leech_bite', ''], ['scorpion', 'm_pincer', 'root'], ['scorpion', 'm_stinger', 'poison'], ['marsh_crab', 'm_claw_crush', 'exposed'], ['man_eater', 'm_devour', ''], ['acid_ooze', 'm_corrosive_touch', 'exposed'],
-      ['imp', 'm_fire_dart', ''], ['imp', 'm_pilfer', ''], ['watching_eye', 'm_eye_beam', ''], ['mimic', 'm_chomp', 'root'], ['minotaur', 'm_great_cleave', ''], ['minotaur', 'm_bellow', 'fear'], ['crowned_slime', 'm_engulf', 'slow']]) {
+      ['imp', 'm_fire_dart', ''], ['imp', 'm_pilfer', ''], ['watching_eye', 'm_eye_beam', ''], ['mimic', 'm_chomp', 'root'], ['minotaur', 'm_great_cleave', ''], ['minotaur', 'm_bellow', 'fear'], ['crowned_slime', 'm_engulf', 'slow'],
+      ['frost_imp', 'm_ice_dart', 'chill'], ['venom_imp', 'm_poison_dart', 'poison'], ['storm_eye', 'm_spark', ''], ['ember_eye', 'm_ember_beam', 'burn'], ['gilded_mimic', 'm_coin_burst', 'blind'], ['frost_minotaur', 'm_winter_roar', 'chill'], ['lava_minotaur', 'm_molten_cleave', 'burn'], ['frost_crowned_slime', 'm_rime_splash', 'chill'], ['ember_crowned_slime', 'm_magma_splash', 'burn']]) {
       Battle.start({ playerBuilds: [{ primary: id, level: 5 }], enemyBuilds: [{ primary: 'warrior', level: 5 }], map: 'classic_ridge', hideOverlay: true });
       await new Promise(res => setTimeout(res, 300)); HT.forEach(r => r.fill(0)); ROCKS.length = 0;
       const [u, t] = units; u.x = 3; u.y = 3; t.x = 4; t.y = 3; t.hp = t.max = 500; u.mana = 99; active = u; spent = 0; bonus = 20; u.cd = {};
@@ -40,7 +42,7 @@ ok('each has a board sheet and a portrait', ids.every(i => fs.existsSync(__dirna
   ok('Tidal Surge pushes', fx.m_tidal_surge.moved);
   // the skills that move someone, heal or guard the user
   const mv = await p.evaluate(async () => { window.__ai = window.ai; window.ai = async () => {}; const out = {};
-    for (const [id, skill, x] of [['man_eater', 'm_vine_lash', 6], ['cave_worm', 'm_burrow', 6], ['giant_bat', 'm_leech_bite', 4], ['man_eater', 'm_devour', 4], ['marsh_crab', 'm_shell_up', 4], ['giant_bat', 'm_screech', 4]]) {
+    for (const [id, skill, x] of [['man_eater', 'm_vine_lash', 6], ['cave_worm', 'm_burrow', 6], ['giant_bat', 'm_leech_bite', 4], ['man_eater', 'm_devour', 4], ['marsh_crab', 'm_shell_up', 4], ['iron_mimic', 'm_harden', 4], ['giant_bat', 'm_screech', 4]]) {
       Battle.start({ playerBuilds: [{ primary: id, level: 5 }], enemyBuilds: [{ primary: 'warrior', level: 5 }], map: 'classic_ridge', hideOverlay: true });
       await new Promise(res => setTimeout(res, 300)); HT.forEach(r => r.fill(0)); ROCKS.length = 0;
       const [u, t] = units; u.x = 3; u.y = 3; t.x = x; t.y = 3; t.hp = t.max = 500; u.hp = 5; u.mana = 99; active = u; spent = 0; bonus = 20; u.cd = {};
@@ -52,7 +54,7 @@ ok('each has a board sheet and a portrait', ids.every(i => fs.existsSync(__dirna
   ok('Vine Lash drags the foe closer', mv.m_vine_lash.tx < 6);
   ok('Burrow surfaces past the foe', mv.m_burrow.ux > 6);
   ok('Leech Bite and Devour heal the biter', mv.m_leech_bite.healed && mv.m_devour.healed);
-  ok('Shell Up shields and Screech silences', mv.m_shell_up.shield > 0 && mv.m_screech.silence > 0);
+  ok('Shell Up shields and Screech silences', mv.m_shell_up.shield > 0 && mv.m_harden.shield > 0 && mv.m_screech.silence > 0);
   if (process.env.SHOW) console.log(JSON.stringify(fx));
   // the rest of the new skills: a pull, a charge, a rush past, a mana drain and a brood
   const x2 = await p.evaluate(async () => { window.__ai = window.ai; window.ai = async () => {}; const out = {};
@@ -73,7 +75,8 @@ ok('each has a board sheet and a portrait', ids.every(i => fs.existsSync(__dirna
   const used = new Set(); let turns = 0;
   for (const [mine, theirs] of [[['snow_wolf', 'frost_bear', 'frost_spider', 'ice_golem'], ['venom_spider', 'water_elemental', 'bog_ooze', 'bog_ooze']], [['venom_spider', 'water_elemental', 'bog_ooze'], ['snow_wolf', 'frost_spider', 'frost_bear']],
     [['giant_bat', 'scorpion', 'marsh_crab'], ['man_eater', 'acid_ooze', 'cave_worm']], [['man_eater', 'acid_ooze', 'cave_worm', 'giant_bat'], ['scorpion', 'marsh_crab', 'snow_wolf', 'ice_golem']],
-    [['imp', 'watching_eye', 'mimic'], ['minotaur', 'crowned_slime']], [['minotaur', 'crowned_slime'], ['imp', 'watching_eye', 'mimic', 'ice_golem']]]) {
+    [['imp', 'watching_eye', 'mimic'], ['minotaur', 'crowned_slime']], [['minotaur', 'crowned_slime'], ['imp', 'watching_eye', 'mimic', 'ice_golem']],
+    [['frost_imp', 'storm_eye', 'iron_mimic', 'frost_minotaur', 'frost_crowned_slime'], ['venom_imp', 'ember_eye', 'gilded_mimic', 'lava_minotaur', 'ember_crowned_slime']]]) {
     await p.reload(); await p.waitForTimeout(1800);
     await p.evaluate(([mine, theirs]) => { const mk = i => ({ primary: i, level: 8 }); Battle.start({ playerBuilds: mine.map(mk), enemyBuilds: theirs.map(mk), map: 'classic_ridge', hideOverlay: true });
       GAME_DATA.combatRules.ai.thinkDelayMs = 0; GAME_DATA.combatRules.ai.moveStepMs = 0;
@@ -81,7 +84,7 @@ ok('each has a board sheet and a portrait', ids.every(i => fs.existsSync(__dirna
     await p.waitForTimeout(20000);
     const r = await p.evaluate(() => ({ turns: TURN, used: LOG.filter(e => e.ab).map(e => e.ab) })); turns += r.turns; r.used.forEach(a => used.add(a));
   }
-  ok('six AI fights run', turns > 20);
+  ok('seven AI fights run', turns > 20);
   console.log('art loaded:', [...seen].join(), '\nskills the AI used:', [...used].join(), '| turns', turns);
   ok('no page errors', !errs.length); if (errs.length) console.log(errs.slice(0, 5));
   await b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
