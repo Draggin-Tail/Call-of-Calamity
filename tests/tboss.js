@@ -54,7 +54,7 @@ ok('damage that is not a hit (falls, ticks) stops at the mark too',r.hp===r.mark
 
 // The title button, the deploy screen, retreat
 await p.reload();await p.waitForTimeout(2500);
-await p.getByRole('button',{name:/Boss fight test/}).click();await p.waitForTimeout(1500);
+await p.getByRole('button',{name:/Boss fight test: the Stair Bull/}).click();await p.waitForTimeout(1500);
 r=await run(()=>({place:!!PL,boss:units.some(u=>u.bossDef),retreat:!!document.getElementById('sh-retreat')}));
 ok('the title button opens the deploy screen with a Retreat button',r.place&&r.boss&&r.retreat,r);
 await p.getByRole('button',{name:'Begin battle'}).click();
@@ -65,6 +65,6 @@ ok('in live play the Bull paints a charge',painted);
 r=await run(()=>({pop:!!document.getElementById('coach'),log:document.body.innerText,desc:GAME_DATA.abilities.boss_rush.desc}));
 ok('nothing tells the player how to beat it: no pop-up, no word of the pillars or of moving',!r.pop&&!/Clear the marked|run into it|move your people/i.test(r.log)&&!/pillar/i.test(r.desc),r.desc);
 await run(()=>Battle.abort());await p.waitForTimeout(800);
-ok('retreating returns to the title',await p.getByRole('button',{name:/Boss fight test/}).isVisible());
+ok('retreating returns to the title',await p.getByRole('button',{name:/Boss fight test: the Stair Bull/}).isVisible());
 ok('no page errors',!errs.length,errs.slice(0,5));
 console.log(fails?fails+' failures':'ALL PASS');await b.close()})();

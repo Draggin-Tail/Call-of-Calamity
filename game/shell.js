@@ -530,7 +530,8 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         btn('New campaign', () => { view = 'new'; render(); }, 'pri full'), h('div', { style: 'height:8px' }),
         btn('Description', () => { view = 'about'; render(); }, 'full'), h('div', { style: 'height:8px' }),
         btn('Skirmish (battle prototype)', skirmish, 'full'), h('div', { style: 'height:8px' }),
-        btn('Boss fight test: the Stair Bull', bossTest, 'full'), h('div', { style: 'height:8px' }),
+        btn('Boss fight test: the Stair Bull', () => bossTest('stair_bull'), 'full'), h('div', { style: 'height:8px' }),
+        btn('Boss fight test: the Crowned Mire', () => bossTest('crowned_mire'), 'full'), h('div', { style: 'height:8px' }),
         btn('Balance simulator', openSim, 'full'), h('div', { style: 'height:8px' }),
         btn('Import a save file', importFile, 'full')));
     c.appendChild(wrap);
@@ -605,11 +606,12 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function openSim() { let w = null; try { w = window.open('sim.html', '_blank'); } catch (e) { w = null; } if (!w) location.href = 'sim.html'; } // the headless balance simulator (sim.html), same folder as this page
   function skirmish() { showShell(false); document.body.classList.remove('campaign'); if (window.showSetup) window.showSetup(); }
   // phase 1 of the boss fights (design/boss_fights.md): a fight with a set party, outside any campaign
-  function bossTest() {
+  function bossTest(id) {
     window.__campaignBattle = true; showShell(false); document.body.classList.add('campaign'); addRetreat();
-    window.Battle.start(Object.assign(window.BOSS.fight('stair_bull'), { placement: true, hideOverlay: true,
-      onEnd: res => { window.__campaignBattle = false; removeRetreat(); showShell(true); view = 'title'; render(); if (res.won) try { localStorage.setItem('coc_mythic_stairbreaker', '1'); } catch (e) {}
-        toast(res.won ? 'The Stair Bull is down. Its axe, Stairbreaker, is yours: try it in Skirmish.' : 'The Bull holds the stair.'); } }));
+    window.Battle.start(Object.assign(window.BOSS.fight(id), { placement: true, hideOverlay: true,
+      onEnd: res => { window.__campaignBattle = false; removeRetreat(); showShell(true); view = 'title'; render(); const [prize, down, held] = id === 'stair_bull' ? ['stairbreaker', 'The Stair Bull is down. Its axe, Stairbreaker, is yours: try it in Skirmish.', 'The Bull holds the stair.'] : ['mire_crown', 'The Crowned Mire is gone. The Mire Crown is yours: try it in Skirmish.', 'The bog closes over.'];
+        if (res.won) try { localStorage.setItem('coc_mythic_' + prize, '1'); } catch (e) {}
+        toast(res.won ? down : held); } }));
   }
   function loadSlot(slot) {
     const r = S.loadSlot(slot); if (!r.ok) { toast('Could not load: ' + (r.error || 'unknown error'), true); return; }
