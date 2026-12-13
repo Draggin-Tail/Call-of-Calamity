@@ -15,7 +15,21 @@ const run=fn=>p.evaluate(fn);
 
 let r=await run(()=>{const g=go(),u=g.u;return{n:u.n,hp:u.hp,lvl:u.lvl,pl:g.party.map(q=>q.lvl),pillars:units.filter(q=>q.obj==='pillar').length,obj:objText(),ab:u.ab,floor:u.bossFloor,max:u.max}});
 ok('the fight starts with the Bull, four level-8 allies and five pillars',r.n==='The Stair Bull'&&r.lvl===8&&r.pillars===5&&r.pl.join()==='8,8,8,8'&&/Stair Bull/.test(r.obj),r);
-ok('the Bull has a floor at two thirds health and only its first skills',r.floor===Math.ceil(r.max*0.67)&&r.ab.join()==='m_great_cleave',r);
+ok('the Bull has a floor at two thirds health and only its first skills',r.floor===Math.ceil(r.max*0.67)&&r.ab.join()==='m_great_cleave,boss_toss',r);
+
+// Pace and the new skills
+r=await run(async()=>{const g=go(),u=g.u,[w,a]=g.party,avg=g.party.reduce((n,f)=>n+f.spd,0)/g.party.length;park(g.party);P(u,4,2);P(w,4,3);turn(u);
+  BOSS.state().last='rush';await BOSS.turn(u);const c=u.cast,under=c&&c.boss.tiles.some(([x,y])=>x===w.x&&y===w.y),hp=w.hp;if(c)resolveCast(u);
+  return{pace:u.spd/avg,kind:c&&c.boss.kind,under,lost:hp-w.hp,shoved:!(w.x===4&&w.y===3),toss:!!AB.boss_toss}});
+ok('the Bull takes about two turns for each of a fighter\'s, and stamps those crowding it',r.pace>1.7&&r.pace<2&&r.kind==='stamp'&&r.under&&r.lost>0&&r.shoved&&r.toss,r);
+
+// Reactions and the ceiling
+r=await run(async()=>{const g=go(),u=g.u,[w,a]=g.party;park(g.party);P(u,4,2);P(w,4,3);turn(u);BOSS.state().reacted=false;active=w;
+  const hp=w.hp;BOSS.react(w,[u]);const lost=hp-w.hp,d=dist(w,u),hp2=w.hp;P(w,4,3);BOSS.react(w,[u]);const again=hp2-w.hp;
+  BOSS.state().reacted=false;P(a,4,8);const h3=a.hp;BOSS.react(a,[u]);
+  const max=a.hp=a.max;hurt(u,a,99999,{},null);return{lost,d,again,far:h3===max||h3-a.max,cap:(max-a.hp)/max}});
+ok('a melee blow is kicked back once between turns, a distant one is not',r.lost>0&&r.d>1&&r.again===0,r);
+ok('no single blow of the Bull takes more than two fifths of a fighter',r.cap>0.3&&r.cap<=0.41,r);
 
 // The painted attack
 r=await run(async()=>{const g=go(),u=g.u,[w,a]=g.party;park(g.party);P(u,4,2);P(w,4,5);turn(u);const hp=w.hp;await BOSS.turn(u);
@@ -52,7 +66,7 @@ r=await run(()=>{const g=go(),u=g.u,[w]=g.party;park(g.party);const A=LO.resolve
   for(const at of [0.67,0.34]){const mark=Math.ceil(u.max*at);hurt(w,u,99999,A,null);const stopped=u.hp===mark;checkEnd();
     out.push({stopped,phase:BOSS.state().phase,hounds:units.filter(q=>q.n==='Stair Hound').length,ab:u.ab.join(),over})}
   const last={floor:u.bossFloor};hurt(w,u,99999,A,null);checkEnd();last.dead=u.hp===0;last.won=over&&Battle.last.won;return{out,last}});
-ok('a huge blow stops at two thirds; the second phase brings two hounds and the bellow',r.out[0].stopped&&r.out[0].phase===1&&r.out[0].hounds===2&&r.out[0].ab==='m_great_cleave,m_bellow'&&!r.out[0].over,r);
+ok('a huge blow stops at two thirds; the second phase brings two hounds and the bellow',r.out[0].stopped&&r.out[0].phase===1&&r.out[0].hounds===2&&r.out[0].ab==='m_great_cleave,boss_toss,m_bellow'&&!r.out[0].over,r);
 ok('and stops again at one third, where two more come',r.out[1].stopped&&r.out[1].phase===2&&r.out[1].hounds===4&&!r.out[1].over,r);
 ok('after that it can be killed, and killing it wins with the hounds still up',r.last.floor===0&&r.last.dead&&r.last.won,r);
 r=await run(()=>{const g=go(),u=g.u;directLoss(u,99999,g.party[0]);return{hp:u.hp,mark:Math.ceil(u.max*0.67)}});

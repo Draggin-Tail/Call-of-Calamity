@@ -43,10 +43,10 @@ r=await run(async()=>{const g=go(),u=g.u,[w,a]=g.party,[x,y]=ring(u,1);P(w,x,y);
 ok('the stomp hurts and chills those left in the ring, and nobody outside it',r.w>0&&r.a===0&&(r.chill>0||r.w>0),r);
 
 // Ice walls
-r=await run(async()=>{const g=go(),u=g.u;turn(u);B0=BOSS.state();B0.step=2;await BOSS.turn(u);const c=u.cast,n=c?c.boss.tiles.length:0,row=c&&c.boss.tiles[0][1];resolveCast(u);
+r=await run(async()=>{const g=go(),u=g.u;turn(u);B0=BOSS.state();B0.step=3;await BOSS.turn(u);const c=u.cast,n=c?c.boss.tiles.length:0,row=c&&c.boss.tiles[0][1];resolveCast(u);
   const ice=units.filter(q=>q.obj==='ice'&&q.hp>0),A=LO.resolve(mineU()[0],AB[mineU()[0].attackId]);
   const blocked=ice.every(o=>at(o.x,o.y)===o),lone=units.find(q=>q.leader)===u;
-  for(let i=0;i<4;i++){turn(u);u.rushWait=9;await BOSS.turn(u)}
+  for(let i=0;i<8;i++){turn(u);u.rushWait=9;await BOSS.turn(u)}
   return{kind:c&&c.boss.kind,n,row,ice:ice.length,blocked,left:units.filter(q=>q.obj==='ice'&&q.hp>0).length,lone,over}});
 ok('it raises a wall of ice across the field with ways through, which later falls',r.kind==='wall'&&r.n>=5&&r.n<=8&&r.ice===r.n&&r.blocked&&r.left===0&&!r.over,r);
 r=await run(()=>{const g=go(),u=g.u,o=mk(Object.assign({},toBuild('prop_object'),{level:1,name:'Ice Wall'}),'E',u.x,u.y+3);o.obj='ice';o.hp=o.max=20;units.push(o);const fit=fits(u,u.x,u.y+2);u.y+=2;trample(u);return{fit,gone:o.hp<=0}});
@@ -74,6 +74,11 @@ r=await run(()=>{const g=go(),u=g.u,tarn=[...ARENA.lake].map(k=>k.split(',').map
   let open=[];for(let i=0;i<9;i++)open=open.concat(A.stomped(free(),2,(x,y)=>!(x===sx&&y===sy)));
   const dry=!A.holes.has(sx+','+sy);const n=A.holes.size;go();return{calm,cracked,first,n,dry,reset:ARENA.cracked.size+ARENA.holes.size,size:[W,H],tarn:tarn.length}});
 ok('the tarn cracks under a hurt giant, gives way on the next stomp, never under anyone, never past half, and freezes over for the next fight',r.calm===0&&r.cracked===5&&r.first===0&&r.n>0&&r.n<=11&&r.n<r.tarn&&r.dry&&r.reset===0&&r.size.join()==='12,14',r);
+
+r=await run(async()=>{const g=go(),u=g.u,B1=BOSS.state(),avg=g.party.reduce((n,f)=>n+f.spd,0)/g.party.length,out={pace:u.spd/avg};
+  for(const [step,kind] of [[1,'boulder']]){turn(u);u.rushWait=0;B1.step=step;await BOSS.turn(u);out[kind]=u.cast&&u.cast.boss.kind===kind&&u.cast.boss.tiles.length>0;const hp=g.party.map(f=>f.hp);if(u.cast)resolveCast(u);out[kind+'Hurt']=g.party.some((f,i)=>f.hp<hp[i])}
+  {const [x,y]=ring(u,2),w=g.party[0];P(w,x,y)}B1.phase=1;turn(u);u.rushWait=0;B1.step=1;await BOSS.turn(u);out.breath=u.cast&&u.cast.boss.kind==='breath'&&u.cast.boss.tiles.length>0;const hp=g.party.map(f=>f.hp);if(u.cast)resolveCast(u);out.breathHurt=g.party.some((f,i)=>f.hp<hp[i]);return out});
+ok('it takes about two turns for each of a fighter\'s, throws a boulder and breathes frost over marked ground',r.pace>1.7&&r.pace<2&&r.boulder&&r.boulderHurt&&r.breath&&r.breathHurt,r);
 
 if(process.env.SHOTS){await run(async()=>{const g=go(),u=g.u;turn(u);const [w]=g.party,[x,y]=ring(u,1);P(w,x,y);await BOSS.turn(u);render()});await p.waitForTimeout(1500);await p.screenshot({path:process.env.SHOTS+'/colossus.png'});
   await run(async()=>{const u=BOSS.state().u;resolveCast(u);BOSS.state().step=2;turn(u);await BOSS.turn(u);resolveCast(u);render()});await p.waitForTimeout(1500);await p.screenshot({path:process.env.SHOTS+'/colossus_wall.png'})}

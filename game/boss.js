@@ -134,6 +134,17 @@
       spent += AB[B.def.wall.ability].c;
       return paint(u, B.def.wall, { tiles, kind: 'wall' }, 'Frost races across the ground. The Colossus raises its hand.');
     }
+    if (step === 'breath' || step === 'boulder') {
+      const foes = prey(u); if (!foes.length) return;
+      // the breath goes where most of them stand; the boulder finds the one furthest off
+      const tiles = step === 'breath' ? foes.map(f => fan(u, f, B.def.breath.len)).sort((a, b) => caught(u, b) - caught(u, a))[0]
+        : disc(foes.slice().sort((a, b) => dist(u, b) - dist(u, a))[0], B.def.boulder.radius);
+      if (!tiles.length) return;
+      B.step = (B.step || 0) + 1;
+      const R = B.def[step];
+      spent += AB[R.ability].c;
+      return paint(u, R, { tiles, kind: step }, step === 'breath' ? 'The Colossus draws in a long, freezing breath.' : 'The Colossus tears a boulder from the mountain.');
+    }
     // a stomp: the ring that catches more of the party; a tie swaps from the last one. 'double' brings the other ring right after.
     const n = caught(u, near), f = caught(u, far);
     let pick = step === 'far' || step === 'near' ? step : n > f ? 'near' : f > n ? 'far' : B.last === 'near' ? 'far' : 'near';
@@ -145,6 +156,36 @@
     paint(u, B.def.stomp, { tiles: pick === 'near' ? near : far, kind: 'stomp' },
       pick === 'near' ? 'The Colossus lifts its foot.' : 'The Colossus raises both fists high.');
     if (B.follow) u.rushWait = 0;
+  }
+  const open = (x, y) => inb(x, y) && !ROCKS.includes(x + ',' + y);
+  const disc = (c, r) => { const out = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (hexDist({ x: c.x, y: c.y }, { x, y }) <= r && open(x, y)) out.push([x, y]); return out; };
+  // The hexes ahead of the giant, toward a foe: a fan, len hexes out from its body.
+  function fan(u, f, len) {
+    const at2 = (x, y) => [x + .5 * (y & 1), y * .866], o = at2(u.x, u.y), t = at2(f.x, f.y), aim = Math.atan2(t[1] - o[1], t[0] - o[0]);
+    return ring(u, [1, len]).filter(([x, y]) => { const p = at2(x, y); let d = Math.abs(Math.atan2(p[1] - o[1], p[0] - o[0]) - aim); if (d > Math.PI) d = 2 * Math.PI - d; return d <= .62; });
+  }
+  function stampUp(u) {
+    const S = B.def.stamp, tiles = disc(u, S.radius).filter(([x, y]) => x !== u.x || y !== u.y);
+    spent += AB[S.ability].c;
+    B.last = 'stamp';
+    paint(u, S, { tiles, kind: 'stamp' }, `${u.n} rears up.`);
+  }
+  // A marked patch is struck: the stamp shoves, the breath chills deep, the boulder only hits.
+  function strike(u, c) {
+    const A = LO.resolve(u, AB[c.a]), k = c.boss.kind;
+    CUR = { u, a: c.a, tile: { x: u.x, y: u.y } };
+    say(k === 'stamp' ? 'The hooves come down!' : k === 'breath' ? 'A killing frost pours out!' : 'The boulder lands!');
+    const lag = k === 'breath' ? (window.FX ? FX.lag : 0) : land(u, c.boss.tiles);
+    for (const [x, y] of c.boss.tiles) {
+      if (k === 'breath' && window.FX) FX.summon(x, y);
+      const o = at(x, y);
+      if (!o || o === u || o.obj || u.hp <= 0) continue;
+      hurt(u, o, Math.max(1, Math.round(LO.base(u, A))), A, c.a);
+      if (o.hp > 0 && k === 'breath') applyFx(o, { chill: 2 });
+      if (o.hp > 0 && k === 'stamp') forcedMove(o, u, 1, 'push', { src: u });
+    }
+    if (window.FX) FX.lag = lag;
+    checkEnd();
   }
   // The blow comes down: the swing, then the shake and snow as it lands. Damage numbers wait for it; returns the old wait.
   function land(u, tiles) {
@@ -238,7 +279,8 @@
       steady(u);
       u.max = u.hp = Math.round(u.max * def.hp * sc.hp);
       u.ab = def.phases[0].skills.slice();
-      u.spd += def.spd || 0;
+      // pace: turns for each turn of an average party member (their turns cost them more of the meter than the boss's do)
+      if (def.pace && foes.length) u.spd = Math.round(foes.reduce((n, f) => n + f.spd, 0) / foes.length * def.pace * 0.92);
       u.mv += def.mv || 0;
       if (def.skin) u.skin = def.skin;
       if (def.size) { u.size = def.size; u.pushImmune = true; trample(u); }
@@ -250,6 +292,28 @@
     setFloor() { const next = B.def.phases[B.phase + 1]; B.u.bossFloor = next ? Math.ceil(B.u.max * next.at) : 0; },
     // A hit cannot skip a phase: health stops at the next phase's mark until that phase has started.
     cap(t, d) { return t.bossFloor ? Math.min(d, Math.max(0, t.hp - t.bossFloor)) : d; },
+    // No single blow of a boss takes more than this share of a fighter's health.
+    MAXHIT: 0.4,
+    hit(u, t, d) { return u.bossDef && u.team !== t.team && !t.obj ? Math.min(d, Math.max(1, Math.floor(t.max * BOSS.MAXHIT))) : d; },
+    // A boss answers the first blow that fits, once between its turns.
+    react(u, hits) {
+      if (!B || over || B.reacted) return;
+      const b = B.u, R = B.def.react;
+      if (!R || !u || u.hp <= 0 || u.team === b.team || u.totem || b.hp <= 0 || !hits.includes(b) || b.st.confused > 0 || b.st.charm > 0) return;
+      const d = dist(u, b);
+      if (R.near ? d > R.near : d < R.far) return;
+      B.reacted = true;
+      const keep = CUR, A = LO.resolve(b, AB[R.ability]);
+      CUR = { u: b, a: R.ability, tile: { x: u.x, y: u.y } };
+      say(R.say);
+      if (window.SPR && SPR.slam) SPR.slam(b);
+      if (window.FX) FX.summon(u.x, u.y);
+      hurt(b, u, Math.max(1, Math.round(LO.base(b, A))), A, R.ability);
+      if (u.hp > 0 && R.fx) applyFx(u, R.fx);
+      if (u.hp > 0 && R.push) forcedMove(u, b, R.push, 'push', { src: b });
+      CUR = keep;
+      checkEnd();
+    },
     // A boss never loses a turn or falls behind: see LOCKED. A root or pin lands, but not again for two of its turns.
     fx(t, fx) {
       if (!t.bossDef || !fx) return fx;
@@ -284,6 +348,7 @@
     },
     // Start of the boss's actions. Paints a rush when one is due; the usual AI then spends what is left without moving.
     async turn(u) {
+      if (B && u === B.u) B.reacted = false;
       if (B && B.def.stomp) return giantTurn(u);
       if (B && B.def.surge) { await seekBog(u); if (u.hp <= 0 || over) return; return surgeTurn(u); }
       const R = B && B.def.rush, P = B && B.def.phases[B.phase];
@@ -291,15 +356,18 @@
       if (!R || u !== B.u || u.cast || u.st.confused > 0 || u.st.charm > 0) return;
       if (u.rushWait > 0) { u.rushWait--; return; }
       if (isBlocked(u, 'ability') || apNow() - spent < AB[R.ability].c) return;
+      const S = B.def.stamp; // foes crowding it get the hooves every other time
+      if (S && B.last !== 'stamp' && prey(u).some(f => dist(u, f) <= S.radius)) return stampUp(u);
       const canMove = !u.hasMovedThisTurn && !isBlocked(u, 'move') && apNow() - spent >= AB[R.ability].c + moveCost(u);
       const best = bestLane(u, AB[R.ability].len, canMove);
-      if (!best) return;
+      if (!best) return S && prey(u).some(f => dist(u, f) <= S.radius) ? stampUp(u) : undefined;
       if (best.x !== u.x || best.y !== u.y) await moveTo(u, best.x, best.y);
       if (u.hp <= 0 || over) return;
       // the walk may have been cut short (a trap, a zone of control): aim again from where it stands
       const aim = u.x === best.x && u.y === best.y ? best : bestLane(u, AB[R.ability].len, false);
       if (!aim) return;
       spent += AB[R.ability].c;
+      B.last = 'rush';
       paint(u, R, { d: aim.d }, `${u.n} lowers its horns.`);
     },
     // The hexes a warned attack will strike.
@@ -308,6 +376,7 @@
     land(u, c) {
       if (c.boss.kind === 'stomp') return stomp(u, c);
       if (c.boss.kind === 'wall') return raiseWall(u, c);
+      if (c.boss.kind === 'stamp' || c.boss.kind === 'breath' || c.boss.kind === 'boulder') return strike(u, c);
       if (c.boss.tiles) return erupt(u, c);
       const R = B.def.rush, A = LO.resolve(u, AB[c.a]), tiles = lane(u, u.x, u.y, c.boss.d, AB[c.a].len);
       const path = new Set(tiles.map(([x, y]) => x + ',' + y));

@@ -5,30 +5,34 @@
   const D = window.GAME_DATA; if (!D) return;
   D.bosses = {
     stair_bull: {
-      name: 'The Stair Bull', class: 'minotaur', map: 'boss_stair_landing', hp: 4.4, power: 0.75, // a wall: long and wearing, meant to be prepared for
-      spd: 1, recover: 1, // extra Speed, and at most this many spent points delay its next turn: a lone boss must keep pace with a party
+      name: 'The Stair Bull', class: 'minotaur', map: 'boss_stair_landing', hp: 3.5, power: 0.4, // a wall: long and wearing, meant to be prepared for
+      pace: 2, recover: 1, // turns for each turn of an average party member, and at most this many spent points delay its next one
+      stamp: { ability: 'boss_stamp', need: 80, radius: 2 },
+      react: { ability: 'boss_kick', near: 1, push: 2, say: 'The Bull kicks back!' },
       rush: { ability: 'boss_rush', need: 80, stun: 1 },
       pillars: [[2, 4], [7, 4], [4, 6], [2, 8], [7, 8]], pillarHp: 1.5,
       testLevel: 8, testGear: 2, testParty: [['warrior', 'Warrior'], ['archer', 'Archer'], ['cleric', 'Cleric'], ['wizard', 'Wizard']],
       phases: [
-        { at: 1, skills: ['m_great_cleave'], rushEvery: 3 },
-        { at: 0.67, skills: ['m_great_cleave', 'm_bellow'], rushEvery: 3, say: 'The Bull bellows, and something answers from the stair!',
+        { at: 1, skills: ['m_great_cleave', 'boss_toss'], rushEvery: 4 },
+        { at: 0.67, skills: ['m_great_cleave', 'boss_toss', 'm_bellow'], rushEvery: 4, say: 'The Bull bellows, and something answers from the stair!',
           arrive: [{ kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[3, 0], [2, 1], [1, 1]] }, { kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[6, 0], [7, 1], [8, 1]] }] },
-        { at: 0.34, skills: ['m_great_cleave', 'm_bellow'], rushEvery: 2, say: 'Blood in its eyes, the Bull calls up the stair again!',
+        { at: 0.34, skills: ['m_great_cleave', 'boss_toss', 'm_bellow'], rushEvery: 3, say: 'Blood in its eyes, the Bull calls up the stair again!',
           arrive: [{ kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[3, 0], [2, 1], [1, 1]] }, { kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[6, 0], [7, 1], [8, 1]] }] }
       ]
     },
     // A Calamity: a giant of 7 hexes that comes at its own level. Its stomps strike rings around it; its ice walls cut the arena in two.
     frost_colossus: {
-      name: 'The Frost Colossus', class: 'ice_golem', skin: 'frost_colossus', map: 'boss_giants_tooth', size: 7, fixedLv: 20, hp: 6, power: 0.65,
-      spd: 3, mv: 1, recover: 1,
+      name: 'The Frost Colossus', class: 'ice_golem', skin: 'frost_colossus', map: 'boss_giants_tooth', size: 7, fixedLv: 20, hp: 5, power: 0.36,
+      pace: 2, mv: 1, recover: 1,
       stomp: { ability: 'boss_stomp', need: 80, near: [1, 2], far: [3, 4] },
-      wall: { ability: 'boss_icewall', need: 80, turns: 4, hp: 0.04 },
+      wall: { ability: 'boss_icewall', need: 80, turns: 8, hp: 0.04 },
+      react: { ability: 'boss_swat', far: 3, fx: { chill: 1 }, say: 'The Colossus swats a shard of ice back!' },
+      breath: { ability: 'boss_breath', need: 80, len: 4 }, boulder: { ability: 'boss_boulder', need: 80, radius: 1 },
       testLevel: 8, partyLv: 18, testGear: 4, testParty: [['warrior', 'Warrior'], ['archer', 'Archer'], ['cleric', 'Cleric'], ['wizard', 'Wizard']],
       phases: [
-        { at: 1, skills: ['m_slam'], rushEvery: 2, plan: ['stomp', 'stomp', 'wall'] },
-        { at: 0.67, skills: ['m_slam'], rushEvery: 2, plan: ['wall', 'stomp', 'stomp'], say: 'The Colossus roars, and the whole slope answers with falling ice!' },
-        { at: 0.34, skills: ['m_slam'], rushEvery: 2, plan: ['double', 'wall', 'double'], say: 'Cracks of blue light split its chest. It will not stop now!' }
+        { at: 1, skills: ['m_slam'], rushEvery: 3, plan: ['stomp', 'boulder', 'stomp', 'wall'] },
+        { at: 0.67, skills: ['m_slam'], rushEvery: 3, plan: ['wall', 'breath', 'stomp', 'boulder'], say: 'The Colossus roars, and the whole slope answers with falling ice!' },
+        { at: 0.34, skills: ['m_slam'], rushEvery: 3, plan: ['double', 'breath', 'wall', 'double', 'boulder'], say: 'Cracks of blue light split its chest. It will not stop now!' }
       ]
     },
     // The bog is its strength: it mends while sitting in it. Fire dries a patch; nothing says so.
