@@ -3,3 +3,4 @@ Cut from the magenta/purple backgrounds by tools/gai/cut.py, with the moves (bre
 Shown by default; ?gai=0 shows the old drawn art.
 Second set (2026-11-29): every class as the other sex, <class>_f.png (or _m for enchanter, songweaver, druid), cut by tools/gai/cut_alt.py.
 Monsters and summons (2026-11-29): one untinted sheet per creature in sprites/gai/mon/ (both teams), cut by tools/gai/cut_monsters.py.
+plague_ghoul, fallen_zealot, mad_wisp, mourning_dryad, venom_archer, spellbone_archer, mire_basilisk, jade_basilisk, void_maw, fungal_maw (mon/): recoloured from ghoul, banshee, bone_archer, basilisk and maw_horror.

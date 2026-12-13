@@ -21,5 +21,6 @@ imp: "[LPC] Imp" by Stephen "Redshrike" Challener, with William.Thompsonj. CC-BY
 minotaur: by Stephen "Redshrike" Challener, sheets by Bonsaiheldin. CC-BY 3.0.
 watching_eye: "LPC Monsters", as giant_bat.
 mimic, crowned_slime: from the same sampler as stone_golem.
-frost_imp, venom_imp, storm_eye, ember_eye, iron_mimic, gilded_mimic, frost_crowned_slime, ember_crowned_slime: recoloured from their base sheets.
-frost_minotaur, lava_minotaur: the colour sheets that come with the minotaur.
+venom_imp, storm_eye, iron_mimic, gilded_mimic, ember_crowned_slime: recoloured from their base sheets.
+lava_minotaur, storm_minotaur: the colour sheets that come with the minotaur.
+shadow_wolf, ironhide_bear, vampire_bat, echo_bat, vine_scorpion, sun_scorpion, crystal_crab, pearl_crab, nightshade, blood_lily, grave_worm, ironjaw_worm, moss_golem, moss_jelly, venom_whelp, shadow_whelp, void_drake, radiant_drake, storm_imp, radiant_eye, radiant_crowned_slime: recoloured from the first version of their race (same credit and licence).

@@ -21,6 +21,7 @@ from PIL import Image, ImageDraw
 
 SRC = sys.argv[1]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'game', 'sprites', 'mon')
+GAME = os.path.dirname(os.path.dirname(OUT))
 NONE = (0, 0, 0, 0)
 
 
@@ -146,6 +147,43 @@ def tint(base, name, cols, hues, scale):
     a[..., :3][m] = new[m]
     Image.fromarray(a).save(os.path.join(OUT, name + '.png'))
     report(name, im.width // 4, scale)
+
+
+PALETTES = {
+    'dark': [(8, 4, 16), (36, 20, 62), (76, 46, 118), (138, 100, 184), (222, 200, 250)],
+    'holy': [(52, 34, 10), (146, 110, 44), (222, 188, 96), (250, 232, 164), (255, 253, 232)],
+    'nature': [(10, 20, 6), (38, 66, 24), (78, 118, 40), (146, 168, 68), (226, 232, 160)],
+    'poison': [(22, 14, 26), (74, 62, 44), (128, 140, 22), (184, 208, 40), (240, 255, 150)],
+    'arcane': [(24, 6, 30), (92, 22, 100), (170, 48, 160), (232, 122, 214), (255, 222, 250)],
+    'iron': [(14, 16, 20), (50, 56, 66), (96, 106, 120), (150, 160, 176), (226, 234, 242)],
+    'blood': [(18, 2, 6), (80, 8, 22), (150, 18, 34), (214, 60, 62), (255, 184, 170)],
+    'storm': [(44, 34, 10), (176, 136, 16), (240, 204, 40), (254, 238, 118), (255, 253, 226)]}
+
+
+def recolour_file(src, dst, cols):
+    """A new colouring of a whole picture, by brightness. Small vivid accents of another hue (eyes, mostly) are kept."""
+    im = Image.open(src).convert('RGBA')
+    a = np.array(im)
+    m = a[..., 3] > 60
+    hsv = np.array(im.convert('RGB').convert('HSV')).astype(float)
+    hue, sat, val = hsv[..., 0] * 360 / 255, hsv[..., 1] / 255, hsv[..., 2] / 255
+    vivid = m & (sat > .35)
+    main = np.angle(np.exp(1j * np.radians(hue[vivid])).sum(), deg=True) % 360 if vivid.any() else 0
+    far = np.abs((hue - main + 180) % 360 - 180) > 75
+    accent = m & (sat > .6) & (val > .6) & far
+    if accent.sum() > .05 * m.sum():
+        accent[:] = False
+    paint = m & ~accent
+    lum = a[..., :3] @ [.3, .59, .11]
+    lo, hi = np.percentile(lum[paint], 1), np.percentile(lum[paint], 99)
+    t = np.clip((lum - lo) / (hi - lo), 0, 1) * (len(cols) - 1)
+    new = np.stack([np.interp(t, range(len(cols)), [c[k] for c in cols]) for k in range(3)], -1).astype(np.uint8)
+    a[..., :3][paint] = new[paint]
+    Image.fromarray(a).save(dst)
+
+
+def shade(base, name, pal):
+    recolour_file(os.path.join(OUT, base + '.png'), os.path.join(OUT, name + '.png'), PALETTES[pal])
 
 
 def portraits(ids):
@@ -439,18 +477,21 @@ def main():
     orange = [(30, 8, 4), (120, 30, 8), (206, 74, 14), (250, 140, 30), (255, 226, 130)]
     iron = [(14, 16, 20), (50, 56, 66), (96, 106, 120), (150, 160, 176), (222, 230, 240)]
     gold = [(40, 22, 2), (132, 88, 6), (212, 158, 18), (250, 210, 66), (255, 248, 190)]
-    tint('imp', 'frost_imp', blue, (340, 18), 1.0)
     tint('imp', 'venom_imp', green, (340, 18), 1.0)
     tint('watching_eye', 'storm_eye', yellow, (330, 45), 1.0)
-    tint('watching_eye', 'ember_eye', orange, (330, 45), 1.0)
     tint('mimic', 'iron_mimic', iron, (15, 58), 1.15)
     tint('mimic', 'gilded_mimic', gold, (15, 58), 1.15)
-    minotaur('frost_minotaur', 'frost')
     minotaur('lava_minotaur', 'lava')
-    tint('crowned_slime', 'frost_crowned_slime', blue, (225, 340), 1.35)
+    minotaur('storm_minotaur', 'lightning')
     tint('crowned_slime', 'ember_crowned_slime', orange, (225, 340), 1.35)
-    portraits([(i, 0) for i in ('frost_imp', 'venom_imp', 'storm_eye', 'ember_eye', 'iron_mimic', 'gilded_mimic',
-                                'frost_minotaur', 'lava_minotaur', 'frost_crowned_slime', 'ember_crowned_slime')])
+    portraits([(i, 0) for i in ('venom_imp', 'storm_eye', 'iron_mimic', 'gilded_mimic', 'lava_minotaur', 'storm_minotaur', 'ember_crowned_slime')])
+    # three versions of every race (2026-12-12): the rest are recolours of their first version
+    for name, base, pal in [('shadow_wolf', 'dire_wolf', 'dark'), ('ironhide_bear', 'cave_bear', 'iron'), ('vampire_bat', 'giant_bat', 'blood'), ('echo_bat', 'giant_bat', 'arcane'), ('vine_scorpion', 'scorpion', 'nature'), ('sun_scorpion', 'scorpion', 'holy'), ('crystal_crab', 'marsh_crab', 'arcane'), ('pearl_crab', 'marsh_crab', 'holy'), ('nightshade', 'man_eater', 'poison'), ('blood_lily', 'man_eater', 'blood'), ('grave_worm', 'cave_worm', 'dark'), ('ironjaw_worm', 'cave_worm', 'iron'), ('moss_golem', 'stone_golem', 'nature'), ('moss_jelly', 'bog_ooze', 'nature'), ('venom_whelp', 'drake_whelp', 'poison'), ('shadow_whelp', 'drake_whelp', 'dark'), ('void_drake', 'elder_drake', 'dark'), ('radiant_drake', 'elder_drake', 'holy'), ('storm_imp', 'imp', 'storm'), ('radiant_eye', 'watching_eye', 'holy'), ('radiant_crowned_slime', 'crowned_slime', 'holy')]:
+        shade(base, name, pal)
+    portraits([(name, 0) for name, _, _ in [('shadow_wolf', 'dire_wolf', 'dark'), ('ironhide_bear', 'cave_bear', 'iron'), ('vampire_bat', 'giant_bat', 'blood'), ('echo_bat', 'giant_bat', 'arcane'), ('vine_scorpion', 'scorpion', 'nature'), ('sun_scorpion', 'scorpion', 'holy'), ('crystal_crab', 'marsh_crab', 'arcane'), ('pearl_crab', 'marsh_crab', 'holy'), ('nightshade', 'man_eater', 'poison'), ('blood_lily', 'man_eater', 'blood'), ('grave_worm', 'cave_worm', 'dark'), ('ironjaw_worm', 'cave_worm', 'iron'), ('moss_golem', 'stone_golem', 'nature'), ('moss_jelly', 'bog_ooze', 'nature'), ('venom_whelp', 'drake_whelp', 'poison'), ('shadow_whelp', 'drake_whelp', 'dark'), ('void_drake', 'elder_drake', 'dark'), ('radiant_drake', 'elder_drake', 'holy'), ('storm_imp', 'imp', 'storm'), ('radiant_eye', 'watching_eye', 'holy'), ('radiant_crowned_slime', 'crowned_slime', 'holy')]])
+    for name, base, pal in [('plague_ghoul', 'ghoul', 'poison'), ('fallen_zealot', 'ghoul', 'holy'), ('mad_wisp', 'banshee', 'arcane'), ('mourning_dryad', 'banshee', 'nature'), ('venom_archer', 'bone_archer', 'poison'), ('spellbone_archer', 'bone_archer', 'arcane'), ('mire_basilisk', 'basilisk', 'poison'), ('jade_basilisk', 'basilisk', 'nature'), ('void_maw', 'maw_horror', 'dark'), ('fungal_maw', 'maw_horror', 'nature')]:  # these races only have the older 64 px sheets and cards
+        for src, dst in (('sprites/gai/mon', 'sprites/gai/mon'), ('portraits_gai', 'portraits_gai')):
+            recolour_file(os.path.join(GAME, src, base + '.png'), os.path.join(GAME, dst, name + '.png'), PALETTES[pal])
     portraits([('giant_bat', 0), ('scorpion', 1), ('marsh_crab', 0), ('man_eater', 0), ('acid_ooze', 0), ('cave_worm', 0)])
     portraits([('snow_wolf', 1), ('frost_bear', 1), ('frost_spider', 0), ('venom_spider', 0), ('ice_golem', 0), ('water_elemental', 0), ('bog_ooze', 0)])
 
