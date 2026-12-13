@@ -70,6 +70,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 `tmonster_variants.js` (browser) covers the fifty-six added monsters and the bestiary race list of 2026-12-12: stats by level, art, each new skill, and two AI fights.
 `tplace_monsters.js` (node) checks that every creature can be met (road packs with versions on home ground, dungeon floors, hunts, jobs) and that every such fight builds.
 - `tinstincts.js`: monster instincts and stealth (`data/instincts.js`).
+- `tspawns.js`: rolled road and wild fights (`data/spawns.js`).
 | tdungeon | browser | pass |
 | tledge | browser | pass |
 | tterrain | node | pass |
