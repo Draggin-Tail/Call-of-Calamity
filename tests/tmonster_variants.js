@@ -24,6 +24,8 @@ ok('each has a board sheet and a portrait', ids.every(i => ['sprites/mon/', 'spr
   ok('stats and skill numbers are finite at levels 1, 25 and 50', lv.every(x => x.every(r => r.every(Number.isFinite))));
   ok('health grows with level', lv.every(x => x[1][0] > x[0][0] * 2 && x[2][0] > x[1][0]));
   if (process.env.SHOW) ids.forEach((i, n) => console.log(i, JSON.stringify(lv[n])));
+  // a fresh page with the AI off: a level-check fight left running would go on to hit units in the fights below
+  await p.reload(); await p.waitForTimeout(2500); await p.evaluate(() => { window.ai = async () => {}; });
   // each new skill lands what its card says
   const fx = await p.evaluate(async () => { window.__ai = window.ai; window.ai = async () => {}; const old = Math.random; Math.random = () => 0.5; const out = {};
     for (const [id, skill, want] of [['snow_wolf', 'm_frost_fang', 'chill'], ['frost_bear', 'm_ice_stomp', 'chill'], ['frost_spider', 'm_frost_spit', 'chill'], ['venom_spider', 'm_venom_bite', 'poison,sickened'],
