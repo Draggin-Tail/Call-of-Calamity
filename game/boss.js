@@ -48,9 +48,92 @@
     if (window.FX && FX.chargeStart) FX.chargeStart(u, R.ability, null);
     render();
   }
+  // ---- Rot (the Crowned Mire): a poison that piles up on the party and on the Mire, which mends from its own ----
+  const rotOf = t => t.st.rot > 0 ? LO.stacks(t, 'rot') : 0;
+  function rotAdd(t, n) {
+    if (t.hp <= 0 || t.obj) return;
+    if (t.bloom) return applyFx(t, { regen: [3, Math.max(1, Math.round(t.max * 0.03))] }); // the Mire Crown: Regen instead
+    t.stk = t.stk || {};
+    const k = Math.min(B.def.rot.max, rotOf(t) + n);
+    t.stk.rot = k; t.st.rot = k > 0 ? 1 : 0;
+    if (window.FX && n > 0) FX.text(t, 'Rot ' + k, '#b6e85a');
+  }
+  // Whatever a poison of the Mire's side lands on gathers Rot, and so does the Mire, once per blow.
+  function poisoned(u, A, hits) {
+    const b = B && B.u;
+    if (!b || !B.def.rot || u.team !== b.team || b.hp <= 0 || !(A.parts || []).some(p => p.element === 'poison')) return;
+    const foes = hits.filter(h => h.team !== b.team && !h.obj);
+    for (const h of foes) rotAdd(h, A.rot || 1);
+    if (foes.length) rotAdd(b, 1);
+  }
+  // A skill that cleanses or strips, laid on the Mire, takes its Rot away instead of doing it any good.
+  const cleanses = A => !!(A.cleanse || A.exorcism || A.transferStatus || (A.triggers || []).some(g => (g.effects || []).some(e => /cleanse|stripBuffs/.test(e.type))));
+  const purges = (t, A) => !!(B && B.def.rot && t === B.u && cleanses(A));
+  function purge(u, A, t, tile) {
+    const b = B && B.u;
+    if (!b || !B.def.rot || u.team === b.team || b.hp <= 0 || !cleanses(A) || !rotOf(b)) return;
+    const hit = groundTargeted(A) ? areaUnits(u, A, tile || (t ? { x: t.x, y: t.y } : { x: u.x, y: u.y })).includes(b) : t === b;
+    if (!hit) return;
+    rotAdd(b, -Math.min(rotOf(b), 3 * (A.cleanse || 1)));
+    say(`${b.n}'s Rot is scoured away`);
+  }
+  // Start of a turn: Rot bites, or mends the Mire. Fire on the Mire halves that; a wound that bleeds lets a stack out.
+  function rotTurn(u) {
+    if (!B || !B.def.rot || over || u.hp <= 0) return;
+    const b = B.u, R = B.def.rot;
+    if (u === b && u.st.bleed && rotOf(u)) rotAdd(u, -1);
+    const n = rotOf(u);
+    if (!n) return;
+    if (u !== b) { say(`Rot eats at ${u.n}`); return directLoss(u, Math.max(1, Math.round(u.max * R.dot * n)), b); }
+    const g = Math.min(u.max - u.hp, Math.round(u.max * R.heal * n * (u.st.burn ? 0.5 : 1) * LO.healMult(u)));
+    if (g > 0) { u.hp += g; if (window.FX) FX.num(u, g, { regen: 1 }); say(`${u.n} feeds on its own Rot (+${g})`); }
+    if (n >= R.max) boil(u);
+  }
+  function boil(u) {
+    const A = LO.resolve(u, AB.boss_boil), keep = CUR;
+    CUR = { u, a: 'boss_boil', tile: { x: u.x, y: u.y } };
+    say(`${u.n} boils over!`);
+    u.st.rot = 0; u.stk.rot = 0;
+    for (const o of prey(u)) { if (window.FX) FX.summon(o.x, o.y); hurt(u, o, Math.max(1, Math.round(LO.base(u, A))), A, 'boss_boil'); if (o.hp > 0) rotAdd(o, 1); }
+    CUR = keep;
+    checkEnd();
+  }
+  // End of a turn: a clear spring washes a stack off whoever stands in it; bog lays one on.
+  const spring = (x, y) => !!(B && B.def.springs && B.def.springs.some(s => s[0] === x && s[1] === y));
+  function ground(u) {
+    if (!B || !B.def.rot || over || u.hp <= 0 || u.obj) return;
+    const foot = q => q.x === u.x && q.y === u.y;
+    if (spring(u.x, u.y)) { if (rotOf(u)) { rotAdd(u, -1); say(`The spring washes ${u.n}`); } }
+    else if (mires.some(foot)) rotAdd(u, 1);
+  }
+  // A spawn bursts over a small patch: as many foes as it can, and the Mire too when it can manage it.
+  function oozeTurn(u) {
+    const A = LO.resolve(u, AB.boss_ooze), b = B.u;
+    if (isBlocked(u, 'ability') || u.st.confused > 0 || u.st.charm > 0 || apNow() - spent < A.c) return;
+    const foes = prey(u);
+    let best = null;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (!open(x, y) || dist(u, { x, y }) > A.r) continue;
+      const n = foes.filter(f => dist(f, { x, y }) <= 1).length, feeds = b.hp > 0 && dist(b, { x, y }) <= 1;
+      const score = n * 2 + (feeds && rotOf(b) < B.def.rot.max - 1 ? 1 : 0);
+      if (n && (!best || score > best.score)) best = { x, y, score, feeds };
+    }
+    if (!best) return;
+    spent += A.c;
+    const keep = CUR;
+    CUR = { u, a: 'boss_ooze', tile: { x: best.x, y: best.y } };
+    say(`${u.n} bursts`);
+    const hit = foes.filter(f => dist(f, best) <= 1);
+    for (const o of hit) { if (window.FX) FX.summon(o.x, o.y); hurt(u, o, Math.max(1, Math.round(LO.base(u, A))), A, 'boss_ooze'); }
+    poisoned(u, A, hit);
+    if (best.feeds && b.hp > 0) rotAdd(b, 1);
+    CUR = keep;
+    checkEnd();
+  }
   // Hurt, it makes for its own bog and stays in it: the nearest patch to its foes it can reach, or a step toward the closest one.
   async function seekBog(u) {
     if (u !== B.u || u.cast || u.hp >= u.max || u.st.confused > 0 || u.st.charm > 0) return;
+    if (B.def.rot && rotOf(u) >= 5) return; // full enough: it goes hunting, and can be led off the bog
     const own = mires.filter(q => q.owner === u);
     if (!own.length) return;
     if (own.some(q => q.x === u.x && q.y === u.y)) { u.hasMovedThisTurn = true; return; }
@@ -71,6 +154,12 @@
     if (u !== B.u || u.cast || u.st.confused > 0 || u.st.charm > 0) return;
     if (u.rushWait > 0) { u.rushWait--; return; }
     if (isBlocked(u, 'ability') || apNow() - spent < AB[R.ability].c) return;
+    B.n = (B.n || 0) + 1;
+    if (B.def.miasma && B.n % 2 === 0) {
+      const M = B.def.miasma;
+      if (!prey(u).some(f => dist(u, f) <= M.radius)) B.n--;
+      else { spent += AB[M.ability].c; return paint(u, M, { tiles: disc(u, M.radius), kind: 'miasma' }, M.warn); }
+    }
     const marked = alive().filter(f => f.team !== u.team && !f.obj && !hidden(f, u)).sort((a, b) => dist(a, u) - dist(b, u)).slice(0, P.marks);
     if (!marked.length) return;
     const tiles = new Map();
@@ -83,13 +172,16 @@
   function erupt(u, c) {
     const A = LO.resolve(u, AB[c.a]);
     CUR = { u, a: c.a, tile: { x: u.x, y: u.y } };
-    say('The ground erupts!');
+    const foul = c.boss.kind === 'miasma', hit = [];
+    say(foul ? 'A foul cloud rolls out!' : 'The ground erupts!');
     for (const [x, y] of c.boss.tiles) {
       const o = at(x, y);
-      if (o && o !== u && !o.obj && u.hp > 0) hurt(u, o, Math.max(1, Math.round(LO.base(u, A))), A, c.a);
-      mireAdd(u, x, y, B.def.pool);
+      if (o && o !== u && !o.obj && u.hp > 0) { hit.push(o); hurt(u, o, Math.max(1, Math.round(LO.base(u, A))), A, c.a); }
+      if (!foul) mireAdd(u, x, y, B.def.pool);
       if (window.FX) FX.summon(x, y);
     }
+    poisoned(u, foul ? Object.assign({}, A, { rot: 2 }) : A, hit);
+    if (foul && B.def.rot) rotAdd(u, 2); // it breathes its own filth
     checkEnd();
   }
 
@@ -249,7 +341,7 @@
   }
 
   const BOSS = window.BOSS = {
-    lane, state: () => B,
+    lane, state: () => B, poisoned, purge, purges, rotTurn, ground, spring,
     reset() { B = null; },
     // The Battle.start spec of a boss fight (without onEnd). The boss comes at the party's average level; phase 1 has a test party.
     fight(id, party) {
@@ -283,6 +375,7 @@
       if (def.pace && foes.length) u.spd = Math.round(foes.reduce((n, f) => n + f.spd, 0) / foes.length * def.pace * 0.92);
       u.mv += def.mv || 0;
       if (def.skin) u.skin = def.skin;
+      if (def.rot) u.absorb = (u.absorb || []).concat('poison');
       if (def.size) { u.size = def.size; u.pushImmune = true; trample(u); }
       u.pa *= (def.power || 1) * sc.power; u.ma *= (def.power || 1) * sc.power;
       u.rushWait = def.phases[0].firstRush || 0;
@@ -292,9 +385,9 @@
     setFloor() { const next = B.def.phases[B.phase + 1]; B.u.bossFloor = next ? Math.ceil(B.u.max * next.at) : 0; },
     // A hit cannot skip a phase: health stops at the next phase's mark until that phase has started.
     cap(t, d) { return t.bossFloor ? Math.min(d, Math.max(0, t.hp - t.bossFloor)) : d; },
-    // No single blow of a boss takes more than this share of a fighter's health.
+    // No single blow of a boss, or of what it calls up, takes more than this share of a fighter's health.
     MAXHIT: 0.4,
-    hit(u, t, d) { return u.bossDef && u.team !== t.team && !t.obj ? Math.min(d, Math.max(1, Math.floor(t.max * BOSS.MAXHIT))) : d; },
+    hit(u, t, d) { return (u.bossDef || u.bossAdd) && u.team !== t.team && !t.obj ? Math.min(d, Math.max(1, Math.floor(t.max * BOSS.MAXHIT))) : d; },
     // A boss answers the first blow that fits, once between its turns.
     react(u, hits) {
       if (!B || over || B.reacted) return;
@@ -311,12 +404,14 @@
       hurt(b, u, Math.max(1, Math.round(LO.base(b, A))), A, R.ability);
       if (u.hp > 0 && R.fx) applyFx(u, R.fx);
       if (u.hp > 0 && R.push) forcedMove(u, b, R.push, 'push', { src: b });
+      poisoned(b, A, [u]);
       CUR = keep;
       checkEnd();
     },
     // A boss never loses a turn or falls behind: see LOCKED. A root or pin lands, but not again for two of its turns.
     fx(t, fx) {
       if (!t.bossDef || !fx) return fx;
+      if (B && B.def.rot && t === B.u && fx.poison) { fx = Object.assign({}, fx); delete fx.poison; rotAdd(t, 1); } // poisoning it only feeds it
       let out = fx; const seen = t.held || (t.held = {}), turn = t.nTurn || 0;
       const no = LOCKED.filter(k => fx[k]);
       if (no.length) { out = Object.assign({}, out); for (const k of no) delete out[k]; say(`${t.n} shrugs it off`); }
@@ -341,13 +436,14 @@
         const spot = around.find(([x, y]) => inb(x, y) && !ROCKS.includes(x + ',' + y) && !at(x, y) && !noStop(x, y));
         if (!spot) continue;
         const s = mk(Object.assign({}, toBuild(a.kind), { level: u.lvl, name: a.name }), 'E', spot[0], spot[1]);
-        s.spawned = true; s.meter = 0; s.max = s.hp = Math.max(1, Math.round(s.max * (a.hp || 1) * B.sc.adds)); units.push(s); made++; if (window.FX) FX.summon(spot[0], spot[1]);
+        s.spawned = true; s.bossAdd = true; s.meter = 0; if (B.def.rot) { s.mireOoze = true; s.absorb = (s.absorb || []).concat('poison'); } s.max = s.hp = Math.max(1, Math.round(s.max * (a.hp || 1) * B.sc.adds)); units.push(s); made++; if (window.FX) FX.summon(spot[0], spot[1]);
       }
       u.breathe();
       EV({ ev: 'phase', tgt: u.n, n: B.phase + 1, arrived: made });
     },
     // Start of the boss's actions. Paints a rush when one is due; the usual AI then spends what is left without moving.
     async turn(u) {
+      if (u.mireOoze) return B && oozeTurn(u);
       if (B && u === B.u) B.reacted = false;
       if (B && B.def.stomp) return giantTurn(u);
       if (B && B.def.surge) { await seekBog(u); if (u.hp <= 0 || over) return; return surgeTurn(u); }

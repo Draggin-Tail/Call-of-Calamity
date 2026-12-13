@@ -170,6 +170,7 @@ window.GAME_DATA.combatRules = {
   statuses: {                              // keys match unit.st in the engine
     shield:  { label: 'Shield',  stacks: 'sum', decrement: null,       desc: 'Shield: absorbs damage before HP.' },
     poison:  { negative: true, label: 'Poison',  payload: '[turns, damage]', tick: 'ownTurnStart', desc: 'Poison: takes damage at the start of each of its turns.' },
+    rot:     { negative: true, label: 'Rot', stackable: 10, desc: 'Rot: a poison that piles up. Takes damage at the start of each of its turns for every stack, until it is washed or cleansed away.' },
     bleed:   { negative: true, label: 'Bleed',   payload: '[turns, damage]', tick: 'ownTurnStart', desc: 'Bleed: takes physical hemorrhage damage at the start of each turn.' },
     regen:   { label: 'Regen',   payload: '[turns, heal]',   tick: 'ownTurnStart', desc: 'Regen: restores HP at the start of each of its turns.' },
     slow:    { negative: true, label: 'Slow',    speedDelta: -3, decrement: 'ownTurnEnd', desc: 'Slow: -3 Speed, so it acts later.' },
