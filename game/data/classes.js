@@ -778,5 +778,105 @@ window.GAME_DATA.classes = {
     selectable: false, monster: true, family: 'dragon', boss: true,
     traits: { ap: 2, rangedReduce: 35, elemRes: { poison: 70, cold: -30, fire: -30 } },
     signature: 'The oldest thing in the sump, and it has children.'
+  },
+  frost_imp: {
+    name: 'Frost Imp', command: 'Horror', g: 'Fm', role: 'melee',
+    hp: 24, pa: 11, ma: 13, attackK: 0.7, spd: 12, mv: 4, jump: 4, guard: 1,
+    ab: ['m_ice_dart','m_pilfer'],
+    arch: 'caster',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { elemRes: { cold: 50, fire: -30, holy: -30 } },
+    signature: 'A blue imp that laughs in little clouds of frost.'
+  },
+  venom_imp: {
+    name: 'Venom Imp', command: 'Horror', g: 'Vm', role: 'melee',
+    hp: 24, pa: 11, ma: 13, attackK: 0.7, spd: 12, mv: 4, jump: 4, guard: 1,
+    ab: ['m_poison_dart','m_pilfer'],
+    arch: 'caster',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { elemRes: { poison: 50, cold: -25, holy: -30 } },
+    signature: 'A green imp whose darts are never clean.'
+  },
+  storm_eye: {
+    name: 'Storm Eye', command: 'Horror', g: 'Sy', role: 'melee',
+    hp: 36, pa: 4, ma: 17, attackK: 2, spd: 9, mv: 3, jump: 4, guard: 1,
+    ab: ['m_spark','m_gaze'],
+    arch: 'caster',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { elemRes: { electric: 60, arcane: -25 } },
+    signature: 'It crackles before it looks at you.'
+  },
+  ember_eye: {
+    name: 'Ember Eye', command: 'Horror', g: 'Ee', role: 'melee',
+    hp: 36, pa: 4, ma: 17, attackK: 2, spd: 9, mv: 3, jump: 4, guard: 1,
+    ab: ['m_ember_beam','m_gaze'],
+    arch: 'caster',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { elemRes: { fire: 50, cold: -30 } },
+    signature: 'Where it stares, things smoulder.'
+  },
+  iron_mimic: {
+    name: 'Iron Mimic', command: 'Horror', g: 'Ic', role: 'melee',
+    hp: 60, pa: 18, ma: 4, attackK: 0.6, spd: 6, mv: 2, jump: 1, guard: 1,
+    ab: ['m_chomp','m_harden'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { armor: 45, elemRes: { electric: -30 } },
+    signature: 'A strongbox nobody has managed to open.'
+  },
+  gilded_mimic: {
+    name: 'Gilded Mimic', command: 'Horror', g: 'Gm', role: 'melee',
+    hp: 60, pa: 18, ma: 4, attackK: 0.6, spd: 6, mv: 2, jump: 1, guard: 1,
+    ab: ['m_coin_burst','m_tongue_lash'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { armor: 30, elemRes: { arcane: 30, electric: -30 } },
+    signature: 'Too much gold, sitting in too quiet a room.'
+  },
+  frost_minotaur: {
+    name: 'Frost Minotaur', command: 'Beast', g: 'Fn', role: 'melee',
+    hp: 160, pa: 20, ma: 2, attackK: 0.7, spd: 8, mv: 4, jump: 2, guard: 2,
+    ab: ['m_great_cleave','m_charge','m_winter_roar'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast', boss: true,
+    traits: { ap: 2, pushImmune: true, elemRes: { cold: 50, fire: -30 } },
+    signature: 'Blue-hided and bellowing snow.'
+  },
+  lava_minotaur: {
+    name: 'Lava Minotaur', command: 'Beast', g: 'Ln', role: 'melee',
+    hp: 160, pa: 20, ma: 2, attackK: 0.7, spd: 8, mv: 4, jump: 2, guard: 2,
+    ab: ['m_molten_cleave','m_charge','m_bellow'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast', boss: true,
+    traits: { ap: 2, pushImmune: true, elemRes: { fire: 50, cold: -30 } },
+    signature: 'Its axe stays red long after the forge.'
+  },
+  frost_crowned_slime: {
+    name: 'Frost Crowned Slime', command: 'Horror', g: 'Fc', role: 'melee',
+    hp: 220, pa: 11, ma: 15, attackK: 0.9, spd: 6, mv: 2, jump: 1, guard: 2,
+    ab: ['m_rime_splash','m_engulf','m_call_brood','m_regrow'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon', boss: true,
+    traits: { ap: 2, rangedReduce: 35, elemRes: { cold: 70, fire: -40 } },
+    signature: 'The old king of a frozen sump.'
+  },
+  ember_crowned_slime: {
+    name: 'Ember Crowned Slime', command: 'Horror', g: 'Ec', role: 'melee',
+    hp: 220, pa: 11, ma: 15, attackK: 0.9, spd: 6, mv: 2, jump: 1, guard: 2,
+    ab: ['m_magma_splash','m_engulf','m_call_brood','m_regrow'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon', boss: true,
+    traits: { ap: 2, rangedReduce: 35, elemRes: { fire: 70, cold: -40 } },
+    signature: 'It boils where it sits.'
   }
 };

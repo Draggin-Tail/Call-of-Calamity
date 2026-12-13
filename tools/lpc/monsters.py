@@ -130,6 +130,24 @@ def recolour(base, name, cols, scale):
     report(name, im.width // 4, scale)
 
 
+def tint(base, name, cols, hues, scale):
+    """Recolour only the pixels whose hue falls in `hues` (degrees), so eyes, teeth and crowns keep their colour."""
+    im = Image.open(os.path.join(OUT, base + '.png')).convert('RGBA')
+    a = np.array(im)
+    hsv = np.array(im.convert('RGB').convert('HSV')).astype(float)
+    hue, sat = hsv[..., 0] * 360 / 255, hsv[..., 1] / 255
+    lo_h, hi_h = hues
+    inside = (hue >= lo_h) & (hue <= hi_h) if lo_h <= hi_h else (hue >= lo_h) | (hue <= hi_h)
+    m = (a[..., 3] > 60) & inside & (sat > .25)
+    lum = a[..., :3] @ [.3, .59, .11]
+    lo, hi = np.percentile(lum[m], 1), np.percentile(lum[m], 99)
+    t = np.clip((lum - lo) / (hi - lo), 0, 1) * (len(cols) - 1)
+    new = np.stack([np.interp(t, range(len(cols)), [c[k] for c in cols]) for k in range(3)], -1).astype(np.uint8)
+    a[..., :3][m] = new[m]
+    Image.fromarray(a).save(os.path.join(OUT, name + '.png'))
+    report(name, im.width // 4, scale)
+
+
 def portraits(ids):
     """128 px cards for the new units: their standing figure, facing down or side, on a dark ground."""
     for name, row in ids:
@@ -315,9 +333,9 @@ def imp():
     report('imp', cell, 1.0)
 
 
-def minotaur():
+def minotaur(name='minotaur', file='earth'):
     """Redshrike's side-view minotaur: 96 px frames, rows idle (2), walk (4), attack (5), facing right."""
-    sheet, cell = load('mino/earth.png'), 112
+    sheet, cell = load(f'mino/{file}.png'), 112
 
     def frame(c, r):
         return sheet.crop((c * 96, r * 96, (c + 1) * 96, (r + 1) * 96))
@@ -342,8 +360,8 @@ def minotaur():
         rows['attack'].append([at(frame(c, 2), aim[0] * d, aim[1] * d) for c, d in zip((1, 2, 3, 4), (-2, 4, 7, 2))])
         rows['hit'].append([at(frame(0, 0), -aim[0] * d, -aim[1] * d) for d in (4, 6, 3, 1)])
         rows['death'].append([at(frame(0, 0), 0, 0, s, q) for s, q in ((1, .9), (.9, .75), (.8, .55), (.65, .4))])
-    write('minotaur', cell, rows)
-    report('minotaur', cell, 1.45)
+    write(name, cell, rows)
+    report(name, cell, 1.45)
 
 
 def drake(name, size, cell, recolour=None):
@@ -414,6 +432,25 @@ def main():
     still('mimic', mon('constructs/chest_mimic'), 1.15, 80)
     still('crowned_slime', mon('slimes/crowned_slime'), 1.35, 112)
     portraits([('imp', 0), ('watching_eye', 0), ('mimic', 0), ('minotaur', 0), ('crowned_slime', 0)])
+    # two variants of each rarer creature (2026-12-12)
+    blue = [(8, 20, 50), (30, 78, 150), (70, 140, 214), (150, 204, 244), (236, 250, 255)]
+    green = [(8, 24, 10), (30, 86, 34), (70, 146, 50), (140, 198, 80), (226, 246, 180)]
+    yellow = [(30, 22, 6), (110, 86, 14), (200, 168, 30), (244, 222, 90), (255, 250, 214)]
+    orange = [(30, 8, 4), (120, 30, 8), (206, 74, 14), (250, 140, 30), (255, 226, 130)]
+    iron = [(14, 16, 20), (50, 56, 66), (96, 106, 120), (150, 160, 176), (222, 230, 240)]
+    gold = [(40, 22, 2), (132, 88, 6), (212, 158, 18), (250, 210, 66), (255, 248, 190)]
+    tint('imp', 'frost_imp', blue, (340, 18), 1.0)
+    tint('imp', 'venom_imp', green, (340, 18), 1.0)
+    tint('watching_eye', 'storm_eye', yellow, (330, 45), 1.0)
+    tint('watching_eye', 'ember_eye', orange, (330, 45), 1.0)
+    tint('mimic', 'iron_mimic', iron, (15, 58), 1.15)
+    tint('mimic', 'gilded_mimic', gold, (15, 58), 1.15)
+    minotaur('frost_minotaur', 'frost')
+    minotaur('lava_minotaur', 'lava')
+    tint('crowned_slime', 'frost_crowned_slime', blue, (225, 340), 1.35)
+    tint('crowned_slime', 'ember_crowned_slime', orange, (225, 340), 1.35)
+    portraits([(i, 0) for i in ('frost_imp', 'venom_imp', 'storm_eye', 'ember_eye', 'iron_mimic', 'gilded_mimic',
+                                'frost_minotaur', 'lava_minotaur', 'frost_crowned_slime', 'ember_crowned_slime')])
     portraits([('giant_bat', 0), ('scorpion', 1), ('marsh_crab', 0), ('man_eater', 0), ('acid_ooze', 0), ('cave_worm', 0)])
     portraits([('snow_wolf', 1), ('frost_bear', 1), ('frost_spider', 0), ('venom_spider', 0), ('ice_golem', 0), ('water_elemental', 0), ('bog_ooze', 0)])
 
