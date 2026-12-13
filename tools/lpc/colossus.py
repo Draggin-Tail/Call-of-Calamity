@@ -20,11 +20,14 @@ def rows(name, h):
         out.append(cells)
     return out
 walk, atk, die = rows('golem-walk.png', 64), rows('golem-atk.png', 96), rows('golem-die.png', 64)
+# The walk sheet's first frame stands off centre facing down, so standing and that step come from the other frames.
+for r in range(4):
+    walk[r][0] = walk[r][1]
 def breathe(f):  # the chest and head settle by a pixel
     out = f.copy(); top = f.crop((0, 0, FF, 66)); out.paste((0, 0, 0, 0), (0, 0, FF, 66)); out.alpha_composite(top, (0, 1)); return out
 sheet = Image.new('RGBA', (7 * FF, 20 * FF))
 for d, r in enumerate([2, 1, 3, 0]):  # our down, left, right, up from LPC's up, left, down, right
-    idle = walk[r][0]
+    idle = atk[r][0]
     blocks = [[idle, idle, breathe(idle), breathe(idle)], walk[r], atk[r], [breathe(breathe(idle)), idle], die[1]]
     for b, frames in enumerate(blocks):
         for c, f in enumerate(frames):

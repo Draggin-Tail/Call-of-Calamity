@@ -2609,7 +2609,7 @@ function drawBoard(mm,tg,stl,A){
       if(u.art){topY=cy-R*1.7;by=topY+r}
       else if(spr&&u.mount){const f=u.hdg||1,seat=cy-R*1.02,sx=cx+f*R*.1; // on the wagon's bench, legs out of sight
         g.save();g.beginPath();g.rect(cx-R*3,cy-R*6,R*6,seat-(cy-R*6));g.clip();topY=SPR.draw(g,u,sx,seat+R*.5,R,VMODE==='top');g.restore();by=topY+r;}
-      else if(spr){topY=SPR.draw(g,u,cx,cy,Z,VMODE==='top');by=topY+r}
+      else if(spr){topY=SPR.draw(g,u,cx,cy+(giant?R*.4:0),Z,VMODE==='top');by=topY+r} // a giant's feet sit a little low, so it stands in the middle of its seven hexes
       else if(u.gate){hit.polys.push([[cx-R*.85,cy-R*2.2],[cx+R*.85,cy-R*2.2],[cx+R*.85,cy+R*.5],[cx-R*.85,cy+R*.5]]);g.globalAlpha=1;continue} // the gate is its landmark: tap the doors; one bar for both below
       else if(u.totem){ // a carved post in its element's colour, banded in its side's
         const col={ward:'#a98a5a',flame:'#d9662f',tide:'#3f9fc4'}[u.totem],pw=R*.42,ph=R*.95,ty=cy-ph;
