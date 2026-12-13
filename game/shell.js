@@ -207,6 +207,12 @@ body.campaign #top .skirm{display:none}
 .stv-slot>b{font:700 15px var(--serif);color:var(--tc)}
 .stv-slot em{position:absolute;right:-1px;bottom:-1px;font:700 8px system-ui;font-style:normal;background:var(--tc);color:#10161d;padding:0 3px;border-radius:3px 0 4px 0}
 .stv-slot.empty{border:1px dashed #4a5662;opacity:.7}
+.stv-slot.myth{overflow:hidden;border:2px solid #ff3b30;box-shadow:0 0 7px 1px #ff3b30cc,inset 0 0 6px #ff3b3088;animation:myth-glow 2.2s ease-in-out infinite}
+.stv-slot.myth::after{content:'';position:absolute;inset:0;background:linear-gradient(115deg,transparent 38%,#fff9 50%,transparent 62%) no-repeat;background-size:300% 100%;animation:myth-shine 2.6s linear infinite;pointer-events:none}
+.stv-slot.myth em{color:#fff;z-index:1}
+@keyframes myth-glow{50%{box-shadow:0 0 12px 3px #ff5a4a,inset 0 0 8px #ff3b30aa;border-color:#ff8a7a}}
+@keyframes myth-shine{0%{background-position:150% 0}55%,100%{background-position:-60% 0}}
+@media (prefers-reduced-motion:reduce){.stv-slot.myth,.stv-slot.myth::after{animation:none}.stv-slot.myth::after{display:none}}
 .stv-slot.big{width:52px;height:52px}.stv-slot.big img{width:48px;height:48px}
 .stv-ic{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:5px;background:#0b1118;border:1px solid rgba(217,178,90,.35);font-size:14px}
 .stv-ic.k{color:#ffd77a}.stv-ic.s{color:#8fd0ff;border-color:#4b9fd0}.stv-ic.p{color:#c7a6ff;border-color:#8b6fc4}
@@ -1595,7 +1601,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   // Classes, Learn (skills and passives) and Equip are full screens here; only Rename is a small sheet.
   let SV = null;   // { id, mode: 'status' | 'equip', sel, slot, pick }
   const II = () => window.ITEM_ICON;
-  const TIER_NAME = t => t ? 'Tier ' + t : 'Unique';
+  const TIER_NAME = t => t === 12 ? 'Mythic' : t ? 'Tier ' + t : 'Unique';
   function statsOf(u, gear) {
     const d = LO.derive(u.primary, gear, u.passives, u.race, u.level), cls = D.classes[u.primary], w = d.wpn || {};
     return { hp: d.hpMax, mp: d.manaMax, mv: cls.mv + d.stat.mv, jump: (cls.jump || D.combatRules.height.defaultClimb) + d.stat.jump, spd: cls.spd + d.stat.spd,
@@ -1615,9 +1621,9 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   function slotIcon(id, big) {
     if (!id) return h('span', { class: 'stv-slot empty' });
-    const t = II() ? II().tier(id) : 1, cell = II() && II().cell ? II().cell(id) : null, url = !cell && II() ? II().url(id, 2) : '', s = h('span', { class: 'stv-slot' + (big ? ' big' : ''), style: '--tc:' + (II() ? II().color(t, id) : '#8a8f96') });
+    const t = II() ? II().tier(id) : 1, cell = II() && II().cell ? II().cell(id) : null, url = !cell && II() ? II().url(id, 2) : '', s = h('span', { class: 'stv-slot' + (big ? ' big' : '') + (t === 12 ? ' myth' : ''), style: '--tc:' + (II() ? II().color(t, id) : '#8a8f96') });
     if (cell) s.appendChild(h('i', { class: 'ii', style: '--c:' + cell[0] + ';--r:' + cell[1] })); else if (url) s.appendChild(h('img', { alt: '', src: url })); else s.appendChild(h('b', { text: (D.gear[id].name || '?')[0] }));
-    s.appendChild(h('em', { text: t ? String(t) : 'U' })); return s;
+    s.appendChild(h('em', { text: t === 12 ? 'M' : t ? String(t) : 'U' })); return s;
   }
   // Long press: hold an element with ._lp (a function returning the detail content) to open the detail panel.
   let lpT = null, lpFired = false;
