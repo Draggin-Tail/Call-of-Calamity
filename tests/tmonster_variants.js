@@ -12,7 +12,7 @@ ok('all fifty-six are monsters with their skills', ids.every(i => { const c = D.
 ok('no monster skill needs a weapon it cannot carry', Object.keys(D.classes).filter(i => D.classes[i].monster).every(i => D.classes[i].ab.every(a => !LO.weaponBlocked(LO.derive(i, {}, []), D.abilities[a]))));
 ok('variants keep their base stats', ids.every(i => !NEW[i] || ['hp', 'pa', 'ma', 'spd', 'mv', 'jump'].every(k => D.classes[i][k] === D.classes[NEW[i]][k])));
 ok('each has a bestiary entry with a home', ids.every(i => C.BEASTS[i] && C.BEASTS[i].hab));
-ok('none is placed on the map yet', C.MONSTER_SETS.every(s => s.enemies.every(e => !ids.includes(e.primary))));
+// placement (every creature can be met) is checked by tplace_monsters.js
 ok('each has a board sheet and a portrait', ids.every(i => ['sprites/mon/', 'sprites/gai/mon/'].some(d => fs.existsSync(__dirname + '/../game/' + d + i + '.png')) && fs.existsSync(__dirname + '/../game/portraits_gai/' + i + '.png')));
 (async () => {
   const { chromium } = require('playwright'); const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 2 }), errs = [], seen = new Set();

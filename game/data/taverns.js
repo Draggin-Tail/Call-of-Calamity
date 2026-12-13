@@ -179,6 +179,7 @@
     ensureJobs(); C.keeperJobs = ensureJobs;
     // a keeper's job shows only to a friend of the house, and a hand-written keeper's job only while they keep the house
     C.jobHidden = function (st, jid) {
+      if (((C.JOBS[jid] || {}).minLv || 0) > S.leaderLevel(st)) return true;   // a job for a stronger company is not spoken of yet
       const j = C.JOBS[jid]; if (!j || !j.keeper) return false;
       if (!atLeast(st, j.at, 'friend')) return true;
       return !!(j.hand && ((st.world.tvKeep || {})[j.at] || {}).gen);
