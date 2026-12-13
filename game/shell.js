@@ -1807,8 +1807,9 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   // the class as the unit would look in it: the art for the unit's sex (portraits.js)
   const sprite = (c, cls, u) => { const k = u && SPR_DIR !== 'sprites/ally/' && window.PORT && PORT.artKey ? PORT.artKey(c, PORT.fem(u)) : c;
     const own = u && SPR_DIR !== 'sprites/ally/' && window.PORT && PORT.raceArt && PORT.raceArt(u.race, k, 'board') !== k; // the race's own sheet
-    const lpc = !own && SPR_DIR !== 'sprites/ally/' && window.SPR && SPR.lpc; // LPC sheets: the middle 64px of the first 128px cell
-    return h('i', { class: 'stv-spr ' + (SPR_DIR === 'sprites/ally/' ? '' : 'gai ') + (lpc ? 'lpc ' : '') + (cls || ''), style: "background-image:url('" + (own ? 'sprites/gai/' + u.race + '/ally/' : lpc ? 'sprites/lpc/ally/' : SPR_DIR) + k + ".png')" }); };
+    const lpc = SPR_DIR !== 'sprites/ally/' && window.SPR && SPR.lpc; // LPC sheets: the middle 64px of the first 128px cell
+    const race = lpc && u && SPR.lpcRaces.includes(u.race) ? u.race + '/' : ''; // the race's own LPC sheet
+    return h('i', { class: 'stv-spr ' + (SPR_DIR === 'sprites/ally/' ? '' : 'gai ') + (lpc ? 'lpc ' : '') + (cls || ''), style: "background-image:url('" + (lpc ? 'sprites/lpc/' + race + 'ally/' : own ? 'sprites/gai/' + u.race + '/ally/' : SPR_DIR) + k + ".png')" }); };
   function classesView(u) {
     const all = treeClasses(); if (!SV.cls || !D.classes[SV.cls]) SV.cls = u.primary;
     const sel = SV.cls, tiers = [...new Set(all.map(c => D.classes[c].tier))].sort();
