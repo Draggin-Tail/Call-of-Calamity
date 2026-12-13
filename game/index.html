@@ -2198,7 +2198,7 @@ function texImg(n){let i=TEXI[n];if(!i){i=TEXI[n]=new Image();i.onload=()=>{i.ok
 let TSIG=null,TDRAWS=0;const OBJID=new WeakMap();let OBJN=0;const oid=o=>o&&typeof o==='object'?(OBJID.get(o)||(OBJID.set(o,++OBJN),OBJN)):String(o);
 function boardSig(mm,tg,stl,A,w,hh,dpr){
   const aim=!!(A||(tg&&tg.length)); // only aiming reads where units stand (range, targets); glyphs under units are hidden in COMPOSE
-  const U=(units||[]).concat(totems).map(u=>[aim?u.x+','+u.y+','+(u.hp>0?1:0)+','+(seenU(u)?1:0):'',u.cast?[u.cast.a,u.cast.tile&&u.cast.tile.x,u.cast.tile&&u.cast.tile.y,u.cast.t&&u.cast.t.hp>0?u.cast.t.x+','+u.cast.t.y:'',u.cast.boss?BOSS.lane(u,u.x,u.y,u.cast.boss.d,AB[u.cast.a].len).join(';'):''].join(':'):''].join(','));
+  const U=(units||[]).concat(totems).map(u=>[aim?u.x+','+u.y+','+(u.hp>0?1:0)+','+(seenU(u)?1:0):'',u.cast?[u.cast.a,u.cast.tile&&u.cast.tile.x,u.cast.tile&&u.cast.tile.y,u.cast.t&&u.cast.t.hp>0?u.cast.t.x+','+u.cast.t.y:'',u.cast.boss?BOSS.danger(u).join(';'):''].join(':'):''].join(','));
   let tex=0;for(const k in TEXI)if(TEXI[k].ok)tex++;
   return [PACKS.map(p=>p.x+','+p.y).join(' '),w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
     [...mm.keys()].join(' '),(tg||[]).map(u=>u.x+','+u.y).join(' '),(stl||[]).join(' '),A?oid(A):'',aim&&active?active.x+','+active.y:'',
