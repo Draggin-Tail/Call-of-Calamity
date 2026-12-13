@@ -1130,7 +1130,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function huntCard(x) {
     return h('div', { class: 'card' }, h('b', { text: x.hunt.name }),
       h('div', { class: 'dim', style: 'margin:4px 0', text: x.killed ? x.hunt.gone : x.hunt.lair }),
-      x.killed ? null : h('div', { class: 'gold', style: 'margin-bottom:6px', text: 'Prize: ' + iname(x.hunt.prize) }),
+      x.killed || !x.hunt.prize ? null : h('div', { class: 'gold', style: 'margin-bottom:6px', text: 'Prize: ' + iname(x.hunt.prize) }),
       x.killed ? null : btn('Hunt ' + x.hunt.name.replace(/^The /, 'the '), () => { const e = C.huntFight(ST, x.id); if (e) briefing(e); }, 'pri full'));
   }
   function dungeonCard(d) {
@@ -1423,7 +1423,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         return h('div', { class: 'card' },
           h('div', { class: 'gold', text: 'Objective: ' + C.objectiveText(info.objective, info.builds) }),
           info.standing ? h('div', { class: 'dim', text: Object.entries(info.standing).map(([f, n]) => fname(f) + ' ' + (n > 0 ? '+' : '') + n).join(' · ') }) : null,
-          h('div', { text: 'Enemies: ' + info.builds.map(b => (e.hunt ? e.name : cname(b.primary)) + ' Lv ' + b.level).join(', ') }),
+          h('div', { text: 'Enemies: ' + info.builds.map(b => (e.hunt && b === info.builds[0] ? e.name : cname(b.primary)) + ' Lv ' + b.level).join(', ') }),
           h('div', { class: 'dim', text: 'Reward: ' + [info.reward.xp ? info.reward.xp + ' XP' : '', info.reward.gold ? info.reward.gold + ' gold' : '', ...Object.keys(info.reward.items || {}).map(iname)].filter(Boolean).join(', ') }),
           party.length > lim ? h('div', { class: 'dim', text: 'This ground holds ' + lim + ' of you. You choose who deploys on the next screen.' }) : null,
           fielded < info.builds.length ? h('div', { class: 'badc', text: 'They outnumber you: ' + info.builds.length + ' against your ' + fielded + '.' }) : null,
