@@ -643,6 +643,15 @@
     vi = 0; FX.lags = lags; FX.lag = lags[0]; settleAt = Math.max(settleAt, now() + last + T(350));
     setTimeout(() => { FX.lag = 0; FX.lags = null; }, 0); kick(); return last;
   }
+  // Lashing Vines: a vine hex whips the foe the Warden just struck (one whip per hex, a beat after the hit and a beat apart)
+  FX.vineLash = function (from, t, i) {
+    if (!ctx || !sp() || !t || !sheetsOk()) return;
+    const key = FXS.pick('nature', 'lineFly', 'thorn_whip') || FXS.pick('nature', 'wandFly') || FXS.pick('misc', 'hit'); if (!key) return;
+    const d = T(170 + i * 90), dur = T(120 + Math.min(4, ctx.dist(from, t)) * 45), bodyAt = (x, y) => () => body(x, y);
+    shot(key, bodyAt(from.x, from.y), bodyAt(t.x, t.y), { delay: d, dur, arc: (i % 2 ? -1 : 1) * R0() * .5 });
+    const spark = FXS.pick('nature', 'spark'); if (spark) sheetAt(spark, t.x, t.y, { at: d + dur, land: 1 });
+    settleAt = Math.max(settleAt, now() + d + dur + T(250)); kick();
+  };
   FX.hitAt = i => { const l = FX.lags; if (l && l.length) { FX.lag = l[Math.min(i, l.length - 1)]; setTimeout(() => { FX.lag = 0; FX.lags = null; }, 0); } };
   FX.cast = function (u, id, A, t, tile) {
     FX.lags = null; const nh = A ? (A.shots || A.flurry || 0) : 0;

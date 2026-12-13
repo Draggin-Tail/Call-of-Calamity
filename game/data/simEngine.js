@@ -692,9 +692,9 @@ window.GAME_DATA = window.GAME_DATA || {};
       FLK = amb || flank(u, h);
       if (A.flank) { if (amb) p *= CR.damage.ambushMultiplier; else if (flank(u, h)) p = Math.ceil(p * CR.damage.flankMultiplier); }
       const dodge = h.st.evasion > 0, rider = LD().enchantRider(u, A);
-      const spray = A.spray ? LD().sprayHits(A, u, h, alive().filter(f => !hidden(f, u) || f.team === u.team || f === h), dist, inb) : null, triAll = A.allStacks && A.allStacks.need.every(k => h.st[k] > 0), lash = LD().vineLash(wilds, u, h, A);
+      const spray = A.spray ? LD().sprayHits(A, u, h, alive().filter(f => !hidden(f, u) || f.team === u.team || f === h), dist, inb) : null, triAll = A.allStacks && A.allStacks.need.every(k => h.st[k] > 0), lashers = LD().vineLashers(wilds, u, h, A, dist);
       let dealt = 0; if (p > 0) { dealt = strike(u, h, p, A, a); tot += dealt; }
-      if (lash && dealt > 0 && h.hp > 0) elemStrike(u, h, Math.max(1, Math.round(dealt * lash)), 'nature', 'lashing_vines');
+      if (lashers.length && dealt > 0 && h.hp > 0) for (const e of lashers) { if (h.hp <= 0) break; elemStrike(u, h, Math.max(1, Math.round(dealt * e.lash)), 'nature', 'lashing_vines'); }
       if (a === 'spirit_bite' && dealt > 0 && u.owner) biteHeal(u.owner);
       if (triAll && p > 0 && !dodge && h.hp > 0 && !h.totem) applyFx(h, A.allStacks.fx);
       if (spray) { const SA = LD().sprayAbility(A), pw = LD().base(u, SA); for (const [f, sh] of spray) { if (u.hp <= 0 || f.hp <= 0) continue; const evaded = f.st.evasion > 0; tot += strike(u, f, Math.max(1, Math.round(pw * sh)), SA, a); if (evaded || f.hp <= 0 || f.totem) continue; const had = LD().stacks(f, 'frostbite'); applyFx(f, A.spray.fx); if (A.spray.freezeAt && had < A.spray.freezeAt && LD().stacks(f, 'frostbite') >= A.spray.freezeAt) applyFx(f, { freeze: 1 }); } }
@@ -991,7 +991,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       let v = 0;
       if (A.spray) { const SA = LD().sprayAbility(A), pw = LD().base(u, SA); for (const [f, sh] of LD().sprayHits(A, u, t, alive().filter(f => f.team === u.team || !hidden(f, u)), dist, inb)) { const d = LD().applyPct(pw * sh, LD().mitigationPct(u, f, SA)); if (f.team === u.team) v -= 1.5 * (d / lvl + 1.5) + (d >= f.hp && !f.totem ? 50 : 0); else v += d / lvl + (f === t ? 1 : 1.5) + (A.spray.freezeAt && LD().stacks(f, 'frostbite') === A.spray.freezeAt - 1 ? 7 : 0); } }
       if (A.allStacks && A.allStacks.need.every(k => t.st[k] > 0)) v += 5;
-      if (LD().vineLash(wilds, u, t, A)) v += LD().base(u, A) * 0.5 / lvl;
+      { const vl = LD().vineLash(wilds, u, t, A, dist); if (vl) v += LD().base(u, A) * vl / lvl; }
       if (flowGain(A)) v += 3.5;
       if (u.coatN > 0 && LD().usesWeapon(A)) v += u.coat === 'poison' ? (t.st.poison ? 1.5 : 3) : u.coat === 'sap' ? (t.mana > 0 ? 2 : 0) : t.cast ? 9 : 1.5;
       const lk = LD().linkOf(u); if (lk) { const miss = lk.max - lk.hp; if (miss > 0 && (A.linkShare || A.linkMend)) v += Math.min(miss, A.linkShare ? LD().base(u, A) * A.linkShare : A.linkMend) / lvl * 0.8; if (A.linkMove && NEG.some(k => lk.st[k])) v += 5; }

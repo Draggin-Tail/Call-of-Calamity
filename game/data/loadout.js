@@ -642,7 +642,10 @@
   L.wildfire = (wilds, owner, A, dist) => { const due = L.thornsNear(wilds, owner, A.igniteR, dist); for (const e of due) light(e, owner, A.wild.burn); return due; };
   L.strangleFoes = (wilds, u, units) => units.filter(f => f.hp > 0 && f.team !== u.team && f.st.root > 0 && wilds.some(e => e.owner === u && wardenGround(e) && e.x === f.x && e.y === f.y));
   L.strangleGrow = (wilds, u) => { for (const e of wilds) if (e.owner === u && wardenGround(e)) e.turns++; };
-  L.vineLash = (wilds, u, t, A) => { if (!A || !(A.isAttack || A.id === 'knotted_fist')) return 0; const e = wilds.find(e => e.owner === u && e.kind === 'vine' && e.x === t.x && e.y === t.y); return e ? e.lash : 0; };
+  // Lashing Vines: when the Warden hits with Attack or Knotted Blow, every one of its vine hexes within reach of the foe whips it, each a separate lash.
+  L.vineLashers = (wilds, u, t, A, dist) => { if (!A || !(A.isAttack || A.id === 'knotted_fist') || !dist) return []; const R = WR().vineLashRange || 3;
+    return wilds.filter(e => e.owner === u && e.kind === 'vine' && e.lash > 0 && dist(e, t) <= R).sort((a, b) => dist(a, t) - dist(b, t)); };
+  L.vineLash = (wilds, u, t, A, dist) => L.vineLashers(wilds, u, t, A, dist).reduce((s, e) => s + e.lash, 0); // the total share of the hit (for the AI's valuation)
   // Vine Lash: a free hex of the Warden's own ground beside both of them, when the hauled foe did not land on it.
   L.ontoWild = (wilds, u, t, nbrs, free) => { const mine = (x, y) => wilds.some(e => e.owner === u && wardenGround(e) && e.x === x && e.y === y);
     if (mine(t.x, t.y)) return null; const by = nbrs(u.x, u.y); return nbrs(t.x, t.y).find(([x, y]) => mine(x, y) && free(x, y) && by.some(([a, b]) => a === x && b === y)) || null; };
