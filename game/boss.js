@@ -48,6 +48,22 @@
     if (window.FX && FX.chargeStart) FX.chargeStart(u, R.ability, null);
     render();
   }
+  // Hurt, it makes for its own bog and stays in it: the nearest patch to its foes it can reach, or a step toward the closest one.
+  async function seekBog(u) {
+    if (u !== B.u || u.cast || u.hp >= u.max || u.st.confused > 0 || u.st.charm > 0) return;
+    const own = mires.filter(q => q.owner === u);
+    if (!own.length) return;
+    if (own.some(q => q.x === u.x && q.y === u.y)) { u.hasMovedThisTurn = true; return; }
+    if (u.hasMovedThisTurn || isBlocked(u, 'move') || apNow() - spent < moveCost(u)) return;
+    const foes = alive().filter(f => f.team !== u.team && !f.obj && !hidden(f, u));
+    const near = (p, list) => Math.min(99, ...list.map(q => dist(p, q)));
+    const spots = [...reach(u).keys()].map(k => k.split(',').map(Number)).filter(([x, y]) => !at(x, y) && !noStop(x, y)).map(([x, y]) => ({ x, y }));
+    let go = spots.filter(p => near(p, own) === 0).sort((a, b) => near(a, foes) - near(b, foes))[0];
+    if (!go) go = spots.filter(p => near(p, own) < near(u, own)).sort((a, b) => near(a, own) - near(b, own) || near(a, foes) - near(b, foes))[0];
+    if (!go) return;
+    await moveTo(u, go.x, go.y);
+    u.hasMovedThisTurn = true; // it does not wander off again this turn
+  }
   // A surge marks a patch under some of the foes, the nearest first.
   function surgeTurn(u) {
     const R = B.def.surge, P = B.def.phases[B.phase];
@@ -148,7 +164,7 @@
     },
     // Start of the boss's actions. Paints a rush when one is due; the usual AI then spends what is left without moving.
     async turn(u) {
-      if (B && B.def.surge) return surgeTurn(u);
+      if (B && B.def.surge) { await seekBog(u); if (u.hp <= 0 || over) return; return surgeTurn(u); }
       const R = B && B.def.rush, P = B && B.def.phases[B.phase];
       if (u.cast) u.hasMovedThisTurn = true; // the lane runs from where it stands
       if (!R || u !== B.u || u.cast || u.st.confused > 0 || u.st.charm > 0) return;
