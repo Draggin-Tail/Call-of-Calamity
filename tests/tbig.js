@@ -81,7 +81,7 @@ if(process.env.SHOTS){await run(async()=>{const g=go(),u=g.u;turn(u);const [w]=g
 // The hunt: heard at a tavern at leader level 15, fought at the boss's own level, the heart on a win
 await p.reload();await p.waitForTimeout(2500);
 r=await run(()=>{window.ai=async()=>{};const C=GAME_CAMPAIGN,S=GAME_SAVE,st=C.newGame({name:'T',race:'human'});let low,hi;
-  const lv=n=>st.roster.forEach(u=>u.level=n);const heard=()=>{const out=[];for(let i=0;i<4;i++){const q=C.huntRumour(st);if(q)out.push(q.lines[0].text)}return out};
+  C.HUNT_ODDS=1;const lv=n=>st.roster.forEach(u=>u.level=n);const heard=()=>{const out=[];for(let i=0;i<4;i++){const q=C.huntRumour(st);if(q)out.push(q.lines[0].text)}return out};
   lv(14);low=heard().some(t=>/lost a peak/.test(t));lv(15);hi=heard().some(t=>/lost a peak/.test(t));
   const here=C.huntAt(st,'giants_tooth'),id=C.huntFight(st,'frost_colossus'),i=C.encounterBuilds(id);
   Battle.start({map:i.map,playerBuilds:st.roster.slice(0,3).map(u=>S.toBuild(u)),enemyBuilds:i.builds,objective:i.objective,extras:i.extras,hideOverlay:true});

@@ -38,15 +38,16 @@
   }
   // The lair at a place, once the party has heard of it: { id, hunt, killed }.
   C.huntAt = (st, node) => { for (const [id, h] of Object.entries(C.HUNTS)) { const s = ((st.world.hunts || {})[id]) || {}; if (h.node === node && s.heard) return { id, hunt: h, killed: !!s.killed }; } return null; };
-  // The tavern rumour that opens a hunt (campaign.js asks before its own draw). Null when there is nothing new to tell.
-  C.huntRumour = st => {
-    for (const [id, h] of Object.entries(C.HUNTS)) {
-      if (S.leaderLevel(st) < h.minLv || ((st.world.hunts || {})[id] || {}).heard) continue;
-      state(st, id).heard = true; C.discover(st, h.node);
-      const n = C.NODES[h.node];
-      return { kind: 'rumour', title: 'A rumour', lines: [{ who: h.who, text: h.rumour }], found: [n.name], narr: n.name + ' is now on your map.' };
-    }
-    return null;
+  // The tavern rumour that opens a hunt (campaign.js asks before its own draw): each round has a HUNT_ODDS chance of one, picked
+  // at random from the hunts the leader is strong enough for and has not heard of. Null when nobody brings one up.
+  C.HUNT_ODDS = 0.1;
+  C.huntRumour = (st, roll = Math.random) => {
+    const open = Object.entries(C.HUNTS).filter(([id, h]) => S.leaderLevel(st) >= h.minLv && !((st.world.hunts || {})[id] || {}).heard);
+    if (!open.length || roll() >= C.HUNT_ODDS) return null;
+    const [id, h] = open[Math.floor(roll() * open.length)];
+    state(st, id).heard = true; C.discover(st, h.node);
+    const n = C.NODES[h.node];
+    return { kind: 'rumour', title: 'A rumour', lines: [{ who: h.who, text: h.rumour }], found: [n.name], narr: n.name + ' is now on your map.' };
   };
   // Ready the fight at the party's level and give its encounter id; null once the boss is dead.
   C.huntFight = (st, id) => {
