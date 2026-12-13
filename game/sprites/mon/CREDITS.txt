@@ -17,3 +17,7 @@ Variants (same authors and licences as their source): snow_wolf from dire_wolf, 
 giant_bat, cave_worm, man_eater, acid_ooze: "LPC Monsters" by CharlesGabriel, bagzie and bluecarrot16. CC-BY-SA 3.0 / GPL 3.0.
   https://opengameart.org/content/lpc-monsters
 scorpion, marsh_crab: from the same sampler as stone_golem.
+imp: "[LPC] Imp" by Stephen "Redshrike" Challener, with William.Thompsonj. CC-BY 3.0 / OGA-BY 3.0 / GPL.  https://opengameart.org/content/lpc-imp
+minotaur: by Stephen "Redshrike" Challener, sheets by Bonsaiheldin. CC-BY 3.0.
+watching_eye: "LPC Monsters", as giant_bat.
+mimic, crowned_slime: from the same sampler as stone_golem.

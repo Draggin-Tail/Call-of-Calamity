@@ -1058,7 +1058,7 @@ const TA={
   },
   cleanse:(t,n,list)=>cleanse(t,n,list),
   refundAP(u,n){if(u===active){spent=Math.max(0,spent-n);say(`${u.n} refunds ${n} AP`)}},
-  gainCharge(t,n){t.charge=Math.min(CR.charge.max,t.charge+n)},gainMana(t,n){if(t.manaMax)t.mana=Math.min(t.manaMax,t.mana+n)},
+  gainCharge(t,n){t.charge=Math.min(CR.charge.max,t.charge+n)},gainMana(t,n){if(t.manaMax)t.mana=Math.max(0,Math.min(t.manaMax,t.mana+n))},
   reduceCooldown(t,ab,n){for(const k in t.cd)if(!ab||k===ab)t.cd[k]=Math.max(0,t.cd[k]-n)},
   stagger(t,n){t.meter-=n;t.charge=0;cancelCast(t)},
   cancelCast:t=>cancelCast(t),

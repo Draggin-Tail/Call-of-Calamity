@@ -8,6 +8,8 @@
   sampler/<pack>/       free-pixel-monsters-sampler-20
   spiders/LPC_Spiders/  [LPC] Spider
   lpcmon/{bat,big_worm,man_eater_flower,slime}.png   LPC Monsters
+  imp/{walk,attack}.png  [LPC] Imp, with pitchfork
+  mino/earth.png        Minotaur by Redshrike
   wolf/wolf.png         [LPC] Wolf Animation by Redshrike and William.Thompsonj, one colour
   dragon/{west,east,down,up}.png   Red Dragon: reddragonfly3, reddragonfly_2, reddragonfly2, reddragonfly4
 
@@ -286,6 +288,64 @@ def lpc4(name, sheet, n, cell, frames, scale, shadow):
     report(name, cell, scale)
 
 
+def imp():
+    """LPC imp: 64 px frames, four columns, rows down, up, right, left; walking and attacking sheets."""
+    walk, hit, cell = load('imp/walk.png'), load('imp/attack.png'), 80
+    rows = {k: [] for k in ('idle', 'walk', 'attack', 'hit', 'death')}
+    for row, aim in ((0, (0, 1)), (3, (-1, 0)), (2, (1, 0)), (1, (0, -1))):
+        def cut(im, c):
+            return im.crop((c * 64, row * 64, (c + 1) * 64, (row + 1) * 64))
+        ref = cut(walk, 0).getbbox()
+
+        def at(fig, dx=0, dy=0, shade=1, squash=1):
+            if squash < 1:
+                low = fig.crop((0, 0, 64, ref[3])).resize((64, max(1, round(ref[3] * squash))), Image.NEAREST)
+                fig = Image.new('RGBA', (64, 64))
+                fig.paste(low, (0, ref[3] - low.height))
+            out = Image.new('RGBA', (cell, cell))
+            im = fade(fig, shade)
+            out.paste(im, (cell // 2 - 32 + dx, cell - 8 - ref[3] + dy), im)
+            return under(cell, out, 30)
+        rows['idle'].append([at(cut(walk, c)) for c in (0, 1, 0, 3)])
+        rows['walk'].append([at(cut(walk, c)) for c in (0, 1, 2, 3)])
+        rows['attack'].append([at(cut(hit, c), aim[0] * d, aim[1] * d) for c, d in zip((0, 1, 2, 3), (-2, 4, 7, 2))])
+        rows['hit'].append([at(cut(walk, 0), -aim[0] * d, -aim[1] * d) for d in (4, 6, 3, 1)])
+        rows['death'].append([at(cut(walk, 0), 0, 0, s, q) for s, q in ((1, .9), (.9, .75), (.8, .55), (.65, .4))])
+    write('imp', cell, rows)
+    report('imp', cell, 1.0)
+
+
+def minotaur():
+    """Redshrike's side-view minotaur: 96 px frames, rows idle (2), walk (4), attack (5), facing right."""
+    sheet, cell = load('mino/earth.png'), 112
+
+    def frame(c, r):
+        return sheet.crop((c * 96, r * 96, (c + 1) * 96, (r + 1) * 96))
+    ref = frame(0, 0).getbbox()
+    rows = {k: [] for k in ('idle', 'walk', 'attack', 'hit', 'death')}
+    for mirror, aim in ((False, (0, 1)), (True, (-1, 0)), (False, (1, 0)), (True, (0, -1))):
+        def at(fig, dx=0, dy=0, shade=1, squash=1):
+            if squash < 1:
+                low = fig.crop((0, 0, 96, ref[3])).resize((96, max(1, round(ref[3] * squash))), Image.NEAREST)
+                fig = Image.new('RGBA', (96, 96))
+                fig.paste(low, (0, ref[3] - low.height))
+            out = Image.new('RGBA', (cell, cell))
+            im = fade(fig, shade)
+            out.paste(im, (cell // 2 - (ref[0] + ref[2]) // 2, cell - 8 - ref[3]), im)
+            if mirror:
+                out = out.transpose(Image.FLIP_LEFT_RIGHT)
+            moved = Image.new('RGBA', (cell, cell))
+            moved.paste(out, (dx, dy), out)
+            return under(cell, moved, 44)
+        rows['idle'].append([at(frame(c, 0)) for c in (0, 0, 1, 1)])
+        rows['walk'].append([at(frame(c, 1)) for c in (0, 1, 2, 3)])
+        rows['attack'].append([at(frame(c, 2), aim[0] * d, aim[1] * d) for c, d in zip((1, 2, 3, 4), (-2, 4, 7, 2))])
+        rows['hit'].append([at(frame(0, 0), -aim[0] * d, -aim[1] * d) for d in (4, 6, 3, 1)])
+        rows['death'].append([at(frame(0, 0), 0, 0, s, q) for s, q in ((1, .9), (.9, .75), (.8, .55), (.65, .4))])
+    write('minotaur', cell, rows)
+    report('minotaur', cell, 1.45)
+
+
 def drake(name, size, cell, recolour=None):
     sheets = [load(f'dragon/{d}.png') for d in ('down', 'west', 'east', 'up')]
 
@@ -346,6 +406,14 @@ def main():
     lpc4('acid_ooze', 'slime', 64, 80, {'idle': (0, 1, 2, 1), 'walk': (0, 1, 4, 3), 'attack': (3, 4, 1, 0), 'hit': 3, 'death': sink}, 1.25, 30)
     still('scorpion', mon('insects/scorpion'), 1.15, 80)
     still('marsh_crab', mon('aquatic/giant_crab'), 1.15, 80)
+    # rarer creatures and bosses (2026-12-12)
+    imp()
+    minotaur()
+    lpc4('watching_eye', 'eyeball', 64, 80, {'idle': (0, 1, 2, 3), 'walk': (0, 1, 2, 3), 'attack': (0, 4, 4, 5), 'hit': 3,
+         'death': ((3, 1, 1), (3, .9, .8), (3, .8, .55), (3, .65, .4))}, 1.0, 0)
+    still('mimic', mon('constructs/chest_mimic'), 1.15, 80)
+    still('crowned_slime', mon('slimes/crowned_slime'), 1.35, 112)
+    portraits([('imp', 0), ('watching_eye', 0), ('mimic', 0), ('minotaur', 0), ('crowned_slime', 0)])
     portraits([('giant_bat', 0), ('scorpion', 1), ('marsh_crab', 0), ('man_eater', 0), ('acid_ooze', 0), ('cave_worm', 0)])
     portraits([('snow_wolf', 1), ('frost_bear', 1), ('frost_spider', 0), ('venom_spider', 0), ('ice_golem', 0), ('water_elemental', 0), ('bog_ooze', 0)])
 

@@ -1019,6 +1019,8 @@
     venom_spider: 'Marsh and rotwood, under anything that drips.', ice_golem: 'Old halls gone to ice. It was built to guard them and the cold has not asked it to stop.', water_elemental: 'Rivers, fords and tarns where the water will not settle.', bog_ooze: 'Standing water and sumps. It takes what sinks.',
     giant_bat: 'Caves, old towers and anywhere dark with a way out above.', scorpion: 'Dry stone and ash, under anything warm.', marsh_crab: 'Fords and reed beds. Mistaken for a rock until it moves.',
     man_eater: 'Glades and marsh edges where nothing else flowers.', acid_ooze: 'Sumps and old workings, wherever something has been leaking.', cave_worm: 'Loose ground under caves and barrows. Listen for it.',
+    imp: 'Where someone has been working magic carelessly.', watching_eye: 'Old towers and failed wards. It was put there to watch something.', mimic: 'Ruins and barrows, sitting very still where a chest should be.',
+    minotaur: 'Deep quarries and old mazes, alone.', crowned_slime: 'The bottom of the oldest sumps.',
     elder_drake: 'Old drakes keep to the hearts of mountains and come out for no one.', barrow_king: 'A crowned dead lord below an old barrow, who has not yet agreed to be dead.' };
   const VIEWS = { beast: { canopy: 'The Wardens say a wild thing is a neighbour, and a starved one a danger. They tame what they can and cull what they must.', crown: 'The Crown pays a bounty on anything that takes a farmer\'s stock.', syndicate: 'The Syndicate buys pelts and asks no questions about the source.' },
     undead: { synod: 'The Synod holds that the unquiet dead are a debt, and sends wardens to lay them to rest.', crown: 'The Crown would prefer rumours of walking dead were not spoken of in market squares.' },
