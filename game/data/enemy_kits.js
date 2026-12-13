@@ -97,6 +97,7 @@
     C.encounterBuilds = function (encId, optionId) {
       const info = eb0.apply(this, arguments); if (!info || !info.builds) return info;
       const E = C.ENCOUNTERS[encId] || {}, lv = info.level || info.rec || 1;
+      if (E.hunt) return info;   // a hunt boss is built as written: no rolled kit, no easing (data/hunts.js)
       const lead = info.objective && info.objective.type === 'leader' ? (info.objective.leader || 0) : -1;
       const key = encId + '|' + (optionId || '') + '|' + today();
       let kits = encId === 'wander' ? E._kits : memo[key];

@@ -108,7 +108,7 @@
 .sh-map .lbl{position:absolute;transform:translate(-50%,0);font-size:11px;color:#dfe8ee;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap;pointer-events:none;text-align:center}
 .sh-map .bdg{position:absolute;transform:translate(calc(-50% + var(--ns,1) * 22px),calc(-50% - var(--ns,1) * 22px)) scale(max(var(--ns,1),.75));background:var(--foe);color:#fff;font:700 12px system-ui;border-radius:99px;padding:1px 6px;pointer-events:none;box-shadow:0 0 0 2px #0e1620;white-space:nowrap}
 .sh-map .bdg.b-zone{transform:translate(calc(-50% + var(--ns,1) * 20px),calc(-50% + var(--ns,1) * 20px)) scale(max(var(--ns,1),.75));background:#3a2a10;color:#ffd27a;border:1px solid #c58a2b}.sh-map .bdg.b-zone.z2{background:#4a2410;color:#ffb070;border-color:#e0702b}.sh-map .bdg.b-zone.z3{background:#4a1414;color:#ff9a8a;border-color:#e04a3a}
-.sh-map .bdg.b-scene{background:var(--gold);color:#1a1205}.sh-map .bdg.b-dungeon{background:#5b1f1f;color:#ffd0c0;border:1px solid var(--foe)}
+.sh-map .bdg.b-scene{background:var(--gold);color:#1a1205}.sh-map .bdg.b-dungeon{background:#5b1f1f;color:#ffd0c0;border:1px solid var(--foe)}.sh-map .bdg.b-hunt{background:#6b3a10;color:#ffe0a8;border:1px solid var(--gold)}.sh-map .n.w-hunt{box-shadow:0 0 0 3px rgba(226,140,40,.95)}
 .sh-map .n.w-fight{box-shadow:0 0 0 3px rgba(209,74,74,.85)}.sh-map .n.w-scene{box-shadow:0 0 0 3px rgba(226,176,64,.9)}.sh-map .n.w-dungeon{box-shadow:0 0 0 3px rgba(150,40,40,.95)}.sh-map .n.w-siege{box-shadow:0 0 0 3px rgba(255,90,60,1)}
 #sh-sheet{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:20}
 #sh-sheet.on{display:flex}
@@ -768,6 +768,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       row(mk('\u2726', 'var(--gold)', '#1a1205'), 'A scene', 'A choice or story scene.'),
       row(mk('\u2620', '#5b1f1f', '#ffd0c0', ';border:1px solid var(--foe)'), 'Dungeon open', 'A dungeon run you can enter.'),
       row(mk('\u2694', '#4a2410', '#ffb070', ';border:1px solid #e0702b'), 'Danger', 'In a wild zone: the darker, the more dangerous.'),
+      row(mk('hunt', '#6b3a10', '#ffe0a8', ';border:1px solid var(--gold)'), 'A hunt', 'Something great lairs here. You choose when to fight it.'),
       row(mk('under attack', 'var(--foe)', '#fff'), 'Under attack', 'Raiders hold it; services are closed.')));
   }
   function inPoly(x, y, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; }
@@ -858,12 +859,12 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         const uq = marks[id]; if (uq) inner.appendChild(h('div', { class: 'qm qm-unk q-' + uq.kind, style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns, title: uq.why.join(', '), text: QM_ICON[uq.kind] }));   // a next step on a place you have not found yet still shows, over its ?
         return; }
       const sv = C.nodeServices(ST, id), cur = ST.world.location === id, atk = sv.attack || null;
-      const dgOpen = sv.dungeon && !sv.dungeon.cleared, bk = sv.besieged ? 'siege' : sv.encounter ? 'fight' : sv.choice ? 'scene' : dgOpen ? 'dungeon' : null;   // what is waiting here: fight, story scene, dungeon run, or a siege
+      const dgOpen = sv.dungeon && !sv.dungeon.cleared, hu = C.huntAt && C.huntAt(ST, id), bk = sv.besieged ? 'siege' : sv.encounter ? 'fight' : sv.choice ? 'scene' : dgOpen ? 'dungeon' : hu && !hu.killed ? 'hunt' : null;   // what is waiting here: fight, story scene, dungeon run, or a siege
       inner.appendChild(h('button', { class: 'n t-' + n.type + (cur ? ' cur' : '') + (bk ? ' w-' + bk : '') + (far ? ' far' : '') + (marks[id] && (marks[id].kind === 'goal' || marks[id].kind === 'report') ? ' q-ring' : '') + (atk ? ' contested' : ''), style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns + ';border-color:' + (cur ? 'var(--gold)' : ownerColor(id)) + (atk ? ';--atk:' + ((D.factions[atk.by] || {}).color || '#c0392b') : ''), onclick: e => { e.stopPropagation(); nodeSheet(id); }, 'aria-label': n.name }, typeIcon(n.type)));
       if (cur || n.type === 'capital' || Z >= 1.6 || (!n.route && (MAJOR[n.type] || LABEL_MID[n.type])) || far) inner.appendChild(h('div', { class: 'lbl' + (n.type === 'capital' ? ' cap' : n.type === 'zone' ? ' zn' : ''), style: 'left:' + x + 'px;top:' + (y + 26 * ns) + 'px', text: n.name }));
       if (n.type === 'zone' && n.danger > 0) inner.appendChild(h('div', { class: 'bdg b-zone z' + Math.min(3, C.landDanger(id)), style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns, text: '⚔' }));
       const qm = marks[id]; if (qm) inner.appendChild(h('div', { class: 'qm q-' + qm.kind, style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns, title: qm.why.join(', '), text: QM_ICON[qm.kind] }));
-      if (bk) inner.appendChild(h('div', { class: 'bdg b-' + bk, style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns, text: { siege: 'under attack', fight: '⚔', scene: '✦', dungeon: '☠' }[bk] }));
+      if (bk) inner.appendChild(h('div', { class: 'bdg b-' + bk, style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns, text: { siege: 'under attack', fight: '⚔', scene: '✦', dungeon: '☠', hunt: 'hunt' }[bk] }));
     });
     // the player's figure: stands over the party's place; after a journey it walks the hops it just took
     { const cn = loc(); if (cn && (!T || cn.region === mode || show[ST.world.location])) { const FIG = '<svg viewBox="0 0 26 34"><ellipse cx="13" cy="32" rx="8" ry="2.2" fill="rgba(0,0,0,.45)"/><g class="lg l1"><rect x="9" y="19" width="3.4" height="11" rx="1.6" fill="#3a2a18"/></g><g class="lg l2"><rect x="13.6" y="19" width="3.4" height="11" rx="1.6" fill="#3a2a18"/></g><path d="M7 11 Q13 7 19 11 L20 22 L6 22 Z" fill="#c9482b" stroke="#2a1208" stroke-width="1.2"/><circle cx="13" cy="6" r="4.4" fill="#e8c9a0" stroke="#2a1208" stroke-width="1.2"/><path d="M8.6 5 Q13 -1 17.4 5 Q13 3 8.6 5Z" fill="#e2b24c" stroke="#2a1208" stroke-width=".8"/><rect x="19" y="8" width="2" height="15" rx="1" fill="#d8dde2" stroke="#2a1208" stroke-width=".6"/></svg>';
@@ -1036,6 +1037,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       btn('Take the job', () => { const r = C.acceptJob(ST, j.id); if (!r.ok) { toast(r.reason, true); return; } const t = jobTarget(j.id), shown = t && t.at && !C.isDiscovered(ST, t.at); if (t && t.at) C.discoverRoute(ST, ST.world.location, t.at); toast('Job taken: ' + j.name + (t && t.at ? '. ' + C.NODES[t.at].name + (shown ? ' is now on your map.' : ' is marked on your map.') : '')); autosave(); render(); sheet(C.NODES[id].name, () => nodeBody(id)); }, 'pri full'))));
     if (SS()) { out.push(SS().board(ST, id)); out.push(SS().place(ST)); }
     if (sv.dungeon) out.push(dungeonCard(sv.dungeon));
+    { const hu = C.huntAt && C.huntAt(ST, id); if (hu) out.push(huntCard(hu)); }
     if (sv.arena) out.push(arenaCard());
     (sv.bounty || []).forEach(o => out.push(h('div', { class: 'card' }, h('b', { text: 'A price on your head' }), h('div', { class: 'dim', text: o.how === 'pay' ? 'The Syndicate can make ' + fname(o.faction) + '\'s hunters look elsewhere, for a price.' : 'Do penance for ' + o.days + ' days. The Hearthwatch will vouch for you, and the hunters lose the scent.' }), h('div', { style: 'height:6px' }),
       btn(o.how === 'pay' ? 'Pay ' + o.cost + ' g' : 'Do penance (' + o.days + ' days)', () => { const r = C.settleBounty(ST, id, o.faction, o.how); if (!r.ok) { toast(r.reason, true); return; } toast('The hunt is called off'); autosave(); render(); refreshSheet(); }, 'pri full', !o.ok))));
@@ -1121,6 +1123,12 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         btn('Fight round ' + run.round, () => { C.ENCOUNTERS[nx.id].rec = lv; autosave(); walkOut(nx.id); }, 'pri full', !ST.party.length)));
     } else kids.push(h('div', { class: run.status === 'champion' ? 'good' : 'dim', style: 'margin:6px 0', text: run.status === 'champion' ? 'You won the Tourney this window. Come back when the lists open again.' : 'You are out of this window\u2019s lists. They open again on day ' + ts.window.next + '.' }));
     return h('div', { class: 'card' }, kids);
+  }
+  function huntCard(x) {
+    return h('div', { class: 'card' }, h('b', { text: x.hunt.name }),
+      h('div', { class: 'dim', style: 'margin:4px 0', text: x.killed ? x.hunt.gone : x.hunt.lair }),
+      x.killed ? null : h('div', { class: 'gold', style: 'margin-bottom:6px', text: 'Prize: ' + iname(x.hunt.prize) }),
+      x.killed ? null : btn('Hunt ' + x.hunt.name.replace(/^The /, 'the '), () => { const e = C.huntFight(ST, x.id); if (e) briefing(e); }, 'pri full'));
   }
   function dungeonCard(d) {
     const D = C.DUNGEONS[d.id], bits = [];
@@ -1406,13 +1414,13 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const e = C.ENCOUNTERS[encId];
     sheet(e.name, () => {
       const party = homeUnits(), out = [];
-      out.push(h('div', { class: 'dim', text: 'Recommended level ' + (e.rec || 1) + ' · your company: ' + party.map(u => u.name + ' (Lv ' + u.level + ')').join(', ') }));
+      out.push(h('div', { class: 'dim', text: (e.hunt ? 'It comes at your strength' : 'Recommended level ' + (e.rec || 1)) + ' · your company: ' + party.map(u => u.name + ' (Lv ' + u.level + ')').join(', ') }));
       const start = (optId) => {
         const info = C.encounterBuilds(encId, optId), lim = info.partyLimit ? Math.min(info.partyLimit, C.partyLimit(ST, info.map)) : C.partyLimit(ST, info.map), fielded = Math.min(party.length, lim);
         return h('div', { class: 'card' },
           h('div', { class: 'gold', text: 'Objective: ' + C.objectiveText(info.objective, info.builds) }),
           info.standing ? h('div', { class: 'dim', text: Object.entries(info.standing).map(([f, n]) => fname(f) + ' ' + (n > 0 ? '+' : '') + n).join(' · ') }) : null,
-          h('div', { text: 'Enemies: ' + info.builds.map(b => cname(b.primary) + ' Lv ' + b.level).join(', ') }),
+          h('div', { text: 'Enemies: ' + info.builds.map(b => (e.hunt ? e.name : cname(b.primary)) + ' Lv ' + b.level).join(', ') }),
           h('div', { class: 'dim', text: 'Reward: ' + [info.reward.xp ? info.reward.xp + ' XP' : '', info.reward.gold ? info.reward.gold + ' gold' : '', ...Object.keys(info.reward.items || {}).map(iname)].filter(Boolean).join(', ') }),
           party.length > lim ? h('div', { class: 'dim', text: 'This ground holds ' + lim + ' of you. You choose who deploys on the next screen.' }) : null,
           fielded < info.builds.length ? h('div', { class: 'badc', text: 'They outnumber you: ' + info.builds.length + ' against your ' + fielded + '.' }) : null,

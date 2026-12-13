@@ -1,0 +1,56 @@
+/* Hunts on the world map (design/boss_fights.md, phase 2). A hunt is a boss with a lair: a tavern rumour names it once the leader is strong
+   enough, its lair is then marked, it comes at the party's level, and once killed it stays dead. State: st.world.hunts[id] = { heard, killed }.
+   Loads after campaign.js; needs GAME_CAMPAIGN and GAME_SAVE. */
+(function () {
+  function go() {
+  const C = window.GAME_CAMPAIGN, S = window.GAME_SAVE;
+  if (C.HUNTS) return;
+  C.HUNTS = {
+    stair_bull: {
+      name: 'The Stair Bull', boss: 'stair_bull', node: 'long_stair', minLv: 11, prize: 'stairbreaker', gold: 300,
+      who: 'A pilgrim with no boots',
+      rumour: 'Nobody comes down the Long Stair since the thaw. Something with horns holds the broken landing, and it has an axe no two men could lift. Do not go up to try your luck. Go when you are ready, or do not go.',
+      lair: 'The steps end at a broken landing, scraped bare by something heavy. The pilgrims\' packs lie where they were dropped. Nobody has beaten what waits here. This will be a long, hard fight, and you choose when to start it.',
+      gone: 'The landing is quiet. Pilgrims climb the Long Stair again.'
+    }
+  };
+  const state = (st, id) => { const w = st.world.hunts || (st.world.hunts = {}); return w[id] || (w[id] = {}); };
+  const encId = id => 'hunt_' + id;
+  const level = st => { const l = st.party.map(u => (st.roster.find(r => r.id === u) || {}).level || 1); return Math.max(1, Math.round(l.reduce((a, b) => a + b, 0) / Math.max(1, l.length))); };
+  for (const [id, h] of Object.entries(C.HUNTS)) {
+    const def = window.GAME_DATA.bosses[h.boss];
+    C.ENCOUNTERS[encId(id)] = { name: h.name, hunt: id, map: def.map, rec: h.minLv, enemyFaction: 'wild', objective: { type: 'leader', leader: 0 },
+      enemies: [{ primary: def.class, name: h.name }], reward: { xp: 0, gold: h.gold, items: { [h.prize]: 1 } } };
+  }
+  // The lair at a place, once the party has heard of it: { id, hunt, killed }.
+  C.huntAt = (st, node) => { for (const [id, h] of Object.entries(C.HUNTS)) { const s = ((st.world.hunts || {})[id]) || {}; if (h.node === node && s.heard) return { id, hunt: h, killed: !!s.killed }; } return null; };
+  // The tavern rumour that opens a hunt (campaign.js asks before its own draw). Null when there is nothing new to tell.
+  C.huntRumour = st => {
+    for (const [id, h] of Object.entries(C.HUNTS)) {
+      if (S.leaderLevel(st) < h.minLv || ((st.world.hunts || {})[id] || {}).heard) continue;
+      state(st, id).heard = true; C.discover(st, h.node);
+      const n = C.NODES[h.node];
+      return { kind: 'rumour', title: 'A rumour', lines: [{ who: h.who, text: h.rumour }], found: [n.name], narr: n.name + ' is now on your map.' };
+    }
+    return null;
+  };
+  // Ready the fight at the party's level and give its encounter id; null once the boss is dead.
+  C.huntFight = (st, id) => {
+    const h = C.HUNTS[id]; if (!h || state(st, id).killed) return null; const e = C.ENCOUNTERS[encId(id)], lv = level(st);
+    e.rec = lv; e.reward.xp = Math.round((30 + 12 * lv) * 2);
+    C.extrasFor(e); return encId(id);
+  };
+  C.extrasFor = e => { if (window.BOSS) e.extras = window.BOSS.extras(C.HUNTS[e.hunt].boss); };
+  const prev = C.applyEncounterResult;
+  C.applyEncounterResult = function (st, id, optionId, res) {
+    const e = C.ENCOUNTERS[id], out = prev.apply(this, arguments);
+    if (e && e.hunt && res.won) {
+      Object.assign(state(st, e.hunt), { killed: true, day: st.world.day });
+      try { localStorage.setItem('coc_mythic_' + C.HUNTS[e.hunt].prize, '1'); } catch (err) {}
+    }
+    return out;
+  };
+  }
+  // wait for the core, as the other late files do
+  (function wait(n) { if (window.GAME_CAMPAIGN && window.GAME_SAVE && window.GAME_CAMPAIGN.newGame) return go(); if (n > 400) return; setTimeout(() => wait(n + 1), 25); })(0);
+})();
