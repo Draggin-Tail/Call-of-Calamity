@@ -37,16 +37,20 @@
     },
     // The bog is its strength: it mends while sitting in it. Fire dries a patch; nothing says so.
     crowned_mire: {
-      name: 'The Crowned Mire', class: 'crowned_slime', map: 'boss_mire_heart', hp: 4, power: 2.1, // a wall, like the Bull
-      spd: 1, recover: 1,
+      name: 'The Crowned Mire', class: 'crowned_slime', map: 'boss_mire_heart', hp: 1.05, power: 0.27, // a wall, like the Bull
+      pace: 2, recover: 1,
       surge: { ability: 'boss_surge', need: 80, radius: 1, warn: 'The bog swells.' },
-      pool: { k: 0.35, heal: 0.04, turns: 4, max: 21 }, sumps: [[3, 3], [6, 3], [3, 7], [6, 7]],
+      miasma: { ability: 'boss_surge', need: 80, radius: 3, warn: 'The Mire swells and the air turns foul.' },
+      // Rot: heal is its share of health mended per stack on each of its turns; dot the share a fighter loses per stack
+      rot: { heal: 0.0012, dot: 0.009, max: 10 },
+      react: { ability: 'boss_splash', near: 1, say: 'The Mire splashes back!' },
+      pool: { turns: 8, max: 21 }, sumps: [[3, 3], [6, 3], [3, 7], [6, 7]], springs: [[3, 5], [6, 5], [5, 8]],
       testLevel: 8, testGear: 2, testParty: [['warrior', 'Warrior'], ['archer', 'Archer'], ['cleric', 'Cleric'], ['wizard', 'Wizard']],
       phases: [
-        { at: 1, skills: ['m_acid_splash', 'm_engulf'], rushEvery: 3, marks: 2 },
-        { at: 0.67, skills: ['m_acid_splash', 'm_engulf'], rushEvery: 3, marks: 2, say: 'The Mire splits, and pieces of it crawl away!',
+        { at: 1, skills: ['boss_spit', 'boss_tendril', 'boss_spray'], rushEvery: 4, marks: 2 },
+        { at: 0.67, skills: ['boss_spit', 'boss_tendril', 'boss_spray'], rushEvery: 4, marks: 2, say: 'The Mire splits, and pieces of it crawl away!',
           arrive: [{ kind: 'bog_ooze', name: 'Mire Spawn', hp: 0.5, near: 1 }, { kind: 'bog_ooze', name: 'Mire Spawn', hp: 0.5, near: 1 }] },
-        { at: 0.34, skills: ['m_acid_splash', 'm_engulf'], rushEvery: 2, marks: 3, say: 'The Mire tears itself apart again, and the water boils!',
+        { at: 0.34, skills: ['boss_spit', 'boss_tendril', 'boss_spray'], rushEvery: 3, marks: 3, say: 'The Mire tears itself apart again, and the water boils!',
           arrive: [{ kind: 'bog_ooze', name: 'Mire Spawn', hp: 0.5, near: 1 }, { kind: 'bog_ooze', name: 'Mire Spawn', hp: 0.5, near: 1 }] }
       ]
     }
@@ -60,8 +64,8 @@
     desc: 'Mythic. Every hit you deal or take adds cold. At 6 it bursts: every foe within 2 hexes takes cold damage and is frozen. Its damage grows with its wearer.' };
   // The Mire's crown (mythic): bog where you strike and mend, at the price of a step.
   D.gear.mire_crown = { name: 'Mire Crown', slot: 'Head', mythic: 1, weight: 'light', paBonus: 2, maBonus: 2, armor: 6, res: 6, statMods: { mv: -1 },
-    mire: { k: 0.35, heal: 0.06, turns: 3, max: 4 },
-    desc: 'Mythic. Your hits and heals leave bog: foes who start a turn in it are poisoned and slowed, and you mend in it. Fire dries it. -1 Move. Grows with its wearer.' };
+    bloom: 1, // poison laid on the wearer mends instead
+    desc: 'Poison and Rot laid on you turn into stacks of Regen.' };
   const LO = window.GAME_LOADOUT;
   if (LO) {
     LO.registerAttacks();

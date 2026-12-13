@@ -174,7 +174,7 @@
     for (const id of pas) { const b = D.passives[id] && D.passives[id].armed; if (!b) continue;
       const far = w.r > G().combatRules.targeting.meleeRange;
       if (b.when === 'fist' ? w.family === 'fist' : b.when === 'ranged' ? far : !far) { d.pa += b.pa || 0; d.ma += b.ma || 0; d.crit += b.crit || 0; } }
-    d.mire = (gearIds.Head && D.gear[gearIds.Head].mire) || null;   // the Mire Crown: bog where you hit and heal
+    d.bloom = (gearIds.Head && D.gear[gearIds.Head].bloom) || 0;   // the Mire Crown: poison laid on the wearer becomes Regen
     d.frost = (gearIds.Accessory && D.gear[gearIds.Accessory] && D.gear[gearIds.Accessory].frost) || null; // the Frozen Heart: cold builds with every hit
     d.shield = !!(gearIds.OffHand && D.gear[gearIds.OffHand].offType === 'shield');
     const lm = L.levelMods(level || 1), r3 = n => Math.round(n * 1000) / 1000;

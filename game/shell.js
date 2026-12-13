@@ -1656,7 +1656,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const d = LO.derive(u.primary, Object.assign({}, u.gear, { [it.slot]: id }), u.passives, u.race, u.level), now = asWorn(it, u), top = Math.max(d.pa, d.ma);
     const lines = [powerText(now).join(' · ') || null,
       it.frost ? 'Burst: ' + Math.round(it.frost.k * top) + ' cold damage, before Resist' : null,
-      it.mire ? 'Bog: ' + Math.round(it.mire.k * top) + ' poison damage, before Resist · mends ' + Math.round(d.hpMax * it.mire.heal) + ' HP' : null].filter(Boolean);
+      it.bloom ? 'Poison and Rot on you become Regen' : null].filter(Boolean);
     return h('div', { class: 'stv-yours', style: 'margin-top:8px' }, h('b', { class: 'gold', text: 'On ' + u.name + ' at level ' + u.level }), ...lines.map(x => h('div', { text: x })));
   }
   function itemDetail(id, u) {
