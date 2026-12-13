@@ -1442,7 +1442,9 @@ function resolveAct(u,a,t,tile,over0){
   EXO=0;if(A.exorcism)for(const m of alive().filter(f=>f.team===u.team&&dist(f,u)<=A.exorcism.radius)){EXO+=NEG.filter(k=>m.st[k]).length;cleanse(m,99)} // Exorcism: cleanse first, power scales with what was removed
   const vanUsed=LO.vanguardMult(u,A,u===active)>1;
   if(stop&&hits.length)hits.length=1; // nothing carries on from a shot that never arrived
+  let hitNo=0;
   for(let [h,share] of hits){
+    if(window.FX&&FX.hitAt&&(A.shots||A.flurry))FX.hitAt(hitNo++); // each shot's numbers wait for its own landing
     if(A.shots&&h.hp<=0){h=alive().filter(f=>f.team!==u.team&&!hidden(f)&&canHit(u,A,u,f)).sort((x,y)=>x.hp-y.hp)[0];if(!h)continue} // a shot with no one left to take it picks the weakest foe in reach
     if(u.hp<=0)break;
     if(A.flurry&&h.hp<=0)continue;
