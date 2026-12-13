@@ -366,6 +366,19 @@ const { chromium } = require('playwright');
   });
   ok('every ground effect (' + gr.keys.length + ' kinds) has its own looping art', gr.all && gr.distinct && gr.on);
   ok('the board lists holy ground, a wild, a storm, a well and a lit hazard as ground effects (' + gr.kindsLive.join(', ') + ')', ['holy', 'vine', 'storm', 'well', 'hz_fire'].every(k => gr.kindsLive.includes(k)));
+  // Multi-hit skills play one staggered cast per hit: Rapid Fire's three shots (even at one foe) and Flurry's strikes, each hit's numbers timed to its own landing
+  const mh = await p.evaluate(() => {
+    start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0; rifts.length = 0; corpses.length = 0;
+    const a = mk('archer', 'P', 1, 3), f = mk('squire', 'E', 5, 3), g = mk('squire', 'E', 5, 5), m = mk('monk', 'P', 1, 5), h = mk('squire', 'E', 2, 5); units.push(a, f, g, m, h); units.forEach(x => x.hp = x.max = 999); active = a; busy = true; render();
+    const A = LO.resolve(a, AB.rapid_fire), seen = [], op = FXS.play; FXS.play = function (k, pos, o) { const hh = op.apply(this, arguments); if (/arrow-flight|punch/.test(k)) seen.push(hh); return hh; };
+    FX.clear(); a.shotList = null; const r1 = FX.cast(a, 'rapid_fire', A, f, { x: f.x, y: f.y }), lags = (FX.lags || []).slice(), flights = seen.length, starts = seen.map(x => x.t0);
+    FX.hitAt(1); const lag1 = FX.lag; seen.length = 0; FX.clear(); a.shotList = [f, g, f]; FX.cast(a, 'rapid_fire', A, f, { x: f.x, y: f.y }); const mixed = seen.length; a.shotList = null;
+    const FA = LO.resolve(m, AB.flurry); FA.flurry = 3; seen.length = 0; FX.clear(); const r3 = FX.cast(m, 'flurry', FA, h, { x: h.x, y: h.y }), punches = seen.length, lagsF = (FX.lags || []).length; FXS.play = op;
+    return { r1, lags, flights, spread: Math.max(...starts) - Math.min(...starts), lag1, mixed, r3, punches, lagsF };
+  });
+  ok('Rapid Fire at one foe flies three staggered arrows (' + mh.flights + ' arrows, ' + Math.round(mh.spread) + ' ms apart overall, lands at ' + mh.lags.map(Math.round).join('/') + ' ms)', mh.flights === 3 && mh.spread >= 250 && mh.lags.length === 3 && mh.lags[0] < mh.lags[1] && mh.lags[1] < mh.lags[2] && mh.r1 === mh.lags[2]);
+  ok("each hit's numbers wait for its own arrow (hit 2 at " + Math.round(mh.lag1) + ' ms) and shots at different foes each fly (' + mh.mixed + ')', Math.round(mh.lag1) === Math.round(mh.lags[1]) && mh.mixed === 3);
+  ok('Flurry plays a staggered strike per hit (' + mh.punches + ' strikes, ' + mh.lagsF + ' landing times)', mh.punches === 3 && mh.lagsF === 3);
   // A shot's impact art has its own incoming arrow or fireball in front of the hit; after our own flight it stays hidden (no second shot coming in sideways)
   const lead = await p.evaluate(() => {
     start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0; rifts.length = 0; corpses.length = 0;

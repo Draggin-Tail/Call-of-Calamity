@@ -627,7 +627,26 @@
   };
   // Twin's repeat cast arrives with m.echo: it plays a moment after the first, so the two do not overlap (the rules resolve at once; the numbers wait with it)
   const ECHO_GAP = 520;
+  // Multi-hit skills (Rapid Fire's shots, Flurry's strikes): one staggered cast per hit, each at its own target, and each hit's numbers
+  // wait for their own landing (the engine calls FX.hitAt(i) before it deals hit i).
+  const VOLLEY_GAP = 190; let vi = 0;
+  function volley(u, id, A, t, tile, n) {
+    const flur = !!A.flurry, sl = !flur && u.shotList && u.shotList.length ? u.shotList : null, gap = T(flur ? 170 : VOLLEY_GAP), lags = [];
+    let last = 0;
+    for (let i = 0; i < n; i++) {
+      const tg = sl ? (sl[i] || sl[sl.length - 1]) : t, tl = tg ? { x: tg.x, y: tg.y } : tile, D = i * gap;
+      const lm = FXS.mark(), ln = list.length, sh0 = shake; vi = i;
+      const fl = castNow(u, id, A, tg, tl);
+      if (D) { for (let k = ln; k < list.length; k++) list[k].t0 += D; FXS.shiftSince(lm, D); if (shake && shake !== sh0) shake.t0 += D; }
+      lags.push(Math.max(0, fl) + D); last = Math.max(last, Math.max(0, fl) + D);
+    }
+    vi = 0; FX.lags = lags; FX.lag = lags[0]; settleAt = Math.max(settleAt, now() + last + T(350));
+    setTimeout(() => { FX.lag = 0; FX.lags = null; }, 0); kick(); return last;
+  }
+  FX.hitAt = i => { const l = FX.lags; if (l && l.length) { FX.lag = l[Math.min(i, l.length - 1)]; setTimeout(() => { FX.lag = 0; FX.lags = null; }, 0); } };
   FX.cast = function (u, id, A, t, tile) {
+    FX.lags = null; const nh = A ? (A.shots || A.flurry || 0) : 0;
+    if (nh > 1 && u && ctx && sp()) return volley(u, id, A, t, tile, nh);
     const m = u && u.metaNow; if (!(m && m.echo) || !ctx || !sp()) return castNow(u, id, A, t, tile);
     const lm = FXS.mark(), ln = list.length, sh0 = shake, fl = castNow(u, id, A, t, tile), D = T(ECHO_GAP);
     for (let i = ln; i < list.length; i++) list[i].t0 += D;
@@ -640,7 +659,7 @@
     const aim = tile || (t ? { x: t.x, y: t.y } : A.self || A.k === 'self' ? from : null);
     if (!aim) return 0;
     if (A.k === 'trap' && ctx.mine && !ctx.mine(u)) return 0; // a hidden trap shows nothing to the other side
-    if (!isSpell(A) && FX.banner && A.k !== 'move' && id !== u.attackId && A.n) { banner(A.n, ''); const n = banT; setTimeout(() => bannerOff(n), T(700)); }
+    if (!vi && !isSpell(A) && FX.banner && A.k !== 'move' && id !== u.attackId && A.n) { banner(A.n, ''); const n = banT; setTimeout(() => bannerOff(n), T(700)); }
     if (u.metaNow && isSpell(A) && A.k !== 'self' && A.k !== 'summon') metaFx(u, u.metaNow, aim);
     let fl = spellFx(u, id, A, aim, st);
     if (fl < 0) fl = physFx(u, id, A, aim, st);
