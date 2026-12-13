@@ -37,6 +37,46 @@
     return best;
   }
 
+  // Paint a warned attack; it lands only after every foe has had a turn to get clear.
+  function paint(u, R, what, line) {
+    const wait = Math.max(0, ...alive().filter(f => f.team !== u.team && !f.obj && !f.follows).map(f => (CR.turn.meterThreshold - f.meter) / sp(f)));
+    u.cast = { a: R.ability, t: null, tile: null, meter: 0, need: Math.max(R.need, Math.floor(wait * sp(u)) + 1), meta: null, conf: false, boss: what };
+    u.rushWait = B.def.phases[B.phase].rushEvery - 1;
+    u.hasMovedThisTurn = true; // it stands while the attack builds
+    say(line);
+    EV({ ev: 'cast', actor: u.n, ab: R.ability });
+    if (window.FX && FX.chargeStart) FX.chargeStart(u, R.ability, null);
+    render();
+  }
+  // A surge marks a patch under some of the foes, the nearest first.
+  function surgeTurn(u) {
+    const R = B.def.surge, P = B.def.phases[B.phase];
+    if (u.cast) u.hasMovedThisTurn = true;
+    if (u !== B.u || u.cast || u.st.confused > 0 || u.st.charm > 0) return;
+    if (u.rushWait > 0) { u.rushWait--; return; }
+    if (isBlocked(u, 'ability') || apNow() - spent < AB[R.ability].c) return;
+    const marked = alive().filter(f => f.team !== u.team && !f.obj && !hidden(f, u)).sort((a, b) => dist(a, u) - dist(b, u)).slice(0, P.marks);
+    if (!marked.length) return;
+    const tiles = new Map();
+    for (const f of marked) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++)
+      if (dist(f, { x, y }) <= R.radius && inb(x, y) && !ROCKS.includes(x + ',' + y)) tiles.set(x + ',' + y, [x, y]);
+    spent += AB[R.ability].c;
+    paint(u, R, { tiles: [...tiles.values()] }, R.warn);
+  }
+  // Everything on the marked hexes but the boss is struck, and the ground stays bog.
+  function erupt(u, c) {
+    const A = LO.resolve(u, AB[c.a]);
+    CUR = { u, a: c.a, tile: { x: u.x, y: u.y } };
+    say('The ground erupts!');
+    for (const [x, y] of c.boss.tiles) {
+      const o = at(x, y);
+      if (o && o !== u && !o.obj && u.hp > 0) hurt(u, o, Math.max(1, Math.round(LO.base(u, A))), A, c.a);
+      mireAdd(u, x, y, B.def.pool);
+      if (window.FX) FX.summon(x, y);
+    }
+    checkEnd();
+  }
+
   const BOSS = window.BOSS = {
     lane, state: () => B,
     reset() { B = null; },
@@ -49,7 +89,7 @@
       return { map: def.map, playerBuilds: builds, enemyBuilds: [Object.assign({}, toBuild(def.class), { name: def.name, level })],
         objective: { type: 'leader', leader: 0 }, extras: BOSS.extras(id) };
     },
-    extras(id) { return { boss: { id }, objects: defs()[id].pillars.map((at, i) => ({ id: 'pillar' + i, name: 'Stair Pillar', kind: 'pillar', at, hp: defs()[id].pillarHp })) }; },
+    extras(id) { return { boss: { id }, objects: (defs()[id].pillars || []).map((at, i) => ({ id: 'pillar' + i, name: 'Stair Pillar', kind: 'pillar', at, hp: defs()[id].pillarHp })) }; },
     // How much harder than the fight it was tuned as (testLevel, testGear units of 4). Monsters wear no gear and gear grows about twice as
     // fast as units, so the boss makes up the difference; its health also follows the number of party members fielded.
     scale(def, level, size) {
@@ -68,8 +108,9 @@
       u.max = u.hp = Math.round(u.max * def.hp * sc.hp);
       u.ab = def.phases[0].skills.slice();
       u.spd += def.spd || 0;
-      u.pa *= (def.power || 1) * sc.power;
+      u.pa *= (def.power || 1) * sc.power; u.ma *= (def.power || 1) * sc.power;
       u.rushWait = def.phases[0].firstRush || 0;
+      for (const [x, y] of def.sumps || []) mireAdd(u, x, y, def.pool, Infinity);
       BOSS.setFloor();
     },
     setFloor() { const next = B.def.phases[B.phase + 1]; B.u.bossFloor = next ? Math.ceil(B.u.max * next.at) : 0; },
@@ -96,7 +137,9 @@
       u.meter = Math.min(u.meter, 0); // the change is a breath: it acts no sooner than a normal turn after it
       let made = 0;
       for (const a of next.arrive || []) {
-        const spot = a.at.find(([x, y]) => !at(x, y) && !noStop(x, y));
+        // near: it splits off the boss itself
+        const around = a.near ? nbrs(u.x, u.y).concat(nbrs(u.x, u.y).flatMap(([x, y]) => nbrs(x, y))) : a.at;
+        const spot = around.find(([x, y]) => inb(x, y) && !ROCKS.includes(x + ',' + y) && !at(x, y) && !noStop(x, y));
         if (!spot) continue;
         const s = mk(Object.assign({}, toBuild(a.kind), { level: u.lvl, name: a.name }), 'E', spot[0], spot[1]);
         s.spawned = true; s.meter = 0; s.max = s.hp = Math.max(1, Math.round(s.max * (a.hp || 1) * B.sc.adds)); units.push(s); made++; if (window.FX) FX.summon(spot[0], spot[1]);
@@ -105,6 +148,7 @@
     },
     // Start of the boss's actions. Paints a rush when one is due; the usual AI then spends what is left without moving.
     async turn(u) {
+      if (B && B.def.surge) return surgeTurn(u);
       const R = B && B.def.rush, P = B && B.def.phases[B.phase];
       if (u.cast) u.hasMovedThisTurn = true; // the lane runs from where it stands
       if (!R || u !== B.u || u.cast || u.st.confused > 0 || u.st.charm > 0) return;
@@ -119,18 +163,13 @@
       const aim = u.x === best.x && u.y === best.y ? best : bestLane(u, AB[R.ability].len, false);
       if (!aim) return;
       spent += AB[R.ability].c;
-      // It lands only after every foe has had a turn to get clear.
-      const wait = Math.max(0, ...alive().filter(f => f.team !== u.team && !f.obj && !f.follows).map(f => (CR.turn.meterThreshold - f.meter) / sp(f)));
-      u.cast = { a: R.ability, t: null, tile: null, meter: 0, need: Math.max(R.need, Math.floor(wait * sp(u)) + 1), meta: null, conf: false, boss: { d: aim.d } };
-      u.rushWait = P.rushEvery - 1;
-      u.hasMovedThisTurn = true; // the lane runs from where it stands
-      say(`${u.n} lowers its horns.`);
-      EV({ ev: 'cast', actor: u.n, ab: R.ability });
-      if (window.FX && FX.chargeStart) FX.chargeStart(u, R.ability, null);
-      render();
+      paint(u, R, { d: aim.d }, `${u.n} lowers its horns.`);
     },
+    // The hexes a warned attack will strike.
+    danger(u) { const c = u.cast; return c.boss.tiles || lane(u, u.x, u.y, c.boss.d, AB[c.a].len); },
     // The painted attack lands.
     land(u, c) {
+      if (c.boss.tiles) return erupt(u, c);
       const R = B.def.rush, A = LO.resolve(u, AB[c.a]), tiles = lane(u, u.x, u.y, c.boss.d, AB[c.a].len);
       const path = new Set(tiles.map(([x, y]) => x + ',' + y));
       CUR = { u, a: c.a, tile: { x: u.x, y: u.y } };

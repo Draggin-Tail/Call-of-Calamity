@@ -412,7 +412,7 @@ const DEF={P:CR.battlefield.defaultParties.P.map(toBuild),E:CR.battlefield.defau
 let PACKS=[],DELIV=0,SAVED=0,TOTALG=0; // favor fights: items lying on the ground, and how many have been delivered
 const isPartyU=u=>u.baseTeam==='P'&&!u.guest&&!u.obj; // your own party: not an escorted guest, not a map object
 let OBJ=null,PT=0,NP=1,HOLD=0; // battle objective (see mkObjective), player turns started, party size, rounds held
-let walls=[],banners=[],oils=[],totems=[],holyGround=[],wells=[],rifts=[],corpses=[],rods=[],storms=[],wilds=[],DSEQ=0,FOLLOW=null,FORCED=false; // Gravity Wells, corpses, Phalanx Walls, Warlord banners, Shaman totems, Cleric holy ground, and the order doctrines were declared in
+let walls=[],banners=[],oils=[],totems=[],holyGround=[],mires=[],wells=[],rifts=[],corpses=[],rods=[],storms=[],wilds=[],DSEQ=0,FOLLOW=null,FORCED=false; // Gravity Wells, corpses, Phalanx Walls, Warlord banners, Shaman totems, Cleric holy ground, and the order doctrines were declared in
 let KILLS=[],BATTLE=null,ENDED=false,LOG=[],TURN=0,CUR=null,HC=null,party=DEF,units,traps=[],active,spent,bonus,mode,over,busy,logs,inspect='',FOCUS=null,menu=null,preview=null,PREV=null,SPLASH=null,HZ=null,DRAW=false; // HZ: arena hazard groups for this fight; menu: open skill list ('p' primary, 's' secondary)
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -475,7 +475,7 @@ function mk(build,team,x,y){
   const prim=b.skills?J.ab.filter(a=>b.skills.includes(a)):J.ab;
   const hp=ease?Math.max(1,Math.round(dv.hpMax*ease.hp)):dv.hpMax;
   return LO.disarmable({lvl:dv.level,factor:dv.factor,job:b.primary,build:b,team,uid:b.id!==undefined?b.id:null,faction:b.faction||null,n:b.name||J.name+(dup?' '+(dup+1):''),g:J.g,hp,max:hp,spd:J.spd+stat.spd,mv:J.mv+stat.mv,jump:(J.jump||CR.height.defaultClimb)+stat.jump,
-    ab:[dv.attackId,...prim,...sec],secAbs:new Set(sec),mods,wpn:dv.wpn,attackId:dv.attackId,armor:dv.armor,bldArmor:dv.bloodiedArmor,bldRes:dv.bloodiedRes,rangedReduce:dv.rangedReduce,apBonus:dv.apBonus||0,innateRage:dv.innateRage||0,pushImmune:dv.pushImmune,res:dv.res,elemRes:dv.elemRes,immune:dv.immune,absorb:dv.absorb,pa:dv.pa,ma:dv.ma,shield:dv.shield,coefs:dv.coefs,crit:dv.crit,canGuard:dv.guard,mana:dv.manaMax,manaMax:dv.manaMax,manaRegen:dv.manaRegen,x,y,meter:CR.turn.startingMeter,guard:false,charge:0,cd:{},st:newSt(),castHaste:stat.castHaste||0,painPower:dv.painPower||0,quarry:null,aim:0,arrow:null,shotList:null,metaNow:null,cast:null,hasMovedThisTurn:false,trig,tf:{},bf:{},armed:[],baseTeam:team,usedAb:new Set(),dead:false},bare,trigOf(bare));
+    mire:dv.mire,ab:[dv.attackId,...prim,...sec],secAbs:new Set(sec),mods,wpn:dv.wpn,attackId:dv.attackId,armor:dv.armor,bldArmor:dv.bloodiedArmor,bldRes:dv.bloodiedRes,rangedReduce:dv.rangedReduce,apBonus:dv.apBonus||0,innateRage:dv.innateRage||0,pushImmune:dv.pushImmune,res:dv.res,elemRes:dv.elemRes,immune:dv.immune,absorb:dv.absorb,pa:dv.pa,ma:dv.ma,shield:dv.shield,coefs:dv.coefs,crit:dv.crit,canGuard:dv.guard,mana:dv.manaMax,manaMax:dv.manaMax,manaRegen:dv.manaRegen,x,y,meter:CR.turn.startingMeter,guard:false,charge:0,cd:{},st:newSt(),castHaste:stat.castHaste||0,painPower:dv.painPower||0,quarry:null,aim:0,arrow:null,shotList:null,metaNow:null,cast:null,hasMovedThisTurn:false,trig,tf:{},bf:{},armed:[],baseTeam:team,usedAb:new Set(),dead:false},bare,trigOf(bare));
 }
 // Point costs and power after secondary penalty, passives and gear.
 const moveCost=u=>Math.max(BLD.minMoveCost,CR.turn.moveCost+(u.mods.cost.move||0));
@@ -570,7 +570,7 @@ function holdTick(){ // at each new round: the party holds if one of them stands
 }
 function start(){
   units=[];['P','E'].forEach(t=>party[t].forEach((b,i)=>units.push(mk(b,t,...POS[t][i]))));
-  spawnExtras();OBJ=mkObjective(BATTLE&&BATTLE.objective);PT=0;HOLD=0;NP=units.filter(isPartyU).length;
+  mires=[];spawnExtras();OBJ=mkObjective(BATTLE&&BATTLE.objective);PT=0;HOLD=0;NP=units.filter(isPartyU).length;
   if(OBJ&&OBJ.type==='alive'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.target,es.length-1)];if(L)L.prey=true}
   if(BATTLE&&BATTLE.firstStrike){const T=CR.turn.meterThreshold;units.forEach(u=>{u.meter=u.baseTeam===BATTLE.firstStrike?T:0})} // an ambush gives the party the first strike; a trap gives it to the foe
   if(OBJ&&OBJ.type==='leader'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.leader,es.length-1)];if(L)L.leader=true}
@@ -1204,6 +1204,7 @@ function hurt(u,t,p,A,aid){
   if(d>0)for(const k in CR.statuses)if(CR.statuses[k].breaksOnDamage&&t.st[k]>0){t.st[k]=0;say(`${t.n} is shaken out of ${CR.statuses[k].label}`)} // Mesmerized
   if(t.hp<=0)onDeath(t,u,aid);else checkBloodied(t,prev);
   if(d>0&&t.hp>0&&LO.gainsRage(t))LO.stackApply(t,'rage',CR.statuses.rage.gainOnHurt); // Rage builds when struck
+  if(d>0&&u.mire&&aid&&t.team!==u.team&&!t.obj)mireAdd(u,t.x,t.y,u.mire);
   if(d>0)fire('onHit',u,{attacker:u,victim:t,subject:t,damage:d,ability:aid||null,byOwner:true});
   if(d>0&&t.hp>0&&u.st.bloodthirst>0&&u.linkBleed)applyFx(t,{bleed:[2,u.linkBleed]}); // Blood Link: the linked ally's hits open wounds
   if(d>0&&t.st.thorns>0&&u.hp>0&&aid&&AB[aid]&&AB[aid].r<=CR.targeting.meleeRange&&dist(u,t)===1){say(`${u.n} is pricked by thorns`);const raw=LO.statusAmt(t,CR.statuses.thorns.reflectK)*Math.max(1,LO.stacks(t,'thorns'));directLoss(u,t.thornsEl?Math.max(0,LO.applyPct(raw,LO.partPct(null,u,{stat:'magic',element:t.thornsEl}))):raw,t)} // melee hits on a Thorns unit
@@ -1405,6 +1406,7 @@ function resolveAct(u,a,t,tile,over0){
         if(A.detonateRegen&&m.st.regen){Pm+=Math.floor(LO.dotTotal(m.st.regen)*A.detonateRegen);m.st.regen=null;say(`${m.n}'s Regeneration blooms`)}
         Pm=Math.round(Pm*LO.triageMult(A,m)*LO.healMult(m));const h=Math.min(Pm,m.max-m.hp),over=Pm-h,hp0=m.hp;m.hp+=h;if(window.FX&&h>0)FX.num(m,h,{heal:1});out.push(`${m.n} +${h}`);EV({ev:'heal',src:u.n,st:tm(u),tgt:m.n,tt:tm(m),ab:a,amt:h,over,pow:Pm,hp0,hp1:m.hp});
         const ctx={target:m,subject:m,amount:h,overflow:over,ability:a,byOwner:true};
+        if(!foe&&u.mire&&h>0)mireAdd(u,m.x,m.y,u.mire);
         if(!foe){fire('onHeal',u,ctx);if(over>0)fire('onHealOverflow',u,ctx)} // e.g. Overflowing Grace shields the target
         if(over>0&&A.sanctify&&!foe)spill.push([m.x,m.y]); // Cleric: wasted healing sanctifies the hex
       }else{if(A.enchant)giveEnchant(u,m,A);if(A.ward)LO.grantWard(m,A.ward,u);if(A.fx){const f0=LO.wardFx(u,A);applyFx(m,f0.tranquil&&m===u?Object.assign({},f0,{tranquil:f0.tranquil+1}):f0)}if(A.thornsElement)m.thornsEl=A.thornsElement;if(ch&&SC.shieldPer)addShield(m,ch*SC.shieldPer);if(volts)addShield(m,Math.round(volts*A.spendVolts.shieldPer));if(A.linkBleed)m.linkBleed=A.linkBleed;if(A.giveMana&&m.manaMax)m.mana=Math.min(m.manaMax,m.mana+A.giveMana);if(A.cdCut)for(const k in m.cd)if(m.cd[k]>0)m.cd[k]=Math.max(0,m.cd[k]-A.cdCut);out.push(m.n)}
@@ -1489,6 +1491,7 @@ function resolveAct(u,a,t,tile,over0){
     if(h.hp>0){if(A.fx)applyFx(h,A.fx);if(A.extraStacks&&!dodge)for(const k in A.extraStacks)for(let i=0;i<A.extraStacks[k];i++)applyFx(h,{[k]:A.fx[k]});if(A.healPerFeared&&h.st.fear>0&&!dodge)feast++;if(A.randomEach){const r=A.randomEach[Math.floor(Math.random()*A.randomEach.length)];applyFx(h,r)}if(full)applyFx(h,A.spendVerse.atMax);const sg=(A.stagger||0)+(pinc?A.pincer.stagger:0);if(sg){h.meter-=sg;h.charge=0;cancelCast(h)}} // stagger interrupts a cast
   }
   if(A.wild&&u.hp>0)LO.wildLay(wilds,u,[...aoeFootprint(u,A,tile||ctr).tiles].map(k=>k.split(',').map(Number)).filter(([x,y])=>inb(x,y)&&!ROCKS.includes(x+','+y)),A);
+  if(mires.length&&(A.parts||[]).some(p=>p.element==='fire')){const at=tile||ctr,fp=new Set(aoeFootprint(u,A,at).tiles);if(at)fp.add(at.x+','+at.y);mireDry(fp)}   // a single-target spell dries the hex it hits
   if(A.breaksWalls||A.siegeRaze&&LO.emplaced(u)){const set=A.siegeRaze?aoeFootprint(u,A,tile||ctr).tiles:new Set(SH.footprint(A,u,aimed,inb).map(([x,y])=>x+','+y));const n=LO.raze(A.siegeRaze?[walls,wilds,holyGround,wells,rifts,oils,traps]:[walls],u,set);if(n)say(`${u.n} blows the ground clear`)}
   if(A.ontoWild&&t&&t.hp>0&&!isBlocked(t,'forcedMove')){const spot=LO.ontoWild(wilds,u,t,nbrs,(x,y)=>freeHex(t,x,y)&&!noStop(x,y));if(spot){t.x=spot[0];t.y=spot[1];say(`${t.n} is dragged into the briars`);FORCED=true;try{trapCheck(t)}finally{FORCED=false}}}
   if(A.shotBlink&&!A.ct||A.flickerBlink)shotBlink(u,A);
@@ -1559,10 +1562,24 @@ function plantTotem(u,A,a,tile){ // a solid object: it fills its hex, takes blow
   Object.assign(t,{n:A.n,g:'♦',totem:A.totem,owner:u,turns:CR.totems.turns,pulse:A.pulse||0,hp,max:hp,armor:0,bldArmor:0,res:0,bldRes:0,elemRes:{},immune:[],absorb:[],rangedReduce:0,trig:{},ab:[],mana:0,manaMax:0,shield:false,canGuard:false,pushImmune:true,meter:0});
   totems.push(t);LO.totemTrim(totems,u);say(`${u.n} plants a ${A.n}`);EV({ev:'totem',actor:u.n,tt:tm(u),ab:a,x:tile.x,y:tile.y});
 }
+// ---- Bog (the Crowned Mire, and the Mire Crown): foes that start a turn in it are poisoned and slowed, its maker is mended. Fire dries it.
+function mireAdd(owner,x,y,spec,turns){
+  if(!inb(x,y)||ROCKS.includes(x+','+y)||mires.some(q=>q.owner===owner&&q.x===x&&q.y===y))return;
+  mires.push({x,y,team:owner.team,owner,turns:turns||spec.turns,dmg:Math.max(1,Math.round(spec.k*Math.max(owner.pa,owner.ma))),heal:spec.heal});
+  const mine=mires.filter(q=>q.owner===owner&&q.turns<Infinity);if(mine.length>spec.max)mires.splice(mires.indexOf(mine[0]),1);
+}
+function mireDry(tiles){const n=mires.length;mires=mires.filter(q=>!tiles.has(q.x+','+q.y));if(mires.length<n)say('The bog hisses and dries.')}
+function mireTurn(u){
+  for(const q of mires)if(q.owner===u)q.turns--; mires=mires.filter(q=>q.turns>0);
+  const here=mires.filter(q=>q.x===u.x&&q.y===u.y),mine=here.find(q=>q.owner===u),foe=here.find(q=>q.team!==u.team);
+  if(mine){const h=Math.min(u.max-u.hp,Math.round(u.max*mine.heal*LO.healMult(u)));if(h>0){u.hp+=h;if(window.FX)FX.num(u,h,{regen:1});say(`${u.n} drinks from the bog (+${h})`)}}
+  if(foe&&u.hp>0){say(`${u.n} is caught in the bog`);directLoss(u,Math.max(1,Math.round(LO.applyPct(foe.dmg,LO.mitigationPct(foe.owner,u,{k:'dmg',parts:[{stat:'magic',k:1,element:'poison'}]})))),foe.owner);if(u.hp>0){const keep=CUR;CUR={u:foe.owner,a:foe.owner.attackId};applyFx(u,{slow:1});CUR=keep}}
+}
 const totemTileOk=(u,A,x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!at(x,y)&&!noStop(x,y)&&!LO.wallBlocks(walls,x,y,u.team)&&inRange(u,A,x,y);
 function fieldTurn(u){ // start of a turn: what the ground and the totems around give or take
   CUR=null;
   LO.wildTurnStart(WILD,u);CUR=null;if(u.hp<=0)return;
+  mireTurn(u);CUR=null;if(u.hp<=0)return;
   const mine=LO.groundUnder(holyGround,u,true);
   if(mine){const h=Math.min(u.max-u.hp,Math.round(mine.regen*LO.healMult(u)));if(h>0){u.hp+=h;if(window.FX)FX.num(u,h,{regen:1});say(`${u.n} is restored by holy ground (+${h})`,{dup:1});EV({ev:'heal',src:mine.owner.n,st:tm(mine.owner),tgt:u.n,tt:tm(u),ab:'hallow',amt:h,over:0,hp0:u.hp-h,hp1:u.hp,note:'ground'})}}
   const foe=LO.groundUnder(holyGround,u,false);u.onHoly=!!foe;if(foe){say(`${u.n} burns on holy ground`);directLoss(u,LO.holyDmg(foe,u),foe.owner);if(foe.fx&&u.hp>0){CUR={u:foe.owner,a:'consecrate'};applyFx(u,foe.fx);CUR=null}}
@@ -1707,7 +1724,7 @@ function coachCheck(L){ // the moments that matter, asked on every redraw of the
 }
 const scU=id=>SCENE&&SCENE.cast[id];
 function sceneStart(sc,cb){
-  setMap(sc.map);applySky(window.GAME_DATA.maps[sc.map],sc.time);units=[];active=null;PL=null;OBJ=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
+  setMap(sc.map);applySky(window.GAME_DATA.maps[sc.map],sc.time);units=[];active=null;PL=null;OBJ=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];mires=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
   SCENE={sc,cb:cb||{},cast:{},i:0,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null,intro:true,cut:false,closing:false};
   (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;u.sceneFace=c.face||null;u.title=c.title||'';if(c.fem)u.fem=true;if(c.art)u.art=c.art;if(c.mount)u.mount=c.mount;u.hdg=c.face==='left'?-1:1;if(c.sex)u.sex=c.sex;u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary,fem:!!c.fem,sex:c.sex};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
   ZOOM=sc.zoom||(innerHeight>innerWidth?1.8:null);if(window.FX)FX.clear();$('setup').style.display='none';$('over').style.display='none';
@@ -2158,7 +2175,7 @@ function boardSig(mm,tg,stl,A,w,hh,dpr){
     [...mm.keys()].join(' '),(tg||[]).map(u=>u.x+','+u.y).join(' '),(stl||[]).join(' '),A?oid(A):'',aim&&active?active.x+','+active.y:'',
     PREV?[[...PREV.tiles].join(' '),[...PREV.hit].join(' '),PREV.ally?1:0].join('|'):'',SPLASH?[...SPLASH.tiles].join(' ')+'|'+[...SPLASH.hit].map(f=>f.x+','+f.y).join(' '):'',
     OBJ&&OBJ.set?[...OBJ.set].join(' '):'',PL?[PL.sel?PL.sel.x+','+PL.sel.y:'',POS.P.join(' ')].join('|'):'',HZ?ROUND():'',
-    traps.filter(q=>q.team===VIEWER).map(q=>q.x+','+q.y+','+q.a).join(' '),walls.concat(banners,oils).map(q=>q.x+','+q.y+','+q.team).join(' '),oils.length,holyGround.map(q=>q.x+','+q.y+','+q.team).join(' '),wilds.map(q=>q.x+','+q.y+','+q.team+','+q.kind+','+q.turns).join(' '),rods.concat(storms).map(q=>q.x+','+q.y+','+q.team+','+q.turns).join(' '),[...songZones()].join(' '),wells.map(q=>q.x+','+q.y+','+q.team+','+q.radius).join(' '),corpses.map(q=>q.x+','+q.y).join(' '),rifts.map(q=>q.x+','+q.y+','+q.team).join(' '),U.join(';')].join('#');
+    traps.filter(q=>q.team===VIEWER).map(q=>q.x+','+q.y+','+q.a).join(' '),walls.concat(banners,oils).map(q=>q.x+','+q.y+','+q.team).join(' '),oils.length,holyGround.map(q=>q.x+','+q.y+','+q.team).join(' '),mires.map(q=>q.x+','+q.y+','+q.team).join(' '),wilds.map(q=>q.x+','+q.y+','+q.team+','+q.kind+','+q.turns).join(' '),rods.concat(storms).map(q=>q.x+','+q.y+','+q.team+','+q.turns).join(' '),[...songZones()].join(' '),wells.map(q=>q.x+','+q.y+','+q.team+','+q.radius).join(' '),corpses.map(q=>q.x+','+q.y).join(' '),rifts.map(q=>q.x+','+q.y+','+q.team).join(' '),U.join(';')].join('#');
 }
 const WILD_LOOK={thorn:{g:'✱',rgb:'120,200,110'},burn:{g:'♨',rgb:'255,140,60'},vine:{g:'§',rgb:'80,180,150'},briar:{g:'❋',rgb:'170,190,80'}};
 function songZones(){const m=new Map();if(units)for(const u of alive())for(const s of u.songs||[])if(AB[s.a].k==='dmg')for(const [x,y] of SH.footprint(AB[s.a],u,s,inb))m.set(x+','+y,u.baseTeam);return m} // where damage songs will sound again
@@ -2210,7 +2227,7 @@ function drawBoard(mm,tg,stl,A){
   // a sloped tile's top as a fan of triangles from its centre: ring = world points around it, with their heights in levels
   const texFan=(ring,zr,c,zc,n,tint)=>{for(let i=0;i<ring.length;i++){const j=(i+1)%ring.length;if(!texPlane([c,ring[i],ring[j]],[zc,zr[i],zr[j]],n,tint))return false}return true};
   const TH=THEMES[THEME]||THEMES.steel,DEP=PL?new Set(POS.P.map(([a,b])=>a+','+b)):null;
-  const danger=new Set();for(const c of alive())if(c.cast&&c.cast.boss)BOSS.lane(c,c.x,c.y,c.cast.boss.d,AB[c.cast.a].len).forEach(([x,y])=>danger.add(x+','+y)); // a boss's painted attack
+  const danger=new Set();for(const c of alive())if(c.cast&&c.cast.boss)BOSS.danger(c).forEach(([x,y])=>danger.add(x+','+y)); // a boss's painted attack
   const tiles=[];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const [wx,wy]=wpos(x,y);tiles.push({x,y,wx,wy,depth:P2(wx,wy,0)[2]})}
   tiles.sort((a,b)=>a.depth-b.depth||a.x-b.x);
@@ -2494,6 +2511,8 @@ function drawBoard(mm,tg,stl,A){
     if(bn){g.fillStyle=bn.team===VIEWER?'#8fb8e0':'#e0907a';g.font=`700 ${Math.round(R*.66)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',cx-R*.5,cy+R*.1)}
     const wd=wilds.length&&wilds.find(q=>q.x===x&&q.y===y);
     if(wd){const mineT=wd.team===VIEWER&&wd.kind!=='thorn'&&wd.kind!=='burn',W=WILD_LOOK[wd.kind];poly(C,`rgba(${W.rgb},.26)`,mineT?`rgba(${W.rgb},.9)`:'rgba(255,110,130,.9)',1.5);g.fillStyle=`rgb(${W.rgb})`;g.font=`700 ${Math.round(R*.44)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(W.g+wd.turns,cx+R*.42,cy+R*.28)} // Wilds, vines and briars; a red edge marks the foe's
+    const mr=mires.length&&mires.find(q=>q.x===x&&q.y===y);
+    if(mr){const mineM=mr.team===VIEWER;poly(C,mineM?'rgba(110,190,90,.3)':'rgba(130,150,40,.42)',mineM?'rgba(150,230,120,.85)':'rgba(190,210,70,.9)',1.5);g.fillStyle=mineM?'#b8f0a0':'#d8e86a';g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('≈',cx,cy)}
     const hl=holyGround.find(q=>q.x===x&&q.y===y);
     if(hl){const mineH=hl.team===VIEWER;poly(C,mineH?'rgba(255,226,130,.24)':'rgba(255,160,110,.24)',mineH?'rgba(255,226,130,.85)':'rgba(255,150,100,.85)',1.5);g.fillStyle=mineH?'#ffe282':'#ffa06e';g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✚',cx-R*.5,cy-R*.2)} // holy ground
     const st0=storms.length&&storms.find(q=>dist({x,y},q)<=q.radius);

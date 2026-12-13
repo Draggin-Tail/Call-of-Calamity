@@ -17,12 +17,31 @@
         { at: 0.34, skills: ['m_great_cleave', 'm_bellow'], rushEvery: 2, say: 'Blood in its eyes, the Bull calls up the stair again!',
           arrive: [{ kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[3, 0], [2, 1], [1, 1]] }, { kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[6, 0], [7, 1], [8, 1]] }] }
       ]
+    },
+    // The bog is its strength: it mends while sitting in it. Fire dries a patch; nothing says so.
+    crowned_mire: {
+      name: 'The Crowned Mire', class: 'crowned_slime', map: 'boss_mire_heart', hp: 4, power: 2.1, // a wall, like the Bull
+      spd: 1, recover: 1,
+      surge: { ability: 'boss_surge', need: 80, radius: 1, warn: 'The bog swells.' },
+      pool: { k: 0.35, heal: 0.04, turns: 4, max: 21 }, sumps: [[2, 4], [7, 4], [4, 6], [5, 2]],
+      testLevel: 8, testGear: 2, testParty: [['warrior', 'Warrior'], ['archer', 'Archer'], ['cleric', 'Cleric'], ['wizard', 'Wizard']],
+      phases: [
+        { at: 1, skills: ['m_acid_splash', 'm_engulf'], rushEvery: 3, marks: 2 },
+        { at: 0.67, skills: ['m_acid_splash', 'm_engulf'], rushEvery: 3, marks: 2, say: 'The Mire splits, and pieces of it crawl away!',
+          arrive: [{ kind: 'bog_ooze', name: 'Mire Spawn', hp: 0.5, near: 1 }, { kind: 'bog_ooze', name: 'Mire Spawn', hp: 0.5, near: 1 }] },
+        { at: 0.34, skills: ['m_acid_splash', 'm_engulf'], rushEvery: 2, marks: 3, say: 'The Mire tears itself apart again, and the water boils!',
+          arrive: [{ kind: 'bog_ooze', name: 'Mire Spawn', hp: 0.5, near: 1 }, { kind: 'bog_ooze', name: 'Mire Spawn', hp: 0.5, near: 1 }] }
+      ]
     }
   };
   // The Bull's axe, the first mythic item: no tier and no price; its damage grows with the wielder (GAME_LOADOUT.mythicAt).
   D.gear.stairbreaker = { name: 'Stairbreaker', slot: 'MainHand', mythic: 1, paBonus: 6.9,
     desc: 'Mythic. The Stair Bull\'s axe. Two-handed. Its Attack is a charge of up to 3 hexes that strikes friend and foe. Grows with its wielder.',
     weapon: { family: 'axe', hands: 2, r: 1, c: 2, crit: 10, charge: 3 } };
+  // The Mire's crown (mythic): bog where you strike and mend, at the price of a step.
+  D.gear.mire_crown = { name: 'Mire Crown', slot: 'Head', mythic: 1, weight: 'light', paBonus: 2, maBonus: 2, armor: 6, res: 6, statMods: { mv: -1 },
+    mire: { k: 0.35, heal: 0.06, turns: 3, max: 4 },
+    desc: 'Mythic. Your hits and heals leave bog: foes who start a turn in it are poisoned and slowed, and you mend in it. Fire dries it. -1 Move. Grows with its wearer.' };
   const LO = window.GAME_LOADOUT;
   if (LO) {
     LO.registerAttacks();
@@ -30,6 +49,15 @@
     const won = id => { try { return !!localStorage.getItem('coc_mythic_' + id); } catch (e) { return false; } };
     const f = LO.itemsFor; LO.itemsFor = function () { return f.apply(this, arguments).filter(id => !(D.gear[id] && D.gear[id].mythic) || won(id)); };
   }
+  D.maps = D.maps || {};
+  D.maps.boss_mire_heart = {
+    name: 'The Heart of the Mire', theme: 'swamp', asym: true, boss: true,
+    heights: Array(12).fill(0).map(() => Array(10).fill(0)), voids: [[0, 0], [9, 0], [0, 6], [9, 5], [0, 11], [9, 11]], rocks: [], props: {},
+    spawns: {
+      P: [[3, 11], [4, 11], [5, 11], [6, 11], [3, 10], [4, 10], [5, 10], [6, 10]],
+      E: [[4, 1], [5, 1], [4, 0], [5, 0], [3, 1], [6, 1], [4, 2], [6, 2]]
+    }
+  };
   // The landing: a terrace at the head of a broken stair, a floor of five pillars below it, drops along the sides.
   D.maps = D.maps || {};
   const rows = [2, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0];

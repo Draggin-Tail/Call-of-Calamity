@@ -103,6 +103,7 @@
       return (eq.weapons || []).includes(f) || un.weapons.includes(f);
     }
     if (it.slot === 'OffHand') return (eq.offhand || []).includes(it.offType) || un.offhand.includes(it.offType);
+    if (it.mythic && it.slot === 'Head') return true;   // a mythic crown sits on any head
     if (it.slot === 'Head' || it.slot === 'Body') return (eq.armor || []).includes(it.weight) || un.armor.includes(it.weight);
     return true;
   };
@@ -173,6 +174,7 @@
     for (const id of pas) { const b = D.passives[id] && D.passives[id].armed; if (!b) continue;
       const far = w.r > G().combatRules.targeting.meleeRange;
       if (b.when === 'fist' ? w.family === 'fist' : b.when === 'ranged' ? far : !far) { d.pa += b.pa || 0; d.ma += b.ma || 0; d.crit += b.crit || 0; } }
+    d.mire = (gearIds.Head && D.gear[gearIds.Head].mire) || null;   // the Mire Crown: bog where you hit and heal
     d.shield = !!(gearIds.OffHand && D.gear[gearIds.OffHand].offType === 'shield');
     const lm = L.levelMods(level || 1), r3 = n => Math.round(n * 1000) / 1000;
     d.level = lm.level; d.factor = lm.factor;

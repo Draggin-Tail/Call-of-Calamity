@@ -12,6 +12,13 @@
       rumour: 'Nobody comes down the Long Stair since the thaw. Something with horns holds the broken landing, and it has an axe no two men could lift. Do not go up to try your luck. Go when you are ready, or do not go.',
       lair: 'The steps end at a broken landing, scraped bare by something heavy. The pilgrims\' packs lie where they were dropped. Nobody has beaten what waits here. This will be a long, hard fight, and you choose when to start it.',
       gone: 'The landing is quiet. Pilgrims climb the Long Stair again.'
+    },
+    crowned_mire: {
+      name: 'The Crowned Mire', boss: 'crowned_mire', node: 'mirefen', minLv: 11, prize: 'mire_crown', gold: 300,
+      who: 'A ferrywoman mending a torn net',
+      rumour: 'The boardwalks past the third marker are gone. The reed cutters say the bog stood up, wearing a crown, and took the walks and the men on them. I will not pole anyone out there twice.',
+      lair: 'The water here is thick and warm, and it moves against the wind. Cut reeds and broken planks float in slow circles round something very large. This will be a long, hard fight, and you choose when to start it.',
+      gone: 'The water lies still. The reed cutters are building their walks again.'
     }
   };
   const state = (st, id) => { const w = st.world.hunts || (st.world.hunts = {}); return w[id] || (w[id] = {}); };
