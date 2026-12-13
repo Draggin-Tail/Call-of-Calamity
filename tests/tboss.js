@@ -15,7 +15,7 @@ const run=fn=>p.evaluate(fn);
 
 let r=await run(()=>{const g=go(),u=g.u;return{n:u.n,hp:u.hp,lvl:u.lvl,pl:g.party.map(q=>q.lvl),pillars:units.filter(q=>q.obj==='pillar').length,obj:objText(),ab:u.ab,floor:u.bossFloor,max:u.max}});
 ok('the fight starts with the Bull, four level-8 allies and five pillars',r.n==='The Stair Bull'&&r.lvl===8&&r.pillars===5&&r.pl.join()==='8,8,8,8'&&/Stair Bull/.test(r.obj),r);
-ok('the Bull has a floor at half health and only its first skills',r.floor===Math.ceil(r.max*0.5)&&r.ab.join()==='m_great_cleave',r);
+ok('the Bull has a floor at two thirds health and only its first skills',r.floor===Math.ceil(r.max*0.67)&&r.ab.join()==='m_great_cleave',r);
 
 // The painted attack
 r=await run(async()=>{const g=go(),u=g.u,[w,a]=g.party;park(g.party);P(u,4,2);P(w,4,5);turn(u);const hp=w.hp;await BOSS.turn(u);
@@ -42,13 +42,15 @@ r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;park(g.party);P(u,4,2);P(w,
 ok('a stagger does not break the charge; a stun does, and a second stun right after is shrugged off',r.kept&&r.broken&&r.again===0,r);
 
 // Phases
-r=await run(()=>{const g=go(),u=g.u,[w]=g.party;park(g.party);const A=LO.resolve(w,AB.m_maul);hurt(w,u,99999,A,null);const stopped=u.hp===u.bossFloor||u.hp===Math.ceil(u.max*0.5);const before=units.length;checkEnd();
-  const hounds=units.filter(q=>q.n==='Stair Hound');const s={stopped,phase:BOSS.state().phase,floor:u.bossFloor,hounds:hounds.length,ab:u.ab.join(),over};
-  hurt(w,u,99999,A,null);checkEnd();s.dead=u.hp===0;s.won=over&&Battle.last.won;return s});
-ok('one huge blow stops at half health; phase 2 brings two hounds and the bellow',r.stopped&&r.phase===1&&r.floor===0&&r.hounds===2&&r.ab==='m_great_cleave,m_bellow'&&!r.over,r);
-ok('after that it can be killed, and killing it wins with the hounds still up',r.dead&&r.won,r);
-r=await run(()=>{const g=go(),u=g.u;directLoss(u,99999,g.party[0]);return{hp:u.hp,half:Math.ceil(u.max*0.5)}});
-ok('damage that is not a hit (falls, ticks) stops at the mark too',r.hp===r.half,r);
+r=await run(()=>{const g=go(),u=g.u,[w]=g.party;park(g.party);const A=LO.resolve(w,AB.m_maul),out=[];
+  for(const at of [0.67,0.34]){const mark=Math.ceil(u.max*at);hurt(w,u,99999,A,null);const stopped=u.hp===mark;checkEnd();
+    out.push({stopped,phase:BOSS.state().phase,hounds:units.filter(q=>q.n==='Stair Hound').length,ab:u.ab.join(),over})}
+  const last={floor:u.bossFloor};hurt(w,u,99999,A,null);checkEnd();last.dead=u.hp===0;last.won=over&&Battle.last.won;return{out,last}});
+ok('a huge blow stops at two thirds; the second phase brings two hounds and the bellow',r.out[0].stopped&&r.out[0].phase===1&&r.out[0].hounds===2&&r.out[0].ab==='m_great_cleave,m_bellow'&&!r.out[0].over,r);
+ok('and stops again at one third, where two more come',r.out[1].stopped&&r.out[1].phase===2&&r.out[1].hounds===4&&!r.out[1].over,r);
+ok('after that it can be killed, and killing it wins with the hounds still up',r.last.floor===0&&r.last.dead&&r.last.won,r);
+r=await run(()=>{const g=go(),u=g.u;directLoss(u,99999,g.party[0]);return{hp:u.hp,mark:Math.ceil(u.max*0.67)}});
+ok('damage that is not a hit (falls, ticks) stops at the mark too',r.hp===r.mark,r);
 
 // The title button, the deploy screen, retreat
 await p.reload();await p.waitForTimeout(2500);
@@ -60,8 +62,8 @@ let painted=false;for(let i=0;i<120&&!painted;i++){await p.waitForTimeout(250);
   painted=await run(()=>{if(units.some(u=>u.cast&&u.cast.boss))return true;if(!busy&&active&&!isAI(active)&&!over)endTurn();return false})}
 await p.waitForTimeout(1200);if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/boss_rush.png'});
 ok('in live play the Bull paints a charge',painted);
-r=await run(()=>({note:document.querySelector('#coach b')&&document.querySelector('#coach b').textContent}));
-ok('the first charge is explained on screen',r.note==='It is about to charge',r);
+r=await run(()=>({pop:!!document.getElementById('coach'),log:document.body.innerText,desc:GAME_DATA.abilities.boss_rush.desc}));
+ok('nothing tells the player how to beat it: no pop-up, no word of the pillars or of moving',!r.pop&&!/Clear the marked|run into it|move your people/i.test(r.log)&&!/pillar/i.test(r.desc),r.desc);
 await run(()=>Battle.abort());await p.waitForTimeout(800);
 ok('retreating returns to the title',await p.getByRole('button',{name:/Boss fight test/}).isVisible());
 ok('no page errors',!errs.length,errs.slice(0,5));
