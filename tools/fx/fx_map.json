@@ -181,7 +181,7 @@
     "holy": "derived/ground_holy", "thorn": "derived/thorn_patch", "burn": "fire/ground-flames", "vine": "nature/vine-snare", "briar": "nature/sprout-burst",
     "storm": "lightning/storm-field", "rod": "status/electrified", "well": "arcane/gravity-well", "wall": "holy/barrier-block", "banner": "derived/ground_banner",
     "oil": "derived/ground_oil", "trap": "arcane/rune-trap", "song": "derived/ground_song",
-    "hz_spikes": "derived/hz_spikes", "hz_quicksand": "derived/hz_quicksand", "hz_fire": "derived/hz_fire", "hz_jet": "derived/hz_jet", "hz_vent": "smoke/steam-vent"
+    "hz_spikes": "derived/hz_spikes", "hz_quicksand": "derived/hz_quicksand", "hz_fire": "derived/hz_fire", "hz_jet": "derived/hz_jet", "hz_vent": "smoke/steam-vent", "mire": "derived/ground_mire"
   },
   "_doc_c": "Phase C. weapon: melee slash by weapon family (u.wpn.family); 'melee' is the fallback, 'spin' the self-centred sweep, 'spark' the hit under every slash, 'crit' a critical hit. shot: projectiles (a *Flight key loops while it flies, the matching *Impact plays where it lands). status: a looping effect over a unit while it has that status (one shown at a time, cycling).",
   "weapon": {
@@ -320,6 +320,7 @@
     "root": {"frames": [5, 10], "pingpong": true, "loop": true, "from": "nature/vine-snare"},
     "pin": {"frames": [5, 10], "pingpong": true, "loop": true, "from": "nature/vine-snare", "tint": [150, 140, 128]},
     "unmovable": {"frames": [5, 9], "pingpong": true, "loop": true, "from": "status/petrified"},
+    "ground_mire": {"file": "mire.png", "w": 48, "h": 40, "n": 24, "ms": 110, "px": 24, "py": 27, "loop": true},
     "fear": {"file": "fear.png", "w": 40, "h": 44, "n": 12, "ms": 80, "px": 20, "py": 22, "loop": true},
     "judged": {"frames": [6, 10], "pingpong": true, "loop": true, "from": "shadow/hex-sigil", "tint": [245, 200, 90], "scale": 0.7},
     "grievous": {"frames": [6, 10], "pingpong": true, "loop": true, "from": "shadow/hex-sigil", "tint": [225, 50, 50], "scale": 0.7},
