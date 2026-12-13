@@ -131,6 +131,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | t94ui the Plotters lines on the Factions tab, a cell's scene at its place and its fight (phase 4c) | browser | pass |
 | t95ui Order an attack and Move against the Hearthwatch on the Factions tab, a refuge's shelter after the fall (phase 4d) | browser | pass |
 | tparity game versus simulator: the same seeded AI-against-AI fights in `index.html` and `data/simEngine.js`, boards compared after every action. Run it after any change to battle code or the enemy AI (both files). Default: 150 3v3 fights, about a minute. Env `N`, `SIZE`, `LEVEL`, `TIER`, `SEC=1`, `PAS=1`, `ONLY`, `VERBOSE=1` | browser (own server, port 8798) | pass |
+| tboss boss fights phase 1: the painted charge (everyone gets a turn first), pillars, stun and stagger, the half-health phase, the title button, retreat | browser | pass |
 | trules battle rules: drains feed only on HP taken, Fear's flight springs traps and zones of control, triggered heals obey healing reducers | browser | pass |
 
 Seen 2026-12-05: `tcostcurve` fails its three per-AP checks.
@@ -142,3 +143,5 @@ Every test passes (2026-11-28). The four old failures were tests older than the 
 With `ARENA=1`, `C.validate()` lists 30 arena fights with unknown maps: the arena maps are not in the loader list. This was so before phase 1.
 
 Not copied yet from the Project: t10 to t82 and the sims (smoke, bal, simrun, trapsim, shapesim, shot, shotsim, ai_vs, ai_usage, unused, story_serve).
+
+Seen 2026-12-12, on main before the boss work: `tparity` matches 120 of 150 fights, and `tparts` fails two checks (object skills without a tag, faction weapons).

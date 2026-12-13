@@ -1,0 +1,68 @@
+// Boss fights, phase 1 (design/boss_fights.md): warned attacks, phases and the Stair Bull.
+// Drives the real battle engine in the page. Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tboss.js | grep -v ^PASS
+const {chromium}=require('playwright');
+let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===undefined?'':'  ['+JSON.stringify(info)+']'));if(!c)fails++};
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:720},hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(2500);
+await p.evaluate(()=>{window.ai=async()=>{};window.FX=null;GAME_DATA.combatRules.ai.thinkDelayMs=0;Math.random=()=>0.5;
+  window.go=()=>{const s=BOSS.fight('stair_bull');s.hideOverlay=true;delete s.coach;Battle.start(s);const u=units.find(q=>q.bossDef);
+    units.forEach(q=>q.crit=null);return{u,party:mineU(),pillar:(x,y)=>units.find(q=>q.obj==='pillar'&&q.x===x&&q.y===y)}};
+  window.P=(u,x,y)=>{u.x=x;u.y=y};
+  window.turn=u=>{active=u;spent=0;bonus=0;u.cd={};u.team=u.baseTeam;u.hasMovedThisTurn=false;u.rushWait=0};
+  // the party far from the lane under test
+  window.park=party=>party.forEach((q,i)=>P(q,3+i,11))});
+const run=fn=>p.evaluate(fn);
+
+let r=await run(()=>{const g=go(),u=g.u;return{n:u.n,hp:u.hp,lvl:u.lvl,pl:g.party.map(q=>q.lvl),pillars:units.filter(q=>q.obj==='pillar').length,obj:objText(),ab:u.ab,floor:u.bossFloor,max:u.max}});
+ok('the fight starts with the Bull, four level-8 allies and five pillars',r.n==='The Stair Bull'&&r.lvl===8&&r.pillars===5&&r.pl.join()==='8,8,8,8'&&/Stair Bull/.test(r.obj),r);
+ok('the Bull has a floor at half health and only its first skills',r.floor===Math.ceil(r.max*0.5)&&r.ab.join()==='m_great_cleave',r);
+
+// The painted attack
+r=await run(async()=>{const g=go(),u=g.u,[w,a]=g.party;park(g.party);P(u,4,2);P(w,4,5);turn(u);const hp=w.hp;await BOSS.turn(u);
+  const c=u.cast,tiles=c?BOSS.lane(u,u.x,u.y,c.boss.d,6):[],safe=g.party.every(q=>(100-q.meter)/sp(q)<c.need/sp(u));
+  return{cast:c&&c.a,untouched:w.hp===hp,marked:tiles.some(([x,y])=>x===w.x&&y===w.y),spent,moved:u.hasMovedThisTurn,safe,chip:queue().some(q=>q.cast==='boss_rush')}});
+ok('the Bull paints a lane through a foe, hurts nobody yet, and shows on the turn bar',r.cast==='boss_rush'&&r.untouched&&r.marked&&r.spent>=2&&r.moved&&r.chip,r);
+ok('every ally gets a turn before it lands',r.safe,r);
+r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;park(g.party);P(u,4,2);P(w,4,5);turn(u);await BOSS.turn(u);const hp=w.hp,lane=BOSS.lane(u,u.x,u.y,u.cast.boss.d,6);resolveCast(u);
+  return{lost:hp-w.hp,off:!lane.some(([x,y])=>x===w.x&&y===w.y),moved:u.x+','+u.y,stun:u.st.stun||0}});
+ok('standing in the lane: the ally is hit and thrown clear, and the Bull moves down the lane',r.lost>0&&r.off&&r.moved!=='4,2',r);
+r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;park(g.party);P(u,4,2);P(w,4,5);turn(u);await BOSS.turn(u);const hp=w.hp;P(w,0,9);resolveCast(u);return{lost:hp-w.hp}});
+ok('stepping out of the lane avoids it',r.lost===0,r);
+
+// Pillars
+r=await run(()=>{const g=go(),u=g.u;park(g.party);const pil=g.pillar(4,6);let hit=null;
+  for(let y=4;y<6&&!hit;y++)for(let x=2;x<7&&!hit;x++)for(let d=0;d<6&&!hit;d++){const l=BOSS.lane(u,x,y,d,6),e=l[l.length-1];if(l.length>1&&e&&e[0]===4&&e[1]===6)hit={x,y,d,lane:l}}
+  if(!hit)return{d:'none'};P(u,hit.x,hit.y);const d=hit.d,lane=hit.lane,from=hit.x+','+hit.y;u.cast={a:'boss_rush',t:null,tile:null,meter:0,need:80,boss:{d}};resolveCast(u);
+  return{d,last:lane[lane.length-1].join(),gone:pil.hp<=0,stun:u.st.stun,at:u.x+','+u.y,from}});
+ok('a lane ends at a pillar; charging into it breaks the pillar and stuns the Bull',r.last==='4,6'&&r.gone&&r.stun===1&&r.at!=='4,6'&&r.at!==r.from,r);
+
+// What holds it
+r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;park(g.party);P(u,4,2);P(w,4,5);turn(u);await BOSS.turn(u);cancelCast(u);const kept=!!u.cast;
+  applyFx(u,{stun:1});const broken=!u.cast;u.st.stun=0;applyFx(u,{stun:1});return{kept,broken,again:u.st.stun||0}});
+ok('a stagger does not break the charge; a stun does, and a second stun right after is shrugged off',r.kept&&r.broken&&r.again===0,r);
+
+// Phases
+r=await run(()=>{const g=go(),u=g.u,[w]=g.party;park(g.party);const A=LO.resolve(w,AB.m_maul);hurt(w,u,99999,A,null);const stopped=u.hp===u.bossFloor||u.hp===Math.ceil(u.max*0.5);const before=units.length;checkEnd();
+  const hounds=units.filter(q=>q.n==='Stair Hound');const s={stopped,phase:BOSS.state().phase,floor:u.bossFloor,hounds:hounds.length,ab:u.ab.join(),over};
+  hurt(w,u,99999,A,null);checkEnd();s.dead=u.hp===0;s.won=over&&Battle.last.won;return s});
+ok('one huge blow stops at half health; phase 2 brings two hounds and the bellow',r.stopped&&r.phase===1&&r.floor===0&&r.hounds===2&&r.ab==='m_great_cleave,m_bellow'&&!r.over,r);
+ok('after that it can be killed, and killing it wins with the hounds still up',r.dead&&r.won,r);
+r=await run(()=>{const g=go(),u=g.u;directLoss(u,99999,g.party[0]);return{hp:u.hp,half:Math.ceil(u.max*0.5)}});
+ok('damage that is not a hit (falls, ticks) stops at the mark too',r.hp===r.half,r);
+
+// The title button, the deploy screen, retreat
+await p.reload();await p.waitForTimeout(2500);
+await p.getByRole('button',{name:/Boss fight test/}).click();await p.waitForTimeout(1500);
+r=await run(()=>({place:!!PL,boss:units.some(u=>u.bossDef),retreat:!!document.getElementById('sh-retreat')}));
+ok('the title button opens the deploy screen with a Retreat button',r.place&&r.boss&&r.retreat,r);
+await p.getByRole('button',{name:'Begin battle'}).click();
+let painted=false;for(let i=0;i<120&&!painted;i++){await p.waitForTimeout(250);
+  painted=await run(()=>{if(units.some(u=>u.cast&&u.cast.boss))return true;if(!busy&&active&&!isAI(active)&&!over)endTurn();return false})}
+await p.waitForTimeout(1200);if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/boss_rush.png'});
+ok('in live play the Bull paints a charge',painted);
+r=await run(()=>({note:document.querySelector('#coach b')&&document.querySelector('#coach b').textContent}));
+ok('the first charge is explained on screen',r.note==='It is about to charge',r);
+await run(()=>Battle.abort());await p.waitForTimeout(800);
+ok('retreating returns to the title',await p.getByRole('button',{name:/Boss fight test/}).isVisible());
+ok('no page errors',!errs.length,errs.slice(0,5));
+console.log(fails?fails+' failures':'ALL PASS');await b.close()})();

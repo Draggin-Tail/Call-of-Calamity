@@ -530,6 +530,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         btn('New campaign', () => { view = 'new'; render(); }, 'pri full'), h('div', { style: 'height:8px' }),
         btn('Description', () => { view = 'about'; render(); }, 'full'), h('div', { style: 'height:8px' }),
         btn('Skirmish (battle prototype)', skirmish, 'full'), h('div', { style: 'height:8px' }),
+        btn('Boss fight test: the Stair Bull', bossTest, 'full'), h('div', { style: 'height:8px' }),
         btn('Balance simulator', openSim, 'full'), h('div', { style: 'height:8px' }),
         btn('Import a save file', importFile, 'full')));
     c.appendChild(wrap);
@@ -603,6 +604,12 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   function openSim() { let w = null; try { w = window.open('sim.html', '_blank'); } catch (e) { w = null; } if (!w) location.href = 'sim.html'; } // the headless balance simulator (sim.html), same folder as this page
   function skirmish() { showShell(false); document.body.classList.remove('campaign'); if (window.showSetup) window.showSetup(); }
+  // phase 1 of the boss fights (design/boss_fights.md): a fight with a set party, outside any campaign
+  function bossTest() {
+    window.__campaignBattle = true; showShell(false); document.body.classList.add('campaign'); addRetreat();
+    window.Battle.start(Object.assign(window.BOSS.fight('stair_bull'), { placement: true, hideOverlay: true,
+      onEnd: res => { window.__campaignBattle = false; removeRetreat(); showShell(true); view = 'title'; render(); toast(res.won ? 'The Stair Bull is down.' : 'The Bull holds the stair.'); } }));
+  }
   function loadSlot(slot) {
     const r = S.loadSlot(slot); if (!r.ok) { toast('Could not load: ' + (r.error || 'unknown error'), true); return; }
     ST = C.fixLocation(r.state); C.activeWander(ST); view = 'game'; tab = 'map'; sheetFn = null; document.body.classList.add('campaign'); render(); if (r.fixes && r.fixes.length) toast('Save repaired a few values'); }

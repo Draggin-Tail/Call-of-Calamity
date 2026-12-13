@@ -1,0 +1,161 @@
+/* Boss fights (design/boss_fights.md, phase 1): warned attacks, phases, and the boss's own turn.
+   A fight opts in with BATTLE.extras.boss = { id }, naming an entry of GAME_DATA.bosses; the boss is the fight's leader.
+   Without it every hook below does nothing. The battle engine lives in index.html; this file uses its globals. */
+(function () {
+  const defs = () => window.GAME_DATA.bosses;
+  const toCube = (x, y) => { const q = x - (y - (y & 1)) / 2; return [q, y]; };
+  const fromCube = (q, r) => [q + (r - (r & 1)) / 2, r];
+  const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+  let B = null; // { u, def, phase }
+
+  const isPillar = o => !!o && o.obj === 'pillar';
+  // The hexes a rush from (x,y) in direction d crosses: straight until the map, rock or a ledge it cannot climb stops it.
+  // A pillar is the last hex of the lane.
+  function lane(u, x, y, d, len) {
+    const out = []; let [q, r] = toCube(x, y), px = x, py = y;
+    for (let i = 0; i < len; i++) {
+      q += DIRS[d][0]; r += DIRS[d][1];
+      const [nx, ny] = fromCube(q, r);
+      if (!inb(nx, ny) || ROCKS.includes(nx + ',' + ny) || Math.abs(TER.cliff(px, py, nx, ny)) > jumpOf(u)) break;
+      out.push([nx, ny]); px = nx; py = ny;
+      if (isPillar(at(nx, ny))) break;
+    }
+    return out;
+  }
+  // The best hex to rush from and the direction: most foes crossed, then the shortest walk.
+  function bestLane(u, len, canMove) {
+    const from = [[u.x, u.y, 0]];
+    if (canMove) for (const [k, path] of reach(u)) { const [x, y] = k.split(',').map(Number); if (!at(x, y) && !noStop(x, y)) from.push([x, y, path.length]); }
+    let best = null;
+    for (const [x, y, walk] of from) for (let d = 0; d < 6; d++) {
+      const tiles = lane(u, x, y, d, len);
+      const n = tiles.filter(([a, b]) => { const o = at(a, b); return o && o !== u && !o.obj && o.team !== u.team && !hidden(o, u); }).length;
+      if (!n) continue;
+      const score = n * 100 - walk - (walk ? 1 : 0);
+      if (!best || score > best.score) best = { x, y, d, tiles, score };
+    }
+    return best;
+  }
+
+  function note(id) { if (typeof coach === 'function') coach(id); }
+
+  const BOSS = window.BOSS = {
+    lane, state: () => B,
+    reset() { B = null; },
+    // The Battle.start spec of a boss fight (without onEnd). The boss comes at the party's average level; phase 1 has a test party.
+    fight(id, party) {
+      const def = defs()[id], D = window.GAME_DATA;
+      const builds = party || def.testParty.map(([primary, name]) => Object.assign({}, toBuild(primary), { name, level: def.testLevel,
+        gear: D.gearTiers.tierGear(window.GAME_LOADOUT.defaultGear(primary), def.testGear) }));
+      const level = Math.round(builds.reduce((n, b) => n + (b.level || 1), 0) / builds.length);
+      const seen = {};
+      return { map: def.map, playerBuilds: builds, enemyBuilds: [Object.assign({}, toBuild(def.class), { name: def.name, level })],
+        objective: { type: 'leader', leader: 0 },
+        extras: { boss: { id }, objects: def.pillars.map((at, i) => ({ id: 'pillar' + i, name: 'Stair Pillar', kind: 'pillar', at, hp: def.pillarHp })) },
+        coach: { get: k => seen[k] ? null : def.text[k] || null, mark: k => { seen[k] = 1; }, skip: () => { def.pillars && Object.keys(def.text).forEach(k => { seen[k] = 1; }); } } };
+    },
+    setup(spec) {
+      const def = defs()[spec.id], u = units.find(q => q.leader) || units.find(q => q.baseTeam === 'E' && !q.obj);
+      if (!def || !u) return;
+      B = { u, def, phase: 0 };
+      u.bossDef = def; u.n = def.name;
+      u.max = u.hp = Math.round(u.max * def.hp);
+      u.ab = def.phases[0].skills.slice();
+      u.spd += def.spd || 0;
+      u.rushWait = def.phases[0].firstRush || 0;
+      BOSS.setFloor();
+    },
+    setFloor() { const next = B.def.phases[B.phase + 1]; B.u.bossFloor = next ? Math.ceil(B.u.max * next.at) : 0; },
+    // A hit cannot skip a phase: health stops at the next phase's mark until that phase has started.
+    cap(t, d) { return t.bossFloor ? Math.min(d, Math.max(0, t.hp - t.bossFloor)) : d; },
+    // A boss shrugs off a repeat of the same hold for two of its turns.
+    fx(t, fx) {
+      if (!t.bossDef || !fx) return fx;
+      let out = fx; const seen = t.held || (t.held = {}), turn = t.nTurn || 0;
+      for (const k of ['stun', 'freeze', 'mez', 'root']) {
+        if (!fx[k]) continue;
+        if (seen[k] !== undefined && turn < seen[k]) { out = Object.assign({}, out); delete out[k]; say(`${t.n} shrugs it off`); }
+        else seen[k] = turn + 3;
+      }
+      return out;
+    },
+    check() {
+      if (!B || over) return;
+      const u = B.u, next = B.def.phases[B.phase + 1];
+      if (!next || u.hp <= 0 || u.hp > u.bossFloor) return;
+      B.phase++; BOSS.setFloor();
+      say(next.say);
+      u.ab = next.skills.slice(); u.cd = {}; u.rushWait = 0;
+      u.meter = Math.min(u.meter, 0); // the change is a breath: it acts no sooner than a normal turn after it
+      let made = 0;
+      for (const a of next.arrive || []) {
+        const spot = a.at.find(([x, y]) => !at(x, y) && !noStop(x, y));
+        if (!spot) continue;
+        const s = mk(Object.assign({}, toBuild(a.kind), { level: u.lvl, name: a.name }), 'E', spot[0], spot[1]);
+        s.spawned = true; s.meter = 0; s.max = s.hp = Math.max(1, Math.round(s.max * (a.hp || 1))); units.push(s); made++; if (window.FX) FX.summon(spot[0], spot[1]);
+      }
+      EV({ ev: 'phase', tgt: u.n, n: B.phase + 1, arrived: made });
+      note('boss_phase');
+    },
+    // Start of the boss's actions. Paints a rush when one is due; the usual AI then spends what is left without moving.
+    async turn(u) {
+      const R = B && B.def.rush, P = B && B.def.phases[B.phase];
+      if (u.cast) u.hasMovedThisTurn = true; // the lane runs from where it stands
+      if (!R || u !== B.u || u.cast || u.st.confused > 0 || u.st.charm > 0) return;
+      if (u.rushWait > 0) { u.rushWait--; return; }
+      if (isBlocked(u, 'ability') || apNow() - spent < AB[R.ability].c) return;
+      const canMove = !u.hasMovedThisTurn && !isBlocked(u, 'move') && apNow() - spent >= AB[R.ability].c + moveCost(u);
+      const best = bestLane(u, AB[R.ability].len, canMove);
+      if (!best) return;
+      if (best.x !== u.x || best.y !== u.y) await moveTo(u, best.x, best.y);
+      if (u.hp <= 0 || over) return;
+      // the walk may have been cut short (a trap, a zone of control): aim again from where it stands
+      const aim = u.x === best.x && u.y === best.y ? best : bestLane(u, AB[R.ability].len, false);
+      if (!aim) return;
+      spent += AB[R.ability].c;
+      // It lands only after every foe has had a turn to get clear.
+      const wait = Math.max(0, ...alive().filter(f => f.team !== u.team && !f.obj && !f.follows).map(f => (CR.turn.meterThreshold - f.meter) / sp(f)));
+      u.cast = { a: R.ability, t: null, tile: null, meter: 0, need: Math.max(R.need, Math.floor(wait * sp(u)) + 1), meta: null, conf: false, boss: { d: aim.d } };
+      u.rushWait = P.rushEvery - 1;
+      u.hasMovedThisTurn = true; // the lane runs from where it stands
+      say(`${u.n} lowers its horns. Clear the marked ground!`);
+      EV({ ev: 'cast', actor: u.n, ab: R.ability });
+      if (window.FX && FX.chargeStart) FX.chargeStart(u, R.ability, null);
+      render(); note('boss_rush');
+    },
+    // The painted attack lands.
+    land(u, c) {
+      const R = B.def.rush, A = LO.resolve(u, AB[c.a]), tiles = lane(u, u.x, u.y, c.boss.d, AB[c.a].len);
+      const path = new Set(tiles.map(([x, y]) => x + ',' + y));
+      CUR = { u, a: c.a, tile: { x: u.x, y: u.y } };
+      say(`${u.n} charges!`);
+      const sx = u.x, sy = u.y; let end = [sx, sy], stunned = false;
+      for (const [x, y] of tiles) {
+        const o = at(x, y);
+        if (isPillar(o)) {
+          o.hp = 0; onDeath(o, u, c.a);
+          u.st.stun = R.stun; stunned = true;
+          say(`${u.n} crashes into the pillar and is stunned!`); EV({ ev: 'crash', actor: u.n });
+          break;
+        }
+        if (o && o !== u) {
+          hurt(u, o, Math.max(1, Math.round(LO.base(u, A))), A, c.a);
+          if (u.hp <= 0) break;
+          if (o.hp > 0) { // thrown clear of the lane
+            const side = nbrs(o.x, o.y).find(([a, b]) => inb(a, b) && !path.has(a + ',' + b) && !ROCKS.includes(a + ',' + b) && !at(a, b) && !noStop(a, b) && Math.abs(TER.cliff(o.x, o.y, a, b)) <= jumpOf(o));
+            if (side && !o.pushImmune && !isBlocked(o, 'forcedMove')) { const fx = o.x, fy = o.y; o.x = side[0]; o.y = side[1]; if (window.FX) FX.shove(fx, fy, o.x, o.y); trapCheck(o); }
+          }
+          if (at(x, y)) { if (o.hp > 0) break; }
+        }
+        if (!at(x, y) && !noStop(x, y)) end = [x, y];
+      }
+      if (u.hp > 0) {
+        u.x = end[0]; u.y = end[1];
+        if (window.FX && (u.x !== sx || u.y !== sy)) FX.shove(sx, sy, u.x, u.y);
+        if (u.x !== sx || u.y !== sy) trapCheck(u);
+      }
+      if (stunned && window.FX && FX.spring) FX.spring(u.x, u.y);
+      checkEnd();
+    }
+  };
+})();
