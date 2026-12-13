@@ -1,7 +1,7 @@
 /* Item icons: small pixel pictures for gear (16x16, drawn 2x or 3x with hard edges). The art is from the Glionox item pack, packed into icons.png by
    tools/icons/build.py: one icon per base item type, tinted per tier by material (metal Iron grey ... Starforged violet, wood Ash ... Worldwood, cloth),
    and one icon per unique. The drawn placeholders below are kept as the fallback (sheet not loaded yet, or an item with no icon).
-   ITEM_ICON.url(itemId, px) -> data URL; ITEM_ICON.tier(itemId) -> 1..11, or 0 for a unique; ITEM_ICON.color(tier, itemId) -> frame colour
+   ITEM_ICON.url(itemId, px) -> data URL; ITEM_ICON.tier(itemId) -> 1..11, 0 for a unique, 12 for a mythic; ITEM_ICON.color(tier, itemId) -> frame colour
    (a tier 11 piece takes its element's colour).
    Each base item shares one picture; its tier changes the metal or cloth colours (Iron grey ... Starforged violet). */
 (function () {
@@ -424,7 +424,8 @@ coin:`
   // the pictures and colour ramps come in seven steps; the ten tiers share them
   const LOOK = [1, 1, 2, 2, 3, 4, 5, 5, 6, 6, 7], look = t => LOOK[t] === undefined ? 7 : LOOK[t];
   const G = () => window.GAME_DATA;
-  function tier(id) { const it = G().gear[id]; if (!it) return 1; if (it.unique) return 0; const T = G().gearTiers; return (T && T.tierOfItem && T.tierOfItem(id)) || it.tier || 1; }
+  function tier(id) { const it = G().gear[id]; if (!it) return 1; if (it.mythic) return 12; if (it.unique) return 0; const T = G().gearTiers; return (T && T.tierOfItem && T.tierOfItem(id)) || it.tier || 1; }
+  const art = id => (G().gear[id] || {}).mythic ? 1 : tier(id);   // a mythic keeps its picture's colours; only its frame and mark differ
   const ACC = [[/boots|compass/, 'boots'], [/ring|band|circlet/, 'ring'], [/badge|seal|coin|token|tally|key|tooth/, 'coin'], [/bell|horn|hearthstone/, 'star']];
   function pic(id) {
     const it = G().gear[id] || {};
@@ -465,11 +466,11 @@ coin:`
     return (cache[key] = url);
   }
   window.ITEM_ICON = {
-    tier, pic, color: (t, id) => { const it = id && G().gear[id]; if (it && it.element && ELEMENT[it.element]) return ELEMENT[it.element]; return t === 0 ? FRAME[0] : FRAME[look(t)] || FRAME[1]; },
-    url: (id, s) => packed(id, tier(id), s || 2) || draw(pic(id), tier(id), s || 2), onready: null,
+    tier, pic, color: (t, id) => { const it = id && G().gear[id]; if (it && it.element && ELEMENT[it.element]) return ELEMENT[it.element]; return t === 12 ? '#ff3b30' : t === 0 ? FRAME[0] : FRAME[look(t)] || FRAME[1]; },
+    url: (id, s) => packed(id, art(id), s || 2) || draw(pic(id), art(id), s || 2), onready: null,
     has: id => !!sheetOf(id),
     // [column, row] of the item's 16 px cell in icons.png, for a CSS background (no canvas: Safari on the githack preview refuses to export it)
-    cell: id => { const e = sheetOf(id); return e ? [e[1] ? look(tier(id) || 1) - 1 : 0, e[0]] : null; },
+    cell: id => { const e = sheetOf(id); return e ? [e[1] ? look(art(id) || 1) - 1 : 0, e[0]] : null; },
     names: () => Object.keys(MAPS)
   };
 })();
