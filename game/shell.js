@@ -2090,15 +2090,32 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
 
   // ---------- menu ----------
-  function bestiaryBody(all) {
-    const l = C.bestiaryList(ST), total = Object.keys(C.BEASTS || {}).length, known = new Set(l.map(x => x.id)), out = [];
-    out.push(h('div', { class: 'card' }, h('b', { text: l.length + ' of ' + total + ' creatures recorded' }), h('div', { class: 'dim', text: 'Every creature you fight is written down. Meet it once to learn what it is, twice to learn how it fights, three times to learn what hurts it.' })));
-    l.forEach(x => { const n = x.note; out.push(h('div', { class: 'card' }, h('div', { class: 'row' }, h('b', { class: 'grow', text: n.name }), h('span', { class: 'shchip', text: n.family + (n.boss ? ' \u00b7 boss' : '') })), h('div', { class: 'dim', text: n.hab }),
+  function beastCard(x) {
+    const n = x.note;
+    return h('div', { class: 'card' }, h('div', { class: 'row' }, h('b', { class: 'grow', text: n.name }), h('span', { class: 'shchip', text: n.family + (n.boss ? ' \u00b7 boss' : '') })), h('div', { class: 'dim', text: n.hab }),
       h('div', { class: 'dim', style: 'font-size:12px;margin-top:2px', text: ['', 'Known', 'Known \u00b7 how it fights', 'Fully studied'][x.tier] }),
       x.tier < 2 ? h('div', { class: 'dim', style: 'margin-top:4px', text: 'You do not yet know how it fights.' }) : [h('div', { class: 'sh-h', text: 'How it fights' }), n.moves.map(m => h('div', { text: '\u2022 ' + m })), n.views.length ? [h('div', { class: 'sh-h', text: 'What people say' }), n.views.map(v => h('div', { class: 'dim', text: fname(v.faction) + ': ' + v.text }))] : null],
       x.tier < 3 ? (x.tier === 2 ? h('div', { class: 'dim', style: 'margin-top:4px', text: 'Weaknesses unknown. Fight it again to learn them.' }) : null) : [h('div', { class: 'sh-h', text: 'What you have learned' }),
-        n.weak.length ? h('div', { class: 'good', text: 'Weak to: ' + n.weak.join(', ') }) : null, n.resist.length ? h('div', { class: 'badc', text: 'Resists: ' + n.resist.join(', ') }) : null, n.tough.map(t => h('div', { class: 'dim', text: t })), !n.weak.length && !n.resist.length && !n.tough.length ? h('div', { class: 'dim', text: 'No particular weakness.' }) : null])); });
-    if (all) { const unk = Object.values(C.BEASTS || {}).filter(B => !known.has(B.id)); if (unk.length) out.push(h('div', { class: 'sh-h', text: 'Not yet met (' + unk.length + ')' }), unk.map(B => h('div', { class: 'card', style: 'opacity:.75' }, h('div', { class: 'row' }, h('b', { class: 'grow', text: B.boss ? 'Something old and terrible' : 'Unknown ' + (B.famName || 'creature').toLowerCase() }), h('span', { class: 'shchip', text: (B.famName || '') + (B.boss ? ' \u00b7 boss' : '') })), h('div', { class: 'dim', text: 'Said to haunt: ' + (B.hab || 'nobody is sure where.') })))); }
+        n.weak.length ? h('div', { class: 'good', text: 'Weak to: ' + n.weak.join(', ') }) : null, n.resist.length ? h('div', { class: 'badc', text: 'Resists: ' + n.resist.join(', ') }) : null, n.tough.map(t => h('div', { class: 'dim', text: t })), !n.weak.length && !n.resist.length && !n.tough.length ? h('div', { class: 'dim', text: 'No particular weakness.' }) : null]);
+  }
+  function unknownBeast(B) {
+    return h('div', { class: 'card', style: 'opacity:.75' }, h('div', { class: 'row' }, h('b', { class: 'grow', text: B.boss ? 'Something old and terrible' : 'Unknown ' + (B.famName || 'creature').toLowerCase() }), h('span', { class: 'shchip', text: (B.famName || '') + (B.boss ? ' \u00b7 boss' : '') })), h('div', { class: 'dim', text: 'Said to haunt: ' + (B.hab || 'nobody is sure where.') }));
+  }
+  // one entry per race, its versions inside; a race nobody has met keeps its name to itself
+  function beastRace(r, met) {
+    const kids = r.of.filter(id => C.BEASTS[id]), n = kids.filter(id => met.has(id)).length, first = C.BEASTS[kids[0]];
+    if (kids.length === 1) return n ? beastCard(met.get(kids[0])) : unknownBeast(first);
+    const title = n ? r.name : first.boss ? 'Something old and terrible' : 'Unknown ' + (first.famName || 'creature').toLowerCase();
+    return h('details', { class: 'card', style: n ? '' : 'opacity:.75' },
+      h('summary', { style: 'cursor:pointer;padding:4px 0' }, h('b', { text: title }), h('span', { class: 'shchip', style: 'margin-left:8px', text: n + ' of ' + kids.length + ' met' + (first.boss ? ' \u00b7 boss' : '') })),
+      kids.map(id => met.has(id) ? beastCard(met.get(id)) : unknownBeast(C.BEASTS[id])));
+  }
+  function bestiaryBody(all) {
+    const l = C.bestiaryList(ST), total = Object.keys(C.BEASTS || {}).length, met = new Map(l.map(x => [x.id, x])), races = C.BEAST_RACES || [], out = [];
+    const seen = races.filter(r => r.of.some(id => met.has(id))), unseen = races.filter(r => !r.of.some(id => met.has(id)));
+    out.push(h('div', { class: 'card' }, h('b', { text: l.length + ' of ' + total + ' creatures recorded' }), h('div', { class: 'dim', text: 'Every creature you fight is written down. Meet it once to learn what it is, twice to learn how it fights, three times to learn what hurts it. Tap a kind to see its versions.' })));
+    seen.forEach(r => out.push(beastRace(r, met)));
+    if (all && unseen.length) out.push(h('div', { class: 'sh-h', text: 'Not yet met (' + unseen.length + ')' }), unseen.map(r => beastRace(r, met)));
     return out;
   }
   function bestiarySheet() { sheet('Bestiary', () => bestiaryBody(true)); }

@@ -779,16 +779,6 @@ window.GAME_DATA.classes = {
     traits: { ap: 2, rangedReduce: 35, elemRes: { poison: 70, cold: -30, fire: -30 } },
     signature: 'The oldest thing in the sump, and it has children.'
   },
-  frost_imp: {
-    name: 'Frost Imp', command: 'Horror', g: 'Fm', role: 'melee',
-    hp: 24, pa: 11, ma: 13, attackK: 0.7, spd: 12, mv: 4, jump: 4, guard: 1,
-    ab: ['m_ice_dart','m_pilfer'],
-    arch: 'caster',
-    equip: { weapons: [], offhand: [], armor: [] },
-    selectable: false, monster: true, family: 'dragon',
-    traits: { elemRes: { cold: 50, fire: -30, holy: -30 } },
-    signature: 'A blue imp that laughs in little clouds of frost.'
-  },
   venom_imp: {
     name: 'Venom Imp', command: 'Horror', g: 'Vm', role: 'melee',
     hp: 24, pa: 11, ma: 13, attackK: 0.7, spd: 12, mv: 4, jump: 4, guard: 1,
@@ -808,16 +798,6 @@ window.GAME_DATA.classes = {
     selectable: false, monster: true, family: 'dragon',
     traits: { elemRes: { electric: 60, arcane: -25 } },
     signature: 'It crackles before it looks at you.'
-  },
-  ember_eye: {
-    name: 'Ember Eye', command: 'Horror', g: 'Ee', role: 'melee',
-    hp: 36, pa: 4, ma: 17, attackK: 2, spd: 9, mv: 3, jump: 4, guard: 1,
-    ab: ['m_ember_beam','m_gaze'],
-    arch: 'caster',
-    equip: { weapons: [], offhand: [], armor: [] },
-    selectable: false, monster: true, family: 'dragon',
-    traits: { elemRes: { fire: 50, cold: -30 } },
-    signature: 'Where it stares, things smoulder.'
   },
   iron_mimic: {
     name: 'Iron Mimic', command: 'Horror', g: 'Ic', role: 'melee',
@@ -839,16 +819,6 @@ window.GAME_DATA.classes = {
     traits: { armor: 30, elemRes: { arcane: 30, electric: -30 } },
     signature: 'Too much gold, sitting in too quiet a room.'
   },
-  frost_minotaur: {
-    name: 'Frost Minotaur', command: 'Beast', g: 'Fn', role: 'melee',
-    hp: 160, pa: 20, ma: 2, attackK: 0.7, spd: 8, mv: 4, jump: 2, guard: 2,
-    ab: ['m_great_cleave','m_charge','m_winter_roar'],
-    arch: 'martial',
-    equip: { weapons: [], offhand: [], armor: [] },
-    selectable: false, monster: true, family: 'beast', boss: true,
-    traits: { ap: 2, pushImmune: true, elemRes: { cold: 50, fire: -30 } },
-    signature: 'Blue-hided and bellowing snow.'
-  },
   lava_minotaur: {
     name: 'Lava Minotaur', command: 'Beast', g: 'Ln', role: 'melee',
     hp: 160, pa: 20, ma: 2, attackK: 0.7, spd: 8, mv: 4, jump: 2, guard: 2,
@@ -859,16 +829,6 @@ window.GAME_DATA.classes = {
     traits: { ap: 2, pushImmune: true, elemRes: { fire: 50, cold: -30 } },
     signature: 'Its axe stays red long after the forge.'
   },
-  frost_crowned_slime: {
-    name: 'Frost Crowned Slime', command: 'Horror', g: 'Fc', role: 'melee',
-    hp: 220, pa: 11, ma: 15, attackK: 0.9, spd: 6, mv: 2, jump: 1, guard: 2,
-    ab: ['m_rime_splash','m_engulf','m_call_brood','m_regrow'],
-    arch: 'martial',
-    equip: { weapons: [], offhand: [], armor: [] },
-    selectable: false, monster: true, family: 'dragon', boss: true,
-    traits: { ap: 2, rangedReduce: 35, elemRes: { cold: 70, fire: -40 } },
-    signature: 'The old king of a frozen sump.'
-  },
   ember_crowned_slime: {
     name: 'Ember Crowned Slime', command: 'Horror', g: 'Ec', role: 'melee',
     hp: 220, pa: 11, ma: 15, attackK: 0.9, spd: 6, mv: 2, jump: 1, guard: 2,
@@ -878,5 +838,325 @@ window.GAME_DATA.classes = {
     selectable: false, monster: true, family: 'dragon', boss: true,
     traits: { ap: 2, rangedReduce: 35, elemRes: { fire: 70, cold: -40 } },
     signature: 'It boils where it sits.'
+  },
+  shadow_wolf: {
+    name: 'Shadow Wolf', command: 'Beast', g: 'Sw', role: 'melee',
+    hp: 26, pa: 10, ma: 2, attackK: 0.7, spd: 12, mv: 5, jump: 2, guard: 1,
+    ab: ['m_fang', 'm_dread_howl'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { elemRes: { dark: 40, holy: -30 } },
+    signature: 'Its howl empties a man of courage.'
+  },
+  ironhide_bear: {
+    name: 'Ironhide Bear', command: 'Beast', g: 'Ib', role: 'melee',
+    hp: 64, pa: 22, ma: 2, attackK: 0.54546, spd: 7, mv: 3, jump: 1, guard: 1,
+    ab: ['m_maul', 'm_iron_hide'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { armor: 40, rangedReduce: 35, elemRes: { electric: -30 }, ap: 1 },
+    signature: 'Arrows break on it.'
+  },
+  vampire_bat: {
+    name: 'Vampire Bat', command: 'Beast', g: 'Vb', role: 'melee',
+    hp: 20, pa: 10, ma: 3, attackK: 0.7, spd: 13, mv: 5, jump: 5, guard: 1,
+    ab: ['m_blood_feast', 'm_screech'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { elemRes: { dark: 40, holy: -30 } },
+    signature: 'It drinks until there is nothing left.'
+  },
+  echo_bat: {
+    name: 'Echo Bat', command: 'Beast', g: 'Eb', role: 'melee',
+    hp: 20, pa: 10, ma: 3, attackK: 0.7, spd: 13, mv: 5, jump: 5, guard: 1,
+    ab: ['m_leech_bite', 'm_echo_screech'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { elemRes: { arcane: 40, nature: -30 } },
+    signature: 'Its cry comes back louder than it left.'
+  },
+  vine_scorpion: {
+    name: 'Vine Scorpion', command: 'Beast', g: 'Vs', role: 'melee',
+    hp: 40, pa: 15, ma: 4, attackK: 0.65, spd: 9, mv: 4, jump: 2, guard: 1,
+    ab: ['m_vine_pincer', 'm_stinger'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { armor: 20, elemRes: { nature: 40, fire: -30 } },
+    signature: 'Half creature, half creeper.'
+  },
+  sun_scorpion: {
+    name: 'Sun Scorpion', command: 'Beast', g: 'Su', role: 'melee',
+    hp: 40, pa: 15, ma: 4, attackK: 0.65, spd: 9, mv: 4, jump: 2, guard: 1,
+    ab: ['m_pincer', 'm_sun_sting'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { armor: 20, elemRes: { holy: 40, dark: -30 } },
+    signature: 'Its tail shines like noon.'
+  },
+  crystal_crab: {
+    name: 'Crystal Crab', command: 'Beast', g: 'Cc', role: 'melee',
+    hp: 55, pa: 16, ma: 1, attackK: 0.6, spd: 6, mv: 3, jump: 1, guard: 1,
+    ab: ['m_claw_crush', 'm_crystal_ward'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { armor: 25, res: 30, elemRes: { arcane: 50, nature: -30 }, ap: 1 },
+    signature: 'Spells slide off its facets.'
+  },
+  pearl_crab: {
+    name: 'Pearl Crab', command: 'Beast', g: 'Pc', role: 'melee',
+    hp: 55, pa: 16, ma: 1, attackK: 0.6, spd: 6, mv: 3, jump: 1, guard: 1,
+    ab: ['m_claw_crush', 'm_pearl_glow'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { armor: 35, elemRes: { holy: 50, dark: -30 }, ap: 1 },
+    signature: 'The others gather to it.'
+  },
+  nightshade: {
+    name: 'Nightshade', command: 'Plant', g: 'Ns', role: 'melee',
+    hp: 50, pa: 16, ma: 6, attackK: 0.65, spd: 7, mv: 1, jump: 1, guard: 1,
+    ab: ['m_pollen', 'm_devour'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { pushImmune: true, elemRes: { poison: 60, fire: -50 } },
+    signature: 'Smells sweet. Do not breathe.'
+  },
+  blood_lily: {
+    name: 'Blood Lily', command: 'Plant', g: 'Bl', role: 'melee',
+    hp: 50, pa: 16, ma: 6, attackK: 0.65, spd: 7, mv: 1, jump: 1, guard: 1,
+    ab: ['m_vine_lash', 'm_blood_bloom'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { pushImmune: true, elemRes: { dark: 40, holy: -40 } },
+    signature: 'It grows where someone fell.'
+  },
+  grave_worm: {
+    name: 'Grave Worm', command: 'Horror', g: 'Gw', role: 'melee',
+    hp: 48, pa: 18, ma: 2, attackK: 0.6, spd: 8, mv: 3, jump: 1, guard: 1,
+    ab: ['m_burrow', 'm_devour'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { armor: 10, elemRes: { dark: 40, holy: -30 } },
+    signature: 'It grows fat in barrow earth.'
+  },
+  ironjaw_worm: {
+    name: 'Ironjaw Worm', command: 'Horror', g: 'Iw', role: 'melee',
+    hp: 48, pa: 18, ma: 2, attackK: 0.6, spd: 8, mv: 3, jump: 1, guard: 1,
+    ab: ['m_burrow', 'm_iron_jaws'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { armor: 35, rangedReduce: 20, elemRes: { electric: -30 } },
+    signature: 'It chews through ore.'
+  },
+  moss_golem: {
+    name: 'Moss Golem', command: 'Construct', g: 'Mg', role: 'melee',
+    hp: 100, pa: 27, ma: 1, attackK: 0.51852, spd: 5, mv: 2, jump: 1, guard: 1,
+    ab: ['m_slam', 'm_regrow'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'elemental',
+    traits: { armor: 30, rangedReduce: 25, pushImmune: true, ap: 2, elemRes: { nature: 60, fire: -40 } },
+    signature: 'A hillside that got up.'
+  },
+  moss_jelly: {
+    name: 'Moss Jelly', command: 'Horror', g: 'Mj', role: 'melee',
+    hp: 62, pa: 16, ma: 10, attackK: 0.7, spd: 6, mv: 3, jump: 1, guard: 1,
+    ab: ['m_slam', 'm_moss_splash', 'm_regrow'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { ap: 1, armor: 10, rangedReduce: 15, elemRes: { nature: 60, fire: -40 } },
+    signature: 'Green, patient and slowly growing.'
+  },
+  plague_ghoul: {
+    name: 'Plague Ghoul', command: 'Undead', g: 'Pg', role: 'melee',
+    hp: 38, pa: 17, ma: 5, attackK: 0.52942, spd: 9, mv: 4, jump: 2, guard: 1,
+    ab: ['m_rot_claw', 'm_plague_bite'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'undead',
+    traits: { elemRes: { poison: 60, holy: -35, fire: -30 }, k: { m_plague_bite: 0.60883 } },
+    signature: 'Wounds it makes do not close.'
+  },
+  fallen_zealot: {
+    name: 'Fallen Zealot', command: 'Undead', g: 'Fz', role: 'melee',
+    hp: 38, pa: 17, ma: 5, attackK: 0.52942, spd: 9, mv: 4, jump: 2, guard: 1,
+    ab: ['m_profane_smite', 'm_fang'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'undead',
+    traits: { elemRes: { holy: 60, dark: -30, arcane: -25 }, k: { m_fang: 0.60883 } },
+    signature: 'Still praying, to nothing kind.'
+  },
+  mad_wisp: {
+    name: 'Mad Wisp', command: 'Spirit', g: 'Mw', role: 'melee',
+    hp: 26, pa: 3, ma: 15, attackK: 3, spd: 11, mv: 4, jump: 4, guard: 1,
+    ab: ['m_mad_whisper', 'm_drain'],
+    arch: 'caster',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'undead',
+    traits: { armor: 45, elemRes: { arcane: 40, nature: -30 } },
+    signature: 'It tells you things until you believe them.'
+  },
+  mourning_dryad: {
+    name: 'Mourning Dryad', command: 'Spirit', g: 'Md', role: 'melee',
+    hp: 26, pa: 3, ma: 15, attackK: 3, spd: 11, mv: 4, jump: 4, guard: 1,
+    ab: ['m_root_lament', 'm_drain'],
+    arch: 'caster',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'undead',
+    traits: { armor: 30, elemRes: { nature: 50, fire: -35 } },
+    signature: 'Grieving for a wood that is gone.'
+  },
+  venom_archer: {
+    name: 'Venom Archer', command: 'Undead', g: 'Va', role: 'melee',
+    hp: 26, pa: 19, ma: 3, attackK: 0.47369, spd: 9, mv: 3, jump: 2, guard: 1,
+    ab: ['m_venom_arrow', 'm_fang'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'undead',
+    traits: { rangedReduce: 20, elemRes: { poison: 60, holy: -25 }, k: { m_fang: 0.54474 } },
+    signature: 'Its quiver drips.'
+  },
+  spellbone_archer: {
+    name: 'Spellbone Archer', command: 'Undead', g: 'Sb', role: 'melee',
+    hp: 26, pa: 19, ma: 3, attackK: 0.47369, spd: 9, mv: 3, jump: 2, guard: 1,
+    ab: ['m_spell_arrow', 'm_fang'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'undead',
+    traits: { rangedReduce: 20, elemRes: { arcane: 50, nature: -30 }, k: { m_fang: 0.54474 } },
+    signature: 'The runes on its bones still work.'
+  },
+  venom_whelp: {
+    name: 'Venom Whelp', command: 'Dragonkin', g: 'Vw', role: 'melee',
+    hp: 55, pa: 13, ma: 8, attackK: 0.84616, spd: 10, mv: 4, jump: 5, guard: 1,
+    ab: ['m_venom_breath', 'm_fang', 'm_tail'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { ap: 1, armor: 15, elemRes: { poison: 50, arcane: -30 }, k: { m_fang: 0.97308 } },
+    signature: 'Young, green and spiteful.'
+  },
+  shadow_whelp: {
+    name: 'Shadow Whelp', command: 'Dragonkin', g: 'Sh', role: 'melee',
+    hp: 55, pa: 13, ma: 8, attackK: 0.84616, spd: 10, mv: 4, jump: 5, guard: 1,
+    ab: ['m_shadow_breath', 'm_fang', 'm_tail'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { ap: 1, armor: 15, elemRes: { dark: 50, holy: -30 }, k: { m_fang: 0.97308 } },
+    signature: 'It hatched somewhere without light.'
+  },
+  void_drake: {
+    name: 'Elder Void Drake', command: 'Dragonkin', g: 'Vd', role: 'melee',
+    hp: 200, pa: 14, ma: 10, attackK: 1.07143, spd: 8, mv: 4, jump: 5, guard: 2,
+    ab: ['m_void_breath', 'm_tail', 'm_maul', 'm_howl'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon', boss: true,
+    traits: { ap: 3, armor: 25, rangedReduce: 10, elemRes: { dark: 60, holy: -30, electric: -10 }, k: { m_tail: 1.39643, m_maul: 1.56072, m_void_breath: 3.46115 } },
+    signature: 'Old enough to have forgotten the sun.'
+  },
+  radiant_drake: {
+    name: 'Elder Radiant Drake', command: 'Dragonkin', g: 'Rd', role: 'melee',
+    hp: 200, pa: 14, ma: 10, attackK: 1.07143, spd: 8, mv: 4, jump: 5, guard: 2,
+    ab: ['m_radiant_breath', 'm_tail', 'm_maul', 'm_howl'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon', boss: true,
+    traits: { ap: 3, armor: 25, rangedReduce: 10, elemRes: { holy: 60, dark: -30, electric: -10 }, k: { m_tail: 1.39643, m_maul: 1.56072, m_radiant_breath: 3.46115 } },
+    signature: 'Worshipped once, and still expects it.'
+  },
+  mire_basilisk: {
+    name: 'Mire Basilisk', command: 'Horror', g: 'Mb', role: 'melee',
+    hp: 58, pa: 19, ma: 8, attackK: 0.68422, spd: 7, mv: 3, jump: 2, guard: 1,
+    ab: ['m_gaze', 'm_fang', 'm_mire_spit'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { ap: 1, armor: 20, elemRes: { poison: 50, electric: -30 }, k: { m_mire_spit: 0.9079 } },
+    signature: 'The water around it is dead.'
+  },
+  jade_basilisk: {
+    name: 'Jade Basilisk', command: 'Horror', g: 'Jb', role: 'melee',
+    hp: 58, pa: 19, ma: 8, attackK: 0.68422, spd: 7, mv: 3, jump: 2, guard: 1,
+    ab: ['m_jade_gaze', 'm_fang', 'm_spit'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { ap: 1, armor: 20, elemRes: { nature: 50, fire: -30 }, k: { m_spit: 0.9079 } },
+    signature: 'What it looks at takes root.'
+  },
+  void_maw: {
+    name: 'Void Maw', command: 'Horror', g: 'Vm', role: 'melee',
+    hp: 55, pa: 13, ma: 12, attackK: 0.76924, spd: 8, mv: 3, jump: 2, guard: 1,
+    ab: ['m_devour', 'm_gaze', 'm_regrow'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { ap: 1, elemRes: { dark: 50, holy: -30 }, k: { m_devour: 1.23847 } },
+    signature: 'A hole with teeth.'
+  },
+  fungal_maw: {
+    name: 'Fungal Maw', command: 'Horror', g: 'Fm', role: 'melee',
+    hp: 55, pa: 13, ma: 12, attackK: 0.76924, spd: 8, mv: 3, jump: 2, guard: 1,
+    ab: ['m_maul', 'm_spore_gaze', 'm_regrow'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { ap: 1, elemRes: { nature: 50, fire: -35 }, k: { m_maul: 1.23847 } },
+    signature: 'It breathes out mushrooms.'
+  },
+  storm_imp: {
+    name: 'Storm Imp', command: 'Horror', g: 'Sm', role: 'melee',
+    hp: 24, pa: 11, ma: 13, attackK: 0.7, spd: 12, mv: 4, jump: 4, guard: 1,
+    ab: ['m_spark_dart', 'm_pilfer'],
+    arch: 'caster',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { elemRes: { electric: 50, nature: -30, holy: -30 } },
+    signature: 'Its laughter crackles.'
+  },
+  storm_minotaur: {
+    name: 'Storm Minotaur', command: 'Beast', g: 'Sn', role: 'melee',
+    hp: 160, pa: 20, ma: 2, attackK: 0.7, spd: 8, mv: 4, jump: 2, guard: 2,
+    ab: ['m_great_cleave', 'm_charge', 'm_thunder_roar'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast', boss: true,
+    traits: { ap: 2, pushImmune: true, elemRes: { electric: 50, nature: -30 } },
+    signature: 'It bellows and the sky answers.'
+  },
+  radiant_eye: {
+    name: 'Radiant Eye', command: 'Horror', g: 'Re', role: 'melee',
+    hp: 36, pa: 4, ma: 17, attackK: 2, spd: 9, mv: 3, jump: 4, guard: 1,
+    ab: ['m_sun_beam', 'm_gaze'],
+    arch: 'caster',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { elemRes: { holy: 50, dark: -30 } },
+    signature: 'Too bright to meet.'
+  },
+  radiant_crowned_slime: {
+    name: 'Radiant Crowned Slime', command: 'Horror', g: 'Rc', role: 'melee',
+    hp: 220, pa: 11, ma: 15, attackK: 0.9, spd: 6, mv: 2, jump: 1, guard: 2,
+    ab: ['m_light_splash', 'm_engulf', 'm_call_brood', 'm_regrow'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon', boss: true,
+    traits: { ap: 2, rangedReduce: 35, elemRes: { holy: 70, dark: -40 } },
+    signature: 'It drank a holy well dry.'
   }
 };

@@ -1021,7 +1021,8 @@
     man_eater: 'Glades and marsh edges where nothing else flowers.', acid_ooze: 'Sumps and old workings, wherever something has been leaking.', cave_worm: 'Loose ground under caves and barrows. Listen for it.',
     imp: 'Where someone has been working magic carelessly.', watching_eye: 'Old towers and failed wards. It was put there to watch something.', mimic: 'Ruins and barrows, sitting very still where a chest should be.',
     minotaur: 'Deep quarries and old mazes, alone.', crowned_slime: 'The bottom of the oldest sumps.',
-    frost_imp: 'Cold workrooms where a working was left unfinished.', venom_imp: 'Marsh huts and poisoners cellars.', storm_eye: 'High towers that lightning keeps finding.', ember_eye: 'Burnt-out wards and old forges.', iron_mimic: 'Vaults and counting rooms.', gilded_mimic: 'Barrows, among the grave goods.', frost_minotaur: 'Ice caves above the snow line.', lava_minotaur: 'The deepest, hottest workings.', frost_crowned_slime: 'Frozen sumps under the mountains.', ember_crowned_slime: 'Hot springs that have turned foul.',
+    venom_imp: 'Marsh huts and poisoners cellars.', storm_eye: 'High towers that lightning keeps finding.', iron_mimic: 'Vaults and counting rooms.', gilded_mimic: 'Barrows, among the grave goods.', lava_minotaur: 'The deepest, hottest workings.', ember_crowned_slime: 'Hot springs that have turned foul.',
+    shadow_wolf: 'Dead woods where no birds call.', ironhide_bear: 'Old mine country.', vampire_bat: 'Crypts and sealed cellars.', echo_bat: 'Caves that answer twice.', vine_scorpion: 'Overgrown ruins.', sun_scorpion: 'Dry shrines and sun-baked stone.', crystal_crab: 'Flooded workings full of crystal.', pearl_crab: 'Clear pools below old shrines.', nightshade: 'Untended physic gardens.', blood_lily: 'Old battlefields.', grave_worm: 'Barrows and plague pits.', ironjaw_worm: 'The iron seams.', moss_golem: 'Deep groves around fallen walls.', moss_jelly: 'Damp forest hollows.', plague_ghoul: 'Fever villages.', fallen_zealot: 'Burnt chapels.', mad_wisp: 'Where wards have failed.', mourning_dryad: 'Felled and burnt woodland.', venom_archer: 'Sunken outposts.', spellbone_archer: 'Ruined mage towers.', venom_whelp: 'Marsh nests.', shadow_whelp: 'Deep clefts.', void_drake: 'Beneath the oldest ruins.', radiant_drake: 'High peaks that catch first light.', mire_basilisk: 'Black fens.', jade_basilisk: 'Jungle-thick valleys.', void_maw: 'Places where a summoning went wrong.', fungal_maw: 'Rotting deep caves.', storm_imp: 'Ridges in thunder weather.', storm_minotaur: 'High mazes open to storms.', radiant_eye: 'Temples left unattended.', radiant_crowned_slime: 'The pool under a lost shrine.',
     elder_drake: 'Old drakes keep to the hearts of mountains and come out for no one.', barrow_king: 'A crowned dead lord below an old barrow, who has not yet agreed to be dead.' };
   const VIEWS = { beast: { canopy: 'The Wardens say a wild thing is a neighbour, and a starved one a danger. They tame what they can and cull what they must.', crown: 'The Crown pays a bounty on anything that takes a farmer\'s stock.', syndicate: 'The Syndicate buys pelts and asks no questions about the source.' },
     undead: { synod: 'The Synod holds that the unquiet dead are a debt, and sends wardens to lay them to rest.', crown: 'The Crown would prefer rumours of walking dead were not spoken of in market squares.' },
@@ -1029,6 +1030,33 @@
     dragon: { crown: 'Crown tax-rolls list a drake as an act of god, not a thing a lord can do anything about.', ironbound: 'Hold-songs call drakes the oldest creditors of the mountain.' } };
   C.BEASTS = {}; Object.entries(G().classes).forEach(([id, c]) => { if (c.monster) C.BEASTS[id] = { id, name: c.name, family: c.family, famName: FAM[c.family], boss: !!c.boss, hab: HAB[id] || '', views: VIEWS[c.family] || {} }; });
   const beastSt = st => (st.world.beasts = st.world.beasts || {});
+  // Every monster race and its versions: the bestiary shows one drop-down per race.
+  C.BEAST_RACES = [
+    { id: 'wolf', name: 'Wolf', of: ['dire_wolf', 'snow_wolf', 'shadow_wolf'] },
+    { id: 'bear', name: 'Bear', of: ['cave_bear', 'frost_bear', 'ironhide_bear'] },
+    { id: 'spider', name: 'Spider', of: ['giant_spider', 'frost_spider', 'venom_spider'] },
+    { id: 'bat', name: 'Bat', of: ['giant_bat', 'vampire_bat', 'echo_bat'] },
+    { id: 'scorpion', name: 'Scorpion', of: ['scorpion', 'vine_scorpion', 'sun_scorpion'] },
+    { id: 'crab', name: 'Crab', of: ['marsh_crab', 'crystal_crab', 'pearl_crab'] },
+    { id: 'man_eater', name: 'Man-Eater Plant', of: ['man_eater', 'nightshade', 'blood_lily'] },
+    { id: 'worm', name: 'Cave Worm', of: ['cave_worm', 'grave_worm', 'ironjaw_worm'] },
+    { id: 'minotaur', name: 'Minotaur', of: ['minotaur', 'storm_minotaur', 'lava_minotaur'] },
+    { id: 'ghoul', name: 'Ghoul', of: ['ghoul', 'plague_ghoul', 'fallen_zealot'] },
+    { id: 'banshee', name: 'Banshee', of: ['banshee', 'mad_wisp', 'mourning_dryad'] },
+    { id: 'bone_archer', name: 'Bone Archer', of: ['bone_archer', 'venom_archer', 'spellbone_archer'] },
+    { id: 'barrow_king', name: 'Barrow King', of: ['barrow_king'] },
+    { id: 'elemental', name: 'Elemental', of: ['fire_elemental', 'water_elemental', 'storm_elemental'] },
+    { id: 'golem', name: 'Golem', of: ['stone_golem', 'ice_golem', 'moss_golem'] },
+    { id: 'whelp', name: 'Drake Whelp', of: ['drake_whelp', 'venom_whelp', 'shadow_whelp'] },
+    { id: 'elder_drake', name: 'Elder Drake', of: ['elder_drake', 'void_drake', 'radiant_drake'] },
+    { id: 'basilisk', name: 'Basilisk', of: ['basilisk', 'mire_basilisk', 'jade_basilisk'] },
+    { id: 'maw', name: 'Maw Horror', of: ['maw_horror', 'void_maw', 'fungal_maw'] },
+    { id: 'ooze', name: 'Ooze', of: ['bog_ooze', 'acid_ooze', 'moss_jelly'] },
+    { id: 'slime', name: 'Crowned Slime', of: ['crowned_slime', 'radiant_crowned_slime', 'ember_crowned_slime'] },
+    { id: 'imp', name: 'Imp', of: ['imp', 'storm_imp', 'venom_imp'] },
+    { id: 'eye', name: 'Watching Eye', of: ['watching_eye', 'storm_eye', 'radiant_eye'] },
+    { id: 'mimic', name: 'Mimic', of: ['mimic', 'iron_mimic', 'gilded_mimic'] },
+  ];
   C.beastTier = (st, id) => { const n = (beastSt(st)[id] || {}).n || 0; return n >= 3 ? 3 : n >= 2 ? 2 : n >= 1 ? 1 : 0; };
   C.beastNote = (id, tier) => {
     const c = G().classes[id], B = C.BEASTS[id]; if (!c || !B) return null; const D = G(), t = c.traits || {}, out = { name: c.name, family: B.famName, hab: B.hab, boss: B.boss };
