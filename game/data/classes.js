@@ -728,5 +728,55 @@ window.GAME_DATA.classes = {
     selectable: false, monster: true, family: 'dragon',
     traits: { armor: 10, elemRes: { cold: -25 } },
     signature: 'Tunnels under the line and surfaces where it is least wanted.'
+  },
+  imp: {
+    name: 'Imp', command: 'Horror', g: 'Im', role: 'melee',
+    hp: 24, pa: 11, ma: 13, attackK: 0.7, spd: 12, mv: 4, jump: 4, guard: 1,
+    ab: ['m_fire_dart','m_pilfer'],
+    arch: 'caster',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { elemRes: { fire: 50, holy: -30 } },
+    signature: 'Winged mischief that steals the strength from a caster.'
+  },
+  watching_eye: {
+    name: 'Watching Eye', command: 'Horror', g: 'Ey', role: 'melee',
+    hp: 36, pa: 4, ma: 17, attackK: 2, spd: 9, mv: 3, jump: 4, guard: 1,
+    ab: ['m_eye_beam','m_gaze'],
+    arch: 'caster',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { elemRes: { arcane: 40, electric: -25 } },
+    signature: 'It hangs in the air and does not blink.'
+  },
+  mimic: {
+    name: 'Mimic', command: 'Horror', g: 'Mi', role: 'melee',
+    hp: 60, pa: 18, ma: 4, attackK: 0.6, spd: 6, mv: 2, jump: 1, guard: 1,
+    ab: ['m_chomp','m_tongue_lash'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { armor: 30, elemRes: { fire: -30 } },
+    signature: 'A chest with an appetite.'
+  },
+  minotaur: {
+    name: 'Minotaur', command: 'Beast', g: 'Mn', role: 'melee',
+    hp: 160, pa: 20, ma: 2, attackK: 0.7, spd: 8, mv: 4, jump: 2, guard: 2,
+    ab: ['m_great_cleave','m_charge','m_bellow'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast', boss: true,
+    traits: { ap: 2, pushImmune: true },
+    signature: 'Horned axe-bearer that charges the line and breaks it.'
+  },
+  crowned_slime: {
+    name: 'Crowned Slime', command: 'Horror', g: 'Cr', role: 'melee',
+    hp: 220, pa: 11, ma: 15, attackK: 0.9, spd: 6, mv: 2, jump: 1, guard: 2,
+    ab: ['m_acid_splash','m_engulf','m_call_brood','m_regrow'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon', boss: true,
+    traits: { ap: 2, rangedReduce: 35, elemRes: { poison: 70, cold: -30, fire: -30 } },
+    signature: 'The oldest thing in the sump, and it has children.'
   }
 };
