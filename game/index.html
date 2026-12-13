@@ -263,6 +263,7 @@ body{display:block}
 <script src="data/gear.js"></script>
 <script src="data/loadout.js"></script>
 <script src="data/shapes.js"></script>
+<script src="data/bosses.js"></script>
 <script src="data/triggers.js"></script>
 <script src="data/gamestate.js"></script>
 <script src="data/regions.js"></script>
@@ -279,6 +280,7 @@ body{display:block}
 <script src="fx_incant.js"></script>
 <script src="fx.js"></script>
 <script src="sprites.js"></script>
+<script src="boss.js"></script>
 <script src="props.js"></script>
 <script src="scenery.js"></script>
 <script src="portraits.js"></script>
@@ -770,7 +772,7 @@ function advance(){
     evs.sort(evSort);const e=evs[0];
     alive().forEach(u=>{const d=e.t*sp(u);u.meter+=d;if(u.cast)u.cast.meter+=d});
     if(!e.cast)return e.u;
-    if(!PRE&&window.FX&&FX.wantsPrelude&&FX.wantsPrelude(AB[e.u.cast.a])){ // the casting sequence plays, then the cast resolves and the turn order goes on
+    if(!PRE&&!e.u.cast.boss&&window.FX&&FX.wantsPrelude&&FX.wantsPrelude(AB[e.u.cast.a])){ // the casting sequence plays, then the cast resolves and the turn order goes on
       const u=e.u,c=u.cast,tg=c.t&&c.t.hp>0?c.t:null;PRE=true;busy=true;render();
       FX.prelude(u,c.a,AB[c.a],tg,c.tile||(tg?{x:tg.x,y:tg.y}:{x:u.x,y:u.y})).then(()=>{PRE=false;busy=false;if(over)return;resolveCast(u);if(over){render();return}nextTurn()});
       return null;
@@ -790,7 +792,7 @@ function nextTurn(){
   for(const k of TICK){ // start of own turn: poison/bleed/burn hurt, regen heals
     const p=active.st[k];if(!p)continue;
     const prev=active.hp,nInst=LO.dotInsts(p).length;let tick=0;
-    if(CR.statuses[k].negative){tick=Math.min(prev,LO.dotInsts(p).reduce((s,i)=>s+LO.dotDefence(active,k,i.d),0));tick=Math.max(tick,prev-active.max);active.hp=Math.max(0,prev-tick);if(window.FX&&tick>0)FX.num(active,tick,{dot:k});say(tick<0?`${active.n} absorbs the ${k} (+${-tick})`:`${active.n} takes ${tick} ${k}`+(nInst>1?` (${nInst} stacks)`:''),{dup:1});EV({ev:'dot',tgt:active.n,tt:tm(active),status:k,amt:tick,left:p.n-1,hp0:prev,hp1:active.hp})}
+    if(CR.statuses[k].negative){tick=Math.min(prev,LO.dotInsts(p).reduce((s,i)=>s+LO.dotDefence(active,k,i.d),0));tick=Math.max(tick,prev-active.max);if(window.BOSS)tick=BOSS.cap(active,tick);active.hp=Math.max(0,prev-tick);if(window.FX&&tick>0)FX.num(active,tick,{dot:k});say(tick<0?`${active.n} absorbs the ${k} (+${-tick})`:`${active.n} takes ${tick} ${k}`+(nInst>1?` (${nInst} stacks)`:''),{dup:1});EV({ev:'dot',tgt:active.n,tt:tm(active),status:k,amt:tick,left:p.n-1,hp0:prev,hp1:active.hp})}
     else{const want=Math.round(LO.dotInsts(p).reduce((s,i)=>s+i.d,0)*LO.healMult(active)),h=Math.min(want,active.max-active.hp);active.hp+=h;if(window.FX&&h>0)FX.num(active,h,{regen:1});say(`${active.n} regenerates ${h}`,{dup:1});EV({ev:'heal',src:active.n,st:tm(active),tgt:active.n,tt:tm(active),ab:k,amt:h,over:want-h,hp0:prev,hp1:active.hp})}
     if(LO.dotAdvance(p)){active.st[k]=null;EV({ev:'expire',tgt:active.n,tt:tm(active),status:k});fire('onStatusExpired',active,{status:k})}
     if(active.hp<=0){onDeath(active,null,k);break}
@@ -862,7 +864,7 @@ function endTurn(skipped){
   wellPull();if(over){render();return}
   FOLLOW=units.find(s=>s.owner===active&&s.follows&&s.hp>0)||null;
   LO.flowReset(active);for(const x of LO.linkCheck(alive(),active,dist))say(`${x.n}'s Spirit Link breaks`);
-  active.meter=-spent*CR.turn.meterPenaltyPerPointSpent+(active.meterBank||0);active.meterBank=0;nextTurn();
+  active.meter=-(active.bossDef?Math.min(spent,active.bossDef.recover):spent)*CR.turn.meterPenaltyPerPointSpent+(active.meterBank||0);active.meterBank=0;nextTurn();
 }
 
 const jumpDelta=u=>{let d=0;if(u&&u.st)for(const k in u.st)if(u.st[k]>0&&CR.statuses[k]&&CR.statuses[k].jumpDelta)d+=CR.statuses[k].jumpDelta;return d};
@@ -1029,7 +1031,7 @@ function forcedMove(t,from,hexes,dir,opts){ // push / pull effects; Rooted units
 }
 function addShield(t,n){t.st.shield+=n;if(window.FX&&n>0)FX.shield(t,n)}
 function oilFlare(f){const o=f.hp>0&&LO.oilUnder(oils,f);if(!o)return;oils.splice(oils.indexOf(o),1);const d=LO.flareDmg(o,f);say(`The oil under ${f.n} flares`);if(window.FX&&FX.spring)FX.spring(f.x,f.y);if(d>0)directLoss(f,d,o.owner)}
-function directLoss(t,n,src){const prev=t.hp;t.hp=Math.max(0,t.hp-n);if(window.FX&&n>0)FX.num(t,n,{});say(`${t.n} takes ${n}`);if(t.hp<=0)onDeath(t,src);else checkBloodied(t,prev)}
+function directLoss(t,n,src){if(window.BOSS)n=BOSS.cap(t,n);const prev=t.hp;t.hp=Math.max(0,t.hp-n);if(window.FX&&n>0)FX.num(t,n,{});say(`${t.n} takes ${n}`);if(t.hp<=0)onDeath(t,src);else checkBloodied(t,prev)}
 
 // ---- generic triggers (data/triggers.js): this adapter tells the shared runner how to act on this engine's units
 const TA={
@@ -1135,6 +1137,7 @@ function elemStrike(src,t,power,el,label){
 const WENV={units:()=>alive(),dist:(a,b)=>dist(a,b),strike:(s,t,p,el,l)=>elemStrike(s,t,p,el,l),apply:(t,fx)=>applyFx(t,fx),cancel:t=>cancelCast(t),say:t=>say(t)};
 function applyFx(t,fx,opt){
   if(t.totem)return;
+  if(t.bossDef)fx=BOSS.fx(t,fx);
   fx=LO.judgeFx(t,fx,CUR&&CUR.u); // Judged: remembers the judge's Magic; no vanishing
   if(t.st.tranquil>0){const no=CR.statuses.tranquil.immune,k0=Object.keys(fx);if(k0.some(k=>no.includes(k))){fx=Object.fromEntries(k0.filter(k=>!no.includes(k)).map(k=>[k,fx[k]]));say(`${t.n} is untouched (Tranquility)`)}}
   if(t.st.ward_sanctuary>0){const ctl=LO.controlKeys(fx);if(ctl.length){fx=Object.fromEntries(Object.keys(fx).filter(k=>!ctl.includes(k)).map(k=>[k,fx[k]]));LO.springWard(WENV,t,'sanctuary')}} // Sanctuary: the control never lands
@@ -1190,6 +1193,7 @@ function hurt(u,t,p,A,aid){
   fire('onDamaged',t,selfCtx);d=selfCtx.damage;
   if(d>=t.hp&&t.hp>0&&t.st.deathSave>0){const keep=t.st.deathSave;t.st.deathSave=0;t.hp=keep;d=0;say(`${t.n} is saved by a Death Ward`)}
   if(d>=t.hp&&t.hp>0){const lc={attacker:u,victim:t,subject:u,damage:d,ability:aid||null,preventDeath:false,keepHp:1};fire('onLethalDamage',t,lc);if(lc.preventDeath){d=Math.max(0,Math.min(d,t.hp-lc.keepHp));say(`${t.n} refuses to fall`)}}
+  if(window.BOSS)d=BOSS.cap(t,d);
   const prev=t.hp;t.hp=Math.max(0,t.hp-d);const lost=prev-t.hp;
   if(u.uid!=null&&u.team!==t.team&&prev>t.hp){const T=u.tally||(u.tally={uses:0,helps:0});T.dmg=(T.dmg||0)+prev-t.hp} // damage dealt, for the victory screen
   if(u.team!==t.team)LO.debtRepay(u,prev-t.hp);
@@ -1295,9 +1299,11 @@ function startCast(u,a,t,tile,meta){
   say(`${u.n} begins casting ${A.n}`);if(window.FX&&FX.chargeStart)FX.chargeStart(u,a,tile||(t?{x:t.x,y:t.y}:null));
   fire('onCastStart',u,{ability:a,target:t,subject:t,byOwner:true});
 }
-function cancelCast(u){if(u.cast){const a=u.cast.a;say(`${u.n}'s ${AB[a].n} is interrupted`);u.cast=null;if(window.FX&&FX.chargeBreak)FX.chargeBreak(u);fire('onCastInterrupted',u,{ability:a,byOwner:true})}}
+function cancelCast(u){if(u.cast&&u.cast.boss&&!(u.st.stun>0||u.st.freeze>0))return; // a boss's painted attack is broken only by holding it
+  if(u.cast){const a=u.cast.a;say(`${u.n}'s ${AB[a].n} is interrupted`);u.cast=null;if(window.FX&&FX.chargeBreak)FX.chargeBreak(u);fire('onCastInterrupted',u,{ability:a,byOwner:true})}}
 function resolveCast(u){
   const c=u.cast;u.cast=null;if(window.FX&&FX.chargeEnd)FX.chargeEnd(u);if(!c||u.hp<=0)return;
+  if(c.boss){BOSS.land(u,c);return}
   const A=LO.resolve(u,AB[c.a]),hostile=A.k==='dmg'||A.k==='debuff';
   if(LO.weaponBlocked(u,A)){say(`${u.n}'s ${A.n} fizzles`);return} // Disarmed mid-cast
   if(A.k==='summon'){
@@ -1612,7 +1618,7 @@ function resolveSummon(u,a,x,y){
   s.meter=CR.summons.initialMeter;units.push(s);if(window.FX)FX.summon(x,y,a);say(`${u.n} summons ${s.n}`);
 }
 function checkEnd(){
-  gateSync();
+  gateSync();if(window.BOSS)BOSS.check();
   const p=alive().some(isPartyU),e=alive().some(u=>u.baseTeam==='E'&&!u.obj);
   let won=null; // true = win, false = loss, null = fight on
   if(OBJ&&OBJ.type==='evacuate')alive().filter(u=>u.guest&&OBJ.set.has(u.x+','+u.y)).forEach(u=>{SAVED++;u.saved=true;u.hp=0;u.dead=true;say(`${u.n} is out`)});
@@ -2134,7 +2140,7 @@ function texImg(n){let i=TEXI[n];if(!i){i=TEXI[n]=new Image();i.onload=()=>{i.ok
 let TSIG=null,TDRAWS=0;const OBJID=new WeakMap();let OBJN=0;const oid=o=>o&&typeof o==='object'?(OBJID.get(o)||(OBJID.set(o,++OBJN),OBJN)):String(o);
 function boardSig(mm,tg,stl,A,w,hh,dpr){
   const aim=!!(A||(tg&&tg.length)); // only aiming reads where units stand (range, targets); glyphs under units are hidden in COMPOSE
-  const U=(units||[]).concat(totems).map(u=>[aim?u.x+','+u.y+','+(u.hp>0?1:0)+','+(seenU(u)?1:0):'',u.cast?[u.cast.a,u.cast.tile&&u.cast.tile.x,u.cast.tile&&u.cast.tile.y,u.cast.t&&u.cast.t.hp>0?u.cast.t.x+','+u.cast.t.y:''].join(':'):''].join(','));
+  const U=(units||[]).concat(totems).map(u=>[aim?u.x+','+u.y+','+(u.hp>0?1:0)+','+(seenU(u)?1:0):'',u.cast?[u.cast.a,u.cast.tile&&u.cast.tile.x,u.cast.tile&&u.cast.tile.y,u.cast.t&&u.cast.t.hp>0?u.cast.t.x+','+u.cast.t.y:'',u.cast.boss?BOSS.lane(u,u.x,u.y,u.cast.boss.d,AB[u.cast.a].len).join(';'):''].join(':'):''].join(','));
   let tex=0;for(const k in TEXI)if(TEXI[k].ok)tex++;
   return [PACKS.map(p=>p.x+','+p.y).join(' '),w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
     [...mm.keys()].join(' '),(tg||[]).map(u=>u.x+','+u.y).join(' '),(stl||[]).join(' '),A?oid(A):'',aim&&active?active.x+','+active.y:'',
@@ -2192,6 +2198,7 @@ function drawBoard(mm,tg,stl,A){
   // a sloped tile's top as a fan of triangles from its centre: ring = world points around it, with their heights in levels
   const texFan=(ring,zr,c,zc,n,tint)=>{for(let i=0;i<ring.length;i++){const j=(i+1)%ring.length;if(!texPlane([c,ring[i],ring[j]],[zc,zr[i],zr[j]],n,tint))return false}return true};
   const TH=THEMES[THEME]||THEMES.steel,DEP=PL?new Set(POS.P.map(([a,b])=>a+','+b)):null;
+  const danger=new Set();for(const c of alive())if(c.cast&&c.cast.boss)BOSS.lane(c,c.x,c.y,c.cast.boss.d,AB[c.cast.a].len).forEach(([x,y])=>danger.add(x+','+y)); // a boss's painted attack
   const tiles=[];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const [wx,wy]=wpos(x,y);tiles.push({x,y,wx,wy,depth:P2(wx,wy,0)[2]})}
   tiles.sort((a,b)=>a.depth-b.depth||a.x-b.x);
@@ -2466,6 +2473,7 @@ function drawBoard(mm,tg,stl,A){
     if(HZN){const kn=HZN.get(k),kx=HZX.get(k);if(kn){poly(C,HZC[kn][0],HZC[kn][1],1.5);gl=1;if(!nolab){g.fillStyle=HZC[kn][1];g.font=`700 ${Math.round(R*.46)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kn].g,cx,cy-R*.12)}}else if(kx&&HZK[kx].lit){g.setLineDash([5,4]);poly(C,'rgba(255,170,60,.1)',HZC[kx][1],2);g.setLineDash([]);gl=1;if(!nolab){g.globalAlpha=.65;g.fillStyle=HZC[kx][1];g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kx].g,cx,cy-R*.12);g.globalAlpha=1}}} // hazards: lit now (filled), lighting next round (dashed)
     if(castFp.has(k)&&!castAt.has(k))poly(C,'rgba(168,120,255,.16)','#a878ff',1.5);
     if(castAt.has(k))poly(C,'rgba(168,120,255,.32)','#a878ff',3);
+    if(danger.has(k)){poly(C,'rgba(232,48,32,.45)','#ff5a3c',3);gl=1}
     if(PREV&&PREV.tiles.has(k)){const hit=PREV.hit.has(k);poly(C,PREV.ally?(hit?'rgba(90,200,150,.5)':'rgba(90,200,150,.2)'):(hit?'rgba(255,110,60,.5)':'rgba(255,140,60,.2)'),PREV.ally?'#5ac896':'#ff8c3c',hit?3:2)} // targeting preview
     if(SPLASH&&SPLASH.tiles.has(k)&&!(PREV&&PREV.hit.has(k))){let on=false;for(const f of SPLASH.hit)if(f.x===x&&f.y===y)on=true;poly(C,on?'rgba(255,110,60,.5)':'rgba(255,140,60,.2)','#ff8c3c',on?3:2)} // sprays and jumps
     if(h>0&&!SCENE&&VMODE==='top'){gl=1;if(!nolab){g.font=`800 ${Math.round(R*.46)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=Math.max(2,R*.1);g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(fmtH(h),cx,cy);g.fillStyle='#fff6dc';g.fillText(fmtH(h),cx,cy)}} // height numbers: the flat view only (the 3D view shows height as it is)
@@ -2543,6 +2551,10 @@ function drawBoard(mm,tg,stl,A){
         g.fillStyle=col;g.strokeStyle='#141018';g.lineWidth=2;g.beginPath();g.moveTo(cx-pw/2,cy);g.lineTo(cx-pw/2,ty+pw*.4);g.lineTo(cx,ty);g.lineTo(cx+pw/2,ty+pw*.4);g.lineTo(cx+pw/2,cy);g.closePath();g.fill();g.stroke();
         g.fillStyle=team?'#4ea5cc':'#cc6150';g.fillRect(cx-pw/2,cy-ph*.34,pw,ph*.14);
         g.fillStyle='#fff';g.font=`700 ${Math.round(R*.34)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText({ward:'⛨',flame:'♨',tide:'≈'}[u.totem],cx,cy-ph*.55);topY=ty;by=topY+r}
+      else if(u.obj==='pillar'){ // a stone column, taller than a man
+        const w2=r*.95,h2=r*3,ty=cy-h2;g.fillStyle='#8d877b';g.fillRect(cx-w2/2,ty,w2,h2);g.fillStyle='rgba(0,0,0,.28)';g.fillRect(cx+w2*.08,ty,w2*.42,h2);
+        g.strokeStyle='rgba(40,36,30,.55)';g.lineWidth=1;for(let i=1;i<4;i++){g.beginPath();g.moveTo(cx-w2/2,ty+h2*i/4);g.lineTo(cx+w2/2,ty+h2*i/4);g.stroke()}
+        g.fillStyle='#b3ab9a';g.fillRect(cx-w2*.68,ty-r*.3,w2*1.36,r*.36);g.fillRect(cx-w2*.68,cy-r*.22,w2*1.36,r*.34);topY=ty-r*.3;by=topY+r}
       else if(u.obj){ // a crate-like block in its side's colour, with its kind's glyph
         const w2=r*1.15,h2=r*1.25,ty=cy-h2*1.1;g.fillStyle=team?'#2c5a73':'#6f3a2e';g.strokeStyle=team?'#4ea5cc':'#cc6150';g.lineWidth=2.5;g.beginPath();g.rect(cx-w2/2,ty,w2,h2);g.fill();g.stroke();
         g.fillStyle='#fff';g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(u.g,cx,ty+h2/2);topY=ty;by=topY+r}
@@ -2994,7 +3006,7 @@ async function aiConfused(u,L){
 }
 // ---- Favor fights: guests, map objects and carried items (design/faction_favor_fights.md). BATTLE.extras = { guests:[{id,name,class,at,mode:'walk'|'stay',goal,mv,hp}],
 //   objects:[{id,name,kind,team:'P'|'E',at,hp,tag:'target',keep,work:{ap,times}}], packs:[{id,name,at}] }. Guests walk by AI; objects are units that never act.
-const OBJ_GLYPH={barrel:'▤',stone:'◈',beacon:'✦',cage:'▥',shrine:'✚',engine:'⚙',crate:'▣',bar:'▬'};
+const OBJ_GLYPH={barrel:'▤',stone:'◈',beacon:'✦',cage:'▥',shrine:'✚',engine:'⚙',crate:'▣',bar:'▬',pillar:'▮'};
 // A siege gate (design/siege_maps.md): the map's `gate` = { tiles, winch, hp, name }. One pool of health across its leaves, shut to both
 // sides, opened by breaking it or by an attacker working the winch they stand on. The defenders are the side that holds the place.
 let GATE=null;
@@ -3013,13 +3025,14 @@ function openGate(by){
 }
 function gateSync(){if(!gateShut())return;const hp=Math.max(0,Math.min(...GATE.leaves.map(l=>l.hp)));GATE.leaves.forEach(l=>l.hp=hp);if(!hp)openGate()}
 function spawnExtras(){
-  spawnGate();PACKS=[];DELIV=0;SAVED=0;TOTALG=0;const X=BATTLE&&BATTLE.extras;if(!X)return;TOTALG=(X.guests||[]).length;
+  if(window.BOSS)BOSS.reset();spawnGate();PACKS=[];DELIV=0;SAVED=0;TOTALG=0;const X=BATTLE&&BATTLE.extras;if(!X)return;TOTALG=(X.guests||[]).length;
   const P0=units.filter(isPartyU),lv=Math.max(1,Math.round(P0.reduce((n,u)=>n+u.lvl,0)/Math.max(1,P0.length)));
   (X.guests||[]).forEach(g=>{const s=mk(Object.assign({},toBuild(g.class||'acolyte'),{level:lv,name:g.name}),'P',g.at[0],g.at[1]);
     s.guest=g.id||g.name||'guest';s.gmode=g.mode||'walk';s.goal=g.goal||null;s.mv=Math.min(s.mv,g.mv||2);s.max=s.hp=Math.max(1,Math.round(s.max*(g.hp||1)));s.n=g.name||s.n;units.push(s)});
   (X.objects||[]).forEach(o=>{const s=mk(Object.assign({},toBuild('prop_object'),{level:lv,name:o.name}),o.team||'E',o.at[0],o.at[1]);
     s.obj=o.kind||'crate';s.g=OBJ_GLYPH[s.obj]||'▣';s.id=o.id||o.name;s.tag=o.tag||null;s.keep=!!o.keep;s.work=o.work?{ap:o.work.ap,times:o.work.times,done:0,paced:!!o.work.paced,last:0}:null;s.pushImmune=true;s.mv=0;s.meter=0;
     s.max=s.hp=Math.max(1,Math.round(s.max*(o.hp||1)));s.n=o.name||s.n;units.push(s)});
+  if(X.boss&&window.BOSS)BOSS.setup(X.boss);
   (X.packs||[]).forEach(p=>PACKS.push({id:p.id||p.name,name:p.name,x:p.at[0],y:p.at[1]}));
   if(PACKS.length||(X.objects||[]).some(o=>o.work))units.filter(isPartyU).forEach(u=>{if(PACKS.length)u.ab.push('pick_up');[...new Set((X.objects||[]).filter(o=>o.work).map(o=>o.work.ap))].forEach(n=>{if(AB['work_'+n])u.ab.push('work_'+n)})});
 }
@@ -3071,13 +3084,15 @@ async function warderTurn(u){
 async function ai(){
   busy=true;const u=active;
   try{
-    if(u.guest&&!(u.st.confused>0)){await guestTurn(u)}else if(u.follows&&!(u.st.confused>0)){await warderTurn(u)}else
+    if(u.guest&&!(u.st.confused>0)){await guestTurn(u)}else if(u.follows&&!(u.st.confused>0)){await warderTurn(u)}else{
+    if(u.bossDef){await fxSettle();await sleep(CR.ai.thinkDelayMs);await BOSS.turn(u);render()} // a boss paints its attack first, then spends the rest as usual
     for(let n=0;n<CR.ai.maxActionsPerTurn&&!over;n++){
       await fxSettle(); // a spell (the last action, or a charged cast that just went off) lands before the next action
       await sleep(CR.ai.thinkDelayMs);
       if(u.hp<=0)break;
       const did=await aiStep(u);render();
       if(!did||u.hp<=0)break;
+    }
     }
   }catch(e){console.error(e)}
   busy=false;
