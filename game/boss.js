@@ -37,8 +37,6 @@
     return best;
   }
 
-  function note(id) { if (typeof coach === 'function') coach(id); }
-
   const BOSS = window.BOSS = {
     lane, state: () => B,
     reset() { B = null; },
@@ -48,11 +46,9 @@
       const builds = party || def.testParty.map(([primary, name]) => Object.assign({}, toBuild(primary), { name, level: def.testLevel,
         gear: D.gearTiers.tierGear(window.GAME_LOADOUT.defaultGear(primary), def.testGear) }));
       const level = Math.round(builds.reduce((n, b) => n + (b.level || 1), 0) / builds.length);
-      const seen = {};
       return { map: def.map, playerBuilds: builds, enemyBuilds: [Object.assign({}, toBuild(def.class), { name: def.name, level })],
         objective: { type: 'leader', leader: 0 },
-        extras: { boss: { id }, objects: def.pillars.map((at, i) => ({ id: 'pillar' + i, name: 'Stair Pillar', kind: 'pillar', at, hp: def.pillarHp })) },
-        coach: { get: k => seen[k] ? null : def.text[k] || null, mark: k => { seen[k] = 1; }, skip: () => { def.pillars && Object.keys(def.text).forEach(k => { seen[k] = 1; }); } } };
+        extras: { boss: { id }, objects: def.pillars.map((at, i) => ({ id: 'pillar' + i, name: 'Stair Pillar', kind: 'pillar', at, hp: def.pillarHp })) } };
     },
     setup(spec) {
       const def = defs()[spec.id], u = units.find(q => q.leader) || units.find(q => q.baseTeam === 'E' && !q.obj);
@@ -62,6 +58,7 @@
       u.max = u.hp = Math.round(u.max * def.hp);
       u.ab = def.phases[0].skills.slice();
       u.spd += def.spd || 0;
+      u.pa *= def.power || 1;
       u.rushWait = def.phases[0].firstRush || 0;
       BOSS.setFloor();
     },
@@ -95,7 +92,6 @@
         s.spawned = true; s.meter = 0; s.max = s.hp = Math.max(1, Math.round(s.max * (a.hp || 1))); units.push(s); made++; if (window.FX) FX.summon(spot[0], spot[1]);
       }
       EV({ ev: 'phase', tgt: u.n, n: B.phase + 1, arrived: made });
-      note('boss_phase');
     },
     // Start of the boss's actions. Paints a rush when one is due; the usual AI then spends what is left without moving.
     async turn(u) {
@@ -118,10 +114,10 @@
       u.cast = { a: R.ability, t: null, tile: null, meter: 0, need: Math.max(R.need, Math.floor(wait * sp(u)) + 1), meta: null, conf: false, boss: { d: aim.d } };
       u.rushWait = P.rushEvery - 1;
       u.hasMovedThisTurn = true; // the lane runs from where it stands
-      say(`${u.n} lowers its horns. Clear the marked ground!`);
+      say(`${u.n} lowers its horns.`);
       EV({ ev: 'cast', actor: u.n, ab: R.ability });
       if (window.FX && FX.chargeStart) FX.chargeStart(u, R.ability, null);
-      render(); note('boss_rush');
+      render();
     },
     // The painted attack lands.
     land(u, c) {
