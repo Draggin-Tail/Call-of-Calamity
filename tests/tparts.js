@@ -45,7 +45,7 @@ ok('two classes with the same weapon family hit with the same coefficient', LO.a
 // ---- gear ----
 const weapons = Object.keys(G).filter(i => G[i].weapon);
 list('every weapon gives Physical or Magic', weapons.filter(i => !(G[i].paBonus > 0 || G[i].maBonus > 0)));
-list('every weapon has an Attack made of Weapon parts', weapons.filter(i => { const a = A['atk_' + i]; return !a || !a.parts.length || !a.parts.every(p => p.weapon) || a.r !== (G[i].weapon.r || 1); }));
+list('every weapon has an Attack made of Weapon parts', weapons.filter(i => { const a = A['atk_' + i]; return !a || !a.parts.length || !a.parts.every(p => p.weapon) || a.r !== (G[i].weapon.charge || G[i].weapon.r || 1); }));
 { const pure = { runeblade: 'iron_sword', scepter: null, flamberge: 'greatsword', hand_axe: null };
   ok('a hybrid Attack is half Physical, half Magic', (() => { const p = A.atk_runeblade.parts; return p.length === 2 && p[0].stat === 'physical' && p[1].stat === 'magic' && p[0].k === p[1].k; })());
   const sum = i => (G[i].paBonus || 0) + (G[i].maBonus || 0);

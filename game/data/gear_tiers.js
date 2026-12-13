@@ -119,7 +119,7 @@
   const exact = n => Math.round(n * 1000) / 1000;
   const grow = (it, b, f) => ['paBonus', 'maBonus'].forEach(x => { if (b[x]) it[x] = exact(b[x] * f); });
   const clone = o => JSON.parse(JSON.stringify(o));
-  const baseIds = Object.keys(G);
+  const baseIds = Object.keys(G).filter(i => !G[i].mythic);
   const isAcc = it => it.slot === 'Accessory' && !it.token;
   const add = (o, k, n) => { if (n) o[k] = (o[k] || 0) + n; };
   const sm = (it, k, v) => { it.statMods = Object.assign({}, it.statMods); it.statMods[k] = v; };

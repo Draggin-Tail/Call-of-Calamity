@@ -19,6 +19,17 @@
       ]
     }
   };
+  // The Bull's axe, the first mythic item: no tier and no price; its damage grows with the wielder (GAME_LOADOUT.mythicAt).
+  D.gear.stairbreaker = { name: 'Stairbreaker', slot: 'MainHand', mythic: 1, paBonus: 6.9,
+    desc: 'Mythic. The Stair Bull\'s axe. Two-handed. Its Attack is a charge of up to 3 hexes that strikes friend and foe. Grows with its wielder.',
+    weapon: { family: 'axe', hands: 2, r: 1, c: 2, crit: 10, charge: 3 } };
+  const LO = window.GAME_LOADOUT;
+  if (LO) {
+    LO.registerAttacks();
+    // a mythic can be picked in Skirmish only once its owner has been beaten
+    const won = id => { try { return !!localStorage.getItem('coc_mythic_' + id); } catch (e) { return false; } };
+    const f = LO.itemsFor; LO.itemsFor = function () { return f.apply(this, arguments).filter(id => !(D.gear[id] && D.gear[id].mythic) || won(id)); };
+  }
   // The landing: a terrace at the head of a broken stair, a floor of five pillars below it, drops along the sides.
   D.maps = D.maps || {};
   const rows = [2, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0];

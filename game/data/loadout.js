@@ -54,6 +54,9 @@
       const how = parts.map(p => Math.round(p.k * 100) + '% ' + (p.element ? L.cap(p.element) + ' ' : '') + L.statName(p.stat)).join(' + ');
       ab[L.attackId(w)] = { n: 'Attack (' + (w.name || 'Weapon') + ')', c: w.c || WEAPON_DEFAULT_COST(), r: w.r || 1, k: 'dmg', parts, ct: 0, isAttack: 1, wid: w.id, tags,
         desc: (w.name || 'Weapon') + ' strike: ' + how + (w.r > 1 ? ', range ' + w.r : '') + '.' };
+      // a weapon whose Attack is a rush (mythic, design/boss_fights.md): up to w.charge hexes in a line, striking everyone in it
+      if (w.charge) Object.assign(ab[L.attackId(w)], { r: w.charge, len: w.charge, area: 'line', dashLine: 1, trample: 1, throwAside: 1, tags: tags.concat('dash'),
+        desc: 'Charge up to ' + w.charge + ' hexes in a straight line, striking everyone in the way, friend or foe: ' + how + '. They are thrown aside.' });
     }
     L.nameAbilities();
   };
@@ -126,6 +129,12 @@
   // ---- a unit's derived loadout ----
   // Returns { pa, ma, wpn, attackId, armor, res, elemRes, immune[], absorb[], shield, coefs{}, crit, guard, stat{hp,spd,mv,jump,castHaste}, cost{}, power{}, manaMax, manaRegen, sources[] }
   // `sources` are the passive/gear objects (for trigger normalisation by the caller).
+  // A mythic item has no tier: its flat numbers follow the wearer's level on the gear curve, so an early find stays good.
+  L.mythicAt = function (it, level) {
+    const f = 1 + (Math.max(1, level || 1) - 1) / G().combatRules.level.gearSpan, out = Object.assign({}, it);
+    for (const k of ['paBonus', 'maBonus']) if (it[k]) out[k] = Math.round(it[k] * f * 1000) / 1000;
+    return out;
+  };
   L.derive = function (classId, gear, passiveIds, raceId, level) {
     const D = G(), cls = D.classes[classId] || {}, gearIds = L.cleanGear(classId, gear || {}, passiveIds);
     const innate = L.innateOf(classId), pas = [...innate.filter(id => !(passiveIds || []).includes(id)), ...(passiveIds || [])];
@@ -134,6 +143,7 @@
     const worn = { pa: 0, ma: 0, hp: 0, mana: 0 };   // what gear adds: it grows with its own tier, not with the unit's level
     const take = (src, id, kind) => {
       if (!src) return;
+      if (src.mythic) src = L.mythicAt(src, level);
       sources.push({ id: kind + id, src });
       if (kind === 'g:') { const m = src.statMods || {}; worn.pa += src.paBonus || 0; worn.ma += src.maBonus || 0; worn.hp += m.hp || 0; worn.mana += m.mana || 0; }
       for (const k in src.statMods || {}) { if (k === 'mana') mana += src.statMods[k]; else if (k === 'manaRegen') regen += src.statMods[k]; else d.stat[k] = (d.stat[k] || 0) + src.statMods[k]; }
