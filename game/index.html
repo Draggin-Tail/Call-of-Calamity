@@ -2460,7 +2460,8 @@ function drawBoard(mm,tg,stl,A){
       poly(L,'rgba(0,0,0,.22)','rgba(8,12,16,.45)',.8); // in the shade of the deck
       if(wet||hot){g.strokeStyle=wet?'rgba(160,210,240,.35)':'rgba(255,220,120,.5)';g.lineWidth=1;for(const q of [-1,1]){g.beginPath();g.moveTo(mx-R*.4,my+q*R*.12);g.quadraticCurveTo(mx,my+q*R*.12-R*.1,mx+R*.4,my+q*R*.12);g.stroke()}}}
     const lt=24+h*8+((x+y)%2?2:0),polys=[C],lips=[];
-    const hz=hazeAt(y);const art=window.PROPART&&Object.assign(ART,{g,wx,wy,d,x,y,s:1,oy:0,gx:0,gy:0,haze:hz});let grad=null;
+    const hz=ARENA?hazeAt(y)*Math.max(0,Math.cos(th*Math.PI/180)):hazeAt(y); // an arena's mist thins as its far side comes round
+   const art=window.PROPART&&Object.assign(ART,{g,wx,wy,d,x,y,s:1,oy:0,gx:0,gy:0,haze:hz});let grad=null;
     if(Math.max(...CZ)>0)for(let i=0;i<6;i++){
       const al=-60+60*i+th,facing=Math.sin(al*Math.PI/180);
       if(facing<=.02)continue;
@@ -2583,7 +2584,8 @@ function drawBoard(mm,tg,stl,A){
     for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:ht(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,haze:hazeAt(l.y-2)*.6}),l.k==='gate_crown'&&GATE&&GATE.open?'gate_crown_open':l.k)}
     if(rec){const xs=polys.flat().concat(lows).map(q=>q[0]),ys=polys.flat().concat(lows).map(q=>q[1]),up=Math.max(eup,SHELL?Math.max(R*2.6,(SHELL.top-h+1)*LV*R):pk&&!'wlyh'.includes(pk)?R*2.6:PB?R*1.6:BK?R*1.2:0);
       const hit={x,y,polys,cx,cy};HITS.push(hit);TL.push({t,hit,base:polys.length,cx,cy,gl,bb:[Math.min(...xs),Math.min(...ys)-up,Math.max(...xs),Math.max(...ys)]});
-      const e=TL[TL.length-1];for(const l of lands){const b=landBox(l);e.bb=[Math.min(e.bb[0],b[0]),Math.min(e.bb[1],b[1]),Math.max(e.bb[2],b[2]),Math.max(e.bb[3],b[3])]}}
+      const e=TL[TL.length-1];if(ARENA&&pk&&art){const [bw,bu]=PROPART.box(pk);e.bb=[Math.min(e.bb[0],cx-bw*R),Math.min(e.bb[1],cy-bu*R),Math.max(e.bb[2],cx+bw*R),e.bb[3]]} // a peak covers what is behind it, however tall
+      for(const l of lands){const b=landBox(l);e.bb=[Math.min(e.bb[0],b[0]),Math.min(e.bb[1],b[1]),Math.max(e.bb[2],b[2]),Math.max(e.bb[3],b[3])]}}
   };
   for(const t of tiles)drawTile(t,true);
   // the units go on a copy of the terrain; the tiles in front of each one are drawn again over it, clipped to the unit (the painter's order, at a fraction of the cost)
@@ -2602,7 +2604,7 @@ function drawBoard(mm,tg,stl,A){
     for(const u of here){
       const giant=big(u),mid=giant?TL.find(t=>t.t.x===u.x&&t.t.y===u.y):null,{cx,cy}=mid||e,Z=giant?R*2.7:R; // Z: how large this unit is drawn
       const r=R*.5,team=u.team==='P',spr=!u.totem&&window.SPR&&SPR.ready(u),liv=u.hp>0;
-      if(giant&&liv){for(const [bx,by] of bodyCells(u)){const c=TL.find(t=>t.t.x===bx&&t.t.y===by);if(c)poly(c.hit.polys[0],u===active?'rgba(226,178,76,.22)':'rgba(204,70,58,.2)',u===active?'#e2b24c':'#cc463a',1.5)}}
+      if(giant&&liv){for(const [bx,by] of bodyCells(u)){const c=TL.find(t=>t.t.x===bx&&t.t.y===by);if(c)poly(c.hit.polys[0],u===active?'rgba(226,178,76,.22)':'rgba(204,70,58,.2)',u===active?'#e2b24c':'#cc463a',1.5);for(const [qx,qy] of c.hit.polys[0])box=box?[Math.min(box[0],qx),Math.min(box[1],qy),Math.max(box[2],qx),Math.max(box[3],qy+1)]:[qx,qy,qx,qy+1]}} // so what stands in front covers these too
       let by=cy-r*(VMODE==='top'?.15:1.1),topY=by-r;
       const art=u.art||u.mount; // a scene's wagon: drawn as a prop that moves with its unit; `mount` seats the unit on it
       if(art&&window.PROPART){PROPART.draw(Object.assign(ART,{g,wx:(u.x+.5*(u.y&1))*SQ3,wy:u.y*1.5,d:ht(u.x,u.y)*LV*R,x:u.x,y:u.y,s:1.3,oy:0,gx:0,gy:0,haze:0,flip:u.hdg||1}),'{')}

@@ -12,12 +12,14 @@
     if (r() < .34) K.spike(r() * .4 - .2, -.1, .6, .34, .6 + r() * .6, 'rock', 6, [r() * .2 - .1, 0], r, { top: 'snow' });
     if (r() < .4) for (let i = 0; i < 3; i++) K.spike(-.4 + i * .35 + r() * .1, .55, .02, .09, .35 + r() * .5, ICE, 4, [0, 0], r);
   }, [1.6, 3, 1.2]);
+  const peak = (K, r, x, y, rad, h, lean) => {
+    K.spike(x, y, 0, rad, h, 'dstone', 7, [lean, 0], r);
+    K.spike(x + lean * .62, y + .08, h * .6, rad * .43, h * .43, 'snow', 7, [lean * .4, 0], r);
+  };
+  P.add('peakL', (K, e, r) => peak(K, r, 0, -.6, 1.4, 2.8, -.3), [2.2, 4.4, 1.6]);
+  P.add('peakR', (K, e, r) => peak(K, r, .1, -.5, 1.5, 3.2, .35), [2.4, 4.8, 1.6]);
   P.add('tooth', (K, e, r) => { // the Tooth: the fang of a mountain the giant tore itself out of
-    const peak = (x, y, rad, h, lean) => {
-      K.spike(x, y, 0, rad, h, 'dstone', 7, [lean, 0], r);
-      K.spike(x + lean * .62, y + .08, h * .6, rad * .43, h * .43, 'snow', 7, [lean * .4, 0], r);
-    };
-    peak(-3.5, -.6, 1.4, 2.8, -.3); peak(3.6, -.5, 1.5, 3.2, .35); peak(-2.1, -.4, 1.5, 4.0, -.15);
+    peak(K, r, -2.1, -.4, 1.5, 4.0, -.15);
     // the fang itself, curving as it climbs
     const ring = (cx, z, rad) => Array.from({ length: 8 }, (_, i) => { const a = i * TAU / 8 + .2, k = 1 + (r() - .5) * .22; return [cx + Math.cos(a) * rad * k, -.2 + Math.sin(a) * rad * .75 * k, z]; });
     const spine = [[0, 0, 2.3], [.05, 1.6, 1.85], [.3, 3.2, 1.45], [.75, 4.6, 1.05], [1.4, 5.8, .62], [2.15, 6.8, .03]];
@@ -26,7 +28,7 @@
       const A = rings[n], B = rings[n + 1];
       K.solid(A.map((p, i) => [p, A[(i + 1) % 8], B[(i + 1) % 8], B[i]]).concat(n + 2 === rings.length ? [] : [B]), n >= 3 ? 'snow' : n === 2 ? 'rock' : 'dstone', {});
     }
-    peak(1.9, -.1, 1.2, 3.1, -.1);
+    peak(K, r, 1.9, -.1, 1.2, 3.1, -.1);
     K.glow([.3, .9, 3.0], 1.9, '90,220,255', .5); // where it tore free, still lit from inside
     const crack = [[-.35, .95, 1.0], [.2, 1.0, 2.1], [-.05, 1.0, 2.9], [.45, .95, 3.7], [.35, .9, 4.5]];
     for (let i = 0; i + 1 < crack.length; i++) { K.line(crack[i], crack[i + 1], 'rgba(90,220,255,.55)', .26 - i * .04); K.line(crack[i], crack[i + 1], '#e4fbff', .08 - i * .012); }

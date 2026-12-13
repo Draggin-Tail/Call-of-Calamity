@@ -78,6 +78,7 @@
     const props = {}, put = (k, ...at) => at.forEach(([x, y]) => { props[x + ',' + y] = k; });
     // the back wall (nobody climbs it)
     for (let x = 0; x < W0; x++) { if (!voids.some(v => v[0] === x && v[1] === 0)) put('crag', [x, 0]); put('crag', [x, 1]); }
+    put('tooth', [6, 1]); put('peakL', [4, 1]); put('peakR', [8, 1]);
     put('icecluster', [2, 1], [9, 1], [1, 2], [10, 2]);
     put('crag', [0, 2], [11, 2]);
     put('frozen', [2, 6], [9, 6], [2, 10], [9, 10]);   // the challengers who came before, around the tarn
@@ -96,7 +97,6 @@
     D.maps.boss_giants_tooth = {
       name: "The Giant's Tooth", theme: 'snow', asym: true, boss: true, arena: 'tooth',
       heights, voids, rocks, props, lake, haze: 4, mood: 'rgba(18,34,86,.16)',
-      landmarks: [{ k: 'tooth', x: 6, y: 1 }],
       glow: [[2, 12, 1.6, 3.4, '255,150,60', .34], [9, 12, 1.6, 3.4, '255,150,60', .34], [2, 1, 4, 3.2, '90,220,255', .30], [9, 1, 4, 3.2, '90,220,255', .30], [6, 8, 1, 4.6, '80,200,255', .13]],
       spawns: {
         P: [[4, 13], [5, 13], [6, 13], [7, 13], [4, 12], [5, 12], [6, 12], [7, 12]],
