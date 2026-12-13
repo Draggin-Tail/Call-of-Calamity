@@ -40,6 +40,8 @@
   // monster sheets share one atlas per team: sprites/<team>/monsters.png (same 6-wide grid, in this order)
   const MONSTER_ORDER = ['dire_wolf', 'cave_bear', 'giant_spider', 'ghoul', 'banshee', 'bone_archer', 'fire_elemental', 'stone_golem', 'storm_elemental',
     'drake_whelp', 'basilisk', 'maw_horror', 'elder_drake', 'barrow_king'];
+  // races with their own LPC sheets (sprites/lpc/<race>/<team>/), in the same looks as the humans'
+  const LPC_RACES = ['wood_elf', 'high_elf', 'dark_elf', 'dwarf', 'orc', 'goblin'];
   // returns { im, ox, oy }: the image and where this class's 128x640 sheet starts inside it
   // Class art (design/visual_pass.md V4): Google-generated sheets (64px frames) for every class; ?gai=0 shows the old chibi sprites
   const GAI = !/[?&]gai=0/.test(location.search), GAI_HAS = ['squire', 'scout', 'acolyte', 'apprentice', 'warrior', 'sentinel', 'bulwark', 'rogue', 'monk', 'berserker',
@@ -95,6 +97,7 @@
     const team = u.team === 'P' ? 'ally' : 'enemy', race = (u.build && u.build.race) || u.race || 'human';
     const look = window.PORT && PORT.look ? PORT.look(u.job, u) : u.job; // the art for the unit's sex: <class> or <class>_f / _m (portraits.js)
     if (GAI && GAI_HAS.includes(look.replace(/_[fm]$/, ''))) { const path = boardPath(race, team, look);
+      if (LPC && LPC_RACES.includes(race)) { const r = lpcSheet(race + '/' + team + '/' + look); if (r !== undefined) return r; }
       const l = LPC && path === 'gai/' + team + '/' + look ? lpcSheet(team + '/' + look) : undefined; if (l !== undefined) return l; // a missing sheet falls back to gai
       const q = load(path); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
     const mi = MONSTER_ORDER.indexOf(u.job);
@@ -145,7 +148,7 @@
   function screenOf(x, y) { return proj ? proj(x, y) : null; }
 
   const SPR = {
-    lpc: LPC, // the story screens draw the same sheets (shell.js)
+    lpc: LPC, lpcRaces: LPC_RACES, // the story screens draw the same sheets (shell.js)
     units: () => getUnits() || [],
     setUnits(fn) { getUnits = fn; },
     ready(u) { return !!img(u); },

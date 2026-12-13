@@ -20,8 +20,8 @@ const keys=l=>l.flatMap(c=>[c,c+(c==='druid'||c==='enchanter'?'_m':'_f')]);
   await p.evaluate(c=>{const s=GAME_SHELL.state();s.world.flags.guide_off=1;GAME_SHELL.playScene({id:'t',map:'scn_kingsway_cross',place:'Kingsway Cross',time:'Dusk',
     cast:c.map(([primary,race,team],i)=>({id:'n'+i,name:'Elf '+i,primary,race,team,sex:'m',at:[2+i*2,5],face:'down'})),steps:[{say:'n0',text:'The forest sent us.'},{say:'n1',text:'Good.'}]})},cast);
   await p.waitForTimeout(2500);
-  ok(seen.has('wood_elf/ally/squire')&&seen.has('wood_elf/enemy/warrior'),'wood elves on the board use their own sheets');
-  ok(seen.has('lpc/ally/wizard')&&seen.has('lpc/enemy/squire'),'a class without elf sprites, and a human, use the human sheets');
+  ok(seen.has('lpc/wood_elf/ally/squire')&&seen.has('lpc/wood_elf/enemy/warrior'),'wood elves on the board use their own sheets');
+  ok(seen.has('lpc/wood_elf/ally/wizard')&&seen.has('lpc/enemy/squire'),'a wood elf of any class has an elf sheet, and a human the human one');
   if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/elf_art.png'});
   ok(!errs.length,'no page errors '+errs.join(' | '));
   await b.close();console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0);
