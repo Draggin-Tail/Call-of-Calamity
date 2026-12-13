@@ -108,6 +108,42 @@ def report(name, cell, scale):
           f"mid: {np.mean(mids) / cell:.3f}, head: {min(tops) / cell:.3f} }},")
 
 
+SNOW = [(20, 24, 34), (96, 108, 130), (160, 176, 196), (214, 228, 240), (250, 253, 255)]
+ICE = [(14, 28, 56), (48, 92, 140), (96, 160, 204), (170, 218, 240), (244, 253, 255)]
+BOG = [(14, 18, 8), (50, 58, 22), (92, 100, 36), (138, 140, 56), (204, 206, 120)]
+
+
+def recolour(base, name, cols, scale):
+    """A variant of a built sheet in new colours. The ground shadow (alpha 40) is left alone."""
+    im = Image.open(os.path.join(OUT, base + '.png')).convert('RGBA')
+    a = np.array(im)
+    m = a[..., 3] > 60
+    lum = a[..., :3] @ [.3, .59, .11]
+    lo, hi = np.percentile(lum[m], 1), np.percentile(lum[m], 99)
+    t = np.clip((lum - lo) / (hi - lo), 0, 1) * (len(cols) - 1)
+    new = np.stack([np.interp(t, range(len(cols)), [c[k] for c in cols]) for k in range(3)], -1).astype(np.uint8)
+    a[..., :3][m] = new[m]
+    Image.fromarray(a).save(os.path.join(OUT, name + '.png'))
+    report(name, im.width // 4, scale)
+
+
+def portraits(ids):
+    """128 px cards for the new units: their standing figure, facing down or side, on a dark ground."""
+    for name, row in ids:
+        sheet = Image.open(os.path.join(OUT, name + '.png')).convert('RGBA')
+        c = sheet.width // 4
+        fig = sheet.crop((0, row * c, c, (row + 1) * c))
+        a = np.array(fig)
+        a[a[..., 3] <= 60] = 0
+        fig = Image.fromarray(a)
+        fig = fig.crop(fig.getbbox())
+        z = min(118 / fig.width, 112 / fig.height)
+        fig = fig.resize((round(fig.width * z), round(fig.height * z)), Image.NEAREST)
+        out = Image.new('RGBA', (128, 128), (26, 34, 46, 255))
+        out.alpha_composite(fig, ((128 - fig.width) // 2, 122 - fig.height))
+        out.convert('RGB').save(os.path.join(OUT, '..', '..', 'portraits_gai', name + '.png'))
+
+
 def still(name, sprite, scale, cell):
     """Animates one still picture (facing left): breathe, hop, lunge, flinch, fall. Down uses it as is, right and up mirrored."""
     sprite = sprite.crop(sprite.getbbox())
@@ -153,8 +189,8 @@ def bear():
     report('cave_bear', cell, 1.0)
 
 
-def spider():
-    sheet, cell = load('spiders/LPC_Spiders/spider03.png'), 80
+def spider(name='giant_spider', colour=3):
+    sheet, cell = load(f'spiders/LPC_Spiders/spider{colour:02d}.png'), 80
     order = (2, 1, 3, 0)                                             # game down, left, right, up -> LPC row
 
     def at(c, r, shade=1, alpha=1.0):
@@ -170,8 +206,8 @@ def spider():
         rows['attack'].append([at(c, r) for c in (0, 1, 2, 3)])
         rows['hit'].append([at(c, r) for c in (3, 3, 0, 4)])
         rows['death'].append([at(c, 4) for c in (0, 1, 2, 3)])
-    write('giant_spider', cell, rows)
-    report('giant_spider', cell, 1.25)
+    write(name, cell, rows)
+    report(name, cell, 1.25)
 
 
 def wolf():
@@ -264,6 +300,15 @@ def main():
     still('storm_elemental', ramp(mon('elementals/water_elemental'), STORM), 1.15, 80)
     drake('drake_whelp', .36, 96, WHELP)
     drake('elder_drake', .52, 128)
+    # variants and new creatures (2026-12-12)
+    spider('frost_spider', 6)
+    spider('venom_spider', 11)
+    still('water_elemental', mon('elementals/water_elemental'), 1.15, 80)
+    still('bog_ooze', ramp(mon('slimes/acid_ooze'), BOG), 1.15, 80)
+    recolour('dire_wolf', 'snow_wolf', SNOW, 1.0)
+    recolour('cave_bear', 'frost_bear', SNOW, 1.0)
+    recolour('stone_golem', 'ice_golem', ICE, 1.3)
+    portraits([('snow_wolf', 1), ('frost_bear', 1), ('frost_spider', 0), ('venom_spider', 0), ('ice_golem', 0), ('water_elemental', 0), ('bog_ooze', 0)])
 
 
 if __name__ == '__main__':

@@ -11,3 +11,6 @@ drake_whelp (recoloured, resized), elder_drake (resized): "Red Dragon" by ZaPape
 stone_golem, bone_golem, fire_elemental, storm_elemental (recoloured): "Free Pixel RPG Monsters, 20 sprite sampler"
   (AI assisted). Use in games and modification allowed; the files may not be resold or redistributed as an asset pack.
   https://yoookurigmailcom.itch.io/rpg-pixel-monsters-177
+Variants (same authors and licences as their source): snow_wolf from dire_wolf, frost_bear from cave_bear, ice_golem from stone_golem (recoloured);
+  frost_spider, venom_spider are other colours of the LPC spider; water_elemental, bog_ooze (recoloured) from the sampler.
+  Their portraits in game/portraits_gai/ are cut from these sheets.
