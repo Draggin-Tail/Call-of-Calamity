@@ -19,6 +19,13 @@
       rumour: 'The boardwalks past the third marker are gone. The reed cutters say the bog stood up, wearing a crown, and took the walks and the men on them. I will not pole anyone out there twice.',
       lair: 'The water here is thick and warm, and it moves against the wind. Cut reeds and broken planks float in slow circles round something very large. This will be a long, hard fight, and you choose when to start it.',
       gone: 'The water lies still. The reed cutters are building their walks again.'
+    },
+    frost_colossus: {
+      name: 'The Frost Colossus', boss: 'frost_colossus', node: 'giants_tooth', minLv: 15, prize: 'frozen_heart', gold: 900,
+      who: 'A dwarf with frost-black fingers',
+      rumour: 'The Tooth has lost a peak. I watched it stand up. We were nine on that pass, with good steel, and it did not even look down. Whatever you think you are ready for, this is bigger.',
+      lair: 'Boulders of ice lie where no slope could have dropped them, and the ground shudders, slow and even, like breathing. This is a Calamity. It does not care how strong you have grown, and you choose whether to wake it.',
+      gone: 'The Tooth is still. The pass is open for the first time anyone remembers.'
     }
   };
   const state = (st, id) => { const w = st.world.hunts || (st.world.hunts = {}); return w[id] || (w[id] = {}); };
@@ -44,10 +51,11 @@
   // Ready the fight at the party's level and give its encounter id; null once the boss is dead.
   C.huntFight = (st, id) => {
     const h = C.HUNTS[id]; if (!h || state(st, id).killed) return null; const e = C.ENCOUNTERS[encId(id)], lv = level(st);
-    e.rec = lv; e.reward.xp = Math.round((30 + 12 * lv) * 2);
+    e.rec = def0(h.boss).fixedLv || lv; e.reward.xp = Math.round((30 + 12 * lv) * 2);
     C.extrasFor(e); return encId(id);
   };
   C.extrasFor = e => { if (window.BOSS) e.extras = window.BOSS.extras(C.HUNTS[e.hunt].boss); };
+  const def0 = id => window.GAME_DATA.bosses[id];
   const prev = C.applyEncounterResult;
   C.applyEncounterResult = function (st, id, optionId, res) {
     const e = C.ENCOUNTERS[id], out = prev.apply(this, arguments);

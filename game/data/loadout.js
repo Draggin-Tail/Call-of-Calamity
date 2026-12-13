@@ -175,6 +175,7 @@
       const far = w.r > G().combatRules.targeting.meleeRange;
       if (b.when === 'fist' ? w.family === 'fist' : b.when === 'ranged' ? far : !far) { d.pa += b.pa || 0; d.ma += b.ma || 0; d.crit += b.crit || 0; } }
     d.mire = (gearIds.Head && D.gear[gearIds.Head].mire) || null;   // the Mire Crown: bog where you hit and heal
+    d.frost = (gearIds.Accessory && D.gear[gearIds.Accessory] && D.gear[gearIds.Accessory].frost) || null; // the Frozen Heart: cold builds with every hit
     d.shield = !!(gearIds.OffHand && D.gear[gearIds.OffHand].offType === 'shield');
     const lm = L.levelMods(level || 1), r3 = n => Math.round(n * 1000) / 1000;
     d.level = lm.level; d.factor = lm.factor;
@@ -566,7 +567,7 @@
   // Quarry (Tracker): the hunter's statuses on its Quarry last a turn longer.
   L.quarryStretch = (src, t, k, v) => { if (!src || !t || src.quarry !== t || !(t.st.quarry > 0) || k === 'quarry') return v; const D = SSR()[k] || {}; if (Array.isArray(v)) return k === 'regen' ? v : [v[0] + 1, v[1]]; return D.negative && typeof v === 'number' ? v + 1 : v; };
   // A splash may hit its centre harder than the hexes beside it (Volley).
-  L.areaShare = (A, f, ctr) => A && A.rimShare && ctr && !(f.x === ctr.x && f.y === ctr.y) ? A.rimShare : 1;
+  L.areaShare = (A, f, ctr) => A && A.rimShare && ctr && f.size !== 7 && !(f.x === ctr.x && f.y === ctr.y) ? A.rimShare : 1;
   // Multiplier of a critical hit; Feral raises it (and is spent by that crit).
   L.critMult = u => { let m = LR().critMultiplier; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].critMultiplier && u.st[k] > 0) m = Math.max(m, S[k].critMultiplier); return m; };
   L.spendCritStatus = u => { const S = SSR(); if (u && u.st) for (const k in S) if (S[k].critMultiplier) u.st[k] = 0; };

@@ -93,6 +93,91 @@
     checkEnd();
   }
 
+  // ---- A giant (size 7): stomps rings of ground around itself and raises ice walls across the arena ----
+  const gap = (u, x, y) => hexDist(u, { x, y }) - 1; // hexes out from its body
+  const prey = u => alive().filter(f => f.team !== u.team && !f.obj && !hidden(f, u));
+  function ring(u, [lo, hi]) {
+    const out = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = gap(u, x, y); if (d >= lo && d <= hi && inb(x, y) && !ROCKS.includes(x + ',' + y)) out.push([x, y]); }
+    return out;
+  }
+  const caught = (u, tiles) => { const set = new Set(tiles.map(([x, y]) => x + ',' + y)); return prey(u).filter(f => set.has(f.x + ',' + f.y)).length; };
+  // A row across the arena between it and the middle of the party, with two ways through.
+  function wallRow(u) {
+    const ys = prey(u).map(f => f.y).sort((a, b) => a - b); if (!ys.length) return [];
+    const med = ys[ys.length >> 1], side = med >= u.y ? 1 : -1;
+    let row = Math.round((u.y + med) / 2);
+    if (Math.abs(row - u.y) < 2) row = u.y + 2 * side; // never through its own body
+    const g = (B.walls = (B.walls || 0) + 1) % 2 ? [1, 2, 7] : [2, 6, 7];
+    const out = [];
+    for (let x = 0; x < W; x++) if (!g.includes(x) && inb(x, row) && !ROCKS.includes(x + ',' + row) && gap(u, x, row) > 0) out.push([x, row]);
+    return out;
+  }
+  function melt(u) {
+    const ice = units.filter(o => o.obj === 'ice' && o.hp > 0 && --o.melt <= 0);
+    for (const o of ice) { o.hp = 0; o.dead = true; }
+    if (ice.length) say('The oldest ice cracks and falls.');
+  }
+  function giantTurn(u) {
+    const P = B.def.phases[B.phase];
+    if (u.cast) u.hasMovedThisTurn = true; // it stands while the attack builds
+    if (u !== B.u || u.cast || u.st.confused > 0 || u.st.charm > 0) return;
+    melt(u);
+    if (u.rushWait > 0 && !B.follow) { u.rushWait--; return; }
+    if (isBlocked(u, 'ability') || apNow() - spent < AB[B.def.stomp.ability].c) return;
+    const near = ring(u, B.def.stomp.near), far = ring(u, B.def.stomp.far);
+    let step = B.follow || P.plan[(B.step || 0) % P.plan.length];
+    B.follow = null;
+    if (step === 'wall') {
+      const tiles = wallRow(u); if (!tiles.length) return;
+      B.step = (B.step || 0) + 1;
+      spent += AB[B.def.wall.ability].c;
+      return paint(u, B.def.wall, { tiles, kind: 'wall' }, 'Frost races across the ground. The Colossus raises its hand.');
+    }
+    // a stomp: the ring that catches more of the party; a tie swaps from the last one. 'double' brings the other ring right after.
+    const n = caught(u, near), f = caught(u, far);
+    let pick = step === 'far' || step === 'near' ? step : n > f ? 'near' : f > n ? 'far' : B.last === 'near' ? 'far' : 'near';
+    if (!n && !f && step !== 'far') return; // no one to tread on yet: it walks on
+    if (step === 'double') B.follow = pick === 'near' ? 'far' : 'near';
+    if (step !== 'far' || P.plan[(B.step || 0) % P.plan.length] === 'far') B.step = (B.step || 0) + 1;
+    B.last = pick;
+    spent += AB[B.def.stomp.ability].c;
+    paint(u, B.def.stomp, { tiles: pick === 'near' ? near : far, kind: 'stomp' },
+      pick === 'near' ? 'The Colossus lifts its foot.' : 'The Colossus raises both fists high.');
+    if (B.follow) u.rushWait = 0;
+  }
+  function stomp(u, c) {
+    const A = LO.resolve(u, AB[c.a]);
+    CUR = { u, a: c.a, tile: { x: u.x, y: u.y } };
+    say('The mountain shakes!');
+    const hit = new Set();
+    for (const [x, y] of c.boss.tiles) {
+      const o = at(x, y);
+      if (window.FX && (x + y) % 3 === 0) FX.spring && FX.spring(x, y);
+      if (!o || o === u || hit.has(o) || u.hp <= 0) continue;
+      if (o.obj === 'ice') { o.hp = 0; onDeath(o, u, c.a); continue; } // its own stomp breaks its walls
+      if (o.obj) continue;
+      hit.add(o);
+      hurt(u, o, Math.max(1, Math.round(LO.base(u, A))), A, c.a);
+      if (o.hp > 0) applyFx(o, { chill: 1 });
+    }
+    checkEnd();
+  }
+  function raiseWall(u, c) {
+    const A = LO.resolve(u, AB[c.a]), W0 = B.def.wall;
+    CUR = { u, a: c.a, tile: { x: u.x, y: u.y } };
+    say('A wall of ice bursts from the ground!');
+    for (const [x, y] of c.boss.tiles) {
+      const o = at(x, y);
+      if (o) { if (o !== u && !o.obj && u.hp > 0) { hurt(u, o, Math.max(1, Math.round(LO.base(u, A))), A, c.a); if (o.hp > 0) applyFx(o, { chill: 1 }); } continue; }
+      const s = mk(Object.assign({}, toBuild('prop_object'), { level: u.lvl, name: 'Ice Wall' }), u.baseTeam, x, y);
+      s.obj = 'ice'; s.g = '▮'; s.n = 'Ice Wall'; s.pushImmune = true; s.mv = 0; s.meter = 0; s.melt = W0.turns;
+      s.max = s.hp = Math.max(1, Math.round(u.max * W0.hp)); units.push(s);
+      if (window.FX) FX.summon(x, y);
+    }
+    checkEnd();
+  }
+
   // What costs a turn, an action or time. Held shut on the boss itself, so a status moved onto it cannot get round applyFx.
   const LOCKED = ['stun', 'freeze', 'mez', 'charm', 'confused', 'fear', 'dontAct', 'chill', 'slow', 'fatigue'];
   function steady(u) {
@@ -112,9 +197,9 @@
     // The Battle.start spec of a boss fight (without onEnd). The boss comes at the party's average level; phase 1 has a test party.
     fight(id, party) {
       const def = defs()[id], D = window.GAME_DATA;
-      const builds = party || def.testParty.map(([primary, name]) => Object.assign({}, toBuild(primary), { name, level: def.testLevel,
+      const builds = party || def.testParty.map(([primary, name]) => Object.assign({}, toBuild(primary), { name, level: def.partyLv || def.testLevel,
         gear: D.gearTiers.tierGear(window.GAME_LOADOUT.defaultGear(primary), def.testGear) }));
-      const level = Math.round(builds.reduce((n, b) => n + (b.level || 1), 0) / builds.length);
+      const level = def.fixedLv || Math.round(builds.reduce((n, b) => n + (b.level || 1), 0) / builds.length); // a Calamity has its own level
       return { map: def.map, playerBuilds: builds, enemyBuilds: [Object.assign({}, toBuild(def.class), { name: def.name, level })],
         objective: { type: 'leader', leader: 0 }, extras: BOSS.extras(id) };
     },
@@ -138,6 +223,8 @@
       u.max = u.hp = Math.round(u.max * def.hp * sc.hp);
       u.ab = def.phases[0].skills.slice();
       u.spd += def.spd || 0;
+      u.mv += def.mv || 0;
+      if (def.size) { u.size = def.size; u.pushImmune = true; trample(u); }
       u.pa *= (def.power || 1) * sc.power; u.ma *= (def.power || 1) * sc.power;
       u.rushWait = def.phases[0].firstRush || 0;
       for (const [x, y] of def.sumps || []) mireAdd(u, x, y, def.pool, Infinity);
@@ -180,6 +267,7 @@
     },
     // Start of the boss's actions. Paints a rush when one is due; the usual AI then spends what is left without moving.
     async turn(u) {
+      if (B && B.def.stomp) return giantTurn(u);
       if (B && B.def.surge) { await seekBog(u); if (u.hp <= 0 || over) return; return surgeTurn(u); }
       const R = B && B.def.rush, P = B && B.def.phases[B.phase];
       if (u.cast) u.hasMovedThisTurn = true; // the lane runs from where it stands
@@ -201,6 +289,8 @@
     danger(u) { const c = u.cast; return c.boss.tiles || lane(u, u.x, u.y, c.boss.d, AB[c.a].len); },
     // The painted attack lands.
     land(u, c) {
+      if (c.boss.kind === 'stomp') return stomp(u, c);
+      if (c.boss.kind === 'wall') return raiseWall(u, c);
       if (c.boss.tiles) return erupt(u, c);
       const R = B.def.rush, A = LO.resolve(u, AB[c.a]), tiles = lane(u, u.x, u.y, c.boss.d, AB[c.a].len);
       const path = new Set(tiles.map(([x, y]) => x + ',' + y));

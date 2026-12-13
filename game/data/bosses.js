@@ -18,6 +18,19 @@
           arrive: [{ kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[3, 0], [2, 1], [1, 1]] }, { kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[6, 0], [7, 1], [8, 1]] }] }
       ]
     },
+    // A Calamity: a giant of 7 hexes that comes at its own level. Its stomps strike rings around it; its ice walls cut the arena in two.
+    frost_colossus: {
+      name: 'The Frost Colossus', class: 'ice_golem', map: 'boss_giants_tooth', size: 7, fixedLv: 20, hp: 6, power: 0.65,
+      spd: 3, mv: 1, recover: 1,
+      stomp: { ability: 'boss_stomp', need: 80, near: [1, 2], far: [3, 4] },
+      wall: { ability: 'boss_icewall', need: 80, turns: 4, hp: 0.04 },
+      testLevel: 8, partyLv: 18, testGear: 4, testParty: [['warrior', 'Warrior'], ['archer', 'Archer'], ['cleric', 'Cleric'], ['wizard', 'Wizard']],
+      phases: [
+        { at: 1, skills: ['m_slam'], rushEvery: 2, plan: ['stomp', 'stomp', 'wall'] },
+        { at: 0.67, skills: ['m_slam'], rushEvery: 2, plan: ['wall', 'stomp', 'stomp'], say: 'The Colossus roars, and the whole slope answers with falling ice!' },
+        { at: 0.34, skills: ['m_slam'], rushEvery: 2, plan: ['double', 'wall', 'double'], say: 'Cracks of blue light split its chest. It will not stop now!' }
+      ]
+    },
     // The bog is its strength: it mends while sitting in it. Fire dries a patch; nothing says so.
     crowned_mire: {
       name: 'The Crowned Mire', class: 'crowned_slime', map: 'boss_mire_heart', hp: 4, power: 2.1, // a wall, like the Bull
@@ -38,6 +51,9 @@
   D.gear.stairbreaker = { name: 'Stairbreaker', slot: 'MainHand', mythic: 1, paBonus: 6.9,
     desc: 'Mythic. The Stair Bull\'s axe. Two-handed. Its Attack is a charge of up to 3 hexes that strikes friend and foe. Grows with its wielder.',
     weapon: { family: 'axe', hands: 2, r: 1, c: 2, crit: 10, charge: 3 } };
+  // The Colossus's heart (mythic): cold builds with every hit dealt or taken, then bursts.
+  D.gear.frozen_heart = { name: 'Frozen Heart', slot: 'Accessory', mythic: 1, armor: 8, res: 8, frost: { need: 6, radius: 2, k: 1.6 },
+    desc: 'Mythic. Every hit you deal or take adds cold. At 6 it bursts: every foe within 2 hexes takes cold damage and is frozen. Its damage grows with its wearer.' };
   // The Mire's crown (mythic): bog where you strike and mend, at the price of a step.
   D.gear.mire_crown = { name: 'Mire Crown', slot: 'Head', mythic: 1, weight: 'light', paBonus: 2, maBonus: 2, armor: 6, res: 6, statMods: { mv: -1 },
     mire: { k: 0.35, heal: 0.06, turns: 3, max: 4 },
@@ -50,6 +66,16 @@
     const f = LO.itemsFor; LO.itemsFor = function () { return f.apply(this, arguments).filter(id => !(D.gear[id] && D.gear[id].mythic) || won(id)); };
   }
   D.maps = D.maps || {};
+  // The Giant's Tooth: a wide snowfield under the peak, room for a giant to walk.
+  D.maps.boss_giants_tooth = {
+    name: "The Giant's Tooth", theme: 'snow', asym: true, boss: true,
+    heights: Array.from({ length: 12 }, () => Array(10).fill(1)),
+    voids: [[0, 0], [9, 0], [0, 11], [9, 11]], rocks: [[0, 2], [9, 2], [0, 7], [9, 7]], props: { '0,2': 'i', '9,2': 'i', '0,7': 'i', '9,7': 'i' },
+    spawns: {
+      P: [[3, 11], [4, 11], [5, 11], [6, 11], [3, 10], [4, 10], [5, 10], [6, 10]],
+      E: [[4, 2], [1, 0], [8, 0], [2, 0], [7, 0], [3, 0], [6, 0], [5, 0]]
+    }
+  };
   D.maps.boss_mire_heart = {
     name: 'The Heart of the Mire', theme: 'swamp', asym: true, boss: true,
     heights: [

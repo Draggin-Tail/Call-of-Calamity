@@ -532,6 +532,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         btn('Skirmish (battle prototype)', skirmish, 'full'), h('div', { style: 'height:8px' }),
         btn('Boss fight test: the Stair Bull', () => bossTest('stair_bull'), 'full'), h('div', { style: 'height:8px' }),
         btn('Boss fight test: the Crowned Mire', () => bossTest('crowned_mire'), 'full'), h('div', { style: 'height:8px' }),
+        btn('Boss fight test: the Frost Colossus', () => bossTest('frost_colossus'), 'full'), h('div', { style: 'height:8px' }),
         btn('Balance simulator', openSim, 'full'), h('div', { style: 'height:8px' }),
         btn('Import a save file', importFile, 'full')));
     c.appendChild(wrap);
@@ -609,7 +610,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function bossTest(id) {
     window.__campaignBattle = true; showShell(false); document.body.classList.add('campaign'); addRetreat();
     window.Battle.start(Object.assign(window.BOSS.fight(id), { placement: true, hideOverlay: true,
-      onEnd: res => { window.__campaignBattle = false; removeRetreat(); showShell(true); view = 'title'; render(); const [prize, down, held] = id === 'stair_bull' ? ['stairbreaker', 'The Stair Bull is down. Its axe, Stairbreaker, is yours: try it in Skirmish.', 'The Bull holds the stair.'] : ['mire_crown', 'The Crowned Mire is gone. The Mire Crown is yours: try it in Skirmish.', 'The bog closes over.'];
+      onEnd: res => { window.__campaignBattle = false; removeRetreat(); showShell(true); view = 'title'; render(); const [prize, down, held] = { stair_bull: ['stairbreaker', 'The Stair Bull is down. Its axe, Stairbreaker, is yours: try it in Skirmish.', 'The Bull holds the stair.'], crowned_mire: ['mire_crown', 'The Crowned Mire is gone. The Mire Crown is yours: try it in Skirmish.', 'The bog closes over.'], frost_colossus: ['frozen_heart', 'The Colossus has fallen. The Frozen Heart is yours: try it in Skirmish.', 'The Colossus walks on.'] }[id];
         if (res.won) try { localStorage.setItem('coc_mythic_' + prize, '1'); } catch (e) {}
         toast(res.won ? down : held); } }));
   }
