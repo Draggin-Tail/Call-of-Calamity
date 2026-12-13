@@ -1,10 +1,13 @@
-// Monster variants and new creatures (2026-12-12): the seven units load, scale with level, have their art, and fight under the AI.
+// Monster variants and new creatures (2026-12-12): the thirteen units load, scale with level, have their art, and fight under the AI.
 // Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tmonster_variants.js
 const fs = require('fs'); let fails = 0; const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) fails++; };
 const w = require('./real_ld.js')(), D = w.GAME_DATA, LO = w.GAME_LOADOUT, C = w.GAME_CAMPAIGN;
-const NEW = { snow_wolf: 'dire_wolf', frost_bear: 'cave_bear', frost_spider: 'giant_spider', venom_spider: 'giant_spider', ice_golem: 'stone_golem', water_elemental: 'storm_elemental', bog_ooze: null };
+const NEW = { snow_wolf: 'dire_wolf', frost_bear: 'cave_bear', frost_spider: 'giant_spider', venom_spider: 'giant_spider', ice_golem: 'stone_golem', water_elemental: 'storm_elemental', bog_ooze: null,
+  giant_bat: null, scorpion: null, marsh_crab: null, man_eater: null, acid_ooze: null, cave_worm: null };
 const ids = Object.keys(NEW);
-ok('all seven are monsters with their skills', ids.every(i => { const c = D.classes[i]; return c && c.monster && !c.selectable && c.ab.every(a => D.abilities[a]); }));
+ok('all thirteen are monsters with their skills', ids.every(i => { const c = D.classes[i]; return c && c.monster && !c.selectable && c.ab.every(a => D.abilities[a]); }));
+// Venom Spit is the Giant Spider's own skill, refused to every creature since the weapon check of line of fire: reported, not changed here
+ok('none of their own skills needs a weapon they cannot carry', ids.every(i => D.classes[i].ab.every(a => a === 'm_spit' || !LO.weaponBlocked(LO.derive(i, {}, []), D.abilities[a]))));
 ok('variants keep their base stats', ids.every(i => !NEW[i] || ['hp', 'pa', 'ma', 'spd', 'mv', 'jump'].every(k => D.classes[i][k] === D.classes[NEW[i]][k])));
 ok('each has a bestiary entry with a home', ids.every(i => C.BEASTS[i] && C.BEASTS[i].hab));
 ok('none is placed on the map yet', C.MONSTER_SETS.every(s => s.enemies.every(e => !ids.includes(e.primary))));
@@ -22,7 +25,8 @@ ok('each has a board sheet and a portrait', ids.every(i => fs.existsSync(__dirna
   // each new skill lands what its card says
   const fx = await p.evaluate(async () => { window.__ai = window.ai; window.ai = async () => {}; const old = Math.random; Math.random = () => 0.5; const out = {};
     for (const [id, skill, want] of [['snow_wolf', 'm_frost_fang', 'chill'], ['frost_bear', 'm_ice_stomp', 'chill'], ['frost_spider', 'm_frost_spit', 'chill'], ['venom_spider', 'm_venom_bite', 'poison,sickened'],
-      ['ice_golem', 'm_freeze_burst', 'chill'], ['water_elemental', 'm_cold_touch', 'slow'], ['water_elemental', 'm_tidal_surge', ''], ['bog_ooze', 'm_acid_splash', 'exposed']]) {
+      ['ice_golem', 'm_freeze_burst', 'chill'], ['water_elemental', 'm_cold_touch', 'slow'], ['water_elemental', 'm_tidal_surge', ''], ['bog_ooze', 'm_acid_splash', 'exposed'],
+      ['giant_bat', 'm_leech_bite', ''], ['scorpion', 'm_pincer', 'root'], ['scorpion', 'm_stinger', 'poison'], ['marsh_crab', 'm_claw_crush', 'exposed'], ['man_eater', 'm_devour', ''], ['acid_ooze', 'm_corrosive_touch', 'exposed']]) {
       Battle.start({ playerBuilds: [{ primary: id, level: 5 }], enemyBuilds: [{ primary: 'warrior', level: 5 }], map: 'classic_ridge', hideOverlay: true });
       await new Promise(res => setTimeout(res, 300)); HT.forEach(r => r.fill(0)); ROCKS.length = 0;
       const [u, t] = units; u.x = 3; u.y = 3; t.x = 4; t.y = 3; t.hp = t.max = 500; u.mana = 99; active = u; spent = 0; bonus = 20; u.cd = {};
@@ -32,10 +36,26 @@ ok('each has a board sheet and a portrait', ids.every(i => fs.existsSync(__dirna
     Math.random = old; window.ai = window.__ai; return out; });
   ok('each new skill hurts and lands its status', Object.values(fx).every(x => x.hurt > 0 && x.has));
   ok('Tidal Surge pushes', fx.m_tidal_surge.moved);
+  // the skills that move someone, heal or guard the user
+  const mv = await p.evaluate(async () => { window.__ai = window.ai; window.ai = async () => {}; const out = {};
+    for (const [id, skill, x] of [['man_eater', 'm_vine_lash', 6], ['cave_worm', 'm_burrow', 6], ['giant_bat', 'm_leech_bite', 4], ['man_eater', 'm_devour', 4], ['marsh_crab', 'm_shell_up', 4], ['giant_bat', 'm_screech', 4]]) {
+      Battle.start({ playerBuilds: [{ primary: id, level: 5 }], enemyBuilds: [{ primary: 'warrior', level: 5 }], map: 'classic_ridge', hideOverlay: true });
+      await new Promise(res => setTimeout(res, 300)); HT.forEach(r => r.fill(0)); ROCKS.length = 0;
+      const [u, t] = units; u.x = 3; u.y = 3; t.x = x; t.y = 3; t.hp = t.max = 500; u.hp = 5; u.mana = 99; active = u; spent = 0; bonus = 20; u.cd = {};
+      const r = act(u, skill, skill === 'm_shell_up' ? u : t, { x: skill === 'm_shell_up' ? 3 : x, y: 3 }); if (r && r.then) await r; await new Promise(res => setTimeout(res, 300));
+      out[skill] = { healed: u.hp > 5, tx: t.x, ux: u.x, shield: u.st.shield || 0, silence: t.st.silence || 0 };
+    }
+    window.ai = window.__ai; return out; });
+  if (process.env.SHOW) console.log(JSON.stringify(mv));
+  ok('Vine Lash drags the foe closer', mv.m_vine_lash.tx < 6);
+  ok('Burrow surfaces past the foe', mv.m_burrow.ux > 6);
+  ok('Leech Bite and Devour heal the biter', mv.m_leech_bite.healed && mv.m_devour.healed);
+  ok('Shell Up shields and Screech silences', mv.m_shell_up.shield > 0 && mv.m_screech.silence > 0);
   if (process.env.SHOW) console.log(JSON.stringify(fx));
   // two fights the AI plays for both sides
   const used = new Set(); let turns = 0;
-  for (const [mine, theirs] of [[['snow_wolf', 'frost_bear', 'frost_spider', 'ice_golem'], ['venom_spider', 'water_elemental', 'bog_ooze', 'bog_ooze']], [['venom_spider', 'water_elemental', 'bog_ooze'], ['snow_wolf', 'frost_spider', 'frost_bear']]]) {
+  for (const [mine, theirs] of [[['snow_wolf', 'frost_bear', 'frost_spider', 'ice_golem'], ['venom_spider', 'water_elemental', 'bog_ooze', 'bog_ooze']], [['venom_spider', 'water_elemental', 'bog_ooze'], ['snow_wolf', 'frost_spider', 'frost_bear']],
+    [['giant_bat', 'scorpion', 'marsh_crab'], ['man_eater', 'acid_ooze', 'cave_worm']], [['man_eater', 'acid_ooze', 'cave_worm', 'giant_bat'], ['scorpion', 'marsh_crab', 'snow_wolf', 'ice_golem']]]) {
     await p.reload(); await p.waitForTimeout(1800);
     await p.evaluate(([mine, theirs]) => { const mk = i => ({ primary: i, level: 8 }); Battle.start({ playerBuilds: mine.map(mk), enemyBuilds: theirs.map(mk), map: 'classic_ridge', hideOverlay: true });
       GAME_DATA.combatRules.ai.thinkDelayMs = 0; GAME_DATA.combatRules.ai.moveStepMs = 0;
@@ -43,7 +63,7 @@ ok('each has a board sheet and a portrait', ids.every(i => fs.existsSync(__dirna
     await p.waitForTimeout(20000);
     const r = await p.evaluate(() => ({ turns: TURN, used: LOG.filter(e => e.ab).map(e => e.ab) })); turns += r.turns; r.used.forEach(a => used.add(a));
   }
-  ok('two AI fights run', turns > 20);
+  ok('four AI fights run', turns > 20);
   console.log('art loaded:', [...seen].join(), '\nskills the AI used:', [...used].join(), '| turns', turns);
   ok('no page errors', !errs.length); if (errs.length) console.log(errs.slice(0, 5));
   await b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);

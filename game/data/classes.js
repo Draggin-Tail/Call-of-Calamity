@@ -668,5 +668,65 @@ window.GAME_DATA.classes = {
     selectable: false, monster: true, family: 'dragon',
     traits: { ap: 1, armor: 10, rangedReduce: 15, elemRes: { poison: 60, fire: -30 } },
     signature: 'Slow marsh slime that eats through armour and knits itself back.'
+  },
+  giant_bat: {
+    name: 'Giant Bat', command: 'Beast', g: 'Gb', role: 'melee',
+    hp: 20, pa: 10, ma: 3, attackK: 0.7, spd: 13, mv: 5, jump: 5, guard: 1,
+    ab: ['m_leech_bite','m_screech'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { elemRes: { cold: -25 } },
+    signature: 'Quick flyer that feeds as it bites.'
+  },
+  scorpion: {
+    name: 'Scorpion', command: 'Beast', g: 'Sc', role: 'melee',
+    hp: 40, pa: 15, ma: 4, attackK: 0.65, spd: 9, mv: 4, jump: 2, guard: 1,
+    ab: ['m_pincer','m_stinger'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { armor: 20, elemRes: { poison: 40, cold: -25 } },
+    signature: 'Armoured hunter that pins its prey and stings it.'
+  },
+  marsh_crab: {
+    name: 'Marsh Crab', command: 'Beast', g: 'Mc', role: 'melee',
+    hp: 55, pa: 16, ma: 1, attackK: 0.6, spd: 6, mv: 3, jump: 1, guard: 1,
+    ab: ['m_claw_crush','m_shell_up'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { ap: 1, armor: 35, elemRes: { electric: -30 } },
+    signature: 'Slow shell with claws that crack armour.'
+  },
+  man_eater: {
+    name: 'Man-Eater Plant', command: 'Plant', g: 'Mp', role: 'melee',
+    hp: 50, pa: 16, ma: 6, attackK: 0.65, spd: 7, mv: 1, jump: 1, guard: 1,
+    ab: ['m_vine_lash','m_devour'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'beast',
+    traits: { pushImmune: true, elemRes: { fire: -50, nature: 40 } },
+    signature: 'Rooted hunger: drags prey in, then feeds.'
+  },
+  acid_ooze: {
+    name: 'Acid Ooze', command: 'Horror', g: 'Ao', role: 'melee',
+    hp: 40, pa: 8, ma: 13, attackK: 1.1, spd: 7, mv: 3, jump: 1, guard: 1,
+    ab: ['m_corrosive_touch','m_acid_splash'],
+    arch: 'caster',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { rangedReduce: 25, elemRes: { poison: 60, cold: -30 } },
+    signature: 'Caustic blob that strips armour.'
+  },
+  cave_worm: {
+    name: 'Cave Worm', command: 'Horror', g: 'Cw', role: 'melee',
+    hp: 48, pa: 18, ma: 2, attackK: 0.6, spd: 8, mv: 3, jump: 1, guard: 1,
+    ab: ['m_burrow','m_swallow_bite'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon',
+    traits: { armor: 10, elemRes: { cold: -25 } },
+    signature: 'Tunnels under the line and surfaces where it is least wanted.'
   }
 };
