@@ -24,3 +24,5 @@ mimic, crowned_slime: from the same sampler as stone_golem.
 venom_imp, storm_eye, iron_mimic, gilded_mimic, ember_crowned_slime: recoloured from their base sheets.
 lava_minotaur, storm_minotaur: the colour sheets that come with the minotaur.
 shadow_wolf, ironhide_bear, vampire_bat, echo_bat, vine_scorpion, sun_scorpion, crystal_crab, pearl_crab, nightshade, blood_lily, grave_worm, ironjaw_worm, moss_golem, moss_jelly, venom_whelp, shadow_whelp, void_drake, radiant_drake, storm_imp, radiant_eye, radiant_crowned_slime: recoloured from the first version of their race (same credit and licence).
+frost_colossus (recoloured as ice, built by tools/lpc/colossus.py): "[LPC] Golem" by Stephen "Redshrike" Challener, with William.Thompsonj
+  as contributor. CC-BY 3.0 / CC-BY 4.0 / OGA-BY 3.0 / GPL 2.0 / GPL 3.0.  https://opengameart.org/content/lpc-golem

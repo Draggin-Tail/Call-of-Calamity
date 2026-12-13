@@ -13,6 +13,11 @@
   const F = 32, DIRS = { down: 0, left: 1, right: 2, up: 3 };
   const ANIM = { idle: { row: 0, n: 4, ms: 260 }, walk: { row: 4, n: 4, ms: 110 }, attack: { row: 8, n: 4, ms: 105 },
                  hit: { row: 12, n: 2, ms: 140 }, death: { row: 16, n: 4, ms: 190 } };
+  // The Frost Colossus has its own sheet (tools/lpc/colossus.py): seven frames, a two-fisted slam held raised while it winds up.
+  const COLOSSUS = { idle: { row: 0, n: 4, ms: 300 }, walk: { row: 4, n: 7, ms: 90 }, attack: { row: 8, n: 7, ms: 100, hold: 3 },
+                     slam: { row: 8, seq: [3, 4, 4, 5, 5, 6], ms: 100 }, hit: { row: 12, n: 2, ms: 140 }, death: { row: 16, n: 7, ms: 150 } };
+  const SKINS = { frost_colossus: { f: 96, k: 2.4, foot: 0.938, mid: 0.64, head: 0.3, anim: COLOSSUS } };
+  const frames = a => a.seq ? a.seq.length : a.n;
   const DEATH_HOLD = 700, TWEEN = 170;
   const BLINK = 60; // ms per white blink on a hit (two blinks)
   const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
@@ -126,6 +131,7 @@
       const id = PORT.npcId((u.build && u.build.name) || u.n || u.name);
       if (GAI_NPC.includes(id)) { const l = LPC ? lpcSheet('npc/' + id) : undefined; if (l !== undefined) return l; const q = load('gai/npc/' + id); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
     }
+    if (u.skin && SKINS[u.skin]) { const q = load('mon/' + u.skin); if (q.ok) return Object.assign({ im: q, ox: 0, oy: 0 }, SKINS[u.skin]); if (!q.bad) return null; } // one unit's own art
     if ((LPC || !GAI_MON[u.job]) && MON[u.job]) { const q = load('mon/' + u.job); if (q.ok) return Object.assign({ im: q, ox: 0, oy: 0 }, MON[u.job]); if (!q.bad) return null; }
     if (GAI && GAI_MON[u.job]) { const q = load('gai/mon/' + u.job); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: GAI_MON[u.job] }; if (!q.bad) return null; }
     const team = u.team === 'P' ? 'ally' : 'enemy', race = (u.build && u.build.race) || u.race || 'human';
@@ -174,6 +180,7 @@
     } catch (e) { }
     return (im._feet[key] = out);
   }
+  const animOf = u => (img(u) || {}).anim || ANIM;
   function S(u) { let s = st.get(u); if (!s) { s = { phase: Math.random() * 1000 }; st.set(u, s); } return s; }
   function dirOf(dx, dy) {
     if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return null;
@@ -186,16 +193,17 @@
     units: () => getUnits() || [],
     setUnits(fn) { getUnits = fn; },
     ready(u) { return !!img(u); },
-    dying(u) { const s = st.get(u); return !!(s && s.deathAt && now() < s.deathAt + ANIM.death.n * ANIM.death.ms + DEATH_HOLD); },
+    dying(u) { const s = st.get(u); return !!(s && s.deathAt && now() < s.deathAt + (s.deathMs || 0) + DEATH_HOLD); },
     down(u) { const s = st.get(u); return !!(s && s.deathAt && now() >= s.deathAt); }, // drawn in its death pose
     setRedraw(fn) { redraw = fn; },
     frame(projector) { proj = projector; },
     attack(u, t, tile) {
       const s = S(u), aim = t && t !== u ? { x: t.x, y: t.y } : tile || null;
-      s.act = { name: 'attack', t0: now(), dur: ANIM.attack.n * ANIM.attack.ms, aim }; kick();
+      const a = animOf(u).attack; s.act = { name: 'attack', t0: now(), dur: frames(a) * a.ms, aim }; kick();
     },
+    slam(u) { const a = animOf(u).slam; if (!a) return; S(u).act = { name: 'slam', t0: now(), dur: frames(a) * a.ms, aim: null }; kick(); }, // a giant brings its fists down
     hit(u, delay, blink) { const s = S(u), t0 = now() + (delay || 0); s.act = { name: 'hit', t0, dur: ANIM.hit.n * ANIM.hit.ms + 60 }; if (blink) s.blink = t0; kick(); },
-    death(u, delay) { const s = S(u); s.deathAt = now() + (delay || 0); s.act = null; kick(); },
+    death(u, delay) { const s = S(u), a = animOf(u).death; s.deathAt = now() + (delay || 0); s.deathMs = a.n * a.ms; s.act = null; kick(); },
     revive(u) { const s = S(u); s.deathAt = null; s.act = null; s.blink = null; s.walkUntil = 0; s.tile = [u.x, u.y]; s.pos = null; kick(); }, // a unit called back stands up: drop the death pose
     /* draws the unit standing on (cx, cy); returns the y of the sprite's top edge (for the HP bar) */
     draw(g, u, cx, cy, R, top) {
@@ -228,11 +236,11 @@
       }
       face = face || s.face || (u.team === 'P' ? 'up' : 'down'); s.face = face;
       // choose animation + frame
-      let A = ANIM.idle, f = Math.floor((t + s.phase) / A.ms) % A.n;
-      if (s.deathAt && t >= s.deathAt) { A = ANIM.death; f = Math.min(A.n - 1, Math.floor((t - s.deathAt) / A.ms)); }
-      else if (act) { A = ANIM[act.name]; f = Math.min(A.n - 1, Math.floor((t - act.t0) / A.ms)); }
-      else if (s.walkUntil && t < s.walkUntil) { A = ANIM.walk; f = Math.floor((t - s.moveT0) / A.ms) % A.n; }
-      else if (chg) { A = ANIM.attack; f = 0; py -= Math.abs(Math.sin((t + s.phase) / 190)) * R * 0.06; } // hold the wind-up frame with a small bob
+      const AN = sh.anim || ANIM; let A = AN.idle, f = Math.floor((t + s.phase) / A.ms) % A.n;
+      if (s.deathAt && t >= s.deathAt) { A = AN.death; f = Math.min(A.n - 1, Math.floor((t - s.deathAt) / A.ms)); }
+      else if (act) { A = AN[act.name] || AN.attack; const i = Math.min(frames(A) - 1, Math.floor((t - act.t0) / A.ms)); f = A.seq ? A.seq[i] : i; }
+      else if (s.walkUntil && t < s.walkUntil) { A = AN.walk; f = Math.floor((t - s.moveT0) / A.ms) % A.n; }
+      else if (chg) { A = AN.attack; f = A.hold || 0; py -= Math.abs(Math.sin((t + s.phase) / 190)) * R * 0.06; } // hold the wind-up frame with a small bob
       if (!top && window.FX && FX.under) { try { FX.under(g, u, cx, cy, R); } catch (e) { } } // the magic circle under a charging caster
       const FF0 = sh.f || F, size = R * (top ? 1.25 : 1.7) * (sh.k || 1), dx = Math.round(px - size / 2 - feet(sh)[DIRS[face]] * size / FF0), dy = Math.round(top ? py - size * (sh.mid || 0.55) : py - size * (sh.foot || 0.94) + R * 0.12);
       const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;

@@ -131,6 +131,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | t94ui the Plotters lines on the Factions tab, a cell's scene at its place and its fight (phase 4c) | browser | pass |
 | t95ui Order an attack and Move against the Hearthwatch on the Factions tab, a refuge's shelter after the fall (phase 4d) | browser | pass |
 | tparity game versus simulator: the same seeded AI-against-AI fights in `index.html` and `data/simEngine.js`, boards compared after every action. Run it after any change to battle code or the enemy AI (both files). Default: 150 3v3 fights, about a minute. Env `N`, `SIZE`, `LEVEL`, `TIER`, `SEC=1`, `PAS=1`, `ONLY`, `VERBOSE=1` | browser (own server, port 8798) | pass |
+| tbig 7-hex bodies (range, areas, movement, no pushing), the Frost Colossus (stomp rings, ice walls, phases), the Frozen Heart and its hunt | browser | pass |
 | taxe Stairbreaker, the first mythic: the charging Attack, friendly hits, throwing aside, growth with level, no charge on a counter | browser | pass |
 | thunt hunts: the tavern rumour, the marked lair, the boss at the party's level and size, the prize, staying dead | browser | pass |
 | tmire the Crowned Mire: warned patches, bog, fire drying it, splitting; the Mire Crown | browser | pass |

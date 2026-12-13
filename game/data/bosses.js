@@ -18,6 +18,19 @@
           arrive: [{ kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[3, 0], [2, 1], [1, 1]] }, { kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[6, 0], [7, 1], [8, 1]] }] }
       ]
     },
+    // A Calamity: a giant of 7 hexes that comes at its own level. Its stomps strike rings around it; its ice walls cut the arena in two.
+    frost_colossus: {
+      name: 'The Frost Colossus', class: 'ice_golem', skin: 'frost_colossus', map: 'boss_giants_tooth', size: 7, fixedLv: 20, hp: 6, power: 0.65,
+      spd: 3, mv: 1, recover: 1,
+      stomp: { ability: 'boss_stomp', need: 80, near: [1, 2], far: [3, 4] },
+      wall: { ability: 'boss_icewall', need: 80, turns: 4, hp: 0.04 },
+      testLevel: 8, partyLv: 18, testGear: 4, testParty: [['warrior', 'Warrior'], ['archer', 'Archer'], ['cleric', 'Cleric'], ['wizard', 'Wizard']],
+      phases: [
+        { at: 1, skills: ['m_slam'], rushEvery: 2, plan: ['stomp', 'stomp', 'wall'] },
+        { at: 0.67, skills: ['m_slam'], rushEvery: 2, plan: ['wall', 'stomp', 'stomp'], say: 'The Colossus roars, and the whole slope answers with falling ice!' },
+        { at: 0.34, skills: ['m_slam'], rushEvery: 2, plan: ['double', 'wall', 'double'], say: 'Cracks of blue light split its chest. It will not stop now!' }
+      ]
+    },
     // The bog is its strength: it mends while sitting in it. Fire dries a patch; nothing says so.
     crowned_mire: {
       name: 'The Crowned Mire', class: 'crowned_slime', map: 'boss_mire_heart', hp: 4, power: 2.1, // a wall, like the Bull
@@ -38,6 +51,9 @@
   D.gear.stairbreaker = { name: 'Stairbreaker', slot: 'MainHand', mythic: 1, paBonus: 6.9,
     desc: 'Mythic. The Stair Bull\'s axe. Two-handed. Its Attack is a charge of up to 3 hexes that strikes friend and foe. Grows with its wielder.',
     weapon: { family: 'axe', hands: 2, r: 1, c: 2, crit: 10, charge: 3 } };
+  // The Colossus's heart (mythic): cold builds with every hit dealt or taken, then bursts.
+  D.gear.frozen_heart = { name: 'Frozen Heart', slot: 'Accessory', mythic: 1, armor: 8, res: 8, frost: { need: 6, radius: 2, k: 1.6 },
+    desc: 'Mythic. Every hit you deal or take adds cold. At 6 it bursts: every foe within 2 hexes takes cold damage and is frozen. Its damage grows with its wearer.' };
   // The Mire's crown (mythic): bog where you strike and mend, at the price of a step.
   D.gear.mire_crown = { name: 'Mire Crown', slot: 'Head', mythic: 1, weight: 'light', paBonus: 2, maBonus: 2, armor: 6, res: 6, statMods: { mv: -1 },
     mire: { k: 0.35, heal: 0.06, turns: 3, max: 4 },
@@ -50,6 +66,44 @@
     const f = LO.itemsFor; LO.itemsFor = function () { return f.apply(this, arguments).filter(id => !(D.gear[id] && D.gear[id].mythic) || won(id)); };
   }
   D.maps = D.maps || {};
+  // The Giant's Tooth: a 12 x 14 snowfield under the peak, a frozen tarn in the middle (its art and breaking ice: arena_tooth.js).
+  (function () {
+    const W0 = 12, H0 = 14;
+    const heights = [
+      [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+      [4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4],
+      [3, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 3]
+    ].concat(Array.from({ length: 11 }, (_, i) => { const y = i + 3, e = y >= 4 && y <= 10 ? 2 : 1; return [e, y >= 5 && y <= 9 ? 2 : 1, 1, 1, 1, 1, 1, 1, 1, 1, y >= 5 && y <= 9 ? 2 : 1, e]; }));
+    const voids = [[0, 13], [11, 13], [0, 12], [11, 0], [0, 0]];
+    const props = {}, put = (k, ...at) => at.forEach(([x, y]) => { props[x + ',' + y] = k; });
+    // the back wall (nobody climbs it)
+    for (let x = 0; x < W0; x++) { if (!voids.some(v => v[0] === x && v[1] === 0)) put('crag', [x, 0]); put('crag', [x, 1]); }
+    put('tooth', [6, 1]); put('peakL', [4, 1]); put('peakR', [8, 1]);
+    put('icecluster', [2, 1], [9, 1], [1, 2], [10, 2]);
+    put('crag', [0, 2], [11, 2]);
+    put('frozen', [2, 6], [9, 6], [2, 10], [9, 10]);   // the challengers who came before, around the tarn
+    put('pine', [0, 3], [11, 3], [0, 11], [11, 11], [11, 12]);
+    put('icecluster', [0, 7], [11, 8]);
+    put('ribs', [1, 4]); put('skull', [10, 4]);
+    put('brazier', [2, 12], [9, 12]);
+    put('banner', [1, 13], [10, 13]);
+    const rocks = Object.keys(props).map(k => k.split(',').map(Number));
+    // the tarn: the hexes within 2 of its middle
+    const cube = (x, y) => { const q = x - ((y - (y & 1)) >> 1); return [q, y, -q - y]; };
+    const hd = (a, b) => { const A = cube(...a), B = cube(...b); return Math.max(Math.abs(A[0] - B[0]), Math.abs(A[1] - B[1]), Math.abs(A[2] - B[2])); };
+    const lake = [];
+    for (let y = 0; y < H0; y++) for (let x = 0; x < W0; x++) if (hd([x, y], [6, 8]) <= 2) lake.push([x, y]);
+
+    D.maps.boss_giants_tooth = {
+      name: "The Giant's Tooth", theme: 'snow', asym: true, boss: true, arena: 'tooth',
+      heights, voids, rocks, props, lake, haze: 4, mood: 'rgba(18,34,86,.16)',
+      glow: [[2, 12, 1.6, 3.4, '255,150,60', .34], [9, 12, 1.6, 3.4, '255,150,60', .34], [2, 1, 4, 3.2, '90,220,255', .30], [9, 1, 4, 3.2, '90,220,255', .30], [6, 8, 1, 4.6, '80,200,255', .13]],
+      spawns: {
+        P: [[4, 13], [5, 13], [6, 13], [7, 13], [4, 12], [5, 12], [6, 12], [7, 12]],
+        E: [[5, 4], [3, 2], [8, 2], [4, 2], [7, 2], [3, 3], [8, 3], [6, 2]]
+      }
+    };
+  })();
   D.maps.boss_mire_heart = {
     name: 'The Heart of the Mire', theme: 'swamp', asym: true, boss: true,
     heights: [

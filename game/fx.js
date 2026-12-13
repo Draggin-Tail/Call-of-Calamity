@@ -795,6 +795,22 @@
     if (!ctx || !sp()) return; const d = (FX.lag || 0) / (sp() || 1);
     addT(d, 360, (g, p) => { const a = pt(x0, y0, 0), b = pt(x1, y1, 0); g.strokeStyle = '#e9e4d3'; g.globalAlpha = (1 - p) * .7; g.lineWidth = 4 * (1 - p) + 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(a[0] + (b[0] - a[0]) * Math.min(1, p * 1.6), a[1] + (b[1] - a[1]) * Math.min(1, p * 1.6)); g.stroke(); g.globalAlpha = 1; sparks(g, b[0], b[1], b[2] * .8, '#cfc6ad', p, 7, 3); });
   };
+  FX.slam = function (u, tiles, at) { // a giant's fists land: a hard shake, a shockwave, snow and ice thrown up across the marked ground
+    if (!ctx || !sp() || !u) return; const d = at || 0;
+    shake = { t0: now() + T(d), dur: T(460), amp: 9 };
+    addT(d, 520, (g, p) => { const [px, py, R] = pt(u.x, u.y, 0); ringW(g, px, py, R * (1 + 6 * p), 6 * (1 - p) + 1, '#e8f6ff', 1 - p); });
+    for (const [x, y] of tiles) {
+      const far = Math.max(Math.abs(x - u.x), Math.abs(y - u.y)), seed = x * 7 + y * 13; // the burst runs outward
+      addT(d + far * 45, 620, (g, p) => {
+        const [px, py, R] = pt(x, y, 0), up = Math.sin(Math.PI * Math.min(1, p * 1.15));
+        g.globalAlpha = (1 - p) * .8; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(px, py, R * (.45 + .5 * p), R * (.22 + .22 * p), 0, 0, 7); g.fill();
+        for (let i = 0; i < 6; i++) {
+          const an = i * 1.05 + seed, r = R * (.2 + .7 * p), sx = px + Math.cos(an) * r, sy = py + Math.sin(an) * r * .5 - up * R * (.6 + ((seed + i) % 4) * .25), s = R * (.09 + (i % 3) * .04) * (1 - p * .6);
+          g.globalAlpha = 1 - p * p; g.fillStyle = i % 2 ? '#bfe6ff' : '#ffffff'; g.beginPath(); g.moveTo(sx, sy - s * 1.8); g.lineTo(sx + s, sy); g.lineTo(sx, sy + s); g.lineTo(sx - s, sy); g.closePath(); g.fill();
+        }
+      });
+    }
+  };
   FX.spring = function (x, y, col) { // trap going off
     if (!ctx || !sp()) return; const d = (FX.lag || 0) / (sp() || 1); col = col || '#ffb347';
     addT(d, 480, (g, p) => { const [px, py, R] = pt(x, y, 0); ringW(g, px, py, R * (.4 + 1.1 * p), 3, col, 1 - p); g.fillStyle = col; g.globalAlpha = 1 - p; for (let i = 0; i < 8; i++) { const an = i * .785; shard(g, px + Math.cos(an) * R * .7 * p, py + Math.sin(an) * R * .35 * p - R * .2 * p, R * .22 * (1 - p * .5), R * .06, an); } g.globalAlpha = 1; });
