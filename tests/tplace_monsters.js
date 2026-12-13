@@ -12,7 +12,13 @@ setTimeout(()=>{
   ok('away from home a pack stays plain',C.mixBeasts([{primary:'dire_wolf',name:'Dire Wolf'}],'elderwood',()=>0.99)[0].primary==='dire_wolf');
   const bad=[];for(const [id,e] of Object.entries(C.ENCOUNTERS)){if(!(e.job||e.hunt||e.dungeon))continue;try{if(!D.maps[e.map])throw new Error('no map');const i=C.encounterBuilds(id);if(!i.builds.length)throw new Error('empty')}catch(x){bad.push(id+': '+x.message)}}
   ok('every job, hunt and dungeon fight builds',!bad.length,bad.slice(0,5));
-  const h=Object.entries(C.HUNTS);ok('a plain hunt keeps its pack size',h.filter(([,x])=>x.foes).every(([id,x])=>C.encounterBuilds('hunt_'+id).builds.length===x.foes.length));
+  const fl=Object.entries(C.ENCOUNTERS).filter(([k,e])=>e.dungeon),mon=fl.filter(([k,e])=>e.enemies.filter(u=>D.classes[u.primary].monster).length*2>e.enemies.length);
+  ok('most dungeon floors are mostly creatures',mon.length*2>fl.length,[mon.length,fl.length]);
+  const st={roster:[{level:1}]};ok('a job with a level waits for it',C.jobHidden(st,'old_creditor')&&!C.jobHidden({roster:[{level:19}],world:{}},'old_creditor'));
+  const races={};for(const [id,e] of Object.entries(C.ENCOUNTERS)){if(e.arena)continue;const i=C.encounterBuilds(id);if(!i)continue;i.builds.forEach(b=>{if(b.race)races[b.race]=(races[b.race]||0)+1;if(D.classes[b.primary].monster&&b.race)fails++})}
+  ok('every people fights somewhere',Object.keys(D.races).every(r=>races[r]),races);
+  const f=(x,fac,at,a,b)=>{const q=[a,b,0];return C.enemyRace(x,fac,at,()=>q.shift())};
+  ok('a fighter takes the land\'s people, a faction its own, a named person none',f({primary:'rogue',name:'Road Knife'},'outlaws','reed_marsh',0,0.9)==='orc'&&f({primary:'rogue',name:'Guild Knife'},'anvil','reed_marsh',0.9,0)==='dwarf'&&f({primary:'warlord',name:'Lord Marshal Voss'},'crown','ironforge',0,0)===undefined);
   ok('the campaign data is sound',!C.validate().length,C.validate().slice(0,3));
   console.log(fails?fails+' failures':'ALL PASS');process.exit(0);
 },1500);

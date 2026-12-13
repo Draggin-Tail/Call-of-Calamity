@@ -689,15 +689,16 @@
     const list = Object.keys(M).filter(k => M[k].pool === tag);
     return list.length ? pick(st, list) : Object.keys(M)[0];
   };
+  C.ZONE_CREATURES = 0.8; // share of road fights in a wild place that are creatures; outgrown packs still come when no other fits the level
   function wanderFight(st, region, kind, opts) {
     opts = opts || {}; const lv = Math.max(1, partyLevel(st) + Math.floor(rnd(st) * 3) - 1);
     let name, faction, enemies;
     if (kind === 'patrol') { const p = C.PATROLS[opts.faction]; name = p.name; faction = opts.faction; enemies = p.enemies; }
     else if (kind === 'hunters') { name = opts.set.name; faction = 'outlaws'; enemies = opts.set.enemies; }
-    else { const fitM = C.MONSTER_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv && (x.zones || []).includes(opts.to)), zoneM = fitM.length && rnd(st) < 0.6, roam = !fitM.length && lv >= 3 && rnd(st) < 0.05;
+    else { const here = C.MONSTER_SETS.filter(x => lv >= x.minLv && (x.zones || []).includes(opts.to)), band = here.filter(x => lv <= x.maxLv), fitM = band.length ? band : here, zoneM = fitM.length && rnd(st) < C.ZONE_CREATURES, roam = !fitM.length && lv >= 3 && rnd(st) < 0.05;
       const fit = zoneM ? fitM : C.FOE_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv && (!x.regions || x.regions.includes(region)) && (!C.foeOk || C.foeOk(st, x, opts.to))); const set = pick(st, roam ? C.MONSTER_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv) : fit.length ? fit : C.FOE_SETS.slice(0, 1)); name = set.name; faction = set.faction; enemies = set.monster ? C.mixBeasts(set.enemies, opts.to, () => rnd(st)) : set.enemies; }
     const roll = rnd(st), objective = roll < 0.25 ? { type: 'survive', turns: 4 } : roll < 0.5 ? { type: 'leader', leader: 0 } : null;
-    return { name: 'Ambush: ' + name, map: C.mapFor(st, region, opts.to), rec: lv, enemyFaction: faction, enemies: enemies.map(e => Object.assign({}, e)), objective, once: false, wander: true, swap: rnd(st) < 0.5,
+    return { name: 'Ambush: ' + name, map: C.mapFor(st, region, opts.to), rec: lv, enemyFaction: faction, enemies: enemies.map(e => Object.assign({}, e, { race: C.enemyRace(e, faction, opts.to, () => rnd(st)) })), objective, once: false, wander: true, swap: rnd(st) < 0.5,
       reward: { xp: Math.round((40 + 14 * lv) * 0.6), gold: 12 + 5 * lv + Math.floor(rnd(st) * 10) } };
   }
   function makeTrader(st) {
@@ -972,12 +973,33 @@
     if (/(^|[^o])m[ae]n\b/i.test(name) && !/wom[ae]n\b/i.test(name)) return 'm';   // Bowman, Footman: the name says a man
     return sexHash(encId + '|' + i + '|' + name) % 100 < C.ENEMY_WOMEN ? 'f' : 'm';
   };
+  // Enemy races. A fighter is of its faction's people, else (bands that answer to no faction) of the people whose land the fight is in;
+  // human otherwise. Now and then one is from somewhere else entirely. High and dark elves have no homeland on the map, so they only
+  // turn up that way. Creatures and named people are left as they are.
+  C.FACTION_RACE = { ironbound: 'dwarf', anvil: 'dwarf', canopy: 'wood_elf', blood_iron: 'orc', ash_speakers: 'orc', ivory: 'high_elf',
+    matriarchy: 'dark_elf', cabal: 'dark_elf', envoys: 'dark_elf', bilge_rats: 'goblin', mire_born: 'goblin', crown: 'human', syndicate: 'human', synod: 'human', hearthwatch: 'human', realm: 'human' };
+  C.LAND_RACES = { dwarven_holds: ['dwarf'], elven_realms: ['wood_elf'], goblin_fens: ['goblin'], orc_lands: ['orc'], human: ['human'], iceflow: ['human', 'dwarf'] };
+  C.RACE_OUTSIDER = 10; // percent, per fighter
+  C.enemyRace = function (u, faction, at, roll) {
+    if (u.race) return u.race;
+    const c = G().classes[u.primary], name = u.name || '';
+    if (!c || c.monster || NAMED.test(name) || (C.NAMED && C.NAMED[name])) return undefined;
+    const land = C.NODES[at] && C.LAND_RACES[C.NODES[at].region] || ['human'];
+    const home = C.FACTION_RACE[faction] || land[Math.floor(roll() * land.length)];
+    if (roll() * 100 >= C.RACE_OUTSIDER) return home;
+    const other = Object.keys(G().races).filter(r => r !== home);
+    return other[Math.floor(roll() * other.length)];
+  };
+  // where a set fight happens: its dungeon's entrance, or the place it waits at
+  const fightPlace = (encId, e) => e.dungeon ? C.DUNGEONS[e.dungeon].parent : Object.keys(C.NODES).find(k => C.NODES[k].encounter === encId);
+  // the same fighter in the same fight is always of the same people
+  const raceRoll = seed => { let n = 0; return () => sexHash(seed + '|' + n++) % 1000 / 1000; };
   C.encounterBuilds = function (encId, optionId) {
     const e = C.ENCOUNTERS[encId]; if (!e) return null;
     const o = e.options ? e.options.find(x => x.id === optionId) : e; if (!o) return null;
     return { map: e.map, swap: !!(e.swap || o.swap), name: e.name, rec: e.rec, level: e.rec, objective: o.objective || e.objective || null, reward: o.reward || e.reward, standing: o.standing || null,
       extras: e.extras || null, positions: e.positions || null, closeFoe: !!e.closeFoe, firstStrike: e.firstStrike || null, partyLimit: e.partyLimit || 0, // favor fights (favor_fights.js)
-      builds: C.scaleEnemies(e, o).map((u, i) => ({ id: 'e' + (i + 1), level: e.rec || 1, name: u.name || G().classes[u.primary].name, sex: C.enemySex(encId, e, u, i), faction: o.enemyFaction, primary: u.primary, secondary: u.secondary || null, passives: u.passives || [],
+      builds: C.scaleEnemies(e, o).map((u, i) => ({ id: 'e' + (i + 1), race: e.arena || e.wander ? u.race : C.enemyRace(u, o.enemyFaction, fightPlace(encId, e), raceRoll(encId + '|' + i + '|' + (u.name || ''))), level: e.rec || 1, name: u.name || G().classes[u.primary].name, sex: C.enemySex(encId, e, u, i), faction: o.enemyFaction, primary: u.primary, secondary: u.secondary || null, passives: u.passives || [],
         gear: LO().cleanGear(u.primary, u.gear || LO().defaultGear(u.primary), u.passives || []) })) };
   };
   // One line for the briefing: how this fight is won.
@@ -1098,7 +1120,21 @@
     worm_sump: { name: 'The Ground Under Marshlight', giver: 'general', at: 'marshlight', after: null, offer: 'A bowl of water on the table shivers. The goblin elder watches it. "That is them, digging from the Sump. The stilts on the east side are already leaning. When the houses go, they go at night."',
       steps: [{ text: 'Kill the worms in the Sump', flag: 'job_worm_sump_won' }], done: 'The bowl on the elder\'s table lies still. Nobody has to move house.', reward: { gold: 140, standing: { ironbound: 5, syndicate: 5 } } },
     eye_hollow: { name: 'It Never Blinks', giver: 'general', at: 'bellows_gate', after: null, offer: 'A glassworker keeps his back to the wall. "Someone set it to guard the Hollow and never came back to call it off. It follows our gatherers home. One has not slept since, and another walked back to it."',
-      steps: [{ text: 'Put out the eyes over Glass Hollow', flag: 'job_eye_hollow_won' }], done: 'The gatherer sleeps. The glassworks sends you what it can spare, and more.', reward: { gold: 160, standing: { anvil: 8, canopy: 8 } } }
+      steps: [{ text: 'Put out the eyes over Glass Hollow', flag: 'job_eye_hollow_won' }], done: 'The gatherer sleeps. The glassworks sends you what it can spare, and more.', reward: { gold: 160, standing: { anvil: 8, canopy: 8 } } },
+    ember_crown: { name: 'The Ember Crown', giver: 'general', at: 'stilthollow', after: null, minLv: 11, offer: 'A salt carter shows you his blistered hands. "The springs have gone foul and hot. Something fat and burning sits in the biggest pool with a crown on it. We cannot draw salt there, and we eat what the salt buys."',
+      steps: [{ text: 'Put out the thing in Sulphur Springs', flag: 'job_ember_crown_won' }], done: 'The springs cool. The salt carts are running again.', reward: { gold: 260, standing: { syndicate: 10 } } },
+    molten_horns: { name: 'The Molten Horns', giver: 'general', at: 'cinder_ford', after: null, minLv: 13, offer: 'An orc smelter holds a burnt arm close. "We broke into an old gallery and woke the thing in it. It runs like a bull and drips like a furnace door. Three of my crew stayed to hold it, and nobody has gone back for them."',
+      steps: [{ text: 'Kill the bull in Rust Run', flag: 'job_molten_horns_won' }], done: 'The smelter goes down with you to bring his crew up. The workings open again.', reward: { gold: 300, standing: { anvil: 10 } } },
+    thunder_bull: { name: 'The Thunder Bull', giver: 'general', at: 'crownwatch_inn', after: null, minLv: 15, offer: 'A beacon keeper cannot stop shaking. "It comes up with the weather. It bellows and the sky answers, and the beacon has been dark since. If that hill stays dark, nobody will know when trouble is coming."',
+      steps: [{ text: 'Win back Beacon Hill', flag: 'job_thunder_bull_won' }], done: 'The keeper lights the beacon with her own hands. It burns every night again.', reward: { gold: 340, standing: { crown: 12 } } },
+    shrine_pool: { name: 'The Shrine Pool', giver: 'general', at: 'sylvan_watch', after: null, minLv: 17, offer: 'A wood elf holds out a row of pilgrims\' shoes. "The shrine pool under the roots has stood up. It shines so you cannot look at it. They think it is a blessing, and they keep walking into it."',
+      steps: [{ text: 'Still the shrine pool in the Elderwood', flag: 'job_shrine_pool_won' }], done: 'The pool lies flat and dim. The pilgrims drink from it and walk home.', reward: { gold: 380, standing: { canopy: 12 } } },
+    old_creditor: { name: 'The Old Creditor', giver: 'general', at: 'ironforge', after: null, minLv: 19, offer: 'An old Hold singer will not sit down. "My grandmother sang that the mountain has a creditor, and that it sleeps until it is owed. It is awake. The lower halls feel it turn over at night, and they are packing their children\'s things."',
+      steps: [{ text: 'Face the drake on Brazier Peak', flag: 'job_old_creditor_won' }], done: 'The mountain is still. The lower halls unpack.', reward: { gold: 450, standing: { ironbound: 15 } } },
+    dawn_drake: { name: 'The Dawn Drake', giver: 'general', at: 'barge_landing', after: null, minLv: 21, offer: 'A shepherd\'s eyes are still sore. "I looked up at sunrise and there were two suns, and one had wings. It has taken the high flock. My neighbours are next, and they have nowhere else to graze."',
+      steps: [{ text: 'Bring down the drake on Greycrown Peak', flag: 'job_dawn_drake_won' }], done: 'Sunrise on the peak is only sunrise again.', reward: { gold: 500, standing: { syndicate: 12 } } },
+    deep_drake: { name: 'The Deep Drake', giver: 'general', at: 'low_winter_court', after: null, minLv: 23, offer: 'A scholar with ink to her elbows speaks quietly. "Something was sealed under Bone Bridge before anyone wrote things down. It is cracking the seal from below. I went to measure it and came back without my own shadow for a day."',
+      steps: [{ text: 'Stop what is rising at Bone Bridge', flag: 'job_deep_drake_won' }], done: 'The cracks close. Shadows fall where they should.', reward: { gold: 550, standing: { canopy: 8, syndicate: 8 } } }
   });
   C.ENCOUNTERS.gq_bear = { name: 'The Bear at Snowmelt Tarn', map: 'classic_ridge', rec: 4, enemyFaction: 'wild', once: true, job: 'bear_tarn', winFlag: 'job_bear_won', enemies: [{ primary: 'cave_bear', name: 'Tarn Bear' }, { primary: 'dire_wolf', name: 'Starving Wolf' }], reward: { xp: 90, gold: 20 } };
   C.ENCOUNTERS.gq_ghouls = { name: 'Gallows Hill ghouls', map: 'gallows_hill', rec: 4, enemyFaction: 'wild', once: true, job: 'gallows_ghouls', winFlag: 'job_ghouls_won', enemies: [{ primary: 'ghoul', name: 'Gallows Ghoul' }, { primary: 'ghoul', name: 'Gallows Ghoul' }, { primary: 'bone_archer', name: 'Hanged Archer' }], reward: { xp: 100, gold: 25 } };
@@ -1114,6 +1150,21 @@
   C.ENCOUNTERS.gq_eyes = { name: 'It Never Blinks', map: 'glass_hollow', rec: 10, enemyFaction: 'wild', once: true, job: 'eye_hollow', winFlag: 'job_eye_hollow_won', enemies: [{ primary: 'watching_eye', name: 'Watching Eye' }, { primary: 'radiant_eye', name: 'Radiant Eye' }, { primary: 'watching_eye', name: 'Watching Eye' }], reward: { xp: 180, gold: 50 } };
   C.NODES.signal_tower.encounter = 'gq_bats'; C.NODES.pyre_field.encounter = 'gq_scorpions'; C.NODES.reed_marsh.encounter = 'gq_imps'; C.NODES.dewfall_glade.encounter = 'gq_bloom'; C.NODES.saltmere.encounter = 'gq_crabs'; C.NODES.quicklime_pits.encounter = 'gq_ooze'; C.NODES.bargemans_cairn.encounter = 'gq_mimic'; C.NODES.the_sump.encounter = 'gq_worms'; C.NODES.glass_hollow.encounter = 'gq_eyes';
 
+  C.ENCOUNTERS.gq_ember_crown = { name: 'The Ember Crown', map: 'sulphur_springs', rec: 13, enemyFaction: 'wild', once: true, small: true, job: 'ember_crown', winFlag: 'job_ember_crown_won', objective: { type: 'leader', leader: 0 },
+    enemies: [{ primary: 'ember_crowned_slime', name: 'The Ember Crown' }, { primary: 'acid_ooze', name: 'Acid Ooze' }, { primary: 'acid_ooze', name: 'Acid Ooze' }], reward: { xp: 372, gold: 104 } };
+  C.ENCOUNTERS.gq_molten_horns = { name: 'The Molten Horns', map: 'molten_run', rec: 15, enemyFaction: 'wild', once: true, small: true, job: 'molten_horns', winFlag: 'job_molten_horns_won', objective: { type: 'leader', leader: 0 },
+    enemies: [{ primary: 'lava_minotaur', name: 'The Molten Horns' }, { primary: 'fire_elemental', name: 'Ember Elemental' }, { primary: 'fire_elemental', name: 'Ember Elemental' }], reward: { xp: 420, gold: 120 } };
+  C.ENCOUNTERS.gq_thunder_bull = { name: 'The Thunder Bull', map: 'beacon_hill', rec: 17, enemyFaction: 'wild', once: true, small: true, job: 'thunder_bull', winFlag: 'job_thunder_bull_won', objective: { type: 'leader', leader: 0 },
+    enemies: [{ primary: 'storm_minotaur', name: 'The Thunder Bull' }, { primary: 'storm_imp', name: 'Storm Imp' }, { primary: 'storm_imp', name: 'Storm Imp' }], reward: { xp: 468, gold: 136 } };
+  C.ENCOUNTERS.gq_shrine_pool = { name: 'The Shrine Pool', map: 'elderwood', rec: 19, enemyFaction: 'wild', once: true, small: true, job: 'shrine_pool', winFlag: 'job_shrine_pool_won', objective: { type: 'leader', leader: 0 },
+    enemies: [{ primary: 'radiant_crowned_slime', name: 'The Shrine Pool' }, { primary: 'radiant_eye', name: 'Radiant Eye' }, { primary: 'radiant_eye', name: 'Radiant Eye' }], reward: { xp: 516, gold: 152 } };
+  C.ENCOUNTERS.gq_old_creditor = { name: 'The Old Creditor', map: 'brazier_peak', rec: 21, enemyFaction: 'wild', once: true, small: true, job: 'old_creditor', winFlag: 'job_old_creditor_won', objective: { type: 'leader', leader: 0 },
+    enemies: [{ primary: 'elder_drake', name: 'The Old Creditor' }, { primary: 'drake_whelp', name: 'Ash Drake' }, { primary: 'drake_whelp', name: 'Ash Drake' }], reward: { xp: 564, gold: 168 } };
+  C.ENCOUNTERS.gq_dawn_drake = { name: 'The Dawn Drake', map: 'greycrown_peak', rec: 23, enemyFaction: 'wild', once: true, small: true, job: 'dawn_drake', winFlag: 'job_dawn_drake_won', objective: { type: 'leader', leader: 0 },
+    enemies: [{ primary: 'radiant_drake', name: 'The Dawn Drake' }, { primary: 'drake_whelp', name: 'Peak Drake' }, { primary: 'drake_whelp', name: 'Peak Drake' }], reward: { xp: 612, gold: 184 } };
+  C.ENCOUNTERS.gq_deep_drake = { name: 'The Deep Drake', map: 'bone_bridge', rec: 25, enemyFaction: 'wild', once: true, small: true, job: 'deep_drake', winFlag: 'job_deep_drake_won', objective: { type: 'leader', leader: 0 },
+    enemies: [{ primary: 'void_drake', name: 'The Deep Drake' }, { primary: 'shadow_whelp', name: 'Shadow Whelp' }, { primary: 'shadow_whelp', name: 'Shadow Whelp' }], reward: { xp: 660, gold: 200 } };
+  C.NODES.sulphur_springs.encounter = 'gq_ember_crown'; C.NODES.molten_run.encounter = 'gq_molten_horns'; C.NODES.beacon_hill.encounter = 'gq_thunder_bull'; C.NODES.elderwood.encounter = 'gq_shrine_pool'; C.NODES.brazier_peak.encounter = 'gq_old_creditor'; C.NODES.greycrown_peak.encounter = 'gq_dawn_drake'; C.NODES.bone_bridge.encounter = 'gq_deep_drake';
   // Data checks: graph symmetry, legal enemies, valid maps, shops, starts, events. Returns a list of problems (empty = fine).
   C.validate = function () {
     const p = [], D = G();
