@@ -93,6 +93,19 @@
     checkEnd();
   }
 
+  // What costs a turn, an action or time. Held shut on the boss itself, so a status moved onto it cannot get round applyFx.
+  const LOCKED = ['stun', 'freeze', 'mez', 'charm', 'confused', 'fear', 'dontAct', 'chill', 'slow', 'fatigue'];
+  function steady(u) {
+    for (const k of LOCKED) {
+      let v = 0; // it may only run down; only the boss's own blunder (selfStun) raises it
+      Object.defineProperty(u.st, k, { enumerable: true, configurable: true, get: () => v, set: n => { if (!(n > v) || u.selfStun) v = n || 0; } });
+    }
+    // turn meter: nothing knocks it back or takes it; only the boss's own turn spends it
+    let m = u.meter || 0;
+    Object.defineProperty(u, 'meter', { enumerable: true, configurable: true, get: () => m, set: n => { if (n >= m || u === active) m = n; } });
+    u.breathe = () => { m = Math.min(m, 0); }; // a phase change: it acts no sooner than a normal turn after it
+  }
+
   const BOSS = window.BOSS = {
     lane, state: () => B,
     reset() { B = null; },
@@ -121,6 +134,7 @@
       const sc = BOSS.scale(def, level, foes.length);
       B = { u, def, phase: 0, sc };
       u.bossDef = def; u.n = def.name;
+      steady(u);
       u.max = u.hp = Math.round(u.max * def.hp * sc.hp);
       u.ab = def.phases[0].skills.slice();
       u.spd += def.spd || 0;
@@ -132,11 +146,13 @@
     setFloor() { const next = B.def.phases[B.phase + 1]; B.u.bossFloor = next ? Math.ceil(B.u.max * next.at) : 0; },
     // A hit cannot skip a phase: health stops at the next phase's mark until that phase has started.
     cap(t, d) { return t.bossFloor ? Math.min(d, Math.max(0, t.hp - t.bossFloor)) : d; },
-    // A boss shrugs off a repeat of the same hold for two of its turns.
+    // A boss never loses a turn or falls behind: see LOCKED. A root or pin lands, but not again for two of its turns.
     fx(t, fx) {
       if (!t.bossDef || !fx) return fx;
       let out = fx; const seen = t.held || (t.held = {}), turn = t.nTurn || 0;
-      for (const k of ['stun', 'freeze', 'mez', 'root']) {
+      const no = LOCKED.filter(k => fx[k]);
+      if (no.length) { out = Object.assign({}, out); for (const k of no) delete out[k]; say(`${t.n} shrugs it off`); }
+      for (const k of ['root', 'pin']) {
         if (!fx[k]) continue;
         if (seen[k] !== undefined && turn < seen[k]) { out = Object.assign({}, out); delete out[k]; say(`${t.n} shrugs it off`); }
         else seen[k] = turn + 3;
@@ -150,7 +166,6 @@
       B.phase++; BOSS.setFloor();
       say(next.say);
       u.ab = next.skills.slice(); u.cd = {}; u.rushWait = 0;
-      u.meter = Math.min(u.meter, 0); // the change is a breath: it acts no sooner than a normal turn after it
       let made = 0;
       for (const a of next.arrive || []) {
         // near: it splits off the boss itself
@@ -160,6 +175,7 @@
         const s = mk(Object.assign({}, toBuild(a.kind), { level: u.lvl, name: a.name }), 'E', spot[0], spot[1]);
         s.spawned = true; s.meter = 0; s.max = s.hp = Math.max(1, Math.round(s.max * (a.hp || 1) * B.sc.adds)); units.push(s); made++; if (window.FX) FX.summon(spot[0], spot[1]);
       }
+      u.breathe();
       EV({ ev: 'phase', tgt: u.n, n: B.phase + 1, arrived: made });
     },
     // Start of the boss's actions. Paints a rush when one is due; the usual AI then spends what is left without moving.
@@ -195,7 +211,7 @@
         const o = at(x, y);
         if (isPillar(o)) {
           o.hp = 0; onDeath(o, u, c.a);
-          u.st.stun = R.stun; stunned = true;
+          u.selfStun = true; u.st.stun = R.stun; u.selfStun = false; stunned = true; // the pillar is the one thing that can
           say(`${u.n} crashes into the pillar and is stunned!`); EV({ ev: 'crash', actor: u.n });
           break;
         }

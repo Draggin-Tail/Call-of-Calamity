@@ -37,9 +37,15 @@ r=await run(()=>{const g=go(),u=g.u;park(g.party);const pil=g.pillar(4,6);let hi
 ok('a lane ends at a pillar; charging into it breaks the pillar and stuns the Bull',r.last==='4,6'&&r.gone&&r.stun===1&&r.at!=='4,6'&&r.at!==r.from,r);
 
 // What holds it
-r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;park(g.party);P(u,4,2);P(w,4,5);turn(u);await BOSS.turn(u);cancelCast(u);const kept=!!u.cast;
-  applyFx(u,{stun:1});const broken=!u.cast;u.st.stun=0;applyFx(u,{stun:1});return{kept,broken,again:u.st.stun||0}});
-ok('a stagger does not break the charge; a stun does, and a second stun right after is shrugged off',r.kept&&r.broken&&r.again===0,r);
+r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;park(g.party);P(u,4,2);P(w,4,5);turn(u);await BOSS.turn(u);cancelCast(u);
+  applyFx(u,{stun:2,freeze:1,mez:1,fear:1,charm:1,confused:1,dontAct:1,slow:2,fatigue:1});const spd=sp(u);for(let i=0;i<4;i++)applyFx(u,{chill:1});
+  u.st.stun=1;u.st.freeze=1; // as when a status is moved onto it
+  const held=['stun','freeze','mez','fear','charm','confused','dontAct','slow','chill','fatigue'].filter(k=>u.st[k]>0);
+  active=w;const m0=u.meter;u.meter=m0-30;u.meter-=30;window.TA_meter=u.meter-m0;const phased=(u.breathe(),u.meter);
+  return{kept:!!u.cast,held,spd,now:sp(u),meter:TA_meter,phased,skips:skipsTurn(u)}});
+ok('no stun, freeze or other lost turn lands, its charge holds, and nothing knocks its turn back',r.kept&&!r.held.length&&!r.skips&&r.spd===r.now&&r.meter===0&&r.phased===0,r);
+r=await run(()=>{const g=go(),u=g.u;applyFx(u,{root:1});const a=u.st.root>0;u.st.root=0;applyFx(u,{root:1});return{a,again:u.st.root||0}});
+ok('a root lands, but not twice running',r.a&&r.again===0,r);
 
 // Phases
 r=await run(()=>{const g=go(),u=g.u,[w]=g.party;park(g.party);const A=LO.resolve(w,AB.m_maul),out=[];

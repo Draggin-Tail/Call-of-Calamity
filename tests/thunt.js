@@ -9,7 +9,7 @@ const run=(fn,a)=>p.evaluate(fn,a);
 let r=await run(()=>{const C=GAME_CAMPAIGN,S=GAME_SAVE,st=GAME_SHELL.state();st.inventory.gold=999;st.world.flags.guide_off=1;
   const inn=Object.keys(C.NODES).find(k=>C.hasTavern(k));C.discover(st,inn);st.world.location=inn;window.__inn=inn;
   const low=C.huntRumour(st);const lv=n=>st.roster.forEach(u=>u.level=n);lv(11);window.__lv=lv;
-  const v=C.tavernVisit(st,inn);st.world.day++;const v2=C.tavernVisit(st,inn);
+  const v=C.tavernVisit(st,inn);st.world.day++;const v2=C.tavernVisit(st,inn);window.__second=v2.scene&&v2.scene.lines[0].text;
   return{low,leader:S.leaderLevel(st),text:v.ok&&v.scene.lines[0].text,found:v.scene&&v.scene.found,again:v2.ok&&v2.scene.lines.some(l=>/Long Stair since/.test(l.text)),at:C.huntAt(st,'long_stair'),seen:C.isDiscovered(st,'long_stair'),probs:C.validate()}});
 ok('no rumour below level 11',r.low===null,r);
 ok('from level 11 the next tavern visit tells it once and marks the Long Stair',/Long Stair/.test(r.text)&&!r.again&&r.at&&!r.at.killed&&r.seen,r);
@@ -27,6 +27,13 @@ r=await run(()=>{const u=units.find(q=>q.bossDef),foes=units.filter(q=>q.team!==
 ok('the fight is the Stair Bull at the party level with its pillars',r.name==='The Stair Bull'&&r.level===11&&Math.abs(r.hp-r.want)<=r.want*0.02&&r.map==='boss_stair_landing',r);
 ok('unchanged at the level and size it was tuned for, harder with level and size',Math.abs(r.k[0]-1)<1e-9&&r.k[1]>1&&r.k[2]>r.k[1]&&r.k[3]>r.k[2],r.k);
 if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/hunt_fight.png'});
+// the second hunt, the same way: a later tavern visit, the Mirefen, its own fight
+await run(()=>window.Battle.abort());await p.waitForTimeout(1500);
+r=await run(()=>{const st=GAME_SHELL.state();st.world.location='mirefen';st.world.wander=null;GAME_SHELL.render();return{text:window.__second,at:!!GAME_CAMPAIGN.huntAt(st,'mirefen')}});
+ok('a later visit tells of the Crowned Mire and marks the Mirefen',/third marker/.test(r.text)&&r.at,r);
+r=await run(()=>{const C=GAME_CAMPAIGN,st=GAME_SHELL.state(),id=C.huntFight(st,'crowned_mire'),i=C.encounterBuilds(id);Battle.start({map:i.map,playerBuilds:st.roster.slice(0,3).map(u=>GAME_SAVE.toBuild(u)),enemyBuilds:i.builds,objective:i.objective,extras:i.extras,hideOverlay:true});
+  const u=units.find(q=>q.bossDef);return{n:u&&u.n,map:BOSS.state().def.map,bog:mires.length,i:i.map}});
+ok('its fight is the Mire in its own arena',r.n==='The Crowned Mire'&&r.i==='boss_mire_heart'&&r.bog===4,r);
 r=await run(()=>{const C=GAME_CAMPAIGN,st=GAME_SHELL.state(),res=won=>({won,survivors:[],unitStats:{},units:[]});
   const lost=C.applyEncounterResult(st,'hunt_stair_bull',null,res(false));const after=C.huntAt(st,'long_stair').killed,still=C.huntFight(st,'stair_bull');
   C.applyEncounterResult(st,'hunt_stair_bull',null,res(true));
