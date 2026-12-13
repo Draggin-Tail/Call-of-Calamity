@@ -1,0 +1,34 @@
+// Water rules (design/water.md): wading, waist and under-water limits, fire, ice, lightning, no falls.
+// Run: node serve.js &  then  NODE_PATH=$(npm root -g) node twater.js
+const {chromium}=require('playwright');
+let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===undefined?'':'  ['+JSON.stringify(info)+']'));if(!c)fails++};
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});const errs=[];p.on('pageerror',e=>errs.push(String(e.stack).slice(0,300)));
+await p.goto('http://localhost:8766/index.html');await p.waitForFunction(()=>window.GAME_CAMPAIGN&&window.BOSS,null,{timeout:20000});await p.waitForTimeout(800);
+const run=(fn,a)=>p.evaluate(fn,a);
+await run(()=>{window.ai=async()=>{};window.FX=null;Math.random=()=>0.5;const t=c=>toBuild(c);
+  Battle.start({map:'water_falls',playerBuilds:['warrior','archer','wizard','cleric'].map(t),enemyBuilds:['warrior','rogue'].map(t),hideOverlay:true});
+  window.P=units.filter(u=>u.team==='P');window.E=units.filter(u=>u.team!=='P');
+  window.put=(u,x,y)=>{u.x=x;u.y=y;u.iced=null};window.calm=()=>{[...P,...E].forEach(u=>{u.hp=u.max;u.st.burn=null;u.iced=null});ICE=new Map();put(P[0],0,6);put(P[1],9,6);put(P[2],0,7);put(P[3],9,7);put(E[0],0,3);put(E[1],9,3)};
+  window.abil=(pred)=>Object.keys(GAME_DATA.abilities).find(k=>pred(GAME_DATA.abilities[k]));
+  window.bolt=el=>abil(a=>a.k==='dmg'&&!a.area&&a.r>=3&&!a.ct&&!(a.triggers||[]).length&&(a.parts||[]).some(q=>q.element===el));
+  window.cast=(u,a,v)=>{active=u;spent=0;bonus=0;u.mana=u.manaMax=999;resolveAct(u,a,v,{x:v.x,y:v.y})}});
+await p.waitForTimeout(300);
+let r=await run(()=>{calm();const w=P[0];put(w,4,9);const flat=[...reach(w,2).keys()];put(w,0,6);return{d:[[4,10],[2,5],[3,5],[4,5]].map(([x,y])=>wet(x,y)),cost:[wadeCost(4,10),wadeCost(2,5),wadeCost(3,5),wadeCost(4,5)],flat:flat.length}});
+ok('four depths, and deeper water costs more to enter',r.d.join()==='1,2,3,4'&&r.cost.join()==='0,1,1,2',r);
+r=await run(()=>{calm();const w=P[0],f=E[0];put(w,3,5);put(f,4,5);const under=isBlocked(f,'ability'),move=isBlocked(f,'move');
+  put(w,4,10);applyFx(w,{burn:[2,10]});const burns=!!w.st.burn;put(w,0,6);applyFx(w,{burn:[2,10]});put(w,4,10);douse(w);return{under,move,burns,out:!w.st.burn}});
+ok('under water: no actions, still moves; water puts Burn out and keeps it out',r.under&&!r.move&&!r.burns&&r.out,r);
+r=await run(()=>{const blow=(x,y)=>{calm();const w=P[0],f=E[0];put(w,x,y);put(f,x,y-1);w.hp=w.max=999;f.hp=f.max=999;active=w;hurt(w,f,100,LO.resolve(w,AB[w.attackId]),w.attackId);return 999-f.hp};
+  const dry=blow(0,6),waist=blow(3,5);calm();const a=P[1],f=E[0];put(a,4,8);put(f,4,6);const shot=targets(a,a.attackId).includes(f);put(f,3,9);return{dry,waist,shot}});
+ok('waist deep, melee hits weaker; a bow cannot reach someone under water',r.waist<r.dry&&r.waist>0&&!r.shot,r);
+r=await run(()=>{calm();const wz=P[2],deep=E[0],shin=E[1],cold=bolt('cold'),fire=bolt('fire');put(wz,3,10);put(deep,4,5);put(shin,4,9);[deep,shin].forEach(u=>u.hp=u.max=999);
+  cast(wz,cold,deep);cast(wz,cold,shin);const a={cold,fire,frozen:ICE.size,held:isBlocked(shin,'move'),acts:!isBlocked(shin,'ability'),trapped:isBlocked(deep,'ability')&&!!isBlocked(deep,'move')};
+  const h=deep.hp;iceTurn(deep);a.drown=h-deep.hp;cast(wz,fire,shin);a.thawOne=!trapped(shin)&&trapped(deep);iceTurn(wz);a.after1=ICE.size;iceTurn(wz);a.after2=ICE.size;a.free=!isBlocked(deep,'move');return a});
+ok('cold freezes: shallow units are held but act, the one under is trapped and drowns',r.frozen===2&&r.held&&r.acts&&r.trapped&&r.drown===150,r);
+ok('fire thaws the unit it hits, and the ice lasts two of the caster\'s turns',r.thawOne&&r.after1===1&&r.after2===0&&r.free,r);
+r=await run(()=>{calm();const wz=P[2],a=E[0],c=E[1],z=bolt('electric');put(wz,0,7);put(a,4,10);put(c,4,5);[a,c].forEach(u=>u.hp=u.max=999);cast(wz,z,a);return{z,direct:999-a.hp,far:999-c.hp}});
+ok('lightning runs through the water to everyone in it',r.direct>0&&r.far>0,r);
+r=await run(()=>{calm();const f=E[0];put(f,4,3);const into=pushPath(f,{x:4,y:2},2,'push');put(f,4,3);return{wet:into.steps.length,fall:into.fall}});
+ok('no fall damage into water',r.wet>0&&r.fall===0,r);
+ok('no page errors',!errs.length,errs.slice(0,3));
+await b.close();console.log(fails?fails+' FAILED':'ALL PASS')})();

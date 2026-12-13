@@ -44,7 +44,7 @@
       // Rot: heal is its share of health mended per stack on each of its turns; dot the share a fighter loses per stack
       rot: { heal: 0.0012, dot: 0.009, max: 10 },
       react: { ability: 'boss_splash', near: 1, say: 'The Mire splashes back!' },
-      pool: { turns: 8, max: 21 }, sumps: [[3, 3], [6, 3], [3, 7], [6, 7]], springs: [[3, 5], [6, 5], [5, 8]],
+      pool: { turns: 8, max: 21 }, sumps: [[3, 3], [6, 3], [3, 7], [6, 7]],
       testLevel: 8, testGear: 2, testParty: [['warrior', 'Warrior'], ['archer', 'Archer'], ['cleric', 'Cleric'], ['wizard', 'Wizard']],
       phases: [
         { at: 1, skills: ['boss_spit', 'boss_tendril', 'boss_spray'], rushEvery: 4, marks: 2 },
@@ -114,6 +114,7 @@
   })();
   D.maps.boss_mire_heart = {
     name: 'The Heart of the Mire', theme: 'swamp', asym: true, boss: true,
+    water: { '1,5': 1, '2,5': 2, '3,5': 1, '6,4': 1, '6,5': 2, '6,6': 1, '4,7': 2, '5,7': 2, '4,8': 1, '5,8': 1 }, // the clear springs: shallow pools
     heights: [
       [1,1,1,1,1,1,1,1,1,1],
       [1,1,1,1,1,1,1,1,1,1],
@@ -135,6 +136,10 @@
       E: [[4, 1], [5, 1], [4, 0], [5, 0], [3, 1], [6, 1], [4, 2], [6, 2]]
     }
   };
+  // level the ground round the pools, so none of them spills over an edge
+  { const m = D.maps.boss_mire_heart;
+    for (const k in m.water) { const [x, y] = k.split(',').map(Number), o = y & 1 ? 1 : -1;
+      for (const [a, b] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1], [x + o, y - 1], [x + o, y + 1]]) if (m.heights[b] && m.heights[b][a] < m.heights[y][x]) m.heights[b][a] = m.heights[y][x]; } }
   // The landing: a terrace at the head of a broken stair, a floor of five pillars below it, drops along the sides.
   D.maps = D.maps || {};
   const rows = [2, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0];

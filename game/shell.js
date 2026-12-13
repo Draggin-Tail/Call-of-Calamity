@@ -538,7 +538,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         btn('Skirmish (battle prototype)', skirmish, 'full'), h('div', { style: 'height:8px' }),
         btn('Boss fight test: the Stair Bull', () => bossTest('stair_bull'), 'full'), h('div', { style: 'height:8px' }),
         btn('Boss fight test: the Crowned Mire', () => bossTest('crowned_mire'), 'full'), h('div', { style: 'height:8px' }),
-        btn('Water look test: Silverfall', () => waterTest(), 'full'), h('div', { style: 'height:8px' }),
+        btn('Water test: Silverfall', () => waterTest(), 'full'), h('div', { style: 'height:8px' }),
         btn('Boss fight test: the Frost Colossus', () => bossTest('frost_colossus'), 'full'), h('div', { style: 'height:8px' }),
         btn('Balance simulator', openSim, 'full'), h('div', { style: 'height:8px' }),
         btn('Import a save file', importFile, 'full')));
