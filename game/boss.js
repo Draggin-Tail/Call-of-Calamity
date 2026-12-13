@@ -47,18 +47,28 @@
         gear: D.gearTiers.tierGear(window.GAME_LOADOUT.defaultGear(primary), def.testGear) }));
       const level = Math.round(builds.reduce((n, b) => n + (b.level || 1), 0) / builds.length);
       return { map: def.map, playerBuilds: builds, enemyBuilds: [Object.assign({}, toBuild(def.class), { name: def.name, level })],
-        objective: { type: 'leader', leader: 0 },
-        extras: { boss: { id }, objects: def.pillars.map((at, i) => ({ id: 'pillar' + i, name: 'Stair Pillar', kind: 'pillar', at, hp: def.pillarHp })) } };
+        objective: { type: 'leader', leader: 0 }, extras: BOSS.extras(id) };
+    },
+    extras(id) { return { boss: { id }, objects: defs()[id].pillars.map((at, i) => ({ id: 'pillar' + i, name: 'Stair Pillar', kind: 'pillar', at, hp: defs()[id].pillarHp })) }; },
+    // How much harder than the fight it was tuned as (testLevel, testGear units of 4). Monsters wear no gear and gear grows about twice as
+    // fast as units, so the boss makes up the difference; its health also follows the number of party members fielded.
+    scale(def, level, size) {
+      const C = window.GAME_DATA.combatRules.level, k = l => (1 + (l - 1) / C.gearSpan) / (1 + (l - 1) / 14);
+      const g = k(Math.max(1, level)) / k(def.testLevel);
+      return { hp: g * Math.max(3, size) / def.testParty.length, power: Math.sqrt(g), adds: g };
     },
     setup(spec) {
       const def = defs()[spec.id], u = units.find(q => q.leader) || units.find(q => q.baseTeam === 'E' && !q.obj);
       if (!def || !u) return;
-      B = { u, def, phase: 0 };
+      const foes = units.filter(q => q.baseTeam !== u.baseTeam && !q.obj);
+      const level = (BATTLE.enemyBuilds[0] || {}).level || 1; // the boss comes at the party's average level
+      const sc = BOSS.scale(def, level, foes.length);
+      B = { u, def, phase: 0, sc };
       u.bossDef = def; u.n = def.name;
-      u.max = u.hp = Math.round(u.max * def.hp);
+      u.max = u.hp = Math.round(u.max * def.hp * sc.hp);
       u.ab = def.phases[0].skills.slice();
       u.spd += def.spd || 0;
-      u.pa *= def.power || 1;
+      u.pa *= (def.power || 1) * sc.power;
       u.rushWait = def.phases[0].firstRush || 0;
       BOSS.setFloor();
     },
@@ -89,7 +99,7 @@
         const spot = a.at.find(([x, y]) => !at(x, y) && !noStop(x, y));
         if (!spot) continue;
         const s = mk(Object.assign({}, toBuild(a.kind), { level: u.lvl, name: a.name }), 'E', spot[0], spot[1]);
-        s.spawned = true; s.meter = 0; s.max = s.hp = Math.max(1, Math.round(s.max * (a.hp || 1))); units.push(s); made++; if (window.FX) FX.summon(spot[0], spot[1]);
+        s.spawned = true; s.meter = 0; s.max = s.hp = Math.max(1, Math.round(s.max * (a.hp || 1) * B.sc.adds)); units.push(s); made++; if (window.FX) FX.summon(spot[0], spot[1]);
       }
       EV({ ev: 'phase', tgt: u.n, n: B.phase + 1, arrived: made });
     },
