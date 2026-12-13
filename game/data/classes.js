@@ -480,12 +480,12 @@ window.GAME_DATA.classes = {
   },
   giant_spider: {
     name: 'Giant Spider', command: 'Beast', g: 'Sp', role: 'melee',
-    hp: 40, pa: 14, ma: 6, attackK: 0.78572, spd: 10, mv: 4, jump: 3, guard: 1,
+    hp: 40, pa: 14, ma: 6, attackK: 0.61, spd: 10, mv: 4, jump: 3, guard: 1,
     ab: ['m_spit','m_web','m_fang'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'beast',
-    traits: { k: { m_fang: 0.90358 }, elemRes: { fire: -25 } },
+    traits: { elemRes: { fire: -25 }, k: { m_fang: 0.7, m_spit: 0.83 } },
     signature: 'Webs foes and poisons them from range.'
   },
   ghoul: {
@@ -500,12 +500,12 @@ window.GAME_DATA.classes = {
   },
   banshee: {
     name: 'Banshee', command: 'Spirit', g: 'Bn', role: 'melee',
-    hp: 26, pa: 3, ma: 15, attackK: 3, spd: 11, mv: 4, jump: 4, guard: 1,
+    hp: 26, pa: 3, ma: 15, attackK: 1.92, spd: 11, mv: 4, jump: 4, guard: 1,
     ab: ['m_wail','m_drain'],
     arch: 'caster',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'undead',
-    traits: { armor: 45, elemRes: { holy: -30, arcane: -20, dark: 40 } },
+    traits: { armor: 30, elemRes: { holy: -30, arcane: -20, dark: 40 }, k: { m_drain: 0.38 } },
     signature: 'Spirit that shrugs off blades but fears light.'
   },
   bone_archer: {
@@ -631,32 +631,32 @@ window.GAME_DATA.classes = {
   },
   venom_spider: {
     name: 'Venom Spider', command: 'Beast', g: 'Vs', role: 'melee',
-    hp: 40, pa: 14, ma: 6, attackK: 0.78572, spd: 10, mv: 4, jump: 3, guard: 1,
+    hp: 40, pa: 14, ma: 6, attackK: 0.572, spd: 10, mv: 4, jump: 3, guard: 1,
     ab: ['m_spit','m_web','m_venom_bite'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'beast',
-    traits: { elemRes: { poison: 50, fire: -25 } },
+    traits: { elemRes: { poison: 50, fire: -25 }, k: { m_spit: 0.78, m_venom_bite: 0.59 } },
     signature: 'Marsh spider whose bite opens the way for more venom.'
   },
   ice_golem: {
     name: 'Ice Golem', command: 'Construct', g: 'Ig', role: 'melee',
-    hp: 100, pa: 27, ma: 1, attackK: 0.51852, spd: 5, mv: 2, jump: 1, guard: 1,
+    hp: 100, pa: 27, ma: 1, attackK: 0.47, spd: 5, mv: 2, jump: 1, guard: 1,
     ab: ['m_slam','m_freeze_burst'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'elemental',
-    traits: { ap: 2, armor: 40, rangedReduce: 25, pushImmune: true, elemRes: { cold: 60, fire: -40, arcane: -25 } },
+    traits: { ap: 2, armor: 40, rangedReduce: 25, pushImmune: true, elemRes: { cold: 60, fire: -40, arcane: -25 }, k: { m_slam: 1.28, m_freeze_burst: 0.54 } },
     signature: 'Walking glacier that freezes whatever crowds it.'
   },
   water_elemental: {
     name: 'Water Elemental', command: 'Elemental', g: 'We', role: 'melee',
-    hp: 34, pa: 2, ma: 14, attackK: 5, spd: 12, mv: 4, jump: 4, guard: 1,
+    hp: 34, pa: 2, ma: 14, attackK: 9.06, spd: 12, mv: 4, jump: 4, guard: 1,
     ab: ['m_cold_touch','m_tidal_surge'],
     arch: 'caster',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'elemental',
-    traits: { elemRes: { cold: 70, fire: 30, electric: -40 } },
+    traits: { elemRes: { cold: 70, fire: 30, electric: -40 }, k: { m_cold_touch: 1.36, m_tidal_surge: 1.61 } },
     signature: 'Living water; lightning runs straight through it.'
   },
   bog_ooze: {
@@ -681,12 +681,12 @@ window.GAME_DATA.classes = {
   },
   scorpion: {
     name: 'Scorpion', command: 'Beast', g: 'Sc', role: 'melee',
-    hp: 40, pa: 15, ma: 4, attackK: 0.65, spd: 9, mv: 4, jump: 2, guard: 1,
+    hp: 40, pa: 15, ma: 4, attackK: 1.01, spd: 9, mv: 4, jump: 2, guard: 1,
     ab: ['m_pincer','m_stinger'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'beast',
-    traits: { armor: 20, elemRes: { poison: 40, cold: -25 } },
+    traits: { armor: 20, elemRes: { poison: 40, cold: -25 }, k: { m_pincer: 1.16, m_stinger: 0.93 } },
     signature: 'Armoured hunter that pins its prey and stings it.'
   },
   marsh_crab: {
@@ -801,12 +801,12 @@ window.GAME_DATA.classes = {
   },
   iron_mimic: {
     name: 'Iron Mimic', command: 'Horror', g: 'Ic', role: 'melee',
-    hp: 60, pa: 18, ma: 4, attackK: 0.6, spd: 6, mv: 2, jump: 1, guard: 1,
+    hp: 60, pa: 18, ma: 4, attackK: 0.87, spd: 6, mv: 2, jump: 1, guard: 1,
     ab: ['m_chomp','m_harden'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'dragon',
-    traits: { armor: 45, elemRes: { electric: -30 } },
+    traits: { armor: 45, elemRes: { electric: -30 }, k: { m_chomp: 1.45, m_harden: 0.7 } },
     signature: 'A strongbox nobody has managed to open.'
   },
   gilded_mimic: {
@@ -851,12 +851,12 @@ window.GAME_DATA.classes = {
   },
   ironhide_bear: {
     name: 'Ironhide Bear', command: 'Beast', g: 'Ib', role: 'melee',
-    hp: 64, pa: 22, ma: 2, attackK: 0.54546, spd: 7, mv: 3, jump: 1, guard: 1,
+    hp: 64, pa: 22, ma: 2, attackK: 0.48, spd: 7, mv: 3, jump: 1, guard: 1,
     ab: ['m_maul', 'm_iron_hide'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'beast',
-    traits: { armor: 40, rangedReduce: 35, elemRes: { electric: -30 }, ap: 1 },
+    traits: { armor: 40, rangedReduce: 35, elemRes: { electric: -30 }, ap: 1, k: { m_maul: 0.74, m_iron_hide: 0.7 } },
     signature: 'Arrows break on it.'
   },
   vampire_bat: {
@@ -881,22 +881,22 @@ window.GAME_DATA.classes = {
   },
   vine_scorpion: {
     name: 'Vine Scorpion', command: 'Beast', g: 'Vs', role: 'melee',
-    hp: 40, pa: 15, ma: 4, attackK: 0.65, spd: 9, mv: 4, jump: 2, guard: 1,
+    hp: 40, pa: 15, ma: 4, attackK: 1.07, spd: 9, mv: 4, jump: 2, guard: 1,
     ab: ['m_vine_pincer', 'm_stinger'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'beast',
-    traits: { armor: 20, elemRes: { nature: 40, fire: -30 } },
+    traits: { armor: 20, elemRes: { nature: 40, fire: -30 }, k: { m_vine_pincer: 1.16, m_stinger: 0.99 } },
     signature: 'Half creature, half creeper.'
   },
   sun_scorpion: {
     name: 'Sun Scorpion', command: 'Beast', g: 'Su', role: 'melee',
-    hp: 40, pa: 15, ma: 4, attackK: 0.65, spd: 9, mv: 4, jump: 2, guard: 1,
+    hp: 40, pa: 15, ma: 4, attackK: 1.01, spd: 9, mv: 4, jump: 2, guard: 1,
     ab: ['m_pincer', 'm_sun_sting'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'beast',
-    traits: { armor: 20, elemRes: { holy: 40, dark: -30 } },
+    traits: { armor: 20, elemRes: { holy: 40, dark: -30 }, k: { m_pincer: 1.16, m_sun_sting: 1.01 } },
     signature: 'Its tail shines like noon.'
   },
   crystal_crab: {
@@ -971,12 +971,12 @@ window.GAME_DATA.classes = {
   },
   moss_jelly: {
     name: 'Moss Jelly', command: 'Horror', g: 'Mj', role: 'melee',
-    hp: 62, pa: 16, ma: 10, attackK: 0.7, spd: 6, mv: 3, jump: 1, guard: 1,
+    hp: 62, pa: 16, ma: 10, attackK: 0.99, spd: 6, mv: 3, jump: 1, guard: 1,
     ab: ['m_slam', 'm_moss_splash', 'm_regrow'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'dragon',
-    traits: { ap: 1, armor: 10, rangedReduce: 15, elemRes: { nature: 60, fire: -40 } },
+    traits: { ap: 1, armor: 10, rangedReduce: 15, elemRes: { nature: 60, fire: -40 }, k: { m_slam: 1.99, m_moss_splash: 1.55 } },
     signature: 'Green, patient and slowly growing.'
   },
   plague_ghoul: {
@@ -991,12 +991,12 @@ window.GAME_DATA.classes = {
   },
   fallen_zealot: {
     name: 'Fallen Zealot', command: 'Undead', g: 'Fz', role: 'melee',
-    hp: 38, pa: 17, ma: 5, attackK: 0.52942, spd: 9, mv: 4, jump: 2, guard: 1,
+    hp: 38, pa: 17, ma: 5, attackK: 0.51, spd: 9, mv: 4, jump: 2, guard: 1,
     ab: ['m_profane_smite', 'm_fang'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'undead',
-    traits: { elemRes: { holy: 60, dark: -30, arcane: -25 }, k: { m_fang: 0.60883 } },
+    traits: { elemRes: { holy: 60, dark: -30, arcane: -25 }, k: { m_fang: 0.59, m_profane_smite: 2.32 } },
     signature: 'Still praying, to nothing kind.'
   },
   mad_wisp: {
@@ -1031,12 +1031,12 @@ window.GAME_DATA.classes = {
   },
   spellbone_archer: {
     name: 'Spellbone Archer', command: 'Undead', g: 'Sb', role: 'melee',
-    hp: 26, pa: 19, ma: 3, attackK: 0.47369, spd: 9, mv: 3, jump: 2, guard: 1,
+    hp: 26, pa: 19, ma: 3, attackK: 0.3, spd: 9, mv: 3, jump: 2, guard: 1,
     ab: ['m_spell_arrow', 'm_fang'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'undead',
-    traits: { rangedReduce: 20, elemRes: { arcane: 50, nature: -30 }, k: { m_fang: 0.54474 } },
+    traits: { rangedReduce: 20, elemRes: { arcane: 50, nature: -30 }, k: { m_fang: 0.35, m_spell_arrow: 2.82 } },
     signature: 'The runes on its bones still work.'
   },
   venom_whelp: {
@@ -1081,12 +1081,12 @@ window.GAME_DATA.classes = {
   },
   mire_basilisk: {
     name: 'Mire Basilisk', command: 'Horror', g: 'Mb', role: 'melee',
-    hp: 58, pa: 19, ma: 8, attackK: 0.68422, spd: 7, mv: 3, jump: 2, guard: 1,
+    hp: 58, pa: 19, ma: 8, attackK: 0.39, spd: 7, mv: 3, jump: 2, guard: 1,
     ab: ['m_gaze', 'm_fang', 'm_mire_spit'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
     selectable: false, monster: true, family: 'dragon',
-    traits: { ap: 1, armor: 20, elemRes: { poison: 50, electric: -30 }, k: { m_mire_spit: 0.9079 } },
+    traits: { ap: 1, armor: 20, elemRes: { poison: 50, electric: -30 }, k: { m_mire_spit: 0.51, m_fang: 0.46 } },
     signature: 'The water around it is dead.'
   },
   jade_basilisk: {
