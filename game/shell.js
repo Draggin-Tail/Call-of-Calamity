@@ -608,7 +608,8 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function bossTest() {
     window.__campaignBattle = true; showShell(false); document.body.classList.add('campaign'); addRetreat();
     window.Battle.start(Object.assign(window.BOSS.fight('stair_bull'), { placement: true, hideOverlay: true,
-      onEnd: res => { window.__campaignBattle = false; removeRetreat(); showShell(true); view = 'title'; render(); toast(res.won ? 'The Stair Bull is down.' : 'The Bull holds the stair.'); } }));
+      onEnd: res => { window.__campaignBattle = false; removeRetreat(); showShell(true); view = 'title'; render(); if (res.won) try { localStorage.setItem('coc_mythic_stairbreaker', '1'); } catch (e) {}
+        toast(res.won ? 'The Stair Bull is down. Its axe, Stairbreaker, is yours: try it in Skirmish.' : 'The Bull holds the stair.'); } }));
   }
   function loadSlot(slot) {
     const r = S.loadSlot(slot); if (!r.ok) { toast('Could not load: ' + (r.error || 'unknown error'), true); return; }

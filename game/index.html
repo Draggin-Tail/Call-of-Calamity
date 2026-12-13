@@ -1528,7 +1528,9 @@ function resolveAct(u,a,t,tile,over0){
   if(A.drainShield&&tot>0){const g=Math.round(drawn*(bld&&A.bloodied.drainMult||1));addShield(u,g);say(`${u.n} gains ${g} shield`)}
   if(A.selfFx)applyFx(u,A.selfFx);
   if(A.orderAlly&&u.hp>0){const al=LO.orderTarget(u,alive(),dist,A.orderAlly);if(al){say(`${al.n} takes the order`);applyFx(al,{orders:1})}}
-  if(A.trample&&u.hp>0&&!over)trampleMove(u,A,aimed);
+  // a charging Attack only carries its wielder on their own turn: a counter strikes down the line from where they stand
+  if(A.throwAside&&u===active&&u.hp>0&&!over)throwAside(u,A,aimed,hits.map(h=>h[0]));
+  if(A.trample&&u.hp>0&&!over&&!(A.throwAside&&u!==active))trampleMove(u,A,aimed);
   if(A.banner&&u.hp>0){LO.fieldDrop(banners,u);banners.push({x:u.x,y:u.y,team:u.baseTeam,owner:u,turns:A.banner});say(`${u.n} plants a banner`)}
   if(u===active&&hits.length&&u.st.doc_skirmish>0&&A.k==='dmg')u.freeStep=true;
   if(u===active&&A.leap&&u.hp>0&&hits.length)u.freeStep={leap:A.leap}; // Hit and Fade: an optional free leap
@@ -1547,7 +1549,7 @@ function giveEnchant(u,m,A){
 }
 function riposte(h,u){ // Parry strikes back with the basic Attack
   if(over||u.hp<=0||!LO.canRiposte(h)||blockReason(h,h.attackId))return;
-  const A=LO.resolve(h,AB[h.attackId]);if(!canHit(h,A,h,u))return;
+  const A=LO.resolve(h,AB[h.attackId]);if(!canHit(h,A,h,u)||A.throwAside&&dist(h,u)>h.wpn.r)return; // a charging weapon still only counters at arm's length
   say(`${h.n} parries and strikes back`);const keep=CUR,flk=FLK;if(groundTargeted(A))resolveAct(h,h.attackId,null,{x:u.x,y:u.y});else resolveAct(h,h.attackId,u,undefined);CUR=keep;FLK=flk;
 }
 const syncField=()=>{if(units){units.forEach(LO.empCheck);LO.syncDoctrines(units,banners,dist)}};
@@ -1590,6 +1592,14 @@ function dashCells(u,A,aim){ // the tiles of a charge line that can be walked, i
   let prev={x:u.x,y:u.y};const path=[];
   for(const c of line){if(ROCKS.includes(c.x+','+c.y)||LO.wallBlocks(walls,c.x,c.y,u.team)||!canStep(prev.x,prev.y,c.x,c.y,jumpOf(u))||(A.dashLine&&ht(prev.x,prev.y)-ht(c.x,c.y)>jumpOf(u)))break;path.push(c);prev=c}
   return path;
+}
+function throwAside(u,A,aim,struck){ // those still standing in the lane are knocked to a free hex beside it
+  const lane=new Set(dashCells(u,A,aim).map(c=>c.x+','+c.y));
+  for(const o of struck){
+    if(o===u||o.hp<=0||o.pushImmune||o.totem||!lane.has(o.x+','+o.y)||isBlocked(o,'forcedMove'))continue;
+    const side=nbrs(o.x,o.y).find(([a,b])=>inb(a,b)&&!lane.has(a+','+b)&&!(a===u.x&&b===u.y)&&!ROCKS.includes(a+','+b)&&!at(a,b)&&!noStop(a,b)&&Math.abs(TER.cliff(o.x,o.y,a,b))<=jumpOf(o));
+    if(side){const fx=o.x,fy=o.y;o.x=side[0];o.y=side[1];if(window.FX)FX.shove(fx,fy,o.x,o.y);trapCheck(o)}
+  }
 }
 function trampleMove(u,A,aim){ // Overrun, Bolt Rush: charge down the struck line to the furthest open tile
   const path=dashCells(u,A,aim);let dest=null;path.forEach((c,i)=>{if(!at(c.x,c.y)&&!noStop(c.x,c.y))dest=i+1});
