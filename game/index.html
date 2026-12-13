@@ -401,7 +401,7 @@ function findUnder(bf){UNDER=new Map();ARCH=new Map();const bone=new Set((bf.bui
       for(const k of span)ARCH.set(k,A)}}}
 // a point on a bone arch: u runs -1..1 from bank to bank; the deck above, the curve of the underside below
 function archAt(A,wx,wy){const u=Math.max(-1,Math.min(1,((A.axis==='y'?wy:wx)-A.mid)/A.half)),z=A.top-A.fall*u*u;return{z,under:Math.max(0,Math.min(z-.3,(A.top-.4)*Math.sqrt(Math.max(0,1-u*u/.81))))}}
-function setMap(key){const m=key&&window.GAME_DATA.maps&&window.GAME_DATA.maps[key];const bf=m||CR.battlefield;LOFM=bf;ARENA=bf.arena?window.ARENA_TOOTH:null;WATER=new Map(Object.entries(bf.water||{}));window.WATERLIVE=WATER.size>0;if(ARENA)ARENA.reset();MOOD=ARENA?bf.mood:null;GLOWS=ARENA?bf.glow:[];HT=bf.heights;VOID=new Set((bf.voids||[]).map(([x,y])=>x+','+y));ROCKS=rockKeys(bf.rocks).concat([...VOID]);POS=bf.spawns;MAPKEY=m?key:'default';THEME=bf.theme||'steel';PROPS=ARENA?{...bf.props}:bf.props||{};ZN=bf.zones||{};applySlopes(bf);applyBuildings(bf);applyShell(bf);EDGEW=new Map();EDGEH=bf.edgeH||4;for(const [ax,ay,bx,by,kd] of bf.edgeWalls||[]){EDGEW.set(ax+','+ay+'>'+bx+','+by,kd||'w');EDGEW.set(bx+','+by+'>'+ax+','+ay,kd||'w')}
+function setMap(key){const m=key&&window.GAME_DATA.maps&&window.GAME_DATA.maps[key];const bf=m||CR.battlefield;LOFM=bf;ARENA=bf.arena?window.ARENA_TOOTH:null;WATER=new Map(Object.entries(bf.water||{}));if(ARENA)ARENA.reset();MOOD=ARENA?bf.mood:null;GLOWS=ARENA?bf.glow:[];HT=bf.heights;VOID=new Set((bf.voids||[]).map(([x,y])=>x+','+y));ROCKS=rockKeys(bf.rocks).concat([...VOID]);POS=bf.spawns;MAPKEY=m?key:'default';THEME=bf.theme||'steel';PROPS=ARENA?{...bf.props}:bf.props||{};ZN=bf.zones||{};applySlopes(bf);applyBuildings(bf);applyShell(bf);EDGEW=new Map();EDGEH=bf.edgeH||4;for(const [ax,ay,bx,by,kd] of bf.edgeWalls||[]){EDGEW.set(ax+','+ay+'>'+bx+','+by,kd||'w');EDGEW.set(bx+','+by+'>'+ax+','+ay,kd||'w')}
   H=HT.length;W=HT[0].length;MAXH=Math.max(CR.height.maxLevel,SHELL?SHELL.top:0,...HT.map(r=>Math.max(...r)))+(EDGEW.size?EDGEH:0);CEN={x:(W-1+.5)/2*SQ3,y:(H-1)*.75};EXT=null;ZOOM=null;FOCUSED=null;const bwEl=document.getElementById('bw');if(bwEl){bwEl.scrollLeft=0;bwEl.scrollTop=0}}
 const PICK=Object.keys(JOBS).filter(id=>JOBS[id].selectable);
 const SD=k=>CR.statuses[k].desc;
@@ -2600,22 +2600,23 @@ function drawBoard(mm,tg,stl,A){
   for(const t of tiles)drawTile(t,true);
   // A unit in water: what is above the surface is drawn solid, the rest dimly through it, with ripples where it breaks the surface.
   const wade=(g,u,cx,cy,face,d,team)=>{
-    const t=performance.now(),under=d>=4,sink=R*[0,.2,.5,.84,.45][d],line=cy+R*.12,mine=u===active;let top=cy-R*.6;
+    const t=beat()/4,under=d>=4,sink=R*[0,.2,.5,.84,.45][d],line=cy+R*.12,mine=u===active;let top=cy-R*.6;
     g.save();g.beginPath();face.forEach((q,n)=>n?g.lineTo(...q):g.moveTo(...q));g.closePath();g.clip();g.globalAlpha=under?.34:.3;SPR.draw(g,u,cx,line+sink,R,VMODE==='top');g.restore();
     if(!under){g.save();g.beginPath();g.rect(cx-R*3,line-R*6,R*6,R*6);g.clip();top=SPR.draw(g,u,cx,line+sink,R,VMODE==='top');g.restore()}
     const wide=under?R*.3:R*.46,col=mine?'226,178,76':team?'120,170,255':'255,130,110';
     g.save();g.lineWidth=Math.max(1.5,R*.07);
-    for(let n=0;n<2;n++){const f=((t/1500+n*.5)%1),rx=wide+R*.38*f;g.strokeStyle=`rgba(225,245,255,${.55*(1-f)})`;g.beginPath();g.ellipse(cx,line,rx,rx*.38,0,0,7);g.stroke()}
+    for(let n=0;n<2;n++){const f=(t+n*.5)%1,rx=wide+R*.38*f;g.strokeStyle=`rgba(225,245,255,${.55*(1-f)})`;g.beginPath();g.ellipse(cx,line,rx,rx*.38,0,0,7);g.stroke()}
     g.strokeStyle=`rgba(${col},.95)`;g.beginPath();g.ellipse(cx,line,wide,wide*.38,0,0,Math.PI);g.stroke();
-    if(under)for(let n=0;n<4;n++){const f=(t/900+n*.27)%1;ell(cx+R*.22*Math.sin(n*2.4),line-R*.5*f,R*.06*(1-f*.5),'rgba(225,245,255,.8)')}
+    if(under)for(let n=0;n<4;n++){const f=(t+n*.27)%1;ell(cx+R*.22*Math.sin(n*2.4),line-R*.5*f,R*.06*(1-f*.5),'rgba(225,245,255,.8)')}
     g.restore();return Math.min(top,cy-R*.6)};
-  const drawFalls=falls=>{const t=performance.now()/620;
+  const beat=()=>Math.floor(performance.now()/260)%4; // water moves in four frames on the units' idle beat: no redraws of its own
+  const drawFalls=falls=>{const f4=beat(),t=f4/4;
     for(const [a,b,c,d] of falls){g.save();g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(...c);g.lineTo(...d);g.closePath();g.fillStyle='rgba(110,184,226,.55)';g.fill();g.clip();
       const at=(f,v)=>{const p=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],q=[d[0]+(c[0]-d[0])*f,d[1]+(c[1]-d[1])*f];return[p[0]+(q[0]-p[0])*v,p[1]+(q[1]-p[1])*v]};
       g.lineCap='round';for(let n=0;n<7;n++){const f=(n+.5)/7,off=(n*.37)%1;g.strokeStyle=n%2?'rgba(255,255,255,.75)':'rgba(205,238,255,.6)';g.lineWidth=Math.max(1,R*(n%2?.07:.11));
         for(let k=-1;k<2;k++){const v=((t+off)%1+k)*1;g.beginPath();g.moveTo(...at(f,Math.max(0,v)));g.lineTo(...at(f,Math.min(1,Math.max(0,v+.38))));g.stroke()}}
       g.strokeStyle='rgba(235,250,255,.9)';g.lineWidth=Math.max(2,R*.12);ln2(a,b);g.restore();
-      for(let n=0;n<6;n++){const f=(n+.5)/6,p=at(f,1),s=R*(.12+.07*Math.sin(t*9+n*2.1));ell(p[0],p[1],s,'rgba(235,250,255,.7)')}}};
+      for(let n=0;n<6;n++){const f=(n+.5)/6,p=at(f,1),s=R*(.12+.07*Math.sin(f4*Math.PI/2+n*2.1));ell(p[0],p[1],s,'rgba(235,250,255,.7)')}}};
   // the units go on a copy of the terrain; the tiles in front of each one are drawn again over it, clipped to the unit (the painter's order, at a fraction of the cost)
   const key=cv.width+'x'+cv.height;
   const frontOf=u=>{const set=new Set(bodyCells(u).map(c=>c.join(',')));for(let i=TL.length-1;i>=0;i--){const q=TL[i].t.x+','+TL[i].t.y;if(set.has(q))return q}return u.x+','+u.y};
