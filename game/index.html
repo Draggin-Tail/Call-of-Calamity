@@ -2623,9 +2623,8 @@ function drawBoard(mm,tg,stl,A){
         g.fillStyle=col;g.strokeStyle='#141018';g.lineWidth=2;g.beginPath();g.moveTo(cx-pw/2,cy);g.lineTo(cx-pw/2,ty+pw*.4);g.lineTo(cx,ty);g.lineTo(cx+pw/2,ty+pw*.4);g.lineTo(cx+pw/2,cy);g.closePath();g.fill();g.stroke();
         g.fillStyle=team?'#4ea5cc':'#cc6150';g.fillRect(cx-pw/2,cy-ph*.34,pw,ph*.14);
         g.fillStyle='#fff';g.font=`700 ${Math.round(R*.34)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText({ward:'⛨',flame:'♨',tide:'≈'}[u.totem],cx,cy-ph*.55);topY=ty;by=topY+r}
-      else if(u.obj==='ice'){ // a jagged slab of ice
-        const up=u.born?Math.max(.02,Math.min(1,(performance.now()-u.born)/260)):1,w2=R*1.5,h2=R*1.7*up,p=[[-.5,0],[-.42,-.72],[-.2,-.55],[0,-1],[.18,-.66],[.4,-.86],[.5,0]].map(([a,b])=>[cx+a*w2,cy+R*.2+b*h2]);
-        poly(p,'rgba(150,205,235,.88)','#e8f6ff',1.5);g.strokeStyle='rgba(40,90,130,.55)';g.lineWidth=1;g.beginPath();g.moveTo(cx-w2*.2,cy);g.lineTo(cx-w2*.05,cy-h2*.6);g.moveTo(cx+w2*.22,cy);g.lineTo(cx+w2*.28,cy-h2*.5);g.stroke();topY=cy-h2*.8;by=topY+r}
+      else if(u.obj==='ice'){ // the Colossus's ice wall (its art: arena_tooth.js)
+        const up=u.born?Math.max(.02,Math.min(1,(performance.now()-u.born)/260)):1;topY=ARENA_TOOTH.wall(g,cx,cy,R,u.x,u.y,up);by=topY+r}
       else if(u.obj==='pillar'){ // a stone column, taller than a man
         const w2=r*.95,h2=r*3,ty=cy-h2;g.fillStyle='#8d877b';g.fillRect(cx-w2/2,ty,w2,h2);g.fillStyle='rgba(0,0,0,.28)';g.fillRect(cx+w2*.08,ty,w2*.42,h2);
         g.strokeStyle='rgba(40,36,30,.55)';g.lineWidth=1;for(let i=1;i<4;i++){g.beginPath();g.moveTo(cx-w2/2,ty+h2*i/4);g.lineTo(cx+w2/2,ty+h2*i/4);g.stroke()}

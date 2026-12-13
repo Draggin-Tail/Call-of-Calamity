@@ -197,6 +197,42 @@
     for (const [x, y] of tiles) { const k = x + ',' + y; if (A.lake.has(k) && !A.holes.has(k) && !A.cracked.has(k) && cracks < 5) { A.cracked.add(k); cracks++; } }
     return open;
   };
+  // One hex of the Colossus's ice wall: a cluster of faceted ice, wide enough to close up with its neighbours. up: 0 to 1 while
+  // it shoots out of the ground. Returns the screen height of its top. The same hex always grows the same crystals.
+  A.wall = (g, cx, cy, R, x, y, up) => {
+    const r = seeded(7 + x * 311 + y * 1733), base = cy + R * .3;
+    const face = (pts, fill) => { g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath(); g.fillStyle = fill; g.fill(); };
+    const line = (a, b, col, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); };
+    const shade = (y0, y1, top, foot) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, top); gr.addColorStop(1, foot); return gr; };
+    g.save(); g.lineJoin = 'round'; g.lineCap = 'round';
+    const glow = g.createRadialGradient(cx, base - R * .2, 0, cx, base - R * .2, R * 1.25); // cold light pooling at its foot
+    glow.addColorStop(0, 'rgba(110,225,255,.45)'); glow.addColorStop(1, 'rgba(110,225,255,0)'); g.fillStyle = glow; g.fillRect(cx - R * 1.3, base - R * 1.4, R * 2.6, R * 2);
+    // a crystal: foot middle at (dx, dy), half width w, height h, its point leaning by lean (all in hex radii)
+    const crystal = (dx, dy, w, h, lean) => {
+      const X = cx + dx * R, B = base + dy * R, W = w * R, H = h * R * up, tip = [X + lean * R, B - H],
+        sl = [X - W * .8 + lean * R * .5, B - H * (.7 + r() * .12)], sr = [X + W * .8 + lean * R * .5, B - H * (.6 + r() * .14)], mid = [X + W * .12 + lean * R * .55, B - H * .66],
+        bl = [X - W, B], bm = [X + W * .14, B + W * .28], br = [X + W, B];
+      face([bl, sl, mid, bm], shade(B - H, B, 'rgba(238,252,255,.97)', 'rgba(92,176,226,.96)')); // the lit side
+      face([bm, mid, sr, br], shade(B - H, B, 'rgba(126,200,240,.96)', 'rgba(30,86,148,.97)'));   // the side in shadow
+      face([sl, tip, mid], '#f4fdff'); face([mid, tip, sr], '#9fdcf8');
+      for (const [a, b] of [[bl, sl], [sl, tip], [tip, sr], [sr, br]]) line(a, b, 'rgba(24,72,120,.85)', Math.max(1, R * .045));
+      line(bm, mid, 'rgba(255,255,255,.85)', Math.max(1, R * .05)); line(mid, tip, 'rgba(255,255,255,.9)', Math.max(1, R * .04));
+      line([X - W * .5, B - H * .14], [X - W * .34 + lean * R * .3, B - H * .52], 'rgba(255,255,255,.6)', Math.max(1, R * .07)); // a glint down the face
+      line([X + W * .55, B - H * .2], [X + W * .22, B - H * .34], 'rgba(200,245,255,.5)', 1); line([X + W * .22, B - H * .34], [X + W * .48, B - H * .48], 'rgba(200,245,255,.5)', 1); // a flaw inside
+    };
+    crystal(-.46, -.12, .34, 1.45 + r() * .3, -.14 - r() * .1); // the two behind
+    crystal(.48, -.1, .32, 1.35 + r() * .35, .12 + r() * .1);
+    crystal(.02, .02, .46, 2.02 + r() * .12, (r() - .5) * .2);   // the tall one
+    crystal(-.62, .14, .25, .8 + r() * .3, -.16);                // and the teeth in front
+    crystal(.6, .16, .24, .7 + r() * .3, .16);
+    crystal(-.14 + r() * .28, .24, .2, .5 + r() * .25, (r() - .5) * .2);
+    for (let i = 0; i < 7; i++) { // snow and broken ice heaped where it came through
+      const px = cx + (i - 3) * R * .27 + (r() - .5) * R * .1, py = base + R * (.14 + r() * .14);
+      g.fillStyle = i % 3 ? '#eef9ff' : '#bfe6fa'; g.beginPath(); g.ellipse(px, py, R * (.14 + r() * .08), R * (.07 + r() * .04), 0, 0, TAU); g.fill();
+    }
+    g.restore();
+    return base - R * 2.1 * up;
+  };
   window.ARENA_TOOTH = A;
 
   // ---- falling snow, over the board only; heavier with each phase ----
