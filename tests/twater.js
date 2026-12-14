@@ -40,6 +40,13 @@ ok('every water hex on every map has a way out with Jump 1',r.n>20&&!r.bad.lengt
 r=await run(()=>{const m=GAME_DATA.maps.leech_ford,keep=m.heights,sl=m.slopes;m.slopes=[];m.heights=keep.map((row,y)=>row.map((h,x)=>m.water[x+','+y]?h:2)); // sheer banks two up, no beaches
   setMap('leech_ford');const out=[shoreSteps(1).has('0,4'),shoreSteps(2).has('0,4')];m.heights=keep;m.slopes=sl;setMap('leech_ford');return out});
 ok('jumping out of water follows the usual Jump limit',!r[0]&&r[1],r);
+// jumping over water: two shin-or-deeper hexes crossed in one hop when that is cheaper than wading
+r=await run(()=>{setMap('pl_village_c');units.length=0;const u=window.P[2];units.push(u);u.iced=null;u.mv=20;ICE=new Map();const out={};
+  const find=(n)=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(wet(x,y)||ROCKS.includes(x+','+y))continue;for(const l of TER.leaps(x,y,n,openWater))if(l.n===n+1&&!wet(l.x,l.y)&&!ROCKS.includes(l.x+','+l.y)&&Math.abs(ht(x,y)-ht(l.x,l.y))<=.5)return{x,y,l}}};
+  const s=find(2);if(!s)return{found:false};u.x=s.x;u.y=s.y;const to=s.l.x+','+s.l.y;
+  u.jump=1;const walk=reach(u).get(to);u.jump=4;const jump=reach(u).get(to);u.mv=3;const near=reach(u).has(to);
+  u.jump=1;const far=reach(u).has(to);return{found:true,walk:walk&&walk.length,jump:jump&&jump.length,near,far}});
+ok('a unit with the Jump for it hops the water to save movement; one without wades',r.found&&r.jump===1&&(!r.walk||r.walk>1)&&r.near&&!r.far,r);
 // frozen rivers: ice level with the water from the start; fire thaws it and whoever stood there drops in, unhurt
 r=await run(()=>{const t=c=>toBuild(c);Battle.start({map:'road_snow_b',playerBuilds:[t('wizard')],enemyBuilds:[t('warrior')],hideOverlay:true});
   const [wz,f]=units,keys=GAME_DATA.maps.road_snow_b.frozen,level=keys.every(k=>{const [x,y]=k.split(',').map(Number);return ht(x,y)===0&&ICE.has(k)&&!wet(x,y)});
