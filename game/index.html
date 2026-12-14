@@ -228,7 +228,7 @@ body{display:block}
   <div id="obj"></div>
   <div id="bwo"><div id="bw"><div id="bwi"><canvas id="cv"></canvas></div></div></div>
   <div class="zm">
-    <button class="vt" id="vtb" data-d="Switch between the angled 3D view and a flat top-down view. Top-down shows heights as shading and numbers, and nothing can hide behind a hill." onclick="toggleView()">3D</button>
+    <button class="vt" id="vtb" data-d="Change the camera: low 3D, high 3D, then flat top-down. The high view looks over hills. Top-down shows heights as shading and numbers, and nothing can hide behind a hill." onclick="toggleView()">3D</button>
     <button class="rot l" data-d="Rotate the view 60° counter-clockwise. You can also swipe across the board." onclick="rotateView(-1)">↺</button>
     <button class="rot r" data-d="Rotate the view 60° clockwise. You can also swipe across the board." onclick="rotateView(1)">↻</button>
     <button data-d="Zoom in. Drag the board to look around when zoomed; pinch to zoom too." onclick="zoomBy(1.25)">+</button><button data-d="Zoom out." onclick="zoomBy(.8)">−</button><button data-d="Centre on the active unit." onclick="focusActive(true)">◎</button></div>
@@ -531,7 +531,7 @@ function setupSync(newPrim){
   party={P:[0,1,2].map(i=>readBuild('P',i)),E:[0,1,2].map(i=>readBuild('E',i))};
   if(newPrim){const [t,i]=newPrim;party[t][i].gear=LO.defaultGear(party[t][i].primary)}
   ['P','E'].forEach(t=>party[t]=party[t].map(normBuild));
-  buildSetup();{const b=$('vtb');if(b)b.textContent=VMODE==='top'?'2D':'3D'}document.querySelectorAll('#setupBody details').forEach((d,k)=>{d.open=!!open[k]});
+  buildSetup();viewButton();document.querySelectorAll('#setupBody details').forEach((d,k)=>{d.open=!!open[k]});
 }
 function buildSetup(){
   $('setupBody').innerHTML=['P','E'].map(t=>`<h3>${t==='P'?'Your party':'Enemy party'}</h3>`+[0,1,2].map(i=>{
@@ -2197,7 +2197,12 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[
   $('log').innerHTML=logs.map(l=>`<div>${l}</div>`).join('');
 }
 const LV_ISO=1.1; // screen height of one level, in hex radii: about a unit's height (user, 2026-11-28; was .55)
-let KY=.6,LV=LV_ISO,CEN={x:(W-1+.5)/2*SQ3,y:(H-1)*.75},VMODE='iso',ZOOM=null,ZEFF=1,FOCUSED=null;try{if(localStorage.getItem('coc_view')==='top'){VMODE='top';KY=1;LV=0}}catch(e){}
+// The three camera heights, in the order the button cycles them. ky squashes the ground (sin of the camera's angle above it:
+// about 37° and 58°), lv is one level's height on screen (it shrinks as the camera rises; 0 in the flat view).
+const VIEWS={iso:{ky:.6,lv:LV_ISO,label:'3D'},high:{ky:.848,lv:.73,label:'High'},top:{ky:1,lv:0,label:'2D'}};
+let KY=VIEWS.iso.ky,LV=LV_ISO,CEN={x:(W-1+.5)/2*SQ3,y:(H-1)*.75},VMODE='iso',ZOOM=null,ZEFF=1,FOCUSED=null;
+function setView(m){VMODE=VIEWS[m]?m:'iso';KY=VIEWS[VMODE].ky;LV=VIEWS[VMODE].lv}
+try{setView(localStorage.getItem('coc_view'))}catch(e){}viewButton();
 const VIEW={a:0,t:0}; // current and target view angle in degrees
 let DRAFT=false,HITS=[],LAST=null,EXT=null,rotRaf=0,FXP=null,TCV=null,COMPOSE=null; // TCV: the terrain, drawn once per render; COMPOSE: puts the units on it (every sprite frame)
 const wpos=(x,y)=>[(x+.5*(y&1))*SQ3,y*1.5]; // hex centre in flat world space (odd-r rows)
@@ -2218,7 +2223,8 @@ function pickTile(e){
   for(let i=HITS.length-1;i>=0;i--)if(HITS[i].polys.some(P=>inPoly(px,py,P)))return HITS[i];
   return null;
 }
-function toggleView(){VMODE=VMODE==='top'?'iso':'top';KY=VMODE==='top'?1:.6;LV=VMODE==='top'?0:LV_ISO;try{localStorage.setItem('coc_view',VMODE)}catch(e){}const b=$('vtb');if(b)b.textContent=VMODE==='top'?'2D':'3D';if(units)render()}
+function viewButton(){const b=$('vtb');if(b)b.textContent=VIEWS[VMODE].label}
+function toggleView(){const k=Object.keys(VIEWS);setView(k[(k.indexOf(VMODE)+1)%k.length]);try{localStorage.setItem('coc_view',VMODE)}catch(e){}viewButton();if(units)render()}
 function zoomBy(f){ZOOM=Math.min(4,Math.max(1,ZEFF*f));if(units)render()}
 function focusActive(force){ // scroll the zoomed board so the active unit (or your deployment area) is in the middle
   const bw=$('bw');if(!bw||bw.scrollWidth<=bw.clientWidth+2&&bw.scrollHeight<=bw.clientHeight+2)return;

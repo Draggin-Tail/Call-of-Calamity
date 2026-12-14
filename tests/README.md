@@ -92,6 +92,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tmap | browser | pass (flaky: a click sometimes times out; rerun) |
 | tparty_ui (the briefing counts everyone at home, so the test sends units away instead of trimming the party list) | browser | pass |
 | thud the full-screen battle HUD, portrait and landscape: no page scrolling, panels on screen, zoom, pan, rotate, skill lists, the ⋯ menu | browser | pass |
+| tview the camera button (low 3D, high 3D, flat), camera turns and tile picking in the high view, the choice remembered | browser | pass |
 | tstatus the Status and Equip screens, portrait and landscape: fit with no scrolling, item icons, tap to select then tap to edit, long press details, the equip preview, Equip, Remove, Best gear, paging | browser | pass |
 | tclasses the class tree, portrait and landscape: fit with no scrolling, ? ? ? for classes out of reach, silhouettes, requirement lines, the detail panel, set primary or secondary, long press for the kit, paging, Rename from the name | browser | pass |
 | tvictory the victory screen after a real campaign fight, portrait and landscape, plus a defeat: fit with no scrolling, spoils, greatest contribution (kills and damage), XP bars, level-ups with HP gain, newly learnable skills, long press, Status from a unit, Reports, Continue | browser | pass |
