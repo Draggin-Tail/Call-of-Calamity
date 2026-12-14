@@ -264,6 +264,7 @@ body{display:block}
 <script src="data/loadout.js"></script>
 <script src="data/shapes.js"></script>
 <script src="data/bosses.js"></script>
+<script src="data/water.js"></script>
 <script src="data/triggers.js"></script>
 <script src="data/gamestate.js"></script>
 <script src="data/regions.js"></script>
@@ -373,6 +374,8 @@ const KIT={
   shallow:{name:'Shallows',wall:'stone',top:'water',tint:'rgba(88,104,60,.34)'},
   rootshelf:{name:'Root shelf',wall:'logs',lip:1,tint:'rgba(30,18,6,.42)'},
   crates:{name:'Stacked crates',wall:'planks',top:'planks',crate:1,tint:'rgba(110,70,30,.42)'}};
+let ICE=new Map();
+let WATER=new Map(); // water lying on flat tiles: 'x,y' -> depth 1..4 (data/water.js)
 let BLDG=new Map(),PATH=new Set(),PAVE=new Set(),ARCH=new Map(),UNDER=new Map(); // UNDER: what each bridge tile spans (water, lava, ground or a drop); the bridge draws as a thin deck over it // PAVE: cobbled tiles (a map's `paved`) // PATH: tiles drawn as a dirt track (a map's `paths`)
 const bldText=k=>{const K=KIT[BLDG.get(k).kind];return K.plain?`Height ${fmtH(ht(...k.split(',').map(Number)))}.`:K.solid?`${K.name}: blocks movement.`:`${K.name}: height ${fmtH(ht(...k.split(',').map(Number)))}. Units can stand and fight up here.`};
 // A pitched roof is one surface over the whole building: highest along its ridge (the line through its top tiles), falling evenly to
@@ -399,7 +402,7 @@ function findUnder(bf){UNDER=new Map();ARCH=new Map();const bone=new Set((bf.bui
       for(const k of span)ARCH.set(k,A)}}}
 // a point on a bone arch: u runs -1..1 from bank to bank; the deck above, the curve of the underside below
 function archAt(A,wx,wy){const u=Math.max(-1,Math.min(1,((A.axis==='y'?wy:wx)-A.mid)/A.half)),z=A.top-A.fall*u*u;return{z,under:Math.max(0,Math.min(z-.3,(A.top-.4)*Math.sqrt(Math.max(0,1-u*u/.81))))}}
-function setMap(key){const m=key&&window.GAME_DATA.maps&&window.GAME_DATA.maps[key];const bf=m||CR.battlefield;LOFM=bf;ARENA=bf.arena?window.ARENA_TOOTH:null;if(ARENA)ARENA.reset();MOOD=ARENA?bf.mood:null;GLOWS=ARENA?bf.glow:[];HT=bf.heights;VOID=new Set((bf.voids||[]).map(([x,y])=>x+','+y));ROCKS=rockKeys(bf.rocks).concat([...VOID]);POS=bf.spawns;MAPKEY=m?key:'default';THEME=bf.theme||'steel';PROPS=ARENA?{...bf.props}:bf.props||{};ZN=bf.zones||{};applySlopes(bf);applyBuildings(bf);applyShell(bf);EDGEW=new Map();EDGEH=bf.edgeH||4;for(const [ax,ay,bx,by,kd] of bf.edgeWalls||[]){EDGEW.set(ax+','+ay+'>'+bx+','+by,kd||'w');EDGEW.set(bx+','+by+'>'+ax+','+ay,kd||'w')}
+function setMap(key){const m=key&&window.GAME_DATA.maps&&window.GAME_DATA.maps[key];const bf=m||CR.battlefield;LOFM=bf;ARENA=bf.arena?window.ARENA_TOOTH:null;WATER=new Map(Object.entries(bf.water||{}));if(ARENA)ARENA.reset();MOOD=ARENA?bf.mood:null;GLOWS=ARENA?bf.glow:[];HT=bf.heights;VOID=new Set((bf.voids||[]).map(([x,y])=>x+','+y));ROCKS=rockKeys(bf.rocks).concat([...VOID]);POS=bf.spawns;MAPKEY=m?key:'default';THEME=bf.theme||'steel';PROPS=ARENA?{...bf.props}:bf.props||{};ZN=bf.zones||{};applySlopes(bf);applyBuildings(bf);applyShell(bf);EDGEW=new Map();EDGEH=bf.edgeH||4;for(const [ax,ay,bx,by,kd] of bf.edgeWalls||[]){EDGEW.set(ax+','+ay+'>'+bx+','+by,kd||'w');EDGEW.set(bx+','+by+'>'+ax+','+ay,kd||'w')}
   H=HT.length;W=HT[0].length;MAXH=Math.max(CR.height.maxLevel,SHELL?SHELL.top:0,...HT.map(r=>Math.max(...r)))+(EDGEW.size?EDGEH:0);CEN={x:(W-1+.5)/2*SQ3,y:(H-1)*.75};EXT=null;ZOOM=null;FOCUSED=null;const bwEl=document.getElementById('bw');if(bwEl){bwEl.scrollLeft=0;bwEl.scrollTop=0}}
 const PICK=Object.keys(JOBS).filter(id=>JOBS[id].selectable);
 const SD=k=>CR.statuses[k].desc;
@@ -586,7 +589,7 @@ function holdTick(){ // at each new round: the party holds if one of them stands
 }
 function start(){
   units=[];['P','E'].forEach(t=>party[t].forEach((b,i)=>units.push(mk(b,t,...POS[t][i]))));
-  mires=[];spawnExtras();OBJ=mkObjective(BATTLE&&BATTLE.objective);PT=0;HOLD=0;NP=units.filter(isPartyU).length;
+  mires=[];ICE=new Map();spawnExtras();OBJ=mkObjective(BATTLE&&BATTLE.objective);PT=0;HOLD=0;NP=units.filter(isPartyU).length;
   if(OBJ&&OBJ.type==='alive'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.target,es.length-1)];if(L)L.prey=true}
   if(BATTLE&&BATTLE.firstStrike){const T=CR.turn.meterThreshold;units.forEach(u=>{u.meter=u.baseTeam===BATTLE.firstStrike?T:0})} // an ambush gives the party the first strike; a trap gives it to the foe
   if(OBJ&&OBJ.type==='leader'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.leader,es.length-1)];if(L)L.leader=true}
@@ -902,13 +905,13 @@ function reach(u,mv=moveRange(u),jb=0,av=null){ // av: tiles to path around (the
       if(big(u)){if(fits(u,nx,ny))relax(k0,nx,ny,d+TER.stepCost(x,y,nx,ny));continue}
       const o=at(nx,ny);
       if(o&&(o.team!==u.team||o.totem||o.gate))continue; // enemies and totems block, allies can be passed through
-      if(o||bodyAt(nx,ny))occ.add(k);relax(k0,nx,ny,d+TER.stepCost(x,y,nx,ny)+LO.wildCost(wilds,nx,ny,u));
+      if(o||bodyAt(nx,ny))occ.add(k);relax(k0,nx,ny,d+TER.stepCost(x,y,nx,ny)+LO.wildCost(wilds,nx,ny,u)+wadeCost(nx,ny));
     }
     // leaping a gap: every hex crossed counts, the landing must be within Jump of the take-off, and climbing up to it costs as a ledge does (+1)
     for(const l of big(u)?[]:TER.leaps(x,y,TER.leapLen(J))){
       const k=l.x+','+l.y;if(done.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,l.x,l.y,u.team)||(av&&av.has(k))||(Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>J&&!(FF&&ht(l.x,l.y)<ht(x,y))))continue;
       const o=at(l.x,l.y);if(o&&(o.team!==u.team||o.totem||o.gate))continue;
-      if(o||bodyAt(l.x,l.y))occ.add(k);relax(k0,l.x,l.y,d+l.n+TER.rise(ht(x,y),ht(l.x,l.y))+LO.wildCost(wilds,l.x,l.y,u));
+      if(o||bodyAt(l.x,l.y))occ.add(k);relax(k0,l.x,l.y,d+l.n+TER.rise(ht(x,y),ht(l.x,l.y))+LO.wildCost(wilds,l.x,l.y,u)+wadeCost(l.x,l.y));
     }
   }
   for(const k of done){if(k===s0||occ.has(k))continue;const path=[];for(let c=k;c!==null;c=prev.get(c))path.unshift(c.split(',').map(Number));const [kx,ky]=path[path.length-1];if(riftAtHex(kx,ky)&&!riftLand(u,kx,ky,path[path.length-2]))continue; // nobody stops on a rift: your own side steps through it, so it needs a way out
@@ -964,6 +967,7 @@ function targets(u,a,own){
     if(A.linkAlly&&(t===u||t===u.link))return false;
     if(A.k==='heal'&&A.linkToo&&t===u){const l=LO.linkOf(u);if(l&&(l.hp<l.max||NEG.some(k=>l.st[k])))return true}
     if(A.minR&&dist(u,t)<A.minR)return false; // minimum range
+    if(arrowlike(u,t,A))return false;
     if(window.BOSS&&t.team!==u.team&&BOSS.purges(t,A))return true;
     if(A.k==='dmg'||A.k==='debuff')return t.team!==u.team?A.revealsHidden||!hidden(t,u):!!own&&t!==u&&!t.gate;
     if(A.k==='heal')return(t.team===u.team||!!own&&!t.gate&&!hidden(t,u))&&t.hp<t.max;
@@ -982,7 +986,7 @@ const reviveSpots=(u,a)=>{const A=AB[a];if(!A||!A.revive||u.revived||!corpses.le
 
 // ---- status rules read from combatRules.statuses (blocks, rangeDelta, skipsTurn, ignoresVanish, ...)
 const stActive=(u,pred)=>Object.keys(CR.statuses).find(k=>u.st[k]>0&&pred(CR.statuses[k]));
-const blocker=(u,what)=>{const k=stActive(u,D=>(D.blocks||[]).includes(what));return k?CR.statuses[k].label:''};
+const blocker=(u,what)=>{const wb=waterBlock(u,what);if(wb)return wb;const k=stActive(u,D=>(D.blocks||[]).includes(what));return k?CR.statuses[k].label:''};
 const isBlocked=(u,what)=>!!blocker(u,what);
 const petOf=u=>units.find(s=>s.owner===u&&s.hp>0&&!s.dead);
 const blockReason=(u,a)=>{
@@ -1022,7 +1026,7 @@ const trimBody=st=>{while(st.length&&noStop(st[st.length-1][0],st[st.length-1][1
 function pushPath(t,from,hexes,dir){ // plans the move without doing it: [[x,y,drop]...] and whether a unit or rock stopped it. A push is a straight line away from the source; it never slides around an obstacle or crosses a gap. A pull finds its way toward the source and drags across gaps (TER.pullSteps).
   const px=(x,y)=>[x+(y&1?0.5:0),y*0.8660254];
   let x=t.x,y=t.y;const steps=[];let hit=false;
-  if(dir==='pull'){const st=trimBody(TER.pullSteps(t,from,hexes,jumpOf(t),(a,b)=>ROCKS.includes(a+','+b)&&!gapAt(a+','+b)||LO.wallBlocks(walls,a,b,t.team)||!!at(a,b),dist));return{steps:st,hit,fall:st.reduce((n,s)=>n+(s[2]>jumpOf(t)?LO.fallDmg(t,Math.floor(s[2])):0),0)}}
+  if(dir==='pull'){const st=trimBody(TER.pullSteps(t,from,hexes,jumpOf(t),(a,b)=>ROCKS.includes(a+','+b)&&!gapAt(a+','+b)||LO.wallBlocks(walls,a,b,t.team)||!!at(a,b),dist));return{steps:st,hit,fall:st.reduce((n,s)=>n+(s[2]>jumpOf(t)&&!wet(s[0],s[1])?LO.fallDmg(t,Math.floor(s[2])):0),0)}}
   for(let i=0;i<hexes;i++){
     const a0=px(x,y),f0=px(from.x,from.y);let vx=a0[0]-f0[0],vy=a0[1]-f0[1];if(dir==='pull'){vx=-vx;vy=-vy}
     const vl=Math.hypot(vx,vy);if(vl<1e-9)break;
@@ -1037,7 +1041,7 @@ function pushPath(t,from,hexes,dir){ // plans the move without doing it: [[x,y,d
     steps.push([a,b,Math.max(0,-TER.cliff(x,y,a,b))]);x=a;y=b;
   }
   trimBody(steps);
-  return{steps,hit,fall:steps.reduce((n,s)=>n+(s[2]>jumpOf(t)?LO.fallDmg(t,Math.floor(s[2])):0),0)};
+  return{steps,hit,fall:steps.reduce((n,s)=>n+(s[2]>jumpOf(t)&&!wet(s[0],s[1])?LO.fallDmg(t,Math.floor(s[2])):0),0)};
 }
 function forcedMove(t,from,hexes,dir,opts){ // push / pull effects; Rooted units cannot be moved
   if(!from||t.totem||isBlocked(t,'forcedMove'))return;
@@ -1160,6 +1164,7 @@ const WENV={units:()=>alive(),dist:(a,b)=>dist(a,b),strike:(s,t,p,el,l)=>elemStr
 function applyFx(t,fx,opt){
   if(t.totem)return;
   if(t.bossDef)fx=BOSS.fx(t,fx);
+  if(fx.burn&&depthOf(t)){fx=Object.assign({},fx);delete fx.burn} // nothing burns in water
   if(t.bloom&&fx.poison){fx=Object.assign({},fx,{regen:fx.poison});delete fx.poison} // the Mire Crown
   fx=LO.judgeFx(t,fx,CUR&&CUR.u); // Judged: remembers the judge's Magic; no vanishing
   if(t.st.tranquil>0){const no=CR.statuses.tranquil.immune,k0=Object.keys(fx);if(k0.some(k=>no.includes(k))){fx=Object.fromEntries(k0.filter(k=>!no.includes(k)).map(k=>[k,fx[k]]));say(`${t.n} is untouched (Tranquility)`)}}
@@ -1203,6 +1208,8 @@ function hurt(u,t,p,A,aid){
   for(const k in CR.statuses){const D2=CR.statuses[k];if(D2.damageTakenMultiplier&&t.st[k]>0){d=Math.ceil(d*D2.damageTakenMultiplier);M.push((D2.label||k)+' ×'+D2.damageTakenMultiplier)}} // Marked, Steeled...
   if(t.st.parry>0&&LO.meleeHit(u,A,dist(u,t))){d=Math.ceil(d*CR.statuses.parry.parryMultiplier);t.st.parry=0;t.riposte=u;M.push('Parry ×'+CR.statuses.parry.parryMultiplier)}
   if(A.k==='dmg'){const ch=LO.critChance(u,A,FLK),foc=LO.focused(u,A);if(ch>0&&Math.random()*100<ch){const cm=LO.critMult(u);LO.spendCritStatus(u);if(foc)u.st.focus=0;d=Math.ceil(d*cm);M.push('Crit ×'+cm)}} // weapon and spell crits
+  if(arrowlike(u,t,A)){say(`The water stops the shot at ${t.n}`);return 0}
+  if(d>0&&depthOf(u)===3&&LO.meleeHit(u,A,dist(u,t))){d=Math.ceil(d*.75);M.push('Waist deep ×0.75')}
   {const mp=LO.mitigationPct(u,t,A);if(mp){d=LO.applyPct(d,mp);M.push(LO.defLabel(A)+' '+Math.round(mp)+'%')}}
   if(window.BOSS)d=BOSS.hit(u,t,d); // a boss wears a party down: no one blow takes too much
   if(d<0){const g=Math.min(-d,t.max-t.hp),hp0=t.hp;t.hp+=g;say(`${t.n} absorbs ${A.n||'the hit'} (+${g})`);if(window.FX&&g>0)FX.num(t,g,{heal:1});EV({ev:'heal',src:u.n,st:tm(u),tgt:t.n,tt:tm(t),ab:aid||null,amt:g,over:-d-g,hp0,hp1:t.hp});return 0} // absorb: the hit heals
@@ -1228,6 +1235,7 @@ function hurt(u,t,p,A,aid){
   if(d>=t.hp&&t.hp>0&&t.st.deathSave>0){const keep=t.st.deathSave;t.st.deathSave=0;t.hp=keep;d=0;say(`${t.n} is saved by a Death Ward`)}
   if(d>=t.hp&&t.hp>0){const lc={attacker:u,victim:t,subject:u,damage:d,ability:aid||null,preventDeath:false,keepHp:1};fire('onLethalDamage',t,lc);if(lc.preventDeath){d=Math.max(0,Math.min(d,t.hp-lc.keepHp));say(`${t.n} refuses to fall`)}}
   if(window.BOSS)d=BOSS.cap(t,d);
+  if(WATER.size&&d>0&&elemental(A,'electric')&&depthOf(t))ZAP=Math.max(ZAP,d);
   const prev=t.hp;t.hp=Math.max(0,t.hp-d);const lost=prev-t.hp;
   if(u.uid!=null&&u.team!==t.team&&prev>t.hp){const T=u.tally||(u.tally={uses:0,helps:0});T.dmg=(T.dmg||0)+prev-t.hp} // damage dealt, for the victory screen
   if(u.team!==t.team)LO.debtRepay(u,prev-t.hp);
@@ -1329,7 +1337,7 @@ function summon(u,a,x,y){
   resolveSummon(u,a,x,y);
 }
 function startCast(u,a,t,tile,meta){
-  const A=LO.resolve(u,AB[a]),area=isAreaSkill(A),need=Math.max(CR.cast.minThreshold,Math.min(CR.cast.maxCt,A.ct)-(u.castHaste||0));
+  const A=LO.resolve(u,AB[a]),area=isAreaSkill(A),need=Math.ceil(Math.max(CR.cast.minThreshold,Math.min(CR.cast.maxCt,A.ct)-(u.castHaste||0))*(depthOf(u)===3&&LO.isSpell(A)?1.25:1));
   u.cast={a,t:area?null:t,tile:area?tile:null,meter:0,need,meta:meta||null,conf:u.st.confused>0||!!(t&&t.team===u.team&&(A.k==='dmg'||A.k==='debuff'))}; // conf: a confused caster's cast may land on any team
   say(`${u.n} begins casting ${A.n}`);if(window.FX&&FX.chargeStart)FX.chargeStart(u,a,tile||(t?{x:t.x,y:t.y}:null));
   fire('onCastStart',u,{ability:a,target:t,subject:t,byOwner:true});
@@ -1386,6 +1394,7 @@ function resolveAct(u,a,t,tile,over0){
   if(stop&&stop.unit){say(`${stop.name} is in the way of ${u.n}'s ${A.n}`);t=stop.unit;CUR.tile={x:t.x,y:t.y};stop=null} // and whoever is in the way takes it
   if(window.FX){if(stop)FX.cast(u,a,A,undefined,{x:stop.x,y:stop.y});else FX.cast(u,a,A,t,tile)}
   if(window.BOSS)BOSS.purge(u,A,t,tile);
+  ZAP=0;
   if(A.encore)LO.songStart(u,a,A,t,tile); // a song will sound again next turn
   if(A.k==='rod'){if(tile){LO.rodLay(rods,u,tile.x,tile.y,A.rod);say(`${u.n} plants a Lightning Rod`)}return}
   if(A.k==='storm'){if(tile){const had=u.volts||0;LO.stormLay(storms,u,a,tile.x,tile.y,A);say(`${u.n} calls a Thunderstorm`+(had>(u.volts||0)?` (spends ${had-u.volts} Charge)`:''))}return}
@@ -1527,6 +1536,7 @@ function resolveAct(u,a,t,tile,over0){
   }
   if(A.wild&&u.hp>0)LO.wildLay(wilds,u,[...aoeFootprint(u,A,tile||ctr).tiles].map(k=>k.split(',').map(Number)).filter(([x,y])=>inb(x,y)&&!ROCKS.includes(x+','+y)),A);
   if(mires.length&&(A.parts||[]).some(p=>p.element==='fire')){const at=tile||ctr,fp=new Set(aoeFootprint(u,A,at).tiles);if(at)fp.add(at.x+','+at.y);mireDry(fp)}   // a single-target spell dries the hex it hits
+  waterAct(u,A,tile||ctr,hits.map(h=>h[0]));
   if(A.breaksWalls||A.siegeRaze&&LO.emplaced(u)){const set=A.siegeRaze?aoeFootprint(u,A,tile||ctr).tiles:new Set(SH.footprint(A,u,aimed,inb).map(([x,y])=>x+','+y));const n=LO.raze(A.siegeRaze?[walls,wilds,holyGround,wells,rifts,oils,traps]:[walls],u,set);if(n)say(`${u.n} blows the ground clear`)}
   if(A.ontoWild&&t&&t.hp>0&&!isBlocked(t,'forcedMove')){const spot=LO.ontoWild(wilds,u,t,nbrs,(x,y)=>freeHex(t,x,y)&&!noStop(x,y));if(spot){t.x=spot[0];t.y=spot[1];say(`${t.n} is dragged into the briars`);FORCED=true;try{trapCheck(t)}finally{FORCED=false}}}
   if(A.shotBlink&&!A.ct||A.flickerBlink)shotBlink(u,A);
@@ -1600,17 +1610,50 @@ function plantTotem(u,A,a,tile){ // a solid object: it fills its hex, takes blow
 }
 // ---- Bog (the Crowned Mire): ending a turn in it lays on Rot (boss.js, ground). Fire dries it.
 function mireAdd(owner,x,y,spec,turns){
-  if(!inb(x,y)||ROCKS.includes(x+','+y)||mires.some(q=>q.owner===owner&&q.x===x&&q.y===y))return;
+  if(!inb(x,y)||ROCKS.includes(x+','+y)||wet(x,y)||mires.some(q=>q.owner===owner&&q.x===x&&q.y===y))return;
   mires.push({x,y,team:owner.team,owner,turns:turns||spec.turns});
   const mine=mires.filter(q=>q.owner===owner&&q.turns<Infinity);if(mine.length>spec.max)mires.splice(mires.indexOf(mine[0]),1);
 }
 function mireDry(tiles){const n=mires.length;mires=mires.filter(q=>!tiles.has(q.x+','+q.y));if(mires.length<n)say('The bog hisses and dries.')}
 function mireTurn(u){for(const q of mires)if(q.owner===u)q.turns--;mires=mires.filter(q=>q.turns>0)}
+// ---- Water (design/water.md). WATER: 'x,y' -> depth 1 shins, 2 thighs, 3 waist, 4 under. ICE: frozen water, 'x,y' -> {owner, turns}.
+// Ice is solid ground, except for whoever was standing in the water when it froze (u.iced): they are held until fire or time frees them.
+const xy=(x,y)=>x+','+y,afloat=u=>u.totem||u.obj||u.gate||big(u); // giants and objects take no notice of water
+const wet=(x,y)=>ICE.has(xy(x,y))?0:WATER.get(xy(x,y))||0;
+const trapped=u=>!!u.iced&&u.iced===xy(u.x,u.y)&&ICE.has(u.iced);
+const depthOf=u=>afloat(u)?0:trapped(u)?WATER.get(u.iced):wet(u.x,u.y);
+const under=u=>depthOf(u)===4;
+const wadeCost=(x,y)=>[0,0,1,1,2][wet(x,y)];
+const WADES=['','Shins deep','Thighs deep','Waist deep','Under water'];
+const elemental=(A,el)=>(A.parts||[]).some(p=>p.element===el);
+const arrowlike=(u,t,A)=>A.k==='dmg'&&under(t)&&(A.parts||[]).some(p=>p.stat==='physical')&&!LO.meleeHit(u,A,dist(u,t)); // a shot cannot reach someone under water
+function waterBlock(u,what){if(!WATER.size||afloat(u))return'';if(trapped(u)&&(what==='move'||what==='dash'||what==='forcedMove'))return'Held in ice';return what==='ability'&&under(u)?'Under water':''}
+function douse(u){if(u.st.burn&&u.hp>0&&depthOf(u)){u.st.burn=null;say(`The water puts ${u.n} out`)}}
+function iceTurn(u){ // start of a turn: the caster's ice ages; whoever is under it drowns
+  if(!ICE.size)return;let gone=0;
+  for(const [k,i] of ICE){if(i.owner===u)i.turns--;if(i.turns<=0||i.owner.hp<=0){ICE.delete(k);gone++}}
+  if(gone){TSIG=null;say('The ice breaks up')}
+  if(trapped(u)&&under(u)){say(`${u.n} is drowning under the ice`);directLoss(u,Math.ceil(u.max*.15),ICE.get(u.iced).owner)}
+}
+let ZAP=0; // the hardest lightning blow of the action being resolved
+function waterAct(u,A,at,hits){ // what an attack does to the water it lands on: fire thaws, cold freezes, lightning runs through it
+  if(!WATER.size||!at)return;const tiles=new Set(aoeFootprint(u,A,at).tiles);tiles.add(xy(at.x,at.y));for(const h of hits)tiles.add(xy(h.x,h.y));
+  if(elemental(A,'fire')){let n=0;for(const k of tiles)if(ICE.delete(k))n++;if(n){TSIG=null;say('The ice melts')}}
+  if(A.k!=='dmg')return;
+  if(elemental(A,'cold')){let n=0;for(const k of tiles)if(WATER.has(k)&&!ICE.has(k)){ICE.set(k,{owner:u,turns:2});n++;for(const o of alive())if(!afloat(o)&&xy(o.x,o.y)===k){o.iced=k;o.st.burn=null}}if(n){TSIG=null;say('The water freezes')}}
+  if(elemental(A,'electric')){
+    const run=[...tiles].filter(k=>WATER.has(k)&&!ICE.has(k)),seen=new Set(run);if(!run.length)return;
+    while(run.length){const [x,y]=run.pop().split(',').map(Number);for(const [a,b] of nbrs(x,y)){const k=xy(a,b);if(wet(a,b)&&!seen.has(k)){seen.add(k);run.push(k)}}}
+    const amt=Math.ceil((ZAP||LO.base(u,A))/2);
+    for(const o of alive())if(!afloat(o)&&!hits.includes(o)&&seen.has(xy(o.x,o.y))){say(`The water carries the shock to ${o.n}`);directLoss(o,amt,u)}
+  }
+}
 const totemTileOk=(u,A,x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!at(x,y)&&!noStop(x,y)&&!LO.wallBlocks(walls,x,y,u.team)&&inRange(u,A,x,y);
 function fieldTurn(u){ // start of a turn: what the ground and the totems around give or take
   CUR=null;
   LO.wildTurnStart(WILD,u);CUR=null;if(u.hp<=0)return;
   mireTurn(u);CUR=null;if(u.hp<=0)return;
+  douse(u);iceTurn(u);CUR=null;if(u.hp<=0)return;
   if(window.BOSS){BOSS.rotTurn(u);CUR=null;if(u.hp<=0)return}
   const mine=LO.groundUnder(holyGround,u,true);
   if(mine){const h=Math.min(u.max-u.hp,Math.round(mine.regen*LO.healMult(u)));if(h>0){u.hp+=h;if(window.FX)FX.num(u,h,{regen:1});say(`${u.n} is restored by holy ground (+${h})`,{dup:1});EV({ev:'heal',src:mine.owner.n,st:tm(mine.owner),tgt:u.n,tt:tm(u),ab:'hallow',amt:h,over:0,hp0:u.hp-h,hp1:u.hp,note:'ground'})}}
@@ -1756,7 +1799,7 @@ function coachCheck(L){ // the moments that matter, asked on every redraw of the
 }
 const scU=id=>SCENE&&SCENE.cast[id];
 function sceneStart(sc,cb){
-  setMap(sc.map);applySky(window.GAME_DATA.maps[sc.map],sc.time);units=[];active=null;PL=null;OBJ=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];mires=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
+  setMap(sc.map);applySky(window.GAME_DATA.maps[sc.map],sc.time);units=[];active=null;PL=null;OBJ=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];mires=[];ICE=new Map();wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
   SCENE={sc,cb:cb||{},cast:{},i:0,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null,intro:true,cut:false,closing:false};
   (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;u.sceneFace=c.face||null;u.title=c.title||'';if(c.fem)u.fem=true;if(c.art)u.art=c.art;if(c.mount)u.mount=c.mount;u.hdg=c.face==='left'?-1:1;if(c.sex)u.sex=c.sex;u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary,fem:!!c.fem,sex:c.sex};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
   ZOOM=sc.zoom||(innerHeight>innerWidth?1.8:null);if(window.FX)FX.clear();$('setup').style.display='none';$('over').style.display='none';
@@ -2025,6 +2068,7 @@ async function moveTo(u,x,y,mcost=moveCost(u),mvr=moveRange(u),std=true,jb=0,aid
   const was=busy;busy=true;
   let first=true,ent=null;for(const [px,py] of path){if(zoneCheck(u))break;ent=[u.x,u.y];u.x=px;u.y=py;if(big(u))trample(u);if(u===active)u.hexMoved=(u.hexMoved||0)+1;if(first||!(COMPOSE&&COMPOSE()))render();first=false;await sleep(CR.ai.moveStepMs);if(trapCheck(u)||moveTriggers(u)||over)break} // interrupts stop the mover
   if(u.hp>0&&!over)riftStep(u,ent);
+  douse(u);
   if(u.hp>0&&!over)fire('onMove',u,{byOwner:true});
   syncField();busy=was;checkEnd();render(); // reaching an objective tile ends the fight
 }
@@ -2047,7 +2091,7 @@ function queue(n=CR.turn.previewQueueLength){
   return out;
 }
 const CR_ORDER={hunt:'hunt order',guard:'guard order',flank:'flank order'};
-const stText=u=>{const s=u.st,o=[];if(s.shield)o.push('shield '+s.shield);if(u.frost)o.push('cold '+(u.cold||0)+'/'+u.frost.need);for(const k of TICK)if(s[k])o.push(`${k} ${s[k].d}×${s[k].n}`);DEC.forEach(k=>s[k]&&o.push(k+' '+s[k]));for(const k of CR.doctrines)if(s['doc_'+k])o.push(k+' doctrine');if(LO.stanceOf(u))o.push(LO.stanceOf(u)+' stance');if(u.verse)o.push('verses '+u.verse);if(u.flow)o.push('flow '+u.flow);if(u.shade)o.push('charge '+u.shade);if(u.volts)o.push('storm charge '+u.volts);if(u.debt)o.push('debt '+u.debt);if(u.songs&&u.songs.length)o.push('singing '+u.songs.map(x=>AB[x.a].n).join(' + '));if(u.coatN>0)o.push(u.coat+' coat '+u.coatN);if(LO.linkOf(u))o.push('linked to '+u.link.n);if(u.bless)o.push('blessing '+u.bless);if(u.aim)o.push('aim '+u.aim);if(u.arrow)o.push(CR.arrows[u.arrow].label.toLowerCase()+' arrows');if(s.emplaced)o.push('emplaced');if(u.order&&petOf(u))o.push(CR_ORDER[u.order]);if(s.vanish)o.push('vanished');if(u.charge)o.push('charge '+u.charge);if(u.guard)o.push('guarding');return o.join(', ')};
+const stText=u=>{const s=u.st,o=[];if(depthOf(u))o.push(trapped(u)?(under(u)?'trapped under ice':'held in ice'):WADES[depthOf(u)].toLowerCase());if(s.shield)o.push('shield '+s.shield);if(u.frost)o.push('cold '+(u.cold||0)+'/'+u.frost.need);for(const k of TICK)if(s[k])o.push(`${k} ${s[k].d}×${s[k].n}`);DEC.forEach(k=>s[k]&&o.push(k+' '+s[k]));for(const k of CR.doctrines)if(s['doc_'+k])o.push(k+' doctrine');if(LO.stanceOf(u))o.push(LO.stanceOf(u)+' stance');if(u.verse)o.push('verses '+u.verse);if(u.flow)o.push('flow '+u.flow);if(u.shade)o.push('charge '+u.shade);if(u.volts)o.push('storm charge '+u.volts);if(u.debt)o.push('debt '+u.debt);if(u.songs&&u.songs.length)o.push('singing '+u.songs.map(x=>AB[x.a].n).join(' + '));if(u.coatN>0)o.push(u.coat+' coat '+u.coatN);if(LO.linkOf(u))o.push('linked to '+u.link.n);if(u.bless)o.push('blessing '+u.bless);if(u.aim)o.push('aim '+u.aim);if(u.arrow)o.push(CR.arrows[u.arrow].label.toLowerCase()+' arrows');if(s.emplaced)o.push('emplaced');if(u.order&&petOf(u))o.push(CR_ORDER[u.order]);if(s.vanish)o.push('vanished');if(u.charge)o.push('charge '+u.charge);if(u.guard)o.push('guarding');return o.join(', ')};
 const r1=n=>Math.round((n||0)*10)/10;
 const elemText=u=>LO.ELEMENTS.map(e=>(u.immune||[]).includes(e)?' · immune '+LO.cap(e):(u.absorb||[]).includes(e)?' · absorbs '+LO.cap(e):(u.elemRes||{})[e]?' · '+LO.cap(e)+' '+u.elemRes[e]+'%':'').join('');
 const TOTEM_SAYS={ward:t=>`Allies within ${CR.totems.radius} gain ${t.pulse} shield as their turns start.`,flame:t=>`Allies within ${CR.totems.radius} deal +${Math.round(CR.totems.flameDmg*100)}% damage; foes there gain Scorched.`,tide:t=>`Allies within ${CR.totems.radius} regain ${CR.totems.tideMana} extra mana as their turns start.`};
@@ -2487,6 +2531,11 @@ function drawBoard(mm,tg,stl,A){
       else if(PROPS[k]==='h'){const sh=46-14*(Math.cos((al-45)*Math.PI/180)+1)/2;poly(W4,`hsl(38 8% ${sh}%)`,'#1c1a16');g.strokeStyle='rgba(20,18,14,.55)';g.lineWidth=1;const n=Math.max(2,Math.round(h*2));for(let m=1;m<n;m++){const f=m/n;g.beginPath();g.moveTo(a[0],a[1]+d*f);g.lineTo(b[0],b[1]+d*f);g.stroke();for(let jx=0;jx<2;jx++){const u=(jx+.5+(m%2?0:.35))/2.2,px=a[0]+(b[0]-a[0])*u,py=a[1]+(b[1]-a[1])*u;g.beginPath();g.moveTo(px,py+d*f);g.lineTo(px,py+d*(f-1/n));g.stroke()}}polys.push(W4)}
       else{poly(W4,`hsl(${TH.h} ${Math.max(5,TH.s-4)}% ${lt+TH.l-6-10*(Math.cos((al-45)*Math.PI/180)+1)/2}%)`,'#0c141b');polys.push(W4)}
     }
+    const falls=[];
+    if(WATER.has(k)&&!ICE.has(k))for(let i=0;i<6;i++){ // water pours over any cliff edge facing the camera
+      if(Math.sin((-60+60*i+th)*Math.PI/180)<=.02)continue;
+      const [na,nb]=NB6(x,y)[i],drop=inb(na,nb)&&!VOID.has(na+','+nb)?h-ht(na,nb):h+.5;if(drop<.5)continue;
+      const a=C[i],b=C[(i+1)%6],q=[a,b,[b[0],b[1]+Math.min(drop*LV*R,CZ[(i+1)%6])],[a[0],a[1]+Math.min(drop*LV*R,CZ[i])]];falls.push(q);poly(q,'rgba(96,170,214,.82)')}
     const pk=PROPS[k];
     const NBR=y&1?[[x+1,y-1],[x+1,y],[x+1,y+1],[x,y+1],[x-1,y],[x,y-1]]:[[x,y-1],[x+1,y],[x,y+1],[x-1,y+1],[x-1,y],[x-1,y-1]];
     const BK=BLDG.get(k);let rdone=false,sdone=false;
@@ -2501,8 +2550,9 @@ function drawBoard(mm,tg,stl,A){
     else if(sl&&TXF&&pk!=='y'&&(!pk||soil)&&!STAIR.has(k)){const z=[0,1,2,3,4,5].map(cz),G=[(z[1]+z[2]-z[4]-z[5])/(2*Math.sqrt(3)),(z[3]+(z[2]+z[4])/2-z[0]-(z[1]+z[5])/2)/3]; // G from the six corners
       sdone=groundTop(C,wx,wy,d,G,PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`);
       if(sdone){grad=G;const m=Math.hypot(...G);if(m>1e-4){const [vx,vy]=rot(-G[0]/m,-G[1]/m,th),b2=(-.6*vx+.8*vy)*Math.min(1,m*LV_ISO*1.2);poly(C,b2>0?`rgba(255,240,210,${.16*b2})`:`rgba(0,0,0,${.3*-b2})`)}}} // one soft light a tile
-    const tdone=sdone||(PB&&TXF?false:TXF&&texTop(C,pk==='w'||pk==='y'?'water':pk==='l'?'lava':pk==='h'?'wall':FLIGHT.has(k)?KIT.court.top:BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,FLIGHT.has(k)?KIT.court.tint:BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':pk==='y'?'rgba(222,196,24,.68)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
-    if(tdone&&pk!=='w'&&pk!=='l'&&pk!=='y'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06+((x+y)%2?.025:0)-(lite?.12:0);poly(C,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`)} // height reads as light: low ground darker, high ground brighter
+    const tdone=sdone||(PB&&TXF?false:TXF&&texTop(C,WATER.has(k)||pk==='w'||pk==='y'?'water':pk==='l'?'lava':pk==='h'?'wall':FLIGHT.has(k)?KIT.court.top:BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,FLIGHT.has(k)?KIT.court.tint:BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':pk==='y'?'rgba(222,196,24,.68)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
+    if(WATER.has(k)){const d=WATER.get(k);poly(C,d===1?'rgba(170,214,170,.34)':`rgba(8,36,74,${[0,0,.12,.34,.58][d]})`,'rgba(190,232,255,.28)',.8)}
+    else if(tdone&&pk!=='w'&&pk!=='l'&&pk!=='y'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06+((x+y)%2?.025:0)-(lite?.12:0);poly(C,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`)} // height reads as light: low ground darker, high ground brighter
     if(tdone)poly(C,null,sl||ARENA?'rgba(8,12,16,.24)':'rgba(8,12,16,.45)',.8);else if(!rdone)poly(C,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
     if(sl&&tdone&&!sdone){const dn=TER.downhill(x,y);if(dn){const [vx,vy]=rot(dn[0],dn[1],th),b2=(-.6*vx+.8*vy)*Math.min(1,dn[2]*3);poly(C,b2>0?`rgba(255,240,210,${.22*b2})`:`rgba(0,0,0,${.4*-b2})`)}} // a slope is lit by the way it faces
     if(tdone&&BK&&!PB)bldTop(C,x,y,h,cx,cy);
@@ -2549,7 +2599,7 @@ function drawBoard(mm,tg,stl,A){
     if(bn){g.fillStyle=bn.team===VIEWER?'#8fb8e0':'#e0907a';g.font=`700 ${Math.round(R*.66)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',cx-R*.5,cy+R*.1)}
     const wd=wilds.length&&wilds.find(q=>q.x===x&&q.y===y);
     if(wd){const mineT=wd.team===VIEWER&&wd.kind!=='thorn'&&wd.kind!=='burn',W=WILD_LOOK[wd.kind];poly(C,`rgba(${W.rgb},.26)`,mineT?`rgba(${W.rgb},.9)`:'rgba(255,110,130,.9)',1.5);g.fillStyle=`rgb(${W.rgb})`;g.font=`700 ${Math.round(R*.44)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(W.g+wd.turns,cx+R*.42,cy+R*.28)} // Wilds, vines and briars; a red edge marks the foe's
-    if(window.BOSS&&BOSS.spring(x,y)){poly(C,'rgba(90,200,255,.42)','#bfeaff',2.5);gl=1;if(!nolab){g.fillStyle='#e8f8ff';g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('≈',cx,cy-R*.1)}}
+    if(ICE.has(k)){poly(C,'rgba(214,240,252,.86)','#f4fcff',1.5);g.strokeStyle='rgba(120,170,200,.8)';g.lineWidth=1;ln2([cx-R*.4,cy-R*.1],[cx-R*.05,cy+R*.05]);ln2([cx-R*.05,cy+R*.05],[cx+R*.12,cy-R*.16]);ln2([cx-R*.05,cy+R*.05],[cx+R*.3,cy+R*.18])}
     const mr=mires.length&&mires.find(q=>q.x===x&&q.y===y);
     if(mr){const mineM=mr.team===VIEWER;poly(C,mineM?'rgba(110,190,90,.3)':'rgba(130,150,40,.42)',mineM?'rgba(150,230,120,.85)':'rgba(190,210,70,.9)',1.5);g.fillStyle=mineM?'#b8f0a0':'#d8e86a';g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';if(!(window.FX&&FX.groundArt&&FX.groundArt()))g.fillText('≈',cx,cy)}   // the bubbling art replaces the mark
     const hl=holyGround.find(q=>q.x===x&&q.y===y);
@@ -2586,10 +2636,30 @@ function drawBoard(mm,tg,stl,A){
     for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:ht(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,haze:hazeAt(l.y-2)*.6}),l.k==='gate_crown'&&GATE&&GATE.open?'gate_crown_open':l.k)}
     if(rec){const xs=polys.flat().concat(lows).map(q=>q[0]),ys=polys.flat().concat(lows).map(q=>q[1]),up=Math.max(eup,SHELL?Math.max(R*2.6,(SHELL.top-h+1)*LV*R):pk&&!'wlyh'.includes(pk)?R*2.6:PB?R*1.6:BK?R*1.2:0);
       const hit={x,y,polys,cx,cy};HITS.push(hit);TL.push({t,hit,base:polys.length,cx,cy,gl,bb:[Math.min(...xs),Math.min(...ys)-up,Math.max(...xs),Math.max(...ys)]});
-      const e=TL[TL.length-1];if(ARENA&&pk&&art){const [bw,bu]=PROPART.box(pk)||[1.4,2.8];e.bb=[Math.min(e.bb[0],cx-bw*R),Math.min(e.bb[1],cy-bu*R),Math.max(e.bb[2],cx+bw*R),e.bb[3]]} // a peak covers what is behind it, however tall
+      const e=TL[TL.length-1];e.falls=falls.length?falls:null;if(ARENA&&pk&&art){const [bw,bu]=PROPART.box(pk)||[1.4,2.8];e.bb=[Math.min(e.bb[0],cx-bw*R),Math.min(e.bb[1],cy-bu*R),Math.max(e.bb[2],cx+bw*R),e.bb[3]]} // a peak covers what is behind it, however tall
       for(const l of lands){const b=landBox(l);e.bb=[Math.min(e.bb[0],b[0]),Math.min(e.bb[1],b[1]),Math.max(e.bb[2],b[2]),Math.max(e.bb[3],b[3])]}}
   };
   for(const t of tiles)drawTile(t,true);
+  // A unit in water: what is above the surface is drawn solid, the rest dimly through it, with ripples where it breaks the surface.
+  const wade=(g,u,cx,cy,face,d,team)=>{
+    const t=beat()/4,under=d>=4,sink=R*[0,.2,.5,.84,.45][d],line=cy+R*.12,mine=u===active;let top=cy-R*.6;
+    g.save();g.beginPath();face.forEach((q,n)=>n?g.lineTo(...q):g.moveTo(...q));g.closePath();g.clip();g.globalAlpha=under?.34:.3;SPR.draw(g,u,cx,line+sink,R,VMODE==='top');g.restore();
+    if(!under){g.save();g.beginPath();g.rect(cx-R*3,line-R*6,R*6,R*6);g.clip();top=SPR.draw(g,u,cx,line+sink,R,VMODE==='top');g.restore()}
+    const wide=under?R*.3:R*.46,col=mine?'226,178,76':team?'120,170,255':'255,130,110';
+    g.save();g.lineWidth=Math.max(1.5,R*.07);
+    if(trapped(u)){g.fillStyle='rgba(214,240,252,.55)';g.strokeStyle=`rgba(${col},.95)`;g.beginPath();g.ellipse(cx,line,wide*1.25,wide*.5,0,0,7);g.fill();g.stroke();g.restore();return Math.min(top,cy-R*.6)}
+    for(let n=0;n<2;n++){const f=(t+n*.5)%1,rx=wide+R*.38*f;g.strokeStyle=`rgba(225,245,255,${.55*(1-f)})`;g.beginPath();g.ellipse(cx,line,rx,rx*.38,0,0,7);g.stroke()}
+    g.strokeStyle=`rgba(${col},.95)`;g.beginPath();g.ellipse(cx,line,wide,wide*.38,0,0,Math.PI);g.stroke();
+    if(under)for(let n=0;n<4;n++){const f=(t+n*.27)%1;ell(cx+R*.22*Math.sin(n*2.4),line-R*.5*f,R*.06*(1-f*.5),'rgba(225,245,255,.8)')}
+    g.restore();return Math.min(top,cy-R*.6)};
+  const beat=()=>Math.floor(performance.now()/260)%4; // water moves in four frames on the units' idle beat: no redraws of its own
+  const drawFalls=falls=>{const f4=beat(),t=f4/4;
+    for(const [a,b,c,d] of falls){g.save();g.beginPath();g.moveTo(...a);g.lineTo(...b);g.lineTo(...c);g.lineTo(...d);g.closePath();g.fillStyle='rgba(110,184,226,.55)';g.fill();g.clip();
+      const at=(f,v)=>{const p=[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],q=[d[0]+(c[0]-d[0])*f,d[1]+(c[1]-d[1])*f];return[p[0]+(q[0]-p[0])*v,p[1]+(q[1]-p[1])*v]};
+      g.lineCap='round';for(let n=0;n<7;n++){const f=(n+.5)/7,off=(n*.37)%1;g.strokeStyle=n%2?'rgba(255,255,255,.75)':'rgba(205,238,255,.6)';g.lineWidth=Math.max(1,R*(n%2?.07:.11));
+        for(let k=-1;k<2;k++){const v=((t+off)%1+k)*1;g.beginPath();g.moveTo(...at(f,Math.max(0,v)));g.lineTo(...at(f,Math.min(1,Math.max(0,v+.38))));g.stroke()}}
+      g.strokeStyle='rgba(235,250,255,.9)';g.lineWidth=Math.max(2,R*.12);ln2(a,b);g.restore();
+      for(let n=0;n<6;n++){const f=(n+.5)/6,p=at(f,1),s=R*(.12+.07*Math.sin(f4*Math.PI/2+n*2.1));ell(p[0],p[1],s,'rgba(235,250,255,.7)')}}};
   // the units go on a copy of the terrain; the tiles in front of each one are drawn again over it, clipped to the unit (the painter's order, at a fraction of the cost)
   const key=cv.width+'x'+cv.height;
   const frontOf=u=>{const set=new Set(bodyCells(u).map(c=>c.join(',')));for(let i=TL.length-1;i>=0;i--){const q=TL[i].t.x+','+TL[i].t.y;if(set.has(q))return q}return u.x+','+u.y};
@@ -2600,7 +2670,10 @@ function drawBoard(mm,tg,stl,A){
     const lying=new Set(corpses.map(c=>c.who)),on=new Map();for(const u of (window.SPR?units.filter(u=>u.hp>0?seenU(u):(SPR.dying(u)||lying.has(u)&&seenU(u)&&SPR.ready(u))):alive().filter(u=>seenU(u))).concat(totems)){const q=big(u)?frontOf(u):u.x+','+u.y;if(!on.has(q))on.set(q,[]);on.get(q).push(u)}
     for(const e of TL)e.hit.polys.length=e.base;
     for(let i=0;i<TL.length;i++){
-      const e=TL[i],{x,y}=e.t,here0=on.get(x+','+y);if(!here0)continue;
+      const e=TL[i],{x,y}=e.t,here0=on.get(x+','+y);
+      if(e.falls){drawFalls(e.falls);const xs=e.falls.flat().map(q=>q[0]),ys=e.falls.flat().map(q=>q[1]),fb=[Math.min(...xs)-R*.3,Math.min(...ys),Math.max(...xs)+R*.3,Math.max(...ys)+R*.3];
+        g.save();g.beginPath();g.rect(fb[0],fb[1],fb[2]-fb[0],fb[3]-fb[1]);g.clip();for(let j=i+1;j<TL.length;j++){const f=TL[j].bb;if(!(f[0]>fb[2]||f[2]<fb[0]||f[1]>fb[3]||f[3]<fb[1]))drawTile(TL[j].t,false,false,y)}g.restore()}
+      if(!here0)continue;
       const here=here0.sort((a,b)=>((a.hp<=0)-(b.hp<=0))*-1||(a===active)-(b===active)),{cx,cy,hit}=e;let box=null;
       if(e.gl){g.save();g.beginPath();g.rect(cx-R*.5,cy-R*.5,R,R*.95);g.clip();drawTile(e.t,false,true);g.restore()} // the terrain has the tile's glyphs; a unit standing there hides them
     for(const u of here){
@@ -2610,14 +2683,16 @@ function drawBoard(mm,tg,stl,A){
       let by=cy-r*(VMODE==='top'?.15:1.1),topY=by-r;
       const art=u.art||u.mount; // a scene's wagon: drawn as a prop that moves with its unit; `mount` seats the unit on it
       if(art&&window.PROPART){PROPART.draw(Object.assign(ART,{g,wx:(u.x+.5*(u.y&1))*SQ3,wy:u.y*1.5,d:ht(u.x,u.y)*LV*R,x:u.x,y:u.y,s:1.3,oy:0,gx:0,gy:0,haze:0,flip:u.hdg||1}),'{')}
-      if(!art&&!u.gate)ell(cx,cy,Z*.55,'rgba(0,0,0,.35)');
-      if(spr&&liv&&!art&&!giant&&(!SCENE||team))ell(cx,cy,R*.62,team?'rgba(61,107,224,.24)':'rgba(204,70,58,.24)',team?'#3d6be0':'#cc463a',2.5); // team ring at the unit's feet
-      if(u===active&&liv&&!giant)ell(cx,cy,R*.74,null,'#e2b24c',2.5);
+      const wet=spr&&liv&&!art&&!giant&&!u.mount&&depthOf(u)||0;
+      if(!art&&!u.gate&&!wet)ell(cx,cy,Z*.55,'rgba(0,0,0,.35)');
+      if(spr&&liv&&!art&&!giant&&!wet&&(!SCENE||team))ell(cx,cy,R*.62,team?'rgba(61,107,224,.24)':'rgba(204,70,58,.24)',team?'#3d6be0':'#cc463a',2.5); // team ring at the unit's feet
+      if(u===active&&liv&&!giant&&!wet)ell(cx,cy,R*.74,null,'#e2b24c',2.5);
       if(u.guard&&liv)ell(cx,cy,R*.84,null,'#8da1af',2,[4,3]);
       g.globalAlpha=u.st.vanish?.5:1;
       if(u.art){topY=cy-R*1.7;by=topY+r}
       else if(spr&&u.mount){const f=u.hdg||1,seat=cy-R*1.02,sx=cx+f*R*.1; // on the wagon's bench, legs out of sight
         g.save();g.beginPath();g.rect(cx-R*3,cy-R*6,R*6,seat-(cy-R*6));g.clip();topY=SPR.draw(g,u,sx,seat+R*.5,R,VMODE==='top');g.restore();by=topY+r;}
+      else if(wet){topY=wade(g,u,cx,cy,hit.polys[0],wet,team);by=topY+r}
       else if(spr){topY=SPR.draw(g,u,cx,cy+(giant?R*.4:0),Z,VMODE==='top');by=topY+r} // a giant's feet sit a little low, so it stands in the middle of its seven hexes
       else if(u.gate){hit.polys.push([[cx-R*.85,cy-R*2.2],[cx+R*.85,cy-R*2.2],[cx+R*.85,cy+R*.5],[cx-R*.85,cy+R*.5]]);g.globalAlpha=1;continue} // the gate is its landmark: tap the doors; one bar for both below
       else if(u.totem){ // a carved post in its element's colour, banded in its side's
@@ -2708,7 +2783,7 @@ async function tap(x,y){
   if(busy&&window.FX&&FX.skipSeq&&FX.skipSeq())return; // a tap cuts the casting sequence short
   if(PL){placeTap(x,y);return}
   const ut=atR(x,y);
-  if(!mode||busy||isAI(active)){FOCUS=ut||null;inspect=ut?`${ut.n}: ${ut.hp}/${ut.max} HP · height ${fmtH(ht(x,y))}${stText(ut)?' · '+stText(ut):''}`:window.BOSS&&BOSS.spring(x,y)?'Clear spring':(BLDG.has(x+','+y)?bldText(x+','+y):`Height ${fmtH(ht(x,y))} tile.${fieldText(x,y)} Hold a tile to read the height rules.`);render();return}
+  if(!mode||busy||isAI(active)){FOCUS=ut||null;inspect=ut?`${ut.n}: ${ut.hp}/${ut.max} HP · height ${fmtH(ht(x,y))}${stText(ut)?' · '+stText(ut):''}`:ICE.has(x+','+y)?'Ice':wet(x,y)?'Water: '+WADES[wet(x,y)].toLowerCase():(BLDG.has(x+','+y)?bldText(x+','+y):`Height ${fmtH(ht(x,y))} tile.${fieldText(x,y)} Hold a tile to read the height rules.`);render();return}
   const k=x+','+y;
   // Double tap: tapping the pending target or tile again does the same as the Confirm button
   if(preview){
@@ -3052,7 +3127,7 @@ async function aiStep(u){
     const zRisk=path=>{let at0={x:u.x,y:u.y},n=0;for(const [px,py] of path){n+=LO.zoneStrikers(u,at0,alive(),dist,walls,ROUND()).length;at0={x:px,y:py}}return n*35}; // walking out of a zone costs a blow
     if(u.aim>0&&foes.some(f=>!hidden(f,u)&&dmgA.some(A=>canHit(u,A,u,f)))){if(fin.length&&fin[0][0]>0.5){await fin[0][1]();return true}return false} // Aim is worth more than a better tile while a shot is on
     let best=null,bs=score(u.x,u.y);
-    for(const [k,path] of reach(u,moveRange(u),0,hzAvoid())){const [x,y]=k.split(',').map(Number),s=score(x,y)-zRisk(path);if(s>bs){bs=s;best=[x,y]}}
+    for(const [k,path] of reach(u,moveRange(u),0,hzAvoid())){const [x,y]=k.split(',').map(Number);if(wet(x,y)===4)continue;const s=score(x,y)-zRisk(path);if(s>bs){bs=s;best=[x,y]}}
     if(!best&&HZ)for(const k of reach(u).keys()){const [x,y]=k.split(',').map(Number),s=score(x,y);if(s>bs){bs=s;best=[x,y]}} // every safe way is blocked: take one hit crossing a hazard rather than stand off forever
     if(best){await moveTo(u,best[0],best[1]);return true}
   }

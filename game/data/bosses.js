@@ -44,7 +44,7 @@
       // Rot: heal is its share of health mended per stack on each of its turns; dot the share a fighter loses per stack
       rot: { heal: 0.0012, dot: 0.009, max: 10 },
       react: { ability: 'boss_splash', near: 1, say: 'The Mire splashes back!' },
-      pool: { turns: 8, max: 21 }, sumps: [[3, 3], [6, 3], [3, 7], [6, 7]], springs: [[3, 5], [6, 5], [5, 8]],
+      pool: { turns: 8, max: 21 }, sumps: [[3, 3], [6, 3], [3, 7], [6, 7], [1, 4], [8, 4], [0, 8], [9, 8]], // bog that is there from the start
       testLevel: 8, testGear: 2, testParty: [['warrior', 'Warrior'], ['archer', 'Archer'], ['cleric', 'Cleric'], ['wizard', 'Wizard']],
       phases: [
         { at: 1, skills: ['boss_spit', 'boss_tendril', 'boss_spray'], rushEvery: 4, marks: 2 },
@@ -114,6 +114,7 @@
   })();
   D.maps.boss_mire_heart = {
     name: 'The Heart of the Mire', theme: 'swamp', asym: true, boss: true,
+    water: { '1,3': 1, '2,3': 1, '6,4': 1, '6,5': 1, '4,8': 1 }, // clear springs, shins deep: two pairs and a single
     heights: [
       [1,1,1,1,1,1,1,1,1,1],
       [1,1,1,1,1,1,1,1,1,1],
@@ -128,13 +129,17 @@
       [1,1,1,1,1,1,1,1,1,1],
       [1,1,1,1,1,1,1,1,1,1]],
     voids: [[0, 0], [9, 0], [0, 11], [9, 11]],
-    rocks: [[0, 3], [0, 4], [1, 4], [9, 3], [9, 4], [8, 4], [4, 5], [5, 5], [4, 6], [0, 8], [9, 9], [0, 9], [9, 8], [2, 2], [7, 2], [0, 6], [8, 9], [2, 4], [7, 4], [3, 8], [6, 8], [1, 9]],
-    props: { '0,3': 'w', '0,4': 'w', '1,4': 'w', '9,3': 'w', '9,4': 'w', '8,4': 'w', '4,5': 'w', '5,5': 'w', '4,6': 'w', '0,8': 'w', '9,9': 'w', '0,9': 'w', '9,8': 'w', '2,2': 'd', '7,2': 'd', '0,6': 'd', '8,9': 'd', '2,4': 'r', '7,4': 'r', '3,8': 'r', '6,8': 'r', '1,9': 'r' },
+    rocks: [[0, 3], [0, 4], [9, 3], [9, 4], [9, 9], [0, 9], [2, 2], [7, 2], [0, 6], [8, 9], [2, 4], [7, 4], [3, 8], [6, 8], [1, 9]],
+    props: { '0,3': 'd', '0,4': 'r', '9,3': 'd', '9,4': 'r', '9,9': 'd', '0,9': 'd', '2,2': 'd', '7,2': 'd', '0,6': 'd', '8,9': 'd', '2,4': 'r', '7,4': 'r', '3,8': 'r', '6,8': 'r', '1,9': 'r' },
     spawns: {
       P: [[3, 11], [4, 11], [5, 11], [6, 11], [3, 10], [4, 10], [5, 10], [6, 10]],
       E: [[4, 1], [5, 1], [4, 0], [5, 0], [3, 1], [6, 1], [4, 2], [6, 2]]
     }
   };
+  // level the ground round the springs, so none of them spills over an edge
+  { const m = D.maps.boss_mire_heart;
+    for (const k in m.water) { const [x, y] = k.split(',').map(Number), o = y & 1 ? 1 : -1;
+      for (const [a, b] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1], [x + o, y - 1], [x + o, y + 1]]) if (m.heights[b] && m.heights[b][a] < m.heights[y][x]) m.heights[b][a] = m.heights[y][x]; } }
   // The landing: a terrace at the head of a broken stair, a floor of five pillars below it, drops along the sides.
   D.maps = D.maps || {};
   const rows = [2, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0];

@@ -538,6 +538,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         btn('Skirmish (battle prototype)', skirmish, 'full'), h('div', { style: 'height:8px' }),
         btn('Boss fight test: the Stair Bull', () => bossTest('stair_bull'), 'full'), h('div', { style: 'height:8px' }),
         btn('Boss fight test: the Crowned Mire', () => bossTest('crowned_mire'), 'full'), h('div', { style: 'height:8px' }),
+        btn('Water test: Silverfall', () => waterTest(), 'full'), h('div', { style: 'height:8px' }),
         btn('Boss fight test: the Frost Colossus', () => bossTest('frost_colossus'), 'full'), h('div', { style: 'height:8px' }),
         btn('Balance simulator', openSim, 'full'), h('div', { style: 'height:8px' }),
         btn('Import a save file', importFile, 'full')));
@@ -613,6 +614,12 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function openSim() { let w = null; try { w = window.open('sim.html', '_blank'); } catch (e) { w = null; } if (!w) location.href = 'sim.html'; } // the headless balance simulator (sim.html), same folder as this page
   function skirmish() { showShell(false); document.body.classList.remove('campaign'); if (window.showSetup) window.showSetup(); }
   // phase 1 of the boss fights (design/boss_fights.md): a fight with a set party, outside any campaign
+  function waterTest() {
+    window.__campaignBattle = true; showShell(false); document.body.classList.add('campaign'); addRetreat();
+    const side = list => list.map(c => toBuild(c));
+    window.Battle.start({ map: 'water_falls', playerBuilds: side(['warrior', 'archer', 'cleric', 'wizard']), enemyBuilds: side(['warrior', 'rogue', 'archer', 'monk']),
+      placement: true, hideOverlay: true, onEnd: () => { window.__campaignBattle = false; removeRetreat(); showShell(true); view = 'title'; render(); } });
+  }
   function bossTest(id) {
     window.__campaignBattle = true; showShell(false); document.body.classList.add('campaign'); addRetreat();
     window.Battle.start(Object.assign(window.BOSS.fight(id), { placement: true, hideOverlay: true,

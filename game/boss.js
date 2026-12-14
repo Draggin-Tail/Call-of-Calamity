@@ -99,7 +99,7 @@
     checkEnd();
   }
   // End of a turn: a clear spring washes a stack off whoever stands in it; bog lays one on.
-  const spring = (x, y) => !!(B && B.def.springs && B.def.springs.some(s => s[0] === x && s[1] === y));
+  const spring = (x, y) => wet(x, y) > 0; // the clear springs are real water
   function ground(u) {
     if (!B || !B.def.rot || over || u.hp <= 0 || u.obj) return;
     const foot = q => q.x === u.x && q.y === u.y;
