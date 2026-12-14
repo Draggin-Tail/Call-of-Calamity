@@ -412,6 +412,8 @@ const DEC=Object.keys(CR.statuses).filter(k=>CR.statuses[k].decrement==='ownTurn
 const TR=window.GAME_TRIGGERS;
 TR.validate(GD).forEach(m=>console.warn(m)); // reports any unknown trigger/condition/effect/tag/status word in the JSON
 const ht=(x,y)=>HT[y][x];
+// the picture only: water sits WATER_LIP below the land round it, so ground on a map with water is drawn that much higher. Rules use ht().
+const WATER_LIP=.25,lip=(x,y)=>WATER.size&&!WATER.has(x+','+y)?WATER_LIP:0,hv=(x,y)=>HT[y][x]+lip(x,y);
 const toBuild=id=>({primary:id,secondary:null,passives:[],gear:LO.defaultGear(id)});
 const DEF={P:CR.battlefield.defaultParties.P.map(toBuild),E:CR.battlefield.defaultParties.E.map(toBuild)};
 let PACKS=[],DELIV=0,SAVED=0,TOTALG=0; // favor fights: items lying on the ground, and how many have been delivered
@@ -2283,7 +2285,7 @@ function drawBoard(mm,tg,stl,A){
   for(const c of alive())if(c.cast){const A3=AB[c.cast.a];if(A3.area&&c.cast.tile)aoeFootprint(c,A3,c.cast.tile).tiles.forEach(t=>castFp.add(t))}
   const P2=(wx,wy,z)=>{const [rx,ry]=rot(wx-CEN.x,wy-CEN.y,th);return[w/2+rx*R,cys+ry*R*KY-z,ry]};
   FXP={P2,R};
-  if(window.SPR)SPR.frame((x,y)=>{const [wx,wy]=wpos(x,y);return P2(wx,wy,ht(x,y)*LV*R)});
+  if(window.SPR)SPR.frame((x,y)=>{const [wx,wy]=wpos(x,y);return P2(wx,wy,hv(x,y)*LV*R)});
   const poly=(P,fill,stroke,lw=1)=>{g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}};
   const ell=(cx,cy,rx,fill,stroke,lw,dash)=>{g.beginPath();g.ellipse(cx,cy,rx,rx*KY,0,0,7);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.setLineDash(dash||[]);g.strokeStyle=stroke;g.lineWidth=lw;g.stroke();g.setLineDash([])}};
   const TXF=TEX&&(TEXF[THEME]||TEXF.stone),PAT={},TS=2.4/128; // texture: one 128px image spans 2.4 hex widths
@@ -2321,12 +2323,12 @@ function drawBoard(mm,tg,stl,A){
   const BEAM='#3a2716',lerp=(p,q,f)=>[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f];
   const ln2=(p,q)=>{g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke()};
   // a pitched roof's corner heights come from its plan (roofPlan), so neighbouring tiles share them and the faces are clean planes
-  const roofCorner=(x,y,i,bk)=>{const [wx,wy]=wpos(x,y),an=(-90+60*i)*Math.PI/180;return bk._roofZ(wx+Math.cos(an),wy+Math.sin(an))};
+  const roofCorner=(x,y,i,bk)=>{const [wx,wy]=wpos(x,y),an=(-90+60*i)*Math.PI/180;return bk._roofZ(wx+Math.cos(an),wy+Math.sin(an))+lip(x,y)};
   const pitchOf=k=>{const b=BLDG.get(k);return b&&KIT[b.kind].pitch?b:null};
   const outEdge=(bk,x,y,i)=>{const [a,b]=NB6(x,y)[i];return!inb(a,b)||BLDG.get(a+','+b)!==bk};
   // one side face: roof band above the eaves (pitched kinds), then the wall with its frame, footing and a window or the door on outside faces
   const bldFace=(W4,i,x,y,fdk)=>{
-    const A=W4[3],B=W4[2],U=LV*R,za=(A[1]-W4[0][1])/U,zb=(B[1]-W4[1][1])/U,bk=BLDG.get(x+','+y),K=KIT[bk.kind],h=ht(x,y),dark=`rgba(0,0,0,${.12+.4*fdk})`,ref=[A,B];
+    const A=W4[3],B=W4[2],U=LV*R,za=(A[1]-W4[0][1])/U,zb=(B[1]-W4[1][1])/U,bk=BLDG.get(x+','+y),K=KIT[bk.kind],h=hv(x,y),dark=`rgba(0,0,0,${.12+.4*fdk})`,ref=[A,B];
     const out=outEdge(bk,x,y,i),pt=(f,z)=>[A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f-z*U];
     if(K.pitch&&!out){texSide(W4,K.roof,x*R,0,dark,ref);return} // inside the building: only roof shows
     const eb=K.pitch?.16:0,wt=Math.min(za,zb)-eb,at=(f,v)=>pt(f,wt*(1-v)); // at(f, v): v from the top of the plain wall (0) to the ground (1)
@@ -2337,7 +2339,7 @@ function drawBoard(mm,tg,stl,A){
     if(K.palace){ // the palace's masonry: a cream wash, string courses, and per face a window, or the door, rose or banner the map names
       poly(quad(0,1),K.paint);if(K.pitch)texSide([pt(0,za-eb),pt(1,zb-eb),pt(1,zb),pt(0,za)],K.roof,x*R,0,dark,ref),poly([pt(0,za-eb),pt(1,zb-eb),pt(1,zb),pt(0,za)],K.tint);
       // heights on this face are counted from the floor in front of it, not from the foot of the column, so nothing hides below the terrace
-      const [na,nb]=NB6(x,y)[i],floor=Math.max(6,inb(na,nb)&&!VOID.has(na+','+nb)?ht(na,nb):0),vis=wt-floor;if(!out||vis<1)return;const [L0,L1]=A[0]<B[0]?[A,B]:[B,A],P=(u,z)=>[L0[0]+(L1[0]-L0[0])*u,L0[1]+(L1[1]-L0[1])*u-(z+floor)*U],lw=Math.max(1,R*.045),G='#d9a43a',
+      const [na,nb]=NB6(x,y)[i],floor=Math.max(6,inb(na,nb)&&!VOID.has(na+','+nb)?hv(na,nb):0),vis=wt-floor;if(!out||vis<1)return;const [L0,L1]=A[0]<B[0]?[A,B]:[B,A],P=(u,z)=>[L0[0]+(L1[0]-L0[0])*u,L0[1]+(L1[1]-L0[1])*u-(z+floor)*U],lw=Math.max(1,R*.045),G='#d9a43a',
         what=FACE[x+','+y+','+i],arch=(u,w,z0,z1,fill,edge,e=lw*1.6)=>{g.beginPath();g.moveTo(...P(u-w,z0));g.lineTo(...P(u-w,z1));g.quadraticCurveTo(...P(u-w*.85,z1+w*1.5),...P(u,z1+w*2.2));g.quadraticCurveTo(...P(u+w*.85,z1+w*1.5),...P(u+w,z1));g.lineTo(...P(u+w,z0));g.closePath();g.fillStyle=fill;g.fill();g.strokeStyle=edge;g.lineWidth=e;g.stroke()},
         band=z=>{g.strokeStyle='rgba(250,240,212,.9)';g.lineWidth=Math.max(2,R*.1);ln2(P(0,z),P(1,z))};
       g.save();g.beginPath();g.moveTo(...P(0,0));g.lineTo(...P(1,0));g.lineTo(...P(1,vis));g.lineTo(...P(0,vis));g.closePath();g.clip();
@@ -2381,7 +2383,7 @@ function drawBoard(mm,tg,stl,A){
   // the top: a pitched roof shades toward its eaves and shows a ridge; flat tops get battlements, stakes, a well shaft or crate lids
   const bldTop=(C,x,y,h,cx,cy)=>{
     const bk=BLDG.get(x+','+y),K=KIT[bk.kind],M=[cx,cy],up=LV*R*.28;
-    NB6(x,y).forEach(([a,b],i)=>{const p=C[i],q=C[(i+1)%6],out=outEdge(bk,x,y,i),nh=inb(a,b)?ht(a,b):-9;
+    NB6(x,y).forEach(([a,b],i)=>{const p=C[i],q=C[(i+1)%6],out=outEdge(bk,x,y,i),nh=inb(a,b)?hv(a,b):-9;
       if(K.pitch){if(out){g.strokeStyle='#3e2c14';g.lineWidth=Math.max(1.5,R*.08);ln2(p,q)}
         else if(h===bk._top&&nh===h&&bk._top>bk._wall){const m=lerp(p,q,.5);g.strokeStyle='#5a4220';g.lineWidth=Math.max(2,R*.12);g.lineCap='round';ln2([cx,cy],m)}}
       else if(K.lip&&out&&nh<h-.25){g.lineCap='butt';g.strokeStyle='#cfc6b0';g.lineWidth=Math.max(2,R*.13);ln2(p,q);g.strokeStyle='rgba(40,34,24,.5)';g.lineWidth=1;ln2(p,q)} // a stone lip along the drop
@@ -2402,7 +2404,7 @@ function drawBoard(mm,tg,stl,A){
   const WC=WELDS.get(HT)||WELDS.set(HT,new Map()).get(HT);
   const weld=(x,y,i)=>{const id=(y*64+x)*6+i;let v=WC.get(id);if(v===undefined)WC.set(id,v=weldAt(x,y,i));return v};
   const weldAt=(x,y,i)=>{const N=NB6(x,y),T=[[x,y,i]];for(const [n,o] of [[N[(i+5)%6],2],[N[i],4]])if(inb(n[0],n[1])&&!VOID.has(n[0]+','+n[1]))T.push([n[0],n[1],(i+o)%6]);
-    const K=T.map(([a,b])=>a+','+b),tilts=n=>SLOPE.has(K[n])||soft(K[n]),own=n=>SLOPE.has(K[n])?TER.corner(...T[n]):ht(T[n][0],T[n][1]);
+    const K=T.map(([a,b])=>a+','+b),tilts=n=>SLOPE.has(K[n])||soft(K[n]),own=n=>SLOPE.has(K[n])?TER.corner(...T[n])+lip(T[n][0],T[n][1]):hv(T[n][0],T[n][1]);
     const wet=n=>PROPS[K[n]]==='w'||PROPS[K[n]]==='l'||PROPS[K[n]]==='y';
     const joined=(m,n)=>soft(K[m])||soft(K[n])||wet(m)||wet(n)?Math.abs(ht(T[m][0],T[m][1])-ht(T[n][0],T[n][1]))<=1.5:!TER.cliff(T[m][0],T[m][1],T[n][0],T[n][1]);
     if(!tilts(0))return own(0);
@@ -2418,7 +2420,7 @@ function drawBoard(mm,tg,stl,A){
     texSide(W4,SHELL.tex||'ashlar',a[0],0,SHELL.pale?`rgba(60,38,16,${.05+.2*side})`:`rgba(12,8,10,${.28+.3*side})`,[a,b]);if(SHELL.tint)poly(W4,SHELL.tint);
     if(!SHELL.pale){const sh=g.createLinearGradient(0,at(.5,SHELL.top)[1],0,at(.5,SHELL.top*.45)[1]);sh.addColorStop(0,'rgba(6,4,8,.8)');sh.addColorStop(1,'rgba(6,4,8,0)');poly(W4,sh)}
     else{g.strokeStyle='#d9a43a';g.lineWidth=Math.max(2,R*.1);ln2(at(0,SHELL.top-1),at(1,SHELL.top-1));g.strokeStyle='rgba(255,246,220,.9)';ln2(at(0,SHELL.top-.7),at(1,SHELL.top-.7))}
-    const base=Math.max(SHELL.base,ht(x,y)),lw=Math.max(1,R*.05);
+    const base=Math.max(SHELL.base,hv(x,y)),lw=Math.max(1,R*.05);
     if(WIN.has(k)&&SHELL.glass==='gold'){const z0=base+.5,z1=SHELL.top-2.2,arch=(e=0)=>{g.beginPath();g.moveTo(...at(.08-e,z0-e));g.lineTo(...at(.08-e,z1));g.quadraticCurveTo(...at(.1-e,z1+.8+e),...at(.5,z1+1.2+e));g.quadraticCurveTo(...at(.9+e,z1+.8+e),...at(.92+e,z1));g.lineTo(...at(.92+e,z0-e));g.closePath()};
       arch(.06);g.fillStyle='#a87c2c';g.fill();arch();const gl=g.createLinearGradient(0,at(.5,z1+1.2)[1],0,at(.5,z0)[1]);gl.addColorStop(0,'#fffdf0');gl.addColorStop(.6,'#ffe9b4');gl.addColorStop(1,'#f4c578');g.fillStyle=gl;g.fill();
       g.save();g.clip();g.strokeStyle='#b4872f';g.lineWidth=lw*1.3;for(const f of [.3,.5,.7])ln2(at(f,z0),at(f,z1+1.3));for(let z=z0+.8;z<z1+1;z+=1.7){ln2(at(.5,z+.75),at(.92,z));ln2(at(.92,z),at(.5,z-.75));ln2(at(.5,z-.75),at(.08,z));ln2(at(.08,z),at(.5,z+.75))}g.restore();arch();g.strokeStyle='#8a6420';g.lineWidth=lw*1.6;g.stroke()}
@@ -2455,7 +2457,7 @@ function drawBoard(mm,tg,stl,A){
   const rails=(x,y,wx,wy,h,k,CZ)=>{const st=STAIR.has(k),up=R*.27,w=Math.max(1,R*.04),segs=[];
     // an edge gets a wall only where it is a real drop: compared at the shared edge itself, so a flight's ramp counts by where it actually is.
     // Nothing is ever walled between two tiles of a flight
-    const edgeZ=(tx,ty,i)=>{if(!STAIR.has(tx+','+ty))return ht(tx,ty);const c=rampTop(tx,ty,ht(tx,ty),tx+','+ty);return(c[i]+c[(i+1)%6])/2};
+    const edgeZ=(tx,ty,i)=>{if(!STAIR.has(tx+','+ty))return hv(tx,ty);const c=rampTop(tx,ty,hv(tx,ty),tx+','+ty);return(c[i]+c[(i+1)%6])/2};
     const own=BLDG.get(k);if(own&&KIT[own.kind].palace)return;
     NB6(x,y).forEach(([a,b],i)=>{if(!inb(a,b)||VOID.has(a+','+b))return;const nk=a+','+b;if(st&&STAIR.has(nk))return;
       if(FLIGHT.has(k)||FLIGHT.has(nk))return; // a flight carries its own balustrades
@@ -2475,7 +2477,7 @@ function drawBoard(mm,tg,stl,A){
       g.lineCap='butt';g.strokeStyle='rgba(40,32,20,.55)';g.lineWidth=Math.max(1.5,R*.09);ln2([A[0],A[1]+R*.05],[B[0],B[1]+R*.05]);g.strokeStyle='#e8dec4';g.lineWidth=Math.max(1,R*.06);ln2(A,B)}};
   // a ramp is drawn as one true incline from the level below it to the level above (the walking rules are the slope's), so its treads run straight
   const rampTop=(x,y,h,k)=>{const [ux,uy]=STAIR.get(k),up=[],down=[],avg=a=>a.length?a.reduce((p,q)=>p+q,0)/a.length:h,ext=Math.abs(uy)>Math.abs(ux)?.5:.866;
-    NB6(x,y).forEach(([a,b],i)=>{if(!inb(a,b)||VOID.has(a+','+b))return;const an=(-60+60*i)*Math.PI/180,d=Math.cos(an)*ux+Math.sin(an)*uy,hn=ht(a,b);if(Math.abs(d)<.6||Math.abs(hn-h)>1.25)return;(d>0?up:down).push(STAIR.has(a+','+b)?(h+hn)/2:hn)});
+    NB6(x,y).forEach(([a,b],i)=>{if(!inb(a,b)||VOID.has(a+','+b))return;const an=(-60+60*i)*Math.PI/180,d=Math.cos(an)*ux+Math.sin(an)*uy,hn=hv(a,b);if(Math.abs(d)<.6||Math.abs(hn-h)>1.25)return;(d>0?up:down).push(STAIR.has(a+','+b)?(h+hn)/2:hn)});
     const zu=avg(up),zd=avg(down);return[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180,s=(Math.cos(an)*ux+Math.sin(an)*uy)/ext;return zd+(zu-zd)*(Math.max(-1,Math.min(1,s))+1)/2})};
   // a whole flight of steps on its hexes: one even slope along its hex direction from the foot's level to the head's, so
   // neighbouring tiles share every corner and the treads run on; a stone kerb goes round its two sides (pictures only)
@@ -2487,25 +2489,25 @@ function drawBoard(mm,tg,stl,A){
       const A=C[i],B=C[(i+1)%6];g.lineCap='round';g.strokeStyle='#6f5c3a';g.lineWidth=Math.max(3,R*.24);ln2(A,B);g.strokeStyle='#f3e8c8';g.lineWidth=Math.max(2,R*.15);ln2([A[0],A[1]-R*.05],[B[0],B[1]-R*.05])})};
   const hazeAt=y=>HAZE&&y<HAZE?Math.round((1-y/HAZE)*40)/100:0;
   const lastOf={};for(const t of tiles)if(!VOID.has(t.x+','+t.y))lastOf[t.y]=t.x; // a landmark is painted with the last tile of its front row
-  const landBox=l=>{const [wx,wy]=wpos(l.x,l.y),d=ht(l.x,l.y)*LV*R,[cx,cy]=P2(wx+(l.dx||0),wy,d),[bw,up,dn]=PROPART.box(l.k);return[cx-bw*R,cy-up*R,cx+bw*R,cy+dn*R]};
+  const landBox=l=>{const [wx,wy]=wpos(l.x,l.y),d=hv(l.x,l.y)*LV*R,[cx,cy]=P2(wx+(l.dx||0),wy,d),[bw,up,dn]=PROPART.box(l.k);return[cx-bw*R,cy-up*R,cx+bw*R,cy+dn*R]};
   const TL=[]; // the drawn tiles in paint order, with their screen box (for redrawing the ones in front of a unit)
   const drawTile=(t,rec,nolab,uy)=>{ // uy: redrawn over a unit standing in that row // nolab: leave out the tile's glyphs (height, flag, hazard), for the spot under a unit (COMPOSE)
     let gl=0;
     if(VOID.has(t.x+','+t.y))return; // a hole in the footprint: nothing drawn, nothing standable
-    const {x,y,wx,wy}=t,h=ht(x,y),k=x+','+y,AR=ARCH.get(k),d=(AR?archAt(AR,wx,wy).z:h)*LV*R,[cx,cy]=P2(wx,wy,d); // on an arch, tiles and units sit on its curve
+    const {x,y,wx,wy}=t,h=hv(x,y),k=x+','+y,AR=ARCH.get(k),d=(AR?archAt(AR,wx,wy).z+lip(x,y):h)*LV*R,[cx,cy]=P2(wx,wy,d); // on an arch, tiles and units sit on its curve
     // the ground under a prop is drawn flowing into the slopes beside it (the tile is blocked, so this is only a picture)
-    const soil=soft(k)&&NB6(x,y).some(([a,b])=>inb(a,b)&&SLOPE.has(a+','+b)&&!VOID.has(a+','+b)&&Math.abs(ht(a,b)-h)<=1.5)?[0,1,2,3,4,5].map(i=>weld(x,y,i)):null;
+    const soil=soft(k)&&NB6(x,y).some(([a,b])=>inb(a,b)&&SLOPE.has(a+','+b)&&!VOID.has(a+','+b)&&Math.abs(hv(a,b)-h)<=1.5)?[0,1,2,3,4,5].map(i=>weld(x,y,i)):null;
     const sl=SLOPE.has(k)||!!soil&&soil.some(z=>z!==h),cz=i=>soil?soil[i]:weld(x,y,i),PB=pitchOf(k),CZ=[0,1,2,3,4,5].map(i=>sl?cz(i)*LV*R:PB?roofCorner(x,y,i,PB)*LV*R:d); // a slope's corners meet the tiles around it
     if(STAIR.has(k)&&!SLOPE.has(k))CZ.fill((h-.5)*LV*R);
     if(FLIGHT.has(k))flightZ(wx,wy,FLIGHT.get(k)).forEach((z,i)=>CZ[i]=z*LV*R);
     else if(STAIR.has(k)&&SLOPE.has(k))rampTop(x,y,h,k).forEach((z,i)=>CZ[i]=z*LV*R);
     const corner=i=>{const an=(-90+60*i)*Math.PI/180;return[wx+Math.cos(an),wy+Math.sin(an)]};
-    if(AR)for(let i=0;i<6;i++)CZ[i]=archAt(AR,...corner(i)).z*LV*R;
+    if(AR)for(let i=0;i<6;i++)CZ[i]=(archAt(AR,...corner(i)).z+lip(x,y))*LV*R;
     const C=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180;return P2(wx+Math.cos(an),wy+Math.sin(an),CZ[i]).slice(0,2)});
     if(SHELL&&VMODE!=='top')NB6(x,y).forEach(([a,b],i)=>{if(inb(a,b)&&!VOID.has(a+','+b))return;const f=Math.sin((-60+60*i+th)*Math.PI/180);if(f<-.02)shellWall(C[i],C[(i+1)%6],CZ[i],CZ[(i+1)%6],x,y,i,f)});
     const CW=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180;return[wx+Math.cos(an),wy+Math.sin(an)]});
     const UN=UNDER.get(k),lows=[]; // a bridge: first the water, lava or ground it spans
-    if(UN&&UN.kind!=='.'&&h-UN.h>.05){const z=UN.h*LV*R,L=CW.map(p=>P2(p[0],p[1],z).slice(0,2)),wet=UN.kind==='w',hot=UN.kind==='l';lows.push(...L,...L.map(p=>[p[0],p[1]+z]));
+    if(UN&&UN.kind!=='.'&&h-UN.h>.05){const z=(UN.h+(UN.kind==='w'?0:lip(x,y)))*LV*R,L=CW.map(p=>P2(p[0],p[1],z).slice(0,2)),wet=UN.kind==='w',hot=UN.kind==='l';lows.push(...L,...L.map(p=>[p[0],p[1]+z]));
       if(z>0)for(let i=0;i<6;i++){if(Math.sin((-60+60*i+th)*Math.PI/180)<=.02)continue;const a=L[i],b=L[(i+1)%6],Q=[a,b,[b[0],b[1]+z],[a[0],a[1]+z]];if(!(TXF&&texSide(Q,TXF[1],wx*R,0,'rgba(0,0,0,.4)')))poly(Q,`hsl(${TH.h} ${TH.s}% 18%)`)}
       const [mx,my]=P2(wx,wy,z);if(!(TXF&&texTop(L,wet?'water':hot?'lava':TXF[0],z,wet?'rgba(14,44,78,.5)':hot?null:`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`)))poly(L,wet?'hsl(205 45% 22%)':hot?'hsl(16 90% 36%)':`hsl(${TH.h} ${TH.s}% ${24+UN.h*8}%)`);
       poly(L,'rgba(0,0,0,.22)','rgba(8,12,16,.45)',.8); // in the shade of the deck
@@ -2530,7 +2532,7 @@ function drawBoard(mm,tg,stl,A){
           g.save();g.beginPath();[up(W4[3]),up(W4[2]),far(W4[2]),far(W4[3])].forEach((P,n)=>n?g.lineTo(...P):g.moveTo(...P));g.closePath();g.clip();bldFace(W4,i,x,y,fdk);g.restore()}
         else bldFace(W4,i,x,y,fdk);polys.push(W4)}
       else if(TXF&&(()=>{const [na,nb]=NB6(x,y)[i],open=!inb(na,nb)||VOID.has(na+','+nb),step=open?-9:TER.cliff(x,y,na,nb),
-          nk=na+','+nb,meet=!open&&PROPS[k]!=='h'&&PROPS[nk]!=='h'&&(sl||SLOPE.has(nk))&&(!step||(soft(k)||soft(nk))&&Math.abs(ht(na,nb)-h)<=1.25); // slopes that meet: the sliver between them is more ground, not a cut bank
+          nk=na+','+nb,meet=!open&&PROPS[k]!=='h'&&PROPS[nk]!=='h'&&(sl||SLOPE.has(nk))&&(!step||(soft(k)||soft(nk))&&Math.abs(hv(na,nb)-h)<=1.25); // slopes that meet: the sliver between them is more ground, not a cut bank
         const bank=!meet&&!open&&sl&&SLOPE.has(nk)&&Math.abs(step)<1.5;
         if(!texSide(W4,PROPS[k]==='h'?'wall':meet||bank?TXF[0]:TXF[1],wx*R,0,`rgba(0,0,0,${meet?.18:bank?.3:.12+.4*fdk})`))return false;
         if(art&&PROPS[k]!=='h'&&!PATH.has(k)&&!PAVE.has(k)&&step<0&&!meet&&!bank)lips.push([a,b]);return true})()){polys.push(W4)}
@@ -2540,19 +2542,19 @@ function drawBoard(mm,tg,stl,A){
     const falls=[];
     if(WATER.has(k)&&!ICE.has(k))for(let i=0;i<6;i++){ // water pours over any cliff edge facing the camera
       if(Math.sin((-60+60*i+th)*Math.PI/180)<=.02)continue;
-      const [na,nb]=NB6(x,y)[i],drop=inb(na,nb)&&!VOID.has(na+','+nb)?h-ht(na,nb):h+.5;if(drop<.5)continue;
+      const [na,nb]=NB6(x,y)[i],drop=inb(na,nb)&&!VOID.has(na+','+nb)?h-hv(na,nb):h+.5;if(drop<.5)continue;
       const a=C[i],b=C[(i+1)%6],q=[a,b,[b[0],b[1]+Math.min(drop*LV*R,CZ[(i+1)%6])],[a[0],a[1]+Math.min(drop*LV*R,CZ[i])]];falls.push(q);poly(q,'rgba(96,170,214,.82)')}
     const pk=PROPS[k];
     const NBR=y&1?[[x+1,y-1],[x+1,y],[x+1,y+1],[x,y+1],[x-1,y],[x,y-1]]:[[x,y-1],[x+1,y],[x,y+1],[x-1,y+1],[x-1,y],[x-1,y-1]];
     const BK=BLDG.get(k);let rdone=false,sdone=false;
     if(PB&&TXF){ // a roof tile: twelve triangles (corners and edge midpoints) so ridges and hips fall on triangle edges
-      const ring=[],zr=[];CW.forEach((p,i)=>{const q=CW[(i+1)%6],m=[(p[0]+q[0])/2,(p[1]+q[1])/2];ring.push(p,m);zr.push(PB._roofZ(...p),PB._roofZ(...m))});
-      const zc=PB._roofZ(wx,wy);
+      const ring=[],zr=[];CW.forEach((p,i)=>{const q=CW[(i+1)%6],m=[(p[0]+q[0])/2,(p[1]+q[1])/2];ring.push(p,m);zr.push(PB._roofZ(...p)+lip(x,y),PB._roofZ(...m)+lip(x,y))});
+      const zc=PB._roofZ(wx,wy)+lip(x,y);
       if(texFan(ring,zr,[wx,wy],zc,KIT[PB.kind].roof,null)){rdone=true;poly(C,null,'rgba(8,12,16,.3)',.8);
         const c=P2(wx,wy,zc*LV*R);g.lineCap='round';
         NB6(x,y).forEach(([a,b],i)=>{const p=C[i],q=C[(i+1)%6];if(outEdge(PB,x,y,i)){const rim=KIT[PB.kind].rim,E=rim?[P2(...ring[2*i],zr[2*i]*LV*R),P2(...ring[2*i+1],zr[2*i+1]*LV*R),P2(...ring[(2*i+2)%12],zr[(2*i+2)%12]*LV*R)]:[p,q];
             for(const [c0,w] of rim?[['#2a1e10',.2],['#cfc4a6',.12]]:[['#3e2c14',.08]]){g.strokeStyle=c0;g.lineWidth=Math.max(1.5,R*w);for(let n=1;n<E.length;n++)ln2(E[n-1],E[n])}}
-          else if(zc>=PB._top-1e-6&&inb(a,b)&&ht(a,b)===PB._top&&PB._top>PB._wall){const m=P2(...ring[2*i+1],zr[2*i+1]*LV*R);g.strokeStyle=KIT[PB.kind].rim?'#cfc4a6':'#5a4220';g.lineWidth=Math.max(2,R*.12);ln2(c,m)}})}}
+          else if(zc-lip(x,y)>=PB._top-1e-6&&inb(a,b)&&ht(a,b)===PB._top&&PB._top>PB._wall){const m=P2(...ring[2*i+1],zr[2*i+1]*LV*R);g.strokeStyle=KIT[PB.kind].rim?'#cfc4a6':'#5a4220';g.lineWidth=Math.max(2,R*.12);ln2(c,m)}})}}
     else if(sl&&TXF&&pk!=='y'&&(!pk||soil)&&!STAIR.has(k)){const z=[0,1,2,3,4,5].map(cz),G=[(z[1]+z[2]-z[4]-z[5])/(2*Math.sqrt(3)),(z[3]+(z[2]+z[4])/2-z[0]-(z[1]+z[5])/2)/3]; // G from the six corners
       sdone=groundTop(C,wx,wy,d,G,PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`);
       if(sdone){grad=G;const m=Math.hypot(...G);if(m>1e-4){const [vx,vy]=rot(-G[0]/m,-G[1]/m,th),b2=(-.6*vx+.8*vy)*Math.min(1,m*LV_ISO*1.2);poly(C,b2>0?`rgba(255,240,210,${.16*b2})`:`rgba(0,0,0,${.3*-b2})`)}}} // one soft light a tile
@@ -2571,13 +2573,13 @@ function drawBoard(mm,tg,stl,A){
     else if(RUG.has(k))rugOn(C,()=>NB6(x,y).forEach(([a,b],i)=>{if(!RUG.has(a+','+b)){g.strokeStyle=RUGC[1];g.lineWidth=Math.max(1.5,R*.09);ln2(C[i],C[(i+1)%6])}}));
     if(STAIR.has(k)&&RUG.has(k)){rugOn(C,()=>NB6(x,y).forEach(([a,b],i)=>{if(!RUG.has(a+','+b)){g.strokeStyle=RUGC[1];g.lineWidth=Math.max(1.5,R*.09);ln2(C[i],C[(i+1)%6])}}));treads(C,CZ,wx,wy,k,FLIGHT.get(k))} // the steps show through the runner
     if(RAILS)rails(x,y,wx,wy,h,k,CZ);
-    if(SHELL&&!sl)NB6(x,y).forEach(([a,b],i)=>{if(inb(a,b)&&ht(a,b)<=h-1){g.strokeStyle='#d9d0bb';g.lineWidth=Math.max(1.5,R*.1);ln2(C[i],C[(i+1)%6])}});
+    if(SHELL&&!sl)NB6(x,y).forEach(([a,b],i)=>{if(inb(a,b)&&hv(a,b)<=h-1){g.strokeStyle='#d9d0bb';g.lineWidth=Math.max(1.5,R*.1);ln2(C[i],C[(i+1)%6])}});
     if(LIT.has(k)){const c=LIT.get(k),gr=g.createRadialGradient(cx,cy,0,cx,cy,R);gr.addColorStop(0,`rgba(${c},.42)`);gr.addColorStop(1,`rgba(${c},.08)`);poly(C,gr)}
     if(art){
       if(!DRAFT)lips.forEach(([a,b])=>PROPART.fringe(ART,a,b,TXF[0]));
       if(pk==='h'){PROPART.cap(ART,C,i=>{const [a,b]=NB6(x,y)[i];return!inb(a,b)||PROPS[a+','+b]!=='h'})}
       else if(!pk&&(!sl||grad)&&!BK&&!PATH.has(k)&&!PAVE.has(k)&&!ROCKS.includes(k)&&!SCENE&&!DRAFT){if(grad){ART.gx=grad[0]*LV*R;ART.gy=grad[1]*LV*R}PROPART.ground(ART)}}
-    if(VMODE==='top')NBR.forEach(([a,b],i)=>{if(!inb(a,b))return;const dh=h-ht(a,b);if(dh>0){g.beginPath();g.moveTo(C[i][0],C[i][1]);g.lineTo(C[(i+1)%6][0],C[(i+1)%6][1]);g.strokeStyle=dh>1?'#04070a':'rgba(4,7,10,.75)';g.lineWidth=1.5+dh*1.4;g.stroke()}});
+    if(VMODE==='top')NBR.forEach(([a,b],i)=>{if(!inb(a,b))return;const dh=h-hv(a,b);if(dh>0){g.beginPath();g.moveTo(C[i][0],C[i][1]);g.lineTo(C[(i+1)%6][0],C[(i+1)%6][1]);g.strokeStyle=dh>1?'#04070a':'rgba(4,7,10,.75)';g.lineWidth=1.5+dh*1.4;g.stroke()}});
     if(pk==='w'){g.strokeStyle='rgba(160,210,240,.35)';g.lineWidth=1;for(let q=-1;q<=1;q+=2){g.beginPath();g.moveTo(cx-R*.4,cy+q*R*.12);g.quadraticCurveTo(cx,cy+q*R*.12-R*.1,cx+R*.4,cy+q*R*.12);g.stroke()}}
     else if(pk==='l'){g.strokeStyle='rgba(255,220,120,.5)';g.lineWidth=1.2;g.beginPath();g.moveTo(cx-R*.45,cy);g.lineTo(cx-R*.1,cy-R*.08);g.lineTo(cx+R*.1,cy+R*.08);g.lineTo(cx+R*.45,cy);g.stroke()}
     else if(pk==='y'){g.fillStyle='rgba(230,240,120,.45)';for(let q=0;q<3;q++){g.beginPath();g.arc(cx+Math.sin(q*2+x)*R*.35,cy+Math.cos(q*3+y)*R*.12,R*.07+((q+x)%2)*R*.03,0,7);g.fill()}}
@@ -2599,7 +2601,7 @@ function drawBoard(mm,tg,stl,A){
     if(danger.has(k)){poly(C,'rgba(232,48,32,.45)','#ff5a3c',3);gl=1}
     if(PREV&&PREV.tiles.has(k)){const hit=PREV.hit.has(k);poly(C,PREV.ally?(hit?'rgba(90,200,150,.5)':'rgba(90,200,150,.2)'):(hit?'rgba(255,110,60,.5)':'rgba(255,140,60,.2)'),PREV.ally?'#5ac896':'#ff8c3c',hit?3:2)} // targeting preview
     if(SPLASH&&SPLASH.tiles.has(k)&&!(PREV&&PREV.hit.has(k))){let on=false;for(const f of SPLASH.hit)if(f.x===x&&f.y===y)on=true;poly(C,on?'rgba(255,110,60,.5)':'rgba(255,140,60,.2)','#ff8c3c',on?3:2)} // sprays and jumps
-    if(h>0&&!SCENE&&VMODE==='top'){gl=1;if(!nolab){g.font=`800 ${Math.round(R*.46)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=Math.max(2,R*.1);g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(fmtH(h),cx,cy);g.fillStyle='#fff6dc';g.fillText(fmtH(h),cx,cy)}} // height numbers: the flat view only (the 3D view shows height as it is)
+    if(ht(x,y)>0&&!SCENE&&VMODE==='top'){gl=1;if(!nolab){g.font=`800 ${Math.round(R*.46)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=Math.max(2,R*.1);g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(fmtH(ht(x,y)),cx,cy);g.fillStyle='#fff6dc';g.fillText(fmtH(ht(x,y)),cx,cy)}} // height numbers: the flat view only (the 3D view shows height as it is)
     const wl=walls.find(q=>q.x===x&&q.y===y),bn=banners.find(q=>q.x===x&&q.y===y);
     if(wl){const c=wl.team===VIEWER?'#8fb8e0':'#e0907a';poly(C,wl.team===VIEWER?'rgba(110,160,210,.34)':'rgba(210,120,100,.34)',c,3.5);g.fillStyle=c;g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('▦',cx+R*.55,cy+R*.05)}
     if(bn){g.fillStyle=bn.team===VIEWER?'#8fb8e0':'#e0907a';g.font=`700 ${Math.round(R*.66)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',cx-R*.5,cy+R*.1)}
@@ -2639,7 +2641,7 @@ function drawBoard(mm,tg,stl,A){
       g.strokeStyle=gate?'rgba(20,14,6,.7)':'rgba(30,26,20,.4)';g.lineWidth=Math.max(1,R*.04);for(let v=1;v<EDGEH;v++)ln2(S(a0,z0+(z1-z0)*v/EDGEH),S(a1,z0+(z1-z0)*v/EDGEH));
       if(gate){g.strokeStyle='#caa44a';g.lineWidth=Math.max(1.5,R*.1);for(const f of [.2,.8])ln2(S(a0,z0+(z1-z0)*f),S(a1,z0+(z1-z0)*f))}}
     const lands=LANDS.length&&lastOf[y]===x?LANDS.filter(l=>l.y===y&&(uy===undefined||l.y>uy)):[];
-    for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:ht(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,haze:hazeAt(l.y-2)*.6}),l.k==='gate_crown'&&GATE&&GATE.open?'gate_crown_open':l.k)}
+    for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:hv(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,haze:hazeAt(l.y-2)*.6}),l.k==='gate_crown'&&GATE&&GATE.open?'gate_crown_open':l.k)}
     if(rec){const xs=polys.flat().concat(lows).map(q=>q[0]),ys=polys.flat().concat(lows).map(q=>q[1]),up=Math.max(eup,SHELL?Math.max(R*2.6,(SHELL.top-h+1)*LV*R):pk&&!'wlyh'.includes(pk)?R*2.6:PB?R*1.6:BK?R*1.2:0);
       const hit={x,y,polys,cx,cy};HITS.push(hit);TL.push({t,hit,base:polys.length,cx,cy,gl,bb:[Math.min(...xs),Math.min(...ys)-up,Math.max(...xs),Math.max(...ys)]});
       const e=TL[TL.length-1];e.falls=falls.length?falls:null;if(ARENA&&pk&&art){const [bw,bu]=PROPART.box(pk)||[1.4,2.8];e.bb=[Math.min(e.bb[0],cx-bw*R),Math.min(e.bb[1],cy-bu*R),Math.max(e.bb[2],cx+bw*R),e.bb[3]]} // a peak covers what is behind it, however tall
@@ -2688,7 +2690,7 @@ function drawBoard(mm,tg,stl,A){
       if(giant&&liv){for(const [bx,by] of bodyCells(u)){const c=TL.find(t=>t.t.x===bx&&t.t.y===by);if(c)poly(c.hit.polys[0],u===active?'rgba(226,178,76,.22)':'rgba(204,70,58,.2)',u===active?'#e2b24c':'#cc463a',1.5);for(const [qx,qy] of c.hit.polys[0])box=box?[Math.min(box[0],qx),Math.min(box[1],qy),Math.max(box[2],qx),Math.max(box[3],qy+1)]:[qx,qy,qx,qy+1]}} // so what stands in front covers these too
       let by=cy-r*(VMODE==='top'?.15:1.1),topY=by-r;
       const art=u.art||u.mount; // a scene's wagon: drawn as a prop that moves with its unit; `mount` seats the unit on it
-      if(art&&window.PROPART){PROPART.draw(Object.assign(ART,{g,wx:(u.x+.5*(u.y&1))*SQ3,wy:u.y*1.5,d:ht(u.x,u.y)*LV*R,x:u.x,y:u.y,s:1.3,oy:0,gx:0,gy:0,haze:0,flip:u.hdg||1}),'{')}
+      if(art&&window.PROPART){PROPART.draw(Object.assign(ART,{g,wx:(u.x+.5*(u.y&1))*SQ3,wy:u.y*1.5,d:hv(u.x,u.y)*LV*R,x:u.x,y:u.y,s:1.3,oy:0,gx:0,gy:0,haze:0,flip:u.hdg||1}),'{')}
       const wet=spr&&liv&&!art&&!giant&&!u.mount&&depthOf(u)||0;
       if(!art&&!u.gate&&!wet)ell(cx,cy,Z*.55,'rgba(0,0,0,.35)');
       if(spr&&liv&&!art&&!giant&&!wet&&(!SCENE||team))ell(cx,cy,R*.62,team?'rgba(61,107,224,.24)':'rgba(204,70,58,.24)',team?'#3d6be0':'#cc463a',2.5); // team ring at the unit's feet
@@ -2734,12 +2736,12 @@ function drawBoard(mm,tg,stl,A){
       if(box){let clip=false;const wide=here.some(u=>u.art||u.mount||big(u));for(let j=i+1;j<TL.length;j++){const f=TL[j].bb;if(wide&&TL[j].t.depth<e.t.depth+.5)continue; // a wide actor is not cut by its own rowif(f[0]>box[2]||f[2]<box[0]||f[1]>box[3]||f[3]<box[1])continue;
         if(!clip){clip=true;g.save();g.beginPath();g.rect(box[0],box[1],box[2]-box[0],box[3]-box[1]);g.clip()}drawTile(TL[j].t,false,false,y)}if(clip)g.restore()}
     }
-    if(gateShut()){const L=GATE.leaves,p=L.map(l=>{const [wx,wy]=wpos(l.x,l.y);return P2(wx,wy,ht(l.x,l.y)*LV*R)}),bx=p.reduce((n,q)=>n+q[0],0)/p.length,by=p.reduce((n,q)=>n+q[1],0)/p.length-R*2.3,bw=R*2.4,aim=A&&A.k!=='summon'&&L.some(l=>tg.includes(l));
+    if(gateShut()){const L=GATE.leaves,p=L.map(l=>{const [wx,wy]=wpos(l.x,l.y);return P2(wx,wy,hv(l.x,l.y)*LV*R)}),bx=p.reduce((n,q)=>n+q[0],0)/p.length,by=p.reduce((n,q)=>n+q[1],0)/p.length-R*2.3,bw=R*2.4,aim=A&&A.k!=='summon'&&L.some(l=>tg.includes(l));
       g.fillStyle='#000c';g.fillRect(bx-bw/2-1,by-1,bw+2,8);g.fillStyle='#e2b24c';g.fillRect(bx-bw/2,by,bw*Math.max(0,L[0].hp)/L[0].max,6);if(aim){g.strokeStyle='#ff6a4a';g.lineWidth=2.5;g.strokeRect(bx-bw/2-3,by-3,bw+6,12)}}
     const ps=!over&&!busy&&A?pendingShot(A):null;
     if(ps){ // the path of the aimed shot: its arc, and a cross on what stops it
       const end=ps.stop||ps.to,from=active,[ax,ay]=wpos(from.x,from.y),[bx,by]=wpos(ps.to.x,ps.to.y),[sx,sy]=wpos(end.x,end.y);
-      const z0=ht(from.x,from.y)+GAME_LOF.EYE,z1=ht(ps.to.x,ps.to.y)+GAME_LOF.EYE,peak=ps.path?Math.min(ps.path.peak,LO.shot(active,ps.R)):0;
+      const z0=hv(from.x,from.y)+GAME_LOF.EYE,z1=hv(ps.to.x,ps.to.y)+GAME_LOF.EYE,peak=ps.path?Math.min(ps.path.peak,LO.shot(active,ps.R)):0;
       const whole=Math.hypot(bx-ax,by-ay),upTo=ps.stop&&whole?Math.min(1,Math.hypot(sx-ax,sy-ay)/whole):1;
       const at=t=>P2(ax+(bx-ax)*t,ay+(by-ay)*t,(z0+(z1-z0)*t+peak*4*t*(1-t))*LV*R);
       const col=ps.stop?'#ff6a4a':'#ffe9a8';g.save();g.lineCap='round';
@@ -2758,7 +2760,7 @@ function drawBoard(mm,tg,stl,A){
 }
 if(window.FX){
   FX.init({host:$('bw'),canvas:()=>$('cv'),
-    proj:(x,y,lift)=>{const [wx,wy]=wpos(x,y),d=ht(x,y)*LV*FXP.R,[px,py]=FXP.P2(wx,wy,d+(lift||0));return[px,py,FXP.R]},
+    proj:(x,y,lift)=>{const [wx,wy]=wpos(x,y),d=hv(x,y)*LV*FXP.R,[px,py]=FXP.P2(wx,wy,d+(lift||0));return[px,py,FXP.R]},
     footprint:(u,A,tile)=>[...aoeFootprint(u,A,tile).tiles].map(k=>k.split(',').map(Number)),
     focus:(x,y)=>{ // the spell's target: pan only when it is off screen
       const bw=$('bw'),t=HITS.find(h=>h.x===x&&h.y===y);if(!bw||!t||bw.scrollWidth<=bw.clientWidth+2&&bw.scrollHeight<=bw.clientHeight+2)return;
