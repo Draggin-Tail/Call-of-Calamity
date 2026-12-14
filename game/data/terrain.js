@@ -47,12 +47,14 @@ window.GAME_TERRAIN = (function () {
     const rise = (from, to) => free(to - from) > 0 ? 1 : 0;
     const stepCost = (ax, ay, bx, by) => cliff(ax, ay, bx, by) > 0 ? 2 : 1;
     // leaps from (x,y) over at most L gap tiles in each direction: [{x, y, n}], n = hexes moved (gaps crossed + 1)
-    function leaps(x, y, L) {
+    // also: a further kind of gap for this leap only (the game passes open water, which can be jumped as well as waded)
+    function leaps(x, y, L, also) {
       const out = []; if (L < 1) return out;
+      const gap = k => gapAt(k) || !!also && also(k);
       for (let i = 0; i < 6; i++) {
         let [cx, cy] = nb6(x, y)[i], s = 0;
-        while (s < L && inb(cx, cy) && gapAt(cx + ',' + cy)) { s++;[cx, cy] = nb6(cx, cy)[i]; }
-        if (s && inb(cx, cy) && !gapAt(cx + ',' + cy)) out.push({ x: cx, y: cy, n: s + 1, dir: i });
+        while (s < L && inb(cx, cy) && gap(cx + ',' + cy)) { s++;[cx, cy] = nb6(cx, cy)[i]; }
+        if (s && inb(cx, cy) && !gap(cx + ',' + cy)) out.push({ x: cx, y: cy, n: s + 1, dir: i });
       }
       return out;
     }

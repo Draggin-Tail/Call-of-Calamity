@@ -893,6 +893,11 @@ const jumpDelta=u=>{let d=0;if(u&&u.st)for(const k in u.st)if(u.st[k]>0&&CR.stat
 const jumpOf=(u,extra=0)=>(u.jump||CR.height.defaultClimb)+jumpDelta(u)+extra;
 const zocPenalty=u=>alive().some(f=>f.team!==u.team&&f.st.zoc>0&&dist(f,u)===1)?CR.statuses.zoc.zocRangePenalty:0; // enemy Zone of Control
 const moveRange=u=>Math.max(1,u.mv-zocPenalty(u)+LO.moveMod(u));
+// Leaps a unit may make from (x,y): over holes and lava, and, from dry footing, over open water to dry ground (never over a foe standing in it).
+// The cheapest path picks them only where they beat wading.
+const openWater=k=>WATER.has(k)&&!ICE.has(k);
+function hops(u,x,y,J){const L=TER.leapLen(J),out=TER.leaps(x,y,L);if(!L||!WATER.size||wet(x,y))return out;
+  return out.concat(TER.leaps(x,y,L,openWater).filter(l=>{if(wet(l.x,l.y))return false;let c=[x,y];for(let i=1;i<l.n;i++){c=GAME_TERRAIN.nb6(...c)[l.dir];const o=at(...c);if(o&&(o.team!==u.team||o.totem||o.gate))return false}return true}))}
 function reach(u,mv=moveRange(u),jb=0,av=null){ // av: tiles to path around (the AI avoids live hazards)
   // cheapest-path search: a step costs TER.stepCost (1, plus 1 for climbing up any ledge; slopes and drops cost 1)
   const FF=u.st&&u.st.featherfall>0,J=jumpOf(u,jb),s0=u.x+','+u.y,prev=new Map([[s0,null]]),dd=new Map([[s0,0]]),q=[[u.x,u.y]],done=new Set(),out=new Map(),occ=new Set();
@@ -911,7 +916,7 @@ function reach(u,mv=moveRange(u),jb=0,av=null){ // av: tiles to path around (the
       if(o||bodyAt(nx,ny))occ.add(k);relax(k0,nx,ny,d+TER.stepCost(x,y,nx,ny)+LO.wildCost(wilds,nx,ny,u)+wadeCost(nx,ny),true);
     }
     // leaping a gap: every hex crossed counts, the landing must be within Jump of the take-off, and climbing up to it costs as a ledge does (+1)
-    for(const l of big(u)?[]:TER.leaps(x,y,TER.leapLen(J))){
+    for(const l of big(u)?[]:hops(u,x,y,J)){
       const k=l.x+','+l.y;if(done.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,l.x,l.y,u.team)||(av&&av.has(k))||(Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>J&&!(FF&&ht(l.x,l.y)<ht(x,y))))continue;
       const o=at(l.x,l.y);if(o&&(o.team!==u.team||o.totem||o.gate))continue;
       if(o||bodyAt(l.x,l.y))occ.add(k);relax(k0,l.x,l.y,d+l.n+TER.rise(ht(x,y),ht(l.x,l.y))+LO.wildCost(wilds,l.x,l.y,u)+wadeCost(l.x,l.y));
@@ -2873,7 +2878,7 @@ async function aiStep(u){
   // pressing against the straight line; tiles it cannot walk to from here fall back to the straight distance plus a large penalty
   const pdJ=jumpOf(u),pd=new Map(),pq=[];for(const f of foes){const k=f.x+','+f.y;if(!pd.has(k)){pd.set(k,0);pq.push([f.x,f.y])}}
   const pdDone=new Set(),pdSet=(k,v,x,y)=>{if(pd.has(k)&&pd.get(k)<=v)return;pd.set(k,v);pq.push([x,y])}; // the unit walks toward the foe, so each step is costed from (nx,ny) to (x,y)
-  while(pq.length){let bi=0;for(let i=1;i<pq.length;i++)if(pd.get(pq[i][0]+','+pq[i][1])<pd.get(pq[bi][0]+','+pq[bi][1]))bi=i;const [x,y]=pq.splice(bi,1)[0],k0=x+','+y;if(pdDone.has(k0))continue;pdDone.add(k0);const d=pd.get(k0);for(const [nx,ny] of nbrs(x,y)){const k=nx+','+ny;if(!inb(nx,ny)||pdDone.has(k)||ROCKS.includes(k)||(GATE&&u.team===GATE.team&&gateAt(nx,ny))||LO.wallBlocks(walls,nx,ny,u.team)||!canStep(nx,ny,x,y,pdJ))continue;pdSet(k,d+TER.stepCost(nx,ny,x,y),nx,ny)}for(const l of TER.leaps(x,y,TER.leapLen(pdJ))){const k=l.x+','+l.y;if(pdDone.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,l.x,l.y,u.team)||Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>pdJ)continue;pdSet(k,d+l.n+TER.rise(ht(l.x,l.y),ht(x,y)),l.x,l.y)}}
+  while(pq.length){let bi=0;for(let i=1;i<pq.length;i++)if(pd.get(pq[i][0]+','+pq[i][1])<pd.get(pq[bi][0]+','+pq[bi][1]))bi=i;const [x,y]=pq.splice(bi,1)[0],k0=x+','+y;if(pdDone.has(k0))continue;pdDone.add(k0);const d=pd.get(k0);for(const [nx,ny] of nbrs(x,y)){const k=nx+','+ny;if(!inb(nx,ny)||pdDone.has(k)||ROCKS.includes(k)||(GATE&&u.team===GATE.team&&gateAt(nx,ny))||LO.wallBlocks(walls,nx,ny,u.team)||!canStep(nx,ny,x,y,pdJ))continue;pdSet(k,d+TER.stepCost(nx,ny,x,y),nx,ny)}for(const l of hops(u,x,y,pdJ)){const k=l.x+','+l.y;if(pdDone.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,l.x,l.y,u.team)||Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>pdJ)continue;pdSet(k,d+l.n+TER.rise(ht(l.x,l.y),ht(x,y)),l.x,l.y)}}
   const usePd=pd.has(u.x+','+u.y),nd=(x,y)=>{if(!usePd)return ndHex(x,y);const v=pd.get(x+','+y);return v===undefined?ndHex(x,y)+40:v};
   const mates=alive().filter(f=>f.team===u.team);
   const lvl=u.factor||1,amb=hidden(u),spellUser=t=>t.ab.some(a=>AB[a]&&AB[a].tags&&AB[a].tags.includes('spell')&&AB[a].k==='dmg');
