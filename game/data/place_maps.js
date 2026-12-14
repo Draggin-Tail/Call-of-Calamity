@@ -172,15 +172,16 @@
     P: rect(3, 12, 4, 1).concat(rect(8, 13, 3, 1), [[7, 12]]),
     E: rect(2, 5, 4, 1).concat(rect(5, 4, 3, 1), [[13, 5]]) });
 
-  build('pl_hamlet_c', { name: 'Millstream', place: 'hamlet',
+  build('pl_hamlet_c', { name: 'Millstream', place: 'hamlet', water: () => 2, // a mill stream, thighs deep
+   
     ground: [
       't00000000000tt',
       '00000000000000',
       '00000000000000',
       '0000000000000t',
       '00000000000000',
-      'wwwww:wwwwwwww',
-      'wwwww:wwwwwwww',
+      'wwwwwwwwwwwwww',
+      'wwwwwwwwwwwwww',
       '00000:00000000',
       '00000:0000000t',
       '000000:0000000',
@@ -189,6 +190,7 @@
       'tt00000:000000',
       't000000:000000'],
     buildings: [
+      ['bridge', [[5, 5, .25], [5, 6, .25]]],
       hut('cottage', 3, 2, 2, 2.5), long('barn', 8, 1, 4, 2, 2.5),
       hut('cottage', 10, 9, 2, 2.5), block('crates', 7, 3, 1, 1, 1), block('well', 3, 8, 1, 1, 1)],
     P: rect(2, 12, 5, 1).concat(rect(8, 12, 3, 1)),
@@ -346,11 +348,12 @@
     P: rect(7, 16, 4, 1).concat(rect(7, 17, 4, 1)),
     E: rect(5, 3, 3, 1).concat(rect(10, 3, 2, 1), [[8, 4], [9, 4], [10, 4]]) });
 
-  build('pl_town_c', { name: 'Canal Town', place: 'town', size: [18, 18],
+  build('pl_town_c', { name: 'Canal Town', place: 'town', size: [18, 18], water: () => 4, // a deep canal
+   
     ground: g => { g.row(8, 'w'); g.row(9, 'w'); g.row(7, '='); g.row(10, '='); g.col(8, '=', 0, 6); g.col(9, '=', 11, 17); g.list([[0, 17], [17, 0], [17, 17]], 't'); },
     buildings: [
       long('house', 1, 1, 4, 2, 2.5), hut('house', 8, 2, 2, 2.5), long('house', 12, 1, 4, 2, 2.5), hut('house', 3, 5, 2, 2.5), hut('house', 15, 5, 2, 2.5),
-      ['bridge', [[4, 8, .5], [4, 9, .5]]], ['bridge', [[8, 8, .5], [9, 8, .5], [8, 9, .5], [9, 9, .5]]], ['bridge', [[13, 8, .5], [13, 9, .5]]],
+      ['bridge', [[4, 8, .25], [4, 9, .25]]], ['bridge', [[8, 8, .25], [9, 8, .25], [8, 9, .25], [9, 9, .25]]], ['bridge', [[13, 8, .25], [13, 9, .25]]],
       hut('house', 3, 12, 2, 2.5), long('inn', 10, 12, 5, 3, 3.5), hut('house', 6, 15, 2, 2.5), hut('house', 15, 16, 2, 2.5)],
     P: rect(9, 16, 4, 1).concat(rect(9, 17, 4, 1)),
     E: rect(5, 7, 4, 1).concat(rect(10, 7, 2, 1), rect(7, 6, 2, 1)) });
@@ -420,10 +423,11 @@
     P: rect(5, 14, 6, 1).concat([[7, 15], [8, 15]]),
     E: rect(6, 7, 4, 1).concat(rect(6, 8, 4, 1)) });
 
-  build('pl_road_c', { name: 'River Bridge', place: 'road', size: [16, 16],
-    ground: g => { g.row(7, 'w'); g.row(8, 'w'); g.col(7, ':'); g.col(8, ':'); g.at(13, 7, ':'); g.at(13, 8, ':'); g.list([[1, 6], [11, 6], [4, 9], [15, 9]], 'r');
+  build('pl_road_c', { name: 'River Bridge', place: 'road', size: [16, 16], water: x => x === 13 ? 1 : 4, // a deep river: the bridge, or a shallow ford off to one side
+   
+    ground: g => { g.col(7, ':'); g.col(8, ':'); g.row(7, 'w'); g.row(8, 'w'); g.list([[1, 6], [11, 6], [4, 9], [15, 9]], 'r');
       g.list([[0, 0], [15, 0], [0, 15], [15, 15], [1, 15]], 't'); },
-    buildings: [['bridge', [[7, 7, .5], [8, 7, .5], [7, 8, .5], [8, 8, .5]]], hut('cottage', 11, 3, 2, 2.5), block('tower', 3, 4, 1, 1, 3), block('steps', 3, 6, 1, 1, 1), block('steps', 3, 5, 1, 1, 2),
+    buildings: [['bridge', [[7, 7, .25], [8, 7, .25], [7, 8, .25], [8, 8, .25]]], hut('cottage', 11, 3, 2, 2.5), block('tower', 3, 4, 1, 1, 3), block('steps', 3, 6, 1, 1, 1), block('steps', 3, 5, 1, 1, 2),
       hut('cottage', 4, 12, 2, 2.5)],
     P: rect(5, 14, 6, 1).concat([[7, 15], [8, 15]]),
     E: rect(6, 5, 4, 1).concat(rect(6, 6, 4, 1)) });
@@ -437,15 +441,16 @@
   // ======================= Showcase (design/map_pass_4.md): one place built as terraces, roofs and crossings =======================
   // the quay lines the river a level above the water; the chapel yard is a walled terrace two levels above the bank
   const line = (kind, tiles, h) => [kind, tiles.map(([x, y]) => [x, y, h])];
-  build('showcase_millford', { name: 'Millford (showcase)',
+  build('showcase_millford', { name: 'Millford (showcase)', water: x => x === 10 ? 1 : 4, // deep under the quays, a shallow crossing on the east side
+   
     ground: [
       't33333311111',
       '33333311111t',
       '333333111111',
       '331111111111',
       '000000000000',
-      'wwwwwwwwww=w',
-      'wwwwwwwwww=w',
+      'wwwwwwwwwwww',
+      'wwwwwwwwwwww',
       '000000000000',
       '111111111111',
       '111111111111',
