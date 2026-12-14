@@ -43,6 +43,28 @@
     g.list = (L, c) => L.forEach(([x, y]) => g.at(x, y, c));
     fn(g); return G.map(r => r.join(''));
   }
+  // shore: how a map's banks meet the water, so maps don't all look alike (user, 2026-12-13; design/water.md). Most keep a clean cut bank.
+  // 'beach' slopes some banks down into the water; 'gentle' runs a long half-block ramp two tiles back; 'steps' raises a few low hummocks
+  // on a flat bank. Paving, paths, roofs, the ground beside a deck and spawns are never touched.
+  function shoreUp(id, m, style) {
+    const { heights, slopes } = m, water = m.water || {}, H = heights.length, W = heights[0].length;
+    const nb = (x, y) => (y & 1 ? [[x + 1, y - 1], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x - 1, y], [x, y - 1]] : [[x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y + 1], [x - 1, y], [x - 1, y - 1]]).filter(([a, c]) => a >= 0 && c >= 0 && a < W && c < H);
+    const keep = new Set([...m.rocks, ...m.spawns.P, ...m.spawns.E, ...(m.paths || []), ...(m.paved || []), ...(m.voids || [])].map(t => t + ''));
+    for (const b of m.buildings || []) for (const [x, y] of b.tiles) { keep.add(x + ',' + y); for (const n of nb(x, y)) keep.add(n + ''); }
+    const was = heights.map(r => r.slice()), sloped = new Set(slopes.map(t => t[0] + ',' + t[1]));
+    const roll = (x, y) => [...id + ':' + (x >> 1) + ':' + y].reduce((t, c) => (t * 31 + c.charCodeAt(0)) >>> 0, 7) % 5; // runs of two
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const k = x + ',' + y, pool = nb(x, y).filter(n => water[n + '']); if (!pool.length || water[k] || keep.has(k) || sloped.has(k)) continue;
+      const h = was[y][x], rise = h - Math.min(...pool.map(([a, c]) => was[c][a])), r = roll(x, y);
+      if (style === 'beach' && rise >= 1 && r < 3 && Number.isInteger(h)) { heights[y][x] = h - .5; slopes.push([x, y, h - .5]); }
+      else if (style === 'gentle' && rise === 1 && r < 3 && Number.isInteger(h)) { // a quarter at the water, three quarters behind
+        heights[y][x] = h - .75; slopes.push([x, y, h - .75]);
+        for (const [a, c] of nb(x, y)) { const q = a + ',' + c; if (!water[q] && !keep.has(q) && !sloped.has(q) && was[c][a] === h && heights[c][a] === h && !nb(a, c).some(n => water[n + ''])) { heights[c][a] = h - .25; slopes.push([a, c, h - .25]); } }
+      }
+      else if (style === 'steps' && rise === 0 && r < 2) heights[y][x] = h + .5;
+    }
+  }
+  window.GAME_SHORE = shoreUp;
   function build(id, def) {
     if (typeof def.ground === 'function') def.ground = art(def.size[0], def.size[1], def.ground);
     // frozen: [[x, y], ...] is water under a sheet of ice at the start, level with the water round it; fire thaws it (design/water.md)
@@ -119,29 +141,14 @@
         const si = slopes.findIndex(s => s[0] === a && s[1] === c); if (si >= 0) slopes.splice(si, 1); });
     }
     for (const s of [...def.P, ...def.E]) if (used.has(s + '') && !buildings.some(o => (o.kind === 'paving' || o.kind === 'scaffold' || o.kind === 'wall' || o.kind === 'royal' || o.kind === 'royalpar' || o.kind === 'street' || o.kind === 'court' || o.kind === 'lawn') && o.tiles.some(t => t + '' === s + ''))) throw new Error(id + ': spawn on a blocked or built tile ' + s);
-    // shore: how this map's banks meet the water, so maps don't all look alike (user, 2026-12-13; design/water.md). Most keep a clean cut bank.
-    // 'beach' slopes some banks down into the water; 'gentle' runs a long half-block ramp two tiles back; 'steps' raises a few low hummocks on a flat bank. Paving, paths, roofs, the ground
-    // beside a deck and spawns are never touched.
-    if (def.shore) {
-      const keep = new Set([...used, ...spawn, ...onPath, ...voids.map(v => v + '')]);
-      for (const b of buildings) for (const [x, y] of b.tiles) for (const n of nb(x, y)) keep.add(n + '');
-      const was = heights.map(r => r.slice()), sloped = new Set(slopes.map(t => t[0] + ',' + t[1]));
-      const roll = (x, y) => [...id + ':' + (x >> 1) + ':' + y].reduce((t, c) => (t * 31 + c.charCodeAt(0)) >>> 0, 7) % 5; // runs of two
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const k = x + ',' + y, pool = nb(x, y).filter(n => water[n + '']); if (!pool.length || water[k] || keep.has(k) || sloped.has(k)) continue;
-        const h = was[y][x], rise = h - Math.min(...pool.map(([a, c]) => was[c][a])), r = roll(x, y);
-        if (def.shore === 'beach' && rise >= 1 && r < 3 && Number.isInteger(h)) { heights[y][x] = h - .5; slopes.push([x, y, h - .5]); }
-        else if (def.shore === 'gentle' && rise === 1 && r < 3 && Number.isInteger(h)) { // a quarter at the water, three quarters behind
-          heights[y][x] = h - .75; slopes.push([x, y, h - .75]);
-          for (const [a, c] of nb(x, y)) { const q = a + ',' + c; if (!water[q] && !keep.has(q) && !sloped.has(q) && was[c][a] === h && heights[c][a] === h && !nb(a, c).some(n => water[n + ''])) { heights[c][a] = h - .25; slopes.push([a, c, h - .25]); } }
-        }
-        else if (def.shore === 'steps' && rise === 0 && r < 2) heights[y][x] = h + .5;
-      }
-    }
     M[id] = { name: def.name, theme: def.theme || 'plains', place: def.place, asym: true, heights, rocks, props, slopes, paths, paved, buildings, spawns: { P: def.P, E: def.E } };
     if (voids.length) M[id].voids = voids;
     if (Object.keys(water).length) M[id].water = water;
-    if (def.frozen) M[id].frozen = def.frozen.map(t => t + '').filter(k => water[k]);
+    if (def.frozen) { // ice always has water of a set depth under it, so fire can thaw it
+      M[id].frozen = def.frozen.map(t => t + '');
+      const bare = M[id].frozen.find(k => !water[k]); if (bare) throw new Error(id + ': frozen hex ' + bare + ' has no water depth under it');
+    }
+    if (def.shore) shoreUp(id, M[id], def.shore);
     Object.assign(M[id], def.extra); // interiors: shell, rug, light, stairs
   }
 

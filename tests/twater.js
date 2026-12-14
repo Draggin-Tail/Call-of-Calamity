@@ -54,5 +54,7 @@ r=await run(()=>{const t=c=>toBuild(c);Battle.start({map:'road_snow_b',playerBui
   const fire=Object.keys(GAME_DATA.abilities).find(k=>k==='fire');waterAct(wz,LO.resolve(wz,GAME_DATA.abilities[fire]),{x,y},[f]);
   return{n:keys.length,level,lasts,thawed:!ICE.has(keys[0]),depth:wet(x,y),unhurt:f.hp===hp,rest:ICE.size}});
 ok('a frozen river starts iced and level, stays iced, and fire thaws it',r.n>5&&r.level&&r.lasts&&r.thawed&&r.depth===3&&r.unhurt&&r.rest>0,r);
+r=await run(()=>{const bad=[];let n=0;for(const [k,m] of Object.entries(GAME_DATA.maps)){if(Object.values(m.props||{}).includes('w'))bad.push(k+' blocked water');for(const c of m.frozen||[]){n++;if(!((m.water||{})[c]>=1&&m.water[c]<=4))bad.push(k+' '+c+' no depth')}}return{n,bad:bad.slice(0,6)}});
+ok('no blocked water is left, and every frozen hex has a depth under it',r.n>20&&!r.bad.length,r);
 ok('no page errors',!errs.length,errs.slice(0,3));
 await b.close();console.log(fails?fails+' FAILED':'ALL PASS')})();
