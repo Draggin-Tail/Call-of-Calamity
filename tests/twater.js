@@ -5,7 +5,7 @@ let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===u
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:844}});const errs=[];p.on('pageerror',e=>errs.push(String(e.stack).slice(0,300)));
 await p.goto('http://localhost:8766/index.html');await p.waitForFunction(()=>window.GAME_CAMPAIGN&&window.BOSS,null,{timeout:20000});await p.waitForTimeout(800);
 const run=(fn,a)=>p.evaluate(fn,a);
-await run(()=>{window.ai=async()=>{};window.FX=null;Math.random=()=>0.5;const t=c=>toBuild(c);
+await run(()=>{window.realAI=ai;window.ai=async()=>{};window.FX=null;Math.random=()=>0.5;const t=c=>toBuild(c);
   Battle.start({map:'water_falls',playerBuilds:['warrior','archer','wizard','cleric'].map(t),enemyBuilds:['warrior','rogue'].map(t),hideOverlay:true});
   window.P=units.filter(u=>u.team==='P');window.E=units.filter(u=>u.team!=='P');
   window.put=(u,x,y)=>{u.x=x;u.y=y;u.iced=null};window.calm=()=>{[...P,...E].forEach(u=>{u.hp=u.max;u.st.burn=null;u.iced=null});ICE=new Map();put(P[0],0,6);put(P[1],9,6);put(P[2],0,7);put(P[3],9,7);put(E[0],0,3);put(E[1],9,3)};
@@ -30,5 +30,14 @@ r=await run(()=>{calm();const wz=P[2],a=E[0],c=E[1],z=bolt('electric');put(wz,0,
 ok('lightning runs through the water to everyone in it',r.direct>0&&r.far>0,r);
 r=await run(()=>{calm();const f=E[0];put(f,4,3);const into=pushPath(f,{x:4,y:2},2,'push');put(f,4,3);return{wet:into.steps.length,fall:into.fall}});
 ok('no fall damage into water',r.wet>0&&r.fall===0,r);
+r=await run(()=>{calm();const [x,y]=[...WATER].find(e=>e[1]===4)[0].split(',').map(Number),u=P[0];put(u,x,y);const mv=u.mv;u.mv=1;const n=reach(u).size;u.mv=mv;window.DEEP=[x,y];return{depth:wet(x,y),n}});
+ok('however slow, a unit in deep water can still move a hex',r.depth===4&&r.n>0,r);
+r=await run(async()=>{calm();const u=E[0];put(u,...DEEP);active=u;spent=0;bonus=0;over=false;busy=false;u.hasMovedThisTurn=false;const S=()=>shoreSteps(jumpOf(u)).get(u.x+','+u.y);const a=S();await realAI();return{a,b:S()}});
+ok('a computer-run unit under water makes for the shore',r.b<r.a,r);
+// every map with water: no wet hex is a trap for a unit with Jump 1, and a bank two levels up needs Jump 2
+r=await run(()=>{const bad=[];let n=0;for(const [k,m] of Object.entries(GAME_DATA.maps)){if(!m.water)continue;n++;setMap(k);const S=shoreSteps(1);for(const c in m.water)if(!S.has(c))bad.push(k+' '+c)}return{n,bad:bad.slice(0,6)}});
+ok('every water hex on every map has a way out with Jump 1',r.n>20&&!r.bad.length,r);
+r=await run(()=>{const m=GAME_DATA.maps.leech_ford,keep=m.heights;m.heights=keep.map((row,y)=>row.map((h,x)=>m.water[x+','+y]?h:h+1));setMap('leech_ford');const out=[shoreSteps(1).has('0,4'),shoreSteps(2).has('0,4')];m.heights=keep;setMap('leech_ford');return out});
+ok('jumping out of water follows the usual Jump limit',!r[0]&&r[1],r);
 ok('no page errors',!errs.length,errs.slice(0,3));
 await b.close();console.log(fails?fails+' FAILED':'ALL PASS')})();
