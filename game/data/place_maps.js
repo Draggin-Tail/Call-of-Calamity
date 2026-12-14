@@ -269,7 +269,7 @@
     P: rect(5, 14, 2, 1).concat(rect(8, 14, 3, 1), rect(6, 15, 3, 1)),
     E: rect(7, 3, 3, 1).concat(rect(7, 4, 2, 1), rect(7, 5, 3, 1)) });
 
-  build('pl_village_c', { name: 'Riverside', place: 'village', water: () => 3, // a village river: wadeable, but the causeway is quicker
+  build('pl_village_c', { name: 'Riverside', place: 'village', water: () => 3, // a village river: wadeable, but the plank bridge is quicker
    
     ground: [
       'tt00000000000000',
@@ -279,8 +279,8 @@
       '0000000000000000',
       '00000000:0000000',
       'AAA0000:00000AAA',
-      'wwwwwww;wwwwwwww',
-      'wwwwwww;wwwwwwww',
+      'wwwwwwwwwwwwwwww',
+      'wwwwwwwwwwwwwwww',
       'AAAA000:0000AAAA',
       '0000000:00000000',
       '0000000:00000000',
@@ -288,7 +288,7 @@
       't0000000:000000t',
       'tt000000:00000tt',
       't0000000:0000000'],
-    buildings: [
+    buildings: [['bridge', [[7, 7, .5], [7, 8, .5]]], 
       hut('cottage', 3, 2, 2, 2.5), long('barn', 10, 1, 4, 2, 2.5), hut('cottage', 3, 11, 2, 2.5), hut('cottage', 12, 11, 2, 2.5),
       block('crates', 6, 3, 1, 1, 1), block('crates', 11, 12, 1, 1, 1), block('well', 10, 4, 1, 1, 1)],
     P: rect(4, 14, 3, 1).concat(rect(9, 14, 3, 1), rect(5, 15, 2, 1)),

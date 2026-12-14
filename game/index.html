@@ -894,7 +894,8 @@ const moveRange=u=>Math.max(1,u.mv-zocPenalty(u)+LO.moveMod(u));
 function reach(u,mv=moveRange(u),jb=0,av=null){ // av: tiles to path around (the AI avoids live hazards)
   // cheapest-path search: a step costs TER.stepCost (1, plus 1 for climbing up any ledge; slopes and drops cost 1)
   const FF=u.st&&u.st.featherfall>0,J=jumpOf(u,jb),s0=u.x+','+u.y,prev=new Map([[s0,null]]),dd=new Map([[s0,0]]),q=[[u.x,u.y]],done=new Set(),out=new Map(),occ=new Set();
-  const relax=(k0,nx,ny,nd)=>{const k=nx+','+ny;if(nd>mv||(dd.has(k)&&dd.get(k)<=nd))return;dd.set(k,nd);prev.set(k,k0);q.push([nx,ny])};
+  const swim=wet(u.x,u.y)>0; // standing in water, the next hex is always in reach however slow the unit: nobody gets stuck
+  const relax=(k0,nx,ny,nd,step)=>{const k=nx+','+ny;if((nd>mv&&!(step&&swim&&k0===s0))||(dd.has(k)&&dd.get(k)<=nd))return;dd.set(k,nd);prev.set(k,k0);q.push([nx,ny])};
   while(q.length){
     let bi=0;for(let i=1;i<q.length;i++)if(dd.get(q[i][0]+','+q[i][1])<dd.get(q[bi][0]+','+q[bi][1]))bi=i;
     const [x,y]=q.splice(bi,1)[0],k0=x+','+y;if(done.has(k0))continue;done.add(k0);const d=dd.get(k0);
@@ -905,7 +906,7 @@ function reach(u,mv=moveRange(u),jb=0,av=null){ // av: tiles to path around (the
       if(big(u)){if(fits(u,nx,ny))relax(k0,nx,ny,d+TER.stepCost(x,y,nx,ny));continue}
       const o=at(nx,ny);
       if(o&&(o.team!==u.team||o.totem||o.gate))continue; // enemies and totems block, allies can be passed through
-      if(o||bodyAt(nx,ny))occ.add(k);relax(k0,nx,ny,d+TER.stepCost(x,y,nx,ny)+LO.wildCost(wilds,nx,ny,u)+wadeCost(nx,ny));
+      if(o||bodyAt(nx,ny))occ.add(k);relax(k0,nx,ny,d+TER.stepCost(x,y,nx,ny)+LO.wildCost(wilds,nx,ny,u)+wadeCost(nx,ny),true);
     }
     // leaping a gap: every hex crossed counts, the landing must be within Jump of the take-off, and climbing up to it costs as a ledge does (+1)
     for(const l of big(u)?[]:TER.leaps(x,y,TER.leapLen(J))){
@@ -1625,6 +1626,11 @@ const depthOf=u=>afloat(u)?0:trapped(u)?WATER.get(u.iced):wet(u.x,u.y);
 const under=u=>depthOf(u)===4;
 const wadeCost=(x,y)=>[0,0,1,1,2][wet(x,y)];
 const WADES=['','Shins deep','Thighs deep','Waist deep','Under water'];
+const WATER_TINT=['','rgba(36,100,136,.26)','rgba(28,86,128,.34)','rgba(18,68,114,.43)','rgba(8,46,94,.54)']; // one blue, a step darker for each depth
+// steps from each wet hex to dry ground, climbing no higher than jump J (a wet hex with no entry has no way out)
+function shoreSteps(J){const out=new Map(),q=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!wet(x,y)&&!ROCKS.includes(xy(x,y))){out.set(xy(x,y),0);q.push([x,y])}
+  for(let i=0;i<q.length;i++){const [x,y]=q[i],n=out.get(xy(x,y))+1;for(const [a,b] of nbrs(x,y)){const k=xy(a,b);if(inb(a,b)&&!out.has(k)&&wet(a,b)&&canStep(a,b,x,y,J)){out.set(k,n);q.push([a,b])}}}
+  return out}
 const elemental=(A,el)=>(A.parts||[]).some(p=>p.element===el);
 const arrowlike=(u,t,A)=>A.k==='dmg'&&under(t)&&(A.parts||[]).some(p=>p.stat==='physical')&&!LO.meleeHit(u,A,dist(u,t)); // a shot cannot reach someone under water
 function waterBlock(u,what){if(!WATER.size||afloat(u))return'';if(trapped(u)&&(what==='move'||what==='dash'||what==='forcedMove'))return'Held in ice';return what==='ability'&&under(u)?'Under water':''}
@@ -2551,7 +2557,7 @@ function drawBoard(mm,tg,stl,A){
       sdone=groundTop(C,wx,wy,d,G,PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`);
       if(sdone){grad=G;const m=Math.hypot(...G);if(m>1e-4){const [vx,vy]=rot(-G[0]/m,-G[1]/m,th),b2=(-.6*vx+.8*vy)*Math.min(1,m*LV_ISO*1.2);poly(C,b2>0?`rgba(255,240,210,${.16*b2})`:`rgba(0,0,0,${.3*-b2})`)}}} // one soft light a tile
     const tdone=sdone||(PB&&TXF?false:TXF&&texTop(C,WATER.has(k)||pk==='w'||pk==='y'?'water':pk==='l'?'lava':pk==='h'?'wall':FLIGHT.has(k)?KIT.court.top:BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,FLIGHT.has(k)?KIT.court.tint:BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':pk==='y'?'rgba(222,196,24,.68)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
-    if(WATER.has(k)){const d=WATER.get(k);poly(C,d===1?'rgba(170,214,170,.34)':`rgba(8,36,74,${[0,0,.12,.34,.58][d]})`,'rgba(190,232,255,.28)',.8)}
+    if(WATER.has(k)){const d=WATER.get(k);poly(C,WATER_TINT[d],'rgba(190,232,255,.24)',.8)}
     else if(tdone&&pk!=='w'&&pk!=='l'&&pk!=='y'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06+((x+y)%2?.025:0)-(lite?.12:0);poly(C,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`)} // height reads as light: low ground darker, high ground brighter
     if(tdone)poly(C,null,sl||ARENA?'rgba(8,12,16,.24)':'rgba(8,12,16,.45)',.8);else if(!rdone)poly(C,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
     if(sl&&tdone&&!sdone){const dn=TER.downhill(x,y);if(dn){const [vx,vy]=rot(dn[0],dn[1],th),b2=(-.6*vx+.8*vy)*Math.min(1,dn[2]*3);poly(C,b2>0?`rgba(255,240,210,${.22*b2})`:`rgba(0,0,0,${.4*-b2})`)}} // a slope is lit by the way it faces
@@ -3116,6 +3122,11 @@ async function aiStep(u){
   const fin=C.map(([v,go,a])=>{let s=v/(0.6+0.4*Math.max(1,cost(u,a)));if(u.usedAb&&u.usedAb.has(a)&&a!==u.attackId)s*=0.85;if(mc(a)>0&&u.manaMax&&u.mana<u.manaMax*0.25)s*=0.8;return [s,go]}).sort((x,y)=>y[0]-x[0]);
   const canMove=L>=moveCost(u)&&!isBlocked(u,'move')&&!(CR.movement.standardMoveOncePerTurn&&u.hasMovedThisTurn);
   const idle=!fin.length||fin[0][0]<3; // nothing worth much from here: close in first, then act
+  if(under(u)&&canMove){ // under water it cannot act: make for the shore
+    const S=shoreSteps(jumpOf(u)),far=k=>S.has(k)?S.get(k):99;let best=null,bs=far(u.x+','+u.y)*100+nd(u.x,u.y);
+    for(const k of reach(u).keys()){const [x,y]=k.split(',').map(Number),s=far(k)*100+nd(x,y);if(s<bs){bs=s;best=[x,y]}}
+    if(best){await moveTo(u,best[0],best[1]);return true}
+  }
   if(fin.length&&fin[0][0]>0.5&&!(idle&&canMove&&nd(u.x,u.y)>2)){await fin[0][1]();return true}
   if(L>=moveCost(u)&&!isBlocked(u,'move')&&!(CR.movement.standardMoveOncePerTurn&&u.hasMovedThisTurn)){
     const effs=u.ab.filter(a=>AB[a].k==='dmg'&&!AB[a].corpse).map(a=>[a,effP(u,AB[a],a)]),topP=Math.max(0,...effs.map(e=>e[1])),dmgA=effs.filter(e=>e[1]>0&&e[1]>=topP*0.5).map(e=>LO.resolve(u,AB[e[0]])); // positioning counts only skills at least half as strong as the best one: a weak ranged poke must not pin a melee unit at range 3
