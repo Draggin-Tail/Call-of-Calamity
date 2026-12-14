@@ -157,10 +157,10 @@
       P: down([[7, 23], [8, 23], [7, 24], [8, 24], [9, 24], [6, 23], [9, 23], [8, 22]]),
       E: down([[4, 6], [12, 6], [6, 6], [10, 6], [6, 8], [10, 8], [7, 8], [9, 8]]) });
     const m = M.sg_crown_keep_3;
-    // the river round the bridge is the ward's moat: a landing step up through the bridge rail on each side, and a gap in the
+    // the river round the bridge is the ward's moat: landing steps up through the bridge rail on each side, halfway and at the very bottom, and a gap in the
     // promenade balustrade for a defender with Jump 2
     flood(m, m.buildings.filter(b => b.kind === 'river').flatMap(b => b.tiles), () => 4);
-    for (const [x, y, h] of [[5, 28, 1], [11, 28, 1], [2, 23, 2], [13, 23, 2]]) { m.heights[y][x] = h; m.rocks = m.rocks.filter(r => r[0] !== x || r[1] !== y); }
+    for (const [x, y, h] of [[5, 28, 1], [11, 28, 1], [5, 31, 1], [10, 31, 1], [2, 23, 2], [13, 23, 2]]) { m.heights[y][x] = h; m.rocks = m.rocks.filter(r => r[0] !== x || r[1] !== y); }
     m.head = 3; m.face = { '8,4,2': 'doorR', '8,4,3': 'doorL', '1,3,2': 'banner', '14,3,3': 'banner' }; m.stairs = stairs; m.rails = true;
     m.slopes = stairs.map(([x, y]) => [x, y, m.heights[y][x]]);   // the flights are ramps: stepped to look at, free to walk
     // each flight as one piece: from the foot to the head [col, row, level], its width, and the tiles under it
