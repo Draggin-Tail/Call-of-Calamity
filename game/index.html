@@ -391,7 +391,7 @@ function findUnder(bf){UNDER=new Map();ARCH=new Map();const bone=new Set((bf.bui
   const near=(x,y)=>(y&1?[[x+1,y-1],[x+1,y],[x+1,y+1],[x,y+1],[x-1,y],[x,y-1]]:[[x,y-1],[x+1,y],[x,y+1],[x-1,y+1],[x-1,y],[x-1,y-1]]).filter(([a,c])=>HT[c]&&HT[c][a]!==undefined&&!deck.has(a+','+c));
   const seen=new Set();for(const first of deck){if(seen.has(first))continue;const span=[first];seen.add(first);
     for(let i=0;i<span.length;i++){const [x,y]=span[i].split(',').map(Number);for(const k of deck){const [a,c]=k.split(',').map(Number);if(!seen.has(k)&&Math.abs(c-y)<=1&&Math.abs(a-x)<=1){seen.add(k);span.push(k)}}}
-    const side=k=>near(...k.split(',').map(Number)),liquid=L=>{const w=L.filter(([a,c])=>'wl'.includes(PROPS[a+','+c]||'-')&&!VOID.has(a+','+c));return w.length?{kind:PROPS[w[0][0]+','+w[0][1]],h:Math.min(...w.map(([a,c])=>HT[c][a]))}:null},
+    const side=k=>near(...k.split(',').map(Number)),liquid=L=>{const w=L.filter(([a,c])=>('wl'.includes(PROPS[a+','+c]||'-')||WATER.has(a+','+c))&&!VOID.has(a+','+c));return w.length?{kind:PROPS[w[0][0]+','+w[0][1]]||'w',h:Math.min(...w.map(([a,c])=>HT[c][a]))}:null},
       drop=L=>L.some(([a,c])=>VOID.has(a+','+c))?{kind:'.',h:0}:null,all=span.flatMap(side),land=all.filter(([a,c])=>!VOID.has(a+','+c)),
       rest=liquid(all)||drop(all)||{kind:'',h:land.length?Math.min(...land.map(([a,c])=>HT[c][a])):0};
     for(const k of span)UNDER.set(k,liquid(side(k))||drop(side(k))||rest);

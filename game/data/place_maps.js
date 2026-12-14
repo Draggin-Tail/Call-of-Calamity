@@ -62,6 +62,12 @@
       });
       heights.push(hr);
     });
+    // water: (x, y) => depth 1..4 turns the 'w' tiles into real water a unit can go into (design/water.md); decks built over it stay dry
+    const water = {};
+    if (def.water) for (const k of Object.keys(props)) if (props[k] === 'w') {
+      const [x, y] = k.split(',').map(Number), d = def.water(x, y); if (!d) continue;
+      water[k] = d; delete props[k]; rocks.splice(rocks.findIndex(r => r + '' === k), 1);
+    }
     const used = new Set(rocks.map(r => r + '')), buildings = [];
     for (const [kind, tiles, door] of def.buildings || []) {
       const b = { kind, tiles: [] };
@@ -69,6 +75,7 @@
         const k = x + ',' + y; if (x < 0 || y < 0 || x >= W || y >= H) throw new Error(id + ': ' + kind + ' off the map at ' + k);
         if ((kind === 'bridge' || kind === 'bone' || kind === 'barge' || kind === 'ice' || kind === 'shallow') && (props[k] === 'w' || props[k] === 'l')) { delete props[k]; used.delete(k); const ri = rocks.findIndex(r => r + '' === k); if (ri >= 0) rocks.splice(ri, 1); } // a bridge spans water
         if (used.has(k)) throw new Error(id + ': ' + kind + ' overlaps at ' + k);
+        delete water[k];
         if (kind === 'bridge') { const vi2 = voids.findIndex(v => v + '' === k); if (vi2 >= 0) voids.splice(vi2, 1); } // or a drop
         used.add(k); heights[y][x] += h; b.tiles.push([x, y]);
         const si = slopes.findIndex(s => s[0] === x && s[1] === y); if (si >= 0) slopes.splice(si, 1);
@@ -112,6 +119,7 @@
     for (const s of [...def.P, ...def.E]) if (used.has(s + '') && !buildings.some(o => (o.kind === 'paving' || o.kind === 'scaffold' || o.kind === 'wall' || o.kind === 'royal' || o.kind === 'royalpar' || o.kind === 'street' || o.kind === 'court' || o.kind === 'lawn') && o.tiles.some(t => t + '' === s + ''))) throw new Error(id + ': spawn on a blocked or built tile ' + s);
     M[id] = { name: def.name, theme: def.theme || 'plains', place: def.place, asym: true, heights, rocks, props, slopes, paths, paved, buildings, spawns: { P: def.P, E: def.E } };
     if (voids.length) M[id].voids = voids;
+    if (Object.keys(water).length) M[id].water = water;
     Object.assign(M[id], def.extra); // interiors: shell, rug, light, stairs
   }
 
@@ -261,7 +269,8 @@
     P: rect(5, 14, 2, 1).concat(rect(8, 14, 3, 1), rect(6, 15, 3, 1)),
     E: rect(7, 3, 3, 1).concat(rect(7, 4, 2, 1), rect(7, 5, 3, 1)) });
 
-  build('pl_village_c', { name: 'Riverside', place: 'village',
+  build('pl_village_c', { name: 'Riverside', place: 'village', water: () => 3, // a village river: wadeable, but the causeway is quicker
+   
     ground: [
       'tt00000000000000',
       't000000000000000',
@@ -365,7 +374,8 @@
     P: rect(6, 16, 6, 1).concat([[8, 17], [9, 17]]),
     E: rect(4, 3, 4, 1).concat(rect(10, 3, 4, 1)) });
 
-  build('pl_market_b', { name: 'Harbour Market', place: 'market', size: [18, 18],
+  build('pl_market_b', { name: 'Harbour Market', place: 'market', water: () => 4, // the harbour: deep off the quay
+    size: [18, 18],
     ground: g => { g.fill(14, 0, 4, 18, 'w'); g.col(13, '='); g.fill(4, 5, 9, 8, '='); g.list([[0, 0], [0, 17]], 't'); },
     buildings: [
       long('barn', 8, 1, 4, 2, 2.5), ['bridge', [[14, 5, .5], [15, 5, .5], [16, 5, .5]]], ['bridge', [[14, 12, .5], [15, 12, .5], [16, 12, .5]]],
