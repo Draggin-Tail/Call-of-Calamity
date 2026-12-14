@@ -189,8 +189,9 @@
     const holes = [[2, 4], [3, 5], [10, 5], [11, 4], [2, 8], [3, 8], [10, 9], [11, 8], [6, 9]];
     const g = shape(14, 12, (x, y) => holes.some(h => h[0] === x && h[1] === y) ? 'w' : river(x, y) ? (bar(x, y) ? 1 : .5) : 1 + Math.min(2, Math.max(0, y < 4 ? 3 - y : y - 9) * 1) * (x < 3 || x > 10 || y < 1 ? 1 : .5), [[P, 1], [E, 2]]);
     const [ground, ice] = iced(g);
-    build('iceflow_ambush', { name: 'Iceflow Ambush', theme: 'snow', ground,
-      buildings: [line('ice', ice, .5)],
+    build('iceflow_ambush', { name: 'Iceflow Ambush', theme: 'snow', ground, frozen: ice, water: () => 4, // a deep river, frozen, with open leads
+   
+      buildings: [],
       props: [[4, 6, 'D'], [9, 7, 'D'], [4, 7, 'c'], [0, 0, 't'], [2, 1, 't'], [11, 0, 't'], [13, 2, 'i'], [0, 3, 'b'], [10, 2, 't'], [0, 10, 'i'], [3, 11, 't'], [10, 11, 't'], [13, 10, 'b']],
       P, E }); }
 
@@ -226,8 +227,9 @@
     const ice = [[6, 5], [7, 6], [6, 7], [7, 7], [2, 7], [2, 5], [6, 4], [5, 4]];
     const is = (L, x, y) => L.some(t => t[0] === x && t[1] === y);
     const [ground] = iced(shape(12, 12, (x, y) => is(water, x, y) ? 'w' : is(ice, x, y) ? .5 : clamp(3.5 - y * .6 + Math.max(0, 3 - spot(x, y, 0, 1)) * .8, y > 3 ? 1 : 2, 5), [[ice, .5], [P, 1], [E, 2]]));
-    build('snowmelt_tarn', { name: 'Snowmelt Tarn', theme: 'snow', ground,
-      buildings: [line('ice', ice, .5)],
+    build('snowmelt_tarn', { name: 'Snowmelt Tarn', shore: 'gentle', theme: 'snow', ground,
+      frozen: ice, water: (x, y) => y >= 8 ? 2 : y === 6 && x >= 3 && x <= 6 ? 4 : 3, // a tarn, deep in the middle, with a shallower outflow
+      buildings: [],
       props: [[0, 0, 'i'], [1, 0, 'i'], [0, 1, 'i'], [2, 1, 'A'], [10, 1, 't'], [11, 3, 't'], [8, 2, 'b'], [0, 8, 't'], [1, 10, 'b'], [11, 8, 't'], [8, 10, 'C'], [7, 9, 'b'], [1, 4, 'A']],
       P, E }); }
 
@@ -333,7 +335,7 @@
   // ---------------- Leech Ford: a broad slow river with two lanes of shallows, and the bones of those who dawdled
   { const P = rows(2, 9, 11, 11), E = rows(4, 7, 0, 1), river = (x, y) => y >= 4 && y <= 7;
     const ford = [[2, 4], [3, 4], [2, 5], [3, 5], [2, 6], [3, 6], [2, 7], [3, 7], [8, 4], [9, 4], [8, 5], [8, 6], [7, 6], [7, 7], [8, 7]];
-    build('leech_ford', { name: 'Leech Ford', theme: 'marsh',
+    build('leech_ford', { name: 'Leech Ford', shore: 'beach', theme: 'marsh',
       ground: grid(12, 12, (x, y) => river(x, y) ? 'w' : 1),
       water: (x, y) => has(ford, x, y) ? 1 : y === 4 || y === 7 ? 3 : 4, // two lanes of shallows; waist deep at the banks, deep between
       props: [[0, 3, 'r'], [1, 3, 'r'], [4, 3, 'r'], [10, 3, 'r'], [11, 3, 'r'], [0, 8, 'r'], [4, 8, 'r'], [5, 8, 'r'], [10, 8, 'r'], [6, 3, 'x'], [10, 9, 'x'], [1, 8, 'x'], [0, 0, 't'], [11, 0, 't'], [2, 1, 'd'], [9, 2, 'd'], [0, 11, 't'], [11, 11, 't'], [6, 9, 'L'], [5, 2, 'b']],
@@ -350,7 +352,8 @@
 
   // ---------------- River Bank: the towpath under a wooded slope, a jetty into the river and a barge tied up
   { const P = rows(3, 4, 6, 7, 8, 9), E = rows(3, 4, 0, 1, 2, 3);
-    build('road_river_a', { name: 'River Bank', theme: 'marsh',
+    build('road_river_a', { name: 'River Bank', theme: 'marsh', water: x => x === 7 ? 3 : 4, // waist deep by the towpath, then deep
+   
       ground: grid(10, 10, (x, y) => x >= 7 ? 'w' : x <= 2 ? 1 + (3 - x) * .5 : 1),
       buildings: [line('bridge', [[7, 3], [8, 3]], 1), line('barge', [[7, 6], [8, 6], [7, 7], [8, 7]], 1)],
       props: [[0, 0, 't'], [1, 2, 't'], [0, 4, 't'], [2, 5, 't'], [0, 8, 't'], [6, 0, 'r'], [6, 5, 'r'], [6, 9, 'r'], [2, 0, 'H'], [6, 7, 'c'], [6, 2, 'L'], [1, 7, 'b']],
@@ -407,9 +410,10 @@
   { const P = rows(4, 7, 8, 9), E = rows(3, 6, 0, 1);
     const water = [[0, 4], [1, 4], [3, 4], [4, 4], [0, 5], [2, 5], [3, 5], [10, 4], [11, 4], [11, 5], [4, 5]];
     const river = rows(0, 11, 4, 5), ice = river.filter(([x, y]) => !has(water, x, y)), road = [[5, 9], [5, 8], [4, 7], [5, 6], [5, 5], [6, 4], [5, 3], [6, 2], [5, 1], [5, 0]];
-    build('road_snow_b', { name: 'Frozen Ford', theme: 'snow',
-      ground: grid(12, 10, (x, y) => has(water, x, y) ? 'w' : has(river, x, y) ? 0 : y < 4 ? [2, 2, 1.5, 1][y] : 1),
-      buildings: [line('ice', ice, .5)],
+    build('road_snow_b', { name: 'Frozen Ford', shore: 'steps', theme: 'snow', frozen: ice, water: () => 3, // a ford: waist deep under the ice and in the leads
+   
+      ground: grid(12, 10, (x, y) => has(water, x, y) ? 'w' : has(river, x, y) ? 0 : y < 4 ? [1, 1, .5, 0][y] : y < 8 ? 0 : .5), // low banks, so the near one doesn't hide the river
+      buildings: [],
       props: [[0, 0, 't'], [1, 1, 't'], [10, 0, 't'], [11, 2, 't'], [2, 2, 'A'], [9, 2, 'C'], [0, 9, 't'], [11, 9, 't'], [2, 8, 'b'], [10, 7, 'b'], [4, 3, 'n'], [7, 3, 'n'], [3, 9, 'i']],
       P, E, extra: { pool: 'snow', paths: road.filter(([x, y]) => y < 4 || y > 5) } }); }
 
