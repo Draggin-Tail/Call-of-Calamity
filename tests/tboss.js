@@ -72,11 +72,12 @@ ok('after that it can be killed, and killing it wins with the hounds still up',r
 r=await run(()=>{const g=go(),u=g.u;directLoss(u,99999,g.party[0]);return{hp:u.hp,mark:Math.ceil(u.max*0.67)}});
 ok('damage that is not a hit (falls, ticks) stops at the mark too',r.hp===r.mark,r);
 
-// The title button, the deploy screen, retreat
+// No test buttons on the title screen; the deploy screen, then live play
 await p.reload();await p.waitForTimeout(2500);
-await p.getByRole('button',{name:/Boss fight test: the Stair Bull/}).click();await p.waitForTimeout(1500);
-r=await run(()=>({place:!!PL,boss:units.some(u=>u.bossDef),retreat:!!document.getElementById('sh-retreat')}));
-ok('the title button opens the deploy screen with a Retreat button',r.place&&r.boss&&r.retreat,r);
+ok('the title screen has no test buttons',await p.getByRole('button',{name:/fight test|water test/i}).count()===0);
+await run(()=>{document.getElementById('shell').style.display='none';document.body.classList.add('campaign');Battle.start(Object.assign(BOSS.fight('stair_bull'),{placement:true,hideOverlay:true}))});await p.waitForTimeout(1500);
+r=await run(()=>({place:!!PL,boss:units.some(u=>u.bossDef)}));
+ok('its fight opens on the deploy screen',r.place&&r.boss,r);
 await p.getByRole('button',{name:'Begin battle'}).click();
 let painted=false;for(let i=0;i<120&&!painted;i++){await p.waitForTimeout(250);
   painted=await run(()=>{if(units.some(u=>u.cast&&u.cast.boss))return true;if(!busy&&active&&!isAI(active)&&!over)endTurn();return false})}
@@ -84,7 +85,5 @@ await p.waitForTimeout(1200);if(process.env.SHOTS)await p.screenshot({path:proce
 ok('in live play the Bull paints a charge',painted);
 r=await run(()=>({pop:!!document.getElementById('coach'),log:document.body.innerText,desc:GAME_DATA.abilities.boss_rush.desc}));
 ok('nothing tells the player how to beat it: no pop-up, no word of the pillars or of moving',!r.pop&&!/Clear the marked|run into it|move your people/i.test(r.log)&&!/pillar/i.test(r.desc),r.desc);
-await run(()=>Battle.abort());await p.waitForTimeout(800);
-ok('retreating returns to the title',await p.getByRole('button',{name:/Boss fight test: the Stair Bull/}).isVisible());
 ok('no page errors',!errs.length,errs.slice(0,5));
 console.log(fails?fails+' failures':'ALL PASS');await b.close()})();
