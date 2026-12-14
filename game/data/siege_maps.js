@@ -159,7 +159,7 @@
     const m = M.sg_crown_keep_3;
     // the river round the bridge is the ward's moat: landing steps up through the bridge rail on each side, halfway and at the very bottom, and a gap in the
     // promenade balustrade for a defender with Jump 2
-    flood(m, m.buildings.filter(b => b.kind === 'river').flatMap(b => b.tiles), () => 4);
+    flood(m, m.buildings.filter(b => b.kind === 'river').flatMap(b => b.tiles), () => 3);
     for (const [x, y, h] of [[5, 28, 1], [11, 28, 1], [5, 31, 1], [10, 31, 1], [2, 23, 2], [13, 23, 2]]) { m.heights[y][x] = h; m.rocks = m.rocks.filter(r => r[0] !== x || r[1] !== y); }
     m.head = 3; m.face = { '8,4,2': 'doorR', '8,4,3': 'doorL', '1,3,2': 'banner', '14,3,3': 'banner' }; m.stairs = stairs; m.rails = true;
     m.slopes = stairs.map(([x, y]) => [x, y, m.heights[y][x]]);   // the flights are ramps: stepped to look at, free to walk
@@ -264,7 +264,7 @@
       P: [...line(12, 1, 4), ...line(13, 1, 4)].map(([x, y]) => [x + 2, y]), E: [...line(0, 3, 6), ...line(1, 3, 6)] });
     const m = M[NODES.river_cities[NODES.river_cities.length - 1]]; m.gate = { name: 'Water Gate', tiles: gateT, winch: [1, 3], hp: 6 }; m.edgeWalls = gateE.map(e => [...e, 'g']); m.edgeH = 4; m.mood = 'rgba(255,214,150,.08)';
     // the moat, its inner bank two up except at the bridge head
-    flood(m, sub(water, bridge), () => 4); for (let x = 0; x < W; x++) if (x !== 4 && x !== 5) m.heights[7][x] = 2;
+    flood(m, sub(water, bridge), () => 3); for (let x = 0; x < W; x++) if (x !== 4 && x !== 5) m.heights[7][x] = 2;
     for (let y = 10; y < H; y++) for (let x = 0; x < W; x++) m.heights[y][x] -= 1; } // the attackers' bank is low, so it doesn't hide the moat
 
   // 2. Canal streets, FFT style (studied from design/map_inspiration.md): chunky blocks, one sloped roof each, a climb up the west bank
@@ -291,7 +291,7 @@
           [[0, 7], [6, 12], [3, 0]].map(([x, y]) => ({ k: 'planter', x, y, under: [] }))),
       P: [...line(13, 1, 8)], E: [...line(0, 3, 6), ...line(1, 3, 6)] });
     const m = M[NODES.river_cities[NODES.river_cities.length - 1]]; m.mood = 'rgba(255,214,150,.08)';
-    flood(m, water, (x, y) => ford.some(([a, c]) => a === x && c === y) ? 1 : 4); } // a canal, not a moat: a shin-deep ford, deep elsewhere
+    flood(m, water, (x, y) => ford.some(([a, c]) => a === x && c === y) ? 1 : 3); } // a canal, not a moat: a knee-deep ford, deep elsewhere
 
   // 3. The merchants' ward: a wide stone guildhall at the back on a raised terrace with a flight of steps up to it, a basin with a footbridge on
   // the east, a thatched-roof lean-to on the west to climb by, a lawn mound at the front. Terrace edges are drops you can jump.
@@ -316,7 +316,7 @@
         ...[[1, 3], [8, 3], [0, 9]].map(([x, y]) => ({ k: 'planter', x, y, under: [] }))],
       P: [...line(12, 1, 4), ...line(13, 1, 4)].map(([x, y]) => [x + 2, y]), E: [...line(3, 1, 8)] });
     const m = M[NODES.river_cities[NODES.river_cities.length - 1]]; m.mood = 'rgba(255,214,150,.08)';
-    flood(m, sub(basin, bridge), () => 3); }
+    flood(m, sub(basin, bridge), () => 2); }
 
   // 4. The counting hall: a chequered hall with two long counting tables, a wooden gallery down each side (stairs at the front end), and a marble
   // dais at the back where the guildmaster keeps the ledger lectern. Levels: floor 1, galleries 2, dais 3.
@@ -441,7 +441,7 @@
       P: [...line(12, 1, 4), ...line(13, 1, 4)].map(([x, y]) => [x + 4, y]), E: [...line(2, 2, 7), ...line(2, 10, 11)] });
     const m = M[NODES.outlaws_rest[NODES.outlaws_rest.length - 1]]; m.gate = { name: 'Stockade Gate', tiles: gateT, winch: [8, 3], hp: 6 }; m.edgeWalls = gateE.map(e => [...e, 'g']); m.edgeH = 3; m.mood = 'rgba(255,170,90,.07)';
     // the stream before the stockade is its moat
-    flood(m, sub(water, ford), () => 4); for (let x = 2; x < W; x++) m.heights[9][x] = 2;
+    flood(m, sub(water, ford), () => 3); for (let x = 2; x < W; x++) m.heights[9][x] = 2;
     for (let y = 12; y < H; y++) for (let x = 0; x < W; x++) m.heights[y][x] -= .5; }
 
   // 2. The camp: a bowl in the forest with a fire at the bottom, a broken ring of wagons, tents, a thatched hut to climb, a longhouse on the west rim and
