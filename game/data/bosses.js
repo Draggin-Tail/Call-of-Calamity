@@ -114,7 +114,7 @@
   })();
   D.maps.boss_mire_heart = {
     name: 'The Heart of the Mire', theme: 'swamp', asym: true, boss: true,
-    water: { '1,3': 1, '2,3': 1, '6,4': 1, '6,5': 1, '4,8': 1 }, // clear springs, shins deep: two pairs and a single
+    water: { '1,3': 1, '2,3': 1, '6,4': 1, '6,5': 1, '4,8': 1 }, // clear springs, knee deep: two pairs and a single
     heights: [
       [1,1,1,1,1,1,1,1,1,1],
       [1,1,1,1,1,1,1,1,1,1],

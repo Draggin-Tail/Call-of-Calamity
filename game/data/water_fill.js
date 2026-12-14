@@ -5,19 +5,19 @@
   const D = window.GAME_DATA; if (!D || !D.maps) return;
   const ROWS = {
     // marshes, fens and swamps
-    sunken_causeway: [2, 4], lowmeadows: [1, 2, 'gentle'], mirefen: [1, 3], fogwater: [2, 4, 'beach'], bargemans_cairn: [2, 4], reed_marsh: [1, 3, 'gentle'],
-    rotwood: [1, 3, 'beach'], bone_bridge: [3, 4], mist_trail: [1, 2], road_marsh_a: [2, 3], road_marsh_b: [1, 2, 'gentle'],
+    sunken_causeway: [1, 3], lowmeadows: [1, 1, 'gentle'], mirefen: [1, 2], fogwater: [1, 3, 'beach'], bargemans_cairn: [1, 3], reed_marsh: [1, 2, 'gentle'],
+    rotwood: [1, 2, 'beach'], bone_bridge: [2, 3], mist_trail: [1, 1], road_marsh_a: [1, 2], road_marsh_b: [1, 1, 'gentle'],
     // pools, brooks and coast
-    dewfall_glade: [1, 1, 'steps'], heartwood_poachers: [1, 2, 'steps'], road_forest_a: [1, 1], saltmere: [1, 2], quicklime_pits: [3, 4],
-    vane_smugglers: [3, 4], pl_hamlet_a: [2, 2], scn_kingsway_cross: [1, 2],
+    dewfall_glade: [1, 1, 'steps'], heartwood_poachers: [1, 1, 'steps'], road_forest_a: [1, 1], saltmere: [1, 1], quicklime_pits: [2, 3],
+    vane_smugglers: [2, 3], pl_hamlet_a: [1, 1], scn_kingsway_cross: [1, 1],
     // caves, cellars and dungeons
-    hollow_deep: [3, 4], the_sump: [3, 4], scn_cellar: [1, 1], dgm_rat_run_warren_3: [1, 1], dgm_thistledown_well_2: [2, 3], dgm_thistledown_well_3: [4, 4],
-    dgm_frozen_falls_cave_1: [3, 3, null, true], dgm_frozen_falls_cave_2: [3, 3, null, true], dgm_frozen_falls_cave_3: [3, 3, null, true],
-    dgm_drowned_idol_depths_1: [1, 2], dgm_drowned_idol_depths_2: [2, 3, 'beach'], dgm_drowned_idol_depths_3: [2, 4],
-    dgm_silt_wharf_undercroft_1: [4, 4], dgm_silt_wharf_undercroft_2: [2, 3], dgm_silt_wharf_undercroft_3: [1, 3],
-    dgm_second_counting_house_1: [4, 4], dgm_second_counting_house_2: [2, 3], dgm_second_counting_house_3: [1, 3],
+    hollow_deep: [2, 3], the_sump: [2, 3], scn_cellar: [1, 1], dgm_rat_run_warren_3: [1, 1], dgm_thistledown_well_2: [1, 2], dgm_thistledown_well_3: [3, 3],
+    dgm_frozen_falls_cave_1: [2, 2, null, true], dgm_frozen_falls_cave_2: [2, 2, null, true], dgm_frozen_falls_cave_3: [2, 2, null, true],
+    dgm_drowned_idol_depths_1: [1, 1], dgm_drowned_idol_depths_2: [1, 2, 'beach'], dgm_drowned_idol_depths_3: [1, 3],
+    dgm_silt_wharf_undercroft_1: [3, 3], dgm_silt_wharf_undercroft_2: [1, 2], dgm_silt_wharf_undercroft_3: [1, 2],
+    dgm_second_counting_house_1: [3, 3], dgm_second_counting_house_2: [1, 2], dgm_second_counting_house_3: [1, 2],
     // the moat
-    sg_crown_keep_1: [4, 4],
+    sg_crown_keep_1: [3, 3],
   };
   const nb = (x, y) => y & 1 ? [[x + 1, y - 1], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x - 1, y], [x, y - 1]] : [[x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y + 1], [x - 1, y], [x - 1, y - 1]];
   for (const [id, m] of Object.entries(D.maps)) {

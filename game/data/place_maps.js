@@ -86,7 +86,7 @@
       });
       heights.push(hr);
     });
-    // water: (x, y) => depth 1..4 turns the 'w' tiles into real water a unit can go into (design/water.md); decks built over it stay dry
+    // water: (x, y) => depth 1..3 turns the 'w' tiles into real water a unit can go into (design/water.md); decks built over it stay dry
     const water = {};
     if (def.water) for (const k of Object.keys(props)) if (props[k] === 'w') {
       const [x, y] = k.split(',').map(Number), d = def.water(x, y); if (!d) continue;
@@ -201,7 +201,7 @@
     P: rect(3, 12, 4, 1).concat(rect(8, 13, 3, 1), [[7, 12]]),
     E: rect(2, 5, 4, 1).concat(rect(5, 4, 3, 1), [[13, 5]]) });
 
-  build('pl_hamlet_c', { name: 'Millstream', shore: 'steps', place: 'hamlet', water: () => 2, // a mill stream, thighs deep
+  build('pl_hamlet_c', { name: 'Millstream', shore: 'steps', place: 'hamlet', water: () => 1, // a mill stream, knee deep
    
     ground: [
       't00000000000tt',
@@ -300,7 +300,7 @@
     P: rect(5, 14, 2, 1).concat(rect(8, 14, 3, 1), rect(6, 15, 3, 1)),
     E: rect(7, 3, 3, 1).concat(rect(7, 4, 2, 1), rect(7, 5, 3, 1)) });
 
-  build('pl_village_c', { name: 'Riverside', place: 'village', water: () => 3, // a village river: wadeable, but the plank bridge is quicker
+  build('pl_village_c', { name: 'Riverside', place: 'village', water: () => 2, // a village river: wadeable, but the plank bridge is quicker
    
     ground: [
       'tt00000000000000',
@@ -377,7 +377,7 @@
     P: rect(7, 16, 4, 1).concat(rect(7, 17, 4, 1)),
     E: rect(5, 3, 3, 1).concat(rect(10, 3, 2, 1), [[8, 4], [9, 4], [10, 4]]) });
 
-  build('pl_town_c', { name: 'Canal Town', place: 'town', size: [18, 18], water: () => 4, // a deep canal
+  build('pl_town_c', { name: 'Canal Town', place: 'town', size: [18, 18], water: () => 3, // a deep canal
    
     ground: g => { g.row(8, 'w'); g.row(9, 'w'); g.row(7, '='); g.row(10, '='); g.col(8, '=', 0, 6); g.col(9, '=', 11, 17); g.list([[0, 17], [17, 0], [17, 17]], 't'); },
     buildings: [
@@ -406,7 +406,7 @@
     P: rect(6, 16, 6, 1).concat([[8, 17], [9, 17]]),
     E: rect(4, 3, 4, 1).concat(rect(10, 3, 4, 1)) });
 
-  build('pl_market_b', { name: 'Harbour Market', place: 'market', water: () => 4, // the harbour: deep off the quay
+  build('pl_market_b', { name: 'Harbour Market', place: 'market', water: () => 3, // the harbour: deep off the quay
     size: [18, 18],
     ground: g => { g.fill(14, 0, 4, 18, 'w'); g.col(13, '='); g.fill(4, 5, 9, 8, '='); g.list([[0, 0], [0, 17]], 't'); },
     buildings: [
@@ -452,7 +452,7 @@
     P: rect(5, 14, 6, 1).concat([[7, 15], [8, 15]]),
     E: rect(6, 7, 4, 1).concat(rect(6, 8, 4, 1)) });
 
-  build('pl_road_c', { name: 'River Bridge', place: 'road', size: [16, 16], water: x => x === 13 ? 1 : 4, // a deep river: the bridge, or a shallow ford off to one side
+  build('pl_road_c', { name: 'River Bridge', place: 'road', size: [16, 16], water: x => x === 13 ? 1 : 3, // a deep river: the bridge, or a shallow ford off to one side
    
     ground: g => { g.col(7, ':'); g.col(8, ':'); g.row(7, 'w'); g.row(8, 'w'); g.list([[1, 6], [11, 6], [4, 9], [15, 9]], 'r');
       g.list([[0, 0], [15, 0], [0, 15], [15, 15], [1, 15]], 't'); },
@@ -470,7 +470,7 @@
   // ======================= Showcase (design/map_pass_4.md): one place built as terraces, roofs and crossings =======================
   // the quay lines the river a level above the water; the chapel yard is a walled terrace two levels above the bank
   const line = (kind, tiles, h) => [kind, tiles.map(([x, y]) => [x, y, h])];
-  build('showcase_millford', { name: 'Millford (showcase)', water: x => x === 10 ? 1 : 4, // deep under the quays, a shallow crossing on the east side
+  build('showcase_millford', { name: 'Millford (showcase)', water: x => x === 10 ? 1 : 3, // deep under the quays, a shallow crossing on the east side
    
     ground: [
       't33333311111',

@@ -6,7 +6,7 @@
   const row = (y, x0, x1) => rect(x0, y, x1 - x0 + 1, 1);
 
   // ---------------- a ford under a ruined toll tower: the bandits hold the terrace on the north bank
-  build('bandit_ford', { name: 'Bandit Ford', shore: 'beach', theme: 'plains', water: (x, y) => (y === 5 && (x === 3 || x === 4)) || (y === 6 && (x === 2 || x === 3)) ? 1 : 3, // shallows at the ford, waist deep elsewhere
+  build('bandit_ford', { name: 'Bandit Ford', shore: 'beach', theme: 'plains', water: (x, y) => (y === 5 && (x === 3 || x === 4)) || (y === 6 && (x === 2 || x === 3)) ? 1 : 2, // shallows at the ford, waist deep elsewhere
    
     ground: [
       '333332221111',
@@ -241,7 +241,7 @@
     extra: { stairs: rect(4, 7, 4, 2).map(([x, y]) => [x, y, 0, -1]).concat([[1, 4, 1, 0], [2, 4, 1, 0]]) } });
 
   // ---------------- the watermill: a pond held by a dam, the race running under two footbridges past the mill
-  build('road_river_b', { name: 'Mill Race', shore: 'gentle', theme: 'plains', water: (x, y) => y === 6 || x === 3 ? 3 : 4, // a waist-deep race off a deep pond
+  build('road_river_b', { name: 'Mill Race', shore: 'gentle', theme: 'plains', water: (x, y) => y === 6 || x === 3 ? 2 : 3, // a chest-deep race off a deep pond
    
     ground: [
       '111111111111',
@@ -335,7 +335,7 @@
     E: row(0, 3, 6).concat(row(1, 3, 6)) });
 
   // ---------------- the watch islet: a plank bridge from each bank, a frozen shallow to the west, a little tower climbed by ledge steps
-  build('river_watch', { name: 'River Watch Standoff', theme: 'snow', water: (x, y) => y === 3 || y === 7 ? 3 : 4, // waist deep along the banks, deep between
+  build('river_watch', { name: 'River Watch Standoff', theme: 'snow', water: (x, y) => y === 3 || y === 7 ? 2 : 3, // chest deep along the banks, deep between
    
     ground: [
       '111111111111',

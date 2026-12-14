@@ -14,13 +14,13 @@ await run(()=>{window.realAI=ai;window.ai=async()=>{};window.FX=null;Math.random
   window.cast=(u,a,v)=>{active=u;spent=0;bonus=0;u.mana=u.manaMax=999;resolveAct(u,a,v,{x:v.x,y:v.y})}});
 await p.waitForTimeout(300);
 let r=await run(()=>{calm();const w=P[0];put(w,4,9);const flat=[...reach(w,2).keys()];put(w,0,6);return{d:[[4,10],[2,5],[3,5],[4,5]].map(([x,y])=>wet(x,y)),cost:[wadeCost(4,10),wadeCost(2,5),wadeCost(3,5),wadeCost(4,5)],flat:flat.length}});
-ok('four depths, and deeper water costs more to enter',r.d.join()==='1,2,3,4'&&r.cost.join()==='0,1,1,2',r);
+ok('three depths: knee deep costs 1 more to enter, chest and under 2 more',r.d.join()==='1,1,2,3'&&r.cost.join()==='1,1,2,2',r);
 r=await run(()=>{calm();const w=P[0],f=E[0];put(w,3,5);put(f,4,5);const under=isBlocked(f,'ability'),move=isBlocked(f,'move');
   put(w,4,10);applyFx(w,{burn:[2,10]});const burns=!!w.st.burn;put(w,0,6);applyFx(w,{burn:[2,10]});put(w,4,10);douse(w);return{under,move,burns,out:!w.st.burn}});
 ok('under water: no actions, still moves; water puts Burn out and keeps it out',r.under&&!r.move&&!r.burns&&r.out,r);
 r=await run(()=>{const blow=(x,y)=>{calm();const w=P[0],f=E[0];put(w,x,y);put(f,x,y-1);w.hp=w.max=999;f.hp=f.max=999;active=w;hurt(w,f,100,LO.resolve(w,AB[w.attackId]),w.attackId);return 999-f.hp};
-  const dry=blow(0,6),waist=blow(3,5);calm();const a=P[1],f=E[0];put(a,4,8);put(f,4,6);const shot=targets(a,a.attackId).includes(f);put(f,3,9);return{dry,waist,shot}});
-ok('waist deep, melee hits weaker; a bow cannot reach someone under water',r.waist<r.dry&&r.waist>0&&!r.shot,r);
+  const dry=blow(0,6),waist=blow(3,5);calm();const a=P[1],f=E[0];put(a,4,8);put(f,4,6);const shot=targets(a,a.attackId).includes(f);put(f,3,9);return{dry,chest:waist,shot}});
+ok('chest deep, melee hits as hard as ever; a bow cannot reach someone under water',r.chest===r.dry&&r.chest>0&&!r.shot,r);
 r=await run(()=>{calm();const wz=P[2],deep=E[0],shin=E[1],cold=bolt('cold'),fire=bolt('fire');put(wz,3,10);put(deep,4,5);put(shin,4,9);[deep,shin].forEach(u=>u.hp=u.max=999);
   cast(wz,cold,deep);cast(wz,cold,shin);const a={cold,fire,frozen:ICE.size,held:isBlocked(shin,'move'),acts:!isBlocked(shin,'ability'),trapped:isBlocked(deep,'ability')&&!!isBlocked(deep,'move')};
   const h=deep.hp;iceTurn(deep);a.drown=h-deep.hp;cast(wz,fire,shin);a.thawOne=!trapped(shin)&&trapped(deep);iceTurn(wz);a.after1=ICE.size;iceTurn(wz);a.after2=ICE.size;a.free=!isBlocked(deep,'move');return a});
@@ -30,8 +30,8 @@ r=await run(()=>{calm();const wz=P[2],a=E[0],c=E[1],z=bolt('electric');put(wz,0,
 ok('lightning runs through the water to everyone in it',r.direct>0&&r.far>0,r);
 r=await run(()=>{calm();const f=E[0];put(f,4,3);const into=pushPath(f,{x:4,y:2},2,'push');put(f,4,3);return{wet:into.steps.length,fall:into.fall}});
 ok('no fall damage into water',r.wet>0&&r.fall===0,r);
-r=await run(()=>{calm();const [x,y]=[...WATER].find(e=>e[1]===4)[0].split(',').map(Number),u=P[0];put(u,x,y);const mv=u.mv;u.mv=1;const n=reach(u).size;u.mv=mv;window.DEEP=[x,y];return{depth:wet(x,y),n}});
-ok('however slow, a unit in deep water can still move a hex',r.depth===4&&r.n>0,r);
+r=await run(()=>{calm();const [x,y]=[...WATER].find(e=>e[1]===3)[0].split(',').map(Number),u=P[0];put(u,x,y);const mv=u.mv;u.mv=1;const n=reach(u).size;u.mv=mv;window.DEEP=[x,y];return{depth:wet(x,y),n}});
+ok('however slow, a unit in deep water can still move a hex',r.depth===3&&r.n>0,r);
 r=await run(async()=>{calm();const u=E[0];put(u,...DEEP);active=u;spent=0;bonus=0;over=false;busy=false;u.hasMovedThisTurn=false;const S=()=>shoreSteps(jumpOf(u)).get(u.x+','+u.y);const a=S();await realAI();return{a,b:S()}});
 ok('a computer-run unit under water makes for the shore',r.b<r.a,r);
 // every map with water: no wet hex is a trap for a unit with Jump 1, and a bank two levels up needs Jump 2
@@ -53,8 +53,8 @@ r=await run(()=>{const t=c=>toBuild(c);Battle.start({map:'road_snow_b',playerBui
   const [x,y]=keys[0].split(',').map(Number);f.x=x;f.y=y;f.iced=null;const hp=f.hp;for(let i=0;i<8;i++)iceTurn(wz);const lasts=ICE.has(keys[0]);
   const fire=Object.keys(GAME_DATA.abilities).find(k=>k==='fire');waterAct(wz,LO.resolve(wz,GAME_DATA.abilities[fire]),{x,y},[f]);
   return{n:keys.length,level,lasts,thawed:!ICE.has(keys[0]),depth:wet(x,y),unhurt:f.hp===hp,rest:ICE.size}});
-ok('a frozen river starts iced and level, stays iced, and fire thaws it',r.n>5&&r.level&&r.lasts&&r.thawed&&r.depth===3&&r.unhurt&&r.rest>0,r);
-r=await run(()=>{const bad=[];let n=0;for(const [k,m] of Object.entries(GAME_DATA.maps)){if(Object.values(m.props||{}).includes('w'))bad.push(k+' blocked water');for(const c of m.frozen||[]){n++;if(!((m.water||{})[c]>=1&&m.water[c]<=4))bad.push(k+' '+c+' no depth')}}return{n,bad:bad.slice(0,6)}});
+ok('a frozen river starts iced and level, stays iced, and fire thaws it',r.n>5&&r.level&&r.lasts&&r.thawed&&r.depth===2&&r.unhurt&&r.rest>0,r);
+r=await run(()=>{const bad=[];let n=0;for(const [k,m] of Object.entries(GAME_DATA.maps)){if(Object.values(m.props||{}).includes('w'))bad.push(k+' blocked water');for(const c of m.frozen||[]){n++;if(!((m.water||{})[c]>=1&&m.water[c]<=3))bad.push(k+' '+c+' no depth')}}return{n,bad:bad.slice(0,6)}});
 ok('no blocked water is left, and every frozen hex has a depth under it',r.n>20&&!r.bad.length,r);
 ok('no page errors',!errs.length,errs.slice(0,3));
 await b.close();console.log(fails?fails+' FAILED':'ALL PASS')})();

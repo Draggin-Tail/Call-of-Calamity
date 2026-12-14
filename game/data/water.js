@@ -1,4 +1,4 @@
-// Water (design/water.md). map.water = { 'x,y': depth 1..4 }; it lies only on flat tiles and falls down cliffs.
+// Water (design/water.md). map.water = { 'x,y': depth 1..3 }; it lies only on flat tiles and falls down cliffs.
 // The rules are in index.html ("Water").
 (function () {
   'use strict';
@@ -18,15 +18,15 @@
     [1,1,1,1,0,0,1,1,1,1]];
   // one digit a tile: how deep the water on it is
   const depth = [
-    '...1221...',
-    '...1221...',
-    '...1221...',
-    '...1221...',
-    '..233332..',
-    '.12344321.',
-    '.12344321.',
-    '..123321..',
-    '...1221...',
+    '...1111...',
+    '...1111...',
+    '...1111...',
+    '...1111...',
+    '..122221..',
+    '.11233211.',
+    '.11233211.',
+    '..112211..',
+    '...1111...',
     '....11....',
     '....11....',
     '....11....'];
