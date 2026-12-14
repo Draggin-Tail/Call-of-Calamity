@@ -114,7 +114,7 @@
   })();
   D.maps.boss_mire_heart = {
     name: 'The Heart of the Mire', theme: 'swamp', asym: true, boss: true,
-    water: { '3,5': 1, '4,5': 1, '5,5': 1, '4,6': 1, '5,6': 1 }, // one clear spring in the middle, shins deep
+    water: { '1,3': 1, '2,3': 1, '6,4': 1, '6,5': 1, '4,8': 1 }, // clear springs, shins deep: two pairs and a single
     heights: [
       [1,1,1,1,1,1,1,1,1,1],
       [1,1,1,1,1,1,1,1,1,1],
@@ -136,7 +136,7 @@
       E: [[4, 1], [5, 1], [4, 0], [5, 0], [3, 1], [6, 1], [4, 2], [6, 2]]
     }
   };
-  // level the ground round the spring, so it does not spill over an edge
+  // level the ground round the springs, so none of them spills over an edge
   { const m = D.maps.boss_mire_heart;
     for (const k in m.water) { const [x, y] = k.split(',').map(Number), o = y & 1 ? 1 : -1;
       for (const [a, b] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1], [x + o, y - 1], [x + o, y + 1]]) if (m.heights[b] && m.heights[b][a] < m.heights[y][x]) m.heights[b][a] = m.heights[y][x]; } }
