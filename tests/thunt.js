@@ -38,7 +38,7 @@ r=await run(()=>{const st=GAME_SHELL.state();st.world.location='mirefen';st.worl
 ok('a later visit tells of the Crowned Mire and marks the Mirefen',/third marker/.test(r.text)&&r.at,r);
 r=await run(()=>{const C=GAME_CAMPAIGN,st=GAME_SHELL.state(),id=C.huntFight(st,'crowned_mire'),i=C.encounterBuilds(id);Battle.start({map:i.map,playerBuilds:st.roster.slice(0,3).map(u=>GAME_SAVE.toBuild(u)),enemyBuilds:i.builds,objective:i.objective,extras:i.extras,hideOverlay:true});
   const u=units.find(q=>q.bossDef);return{n:u&&u.n,map:BOSS.state().def.map,bog:mires.length,i:i.map}});
-ok('its fight is the Mire in its own arena',r.n==='The Crowned Mire'&&r.i==='boss_mire_heart'&&r.bog===4,r);
+ok('its fight is the Mire in its own arena',r.n==='The Crowned Mire'&&r.i==='boss_mire_heart'&&r.bog===8,r);
 r=await run(()=>{const C=GAME_CAMPAIGN,st=GAME_SHELL.state(),res=won=>({won,survivors:[],unitStats:{},units:[]});
   const lost=C.applyEncounterResult(st,'hunt_stair_bull',null,res(false));const after=C.huntAt(st,'long_stair').killed,still=C.huntFight(st,'stair_bull');
   C.applyEncounterResult(st,'hunt_stair_bull',null,res(true));

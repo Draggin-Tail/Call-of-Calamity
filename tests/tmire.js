@@ -9,7 +9,7 @@ await run(()=>{window.ai=async()=>{};window.FX=null;Math.random=()=>0.5;Battle.s
   window.boss=units.find(q=>q.bossDef);window.foes=units.filter(q=>q.team!==boss.team&&!q.obj)});
 await p.waitForTimeout(300);
 let r=await run(()=>({n:boss.n,sumps:mires.length,spd:boss.spd,hp:boss.max}));
-ok('the Mire starts with its pools on the ground',r.n==='The Crowned Mire'&&r.sumps===4,r);
+ok('the Mire starts with its pools on the ground',r.n==='The Crowned Mire'&&r.sumps===8,r);
 r=await run(async()=>{active=boss;spent=0;bonus=0;boss.rushWait=0;boss.hasMovedThisTurn=false;await BOSS.turn(boss);const t=boss.cast?BOSS.danger(boss):[];
   return{cast:boss.cast&&boss.cast.a,n:t.length,under:foes.filter(f=>t.some(([x,y])=>x===f.x&&y===f.y)).length}});
 ok('it marks patches under some of the party, with warning',r.cast==='boss_surge'&&r.n>=7&&r.under>=2,r);
@@ -19,7 +19,7 @@ r=await run(()=>{const t=BOSS.danger(boss),hit=foes.filter(f=>t.some(([x,y])=>x=
 ok('the patches erupt and stay as bog',r.hurt&&r.bog===r.n,r);
 r=await run(()=>{const q=mires[0],f=foes[0],clear=u=>{u.st.rot=0;u.st.burn=null;u.st.bleed=null},n=u=>u.st.rot?GAME_LOADOUT.stacks(u,'rot'):0;
   const keep=[boss.x,boss.y,f.x,f.y];foes.forEach(clear);clear(boss);f.hp=f.max;f.x=q.x;f.y=q.y;BOSS.ground(f);const bog=n(f);
-  const s=[[3,5],[6,5],[5,8]].find(([x,y])=>!units.some(u=>u!==f&&u.x===x&&u.y===y));f.x=s[0];f.y=s[1];BOSS.ground(f);const washed=n(f);
+  const s=[[3,5],[5,5],[4,6]].find(([x,y])=>!units.some(u=>u!==f&&u.x===x&&u.y===y));f.x=s[0];f.y=s[1];BOSS.ground(f);const washed=n(f);
   BOSS.poisoned(boss,GAME_DATA.abilities.boss_spit,[f]);const spat=n(f),fed=n(boss);
   const hp=f.hp;BOSS.rotTurn(f);const bite=hp-f.hp;
   boss.hp=Math.ceil(boss.max/2);applyFx(boss,{poison:[2,20]});const poisonFeeds=n(boss)===fed+1&&!boss.st.poison;
