@@ -138,21 +138,6 @@
   A.level = () => { const s = window.BOSS && BOSS.state(); return s ? s.phase : 0; };
   A.sig = () => A.level() + ':' + A.cracked.size + ':' + A.holes.size;
   // The top of one hex, drawn over the snow: C its corners, (x, y) its place.
-  // The other one, still asleep under the ice: at(u, v) puts a point (hex units from the tarn's middle) on the screen.
-  function sleeper(g, at, R, lvl) {
-    const shape = (pts, col) => { g.beginPath(); pts.forEach(([u, v], i) => { const p = at(u, v); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); }); g.closePath(); g.fillStyle = col; g.fill(); };
-    const dark = 'rgba(3,18,48,.5)';
-    shape([[-1.5, -2.2], [0, -2.7], [1.5, -2.2], [2.3, -.7], [1.9, 1], [1.1, 2.4], [0, 2.9], [-1.1, 2.4], [-1.9, 1], [-2.3, -.7]], dark); // the face
-    for (const q of [-1, 1]) {
-      shape([[q * 1.7, -1.9], [q * 3.1, -3.0], [q * 3.3, -2.5], [q * 2.2, -1.1]], dark);          // horns
-      shape([[q * .35, -.65], [q * 1.55, -1.15], [q * 1.45, -.45], [q * .6, -.2]], 'rgba(1,8,28,.6)'); // eye sockets
-      const e = at(q * .95, -.6), rr = R * (lvl > 1 ? 1.35 : lvl ? 1.1 : .85), gr = g.createRadialGradient(e[0], e[1], 0, e[0], e[1], rr), c = lvl > 1 ? '255,120,210' : '130,250,255';
-      gr.addColorStop(0, `rgba(235,255,255,${lvl ? 1 : .85})`); gr.addColorStop(.25, `rgba(${c},${lvl ? .75 : .55})`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(e[0] - rr, e[1] - rr, rr * 2, rr * 2);
-    }
-    shape([[-.3, -.1], [.3, -.1], [.45, .9], [0, 1.15], [-.45, .9]], 'rgba(1,8,28,.35)');
-    shape([[-1.1, 1.55], [-.6, 1.4], [0, 1.6], [.6, 1.4], [1.1, 1.55], [.6, 1.95], [-.6, 1.95]], 'rgba(1,8,28,.55)');
-    for (let i = -2; i <= 2; i++) shape([[i * .34 - .12, 1.48], [i * .34 + .12, 1.48], [i * .34, 1.82]], 'rgba(150,215,240,.45)'); // teeth
-  }
   A.paint = (g, C, x, y, cx, cy, R, at) => {
     const k = x + ',' + y, r = seeded(1 + x * 131 + y * 977), lvl = A.level();
     const path = () => { g.beginPath(); C.forEach(([a, b], i) => (i ? g.lineTo(a, b) : g.moveTo(a, b))); g.closePath(); };
@@ -173,7 +158,6 @@
     }
     path(); const gr = g.createLinearGradient(cx - R, cy - R * .7, cx + R, cy + R * .7);
     gr.addColorStop(0, '#7fd0f2'); gr.addColorStop(.5, '#2a7cbc'); gr.addColorStop(1, '#154a86'); g.fillStyle = gr; g.fill();
-    if (at) { g.save(); path(); g.clip(); sleeper(g, at, R, lvl); g.restore(); path(); }
     g.strokeStyle = 'rgba(214,244,255,.5)'; g.lineWidth = Math.max(1, R * .08); g.stroke();
     g.strokeStyle = 'rgba(255,255,255,.42)'; g.lineWidth = Math.max(.8, R * .06); g.beginPath(); const gx = cx - R * .35 + r() * R * .3; g.moveTo(gx, cy + R * .12); g.lineTo(gx + R * .38, cy - R * .18); g.stroke();
     const broke = A.cracked.has(k), n = broke ? 6 : lvl > 0 ? 3 : (r() < .45 ? 1 : 0);
