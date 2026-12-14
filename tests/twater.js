@@ -39,5 +39,12 @@ r=await run(()=>{const bad=[];let n=0;for(const [k,m] of Object.entries(GAME_DAT
 ok('every water hex on every map has a way out with Jump 1',r.n>20&&!r.bad.length,r);
 r=await run(()=>{const m=GAME_DATA.maps.leech_ford,keep=m.heights;m.heights=keep.map((row,y)=>row.map((h,x)=>m.water[x+','+y]?h:h+1));setMap('leech_ford');const out=[shoreSteps(1).has('0,4'),shoreSteps(2).has('0,4')];m.heights=keep;setMap('leech_ford');return out});
 ok('jumping out of water follows the usual Jump limit',!r[0]&&r[1],r);
+// frozen rivers: ice level with the water from the start; fire thaws it and whoever stood there drops in, unhurt
+r=await run(()=>{const t=c=>toBuild(c);Battle.start({map:'road_snow_b',playerBuilds:[t('wizard')],enemyBuilds:[t('warrior')],hideOverlay:true});
+  const [wz,f]=units,keys=GAME_DATA.maps.road_snow_b.frozen,level=keys.every(k=>{const [x,y]=k.split(',').map(Number);return ht(x,y)===0&&ICE.has(k)&&!wet(x,y)});
+  const [x,y]=keys[0].split(',').map(Number);f.x=x;f.y=y;f.iced=null;const hp=f.hp;for(let i=0;i<8;i++)iceTurn(wz);const lasts=ICE.has(keys[0]);
+  const fire=Object.keys(GAME_DATA.abilities).find(k=>k==='fire');waterAct(wz,LO.resolve(wz,GAME_DATA.abilities[fire]),{x,y},[f]);
+  return{n:keys.length,level,lasts,thawed:!ICE.has(keys[0]),depth:wet(x,y),unhurt:f.hp===hp,rest:ICE.size}});
+ok('a frozen river starts iced and level, stays iced, and fire thaws it',r.n>5&&r.level&&r.lasts&&r.thawed&&r.depth===3&&r.unhurt&&r.rest>0,r);
 ok('no page errors',!errs.length,errs.slice(0,3));
 await b.close();console.log(fails?fails+' FAILED':'ALL PASS')})();

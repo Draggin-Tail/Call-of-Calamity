@@ -375,6 +375,7 @@ const KIT={
   rootshelf:{name:'Root shelf',wall:'logs',lip:1,tint:'rgba(30,18,6,.42)'},
   crates:{name:'Stacked crates',wall:'planks',top:'planks',crate:1,tint:'rgba(110,70,30,.42)'}};
 let ICE=new Map();
+const mapIce=()=>new Map((LOFM&&LOFM.frozen||[]).map(k=>[k,{owner:null,turns:Infinity}])); // a frozen river: it lasts until fire thaws it
 let WATER=new Map(); // water lying on flat tiles: 'x,y' -> depth 1..4 (data/water.js)
 let BLDG=new Map(),PATH=new Set(),PAVE=new Set(),ARCH=new Map(),UNDER=new Map(); // UNDER: what each bridge tile spans (water, lava, ground or a drop); the bridge draws as a thin deck over it // PAVE: cobbled tiles (a map's `paved`) // PATH: tiles drawn as a dirt track (a map's `paths`)
 const bldText=k=>{const K=KIT[BLDG.get(k).kind];return K.plain?`Height ${fmtH(ht(...k.split(',').map(Number)))}.`:K.solid?`${K.name}: blocks movement.`:`${K.name}: height ${fmtH(ht(...k.split(',').map(Number)))}. Units can stand and fight up here.`};
@@ -591,7 +592,7 @@ function holdTick(){ // at each new round: the party holds if one of them stands
 }
 function start(){
   units=[];['P','E'].forEach(t=>party[t].forEach((b,i)=>units.push(mk(b,t,...POS[t][i]))));
-  mires=[];ICE=new Map();spawnExtras();OBJ=mkObjective(BATTLE&&BATTLE.objective);PT=0;HOLD=0;NP=units.filter(isPartyU).length;
+  mires=[];ICE=mapIce();spawnExtras();OBJ=mkObjective(BATTLE&&BATTLE.objective);PT=0;HOLD=0;NP=units.filter(isPartyU).length;
   if(OBJ&&OBJ.type==='alive'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.target,es.length-1)];if(L)L.prey=true}
   if(BATTLE&&BATTLE.firstStrike){const T=CR.turn.meterThreshold;units.forEach(u=>{u.meter=u.baseTeam===BATTLE.firstStrike?T:0})} // an ambush gives the party the first strike; a trap gives it to the foe
   if(OBJ&&OBJ.type==='leader'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.leader,es.length-1)];if(L)L.leader=true}
@@ -1639,7 +1640,7 @@ function waterBlock(u,what){if(!WATER.size||afloat(u))return'';if(trapped(u)&&(w
 function douse(u){if(u.st.burn&&u.hp>0&&depthOf(u)){u.st.burn=null;say(`The water puts ${u.n} out`)}}
 function iceTurn(u){ // start of a turn: the caster's ice ages; whoever is under it drowns
   if(!ICE.size)return;let gone=0;
-  for(const [k,i] of ICE){if(i.owner===u)i.turns--;if(i.turns<=0||i.owner.hp<=0){ICE.delete(k);gone++}}
+  for(const [k,i] of ICE){if(i.owner===u)i.turns--;if(i.turns<=0||i.owner&&i.owner.hp<=0){ICE.delete(k);gone++}}
   if(gone){TSIG=null;say('The ice breaks up')}
   if(trapped(u)&&under(u)){say(`${u.n} is drowning under the ice`);directLoss(u,Math.ceil(u.max*.15),ICE.get(u.iced).owner)}
 }
@@ -1807,7 +1808,7 @@ function coachCheck(L){ // the moments that matter, asked on every redraw of the
 }
 const scU=id=>SCENE&&SCENE.cast[id];
 function sceneStart(sc,cb){
-  setMap(sc.map);applySky(window.GAME_DATA.maps[sc.map],sc.time);units=[];active=null;PL=null;OBJ=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];mires=[];ICE=new Map();wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
+  setMap(sc.map);applySky(window.GAME_DATA.maps[sc.map],sc.time);units=[];active=null;PL=null;OBJ=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];mires=[];ICE=mapIce();wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
   SCENE={sc,cb:cb||{},cast:{},i:0,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null,intro:true,cut:false,closing:false};
   (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;u.sceneFace=c.face||null;u.title=c.title||'';if(c.fem)u.fem=true;if(c.art)u.art=c.art;if(c.mount)u.mount=c.mount;u.hdg=c.face==='left'?-1:1;if(c.sex)u.sex=c.sex;u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary,fem:!!c.fem,sex:c.sex};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
   ZOOM=sc.zoom||(innerHeight>innerWidth?1.8:null);if(window.FX)FX.clear();$('setup').style.display='none';$('over').style.display='none';
@@ -2607,7 +2608,8 @@ function drawBoard(mm,tg,stl,A){
     if(bn){g.fillStyle=bn.team===VIEWER?'#8fb8e0':'#e0907a';g.font=`700 ${Math.round(R*.66)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',cx-R*.5,cy+R*.1)}
     const wd=wilds.length&&wilds.find(q=>q.x===x&&q.y===y);
     if(wd){const mineT=wd.team===VIEWER&&wd.kind!=='thorn'&&wd.kind!=='burn',W=WILD_LOOK[wd.kind];poly(C,`rgba(${W.rgb},.26)`,mineT?`rgba(${W.rgb},.9)`:'rgba(255,110,130,.9)',1.5);g.fillStyle=`rgb(${W.rgb})`;g.font=`700 ${Math.round(R*.44)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(W.g+wd.turns,cx+R*.42,cy+R*.28)} // Wilds, vines and briars; a red edge marks the foe's
-    if(ICE.has(k)){poly(C,'rgba(214,240,252,.86)','#f4fcff',1.5);g.strokeStyle='rgba(120,170,200,.8)';g.lineWidth=1;ln2([cx-R*.4,cy-R*.1],[cx-R*.05,cy+R*.05]);ln2([cx-R*.05,cy+R*.05],[cx+R*.12,cy-R*.16]);ln2([cx-R*.05,cy+R*.05],[cx+R*.3,cy+R*.18])}
+    if(ICE.has(k)&&ICE.get(k).turns===Infinity){if(!(TXF&&texTop(C,'snow',d,'rgba(120,195,240,.42)')))poly(C,'rgba(196,228,246,.95)');poly(C,null,'rgba(240,250,255,.5)',1)} // river ice
+    else if(ICE.has(k)){poly(C,'rgba(214,240,252,.86)','#f4fcff',1.5);g.strokeStyle='rgba(120,170,200,.8)';g.lineWidth=1;ln2([cx-R*.4,cy-R*.1],[cx-R*.05,cy+R*.05]);ln2([cx-R*.05,cy+R*.05],[cx+R*.12,cy-R*.16]);ln2([cx-R*.05,cy+R*.05],[cx+R*.3,cy+R*.18])}
     const mr=mires.length&&mires.find(q=>q.x===x&&q.y===y);
     if(mr){const mineM=mr.team===VIEWER;poly(C,mineM?'rgba(110,190,90,.3)':'rgba(130,150,40,.42)',mineM?'rgba(150,230,120,.85)':'rgba(190,210,70,.9)',1.5);g.fillStyle=mineM?'#b8f0a0':'#d8e86a';g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';if(!(window.FX&&FX.groundArt&&FX.groundArt()))g.fillText('≈',cx,cy)}   // the bubbling art replaces the mark
     const hl=holyGround.find(q=>q.x===x&&q.y===y);

@@ -189,9 +189,9 @@
     const holes = [[2, 4], [3, 5], [10, 5], [11, 4], [2, 8], [3, 8], [10, 9], [11, 8], [6, 9]];
     const g = shape(14, 12, (x, y) => holes.some(h => h[0] === x && h[1] === y) ? 'w' : river(x, y) ? (bar(x, y) ? 1 : .5) : 1 + Math.min(2, Math.max(0, y < 4 ? 3 - y : y - 9) * 1) * (x < 3 || x > 10 || y < 1 ? 1 : .5), [[P, 1], [E, 2]]);
     const [ground, ice] = iced(g);
-    build('iceflow_ambush', { name: 'Iceflow Ambush', theme: 'snow', ground, water: () => 4, // open leads, deep
+    build('iceflow_ambush', { name: 'Iceflow Ambush', theme: 'snow', ground, frozen: ice, water: () => 4, // a deep river, frozen, with open leads
    
-      buildings: [line('ice', ice, .5)],
+      buildings: [],
       props: [[4, 6, 'D'], [9, 7, 'D'], [4, 7, 'c'], [0, 0, 't'], [2, 1, 't'], [11, 0, 't'], [13, 2, 'i'], [0, 3, 'b'], [10, 2, 't'], [0, 10, 'i'], [3, 11, 't'], [10, 11, 't'], [13, 10, 'b']],
       P, E }); }
 
@@ -228,7 +228,8 @@
     const is = (L, x, y) => L.some(t => t[0] === x && t[1] === y);
     const [ground] = iced(shape(12, 12, (x, y) => is(water, x, y) ? 'w' : is(ice, x, y) ? .5 : clamp(3.5 - y * .6 + Math.max(0, 3 - spot(x, y, 0, 1)) * .8, y > 3 ? 1 : 2, 5), [[ice, .5], [P, 1], [E, 2]]));
     build('snowmelt_tarn', { name: 'Snowmelt Tarn', theme: 'snow', ground,
-      buildings: [line('ice', ice, .5)],
+      frozen: ice, water: (x, y) => y >= 8 ? 2 : y === 6 && x >= 3 && x <= 6 ? 4 : 3, // a tarn, deep in the middle, with a shallower outflow
+      buildings: [],
       props: [[0, 0, 'i'], [1, 0, 'i'], [0, 1, 'i'], [2, 1, 'A'], [10, 1, 't'], [11, 3, 't'], [8, 2, 'b'], [0, 8, 't'], [1, 10, 'b'], [11, 8, 't'], [8, 10, 'C'], [7, 9, 'b'], [1, 4, 'A']],
       P, E }); }
 
@@ -409,10 +410,10 @@
   { const P = rows(4, 7, 8, 9), E = rows(3, 6, 0, 1);
     const water = [[0, 4], [1, 4], [3, 4], [4, 4], [0, 5], [2, 5], [3, 5], [10, 4], [11, 4], [11, 5], [4, 5]];
     const river = rows(0, 11, 4, 5), ice = river.filter(([x, y]) => !has(water, x, y)), road = [[5, 9], [5, 8], [4, 7], [5, 6], [5, 5], [6, 4], [5, 3], [6, 2], [5, 1], [5, 0]];
-    build('road_snow_b', { name: 'Frozen Ford', theme: 'snow', water: () => 4, // black water under the ice
+    build('road_snow_b', { name: 'Frozen Ford', theme: 'snow', frozen: ice, water: () => 3, // a ford: waist deep under the ice and in the leads
    
-      ground: grid(12, 10, (x, y) => has(water, x, y) ? 'w' : has(river, x, y) ? 0 : y < 4 ? [2, 2, 1.5, 1][y] : 1),
-      buildings: [line('ice', ice, .5)],
+      ground: grid(12, 10, (x, y) => has(water, x, y) ? 'w' : has(river, x, y) ? 0 : y < 4 ? [1, 1, .5, 0][y] : y < 8 ? 0 : .5), // low banks, so the near one doesn't hide the river
+      buildings: [],
       props: [[0, 0, 't'], [1, 1, 't'], [10, 0, 't'], [11, 2, 't'], [2, 2, 'A'], [9, 2, 'C'], [0, 9, 't'], [11, 9, 't'], [2, 8, 'b'], [10, 7, 'b'], [4, 3, 'n'], [7, 3, 'n'], [3, 9, 'i']],
       P, E, extra: { pool: 'snow', paths: road.filter(([x, y]) => y < 4 || y > 5) } }); }
 

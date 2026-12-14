@@ -45,6 +45,8 @@
   }
   function build(id, def) {
     if (typeof def.ground === 'function') def.ground = art(def.size[0], def.size[1], def.ground);
+    // frozen: [[x, y], ...] is water under a sheet of ice at the start, level with the water round it; fire thaws it (design/water.md)
+    for (const [x, y] of def.frozen || []) def.ground[y] = def.ground[y].slice(0, x) + 'w' + def.ground[y].slice(x + 1);
     const H = def.ground.length, W = def.ground[0].length;
     const heights = [], rocks = [], props = {}, slopes = [], paths = [], paved = [], voids = [];
     def.ground.forEach((row, y) => {
@@ -120,6 +122,7 @@
     M[id] = { name: def.name, theme: def.theme || 'plains', place: def.place, asym: true, heights, rocks, props, slopes, paths, paved, buildings, spawns: { P: def.P, E: def.E } };
     if (voids.length) M[id].voids = voids;
     if (Object.keys(water).length) M[id].water = water;
+    if (def.frozen) M[id].frozen = def.frozen.map(t => t + '').filter(k => water[k]);
     Object.assign(M[id], def.extra); // interiors: shell, rug, light, stairs
   }
 
