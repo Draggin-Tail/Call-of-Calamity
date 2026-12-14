@@ -37,7 +37,8 @@ ok('a computer-run unit under water makes for the shore',r.b<r.a,r);
 // every map with water: no wet hex is a trap for a unit with Jump 1, and a bank two levels up needs Jump 2
 r=await run(()=>{const bad=[];let n=0;for(const [k,m] of Object.entries(GAME_DATA.maps)){if(!m.water)continue;n++;setMap(k);const S=shoreSteps(1);for(const c in m.water)if(!S.has(c))bad.push(k+' '+c)}return{n,bad:bad.slice(0,6)}});
 ok('every water hex on every map has a way out with Jump 1',r.n>20&&!r.bad.length,r);
-r=await run(()=>{const m=GAME_DATA.maps.leech_ford,keep=m.heights;m.heights=keep.map((row,y)=>row.map((h,x)=>m.water[x+','+y]?h:h+1));setMap('leech_ford');const out=[shoreSteps(1).has('0,4'),shoreSteps(2).has('0,4')];m.heights=keep;setMap('leech_ford');return out});
+r=await run(()=>{const m=GAME_DATA.maps.leech_ford,keep=m.heights,sl=m.slopes;m.slopes=[];m.heights=keep.map((row,y)=>row.map((h,x)=>m.water[x+','+y]?h:2)); // sheer banks two up, no beaches
+  setMap('leech_ford');const out=[shoreSteps(1).has('0,4'),shoreSteps(2).has('0,4')];m.heights=keep;m.slopes=sl;setMap('leech_ford');return out});
 ok('jumping out of water follows the usual Jump limit',!r[0]&&r[1],r);
 // frozen rivers: ice level with the water from the start; fire thaws it and whoever stood there drops in, unhurt
 r=await run(()=>{const t=c=>toBuild(c);Battle.start({map:'road_snow_b',playerBuilds:[t('wizard')],enemyBuilds:[t('warrior')],hideOverlay:true});
