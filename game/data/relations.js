@@ -70,7 +70,7 @@
       return who.includes(me);
     };
     const news = C.relNews = (st, text, kind, opts) => {
-      const r = RS(st), n = { day: day(st), text, kind: kind || 'news' }; r.news.push(n); if (r.news.length > R.news) r.news = r.news.slice(-R.news);
+      const r = RS(st), n = { day: day(st), text, kind: kind || 'news' }; if (opts && opts.quiet) n.quiet = true; r.news.push(n); if (r.news.length > R.news) r.news = r.news.slice(-R.news);
       if (!MAJOR.includes(n.kind) || (opts && opts.quiet)) return;
       if (!popsFor(st, n, opts)) return;   // not your faction's business: it reaches you on notice boards and as tavern rumours (data/war_word.js)
       n.pop = true;

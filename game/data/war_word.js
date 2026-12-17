@@ -9,7 +9,7 @@
     const C = window.GAME_CAMPAIGN;
     if (!C || !C.relNews || !C.relState || !C.noticeBoard || !C.talkAt || !C.TV_PEOPLE) return false;
     if (C.WAR_WORD) return true;
-    const W = C.WAR_WORD = { kinds: ['war', 'peace', 'ally', 'attack', 'defect', 'fallen', 'union'], board: { days: 20, max: 2 }, rumour: { days: 40, chance: 33, keep: 60 } };
+    const W = C.WAR_WORD = { kinds: ['war', 'peace', 'ally', 'attack', 'defect', 'fallen', 'union', 'incident', 'supply', 'grab', 'terms'], board: { days: 20, max: 2 }, rumour: { days: 40, chance: 33, keep: 60 } };
     const day = st => st.world.day, key = n => n.day + '|' + n.text;
     const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
     // recent major news that did not pop up for the player, newest first
@@ -17,11 +17,14 @@
       const r = st.world.rel; if (!r || !r.news) return [];
       return r.news.filter(n => W.kinds.includes(n.kind) && !n.pop && day(st) - n.day <= days).slice().reverse();
     };
-    const heard = st => { const w = st.world, h = w.warHeard || (w.warHeard = {}); return h; };
+    const heard = st => { const w = st.world, h = w.warHeard || (w.warHeard = {}); Object.keys(h).forEach(x => { if (day(st) - h[x] > W.rumour.keep) delete h[x]; }); return h; };
+    // what the player knows: it popped up, they did it or saw it themselves (quiet), a board posted it or a tavern told it; the player's own story news is always theirs
+    C.warKnown = (st, n) => !W.kinds.includes(n.kind) || !!n.pop || !!n.quiet || !!(st.world.warHeard && st.world.warHeard[key(n)]);
     // ---- notice boards ----
     { const nb0 = C.noticeBoard; C.noticeBoard = function (st, id) {
       const out = nb0.apply(this, arguments); if (!out) return out;
-      const items = C.warWordItems(st, W.board.days).slice(0, W.board.max).map(n => 'Posted by the heralds: ' + n.text);
+      const posted = C.warWordItems(st, W.board.days).slice(0, W.board.max), h = heard(st); posted.forEach(n => { if (!h[key(n)]) h[key(n)] = day(st); });   // a posted notice is something you have read
+      const items = posted.map(n => 'Posted by the heralds: ' + n.text);
       if (!items.length) return out;
       return out.slice(0, 1).concat(items, out.slice(1)).slice(0, 5); }; }
     // ---- tavern rumours ----
@@ -33,7 +36,6 @@
         const fresh = C.warWordItems(st, W.rumour.days).filter(n => !h[key(n)]);
         if (fresh.length) {
           const n = fresh[hash(at + '|warpick|' + day(st)) % fresh.length], k = key(n); h[k] = day(st);
-          Object.keys(h).forEach(x => { if (day(st) - h[x] > W.rumour.keep) delete h[x]; });
           const people = (C.TV_PEOPLE[C.areaOf ? C.areaOf(at) : ''] || []).concat(C.TV_PEOPLE.any), who = people[hash(at + '|warwho|' + day(st)) % people.length];
           return { who, faction: null, kind: 'hearsay', sub: 'war', text: OPEN[hash(k) % OPEN.length](n.text), saved: false, rumour: false, narr: 'The room mutters over it for a while.' };
         } }

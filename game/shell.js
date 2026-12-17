@@ -1983,10 +1983,11 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       R.allies.filter(x => met(x.a) || met(x.b)).map(x => 'Allies: the ' + fname(x.a) + ' and the ' + fname(x.b)),
       R.truces.filter(x => met(x.a) || met(x.b)).map(x => 'Truce: the ' + fname(x.a) + ' and the ' + fname(x.b)));
     const mine = S.sworn && S.sworn(ST), moods = mine ? R.pairs.filter(x => (x.a === mine || x.b === mine) && !x.status).map(x => { const o = x.a === mine ? x.b : x.a; return met(o) ? 'The ' + fname(o) + ': ' + MOOD[x.mood] + ' toward the ' + fname(mine) : null; }).filter(Boolean) : [];
-    if (lines.length || moods.length || R.news.length) out.push(h('div', { class: 'card' }, h('b', { text: 'The state of the realm' }),
+    const known = R.news.filter(n => !C.warKnown || C.warKnown(ST, n));   // only what you have heard: a pop-up, a notice, a rumour, or your own doing
+    if (lines.length || moods.length || known.length) out.push(h('div', { class: 'card' }, h('b', { text: 'The state of the realm' }),
       lines.length ? lines.map(t => h('div', { text: t })) : h('div', { class: 'dim', text: 'No wars and no alliances, for now.' }),
       moods.length ? [h('div', { class: 'dim', style: 'margin-top:6px;font-size:12px;text-transform:uppercase;letter-spacing:.04em', text: 'Toward your faction' }), moods.map(t => h('div', { class: 'dim', text: t }))] : null,
-      R.news.length ? [h('div', { class: 'dim', style: 'margin-top:6px;font-size:12px;text-transform:uppercase;letter-spacing:.04em', text: 'Word on the roads' }), R.news.slice(0, 5).map(n => h('div', { class: 'dim', text: 'Day ' + n.day + ' · ' + n.text }))] : null));
+      known.length ? [h('div', { class: 'dim', style: 'margin-top:6px;font-size:12px;text-transform:uppercase;letter-spacing:.04em', text: 'Word on the roads' }), known.slice(0, 5).map(n => h('div', { class: 'dim', text: 'Day ' + n.day + ' · ' + n.text }))] : null));
     if (C.attacks && C.attacks(ST).length) out.push(h('div', { class: 'card urg' }, h('b', { text: 'Fighting now' }),
       C.attacks(ST).map(a => h('div', { style: 'margin-top:8px' }, h('div', { text: 'The ' + fname(a.by) + (a.stages > 1 ? ' besieges ' : ' marches on ') + C.NODES[a.target].name + ', held by the ' + fname(a.on) + '.' }), h('div', { class: 'dim', style: 'font-size:12px', text: warHint(a.target) }),
         placeKnown(a.target) ? btn('Show on map', () => showWar(a.target), 'sm') : null))));

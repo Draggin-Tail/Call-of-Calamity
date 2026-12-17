@@ -41,9 +41,23 @@ ok('data check', C.validateWarWord().length === 0);
   ok('old news comes down from the board', !C.noticeBoard(st, town).some(l => l.includes('declared war')));
   st.world.day -= 21;
   // rumours: told once each
-  let told = 0, text = null; const cities = Object.keys(C.NODES).filter(id => C.NODES[id].tavern || true).slice(0, 5);
-  for (let d = 0; d < 30 && !text; d++) { st.world.day = 6 + d; st.world.tvCount = d; const t = C.talkAt(st, cities[d % cities.length]); if (t && t.sub === 'war') { text = t.text; told++; } }
-  ok('a tavern tells it as a rumour', !!text && text.includes(N('syndicate')) && !text.includes(N('crown')), text);
+  ok('what a board posted is not told again as a rumour', (() => { for (let d = 0; d < 30; d++) { st.world.day = 6 + d; st.world.tvCount = 500 + d; const t = C.talkAt(st, Object.keys(C.NODES)[d % 5]); if (t && t.sub === 'war' && t.text.includes(N('syndicate'))) return false; } return true; })());
+  st.world.warHeard = {};   // as if the board had not been read
+  const told = []; const cities = Object.keys(C.NODES).slice(0, 5);
+  for (let d = 0; d < 30; d++) { st.world.day = 6 + d; st.world.tvCount = d; const t = C.talkAt(st, cities[d % cities.length]); if (t && t.sub === 'war') told.push(t.text); }
+  ok('a tavern tells it as a rumour, and not the one that popped up', told.some(t => t.includes(N('syndicate'))) && !told.some(t => t.includes(N('crown')) && t.includes('declared war')), 'told: ' + JSON.stringify(told));
+  ok('each told once', new Set(told).size === told.length, told.join(' | '));
   let again = 0; for (let d = 0; d < 30; d++) { st.world.day = 6 + d; st.world.tvCount = 100 + d; const t = C.talkAt(st, cities[d % cities.length]); if (t && t.sub === 'war') again++; }
   ok('and only once', again === 0, 'again ' + again); }
+// the Factions tab's word on the roads shows only what you know
+{ const st = fresh(); sw(st, 'crown'); C.clearAlerts(st); st.world.rel.news.length = 0;
+  C.relNews(st, 'The ' + N('synod') + ' has declared war on the ' + N('syndicate') + '.', 'war');
+  C.relNews(st, 'The ' + N('synod') + ' has declared war on the ' + N('crown') + '.', 'war');
+  C.relNews(st, 'You did this yourself.', 'attack', { quiet: true });
+  C.relNews(st, 'A word on your own road.', 'news');
+  const known = () => st.world.rel.news.filter(n => C.warKnown(st, n)).map(n => n.text);
+  ok('unheard news of others is not known; what popped up, your own doing and your own story are', known().length === 3 && !known().some(t => t.includes(N('syndicate'))), known().join(' | '));
+  const town = Object.keys(C.NODES).find(id => ['town', 'market', 'capital', 'castle'].includes(C.NODES[id].type));
+  C.noticeBoard(st, town);
+  ok('reading it on a notice board makes it known', known().some(t => t.includes(N('syndicate'))), known().join(' | ')); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
