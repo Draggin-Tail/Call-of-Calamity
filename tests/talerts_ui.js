@@ -10,9 +10,11 @@ const press=re=>p.evaluate(s=>{const x=[...document.querySelectorAll('#sh-sheet.
 const clear=()=>p.evaluate(()=>{GAME_STORY_SCREENS.news.length=0;GAME_STORY_SCREENS.close();const x=[...document.querySelectorAll('#sh-sheet.on button')].find(x=>/Close|Continue|Onward/.test(x.innerText));if(x)x.click()});
 for(let i=0;i<4;i++){await clear();await p.waitForTimeout(200)}
 // quiet roads, no AI moves of its own
-await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();s.world.flags.guide_off=1;C.relState(s).next=1e9;C.rollWander=()=>null;C.attackTick=()=>{};C.checkMoves=()=>{};C.clearAlerts(s)});
+await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();s.world.flags.guide_off=1;C.relState(s).next=1e9;C.rollWander=()=>null;C.attackTick=()=>{};C.checkMoves=()=>{};GAME_SAVE.joinRank(s,'crown',{force:true});C.clearAlerts(s)});
 ok('quiet news (the roads only) raises nothing',await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();C.relNews(s,'A quarrel over tolls.','incident');C.relNews(s,'Men are called in.','attack',{quiet:true});return C.alerts(s).length===0}));
 // news that comes while you stand still pops up
+ok('a war between two other factions raises nothing (your faction is not in it)',await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();C.relDeclareWar(s,'synod','syndicate');return C.alerts(s).length===0&&s.world.rel.news.some(n=>n.kind==='war'&&!n.pop)}));
+await p.evaluate(()=>GAME_CAMPAIGN.clearAlerts(GAME_SHELL.state()));
 await p.evaluate(()=>GAME_CAMPAIGN.relDeclareWar(GAME_SHELL.state(),'crown','broken_banner'));await p.waitForTimeout(900);
 let t=await sheet();ok('a declaration of war pops up',/has declared war on/.test(t),t.slice(0,300));
 await press('^Continue$');await p.waitForTimeout(900);
@@ -32,6 +34,7 @@ ok('continuing finishes the journey',await p.evaluate(J=>GAME_SHELL.state().worl
 for(let i=0;i<4;i++){await clear();await p.waitForTimeout(200)}
 await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();const r=C.attackState?C.attackState(s):s.world.atk||(s.world.atk={list:[],last:{},fails:{},seq:0});s.world.atk.list.push({n:99,by:'crown',on:'broken_banner',target:'lowmeadows',from:'wayfarers_rest',day:s.world.day,lands:s.world.day+7,stage:0,stages:1});C.discover(s,'lowmeadows');C.clearAlerts(s)});
 const tab=async n=>{for(const x of await p.$$('#sh-col button'))if((await x.innerText()).trim().startsWith(n)){await x.click();break}await p.waitForTimeout(500)};
+await p.evaluate(()=>{const s=GAME_SHELL.state();GAME_SAVE.leaveRank(s,'crown');GAME_SHELL.render()});
 await tab('Factions');
 const main=()=>p.evaluate(()=>document.querySelector('#sh-main').innerText.replace(/\n+/g,' | '));
 t=await main();ok('Fighting now lists the attack and what you can do',/Fighting now/.test(t)&&/Lowmeadows/.test(t)&&/lands in 7 days/.test(t)&&/fight for either side/.test(t),t.slice(0,600));
