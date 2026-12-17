@@ -59,9 +59,21 @@
     // Major news also waits in a queue (r.alerts) until the player has seen it on screen; it halts a long journey (shell.js).
     // opts: at (the place it is about), quiet (the player did it or just saw it, so only the roads carry it).
     const MAJOR = ['war', 'peace', 'ally', 'attack', 'defect', 'fallen', 'union', 'summons', 'orders', 'accord'];
+    // Who a piece of major news is about, for the pop-up rule (user, 2026-12-17): a pop-up only when the sworn faction is in it.
+    // Your own council (summons, orders) and the peace road are always yours. Otherwise opts.who (faction ids) or the faction names in the text.
+    const OWN_KINDS = ['summons', 'orders', 'accord'];
+    const popsFor = (st, n, opts) => {
+      if (OWN_KINDS.includes(n.kind)) return true;
+      const me = sworn(st); if (!me) return false;
+      if (n.kind === 'union') return !!(D.factions[me] && D.factions[me].race === 'human');   // the human lands joining touches every human faction
+      const who = (opts && opts.who) || Object.keys(D.factions).filter(f => n.text.includes(fname(f)));
+      return who.includes(me);
+    };
     const news = C.relNews = (st, text, kind, opts) => {
-      const r = RS(st), n = { day: day(st), text, kind: kind || 'news' }; r.news.push(n); if (r.news.length > R.news) r.news = r.news.slice(-R.news);
+      const r = RS(st), n = { day: day(st), text, kind: kind || 'news' }; if (opts && opts.quiet) n.quiet = true; r.news.push(n); if (r.news.length > R.news) r.news = r.news.slice(-R.news);
       if (!MAJOR.includes(n.kind) || (opts && opts.quiet)) return;
+      if (!popsFor(st, n, opts)) return;   // not your faction's business: it reaches you on notice boards and as tavern rumours (data/war_word.js)
+      n.pop = true;
       const q = r.alerts || (r.alerts = []); q.push(Object.assign({ at: (opts && opts.at) || null }, n)); if (q.length > ALERT_CAP) r.alerts = q.slice(-ALERT_CAP);
     };
     const ALERT_CAP = 30;
