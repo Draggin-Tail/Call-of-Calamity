@@ -482,8 +482,7 @@
         const P = ['p0', 'p1', 'p2'], look = to => P.map(p => ({ face: p, to }));
         return [
         { narrate: first },
-        { zoom: 4.8, at: [9, 21], ms: 3500 },
-        { zoom: 4.8, at: [9, 21], ms: 500 },
+        { zoom: 4.8, at: [9, 25], ms: 2400 }, // in on the south road where the party comes in; the camera then walks up with them
         { enter: 'p0', from: [9, 27], at: [9, 22], wait: false }, { wait: 250 }, { enter: 'p1', from: [10, 27], at: [8, 23], wait: false }, { wait: 250 }, { enter: 'p2', from: [9, 27], at: [10, 23] },
         { emote: 'clerk', mark: '!' }, { walk: 'clerk', to: [9, 21] }, { face: 'clerk', to: 'p0' }, ...look('clerk'),
         { say: 'clerk', text: 'A halfpenny a head for the Crown\'s road. Three of you, and six boots. I count the boots.' },
