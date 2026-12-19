@@ -504,7 +504,7 @@ function mk(build,team,x,y){
   const prim=b.skills?J.ab.filter(a=>b.skills.includes(a)):J.ab;
   const hp=ease?Math.max(1,Math.round(dv.hpMax*ease.hp)):dv.hpMax;
   return LO.disarmable({lvl:dv.level,factor:dv.factor,job:b.primary,build:b,team,uid:b.id!==undefined?b.id:null,faction:b.faction||null,n:b.name||J.name+(dup?' '+(dup+1):''),g:J.g,hp,max:hp,spd:J.spd+stat.spd,mv:J.mv+stat.mv,jump:(J.jump||CR.height.defaultClimb)+stat.jump,
-    bloom:dv.bloom,frost:dv.frost,ab:[dv.attackId,...prim,...sec],secAbs:new Set(sec),mods,wpn:dv.wpn,attackId:dv.attackId,armor:dv.armor,bldArmor:dv.bloodiedArmor,bldRes:dv.bloodiedRes,rangedReduce:dv.rangedReduce,apBonus:dv.apBonus||0,longOdds:dv.longOdds||0,saddle:dv.saddle||0,comrade:b.comrade||null,innateRage:dv.innateRage||0,pushImmune:dv.pushImmune,res:dv.res,elemRes:dv.elemRes,immune:dv.immune,absorb:dv.absorb,pa:dv.pa,ma:dv.ma,shield:dv.shield,coefs:dv.coefs,crit:dv.crit,canGuard:dv.guard,mana:dv.manaMax,manaMax:dv.manaMax,manaRegen:dv.manaRegen,x,y,meter:CR.turn.startingMeter,guard:false,charge:0,cd:{},st:newSt(),castHaste:stat.castHaste||0,painPower:dv.painPower||0,quarry:null,aim:0,arrow:null,shotList:null,metaNow:null,cast:null,hasMovedThisTurn:false,trig,tf:{},bf:{},armed:[],baseTeam:team,usedAb:new Set(),dead:false},bare,trigOf(bare));
+    bloom:dv.bloom,frost:dv.frost,ab:[dv.attackId,...prim,...sec],secAbs:new Set(sec),mods,wpn:dv.wpn,attackId:dv.attackId,armor:dv.armor,bldArmor:dv.bloodiedArmor,bldRes:dv.bloodiedRes,rangedReduce:dv.rangedReduce,apBonus:dv.apBonus||0,longOdds:dv.longOdds||0,saddle:dv.saddle||0,comrade:b.comrade||null,witchfire:dv.witchfire||0,wf:0,statusImmune:dv.statusImmune||null,innateRage:dv.innateRage||0,pushImmune:dv.pushImmune,res:dv.res,elemRes:dv.elemRes,immune:dv.immune,absorb:dv.absorb,pa:dv.pa,ma:dv.ma,shield:dv.shield,coefs:dv.coefs,crit:dv.crit,canGuard:dv.guard,mana:dv.manaMax,manaMax:dv.manaMax,manaRegen:dv.manaRegen,x,y,meter:CR.turn.startingMeter,guard:false,charge:0,cd:{},st:newSt(),castHaste:stat.castHaste||0,painPower:dv.painPower||0,quarry:null,aim:0,arrow:null,shotList:null,metaNow:null,cast:null,hasMovedThisTurn:false,trig,tf:{},bf:{},armed:[],baseTeam:team,usedAb:new Set(),dead:false},bare,trigOf(bare));
 }
 // Point costs and power after secondary penalty, passives and gear.
 const moveCost=u=>Math.max(BLD.minMoveCost,CR.turn.moveCost+(u.mods.cost.move||0));
@@ -887,6 +887,7 @@ function endTurn(skipped){
   const frozen=LO.cooldownsFrozen(active); // Disrupt: read before this turn's statuses tick off
   active.freeStep=false;
   for(const k of DEC)if(active.st[k]>0&&--active.st[k]<=0){EV({ev:'expire',tgt:active.n,tt:tm(active),status:k,hid:k==='vanish'&&hidE(active)});fire('onStatusExpired',active,{status:k})}
+  LO.wfTurnEnd(active); // Witchfire fades by 1 on a turn that fed none
   if(!frozen)for(const k in active.cd)if(active.cd[k]>0)active.cd[k]--;
   syncField();
   active.team=active.baseTeam; // charm only lasts through its own turn
@@ -1179,7 +1180,7 @@ function elemStrike(src,t,power,el,label){
 // What a Sentinel's ward needs from the fight when it bursts.
 const WENV={units:()=>alive(),dist:(a,b)=>dist(a,b),strike:(s,t,p,el,l)=>elemStrike(s,t,p,el,l),apply:(t,fx)=>applyFx(t,fx),cancel:t=>cancelCast(t),say:t=>say(t)};
 function applyFx(t,fx,opt){
-  if(t.totem)return;
+  if(t.totem)return;fx=LO.fxImmune(t,fx); // Steel Mind
   if(t.bossDef)fx=BOSS.fx(t,fx);
   if(fx.burn&&depthOf(t)){fx=Object.assign({},fx);delete fx.burn} // nothing burns in water
   if(t.bloom&&fx.poison){fx=Object.assign({},fx,{regen:fx.poison});delete fx.poison} // the Mire Crown
@@ -1222,6 +1223,8 @@ function hurt(u,t,p,A,aid){
   {const dm=LO.debtMult(u);if(dm!==1){d=Math.ceil(d*dm);M.push('Debt ×'+dm.toFixed(2))}} // Crimson Debt
   if(u.longOdds){const lm=LO.longOddsDealt(u,alive());if(lm!==1){d=Math.ceil(d*lm);M.push('Long Odds ×'+lm.toFixed(2))}} // Outrider
   if(t.longOdds){const lm=LO.longOddsTaken(t,alive());if(lm!==1){d=Math.max(1,Math.floor(d*lm));M.push('Long Odds ×'+lm.toFixed(2))}}
+  if(u.wfSpend){const wm=LO.wfDealt(u);d=Math.ceil(d*wm);M.push('Witchfire ×'+wm.toFixed(2))} // Witch-hunter
+  {const wt=LO.wfTaken(t,A);if(wt!==1){d=Math.max(1,Math.floor(d*wt));M.push('Unbent Faith ×'+wt)}}LO.wfMark(u,t,A);
   if(u.quarry===t&&t.st.quarry>0){d=Math.ceil(d*CR.quarry.damageMultiplier);M.push('Quarry ×'+CR.quarry.damageMultiplier)} // Tracker's Quarry
   {const wm=wells.length?LO.wellMult(wells,u,t,A,dist):1;if(wm!==1){d=Math.ceil(d*wm);M.push('Gravity Well ×'+wm)}}
   for(const k in CR.statuses){const D2=CR.statuses[k];if(D2.damageTakenMultiplier&&t.st[k]>0){d=Math.ceil(d*D2.damageTakenMultiplier);M.push((D2.label||k)+' ×'+D2.damageTakenMultiplier)}} // Marked, Steeled...
@@ -1337,6 +1340,7 @@ function act(u,a,t,aim){
   let meta=null; // Metamagic: the next spell takes Widen / Reach / Twin and uses them up
   if(LO.isSpell(A)&&A.k!=='self'&&A.k!=='summon'&&(u.st.widen>0||u.st.reach>0||u.st.twin>0)){meta={widen:u.st.widen>0,reach:u.st.reach>0,twin:u.st.twin>0};u.st.widen=u.st.reach=u.st.twin=0}
   spent+=cost(u,a);if(qcOn(u,a))u.st.quickcast=0;noteAbility(u,a,t);if(u.hp<=0)return;payHp(u,A);
+  {const w=LO.wordBreaker(u,A,alive(),dist);if(w){breakWord(w,u,A);return}} // Break the Word: the spell fizzles, its cost spent
   if(A.corpse&&aim){const c=LO.corpseAt(corpses,aim.x,aim.y);if(c){corpses.splice(corpses.indexOf(c),1);say(`${u.n} bursts a corpse`)}} // the body is spent as the spell is cast
   if(A.ct>0){if(A.shotBlink)shotBlink(u,A);return startCast(u,a,t,g?aim:(t?{x:t.x,y:t.y}:{x:u.x,y:u.y}),meta)}
   if(window.FX&&FX.wantsPrelude&&FX.wantsPrelude(A)) // instant spells play the casting sequence first (a promise; callers await it)
@@ -1345,7 +1349,9 @@ function act(u,a,t,aim){
 }
 // Spellbow: after a shot, an optional free blink (1 hex once a turn; Flicker Shot's own is 3).
 function shotBlink(u,A){if(u!==active||u.hp<=0)return;if(A.flickerBlink)u.freeStep={leap:A.flickerBlink};else if(A.shotBlink&&!u.blinked)u.freeStep={leap:A.shotBlink,shot:true}}
-function resolveActM(u,a,t,tile,meta){u.metaNow=meta||null;try{resolveAct(u,a,t,tile)}finally{u.metaNow=null}}
+function breakWord(w,u,A){const BA=LO.resolve(w,AB.wh_break_word);say(`${w.n} breaks the word: ${u.n}'s ${A.n} fizzles`);
+  const keep=CUR;CUR={u:w,a:'wh_break_word'};hurt(w,u,Math.max(1,Math.round(LO.base(w,BA))),BA,'wh_break_word');CUR=keep;LO.wfGain(w,1);if(u.st)u.st.chanting=Math.max(u.st.chanting||0,2);checkEnd()}
+function resolveActM(u,a,t,tile,meta){u.metaNow=meta||null;const A0=AB[a]&&LO.resolve(u,AB[a]);LO.wfBefore(u,A0);try{resolveAct(u,a,t,tile)}finally{u.metaNow=null;LO.wfAfter(u,A0,tile||t||u,alive(),dist)}} // Witchfire: spent by the skill, fed by spells
 function summon(u,a,x,y){
   const cheap=raiseSpots(u,a).some(c=>c.x===x&&c.y===y); // Necromancer: a raise on a corpse is quick and has no cast time
   spent+=cost(u,a);noteAbility(u,a);if(u.hp<=0)return;payHp(u,AB[a]);
@@ -1527,6 +1533,7 @@ function resolveAct(u,a,t,tile,over0){
     if(p>0){HC={p0:Math.round(p00*10)/10,bonus:Math.round((pb-p00)*10)/10,fl:FL};dealt=strike(u,h,p,A,a);tot+=dealt;HC=null}
     if(lashers.length&&dealt>0&&h.hp>0){const l0=window.FX&&FX.lag||0;say(`The vines lash ${h.n}`);lashers.forEach((e,i)=>{if(h.hp<=0)return;if(window.FX){FX.vineLash&&FX.vineLash(e,h,i);FX.lag=l0+170+i*90}elemStrike(u,h,Math.max(1,Math.round(dealt*e.lash)),'nature','lashing_vines')});if(window.FX)FX.lag=l0}
     if(a==='spirit_bite'&&dealt>0&&u.owner)biteHeal(u.owner);
+    if((A.drainMana||A.burnMana)&&dealt>0&&!dodge){const n=LO.manaHit(u,h,A);if(n)say(`${h.n} loses ${n} mana`)} // Seize the Breath, Pyre
     if(triAll&&p>0&&!dodge&&h.hp>0&&!h.totem)applyFx(h,A.allStacks.fx);
     if(spray){const SA=LO.sprayAbility(A),pw=LO.base(u,SA);for(const [f,sh] of spray){if(u.hp<=0||f.hp<=0)continue;const evaded=f.st.evasion>0;tot+=strike(u,f,Math.max(1,Math.round(pw*sh)),SA,a);if(evaded||f.hp<=0||f.totem)continue;const had=LO.stacks(f,'frostbite');applyFx(f,A.spray.fx);if(A.spray.freezeAt&&had<A.spray.freezeAt&&LO.stacks(f,'frostbite')>=A.spray.freezeAt)applyFx(f,{freeze:1})}}
     pDone.push([h,p]);if(p>0&&!dodge)landed.add(h);
@@ -2153,7 +2160,7 @@ function queue(n=CR.turn.previewQueueLength){
   return out;
 }
 const CR_ORDER={hunt:'hunt order',guard:'guard order',flank:'flank order'};
-const stText=u=>{const s=u.st,o=[];if(depthOf(u))o.push(trapped(u)?(under(u)?'trapped under ice':'held in ice'):WADES[depthOf(u)].toLowerCase());if(s.shield)o.push('shield '+s.shield);if(u.frost)o.push('cold '+(u.cold||0)+'/'+u.frost.need);for(const k of TICK)if(s[k])o.push(`${k} ${s[k].d}×${s[k].n}`);DEC.forEach(k=>s[k]&&o.push(k+' '+s[k]));for(const k of CR.doctrines)if(s['doc_'+k])o.push(k+' doctrine');if(LO.stanceOf(u))o.push(LO.stanceOf(u)+' stance');if(u.verse)o.push('verses '+u.verse);if(u.flow)o.push('flow '+u.flow);if(u.shade)o.push('charge '+u.shade);if(u.volts)o.push('storm charge '+u.volts);if(u.debt)o.push('debt '+u.debt);if(u.songs&&u.songs.length)o.push('singing '+u.songs.map(x=>AB[x.a].n).join(' + '));if(u.coatN>0)o.push(u.coat+' coat '+u.coatN);if(LO.linkOf(u))o.push('linked to '+u.link.n);if(u.bless)o.push('blessing '+u.bless);if(u.aim)o.push('aim '+u.aim);if(u.arrow)o.push(CR.arrows[u.arrow].label.toLowerCase()+' arrows');if(s.emplaced)o.push('emplaced');if(u.order&&petOf(u))o.push(CR_ORDER[u.order]);if(s.vanish)o.push('vanished');if(u.charge)o.push('charge '+u.charge);if(u.guard)o.push('guarding');return o.join(', ')};
+const stText=u=>{const s=u.st,o=[];if(u.wf)o.push('Witchfire '+u.wf);if(depthOf(u))o.push(trapped(u)?(under(u)?'trapped under ice':'held in ice'):WADES[depthOf(u)].toLowerCase());if(s.shield)o.push('shield '+s.shield);if(u.frost)o.push('cold '+(u.cold||0)+'/'+u.frost.need);for(const k of TICK)if(s[k])o.push(`${k} ${s[k].d}×${s[k].n}`);DEC.forEach(k=>s[k]&&o.push(k+' '+s[k]));for(const k of CR.doctrines)if(s['doc_'+k])o.push(k+' doctrine');if(LO.stanceOf(u))o.push(LO.stanceOf(u)+' stance');if(u.verse)o.push('verses '+u.verse);if(u.flow)o.push('flow '+u.flow);if(u.shade)o.push('charge '+u.shade);if(u.volts)o.push('storm charge '+u.volts);if(u.debt)o.push('debt '+u.debt);if(u.songs&&u.songs.length)o.push('singing '+u.songs.map(x=>AB[x.a].n).join(' + '));if(u.coatN>0)o.push(u.coat+' coat '+u.coatN);if(LO.linkOf(u))o.push('linked to '+u.link.n);if(u.bless)o.push('blessing '+u.bless);if(u.aim)o.push('aim '+u.aim);if(u.arrow)o.push(CR.arrows[u.arrow].label.toLowerCase()+' arrows');if(s.emplaced)o.push('emplaced');if(u.order&&petOf(u))o.push(CR_ORDER[u.order]);if(s.vanish)o.push('vanished');if(u.charge)o.push('charge '+u.charge);if(u.guard)o.push('guarding');return o.join(', ')};
 const r1=n=>Math.round((n||0)*10)/10;
 const elemText=u=>LO.ELEMENTS.map(e=>(u.immune||[]).includes(e)?' · immune '+LO.cap(e):(u.absorb||[]).includes(e)?' · absorbs '+LO.cap(e):(u.elemRes||{})[e]?' · '+LO.cap(e)+' '+u.elemRes[e]+'%':'').join('');
 const TOTEM_SAYS={ward:t=>`Allies within ${CR.totems.radius} gain ${t.pulse} shield as their turns start.`,flame:t=>`Allies within ${CR.totems.radius} deal +${Math.round(CR.totems.flameDmg*100)}% damage; foes there gain Scorched.`,tide:t=>`Allies within ${CR.totems.radius} regain ${CR.totems.tideMana} extra mana as their turns start.`};
@@ -2947,7 +2954,7 @@ async function aiStep(u){
     for(const k in CR.statuses){const D2=CR.statuses[k];if(D2.damageTakenMultiplier&&t.st[k]>0)p*=D2.damageTakenMultiplier}
     const mp=LO.mitigationPct(u,t,A);if(mp)p=mp>=100?0:Math.max(CR.loadout.minHit,p*(1-mp/100));
     if(!A.ignore){if(t.guard)p*=CR.damage.guardMultiplier;if(!A.pierceShield)p-=Math.min(t.st.shield||0,p)*0.6}return Math.max(0,p)};
-  const RW={scorched:1,frostbite:1,shock:1,slow:3,pin:4,root:4,stun:9,wither:3,marked:3,blind:3,taunt:2,confused:7,charm:9,mez:8,dontAct:8,silence:t=>spellUser(t)?7:2,exposed:3,chill:3,judged:5,fear:8,dizzy:t=>t.ab.some(x=>AB[x]&&(AB[x].tags||[]).includes('weapon'))?4:2,disrupt:t=>Object.values(t.cd||{}).some(n=>n>0)?6:2,grievous:t=>t.max-t.hp>6*lvl||t.ab.some(x=>AB[x]&&AB[x].k==='heal')?4:1.5,disarm:t=>!t.wpn||t.wpn.id==='unarmed'||t.wpn.id==='natural'?0.2:t.ab.some(x=>AB[x]&&LO.weaponSkill(AB[x]))?6:3,fatigue:6,gloom:1,unraveled:1,static:1,madness:t=>t.manaMax&&t.ab.some(x=>AB[x]&&LO.isSpell(AB[x])&&manaCost(t,x)>0)?7:0.2,quarry:t=>3+4*t.hp/t.max,sickened:1,spores:1,exalted:t=>foes.length&&alive().some(m=>m.team===u.team&&m!==u&&m.hp<m.max*0.8&&dist(m,t)<=4)?4:1.5};
+  const RW={nulled:t=>spellUser(t)?5:0.3,scorched:1,frostbite:1,shock:1,slow:3,pin:4,root:4,stun:9,wither:3,marked:3,blind:3,taunt:2,confused:7,charm:9,mez:8,dontAct:8,silence:t=>spellUser(t)?7:2,exposed:3,chill:3,judged:5,fear:8,dizzy:t=>t.ab.some(x=>AB[x]&&(AB[x].tags||[]).includes('weapon'))?4:2,disrupt:t=>Object.values(t.cd||{}).some(n=>n>0)?6:2,grievous:t=>t.max-t.hp>6*lvl||t.ab.some(x=>AB[x]&&AB[x].k==='heal')?4:1.5,disarm:t=>!t.wpn||t.wpn.id==='unarmed'||t.wpn.id==='natural'?0.2:t.ab.some(x=>AB[x]&&LO.weaponSkill(AB[x]))?6:3,fatigue:6,gloom:1,unraveled:1,static:1,madness:t=>t.manaMax&&t.ab.some(x=>AB[x]&&LO.isSpell(AB[x])&&manaCost(t,x)>0)?7:0.2,quarry:t=>3+4*t.hp/t.max,sickened:1,spores:1,exalted:t=>foes.length&&alive().some(m=>m.team===u.team&&m!==u&&m.hp<m.max*0.8&&dist(m,t)<=4)?4:1.5};
   const rider=(A,t)=>{if(t.totem)return 0;let v=0;const fx=A.fx||{};
   v+=kitRider(A,t);
   if(A.blessing&&(u.bless||0)<CR.blessing.max&&u.ab.some(x=>AB[x]&&AB[x].k==='heal')&&alive().some(m=>m.team===u.team&&m.hp<m.max*0.85))v+=2;
@@ -3148,6 +3155,8 @@ async function aiStep(u){
       if(fx.shield)v+=(A.shieldCap?Math.min(fx.shield/lvl,12,Math.max(0,A.shieldCap-(u.st.shield||0))/lvl):Math.max(0,Math.min(fx.shield/lvl,12)-(u.st.shield||0)/lvl*0.6))*(th?0.7:(A.shieldCap&&near(u,5)?0.5:0.15));
       if(fx.vanish&&!amb)v+=near(u,5)?(u.ab.some(x=>AB[x]&&(AB[x].flank||AB[x].bonusIfVanished))?10:4):0;
       if(fx.taunt)v+=alive().some(m=>m.team===u.team&&m!==u&&near(m,2))&&u.hp>u.max*0.5?5:0;
+      if(fx.break_word){const c=foes.filter(f=>!hidden(f,u)&&spellUser(f)&&f.mana>=2&&dist(f,u)<=4).length;v+=c?4+c:0} // Witch-hunter
+      if(fx.unbent){const c=foes.filter(f=>!hidden(f,u)&&spellUser(f)&&dist(f,u)<=6).length;v+=c?2+c*1.5:0}
       if(fx.running_fire){const seen=foes.filter(f=>!hidden(f,u));if(seen.length&&!seen.some(f=>u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&canHit(u,LO.resolve(u,AB[x]),u,f))))v+=4} // Outrider: nothing to shoot from here
       if(fx.last_rider&&u.longOdds){const n0=LO.longOddsN(u,alive()),k0=u.st.last_rider;u.st.last_rider=1;const n1=LO.longOddsN(u,alive());u.st.last_rider=k0;v+=(n1-n0)*2.5}
       for(const k of ['steeled','thorns','zoc','unmovable','standfast'])if(fx[k]&&!(u.st[k]>0))v+=th?4:0.5;

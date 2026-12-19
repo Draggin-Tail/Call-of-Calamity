@@ -155,6 +155,7 @@
       for (const k in src.elemRes || {}) d.elemRes[k] = (d.elemRes[k] || 0) + src.elemRes[k];
       if (src.guard) d.guard = true;
       if (src.longOdds) d.longOdds = 1; if (src.saddle) d.saddle = 1;   // Outrider: Long Odds, Saddle-Born
+      if (src.witchfire) d.witchfire = 1; for (const k of src.statusImmune || []) (d.statusImmune = d.statusImmune || []).includes(k) || d.statusImmune.push(k);   // Witch-hunter
     };
     for (const id of pas) take(D.passives[id], id, 'p:');
     for (const sl of D.combatRules.build.equipmentSlots) if (gearIds[sl]) take(D.gear[gearIds[sl]], gearIds[sl], 'g:');
@@ -770,7 +771,9 @@
 
   // ---- Dizzy, doctrines (Warlord), Zone of Control (Bulwark) and the far side of a foe (Pincer): shared by both engines ----
   L.meleeWeapon = w => !!w && !w.ranged && !w.spell && !w.magic;
-  L.costDelta = (u, A) => { let d = 0; const S = SSR(); if (u && u.st && A && (A.isAttack || (A.tags || []).includes('weapon'))) for (const k in S) if (S[k].weaponCostDelta && u.st[k] > 0) d += S[k].weaponCostDelta; return d; };
+  L.costDelta = (u, A) => { let d = 0; const S = SSR(); if (u && u.st && A && (A.isAttack || (A.tags || []).includes('weapon'))) for (const k in S) if (S[k].weaponCostDelta && u.st[k] > 0) d += S[k].weaponCostDelta;
+    if (u && u.st && A && L.isSpell(A)) for (const k in S) if (S[k].spellCostDelta && u.st[k] > 0) d += S[k].spellCostDelta;   // Nulled (Null Ground)
+    return d; };
   L.cooldownsFrozen = u => { const S = SSR(); return !!(u && u.st) && Object.keys(S).some(k => S[k].freezeCooldowns && u.st[k] > 0); };
   // One doctrine per team: the one declared last by a Warlord still standing. Allies beside their side's banner ignore the drawback.
   L.syncDoctrines = (units, banners, dist) => {
@@ -1059,6 +1062,32 @@
   };
   L.longOddsDealt = (u, units) => 1 + L.longOddsN(u, units) * G().combatRules.longOdds.dealt;
   L.longOddsTaken = (t, units) => 1 - L.longOddsN(t, units) * G().combatRules.longOdds.taken;
+  // ---- Witch-hunter (Brannoc Thorne): Witchfire (combatRules.witchfire). u.witchfire = has it; u.wf = stacks; u.wfSpend = the share a skill
+  // now resolving spends; u.wfGained = gained this turn; u.spellHit = a foe's spell hit him while it resolves. Shared by index.html and simEngine.js. ----
+  const WF = () => G().combatRules.witchfire;
+  L.fxImmune = (t, fx) => { const no = t && t.statusImmune; if (!no || !no.length || !fx) return fx; const o = {}; for (const k in fx) if (!no.includes(k)) o[k] = fx[k]; return o; };   // Steel Mind
+  L.wfBefore = (u, A) => { if (!u || !u.witchfire || !(u.wf > 0) || !A || A.k !== 'dmg' || A.isAttack || L.isSpell(A)) return; u.wfSpend = u.wf * (A.wfPer || WF().per); u.wf = 0; };
+  L.wfDealt = u => 1 + ((u && u.wfSpend) || 0);
+  L.wfTaken = (t, A) => (t && t.st && t.st.unbent > 0 && L.isSpell(A) ? WF().spellTaken : 1);
+  L.wfMark = (u, t, A) => { if (t && t.witchfire && u && u.team !== t.team && L.isSpell(A)) t.spellHit = true; };
+  L.wfGain = (w, n) => { if (!w || !w.witchfire || w.hp <= 0 || !n) return; w.wf = Math.min(WF().max, (w.wf || 0) + n); w.wfGained = true; };
+  // after any skill resolves: the spender is done spending; a spell feeds every foe's Witch-hunter it hit or landed near (or anywhere, if its caster is Nulled)
+  L.wfAfter = (u, A, at, units, dist) => {
+    if (u) u.wfSpend = 0; if (!u || !A || !L.isSpell(A)) return;
+    if (u.st) u.st.chanting = Math.max(u.st.chanting || 0, 2);
+    for (const w of units) { if (!w.witchfire || w.hp <= 0 || w.team === u.team) { w.spellHit = false; continue; }
+      const near = w.spellHit || (at && dist(w, at) <= WF().radius), n = (near ? 1 : 0) + (near && w.spellHit && w.st.unbent > 0 ? 1 : 0) + (u.st && u.st.nulled > 0 ? 1 : 0);
+      L.wfGain(w, n); w.spellHit = false; }
+  };
+  L.wfTurnEnd = u => { if (!u || !u.witchfire) return; if (!u.wfGained && u.wf > 0) u.wf--; u.wfGained = false; };
+  // Break the Word: the foe ready to strike a caster within 2 (and spend his readiness), or null
+  L.wordBreaker = (u, A, units, dist) => { if (!u || !L.isSpell(A) || A.k === 'self') return null;
+    const w = units.find(f => f.hp > 0 && f.team !== u.team && f.st && f.st.break_word > 0 && dist(f, u) <= 2); if (w) w.st.break_word = 0; return w || null; };
+  // Seize the Breath and Pyre: mana taken from the target after a hit
+  L.manaHit = (u, h, A) => { if (!u || !h || !A) return 0;
+    if (A.burnMana) { const n = h.mana || 0; h.mana = 0; return n; }
+    const D = A.drainMana; if (!D) return 0; const n = Math.min(D.cap, Math.floor((h.mana || 0) * D.pct)); h.mana = (h.mana || 0) - n;
+    if (u.manaMax) u.mana = Math.min(u.manaMax, (u.mana || 0) + Math.floor(n * D.gain)); if (n >= D.wfAt) L.wfGain(u, 1); return n; };
   L.debtMult = u => 1 + (u && u.debt && u.max ? u.debt / u.max : 0);          // +1% damage per 1% of max HP owed
   L.debtRepay = (u, dealt) => { if (u.debt && dealt > 0) u.debt = Math.max(0, u.debt - Math.max(1, Math.round(dealt * DEBT().repay))); };
   L.debtInterest = u => { if (!u.debt) return 0; const n = Math.min(Math.max(1, Math.round(u.debt * DEBT().interest)), u.hp - 1); if (n > 0) u.hp -= n; return Math.max(0, n); };   // never below 1 HP

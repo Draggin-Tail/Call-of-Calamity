@@ -127,7 +127,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       lvl: dv.level, factor: dv.factor, job: classId, root: classId, team, baseTeam: team, id: team + '_' + idx + '_' + classId, n: J.name + ' ' + team + idx,
       hp, max: hp, spd: J.spd + stat.spd, mv: J.mv + stat.mv, jump: (J.jump || CR.height.defaultClimb) + stat.jump,
       ab: [dv.attackId].concat(J.ab, sec), secAbs: new Set(sec), secId: secCls ? secId : null, mods: { cost: dv.cost, power: dv.power }, pa: dv.pa, ma: dv.ma, shield: dv.shield, coefs: dv.coefs, immune: dv.immune, absorb: dv.absorb,
-      wpn: dv.wpn, attackId: dv.attackId, armor: dv.armor, bldArmor: dv.bloodiedArmor, bldRes: dv.bloodiedRes, rangedReduce: dv.rangedReduce, apBonus: dv.apBonus || 0, innateRage: dv.innateRage || 0, longOdds: dv.longOdds || 0, saddle: dv.saddle || 0, pushImmune: dv.pushImmune, res: dv.res, elemRes: dv.elemRes,
+      wpn: dv.wpn, attackId: dv.attackId, armor: dv.armor, bldArmor: dv.bloodiedArmor, bldRes: dv.bloodiedRes, rangedReduce: dv.rangedReduce, apBonus: dv.apBonus || 0, innateRage: dv.innateRage || 0, longOdds: dv.longOdds || 0, saddle: dv.saddle || 0, witchfire: dv.witchfire || 0, wf: 0, statusImmune: dv.statusImmune || null, pushImmune: dv.pushImmune, res: dv.res, elemRes: dv.elemRes,
       crit: dv.crit, canGuard: dv.guard, mana: dv.manaMax, manaMax: dv.manaMax, manaRegen: dv.manaRegen,
       gearIds: dv.gear, passiveIds: dv.passives, x: pos[0], y: pos[1], meter: CR.turn.startingMeter, guard: false, charge: 0, cd: {}, st: newSt(),
       castHaste: stat.castHaste || 0, painPower: dv.painPower || 0, quarry: null, aim: 0, arrow: null, shotList: null, arrowTurn: -1, metaNow: null, cast: null, hasMovedThisTurn: false, movedAny: false, trig, tf: {}, bf: {}, armed: [], usedAb: new Set(), dead: false
@@ -427,7 +427,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   // What a Sentinel's ward needs from the fight when it bursts.
   const WENV = { units: () => alive(), dist: (a, b) => dist(a, b), strike: (s, t, p, el, l) => elemStrike(s, t, p, el, l), apply: (t, fx) => applyFx(t, fx), cancel: t => cancelCast(t), say() {} };
   function applyFx(t, fx, opt) {
-    if (t.totem) return;
+    if (t.totem) return; fx = LD().fxImmune(t, fx);   // Steel Mind
     fx = LD().judgeFx(t, fx, CUR && CUR.u);   // Judged: remembers the judge's Magic; no vanishing
     if (t.st.tranquil > 0) { const no = CR.statuses.tranquil.immune; if (Object.keys(fx).some(k => no.includes(k))) fx = Object.fromEntries(Object.keys(fx).filter(k => !no.includes(k)).map(k => [k, fx[k]])); }   // Tranquility
     if (t.st.ward_sanctuary > 0) { const ctl = LD().controlKeys(fx); if (ctl.length) { fx = Object.fromEntries(Object.keys(fx).filter(k => !ctl.includes(k)).map(k => [k, fx[k]])); LD().springWard(WENV, t, 'sanctuary'); } }   // Sanctuary: the control never lands
@@ -465,6 +465,8 @@ window.GAME_DATA = window.GAME_DATA || {};
     { const dm = LD().debtMult(u); if (dm !== 1) d = Math.ceil(d * dm); }   // Crimson Debt
     if (u.longOdds) { const lm = LD().longOddsDealt(u, alive()); if (lm !== 1) d = Math.ceil(d * lm); }   // Outrider: Long Odds
     if (t.longOdds) { const lm = LD().longOddsTaken(t, alive()); if (lm !== 1) d = Math.max(1, Math.floor(d * lm)); }
+    if (u.wfSpend) d = Math.ceil(d * LD().wfDealt(u));   // Witch-hunter
+    { const wt = LD().wfTaken(t, A); if (wt !== 1) d = Math.max(1, Math.floor(d * wt)); } LD().wfMark(u, t, A);
     if (u.quarry === t && t.st.quarry > 0) d = Math.ceil(d * CR.quarry.damageMultiplier);   // Tracker's Quarry
     { const wm = wells.length ? LD().wellMult(wells, u, t, A, dist) : 1; if (wm !== 1) d = Math.ceil(d * wm); }   // Gravity Well
     for (const k in CR.statuses) { const D2 = CR.statuses[k]; if (D2.damageTakenMultiplier && t.st[k] > 0) d = Math.ceil(d * D2.damageTakenMultiplier); }
@@ -521,12 +523,14 @@ window.GAME_DATA = window.GAME_DATA || {};
     let meta = null; // Metamagic: the next spell takes Widen / Reach / Twin and uses them up
     if (LD().isSpell(A) && A.k !== 'self' && A.k !== 'summon' && (u.st.widen > 0 || u.st.reach > 0 || u.st.twin > 0)) { meta = { widen: u.st.widen > 0, reach: u.st.reach > 0, twin: u.st.twin > 0 }; u.st.widen = u.st.reach = u.st.twin = 0; }
     spent += cost(u, a); if (qcOn(u, a)) u.st.quickcast = 0; noteAbility(u, a, t); if (u.hp <= 0) return; payHp(u, A);
+    { const w = LD().wordBreaker(u, A, alive(), dist); if (w) { breakWord(w, u, A); return; } }   // Break the Word
     if (A.corpse && aim) { const c = LD().corpseAt(corpses, aim.x, aim.y); if (c) corpses.splice(corpses.indexOf(c), 1); }   // the body is spent as the spell is cast
     if (A.ct > 0 && A.shotBlink) shotBlink(u, A); if (A.ct > 0) return startCast(u, a, t, g ? aim : (t ? { x: t.x, y: t.y } : { x: u.x, y: u.y }), meta);
     resolveActM(u, a, t, g ? aim : undefined, meta);
   }
   function shotBlink(u, A) { if (u !== active || u.hp <= 0) return; if (A.flickerBlink) u.freeStep = { leap: A.flickerBlink }; else if (A.shotBlink && !u.blinked) u.freeStep = { leap: A.shotBlink, shot: true }; }
-  function resolveActM(u, a, t, tile, meta) { u.metaNow = meta || null; try { resolveAct(u, a, t, tile); } finally { u.metaNow = null; } }
+  function breakWord(w, u, A) { const BA = LD().resolve(w, AB.wh_break_word), keep = CUR; CUR = { u: w, a: 'wh_break_word' }; hurt(w, u, Math.max(1, Math.round(LD().base(w, BA))), BA, 'wh_break_word'); CUR = keep; LD().wfGain(w, 1); if (u.st) u.st.chanting = Math.max(u.st.chanting || 0, 2); checkEnd(); }
+  function resolveActM(u, a, t, tile, meta) { u.metaNow = meta || null; const A0 = AB[a] && LD().resolve(u, AB[a]); LD().wfBefore(u, A0); try { resolveAct(u, a, t, tile); } finally { u.metaNow = null; LD().wfAfter(u, A0, tile || t || u, alive(), dist); } }
   function summon(u, a, x, y) {
     const cheap = raiseSpots(u, a).some(c => c.x === x && c.y === y);   // Necromancer: a raise on a corpse is quick and has no cast time
     spent += cost(u, a); noteAbility(u, a); if (u.hp <= 0) return; payHp(u, AB[a]);
@@ -698,6 +702,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       let dealt = 0; if (p > 0) { dealt = strike(u, h, p, A, a); tot += dealt; }
       if (lashers.length && dealt > 0 && h.hp > 0) for (const e of lashers) { if (h.hp <= 0) break; elemStrike(u, h, Math.max(1, Math.round(dealt * e.lash)), 'nature', 'lashing_vines'); }
       if (a === 'spirit_bite' && dealt > 0 && u.owner) biteHeal(u.owner);
+      if ((A.drainMana || A.burnMana) && dealt > 0 && !dodge) LD().manaHit(u, h, A);   // Seize the Breath, Pyre
       if (triAll && p > 0 && !dodge && h.hp > 0 && !h.totem) applyFx(h, A.allStacks.fx);
       if (spray) { const SA = LD().sprayAbility(A), pw = LD().base(u, SA); for (const [f, sh] of spray) { if (u.hp <= 0 || f.hp <= 0) continue; const evaded = f.st.evasion > 0; tot += strike(u, f, Math.max(1, Math.round(pw * sh)), SA, a); if (evaded || f.hp <= 0 || f.totem) continue; const had = LD().stacks(f, 'frostbite'); applyFx(f, A.spray.fx); if (A.spray.freezeAt && had < A.spray.freezeAt && LD().stacks(f, 'frostbite') >= A.spray.freezeAt) applyFx(f, { freeze: 1 }); } }
       pDone.push([h, p]); if (p > 0 && !dodge) landed.add(h);
@@ -964,7 +969,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (!A.ignore) { if (t.guard) p *= CR.damage.guardMultiplier; if (!A.pierceShield) p -= Math.min(t.st.shield || 0, p) * 0.6; }
       return Math.max(0, p);
     };
-    const RW = { spores: 1, exalted: t => foes.length && alive().some(m => m.team === u.team && m !== u && m.hp < m.max * 0.8 && dist(m, t) <= 4) ? 4 : 1.5, scorched: 1, frostbite: 1, shock: 1, slow: 3, pin: 4, root: 4, stun: 9, wither: 3, marked: 3, blind: 3, taunt: 2, confused: 7, charm: 9, mez: 8, dontAct: 8, silence: t => spellUser(t) ? 7 : 2, exposed: 3, chill: 3, judged: 5, fear: 8, dizzy: t => t.ab.some(x => AB[x] && (AB[x].tags || []).includes('weapon')) ? 4 : 2, disrupt: t => Object.values(t.cd || {}).some(n => n > 0) ? 6 : 2, grievous: t => t.max - t.hp > 6 * lvl || t.ab.some(x => AB[x] && AB[x].k === 'heal') ? 4 : 1.5, disarm: t => !t.wpn || t.wpn.id === 'unarmed' || t.wpn.id === 'natural' ? 0.2 : t.ab.some(x => AB[x] && LD().weaponSkill(AB[x])) ? 6 : 3, fatigue: 6, gloom: 1, unraveled: 1, static: 1, madness: t => t.manaMax && t.ab.some(x => AB[x] && LD().isSpell(AB[x]) && manaCost(t, x) > 0) ? 7 : 0.2, quarry: t => 3 + 4 * t.hp / t.max, sickened: 1 };
+    const RW = { nulled: t => spellUser(t) ? 5 : 0.3, spores: 1, exalted: t => foes.length && alive().some(m => m.team === u.team && m !== u && m.hp < m.max * 0.8 && dist(m, t) <= 4) ? 4 : 1.5, scorched: 1, frostbite: 1, shock: 1, slow: 3, pin: 4, root: 4, stun: 9, wither: 3, marked: 3, blind: 3, taunt: 2, confused: 7, charm: 9, mez: 8, dontAct: 8, silence: t => spellUser(t) ? 7 : 2, exposed: 3, chill: 3, judged: 5, fear: 8, dizzy: t => t.ab.some(x => AB[x] && (AB[x].tags || []).includes('weapon')) ? 4 : 2, disrupt: t => Object.values(t.cd || {}).some(n => n > 0) ? 6 : 2, grievous: t => t.max - t.hp > 6 * lvl || t.ab.some(x => AB[x] && AB[x].k === 'heal') ? 4 : 1.5, disarm: t => !t.wpn || t.wpn.id === 'unarmed' || t.wpn.id === 'natural' ? 0.2 : t.ab.some(x => AB[x] && LD().weaponSkill(AB[x])) ? 6 : 3, fatigue: 6, gloom: 1, unraveled: 1, static: 1, madness: t => t.manaMax && t.ab.some(x => AB[x] && LD().isSpell(AB[x]) && manaCost(t, x) > 0) ? 7 : 0.2, quarry: t => 3 + 4 * t.hp / t.max, sickened: 1 };
     const rider = (A, t) => {
       if (t.totem) return 0; let v = 0; const fx = A.fx || {};
       v += kitRider(A, t);
@@ -1179,6 +1184,8 @@ window.GAME_DATA = window.GAME_DATA || {};
         if (fx.shield) v += (A.shieldCap ? Math.min(fx.shield / lvl, 12, Math.max(0, A.shieldCap - (u.st.shield || 0)) / lvl) : Math.max(0, Math.min(fx.shield / lvl, 12) - (u.st.shield || 0) / lvl * 0.6)) * (th ? 0.7 : (A.shieldCap && near(u, 5) ? 0.5 : 0.15));
         if (fx.vanish && !amb) v += near(u, 5) ? (u.ab.some(x => AB[x] && (AB[x].flank || AB[x].bonusIfVanished)) ? 10 : 4) : 0;
         if (fx.taunt) v += alive().some(m => m.team === u.team && m !== u && near(m, 2)) && u.hp > u.max * 0.5 ? 5 : 0;
+        if (fx.break_word) { const c = foes.filter(f => !hidden(f, u) && spellUser(f) && f.mana >= 2 && dist(f, u) <= 4).length; v += c ? 4 + c : 0; }   // Witch-hunter
+        if (fx.unbent) { const c = foes.filter(f => !hidden(f, u) && spellUser(f) && dist(f, u) <= 6).length; v += c ? 2 + c * 1.5 : 0; }
         if (fx.running_fire) { const seen = foes.filter(f => !hidden(f, u)); if (seen.length && !seen.some(f => u.ab.some(x => AB[x] && AB[x].k === 'dmg' && canHit(u, LD().resolve(u, AB[x]), u, f)))) v += 4; }   // Outrider: nothing to shoot from here
         if (fx.last_rider && u.longOdds) { const n0 = LD().longOddsN(u, alive()), k0 = u.st.last_rider; u.st.last_rider = 1; const n1 = LD().longOddsN(u, alive()); u.st.last_rider = k0; v += (n1 - n0) * 2.5; }
         for (const k of ['steeled', 'thorns', 'zoc', 'unmovable', 'standfast']) if (fx[k] && !(u.st[k] > 0)) v += th ? 4 : 0.5;
@@ -1363,6 +1370,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     active.charge = Math.max(0, active.charge - Math.ceil(used / CR.charge.bonusPointsPerCharge));
     const frozen = LD().cooldownsFrozen(active); active.freeStep = false;
     for (const k of DEC) if (active.st[k] > 0 && --active.st[k] <= 0) fire('onStatusExpired', active, { status: k });
+    LD().wfTurnEnd(active);   // Witchfire fades
     if (!frozen) for (const k in active.cd) if (active.cd[k] > 0) active.cd[k]--;
     syncField();
     active.team = active.baseTeam; // charm only lasts through its own turn

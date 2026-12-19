@@ -417,6 +417,18 @@ window.GAME_DATA.classes = {
     signature: 'Kit Ashby\'s own: a rider who shoots harder the more foes close round him, and never leaves anyone in the field.'
   },
 
+  witch_hunter: {
+    name: 'Witch-hunter', command: 'Witchfire', g: 'Wh', role: 'melee', tier: 3, comrade: 'thorne',
+    hp: 50, pa: 11, ma: 4, spd: 8, mv: 4, jump: 1, guard: 1,
+    ab: ['wh_hunters_cut', 'wh_break_word', 'wh_seize_breath', 'wh_unbent_faith', 'wh_chain_caster', 'wh_burn_charge', 'wh_null_ground', 'wh_pyre'],
+    arch: 'martial',
+    equip: { weapons: ['sword', 'axe', 'mace', 'greatsword'], offhand: ['shield'], armor: ['heavy', 'medium'] },
+    gear: { MainHand: 'iron_sword', OffHand: 'round_shield', Head: 'plate_helm', Body: 'plate_armor' },
+    innate: ['witchfire'],
+    selectable: true,
+    signature: 'Brannoc Thorne\'s own: an armoured hunter who feeds on the spells cast around him and breaks the ones aimed his way.'
+  },
+
   // ---- Favor-fight objects (design/faction_favor_fights.md): a map prop with health that is struck like a unit and never acts ----
   prop_object: {
     name: 'Object', command: 'Prop', g: '▣', role: 'summon',
@@ -1180,6 +1192,7 @@ window.GAME_DATA.classes = {
 // plus `start`). The id is the unit's `comrade`, and the key their portrait and board art are found by (portraits.js NPC), whatever class they are in.
 // Only comrades whose class is built are listed; S.makeComrade builds the unit.
 window.GAME_DATA.comrades = {
-  kit: { name: 'Kit Ashby', faction: 'broken_banner', cls: 'outrider', race: 'human', sex: 'm', start: ['or_parting_shot'] }
+  kit: { name: 'Kit Ashby', faction: 'broken_banner', cls: 'outrider', race: 'human', sex: 'm', start: ['or_parting_shot'] },
+  thorne: { name: 'Brannoc Thorne', faction: 'synod', cls: 'witch_hunter', race: 'human', sex: 'm', start: ['wh_break_word'] }
 };
 

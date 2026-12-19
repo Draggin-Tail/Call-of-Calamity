@@ -1,5 +1,5 @@
-// Comrade classes in battle (design/comrade_classes.md): the Outrider (Kit Ashby): Long Odds, each skill, Saddle-Born, his own art in any class,
-// and an AI fight. Drives the real battle engine in the page. Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tcomrade_ui.js | grep -v ^PASS
+// Comrade classes in battle (design/comrade_classes.md): each class's mechanic and skills, the comrade's own art in any class, and an AI fight.
+// The Outrider (Kit Ashby), the Witch-hunter (Brannoc Thorne). Drives the real battle engine in the page. Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tcomrade_ui.js | grep -v ^PASS
 const {chromium}=require('playwright');
 let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===undefined?'':'  ['+JSON.stringify(info)+']'));if(!c)fails++};
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:664},hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
@@ -75,14 +75,59 @@ r=await run(()=>{const art=u=>PORT.artId(u);return{kit:art({comrade:'kit',name:'
   other:art({name:'Recruit 3',job:'outrider'}),byName:art({name:'Kit Ashby',job:'squire'})}});
 ok('Kit keeps his own art in any class, even renamed',r.kit==='kit'&&r.renamed==='kit'&&r.other===null&&r.byName==='kit',r);
 
+// ======== Witch-hunter (Brannoc Thorne) ========
+await p.evaluate(()=>{window.thorne=()=>Object.assign(toBuild('witch_hunter'),{name:'Brannoc Thorne',comrade:'thorne',skills:GAME_DATA.classes.witch_hunter.ab.slice()})});
+// Witchfire: a foe's spell that hits him or lands within 2 feeds him; one far away does not; his next damage skill spends it
+r=await run(async()=>{setup([thorne(),'warrior','warrior'],['wizard']);const [t,m1,m2,z]=units;P(t,4,4);P(m1,5,4);P(m2,4,9);P(z,4,7);t.crit=0;
+  await cast(z,'fire',t);const hitHim=t.wf;await cast(z,'fire',m1);const near=t.wf;await cast(z,'fire',m2);const far=t.wf;
+  P(z,5,5);t.wf=0;z.hp=z.max;const d0=await hit(t,'wh_hunters_cut',z);t.wf=2;z.hp=z.max;const d2=await hit(t,'wh_hunters_cut',z);
+  return{hitHim,near,far,d0,d2,after:t.wf}});
+ok('Witchfire: a spell on him or near him feeds him, one far off does not',r.hitHim===1&&r.near===2&&r.far===2,r);
+ok('Witchfire: two stacks add 40% to his next blow and are spent',Math.abs(r.d2/r.d0-1.4)<0.08&&r.after===0,r);
+r=await run(async()=>{setup([thorne()],['warrior']);const [t]=units;t.wf=3;t.wfGained=false;LO.wfTurnEnd(t);const a=t.wf;t.wf=3;t.wfGained=true;LO.wfTurnEnd(t);return{a,b:t.wf}});
+ok('Witchfire fades by 1 only on a turn that fed none',r.a===2&&r.b===3,r);
+r=await run(async()=>{setup([thorne()],['warrior']);const [t]=units;t.wf=4;endTurn();return t.wf});
+ok('the turn end fades it in the engine',r===3,r);
+// Break the Word: the first spell by a foe within 2 fizzles, and the caster is struck
+r=await run(async()=>{setup([thorne(),'warrior'],['wizard']);const [t,m,z]=units;P(t,4,4);P(m,6,4);P(z,4,6);await cast(t,'wh_break_word');
+  const mh=m.hp,zh=z.hp,mana=z.mana;await cast(z,'fire',m);const one={ally:mh-m.hp,caster:zh-z.hp,wf:t.wf,ready:t.st.break_word,mana:mana-z.mana};
+  const mh2=m.hp;await cast(z,'fire',m);return{one,second:mh2-m.hp}});
+ok('Break the Word: the spell fizzles and the caster is struck',r.one.ally===0&&r.one.caster>0&&r.one.wf===1&&!r.one.ready&&r.one.mana>0,r);
+ok('Break the Word holds for one spell only',r.second>0,r);
+// Seize the Breath, Unbent Faith, Chain the Caster, Burn the Charge, Pyre, Null Ground
+r=await run(async()=>{setup([thorne()],['wizard','warrior','warrior']);const [t,z,w1,w2]=units;P(t,4,4);P(z,4,6);P(w1,5,4);P(w2,3,4);
+  z.mana=20;t.mana=0;await cast(t,'wh_seize_breath',z);const seize={lost:20-z.mana,got:t.mana,wf:t.wf};
+  t.wf=0;const h0=t.hp;await cast(z,'fire',t);const plain=h0-t.hp;t.hp=t.max;t.wf=0;await cast(t,'wh_unbent_faith');const h1=t.hp;await cast(z,'fire',t);const faith={plain,unbent:h1-t.hp,wf:t.wf};
+  const zh=z.hp;z.st.chanting=0;w1.hp=w1.max;t.wf=0;const dw=await hit(t,'wh_chain_caster',w1);w1.st.chanting=2;w1.hp=w1.max;t.wf=0;const dc=await hit(t,'wh_chain_caster',w1);
+  t.wf=0;const hs=[w1.hp,w2.hp,z.hp];await cast(t,'wh_burn_charge');const burn=[w1,w2,z].map((x,i)=>hs[i]-x.hp);
+  P(z,4,5);t.wf=2;z.mana=15;z.hp=z.max;await cast(t,'wh_pyre',z);const pyre={mana:z.mana,wf:t.wf};
+  return{seize,faith,chain:{dw,dc,pin:w1.st.pin},burn,pyre}});
+ok('Seize the Breath: takes 40% of the mana, gives him half, and a Witchfire at 5 or more',r.seize.lost===8&&r.seize.got===4&&r.seize.wf===1,r.seize);
+ok('Unbent Faith: 30% less from a spell, and one more Witchfire',r.faith.unbent<=Math.ceil(r.faith.plain*0.72)&&r.faith.wf===2,r.faith);
+ok('Chain the Caster: pins, 50% more on a foe who cast lately',r.chain.pin>0&&Math.abs(r.chain.dc/r.chain.dw-1.5)<0.12,r.chain);
+ok('Burn the Charge strikes every foe beside him only',r.burn[0]>0&&r.burn[1]>0&&r.burn[2]===0,r.burn);
+ok('Pyre burns away all mana and spends the Witchfire',r.pyre.mana===0&&r.pyre.wf===0,r.pyre);
+r=await run(async()=>{setup([thorne()],['wizard','wizard']);const [t,z1,z2]=units;P(t,1,1);P(z1,6,6);P(z2,6,8);
+  await cast(t,'wh_null_ground',null,{x:6,y:6});const n=[z1.st.nulled,z2.st.nulled];const c0=cost(z1,'fire');
+  return{n,cost:c0,base:AB.fire.c,wf:t.wf}});
+ok('Null Ground: foes in it are Nulled and their spells cost 1 more AP',r.n[0]>0&&r.n[1]>0&&r.cost===r.base+1,r);
+r=await run(async()=>{setup([thorne()],['wizard','warrior']);const [t,z,w]=units;P(t,1,1);P(z,8,8);P(w,8,6);z.st.nulled=2;t.wf=0;await cast(z,'fire',w);return{wf:t.wf}});
+ok('Null Ground: a Nulled caster feeds him from anywhere',r.wf===1,r);
+// Steel Mind
+r=await run(async()=>{const b=thorne();b.passives=['steel_mind'];setup([b],['warrior']);const [t]=units;applyFx(t,{charm:1,confused:1,slow:1});return{charm:t.st.charm||0,conf:t.st.confused||0,slow:t.st.slow||0}});
+ok('Steel Mind: no Charm or Confused, other statuses still land',!r.charm&&!r.conf&&r.slow>0,r);
+r=await run(()=>PORT.artId({comrade:'thorne',name:'Brannoc Thorne',job:'squire'}));
+ok('Thorne keeps his own art in any class',r==='thorne',r);
+
 // a whole fight run by the AI (as tkits.js), the Outrider on both sides with every skill, to catch crashes and see his skills used
 await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
 await p.evaluate(()=>{const kit=()=>Object.assign(toBuild('outrider'),{name:'Kit Ashby',comrade:'kit',skills:GAME_DATA.classes.outrider.ab.slice()}),mk=id=>toBuild(id);
-  Battle.start({playerBuilds:[kit(),mk('warrior'),mk('cleric'),mk('scout')],enemyBuilds:[kit(),mk('bulwark'),mk('wizard'),mk('archer')],map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
+  const thorne=()=>Object.assign(toBuild('witch_hunter'),{name:'Brannoc Thorne',comrade:'thorne',skills:GAME_DATA.classes.witch_hunter.ab.slice()});
+  Battle.start({playerBuilds:[kit(),thorne(),mk('cleric'),mk('wizard')],enemyBuilds:[kit(),thorne(),mk('wizard'),mk('shaman')],map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
 await p.evaluate(()=>{GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRules.ai.moveStepMs=0;window.__t=setInterval(()=>{if(!over&&!busy&&active&&!isAI(active)){busy=true;(async()=>{try{for(let n=0;n<6&&!over&&active.hp>0;n++){busy=false;const more=await aiStep(active);busy=true;if(!more)break}}finally{busy=false}if(!over)endTurn()})()}},30)});
 await p.waitForTimeout(25000);
-r=await p.evaluate(()=>({turns:TURN,over,used:[...new Set(LOG.filter(e=>e.ab&&/^or_/.test(e.ab)).map(e=>e.ab))]}));
-console.log('INFO Outrider skills the AI used: '+r.used.join(', '));
-ok('an AI fight with the Outrider runs without errors',r.turns>10&&!errs.length,{turns:r.turns,errs:errs.slice(0,3)});
+r=await p.evaluate(()=>({turns:TURN,over,used:[...new Set(LOG.filter(e=>e.ab&&/^(or|wh|cr|rk|ca)_/.test(e.ab)).map(e=>e.ab))]}));
+console.log('INFO comrade skills the AI used: '+r.used.join(', '));
+ok('an AI fight with the comrades runs without errors',r.turns>10&&!errs.length,{turns:r.turns,errs:errs.slice(0,3)});
 ok('no page errors',errs.length===0,errs.slice(0,3));
 await b.close();console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)})();

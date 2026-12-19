@@ -11,6 +11,11 @@ ok('the Outrider is Tier 3 with 8 skills, all defined',O.tier===3&&O.ab.length==
 ok('the last two skills are story steps 2 and 3, the rest are not',O.ab.map(a=>D.abilities[a].story||0).join()==='0,0,0,0,0,0,2,3');
 ok('Long Odds is innate; Saddle-Born is learnable',(O.innate||[]).includes('long_odds')&&D.passiveLists.outrider.includes('saddle_born')&&D.passives.saddle_born.jp>0);
 ok('no skill name is shared with another skill or passive',O.ab.every(a=>{const n=D.abilities[a].n;return Object.keys(D.abilities).filter(x=>D.abilities[x].n===n).length===1&&!Object.values(D.passives).some(p=>p.name===n)}));
+for(const [id,R0] of Object.entries(D.comrades)){const K=D.classes[R0.cls],u0=S.makeComrade(C.newGame({race:'human',name:'T'}),id,{level:3});
+  ok(id+': a Tier 3 comrade class of 8 skills, the last two story steps 2 and 3',K&&K.comrade===id&&K.tier===3&&K.ab.length===8&&K.ab.every(a=>D.abilities[a])&&K.ab.map(a=>D.abilities[a].story||0).join()==='0,0,0,0,0,0,2,3');
+  ok(id+': joins as '+R0.name+' knowing two skills, with innate and learnable passives',u0.name===R0.name&&u0.comrade===id&&S.knownSkills(u0,R0.cls).length===2&&(K.innate||[]).every(x=>D.passives[x])&&(D.passiveLists[R0.cls]||[]).every(x=>D.passives[x]&&D.passives[x].jp>0));
+  ok(id+': no skill name is shared with another skill or passive',K.ab.every(a=>{const n=D.abilities[a].n;return Object.keys(D.abilities).filter(x=>D.abilities[x].n===n).length===1&&!Object.values(D.passives).some(p=>p.name===n)}),K.ab.map(a=>D.abilities[a].n));
+  ok(id+': the portrait key exists',/portraits/.test('portraits')&&require('fs').existsSync(__dirname+'/../game/portraits/npc/'+id+'.png'));}
 ok('the data checks stay clean',C.validate().length===0,C.validate().slice(0,3));
 
 // making a comrade

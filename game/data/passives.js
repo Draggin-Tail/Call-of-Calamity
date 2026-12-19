@@ -27,6 +27,9 @@ window.GAME_DATA.passives = {
   heavy_weapons:    { name: 'Heavy Weapons',    desc: 'Use greatswords, mauls and polearms.', unlocks: { weapons: ['greatsword', 'maul', 'polearm'] } },
   arcane_training:  { name: 'Arcane Training', desc: 'Use wands, staves and spellbooks.', unlocks: { weapons: ['wand', 'staff'], offhand: ['book'] } },
   holy_training:    { name: 'Holy Training',    desc: 'Use maces and holy relics.', unlocks: { weapons: ['mace'], offhand: ['relic'] } },
+  // ---- Witch-hunter (Brannoc Thorne, design/comrade_classes.md) ----
+  witchfire:        { name: 'Witchfire',        desc: 'Each foe\'s spell that hits you or lands within 2 hexes gives 1 Witchfire (up to 4). Your next damage skill spends it all: +20% damage each. It fades by 1 at the end of a turn that gave you none.', witchfire: 1, innateFor: ['witch_hunter'] },
+  steel_mind:       { name: 'Steel Mind',       desc: 'Immune to Charm and Confused.', statusImmune: ['charm', 'confused'] },
   // ---- Outrider (Kit Ashby, design/comrade_classes.md) ----
   long_odds:        { name: 'Long Odds',        desc: 'For each foe within 3 hexes beyond your allies there: +10% damage dealt and 5% less damage taken (up to 4).', longOdds: 1, innateFor: ['outrider'] },
   saddle_born:      { name: 'Saddle-Born',      desc: 'Climbing up a ledge costs no extra move.', saddle: 1 },
@@ -204,6 +207,7 @@ window.GAME_DATA.passiveLists = {
   marksman:     ['medium_training', 'entrench', 'overwatch'],
   tracker:      ['predator_instinct', 'woodcraft', 'trophy_hunter'],
   outrider:     ['saddle_born'],
+  witch_hunter: ['steel_mind'],
   cleric:       ['light_training', 'overflowing_grace', 'purity'],
   druid:        ['verdant_mantle', 'nature_bond', 'wild_growth'],
   shaman:       ['ancestral_link', 'spirit_ward', 'warding_drum'],

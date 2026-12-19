@@ -17,7 +17,8 @@ window.GAME_DATA.combatRules = {
   },
 
   quarry: { damageMultiplier: 1.25 },
-  longOdds: { radius: 3, max: 4, dealt: 0.10, taken: 0.05 },   // Outrider (Kit Ashby): per foe within radius beyond his allies there, +dealt damage and -taken damage, up to max      // Tracker: bonus damage the hunter deals to its Quarry (traps hit it twice as hard; a kill refunds 1 AP)
+  longOdds: { radius: 3, max: 4, dealt: 0.10, taken: 0.05 },
+  witchfire: { max: 4, per: 0.2, radius: 2, spellTaken: 0.7 },   // Witch-hunter (Thorne): stacks, damage per stack, how near a spell must land, Unbent Faith's spell damage taken   // Outrider (Kit Ashby): per foe within radius beyond his allies there, +dealt damage and -taken damage, up to max      // Tracker: bonus damage the hunter deals to its Quarry (traps hit it twice as hard; a kill refunds 1 AP)
   forced: { fallPct: 8, fallStepPct: 2.5, collisionPct: 8 },   // pushes and pulls, as a share of the victim's max HP: a fall costs 8% for the first level, +(8+2.5)% for the second ...; a push stopped by a unit or rock costs 8%
   ledger: { maxHpPct: 45 },                 // Paladin: Martyr's Ledger, damage intercepted for allies, spent by Lay on Hands
   metamagic: { twinFraction: 0.4, chainFraction: 0.6, chainRange: 3, splashFraction: 0.6, splashRadius: 1 },   // Wizard: Twin's second cast (full status), Twin Lightning chain, Widen splash on single-target spells
@@ -180,6 +181,10 @@ window.GAME_DATA.combatRules = {
     parry:     { label: 'Parry', parryMultiplier: 0.5, clearsAtTurnStart: 1, desc: 'Parry: the next melee hit is halved and the unit strikes back with its basic Attack if in reach. Lasts until its next turn.' },
     feral:     { label: 'Feral', critMultiplier: 2.5, decrement: 'ownTurnEnd', desc: 'Feral: its next critical hit does x2.5.' },
     quick:     { label: 'Quick', moveDelta: 1, decrement: 'ownTurnEnd', desc: 'Quick: +1 Move.' },
+    break_word:   { label: 'Break the Word', clearsAtTurnStart: 1, desc: 'Break the Word: the first foe within 2 hexes to cast a spell is struck and the spell fizzles.' },
+    unbent:       { label: 'Unbent Faith', decrement: 'ownTurnEnd', desc: 'Unbent Faith: takes 30% less from spells; spells that hit give more Witchfire.' },
+    chanting:     { label: 'Chanting', decrement: 'ownTurnEnd', desc: 'Chanting: has cast a spell lately.' },
+    nulled:       { negative: true, label: 'Nulled', spellCostDelta: 1, decrement: 'ownTurnEnd', desc: 'Nulled: spells cost 1 more AP and feed the Witch-hunter.' },
     running_fire: { label: 'Running Fire', moveDelta: 2, decrement: 'ownTurnEnd', desc: 'Running Fire: +2 Move, and shots fly past anyone in the way.' },
     last_rider:   { label: 'Last Rider', decrement: 'ownTurnEnd', desc: 'Last Rider: Long Odds counts none of this unit\'s allies.' },
     rage:      { label: 'Rage', stackable: 4, paPerStack: 0.1, gainOnHurt: 3, decrement: 'ownTurnEnd', desc: 'Rage: +10% Physical per stack (up to 4; a Bloodied Berserker up to 6). Being hit adds a stack.' },
