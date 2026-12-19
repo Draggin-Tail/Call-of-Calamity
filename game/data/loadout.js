@@ -155,6 +155,7 @@
       for (const k in src.elemRes || {}) d.elemRes[k] = (d.elemRes[k] || 0) + src.elemRes[k];
       if (src.guard) d.guard = true;
       if (src.longOdds) d.longOdds = 1; if (src.saddle) d.saddle = 1;   // Outrider: Long Odds, Saddle-Born
+      if (src.muleSense) d.muleSense = 1; if (src.steadyHands) d.steadyHands = 1;   // Carter
       if (src.collector) d.collector = 1; if (src.goodCredit) d.goodCredit = 1;   // Reckoner
       if (src.witness) d.witness = 1; for (const k in src.shorten || {}) (d.shorten = d.shorten || {})[k] = (d.shorten[k] || 0) + src.shorten[k];   // Crier
       if (src.witchfire) d.witchfire = 1; for (const k of src.statusImmune || []) (d.statusImmune = d.statusImmune || []).includes(k) || d.statusImmune.push(k);   // Witch-hunter
@@ -906,7 +907,9 @@
   L.speedMod = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].speedDelta && u.st[k] > 0) d += S[k].speedDelta * L.stacks(u, k); return d; };
   L.moveMod = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].moveDelta && u.st[k] > 0) d += S[k].moveDelta; return d + L.lawMove(u); };
   L.apMod = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].apDelta && u.st[k] > 0) d += S[k].apDelta; return d; };
-  L.healMult = t => { let m = 1; const S = SSR(); if (t && t.st) for (const k in S) if (S[k].healMultiplier && t.st[k] > 0) m *= S[k].healMultiplier; return m * L.lawHeal(); };
+  L.healMult = t => { let m = 1; const S = SSR(); if (t && t.st) for (const k in S) if (S[k].healMultiplier && t.st[k] > 0) m *= S[k].healMultiplier; m *= L.lawHeal();
+    { const N = L.lawNow, near = N && N.u && t && L.cartNear(N.u, t); if (near && N.u.steadyHands) m = Math.max(1, m); if (near && N.A && N.A.cartBoost) m *= N.A.cartBoost; }   // Carter: Steady Hands, Hearth Kettle
+    return m; };
   L.dealtMult = u => { let m = 1; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].damageDealtMultiplier && !S[k].consumedOnAttack && u.st[k] > 0) m *= S[k].damageDealtMultiplier; return m; };
   L.manaRegenBonus = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].manaRegenPct && u.st[k] > 0) d += Math.max(1, Math.round((u.manaMax || 0) * S[k].manaRegenPct / 100)); return d; };
   L.flatTaken = t => { let d = 0; const S = SSR(); if (t && t.st) for (const k in S) if (S[k].flatTakenK && t.st[k] > 0) d += Math.max(1, Math.round(S[k].flatTakenK * (t.judgeMa || LR().refStat))); return d; };   // Judged
@@ -1065,6 +1068,9 @@
   };
   L.longOddsDealt = (u, units) => 1 + L.longOddsN(u, units) * G().combatRules.longOdds.dealt;
   L.longOddsTaken = (t, units) => 1 - L.longOddsN(t, units) * G().combatRules.longOdds.taken;
+  // ---- Carter (Nell): her cart (u.cartUnit, a map object on her side; the cart's cartOf is her) ----
+  L.cartOf = u => (u && u.cartUnit && u.cartUnit.hp > 0 ? u.cartUnit : null);
+  L.cartNear = (u, t, r) => { const c = L.cartOf(u); return !!(c && t && t !== c && L.hexDist(c, t) <= (r || 1)); };
   // ---- Reckoner (Hester Marsh): loans and liens (combatRules.liens). On any unit: credit (AP added at its next turn start), due (AP it owes
   // then: spent before it acts), dueLater (falls due the turn after), and a lien: st.lien turns left, lienBy the Reckoner, lienN what it owes.
   // A Reckoner keeps liens (the units under hers, two at most). Shared by index.html and simEngine.js. ----
@@ -1116,7 +1122,7 @@
     for (const c of L.criers()) if (c.law.kind === kind && L.hexDist(c, u) <= LAW().radius && !(c.st.kings_writ > 0 && u.team === c.team)) return c; return null; };
   L.isOutlaw = t => !!t && L.criers().some(c => c.law.kind === 'outlaw' && c.law.outlaw === t);
   L.lawMove = u => { if (!u || !L.lawEnv) return 0; let d = 0; if (L.bound(u, 'curfew')) d -= LAW().curfew;
-    if (L.bound(u, 'stand') && L.lawEnv().some(f => f !== u && f.hp > 0 && !f.totem && L.hexDist(f, u) === 1)) d -= LAW().stand; return d; };
+    if (L.bound(u, 'stand') && L.lawEnv().some(f => f !== u && f.hp > 0 && !f.totem && !f.obj && L.hexDist(f, u) === 1)) d -= LAW().stand; return d; };
   L.lawHeal = () => { const N = L.lawNow; return N && N.A && N.A.area && L.bound(N.u, 'peace') ? LAW().peace : 1; };
   L.lawDealt = (u, t, A) => { let m = 1; if (!L.lawEnv || !u || !A) return m; const R = LAW(), out = t && (L.isOutlaw(t) || (t.st && t.st.lawbreaker > 0));
     if (A.area && L.bound(u, 'peace')) m *= R.peace; if (t && L.isOutlaw(t)) m *= R.outlaw; if (out && u.st && u.st.hue > 0) m *= 1 + R.hue; if (out && A.vsLaw) m *= A.vsLaw; return m; };
@@ -1127,7 +1133,7 @@
   L.lawAfter = (u, A, t) => { if (!u || !A) return;
     if (A.law) { if (A.law !== 'outlaw') u.law = { kind: A.law, outlaw: null }; else if (t && t.hp > 0 && t.team !== u.team) u.law = { kind: 'outlaw', outlaw: t }; return; }
     if ((A.area && A.k !== 'self' && L.bound(u, 'peace')) || ((A.k === 'move' || (A.tags || []).includes('dash')) && L.bound(u, 'curfew'))) L.lawBreak(u); };
-  L.lawMoved = u => { if (L.bound(u, 'stand') && L.lawEnv && L.lawEnv().some(f => f !== u && f.hp > 0 && !f.totem && L.hexDist(f, u) === 1)) L.lawBreak(u); };   // Stand and Answer: moving off
+  L.lawMoved = u => { if (L.bound(u, 'stand') && L.lawEnv && L.lawEnv().some(f => f !== u && f.hp > 0 && !f.totem && !f.obj && L.hexDist(f, u) === 1)) L.lawBreak(u); };   // Stand and Answer: moving off
   // AI: what a law (or the King's Writ) is worth to Crier u now; Name the Outlaw on t
   L.lawAI = (u, A, t) => { if (!u || !A || !L.lawEnv) return 0; const R = LAW().radius, all = L.lawEnv(), inZ = f => L.hexDist(f, u) <= R && !f.totem,
       foes = all.filter(f => f.team !== u.team && inZ(f)), mates = all.filter(m => m.team === u.team && inZ(m)), AB = G().abilities;

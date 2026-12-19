@@ -27,6 +27,9 @@ window.GAME_DATA.passives = {
   heavy_weapons:    { name: 'Heavy Weapons',    desc: 'Use greatswords, mauls and polearms.', unlocks: { weapons: ['greatsword', 'maul', 'polearm'] } },
   arcane_training:  { name: 'Arcane Training', desc: 'Use wands, staves and spellbooks.', unlocks: { weapons: ['wand', 'staff'], offhand: ['book'] } },
   holy_training:    { name: 'Holy Training',    desc: 'Use maces and holy relics.', unlocks: { weapons: ['mace'], offhand: ['relic'] } },
+  // ---- Carter (Nell, design/comrade_classes.md) ----
+  mule_sense:       { name: 'Mule Sense',       desc: 'The cart regains 10% of its health each turn you end beside it.', muleSense: 1, innateFor: ['carter'] },
+  steady_hands:     { name: 'Steady Hands',     desc: 'Your heals on an ally beside the cart cannot be lowered (Wither and the like).', steadyHands: 1 },
   // ---- Reckoner (Hester Marsh, design/comrade_classes.md) ----
   collector:        { name: 'Collector',        desc: 'When a foe under your lien falls, you get 1 more AP on your next turn.', collector: 1, innateFor: ['reckoner'] },
   good_credit:      { name: 'Good Credit',      desc: 'An ally who lands a killing blow while owing AP owes 1 less.', goodCredit: 1 },
@@ -216,6 +219,7 @@ window.GAME_DATA.passiveLists = {
   witch_hunter: ['steel_mind'],
   crier:        ['steady_voice'],
   reckoner:     ['good_credit'],
+  carter:       ['steady_hands'],
   cleric:       ['light_training', 'overflowing_grace', 'purity'],
   druid:        ['verdant_mantle', 'nature_bond', 'wild_growth'],
   shaman:       ['ancestral_link', 'spirit_ward', 'warding_drum'],

@@ -816,7 +816,7 @@ function nextTurn(){
   if(!best){render();return} // over, or a cast's casting sequence is playing (it calls nextTurn when done)
   TURN++;best.nTurn=(best.nTurn||0)+1;CUR=null;active=best;if(best.baseTeam==='P'&&!best.follows&&!best.guest){PT++;if(PT>1&&(PT-1)%NP===0){if(OBJ&&(OBJ.type==='hold'||OBJ.type==='hold2'))holdTick();spawnTick()}if(HZ&&PT>1&&(PT-1)%NP===0){hzRound();checkEnd()}}
   active.team=active.baseTeam;active.guard=false;active.hasMovedThisTurn=false;active.movedAny=false;active.tf={};active.riposte=null;for(const k in CR.statuses)if(CR.statuses[k].clearsAtTurnStart)active.st[k]=0;LO.stanceTurnStart(active);active.usedAb=new Set();active.armed=[];active.pulled=null;spent=0;bonus=active.charge*CR.charge.bonusPointsPerCharge+(active.apBonus||0);{const L0=LO.ledgerTurn(active);bonus+=L0.bonus;spent=Math.min(L0.owed,apNow()+bonus)} // the Reckoner's loans: credit now, debts paid firstmode=null;menu=null;inspect='';FOCUS=null;
-  active.killRefunded=false;active.freeStep=false;active.blinked=false;LO.fieldTick(wilds,active);LO.wildSpread(wilds,active,nbrs);LO.fieldTick(walls,active);LO.fieldTick(banners,active);LO.fieldTick(oils,active);LO.fieldTick(totems,active);LO.fieldTick(holyGround,active);LO.fieldTick(wells,active);LO.fieldTick(rifts,active);LO.corpseTick(corpses,ROUND());syncField();
+  cartTurnStart(active);active.killRefunded=false;active.freeStep=false;active.blinked=false;LO.fieldTick(wilds,active);LO.wildSpread(wilds,active,nbrs);LO.fieldTick(walls,active);LO.fieldTick(banners,active);LO.fieldTick(oils,active);LO.fieldTick(totems,active);LO.fieldTick(holyGround,active);LO.fieldTick(wells,active);LO.fieldTick(rifts,active);LO.corpseTick(corpses,ROUND());syncField();
   if(active.st.charm>0)active.team=active.baseTeam==='P'?'E':'P'; // charmed: fights for the other team during its own turn
   for(const k of TICK){ // start of own turn: poison/bleed/burn hurt, regen heals
     const p=active.st[k];if(!p)continue;
@@ -888,6 +888,7 @@ function endTurn(skipped){
   active.freeStep=false;
   for(const k of DEC)if(active.st[k]>0&&--active.st[k]<=0){EV({ev:'expire',tgt:active.n,tt:tm(active),status:k,hid:k==='vanish'&&hidE(active)});fire('onStatusExpired',active,{status:k})}
   LO.wfTurnEnd(active); // Witchfire fades by 1 on a turn that fed none
+  cartTurnEnd(active); // the Carter: Mule Sense, the cart's bracing
   if(!frozen)for(const k in active.cd)if(active.cd[k]>0)active.cd[k]--;
   syncField();
   active.team=active.baseTeam; // charm only lasts through its own turn
@@ -944,7 +945,8 @@ const riftLand=(u,x,y,entry)=>{const r=rifts.find(q=>q.x===x&&q.y===y&&q.team===
 // Shadowmage: stepping into a rift of your side brings you out beside the other one, on the side opposite the one you came in from.
 function riftStep(u,entry){const to=rifts.length&&riftLand(u,u.x,u.y,entry);if(!to)return;const r=rifts.find(q=>q.x===u.x&&q.y===u.y&&q.team===u.baseTeam);u.x=to[0];u.y=to[1];say(`${u.n} steps through a rift`);if(r&&r.owner===u)LO.shadeGain(u,1);trapCheck(u);syncField()}
 function leapTo(u,x,y){if(u===active)u.hexMoved=(u.hexMoved||0)+dist(u,{x,y});u.x=x;u.y=y;u.movedAny=true;u.aim=0;trapCheck(u);syncField();checkEnd()}
-const slipMap=(u,a)=>{const o=new Map(),A=LO.resolve(u,AB[a]);
+const slipMap=(u,a)=>{const o=new Map(),A=LO.resolve(u,AB[a]);if(A.cartDrive)return cartLines(u,A); // the Carter drives her cart, not herself
+
   if(A.freeLeap){if(!isBlocked(u,'dash'))for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=dist(u,{x,y});if(d<1||d>A.mv||ROCKS.includes(x+','+y)||at(x,y)||noStop(x,y)||LO.wallBlocks(walls,x,y,u.team))continue;if(Math.abs(GAME_TERRAIN.free(ht(x,y)-ht(u.x,u.y)))<=jumpOf(u,A.climbBonus||0)||(u.st.featherfall>0&&ht(x,y)<ht(u.x,u.y)))o.set(x+','+y,[[x,y]])}return o} // Skyward Leap: over anything
   for(const [k,v] of reach(u,A.mv,A.climbBonus||0)){const [x,y]=k.split(',').map(Number);if(alive().some(f=>f!==u&&(A.beside==='hurt'?f.team===u.team&&!f.totem&&!f.obj&&f.hp<=f.max/2:(A.beside||f.team!==u.team))&&dist(f,{x,y})===1))o.set(k,v)}return o};
 const mvMap=()=>mode==='move'?reach(active):mode==='step'?stepMap(active):(isMove(mode)?slipMap(active,mode):new Map());
@@ -981,6 +983,7 @@ function targets(u,a,own){
   const A=LO.resolve(u,AB[a]);
   return (A.k==='dmg'?standing():alive()).filter(t=>{
     if(A.recall&&t===u)return false;
+    if((A.nearCart&&!LO.cartNear(u,t))||(A.onlyCart&&t!==LO.cartOf(u)))return false; // the Carter: an ally beside her cart; the cart itself
     if(!(A.linkReach&&t===LO.linkOf(u))&&!inRange(u,A,t.x,t.y)&&!(A.riftReach&&LO.nearRift(rifts,u,t,A.r,dist)))return false;
     if(A.linkAlly&&(t===u||t===u.link))return false;
     if(A.k==='heal'&&A.linkToo&&t===u){const l=LO.linkOf(u);if(l&&(l.hp<l.max||NEG.some(k=>l.st[k])))return true}
@@ -996,7 +999,7 @@ function targets(u,a,own){
 const freeHex=(u,x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!LO.wallBlocks(walls,x,y,u.team)&&!at(x,y);
 const raiseSpots=(u,a)=>corpses.length&&AB[a]&&AB[a].corpseRaise?LO.raiseSpots(corpses,u,AB[a],dist,(x,y)=>freeHex(u,x,y)):[]; // Necromancer: corpse hexes a raise can use now
 // Where a summon can go: the corpses in reach when a raise has them (it rises there), otherwise the free hexes beside the summoner (a Bone Golem needs corpses).
-const summonTiles=(u,a)=>{if(a&&AB[a]&&AB[a].winch)return gateShut()&&onWinch(u)?[u.x+','+u.y]:[];if(a&&AB[a]&&AB[a].pickup)return packsNear(u).map(p=>p.x+','+p.y);if(a&&AB[a]&&AB[a].work)return workNear(u,AB[a].work).map(o=>o.x+','+o.y);if(a&&AB[a]&&AB[a].revive)return reviveSpots(u,a).map(q=>q.x+','+q.y);const c=a?raiseSpots(u,a):[];if(c.length)return c.map(q=>q.x+','+q.y);if(a&&AB[a].corpseRaise&&AB[a].corpseRaise.only)return[];
+const summonTiles=(u,a)=>{if(a&&AB[a]&&AB[a].cart)return cartSpots(u,a);if(a&&AB[a]&&AB[a].winch)return gateShut()&&onWinch(u)?[u.x+','+u.y]:[];if(a&&AB[a]&&AB[a].pickup)return packsNear(u).map(p=>p.x+','+p.y);if(a&&AB[a]&&AB[a].work)return workNear(u,AB[a].work).map(o=>o.x+','+o.y);if(a&&AB[a]&&AB[a].revive)return reviveSpots(u,a).map(q=>q.x+','+q.y);const c=a?raiseSpots(u,a):[];if(c.length)return c.map(q=>q.x+','+q.y);if(a&&AB[a].corpseRaise&&AB[a].corpseRaise.only)return[];
   return nbrs(u.x,u.y).filter(([x,y])=>freeHex(u,x,y)&&!noStop(x,y)&&canStep(u.x,u.y,x,y,CR.summons.maxHeightStep)).map(([x,y])=>x+','+y)};
 const corpseAims=(u,A)=>corpses.filter(c=>inRange(u,A,c.x,c.y)); // Corpse Burst
 // Healers' revives: the bodies of allies in reach whose hex is clear. Once a fight per caster (u.revived).
@@ -1152,6 +1155,7 @@ function noteAbility(u,a,t){ // onAbilityUsed + cooldown
 function onDeath(v,killer,aid){ // onKill + onAnyDeath
   if(v.dead)return;v.dead=true;if(window.FX)FX.death(v);
   if(v.carrying){PACKS.push(Object.assign({},v.carrying,{x:v.x,y:v.y}));say(`${v.carrying.name} is dropped`);v.carrying=null}
+  if(v.cartOf){if(v.cartOf.cd)v.cartOf.cd.ca_bring_cart=CR.cart.breakCooldown;v.cartOf.cartUnit=null} // the Carter's cart: a new one takes 3 turns
   if(v.obj){say(`${v.n} is destroyed`);EV({ev:'death',tgt:v.n,tt:tm(v),src:killer?killer.n:null,st:killer?tm(killer):null,ab:aid||null,obj:1});return} // an object is not a kill
   if(v.totem){const i=totems.indexOf(v);if(i>=0)totems.splice(i,1);say(`The ${v.n} breaks`);EV({ev:'death',tgt:v.n,tt:tm(v),src:killer?killer.n:null,st:killer?tm(killer):null,ab:aid||null,totem:1});return} // a totem is not a kill
   LO.ledgerDeath(v,killer);if(killer)LO.creditKill(killer,alive()); // Collector, Good Credit
@@ -1352,9 +1356,45 @@ function act(u,a,t,aim){
 }
 // Spellbow: after a shot, an optional free blink (1 hex once a turn; Flicker Shot's own is 3).
 function shotBlink(u,A){if(u!==active||u.hp<=0)return;if(A.flickerBlink)u.freeStep={leap:A.flickerBlink};else if(A.shotBlink&&!u.blinked)u.freeStep={leap:A.shotBlink,shot:true}}
+// ---- Carter (Nell): the cart (design/comrade_classes.md; combatRules.cart). A map object on her side (s.obj 'cart', s.cartOf her; her cartUnit
+// it): it never acts, blocks its hex and the shots behind it, and can be broken. Only this engine has it, as with the favor fights' objects. ----
+const cartStep=(ax,ay,bx,by)=>inb(bx,by)&&!ROCKS.includes(bx+','+by)&&!noStop(bx,by)&&canStep(ax,ay,bx,by,CR.cart.maxStep); // no steep ground
+const cartSpots=(u,a)=>{const o=[],c=LO.cartOf(u);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=dist(u,{x,y});if(d>=1&&d<=AB[a].r&&freeHex(u,x,y)&&!noStop(x,y)&&!(c&&c.x===x&&c.y===y))o.push(x+','+y)}return o};
+function placeCart(u,a,x,y){
+  const c=LO.cartOf(u);if(c){c.x=x;c.y=y;say(`${u.n} brings the cart round`);syncField();return}
+  const s=mk(Object.assign({},toBuild('prop_object'),{level:u.lvl,name:'Mule Cart'}),u.team,x,y);s.obj='cart';s.g=OBJ_GLYPH.cart;s.cartOf=u;s.pushImmune=true;s.mv=0;s.meter=0;
+  s.max=s.hp=Math.max(1,Math.round(s.max*CR.cart.hpMult));s.n=u.n+"'s cart";units.push(s);u.cartUnit=s;if(window.FX)FX.summon(x,y,a);say(`${u.n} brings up the mule cart`);syncField()}
+// the drives open to her cart: each tile along the six straight lines, as far as the drive and the ground allow -> the hexes on the way
+function cartLines(u,A){const o=new Map(),c=LO.cartOf(u);if(!c||isBlocked(u,'dash'))return o;
+  for(const D of SH.DIRS){let p={x:c.x,y:c.y};const path=[];for(let n=0;n<A.cartDrive;n++){const q0=SH.toCube(p.x,p.y),q=SH.fromCube(q0.q+D[0],q0.r+D[1]);if(!cartStep(p.x,p.y,q.x,q.y))break;path.push([q.x,q.y]);p=q;const k=q.x+','+q.y;if(!o.has(k))o.set(k,path.slice())}}
+  return o}
+// shove o off the cart's way, n hexes out from (nx,ny), never onto the way itself; false if there is no room (the cart stops short)
+function shoveAside(o,nx,ny,n,path){if(o.pushImmune||big(o)||o.totem)return false;const on=new Set(path.map(p=>p[0]+','+p[1]));let p=[nx,ny],moved=0;
+  for(let i=0;i<n;i++){const nb=nbrs(p[0],p[1]).filter(([a,b])=>inb(a,b)&&!on.has(a+','+b)&&!ROCKS.includes(a+','+b)&&!at(a,b)&&!noStop(a,b)&&dist({x:a,y:b},{x:nx,y:ny})===i+1&&canStep(p[0],p[1],a,b,jumpOf(o)))[0];if(!nb)break;p=nb;moved++}
+  if(!moved)return false;o.x=p[0];o.y=p[1];say(`${o.n} is shoved aside`);trapCheck(o);return true}
+function driveCart(u,aid,x,y){
+  const A=LO.resolve(u,AB[aid]),c=LO.cartOf(u);if(!c)return;const path=cartLines(u,A).get(x+','+y);if(!path)return;
+  const riders=alive().filter(m=>m!==c&&m.st.riding>0&&m.rideOn===c&&dist(m,c)===1),keep=CUR;CUR={u,a:aid};say(`${u.n} ${A.cartDrive>4?'lets the cart run':'whips up the cart'}`);
+  for(const [nx,ny] of path){const o=at(nx,ny);
+    if(o&&o!==c&&!riders.includes(o)){
+      if(o.team!==u.team&&!o.obj&&LO.hasPower(A)){hurt(u,o,Math.max(1,Math.round(LO.base(u,A))),A,aid);if(o.hp>0&&A.fxHit)applyFx(o,A.fxHit)}
+      if(o.hp>0&&!shoveAside(o,nx,ny,A.shove||1,path))break}
+    c.x=nx;c.y=ny}
+  for(const m of riders){if(m.hp<=0)continue;const spot=nbrs(c.x,c.y).find(([a,b])=>inb(a,b)&&!at(a,b)&&!ROCKS.includes(a+','+b)&&!noStop(a,b));if(spot){m.x=spot[0];m.y=spot[1];say(`${m.n} rides along`)}m.st.riding=0;m.rideOn=null}
+  CUR=keep;syncField();checkEnd()}
+// her turn starts: the cart mends allies beside it (Lantern Hung: twice as much, within 2)
+function cartTurnStart(u){const c=LO.cartOf(u);if(!c)return;const R=CR.cart,lan=u.st.lantern>0,reach=lan?R.lanternReach:1,amt=Math.max(1,Math.round(LO.base(u,{parts:[{stat:'magic',k:R.mend}]})*(lan?R.lanternMult:1)));
+  for(const m of alive().filter(m=>m.team===u.team&&m!==c&&!m.obj&&!m.totem&&m.hp<m.max&&dist(m,c)<=reach)){const h=Math.min(amt,m.max-m.hp),hp0=m.hp;m.hp+=h;if(window.FX)FX.num(m,h,{heal:1});EV({ev:'heal',src:u.n,st:tm(u),tgt:m.n,tt:tm(m),ab:'ca_bring_cart',amt:h,over:amt-h,hp0,hp1:m.hp});say(`The cart mends ${m.n} (+${h})`)}}
+// her turn ends: the cart's bracing counts down; Mule Sense mends the cart if she stands beside it
+function cartTurnEnd(u){const c=LO.cartOf(u);if(!c)return;if(c.st.braced>0)c.st.braced--;
+  if(u.muleSense&&dist(u,c)===1&&c.hp<c.max){const h=Math.min(c.max-c.hp,Math.max(1,Math.round(c.max*CR.cart.mule))),hp0=c.hp;c.hp+=h;say(`${u.n} sees to the cart (+${h})`);EV({ev:'heal',src:u.n,st:tm(u),tgt:c.n,tt:tm(c),ab:'mule_sense',amt:h,over:0,hp0,hp1:c.hp})}}
+// after her skills: Brace the Wheels steels the allies beside the cart; Climb Aboard puts a rider on it
+function cartAfter(u,A,t){if(!A)return;const c=LO.cartOf(u);if(!c)return;
+  if(A.brace)for(const m of alive().filter(m=>m.team===u.team&&m!==c&&!m.obj&&dist(m,c)===1))m.st.steeled=Math.max(m.st.steeled||0,1);
+  if(A.fx&&A.fx.riding&&t&&t!==c)t.rideOn=c}
 function breakWord(w,u,A){const BA=LO.resolve(w,AB.wh_break_word);say(`${w.n} breaks the word: ${u.n}'s ${A.n} fizzles`);
   const keep=CUR;CUR={u:w,a:'wh_break_word'};hurt(w,u,Math.max(1,Math.round(LO.base(w,BA))),BA,'wh_break_word');CUR=keep;LO.wfGain(w,1);if(u.st)u.st.chanting=Math.max(u.st.chanting||0,2);checkEnd()}
-function resolveActM(u,a,t,tile,meta){u.metaNow=meta||null;const A0=AB[a]&&LO.resolve(u,AB[a]);LO.wfBefore(u,A0);const ln=LO.lawNow;LO.lawNow={u,A:A0};try{resolveAct(u,a,t,tile)}finally{u.metaNow=null;LO.lawNow=ln;LO.wfAfter(u,A0,tile||t||u,alive(),dist);LO.lawAfter(u,A0,t);LO.ledgerAfter(u,A0,t)}} // Witchfire: spent by the skill, fed by spells
+function resolveActM(u,a,t,tile,meta){u.metaNow=meta||null;const A0=AB[a]&&LO.resolve(u,AB[a]);LO.wfBefore(u,A0);const ln=LO.lawNow;LO.lawNow={u,A:A0};try{resolveAct(u,a,t,tile)}finally{u.metaNow=null;LO.lawNow=ln;LO.wfAfter(u,A0,tile||t||u,alive(),dist);LO.lawAfter(u,A0,t);LO.ledgerAfter(u,A0,t);cartAfter(u,A0,t)}} // Witchfire: spent by the skill, fed by spells
 function summon(u,a,x,y){
   const cheap=raiseSpots(u,a).some(c=>c.x===x&&c.y===y); // Necromancer: a raise on a corpse is quick and has no cast time
   spent+=cost(u,a);noteAbility(u,a);if(u.hp<=0)return;payHp(u,AB[a]);
@@ -1746,6 +1786,7 @@ function resolveRevive(u,a,x,y){ // a healer brings a fallen ally back from its 
   if(A.fx)applyFx(v,A.fx);
 }
 function resolveSummon(u,a,x,y){
+  if(AB[a].cart)return placeCart(u,a,x,y);
   if(AB[a].winch){openGate(u);checkEnd();return}
   if(AB[a].pickup)return resolvePickup(u,a,x,y);
   if(AB[a].work)return resolveWork(u,a,x,y);
@@ -2136,6 +2177,7 @@ function moveTriggers(mover){ // onEnemyMoveNear: every enemy of the mover gets 
   return false;
 }
 async function moveTo(u,x,y,mcost=moveCost(u),mvr=moveRange(u),std=true,jb=0,aid=null){ // std=false for dash abilities (aid: the dash, for its effect)
+  if(aid&&AB[aid]&&AB[aid].cartDrive){spent+=mcost;mode=null;menu=null;driveCart(u,aid,x,y);render();return} // Whip Up, Runaway Cart
   const path=aid&&AB[aid]&&AB[aid].freeLeap?[[x,y]]:reach(u,mvr,jb).get(x+','+y);LO.lawMoved(u);if(!std&&aid&&window.FX&&FX.dash)FX.dash(u,u.x,u.y,x,y,aid,path.length);
   spent+=mcost;u.movedAny=true;u.aim=0;if(std)u.hasMovedThisTurn=true;say(`${u.n} moves`,{dup:1});EV({ev:'move',actor:u.n,tt:tm(u),fx:u.x,fy:u.y,x:x,y:y,steps:path.length,cost:mcost,dash:!std,hid:hidE(u)});mode=null;menu=null;
   const was=busy;busy=true;
@@ -3119,6 +3161,9 @@ async function aiStep(u){
     if(A.doctrine){if(A.doctrine===wantDoc&&u.doctrine!==wantDoc)C.push([(u.doctrine?4:9)+mates.length,()=>act(u,a,u),a]);continue}
     if(A.fx&&A.fx.holdline){if(!(u.st.holdline>0)&&LO.meleeWeapon(u.wpn)&&near(u,3))C.push([5+2*Math.min(3,near(u,3)),()=>act(u,a,u),a]);continue}
     if(A.wall){for(const t of targets(u,a).filter(t=>t.team===u.team)){const g=areaUnits(u,A,{x:t.x,y:t.y});const v=g.reduce((s,m)=>s+ally(A,m),0)+(!walls.some(w=>w.owner===u)&&near(t,3)?6:0);if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}continue}
+    if(A.cart){const c=LO.cartOf(u),mates=alive().filter(m=>m.team===u.team&&m!==u&&!m.obj&&!m.totem);if(c&&mates.some(m=>dist(m,c)<=2))continue; // the Carter: bring the cart where her people are
+      let best=null,bv=0;for(const k of summonTiles(u,a)){const [x,y]=k.split(',').map(Number),v=(c?2:5)+mates.filter(m=>dist(m,{x,y})===1).length*2+(foes.some(f=>dist(f,{x,y})<=4)?1:0);if(v>bv){bv=v;best=[x,y]}}
+      if(best)C.push([bv,()=>summon(u,a,best[0],best[1]),a]);continue}
     if(A.revive){for(const c of reviveSpots(u,a)){const w=c.who,v=5+Math.min(9,w.max/5)+(w.leader?3:0);C.push([v,()=>summon(u,a,c.x,c.y),a])}continue}
     if(A.k==='summon'){const pets=units.filter(s=>s.owner===u&&s.hp>0),room=A.minion?LO.minionRoom(units,u)>=A.minion||(A.minion>1&&pets.every(s=>s.minion<2)&&pets.some(s=>s.hp<s.max*0.5)):!pets.length;if(room){const back=A.spot==='back',ts=summonTiles(u,a).map(k=>k.split(',').map(Number)).sort((x,y)=>back?nd(...y)-nd(...x):nd(...x)-nd(...y)),sid=A.summonId||'skeleton',d0=nd(u.x,u.y),sv=sid==='bone_golem'?(d0<=3?26:19):sid==='skeleton_archer'?(d0>6?24:d0>3?22:17):(d0>3&&d0<=6?24:d0<=3?21:20) /* pick the pet that fits: close fight golem, mid skeleton, far archer */*(pets.length?0.8:1);if(ts.length)C.push([sv,()=>summon(u,a,...ts[0]),a])}continue}
     if(A.coat){const v=coatValue(a,A);if(v>0)C.push([v,()=>act(u,a,u),a]);continue}
@@ -3153,13 +3198,14 @@ async function aiStep(u){
       else for(const t of targets(u,a)){const h0=heal(a,t),v=h0?h0+echoV(A,t,effP(u,A,a)):0;if(v>0)C.push([v,()=>act(u,a,t),a])}continue}
     if(A.k==='buff'){if(A.swap){const lk=A.linkReach&&LO.linkOf(u);if(lk&&targets(u,a).includes(lk)&&lk.hp<lk.max*0.45&&near(lk,1)>near(u,1)&&u.hp/u.max>lk.hp/lk.max+0.25)C.push([5+2*(near(lk,1)-near(u,1)),()=>act(u,a,lk),a]);continue}const pool=targets(u,a).filter(t=>t.team===u.team);
       if(groundTargeted(A)){for(const t of pool){const v=areaUnits(u,A,{x:t.x,y:t.y}).reduce((s,m)=>s+ally(A,m),0)+(A.selfFx&&A.self?ally({fx:A.selfFx},u):0);if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}}
-      else for(const t of pool){const a0=ally(A,t),v=a0+(a0>0?echoV(A,t,(A.fx&&A.fx.shield)||0):0)+(A.triggers&&t!==u?(Object.values(t.cd||{}).filter(n=>n>0).length):0)+(A.loan||A.forgive?LO.ledgerAI(u,A,t):0);if(v>0)C.push([v,()=>act(u,a,t),a])}continue}
+      else for(const t of pool){const a0=ally(A,t),v=a0+(a0>0?echoV(A,t,(A.fx&&A.fx.shield)||0):0)+(A.triggers&&t!==u?(Object.values(t.cd||{}).filter(n=>n>0).length):0)+(A.loan||A.forgive?LO.ledgerAI(u,A,t):0)+(A.brace&&t===LO.cartOf(u)&&!(t.st.braced>0)&&foes.some(f=>dist(f,t)<=2)?3:0);if(v>0)C.push([v,()=>act(u,a,t),a])}continue}
     if(A.k==='self'){let v=0;const fx=A.fx||{},th=near(u,2);
       if(A.charge)v+=u.charge<CR.charge.max?4:0;
       if(fx.shield)v+=(A.shieldCap?Math.min(fx.shield/lvl,12,Math.max(0,A.shieldCap-(u.st.shield||0))/lvl):Math.max(0,Math.min(fx.shield/lvl,12)-(u.st.shield||0)/lvl*0.6))*(th?0.7:(A.shieldCap&&near(u,5)?0.5:0.15));
       if(fx.vanish&&!amb)v+=near(u,5)?(u.ab.some(x=>AB[x]&&(AB[x].flank||AB[x].bonusIfVanished))?10:4):0;
       if(fx.taunt)v+=alive().some(m=>m.team===u.team&&m!==u&&near(m,2))&&u.hp>u.max*0.5?5:0;
       if(A.law||fx.kings_writ)v+=LO.lawAI(u,A); // Crier
+      if(fx.lantern){const c=LO.cartOf(u);v+=c?alive().filter(m=>m.team===u.team&&!m.obj&&m.hp<m.max*0.8&&dist(m,c)<=2).length*2:0} // the Carter
       if(fx.break_word){const c=foes.filter(f=>!hidden(f,u)&&spellUser(f)&&f.mana>=2&&dist(f,u)<=4).length;v+=c?4+c:0} // Witch-hunter
       if(fx.unbent){const c=foes.filter(f=>!hidden(f,u)&&spellUser(f)&&dist(f,u)<=6).length;v+=c?2+c*1.5:0}
       if(fx.running_fire){const seen=foes.filter(f=>!hidden(f,u));if(seen.length&&!seen.some(f=>u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&canHit(u,LO.resolve(u,AB[x]),u,f))))v+=4} // Outrider: nothing to shoot from here
@@ -3194,6 +3240,8 @@ async function aiStep(u){
         if(e.type==='gainMana'&&e.target==='self'&&u.manaMax&&u.mana<u.manaMax*0.6)v+=Math.min(e.amount,u.manaMax-u.mana)*0.6;
         if(e.type==='heal'&&e.target==='pet'){const pt=petOf(u);if(pt)v+=Math.min(e.amount,pt.max-pt.hp)/lvl*0.8}}
       if(v>0)C.push([v,()=>act(u,a,u),a]);continue}
+    if(A.cartDrive){let best=null,bv=0;for(const [k,path] of slipMap(u,a)){const v=path.reduce((s,[x,y])=>{const o=at(x,y);return s+(o&&o.team!==u.team&&!o.obj&&!hidden(o,u)?3+Math.min(o.hp,LO.base(u,A))/lvl*0.5:0)},0);if(v>bv){bv=v;best=k.split(',').map(Number)}}
+      if(best)C.push([bv,async()=>{await moveTo(u,best[0],best[1],cost(u,a),A.mv,false,0,a);noteAbility(u,a)},a]);continue}
     if(A.k==='move'&&A.beside==='hurt'){if(u.hp<=u.max*0.5)continue; // Ride Back: to a hurt ally with foes on them, to take the blows
       let best=null,bv=0;for(const [k] of slipMap(u,a)){const [x,y]=k.split(',').map(Number);for(const m of alive().filter(m=>m.team===u.team&&m!==u&&m.hp<=m.max/2&&dist(m,{x,y})===1)){const on=foes.filter(f=>dist(f,m)===1&&!hidden(f,u)).length;const v=on?4+on*2+(1-m.hp/m.max)*3:0;if(v>bv){bv=v;best=[x,y]}}}
       if(best)C.push([bv,async()=>{await moveTo(u,best[0],best[1],cost(u,a),A.mv,false,A.climbBonus||0,a);noteAbility(u,a)},a]);continue}
@@ -3254,7 +3302,7 @@ async function aiConfused(u,L){
 }
 // ---- Favor fights: guests, map objects and carried items (design/faction_favor_fights.md). BATTLE.extras = { guests:[{id,name,class,at,mode:'walk'|'stay',goal,mv,hp}],
 //   objects:[{id,name,kind,team:'P'|'E',at,hp,tag:'target',keep,work:{ap,times}}], packs:[{id,name,at}] }. Guests walk by AI; objects are units that never act.
-const OBJ_GLYPH={barrel:'▤',stone:'◈',beacon:'✦',cage:'▥',shrine:'✚',engine:'⚙',crate:'▣',bar:'▬',pillar:'▮'};
+const OBJ_GLYPH={cart:'◫',barrel:'▤',stone:'◈',beacon:'✦',cage:'▥',shrine:'✚',engine:'⚙',crate:'▣',bar:'▬',pillar:'▮'};
 // A siege gate (design/siege_maps.md): the map's `gate` = { tiles, winch, hp, name }. One pool of health across its leaves, shut to both
 // sides, opened by breaking it or by an attacker working the winch they stand on. The defenders are the side that holds the place.
 let GATE=null;

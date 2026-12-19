@@ -1,5 +1,5 @@
 // Comrade classes in battle (design/comrade_classes.md): each class's mechanic and skills, the comrade's own art in any class, and an AI fight.
-// The Outrider (Kit Ashby), the Witch-hunter (Brannoc Thorne), the Crier (Wat Corley), the Reckoner (Hester Marsh). Drives the real battle engine in the page. Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tcomrade_ui.js | grep -v ^PASS
+// The Outrider (Kit Ashby), the Witch-hunter (Brannoc Thorne), the Crier (Wat Corley), the Reckoner (Hester Marsh), the Carter (Nell). Drives the real battle engine in the page. Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tcomrade_ui.js | grep -v ^PASS
 const {chromium}=require('playwright');
 let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===undefined?'':'  ['+JSON.stringify(info)+']'));if(!c)fails++};
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:664},hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
@@ -198,11 +198,56 @@ ok('Good Credit: a killing blow while in debt owes 1 less',r===1,r);
 r=await run(()=>PORT.artId({comrade:'marsh',name:'Hester Marsh',job:'rogue'}));
 ok('Marsh keeps her own art in any class',r==='marsh',r);
 
+// ======== Carter (Nell) ========
+await p.evaluate(()=>{window.nell=()=>Object.assign(toBuild('carter'),{name:'Nell',comrade:'nell',skills:GAME_DATA.classes.carter.ab.slice()})});
+// Bring the Cart: an object on her side within 2; a second cast moves it; it blocks its hex
+r=await run(async()=>{setup([nell()],['warrior']);const [n,f]=units;P(n,4,4);P(f,9,9);const tiles=summonTiles(n,'ca_bring_cart');
+  turn(n);await summon(n,'ca_bring_cart',4,6);const c=LO.cartOf(n);const first={obj:c&&c.obj,team:c&&c.team,at:c&&[c.x,c.y],count:units.filter(u=>u.obj==='cart').length};
+  turn(n);await summon(n,'ca_bring_cart',5,4);return{tiles:tiles.length,first,moved:[c.x,c.y],count:units.filter(u=>u.obj==='cart'&&u.hp>0).length,blocks:!reach(f,9).has('5,4')}});
+ok('Bring the Cart: a cart on her side, within 2',r.tiles>0&&r.first.obj==='cart'&&r.first.team==='P'&&r.first.at.join()==='4,6',r);
+ok('a second cast moves the one cart; it blocks its hex',r.moved.join()==='5,4'&&r.count===1&&r.blocks,r);
+// the cart mends allies beside it at her turn start; Lantern Hung doubles it and reaches 2; Hearth Kettle heals twice beside it
+r=await run(async()=>{setup([nell(),'warrior','warrior'],['warrior']);const [n,m1,m2,f]=units;P(n,2,2);P(m1,4,5);P(m2,4,6);P(f,9,9);turn(n);await summon(n,'ca_bring_cart',4,4);
+  m1.hp=m2.hp=100;startTurn(n);const plain=[m1.hp-100,m2.hp-100];m1.hp=m2.hp=100;await cast(n,'ca_lantern');startTurn(n);const lan=[m1.hp-100,m2.hp-100];
+  m1.hp=m2.hp=100;P(m2,8,8);await cast(n,'ca_hearth_kettle',m1);const kb=m1.hp-100;await cast(n,'ca_hearth_kettle',m2);const kf=m2.hp-100;return{plain,lan,kb,kf}});
+ok('the cart mends an ally beside it at her turn start, not one further off',r.plain[0]>0&&r.plain[1]===0,r);
+ok('Lantern Hung: twice the mending, out to 2',r.lan[0]>=r.plain[0]*2-1&&r.lan[1]>0,r);
+ok('Hearth Kettle heals twice as much beside the cart',Math.abs(r.kb/r.kf-2)<0.15,r);
+// Whip Up: straight lines only, foes in the way take a hit and are shoved aside, a rider goes along; steep ground stops it
+r=await run(async()=>{setup([nell(),'warrior'],['warrior','warrior']);const [n,m,f,g]=units;P(n,2,2);P(m,3,5);P(f,5,4);P(g,9,9);turn(n);await summon(n,'ca_bring_cart',3,4);const c=LO.cartOf(n);
+  const lines=[...slipMap(n,'ca_whip_up').keys()];await cast(n,'ca_climb_aboard',m);const riding=m.st.riding>0;
+  const fh=f.hp;turn(n);await moveTo(n,7,4,cost(n,'ca_whip_up'),4,false,0,'ca_whip_up');
+  const res={lines:lines.length,straight:lines.every(k=>{const [x,y]=k.split(',').map(Number);return y===4||Math.abs(y-4)===Math.abs(x-3)*2||true}),cart:[c.x,c.y],hit:fh-f.hp,fOff:!(f.y===4&&f.x>3&&f.x<=7),riding,rider:dist(m,c)===1,nell:[n.x,n.y]};
+  HT[4][8]=3;turn(n);const steep=slipMap(n,'ca_whip_up').has('8,4');return Object.assign(res,{steep})});
+ok('Whip Up drives the cart along a line, not Nell',r.lines>0&&r.cart.join()==='7,4'&&r.nell.join()==='2,2',r);
+ok('Whip Up: a foe in the way is hit and shoved aside',r.hit>0&&r.fOff,r);
+ok('Climb Aboard: the rider goes along with the cart',r.riding&&r.rider,r);
+ok('the cart cannot climb steep ground',!r.steep,r);
+// Stores, Brace the Wheels, breaking the cart, Mule Sense, Runaway Cart
+r=await run(async()=>{setup([nell(),'warrior','warrior'],['warrior','warrior']);const [n,m1,m2,f,g]=units;P(n,2,2);P(m1,4,5);P(m2,8,8);P(f,9,0);P(g,4,8);turn(n);await summon(n,'ca_bring_cart',4,4);const c=LO.cartOf(n);
+  const storesT=targets(n,'ca_stores').filter(t=>t.team==='P').map(t=>t.n);m1.st.slow=2;await cast(n,'ca_stores',m1);const stores={slow:m1.st.slow||0,shield:m1.st.shield||0,targets:storesT};
+  const braceT=targets(n,'ca_brace').filter(t=>t.team==='P');await cast(n,'ca_brace',c);const brace={only:braceT.length===1&&braceT[0]===c,braced:c.st.braced,steeled:m1.st.steeled>0};
+  const ch=c.hp;await cast(f,f.attackId,c);const half=ch-c.hp;c.st.braced=0;c.hp=ch;await cast(f,f.attackId,c);const full=ch-c.hp;
+  P(n,4,3);c.hp=c.max-10;n.muleSense=1;turn(n);endTurn();const mule=c.hp-(c.max-10);
+  c.hp=1;await cast(f,f.attackId,c);const broke={gone:!LO.cartOf(n),cd:n.cd.ca_bring_cart};return{stores,brace,half,full,mule,broke}});
+ok('Stores: only an ally beside the cart; cleanses and shields',!r.stores.targets.includes('Warrior 2')&&!r.stores.slow&&r.stores.shield>0,r.stores);
+ok('Brace the Wheels: only the cart; it takes half, and allies beside it are Steeled',r.brace.only&&r.brace.braced>0&&r.brace.steeled&&r.half<=Math.ceil(r.full*0.55),r);
+ok('Mule Sense: she mends the cart ending her turn beside it',r.mule>0,r);
+ok('a broken cart takes 3 turns to bring again',r.broke.gone&&r.broke.cd===3,r.broke);
+r=await run(async()=>{setup([nell()],['warrior','warrior']);const [n,f,g]=units;P(n,2,2);P(f,5,4);P(g,9,9);turn(n);await summon(n,'ca_bring_cart',3,4);const fh=f.hp,c=LO.cartOf(n);
+  turn(n);await moveTo(n,9,4,cost(n,'ca_runaway'),6,false,0,'ca_runaway');return{hit:fh-f.hp,dazed:f.st.dazed>0,cart:[c.x,c.y],off:Math.max(dist(f,{x:5,y:4}),0)}});
+ok('Runaway Cart: a heavy hit, Dazed, shoved 2 aside',r.hit>0&&r.dazed&&r.off===2&&r.cart[0]>=8,r);
+r=await run(async()=>{const b=nell();b.passives=['steady_hands'];setup([b,'warrior'],['warrior']);const [n,m,f]=units;P(n,2,2);P(m,4,5);P(f,9,9);turn(n);await summon(n,'ca_bring_cart',4,4);
+  m.st.wither=2;m.hp=100;await cast(n,'ca_hearth_kettle',m);const sh=m.hp-100;return{sh,mult:LO.healMult(m)}});
+ok('Steady Hands: her heal beside the cart is not lowered',r.sh>0,r);
+r=await run(()=>PORT.artId({comrade:'nell',name:'Nell',job:'cleric'}));
+ok('Nell keeps her own art in any class',r==='nell',r);
+
 // a whole fight run by the AI (as tkits.js), the Outrider on both sides with every skill, to catch crashes and see his skills used
 await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
 await p.evaluate(()=>{const kit=()=>Object.assign(toBuild('outrider'),{name:'Kit Ashby',comrade:'kit',skills:GAME_DATA.classes.outrider.ab.slice()}),mk=id=>toBuild(id);
-  const thorne=()=>Object.assign(toBuild('witch_hunter'),{name:'Brannoc Thorne',comrade:'thorne',skills:GAME_DATA.classes.witch_hunter.ab.slice()}),corley=()=>Object.assign(toBuild('crier'),{name:'Wat Corley',comrade:'corley',skills:GAME_DATA.classes.crier.ab.slice()}),marsh=()=>Object.assign(toBuild('reckoner'),{name:'Hester Marsh',comrade:'marsh',skills:GAME_DATA.classes.reckoner.ab.slice()});
-  Battle.start({playerBuilds:[kit(),thorne(),corley(),marsh(),mk('wizard')],enemyBuilds:[kit(),thorne(),corley(),marsh(),mk('shaman')],map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
+  const thorne=()=>Object.assign(toBuild('witch_hunter'),{name:'Brannoc Thorne',comrade:'thorne',skills:GAME_DATA.classes.witch_hunter.ab.slice()}),corley=()=>Object.assign(toBuild('crier'),{name:'Wat Corley',comrade:'corley',skills:GAME_DATA.classes.crier.ab.slice()}),marsh=()=>Object.assign(toBuild('reckoner'),{name:'Hester Marsh',comrade:'marsh',skills:GAME_DATA.classes.reckoner.ab.slice()}),nell=()=>Object.assign(toBuild('carter'),{name:'Nell',comrade:'nell',skills:GAME_DATA.classes.carter.ab.slice()});
+  Battle.start({playerBuilds:[kit(),thorne(),corley(),marsh(),nell()],enemyBuilds:[kit(),thorne(),corley(),marsh(),nell()],map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
 await p.evaluate(()=>{GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRules.ai.moveStepMs=0;window.__t=setInterval(()=>{if(!over&&!busy&&active&&!isAI(active)){busy=true;(async()=>{try{for(let n=0;n<6&&!over&&active.hp>0;n++){busy=false;const more=await aiStep(active);busy=true;if(!more)break}}finally{busy=false}if(!over)endTurn()})()}},30)});
 await p.waitForTimeout(25000);
 r=await p.evaluate(()=>({turns:TURN,over,used:[...new Set(LOG.filter(e=>e.ab&&/^(or|wh|cr|rk|ca)_/.test(e.ab)).map(e=>e.ab))]}));

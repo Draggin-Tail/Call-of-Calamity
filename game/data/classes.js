@@ -453,6 +453,18 @@ window.GAME_DATA.classes = {
     signature: 'Hester Marsh\'s own: she writes everything down, lends her allies time and calls in what her foes owe.'
   },
 
+  carter: {
+    name: 'Carter', command: 'The Cart', g: 'Ca', role: 'healer', tier: 3, comrade: 'nell',
+    hp: 40, pa: 7, ma: 8, spd: 9, mv: 4, jump: 1, guard: 1,
+    ab: ['ca_bring_cart', 'ca_hearth_kettle', 'ca_whip_up', 'ca_climb_aboard', 'ca_stores', 'ca_brace', 'ca_lantern', 'ca_runaway'],
+    arch: 'hybrid',
+    equip: { weapons: ['staff', 'mace'], offhand: ['shield'], armor: ['light', 'medium'] },
+    gear: { MainHand: 'iron_mace', OffHand: 'round_shield', Head: 'silk_hood', Body: 'chain_hauberk' },
+    innate: ['mule_sense'],
+    selectable: true,
+    signature: 'Nell\'s own: she brings her mule cart onto the field, a moving wall that mends whoever shelters beside it.'
+  },
+
   // ---- Favor-fight objects (design/faction_favor_fights.md): a map prop with health that is struck like a unit and never acts ----
   prop_object: {
     name: 'Object', command: 'Prop', g: '▣', role: 'summon',
@@ -1216,6 +1228,7 @@ window.GAME_DATA.classes = {
 // plus `start`). The id is the unit's `comrade`, and the key their portrait and board art are found by (portraits.js NPC), whatever class they are in.
 // Only comrades whose class is built are listed; S.makeComrade builds the unit.
 window.GAME_DATA.comrades = {
+  nell: { name: 'Nell', faction: 'hearthwatch', cls: 'carter', race: 'human', sex: 'f', start: ['ca_hearth_kettle'] },
   kit: { name: 'Kit Ashby', faction: 'broken_banner', cls: 'outrider', race: 'human', sex: 'm', start: ['or_parting_shot'] },
   corley: { name: 'Wat Corley', faction: 'crown', cls: 'crier', race: 'human', sex: 'm', start: ['cr_read_charges'] },
   marsh: { name: 'Hester Marsh', faction: 'syndicate', cls: 'reckoner', race: 'human', sex: 'f', start: ['rk_call_in'] },
