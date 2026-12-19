@@ -692,15 +692,49 @@
   C.ZONE_CREATURES = 0.8; // share of road fights in a wild place that are creatures; outgrown packs still come when no other fits the level
   function wanderFight(st, region, kind, opts) {
     opts = opts || {}; const lv = Math.max(1, partyLevel(st) + Math.floor(rnd(st) * 3) - 1);
-    let name, faction, enemies;
+    let name, faction, enemies, setId = null;
     if (kind === 'patrol') { const p = C.PATROLS[opts.faction]; name = p.name; faction = opts.faction; enemies = p.enemies; }
     else if (kind === 'hunters') { name = opts.set.name; faction = 'outlaws'; enemies = opts.set.enemies; }
     else { const here = C.MONSTER_SETS.filter(x => lv >= x.minLv && (x.zones || []).includes(opts.to)), band = here.filter(x => lv <= x.maxLv), fitM = band.length ? band : here, zoneM = fitM.length && rnd(st) < C.ZONE_CREATURES, roam = !fitM.length && lv >= 3 && rnd(st) < 0.05;
-      const fit = zoneM ? fitM : C.FOE_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv && (!x.regions || x.regions.includes(region)) && (!C.foeOk || C.foeOk(st, x, opts.to))); const set = pick(st, roam ? C.MONSTER_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv) : fit.length ? fit : C.FOE_SETS.slice(0, 1)); name = set.name; faction = set.faction; enemies = set.monster ? C.mixBeasts(set.enemies, opts.to, () => rnd(st)) : set.enemies; }
+      const fit = zoneM ? fitM : C.FOE_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv && (!x.regions || x.regions.includes(region)) && (!C.foeOk || C.foeOk(st, x, opts.to))); const set = pick(st, roam ? C.MONSTER_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv) : fit.length ? fit : C.FOE_SETS.slice(0, 1)); setId = set.id; name = set.name; faction = set.faction; enemies = set.monster ? C.mixBeasts(set.enemies, opts.to, () => rnd(st)) : set.enemies; }
     const roll = rnd(st), objective = roll < 0.25 ? { type: 'survive', turns: 4 } : roll < 0.5 ? { type: 'leader', leader: 0 } : null;
-    return { name: 'Ambush: ' + name, map: C.mapFor(st, region, opts.to), rec: lv, enemyFaction: faction, enemies: enemies.map(e => Object.assign({}, e, { race: C.enemyRace(e, faction, opts.to, () => rnd(st)) })), objective, once: false, wander: true, swap: rnd(st) < 0.5,
+    return { name: 'Ambush: ' + name, foeSet: setId, monster: !!(setId && /^m_/.test(setId)), map: C.mapFor(st, region, opts.to), rec: lv, enemyFaction: faction, enemies: enemies.map(e => Object.assign({}, e, { race: C.enemyRace(e, faction, opts.to, () => rnd(st)) })), objective, once: false, wander: true, swap: rnd(st) < 0.5,
       reward: { xp: Math.round((40 + 14 * lv) * 0.6), gold: 12 + 5 * lv + Math.floor(rnd(st) * 10) } };
   }
+  // The opening line of a road ambush, by the foe set that sprang it (C.FOE_SETS and C.MONSTER_SETS ids).
+  C.AMBUSH_LINES = {
+    bandits: 'Armed strangers step onto the road ahead.',
+    deserters: 'Men in torn army colours block the road, blades out.',
+    hedge: 'Robed figures wait by the road, muttering over their hands.',
+    poachers: 'Bowmen rise from the bracken, arrows on the string.',
+    scavengers: 'A gang climbs out of a ditch with picks and slings.',
+    smugglers: 'Men round a hidden cart see you and reach for their knives.',
+    brigands: 'A brigand band spreads across the road to cut you off.',
+    cultists: 'Hooded figures step out of the trees, chanting.',
+    mercs: 'A sellsword company bars the road. Someone has paid them.',
+    m_wolves: 'Howls close in from both sides. Wolves break from the grass.',
+    m_bear: 'A cave bear rears up out of the brush and roars.',
+    m_spiders: 'Webs glint across the path. Something big comes down them.',
+    m_ghouls: 'Ghouls crawl out of the ditches, hungry for the living.',
+    m_restless: 'A cold wail rises. The dead are walking.',
+    m_embers: 'The air shimmers, and living fire spills across the road.',
+    m_storm: 'The wind screams, and lightning takes shape before you.',
+    m_golem: 'A heap of stone beside the road stands up.',
+    m_drake: 'A shadow sweeps overhead. Drakes are hunting.',
+    m_basilisk: 'Something heavy hisses in the rocks. Do not meet its eyes.',
+    m_horror: 'The ground splits, and something with too many teeth climbs out.',
+    m_bats: 'A cloud of giant bats pours out of the dark.',
+    m_scorpions: 'Scorpions scuttle out from under the stones.',
+    m_crabs: 'The stones beside the road get up and walk.',
+    m_plants: 'The flowers by the road turn toward you and open their jaws.',
+    m_water: 'The water rises from its bed and comes for you.',
+    m_ooze: 'Something oozes out of the muck and slides your way.',
+    m_worms: 'The ground heaves. Cave worms burst up through the road.',
+    m_imps: 'Imps drop out of nowhere, giggling and looking for trouble.',
+    m_eyes: 'Great eyes open in the air and turn to look at you.',
+    m_mimic: 'A chest sits in the middle of the road. It has teeth.'
+  };
+  C.ambushLine = enc => (enc && C.AMBUSH_LINES[enc.foeSet]) || (enc && enc.monster ? 'Something comes at you out of the wild.' : 'Armed strangers step onto the road ahead.');
   function makeTrader(st) {
     const ids = Object.keys(G().gear).filter(g => G().gear[g].price && G().gear[g].price <= 200 && !(G().gear[g].tier > 1) && !G().gear[g].token); let stock = [];   // tier 1 ids, raised to the party's band below
     while (stock.length < 4 && ids.length) stock.push(ids.splice(Math.floor(rnd(st) * ids.length), 1)[0]);
@@ -832,10 +866,10 @@
       if (tier === 'friendly' || tier === 'allied') return setWander(st, Object.assign(base, { kind: 'gift', faction: fac, gold: 20 + 8 * partyLevel(st), tip: true, text: 'A ' + C.PATROLS[fac].name.toLowerCase() + ' greets you by name. They share what they know of the roads and press a few coins on you.' }));
       kind = 'event'; base.kind = 'event';
     }
-    if (kind === 'fight') { const enc = wanderFight(st, region, 'fight', { to }); return setWander(st, Object.assign(base, { enc, text: 'Armed strangers step onto the road ahead.' })); }
+    if (kind === 'fight') { const enc = wanderFight(st, region, 'fight', { to }); return setWander(st, Object.assign(base, { enc, text: C.ambushLine(enc) })); }
     if (kind === 'trader') return setWander(st, Object.assign(base, { trader: makeTrader(st), text: 'A wandering trader has pulled his cart off the road and is open for business.' }));
     const ev = pickRoadEvent(st, region);
-    if (!ev) { const enc = wanderFight(st, region, 'fight', { to }); return setWander(st, Object.assign(base, { kind: 'fight', enc, text: 'Armed strangers step onto the road ahead.' })); }
+    if (!ev) { const enc = wanderFight(st, region, 'fight', { to }); return setWander(st, Object.assign(base, { kind: 'fight', enc, text: C.ambushLine(enc) })); }
     return setWander(st, Object.assign(base, { kind: 'event', choice: ev }));
   }
   function setWander(st, w) { st.world.wander = w; if (w.enc) C.ENCOUNTERS.wander = w.enc; return w; }
