@@ -91,4 +91,12 @@ for (const T of C.ARENA_TEAMS) {
   ok('a real Tourney win against the House Champion gives the Laurel and the Ledger with that win', ['laurel_of_the_sandring', 'ledger_of_bouts'].every(i => (r.uniques || []).includes(i) && st.inventory.items[i] === 1), JSON.stringify(r.uniques));
   const a = C.arenaAfterScene(st, 'arena_t_3', r, { won: true }, false); ok('and the crowning has the Laurel and Jory', a.cast.some(c => c.id === 'jory') && a.steps.some(x => x.narrate && /Laurel/.test(x.narrate)));
   const r2 = C.applyEncounterResult(st, 'arena_pit_1', null, { won: true, survivors: [], fallen: [], rounds: 4 }); ok('and they are not given twice', !(r2.uniques || []).some(i => /laurel|ledger/.test(i))); }
+// the arena is always 3v3 (user, 2026-12-19): even a leader at level 31 (fight size 6) fields 3, against 3, in every bout and Tourney round
+{ const st = fresh(); st.roster[0].level = 31; for (let i = 0; i < 6; i++) st.roster.push(Object.assign(JSON.parse(JSON.stringify(st.roster[0])), { id: 'x' + i }));
+  ok('a level-31 leader fields 6 in an ordinary fight', S.fightTier(st) === 6);
+  const ids = Object.keys(C.ENCOUNTERS).filter(k => C.ENCOUNTERS[k].arena), bad = [];
+  ids.forEach(id => { if (/^arena_t_/.test(id)) { st.world.arena = st.world.arena || {}; }
+    const info = C.encounterBuilds(id, null), lim = info.partyLimit ? Math.min(info.partyLimit, C.partyLimit(st, info.map)) : C.partyLimit(st, info.map);
+    if (lim !== 3 || info.builds.length !== 3) bad.push(id + ' ' + lim + 'v' + info.builds.length); });
+  ok('every arena bout and Tourney round is 3v3 (' + ids.length + ')', ids.length >= 15 && !bad.length, bad.join(', ')); }
 console.log(fails ? fails + ' FAILED' : 'all pass'); process.exitCode = fails ? 1 : 0;

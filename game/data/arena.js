@@ -58,7 +58,8 @@
     C.ARENA_RINGS = RINGS;
     RINGS.forEach(R => R.bouts.forEach((b, i) => {
       b.id = 'arena_' + R.id + '_' + (i + 1); b.ring = R.id; b.n = i + 1; b.layout = LAYOUT[i];
-      C.ENCOUNTERS[b.id] = { name: b.name, map: R.map, rec: R.band[0], enemyFaction: 'wild', arena: { ring: R.id, bout: i + 1 }, hazards: b.layout, enemies: b.enemies, reward: { xp: b.xp, gold: b.purse } };
+      C.ENCOUNTERS[b.id] = { // partyLimit 3: the arena is always 3v3, whatever your fight size (user, 2026-12-19)
+        name: b.name, map: R.map, rec: R.band[0], enemyFaction: 'wild', arena: { ring: R.id, bout: i + 1 }, partyLimit: 3, hazards: b.layout, enemies: b.enemies, reward: { xp: b.xp, gold: b.purse } };
     }));
     const ringOf = id => RINGS.find(r => r.id === id), boutOf = id => { for (const R of RINGS) { const b = R.bouts.find(x => x.id === id); if (b) return b; } return null; };
     C.arenaBout = boutOf; C.arenaRing = ringOf;
@@ -149,7 +150,7 @@
       { id: 'house_champion', name: 'The House Champion', rating: 9, line: 'The Sandmaster\u2019s own champion and her two best.', enemies: [{ primary: 'warlord', name: 'Jory Varrow' }, { primary: 'stormcaller', name: 'Ivy Lorn' }, { primary: 'cleric', name: 'Abbot Loam' }] }
     ];
     C.ARENA_TEAMS = TEAMS;
-    for (let i = 0; i < 3; i++) C.ENCOUNTERS['arena_t_' + (i + 1)] = { name: T.names[i], map: T.maps[i], rec: 5, enemyFaction: 'wild', arena: { tourney: i + 1 }, hazards: 'full', enemies: TEAMS[0].enemies, reward: { xp: T.xp[i], gold: T.prizes[i] } };
+    for (let i = 0; i < 3; i++) C.ENCOUNTERS['arena_t_' + (i + 1)] = { name: T.names[i], map: T.maps[i], rec: 5, enemyFaction: 'wild', arena: { tourney: i + 1 }, partyLimit: 3, hazards: 'full', enemies: TEAMS[0].enemies, reward: { xp: T.xp[i], gold: T.prizes[i] } };
     const hash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
     const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
     const teamOf = id => TEAMS.find(t => t.id === id);
