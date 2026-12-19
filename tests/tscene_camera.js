@@ -5,7 +5,7 @@ const {chromium}=require('playwright');
 let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
 (async()=>{const b=await chromium.launch();
 for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
-  const p=await b.newPage({viewport:{width:w,height:h},hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+  const p=await b.newPage({viewport:{width:w,height:h},hasTouch:true}); await p.addInitScript(()=>{try{localStorage.setItem('coc_text','3')}catch(e){}}); /* Instant text: these tests step through the flow; typing has its own test (tscene_typing) */const errs=[];p.on('pageerror',e=>errs.push(String(e)));
   await p.addInitScript(()=>{try{localStorage.setItem('coc_view','top')}catch(e){}});
   await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(2500);
   ok(await p.evaluate(()=>document.getElementById('vtb').textContent)==='2D',o+': the saved battle view is the flat 2D view');

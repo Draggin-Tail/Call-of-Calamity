@@ -10,9 +10,13 @@
 #scn .dlg{position:absolute;z-index:2;display:none;width:min(94vw,460px);gap:10px;padding:10px 12px;background:rgba(16,24,34,.96);border:1px solid rgba(217,178,90,.7);border-radius:6px;box-shadow:inset 0 0 0 3px rgba(12,19,27,.9),inset 0 0 0 4px rgba(217,178,90,.22),0 8px 22px rgba(0,0,0,.6)}
 #scn .dlg.on{display:flex}#scn .dlg.nar{background:rgba(6,9,13,.94);text-align:center}
 #scn .dlg .pt img,#scn .dlg .pt span{width:64px;height:64px;display:grid;place-items:center;image-rendering:pixelated;border:1px solid #000;border-radius:3px;background:#0b1118;font:700 22px var(--serif)}
-#scn .dlg .tx{flex:1;min-width:0}#scn .dlg b{display:block;font:700 10px system-ui;letter-spacing:.16em;text-transform:uppercase;color:var(--sg);margin-bottom:2px}
+#scn .dlg .tx{flex:1;min-width:0}
 #scn .dlg p{margin:0;font:500 16px/1.35 var(--serif);white-space:pre-line}#scn .dlg.nar p{font-style:italic;font-size:15px}
-#scn .dlg .more{position:absolute;right:10px;bottom:6px;color:var(--sg);font-style:normal;font-size:12px;animation:scb 1s ease-in-out infinite}@keyframes scb{50%{transform:translateY(3px)}}
+#scn .dlg .more{position:absolute;right:10px;bottom:6px;color:var(--sg);font-style:normal;font-size:12px;animation:scb 1s ease-in-out infinite}@keyframes scb{0%,100%{transform:none;opacity:1}50%{transform:translateY(3px);opacity:.35}}
+#scn .dlg .pt{position:relative;padding:3px;border:1px solid rgba(217,178,90,.75);border-radius:4px;background:linear-gradient(#1a2633,#0b1118);box-shadow:inset 0 0 0 1px #000,0 0 0 1px #000;align-self:flex-start}
+#scn .dlg b{display:inline-block;font:600 12px/1.2 var(--serif);font-variant:small-caps;letter-spacing:.12em;text-transform:none;color:#f1e7cb;margin-bottom:5px;padding:0 18px 3px 0;background:linear-gradient(90deg,var(--sg),rgba(226,178,76,0)) bottom left/100% 1px no-repeat}
+#scn .dlg p .hd{visibility:hidden}#scn .dlg.typing .more{display:none}#scn .dlg.typing .ch{visibility:hidden;pointer-events:none}
+#scn .ttip{position:absolute;z-index:4;right:10px;top:calc(62px + env(safe-area-inset-top));padding:4px 10px;background:rgba(10,15,21,.95);border:1px solid rgba(217,178,90,.6);border-radius:5px;font:600 12px system-ui;color:#e9e4d3;opacity:0;transition:opacity .25s;pointer-events:none}#scn .ttip.on{opacity:1}
 #scn .dlg .ch{display:flex;flex-direction:column;gap:6px;margin-top:8px}#scn .dlg .ch .sb{min-height:42px;font:700 14px system-ui}#scn .dlg .ch small{display:block;margin:-2px 4px 2px;font:italic 12px/1.3 system-ui;color:rgba(232,224,206,.72)}
 #scn .tail{position:absolute;width:14px;height:14px;background:rgba(16,24,34,.96);border:1px solid rgba(217,178,90,.7);transform:rotate(45deg)}
 #scn .dlg[data-t=t] .tail{top:-8px;margin-left:-7px;border-right:0;border-bottom:0}#scn .dlg[data-t=b] .tail{bottom:-8px;margin-left:-7px;border-left:0;border-top:0}
@@ -223,7 +227,7 @@ body{display:block}
 </style>
 
 <div id="app">
-  <div id="top"><h1>Tactics Prototype</h1><button class="a sm" id="mnb" aria-label="Battle menu" data-d="Menu: effects, the combat log and leaving the battle." onclick="this.parentNode.classList.toggle('open')">⋯</button><span><button class="a sm" id="fxb" onclick="this.textContent=FX.cycle()">FX</button> <button class="a sm" id="fxbn" onclick="this.textContent=FX.cycleBanner()">Banner</button> <button class="a sm" onclick="openLog()">Log</button> <button class="a sm skirm" onclick="showSetup()">Parties</button></span></div>
+  <div id="top"><h1>Tactics Prototype</h1><button class="a sm" id="mnb" aria-label="Battle menu" data-d="Menu: effects, the combat log and leaving the battle." onclick="this.parentNode.classList.toggle('open')">⋯</button><span><button class="a sm" id="fxb" onclick="this.textContent=FX.cycle()">FX</button> <button class="a sm" id="fxbn" onclick="this.textContent=FX.cycleBanner()">Banner</button> <button class="a sm" id="txb" onclick="this.textContent='Text: '+TXT.cycle()">Text</button> <button class="a sm" onclick="openLog()">Log</button> <button class="a sm skirm" onclick="showSetup()">Parties</button></span></div>
   <div id="bar"></div>
   <div id="obj"></div>
   <div id="bwo"><div id="bw"><div id="bwi"><canvas id="cv"></canvas></div></div></div>
@@ -1865,23 +1869,25 @@ async function sceneFinish(S){
 function sceneUI(){
   let o=$('scn');if(o)o.remove();
   o=document.createElement('div');o.id='scn';o.className='intro';
-  o.innerHTML=`<div class="lbt"><div class="pl"><i>${esc(SCENE.sc.place||'')}</i><small>${esc(SCENE.sc.time||'')}</small></div><button class="sb" id="scLog">Log</button><button class="sb" id="scAuto">Auto</button><button class="sb" id="scSkip">Skip ▸▸</button></div><div class="lbb"></div><div class="dlg" id="scDlg"></div><div class="slog" id="scLogP"></div>${sceneCard()}`;
+  o.innerHTML=`<div class="lbt"><div class="pl"><i>${esc(SCENE.sc.place||'')}</i><small>${esc(SCENE.sc.time||'')}</small></div><button class="sb" id="scTxt" aria-label="Text speed">Aa</button><button class="sb" id="scLog">Log</button><button class="sb" id="scAuto">Auto</button><button class="sb" id="scSkip">Skip ▸▸</button></div><div class="lbb"></div><div class="dlg" id="scDlg"></div><div class="slog" id="scLogP"></div><div class="ttip" id="scTip"></div>${sceneCard()}`;
   document.body.appendChild(o);
   o.addEventListener('click',e=>{if(e.target.closest('button')||e.target.closest('.slog'))return;sceneTap()});
   $('scLog').onclick=()=>{const p=$('scLogP');p.classList.toggle('on');p.innerHTML='<b>Log</b>'+SCENE.log.map(l=>`<p>${l.who?'<em>'+esc(l.who)+'</em> ':''}${esc(l.text)}</p>`).join('')+'<button class="sb" onclick="this.parentNode.classList.remove(\'on\')">Close</button>';p.scrollTop=p.scrollHeight};
-  $('scAuto').onclick=e=>{SCENE.auto=!SCENE.auto;e.currentTarget.classList.toggle('on',SCENE.auto);if(SCENE.auto)sceneTap()};
-  $('scSkip').onclick=()=>{SCENE.fast=true;sceneTap()};
+  $('scAuto').onclick=e=>{SCENE.auto=!SCENE.auto;e.currentTarget.classList.toggle('on',SCENE.auto);if(!SCENE.auto)return;if(scTyping()){if(SCENE.autoArm)SCENE.autoArm()}else sceneTap()};
+  $('scSkip').onclick=()=>{SCENE.fast=true;SCENE.batch=true;sceneTap(true)};
+  $('scTxt').onclick=()=>{const t=$('scTip');t.textContent='Text speed: '+TXT.cycle();t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1300)};
 }
 function sceneCard(){const sc=SCENE.sc,h=sc.intro&&sc.intro.faction;
   return `<div class="scfx" id="scFx"><div class="ttl"><i>${esc(sc.place||'')}</i><hr><small>${esc(sc.time||'')}</small>${h?`<span class="own" style="--own:${esc(h.color||'#8a8f96')}">${esc(h.text)}</span>`:''}</div></div>`}
-function sceneTap(){if(SCENE&&SCENE.wake){const w=SCENE.wake;SCENE.wake=null;w()}}
+function sceneTap(force){if(!SCENE)return;if(scTyping()){SCENE.typing.finish();if(!force)return}if(SCENE.wake){const w=SCENE.wake;SCENE.wake=null;w()}}
+const scTyping=()=>!!(SCENE&&SCENE.typing&&!SCENE.typing.done);
 const scWait=ms=>new Promise(r=>{if(SCENE.fast)return r();const t=setTimeout(()=>{SCENE.wake=null;r()},ms);SCENE.wake=()=>{clearTimeout(t);r()}});
-const scTapWait=(len)=>new Promise(r=>{if(SCENE.fast)return r();let t=null;const go=()=>{clearTimeout(t);SCENE.wake=null;r()};SCENE.wake=go;SCENE.autoArm=()=>{clearTimeout(t);if(SCENE.auto)t=setTimeout(go,1300+len*28)};SCENE.autoArm()});
+const scTapWait=(len)=>new Promise(r=>{if(SCENE.fast)return r();let t=null;const go=()=>{clearTimeout(t);SCENE.wake=null;r()};SCENE.wake=go;SCENE.autoArm=()=>{clearTimeout(t);if(SCENE.auto&&!scTyping())t=setTimeout(go,1000+len*16)};SCENE.autoArm()}); // Auto waits for the typing, then gives time to read
 async function sceneWalk(u,to){
   if(!u||!to)return;u.sceneFace=null;u.faceAt=null; // no jump to the destination: a walk the scene waits for has the camera follow the walker (sceneFollow)
   if(SCENE.fast){u.x=to[0];u.y=to[1];render();return}
   const p=reach(u,99,9).get(to[0]+','+to[1])||[[to[0],to[1]]];
-  for(const [x,y] of p){const dx=(x+.5*(y&1))-(u.x+.5*(u.y&1));if(dx)u.hdg=dx<0?-1:1;u.x=x;u.y=y;render();await sleep(CR.ai.moveStepMs+40)}
+  for(const [x,y] of p){if(!SCENE||SCENE.fast){if(SCENE){u.x=to[0];u.y=to[1];render()}return} /* Skip lands a walk already under way */const dx=(x+.5*(y&1))-(u.x+.5*(u.y&1));if(dx)u.hdg=dx<0?-1:1;u.x=x;u.y=y;render();await sleep(CR.ai.moveStepMs+40)}
 }
 async function sceneCamera(st){
   if(SCENE)SCENE.follow=null;const bw=$('bw'),cv=$('cv'),z0=ZEFF,mid=[bw.scrollLeft+bw.clientWidth/2-cv.offsetLeft,bw.scrollTop+bw.clientHeight/2-cv.offsetTop];
@@ -1916,11 +1922,22 @@ function sceneFocus(u,now){
   bw.scrollTo({left:Math.max(0,cv.offsetLeft+cx-bw.clientWidth/2),top:Math.max(0,cv.offsetTop+cy-bw.clientHeight/2),behavior:now||SCENE&&SCENE.fast?'auto':'smooth'});
 }
 function sceneLine(who,text,opts){
-  const u=who?scU(who):null,d=$('scDlg');SCENE.speaker=u;SCENE.log.push({who:u?u.n:'',text});render();
+  const u=who?scU(who):null,d=$('scDlg');if(SCENE.typing)SCENE.typing.finish(true);SCENE.autoArm=null;SCENE.speaker=u;SCENE.log.push({who:u?u.n:'',text});render();
   const port=u?portraitHTML(u.portrait,u.team):'';
   d.className='dlg on'+(u?'':' nar');
-  d.innerHTML=(u?`<div class="pt">${port}</div>`:'')+`<div class="tx">${u?`<b>${esc(u.n)}</b>`:''}<p>${esc(text)}</p>${opts&&opts.length?'<div class="ch">'+opts.map(o=>`<button class="sb pri" data-c="${esc(o.id)}">${esc(o.label)}</button>${o.hint?`<small>${esc(o.hint)}</small>`:''}`).join('')+'</div>':'<i class="more">▼</i>'}</div><span class="tail"></span>`;
-  scenePlace();
+  d.innerHTML=(u?`<div class="pt">${port}</div>`:'')+`<div class="tx">${u?`<b>${esc(u.n)}</b>`:''}<p><span class="sh"></span><span class="hd">${esc(text)}</span></p>${opts&&opts.length?'<div class="ch">'+opts.map(o=>`<button class="sb pri" data-c="${esc(o.id)}">${esc(o.label)}</button>${o.hint?`<small>${esc(o.hint)}</small>`:''}`).join('')+'</div>':'<i class="more">▼</i>'}</div><span class="tail"></span>`;
+  scenePlace();sceneType(d,text);
+}
+// FFT-style typing: the box is laid out at its full size (the untyped rest is there but invisible), so it never grows or jumps while the words come.
+// Commas and sentence ends hold a beat. Speed from TXT; Skip, Instant and Fast-forward show the whole line at once.
+function sceneType(d,text){
+  const S=SCENE,sh=d.querySelector('p .sh'),hd=d.querySelector('p .hd'),cps=TXT.cps();
+  const T={done:false,finish(quiet){if(T.done)return;T.done=true;cancelAnimationFrame(T.raf);sh.textContent=text;hd.textContent='';d.classList.remove('typing');if(!quiet&&SCENE===S&&S.autoArm)S.autoArm()}};
+  S.typing=T;if(!cps||S.fast||!text)return T.finish(true);
+  const at=[];let t=0;for(let i=0;i<text.length;i++){t+=1000/cps;const c=text[i],nx=text[i+1];if(/[.!?…]/.test(c)&&(!nx||/\s/.test(nx)))t+=260;else if(/[,;:—]/.test(c))t+=110;at.push(t)}
+  d.classList.add('typing');const t0=performance.now();let n=0;
+  const tick=now=>{if(T.done||SCENE!==S)return;const e=now-t0;while(n<text.length&&at[n]<=e)n++;sh.textContent=text.slice(0,n);hd.textContent=text.slice(n);if(n>=text.length)return T.finish();T.raf=requestAnimationFrame(tick)};
+  T.raf=requestAnimationFrame(tick);
 }
 function scenePlace(){ // the dialogue box sits under or over the speaker in portrait, beside in landscape, with a tail pointing at them
   const d=$('scDlg');if(!d||!SCENE)return;const u=SCENE.speaker,tail=d.querySelector('.tail'),land=innerWidth>innerHeight;
@@ -1950,7 +1967,7 @@ async function sceneRun(){
     else if(st.wait){hideDlg();await scWait(st.wait)}
     else if(st.focus){const u=scU(st.focus);if(u){hideDlg();sceneFocus(u);await scWait(st.ms||500)}}
     else if(st.choose){
-      S.fast=false;const opts=st.choose;const u=st.who?scU(st.who):null;if(u)sceneFocus(u);
+      S.fast=false;if(S.batch){S.batch=false;render()}const opts=st.choose;const u=st.who?scU(st.who):null;if(u)sceneFocus(u);
       sceneLine(st.who||null,st.text||'What do you do?',opts);S.log.pop();
       const id=await new Promise(r=>$('scDlg').querySelectorAll('.ch button').forEach(b=>b.onclick=e=>{e.stopPropagation();r(b.dataset.c)}));
       S.choice=id;S.log.push({who:'',text:'▸ '+(opts.find(o=>o.id===id)||{}).label});
@@ -1965,7 +1982,7 @@ async function sceneRun(){
 }
 function hideDlg(){const d=$('scDlg');if(d)d.className='dlg';if(SCENE)SCENE.speaker=null}
 function sceneEnd(){
-  const S=SCENE;if(!S)return;if(S.wake){const w=S.wake;S.wake=null;w()}S.follow=null;if(S.fRaf)cancelAnimationFrame(S.fRaf);SCENE=null;sceneCamReset();
+  const S=SCENE;if(!S)return;if(S.wake){const w=S.wake;S.wake=null;w()}S.follow=null;if(S.fRaf)cancelAnimationFrame(S.fRaf);if(S.typing)S.typing.finish(true);SCENE=null;sceneCamReset();
   if(S.prevView){setView(S.prevView.m);VIEW.a=VIEW.t=S.prevView.t;viewButton()}if(S.intro&&S.cb.onCovered)S.cb.onCovered();const o=$('scn');if(o)o.remove();$('app').classList.remove('scene');units=[];ZOOM=null;
   if(S.cb.onDone)S.cb.onDone(S.choice);
 }
@@ -2139,7 +2156,7 @@ const calcNote=(u,A,a)=>{const t=u&&LO.skillCalcText(u,A,a);return t?` ${LO.type
 const sum=(A,u,a)=>window.GAME_CARD.row(A,{id:a,unit:u,mana:LO.manaCost(A,u)})+(A.charge?' · +1 pt next turn':'');
 let SKNOTES={}; // what the hold card adds for each menu button: why it is off, loadout changes
 
-function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){LAST=[new Map(),[],[],null];drawBoard(new Map(),[],[],null);scenePlace();return}if(PL)return renderPlace();$('app').classList.remove('placing');if(LOGOPEN)setTimeout(drawLog,0);const ob=$('obj');if(ob)ob.textContent=units?objText():'';
+function render(){if(window.FX&&FX.kick)FX.kick();if(SCENE){if(SCENE.fast&&SCENE.batch)return; /* Skip: nothing is drawn until it stops (a choice, or the end) */LAST=[new Map(),[],[],null];drawBoard(new Map(),[],[],null);scenePlace();return}if(PL)return renderPlace();$('app').classList.remove('placing');if(LOGOPEN)setTimeout(drawLog,0);const ob=$('obj');if(ob)ob.textContent=units?objText():'';
   hideTip();
   $('bar').innerHTML=queue().map(q=>q.cast?`<div class="chip cast ${q.u.team}" ${dd(`${q.u.n}'s ${AB[q.cast].n} resolves here.`)}><span>✦</span><small>${q.u.g}</small></div>`:`<div class="chip ${q.u.team} ${q.now?'now':''} ${q.again?'again':''}" ${dd(unitTip(q.u))}>${portraitHTML(q.u,q.u.baseTeam)}</div>`).join('');
   const mine=!over&&!isAI(active)&&!busy,A=mode&&!isMove(mode)?LO.resolve(active,AB[mode]):null;
@@ -2220,6 +2237,10 @@ const VIEWS={iso:{ky:.6,lv:LV_ISO,label:'3D'},high:{ky:.848,lv:.73,label:'High'}
 let KY=VIEWS.iso.ky,LV=LV_ISO,CEN={x:(W-1+.5)/2*SQ3,y:(H-1)*.75},VMODE='iso',ZOOM=null,ZEFF=1,FOCUSED=null;
 function setView(m){VMODE=VIEWS[m]?m:'iso';KY=VIEWS[VMODE].ky;LV=VIEWS[VMODE].lv}
 try{setView(localStorage.getItem('coc_view'))}catch(e){}viewButton();
+// Scene text speed (design/scene_polish.md, phase 2): characters a second; Instant shows the whole line. Saved per device.
+const TXT={levels:[['Slow',28],['Normal',50],['Fast',100],['Instant',0]],i:1,cps(){return this.levels[this.i][1]},label(){return this.levels[this.i][0]},
+  set(i){this.i=Math.max(0,Math.min(3,i|0));try{localStorage.setItem('coc_text',this.i)}catch(e){}return this.label()},cycle(){return this.set((this.i+1)%4)}};
+try{const v=localStorage.getItem('coc_text');if(v!==null&&+v>=0&&+v<=3)TXT.i=+v}catch(e){}window.TXT=TXT;{const b=$('txb');if(b)b.textContent='Text: '+TXT.label()}
 const VIEW={a:0,t:0}; // current and target view angle in degrees
 let DRAFT=false,HITS=[],LAST=null,EXT=null,rotRaf=0,FXP=null,TCV=null,COMPOSE=null; // TCV: the terrain, drawn once per render; COMPOSE: puts the units on it (every sprite frame)
 const wpos=(x,y)=>[(x+.5*(y&1))*SQ3,y*1.5]; // hex centre in flat world space (odd-r rows)
