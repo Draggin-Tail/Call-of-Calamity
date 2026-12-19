@@ -121,7 +121,7 @@
     meet_hask: [
       { at: 'end', talk: T(
         { label: 'Sit by the fire a while. There\'s room.', then: [face('hask', 'p0'), say('hask', 'Always room. That\'s the trouble with fires.')] },
-        { label: 'So there was a Ninth of foot. What happened to it?', then: [face('hask', 'p0'), say('hask', 'It went home. Most of it.'), mark('hask'), say('hask', 'Ask me some other year.')] },
+        { label: 'So there was a Ninth of foot. What happened to it?', then: [face('hask', 'p0'), say('hask', 'Stayed in the field. Most of it.'), mark('hask'), say('hask', 'Ask me some other year.')] },
         { label: 'Cutting off buttons won\'t make you someone else.', then: [face('hask', 'p0'), say('hask', 'No. Makes me nobody in particular. That\'s cheaper.')] }) }
     ],
 

@@ -47,7 +47,7 @@
     T('tk_c_i1', 'crown', 'ideal', 'Ask a Crown man what the realm needs and he says a king. Ask him which king and he says the law will tell us, in good time.');
     T('tk_c_i2', 'crown', 'ideal', 'The Crown believes a road is a promise. Keep it open and safe, and the rest of the realm will follow it home.');
     T('tk_c_l1', 'crown', 'figure', 'Lord Marshal Voss is up before his sergeants and walks the gate himself. The Swords say he has never asked a man to stand a watch he would not.');
-    T('tk_c_l2', 'crown', 'figure', 'Voss does not drink at feasts. He lets the cup be filled, holds it through the toasts, and leaves it full on the table when he goes.');
+    T('tk_c_l2', 'crown', 'figure', 'Voss doesn\'t drink at feasts. He lets the cup be filled, holds it through the toasts, and leaves it full on the table when he goes.');
     T('tk_c_l3', 'crown', 'figure', 'They say Voss sends coin every winter to the widows of the men he lost at Marrow Ford, and signs the letters with no name.', Y('sheepfold'));
     T('tk_c_l4', 'crown', 'figure', 'Voss keeps the old king\'s crown in a strongbox at Dunmere Keep, and tries it on when nobody is watching.', N('dunmere_keep', 'Dunmere\'s strongroom holds tax rolls and a mouse. The castellan laughs until he has to sit down.'));
     T('tk_c_s1', 'crown', 'story', 'When the Duskwater flooded two springs back, Crown Swords carried grain sacks on their own backs for a week and asked nothing for it.', Y('duskwater_mill'));
@@ -56,9 +56,9 @@
     T('tk_c_s4', 'crown', 'story', 'The Crown hanged a boy at Kingsway Cross for poaching one hare.', N('kingsway_cross', 'The boy was fined, flogged and sent home. Hard enough, but nobody hanged for a hare.'));
     // --- the Syndicate: Factor Odile Crane ---
     T('tk_y_i1', 'syndicate', 'ideal', 'The Syndicate says a fair price is the only fair thing left in the realm. Nobody can prove them wrong, which is how they like it.');
-    T('tk_y_i2', 'syndicate', 'ideal', 'To a Syndicate factor a war is a bad debt and a famine is a bad debt. They would rather lend you bread than bury you.');
+    T('tk_y_i2', 'syndicate', 'ideal', 'To a Syndicate factor a war is a bad debt and a famine is a bad debt. They\'d rather lend you bread than bury you.');
     T('tk_y_l1', 'syndicate', 'figure', 'Factor Odile Crane reads every contract twice: once for what it says, and once for what it forgot to say.');
-    T('tk_y_l2', 'syndicate', 'figure', 'Nobody has seen Crane lose her temper. Her clerks say she lowers her voice instead, and that is worse.');
+    T('tk_y_l2', 'syndicate', 'figure', 'Nobody has seen Crane lose her temper. Her clerks say she lowers her voice instead, and that\'s worse.');
     T('tk_y_l3', 'syndicate', 'figure', 'Crane once tore up a fishing village\'s whole debt after a storm sank its boats, and paid the Partners the difference from her own purse.', Y('greywater_landing'));
     T('tk_y_l4', 'syndicate', 'figure', 'Crane started out as a cutpurse on the Low Docks, and she still keeps her old knife in her boot.', N('low_docks', 'Nobody on the Low Docks ever heard of her. She came up through the counting-house at Gildhaven, from a family of clerks.'));
     T('tk_y_s1', 'syndicate', 'story', 'The Syndicate paid for the Stonebridge span when the old bridge fell, and charged no toll on it for the first year.', Y('stonebridge'));
@@ -67,19 +67,19 @@
     T('tk_y_s4', 'syndicate', 'story', 'The Syndicate sank a Crown grain barge at Canalgate to push up the price of flour.', N('canalgate', 'The lock-keepers at Canalgate saw it go down: a rotten hull and an overloaded hold. Nobody needed to sink it.'));
     // --- the Synod: Archon Ilvane ---
     T('tk_sy_i1', 'synod', 'ideal', 'The Synod holds that every spell leaves a mark on the world, and somebody has to write down where it fell.');
-    T('tk_sy_i2', 'synod', 'ideal', 'The Synod\'s faithful say a ward is a kindness you never see. Nothing happens, and that is the whole point.');
+    T('tk_sy_i2', 'synod', 'ideal', 'The Synod\'s faithful say a ward is a kindness you never see. Nothing happens, and that\'s the whole point.');
     T('tk_sy_l1', 'synod', 'figure', 'Archon Ilvane walks the wardstones of Vol\'Dun at dusk and touches each one, as if she were counting them.');
-    T('tk_sy_l2', 'synod', 'figure', 'Ilvane answers letters in her own hand. They are short and polite, and they never say yes or no until the third one.');
+    T('tk_sy_l2', 'synod', 'figure', 'Ilvane answers letters in her own hand. They\'re short and polite, and they never say yes or no until the third one.');
     T('tk_sy_l3', 'synod', 'figure', 'When a wild spell went off at Pilgrim\'s Stair, Ilvane rode out herself and sat with the burned until the healers came.', Y('pilgrims_stair'));
-    T('tk_sy_l4', 'synod', 'figure', 'Ilvane has not slept in eleven years. A ward keeps her awake, and she reads through every night.', N('scriptorium_row', 'The scribes on Scriptorium Row laugh at that. She sleeps like anyone else, they say, and she snores.'));
+    T('tk_sy_l4', 'synod', 'figure', 'Ilvane hasn\'t slept in eleven years. A ward keeps her awake, and she reads through every night.', N('scriptorium_row', 'The scribes on Scriptorium Row laugh at that. She sleeps like anyone else, they say, and she snores.'));
     T('tk_sy_s1', 'synod', 'story', 'The Synod hospice at Sunwheel Chapel took in the fever-sick when every other door was shut.', Y('sunwheel_chapel'));
     T('tk_sy_s2', 'synod', 'story', 'A Synod warden turned back a wild fire-spell on the Harvest Road with nothing but chalk and a prayer.', N('harvest_road', 'The farmers on the Harvest Road say the fire burned out on the wet stubble. The warden came the next morning and wrote it down.'));
     T('tk_sy_s3', 'synod', 'story', 'The Synod burned a village\'s books at Pale Vigil, the almanacs and the recipe-books too, in case one of them was a grimoire.', Y('pale_vigil'));
     T('tk_sy_s4', 'synod', 'story', 'The Synod keeps a list of every child born with the gift, and takes them away at seven.', N('orchard_row', 'The clerks at Orchard Row do keep a list of gifted children, and they visit. They do not take them, at seven or any other age.'));
     // --- the Broken Banner: Captain Old Standard ---
-    T('tk_b_i1', 'broken_banner', 'ideal', 'The Banner says a soldier\'s oath is to the people behind the wall, and a lord who forgets that is no lord of theirs.');
+    T('tk_b_i1', 'broken_banner', 'ideal', 'The Banner says a soldier\'s oath is to the people behind the wall, and a lord who forgets that\'s no lord of theirs.');
     T('tk_b_i2', 'broken_banner', 'ideal', 'Banner riders hold that nobody is left behind: not the wounded, not the dead, not a village in the snow.');
-    T('tk_b_l1', 'broken_banner', 'figure', 'Captain Old Standard still wears the blue of the old king\'s army, patched so often there is more patch than coat.');
+    T('tk_b_l1', 'broken_banner', 'figure', 'Captain Old Standard still wears the blue of the old king\'s army, patched so often there\'s more patch than coat.');
     T('tk_b_l2', 'broken_banner', 'figure', 'Old Standard knows every rider by name, and every rider\'s horse, and which of the two he trusts more.');
     T('tk_b_l3', 'broken_banner', 'figure', 'When raiders hit Lowmeadows, Old Standard rode in at the front, past sixty, with the torn banner on his lance.', Y('lowmeadows'));
     T('tk_b_l4', 'broken_banner', 'figure', 'Old Standard was a royal prince once, and gave up the crown to stay with his men.', N('outlaws_rest', 'His riders at Outlaw\'s Rest nearly choke laughing. He was a farrier\'s son, they say, and he still shoes his own horse.'));
@@ -88,10 +88,10 @@
     T('tk_b_s3', 'broken_banner', 'story', 'A Banner band took a Crown tax cart on the Widow\'s Barrow road and kept the silver, every coin of it.', Y('widows_barrow'));
     T('tk_b_s4', 'broken_banner', 'story', 'The Banner burned a farm at Hobb\'s Reach with the family still inside.', N('hobbs_reach', 'The farm at Hobb\'s Reach did burn, from a lamp in the hayloft. The family got out, and Banner riders helped them rebuild.'));
     // --- the Hearthwatch: Mother Agathe ---
-    T('tk_h_i1', 'hearthwatch', 'ideal', 'The Hearthwatch believe nobody should freeze outside a door that could be opened. That is the whole of it, they say.');
-    T('tk_h_i2', 'hearthwatch', 'ideal', 'Ask a Hearth-Friend whose side they are on, and they will ask whether you have eaten.');
+    T('tk_h_i1', 'hearthwatch', 'ideal', 'The Hearthwatch believe nobody should freeze outside a door that could be opened. That\'s the whole of it, they say.');
+    T('tk_h_i2', 'hearthwatch', 'ideal', 'Ask a Hearth-Friend whose side they\'re on, and they\'ll ask whether you have eaten.');
     T('tk_h_l1', 'hearthwatch', 'figure', 'Mother Agathe is older than anyone at the priory can count, and her needle has never slowed.');
-    T('tk_h_l2', 'hearthwatch', 'figure', 'Agathe never asks a guest\'s name. She gives them one for the night, and it is always a kind one.');
+    T('tk_h_l2', 'hearthwatch', 'figure', 'Agathe never asks a guest\'s name. She gives them one for the night, and it\'s always a kind one.');
     T('tk_h_l3', 'hearthwatch', 'figure', 'Agathe once met an Inquisition patrol at the priory door alone, and talked them out of coming in before the soup went cold.', Y('hearthstone_priory'));
     T('tk_h_l4', 'hearthwatch', 'figure', 'Mother Agathe can heal any wound with a touch of her hand.', N('millstream', 'At Millstream they say she heals with clean water, boiled linen and a stern word. It works more often than a touch would.'));
     T('tk_h_s1', 'hearthwatch', 'story', 'The Drowned Chapel kept its lamps lit all through the flood, and every boat that steered by them came home.', Y('drowned_chapel'));
@@ -101,14 +101,14 @@
 
     // ---- more faction talk (2026-11-29: 25 lines per faction): a third ideal, customs, what rivals say, officers, more stories ----
     // --- the Crown ---
-    T('tk_c_i3', 'crown', 'ideal', 'A Crown man will tell you the realm is a house. You may not like the landlord, but you do not burn the house down.');
+    T('tk_c_i3', 'crown', 'ideal', 'A Crown man will tell you the realm is a house. You may not like the landlord, but you don\'t burn the house down.');
     T('tk_c_c1', 'crown', 'custom', 'Crown Swords salute the empty throne at Crown Keep every dawn. Nobody has sat in it for years, and nobody skips the salute.');
     T('tk_c_c2', 'crown', 'custom', 'In Crown country a toll barn rings its bell at noon, and any traveller in earshot may sit for a cup of water, free, by old law.');
-    T('tk_c_c3', 'crown', 'custom', 'A Crown wedding is not proper until a sergeant has witnessed it. Most sergeants charge a cup of ale for the trouble.');
+    T('tk_c_c3', 'crown', 'custom', 'A Crown wedding isn\'t proper until a sergeant has witnessed it. Most sergeants charge a cup of ale for the trouble.');
     T('tk_c_v1', 'crown', 'view', 'A Syndicate factor on the Crown: "A hundred laws, and not a coin to enforce one of them."');
     T('tk_c_v2', 'crown', 'view', 'A Banner rider on the Crown: "They polish the throne every morning. They never once polished our graves."');
     T('tk_c_v3', 'crown', 'view', 'A Synod warden on the Crown: "Honest men, mostly. Honest men are the easiest to frighten."');
-    T('tk_c_o1', 'crown', 'figure', 'Captain Edwyn Harte drills the Swords at Crown Keep in the rain on purpose. The enemy will not wait for sunshine, he says.');
+    T('tk_c_o1', 'crown', 'figure', 'Captain Edwyn Harte drills the Swords at Crown Keep in the rain on purpose. The enemy won\'t wait for sunshine, he says.');
     T('tk_c_o2', 'crown', 'figure', 'The sergeant at Rivermeet has buried two brothers in Crown blue, and he still signs on again every spring.');
     T('tk_c_o3', 'crown', 'figure', 'The heralds at Herald\'s Cross read every proclamation aloud, even the ones that say the opposite of last week\'s.');
     T('tk_c_l5', 'crown', 'figure', 'Voss walked the whole Kingsway on foot one winter to see the roads for himself, and three toll-keepers were gone by spring.', Y('old_milestone'));
@@ -125,7 +125,7 @@
     T('tk_y_v2', 'syndicate', 'view', 'A Hearthwatch sister on the Syndicate: "They feed you in winter and send the bill in spring."');
     T('tk_y_v3', 'syndicate', 'view', 'A Banner quartermaster on the Syndicate: "The best arrows in the realm, at the worst price in the realm."');
     T('tk_y_o1', 'syndicate', 'figure', 'Agent Hester Marsh trains the Syndicate\'s runners at Gildhaven. They say she can tell a lie by how a man counts his change.');
-    T('tk_y_o2', 'syndicate', 'figure', 'The factor at Rivermeet keeps a second ledger that nobody has seen. His clerks swear it is only for birthdays.');
+    T('tk_y_o2', 'syndicate', 'figure', 'The factor at Rivermeet keeps a second ledger that nobody has seen. His clerks swear it\'s only for birthdays.');
     T('tk_y_o3', 'syndicate', 'figure', 'The weighmasters at the Weighhouse swear on a brass scale, not a holy book. Cheating the scale is the one crime they never forgive.');
     T('tk_y_l5', 'syndicate', 'figure', 'Crane paid the ransom for a kidnapped barge crew out of Syndicate coffers, then sent the bill to the kidnappers\' families.', Y('barge_landing'));
     T('tk_y_l6', 'syndicate', 'figure', 'Crane has a twin sister who signs half her letters, and nobody can tell the two apart.', N('ledgerhall', 'The clerks at Ledgerhall have handled her letters for years. One hand, one Crane, and no sister.'));
@@ -137,39 +137,39 @@
     T('tk_sy_c1', 'synod', 'custom', 'In Synod country a child\'s first word is written in the parish book. Mothers lie about it, mostly.');
     T('tk_sy_c2', 'synod', 'custom', 'The Synod\'s faithful chalk a small circle on the doorstep at the new moon, to keep stray magic out. The rain washes it off, and they draw it again.');
     T('tk_sy_c3', 'synod', 'custom', 'A Synod funeral ends with the scribe reading out the dead one\'s whole entry, good and bad. Families pay well for a kind scribe.');
-    T('tk_sy_v1', 'synod', 'view', 'A Crown lord on the Synod: "Useful priests. I only wish they did not write everything down."');
+    T('tk_sy_v1', 'synod', 'view', 'A Crown lord on the Synod: "Useful priests. I only wish they didn\'t write everything down."');
     T('tk_sy_v2', 'synod', 'view', 'A Syndicate factor on the Synod: "Our best customers. They buy ink by the barrel."');
     T('tk_sy_v3', 'synod', 'view', 'A hedge-mage on the road, on the Synod: "Be polite, keep your hands where they can see them, and never give them your real name."');
     T('tk_sy_o1', 'synod', 'figure', 'Warden Cassia Vell keeps the wards of Vol\'Dun. They say she has walked into three wild-magic storms and out of all three.');
     T('tk_sy_o2', 'synod', 'figure', 'Inquisitor-Captain Brannoc Thorne reads every charge aloud before he arrests anyone, and he has never skipped a word.');
-    T('tk_sy_o3', 'synod', 'figure', 'The clerk at Orchard Row has a memory like a shut book. Say a thing once in that town and it is on the record by supper.');
+    T('tk_sy_o3', 'synod', 'figure', 'The clerk at Orchard Row has a memory like a shut book. Say a thing once in that town and it\'s on the record by supper.');
     T('tk_sy_l5', 'synod', 'figure', 'Ilvane once had her own name entered in the Inquisition\'s book, for a spell she cast as a girl. The entry is still there.', Y('blackstone_archive'));
-    T('tk_sy_l6', 'synod', 'figure', 'There have been seven Archons called Ilvane, and it is the same woman wearing each one\'s face.', N('synod_gardens', 'The gardeners at Synod Gardens tend the old Archons\' graves. Not one of them was called Ilvane.'));
+    T('tk_sy_l6', 'synod', 'figure', 'There have been seven Archons called Ilvane, and it\'s the same woman wearing each one\'s face.', N('synod_gardens', 'The gardeners at Synod Gardens tend the old Archons\' graves. Not one of them was called Ilvane.'));
     T('tk_sy_s5', 'synod', 'story', 'Synod lamplighters walk Lampwright Street every night, so nobody in Vol\'Dun has to come home in the dark.', Y('lampwright_street'));
     T('tk_sy_s6', 'synod', 'story', 'The Synod fined a farmer at Greenway Ford over a scarecrow, saying its eyes were painted in a warding hand.', Y('greenway_ford'));
-    T('tk_sy_s7', 'synod', 'story', 'The Synod walled up a whole cloister of nuns who would not give up their books.', N('sunken_cloister', 'The cloister sank into soft ground years ago, walls and all. The nuns walked out first, carrying their books.'));
+    T('tk_sy_s7', 'synod', 'story', 'The Synod walled up a whole cloister of nuns who wouldn\'t give up their books.', N('sunken_cloister', 'The cloister sank into soft ground years ago, walls and all. The nuns walked out first, carrying their books.'));
     // --- the Broken Banner ---
     T('tk_b_i3', 'broken_banner', 'ideal', 'The Banner holds that a king who sends men to die owes them their names on a stone. Until somebody pays, they keep the debt themselves.');
-    T('tk_b_c1', 'broken_banner', 'custom', 'A Banner rider cuts one thread from the torn banner on the day they join. They wear it sewn inside the collar, and they are buried with it.');
+    T('tk_b_c1', 'broken_banner', 'custom', 'A Banner rider cuts one thread from the torn banner on the day they join. They wear it sewn inside the collar, and they\'re buried with it.');
     T('tk_b_c2', 'broken_banner', 'custom', 'The Banner eat standing up, the way they did on the march. Asking a rider to sit down to supper is an insult, or a proposal.');
-    T('tk_b_c3', 'broken_banner', 'custom', 'Every Banner camp keeps an empty place at the fire for the ones who did not come back from Marrow Ford.');
+    T('tk_b_c3', 'broken_banner', 'custom', 'Every Banner camp keeps an empty place at the fire for the ones who didn\'t come back from Marrow Ford.');
     T('tk_b_v1', 'broken_banner', 'view', 'A Crown sergeant on the Banner: "Deserters with good manners. Still deserters."');
     T('tk_b_v2', 'broken_banner', 'view', 'A Hearthwatch sister on the Banner: "They bring their wounded to our door and their thanks a year later. Both arrive."');
     T('tk_b_v3', 'broken_banner', 'view', 'A Syndicate clerk on the Banner: "They pay in full, eventually, with somebody else\'s silver."');
     T('tk_b_o1', 'broken_banner', 'figure', 'Sergeant Mags Rook, the Banner\'s quartermaster, counts the arrows twice. She has never lost one, they say, or forgiven a rider who did.');
-    T('tk_b_o2', 'broken_banner', 'figure', 'Wil Fenn shoes the Banner\'s horses badly and laughs about it. The horses do not seem to mind.');
+    T('tk_b_o2', 'broken_banner', 'figure', 'Wil Fenn shoes the Banner\'s horses badly and laughs about it. The horses don\'t seem to mind.');
     T('tk_b_o3', 'broken_banner', 'figure', 'The Banner\'s lookouts at Carrow Tower can tell a Crown patrol from a merchant train by the dust it raises.');
     T('tk_b_l5', 'broken_banner', 'figure', 'Old Standard rode alone into the Hungry Mile to bring back a rider\'s body, and nobody there dared to stop him.', Y('hungry_mile'));
-    T('tk_b_l6', 'broken_banner', 'figure', 'Old Standard cannot read. A boy reads him his letters and writes his answers.', N('ragged_fence', 'At Ragged Fence they show you a letter in his own hand: crabbed, misspelled, and entirely his.'));
+    T('tk_b_l6', 'broken_banner', 'figure', 'Old Standard can\'t read. A boy reads him his letters and writes his answers.', N('ragged_fence', 'At Ragged Fence they show you a letter in his own hand: crabbed, misspelled, and entirely his.'));
     T('tk_b_s5', 'broken_banner', 'story', 'Banner riders kept the Gallows Hill road open every night of the plague summer, so the carts could get through.', Y('gallows_hill'));
     T('tk_b_s6', 'broken_banner', 'story', 'The Banner turned a Crown toll-man out of his house at Fallow Gate and drank his cellar dry.', Y('fallow_gate'));
     T('tk_b_s7', 'broken_banner', 'story', 'The Banner broke the siege of the Marchwardens\' Post and lost not one rider doing it.', N('marchwardens_post', 'The wardens at the post remember it: eleven riders fell that day, and the Banner still names them every spring.'));
     // --- the Hearthwatch ---
-    T('tk_h_i3', 'hearthwatch', 'ideal', 'The Hearthwatch say mercy is not softness. It is the hardest thing they know, and they do it every day.');
+    T('tk_h_i3', 'hearthwatch', 'ideal', 'The Hearthwatch say mercy isn\'t softness. It\'s the hardest thing they know, and they do it every day.');
     T('tk_h_c1', 'hearthwatch', 'custom', 'A Hearthwatch door has no lock, only a latch on the inside. Anyone may lift it from outside, if they knock first.');
     T('tk_h_c2', 'hearthwatch', 'custom', 'Hearth-Friends never eat until the last guest is served. Guests learn to eat fast, so the sisters get their supper hot.');
     T('tk_h_c3', 'hearthwatch', 'custom', 'Every guest at a Hearthwatch chapel leaves one stitch in the common quilt. Some of the quilts are older than the chapels.');
-    T('tk_h_v1', 'hearthwatch', 'view', 'A Synod inquisitor on the Hearthwatch: "They hide what we hunt. Some days I am glad of it."');
+    T('tk_h_v1', 'hearthwatch', 'view', 'A Synod inquisitor on the Hearthwatch: "They hide what we hunt. Some days I\'m glad of it."');
     T('tk_h_v2', 'hearthwatch', 'view', 'A Crown lord on the Hearthwatch: "Harmless old women with very long memories."');
     T('tk_h_v3', 'hearthwatch', 'view', 'A Banner rider on the Hearthwatch: "The only door that never asked me which side I was on."');
     T('tk_h_o1', 'hearthwatch', 'figure', 'Brother Teodor keeps the door at Hearthstone Priory. He was a soldier once, and he still stands watch like one.');
@@ -178,7 +178,7 @@
     T('tk_h_l5', 'hearthwatch', 'figure', 'Agathe sewed a shroud for a Synod inquisitor who died at her door, and sent it to his mother with a letter.', Y('mirefen'));
     T('tk_h_l6', 'hearthwatch', 'figure', 'Mother Agathe was the old king\'s sweetheart, and the priory was his gift to her.', N('whitestone_abbey', 'The monks at Whitestone laugh it off. The priory was a ruin when she found it, and she paid for the roof with her sewing.'));
     T('tk_h_s5', 'hearthwatch', 'story', 'The Hearthwatch kept a fever ward open at Cask Hollow all winter, with three sisters and one kettle.', Y('cask_hollow'));
-    T('tk_h_s6', 'hearthwatch', 'story', 'The Hearthwatch sheltered the raider who burned the Tithe Barn, and would not give him up.', Y('tithe_barn'));
+    T('tk_h_s6', 'hearthwatch', 'story', 'The Hearthwatch sheltered the raider who burned the Tithe Barn, and wouldn\'t give him up.', Y('tithe_barn'));
     T('tk_h_s7', 'hearthwatch', 'story', 'Hearthwatch bread never goes stale. The sisters bless it with a word.', N('applecourt', 'At Applecourt the baker tells you the truth: it is honey in the dough, and it keeps a week.'));
 
     // ---- general rumours (hearsay): not about one faction, never saved to a list. local (by human area), abroad (other races'
@@ -188,7 +188,7 @@
     const G = (id, kind, area, text, visit, truth, note) => C.HEARSAY.push(Object.assign({ id, kind, text }, area ? { area } : {}, visit ? { visit, truth, note } : {}));
     // --- the Crownlands ---
     G('hs_cl1', 'local', 'crownlands', 'The miller at Duskwater swears his wheel turns backwards the night before a storm.', 'duskwater_mill', false, 'The Duskwater wheel turns the right way, storm or no storm. The miller winks at you.');
-    G('hs_cl2', 'local', 'crownlands', 'Two families at Wheatvale have not spoken in forty years over a boundary stone. Their grandchildren just got married.', 'wheatvale', true, 'At Wheatvale the old boundary stone wears a wedding garland.');
+    G('hs_cl2', 'local', 'crownlands', 'Two families at Wheatvale haven\'t spoken in forty years over a boundary stone. Their grandchildren just got married.', 'wheatvale', true, 'At Wheatvale the old boundary stone wears a wedding garland.');
     G('hs_cl3', 'local', 'crownlands', 'Somebody keeps leaving fresh flowers at the Old Milestone, and nobody knows who.', 'old_milestone', true, 'Fresh flowers at the Old Milestone, just as they said.');
     G('hs_cl4', 'local', 'crownlands', 'The geese at Sheepfold chased off a tithe-man last week. The village is very proud of its geese.');
     G('hs_cl5', 'local', 'crownlands', 'The Pennant Green fair sold out of ribbons by noon. Some say a lord\'s daughter bought the lot.');
@@ -203,8 +203,8 @@
     G('hs_cl14', 'local', 'crownlands', 'The cat at the Tithe Barn has had kittens in the grain again, and nobody has the heart to move them.');
     G('hs_cl15', 'local', 'crownlands', 'The Boundary Elm is dying, they say, and when it falls the old borders go with it.', 'boundary_elm', false, 'The Boundary Elm is green to the top. Whoever said it was dying never walked out to look.');
     // --- the Marches ---
-    G('hs_fm1', 'local', 'free_marches', 'A peddler at Wayfarer\'s Rest is selling maps of the Marches. Half the roads on them do not exist.');
-    G('hs_fm2', 'local', 'free_marches', 'Near Bandit Ford there is a second ford that only shows in a dry August. Smugglers wait all year for it.');
+    G('hs_fm1', 'local', 'free_marches', 'A peddler at Wayfarer\'s Rest is selling maps of the Marches. Half the roads on them don\'t exist.');
+    G('hs_fm2', 'local', 'free_marches', 'Near Bandit Ford there\'s a second ford that only shows in a dry August. Smugglers wait all year for it.');
     G('hs_fm3', 'local', 'free_marches', 'The widows of Widow\'s Barrow light a fire on the barrow-top one night a year. Nobody else is invited.');
     G('hs_fm4', 'local', 'free_marches', 'Gullsong lost three boats in the last storm. They held the burials on the beach, with empty coffins.', 'gullsong', true, 'Three new markers stand on the shingle at Gullsong, facing the sea.');
     G('hs_fm5', 'local', 'free_marches', 'Driftmoor Farm grew a turnip the size of a child\'s head, and they charge a penny to see it.', 'driftmoor_farm', false, 'No giant turnip at Driftmoor Farm. It was a painted stone, the farmer says, and the man who sold the tickets is long gone.');
@@ -216,7 +216,7 @@
     G('hs_fm11', 'local', 'free_marches', 'The reed-cutters at Heron Hide say the herons are leaving early this year. A hard winter, then.');
     G('hs_fm12', 'local', 'free_marches', 'Somebody moved the Ragged Fence a field\'s width east in the night. Two farmers are at law over it.');
     G('hs_fm13', 'local', 'free_marches', 'The Dry Culvert ran red for a day last spring. The clay, they say. They say.');
-    G('hs_fm14', 'local', 'free_marches', 'There is a wedding at Hobb\'s Reach next week. The groom has invited his first wife, which should liven things up.');
+    G('hs_fm14', 'local', 'free_marches', 'There\'s a wedding at Hobb\'s Reach next week. The groom has invited his first wife, which should liven things up.');
     G('hs_fm15', 'local', 'free_marches', 'The Marchwardens are short of horses, and paying good silver for anything with four legs and a temper.');
     // --- the River Cities ---
     G('hs_rc1', 'local', 'river_cities', 'The river at Fogwater rose a hand\'s breadth overnight with no rain. The boatmen are uneasy.');
@@ -226,7 +226,7 @@
     G('hs_rc5', 'local', 'river_cities', 'The brewers at Cask Hollow have a new dark ale. One cup and you sing; two and you sing well.');
     G('hs_rc6', 'local', 'river_cities', 'The clerk at Tollhouse Quay takes one coin for the toll and another for counting it.');
     G('hs_rc7', 'local', 'river_cities', 'A gold ring turned up inside a carp at a fishmonger\'s by the Grain Exchange. Three people have claimed it.');
-    G('hs_rc8', 'local', 'river_cities', 'There is a loose plank on the Old Toll bridge that drops travellers in the river, and the toll-keeper laughs every time.', 'old_toll', true, 'There is indeed a loose plank on the Old Toll bridge. The toll-keeper watches it with interest.');
+    G('hs_rc8', 'local', 'river_cities', 'There\'s a loose plank on the Old Toll bridge that drops travellers in the river, and the toll-keeper laughs every time.', 'old_toll', true, 'There is indeed a loose plank on the Old Toll bridge. The toll-keeper watches it with interest.');
     G('hs_rc9', 'local', 'river_cities', 'The eel-catchers at Mirefen saw lights on the water at midnight, low and slow, like lanterns with no boats under them.', 'mirefen', false, 'At Mirefen the eel-catchers shrug: marsh-gas burns on still nights, and the young ones still believe in ghosts.');
     G('hs_rc10', 'local', 'river_cities', 'The Gilded Ferry has raised its fare again. It pays for the gilding, they say.');
     G('hs_rc11', 'local', 'river_cities', 'Silt Wharf sinks a finger\'s width a year. The oldest warehouse already has a door under water.', 'silt_wharf', true, 'At Silt Wharf the oldest warehouse door is half under the river, just as they said.');
@@ -247,7 +247,7 @@
     G('hs_vd10', 'local', 'voldun', 'The monks of Reliquary Hill are selling a saint\'s finger. They have sold four so far.');
     G('hs_vd11', 'local', 'voldun', 'A rose in the Synod Gardens smells of iron. They say it feeds on something buried there.', 'synod_gardens', false, 'The iron-scented rose at Synod Gardens is real. The gardeners feed it rusty nails, and laugh at the rest.');
     G('hs_vd12', 'local', 'voldun', 'The great window at Sunwheel Chapel cracked in the frost. A glazier is coming from Gildhaven at a ruinous price.');
-    G('hs_vd13', 'local', 'voldun', 'The ferryman at Greenway Ford will not cross after dark, and he will not say why.');
+    G('hs_vd13', 'local', 'voldun', 'The ferryman at Greenway Ford won\'t cross after dark, and he won\'t say why.');
     G('hs_vd14', 'local', 'voldun', 'Scriptorium Row has run out of red ink. The clerks are using beetroot, and the corrections come out pink.');
     G('hs_vd15', 'local', 'voldun', 'The candle at Pale Vigil has burned for a hundred years. They light a new one from the old every dawn, which is cheating, but nobody says so.');
     // --- the other races' lands, as humans tell it ---
@@ -259,17 +259,17 @@
     G('hs_ab6', 'abroad', null, 'Elves eat no meat, and they say we smell of it.');
     G('hs_ab7', 'abroad', null, 'The Canopy Wardens can hear a woodcutter\'s axe a day\'s walk away, and they come.', 'felled_grove', true, 'At Felled Grove every old stump has an arrow-mark cut beside it. The Wardens came, right enough.');
     G('hs_ab8', 'abroad', null, 'An elf\'s promise holds for a hundred years. Ask one for anything shorter and they take offence.');
-    G('hs_ab9', 'abroad', null, 'The orcs of the Rusted Wastes eat iron filings for strength. That is why their teeth are red.', 'copperfield', false, 'The orcs at Copperfield chew a red root against the cold, and laugh at the iron story.');
+    G('hs_ab9', 'abroad', null, 'The orcs of the Rusted Wastes eat iron filings for strength. That\'s why their teeth are red.', 'copperfield', false, 'The orcs at Copperfield chew a red root against the cold, and laugh at the iron story.');
     G('hs_ab10', 'abroad', null, 'The Blood-Iron Legion counts a warrior\'s worth in scars. An orc with none may not speak at the fire.');
-    G('hs_ab11', 'abroad', null, 'The Ash-Speakers read the future in burnt bones. They read ours once, and would not say what they saw.');
-    G('hs_ab12', 'abroad', null, 'There is a market out in the Wastes where you can buy anything, even a new name.', 'stilt_market', true, 'At the Dust Market you are offered a new name twice before you reach the well.');
+    G('hs_ab11', 'abroad', null, 'The Ash-Speakers read the future in burnt bones. They read ours once, and wouldn\'t say what they saw.');
+    G('hs_ab12', 'abroad', null, 'There\'s a market out in the Wastes where you can buy anything, even a new name.', 'stilt_market', true, 'At the Dust Market you are offered a new name twice before you reach the well.');
     G('hs_ab13', 'abroad', null, 'The goblins of the Mirewood blow things up for fun. On feast days they blow up bigger things.');
     G('hs_ab14', 'abroad', null, 'The Bilge-Rat Cartel will smuggle anything out of anywhere. They once smuggled out a church bell, still ringing.');
     G('hs_ab15', 'abroad', null, 'The Mire-Born sleep in the mud and breathe under water. Their children are born knowing how to swim.');
-    G('hs_ab16', 'abroad', null, 'There is a shrine in the Mirewood that swallows whatever you offer it: gold, boots, once a whole cart.', 'sinkhole_shrine', true, 'The Sinkhole Shrine is a black pool ringed with offerings. You watch a boot sink without a ripple.');
+    G('hs_ab16', 'abroad', null, 'There\'s a shrine in the Mirewood that swallows whatever you offer it: gold, boots, once a whole cart.', 'sinkhole_shrine', true, 'The Sinkhole Shrine is a black pool ringed with offerings. You watch a boot sink without a ripple.');
     G('hs_ab17', 'abroad', null, 'Up in the Spinepeaks stands a tower of white stone with no door, the Ivory Spire. Nobody has ever seen anyone go in.', 'stormbreak_hold', false, 'The Ivory Spire has a door, a great one, and a doorkeeper who asks your business very politely.');
     G('hs_ab18', 'abroad', null, 'Beyond the Spinepeaks the snow never melts, and the rivers freeze from the bottom up.');
-    G('hs_ab19', 'abroad', null, 'Nothing lives in the Scorched Desolation, except the things that do, and you do not want to meet those.');
+    G('hs_ab19', 'abroad', null, 'Nothing lives in the Scorched Desolation, except the things that do, and you don\'t want to meet those.');
     G('hs_ab20', 'abroad', null, 'Every race in the world has a story about how the old king fell. Every one of them blames somebody else.');
     // --- old tales and the old king ---
     G('hs_tl1', 'tale', null, 'The old king kept a hound that could smell a lie. When the king died, the hound walked into the river and was never seen again.');
@@ -277,17 +277,17 @@
     G('hs_tl3', 'tale', null, 'The old roads were laid by the old king\'s own hand, a stone a day for forty years. Or so the grandmothers say.');
     G('hs_tl4', 'tale', null, 'At Marrow Ford the river ran so red the fish came up dead for a mile. On the anniversary you can still hear the horns.');
     G('hs_tl5', 'tale', null, 'Oath Cairn was built by soldiers who swore never to break ranks. Every stone is a man who kept his word.', 'oath_cairn', true, 'Every stone of Oath Cairn has a name scratched in it. Some are very old. Some are not.');
-    G('hs_tl6', 'tale', null, 'Never whistle on a bridge after dark, or the river will think you are calling it.');
-    G('hs_tl7', 'tale', null, 'If a crow sits on your roof three days running, somebody in the house will be rich, or dead. The crow does not say which.');
-    G('hs_tl8', 'tale', null, 'The first Synod scribe wrote down the first spell, and the ink caught fire. That is why they still write in chalk first.');
+    G('hs_tl6', 'tale', null, 'Never whistle on a bridge after dark, or the river will think you\'re calling it.');
+    G('hs_tl7', 'tale', null, 'If a crow sits on your roof three days running, somebody in the house will be rich, or dead. The crow doesn\'t say which.');
+    G('hs_tl8', 'tale', null, 'The first Synod scribe wrote down the first spell, and the ink caught fire. That\'s why they still write in chalk first.');
     G('hs_tl9', 'tale', null, 'The lights in the fens are the lanterns of drowned tax collectors, still looking for the last payment.');
     G('hs_tl10', 'tale', null, 'The Crown\'s first sword was forged from the chain of the first prisoner it set free. Or so the Crown says.');
-    G('hs_tl11', 'tale', null, 'A giant is buried under the Muster Field. That is why the grass grows in the shape of a man.', 'muster_field', false, 'The grass on the Muster Field grows in the shape of whatever last trampled it. Today, a cart.');
+    G('hs_tl11', 'tale', null, 'A giant is buried under the Muster Field. That\'s why the grass grows in the shape of a man.', 'muster_field', false, 'The grass on the Muster Field grows in the shape of whatever last trampled it. Today, a cart.');
     G('hs_tl12', 'tale', null, 'Never take the last cup in a tavern. It belongs to whoever walks in next, and you may not want to owe them.');
     G('hs_tl13', 'tale', null, 'Once a year the dead of Gallows Hill come down to the village to drink. The tavern leaves its door open, just in case.');
     G('hs_tl14', 'tale', null, 'On still nights the bells of the Sunken Cloister ring under the earth.');
     G('hs_tl15', 'tale', null, 'There was a queen before the old king, and her name was struck from every book. The Synod keeps the only copy.');
-    G('hs_tl16', 'tale', null, 'A wolf that walks into a village by daylight is a man under a curse. Feed it, and it will remember you.');
+    G('hs_tl16', 'tale', null, 'A wolf that walks into a village by daylight is a man under a curse. Feed it, and it\'ll remember you.');
     G('hs_tl17', 'tale', null, 'The Golden Reach got its name from wheat so rich the reapers wept to cut it. Then the Syndicate bought it.', 'golden_reach', true, 'The fields of the Golden Reach shine at evening, and a Syndicate tally-post stands at every gate.');
     G('hs_tl18', 'tale', null, 'A baby born in a thunderstorm grows up to be a mage or a sailor. Either way, the Synod comes asking.');
     G('hs_tl19', 'tale', null, 'Seven bridges in the realm were built by one mason, who never crossed a single one of them.');
