@@ -53,7 +53,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tfolk_talk beyond the halls phases 1 to 3: the 15 keepers, five wanderers, three informants and twelve regulars: topics opened by familiarity, war or quiet voice, the memory line (told once, again on change or after a month), dossier lore, replaced keepers, old saves | node | pass |
 | tquestfight_once a quest fight is settled at once (no second prompt), and one from the "Something needs you" sheet gets the full victory screen | browser | pass |
 | tstoryfight_ui a story fight from the "Something needs you" sheet lets you deploy anyone at home, up to the fight's limit | browser | pass |
-| tcostcurve the AP curve lives in the skill coefficients: per AP, 2 and 3 AP damage skills average more than 1 AP; no hidden multiplier; cards match the parts; damage over time ticks as written | node | pass |
+| tcostcurve the AP curve lives in the skill coefficients: plain damage skills (no riders) average 4.7 / 5.2 / 6.0 per AP at 1 / 2 / 3 AP, within 10% (`VERBOSE=1` lists them); no hidden multiplier; cards match the parts; damage over time ticks as written | node | fail (see below) |
 | tguide_fixes Stone Toss needs no ranged weapon; the guided first fight is debt-collectors and the Syndicate's word matches what was fought | node | pass |
 | telf_art wood elf class art: every listed sheet and portrait exists, wood elves use them on the board and in portraits, humans and unfinished classes keep the human art | browser | pass |
 | tcomrade comrades and their classes (design/comrade_classes.md): the registry, S.makeComrade, two starting skills, story-locked skills (S.comradeStory), the class kept to its comrade (class change, repair, entry classes), the build's comrade id, the Outrider's data | node | pass |
@@ -160,4 +160,4 @@ Not copied yet from the Project: t10 to t82 and the sims (smoke, bal, simrun, tr
 
 `tparity` (2026-12-19): `sim.html` now loads the map pass 4 maps (`battle_places.js`, `battle_wilds.js`) and the water files, so both pages fight on the same ground. Maps with water or ice and the Carter are left out until the simulator has those rules (`WET=1` puts them back). **141 of 150** match; the 9 others part on a damage or shield number late in the fight (for example fights 1, 7 and 26): simulator bugs not yet looked into.
 
-`tcostcurve` still fails its three per-AP checks (2 AP 0.92, 3 AP 0.98 of 1 AP per AP); the skills are to be retuned to the curve (user, 2026-12-19), as its own phase.
+`tcostcurve` (2026-12-19) judges plain damage skills only, against fixed targets (user: riders cost damage). It fails three checks: 1 AP 4.00 per AP (3 skills, target 4.7), 3 AP 5.32 (5 skills, target 6.0) and the step-up check; 2 AP passes at 5.47 (17 skills, target 5.2). The class-by-class retune is to bring them in.
