@@ -204,7 +204,8 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   const stepMap = u => { if (u.freeStep && u.freeStep.leap) return leapMap(u); const o = new Map(); if (u.freeStep && !isBlocked(u, 'move')) for (const [k, v] of reach(u, 2)) { const [x, y] = k.split(',').map(Number); if (v.length === 1 && dist(u, { x, y }) === 1) o.set(k, v); } return o; };   // Skirmish: the free 1-hex step
   const leapMap = u => { const o = new Map(); if (isBlocked(u, 'dash')) return o; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!rockAt(x, y) && !at(x, y) && !noStop(x, y) && !LD().wallBlocks(walls, x, y, u.team) && dist(u, { x, y }) <= u.freeStep.leap) o.set(x + ',' + y, [[x, y]]); return o; };
-  const slipMap = (u, a) => { const o = new Map(), A = LD().resolve(u, AB[a]);
+  const slipMap = (u, a) => { const o = new Map(), A = LD().resolve(u, AB[a]); if (A.cartDrive) return o;   // the Carter's cart is in the game engine only
+
     if (A.freeLeap) { if (!isBlocked(u, 'dash')) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = dist(u, { x, y }); if (d < 1 || d > A.mv || rockAt(x, y) || at(x, y) || noStop(x, y) || LD().wallBlocks(walls, x, y, u.team)) continue; if (Math.abs(free(ht(x, y) - ht(u.x, u.y))) <= jumpOf(u, A.climbBonus || 0) || (u.st.featherfall > 0 && ht(x, y) < ht(u.x, u.y))) o.set(x + ',' + y, [[x, y]]); } return o; }   // Skyward Leap
     for (const [k, v] of reach(u, A.mv, A.climbBonus || 0)) { const [x, y] = k.split(',').map(Number); if (alive().some(f => f !== u && (A.beside === 'hurt' ? f.team === u.team && !f.totem && !f.obj && f.hp <= f.max / 2 : (A.beside || f.team !== u.team)) && dist(f, { x, y }) === 1)) o.set(k, v); } return o; };
   function inRange(from, A, x, y) {
@@ -223,6 +224,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     const A = LD().resolve(u, AB[a]);
     return (A.k === 'dmg' ? standing() : alive()).filter(t => {
       if (A.recall && t === u) return false;
+      if ((A.nearCart && !LD().cartNear(u, t)) || (A.onlyCart && t !== LD().cartOf(u))) return false;   // the Carter's cart is in the game engine only
       if (!(A.linkReach && t === LD().linkOf(u)) && !inRange(u, A, t.x, t.y) && !(A.riftReach && LD().nearRift(rifts, u, t, A.r, dist))) return false;
       if (A.linkAlly && (t === u || t === u.link)) return false;
       if (A.k === 'heal' && A.linkToo && t === u) { const l = LD().linkOf(u); if (l && (l.hp < l.max || NEG.some(k => l.st[k]))) return true; }
@@ -235,7 +237,8 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   const freeHex = (u, x, y) => inb(x, y) && !rockAt(x, y) && !LD().wallBlocks(walls, x, y, u.team) && !at(x, y);
   const raiseSpots = (u, a) => corpses.length && AB[a] && AB[a].corpseRaise ? LD().raiseSpots(corpses, u, AB[a], dist, (x, y) => freeHex(u, x, y)) : [];   // Necromancer: corpse hexes a raise can use now
-  const summonTiles = (u, a) => { if (a && AB[a] && AB[a].revive) return reviveSpots(u, a).map(q => q.x + ',' + q.y); const c = a ? raiseSpots(u, a) : []; if (c.length) return c.map(q => q.x + ',' + q.y); if (a && AB[a].corpseRaise && AB[a].corpseRaise.only) return [];
+  const summonTiles = (u, a) => { if (a && AB[a] && AB[a].cart) return [];   // the Carter's cart is in the game engine only
+ if (a && AB[a] && AB[a].revive) return reviveSpots(u, a).map(q => q.x + ',' + q.y); const c = a ? raiseSpots(u, a) : []; if (c.length) return c.map(q => q.x + ',' + q.y); if (a && AB[a].corpseRaise && AB[a].corpseRaise.only) return [];
     return nbrs(u.x, u.y).filter(([x, y]) => freeHex(u, x, y) && !noStop(x, y) && TER.canStep(u.x, u.y, x, y, CR.summons.maxHeightStep)).map(([x, y]) => x + ',' + y); };
   const corpseAims = (u, A) => corpses.filter(c => inRange(u, A, c.x, c.y));   // Corpse Burst
   const reviveSpots = (u, a) => { const A = AB[a]; if (!A || !A.revive || u.revived || !corpses.length) return []; const R = LD().resolve(u, A); return corpses.filter(c => c.who && c.who.team === u.team && !c.who.owner && inRange(u, R, c.x, c.y) && freeHex(u, c.x, c.y)); };   // healers' revives
