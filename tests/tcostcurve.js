@@ -1,20 +1,29 @@
 // Bigger skills hit harder per AP through their own coefficients; there is no multiplier on top (user, 2026-12-04).
-// Aim: per AP, 2 AP +10%, 3 AP +27% over 1 AP for damage. The basic Attack and riders are not part of it.
+// Aim: 4.7 / 5.2 / 6.0 damage per AP at 1 / 2 / 3 AP for plain damage skills. The basic Attack and skills with riders are not part of it.
 // Run: cd tests && node tcostcurve.js | grep -v ^PASS
 let fails = 0; const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) fails++; };
 const w = require('./real_ld.js')(); const D = w.GAME_DATA, LO = w.GAME_LOADOUT, AB = D.abilities;
 
 ok('there is no hidden multiplier on big skills', LO.costScale === undefined && D.combatRules.loadout.costCurve === undefined);
 
-// Averages per AP over single-target damage skills, each class using its own skills at level 1 with its default gear.
+// Plain damage skills only: riders cost damage (user, 2026-12-19), so a skill with stagger, statuses, pushes, steps,
+// drains, triggers or other extras is meant to hit softer and is left out. Each class uses its own skills at level 1
+// with its default gear. The averages per AP are judged against fixed targets (user, 2026-12-19): the curve with a sword,
+// 4.7 / 5.2 / 6.0 damage per AP at 1 / 2 / 3 AP, within 10%. What a cooldown adds to a 3-AP skill (12% a turn, up to 3) is set aside.
+const RIDERS = ['stagger', 'fx', 'selfFx', 'triggers', 'leap', 'drain', 'drainPerDebuff', 'drainIfPulled', 'drainMana', 'burnMana', 'stepAfter', 'shotBlink', 'spray',
+  'linkMend', 'linkShare', 'linkMove', 'petStrike', 'callIn', 'lienAdd', 'garnish', 'orderAlly', 'banner', 'selfHealIfNegative', 'detonate', 'consumeStatus',
+  'judgedBurst', 'exorcism', 'blessing', 'stunIfFlank', 'flowStagger', 'shadeGain', 'riftEcho', 'storm', 'wfPer', 'fxUnless', 'extraStacks', 'twin', 'widenSplash', 'cleanse'];
+const TARGET = { 1: 4.7, 2: 5.2, 3: 6.0 };
 const cdFactor = A => A.c >= 3 && A.cd ? 1 + 0.12 * Math.min(3, A.cd) : 1;
 const unitOf = (cls, extra) => Object.assign(LO.derive(cls, D.classes[cls].gear || {}, []), extra);
-{ const by = {};
+{ const by = {}, who = {};
   for (const cls of Object.keys(D.classes).filter(c => D.classes[c].selectable !== false)) { const u = unitOf(cls); u.mods = { power: u.power, coefs: u.coefs };
-    for (const id of D.classes[cls].ab) { const A = AB[id]; if (A.isAttack || A.area) continue; const c = LO.skillCalc(u, A, id); if (!c || c.kind !== 'dmg' || !c.total) continue; (by[A.c] = by[A.c] || []).push(c.total / A.c / cdFactor(A)); } }   // the cost curve alone: what a cooldown adds (12% a turn, up to 3) is set aside
-  const av = c => by[c].reduce((a, b) => a + b, 0) / by[c].length, r2 = av(2) / av(1), r3 = av(3) / av(1);
-  ok('2 AP is about 10% more per AP than 1 AP (' + r2.toFixed(2) + ')', r2 > 1.05 && r2 < 1.2);
-  ok('3 AP is about 27% more per AP than 1 AP (' + r3.toFixed(2) + ')', r3 > 1.18 && r3 < 1.4);
+    for (const id of D.classes[cls].ab) { const A = AB[id]; if (A.isAttack || A.area || RIDERS.some(k => A[k])) continue; const c = LO.skillCalc(u, A, id); if (!c || c.kind !== 'dmg' || !c.total) continue;
+      const v = c.total / A.c / cdFactor(A); (by[A.c] = by[A.c] || []).push(v); (who[A.c] = who[A.c] || []).push(cls + ' ' + A.n + ' ' + v.toFixed(1)); } }
+  const av = c => by[c].reduce((a, b) => a + b, 0) / by[c].length;
+  for (const c of [1, 2, 3]) { const r = av(c) / TARGET[c];
+    ok(c + ' AP plain damage is ' + TARGET[c] + ' per AP, within 10% (' + av(c).toFixed(2) + ' over ' + by[c].length + ' skills)', r > 0.9 && r < 1.1);
+    if (process.env.VERBOSE) console.log('  ' + who[c].join('; ')); }
   ok('each step up is better per AP', av(1) < av(2) && av(2) < av(3));
 }
 
