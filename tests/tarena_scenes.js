@@ -6,6 +6,9 @@ const w = require('./real_ld.js')(), G = path.join(__dirname, '..', 'game', 'dat
 ['arena_maps', 'arena_uniques', 'arena_scenes'].forEach(f => new Function('window', 'localStorage', 'document', fs.readFileSync(path.join(G, f + '.js'), 'utf8'))(w, w.localStorage, undefined));
 const C = w.GAME_CAMPAIGN, S = w.GAME_SAVE, D = w.GAME_DATA;
 let fails = 0; const ok = (n, c, info) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c || !info ? '' : '  [' + info + ']')); if (!c) fails++; };
+// since the scene polish (#224 to #227) a scene may end with the leader's talk choice (`talk: true`, ids t0 to t2, scene_talk.js `at: 'end'`);
+// the last line is the last step outside it
+const lastLine = sc => sc.steps.filter(x => !(x.choose && x.talk)).slice(-1)[0] || {};
 const fresh = () => { const st = C.newGame({ race: 'human' }); st.world.flags.guide_off = 1; st.world.location = 'the_sandring'; return st; };
 ok('the scenes are loaded', !!C.ARENA_SCENES);
 
@@ -50,19 +53,19 @@ function check(tag, s) {
 for (const R of C.ARENA_RINGS) {
   const st = fresh(), id = 'arena_' + R.id + '_3';
   const s = check('walk ' + R.id, C.arenaWalkScene(st, id));
-  ok('walk ' + R.id + ': a watch scene, no choice', s.watch && !s.steps.some(x => x.choose));
+  ok('walk ' + R.id + ': a watch scene, no choice but the leader\'s talk', s.watch && !s.steps.some(x => x.choose && !x.talk));
   ok('walk ' + R.id + ': the champion of this ring walks out', s.cast.some(c => c.name === R.bouts[2].enemies[0].name));
   ok('walk ' + R.id + ': the seconds are this ring\'s too', R.bouts[2].enemies.every(e => s.cast.some(c => c.name === e.name)));
   ok('walk ' + R.id + ': none before bouts one and two', !C.arenaWalkScene(st, 'arena_' + R.id + '_1') && !C.arenaWalkScene(st, 'arena_' + R.id + '_2'));
   st.campaign.completed.push(id); ok('walk ' + R.id + ': none once the rank match is won', !C.arenaWalkScene(st, id));
   const a = check('won ' + R.id, C.arenaAfterScene(st, id, { uniques: [] }, { won: true }, false));
-  ok('won ' + R.id + ': the champion hands it over and Tamsin opens what is next', a && a.steps.some(x => x.narrate && /hands you/.test(x.narrate)) && a.steps[a.steps.length - 1].say === 'tamsin');
+  ok('won ' + R.id + ': the champion hands it over and Tamsin opens what is next', a && a.steps.some(x => x.narrate && /hands you/.test(x.narrate)) && lastLine(a).say === 'tamsin');
   ok('won ' + R.id + ': not on a repeat win, nor a loss, nor bout one', !C.arenaAfterScene(st, id, {}, { won: true }, true) && !C.arenaAfterScene(st, id, {}, { won: false }, false) && !C.arenaAfterScene(st, 'arena_' + R.id + '_1', {}, { won: true }, false));
 }
 { const st = fresh(), a = C.arenaAfterScene(st, 'arena_pit_3', {}, { won: true }, false);
-  ok('won pit: Tamsin names the Sand\'s fee in words', a.steps[a.steps.length - 1].text === 'The Sand is open to you. Twenty-five at the door.', a.steps[a.steps.length - 1].text);
+  ok('won pit: Tamsin names the Sand\'s fee in words', lastLine(a).text === 'The Sand is open to you. Twenty-five at the door.', lastLine(a).text);
   const g = C.arenaAfterScene(st, 'arena_gate_3', {}, { won: true }, false);
-  ok('won gate: Tamsin sends you to the Tourney', /Grand Tourney will want you/.test(g.steps[g.steps.length - 1].text)); }
+  ok('won gate: Tamsin sends you to the Tourney', /Grand Tourney will want you/.test(lastLine(g).text)); }
 
 // ---- the Tourney final and the crowning ----
 const tourneyAt3 = (st, team) => { C.arenaState(st).t = { win: 0, round: 3, wins: 2, stake: 0, status: 'active', bracket: { opp: ['free_company', 'lamp_wardens', team] }, log: [] }; };
@@ -80,7 +83,7 @@ for (const T of C.ARENA_TEAMS) {
   const b = check('crown again', C.arenaAfterScene(st, 'arena_t_3', { tourney: { champion: true }, uniques: [] }, { won: true }, false));
   ok('crown again: more chalk', b.steps.some(x => x.text && /more chalk/.test(x.text)) && !b.steps.some(x => x.narrate && /Laurel/.test(x.narrate)));
   const c = check('crown house', C.arenaAfterScene(st, 'arena_t_3', { tourney: { champion: true }, uniques: ['ledger_of_bouts'] }, { won: true }, false));
-  ok('crown house: Jory hands over the Ledger and Tamsin has the last word', c.steps.some(x => x.say === 'jory') && c.steps.some(x => x.narrate && /Ledger of Bouts/.test(x.narrate)) && c.steps[c.steps.length - 1].say === 'tamsin');
+  ok('crown house: Jory hands over the Ledger and Tamsin has the last word', c.steps.some(x => x.say === 'jory') && c.steps.some(x => x.narrate && /Ledger of Bouts/.test(x.narrate)) && lastLine(c).say === 'tamsin');
   ok('no crowning for a round one or two win', !C.arenaAfterScene(st, 'arena_t_1', { tourney: { won: true, next: 2 } }, { won: true }, false)); }
 
 // a full rank match through the real result: the handover follows the real result path, and the unique is given
