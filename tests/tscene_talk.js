@@ -16,7 +16,7 @@ for (const id of Object.keys(C.SCENE_TALK)) {
   ok(id + ': every reply names someone on stage', !bad.length, bad.join(','));
   ok(id + ': no "{name}" left unfilled', !JSON.stringify(talks).includes('{name}'));
   const story = s.steps.findIndex(x => x.choose && !x.talk), lastTalk = s.steps.map(x => !!x.talk).lastIndexOf(true);
-  if (C.SCENES[id].move) ok(id + ': the beat\'s own story choice is still there, after the talk', story >= 0 && story > lastTalk);
+  if (C.SCENES[id].move && !C.SCENES[id].watch) ok(id + ': the beat\'s own story choice is still there, after the talk', story >= 0 && story > lastTalk);
 }
 // "{name}" is filled with the leader's name
 { const st = fresh(); const sc = { x: [{ at: 'end', talk: { choose: [{ id: 'a', label: '{name}.', then: [{ narrate: 'Hi, {name}.' }] }, { id: 'b', label: 'b', then: [{ narrate: 'x' }] }], talk: true, who: 'p0' } }] };
