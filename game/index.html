@@ -412,7 +412,7 @@ function findUnder(bf){UNDER=new Map();ARCH=new Map();const bone=new Set((bf.bui
 function archAt(A,wx,wy){const u=Math.max(-1,Math.min(1,((A.axis==='y'?wy:wx)-A.mid)/A.half)),z=A.top-A.fall*u*u;return{z,under:Math.max(0,Math.min(z-.3,(A.top-.4)*Math.sqrt(Math.max(0,1-u*u/.81))))}}
 function setMap(key){const m=key&&window.GAME_DATA.maps&&window.GAME_DATA.maps[key];const bf=m||CR.battlefield;LOFM=bf;ARENA=bf.arena==='tooth'?window.ARENA_TOOTH:null;WATER=new Map(Object.entries(bf.water||{}));if(ARENA)ARENA.reset();MOOD=ARENA?bf.mood:null;GLOWS=ARENA?bf.glow:[];HT=bf.heights;VOID=new Set((bf.voids||[]).map(([x,y])=>x+','+y));ROCKS=rockKeys(bf.rocks).concat([...VOID]);POS=bf.spawns;MAPKEY=m?key:'default';THEME=bf.theme||'steel';PROPS=ARENA?{...bf.props}:bf.props||{};ZN=bf.zones||{};applySlopes(bf);applyBuildings(bf);applyShell(bf);EDGEW=new Map();EDGEH=bf.edgeH||4;for(const [ax,ay,bx,by,kd] of bf.edgeWalls||[]){EDGEW.set(ax+','+ay+'>'+bx+','+by,kd||'w');EDGEW.set(bx+','+by+'>'+ax+','+ay,kd||'w')}
   H=HT.length;W=HT[0].length;MAXH=Math.max(CR.height.maxLevel,SHELL?SHELL.top:0,...HT.map(r=>Math.max(...r)))+(EDGEW.size?EDGEH:0);CEN={x:(W-1+.5)/2*SQ3,y:(H-1)*.75};EXT=null;ZOOM=null;FOCUSED=null;const bwEl=document.getElementById('bw');if(bwEl){bwEl.scrollLeft=0;bwEl.scrollTop=0}}
-const PICK=Object.keys(JOBS).filter(id=>JOBS[id].selectable);
+const PICK=Object.keys(JOBS).filter(id=>JOBS[id].selectable&&!JOBS[id].comrade); // a comrade's class is theirs alone
 const SD=k=>CR.statuses[k].desc;
 const TICK=Object.keys(CR.statuses).filter(k=>CR.statuses[k].tick==='ownTurnStart'); // poison, bleed, regen
 for(const [cid,c] of Object.entries(JOBS))for(const a of c.ab)if(!AB[a])console.warn(`classes.js: ${cid} lists unknown ability "${a}"`);
@@ -504,7 +504,7 @@ function mk(build,team,x,y){
   const prim=b.skills?J.ab.filter(a=>b.skills.includes(a)):J.ab;
   const hp=ease?Math.max(1,Math.round(dv.hpMax*ease.hp)):dv.hpMax;
   return LO.disarmable({lvl:dv.level,factor:dv.factor,job:b.primary,build:b,team,uid:b.id!==undefined?b.id:null,faction:b.faction||null,n:b.name||J.name+(dup?' '+(dup+1):''),g:J.g,hp,max:hp,spd:J.spd+stat.spd,mv:J.mv+stat.mv,jump:(J.jump||CR.height.defaultClimb)+stat.jump,
-    bloom:dv.bloom,frost:dv.frost,ab:[dv.attackId,...prim,...sec],secAbs:new Set(sec),mods,wpn:dv.wpn,attackId:dv.attackId,armor:dv.armor,bldArmor:dv.bloodiedArmor,bldRes:dv.bloodiedRes,rangedReduce:dv.rangedReduce,apBonus:dv.apBonus||0,innateRage:dv.innateRage||0,pushImmune:dv.pushImmune,res:dv.res,elemRes:dv.elemRes,immune:dv.immune,absorb:dv.absorb,pa:dv.pa,ma:dv.ma,shield:dv.shield,coefs:dv.coefs,crit:dv.crit,canGuard:dv.guard,mana:dv.manaMax,manaMax:dv.manaMax,manaRegen:dv.manaRegen,x,y,meter:CR.turn.startingMeter,guard:false,charge:0,cd:{},st:newSt(),castHaste:stat.castHaste||0,painPower:dv.painPower||0,quarry:null,aim:0,arrow:null,shotList:null,metaNow:null,cast:null,hasMovedThisTurn:false,trig,tf:{},bf:{},armed:[],baseTeam:team,usedAb:new Set(),dead:false},bare,trigOf(bare));
+    bloom:dv.bloom,frost:dv.frost,ab:[dv.attackId,...prim,...sec],secAbs:new Set(sec),mods,wpn:dv.wpn,attackId:dv.attackId,armor:dv.armor,bldArmor:dv.bloodiedArmor,bldRes:dv.bloodiedRes,rangedReduce:dv.rangedReduce,apBonus:dv.apBonus||0,longOdds:dv.longOdds||0,saddle:dv.saddle||0,comrade:b.comrade||null,innateRage:dv.innateRage||0,pushImmune:dv.pushImmune,res:dv.res,elemRes:dv.elemRes,immune:dv.immune,absorb:dv.absorb,pa:dv.pa,ma:dv.ma,shield:dv.shield,coefs:dv.coefs,crit:dv.crit,canGuard:dv.guard,mana:dv.manaMax,manaMax:dv.manaMax,manaRegen:dv.manaRegen,x,y,meter:CR.turn.startingMeter,guard:false,charge:0,cd:{},st:newSt(),castHaste:stat.castHaste||0,painPower:dv.painPower||0,quarry:null,aim:0,arrow:null,shotList:null,metaNow:null,cast:null,hasMovedThisTurn:false,trig,tf:{},bf:{},armed:[],baseTeam:team,usedAb:new Set(),dead:false},bare,trigOf(bare));
 }
 // Point costs and power after secondary penalty, passives and gear.
 const moveCost=u=>Math.max(BLD.minMoveCost,CR.turn.moveCost+(u.mods.cost.move||0));
@@ -918,10 +918,11 @@ function reach(u,mv=moveRange(u),jb=0,av=null){ // av: tiles to path around (the
     for(const [nx,ny] of nbrs(x,y)){
       const k=nx+','+ny;
       if(!inb(nx,ny)||done.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,nx,ny,u.team)||(av&&av.has(k))||!(canStep(x,y,nx,ny,J)||(FF&&ht(nx,ny)<ht(x,y))))continue; // Featherfall: any drop
-      if(big(u)){if(fits(u,nx,ny))relax(k0,nx,ny,d+TER.stepCost(x,y,nx,ny));continue}
+      const sc=u.saddle?1:TER.stepCost(x,y,nx,ny); // Saddle-Born: no extra move for a ledge
+      if(big(u)){if(fits(u,nx,ny))relax(k0,nx,ny,d+sc);continue}
       const o=at(nx,ny);
       if(o&&(o.team!==u.team||o.totem||o.gate))continue; // enemies and totems block, allies can be passed through
-      if(o||bodyAt(nx,ny))occ.add(k);relax(k0,nx,ny,d+TER.stepCost(x,y,nx,ny)+LO.wildCost(wilds,nx,ny,u)+wadeCost(nx,ny),true);
+      if(o||bodyAt(nx,ny))occ.add(k);relax(k0,nx,ny,d+sc+LO.wildCost(wilds,nx,ny,u)+wadeCost(nx,ny),true);
     }
     // leaping a gap: every hex crossed counts, the landing must be within Jump of the take-off, and climbing up to it costs as a ledge does (+1)
     for(const l of big(u)?[]:hops(u,x,y,J)){
@@ -944,7 +945,7 @@ function riftStep(u,entry){const to=rifts.length&&riftLand(u,u.x,u.y,entry);if(!
 function leapTo(u,x,y){if(u===active)u.hexMoved=(u.hexMoved||0)+dist(u,{x,y});u.x=x;u.y=y;u.movedAny=true;u.aim=0;trapCheck(u);syncField();checkEnd()}
 const slipMap=(u,a)=>{const o=new Map(),A=LO.resolve(u,AB[a]);
   if(A.freeLeap){if(!isBlocked(u,'dash'))for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=dist(u,{x,y});if(d<1||d>A.mv||ROCKS.includes(x+','+y)||at(x,y)||noStop(x,y)||LO.wallBlocks(walls,x,y,u.team))continue;if(Math.abs(GAME_TERRAIN.free(ht(x,y)-ht(u.x,u.y)))<=jumpOf(u,A.climbBonus||0)||(u.st.featherfall>0&&ht(x,y)<ht(u.x,u.y)))o.set(x+','+y,[[x,y]])}return o} // Skyward Leap: over anything
-  for(const [k,v] of reach(u,A.mv,A.climbBonus||0)){const [x,y]=k.split(',').map(Number);if(alive().some(f=>f!==u&&(A.beside||f.team!==u.team)&&dist(f,{x,y})===1))o.set(k,v)}return o};
+  for(const [k,v] of reach(u,A.mv,A.climbBonus||0)){const [x,y]=k.split(',').map(Number);if(alive().some(f=>f!==u&&(A.beside==='hurt'?f.team===u.team&&!f.totem&&!f.obj&&f.hp<=f.max/2:(A.beside||f.team!==u.team))&&dist(f,{x,y})===1))o.set(k,v)}return o};
 const mvMap=()=>mode==='move'?reach(active):mode==='step'?stepMap(active):(isMove(mode)?slipMap(active,mode):new Map());
 function inRange(from,A,x,y){
   [x,y]=nearCell(from,x,y);
@@ -962,7 +963,7 @@ const lofBody=u=>(x,y)=>standing().find(v=>covers(v,x,y)&&v!==u&&!v.gate&&!(v.te
 function lofPath(u,A,from,x,y){
   const max=LO.shot(u,A);if(max===null)return null;
   [x,y]=nearCell(from,x,y);const aimed=at(x,y),lb=lofBody(u),past=big(aimed)?(a,b)=>{const v=lb(a,b);return v===aimed?null:v}:lb; // a giant does not stop a shot at itself
-  return LOF.need(from.x,from.y,x,y,{max,noExtra:gateAt(x,y),body:A.area==='line'?null:past});
+  return LOF.need(from.x,from.y,x,y,{max,noExtra:gateAt(x,y),body:A.area==='line'||(u.st&&u.st.running_fire>0)?null:past}); // Running Fire: past anyone in the way
 }
 // what keeps it from arriving: {x, y, name, unit (who takes it instead, or null for the ground)}, or null when it gets there
 const lofBlock=(u,A,from,x,y)=>{const n=lofPath(u,A,from,x,y);return n&&n.stop};
@@ -1219,6 +1220,8 @@ function hurt(u,t,p,A,aid){
   {const fm=totems.length?LO.totemMult(totems,u,dist):1;if(fm!==1){d=Math.ceil(d*fm);M.push('Flame Totem ×'+fm)}}
   {const dm=LO.dealtMult(u);if(dm!==1){d=Math.ceil(d*dm);M.push((u.st.reckless>0?'Reckless ×':'Stance ×')+dm)}} // Reckless, Riposte Stance
   {const dm=LO.debtMult(u);if(dm!==1){d=Math.ceil(d*dm);M.push('Debt ×'+dm.toFixed(2))}} // Crimson Debt
+  if(u.longOdds){const lm=LO.longOddsDealt(u,alive());if(lm!==1){d=Math.ceil(d*lm);M.push('Long Odds ×'+lm.toFixed(2))}} // Outrider
+  if(t.longOdds){const lm=LO.longOddsTaken(t,alive());if(lm!==1){d=Math.max(1,Math.floor(d*lm));M.push('Long Odds ×'+lm.toFixed(2))}}
   if(u.quarry===t&&t.st.quarry>0){d=Math.ceil(d*CR.quarry.damageMultiplier);M.push('Quarry ×'+CR.quarry.damageMultiplier)} // Tracker's Quarry
   {const wm=wells.length?LO.wellMult(wells,u,t,A,dist):1;if(wm!==1){d=Math.ceil(d*wm);M.push('Gravity Well ×'+wm)}}
   for(const k in CR.statuses){const D2=CR.statuses[k];if(D2.damageTakenMultiplier&&t.st[k]>0){d=Math.ceil(d*D2.damageTakenMultiplier);M.push((D2.label||k)+' ×'+D2.damageTakenMultiplier)}} // Marked, Steeled...
@@ -1305,7 +1308,7 @@ function aoeFootprint(u,A,ctr){
 }
 function rawFootprint(u,A,ctr){
   A=LO.siegeA(u,metaA(u,A));
-  const ally=A.k==='heal'||A.k==='buff'||A.k==='totem',pool=A.k==='trap'||A.k==='rift'?[]:(ally?alive():standing()).filter(f=>(ally?f.team===u.team||A.k==='heal'&&!f.gate&&!hidden(f,u):LO.friendly(A)&&f.team===u.team?!f.gate&&(f!==u||!A.self):f.team!==u.team&&!hidden(f,u))&&(!A.onlyStatus||f.st[A.onlyStatus]>0)),hit=new Set(),tiles=new Set();
+  const ally=A.k==='heal'||A.k==='buff'||A.k==='totem',pool=A.k==='trap'||A.k==='rift'?[]:(ally?alive():standing()).filter(f=>(ally?f.team===u.team||A.k==='heal'&&!f.gate&&!hidden(f,u):LO.friendly(A)&&f.team===u.team?!f.gate&&(f!==u||!A.self):f.team!==u.team&&!hidden(f,u))&&(!A.onlyStatus||f.st[A.onlyStatus]>0)&&(!A.besideAlly||alive().some(m=>m.team===u.team&&m!==u&&!m.totem&&!m.obj&&dist(m,f)===1))),hit=new Set(),tiles=new Set();
   if(A.dashLine){const c=dashCells(u,A,ctr);c.forEach(p=>tiles.add(p.x+','+p.y));pool.filter(f=>onTiles(f,tiles)).forEach(f=>hit.add(f.x+','+f.y));return{tiles,hit,ally}} // Bolt Rush stops where the way does
   const RS=LO.riftShape(rifts,u,A,ctr,inb); // Rift Pulse and Void Lance work through the rifts
   if(RS){RS.forEach((s,k)=>tiles.add(k));pool.filter(f=>onTiles(f,tiles)).forEach(f=>hit.add(f.x+','+f.y));return{tiles,hit,ally,shares:RS}}
@@ -3145,6 +3148,8 @@ async function aiStep(u){
       if(fx.shield)v+=(A.shieldCap?Math.min(fx.shield/lvl,12,Math.max(0,A.shieldCap-(u.st.shield||0))/lvl):Math.max(0,Math.min(fx.shield/lvl,12)-(u.st.shield||0)/lvl*0.6))*(th?0.7:(A.shieldCap&&near(u,5)?0.5:0.15));
       if(fx.vanish&&!amb)v+=near(u,5)?(u.ab.some(x=>AB[x]&&(AB[x].flank||AB[x].bonusIfVanished))?10:4):0;
       if(fx.taunt)v+=alive().some(m=>m.team===u.team&&m!==u&&near(m,2))&&u.hp>u.max*0.5?5:0;
+      if(fx.running_fire){const seen=foes.filter(f=>!hidden(f,u));if(seen.length&&!seen.some(f=>u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&canHit(u,LO.resolve(u,AB[x]),u,f))))v+=4} // Outrider: nothing to shoot from here
+      if(fx.last_rider&&u.longOdds){const n0=LO.longOddsN(u,alive()),k0=u.st.last_rider;u.st.last_rider=1;const n1=LO.longOddsN(u,alive());u.st.last_rider=k0;v+=(n1-n0)*2.5}
       for(const k of ['steeled','thorns','zoc','unmovable','standfast'])if(fx[k]&&!(u.st[k]>0))v+=th?4:0.5;
       if(fx.parry&&!(u.st.parry>0))v+=near(u,1)?5:near(u,3)?3:0;
       if(fx.siege&&!(u.st.siege>0))v+=u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r>2)&&nd(u.x,u.y)<=5?4:0;
@@ -3175,6 +3180,9 @@ async function aiStep(u){
         if(e.type==='gainMana'&&e.target==='self'&&u.manaMax&&u.mana<u.manaMax*0.6)v+=Math.min(e.amount,u.manaMax-u.mana)*0.6;
         if(e.type==='heal'&&e.target==='pet'){const pt=petOf(u);if(pt)v+=Math.min(e.amount,pt.max-pt.hp)/lvl*0.8}}
       if(v>0)C.push([v,()=>act(u,a,u),a]);continue}
+    if(A.k==='move'&&A.beside==='hurt'){if(u.hp<=u.max*0.5)continue; // Ride Back: to a hurt ally with foes on them, to take the blows
+      let best=null,bv=0;for(const [k] of slipMap(u,a)){const [x,y]=k.split(',').map(Number);for(const m of alive().filter(m=>m.team===u.team&&m!==u&&m.hp<=m.max/2&&dist(m,{x,y})===1)){const on=foes.filter(f=>dist(f,m)===1&&!hidden(f,u)).length;const v=on?4+on*2+(1-m.hp/m.max)*3:0;if(v>bv){bv=v;best=[x,y]}}}
+      if(best)C.push([bv,async()=>{await moveTo(u,best[0],best[1],cost(u,a),A.mv,false,A.climbBonus||0,a);noteAbility(u,a)},a]);continue}
     if(A.k==='move'){const melee=u.ab.filter(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r<=1&&x!==a);
       if(!melee.length||(foes.some(f=>dist(f,u)===1&&!hidden(f,u))&&!flowGain(A)))continue;
       let best=null,bv=0;for(const [k] of slipMap(u,a)){const [x,y]=k.split(',').map(Number);if(A.climbBonus&&ht(x,y)<=ht(u.x,u.y))continue;const adj=foes.filter(f=>dist(f,{x,y})===1&&!hidden(f,u));

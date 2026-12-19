@@ -2,7 +2,7 @@
 global.window=global;const fs=require('fs'),vm=require('vm'),path=require('path'),dir=path.join(process.env.GAME_DIR||path.join(__dirname,'..','game'),'data');
 for(const f of ['classes','abilities','gamestate'])vm.runInThisContext(fs.readFileSync(dir+'/'+f+'.js','utf8'));
 let fails=0;const ok=(n,c)=>{console.log((c?'PASS ':'FAIL ')+n);if(!c)fails++};
-const D=GAME_DATA,S=GAME_SAVE,cl=D.classes,ids=Object.keys(cl).filter(i=>cl[i].selectable!==false);
+const D=GAME_DATA,S=GAME_SAVE,cl=D.classes,ids=Object.keys(cl).filter(i=>cl[i].selectable!==false&&!cl[i].comrade);   // comrade classes (design/comrade_classes.md) are given by the story, never unlocked by JP or gated for enemies
 const need=(c,s)=>{(cl[c].requires||[]).forEach(r=>{if(!s.has(r)){s.add(r);need(r,s)}});return s};
 const unlock=c=>[...need(c,new Set())].reduce((n,r)=>n+S.classCost(r),0);
 const GATE=[[0,1],[450,5],[900,5],[2900,9],[3350,10]];   // mirror of KIT_RULES.gate in enemy_kits.js

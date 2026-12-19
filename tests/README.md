@@ -56,11 +56,13 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tcostcurve the AP curve lives in the skill coefficients: per AP, 2 and 3 AP damage skills average more than 1 AP; no hidden multiplier; cards match the parts; damage over time ticks as written | node | pass |
 | tguide_fixes Stone Toss needs no ranged weapon; the guided first fight is debt-collectors and the Syndicate's word matches what was fought | node | pass |
 | telf_art wood elf class art: every listed sheet and portrait exists, wood elves use them on the board and in portraits, humans and unfinished classes keep the human art | browser | pass |
+| tcomrade comrades and their classes (design/comrade_classes.md): the registry, S.makeComrade, two starting skills, story-locked skills (S.comradeStory), the class kept to its comrade (class change, repair, entry classes), the build's comrade id, the Outrider's data | node | pass |
+| tcomrade_ui the Outrider in battle: Long Odds (dealt, taken, allies, Last Rider), each skill, Saddle-Born, Kit's own art in any class, and an AI fight | browser | pass |
 | tbands | node | pass |
 | tbench | node | pass |
 | tfight | node | pass |
 | tgold | node | pass |
-| tjp (Tier 3 unlock cap widened to 4,200, 2026-12-06; Tier 2 unlock range widened to 1,250 and the fixed Tier 3 split dropped, 2026-11-28: costs have grown since jp_costs.md) | node | pass |
+| tjp (comrade classes left out of the unlock gates, 2026-12-18; Tier 3 unlock cap widened to 4,200, 2026-12-06; Tier 2 unlock range widened to 1,250 and the fixed Tier 3 split dropped, 2026-11-28: costs have grown since jp_costs.md) | node | pass |
 | tloot | node | pass |
 | tmaps (place maps excluded; tplaces checks them) | node | pass |
 | tparty | node | pass |

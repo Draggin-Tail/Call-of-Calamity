@@ -117,7 +117,7 @@
   };
   // What the battle engine takes (Battle.start playerBuilds). Gear is cleaned to what the class may legally equip.
   S.toBuild = function (u, faction) {
-    return { id: u.id, name: u.name, race: u.race || null, sex: S.sexOf(u), level: u.level || 1, faction: faction || (u.faction || 'player'), primary: u.primary, secondary: u.secondary || null,
+    return { id: u.id, name: u.name, comrade: u.comrade || null, race: u.race || null, sex: S.sexOf(u), level: u.level || 1, faction: faction || (u.faction || 'player'), primary: u.primary, secondary: u.secondary || null,
       passives: (u.passives || []).slice(), gear: LO().cleanGear(u.primary, u.gear || {}, u.passives || []),
       skills: S.knownSkills(u, u.primary), secSkills: u.secondary ? S.knownSkills(u, u.secondary) : [] };   // only learned skills are usable in battle
   };
@@ -168,6 +168,11 @@
     st.roster.forEach(u => {
       u.name = String(u.name || D.classes[u.primary].name);
       if (u.sex !== 'm' && u.sex !== 'f') u.sex = S.sexOf(u);                        // saves from before sexes: guessed from the name
+      // comrade classes (design/comrade_classes.md) belong to their comrade alone
+      if (u.comrade !== undefined && (typeof u.comrade !== 'string' || !u.comrade)) delete u.comrade;
+      const ownCls = c => !D.classes[c].comrade || D.classes[c].comrade === u.comrade;
+      if (!ownCls(u.primary)) { fixes.push(u.name + ': ' + D.classes[u.primary].name + ' is a comrade\'s own class'); u.primary = entryClasses()[0]; u.secondary = null; }
+      if (u.secondary && D.classes[u.secondary] && !ownCls(u.secondary)) { fixes.push(u.name + ': removed a comrade\'s class as secondary'); u.secondary = null; }
       if (u.secondary && (!D.classes[u.secondary] || D.classes[u.secondary].selectable === false || u.secondary === u.primary)) { fixes.push(u.name + ': removed invalid secondary'); u.secondary = null; }
       u.secondary = u.secondary || null;
       const renamed = p => p === 'deadeye' ? 'keen_eye' : p;   // the crit passive made way for the Marksman's Deadeye skill
@@ -201,7 +206,8 @@
         for (const c in GONE) if (Array.isArray(lr0[c])) { const back = Array.from(new Set(lr0[c])).reduce((n, a) => n + (GONE[c][a] || 0), 0); if (back) { u.jp[c] = (u.jp[c] || 0) + back; fixes.push(u.name + ': ' + back + ' ' + D.classes[c].name + ' JP returned (the class was reworked)'); } } }
       for (const c of Object.keys(lr0)) if (D.classes[c] && D.classes[c].selectable !== false && Array.isArray(lr0[c])) u.learned[c] = Array.from(new Set(lr0[c].filter(a => D.classes[c].ab.includes(a))));
       u.passivesKnown = Array.from(new Set([...(Array.isArray(u.passivesKnown) ? u.passivesKnown : []), ...u.passives].filter(p => D.passives[p])));
-      u.unlocked = Array.from(new Set([...entryClasses(), ...(Array.isArray(u.unlocked) ? u.unlocked : []).filter(c => D.classes[c] && D.classes[c].selectable !== false), u.primary]));
+      { const CM = D.comrades || {}, own = u.comrade && CM[u.comrade] ? [CM[u.comrade].cls] : [];
+        u.unlocked = Array.from(new Set([...entryClasses(), ...(Array.isArray(u.unlocked) ? u.unlocked : []).filter(c => D.classes[c] && D.classes[c].selectable !== false && ownCls(c)), u.primary, ...own])); }
       S.refreshUnlocks(u);
     });
     st.party = (Array.isArray(st.party) ? st.party : []).filter((id, i, a) => seen.has(id) && a.indexOf(id) === i);
@@ -386,7 +392,7 @@
   S.learnable = function (u) {
     const cls = u.primary, c = G().classes[cls], P = G().passives, L = (G().passiveLists || {})[cls] || [], pool = S.jpOf(u, cls), known = new Set(S.knownSkills(u, cls));
     return { classId: cls, pool,
-      skills: c.ab.filter(a => !known.has(a)).map(a => ({ id: a, cost: S.skillCost(cls, a), affordable: pool >= S.skillCost(cls, a) })),
+      skills: c.ab.filter(a => !known.has(a)).map(a => { const sn = S.storyStep(a); return sn ? { id: a, cost: 0, story: sn, affordable: false } : { id: a, cost: S.skillCost(cls, a), affordable: pool >= S.skillCost(cls, a) }; }),
       passives: L.filter(p => !u.passivesKnown.includes(p)).map(p => ({ id: p, cost: P[p].jp, affordable: pool >= P[p].jp })) };
   };
   S.learnSkill = function (st, unitId, abilityId) {
@@ -394,10 +400,31 @@
     const cls = u.primary, cost = S.skillCost(cls, abilityId);
     if (cost === null) return { ok: false, reason: 'That skill does not belong to ' + G().classes[cls].name };
     if (S.knownSkills(u, cls).includes(abilityId)) return { ok: false, reason: 'Already learned' };
+    if (S.storyStep(abilityId)) return { ok: false, reason: S.storyLine(u, abilityId) };
     if (S.jpOf(u, cls) < cost) return { ok: false, reason: 'Needs ' + cost + ' JP (has ' + S.jpOf(u, cls) + ')' };
     u.jp[cls] = S.jpOf(u, cls) - cost; (u.learned[cls] = u.learned[cls] || []).push(abilityId);
     const wasMastered = S.knownSkills(u, cls).length === G().classes[cls].ab.length;
     return { ok: true, cost, mastered: wasMastered, unlocked: S.refreshUnlocks(u) };
+  };
+  // ---- Comrades (design/comrade_classes.md) ----
+  // A comrade class's last two skills carry `story` 2 or 3: they cost no JP and open only with the comrade's personal story (S.comradeStory).
+  S.storyStep = abilityId => { const A = G().abilities[abilityId]; return (A && A.story) || 0; };
+  S.storyLine = (u, abilityId) => { const CM = G().comrades || {}, who = u && u.comrade && CM[u.comrade] ? CM[u.comrade].name.split(' ')[0] : 'a comrade'; return 'Opens with ' + who + '\'s story'; };
+  S.isComradeClass = classId => !!(G().classes[classId] && G().classes[classId].comrade);
+  // Builds a comrade's unit (not added to the roster: the story that brings them does that). Their own class, unlocked, with its free first
+  // skill and the registry's `start` skills; their own look comes from `comrade` (portraits.js, sprites.js), whatever class they are in.
+  S.makeComrade = function (st, id, opts) {
+    const R = (G().comrades || {})[id]; if (!R || !G().classes[R.cls]) return null; opts = opts || {};
+    const u = S.makeUnit(st, { primary: R.cls, name: R.name, race: R.race, sex: R.sex, level: opts.level || 1 });
+    u.comrade = id; u.unlocked = Array.from(new Set([...u.unlocked, R.cls])); u.learned[R.cls] = (R.start || []).filter(a => G().classes[R.cls].ab.includes(a));
+    if (opts.story) S.comradeStory(u, opts.story);
+    return u;
+  };
+  // The comrade's story reached step n: every story skill of their class up to n is learned (kept for good, as JP skills are).
+  S.comradeStory = function (u, n) {
+    const R = u && (G().comrades || {})[u.comrade]; if (!R) return [];
+    const C = G().classes[R.cls], got = C.ab.filter(a => S.storyStep(a) && S.storyStep(a) <= n && !S.knownSkills(u, R.cls).includes(a));
+    u.learned[R.cls] = (u.learned[R.cls] || []).concat(got); u.comradeStory = Math.max(u.comradeStory || 0, n); return got;
   };
   S.learnPassive = function (st, unitId, passiveId) {
     const u = unitOf(st, unitId), P = G().passives[passiveId]; if (!u) return { ok: false, reason: 'No such unit' };

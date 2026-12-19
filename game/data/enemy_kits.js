@@ -15,7 +15,7 @@
   function go() {
     const C = window.GAME_CAMPAIGN, D = window.GAME_DATA, LO = window.GAME_LOADOUT;
     if (!C || !C.encounterBuilds || C.ENEMY_KITS) return; C.ENEMY_KITS = true;
-    const CL = () => D.classes, sel = c => !!(CL()[c] && CL()[c].selectable);
+    const CL = () => D.classes, sel = c => !!(CL()[c] && CL()[c].selectable && !CL()[c].comrade);   // a comrade's class is theirs alone
     const K = C.KIT_RULES = {
       skillShare: [0.35, 0.55],                      // fraction of a class's skills an enemy knows
       thin: { start: 0.5, levels: 4 },               // a Tier 2 or 3 class is thinner just past its gate: the share above is x start at the gate level, rising to x 1 over this many levels (a player has only just unlocked it)
