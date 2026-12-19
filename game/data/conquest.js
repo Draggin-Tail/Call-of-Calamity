@@ -259,9 +259,9 @@
       trip: st => !!CS(st).hearth && !CS(st).fell && day(st) - CS(st).hearth.day <= 1,   // right after the motion, not on an old save
       setup: 'The council, behind closed doors. Your motion is on the table: war on the Hearthwatch.', lines: [],
       view: st => { const f = (CS(st).hearth || {}).faction, L = LEADER[f] || (C.rulerSpeaker ? C.rulerSpeaker(st) : 'herald');
-        return [Sx(L, 'You have heard the motion. The Hearthwatch shelters the people this council has named. It feeds our enemies, and calls it charity.'),
-          Sx('councillor', 'They fed my mother, the winter the mill burned. They never asked whose side she was on.'),
-          Sx(L, 'Noted. Hands.'), 'The hands go up, one after another. The councillor\'s stays down. It is not enough.', Sx(L, 'Carried.'),
+        return [Sx(L, 'You have heard the motion. The Hearthwatch shelters the very people this council has named. It feeds our enemies, and it has the gall to call it charity.'),
+          Sx('councillor', 'They fed my mother, the winter the mill burned. They never once asked whose side she was on.'),
+          Sx(L, 'Noted. Hands, if you please.'), 'The hands go up, one after another. The councillor\'s stays down. It is not enough.', Sx(L, 'Carried.'),
           'Someone at the window says the lamps are still lit at the chapel doors. Nobody answers.']; },
       options: watchOpt });
     C.MOVES.push({ id: 'hearth_fall', who: 'teodor', at: null, watch: true,
