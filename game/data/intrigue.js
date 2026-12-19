@@ -315,7 +315,7 @@
       const p = dosProof(st, sid); p.held = false; p.used = how;
       if (how === 'destroy') return { ok: true, how, text: 'The ring goes into the river. Wil will never know, unless someone tells him.', changes: [], gold: 0 };
       fl(st).wil_proclaimed = st.world.day; const call = C.mootCall(st, 'wil'); if (!call.ok && isOpen(st)) M(st).seated.banner = true;
-      return { ok: true, how, text: 'Wil holds up his hand in the courtyard of Crown Keep. Old Standard says, loud enough for everyone: "That is the prince\'s ring." Nobody laughs.', moot: call, changes: [], gold: 0 };
+      return { ok: true, how, text: 'Wil holds up his hand in the courtyard of Crown Keep. Old Standard says, loud enough for everyone: "That\'s the prince\'s ring." Nobody laughs.', moot: call, changes: [], gold: 0 };
     };
   }
 
@@ -396,9 +396,9 @@
       steps: [{ text: 'Carry the terms to Crown Keep', visit: 'crown_keep' }], done: 'The Archon reads the answer without expression and files it.', reward: { gold: 40 } },
     bread_for_moot: { name: 'Bread for the Moot', giver: 'hearthwatch', at: 'crown_keep', after: null, moot: true,
       offer: 'Mother Agathe looks at the crowds camped outside the walls. "Three thousand people came to watch the realm decide its future. None of them brought dinner."',
-      steps: [{ text: 'Buy supplies at the Grain Exchange', visit: 'grain_exchange' }, { text: 'Drive off the raiders at the Muster Field', flag: 'job_bread_won' }], done: '"They will remember who fed them," Agathe says. "People always do, for about a week."', reward: { gold: 20 } },
+      steps: [{ text: 'Buy supplies at the Grain Exchange', visit: 'grain_exchange' }, { text: 'Drive off the raiders at the Muster Field', flag: 'job_bread_won' }], done: '"They\'ll remember who fed them," Agathe says. "People always do, for about a week."', reward: { gold: 20 } },
     old_standards_price: { name: 'Old Standard\'s Price', giver: 'broken_banner', at: 'outlaws_rest', after: null, moot: true,
-      offer: 'Old Standard spits into the fire. "A pardon. In writing. With a seal on it I cannot bite through."',
+      offer: 'Old Standard spits into the fire. "A pardon. In writing. With a seal on it I can\'t bite through."',
       steps: [{ text: 'Get a sealed pardon at Crown Keep', flag: 'job_pardon' }], done: 'He reads the pardon three times, then folds it into his coat like a letter from home.', reward: { gold: 0 } }
   });
   { const jo0 = C.jobOffers; C.jobOffers = (st, at) => jo0(st, at).filter(j => !j.moot || isOpen(st) && !M(st).open); }

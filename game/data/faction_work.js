@@ -81,7 +81,7 @@
         options: [
           { id: 'bring', label: 'Bring him back to face the court', effect: st => { S.serve(st, 'crown', 30, { reason: 'brought in a deserter' }); C.deed(st, 'crown', 'gray', 1, { tag: 'law' }); return 'He walks beside your horse the whole way and does not try to run.'; } },
           { id: 'hang', label: 'Hang him here, as the law allows', effect: st => { S.serve(st, 'crown', 40, { reason: 'hanged a deserter' }); C.deed(st, 'crown', 'dark', 2, { public: true, tag: 'cruelty' }); return 'The village watches from its doorways. Nobody will desert from here again, and nobody will forget you either.'; } },
-          { id: 'free', label: 'Let him go, and point him to the Banner', effect: st => { S.changeStanding(st, 'crown', -10, { reason: 'let a deserter go', ripple: false }); S.changeStanding(st, 'broken_banner', 20, { reason: 'sent them a deserter', ripple: false }); C.deed(st, 'crown', 'light', 1, { tag: 'mercy' }); return '"I will not forget it," he says. You will report that you never found him.'; } }] } },
+          { id: 'free', label: 'Let him go, and point him to the Banner', effect: st => { S.changeStanding(st, 'crown', -10, { reason: 'let a deserter go', ripple: false }); S.changeStanding(st, 'broken_banner', 20, { reason: 'sent them a deserter', ripple: false }); C.deed(st, 'crown', 'light', 1, { tag: 'mercy' }); return '"I won\'t forget it," he says. You will report that you never found him.'; } }] } },
     crown_escort: { faction: 'crown', name: 'Guard the tax chest', minRank: 1, targets: ['village', 'town'], hops: 3, n: 1,
       brief: t => 'The tithe from ' + C.NODES[t[0]].name + ' needs an escort back to the keep. Last time it did not arrive.',
       steps: t => [S_('fight', { at: t[0] })], reward: lv => ({ gold: 35 + 6 * lv, standing: 40 }),
@@ -89,7 +89,7 @@
     crown_tithe: { faction: 'crown', name: 'Collect the tithe', minRank: 2, targets: ['village', 'hamlet'], hops: 3, n: 1,
       brief: t => C.NODES[t[0]].name + ' is short on its tithe for the second year running. The steward wants it collected.',
       steps: t => [S_('scene', { at: t[0] })], reward: lv => ({ gold: 0, standing: 0 }),
-      scene: { setup: 'The reeve shows you the granary. It is half empty after a wet summer, and the village has forty mouths.\n\n"The Crown\'s tithe is the Crown\'s tithe," he says. "But if you take all of it, we will not eat through the winter."',
+      scene: { setup: 'The reeve shows you the granary. It is half empty after a wet summer, and the village has forty mouths.\n\n"The Crown\'s tithe is the Crown\'s tithe," he says. "But if you take all of it, we won\'t eat through the winter."',
         options: [
           { id: 'full', label: 'Take the full tithe', effect: st => { S.serve(st, 'crown', 50, { reason: 'collected the full tithe' }); st.inventory.gold += 30; gw(st, -3, 'took a starving village\'s grain'); C.deed(st, 'crown', 'dark', 2, { public: true, tag: 'cruelty' }); return 'The carts are heavy going out. The children watch them go.'; } },
           { id: 'spare', label: 'Take what they can spare', effect: st => { S.serve(st, 'crown', 25, { reason: 'collected part of the tithe' }); C.deed(st, 'crown', 'gray', 1, { tag: 'law' }); return 'The steward will grumble. The village will get through the winter, just.'; } },
@@ -372,7 +372,7 @@
     beat('synod_warden', 'ilvane', 'voldun', st => rankOf(st, SN) >= 2 && !fl(st).synod_warden,
       'In the Ward-Hall, Archon Ilvane herself presses the Warden\'s brand into a dish of hot wax and hands you the seal. Warden Vell watches from the ring of stones, and nods once.',
       ['The wax is still warm in your hand.', SP('ilvane', 'Magic is a fire. Every Warden says, once, what they will do with fire, and we write it down. You will be held to it for the rest of your life.')],
-      [BO('bank', '"I bank it, so it cannot spread."', { f: SN, deed: ['light', 1], item: 'mana_ring', flag: 'synod_warden', lines: ['She writes it down.', SP('ilvane', 'A careful answer.')] }),
+      [BO('bank', '"I bank it, so it can\'t spread."', { f: SN, deed: ['light', 1], item: 'mana_ring', flag: 'synod_warden', lines: ['She writes it down.', SP('ilvane', 'A careful answer.')] }),
        BO('guard', '"I guard it, so no one else can use it."', { f: SN, deed: ['gray', 1], item: 'mana_ring', flag: 'synod_warden', lines: ['She writes it down.', SP('ilvane', 'The usual answer.')] }),
        BO('own', '"I keep it."', { f: SN, deed: ['dark', 2], item: 'mana_ring', flag: 'synod_warden', lines: ['She looks at you for a long time before she writes it down.', SP('ilvane', 'The Inner Circle\'s answer.')] })]),
     beat('banner_rider', 'old_standard', 'outlaws_rest', st => rankOf(st, BB) >= 2 && !fl(st).banner_rider,
