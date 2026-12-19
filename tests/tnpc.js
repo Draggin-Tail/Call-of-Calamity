@@ -7,7 +7,7 @@ const IDS=['voss','harrow','osric','corisande','ilvane','thorne','crane','agathe
   ok(IDS.every(k=>fs.existsSync(__dirname+'/../game/portraits/npc/'+k+'.png')),'all 28 busts are in game/portraits/npc/');
   const b=await chromium.launch();
   for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
-    const p=await b.newPage({viewport:{width:w,height:h},hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+    const p=await b.newPage({viewport:{width:w,height:h},hasTouch:true}); await p.addInitScript(()=>{try{localStorage.setItem('coc_text','3')}catch(e){}}); /* Instant text: these tests step through the flow; typing has its own test (tscene_typing) */const errs=[];p.on('pageerror',e=>errs.push(String(e)));
     await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(2500);
     if(o==='portrait'){
       const m=await p.evaluate(()=>({voss:PORT.npcSrc('Lord Marshal Voss'),os:PORT.npcSrc('Captain Old Standard'),th:PORT.npcSrc('Brannoc Thorne'),wil:PORT.npcSrc('Wil Fenn'),tobb:PORT.npcSrc('Tobb the Pedlar'),
@@ -36,7 +36,7 @@ const IDS=['voss','harrow','osric','corisande','ilvane','thorne','crane','agathe
     await p.close();
   }
   // a place sheet with Tobb: the card shows his bust beside the name
-  { const p=await b.newPage({viewport:{width:390,height:664},hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+  { const p=await b.newPage({viewport:{width:390,height:664},hasTouch:true}); await p.addInitScript(()=>{try{localStorage.setItem('coc_text','3')}catch(e){}}); /* Instant text: these tests step through the flow; typing has its own test (tscene_typing) */const errs=[];p.on('pageerror',e=>errs.push(String(e)));
     await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(2500);
     await p.click('text=New campaign');await p.waitForTimeout(400);await p.click('button:has-text("Begin")',{force:true});await p.evaluate(()=>window.Battle&&Battle.skipScene&&Battle.skipScene());await p.waitForTimeout(800);
     const clickT=async(sel,t)=>{await p.evaluate(([sel,t])=>{const x=[...document.querySelectorAll(sel)].find(x=>x.innerText.trim()===t&&x.offsetParent);x&&x.click()},[sel,t]);await p.waitForTimeout(400)};

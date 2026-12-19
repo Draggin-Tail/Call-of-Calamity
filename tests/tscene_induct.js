@@ -9,7 +9,7 @@ const CASES = [['crown', 'crown_keep', 'Crown Keep', 'harte', 'people'], ['syndi
   ['broken_banner', 'outlaws_rest', 'Outlaw\'s Rest', 'rook', 'anyone'], ['hearthwatch', 'hearthstone_priory', 'Hearthstone Priory', 'teodor', 'inside']];
 (async () => { const b = await chromium.launch();
   for (const [w, h, o] of [[390, 664, 'portrait'], [780, 350, 'landscape']]) {
-    const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: true }); const errs = []; p.on('pageerror', e => errs.push(String(e)));
+    const p = await b.newPage({ viewport: { width: w, height: h }, hasTouch: true }); await p.addInitScript(()=>{try{localStorage.setItem('coc_text','3')}catch(e){}}); /* Instant text: these tests step through the flow; typing has its own test (tscene_typing) */ const errs = []; p.on('pageerror', e => errs.push(String(e)));
     await p.goto('http://localhost:8766/index.html'); await p.waitForTimeout(2500);
     await p.click('text=New campaign'); await p.waitForTimeout(400); await p.click('button:has-text("Begin")', { force: true }); await p.waitForTimeout(600);
     await p.evaluate(() => Battle.skipScene()); await p.waitForTimeout(600);
