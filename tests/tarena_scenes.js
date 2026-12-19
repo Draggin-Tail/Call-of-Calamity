@@ -6,6 +6,9 @@ const w = require('./real_ld.js')(), G = path.join(__dirname, '..', 'game', 'dat
 ['arena_maps', 'arena_uniques', 'arena_scenes'].forEach(f => new Function('window', 'localStorage', 'document', fs.readFileSync(path.join(G, f + '.js'), 'utf8'))(w, w.localStorage, undefined));
 const C = w.GAME_CAMPAIGN, S = w.GAME_SAVE, D = w.GAME_DATA;
 let fails = 0; const ok = (n, c, info) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c || !info ? '' : '  [' + info + ']')); if (!c) fails++; };
+// since the scene polish (#224 to #227) a scene may end with the leader's talk choice (`talk: true`, ids t0 to t2, scene_talk.js `at: 'end'`);
+// the last line is the last step outside it
+const lastLine = sc => sc.steps.filter(x => !(x.choose && x.talk)).slice(-1)[0] || {};
 const fresh = () => { const st = C.newGame({ race: 'human' }); st.world.flags.guide_off = 1; st.world.location = 'the_sandring'; return st; };
 ok('the scenes are loaded', !!C.ARENA_SCENES);
 
@@ -50,19 +53,19 @@ function check(tag, s) {
 for (const R of C.ARENA_RINGS) {
   const st = fresh(), id = 'arena_' + R.id + '_3';
   const s = check('walk ' + R.id, C.arenaWalkScene(st, id));
-  ok('walk ' + R.id + ': a watch scene, no choice', s.watch && !s.steps.some(x => x.choose));
+  ok('walk ' + R.id + ': a watch scene, no choice but the leader\'s talk', s.watch && !s.steps.some(x => x.choose && !x.talk));
   ok('walk ' + R.id + ': the champion of this ring walks out', s.cast.some(c => c.name === R.bouts[2].enemies[0].name));
   ok('walk ' + R.id + ': the seconds are this ring\'s too', R.bouts[2].enemies.every(e => s.cast.some(c => c.name === e.name)));
   ok('walk ' + R.id + ': none before bouts one and two', !C.arenaWalkScene(st, 'arena_' + R.id + '_1') && !C.arenaWalkScene(st, 'arena_' + R.id + '_2'));
   st.campaign.completed.push(id); ok('walk ' + R.id + ': none once the rank match is won', !C.arenaWalkScene(st, id));
   const a = check('won ' + R.id, C.arenaAfterScene(st, id, { uniques: [] }, { won: true }, false));
-  ok('won ' + R.id + ': the champion hands it over and Tamsin opens what is next', a && a.steps.some(x => x.narrate && /hands you/.test(x.narrate)) && a.steps[a.steps.length - 1].say === 'tamsin');
+  ok('won ' + R.id + ': the champion hands it over and Tamsin opens what is next', a && a.steps.some(x => x.narrate && /hands you/.test(x.narrate)) && lastLine(a).say === 'tamsin');
   ok('won ' + R.id + ': not on a repeat win, nor a loss, nor bout one', !C.arenaAfterScene(st, id, {}, { won: true }, true) && !C.arenaAfterScene(st, id, {}, { won: false }, false) && !C.arenaAfterScene(st, 'arena_' + R.id + '_1', {}, { won: true }, false));
 }
 { const st = fresh(), a = C.arenaAfterScene(st, 'arena_pit_3', {}, { won: true }, false);
-  ok('won pit: Tamsin names the Sand\'s fee in words', a.steps[a.steps.length - 1].text === 'The Sand is open to you. Twenty-five at the door.', a.steps[a.steps.length - 1].text);
+  ok('won pit: Tamsin names the Sand\'s fee in words', lastLine(a).text === 'The Sand is open to you. Twenty-five at the door.', lastLine(a).text);
   const g = C.arenaAfterScene(st, 'arena_gate_3', {}, { won: true }, false);
-  ok('won gate: Tamsin sends you to the Tourney', /Grand Tourney will want you/.test(g.steps[g.steps.length - 1].text)); }
+  ok('won gate: Tamsin sends you to the Tourney', /Grand Tourney will want you/.test(lastLine(g).text)); }
 
 // ---- the Tourney final and the crowning ----
 const tourneyAt3 = (st, team) => { C.arenaState(st).t = { win: 0, round: 3, wins: 2, stake: 0, status: 'active', bracket: { opp: ['free_company', 'lamp_wardens', team] }, log: [] }; };
@@ -80,7 +83,7 @@ for (const T of C.ARENA_TEAMS) {
   const b = check('crown again', C.arenaAfterScene(st, 'arena_t_3', { tourney: { champion: true }, uniques: [] }, { won: true }, false));
   ok('crown again: more chalk', b.steps.some(x => x.text && /more chalk/.test(x.text)) && !b.steps.some(x => x.narrate && /Laurel/.test(x.narrate)));
   const c = check('crown house', C.arenaAfterScene(st, 'arena_t_3', { tourney: { champion: true }, uniques: ['ledger_of_bouts'] }, { won: true }, false));
-  ok('crown house: Jory hands over the Ledger and Tamsin has the last word', c.steps.some(x => x.say === 'jory') && c.steps.some(x => x.narrate && /Ledger of Bouts/.test(x.narrate)) && c.steps[c.steps.length - 1].say === 'tamsin');
+  ok('crown house: Jory hands over the Ledger and Tamsin has the last word', c.steps.some(x => x.say === 'jory') && c.steps.some(x => x.narrate && /Ledger of Bouts/.test(x.narrate)) && lastLine(c).say === 'tamsin');
   ok('no crowning for a round one or two win', !C.arenaAfterScene(st, 'arena_t_1', { tourney: { won: true, next: 2 } }, { won: true }, false)); }
 
 // a full rank match through the real result: the handover follows the real result path, and the unique is given
@@ -91,4 +94,12 @@ for (const T of C.ARENA_TEAMS) {
   ok('a real Tourney win against the House Champion gives the Laurel and the Ledger with that win', ['laurel_of_the_sandring', 'ledger_of_bouts'].every(i => (r.uniques || []).includes(i) && st.inventory.items[i] === 1), JSON.stringify(r.uniques));
   const a = C.arenaAfterScene(st, 'arena_t_3', r, { won: true }, false); ok('and the crowning has the Laurel and Jory', a.cast.some(c => c.id === 'jory') && a.steps.some(x => x.narrate && /Laurel/.test(x.narrate)));
   const r2 = C.applyEncounterResult(st, 'arena_pit_1', null, { won: true, survivors: [], fallen: [], rounds: 4 }); ok('and they are not given twice', !(r2.uniques || []).some(i => /laurel|ledger/.test(i))); }
+// the arena is always 3v3 (user, 2026-12-19): even a leader at level 31 (fight size 6) fields 3, against 3, in every bout and Tourney round
+{ const st = fresh(); st.roster[0].level = 31; for (let i = 0; i < 6; i++) st.roster.push(Object.assign(JSON.parse(JSON.stringify(st.roster[0])), { id: 'x' + i }));
+  ok('a level-31 leader fields 6 in an ordinary fight', S.fightTier(st) === 6);
+  const ids = Object.keys(C.ENCOUNTERS).filter(k => C.ENCOUNTERS[k].arena), bad = [];
+  ids.forEach(id => { if (/^arena_t_/.test(id)) { st.world.arena = st.world.arena || {}; }
+    const info = C.encounterBuilds(id, null), lim = info.partyLimit ? Math.min(info.partyLimit, C.partyLimit(st, info.map)) : C.partyLimit(st, info.map);
+    if (lim !== 3 || info.builds.length !== 3) bad.push(id + ' ' + lim + 'v' + info.builds.length); });
+  ok('every arena bout and Tourney round is 3v3 (' + ids.length + ')', ids.length >= 15 && !bad.length, bad.join(', ')); }
 console.log(fails ? fails + ' FAILED' : 'all pass'); process.exitCode = fails ? 1 : 0;

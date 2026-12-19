@@ -7,7 +7,7 @@ const ids = Object.keys(A), EL = LO.ELEMENTS, CLS = Object.keys(D.classes), SEL 
 const unit = (cls, gear) => { const d = LO.derive(cls, gear || D.classes[cls].gear || {}, []); d.mods = { power: d.power, coefs: d.coefs }; return d; };
 
 // ---- tags and parts ----
-list('every skill has a physical or a magic tag', ids.filter(i => !A[i].tags || !A[i].tags.some(t => t === 'physical' || t === 'magic')));
+list('every skill has a physical or a magic tag (map-object actions aside: pick up, the winch, work)', ids.filter(i => !(A[i].pickup || A[i].winch || A[i].work) && (!A[i].tags || !A[i].tags.some(t => t === 'physical' || t === 'magic'))));
 list('every elemental part has its element tag', ids.filter(i => (A[i].parts || []).some(p => p.element && !A[i].tags.includes(p.element))));
 list('every part has a matching stat tag, a known stat and element and a positive coefficient', ids.filter(i => (A[i].parts || []).some(p => !['physical', 'magic'].includes(p.stat) || !A[i].tags.includes(p.stat) || (p.element && !EL.includes(p.element)) || !(p.k > 0))));
 list('a skill with a Weapon part has the weapon tag', ids.filter(i => (A[i].parts || []).some(p => p.weapon) && !A[i].tags.includes('weapon')));
