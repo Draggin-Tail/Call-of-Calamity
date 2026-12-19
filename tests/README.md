@@ -57,7 +57,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tguide_fixes Stone Toss needs no ranged weapon; the guided first fight is debt-collectors and the Syndicate's word matches what was fought | node | pass |
 | telf_art wood elf class art: every listed sheet and portrait exists, wood elves use them on the board and in portraits, humans and unfinished classes keep the human art | browser | pass |
 | tcomrade comrades and their classes (design/comrade_classes.md): the registry, S.makeComrade, two starting skills, story-locked skills (S.comradeStory), the class kept to its comrade (class change, repair, entry classes), the build's comrade id, the Outrider's data | node | pass |
-| tcomrade_ui the comrade classes in battle: the Outrider (Long Odds, each skill, Saddle-Born), the Witch-hunter (Witchfire gained, spent and fading, Break the Word, mana drain, Unbent Faith, Chain the Caster, Null Ground, Pyre, Steel Mind), each comrade's own art in any class, and an AI fight | browser | pass |
+| tcomrade_ui the comrade classes in battle: the Outrider (Long Odds, each skill, Saddle-Born), the Witch-hunter (Witchfire gained, spent and fading, Break the Word, mana drain, Unbent Faith, Chain the Caster, Null Ground, Pyre, Steel Mind), the Crier (each law, its reach, lawbreakers and Witness, Outlaw, Pardon, the King's Writ, Steady Voice), each comrade's own art in any class, and an AI fight | browser | pass |
 | tbands | node | pass |
 | tbench | node | pass |
 | tfight | node | pass |

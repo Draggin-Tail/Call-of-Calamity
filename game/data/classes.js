@@ -429,6 +429,18 @@ window.GAME_DATA.classes = {
     signature: 'Brannoc Thorne\'s own: an armoured hunter who feeds on the spells cast around him and breaks the ones aimed his way.'
   },
 
+  crier: {
+    name: 'Crier', command: 'Proclamation', g: 'Cr', role: 'support', tier: 3, comrade: 'corley',
+    hp: 34, pa: 6, ma: 9, spd: 10, mv: 4, jump: 1, guard: 1,
+    ab: ['cr_name_outlaw', 'cr_read_charges', 'cr_kings_peace', 'cr_stand_answer', 'cr_curfew', 'cr_hue_cry', 'cr_writ_pardon', 'cr_kings_writ'],
+    arch: 'hybrid',
+    equip: { weapons: ['mace', 'sword', 'staff'], offhand: ['book', 'shield'], armor: ['light', 'medium'] },
+    gear: { MainHand: 'iron_mace', Head: 'chain_coif', Body: 'chain_hauberk' },
+    innate: ['witness'],
+    selectable: true,
+    signature: 'Wat Corley\'s own: a herald whose proclamations bind friend and foe alike within earshot, so the art is choosing the law that hurts them more.'
+  },
+
   // ---- Favor-fight objects (design/faction_favor_fights.md): a map prop with health that is struck like a unit and never acts ----
   prop_object: {
     name: 'Object', command: 'Prop', g: '▣', role: 'summon',
@@ -1193,6 +1205,7 @@ window.GAME_DATA.classes = {
 // Only comrades whose class is built are listed; S.makeComrade builds the unit.
 window.GAME_DATA.comrades = {
   kit: { name: 'Kit Ashby', faction: 'broken_banner', cls: 'outrider', race: 'human', sex: 'm', start: ['or_parting_shot'] },
+  corley: { name: 'Wat Corley', faction: 'crown', cls: 'crier', race: 'human', sex: 'm', start: ['cr_read_charges'] },
   thorne: { name: 'Brannoc Thorne', faction: 'synod', cls: 'witch_hunter', race: 'human', sex: 'm', start: ['wh_break_word'] }
 };
 

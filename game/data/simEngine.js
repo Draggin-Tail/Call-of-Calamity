@@ -92,6 +92,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     return D;
   }
   const alive = () => units.filter(u => u.hp > 0);
+  const lawOn = () => { if (window.GAME_LOADOUT) window.GAME_LOADOUT.lawEnv = alive; };   // the Crier's laws look over this battle's living
   const standing = () => totems.length ? alive().concat(totems) : alive();   // everything that fills a hex and can be struck: units and totems
   const at = (x, y) => standing().find(u => u.x === x && u.y === y);
   const riftAtHex = (x, y) => rifts.length > 0 ? rifts.find(r => r.x === x && r.y === y) : undefined;
@@ -127,7 +128,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       lvl: dv.level, factor: dv.factor, job: classId, root: classId, team, baseTeam: team, id: team + '_' + idx + '_' + classId, n: J.name + ' ' + team + idx,
       hp, max: hp, spd: J.spd + stat.spd, mv: J.mv + stat.mv, jump: (J.jump || CR.height.defaultClimb) + stat.jump,
       ab: [dv.attackId].concat(J.ab, sec), secAbs: new Set(sec), secId: secCls ? secId : null, mods: { cost: dv.cost, power: dv.power }, pa: dv.pa, ma: dv.ma, shield: dv.shield, coefs: dv.coefs, immune: dv.immune, absorb: dv.absorb,
-      wpn: dv.wpn, attackId: dv.attackId, armor: dv.armor, bldArmor: dv.bloodiedArmor, bldRes: dv.bloodiedRes, rangedReduce: dv.rangedReduce, apBonus: dv.apBonus || 0, innateRage: dv.innateRage || 0, longOdds: dv.longOdds || 0, saddle: dv.saddle || 0, witchfire: dv.witchfire || 0, wf: 0, statusImmune: dv.statusImmune || null, pushImmune: dv.pushImmune, res: dv.res, elemRes: dv.elemRes,
+      wpn: dv.wpn, attackId: dv.attackId, armor: dv.armor, bldArmor: dv.bloodiedArmor, bldRes: dv.bloodiedRes, rangedReduce: dv.rangedReduce, apBonus: dv.apBonus || 0, innateRage: dv.innateRage || 0, longOdds: dv.longOdds || 0, saddle: dv.saddle || 0, witchfire: dv.witchfire || 0, wf: 0, statusImmune: dv.statusImmune || null, witness: dv.witness || 0, shorten: dv.shorten || null, law: null, pushImmune: dv.pushImmune, res: dv.res, elemRes: dv.elemRes,
       crit: dv.crit, canGuard: dv.guard, mana: dv.manaMax, manaMax: dv.manaMax, manaRegen: dv.manaRegen,
       gearIds: dv.gear, passiveIds: dv.passives, x: pos[0], y: pos[1], meter: CR.turn.startingMeter, guard: false, charge: 0, cd: {}, st: newSt(),
       castHaste: stat.castHaste || 0, painPower: dv.painPower || 0, quarry: null, aim: 0, arrow: null, shotList: null, arrowTurn: -1, metaNow: null, cast: null, hasMovedThisTurn: false, movedAny: false, trig, tf: {}, bf: {}, armed: [], usedAb: new Set(), dead: false
@@ -427,7 +428,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   // What a Sentinel's ward needs from the fight when it bursts.
   const WENV = { units: () => alive(), dist: (a, b) => dist(a, b), strike: (s, t, p, el, l) => elemStrike(s, t, p, el, l), apply: (t, fx) => applyFx(t, fx), cancel: t => cancelCast(t), say() {} };
   function applyFx(t, fx, opt) {
-    if (t.totem) return; fx = LD().fxImmune(t, fx);   // Steel Mind
+    if (t.totem) return; fx = LD().fxShorten(t, LD().fxImmune(t, fx));   // Steel Mind, Steady Voice
     fx = LD().judgeFx(t, fx, CUR && CUR.u);   // Judged: remembers the judge's Magic; no vanishing
     if (t.st.tranquil > 0) { const no = CR.statuses.tranquil.immune; if (Object.keys(fx).some(k => no.includes(k))) fx = Object.fromEntries(Object.keys(fx).filter(k => !no.includes(k)).map(k => [k, fx[k]])); }   // Tranquility
     if (t.st.ward_sanctuary > 0) { const ctl = LD().controlKeys(fx); if (ctl.length) { fx = Object.fromEntries(Object.keys(fx).filter(k => !ctl.includes(k)).map(k => [k, fx[k]])); LD().springWard(WENV, t, 'sanctuary'); } }   // Sanctuary: the control never lands
@@ -465,6 +466,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     { const dm = LD().debtMult(u); if (dm !== 1) d = Math.ceil(d * dm); }   // Crimson Debt
     if (u.longOdds) { const lm = LD().longOddsDealt(u, alive()); if (lm !== 1) d = Math.ceil(d * lm); }   // Outrider: Long Odds
     if (t.longOdds) { const lm = LD().longOddsTaken(t, alive()); if (lm !== 1) d = Math.max(1, Math.floor(d * lm)); }
+    { const lm = LD().lawDealt(u, t, A); if (lm !== 1) d = Math.ceil(d * lm); }   // the Crier's laws
     if (u.wfSpend) d = Math.ceil(d * LD().wfDealt(u));   // Witch-hunter
     { const wt = LD().wfTaken(t, A); if (wt !== 1) d = Math.max(1, Math.floor(d * wt)); } LD().wfMark(u, t, A);
     if (u.quarry === t && t.st.quarry > 0) d = Math.ceil(d * CR.quarry.damageMultiplier);   // Tracker's Quarry
@@ -530,7 +532,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   function shotBlink(u, A) { if (u !== active || u.hp <= 0) return; if (A.flickerBlink) u.freeStep = { leap: A.flickerBlink }; else if (A.shotBlink && !u.blinked) u.freeStep = { leap: A.shotBlink, shot: true }; }
   function breakWord(w, u, A) { const BA = LD().resolve(w, AB.wh_break_word), keep = CUR; CUR = { u: w, a: 'wh_break_word' }; hurt(w, u, Math.max(1, Math.round(LD().base(w, BA))), BA, 'wh_break_word'); CUR = keep; LD().wfGain(w, 1); if (u.st) u.st.chanting = Math.max(u.st.chanting || 0, 2); checkEnd(); }
-  function resolveActM(u, a, t, tile, meta) { u.metaNow = meta || null; const A0 = AB[a] && LD().resolve(u, AB[a]); LD().wfBefore(u, A0); try { resolveAct(u, a, t, tile); } finally { u.metaNow = null; LD().wfAfter(u, A0, tile || t || u, alive(), dist); } }
+  function resolveActM(u, a, t, tile, meta) { u.metaNow = meta || null; const A0 = AB[a] && LD().resolve(u, AB[a]); LD().wfBefore(u, A0); lawOn(); const ln = LD().lawNow; LD().lawNow = { u, A: A0 }; try { resolveAct(u, a, t, tile); } finally { u.metaNow = null; LD().lawNow = ln; LD().wfAfter(u, A0, tile || t || u, alive(), dist); LD().lawAfter(u, A0, t); } }
   function summon(u, a, x, y) {
     const cheap = raiseSpots(u, a).some(c => c.x === x && c.y === y);   // Necromancer: a raise on a corpse is quick and has no cast time
     spent += cost(u, a); noteAbility(u, a); if (u.hp <= 0) return; payHp(u, AB[a]);
@@ -931,7 +933,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   const riftLand = (u, x, y, entry) => { const r = rifts.find(q => q.x === x && q.y === y && q.team === u.baseTeam); return r ? LD().riftLanding(rifts, r, entry, (a, b) => riftFreeSpot(u, a, b), nbrs) : null; };
   function riftStep(u, entry) { const to = rifts.length && riftLand(u, u.x, u.y, entry); if (!to) return; const r = rifts.find(q => q.x === u.x && q.y === u.y && q.team === u.baseTeam); u.x = to[0]; u.y = to[1]; if (r && r.owner === u) LD().shadeGain(u, 1); trapCheck(u); syncField(); }
   function moveTo(u, x, y, mcost = moveCost(u), mvr = moveRange(u), std = true, jb = 0, aid = null) { // std=false for dash abilities
-    const path = aid && AB[aid] && AB[aid].freeLeap ? [[x, y]] : reach(u, mvr, jb).get(x + ',' + y);
+    const path = aid && AB[aid] && AB[aid].freeLeap ? [[x, y]] : reach(u, mvr, jb).get(x + ',' + y); LD().lawMoved(u);
     spent += mcost; u.movedAny = true; u.aim = 0; if (std) { u.hasMovedThisTurn = true; if (TEL) { const c = cls(u); if (c && !u.owner) c.moveAp += mcost; } }
     let ent = null; for (const [px, py] of path) { if (zoneCheck(u)) break; ent = [u.x, u.y]; u.x = px; u.y = py; if (u === active) u.hexMoved = (u.hexMoved || 0) + 1; if (trapCheck(u) || moveTriggers(u) || over) break; }
     if (u.hp > 0 && !over) riftStep(u, ent);
@@ -1164,7 +1166,7 @@ window.GAME_DATA = window.GAME_DATA || {};
             if (A.dashLine && v > 0) { let end = null; for (const p of dashCells(u, A, aim)) if (!at(p.x, p.y) && !noStop(p.x, p.y)) end = p; if (!end) v = 0; else if (u.hp < u.max * 0.5) v -= near(end, 1) * 3; }
             if (v > 0) C.push([v, () => act(u, a, null, aim), a]);
           }
-        } else for (const t of pick(a, targets(u, a))) { const d = A.k === 'dmg' ? est(a, t) : 0, v = t.totem ? Math.min(d, t.hp) / lvl * 0.5 + (d >= t.hp ? 5 : 0) : d / lvl + rider(A, t) + (A.k === 'debuff' ? 1 : 0) + (d >= t.hp ? 12 : 0) + (1 - t.hp / t.max) * 3 - (A.aimDiscount && u.aim > 0 ? 1 : 0); if (v > 0) C.push([v, () => act(u, a, t), a]); }
+        } else for (const t of pick(a, targets(u, a))) { const d = A.k === 'dmg' ? est(a, t) : 0, v = t.totem ? Math.min(d, t.hp) / lvl * 0.5 + (d >= t.hp ? 5 : 0) : d / lvl + rider(A, t) + (A.k === 'debuff' ? 1 : 0) + (d >= t.hp ? 12 : 0) + (1 - t.hp / t.max) * 3 - (A.aimDiscount && u.aim > 0 ? 1 : 0) + (A.law ? LD().lawAI(u, A, t) : 0); if (v > 0) C.push([v, () => act(u, a, t), a]); }
         continue;
       }
       if (A.k === 'heal') {
@@ -1184,6 +1186,7 @@ window.GAME_DATA = window.GAME_DATA || {};
         if (fx.shield) v += (A.shieldCap ? Math.min(fx.shield / lvl, 12, Math.max(0, A.shieldCap - (u.st.shield || 0)) / lvl) : Math.max(0, Math.min(fx.shield / lvl, 12) - (u.st.shield || 0) / lvl * 0.6)) * (th ? 0.7 : (A.shieldCap && near(u, 5) ? 0.5 : 0.15));
         if (fx.vanish && !amb) v += near(u, 5) ? (u.ab.some(x => AB[x] && (AB[x].flank || AB[x].bonusIfVanished)) ? 10 : 4) : 0;
         if (fx.taunt) v += alive().some(m => m.team === u.team && m !== u && near(m, 2)) && u.hp > u.max * 0.5 ? 5 : 0;
+        if (A.law || fx.kings_writ) v += LD().lawAI(u, A);   // Crier
         if (fx.break_word) { const c = foes.filter(f => !hidden(f, u) && spellUser(f) && f.mana >= 2 && dist(f, u) <= 4).length; v += c ? 4 + c : 0; }   // Witch-hunter
         if (fx.unbent) { const c = foes.filter(f => !hidden(f, u) && spellUser(f) && dist(f, u) <= 6).length; v += c ? 2 + c * 1.5 : 0; }
         if (fx.running_fire) { const seen = foes.filter(f => !hidden(f, u)); if (seen.length && !seen.some(f => u.ab.some(x => AB[x] && AB[x].k === 'dmg' && canHit(u, LD().resolve(u, AB[x]), u, f)))) v += 4; }   // Outrider: nothing to shoot from here
@@ -1415,6 +1418,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     const lvEl = document.getElementById('unitLevel'), level = lvEl ? Math.max(1, parseInt(lvEl.value, 10) || 1) : 1;
     const own = (c, k, d) => (typeof c === 'object' && c[k]) || d;   // an entry may set its own level, gear tier or whole loadout: {p, s, level, tier, build: {gear, passives}}
     units = [['P', partyP, spawnsP], ['E', partyE, spawnsE]].flatMap(([t, party, at]) => party.map((c, i) => createUnit(pid(c), t, at[i], i, sid(c), null, own(c, 'level', level), own(c, 'tier'), own(c, 'build'))));
+    lawOn();   // the Crier's laws: this battle
     traps = []; walls = []; banners = []; oils = []; totems = []; holyGround = []; wells = []; rifts = []; corpses = []; rods = []; storms = []; wilds = []; FOLLOW = null; DSEQ = 0; PT = 0; NP = partyP.length; active = null; spent = 0; bonus = 0; TURN = 0; over = false; winner = null; CUR = null; EXO = 0;
     TEL = telemetry; BAT = { firstKill: null };
     // Optional sudden death (off by default: the game has none). window.SIM_FATIGUE = true adds damage and halves healing in very long fights.

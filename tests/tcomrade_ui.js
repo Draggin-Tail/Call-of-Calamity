@@ -1,5 +1,5 @@
 // Comrade classes in battle (design/comrade_classes.md): each class's mechanic and skills, the comrade's own art in any class, and an AI fight.
-// The Outrider (Kit Ashby), the Witch-hunter (Brannoc Thorne). Drives the real battle engine in the page. Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tcomrade_ui.js | grep -v ^PASS
+// The Outrider (Kit Ashby), the Witch-hunter (Brannoc Thorne), the Crier (Wat Corley). Drives the real battle engine in the page. Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tcomrade_ui.js | grep -v ^PASS
 const {chromium}=require('playwright');
 let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===undefined?'':'  ['+JSON.stringify(info)+']'));if(!c)fails++};
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:664},hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
@@ -119,11 +119,54 @@ ok('Steel Mind: no Charm or Confused, other statuses still land',!r.charm&&!r.co
 r=await run(()=>PORT.artId({comrade:'thorne',name:'Brannoc Thorne',job:'squire'}));
 ok('Thorne keeps his own art in any class',r==='thorne',r);
 
+// ======== Crier (Wat Corley) ========
+await p.evaluate(()=>{window.corley=()=>Object.assign(toBuild('crier'),{name:'Wat Corley',comrade:'corley',skills:GAME_DATA.classes.crier.ab.slice()})});
+// Name the Outlaw: +25% from everyone while the law stands; it ends when a new law is proclaimed, or Wat is silenced
+r=await run(async()=>{setup([corley(),'warrior'],['warrior','warrior']);const [c,m,f,g]=units;P(c,2,2);P(m,5,4);P(f,5,5);P(g,8,8);m.crit=0;
+  const d0=await hit(m,m.attackId,f);f.hp=f.max;await cast(c,'cr_name_outlaw',f);const law=c.law&&c.law.kind,out=LO.isOutlaw(f);const d1=await hit(m,m.attackId,f);
+  await cast(c,'cr_kings_peace');const after=LO.isOutlaw(f);await cast(c,'cr_name_outlaw',f);c.st.silence=1;const silenced=LO.isOutlaw(f)||!!c.law;
+  return{d0,d1,law,out,after,silenced}});
+ok('Name the Outlaw: the target takes 25% more from everyone',r.law==='outlaw'&&r.out&&Math.abs(r.d1-Math.ceil(r.d0*1.25))<=1,r);
+ok('a new law replaces it; Silence ends the law',!r.after&&!r.silenced,r);
+// Read the Charges: +50% on the Outlaw and on a lawbreaker
+r=await run(async()=>{setup([corley()],['warrior','warrior']);const [c,f,g]=units;P(c,2,2);P(f,4,2);P(g,2,4);
+  const d0=await hit(c,'cr_read_charges',f);f.hp=f.max;g.st.lawbreaker=2;const d2=await hit(c,'cr_read_charges',g);return{d0,d2}});
+ok('Read the Charges: 50% more on a lawbreaker',Math.abs(r.d2/r.d0-1.5)<0.15,r);
+// King's Peace: area skills within 5 of Wat do half, both sides; using one makes a lawbreaker; Witness marks them and gives Wat mana
+r=await run(async()=>{setup([corley()],['archer','warrior','warrior']);const [c,z,f,g]=units;P(c,4,4);P(z,4,7);P(f,6,9);P(g,6,8);z.crit=0;
+  await cast(z,'volley',null,{x:6,y:9});const plain=f.max-f.hp;f.hp=f.max;g.hp=g.max;z.st.lawbreaker=0;z.st.marked=0;
+  await cast(c,'cr_kings_peace');c.mana=0;await cast(z,'volley',null,{x:6,y:9});const peace=f.max-f.hp,breaker=z.st.lawbreaker>0,marked=z.st.marked>0,mana=c.mana;
+  P(z,4,H-1);const far=LO.bound(z,'peace');return{plain,peace,breaker,marked,mana,far:!!far}});
+ok("King's Peace: an area skill in it does half",r.peace>0&&r.peace<=Math.ceil(r.plain*0.55),r);
+ok("King's Peace: the caster is a lawbreaker, Witness marks them and feeds Wat",r.breaker&&r.marked&&r.mana===1,r);
+ok("a law reaches only 5 hexes",!r.far,r);
+// Stand and Answer, Curfew
+r=await run(async()=>{setup([corley(),'warrior'],['warrior','warrior']);const [c,m,f,g]=units;P(c,2,2);P(m,3,4);P(f,4,4);P(g,2,9);
+  const mv0=moveRange(f);await cast(c,'cr_stand_answer');const mvS=moveRange(f),mvAlone=moveRange(c),mvG=moveRange(g);
+  await cast(c,'cr_curfew');const mvC=moveRange(f),dash=cost(c,'cr_hue_cry');return{mv0,mvS,mvAlone,mvG,mvC,c0:c.mv,law:c.law.kind}});
+ok('Stand and Answer: a unit beside anyone moves 2 less; one alone does not',r.mvS===r.mv0-2&&r.mvAlone===r.c0&&r.mvG>=r.mv0,r);
+ok('Curfew: every unit in it moves 1 less',r.law==='curfew'&&r.mvC===r.mv0-1,r);
+r=await run(async()=>{setup([corley()],['rogue']);const [c,f]=units;P(c,2,2);P(f,4,4);const dz=f.ab.find(x=>AB[x]&&AB[x].k==='move');const c0=cost(f,dz);await cast(c,'cr_curfew');return{dz,c0,c1:cost(f,dz)}});
+ok('Curfew: dashes cost 1 more AP',r.dz&&r.c1===r.c0+1,r);
+// Hue and Cry, Writ of Pardon, the King's Writ
+r=await run(async()=>{setup([corley(),'warrior','warrior'],['warrior']);const [c,m1,m2,f]=units;P(c,4,4);P(m1,5,4);P(m2,4,9);P(f,9,9);
+  await cast(c,'cr_hue_cry');const hue=[m1.st.hue>0,m1.st.quick>0,!!m2.st.hue];
+  m1.st.slow=2;m1.st.poison=[[3,{}]];await cast(c,'cr_curfew');const bound0=!!LO.bound(m1,'curfew');await cast(c,'cr_writ_pardon',m1);const pard={slow:m1.st.slow||0,bound:!!LO.bound(m1,'curfew')};
+  m1.st.pardoned=0;P(f,5,5);await cast(c,'cr_kings_writ');return{hue,bound0,pard,mate:!!LO.bound(m1,'curfew'),foe:!!LO.bound(f,'curfew')}});
+ok('Hue and Cry: Quick and the hue for allies near Wat only',r.hue[0]&&r.hue[1]&&!r.hue[2],r.hue);
+ok('Writ of Pardon: cleanses, and the law no longer binds the ally',r.bound0&&!r.pard.slow&&!r.pard.bound,r.pard);
+ok("The King's Writ: the law binds only the enemy",!r.mate&&r.foe,r);
+// Steady Voice: a 1-turn Silence does not land, so it cannot end the law
+r=await run(async()=>{const b=corley();b.passives=['steady_voice'];setup([b],['warrior']);const [c,f]=units;P(c,2,2);P(f,4,4);await cast(c,'cr_curfew');applyFx(c,{silence:1});const one=!!c.law;applyFx(c,{silence:2});return{one,two:!!LO.bound(f,'curfew')}});
+ok('Steady Voice: a 1-turn Silence does not end the law; a longer one does',r.one&&!r.two,r);
+r=await run(()=>PORT.artId({comrade:'corley',name:'Wat Corley',job:'warlord'}));
+ok('Wat keeps his own art in any class',r==='corley',r);
+
 // a whole fight run by the AI (as tkits.js), the Outrider on both sides with every skill, to catch crashes and see his skills used
 await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
 await p.evaluate(()=>{const kit=()=>Object.assign(toBuild('outrider'),{name:'Kit Ashby',comrade:'kit',skills:GAME_DATA.classes.outrider.ab.slice()}),mk=id=>toBuild(id);
-  const thorne=()=>Object.assign(toBuild('witch_hunter'),{name:'Brannoc Thorne',comrade:'thorne',skills:GAME_DATA.classes.witch_hunter.ab.slice()});
-  Battle.start({playerBuilds:[kit(),thorne(),mk('cleric'),mk('wizard')],enemyBuilds:[kit(),thorne(),mk('wizard'),mk('shaman')],map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
+  const thorne=()=>Object.assign(toBuild('witch_hunter'),{name:'Brannoc Thorne',comrade:'thorne',skills:GAME_DATA.classes.witch_hunter.ab.slice()}),corley=()=>Object.assign(toBuild('crier'),{name:'Wat Corley',comrade:'corley',skills:GAME_DATA.classes.crier.ab.slice()});
+  Battle.start({playerBuilds:[kit(),thorne(),corley(),mk('wizard')],enemyBuilds:[kit(),thorne(),corley(),mk('shaman')],map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
 await p.evaluate(()=>{GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRules.ai.moveStepMs=0;window.__t=setInterval(()=>{if(!over&&!busy&&active&&!isAI(active)){busy=true;(async()=>{try{for(let n=0;n<6&&!over&&active.hp>0;n++){busy=false;const more=await aiStep(active);busy=true;if(!more)break}}finally{busy=false}if(!over)endTurn()})()}},30)});
 await p.waitForTimeout(25000);
 r=await p.evaluate(()=>({turns:TURN,over,used:[...new Set(LOG.filter(e=>e.ab&&/^(or|wh|cr|rk|ca)_/.test(e.ab)).map(e=>e.ab))]}));
