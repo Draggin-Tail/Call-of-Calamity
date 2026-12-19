@@ -954,6 +954,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     sheet('An unmarked road', () => [h('div', { text: 'A road leads off from ' + via.map(l => C.NODES[l].name).join(' and ') + ' toward somewhere you have not been.' }),
       (() => { const qm = questMarks()[id]; return qm ? h('div', { class: 'card', style: 'margin-top:6px;border-color:' + ({ offer: '#f2c14e', goal: '#59c2ff', report: '#6fd36f', lead: '#c79cff' })[qm.kind] }, h('b', { text: ({ offer: 'Work here', goal: 'Your next step is down this road', report: 'Report back here', lead: 'Named in a lead' })[qm.kind] }), qm.why.map(t => h('div', { class: 'dim', text: '\u2022 ' + t }))) : null; })(),
       leaves ? h('div', { class: 'dim', style: 'margin-top:6px', text: 'It crosses out of ' + (C.landName(C.NODES[via[0]].region) || 'this land') + '. Borders are watched.' }) : null, h('div', { style: 'height:8px' }),
+      p && C.ambushWarning(ST, p) ? h('div', { class: 'dim', style: 'margin:4px 0;color:#ffb0a0', text: C.ambushWarning(ST, p) }) : null,
       p ? btn('Follow the road (' + pathDays(ST.world.location, p) + ' day' + (pathDays(ST.world.location, p) > 1 ? 's' : '') + ')', () => travel(p), 'pri full') : h('div', { class: 'dim', text: 'You cannot get there from here yet.' })]);
   }
   // ---------- talk as scenes (design/scene_polish.md, phase 5): a conversation plays in the scene's dialogue box over the dimmed map ----------
@@ -1057,6 +1058,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     { const c = assaultCard(id, sv); if (c) out.push(c); }
     if (!here) {
       const p = pathTo(ST.world.location, id);
+      { const aw = p && C.ambushWarning(ST, p); if (aw) out.push(h('div', { class: 'dim', style: 'margin:4px 0;color:#ffb0a0', text: aw })); }   // marked ground on the way
       out.push(p ? btn('Travel here (' + pathDays(ST.world.location, p) + ' day' + (pathDays(ST.world.location, p) > 1 ? 's' : '') + (p.length > 1 ? ', ' + p.length + ' stops' : '') + ' · road risk ' + C.routeRisk(p, ST.world.location) + ')', () => travel(p), 'pri full') : h('div', { class: 'dim', text: 'No known road leads here yet.' }));
       return out;
     }

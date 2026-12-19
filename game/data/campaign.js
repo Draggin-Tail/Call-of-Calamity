@@ -672,6 +672,11 @@
   const pick = (st, arr) => arr[Math.floor(rnd(st) * arr.length)];
   const nodeDanger = id => C.landDanger(id); // the land, the old human area, or a named wild area, whichever is nastiest
   const dangerOf = (a, b) => Math.max(nodeDanger(a), nodeDanger(b));
+  // The marked ground on a route (the wild zones with the crossed-swords badge), by name: where ambushes are likely (design/unskippable_fights.md).
+  // Only places the party knows are named; plain roads keep their small, unmarked chance.
+  C.routeAmbushes = (st, path) => (path || []).filter((id, i, a) => a.indexOf(id) === i && C.NODES[id] && C.NODES[id].type === 'zone' && C.NODES[id].danger > 0 && C.isDiscovered(st, id)).map(id => C.NODES[id].name);
+  C.ambushWarning = (st, path) => { const z = C.routeAmbushes(st, path); if (!z.length) return null;
+    const list = z.length === 1 ? z[0] : z.slice(0, -1).join(', ') + ' and ' + z[z.length - 1]; return 'The way runs through ' + list + '. Ambushes are likely there.'; };
   C.routeRisk = function (path, from) {
     let a = from, d = 0, n = 0; path.forEach(b => { d += dangerOf(a, b) * C.travelCost(a, b); n += C.travelCost(a, b); a = b; });
     const avg = n ? d / n : 0; return avg < 1.2 ? 'low' : avg < 2.2 ? 'medium' : 'high';

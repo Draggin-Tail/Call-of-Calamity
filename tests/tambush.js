@@ -27,4 +27,10 @@ for (const tag of [{fq:'crown_q1'},{badPaper:true},{holdRetake:true},{intrigue:'
 // the guided first fight: no Flee, and you move first
 { const st=C.newGame({race:'human',name:'T'}); st.world.flags.opening=1; st.world.calm=9; const w=C.rollWander(st,'bandit_ford',C.GUIDE_ZONE,1)||{};
   ok('the guided first fight has no Flee and no first strike for the foe', w.kind==='fight'&&!C.canFlee(st)&&!w.enc.firstStrike); }
+// phase 3: the warning names the marked ground on a route, and only that
+{ const st=mk(); const z=Object.keys(C.NODES).filter(id=>C.NODES[id].type==='zone'&&C.NODES[id].danger>0); const plain=Object.keys(C.NODES).find(id=>C.NODES[id].type!=='zone'&&C.isDiscovered(st,id));
+  z.slice(0,2).forEach(id=>{st.world.nodes[id]=Object.assign(st.world.nodes[id]||{},{discovered:true});});
+  const w=C.ambushWarning(st,[plain,z[0],z[1],z[0]]); ok('the warning names both zones once: '+w, w==='The way runs through '+C.NODES[z[0]].name+' and '+C.NODES[z[1]].name+'. Ambushes are likely there.');
+  ok('a plain road gets no warning', C.ambushWarning(st,[plain])===null);
+  const hid=z.find(id=>!C.isDiscovered(st,id)); ok('an undiscovered zone is not named', !hid||C.ambushWarning(st,[hid])===null); }
 console.log(fails?fails+' FAILED':'ALL PASS'); process.exit(fails?1:0);
