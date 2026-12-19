@@ -152,6 +152,104 @@
         { label: 'It seemed rude to eat and leave.', then: [say('chapel_warden', 'It is. Almost everyone does it anyway.')] },
         { label: 'Who pays for all of this?', then: [say('chapel_warden', 'Whoever had a little extra this week. Some weeks, nobody. We manage.')] },
         { label: 'I was waiting to hear what you want for it.', then: [say('chapel_warden', 'Nothing. That is the part nobody believes.')] }) }
+    ],
+
+    // ===== Faction climaxes (data/faction_climax.js): a word before the big choice, which stays the beat's own =====
+    crown_banneret: [
+      { at: 'line:3', talk: T(
+        { label: 'There are children in there, Captain. Give them time to get out.', then: [face('osric_captain', 'p0'), say('osric_captain', 'They have had time. They chose the Banner.')] },
+        { label: 'On whose authority does a lord burn a Crown village?', then: [face('osric_captain', 'p0'), say('osric_captain', 'His own. These days, that is the only kind there is.')] },
+        { label: 'Outlaws harboured here, you said. Prove it.', then: [face('osric_captain', 'p0'), say('osric_captain', 'The smoke is the proof. Nobody burns an innocent village.')] }) }
+    ],
+    crown_marches: [
+      { at: 'line:2', talk: T(
+        { label: 'Then we find a way to save both. Show me the walls.', then: [say('garrison_captain', 'I have walked them a hundred times. There is no way. But I would like to be wrong.')] },
+        { label: 'Do the Marshal\'s orders know your mother\'s name?', then: [say('garrison_captain', 'No. That is why they are easy to write.')] },
+        { label: 'Orders are orders, Captain.', then: [nar('He looks out at the smoke.'), say('garrison_captain', 'So my sergeant keeps telling me.')] }) }
+    ],
+    crown_barrow_writ: [
+      { at: 'ask', talk: T(
+        { label: 'He looks peaceful. Whatever he meant by it, he\'s done waiting.', then: [face('voss', 'p0'), say('voss', 'One of us is.')] },
+        { label: 'Naming no one. Did he mean to, or did someone stop him?', then: [face('voss', 'p0'), say('voss', 'I have asked myself that for years. The dead make poor witnesses.')] },
+        { label: 'A blank writ is worth more than a full one, to the right buyer.', then: [face('voss', 'p0'), mark('voss'), say('voss', 'Yes. That is exactly why it frightens me.')] }) }
+    ],
+    crown_lords_hand: [
+      { at: 'line:1', talk: T(
+        { label: 'I\'ll try to be worthy of it.', then: [say('harrow', 'Everyone tries. The seal does not notice.')] },
+        { label: 'Why me, Steward?', then: [say('harrow', 'Because the Lords could not agree on anyone else, and you were in the room.')] },
+        { label: 'Heavier than it looks. So is the stipend, I hope.', then: [say('harrow', 'Oh, considerably.')] }) }
+    ],
+    synd_factor: [
+      { at: 'line:1', talk: T(
+        { label: 'People who can\'t pay still have to eat.', then: [say('factor', 'Then let them eat what they can afford.'), say('factor_b', 'That is how warehouses burn.')] },
+        { label: 'Double the price, and who is left to sell to next year?', then: [say('factor_b', 'Thank you.'), say('factor', 'Next year is next year\'s ledger.')] },
+        { label: 'If they riot, we put the price up on the riot.', then: [say('factor', 'Now that is a Factor talking.'), nar('The other Factor says nothing.')] }) }
+    ],
+    synd_hand: [
+      { at: 'line:1', talk: T(
+        { label: 'It is a comfort. I wasn\'t trying to be on it.', then: [say('harrow', 'Nobody on my lists ever is.')] },
+        { label: 'Who was at the top?', then: [say('harrow', 'Someone who is no longer in a position to read this. Shall we go on?')] },
+        { label: 'You knew all along, and you did nothing.', then: [say('harrow', 'I knew all along and did a great deal. Just not to the page.')] }) }
+    ],
+    synd_knives: [
+      { at: 'line:1', talk: T(
+        { label: 'There\'s still time to walk away. I won\'t follow.', then: [say('collector', 'Kind of you. Doesn\'t change the wrapper.')] },
+        { label: 'Who signed it?', then: [say('collector', 'You\'ll like this part.')] },
+        { label: 'Then it\'s nothing personal when I kill you.', then: [say('collector', 'That\'s the spirit.')] }) }
+    ],
+    synd_partner: [
+      { at: 'line:0', talk: T(
+        { label: 'To everyone who isn\'t in this room.', then: [face('eldest', 'p0'), say('eldest', 'A generous toast. We shall see how long it lasts.')] },
+        { label: 'Who did I replace?', then: [face('eldest', 'p0'), say('eldest', 'Someone whose cup is still on the shelf. Drink.')] },
+        { label: 'To the ledger.', then: [face('eldest', 'p0'), say('eldest', 'To the ledger.'), nar('The table answers it.')] }) }
+    ],
+    synod_inquisitor: [
+      { at: 'line:2', talk: T(
+        { label: 'Put the knife down. Nobody is going to hurt her.', then: [face('mother', 'p0'), nar('She lowers it a little.'), say('mother', 'Nobody ever means to.')] },
+        { label: 'How long has she been like this?', then: [face('mother', 'p0'), say('mother', 'Since she could walk. It was only sparks, before.')] },
+        { label: 'Step aside. This isn\'t your decision.', then: [face('mother', 'p0'), nar('She does not move.'), say('mother', 'She is my decision. She always will be.')] }) }
+    ],
+    synod_initiation: [
+      { at: 'line:1', talk: T(
+        { label: 'I trust you. Show me the rest.', then: [say('ilvane', 'Don\'t trust me. Remember what you see. That is better.')] },
+        { label: 'What is the part nobody tells?', then: [say('ilvane', 'The part underneath. Words won\'t do it. You have to look.')] },
+        { label: 'People say that just before they ask for something.', then: [mark('ilvane', '♪'), say('ilvane', 'They do. And I am about to.')] }) }
+    ],
+    synod_tithe: [
+      { at: 'line:1', talk: T(
+        { label: 'That\'s a heavy thing to carry, and no one to share it.', then: [say('first_jailer', 'There are three of us. It is still heavy.')] },
+        { label: 'What happens if you stop?', then: [say('first_jailer', 'It wakes.'), nar('Nobody says what "it" is.')] },
+        { label: 'Books to feed a monster. Whose books?', then: [say('first_jailer', 'Anyone\'s. The Synod has a great many.')] }) }
+    ],
+    synod_adept: [
+      { at: 'line:0', talk: T(
+        { label: 'Thank you for waiting, Archon.', then: [say('ilvane', 'I always wait. It is the only thing old men respect.')] },
+        { label: 'Is this a council, or a trial?', then: [say('ilvane', 'Today, a council. Ask me again after the vote.')] },
+        hush(null, [say('ilvane', 'Good. The quiet ones get the best seats.')])) }
+    ],
+    banner_captain: [
+      { at: 'line:2', talk: T(
+        { label: 'You rode at Marrow Ford. It doesn\'t have to end like this.', then: [face('bandit_leader', 'p0'), say('bandit_leader', 'Like what? Fed?')] },
+        { label: 'Who did you rob? And who did they belong to?', then: [face('bandit_leader', 'p0'), say('bandit_leader', 'Crown farms, mostly.'), mark('bandit_leader'), say('bandit_leader', 'Some weren\'t.')] },
+        { label: 'Proud of it, are you? Let\'s see how long that lasts.', then: [face('bandit_leader', 'p0'), say('bandit_leader', 'Longer than you\'d think.')] }) }
+    ],
+    banner_raid: [
+      { at: 'line:1', talk: T(
+        { label: 'Then we\'ll fetch them together, Wil.', then: [face('wil', 'p0'), say('wil', 'Good. I\'m terrible at locks.')] },
+        { label: 'What do we know about the post?', then: [say('old_standard', 'One gate worth worrying about, and a commander who would rather not hang anyone. That\'s all.')] },
+        { label: 'Some were at Marrow Ford. And the rest?', then: [say('old_standard', 'The rest are ours too. That\'s the whole oath, Captain.')] }) }
+    ],
+    banner_bearer: [
+      { at: 'line:1', talk: T(
+        { label: 'You carried it well, old man.', then: [say('old_standard', 'I carried it long. That isn\'t the same thing.')] },
+        { label: 'Why me, and not Wil?', then: [say('old_standard', 'Wil has the ring. Nobody should carry everything.')] },
+        { label: 'It\'s only cloth.', then: [say('old_standard', 'So is a shroud. Take it.')] }) }
+    ],
+    hw_graves: [
+      { at: 'line:1', talk: T(
+        { label: 'You hid them all this time. You did right.', then: [say('agathe', 'I did what was in front of me. Right comes after, if it comes.')] },
+        { label: 'How many are there?', then: [say('agathe', 'Enough that Thorne will want a cart. He will not get one from me.')] },
+        { label: 'You put the abbey in danger, for strangers.', then: [say('agathe', 'Everyone is a stranger at the door. That is the point of the door.')] }) }
     ]
   };
 
