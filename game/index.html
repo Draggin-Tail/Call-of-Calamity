@@ -434,7 +434,7 @@ const toBuild=id=>({primary:id,secondary:null,passives:[],gear:LO.defaultGear(id
 const DEF={P:CR.battlefield.defaultParties.P.map(toBuild),E:CR.battlefield.defaultParties.E.map(toBuild)};
 let PACKS=[],DELIV=0,SAVED=0,TOTALG=0; // favor fights: items lying on the ground, and how many have been delivered
 const isPartyU=u=>u.baseTeam==='P'&&!u.guest&&!u.obj; // your own party: not an escorted guest, not a map object
-let OBJ=null,PT=0,NP=1,HOLD=0; // battle objective (see mkObjective), player turns started, party size, rounds held
+let OBJ=null,KEEP=null,PT=0,NP=1,HOLD=0; // battle objective (see mkObjective), player turns started, party size, rounds held
 let walls=[],banners=[],oils=[],totems=[],holyGround=[],mires=[],wells=[],rifts=[],corpses=[],rods=[],storms=[],wilds=[],DSEQ=0,FOLLOW=null,FORCED=false; // Gravity Wells, corpses, Phalanx Walls, Warlord banners, Shaman totems, Cleric holy ground, and the order doctrines were declared in
 let KILLS=[],BATTLE=null,ENDED=false,LOG=[],TURN=0,CUR=null,HC=null,party=DEF,units,traps=[],active,spent,bonus,mode,over,busy,logs,inspect='',FOCUS=null,menu=null,preview=null,PREV=null,SPLASH=null,HZ=null,DRAW=false; // HZ: arena hazard groups for this fight; menu: open skill list ('p' primary, 's' secondary)
 const $=id=>document.getElementById(id);
@@ -483,7 +483,7 @@ function flank(u,t){ // an ally of the attacker stands on the opposite side of t
 }
 function normBuild(b){
   const o={primary:b.primary,secondary:null,passives:[],gear:{}};if(b.race)o.race=b.race; // race traits (stats, armor, ranged reduction, push immunity)
-  if(b.id!==undefined)o.id=b.id;if(b.name)o.name=b.name;if(b.fem)o.fem=true;if(b.sex)o.sex=b.sex;if(b.faction)o.faction=b.faction; // campaign identity, passed through to the unit
+  if(b.id!==undefined)o.id=b.id;if(b.name)o.name=b.name;if(b.fem)o.fem=true;if(b.sex)o.sex=b.sex;if(b.faction)o.faction=b.faction;if(b.comrade)o.comrade=b.comrade; // campaign identity, passed through to the unit
   if(b.level>1)o.level=LO.levelMods(b.level).level; // campaign level scales Physical, Magic, HP and mana (see combatRules.level)
   if(Array.isArray(b.skills))o.skills=b.skills.slice();if(Array.isArray(b.secSkills))o.secSkills=b.secSkills.slice(); // campaign: only skills the unit has learned (JP); absent = the whole kit
   if(BLD.secondarySlots>0&&b.secondary&&b.secondary!==b.primary&&JOBS[b.secondary]&&JOBS[b.secondary].selectable)o.secondary=b.secondary;
@@ -561,6 +561,11 @@ function begin(){BATTLE=null;setMap($('mapSel').value);party={P:[0,1,2].map(i=>r
 // Objectives: rout (default, defeat all) | leader (defeat the marked foe) | survive N rounds | reach a zone | hold a zone for N rounds. Any of them may have a round limit (a loss when passed).
 // A round is one turn for each party member (counted from the party's own turns), so it reads the same however fast anyone is.
 // spec: {type, turns, limit, leader:enemyIndex, zone:'centre'|'enemy_camp'|'player_camp', size, tiles:[[x,y]], label}
+// A comrade's story fight (data/comrade_stories.js): objective.keep = comrade id who must not fall; objective.must = comrade id who can't be sent back at deployment.
+function mkKeep(sp){return sp&&(sp.keep||sp.must)?{keep:sp.keep||null,must:sp.must||sp.keep||null}:null}
+const keptDown=()=>!!(KEEP&&KEEP.keep)&&units.some(u=>u.comrade===KEEP.keep&&u.baseTeam==='P'&&u.hp<=0&&!corpses.some(c=>c.who===u));
+const keepName=u=>{const sp=window.GAME_CAMPAIGN&&GAME_CAMPAIGN.SPEAKERS&&GAME_CAMPAIGN.SPEAKERS[u.comrade];return sp?sp.short:u.n.split(' ')[0]};
+const mustStay=e=>!!(KEEP&&KEEP.must&&e&&e.b&&e.b.comrade===KEEP.must);
 function mkObjective(sp){
   if(!sp||!sp.type||sp.type==='rout')return null;
   const o={type:sp.type,turns:sp.turns||0,limit:sp.limit||0,leader:sp.leader||0,label:sp.label||'',tiles:[]};
@@ -579,7 +584,7 @@ function mkObjective(sp){
   return o;
 }
 const ROUND=()=>Math.floor(Math.max(0,PT-1)/Math.max(1,NP))+1;
-function objText(){const t=objText0(),h=hzBanner();return h?(t?t+' · ':'')+h:t}
+function objText(){const t0=objText0(),kp=KEEP&&KEEP.keep&&units&&units.find(u=>u.comrade===KEEP.keep),t=kp?(t0||'Defeat all enemies')+' · keep '+keepName(kp)+' standing':t0,h=hzBanner();return h?(t?t+' · ':'')+h:t}
 function objText0(){
   if(!OBJ)return'Defeat all enemies';
   const lim=OBJ.limit?` · round ${Math.min(ROUND(),OBJ.limit)}/${OBJ.limit}`:'';
@@ -607,7 +612,7 @@ function holdTick(){ // at each new round: the party holds if one of them stands
 }
 function start(){
   units=[];['P','E'].forEach(t=>party[t].forEach((b,i)=>units.push(mk(b,t,...POS[t][i]))));
-  mires=[];ICE=mapIce();spawnExtras();OBJ=mkObjective(BATTLE&&BATTLE.objective);PT=0;HOLD=0;NP=units.filter(isPartyU).length;
+  mires=[];ICE=mapIce();spawnExtras();OBJ=mkObjective(BATTLE&&BATTLE.objective);KEEP=mkKeep(BATTLE&&BATTLE.objective);PT=0;HOLD=0;NP=units.filter(isPartyU).length;
   if(OBJ&&OBJ.type==='alive'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.target,es.length-1)];if(L)L.prey=true}
   if(BATTLE&&BATTLE.firstStrike){const T=CR.turn.meterThreshold;units.forEach(u=>{u.meter=u.baseTeam===BATTLE.firstStrike?T:0})} // an ambush gives the party the first strike; a trap gives it to the foe
   if(OBJ&&OBJ.type==='leader'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.leader,es.length-1)];if(L)L.leader=true}
@@ -757,11 +762,11 @@ function cardTap(i){
   const e=PL.pool[i];if(!e)return;FOCUS=null;
   if(e.u){PL.sel=PL.sel===e.u?null:e.u;inspect=PL.sel?`${e.u.n}: tap a blue tile to move there, or another of your units to swap.`:''}
   else if(plN()<PL.limit){const t=freeSpawn();if(!t){inspect='No free deployment tile.';render();return}plDeploy(e,t[0],t[1]);PL.sel=e.u;inspect=`${e.b.name||JOBS[e.b.primary].name} joins the fight. Tap a blue tile to place them.`}
-  else if(PL.sel){const s=PL.sel,se=plEntry(s),x=s.x,y=s.y;plBench(se);plDeploy(e,x,y);PL.sel=e.u;inspect=`${e.u.n} takes ${s.n}'s place.`}
+  else if(PL.sel){const s=PL.sel,se=plEntry(s),x=s.x,y=s.y;if(mustStay(se)){inspect=`${s.n} will not stay behind for this one.`;render();return}plBench(se);plDeploy(e,x,y);PL.sel=e.u;inspect=`${e.u.n} takes ${s.n}'s place.`}
   else inspect=`This ground holds ${PL.limit}. Tap one of your deployed units first, then a waiting card to swap them.`;
   render();
 }
-function sendBack(){const s=PL&&PL.sel,e=s&&plEntry(s);if(!e||plN()<=1)return;plBench(e);inspect=`${s.n} stays back.`;render()}
+function sendBack(){const s=PL&&PL.sel,e=s&&plEntry(s);if(!e||plN()<=1)return;if(mustStay(e)){inspect=`${s.n} will not stay behind for this one.`;render();return}plBench(e);inspect=`${s.n} stays back.`;render()}
 function placeTap(x,y){
   const k=x+','+y,inPool=POS.P.some(([a,b])=>a===x&&b===y),here=units.find(u=>u.x===x&&u.y===y);
   if(here&&here.baseTeam==='P'){
@@ -1814,6 +1819,7 @@ function checkEnd(){
   else if(!p)won=false;
   else if(guestLost()){won=false;say('The guest is lost')}
   else if(keepLost()){won=false;say('What you guarded is destroyed')}
+  else if(keptDown()){won=false;say(`${keepName(units.find(u=>u.comrade===KEEP.keep))} is down`)}
   else if(!e&&!(OBJ&&OBJ.noRout))won=true; // every objective is also met by wiping the foe out
   else if(OBJ){
     if(OBJ.type==='leader'){const L=units.find(u=>u.leader);if(!L||L.hp<=0)won=true}
@@ -1898,7 +1904,7 @@ function coachCheck(L){ // the moments that matter, asked on every redraw of the
 }
 const scU=id=>SCENE&&SCENE.cast[id];
 function sceneStart(sc,cb){
-  setMap(sc.map);applySky(window.GAME_DATA.maps[sc.map],sc.time);units=[];active=null;PL=null;OBJ=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];mires=[];ICE=mapIce();wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
+  setMap(sc.map);applySky(window.GAME_DATA.maps[sc.map],sc.time);units=[];active=null;PL=null;OBJ=null;KEEP=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];mires=[];ICE=mapIce();wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
   SCENE={sc,cb:cb||{},cast:{},i:0,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null,intro:true,cut:false,closing:false,follow:null,fRaf:0,
     prevView:{m:VMODE,t:VIEW.t}}; // scenes are staged in the 3D view at the angle they were made at; the battle's own view comes back at the end
   setView('iso');VIEW.a=VIEW.t=0;if(rotRaf){cancelAnimationFrame(rotRaf);rotRaf=0;rotA=null}
