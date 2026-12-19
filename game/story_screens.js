@@ -243,7 +243,7 @@
     }
 
     // ---------- story fights ----------
-    const LEAVE = { badPaper: 'Back off for now', holdRetake: 'Not today' };
+    const LEAVE = {};   // no story fight can be left once its card is up (design/unskippable_fights.md); Bad Paper and retaking a hold used to be
     // Everyone at home can be deployed, as on the map's fights (shell.js runBattle): the party first, then the roster; the first `lim` start deployed.
     function lineup(st, map) {
       const at = u => { const i = (st.party || []).indexOf(u.id); return i < 0 ? 999 : i; };

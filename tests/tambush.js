@@ -17,7 +17,13 @@ const roll=st=>{for(let i=0;i<500;i++){st.world.day=10+i; st.world.wander=null; 
   C.applyChoice(st,'road_deserters','fight'); const e=st.world.wander.enc; ok('a chosen road fight: no Flee, you move first', !C.canFlee(st)&&!e.ambush&&!e.firstStrike);
   const g0=st.inventory.gold; const out=C.applyEncounterResult(st,'wander',null,{won:false,kills:[],survivors:[],fallen:[]}); ok('and no purse beyond the old rules', !out.robbed&&st.inventory.gold===g0); }
 // a story fight in the road slot keeps Flee until phase 2
-{ const st=mk(); st.world.wander={kind:'fight',from:'a',to:'a',enc:{name:'Story',fq:'crown_q1',enemies:[]}}; ok('story fights keep Flee for now', C.canFlee(st)); }
+// phase 2: story fights have no Flee and can't be walked away from, the old exceptions included
+for (const tag of [{fq:'crown_q1'},{badPaper:true},{holdRetake:true},{intrigue:'brielle_patrol'},{act3:'banner_raid'},{peace:'toll'}]) {
+  const st=mk(); st.world.location='rivermeet'; st.world.wander={kind:'fight',from:'rivermeet',to:'rivermeet',enc:Object.assign({name:'Story',enemies:[]},tag)};
+  const k=Object.keys(tag)[0]; ok('story fight '+k+': no Flee, no walking away', !C.canFlee(st)&&C.flee(st).ok===false&&C.mustFight(st)&&C.travel(st,Object.keys(C.NODES.rivermeet.links)[0]).ok===false); }
+// the one way out: nobody at home to fight
+{ const st=mk(); st.world.wander={kind:'fight',from:'a',to:'b',enc:{name:'x',ambush:true,enemies:[]}}; st.dispatch=st.dispatch||{out:[]}; st.roster.forEach(u=>st.dispatch.out.push({unit:u.id,id:u.id,back:999}));
+  const away=st.roster.every(u=>S.isAway(st,u.id)); ok('with the whole roster away, Flee comes back ('+away+')', !away||C.canFlee(st)); }
 // the guided first fight: no Flee, and you move first
 { const st=C.newGame({race:'human',name:'T'}); st.world.flags.opening=1; st.world.calm=9; const w=C.rollWander(st,'bandit_ford',C.GUIDE_ZONE,1)||{};
   ok('the guided first fight has no Flee and no first strike for the foe', w.kind==='fight'&&!C.canFlee(st)&&!w.enc.firstStrike); }

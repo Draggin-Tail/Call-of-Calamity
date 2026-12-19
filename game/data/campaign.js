@@ -878,8 +878,9 @@
   C.activeWander = st => { const w = st.world.wander || null; if (w && w.enc) C.ENCOUNTERS.wander = w.enc; return w; };
   C.endWander = st => { st.world.wander = null; };
   // Run from a road fight: it costs time and a little gold, and you go on.
-  // Flee is only for a road fight that is not an ambush and not one you chose (story fights keep it until phase 2 of design/unskippable_fights.md)
-  C.canFlee = st => { const w = st.world.wander, e = w && w.kind === 'fight' && w.enc; return !!e && !e.ambush && !e.noFlee; };
+  // No fight can be fled (design/unskippable_fights.md): road ambushes, fights you chose and story fights alike. The one way out is when
+  // nobody is at home to fight it (the whole roster is away on dispatch), so a save can never be stuck in front of a fight.
+  C.canFlee = st => { const w = st.world.wander, e = w && w.kind === 'fight' && w.enc; return !!e && !st.roster.some(u => !S().isAway(st, u.id)); };
   C.flee = function (st) {
     if (!C.canFlee(st)) return { ok: false, reason: 'There is no way round this one.' };
     const W = C.WANDER, lost = Math.min(st.inventory.gold, Math.max(st.inventory.gold ? 5 : 0, Math.round(st.inventory.gold * W.fleeGoldFraction)));
