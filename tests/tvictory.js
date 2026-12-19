@@ -23,7 +23,14 @@ async function fight(b,w,h,o,win){
     mine.forEach((u,i)=>{u.tally={uses:3,helps:0,dmg:i===1?41:12}});
     foes.forEach((f,i)=>{if(win){f.hp=0;if(i<2)KILLS.push({killer:mine[1].uid,killerTeam:'P',victim:f.uid,victimTeam:'E',ability:'attack',turn:1})}});
     if(!win)mine.forEach(u=>u.hp=0);checkEnd()},win);
-  await p.waitForTimeout(1500);
+  // the end beat (design/battle_end.md): Battle.last at once; then the HUD fades and a banner holds over the field, no results yet
+  const now=await p.evaluate(()=>!!(Battle.last&&Battle.last.won!==undefined));
+  await p.waitForTimeout(900);
+  const mid=await p.evaluate(()=>{const b=document.getElementById('endban');return {ban:b&&b.textContent,hud:getComputedStyle(document.getElementById('hud')).opacity,vic:!!document.getElementById('vic'),shell:document.getElementById('shell').classList.contains('on')}});
+  ok(now,o+': the result is known the moment the fight ends');
+  ok(mid.ban&&(win?/Victory/.test(mid.ban):/Defeat/.test(mid.ban))&&mid.hud==='0'&&!mid.vic&&!mid.shell,o+': a banner holds over the field, the HUD is gone, no results or map yet ('+JSON.stringify(mid)+')');
+  await p.waitForTimeout(2200);
+  ok(await p.evaluate(()=>!document.getElementById('endban')&&!document.getElementById('endfade')),o+': the banner and the fade are cleared');
   return {p,errs};
 }
 const view=p=>p.evaluate(()=>{const r=document.getElementById('vic');if(!r)return null;const sc=r.querySelector('.vic-screen');
@@ -66,6 +73,7 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
   } else ok(last==='Continue',o+': Continue when there is nothing more to report');
   await p.evaluate(()=>[...document.querySelectorAll('#vic .vic-foot button')].pop().click());await p.waitForTimeout(300);
   ok(!(await view(p)),o+': Continue closes the victory screen');
+  ok(await p.evaluate(()=>!!document.getElementById('vic-out')),o+': the results fade out over the map');await p.waitForTimeout(500);ok(await p.evaluate(()=>!document.getElementById('vic-out')),o+': and are gone after the fade');
   ok(await p.evaluate(()=>document.getElementById('shell').classList.contains('on')),o+': back on the campaign');
   ok(!errs.length,o+': no page errors '+errs.join(' | '));
   await p.close();
