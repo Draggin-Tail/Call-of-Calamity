@@ -26,13 +26,13 @@
     // ===== Inductions (data/faction_quests.js). The oath stays the beat's own choice. =====
     fq_induct_crown: [
       { at: 'line:0', talk: T(
-        { label: 'There was a farmer at that rope. He\'s the one who should be thanked.', then: [face('harte', 'p0'), say('harte', 'He went home with his cart and his coin. That is the thanks. Eyes front.')] },
-        { label: 'They\'d have done it again. Somebody had to stop them.', then: [face('harte', 'p0'), say('harte', 'Somebody did. That is the whole job, in one line.')] },
-        hush(null, [face('harte', 'p0'), say('harte', 'Doesn\'t boast, either. Eleven of you could learn from that.')])) },
+        { label: 'There was a farmer at that rope. He\'s the one who should be thanked.', then: [face('harte', 'p0'), say('harte', 'He went home with his cart and his coin, and he will tell the story at every harvest until he dies. That is the only thanks a Sword ever gets. Eyes front.')] },
+        { label: 'They\'d have done it again. Somebody had to stop them.', then: [face('harte', 'p0'), say('harte', 'Somebody did. Write that on your heart, if you write nothing else there. It is the whole of the job, in one line.')] },
+        hush(null, [face('harte', 'p0'), say('harte', 'And no boasting, either. Eleven of you could learn something from that.')])) },
       { at: 'line:6', talk: T(
-        { label: 'The Marshal must have a great deal on his mind.', then: [say('harte', 'He does. Most of it is not us.')] },
-        { label: 'He left before the oath. Doesn\'t he care who swears?', then: [say('harte', 'He cares who is useful. Swear well, serve well, and he will notice. He notices everything, in the end.')] },
-        { label: 'Let him watch. I\'m not here for him.', then: [mark('harte', '!'), say('harte', 'Careful. At Crown Keep, everyone is here for him, sooner or later.')] }) }
+        { label: 'The Marshal must have a great deal on his mind.', then: [say('harte', 'He does. Most of it is old, and very little of it is us.')] },
+        { label: 'He left before the oath. Doesn\'t he care who swears?', then: [say('harte', 'He cares who is useful, and he remembers who is not. Swear well, serve well, and he will notice. He notices everything, in the end.')] },
+        { label: 'Let him watch. I\'m not here for him.', then: [mark('harte', '!'), say('harte', 'Careful. At Crown Keep, everyone is here for him, sooner or later. Some only learn it later than others.')] }) }
     ],
     fq_induct_syndicate: [
       { at: 'line:1', talk: T(
