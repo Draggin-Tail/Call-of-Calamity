@@ -448,7 +448,7 @@ const fits=(u,x,y)=>bodyCells(u,x,y).every(([a,b])=>{if(!inb(a,b)||ROCKS.include
 function trample(u){for(const [a,b] of bodyCells(u)){const o=standing().find(v=>v.obj==='ice'&&covers(v,a,b));if(o){o.hp=0;onDeath(o,u,null)}}}
 const nbrs=(x,y)=>(y&1?[[1,0],[-1,0],[0,-1],[1,-1],[0,1],[1,1]]:[[1,0],[-1,0],[0,-1],[-1,-1],[0,1],[-1,1]]).map(([dx,dy])=>[x+dx,y+dy]);
 const inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
-const alive=()=>units.filter(u=>u.hp>0);
+const alive=()=>units.filter(u=>u.hp>0);LO.lawEnv=()=>alive(); // the Crier's laws look over the living (loadout.js)
 const standing=()=>totems.length?alive().concat(totems):alive(); // everything that fills a hex and can be struck: units and totems
 const at=(x,y)=>standing().find(u=>covers(u,x,y));
 const riftAtHex=(x,y)=>rifts.length>0?rifts.find(r=>r.x===x&&r.y===y):undefined;
@@ -504,7 +504,7 @@ function mk(build,team,x,y){
   const prim=b.skills?J.ab.filter(a=>b.skills.includes(a)):J.ab;
   const hp=ease?Math.max(1,Math.round(dv.hpMax*ease.hp)):dv.hpMax;
   return LO.disarmable({lvl:dv.level,factor:dv.factor,job:b.primary,build:b,team,uid:b.id!==undefined?b.id:null,faction:b.faction||null,n:b.name||J.name+(dup?' '+(dup+1):''),g:J.g,hp,max:hp,spd:J.spd+stat.spd,mv:J.mv+stat.mv,jump:(J.jump||CR.height.defaultClimb)+stat.jump,
-    bloom:dv.bloom,frost:dv.frost,ab:[dv.attackId,...prim,...sec],secAbs:new Set(sec),mods,wpn:dv.wpn,attackId:dv.attackId,armor:dv.armor,bldArmor:dv.bloodiedArmor,bldRes:dv.bloodiedRes,rangedReduce:dv.rangedReduce,apBonus:dv.apBonus||0,longOdds:dv.longOdds||0,saddle:dv.saddle||0,comrade:b.comrade||null,witchfire:dv.witchfire||0,wf:0,statusImmune:dv.statusImmune||null,innateRage:dv.innateRage||0,pushImmune:dv.pushImmune,res:dv.res,elemRes:dv.elemRes,immune:dv.immune,absorb:dv.absorb,pa:dv.pa,ma:dv.ma,shield:dv.shield,coefs:dv.coefs,crit:dv.crit,canGuard:dv.guard,mana:dv.manaMax,manaMax:dv.manaMax,manaRegen:dv.manaRegen,x,y,meter:CR.turn.startingMeter,guard:false,charge:0,cd:{},st:newSt(),castHaste:stat.castHaste||0,painPower:dv.painPower||0,quarry:null,aim:0,arrow:null,shotList:null,metaNow:null,cast:null,hasMovedThisTurn:false,trig,tf:{},bf:{},armed:[],baseTeam:team,usedAb:new Set(),dead:false},bare,trigOf(bare));
+    bloom:dv.bloom,frost:dv.frost,ab:[dv.attackId,...prim,...sec],secAbs:new Set(sec),mods,wpn:dv.wpn,attackId:dv.attackId,armor:dv.armor,bldArmor:dv.bloodiedArmor,bldRes:dv.bloodiedRes,rangedReduce:dv.rangedReduce,apBonus:dv.apBonus||0,longOdds:dv.longOdds||0,saddle:dv.saddle||0,comrade:b.comrade||null,witchfire:dv.witchfire||0,wf:0,statusImmune:dv.statusImmune||null,witness:dv.witness||0,shorten:dv.shorten||null,law:null,innateRage:dv.innateRage||0,pushImmune:dv.pushImmune,res:dv.res,elemRes:dv.elemRes,immune:dv.immune,absorb:dv.absorb,pa:dv.pa,ma:dv.ma,shield:dv.shield,coefs:dv.coefs,crit:dv.crit,canGuard:dv.guard,mana:dv.manaMax,manaMax:dv.manaMax,manaRegen:dv.manaRegen,x,y,meter:CR.turn.startingMeter,guard:false,charge:0,cd:{},st:newSt(),castHaste:stat.castHaste||0,painPower:dv.painPower||0,quarry:null,aim:0,arrow:null,shotList:null,metaNow:null,cast:null,hasMovedThisTurn:false,trig,tf:{},bf:{},armed:[],baseTeam:team,usedAb:new Set(),dead:false},bare,trigOf(bare));
 }
 // Point costs and power after secondary penalty, passives and gear.
 const moveCost=u=>Math.max(BLD.minMoveCost,CR.turn.moveCost+(u.mods.cost.move||0));
@@ -1180,7 +1180,7 @@ function elemStrike(src,t,power,el,label){
 // What a Sentinel's ward needs from the fight when it bursts.
 const WENV={units:()=>alive(),dist:(a,b)=>dist(a,b),strike:(s,t,p,el,l)=>elemStrike(s,t,p,el,l),apply:(t,fx)=>applyFx(t,fx),cancel:t=>cancelCast(t),say:t=>say(t)};
 function applyFx(t,fx,opt){
-  if(t.totem)return;fx=LO.fxImmune(t,fx); // Steel Mind
+  if(t.totem)return;fx=LO.fxShorten(t,LO.fxImmune(t,fx)); // Steel Mind, Steady Voice
   if(t.bossDef)fx=BOSS.fx(t,fx);
   if(fx.burn&&depthOf(t)){fx=Object.assign({},fx);delete fx.burn} // nothing burns in water
   if(t.bloom&&fx.poison){fx=Object.assign({},fx,{regen:fx.poison});delete fx.poison} // the Mire Crown
@@ -1223,6 +1223,7 @@ function hurt(u,t,p,A,aid){
   {const dm=LO.debtMult(u);if(dm!==1){d=Math.ceil(d*dm);M.push('Debt ×'+dm.toFixed(2))}} // Crimson Debt
   if(u.longOdds){const lm=LO.longOddsDealt(u,alive());if(lm!==1){d=Math.ceil(d*lm);M.push('Long Odds ×'+lm.toFixed(2))}} // Outrider
   if(t.longOdds){const lm=LO.longOddsTaken(t,alive());if(lm!==1){d=Math.max(1,Math.floor(d*lm));M.push('Long Odds ×'+lm.toFixed(2))}}
+  {const lm=LO.lawDealt(u,t,A);if(lm!==1){d=Math.ceil(d*lm);M.push('Law ×'+lm.toFixed(2))}} // the Crier's laws
   if(u.wfSpend){const wm=LO.wfDealt(u);d=Math.ceil(d*wm);M.push('Witchfire ×'+wm.toFixed(2))} // Witch-hunter
   {const wt=LO.wfTaken(t,A);if(wt!==1){d=Math.max(1,Math.floor(d*wt));M.push('Unbent Faith ×'+wt)}}LO.wfMark(u,t,A);
   if(u.quarry===t&&t.st.quarry>0){d=Math.ceil(d*CR.quarry.damageMultiplier);M.push('Quarry ×'+CR.quarry.damageMultiplier)} // Tracker's Quarry
@@ -1351,7 +1352,7 @@ function act(u,a,t,aim){
 function shotBlink(u,A){if(u!==active||u.hp<=0)return;if(A.flickerBlink)u.freeStep={leap:A.flickerBlink};else if(A.shotBlink&&!u.blinked)u.freeStep={leap:A.shotBlink,shot:true}}
 function breakWord(w,u,A){const BA=LO.resolve(w,AB.wh_break_word);say(`${w.n} breaks the word: ${u.n}'s ${A.n} fizzles`);
   const keep=CUR;CUR={u:w,a:'wh_break_word'};hurt(w,u,Math.max(1,Math.round(LO.base(w,BA))),BA,'wh_break_word');CUR=keep;LO.wfGain(w,1);if(u.st)u.st.chanting=Math.max(u.st.chanting||0,2);checkEnd()}
-function resolveActM(u,a,t,tile,meta){u.metaNow=meta||null;const A0=AB[a]&&LO.resolve(u,AB[a]);LO.wfBefore(u,A0);try{resolveAct(u,a,t,tile)}finally{u.metaNow=null;LO.wfAfter(u,A0,tile||t||u,alive(),dist)}} // Witchfire: spent by the skill, fed by spells
+function resolveActM(u,a,t,tile,meta){u.metaNow=meta||null;const A0=AB[a]&&LO.resolve(u,AB[a]);LO.wfBefore(u,A0);const ln=LO.lawNow;LO.lawNow={u,A:A0};try{resolveAct(u,a,t,tile)}finally{u.metaNow=null;LO.lawNow=ln;LO.wfAfter(u,A0,tile||t||u,alive(),dist);LO.lawAfter(u,A0,t)}} // Witchfire: spent by the skill, fed by spells
 function summon(u,a,x,y){
   const cheap=raiseSpots(u,a).some(c=>c.x===x&&c.y===y); // Necromancer: a raise on a corpse is quick and has no cast time
   spent+=cost(u,a);noteAbility(u,a);if(u.hp<=0)return;payHp(u,AB[a]);
@@ -2132,7 +2133,7 @@ function moveTriggers(mover){ // onEnemyMoveNear: every enemy of the mover gets 
   return false;
 }
 async function moveTo(u,x,y,mcost=moveCost(u),mvr=moveRange(u),std=true,jb=0,aid=null){ // std=false for dash abilities (aid: the dash, for its effect)
-  const path=aid&&AB[aid]&&AB[aid].freeLeap?[[x,y]]:reach(u,mvr,jb).get(x+','+y);if(!std&&aid&&window.FX&&FX.dash)FX.dash(u,u.x,u.y,x,y,aid,path.length);
+  const path=aid&&AB[aid]&&AB[aid].freeLeap?[[x,y]]:reach(u,mvr,jb).get(x+','+y);LO.lawMoved(u);if(!std&&aid&&window.FX&&FX.dash)FX.dash(u,u.x,u.y,x,y,aid,path.length);
   spent+=mcost;u.movedAny=true;u.aim=0;if(std)u.hasMovedThisTurn=true;say(`${u.n} moves`,{dup:1});EV({ev:'move',actor:u.n,tt:tm(u),fx:u.x,fy:u.y,x:x,y:y,steps:path.length,cost:mcost,dash:!std,hid:hidE(u)});mode=null;menu=null;
   const was=busy;busy=true;
   let first=true,ent=null;for(const [px,py] of path){if(zoneCheck(u))break;ent=[u.x,u.y];u.x=px;u.y=py;if(big(u))trample(u);if(u===active)u.hexMoved=(u.hexMoved||0)+1;if(first||!(COMPOSE&&COMPOSE()))render();first=false;await sleep(CR.ai.moveStepMs);if(trapCheck(u)||moveTriggers(u)||over)break} // interrupts stop the mover
@@ -2160,7 +2161,7 @@ function queue(n=CR.turn.previewQueueLength){
   return out;
 }
 const CR_ORDER={hunt:'hunt order',guard:'guard order',flank:'flank order'};
-const stText=u=>{const s=u.st,o=[];if(u.wf)o.push('Witchfire '+u.wf);if(depthOf(u))o.push(trapped(u)?(under(u)?'trapped under ice':'held in ice'):WADES[depthOf(u)].toLowerCase());if(s.shield)o.push('shield '+s.shield);if(u.frost)o.push('cold '+(u.cold||0)+'/'+u.frost.need);for(const k of TICK)if(s[k])o.push(`${k} ${s[k].d}×${s[k].n}`);DEC.forEach(k=>s[k]&&o.push(k+' '+s[k]));for(const k of CR.doctrines)if(s['doc_'+k])o.push(k+' doctrine');if(LO.stanceOf(u))o.push(LO.stanceOf(u)+' stance');if(u.verse)o.push('verses '+u.verse);if(u.flow)o.push('flow '+u.flow);if(u.shade)o.push('charge '+u.shade);if(u.volts)o.push('storm charge '+u.volts);if(u.debt)o.push('debt '+u.debt);if(u.songs&&u.songs.length)o.push('singing '+u.songs.map(x=>AB[x.a].n).join(' + '));if(u.coatN>0)o.push(u.coat+' coat '+u.coatN);if(LO.linkOf(u))o.push('linked to '+u.link.n);if(u.bless)o.push('blessing '+u.bless);if(u.aim)o.push('aim '+u.aim);if(u.arrow)o.push(CR.arrows[u.arrow].label.toLowerCase()+' arrows');if(s.emplaced)o.push('emplaced');if(u.order&&petOf(u))o.push(CR_ORDER[u.order]);if(s.vanish)o.push('vanished');if(u.charge)o.push('charge '+u.charge);if(u.guard)o.push('guarding');return o.join(', ')};
+const stText=u=>{const s=u.st,o=[];{const lw=LO.lawWords(u);if(lw)o.push(lw)}if(u.wf)o.push('Witchfire '+u.wf);if(depthOf(u))o.push(trapped(u)?(under(u)?'trapped under ice':'held in ice'):WADES[depthOf(u)].toLowerCase());if(s.shield)o.push('shield '+s.shield);if(u.frost)o.push('cold '+(u.cold||0)+'/'+u.frost.need);for(const k of TICK)if(s[k])o.push(`${k} ${s[k].d}×${s[k].n}`);DEC.forEach(k=>s[k]&&o.push(k+' '+s[k]));for(const k of CR.doctrines)if(s['doc_'+k])o.push(k+' doctrine');if(LO.stanceOf(u))o.push(LO.stanceOf(u)+' stance');if(u.verse)o.push('verses '+u.verse);if(u.flow)o.push('flow '+u.flow);if(u.shade)o.push('charge '+u.shade);if(u.volts)o.push('storm charge '+u.volts);if(u.debt)o.push('debt '+u.debt);if(u.songs&&u.songs.length)o.push('singing '+u.songs.map(x=>AB[x.a].n).join(' + '));if(u.coatN>0)o.push(u.coat+' coat '+u.coatN);if(LO.linkOf(u))o.push('linked to '+u.link.n);if(u.bless)o.push('blessing '+u.bless);if(u.aim)o.push('aim '+u.aim);if(u.arrow)o.push(CR.arrows[u.arrow].label.toLowerCase()+' arrows');if(s.emplaced)o.push('emplaced');if(u.order&&petOf(u))o.push(CR_ORDER[u.order]);if(s.vanish)o.push('vanished');if(u.charge)o.push('charge '+u.charge);if(u.guard)o.push('guarding');return o.join(', ')};
 const r1=n=>Math.round((n||0)*10)/10;
 const elemText=u=>LO.ELEMENTS.map(e=>(u.immune||[]).includes(e)?' · immune '+LO.cap(e):(u.absorb||[]).includes(e)?' · absorbs '+LO.cap(e):(u.elemRes||{})[e]?' · '+LO.cap(e)+' '+u.elemRes[e]+'%':'').join('');
 const TOTEM_SAYS={ward:t=>`Allies within ${CR.totems.radius} gain ${t.pulse} shield as their turns start.`,flame:t=>`Allies within ${CR.totems.radius} deal +${Math.round(CR.totems.flameDmg*100)}% damage; foes there gain Scorched.`,tide:t=>`Allies within ${CR.totems.radius} regain ${CR.totems.tideMana} extra mana as their turns start.`};
@@ -3143,7 +3144,7 @@ async function aiStep(u){
           if(A.corpse&&v>0&&u.ab.some(x=>AB[x]&&AB[x].corpseRaise)&&LO.minionRoom(units,u)>0&&corpses.length<2)v-=4; // keep the last body for a raise
           if(A.dashLine&&v>0){const c=dashCells(u,A,aim);let end=null;for(const p of c)if(!at(p.x,p.y)&&!noStop(p.x,p.y))end=p;if(!end)v=0;else{const n=near(end,1);if(u.hp<u.max*0.5)v-=n*3}}
           if(v>0)C.push([v,()=>act(u,a,null,aim),a])}}
-      else for(const t of pick(a,targets(u,a))){const d=A.k==='dmg'?est(a,t):0,v=t.totem?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3-(A.aimDiscount&&u.aim>0?1:0);if(v>0)C.push([v,()=>act(u,a,t),a])}
+      else for(const t of pick(a,targets(u,a))){const d=A.k==='dmg'?est(a,t):0,v=t.totem?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3-(A.aimDiscount&&u.aim>0?1:0)+(A.law?LO.lawAI(u,A,t):0);if(v>0)C.push([v,()=>act(u,a,t),a])}
       continue}
     if(A.k==='heal'){if(groundTargeted(A)){for(const t of alive().filter(f=>f.team===u.team&&f.hp<f.max)){const g=areaUnits(u,A,{x:t.x,y:t.y});const v=g.reduce((s,m)=>s+(m.team===u.team?heal(a,m):-(m.hp<m.max?AI_OWN*Math.min(effP(u,A,a),m.max-m.hp)/lvl*(m.hp<m.max*AI.healBelowFraction?1.6:1)+2:0)),0)+echoV(A,t,effP(u,A,a));if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}}
       else for(const t of targets(u,a)){const h0=heal(a,t),v=h0?h0+echoV(A,t,effP(u,A,a)):0;if(v>0)C.push([v,()=>act(u,a,t),a])}continue}
@@ -3155,6 +3156,7 @@ async function aiStep(u){
       if(fx.shield)v+=(A.shieldCap?Math.min(fx.shield/lvl,12,Math.max(0,A.shieldCap-(u.st.shield||0))/lvl):Math.max(0,Math.min(fx.shield/lvl,12)-(u.st.shield||0)/lvl*0.6))*(th?0.7:(A.shieldCap&&near(u,5)?0.5:0.15));
       if(fx.vanish&&!amb)v+=near(u,5)?(u.ab.some(x=>AB[x]&&(AB[x].flank||AB[x].bonusIfVanished))?10:4):0;
       if(fx.taunt)v+=alive().some(m=>m.team===u.team&&m!==u&&near(m,2))&&u.hp>u.max*0.5?5:0;
+      if(A.law||fx.kings_writ)v+=LO.lawAI(u,A); // Crier
       if(fx.break_word){const c=foes.filter(f=>!hidden(f,u)&&spellUser(f)&&f.mana>=2&&dist(f,u)<=4).length;v+=c?4+c:0} // Witch-hunter
       if(fx.unbent){const c=foes.filter(f=>!hidden(f,u)&&spellUser(f)&&dist(f,u)<=6).length;v+=c?2+c*1.5:0}
       if(fx.running_fire){const seen=foes.filter(f=>!hidden(f,u));if(seen.length&&!seen.some(f=>u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&canHit(u,LO.resolve(u,AB[x]),u,f))))v+=4} // Outrider: nothing to shoot from here

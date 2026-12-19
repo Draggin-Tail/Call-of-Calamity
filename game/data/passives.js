@@ -27,6 +27,9 @@ window.GAME_DATA.passives = {
   heavy_weapons:    { name: 'Heavy Weapons',    desc: 'Use greatswords, mauls and polearms.', unlocks: { weapons: ['greatsword', 'maul', 'polearm'] } },
   arcane_training:  { name: 'Arcane Training', desc: 'Use wands, staves and spellbooks.', unlocks: { weapons: ['wand', 'staff'], offhand: ['book'] } },
   holy_training:    { name: 'Holy Training',    desc: 'Use maces and holy relics.', unlocks: { weapons: ['mace'], offhand: ['relic'] } },
+  // ---- Crier (Wat Corley, design/comrade_classes.md) ----
+  witness:          { name: 'Witness',          desc: 'When anyone breaks your law, they are Marked for 1 turn and you regain 1 mana.', witness: 1, innateFor: ['crier'] },
+  steady_voice:     { name: 'Steady Voice',     desc: 'Silence and Stun on you last 1 turn less, so a short one cannot end your law.', shorten: { silence: 1, stun: 1 } },
   // ---- Witch-hunter (Brannoc Thorne, design/comrade_classes.md) ----
   witchfire:        { name: 'Witchfire',        desc: 'Each foe\'s spell that hits you or lands within 2 hexes gives 1 Witchfire (up to 4). Your next damage skill spends it all: +20% damage each. It fades by 1 at the end of a turn that gave you none.', witchfire: 1, innateFor: ['witch_hunter'] },
   steel_mind:       { name: 'Steel Mind',       desc: 'Immune to Charm and Confused.', statusImmune: ['charm', 'confused'] },
@@ -208,6 +211,7 @@ window.GAME_DATA.passiveLists = {
   tracker:      ['predator_instinct', 'woodcraft', 'trophy_hunter'],
   outrider:     ['saddle_born'],
   witch_hunter: ['steel_mind'],
+  crier:        ['steady_voice'],
   cleric:       ['light_training', 'overflowing_grace', 'purity'],
   druid:        ['verdant_mantle', 'nature_bond', 'wild_growth'],
   shaman:       ['ancestral_link', 'spirit_ward', 'warding_drum'],
