@@ -304,20 +304,21 @@ body.campaign #top .skirm{display:none}
   .stv-legend{gap:2px 8px;font-size:9px}
 }
 /* ---- Victory (UI pass phase 4) ---- */
-#vic{position:absolute;inset:0;z-index:14;background:radial-gradient(ellipse at 50% 0%,#2a2414,#0a0f15 70%);color:var(--ink);font:13px/1.3 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--sg:#e2b24c;--sl:rgba(217,178,90,.55);--serif:'Cardo','Palatino Linotype',Palatino,Georgia,serif}
-#vic.lost{background:radial-gradient(ellipse at 50% 0%,#2a1616,#0a0f15 70%)}
-#vic *{box-sizing:border-box}#vic .dim{color:#9aa3ad}
+:is(#vic,#vic-out){position:absolute;inset:0;z-index:14;background:radial-gradient(ellipse at 50% 0%,#2a2414,#0a0f15 70%);color:var(--ink);font:13px/1.3 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--sg:#e2b24c;--sl:rgba(217,178,90,.55);--serif:'Cardo','Palatino Linotype',Palatino,Georgia,serif}
+#vic>*{animation:vicIn .35s ease-out}@keyframes vicIn{from{opacity:0}to{opacity:1}}#vic-out{position:absolute;inset:0;z-index:14;pointer-events:none;opacity:0;transition:opacity .35s}
+:is(#vic,#vic-out).lost{background:radial-gradient(ellipse at 50% 0%,#2a1616,#0a0f15 70%)}
+:is(#vic,#vic-out) *{box-sizing:border-box}:is(#vic,#vic-out) .dim{color:#9aa3ad}
 .vic-screen{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 8px);max-width:560px;margin:0 auto}
 .vic-l,.vic-r{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}.vic-r{flex:1}
 .vic-ban{text-align:center;flex:none;padding:2px 0 4px}
 .vic-ban h1{margin:0;font:700 23px/1.1 var(--serif);letter-spacing:.08em;text-transform:uppercase;color:#f3d27e;text-shadow:0 2px 0 #000,0 0 14px rgba(226,178,76,.45)}
 .vic-ban h1::before,.vic-ban h1::after{content:'❖';font-size:.7em;margin:0 .4em;vertical-align:.12em;color:var(--sg)}
-#vic.lost .vic-ban h1{color:#e8a49a;text-shadow:0 2px 0 #000,0 0 14px rgba(226,102,90,.45)}#vic.lost .vic-ban h1::before,#vic.lost .vic-ban h1::after{color:#c0574c}
-.vic-tag{font:italic 600 15px var(--serif);color:var(--sg);margin:1px 0}#vic.lost .vic-tag{color:#e2665a}
+:is(#vic,#vic-out).lost .vic-ban h1{color:#e8a49a;text-shadow:0 2px 0 #000,0 0 14px rgba(226,102,90,.45)}:is(#vic,#vic-out).lost .vic-ban h1::before,:is(#vic,#vic-out).lost .vic-ban h1::after{color:#c0574c}
+.vic-tag{font:italic 600 15px var(--serif);color:var(--sg);margin:1px 0}:is(#vic,#vic-out).lost .vic-tag{color:#e2665a}
 .vic-ban .dim{font-size:11px}.vic-lead{font-size:11px;color:#e8c8a0;margin-top:2px}
 .vic-top{display:grid;grid-template-columns:1.6fr 1fr;gap:6px;flex:none}
 .vic-sp,.vic-best,.vic-co,.vic-rf{padding:5px 7px 6px;min-height:0;overflow:hidden}
-#vic h3{margin:0 0 4px;padding:0 2px 3px;font:700 9.5px system-ui;letter-spacing:.16em;color:var(--sg);border-bottom:1px solid rgba(217,178,90,.25);text-align:center;display:block}
+:is(#vic,#vic-out) h3{margin:0 0 4px;padding:0 2px 3px;font:700 9.5px system-ui;letter-spacing:.16em;color:var(--sg);border-bottom:1px solid rgba(217,178,90,.25);text-align:center;display:block}
 .vic-li{display:flex;align-items:center;gap:7px;padding:2px 0;min-width:0}.vic-li b{font:600 12px system-ui;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vic-li .stv-slot{width:28px;height:28px}.vic-li .stv-slot img{width:24px;height:24px}.vic-coin{--tc:#e2b24c}.vic-coin b{font-size:14px!important}
 .vic-sp .vic-li:nth-of-type(n+5){display:none}
@@ -341,8 +342,8 @@ body.campaign #top .skirm{display:none}
 .vic-rep .vic-foot{flex-direction:row}.vic-rep .vic-foot .sb{flex:1}
 .vic-rf{flex:1;display:flex;flex-direction:column}.vic-rl{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px}
 .vic-rl .card{margin:0}
-#vic.n5 .vic-rows,#vic.n6 .vic-rows{grid-template-columns:1fr 1fr;gap:4px 8px}
-#vic.n5 .vic-sub,#vic.n6 .vic-sub{flex-direction:column;gap:0}#vic.n5 .vic-p,#vic.n6 .vic-p{width:34px;height:34px}
+:is(#vic,#vic-out).n5 .vic-rows,:is(#vic,#vic-out).n6 .vic-rows{grid-template-columns:1fr 1fr;gap:4px 8px}
+:is(#vic,#vic-out).n5 .vic-sub,:is(#vic,#vic-out).n6 .vic-sub{flex-direction:column;gap:0}:is(#vic,#vic-out).n5 .vic-p,:is(#vic,#vic-out).n6 .vic-p{width:34px;height:34px}
 @media (orientation:landscape){
   .vic-screen{max-width:none;display:grid;grid-template-columns:minmax(250px,.85fr) 1.15fr;grid-template-rows:auto 1fr;gap:6px 8px;padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
   .vic-ban{grid-column:1/-1;padding:0}.vic-ban h1{font-size:20px}.vic-tag{font-size:13px;display:inline;margin-right:8px}.vic-ban .dim{display:inline}
@@ -350,8 +351,8 @@ body.campaign #top .skirm{display:none}
   .vic-best{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"h h" "p n" "p d";text-align:left;gap:0 8px;align-items:center}.vic-best h3{grid-area:h}.vic-best .vic-bp{grid-area:p;width:44px;height:44px}.vic-best b{grid-area:n;align-self:end}.vic-best .dim{grid-area:d;align-self:start}.vic-best{align-content:start}
   .vic-sp .vic-li:nth-of-type(n+4){display:none}
   .vic-u{max-height:54px}.vic-p{width:36px;height:36px}
-  #vic.n4 .vic-rows,#vic.n5 .vic-rows,#vic.n6 .vic-rows{grid-template-columns:1fr 1fr;gap:2px 8px}
-  #vic.n4 .vic-sub{flex-direction:column;gap:0}
+  :is(#vic,#vic-out).n4 .vic-rows,:is(#vic,#vic-out).n5 .vic-rows,:is(#vic,#vic-out).n6 .vic-rows{grid-template-columns:1fr 1fr;gap:2px 8px}
+  :is(#vic,#vic-out).n4 .vic-sub{flex-direction:column;gap:0}
   .vic-rep{grid-template-columns:1fr}.vic-rep .vic-rf{grid-column:1/-1}.vic-rep .vic-foot{grid-column:1/-1}
 }
 /* equip, portrait: the slot list is replaced by the strip */
@@ -1530,7 +1531,8 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   let VIC = null;
   function drawVictory() {
     let root = document.getElementById('vic');
-    if (!VIC) { if (root) root.remove(); return; }
+    // closing: fade the results out over the map beneath (no hard cut); the id changes at once, so nothing else sees it as open
+    if (!VIC) { if (root) { root.id = 'vic-out'; setTimeout(() => root.remove(), 400); } return; }
     if (!root) { root = h('div', { id: 'vic' }); lpBind(root); document.getElementById('shell').appendChild(root); }
     root.innerHTML = ''; root.className = (VIC.won ? 'won' : 'lost') + ' n' + VIC.company.length;
     root.appendChild(VIC.page ? vicReports() : vicMain());

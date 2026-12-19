@@ -121,6 +121,14 @@ button.sm{min-height:0;padding:4px 10px}
 #log{color:var(--dim);font-size:13px;min-height:3.9em}
 #log div:first-child{color:var(--ink)}
 #over,#setup{position:fixed;inset:0;background:#000d;display:none;place-items:center;overflow:auto;padding:12px}
+/* the end of a campaign fight (design/battle_end.md): the HUD fades, a banner holds over the field, then a fade to black */
+#app.ending #top,#app.ending #bar,#app.ending #obj,#app.ending .zm,#app.ending #log,#app.ending #hud{opacity:0;pointer-events:none;transition:opacity .35s}
+#endban{position:fixed;inset:0;z-index:40;display:grid;place-items:center;pointer-events:auto;background:radial-gradient(ellipse at 50% 50%,#0008,#0000 65%);opacity:0;transition:opacity .3s}
+#endban.on{opacity:1}#endban div{text-align:center;transform:scale(.86);transition:transform .45s cubic-bezier(.2,1.4,.4,1)}#endban.on div{transform:scale(1)}
+#endban b{display:block;font:700 46px 'Cardo',Palatino,Georgia,serif;letter-spacing:.08em;color:#e2b24c;text-shadow:0 3px 0 #000,0 0 18px rgba(226,178,76,.5)}
+#endban.lost b{color:#e8a49a;text-shadow:0 3px 0 #000,0 0 18px rgba(226,102,90,.45)}#endban i{display:block;font:italic 600 15px 'Cardo',Palatino,Georgia,serif;color:#d9c9a0;text-shadow:0 2px 0 #000;margin-top:2px}
+#endfade{position:fixed;inset:0;z-index:41;background:#000;opacity:0;pointer-events:none;transition:opacity .4s}#endfade.on{opacity:1}
+
 #over>div,#setup>div{background:var(--panel);padding:20px;border-radius:12px;text-align:center;width:100%;max-width:420px}
 #over h2,#setup h2{font:600 22px Palatino,Georgia,serif;margin:0 0 12px}
 #setup{display:grid}#setup h3{font:600 14px Palatino,Georgia,serif;margin:0 0 6px;color:var(--dim)}
@@ -603,7 +611,7 @@ function start(){
   if(OBJ&&OBJ.type==='alive'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.target,es.length-1)];if(L)L.prey=true}
   if(BATTLE&&BATTLE.firstStrike){const T=CR.turn.meterThreshold;units.forEach(u=>{u.meter=u.baseTeam===BATTLE.firstStrike?T:0})} // an ambush gives the party the first strike; a trap gives it to the foe
   if(OBJ&&OBJ.type==='leader'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.leader,es.length-1)];if(L)L.leader=true}
-  logs=[];LOG=[];KILLS=[];ENDED=false;TURN=0;CUR=null;HC=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;DSEQ=0;HZ=hzInit();DRAW=false;over=false;busy=false;mode=null;inspect='';bonus=0;coachClear();COACHSEEN=new Set();
+  ENDT.forEach(clearTimeout);ENDT=[];$('app').classList.remove('ending');['endban','endfade'].forEach(i=>{const e=document.getElementById(i);if(e)e.remove()});logs=[];LOG=[];KILLS=[];ENDED=false;TURN=0;CUR=null;HC=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;DSEQ=0;HZ=hzInit();DRAW=false;over=false;busy=false;mode=null;inspect='';bonus=0;coachClear();COACHSEEN=new Set();
   $('over').style.display='none';
   FOCUS=null;
   if(BATTLE&&BATTLE.placement&&(POS.P.length>units.filter(isPartyU).length||(BATTLE.benchBuilds||[]).length)){ // FFT-style: choose who goes in and arrange them on the blue tiles first
@@ -1827,7 +1835,7 @@ function checkEnd(){
 // ---- Battle API: the campaign (or anything else) starts a fight with explicit parties and a map, and gets a result back.
 // Battle.start({ playerBuilds, enemyBuilds, map, hideOverlay, onEnd(result) })  builds may carry id, name and faction.
 // result = { won, mapKey, turns, survivors[{id,name,faction,hp,max}], fallen[...], kills[{killer,killerTeam,victim,victimTeam,victimFaction,ability,turn}], factionKills{faction:n}, log }
-function finishBattle(won){
+function finishBattle(won,quick){
   if(ENDED)return;ENDED=true;coachClear();
   const info=u=>({id:u.uid,name:u.n,job:u.job,faction:u.faction,hp:Math.max(0,u.hp),max:u.max});
   const mine=units.filter(isPartyU),fk={};
@@ -1835,7 +1843,23 @@ function finishBattle(won){
   const ustats={};mine.forEach(u=>{ustats[u.uid]={uses:u.tally?u.tally.uses:0,helps:u.tally?u.tally.helps:0,dmg:u.tally&&u.tally.dmg||0,kills:KILLS.filter(k=>k.killer===u.uid&&k.victimTeam==='E').length,alive:u.hp>0}});
   const res={won:!!won,draw:!!DRAW,unitStats:ustats,mapKey:MAPKEY,turns:TURN,rounds:ROUND(),objective:OBJ?OBJ.type:'rout',survivors:mine.filter(u=>u.hp>0).map(info),fallen:mine.filter(u=>u.hp<=0).map(info),kills:KILLS.slice(),factionKills:fk,log:LOG.slice(),guests:units.filter(u=>u.guest).map(u=>({id:u.guest,name:u.n,alive:u.hp>0,hp:Math.max(0,u.hp)})),delivered:DELIV,objects:units.filter(u=>u.obj).map(u=>({id:u.id,name:u.n,down:u.hp<=0,done:u.work?u.work.done:0}))};
   window.Battle.last=res;
-  if(BATTLE&&BATTLE.onEnd){const cb=BATTLE.onEnd;setTimeout(()=>cb(res),0)}
+  if(BATTLE&&BATTLE.onEnd){const cb=BATTLE.onEnd;if(BATTLE.hideOverlay&&!quick)endBeat(res,()=>cb(res));else setTimeout(()=>cb(res),0)}
+}
+// The end of a campaign fight, as in FFT: the last blow lands, the HUD fades, a banner holds over the field, then a fade to black
+// before the results. Battle.last is set at once (tests read it); only onEnd waits. A tap skips to the fade. A retreat skips it all.
+const END_MS={settle:450,hold:1500,fade:400};var ENDT=[];
+function endBeat(res,done){
+  const app=$('app'),ret=document.getElementById('sh-retreat');if(ret)ret.style.display='none';
+  const ban=document.createElement('div');ban.id='endban';ban.className=res.won?'':'lost';
+  ban.innerHTML='<div><b></b><i></i></div>';ban.querySelector('b').textContent=res.draw?'Draw':res.won?'Victory':'Defeat';
+  ban.querySelector('i').textContent=res.draw?'Neither side stands':res.won?'The field is yours':'The field is lost';
+  const fade=document.createElement('div');fade.id='endfade';let stage=0;
+  const clear=()=>{ENDT.forEach(clearTimeout);ENDT=[]};
+  const finish=()=>{if(stage>2)return;stage=3;clear();ban.remove();fade.remove();app.classList.remove('ending');done()};
+  const toBlack=()=>{if(stage>1)return;stage=2;clear();fade.classList.add('on');ENDT.push(setTimeout(finish,END_MS.fade))};
+  ban.onclick=toBlack;
+  ENDT.push(setTimeout(()=>{stage=1;app.classList.add('ending');document.body.append(ban,fade);requestAnimationFrame(()=>requestAnimationFrame(()=>ban.classList.add('on')));
+    ENDT.push(setTimeout(toBlack,END_MS.hold))},END_MS.settle));
 }
 // ---- Scenes (design/cinematics.md): a story beat played out on the board, with scripted movement and in-scene choices.
 // Battle.scene(script, {onChoose(id) -> {text}|string, onDone(choice)}). script = {map, place, time, zoom, cast:[{id, name, race, primary, team:'P'|'E', at:[x,y], face, off}], steps:[...]}.
@@ -2060,7 +2084,7 @@ window.Battle={
     ['P','E'].forEach(t=>{if(party[t].length>POS[t].length)throw new Error('Map '+MAPKEY+' has '+POS[t].length+' spawn tiles for team '+t+', got '+party[t].length+' units')});
     if(window.FX)FX.clear();$('setup').style.display='none';start();
   },
-  abort(){if(!ENDED){PL=null;over=true;finishBattle(false)}}, // retreat: counts as a loss
+  abort(){if(!ENDED){PL=null;over=true;finishBattle(false,true)}}, // retreat: counts as a loss
   scene(sc,cb){sceneStart(sc,cb)},skipScene(){if(SCENE)sceneEnd()},sceneState:()=>SCENE&&{intro:SCENE.intro,closing:SCENE.closing,view:VIEW.a-VIEW.t,id:SCENE.sc.id,i:SCENE.i,speaker:SCENE.speaker&&SCENE.speaker.cid,choice:SCENE.choice,cam:{mode:VMODE,angle:VIEW.t},follow:SCENE.follow&&SCENE.follow.cid,log:SCENE.log.slice(),units:units.map(u=>({id:u.cid,x:u.x,y:u.y}))},
   last:null
 };

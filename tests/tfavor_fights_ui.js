@@ -22,7 +22,7 @@ async function run(b,jobId,win,check){
   const inFight=await p.evaluate(()=>({objs:units.filter(u=>u.obj).length,guests:units.filter(u=>u.guest).length,foes:units.filter(u=>u.baseTeam==='E'&&!u.obj).length,txt:typeof objText==='function'&&OBJ?objText():''}));
   await p.evaluate(win=>{const mine=units.filter(u=>u.baseTeam==='P'&&!u.guest&&!u.obj);
     if(win){units.filter(u=>u.obj&&u.work).forEach(o=>{o.work.done=o.work.times});units.filter(u=>u.baseTeam==='E'&&!u.obj).forEach(f=>{f.hp=0})}else mine.forEach(u=>u.hp=0);checkEnd()},win);
-  await p.waitForTimeout(1800);
+  await p.waitForTimeout(3600);
   const vic=await p.evaluate(()=>{const r=document.getElementById('vic');return r?r.className+' '+(r.querySelector('.vic-ban h1')||{}).textContent:null});
   await clickT('#vic button','Continue');await p.waitForTimeout(600);
   const state=await p.evaluate(()=>{const s=GAME_SHELL.state(),C=GAME_CAMPAIGN;return{owed:C.favorsOwed(s,'crown'),open:!!C.favorOpen(s)}});
