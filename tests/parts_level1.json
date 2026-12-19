@@ -1,8 +1,8 @@
 {
- "squire": {"atk_iron_sword":6,"slash":10,"stone_toss":3,"shield_bash":12,"second_wind":10},
- "scout": {"atk_longbow":5,"shortbow":6,"expose":3,"hit_and_fade":9},
- "acolyte": {"atk_iron_mace":5,"spirit_spark":6,"salve":15,"radiant_bolt":13},
- "apprentice": {"atk_wand_fire":8,"spark":7,"ember":11,"chill":9,"frost_nova":8},
+ "squire": {"atk_iron_sword":6,"slash":13,"stone_toss":3,"shield_bash":8,"second_wind":10},
+ "scout": {"atk_longbow":5,"shortbow":8,"expose":3,"hit_and_fade":9},
+ "acolyte": {"atk_iron_mace":5,"spirit_spark":4,"salve":15,"radiant_bolt":13},
+ "apprentice": {"atk_wand_fire":8,"spark":5,"ember":8,"chill":9,"frost_nova":8},
  "warrior": {"atk_iron_sword":9,"pommel":9,"cleave":16,"shield_charge":13,"execute":28},
  "sentinel": {"atk_iron_sword":7,"rebuke":19,"aegis":11,"spellward":11,"retribution_ward":9,"spellstrike":20,"sanctuary":8,"judgment":18},
  "bulwark": {"atk_iron_mace":12,"slam":13,"fortify":15,"rampart_strike":16,"phalanx":13,"crushing":26,"battering_charge":18,"bastion_call":9},

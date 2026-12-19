@@ -139,7 +139,7 @@ ok('Elixir and Soothing Circle regenerate for 4 turns, once each',r.e===4&&r.n==
 r=await run(async()=>{setup(['apprentice','squire'],['warrior']);const [ap,sq,f]=units;P(ap,3,3);P(f,5,3);P(sq,2,3);await cast(ap,'spark',f);const sk=f.st.shock>0;await cast(ap,'ember',f);await cast(ap,'chill',f);await cast(sq,'rally',ap);turn(ap);const sc=cost(ap,'spark');
   const s={sk,sc:f.st.scorched>0,fb:f.st.frostbite>0,ch:f.st.chill>0,h:ap.st.haste,q:ap.st.quick};setup(['scout'],['warrior']);const [u,g]=units;P(u,3,3);P(g,4,3);await cast(u,'pocket_sand',g);s.sand=[g.st.blind,g.st.slow,g.st.wither];u.st.quick=0;turn(u);noteAbility(u,'quickstep');s.qs=u.st.quick;return s});
 ok('Spark shocks, Ember scorches, Chill frostbites, Rally gives Quick',r.sk&&r.sc&&r.fb&&r.ch&&r.h>0&&r.q>0,r);
-ok('Pocket Sand blinds, slows and withers; Quickstep gives Quick',r.sand.every(x=>x>0)&&r.qs>0,r);
+ok('Pocket Sand blinds and slows, no Wither (retune 2026-12-19); Quickstep gives Quick',r.sand[0]===2&&r.sand[1]===1&&!r.sand[2]&&r.qs>0,r);
 
 // ---- the archer family (design/archer_kit.md, marksman_kit.md, tracker_kit.md) ----
 r=await run(async()=>{setup(['archer'],['warrior','warrior']);const [u,f,g]=units;P(u,2,3);P(f,5,3);P(g,6,3);const range=LO.resolve(u,AB.rapid_fire).r;
