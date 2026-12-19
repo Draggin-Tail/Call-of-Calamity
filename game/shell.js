@@ -1063,6 +1063,9 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     out.push(h('div', { class: 'dim', text: 'You are here.' }));
     { const g = C.lifeGreeting && C.lifeGreeting(ST, id); if (g) out.push(h('div', { class: 'card', style: 'font-style:italic;margin:6px 0', text: g.text })); }   // faction life phase A: one line for arriving
     { const hl = C.lifeHall && C.lifeHall(ST, id); if (hl && hl.length) out.push(hallBlock(id, hl)); }
+    if (C.comradesHere) C.comradesHere(ST, id).forEach(c => out.push(h('div', { class: 'card', style: 'border-color:var(--gold)' }, npcHead(c.name), h('div', { style: 'margin-top:4px', text: c.text }),
+      c.can ? btn('Take ' + c.name.split(' ')[0] + ' into your company', () => { const r = C.comradeTakeBack(ST, c.id); if (!r.ok) { toast(r.reason, true); return; } toast(r.name + ' joins your company'); autosave(); render(); nodeSheet(id); }, 'full pri')
+        : h('div', { class: 'dim', style: 'margin-top:4px', text: c.reason + '. Part ways with someone to make room.' }))));   // comrades (data/comrades_join.js)
     if (C.asksAt) C.asksAt(ST, id).forEach(c => { out.push(h('div', { class: 'card', style: c.kind === 'cool' ? 'border-color:var(--foe)' : c.kind === 'summons' ? 'border-color:var(--gold)' : '' }, h('b', { text: c.title }), h('div', { style: 'margin-top:4px' + (c.kind === 'cool' ? ';font-style:italic' : ''), text: c.text }),
       c.kind === 'dilemma' ? [btn('Back ' + c.d.m.who + ': ' + c.d.m.label, () => dilemmaPick(id, c.d, 'm'), 'full'), btn('Back ' + c.d.o.who + ': ' + c.d.o.label, () => dilemmaPick(id, c.d, 'o'), 'full')]
       : c.kind === 'summons' ? btn(c.action, () => { const r = C.summonsAnswer(ST); if (!r.ok) { toast(r.reason, true); return; } autosave(); render(); sheet(r.name, () => [h('div', { class: 'card' }, npcHead(r.name), h('div', { style: 'margin-top:6px;font-style:italic', text: r.text }), h('div', { class: 'good', style: 'margin-top:6px', text: 'They think the better of you for coming.' })), btn('Back', () => nodeSheet(id), 'full')]); }, 'full pri')
@@ -1594,12 +1597,21 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         return h('div', { class: 'card', onclick: () => openStatus(u.id) },
         h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', { text: u.name }), ' ', h('span', { class: 'dim', text: (D.races[u.race] ? D.races[u.race].name + ' · ' : '') + 'Lv ' + u.level + ' · ' + cname(u.primary) + (u.secondary ? ' / ' + cname(u.secondary) : '') })),
           aw ? h('span', { class: 'dim', text: 'Away' }) : [
-            i > 0 ? btn('Send out', e => { e.stopPropagation(); dispatchSheet(u.id); }, 'sm') : null]),
+            i > 0 ? btn('Send out', e => { e.stopPropagation(); dispatchSheet(u.id); }, 'sm') : null,
+            u.comrade && C.comradeCanPart ? btn('Part ways', e => { e.stopPropagation(); partSheet(u.id); }, 'sm') : null]),
         xpBar(u), h('div', { class: 'dim', text: S.jpOf(u, u.primary) + ' JP in ' + cname(u.primary) }),
         aw ? h('div', { class: 'dim', text: S.RULES.dispatch.kinds[aw.kind].name + ': back on day ' + aw.end + ' (day ' + ST.world.day + ' now)' }) : null,
         cu > 1 ? h('div', { class: 'dim', text: 'Catching up: +' + Math.round((cu - 1) * 100) + '% XP and JP' }) : null,
         S.nothingLeft(u) ? h('div', { class: 'dim', text: 'Nothing left to learn as ' + cname(u.primary) + '. A new class would give them something to work on.' }) : null); })));
   }
+  function partSheet(unitId) { // a comrade leaves the company for now (data/comrades_join.js)
+    const u = ST.roster.find(x => x.id === unitId); if (!u) return; const chk = C.comradeCanPart(ST, unitId), f = S.sexOf(u) === 'f', his = f ? 'her' : 'his', him = f ? 'her' : 'him';
+    sheet('Part ways with ' + u.name, () => [h('div', { class: 'card' }, npcHead(u.name),
+      h('div', { style: 'margin-top:4px', text: chk.ok ? u.name + ' keeps ' + his + ' level and skills. ' + (f ? 'Her' : 'His') + ' gear goes to your stash. You can take ' + him + ' back at ' + chk.where + '.' : chk.reason + '.' })),
+      chk.ok ? btn('Part ways', () => { const r = C.comradePart(ST, unitId); if (!r.ok) { toast(r.reason, true); return; } autosave(); render(); sheet(r.name, () => [h('div', { class: 'card', text: r.text }), btn('Close', closeSheet, 'full')]); }, 'full') : null,
+      btn('Keep ' + him, closeSheet, 'full pri')]);
+  }
+  const comradeNews = () => { const n = C.comradeNotesTake ? C.comradeNotesTake(ST) : []; if (n.length) toast(n.join(' ')); };
   function dispatchSheet(unitId) {
     const u = ST.roster.find(x => x.id === unitId); if (!u) return;
     sheet('Send out ' + u.name, () => {
@@ -1946,7 +1958,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   const attention = () => false;   // the Factions tab is status only; anything to act on shows in the Journal
   function acceptOffer(o) {
     const r = C.acceptOffer ? C.acceptOffer(ST, o.faction) : (o.kind === 'join' ? S.joinRank(ST, o.faction, { leave: true }) : S.promote(ST, o.faction));
-    if (!r.ok) { toast(r.reason, true); return; }
+    if (!r.ok) { toast(r.reason, true); return; } comradeNews();
     const next = C.rankHint && C.rankHint(ST, o.faction);
     autosave(); render();
     sheet(o.kind === 'join' ? 'You are one of them' : 'Promoted', () => [h('div', { class: 'card', style: 'border-color:' + D.factions[o.faction].color }, h('b', { style: 'color:' + D.factions[o.faction].color, text: S.getRank(ST, o.faction).title + ' of ' + fname(o.faction) }),
@@ -1963,7 +1975,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function rankCard(r) {
     const f = r.faction, F = D.factions[f];
     return h('div', { class: 'card' }, h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', { style: 'color:' + F.color, text: r.title }), h('div', { class: 'dim', text: F.name + ' · rank ' + r.rank + ' of 4' + (r.dormant ? ' · stepped back' : '') })),
-      h('div', { class: 'row' }, btn(r.dormant ? 'Return' : 'Step back', () => { S.setDormant(ST, f, !r.dormant); autosave(); render(); }, 'sm'), btn('Leave', () => { const x = S.leaveRank(ST, f); toast('You left the ' + fname(f)); autosave(); render(); }, 'sm bad'))),
+      h('div', { class: 'row' }, btn(r.dormant ? 'Return' : 'Step back', () => { S.setDormant(ST, f, !r.dormant); autosave(); render(); }, 'sm'), btn('Leave', () => { const x = S.leaveRank(ST, f); toast('You left the ' + fname(f)); comradeNews(); autosave(); render(); }, 'sm bad'))),
       C.rankHint && C.rankHint(ST, f) ? h('div', { class: 'gold', style: 'margin-top:6px;font-size:13px', text: C.rankHint(ST, f) }) : null);
   }
   function hearthCard() {

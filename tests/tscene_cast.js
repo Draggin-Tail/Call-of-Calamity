@@ -1,5 +1,5 @@
 // The major characters' scenes (design/cinematics.md, 5d). Portrait and landscape: Harrow's supper (a plain choice), the knighting (Voss walks in
-// to the vigil), Aldermere steel (a choice that starts a fight, set up after the scene), Thorne's parley (he joins you, and says so in the scene),
+// to the vigil), Aldermere steel (a choice that starts a fight, set up after the scene), Thorne's parley (he turns; he joins you later, at Synod rank 3), Kit Ashby joining (then parting ways and coming back),
 // Wil and the ring, and Voss on the morning after a broken Moot.
 // Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tscene_cast.js   (SHOTS=dir saves a picture of each)
 const { chromium } = require('playwright');
@@ -39,6 +39,17 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     await run('thorne_parley', D + " d.proof.forbidden_hoard = { held: true, defended: 0 }; st.world.flags.thorne_beaten = 1; st.world.location = 'millstream';", 'show', 'Millstream', 'thorne');
     ok(await p.evaluate(() => GAME_SHELL.state().world.flags.thorne_turned !== undefined), o + ' thorne_parley: Thorne turns');
     await run('wil_crown', D + " d.proof.lost_prince = { held: true }; st.world.location = 'outlaws_rest';", 'his_choice', 'Outlaw\'s Rest', 'wil');
+    await run('comrade_kit', "S.joinRank(st, 'broken_banner', { force: true, leave: true }); S.promote(st, 'broken_banner', { force: true }); st.world.location = 'outlaws_rest';", 'take', 'Outlaw\'s Rest', 'rook');
+    ok(await p.evaluate(() => GAME_SHELL.state().roster.some(u => u.comrade === 'kit')), o + ' comrade_kit: Kit joins your company');
+    { const col = () => p.evaluate(() => document.querySelector('#sh-col').innerText.replace(/\n+/g, ' | ')), click = t => p.evaluate(t => [...document.querySelectorAll('#sh-col button, .sheet button, button')].filter(x => x.innerText.trim() === t).pop().click(), t);
+      await p.evaluate(() => [...document.querySelectorAll('#sh-col button')].find(x => x.innerText.trim() === 'Roster').click()); await p.waitForTimeout(400);
+      ok(/Part ways/.test(await col()), o + ' the roster offers Kit "Part ways"');
+      await click('Part ways'); await p.waitForTimeout(300); await click('Part ways'); await p.waitForTimeout(400);
+      ok(await p.evaluate(() => !GAME_SHELL.state().roster.some(u => u.comrade === 'kit') && GAME_SHELL.state().world.comrades.kit.state === 'parted'), o + ' Kit parts ways');
+      await p.evaluate(() => GAME_SHELL.nodeSheet('outlaws_rest')); await p.waitForTimeout(400);
+      const back = await p.evaluate(() => { const b = [...document.querySelectorAll('#sh-sheet.on button')].find(x => /^Take Kit into your company/.test(x.innerText.trim())); if (b) b.click(); return !!b; });
+      await p.waitForTimeout(300); ok(back && await p.evaluate(() => GAME_SHELL.state().roster.some(u => u.comrade === 'kit')), o + ' Kit comes back from Outlaw\'s Rest\'s card');
+      await p.evaluate(() => { const x = document.querySelector('#sh-sheet.on .ph button'); if (x) x.click(); [...document.querySelectorAll('#sh-col button')].find(x => x.innerText.trim() === 'Map').click(); }); await p.waitForTimeout(400); }
     await run('realm_court', "st.world.realm = { outcome: 'broken' }; st.world.location = 'crown_keep';", 'go', 'Crown Keep', 'voss');
     ok(!errs.length, o + ': no page errors ' + errs.join(' | '));
     await p.close();
