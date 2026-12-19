@@ -117,7 +117,8 @@
       // reward items take the fight's level band (a dungeon's last floor one above); the encounter record itself is not changed
       if (info.reward && info.reward.items && C.rewardTier && GT()) { const rt = C.rewardTier(encId, lv), items = {}; for (const id in info.reward.items) { const n = info.reward.items[id], to = GT().tierItem(id, rt); items[to] = (items[to] || 0) + n; } info.reward = Object.assign({}, info.reward, { items }); }
       // difficulty easing (every campaign fight but the arena): weaker foes, never more at the start than you can field, smaller waves
-      if (!E.arena) { info.ease = C.EASE.foe; C.easeFight(info, fieldSize(info), lv); }
+      // a siege stage of your own attack (conquest.js) keeps its extra defenders: later stages may outnumber you (user, 2026-12-19)
+      if (!E.arena) { info.ease = C.EASE.foe; C.easeFight(info, E.assault ? 0 : fieldSize(info), lv); }
       return info;
     };
     C.EASE = { foe: { hp: 0.85, power: 0.85 }, waves: 0.5 };
