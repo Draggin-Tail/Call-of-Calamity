@@ -94,7 +94,8 @@
       options: [
         { id: 'pay', label: 'Pay the toll (40 gold)', hint: 'The Crown counts it in your favour.', gold: -40, standing: { crown: 10 } },
         { id: 'argue', label: 'Argue that the toll is not lawful here', hint: 'He lets you through, and writes your name down.', standing: { crown: -5 } },
-        { id: 'fight', label: 'Cut the rope and see who follows', hint: 'A fight, and the Crown hears of it.', standing: { crown: -15 }, fight: true }
+        { id: 'fight', label: 'Cut the rope and see who follows', hint: 'A fight, and the Crown hears of it.', standing: { crown: -15 },
+          fight: { name: 'The toll-collector\'s escort', faction: 'crown', enemies: [{ primary: 'warrior', name: 'Crown Rider' }, { primary: 'archer', name: 'Crown Bowman' }, { primary: 'squire', name: 'Toll-Collector' }], text: 'The rope drops. The collector blows a whistle, and Crown riders come up out of the ditch where they were waiting.' } }
       ] },
     road_pilgrim: { road: true, regions: ['voldun', 'crownlands'], text: 'A Synod pilgrim sits on a milestone with an empty water-skin and a blistered foot. She lost the road two days ago and has been praying about it since.\n\n"I\'d take an escort to the next village," she says, "or a direction, or a miracle. Whichever you have."',
       options: [
@@ -120,10 +121,10 @@
         { id: 'listen', label: 'Sit and listen for free', hint: 'He lets one thing slip. Only one.', revealNear: 1 },
         { id: 'leave', label: 'No thanks' }
       ] },
-    road_deserters: { road: true, text: 'Five armed men step out of the trees and spread across the road. Their coats used to be uniforms.\n\n"Safe passage," their leader says, "for a small fee. Dangerous road, this. We\'d know."',
+    road_deserters: { road: true, text: 'Armed men step out of the trees and spread across the road. Their coats used to be uniforms.\n\n"Safe passage," their leader says, "for a small fee. Dangerous road, this. We\'d know."',
       options: [
         { id: 'pay', label: 'Pay them (50 gold)', hint: 'It costs you, and nobody gets hurt.', gold: -50 },
-        { id: 'fight', label: 'Refuse', hint: 'A fight.', fight: true },
+        { id: 'fight', label: 'Refuse', hint: 'A fight.', fight: { set: 'deserters', text: 'Their leader sighs, as if you had disappointed him personally, and draws.' } },
         { id: 'intimidate', label: 'Stare them down (needs a full party of three)', hint: 'With three of you, they may think better of it.', stare: true }
       ] },
     road_shrine: { road: true, once: true, text: 'A roadside shrine has gone to moss. Nobody has tended it in years, but people still leave coins, and the bowl is full.\n\nA crow on the roof watches you look at it.',
@@ -279,8 +280,6 @@
       options: [{ id: 'rest', label: 'Rest inside the ring', hint: 'The Wardens say the stones remember who trusts them.', standing: { canopy: 10 } }, { id: 'map', label: 'Study the carvings', hint: 'Old paths go on your map.', reveal: true }, { id: 'leave', label: 'Leave' }] },
     sentinel_ring: { text: 'Seven stones in a ring, each carved with a single open eye. The carvings are older than the forest.\n\nYou are quite sure the stones are watching back.',
       options: [{ id: 'touch', label: 'Touch the stones', hint: 'Something shows you the land around.', reveal: true }, { id: 'leave', label: 'Leave without touching them' }] },
-    outlaws_rest: { text: 'A hollow oak, big enough to stable horses, with a smoke-hole and fresh tracks all round it. A scrap of faded red cloth is nailed over the entrance.\n\nSomebody is watching you from the dark inside. Several somebodies.',
-      options: [{ id: 'bribe', label: 'Leave a gift at the door (40 gold)', hint: 'Whoever lives here may show you their roads.', gold: -40, reveal: true }, { id: 'raid', label: 'Raid the camp', hint: 'A fight with whoever is inside.', fight: true }, { id: 'leave', label: 'Back away slowly' }] },
     glasswood_spires: { text: 'The pale trunks ring like glass bells in the wind. Travellers come to hear them and drop coins without noticing, and the roots are full of them.',
       options: [{ id: 'gather', label: 'Gather the dropped coins', hint: 'Some coin.', gold: 35 }, { id: 'listen', label: 'Stand and listen to the trees', hint: 'The Wardens say the spires sing for those who stop.', standing: { canopy: 10 } }] },
     deeproot_mines: { text: 'A cave-in has blocked the lower shaft. The foreman is a clansman with a cut over one eye.\n\n"I need strong backs to dig," he says, "or sharp eyes to tell the Guild what this will cost them. The Guild pays better. The clans remember longer."',
@@ -288,15 +287,15 @@
     runefall: { text: 'Scribes hang on ropes down the cliff face, copying runes cut there before the holds were built. A young one swings over to you.\n\n"I can read you the oldest lines," she says. "For a fee. They\'re mostly directions."',
       options: [{ id: 'read', label: 'Pay her to read them (30 gold)', hint: 'Old paths go on your map.', gold: -30, reveal: true }, { id: 'help', label: 'Help hold the ropes', hint: 'The clans notice who does the dull work.', standing: { ironbound: 15 } }, { id: 'leave', label: 'Move on' }] },
     wolfmothers_den: { text: 'Pup bones lie scattered at the mouth of the den, and fresh tracks lead inside, big ones.\n\nA low growl rolls out of the dark. It is not a warning. It is a question.',
-      options: [{ id: 'enter', label: 'Go in', hint: 'A fight.', fight: true }, { id: 'meat', label: 'Leave meat at the entrance (15 gold)', hint: 'The wolves let you pass.', gold: -15 }, { id: 'leave', label: 'Walk away slowly' }] },
+      options: [{ id: 'enter', label: 'Go in', hint: 'A fight.', fight: { name: 'The wolf-mother\'s den', faction: 'wild', enemies: [{ primary: 'dire_wolf', name: 'Wolf-Mother' }, { primary: 'dire_wolf', name: 'Den Wolf' }, { primary: 'dire_wolf', name: 'Den Wolf' }], objective: { type: 'leader', leader: 0 }, text: 'The growl stops. Then the wolves come out of the dark together, and the biggest comes last.' } }, { id: 'meat', label: 'Leave meat at the entrance (15 gold)', hint: 'The wolves let you pass.', gold: -15 }, { id: 'leave', label: 'Walk away slowly' }] },
     whitestone_abbey: { text: 'Whitestone Abbey is a Hearthwatch house, all bread-smell and old blankets. But the Synod keeps a scriptorium in the east wing, and its clerk-brother greets you by name before you have given it.\n\n"We keep copies of everything," he says. "Including, it seems, you."',
       options: [{ id: 'donate', label: 'Donate to the scriptorium (40 gold)', hint: 'The Synod remembers its friends.', gold: -40, standing: { synod: 30 } }, { id: 'ask', label: 'Ask what they have written about the roads', hint: 'Some places go on your map. The Synod does not like being asked.', standing: { synod: -5 }, reveal: true }, { id: 'leave', label: 'Decline politely' }] },
     drowned_chapel: { text: 'The chapel is half sunk in the marsh. The Hearthwatch keep a lamp lit in the dry half, for anyone lost on the causeway. The bell still hangs in the drowned tower.\n\nSomething has been dragging marsh gas up out of the crypt, and the lamp-keeper will not go down there any more.',
-      options: [{ id: 'salvage', label: 'Strip the bell fittings', hint: 'Good brass. The Hearthwatch will not thank you.', gold: 55 }, { id: 'crypt', label: 'Go down into the crypt', hint: 'A fight in the dark.', fight: true }, { id: 'leave', label: 'Leave it' }] },
+      options: [{ id: 'salvage', label: 'Strip the bell fittings', hint: 'Good brass. The Hearthwatch will not thank you.', gold: 55 }, { id: 'crypt', label: 'Go down into the crypt', hint: 'A fight in the dark.', fight: { name: 'The drowned crypt', faction: 'wild', enemies: [{ primary: 'bog_ooze', name: 'Crypt Ooze' }, { primary: 'ghoul', name: 'Drowned Dead' }, { primary: 'bog_ooze', name: 'Crypt Ooze' }], text: 'The crypt is knee-deep in black water. Something swells up out of it, and the drowned dead climb out behind.' } }, { id: 'leave', label: 'Leave it' }] },
     reliquary_hill: { text: 'Tombs are cut into the hillside, each with a saint\'s name over the door and a queue of pilgrims in front of it. The doors are locked, but the locks are older than the Synod.',
       options: [{ id: 'pray', label: 'Pray with the pilgrims', hint: 'The Synod sees who kneels.', standing: { synod: 20 } }, { id: 'steal', label: 'Pick a lock when no one is looking', hint: 'Saints are buried with gold. The Synod would never forgive it.', gold: 70, standing: { synod: -40 } }, { id: 'leave', label: 'Leave' }] },
     vent_hollow: { text: 'Steam hisses from a crack in the earth. The yellow rock around it glitters with crystal, and a little further in there are bones, picked clean.',
-      options: [{ id: 'mine', label: 'Scrape off the crystals', hint: 'Some coin. You do not look at the bones.', gold: 45 }, { id: 'probe', label: 'Climb down to see what ate them', hint: 'A fight.', fight: true }, { id: 'leave', label: 'Keep well clear' }] },
+      options: [{ id: 'mine', label: 'Scrape off the crystals', hint: 'Some coin. You do not look at the bones.', gold: 45 }, { id: 'probe', label: 'Climb down to see what ate them', hint: 'A fight.', fight: { name: 'What lives in the vent', faction: 'wild', enemies: [{ primary: 'drake_whelp', name: 'Vent Drake' }, { primary: 'scorpion', name: 'Ash Scorpion' }, { primary: 'scorpion', name: 'Ash Scorpion' }], text: 'A young drake lies curled on the warm stone, and the scorpions that clean its leavings scuttle out first.' } }, { id: 'leave', label: 'Keep well clear' }] },
     sinkhole_shrine: { text: 'A little shrine sits on the rim of a sinkhole. Pilgrims drop offerings in. Nothing ever comes back out.\n\nBut if you lean over and listen, something down there is moving.',
       options: [{ id: 'offer', label: 'Drop in a coin (15 gold)', hint: 'The Synod approves of offerings.', gold: -15, standing: { synod: 10 } }, { id: 'rope', label: 'Lower a rope and fish for offerings', hint: 'Coin, if the something lets you.', gold: 40 }, { id: 'leave', label: 'Leave' }] }
   });

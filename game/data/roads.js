@@ -71,7 +71,7 @@
       fight: { name: 'Ghoul pack', faction: 'wild', enemies: [['ghoul', 'Ghoul'], ['ghoul', 'Ghoul'], ['bone_archer', 'Grave Archer'], ['ghoul', 'Ghoul']], base: 2, min: 3 },
       wait: { label: 'Make camp and wait for dawn (1 day)', days: 1, text: 'At first light the road is empty, and the graves are only graves again.' },
       detour: 1 },
-    bear: { title: 'A bear on the bridge', text: 'A cave bear has made the old bridge its own. It sits in the middle, eating something, and looks at you as if you might be next.',
+    bear: { title: 'A bear on the bridge', text: 'A cave bear has made the old bridge its own. It sits in the middle, eating something, and looks at you as if you might be next. Wolves skulk at the far end, waiting for its scraps.',
       fight: { name: 'Cave bear', faction: 'wild', enemies: [['cave_bear', 'Cave Bear'], ['dire_wolf', 'Hungry Wolf'], ['dire_wolf', 'Hungry Wolf']], base: 1, min: 3 },
       pay: { label: 'Throw it your rations and slip past', cost: () => 15, text: 'It is busy with your supper. You are across before it looks up.' },
       detour: 2 },

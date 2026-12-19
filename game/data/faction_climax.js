@@ -158,7 +158,7 @@
       ['He stops when you stop. So do the two coming the other way.',
         S_('collector', 'Nothin\' personal, friend. A contract\'s a contract, and this one\'s got your name on the wrapper.'),
         S_('collector', 'The Steward sends his regards. Very warm, they were.')],
-      [B('fight', 'Turn and face them', st => { fl(st).harrow_knives = day(st); return Object.assign(said(['Three of them, and a contract, and every intention of finishing it.']), fightHere(st, 'ledger_knives')); })], { urgent: true }),
+      [B('fight', 'Turn and face them', st => { fl(st).harrow_knives = day(st); return Object.assign(said(['Hired knives, a contract, and every intention of finishing it.']), fightHere(st, 'ledger_knives')); })], { urgent: true }),
     beat('synd_partner', 'crane', 'river_cities', st => rankOf(st, 'syndicate') >= 4 && !fl(st).synd_partner,
       'A Partner\'s seat at the long table in Gildhaven. There are nine Partners, and Crane is not one of them. She stands behind your chair, to make sure you notice.',
       [S_('eldest', 'To our newest Partner. May the ink never dry.'),

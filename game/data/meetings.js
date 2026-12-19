@@ -184,7 +184,7 @@
         'Outlaw\'s Rest. A grey-haired woman sits on an upturned bucket with a ledger on her knee, counting loaves into a sack, and she does not get up.',
         [S_('rook', 'Forty. Forty-one. One more\'n yesterday, and two short of what we bloody need.'),
           S_('rook', 'Sergeant Rook. You\'re the one who keeps turning up. People who keep turning up want something. Usually it\'s to ride with us.'),
-          S_('rook', 'Everyone who rides with us brings the Rest something first. There\'s a Crown tax wagon going through Ragged Fence this week: three guards and a strongbox. Bring us what\'s in it.'),
+          S_('rook', 'Everyone who rides with us brings the Rest something first. There\'s a Crown tax wagon going through Ragged Fence this week: guards and a strongbox. Bring us what\'s in it.'),
           S_('rook', 'And nobody dies who don\'t have to. We ain\'t the Crown.')],
         ['"I will bring it."', [S_('rook', 'Good. I will count it when you do.')]],
         ['"Not yet."', [S_('rook', 'The wagon comes through every month. The Crown is very regular.')]]),

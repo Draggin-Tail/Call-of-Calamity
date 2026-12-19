@@ -91,7 +91,7 @@
       talk: 'Nobody owns you yet. Your standing with each power moves with what you do, and what you do for one is noticed by the others.\n\nWhen a power has noticed you, someone of theirs will offer you a try-out. Pass it and they will invite you in. You can serve one, serve two and keep one secret, or stay free. The rest of the map is yours to uncover.' }
   ];
   // The guided first fight is always Syndicate debt-collectors working the road, so the Syndicate's 'Word on the road' and the tavern lines about the Golden Reach ditch match what was fought.
-  C.GUIDE_FOES = { text: 'Three men in good boots step out of the grass ahead, one with a ledger under his arm. "Road fee," he says, "or the debt is in blood." Your first real test.',
+  C.GUIDE_FOES = { text: 'Men in good boots step out of the grass ahead, one with a ledger under his arm. "Road fee," he says, "or the debt is in blood." Your first real test.',
     enc: st => ({ name: 'Ambush: Debt-collectors', guideFoes: true, enemyFaction: 'outlaws', objective: null,
       closeFoe: true,   // one of them starts two tiles from the party's side, so the first hit can be taught
       // the same footing as the player's own start: the class's first skill only, no secondary class, no chest armour (plain: see enemy_kits.js)
@@ -166,7 +166,7 @@
       steps: [{ text: 'Visit Greywatch Post', visit: 'greywatch_post' }, { text: 'Visit Marchwardens\' Post', visit: 'marchwardens_post' }], done: 'He listens, draws a little map in spilled ale, and nods. "That\'s about what I feared."', reward: { gold: 40, standing: { crown: 10 } } },
     gallows_gossip: { name: 'Gallows Hill Gossip', giver: 'general', at: 'ragged_fence', after: null, offer: 'A hedge-priest sits on the fence rail and mutters to nobody in particular. "There\'s a camp on Gallows Hill and nobody will say whose. Ask around at the tavern in Wayfarer\'s Rest, then go and look. Don\'t go up there first. Nobody comes down who goes up there first."',
       steps: [{ text: 'Ask around the tavern at Wayfarer\'s Rest', tavern: 'wayfarers_rest' }, { text: 'Look at Gallows Hill', visit: 'gallows_hill' }], done: 'He nods and mutters something that might be a blessing, or a plan.', reward: { gold: 30 } },
-    gallows_brigands: { name: 'The Brigands of Hobb\'s Reach', giver: 'general', at: 'ragged_fence', after: 'gallows_gossip', offer: 'The hedge-priest finally speaks plainly. "Brigands, a dozen of them, and they have taken the old road at Hobb\'s Reach. They charge my congregation to walk to their own fields. I\'d like the road back, and I\'d like them to stop."',
+    gallows_brigands: { name: 'The Brigands of Hobb\'s Reach', giver: 'general', at: 'ragged_fence', after: 'gallows_gossip', offer: 'The hedge-priest finally speaks plainly. "Brigands, a whole band of them, and they have taken the old road at Hobb\'s Reach. They charge my congregation to walk to their own fields. I\'d like the road back, and I\'d like them to stop."',
       steps: [{ text: 'Break the brigand camp at Hobb\'s Reach', flag: 'job_brigands_won' }], done: 'The fence-rail congregation cheers. The priest hands over what the road-tolls earned.', reward: { gold: 75, standing: { crown: 15 } } },
     cairn_offerings: { name: 'Cairn Offerings', giver: 'general', at: 'pilgrims_well', after: null, offer: 'A well-keeper presses a bundle of ribbons into your hands, each one tied by a different family. "Prayers for the ones who aren\'t coming home. Half to Oath Cairn, half to Whitestone Abbey, before the first frost. My knees won\'t make it this year."',
       steps: [{ text: 'Leave the ribbons at Oath Cairn', visit: 'oath_cairn' }, { text: 'Leave the rest at Whitestone Abbey', visit: 'whitestone_abbey' }], done: 'The well-keeper cries a little and gives you what he saved.', reward: { gold: 35, standing: { synod: 10 } } },
@@ -695,10 +695,11 @@
     let name, faction, enemies;
     if (kind === 'patrol') { const p = C.PATROLS[opts.faction]; name = p.name; faction = opts.faction; enemies = p.enemies; }
     else if (kind === 'hunters') { name = opts.set.name; faction = 'outlaws'; enemies = opts.set.enemies; }
+    else if (kind === 'scripted') { const sp = opts.spec, set = sp.set ? C.FOE_SETS.concat(C.MONSTER_SETS).find(x => x.id === sp.set) : null; name = sp.name || (set && set.name); faction = sp.faction || (set && set.faction) || 'outlaws'; enemies = sp.enemies || set.enemies; }
     else { const here = C.MONSTER_SETS.filter(x => lv >= x.minLv && (x.zones || []).includes(opts.to)), band = here.filter(x => lv <= x.maxLv), fitM = band.length ? band : here, zoneM = fitM.length && rnd(st) < C.ZONE_CREATURES, roam = !fitM.length && lv >= 3 && rnd(st) < 0.05;
       const fit = zoneM ? fitM : C.FOE_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv && (!x.regions || x.regions.includes(region)) && (!C.foeOk || C.foeOk(st, x, opts.to))); const set = pick(st, roam ? C.MONSTER_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv) : fit.length ? fit : C.FOE_SETS.slice(0, 1)); name = set.name; faction = set.faction; enemies = set.monster ? C.mixBeasts(set.enemies, opts.to, () => rnd(st)) : set.enemies; }
     const roll = rnd(st), objective = roll < 0.25 ? { type: 'survive', turns: 4 } : roll < 0.5 ? { type: 'leader', leader: 0 } : null;
-    return { name: 'Ambush: ' + name, map: C.mapFor(st, region, opts.to), rec: lv, enemyFaction: faction, enemies: enemies.map(e => Object.assign({}, e, { race: C.enemyRace(e, faction, opts.to, () => rnd(st)) })), objective, once: false, wander: true, swap: rnd(st) < 0.5,
+    return { name: kind === 'scripted' && !opts.spec.set ? name : 'Ambush: ' + name, map: C.mapFor(st, region, opts.to), rec: lv, enemyFaction: faction, enemies: enemies.map(e => Object.assign({}, e, { race: C.enemyRace(e, faction, opts.to, () => rnd(st)) })), objective, once: false, wander: true, swap: rnd(st) < 0.5,
       reward: { xp: Math.round((40 + 14 * lv) * 0.6), gold: 12 + 5 * lv + Math.floor(rnd(st) * 10) } };
   }
   function makeTrader(st) {
@@ -939,7 +940,12 @@
     const found = o.reveal ? C.revealAround(st, st.world.location, 2) : o.revealNear ? C.revealAround(st, st.world.location, 1) : [];
     if (keep) st.world.flags['choice_' + choiceId] = optionId;
     let fight = false;
-    if (c.road) { st.world.lastRoadEvent = choiceId; const w = st.world.wander; if (o.fight && w) { const enc = wanderFight(st, w.region, 'fight', { to: w.to }); st.world.wander = Object.assign({}, w, { kind: 'fight', enc, text: 'It turns violent.' }); C.ENCOUNTERS.wander = enc; fight = true; } else st.world.wander = null; }
+    // o.fight: true rolls a road fight; an object names who you fight ({ set } from C.FOE_SETS or C.MONSTER_SETS, or { name, faction, enemies }) and the line that opens it
+    const scripted = o.fight && typeof o.fight === 'object' ? o.fight : null;
+    if (c.road) { st.world.lastRoadEvent = choiceId; const w = st.world.wander; if (o.fight && w) { const enc = scripted ? wanderFight(st, w.region, 'scripted', { to: w.to, spec: scripted }) : wanderFight(st, w.region, 'fight', { to: w.to }); st.world.wander = Object.assign({}, w, { kind: 'fight', enc, text: (scripted && scripted.text) || 'It turns violent.' }); C.ENCOUNTERS.wander = enc; fight = true; } else st.world.wander = null; }
+    else if (scripted) { const at = st.world.location, region = C.areaOf(at), enc = wanderFight(st, region, 'scripted', { to: at, spec: scripted }); enc.objective = scripted.objective || null; enc.reward = { xp: 70 + 14 * enc.rec, gold: 15 + 5 * enc.rec };
+      if (keep) delete st.world.flags['choice_' + choiceId];   // a lost or fled fight leaves the place's choice open
+      enc.placeChoice = choiceId; enc.placeOpt = optionId; setWander(st, { kind: 'fight', region, from: at, to: at, day: st.world.day, enc, text: scripted.text || 'It comes to blows.' }); fight = true; }
     return { ok: true, changes, found, fight, gold: o.gold || 0 };
   };
 
@@ -1017,6 +1023,7 @@
     const info = C.encounterBuilds(encId, optionId); if (!info) return { ok: false };
     const out = S().applyBattleResult(st, res, { node: encId === 'wander' ? null : encId, days: encId === 'wander' ? 0 : undefined, gold: info.reward && info.reward.gold, xp: info.reward && info.reward.xp, jp: info.reward && info.reward.jp, rec: info.rec });
     const E = C.ENCOUNTERS[encId]; let dungeon = null;
+    if (E && E.placeChoice && res.won) st.world.flags['choice_' + E.placeChoice] = E.placeOpt;   // a place's fight, won: the choice is made
     if (E && E.dungeon) { const D = C.DUNGEONS[E.dungeon], ds = dgState(st, E.dungeon);
       if (res.won) { ds.stage = E.floor; if (E.floor >= D.floors.length) { ds.cleared = true; ds.clearedDay = st.world.day; ds.clears++; dungeon = { id: E.dungeon, floor: E.floor, final: true, respawn: D.respawn || null }; } else dungeon = { id: E.dungeon, floor: E.floor, final: false }; }
       else { ds.stage = 0; dungeon = { id: E.dungeon, floor: E.floor, failed: true }; } }
