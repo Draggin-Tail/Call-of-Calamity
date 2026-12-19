@@ -1476,7 +1476,8 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     return true;
   }
   function runBattle(encId, optId) {
-    const info = C.encounterBuilds(encId, optId), lim = info.partyLimit ? Math.min(info.partyLimit, C.partyLimit(ST, info.map)) : C.partyLimit(ST, info.map), all = homeUnits().map(u => S.toBuild(u)), builds = all.slice(0, lim);
+    const info = C.encounterBuilds(encId, optId), lim = info.partyLimit ? Math.min(info.partyLimit, C.partyLimit(ST, info.map)) : C.partyLimit(ST, info.map), all = homeUnits().map(u => S.toBuild(u)), must = info.objective && info.objective.must; if (must) all.sort((a, b) => (b.comrade === must) - (a.comrade === must));   // a comrade's story fight: they go in first (data/comrade_stories.js)
+    const builds = all.slice(0, lim);
     // everyone at home is on the deployment screen (the first lim start deployed); whoever is deployed is recorded as the party, so XP and JP follow them
     const bench = all.slice(lim); sheetFn = null; refreshSheet();
     window.__campaignBattle = true; showShell(false); document.body.classList.add('campaign');
