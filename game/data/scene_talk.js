@@ -6,7 +6,8 @@
    C.SCENE_TALK[sceneId] is a list of { at, talk } where `talk` is made by T(...options) and `at` says where it goes:
      'line:N'    after the beat's line N        'ask'   just before the beat's story choice
      'say:ID:K'  after the K-th line spoken by ID (0-based; for scenes written as steps)      'start' / 'end'
-   An option is { label, line?, silent?, then: [steps] } (see the talk choice in index.html's sceneRun).
+   An option is { label, line?, silent?, then: [steps] } (see the talk choice in index.html's sceneRun). `talk` may be a function of the save
+   (st => T(...)), for scenes whose cast changes with it (the realm's officer, the plotter); returning null leaves that talk out.
    Loaded after data/scenes.js; C.sceneScript calls C.withTalk. */
 (function () {
   'use strict';
@@ -15,6 +16,12 @@
   const say = (who, text) => ({ say: who, text }), nar = text => ({ narrate: text }), face = (who, to) => ({ face: who, to }), mark = (who, m) => ({ emote: who, mark: m || '…' });
   const hush = (label, then) => ({ label: label || '[Say nothing.]', silent: true, then });
 
+  const SHARED = {
+    // a captured plotter, before they say who they follow
+    reveal: T({ label: 'You\'re frightened. Tell me, and this goes easier.', then: [say('prisoner', 'Easier for who?')] },
+      { label: 'Who sent you?', then: [say('prisoner', 'You will hear it. I want you to hear it.')] },
+      { label: 'Talk or don\'t. I\'ll find the rest either way.', then: [say('prisoner', 'No. You will want to hear it from me.')] })
+  };
   C.SCENE_TALK = {
     // ===== Inductions (data/faction_quests.js). The oath stays the beat's own choice. =====
     fq_induct_crown: [
@@ -250,6 +257,389 @@
         { label: 'You hid them all this time. You did right.', then: [say('agathe', 'I did what was in front of me. Right comes after, if it comes.')] },
         { label: 'How many are there?', then: [say('agathe', 'Enough that Thorne will want a cart. He will not get one from me.')] },
         { label: 'You put the abbey in danger, for strangers.', then: [say('agathe', 'Everyone is a stranger at the door. That is the point of the door.')] }) }
+    ],
+
+    // ===== The united realm (data/unification.js): the officer and the ruler change with the realm, so these are built from the save =====
+    union_opening: [
+      { at: 'ask', talk: T(
+        { label: 'One road, one law. Maybe this time it holds.', then: [face('c1', 'p0'), say('c1', 'Maybe. My grandfather said that about the old king.')] },
+        { label: 'Who paints the motto, and who pays for the paint?', then: [face('c2', 'p0'), say('c2', 'The towns. Who else pays for anything?')] },
+        { label: 'New banner. Same pole.', then: [face('c1', 'p0'), say('c1', 'Same people under it, too.')] }) }
+    ],
+    realm_core_1: [{ at: 'ask', talk: st => { const o = C.realmOfficer(st); return T(
+        { label: 'I\'m glad of the peace too. I\'d like to keep it.', then: [say(o, 'Good. Keeping it is harder than winning it.')] },
+        { label: 'And the houses that never swear? What happens to them?', then: [say(o, 'The court is deciding. Slowly. You will hear before they do.')] },
+        { label: 'Give me the names. I\'ll start with the loudest.', then: [say(o, 'You will get names. Start with the quiet ones. They are the ones who plan.')] }); } }],
+    realm_core_2: [
+      { at: 'ask', talk: T(
+        { label: 'Your brother earned it. Keep it close.', then: [say('old_friend', 'I knew you would understand.')] },
+        { label: 'What else is under that banner, besides your brother?', then: [say('old_friend', 'Everything I was, before the new seal. That is all.')] },
+        { label: 'The law is the law. Hand it over.', then: [nar('They hold it tighter.'), say('old_friend', 'You used to know me.')] }) }
+    ],
+    realm_core_3: [{ at: 'ask', talk: st => { const o = C.realmOfficer(st); return T(
+        { label: 'I\'ll do my best to make them friends.', then: [say(o, 'Make them trust us. Friends come later, if at all.')] },
+        { label: 'Will they read the parts we hope they skip?', then: [say(o, 'They read everything twice. Assume they will.')] },
+        { label: 'They\'ll sign if the realm looks strong enough.', then: [say(o, 'Strong gets a signature. Honest gets a second one.')] }); } }],
+    realm_core_4: [{ at: 'ask', talk: st => { const r = C.rulerSpeaker(st); return T(
+        { label: 'Then we hold. I\'ll be wherever you need me.', then: [say(r, 'Everywhere, then. Sleep first.')] },
+        { label: 'How long before it reaches us?', then: [say(r, 'Long enough to choose badly, if we hurry.')] },
+        { label: 'Every land will feel it. Let them.', then: [say(r, 'They will. And then they will come to our gates.')] }); } }],
+
+    // ===== The plotters (data/plots.js): the captured cell, the end on the stronghold's last floor =====
+    plot_reveal_crown: [{ at: 'line:0', talk: 'reveal' }], plot_reveal_syndicate: [{ at: 'line:0', talk: 'reveal' }], plot_reveal_synod: [{ at: 'line:0', talk: 'reveal' }],
+    plot_reveal_broken_banner: [{ at: 'line:0', talk: 'reveal' }], plot_reveal_aldermere: [{ at: 'line:0', talk: 'reveal' }],
+    plot_end_crown: [
+      { at: 'end', talk: T(
+        { label: 'You kept it, Marshal. I\'ll tell them.', then: [say('voss', 'Tell them it was heavy. They never believe that part.')] },
+        { label: 'An oath to a king who doesn\'t exist.', then: [say('voss', 'He existed in me. That was enough to ruin us both.')] },
+        { label: 'Oaths don\'t stop arrows.', then: [say('voss', 'No. They only tell you where to stand.')] }) }
+    ],
+    plot_end_syndicate: [
+      { at: 'end', talk: T(
+        { label: 'Maybe some of those debts can be forgiven.', then: [say('crane', 'Forgive a debt and you have only made a gift. Gifts are harder to collect.')] },
+        { label: 'Who do they owe now, then?', then: [say('crane', 'Whoever holds the pen. Look at your hand.')] },
+        { label: 'Then I\'ll pick them up.', then: [say('crane', 'Of course you will. Everyone does, in the end.')] }) }
+    ],
+    plot_end_synod: [
+      { at: 'end', talk: T(
+        { label: 'I believe you. I think you meant it.', then: [say('ilvane', 'Meaning it is cheap. I should have kept the key in someone else\'s pocket.')] },
+        { label: 'Who feeds the Ward now?', then: [say('ilvane', 'Ask the jailers. Ask them soon.')] },
+        { label: 'Everyone always means to give it back.', then: [say('ilvane', 'Yes. That is how you know it never is.')] }) }
+    ],
+    plot_end_broken_banner: [
+      { at: 'end', talk: T(
+        { label: 'The young ones will live. I\'ll see to it.', then: [say('old_standard', 'Then I can stop counting them.')] },
+        { label: 'Why, old man? You swore never again.', then: [say('old_standard', 'I lied. The second time, it was easier.')] },
+        { label: 'They chose to follow. They can choose the rope.', then: [say('old_standard', 'Then hang me twice, and spare them once.')] }) }
+    ],
+
+    // ===== The war on the Hearthwatch (data/conquest.js): the council vote; the fall is a cutaway, with no word from you =====
+    hearth_vote: [
+      { at: 'end', talk: T(
+        { label: 'You were right to keep your hand down.', then: [face('councillor', 'p0'), say('councillor', 'Right, and outvoted. That is most of politics.')] },
+        { label: 'Did anyone ask the Hearthwatch?', then: [face('councillor', 'p0'), say('councillor', 'Nobody ever asks the Hearthwatch. That is why they are easy to vote against.')] },
+        { label: 'Charity that feeds our enemies still feeds our enemies.', then: [face('councillor', 'p0'), say('councillor', 'My mother was not an enemy. She was hungry.')] }) }
+    ],
+
+    // ===== The Steward and the Long Ledger (data/story_world.js) =====
+    harrow_supper: [
+      { at: 'line:1', talk: T(
+        { label: 'Thank you for supper. You\'re not eating.', then: [say('harrow', 'I never eat at work. And this is work.')] },
+        { label: 'Receipts for what?', then: [say('harrow', 'Bread, lodging, a horse, a bribe you did not pay. A person is mostly what they buy.')] },
+        hush(null, [say('harrow', 'Good. Most people talk to fill a silence. Silence is cheaper.')])) }
+    ],
+    harrow_price: [
+      { at: 'line:0', talk: T(
+        { label: '"Fair" is a kind word for it.', then: [say('grey_clerk', 'The Steward is a kind man. In his way.')] },
+        { label: 'How does he know what I carry?', then: [say('grey_clerk', 'He knows what everyone carries. It is the job.')] },
+        { label: 'Tell him to come and ask himself.', then: [say('grey_clerk', 'He may. You will not like the difference.')] }) }
+    ],
+    harrow_in_person: [
+      { at: 'line:1', talk: T(
+        { label: 'I\'d rather we didn\'t make enemies of each other.', then: [say('harrow', 'So would I. It is very expensive.')] },
+        { label: 'Is that a seal or a threat?', then: [say('harrow', 'In my experience, there is no difference.')] },
+        { label: 'Clerks are easy. You won\'t be much harder.', then: [say('harrow', 'Oh, I will. I have had a great deal of practice.')] }) }
+    ],
+    harrow_office: [
+      { at: 'line:1', talk: T(
+        { label: 'Thank you for carrying it. It must have been a long ride.', then: [say('courier', 'They are all long. This one paid well.')] },
+        { label: 'Does he write this letter to everyone?', then: [say('courier', 'Only to the ones he thinks might say yes.')] },
+        { label: 'He\'s buying me. He could at least come himself.', then: [say('courier', 'He said you would say that. He said to tell you he is busy being bought too.')] }) }
+    ],
+    stewards_offer: [
+      { at: 'line:0', talk: T(
+        { label: 'I\'d like to believe you, Steward.', then: [say('harrow', 'Then do. It costs you nothing, and it costs me everything.')] },
+        { label: 'Stop pretending what, exactly?', then: [say('harrow', 'That anyone rules this realm but its debts. Let me show you.')] },
+        { label: 'Finishing you would be simpler.', then: [say('harrow', 'Simpler, yes. Nothing in the realm is simple afterwards.')] }) }
+    ],
+    banner_pardon: [
+      { at: 'line:0', talk: T(
+        { label: 'Every name here is a life. Please read them carefully.', then: [say('clerk', 'I read everything carefully. That is why I am still a clerk.')] },
+        { label: 'Whose seal would hold on this?', then: [say('clerk', 'Three people\'s. And one forger\'s, if you are in a hurry.')] },
+        { label: 'Just tell me what it costs.', then: [say('clerk', 'Everything costs. A seal costs whoever it belongs to.')] }) }
+    ],
+
+    // ===== Osric of Aldermere =====
+    osric_purse: [
+      { at: 'line:1', talk: T(
+        { label: 'I\'m only telling people what I\'ve heard.', then: [say('aldermere_knight', 'That is the trouble. People listen.')] },
+        { label: 'Why does Lord Osric care who I talk to?', then: [say('aldermere_knight', 'My lord cares about everything that is said about crowns.')] },
+        { label: 'That\'s a heavy purse for a small trouble.', then: [say('aldermere_knight', 'My lord is generous. Once.')] }) }
+    ],
+    osric_steel: [
+      { at: 'line:0', talk: T(
+        { label: 'Get inside. Bar the door.', then: [face('w', 'p0'), say('w', 'Gods keep you!'), nar('She runs.')] },
+        { label: 'Looking for someone?', then: [face('raider', 'p0')] },
+        hush(null, [nar('You keep your hand on your sword.')])) }
+    ],
+
+    // ===== Lady Corisande Hale and her sister =====
+    corisande_chapel: [
+      { at: 'line:1', talk: T(
+        { label: 'That\'s good advice, my lady.', then: [face('corisande', 'p0'), say('corisande', 'It is the only advice I have. I give it with bread, so people take it.')] },
+        { label: 'Do you plan for later, my lady?', then: [face('corisande', 'p0'), say('corisande', 'Every day. It is why I am out here, and not at court.')] },
+        { label: 'Two loaves today. And tomorrow?', then: [face('corisande', 'p0'), say('corisande', 'Tomorrow, two more. That is what "every market day" means.')] }) }
+    ],
+    sisters_road: [
+      { at: 'line:1', talk: T(
+        { label: 'I\'m sorry. That\'s a hard thing to carry.', then: [say('corisande', 'It is harder for her. She hears it all night.')] },
+        { label: 'Does the Synod know about her?', then: [say('corisande', 'They suspect. Suspicion is how they start.')] },
+        { label: 'So I hide your sister, and you get to be queen.', then: [say('corisande', 'So you hide her, and I can stop lying. If I am queen afterwards, so be it.')] }) }
+    ],
+    brielle_meet: [
+      { at: 'line:0', talk: T(
+        { label: 'She\'s worried about you.', then: [say('brielle', 'She worries about everyone. It is how she says she loves them.')] },
+        { label: 'Who reads your letters?', then: [say('brielle', 'Everyone, in the end. The Synod first.')] },
+        { label: 'A stranger is cheaper to lose.', then: [say('brielle', 'Yes. That is why she chose you. Don\'t take it hard.')] }) }
+    ],
+    brielle_priory: [
+      { at: 'line:1', talk: T(
+        { label: 'I\'ll tell her. Word for word.', then: [nar('She smiles, a little.')] },
+        { label: 'Did it really say that?', then: [nar('She looks at her feet.')] },
+        { label: 'Fires don\'t talk.', then: [say('brielle', 'Mine does.')] }) }
+    ],
+
+    // ===== Lord Marshal Voss =====
+    voss_rearguard: [
+      { at: 'line:1', talk: T(
+        { label: 'They don\'t want you shamed. They want to be heard.', then: [say('voss', 'In that hall, those are the same thing.')] },
+        { label: 'Then keep the promise now. It isn\'t too late.', then: [say('voss', 'It was too late the day I rode home.')] },
+        { label: 'Your shame isn\'t their problem.', then: [say('voss', 'No. It is mine. I am asking you to let me keep it.')] }) }
+    ],
+    crown_knighting: [
+      { at: 'line:0', talk: T(
+        { label: 'I\'m honoured, my lord.', then: [say('voss', 'Don\'t be honoured. Be careful.')] },
+        { label: 'What came first, for you?', then: [say('voss', 'The king. And then there was not one.')] },
+        hush(null, [say('voss', 'Good. Save the words for the oath.')])) }
+    ],
+    realm_court: [
+      { at: 'ask', talk: T(
+        { label: 'You look almost at rest, Marshal.', then: [face('voss', 'p0'), say('voss', 'Almost. It is a strange feeling. I do not recommend it.')] },
+        { label: 'So what happens to you now?', then: [face('voss', 'p0'), say('voss', 'I keep the roads. Whoever sits in the chair, the roads need keeping.')] },
+        { label: 'No orders today?', then: [face('voss', 'p0'), say('voss', 'None. Enjoy it. It will not last.')] }) }
+    ],
+
+    // ===== Archon Ilvane, the Ward and the Ledger =====
+    ilvane_ward: [
+      { at: 'line:2', talk: T(
+        { label: 'It\'s a beautiful idea. I\'d like it to be true.', then: [say('ilvane', 'So would I. That is why I work so hard at it.')] },
+        { label: 'The lamps just bowed to you.', then: [say('ilvane', 'They do that. Don\'t read anything into it.')] },
+        { label: 'One key. Held by you.', then: [say('ilvane', 'Held by whoever is willing. I happen to be.')] }) }
+    ],
+    archons_ward: [
+      { at: 'line:1', talk: T(
+        { label: 'Does it frighten you, living above it?', then: [say('ilvane', 'Every day. Fear is how you know you are still paying attention.')] },
+        { label: 'What is it, down there?', then: [say('ilvane', 'Something that should stay asleep. That is all the name it needs.')] },
+        { label: 'Everyone wants it fed by someone else.', then: [say('ilvane', 'Yes. And I am the someone else. That is my claim.')] }) }
+    ],
+    ilvane_return: [
+      { at: 'line:1', talk: T(
+        { label: 'You can lower your hands. I won\'t hurt you.', then: [say('inquisitor', 'I know. I am showing you I will not hurt you, either.')] },
+        { label: 'And if I keep it, who comes?', then: [say('inquisitor', 'People who think the Archon is too gentle.')] },
+        { label: 'She could have come herself.', then: [say('inquisitor', 'She sends me so that you can say no to someone.')] }) }
+    ],
+    synod_warden: [
+      { at: 'line:0', talk: T(
+        { label: 'Thank you, Archon.', then: [say('ilvane', 'Don\'t thank me yet. Thank me in ten years.')] },
+        { label: 'Held to it by whom?', then: [say('ilvane', 'By the book. And by me, while I am here to read it.')] },
+        hush(null, [say('ilvane', 'Good. Quiet hands make the best Wardens.')])) }
+    ],
+    thorne_parley: [
+      { at: 'line:1', talk: T(
+        { label: 'I\'d rather not fight you again either.', then: [say('thorne', 'Then we already agree on something.')] },
+        { label: 'Why are you really here, Captain?', then: [say('thorne', 'I like to understand a thing before I hang someone for it. It is a habit.')] },
+        { label: 'Then stop losing.', then: [nar('He almost smiles.'), say('thorne', 'I am working on it.')] }) }
+    ],
+
+    // ===== Factor Crane and the cipher =====
+    crane_cipher: [
+      { at: 'line:1', talk: T(
+        { label: 'That sounds lonely.', then: [say('crane', 'It is efficient. Loneliness is a side effect.')] },
+        { label: 'Nine years, and you never found out?', then: [say('crane', 'Nine years, and I never stopped looking. That is not the same thing.')] },
+        { label: 'So you\'re a puppet who keeps the books.', then: [say('crane', 'A well-paid one. Most puppets are not.')] }) }
+    ],
+    crane_buyer: [
+      { at: 'line:1', talk: T(
+        { label: 'It\'s been heavy. You\'re right about that.', then: [say('crane', 'Then put it down. On my table.')] },
+        { label: 'And what would you do with the Syndicate?', then: [say('crane', 'Run it honestly, for once. Or at least run it myself.')] },
+        { label: 'That gold looks small next to a whole Syndicate.', then: [say('crane', 'Name a better number. I am listening.')] }) }
+    ],
+    synd_agent: [
+      { at: 'line:1', talk: T(
+        { label: 'Thank you, Agent Marsh. For all of it.', then: [say('marsh', 'Don\'t thank me in front of the Factor. She will think I have gone soft.')] },
+        { label: 'Is this another interview?', then: [say('crane', 'Everything is an interview.')] },
+        hush(null, [say('crane', 'You learned that from Marsh.')])) }
+    ],
+
+    // ===== The Hearthwatch: Agathe, the page, the refugees =====
+    agathe_page: [
+      { at: 'line:1', talk: T(
+        { label: 'I didn\'t mean to disturb your work.', then: [say('agathe', 'You did. Sit anyway.')] },
+        { label: 'What page? Everyone tells me something different.', then: [say('agathe', 'Then sit, and I will tell you the true thing.')] },
+        { label: 'I\'m told you know where it is.', then: [say('agathe', 'I am told a great many things.')] }) }
+    ],
+    fq_hw_q3: [
+      { at: 'line:0', talk: T(
+        { label: 'That\'s a heavy price to set on a friend.', then: [say('agathe', 'It is the only price I have.')] },
+        { label: 'Why won\'t you read it to her yourself?', then: [say('agathe', 'Because I promised her mother. Promises outlive people.')] },
+        { label: 'Then I\'ll decide. Show me.', then: [say('agathe', 'Read it first. Then decide.')] }) }
+    ],
+    hw_refugees: [
+      { at: 'line:1', talk: T(
+        { label: 'Let him sleep. Nobody move that sack.', then: [say('chapel_warden', 'Nobody would dare.')] },
+        { label: 'Where are they all coming from?', then: [say('chapel_warden', 'Everywhere the war has been. Which is everywhere.')] },
+        { label: 'Two days. And then?', then: [say('chapel_warden', 'Then we find another day. We always have.')] }) }
+    ],
+    hw_fever_priory: [
+      { at: 'line:0', talk: T(
+        { label: 'Let me help with the cloths.', then: [say('agathe', 'Wash your hands first. Then yes.')] },
+        { label: 'How many will die if we wait?', then: [say('agathe', 'Fewer than you think. More than I would like.')] },
+        { label: 'A day\'s cure for a list of names. Sounds cheap.', then: [say('agathe', 'Everything the Synod sells sounds cheap.')] }) }
+    ],
+
+    // ===== Old Standard, the riders and Wil =====
+    old_standard: [
+      { at: 'line:1', talk: T(
+        { label: 'It was good stew.', then: [say('old_standard', 'It was yours. Don\'t change the subject.')] },
+        { label: 'Decide, then. I\'m not going anywhere.', then: [say('old_standard', 'Good. Neither is the stew.')] },
+        { label: 'I read what I liked. Pages don\'t belong to anyone.', then: [say('old_standard', 'This one belongs to a boy who doesn\'t know he\'s on it.')] }) }
+    ],
+    banner_rider: [
+      { at: 'line:0', talk: T(
+        { label: 'Thank you, Captain. I\'ll wear it well.', then: [say('old_standard', 'Wear it long. Well is for parades.')] },
+        { label: 'What do the others say, when you ask?', then: [say('old_standard', 'Every one says something different. That is how I know they mean it.')] },
+        hush(null, [say('old_standard', 'Good. Nobody likes a rider who talks before he rides.')])) }
+    ],
+    wil_crown: [
+      { at: 'ask', talk: T(
+        { label: 'You\'d be a kind king. That\'s rarer than you think.', then: [say('wil', 'Kind? I can\'t even shoe a horse.')] },
+        { label: 'It\'s true, Wil, whether you laugh or not.', then: [say('wil', 'Then I had better laugh now, while I still can.')] },
+        { label: 'A crown is a crown. Even yours.', then: [say('wil', 'Even mine. Gods help us all.')] }) }
+    ],
+
+    // ===== The realm's flavoured beats: ranks two and four =====
+    realm_crown_r2: [
+      { at: 'line:1', talk: T(
+        { label: 'Everyone runs once. What matters is coming back.', then: [say('voss', 'Some of us never came back. I would like to think that is different.')] },
+        { label: 'Did you ever run, Marshal?', then: [say('voss', 'Once. From a field. You know the one.')] },
+        { label: 'A man who ran once will run again.', then: [say('voss', 'Perhaps. So might you. So might I.')] }) }
+    ],
+    realm_crown_r4: [
+      { at: 'line:0', talk: T(
+        { label: 'It\'s a fine blade, my lord.', then: [say('voss', 'It was a king\'s. It still thinks it is.')] },
+        { label: 'Why not carry it yourself, Marshal?', then: [say('voss', 'Listen, and I will tell you.')] },
+        hush(null, [say('voss', 'You look at it like a tool. Good.')])) }
+    ],
+    realm_syndicate_r2: [
+      { at: 'line:1', talk: T(
+        { label: 'Those are people, Factor, not a figure.', then: [say('crane', 'Both. That is the whole difficulty.')] },
+        { label: 'Who lent them more than they could pay?', then: [say('crane', 'We did. In a war, everybody lends too much.')] },
+        { label: 'Underlined twice. Someone wants it collected.', then: [say('crane', 'Someone always does.')] }) }
+    ],
+    realm_syndicate_r4: [
+      { at: 'line:0', talk: T(
+        { label: 'It\'s a great deal to put one name to.', then: [say('crane', 'It is the only thing worth putting a name to.')] },
+        { label: 'Whose chair is that?', then: [say('crane', 'No one\'s, until someone signs.')] },
+        { label: 'Everyone\'s thinking about the chair. I\'m thinking about the price.', then: [say('crane', 'Then you are the only one at this table thinking straight.')] }) }
+    ],
+    realm_synod_r2: [
+      { at: 'line:1', talk: T(
+        { label: 'Don\'t be afraid. I\'m listening.', then: [say('ilvane', 'Listening is kind. It does not make the choice easier.')] },
+        { label: 'Who decided which is which?', then: [say('ilvane', 'I did. You may disagree. That is why you are the one choosing.')] },
+        { label: 'The Ward is hungry and they\'re food. Say it plainly.', then: [say('ilvane', 'Plainly, then. Yes.')] }) }
+    ],
+    realm_synod_r4: [
+      { at: 'line:0', talk: T(
+        { label: 'I\'m honoured you\'d ask, Archon.', then: [say('ilvane', 'Wait until you have seen it.')] },
+        { label: 'What is behind it?', then: [say('ilvane', 'I will tell you as much as I can. It is not much.')] },
+        hush(null, [say('ilvane', 'Good. People who chatter at this door regret it.')])) }
+    ],
+    realm_broken_banner_r2: [
+      { at: 'line:1', talk: T(
+        { label: 'Look at me, lad, not the stick. Nobody\'s hurting you yet.', then: [face('yr', 'p0'), say('yr', 'Yet.')] },
+        { label: 'Did you really forget the war was over?', then: [face('yr', 'p0'), say('yr', 'Nobody came to tell us. We were still up in the hills.')] },
+        { label: 'Forgetting isn\'t an excuse.', then: [say('old_standard', 'No. But it\'s a reason. They\'re different.')] }) }
+    ],
+    realm_broken_banner_r4: [
+      { at: 'line:0', talk: T(
+        { label: 'It\'s beautiful, old man.', then: [say('old_standard', 'It\'s patched. Same thing, in the Banner.')] },
+        { label: 'Do the other races know what we are?', then: [say('old_standard', 'They know what we were. Show them the rest.')] },
+        { label: 'It\'s only cloth on a pole.', then: [say('old_standard', 'So is every flag. Men die for them anyway.')] }) }
+    ],
+    realm_hearthwatch_r2: [
+      { at: 'line:1', talk: T(
+        { label: 'It\'s all right. I don\'t bite.', then: [face('ch', 'p0'), nar('The child ducks behind the bench, and peeks out again, smiling.')] },
+        { label: 'Which of them are the plotters\' kin?', then: [say('agathe', 'Does it matter, at the door?')] },
+        { label: 'Some of them will be trouble.', then: [say('agathe', 'Some of everyone is trouble.')] }) }
+    ],
+    realm_hearthwatch_r4: [
+      { at: 'line:0', talk: T(
+        { label: 'Someone went to a lot of trouble with the lanterns.', then: [say('agathe', 'The villages did. They wanted you to see their faces.')] },
+        { label: 'Who is here tonight?', then: [say('agathe', 'Every village the court forgot. Look around.')] },
+        { label: 'Lanterns don\'t change votes.', then: [say('agathe', 'No. But they make it harder to pretend you did not see.')] }) }
+    ],
+
+    // ===== The Sandring (data/arena_scenes.js, loaded with the arena): a word to each rank champion before and after the bout =====
+    // Tamsin's gate talk is already the player's questions, so it has none here. `optional`: the anchor is only there in some versions.
+    sandring_walk_pit: [
+      { at: 'say:ness:0', talk: T(
+        { label: 'Good luck, Bram. Twelve years is a long time.', then: [say('bram', 'Long enough to stop needing luck.')] },
+        { label: 'Twelve years. Why are you still in the Pit?', then: [say('bram', 'Nobody\'s carried me off it yet. That\'s the whole answer.')] },
+        { label: 'Your twelve years end today.', then: [say('bram', 'They all say that. I\'m still here.')] }) }
+    ],
+    sandring_walk_sand: [
+      { at: 'say:orsolya:1', talk: T(
+        { label: 'A good fight to you, Orsolya.', then: [say('orsolya', 'It will be. I\'ve decided.')] },
+        { label: 'Straight through both? Then we\'ll stand to one side.', then: [say('orsolya', 'Ha! Hal, they\'re clever. I like clever. It breaks louder.')] },
+        { label: 'You talk a lot for someone about to lose.', then: [say('orsolya', 'And you talk very little for someone about to.')] }) }
+    ],
+    sandring_walk_gold: [
+      { at: 'say:isaura:1', talk: T(
+        { label: 'We\'ll give them a good fight. You have my word.', then: [say('isaura', 'Then they\'ll get their forty\'s worth. Thank you.')] },
+        { label: 'Have you ever fought on a dark night?', then: [say('isaura', 'Never. They don\'t sell seats for those.')] },
+        { label: 'Remember mine. You\'ll need something to tell people.', then: [say('isaura', 'Oh, I like you. That\'s a pity.')] }) }
+    ],
+    sandring_walk_gate: [
+      { at: 'say:mortimer:0', talk: T(
+        { label: 'It\'s an honour to fight you, Casimir.', then: [say('casimir', 'Honour is for after. If there is an after.')] },
+        { label: 'Why does this ring have a bell?', then: [say('casimir', 'You will hear it. Then you will know.')] },
+        { label: 'Fire doesn\'t frighten me.', then: [say('casimir', 'It will. Fire is patient.')] }) }
+    ],
+    sandring_won_pit: [
+      { at: 'end', talk: T(
+        { label: 'You fought well, Bram. Twelve years well.', then: [face('bram', 'p0'), say('bram', 'Thirteen, nearly. Close enough.')] },
+        { label: 'What will you do now?', then: [face('bram', 'p0'), say('bram', 'Sit in the stands and shout at you. I\'ve earned it.')] },
+        hush(null, [face('bram', 'p0'), say('bram', 'Not one for speeches. Me neither.')])) }
+    ],
+    sandring_won_sand: [
+      { at: 'end', talk: T(
+        { label: 'You made us earn it.', then: [face('orsolya', 'p0'), say('orsolya', 'Course I did. Next time I\'ll make you pay for it.')] },
+        { label: 'Who did you take it off?', then: [face('orsolya', 'p0'), say('orsolya', 'Someone who went straight through me. That\'s the tradition.')] },
+        { label: 'Straight through. Just like you said.', then: [face('orsolya', 'p0'), say('orsolya', 'Ha! Cheek. Keep it. You\'ll need it.')] }) }
+    ],
+    sandring_won_gold: [
+      { at: 'end', talk: T(
+        { label: 'They\'ll cheer for you again. Crowds come back to a favourite.', then: [face('isaura', 'p0'), say('isaura', 'That\'s kind. And probably true. Go on, enjoy it.')] },
+        { label: 'Does it hurt, hearing them cheer for someone else?', then: [face('isaura', 'p0'), say('isaura', 'Every time. That\'s how you know you were good.')] },
+        { label: 'Your hour\'s over. Mine has started.', then: [face('isaura', 'p0'), say('isaura', 'Enjoy it. It\'s shorter than they tell you.')] }) }
+    ],
+    sandring_won_gate: [
+      { at: 'end', talk: T(
+        { label: 'It was an honour, Casimir.', then: [face('casimir', 'p0'), say('casimir', 'Now it is. Before, it was work.')] },
+        { label: 'How long since the bell last stopped for you?', then: [face('casimir', 'p0'), say('casimir', 'Long enough that Yselle was young.')] },
+        hush(null, [face('casimir', 'p0'), say('casimir', 'Quiet. Good. The gate likes quiet.')])) }
+    ],
+    sandring_final: [
+      { at: 'say:jory:1', optional: true, talk: T(   // only when the House Champion is the final's foe
+        { label: 'Write it neatly, then.', then: [say('jory', 'I always do. It\'s a long book.')] },
+        { label: 'How many names?', then: [say('jory', 'Enough that I\'ve started a second coat.')] },
+        { label: 'Ink is cheap. I\'m not.', then: [say('jory', 'Ha. Ivy, write that down.')] }) }
+    ],
+    sandring_crown: [
+      { at: 'end', talk: T(
+        { label: 'Thank you, Tamsin. For the sand, and the chalk.', then: [say('tamsin', 'Thank the crowd. They paid for both.')] },
+        { label: 'Do you ever wish you\'d fought?', then: [say('tamsin', 'Every night. Then I count the takings, and feel better.')] },
+        { label: 'Keep the laurel. I\'ll take the purse.', then: [say('tamsin', 'You get both. The Sandring is fair, if nothing else.')] }) }
     ]
   };
 
@@ -268,18 +658,20 @@
     const list = C.SCENE_TALK[id]; if (!list || !Array.isArray(steps)) return steps;
     const name = leaderName(st), out = steps.slice();
     // anchors are found in the original steps, then inserted from the last to the first so earlier indexes stay right
-    list.map(e => ({ i: anchor(steps, e.at), e })).filter(x => x.i >= 0).sort((a, b) => b.i - a.i).forEach(({ i, e }) => out.splice(i, 0, fill(e.talk, name)));
+    list.map(e => ({ i: anchor(steps, e.at), t: typeof e.talk === 'function' ? e.talk(st) : typeof e.talk === 'string' ? SHARED[e.talk] : e.talk })).filter(x => x.i >= 0 && x.t).sort((a, b) => b.i - a.i).forEach(({ i, t }) => out.splice(i, 0, fill(t, name)));
     return out;
   };
   // every talk's scene exists, every anchor is found, every option has words and a reply
   C.validateSceneTalk = function () {
     const out = [];
     Object.entries(C.SCENE_TALK).forEach(([id, list]) => {
-      const sc = C.SCENES && C.SCENES[id]; if (!sc) { out.push(id + ': no such scene'); return; }
+      const sc = C.SCENES && C.SCENES[id]; if (!sc) { if (!/^sandring_/.test(id)) out.push(id + ': no such scene'); return; }   // the Sandring's scenes come with the arena
       const steps = typeof sc.steps === 'function' ? null : sc.steps;
       list.forEach((e, n) => {
         if (steps && anchor(steps, e.at) < 0) out.push(id + ' #' + n + ': anchor ' + e.at + ' not found');
-        const o = e.talk && e.talk.choose; if (!o || o.length < 2 || o.length > 3) out.push(id + ' #' + n + ': needs 2 or 3 options');
+        if (typeof e.talk === 'string' && !SHARED[e.talk]) { out.push(id + ' #' + n + ': no shared talk ' + e.talk); return; }
+        if (typeof e.talk === 'function') return;   // built from the save: checked per save by tests/tscene_talk.js
+        const tk = typeof e.talk === 'string' ? SHARED[e.talk] : e.talk, o = tk && tk.choose; if (!o || o.length < 2 || o.length > 3) out.push(id + ' #' + n + ': needs 2 or 3 options');
         (o || []).forEach(x => { if (!x.label) out.push(id + ' #' + n + ': an option with no words'); if (!x.then || !x.then.length) out.push(id + ' #' + n + ': "' + x.label + '" gets no reply'); });
       });
     });

@@ -18,11 +18,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
         (new Function('C', 'S', 'st', setup))(C, S, st); M.pending = id; GAME_STORY_SCREENS.tick(); }, [id, setup]);
       await p.waitForTimeout(700); let s = await st();
       ok(s.on && s.place === place, o + ' ' + id + ': plays as a scene at ' + place + ' (' + s.place + ')'); if (!s.on) return null;
-      for (let i = 0; i < 30 && s.on && !s.btns.length; i++) { await tap(); await p.waitForTimeout(i < 3 ? 1400 : 800); s = await st(); }
+      for (let i = 0; i < 50 && s.on && !(s.btns.length && !/^t\d$/.test(s.btns[0])); i++) { if (s.btns.length) await p.evaluate(() => { const b = document.querySelector('#scDlg .ch button'); if (b) b.click(); else document.getElementById('scn').click(); }); else await tap(); await p.waitForTimeout(i < 3 ? 1400 : 800); s = await st(); }
       ok(s.btns.includes(pick) && s.s.speaker === asker, o + ' ' + id + ': ' + asker + ' asks (' + s.btns.join('/') + ', ' + (s.s && s.s.speaker) + ')');
       if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/' + id + '_' + o + '.png' });
       await p.evaluate(pk => document.querySelector('#scDlg .ch button[data-c="' + pk + '"]').click(), pick); await p.waitForTimeout(300); s = await st();
-      const said = []; let n = 0; for (let i = 0; i < 10 && s.on; i++) { n++; if (s.s && s.s.text) said.push(s.s.text); await tap(); await p.waitForTimeout(450); s = await st(); }
+      const said = []; let n = 0; for (let i = 0; i < 16 && s.on; i++) { n++; if (s.s && s.s.text) said.push(s.s.text); if (s.btns.length) await p.evaluate(() => { const b = document.querySelector('#scDlg .ch button'); if (b) b.click(); else document.getElementById('scn').click(); }); else await tap(); await p.waitForTimeout(450); s = await st(); }
       ok(!s.on && n >= 1, o + ' ' + id + ': the reply plays, and the scene ends');
       await p.evaluate(() => { if (window.GAME_STORY_SCREENS) GAME_STORY_SCREENS.close(); });
       return said.join(' ');
