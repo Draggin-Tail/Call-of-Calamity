@@ -225,9 +225,9 @@
       if (E && !won && E.intrigue === 'old_standard_duel' && !C.knows(st, 's_prince_p')) rearm(st, 'old_standard');
       if (E && !won && E.act3 === 'banner_raid') { delete fl(st).banner_raid; rearm(st, 'banner_raid'); }
       return out; }; }
-  // Story fights that must be fought cannot be dodged by walking away (travel used to clear them): the Hall of Oaths, being found out,
-  // the story's own fights, and a siege you chose to meet. Retreating in battle still ends them, as a defeat. Bad Paper and retaking a hold can wait.
-  C.mustFight = st => { const w = st.world.wander, e = w && w.kind === 'fight' && w.from === w.to && w.enc; return !!(e && (e.hall || (e.intrigue && e.intrigue !== 'brielle_patrol') || e.act3 || e.holdSiege)); };
+  // No fight that has started can be dodged by walking away (travel used to clear them; design/unskippable_fights.md, user 2026-12-19).
+  // Retreating in battle still ends one, as a defeat. A story can still be put off before its fight starts, and hiding Brielle still works.
+  C.mustFight = st => { const w = st.world.wander; return !!(w && w.kind === 'fight' && w.enc) && !(C.canFlee && C.canFlee(st)); };
   { const tv = C.travel; C.travel = function (st) {
       if (C.mustFight(st)) return { ok: false, reason: 'You cannot walk away from this. Open the story and see it through.' };
       const r = tv.apply(this, arguments); if (!r || !r.ok) return r;

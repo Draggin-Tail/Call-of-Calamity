@@ -14,7 +14,7 @@
   const rnd = st => { let x = (st.world.rbSeed || (st.world.day * 7919 + 17)) | 0; x ^= x << 13; x ^= x >>> 17; x ^= x << 5; st.world.rbSeed = x || 1; return ((x >>> 0) % 100003) / 100003; };   // saved with the game, so a reload gives the same road
   const regionName = r => C.landName(r);
   const fname = f => (window.GAME_DATA.factions[f] || {}).name || f;
-  const setFight = (st, w, enc) => { st.world.wander = Object.assign({}, w, { kind: 'fight', enc, text: w.fightText || w.text }); C.ENCOUNTERS.wander = enc; return { ok: true, fight: true }; };
+  const setFight = (st, w, enc) => { enc.noFlee = true; st.world.wander = Object.assign({}, w, { kind: 'fight', enc, text: w.fightText || w.text }); C.ENCOUNTERS.wander = enc; return { ok: true, fight: true }; };
   const encFor = (st, w, name, faction, enemies, extra) => { const lv = lvl(st) + (extra || 0);
     return { name, map: C.mapFor(st, w.region, w.to, 'road'), rec: lv, enemyFaction: faction, enemies: enemies.map(e => Object.assign({}, e)), objective: null, once: false, wander: true, obstacle: w.obstacle, gate: w.gate || null,
       reward: { xp: Math.round((40 + 14 * lv) * 0.7), gold: 12 + 5 * lv } }; };
