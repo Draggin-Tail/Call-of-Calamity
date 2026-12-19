@@ -1874,7 +1874,7 @@ function sceneUI(){
   o.addEventListener('click',e=>{if(e.target.closest('button')||e.target.closest('.slog'))return;sceneTap()});
   $('scLog').onclick=()=>{const p=$('scLogP');p.classList.toggle('on');p.innerHTML='<b>Log</b>'+SCENE.log.map(l=>`<p>${l.who?'<em>'+esc(l.who)+'</em> ':''}${esc(l.text)}</p>`).join('')+'<button class="sb" onclick="this.parentNode.classList.remove(\'on\')">Close</button>';p.scrollTop=p.scrollHeight};
   $('scAuto').onclick=e=>{SCENE.auto=!SCENE.auto;e.currentTarget.classList.toggle('on',SCENE.auto);if(!SCENE.auto)return;if(scTyping()){if(SCENE.autoArm)SCENE.autoArm()}else sceneTap()};
-  $('scSkip').onclick=()=>{SCENE.fast=true;SCENE.batch=true;sceneTap(true)};
+  $('scSkip').onclick=()=>{SCENE.fast=true;SCENE.batch=true;if(SCENE.skipPick)SCENE.skipPick();sceneTap(true)};
   $('scTxt').onclick=()=>{const t=$('scTip');t.textContent='Text speed: '+TXT.cycle();t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),1300)};
 }
 function sceneCard(){const sc=SCENE.sc,h=sc.intro&&sc.intro.faction;
@@ -1890,7 +1890,7 @@ async function sceneWalk(u,to){
   for(const [x,y] of p){if(!SCENE||SCENE.fast){if(SCENE){u.x=to[0];u.y=to[1];render()}return} /* Skip lands a walk already under way */const dx=(x+.5*(y&1))-(u.x+.5*(u.y&1));if(dx)u.hdg=dx<0?-1:1;u.x=x;u.y=y;render();await sleep(CR.ai.moveStepMs+40)}
 }
 async function sceneCamera(st){
-  if(SCENE)SCENE.follow=null;const bw=$('bw'),cv=$('cv'),z0=ZEFF,mid=[bw.scrollLeft+bw.clientWidth/2-cv.offsetLeft,bw.scrollTop+bw.clientHeight/2-cv.offsetTop];
+  if(SCENE){SCENE.follow=null;SCENE.camOn=null}const bw=$('bw'),cv=$('cv'),z0=ZEFF,mid=[bw.scrollLeft+bw.clientWidth/2-cv.offsetLeft,bw.scrollTop+bw.clientHeight/2-cv.offsetTop];
   ZOOM=st.zoom;render();const k=ZEFF/z0,at=Array.isArray(st.at)?{tx:st.at[0],ty:st.at[1]}:scU(st.at),hit=at&&HITS.find(h=>h.x===(at.tx!==undefined?at.tx:at.x)&&h.y===(at.ty!==undefined?at.ty:at.y));
   const clamp=(v,m)=>Math.max(0,Math.min(m,v)),goal=()=>[clamp(cv.offsetLeft+(hit?hit.cx:cv.clientWidth/2)-bw.clientWidth/2,bw.scrollWidth-bw.clientWidth),clamp(cv.offsetTop+(hit?hit.cy:cv.clientHeight/2)-bw.clientHeight*(st.low||.5),bw.scrollHeight-bw.clientHeight)]; // low: the speaker sits below the middle, the words above
   const [x1,y1]=goal();
@@ -1904,7 +1904,7 @@ async function sceneCamera(st){
 }
 // The camera rides along with a walker, a little behind, as FFT's does: each frame it closes a share of the gap to the walker's feet.
 function sceneFollow(u){
-  const S=SCENE,bw=$('bw'),cv=$('cv');if(!S||!u||S.fast||scStill())return;S.follow=u;S.fx=bw.scrollLeft;S.fy=bw.scrollTop;if(S.fRaf)return;
+  const S=SCENE,bw=$('bw'),cv=$('cv');if(!S||!u||S.fast||scStill())return;S.follow=u;S.camOn=null;S.fx=bw.scrollLeft;S.fy=bw.scrollTop;if(S.fRaf)return;
   let t0=performance.now();
   const tick=t=>{if(SCENE!==S||!S.follow){S.fRaf=0;return}const p=S.pts.get(S.follow),dt=Math.min(64,t-t0);t0=t;
     if(p){const mx=bw.scrollWidth-bw.clientWidth,my=bw.scrollHeight-bw.clientHeight,k=1-Math.pow(.9,dt/16.7),
@@ -1917,7 +1917,7 @@ async function sceneTrail(S,u,p){ // wait for a walk with the camera on the walk
   sceneFollow(u);await p;if(SCENE!==S)return;if(S.follow===u&&!S.fast)await sleep(380);if(S.follow===u)S.follow=null;
 }
 function sceneFocus(u,now){
-  if(SCENE)SCENE.follow=null;const bw=$('bw');if(!bw||bw.scrollWidth<=bw.clientWidth+2&&bw.scrollHeight<=bw.clientHeight+2)return;
+  if(SCENE){SCENE.follow=null;SCENE.camOn=null}const bw=$('bw');if(!bw||bw.scrollWidth<=bw.clientWidth+2&&bw.scrollHeight<=bw.clientHeight+2)return;
   const t=u?HITS.find(h=>h.x===(u.tx!==undefined?u.tx:u.x)&&h.y===(u.ty!==undefined?u.ty:u.y)):null,cv=$('cv');const cx=t?t.cx:cv.clientWidth/2,cy=t?t.cy:cv.clientHeight/2;
   bw.scrollTo({left:Math.max(0,cv.offsetLeft+cx-bw.clientWidth/2),top:Math.max(0,cv.offsetTop+cy-bw.clientHeight/2),behavior:now||SCENE&&SCENE.fast?'auto':'smooth'});
 }
@@ -1956,7 +1956,7 @@ async function sceneRun(){
   const S=SCENE,steps=S.sc.steps||[];
   for(S.i=0;S.i<steps.length&&SCENE===S;S.i++){
     const st=steps[S.i];
-    if(st.say!==undefined){const u=scU(st.say),tz=S.sc.talkZoom;if(u&&tz){hideDlg();await sceneCamera({zoom:tz,at:st.say,ms:550,low:.66});if(SCENE!==S)return}else if(u)sceneFocus(u); /* a big map: the camera goes in to whoever talks */sceneLine(st.say,st.text);await scTapWait(st.text.length)}
+    if(st.say!==undefined){const u=scU(st.say),tz=S.sc.talkZoom;if(u&&tz){if(S.camOn!==st.say){hideDlg();await sceneCamera({zoom:tz,at:st.say,ms:550,low:.66});if(SCENE!==S)return;S.camOn=st.say}}else if(u)sceneFocus(u); /* a big map: the camera goes in to whoever talks */sceneLine(st.say,st.text);await scTapWait(st.text.length)}
     else if(st.narrate!==undefined){sceneLine(null,st.narrate);await scTapWait(st.narrate.length)}
     else if(st.walk){const u=scU(st.walk);hideDlg();const p=sceneWalk(u,st.to);if(st.wait!==false)await sceneTrail(S,u,p)}
     else if(st.face){const u=scU(st.face),t=scU(st.to);if(u){u.sceneFace=t?null:st.to;u.faceAt=t||null;render()}}
@@ -1966,6 +1966,15 @@ async function sceneRun(){
     else if(st.emote){const u=scU(st.emote);S.emote={u,mark:st.mark||'!',until:performance.now()+900};render();await scWait(900);S.emote=null;render()}
     else if(st.wait){hideDlg();await scWait(st.wait)}
     else if(st.focus){const u=scU(st.focus);if(u){hideDlg();sceneFocus(u);await scWait(st.ms||500)}}
+    else if(st.choose&&st.talk){ // the leader's words, picked by the player (design/scene_polish.md): the pick is spoken, then that option's own steps play.
+      // Flavour only: no onChoose, and S.choice (the beat's real answer) is untouched. Skip takes the first option and runs on.
+      const opts=st.choose,u=st.who?scU(st.who):null,tz=S.sc.talkZoom;let id=opts[0].id;
+      if(!S.fast){if(u&&tz){if(S.camOn!==st.who){hideDlg();await sceneCamera({zoom:tz,at:st.who,ms:550,low:.66});if(SCENE!==S)return;S.camOn=st.who}}else if(u)sceneFocus(u);
+        if(!S.fast){sceneLine(st.who||null,st.text||'',opts);S.log.pop();
+        id=await new Promise(r=>{S.skipPick=()=>r(opts[0].id);$('scDlg').querySelectorAll('.ch button').forEach(b=>b.onclick=e=>{e.stopPropagation();r(b.dataset.c)})});S.skipPick=null;if(SCENE!==S)return}}
+      const o=opts.find(x=>x.id===id)||opts[0];if(o.silent)S.log.push({who:'',text:'▸ '+o.label});
+      steps.splice(S.i+1,0,...(o.silent?[]:[{say:st.who,text:o.line||o.label}]).concat(o.then||[]));
+    }
     else if(st.choose){
       S.fast=false;if(S.batch){S.batch=false;render()}const opts=st.choose;const u=st.who?scU(st.who):null;if(u)sceneFocus(u);
       sceneLine(st.who||null,st.text||'What do you do?',opts);S.log.pop();
