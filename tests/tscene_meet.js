@@ -26,10 +26,11 @@ const MEET = [['meet_crown_keep', 'crown_keep', 'Crown Keep', ['voss', 'harrow']
       await p.waitForTimeout(700); let s = await st();
       ok(s.on && s.place === place, o + ' ' + id + ': plays as a scene at ' + place + ' (' + s.place + ')');
       if (!s.on) continue;
-      const spoke = new Set(); let asked = false, shot = false;
-      for (let i = 0; i < 60 && s.on; i++) { if (s.s && s.s.speaker) spoke.add(s.s.speaker); if (s.btns.length) asked = true;
+      const spoke = new Set(), isTalk = b => b.length && /^t\d$/.test(b[0]); let asked = false, shot = false, talks = 0;   // the leader's talk choices (t0...) are answered; they are not the beat asking
+      for (let i = 0; i < 60 && s.on; i++) { if (s.s && s.s.speaker) spoke.add(s.s.speaker); if (s.btns.length && !isTalk(s.btns)) asked = true;
         if (i === 6 && process.env.SHOTS && !shot) { shot = true; await p.screenshot({ path: process.env.SHOTS + '/' + id + '_' + o + '.png' }); }
-        await tap(); await p.waitForTimeout(i < 3 ? 1400 : 800); s = await st(); }
+        if (isTalk(s.btns)) { talks++; await p.evaluate(() => document.querySelectorAll('#scDlg .ch button')[2].click()); } else await tap(); await p.waitForTimeout(i < 3 ? 1400 : 800); s = await st(); }
+      ok(talks >= 1, o + ' ' + id + ': the leader gets a word, by the player\'s choice (' + talks + ')');
       ok(speakers.every(x => spoke.has(x)), o + ' ' + id + ': ' + speakers.join(', ') + ' speak on the board (' + [...spoke].join(',') + ')');
       ok(!asked && !s.on, o + ' ' + id + ': nothing is asked, and the scene ends');
       const seen = await p.evaluate(id => GAME_SHELL.state().world.moves.fired[id] !== undefined, id);
@@ -41,7 +42,7 @@ const MEET = [['meet_crown_keep', 'crown_keep', 'Crown Keep', ['voss', 'harrow']
       st.world.day = Math.max(1, st.world.day || 0); S.changeStanding(st, 'crown', 300); st.world.location = 'rivermeet'; C.checkMoves(st, 'rivermeet'); GAME_STORY_SCREENS.tick(); });
     await p.waitForTimeout(700); let s = await st();
     ok(s.on && s.place === 'Rivermeet', o + ' offer_crown: plays at Rivermeet (' + s.place + ')');
-    for (let i = 0; i < 30 && s.on && !s.btns.length; i++) { await tap(); await p.waitForTimeout(i < 3 ? 1400 : 800); s = await st(); }
+    for (let i = 0; i < 40 && s.on && !(s.btns.length && !/^t\d$/.test(s.btns[0])); i++) { if (s.btns.length) await p.evaluate(() => document.querySelectorAll('#scDlg .ch button')[0].click()); else await tap(); await p.waitForTimeout(i < 3 ? 1400 : 800); s = await st(); }
     ok(s.btns.join() === 'take,later' && s.s.speaker === 'rivermeet_sergeant', o + ' offer_crown: the sergeant asks, take it or not yet (' + s.btns.join('/') + ')');
     if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/offer_crown_' + o + '.png' });
     if (s.btns.length) { await p.evaluate(() => document.querySelector('#scDlg .ch button[data-c="take"]').click()); await p.waitForTimeout(300); s = await st();
