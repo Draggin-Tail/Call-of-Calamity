@@ -945,7 +945,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   function hallBlock(id, rooms) { // faction life phase A: the hall's rooms, each with a person
     return h('div', { class: 'card', style: 'margin:6px 0' }, h('b', { text: 'The hall' }),
-      rooms.map(r => r.open ? h('div', { style: 'margin-top:6px' }, btn(r.name + ' \u00b7 ' + r.who + (r.away ? ' (away)' : ''), () => roomSheet(id, r.id), 'full'))
+      rooms.map(r => r.open ? h('div', { style: 'margin-top:6px' }, btn(r.name + ' \u00b7 ' + r.who + (r.away ? ' (away)' : '') + (C.hallTalkNext && C.hallTalkNext(ST, id, r.id) ? ' \u2022 wants a word' : ''), () => roomSheet(id, r.id), 'full'))
         : h('div', { class: 'dim', style: 'margin-top:6px', text: r.name + ' \u2014 ' + r.need + '.' })));
   }
   function roomSheet(id, room, shown) { // faction life: a person in a room, what they say today, and four topics to ask about
@@ -954,6 +954,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     sheet(C.LIFE.ROOMS.find(r => r.id === room).name, () => [h('div', { class: 'card' }, npcHead(t.name), h('div', { class: 'dim', style: 'margin:2px 0 6px', text: t.desc.charAt(0).toUpperCase() + t.desc.slice(1) + '.' }), h('div', { text: t.text }), t.memory ? h('div', { style: 'margin-top:8px;font-style:italic', text: t.memory }) : null,
         t.mood !== 'away' ? h('div', { class: 'dim', style: 'margin-top:6px;font-size:12px', text: 'They ' + word + '.' }) : null),
       shown ? h('div', { class: 'card', style: 'border-color:var(--gold)' }, h('div', { class: 'dim', style: 'font-size:12px;font-style:italic', text: shown.label }), h('div', { style: 'margin-top:4px', text: '\u201c' + shown.text + '\u201d' }), shown.learned ? h('div', { class: 'good', style: 'margin-top:6px', text: 'Added to your dossier.' }) : null) : null,
+      (() => { const ht = C.hallTalkNext && C.hallTalkNext(ST, id, room); return ht ? btn(ht.label, () => { playScene(ht.id, { onDone: () => { C.hallTalkDone(ST, ht.id); autosave(); roomSheet(id, room); } }); }, 'pri full') : null; })(),   // scene polish phase 4: a one-on-one talk (data/hall_talks.js)
       tp.map(x => x.open ? btn(x.label + (x.done ? ' (heard)' : ''), () => { const r = C.lifeAsk(ST, id, room, x.id); autosave(); roomSheet(id, room, r); }, 'full')
         : h('div', { class: 'dim', style: 'margin:6px 0', text: x.label + ' \u2014 ' + x.need + '.' })),
       h('div', { style: 'height:8px' }), btn('Back to the hall', () => nodeSheet(id), 'full')]);
