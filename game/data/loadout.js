@@ -155,6 +155,7 @@
       for (const k in src.elemRes || {}) d.elemRes[k] = (d.elemRes[k] || 0) + src.elemRes[k];
       if (src.guard) d.guard = true;
       if (src.longOdds) d.longOdds = 1; if (src.saddle) d.saddle = 1;   // Outrider: Long Odds, Saddle-Born
+      if (src.collector) d.collector = 1; if (src.goodCredit) d.goodCredit = 1;   // Reckoner
       if (src.witness) d.witness = 1; for (const k in src.shorten || {}) (d.shorten = d.shorten || {})[k] = (d.shorten[k] || 0) + src.shorten[k];   // Crier
       if (src.witchfire) d.witchfire = 1; for (const k of src.statusImmune || []) (d.statusImmune = d.statusImmune || []).includes(k) || d.statusImmune.push(k);   // Witch-hunter
     };
@@ -1064,6 +1065,43 @@
   };
   L.longOddsDealt = (u, units) => 1 + L.longOddsN(u, units) * G().combatRules.longOdds.dealt;
   L.longOddsTaken = (t, units) => 1 - L.longOddsN(t, units) * G().combatRules.longOdds.taken;
+  // ---- Reckoner (Hester Marsh): loans and liens (combatRules.liens). On any unit: credit (AP added at its next turn start), due (AP it owes
+  // then: spent before it acts), dueLater (falls due the turn after), and a lien: st.lien turns left, lienBy the Reckoner, lienN what it owes.
+  // A Reckoner keeps liens (the units under hers, two at most). Shared by index.html and simEngine.js. ----
+  const LED = () => G().combatRules.liens;
+  L.hasLien = (h, by) => !!(h && h.st && h.st.lien > 0 && h.lienBy && (!by || h.lienBy === by));
+  // turn start: { bonus, owed } for the unit now starting; the debt moves on a step
+  L.ledgerTurn = u => { if (!u) return { bonus: 0, owed: 0 }; const bonus = u.credit || 0, owed = u.due || 0; u.credit = 0; u.due = u.dueLater || 0; u.dueLater = 0; return { bonus, owed }; };
+  // damage: Call In and Foreclose grow with what is owed (a share of the skill's own coefficient, so a percentage of its damage)
+  L.lienMult = (u, A, h) => { if (!A || !A.callIn || !L.hasLien(h, u)) return 1; const k = (A.parts && A.parts[0] && A.parts[0].k) || 1; return (k + A.callIn * (h.lienN || 0)) / k; };
+  L.lienEnd = h => { if (!h) return; const by = h.lienBy; if (by && by.liens) by.liens = by.liens.filter(x => x !== h); h.lienBy = null; h.lienN = 0; if (h.st) h.st.lien = 0; };
+  // after each hit of a skill on h (damage dealt): Ledger Strike's tally, Call In / Foreclose collecting, Garnish
+  L.lienHit = (u, h, A, dealt) => { if (!u || !h || !A || !(dealt > 0)) return;
+    if (A.lienAdd && L.hasLien(h, u)) h.lienN = Math.min(LED().lienMax, (h.lienN || 0) + A.lienAdd);
+    if (A.callIn && L.hasLien(h, u)) { const n = h.lienN || 0; if (n >= LED().lienMax && h.st) h.st.dazed = Math.max(h.st.dazed || 0, LED().dazeAtFull); if (A.foreclose) h.due = (h.due || 0) + Math.floor(n / 2); L.lienEnd(h); }
+    if (A.garnish) { h.due = (h.due || 0) + 1; u.credit = (u.credit || 0) + 1; } };
+  // after a skill resolves on t: a lien placed, doubled, a loan made, a debt forgiven
+  L.ledgerAfter = (u, A, t) => { if (!u || !A || !t || !t.st) return;
+    if (A.lien && t.team !== u.team && t.hp > 0) { if (t.lienBy && t.lienBy !== u) L.lienEnd(t); u.liens = (u.liens || []).filter(x => x !== t && L.hasLien(x, u));
+      while (u.liens.length >= LED().liensHeld) L.lienEnd(u.liens[0]); u.liens.push(t); t.lienBy = u; t.lienN = 1; t.st.lien = LED().lienTurns; }
+    if (A.compound && L.hasLien(t, u)) t.lienN = Math.min(LED().lienMax, (t.lienN || 0) * 2);
+    if (A.loan && t.team === u.team) { t.credit = (t.credit || 0) + A.loan; t.dueLater = (t.dueLater || 0) + A.loan; }
+    if (A.forgive && t.team === u.team) { t.due = 0; t.dueLater = 0; } };
+  // a skill used (not the basic Attack): a foe under a lien owes 1 more
+  L.lienUse = (u, A) => { if (!u || !A || A.isAttack || !L.hasLien(u)) return; u.lienN = Math.min(LED().lienMax, (u.lienN || 0) + 1); };
+  // a death: Collector (the Reckoner gets 1 AP more next turn), Good Credit (a killer in debt owes 1 less)
+  L.ledgerDeath = (v, killer) => { if (v && v.lienBy) { const r = v.lienBy; if (r.collector && r.hp > 0) r.credit = (r.credit || 0) + 1; L.lienEnd(v); }
+  };
+  L.creditKill = (killer, units) => { if (!killer || !((killer.due || 0) + (killer.dueLater || 0))) return; if (!units.some(r => r.goodCredit && r.team === killer.team && r.hp > 0)) return;
+    if (killer.dueLater > 0) killer.dueLater--; else if (killer.due > 0) killer.due--; };
+  // AI: what a Reckoner's lien, compound, loan or forgiveness on t is worth now
+  L.ledgerAI = (u, A, t) => { if (!u || !A || !t) return 0; const AB = G().abilities, skills = (t.ab || []).filter(x => AB[x] && !AB[x].isAttack && AB[x].k !== 'move').length;
+    if (A.lien) return L.hasLien(t, u) ? -50 : 1 + Math.min(4, skills * 0.5);
+    if (A.compound) return L.hasLien(t, u) && (t.lienN || 0) >= 2 ? 2 + t.lienN : -50;
+    if (A.loan) return t === u || t.hp <= 0 || (t.due || 0) + (t.dueLater || 0) + (t.credit || 0) > 0 ? -50 : 2 + ((t.ab || []).some(x => AB[x] && AB[x].k === 'dmg') ? 2 : 0) + (t.hp / t.max > 0.5 ? 1 : 0);
+    if (A.forgive) { const d = (t.due || 0) + (t.dueLater || 0); return d ? 2 + d * 2 : -50; }
+    return 0; };
+  L.ledgerWords = u => { if (!u) return ''; const o = []; if (u.st && u.st.lien > 0 && u.lienBy) o.push('owes ' + (u.lienN || 0)); if (u.credit) o.push('credit +' + u.credit + ' AP'); const d = (u.due || 0) + (u.dueLater || 0); if (d) o.push('owes ' + d + ' AP'); return o.join(' · '); };
   // ---- Crier (Wat Corley): laws (combatRules.laws). A Crier holds c.law = { kind, outlaw }; it binds every living unit within the radius of
   // him (Pardoned units excepted; under the King's Writ only his foes), friend and foe. Silence, Stun or his fall end it. The engine sets
   // L.lawEnv to a function giving the living units; L.lawNow is the { u, A } resolving now (for heals). Shared by index.html and simEngine.js. ----

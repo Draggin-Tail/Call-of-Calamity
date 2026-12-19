@@ -1,5 +1,5 @@
 // Comrade classes in battle (design/comrade_classes.md): each class's mechanic and skills, the comrade's own art in any class, and an AI fight.
-// The Outrider (Kit Ashby), the Witch-hunter (Brannoc Thorne), the Crier (Wat Corley). Drives the real battle engine in the page. Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tcomrade_ui.js | grep -v ^PASS
+// The Outrider (Kit Ashby), the Witch-hunter (Brannoc Thorne), the Crier (Wat Corley), the Reckoner (Hester Marsh). Drives the real battle engine in the page. Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tcomrade_ui.js | grep -v ^PASS
 const {chromium}=require('playwright');
 let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===undefined?'':'  ['+JSON.stringify(info)+']'));if(!c)fails++};
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:664},hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
@@ -162,11 +162,47 @@ ok('Steady Voice: a 1-turn Silence does not end the law; a longer one does',r.on
 r=await run(()=>PORT.artId({comrade:'corley',name:'Wat Corley',job:'warlord'}));
 ok('Wat keeps his own art in any class',r==='corley',r);
 
+// ======== Reckoner (Hester Marsh) ========
+await p.evaluate(()=>{window.marsh=()=>Object.assign(toBuild('reckoner'),{name:'Hester Marsh',comrade:'marsh',skills:GAME_DATA.classes.reckoner.ab.slice()});
+  window.startTurn=u=>{FOLLOW=u;nextTurn();return{ap:apNow()+bonus,spent,left:apNow()+bonus-spent}}});
+// Short Loan: 2 AP more on the ally's next turn, 2 less on the turn after
+r=await run(async()=>{setup([marsh(),'warrior'],['warrior']);const [h,m,f]=units;P(h,2,2);P(m,3,2);P(f,8,8);const base=startTurn(m).left;
+  await cast(h,'rk_short_loan',m);const t1=startTurn(m).left,t2=startTurn(m).left,t3=startTurn(m).left;return{base,t1,t2,t3}});
+ok('Short Loan: +2 AP next turn, -2 the turn after, then square',r.t1===r.base+2&&r.t2===r.base-2&&r.t3===r.base,r);
+// Lien: each skill (not the basic Attack) adds to the tally; Call In collects it, ends it, Dazes at a full tally
+r=await run(async()=>{setup([marsh()],['warrior','warrior']);const [h,f,g]=units;P(h,2,2);P(f,4,2);P(g,2,5);h.crit=0;
+  const d0=await hit(h,'rk_call_in',f);f.hp=f.max;await cast(h,'rk_lien',f);const n1=f.lienN;
+  await cast(f,f.attackId,h);const afterAtk=f.lienN;await cast(f,f.ab.find(x=>AB[x]&&AB[x].k==='self'&&!AB[x].isAttack)||f.ab[2],f);const afterSkill=f.lienN;
+  f.lienN=5;const d5=await hit(h,'rk_call_in',f);return{d0,n1,afterAtk,afterSkill,d5,ended:!f.lienBy&&!f.st.lien,dazed:f.st.dazed}});
+ok('Lien: starts owing 1; an Attack adds nothing, a skill adds 1',r.n1===1&&r.afterAtk===1&&r.afterSkill===2,r);
+ok('Call In: grows with the tally, ends the lien, and Dazes at a full one',r.d5>r.d0*4&&r.ended&&r.dazed>0,r);
+// two liens at a time; Ledger Strike adds; Compound doubles; Garnish moves an AP
+r=await run(async()=>{setup([marsh()],['warrior','warrior','warrior']);const [h,a,b2,c]=units;P(h,4,4);P(a,5,4);P(b2,4,6);P(c,6,6);
+  await cast(h,'rk_lien',a);await cast(h,'rk_lien',b2);await cast(h,'rk_lien',c);const held=[!!a.lienBy,!!b2.lienBy,!!c.lienBy];
+  await cast(h,'rk_lien',a);await cast(h,'rk_ledger_strike',a);const ledger=a.lienN;await cast(h,'rk_compound',a);const comp=a.lienN;
+  await cast(h,'rk_garnish',a);return{held,ledger,comp,due:a.due,credit:h.credit}});
+ok('two liens at a time: a third drops the oldest',!r.held[0]&&r.held[1]&&r.held[2],r.held);
+ok('Ledger Strike adds 1; Compound Interest doubles',r.ledger===2&&r.comp===4,r);
+ok('Garnish: the foe owes 1 AP, Marsh gains 1',r.due===1&&r.credit===1,r);
+// Forgive the Debt, Foreclose, Collector, Good Credit
+r=await run(async()=>{setup([marsh(),'warrior'],['warrior','warrior','warrior']);const [h,m,a,b2,c]=units;P(h,2,2);P(m,3,2);P(a,6,6);P(b2,8,8);P(c,2,8);
+  await cast(h,'rk_short_loan',m);m.due=1;await cast(h,'rk_forgive',m);const forg={due:m.due,later:m.dueLater,slate:m.st.clean_slate>0};
+  await cast(h,'rk_lien',a);await cast(h,'rk_lien',b2);a.lienN=4;b2.lienN=2;const hs=[a.hp,b2.hp,c.hp];await cast(h,'rk_foreclose');
+  const fore={hit:[a,b2,c].map((x,i)=>hs[i]-x.hp),due:[a.due||0,b2.due||0],ended:!a.lienBy&&!b2.lienBy};
+  await cast(h,'rk_lien',c);c.hp=1;h.credit=0;await cast(m,m.attackId,c);return{forg,fore,collector:h.credit}});
+ok('Forgive the Debt: cancels what the ally owes, and Clean Slate',!r.forg.due&&!r.forg.later&&r.forg.slate,r.forg);
+ok('Foreclose: calls in every lien only, and they lose half what they owed',r.fore.hit[0]>0&&r.fore.hit[1]>0&&r.fore.hit[2]===0&&r.fore.due[0]===2&&r.fore.due[1]===1&&r.fore.ended,r.fore);
+ok('Collector: a foe under her lien falls, she gets 1 more AP',r.collector===1,r);
+r=await run(async()=>{const b=marsh();b.passives=['good_credit'];setup([b,'warrior'],['warrior']);const [h,m,f]=units;P(h,2,2);P(m,3,4);P(f,4,4);m.dueLater=2;f.hp=1;await cast(m,m.attackId,f);return m.dueLater});
+ok('Good Credit: a killing blow while in debt owes 1 less',r===1,r);
+r=await run(()=>PORT.artId({comrade:'marsh',name:'Hester Marsh',job:'rogue'}));
+ok('Marsh keeps her own art in any class',r==='marsh',r);
+
 // a whole fight run by the AI (as tkits.js), the Outrider on both sides with every skill, to catch crashes and see his skills used
 await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
 await p.evaluate(()=>{const kit=()=>Object.assign(toBuild('outrider'),{name:'Kit Ashby',comrade:'kit',skills:GAME_DATA.classes.outrider.ab.slice()}),mk=id=>toBuild(id);
-  const thorne=()=>Object.assign(toBuild('witch_hunter'),{name:'Brannoc Thorne',comrade:'thorne',skills:GAME_DATA.classes.witch_hunter.ab.slice()}),corley=()=>Object.assign(toBuild('crier'),{name:'Wat Corley',comrade:'corley',skills:GAME_DATA.classes.crier.ab.slice()});
-  Battle.start({playerBuilds:[kit(),thorne(),corley(),mk('wizard')],enemyBuilds:[kit(),thorne(),corley(),mk('shaman')],map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
+  const thorne=()=>Object.assign(toBuild('witch_hunter'),{name:'Brannoc Thorne',comrade:'thorne',skills:GAME_DATA.classes.witch_hunter.ab.slice()}),corley=()=>Object.assign(toBuild('crier'),{name:'Wat Corley',comrade:'corley',skills:GAME_DATA.classes.crier.ab.slice()}),marsh=()=>Object.assign(toBuild('reckoner'),{name:'Hester Marsh',comrade:'marsh',skills:GAME_DATA.classes.reckoner.ab.slice()});
+  Battle.start({playerBuilds:[kit(),thorne(),corley(),marsh(),mk('wizard')],enemyBuilds:[kit(),thorne(),corley(),marsh(),mk('shaman')],map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
 await p.evaluate(()=>{GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRules.ai.moveStepMs=0;window.__t=setInterval(()=>{if(!over&&!busy&&active&&!isAI(active)){busy=true;(async()=>{try{for(let n=0;n<6&&!over&&active.hp>0;n++){busy=false;const more=await aiStep(active);busy=true;if(!more)break}}finally{busy=false}if(!over)endTurn()})()}},30)});
 await p.waitForTimeout(25000);
 r=await p.evaluate(()=>({turns:TURN,over,used:[...new Set(LOG.filter(e=>e.ab&&/^(or|wh|cr|rk|ca)_/.test(e.ab)).map(e=>e.ab))]}));

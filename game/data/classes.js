@@ -441,6 +441,18 @@ window.GAME_DATA.classes = {
     signature: 'Wat Corley\'s own: a herald whose proclamations bind friend and foe alike within earshot, so the art is choosing the law that hurts them more.'
   },
 
+  reckoner: {
+    name: 'Reckoner', command: 'Ledger', g: 'Rk', role: 'support', tier: 3, comrade: 'marsh',
+    hp: 38, pa: 9, ma: 7, spd: 10, mv: 4, jump: 1, guard: 1,
+    ab: ['rk_lien', 'rk_call_in', 'rk_ledger_strike', 'rk_short_loan', 'rk_garnish', 'rk_compound', 'rk_forgive', 'rk_foreclose'],
+    arch: 'hybrid',
+    equip: { weapons: ['dagger', 'sword'], offhand: ['book'], armor: ['light', 'medium'] },
+    gear: { MainHand: 'steel_dagger', Head: 'silk_hood', Body: 'chain_hauberk' },
+    innate: ['collector'],
+    selectable: true,
+    signature: 'Hester Marsh\'s own: she writes everything down, lends her allies time and calls in what her foes owe.'
+  },
+
   // ---- Favor-fight objects (design/faction_favor_fights.md): a map prop with health that is struck like a unit and never acts ----
   prop_object: {
     name: 'Object', command: 'Prop', g: '▣', role: 'summon',
@@ -1206,6 +1218,7 @@ window.GAME_DATA.classes = {
 window.GAME_DATA.comrades = {
   kit: { name: 'Kit Ashby', faction: 'broken_banner', cls: 'outrider', race: 'human', sex: 'm', start: ['or_parting_shot'] },
   corley: { name: 'Wat Corley', faction: 'crown', cls: 'crier', race: 'human', sex: 'm', start: ['cr_read_charges'] },
+  marsh: { name: 'Hester Marsh', faction: 'syndicate', cls: 'reckoner', race: 'human', sex: 'f', start: ['rk_call_in'] },
   thorne: { name: 'Brannoc Thorne', faction: 'synod', cls: 'witch_hunter', race: 'human', sex: 'm', start: ['wh_break_word'] }
 };
 

@@ -27,6 +27,9 @@ window.GAME_DATA.passives = {
   heavy_weapons:    { name: 'Heavy Weapons',    desc: 'Use greatswords, mauls and polearms.', unlocks: { weapons: ['greatsword', 'maul', 'polearm'] } },
   arcane_training:  { name: 'Arcane Training', desc: 'Use wands, staves and spellbooks.', unlocks: { weapons: ['wand', 'staff'], offhand: ['book'] } },
   holy_training:    { name: 'Holy Training',    desc: 'Use maces and holy relics.', unlocks: { weapons: ['mace'], offhand: ['relic'] } },
+  // ---- Reckoner (Hester Marsh, design/comrade_classes.md) ----
+  collector:        { name: 'Collector',        desc: 'When a foe under your lien falls, you get 1 more AP on your next turn.', collector: 1, innateFor: ['reckoner'] },
+  good_credit:      { name: 'Good Credit',      desc: 'An ally who lands a killing blow while owing AP owes 1 less.', goodCredit: 1 },
   // ---- Crier (Wat Corley, design/comrade_classes.md) ----
   witness:          { name: 'Witness',          desc: 'When anyone breaks your law, they are Marked for 1 turn and you regain 1 mana.', witness: 1, innateFor: ['crier'] },
   steady_voice:     { name: 'Steady Voice',     desc: 'Silence and Stun on you last 1 turn less, so a short one cannot end your law.', shorten: { silence: 1, stun: 1 } },
@@ -212,6 +215,7 @@ window.GAME_DATA.passiveLists = {
   outrider:     ['saddle_born'],
   witch_hunter: ['steel_mind'],
   crier:        ['steady_voice'],
+  reckoner:     ['good_credit'],
   cleric:       ['light_training', 'overflowing_grace', 'purity'],
   druid:        ['verdant_mantle', 'nature_bond', 'wild_growth'],
   shaman:       ['ancestral_link', 'spirit_ward', 'warding_drum'],

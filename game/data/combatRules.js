@@ -18,6 +18,7 @@ window.GAME_DATA.combatRules = {
 
   quarry: { damageMultiplier: 1.25 },
   longOdds: { radius: 3, max: 4, dealt: 0.10, taken: 0.05 },
+  liens: { lienTurns: 3, lienMax: 5, liensHeld: 2, dazeAtFull: 1 },   // Reckoner (Hester Marsh): liens
   laws: { radius: 5, outlaw: 1.25, peace: 0.5, stand: 2, curfew: 1, dashCost: 1, hue: 0.15, breaker: 2 },   // Crier (Wat Corley): the reach of a law and what each does
   witchfire: { max: 4, per: 0.2, radius: 2, spellTaken: 0.7 },   // Witch-hunter (Thorne): stacks, damage per stack, how near a spell must land, Unbent Faith's spell damage taken   // Outrider (Kit Ashby): per foe within radius beyond his allies there, +dealt damage and -taken damage, up to max      // Tracker: bonus damage the hunter deals to its Quarry (traps hit it twice as hard; a kill refunds 1 AP)
   forced: { fallPct: 8, fallStepPct: 2.5, collisionPct: 8 },   // pushes and pulls, as a share of the victim's max HP: a fall costs 8% for the first level, +(8+2.5)% for the second ...; a push stopped by a unit or rock costs 8%
@@ -182,6 +183,8 @@ window.GAME_DATA.combatRules = {
     parry:     { label: 'Parry', parryMultiplier: 0.5, clearsAtTurnStart: 1, desc: 'Parry: the next melee hit is halved and the unit strikes back with its basic Attack if in reach. Lasts until its next turn.' },
     feral:     { label: 'Feral', critMultiplier: 2.5, decrement: 'ownTurnEnd', desc: 'Feral: its next critical hit does x2.5.' },
     quick:     { label: 'Quick', moveDelta: 1, decrement: 'ownTurnEnd', desc: 'Quick: +1 Move.' },
+    lien:         { negative: true, label: 'Lien', decrement: 'ownTurnEnd', desc: 'Lien: each skill it uses adds to what it owes the Reckoner.' },
+    clean_slate:  { label: 'Clean Slate', damageDealtMultiplier: 1.15, decrement: 'ownTurnEnd', desc: 'Clean Slate: its debt forgiven, it deals 15% more.' },
     lawbreaker:   { negative: true, label: 'Lawbreaker', decrement: 'ownTurnEnd', desc: 'Lawbreaker: broke a Crier\'s law.' },
     pardoned:     { label: 'Pardoned', decrement: 'ownTurnEnd', desc: 'Pardoned: no law binds this unit.' },
     kings_writ:   { label: 'King\'s Writ', decrement: 'ownTurnEnd', desc: 'King\'s Writ: this Crier\'s law binds only the enemy.' },

@@ -128,7 +128,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       lvl: dv.level, factor: dv.factor, job: classId, root: classId, team, baseTeam: team, id: team + '_' + idx + '_' + classId, n: J.name + ' ' + team + idx,
       hp, max: hp, spd: J.spd + stat.spd, mv: J.mv + stat.mv, jump: (J.jump || CR.height.defaultClimb) + stat.jump,
       ab: [dv.attackId].concat(J.ab, sec), secAbs: new Set(sec), secId: secCls ? secId : null, mods: { cost: dv.cost, power: dv.power }, pa: dv.pa, ma: dv.ma, shield: dv.shield, coefs: dv.coefs, immune: dv.immune, absorb: dv.absorb,
-      wpn: dv.wpn, attackId: dv.attackId, armor: dv.armor, bldArmor: dv.bloodiedArmor, bldRes: dv.bloodiedRes, rangedReduce: dv.rangedReduce, apBonus: dv.apBonus || 0, innateRage: dv.innateRage || 0, longOdds: dv.longOdds || 0, saddle: dv.saddle || 0, witchfire: dv.witchfire || 0, wf: 0, statusImmune: dv.statusImmune || null, witness: dv.witness || 0, shorten: dv.shorten || null, law: null, pushImmune: dv.pushImmune, res: dv.res, elemRes: dv.elemRes,
+      wpn: dv.wpn, attackId: dv.attackId, armor: dv.armor, bldArmor: dv.bloodiedArmor, bldRes: dv.bloodiedRes, rangedReduce: dv.rangedReduce, apBonus: dv.apBonus || 0, innateRage: dv.innateRage || 0, longOdds: dv.longOdds || 0, saddle: dv.saddle || 0, witchfire: dv.witchfire || 0, wf: 0, statusImmune: dv.statusImmune || null, witness: dv.witness || 0, shorten: dv.shorten || null, law: null, collector: dv.collector || 0, goodCredit: dv.goodCredit || 0, credit: 0, due: 0, dueLater: 0, liens: [], pushImmune: dv.pushImmune, res: dv.res, elemRes: dv.elemRes,
       crit: dv.crit, canGuard: dv.guard, mana: dv.manaMax, manaMax: dv.manaMax, manaRegen: dv.manaRegen,
       gearIds: dv.gear, passiveIds: dv.passives, x: pos[0], y: pos[1], meter: CR.turn.startingMeter, guard: false, charge: 0, cd: {}, st: newSt(),
       castHaste: stat.castHaste || 0, painPower: dv.painPower || 0, quarry: null, aim: 0, arrow: null, shotList: null, arrowTurn: -1, metaNow: null, cast: null, hasMovedThisTurn: false, movedAny: false, trig, tf: {}, bf: {}, armed: [], usedAb: new Set(), dead: false
@@ -262,7 +262,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   function rawFootprint(u, A, ctr) {
     A = LD().siegeA(u, metaA(u, A));
-    const ally = A.k === 'heal' || A.k === 'buff' || A.k === 'totem', pool = A.k === 'trap' || A.k === 'rift' ? [] : (ally ? alive() : standing()).filter(f => (ally ? f.team === u.team || A.k === 'heal' && !f.gate && !hidden(f, u) : LD().friendly(A) && f.team === u.team ? !f.gate && (f !== u || !A.self) : f.team !== u.team && !hidden(f, u)) && (!A.onlyStatus || f.st[A.onlyStatus] > 0) && (!A.besideAlly || alive().some(m => m.team === u.team && m !== u && !m.totem && !m.obj && dist(m, f) === 1))), hit = new Set(), tiles = new Set();
+    const ally = A.k === 'heal' || A.k === 'buff' || A.k === 'totem', pool = A.k === 'trap' || A.k === 'rift' ? [] : (ally ? alive() : standing()).filter(f => (ally ? f.team === u.team || A.k === 'heal' && !f.gate && !hidden(f, u) : LD().friendly(A) && f.team === u.team ? !f.gate && (f !== u || !A.self) : f.team !== u.team && !hidden(f, u)) && (!A.onlyStatus || f.st[A.onlyStatus] > 0) && (!A.besideAlly || alive().some(m => m.team === u.team && m !== u && !m.totem && !m.obj && dist(m, f) === 1)) && (!A.myLien || LD().hasLien(f, u))), hit = new Set(), tiles = new Set();
     if (A.dashLine) { dashCells(u, A, ctr).forEach(p => tiles.add(p.x + ',' + p.y)); pool.filter(f => tiles.has(f.x + ',' + f.y)).forEach(f => hit.add(f.x + ',' + f.y)); return { tiles, hit, ally }; }   // Bolt Rush stops where the way does
     const RS = LD().riftShape(rifts, u, A, ctr, inb);   // Rift Pulse and Void Lance work through the rifts
     if (RS) { RS.forEach((sh, k) => tiles.add(k)); pool.filter(f => tiles.has(f.x + ',' + f.y)).forEach(f => hit.add(f.x + ',' + f.y)); return { tiles, hit, ally, shares: RS }; }
@@ -398,6 +398,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   function onDeath(v, killer, aid, srcCls) { // onKill + onAnyDeath
     if (v.dead) return; v.dead = true;
     if (v.totem) { const i = totems.indexOf(v); if (i >= 0) totems.splice(i, 1); return; }   // a totem is not a kill
+    LD().ledgerDeath(v, killer); if (killer) LD().creditKill(killer, alive());   // Collector, Good Credit
     if (TEL) {
       const vc = cls(v); if (vc && !v.owner) { vc.deaths++; vc.deathTurn += TURN; }
       const kc = killer ? cls(killer) : (srcCls && TEL.classStats[srcCls]);
@@ -525,6 +526,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     let meta = null; // Metamagic: the next spell takes Widen / Reach / Twin and uses them up
     if (LD().isSpell(A) && A.k !== 'self' && A.k !== 'summon' && (u.st.widen > 0 || u.st.reach > 0 || u.st.twin > 0)) { meta = { widen: u.st.widen > 0, reach: u.st.reach > 0, twin: u.st.twin > 0 }; u.st.widen = u.st.reach = u.st.twin = 0; }
     spent += cost(u, a); if (qcOn(u, a)) u.st.quickcast = 0; noteAbility(u, a, t); if (u.hp <= 0) return; payHp(u, A);
+    LD().lienUse(u, A);   // a lien: each skill adds to what is owed
     { const w = LD().wordBreaker(u, A, alive(), dist); if (w) { breakWord(w, u, A); return; } }   // Break the Word
     if (A.corpse && aim) { const c = LD().corpseAt(corpses, aim.x, aim.y); if (c) corpses.splice(corpses.indexOf(c), 1); }   // the body is spent as the spell is cast
     if (A.ct > 0 && A.shotBlink) shotBlink(u, A); if (A.ct > 0) return startCast(u, a, t, g ? aim : (t ? { x: t.x, y: t.y } : { x: u.x, y: u.y }), meta);
@@ -532,7 +534,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   function shotBlink(u, A) { if (u !== active || u.hp <= 0) return; if (A.flickerBlink) u.freeStep = { leap: A.flickerBlink }; else if (A.shotBlink && !u.blinked) u.freeStep = { leap: A.shotBlink, shot: true }; }
   function breakWord(w, u, A) { const BA = LD().resolve(w, AB.wh_break_word), keep = CUR; CUR = { u: w, a: 'wh_break_word' }; hurt(w, u, Math.max(1, Math.round(LD().base(w, BA))), BA, 'wh_break_word'); CUR = keep; LD().wfGain(w, 1); if (u.st) u.st.chanting = Math.max(u.st.chanting || 0, 2); checkEnd(); }
-  function resolveActM(u, a, t, tile, meta) { u.metaNow = meta || null; const A0 = AB[a] && LD().resolve(u, AB[a]); LD().wfBefore(u, A0); lawOn(); const ln = LD().lawNow; LD().lawNow = { u, A: A0 }; try { resolveAct(u, a, t, tile); } finally { u.metaNow = null; LD().lawNow = ln; LD().wfAfter(u, A0, tile || t || u, alive(), dist); LD().lawAfter(u, A0, t); } }
+  function resolveActM(u, a, t, tile, meta) { u.metaNow = meta || null; const A0 = AB[a] && LD().resolve(u, AB[a]); LD().wfBefore(u, A0); lawOn(); const ln = LD().lawNow; LD().lawNow = { u, A: A0 }; try { resolveAct(u, a, t, tile); } finally { u.metaNow = null; LD().lawNow = ln; LD().wfAfter(u, A0, tile || t || u, alive(), dist); LD().lawAfter(u, A0, t); LD().ledgerAfter(u, A0, t); } }
   function summon(u, a, x, y) {
     const cheap = raiseSpots(u, a).some(c => c.x === x && c.y === y);   // Necromancer: a raise on a corpse is quick and has no cast time
     spent += cost(u, a); noteAbility(u, a); if (u.hp <= 0) return; payHp(u, AB[a]);
@@ -569,7 +571,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   const echoed = u => u.usedAb.size >= 2;
   const swapPlaces = (a, b) => { const x = a.x, y = a.y; a.x = b.x; a.y = b.y; b.x = x; b.y = y; };
-  function abMult(A, h, u) { let m = LD().markMult(u, A, h, u && h ? Math.trunc(ht(u.x, u.y) - ht(h.x, h.y)) : 0) * LD().aimMult(u, A) * LD().vanguardMult(u, A, u === active); if (A.quarryMult && u && h && u.quarry === h && h.st.quarry > 0) m *= A.quarryMult; for (const k in A.multVsStatus || {}) if (h && h.st[k]) m *= A.multVsStatus[k]; if (A.pincer && u && LD().pincered(u, h, alive())) m *= A.pincer.mult; if (A.multIfAny && h && A.multIfAny.keys.some(k => h.st[k] > 0)) m *= A.multIfAny.m; return m; }   // Breaching Shot: double damage to a shielded target
+  function abMult(A, h, u) { let m = LD().markMult(u, A, h, u && h ? Math.trunc(ht(u.x, u.y) - ht(h.x, h.y)) : 0) * LD().aimMult(u, A) * LD().vanguardMult(u, A, u === active); if (A.quarryMult && u && h && u.quarry === h && h.st.quarry > 0) m *= A.quarryMult; for (const k in A.multVsStatus || {}) if (h && h.st[k]) m *= A.multVsStatus[k]; if (A.pincer && u && LD().pincered(u, h, alive())) m *= A.pincer.mult; if (A.multIfAny && h && A.multIfAny.keys.some(k => h.st[k] > 0)) m *= A.multIfAny.m; m *= LD().lienMult(u, A, h); return m; }   // Breaching Shot: double damage to a shielded target
   function abBonus(u, A, h, amb, chg) {
     let b = 0;
     if (u.painPower && A.k === 'dmg') b += u.painPower * LD().selfDebuffs(u);   // Berserker: Pain Is Power
@@ -704,6 +706,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       let dealt = 0; if (p > 0) { dealt = strike(u, h, p, A, a); tot += dealt; }
       if (lashers.length && dealt > 0 && h.hp > 0) for (const e of lashers) { if (h.hp <= 0) break; elemStrike(u, h, Math.max(1, Math.round(dealt * e.lash)), 'nature', 'lashing_vines'); }
       if (a === 'spirit_bite' && dealt > 0 && u.owner) biteHeal(u.owner);
+      LD().lienHit(u, h, A, dealt);   // Ledger Strike, Call In, Foreclose, Garnish
       if ((A.drainMana || A.burnMana) && dealt > 0 && !dodge) LD().manaHit(u, h, A);   // Seize the Breath, Pyre
       if (triAll && p > 0 && !dodge && h.hp > 0 && !h.totem) applyFx(h, A.allStacks.fx);
       if (spray) { const SA = LD().sprayAbility(A), pw = LD().base(u, SA); for (const [f, sh] of spray) { if (u.hp <= 0 || f.hp <= 0) continue; const evaded = f.st.evasion > 0; tot += strike(u, f, Math.max(1, Math.round(pw * sh)), SA, a); if (evaded || f.hp <= 0 || f.totem) continue; const had = LD().stacks(f, 'frostbite'); applyFx(f, A.spray.fx); if (A.spray.freezeAt && had < A.spray.freezeAt && LD().stacks(f, 'frostbite') >= A.spray.freezeAt) applyFx(f, { freeze: 1 }); } }
@@ -1166,7 +1169,7 @@ window.GAME_DATA = window.GAME_DATA || {};
             if (A.dashLine && v > 0) { let end = null; for (const p of dashCells(u, A, aim)) if (!at(p.x, p.y) && !noStop(p.x, p.y)) end = p; if (!end) v = 0; else if (u.hp < u.max * 0.5) v -= near(end, 1) * 3; }
             if (v > 0) C.push([v, () => act(u, a, null, aim), a]);
           }
-        } else for (const t of pick(a, targets(u, a))) { const d = A.k === 'dmg' ? est(a, t) : 0, v = t.totem ? Math.min(d, t.hp) / lvl * 0.5 + (d >= t.hp ? 5 : 0) : d / lvl + rider(A, t) + (A.k === 'debuff' ? 1 : 0) + (d >= t.hp ? 12 : 0) + (1 - t.hp / t.max) * 3 - (A.aimDiscount && u.aim > 0 ? 1 : 0) + (A.law ? LD().lawAI(u, A, t) : 0); if (v > 0) C.push([v, () => act(u, a, t), a]); }
+        } else for (const t of pick(a, targets(u, a))) { const d = A.k === 'dmg' ? est(a, t) : 0, v = t.totem ? Math.min(d, t.hp) / lvl * 0.5 + (d >= t.hp ? 5 : 0) : d / lvl + rider(A, t) + (A.k === 'debuff' ? 1 : 0) + (d >= t.hp ? 12 : 0) + (1 - t.hp / t.max) * 3 - (A.aimDiscount && u.aim > 0 ? 1 : 0) + (A.law ? LD().lawAI(u, A, t) : 0) + (A.lien || A.compound ? LD().ledgerAI(u, A, t) : 0); if (v > 0) C.push([v, () => act(u, a, t), a]); }
         continue;
       }
       if (A.k === 'heal') {
@@ -1177,7 +1180,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (A.k === 'buff') {
         if (A.swap) { const lk = A.linkReach && LD().linkOf(u); if (lk && targets(u, a).includes(lk) && lk.hp < lk.max * 0.45 && near(lk, 1) > near(u, 1) && u.hp / u.max > lk.hp / lk.max + 0.25) C.push([5 + 2 * (near(lk, 1) - near(u, 1)), () => act(u, a, lk), a]); continue; } const pool = targets(u, a).filter(t => t.team === u.team);
         if (groundTargeted(A)) { for (const t of pool) { const v = areaUnits(u, A, { x: t.x, y: t.y }).reduce((s, m) => s + ally(A, m), 0) + (A.selfFx && A.self ? ally({ fx: A.selfFx }, u) : 0); if (v > 0) C.push([v, () => act(u, a, null, { x: t.x, y: t.y }), a]); } }
-        else for (const t of pool) { const a0 = ally(A, t), v = a0 + (a0 > 0 ? echoV(A, t, (A.fx && A.fx.shield) || 0) : 0) + (A.triggers && t !== u ? (Object.values(t.cd || {}).filter(n => n > 0).length) : 0); if (v > 0) C.push([v, () => act(u, a, t), a]); }
+        else for (const t of pool) { const a0 = ally(A, t), v = a0 + (a0 > 0 ? echoV(A, t, (A.fx && A.fx.shield) || 0) : 0) + (A.triggers && t !== u ? (Object.values(t.cd || {}).filter(n => n > 0).length) : 0) + (A.loan || A.forgive ? LD().ledgerAI(u, A, t) : 0); if (v > 0) C.push([v, () => act(u, a, t), a]); }
         continue;
       }
       if (A.k === 'self') {
@@ -1330,7 +1333,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   function beginTurn(best) {
     TURN++; best.nTurn = (best.nTurn || 0) + 1; active = best; if (best.baseTeam === 'P' && !best.follows) PT++;
     active.team = active.baseTeam; active.guard = false; active.hasMovedThisTurn = false; active.movedAny = false; active.usedSkill = false; active.riposte = null; for (const k in CR.statuses) if (CR.statuses[k].clearsAtTurnStart) active.st[k] = 0; LD().stanceTurnStart(active); active.tf = {}; active.usedAb = new Set(); active.armed = []; active.pulled = null;
-    spent = 0; bonus = active.charge * CR.charge.bonusPointsPerCharge + (active.apBonus || 0);
+    spent = 0; bonus = active.charge * CR.charge.bonusPointsPerCharge + (active.apBonus || 0); { const L0 = LD().ledgerTurn(active); bonus += L0.bonus; spent = Math.min(L0.owed, ppt() + bonus); }   // the Reckoner's loans
     active.killRefunded = false; active.freeStep = false; active.blinked = false; LD().fieldTick(wilds, active); LD().wildSpread(wilds, active, nbrs); LD().fieldTick(walls, active); LD().fieldTick(banners, active); LD().fieldTick(oils, active); LD().fieldTick(totems, active); LD().fieldTick(holyGround, active); LD().fieldTick(wells, active); LD().fieldTick(rifts, active); LD().corpseTick(corpses, ROUND()); syncField();
     if (TEL) { const c = cls(active); if (c && !active.owner) c.turns++; for (const id of active.ab) if (abst(id) && !active.owner) abst(id).avail++; }
     if (active.st.charm > 0) active.team = active.baseTeam === 'P' ? 'E' : 'P';
