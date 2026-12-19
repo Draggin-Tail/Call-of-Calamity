@@ -7,8 +7,8 @@ let fails=0;const ok=(c,m,info)=>{console.log((c?'PASS ':'FAIL ')+m+(c||!info?''
 await p.addInitScript(()=>{try{localStorage.setItem('coc_text','3')}catch(e){}});
 await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(2500);
 await p.click('text=New campaign');await p.waitForTimeout(400);await p.click('button:has-text("Begin")',{force:true});await p.evaluate(()=>window.Battle&&Battle.skipScene&&Battle.skipScene());await p.waitForTimeout(1000);
-const sheet=()=>p.evaluate(()=>{const e=document.querySelector('#sh-sheet');return e?e.innerText.replace(/\n+/g,' | '):''});
-const click=re=>p.evaluate(src=>{const r=new RegExp(src);const x=[...document.querySelectorAll('#sh-sheet button')].find(x=>r.test(x.innerText));if(x){x.click();return true}return false},re.source);
+const sheet=()=>p.evaluate(()=>{const k=document.querySelector('#tk');if(k)return k.dataset.all;const e=document.querySelector('#sh-sheet');return e?e.innerText.replace(/\n+/g,' | '):''});   // a talk plays in the talk box (phase 5): read its whole transcript
+const click=async re=>{for(let i=0;i<30;i++){const r=await p.evaluate(src=>{const r=new RegExp(src),k=document.querySelector('#tk'),ts=GAME_SHELL.talkState&&GAME_SHELL.talkState();if(k&&ts&&ts.typing){GAME_SHELL.talkTap();return 2}const pool=k?[...k.querySelectorAll('.ch button')]:[...document.querySelectorAll('#sh-sheet button')];const x=pool.find(x=>r.test(x.textContent));if(x){x.click();return 1}if(k&&!pool.length){GAME_SHELL.talkTap();return 2}return 0},re.source);if(r===1)return true;if(r===0)return false;await p.waitForTimeout(40)}return false};   // in the talk box, tap through to the choices first
 await click(/Close|Continue/);
 // a Knight of the Crown at Crown Keep, on a day Harte is in
 await p.evaluate(()=>{const C=GAME_CAMPAIGN,S=GAME_SAVE,s=GAME_SHELL.state();s.world.flags.guide_off=1;s.world.rbNext=1e9;s.factions.ranks={};S.joinRank(s,'crown',{force:true,leave:true});S.promote(s,'crown',{force:true});

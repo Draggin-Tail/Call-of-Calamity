@@ -111,6 +111,18 @@
 .sh-map .bdg.b-scene{background:var(--gold);color:#1a1205}.sh-map .bdg.b-dungeon{background:#5b1f1f;color:#ffd0c0;border:1px solid var(--foe)}.sh-map .bdg.b-hunt{background:#6b3a10;color:#ffe0a8;border:1px solid var(--gold)}.sh-map .n.w-hunt{box-shadow:0 0 0 3px rgba(226,140,40,.95)}
 .sh-map .n.w-fight{box-shadow:0 0 0 3px rgba(209,74,74,.85)}.sh-map .n.w-scene{box-shadow:0 0 0 3px rgba(226,176,64,.9)}.sh-map .n.w-dungeon{box-shadow:0 0 0 3px rgba(150,40,40,.95)}.sh-map .n.w-siege{box-shadow:0 0 0 3px rgba(255,90,60,1)}
 #sh-sheet{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:20}
+#tk{position:absolute;inset:0;z-index:25;background:rgba(4,7,11,.62);display:flex;flex-direction:column;justify-content:flex-end;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;--serif:'Cardo','Palatino Linotype',Palatino,Georgia,serif;color:#e9e4d3}
+#tk .tk-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px 16px;background:#000;box-shadow:0 2px 12px #000}
+#shell:has(#tk) #sh-coach{display:none}
+#tk .tk-top i{flex:1;font:italic 600 17px var(--serif)}#tk .tk-top .sb{background:#0c131b;border:1px solid rgba(226,178,76,.7);color:#e9e4d3;border-radius:6px;font:700 12px system-ui;min-height:34px;padding:4px 12px}
+#tk .tk-dlg{position:relative;margin:0 8px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:10px;padding:12px;background:rgba(16,24,34,.97);border:1px solid rgba(217,178,90,.7);border-radius:6px;box-shadow:inset 0 0 0 3px rgba(12,19,27,.9),inset 0 0 0 4px rgba(217,178,90,.22),0 8px 22px rgba(0,0,0,.6)}
+#tk .tk-dlg.nar{background:rgba(6,9,13,.95)}#tk .tk-dlg.nar p{font-style:italic;font-size:15px;text-align:center}
+#tk .pt{flex:none;align-self:flex-start;padding:3px;border:1px solid rgba(217,178,90,.75);border-radius:4px;background:linear-gradient(#1a2633,#0b1118)}#tk .pt img{display:block;width:64px;height:64px;image-rendering:pixelated}
+#tk .tx{flex:1;min-width:0}#tk b.nm{display:inline-block;font:600 12px/1.2 var(--serif);font-variant:small-caps;letter-spacing:.12em;color:#f1e7cb;margin-bottom:5px;padding:0 18px 3px 0;background:linear-gradient(90deg,#e2b24c,rgba(226,178,76,0)) bottom left/100% 1px no-repeat}
+#tk p{margin:0;font:500 16px/1.38 var(--serif);white-space:pre-line}#tk p .hd{visibility:hidden}
+#tk .more{position:absolute;right:10px;bottom:6px;color:#e2b24c;font-style:normal;font-size:12px;animation:tkb 1s ease-in-out infinite}@keyframes tkb{0%,100%{opacity:1}50%{opacity:.35;transform:translateY(3px)}}
+#tk .ch{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:46vh;overflow-y:auto}#tk .ch .sb{min-height:42px;font:600 14px system-ui;text-align:left}#tk .ch .sb.heard{opacity:.7}
+#tk .ch small{display:block;margin:-2px 4px 2px;font:italic 12px/1.3 system-ui;color:rgba(232,224,206,.6)}#tk.typing .more,#tk.typing .ch{visibility:hidden}
 #sh-sheet.on{display:flex}
 #sh-sheet .p{background:var(--bg);border-top:2px solid var(--line);border-radius:16px 16px 0 0;width:100%;max-height:88%;display:flex;flex-direction:column}
 #sh-sheet .ph{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
@@ -508,7 +520,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   let sheetForced = false;
   const forcedSheet = (t, f) => sheet(t, f, true);
   let sheetNodeId = null, pendingNode = null;   // which place's card is open, for the coach
-  function sheet(title, fn, forced) { sheetTitle = title; sheetFn = fn; sheetForced = !!forced; sheetNodeId = pendingNode; pendingNode = null; refreshSheet(); }
+  function sheet(title, fn, forced) { closeTalk(); sheetTitle = title; sheetFn = fn; sheetForced = !!forced; sheetNodeId = pendingNode; pendingNode = null; refreshSheet(); }
   function userClose() { if (sheetForced && sheetFn && document.querySelector('#sh-sheet .pb button:not([disabled])')) { toast('Settle this first'); return; } closeSheet(); }
   function refreshSheet() {
     const s = document.getElementById('sh-sheet'); if (!s) return;
@@ -943,21 +955,59 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       leaves ? h('div', { class: 'dim', style: 'margin-top:6px', text: 'It crosses out of ' + (C.landName(C.NODES[via[0]].region) || 'this land') + '. Borders are watched.' }) : null, h('div', { style: 'height:8px' }),
       p ? btn('Follow the road (' + pathDays(ST.world.location, p) + ' day' + (pathDays(ST.world.location, p) > 1 ? 's' : '') + ')', () => travel(p), 'pri full') : h('div', { class: 'dim', text: 'You cannot get there from here yet.' })]);
   }
+  // ---------- talk as scenes (design/scene_polish.md, phase 5): a conversation plays in the scene's dialogue box over the dimmed map ----------
+  // talkScene({ place, lines: [{ who, text } | 'narration'], choices: [{ label, fn, sub, need, pri, heard }], onLeave }). Lines type out at the
+  // scene text speed (window.TXT): a tap finishes a line, the next goes on. The choices come with the last line. Leave closes it at any time.
+  let TK = null;
+  function talkScene(o) {
+    closeTalk(); closeSheet(); const root = $('shell') || document.body, el = h('div', { id: 'tk' });
+    const lines = (o.lines || []).filter(l => l && (typeof l === 'string' || l.text)).map(l => typeof l === 'string' ? { who: null, text: l } : l);
+    const all = lines.map(l => (l.who ? l.who + ': ' : '') + l.text).concat((o.choices || []).map(c => '[' + c.label + (c.need ? ' \u2014 ' + c.need : '') + ']'));
+    el.dataset.all = all.join(' | ');
+    el.append(h('div', { class: 'tk-top' }, h('i', { text: o.place || '' }), h('button', { class: 'sb', id: 'tkLeave', onclick: e => { e.stopPropagation(); leave(); }, text: 'Leave' })));
+    const dlg = h('div', { class: 'tk-dlg' }); el.append(dlg); root.append(el);
+    const T = TK = { el, i: -1, typing: null, done: false };
+    function leave() { if (TK !== T) return; closeTalk(); if (o.onLeave) o.onLeave(); }
+    function choices() { return h('div', { class: 'ch' }, (o.choices || []).map(c => c.need ? h('small', { text: c.label + ' \u2014 ' + c.need + '.' })
+      : [btn(c.label, e => { e.stopPropagation(); if (TK === T) c.fn(); }, (c.pri ? 'pri ' : '') + (c.heard ? 'heard ' : '') + 'full'), c.sub ? h('small', { text: c.sub }) : null])); }
+    function show(i) {
+      T.i = i; const l = lines[i] || { who: null, text: '' }, last = i >= lines.length - 1, src = l.who && window.PORT && PORT.npcSrc ? PORT.npcSrc(l.who) : '';
+      dlg.className = 'tk-dlg' + (l.who ? '' : ' nar'); dlg.innerHTML = '';
+      const sh = h('span', { class: 'sh' }), hd = h('span', { class: 'hd', text: l.text });
+      dlg.append(src ? h('div', { class: 'pt' }, h('img', { src, alt: '' })) : '', h('div', { class: 'tx' }, l.who ? h('b', { class: 'nm', text: l.who }) : null, h('p', null, sh, hd), last && (o.choices || []).length ? choices() : null), last && (o.choices || []).length ? '' : h('i', { class: 'more', text: '\u25bc' }));
+      const cps = window.TXT && TXT.cps ? TXT.cps() : 0, text = l.text;
+      const fin = () => { if (T.typing) cancelAnimationFrame(T.typing.raf); T.typing = null; sh.textContent = text; hd.textContent = ''; el.classList.remove('typing'); };
+      if (!cps || !text) return fin();
+      const at = []; let t = 0; for (let k = 0; k < text.length; k++) { t += 1000 / cps; if (/[.!?\u2026]/.test(text[k]) && (!text[k + 1] || /\s/.test(text[k + 1]))) t += 260; else if (/[,;:\u2014]/.test(text[k])) t += 110; at.push(t); }
+      el.classList.add('typing'); const t0 = performance.now(); let n = 0;
+      const tick = now => { if (TK !== T || !T.typing) return; while (n < text.length && at[n] <= now - t0) n++; sh.textContent = text.slice(0, n); hd.textContent = text.slice(n); if (n >= text.length) return fin(); T.typing.raf = requestAnimationFrame(tick); };
+      T.typing = { fin, raf: requestAnimationFrame(tick) };
+    }
+    T.tap = () => { if (TK !== T) return; if (T.typing) return T.typing.fin(); if (T.i < lines.length - 1) return show(T.i + 1); if (!(o.choices || []).length) leave(); };
+    el.addEventListener('click', e => { if (e.target.closest('button')) return; T.tap(); });
+    if (lines.length) show(0); else { lines.push({ who: null, text: '' }); show(0); }
+  }
+  // a line that mixes narration and quoted speech becomes both: the quoted parts are the person's, the rest is narration
+  const spoken = (who, text) => { const q = String(text || ''); if (!/["\u201c]/.test(q)) return [{ who, text: q }];
+    return (q.match(/["\u201c][^"\u201d]*["\u201d]|[^"\u201c]+/g) || []).map(x => x.trim()).filter(Boolean).map(x => /^["\u201c]/.test(x) ? { who, text: x.slice(1, -1).trim() } : x); };
+  function closeTalk() { const e = $('tk'); if (e) e.remove(); if (TK && TK.typing) cancelAnimationFrame(TK.typing.raf); TK = null; }
+  const tkState = () => { const e = $('tk'); if (!e || !TK) return null; return { all: e.dataset.all, line: TK.i, typing: !!TK.typing, text: (e.querySelector('p') || {}).textContent || '', who: (e.querySelector('b.nm') || {}).textContent || '', choices: [...e.querySelectorAll('.ch button')].map(b => b.textContent) }; };
   function hallBlock(id, rooms) { // faction life phase A: the hall's rooms, each with a person
     return h('div', { class: 'card', style: 'margin:6px 0' }, h('b', { text: 'The hall' }),
       rooms.map(r => r.open ? h('div', { style: 'margin-top:6px' }, btn(r.name + ' \u00b7 ' + r.who + (r.away ? ' (away)' : '') + (C.hallTalkNext && C.hallTalkNext(ST, id, r.id) ? ' \u2022 wants a word' : ''), () => roomSheet(id, r.id), 'full'))
         : h('div', { class: 'dim', style: 'margin-top:6px', text: r.name + ' \u2014 ' + r.need + '.' })));
   }
-  function roomSheet(id, room, shown) { // faction life: a person in a room, what they say today, and four topics to ask about
+  function roomSheet(id, room, shown) { // faction life: a person in a room, what they say today, and the topics to ask about; played in the talk box (phase 5)
     const t = C.lifeTalk(ST, id, room); if (!t) { nodeSheet(id); return; } autosave();
     const tp = C.lifeTopics(ST, id, room), word = { reserved: 'is reserved with you', easy: 'talks easily with you', open: 'speaks openly with you' }[t.trust];
-    sheet(C.LIFE.ROOMS.find(r => r.id === room).name, () => [h('div', { class: 'card' }, npcHead(t.name), h('div', { class: 'dim', style: 'margin:2px 0 6px', text: t.desc.charAt(0).toUpperCase() + t.desc.slice(1) + '.' }), h('div', { text: t.text }), t.memory ? h('div', { style: 'margin-top:8px;font-style:italic', text: t.memory }) : null,
-        t.mood !== 'away' ? h('div', { class: 'dim', style: 'margin-top:6px;font-size:12px', text: 'They ' + word + '.' }) : null),
-      shown ? h('div', { class: 'card', style: 'border-color:var(--gold)' }, h('div', { class: 'dim', style: 'font-size:12px;font-style:italic', text: shown.label }), h('div', { style: 'margin-top:4px', text: '\u201c' + shown.text + '\u201d' }), shown.learned ? h('div', { class: 'good', style: 'margin-top:6px', text: 'Added to your dossier.' }) : null) : null,
-      (() => { const ht = C.hallTalkNext && C.hallTalkNext(ST, id, room); return ht ? btn(ht.label, () => { playScene(ht.id, { onDone: () => { C.hallTalkDone(ST, ht.id); autosave(); roomSheet(id, room); } }); }, 'pri full') : null; })(),   // scene polish phase 4: a one-on-one talk (data/hall_talks.js)
-      tp.map(x => x.open ? btn(x.label + (x.done ? ' (heard)' : ''), () => { const r = C.lifeAsk(ST, id, room, x.id); autosave(); roomSheet(id, room, r); }, 'full')
-        : h('div', { class: 'dim', style: 'margin:6px 0', text: x.label + ' \u2014 ' + x.need + '.' })),
-      h('div', { style: 'height:8px' }), btn('Back to the hall', () => nodeSheet(id), 'full')]);
+    const lines = shown ? spoken(t.name, shown.text).concat(shown.learned ? ['Added to your dossier.'] : [])
+      : [t.name + ', ' + t.desc + '.' + (t.mood !== 'away' ? ' ' + t.name.split(' ').pop() + ' ' + word + '.' : '')].concat(spoken(t.name, t.text), t.memory ? spoken(t.name, t.memory) : []);   // the choices come with the person's own words
+    const ht = C.hallTalkNext && C.hallTalkNext(ST, id, room);
+    talkScene({ place: C.LIFE.ROOMS.find(r => r.id === room).name, lines,
+      choices: [ht ? { label: ht.label, pri: true, fn: () => { closeTalk(); playScene(ht.id, { onDone: () => { C.hallTalkDone(ST, ht.id); autosave(); roomSheet(id, room); } }); } } : null]   // phase 4: a one-on-one talk (data/hall_talks.js)
+        .concat(tp.map(x => x.open ? { label: x.label + (x.done ? ' (heard)' : ''), heard: x.done, fn: () => { const r = C.lifeAsk(ST, id, room, x.id); autosave(); roomSheet(id, room, Object.assign({}, r, { label: x.label })); } } : { label: x.label, need: x.need }),
+          [{ label: 'Back to the hall', fn: () => { closeTalk(); nodeSheet(id); } }]).filter(Boolean),
+      onLeave: () => nodeSheet(id) });
   }
   function favorSheet(id, shown, sub) { // faction life phase B part 2b: calling in a favor owed
     const m = C.favorMenu && C.favorMenu(ST); if (!m) { nodeSheet(id); return; }
@@ -973,15 +1023,14 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const r = C.dilemmaChoose(ST, d.f, d.i, side); if (!r.ok) { toast(r.reason, true); return; } autosave(); render();
     sheet(r.who, () => [h('div', { class: 'card' }, npcHead(r.who), h('div', { style: 'margin-top:6px', text: r.text }), r.note ? h('div', { class: 'dim', style: 'margin-top:8px;font-style:italic', text: r.note }) : null), btn('Back', () => nodeSheet(id), 'full')]);
   }
-  function folkSheet(id, key, shown) { // beyond the halls: a keeper's topics, and what they say of your deeds
+  function folkSheet(id, key, shown) { // beyond the halls: a keeper's (or a wanderer's, informant's, regular's) topics; played in the talk box (phase 5)
     const t = C.folkTalk && C.folkTalk(ST, key); if (!t) { nodeSheet(id); return; } autosave();
-    sheet(t.name, () => [h('div', { class: 'card' }, npcHead(t.name), h('div', { class: 'dim', style: 'margin:2px 0 6px', text: t.desc.charAt(0).toUpperCase() + t.desc.slice(1) + '.' }),
-        t.memory ? h('div', { style: 'font-style:italic', text: '\u201c' + t.memory + '\u201d' }) : h('div', { class: 'dim', text: 'They nod to you across the bar.' }),
-        h('div', { class: 'dim', style: 'margin-top:6px;font-size:12px', text: 'You are ' + t.word + ' here.' })),
-      shown ? h('div', { class: 'card', style: 'border-color:var(--gold)' }, h('div', { class: 'dim', style: 'font-size:12px;font-style:italic', text: shown.label }), h('div', { style: 'margin-top:4px', text: '\u201c' + shown.text + '\u201d' }), shown.learned ? h('div', { class: 'good', style: 'margin-top:6px', text: 'Added to your dossier.' }) : null) : null,
-      t.topics.map(x => x.open ? btn(x.label + (x.done ? ' (heard)' : ''), () => { const r = C.folkAsk(ST, key, x.id); autosave(); folkSheet(id, key, r); }, 'full')
-        : h('div', { class: 'dim', style: 'margin:6px 0', text: x.label + ' \u2014 ' + x.need + '.' })),
-      h('div', { style: 'height:8px' }), btn('Back', () => nodeSheet(id), 'full')]);
+    const lines = shown ? spoken(t.name, shown.text).concat(shown.learned ? ['Added to your dossier.'] : [])
+      : [t.name + ', ' + t.desc + '. You are ' + t.word + ' here.', ].concat(t.memory ? spoken(t.name, t.memory) : [t.name.split(' ')[0] + ' nods to you across the bar.']);
+    talkScene({ place: (C.NODES[id] || {}).name || '', lines,
+      choices: t.topics.map(x => x.open ? { label: x.label + (x.done ? ' (heard)' : ''), heard: x.done, fn: () => { const r = C.folkAsk(ST, key, x.id); autosave(); folkSheet(id, key, r); } } : { label: x.label, need: x.need })
+        .concat([{ label: 'Back', fn: () => { closeTalk(); nodeSheet(id); } }]),
+      onLeave: () => nodeSheet(id) });
   }
   function nodeBody(id) {
     const n = C.NODES[id], sv = C.nodeServices(ST, id), here = ST.world.location === id, out = [];
@@ -2168,6 +2217,6 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       h('div', { class: 'dim', style: 'margin-top:14px', text: S.storageOk() ? 'Saves are kept in this browser. Download a file to keep a backup.' : 'Browser storage is blocked here: saves last only until you close this page. Download a file to keep your progress.' })));
   }
 
-  window.GAME_SHELL = { state: () => ST, render, playScene, _ownerField: () => ({ builds: ownerField.builds, key: ownerField.key }), showOnMap, nodeSheet: id => nodeSheet(id), factionSheet: f => factionSheet(f), openJournal: sub => { if (window.GAME_STORY_SCREENS) window.GAME_STORY_SCREENS.close(); jTab = sub || 'quests'; tab = 'quests'; render(); }, pathTo, travelPath: p => travel(p), fightHere: () => { hereFight = true; runBattle('wander', null); }, open: () => { showShell(true); }, _set: s => { ST = s; view = 'game'; } };
+  window.GAME_SHELL = { state: () => ST, render, playScene, talkState: tkState, talkTap: () => TK && TK.tap(), _ownerField: () => ({ builds: ownerField.builds, key: ownerField.key }), showOnMap, nodeSheet: id => nodeSheet(id), factionSheet: f => factionSheet(f), openJournal: sub => { if (window.GAME_STORY_SCREENS) window.GAME_STORY_SCREENS.close(); jTab = sub || 'quests'; tab = 'quests'; render(); }, pathTo, travelPath: p => travel(p), fightHere: () => { hereFight = true; runBattle('wander', null); }, open: () => { showShell(true); }, _set: s => { ST = s; view = 'game'; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();
