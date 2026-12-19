@@ -96,7 +96,7 @@
         { id: 'argue', label: 'Argue that the toll is not lawful here', hint: 'He lets you through, and writes your name down.', standing: { crown: -5 } },
         { id: 'fight', label: 'Cut the rope and see who follows', hint: 'A fight, and the Crown hears of it.', standing: { crown: -15 }, fight: true }
       ] },
-    road_pilgrim: { road: true, regions: ['voldun', 'crownlands'], text: 'A Synod pilgrim sits on a milestone with an empty water-skin and a blistered foot. She lost the road two days ago and has been praying about it since.\n\n"I would take an escort to the next village," she says, "or a direction, or a miracle. Whichever you have."',
+    road_pilgrim: { road: true, regions: ['voldun', 'crownlands'], text: 'A Synod pilgrim sits on a milestone with an empty water-skin and a blistered foot. She lost the road two days ago and has been praying about it since.\n\n"I\'d take an escort to the next village," she says, "or a direction, or a miracle. Whichever you have."',
       options: [
         { id: 'escort', label: 'Walk her to the village', hint: 'A day out of your way. The Synod hears of it.', standing: { synod: 25 } },
         { id: 'water', label: 'Give her water and point the way (10 gold)', hint: 'A small kindness, quickly done.', gold: -10, standing: { synod: 10 } },
@@ -120,7 +120,7 @@
         { id: 'listen', label: 'Sit and listen for free', hint: 'He lets one thing slip. Only one.', revealNear: 1 },
         { id: 'leave', label: 'No thanks' }
       ] },
-    road_deserters: { road: true, text: 'Five armed men step out of the trees and spread across the road. Their coats used to be uniforms.\n\n"Safe passage," their leader says, "for a small fee. It is a dangerous road. We should know."',
+    road_deserters: { road: true, text: 'Five armed men step out of the trees and spread across the road. Their coats used to be uniforms.\n\n"Safe passage," their leader says, "for a small fee. Dangerous road, this. We\'d know."',
       options: [
         { id: 'pay', label: 'Pay them (50 gold)', hint: 'It costs you, and nobody gets hurt.', gold: -50 },
         { id: 'fight', label: 'Refuse', hint: 'A fight.', fight: true },
@@ -285,7 +285,7 @@
       options: [{ id: 'gather', label: 'Gather the dropped coins', hint: 'Some coin.', gold: 35 }, { id: 'listen', label: 'Stand and listen to the trees', hint: 'The Wardens say the spires sing for those who stop.', standing: { canopy: 10 } }] },
     deeproot_mines: { text: 'A cave-in has blocked the lower shaft. The foreman is a clansman with a cut over one eye.\n\n"I need strong backs to dig," he says, "or sharp eyes to tell the Guild what this will cost them. The Guild pays better. The clans remember longer."',
       options: [{ id: 'dig', label: 'Help the clansmen dig', hint: 'A little coin. The Ironbound remember.', gold: 25, standing: { ironbound: 15 } }, { id: 'survey', label: 'Survey the damage for the Guild', hint: 'Better coin. The clans will call it counting the dead.', gold: 40, standing: { anvil: 15, ironbound: -10 } }, { id: 'leave', label: 'Leave them to it' }] },
-    runefall: { text: 'Scribes hang on ropes down the cliff face, copying runes cut there before the holds were built. A young one swings over to you.\n\n"I can read you the oldest lines," she says. "For a fee. They are mostly directions."',
+    runefall: { text: 'Scribes hang on ropes down the cliff face, copying runes cut there before the holds were built. A young one swings over to you.\n\n"I can read you the oldest lines," she says. "For a fee. They\'re mostly directions."',
       options: [{ id: 'read', label: 'Pay her to read them (30 gold)', hint: 'Old paths go on your map.', gold: -30, reveal: true }, { id: 'help', label: 'Help hold the ropes', hint: 'The clans notice who does the dull work.', standing: { ironbound: 15 } }, { id: 'leave', label: 'Move on' }] },
     wolfmothers_den: { text: 'Pup bones lie scattered at the mouth of the den, and fresh tracks lead inside, big ones.\n\nA low growl rolls out of the dark. It is not a warning. It is a question.',
       options: [{ id: 'enter', label: 'Go in', hint: 'A fight.', fight: true }, { id: 'meat', label: 'Leave meat at the entrance (15 gold)', hint: 'The wolves let you pass.', gold: -15 }, { id: 'leave', label: 'Walk away slowly' }] },
@@ -319,7 +319,7 @@
     enemies: [{ primary: 'squire', name: 'Deserter' }, { primary: 'scout', name: 'Barn Archer' }, { primary: 'squire', name: 'Deserter' }], reward: { xp: 60, gold: 30 } };
   C.NODES.tithe_barn.encounter = 'tithe_raiders';
   Object.assign(C.CHOICES, {
-    pennant_debt: { job: 'pennant_debt', text: 'The farmer meets you at the gate with his hat in his hands. His name is Ebb Thatcher. He borrowed for seed in the spring, the rain never came, and the Syndicate wants its 95 gold.\n\n"Take the grain and we do not eat this winter," he says. "Take the pledge and they own the farm by spring. I know how it works. I signed it."\n\nHis children are watching from the doorway.',
+    pennant_debt: { job: 'pennant_debt', text: 'The farmer meets you at the gate with his hat in his hands. His name is Ebb Thatcher. He borrowed for seed in the spring, the rain never came, and the Syndicate wants its 95 gold.\n\n"Take the grain and we don\'t eat come winter," he says. "Take the pledge and they own the farm by spring. I know how it goes. I signed the bloody thing."\n\nHis children are watching from the doorway.',
       options: [
         { id: 'collect', label: 'Collect it: the grain now, and a pledge on the farm', hint: 'The Syndicate will be very pleased. The family will not eat well.', standing: { syndicate: 40, crown: -10 }, gold: 40, flag: 'debt_collected', jobFlag: 'job_debt_settled' },
         { id: 'pay', label: 'Pay the 95 gold yourself', hint: 'The debt is settled, the factor is mildly pleased, and you are poorer.', standing: { syndicate: 15 }, gold: -95, flag: 'debt_paid', jobFlag: 'job_debt_settled' },
@@ -331,7 +331,7 @@
         { id: 'read', label: 'Read it first, then hand it over', hint: 'You will know what it says. The clerk may notice the seal.', standing: { synod: 10 }, flag: 'letter_read', jobFlag: 'job_letter_done' },
         { id: 'burn', label: 'Burn it in the clerk\'s own candle', hint: 'Whatever it said, nobody reads it now. The Synod will be furious.', standing: { synod: -30 }, flag: 'letter_burned', jobFlag: 'job_letter_done' }
       ] },
-    hedge_mage: { job: 'hedge_mage', text: 'The healer at Pale Vigil is a plain woman called Hilde, with ink on her fingers and a kettle always on. She has cured half the village of the winter cough with herbs and something else, something warm that comes out of her hands.\n\nShe has no licence and cannot cast a ward to save herself. She knows exactly why the chantry sent you.\n\n"I could run," she says. "I am tired of running. Do what you came to do."',
+    hedge_mage: { job: 'hedge_mage', text: 'The healer at Pale Vigil is a plain woman called Hilde, with ink on her fingers and a kettle always on. She has cured half the village of the winter cough with herbs and something else, something warm that comes out of her hands.\n\nShe has no licence and cannot cast a ward to save herself. She knows exactly why the chantry sent you.\n\n"I could run," she says. "I\'m tired of running. Do what you came to do."',
       options: [
         { id: 'hand', label: 'Tell the chantry where she is', hint: 'The Synod pays well and trusts you more. She will be registered, or worse.', standing: { synod: 50 }, gold: 60, flag: 'mage_handed', jobFlag: 'job_mage_done' },
         { id: 'hide', label: 'Tell them she was gone when you arrived', hint: 'She is safe. If the Synod learns the truth, so are you not.', standing: { synod: -35 }, flag: 'mage_hidden', jobFlag: 'job_mage_done' },

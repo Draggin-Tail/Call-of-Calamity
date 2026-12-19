@@ -91,10 +91,10 @@
         { face: 'orsolya', to: 'hal' }, say('orsolya', 'Look, Hal. They\'ve been studying the moat.'), say('hal', 'Then they\'ll know where to stand when I shoot them.'),
         { face: 'orsolya', to: 'p0' }, say('orsolya', 'Soft sand, firm sand. I go straight through both. Sing us in, Sister.'), say('tamsin', 'Fight!')],
       gold: [say('tamsin', 'The crowd\'s own favourite, never beaten on a lit night: Isaura Quennell!'),
-        { face: 'isaura', to: 'up' }, say('isaura', 'They paid forty a seat. Shall we give them something to remember?'), { face: 'isaura', to: 'p0' }, say('isaura', 'Bleed well, and I will remember your names.'),
+        { face: 'isaura', to: 'up' }, say('isaura', 'They paid forty a seat. Shall we give them something to remember?'), { face: 'isaura', to: 'p0' }, say('isaura', 'Bleed well, and I\'ll remember your names.'),
         say('orin', 'And if they bleed badly, I\'ll remember them in my prayers.'), say('tamsin', 'The jets fire on the beat. Fight!')],
       gate: [say('tamsin', 'Ring the bell.'), nar('A bell rings, once.'), say('tamsin', 'He held this gate before I held the tally board: Casimir Thole!'),
-        say('casimir', 'You took the Pit, the Sand and the Circle. Now you learn why this ring has a bell.'), say('casimir', 'When the fire comes, it will not ask whose side you are on. Neither will I.'),
+        say('casimir', 'You took the Pit, the Sand and the Circle. Now you learn why this ring has a bell.'), say('casimir', 'When the fire comes, it won\'t ask whose side you\'re on. Neither will I.'),
         say('yselle', 'The stairs are ours.'), say('mortimer', 'And whatever falls on them is mine.'), say('tamsin', 'Fight!')]
     };
     const WON = {
@@ -135,7 +135,7 @@
         const team = ctx.team || C.ARENA_TEAMS[0], house = team.id === 'house_champion', ids = house ? ['jory', 'ivy', 'loam'] : ['t0', 't1', 't2'];
         const enter = ids.map((id, i) => ({ enter: id, from: GT.from[i], at: GT.to[i], wait: i === 2 })), walk = PARTY.map((p, i) => ({ walk: p, to: GT.partyTo[i], wait: i === 2 }));
         const words = house ? [say('tamsin', 'The final. And on the far side, mine.')].concat(enter, walk, faceAll(PARTY, 'jory'), faceAll(ids, 'p0'), [say('tamsin', 'Jory Varrow, the House Champion, and my two best.'),
-          say('jory', 'She never bets. I am the closest she comes.'), say('jory', 'There\'s a book in my coat with every name I\'ve beaten. I\'ve a line ready for yours.'), say('tamsin', 'Fight.')])
+          say('jory', 'She never bets. I\'m the closest she comes.'), say('jory', 'There\'s a book in my coat with every name I\'ve beaten. I\'ve a line ready for yours.'), say('tamsin', 'Fight.')])
           : [say('tamsin', 'The final of the Grand Tourney. One purse, one laurel.'), say('tamsin', 'On the far side: ' + team.name + '!')].concat(enter, walk, faceAll(PARTY, 't0'), faceAll(ids, 'p0'), [say('tamsin', 'Fight!')]);
         return [{ focus: 'tamsin' }].concat(words);
       } };
