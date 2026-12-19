@@ -99,7 +99,7 @@
       const E = C.ENCOUNTERS[encId] || {}, lv = info.level || info.rec || 1;
       if (E.hunt) return info;   // a hunt boss is built as written: no rolled kit, no easing (data/hunts.js)
       const lead = info.objective && info.objective.type === 'leader' ? (info.objective.leader || 0) : -1;
-      const key = encId + '|' + (optionId || '') + '|' + today();
+      const key = encId + '|' + (optionId || '') + '|' + today() + '|' + lv;
       let kits = encId === 'wander' ? E._kits : memo[key];
       if (!kits || kits.length !== info.builds.length) {
         kits = info.builds.map((b, i) => { const src = (E.enemies || [])[i] || {}, N = C.NAMED[b.name];
