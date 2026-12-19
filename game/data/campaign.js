@@ -712,7 +712,7 @@
     brigands: 'A brigand band spreads across the road to cut you off.',
     cultists: 'Hooded figures step out of the trees, chanting.',
     mercs: 'A sellsword company bars the road. Someone has paid them.',
-    m_wolves: 'Howls close in from both sides. Dire wolves break from the grass.',
+    m_wolves: 'Howls close in from both sides. Wolves break from the grass.',
     m_bear: 'A cave bear rears up out of the brush and roars.',
     m_spiders: 'Webs glint across the path. Something big comes down them.',
     m_ghouls: 'Ghouls crawl out of the ditches, hungry for the living.',
