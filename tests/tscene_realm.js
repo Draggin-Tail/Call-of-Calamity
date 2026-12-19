@@ -21,11 +21,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     // the ruler's charge: asked by the Archon in an Ascendancy realm
     let s = await start('realm_core_4', "if (!C.union(st)) C.unify(st, { how: 'war', winner: 'synod', flavour: 'synod' }); st.world.location = 'crown_keep';");
     ok(s.on && s.place === 'Crown Keep', o + ' realm_core_4: plays as a scene at Crown Keep (' + s.place + ')');
-    for (let i = 0; i < 30 && s.on && !s.btns.length; i++) { await tap(); await p.waitForTimeout(i < 3 ? 1400 : 800); s = await st(); }
+    for (let i = 0; i < 50 && s.on && !(s.btns.length && !/^t\d$/.test(s.btns[0])); i++) { if (s.btns.length) await p.evaluate(() => { const b = document.querySelector('#scDlg .ch button'); if (b) b.click(); else document.getElementById('scn').click(); }); else await tap(); await p.waitForTimeout(i < 3 ? 1400 : 800); s = await st(); }
     ok(s.btns.length && s.s.speaker === 'ilvane', o + ' realm_core_4: the realm\'s ruler asks (' + s.btns.join('/') + ', ' + (s.s && s.s.speaker) + ')');
     if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/realm_core_4_' + o + '.png' });
     if (s.btns.length) { await p.evaluate(pk => document.querySelector('#scDlg .ch button[data-c="' + pk + '"]').click(), s.btns[0]); await p.waitForTimeout(300); }
-    for (let i = 0; i < 8 && s.on; i++) { await tap(); await p.waitForTimeout(400); s = await st(); }
+    for (let i = 0; i < 14 && s.on; i++) { if (s.btns.length) await p.evaluate(() => { const b = document.querySelector('#scDlg .ch button'); if (b) b.click(); else document.getElementById('scn').click(); }); else await tap(); await p.waitForTimeout(400); s = await st(); }
     ok(!s.on, o + ' realm_core_4: the reply plays, and the scene ends');
     // two watch scenes: they play through and are marked seen
     for (const [id, setup, place, shotAt] of [
@@ -33,7 +33,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
       ['hearth_fall', "st.world.conquest = { hearth: { day: 0, by: 'synod', faction: 'synod' }, fell: { day: st.world.day || 0, by: 'synod' } };", 'Hearthstone Priory', 6]]) {
       s = await start(id, setup);
       ok(s.on && s.place === place, o + ' ' + id + ': plays as a scene at ' + place + ' (' + s.place + ')');
-      let asked = false; for (let i = 0; i < 40 && s.on; i++) { if (s.btns.length) asked = true; if (i === shotAt && process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/' + id + '_' + o + '.png' }); await tap(); await p.waitForTimeout(i < 3 ? 1400 : 800); s = await st(); }
+      let asked = false; for (let i = 0; i < 40 && s.on; i++) { if (s.btns.length && !/^t\d$/.test(s.btns[0])) asked = true; if (i === shotAt && process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/' + id + '_' + o + '.png' }); if (s.btns.length) await p.evaluate(() => { const b = document.querySelector('#scDlg .ch button'); if (b) b.click(); else document.getElementById('scn').click(); }); else await tap(); await p.waitForTimeout(i < 3 ? 1400 : 800); s = await st(); }
       const seen = await p.evaluate(id => GAME_SHELL.state().world.moves.fired[id] !== undefined, id);
       ok(!s.on && !asked && seen, o + ' ' + id + ': asks nothing, ends, and is marked seen');
       await p.evaluate(() => { if (window.GAME_STORY_SCREENS) GAME_STORY_SCREENS.close(); });

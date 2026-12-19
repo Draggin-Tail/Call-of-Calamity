@@ -13,7 +13,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const tap = () => p.evaluate(() => { const e = document.getElementById('scn'); if (e) e.click(); });
     const shot = async n => { if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/' + n + '_' + o + '.png' }); };
     // tap through to the next choice (or the end); returns what was said on the way
-    const until = async () => { let s = await st(); const id = s.on && s.s.id, said = []; for (let i = 0; i < 40 && s.on && s.s.id === id && !s.btns.length; i++) { if (s.s && s.s.speaker) said.push(s.s.speaker); await tap(); await p.waitForTimeout(i < 3 ? 1300 : 700); s = await st(); } if (s.on && s.s.id !== id) s = Object.assign({}, s, { on: false, next: s.s.id }); return { s, said }; };
+    const talks = [];   // the leader's talk choices (t0...) are answered on the way; Tamsin's gate questions are the scene's own
+    const until = async () => { let s = await st(); const id = s.on && s.s.id, said = []; for (let i = 0; i < 50 && s.on && s.s.id === id && !(s.btns.length && !/^t\d$/.test(s.btns[0])); i++) { if (s.s && s.s.speaker) said.push(s.s.speaker); if (s.btns.length) { talks.push(id); await p.evaluate(() => document.querySelectorAll('#scDlg .ch button')[0].click()); } else await tap(); await p.waitForTimeout(i < 3 ? 1300 : 700); s = await st(); } if (s.on && s.s.id !== id) s = Object.assign({}, s, { on: false, next: s.s.id }); return { s, said }; };
     const pick = id => p.evaluate(id => document.querySelector('#scDlg .ch button[data-c="' + id + '"]').click(), id);
     await p.evaluate(() => { const C = GAME_CAMPAIGN, st = GAME_SHELL.state(), M = st.world.moves; if (window.GAME_STORY_SCREENS) GAME_STORY_SCREENS.close();
       st.world.flags.guide_off = 1; C.MEETINGS.meet.forEach(x => { M.fired[x] = -1; }); M.pending = null; st.world.wander = null; st.world.location = 'the_sandring'; st.inventory.gold = 5000;
@@ -73,6 +74,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
     const c = await p.evaluate(() => { const t = (document.getElementById('vic') || {}).textContent || ''; return { laurel: /Laurel/.test(t), ledger: /Ledger/.test(t) }; });
     ok(c.laurel && c.ledger, o + ' crown: the results list the Laurel and the Ledger');
     await p.evaluate(() => { Battle.start = window.__realStart; });
+    ok(['sandring_walk_pit', 'sandring_won_pit'].every(x => talks.includes(x)), o + ': the leader has a word with Bram, before and after the bout (' + [...new Set(talks)].join(',') + ')');
     ok(!errs.length, o + ': no page errors ' + errs.join(' | '));
     await p.close();
   }
