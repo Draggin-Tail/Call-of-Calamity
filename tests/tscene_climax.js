@@ -18,7 +18,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
         (new Function('C', 'S', 'st', setup))(C, S, st); M.pending = id; GAME_STORY_SCREENS.tick(); }, [id, setup]);
       await p.waitForTimeout(700); let s = await st();
       ok(s.on && s.place === place, o + ' ' + id + ': plays as a scene at ' + place + ' (' + s.place + ')'); if (!s.on) return;
-      for (let i = 0; i < 30 && s.on && !s.btns.length; i++) { await tap(); await p.waitForTimeout(i < 3 ? 1400 : 800); s = await st(); }
+      let talks = 0; for (let i = 0; i < 40 && s.on && !(s.btns.length && !/^t\d$/.test(s.btns[0])); i++) { if (s.btns.length) { talks++; await p.evaluate(() => document.querySelectorAll('#scDlg .ch button')[0].click()); } else await tap(); await p.waitForTimeout(i < 3 ? 1400 : 800); s = await st(); }   // the leader's talk choices are answered on the way
+      ok(talks >= 1, o + ' ' + id + ': the leader has a word first, by the player\'s choice (' + talks + ')');
       ok(s.btns.includes(pick) && s.s.speaker === asker, o + ' ' + id + ': ' + asker + ' asks (' + s.btns.join('/') + ', ' + (s.s && s.s.speaker) + ')');
       if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/' + id + '_' + o + '.png' });
       await p.evaluate(pk => document.querySelector('#scDlg .ch button[data-c="' + pk + '"]').click(), pick); await p.waitForTimeout(300); s = await st();
