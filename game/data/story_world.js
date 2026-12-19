@@ -208,13 +208,7 @@
       setup: 'Crown Keep, the first morning after the Moot. Lord Marshal Voss finds you in the yard, and for once he is not giving orders.', lines: [], view: st => { const o = st.world.realm.outcome, a = AFTER[o]; return [a ? a.line : '', o === 'broken' ? 'He laughs, once, without any joy in it.' : '', VOSS_SAID[o] ? SW('voss', VOSS_SAID[o]) : ''].filter(Boolean); },
       options: [B7('go', 'Go on', () => sw(['He nods to you, and goes back to his road.']))] }
   ].forEach(m => { if (C.MOVES && !C.MOVES.some(x => x.id === m.id)) C.MOVES.push(m); });
-  // Thorne, turned, joins you (if there is room in the roster)
-  { const cm1 = C.chooseMove; C.chooseMove = function (st, optId) { const id = st.world.moves && st.world.moves.pending, r = cm1.apply(this, arguments);
-      if (r && r.ok && id === 'thorne_parley' && optId === 'show' && !fl(st).thorne_recruited) {
-        const D = window.GAME_DATA, cls = D.classes && D.classes.inquisitor && D.classes.inquisitor.selectable !== false ? 'inquisitor' : 'warrior';
-        if (S.makeUnit && st.roster && st.roster.length < ((S.RULES && S.RULES.rosterCap) || 8)) { const u = S.makeUnit(st, { primary: cls, name: 'Brannoc Thorne', race: 'human', level: lvl(st) + 1 }); st.roster.push(u); fl(st).thorne_recruited = day(st); r.recruit = u.name; r.text = (r.text || '') + ' He asks if you have room for one more. You do.'; if (r.lines) r.lines.push('He asks if you have room for one more. You do.'); }
-        else { fl(st).thorne_waiting = day(st); r.text = (r.text || '') + ' He will join you when you have room.'; if (r.lines) r.lines.push('He will join you when you have room.'); }
-      } return r; }; }
+  // Thorne no longer joins from the parley: he joins at Synod rank 3 (data/comrades_join.js, design/comrade_classes.md).
   // Brielle's road: with a rogue or scout along you can hide her instead of fighting the patrol
   C.hideBrielle = function (st) {
     const wv = st.world.wander; if (!wv || !wv.enc || wv.enc.intrigue !== 'brielle_patrol') return { ok: false, reason: 'No patrol on the road' };
@@ -237,12 +231,6 @@
   { const tv = C.travel; C.travel = function (st) {
       if (C.mustFight(st)) return { ok: false, reason: 'You cannot walk away from this. Open the story and see it through.' };
       const r = tv.apply(this, arguments); if (!r || !r.ok) return r;
-      // Thorne said he would join when you had room: he keeps his word on your next arrival
-      if (fl(st).thorne_waiting && !fl(st).thorne_recruited && S.makeUnit && st.roster && st.roster.length < ((S.RULES && S.RULES.rosterCap) || 8)) {
-        const D = window.GAME_DATA, cls = D.classes && D.classes.inquisitor && D.classes.inquisitor.selectable !== false ? 'inquisitor' : 'warrior';
-        st.roster.push(S.makeUnit(st, { primary: cls, name: 'Brannoc Thorne', race: 'human', level: lvl(st) + 1 })); fl(st).thorne_recruited = day(st); delete fl(st).thorne_waiting;
-        (r.events = r.events || []).push({ id: 'thorne_joins', text: 'A big man on a milestone, helmet under his arm. "You said you had room now." Brannoc Thorne joins your roster.' });
-      }
       return r; }; }
 
   // ===== 9. When the Moot comes (design/story_world.md section 9) =====

@@ -23,6 +23,9 @@
     agathe: { full: 'Mother Agathe', short: 'Agathe', title: 'Mother Agathe' },
     harrow: { full: 'Steward Edric Harrow', short: 'Harrow', title: 'Steward Harrow' },
     thorne: { full: 'Inquisitor-Captain Brannoc Thorne', short: 'Thorne', title: 'Inquisitor-Captain Thorne' },
+    corley: { full: 'Wat Corley', short: 'Wat', title: 'Wat Corley' },
+    kit: { full: 'Kit Ashby', short: 'Kit', title: 'Kit Ashby' },
+    nell: { full: 'Nell', short: 'Nell', title: 'Nell' },
     corisande: { full: 'Lady Corisande Hale', short: 'Corisande', title: 'Lady Corisande' },
     osric: { full: 'Lord Osric of Aldermere', short: 'Osric', title: 'Lord Osric' },
     hask: { full: 'The man in the old coat', short: 'The man', title: 'A man in an old coat' },
@@ -947,6 +950,12 @@
         steps: (st, beat) => [{ face: 'p1', to: 'old_standard' }, { face: 'p2', to: 'old_standard' }, { setup: true }, { line: 0 }, { face: 'r1', to: 'p0' }, { face: 'r2', to: 'p0' }, { ask: 1 }] },
       wil_crown: { map: 'scn_rest_fire', place: 'Outlaw\'s Rest', time: 'Afternoon', cast: party3([6, 8], [5, 9], [7, 9]).concat([who('wil', 'squire', [4, 6], 'left')]),
         steps: (st, beat) => at3('wil').concat([{ setup: true }, { emote: 'wil', mark: '!' }, { face: 'wil', to: 'p0' }]).concat(flow(beat, true).slice(1)) },
+      // --- comrades join (data/comrades_join.js) ---
+      comrade_corley: { map: 'scn_keep_yard', place: 'Crown Keep', time: 'Afternoon', cast: party3([5, 8], [4, 9], [6, 9]).concat([who('harte', 'warrior', [4, 5], 'down'), who('corley', 'squire', [6, 5], 'down')]), steps: talk('harte') },
+      comrade_kit: { map: 'scn_rest_fire', place: 'Outlaw\'s Rest', time: 'Evening', cast: party3([6, 8], [5, 9], [7, 9]).concat([who('rook', 'archer', [6, 5], 'down', { fem: true }), who('kit', 'scout', [8, 5], 'left')]), steps: talk('rook') },
+      comrade_nell: { map: 'scn_priory', place: 'Hearthstone Priory', time: 'Morning', cast: party3([4, 8], [3, 9], [5, 9]).concat([who('teodor', 'monk', [4, 5], 'down'), who('nell', 'acolyte', [6, 5], 'down', { fem: true })]), steps: talk('teodor') },
+      comrade_marsh: { map: 'scn_counting_floor', place: 'Gildhaven', time: 'Afternoon', cast: party3([5, 7], [4, 8], [6, 8]).concat([who('marsh', 'rogue', [5, 5], 'down', { fem: true }), extra('dq', 'Dov Quill', 'rogue', [8, 5], 'left')]), steps: talk('marsh') },
+      comrade_thorne: { map: 'scn_ward_hall', place: 'Vol\'Dun', time: 'Evening', cast: party3([6, 9], [5, 10], [7, 10]).concat([who('thorne', 'warlord', [6, 7], 'down')]), steps: talk('thorne') },
       // --- the realm's rank 2 and rank 4 beats, by flavour ---
       realm_crown_r2: { map: 'scn_keep_yard', place: 'Crown Keep', time: 'Morning',
         cast: party3([5, 8], [4, 9], [6, 9]).concat([who('voss', 'paladin', [3, 5], 'right'), extra('rc1', 'Recruit', 'squire', [6, 5], 'left'), extra('rc2', 'Recruit', 'squire', [7, 6], 'left'), extra('rc3', 'Recruit', 'squire', [6, 7], 'left'), extra('dz', 'The deserter', 'warrior', [9, 5], 'left')]),
@@ -998,11 +1007,11 @@
   // ---- the faction a scene represents, for its title card (design/scene_openings.md): whose story it is, whoever holds the ground.
   // None for scenes about no one power (the opening, Hask, the Sandring) and for the plot reveals, whose card would give the answer away.
   const ABOUT = {
-    crown: 'fq_induct_crown meet_crown_keep offer_crown crown_banneret crown_marches crown_barrow_writ crown_lords_hand harrow_supper harrow_price harrow_in_person harrow_office stewards_offer voss_rearguard crown_knighting realm_court',
-    syndicate: 'fq_induct_syndicate meet_gildhaven offer_syndicate synd_factor synd_hand synd_knives synd_partner crane_cipher crane_buyer synd_agent',
-    synod: 'fq_induct_synod meet_voldun offer_synod synod_inquisitor synod_initiation synod_tithe synod_adept ilvane_ward archons_ward ilvane_return synod_warden thorne_parley',
-    broken_banner: 'fq_induct_broken_banner meet_outlaws_rest offer_broken_banner banner_captain banner_raid banner_bearer banner_pardon old_standard banner_rider wil_crown',
-    hearthwatch: 'fq_induct_hearthwatch meet_whitestone meet_millstream offer_hearthwatch hw_graves corisande_chapel sisters_road brielle_meet brielle_priory corisande_withdraw agathe_page agathe_return fq_hw_q3 hw_refugees hw_fever_priory hearth_fall',
+    crown: 'fq_induct_crown meet_crown_keep offer_crown crown_banneret crown_marches crown_barrow_writ crown_lords_hand harrow_supper harrow_price harrow_in_person harrow_office stewards_offer voss_rearguard crown_knighting realm_court comrade_corley',
+    syndicate: 'fq_induct_syndicate meet_gildhaven offer_syndicate synd_factor synd_hand synd_knives synd_partner crane_cipher crane_buyer synd_agent comrade_marsh',
+    synod: 'fq_induct_synod meet_voldun offer_synod synod_inquisitor synod_initiation synod_tithe synod_adept ilvane_ward archons_ward ilvane_return synod_warden thorne_parley comrade_thorne',
+    broken_banner: 'fq_induct_broken_banner meet_outlaws_rest offer_broken_banner banner_captain banner_raid banner_bearer banner_pardon old_standard banner_rider wil_crown comrade_kit',
+    hearthwatch: 'fq_induct_hearthwatch meet_whitestone meet_millstream offer_hearthwatch hw_graves corisande_chapel sisters_road brielle_meet brielle_priory corisande_withdraw agathe_page agathe_return fq_hw_q3 hw_refugees hw_fever_priory hearth_fall comrade_nell',
     aldermere: 'meet_aldermere osric_purse osric_steel rookwood_choice osric_aldermere',
     realm: 'union_opening realm_core_1 realm_core_2 realm_core_3 realm_core_4 realm_crown_r2 realm_crown_r4 realm_syndicate_r2 realm_syndicate_r4 realm_synod_r2 realm_synod_r4 realm_broken_banner_r2 realm_broken_banner_r4 realm_hearthwatch_r2 realm_hearthwatch_r4'
   };
