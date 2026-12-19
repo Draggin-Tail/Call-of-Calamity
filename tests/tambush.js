@@ -1,0 +1,24 @@
+// Unskippable road ambushes (design/unskippable_fights.md, phase 1): no Flee, the foes strike first, a purse lost on defeat.
+// Run: node tambush.js | grep -v ^PASS
+const R=require('./real_ld.js')(); const C=R.GAME_CAMPAIGN,S=R.GAME_SAVE; let fails=0; const ok=(n,c)=>{console.log((c?'PASS ':'FAIL ')+n); if(!c)fails++;};
+const mk=()=>{const st=C.newGame({race:'human',name:'T'}); st.world.flags.guide_off=1; st.world.rbNext=1e9; st.inventory.gold=1000; return st;};
+const roll=st=>{for(let i=0;i<500;i++){st.world.day=10+i; st.world.wander=null; st.world.calm=9; st.world.location='lowmeadows'; const w=C.rollWander(st,'lowmeadows','gallows_hill',1); if(w&&w.kind==='fight')return w;} return null;};
+{ const st=mk(), w=roll(st); ok('a road ambush is rolled', !!w);
+  ok('it is an ambush with the foe striking first', w.enc.ambush===true&&w.enc.firstStrike==='E'&&C.encounterBuilds('wander').firstStrike==='E');
+  ok('no Flee', C.canFlee(st)===false&&C.flee(st).ok===false&&st.world.wander===w);
+  const g0=st.inventory.gold, lv=st.roster[0].level, want=Math.round((C.WANDER.robBase+C.WANDER.robPerLevel*1)*C.costMult(st));
+  const out=C.applyEncounterResult(st,'wander',null,{won:false,kills:[],survivors:[],fallen:[]});
+  ok('a defeat takes the purse ('+out.robbed+')', out.robbed===want&&st.inventory.gold===g0-want);
+  st.world.wander=w; C.ENCOUNTERS.wander=w.enc; st.inventory.gold=7; const out2=C.applyEncounterResult(st,'wander',null,{won:false,kills:[],survivors:[],fallen:[]});
+  ok('never more than you carry', out2.robbed===7&&st.inventory.gold===0); }
+{ const st=mk(), w=roll(st), g0=st.inventory.gold; const out=C.applyEncounterResult(st,'wander',null,{won:true,kills:[],survivors:[],fallen:[]}); ok('a win takes no purse', !out.robbed&&st.inventory.gold>=g0); }
+// a fight you chose on a road event: no Flee, no first strike
+{ const st=mk(); st.world.wander={kind:'event',choice:'road_deserters',region:'crownlands',from:'bandit_ford',to:'bandit_ford',day:1};
+  C.applyChoice(st,'road_deserters','fight'); const e=st.world.wander.enc; ok('a chosen road fight: no Flee, you move first', !C.canFlee(st)&&!e.ambush&&!e.firstStrike);
+  const g0=st.inventory.gold; const out=C.applyEncounterResult(st,'wander',null,{won:false,kills:[],survivors:[],fallen:[]}); ok('and no purse beyond the old rules', !out.robbed&&st.inventory.gold===g0); }
+// a story fight in the road slot keeps Flee until phase 2
+{ const st=mk(); st.world.wander={kind:'fight',from:'a',to:'a',enc:{name:'Story',fq:'crown_q1',enemies:[]}}; ok('story fights keep Flee for now', C.canFlee(st)); }
+// the guided first fight: no Flee, and you move first
+{ const st=C.newGame({race:'human',name:'T'}); st.world.flags.opening=1; st.world.calm=9; const w=C.rollWander(st,'bandit_ford',C.GUIDE_ZONE,1)||{};
+  ok('the guided first fight has no Flee and no first strike for the foe', w.kind==='fight'&&!C.canFlee(st)&&!w.enc.firstStrike); }
+console.log(fails?fails+' FAILED':'ALL PASS'); process.exit(fails?1:0);

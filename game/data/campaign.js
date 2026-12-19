@@ -634,7 +634,7 @@
   C.proofHunt = function (st, region, from, to, days) {
     const list = C.proofs(st).filter(p => st.world.day - p.since >= C.PROOF.lag); if (!list.length) return null;
     for (let i = 0; i < days; i++) for (const p of list) if (rnd(st) < Math.min(C.PROOF.cap, C.PROOF.base + C.PROOF.perDefence * p.defended)) {
-      const S0 = C.SECRETS[p.sid], lv = partyLevel(st), set = S0.squad[lv > 7 ? 1 : 0], enc = { name: 'Ambush: ' + S0.hunt, map: C.mapFor(st, region, to), rec: lv, enemyFaction: S0.faction, enemies: set.map(e => Object.assign({}, e)), objective: null, once: false, wander: true, proofFor: p.sid, reward: { xp: 70 + 12 * lv, gold: 20 + 6 * lv } };
+      const S0 = C.SECRETS[p.sid], lv = partyLevel(st), set = S0.squad[lv > 7 ? 1 : 0], enc = { name: 'Ambush: ' + S0.hunt, ambush: true, firstStrike: 'E', map: C.mapFor(st, region, to), rec: lv, enemyFaction: S0.faction, enemies: set.map(e => Object.assign({}, e)), objective: null, once: false, wander: true, proofFor: p.sid, reward: { xp: 70 + 12 * lv, gold: 20 + 6 * lv } };
       return setWander(st, { kind: 'fight', region, from, to, day: st.world.day, enc, text: C.tvName(S0.faction).replace(/^the /, 'The ') + ' know what you carry. ' + S0.hunt + ' have found you, and they want ' + p.name.toLowerCase().replace(/^the /, 'the ') + ' back.' });
     }
     return null;
@@ -663,7 +663,7 @@
   // ---- random encounters on the road ----
   // One roll per day on the road: base + danger of the region, more the longer it has been quiet. Tunable.
   // Random meetings: ordinary roads are nearly quiet (base). Arriving in a zone rolls zoneBase (25%) + perDanger x the zone's danger. In a region whose owner is Hostile to you the roads are hunted (huntBase and up, growing with each patrol, forgotten after huntForget quiet days); border road stops become checkpoints. After bountyAt patrols the faction puts a bounty on you and hunters can find you anywhere (bountyBase per bounty) until it lapses (bountyDecay days) or is settled.
-  C.WANDER = { base: 0.02, zoneBase: 0.25, perDanger: 0.07, calmBonus: 0.02, cooldown: 1, cap: 0.5, weights: { fight: 45, trader: 15, event: 25, patrol: 15 }, fleeGoldFraction: 0.1, fleeDays: 1,
+  C.WANDER = { base: 0.02, zoneBase: 0.25, perDanger: 0.07, calmBonus: 0.02, cooldown: 1, cap: 0.5, weights: { fight: 45, trader: 15, event: 25, patrol: 15 }, fleeGoldFraction: 0.1, fleeDays: 1, robBase: 20, robPerLevel: 10,
     huntBase: 0.2, huntStep: 0.08, huntCap: 0.55, huntForget: 6, bountyAt: 3, bountyBase: 0.12, bountyCap: 0.3, bountyDecay: 20, checkpointDays: 5, tollBase: 20, tollPerLevel: 10, settleBase: 100, settlePerLevel: 30, penanceDays: 5 };
   function rnd(st) { // small seeded generator kept in the save, so reloading a save gives the same road
     let t = st.world.rng; if (!(t >= 0)) t = (Math.random() * 4294967296) >>> 0;
@@ -699,7 +699,8 @@
     else { const here = C.MONSTER_SETS.filter(x => lv >= x.minLv && (x.zones || []).includes(opts.to)), band = here.filter(x => lv <= x.maxLv), fitM = band.length ? band : here, zoneM = fitM.length && rnd(st) < C.ZONE_CREATURES, roam = !fitM.length && lv >= 3 && rnd(st) < 0.05;
       const fit = zoneM ? fitM : C.FOE_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv && (!x.regions || x.regions.includes(region)) && (!C.foeOk || C.foeOk(st, x, opts.to))); const set = pick(st, roam ? C.MONSTER_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv) : fit.length ? fit : C.FOE_SETS.slice(0, 1)); setId = set.id; name = set.name; faction = set.faction; enemies = set.monster ? C.mixBeasts(set.enemies, opts.to, () => rnd(st)) : set.enemies; }
     const roll = rnd(st), objective = roll < 0.25 ? { type: 'survive', turns: 4 } : roll < 0.5 ? { type: 'leader', leader: 0 } : null;
-    return { name: kind === 'scripted' && !opts.spec.set ? name : 'Ambush: ' + name, foeSet: setId, monster: !!(setId && /^m_/.test(setId)), map: C.mapFor(st, region, opts.to), rec: lv, enemyFaction: faction, enemies: enemies.map(e => Object.assign({}, e, { race: C.enemyRace(e, faction, opts.to, () => rnd(st)) })), objective, once: false, wander: true, swap: rnd(st) < 0.5,
+    const amb = kind !== 'scripted';   // design/unskippable_fights.md: a road ambush has no Flee and the foes strike first
+    return { name: kind === 'scripted' && !opts.spec.set ? name : 'Ambush: ' + name, ambush: amb, noFlee: true, firstStrike: amb ? 'E' : null, foeSet: setId, monster: !!(setId && /^m_/.test(setId)), map: C.mapFor(st, region, opts.to), rec: lv, enemyFaction: faction, enemies: enemies.map(e => Object.assign({}, e, { race: C.enemyRace(e, faction, opts.to, () => rnd(st)) })), objective, once: false, wander: true, swap: rnd(st) < 0.5,
       reward: { xp: Math.round((40 + 14 * lv) * 0.6), gold: 12 + 5 * lv + Math.floor(rnd(st) * 10) } };
   }
   // The opening line of a road ambush, by the foe set that sprang it (C.FOE_SETS and C.MONSTER_SETS ids).
@@ -788,7 +789,7 @@
       }
     }
     // guided first week: until you have won a fight, the Golden Reach always turns up the debt-collectors (a fair, small fight); other zones roll as usual (the user's call, 2026-11-29)
-    { const f = st.world.flags; if (f.opening && !f.guide_none && !f.guide_off && !f.guide_done && !f.g_fight && to === C.GUIDE_ZONE && n.type === 'zone' && n.danger > 0) { st.world.calm = 0; const enc = wanderFight(st, region, 'fight', { to }); Object.assign(enc, C.GUIDE_FOES.enc(st)); return setWander(st, { kind: 'fight', region, from, to, day: st.world.day, enc, text: C.GUIDE_FOES.text }); } }
+    { const f = st.world.flags; if (f.opening && !f.guide_none && !f.guide_off && !f.guide_done && !f.g_fight && to === C.GUIDE_ZONE && n.type === 'zone' && n.danger > 0) { st.world.calm = 0; const enc = wanderFight(st, region, 'fight', { to }); Object.assign(enc, C.GUIDE_FOES.enc(st)); enc.firstStrike = null; /* the coached first fight: no Flee, but you move first */ return setWander(st, { kind: 'fight', region, from, to, day: st.world.day, enc, text: C.GUIDE_FOES.text }); } }
     { const ph = C.proofHunt(st, region, from, to, days); if (ph) { st.world.calm = 0; return ph; } }
     for (let d = 1; d <= days; d++) {
       if (nb && W.bountyBase && rnd(st) < Math.min(W.bountyCap, W.bountyBase * nb)) { st.world.calm = 0; return hunterFight(st, region, from, to); }
@@ -877,7 +878,10 @@
   C.activeWander = st => { const w = st.world.wander || null; if (w && w.enc) C.ENCOUNTERS.wander = w.enc; return w; };
   C.endWander = st => { st.world.wander = null; };
   // Run from a road fight: it costs time and a little gold, and you go on.
+  // Flee is only for a road fight that is not an ambush and not one you chose (story fights keep it until phase 2 of design/unskippable_fights.md)
+  C.canFlee = st => { const w = st.world.wander, e = w && w.kind === 'fight' && w.enc; return !!e && !e.ambush && !e.noFlee; };
   C.flee = function (st) {
+    if (!C.canFlee(st)) return { ok: false, reason: 'There is no way round this one.' };
     const W = C.WANDER, lost = Math.min(st.inventory.gold, Math.max(st.inventory.gold ? 5 : 0, Math.round(st.inventory.gold * W.fleeGoldFraction)));
     const wv = st.world.wander, proof = wv && wv.enc && wv.enc.proofFor ? C.proofResult(st, wv.enc.proofFor, false) : null;
     st.inventory.gold -= lost; S().advanceDay(st, W.fleeDays); st.world.wander = null; return { ok: true, gold: lost, days: W.fleeDays, events: C.runEvents(st), proof };
@@ -1069,7 +1073,9 @@
       for (const [f, d] of Object.entries(info.standing || {})) S().changeStanding(st, f, d, { reason: info.name });
       if (encId === 'marches_defence') { st.world.flags.marches_defended = true; const n = nodeState(st, 'free_marches'); n.owner = 'crown'; n.besieged = false; S().changeStanding(st, 'crown', 30, { reason: 'defended the Marches' }); S().changeStanding(st, 'syndicate', 30, { reason: 'defended the Marches' }); }
     }
-    return { ok: true, awards: out, dungeon, proof };
+    let robbed = 0;   // an ambush that beats you takes a purse: a fixed sum by level, never more than you carry
+    if (encId === 'wander' && E && E.ambush && !res.won) { const W = C.WANDER; robbed = Math.min(st.inventory.gold, Math.round((W.robBase + W.robPerLevel * partyLevel(st)) * (C.costMult ? C.costMult(st) : 1))); st.inventory.gold -= robbed; }
+    return { ok: true, awards: out, dungeon, proof, robbed };
   };
 
 

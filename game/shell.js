@@ -1321,7 +1321,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       return forcedSheet(e.name, () => [h('div', { text: w.text || 'Trouble on the road.' }), h('div', { class: 'dim', style: 'margin:6px 0', text: 'Enemies: ' + info.builds.map(b => cname(b.primary) + ' Lv ' + b.level).join(', ') + ' · your company: ' + party.map(u => 'Lv ' + u.level).join(', ') }),
         h('div', { class: 'gold', text: 'Objective: ' + C.objectiveText(info.objective, info.builds) }), h('div', { class: 'dim', text: 'Reward: ' + info.reward.xp + ' XP, ' + info.reward.gold + ' gold' }), h('div', { style: 'height:8px' }),
         btn('Fight', () => runBattle('wander', null), 'pri full', !party.length), h('div', { style: 'height:6px' }),
-        btn('Flee (lose a day' + (fleeGold ? ' and ' + fleeGold + ' gold' : '') + ')', () => { const r = C.flee(ST); pending = null; autosave(); sheetFn = null; render(); toast(r.proof ? 'You got away, but they took the proof' : 'You got away'); if (r.events.length) sheet(r.events.every(e => e.id === 'sight') ? 'On the road' : 'News', () => [r.events.map(x => h('div', { class: 'card', text: x.text })), btn('Continue', closeSheet, 'pri full')]); }, 'full')]);
+        !C.canFlee(ST) ? h('div', { class: 'dim', text: e.ambush ? 'They have the road both ways. There is no running from this.' : 'You chose this. There is no backing out now.' }) : btn('Flee (lose a day' + (fleeGold ? ' and ' + fleeGold + ' gold' : '') + ')', () => { const r = C.flee(ST); pending = null; autosave(); sheetFn = null; render(); toast(r.proof ? 'You got away, but they took the proof' : 'You got away'); if (r.events.length) sheet(r.events.every(e => e.id === 'sight') ? 'On the road' : 'News', () => [r.events.map(x => h('div', { class: 'card', text: x.text })), btn('Continue', closeSheet, 'pri full')]); }, 'full')]);
     }
     if (w.kind === 'obstacle') {
       const opts = C.obstacleOptions(ST, w);
@@ -1498,7 +1498,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (encId === 'wander') C.endWander(ST);
     autosave(); showShell(true); tab = 'map'; render(); guideCheck();
     const e = C.ENCOUNTERS[encId], stand = S.visibleChanges(ST, aw.standingChanges), info = C.encounterBuilds(encId, optId);
-    const lead = res.draw ? 'Both sides went down together. No purse, and the gate keeps your fee.' : res.won ? '' : ((e && e.arena) ? 'Your party was beaten. The gate keeps your fee. ' : res.objective && res.objective !== 'rout' && res.survivors && res.survivors.length ? 'The objective slipped away. ' : 'Your party was beaten. ') + 'A day passes while you recover.';
+    const lead = res.draw ? 'Both sides went down together. No purse, and the gate keeps your fee.' : res.won ? '' : ((e && e.arena) ? 'Your party was beaten. The gate keeps your fee. ' : res.objective && res.objective !== 'rout' && res.survivors && res.survivors.length ? 'The objective slipped away. ' : 'Your party was beaten. ') + (r.robbed ? 'They take ' + r.robbed + ' gold before they melt away. ' : '') + 'A day passes while you recover.';
     // everything that is not spoils or the company goes on a second page, Reports
     const reports = [
       r.dungeon ? dungeonResult(r.dungeon, res.won) : null,
