@@ -56,13 +56,13 @@
     ],
     fq_induct_broken_banner: [
       { at: 'line:1', talk: T(
-        { label: 'I\'m sorry. That should never have happened to any of you.', then: [face('old_standard', 'p0'), say('old_standard', 'Sorry doesn\'t bury anyone. But I\'ll take it.')] },
-        { label: 'Who sent the Crown home and left you there?', then: [face('old_standard', 'p0'), say('old_standard', 'Men who were never in that field. That\'s all the answer there\'s ever been.')] },
-        { label: 'A story doesn\'t keep anyone warm.', then: [nar('A few riders turn to look at you.'), face('old_standard', 'p0'), say('old_standard', 'This one does. You\'ll see, the first cold night.')] }) },
+        { label: 'I\'m sorry. That should never have happened to any of you.', then: [face('old_standard', 'p0'), say('old_standard', 'Sorry never buried anybody. But I\'ll take it.')] },
+        { label: 'Who sent the Crown home and left you there?', then: [face('old_standard', 'p0'), say('old_standard', 'Men who were never in that field. That\'s all the answer there\'s ever been, and all there\'ll ever be.')] },
+        { label: 'A story doesn\'t keep anyone warm.', then: [nar('A few riders turn to look at you.'), face('old_standard', 'p0'), say('old_standard', 'This one does. You\'ll see, first cold night out.')] }) },
       { at: 'line:3', talk: T(
-        { label: 'She counted me. I hope I added up.', then: [say('rook', 'You did. One more mouth, one more sword. We\'ll see which matters more.')] },
-        { label: 'Why count me? I haven\'t said yes yet.', then: [say('rook', 'You came to the fire. Nobody comes to the fire to say no.')] },
-        hush(null, [say('rook', 'Quiet one. Good. The loud ones eat more.')])) }
+        { label: 'She counted me. I hope I added up.', then: [say('rook', 'You did. One more mouth, one more sword. We\'ll see which one you turn out to be.')] },
+        { label: 'Why count me? I haven\'t said yes yet.', then: [say('rook', 'You came to the fire. Nobody comes to the bloody fire to say no.')] },
+        hush(null, [say('rook', 'Quiet one. Good. The loud ones eat more and fight worse.')])) }
     ],
     fq_induct_hearthwatch: [
       { at: 'line:1', talk: T(
@@ -70,7 +70,7 @@
         { label: 'No questions? Even for someone with blood on their hands?', then: [say('teodor', 'Even then. They are the ones who need the fire most.')] },
         { label: 'Open doors get robbed.', then: [say('teodor', 'They do. We count the candles afterwards, not the thieves.')] }) },
       { at: 'line:3', talk: T(
-        { label: 'Fair question. I\'d want to know too.', then: [say('agathe', 'Then you\'ve more sense than most who come through here.')] },
+        { label: 'Fair question. I\'d want to know too.', then: [say('agathe', 'Then you\'ve more sense than most who come through that door.')] },
         { label: 'Is that one of your rules, or one of hers?', then: [face('teodor', 'p0'), say('teodor', 'Hers. She was keeping the door when I was still a boy who knocked on it.')] },
         { label: 'What I do inside is my own business.', then: [say('agathe', 'Not under my roof it isn\'t.')] }) }
     ],
@@ -78,33 +78,33 @@
     // ===== First meetings (data/meetings.js): you watch someone else's moment; at the end of it, a word from the leader =====
     meet_crown_keep: [
       { at: 'end', talk: T(
-        { label: 'Go and get your ox. And tell your da he was right.', then: [face('farm_boy', 'p0'), say('farm_boy', 'I will. He won\'t believe the Marshal paid, though.')] },
-        { label: 'So a dead king\'s seal outranks the King\'s law.', then: [face('harrow', 'p0'), say('harrow', 'At present it outranks everything. That is rather the difficulty.')] },
-        hush(null, [face('voss', 'p0'), say('voss', 'You. Petition, or are you here to watch?'), nar('You step out of the queue.')])) }
+        { label: 'Go and get your ox. And tell your da he was right.', then: [face('farm_boy', 'p0'), say('farm_boy', 'I will! He won\'t never believe the Marshal paid, though.')] },
+        { label: 'So a dead king\'s seal outranks the King\'s law.', then: [face('harrow', 'p0'), say('harrow', 'At present, it outranks everything. That is rather the difficulty.')] },
+        hush(null, [face('voss', 'p0'), say('voss', 'You, there. Have you a petition, or did you come to watch?'), nar('You step out of the queue.')])) }
     ],
     meet_gildhaven: [
       { at: 'end', talk: T(
-        { label: 'Every cargo. I\'m sorry, Master Ebb.', then: [face('ship_owner', 'p0'), say('ship_owner', 'So am I. Sorry doesn\'t sail.')] },
+        { label: 'Every cargo. I\'m sorry, Master Ebb.', then: [face('ship_owner', 'p0'), say('ship_owner', 'So\'m I. Sorry don\'t sail.')] },
         { label: 'What was in the note?', then: [say('crane', 'Terms.'), nar('She does not look up.'), say('crane', 'Everything here is terms.')] },
         { label: 'He signed. That\'s on him.', then: [face('crane', 'p0'), say('crane', 'Exactly so.')] }) }
     ],
     meet_voldun: [
       { at: 'line:11', talk: T(
         { label: 'Will she be all right, down there?', then: [face('ilvane', 'p0'), say('ilvane', 'She is written down. That is the beginning of all right.')] },
-        { label: '"Somewhere warm" isn\'t an answer.', then: [face('ilvane', 'p0'), say('ilvane', 'No. It was a kindness. The answers are kept below as well.')] },
+        { label: '"Somewhere warm" isn\'t an answer.', then: [face('ilvane', 'p0'), say('ilvane', 'No. It was a kindness. The answers are kept below, as well.')] },
         { label: 'She broke your law. You owe her nothing.', then: [face('ilvane', 'p0'), say('ilvane', 'We owe everyone their own name, spelled right. The rest is weather.')] }) }
     ],
     meet_outlaws_rest: [
       { at: 'end', talk: T(
-        { label: 'There\'s bread here, and room. It\'s not the worst trade.', then: [face('driver', 'p0'), say('driver', 'It\'s the only one anyone\'s offered me today.')] },
-        { label: 'Crown tax, back to a Crown village. Does the Crown know?', then: [face('old_standard', 'p0'), say('old_standard', 'It will, if he goes home and tells them. If he doesn\'t, the money\'s home anyway.')] },
-        { label: 'You robbed a wagon and called it charity.', then: [face('old_standard', 'p0'), say('old_standard', 'I robbed a wagon and gave the coin back to the people it was taken from. Call it what you like.')] }) }
+        { label: 'There\'s bread here, and room. It\'s not the worst trade.', then: [face('driver', 'p0'), say('driver', 'It\'s the only one anybody\'s offered me all day.')] },
+        { label: 'Crown tax, back to a Crown village. Does the Crown know?', then: [face('old_standard', 'p0'), say('old_standard', 'It will, if he goes home and tells \'em. If he don\'t, the money\'s home anyway.')] },
+        { label: 'You robbed a wagon and called it charity.', then: [face('old_standard', 'p0'), say('old_standard', 'I robbed a wagon and gave the coin back to the folk it was took from. Call it what you bloody like.')] }) }
     ],
     meet_whitestone: [
       { at: 'line:10', talk: T(
-        { label: 'You\'re safe here. Eat something.', then: [face('deserter', 'p0'), say('deserter', 'Safe. I\'d forgotten the word.')] },
+        { label: 'You\'re safe here. Eat something.', then: [face('deserter', 'p0'), say('deserter', 'Safe. I\'d near forgot the word.')] },
         { label: 'And when he leaves, they\'ll have him anyway.', then: [say('agathe', 'Then he will not leave yet. Most don\'t, once they have eaten.')] },
-        { label: 'Silver is silver. I\'d wait too.', then: [face('bounty_man', 'p0'), say('bounty_man', 'There\'s someone with sense.'), say('agathe', 'Eat. Both of you.')] }) }
+        { label: 'Silver is silver. I\'d wait too.', then: [face('bounty_man', 'p0'), say('bounty_man', 'Now there\'s somebody with sense.'), say('agathe', 'Eat. Both of you.')] }) }
     ],
     meet_millstream: [
       { at: 'end', talk: T(
@@ -114,27 +114,27 @@
     ],
     meet_aldermere: [
       { at: 'line:9', talk: T(
-        { label: 'I\'m sorry. I hope they come home to you.', then: [face('headman', 'p0'), say('headman', 'From your mouth, traveller.')] },
-        { label: 'He asked for his sons, not your coin.', then: [face('osric', 'p0'), say('osric', 'He asked for what he cannot have, and I gave him what he can. That is the whole art of being a lord.')] },
+        { label: 'I\'m sorry. I hope they come home to you.', then: [face('headman', 'p0'), say('headman', 'From your mouth to the gods\' ears, traveller.')] },
+        { label: 'He asked for his sons, not your coin.', then: [face('osric', 'p0'), say('osric', 'He asked for what he cannot have, and I gave him what he can. That, my friend, is the whole art of being a lord.')] },
         { label: 'Coin for sons. A fair price, in a war.', then: [face('osric', 'p0'), say('osric', 'You understand. Most people don\'t, until they have paid it.')] }) }
     ],
     meet_hask: [
       { at: 'end', talk: T(
-        { label: 'Sit by the fire a while. There\'s room.', then: [face('hask', 'p0'), say('hask', 'There\'s always room. That\'s the trouble with fires.')] },
+        { label: 'Sit by the fire a while. There\'s room.', then: [face('hask', 'p0'), say('hask', 'Always room. That\'s the trouble with fires.')] },
         { label: 'So there was a Ninth of foot. What happened to it?', then: [face('hask', 'p0'), say('hask', 'It went home. Most of it.'), mark('hask'), say('hask', 'Ask me some other year.')] },
-        { label: 'Cutting off buttons won\'t make you someone else.', then: [face('hask', 'p0'), say('hask', 'No. It makes me no one in particular. That\'s cheaper.')] }) }
+        { label: 'Cutting off buttons won\'t make you someone else.', then: [face('hask', 'p0'), say('hask', 'No. Makes me nobody in particular. That\'s cheaper.')] }) }
     ],
 
     // ===== Try-out offers (data/meetings.js): the offer stays the beat's own choice =====
     offer_crown: [
       { at: 'line:1', talk: T(
         { label: 'Fair\'s fair. The sheep were here first.', then: [say('rivermeet_sergeant', 'They usually are.')] },
-        { label: 'Does that go for lords too?', then: [say('rivermeet_sergeant', 'It goes for anyone on my road. Lords take it worse.')] },
+        { label: 'Does that go for lords too?', then: [say('rivermeet_sergeant', 'Goes for anybody on my road. Lords just take it worse.')] },
         { label: 'He\'ll remember that, sergeant.', then: [say('rivermeet_sergeant', 'Good. So will I.')] }) },
       { at: 'line:3', talk: T(
-        { label: 'I\'d be glad to help.', then: [say('rivermeet_sergeant', 'Glad is fine. Steady is better.')] },
-        { label: 'Why me?', then: [say('rivermeet_sergeant', 'Because you stopped to watch the sheep go through. Most people push.')] },
-        { label: 'What\'s in it for me?', then: [say('rivermeet_sergeant', 'A name at the Keep. That is worth more than you know yet.')] }) }
+        { label: 'I\'d be glad to help.', then: [say('rivermeet_sergeant', 'Glad\'s fine. Steady\'s better.')] },
+        { label: 'Why me?', then: [say('rivermeet_sergeant', '\'Cause you stopped to let the sheep through. Most folk push.')] },
+        { label: 'What\'s in it for me?', then: [say('rivermeet_sergeant', 'A name at the Keep. That\'s worth more\'n you know yet.')] }) }
     ],
     offer_syndicate: [
       { at: 'line:2', talk: T(
@@ -150,9 +150,9 @@
     ],
     offer_broken_banner: [
       { at: 'line:1', talk: T(
-        { label: 'I\'ve heard you look after your own.', then: [say('rook', 'And other people\'s, when there\'s enough.')] },
-        { label: 'Maybe I only want to see what you are.', then: [say('rook', 'Then you\'ll see us at work. Same thing.')] },
-        { label: 'Maybe I want to ride. Maybe I want the loot.', then: [say('rook', 'Everybody wants the loot. Only some of them get to keep riding.')] }) }
+        { label: 'I\'ve heard you look after your own.', then: [say('rook', 'And other folk\'s, when there\'s enough to go round.')] },
+        { label: 'Maybe I only want to see what you are.', then: [say('rook', 'Then you\'ll see us at work. Same bloody thing.')] },
+        { label: 'Maybe I want to ride. Maybe I want the loot.', then: [say('rook', 'Everybody wants the loot. Only some of \'em live to keep riding.')] }) }
     ],
     offer_hearthwatch: [
       { at: 'line:1', talk: T(
@@ -164,14 +164,14 @@
     // ===== Faction climaxes (data/faction_climax.js): a word before the big choice, which stays the beat's own =====
     crown_banneret: [
       { at: 'line:3', talk: T(
-        { label: 'There are children in there, Captain. Give them time to get out.', then: [face('osric_captain', 'p0'), say('osric_captain', 'They have had time. They chose the Banner.')] },
-        { label: 'On whose authority does a lord burn a Crown village?', then: [face('osric_captain', 'p0'), say('osric_captain', 'His own. These days, that is the only kind there is.')] },
+        { label: 'There are children in there, Captain. Give them time to get out.', then: [face('osric_captain', 'p0'), say('osric_captain', 'They have had time enough. They chose the Banner.')] },
+        { label: 'On whose authority does a lord burn a Crown village?', then: [face('osric_captain', 'p0'), say('osric_captain', 'His own. These days, I\'m afraid, that is the only kind there is.')] },
         { label: 'Outlaws harboured here, you said. Prove it.', then: [face('osric_captain', 'p0'), say('osric_captain', 'The smoke is the proof. Nobody burns an innocent village.')] }) }
     ],
     crown_marches: [
       { at: 'line:2', talk: T(
-        { label: 'Then we find a way to save both. Show me the walls.', then: [say('garrison_captain', 'I have walked them a hundred times. There is no way. But I would like to be wrong.')] },
-        { label: 'Do the Marshal\'s orders know your mother\'s name?', then: [say('garrison_captain', 'No. That is why they are easy to write.')] },
+        { label: 'Then we find a way to save both. Show me the walls.', then: [say('garrison_captain', 'Walked \'em a hundred times. There\'s no way. But gods, I\'d like to be wrong.')] },
+        { label: 'Do the Marshal\'s orders know your mother\'s name?', then: [say('garrison_captain', 'No. That\'s why they\'re so bloody easy to write.')] },
         { label: 'Orders are orders, Captain.', then: [nar('He looks out at the smoke.'), say('garrison_captain', 'So my sergeant keeps telling me.')] }) }
     ],
     crown_barrow_writ: [
@@ -200,9 +200,9 @@
     ],
     synd_knives: [
       { at: 'line:1', talk: T(
-        { label: 'There\'s still time to walk away. I won\'t follow.', then: [say('collector', 'Kind of you. Doesn\'t change the wrapper.')] },
-        { label: 'Who signed it?', then: [say('collector', 'You\'ll like this part.')] },
-        { label: 'Then it\'s nothing personal when I kill you.', then: [say('collector', 'That\'s the spirit.')] }) }
+        { label: 'There\'s still time to walk away. I won\'t follow.', then: [say('collector', 'Kind of you. Don\'t change the wrapper, though.')] },
+        { label: 'Who signed it?', then: [say('collector', 'Oh, you\'ll like this part.')] },
+        { label: 'Then it\'s nothing personal when I kill you.', then: [say('collector', 'That\'s the spirit. Come on, then.')] }) }
     ],
     synd_partner: [
       { at: 'line:0', talk: T(
@@ -213,8 +213,8 @@
     synod_inquisitor: [
       { at: 'line:2', talk: T(
         { label: 'Put the knife down. Nobody is going to hurt her.', then: [face('mother', 'p0'), nar('She lowers it a little.'), say('mother', 'Nobody ever means to.')] },
-        { label: 'How long has she been like this?', then: [face('mother', 'p0'), say('mother', 'Since she could walk. It was only sparks, before.')] },
-        { label: 'Step aside. This isn\'t your decision.', then: [face('mother', 'p0'), nar('She does not move.'), say('mother', 'She is my decision. She always will be.')] }) }
+        { label: 'How long has she been like this?', then: [face('mother', 'p0'), say('mother', 'Since she could walk. It was only sparks, before. Only ever sparks.')] },
+        { label: 'Step aside. This isn\'t your decision.', then: [face('mother', 'p0'), nar('She does not move.'), say('mother', 'She\'s my decision. She always will be.')] }) }
     ],
     synod_initiation: [
       { at: 'line:1', talk: T(
@@ -238,23 +238,23 @@
       { at: 'line:2', talk: T(
         { label: 'You rode at Marrow Ford. It doesn\'t have to end like this.', then: [face('bandit_leader', 'p0'), say('bandit_leader', 'Like what? Fed?')] },
         { label: 'Who did you rob? And who did they belong to?', then: [face('bandit_leader', 'p0'), say('bandit_leader', 'Crown farms, mostly.'), mark('bandit_leader'), say('bandit_leader', 'Some weren\'t.')] },
-        { label: 'Proud of it, are you? Let\'s see how long that lasts.', then: [face('bandit_leader', 'p0'), say('bandit_leader', 'Longer than you\'d think.')] }) }
+        { label: 'Proud of it, are you? Let\'s see how long that lasts.', then: [face('bandit_leader', 'p0'), say('bandit_leader', 'Longer\'n you\'d think.')] }) }
     ],
     banner_raid: [
       { at: 'line:1', talk: T(
-        { label: 'Then we\'ll fetch them together, Wil.', then: [face('wil', 'p0'), say('wil', 'Good. I\'m terrible at locks.')] },
-        { label: 'What do we know about the post?', then: [say('old_standard', 'One gate worth worrying about, and a commander who would rather not hang anyone. That\'s all.')] },
-        { label: 'Some were at Marrow Ford. And the rest?', then: [say('old_standard', 'The rest are ours too. That\'s the whole oath, Captain.')] }) }
+        { label: 'Then we\'ll fetch them together, Wil.', then: [face('wil', 'p0'), say('wil', 'Good. I\'m bloody awful at locks.')] },
+        { label: 'What do we know about the post?', then: [say('old_standard', 'One gate worth worryin\' about, and a commander who\'d rather not hang anybody if he can help it. That\'s the lot.')] },
+        { label: 'Some were at Marrow Ford. And the rest?', then: [say('old_standard', 'The rest are ours too. That\'s the whole bloody oath, Captain.')] }) }
     ],
     banner_bearer: [
       { at: 'line:1', talk: T(
-        { label: 'You carried it well, old man.', then: [say('old_standard', 'I carried it long. That isn\'t the same thing.')] },
-        { label: 'Why me, and not Wil?', then: [say('old_standard', 'Wil has the ring. Nobody should carry everything.')] },
+        { label: 'You carried it well, old man.', then: [say('old_standard', 'I carried it long. That ain\'t the same thing.')] },
+        { label: 'Why me, and not Wil?', then: [say('old_standard', 'Wil\'s got the ring. Nobody ought to carry everything.')] },
         { label: 'It\'s only cloth.', then: [say('old_standard', 'So is a shroud. Take it.')] }) }
     ],
     hw_graves: [
       { at: 'line:1', talk: T(
-        { label: 'You hid them all this time. You did right.', then: [say('agathe', 'I did what was in front of me. Right comes after, if it comes.')] },
+        { label: 'You hid them all this time. You did right.', then: [say('agathe', 'I did what was in front of me. Right comes after, if it comes at all.')] },
         { label: 'How many are there?', then: [say('agathe', 'Enough that Thorne will want a cart. He will not get one from me.')] },
         { label: 'You put the abbey in danger, for strangers.', then: [say('agathe', 'Everyone is a stranger at the door. That is the point of the door.')] }) }
     ],
