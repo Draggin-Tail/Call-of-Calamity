@@ -480,24 +480,35 @@
         { id: 'farmer', name: 'Farmer', primary: 'squire', team: 'E', at: [4, 23], face: 'right' }],
       steps: st => { const paras = String(st.world.flags.opening || '').split(/\n\s*\n/), first = paras[0] || '', last = paras.length > 1 ? paras[paras.length - 1] : '';
         const P = ['p0', 'p1', 'p2'], look = to => P.map(p => ({ face: p, to }));
+        // the leader speaks (design/scene_polish.md, phase 3): earnest and quietly stubborn; asks the question the others step around.
+        // No backstory: the leader talks only about what is in front of them. The name is the player's own.
+        const lead = (st.party && st.party.length ? st.roster.find(u => u.id === st.party[0]) : st.roster[0]) || {}, name = lead.name || 'No name';
         return [
         { narrate: first },
         { zoom: 4.8, at: [9, 25], ms: 2400 }, // in on the south road where the party comes in; the camera then walks up with them
         { enter: 'p0', from: [9, 27], at: [9, 22], wait: false }, { wait: 250 }, { enter: 'p1', from: [10, 27], at: [8, 23], wait: false }, { wait: 250 }, { enter: 'p2', from: [9, 27], at: [10, 23] },
         { emote: 'clerk', mark: '!' }, { walk: 'clerk', to: [9, 21] }, { face: 'clerk', to: 'p0' }, ...look('clerk'),
         { say: 'clerk', text: 'A halfpenny a head for the Crown\'s road. Three of you, and six boots. I count the boots.' },
+        { say: 'p0', text: 'Three halfpence, then.' }, { say: 'clerk', text: 'And a name for the book.' },
+        { say: 'p0', text: name + '.' }, { say: 'clerk', text: name + '. No town after it?' },
+        { say: 'p0', text: 'Just the name.' }, { say: 'clerk', text: 'Suits me. The book only asks.' },
         // the Crown: the Interval, and nobody says how long
         { narrate: 'Behind him, a crier is nailing a notice to the post by the well.' },
         { focus: 'crier' }, { face: 'crier', to: 'down' }, ...look('crier'), { face: 'carter', to: 'crier' }, { face: 'sister', to: 'crier' },
         { say: 'crier', text: 'By the Steward\'s seal, in the name of the king who will be: the roads are the Crown\'s, the toll is the Crown\'s, and the Interval continues.' },
         { say: 'carter', text: 'Continues how long?' },
         { face: 'crier', to: 'carter' }, { say: 'crier', text: 'That isn\'t on the notice.' },
+        { say: 'p0', text: 'Then who decides when it ends?' }, { face: 'crier', to: 'p0' },
+        { say: 'crier', text: 'The lords. When they agree.' }, { say: 'carter', text: 'So, never.' },
+        { say: 'crier', text: 'Mind the notice, friend. It\'s the law.' }, { face: 'crier', to: 'down' },
         // the Syndicate: paid in advance, for everything
         { enter: 'driver', from: [19, 20], at: [12, 20] }, { face: 'clerk', to: 'driver' },
         { narrate: 'A grain wagon with a Syndicate seal on its tailboard rolls through the toll without slowing. The clerk waves it on.' },
         { exit: 'driver', to: [0, 20], wait: false }, { wait: 1200 },
         { say: 'carter', text: 'He didn\'t pay.' }, { face: 'clerk', to: 'carter' },
         { say: 'clerk', text: 'Syndicate. Paid in advance.' }, { say: 'carter', text: 'For what?' }, { say: 'clerk', text: 'For everything.' },
+        { face: 'clerk', to: 'p0' }, { say: 'p0', text: 'And someone who can\'t pay in advance?' },
+        { say: 'clerk', text: 'Pays later. With interest. You\'ll meet the men who collect it, if you stay on this road.' },
         // the Synod and the Hearthwatch: the registrar, the girl, the cup
         { enter: 'registrar', from: [19, 21], at: [13, 21], wait: false }, { wait: 300 }, { enter: 'girl', from: [19, 20], at: [12, 21] },
         ...look('girl'), { face: 'clerk', to: 'girl' },
@@ -506,7 +517,12 @@
         { narrate: 'The sister at the well holds out a cup of water.' },
         { face: 'registrar', to: 'girl' }, { say: 'registrar', text: 'Quickly. Vol\'Dun is a long walk.' },
         { face: 'sister', to: 'registrar' }, { say: 'sister', text: 'Then she\'ll need the water.' },
-        { emote: 'girl', mark: '…' }, { exit: 'registrar', to: [0, 21], wait: false }, { wait: 300 }, { exit: 'girl', to: [0, 20] },
+        { emote: 'girl', mark: '…' }, ...look('registrar'),
+        { say: 'p0', text: 'Is she going because she wants to?' }, { face: 'registrar', to: 'p0' },
+        { say: 'registrar', text: 'She is going because she has the mark. Wanting doesn\'t come into it.' },
+        { say: 'p0', text: 'It should.' }, { emote: 'registrar', mark: '…' },
+        { say: 'registrar', text: 'Then take it up with the Synod. They keep a list of people who do.' },
+        { face: 'girl', to: 'p0' }, { face: 'registrar', to: 'left' }, { exit: 'registrar', to: [0, 21], wait: false }, { wait: 300 }, { exit: 'girl', to: [0, 20] },
         { walk: 'sister', to: [15, 19] }, { face: 'sister', to: 'left' },
         // the Broken Banner: on the ridge, then gone
         { zoom: 3.2, at: [9, 2], ms: 2600 }, { enter: 'rider1', from: [8, 0], at: [8, 1], wait: false }, { enter: 'rider2', from: [10, 0], at: [10, 1] },
@@ -514,9 +530,13 @@
         { narrate: 'Up on the ridge, two riders under a torn banner sit their horses and watch the crossroads. Then they turn away.' },
         { exit: 'rider1', to: [8, 0], wait: false }, { exit: 'rider2', to: [10, 0] }, { zoom: 4.8, at: 'p0', ms: 2000 },
         { say: 'clerk', text: 'Broken Banner. Deserters, or heroes, depending who you ask. Don\'t wave. They remember faces.' },
+        { say: 'p0', text: 'And what do you say they are?' }, { say: 'clerk', text: 'I say they don\'t pay the toll.' },
         // and you, with no colours
         { face: 'clerk', to: 'p0' }, ...look('clerk'),
-        { say: 'clerk', text: 'No colours on you. Every one of that lot would like to sell you some.' }
+        { say: 'clerk', text: 'No colours on you. Every one of that lot would like to sell you some.' },
+        { say: 'p0', text: 'Then they can tell me what they\'re selling. All of it.' },
+        { say: 'clerk', text: 'Ha. Ask the crier how long the Interval lasts, and see how far that gets you.' },
+        { say: 'p0', text: 'I did.' }, { emote: 'clerk', mark: '!' }, { say: 'clerk', text: 'So you did.' }
         ].concat(last ? [{ narrate: last }] : [], [{ walk: 'clerk', to: [7, 20] }, { face: 'clerk', to: 'p0' }, { face: 'p0', to: 'up' }]); } },
 
     // ===== Inductions: the first real meeting with each power (data/faction_quests.js) =====

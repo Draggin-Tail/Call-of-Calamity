@@ -38,7 +38,9 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
   await p.evaluate(()=>document.getElementById('scLog').click());await p.waitForTimeout(100);
   const lg=await p.evaluate(()=>document.getElementById('scLogP').textContent);ok(/three roads/.test(lg)&&/halfpenny/.test(lg),o+': Log lists the lines so far');
   await p.evaluate(()=>document.querySelector('#scLogP button').click());
-  await tap();await p.waitForTimeout(300);s=await st();ok(!s.s.speaker&&s.dlg.length>20,o+': tapping moves on to the narration');
+  await tap();await p.waitForTimeout(900);s=await st();ok(s.s.speaker==='p0'&&/halfpence/.test(s.dlg),o+': tapping moves on, and the leader answers the clerk');
+  for(let i=0;i<8&&s.s.speaker;i++){await tap();await p.waitForTimeout(900);s=await st()} // each speaker gets the camera's glide first
+  ok(!s.s.speaker&&/crier is nailing/.test(s.dlg)&&/Just the name/.test(s.s.log.map(l=>l.text).join(' ')),o+': after the leader gives a name for the book, the narration moves on');
   await p.evaluate(()=>document.getElementById('scAuto').click());await p.waitForTimeout(400);
   const i0=(await st()).s.i;await p.waitForTimeout(8500);const i1=((await st()).s||{i:99}).i;ok(i1>i0,o+': Auto moves on by itself ('+i0+' → '+i1+')');
   await p.evaluate(()=>document.getElementById('scSkip').click());await p.waitForTimeout(1400);s=await st();
