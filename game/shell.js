@@ -1197,54 +1197,37 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   function npcTalk(id, npcId) {
     const r = C.npcTalk(ST, id, npcId); if (!r.ok) { toast(r.reason, true); return; }
-    autosave(); render();
-    sheet(r.name, () => [h('div', { class: 'dim', style: 'font-style:italic;margin-bottom:6px', text: r.desc }), h('div', { style: 'margin-bottom:8px', text: r.text }),
-      r.tip ? h('div', { style: 'margin-bottom:8px' }, h('div', { class: 'dim', style: 'font-size:12px;font-style:italic', text: 'They lean in and add:' }), h('div', { text: r.tip })) : null,
-      r.found && r.found.length ? h('div', { class: 'good', style: 'margin-bottom:8px', text: 'On your map: ' + r.found.join(', ') }) : null,
-      r.gift ? h('div', { class: 'good', style: 'margin-bottom:8px', text: r.gift + ' +' + r.gold + ' g' }) : null,
-      btn('Part ways', () => { closeSheet(); render(); }, 'full')]);
+    autosave(); render();   // played in the talk box (scene polish phase 5)
+    talkScene({ place: (C.NODES[id] || {}).name || '', lines: [r.name + ', ' + r.desc.replace(/\.$/, '') + '.'].concat(spoken(r.name, r.text), r.tip ? ['They lean in and add:'].concat(spoken(r.name, r.tip)) : [],
+        r.found && r.found.length ? ['On your map: ' + r.found.join(', ')] : [], r.gift ? [r.gift + ' +' + r.gold + ' g'] : []),
+      choices: [{ label: 'Part ways', fn: () => { closeTalk(); render(); } }], onLeave: () => render() });
   }
   function tavernVisit(id) {
     const r = C.tavernVisit(ST, id); if (!r.ok) { toast(r.reason, true); return; }
     autosave(); render(); tavernSheet(r.scene, id, r.keeper, r);
   }
-  function keeperBlock(k) { // taverns v2: the keeper, how well they know you, and what they have to say
-    const q = (who, text) => h('div', { style: 'margin:0 0 8px' }, h('div', { class: 'dim', style: 'font-size:12px;font-style:italic', text: who }), h('div', { text }));
-    return h('div', { class: 'card', style: 'margin-bottom:10px' }, npcHead(k.name), h('div', { class: 'dim', style: 'margin:2px 0 6px', text: k.desc.charAt(0).toUpperCase() + k.desc.slice(1) + '.' }),
-      k.note ? h('div', { style: 'margin-bottom:8px', text: k.note }) : null, q('The keeper', k.line),
-      k.settled ? q('The keeper, quietly', k.settled.text) : null, k.talk ? q('The keeper', k.talk) : null,
-      k.up ? h('div', { class: 'good', style: 'margin-bottom:4px', text: 'You are ' + k.up + ' here now.' }) : h('div', { class: 'dim', style: 'font-size:12px', text: 'You are ' + k.word + ' here.' }),
-      k.job ? h('div', { class: 'good', text: 'The keeper has a favour to ask: ' + k.job + '. It is with the other work here.' }) : null);
-  }
-  function regularBlock(g) { // taverns v2 phase B: a regular's step, and what it gave
-    return h('div', { class: 'card', style: 'margin-bottom:10px' }, npcHead(g.name), h('div', { class: 'dim', style: 'margin:2px 0 6px', text: g.desc.charAt(0).toUpperCase() + g.desc.slice(1) + '.' }),
-      h('div', { style: 'margin-bottom:6px', text: g.line }), g.aside ? h('div', { style: 'margin-bottom:6px', text: g.aside }) : null,
-      g.text ? h('div', { class: 'good', text: g.text }) : null, (g.changes || []).length ? S.visibleChanges(ST, g.changes).map(c => h('div', { class: 'dim', text: fname(c.faction) + ' ' + (c.delta > 0 ? '+' : '') + c.delta + ' (now ' + S.tierOf(c.to).name + ')' })) : null);
-  }
-  function talkBlock(t) { // taverns v2 phase C: talk of the factions
-    return h('div', { class: 'card', style: 'margin-bottom:10px' }, h('div', { class: 'dim', style: 'font-size:12px;font-style:italic', text: t.faction ? t.who + ', talking about ' + C.tvName(t.faction) : t.who }), h('div', { style: 'margin:2px 0 6px', text: '\u201c' + t.text + '\u201d' }),
-      h('div', { class: 'dim', style: 'font-size:12px', text: t.narr + (t.saved ? ' (In your dossier.)' : '') }));
-  }
-  function tavernSheet(sc, id, k, r) {
-    r = r || {};
-    sheet(sc.title, () => [k ? keeperBlock(k) : null, r.regular ? regularBlock(r.regular) : null, r.wanderer ? h('div', { class: 'card', style: 'margin-bottom:10px' }, npcHead(r.wanderer.name), h('div', { text: r.wanderer.text })) : null,
-      r.talk ? talkBlock(r.talk) : null,
-      sc.lines.map(l => h('div', { style: 'margin:0 0 8px' }, h('div', { class: 'dim', style: 'font-size:12px;font-style:italic', text: l.who }), h('div', { text: '\u201c' + l.text + '\u201d' }))),
-      sc.narr ? h('div', { class: 'dim', style: 'margin:6px 0 10px', text: sc.narr }) : null,
-      sc.found && sc.found.length ? h('div', { class: 'good', style: 'margin-bottom:8px', text: 'On your map: ' + sc.found.join(', ') }) : null,
-      sc.choice ? h('div', { class: 'card' }, h('div', { text: sc.choice.text }), h('div', { style: 'height:8px' }), sc.choice.options.map(o => [btn(o.label, () => tavernChoose(o.id, id), 'full', false), stakes(o)]).flat()) : null,
-      btn('Finish your drink', () => { closeSheet(); render(); }, 'full')]);
+  function tavernSheet(sc, id, k, r) { // a cup at the tavern, played in the talk box (scene polish phase 5): the keeper, a regular, a wanderer, the room's talk, then its choice
+    r = r || {}; const L = [], ch = v => (v || []).map(c => fname(c.faction) + ' ' + (c.delta > 0 ? '+' : '') + c.delta + ' (now ' + S.tierOf(c.to).name + ')');
+    if (k) { L.push('The keeper, ' + k.name + ', ' + k.desc.replace(/\.$/, '') + '.'); if (k.note) L.push(k.note); L.push(...spoken(k.name, k.line));
+      if (k.settled) L.push(...spoken(k.name, k.settled.text)); if (k.talk) L.push(...spoken(k.name, k.talk));
+      L.push(k.up ? 'You are ' + k.up + ' here now.' : 'You are ' + k.word + ' here.'); if (k.job) L.push('The keeper has a favour to ask: ' + k.job + '. It is with the other work here.'); }
+    const g = r.regular; if (g) { L.push(g.name + ', ' + g.desc.replace(/\.$/, '') + '.', ...spoken(g.name, g.line)); if (g.aside) L.push(...spoken(g.name, g.aside)); if (g.text) L.push(g.text); L.push(...ch(S.visibleChanges(ST, g.changes || []))); }
+    if (r.wanderer) L.push(...spoken(r.wanderer.name, r.wanderer.text));
+    const t = r.talk; if (t) L.push(t.who.charAt(0).toUpperCase() + t.who.slice(1) + (t.faction ? ', talking about ' + C.tvName(t.faction) : '') + ':', { who: 'A drinker', text: t.text }, t.narr + (t.saved ? ' (In your dossier.)' : ''));   // who and which faction, then the line
+    (sc.lines || []).forEach(l => L.push({ who: l.who, text: l.text })); if (sc.narr) L.push(sc.narr);
+    if (sc.found && sc.found.length) L.push('On your map: ' + sc.found.join(', '));
+    if (sc.choice) L.push(sc.choice.text);
+    talkScene({ place: ((C.NODES[id] || {}).name || sc.title), lines: L,
+      choices: (sc.choice ? sc.choice.options.map(o => ({ label: o.label, sub: o.hint || null, fn: () => tavernChoose(o.id, id) })) : []).concat([{ label: 'Finish your drink', fn: () => { closeTalk(); render(); } }]),
+      onLeave: () => render() });
   }
   function tavernChoose(optId, id) {
     const r = C.tavernChoose(ST, optId); if (!r.ok) { toast(r.reason, true); return; }
     autosave(); render();
-    const vis = S.visibleChanges(ST, r.changes);
-    sheet('The room reacts', () => [
-      r.rumour ? r.rumour.lines.map(l => h('div', { style: 'margin:0 0 8px' }, h('div', { class: 'dim', style: 'font-size:12px;font-style:italic', text: l.who }), h('div', { text: '\u201c' + l.text + '\u201d' }))) : h('div', { text: 'Nothing more is said. The evening goes on.' }),
-      r.found.length ? h('div', { class: 'good', style: 'margin:6px 0', text: 'On your map: ' + r.found.join(', ') }) : null,
-      r.gold ? h('div', { class: r.gold > 0 ? 'good' : 'dim', text: (r.gold > 0 ? '+' : '') + r.gold + ' g' }) : null,
-      vis.map(c => h('div', { class: 'dim', text: fname(c.faction) + ' ' + (c.delta > 0 ? '+' : '') + c.delta + ' (now ' + S.tierOf(c.to).name + ')' })),
-      btn('Close', () => { closeSheet(); render(); }, 'full')]);
+    const L = r.rumour ? r.rumour.lines.map(l => ({ who: l.who, text: l.text })) : ['Nothing more is said. The evening goes on.'];
+    if (r.found.length) L.push('On your map: ' + r.found.join(', ')); if (r.gold) L.push((r.gold > 0 ? '+' : '') + r.gold + ' g');
+    S.visibleChanges(ST, r.changes).forEach(c => L.push(fname(c.faction) + ' ' + (c.delta > 0 ? '+' : '') + c.delta + ' (now ' + S.tierOf(c.to).name + ')'));
+    talkScene({ place: 'The room reacts', lines: L, choices: [{ label: 'Close', fn: () => { closeTalk(); render(); } }], onLeave: () => render() });
   }
   function decide(choiceId, optId) {
     const ch0 = C.CHOICES[choiceId];
