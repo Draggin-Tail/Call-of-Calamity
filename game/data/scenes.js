@@ -1021,7 +1021,7 @@
     const beat = sc.move ? beatFor(st, id) : null; if (sc.move && (!beat || !beat.options.length)) return null;
     const party = (st.party && st.party.length ? st.party : st.roster.map(u => u.id)).map(pid => st.roster.find(u => u.id === pid)).filter(Boolean);
     const cast = []; (typeof sc.cast === 'function' ? sc.cast(st) : sc.cast).forEach(c => { if (c.party === undefined) { cast.push(Object.assign({}, c)); return; } const u = party[c.party]; if (u) cast.push(Object.assign({ id: 'p' + c.party, name: u.name, race: u.race, primary: u.primary, sex: u.sex, team: 'P' }, c)); });
-    const ids = new Set(cast.map(c => c.id)), stepsIn0 = typeof sc.steps === 'function' ? sc.steps(st, beat) : sc.steps, stepsIn = beat ? fromBeat(stepsIn0, beat, ids) : stepsIn0;
+    const ids = new Set(cast.map(c => c.id)), stepsIn0 = (C.withTalk || ((s, i, x) => x))(st, id, typeof sc.steps === 'function' ? sc.steps(st, beat) : sc.steps), stepsIn = beat ? fromBeat(stepsIn0, beat, ids) : stepsIn0;
     const steps = stepsIn.filter(s => { const who = s.say || s.walk || s.face || s.enter || s.exit || s.emote || s.focus; return !who || typeof who !== 'string' || ids.has(who) || s.narrate !== undefined; });   // a missing party member just isn't in the scene
     const st0 = steps.map(s => s.face && typeof s.to === 'string' && /^p\d$/.test(s.to) && !ids.has(s.to) ? Object.assign({}, s, { to: 'down' }) : s);   // facing a missing party member: face the near side instead
     return { id, map, place: typeof sc.place === 'function' ? sc.place(st) : sc.place, time: sc.time, zoom: sc.zoom, talkZoom: sc.talkZoom, watch: !!sc.watch, cast, steps: st0 };

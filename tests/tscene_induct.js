@@ -26,7 +26,9 @@ const CASES = [['crown', 'crown_keep', 'Crown Keep', 'harte', 'people'], ['syndi
       ok(s.on && s.place === place, o + ' ' + f + ': the induction plays as a scene at ' + place + ' (' + s.place + ')');
       if (!s.on) { console.log('   sheet: ' + s.sheet.slice(0, 200)); continue; }
       // tap through the lines until the oath is asked
-      const spoke = new Set(); for (let i = 0; i < 40 && !s.btns.length; i++) { if (s.s.speaker) spoke.add(s.s.speaker); await tap(); await p.waitForTimeout(i < 3 ? 1500 : 900); s = await st(); }
+      const spoke = new Set(), isTalk = b => b.length && /^t\d$/.test(b[0]); let talks = 0;   // the leader's talk choices (t0, t1...) are answered on the way; the oath is the beat's own
+      for (let i = 0; i < 60 && !(s.btns.length && !isTalk(s.btns)); i++) { if (s.s.speaker) spoke.add(s.s.speaker); if (isTalk(s.btns)) { talks++; await p.evaluate(() => document.querySelectorAll('#scDlg .ch button')[1].click()); } else await tap(); await p.waitForTimeout(i < 3 ? 1500 : 900); s = await st(); }
+      ok(talks >= 2, o + ' ' + f + ': the leader answers twice on the way, by the player\'s choice (' + talks + ')');
       ok(spoke.has(mentor), o + ' ' + f + ': the mentor speaks on the board (' + [...spoke].join(',') + ')');
       ok(s.btns.length === 3 && s.btns.includes(pick) && s.s.speaker === mentor, o + ' ' + f + ': the oath is asked by the mentor, with three answers (' + s.btns.join('/') + ')');
       if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/induct_' + f + '_' + o + '.png' });

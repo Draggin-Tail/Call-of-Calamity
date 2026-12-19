@@ -49,7 +49,7 @@ for (const [id0, prep, vi] of variants) {
   ok(tag + ': every line of the beat is used once', lines.every((l, n) => refs.filter(r => r === n).length === 1));
   const sp = lines.filter(l => l && typeof l === 'object');
   ok(tag + ': every speaker is known and on stage', sp.every(l => C.SPEAKERS[l.who] && ids.has(l.who)), sp.map(l => l.who).join());
-  const ch = s.steps.find(x => x.choose);
+  const ch = s.steps.find(x => x.choose && !x.talk);   // the leader's talk choices (data/scene_talk.js) are not the beat's question
   if (sc.watch) ok(tag + ': a watch scene asks nothing, and its beat has the one quiet option', !ch && s.watch && mv.watch && mv.options.length === 1 && mv.options[0].id === 'on');
   else ok(tag + ': the choice is the beat\'s own, asked by its speaker', ch && ch.choose.map(o => o.id).join() === mv.options.filter(o => !o.if || o.if(st)).map(o => o.id).join() && (ch.who ? ids.has(ch.who) : typeof lines[lines.length - 1] === 'string'));   // a question after narration is asked by nobody
   ok(tag + ': the sheet shows speech as Name: "text", full name first', (() => { const t = C.lineStrings(lines), first = sp[0]; if (!first) return t.every(x => typeof x === 'string'); const i = lines.indexOf(first); return t[i] === C.SPEAKERS[first.who].full + ': "' + first.text + '"' && t.every(x => typeof x === 'string'); })());
