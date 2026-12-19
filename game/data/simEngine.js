@@ -948,326 +948,16 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
 
   // ------------------------------------------------------------------ the AI (index.html aiStep / aiConfused)
-  function aiStep(u) {
-    const AI = CR.ai, L = left();
-    if (u.freeStep && u.freeStep.leap && !(u.st.confused > 0)) { // Hit and Fade: leap clear when that leaves fewer foes adjacent
-      const press = p => alive().filter(f => f.team !== u.team && !hidden(f) && dist(f, p) <= 1).length, away = p => Math.min(99, ...alive().filter(f => f.team !== u.team).map(f => dist(f, p)));
-      const now = press(u), was = u.freeStep, best = [...leapMap(u).keys()].map(k => k.split(',').map(Number)).map(([x, y]) => ({ x, y, p: press({ x, y }), d: away({ x, y }) })).sort((a, b) => a.p - b.p || b.d - a.d)[0]; u.freeStep = false;
-      if (best && best.p < now) { if (was && was.shot) u.blinked = true; if (u === active) u.hexMoved = (u.hexMoved || 0) + dist(u, best); u.x = best.x; u.y = best.y; u.movedAny = true; u.aim = 0; trapCheck(u); syncField(); checkEnd(); return true; }
-    }
-    if (u.freeStep && !(u.st.confused > 0)) { // Skirmish: a ranged unit steps back out of reach when that is safe
-      const press = p => alive().filter(f => f.team !== u.team && !hidden(f) && dist(f, p) <= 1).length, now = press(u), tiles = [...stepMap(u).keys()]; u.freeStep = false;
-      if (now && u.ab.some(x => AB[x] && AB[x].k === 'dmg' && AB[x].r >= AI.rangedMinRange) && !LD().zoneStrikers(u, { x: u.x, y: u.y }, alive(), dist, walls, ROUND()).length) {
-        const best = tiles.map(k => k.split(',').map(Number)).map(([x, y]) => ({ x, y, p: press({ x, y }) })).sort((a, b) => a.p - b.p)[0];
-        if (best && best.p < now) { u.freeStep = true; moveTo(u, best.x, best.y, 0, 2, false); u.freeStep = false; return true; }
-      }
-    }
-    if (u.st.confused > 0) return aiConfused(u, L);
-    const ok = u.ab.filter(a => AB[a] && !(AB[a].swap && !AB[a].linkReach) && !AB[a].swapPet && cost(u, a) <= L && !(AB[a].ct > 0 && u.cast) && !(u.cd[a] > 0) && !blockReason(u, a));
-    const foes = alive().filter(f => f.team !== u.team), ndHex = (x, y) => foes.length ? Math.min(...foes.map(f => dist({ x, y }, f))) : 99, near = (t, r) => foes.filter(f => dist(f, t) <= r).length;
-    // walking distance to the nearest foe for this unit's climb, as in index.html aiStep: cliffs, gaps, bridges and walls send it the long way round
-    const pd = walkMap(foes, jumpOf(u), u.team), pdAt = (x, y) => inb(x, y) ? pd[y * W + x] : -1;
-    const usePd = pdAt(u.x, u.y) >= 0, nd = (x, y) => { if (!usePd) return ndHex(x, y); const v = pdAt(x, y); return v < 0 ? ndHex(x, y) + 40 : v; };
-    const lvl = u.factor || 1, amb = hidden(u), spellUser = t => t.ab.some(a => AB[a] && AB[a].tags && AB[a].tags.includes('spell') && AB[a].k === 'dmg');
-    const est = (a, t) => {
-      const A = LD().resolve(u, AB[a]); const chg = A.spendVolts ? u.volts || 0 : u.charge || 0, base = A.debtDmg ? A.debtDmg * (u.debt || 0) : 0; let p = ((A.debtDmg ? base : effP(u, A, a)) + abPct(u, A, t, amb, chg) * (base || LD().base(u, A)) + abBonus(u, A, t, amb, chg)) * abMult(A, t, u) * LD().dealtMult(u) * LD().debtMult(u) * (totems.length ? LD().totemMult(totems, u, dist) : 1) * (wells.length ? LD().wellMult(wells, u, t, A, dist) : 1);
-      if (A.flank && (amb || flank(u, t))) p *= amb ? 2 : 1.5; if (A.flurry) p *= A.flurry; if (u.st.wither) p *= CR.damage.witherMultiplier;
-      for (const k in CR.statuses) { const D2 = CR.statuses[k]; if (D2.damageTakenMultiplier && t.st[k] > 0) p *= D2.damageTakenMultiplier; }
-      const mp = LD().mitigationPct(u, t, A); if (mp) p = mp >= 100 ? 0 : Math.max(CR.loadout.minHit, p * (1 - mp / 100));
-      if (!A.ignore) { if (t.guard) p *= CR.damage.guardMultiplier; if (!A.pierceShield) p -= Math.min(t.st.shield || 0, p) * 0.6; }
-      return Math.max(0, p);
-    };
-    const RW = { nulled: t => spellUser(t) ? 5 : 0.3, spores: 1, exalted: t => foes.length && alive().some(m => m.team === u.team && m !== u && m.hp < m.max * 0.8 && dist(m, t) <= 4) ? 4 : 1.5, scorched: 1, frostbite: 1, shock: 1, slow: 3, pin: 4, root: 4, stun: 9, wither: 3, marked: 3, blind: 3, taunt: 2, confused: 7, charm: 9, mez: 8, dontAct: 8, silence: t => spellUser(t) ? 7 : 2, exposed: 3, chill: 3, judged: 5, fear: 8, dizzy: t => t.ab.some(x => AB[x] && (AB[x].tags || []).includes('weapon')) ? 4 : 2, disrupt: t => Object.values(t.cd || {}).some(n => n > 0) ? 6 : 2, grievous: t => t.max - t.hp > 6 * lvl || t.ab.some(x => AB[x] && AB[x].k === 'heal') ? 4 : 1.5, disarm: t => !t.wpn || t.wpn.id === 'unarmed' || t.wpn.id === 'natural' ? 0.2 : t.ab.some(x => AB[x] && LD().weaponSkill(AB[x])) ? 6 : 3, fatigue: 6, gloom: 1, unraveled: 1, static: 1, madness: t => t.manaMax && t.ab.some(x => AB[x] && LD().isSpell(AB[x]) && manaCost(t, x) > 0) ? 7 : 0.2, quarry: t => 3 + 4 * t.hp / t.max, sickened: 1 };
-    const rider = (A, t) => {
-      if (t.totem) return 0; let v = 0; const fx = A.fx || {};
-      v += kitRider(A, t);
-      if (A.blessing && (u.bless || 0) < CR.blessing.max && u.ab.some(x => AB[x] && AB[x].k === 'heal') && alive().some(m => m.team === u.team && m.hp < m.max * 0.85)) v += 2;
-      if (A.stagger) v += t.cast ? 10 + A.stagger / 5 : A.stagger / 7;
-      if (A.detonate) { let n = 0; for (const k of A.detonate.statuses) if (t.st[k]) n += LD().dotTotal(t.st[k]); let m = 1; for (const k in A.detonate.perStack || {}) m += A.detonate.perStack[k] * LD().stacks(t, k); v += n * m * (1 + (A.detonate.heal && u.hp < u.max ? A.detonate.heal * 0.6 : 0)) / lvl * 0.7; }
-      if (A.judgedBurst && t.st.judged > 0) v += foes.filter(f => f !== t && f.st.judged > 0 && dist(f, t) <= A.judgedBurst.radius).length * LD().base(u, A) * A.judgedBurst.frac / lvl;
-      if (A.healSelfPerHit) v += Math.min(u.max - u.hp, A.healSelfPerHit.base + A.healSelfPerHit.perBleed * LD().dotCount(t, 'bleed')) / lvl * 0.8;
-      if (A.healPerFeared && !(t.st.tranquil > 0)) v += Math.min(u.max - u.hp, A.healPerFeared) / lvl * 0.8;
-      if ((A.voltGain || A.voltPerHit) && (u.volts || 0) < CR.volts.max) v += 1.5;
-      if (A.encore) { if (A.parts && A.parts.length) v += LD().applyPct(LD().base(u, A), LD().mitigationPct(u, t, A)) / lvl * 0.6; else v += 2; }
-      if (fx.chill && LD().stacks(t, 'chill') >= CR.statuses.chill.resetAt - 1 && !(t.st.tranquil > 0)) v += 8;   // the third Chill Freezes
-      if (fx.static && LD().stacks(t, 'static') >= CR.statuses.static.resetAt - 1) v += LD().elemHit(LD().dischargePower(u), t, 'electric') / lvl;   // the third Static discharges
-      if (A.drainIfPulled && u.pulled && u.pulled.has(t)) v += 7; // Soul Leech on a pulled foe: full heal
-      if (u.ab.includes('soul_leech') && !(u.cd.soul_leech > 0) && L >= A.c + 2 && A.triggers && A.triggers.some(g => g.effects && g.effects.some(e => e.type === 'pull' && e.target === 'victim'))) v += 4; // setting up Leech
-      for (const k of ['poison', 'bleed', 'burn']) if (fx[k] && !t.st[k]) { const q = Array.isArray(fx[k]) ? fx[k] : [2, fx[k]]; v += q[0] * q[1] / lvl * 0.8; }
-      for (const k in fx) { const w = RW[k]; if (w && !(t.st[k] > 0)) v += typeof w === 'function' ? w(t) : w; }
-      if (A.triggers && A.triggers.some(g => g.effects && g.effects.some(e => /push|pull|stealMeter|stripBuffs|detonateDots/.test(e.type)))) v += 3;
-      for (const g of A.triggers || []) for (const e of g.effects || []) if ((e.type === 'push' || e.type === 'pull') && e.target === 'victim') { const P = pushPath(t, u, e.hexes || 1, e.type); v += (P.fall + (P.hit ? LD().collisionDmg(t) : 0)) / lvl; }   // a push off a ledge or into a wall is worth its damage
-      if (A.drain || A.drainShield || A.drainAlly) v += 2; if (A.drainPerDebuff) v += Math.min(u.max - u.hp, LD().base(u, A) * (A.drain + A.drainPerDebuff * LD().selfDebuffs(u))) / lvl * 0.9; if (A.leap) v += 2; if (A.selfFx && A.selfFx.feral) v += 1.5; if (A.petStrike) v += A.petStrike.p ? A.petStrike.p / lvl : 4; if (A.aiBonus) v += A.aiBonus; if (A.randomEach) v += 4.5; if (A.banner && u.doctrine) v += 3; if (A.orderAlly && LD().orderTarget(u, alive(), dist, A.orderAlly)) v += 3.5; if (A.pincer && LD().pincered(u, t, alive())) v += A.pincer.stagger / 5; if (A.spendVerse && A.spendVerse.atMax && u.verse >= CR.verse.max) v += 4; for (const g of A.triggers || []) for (const e of g.effects || []) { if (e.type === 'gainCharge' && e.target === 'self' && u.charge < CR.charge.max) v += 2.5; if (e.type === 'heal' && e.target === 'self') v += Math.min(e.amount, u.max - u.hp) / lvl * 0.8; if (e.type === 'gainMana' && e.target === 'self' && u.manaMax && u.mana < u.manaMax * 0.6) v += Math.min(e.amount, u.manaMax - u.mana) * 0.6; } return v;
-    };
-    // Monk: an opener is worth more when a finisher can follow it with the Flow it adds.
-    const flowGain = A => A.opener && u.lastOpener !== A.id && (u.flow || 0) < CR.flow.max && u.ab.some(x => AB[x] && AB[x].finisher && cost(u, x) + A.c <= L && !(u.cd[x] > 0) && !blockReason(u, x)) && near(u, 3) > 0;
-    // Rogue, Ascetic, Shadowmage: what a hit adds besides its damage.
-    const kitRider = (A, t) => {
-      let v = 0;
-      if (A.spray) { const SA = LD().sprayAbility(A), pw = LD().base(u, SA); for (const [f, sh] of LD().sprayHits(A, u, t, alive().filter(f => f.team === u.team || !hidden(f, u)), dist, inb)) { const d = LD().applyPct(pw * sh, LD().mitigationPct(u, f, SA)); if (f.team === u.team) v -= 1.5 * (d / lvl + 1.5) + (d >= f.hp && !f.totem ? 50 : 0); else v += d / lvl + (f === t ? 1 : 1.5) + (A.spray.freezeAt && LD().stacks(f, 'frostbite') === A.spray.freezeAt - 1 ? 7 : 0); } }
-      if (A.allStacks && A.allStacks.need.every(k => t.st[k] > 0)) v += 5;
-      { const vl = LD().vineLash(wilds, u, t, A, dist); if (vl) v += LD().base(u, A) * vl / lvl; }
-      if (flowGain(A)) v += 3.5;
-      if (u.coatN > 0 && LD().usesWeapon(A)) v += u.coat === 'poison' ? (t.st.poison ? 1.5 : 3) : u.coat === 'sap' ? (t.mana > 0 ? 2 : 0) : t.cast ? 9 : 1.5;
-      const lk = LD().linkOf(u); if (lk) { const miss = lk.max - lk.hp; if (miss > 0 && (A.linkShare || A.linkMend)) v += Math.min(miss, A.linkShare ? LD().base(u, A) * A.linkShare : A.linkMend) / lvl * 0.8; if (A.linkMove && NEG.some(k => lk.st[k])) v += 5; }
-      if (A.shadeGain && (u.shade || 0) < CR.shade.max) v += 2;
-      if (A.stunIfFlank && (amb || flank(u, t)) && !(t.st.stun > 0)) v += 7;
-      if (A.riftEcho) { const o = LD().riftEcho(rifts, u, t, A.riftEcho, dist); if (o) v += foes.filter(f => f !== t && !hidden(f, u) && dist(f, o) <= A.riftEcho).length * 4; }
-      if (A.burstMa) v += foes.filter(f => !hidden(f, u) && dist(f, u) <= 1 && dist(t, u) > 1).length * A.burst / lvl;
-      return v;
-    };
-    const coatValue = (a, A) => { if (u.coatN > 0 || !near(u, 4)) return 0; if (!u.ab.some(x => AB[x] && AB[x].k === 'dmg' && LD().usesWeapon(AB[x]) && cost(u, x) + A.c <= L && !(u.cd[x] > 0)) && !near(u, 1)) return 0;
-      return A.coat === 'poison' ? 6 : A.coat === 'sap' ? (foes.some(f => f.mana >= 3 && spellUser(f) && dist(f, u) <= 4) ? 7 : 0.5) : foes.some(f => f.cast && dist(f, u) <= 4) ? 10 : 3; };
-    // Ascetic: link whoever needs it most.
-    const linkNeed = t => (1 - t.hp / t.max) * 10 + (near(t, 2) ? 4 : 1) - (t.owner ? 3 : 0);
-    // Shadowmage: where a rift pays: foes beside it (Rift Pulse), more when it completes the pair.
-    const riftPlan = (a, A) => { const mine = LD().riftsOf(rifts, u); if (mine.length >= 2 && mine.some(r => foes.some(f => dist(f, r) <= 2))) return null; let best = null, bv = 0;
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!riftTileOk(u, A, x, y)) continue; const p = { x, y }; let v = 0; for (const f of foes) if (!hidden(f, u)) { const d = dist(f, p); v += d <= 1 ? 3 : d <= 2 ? 0.5 : 0; }
-        if (!v) continue; if (mine.length === 1) { v += 2; if (dist(mine[0], p) < 3) v -= 2; } v += mine.some(r => dist(r, p) <= 1) ? -3 : 0; if (v > bv) { bv = v; best = p; } }
-      return best && bv >= 3 ? [Math.min(11, bv), best] : null; };
-    // Enchanter: an enchantment is worth most on an ally whose weapon does its work and who is close enough to swing it.
-    // which enchantment suits: Frost and Storm count to three, so they gain from stacks already there, a second enchanted ally and many-hit weapons
-    const enchantFit = (k, t, f0) => { if (k === 'flame_enchant') return 1.05; const st = k === 'storm_enchant' ? 'static' : 'chill', many = t.ab.some(x => AB[x] && AB[x].shots > 1);
-      return (k === 'storm_enchant' ? 1.02 : 1.04) + 0.15 * LD().stacks(f0, st) + (alive().some(m => m !== t && m.team === u.team && m.st[k] > 0) ? 0.15 : 0) + (many ? (k === 'storm_enchant' ? 0.25 : 0.1) : 0); };
-    const enchantValue = (A, t) => { if (t.totem || LD().enchantOf(t)) return 0; const k = enchantOfCast(u, A), E = CR.statuses[k].enchant, pw = x => effP(t, LD().resolve(t, AB[x]), x), dm = t.ab.filter(x => AB[x] && AB[x].k === 'dmg'), top = Math.max(1, ...dm.map(pw)), wp = Math.max(0, ...dm.filter(x => LD().usesWeapon(AB[x])).map(pw)), w = Math.min(1, wp / top);
-      const reachW = (t.wpn && t.wpn.r) || 1, f0 = foes.filter(f => !hidden(f, u)).sort((p, q) => dist(p, t) - dist(q, t))[0]; if (!f0) return 0; const d = dist(f0, t), close = d <= t.mv + reachW ? 1 : d <= t.mv * 2 + reachW ? 0.5 : 0.15;
-      const res = Math.max(0, 1 - LD().partPct(null, f0, { stat: 'magic', element: E.element }) / 100); return (2 + u.ma / lvl * 0.55) * w * w * close * res * enchantFit(k, t, f0); };
-    const ally = (A, t) => {
-      let v = 0; const fx = A.fx || {}, th = near(t, 3) > 0; if (A.enchant) return enchantValue(A, t);
-      if (A.spendVolts && A.spendVolts.shieldPer && th) v += (u.volts || 0) * A.spendVolts.shieldPer / lvl * 0.5;
-      if (A.giveMana && t.manaMax && t.mana < t.manaMax * 0.7) v += Math.min(A.giveMana, t.manaMax - t.mana) * 0.5; if ((fx.tempo1 || fx.tempo2) && !(t.st.tempo2 > 0)) v += 1.5;
-      if (A.linkBleed && !(t.st.bloodthirst > 0)) v += near(t, 3) ? 3 : 0.5;
-      if (fx.shield) v += Math.max(0, Math.min(fx.shield / lvl, 12) - (t.st.shield || 0) / lvl * 0.6) * (th ? 0.7 : 0.25); if (fx.haste && !(t.st.haste > 0)) v += th ? 2.5 : 4; if (fx.clarity && !(t.st.clarity > 0) && t.manaMax && t.mana < t.manaMax * 0.7) v += Math.min(8, (t.manaMax - t.mana) * 0.35); if (fx.empowered && !(t.st.empowered > 0)) v += 5;
-      if (fx.regen && !(t.st.regen > 0)) { const q = fx.regen; v += Math.min(q[0] * q[1], t.max - t.hp + (th ? q[0] * q[1] * 0.4 : 0)) / lvl * 0.6; } if (fx.deathSave && !(t.st.deathSave > 0)) v += t.hp < t.max * 0.5 ? 9 : 2;
-      if (fx.quick && !(t.st.quick > 0)) v += th ? 1.5 : 3; if (fx.rage && LD().stacks(t, 'rage') < CR.statuses.rage.stackable) v += th ? 3.5 : 1.5;
-      for (const k of ['zoc', 'thorns', 'intercept', 'steeled', 'unmovable', 'farsight', 'vanish', 'siege']) if (fx[k] && !(t.st[k] > 0)) v += th ? 3 : 1;
-      if (A.cleanse) v += 5 * Math.min(A.cleanse, NEG.filter(k => t.st[k]).length); if (A.transferStatus && NEG.some(k => t.st[k])) v += 6;
-      if (fx.featherfall && !(t.st.featherfall > 0)) v += ht(t.x, t.y) >= 2 && near(t, 2) ? 3 : 0.2;
-      if (A.triggers) for (const g of A.triggers) for (const e of g.effects || []) if (e.type === 'gainMeter' && e.target === 'target') v += Math.min(e.amount || 0, 100 - t.meter) / 6;
-      if (A.ward && !(t.st[CR.wards[A.ward].status] > 0)) { const D = CR.wards[A.ward]; // a ward is worth its burst, if someone is likely to spring it
-        if (D.on === 'control') v += foes.some(f => dist(f, t) <= 6 && f.ab.some(x => AB[x] && LD().controlKeys(AB[x].fx).length)) ? 3.5 : 0.3;
-        else if (foes.some(f => dist(f, t) <= 6 && (D.on === 'spell' ? spellUser(f) : D.on === 'melee' ? f.ab.some(x => AB[x] && AB[x].k === 'dmg' && AB[x].r <= 1) : f.ab.some(x => AB[x] && LD().usesWeapon(AB[x]))))) v += (near(t, 3) ? 1 : 0.4) * (1.5 + D.k * u.ma / lvl * Math.min(3, Math.max(1, near(t, D.radius + 1))) * 0.6); }
-      if (A.aiBonus) v += A.aiBonus;
-      if (fx.tranquil && !(t.st.tranquil > 0)) v += foes.some(f => dist(f, t) <= 5 && f.ab.some(x => AB[x] && AB[x].fx && Object.keys(AB[x].fx).some(k => CR.statuses.tranquil.immune.includes(k)))) ? 2.5 : 0.2;
-      if (!Object.keys(fx).length && !A.cleanse && !A.transferStatus) v += 2; return v;
-    };
-    const echoV = (A, t, v) => A.echoNet && totems.length ? LD().echoTargets(totems, u, t, mates, dist, A.k === 'buff').reduce((s, m) => s + (A.k === 'buff' ? v * A.echoNet * (near(m, 3) ? 0.6 : 0.2) : Math.min(v * A.echoNet, m.max - m.hp)) / lvl, 0) : 0;
-    // Stormcaller: a rod or a storm is worth the foes it covers now.
-    const wildPlan = (a, A) => { let best = null, bv = 0; const kind = A.wild.kind;
-      for (const c of alive()) { if (!inRange(u, A, c.x, c.y)) continue; const fp = aoeFootprint(u, A, c), has = k => fp.tiles.has(k.x + ',' + k.y); if (wilds.some(e => e.owner === u && e.kind === kind && e.turns > 1 && has(e))) continue; let v = 0;
-        for (const f of foes) if (!hidden(f, u)) { if (has(f)) v += kind === 'briar' ? LD().base(u, A) / lvl + 3 : 4.5; else if (nbrs(f.x, f.y).some(([x, y]) => fp.tiles.has(x + ',' + y))) v += 1; }
-        for (const m of mates) if (has(m) && near(m, 3)) v += m === u ? 2 : 1;
-        if (v > bv) { bv = v; best = { x: c.x, y: c.y }; } }
-      return best && bv >= 3 ? [Math.min(14, bv), best] : null; };
-    const skyPlan = (a, A) => { const list = A.k === 'rod' ? rods : storms; if (list.some(r => r.owner === u)) return null; const rad = A.k === 'rod' ? 2 : A.radius; let best = null, bv = 0;
-      for (const c of alive()) { if (!inRange(u, A, c.x, c.y)) continue; const near0 = foes.filter(f => !hidden(f, u) && dist(f, c) <= rad); let v = 0;
-        if (A.k === 'rod') v = near0.length * 3 + (u.ab.some(x => AB[x] && (AB[x].spendVolts || AB[x].tempest)) ? near0.length : 0);
-        else { const rod = LD().rodOf(rods, u), pw = LD().base(u, A) / lvl; v = near0.length ? pw * (Math.min(3, near0.length) * 1.4 + (near0.some(f => f.st.static > 0) ? 1 : 0) + (rod && dist(rod, c) <= A.radius ? 1 : 0)) * (1 + 0.2 * Math.min(3, Math.floor((u.volts || 0) / 2))) : 0; }
-        if (v > 0) v -= alive().filter(f => f.team === u.team && dist(f, c) <= rad).length * (A.k === 'rod' ? 3 : 1.5 * LD().base(u, A) / lvl);
-        if (v > bv) { bv = v; best = { x: c.x, y: c.y }; } }
-      return best && bv >= 4 ? [Math.min(24, bv), best] : null; };
-    const heal = (a, t) => { const A = LD().resolve(u, AB[a]), P = effP(u, A, a), lk = A.linkToo && t === u ? LD().linkOf(u) : null, miss = Math.max(t.max - t.hp, lk ? lk.max - lk.hp : 0); if (miss < Math.max(3 * lvl, P * 0.4)) return 0; const v = Math.min(P * LD().triageMult(A, t), miss) / lvl * (t.hp < t.max * AI.healBelowFraction ? 1.6 : 1) + ally(A, t); return u.bless > 0 && LD().manaCost(AB[a]) > 0 ? v * 1.15 : v; };
-    // Shaman: a totem is worth what its aura adds to the allies (and takes from the foes) it newly covers, more when it joins the network.
-    const totemPlan = (a, A) => { const R = CR.totems, mine = totems.filter(t => t.owner === u); let best = null, bv = 0;
-      const covered = (m, kind) => mine.some(t => t.totem === kind && dist(t, m) <= R.radius && t.turns > 1);
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!totemTileOk(u, A, x, y)) continue; const p = { x, y }; let v = 0;
-        for (const m of mates) { if (dist(p, m) > R.radius || covered(m, A.totem)) continue; const hot = near(m, 4) > 0 ? 1 : 0.35;
-          if (A.totem === 'ward') v += Math.min(A.pulse / lvl * 1.8, 9) * hot; else if (A.totem === 'flame') v += 3 * hot; else v += m.manaMax && m.mana < m.manaMax * 0.7 ? Math.min(m.manaMax - m.mana, 9) * 0.4 : 0.3; }
-        if (A.totem === 'flame') for (const f of foes) if (!hidden(f, u) && dist(p, f) <= R.radius && !covered(f, 'flame')) v += 1;
-        if (v <= 0) continue;
-        if (mine.some(t => dist(t, p) <= R.link)) v += 1.5; if (near(p, 1)) v -= 2; if (mine.length >= R.max) v -= 4;
-        v += (R.radius - Math.min(R.radius, nd(x, y))) * 0.1;
-        if (v > bv) { bv = v; best = p; } }
-      return best && bv > 3 ? [Math.min(14, bv), best] : null; };
-    // Cleric: ground worth hallowing holds hurt friends or foes who would burn.
-    const hallowPlan = (a, A) => { let best = null, bv = 0;
-      for (const c of alive()) { if (!inRange(u, A, c.x, c.y)) continue; const tiles = new Set(SH.footprint(A, u, c, inb).map(([x, y]) => x + ',' + y)); let v = 0;
-        for (const m of alive()) { const k = m.x + ',' + m.y; if (!tiles.has(k) || holyGround.some(g => g.x === m.x && g.y === m.y && g.team === u.team)) continue;
-          if (m.team === u.team) v += near(m, 2) ? Math.min(A.holy.regen * 2, m.max - m.hp + A.holy.regen) / lvl * 1.2 : Math.min(A.holy.regen * 2, m.max - m.hp) / lvl * 0.6; else if (!hidden(m)) v += A.holy.dmg * 1.6 / lvl + 1; }
-        if (v > bv) { bv = v; best = { x: c.x, y: c.y }; } }
-      return best && bv > 2.5 ? [bv, best] : null; };
-    // Spirit Recall: bring an ally out of the thick of it.
-    const recallValue = (A, t) => { if (isBlocked(t, 'forcedMove')) return 0; const P = pushPath(t, u, A.recall, 'pull'), end = P.steps[P.steps.length - 1]; if (!end) return 0;
-      const to = { x: end[0], y: end[1] }, now = near(t, 1), then = near(to, 1); if (then >= now) return 0; return (now - then) * (t.hp < t.max * 0.5 ? 7 : t.hp < t.max * 0.75 ? 3 : 0.5) - P.fall / lvl; };
-    const pick = (a, all) => { const R = LD().resolve(u, AB[a]), list = all.filter(x => !lofBlock(u, R, u, x.x, x.y)), tn = list.filter(x => x.st.taunt > 0 && x.team !== u.team); return tn.length ? tn : list; };
-    const C = []; // [value, how(), ability]
-    const mates = alive().filter(f => f.team === u.team), hpAvg = mates.reduce((s, m) => s + m.hp / m.max, 0) / mates.length, engaged = mates.some(m => near(m, 2)), wantDoc = hpAvg < (u.doctrine === 'bastion' ? 0.7 : 0.5) ? 'bastion' : engaged || u.doctrine === 'blitz' || u.doctrine === 'bastion' ? 'blitz' : 'skirmish';   // once fighting, stay on Blitz: every switch costs AP
-    // Archer: an arrow is worth what it adds to the next shot, times the shots that can still follow it. One swap a turn.
-    const shotValue = () => { const A = LD().resolve(u, AB[u.attackId]); let b = 0, on = false; for (const t of foes) { if (hidden(t)) continue; const hit = canHit(u, A, u, t); const v = (est(u.attackId, t) / lvl + rider(A, t) + (est(u.attackId, t) >= t.hp ? 12 : 0)) * (hit ? 1 : 0.5); if (v > b) { b = v; on = hit; } } return [b, on]; };
-    const arrowValue = (a, A) => { if (u.arrowTurn === TURN || u.arrow === A.equip || !LD().shooter(u.wpn)) return 0; const was = u.arrow, now = shotValue()[0]; u.arrow = A.equip; const [then, on] = shotValue(); u.arrow = was;
-      const shots = on ? Math.min(2, Math.floor((L - cost(u, a)) / Math.max(1, cost(u, u.attackId)))) : 0, gain = then - now; return gain > 0.5 ? gain * (1.2 + shots) : 0; };
-    // Tracker: a trap is worth what it would do to the foes likely to step on it (their walk toward us), more when it links into a chain.
-    const walkOf = f => { const goal = mates.slice().sort((p, q) => dist(p, f) - dist(q, f))[0], o = []; let c = { x: f.x, y: f.y }; for (let i = 0; i < f.mv && goal && dist(c, goal) > 1; i++) { const n = nbrs(c.x, c.y).filter(([x, y]) => inb(x, y) && !rockAt(x, y) && TER.canStep(c.x, c.y, x, y, jumpOf(f))).sort((p, q) => dist({ x: p[0], y: p[1] }, goal) - dist({ x: q[0], y: q[1] }, goal))[0]; if (!n) break; c = { x: n[0], y: n[1] }; o.push(n[0] + ',' + n[1]); } return o; };
-    let walks = null;
-    const trapPlan = (a, A) => { walks = walks || foes.filter(f => !hidden(f, u)).map(f => [f, walkOf(f)]);
-      const worth = (f, m) => { const q = u.quarry === f && f.st.quarry > 0 ? 2 : 1; return LD().applyPct(LD().base(u, A) * m * q, LD().mitigationPct(u, f, A)) / lvl + rider(A, f) * 0.8 + (LD().base(u, A) * m * q >= f.hp ? 8 : 0); };
-      const mine = traps.filter(r => r.owner === u && AB[r.a].chain); let best = null, bv = 0;
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!trapTileOk(u, A, x, y)) continue; const tile = { x, y }, tiles = new Set(SH.footprint(A, u, tile, inb).map(([p, q]) => p + ',' + q));
-        const links = A.chain ? Math.min(2, mine.filter(r => dist(r, tile) <= CR.trapChain.reach).length) : 0, mult = LD().chainMult(links, 0); let v = 0;
-        if (A.persist) for (const f of foes) if (!hidden(f, u) && tiles.has(f.x + ',' + f.y)) v += worth(f, 1);
-        let step = 0; for (const [f, w] of walks) { let p = 0; for (const t of tiles) { const i = w.indexOf(t); if (i >= 0 && (A.persist || t === x + ',' + y)) p = Math.max(p, 0.8 - 0.08 * i); }
-          if (!p) { const d = dist(tile, f); if (d <= 2 && (A.persist ? tiles.has(x + ',' + y) : true)) p = d === 1 ? 0.35 : 0.2; } if (p) { const v0 = worth(f, mult) * p; if (v0 > step) step = v0; } }
-        v += step;
-        if (step > 0) { if (A.chain) { v += links * 2; for (const [f] of walks) if (dist(f, tile) <= 1 && A.area && A.radius) v += 0.5; }
-          if (A.oil && u.ab.includes('explosive_trap')) v += 1.5; }
-        if (A.chain && mine.length >= CR.trapChain.max) v -= 3;
-        if (v > bv) { bv = v; best = tile; } }
-      return best && bv > 1.5 ? [Math.min(14, bv + 2), best] : null; };
-    // Warrior: the stance the fight calls for. Hurt and in contact: Riposte; a gap still to close: Vanguard; otherwise Breaker.
-    const wantStance = () => { const has = n => u.ab.some(x => AB[x] && AB[x].stance === n);
-      if (has('riposte') && u.hp < u.max * 0.45 && near(u, 2)) return 'riposte';
-      if (has('vanguard') && !near(u, 2) && u.ab.some(x => AB[x] && LD().gapCloser(AB[x]))) return 'vanguard';
-      if (has('breaker') && u.ab.some(x => AB[x] && LD().weaponSkill(AB[x]))) return 'breaker';
-      return has('riposte') ? 'riposte' : has('vanguard') ? 'vanguard' : null; };
-    for (const a of ok) {
-      const A = LD().resolve(u, AB[a]);
-      if (A.stance) { const cur = LD().stanceOf(u); if (u.stanceTurn !== TURN && A.stance === wantStance() && cur !== A.stance && near(u, 7)) C.push([cur ? 4 : 6, () => { u.stanceTurn = TURN; act(u, a, u); }, a]); continue; }
-      if (A.wardBurst) { const due = mates.concat(mates.includes(u) ? [] : [u]).filter(m => LD().wardsOn(m).length), v = due.reduce((s, m) => { const w = LD().wardWorth(WENV, m) / lvl; return s + (w > 0 ? w + 1.5 - LD().wardsOn(m).length : 0); }, 0); if (v > 5) C.push([Math.min(20, v), () => act(u, a, u), a]); continue; }
-      if (A.rageGain) { const cap = LD().rageCap(u), n = LD().stacks(u, 'rage'); if (n < cap && near(u, 3) && u.hp > u.max * 0.3) C.push([3 + Math.min(2, cap - n), () => act(u, a, u), a]); continue; }
-      if (A.order) { const want = u.hp < u.max * 0.5 && near(u, 2) ? 'guard' : foes.some(f => f.hp < f.max * 0.5) ? 'flank' : 'hunt'; if (petOf(u) && A.order === want && (u.order || 'hunt') !== want && u.orderTurn !== TURN && near(u, 7)) C.push([5, () => { u.orderTurn = TURN; act(u, a, u); }, a]); continue; }
-      if (A.emplace) { const shots = u.ab.filter(x => AB[x] && AB[x].k === 'dmg').map(x => LD().resolve(u, AB[x])).filter(S => S.r > 2), dug = LD().emplaced(u), from = dug ? u : { x: u.x, y: u.y, st: Object.assign({}, u.st, { emplaced: 1 }) }, on = foes.some(f => !hidden(f, u) && shots.some(S => canHit(u, S, from, f) && !(S.minR && dist(u, f) < S.minR))); if (dug ? !on : on && !near(u, 1)) C.push([6, () => act(u, a, u), a]); continue; }
-      if (A.wildfire) { const due = LD().thornsNear(wilds, u, A.igniteR, dist); let v = 0; for (const f of foes) { if (due.some(e => e.x === f.x && e.y === f.y)) v += LD().base(u, A) / lvl + 4; else if (due.some(e => dist(e, f) === 1)) v += 1; } if (v > 2) C.push([v, () => act(u, a, u), a]); continue; }
-      if (A.strangle) { const n = LD().stacks(u, 'thorns'), fs = LD().strangleFoes(wilds, u, alive()); if (n && fs.length) C.push([fs.reduce((s, f) => s + Math.min(f.hp, LD().base(u, A) * n) / lvl + (LD().base(u, A) * n >= f.hp ? 10 : 0), 0), () => act(u, a, u), a]); continue; }
-      if (A.k === 'terrain') { const p = wildPlan(a, A); if (p) C.push([p[0], () => act(u, a, null, p[1]), a]); continue; }
-      if (A.equip) { const v = arrowValue(a, A); if (v > 0) C.push([v, () => { u.arrowTurn = TURN; act(u, a, u); }, a]); continue; }
-      if (A.aim) { if ((u.aim || 0) < CR.aim.max && !near(u, 1)) { const shot = LD().resolve(u, AB[u.attackId]), on = foes.some(f => !hidden(f, u) && canHit(u, shot, u, f)), soon = foes.some(f => !hidden(f, u) && dist(f, u) <= shot.r + (u.aim || 0) + 2);
-          const v = on ? 4 + ((u.aim || 0) === CR.aim.max - 1 ? 2 : 0) : soon ? 3.5 : 0; if (v > 0) C.push([v, () => act(u, a, u), a]); } continue; }
-      if (A.markQuarry && u.quarry && u.quarry.hp > 0 && u.quarry.st.quarry > 0) continue;   // one Quarry at a time: keep the one in hand
-      if (A.shots) { const pool = pick(a, targets(u, a)); if (pool.length) { const rem = new Map(pool.map(t => [t, t.hp])), list = []; let v = 0;
-          for (let i = 0; i < A.shots; i++) { let bt = null, bv = -1; for (const t of pool) { const r = rem.get(t); if (r <= 0) continue; const d = est(a, t), first = !list.includes(t), w = t.totem ? Math.min(d, r) / lvl * 0.5 + (d >= r ? 5 : 0) : Math.min(d, r) / lvl + (first ? rider(A, t) + (1 - t.hp / t.max) * 1.5 : (A.stagger || 0) / 7) + (d >= r ? 12 : 0); if (w > bv) { bv = w; bt = t; } }
-            if (!bt) break; list.push(bt); rem.set(bt, rem.get(bt) - est(a, bt)); v += bv; }
-          if (list.length) C.push([v, () => { u.shotList = list; return act(u, a, list[0]); }, a]); } continue; }
-      if (A.spendVerse && (u.verse || 0) < 3) continue;   // Crescendo waits for verses
-      if (A.doctrine) { if (A.doctrine === wantDoc && u.doctrine !== wantDoc) C.push([(u.doctrine ? 4 : 9) + mates.length, () => act(u, a, u), a]); continue; }
-      if (A.fx && A.fx.holdline) { if (!(u.st.holdline > 0) && LD().meleeWeapon(u.wpn) && near(u, 3)) C.push([5 + 2 * Math.min(3, near(u, 3)), () => act(u, a, u), a]); continue; }
-      if (A.wall) { for (const t of targets(u, a).filter(t => t.team === u.team)) { const g = areaUnits(u, A, { x: t.x, y: t.y }); const v = g.reduce((s, m) => s + ally(A, m), 0) + (!walls.some(w => w.owner === u) && near(t, 3) ? 6 : 0); if (v > 0) C.push([v, () => act(u, a, null, { x: t.x, y: t.y }), a]); } continue; }
-      if (A.revive) { for (const c of reviveSpots(u, a)) { const w = c.who, v = 5 + Math.min(9, w.max / 5) + (w.leader ? 3 : 0); C.push([v, () => summon(u, a, c.x, c.y), a]); } continue; }
-      if (A.k === 'summon') { const pets = units.filter(s => s.owner === u && s.hp > 0), room = A.minion ? LD().minionRoom(units, u) >= A.minion || (A.minion > 1 && pets.every(s => s.minion < 2) && pets.some(s => s.hp < s.max * 0.5)) : !pets.length; if (room) { const back = A.spot === 'back', ts = summonTiles(u, a).map(k => k.split(',').map(Number)).sort((x, y) => back ? nd(...y) - nd(...x) : nd(...x) - nd(...y)), sid = A.summonId || 'skeleton', d0 = nd(u.x, u.y), sv = sid === 'bone_golem' ? (d0 <= 3 ? 26 : 19) : sid === 'skeleton_archer' ? (d0 > 6 ? 24 : d0 > 3 ? 22 : 17) : (d0 > 3 && d0 <= 6 ? 24 : d0 <= 3 ? 21 : 20) * (pets.length ? 0.8 : 1); if (ts.length) C.push([sv, () => summon(u, a, ...ts[0]), a]); } continue; }
-      if (A.coat) { const v = coatValue(a, A); if (v > 0) C.push([v, () => act(u, a, u), a]); continue; }
-      if (A.k === 'rift') { const p = riftPlan(a, A); if (p) C.push([p[0], () => act(u, a, null, p[1]), a]); continue; }
-      if (A.linkAlly) { const cur = LD().linkOf(u), now = cur ? linkNeed(cur) : 0; for (const t of targets(u, a)) { const v = cur ? linkNeed(t) - now - 3 : linkNeed(t) + 3; if (v > 1) C.push([Math.min(14, v), () => act(u, a, t), a]); } continue; }
-      if (A.contract) { if ((u.contract && u.contract.hp > 0 && u.contract.st.contract > 0) || amb) continue; for (const t of pick(a, targets(u, a))) if (!t.totem && dist(t, u) <= u.mv + 3) C.push([6 + (1 - t.hp / t.max) * 5 + (t.max <= u.max * 1.2 ? 2 : 0), () => act(u, a, t), a]); continue; }
-      if (A.freeLeap) { const shot = u.ab.filter(x => AB[x] && AB[x].k === 'dmg' && AB[x].r >= AI.rangedMinRange).map(x => LD().resolve(u, AB[x]));
-        if (shot.length && !(u.st.quick > 0 && !near(u, 1))) { const worth = (x, y) => { let b = 0; for (const f of foes) if (!hidden(f, u) && shot.some(S => canHit(u, S, { x, y, st: u.st }, f))) b = Math.max(b, 2 + Math.min(3, Math.max(0, ht(x, y) - ht(f.x, f.y))) * 2.5); return b - foes.filter(f => dist(f, { x, y }) === 1).length * 4; };
-          let best = null, bv = worth(u.x, u.y) + 2; for (const k of slipMap(u, a).keys()) { const [x, y] = k.split(',').map(Number), v = worth(x, y); if (v > bv) { bv = v; best = [x, y]; } }
-          if (best) C.push([Math.min(12, bv), () => { moveTo(u, best[0], best[1], cost(u, a), A.mv, false, A.climbBonus || 0, a); noteAbility(u, a); }, a]); continue; } }
-      if (A.k === 'rod' || A.k === 'storm') { const p = skyPlan(a, A); if (p) C.push([p[0], () => act(u, a, null, p[1]), a]); continue; }
-      if (A.k === 'totem') { const p = totemPlan(a, A); if (p) C.push([p[0], () => act(u, a, null, p[1]), a]); continue; }
-      if (A.hallow) { const p = hallowPlan(a, A); if (p) C.push([p[0], () => act(u, a, null, p[1]), a]); continue; }
-      if (A.recall) { for (const t of targets(u, a).filter(t => t.team === u.team)) { const v = recallValue(A, t); if (v > 0) C.push([v, () => act(u, a, t), a]); } continue; }
-      if (A.k === 'dmg' || A.k === 'debuff') {
-        if (groundTargeted(A)) {
-          let aims = A.self ? [{ x: u.x, y: u.y }] : pick(a, foes.filter(f => !hidden(f, u) || A.revealsHidden)).map(f => ({ x: f.x, y: f.y }));
-          if (A.riftAim) aims = LD().riftsOf(rifts, u).map(r => ({ x: r.x, y: r.y }));
-          if (A.corpse) aims = corpseAims(u, A).map(c => ({ x: c.x, y: c.y }));
-          if (A.well) { const seen = new Set(aims.map(p => p.x + ',' + p.y)); for (const p of aims.slice()) for (const [x, y] of nbrs(p.x, p.y)) if (inb(x, y) && !rockAt(x, y) && !seen.has(x + ',' + y)) { seen.add(x + ',' + y); aims.push({ x, y }); } }
-          for (const aim of aims) {
-            const fp = aoeFootprint(u, A, aim); if (!fp.hit.size || fp.blocked || (!A.self && !inRange(u, aimSpec(A), aim.x, aim.y))) continue; let v = 0;
-            for (const f of foes) if (fp.hit.has(f.x + ',' + f.y)) { const d = A.k === 'dmg' ? est(a, f) * shareAt(fp, A, f, aim) : 0; v += d / lvl + rider(A, f) + (d >= f.hp ? 12 : 0); }
-            if (LD().friendly(A)) { let ko = false; for (const f of standing()) if (f.team === u.team && !f.gate && fp.hit.has(f.x + ',' + f.y)) { const d = est(a, f) * shareAt(fp, A, f, aim); if (f.totem) v -= Math.min(d, f.hp) / lvl * 0.5; else { ko = ko || d >= f.hp; v -= 1.5 * (d / lvl + rider(A, f)); } } if (ko) continue; }   // its own count against it
-            if (A.k === 'dmg') for (const f of totems) if (f.team !== u.team && fp.hit.has(f.x + ',' + f.y)) { const d = est(a, f) * shareAt(fp, A, f, aim); v += Math.min(d, f.hp) / lvl * 0.5 + (d >= f.hp ? 5 : 0); }
-            if (A.wild && v > 0) v += foes.filter(f => fp.tiles.has(f.x + ',' + f.y)).length * 1.5;
-            if (A.well && v > 0) { const mine = wells.find(w => w.owner === u), n = fp.hit.size; v += n * 2.5 + (n > 1 ? 3 : 0); if (mine && foes.some(f => dist(f, mine) <= mine.radius)) v *= 0.5; }   // the well lingers and sets up other spells
-            if (A.corpse && v > 0 && u.ab.some(x => AB[x] && AB[x].corpseRaise) && LD().minionRoom(units, u) > 0 && corpses.length < 2) v -= 4;   // keep the last body for a raise
-            if (A.dashLine && v > 0) { let end = null; for (const p of dashCells(u, A, aim)) if (!at(p.x, p.y) && !noStop(p.x, p.y)) end = p; if (!end) v = 0; else if (u.hp < u.max * 0.5) v -= near(end, 1) * 3; }
-            if (v > 0) C.push([v, () => act(u, a, null, aim), a]);
-          }
-        } else for (const t of pick(a, targets(u, a))) { const d = A.k === 'dmg' ? est(a, t) : 0, v = t.totem ? Math.min(d, t.hp) / lvl * 0.5 + (d >= t.hp ? 5 : 0) : d / lvl + rider(A, t) + (A.k === 'debuff' ? 1 : 0) + (d >= t.hp ? 12 : 0) + (1 - t.hp / t.max) * 3 - (A.aimDiscount && u.aim > 0 ? 1 : 0) + (A.law ? LD().lawAI(u, A, t) : 0) + (A.lien || A.compound ? LD().ledgerAI(u, A, t) : 0); if (v > 0) C.push([v, () => act(u, a, t), a]); }
-        continue;
-      }
-      if (A.k === 'heal') {
-        if (groundTargeted(A)) { for (const t of alive().filter(f => f.team === u.team && f.hp < f.max)) { const g = areaUnits(u, A, { x: t.x, y: t.y }); const v = g.reduce((s, m) => s + (m.team === u.team ? heal(a, m) : -(m.hp < m.max ? 1.5 * Math.min(effP(u, A, a), m.max - m.hp) / lvl * (m.hp < m.max * AI.healBelowFraction ? 1.6 : 1) + 2 : 0)), 0) + echoV(A, t, effP(u, A, a)); if (v > 0) C.push([v, () => act(u, a, null, { x: t.x, y: t.y }), a]); } }
-        else for (const t of targets(u, a)) { const h0 = heal(a, t), v = h0 ? h0 + echoV(A, t, effP(u, A, a)) : 0; if (v > 0) C.push([v, () => act(u, a, t), a]); }
-        continue;
-      }
-      if (A.k === 'buff') {
-        if (A.swap) { const lk = A.linkReach && LD().linkOf(u); if (lk && targets(u, a).includes(lk) && lk.hp < lk.max * 0.45 && near(lk, 1) > near(u, 1) && u.hp / u.max > lk.hp / lk.max + 0.25) C.push([5 + 2 * (near(lk, 1) - near(u, 1)), () => act(u, a, lk), a]); continue; } const pool = targets(u, a).filter(t => t.team === u.team);
-        if (groundTargeted(A)) { for (const t of pool) { const v = areaUnits(u, A, { x: t.x, y: t.y }).reduce((s, m) => s + ally(A, m), 0) + (A.selfFx && A.self ? ally({ fx: A.selfFx }, u) : 0); if (v > 0) C.push([v, () => act(u, a, null, { x: t.x, y: t.y }), a]); } }
-        else for (const t of pool) { const a0 = ally(A, t), v = a0 + (a0 > 0 ? echoV(A, t, (A.fx && A.fx.shield) || 0) : 0) + (A.triggers && t !== u ? (Object.values(t.cd || {}).filter(n => n > 0).length) : 0) + (A.loan || A.forgive ? LD().ledgerAI(u, A, t) : 0); if (v > 0) C.push([v, () => act(u, a, t), a]); }
-        continue;
-      }
-      if (A.k === 'self') {
-        let v = 0; const fx = A.fx || {}, th = near(u, 2);
-        if (A.charge) v += u.charge < CR.charge.max ? 4 : 0;
-        if (fx.shield) v += (A.shieldCap ? Math.min(fx.shield / lvl, 12, Math.max(0, A.shieldCap - (u.st.shield || 0)) / lvl) : Math.max(0, Math.min(fx.shield / lvl, 12) - (u.st.shield || 0) / lvl * 0.6)) * (th ? 0.7 : (A.shieldCap && near(u, 5) ? 0.5 : 0.15));
-        if (fx.vanish && !amb) v += near(u, 5) ? (u.ab.some(x => AB[x] && (AB[x].flank || AB[x].bonusIfVanished)) ? 10 : 4) : 0;
-        if (fx.taunt) v += alive().some(m => m.team === u.team && m !== u && near(m, 2)) && u.hp > u.max * 0.5 ? 5 : 0;
-        if (A.law || fx.kings_writ) v += LD().lawAI(u, A);   // Crier
-        if (fx.break_word) { const c = foes.filter(f => !hidden(f, u) && spellUser(f) && f.mana >= 2 && dist(f, u) <= 4).length; v += c ? 4 + c : 0; }   // Witch-hunter
-        if (fx.unbent) { const c = foes.filter(f => !hidden(f, u) && spellUser(f) && dist(f, u) <= 6).length; v += c ? 2 + c * 1.5 : 0; }
-        if (fx.running_fire) { const seen = foes.filter(f => !hidden(f, u)); if (seen.length && !seen.some(f => u.ab.some(x => AB[x] && AB[x].k === 'dmg' && canHit(u, LD().resolve(u, AB[x]), u, f)))) v += 4; }   // Outrider: nothing to shoot from here
-        if (fx.last_rider && u.longOdds) { const n0 = LD().longOddsN(u, alive()), k0 = u.st.last_rider; u.st.last_rider = 1; const n1 = LD().longOddsN(u, alive()); u.st.last_rider = k0; v += (n1 - n0) * 2.5; }
-        for (const k of ['steeled', 'thorns', 'zoc', 'unmovable', 'standfast']) if (fx[k] && !(u.st[k] > 0)) v += th ? 4 : 0.5;
-        if (fx.parry && !(u.st.parry > 0)) v += near(u, 1) ? 5 : near(u, 3) ? 3 : 0;
-        if (fx.siege && !(u.st.siege > 0)) v += u.ab.some(x => AB[x] && AB[x].k === 'dmg' && AB[x].r > 2) && nd(u.x, u.y) <= 5 ? 4 : 0;
-        if (fx.farsight && !(u.st.farsight > 0)) v += 3; if (fx.haste && !(u.st.haste > 0)) v += 4;
-        if (fx.reckless && !(u.st.reckless > 0)) v += near(u, 3) ? 6 + (u.painPower || 0) / lvl : 0;   // Berserker: take the risk when a fight is close
-        if (u.painPower) for (const k of ['exposed', 'winded', 'dazed']) if (fx[k] && !(u.st[k] > 0)) v += near(u, 3) ? 2 + u.painPower / lvl : 0;
-        if (fx.evasion && !(u.st.evasion > 0)) v += near(u, 2) ? 4 : 0;
-        if (flowGain(A)) v += 3; if (A.shadeGain && (u.shade || 0) < CR.shade.max && near(u, 5)) v += 2;
-        if ((fx.widen || fx.reach || fx.twin) && !(u.st.widen > 0 || u.st.reach > 0 || u.st.twin > 0)) { // Metamagic: only worth the AP when a spell can follow
-          const sp1 = u.ab.filter(x => AB[x] && AB[x].k === 'dmg' && LD().isSpell(AB[x]) && cost(u, x) + A.c <= L && manaCost(u, x) <= u.mana && !(u.cd[x] > 0) && !blockReason(u, x));
-          if (sp1.length) {
-            const f0 = foes.filter(f => !hidden(f, u)).sort((p, q) => dist(p, u) - dist(q, u))[0], crowd = f0 ? near(f0, 2) : 0;
-            if (fx.twin) v += u.mana >= 14 ? 5 : 1.5;
-            if (fx.widen) v += crowd >= 2 ? 2 + 2 * crowd : 1;
-            if (fx.reach) v += f0 && !sp1.some(x => canHit(u, LD().resolve(u, AB[x]), u, f0)) ? 8 : 0.5;
-          }
-        }
-        if (fx.quickcast && !(u.st.quickcast > 0)) v += u.ab.some(x => AB[x] && AB[x].k === 'dmg' && LD().isSpell(AB[x]) && AB[x].c >= 2 && cost(u, x) <= L && manaCost(u, x) <= u.mana && !(u.cd[x] > 0) && !blockReason(u, x)) ? 4 : 0;   // Quick Cast: only when a 2+ AP spell can follow
-        if (fx.regen && !(u.st.regen > 0)) v += Math.min(fx.regen[0] * fx.regen[1], u.max - u.hp) / lvl * 0.5;
-        if (A.triggers && A.triggers.some(g => g.effects && g.effects.some(e => e.type === 'armInterrupt'))) v += near(u, 2) ? 6 : 1;
-        if (A.refundAP) v += u.hp > u.max * 0.6 && L <= 2 ? 5 : 0;
-        if (A.spendCharge && A.spendCharge.shieldPer) v += (u.charge || 0) * A.spendCharge.shieldPer / lvl * (th ? 0.7 : 0.2);
-        if (A.hpCostPct) v -= u.hp < u.max * 0.5 ? 6 : 1;
-        if (fx.deathSave && !(u.st.deathSave > 0)) v += near(u, 3) && u.hp > u.max * 0.3 ? 9 : 0;
-        if (A.aiBonus) v += A.aiBonus;
-        for (const g of A.triggers || []) for (const e of g.effects || []) {
-          if (e.type === 'teleport' && e.anchor === 'nearestEnemy') { const f0 = foes.filter(f => !hidden(f, u)).sort((p, q) => dist(p, u) - dist(q, u))[0]; if (f0 && dist(f0, u) <= 1 && u.ab.some(x => AB[x] && AB[x].k === 'dmg' && AB[x].r > 2)) { const all = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) all.push({ x, y }); const hx = TR().pickTeleportHex(e.mode, u, f0, e.hexes, { dist, all: () => all, free: (x, y) => !rockAt(x, y) && !at(x, y) && !noStop(x, y) }); if (hx && dist(hx, f0) > dist(u, f0) + 1) v += 6 + (u.hp < u.max * 0.5 ? 5 : 0); } }
-          if (e.type === 'reduceCooldown' && e.target === 'self') v += Object.values(u.cd).filter(n => n > 0).length * 3;
-          if (e.type === 'heal' && e.target === 'self') v += Math.min(e.amount, u.max - u.hp) / lvl * 0.8;
-          if (e.type === 'gainMana' && e.target === 'self' && u.manaMax && u.mana < u.manaMax * 0.6) v += Math.min(e.amount, u.manaMax - u.mana) * 0.6;
-          if (e.type === 'heal' && e.target === 'pet') { const pt = petOf(u); if (pt) v += Math.min(e.amount, pt.max - pt.hp) / lvl * 0.8; }
-        }
-        if (v > 0) C.push([v, () => act(u, a, u), a]); continue;
-      }
-      if (A.k === 'move' && A.beside === 'hurt') {   // Ride Back: to a hurt ally with foes on them, to take the blows
-        if (u.hp <= u.max * 0.5) continue; let best = null, bv = 0;
-        for (const [k] of slipMap(u, a)) { const [x, y] = k.split(',').map(Number); for (const m of alive().filter(m => m.team === u.team && m !== u && m.hp <= m.max / 2 && dist(m, { x, y }) === 1)) { const on = foes.filter(f => dist(f, m) === 1 && !hidden(f, u)).length; const v = on ? 4 + on * 2 + (1 - m.hp / m.max) * 3 : 0; if (v > bv) { bv = v; best = [x, y]; } } }
-        if (best) C.push([bv, () => { moveTo(u, best[0], best[1], cost(u, a), A.mv, false, A.climbBonus || 0, a); noteAbility(u, a); }, a]);
-        continue;
-      }
-      if (A.k === 'move') {
-        const melee = u.ab.filter(x => AB[x] && AB[x].k === 'dmg' && AB[x].r <= 1 && x !== a);
-        if (!melee.length || (foes.some(f => dist(f, u) === 1 && !hidden(f, u)) && !flowGain(A))) continue;
-        let best = null, bv = 0;
-        for (const [k] of slipMap(u, a)) {
-          const [x, y] = k.split(',').map(Number); if (A.climbBonus && ht(x, y) <= ht(u.x, u.y)) continue; const adj = foes.filter(f => dist(f, { x, y }) === 1 && !hidden(f, u));
-          for (const f of adj) { const v = 6 + Math.max(...melee.map(m => est(m, f))) / lvl * 0.5 + (1 - f.hp / f.max) * 3; if (v > bv) { bv = v; best = [x, y]; } }
-        }
-        if (best) { const tb = (A.triggers ? 3 : 0) + (flowGain(A) ? 3 : 0); C.push([bv + tb, () => { moveTo(u, best[0], best[1], cost(u, a), A.mv, false, A.climbBonus || 0, a); noteAbility(u, a); }, a]); }
-        continue;
-      }
-      if (A.k === 'trap') { if (A.persist && traps.some(r => r.owner === u && r.a === a)) continue; const p = trapPlan(a, A); if (p) C.push([p[0], () => act(u, a, null, p[1]), a]); continue; }
-    }
-    const mc = a => manaCost(u, a) || 0;
-    const fin = C.map(([v, go, a]) => { let s = v / (0.6 + 0.4 * Math.max(1, cost(u, a))); if (u.usedAb && u.usedAb.has(a) && a !== u.attackId) s *= 0.85; if (mc(a) > 0 && u.manaMax && u.mana < u.manaMax * 0.25) s *= 0.8; return [s, go]; }).sort((x, y) => y[0] - x[0]);
-    const canMove = L >= moveCost(u) && !isBlocked(u, 'move') && !(CR.movement.standardMoveOncePerTurn && u.hasMovedThisTurn);
-    const idle = !fin.length || fin[0][0] < 3; // nothing worth much from here: close in first, then act
-    if (fin.length && fin[0][0] > 0.5 && !(idle && canMove && nd(u.x, u.y) > 2)) { fin[0][1](); return true; }
-    if (canMove) {
-      const effs = u.ab.filter(a => AB[a].k === 'dmg' && !AB[a].corpse).map(a => [a, effP(u, AB[a], a)]), topP = Math.max(0, ...effs.map(e => e[1])), dmgA = effs.filter(e => e[1] > 0 && e[1] >= topP * 0.5).map(e => LD().resolve(u, AB[e[0]]));
-      if (u.aim > 0 && foes.some(f => !hidden(f, u) && dmgA.some(A => canHit(u, A, u, f)))) { if (fin.length && fin[0][0] > 0.5) { fin[0][1](); return true; } return false; }   // Aim is worth more than a better tile while a shot is on
-      const topE = effs.find(e => e[1] === topP), ranged = !!topE && LD().resolve(u, AB[topE[0]]).r >= AI.rangedMinRange;   // ranged fighters seek high ground
-      const upOver = (x, y) => { if (!ranged) return 0; let b = 0; for (const f of foes) if (dmgA.some(A => canHit(u, A, { x, y, st: u.st }, f))) b = Math.max(b, ht(x, y) - ht(f.x, f.y)); return Math.min(AI.rangedHeightCap, Math.max(0, b)) * AI.rangedHeightPerLevel; };
-      const score = (x, y) => { const hit = foes.some(f => dmgA.some(A => canHit(u, A, { x, y, st: u.st }, f))); return (hit ? AI.canHitScoreBonus + nd(x, y) + upOver(x, y) : -nd(x, y)) + ht(x, y) * AI.heightScorePerLevel - (holyGround.length && holyGround.some(g => g.x === x && g.y === y && g.team !== u.team) ? 8 : 0) - (wilds.length && wilds.some(g => g.x === x && g.y === y && (g.team !== u.baseTeam || g.kind === 'thorn' || g.kind === 'burn')) ? 8 : 0); };
-      const zRisk = path => { let at0 = { x: u.x, y: u.y }, n = 0; for (const [px, py] of path) { n += LD().zoneStrikers(u, at0, alive(), dist, walls, ROUND()).length; at0 = { x: px, y: py }; } return n * 35; };
-      let best = null, bs = score(u.x, u.y);
-      for (const [k, path] of reach(u)) { const [x, y] = k.split(',').map(Number), s = score(x, y) - zRisk(path); if (s > bs) { bs = s; best = [x, y]; } }
-      if (best) { moveTo(u, best[0], best[1]); return true; }
-    }
-    if (fin.length && fin[0][0] > 0.5) { fin[0][1](); return true; }
-    return false;
+  // The AI's decisions are shared with the game in data/ai.js (design/ai_tactics.md); this engine supplies the board and runs each action at once.
+  // Water, gates, hazards and big bodies are game-only, so their hooks are empty here.
+  function aiStep(u) { return window.GAME_AI.step(aiEnv(), u); }
+  function aiEnv() {
+    return { AB, CR, H, NEG, ROUND, SH, TURN, W, WENV, abBonus, abMult, abPct, act, aiConfused, aimSpec, alive, aoeFootprint, areaUnits, at, blockReason, canHit, corpseAims, corpses, cost, dashCells, dist, effP, enchantOfCast, flank, groundTargeted, hidden, holyGround, ht, inRange, inb, isBlocked, jumpOf, leapMap, left, lofBlock, manaCost, moveCost, moveTo, nbrs, noStop, noteAbility, petOf, pushPath, reach, reviveSpots, riftTileOk, rifts, rockAt, rods, shareAt, slipMap, standing, stepMap, storms, summon, summonTiles, targets, totemTileOk, totems, trapTileOk, traps, units, walls, wells, wilds,
+      LO: LD(), TR: TR(), AI_OWN: 1.5, GATE: null, HZ: null, gateShut: () => false, onWinch: () => false, openGateBy: () => {}, hzRisk: () => 0, wet: () => 0, under: () => false, shoreSteps: () => new Map(),
+      covers: (f, x, y) => f.x === x && f.y === y, onTiles: (f, tiles) => tiles.has(f.x + ',' + f.y), canStep: (...a) => TER.canStep(...a),
+      walkDist: (u, foes) => { const pd = walkMap(foes, jumpOf(u), u.team); return (x, y) => inb(x, y) ? pd[y * W + x] : -1; }, reachSafe: u => reach(u),
+      seq: (x, f) => f(x),
+      leapTo: (u, x, y) => { if (u === active) u.hexMoved = (u.hexMoved || 0) + dist(u, { x, y }); u.x = x; u.y = y; u.movedAny = true; u.aim = 0; trapCheck(u); syncField(); checkEnd(); } };
   }
   // Confused: acts on its own against the nearest unit of EITHER team (lowest HP breaks ties); otherwise walks toward it.
   // Fear: at the start of its turn the unit runs from the nearest enemies (free movement), then cannot act.
@@ -1440,14 +1130,14 @@ window.GAME_DATA = window.GAME_DATA || {};
       const turnsBefore = TURN, cid = rootOf(best);
       if (!beginTurn(best)) continue;
       const c = TEL && !best.owner ? cls(best) : null;
-      if (skipsTurn(best)) { if (c) c.idleTurns++; endTurn(true); continue; }   // stun: the unit loses its turn (no onTurnEnd triggers)
-      const follower = best.follows && !(best.st.confused > 0); if (follower) warderTurn(best);
+      if (skipsTurn(best)) { if (c) { c.idleTurns++; c.why.stunned = (c.why.stunned || 0) + 1; } endTurn(true); continue; }   // stun: the unit loses its turn (no onTurnEnd triggers)
+      best.aiWhy = null; const follower = best.follows && !(best.st.confused > 0); if (follower) warderTurn(best);
       for (let n = 0; n < CR.ai.maxActionsPerTurn && !over && !follower; n++) {
         if (best.hp <= 0) break;
         const did = aiStep(best);
         if (!did || best.hp <= 0) break;
       }
-      if (c && !best.usedSkill) c.idleTurns++;
+      if (c && !best.usedSkill) { c.idleTurns++; const w = best.st.confused > 0 ? 'confused' : best.aiWhy || 'other'; c.why[w] = (c.why[w] || 0) + 1; }   // why the turn passed (design/ai_tactics.md)
       if (over) break;
       if (best.hp > 0) endTurn(); else best.team = best.baseTeam;   // a unit that died on its own turn just passes the turn on
     }
@@ -1510,7 +1200,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   function freshTelemetry(pool) {
     const telemetry = { classStats: {}, abStats: {} };
     pool.forEach(id => {
-      telemetry.classStats[id] = { picks: 0, wins: 0, dmg: 0, heal: 0, turns: 0, idleTurns: 0, taken: 0, absorbed: 0, overheal: 0, kills: 0, deaths: 0, deathTurn: 0, firstBlood: 0, survived: 0, ap: 0, moveAp: 0, dot: 0 };
+      telemetry.classStats[id] = { picks: 0, wins: 0, dmg: 0, heal: 0, turns: 0, idleTurns: 0, taken: 0, absorbed: 0, overheal: 0, kills: 0, deaths: 0, deathTurn: 0, firstBlood: 0, survived: 0, ap: 0, moveAp: 0, dot: 0, why: {} };
     });
     Object.keys(GAME_DATA.abilities || {}).forEach(abId => {
       telemetry.abStats[abId] = { casts: 0, dmg: 0, heal: 0, hits: 0, kills: 0, overkill: 0, overheal: 0, absorbed: 0, avail: 0 };
@@ -1752,7 +1442,8 @@ window.GAME_DATA = window.GAME_DATA || {};
         dotShare: s.dmg ? (s.dot / s.dmg) * 100 : 0,
         moveShare: (s.ap + s.moveAp) ? (s.moveAp / (s.ap + s.moveAp)) * 100 : 0,
         avgTurns: s.turns / picks,
-        idlePct: (s.idleTurns / turns) * 100
+        idlePct: (s.idleTurns / turns) * 100,
+        idleWhy: Object.entries(s.why || {}).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => k + ' ' + Math.round(n / Math.max(1, s.idleTurns) * 100) + '%').join(', ')
       };
     }).sort((a, b) => b.rate - a.rate);
 
@@ -1814,7 +1505,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     const T = (cls, v, d) => '<td class="' + cls + '">' + (v === null || v === undefined ? '' : (typeof v === 'number' ? v.toFixed(d === undefined ? 1 : d) : v)) + '</td>';
     const classTable =
       '<h2 style="font-size:1.05rem; margin:12px 0 8px; color:#f59e0b;">Class Win Rates &amp; Combat Telemetry (' + teamSize + 'v' + teamSize + ')</h2>' +
-      '<div class="scroll"><table class="sortable"><thead><tr><th>Class</th><th>Role</th><th>Win Rate</th><th title="95% confidence half-width">±</th><th>Picks</th><th>Dmg/M</th><th>Taken/M</th><th title="Shield + intercept absorbed per match">Absorb/M</th><th>Heal+Shd/M</th><th title="Wasted healing per match">Overheal/M</th><th>Kills/M</th><th title="Share of picks still alive at the end">Survive %</th><th title="Average match turn when this class dies">Death Turn</th><th title="Damage per AP spent on skills">Dmg/AP</th><th title="Share of matches where this class got the first kill">1st Blood %</th><th title="Share of damage from damage-over-time">DoT %</th><th title="Share of AP spent walking">Move AP %</th><th>Turns/M</th><th>No-Skill %</th></tr></thead><tbody>' +
+      '<div class="scroll"><table class="sortable"><thead><tr><th>Class</th><th>Role</th><th>Win Rate</th><th title="95% confidence half-width">±</th><th>Picks</th><th>Dmg/M</th><th>Taken/M</th><th title="Shield + intercept absorbed per match">Absorb/M</th><th>Heal+Shd/M</th><th title="Wasted healing per match">Overheal/M</th><th>Kills/M</th><th title="Share of picks still alive at the end">Survive %</th><th title="Average match turn when this class dies">Death Turn</th><th title="Damage per AP spent on skills">Dmg/AP</th><th title="Share of matches where this class got the first kill">1st Blood %</th><th title="Share of damage from damage-over-time">DoT %</th><th title="Share of AP spent walking">Move AP %</th><th>Turns/M</th><th>No-Skill %</th><th title="Why turns passed with no skill used (top three)">Why</th></tr></thead><tbody>' +
       classRows.map(r => {
         const cls = r.rate >= 56 ? 'win-high' : (r.rate <= 44 ? 'win-low' : '');
         const idleCls = r.idlePct >= 45 ? 'win-low' : '';
@@ -1822,7 +1513,7 @@ window.GAME_DATA = window.GAME_DATA || {};
           '<td class="' + cls + '"><div class="bar-bg"><div class="bar-fill" style="width:' + Math.min(100, r.rate) + '%"></div></div>' + r.rate.toFixed(1) + '%</td>' +
           T('', r.ci) + T('', r.picks, 0) + T('', r.avgDmg) + T('', r.avgTaken) + T('', r.avgAbs) + T('', r.avgHeal) + T(r.avgOver > 4 ? 'win-low' : '', r.avgOver) +
           T('', r.kills, 2) + T('', r.survive, 0) + T('', r.deathTurn) + T('', r.dmgPerAp, 2) + T('', r.firstBlood, 0) + T('', r.dotShare, 0) + T('', r.moveShare, 0) + T('', r.avgTurns) +
-          '<td class="' + idleCls + '">' + r.idlePct.toFixed(0) + '%</td></tr>';
+          '<td class="' + idleCls + '">' + r.idlePct.toFixed(0) + '%</td><td style="white-space:nowrap">' + (r.idleWhy || '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
 
     // class vs class matchups
