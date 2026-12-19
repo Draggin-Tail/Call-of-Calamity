@@ -82,7 +82,7 @@ ok('there is no separate allegiance oath any more', !S.setAllegiance && !('alleg
 // ---- the Banner's capital ----
 ok('Outlaw\'s Rest is the Broken Banner\'s capital', N.outlaws_rest.type === 'capital' && N.outlaws_rest.capital === 'broken_banner' && C.defaultOwner('outlaws_rest') === 'broken_banner');
 ok('every human war faction has exactly one capital', WAR.every(f => Object.values(N).filter(n => n.capital === f).length === 1));
-ok('Outlaw\'s Rest keeps its scene', N.outlaws_rest.choice === 'outlaws_rest');
+ok('Outlaw\'s Rest has no old camp scene (the Banner\'s home; user, 2026-12-19)', !N.outlaws_rest.choice);
 
 // ---- old saves ----
 { const st = fresh(); st.world.day = 50; st.world.secret = { cover: { crown: 40 } };

@@ -1238,6 +1238,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (ch0 && ch0.talkAll && C.talkChoice && optId !== ch0.talkAll) { const r = C.talkChoice(ST, choiceId, optId); if (!r.ok) { toast(r.reason, true); return; }
       autosave(); render(); const oo = ch0.options.find(x => x.id === optId); sheet(C.NODES[ST.world.location].name, () => [h('div', { text: (oo && oo.reply) || '' }), h('div', { style: 'height:8px' }), btn('Continue', () => nodeSheet(ST.world.location), 'pri full')]); return; }
     const r = C.applyChoice(ST, choiceId, optId); if (!r.ok) { toast(r.reason, true); return; }
+    if (r.fight && ST.world.wander) { autosave(); render(); hereFight = true; return wanderSheet(ST.world.wander); }   // a place's fight (the wolf den, the drowned crypt): the fight card, here
     autosave(); render(); const oo = ((C.CHOICES[choiceId] || {}).options || []).find(x => x.id === optId); sheet('Choice made', () => [h('div', { text: (oo && oo.reply) || 'It is done.' }), r.changes.map(c => h('div', { class: 'dim', text: fname(c.faction) + ' ' + (c.delta > 0 ? '+' : '') + c.delta + ' (now ' + S.tierOf(c.to).name + ')' })), h('div', { style: 'height:8px' }), btn('Continue', closeSheet, 'pri full')]);
   }
   // Travelling: each hop takes days and the road may throw something at you. A stop for news, or for anything met on the road, pauses the journey; a met-and-settled road meeting carries on to the end of the route.

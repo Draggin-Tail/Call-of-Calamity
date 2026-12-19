@@ -108,7 +108,7 @@
         setup: 'Marsh stops at the foot of Debtors\' Tower and takes a small book from inside her coat. It is bound in plain board and worn soft at the corners.',
         lines: [SP('marsh', 'Every debt in here, I wrote. Each one I now believe was wrong. A family bound for one bad harvest. A widow charged for her husband\'s funeral.'),
           SP('marsh', 'The first payment is mine to make, from my own purse. The family is on the fourth floor.'),
-          'Two men in Syndicate grey wait on the stair above. Factor Brask\'s collectors. They have been waiting for her.'],
+          'Men in Syndicate grey wait on the stair above. Factor Brask\'s collectors. They have been waiting for her.'],
         options: [fightOpt('Stand with her', st => fight(st, 'marsh', 1, FIGHTS.marsh1)), later] },
       { id: 'cs_marsh_1b', who: 'marsh', at: 'debtors_tower', trip: after('marsh', 1),
         setup: 'On the fourth floor, the family counts Marsh\'s coins twice, then a third time. Nobody says anything for a while.',
@@ -155,7 +155,7 @@
         view: st => talkOnly(st)
           ? [SP('thorne', 'You have the Ledger already. Then we need not hunt for it. We need to know where it leads.'), SP('aldric', 'Down. They go down, under the Archive. I have never been past the lower stair.')]
           : [SP('thorne', 'These are my arrests. Novice Aldric fetches the orders for Vol\'Dun. If anyone knows where they end, it is he.'),
-            'Aldric\'s door stands open. Two men in Examiner\'s grey are inside, going through his things, and the novice is backed against the wall.',
+            'Aldric\'s door stands open. Men in Examiner\'s grey are inside, going through his things, a chantry guard keeps the door, and the novice is backed against the wall.',
             SP('thorne', 'Examiner Hesketh\'s men. They have no business here. Nor have I, by their reckoning.')],
         options: [Object.assign(fightOpt('Get Aldric out', st => fight(st, 'thorne', 1, FIGHTS.thorne1)), { if: st => !talkOnly(st) }), { id: 'go', label: 'Go on', if: st => talkOnly(st), go: end('thorne', 1, ['Aldric draws you the way to the lower stair on the back of a transfer order.']) }, later] },
       { id: 'cs_thorne_1b', who: 'thorne', at: 'orchard_row', trip: after('thorne', 1),
