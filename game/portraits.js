@@ -335,9 +335,11 @@
   // "Osric's man" or "Harrow's clerk" is someone else
   const NPC_OTHERS = /\b(Voss|Harrow|Osric|Corisande|Ilvane|Thorne|Crane|Agathe|Old Standard|Hask|Wil|Brielle|Harte|Teodor|Marsh|Vell|Rook|Kit|Nell|Tobin|Aldo|Aldric|Corley|Maren|Tobb|Wen|Dov|Ysolde)['’]s\b/;
   const npcOf = name => { if (!name || NPC_OTHERS.test(name)) return null; for (const k in NPC) if (NPC[k].test(name)) return k; return null; };
+  // a unit's own art: a comrade's id first (design/comrade_classes.md: their own bust and figure in any class, whatever their name), else the name
+  const artOf = (u, b) => { const c = (b && b.comrade) || (u && (u.comrade || (u.build && u.build.comrade))); return c && NPC[c] ? c : npcOf((b && b.name) || (u && (u.n || u.name))); };
   function npcImg(k) {
     let i = NIMG[k];
-    if (!i) { i = NIMG[k] = new Image(); i.onload = () => { i.ok = true; for (const c in cache) if (npcOf(c.split('|')[3]) === k) delete cache[c]; PORT.onready && PORT.onready(); }; i.src = 'portraits/npc/' + k + '.png'; }
+    if (!i) { i = NIMG[k] = new Image(); i.onload = () => { i.ok = true; for (const c in cache) { const q = c.split('|'); if ((q[4] || npcOf(q[3])) === k) delete cache[c]; } PORT.onready && PORT.onready(); }; i.src = 'portraits/npc/' + k + '.png'; }
     return i.ok ? i : null;
   }
   function npcCanvas(k, team) {
@@ -383,9 +385,9 @@
       const b = (u && u.build) || u || {}, job = lookOf(b.primary || u.job, u);
       team = team || (u && (u.baseTeam || u.team)) || 'P'; if (team !== 'P' && team !== 'E') team = 'P';
       const race = b.race || u.race || 'human', art = raceArt(race, job, 'bust'), own = GIMG[art] && !GIMG[art].bad ? art : job;
-      const ck = [team, race, own, b.name || u.n || u.name].join('|');
+      const ck = [team, race, own, b.name || u.n || u.name, artOf(u, b) || ''].join('|');
       if (cache[ck]) return cache[ck];
-      { const nk = npcOf(b.name || u.n || u.name); if (nk) { const nv = npcCanvas(nk, team); if (nv) { cache[ck] = nv; return nv; } npcImg(nk); } }
+      { const nk = artOf(u, b); if (nk) { const nv = npcCanvas(nk, team); if (nv) { cache[ck] = nv; return nv; } npcImg(nk); } }
       if (GAI && GIMG[own]) { const gv = gai(own, team); if (gv) { cache[ck] = gv; return gv; } }
       let cv = MON.includes(job) ? monster(job, team) : make(u, team);
       if (!cv) return null;
@@ -398,7 +400,7 @@
     // Image-based art (NPC busts, the Google class portraits) is returned as the file path, not a canvas export: Safari on the raw.githack
     // preview counts those images as cross-origin and refuses toDataURL, which used to drop it back to the drawn face.
     url(u, team) {
-      { const b = (u && u.build) || u || {}, job = lookOf(b.primary || (u && u.job), u), nk = npcOf(b.name || (u && (u.n || u.name)));
+      { const b = (u && u.build) || u || {}, job = lookOf(b.primary || (u && u.job), u), nk = artOf(u, b);
         if (nk) return 'portraits/npc/' + nk + '.png';
         if (GAI && job) { const art = raceArt(b.race || (u && u.race), job, 'bust'), own = GIMG[art] && !GIMG[art].bad ? art : job;
           if (GIMG[own] && !GIMG[own].bad) return 'portraits_gai/' + own + '.png'; } }
@@ -406,6 +408,7 @@
     // the file of a named NPC's bust, or '' (for <img> on story sheets)
     // the id of the named NPC this name belongs to, or null (sprites.js uses it for their own board art)
     npcId: npcOf,
+    artId: u => artOf(u, u && u.build),
     npcSrc(name) { const k = npcOf(name); return k ? 'portraits/npc/' + k + '.png' : ''; },
     classes: () => Object.keys(CLS), races: () => Object.keys(RACE)
   };

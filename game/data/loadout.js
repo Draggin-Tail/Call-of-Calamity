@@ -154,6 +154,7 @@
       for (const k of ['immune', 'absorb']) for (const e of src[k] || []) if (!d[k].includes(e)) d[k].push(e);
       for (const k in src.elemRes || {}) d.elemRes[k] = (d.elemRes[k] || 0) + src.elemRes[k];
       if (src.guard) d.guard = true;
+      if (src.longOdds) d.longOdds = 1; if (src.saddle) d.saddle = 1;   // Outrider: Long Odds, Saddle-Born
     };
     for (const id of pas) take(D.passives[id], id, 'p:');
     for (const sl of D.combatRules.build.equipmentSlots) if (gearIds[sl]) take(D.gear[gearIds[sl]], gearIds[sl], 'g:');
@@ -1049,6 +1050,15 @@
   // ---- Blood Knight: Crimson Debt ----
   const DEBT = () => G().combatRules.debt;
   L.debtAdd = (u, n) => { u.debt = Math.min(Math.round(u.max * DEBT().capPct), (u.debt || 0) + n); };
+  // ---- Outrider (Kit Ashby): Long Odds. Foes within radius beyond his allies there (Last Rider: allies count none), up to max. Units: the living. ----
+  L.longOddsN = (u, units) => {
+    if (!u || !u.longOdds || u.hp <= 0) return 0; const R = G().combatRules.longOdds, d = (a, b) => { const S = window.GAME_SHAPES, p = S.toCube(a.x, a.y), q = S.toCube(b.x, b.y), dq = p.q - q.q, dr = p.r - q.r; return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2; };
+    const near = f => f !== u && f.hp > 0 && !f.totem && !f.obj && !f.gate && d(u, f) <= R.radius;
+    const foes = units.filter(f => near(f) && f.team !== u.team).length, mates = u.st && u.st.last_rider > 0 ? 0 : units.filter(f => near(f) && f.team === u.team).length;
+    return Math.max(0, Math.min(R.max, foes - mates));
+  };
+  L.longOddsDealt = (u, units) => 1 + L.longOddsN(u, units) * G().combatRules.longOdds.dealt;
+  L.longOddsTaken = (t, units) => 1 - L.longOddsN(t, units) * G().combatRules.longOdds.taken;
   L.debtMult = u => 1 + (u && u.debt && u.max ? u.debt / u.max : 0);          // +1% damage per 1% of max HP owed
   L.debtRepay = (u, dealt) => { if (u.debt && dealt > 0) u.debt = Math.max(0, u.debt - Math.max(1, Math.round(dealt * DEBT().repay))); };
   L.debtInterest = u => { if (!u.debt) return 0; const n = Math.min(Math.max(1, Math.round(u.debt * DEBT().interest)), u.hp - 1); if (n > 0) u.hp -= n; return Math.max(0, n); };   // never below 1 HP

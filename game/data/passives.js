@@ -27,6 +27,9 @@ window.GAME_DATA.passives = {
   heavy_weapons:    { name: 'Heavy Weapons',    desc: 'Use greatswords, mauls and polearms.', unlocks: { weapons: ['greatsword', 'maul', 'polearm'] } },
   arcane_training:  { name: 'Arcane Training', desc: 'Use wands, staves and spellbooks.', unlocks: { weapons: ['wand', 'staff'], offhand: ['book'] } },
   holy_training:    { name: 'Holy Training',    desc: 'Use maces and holy relics.', unlocks: { weapons: ['mace'], offhand: ['relic'] } },
+  // ---- Outrider (Kit Ashby, design/comrade_classes.md) ----
+  long_odds:        { name: 'Long Odds',        desc: 'For each foe within 3 hexes beyond your allies there: +10% damage dealt and 5% less damage taken (up to 4).', longOdds: 1, innateFor: ['outrider'] },
+  saddle_born:      { name: 'Saddle-Born',      desc: 'Climbing up a ledge costs no extra move.', saddle: 1 },
   martial_arts:     { name: 'Martial Arts',     desc: '+3 Physical and +6% crit while unarmed or wielding fist weapons such as hand wraps.', armed: { when: 'fist', pa: 3, crit: 6 }, innateFor: ['monk'] },
 
   // ---- behavioural passives: triggers -> [{ on, if, limit, effects }]  (vocabulary: combatRules.keywords) ----
@@ -200,6 +203,7 @@ window.GAME_DATA.passiveLists = {
   archer:       ['sharpshooter', 'keen_eye', 'quick_draw'],
   marksman:     ['medium_training', 'entrench', 'overwatch'],
   tracker:      ['predator_instinct', 'woodcraft', 'trophy_hunter'],
+  outrider:     ['saddle_born'],
   cleric:       ['light_training', 'overflowing_grace', 'purity'],
   druid:        ['verdant_mantle', 'nature_bond', 'wild_growth'],
   shaman:       ['ancestral_link', 'spirit_ward', 'warding_drum'],

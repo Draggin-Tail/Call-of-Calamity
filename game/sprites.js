@@ -128,7 +128,7 @@
   function img(u) {
     if (!u || !u.job) return null;
     if (GAI && !u.totem && window.PORT && PORT.npcId) {
-      const id = PORT.npcId((u.build && u.build.name) || u.n || u.name);
+      const id = PORT.artId ? PORT.artId(u) : PORT.npcId((u.build && u.build.name) || u.n || u.name);   // a comrade by id, anyone else by name
       if (GAI_NPC.includes(id)) { const l = LPC ? lpcSheet('npc/' + id) : undefined; if (l !== undefined) return l; const q = load('gai/npc/' + id); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
     }
     if (u.skin && SKINS[u.skin]) { const q = load('mon/' + u.skin); if (q.ok) return Object.assign({ im: q, ox: 0, oy: 0 }, SKINS[u.skin]); if (!q.bad) return null; } // one unit's own art

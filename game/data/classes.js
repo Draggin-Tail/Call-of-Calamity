@@ -402,6 +402,21 @@ window.GAME_DATA.classes = {
     signature: 'Storm shaman who gathers Charge from wild strikes and spends it on shields and surging lightning.'
   },
 
+  // ---- COMRADE CLASSES (design/comrade_classes.md): one per faction comrade, theirs alone. Tier 3 strength, no requires: the class is
+  // unlocked only on its comrade (S.makeComrade). `comrade` names the one unit that may hold it; pickers, enemy kits and the sims leave it out.
+  // The last two skills (`story` 2 and 3 in abilities.js) open with the comrade's personal story, not with JP.
+  outrider: {
+    name: 'Outrider', command: 'Long Odds', g: 'Or', role: 'ranged', tier: 3, comrade: 'kit',
+    hp: 30, pa: 10, ma: 3, spd: 11, mv: 5, jump: 2, guard: 1,
+    ab: ['or_fast_draw', 'or_parting_shot', 'or_ride_back', 'or_scatter_shot', 'or_pin_down', 'or_running_fire', 'or_last_rider', 'or_banner_falls'],
+    arch: 'martial',
+    equip: { weapons: ['bow', 'crossbow', 'handxbow'], offhand: [], armor: ['medium', 'light'] },
+    gear: { MainHand: 'longbow', Head: 'chain_coif', Body: 'chain_hauberk' },
+    innate: ['long_odds'],
+    selectable: true,
+    signature: 'Kit Ashby\'s own: a rider who shoots harder the more foes close round him, and never leaves anyone in the field.'
+  },
+
   // ---- Favor-fight objects (design/faction_favor_fights.md): a map prop with health that is struck like a unit and never acts ----
   prop_object: {
     name: 'Object', command: 'Prop', g: '▣', role: 'summon',
@@ -1160,3 +1175,11 @@ window.GAME_DATA.classes = {
     signature: 'It drank a holy well dry.'
   }
 };
+
+// Faction comrades (design/comrade_classes.md): who each is, their own class, and the skills they join knowing (the class's first, free skill
+// plus `start`). The id is the unit's `comrade`, and the key their portrait and board art are found by (portraits.js NPC), whatever class they are in.
+// Only comrades whose class is built are listed; S.makeComrade builds the unit.
+window.GAME_DATA.comrades = {
+  kit: { name: 'Kit Ashby', faction: 'broken_banner', cls: 'outrider', race: 'human', sex: 'm', start: ['or_parting_shot'] }
+};
+

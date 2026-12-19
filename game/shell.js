@@ -1507,7 +1507,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   // a named NPC's portrait beside their name (portraits/npc/), or just the name
   const npcHead = name => { const src = window.PORT && PORT.npcSrc ? PORT.npcSrc(name) : ''; return src ? h('div', { style: 'display:flex;align-items:center;gap:10px;margin-bottom:2px' }, h('img', { src, alt: '', style: 'width:52px;height:52px;border:1px solid var(--gold);border-radius:4px;background:#1a1f2a;flex:none' }), h('b', { text: name })) : h('b', { text: name }); };
-  const portOf = u => window.PORT && PORT.url ? PORT.url({ name: u.name, race: u.race, primary: u.primary, sex: u.sex }, 'P') : '';
+  const portOf = u => window.PORT && PORT.url ? PORT.url({ name: u.name, comrade: u.comrade, race: u.race, primary: u.primary, sex: u.sex }, 'P') : '';
   const portImg = (u, cls) => { const s = portOf(u); return s ? h('img', { class: cls, alt: '', src: s }) : h('div', { class: cls, text: u.name[0] }); };
   function vicBanner() {
     return h('div', { class: 'vic-ban' }, h('h1', { text: VIC.title }), h('div', { class: 'vic-tag', text: VIC.tag }), h('div', { class: 'dim', text: VIC.line }), VIC.lead ? h('div', { class: 'vic-lead', text: VIC.lead }) : null);
@@ -1650,7 +1650,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     return h('div', { class: 'stv-yours', style: 'margin-top:8px' }, h('b', { class: 'gold', text: 'On ' + u.name + ' at level ' + u.level }), ...lines.map(x => h('div', { text: x })));
   }
   function itemDetail(id, u) {
-    const it = D.gear[id], t = II() ? II().tier(id) : 1, w = it.weapon, who = Object.keys(D.classes).filter(c => D.classes[c].selectable !== false && LO.canEquip(c, id, [])).map(cname);
+    const it = D.gear[id], t = II() ? II().tier(id) : 1, w = it.weapon, who = Object.keys(D.classes).filter(c => D.classes[c].selectable !== false && !D.classes[c].comrade && LO.canEquip(c, id, [])).map(cname);
     return [h('div', { class: 'stv-dh' }, slotIcon(id, true), h('div', {}, h('b', { class: 'stv-serif', text: it.name }), h('div', { class: 'dim', text: SLOT_NAME[it.slot] + ' · ' + TIER_NAME(t) + (w ? ' · ' + w.family + (w.hands === 2 ? ', two-handed' : '') : it.weight ? ' · ' + it.weight : it.offType ? ' · ' + it.offType : '') }))),
       w ? h('div', { class: 'gold', text: 'Attack uses ' + (w.hybrid ? 'Physical and Magic' : w.spell ? 'Magic' : 'Physical') + ', ' + (w.r > 1 ? 'range ' + w.r : 'melee') + (w.c ? ' · ' + w.c + ' AP' : '') + (w.crit ? ' · ' + w.crit + '% crit' : '') }) : null,
       h('div', { text: it.desc || '' }), it.effect ? h('div', { class: 'gold', text: it.effect }) : null, yourNumbers(it.effect || '', u), mythicNumbers(id, u), it.lore ? h('div', { class: 'dim', style: 'font-style:italic', text: it.lore }) : null,
@@ -1694,7 +1694,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function idCard(u, s) {
     const a = LO.xpForLevel(u.level), b = LO.xpForLevel(u.level + 1), capped = u.level >= LO.levelMods(999).level, xp = capped ? 100 : Math.round(100 * (u.xp - a) / Math.max(1, b - a));
     const L = S.learnable(u), jp = S.jpOf(u, u.primary), next = L.skills.concat(L.passives).reduce((m, x) => Math.min(m, x.cost), Infinity);
-    const port = window.PORT && PORT.url ? PORT.url({ name: u.name, race: u.race, primary: u.primary, sex: u.sex }, 'P') : '';
+    const port = window.PORT && PORT.url ? PORT.url({ name: u.name, comrade: u.comrade, race: u.race, primary: u.primary, sex: u.sex }, 'P') : '';
     return frame('stv-id', port ? h('img', { class: 'stv-port', alt: '', src: port }) : h('div', { class: 'stv-port' }),
       h('div', { class: 'stv-bars' }, h('div', { class: 'stv-nm', role: 'button', title: 'Rename', onclick: () => renameSheet(u.id) }, h('span', { text: u.name }), h('small', { text: 'Lv ' + u.level }), h('em', { class: 'stv-pen', text: '✎' })),
         h('div', { class: 'stv-cl' }, (D.races[u.race] ? D.races[u.race].name + ' · ' : '') + cname(u.primary), u.secondary ? h('span', { class: 'sec', text: ' · ' + (D.classes[u.secondary].command || cname(u.secondary)) }) : null),
@@ -1757,7 +1757,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       btn('Remove', () => { const r = S.unequip(ST, u.id, sl); if (!r.ok) toast(r.reason, true); else { toast(iname(r.item) + ' went to the stash'); autosave(); } SV.pick = null; drawStatus(); }, '', !cur),
       SV.shop ? null : btn('Best gear', () => bestGear(u)),
       buying ? btn('Buy & equip (' + price(pick) + ' g)', () => buyAndEquip(u, sl, pick), 'pri', ST.inventory.gold < price(pick)) : btn('Equip', () => { const r = S.equip(ST, u.id, pick); if (!r.ok) toast(r.reason, true); else { toast('Equipped ' + iname(pick) + (r.returned && r.returned.length ? '; ' + r.returned.map(iname).join(', ') + ' went to the stash' : '')); autosave(); } SV.pick = null; drawStatus(); }, 'pri', !pick || pick === cur));
-    const mini = frame('stv-mini', window.PORT && PORT.url ? h('img', { class: 'stv-port', alt: '', src: PORT.url({ name: u.name, race: u.race, primary: u.primary, sex: u.sex }, 'P') }) : null,
+    const mini = frame('stv-mini', window.PORT && PORT.url ? h('img', { class: 'stv-port', alt: '', src: PORT.url({ name: u.name, comrade: u.comrade, race: u.race, primary: u.primary, sex: u.sex }, 'P') }) : null,
       h('div', {}, h('div', { class: 'stv-nm' }, h('span', { text: u.name }), h('small', { text: 'Lv ' + u.level })), h('div', { class: 'stv-cl', text: cname(u.primary) + ' · can use ' + canUse(u) })));
     return h('div', { class: 'stv-screen' }, statusHeader(SV.shop ? 'Outfit' : 'Equip', u, true), h('div', { class: 'stv-a' }, mini, strip, slotList), h('div', { class: 'stv-b' }, items), h('div', { class: 'stv-c' }, cmp, acts));
   }
@@ -1774,12 +1774,12 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (lt === 'skills') {
       list = frame('stv-col stv-list', colHead(cname(u.primary).toUpperCase() + (S.isMastered(u, u.primary) ? ' · MASTERED' : ''), pool + ' JP'),
         cls.ab.map(a => { const A = D.abilities[a] || {}, ok = known.has(a), c = S.skillCost(u.primary, a);
-          return lrow('a:' + a, abIcon(ok ? '✓' : '✦', ok ? 'k' : 's'), aname(a), (A.c !== undefined ? A.c + ' AP · ' : '') + LO.resolve(cu, A).desc, ok ? knownTag : cost(c, pool >= c), () => skillDetail(a, u)); }));
+          return lrow('a:' + a, abIcon(ok ? '✓' : '✦', ok ? 'k' : 's'), aname(a), (A.c !== undefined ? A.c + ' AP · ' : '') + LO.resolve(cu, A).desc, ok ? knownTag : S.storyStep(a) ? h('span', { class: 'stv-jp no', text: 'Story' }) : cost(c, pool >= c), () => skillDetail(a, u)); }));
       const a = pick && pick.startsWith('a:') ? pick.slice(2) : null, A = a ? D.abilities[a] || {} : null, c = a ? S.skillCost(u.primary, a) : 0, ok = a && known.has(a);
-      det = a ? [GAME_CARD.build(A, { id: a, name: aname(a), unit: cu }), h('div', { class: 'dim stv-hint', text: (ok ? 'Already learned.' : c + ' JP of ' + pool + ' in ' + cname(u.primary) + '.') + ' Hold the skill for your numbers.' })]
+      det = a ? [GAME_CARD.build(A, { id: a, name: aname(a), unit: cu }), h('div', { class: 'dim stv-hint', text: (ok ? 'Already learned.' : S.storyStep(a) ? S.storyLine(u, a) + '.' : c + ' JP of ' + pool + ' in ' + cname(u.primary) + '.') + ' Hold the skill for your numbers.' })]
         : [colHead('SKILL'), h('div', { class: 'dim', style: 'padding:4px 0', text: 'Tap a skill to read it. Skills are learned with JP earned in this class. Hold one for your numbers.' })];
-      acts = h('div', { class: 'stv-acts' }, btn(a && !ok ? 'Learn · ' + c + ' JP' : 'Learn', () => { const r = S.learnSkill(ST, u.id, a); if (!r.ok) { toast(r.reason, true); return; } autosave(); render();
-        toast(r.unlocked.length ? 'Unlocked: ' + r.unlocked.map(cname).join(', ') : r.mastered ? cname(u.primary) + ' mastered!' : 'Learned ' + aname(a)); drawStatus(); }, 'pri', !a || ok || pool < c));
+      acts = h('div', { class: 'stv-acts' }, btn(a && !ok ? (S.storyStep(a) ? 'Opens with the story' : 'Learn · ' + c + ' JP') : 'Learn', () => { const r = S.learnSkill(ST, u.id, a); if (!r.ok) { toast(r.reason, true); return; } autosave(); render();
+        toast(r.unlocked.length ? 'Unlocked: ' + r.unlocked.map(cname).join(', ') : r.mastered ? cname(u.primary) + ' mastered!' : 'Learned ' + aname(a)); drawStatus(); }, 'pri', !a || ok || pool < c || !!S.storyStep(a)));
     } else {
       const setSlot = (i, id) => { const ids = [u.passives[0], u.passives[1]]; ids[i] = id; if (id && ids[1 - i] === id) ids[1 - i] = null; const r = S.setPassives(ST, u.id, ids); if (!r.ok) toast(r.reason, true); else { toast(r.returned && r.returned.length ? 'Gear the unit can no longer wear went to the stash' : id ? nm(P, id) + ' set' : 'Slot emptied'); autosave(); render(); } drawStatus(); };
       list = frame('stv-col stv-list', colHead('EQUIPPED', '2 slots'),
@@ -1795,7 +1795,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         : k === 's' ? h('div', { class: 'stv-acts' }, btn('Remove', () => setSlot(+id, null), '', !u.passives[+id]))
         : h('div', { class: 'stv-acts' }, btn('Learn', null, 'pri', true));
     }
-    const mini = frame('stv-mini', window.PORT && PORT.url ? h('img', { class: 'stv-port', alt: '', src: PORT.url({ name: u.name, race: u.race, primary: u.primary, sex: u.sex }, 'P') }) : null,
+    const mini = frame('stv-mini', window.PORT && PORT.url ? h('img', { class: 'stv-port', alt: '', src: PORT.url({ name: u.name, comrade: u.comrade, race: u.race, primary: u.primary, sex: u.sex }, 'P') }) : null,
       h('div', {}, h('div', { class: 'stv-nm' }, h('span', { text: u.name }), h('small', { text: 'Lv ' + u.level })), h('div', { class: 'stv-cl', text: cname(u.primary) + ' · ' + pool + ' JP to spend' })));
     return h('div', { class: 'stv-screen' }, statusHeader('Learn', u, true), h('div', { class: 'stv-a' }, mini, strip), h('div', { class: 'stv-b' }, list), h('div', { class: 'stv-c' }, frame('stv-cmp stv-ldet', det), acts));
   }
@@ -1823,7 +1823,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   // are not all unlocked hides its name as ? ? ?. Tap a class to see what unlocks it (gold lines from its requirements) and to set it.
   const ROLE_NAME = { entry: 'Starting class', tank: 'Tank', melee: 'Melee', ranged: 'Ranged', healer: 'Healer', caster: 'Caster', support: 'Support' };
   const TIER_ROMAN = ['', 'I', 'II', 'III', 'IV'];
-  function treeClasses() { return Object.keys(D.classes).filter(c => D.classes[c].selectable !== false); }
+  function treeClasses(u) { return Object.keys(D.classes).filter(c => D.classes[c].selectable !== false && (!D.classes[c].comrade || (u && D.classes[c].comrade === u.comrade))); }   // a comrade's class shows only on them
   function classState(u, c) {
     const C0 = D.classes[c], un = u.unlocked.includes(c), req = C0.requires || [];
     return { un, mastered: un && S.isMastered(u, c), known: un || req.every(r => u.unlocked.includes(r)), learned: S.knownSkills(u, c).length, size: C0.ab.length, req };
@@ -1835,9 +1835,11 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const own = u && SPR_DIR !== 'sprites/ally/' && window.PORT && PORT.raceArt && PORT.raceArt(u.race, k, 'board') !== k; // the race's own sheet
     const lpc = SPR_DIR !== 'sprites/ally/' && window.SPR && SPR.lpc; // LPC sheets: the middle 64px of the first 128px cell
     const race = lpc && u && SPR.lpcRaces.includes(u.race) ? u.race + '/' : ''; // the race's own LPC sheet
+    const mine = u && u.comrade && SPR_DIR !== 'sprites/ally/' && window.PORT && PORT.artId ? PORT.artId(u) : null; // a comrade looks like themselves in every class
+    if (mine) return h('i', { class: 'stv-spr gai ' + (lpc ? 'lpc ' : '') + (cls || ''), style: "background-image:url('sprites/" + (lpc ? 'lpc' : 'gai') + "/npc/" + mine + ".png')" });
     return h('i', { class: 'stv-spr ' + (SPR_DIR === 'sprites/ally/' ? '' : 'gai ') + (lpc ? 'lpc ' : '') + (cls || ''), style: "background-image:url('" + (lpc ? 'sprites/lpc/' + race + 'ally/' : own ? 'sprites/gai/' + u.race + '/ally/' : SPR_DIR) + k + ".png')" }); };
   function classesView(u) {
-    const all = treeClasses(); if (!SV.cls || !D.classes[SV.cls]) SV.cls = u.primary;
+    const all = treeClasses(u); if (!SV.cls || !D.classes[SV.cls]) SV.cls = u.primary;
     const sel = SV.cls, tiers = [...new Set(all.map(c => D.classes[c].tier))].sort();
     const cell = c => { const s = classState(u, c), C0 = D.classes[c];
       const el = h('button', { class: 'stv-cc' + (s.un ? '' : ' lock') + (s.known ? '' : ' unk') + (c === u.primary ? ' pri' : '') + (c === u.secondary ? ' sec' : '') + (c === sel ? ' sel' : ''), 'data-c': c, 'aria-label': s.known ? C0.name : 'Unknown class',

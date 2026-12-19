@@ -127,7 +127,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       lvl: dv.level, factor: dv.factor, job: classId, root: classId, team, baseTeam: team, id: team + '_' + idx + '_' + classId, n: J.name + ' ' + team + idx,
       hp, max: hp, spd: J.spd + stat.spd, mv: J.mv + stat.mv, jump: (J.jump || CR.height.defaultClimb) + stat.jump,
       ab: [dv.attackId].concat(J.ab, sec), secAbs: new Set(sec), secId: secCls ? secId : null, mods: { cost: dv.cost, power: dv.power }, pa: dv.pa, ma: dv.ma, shield: dv.shield, coefs: dv.coefs, immune: dv.immune, absorb: dv.absorb,
-      wpn: dv.wpn, attackId: dv.attackId, armor: dv.armor, bldArmor: dv.bloodiedArmor, bldRes: dv.bloodiedRes, rangedReduce: dv.rangedReduce, apBonus: dv.apBonus || 0, innateRage: dv.innateRage || 0, pushImmune: dv.pushImmune, res: dv.res, elemRes: dv.elemRes,
+      wpn: dv.wpn, attackId: dv.attackId, armor: dv.armor, bldArmor: dv.bloodiedArmor, bldRes: dv.bloodiedRes, rangedReduce: dv.rangedReduce, apBonus: dv.apBonus || 0, innateRage: dv.innateRage || 0, longOdds: dv.longOdds || 0, saddle: dv.saddle || 0, pushImmune: dv.pushImmune, res: dv.res, elemRes: dv.elemRes,
       crit: dv.crit, canGuard: dv.guard, mana: dv.manaMax, manaMax: dv.manaMax, manaRegen: dv.manaRegen,
       gearIds: dv.gear, passiveIds: dv.passives, x: pos[0], y: pos[1], meter: CR.turn.startingMeter, guard: false, charge: 0, cd: {}, st: newSt(),
       castHaste: stat.castHaste || 0, painPower: dv.painPower || 0, quarry: null, aim: 0, arrow: null, shotList: null, arrowTurn: -1, metaNow: null, cast: null, hasMovedThisTurn: false, movedAny: false, trig, tf: {}, bf: {}, armed: [], usedAb: new Set(), dead: false
@@ -190,7 +190,7 @@ window.GAME_DATA = window.GAME_DATA || {};
         if (done[s.i] || (walls.length && LD().wallBlocks(walls, s.x, s.y, u.team)) || !(Math.abs(s.out) <= J || (FF && h0(s.x, s.y) < h0(x, y)))) continue;
         const o = who[s.i];
         if (o && (o.team !== u.team || o.totem)) continue; // enemies and totems block, allies can be passed through
-        if (o || bodyAt(s.x, s.y)) occ[s.i] = 1; relax(i, s, d + (s.out > 0 ? 2 : 1) + (wilds.length ? LD().wildCost(wilds, s.x, s.y, u) : 0));
+        if (o || bodyAt(s.x, s.y)) occ[s.i] = 1; relax(i, s, d + (s.out > 0 && !u.saddle ? 2 : 1) + (wilds.length ? LD().wildCost(wilds, s.x, s.y, u) : 0));
       }
       for (const l of L[i]) { // leaping a gap: every hex crossed counts; climbing up to the landing costs as a ledge does
         if (done[l.i] || (walls.length && LD().wallBlocks(walls, l.x, l.y, u.team)) || (l.dh > J && !(FF && h0(l.x, l.y) < h0(x, y)))) continue;
@@ -205,7 +205,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   const leapMap = u => { const o = new Map(); if (isBlocked(u, 'dash')) return o; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!rockAt(x, y) && !at(x, y) && !noStop(x, y) && !LD().wallBlocks(walls, x, y, u.team) && dist(u, { x, y }) <= u.freeStep.leap) o.set(x + ',' + y, [[x, y]]); return o; };
   const slipMap = (u, a) => { const o = new Map(), A = LD().resolve(u, AB[a]);
     if (A.freeLeap) { if (!isBlocked(u, 'dash')) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const d = dist(u, { x, y }); if (d < 1 || d > A.mv || rockAt(x, y) || at(x, y) || noStop(x, y) || LD().wallBlocks(walls, x, y, u.team)) continue; if (Math.abs(free(ht(x, y) - ht(u.x, u.y))) <= jumpOf(u, A.climbBonus || 0) || (u.st.featherfall > 0 && ht(x, y) < ht(u.x, u.y))) o.set(x + ',' + y, [[x, y]]); } return o; }   // Skyward Leap
-    for (const [k, v] of reach(u, A.mv, A.climbBonus || 0)) { const [x, y] = k.split(',').map(Number); if (alive().some(f => f !== u && (A.beside || f.team !== u.team) && dist(f, { x, y }) === 1)) o.set(k, v); } return o; };
+    for (const [k, v] of reach(u, A.mv, A.climbBonus || 0)) { const [x, y] = k.split(',').map(Number); if (alive().some(f => f !== u && (A.beside === 'hurt' ? f.team === u.team && !f.totem && !f.obj && f.hp <= f.max / 2 : (A.beside || f.team !== u.team)) && dist(f, { x, y }) === 1)) o.set(k, v); } return o; };
   function inRange(from, A, x, y) {
     const d = dist(from, { x, y }); if (d === 0) return true;
     const dh = Math.trunc(ht(from.x, from.y) - ht(x, y)); // whole levels only: halves round down
@@ -216,7 +216,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   let LOFM = null;
   const LOF = window.GAME_LOF.make({ ht: (x, y) => ht(x, y), map: () => LOFM });
   const lofBody = u => (x, y) => standing().find(v => v.x === x && v.y === y && v !== u && !v.gate && !(v.team !== u.team && hidden(v, u))) || null;
-  function lofBlock(u, A, from, x, y) { const max = LD().shot(u, A); return max === null ? null : LOF.need(from.x, from.y, x, y, { max, body: A.area === 'line' ? null : lofBody(u) }).stop; }
+  function lofBlock(u, A, from, x, y) { const max = LD().shot(u, A); return max === null ? null : LOF.need(from.x, from.y, x, y, { max, body: A.area === 'line' || (u.st && u.st.running_fire > 0) ? null : lofBody(u) }).stop; }
   const canHit = (u, A, from, t) => inRange(from, A, t.x, t.y) && !lofBlock(u, A, from, t.x, t.y);
   function targets(u, a) {
     const A = LD().resolve(u, AB[a]);
@@ -261,7 +261,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   function rawFootprint(u, A, ctr) {
     A = LD().siegeA(u, metaA(u, A));
-    const ally = A.k === 'heal' || A.k === 'buff' || A.k === 'totem', pool = A.k === 'trap' || A.k === 'rift' ? [] : (ally ? alive() : standing()).filter(f => (ally ? f.team === u.team || A.k === 'heal' && !f.gate && !hidden(f, u) : LD().friendly(A) && f.team === u.team ? !f.gate && (f !== u || !A.self) : f.team !== u.team && !hidden(f, u)) && (!A.onlyStatus || f.st[A.onlyStatus] > 0)), hit = new Set(), tiles = new Set();
+    const ally = A.k === 'heal' || A.k === 'buff' || A.k === 'totem', pool = A.k === 'trap' || A.k === 'rift' ? [] : (ally ? alive() : standing()).filter(f => (ally ? f.team === u.team || A.k === 'heal' && !f.gate && !hidden(f, u) : LD().friendly(A) && f.team === u.team ? !f.gate && (f !== u || !A.self) : f.team !== u.team && !hidden(f, u)) && (!A.onlyStatus || f.st[A.onlyStatus] > 0) && (!A.besideAlly || alive().some(m => m.team === u.team && m !== u && !m.totem && !m.obj && dist(m, f) === 1))), hit = new Set(), tiles = new Set();
     if (A.dashLine) { dashCells(u, A, ctr).forEach(p => tiles.add(p.x + ',' + p.y)); pool.filter(f => tiles.has(f.x + ',' + f.y)).forEach(f => hit.add(f.x + ',' + f.y)); return { tiles, hit, ally }; }   // Bolt Rush stops where the way does
     const RS = LD().riftShape(rifts, u, A, ctr, inb);   // Rift Pulse and Void Lance work through the rifts
     if (RS) { RS.forEach((sh, k) => tiles.add(k)); pool.filter(f => tiles.has(f.x + ',' + f.y)).forEach(f => hit.add(f.x + ',' + f.y)); return { tiles, hit, ally, shares: RS }; }
@@ -463,6 +463,8 @@ window.GAME_DATA = window.GAME_DATA || {};
     { const fm = totems.length ? LD().totemMult(totems, u, dist) : 1; if (fm !== 1) d = Math.ceil(d * fm); }   // Flame Totem
     { const dm = LD().dealtMult(u); if (dm !== 1) d = Math.ceil(d * dm); }   // Reckless, Riposte Stance
     { const dm = LD().debtMult(u); if (dm !== 1) d = Math.ceil(d * dm); }   // Crimson Debt
+    if (u.longOdds) { const lm = LD().longOddsDealt(u, alive()); if (lm !== 1) d = Math.ceil(d * lm); }   // Outrider: Long Odds
+    if (t.longOdds) { const lm = LD().longOddsTaken(t, alive()); if (lm !== 1) d = Math.max(1, Math.floor(d * lm)); }
     if (u.quarry === t && t.st.quarry > 0) d = Math.ceil(d * CR.quarry.damageMultiplier);   // Tracker's Quarry
     { const wm = wells.length ? LD().wellMult(wells, u, t, A, dist) : 1; if (wm !== 1) d = Math.ceil(d * wm); }   // Gravity Well
     for (const k in CR.statuses) { const D2 = CR.statuses[k]; if (D2.damageTakenMultiplier && t.st[k] > 0) d = Math.ceil(d * D2.damageTakenMultiplier); }
@@ -1177,6 +1179,8 @@ window.GAME_DATA = window.GAME_DATA || {};
         if (fx.shield) v += (A.shieldCap ? Math.min(fx.shield / lvl, 12, Math.max(0, A.shieldCap - (u.st.shield || 0)) / lvl) : Math.max(0, Math.min(fx.shield / lvl, 12) - (u.st.shield || 0) / lvl * 0.6)) * (th ? 0.7 : (A.shieldCap && near(u, 5) ? 0.5 : 0.15));
         if (fx.vanish && !amb) v += near(u, 5) ? (u.ab.some(x => AB[x] && (AB[x].flank || AB[x].bonusIfVanished)) ? 10 : 4) : 0;
         if (fx.taunt) v += alive().some(m => m.team === u.team && m !== u && near(m, 2)) && u.hp > u.max * 0.5 ? 5 : 0;
+        if (fx.running_fire) { const seen = foes.filter(f => !hidden(f, u)); if (seen.length && !seen.some(f => u.ab.some(x => AB[x] && AB[x].k === 'dmg' && canHit(u, LD().resolve(u, AB[x]), u, f)))) v += 4; }   // Outrider: nothing to shoot from here
+        if (fx.last_rider && u.longOdds) { const n0 = LD().longOddsN(u, alive()), k0 = u.st.last_rider; u.st.last_rider = 1; const n1 = LD().longOddsN(u, alive()); u.st.last_rider = k0; v += (n1 - n0) * 2.5; }
         for (const k of ['steeled', 'thorns', 'zoc', 'unmovable', 'standfast']) if (fx[k] && !(u.st[k] > 0)) v += th ? 4 : 0.5;
         if (fx.parry && !(u.st.parry > 0)) v += near(u, 1) ? 5 : near(u, 3) ? 3 : 0;
         if (fx.siege && !(u.st.siege > 0)) v += u.ab.some(x => AB[x] && AB[x].k === 'dmg' && AB[x].r > 2) && nd(u.x, u.y) <= 5 ? 4 : 0;
@@ -1210,6 +1214,12 @@ window.GAME_DATA = window.GAME_DATA || {};
           if (e.type === 'heal' && e.target === 'pet') { const pt = petOf(u); if (pt) v += Math.min(e.amount, pt.max - pt.hp) / lvl * 0.8; }
         }
         if (v > 0) C.push([v, () => act(u, a, u), a]); continue;
+      }
+      if (A.k === 'move' && A.beside === 'hurt') {   // Ride Back: to a hurt ally with foes on them, to take the blows
+        if (u.hp <= u.max * 0.5) continue; let best = null, bv = 0;
+        for (const [k] of slipMap(u, a)) { const [x, y] = k.split(',').map(Number); for (const m of alive().filter(m => m.team === u.team && m !== u && m.hp <= m.max / 2 && dist(m, { x, y }) === 1)) { const on = foes.filter(f => dist(f, m) === 1 && !hidden(f, u)).length; const v = on ? 4 + on * 2 + (1 - m.hp / m.max) * 3 : 0; if (v > bv) { bv = v; best = [x, y]; } } }
+        if (best) C.push([bv, () => { moveTo(u, best[0], best[1], cost(u, a), A.mv, false, A.climbBonus || 0, a); noteAbility(u, a); }, a]);
+        continue;
       }
       if (A.k === 'move') {
         const melee = u.ab.filter(x => AB[x] && AB[x].k === 'dmg' && AB[x].r <= 1 && x !== a);
@@ -1547,7 +1557,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     const filter = document.getElementById('tierFilter').value;
     const teamSize = Math.min(6, Math.max(1, parseInt(document.getElementById('teamSize') ? document.getElementById('teamSize').value : '3', 10) || 3));
 
-    let pool = Object.keys(GAME_DATA.classes).filter(id => GAME_DATA.classes[id].selectable);
+    let pool = Object.keys(GAME_DATA.classes).filter(id => GAME_DATA.classes[id].selectable && !GAME_DATA.classes[id].comrade);
     if (filter === 'tier2') pool = pool.filter(id => !ENTRY_IDS.includes(id));
     if (filter === 'entry') pool = pool.filter(id => ENTRY_IDS.includes(id));
 
@@ -1585,7 +1595,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     const pickTeam = () => Array.from({ length: teamSize }, () => pool.at(Math.floor(Math.random() * pool.length)));
     // Secondary class: 'random' gives every unit a random other class as its secondary (full access to its skills, no cost penalty by default)
     const secMode = document.getElementById('secMode') ? document.getElementById('secMode').value : 'none';
-    const secPool = Object.keys(GAME_DATA.classes).filter(id => GAME_DATA.classes[id].selectable);
+    const secPool = Object.keys(GAME_DATA.classes).filter(id => GAME_DATA.classes[id].selectable && !GAME_DATA.classes[id].comrade);
     const withSec = ids => secMode === 'random'
       ? ids.map(id => { const o = secPool.filter(x => x !== id); return { p: id, s: o.at(Math.floor(Math.random() * o.length)) }; })
       : ids;
