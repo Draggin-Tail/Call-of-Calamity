@@ -52,6 +52,7 @@
         const src = p.kind === 'acc' ? G[GT.tierItem(p.base, T)] : GT.pureAt(p.base, T); if (!src) continue; const it = clone(src); delete it.base; delete it.tier; delete it.price; delete it.minTier;
         add(it, p.kind, T); it.name = GRADE[T] + ' ' + p.name; it.unique = 1; it.equiv = T; it.lore = p.lore; it.effect = p.effect; it.desc = p.lore + ' ' + p.effect + ' ' + stats(it); G[pid(f, p.k, T)] = it; }
     }));
+    if (LO && LO.registerAttacks) LO.registerAttacks();   // the pieces' weapons need their Attack (atk_fp_...), as uniques and tiers do
     const tierUp = st => Math.max(2, Math.min(10, GT.tierForLevel(S.leaderLevel ? S.leaderLevel(st) : 1) + 1));
     const gradeFor = (p, T) => p.kind === 'acc' ? (GRADES.filter(g => g <= T).pop() || 4) : T;
     const line = id => { const it = G[id]; return it ? it.name + (stats(it) ? ' (' + stats(it) + ')' : '') : id; };
