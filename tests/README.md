@@ -148,7 +148,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 
 Seen 2026-12-05: `tcostcurve` fails its three per-AP checks.
 
-Seen 2026-12-05, before the scene-opening work: `tscene_realm` fails some `hearth_fall` checks and `t92ui` times out on the union's opening scene.
+2026-12-19: `tscene_realm` passes again; `t92ui` steps through the union opening as a staged scene (it plays on the field since the scene polish) and passes.
 
 Every test passes (2026-11-28). The four old failures were tests older than the game build; they were brought up to date with the user's agreement.
 
@@ -156,4 +156,8 @@ With `ARENA=1`, `C.validate()` lists 30 arena fights with unknown maps: the aren
 
 Not copied yet from the Project: t10 to t82 and the sims (smoke, bal, simrun, trapsim, shapesim, shot, shotsim, ai_vs, ai_usage, unused, story_serve).
 
-Seen 2026-12-12, on main before the boss work: `tparity` matches 120 of 150 fights, and `tparts` fails two checks (object skills without a tag, faction weapons).
+2026-12-19: `tparts` passes (map-object actions are exempt from the physical/magic tag check; Rime Breath has its `physical` tag; the favor pieces' weapons register their Attack). `tassault` passes: siege stages of your own attack keep their extra defenders (exempt from the easing cap, user 2026-12-19).
+
+`tparity` (2026-12-19): `sim.html` now loads the map pass 4 maps (`battle_places.js`, `battle_wilds.js`) and the water files, so both pages fight on the same ground. Maps with water or ice and the Carter are left out until the simulator has those rules (`WET=1` puts them back). **141 of 150** match; the 9 others part on a damage or shield number late in the fight (for example fights 1, 7 and 26): simulator bugs not yet looked into.
+
+`tcostcurve` still fails its three per-AP checks (2 AP 0.92, 3 AP 0.98 of 1 AP per AP); the skills are to be retuned to the curve (user, 2026-12-19), as its own phase.

@@ -19,7 +19,10 @@ window.SHOT=(a,us)=>a.job+' '+a.team+' | '+us.map(u=>u.job+':'+u.x+','+u.y+' hp'
 const b=await chromium.launch(),g=await b.newPage(),s=await b.newPage(),errs=[];for(const p of [g,s]){p.on('pageerror',e=>errs.push(String(e)));await p.addInitScript(HELPERS)}
 await g.goto(`http://localhost:${PORT}/index.html`,{timeout:0});await s.goto(`http://localhost:${PORT}/sim.html`,{timeout:0});await g.waitForTimeout(2500);
 await g.evaluate(()=>{window.render=()=>{};window.FX=undefined;const step=aiStep;window.aiStep=async u=>{const did=await step(u);SNAP.push(SHOT(u,units));return did}});
-const info=await s.evaluate(()=>({pool:Object.keys(GAME_DATA.classes).filter(i=>GAME_DATA.classes[i].selectable),maps:[...document.querySelectorAll('#mapFilter option')].map(o=>o.value).filter(v=>v!=='rotate'&&v!=='classic')}));
+// Left out until the simulator has them (user, 2026-12-19): maps with water or ice (design/water.md: the rules are in index.html only) and
+// the Carter (its cart is a map object in index.html only). WET=1 puts them back.
+const info=await s.evaluate(wet=>{const M=GAME_DATA.maps||{},dry=v=>{const m=M[v];return !m||(!Object.keys(m.water||{}).length&&!(m.frozen||[]).length)};
+  return{pool:Object.keys(GAME_DATA.classes).filter(i=>GAME_DATA.classes[i].selectable&&(wet||i!=='carter')),maps:[...document.querySelectorAll('#mapFilter option')].map(o=>o.value).filter(v=>v!=='rotate'&&v!=='classic'&&(wet||dry(v)))}},!!E.WET);
 let n=0,same=0;const bad=[];
 for(let i=0;i<N;i++){if(ONLY&&!ONLY.includes(i))continue;
   let x=i*7919+13;const r=k=>{x=(x*16807+11)%2147483647;return x%k},cls=()=>info.pool[r(info.pool.length)];
