@@ -165,3 +165,5 @@ Not copied yet from the Project: t10 to t82 and the sims (smoke, bal, simrun, tr
 `tcostcurve` (2026-12-19) judges plain damage skills only, against fixed targets (user: riders cost damage). It fails three checks: 1 AP 4.00 per AP (3 skills, target 4.7), 3 AP 5.32 (5 skills, target 6.0) and the step-up check; 2 AP passes at 5.47 (17 skills, target 5.2). The class-by-class retune is to bring them in.
 
 2026-12-19 (AI phase 1): the AI's decisions moved to `game/data/ai.js`, shared by both engines; `tai_trace` shows the same moves as before in both engines (150 3v3, 60 5v5 with secondaries, 80 3v3 with water maps). `tcomrade_ui` fails "Witchfire: two stacks add 40%" (12 -> 18, +50%) on main too: Hunter's Cut fell from 15 to 13 in the skill retune (PR #256), and the armour cut makes the ratio drift. Not fixed yet.
+
+2026-12-19 (effect values, step 2): the simulator records the balance reference (`SIM_LAST.ref`: output and damage taken per turn, damage kinds, crits, moves, mana, turns left…); `tools/measure_ref.js` runs it headless. `REF` in `game/data/effect_values.js` holds the measured numbers.
