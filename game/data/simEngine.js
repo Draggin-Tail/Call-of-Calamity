@@ -473,7 +473,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (t.st.evasion > 0) { t.st.evasion = 0; return 0; }   // Evasion: the hit misses
     const WS = t.totem ? [] : LD().wardsHit(t, u, A, dist(u, t));   // Sentinel wards this hit will spring
     if (u.st.wither) d = Math.round(d * D.witherMultiplier);
-    if (u.st.empowered > 0) d = Math.ceil(d * CR.statuses.empowered.damageDealtMultiplier);
+    for (const k of LD().onceDmg()) if (u.st[k] > 0) d = Math.ceil(d * CR.statuses[k].damageDealtMultiplier);
     { const fm = totems.length ? LD().totemMult(totems, u, dist) : 1; if (fm !== 1) d = Math.ceil(d * fm); }   // Flame Totem
     { const dm = LD().dealtMult(u); if (dm !== 1) d = Math.ceil(d * dm); }   // Reckless, Riposte Stance
     { const dm = LD().debtMult(u); if (dm !== 1) d = Math.ceil(d * dm); }   // Crimson Debt
@@ -791,7 +791,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (A.spendVerse) u.verse = 0;
     if (vanUsed && hits.length) u.vanStruck = true;
     if (A.spendAim) u.aim = 0; else if (A.aimDiscount && u.aim > 0) u.aim--;
-    if (A.k === 'dmg' && u.st.empowered > 0) u.st.empowered = 0;
+    if (A.k === 'dmg') for (const k of LD().onceDmg()) if (u.st[k] > 0) u.st[k] = 0;
     if (A.drainAlly && tot > 0) {
       const al = alive().filter(f => f.team === u.team && f !== u && dist(f, u) <= 3 && f.hp < f.max).sort((x, y) => (y.max - y.hp) - (x.max - x.hp))[0];
       if (al) { const g = Math.min(al.max - al.hp, Math.round(drawn * A.drainAlly)); al.hp += g; if (TEL) { const c = cls(u); if (c) c.heal += g; } }
@@ -966,7 +966,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       EFX: window.GAME_EFFECTS, LO: LD(), TR: TR(), AI_OWN: 1.5, GATE: null, HZ: null, gateShut: () => false, onWinch: () => false, openGateBy: () => {}, hzRisk: () => 0, wet: () => 0, under: () => false, shoreSteps: () => new Map(),
       covers: (f, x, y) => f.x === x && f.y === y, onTiles: (f, tiles) => tiles.has(f.x + ',' + f.y), canStep: (...a) => TER.canStep(...a),
       walkDist: (u, foes) => { const pd = walkMap(foes, jumpOf(u), u.team); return (x, y) => inb(x, y) ? pd[y * W + x] : -1; }, reachSafe: u => reach(u),
-      seq: (x, f) => f(x),
+      seq: (x, f) => f(x), trace: window.AI_TRACE || null,
       leapTo: (u, x, y) => { if (u === active) u.hexMoved = (u.hexMoved || 0) + dist(u, { x, y }); u.x = x; u.y = y; u.movedAny = true; u.aim = 0; trapCheck(u); syncField(); checkEnd(); } };
   }
   // Confused: acts on its own against the nearest unit of EITHER team (lowest HP breaks ties); otherwise walks toward it.

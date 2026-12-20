@@ -241,6 +241,8 @@ window.GAME_DATA.combatRules = {
                 desc: 'Charmed: fights for the other team during its own turns.' },
     empowered:{ label: 'Empowered', damageDealtMultiplier: 1.1, consumedOnAttack: true, decrement: 'ownTurnEnd',
                 desc: 'Empowered: its next damaging ability deals +10% damage.' },
+    siphoned: { label: 'Siphoned', damageDealtMultiplier: 1.3, consumedOnAttack: true, decrement: 'ownTurnEnd',
+                desc: 'Siphoned: its next damaging ability deals +30% damage.' },   // Blood Knight's Siphon Strength (user, 2026-12-19)
     unmovable:{ label: 'Immovable', blocks: ['forcedMove'], decrement: 'ownTurnEnd',
                 desc: 'Immovable: cannot be pushed or pulled (it can still move on its own).' },
     mez:      { negative: true, label: 'Mesmerized', skipsTurn: true, clearsOnApply: ['cast', 'charge'], breaksOnDamage: true, decrement: 'ownTurnEnd',
