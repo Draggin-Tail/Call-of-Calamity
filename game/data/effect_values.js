@@ -3,33 +3,33 @@
 // Statuses are priced from their mechanical fields (combatRules.statuses), so a new status made of known fields is priced
 // at once; statuses with no fields (their rule lives in the engine by name) have their own entry in RULE.
 // Sign: every value is "good for the unit that has it". A foe's harm is the negative of the value to the foe.
-// REF holds the balance reference; it is provisional until the simulator measures it (step 2 of phase 2).
+// REF holds the balance reference, measured by the simulator (tools/measure_ref.js).
 (function () {
   const FADE = 0.8;
-  // The average level-1 unit, tier 1 gear (provisional; to be measured by the sim).
+  // The average unit: measured by the sim (tools/measure_ref.js; 2000 3v3 matches, level 1, tier 1 gear, 2026-12-19). Measure again when balance changes.
   const REF = {
-    out: 12,          // HP a unit's turn is worth: damage dealt plus healing done
-    dmgShare: 0.85,   // share of out that is damage (the rest is healing)
-    inc: 12,          // damage a unit takes per round
-    physShare: 0.6,   // share of incoming damage that is physical
-    elemShare: 0.08,  // share of incoming damage of any one element
-    healIn: 4,        // healing a unit receives per round
-    turnsLeft: 4,     // the unit's own turns that still matter
-    speed: 9, mv: 4, ap: 4,
-    moveNeed: 0.5,    // chance a turn needs a move first
-    rangedShare: 0.4, spellShare: 0.4, weaponShare: 0.6, // share of units (or output) that are ranged, spells, weapon skills
-    critChance: 0.1, critBonus: 0.5,
-    castChance: 0.15, // chance a unit is mid-cast when hit
-    pBreak: 0.5,      // chance a breakable control is broken before the target's turn
-    manaValue: 1.5,   // HP a mana point buys (out over mana spent a turn)
-    manaPool: 30, maxHP: 60, stat: 10,
-    hitsPerTurn: 1.5, // weapon hits a unit lands in its turn
-    adjAttacks: 0.6,  // melee attacks a unit takes per round
-    pCash: 0.8        // chance a set-up is cashed in
+    out: 9.0,         // HP a unit's turn is worth: damage dealt plus healing done
+    dmgShare: 0.72,   // share of out that is damage (the rest is healing)
+    inc: 6.1,         // damage a unit takes per turn of its own
+    physShare: 0.69,  // share of damage taken that is physical
+    elemShare: 0.042, // share of damage taken of any one element (the average of the eight)
+    healIn: 2.6,      // healing a unit receives per turn of its own
+    turnsLeft: 3.6,   // own turns still to come, from a turn picked at random
+    speed: 8.9, mv: 3.5, ap: 4,
+    moveNeed: 0.37,   // share of turns with a move
+    rangedShare: 0.6, spellShare: 0.32, weaponShare: 0.64,   // shares of damage from ranged, spell and weapon skills
+    critChance: 0.093, critBonus: 0.5,
+    castChance: 0.018,  // share of hits that land on a unit mid-cast
+    pBreak: 0.5,        // chance a breakable control breaks before the target's turn (not measured yet)
+    manaValue: 1.17,    // damage dealt per mana point spent
+    manaPool: 27, maxHP: 40, stat: 13.4,
+    hitsPerTurn: 0.52,  // weapon hits a unit lands per turn
+    adjAttacks: 0.25,   // melee hits a unit takes per turn
+    pCash: 0.8          // chance a set-up is cashed in (not measured yet)
   };
   const ctxOf = c => Object.assign({}, REF, c || {});
   // a lasting effect: d turns, each later one worth FADE of the one before, no longer than the turns that still matter
-  const D = (d, c) => { const n = Math.max(0, Math.min(d, c.turnsLeft)); let s = 0, w = 1; for (let i = 0; i < n; i++) { s += w; w *= FADE; } return s; };
+  const D = (d, c) => { const n = Math.max(0, Math.min(d, c.turnsLeft)), full = Math.floor(n); let s = 0, w = 1; for (let i = 0; i < full; i++) { s += w; w *= FADE; } return s + w * (n - full); };
   const ap = c => c.out / c.ap, hex = c => 2 / c.mv * ap(c);   // one AP, one hex of movement, in HP
 
   // ---- Group 1: status fields, value per turn of one stack to the unit that has it ----

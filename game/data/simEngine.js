@@ -289,6 +289,15 @@ window.GAME_DATA = window.GAME_DATA || {};
 
   // ------------------------------------------------------------------ telemetry helpers
   const cls = u => (TEL && TEL.classStats[rootOf(u)]) || null;
+  // The balance reference for the effect values (design/effect_values.md, step 2): what kinds of damage land, and on whom.
+  const REF_EL = ['fire', 'cold', 'electric', 'holy', 'dark', 'poison', 'nature', 'arcane'];
+  const refAdd = (k, n) => { TEL.ref[k] = (TEL.ref[k] || 0) + n; };
+  function refHit(t, A, actual, crit) {
+    const T = (A && A.tags) || []; refAdd('hits', 1); refAdd('hitDmg', actual); if (crit) refAdd('crits', 1);
+    if (T.includes('physical')) refAdd('phys', actual); for (const e of REF_EL) if (T.includes(e)) refAdd('el_' + e, actual);
+    if (T.includes('ranged')) refAdd('ranged', actual); if (T.includes('spell')) refAdd('spell', actual); if (T.includes('weapon')) { refAdd('weapon', actual); refAdd('weaponHits', 1); }
+    if (T.includes('melee')) refAdd('meleeHits', 1); if (t.cast) refAdd('castHits', 1);
+  }
   const abst = id => (TEL && id && TEL.abStats[id]) || null;
 
   // ------------------------------------------------------------------ triggers adapter (data/triggers.js)
@@ -391,7 +400,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     CUR = { u, a };
     if (TEL) { const c = cls(u), s = abst(a); if (c && !u.owner) c.ap += cost(u, a); if (s) s.casts++; }
     u.usedSkill = true;
-    const mc = manaCost(u, a); u.mana -= mc; LD().blessingStep(u, AB[a]); u.usedAb.add(a); if (AB[a].cd) u.cd[a] = AB[a].cd;
+    const mc = manaCost(u, a); u.mana -= mc; if (TEL && !u.owner && mc > 0) refAdd('mana', mc); LD().blessingStep(u, AB[a]); u.usedAb.add(a); if (AB[a].cd) u.cd[a] = AB[a].cd;
     if ((AB[a].tags && AB[a].tags.includes('song') && !AB[a].spendVerse) || (a === u.attackId && u.wpn && u.wpn.family === 'instrument')) u.verse = Math.min((CR.verse && CR.verse.max) || 6, (u.verse || 0) + 1);
     if (AB[a].burstMa) u.leftHex = { x: u.x, y: u.y };
     fire('onAbilityUsed', u, { ability: a, target: t || null, subject: t || null, byOwner: true });
@@ -509,6 +518,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       const vc = cls(t); if (vc && !t.owner) { vc.taken += actual; vc.absorbed += SHD + ICP; }
       const as = abst(aid); if (as) { as.hits++; as.overkill += d - actual; as.absorbed += SHD + ICP; as.dmg += actual; }
       const sc = cls(u); if (sc) { sc.dmg += actual; if (crit) sc.crits = (sc.crits || 0) + 1; }
+      if (!u.owner && !t.owner) refHit(t, A, actual, crit);
     }
     if (d > 0) for (const k in CR.statuses) if (CR.statuses[k].breaksOnDamage && t.st[k] > 0) t.st[k] = 0;
     if (t.hp <= 0) onDeath(t, u, aid); else checkBloodied(t, prev);
@@ -1137,10 +1147,12 @@ window.GAME_DATA = window.GAME_DATA || {};
         const did = aiStep(best);
         if (!did || best.hp <= 0) break;
       }
+      if (c) { refAdd('turns', 1); if (best.hasMovedThisTurn) refAdd('moved', 1); }
       if (c && !best.usedSkill) { c.idleTurns++; const w = best.st.confused > 0 ? 'confused' : best.aiWhy || 'other'; c.why[w] = (c.why[w] || 0) + 1; }   // why the turn passed (design/ai_tactics.md)
       if (over) break;
       if (best.hp > 0) endTurn(); else best.team = best.baseTeam;   // a unit that died on its own turn just passes the turn on
     }
+    if (TEL) for (const u of units) if (!u.owner && !u.totem && !u.obj) { const n = u.nTurn || 0, nc = Math.min(n, 20); refAdd('units', 1); refAdd('n', n); refAdd('nc', nc); refAdd('nc2', nc * nc); refAdd('maxHP', u.max); refAdd('pool', u.manaMax || 0); refAdd('stat', Math.max(u.pa || 0, u.ma || 0)); refAdd('spd', u.spd || 0); refAdd('mv', u.mv || 0); }
     const w = winner || 'Draw';
     const sv = w === 'Draw' ? [] : units.filter(u => u.baseTeam === w && u.hp > 0 && !u.owner);
     const maxSum = sv.reduce((a, u) => a + u.max, 0);
@@ -1198,7 +1210,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
 
   function freshTelemetry(pool) {
-    const telemetry = { classStats: {}, abStats: {} };
+    const telemetry = { classStats: {}, abStats: {}, ref: {} };   // ref: the balance reference for the effect values (design/effect_values.md)
     pool.forEach(id => {
       telemetry.classStats[id] = { picks: 0, wins: 0, dmg: 0, heal: 0, turns: 0, idleTurns: 0, taken: 0, absorbed: 0, overheal: 0, kills: 0, deaths: 0, deathTurn: 0, firstBlood: 0, survived: 0, ap: 0, moveAp: 0, dot: 0, why: {} };
     });
@@ -1587,7 +1599,14 @@ window.GAME_DATA = window.GAME_DATA || {};
     }
     const buttons = '<div class="exports"><button onclick="SIM_EXPORT(\'classes\')">Download class CSV</button><button onclick="SIM_EXPORT(\'abilities\')">Download ability CSV</button><button onclick="SIM_EXPORT(\'matchups\')">Download matchup CSV</button>' + (trackLoads ? '<button onclick="SIM_EXPORT(\'loadouts\')">Download loadout CSV</button>' : '') + '<button onclick="SIM_EXPORT(\'json\')">Download all JSON</button></div>';
 
-    window.SIM_LAST = { gearTier: document.getElementById('gearTier') ? +document.getElementById('gearTier').value : 1, secondary: secMode === 'random' ? secStats : null, count: count, teamSize: teamSize, classes: classRows, abilities: abRows, matchups: agg.vs, lens: lens, maps: agg.maps, side: agg.side };
+    const RF = telemetry.ref || {}, CSum = k => Object.values(telemetry.classStats).reduce((a, x) => a + (x[k] || 0), 0), turnsAll = Math.max(1, RF.turns || 0), dmgAll = CSum('dmg'), healAll = CSum('heal'), takenAll = CSum('taken'), hd = Math.max(1, RF.hitDmg || 0);
+    const ref = { out: (dmgAll + healAll) / turnsAll, dmgShare: dmgAll / Math.max(1, dmgAll + healAll), inc: takenAll / turnsAll, healIn: healAll / turnsAll, physShare: (RF.phys || 0) / hd,
+      elemShare: REF_EL.reduce((a, e) => a + (RF['el_' + e] || 0), 0) / hd / REF_EL.length, elem: Object.fromEntries(REF_EL.map(e => [e, (RF['el_' + e] || 0) / hd])), rangedShare: (RF.ranged || 0) / hd, spellShare: (RF.spell || 0) / hd, weaponShare: (RF.weapon || 0) / hd,
+      critChance: (RF.crits || 0) / Math.max(1, RF.hits || 0), castChance: (RF.castHits || 0) / Math.max(1, RF.hits || 0), moveNeed: (RF.moved || 0) / turnsAll, hitsPerTurn: (RF.weaponHits || 0) / turnsAll, adjAttacks: (RF.meleeHits || 0) / turnsAll,
+      turnsLeft: RF.nc ? (RF.nc2 / RF.nc - 1) / 2 : 0,   // own turns still to come, from a turn picked at random (each unit's count capped at 20)
+       turnsPerUnit: RF.units ? RF.n / RF.units : 0, manaValue: RF.mana ? dmgAll / RF.mana : 0, manaPerTurn: (RF.mana || 0) / turnsAll,
+      maxHP: RF.units ? RF.maxHP / RF.units : 0, manaPool: RF.units ? RF.pool / RF.units : 0, stat: RF.units ? RF.stat / RF.units : 0, speed: RF.units ? RF.spd / RF.units : 0, mv: RF.units ? RF.mv / RF.units : 0 };
+    window.SIM_LAST = { ref, gearTier: document.getElementById('gearTier') ? +document.getElementById('gearTier').value : 1, secondary: secMode === 'random' ? secStats : null, count: count, teamSize: teamSize, classes: classRows, abilities: abRows, matchups: agg.vs, lens: lens, maps: agg.maps, side: agg.side };
     document.getElementById('resultsTable').innerHTML = buttons + classTable +
       renderCompTable('Role Archetype Synergy (' + teamSize + '-Unit Makeup)', 'Role Lineup', archRows) +
       renderCompTable('Top 10 Highest Win-Rate Squads (Min ' + minCompSample + ' Matches)', teamSize + '-Class Lineup', topComps) +
