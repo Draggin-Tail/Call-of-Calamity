@@ -1,0 +1,227 @@
+// Effect values: what every extra effect is worth, in HP (design/effect_values.md; design/ai_tactics.md, phase 2).
+// One table for the AI (live context), the skill-budget tool and the cards (an average level-1 target).
+// Statuses are priced from their mechanical fields (combatRules.statuses), so a new status made of known fields is priced
+// at once; statuses with no fields (their rule lives in the engine by name) have their own entry in RULE.
+// Sign: every value is "good for the unit that has it". A foe's harm is the negative of the value to the foe.
+// REF holds the balance reference; it is provisional until the simulator measures it (step 2 of phase 2).
+(function () {
+  const FADE = 0.8;
+  // The average level-1 unit, tier 1 gear (provisional; to be measured by the sim).
+  const REF = {
+    out: 12,          // HP a unit's turn is worth: damage dealt plus healing done
+    dmgShare: 0.85,   // share of out that is damage (the rest is healing)
+    inc: 12,          // damage a unit takes per round
+    physShare: 0.6,   // share of incoming damage that is physical
+    elemShare: 0.08,  // share of incoming damage of any one element
+    healIn: 4,        // healing a unit receives per round
+    turnsLeft: 4,     // the unit's own turns that still matter
+    speed: 9, mv: 4, ap: 4,
+    moveNeed: 0.5,    // chance a turn needs a move first
+    rangedShare: 0.4, spellShare: 0.4, weaponShare: 0.6, // share of units (or output) that are ranged, spells, weapon skills
+    critChance: 0.1, critBonus: 0.5,
+    castChance: 0.15, // chance a unit is mid-cast when hit
+    pBreak: 0.5,      // chance a breakable control is broken before the target's turn
+    manaValue: 1.5,   // HP a mana point buys (out over mana spent a turn)
+    manaPool: 30, maxHP: 60, stat: 10,
+    hitsPerTurn: 1.5, // weapon hits a unit lands in its turn
+    adjAttacks: 0.6,  // melee attacks a unit takes per round
+    pCash: 0.8        // chance a set-up is cashed in
+  };
+  const ctxOf = c => Object.assign({}, REF, c || {});
+  // a lasting effect: d turns, each later one worth FADE of the one before, no longer than the turns that still matter
+  const D = (d, c) => { const n = Math.max(0, Math.min(d, c.turnsLeft)); let s = 0, w = 1; for (let i = 0; i < n; i++) { s += w; w *= FADE; } return s; };
+  const ap = c => c.out / c.ap, hex = c => 2 / c.mv * ap(c);   // one AP, one hex of movement, in HP
+
+  // ---- Group 1: status fields, value per turn of one stack to the unit that has it ----
+  // f(value, ctx, status) -> HP per turn
+  const FIELD = {
+    // tempo
+    speedDelta: (v, c) => v / c.speed * c.out,
+    apDelta: (v, c) => v * ap(c),
+    moveDelta: (v, c) => v * hex(c) * c.moveNeed,
+    jumpDelta: (v, c) => v * 0.5 * hex(c) * c.moveNeed,
+    weaponCostDelta: (v, c) => -v * c.weaponShare * ap(c),
+    spellCostDelta: (v, c) => -v * c.spellShare * ap(c),
+    freezeCooldowns: (v, c) => -0.25 * c.out,
+    noManaRegen: (v, c) => -0.12 * c.manaPool * c.manaValue,
+    manaRegenPct: (v, c) => v / 100 * c.manaPool * c.manaValue,
+    skipsTurn: (v, c, s) => -c.out * (s.breaksOnDamage ? 1 - c.pBreak : 1) - (s.clearsOnApply ? c.castChance * c.out : 0),
+    // throughput
+    damageMultiplier: (v, c) => (v - 1) * c.dmgShare * c.out,
+    damageDealtMultiplier: (v, c) => (v - 1) * c.dmgShare * c.out,
+    weaponBonus: (v, c) => v * c.weaponShare * c.dmgShare * c.out,
+    paPerStack: (v, c) => v * c.weaponShare * c.dmgShare * c.out,
+    strikeMult: (v, c) => (v - 1) * 0.5 * c.dmgShare * c.out,   // the first strike after a long move: about half the turns
+    gapReach: (v, c) => v * hex(c) * c.moveNeed * 0.5,
+    critDelta: (v, c) => v / 100 * c.critBonus * c.dmgShare * c.out,
+    critMultiplier: (v, c) => (v - 1 - c.critBonus) * c.critChance * c.dmgShare * c.out,
+    guaranteedCrit: (v, c) => (1 - c.critChance) * c.critBonus * c.dmgShare * c.out * 0.5,   // one shot of the turn
+    rangeDelta: (v, c) => v * 0.15 * c.rangedShare * c.out,
+    lifesteal: (v, c) => v / 100 * c.dmgShare * c.out,
+    // what it takes
+    damageTakenMultiplier: (v, c) => -(v - 1) * c.inc,
+    armorBonus: (v, c) => v / 100 * 0.5 * c.physShare * c.inc,
+    resBonus: (v, c) => v / 100 * 0.5 * (1 - c.physShare) * c.inc,
+    resPerStack: (v, c) => v / 100 * c.elemShare * c.inc,
+    flatTakenK: (v, c) => -v * c.stat * c.adjAttacks * 2,   // every hit on it adds holy damage
+    healMultiplier: (v, c) => (v - 1) * c.healIn,
+    lifeBack: (v, c) => -v * c.inc,
+    redirectsAllyDamage: (v, c) => v * 0.3 * c.inc,
+    reflectK: (v, c) => v * c.stat * c.adjAttacks,
+    parryMultiplier: (v, c) => (1 - v) * 0.5 * c.inc * c.adjAttacks + 0.3 * c.out * c.adjAttacks,
+    untargetable: (v, c) => 0.8 * c.inc,
+    // denial
+    blocks: (v, c) => v.reduce((s, b) => s + (BLOCK[b] ? BLOCK[b](c) : BLOCK.other(c)), 0),
+    switchesTeam: (v, c) => -2 * c.out,   // provisional: the sim measures Charm first (user, 2026-12-19)
+    immune: (v, c) => 0.15 * c.out,
+    zocRangePenalty: (v, c) => 0.1 * c.out,
+    zone: (v, c) => 0.3 * c.out,
+    killRefund: (v, c) => 0.1 * c.out,
+    freeStep: (v, c) => 0.1 * c.out,
+    freeDrop: (v, c) => 0.02 * c.out, noFallDamage: (v, c) => 0.02 * c.out,
+    gainOnHurt: (v, c) => 0.05 * c.out,
+    spellBacklash: (v, c) => -0.3 * c.spellShare * c.out,
+    ignoresVanish: (v, c) => -0.05 * c.out,
+    // HP over time: one tick a turn ([turns, amount] is read by status())
+    tick: () => 0,
+    // shields count what they will absorb
+    stacks: () => 0,
+    // stacking payoffs: a share of what the third stack does
+    discharge: (v, c) => -v.k * c.stat / 3,   // the third Static discharges on its bearer
+    atStacks: (v, c) => -c.out / 3,   // the third Chill Freezes
+    enchant: (v, c) => c.hitsPerTurn * (v.k * c.stat + (v.burn ? v.burn.turns * v.burn.k * c.stat * 0.8 : 0)),
+    // set by a skill; the skill's own price counts it
+    ward: () => 0, stance: () => 0
+  };
+  // fields that only describe how another field works, or when it runs out
+  const META = new Set(['label', 'desc', 'negative', 'decrement', 'stackable', 'clearsAtTurnStart', 'storedOn', 'aiRule', 'clearedBy', 'clearedAt',
+    'clearsOnApply', 'breaksOnDamage', 'selfDebuff', 'consumedOnAttack', 'payload', 'resElement', 'resetAt', 'movedHexes',
+    'ignoresShield']);   // ignoresShield: Burn gets past a shield; only the AI's live context counts it
+  const BLOCK = {
+    move: c => -c.moveNeed * 0.5 * c.out, dash: c => -0.05 * c.out, forcedMove: c => 0.03 * c.out,
+    ability: c => -0.85 * c.out, guard: c => -0.03 * c.out, 'tag:spell': c => -c.spellShare * c.out, other: c => -0.1 * c.out
+  };
+  // statuses whose rule lives in the engine by name (no fields), per turn
+  const RULE = {
+    disarm: c => -0.6 * c.weaponShare * c.out, taunt: c => 0.3 * c.inc, evasion: c => 0.5 * c.out, deathSave: c => c.out,
+    guard: c => 0.5 * c.inc, charge: c => ap(c), confused: c => -0.8 * c.out, fear: c => -0.2 * c.out,
+    contract: c => -0.2 * c.out, quarry: c => -0.15 * c.out, lien: c => -0.1 * c.out, lawbreaker: c => -0.1 * c.out, pardoned: c => 0.05 * c.out,
+    kings_writ: c => 0.1 * c.out, hue: c => 0.1 * c.out, break_word: c => 0.4 * c.spellShare * c.out, unbent: c => 0.3 * (1 - c.physShare) * c.inc,
+    chanting: () => 0, last_rider: c => 0.05 * c.out, riding: c => 0.05 * c.out, lantern: c => 0.1 * c.out, overwatch: c => 0.4 * c.out,
+    widen: c => 0.3 * c.out, twin: c => 0.6 * c.out, quickcast: c => ap(c), reach: () => 0,
+    rot: c => -2, shield: () => 0, poison: () => 0, bleed: () => 0, burn: () => 0, regen: () => 0
+  };
+  // paid once, not every turn: a payoff, a single hit avoided, the next spell or crit
+  const ONCE = new Set(['atStacks', 'discharge', 'guaranteedCrit', 'critMultiplier', 'evasion', 'deathSave', 'quickcast', 'twin', 'widen', 'charge']);
+  const statusDef = (S, name) => (S && S[name]) || null;
+  // value to the unit that has it: status `name` for `turns` turns (or a DoT [turns, amount]), `stacks` stacks
+  function status(S, name, turns, stacks, c0) {
+    const c = ctxOf(c0), s = statusDef(S, name); if (!s && !RULE[name]) return { v: 0, missing: name };
+    let n = Array.isArray(turns) ? turns[0] : turns; if (typeof n !== 'number') n = 1; if (s && s.consumedOnAttack) n = Math.min(n, 1);
+    const k = stacks || 1; let per = 0, now = 0;
+    if (Array.isArray(turns) || (s && s.tick)) { const amt = Array.isArray(turns) ? +turns[1] || 0 : 2; return { v: (name === 'regen' ? 1 : -1) * amt * D(n, c) }; }
+    if (name === 'shield') return { v: Math.min(+turns || 0, c.inc * D(3, c)) };
+    if (RULE[name]) { if (ONCE.has(name)) now += RULE[name](c); else per += RULE[name](c); }
+    if (s) for (const f in s) { if (META.has(f)) continue; const fn = FIELD[f]; if (!fn) return { v: 0, missing: name + '.' + f }; if (ONCE.has(f)) now += fn(s[f], c, s); else per += fn(s[f], c, s); }
+    return { v: (per * D(n, c) + now) * k };
+  }
+
+  // ---- Group 2: trigger effects, value to the side that sets them off ----
+  const TRIGGER = {
+    applyStatus: (e, c, S) => { const v = status(S, e.status, e.turns || e.payload || 1, 1, c).v; return e.target === 'self' || e.target === 'pet' ? v : -v; },
+    push: (e, c) => (e.hexes || 1) * hex(c),
+    pull: (e, c) => (e.hexes || 1) * hex(c),
+    teleport: (e, c) => e.target === 'self' ? 0.3 * c.out : (e.hexes || 1) * hex(c),
+    gainMeter: (e, c) => (e.amount || 0) / 100 * c.out,
+    gainMana: (e, c) => (e.amount || 0) * c.manaValue,
+    reduceCooldown: (e, c) => (e.amount || 1) * 0.25 * c.out,
+    stripBuffs: (e, c) => (e.count || 1) * 0.25 * c.out,
+    cleanse: (e, c) => (e.count || e.amount || 1) * 0.25 * c.out,
+    heal: (e, c) => +e.amount || 0, shield: (e, c) => Math.min(+e.amount || 0, c.inc)
+  };
+
+  // ---- Groups 3 to 6: skill keys ----
+  const BASE = new Set(['n', 'desc', 'descT', 'tags', 'id', 'shot', 'jp', 'k', 'c', 'm', 'r', 'ct', 'parts', 'wr', 'wn', 'cd', 'area', 'len', 'radius', 'self',
+    'aiBonus', 'lineRange', 'fx', 'selfFx', 'triggers', 'isAttack', 'wid', 'turns', 'enchantShow', 'withSelf', 'forkJitter', 'free', 'p', 'summonId', 'spot']);
+  // Group 3: keys that change the hit itself; the damage estimate counts them
+  const HIT = new Set(['flank', 'ignore', 'pierceShield', 'bonusVsStatus', 'multVsStatus', 'bonusPerStack', 'bonusPerNegative', 'bonusPerDot', 'bonusIfVanished',
+    'bonusOnWild', 'bonusIfPetAdjacent', 'bonusPerWardedAlly', 'shieldScale', 'execute', 'contractMult', 'quarryMult', 'vsBarrier', 'vsLaw', 'bloodied', 'flurry',
+    'shots', 'arrows', 'rimShare', 'centerOnly', 'multIfAny', 'allStacks', 'debtDmg', 'lance', 'storm', 'holy', 'triage', 'sanctify', 'widen', 'widenSplash', 'twin',
+    'randomEach', 'burstMa', 'riftAim', 'riftReach', 'flowRadius', 'finisherAt', 'thornsElement', 'linkToo', 'bankIfEmpty', 'aimDiscount', 'spendAim', 'rootedAim',
+    'siegeRaze', 'breaksWalls', 'throwAside', 'fxHit', 'fxUnless', 'fxVsStatus', 'groundStartOnly', 'compound', 'ledgerHeal', 'onlyStatus', 'exorcism']);
+  // Group 6: limits on when the skill can be used
+  const LIMIT = new Set(['needs', 'needsSay', 'needsPet', 'needsBloodied', 'needsDebt', 'minR', 'onlyCart', 'story', 'nearCart', 'beside', 'besideAlly', 'myLien',
+    'hpCostMax', 'pickup', 'winch', 'work', 'linkReach', 'swap', 'transferStatus', 'follows', 'packCd', 'corpse', 'ontoWild', 'climbBonus']);
+  // Group 4: riders with a direct price, value to the side that uses the skill. (A: the resolved skill, dmg: its expected damage)
+  const RIDER = {
+    stagger: (v, c) => v / 100 * c.out + (c.castChance * c.out) * Math.min(1, v / 10),
+    mv: (v, c) => v * hex(c) * 0.5, leap: (v, c) => v * hex(c) * 0.5, shotBlink: (v, c) => hex(c) * 0.5, stepAfter: (v, c) => hex(c) * 0.5,
+    flickerBlink: (v, c) => hex(c) * 0.5, freeLeap: (v, c) => 2 * hex(c) * 0.5, trample: (v, c) => hex(c), dashLine: (v, c) => 2 * hex(c) * 0.5, shove: (v, c) => hex(c),
+    drain: (v, c, A, dmg) => v * dmg, drainPerDebuff: (v, c, A, dmg) => v * dmg * 0.5, healSelfPerHit: (v, c) => (v.base || 0) + (v.perBleed || 0),
+    selfHealIfNegative: (v, c) => (+v || 0) * 0.5, drainIfPulled: (v, c, A, dmg) => 0.3 * dmg, healPerFeared: (v, c) => +v * 0.5 || 0,
+    hpCostPct: (v, c) => -v / 100 * c.maxHP,
+    detonate: (v, c) => 0.3 * c.out, detonateRegen: (v, c) => 0.3 * c.out, consumeStatus: (v, c) => 0.2 * c.out, judgedBurst: (v, c) => 0.3 * c.out,
+    giveMana: (v, c) => (+v || 0) * c.manaValue, burnMana: (v, c) => 4 * c.manaValue, drainMana: (v, c) => (+v || 3) * c.manaValue,
+    stunIfFlank: (v, c, A, dmg, S) => 0.4 * -status(S, 'stun', 1, 1, c).v,
+    extraStacks: (v, c) => (+v || 1) * 0.1 * c.out,
+    cleanse: (v, c) => (+v || 1) * 0.25 * c.out,
+    wardDmg: (v, c) => 0.6 * (v.x || 1) * c.stat, ward: () => 0,
+    orderAlly: (v, c) => 0.5 * c.out, pincer: (v, c) => 0.15 * c.out,
+    spray: (v, c) => 0.3 * c.out,   // Spellbow shots: elemental spray over the hexes around the target
+    rot: (v, c) => (+v || 1) * 2 * D(3, c)   // Rot stacks: 2 a turn each, until washed off
+  };
+  // Group 5: set-ups (resources and board objects): the payoff they add, times the chance it is cashed in, one turn away.
+  // A first formula of one shape for each; the class plans of phase 6 refine them.
+  const later = (payoff, c, turns) => payoff * c.pCash * Math.pow(FADE, turns || 1);
+  const SETUP = {
+    opener: (v, c) => later(0.25 * c.out, c), finisher: () => 0, flowPer: () => 0, flowStagger: () => 0,
+    shadeGain: (v, c) => later(0.25 * c.out, c), shadeSpend: () => 0, voltGain: (v, c) => later(0.2 * c.out, c), voltPerHit: (v, c) => later(0.1 * c.out, c),
+    spendVolts: () => 0, encore: (v, c) => later(0.2 * c.out, c), spendVerse: () => 0, aim: (v, c) => later(0.3 * c.out, c), charge: (v, c) => later(ap(c), c),
+    rageGain: (v, c) => later((+v || 1) * 0.1 * c.out, c), wfPer: (v, c) => later(0.1 * c.out, c), coat: (v, c) => later(3 * 0.15 * c.out, c), coatDot: () => 0, equip: (v, c) => later(0.15 * c.out, c, 0),
+    contract: (v, c) => later(0.4 * c.out, c), markQuarry: (v, c) => later(0.3 * c.out, c), debt: (v, c) => later(0.3 * c.out, c),
+    lien: (v, c) => later(0.3 * c.out, c), lienAdd: (v, c) => later(0.1 * c.out, c), loan: (v, c) => later(ap(c), c), forgive: (v, c) => later(0.2 * c.out, c),
+    callIn: (v, c) => 0.3 * c.out, foreclose: (v, c) => 0.5 * c.out, garnish: (v, c) => ap(c) * 2, law: (v, c) => later(0.3 * c.out, c),
+    stance: (v, c) => later(0.3 * c.out, c, 0), doctrine: (v, c) => later(0.4 * c.out, c, 0), order: (v, c) => later(0.3 * c.out, c, 0),
+    enchant: (v, c) => later(c.hitsPerTurn * 0.3 * c.out, c, 0), blessing: (v, c) => later(0.2 * c.out, c), wild: (v, c) => later(0.3 * c.out, c),
+    strangle: (v, c) => 0.5 * c.out, wildfire: (v, c) => 0.5 * c.out, igniteR: () => 0, ignite: (v, c) => 0.3 * c.out, oil: (v, c) => 0.2 * c.out,
+    vantage: (v, c) => 0.15 * c.out, emplace: (v, c) => later(0.3 * c.out, c, 0),
+    // board objects: value per turn x expected life (fading)
+    totem: (v, c) => 0.3 * c.out * D(3, c), totemHp: () => 0, pulse: () => 0, echoNet: (v, c) => 0.1 * c.out,
+    wall: (v, c) => 0.3 * c.out * D(2, c), wardBurst: (v, c) => 0.5 * c.out, hallow: (v, c) => 0.3 * c.out * D(2, c), consecrates: (v, c) => 0.2 * c.out * D(2, c),
+    groundFx: () => 0, well: (v, c) => 0.3 * c.out, rod: (v, c) => 0.3 * c.out * D(3, c), tempest: (v, c) => 0.5 * c.out * D(2, c),
+    banner: (v, c) => 0.3 * c.out * D(3, c), linkAlly: (v, c) => 0.3 * c.out * D(3, c), linkShare: () => 0, linkMend: () => 0, linkMove: (v, c) => 0.2 * c.out,
+    linkBleed: () => 0, riftEcho: (v, c) => 0.2 * c.out,
+    minion: (v, c) => c.out * D(3, c) * 0.5, corpseRaise: () => 0, revive: (v, c) => c.out * D(c.turnsLeft, c), petStrike: (v, c) => 0.5 * c.out,
+    cart: (v, c) => 0.3 * c.out * D(3, c), cartBoost: (v, c) => 0.2 * c.out, cartDrive: (v, c) => 0.4 * c.out, brace: (v, c) => 0.3 * c.inc,
+    chain: (v, c) => 0.1 * c.out, persist: (v, c) => 0.2 * c.out, snap: () => 0, boost: () => 0
+  };
+  // price a resolved skill's extras (not its direct damage, heal or shield): [{ key, v }] and the total, value to its user
+  function price(A, S, c0, dmg) {
+    const c = ctxOf(c0), out = []; dmg = dmg || 0; const add = (key, v) => { if (v) out.push({ key, v: Math.round(v * 10) / 10 }); };
+    const onFoe = A.k === 'dmg' || A.k === 'debuff' || A.k === 'trap';   // fx land on the target: a foe for damage, debuffs and traps, a friend (or the user) otherwise
+    for (const k in A.fx || {}) { if (k === 'shield') continue; const s = status(S, k, A.fx[k], 1, c); add('fx.' + k, onFoe ? -s.v : s.v); }
+    for (const k in A.selfFx || {}) add('self.' + k, status(S, k, A.selfFx[k], 1, c).v);
+    for (const g of A.triggers || []) for (const e of g.effects || []) if (TRIGGER[e.type]) add('trig.' + e.type, TRIGGER[e.type](e, c, S));
+    for (const k in A) { if (RIDER[k]) add(k, RIDER[k](A[k], c, A, dmg, S)); else if (SETUP[k]) add(k, SETUP[k](A[k], c, A)); }
+    return { total: Math.round(out.reduce((s, x) => s + x.v, 0) * 10) / 10, parts: out };
+  }
+  // Everything a skill or status uses that has no price: the coverage test fails on any of these.
+  function missing(D0) {
+    const S = D0.combatRules.statuses, miss = new Set(), seen = new Set();
+    const checkStatus = n => { if (seen.has(n)) return; seen.add(n); const s = S[n]; if (!s && !RULE[n]) { miss.add('status ' + n); return; }
+      for (const f in s || {}) if (!META.has(f) && !FIELD[f]) miss.add('status field ' + n + '.' + f);
+      if (s && s.atStacks) for (const k in s.atStacks) for (const n2 in s.atStacks[k]) checkStatus(n2);
+      if (s && s.enchant && s.enchant.fx) for (const n2 in s.enchant.fx) checkStatus(n2); };
+    for (const n in S) checkStatus(n);
+    for (const [id, A] of Object.entries(D0.abilities)) {
+      for (const k in A) if (!BASE.has(k) && !HIT.has(k) && !LIMIT.has(k) && !RIDER[k] && !SETUP[k]) miss.add('skill key ' + k + ' (' + id + ')');
+      for (const k in A.fx || {}) if (k !== 'shield') checkStatus(k);
+      for (const k in A.selfFx || {}) if (k !== 'shield') checkStatus(k);
+      for (const g of A.triggers || []) for (const e of g.effects || []) { if (!TRIGGER[e.type]) miss.add('trigger ' + e.type + ' (' + id + ')'); if (e.status) checkStatus(e.status); }
+    }
+    return [...miss].sort();
+  }
+  const api = { FADE, REF, ONCE, D, ctxOf, FIELD, META, BLOCK, RULE, TRIGGER, BASE, HIT, LIMIT, RIDER, SETUP, status, price, missing };
+  if (typeof window !== 'undefined') window.GAME_EFFECTS = api; else if (typeof self !== 'undefined') self.GAME_EFFECTS = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})();
