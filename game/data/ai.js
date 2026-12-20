@@ -49,9 +49,10 @@ function step(E,u){
   const EF=EFX||(typeof GAME_EFFECTS!=='undefined'?GAME_EFFECTS:null),SDEF=CR.statuses,REFV=EF&&EF.REF,outC=new Map();
   const outOf=t=>{if(outC.has(t))return outC.get(t);let b=0;for(const x of t.ab||[]){const X=AB[x];if(!X||(X.k!=='dmg'&&X.k!=='heal')||!X.parts||!X.c)continue;b=Math.max(b,LO.base(t,LO.resolve(t,X))/X.c/(t.factor||1))}
     const o=REFV.out*Math.max(0.3,Math.min(3,b/5.25));outC.set(t,o);return o}; // 5.25: the average best skill per AP at the reference
+  const reachC=new Map(),reachOf=t=>{if(reachC.has(t))return reachC.get(t);let r=0;for(const x of t.ab||[]){const X=AB[x];if(X&&X.k==='dmg')r=Math.max(r,LO.resolve(t,X).r||1)}reachC.set(t,r);return r}; // a unit's longest damaging reach
   const ctxFor=(t,friend)=>{const healer=t.ab.some(x=>AB[x]&&AB[x].k==='heal'),ranged=t.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r>=3),adj=alive().some(f=>f.team!==t.team&&dist(f,t)<=1);
     return {out:outOf(t),dmgShare:healer?0.5:0.9,spellShare:spellUser(t)?0.8:0.05,weaponShare:t.ab.some(x=>AB[x]&&LO.usesWeapon(AB[x]))?0.8:0.2,rangedShare:ranged?0.8:0.1,
-      moveNeed:adj?0.1:0.8,castChance:t.cast?1:0,turnsLeft:REFV.turnsLeft*Math.max(0.3,Math.min(1,t.hp/t.max+0.2)),manaPool:t.manaMax||0,pFollow:0,
+      moveNeed:adj?0.1:0.8,castChance:t.cast?1:0,manaNeed:t.manaMax&&t.ab.some(x=>AB[x]&&manaCost(t,x)>0)?Math.max(0,1-t.mana/t.manaMax):0,turnsLeft:REFV.turnsLeft*Math.max(0.3,Math.min(1,t.hp/t.max+0.2)),manaPool:t.manaMax||0,pFollow:0,
       inc:friend?REFV.inc*(alive().some(f=>f.team!==t.team&&dist(f,t)<=3)?1.5:0.4):REFV.inc}};
   // what status k (from fx value q) is worth to t, counting only what is new: a status already on adds only the turns beyond what is left
   const stVal=(k,q,t,friend)=>{if(!EF||k==='shield')return 0;const sd=SDEF[k];if(t.st.tranquil>0&&!friend&&SDEF.tranquil.immune.includes(k))return 0;
@@ -74,7 +75,10 @@ function step(E,u){
     if(EF){for(const k in fx)v-=stVal(k,fx[k],t)}else{for(const k of ['poison','bleed','burn'])if(fx[k]&&!t.st[k]){const q=Array.isArray(fx[k])?fx[k]:[2,fx[k]];v+=q[0]*q[1]/lvl*0.8}
     for(const k in fx){const w=RW[k];if(w&&!(t.st[k]>0))v+=typeof w==='function'?w(t):w}}   // the effect table, or the old weights without it
     if(A.triggers&&A.triggers.some(g=>g.effects&&g.effects.some(e=>(EF?/stealMeter|stripBuffs|detonateDots/:/push|pull|stealMeter|stripBuffs|detonateDots/).test(e.type))))v+=3; // a shove on open ground is worth about nothing (effect table): the ground below counts
-    for(const g of A.triggers||[])for(const e of g.effects||[])if((e.type==='push'||e.type==='pull')&&e.target==='victim'){const P=pushPath(t,u,e.hexes||1,e.type);v+=(P.fall+(P.hit?LO.collisionDmg(t):0))/lvl} // a push off a ledge or into a wall is worth its damage
+    for(const g of A.triggers||[])for(const e of g.effects||[])if((e.type==='push'||e.type==='pull')&&e.target==='victim'){const P=pushPath(t,u,e.hexes||1,e.type);v+=(P.fall+(P.hit?LO.collisionDmg(t):0))/lvl // a push off a ledge or into a wall is worth its damage
+      const end=P.steps.length?{x:P.steps[P.steps.length-1][0],y:P.steps[P.steps.length-1][1]}:null; // a shove that breaks a melee-only foe's contact costs it a move (2 AP) to come back (user, 2026-12-19)
+      if(EF&&e.type==='push'&&end&&reachOf(t)<=1){const mine=alive().filter(m=>m.team===u.team&&!m.obj),before=mine.some(m=>dist(m,t)<=1),after=mine.some(m=>m!==u&&dist(m,end)<=1)||dist(u,end)<=1;
+        if(before&&!after){v+=2*outOf(t)/3;if(reachOf(u)<=1&&!foes.some(f=>f!==t&&dist(f,u)<=1))v-=2*outOf(u)/3}}} // the shover pays the same if it was melee-only with no one else beside it
     if(A.drain||A.drainShield||A.drainAlly)v+=2;if(A.drainPerDebuff)v+=Math.min(u.max-u.hp,LO.base(u,A)*(A.drain+A.drainPerDebuff*LO.selfDebuffs(u)))/lvl*0.9;if(A.leap)v+=2;if(A.selfFx&&A.selfFx.feral)v+=1.5;if(A.petStrike)v+=(A.petStrike.p?A.petStrike.p/lvl:4);if(A.aiBonus)v+=A.aiBonus;if(A.randomEach)v+=4.5;if(A.banner&&u.doctrine)v+=3;if(A.orderAlly&&LO.orderTarget(u,alive(),dist,A.orderAlly))v+=3.5;if(A.pincer&&LO.pincered(u,t,alive()))v+=A.pincer.stagger/5;if(A.spendVerse&&A.spendVerse.atMax&&u.verse>=CR.verse.max)v+=4;for(const g of A.triggers||[])for(const e of g.effects||[]){if(e.type==='gainCharge'&&e.target==='self'&&u.charge<CR.charge.max)v+=2.5;if(e.type==='heal'&&e.target==='self')v+=Math.min(e.amount,u.max-u.hp)/lvl*0.8;if(e.type==='gainMana'&&e.target==='self'&&u.manaMax&&u.mana<u.manaMax*0.6)v+=Math.min(e.amount,u.manaMax-u.mana)*0.6}return v};
   // Monk: an opener is worth more when a finisher can follow it with the Flow it adds.
   const flowGain=A=>A.opener&&u.lastOpener!==A.id&&(u.flow||0)<CR.flow.max&&u.ab.some(x=>AB[x]&&AB[x].finisher&&cost(u,x)+A.c<=L&&!(u.cd[x]>0)&&!blockReason(u,x))&&near(u,3)>0;
@@ -108,17 +112,17 @@ function step(E,u){
   const enchantValue=(A,t)=>{if(t.totem||LO.enchantOf(t))return 0;const k=enchantOfCast(u,A),E=CR.statuses[k].enchant,pw=x=>effP(t,LO.resolve(t,AB[x]),x),dm=t.ab.filter(x=>AB[x]&&AB[x].k==='dmg'),top=Math.max(1,...dm.map(pw)),wp=Math.max(0,...dm.filter(x=>LO.usesWeapon(AB[x])).map(pw)),w=Math.min(1,wp/top);
     const reachW=(t.wpn&&t.wpn.r)||1,f0=foes.filter(f=>!hidden(f,u)).sort((p,q)=>dist(p,t)-dist(q,t))[0];if(!f0)return 0;const d=dist(f0,t),close=d<=t.mv+reachW?1:d<=t.mv*2+reachW?0.5:0.15;
     const res=Math.max(0,1-LO.partPct(null,f0,{stat:'magic',element:E.element})/100);return (2+u.ma/lvl*0.55)*w*w*close*res*enchantFit(k,t,f0)};
-  const ally=(A,t)=>{let v=0;const fx=A.fx||{},th=near(t,3)>0;if(A.enchant)return enchantValue(A,t);
+  const ally=(A,t)=>{const EFA=EF;let v=0;const fx=A.fx||{},th=near(t,3)>0;if(A.enchant)return enchantValue(A,t);
     if(A.spendVolts&&A.spendVolts.shieldPer&&th)v+=(u.volts||0)*A.spendVolts.shieldPer/lvl*0.5;
-    if(A.giveMana&&t.manaMax&&t.mana<t.manaMax*0.7)v+=Math.min(A.giveMana,t.manaMax-t.mana)*0.5;if(!EF&&(fx.tempo1||fx.tempo2)&&!(t.st.tempo2>0))v+=1.5;
+    if(A.giveMana&&t.manaMax&&t.mana<t.manaMax*0.7)v+=Math.min(A.giveMana,t.manaMax-t.mana)*0.5;if(!EFA&&(fx.tempo1||fx.tempo2)&&!(t.st.tempo2>0))v+=1.5;
     if(A.linkBleed&&!(t.st.bloodthirst>0))v+=near(t,3)?3:0.5;
-    if(fx.shield)v+=Math.max(0,Math.min(fx.shield/lvl,12)-(t.st.shield||0)/lvl*0.6)*(th?0.7:0.25);if(!EF){if(fx.haste&&!(t.st.haste>0))v+=th?2.5:4;if(fx.clarity&&!(t.st.clarity>0)&&t.manaMax&&t.mana<t.manaMax*0.7)v+=Math.min(8,(t.manaMax-t.mana)*0.35);if(fx.empowered&&!(t.st.empowered>0))v+=5}
-    if(fx.regen&&!(t.st.regen>0)){const q=fx.regen;v+=Math.min(q[0]*q[1],t.max-t.hp+(th?q[0]*q[1]*0.4:0))/lvl*0.6}if(!EF&&fx.deathSave&&!(t.st.deathSave>0))v+=t.hp<t.max*0.5?9:2;
-    if(EF){for(const k in fx){if(k==='shield'||k==='regen'||/^ward_/.test(k)||(k==='clarity'&&!(t.manaMax&&t.mana<t.manaMax*0.9)))continue;if(k==='deathSave'&&t.hp>=t.max*0.5){v+=0.2*stVal(k,fx[k],t,true);continue}v+=stVal(k,fx[k],t,true)}}   // the effect table, for this ally now
+    if(fx.shield)v+=Math.max(0,Math.min(fx.shield/lvl,12)-(t.st.shield||0)/lvl*0.6)*(th?0.7:0.25);if(!EFA){if(fx.haste&&!(t.st.haste>0))v+=th?2.5:4;if(fx.clarity&&!(t.st.clarity>0)&&t.manaMax&&t.mana<t.manaMax*0.7)v+=Math.min(8,(t.manaMax-t.mana)*0.35);if(fx.empowered&&!(t.st.empowered>0))v+=5}
+    if(fx.regen&&!(t.st.regen>0)){const q=fx.regen;v+=Math.min(q[0]*q[1],t.max-t.hp+(th?q[0]*q[1]*0.4:0))/lvl*0.6}if(!EFA&&fx.deathSave&&!(t.st.deathSave>0))v+=t.hp<t.max*0.5?9:2;
+    if(EFA){for(const k in fx){if(k==='shield'||k==='regen'||/^ward_/.test(k)||(k==='clarity'&&!(t.manaMax&&t.mana<t.manaMax*0.9)))continue;if(k==='deathSave'&&t.hp>=t.max*0.5){v+=0.2*stVal(k,fx[k],t,true);continue}v+=stVal(k,fx[k],t,true)}}   // the effect table, for this ally now
     else{if(fx.quick&&!(t.st.quick>0))v+=th?1.5:3;if(fx.rage&&LO.stacks(t,'rage')<CR.statuses.rage.stackable)v+=th?3.5:1.5;
     for(const k of ['zoc','thorns','intercept','steeled','unmovable','farsight','vanish','siege'])if(fx[k]&&!(t.st[k]>0))v+=th?3:1}
     if(A.cleanse)v+=5*Math.min(A.cleanse,NEG.filter(k=>t.st[k]).length);if(A.transferStatus&&NEG.some(k=>t.st[k]))v+=6;
-    if(!EF&&fx.featherfall&&!(t.st.featherfall>0))v+=ht(t.x,t.y)>=2&&near(t,2)?3:0.2;
+    if(!EFA&&fx.featherfall&&!(t.st.featherfall>0))v+=ht(t.x,t.y)>=2&&near(t,2)?3:0.2;
     if(A.triggers)for(const g of A.triggers)for(const e of g.effects||[])if(e.type==='gainMeter'&&e.target==='target')v+=Math.min(e.amount||0,100-t.meter)/6;
     if(A.ward&&!(t.st[CR.wards[A.ward].status]>0)){const D=CR.wards[A.ward]; // a ward is worth its burst, if someone is likely to spring it
       if(D.on==='control')v+=foes.some(f=>dist(f,t)<=6&&f.ab.some(x=>AB[x]&&LO.controlKeys(AB[x].fx).length))?3.5:0.3;
