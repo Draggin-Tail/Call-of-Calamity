@@ -41,7 +41,7 @@ window.GAME_DATA.combatRules = {
   flow: { max: 3 },                                       // Monk: openers build it, finishers spend it, gone at end of turn
   // Ranger Wilds and Warden terrain (visible hexes), and the Beastlord's Warder.
   wilds: { vineLashRange: 3, burnTurns: 2, bleedTurns: 2, spreadTurns: 3, thornCost: 1, shield: 0.33, thornsTurns: 2 },
-  warder: { guardShare: 0.3, flankBonus: 0.5, biteHeal: 0.13, huntBite: 0.5, guardShield: 0.3 },   // orders (user, 2026-12-19): free, once a turn; Hunt bites now at this share of Spirit Bite, Guard shields the Warder by this share of its max HP
+  warder: { guardShare: 0.3, flankBonus: 0.5, biteHeal: 0.13, huntBite: 0.33, guardShield: 0.3 },   // orders (user, 2026-12-19): free, once a turn; Hunt bites now at this share of Spirit Bite, Guard shields the Warder by this share of its max HP
   volts: { max: 6 },                                      // Stormcaller's Storm Charge: generated and spent by its own skills
   debt: { capPct: 0.3, repay: 0.25, interest: 0.1 },      // Blood Knight's Crimson Debt: cap (share of max HP), repaid per damage dealt, lost as HP each own turn
   shade: { max: 3 },                                      // Shadowmage's own Charge
@@ -216,6 +216,7 @@ window.GAME_DATA.combatRules = {
     doc_skirmish_cost:{ label: 'Skirmish drawback', damageDealtMultiplier: 0.8, healMultiplier: 0.75, desc: 'Skirmish drawback: -20% damage and -25% healing received.' },
     haste:   { label: 'Haste',   speedDelta: 3,  decrement: 'ownTurnEnd', desc: 'Haste: +3 Speed.' },
     tempo1:  { label: 'Anthem',  speedDelta: 1,  decrement: 'ownTurnEnd', desc: 'Anthem: +1 Speed.' },
+    tempo:   { label: 'Tempo',   speedDelta: 1,  decrement: 'ownTurnEnd', desc: 'Tempo: +1 Speed.' },   // Tempo Reel (class balance, 2026-12-20)
     tempo2:  { label: 'Tempo',   speedDelta: 2,  decrement: 'ownTurnEnd', desc: 'Tempo: +2 Speed.' },
     wither:  { negative: true, label: 'Wither',  damageMultiplier: 0.7, decrement: 'ownTurnEnd', desc: 'Wither: deals 30% less damage.' },
     pin:     { negative: true, label: 'Pinned',  blocks: ['move', 'dash'], decrement: 'ownTurnEnd', desc: 'Pinned: cannot move on its next turn.' },

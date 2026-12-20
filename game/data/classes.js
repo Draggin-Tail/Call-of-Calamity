@@ -26,7 +26,7 @@ window.GAME_DATA.classes = {
   // ---- TIER 1: ENTRY CLASSES (4 abilities each) ----
   squire: {
     name: 'Squire', command: 'Basics', g: 'Sq', role: 'entry', tier: 1,
-    hp: 35, pa: 8, ma: 2, spd: 8, mv: 3, jump: 1, guard: 1,
+    hp: 44, pa: 10, ma: 2, spd: 8, mv: 3, jump: 1, guard: 1,
     ab: ['slash', 'brace', 'rally', 'stone_toss', 'shield_bash', 'second_wind'],
     arch: 'martial',
     equip: { weapons: ['sword', 'mace', 'spear'], offhand: ['shield'], armor: ['medium'] },
@@ -36,7 +36,7 @@ window.GAME_DATA.classes = {
   },
   scout: {
     name: 'Scout', command: 'Skirmish', g: 'Sc', role: 'entry', tier: 1,
-    hp: 24, pa: 8, ma: 3, spd: 10, mv: 4, jump: 2, guard: 1,
+    hp: 27, pa: 8, ma: 3, spd: 10, mv: 4, jump: 2, guard: 1,
     ab: ['quickstep', 'shortbow', 'expose', 'pocket_sand', 'hit_and_fade', 'mark_prey'],
     arch: 'martial',
     equip: { weapons: ['dagger', 'bow', 'handxbow', 'javelin', 'axe'], oneHand: ['axe'], offhand: [], armor: ['medium', 'light'] },
@@ -46,7 +46,7 @@ window.GAME_DATA.classes = {
   },
   acolyte: {
     name: 'Acolyte', command: 'Prayer', g: 'Ac', role: 'entry', tier: 1,
-    hp: 30, pa: 3, ma: 10, spd: 8, mv: 3, jump: 1, guard: 1,
+    hp: 36, pa: 3, ma: 11, spd: 8, mv: 3, jump: 1, guard: 1,
     ab: ['spirit_spark', 'salve', 'ward_light', 'chant', 'radiant_bolt', 'soothing_circle'],
     arch: 'caster',
     equip: { weapons: ['mace', 'staff', 'wand'], offhand: ['relic', 'book'], armor: ['light'] },
@@ -56,7 +56,7 @@ window.GAME_DATA.classes = {
   },
   apprentice: {
     name: 'Apprentice', command: 'Cantrips', g: 'Ap', role: 'entry', tier: 1,
-    hp: 25, pa: 2, ma: 11, spd: 9, mv: 3, jump: 1, guard: 1,
+    hp: 28, pa: 2, ma: 11, spd: 9, mv: 3, jump: 1, guard: 1,
     ab: ['spark', 'ember', 'chill', 'quick_cast', 'frost_nova', 'flash_step'],
     arch: 'caster',
     equip: { weapons: ['wand', 'staff', 'dagger'], offhand: ['book'], armor: ['light'] },
@@ -78,7 +78,7 @@ window.GAME_DATA.classes = {
   },
   sentinel: {
     name: 'Sentinel', command: 'Aegis', g: 'Se', role: 'tank', tier: 2, requires: ['squire', 'acolyte'],
-    hp: 49, pa: 10, ma: 8, spd: 8, mv: 4, jump: 1, guard: 1,
+    hp: 49, pa: 11, ma: 9, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['rebuke', 'aegis', 'spellward', 'retribution_ward', 'spellstrike', 'sanctuary', 'judgment', 'ward_burst'],
     arch: 'hybrid',
     equip: { weapons: ['sword', 'mace', 'wand'], offhand: ['shield', 'relic'], armor: ['heavy', 'medium'] },
@@ -153,7 +153,7 @@ window.GAME_DATA.classes = {
   },
   tracker: {
     name: 'Tracker', command: 'Survival', g: 'Tr', role: 'ranged', tier: 2, requires: ['scout', 'apprentice'],
-    hp: 32, pa: 11, ma: 3, spd: 10, mv: 4, jump: 2, guard: 1,
+    hp: 30, pa: 11, ma: 3, spd: 10, mv: 4, jump: 2, guard: 1,
     ab: ['hunt_shot', 'viper', 'pred_mark', 'caltrops', 'bear_trap', 'explosive_trap', 'oil_trap', 'flash_trap'],
     arch: 'martial',
     equip: { weapons: ['bow', 'javelin', 'spear', 'dagger', 'handxbow'], offhand: ['shield'], armor: ['medium', 'light'] },
@@ -165,7 +165,7 @@ window.GAME_DATA.classes = {
   // ---- TIER 2: HEALERS (6 abilities each) ----
   cleric: {
     name: 'Cleric', command: 'Devotion', g: 'Cl', role: 'healer', tier: 2, requires: ['acolyte'],
-    hp: 31, pa: 4, ma: 12, spd: 8, mv: 3, jump: 1, guard: 1,
+    hp: 34, pa: 4, ma: 13, spd: 8, mv: 3, jump: 1, guard: 1,
     ab: ['mend', 'heal', 'radiant_surge', 'smite', 'holy_nova', 'rise_again', 'circle_mending', 'hallow'],
     arch: 'caster',
     equip: { weapons: ['mace', 'staff', 'wand'], offhand: ['shield', 'relic', 'book'], armor: ['medium', 'light'] },
@@ -175,7 +175,7 @@ window.GAME_DATA.classes = {
   },
   druid: {
     name: 'Druid', command: 'Nature', g: 'Dr', role: 'healer', tier: 2, requires: ['scout', 'acolyte'],
-    hp: 30, pa: 4, ma: 9, spd: 9, mv: 3, jump: 1, guard: 1,
+    hp: 33, pa: 4, ma: 10, spd: 9, mv: 3, jump: 1, guard: 1,
     ab: ['rejuv', 'wild_growth', 'thorns', 'entangle', 'bloom', 'overgrowth', 'return_to_seed', 'thorn_whip'],
     arch: 'caster',
     equip: { weapons: ['staff', 'wand', 'mace'], offhand: ['book', 'relic'], armor: ['light', 'medium'] },
@@ -269,7 +269,7 @@ window.GAME_DATA.classes = {
   },
   assassin: {
     name: 'Assassin', command: 'Lethality', g: 'As', role: 'melee', tier: 3, requires: ['rogue', 'archer'],
-    hp: 29, pa: 9, ma: 2, spd: 11, mv: 4, jump: 2, guard: 1,
+    hp: 27, pa: 9, ma: 2, spd: 11, mv: 4, jump: 2, guard: 1,
     ab: ['hidden_blade', 'sign_contract', 'shadowstep', 'eviscerate', 'throwing_knives', 'garrote', 'headshot', 'coup_de_grace'],
     arch: 'martial',
     equip: { weapons: ['dagger', 'sword', 'katana', 'handxbow', 'javelin'], offhand: [], armor: ['medium', 'light'] },
@@ -311,7 +311,7 @@ window.GAME_DATA.classes = {
   },
   blood_knight: {
     name: 'Blood Knight', command: 'Crimson', g: 'Bk', role: 'tank', tier: 3, requires: ['warrior', 'berserker'],
-    hp: 46, pa: 15, ma: 3, spd: 8, mv: 4, jump: 1, guard: null,
+    hp: 42, pa: 15, ma: 3, spd: 8, mv: 4, jump: 1, guard: null,
     ab: ['crimson_aegis', 'sanguine_lance', 'crimson_tithe', 'bloodbath', 'crimson_reaping', 'sanguine_ward', 'death_defiance', 'reckoning'],
     arch: 'martial',
     equip: { weapons: ['sword', 'greatsword', 'mace', 'maul', 'axe'], offhand: [], armor: ['heavy', 'medium'] },
@@ -363,7 +363,7 @@ window.GAME_DATA.classes = {
   // ---- TIER 3: HYBRID MASTER CLASSES (batch 3) ----
   beastlord: {
     name: 'Beastlord', command: 'Feral', g: 'Bl', role: 'melee', tier: 3, requires: ['berserker', 'tracker'],
-    hp: 45, pa: 15, ma: 5, spd: 9, mv: 4, jump: 2, guard: null,
+    hp: 42, pa: 15, ma: 5, spd: 9, mv: 4, jump: 2, guard: null,
     ab: ['call_warder', 'hunt_order', 'guard_order', 'flank_order', 'sic_em', 'feral_rend', 'rampage_order', 'savage_pounce'],
     arch: 'martial',
     equip: { weapons: ['sword', 'mace', 'greatsword', 'fist', 'polearm', 'axe'], offhand: [], armor: ['medium', 'heavy'] },
