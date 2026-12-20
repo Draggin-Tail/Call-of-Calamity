@@ -12,6 +12,7 @@ const EFFECTS = {
   stagger: { stagger: 15 }, shove: { triggers: [{ on: 'onHit', effects: [{ type: 'push', target: 'victim', hexes: 1 }] }] },
   slow1: { fx: { slow: 1 } }, slow2: { fx: { slow: 2 } }, bleed: { fx: { bleed: [3, { x: 0.3 }] } }, burn: { fx: { burn: [2, { x: 0.3 }] } },
   poison: { fx: { poison: [3, { x: 0.3 }] } }, exposed: { fx: { exposed: 3 } }, stun: { fx: { stun: 1 } }, root: { fx: { root: 1 } },
+  armor: { statuses: { probe_armor: { label: 'Probe', armorBonus: 20, resBonus: 20, decrement: 'ownTurnEnd' } }, selfFx: { probe_armor: 3 } }, dmgup: { statuses: { probe_dmg: { label: 'Probe', damageDealtMultiplier: 1.2, decrement: 'ownTurnEnd' } }, selfFx: { probe_dmg: 3 } }, dmgup1: { statuses: { probe_dmg1: { label: 'Probe', damageDealtMultiplier: 1.2, decrement: 'ownTurnEnd' } }, selfFx: { probe_dmg1: 1 } },   // set-up prices (2026-12-20): +20 armor and Resist, +20% damage, on the user
   wither: { fx: { wither: 1 } }, blind: { fx: { blind: 2 } }, chill: { fx: { chill: 2 } }, fatigue: { fx: { fatigue: 1 } }, charm: { fx: { charm: 1 } },
   // the same on a ranged spell probe: what the melee probe can't show (a rooted or blinded foe beside you loses little)
   root_r: { ranged: 1, fx: { root: 1 } }, blind_r: { ranged: 1, fx: { blind: 2 } }, shove_r: { ranged: 1, triggers: [{ on: 'onHit', effects: [{ type: 'push', target: 'victim', hexes: 1 }] }] }, slow_r: { ranged: 1, fx: { slow: 1 } }
@@ -30,7 +31,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
     let a = 1; const rnd = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     window.PROBE = {
       // set the effect on side x's probe
-      set(spec) { const b0 = spec.ranged ? ranged : base, sp = Object.assign({}, spec); delete sp.ranged; for (const k of ['probe_plain', 'probe_x', 'probe_y']) D.abilities[k] = JSON.parse(JSON.stringify(b0));
+      set(spec) { const b0 = spec.ranged ? ranged : base, sp = Object.assign({}, spec); delete sp.ranged; if (sp.statuses) { Object.assign(D.combatRules.statuses, sp.statuses); delete sp.statuses; } for (const k of ['probe_plain', 'probe_x', 'probe_y']) D.abilities[k] = JSON.parse(JSON.stringify(b0));
         Object.assign(D.abilities.probe_x, { cd: 3 }, JSON.parse(JSON.stringify(sp))); D.abilities.probe_y.cd = 3; },
       // side y's win rate over n fights (pairs share a seed, sides swapped), with its probe x stronger
       run(x, n, seed0) { D.abilities.probe_y.parts[0].k = 1 + x; const tel = SIM_API.freshTelemetry(pool.flatMap(c => [c + '__x', c + '__y'])); let yw = 0;

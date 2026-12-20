@@ -185,6 +185,52 @@
   // Group 5: set-ups (resources and board objects): the payoff they add, times the chance it is cashed in, one turn away.
   // A first formula of one shape for each; the class plans of phase 6 refine them.
   const later = (payoff, c, turns) => payoff * c.pCash * Math.pow(FADE, turns || 1);
+  // Set-up prices read the game's own numbers (combatRules), handed in with useRules(); without them the first formulas below stand.
+  let R = null; const useRules = r => { R = r; };
+  const foeSt = (S, k, t, c) => -status(S, k, t, 1, c).v, ownSt = (S, k, t, c) => status(S, k, t, 1, c).v;
+  const ALLIES = 3;   // units a team-wide set-up reaches (doctrines), the 3v3 reference
+  const MECH = {
+    // Rogue coats: the next N weapon hits each carry the coat's rider
+    coat: (v, c, A, S) => { const C = R.coatings; let per = 0;
+      if (v === 'poison') per = foeSt(S, 'poison', [(+A.coatDot || 0.75 * c.stat), C.poisonTurns], c) + foeSt(S, 'sickened', C.sickened, c);
+      else if (v === 'sap') per = C.mana * c.manaValue * c.manaNeed * (1 + C.manaShare);
+      else if (v === 'daze') per = RIDER.stagger(C.stagger, c);
+      return later(C.hits * per, c); },
+    // Archer arrows: ride each bow shot while nocked (one shot a turn, three turns)
+    equip: (v, c, A, S) => { const a = R.arrows[v]; if (!a) return 0; let per = 0;
+      if (a.bleed) per += foeSt(S, 'bleed', [a.bleed[1] * c.stat, a.bleed[0]], c);
+      for (const k in a.fx || {}) per += foeSt(S, k, 1, c);   // shot after shot refreshes it: about one new turn a shot
+      if (a.stagger) per += RIDER.stagger(a.stagger, c);
+      if (a.power) per += (a.power - 1) * c.out * c.weaponShare - (a.range < 0 ? hex(c) * 0.5 : 0);
+      return per * c.rangedShare * D(3, c); },
+    // Enchanter: the ally's weapon hits carry the enchant for its turns
+    enchant: (v, c, A, S) => ownSt(S, v === 'last' ? 'flame_enchant' : v, A.turns || 3, c),
+    // Monk / Duelist stances: a standing mode, bonus and drawback, for the rest of the fight
+    stance: (v, c, A, S) => { const s = S['stance_' + v]; if (!s) return later(0.3 * c.out, c, 0); const all = D(c.turnsLeft, c);
+      let bonus = 0;   // what the stance's own rule gives each turn (the status prices only its fields)
+      if (v === 'riposte') bonus = ownSt(S, 'parry', 1, c);
+      if (v === 'breaker') bonus = c.weaponShare * foeSt(S, 'exposed', 2, c);
+      if (v === 'vanguard') bonus = ((s.strikeMult || 1) - 1) * c.out * c.weaponShare * c.moveNeed + (s.gapReach || 0) * hex(c) * 0.5 * c.moveNeed;
+      return ownSt(S, 'stance_' + v, c.turnsLeft, c) + bonus * all; },
+    // Warlord doctrines: bonus and drawback on every ally for the rest of the fight
+    doctrine: (v, c, A, S) => S['doc_' + v] ? ALLIES * (ownSt(S, 'doc_' + v, c.turnsLeft, c) + ownSt(S, 'doc_' + v + '_cost', c.turnsLeft, c)) : later(0.4 * c.out, c, 0),
+    // Siegebreaker Dig In: emplaced for about two turns, +30% on this turn's weapon skills
+    emplace: (v, c, A, S) => ownSt(S, 'emplaced', 2, c) + 0.3 * c.out * c.weaponShare,
+    // Bard encores: the song sounds again next turn with its encore effects
+    encore: (v, c, A, S) => { let e = 0; for (const k in (v && v.fx) || {}) e += A.k === 'dmg' || A.k === 'debuff' ? foeSt(S, k, v.fx[k], c) : ownSt(S, k, v.fx[k], c); return later(e, c); },
+    // Berserker Rage: +10% Physical a stack for its 3 turns
+    rageGain: (v, c, A, S) => (+v || 1) * (S.rage ? S.rage.paPerStack : 0.1) * c.physShare * c.out * D(3, c),
+    // Marksman Aim: +crit a stack until spent (about 2 shots), the third stack a sure crit
+    aim: (v, c) => { const cd = c.critBonus || 0.5; return later((R.aim.crit / 100 * cd * 2 + cd / R.aim.max) * c.out * c.weaponShare, c, 0); },
+    // Crier laws: Outlaw marks one foe for the whole side; the others tax both sides alike (a small net edge for the side that planned it)
+    law: (v, c) => v === 'outlaw' ? (R.laws.outlaw - 1) * c.out * D(3, c) : 0.15 * c.out * D(3, c),
+    // Shaman totems: four turns, allies or foes within 2 (about 1.5 of them)
+    totem: (v, c) => { const T = R.totems, n = 1.5;
+      if (v === 'flame') return D(T.turns, c) * n * 0.15 * c.out;   // +15% damage to allies near it
+      if (v === 'tide') return D(T.turns, c) * n * T.tideMana * c.manaValue * c.manaNeed;
+      return 0.3 * c.out * D(3, c); }   // ward: its pulse is priced as a shield
+  };
+  const viaRules = (k, first) => (v, c, A, S) => R && MECH[k] ? MECH[k](v, c, A, S) : first(v, c, A, S);
   const SETUP = {
     opener: (v, c) => later(0.25 * c.out, c), finisher: () => 0, flowPer: () => 0, flowStagger: () => 0,
     shadeGain: (v, c) => later(0.25 * c.out, c), shadeSpend: () => 0, voltGain: (v, c) => later(0.2 * c.out, c), voltPerHit: (v, c) => later(0.1 * c.out, c),
@@ -207,6 +253,7 @@
     cart: (v, c) => 0.3 * c.out * D(3, c), cartBoost: (v, c) => 0.2 * c.out, cartDrive: (v, c) => 0.4 * c.out, brace: (v, c) => 0.3 * c.inc,
     chain: (v, c) => 0.1 * c.out, persist: (v, c) => 0.2 * c.out, snap: () => 0, boost: () => 0
   };
+  for (const k in MECH) SETUP[k] = viaRules(k, SETUP[k] || (() => 0));
   // price a resolved skill's extras (not its direct damage, heal or shield): [{ key, v }] and the total, value to its user
   function price(A, S, c0, dmg) {
     const c = ctxOf(c0), out = []; dmg = dmg || 0; const add = (key, v) => { if (v) out.push({ key, v: Math.round(v * 10) / 10 }); };
@@ -214,7 +261,7 @@
     for (const k in A.fx || {}) { if (k === 'shield') continue; const s = status(S, k, A.fx[k], 1, c); add('fx.' + k, onFoe ? -s.v : s.v); }
     for (const k in A.selfFx || {}) add('self.' + k, status(S, k, A.selfFx[k], 1, c).v);
     for (const g of A.triggers || []) for (const e of g.effects || []) if (TRIGGER[e.type]) add('trig.' + e.type, TRIGGER[e.type](e, c, S));
-    for (const k in A) { if (RIDER[k]) add(k, RIDER[k](A[k], c, A, dmg, S)); else if (SETUP[k]) add(k, SETUP[k](A[k], c, A)); }
+    for (const k in A) { if (RIDER[k]) add(k, RIDER[k](A[k], c, A, dmg, S)); else if (SETUP[k]) add(k, SETUP[k](A[k], c, A, S)); }
     return { total: Math.round(out.reduce((s, x) => s + x.v, 0) * 10) / 10, parts: out };
   }
   // Everything a skill or status uses that has no price: the coverage test fails on any of these.
@@ -233,7 +280,7 @@
     }
     return [...miss].sort();
   }
-  const api = { FADE, REF, ONCE, D, ctxOf, FIELD, META, BLOCK, RULE, TRIGGER, BASE, HIT, LIMIT, RIDER, SETUP, status, price, missing };
+  const api = { FADE, REF, ONCE, D, ctxOf, FIELD, META, BLOCK, RULE, TRIGGER, BASE, HIT, LIMIT, RIDER, SETUP, status, price, missing, useRules };
   if (typeof window !== 'undefined') window.GAME_EFFECTS = api; else if (typeof self !== 'undefined') self.GAME_EFFECTS = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();
