@@ -15,6 +15,8 @@
    The casting sequence (phase B): FX.chargeStart / chargeEnd / chargeBreak keep a magic circle under a charging caster (drawn by
    sprites.js through FX.under), FX.prelude(u, id, A, t, aim) plays the wind-up, dim, camera and banner before a spell resolves
    (a promise; resolved at once when effects are off), FX.skipSeq() cuts it short. Banner setting: FX.banner 0 off | 1 names | 2 full. */
+// a looks-only random of its own (shakes, spoken lines): Math.random is the battle's, and a seeded test must see the same draws in the game and the sim
+let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1013904223) | 0; return (lookSeed >>> 0) / 4294967296; };
 (function () {
   const ELEMENT = { fire: '#ff7a33', frost: '#8fd8ff', lightning: '#ffe14d', holy: '#fff0a0', shadow: '#a064d8', nature: '#7cc480', poison: '#8bd04a', arcane: '#c28bff', mind: '#ff8fd0', spirit: '#9fe6e0', bleed: '#d94141', song: '#ffd27a', physical: '#e9e4d3' };
   const ORDER = ['fire', 'frost', 'lightning', 'holy', 'shadow', 'poison', 'nature', 'arcane', 'mind', 'spirit', 'bleed', 'song', 'physical'];
@@ -75,7 +77,7 @@
     for (const e of list) { if (t < e.t0) continue; const p = Math.min(1, (t - e.t0) / e.dur); g.save(); try { e.draw(g, p); } catch (err) { e.dur = 0; } g.restore(); }
     // shake
     if (shake && calm()) shake = null; // reduced motion: no shaking
-    if (shake) { const q = (t - shake.t0) / shake.dur; if (q >= 1) { host.style.transform = ''; shake = null; } else if (q >= 0) { const a = shake.amp * (1 - q); host.style.transform = `translate(${(Math.random() - .5) * 2 * a}px,${(Math.random() - .5) * 2 * a}px)`; } }
+    if (shake) { const q = (t - shake.t0) / shake.dur; if (q >= 1) { host.style.transform = ''; shake = null; } else if (q >= 0) { const a = shake.amp * (1 - q); host.style.transform = `translate(${(lookRnd() - .5) * 2 * a}px,${(lookRnd() - .5) * 2 * a}px)`; } }
     const sheets = window.FXS ? FXS.draw(g, t) : false;
     if (list.length || shake || sheets || dimA > 0.005 || seqOn) raf = requestAnimationFrame(frame);
     else { g.clearRect(0, 0, ov.width, ov.height); }
@@ -484,7 +486,7 @@
   FX.incantFor = id => { // a spell's lines (a string or a list): one at random, never the one it used last
     let ls = FX.INCANT.byAbility[id]; if (!ls) return ''; if (typeof ls === 'string') return ls;
     const pool = ls.length > 1 ? ls.filter(l => l !== lastLine[id]) : ls;
-    return (lastLine[id] = pool[Math.floor(Math.random() * pool.length)] || '');
+    return (lastLine[id] = pool[Math.floor(lookRnd() * pool.length)] || '');
   };
   FX.banner = 2;
   try { const v = localStorage.getItem('fxbanner'); if (v !== null && +v >= 0 && +v <= 2) FX.banner = +v; } catch (e) { }
