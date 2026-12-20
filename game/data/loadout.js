@@ -736,6 +736,13 @@
     const here = best && dist(best, best.t) === 1 ? best.t : order === 'guard' ? foes.find(f => dist(f, best) === 1 && dist(f, o) === 1) : foes.filter(f => dist(f, best) === 1).sort((a, b) => a.hp - b.hp)[0];
     return { x: best.x, y: best.y, t: here || null };
   };
+  // An order's own act (user, 2026-12-19): where the Warder goes now, whom it bites now, the shield it gains. Each engine carries it out.
+  L.orderNow = (env, pet, order) => { const W = G().combatRules.warder, o = env.owner, k0 = o.order; o.order = order; const P = L.warderPlan(env, pet); o.order = k0;
+    const out = { x: pet.x, y: pet.y, bite: null, bitePow: 0, shield: 0 };
+    if (P) { out.x = P.x; out.y = P.y; }
+    if (order === 'hunt' && P && P.t && env.dist({ x: out.x, y: out.y }, P.t) === 1) { out.bite = P.t; out.bitePow = Math.max(1, Math.round(L.base(pet, L.resolve(pet, G().abilities.spirit_bite)) * W.huntBite)); }
+    if (order === 'guard') out.shield = Math.max(0, Math.round(pet.max * W.guardShield) - (pet.st.shield || 0));   // tops up to the cap, never stacks past it
+    return out; };
   // The strongest patch under a unit: ally = true for its owner's side, false for the other.
   L.groundUnder = (ground, u, ally) => ground.filter(g => g.x === u.x && g.y === u.y && (g.team === u.team) === ally).sort((a, b) => ally ? b.regen - a.regen : b.dmg - a.dmg)[0] || null;
   L.totemName = k => ({ ward: 'Ward Totem', flame: 'Flame Totem', tide: 'Tide Totem' })[k];

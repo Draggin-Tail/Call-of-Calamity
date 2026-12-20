@@ -214,7 +214,13 @@ function step(E,u){
     if(A.wardBurst){const due=mates.concat(mates.includes(u)?[]:[u]).filter(m=>LO.wardsOn(m).length),v=due.reduce((s,m)=>{const w=LO.wardWorth(WENV,m)/lvl;return s+(w>0?w+1.5-LO.wardsOn(m).length:0)},0);if(v>5)C.push([Math.min(20,v),()=>act(u,a,u),a]);continue}
     if(A.rageGain){const cap=LO.rageCap(u),n=LO.stacks(u,'rage');if(n<cap&&near(u,3)&&u.hp>u.max*0.3)C.push([3+Math.min(2,cap-n),()=>act(u,a,u),a]);continue}
     if(A.spendVerse&&(u.verse||0)<3)continue; // Crescendo waits for verses
-    if(A.order){const want=u.hp<u.max*0.5&&near(u,2)?'guard':foes.some(f=>f.hp<f.max*0.5)?'flank':'hunt';if(petOf(u)&&A.order===want&&(u.order||'hunt')!==want&&u.orderTurn!==TURN&&near(u,7))C.push([5,()=>{u.orderTurn=TURN;act(u,a,u)},a]);continue}
+    if(A.order){const pt=petOf(u);if(!pt||pt.hp<=0)continue;const cur=u.order||'hunt',want=u.hp<u.max*0.5&&near(u,2)?'guard':foes.some(f=>f.hp<f.max*0.5)?'flank':'hunt',WR=CR.warder;   // orders (free, one a turn): the act now, and the stance after
+      let v=A.order===want&&cur!==want?3:A.order!==want&&cur===want?-2:0;
+      if(A.order==='hunt'){const vis=foes.filter(f=>!hidden(f,pt)),t0=u.lastHit&&vis.includes(u.lastHit)?u.lastHit:vis.sort((p,q)=>dist(p,pt)-dist(q,pt))[0];
+        if(t0&&dist(t0,pt)-1<=(pt.mv||4)){const d=LO.base(pt,LO.resolve(pt,AB.spirit_bite))*WR.huntBite;v+=Math.min(t0.hp,d)/lvl*foc(t0)+(d>=t0.hp?6:0)}}
+      if(A.order==='guard'){const add=Math.max(0,Math.round(pt.max*WR.guardShield)-(pt.st.shield||0));v+=add/lvl*(near(pt,3)||near(u,3)?0.7:0.2)}
+      if(A.order==='flank')v+=0.5;
+      if(v>0)C.push([v,()=>act(u,a,u),a]);continue}
     if(A.emplace){const shots=u.ab.filter(x=>AB[x]&&AB[x].k==='dmg').map(x=>LO.resolve(u,AB[x])).filter(S=>S.r>2),dug=LO.emplaced(u),from=dug?u:{x:u.x,y:u.y,st:Object.assign({},u.st,{emplaced:1})},on=foes.some(f=>!hidden(f,u)&&shots.some(S=>canHit(u,S,from,f)&&!(S.minR&&dist(u,f)<S.minR)));if(dug?!on:on&&!near(u,1))C.push([6,()=>act(u,a,u),a]);continue}
     if(A.wildfire){const due=LO.thornsNear(wilds,u,A.igniteR,dist);let v=0;for(const f of foes){if(due.some(e=>covers(f,e.x,e.y)))v+=LO.base(u,A)/lvl+4;else if(due.some(e=>dist(e,f)===1))v+=1}if(v>2)C.push([v,()=>act(u,a,u),a]);continue}
     if(A.strangle){const n=LO.stacks(u,'thorns'),fs=LO.strangleFoes(wilds,u,alive());if(n&&fs.length)C.push([fs.reduce((s,f)=>s+Math.min(f.hp,LO.base(u,A)*n)/lvl+(LO.base(u,A)*n>=f.hp?10:0),0),()=>act(u,a,u),a]);continue}
@@ -372,6 +378,9 @@ function step(E,u){
       if(myRole==='healer'||myRole==='support')v+=2*others.filter(m=>dist(m,p)<=3).length/others.length;   // near the ones it must reach
       if(myRole==='ranged'||myRole==='caster'){const nf=Math.min(99,...foes.map(f=>dist(f,p)));if(others.some(m=>dist(m,p)<=2&&Math.min(99,...foes.map(f=>dist(f,m)))<nf))v+=1}}   // a friend between it and the foes
     return v};
+  {const FREE=C.filter(c=>AB[c[2]]&&AB[c[2]].free&&c[0]>0).sort((p,q)=>q[0]-p[0]);   // free actions (Beastlord orders): not part of the AP plan; a Hunt waits for the last blow, the others go at once
+    if(FREE.length){for(let i=C.length-1;i>=0;i--)if(AB[C[i][2]]&&AB[C[i][2]].free)C.splice(i,1);
+      const f0=FREE[0],paid=C.some(c=>c[0]>=3);if(AB[f0[2]].order!=='hunt'||!paid){if(E.trace)E.trace(u,ok,FREE,{first:f0});return seq(f0[1](),()=>true)}}}
   const here=bundle(C,L);let there=null,back=null,hereR=null;
   if(E.trace)E.trace(u,ok,C,here,a=>cost(u,a)>L?'ap':AB[a].ct>0&&u.cast?'casting':blockReason(u,a)||'other');   // the skill diagnostic (tools/ai_skill_trace.js): what was usable, what got a value, what was taken
   if(canMove&&!u.hasMovedThisTurn&&L-moveCost(u)>=0&&EF){const left=L-moveCost(u),x0=u.x,y0=u.y,keep=[u.movedAny,u.hasMovedThisTurn,u.aim];   // left 0: a move alone, to a safer tile

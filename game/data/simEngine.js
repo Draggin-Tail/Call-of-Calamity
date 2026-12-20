@@ -160,6 +160,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   const blockReason = (u, a) => {
     const A = AB[a];
     if (A.needsPet && !petOf(u)) return 'no summon';
+    if (A.order && u.orderTurn === TURN) return 'order given';   // one order a turn
     if (A.needsBloodied && !bloodiedAt(u)) return 'not bloodied';
     if (A.needsDebt && !u.debt) return 'no debt';
     if (A.dashLine && isBlocked(u, 'dash')) return blocker(u, 'dash');
@@ -628,7 +629,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (A.wardBurst) { const due = alive().flatMap(m => LD().wardsOn(m).filter(n => m.wards[n].by.baseTeam === u.baseTeam).map(n => [m, n])); for (const [m, n] of due) if (!over) LD().springWard(WENV, m, n); checkEnd(); return; }
       if (A.rageGain) for (let i = 0; i < A.rageGain; i++) LD().stackApply(u, 'rage', CR.statuses.rage.gainOnHurt);
       if (A.equip) { u.arrow = u.arrow === A.equip ? null : A.equip; return; }
-      if (A.order) { u.order = A.order; return; }
+      if (A.order) { u.order = A.order; u.orderTurn = TURN; const pt = petOf(u); if (pt && pt.hp > 0 && !over) orderNow(u, pt, A.order); return; }
       if (A.emplace) { if (!LD().dig(u)) u.cd[a] = A.packCd; syncField(); return; }
       if (A.wildfire) { const due = LD().wildfire(wilds, u, A, dist); for (const f of alive().filter(f => f.team !== u.team && due.some(e => e.x === f.x && e.y === f.y))) if (u.hp > 0) hurt(u, f, Math.max(1, Math.round(LD().base(u, A))), Object.assign({}, A, { k: 'dmg' }), a); checkEnd(); return; }
       if (A.strangle) { const n = LD().stacks(u, 'thorns'), fs = LD().strangleFoes(wilds, u, alive()); LD().strangleGrow(wilds, u); if (n) for (const f of fs) hurt(u, f, Math.max(1, Math.round(LD().base(u, A) * n)), Object.assign({}, A, { k: 'dmg' }), a); checkEnd(); return; }
@@ -1002,6 +1003,15 @@ window.GAME_DATA = window.GAME_DATA || {};
 
   // ------------------------------------------------------------------ turn order and the battle loop (index.html advance / nextTurn / endTurn)
   const evSort = (a, b) => (Math.abs(a.t - b.t) > 1e-9 ? a.t - b.t : 0) || a.p - b.p || a.team - b.team;
+  function warderTiles(u) { const tiles = [{ x: u.x, y: u.y }]; if (!isBlocked(u, 'move')) for (const k of reach(u).keys()) { const [x, y] = k.split(',').map(Number); tiles.push({ x, y }); } return tiles; }
+  function warderFlankAt(u) { return (p, f) => { const x = u.x, y = u.y; u.x = p.x; u.y = p.y; const v = flank(u, f); u.x = x; u.y = y; return v; }; }
+  function orderNow(o, pt, order) {   // Beastlord orders: the Warder acts at once (index.html orderNow)
+    const foes = alive().filter(f => f.team !== pt.team && !hidden(f, pt));
+    const r = LD().orderNow({ owner: o, foes, tiles: warderTiles(pt), dist, flankAt: warderFlankAt(pt) }, pt, order);
+    pt.x = r.x; pt.y = r.y; syncField();
+    if (r.shield > 0) pt.st.shield = (pt.st.shield || 0) + r.shield;
+    if (r.bite && r.bite.hp > 0 && pt.hp > 0) { if (hurt(pt, r.bite, r.bitePow, LD().resolve(pt, AB.spirit_bite), 'spirit_bite') > 0) biteHeal(o); checkEnd(); }
+  }
   function warderTurn(u) {
     const o = u.owner, foes = alive().filter(f => f.team !== u.team && !hidden(f, u));
     const tiles = [{ x: u.x, y: u.y }]; if (!isBlocked(u, 'move')) for (const k of reach(u).keys()) { const [x, y] = k.split(',').map(Number); tiles.push({ x, y }); }

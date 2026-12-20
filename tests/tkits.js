@@ -486,6 +486,9 @@ r=await run(async()=>{setup(['beastlord'],['warrior']);const [bl,f1]=units;P(bl,
 ok('the Warder shares damage on Guard, acts right after its master and dies with them',r.f&&r.ord==='guard'&&r.share>0&&r.next&&r.gone,r);
 r=await run(async()=>{setup(['beastlord'],['warrior']);const [bl,f1]=units;P(bl,2,3);P(f1,6,3);turn(bl);summon(bl,'call_warder',3,3);if(bl.cast)resolveCast(bl);const pet=petOf(bl);bl.order='flank';turn(pet);const h=f1.hp;await warderTurn(pet);return{d:dist(pet,f1),hit:h-f1.hp}});
 ok('a Warder on Flank Order moves in and bites',r.d===1&&r.hit>0,r);
+r=await run(async()=>{setup(['beastlord'],['warrior']);const [bl,f1]=units;P(bl,2,3);P(f1,6,3);turn(bl);summon(bl,'call_warder',3,3);if(bl.cast)resolveCast(bl);const pet=petOf(bl);turn(bl);const ap=left(),h=f1.hp;await cast(bl,'hunt_order',bl);const bit=h-f1.hp,adj=dist(pet,f1),apAfter=left(),again=blockReason(bl,'guard_order');
+  turn(bl);P(pet,5,5);await cast(bl,'guard_order',bl);return{bit,adj,free:ap===apAfter,again:!!again,shield:pet.st.shield,cap:Math.round(pet.max*CR.warder.guardShield),beside:dist(pet,bl)}});
+ok('orders are free, one a turn; Hunt bites at once, Guard brings the Warder beside you with a shield',r.bit>0&&r.adj===1&&r.free&&r.again&&r.shield===r.cap&&r.beside===1,r);
 r=await run(async()=>{setup(['warden'],['warrior','warrior']);const [wd,f1,f2]=units;P(wd,3,3);P(f1,5,3);P(f2,9,6);await cast(wd,'briar_bloom',null,{x:5,y:3});const laid=wilds.length,h=f1.hp,sl=f1.st.slow;
   await cast(wd,'barkskin',wd);await cast(wd,'barkskin',wd);const st=LO.stacks(wd,'thorns');f1.st.root=2;const h1=f1.hp,t0=wilds[0].turns;await cast(wd,'strangling_briars',wd);return{laid,sl,hit:500-h,st,d:h1-f1.hp,longer:wilds[0].turns-t0}});
 ok('Briar Bed cuts and slows; Thorns stack; Strangling Briars scales with them',r.laid===7&&r.sl>0&&r.hit>0&&r.st===2&&r.d>0&&r.longer===1,r);

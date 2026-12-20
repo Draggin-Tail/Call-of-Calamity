@@ -1028,6 +1028,7 @@ const petOf=u=>units.find(s=>s.owner===u&&s.hp>0&&!s.dead);
 const blockReason=(u,a)=>{
   const A=AB[a];
   if(A.needsPet&&!petOf(u))return 'You have no summon.';
+  if(A.order&&u.orderTurn===TURN)return 'One order a turn.';
   if(A.needsBloodied&&!bloodiedAt(u))return 'Only while Bloodied.';
   if(A.needsDebt&&!u.debt)return 'You owe no Debt.';
   if(A.dashLine&&isBlocked(u,'dash'))return blocker(u,'dash')+'.';
@@ -1495,7 +1496,7 @@ function resolveAct(u,a,t,tile,over0){
     if(A.wardBurst){const due=alive().flatMap(m=>LO.wardsOn(m).filter(n=>m.wards[n].by.baseTeam===u.baseTeam).map(n=>[m,n]));say(due.length?`${u.n} springs every ward`:`${u.n} has no ward to spring`);for(const [m,n] of due)if(!over)LO.springWard(WENV,m,n);checkEnd();return}
     if(A.rageGain)for(let i=0;i<A.rageGain;i++)LO.stackApply(u,'rage',CR.statuses.rage.gainOnHurt);
     if(A.equip){u.arrow=u.arrow===A.equip?null:A.equip;say(u.arrow?`${u.n} nocks ${A.n.toLowerCase()}`:`${u.n} goes back to plain arrows`,{dup:1});return}
-    if(A.order){u.order=A.order;say(`${u.n} gives the ${A.n}`);return}
+    if(A.order){u.order=A.order;u.orderTurn=TURN;say(`${u.n} gives the ${A.n}`);const pt=petOf(u);if(pt&&pt.hp>0&&!over)orderNow(u,pt,A.order);return}
     if(A.emplace){if(LO.dig(u))say(`${u.n} digs in`);else{u.cd[a]=A.packCd;say(`${u.n} packs up`)}syncField();return}
     if(A.wildfire){const due=LO.wildfire(wilds,u,A,dist);say(due.length?`${u.n} sets the thorns alight`:`${u.n} finds no thorns to light`);for(const f of alive().filter(f=>f.team!==u.team&&due.some(e=>covers(f,e.x,e.y))))if(u.hp>0)hurt(u,f,Math.max(1,Math.round(LO.base(u,A))),Object.assign({},A,{k:'dmg'}),a);checkEnd();return}
     if(A.strangle){const n=LO.stacks(u,'thorns'),fs=LO.strangleFoes(wilds,u,alive());LO.strangleGrow(wilds,u);say(n&&fs.length?`${u.n}'s briars strangle`:`${u.n}'s briars grow`);if(n)for(const f of fs)hurt(u,f,Math.max(1,Math.round(LO.base(u,A)*n)),Object.assign({},A,{k:'dmg'}),a);checkEnd();return}
@@ -3100,6 +3101,14 @@ function resolveWork(u,a,x,y){const o=units.find(q=>q.obj&&q.work&&q.x===x&&q.y=
   if(o.work.paced&&o.work.last===ROUND()){say(`${o.n} was worked this round already`);return}
   o.work.last=ROUND();o.work.done++;say(o.work.done>=o.work.times?`${u.n} finishes work on ${o.n}`:`${u.n} works ${o.n} (${o.work.done}/${o.work.times})`);EV({ev:'work',src:u.n,st:tm(u),tgt:o.n,n:o.work.done});checkEnd()}
 // The Warder follows its master's pack order: move, then one bite.
+function warderTiles(u){const tiles=[{x:u.x,y:u.y}];if(!isBlocked(u,'move'))for(const k of reach(u).keys()){const [x,y]=k.split(',').map(Number);tiles.push({x,y})}return tiles}
+function orderNow(o,pt,order){ // Beastlord orders: the Warder acts at once (simEngine orderNow)
+  const foes=alive().filter(f=>f.team!==pt.team&&!hidden(f,pt));
+  const r=LO.orderNow({owner:o,foes,tiles:warderTiles(pt),dist,flankAt:(p,f)=>{const x=pt.x,y=pt.y;pt.x=p.x;pt.y=p.y;const v=flank(pt,f);pt.x=x;pt.y=y;return v}},pt,order);
+  pt.x=r.x;pt.y=r.y;syncField();
+  if(r.shield>0){addShield(pt,r.shield);say(`${pt.n} guards ${o.n} (+${r.shield} shield)`)}
+  if(r.bite&&r.bite.hp>0&&pt.hp>0){say(`${pt.n} bites ${r.bite.n}`);if(hurt(pt,r.bite,r.bitePow,LO.resolve(pt,AB.spirit_bite),'spirit_bite')>0)biteHeal(o);checkEnd()}
+}
 async function warderTurn(u){
   const o=u.owner,foes=alive().filter(f=>f.team!==u.team&&!hidden(f,u));
   const tiles=[{x:u.x,y:u.y}];if(!isBlocked(u,'move'))for(const k of reach(u).keys()){const [x,y]=k.split(',').map(Number);tiles.push({x,y})}
