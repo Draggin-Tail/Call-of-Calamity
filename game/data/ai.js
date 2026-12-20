@@ -6,7 +6,7 @@
 // nothing worth it, no AP, cooldowns, no mana, blocked (a status or a need such as a corpse, a pet or a weapon).
 (function(){
 function step(E,u){
-  const {AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,WENV,abBonus,abMult,abPct,act,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,leapTo,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,onWinch,openGateBy,petOf,pushPath,reach,reachSafe,reviveSpots,riftTileOk,rifts,rockAt,rods,seq,shareAt,shoreSteps,slipMap,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walkDist,walls,wells,wet,wilds}=E;
+  const {EFX,AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,WENV,abBonus,abMult,abPct,act,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,leapTo,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,onWinch,openGateBy,petOf,pushPath,reach,reachSafe,reviveSpots,riftTileOk,rifts,rockAt,rods,seq,shareAt,shoreSteps,slipMap,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walkDist,walls,wells,wet,wilds}=E;
   const AI=CR.ai,L=left();
   if(u.freeStep&&u.freeStep.leap&&!(u.st.confused>0)){ // Hit and Fade: leap clear when that leaves fewer foes adjacent
     const press=p=>alive().filter(f=>f.team!==u.team&&!hidden(f)&&dist(f,p)<=1).length,away=p=>Math.min(99,...alive().filter(f=>f.team!==u.team).map(f=>dist(f,p)));
@@ -45,12 +45,24 @@ function step(E,u){
     const mp=LO.mitigationPct(u,t,A);if(mp)p=mp>=100?0:Math.max(CR.loadout.minHit,p*(1-mp/100));
     if(!A.ignore){if(t.guard)p*=CR.damage.guardMultiplier;if(!A.pierceShield)p-=Math.min(t.st.shield||0,p)*0.6}return Math.max(0,p)};
   const RW={nulled:t=>spellUser(t)?5:0.3,scorched:1,frostbite:1,shock:1,slow:3,pin:4,root:4,stun:9,wither:3,marked:3,blind:3,taunt:2,confused:7,charm:9,mez:8,dontAct:8,silence:t=>spellUser(t)?7:2,exposed:3,chill:3,judged:5,fear:8,dizzy:t=>t.ab.some(x=>AB[x]&&(AB[x].tags||[]).includes('weapon'))?4:2,disrupt:t=>Object.values(t.cd||{}).some(n=>n>0)?6:2,grievous:t=>t.max-t.hp>6*lvl||t.ab.some(x=>AB[x]&&AB[x].k==='heal')?4:1.5,disarm:t=>!t.wpn||t.wpn.id==='unarmed'||t.wpn.id==='natural'?0.2:t.ab.some(x=>AB[x]&&LO.weaponSkill(AB[x]))?6:3,fatigue:6,gloom:1,unraveled:1,static:1,madness:t=>t.manaMax&&t.ab.some(x=>AB[x]&&LO.isSpell(AB[x])&&manaCost(t,x)>0)?7:0.2,quarry:t=>3+4*t.hp/t.max,sickened:1,spores:1,exalted:t=>foes.length&&alive().some(m=>m.team===u.team&&m!==u&&m.hp<m.max*0.8&&dist(m,t)<=4)?4:1.5};
+  // Effect values (design/effect_values.md): the table's formulas, fed this target and this moment. Values are at level-1 scale, like d/lvl.
+  const EF=EFX||(typeof GAME_EFFECTS!=='undefined'?GAME_EFFECTS:null),SDEF=CR.statuses,REFV=EF&&EF.REF,outC=new Map();
+  const outOf=t=>{if(outC.has(t))return outC.get(t);let b=0;for(const x of t.ab||[]){const X=AB[x];if(!X||(X.k!=='dmg'&&X.k!=='heal')||!X.parts||!X.c)continue;b=Math.max(b,LO.base(t,LO.resolve(t,X))/X.c/(t.factor||1))}
+    const o=REFV.out*Math.max(0.3,Math.min(3,b/5.25));outC.set(t,o);return o}; // 5.25: the average best skill per AP at the reference
+  const ctxFor=(t,friend)=>{const healer=t.ab.some(x=>AB[x]&&AB[x].k==='heal'),ranged=t.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r>=3),adj=alive().some(f=>f.team!==t.team&&dist(f,t)<=1);
+    return {out:outOf(t),dmgShare:healer?0.5:0.9,spellShare:spellUser(t)?0.8:0.05,weaponShare:t.ab.some(x=>AB[x]&&LO.usesWeapon(AB[x]))?0.8:0.2,rangedShare:ranged?0.8:0.1,
+      moveNeed:adj?0.1:0.8,castChance:t.cast?1:0,turnsLeft:REFV.turnsLeft*Math.max(0.3,Math.min(1,t.hp/t.max+0.2)),manaPool:t.manaMax||0,pFollow:0,
+      inc:friend?REFV.inc*(alive().some(f=>f.team!==t.team&&dist(f,t)<=3)?1.5:0.4):REFV.inc}};
+  // what status k (from fx value q) is worth to t, counting only what is new: a status already on adds only the turns beyond what is left
+  const stVal=(k,q,t,friend)=>{if(!EF||k==='shield')return 0;const sd=SDEF[k];if(t.st.tranquil>0&&!friend&&SDEF.tranquil.immune.includes(k))return 0;
+    let n=Array.isArray(q)?q[0]:q;const cur=t.st[k];if(cur&&!(sd&&sd.stackable)&&!Array.isArray(q)){const left=typeof cur==='number'?cur:1;if(typeof n==='number'&&n<=left)return 0;if(typeof n==='number')n-=left}
+    return EF.status(SDEF,k,Array.isArray(q)?[n,q[1]]:n,1,ctxFor(t,friend)).v};
   const rider=(A,t)=>{if(t.totem)return 0;let v=0;const fx=A.fx||{};
   v+=kitRider(A,t);
   if(A.blessing&&(u.bless||0)<CR.blessing.max&&u.ab.some(x=>AB[x]&&AB[x].k==='heal')&&alive().some(m=>m.team===u.team&&m.hp<m.max*0.85))v+=2;
   if(A.drainIfPulled&&u.pulled&&u.pulled.has(t))v+=7; // Soul Leech on a pulled foe: full heal
   if(u.ab.includes('soul_leech')&&!(u.cd.soul_leech>0)&&L>=A.c+2&&A.triggers&&A.triggers.some(g=>g.effects&&g.effects.some(e=>e.type==='pull'&&e.target==='victim')))v+=4; // setting up Leech
-    if(A.stagger)v+=t.cast?10+A.stagger/5:A.stagger/7;
+    if(A.stagger)v+=EF?EF.RIDER.stagger(A.stagger,Object.assign({},REFV,ctxFor(t))):(t.cast?10+A.stagger/5:A.stagger/7);
     if(A.detonate){let n=0;for(const k of A.detonate.statuses)if(t.st[k])n+=LO.dotTotal(t.st[k]);let m=1;for(const k in A.detonate.perStack||{})m+=A.detonate.perStack[k]*LO.stacks(t,k);v+=n*m*(1+(A.detonate.heal&&u.hp<u.max?A.detonate.heal*0.6:0))/lvl*0.7}
     if(A.judgedBurst&&t.st.judged>0)v+=foes.filter(f=>f!==t&&f.st.judged>0&&dist(f,t)<=A.judgedBurst.radius).length*LO.base(u,A)*A.judgedBurst.frac/lvl;
     if(A.healSelfPerHit)v+=Math.min(u.max-u.hp,A.healSelfPerHit.base+A.healSelfPerHit.perBleed*LO.dotCount(t,'bleed'))/lvl*0.8;
@@ -59,9 +71,9 @@ function step(E,u){
     if(A.encore){if(A.parts&&A.parts.length)v+=LO.applyPct(LO.base(u,A),LO.mitigationPct(u,t,A))/lvl*0.6;else v+=2}
     if(fx.chill&&LO.stacks(t,'chill')>=CR.statuses.chill.resetAt-1&&!(t.st.tranquil>0))v+=8; // the third Chill Freezes
     if(fx.static&&LO.stacks(t,'static')>=CR.statuses.static.resetAt-1)v+=LO.elemHit(LO.dischargePower(u),t,'electric')/lvl; // the third Static discharges
-    for(const k of ['poison','bleed','burn'])if(fx[k]&&!t.st[k]){const q=Array.isArray(fx[k])?fx[k]:[2,fx[k]];v+=q[0]*q[1]/lvl*0.8}
-    for(const k in fx){const w=RW[k];if(w&&!(t.st[k]>0))v+=typeof w==='function'?w(t):w}
-    if(A.triggers&&A.triggers.some(g=>g.effects&&g.effects.some(e=>/push|pull|stealMeter|stripBuffs|detonateDots/.test(e.type))))v+=3;
+    if(EF){for(const k in fx)v-=stVal(k,fx[k],t)}else{for(const k of ['poison','bleed','burn'])if(fx[k]&&!t.st[k]){const q=Array.isArray(fx[k])?fx[k]:[2,fx[k]];v+=q[0]*q[1]/lvl*0.8}
+    for(const k in fx){const w=RW[k];if(w&&!(t.st[k]>0))v+=typeof w==='function'?w(t):w}}   // the effect table, or the old weights without it
+    if(A.triggers&&A.triggers.some(g=>g.effects&&g.effects.some(e=>(EF?/stealMeter|stripBuffs|detonateDots/:/push|pull|stealMeter|stripBuffs|detonateDots/).test(e.type))))v+=3; // a shove on open ground is worth about nothing (effect table): the ground below counts
     for(const g of A.triggers||[])for(const e of g.effects||[])if((e.type==='push'||e.type==='pull')&&e.target==='victim'){const P=pushPath(t,u,e.hexes||1,e.type);v+=(P.fall+(P.hit?LO.collisionDmg(t):0))/lvl} // a push off a ledge or into a wall is worth its damage
     if(A.drain||A.drainShield||A.drainAlly)v+=2;if(A.drainPerDebuff)v+=Math.min(u.max-u.hp,LO.base(u,A)*(A.drain+A.drainPerDebuff*LO.selfDebuffs(u)))/lvl*0.9;if(A.leap)v+=2;if(A.selfFx&&A.selfFx.feral)v+=1.5;if(A.petStrike)v+=(A.petStrike.p?A.petStrike.p/lvl:4);if(A.aiBonus)v+=A.aiBonus;if(A.randomEach)v+=4.5;if(A.banner&&u.doctrine)v+=3;if(A.orderAlly&&LO.orderTarget(u,alive(),dist,A.orderAlly))v+=3.5;if(A.pincer&&LO.pincered(u,t,alive()))v+=A.pincer.stagger/5;if(A.spendVerse&&A.spendVerse.atMax&&u.verse>=CR.verse.max)v+=4;for(const g of A.triggers||[])for(const e of g.effects||[]){if(e.type==='gainCharge'&&e.target==='self'&&u.charge<CR.charge.max)v+=2.5;if(e.type==='heal'&&e.target==='self')v+=Math.min(e.amount,u.max-u.hp)/lvl*0.8;if(e.type==='gainMana'&&e.target==='self'&&u.manaMax&&u.mana<u.manaMax*0.6)v+=Math.min(e.amount,u.manaMax-u.mana)*0.6}return v};
   // Monk: an opener is worth more when a finisher can follow it with the Flow it adds.
@@ -98,14 +110,15 @@ function step(E,u){
     const res=Math.max(0,1-LO.partPct(null,f0,{stat:'magic',element:E.element})/100);return (2+u.ma/lvl*0.55)*w*w*close*res*enchantFit(k,t,f0)};
   const ally=(A,t)=>{let v=0;const fx=A.fx||{},th=near(t,3)>0;if(A.enchant)return enchantValue(A,t);
     if(A.spendVolts&&A.spendVolts.shieldPer&&th)v+=(u.volts||0)*A.spendVolts.shieldPer/lvl*0.5;
-    if(A.giveMana&&t.manaMax&&t.mana<t.manaMax*0.7)v+=Math.min(A.giveMana,t.manaMax-t.mana)*0.5;if((fx.tempo1||fx.tempo2)&&!(t.st.tempo2>0))v+=1.5;
+    if(A.giveMana&&t.manaMax&&t.mana<t.manaMax*0.7)v+=Math.min(A.giveMana,t.manaMax-t.mana)*0.5;if(!EF&&(fx.tempo1||fx.tempo2)&&!(t.st.tempo2>0))v+=1.5;
     if(A.linkBleed&&!(t.st.bloodthirst>0))v+=near(t,3)?3:0.5;
-    if(fx.shield)v+=Math.max(0,Math.min(fx.shield/lvl,12)-(t.st.shield||0)/lvl*0.6)*(th?0.7:0.25);if(fx.haste&&!(t.st.haste>0))v+=th?2.5:4;if(fx.clarity&&!(t.st.clarity>0)&&t.manaMax&&t.mana<t.manaMax*0.7)v+=Math.min(8,(t.manaMax-t.mana)*0.35);if(fx.empowered&&!(t.st.empowered>0))v+=5;
-    if(fx.regen&&!(t.st.regen>0)){const q=fx.regen;v+=Math.min(q[0]*q[1],t.max-t.hp+(th?q[0]*q[1]*0.4:0))/lvl*0.6}if(fx.deathSave&&!(t.st.deathSave>0))v+=t.hp<t.max*0.5?9:2;
-    if(fx.quick&&!(t.st.quick>0))v+=th?1.5:3;if(fx.rage&&LO.stacks(t,'rage')<CR.statuses.rage.stackable)v+=th?3.5:1.5;
-    for(const k of ['zoc','thorns','intercept','steeled','unmovable','farsight','vanish','siege'])if(fx[k]&&!(t.st[k]>0))v+=th?3:1;
+    if(fx.shield)v+=Math.max(0,Math.min(fx.shield/lvl,12)-(t.st.shield||0)/lvl*0.6)*(th?0.7:0.25);if(!EF){if(fx.haste&&!(t.st.haste>0))v+=th?2.5:4;if(fx.clarity&&!(t.st.clarity>0)&&t.manaMax&&t.mana<t.manaMax*0.7)v+=Math.min(8,(t.manaMax-t.mana)*0.35);if(fx.empowered&&!(t.st.empowered>0))v+=5}
+    if(fx.regen&&!(t.st.regen>0)){const q=fx.regen;v+=Math.min(q[0]*q[1],t.max-t.hp+(th?q[0]*q[1]*0.4:0))/lvl*0.6}if(!EF&&fx.deathSave&&!(t.st.deathSave>0))v+=t.hp<t.max*0.5?9:2;
+    if(EF){for(const k in fx){if(k==='shield'||k==='regen'||/^ward_/.test(k)||(k==='clarity'&&!(t.manaMax&&t.mana<t.manaMax*0.9)))continue;if(k==='deathSave'&&t.hp>=t.max*0.5){v+=0.2*stVal(k,fx[k],t,true);continue}v+=stVal(k,fx[k],t,true)}}   // the effect table, for this ally now
+    else{if(fx.quick&&!(t.st.quick>0))v+=th?1.5:3;if(fx.rage&&LO.stacks(t,'rage')<CR.statuses.rage.stackable)v+=th?3.5:1.5;
+    for(const k of ['zoc','thorns','intercept','steeled','unmovable','farsight','vanish','siege'])if(fx[k]&&!(t.st[k]>0))v+=th?3:1}
     if(A.cleanse)v+=5*Math.min(A.cleanse,NEG.filter(k=>t.st[k]).length);if(A.transferStatus&&NEG.some(k=>t.st[k]))v+=6;
-    if(fx.featherfall&&!(t.st.featherfall>0))v+=ht(t.x,t.y)>=2&&near(t,2)?3:0.2;
+    if(!EF&&fx.featherfall&&!(t.st.featherfall>0))v+=ht(t.x,t.y)>=2&&near(t,2)?3:0.2;
     if(A.triggers)for(const g of A.triggers)for(const e of g.effects||[])if(e.type==='gainMeter'&&e.target==='target')v+=Math.min(e.amount||0,100-t.meter)/6;
     if(A.ward&&!(t.st[CR.wards[A.ward].status]>0)){const D=CR.wards[A.ward]; // a ward is worth its burst, if someone is likely to spring it
       if(D.on==='control')v+=foes.some(f=>dist(f,t)<=6&&f.ab.some(x=>AB[x]&&LO.controlKeys(AB[x].fx).length))?3.5:0.3;
