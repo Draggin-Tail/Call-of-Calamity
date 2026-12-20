@@ -26,7 +26,7 @@ window.GAME_DATA.classes = {
   // ---- TIER 1: ENTRY CLASSES (4 abilities each) ----
   squire: {
     name: 'Squire', command: 'Basics', g: 'Sq', role: 'entry', tier: 1,
-    hp: 44, pa: 10, ma: 2, spd: 8, mv: 3, jump: 1, guard: 1,
+    hp: 48, pa: 11, ma: 2, spd: 8, mv: 3, jump: 1, guard: 1,
     ab: ['slash', 'brace', 'rally', 'stone_toss', 'shield_bash', 'second_wind'],
     arch: 'martial',
     equip: { weapons: ['sword', 'mace', 'spear'], offhand: ['shield'], armor: ['medium'] },
@@ -46,7 +46,7 @@ window.GAME_DATA.classes = {
   },
   acolyte: {
     name: 'Acolyte', command: 'Prayer', g: 'Ac', role: 'entry', tier: 1,
-    hp: 36, pa: 3, ma: 11, spd: 8, mv: 3, jump: 1, guard: 1,
+    hp: 40, pa: 3, ma: 12, spd: 8, mv: 3, jump: 1, guard: 1,
     ab: ['spirit_spark', 'salve', 'ward_light', 'chant', 'radiant_bolt', 'soothing_circle'],
     arch: 'caster',
     equip: { weapons: ['mace', 'staff', 'wand'], offhand: ['relic', 'book'], armor: ['light'] },
@@ -165,7 +165,7 @@ window.GAME_DATA.classes = {
   // ---- TIER 2: HEALERS (6 abilities each) ----
   cleric: {
     name: 'Cleric', command: 'Devotion', g: 'Cl', role: 'healer', tier: 2, requires: ['acolyte'],
-    hp: 34, pa: 4, ma: 13, spd: 8, mv: 3, jump: 1, guard: 1,
+    hp: 38, pa: 4, ma: 14, spd: 8, mv: 3, jump: 1, guard: 1,
     ab: ['mend', 'heal', 'radiant_surge', 'smite', 'holy_nova', 'rise_again', 'circle_mending', 'hallow'],
     arch: 'caster',
     equip: { weapons: ['mace', 'staff', 'wand'], offhand: ['shield', 'relic', 'book'], armor: ['medium', 'light'] },
@@ -249,7 +249,7 @@ window.GAME_DATA.classes = {
   },
   shadowmage: {
     name: 'Shadowmage', command: 'Umbra', g: 'Sm', role: 'melee', tier: 3, requires: ['rogue', 'wizard'],
-    hp: 34, pa: 8, ma: 7, spd: 9, pool: 26, mv: 4, jump: 2, guard: 1,
+    hp: 38, pa: 9, ma: 8, spd: 9, pool: 26, mv: 4, jump: 2, guard: 1,
     ab: ['arcane_shiv', 'open_rift', 'blink_strike', 'phase_cloak', 'umbral_ambush', 'rift_pulse', 'umbral_snare', 'void_lance'],
     arch: 'hybrid',
     equip: { weapons: ['dagger', 'sword', 'wand'], offhand: ['book'], armor: ['medium', 'light'] },
@@ -321,7 +321,7 @@ window.GAME_DATA.classes = {
   },
   warden: {
     name: 'Warden', command: 'Grove', g: 'Wd', role: 'tank', tier: 3, requires: ['bulwark', 'druid'],
-    hp: 54, pa: 9, ma: 7, spd: 8, mv: 4, jump: 1, guard: 1,
+    hp: 58, pa: 10, ma: 7, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['knotted_fist', 'rootbind', 'barkskin', 'briar_bloom', 'lashing_vines', 'earthshaker', 'vine_lash', 'strangling_briars'],
     arch: 'hybrid',
     equip: { weapons: ['mace', 'maul', 'spear', 'polearm', 'staff', 'axe'], offhand: ['shield'], armor: ['heavy', 'medium'] },
@@ -393,7 +393,7 @@ window.GAME_DATA.classes = {
   },
   stormcaller: {
     name: 'Stormcaller', command: 'Tempest', g: 'St', role: 'caster', tier: 3, requires: ['shaman', 'wizard'],
-    hp: 22, pa: 2, ma: 11, spd: 9, mv: 3, jump: 1, guard: 1,
+    hp: 26, pa: 2, ma: 12, spd: 9, mv: 3, jump: 1, guard: 1,
     ab: ['static_field', 'bolt_rush', 'thunder_mend', 'charged_ward', 'squall', 'lightning_rod', 'thunderstorm', 'tempest_surge'],
     arch: 'caster',
     equip: { weapons: ['staff', 'wand', 'mace'], offhand: ['relic', 'book'], armor: ['light', 'medium'] },
