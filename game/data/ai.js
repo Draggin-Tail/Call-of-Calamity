@@ -62,6 +62,7 @@ function step(E,u){
   const stVal=(k,q,t,friend)=>{if(!EF||k==='shield')return 0;const sd=SDEF[k];if(t.st.tranquil>0&&!friend&&SDEF.tranquil.immune.includes(k))return 0;
     let n=Array.isArray(q)?q[0]:q;const cur=t.st[k];if(cur&&!(sd&&sd.stackable)&&!Array.isArray(q)){const left=typeof cur==='number'?cur:1;if(typeof n==='number'&&n<=left)return 0;if(typeof n==='number')n-=left}
     return EF.status(SDEF,k,Array.isArray(q)?[n,q[1]]:n,1,ctxFor(t,friend)).v};
+  const SELF_HAND=new Set(['shield','vanish','taunt','kings_writ','lantern','break_word','unbent','running_fire','last_rider','steeled','thorns','zoc','unmovable','standfast','parry','siege','farsight','haste','reckless','exposed','winded','dazed','evasion','widen','reach','twin','quickcast','regen','deathSave']);   // self statuses priced by hand in the self block
   const rider=(A,t)=>{if(t.totem)return 0;let v=0;const fx=A.fx||{};
   v+=kitRider(A,t);
   if(A.blessing&&(u.bless||0)<CR.blessing.max&&u.ab.some(x=>AB[x]&&AB[x].k==='heal')&&alive().some(m=>m.team===u.team&&m.hp<m.max*0.85))v+=2;
@@ -98,6 +99,8 @@ function step(E,u){
     if(A.shadeGain&&(u.shade||0)<CR.shade.max)v+=2;
     if(A.stunIfFlank&&(amb||flank(u,t))&&!(t.st.stun>0))v+=7;
     if(A.riftEcho){const o=LO.riftEcho(rifts,u,t,A.riftEcho,dist);if(o)v+=foes.filter(f=>f!==t&&!hidden(f,u)&&dist(f,o)<=A.riftEcho).length*4}
+    if(REFV){const fx=A.fx||{};   // combos the kit can cash next turn (worth what they pay, times the chance they follow)
+      if(A.wild&&A.wild.kind==='thorn'){const wf=u.ab.find(x=>AB[x]&&AB[x].wildfire);if(wf)v+=foes.filter(f=>!hidden(f,u)&&dist(f,t)<=(A.radius||0)).length*(LO.base(u,AB[wf])/lvl+4)*REFV.pFollow*0.5}}   // Ranger: thorns for Wildfire
     if(A.burstMa){v+=foes.filter(f=>!hidden(f,u)&&dist(f,u)<=1&&dist(t,u)>1).length*A.burst/lvl}
     return v};
   const coatValue=(a,A)=>{if(u.coatN>0||!near(u,4))return 0;if(!u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&LO.usesWeapon(AB[x])&&cost(u,x)+A.c<=L&&!(u.cd[x]>0))&&!near(u,1))return 0;
@@ -138,7 +141,7 @@ function step(E,u){
   // Warden: ground is worth the foes it catches or fences in, and the friends it arms.
   const wildPlan=(a,A)=>{let best=null,bv=0;const kind=A.wild.kind;
     for(const c of alive()){if(!inRange(u,A,c.x,c.y))continue;const fp=aoeFootprint(u,A,c),has=k=>fp.tiles.has(k.x+','+k.y);if(wilds.some(e=>e.owner===u&&e.kind===kind&&e.turns>1&&has(e)))continue;let v=0;
-      for(const f of foes)if(!hidden(f,u)){if(has(f))v+=kind==='briar'?LO.base(u,A)/lvl+3:4.5;else if(nbrs(f.x,f.y).some(([x,y])=>fp.tiles.has(x+','+y)))v+=1}
+      for(const f of foes)if(!hidden(f,u)){if(has(f))v+=(kind==='briar'?LO.base(u,A)/lvl+3:4.5);else if(nbrs(f.x,f.y).some(([x,y])=>fp.tiles.has(x+','+y)))v+=1}
       for(const m of mates)if(has(m)&&near(m,3))v+=m===u?2:1;
       if(v>bv){bv=v;best={x:c.x,y:c.y}}}
     return best&&bv>=3?[Math.min(14,bv),best]:null};
@@ -296,7 +299,8 @@ function step(E,u){
       if(A.triggers&&A.triggers.some(g=>g.effects&&g.effects.some(e=>e.type==='armInterrupt')))v+=near(u,2)?6:1;
       if(A.refundAP)v+=u.hp>u.max*0.6&&L<=2?5:0;
       if(A.spendCharge&&A.spendCharge.shieldPer)v+=(u.charge||0)*A.spendCharge.shieldPer/lvl*(th?0.7:0.2);
-      if(A.hpCostPct)v-=u.hp<u.max*0.5?6:1;
+      if(EF)for(const k in fx)if(!SELF_HAND.has(k))v+=stVal(k,fx[k],u,true)*(near(u,4)?1:0.3);   // any other self status: the effect table (a buff with no fight near is mostly wasted)
+      if(A.hpCostPct)v-=EF?u.hp*A.hpCostPct/lvl*(u.hp<u.max*0.5?1.5:1):u.hp<u.max*0.5?6:1;   // HP paid, priced as damage taken (more when low)   // HP paid: worth less while healthy, more when low
       if(fx.deathSave&&!(u.st.deathSave>0))v+=near(u,3)&&u.hp>u.max*0.3?9:0;
       if(A.aiBonus)v+=A.aiBonus;
       for(const g of A.triggers||[])for(const e of g.effects||[]){
@@ -369,6 +373,7 @@ function step(E,u){
       if(myRole==='ranged'||myRole==='caster'){const nf=Math.min(99,...foes.map(f=>dist(f,p)));if(others.some(m=>dist(m,p)<=2&&Math.min(99,...foes.map(f=>dist(f,m)))<nf))v+=1}}   // a friend between it and the foes
     return v};
   const here=bundle(C,L);let there=null,back=null,hereR=null;
+  if(E.trace)E.trace(u,ok,C,here,a=>cost(u,a)>L?'ap':AB[a].ct>0&&u.cast?'casting':blockReason(u,a)||'other');   // the skill diagnostic (tools/ai_skill_trace.js): what was usable, what got a value, what was taken
   if(canMove&&!u.hasMovedThisTurn&&L-moveCost(u)>=0&&EF){const left=L-moveCost(u),x0=u.x,y0=u.y,keep=[u.movedAny,u.hasMovedThisTurn,u.aim];   // left 0: a move alone, to a safer tile
     const tiles=[];for(const [k,path] of reachSafe(u)){const [x,y]=k.split(',').map(Number);if(wet(x,y)===3||(x===x0&&y===y0))continue;tiles.push({x,y,d:nd(x,y)})}
     tiles.sort((p,q)=>p.d-q.d);   // the nearest to the foes, then the safest

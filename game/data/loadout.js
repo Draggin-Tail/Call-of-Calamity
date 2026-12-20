@@ -632,7 +632,7 @@
       const key = env.turn + ':' + e.kind, seen = m.wildSeen || (m.wildSeen = new Set());
       if (e.kind === 'thorn' || e.kind === 'burn') { if (!forced && seen.has(key)) continue; seen.add(key); wildBite(env, e, m); }
       else if (e.kind === 'briar') { env.say(m.n + ' is torn by briars'); env.strike(e.owner, m, e.pow, 'nature', 'briar_bloom'); if (m.hp > 0) env.apply(m, { slow: 1 }, e.owner, 'briar_bloom'); }
-      else if (forced && !e.caught.has(m)) { e.caught.add(m); env.apply(m, { root: 1 }, e.owner, 'lashing_vines'); }
+      else if (forced && !e.caught.has(m)) { e.caught.add(m); env.apply(m, { root: 2 }, e.owner, 'lashing_vines'); }
     }
   };
   // The start of a turn on a hex: foes are bitten (vines Root, once each a cast); friends on Warden ground grow Thorns, the Warden a stack and a shield.
@@ -643,7 +643,7 @@
       if (u.hp <= 0) break;
       if (e.team === u.baseTeam && wardenGround(e)) { if (e.owner === u) own = e; else grow(env, e, u); continue; }
       if (e.kind === 'thorn' || e.kind === 'burn') { (u.wildSeen || (u.wildSeen = new Set())).add(env.turn + ':' + e.kind); wildBite(env, e, u); }
-      else if (e.kind === 'vine' && !e.caught.has(u)) { e.caught.add(u); env.apply(u, { root: 1 }, e.owner, 'lashing_vines'); }
+      else if (e.kind === 'vine' && !e.caught.has(u)) { e.caught.add(u); env.apply(u, { root: 2 }, e.owner, 'lashing_vines'); }
     }
     if (own && u.hp > 0) { u.thornsEl = 'nature'; env.apply(u, { thorns: WR().thornsTurns }, u, 'briar_bloom'); env.shield(u, Math.max(1, Math.round(WR().shield * (u.pa || 0)))); }
   };
@@ -911,6 +911,7 @@
   L.healMult = t => { let m = 1; const S = SSR(); if (t && t.st) for (const k in S) if (S[k].healMultiplier && t.st[k] > 0) m *= S[k].healMultiplier; m *= L.lawHeal();
     { const N = L.lawNow, near = N && N.u && t && L.cartNear(N.u, t); if (near && N.u.steadyHands) m = Math.max(1, m); if (near && N.A && N.A.cartBoost) m *= N.A.cartBoost; }   // Carter: Steady Hands, Hearth Kettle
     return m; };
+  L.onceDmg = () => { const S = SSR(); return Object.keys(S).filter(k => S[k].consumedOnAttack && S[k].damageDealtMultiplier); };   // Empowered, Siphoned: spent by the next damaging skill
   L.dealtMult = u => { let m = 1; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].damageDealtMultiplier && !S[k].consumedOnAttack && u.st[k] > 0) m *= S[k].damageDealtMultiplier; return m; };
   L.manaRegenBonus = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].manaRegenPct && u.st[k] > 0) d += Math.max(1, Math.round((u.manaMax || 0) * S[k].manaRegenPct / 100)); return d; };
   L.flatTaken = t => { let d = 0; const S = SSR(); if (t && t.st) for (const k in S) if (S[k].flatTakenK && t.st[k] > 0) d += Math.max(1, Math.round(S[k].flatTakenK * (t.judgeMa || LR().refStat))); return d; };   // Judged
