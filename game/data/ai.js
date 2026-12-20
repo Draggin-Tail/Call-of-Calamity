@@ -170,7 +170,6 @@ function step(E,u){
   const recallValue=(A,t)=>{if(isBlocked(t,'forcedMove'))return 0;const P=pushPath(t,u,A.recall,'pull'),end=P.steps[P.steps.length-1];if(!end)return 0;
     const to={x:end[0],y:end[1]},now=near(t,1),then=near(to,1);if(then>=now)return 0;return (now-then)*(t.hp<t.max*0.5?7:t.hp<t.max*0.75?3:0.5)-P.fall/lvl};
   const pick=(a,all)=>{const R=LO.resolve(u,AB[a]),list=all.filter(x=>!lofBlock(u,R,u,x.x,x.y)),tn=list.filter(x=>x.st.taunt>0&&x.team!==u.team);return tn.length?tn:list}; // no one spends a turn on a shot the ground stops
-  const C=[]; // [value, how(), ability]
   // Archer: an arrow is worth what it adds to the next shot, times the shots that can still follow it. One swap a turn.
   const shotValue=()=>{const A=LO.resolve(u,AB[u.attackId]);let b=0,on=false;for(const t of foes){if(hidden(t))continue;const hit=canHit(u,A,u,t);const v=(est(u.attackId,t)/lvl+rider(A,t)+(est(u.attackId,t)>=t.hp?12:0))*(hit?1:0.5);if(v>b){b=v;on=hit}}return[b,on]};
   const arrowValue=(a,A)=>{if(u.arrowTurn===TURN||u.arrow===A.equip||!LO.shooter(u.wpn))return 0;const was=u.arrow,now=shotValue()[0];u.arrow=A.equip;const [then,on]=shotValue();u.arrow=was;
@@ -201,6 +200,8 @@ function step(E,u){
     if(has('vanguard')&&!near(u,2)&&u.ab.some(x=>AB[x]&&LO.gapCloser(AB[x])))return'vanguard';
     if(has('breaker')&&u.ab.some(x=>AB[x]&&LO.weaponSkill(AB[x])))return'breaker';
     return has('riposte')?'riposte':has('vanguard')?'vanguard':null};
+  // every action worth taking from where the unit stands now: [value, how(), ability]. The planner (phase 3) also calls it with the unit set on another tile.
+  const build=()=>{const C=[];
   for(const a of ok){const A=LO.resolve(u,AB[a]);
     if(A.stance){const cur=LO.stanceOf(u);if(u.stanceTurn!==TURN&&A.stance===wantStance()&&cur!==A.stance&&near(u,7))C.push([cur?4:6,()=>{u.stanceTurn=TURN;act(u,a,u)},a]);continue}
     if(A.wardBurst){const due=mates.concat(mates.includes(u)?[]:[u]).filter(m=>LO.wardsOn(m).length),v=due.reduce((s,m)=>{const w=LO.wardWorth(WENV,m)/lvl;return s+(w>0?w+1.5-LO.wardsOn(m).length:0)},0);if(v>5)C.push([Math.min(20,v),()=>act(u,a,u),a]);continue}
@@ -313,6 +314,8 @@ function step(E,u){
       if(best){const tb=(A.triggers?3:0)+(flowGain(A)?3:0);C.push([bv+tb,()=>seq(moveTo(u,best[0],best[1],cost(u,a),A.mv,false,A.climbBonus||0,a),()=>noteAbility(u,a)),a])}continue}
     if(A.k==='trap'){if(A.persist&&traps.some(r=>r.owner===u&&r.a===a))continue;const p=trapPlan(a,A);if(p)C.push([p[0],()=>act(u,a,null,p[1]),a]);continue}
   }
+  return C};
+  const C=build();
   const mc=a=>(typeof manaCost==='function'?manaCost(u,a):0)||0;
   const fin=C.map(([v,go,a])=>{let s=v/(0.6+0.4*Math.max(1,cost(u,a)));if(u.usedAb&&u.usedAb.has(a)&&a!==u.attackId)s*=0.85;if(mc(a)>0&&u.manaMax&&u.mana<u.manaMax*0.25)s*=0.8;return [s,go]}).sort((x,y)=>y[0]-x[0]);
   const canMove=L>=moveCost(u)&&!isBlocked(u,'move')&&!(CR.movement.standardMoveOncePerTurn&&u.hasMovedThisTurn);
@@ -322,6 +325,23 @@ function step(E,u){
     for(const k of reach(u).keys()){const [x,y]=k.split(',').map(Number),s=far(k)*100+nd(x,y);if(s<bs){bs=s;best=[x,y]}}
     if(best){u.aiWhy=whyIdle(fin,true);return seq(moveTo(u,best[0],best[1]),()=>true)}
   }
+  // Phase 3, turn planning (design/ai_tactics.md): the turn is worth the best set of actions its AP can buy, here or after a move.
+  // A plan's first action is taken; the next step plans again from where that leaves the unit.
+  const adj=(v,a)=>v*(u.usedAb&&u.usedAb.has(a)&&a!==u.attackId?0.85:1)*(mc(a)>0&&u.manaMax&&u.mana<u.manaMax*0.25?0.8:1);
+  const bundle=(C0,budget)=>{const by=new Map();for(const [v,go,a] of C0){const w=adj(v,a);if(w>0.5&&(!by.has(a)||by.get(a)[0]<w))by.set(a,[w,go,a])}
+    const it=[...by.values()].sort((x,y)=>y[0]-x[0]).slice(0,8),c=x=>cost(u,x[2]);let best={v:0,first:null};
+    const tryS=set=>{const v=set.reduce((s,x)=>s+x[0],0);if(v>best.v)best={v,first:set[0]}}; // the most valuable action of the set goes first (set-ups first lost: 47%)
+    for(let i=0;i<it.length;i++){if(c(it[i])>budget)continue;tryS([it[i]]);for(let j=i;j<it.length;j++){const twice=i===j;if(twice&&it[i][2]!==u.attackId)continue;const c2=c(it[i])+c(it[j]);if(c2>budget)continue;tryS([it[i],it[j]]);
+      for(let k=j;k<it.length;k++){if((k===j&&it[k][2]!==u.attackId)||(k===i&&it[k][2]!==u.attackId))continue;if(c2+c(it[k])<=budget)tryS([it[i],it[j],it[k]])}}}
+    return best};
+  const here=bundle(C,L);let there=null;
+  if(canMove&&!u.hasMovedThisTurn&&L-moveCost(u)>0&&EF){const left=L-moveCost(u),x0=u.x,y0=u.y,keep=[u.movedAny,u.hasMovedThisTurn,u.aim];
+    const tiles=[];for(const [k,path] of reachSafe(u)){const [x,y]=k.split(',').map(Number);if(wet(x,y)===3||(x===x0&&y===y0))continue;tiles.push({x,y,d:nd(x,y)})}
+    tiles.sort((p,q)=>p.d-q.d);   // the nearest to the foes first; a ranged unit's best tile is seldom far back
+    try{for(const t of tiles.slice(0,6)){u.x=t.x;u.y=t.y;u.movedAny=true;u.hasMovedThisTurn=true;u.aim=0;const b=bundle(build(),left);if(b.v>(there?there.v:0))there={v:b.v,x:t.x,y:t.y}}}
+    finally{u.x=x0;u.y=y0;[u.movedAny,u.hasMovedThisTurn,u.aim]=keep}}
+  if(there&&there.v>here.v+1&&!(u.aim>0&&here.v>0.5)){u.aiWhy='closing in';return seq(moveTo(u,there.x,there.y),()=>true)}   // a better turn after a move (Aim is lost by moving)
+  if(here.first&&here.v>=3){return seq(here.first[1](),()=>true)}
   if(fin.length&&fin[0][0]>0.5&&!(idle&&canMove&&nd(u.x,u.y)>2)){return seq(fin[0][1](),()=>true)}
   if(L>=moveCost(u)&&!isBlocked(u,'move')&&!(CR.movement.standardMoveOncePerTurn&&u.hasMovedThisTurn)){
     const effs=u.ab.filter(a=>AB[a].k==='dmg'&&!AB[a].corpse).map(a=>[a,effP(u,AB[a],a)]),topP=Math.max(0,...effs.map(e=>e[1])),dmgA=effs.filter(e=>e[1]>0&&e[1]>=topP*0.5).map(e=>LO.resolve(u,AB[e[0]])); // positioning counts only skills at least half as strong as the best one: a weak ranged poke must not pin a melee unit at range 3
