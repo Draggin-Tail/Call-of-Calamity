@@ -947,7 +947,7 @@
     u.st['stance_' + name] = 1; if (name === 'riposte') u.st.parry = 1;
     return true;
   };
-  L.stanceTurnStart = u => { u.hexMoved = 0; u.vanStruck = false; L.flowReset(u); if (u.st.stance_riposte > 0) u.st.parry = 1; };
+  L.stanceTurnStart = u => { u.hexMoved = 0; u.vanStruck = false; L.flowReset(u); if (u.st.stance_riposte > 0 || u.st.doc_bastion > 0) u.st.parry = 1; };   // Riposte Stance; the Bastion doctrine (user, 2026-12-20)
   L.vanguardOn = u => !!(u && u.st && u.st.stance_vanguard > 0);
   // A skill that closes on someone: a dash skill, or a strike that carries its user toward the target.
   L.gapCloser = A => !!A && (A.k === 'move' || (A.triggers || []).some(g => (g.effects || []).some(e => e.type === 'teleport' && e.mode === 'towardTarget')));

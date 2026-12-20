@@ -80,7 +80,7 @@ await p.evaluate(()=>{window.thorne=()=>Object.assign(toBuild('witch_hunter'),{n
 // Witchfire: a foe's spell that hits him or lands within 2 feeds him; one far away does not; his next damage skill spends it
 r=await run(async()=>{setup([thorne(),'warrior','warrior'],['wizard']);const [t,m1,m2,z]=units;P(t,4,4);P(m1,5,4);P(m2,4,9);P(z,4,7);t.crit=0;
   await cast(z,'fire',t);const hitHim=t.wf;await cast(z,'fire',m1);const near=t.wf;await cast(z,'fire',m2);const far=t.wf;
-  P(z,5,5);t.wf=0;z.hp=z.max;const d0=await hit(t,'wh_hunters_cut',z);t.wf=2;z.hp=z.max;const d2=await hit(t,'wh_hunters_cut',z);
+  P(z,5,5);t.crit=0;t.pa*=4;z.max=z.hp=999;t.wf=0;const d0=await hit(t,'wh_hunters_cut',z);t.wf=2;z.hp=z.max;const d2=await hit(t,'wh_hunters_cut',z);   // big numbers, so rounding can't swing the ratio (it did at 12 -> 18 after Hunter's Cut's retune)
   return{hitHim,near,far,d0,d2,after:t.wf}});
 ok('Witchfire: a spell on him or near him feeds him, one far off does not',r.hitHim===1&&r.near===2&&r.far===2,r);
 ok('Witchfire: two stacks add 40% to his next blow and are spent',Math.abs(r.d2/r.d0-1.4)<0.08&&r.after===0,r);
