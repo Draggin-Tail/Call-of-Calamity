@@ -54,6 +54,10 @@ function step(E,u){
     return {out:outOf(t),dmgShare:healer?0.5:0.9,spellShare:spellUser(t)?0.8:0.05,weaponShare:t.ab.some(x=>AB[x]&&LO.usesWeapon(AB[x]))?0.8:0.2,rangedShare:ranged?0.8:0.1,
       moveNeed:adj?0.1:0.8,castChance:t.cast?1:0,manaNeed:t.manaMax&&t.ab.some(x=>AB[x]&&manaCost(t,x)>0)?Math.max(0,1-t.mana/t.manaMax):0,turnsLeft:REFV.turnsLeft*Math.max(0.3,Math.min(1,t.hp/t.max+0.2)),manaPool:t.manaMax||0,pFollow:0,
       inc:friend?REFV.inc*(alive().some(f=>f.team!==t.team&&dist(f,t)<=3)?1.5:0.4):REFV.inc}};
+  // Phase 5, focus (design/ai_tactics.md): an HP off a foe is worth more on a foe that does much with few HP left (output per HP), against the foes' average,
+  // so the side spends its blows where they end the most output soonest: the same foe for everyone, as a rule, without a shared plan.
+  const fragF=t=>outOf(t)/Math.max(1,t.hp/(t.factor||1)),fragFoes=foes.length?foes.reduce((a,f)=>a+fragF(f),0)/foes.length:1,FW=1;   // tai_vs against phase 4: weight 1 3v3 52.5%, 5v5 52.2%; 0.5: 50.7%, 53.5%; 2: 50.5%, 51.5%
+  const foc=t=>EF&&!t.totem&&t.team!==u.team?Math.max(0.5,Math.min(2,1+FW*(fragF(t)/Math.max(1e-6,fragFoes)-1))):1;
   // what status k (from fx value q) is worth to t, counting only what is new: a status already on adds only the turns beyond what is left
   const stVal=(k,q,t,friend)=>{if(!EF||k==='shield')return 0;const sd=SDEF[k];if(t.st.tranquil>0&&!friend&&SDEF.tranquil.immune.includes(k))return 0;
     let n=Array.isArray(q)?q[0]:q;const cur=t.st[k];if(cur&&!(sd&&sd.stackable)&&!Array.isArray(q)){const left=typeof cur==='number'?cur:1;if(typeof n==='number'&&n<=left)return 0;if(typeof n==='number')n-=left}
@@ -246,7 +250,7 @@ function step(E,u){
         if(A.corpse)aims=corpseAims(u,A).map(c=>({x:c.x,y:c.y}));
         if(A.well){const seen=new Set(aims.map(p=>p.x+','+p.y));for(const p of aims.slice())for(const [x,y] of nbrs(p.x,p.y))if(inb(x,y)&&!rockAt(x,y)&&!seen.has(x+','+y)){seen.add(x+','+y);aims.push({x,y})}}
         for(const aim of aims){const fp=aoeFootprint(u,A,aim);if(!fp.hit.size||fp.blocked||(!A.self&&!inRange(u,aimSpec(A),aim.x,aim.y)))continue;let v=0;
-          for(const f of foes)if(onTiles(f,fp.hit)){const d=A.k==='dmg'?est(a,f)*shareAt(fp,A,f,aim):0;v+=d/lvl+rider(A,f)+(d>=f.hp?12:0)}
+          for(const f of foes)if(onTiles(f,fp.hit)){const d=A.k==='dmg'?est(a,f)*shareAt(fp,A,f,aim):0;v+=d/lvl*foc(f)+rider(A,f)+(d>=f.hp?12:0)}
           if(LO.friendly(A)){let ko=false;for(const f of standing())if(f.team===u.team&&!f.gate&&fp.hit.has(f.x+','+f.y)){const d=est(a,f)*shareAt(fp,A,f,aim);if(f.totem)v-=Math.min(d,f.hp)/lvl*0.5;else{ko=ko||d>=f.hp;v-=AI_OWN*(d/lvl+rider(A,f))}}if(ko)continue}
           if(A.k==='dmg')for(const f of totems)if(f.team!==u.team&&fp.hit.has(f.x+','+f.y)){const d=est(a,f)*shareAt(fp,A,f,aim);v+=Math.min(d,f.hp)/lvl*0.5+(d>=f.hp?5:0)}
           if(A.wild&&v>0)v+=foes.filter(f=>onTiles(f,fp.tiles)).length*1.5;
@@ -254,7 +258,7 @@ function step(E,u){
           if(A.corpse&&v>0&&u.ab.some(x=>AB[x]&&AB[x].corpseRaise)&&LO.minionRoom(units,u)>0&&corpses.length<2)v-=4; // keep the last body for a raise
           if(A.dashLine&&v>0){const c=dashCells(u,A,aim);let end=null;for(const p of c)if(!at(p.x,p.y)&&!noStop(p.x,p.y))end=p;if(!end)v=0;else{const n=near(end,1);if(u.hp<u.max*0.5)v-=n*3}}
           if(v>0)C.push([v,()=>act(u,a,null,aim),a])}}
-      else for(const t of pick(a,targets(u,a))){const d=A.k==='dmg'?est(a,t):0,v=t.totem?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3-(A.aimDiscount&&u.aim>0?1:0)+(A.law?LO.lawAI(u,A,t):0)+(A.lien||A.compound?LO.ledgerAI(u,A,t):0);if(v>0)C.push([v,()=>act(u,a,t),a])}
+      else for(const t of pick(a,targets(u,a))){const d=A.k==='dmg'?est(a,t):0,v=t.totem?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl*foc(t)+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3-(A.aimDiscount&&u.aim>0?1:0)+(A.law?LO.lawAI(u,A,t):0)+(A.lien||A.compound?LO.ledgerAI(u,A,t):0);if(v>0)C.push([v,()=>act(u,a,t),a])}
       continue}
     if(A.k==='heal'){if(groundTargeted(A)){for(const t of alive().filter(f=>f.team===u.team&&f.hp<f.max)){const g=areaUnits(u,A,{x:t.x,y:t.y});const v=g.reduce((s,m)=>s+(m.team===u.team?heal(a,m):-(m.hp<m.max?AI_OWN*Math.min(effP(u,A,a),m.max-m.hp)/lvl*(m.hp<m.max*AI.healBelowFraction?1.6:1)+2:0)),0)+echoV(A,t,effP(u,A,a));if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}}
       else for(const t of targets(u,a)){const h0=heal(a,t),v=h0?h0+echoV(A,t,effP(u,A,a)):0;if(v>0)C.push([v,()=>act(u,a,t),a])}continue}
