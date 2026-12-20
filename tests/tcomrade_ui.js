@@ -121,13 +121,13 @@ ok('Thorne keeps his own art in any class',r==='thorne',r);
 
 // ======== Crier (Wat Corley) ========
 await p.evaluate(()=>{window.corley=()=>Object.assign(toBuild('crier'),{name:'Wat Corley',comrade:'corley',skills:GAME_DATA.classes.crier.ab.slice()})});
-// Name the Outlaw: +25% from everyone while the law stands; it ends when a new law is proclaimed, or Wat is silenced
+// Name the Outlaw: +40% from everyone while the law stands; Wat holds two laws, a third pushes out the oldest; Silence ends them
 r=await run(async()=>{setup([corley(),'warrior'],['warrior','warrior']);const [c,m,f,g]=units;P(c,2,2);P(m,5,4);P(f,5,5);P(g,8,8);m.crit=0;
-  const d0=await hit(m,m.attackId,f);f.hp=f.max;await cast(c,'cr_name_outlaw',f);const law=c.law&&c.law.kind,out=LO.isOutlaw(f);const d1=await hit(m,m.attackId,f);
-  await cast(c,'cr_kings_peace');const after=LO.isOutlaw(f);await cast(c,'cr_name_outlaw',f);c.st.silence=1;const silenced=LO.isOutlaw(f)||!!c.law;
-  return{d0,d1,law,out,after,silenced}});
-ok('Name the Outlaw: the target takes 25% more from everyone',r.law==='outlaw'&&r.out&&Math.abs(r.d1-Math.ceil(r.d0*1.25))<=1,r);
-ok('a new law replaces it; Silence ends the law',!r.after&&!r.silenced,r);
+  const d0=await hit(m,m.attackId,f);f.hp=f.max;await cast(c,'cr_name_outlaw',f);const law=(LO.lawsOf(c)[0]||{}).kind,out=LO.isOutlaw(f);const d1=await hit(m,m.attackId,f);
+  await cast(c,'cr_kings_peace');const two=LO.isOutlaw(f)&&!!LO.holds(c,'peace');c.cd={};c.ap=9;await cast(c,'cr_curfew');const after=LO.isOutlaw(f);c.cd={};c.ap=9;await cast(c,'cr_name_outlaw',f);c.st.silence=1;const silenced=LO.isOutlaw(f)||LO.lawsOf(c).length>0;
+  return{d0,d1,law,out,two,after,silenced}});
+ok('Name the Outlaw: the target takes 40% more from everyone',r.law==='outlaw'&&r.out&&Math.abs(r.d1-Math.ceil(r.d0*1.4))<=1,r);
+ok('two laws stand at once; a third pushes out the oldest; Silence ends them',r.two&&!r.after&&!r.silenced,r);
 // Read the Charges: +50% on the Outlaw and on a lawbreaker
 r=await run(async()=>{setup([corley()],['warrior','warrior']);const [c,f,g]=units;P(c,2,2);P(f,4,2);P(g,2,4);
   const d0=await hit(c,'cr_read_charges',f);f.hp=f.max;g.st.lawbreaker=2;const d2=await hit(c,'cr_read_charges',g);return{d0,d2}});
@@ -143,9 +143,9 @@ ok("a law reaches only 5 hexes",!r.far,r);
 // Stand and Answer, Curfew
 r=await run(async()=>{setup([corley(),'warrior'],['warrior','warrior']);const [c,m,f,g]=units;P(c,2,2);P(m,3,4);P(f,4,4);P(g,2,9);
   const mv0=moveRange(f);await cast(c,'cr_stand_answer');const mvS=moveRange(f),mvAlone=moveRange(c),mvG=moveRange(g);
-  await cast(c,'cr_curfew');const mvC=moveRange(f),dash=cost(c,'cr_hue_cry');return{mv0,mvS,mvAlone,mvG,mvC,c0:c.mv,law:c.law.kind}});
-ok('Stand and Answer: a unit beside anyone moves 2 less; one alone does not',r.mvS===r.mv0-2&&r.mvAlone===r.c0&&r.mvG>=r.mv0,r);
-ok('Curfew: every unit in it moves 1 less',r.law==='curfew'&&r.mvC===r.mv0-1,r);
+  await cast(c,'cr_curfew');const mvC=moveRange(f),dash=cost(c,'cr_hue_cry');return{mv0,mvS,mvAlone,mvG,mvC,c0:c.mv,law:LO.holds(c,'curfew')?'curfew':null}});
+ok('Stand and Answer: a foe beside anyone moves 2 less; Wat himself is not bound',r.mvS===r.mv0-2&&r.mvAlone===r.c0&&r.mvG>=r.mv0,r);
+ok('Curfew: a foe in it moves 1 less (with Stand and Answer still held: 3 less, never under 1)',r.law==='curfew'&&r.mvC===Math.max(1,r.mv0-3),r);
 r=await run(async()=>{setup([corley()],['rogue']);const [c,f]=units;P(c,2,2);P(f,4,4);const dz=f.ab.find(x=>AB[x]&&AB[x].k==='move');const c0=cost(f,dz);await cast(c,'cr_curfew');return{dz,c0,c1:cost(f,dz)}});
 ok('Curfew: dashes cost 1 more AP',r.dz&&r.c1===r.c0+1,r);
 // Hue and Cry, Writ of Pardon, the King's Writ
@@ -158,7 +158,7 @@ ok('Hue and Cry: Quick and the hue for allies near Wat only',r.hue[0]&&r.hue[1]&
 ok('Writ of Pardon: cleanses, and the law no longer binds the ally',r.bound0&&!r.pard.slow&&!r.pard.bound,r.pard);
 ok("The King's Writ: the law binds only the enemy",!r.mate&&r.foe,r);
 // Steady Voice: a 1-turn Silence does not land, so it cannot end the law
-r=await run(async()=>{const b=corley();b.passives=['steady_voice'];setup([b],['warrior']);const [c,f]=units;P(c,2,2);P(f,4,4);await cast(c,'cr_curfew');applyFx(c,{silence:1});const one=!!c.law;applyFx(c,{silence:2});return{one,two:!!LO.bound(f,'curfew')}});
+r=await run(async()=>{const b=corley();b.passives=['steady_voice'];setup([b],['warrior']);const [c,f]=units;P(c,2,2);P(f,4,4);await cast(c,'cr_curfew');applyFx(c,{silence:1});const one=LO.lawsOf(c).length>0;applyFx(c,{silence:2});return{one,two:!!LO.bound(f,'curfew')}});
 ok('Steady Voice: a 1-turn Silence does not end the law; a longer one does',r.one&&!r.two,r);
 r=await run(()=>PORT.artId({comrade:'corley',name:'Wat Corley',job:'warlord'}));
 ok('Wat keeps his own art in any class',r==='corley',r);

@@ -58,6 +58,7 @@
     // throughput
     damageMultiplier: (v, c) => (v - 1) * c.dmgShare * c.out,
     damageDealtMultiplier: (v, c) => (v - 1) * c.dmgShare * c.out,
+    vsBloodied: (v, c, s) => (v.mult - (s.damageDealtMultiplier || 1)) * 0.35 * c.dmgShare * c.out,   // the finisher's extra, on the share of blows that land on a foe under half HP (about a third)
     weaponBonus: (v, c) => v * c.weaponShare * c.dmgShare * c.out,
     paPerStack: (v, c) => v * c.weaponShare * c.dmgShare * c.out,
     strikeMult: (v, c) => (v - 1) * 0.5 * c.dmgShare * c.out,   // the first strike after a long move: about half the turns

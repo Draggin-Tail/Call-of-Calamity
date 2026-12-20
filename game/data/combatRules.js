@@ -20,7 +20,7 @@ window.GAME_DATA.combatRules = {
   longOdds: { radius: 3, max: 4, dealt: 0.10, taken: 0.05 },
   cart: { hpMult: 1.25, mend: 0.25, lanternMult: 2, lanternReach: 2, breakCooldown: 3, mule: 0.1, maxStep: 1 },   // Carter (Nell): the cart
   liens: { lienTurns: 3, lienMax: 5, liensHeld: 2, dazeAtFull: 1 },   // Reckoner (Hester Marsh): liens
-  laws: { radius: 5, outlaw: 1.4, peace: 0.5, stand: 2, curfew: 1, dashCost: 1, hue: 0.15, breaker: 2 },   // Crier (Wat Corley): the reach of a law and what each does
+  laws: { radius: 5, max: 2, outlaw: 1.4, peace: 0.5, stand: 2, curfew: 1, dashCost: 1, hue: 0.15, breaker: 2 },   // Crier (Wat Corley): the reach of a law and what each does
   witchfire: { max: 4, per: 0.2, radius: 2, spellTaken: 0.7 },   // Witch-hunter (Thorne): stacks, damage per stack, how near a spell must land, Unbent Faith's spell damage taken   // Outrider (Kit Ashby): per foe within radius beyond his allies there, +dealt damage and -taken damage, up to max      // Tracker: bonus damage the hunter deals to its Quarry (traps hit it twice as hard; a kill refunds 1 AP)
   forced: { fallPct: 8, fallStepPct: 2.5, collisionPct: 8 },   // pushes and pulls, as a share of the victim's max HP: a fall costs 8% for the first level, +(8+2.5)% for the second ...; a push stopped by a unit or rock costs 8%
   ledger: { maxHpPct: 45 },                 // Paladin: Martyr's Ledger, damage intercepted for allies, spent by Lay on Hands
@@ -241,8 +241,8 @@ window.GAME_DATA.combatRules = {
                 desc: 'Charmed: fights for the other team during its own turns.' },
     empowered:{ label: 'Empowered', damageDealtMultiplier: 1.1, consumedOnAttack: true, decrement: 'ownTurnEnd',
                 desc: 'Empowered: its next damaging ability deals +10% damage.' },
-    siphoned: { label: 'Siphoned', damageDealtMultiplier: 1.5, consumedOnAttack: true, decrement: 'ownTurnEnd',
-                desc: 'Siphoned: its next damaging ability deals +50% damage.' },   // Blood Knight's Siphon Strength (user, 2026-12-19)
+    siphoned: { label: 'Siphoned', damageDealtMultiplier: 1.3, vsBloodied: { below: 0.5, mult: 2 }, consumedOnAttack: true, decrement: 'ownTurnEnd',
+                desc: 'Siphoned: its next damaging ability deals +30% damage, or +100% to a foe under half HP.' },   // Blood Knight's Siphon Strength (user, 2026-12-19)
     unmovable:{ label: 'Immovable', blocks: ['forcedMove'], decrement: 'ownTurnEnd',
                 desc: 'Immovable: cannot be pushed or pulled (it can still move on its own).' },
     mez:      { negative: true, label: 'Mesmerized', skipsTurn: true, clearsOnApply: ['cast', 'charge'], breaksOnDamage: true, decrement: 'ownTurnEnd',

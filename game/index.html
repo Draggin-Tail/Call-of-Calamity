@@ -641,7 +641,7 @@ function predict(u,a,h,share){
     if(A.flank){if(amb){p*=D.ambushMultiplier;fl='ambush'}else if(FLK){p=Math.ceil(p*D.flankMultiplier);fl='flank'}}
     const calc=crit=>{let d=p;
       if(u.st.wither)d=Math.round(d*D.witherMultiplier);
-      for(const k of LO.onceDmg())if(u.st[k]>0)d=Math.ceil(d*CR.statuses[k].damageDealtMultiplier);
+      for(const k of LO.onceDmg())if(u.st[k]>0)d=Math.ceil(d*LO.onceMult(k,h));
       d=Math.ceil(d*LO.dealtMult(u));
       if(totems.length)d=Math.ceil(d*LO.totemMult(totems,u,dist));
       if(wells.length)d=Math.ceil(d*LO.wellMult(wells,u,h,A,dist));
@@ -1238,7 +1238,7 @@ function hurt(u,t,p,A,aid){
   if(t.st.evasion>0){t.st.evasion=0;say(`${t.n} evades the hit`);return 0} // Evasion: the hit misses
   const WS=t.totem?[]:LO.wardsHit(t,u,A,dist(u,t)); // Sentinel wards this hit will spring
   if(u.st.wither){d=Math.round(d*D.witherMultiplier);M.push('Wither ×'+D.witherMultiplier)}
-  for(const k of LO.onceDmg())if(u.st[k]>0){d=Math.ceil(d*CR.statuses[k].damageDealtMultiplier);M.push(CR.statuses[k].label+' ×'+CR.statuses[k].damageDealtMultiplier)} // Press the Attack
+  for(const k of LO.onceDmg())if(u.st[k]>0){const om=LO.onceMult(k,t);d=Math.ceil(d*om);M.push(CR.statuses[k].label+' ×'+om)} // Press the Attack
   {const fm=totems.length?LO.totemMult(totems,u,dist):1;if(fm!==1){d=Math.ceil(d*fm);M.push('Flame Totem ×'+fm)}}
   {const dm=LO.dealtMult(u);if(dm!==1){d=Math.ceil(d*dm);M.push((u.st.reckless>0?'Reckless ×':'Stance ×')+dm)}} // Reckless, Riposte Stance
   {const dm=LO.debtMult(u);if(dm!==1){d=Math.ceil(d*dm);M.push('Debt ×'+dm.toFixed(2))}} // Crimson Debt

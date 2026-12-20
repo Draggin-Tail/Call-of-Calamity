@@ -474,7 +474,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (t.st.evasion > 0) { t.st.evasion = 0; return 0; }   // Evasion: the hit misses
     const WS = t.totem ? [] : LD().wardsHit(t, u, A, dist(u, t));   // Sentinel wards this hit will spring
     if (u.st.wither) d = Math.round(d * D.witherMultiplier);
-    for (const k of LD().onceDmg()) if (u.st[k] > 0) d = Math.ceil(d * CR.statuses[k].damageDealtMultiplier);
+    for (const k of LD().onceDmg()) if (u.st[k] > 0) d = Math.ceil(d * LD().onceMult(k, t));
     { const fm = totems.length ? LD().totemMult(totems, u, dist) : 1; if (fm !== 1) d = Math.ceil(d * fm); }   // Flame Totem
     { const dm = LD().dealtMult(u); if (dm !== 1) d = Math.ceil(d * dm); }   // Reckless, Riposte Stance
     { const dm = LD().debtMult(u); if (dm !== 1) d = Math.ceil(d * dm); }   // Crimson Debt
