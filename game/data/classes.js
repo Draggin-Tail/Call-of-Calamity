@@ -175,7 +175,7 @@ window.GAME_DATA.classes = {
   },
   druid: {
     name: 'Druid', command: 'Nature', g: 'Dr', role: 'healer', tier: 2, requires: ['scout', 'acolyte'],
-    hp: 33, pa: 4, ma: 10, spd: 9, mv: 3, jump: 1, guard: 1,
+    hp: 37, pa: 4, ma: 10, spd: 9, mv: 3, jump: 1, guard: 1,
     ab: ['rejuv', 'wild_growth', 'thorns', 'entangle', 'bloom', 'overgrowth', 'return_to_seed', 'thorn_whip'],
     arch: 'caster',
     equip: { weapons: ['staff', 'wand', 'mace'], offhand: ['book', 'relic'], armor: ['light', 'medium'] },
@@ -197,7 +197,7 @@ window.GAME_DATA.classes = {
   // ---- TIER 2: CASTERS & SUPPORT (6 abilities each) ----
   wizard: {
     name: 'Wizard', command: 'Arcana', g: 'Wi', role: 'caster', tier: 2, requires: ['apprentice'],
-    hp: 24, pa: 2, ma: 13, spd: 8, mv: 3, jump: 1, guard: 1,
+    hp: 29, pa: 2, ma: 13, spd: 8, mv: 3, jump: 1, guard: 1,
     ab: ['fire', 'ice_blast', 'bolt', 'gravity_well', 'widen', 'reach', 'twin', 'arcane_ward'],
     arch: 'caster',
     equip: { weapons: ['wand', 'staff', 'dagger'], offhand: ['book'], armor: ['light'] },
