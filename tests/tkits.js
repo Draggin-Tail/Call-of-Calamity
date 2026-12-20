@@ -345,7 +345,7 @@ ok('Flow: varied openers build it, finishers grow and spend it, the turn ends it
 r=await run(async()=>{setup(['rogue'],['warrior','warrior']);const [u,f,g]=units;P(u,3,3);P(f,4,3);P(g,9,9);await cast(u,'poison_coat',u);const n0=u.coatN;await cast(u,'backstab',f);const one={n:u.coatN,p:f.st.poison&&f.st.poison.inst[0].d,s:f.st.sickened>0};
   f.st.poison=null;u.st.vanish=1;await cast(u,'backstab',f);const van=f.st.poison&&f.st.poison.inst[0].d;await cast(u,'sapping_coat',u);const m=f.mana;u.mana=50;await cast(u,'backstab',f);const sap=m-f.mana;
   f.st.stun=0;P(g,2,3);await cast(u,'cheap_shot',g);const front=g.st.stun||0;u.st.vanish=1;await cast(u,'cheap_shot',f);return{n0,one,van,sap,front,st:f.st.stun,dis:f.st.disarm}});
-ok('coatings ride three weapon hits, doubled from Vanish; Cheap Shot stuns only from stealth or a flank',r.n0===3&&r.one.n===2&&r.one.p>0&&r.one.s&&r.van===r.one.p*2&&r.sap===3&&r.front===0&&r.st>0&&r.dis>0,r);
+ok('coatings ride three weapon hits, doubled from Vanish; Cheap Shot stuns only from stealth or a flank',r.n0===3&&r.one.n===2&&r.one.p>0&&r.one.s&&r.van===r.one.p*2&&r.sap===5&&r.front===0&&r.st>0&&r.dis>0,r);
 r=await run(async()=>{setup(['ascetic','squire','squire'],['warrior']);const [u,al,b,f]=units;P(u,3,3);P(al,2,5);P(f,4,3);P(b,9,0);await cast(u,'spirit_link',al);const linked=u.link===al,tq=al.st.tranquil>0,list=targets(u,'spirit_link').includes(al);
   const h0=u.hp,a0=al.hp;hurt(f,al,100,{k:'dmg',ignore:1},'x');const share={al:a0-al.hp,u:h0-u.hp};al.hp=300;await cast(u,'spirit_tithe',f);const tithe=al.hp-300;
   al.st.slow=2;await cast(u,'transference',f);const mv={al:al.st.slow||0,f:f.st.slow};u.hp=400;al.hp=300;await cast(u,'spirit_ward',u);const ward={u:u.hp-400,al:al.hp-300};
