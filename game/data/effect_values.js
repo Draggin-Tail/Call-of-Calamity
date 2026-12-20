@@ -234,7 +234,7 @@
       return 0.15 * c.out * D(3, c); },   // King's Peace: both sides alike, a small net edge
     // Shaman totems: four turns, allies or foes within 2 (about 1.5 of them)
     totem: (v, c, A) => { const T = R.totems, n = 1.5;
-      if (v === 'flame') return D(T.turns, c) * n * T.flameDmg * c.dmgShare * c.out * c.buffEff;   // more damage to allies near it (a buff: buffEff)
+      if (v === 'flame') return D(T.turns, c) * n * ((+A.pulse || 0.22 * c.stat) + 0.1 * c.elemShare * c.inc);   // fire on foes near it each turn, and their Scorched
       if (v === 'tide') return D(T.turns, c) * n * T.tideMana * c.manaValue * c.manaNeed;
       return D(T.turns, c) * n * Math.min(+A.pulse || 0.35 * c.stat, c.inc) * 0.5; },   // ward: a fresh shield each turn on about 1.5 allies, about half of it soaking a blow
     // Blood Knight Debt: +1% damage per 1% of max HP owed, repaid by damage dealt, interest each turn (the HP paid is hpCostPct's)

@@ -26,7 +26,7 @@ window.GAME_DATA.combatRules = {
   ledger: { maxHpPct: 45 },                 // Paladin: Martyr's Ledger, damage intercepted for allies, spent by Lay on Hands
   metamagic: { twinFraction: 0.4, chainFraction: 0.6, chainRange: 3, splashFraction: 0.6, splashRadius: 1 },   // Wizard: Twin's second cast (full status), Twin Lightning chain, Widen splash on single-target spells
   aim: { max: 3, range: 1, crit: 25, focusTurns: 2 },   // Marksman: stacks from Steady Aim only, lost on a Move or a dash
-  totems: { max: 3, radius: 2, link: 3, turns: 4, flameDmg: 0.35, tideMana: 5, shieldStacks: 2 },   // Shaman
+  totems: { max: 3, radius: 2, link: 3, turns: 4, flameDmg: 0, tideMana: 5, shieldStacks: 2 },   // flameDmg 0: the Flame Totem burns foes near it instead of lifting allies' damage (user, 2026-12-20)   // Shaman
   holyGround: { patches: 2 },                            // Cleric: sanctified ground, kept per caster
   blessing: { max: 2 },                                  // Cleric: each Smite or Holy Nova banks one; a heal spends it instead of mana
   trapChain: { max: 3, reach: 3, link: 0.2 },            // Tracker: chain traps set each other off, each link hitting harder

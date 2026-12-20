@@ -872,7 +872,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     const foe = LD().groundUnder(holyGround, u, false); u.onHoly = !!foe; if (foe) { holyBurn(foe, u); if (foe.fx && u.hp > 0) { CUR = { u: foe.owner, a: 'consecrate' }; applyFx(u, foe.fx); CUR = null; } }
     if (u.hp <= 0) return;
     const w = LD().totemAura(totems, u, 'ward', true, dist); if (w) { const s = u.st.shield, v = Math.min(s + w.pulse, Math.max(s, w.pulse * CR.totems.shieldStacks)); if (v > s) { u.st.shield = v; if (TEL) { const c = cls(w.owner), as = abst('ward_totem'); if (c) c.shield = (c.shield || 0) + v - s; if (as) as.shield = (as.shield || 0) + v - s; } } }
-    if (LD().totemAura(totems, u, 'flame', false, dist)) applyFx(u, { scorched: 2 });
+    { const fl = LD().totemAura(totems, u, 'flame', false, dist); if (fl) { applyFx(u, { scorched: 2 }); if (fl.pulse > 0 && u.hp > 0) { elemStrike(fl.owner, u, fl.pulse, 'fire', 'flame_totem'); checkEnd(); } } }   // Flame Totem: Scorched, then its fire
   }
   function holyBurn(g, f) { const d = LD().holyDmg(g, f); if (TEL) { const c = cls(g.owner), s = abst('hallow'); if (c) c.dmg += Math.min(d, f.hp); if (s) s.dmg += Math.min(d, f.hp); } directLoss(f, d, g.owner); }
   function resolveRevive(u, a, x, y) {

@@ -196,11 +196,12 @@ r=await run(async()=>{setup(['shaman','warrior','warrior'],['warrior','warrior']
   const n=totems.length,block=!!at(1,3),walk=reach(a).has('1,3');await cast(sh,'ward_totem',null,{x:4,y:3});const cap={n:totems.length,first:totems.some(t=>t.x===1&&t.y===3)};
   a.hp=200;b2.hp=200;await cast(sh,'spirit_mend',a);const echo={a:a.hp-200,b:b2.hp-200};
   a.st.shield=0;turn(a);P(a,4,4);fieldTurn(a);const ward=a.st.shield;a.mana=10;
-  return{n,block,walk,cap,echo,ward,flame:LO.totemMult(totems,a,dist)}});
+  P(f,2,6);f.hp=200;f.st.shield=0;turn(f);fieldTurn(f);const burn=200-f.hp,sc=f.st.scorched>0;
+  return{n,block,walk,cap,echo,ward,burn,sc,lift:LO.totemMult(totems,a,dist)}});
 ok('totems stand in their hex and nobody walks onto them',r.n===3&&r.block&&!r.walk,r);
 ok('a fourth totem replaces the oldest',r.cap.n===3&&!r.cap.first,r.cap);
 ok('a heal echoes at half strength through linked totems',r.echo.a>0&&Math.abs(r.echo.b-r.echo.a/2)<=1,r);
-ok('Ward Totem shields an ally as its turn starts; Flame Totem adds damage',r.ward>0&&r.flame>1,r);
+ok('Ward Totem shields an ally as its turn starts; Flame Totem burns and Scorches a foe near it as its turn starts (no damage lift for allies)',r.ward>0&&r.burn>0&&r.sc&&r.lift===1,r);
 r=await run(async()=>{setup(['shaman','warrior'],['warrior','warrior']);const [sh,al,f]=units;P(sh,1,3);P(al,5,3);P(f,3,5);
   await cast(sh,'tide_totem',null,{x:2,y:3});const t=totems[0],k=KILLS.length;P(f,3,3);const can=(turn(f),targets(f,f.attackId).includes(t));const h=t.hp;
   await cast(f,f.attackId,t);const hurtT=h-t.hp;t.hp=1;await cast(f,f.attackId,t);const gone=totems.length===0&&KILLS.length===k;

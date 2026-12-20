@@ -1750,7 +1750,7 @@ function fieldTurn(u){ // start of a turn: what the ground and the totems around
   const foe=LO.groundUnder(holyGround,u,false);u.onHoly=!!foe;if(foe){say(`${u.n} burns on holy ground`);directLoss(u,LO.holyDmg(foe,u),foe.owner);if(foe.fx&&u.hp>0){CUR={u:foe.owner,a:'consecrate'};applyFx(u,foe.fx);CUR=null}}
   if(u.hp<=0)return;
   const w=LO.totemAura(totems,u,'ward',true,dist);if(w){const s=u.st.shield,v=Math.min(s+w.pulse,Math.max(s,w.pulse*CR.totems.shieldStacks));if(v>s)addShield(u,v-s)}
-  if(LO.totemAura(totems,u,'flame',false,dist))applyFx(u,{scorched:2});
+  {const fl=LO.totemAura(totems,u,'flame',false,dist);if(fl){applyFx(u,{scorched:2});if(fl.pulse>0&&u.hp>0){say(`${u.n} is burned by the ${fl.n}`);elemStrike(fl.owner,u,fl.pulse,'fire','flame_totem');checkEnd()}}} // Flame Totem: Scorched, then its fire
 }
 // Ranger Wilds and Warden terrain: what the shared rules need from the fight.
 const WILD={get wilds(){return wilds},get turn(){return TURN},apply:(t,fx,o,ab)=>{const keep=CUR;CUR={u:o,a:ab};applyFx(t,fx);CUR=keep},strike:(o,t,p,el,l)=>elemStrike(o,t,p,el,l),shield:(t,n)=>addShield(t,n),say:t=>say(t)};
