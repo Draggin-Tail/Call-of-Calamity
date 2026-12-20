@@ -159,8 +159,8 @@ function step(E,u){
     const covered=(m,kind)=>mine.some(t=>t.totem===kind&&dist(t,m)<=R.radius&&t.turns>1);
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!totemTileOk(u,A,x,y))continue;const p={x,y};let v=0;
       for(const m of mates){if(dist(p,m)>R.radius||covered(m,A.totem))continue;const hot=near(m,4)>0?1:0.35;
-        if(A.totem==='ward')v+=Math.min(A.pulse/lvl*1.8,9)*hot;else if(A.totem==='flame')v+=3*hot;else v+=m.manaMax&&m.mana<m.manaMax*0.7?Math.min(m.manaMax-m.mana,9)*0.4:0.3}
-      if(A.totem==='flame')for(const f of foes)if(!hidden(f,u)&&dist(p,f)<=R.radius&&!covered(f,'flame'))v+=1;
+        if(A.totem==='ward')v+=Math.min(A.pulse/lvl*1.8,9)*hot;else if(A.totem==='flame')v+=0;else v+=m.manaMax&&m.mana<m.manaMax*0.7?Math.min(m.manaMax-m.mana,9)*0.4:0.3}
+      if(A.totem==='flame')for(const f of foes)if(!hidden(f,u)&&dist(p,f)<=R.radius&&!covered(f,'flame'))v+=Math.min(f.hp,A.pulse)/lvl*2.5+1;   // its fire on each foe near it, over its turns (fading)
       if(v<=0)continue;
       if(mine.some(t=>dist(t,p)<=R.link))v+=1.5;if(near(p,1))v-=2;if(mine.length>=R.max)v-=4;
       v+=(R.radius-Math.min(R.radius,nd(x,y)))*0.1;

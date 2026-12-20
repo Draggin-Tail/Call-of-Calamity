@@ -58,6 +58,8 @@
     // throughput
     damageMultiplier: (v, c) => (v - 1) * c.dmgShare * c.out,
     damageDealtMultiplier: (v, c) => (v - 1) * c.dmgShare * c.out,
+    parryEachTurn: (v, c) => FIELD.parryMultiplier(0.5, c),   // a fresh Parry each turn (Bastion)
+    vsBloodied: (v, c, s) => (v.mult - (s.damageDealtMultiplier || 1)) * 0.35 * c.dmgShare * c.out,   // the finisher's extra, on the share of blows that land on a foe under half HP (about a third)
     weaponBonus: (v, c) => v * c.weaponShare * c.dmgShare * c.out,
     paPerStack: (v, c) => v * c.weaponShare * c.dmgShare * c.out,
     strikeMult: (v, c) => (v - 1) * 0.5 * c.dmgShare * c.out,   // the first strike after a long move: about half the turns
@@ -126,8 +128,8 @@
   const statusDef = (S, name) => (S && S[name]) || null;
   // value to the unit that has it: status `name` for `turns` turns (or a DoT [turns, amount]), `stacks` stacks
   // more damage dealt, as a buff, is worth far less in play than its share of output (checked 2026-12-20: +20% for 3 turns measured 1.0 against 4.4; +100%, 3.0 against 27): REF.buffEff
-  const DEALT = new Set(['damageMultiplier', 'damageDealtMultiplier', 'weaponBonus', 'paPerStack', 'strikeMult', 'critDelta', 'critMultiplier', 'guaranteedCrit', 'lifesteal']);
-  // (a next-hit buff, consumedOnAttack, is spent on a hit it is sure of: no buffEff)
+  const DEALT = new Set(['enchant', 'damageMultiplier', 'damageDealtMultiplier', 'weaponBonus', 'paPerStack', 'strikeMult', 'critDelta', 'critMultiplier', 'guaranteedCrit', 'lifesteal']);
+  // (a next-hit buff, consumedOnAttack, is spent on a hit it is sure of: no buffEff. A drawback on one's own standing status, such as a stance's -15%, counts the same way; a debuff put on a foe, such as Wither, keeps its full price, as measured)
   function status(S, name, turns, stacks, c0) {
     const c = ctxOf(c0), s = statusDef(S, name); if (!s && !RULE[name]) return { v: 0, missing: name };
     let n = Array.isArray(turns) ? turns[0] : turns; if (typeof n !== 'number') n = 1; if (s && s.consumedOnAttack) n = Math.min(n, 1);
@@ -135,7 +137,7 @@
     if (Array.isArray(turns) || (s && s.tick)) { const amt = Array.isArray(turns) ? +turns[1] || 0 : 2; return { v: (name === 'regen' ? 1 : -1) * amt * D(n, c) * c.dotEff }; }
     if (name === 'shield') return { v: Math.min(+turns || 0, c.inc * D(3, c)) };
     if (RULE[name]) { if (ONCE.has(name)) now += RULE[name](c); else per += RULE[name](c); }
-    if (s) for (const f in s) { if (META.has(f)) continue; const fn = FIELD[f]; if (!fn) return { v: 0, missing: name + '.' + f }; let x = fn(s[f], c, s); if (x > 0 && DEALT.has(f) && !s.consumedOnAttack) x *= c.buffEff; if (ONCE.has(f)) now += x; else per += x; }
+    if (s) for (const f in s) { if (META.has(f)) continue; const fn = FIELD[f]; if (!fn) return { v: 0, missing: name + '.' + f }; let x = fn(s[f], c, s); if (DEALT.has(f) && !s.consumedOnAttack && !s.negative) x *= c.buffEff; if (ONCE.has(f)) now += x; else per += x; }
     return { v: (per * D(n, c) + now) * k };
   }
 
@@ -175,7 +177,7 @@
     flickerBlink: (v, c) => hex(c) * 0.5, freeLeap: (v, c) => 2 * hex(c) * 0.5, trample: (v, c) => hex(c) * 0.5, dashLine: (v, c) => 2 * hex(c) * 0.5, shove: () => 0,
     drain: (v, c, A, dmg) => v * dmg, drainPerDebuff: (v, c, A, dmg) => v * dmg * 0.5, healSelfPerHit: (v, c) => (v.base || 0) + (v.perBleed || 0),
     selfHealIfNegative: (v, c) => (+v || 0) * 0.5, drainIfPulled: (v, c, A, dmg) => 0.3 * dmg, healPerFeared: (v, c) => +v * 0.5 || 0,
-    hpCostPct: (v, c) => -v / 100 * c.maxHP,
+    hpCostPct: (v, c) => -(v < 1 ? v : v / 100) * c.maxHP * 0.6,   // a share of current HP (written 0.15), paid from a pool that is mostly full: about 60% of max
     detonate: (v, c) => 0.3 * c.out, detonateRegen: (v, c) => 0.3 * c.out, consumeStatus: (v, c) => 0.2 * c.out, judgedBurst: (v, c) => 0.3 * c.out,
     giveMana: (v, c) => (+v || 0) * c.manaValue * c.manaNeed, burnMana: (v, c) => 4 * c.manaValue * c.manaNeed, drainMana: (v, c) => (+v || 3) * c.manaValue * c.manaNeed,
     stunIfFlank: (v, c, A, dmg, S) => 0.4 * -status(S, 'stun', 1, 1, c).v,
@@ -213,7 +215,7 @@
     stance: (v, c, A, S) => { const s = S['stance_' + v]; if (!s) return later(0.3 * c.out, c, 0); const all = D(c.turnsLeft, c);
       let bonus = 0;   // what the stance's own rule gives each turn (the status prices only its fields)
       if (v === 'riposte') bonus = ownSt(S, 'parry', 1, c);
-      if (v === 'breaker') bonus = c.weaponShare * foeSt(S, 'exposed', 2, c);
+      if (v === 'breaker') bonus = 2 * c.weaponShare * foeSt(S, 'exposed', 2, c);   // two stacks a hit
       if (v === 'vanguard') bonus = ((s.strikeMult || 1) - 1) * c.out * c.weaponShare * c.moveNeed + (s.gapReach || 0) * hex(c) * 0.5 * c.moveNeed;
       return ownSt(S, 'stance_' + v, c.turnsLeft, c) + bonus * all; },
     // Warlord doctrines: bonus and drawback on every ally for the rest of the fight
@@ -227,12 +229,16 @@
     // Marksman Aim: +crit a stack until spent (about 2 shots), the third stack a sure crit
     aim: (v, c) => { const cd = c.critBonus || 0.5; return later((R.aim.crit / 100 * cd * 2 + cd / R.aim.max) * c.out * c.weaponShare, c, 0); },
     // Crier laws: Outlaw marks one foe for the whole side; the others tax both sides alike (a small net edge for the side that planned it)
-    law: (v, c) => v === 'outlaw' ? (R.laws.outlaw - 1) * c.out * D(3, c) : 0.15 * c.out * D(3, c),
+    law: (v, c) => { const foes = 2, L = R.laws;   // about two foes inside the law's reach
+      if (v === 'outlaw') return (L.outlaw - 1) * c.out * D(3, c);
+      if (v === 'stand') return foes * 0.5 * L.stand * hex(c) * c.moveNeed * D(3, c);   // only the enemy: those that start beside someone (about half)
+      if (v === 'curfew') return foes * (L.curfew * hex(c) * c.moveNeed + L.dashCost * ap(c) * 0.1) * D(3, c);
+      return 0.15 * c.out * D(3, c); },   // King's Peace: both sides alike, a small net edge
     // Shaman totems: four turns, allies or foes within 2 (about 1.5 of them)
-    totem: (v, c) => { const T = R.totems, n = 1.5;
-      if (v === 'flame') return D(T.turns, c) * n * 0.15 * c.out;   // +15% damage to allies near it
+    totem: (v, c, A) => { const T = R.totems, n = 1.5;
+      if (v === 'flame') return D(T.turns, c) * n * ((+A.pulse || 0.22 * c.stat) + 0.1 * c.elemShare * c.inc);   // fire on foes near it each turn, and their Scorched
       if (v === 'tide') return D(T.turns, c) * n * T.tideMana * c.manaValue * c.manaNeed;
-      return 0.3 * c.out * D(3, c); },   // ward: its pulse is priced as a shield
+      return D(T.turns, c) * n * Math.min(+A.pulse || 0.35 * c.stat, c.inc) * 0.5; },   // ward: a fresh shield each turn on about 1.5 allies, about half of it soaking a blow
     // Blood Knight Debt: +1% damage per 1% of max HP owed, repaid by damage dealt, interest each turn (the HP paid is hpCostPct's)
     debt: (v, c, A) => { const d = (A.hpCostPct || 0.15) * c.maxHP, turns = Math.min(3, d / Math.max(1, R.debt.repay * c.out * c.dmgShare));
       return (d / c.maxHP) * c.dmgShare * c.out * c.buffEff * D(turns, c) - R.debt.interest * d * D(turns, c); },
@@ -273,7 +279,7 @@
     wall: (v, c) => 0.3 * c.out * D(2, c), wardBurst: (v, c) => 0.5 * c.out, hallow: (v, c) => 0.3 * c.out * D(2, c), consecrates: (v, c) => 0.2 * c.out * D(2, c),
     groundFx: () => 0, well: (v, c) => 0.3 * c.out, rod: (v, c) => 0.3 * c.out * D(3, c), tempest: (v, c) => 0.5 * c.out * D(2, c),
     banner: (v, c) => 0.3 * c.out * D(3, c), linkAlly: (v, c) => 0.3 * c.out * D(3, c), linkShare: () => 0, linkMend: () => 0, linkMove: (v, c) => 0.2 * c.out,
-    linkBleed: () => 0, riftEcho: (v, c) => 0.2 * c.out,
+    linkBleed: (v, c, A, S) => { const t = (A.fx && +A.fx.bloodthirst) || 2; return c.weaponShare * foeSt(S, 'bleed', [+v || 0.13 * c.stat, 2], c) * D(t, c); }, riftEcho: (v, c) => 0.2 * c.out,   // linkBleed: the ally's hits cause Bleed while linked
     minion: (v, c) => c.out * D(3, c) * 0.5, corpseRaise: () => 0, revive: (v, c) => c.out * D(c.turnsLeft, c), petStrike: (v, c) => 0.5 * c.out,
     cart: (v, c) => 0.3 * c.out * D(3, c), cartBoost: (v, c) => 0.2 * c.out, cartDrive: (v, c) => 0.4 * c.out, brace: (v, c) => 0.3 * c.inc,
     chain: (v, c) => 0.1 * c.out, persist: (v, c) => 0.2 * c.out, snap: () => 0, boost: () => 0

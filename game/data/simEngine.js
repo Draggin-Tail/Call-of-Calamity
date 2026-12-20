@@ -474,7 +474,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (t.st.evasion > 0) { t.st.evasion = 0; return 0; }   // Evasion: the hit misses
     const WS = t.totem ? [] : LD().wardsHit(t, u, A, dist(u, t));   // Sentinel wards this hit will spring
     if (u.st.wither) d = Math.round(d * D.witherMultiplier);
-    for (const k of LD().onceDmg()) if (u.st[k] > 0) d = Math.ceil(d * CR.statuses[k].damageDealtMultiplier);
+    for (const k of LD().onceDmg()) if (u.st[k] > 0) d = Math.ceil(d * LD().onceMult(k, t));
     { const fm = totems.length ? LD().totemMult(totems, u, dist) : 1; if (fm !== 1) d = Math.ceil(d * fm); }   // Flame Totem
     { const dm = LD().dealtMult(u); if (dm !== 1) d = Math.ceil(d * dm); }   // Reckless, Riposte Stance
     { const dm = LD().debtMult(u); if (dm !== 1) d = Math.ceil(d * dm); }   // Crimson Debt
@@ -727,7 +727,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       pDone.push([h, p]); if (p > 0 && !dodge) landed.add(h);
       if (A.contract && h.team !== u.team && h.hp > 0 && !h.totem) LD().signContract(u, h, alive());
       if (A.stunIfFlank && FLK && p > 0 && !dodge && h.hp > 0 && !h.totem) applyFx(h, { stun: 1 });
-      { const bf = LD().breakerFx(u, A); if (bf && p > 0 && !dodge && h.hp > 0 && !h.totem) applyFx(h, bf); }   // Breaker Stance
+      { const bf = LD().breakerFx(u, A); if (bf && p > 0 && !dodge && h.hp > 0 && !h.totem) for (let i = 0; i < LD().breakerStacks; i++) applyFx(h, bf); }   // Breaker Stance
       if (rider && p > 0 && !dodge && h.hp > 0 && !h.totem) { elemStrike(u, h, rider.power, rider.element, rider.kind); if (h.hp > 0) applyFx(h, rider.fx, { discharge: CR.statuses.static.discharge.k * rider.ma }); }   // Enchanter
       { const W = LD().weaponRider(u, A); if (W && p > 0 && !dodge && h.hp > 0 && !h.totem) { elemStrike(u, h, W.power, W.element, 'weapon_' + W.element); const sf = h.hp > 0 && LD().signatureFx(u, h, W.element, TURN); if (sf) applyFx(h, sf); } }   // tier 11 weapons
       if (A.consumeStatus && h.st[A.consumeStatus] > 0) h.st[A.consumeStatus] = 0;   // Smite Evil consumes Judged
@@ -872,7 +872,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     const foe = LD().groundUnder(holyGround, u, false); u.onHoly = !!foe; if (foe) { holyBurn(foe, u); if (foe.fx && u.hp > 0) { CUR = { u: foe.owner, a: 'consecrate' }; applyFx(u, foe.fx); CUR = null; } }
     if (u.hp <= 0) return;
     const w = LD().totemAura(totems, u, 'ward', true, dist); if (w) { const s = u.st.shield, v = Math.min(s + w.pulse, Math.max(s, w.pulse * CR.totems.shieldStacks)); if (v > s) { u.st.shield = v; if (TEL) { const c = cls(w.owner), as = abst('ward_totem'); if (c) c.shield = (c.shield || 0) + v - s; if (as) as.shield = (as.shield || 0) + v - s; } } }
-    if (LD().totemAura(totems, u, 'flame', false, dist)) applyFx(u, { scorched: 2 });
+    { const fl = LD().totemAura(totems, u, 'flame', false, dist); if (fl) { applyFx(u, { scorched: 2 }); if (fl.pulse > 0 && u.hp > 0) { elemStrike(fl.owner, u, fl.pulse, 'fire', 'flame_totem'); checkEnd(); } } }   // Flame Totem: Scorched, then its fire
   }
   function holyBurn(g, f) { const d = LD().holyDmg(g, f); if (TEL) { const c = cls(g.owner), s = abst('hallow'); if (c) c.dmg += Math.min(d, f.hp); if (s) s.dmg += Math.min(d, f.hp); } directLoss(f, d, g.owner); }
   function resolveRevive(u, a, x, y) {

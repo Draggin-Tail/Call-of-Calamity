@@ -288,7 +288,7 @@
     const w = u.wpn; if (!w || !src) return null;
     const wr = src.wr && w.family !== 'natural' ? w.r || 1 : 0;                                     // creatures keep the skill's own range
     const arrow = u.arrow && (src.arrows || (src.isAttack && L.shooter(w))) && L.shooter(w) ? u.arrow : null;
-    const aim = u.aim > 0 && w.ranged && L.weaponSkill(src) ? u.aim : 0;
+    const aim = u.aim > 0 && w.ranged && (L.weaponSkill(src) || src.isAttack) ? u.aim : 0;   // Aim's range: weapon skills and the Attack (user, 2026-12-20)
     const van = L.vanguardOn(u) && L.gapCloser(src) ? G().combatRules.statuses.stance_vanguard.gapReach : 0;   // Warrior's Vanguard Stance
     // Monk: Flow reshapes a finisher (and turns Chi Wave into one at full Flow)
     const flow = u.flow > 0 && (src.finisher || (src.finisherAt && u.flow >= src.finisherAt)) ? u.flow : 0;
@@ -390,7 +390,7 @@
     if (A.rootedAim && !u.movedAny) q += A.rootedAim;
     if (A.bonusOnWild && e.wild) q += A.bonusOnWild;
     if (A.vsBarrier && !(h.st.shield > 0) && (h.totem || h.owner || L.warded(h))) q += A.vsBarrier;
-    if (u.st && u.st.entrench > 0 && L.weaponSkill(A)) q += G().combatRules.statuses.entrench.weaponBonus;
+    if (u.st && L.weaponSkill(A)) { const S = G().combatRules.statuses; for (const k in S) if (S[k].weaponBonus && u.st[k] > 0) q += S[k].weaponBonus; }   // Dug In (this turn), Emplaced (while dug in)
     if (u.follows && u.owner && u.owner.order === 'flank' && e.flk) q += G().combatRules.warder.flankBonus;
     if (A.bonusIfPetAdjacent && e.pet) q += A.bonusIfPetAdjacent;
     if (A.bonusPerNegative) q += A.bonusPerNegative * (e.negatives || 0);
@@ -919,6 +919,7 @@
     { const N = L.lawNow, near = N && N.u && t && L.cartNear(N.u, t); if (near && N.u.steadyHands) m = Math.max(1, m); if (near && N.A && N.A.cartBoost) m *= N.A.cartBoost; }   // Carter: Steady Hands, Hearth Kettle
     return m; };
   L.onceDmg = () => { const S = SSR(); return Object.keys(S).filter(k => S[k].consumedOnAttack && S[k].damageDealtMultiplier); };   // Empowered, Siphoned: spent by the next damaging skill
+  L.onceMult = (k, t) => { const s = SSR()[k], b = s && s.vsBloodied; return b && t && t.max && t.hp < t.max * b.below ? b.mult : s.damageDealtMultiplier; };   // Siphon Strength: a finisher
   L.dealtMult = u => { let m = 1; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].damageDealtMultiplier && !S[k].consumedOnAttack && u.st[k] > 0) m *= S[k].damageDealtMultiplier; return m; };
   L.manaRegenBonus = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].manaRegenPct && u.st[k] > 0) d += Math.max(1, Math.round((u.manaMax || 0) * S[k].manaRegenPct / 100)); return d; };
   L.flatTaken = t => { let d = 0; const S = SSR(); if (t && t.st) for (const k in S) if (S[k].flatTakenK && t.st[k] > 0) d += Math.max(1, Math.round(S[k].flatTakenK * (t.judgeMa || LR().refStat))); return d; };   // Judged
@@ -946,12 +947,13 @@
     u.st['stance_' + name] = 1; if (name === 'riposte') u.st.parry = 1;
     return true;
   };
-  L.stanceTurnStart = u => { u.hexMoved = 0; u.vanStruck = false; L.flowReset(u); if (u.st.stance_riposte > 0) u.st.parry = 1; };
+  L.stanceTurnStart = u => { u.hexMoved = 0; u.vanStruck = false; L.flowReset(u); if (u.st.stance_riposte > 0 || u.st.doc_bastion > 0) u.st.parry = 1; };   // Riposte Stance; the Bastion doctrine (user, 2026-12-20)
   L.vanguardOn = u => !!(u && u.st && u.st.stance_vanguard > 0);
   // A skill that closes on someone: a dash skill, or a strike that carries its user toward the target.
   L.gapCloser = A => !!A && (A.k === 'move' || (A.triggers || []).some(g => (g.effects || []).some(e => e.type === 'teleport' && e.mode === 'towardTarget')));
   L.vanguardMult = (u, A, ownTurn) => { const D = SSR().stance_vanguard; return ownTurn && A && A.k === 'dmg' && L.vanguardOn(u) && !u.vanStruck && (u.hexMoved || 0) >= D.movedHexes ? D.strikeMult : 1; };
   L.breakerFx = (u, A) => u && u.st && u.st.stance_breaker > 0 && L.weaponSkill(A) ? { exposed: 3 } : null;
+  L.breakerStacks = 2;   // Exposed stacks a Breaker Stance hit adds (user, 2026-12-20)
   // ---- Sentinel: wards. A ward waits on its bearer and bursts once around it, at the strength of the Sentinel who cast it. ----
   const WARDS = () => G().combatRules.wards;
   L.grantWard = (m, name, by) => { if (m.totem) return; m.wards = m.wards || {}; m.wards[name] = { by, ma: by.ma || 0 }; };
@@ -1124,12 +1126,16 @@
   L.hexDist = (a, b) => { const S = window.GAME_SHAPES, p = S.toCube(a.x, a.y), q = S.toCube(b.x, b.y), dq = p.q - q.q, dr = p.r - q.r; return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2; };
   L.lawEnv = null; L.lawNow = null;
   L.LAW_NAMES = { outlaw: 'Name the Outlaw', peace: 'King\'s Peace', stand: 'Stand and Answer', curfew: 'Curfew' };
+  // A Crier holds up to LAW().max laws at once (user, 2026-12-20: two); a new law of a kind already held replaces it, else the oldest goes.
+  L.lawsOf = c => { if (!c) return []; if (c.law) { c.laws = (c.laws || []).concat([c.law]); c.law = null; } return c.laws || []; };
   L.criers = () => { if (!L.lawEnv) return []; const out = [];
-    for (const c of L.lawEnv()) { if (!c.law) continue; if (c.hp <= 0 || (c.st && (c.st.silence > 0 || c.st.stun > 0))) { c.law = null; continue; } if (c.law.kind === 'outlaw' && (!c.law.outlaw || c.law.outlaw.hp <= 0)) { c.law = null; continue; } out.push(c); }
+    for (const c of L.lawEnv()) { let ls = L.lawsOf(c); if (!ls.length) continue; if (c.hp <= 0 || (c.st && (c.st.silence > 0 || c.st.stun > 0))) { c.laws = []; continue; }
+      ls = c.laws = ls.filter(l => l.kind !== 'outlaw' || (l.outlaw && l.outlaw.hp > 0)); if (ls.length) out.push(c); }
     return out; };
+  L.holds = (c, kind) => L.lawsOf(c).find(l => l.kind === kind) || null;
   L.bound = (u, kind) => { if (!u || u.hp <= 0 || (u.st && u.st.pardoned > 0) || u.totem || u.obj) return null;
-    for (const c of L.criers()) if (c.law.kind === kind && L.hexDist(c, u) <= LAW().radius && !(c.st.kings_writ > 0 && u.team === c.team)) return c; return null; };
-  L.isOutlaw = t => !!t && L.criers().some(c => c.law.kind === 'outlaw' && c.law.outlaw === t);
+    for (const c of L.criers()) if (L.holds(c, kind) && L.hexDist(c, u) <= LAW().radius && !((c.st.kings_writ > 0 || kind === 'stand' || kind === 'curfew') && u.team === c.team)) return c; return null; };   // the movement laws bind only the enemy (user, 2026-12-20)
+  L.isOutlaw = t => !!t && L.criers().some(c => L.lawsOf(c).some(l => l.kind === 'outlaw' && l.outlaw === t));
   L.lawMove = u => { if (!u || !L.lawEnv) return 0; let d = 0; if (L.bound(u, 'curfew')) d -= LAW().curfew;
     if (L.bound(u, 'stand') && L.lawEnv().some(f => f !== u && f.hp > 0 && !f.totem && !f.obj && L.hexDist(f, u) === 1)) d -= LAW().stand; return d; };
   L.lawHeal = () => { const N = L.lawNow; return N && N.A && N.A.area && L.bound(N.u, 'peace') ? LAW().peace : 1; };
@@ -1140,7 +1146,8 @@
     for (const w of L.criers()) if (w.witness && w !== u) { u.st.marked = Math.max(u.st.marked || 0, 1); if (w.manaMax) w.mana = Math.min(w.manaMax, (w.mana || 0) + 1); } };
   // after a skill resolves: a law proclaimed, or one broken (an area skill under the Peace, a dash under the Curfew)
   L.lawAfter = (u, A, t) => { if (!u || !A) return;
-    if (A.law) { if (A.law !== 'outlaw') u.law = { kind: A.law, outlaw: null }; else if (t && t.hp > 0 && t.team !== u.team) u.law = { kind: 'outlaw', outlaw: t }; return; }
+    if (A.law) { const nl = A.law !== 'outlaw' ? { kind: A.law, outlaw: null } : (t && t.hp > 0 && t.team !== u.team ? { kind: 'outlaw', outlaw: t } : null); if (!nl) return;
+      const ls = L.lawsOf(u).filter(l => l.kind !== nl.kind); ls.push(nl); while (ls.length > (LAW().max || 1)) ls.shift(); u.laws = ls; return; }
     if ((A.area && A.k !== 'self' && L.bound(u, 'peace')) || ((A.k === 'move' || (A.tags || []).includes('dash')) && L.bound(u, 'curfew'))) L.lawBreak(u); };
   L.lawMoved = u => { if (L.bound(u, 'stand') && L.lawEnv && L.lawEnv().some(f => f !== u && f.hp > 0 && !f.totem && !f.obj && L.hexDist(f, u) === 1)) L.lawBreak(u); };   // Stand and Answer: moving off
   // AI: what a law (or the King's Writ) is worth to Crier u now; Name the Outlaw on t
@@ -1148,16 +1155,16 @@
       foes = all.filter(f => f.team !== u.team && inZ(f)), mates = all.filter(m => m.team === u.team && inZ(m)), AB = G().abilities;
     const has = (f, fn) => (f.ab || []).some(x => AB[x] && fn(AB[x])), area = f => has(f, a => a.area && a.k !== 'self'), dash = f => has(f, a => a.k === 'move');
     const none = L.criers().includes(u) ? 0 : 3;   // no law of his standing: any law is worth something
-    if (A.law === 'outlaw') { if (!t || (u.law && u.law.kind === 'outlaw' && u.law.outlaw === t)) return -50; return none + 2 + all.filter(m => m.team === u.team && m !== u && L.hexDist(m, t) <= 4).length * 1.5; }
-    if (A.law) { if (u.law && u.law.kind === A.law) return -50; if (!foes.length) return 0;
+    if (A.law === 'outlaw') { if (!t || L.lawsOf(u).some(l => l.kind === 'outlaw' && l.outlaw === t)) return -50; return none + 2 + all.filter(m => m.team === u.team && m !== u && L.hexDist(m, t) <= 4).length * 1.5; }
+    if (A.law) { if (L.holds(u, A.law)) return -50; if (!foes.length) return 0;
       if (A.law === 'peace') return none + (foes.filter(area).length - mates.filter(area).length) * 2.5;
-      if (A.law === 'curfew') return none + (foes.filter(dash).length - mates.filter(dash).length) * 2 + (foes.length - mates.length) * 0.5;
-      if (A.law === 'stand') return none + (foes.length - mates.length) + (foes.some(f => mates.some(m => L.hexDist(m, f) === 1)) ? 2 : 0); }
-    if (A.fx && A.fx.kings_writ) return u.law && !(u.st.kings_writ > 0) && mates.length > 1 ? 3 + mates.length : 0;
+      if (A.law === 'curfew') return none + foes.filter(dash).length * 2 + foes.length * 0.5;   // binds only the enemy
+      if (A.law === 'stand') return none + foes.length + (foes.some(f => mates.some(m => L.hexDist(m, f) === 1)) ? 2 : 0); }
+    if (A.fx && A.fx.kings_writ) return L.lawsOf(u).length && !(u.st.kings_writ > 0) && mates.length > 1 ? 3 + mates.length : 0;
     return 0; };
   L.fxShorten = (t, fx) => { const s = t && t.shorten; if (!s || !fx) return fx; const o = {}; for (const k in fx) { if (s[k] && typeof fx[k] === 'number') { const n = fx[k] - s[k]; if (n > 0) o[k] = n; } else o[k] = fx[k]; } return o; };   // Steady Voice
-  L.lawWords = u => { if (!u || !L.lawEnv) return ''; const o = []; if (u.law && L.criers().includes(u)) o.push('Law: ' + L.LAW_NAMES[u.law.kind] + (u.law.outlaw ? ' (' + u.law.outlaw.n + ')' : ''));
-    for (const k of ['peace', 'stand', 'curfew']) if (L.bound(u, k) && !(u.law && u.law.kind === k)) o.push('bound by ' + L.LAW_NAMES[k]); if (L.isOutlaw(u)) o.push('Outlaw'); return o.join(' · '); };
+  L.lawWords = u => { if (!u || !L.lawEnv) return ''; const o = []; if (L.criers().includes(u)) for (const l of L.lawsOf(u)) o.push('Law: ' + L.LAW_NAMES[l.kind] + (l.outlaw ? ' (' + l.outlaw.n + ')' : ''));
+    for (const k of ['peace', 'stand', 'curfew']) if (L.bound(u, k) && !L.holds(u, k)) o.push('bound by ' + L.LAW_NAMES[k]); if (L.isOutlaw(u)) o.push('Outlaw'); return o.join(' · '); };
   // ---- Witch-hunter (Brannoc Thorne): Witchfire (combatRules.witchfire). u.witchfire = has it; u.wf = stacks; u.wfSpend = the share a skill
   // now resolving spends; u.wfGained = gained this turn; u.spellHit = a foe's spell hit him while it resolves. Shared by index.html and simEngine.js. ----
   const WF = () => G().combatRules.witchfire;
