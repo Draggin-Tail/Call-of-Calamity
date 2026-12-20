@@ -1147,7 +1147,7 @@ window.GAME_DATA = window.GAME_DATA || {};
         const did = aiStep(best);
         if (!did || best.hp <= 0) break;
       }
-      if (c) { refAdd('turns', 1); if (best.hasMovedThisTurn) refAdd('moved', 1); }
+      if (c) { refAdd('turns', 1); if (best.hasMovedThisTurn) refAdd('moved', 1); if (best.usedSkill) refAdd('active', 1); }
       if (c && !best.usedSkill) { c.idleTurns++; const w = best.st.confused > 0 ? 'confused' : best.aiWhy || 'other'; c.why[w] = (c.why[w] || 0) + 1; }   // why the turn passed (design/ai_tactics.md)
       if (over) break;
       if (best.hp > 0) endTurn(); else best.team = best.baseTeam;   // a unit that died on its own turn just passes the turn on
@@ -1209,6 +1209,17 @@ window.GAME_DATA = window.GAME_DATA || {};
       }).join('') + '</tbody></table>';
   }
 
+  // The balance reference for the effect values from a run's telemetry (design/effect_values.md, step 2).
+  // out: a turn in the fight (a skill used); outAll: any turn, walking up included.
+  function refOf(telemetry) {
+    const RF = telemetry.ref || {}, CSum = k => Object.values(telemetry.classStats).reduce((a, x) => a + (x[k] || 0), 0), turnsAll = Math.max(1, RF.turns || 0), dmgAll = CSum('dmg'), healAll = CSum('heal'), takenAll = CSum('taken'), hd = Math.max(1, RF.hitDmg || 0);
+    return { out: (dmgAll + healAll) / Math.max(1, RF.active || 0), outAll: (dmgAll + healAll) / turnsAll, activeShare: (RF.active || 0) / turnsAll, dmgShare: dmgAll / Math.max(1, dmgAll + healAll), inc: takenAll / turnsAll, healIn: healAll / turnsAll, physShare: (RF.phys || 0) / hd,
+      elemShare: REF_EL.reduce((a, e) => a + (RF['el_' + e] || 0), 0) / hd / REF_EL.length, elem: Object.fromEntries(REF_EL.map(e => [e, (RF['el_' + e] || 0) / hd])), rangedShare: (RF.ranged || 0) / hd, spellShare: (RF.spell || 0) / hd, weaponShare: (RF.weapon || 0) / hd,
+      critChance: (RF.crits || 0) / Math.max(1, RF.hits || 0), castChance: (RF.castHits || 0) / Math.max(1, RF.hits || 0), moveNeed: (RF.moved || 0) / turnsAll, hitsPerTurn: (RF.weaponHits || 0) / turnsAll, adjAttacks: (RF.meleeHits || 0) / turnsAll,
+      turnsLeft: RF.nc ? (RF.nc2 / RF.nc - 1) / 2 : 0,   // own turns still to come, from a turn picked at random (each unit's count capped at 20)
+       turnsPerUnit: RF.units ? RF.n / RF.units : 0, manaValue: RF.mana ? dmgAll / RF.mana : 0, manaPerTurn: (RF.mana || 0) / turnsAll,
+      maxHP: RF.units ? RF.maxHP / RF.units : 0, manaPool: RF.units ? RF.pool / RF.units : 0, stat: RF.units ? RF.stat / RF.units : 0, speed: RF.units ? RF.spd / RF.units : 0, mv: RF.units ? RF.mv / RF.units : 0 };
+  }
   function freshTelemetry(pool) {
     const telemetry = { classStats: {}, abStats: {}, ref: {} };   // ref: the balance reference for the effect values (design/effect_values.md)
     pool.forEach(id => {
@@ -1258,7 +1269,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     w.postMessage(msg);
   });
 
-  window.SIM_API = { simulateBattle: simulateBattle, freshTelemetry: freshTelemetry };   // used by the workers and the tests
+  window.SIM_API = { simulateBattle: simulateBattle, freshTelemetry: freshTelemetry, refOf: refOf };   // used by the workers and the tests
   // The run is cut into short slices so the page keeps answering taps (a phone would otherwise be frozen for minutes).
   let running = false, stopAsked = false;
   const lockControls = on => {
@@ -1599,13 +1610,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     }
     const buttons = '<div class="exports"><button onclick="SIM_EXPORT(\'classes\')">Download class CSV</button><button onclick="SIM_EXPORT(\'abilities\')">Download ability CSV</button><button onclick="SIM_EXPORT(\'matchups\')">Download matchup CSV</button>' + (trackLoads ? '<button onclick="SIM_EXPORT(\'loadouts\')">Download loadout CSV</button>' : '') + '<button onclick="SIM_EXPORT(\'json\')">Download all JSON</button></div>';
 
-    const RF = telemetry.ref || {}, CSum = k => Object.values(telemetry.classStats).reduce((a, x) => a + (x[k] || 0), 0), turnsAll = Math.max(1, RF.turns || 0), dmgAll = CSum('dmg'), healAll = CSum('heal'), takenAll = CSum('taken'), hd = Math.max(1, RF.hitDmg || 0);
-    const ref = { out: (dmgAll + healAll) / turnsAll, dmgShare: dmgAll / Math.max(1, dmgAll + healAll), inc: takenAll / turnsAll, healIn: healAll / turnsAll, physShare: (RF.phys || 0) / hd,
-      elemShare: REF_EL.reduce((a, e) => a + (RF['el_' + e] || 0), 0) / hd / REF_EL.length, elem: Object.fromEntries(REF_EL.map(e => [e, (RF['el_' + e] || 0) / hd])), rangedShare: (RF.ranged || 0) / hd, spellShare: (RF.spell || 0) / hd, weaponShare: (RF.weapon || 0) / hd,
-      critChance: (RF.crits || 0) / Math.max(1, RF.hits || 0), castChance: (RF.castHits || 0) / Math.max(1, RF.hits || 0), moveNeed: (RF.moved || 0) / turnsAll, hitsPerTurn: (RF.weaponHits || 0) / turnsAll, adjAttacks: (RF.meleeHits || 0) / turnsAll,
-      turnsLeft: RF.nc ? (RF.nc2 / RF.nc - 1) / 2 : 0,   // own turns still to come, from a turn picked at random (each unit's count capped at 20)
-       turnsPerUnit: RF.units ? RF.n / RF.units : 0, manaValue: RF.mana ? dmgAll / RF.mana : 0, manaPerTurn: (RF.mana || 0) / turnsAll,
-      maxHP: RF.units ? RF.maxHP / RF.units : 0, manaPool: RF.units ? RF.pool / RF.units : 0, stat: RF.units ? RF.stat / RF.units : 0, speed: RF.units ? RF.spd / RF.units : 0, mv: RF.units ? RF.mv / RF.units : 0 };
+    const ref = refOf(telemetry);
     window.SIM_LAST = { ref, gearTier: document.getElementById('gearTier') ? +document.getElementById('gearTier').value : 1, secondary: secMode === 'random' ? secStats : null, count: count, teamSize: teamSize, classes: classRows, abilities: abRows, matchups: agg.vs, lens: lens, maps: agg.maps, side: agg.side };
     document.getElementById('resultsTable').innerHTML = buttons + classTable +
       renderCompTable('Role Archetype Synergy (' + teamSize + '-Unit Makeup)', 'Role Lineup', archRows) +

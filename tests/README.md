@@ -167,3 +167,5 @@ Not copied yet from the Project: t10 to t82 and the sims (smoke, bal, simrun, tr
 2026-12-19 (AI phase 1): the AI's decisions moved to `game/data/ai.js`, shared by both engines; `tai_trace` shows the same moves as before in both engines (150 3v3, 60 5v5 with secondaries, 80 3v3 with water maps). `tcomrade_ui` fails "Witchfire: two stacks add 40%" (12 -> 18, +50%) on main too: Hunter's Cut fell from 15 to 13 in the skill retune (PR #256), and the armour cut makes the ratio drift. Not fixed yet.
 
 2026-12-19 (effect values, step 2): the simulator records the balance reference (`SIM_LAST.ref`: output and damage taken per turn, damage kinds, crits, moves, mana, turns left…); `tools/measure_ref.js` runs it headless. `REF` in `game/data/effect_values.js` holds the measured numbers.
+
+2026-12-19 (effect values, step 3): `tools/effect_check.js` measures what an extra effect is worth in play (mirrored probe fights, the effect against plain extra damage) beside the formula's price; see design/effect_values.md for the results. `SIM_API.refOf(telemetry)` gives a run's reference; `out` is now the output of a turn in the fight (a skill used), `outAll` of any turn.
