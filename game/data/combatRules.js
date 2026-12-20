@@ -45,7 +45,7 @@ window.GAME_DATA.combatRules = {
   volts: { max: 6 },                                      // Stormcaller's Storm Charge: generated and spent by its own skills
   debt: { capPct: 0.3, repay: 0.25, interest: 0.1 },      // Blood Knight's Crimson Debt: cap (share of max HP), repaid per damage dealt, lost as HP each own turn
   shade: { max: 3 },                                      // Shadowmage's own Charge
-  coatings: { hits: 3, vanishMult: 2, poisonTurns: 3, sickened: 3, mana: 3, manaShare: 0.5, stagger: 15 },   // stagger 10 -> 15 (AI phase 6 batch 2, user 2026-12-20); mana back to 3 once coats were priced by their rider (set-up pass)   // Rogue
+  coatings: { hits: 3, vanishMult: 2, poisonTurns: 6, sickened: 3, mana: 3, manaShare: 0.5, stagger: 15 },   // stagger 10 -> 15 (AI phase 6 batch 2, user 2026-12-20); mana back to 3 once coats were priced by their rider (set-up pass)   // Rogue
   link: { breakRange: 6, share: 0.25 },                   // Ascetic's Spirit Link
   contract: { mult: 1.15 },                               // Assassin
   vantage: { per: 0.15, max: 0.45 },                      // Zen Archer

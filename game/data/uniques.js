@@ -45,8 +45,8 @@
     triggers: [T('onHit', { damageAtLeast: { x: 0.65, stat: 'physical' } }, 'oncePerTurn', [{ type: 'stagger', target: 'victim', amount: 15 }])] });
   make('wellwater_charm', { equiv: 2, name: 'Wellwater Charm',
     lore: 'A pebble from the bottom of the well. It is damp, however long it sits in a pocket.',
-    effect: 'You begin each battle with Regen: 5% of your max HP at the start of your first 3 turns.',
-    acc: { statMods: { hp: 4 }, triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'self', status: 'regen', payload: [3, { pct: 5 }] }])] } });
+    effect: 'You begin each battle with Regen: 5% of your max HP at the start of your first 6 turns.',
+    acc: { statMods: { hp: 4 }, triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'self', status: 'regen', payload: [6, { pct: 5 }] }])] } });
   make('rimeheart', { base: 'staff_cold', tier: 4, name: 'Rimeheart',
     lore: 'The ice at its core has never melted, not even beside a forge.',
     effect: 'A cold hit slows the target for a turn, once a turn.',
@@ -132,8 +132,8 @@
     triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'heal', target: 'alliesWithin', radius: 2, amount: { x: 0.35, stat: 'physical' } }])] });
   make('hearthwardens_lamp', { base: 'holy_relic', tier: 5, name: "Hearthwarden's Lamp",
     lore: 'The lamp from the Priory door. Brother Teodor has never once locked it.',
-    effect: 'At the start of battle, you and your allies gain Regen: 5% of max HP a turn for 2 turns.',
-    triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'self', status: 'regen', payload: [2, { pct: 5 }] }, { type: 'applyStatus', target: ALL, status: 'regen', payload: [2, { pct: 5 }] }])] });
+    effect: 'At the start of battle, you and your allies gain Regen: 5% of max HP a turn for 4 turns.',
+    triggers: [T('onBattleStart', null, null, [{ type: 'applyStatus', target: 'self', status: 'regen', payload: [4, { pct: 5 }] }, { type: 'applyStatus', target: ALL, status: 'regen', payload: [4, { pct: 5 }] }])] });
 
   // ------------------------------------------------------------------ capitals taken, and the plotters' leaders (Phase 4d, conquest.js)
   // A capital's piece goes to the player who fought at its last stand (on either side) or ordered the attack; a leader's piece is the
