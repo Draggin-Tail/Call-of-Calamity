@@ -24,6 +24,7 @@
     castChance: 0.018,  // share of hits that land on a unit mid-cast
     pBreak: 0.5,        // chance a breakable control breaks before the target's turn (not measured yet)
     manaValue: 1.17,    // damage dealt per mana point spent
+    manaNeed: 0.5,      // share of a mana gain that the unit would otherwise have run short of (not measured yet; the AI uses the unit's own: 1 - mana / pool)
     manaPool: 27, maxHP: 40, stat: 13.4,
     hitsPerTurn: 0.52,  // weapon hits a unit lands per turn
     adjAttacks: 0.25,   // melee hits a unit takes per turn
@@ -48,8 +49,9 @@
     weaponCostDelta: (v, c) => -v * c.weaponShare * ap(c),
     spellCostDelta: (v, c) => -v * c.spellShare * ap(c),
     freezeCooldowns: (v, c) => -0.25 * c.out,
-    noManaRegen: (v, c) => -0.12 * c.manaPool * c.manaValue,
-    manaRegenPct: (v, c) => v / 100 * c.manaPool * c.manaValue,
+    // mana is only worth what it buys when the unit would run short (manaNeed): a full pool gains nothing (checked: Clarity in the AI head-to-head)
+    noManaRegen: (v, c) => -0.12 * c.manaPool * c.manaValue * c.manaNeed,
+    manaRegenPct: (v, c) => v / 100 * c.manaPool * c.manaValue * c.manaNeed,
     // a lost turn of a unit in the fight; checked at about 0.8 of one (some stunned foes die before the turn they lose)
     skipsTurn: (v, c, s) => -c.out * 0.8 * (s.breaksOnDamage ? 1 - c.pBreak : 1) - (s.clearsOnApply ? c.castChance * c.out : 0),
     // throughput
@@ -142,7 +144,7 @@
     pull: (e, c) => c.ground ? c.ground(e) : 0,
     teleport: (e, c) => e.target === 'self' ? 0.3 * c.out : (e.hexes || 1) * hex(c),
     gainMeter: (e, c) => (e.amount || 0) / 100 * c.out,
-    gainMana: (e, c) => (e.amount || 0) * c.manaValue,
+    gainMana: (e, c) => (e.amount || 0) * c.manaValue * c.manaNeed,
     reduceCooldown: (e, c) => (e.amount || 1) * 0.25 * c.out,
     stripBuffs: (e, c) => (e.count || 1) * 0.25 * c.out,
     cleanse: (e, c) => (e.count || e.amount || 1) * 0.25 * c.out,
@@ -171,7 +173,7 @@
     selfHealIfNegative: (v, c) => (+v || 0) * 0.5, drainIfPulled: (v, c, A, dmg) => 0.3 * dmg, healPerFeared: (v, c) => +v * 0.5 || 0,
     hpCostPct: (v, c) => -v / 100 * c.maxHP,
     detonate: (v, c) => 0.3 * c.out, detonateRegen: (v, c) => 0.3 * c.out, consumeStatus: (v, c) => 0.2 * c.out, judgedBurst: (v, c) => 0.3 * c.out,
-    giveMana: (v, c) => (+v || 0) * c.manaValue, burnMana: (v, c) => 4 * c.manaValue, drainMana: (v, c) => (+v || 3) * c.manaValue,
+    giveMana: (v, c) => (+v || 0) * c.manaValue * c.manaNeed, burnMana: (v, c) => 4 * c.manaValue * c.manaNeed, drainMana: (v, c) => (+v || 3) * c.manaValue * c.manaNeed,
     stunIfFlank: (v, c, A, dmg, S) => 0.4 * -status(S, 'stun', 1, 1, c).v,
     extraStacks: (v, c) => (+v || 1) * 0.1 * c.out,
     cleanse: (v, c) => (+v || 1) * 0.25 * c.out,

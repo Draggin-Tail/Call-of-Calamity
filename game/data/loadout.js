@@ -676,10 +676,11 @@
     return out;
   };
   // The ring and cone catch whoever stands there, own side included (not the archer or a gate); the chain only jumps between foes.
+  // a chain's targets: nearest first, ties by place, so both engines pick the same (their unit lists' order differs)
   L.sprayHits = (A, u, t, units, dist, inb) => {
     const S = A.spray; if (!S || !t) return [];
     const foes = units.filter(f => S.shape === 'chain' ? f.team !== u.team : f !== u && !f.gate);
-    if (S.shape === 'chain') return (t.hp > 0 ? [[t, 1]] : []).concat(foes.filter(f => f !== t && f.hp > 0 && dist(f, t) <= S.range).sort((a, b) => dist(a, t) - dist(b, t)).slice(0, S.shares.length).map((f, i) => [f, S.shares[i]]));
+    if (S.shape === 'chain') return (t.hp > 0 ? [[t, 1]] : []).concat(foes.filter(f => f !== t && f.hp > 0 && dist(f, t) <= S.range).sort((a, b) => dist(a, t) - dist(b, t) || a.y - b.y || a.x - b.x).slice(0, S.shares.length).map((f, i) => [f, S.shares[i]]));
     const tiles = new Set(L.sprayTiles(A, u, t, inb).map(([x, y]) => x + ',' + y));
     return foes.filter(f => f.hp > 0 && tiles.has(f.x + ',' + f.y)).map(f => [f, 1]);
   };

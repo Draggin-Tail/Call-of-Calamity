@@ -963,7 +963,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   function aiStep(u) { return window.GAME_AI.step(aiEnv(), u); }
   function aiEnv() {
     return { AB, CR, H, NEG, ROUND, SH, TURN, W, WENV, abBonus, abMult, abPct, act, aiConfused, aimSpec, alive, aoeFootprint, areaUnits, at, blockReason, canHit, corpseAims, corpses, cost, dashCells, dist, effP, enchantOfCast, flank, groundTargeted, hidden, holyGround, ht, inRange, inb, isBlocked, jumpOf, leapMap, left, lofBlock, manaCost, moveCost, moveTo, nbrs, noStop, noteAbility, petOf, pushPath, reach, reviveSpots, riftTileOk, rifts, rockAt, rods, shareAt, slipMap, standing, stepMap, storms, summon, summonTiles, targets, totemTileOk, totems, trapTileOk, traps, units, walls, wells, wilds,
-      LO: LD(), TR: TR(), AI_OWN: 1.5, GATE: null, HZ: null, gateShut: () => false, onWinch: () => false, openGateBy: () => {}, hzRisk: () => 0, wet: () => 0, under: () => false, shoreSteps: () => new Map(),
+      EFX: window.GAME_EFFECTS, LO: LD(), TR: TR(), AI_OWN: 1.5, GATE: null, HZ: null, gateShut: () => false, onWinch: () => false, openGateBy: () => {}, hzRisk: () => 0, wet: () => 0, under: () => false, shoreSteps: () => new Map(),
       covers: (f, x, y) => f.x === x && f.y === y, onTiles: (f, tiles) => tiles.has(f.x + ',' + f.y), canStep: (...a) => TER.canStep(...a),
       walkDist: (u, foes) => { const pd = walkMap(foes, jumpOf(u), u.team); return (x, y) => inb(x, y) ? pd[y * W + x] : -1; }, reachSafe: u => reach(u),
       seq: (x, f) => f(x),

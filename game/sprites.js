@@ -181,7 +181,9 @@
     return (im._feet[key] = out);
   }
   const animOf = u => (img(u) || {}).anim || ANIM;
-  function S(u) { let s = st.get(u); if (!s) { s = { phase: Math.random() * 1000 }; st.set(u, s); } return s; }
+  // a looks-only random of its own: Math.random is the battle's, and a seeded test must see the same draws in the game and the sim
+  let seedLook = 12345; const lookRnd = () => { seedLook = (seedLook * 1664525 + 1013904223) | 0; return (seedLook >>> 0) / 4294967296; };
+  function S(u) { let s = st.get(u); if (!s) { s = { phase: lookRnd() * 1000 }; st.set(u, s); } return s; }
   function dirOf(dx, dy) {
     if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return null;
     return Math.abs(dx) > Math.abs(dy) * 0.8 ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');

@@ -3,10 +3,10 @@
 // and compares it with what the skill delivers (its number for a level-1 unit of its class with starting gear, plus its riders priced in damage points).
 // Run: cd tests && node ../tools/skill_budget.js [--all] [--csv] [--class=wizard]
 //   default: only skills off budget (ratio under 0.75 or over 1.3), worst first. --all lists every skill.
-// The prices below are DRAFTS (open questions in the design doc). Tune them here, not in the game.
+// Riders are priced by the effect table (game/data/effect_values.js). The budget's own figures below (curve, cooldown, cast time, mana, area) are still drafts.
 const path = require('path');
 const w = require(path.join(__dirname, '..', 'tests', 'real_ld.js'))();
-const D = w.GAME_DATA, LO = w.GAME_LOADOUT, AB = D.abilities;
+const D = w.GAME_DATA, LO = w.GAME_LOADOUT, AB = D.abilities, EFX = require(path.join(__dirname, '..', 'game', 'data', 'effect_values.js'));
 const args = process.argv.slice(2), ALL = args.includes('--all'), CSV = args.includes('--csv');
 const CLS = (args.find(a => a.startsWith('--class=')) || '').slice(8);
 
@@ -40,17 +40,10 @@ for (const [id, A] of Object.entries(AB)) {
   const calc = LO.skillCalc(u, A, id) || { total: 0, kind: null };
   const notes = [];
   // what it delivers
-  let num = calc.total || 0, riders = 0;
-  const fx = Object.assign({}, A.fx || {}, A.selfFx || {});
-  for (const k in fx) {
-    const v = fx[k];
-    if (k === 'shield') { if (calc.kind !== 'shield') riders += (typeof v === 'number' ? v : 0) * P.shieldShare; continue; }
-    if (DOTS.includes(k) && Array.isArray(v)) { riders += v[0] * v[1] * P.dotShare; continue; }
-    if (P.status[k] !== undefined) { riders += P.status[k] * (typeof v === 'number' ? v : 1); continue; }
-    notes.push('fx:' + k);
-  }
-  if (A.stagger) riders += A.stagger / 10 * P.staggerPer10;
-  if (A.mv) riders += A.mv * P.movePerHex;
+  // riders: the effect table (game/data/effect_values.js, design/effect_values.md) at the balance reference, for this skill resolved for its class
+  let num = calc.total || 0;
+  const pr = EFX.price(LO.resolve(u, A), D.combatRules.statuses, null, calc.kind === 'dmg' ? num : 0), riders = pr.total;
+  for (const x of pr.parts) if (EFX.SETUP[x.key]) notes.push('setup:' + x.key);   // resources and board objects: a first formula only (phase 6)
   const spec = SPECIAL.filter(k => A[k] !== undefined); if (spec.length) notes.push('special:' + spec.join('+'));
   const area = !!A.area;
   const delivered = num + riders;
