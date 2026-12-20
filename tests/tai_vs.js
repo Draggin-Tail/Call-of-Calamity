@@ -9,12 +9,15 @@ const N = +E.N || 400, SIZE = +E.SIZE || 3, LEVEL = +E.LEVEL || 1, TIER = +E.TIE
 let fails = 0; const ok = (n, c, info) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c || info === undefined ? '' : '  ' + JSON.stringify(info))); if (!c) fails++; };
 const must = (s, a, b) => { if (!s.includes(a)) throw new Error('tai_vs: cannot patch ' + a); return s.replace(a, b); };
 const old = SAME ? fs.readFileSync(path.join(G, 'data/ai.js'), 'utf8') : execSync('git show ' + REF + ':game/data/ai.js', { cwd: path.join(__dirname, '..') }).toString();
+const oldFx = SAME ? fs.readFileSync(path.join(G, 'data/effect_values.js'), 'utf8') : execSync('git show ' + REF + ':game/data/effect_values.js', { cwd: path.join(__dirname, '..') }).toString();
+const OLDFX = oldFx.replace(/window\.GAME_EFFECTS\s*=/g, 'window.GAME_EFFECTS_OLD=').replace(/self\.GAME_EFFECTS\s*=/g, 'self.GAME_EFFECTS_OLD=').replace(/module\.exports\s*=\s*api;?/g, ';');   // the old side also prices with the old effect table
 const OLD = old.replace(/window\.GAME_AI\s*=/g, 'window.GAME_AI_OLD=').replace(/self\.GAME_AI\s*=/g, 'self.GAME_AI_OLD=').replace(/module\.exports\s*=\s*api;?/g, ';');
 const PATCH = {
-  '/sim.html': s => must(must(s, 'id="matchCount" value="500"', 'id="matchCount" value="1"'), '<script src="data/ai.js"></script>', '<script src="data/ai.js"></script>\n  <script src="data/ai_old.js"></script>'),
-  '/data/simEngine.js': s => must(s, 'function aiStep(u) { return window.GAME_AI.step(aiEnv(), u); }', 'function aiStep(u) { return (u.baseTeam === window.AI_NEW ? window.GAME_AI : window.GAME_AI_OLD).step(aiEnv(), u); }')
+  '/sim.html': s => must(must(s, 'id="matchCount" value="500"', 'id="matchCount" value="1"'), '<script src="data/ai.js"></script>', '<script src="data/ai.js"></script>\n  <script src="data/effect_values_old.js"></script>\n  <script src="data/ai_old.js"></script>'),
+  '/data/simEngine.js': s => must(s, 'function aiStep(u) { return window.GAME_AI.step(aiEnv(), u); }', 'function aiStep(u) { if (u.baseTeam === window.AI_NEW) return window.GAME_AI.step(aiEnv(), u); const e = aiEnv(); e.EFX = window.GAME_EFFECTS_OLD || e.EFX; return window.GAME_AI_OLD.step(e, u); }')
 };
 const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]);
+  if (u === '/data/effect_values_old.js') { r.setHeader('content-type', 'text/javascript'); return r.end(OLDFX); }
   if (u === '/data/ai_old.js') { r.setHeader('content-type', 'text/javascript'); return r.end(OLD); }
   const f = path.join(G, u); fs.readFile(f, (e, d) => { if (e) { r.statusCode = 404; return r.end(); } if (PATCH[u]) d = PATCH[u](d.toString());
     r.setHeader('content-type', f.endsWith('.js') ? 'text/javascript' : f.endsWith('.html') ? 'text/html' : 'application/octet-stream'); r.end(d); }); });

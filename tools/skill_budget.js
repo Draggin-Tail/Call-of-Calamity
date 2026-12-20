@@ -7,6 +7,7 @@
 const path = require('path');
 const w = require(path.join(__dirname, '..', 'tests', 'real_ld.js'))();
 const D = w.GAME_DATA, LO = w.GAME_LOADOUT, AB = D.abilities, EFX = require(path.join(__dirname, '..', 'game', 'data', 'effect_values.js'));
+EFX.useRules(D.combatRules);   // set-up prices read the game's own numbers
 const args = process.argv.slice(2), ALL = args.includes('--all'), CSV = args.includes('--csv');
 const CLS = (args.find(a => a.startsWith('--class=')) || '').slice(8);
 
