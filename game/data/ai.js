@@ -334,13 +334,27 @@ function step(E,u){
     for(let i=0;i<it.length;i++){if(c(it[i])>budget)continue;tryS([it[i]]);for(let j=i;j<it.length;j++){const twice=i===j;if(twice&&it[i][2]!==u.attackId)continue;const c2=c(it[i])+c(it[j]);if(c2>budget)continue;tryS([it[i],it[j]]);
       for(let k=j;k<it.length;k++){if((k===j&&it[k][2]!==u.attackId)||(k===i&&it[k][2]!==u.attackId))continue;if(c2+c(it[k])<=budget)tryS([it[i],it[j],it[k]])}}}
     return best};
-  const here=bundle(C,L);let there=null;
-  if(canMove&&!u.hasMovedThisTurn&&L-moveCost(u)>0&&EF){const left=L-moveCost(u),x0=u.x,y0=u.y,keep=[u.movedAny,u.hasMovedThisTurn,u.aim];
+  // Phase 4, position (design/ai_tactics.md): a tile costs the damage the foes could put on the unit there next round (the danger map),
+  // shared out among the other targets in their reach. Tanks mind it less, the badly hurt more, and a tile where it could die costs its future turns too.
+  // what an HP is worth to this unit, beside its side's: output per HP left. A glass cannon minds danger more, a full tank less, so the blows land where they cost least.
+  const frag=m=>outOf(m)/Math.max(1,m.hp/(m.factor||1)),fragAvg=mates.reduce((a,m)=>a+frag(m),0)/Math.max(1,mates.length);
+  const LAMBDA=0.5*Math.min(3,frag(u)/Math.max(1e-6,fragAvg));   // tai_vs against phase 3: 0.4 to 0.7 best (3v3 about 51%, 5v5 about 54%); 1.2 loses, 3 loses badly
+  const dangerAt=(x,y)=>{if(!EF)return 0;let s=0;const p={x,y};for(const f of foes){if(f.hp<=0||hidden(f,u)||f.st.stun>0||f.st.freeze>0)continue;const r=reachOf(f),mv=f.mv||3,d=dist(f,p);if(d>mv+r)continue;
+      const others=mates.filter(m=>m!==u&&dist(f,m)<=mv+r).length;s+=outOf(f)*(d<=r?1:0.8)/(1+0.7*others)}
+    return s+(s*lvl>=u.hp?outOf(u)*REFV.turnsLeft*0.5:0)};
+  const dCache=new Map(),D=(x,y)=>{const k=x+','+y;if(!dCache.has(k))dCache.set(k,dangerAt(x,y));return dCache.get(k)};
+  const here=bundle(C,L);let there=null,back=null,hereR=null;
+  if(canMove&&!u.hasMovedThisTurn&&L-moveCost(u)>=0&&EF){const left=L-moveCost(u),x0=u.x,y0=u.y,keep=[u.movedAny,u.hasMovedThisTurn,u.aim];   // left 0: a move alone, to a safer tile
     const tiles=[];for(const [k,path] of reachSafe(u)){const [x,y]=k.split(',').map(Number);if(wet(x,y)===3||(x===x0&&y===y0))continue;tiles.push({x,y,d:nd(x,y)})}
-    tiles.sort((p,q)=>p.d-q.d);   // the nearest to the foes first; a ranged unit's best tile is seldom far back
-    try{for(const t of tiles.slice(0,6)){u.x=t.x;u.y=t.y;u.movedAny=true;u.hasMovedThisTurn=true;u.aim=0;const b=bundle(build(),left);if(b.v>(there?there.v:0))there={v:b.v,x:t.x,y:t.y}}}
-    finally{u.x=x0;u.y=y0;[u.movedAny,u.hasMovedThisTurn,u.aim]=keep}}
-  if(there&&there.v>here.v+1&&!(u.aim>0&&here.v>0.5)){u.aiWhy='closing in';return seq(moveTo(u,there.x,there.y),()=>true)}   // a better turn after a move (Aim is lost by moving)
+    tiles.sort((p,q)=>p.d-q.d);   // the nearest to the foes, then the safest
+    const pickT=tiles.slice(0,6).concat(tiles.slice(6).sort((p,q)=>D(p.x,p.y)-D(q.x,q.y)).slice(0,4));
+    try{for(const t of pickT){u.x=t.x;u.y=t.y;u.movedAny=true;u.hasMovedThisTurn=true;u.aim=0;const b=left>0?bundle(build(),left):{v:0},s=b.v-LAMBDA*D(t.x,t.y);if(!there||s>there.s)there={v:b.v,s,x:t.x,y:t.y}}}
+    finally{u.x=x0;u.y=y0;[u.movedAny,u.hasMovedThisTurn,u.aim]=keep}
+    for(const t of tiles){const s=-LAMBDA*D(t.x,t.y);if(!back||s>back.s)back={s,x:t.x,y:t.y}}   // the safest tile in reach: where to step back to after acting
+    hereR=left>0?bundle(C,left):null}
+  const sH=here.v-LAMBDA*D(u.x,u.y),sR=hereR&&back?hereR.v+back.s:-1e9;
+  if(there&&there.s>Math.max(sH,sR)+1&&!(u.aim>0&&here.v>0.5)){u.aiWhy='closing in';return seq(moveTo(u,there.x,there.y),()=>true)}   // a better turn after a move, or a safer tile (Aim is lost by moving)
+  if(hereR&&sR>sH&&hereR.first&&hereR.v>=1){return seq(hereR.first[1](),()=>true)}   // strike, then step back with the AP kept for it (the next step plans the move)
   if(here.first&&here.v>=3){return seq(here.first[1](),()=>true)}
   if(fin.length&&fin[0][0]>0.5&&!(idle&&canMove&&nd(u.x,u.y)>2)){return seq(fin[0][1](),()=>true)}
   if(L>=moveCost(u)&&!isBlocked(u,'move')&&!(CR.movement.standardMoveOncePerTurn&&u.hasMovedThisTurn)){
