@@ -66,11 +66,11 @@ r=await run(async()=>{setup(['warlord','warrior'],['warrior','warrior']);const [
   await cast(wl,'bastion',wl);P(wl,5,5);P(al,5,6);banners.push({x:5,y:6,team:'P',owner:wl,turns:3});syncField();const ban={cost:al.st.doc_bastion_cost,on:al.st.doc_bastion};
   directLoss(wl,9999,null);return{m0,a0,bas,blz,ban,dead:{on:al.st.doc_bastion,c:al.st.doc_bastion_cost,bn:banners.length}}});
 ok('a doctrine covers every ally with its bonus and its drawback',r.bas.self===1&&r.bas.a===r.a0+20&&r.bas.m===Math.max(1,r.m0-1)&&r.bas.dm===0.85,r);
-r=await run(async()=>{setup(['warlord','warrior'],['warrior']);const [wl,a]=units;await cast(wl,'bastion',wl);syncField();a.st.parry=0;LO.stanceTurnStart(a);const p=a.st.parry||0;a.st.parry=0;LO.stanceTurnStart(wl);return{p,doc:a.st.doc_bastion}});
-ok('Bastion: every ally gets a Parry as its turn starts',r.p>0,r);
 ok('a new doctrine replaces the old one',r.blz.b===1&&!r.blz.old&&r.blz.dm===1.2,r);
 ok('allies beside the banner keep the bonus and lose the drawback',r.ban.on===1&&!r.ban.cost,r);
 ok('the doctrine and banner end when the Warlord falls',!r.dead.on&&!r.dead.c&&r.dead.bn===0,r);
+r=await run(async()=>{setup(['warlord','warrior'],['warrior']);const [wl,a]=units;await cast(wl,'bastion',wl);syncField();a.st.parry=0;LO.stanceTurnStart(a);const p=a.st.parry||0;a.st.parry=0;LO.stanceTurnStart(wl);return{p,doc:a.st.doc_bastion}});
+ok('Bastion: every ally gets a Parry as its turn starts',r.p>0,r);
 
 r=await run(async()=>{setup(['warlord','warrior'],['warrior','warrior']);const [wl,al,f1,f2]=units;await cast(wl,'blitz',wl);P(wl,3,3);P(f1,4,3);P(al,6,6);f1.hp=1;turn(wl);spent=3;act(wl,wl.attackId,f1);const s=spent,c=cost(wl,wl.attackId);return{s,c}});
 ok('Blitz: a kill returns 1 AP',r.s===3+r.c-1,r);
