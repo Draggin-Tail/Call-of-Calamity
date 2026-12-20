@@ -12,7 +12,7 @@ const EFFECTS = {
   stagger: { stagger: 15 }, shove: { triggers: [{ on: 'onHit', effects: [{ type: 'push', target: 'victim', hexes: 1 }] }] },
   slow1: { fx: { slow: 1 } }, slow2: { fx: { slow: 2 } }, bleed: { fx: { bleed: [3, { x: 0.3 }] } }, burn: { fx: { burn: [2, { x: 0.3 }] } },
   poison: { fx: { poison: [3, { x: 0.3 }] } }, exposed: { fx: { exposed: 3 } }, stun: { fx: { stun: 1 } }, root: { fx: { root: 1 } },
-  armor: { statuses: { probe_armor: { label: 'Probe', armorBonus: 20, resBonus: 20, decrement: 'ownTurnEnd' } }, selfFx: { probe_armor: 3 } }, dmgup: { statuses: { probe_dmg: { label: 'Probe', damageDealtMultiplier: 1.2, decrement: 'ownTurnEnd' } }, selfFx: { probe_dmg: 3 } }, dmgup1: { statuses: { probe_dmg1: { label: 'Probe', damageDealtMultiplier: 1.2, decrement: 'ownTurnEnd' } }, selfFx: { probe_dmg1: 1 } },   // set-up prices (2026-12-20): +20 armor and Resist, +20% damage, on the user
+  armor: { statuses: { probe_armor: { label: 'Probe', armorBonus: 20, resBonus: 20, decrement: 'ownTurnEnd' } }, selfFx: { probe_armor: 3 } }, dmgup: { statuses: { probe_dmg: { label: 'Probe', damageDealtMultiplier: 1.2, decrement: 'ownTurnEnd' } }, selfFx: { probe_dmg: 3 } }, dmgup1: { statuses: { probe_dmg1: { label: 'Probe', damageDealtMultiplier: 1.2, decrement: 'ownTurnEnd' } }, selfFx: { probe_dmg1: 1 } }, dmgup9: { statuses: { probe_dmg9: { label: 'Probe', damageDealtMultiplier: 1.2, decrement: 'ownTurnEnd' } }, selfFx: { probe_dmg9: 99 } }, dmgupB: { statuses: { probe_dmgB: { label: 'Probe', damageDealtMultiplier: 2, decrement: 'ownTurnEnd' } }, selfFx: { probe_dmgB: 3 } },   // set-up prices (2026-12-20): +20 armor and Resist, +20% damage, on the user
   wither: { fx: { wither: 1 } }, blind: { fx: { blind: 2 } }, chill: { fx: { chill: 2 } }, fatigue: { fx: { fatigue: 1 } }, charm: { fx: { charm: 1 } },
   // the same on a ranged spell probe: what the melee probe can't show (a rooted or blinded foe beside you loses little)
   root_r: { ranged: 1, fx: { root: 1 } }, blind_r: { ranged: 1, fx: { blind: 2 } }, shove_r: { ranged: 1, triggers: [{ on: 'onHit', effects: [{ type: 'push', target: 'victim', hexes: 1 }] }] }, slow_r: { ranged: 1, fx: { slow: 1 } }
@@ -38,7 +38,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
         for (let i = 0; i < n; i++) { a = (seed0 + (i >> 1)) * 7919; const cls = Array.from({ length: SIZE }, () => pool[Math.floor(rnd() * pool.length)]);
           const X = cls.map(c => c + '__x'), Y = cls.map(c => c + '__y'), yOnP = i % 2 === 1; a = (seed0 + (i >> 1)) * 104729; Math.random = rnd;
           const r = SIM_API.simulateBattle(yOnP ? Y : X, yOnP ? X : Y, tel); const w = r && (r.winner || r.w); yw += w === 'Draw' || !w ? 0.5 : (w === 'P') === yOnP ? 1 : 0; }
-        return { rate: yw / n, ref: SIM_API.refOf(tel), probe: tel.abStats.probe_x || null }; },
+        const sum = sfx => Object.entries(tel.classStats || {}).filter(([k]) => k.endsWith(sfx)).reduce((t, [, o]) => [t[0] + (o.dmg || 0), t[1] + (o.turns || o.acts || 0)], [0, 0]); return { rate: yw / n, ref: SIM_API.refOf(tel), probe: tel.abStats.probe_x || null, dx: sum('__x'), dy: sum('__y'), px: tel.abStats.probe_x, py: tel.abStats.probe_y }; },
       // the formula's price of the effect and the plain strike's damage, averaged over the pool's units, at a given reference
       price(ref) { const E = GAME_EFFECTS, S = D.combatRules.statuses; let pr = 0, dm = 0;
         for (const c of pool) { const u = LO.derive(c, D.classes[c].gear || {}, []); u.mods = { power: u.power, coefs: u.coefs }; const sc = LO.skillCalc(u, D.abilities.probe_y, 'probe_y'), d = sc ? sc.total : 0;
@@ -50,7 +50,7 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   for (const name of want) {
     await p.evaluate(spec => PROBE.set(spec), EFFECTS[name]);
     const pts = [], at = async x => { const r = await p.evaluate(([x, n]) => PROBE.run(x, n, 1000), [x, N]); pts.push([x, r.rate]); return r; };
-    const r0 = await at(0), ref = Object.assign({}, r0.ref, { ap: 4, critBonus: 0.5, pBreak: 0.5, pCash: 0.8 }), pf = await p.evaluate(ref => PROBE.price(ref), ref);
+    const r0 = await at(0), ref = Object.assign({}, r0.ref, { ap: 4, critBonus: 0.5, pBreak: 0.5, pCash: 0.8 }), pf = await p.evaluate(ref => PROBE.price(ref), ref); if (process.env.DBG) console.log('DBG', JSON.stringify({ dx: r0.dx, dy: r0.dy, px: r0.px, py: r0.py }));
     // search for the x where side y wins half: start from the formula's guess, then step by straight lines through the two nearest points
     let x1 = Math.max(0.05, Math.min(1.5, 2 * Math.abs(pf.price) / Math.max(1, pf.strike))); if (r0.rate > 0.5) x1 = -Math.min(0.5, x1);
     await at(x1);
