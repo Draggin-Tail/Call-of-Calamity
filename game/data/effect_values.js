@@ -8,13 +8,15 @@
   const FADE = 0.8;
   // The average unit: measured by the sim (tools/measure_ref.js; 2000 3v3 matches, level 1, tier 1 gear, 2026-12-19). Measure again when balance changes.
   const REF = {
-    out: 9.0,         // HP a unit's turn is worth: damage dealt plus healing done
+    out: 10.8,        // HP a unit's turn in the fight is worth (a turn it used a skill): damage dealt plus healing done. Checked: a stun or Slow
+                      // costs a turn of a unit in the fight, not an average turn with the walking up (9.0 over every turn, 83% of turns in the fight)
     dmgShare: 0.72,   // share of out that is damage (the rest is healing)
     inc: 6.1,         // damage a unit takes per turn of its own
     physShare: 0.69,  // share of damage taken that is physical
     elemShare: 0.042, // share of damage taken of any one element (the average of the eight)
     healIn: 2.6,      // healing a unit receives per turn of its own
     turnsLeft: 3.6,   // own turns still to come, from a turn picked at random
+    activeShare: 0.83, // share of turns in the fight (a skill used)
     speed: 8.9, mv: 3.5, ap: 4,
     moveNeed: 0.37,   // share of turns with a move
     rangedShare: 0.6, spellShare: 0.32, weaponShare: 0.64,   // shares of damage from ranged, spell and weapon skills
@@ -25,12 +27,15 @@
     manaPool: 27, maxHP: 40, stat: 13.4,
     hitsPerTurn: 0.52,  // weapon hits a unit lands per turn
     adjAttacks: 0.25,   // melee hits a unit takes per turn
-    pCash: 0.8          // chance a set-up is cashed in (not measured yet)
+    pCash: 0.8,         // chance a set-up is cashed in (not measured yet)
+    pFollow: 0.3,       // chance more stacks follow before a stack runs out (from the Chill check)
+    dotEff: 0.57        // share of a DoT's ticks that count: targets die or move on first, re-applied ones refresh (from the Bleed, Burn and Poison checks)
   };
   const ctxOf = c => Object.assign({}, REF, c || {});
   // a lasting effect: d turns, each later one worth FADE of the one before, no longer than the turns that still matter
   const D = (d, c) => { const n = Math.max(0, Math.min(d, c.turnsLeft)), full = Math.floor(n); let s = 0, w = 1; for (let i = 0; i < full; i++) { s += w; w *= FADE; } return s + w * (n - full); };
-  const ap = c => c.out / c.ap, hex = c => 2 / c.mv * ap(c);   // one AP, one hex of movement, in HP
+  // one AP: a third of a turn, not a quarter: AP come in lumps (a 2-AP skill), so one lost often costs a whole skill (checked: Fatigue)
+  const ap = c => c.out / 3, hex = c => 2 / c.mv * ap(c);   // one AP, one hex of movement, in HP
 
   // ---- Group 1: status fields, value per turn of one stack to the unit that has it ----
   // f(value, ctx, status) -> HP per turn
@@ -45,7 +50,8 @@
     freezeCooldowns: (v, c) => -0.25 * c.out,
     noManaRegen: (v, c) => -0.12 * c.manaPool * c.manaValue,
     manaRegenPct: (v, c) => v / 100 * c.manaPool * c.manaValue,
-    skipsTurn: (v, c, s) => -c.out * (s.breaksOnDamage ? 1 - c.pBreak : 1) - (s.clearsOnApply ? c.castChance * c.out : 0),
+    // a lost turn of a unit in the fight; checked at about 0.8 of one (some stunned foes die before the turn they lose)
+    skipsTurn: (v, c, s) => -c.out * 0.8 * (s.breaksOnDamage ? 1 - c.pBreak : 1) - (s.clearsOnApply ? c.castChance * c.out : 0),
     // throughput
     damageMultiplier: (v, c) => (v - 1) * c.dmgShare * c.out,
     damageDealtMultiplier: (v, c) => (v - 1) * c.dmgShare * c.out,
@@ -53,7 +59,7 @@
     paPerStack: (v, c) => v * c.weaponShare * c.dmgShare * c.out,
     strikeMult: (v, c) => (v - 1) * 0.5 * c.dmgShare * c.out,   // the first strike after a long move: about half the turns
     gapReach: (v, c) => v * hex(c) * c.moveNeed * 0.5,
-    critDelta: (v, c) => v / 100 * c.critBonus * c.dmgShare * c.out,
+    critDelta: (v, c) => (v < 0 ? -Math.min(-v / 100, c.critChance) : v / 100) * c.critBonus * c.dmgShare * c.out,   // crit can't fall below nothing
     critMultiplier: (v, c) => (v - 1 - c.critBonus) * c.critChance * c.dmgShare * c.out,
     guaranteedCrit: (v, c) => (1 - c.critChance) * c.critBonus * c.dmgShare * c.out * 0.5,   // one shot of the turn
     rangeDelta: (v, c) => v * 0.15 * c.rangedShare * c.out,
@@ -87,8 +93,9 @@
     // shields count what they will absorb
     stacks: () => 0,
     // stacking payoffs: a share of what the third stack does
-    discharge: (v, c) => -v.k * c.stat / 3,   // the third Static discharges on its bearer
-    atStacks: (v, c) => -c.out / 3,   // the third Chill Freezes
+    // a stack counts its share of the third stack's payoff, times the chance more stacks follow in time (checked: Chill)
+    discharge: (v, c) => -v.k * c.stat / 3 * c.pFollow,   // the third Static discharges on its bearer
+    atStacks: (v, c) => -c.out / 3 * c.pFollow,   // the third Chill Freezes
     enchant: (v, c) => c.hitsPerTurn * (v.k * c.stat + (v.burn ? v.burn.turns * v.burn.k * c.stat * 0.8 : 0)),
     // set by a skill; the skill's own price counts it
     ward: () => 0, stance: () => 0
@@ -98,7 +105,7 @@
     'clearsOnApply', 'breaksOnDamage', 'selfDebuff', 'consumedOnAttack', 'payload', 'resElement', 'resetAt', 'movedHexes',
     'ignoresShield']);   // ignoresShield: Burn gets past a shield; only the AI's live context counts it
   const BLOCK = {
-    move: c => -c.moveNeed * 0.5 * c.out, dash: c => -0.05 * c.out, forcedMove: c => 0.03 * c.out,
+    move: c => -c.moveNeed * 0.25 * c.out,   // checked: Root and Pin are worth little while the AI doesn't kite (revisit after phase 4) dash: c => -0.05 * c.out, forcedMove: c => 0.03 * c.out,
     ability: c => -0.85 * c.out, guard: c => -0.03 * c.out, 'tag:spell': c => -c.spellShare * c.out, other: c => -0.1 * c.out
   };
   // statuses whose rule lives in the engine by name (no fields), per turn
@@ -119,7 +126,7 @@
     const c = ctxOf(c0), s = statusDef(S, name); if (!s && !RULE[name]) return { v: 0, missing: name };
     let n = Array.isArray(turns) ? turns[0] : turns; if (typeof n !== 'number') n = 1; if (s && s.consumedOnAttack) n = Math.min(n, 1);
     const k = stacks || 1; let per = 0, now = 0;
-    if (Array.isArray(turns) || (s && s.tick)) { const amt = Array.isArray(turns) ? +turns[1] || 0 : 2; return { v: (name === 'regen' ? 1 : -1) * amt * D(n, c) }; }
+    if (Array.isArray(turns) || (s && s.tick)) { const amt = Array.isArray(turns) ? +turns[1] || 0 : 2; return { v: (name === 'regen' ? 1 : -1) * amt * D(n, c) * c.dotEff }; }
     if (name === 'shield') return { v: Math.min(+turns || 0, c.inc * D(3, c)) };
     if (RULE[name]) { if (ONCE.has(name)) now += RULE[name](c); else per += RULE[name](c); }
     if (s) for (const f in s) { if (META.has(f)) continue; const fn = FIELD[f]; if (!fn) return { v: 0, missing: name + '.' + f }; if (ONCE.has(f)) now += fn(s[f], c, s); else per += fn(s[f], c, s); }
@@ -129,8 +136,10 @@
   // ---- Group 2: trigger effects, value to the side that sets them off ----
   const TRIGGER = {
     applyStatus: (e, c, S) => { const v = status(S, e.status, e.turns || e.payload || 1, 1, c).v; return e.target === 'self' || e.target === 'pet' ? v : -v; },
-    push: (e, c) => (e.hexes || 1) * hex(c),
-    pull: (e, c) => (e.hexes || 1) * hex(c),
+    // on open ground a shove or pull is worth about nothing (checked): the foe steps back, and you lose your reach too.
+    // What it is worth comes from the ground (a ledge, a hazard, water, a zone of control): the AI's live context adds that.
+    push: (e, c) => c.ground ? c.ground(e) : 0,
+    pull: (e, c) => c.ground ? c.ground(e) : 0,
     teleport: (e, c) => e.target === 'self' ? 0.3 * c.out : (e.hexes || 1) * hex(c),
     gainMeter: (e, c) => (e.amount || 0) / 100 * c.out,
     gainMana: (e, c) => (e.amount || 0) * c.manaValue,
@@ -154,9 +163,10 @@
     'hpCostMax', 'pickup', 'winch', 'work', 'linkReach', 'swap', 'transferStatus', 'follows', 'packCd', 'corpse', 'ontoWild', 'climbBonus']);
   // Group 4: riders with a direct price, value to the side that uses the skill. (A: the resolved skill, dmg: its expected damage)
   const RIDER = {
-    stagger: (v, c) => v / 100 * c.out + (c.castChance * c.out) * Math.min(1, v / 10),
+    // stagger pushes the foe back in the turn order: worth over twice its share of the meter (checked), plus a cast it breaks
+    stagger: (v, c) => v / 60 * c.out + (c.castChance * c.out) * Math.min(1, v / 10),
     mv: (v, c) => v * hex(c) * 0.5, leap: (v, c) => v * hex(c) * 0.5, shotBlink: (v, c) => hex(c) * 0.5, stepAfter: (v, c) => hex(c) * 0.5,
-    flickerBlink: (v, c) => hex(c) * 0.5, freeLeap: (v, c) => 2 * hex(c) * 0.5, trample: (v, c) => hex(c), dashLine: (v, c) => 2 * hex(c) * 0.5, shove: (v, c) => hex(c),
+    flickerBlink: (v, c) => hex(c) * 0.5, freeLeap: (v, c) => 2 * hex(c) * 0.5, trample: (v, c) => hex(c) * 0.5, dashLine: (v, c) => 2 * hex(c) * 0.5, shove: () => 0,
     drain: (v, c, A, dmg) => v * dmg, drainPerDebuff: (v, c, A, dmg) => v * dmg * 0.5, healSelfPerHit: (v, c) => (v.base || 0) + (v.perBleed || 0),
     selfHealIfNegative: (v, c) => (+v || 0) * 0.5, drainIfPulled: (v, c, A, dmg) => 0.3 * dmg, healPerFeared: (v, c) => +v * 0.5 || 0,
     hpCostPct: (v, c) => -v / 100 * c.maxHP,
