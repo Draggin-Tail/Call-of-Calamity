@@ -23,7 +23,7 @@
  "shadowmage": {"atk_steel_dagger":4,"arcane_shiv":5,"blink_strike":6,"umbral_ambush":11,"rift_pulse":8,"umbral_snare":5,"void_lance":18},
  "warlord": {"atk_iron_sword":9,"command_strike":8,"banner_plant":16,"pincer":13,"overrun":17,"rally_cry":5},
  "assassin": {"atk_steel_dagger":4,"hidden_blade":5,"shadowstep":10,"eviscerate":11,"throwing_knives":3,"garrote":10,"headshot":22,"coup_de_grace":18},
- "songweaver": {"atk_lute":8,"motif":4,"lifesong":5,"warding_hymn":3,"thunderous_chorus":5,"discordant_dirge":3},
+ "songweaver": {"atk_lute":8,"motif":4,"lifesong":5,"warding_hymn":7,"thunderous_chorus":5,"discordant_dirge":3},
  "spellbow": {"atk_longbow":4,"ember_shot":8,"frost_shot":4,"arc_shot":4,"flicker_shot":6,"prism_burst":8},
  "paladin": {"atk_iron_mace":10,"holy_strike":5,"condemn":3,"zealous_charge":9,"consecrate":13,"smite_evil":17,"judgement_day":14},
  "blood_knight": {"atk_greatsword":14,"sanguine_lance":17,"crimson_tithe":19,"bloodbath":19,"crimson_reaping":23},

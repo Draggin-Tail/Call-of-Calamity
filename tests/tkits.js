@@ -65,7 +65,7 @@ r=await run(async()=>{setup(['warlord','warrior'],['warrior','warrior']);const [
   await cast(wl,'bastion',wl);const bas={m:moveRange(al),a:ar(),dm:LO.dealtMult(al),self:wl.st.doc_bastion};await cast(wl,'blitz',wl);const blz={b:al.st.doc_blitz,old:al.st.doc_bastion,dm:LO.dealtMult(al)};
   await cast(wl,'bastion',wl);P(wl,5,5);P(al,5,6);banners.push({x:5,y:6,team:'P',owner:wl,turns:3});syncField();const ban={cost:al.st.doc_bastion_cost,on:al.st.doc_bastion};
   directLoss(wl,9999,null);return{m0,a0,bas,blz,ban,dead:{on:al.st.doc_bastion,c:al.st.doc_bastion_cost,bn:banners.length}}});
-ok('a doctrine covers every ally with its bonus and its drawback',r.bas.self===1&&r.bas.a===r.a0+20&&r.bas.m===Math.max(1,r.m0-2)&&r.bas.dm===0.85,r);
+ok('a doctrine covers every ally with its bonus and its drawback',r.bas.self===1&&r.bas.a===r.a0+20&&r.bas.m===Math.max(1,r.m0-1)&&r.bas.dm===0.85,r);
 ok('a new doctrine replaces the old one',r.blz.b===1&&!r.blz.old&&r.blz.dm===1.2,r);
 ok('allies beside the banner keep the bonus and lose the drawback',r.ban.on===1&&!r.ban.cost,r);
 ok('the doctrine and banner end when the Warlord falls',!r.dead.on&&!r.dead.c&&r.dead.bn===0,r);
@@ -251,7 +251,7 @@ r=await run(async()=>{setup(['warrior','squire'],['warrior','warrior']);const [w
   await cast(w,'breaker_stance',w);const br={r:w.st.stance_riposte,b:w.st.stance_breaker,pa:w.st.parry,a:arm()};await cast(w,'cleave',f);const ex=LO.stacks(f,'exposed');f.st.exposed=0;f.stk={};await cast(w,w.attackId,f);const atk=f.st.exposed||0;
   TA.stripBuffs(w,9,null);const kept=w.st.stance_breaker;await cast(w,'breaker_stance',w);return{a0,rp,renewed,br,ex,atk,kept,left:LO.stanceOf(w)}});
 ok('Riposte Stance gives Parry, renews it and deals 15% less',r.rp.st===1&&r.rp.pa===1&&r.renewed===1&&r.rp.dm===0.85,r);
-ok('stances swap; Breaker costs armor and adds Exposed on weapon skills, not the Attack',!r.br.r&&r.br.b===1&&!r.br.pa&&r.br.a<r.a0&&r.ex===1&&r.atk===0,r);
+ok('stances swap; Breaker costs armor and adds Exposed on weapon skills, not the Attack',!r.br.r&&r.br.b===1&&!r.br.pa&&r.br.a<r.a0&&r.ex===2&&r.atk===0,r);
 ok('a stance cannot be dispelled and the same skill leaves it',r.kept===1&&r.left===null,r);
 r=await run(async()=>{setup(['warrior'],['warrior']);const [w,f]=units;P(w,1,3);P(f,5,3);const r0=LO.resolve(w,AB.shield_charge).r;await cast(w,'vanguard_stance',w);const r1=LO.resolve(w,AB.shield_charge).r,mv=LO.resolve(w,AB.step_in).mv;
   turn(w);LO.stanceTurnStart(w);const h=f.hp;const c=act(w,'shield_charge',f);if(c&&c.then)await c;const moved={x:w.x,hex:w.hexMoved,used:w.vanStruck,d:h-f.hp};const h1=f.hp;const c2=act(w,'shield_charge',f);if(c2&&c2.then)await c2;return{r0,r1,mv,moved,second:h1-f.hp}});
@@ -345,7 +345,7 @@ ok('Flow: varied openers build it, finishers grow and spend it, the turn ends it
 r=await run(async()=>{setup(['rogue'],['warrior','warrior']);const [u,f,g]=units;P(u,3,3);P(f,4,3);P(g,9,9);await cast(u,'poison_coat',u);const n0=u.coatN;await cast(u,'backstab',f);const one={n:u.coatN,p:f.st.poison&&f.st.poison.inst[0].d,s:f.st.sickened>0};
   f.st.poison=null;u.st.vanish=1;await cast(u,'backstab',f);const van=f.st.poison&&f.st.poison.inst[0].d;await cast(u,'sapping_coat',u);const m=f.mana;u.mana=50;await cast(u,'backstab',f);const sap=m-f.mana;
   f.st.stun=0;P(g,2,3);await cast(u,'cheap_shot',g);const front=g.st.stun||0;u.st.vanish=1;await cast(u,'cheap_shot',f);return{n0,one,van,sap,front,st:f.st.stun,dis:f.st.disarm}});
-ok('coatings ride three weapon hits, doubled from Vanish; Cheap Shot stuns only from stealth or a flank',r.n0===3&&r.one.n===2&&r.one.p>0&&r.one.s&&r.van===r.one.p*2&&r.sap===5&&r.front===0&&r.st>0&&r.dis>0,r);
+ok('coatings ride three weapon hits, doubled from Vanish; Cheap Shot stuns only from stealth or a flank',r.n0===3&&r.one.n===2&&r.one.p>0&&r.one.s&&r.van===r.one.p*2&&r.sap===3&&r.front===0&&r.st>0&&r.dis>0,r);
 r=await run(async()=>{setup(['ascetic','squire','squire'],['warrior']);const [u,al,b,f]=units;P(u,3,3);P(al,2,5);P(f,4,3);P(b,9,0);await cast(u,'spirit_link',al);const linked=u.link===al,tq=al.st.tranquil>0,list=targets(u,'spirit_link').includes(al);
   const h0=u.hp,a0=al.hp;hurt(f,al,100,{k:'dmg',ignore:1},'x');const share={al:a0-al.hp,u:h0-u.hp};al.hp=300;await cast(u,'spirit_tithe',f);const tithe=al.hp-300;
   al.st.slow=2;await cast(u,'transference',f);const mv={al:al.st.slow||0,f:f.st.slow};u.hp=400;al.hp=300;await cast(u,'spirit_ward',u);const ward={u:u.hp-400,al:al.hp-300};

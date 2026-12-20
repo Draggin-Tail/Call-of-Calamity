@@ -390,7 +390,7 @@
     if (A.rootedAim && !u.movedAny) q += A.rootedAim;
     if (A.bonusOnWild && e.wild) q += A.bonusOnWild;
     if (A.vsBarrier && !(h.st.shield > 0) && (h.totem || h.owner || L.warded(h))) q += A.vsBarrier;
-    if (u.st && u.st.entrench > 0 && L.weaponSkill(A)) q += G().combatRules.statuses.entrench.weaponBonus;
+    if (u.st && L.weaponSkill(A)) { const S = G().combatRules.statuses; for (const k in S) if (S[k].weaponBonus && u.st[k] > 0) q += S[k].weaponBonus; }   // Dug In (this turn), Emplaced (while dug in)
     if (u.follows && u.owner && u.owner.order === 'flank' && e.flk) q += G().combatRules.warder.flankBonus;
     if (A.bonusIfPetAdjacent && e.pet) q += A.bonusIfPetAdjacent;
     if (A.bonusPerNegative) q += A.bonusPerNegative * (e.negatives || 0);
@@ -952,6 +952,7 @@
   L.gapCloser = A => !!A && (A.k === 'move' || (A.triggers || []).some(g => (g.effects || []).some(e => e.type === 'teleport' && e.mode === 'towardTarget')));
   L.vanguardMult = (u, A, ownTurn) => { const D = SSR().stance_vanguard; return ownTurn && A && A.k === 'dmg' && L.vanguardOn(u) && !u.vanStruck && (u.hexMoved || 0) >= D.movedHexes ? D.strikeMult : 1; };
   L.breakerFx = (u, A) => u && u.st && u.st.stance_breaker > 0 && L.weaponSkill(A) ? { exposed: 3 } : null;
+  L.breakerStacks = 2;   // Exposed stacks a Breaker Stance hit adds (user, 2026-12-20)
   // ---- Sentinel: wards. A ward waits on its bearer and bursts once around it, at the strength of the Sentinel who cast it. ----
   const WARDS = () => G().combatRules.wards;
   L.grantWard = (m, name, by) => { if (m.totem) return; m.wards = m.wards || {}; m.wards[name] = { by, ma: by.ma || 0 }; };
@@ -1128,7 +1129,7 @@
     for (const c of L.lawEnv()) { if (!c.law) continue; if (c.hp <= 0 || (c.st && (c.st.silence > 0 || c.st.stun > 0))) { c.law = null; continue; } if (c.law.kind === 'outlaw' && (!c.law.outlaw || c.law.outlaw.hp <= 0)) { c.law = null; continue; } out.push(c); }
     return out; };
   L.bound = (u, kind) => { if (!u || u.hp <= 0 || (u.st && u.st.pardoned > 0) || u.totem || u.obj) return null;
-    for (const c of L.criers()) if (c.law.kind === kind && L.hexDist(c, u) <= LAW().radius && !(c.st.kings_writ > 0 && u.team === c.team)) return c; return null; };
+    for (const c of L.criers()) if (c.law.kind === kind && L.hexDist(c, u) <= LAW().radius && !((c.st.kings_writ > 0 || kind === 'stand' || kind === 'curfew') && u.team === c.team)) return c; return null; };   // the movement laws bind only the enemy (user, 2026-12-20)
   L.isOutlaw = t => !!t && L.criers().some(c => c.law.kind === 'outlaw' && c.law.outlaw === t);
   L.lawMove = u => { if (!u || !L.lawEnv) return 0; let d = 0; if (L.bound(u, 'curfew')) d -= LAW().curfew;
     if (L.bound(u, 'stand') && L.lawEnv().some(f => f !== u && f.hp > 0 && !f.totem && !f.obj && L.hexDist(f, u) === 1)) d -= LAW().stand; return d; };
@@ -1151,8 +1152,8 @@
     if (A.law === 'outlaw') { if (!t || (u.law && u.law.kind === 'outlaw' && u.law.outlaw === t)) return -50; return none + 2 + all.filter(m => m.team === u.team && m !== u && L.hexDist(m, t) <= 4).length * 1.5; }
     if (A.law) { if (u.law && u.law.kind === A.law) return -50; if (!foes.length) return 0;
       if (A.law === 'peace') return none + (foes.filter(area).length - mates.filter(area).length) * 2.5;
-      if (A.law === 'curfew') return none + (foes.filter(dash).length - mates.filter(dash).length) * 2 + (foes.length - mates.length) * 0.5;
-      if (A.law === 'stand') return none + (foes.length - mates.length) + (foes.some(f => mates.some(m => L.hexDist(m, f) === 1)) ? 2 : 0); }
+      if (A.law === 'curfew') return none + foes.filter(dash).length * 2 + foes.length * 0.5;   // binds only the enemy
+      if (A.law === 'stand') return none + foes.length + (foes.some(f => mates.some(m => L.hexDist(m, f) === 1)) ? 2 : 0); }
     if (A.fx && A.fx.kings_writ) return u.law && !(u.st.kings_writ > 0) && mates.length > 1 ? 3 + mates.length : 0;
     return 0; };
   L.fxShorten = (t, fx) => { const s = t && t.shorten; if (!s || !fx) return fx; const o = {}; for (const k in fx) { if (s[k] && typeof fx[k] === 'number') { const n = fx[k] - s[k]; if (n > 0) o[k] = n; } else o[k] = fx[k]; } return o; };   // Steady Voice

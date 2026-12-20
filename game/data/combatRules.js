@@ -20,13 +20,13 @@ window.GAME_DATA.combatRules = {
   longOdds: { radius: 3, max: 4, dealt: 0.10, taken: 0.05 },
   cart: { hpMult: 1.25, mend: 0.25, lanternMult: 2, lanternReach: 2, breakCooldown: 3, mule: 0.1, maxStep: 1 },   // Carter (Nell): the cart
   liens: { lienTurns: 3, lienMax: 5, liensHeld: 2, dazeAtFull: 1 },   // Reckoner (Hester Marsh): liens
-  laws: { radius: 5, outlaw: 1.25, peace: 0.5, stand: 2, curfew: 1, dashCost: 1, hue: 0.15, breaker: 2 },   // Crier (Wat Corley): the reach of a law and what each does
+  laws: { radius: 5, outlaw: 1.4, peace: 0.5, stand: 2, curfew: 1, dashCost: 1, hue: 0.15, breaker: 2 },   // Crier (Wat Corley): the reach of a law and what each does
   witchfire: { max: 4, per: 0.2, radius: 2, spellTaken: 0.7 },   // Witch-hunter (Thorne): stacks, damage per stack, how near a spell must land, Unbent Faith's spell damage taken   // Outrider (Kit Ashby): per foe within radius beyond his allies there, +dealt damage and -taken damage, up to max      // Tracker: bonus damage the hunter deals to its Quarry (traps hit it twice as hard; a kill refunds 1 AP)
   forced: { fallPct: 8, fallStepPct: 2.5, collisionPct: 8 },   // pushes and pulls, as a share of the victim's max HP: a fall costs 8% for the first level, +(8+2.5)% for the second ...; a push stopped by a unit or rock costs 8%
   ledger: { maxHpPct: 45 },                 // Paladin: Martyr's Ledger, damage intercepted for allies, spent by Lay on Hands
   metamagic: { twinFraction: 0.4, chainFraction: 0.6, chainRange: 3, splashFraction: 0.6, splashRadius: 1 },   // Wizard: Twin's second cast (full status), Twin Lightning chain, Widen splash on single-target spells
-  aim: { max: 3, range: 1, crit: 10, focusTurns: 2 },   // Marksman: stacks from Steady Aim only, lost on a Move or a dash
-  totems: { max: 3, radius: 2, link: 3, turns: 4, flameDmg: 0.15, tideMana: 3, shieldStacks: 2 },   // Shaman
+  aim: { max: 3, range: 1, crit: 25, focusTurns: 2 },   // Marksman: stacks from Steady Aim only, lost on a Move or a dash
+  totems: { max: 3, radius: 2, link: 3, turns: 4, flameDmg: 0.35, tideMana: 5, shieldStacks: 2 },   // Shaman
   holyGround: { patches: 2 },                            // Cleric: sanctified ground, kept per caster
   blessing: { max: 2 },                                  // Cleric: each Smite or Holy Nova banks one; a heal spends it instead of mana
   trapChain: { max: 3, reach: 3, link: 0.2 },            // Tracker: chain traps set each other off, each link hitting harder
@@ -34,7 +34,7 @@ window.GAME_DATA.combatRules = {
     barbed:    { label: 'Barbed', bleed: [3, 0.1667] },                 // turns, share of Physical a turn
     pinning:   { label: 'Pinning', fx: { slow: 2 } },
     whistling: { label: 'Whistling', stagger: 8 },
-    broadhead: { label: 'Broadhead', power: 1.2, range: -1 }
+    broadhead: { label: 'Broadhead', power: 1.5, range: -1 }
   },
   doctrines: ['blitz', 'bastion', 'skirmish'],   // Warlord: one per team, statuses doc_<id> (bonus) and doc_<id>_cost (drawback)
   verse: { max: 6 },                       // Bard: verses banked for Crescendo (each song, and each Attack with an instrument, adds one, up to this)
@@ -45,7 +45,7 @@ window.GAME_DATA.combatRules = {
   volts: { max: 6 },                                      // Stormcaller's Storm Charge: generated and spent by its own skills
   debt: { capPct: 0.3, repay: 0.25, interest: 0.1 },      // Blood Knight's Crimson Debt: cap (share of max HP), repaid per damage dealt, lost as HP each own turn
   shade: { max: 3 },                                      // Shadowmage's own Charge
-  coatings: { hits: 3, vanishMult: 2, poisonTurns: 3, sickened: 3, mana: 5, manaShare: 0.5, stagger: 15 },   // mana 3 -> 5, stagger 10 -> 15 (AI phase 6 batch 2, user 2026-12-20)   // Rogue
+  coatings: { hits: 3, vanishMult: 2, poisonTurns: 3, sickened: 3, mana: 3, manaShare: 0.5, stagger: 15 },   // stagger 10 -> 15 (AI phase 6 batch 2, user 2026-12-20); mana back to 3 once coats were priced by their rider (set-up pass)   // Rogue
   link: { breakRange: 6, share: 0.25 },                   // Ascetic's Spirit Link
   contract: { mult: 1.15 },                               // Assassin
   vantage: { per: 0.15, max: 0.45 },                      // Zen Archer
@@ -201,7 +201,7 @@ window.GAME_DATA.combatRules = {
     last_rider:   { label: 'Last Rider', decrement: 'ownTurnEnd', desc: 'Last Rider: Long Odds counts none of this unit\'s allies.' },
     rage:      { label: 'Rage', stackable: 4, paPerStack: 0.1, gainOnHurt: 3, decrement: 'ownTurnEnd', desc: 'Rage: +10% Physical per stack (up to 4; a Bloodied Berserker up to 6). Being hit adds a stack.' },
     stance_riposte:  { label: 'Riposte Stance', stance: 'riposte', damageDealtMultiplier: 0.85, desc: 'Riposte Stance: Parry renews at the start of each of its turns. Deals 15% less damage.' },
-    stance_breaker:  { label: 'Breaker Stance', stance: 'breaker', armorBonus: -10, desc: 'Breaker Stance: weapon skills that hit add an Exposed stack. -10% armor.' },
+    stance_breaker:  { label: 'Breaker Stance', stance: 'breaker', armorBonus: -10, desc: 'Breaker Stance: weapon skills that hit add 2 Exposed stacks. -10% armor.' },
     stance_vanguard: { label: 'Vanguard Stance', stance: 'vanguard', damageTakenMultiplier: 1.15, gapReach: 1, strikeMult: 1.3, movedHexes: 2, desc: 'Vanguard Stance: gap closers reach 1 further; the first strike after moving 2+ hexes in a turn deals +30%. Takes 15% more damage.' },
     ward_aegis:     { label: 'Aegis Ward', ward: 'aegis', decrement: 'ownTurnEnd', desc: 'Aegis Ward: a weapon hit springs a Radiant Burst.' },
     ward_spell:     { label: 'Spell Ward', ward: 'spell', decrement: 'ownTurnEnd', desc: 'Spell Ward: a spell hit springs an Arcane Nova.' },
@@ -209,10 +209,10 @@ window.GAME_DATA.combatRules = {
     ward_sanctuary: { label: 'Sanctuary Ward', ward: 'sanctuary', decrement: 'ownTurnEnd', desc: 'Sanctuary Ward: a control effect is stopped and springs Second Wind.' },
     holdline:  { label: 'Holding the Line', zone: 1, decrement: 'ownTurnEnd', desc: 'Holding the Line: with a melee weapon, strikes foes that move out of its reach.' },
     doc_blitz:        { label: 'Blitz', damageDealtMultiplier: 1.2, killRefund: 1, desc: 'Blitz doctrine: +20% damage; a kill returns 1 AP once a turn.' },
-    doc_blitz_cost:   { label: 'Blitz drawback', armorBonus: -20, resBonus: -20, desc: 'Blitz drawback: -20 armor and Resist.' },
+    doc_blitz_cost:   { label: 'Blitz drawback', armorBonus: -10, resBonus: -10, desc: 'Blitz drawback: -10 armor and Resist.' },
     doc_bastion:      { label: 'Bastion', armorBonus: 20, resBonus: 20, desc: 'Bastion doctrine: +20 armor and Resist.' },
-    doc_bastion_cost: { label: 'Bastion drawback', moveDelta: -2, damageDealtMultiplier: 0.85, desc: 'Bastion drawback: -2 Move and -15% damage.' },
-    doc_skirmish:     { label: 'Skirmish', moveDelta: 1, speedDelta: 2, freeStep: 1, desc: 'Skirmish doctrine: +1 Move, +2 Speed and a free 1-hex step after attacking.' },
+    doc_bastion_cost: { label: 'Bastion drawback', moveDelta: -1, damageDealtMultiplier: 0.85, desc: 'Bastion drawback: -1 Move and -15% damage.' },
+    doc_skirmish:     { label: 'Skirmish', moveDelta: 1, speedDelta: 1, freeStep: 1, desc: 'Skirmish doctrine: +1 Move, +1 Speed and a free 1-hex step after attacking.' },
     doc_skirmish_cost:{ label: 'Skirmish drawback', damageDealtMultiplier: 0.8, healMultiplier: 0.75, desc: 'Skirmish drawback: -20% damage and -25% healing received.' },
     haste:   { label: 'Haste',   speedDelta: 3,  decrement: 'ownTurnEnd', desc: 'Haste: +3 Speed.' },
     tempo1:  { label: 'Anthem',  speedDelta: 1,  decrement: 'ownTurnEnd', desc: 'Anthem: +1 Speed.' },
@@ -241,8 +241,8 @@ window.GAME_DATA.combatRules = {
                 desc: 'Charmed: fights for the other team during its own turns.' },
     empowered:{ label: 'Empowered', damageDealtMultiplier: 1.1, consumedOnAttack: true, decrement: 'ownTurnEnd',
                 desc: 'Empowered: its next damaging ability deals +10% damage.' },
-    siphoned: { label: 'Siphoned', damageDealtMultiplier: 1.3, consumedOnAttack: true, decrement: 'ownTurnEnd',
-                desc: 'Siphoned: its next damaging ability deals +30% damage.' },   // Blood Knight's Siphon Strength (user, 2026-12-19)
+    siphoned: { label: 'Siphoned', damageDealtMultiplier: 1.5, consumedOnAttack: true, decrement: 'ownTurnEnd',
+                desc: 'Siphoned: its next damaging ability deals +50% damage.' },   // Blood Knight's Siphon Strength (user, 2026-12-19)
     unmovable:{ label: 'Immovable', blocks: ['forcedMove'], decrement: 'ownTurnEnd',
                 desc: 'Immovable: cannot be pushed or pulled (it can still move on its own).' },
     mez:      { negative: true, label: 'Mesmerized', skipsTurn: true, clearsOnApply: ['cast', 'charge'], breaksOnDamage: true, decrement: 'ownTurnEnd',
@@ -260,7 +260,7 @@ window.GAME_DATA.combatRules = {
     zoc:       { label: 'Zone of Control', zocRangePenalty: 1, decrement: 'ownTurnEnd', desc: 'Zone of Control: enemies that start a Move adjacent to this unit have 1 less Move range.' },
     siege:     { label: 'Sieged', rangeDelta: 1, blocks: ['move', 'dash'], decrement: 'ownTurnEnd', desc: 'Sieged: +1 range on ranged skills, but cannot move.' },
     standfast: { label: 'Stand Fast', armorBonus: 20, decrement: 'ownTurnEnd', desc: 'Stand Fast: +20% armor against physical hits.' },
-    emplaced:  { label: 'Emplaced', armorBonus: 20, blocks: ['move', 'dash'], desc: 'Emplaced: +1 range on weapon skills, +20% armor, cannot move.' },
+    emplaced:  { label: 'Emplaced', armorBonus: 20, weaponBonus: 0.15, blocks: ['move', 'dash'], desc: 'Emplaced: +1 range and +15% damage on weapon skills, +20% armor, cannot move.' },
     entrench:  { label: 'Dug In', weaponBonus: 0.3, decrement: 'ownTurnEnd', desc: 'Dug In: weapon skills deal +30% this turn.' },
     empty_mind:{ negative: true, label: 'Empty Mind', noManaRegen: 1, decrement: 'ownTurnEnd', desc: 'Empty Mind: no mana returns at the start of its turns.' },
     steeled:   { label: 'Steeled', damageTakenMultiplier: 0.7, decrement: 'ownTurnEnd', desc: 'Steeled: takes 30% less damage.' },
@@ -283,9 +283,9 @@ window.GAME_DATA.combatRules = {
     static:    { negative: true, label: 'Static', stackable: 3, resetAt: 3, discharge: { k: 1.5, element: 'electric' }, decrement: 'ownTurnEnd', desc: 'Static: stacks up to 3. The third discharges a lightning burst of 150% of the attacker\'s higher stat and spends the stacks.' },
     madness:   { negative: true, label: 'Madness', spellBacklash: 1, decrement: 'ownTurnEnd', desc: 'Madness: each spell hurts its caster by the mana spent, times their level factor.' },
     // Enchanter: one enchantment on a weapon at a time. Each weapon hit adds k x the Enchanter's Magic (as cast) of the element, then the rider.
-    flame_enchant: { label: 'Flame Enchant', enchant: { element: 'fire', k: 0.2, burn: { turns: 2, k: 0.25 }, fx: { scorched: 2 } }, decrement: 'ownTurnEnd', desc: 'Flame Enchant: weapon hits add fire damage, Burn and a Scorched stack.' },
-    frost_enchant: { label: 'Frost Enchant', enchant: { element: 'cold', k: 0.2, fx: { chill: 2 } }, decrement: 'ownTurnEnd', desc: 'Frost Enchant: weapon hits add cold damage and a Chill stack (the third Freezes).' },
-    storm_enchant: { label: 'Storm Enchant', enchant: { element: 'electric', k: 0.2, fx: { static: 3 } }, decrement: 'ownTurnEnd', desc: 'Storm Enchant: weapon hits add electric damage and a Static stack (the third discharges for 150% of the Enchanter\'s Magic).' },
+    flame_enchant: { label: 'Flame Enchant', enchant: { element: 'fire', k: 0.4, burn: { turns: 2, k: 0.25 }, fx: { scorched: 2 } }, decrement: 'ownTurnEnd', desc: 'Flame Enchant: weapon hits add fire damage, Burn and a Scorched stack.' },
+    frost_enchant: { label: 'Frost Enchant', enchant: { element: 'cold', k: 0.8, fx: { chill: 2 } }, decrement: 'ownTurnEnd', desc: 'Frost Enchant: weapon hits add cold damage and a Chill stack (the third Freezes).' },
+    storm_enchant: { label: 'Storm Enchant', enchant: { element: 'electric', k: 0.8, fx: { static: 3 } }, decrement: 'ownTurnEnd', desc: 'Storm Enchant: weapon hits add electric damage and a Static stack (the third discharges for 150% of the Enchanter\'s Magic).' },
     reckless:  { label: 'Reckless', selfDebuff: true, damageDealtMultiplier: 1.4, damageTakenMultiplier: 1.3, decrement: 'ownTurnEnd', desc: 'Reckless: deals 40% more damage, takes 30% more.' },
     winded:    { negative: true, label: 'Winded', moveDelta: -1, decrement: 'ownTurnEnd', desc: 'Winded: -1 Move range.' },
     dazed:     { negative: true, label: 'Dazed', rangeDelta: -1, decrement: 'ownTurnEnd', desc: 'Dazed: ranged skills and spells lose 1 range.' },

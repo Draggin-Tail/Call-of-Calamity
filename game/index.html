@@ -1599,7 +1599,7 @@ function resolveAct(u,a,t,tile,over0){
     pDone.push([h,p]);if(p>0&&!dodge)landed.add(h);
     if(A.contract&&h.team!==u.team&&h.hp>0&&!h.totem)LO.signContract(u,h,alive());
     if(A.stunIfFlank&&FLK&&p>0&&!dodge&&h.hp>0&&!h.totem)applyFx(h,{stun:1}); // Cheap Shot
-    {const bf=LO.breakerFx(u,A);if(bf&&p>0&&!dodge&&h.hp>0&&!h.totem)applyFx(h,bf)} // Breaker Stance
+    {const bf=LO.breakerFx(u,A);if(bf&&p>0&&!dodge&&h.hp>0&&!h.totem)for(let i=0;i<LO.breakerStacks;i++)applyFx(h,bf)} // Breaker Stance
     if(rider&&p>0&&!dodge&&h.hp>0&&!h.totem){elemStrike(u,h,rider.power,rider.element,rider.kind);if(h.hp>0)applyFx(h,rider.fx,{discharge:CR.statuses.static.discharge.k*rider.ma})} // Enchanter: the weapon's element rides on every hit
     {const W=LO.weaponRider(u,A);if(W&&p>0&&!dodge&&h.hp>0&&!h.totem){elemStrike(u,h,W.power,W.element,'weapon_'+W.element);const sf=h.hp>0&&LO.signatureFx(u,h,W.element,TURN);if(sf)applyFx(h,sf)}} // tier 11 weapons
     if(A.consumeStatus&&h.st[A.consumeStatus]>0){h.st[A.consumeStatus]=0;say(`${h.n}'s ${CR.statuses[A.consumeStatus].label} is consumed`)} // Smite Evil consumes Judged

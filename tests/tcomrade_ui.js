@@ -151,7 +151,8 @@ ok('Curfew: dashes cost 1 more AP',r.dz&&r.c1===r.c0+1,r);
 // Hue and Cry, Writ of Pardon, the King's Writ
 r=await run(async()=>{setup([corley(),'warrior','warrior'],['warrior']);const [c,m1,m2,f]=units;P(c,4,4);P(m1,5,4);P(m2,4,9);P(f,9,9);
   await cast(c,'cr_hue_cry');const hue=[m1.st.hue>0,m1.st.quick>0,!!m2.st.hue];
-  m1.st.slow=2;m1.st.poison=[[3,{}]];await cast(c,'cr_curfew');const bound0=!!LO.bound(m1,'curfew');await cast(c,'cr_writ_pardon',m1);const pard={slow:m1.st.slow||0,bound:!!LO.bound(m1,'curfew')};
+  m1.st.slow=2;m1.st.poison=[[3,{}]];await cast(c,'cr_kings_peace');const bound0=!!LO.bound(m1,'peace');await cast(c,'cr_writ_pardon',m1);const pard={slow:m1.st.slow||0,bound:!!LO.bound(m1,'peace')};   // the movement laws bind only the enemy (2026-12-20): pardon is checked under King's Peace
+  await cast(c,'cr_curfew');
   m1.st.pardoned=0;P(f,5,5);await cast(c,'cr_kings_writ');return{hue,bound0,pard,mate:!!LO.bound(m1,'curfew'),foe:!!LO.bound(f,'curfew')}});
 ok('Hue and Cry: Quick and the hue for allies near Wat only',r.hue[0]&&r.hue[1]&&!r.hue[2],r.hue);
 ok('Writ of Pardon: cleanses, and the law no longer binds the ally',r.bound0&&!r.pard.slow&&!r.pard.bound,r.pard);

@@ -727,7 +727,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       pDone.push([h, p]); if (p > 0 && !dodge) landed.add(h);
       if (A.contract && h.team !== u.team && h.hp > 0 && !h.totem) LD().signContract(u, h, alive());
       if (A.stunIfFlank && FLK && p > 0 && !dodge && h.hp > 0 && !h.totem) applyFx(h, { stun: 1 });
-      { const bf = LD().breakerFx(u, A); if (bf && p > 0 && !dodge && h.hp > 0 && !h.totem) applyFx(h, bf); }   // Breaker Stance
+      { const bf = LD().breakerFx(u, A); if (bf && p > 0 && !dodge && h.hp > 0 && !h.totem) for (let i = 0; i < LD().breakerStacks; i++) applyFx(h, bf); }   // Breaker Stance
       if (rider && p > 0 && !dodge && h.hp > 0 && !h.totem) { elemStrike(u, h, rider.power, rider.element, rider.kind); if (h.hp > 0) applyFx(h, rider.fx, { discharge: CR.statuses.static.discharge.k * rider.ma }); }   // Enchanter
       { const W = LD().weaponRider(u, A); if (W && p > 0 && !dodge && h.hp > 0 && !h.totem) { elemStrike(u, h, W.power, W.element, 'weapon_' + W.element); const sf = h.hp > 0 && LD().signatureFx(u, h, W.element, TURN); if (sf) applyFx(h, sf); } }   // tier 11 weapons
       if (A.consumeStatus && h.st[A.consumeStatus] > 0) h.st[A.consumeStatus] = 0;   // Smite Evil consumes Judged
