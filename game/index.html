@@ -292,6 +292,7 @@ body{display:block}
 <script src="data/siege_maps.js"></script>
 <script src="data/water_fill.js"></script>
 <script src="data/campaign.js"></script>
+<script src="data/spawns.js"></script>
 <script src="skillcard.js"></script>
 <script src="shell.js"></script>
 <script src="fx_index.js"></script>
@@ -613,7 +614,27 @@ function holdTick(){ // at each new round: the party holds if one of them stands
   const mine=alive().some(u=>isPartyU(u)&&OBJ.set.has(u.x+','+u.y)),theirs=alive().some(u=>u.baseTeam==='E'&&!u.obj&&OBJ.set.has(u.x+','+u.y));
   if(mine&&!theirs){HOLD++;say(`The ground is held (${HOLD}/${OBJ.turns})`)}else say(mine?'The ground is contested':'The ground is not held');
 }
+// Rolled fights (design/enemy_spawning.md): foes start in loose knots about the map, away from the party's tiles, on dry ground they can walk to the party from
+function scatterTiles(seed,n){
+  let s=seed%2147483647||1;const rnd=()=>{s=s*48271%2147483647;return s/2147483647};
+  const key=(x,y)=>x+','+y,ice=new Set((LOFM&&LOFM.frozen)||[]),deep=k=>ice.has(k)?0:WATER.get(k)||0;
+  const ok=(x,y)=>inb(x,y)&&!ROCKS.includes(key(x,y))&&PROPS[key(x,y)]!=='h'&&!gapAt(key(x,y))&&deep(key(x,y))<3;
+  const flood=j=>{const seen=new Set(POS.P.map(([x,y])=>key(x,y))),open=POS.P.slice(),all=[]; // back from the party's tiles, so every step is one a foe can take toward them; they may wade, but none starts in water or on ice
+    while(open.length){const [x,y]=open.pop();for(const [a,b] of nbrs(x,y)){const k=key(a,b);if(!seen.has(k)&&ok(a,b)&&canStep(a,b,x,y,j)){seen.add(k);open.push([a,b]);if(!WATER.has(k)&&!ice.has(k))all.push([a,b])}}}
+    return all};
+  const gap=([x,y])=>Math.min(...POS.P.map(([p,q])=>hexDist({x,y},{x:p,y:q}))),apart=(t,list,d)=>list.every(u=>hexDist({x:t[0],y:t[1]},{x:u[0],y:u[1]})>=d);
+  let all=flood(1);if(all.filter(t=>gap(t)>=5).length<n*3)all=flood(2); // Jump 1 where there is room, so a bear can come down too
+  const out=[];
+  for(const [far,sp] of [[5,3],[5,2],[4,2],[3,1]]){ // loosen the spacing only when a small map runs out of room
+    const pool=all.filter(t=>gap(t)>=far);
+    while(out.length<n){const c=pool.filter(t=>apart(t,out,sp));if(!c.length)break;out.push(c[Math.floor(rnd()*c.length)])}
+    if(out.length>=n)break;
+  }
+  for(const t of POS.E)if(out.length<n&&apart(t,out,1))out.push(t);
+  return out;
+}
 function start(){
+  if(BATTLE&&BATTLE.scatter)POS={P:POS.P,E:scatterTiles(BATTLE.scatter,party.E.length)};
   units=[];['P','E'].forEach(t=>party[t].forEach((b,i)=>units.push(mk(b,t,...POS[t][i]))));
   mires=[];ICE=mapIce();spawnExtras();OBJ=mkObjective(BATTLE&&BATTLE.objective);KEEP=mkKeep(BATTLE&&BATTLE.objective);PT=0;HOLD=0;NP=units.filter(isPartyU).length;
   if(OBJ&&OBJ.type==='alive'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.target,es.length-1)];if(L)L.prey=true}
