@@ -696,17 +696,21 @@
   };
   C.ZONE_CREATURES = 0.8; // share of road fights in a wild place that are creatures; outgrown packs still come when no other fits the level
   function wanderFight(st, region, kind, opts) {
-    opts = opts || {}; const lv = Math.max(1, partyLevel(st) + Math.floor(rnd(st) * 3) - 1);
-    let name, faction, enemies, setId = null;
+    // rolled (spawns.js, design/enemy_spawning.md): everything met on the road but scripted fights and the guided first one (opts.fixed)
+    opts = opts || {}; const rolled = !!C.rollSquad && kind !== 'scripted' && !opts.fixed, lv = Math.max(1, (rolled ? C.fightLevel(st) : partyLevel(st)) + Math.floor(rnd(st) * 3) - 1);
+    let name, faction, enemies, setId = null, from = null;
     if (kind === 'patrol') { const p = C.PATROLS[opts.faction]; name = p.name; faction = opts.faction; enemies = p.enemies; }
     else if (kind === 'hunters') { name = opts.set.name; faction = 'outlaws'; enemies = opts.set.enemies; }
     else if (kind === 'scripted') { const sp = opts.spec, set = sp.set ? C.FOE_SETS.concat(C.MONSTER_SETS).find(x => x.id === sp.set) : null; name = sp.name || (set && set.name); setId = set ? set.id : null; faction = sp.faction || (set && set.faction) || 'outlaws'; enemies = sp.enemies || set.enemies; }
     else { const here = C.MONSTER_SETS.filter(x => lv >= x.minLv && (x.zones || []).includes(opts.to)), band = here.filter(x => lv <= x.maxLv), fitM = band.length ? band : here, zoneM = fitM.length && rnd(st) < C.ZONE_CREATURES, roam = !fitM.length && lv >= 3 && rnd(st) < 0.05;
-      const fit = zoneM ? fitM : C.FOE_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv && (!x.regions || x.regions.includes(region)) && (!C.foeOk || C.foeOk(st, x, opts.to))); const set = pick(st, roam ? C.MONSTER_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv) : fit.length ? fit : C.FOE_SETS.slice(0, 1)); setId = set.id; name = set.name; faction = set.faction; enemies = set.monster ? C.mixBeasts(set.enemies, opts.to, () => rnd(st)) : set.enemies; }
+      const fit = zoneM ? fitM : C.FOE_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv && (!x.regions || x.regions.includes(region)) && (!C.foeOk || C.foeOk(st, x, opts.to))); const set = pick(st, roam ? C.MONSTER_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv) : fit.length ? fit : C.FOE_SETS.slice(0, 1)); from = set; setId = set.id; name = set.name; faction = set.faction; enemies = set.monster && !rolled ? C.mixBeasts(set.enemies, opts.to, () => rnd(st)) : set.enemies; }
     const roll = rnd(st), objective = roll < 0.25 ? { type: 'survive', turns: 4 } : roll < 0.5 ? { type: 'leader', leader: 0 } : null;
+    const map = C.mapFor(st, region, opts.to), roll1 = () => rnd(st), squad = rolled ? C.rollSquad({ st, kind, set: from, enemies, to: opts.to, region, lv, size: C.squadSize(C.fightParty(st, map), lv, roll1), roll: roll1 }) : null;
+    if (squad) enemies = squad.enemies;
+    const pay = squad ? C.squadPay(enemies.length, squad.rare) : 1;
     const amb = kind !== 'scripted';   // design/unskippable_fights.md: a road ambush has no Flee and the foes strike first
-    return { name: kind === 'scripted' && !opts.spec.set ? name : 'Ambush: ' + name, ambush: amb, noFlee: true, firstStrike: amb ? 'E' : null, foeSet: setId, monster: !!(setId && /^m_/.test(setId)), map: C.mapFor(st, region, opts.to), rec: lv, enemyFaction: faction, enemies: enemies.map(e => Object.assign({}, e, { race: C.enemyRace(e, faction, opts.to, () => rnd(st)) })), objective, once: false, wander: true, swap: rnd(st) < 0.5,
-      reward: { xp: Math.round((40 + 14 * lv) * 0.6), gold: 12 + 5 * lv + Math.floor(rnd(st) * 10) } };
+    return { name: kind === 'scripted' && !opts.spec.set ? name : 'Ambush: ' + name, ambush: amb, noFlee: true, firstStrike: amb ? 'E' : null, foeSet: setId, monster: !!(setId && /^m_/.test(setId)), small: rolled, over: rolled ? C.SPAWN.over : 0, scatter: rolled ? 1 + Math.floor(rnd(st) * 1e9) : 0, rare: (squad && squad.rare) || null, map, rec: lv, enemyFaction: faction, enemies: enemies.map(e => Object.assign({}, e, { race: C.enemyRace(e, faction, opts.to, () => rnd(st)) })), objective, once: false, wander: true, swap: rnd(st) < 0.5,
+      reward: { xp: Math.round((40 + 14 * lv) * 0.6 * pay), gold: Math.round((12 + 5 * lv + Math.floor(rnd(st) * 10)) * pay) } };
   }
   // The opening line of a road ambush, by the foe set that sprang it (C.FOE_SETS and C.MONSTER_SETS ids).
   C.AMBUSH_LINES = {
@@ -794,7 +798,7 @@
       }
     }
     // guided first week: until you have won a fight, the Golden Reach always turns up the debt-collectors (a fair, small fight); other zones roll as usual (the user's call, 2026-11-29)
-    { const f = st.world.flags; if (f.opening && !f.guide_none && !f.guide_off && !f.guide_done && !f.g_fight && to === C.GUIDE_ZONE && n.type === 'zone' && n.danger > 0) { st.world.calm = 0; const enc = wanderFight(st, region, 'fight', { to }); Object.assign(enc, C.GUIDE_FOES.enc(st)); enc.firstStrike = null; /* the coached first fight: no Flee, but you move first */ return setWander(st, { kind: 'fight', region, from, to, day: st.world.day, enc, text: C.GUIDE_FOES.text }); } }
+    { const f = st.world.flags; if (f.opening && !f.guide_none && !f.guide_off && !f.guide_done && !f.g_fight && to === C.GUIDE_ZONE && n.type === 'zone' && n.danger > 0) { st.world.calm = 0; const enc = wanderFight(st, region, 'fight', { to, fixed: true }); Object.assign(enc, C.GUIDE_FOES.enc(st)); enc.firstStrike = null; /* the coached first fight: no Flee, but you move first */ return setWander(st, { kind: 'fight', region, from, to, day: st.world.day, enc, text: C.GUIDE_FOES.text }); } }
     { const ph = C.proofHunt(st, region, from, to, days); if (ph) { st.world.calm = 0; return ph; } }
     for (let d = 1; d <= days; d++) {
       if (nb && W.bountyBase && rnd(st) < Math.min(W.bountyCap, W.bountyBase * nb)) { st.world.calm = 0; return hunterFight(st, region, from, to); }
@@ -1048,8 +1052,8 @@
     const e = C.ENCOUNTERS[encId]; if (!e) return null;
     const o = e.options ? e.options.find(x => x.id === optionId) : e; if (!o) return null;
     return { map: e.map, swap: !!(e.swap || o.swap), name: e.name, rec: e.rec, level: e.rec, objective: o.objective || e.objective || null, reward: o.reward || e.reward, standing: o.standing || null,
-      extras: e.extras || null, positions: e.positions || null, closeFoe: !!e.closeFoe, firstStrike: e.firstStrike || null, partyLimit: e.partyLimit || 0, // favor fights (favor_fights.js)
-      builds: C.scaleEnemies(e, o).map((u, i) => ({ id: 'e' + (i + 1), race: e.arena || e.wander ? u.race : C.enemyRace(u, o.enemyFaction, fightPlace(encId, e), raceRoll(encId + '|' + i + '|' + (u.name || ''))), level: e.rec || 1, name: u.name || G().classes[u.primary].name, sex: C.enemySex(encId, e, u, i), faction: o.enemyFaction, primary: u.primary, secondary: u.secondary || null, passives: u.passives || [],
+      extras: e.extras || null, positions: e.positions || null, closeFoe: !!e.closeFoe, firstStrike: e.firstStrike || null, partyLimit: e.partyLimit || 0, scatter: e.scatter || 0, // favor fights (favor_fights.js)
+      builds: C.scaleEnemies(e, o).map((u, i) => ({ id: 'e' + (i + 1), race: e.arena || e.wander ? u.race : C.enemyRace(u, o.enemyFaction, fightPlace(encId, e), raceRoll(encId + '|' + i + '|' + (u.name || ''))), level: (e.rec || 1) + (u.up || 0), name: u.name || G().classes[u.primary].name, sex: C.enemySex(encId, e, u, i), faction: o.enemyFaction, primary: u.primary, secondary: u.secondary || null, passives: u.passives || [],
         gear: LO().cleanGear(u.primary, u.gear || LO().defaultGear(u.primary), u.passives || []) })) };
   };
   // One line for the briefing: how this fight is won.
@@ -1237,7 +1241,7 @@
       if (ob.type === 'leader' && !(ob.leader >= 0 && ob.leader < (o.enemies || []).length)) p.push(where + ': leader index out of range');
       if ((ob.type === 'reach' || ob.type === 'hold') && !ob.tiles && !['centre', 'enemy_camp', 'player_camp'].includes(ob.zone)) p.push(where + ': needs a zone or tiles');
       if (ob.limit !== undefined && !(ob.limit > 0)) p.push(where + ': bad round limit'); };
-    const checkEnc = (where, o) => { if (!o.enemies || !o.enemies.length || o.enemies.length > 3) p.push(where + ': needs 1-3 enemies'); (o.enemies || []).forEach(u => unit(where, u)); if (o.enemyFaction !== 'outlaws' && o.enemyFaction !== 'wild' && !D.factions[o.enemyFaction]) p.push(where + ': unknown enemy faction');
+    const checkEnc = (where, o) => { if (!o.enemies || !o.enemies.length || o.enemies.length > (o.scatter ? 12 : 3)) p.push(where + ': needs 1-3 enemies'); (o.enemies || []).forEach(u => unit(where, u)); if (o.enemyFaction !== 'outlaws' && o.enemyFaction !== 'wild' && !D.factions[o.enemyFaction]) p.push(where + ': unknown enemy faction');
       for (const g of Object.keys((o.reward && o.reward.items) || {})) if (!D.gear[g]) p.push(where + ': unknown reward item ' + g);
       for (const f of Object.keys(o.standing || {})) if (!D.factions[f]) p.push(where + ': unknown standing faction ' + f); };
     for (const [id, e] of Object.entries(C.ENCOUNTERS)) {

@@ -118,10 +118,11 @@
       if (info.reward && info.reward.items && C.rewardTier && GT()) { const rt = C.rewardTier(encId, lv), items = {}; for (const id in info.reward.items) { const n = info.reward.items[id], to = GT().tierItem(id, rt); items[to] = (items[to] || 0) + n; } info.reward = Object.assign({}, info.reward, { items }); }
       // difficulty easing (every campaign fight but the arena): weaker foes, never more at the start than you can field, smaller waves
       // a siege stage of your own attack (conquest.js) keeps its extra defenders: later stages may outnumber you (user, 2026-12-19)
-      if (!E.arena) { info.ease = C.EASE.foe; C.easeFight(info, E.assault ? 0 : fieldSize(info), lv); }
+      if (!E.arena) { info.ease = C.EASE.foe; C.easeFight(info, E.assault ? 0 : overBy(fieldSize(info), E.over), lv); }
       return info;
     };
     C.EASE = { foe: { hp: 0.85, power: 0.85 }, waves: 0.5 };
+    const overBy = (n, over) => n > 0 ? n + (over || 0) : 0;   // a rolled road fight may outnumber you by one (spawns.js)
     const fieldSize = info => { try { const st = (window.GAME_SHELL && window.GAME_SHELL.state && window.GAME_SHELL.state()) || C._storyState, S = window.GAME_SAVE; if (!st) return 0;
       const n = Math.min(C.partyLimit(st, info.map), st.roster.filter(u => !S.isAway(st, u.id)).length); return info.partyLimit ? Math.min(n, info.partyLimit) : n; } catch (e) { return 0; } };
     // n = how many you can field (0 = unknown, keep the count). The leader or the foe to be taken alive always stays.
