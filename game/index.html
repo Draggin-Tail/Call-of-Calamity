@@ -619,7 +619,7 @@ function start(){
   if(OBJ&&OBJ.type==='alive'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.target,es.length-1)];if(L)L.prey=true}
   if(BATTLE&&BATTLE.firstStrike){const T=CR.turn.meterThreshold;units.forEach(u=>{u.meter=u.baseTeam===BATTLE.firstStrike?T:0})} // an ambush gives the party the first strike; a trap gives it to the foe
   if(OBJ&&OBJ.type==='leader'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.leader,es.length-1)];if(L)L.leader=true}
-  units.forEach(u=>{if(u.team==='E'&&!u.obj&&!u.owner&&!u.leader&&!u.prey&&window.GAME_INSTINCTS&&GAME_INSTINCTS.startsHidden(u.job)){u.st.vanish=1;u.lurk=true}}); // now and then a creature starts unseen (instincts.js)
+  units.forEach(u=>{if(u.team==='E'&&!u.obj&&!u.owner&&window.GAME_INSTINCTS&&GAME_INSTINCTS.startsHidden(u.job)){u.st.vanish=1;u.lurk=true}}); // now and then a creature starts unseen (instincts.js)
   ENDT.forEach(clearTimeout);ENDT=[];$('app').classList.remove('ending');['endban','endfade'].forEach(i=>{const e=document.getElementById(i);if(e)e.remove()});logs=[];LOG=[];KILLS=[];ENDED=false;TURN=0;CUR=null;HC=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;DSEQ=0;HZ=hzInit();DRAW=false;over=false;busy=false;mode=null;inspect='';bonus=0;coachClear();COACHSEEN=new Set();
   $('over').style.display='none';
   FOCUS=null;
@@ -968,6 +968,11 @@ function unlurk(){
     if(ROUND()>window.GAME_INSTINCTS.stealthRounds||alive().some(f=>f.team!==u.team&&!f.obj&&dist(f,u)===1)){u.st.vanish=0;u.lurk=false;say(`${u.n} comes out of hiding`)}
   }
 }
+// when the last foe in the open falls, whoever is still hidden comes out: nobody is left hunting for the one that ends the fight (user, 2026-12-22)
+function lastSeen(team){
+  const left=alive().filter(u=>u.baseTeam===team&&!u.obj&&!u.totem);
+  if(left.length&&left.every(u=>u.lurk||u.owner))for(const u of left)if(u.lurk){u.st.vanish=0;u.lurk=false;say(`${u.n} comes out of hiding`)}
+}
 function leapTo(u,x,y){if(u===active)u.hexMoved=(u.hexMoved||0)+dist(u,{x,y});u.x=x;u.y=y;u.movedAny=true;u.aim=0;trapCheck(u);syncField();unlurk();checkEnd()}
 const slipMap=(u,a)=>{const o=new Map(),A=LO.resolve(u,AB[a]);if(A.cartDrive)return cartLines(u,A); // the Carter drives her cart, not herself
 
@@ -1188,6 +1193,7 @@ function onDeath(v,killer,aid){ // onKill + onAnyDeath
   for(const w of alive())if(w.contract===v){w.contract=null;w.st.vanish=1; // Assassin: the contract is over
     if(killer===w){if(w===active)spent=Math.max(0,spent-1);const k=Object.keys(w.cd).filter(k=>w.cd[k]>0).sort((a,b)=>w.cd[b]-w.cd[a])[0];if(k)w.cd[k]=0;say(`${w.n} collects on the contract`)}else say(`${w.n}'s contract is taken; they slip away`)}
   LO.corpseAdd(corpses,v,ROUND());
+  if(!v.lurk&&!v.obj&&!v.totem)lastSeen(v.baseTeam);
   LO.fieldDrop(wells,v);LO.fieldDrop(rifts,v);LO.fieldDrop(walls,v);LO.fieldDrop(banners,v);LO.fieldDrop(oils,v);LO.fieldDrop(totems,v);LO.fieldDrop(holyGround,v);LO.fieldDrop(rods,v);LO.fieldDrop(storms,v);LO.fieldDrop(wilds,v);syncField();
   for(const s of units.filter(s=>s.owner===v&&s.follows&&s.hp>0)){s.hp=0;s.dead=true;if(window.FX)FX.death(s);say(`${s.n} fades with its master`)} // a fallen unit's wall, banner and doctrine go with it
   if(killer&&killer.team===v.team)killer=null; // felling your own earns nothing
