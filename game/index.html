@@ -269,6 +269,7 @@ body{display:block}
 <script src="data/arena_maps.js"></script>
 <script src="data/abilities.js"></script>
 <script src="data/classes.js"></script>
+<script src="data/instincts.js"></script>
 <script src="data/passives.js"></script>
 <script src="data/races.js"></script>
 <script src="data/factions.js"></script>
@@ -618,6 +619,7 @@ function start(){
   if(OBJ&&OBJ.type==='alive'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.target,es.length-1)];if(L)L.prey=true}
   if(BATTLE&&BATTLE.firstStrike){const T=CR.turn.meterThreshold;units.forEach(u=>{u.meter=u.baseTeam===BATTLE.firstStrike?T:0})} // an ambush gives the party the first strike; a trap gives it to the foe
   if(OBJ&&OBJ.type==='leader'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.leader,es.length-1)];if(L)L.leader=true}
+  units.forEach(u=>{if(u.team==='E'&&!u.obj&&!u.owner&&!u.leader&&!u.prey&&window.GAME_INSTINCTS&&GAME_INSTINCTS.startsHidden(u.job)){u.st.vanish=1;u.lurk=true}}); // now and then a creature starts unseen (instincts.js)
   ENDT.forEach(clearTimeout);ENDT=[];$('app').classList.remove('ending');['endban','endfade'].forEach(i=>{const e=document.getElementById(i);if(e)e.remove()});logs=[];LOG=[];KILLS=[];ENDED=false;TURN=0;CUR=null;HC=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];FOLLOW=null;DSEQ=0;HZ=hzInit();DRAW=false;over=false;busy=false;mode=null;inspect='';bonus=0;coachClear();COACHSEEN=new Set();
   $('over').style.display='none';
   FOCUS=null;
@@ -830,7 +832,7 @@ function nextTurn(){
   const pet=FOLLOW&&FOLLOW.hp>0?FOLLOW:null;FOLLOW=null;const best=pet||advance();
   if(!best){render();return} // over, or a cast's casting sequence is playing (it calls nextTurn when done)
   TURN++;best.nTurn=(best.nTurn||0)+1;CUR=null;active=best;if(best.baseTeam==='P'&&!best.follows&&!best.guest){PT++;if(PT>1&&(PT-1)%NP===0){if(OBJ&&(OBJ.type==='hold'||OBJ.type==='hold2'))holdTick();spawnTick()}if(HZ&&PT>1&&(PT-1)%NP===0){hzRound();checkEnd()}}
-  active.team=active.baseTeam;active.guard=false;active.hasMovedThisTurn=false;active.movedAny=false;active.tf={};active.riposte=null;for(const k in CR.statuses)if(CR.statuses[k].clearsAtTurnStart)active.st[k]=0;LO.stanceTurnStart(active);active.usedAb=new Set();active.armed=[];active.pulled=null;spent=0;bonus=active.charge*CR.charge.bonusPointsPerCharge+(active.apBonus||0);{const L0=LO.ledgerTurn(active);bonus+=L0.bonus;spent=Math.min(L0.owed,apNow()+bonus)} // the Reckoner's loans: credit now, debts paid firstmode=null;menu=null;inspect='';FOCUS=null;
+  unlurk();active.team=active.baseTeam;active.guard=false;active.hasMovedThisTurn=false;active.movedAny=false;active.tf={};active.riposte=null;for(const k in CR.statuses)if(CR.statuses[k].clearsAtTurnStart)active.st[k]=0;LO.stanceTurnStart(active);active.usedAb=new Set();active.armed=[];active.pulled=null;spent=0;bonus=active.charge*CR.charge.bonusPointsPerCharge+(active.apBonus||0);{const L0=LO.ledgerTurn(active);bonus+=L0.bonus;spent=Math.min(L0.owed,apNow()+bonus)} // the Reckoner's loans: credit now, debts paid firstmode=null;menu=null;inspect='';FOCUS=null;
   cartTurnStart(active);active.killRefunded=false;active.freeStep=false;active.blinked=false;LO.fieldTick(wilds,active);LO.wildSpread(wilds,active,nbrs);LO.fieldTick(walls,active);LO.fieldTick(banners,active);LO.fieldTick(oils,active);LO.fieldTick(totems,active);LO.fieldTick(holyGround,active);LO.fieldTick(wells,active);LO.fieldTick(rifts,active);LO.corpseTick(corpses,ROUND());syncField();
   if(active.st.charm>0)active.team=active.baseTeam==='P'?'E':'P'; // charmed: fights for the other team during its own turn
   for(const k of TICK){ // start of own turn: poison/bleed/burn hurt, regen heals
@@ -959,7 +961,14 @@ const riftFreeSpot=(u,x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!LO.wallBlocks(w
 const riftLand=(u,x,y,entry)=>{const r=rifts.find(q=>q.x===x&&q.y===y&&q.team===u.baseTeam);return r?LO.riftLanding(rifts,r,entry,(a,b)=>riftFreeSpot(u,a,b),nbrs):null}; // where a unit stepping into the rift at x,y comes out, or null
 // Shadowmage: stepping into a rift of your side brings you out beside the other one, on the side opposite the one you came in from.
 function riftStep(u,entry){const to=rifts.length&&riftLand(u,u.x,u.y,entry);if(!to)return;const r=rifts.find(q=>q.x===u.x&&q.y===u.y&&q.team===u.baseTeam);u.x=to[0];u.y=to[1];say(`${u.n} steps through a rift`);if(r&&r.owner===u)LO.shadeGain(u,1);trapCheck(u);syncField()}
-function leapTo(u,x,y){if(u===active)u.hexMoved=(u.hexMoved||0)+dist(u,{x,y});u.x=x;u.y=y;u.movedAny=true;u.aim=0;trapCheck(u);syncField();checkEnd()}
+// a creature that started unseen shows itself once a foe stands beside it, or when its opening rounds are over
+function unlurk(){
+  for(const u of alive())if(u.lurk){
+    if(!u.st.vanish){u.lurk=false;continue}
+    if(ROUND()>window.GAME_INSTINCTS.stealthRounds||alive().some(f=>f.team!==u.team&&!f.obj&&dist(f,u)===1)){u.st.vanish=0;u.lurk=false;say(`${u.n} comes out of hiding`)}
+  }
+}
+function leapTo(u,x,y){if(u===active)u.hexMoved=(u.hexMoved||0)+dist(u,{x,y});u.x=x;u.y=y;u.movedAny=true;u.aim=0;trapCheck(u);syncField();unlurk();checkEnd()}
 const slipMap=(u,a)=>{const o=new Map(),A=LO.resolve(u,AB[a]);if(A.cartDrive)return cartLines(u,A); // the Carter drives her cart, not herself
 
   if(A.freeLeap){if(!isBlocked(u,'dash'))for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=dist(u,{x,y});if(d<1||d>A.mv||ROCKS.includes(x+','+y)||at(x,y)||noStop(x,y)||LO.wallBlocks(walls,x,y,u.team))continue;if(Math.abs(GAME_TERRAIN.free(ht(x,y)-ht(u.x,u.y)))<=jumpOf(u,A.climbBonus||0)||(u.st.featherfall>0&&ht(x,y)<ht(u.x,u.y)))o.set(x+','+y,[[x,y]])}return o} // Skyward Leap: over anything
@@ -1551,6 +1560,7 @@ function resolveAct(u,a,t,tile,over0){
     return;
   }
   const amb=u.st.vanish>0;u.st.vanish=0;
+  const sneak=amb&&u.lurk;u.lurk=false; // a creature that started the fight unseen
   const bld=!!A.bloodied&&u.hp<=u.max*CR.resourceCosts.bloodiedThreshold; // Bloodied: caster at or below the HP threshold
   const aimed=tile||(t?{x:t.x,y:t.y}:{x:u.x,y:u.y}); // where the skill was pointed (the charge follows it)
   const ground=groundTargeted(A),ctr=t||tile||{x:u.x,y:u.y},hits=(!ground&&t)?[[t,1]]:[],foes=alive().filter(f=>(u.st.confused>0?f!==u:f.team!==u.team)&&f!==t);
@@ -1587,6 +1597,7 @@ function resolveAct(u,a,t,tile,over0){
     const pinc=!!A.pincer&&LO.pincered(u,h,alive());
     FLK=amb||flank(u,h);
     if(A.flank){if(amb){p*=CR.damage.ambushMultiplier;FL='ambush ×'+CR.damage.ambushMultiplier}else if(flank(u,h)){p=Math.ceil(p*CR.damage.flankMultiplier);FL='flank ×'+CR.damage.flankMultiplier}}
+    if(sneak&&A.k==='dmg'&&!A.flank){p=Math.ceil(p*GAME_INSTINCTS.stealthMult);FL='ambush ×'+GAME_INSTINCTS.stealthMult}
     const dodge=h.st.evasion>0,rider=LO.enchantRider(u,A);
     const spray=A.spray?LO.sprayHits(A,u,h,alive().filter(f=>!hidden(f,u)||f.team===u.team||f===h),dist,inb):null,triAll=A.allStacks&&A.allStacks.need.every(k=>h.st[k]>0),lashers=LO.vineLashers(wilds,u,h,A,dist);let dealt=0;
     if(p>0){HC={p0:Math.round(p00*10)/10,bonus:Math.round((pb-p00)*10)/10,fl:FL};dealt=strike(u,h,p,A,a);tot+=dealt;HC=null}
@@ -2218,11 +2229,11 @@ async function moveTo(u,x,y,mcost=moveCost(u),mvr=moveRange(u),std=true,jb=0,aid
   if(u.hp>0&&!over)riftStep(u,ent);
   douse(u);
   if(u.hp>0&&!over)fire('onMove',u,{byOwner:true});
-  syncField();busy=was;checkEnd();render(); // reaching an objective tile ends the fight
+  syncField();unlurk();busy=was;checkEnd();render(); // reaching an objective tile ends the fight
 }
 
 function queue(n=CR.turn.previewQueueLength){
-  const sim=alive().filter(u=>(!u.follows&&!u.obj)||u===active).map(u=>({u,m:u.meter,c:u.cast?{m:u.cast.meter,need:u.cast.need,a:u.cast.a}:null}));
+  const sim=alive().filter(u=>(!u.follows&&!u.obj&&!u.lurk)||u===active).map(u=>({u,m:u.meter,c:u.cast?{m:u.cast.meter,need:u.cast.need,a:u.cast.a}:null}));
   const me=sim.find(x=>x.u===active),out=me?[{u:active,now:true}]:[]; // active can be dead when poison ends the game
   if(me)me.m=-spent*CR.turn.meterPenaltyPerPointSpent;
   while(out.length<n&&sim.length){

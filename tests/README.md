@@ -75,6 +75,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tmonster_art the 19 monster and summon sheets and portraits load and show, a monster battle starts with no page errors, nine of them draw pack art from sprites/mon/ | browser | pass |
 `tmonster_variants.js` (browser) covers the fifty-six added monsters and the bestiary race list of 2026-12-12: stats by level, art, each new skill, and two AI fights.
 `tplace_monsters.js` (node) checks that every creature can be met (road packs with versions on home ground, dungeon floors, hunts, jobs) and that every such fight builds.
+`tinstincts.js` (node) covers the monster instincts' weights (`data/instincts.js`); `tinstincts_ui.js` (browser) covers stealth, hit and run and the guardian's post in a real battle; `tinstincts_sim.js` (browser) prints creature win rates with instincts on and off (about 5 minutes).
 | tdungeon | browser | pass |
 | tledge | browser | pass |
 | tterrain | node | pass |
