@@ -624,7 +624,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       h('div', { class: 'row sh-nh', style: 'margin-bottom:8px' }, btn('Back', () => { view = 'title'; render(); }, 'sm'), h('h2', { style: 'margin:0', text: 'Call of Calamity' })),
       h('div', { class: 'card ds-card' }, body)));
   }
-  function openSim() { let w = null; try { w = window.open('sim.html', '_blank'); } catch (e) { w = null; } if (!w) location.href = 'sim.html'; } // the headless balance simulator (sim.html), same folder as this page
+  function openSim() { location.href = 'sim.html'; } // the headless balance simulator, same folder as this page. In this tab: a new one can stay blank on a phone. It has its own link back
   function skirmish() { showShell(false); document.body.classList.remove('campaign'); if (window.showSetup) window.showSetup(); }
   function loadSlot(slot) {
     const r = S.loadSlot(slot); if (!r.ok) { toast('Could not load: ' + (r.error || 'unknown error'), true); return; }
