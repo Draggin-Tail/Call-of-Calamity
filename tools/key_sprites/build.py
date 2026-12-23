@@ -10,24 +10,41 @@ Run: python3 tools/key_sprites/build.py
 import os
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'game', 'sprites', 'key')
 CELL, ANCHOR, TALL = 300, (150, 252), 240          # TALL: height of the standing front figure in the cell
 LOOKS = {
     ('wood_elf', 'warrior_f'): {'src': 'wood_elf_warrior_f.jpg', 'swap': {(1, 0): 'wood_elf_warrior_f_windup.png'}},
+    ('human', 'squire'): {'src': 'human_squire.jpg', 'mirror': 'short'},
+    ('human', 'squire_f'): {'src': 'human_squire_f.jpg', 'mirror': 'long'},
+    ('human', 'scout'): {'src': 'human_scout.jpg', 'mirror': 'short', 'green': True},
+    ('human', 'scout_f'): {'src': 'human_scout_f.jpg', 'mirror': 'long', 'green': True},
 }
+
+
+def cut_one(rgb):
+    """the one figure of a picture and where it is"""
+    r, xy = figures(rgb)
+    k = max(r, key=lambda i: r[i].shape[0] * r[i].shape[1])
+    return r[k], xy[k]
 
 
 def cut(path):
     """{(row, col): RGBA figure}"""
-    a = np.array(Image.open(path).convert('RGB')).astype(np.float32)
+    out, _ = figures(np.array(Image.open(path).convert('RGB')))
+    assert len(out) == 16, f'{path}: {len(out)} figures'
+    return out
+
+
+def figures(rgb):
+    a = rgb.astype(np.float32)
     H, W = a.shape[:2]
     k = np.minimum(a[..., 0], a[..., 2]) - a[..., 1]                      # how magenta
     m = (k < 70).astype(np.uint8)
     n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
-    out = {}
+    out, at = {}, {}
     for i in range(1, n):
         x, y, w, h, area = [int(v) for v in st[i]]
         if area < W * H / 2700:
@@ -40,9 +57,57 @@ def cut(path):
         p[..., 2] -= e
         warm = M & ~er(9) & (p[..., 0] > p[..., 1] + 25)
         p[..., 2] = np.where(warm, np.minimum(p[..., 2], p[..., 1] * .78), p[..., 2])
-        out[(int((y + h / 2) // (H / 4)), int((x + w / 2) // (W / 4)))] = np.dstack([np.clip(p, 0, 255), M * 255.]).astype(np.uint8)
-    assert len(out) == 16, f'{path}: {len(out)} figures'
-    return out
+        key = (int((y + h / 2) // (H / 4)), int((x + w / 2) // (W / 4)))
+        at[key] = (x, y)
+        out[key] = np.dstack([np.clip(p, 0, 255), M * 255.]).astype(np.uint8)
+    return out, at
+
+
+# Gemini keeps raising the wrong fist in the front wind-up (row 2, figure 1), always in the same pose. 'mirror' turns the body around
+# the neck, so the sword arm goes up, and keeps the head, which looks at the target. Points are for a 2048 px picture.
+NECK = 251
+HEAD_L = [(260, 712), (252, 720), (230, 721), (210, 718), (196, 708), (180, 690), (170, 650), (175, 600), (290, 600)]
+HEAD = {'long': HEAD_L + [(290, 646), (304, 662), (302, 684), (290, 699), (270, 704)],          # a bun, or hair over the ears
+        'short': HEAD_L + [(290, 650), (285, 672), (279, 686), (270, 694), (262, 702)]}
+
+
+def mirror_windup(path, hair):
+    a = np.array(Image.open(path).convert('RGB').resize((2048, 2048), Image.LANCZOS))
+    box = (0, 512, 512, 1024)
+    cell = a[box[1]:box[3], box[0]:box[2]]
+    sheet = np.full((2048, 2048, 3), (255, 0, 255), np.uint8)
+    sheet[box[1]:box[3], box[0]:box[2]] = cell
+    f, (fx, fy) = cut_one(sheet)
+    full = np.zeros((512, 700, 4), np.uint8)                                # room to turn; x is shifted by 100
+    full[fy - 512:fy - 512 + f.shape[0], fx + 100:fx + 100 + f.shape[1]] = f
+    m = Image.new('L', (700, 512))
+    ImageDraw.Draw(m).polygon([(x + 100, y - 512) for x, y in HEAD[hair]], fill=255)
+    m = (np.array(m) > 0) & (full[..., 3] > 0)
+    c = NECK + 100
+    idx = 2 * c - np.arange(700)
+    ok = (idx >= 0) & (idx < 700)
+    body = np.zeros_like(full)
+    body[:, ok] = full[:, idx[ok]]
+    mm = np.zeros_like(m)
+    mm[:, ok] = m[:, idx[ok]]
+    gone = cv2.dilate(mm.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    body[gone, 3] = 0
+    hole = gone & ~m & (np.arange(512)[:, None] > 176 + .42 * np.clip(np.arange(700)[None] - c - 8, 0, None))                 # where the turned chin was: cloth from around it
+    hole &= cv2.morphologyEx((body[..., 3] > 0).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((41, 41), np.uint8)) > 0
+    src = body[..., :3].copy()
+    bad = ((body[..., 3] == 0)).astype(np.uint8)
+    d, lab = cv2.distanceTransformWithLabels(bad, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    ys, xs = np.where(bad == 0)
+    mp = np.zeros((lab.max() + 1, 2), int)
+    mp[lab[ys, xs]] = np.c_[ys, xs]
+    q = mp[lab]
+    body[hole, :3] = src[q[..., 0], q[..., 1]][hole]
+    body[hole, 3] = 255
+    body[m] = full[m]
+    n, lab, st, _ = cv2.connectedComponentsWithStats((body[..., 3] > 0).astype(np.uint8), connectivity=4)
+    body[lab != 1 + st[1:, 4].argmax()] = 0
+    ys, xs = np.where(body[..., 3] > 0)
+    return body[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
 def stands_at(f, lying):
@@ -60,15 +125,24 @@ def stands_at(f, lying):
     return x, y
 
 
-def red_cloth(f):
-    o = f.copy()
-    L = cv2.cvtColor(np.ascontiguousarray(f[..., :3]), cv2.COLOR_RGB2HSV).astype(np.float32)
-    h, s = L[..., 0].copy(), L[..., 1].copy()
-    w = np.clip((s - 30) / 18, 0, 1) * ((h > 84) & (h < 125))               # cloth; steel is greyer
-    L[..., 0] = np.where(w > 0, 177, h)
-    L[..., 1] = np.where(w > 0, np.clip(s * 1.7 + 40, 0, 200), s)
+def red_cloth(f, green):
+    """the enemy's copy: grey-blue cloth turns red, or the green cloak where there is one"""
+    o, a = f.copy(), f[..., 3:].astype(np.float32) / 255
+    rgb = np.ascontiguousarray(f[..., :3])
+    soft = (cv2.GaussianBlur(rgb * a, (0, 0), 5) / np.maximum(cv2.GaussianBlur(a, (0, 0), 5)[..., None], .01)).clip(0, 255).astype(np.uint8)
+    hs = cv2.cvtColor(soft, cv2.COLOR_RGB2HSV).astype(np.float32)            # judged on a blurred copy, so cloth turns in whole areas
+    w = np.clip((hs[..., 1] - 24) / 9, 0, 1) * ((hs[..., 0] > 84) & (hs[..., 0] < 125))
+    if green:
+        # a green cloak turns instead of the tunic
+        w = np.clip((hs[..., 1] - 58) / 20, 0, 1) * ((hs[..., 0] > 38) & (hs[..., 0] <= 90))
+    L = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
+    s = L[..., 1].copy()
+    skin = (L[..., 0] < 22) & (s > 60)                                       # skin and leather stay
+    w = np.where(skin, 0, w)
+    L[..., 0], L[..., 1] = 177, np.clip(s * .9 + 78, 0, 200)
+    L[..., 2] *= .95
     r = cv2.cvtColor(np.clip(L, 0, 255).astype(np.uint8), cv2.COLOR_HSV2RGB)
-    o[..., :3] = (f[..., :3] * (1 - w[..., None]) + r * w[..., None]).astype(np.uint8)
+    o[..., :3] = (rgb * (1 - w[..., None]) + r * w[..., None]).astype(np.uint8)
     return o
 
 
@@ -76,12 +150,14 @@ def build(race, look, d):
     figs = cut(os.path.join(HERE, 'src', d['src']))
     for k, p in d.get('swap', {}).items():
         figs[k] = np.array(Image.open(os.path.join(HERE, 'src', p)).convert('RGBA'))
+    if d.get('mirror'):
+        figs[(1, 0)] = mirror_windup(os.path.join(HERE, 'src', d['src']), d['mirror'])
     s = TALL / figs[(0, 0)].shape[0]
     sheets = {t: Image.new('RGBA', (CELL * 4, CELL * 4)) for t in ('ally', 'enemy')}
     for (r, c), f in figs.items():
         ax, ay = stands_at(f, c == 3 and r % 2)
         for t, sh in sheets.items():
-            g = red_cloth(f) if t == 'enemy' else f
+            g = red_cloth(f, d.get('green')) if t == 'enemy' else f
             im = Image.fromarray(g).convert('RGBa').resize((round(g.shape[1] * s), round(g.shape[0] * s)), Image.LANCZOS).convert('RGBA')
             x, y = round(ANCHOR[0] - ax * s), round(ANCHOR[1] - ay * s)
             assert x >= 1 and y >= 1 and x + im.width < CELL and y + im.height < CELL, (look, r, c, x, y, im.size)

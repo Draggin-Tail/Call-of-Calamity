@@ -1,8 +1,12 @@
-// Pose sheets (sprites.js KEY_LOOKS, tools/key_sprites): a wood elf woman Warrior uses hers, stands with her feet centred on the hex in every
+// Pose sheets (sprites.js KEY_LOOKS, tools/key_sprites): a wood elf woman Warrior uses hers, the human Squires and Scouts have theirs for both teams, stands with her feet centred on the hex in every
 // direction, holds a sword only while attacking, and ?key=0 leaves the new art out.
 // Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tkey_sprites.js
 const {chromium}=require('playwright');
 let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
+const fs=require('fs');const src=fs.readFileSync(__dirname+'/../game/sprites.js','utf8');
+const looks=[...src.match(/KEY_LOOKS = \{([\s\S]*?)\n?\s*\};/)[1].matchAll(/'(\w+\/\w+)':/g)].map(m=>m[1]);
+const gone=looks.flatMap(l=>['ally','enemy'].map(t=>l.replace('/','/'+t+'/'))).filter(f=>!fs.existsSync(__dirname+'/../game/sprites/key/'+f+'.png'));
+ok(looks.length>=5&&!gone.length,looks.length+' looks, each with an ally and an enemy sheet '+gone);
 (async()=>{const b=await chromium.launch();
   for(const q of ['','?key=0']){
     const p=await b.newPage({viewport:{width:390,height:780}});const errs=[],seen=[];p.on('pageerror',e=>errs.push(String(e)));

@@ -127,13 +127,16 @@
   // Each animation is a list of poses. The art looks to the bottom left (front) or top right (back); the other two sides are mirrored.
   // at: the point between the feet, as a share of the cell; it goes on the hex centre. tall: the standing figure's share of the cell.
   // Hands are empty: the weapon is its own picture, drawn behind the figure during an attack only. grip: [x, y, angle] per attack pose.
-  const KEY_LOOKS = { 'wood_elf/warrior_f': { weapon: 'sword' } };
+  const KEY_LOOKS = { 'wood_elf/warrior_f': { weapon: 'sword' }, 'human/squire': { weapon: 'sword', grip: 'B' }, 'human/squire_f': { weapon: 'sword', grip: 'B' },
+    'human/scout': { weapon: 'sword', grip: 'B' }, 'human/scout_f': { weapon: 'sword', grip: 'B' } };
   const KEY = { idle: { n: 4, ms: 260, p: [0, 0, 0, 0] }, walk: { n: 4, ms: 110, p: [1, 2, 3, 2] }, attack: { n: 4, ms: 105, p: [4, 4, 5, 5] },
     hit: { n: 2, ms: 140, p: [6, 6] }, death: { n: 4, ms: 190, p: [6, 6, 7, 7] } };
+  // B: the sheets from 2026-12-23 on, where the front strike is a level thrust.
+  const KEY_GRIP_B = { 4: [.362, .09, -42], 5: [.105, .355, 176], 12: [.635, .095, -138], 13: [.885, .5, -16] };
   const KEY_GRIP = { 4: [.36, .085, -42], 5: [.115, .51, 158], 12: [.635, .095, -138], 13: [.885, .5, -16] };
   const KEY_ART = GAI && !/[?&](lpc|key)=0/.test(location.search);
-  const KEY_TRY = /[?&]key=try/.test(location.search); // ?key=try dresses every class unit in the first new sheet, to look at it in a battle
-  const keySheet = (race, team, look) => { if (KEY_TRY) { race = 'wood_elf'; look = 'warrior_f'; }
+  const KEY_TRY = /[?&]key=try/.test(location.search); // ?key=try dresses the classes without a new sheet in one of the others', to look at them in a battle
+  const keySheet = (race, team, look) => { if (KEY_TRY && !KEY_LOOKS[race + '/' + look]) { const all = Object.keys(KEY_LOOKS), n = [...look].reduce((a, c) => a + c.charCodeAt(0), 0); [race, look] = all[n % all.length].split('/'); }
     const L = KEY_ART && KEY_LOOKS[race + '/' + look]; if (!L) return undefined;
     const q = load('key/' + race + '/' + team + '/' + look); if (L.weapon) load('key/weapon/' + L.weapon);
     return q.ok ? { im: q, key: L, anim: KEY, f: 300, k: 1.7, at: [.5, .84], tall: .8 } : q.bad ? undefined : null; };
@@ -225,7 +228,7 @@
     }
     g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     g.translate(px, py); g.scale(flip ? -1 : 1, breath);
-    const grip = armed && KEY_GRIP[pose], wp = grip && sh.key.weapon && load('key/weapon/' + sh.key.weapon);
+    const grip = armed && (sh.key.grip === 'B' ? KEY_GRIP_B : KEY_GRIP)[pose], wp = grip && sh.key.weapon && load('key/weapon/' + sh.key.weapon);
     if (wp && wp.ok) { const z = size / FF; g.save(); g.translate((grip[0] - ax) * size, (grip[1] - ay) * size); g.rotate(grip[2] * Math.PI / 180);
       g.drawImage(wp, -16 * z, -13.5 * z, wp.width * z, wp.height * z); g.restore(); } // the fist covers the grip
     g.drawImage(src, sx, sy, FF, FF, -ax * size, -ay * size, size, size);
