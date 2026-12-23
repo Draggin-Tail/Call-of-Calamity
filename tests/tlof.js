@@ -53,7 +53,7 @@ setup('crossbow');HT[3][2]=HT[3][3]=5;arm(u,'crossbow');u.ab=[u.attackId];mode=u
 ok('the panel shows 0 and what stops it',/Blocked by high ground/.test(document.getElementById('cards').textContent),document.getElementById('cards').textContent.slice(0,200));
 ok('the hint says confirming does nothing',/will do nothing/.test(document.getElementById('hint').textContent),document.getElementById('hint').textContent);
 preview=null;render();
-ok('the target list says so before a target is picked',/Blocked by high ground/.test(document.getElementById('cards').textContent));
+ok('no list of targets covers the map before one is picked',!document.querySelector('#cards .pred')&&/Red: no clear shot/.test(document.getElementById('hint').textContent),document.getElementById('hint').textContent);
 preview={unit:t};window.FX=FX0;render();{const h=t.hp;await confirmAct();await new Promise(s=>setTimeout(s,1500));ok('a confirmed blocked shot does nothing',t.hp===h&&!mode,[t.hp,h,mode])}
 // every area skill can be aimed at any tile in range: empty ground, water or an obstacle
 for(const [what,map] of [['empty ground',{}],['a tree',{rocks:[[4,3]],props:{'4,3':'t'}}],['water',{rocks:[[4,3]],props:{'4,3':'w'}}]]){const no=[];
@@ -80,7 +80,7 @@ setup('crossbow');mid('P');arm(t,'crossbow');t.st={};{const g=m.hp,h=u.hp;ripost
 setup('crossbow');mid('P');u.ab=[u.attackId];u.ai=true;{const g=m.hp;GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRules.ai.moveStepMs=0;for(let i=0;i<4;i++)await aiStep(u);ok('the AI never shoots its own side',m.hp===g,[g,m.hp,u.x,u.y])}
 setup('crossbow');mid('P');u.ab=[u.attackId];mode=u.attackId;preview={unit:t};render();
 {const c=document.getElementById('cards').textContent,h=document.getElementById('hint').textContent;ok('the panel names who takes it',/Ally/.test(c)&&/your own, in the way of/.test(c),c.slice(0,250));ok('the hint too',/Ally \(your own\) is in the way/.test(h),h)}
-preview=null;render();ok('the target list says who is hit instead',/Hits Ally \(your own\) instead/.test(document.getElementById('cards').textContent));
+preview=null;render();
 preview={unit:t};render();{const h=t.hp,g=m.hp;await confirmAct();await new Promise(s=>setTimeout(s,1500));ok('confirming hits the one in the way',t.hp===h&&m.hp<g,[t.hp,m.hp,mode])}
 // every map loads and can be asked
 let n=0,bad=[];for(const k in GAME_DATA.maps){try{setMap(k);LOF.need(0,0,W-1,H-1);n++}catch(e){bad.push(k+' '+e.message)}}ok('every map answers ('+n+')',!bad.length,bad.slice(0,3));

@@ -11,7 +11,7 @@ let u,ally,foe,far;
 const setup=()=>{over=false;busy=false;ROCKS.length=0;for(const row of HT)row.fill(0);for(const l of [walls,traps,totems,rifts,wilds,storms,rods,wells,corpses])l.length=0;units.length=0;LOFM={heights:HT};
   const make=(team,x,y,n)=>{const m=mk(toBuild('squire'),team,x,y);m.n=n;m.hp=m.max=1000;m.mana=m.manaMax=200;m.meter=0;units.push(m);return m};
   u=make('P',1,3,'Caster');ally=make('P',2,5,'Friend');foe=make('E',4,3,'Foe');far=make('E',7,7,'Far');active=u;spent=0;bonus=20;TURN=5;CUR=null;PREV=null;preview=null;mode=null;u.nTurn=1};
-const scare=(t,s)=>{CUR={u:s,a:'dread_aura'};applyFx(t,{fear:1});CUR=null},hint=()=>document.getElementById('hint').textContent,acts=()=>document.getElementById('acts').textContent,menu=()=>{const e=document.getElementById('ask');return getComputedStyle(e).display==='none'?'':e.textContent};
+const scare=(t,s)=>{CUR={u:s,a:'dread_aura'};applyFx(t,{fear:1});CUR=null},hint=()=>document.getElementById('hint').textContent,menu=()=>{const e=document.getElementById('ask');return getComputedStyle(e).display==='none'?'':e.textContent};
 // ---- cast times
 const ct=(l,v)=>l.filter(a=>AB[a].ct!==v);
 ok('20 became 40',!ct(['judgment','holy_nova','entangle','overgrowth','stasis','dirge','harm_touch','void_lance','headshot','consecrate','hawkeye_shot','hail_of_thorns','call_warder','exorcism','mesmerize'],40).length);
@@ -36,13 +36,13 @@ setup();scare(u,foe);const was=[u.x,u.y];nextTurnTest:{active=u;ok('no fleeing a
 {setup();u.x=3;scare(u,foe);mode=u.attackId;await tap(4,3);ok('tapping the source says why not',!preview&&/fears Foe/.test(hint()),hint())}
 // ---- aiming casts
 setup();mode='entangle';await tap(4,3);
-ok('a cast on a unit asks: follow or this spot',castAsk(R('entangle'))===foe&&/Follow Foe/.test(menu())&&/This spot/.test(menu())&&/^Cancel$/.test(acts()),[menu(),acts()]);
+ok('a cast on a unit asks: follow or this spot',castAsk(R('entangle'))===foe&&/Follow Foe/.test(menu())&&/This spot/.test(menu())&&/Cancel$/.test(menu())&&!/Confirm/.test(menu())&&!document.getElementById('info').offsetHeight,menu());
 await tap(4,3);ok('tapping again does not answer for you',!!preview&&!u.cast);
 await confirmAct('follow');ok('the menu closes with the answer',!menu());ok('follow keeps the unit',u.cast&&u.cast.t===foe&&u.cast.tile.x===4,u.cast&&u.cast.tile);
 foe.x=9;foe.y=1;render();ok('the cast goes with it, past its range',u.cast.tile.x===9&&u.cast.tile.y===1);
 resolveCast(u);ok('and lands',foe.st.root>0&&!u.cast);
 setup();mode='entangle';await tap(4,3);await confirmAct('spot');foe.x=5;foe.y=1;far.x=4;far.y=3;ok('a spot stays put',u.cast&&!u.cast.t);resolveCast(u);ok('and takes whoever stands there now',far.st.root>0&&!(foe.st.root>0));
-setup();mode='entangle';await tap(3,2);ok('empty ground can be aimed at, with a plain Confirm',preview&&preview.spot&&/Confirm/.test(acts())&&!castAsk(R('entangle'))&&!menu(),[preview,acts(),menu()]);
+setup();mode='entangle';await tap(3,2);ok('empty ground can be aimed at, with a plain Confirm',preview&&preview.spot&&/^Confirm/.test(menu())&&!castAsk(R('entangle'))&&!/Follow/.test(menu()),[preview,menu()]);
 await confirmAct();ally.x=3;ally.y=2;resolveCast(u);ok('your own who walk in take it too',ally.st.root>0);
 setup();mode='entangle';await tap(3,2);await confirmAct();const t0=foe.st.root;resolveCast(u);ok('an empty hex wastes the cast',!u.cast&&!(foe.st.root>0));
 setup();mode='snipe';u.wpn=LO.weaponOf('longbow');far.x=3;far.y=3;far.st.vanish=2;await tap(3,3);ok('an unseen foe is not given away by the question',preview&&preview.spot&&!castAsk(R('snipe')),preview&&Object.keys(preview));
@@ -51,8 +51,8 @@ setup();mode='meteor';await tap(4,3);await confirmAct('spot');foe.x=7;foe.y=5;re
 setup();mode='heal';ally.x=2;ally.y=3;await tap(2,3);ok('a slow heal can be aimed at a friend not hurt yet',castAsk(R('heal'))===ally);await confirmAct('follow');ally.hp=500;resolveCast(u);ok('and mends them when it lands',ally.hp>500);
 setup();act(u,'entangle',foe);foe.x=5;foe.y=4;CUR={u:foe,a:'vanish'};applyFx(foe,{vanish:2});CUR=null;ok('a target that vanishes leaves the cast where it was last seen',u.cast&&!u.cast.t&&u.cast.tile.x===5&&u.cast.tile.y===4);foe.x=6;resolveCast(u);ok('and slips it by moving on',!(foe.st.root>0));
 setup();act(u,'entangle',foe);foe.x=5;foe.y=4;hurt(ally,foe,5000,{k:'dmg'},null);ok('so does one that falls',u.cast&&!u.cast.t&&u.cast.tile.x===5,u.cast&&u.cast.tile);
-setup();u.x=3;scare(u,foe);mode='meteor';await tap(4,3);ok('the source can be caught by a spot, not followed',preview&&!castAsk(R('meteor'))&&/Confirm/.test(acts()));
-setup();mode='fire';await tap(4,3);ok('an instant skill asks nothing',!menu()&&preview&&!castAsk(R('fire'))&&/Confirm/.test(acts()));
+setup();u.x=3;scare(u,foe);mode='meteor';await tap(4,3);ok('the source can be caught by a spot, not followed',preview&&!castAsk(R('meteor'))&&/^Confirm/.test(menu())&&!/Follow/.test(menu()));
+setup();mode='fire';await tap(4,3);ok('an instant skill asks nothing',preview&&!castAsk(R('fire'))&&/^Confirm/.test(menu())&&!/Follow/.test(menu()));
 setup();act(u,'entangle',foe);ok('a held unit says what it casts and on whom',/following Foe/.test(unitTip(u)),unitTip(u).slice(-80));u.cast=null;
 // ---- summons
 setup();resolveSummon(u,'skel',2,3);const sk=units[units.length-1];ok('a raised skeleton plays itself',isAI(sk)&&!isAI(u));resolveSummon(u,'call_wraith',1,4);ok('so does the wraith',isAI(units[units.length-1]));

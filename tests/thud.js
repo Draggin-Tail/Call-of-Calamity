@@ -42,6 +42,21 @@ async function run(b,w,h,tag){
   ok(tag+': a skill list replaces the commands, with a back row',await p.evaluate(()=>!!document.querySelector('#acts button.back')&&![...document.querySelectorAll('#acts button')].some(x=>/^Move/.test(x.innerText))));
   await p.evaluate(()=>document.querySelector('#acts button.back').click());await p.waitForTimeout(300);
   ok(tag+': back returns to the commands',await p.evaluate(()=>[...document.querySelectorAll('#acts button')].some(x=>/^Move/.test(x.innerText))));
+  // ---- aim and confirm: the answer stands beside the target, the forecast between two cards
+  const st=await p.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),vis=id=>!!document.getElementById(id).offsetHeight,box=e=>e.getBoundingClientRect(),hit=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1,o={};
+    ZOOM=null;pick('move');const k=[...mvMap().keys()][0].split(',').map(Number);await tap(...k);await w(600);const ask=document.getElementById('ask');
+    o.move=ask.innerText;o.menu=vis('info');o.cards=document.querySelectorAll('#cards .uc').length;o.hgt=document.querySelector('#hgt b').textContent===fmtH(ht(k[0],k[1]));
+    ask.lastElementChild.click();o.back=!vis('ask')&&vis('info');
+    const f=units.find(u=>u.team==='E');let t=null;for(let y=0;y<H&&!t;y++)for(let x=0;x<W&&!t;x++)if(inb(x,y)&&!at(x,y)&&!ROCKS.includes(x+','+y)&&dist({x,y},active)===1)t=[x,y];f.x=t[0];f.y=t[1];f.hp=f.max;
+    pick(active.attackId);await tap(f.x,f.y);await w(600);const a=box(ask),c=[...document.querySelectorAll('#cards .uc')];
+    o.atk=ask.innerText;o.two=c.length===2&&c[1].classList.contains('E');o.loss=!!c[1].querySelector('.loss');o.num=+document.querySelector('.pred .num').textContent===predict(active,mode,f).dmg;o.lit=document.querySelectorAll('#bar .chip.tgt').length>0;
+    o.on=a.left>=0&&a.right<=innerWidth&&a.top>=0&&a.bottom<=innerHeight&&!hit(a,box(document.getElementById('cards')))&&!hit(a,box(document.getElementById('hint')));
+    const h=HITS.find(q=>q.x===f.x&&q.y===f.y),cv=box(document.getElementById('cv')),x=cv.left+h.cx,y=cv.top+h.cy;o.seen=y<box(document.getElementById('cards')).top&&!(x>a.left&&x<a.right&&y>a.top&&y<a.bottom);
+    cancelAct();return o});
+  ok(tag+': a move is confirmed beside its tile, with one card and no menu',/^Move here/.test(st.move)&&/Cancel/.test(st.move)&&!st.menu&&st.cards===1);
+  ok(tag+': the height shown is the chosen tile\'s',st.hgt);ok(tag+': Cancel brings the menu back',st.back);
+  ok(tag+': an attack shows two cards, the number and the HP it takes',/^Confirm · \d AP/.test(st.atk)&&st.two&&st.loss&&st.num);
+  ok(tag+': the target is lit in the turn bar, and in plain sight',st.lit&&st.seen);ok(tag+': the popup is on screen, clear of the cards and the pill',st.on);
   ok(tag+': the battle menu starts closed',!(await inView('#sh-retreat')));
   await p.evaluate(()=>document.getElementById('mnb').click());await p.waitForTimeout(200);
   ok(tag+': the ⋯ menu shows Log and Retreat',await inView('#sh-retreat')&&await p.evaluate(()=>[...document.querySelectorAll('#top span button')].some(x=>x.innerText.trim()==='Log'&&x.offsetParent)));
