@@ -40,7 +40,7 @@ setup('archer',2,3);u.wpn=Object.assign({},LO.weaponOf('longbow'),{crit:0});P(f,
 TURN++;u.arrow=null;{const n=await lost(f,()=>go('arcing_shot',f));u.arrow='broadhead';const m=await lost(f,()=>go('arcing_shot',f));ok('Broadhead: +30%',Math.abs(m/n-1.3)<0.03,[n,m]);u.arrow=null}
 {ROCKS.push('3,3','4,3');for(const [x,y] of [[3,3],[4,3]])HT[y][x]=9;ok('Arcing Shot passes a wall of rock',targets(u,'arcing_shot').includes(f)&&!lofBlock(u,LO.resolve(u,AB.arcing_shot),u,f.x,f.y)&&!!lofBlock(u,LO.resolve(u,AB.parting_shot),u,f.x,f.y));ROCKS.length=0;HT[3][3]=HT[3][4]=0}
 P(g,6,3);g.hp=f.hp=1000;await go('ricochet',f);ok('Ricochet: the next foe takes 60%',Math.abs((1000-g.hp)/(1000-f.hp)-0.6)<0.04,[f.hp,g.hp]);
-await go('parting_shot',f);ok('Parting Shot leaves a free hop of 2',u.freeStep&&u.freeStep.leap===2);
+await go('parting_shot',f);ok('Fading Shot leaves a free hop of 2',u.freeStep&&u.freeStep.leap===2);
 P(f,8,3);P(g,9,9);f.hp=1000;await go('rain_mark',null,{x:6,y:3});ok('Rain Mark covers 7 hexes',rains.length===1&&rains[0].tiles.size===7);active=f;{const n=await lost(f,()=>moveTo(f,7,3,0,3,false));const m=await lost(f,()=>moveTo(f,6,3,0,3,false));ok('a foe that enters is shot, once',n>0&&m===0&&f.x===6,[n,m])}active=u;
 P(a,8,3);{const n=await lost(a,()=>moveTo(a,7,3,0,3,false));ok('friends walk free',n===0)}LO.fieldTick(rains,u);ok('gone at his next turn',!rains.length);
 // ---- Marksman
