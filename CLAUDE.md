@@ -42,15 +42,15 @@ A tactics game for phones, written in plain JavaScript with no build step.
 - **Voices (user, 2026-12-19): every new or changed line a character speaks follows `design/voice_guide.md` in the Project.** Read it before writing any dialogue, scene, talk, rumour or road event. In short: weighty, human, high-fantasy lines at key moments; each speaker talks in their register: nobles and great offices formal and measured (few contractions), officers and clerks exact, soldiers and riders rough with oaths ("gods' teeth", "hells", "damn", "bloody"; never sexual, no slurs), common folk in plain broken grammar ("ain't", "me da", "'cause"), tradesfolk everyday with contractions. Readable first: one or two dialect markers a line. The leader's own choice lines stay neutral (kind, blunt or cold, no dialect). Same facts, choices, effects and line counts when rewriting. Keep the voice already set for a named character (the guide's cast table); elves, dwarves and other races keep their own voices.
 - Bonuses on damage skills are percentages of the skill's damage, never flat numbers (decided 2026-12-05). Where a kit doc gives a flat bonus, convert it to a percent of the level-1 damage, rounded to 5%.
 - Keep old saves loading. Add a migration in `GAME_SAVE.repair` when the save shape changes.
-- Run the tests the change can break, once it is done: the table "Which tests for which change" in `design/dev_notes.md` (user, 2026-12-19). The baseline is in `tests/README.md`; don't re-run it first unless it is out of date. A test that fails on the baseline is reported, not silently edited.
+- **Testing (user, 2026-12-22):** once the change is done, run `cd tests && node run.js` once. It picks the tests from the changed files and prints only failures. Don't run tests before a change or between small edits, and don't run the whole suite (`--all`) unless the user asks. Failures listed in `tests/known_fails.json` are old: don't investigate them. If the change needs a test the picker missed (a screen in `shell.js`, say), name it: `node run.js tmap`. After fixing a failure, rerun only that test. A new failure is fixed or reported, never silently edited away. A new test file gets a line in the `RULES` table of `tests/run.js`.
 
 ## Running tests
 
 ```
 cd tests
-node tfight.js | grep -v ^PASS
-node serve.js &   # for browser tests
-NODE_PATH=$(npm root -g) node tmap.js
+node run.js           # the tests your changes can break
+node run.js --list    # show the picks only
+node run.js tmap      # one test by name
 ```
 
-For a batch of class kits (agreed with the user): run the Node tests, the new kit checks (`tkits`), one AI fight and a short crash-check sim. Run screen and menu tests only when those parts change. No balance work or long sims unless asked.
+For a batch of class kits (agreed with the user): `run.js` picks the kit checks; add one AI fight and a short crash-check sim. No balance work or long sims unless asked.
