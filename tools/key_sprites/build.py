@@ -24,6 +24,14 @@ LOOKS = {
     ('human', 'warrior_f'): {'src': 'human_warrior_f.jpg'},
     ('human', 'acolyte'): {'src': 'human_acolyte.jpg'},
     ('human', 'acolyte_f'): {'src': 'human_acolyte_f.jpg', 'sat': 12, 'deep': True},
+    ('human', 'sentinel'): {'src': 'human_sentinel.jpg'},
+    ('human', 'sentinel_f'): {'src': 'human_sentinel_f.jpg'},
+    ('human', 'cleric'): {'src': 'human_cleric.jpg', 'bit': 25},
+    ('human', 'cleric_f'): {'src': 'human_cleric_f.jpg', 'cloth': 'grey'},
+    ('human', 'rogue'): {'src': 'human_rogue.jpg'},
+    ('human', 'rogue_f'): {'src': 'human_rogue_f.jpg', 'cloth': 'brown'},
+    ('human', 'monk'): {'src': 'human_monk.jpg'},
+    ('human', 'monk_f'): {'src': 'human_monk_f.jpg'},
 }
 
 
@@ -138,7 +146,7 @@ def stands_at(f, lying):
     return x, y
 
 
-def red_cloth(f, green, sat=24, deep=False):
+def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250):
     """the enemy's copy: grey-blue cloth turns red, or the green cloak where there is one"""
     o, a = f.copy(), f[..., 3:].astype(np.float32) / 255
     rgb = np.ascontiguousarray(f[..., :3])
@@ -148,18 +156,26 @@ def red_cloth(f, green, sat=24, deep=False):
     lo, hi, sat = (36, 80, 46) if green else (90, 125, sat)                   # a green cloak turns instead of the tunic; steel is greyer than cloth
     w = np.clip((area[..., 1] - sat) / 8, 0, 1) * ((area[..., 0] > lo) & (area[..., 0] < hi))
     n, lab, st, _ = cv2.connectedComponentsWithStats((w > 0).astype(np.uint8))
-    w[np.isin(lab, [k for k in range(1, n) if st[k, 4] < 250])] = 0          # not green eyes
+    w[np.isin(lab, [k for k in range(1, n) if st[k, 4] < bit])] = 0          # not green eyes
     near = cv2.dilate(w, np.ones((11, 11), np.uint8))                        # its seams and edges, pixel by pixel
     w = np.maximum(w, near * ((px[..., 1] > sat - 4) & (px[..., 0] > lo - 4) & (px[..., 0] < hi + 6)))
     L = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
     if deep:                                                                 # and its greyest folds turn with the rest (most of her cross too)
         shut = cv2.morphologyEx(w.astype(np.float32), cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8))
         w = np.maximum(w, shut * ((px[..., 1] < 60) & (px[..., 2] < 190) & (px[..., 2] > 60)))
+    if cloth:                                                                # no blue in it: picked by its own colour, pixel by pixel
+        H, S, V = px[..., 0], px[..., 1], px[..., 2]
+        m = ((S < 45) & (V > 60) & (V < 195)) if cloth == 'grey' else ((H < 27) | (H > 172)) & (S > 62) & (V > 34) & (V < 130)
+        m = (m & (f[..., 3] > 0)).astype(np.uint8)
+        n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+        w = np.where(np.isin(lab, [k for k in range(1, n) if st[k, 4] >= 60]), 1., 0.).astype(np.float32)
     s = L[..., 1].copy()
     skin = (L[..., 0] < 22) & (s > 60)                                       # skin and leather stay
-    w = np.where(skin, 0, w)
+    w = w if cloth else np.where(skin, 0, w)
     L[..., 0], L[..., 1] = 177, np.clip(s * .9 + 78, 0, 200)
     L[..., 2] *= .95
+    if cloth:
+        L[..., 1], L[..., 2] = np.clip(s * .5 + 105, 0, 185), L[..., 2] * (.92 if cloth == 'grey' else 1.2)
     if deep:                                                                 # pale cloth would turn pink
         L[..., 1], L[..., 2] = np.clip(L[..., 1] + 45, 0, 200), L[..., 2] * .8
     r = cv2.cvtColor(np.clip(L, 0, 255).astype(np.uint8), cv2.COLOR_HSV2RGB)
@@ -178,7 +194,7 @@ def build(race, look, d):
     for (r, c), f in figs.items():
         ax, ay = stands_at(f, c == 3 and r % 2)
         for t, sh in sheets.items():
-            g = red_cloth(f, d.get('green'), d.get('sat', 24), d.get('deep')) if t == 'enemy' else f
+            g = red_cloth(f, d.get('green'), d.get('sat', 24), d.get('deep'), d.get('cloth'), d.get('bit', 250)) if t == 'enemy' else f
             im = Image.fromarray(g).convert('RGBa').resize((round(g.shape[1] * s), round(g.shape[0] * s)), Image.LANCZOS).convert('RGBA')
             x, y = round(ANCHOR[0] - ax * s), round(ANCHOR[1] - ay * s)
             assert x >= 1 and y >= 1 and x + im.width < CELL and y + im.height < CELL, (look, r, c, x, y, im.size)
@@ -209,6 +225,15 @@ WEAPONS = {
              'oooooooooooooooooooomdoddodoo',
              '...................omdoddodo',
              '....................ooooooo'],
+    'dagger': ['',
+               '.........oo',
+               '.........ogo',
+               'oooooooooogooooooooooo',
+               'ogobBbBbBogwwwwwwwwwwwoo',
+               'oGobBbBbBoGmmdddddddddoo',
+               'ooooooooooGooooooooooo',
+               '.........oGo',
+               '.........oo'],
 }
 
 
