@@ -210,7 +210,7 @@ window.GAME_DATA.classes = {
   necro: {
     name: 'Necromancer', command: 'Necromancy', g: 'Ne', role: 'caster', tier: 2, requires: ['acolyte', 'apprentice'],
     hp: 24, pa: 3, ma: 11, spd: 8, mv: 3, jump: 1, guard: 1,
-    ab: ['drain', 'soul_rend', 'curse', 'skel', 'corpse_burst', 'raise_archer', 'raise_golem', 'dark_pact', 'borrowed_hands'], jpScale: 0.88,
+    ab: ['drain', 'soul_rend', 'curse', 'skel', 'corpse_burst', 'raise_archer', 'raise_golem', 'dark_pact', 'claim_soul'], jpScale: 0.88,
     arch: 'caster',
     equip: { weapons: ['wand', 'staff', 'dagger', 'polearm'], offhand: ['book'], armor: ['light'] },
     gear: { MainHand: 'wand_shadow', OffHand: 'spellbook', Head: 'silk_hood', Body: 'mystic_robe' },
@@ -334,7 +334,7 @@ window.GAME_DATA.classes = {
   siegebreaker: {
     name: 'Siegebreaker', command: 'Ballistics', g: 'Sg', role: 'tank', tier: 3, requires: ['bulwark', 'marksman'],
     hp: 36, pa: 12, ma: 3, spd: 8, mv: 4, jump: 1, guard: 1,
-    ab: ['buckler_bolt', 'dig_in', 'breaching_shot', 'point_blank', 'counter_battery', 'bombardment', 'sapper_shell', 'reload', 'bring_down'], jpScale: 0.86,
+    ab: ['buckler_bolt', 'dig_in', 'breaching_shot', 'point_blank', 'counter_battery', 'bombardment', 'sapper_shell', 'reload', 'powder_keg'], jpScale: 0.86,
     arch: 'martial',
     equip: { weapons: ['crossbow', 'handxbow', 'mace', 'maul', 'axe'], offhand: ['shield'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'crossbow', Head: 'chain_coif', Body: 'chain_hauberk' },

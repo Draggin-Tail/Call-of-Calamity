@@ -755,10 +755,10 @@
   L.totemAura = (totems, u, kind, ally, dist) => totems.concat(L.pv.walkers()).filter(t => t.hp > 0 && t.totem === kind && (t.baseTeam === u.team) === ally && inAura(t, u, dist)).sort((a, b) => (b.pulse || 0) - (a.pulse || 0))[0] || null;
   L.totemMult = (totems, u, dist) => u && L.pv.walks(totems) && L.totemAura(totems, u, 'flame', true, dist) ? 1 + G().combatRules.totems.flameDmg : 1;
   // A new totem beyond the cap removes the caster's oldest.
-  L.totemTrim = (totems, owner) => { const mine = totems.filter(t => t.owner === owner); while (mine.length > G().combatRules.totems.max) { const t = mine.shift(); t.hp = 0; totems.splice(totems.indexOf(t), 1); } };
+  L.totemTrim = (totems, owner) => { const mine = totems.filter(t => t.owner === owner && t.totem !== 'keg'); while (mine.length > G().combatRules.totems.max) { const t = mine.shift(); t.hp = 0; totems.splice(totems.indexOf(t), 1); } };
   // The totem network: the caster's totems joined by links to any totem whose aura holds the target.
   L.totemNet = (totems, owner, target, dist) => {
-    const R = G().combatRules.totems, mine = totems.filter(t => t.owner === owner && t.hp > 0), start = mine.filter(t => inAura(t, target, dist)), net = start.slice();
+    const R = G().combatRules.totems, mine = totems.filter(t => t.owner === owner && t.hp > 0 && t.totem !== 'keg'), start = mine.filter(t => inAura(t, target, dist)), net = start.slice();
     for (let i = 0; i < net.length; i++) for (const t of mine) if (!net.includes(t) && dist(t, net[i]) <= R.link) net.push(t);
     return { start: start[0] || null, linked: start.length ? net.filter(t => t !== start[0]) : [] };
   };
@@ -1617,7 +1617,7 @@
   NW.best = t => LOOT.find(k => SSR()[k] && (SSR()[k].tick ? t.st[k] : t.st[k] > 0)) || null;
   const pull = (t, k) => { const v = t.st[k], n = t.stk && t.stk[k]; t.st[k] = SSR()[k].tick ? null : 0; if (t.stk) t.stk[k] = 0; return { v, n }; };
   // ---- targeting ----
-  NW.targetOk = (u, A, t) => !(A.notSelf && t === u) && !(A.needsSt && !(t.st[A.needsSt] > 0)) && !(A.steals && !NW.best(t)) && !(A.k === 'debuff' && A.nw && t.totem) && !(A.nw && A.k === 'buff' && t.obj);
+  NW.targetOk = (u, A, t) => !(t.totem === 'keg' && t.owner !== u) && !(A.fx && A.fx.soul_claim && (t.owner || t.obj || big(t))) && !(A.notSelf && t === u) && !(A.needsSt && !(t.st[A.needsSt] > 0)) && !(A.steals && !NW.best(t)) && !(A.k === 'debuff' && A.nw && t.totem) && !(A.nw && A.k === 'buff' && t.obj);
   NW.block = (u, A) => {
     if (A.onceFight && u.oncePer && u.oncePer.has(A.n)) return 'Once a fight.';
     if (A.playOn && !u.lastSong) return 'Play an area song first.';
@@ -1640,34 +1640,17 @@
   const stormOf = u => on().storms().find(s => s.owner === u), rifts2 = u => on().rifts().filter(r => r.owner === u);
   const big = t => t.size === 7 || t.bossDef || t.pushImmune;
   const byRift = (u, r) => on().units().filter(t => !t.obj && !big(t) && on().dist(t, r) === 1 && (t.team === u.team || !on().hidden(t, u)) && !on().blocked(t, 'forcedMove'));
-  // the level a hex would fall to, or null when it is not raised ground a siege weapon can break
-  const dugs = new WeakMap();
-  const fixed = M => { let s = M && dugs.get(M); if (s) return s; s = new Set(); if (!M) return s; const add = k => s.add(Array.isArray(k) ? k[0] + ',' + k[1] : k);
-    for (const b of M.buildings || []) b.tiles.forEach(add); (M.slopes || []).forEach(add); Object.keys(M.water || {}).forEach(add); (M.stairs || []).forEach(add); for (const [a, b, c, d] of M.edgeWalls || []) { add([a, b]); add([c, d]); } if (M.shell || M.arena) s.all = true; dugs.set(M, s); return s; };
-  NW.sinks = (x, y) => { const E = on(), F = fixed(E.map()), k = x + ',' + y; if (F.all || F.has(k) || !E.open(x, y)) return null; const h = E.ht(x, y), n = E.nbrs(x, y).filter(([a, b]) => E.inb(a, b) && !E.gap(a, b) && !F.has(a + ',' + b)).map(([a, b]) => E.ht(a, b)); const low = n.length ? Math.min(...n) : h; return low <= h - 1 ? low : null; };
-  const wallAt = (u, x, y) => on().walls().find(w => w.x === x && w.y === y && w.team !== u.baseTeam);
-  // a body's best attack from where it lies: { who (a stand-in that fights for u), a, t, d } or null
-  NW.hands = (u, c) => { const E = on(), w = c && c.who; if (!w || w.baseTeam === u.baseTeam) return null; const st = {}; for (const k in w.st) st[k] = SSR()[k] && SSR()[k].tick ? null : 0;
-    const b = Object.assign({}, w, { st, stk: {}, hp: Math.max(1, w.max), dead: false, team: u.team, baseTeam: u.baseTeam, x: c.x, y: c.y, cd: {}, trig: {}, tf: {}, bf: {}, armed: [], cast: null, pas: new Set(), mana: 999, manaMax: 999, usedAb: new Set(), owner: u, fearBy: [], link: null, skin: null, plant: null, last: null, songs: null, runes: null, bossDef: null, flow: 0, aim: 0 });
-    let best = null; for (const a of RW.expand(w.ab || [])) { const A0 = AB_()[a]; if (!A0 || A0.k !== 'dmg' || !L.hasPower(A0) || (A0.area && A0.area !== 'chain') || ['petStrike', 'corpse', 'dashLine', 'debtDmg', 'needsPet', 'needsBloodied', 'needsDebt', 'needsLink', 'leap', 'burstMa', 'nw', 'shotBlink'].some(k => A0[k]) || (A0.triggers || []).some(g => (g.effects || []).some(e => e.type === 'teleport')) || L.weaponBlocked(b, A0)) continue;
-      const A = L.resolve(b, A0); for (const t of E.units()) { if (!fair(b, t) || !E.canHit(b, A, t) || (A.minR && E.dist(b, t) < A.minR)) continue; const d = Math.max(0, L.applyPct(L.base(b, A) * (A.shots || A.flurry || 1), L.mitigationPct(b, t, A))), v = Math.min(d, t.hp) + (d >= t.hp ? 1000 : 0); if (!best || v > best.v) best = { who: b, a, t, d, v }; } }
-    return best; };
   const PL = NW.places = {
     plant: { none: 'No side to face.', tiles: u => on().nbrs(u.x, u.y).filter(([x, y]) => on().inb(x, y)), go: (u, A, p) => { u.plant = { x: u.x, y: u.y, d: NW.facing(u, p) }; on().say(`${u.n} plants the shield`); } },
     rites: { none: 'No fallen ally in range.', tiles: (u, A) => on().corpses().filter(c => c.who && c.who.baseTeam === u.baseTeam && on().inRange(u, A, c.x, c.y)).map(c => [c.x, c.y]),
       go: (u, A, p) => { const E = on(), c = E.corpses().find(c => c.x === p.x && c.y === p.y); if (!c) return; c.until += A.bodyTurns; E.say(`${u.n} gives ${c.who.n} the last rites`); for (const m of E.units()) if (m.team === u.team && !m.totem && !m.obj && E.dist(m, p) <= 2) E.shield(m, Math.max(1, Math.round(A.ritesShield * PV.give(u)))); } },
-    totem: { none: 'You have no totem that can move.', first: u => on().totems().filter(t => t.owner === u), tiles: (u, A) => { const E = on(), f = PL.totem.first(u, A), t = f.includes(u.orderFor) ? u.orderFor : null, to = t => around(t, A.hexes).filter(([x, y]) => E.free(u, x, y) && !E.rock(x, y)); return t ? to(t) : f.filter(t => to(t).length).map(t => [t.x, t.y]); },
+    totem: { none: 'You have no totem that can move.', first: u => on().totems().filter(t => t.owner === u && t.totem !== 'keg'), tiles: (u, A) => { const E = on(), f = PL.totem.first(u, A), t = f.includes(u.orderFor) ? u.orderFor : null, to = t => around(t, A.hexes).filter(([x, y]) => E.free(u, x, y) && !E.rock(x, y)); return t ? to(t) : f.filter(t => to(t).length).map(t => [t.x, t.y]); },
       go: (u, A, p) => { const t = u.orderFor; t.x = p.x; t.y = p.y; on().say(`${t.n} walks`); } },
-    hands: { none: 'No fallen foe in range can reach anyone.', tiles: (u, A) => on().corpses().filter(c => c.who && c.who.baseTeam !== u.baseTeam && !c.who.bossDef && on().inRange(u, A, c.x, c.y) && NW.hands(u, c)).map(c => [c.x, c.y]),
-      go: (u, A, p) => { const E = on(), L0 = E.corpses(), c = L0.find(c => c.x === p.x && c.y === p.y), h = NW.hands(u, c); if (!h) return; L0.splice(L0.indexOf(c), 1); E.say(`${c.who.n}'s body rises for one blow: ${AW(h.a).n}`); E.cast(h.who, h.a, h.t); } },
     puppet: { none: 'No foe in range can reach another.', first: (u, A) => on().units().filter(w => fair(u, w) && !big(w) && !L.fears(u, w) && on().inRange(u, A, w.x, w.y) && PL.puppet.marks(u, w).length), marks: (u, w) => on().units().filter(t => t !== w && fair(u, t) && on().canAttack(w, t)),
       tiles: (u, A) => { const f = PL.puppet.first(u, A); return f.includes(u.orderFor) ? PL.puppet.marks(u, u.orderFor).map(t => [t.x, t.y]) : f.map(t => [t.x, t.y]); },
       go: (u, A, p) => { const w = u.orderFor, t = PL.puppet.marks(u, w).find(t => t.x === p.x && t.y === p.y); if (t) on().strike(w, t, 'is made to strike'); } },
-    raze: { none: 'Nothing raised in range.', tiles: (u, A) => { const E = on(); return around(u, A.r + 1).filter(([x, y]) => !(x === u.x && y === u.y) && E.inRange(u, A, x, y) && (wallAt(u, x, y) || NW.sinks(x, y) !== null)); },
-      hits: (u, A, p) => { const E = on(), P = L.base(u, A), w = wallAt(u, p.x, p.y), low = w ? null : NW.sinks(p.x, p.y), drop = low === null ? 0 : E.ht(p.x, p.y) - low;
-        return E.units().filter(t => !t.obj).map(t => { const d = E.dist(t, p); return !d ? { t, fall: t.totem ? 0 : L.fallDmg(t, Math.floor(drop)), p: w ? 0 : P } : d === 1 && t.team !== u.team ? { t, fall: 0, p: P / 2 } : null; }).filter(Boolean); },
-      go: (u, A, p) => { const E = on(), hits = PL.raze.hits(u, A, p), w = wallAt(u, p.x, p.y); if (w) { E.say(`${u.n} brings the wall down`); L.fieldDrop(E.walls(), w.owner); } else { E.say(`${u.n} brings the ground down`); E.lower(p.x, p.y, NW.sinks(p.x, p.y)); }
-        for (const h of hits) { if (h.t.hp <= 0) continue; if (h.fall) E.loss(h.t, h.fall, u); if (h.t.hp > 0 && h.p) E.hit(u, h.t, Math.max(1, Math.round(h.p)), Object.assign({}, A, { k: 'dmg' }), 'bring_down'); } } },
+    keg: { none: 'No free hex in range.', tiles: (u, A) => { const E = on(); return around(u, A.r + 2).filter(([x, y]) => E.inRange(u, A, x, y) && E.free(u, x, y) && !E.rock(x, y)); },
+      go: (u, A, p) => { const E = on(), T = E.totems(), old = NW.kegOf(u); if (old) { old.hp = 0; old.dead = true; T.splice(T.indexOf(old), 1); } const k = E.plant(u, A, 'powder_keg', p); k.team = u.team === 'P' ? 'E' : 'P'; } },
     trade: { none: 'You need a unit beside each of your two rifts.', first: u => { const r = rifts2(u); if (r.length < 2) return []; const a = byRift(u, r[0]), b = byRift(u, r[1]); return on().units().filter(t => a.includes(t) && b.some(o => o !== t) || b.includes(t) && a.some(o => o !== t)); },
       others: (u, t) => { const [p, q] = rifts2(u), a = byRift(u, p), b = byRift(u, q), o = new Set(); if (a.includes(t)) b.forEach(x => o.add(x)); if (b.includes(t)) a.forEach(x => o.add(x)); o.delete(t); return [...o]; },
       tiles: (u, A) => { const f = PL.trade.first(u, A); return f.includes(u.orderFor) ? PL.trade.others(u, u.orderFor).map(t => [t.x, t.y]) : f.map(t => [t.x, t.y]); },
@@ -1699,12 +1682,12 @@
     if (A.finale) { const w = (u.songs || []).map(s => Object.assign({}, s)); E.songs(u); if (u.hp > 0) u.songs = w; }
     if (A.merges) { const p = E.pet(u); if (p) { u.skin = { pet: p, hp: p.hp }; E.shield(u, p.hp); E.take(p); E.say(`${p.n} goes under ${u.n}'s skin`); } }
     if (!t || t.hp <= 0) return;
-    if (A.fx) { if (A.fx.vigil) { t.vigilBy = u; t.vigilN = Math.max(1, Math.round(L.base(u, A) * PV.give(u))); } if (A.fx.dread_chain) t.chainBy = u; if (A.fx.trial) t.trialBy = u; if (A.fx.blood_price) t.priceBy = u; if (A.fx.poisoned_cup) { t.cupBy = u; t.cupN = A.wound; } }
+    if (A.fx) { if (A.fx.vigil) { t.vigilBy = u; t.vigilN = Math.max(1, Math.round(L.base(u, A) * PV.give(u))); } if (A.fx.dread_chain) t.chainBy = u; if (A.fx.trial) t.trialBy = u; if (A.fx.soul_claim) t.claimBy = u; if (A.fx.blood_price) t.priceBy = u; if (A.fx.poisoned_cup) { t.cupBy = u; t.cupN = A.wound; } }
     if (A.steals) { const k = NW.best(t); if (k) { const g = pull(t, k); E.say(`${u.n} lifts ${SSR()[k].label || k} from ${t.n}`); if (k === 'shield') E.shield(u, g.v); else if (k === 'deathSave') u.st.deathSave = Math.max(u.st.deathSave || 0, g.v); else { u.st[k] = SSR()[k].tick ? g.v : Math.max(u.st[k] || 0, g.v); if (g.n) (u.stk = u.stk || {})[k] = Math.max(u.stk[k] || 0, g.n); } } }
     if (A.confess) { const k = NW.best(t); if (k) { pull(t, k); E.say(`${t.n} confesses, and loses ${SSR()[k].label || k}`); } else E.hit(u, t, A.wound, Object.assign({}, A, { k: 'dmg', parts: [{ stat: 'magic', k: 1, element: 'holy' }] }), 'confess'); } };
   // ---- blows. price: who takes this hit instead (or null). lethal: what is left of a blow for d on t. cap: the same for loss that is not a blow ----
   NW.price = (t, u) => { const w = on5(t, 'blood_price') && u.team !== t.team ? t.priceBy : null; if (!w || w === t || w.hp <= 0) return null; t.st.blood_price = 0; on().say(`${w.n} pays the price for ${t.n}`); return w; };
-  NW.cap = (t, n) => t && t.hp > 0 && n >= t.hp && (on5(t, 'undying') || t.last === 'due') ? t.hp - 1 : n;
+  NW.cap = (t, n) => t && t.totem === 'keg' ? 0 : t && t.hp > 0 && n >= t.hp && (on5(t, 'undying') || t.last === 'due') ? t.hp - 1 : n;
   NW.lethal = (t, d) => { d = NW.cap(t, d); if (d >= t.hp && t.hp > 0 && on5(t, 'not_yet')) { t.st.not_yet = 0; t.last = 'due'; for (const k of ['poison', 'bleed', 'burn']) t.st[k] = null; on().say(`${t.n}: not yet!`); d = t.hp - 1; } return d; };
   NW.low = u => { if (!on5(u, 'vigil') || u.hp <= 0 || u.hp >= u.max * G().combatRules.vigilAt) return; u.st.vigil = 0; if (u.vigilBy && PV.noHeal(u.vigilBy, u)) return; on().say(`The vigil answers for ${u.n}`); on().heal(u, u.vigilN || 1, u.vigilBy); };
   NW.hitMult = (u, h) => { const T = G().combatRules.trial, m = on5(h, 'trial') && h.trialBy === u || on5(u, 'trial') && u.trialBy === h; if (m) return T.more; return on5(u, 'trial') && u.trialBy && u.trialBy.hp > 0 || on().units().some(f => on5(f, 'trial') && f.trialBy === u) ? T.less : 1; };
@@ -1712,6 +1695,11 @@
   // Counter Stance: does t keep its Flow? It pays 1 of it to strike a foe beside it
   let countering = false;
   NW.counter = (u, t) => { if (!on5(t, 'counter')) return false; if (!countering && t.hp > 0 && u.hp > 0 && on().dist(u, t) === 1) { countering = true; t.flow--; try { on().strike(t, u, 'strikes back'); } finally { countering = false; } } return true; };
+  // ---- Powder Keg: it stands with the totems, on the far side so its owner's attacks can find it; only they set it off ----
+  NW.kegOf = u => on().totems().find(t => t.totem === 'keg' && t.owner === u) || null;
+  NW.kegHits = (u, k) => { const A = L.resolve(u, AW('powder_keg')), p = Math.max(1, Math.round(L.base(u, A))); return on().units().filter(t => !t.obj && on().dist(t, k) === 1).map(t => ({ t, p, fall: 0 })); };
+  NW.boom = (u, k) => { if (k.owner !== u || k.dead) return; const E = on(), T = E.totems(), A = Object.assign({}, L.resolve(u, AW('powder_keg')), { k: 'dmg' }), hits = NW.kegHits(u, k); k.dead = true; k.hp = 0; T.splice(T.indexOf(k), 1); E.say('The Powder Keg blows');
+    for (const h of hits) if (h.t.hp > 0) E.hit(u, h.t, h.p, A, 'powder_keg'); for (const h of hits) if (h.t.hp > 0) E.push(h.t, { x: k.x, y: k.y }, 1, u); };
   // ---- the turn ----
   // Not Yet: this one is owed a turn before anyone else
   NW.owed = u => u.last === 'due';
@@ -1724,7 +1712,9 @@
     if (u.hp > 0 && u.st.poisoned_cup === 1) { u.st.poisoned_cup = 0; E.say(`The poisoned cup takes ${u.n}`); E.elem(u.cupBy, u, u.cupN || 1, 'poison', 'poisoned_cup'); }
     if (u.skin && u.st.one_skin === 1 && u.hp > 0) { u.st.one_skin = 0; unskin(u); }
     if (u.last === 'on' && u.hp > 0) { u.last = null; E.say(`${u.n} falls at last`); E.loss(u, u.hp, null); } };
-  NW.fell = (v, killer) => { if (killer && killer.last === 'on' && killer.team !== v.team) { killer.last = null; on().say(`${killer.n} has earned the day`); } };
+  // Claim the Soul: the marked foe's body gets up for the Necromancer, if he has a place for it
+  const claim = v => { const w = on5(v, 'soul_claim') ? v.claimBy : null, E = on(); if (!w || w.hp <= 0 || v.owner || L.minionRoom(E.units(), w) < 1) return; const C = E.corpses(), i = C.findIndex(c => c.who === v); if (i < 0) return; C.splice(i, 1); E.say(`${w.n} claims the soul of ${v.n}`); E.raise(w, 'skel', v.x, v.y); };
+  NW.fell = (v, killer) => { claim(v); if (killer && killer.last === 'on' && killer.team !== v.team) { killer.last = null; on().say(`${killer.n} has earned the day`); } };
   // The ground at the start of u's turn: his seeds sprout, and another's lingering spell burns him
   NW.ground = u => { const E = on(), R = E.rains();
     for (const r of R.filter(r => r.kind === 'seed' && r.owner === u)) if (--r.n <= 0) { R.splice(R.indexOf(r), 1); E.say(`${u.n}'s seed sprouts`); for (const m of E.units()) if (!m.totem && !m.obj && r.tiles.has(m.x + ',' + m.y)) { if (m.team === u.team) { if (!PV.noHeal(u, m)) E.heal(m, r.heal, u); } else E.apply(m, { root: 1 }, u); } }

@@ -289,6 +289,7 @@ window.GAME_DATA.combatRules = {
     linger:         { label: 'Linger', decrement: 'ownTurnEnd', desc: 'Linger: its next damage spell stays on the ground for 2 turns.' },
     overload:       { label: 'Overload', decrement: 'ownTurnEnd', desc: 'Overload: its next damage spell has double damage and a wider area, and lands just before its next turn.' },
     dread_chain:    { negative: true, label: 'Chain of Dread', decrement: 'ownTurnEnd', desc: 'Chain of Dread: ending a turn more than 2 hexes from the Shadowknight drags it back in Fear.' },
+    soul_claim:     { negative: true, label: 'Claimed Soul', decrement: 'ownTurnEnd', desc: 'Claimed Soul: if it falls, a Skeleton Warrior rises from its body for the Necromancer.' },
     trial:          { negative: true, label: 'Trial by Combat', decrement: 'ownTurnEnd', desc: 'Trial by Combat: it and its Paladin deal 30% more to each other and 30% less to anyone else.' },
     blood_price:    { label: 'Blood Price', decrement: 'ownTurnEnd', desc: 'Blood Price: the next hit on it strikes the Blood Knight instead.' },
     one_skin:       { label: 'One Skin', damageDealtMultiplier: 1.3, moveDelta: 1, decrement: 'ownTurnEnd', desc: 'One Skin: merged with its Warder. +30% damage and +1 Move.' },

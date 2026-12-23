@@ -481,6 +481,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   let LOST = 0;   // HP the last hurt() took from its target
   function hurt(u, t, p, A, aid) {
     const D = CR.damage, GC = D.guardCounter;
+    if (t.totem === 'keg') { LD().nw.boom(u, t); return 0; }   // Powder Keg
     { const v = LD().rw.vessel(t, u); if (v) { LD().rw.karma(v); t = v; } } { const w = LD().nw.price(t, u); if (w) t = w; }   // Empty Vessel, Blood Price
     let d = p, SHD = 0, ICP = 0, crit = false;
     if (t.st.evasion > 0) { t.st.evasion = 0; return 0; }   // Evasion: the hit misses
@@ -839,10 +840,10 @@ window.GAME_DATA = window.GAME_DATA || {};
     chain: r => { springChain(r, null); checkEnd(); }, free: (u, x, y) => freeHex(u, x, y) && !noStop(x, y),
     canAttack: (w, t) => { if (t.hp <= 0 || w.hp <= 0 || !LD().canRiposte(w, t) || blockReason(w, w.attackId) || hidden(t, w)) return false; const A = LD().resolve(w, AB[w.attackId]); return canHit(w, A, w, t) && !(A.throwAside && dist(w, t) > 1); },
     tiles: (A, u, aim) => SH.footprint(A, u, aim, inb), caught: (A, u, aim) => { const s = new Set(SH.footprint(A, u, aim, inb).map(p => p.join())); return alive().filter(m => s.has(m.x + ',' + m.y)); }, ap: n => { bonus += n; },
-    corpses: () => corpses, totems: () => totems, storms: () => storms, rifts: () => rifts, walls: () => walls, map: () => LOFM, inb: (x, y) => inb(x, y), rock: (x, y) => rockAt(x, y), gap: (x, y) => gapAt(x + ',' + y), open: (x, y) => inb(x, y) && !rockAt(x, y), pet: u => petOf(u),
-    lower: (x, y, h) => { HT[y][x] = h; GEO = null; }, take: p => { units.splice(units.indexOf(p), 1); }, put: (p, x, y) => { p.x = x; p.y = y; units.push(p); syncField(); }, swap: (a, b) => { swapPlaces(a, b); trapCheck(a); trapCheck(b); syncField(); checkEnd(); }, songs: u => songsPlay(u),
+    corpses: () => corpses, totems: () => totems, storms: () => storms, rifts: () => rifts, walls: () => walls, inb: (x, y) => inb(x, y), rock: (x, y) => rockAt(x, y), pet: u => petOf(u),
+    take: p => { units.splice(units.indexOf(p), 1); }, put: (p, x, y) => { p.x = x; p.y = y; units.push(p); syncField(); }, swap: (a, b) => { swapPlaces(a, b); trapCheck(a); trapCheck(b); syncField(); checkEnd(); }, songs: u => songsPlay(u),
     canHit: (w, A, t) => canHit(w, A, w, t), shape: (u, A, aim) => [...aoeFootprint(u, A, aim).tiles].map(k => k.split(',').map(Number)).filter(([x, y]) => inb(x, y) && !rockAt(x, y)),
-    hit: (u, t, p, A, id) => { const k = CUR, f = FLK; CUR = { u, a: id }; FLK = false; const d = hurt(u, t, p, A, id); CUR = k; FLK = f; checkEnd(); return d; }, cast: (w, a, t) => { const k = CUR, f = FLK; resolveAct(w, a, t, undefined); CUR = k; FLK = f; checkEnd(); },
+    hit: (u, t, p, A, id) => { const k = CUR, f = FLK; CUR = { u, a: id }; FLK = false; const d = hurt(u, t, p, A, id); CUR = k; FLK = f; checkEnd(); return d; }, raise: (u, a, x, y) => { resolveSummon(u, a, x, y); syncField(); }, plant: (u, A, a, p) => { const w = u.walkTotem; plantTotem(u, A, a, p); u.walkTotem = w; return totems[totems.length - 1]; },
     ground: u => { const o = wilds.filter(w => w.x === u.x && w.y === u.y).map(w => w.kind); if (holyGround.some(g => g.x === u.x && g.y === u.y)) o.push('holy'); return o; },
     fields: () => holyGround.concat(wilds, wells, storms, walls, oils, rains)
   };

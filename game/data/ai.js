@@ -252,6 +252,8 @@ function step(E,u){
       for(const [f,w] of walks)if(w.some(q=>{const [i,j]=q.split(',').map(Number);return dist({x:i,y:j},{x,y})<=(A.radius||1)}))v+=0.65*(Math.min(f.hp,LO.applyPct(LO.base(u,S),LO.mitigationPct(u,f,S)))/lvl*foc(f)+(u.arrow?1:0));   // most foes on that path will take it
       if(v>bv){bv=v;best={x,y}}}
     return best?[bv,best]:null};
+  // Powder Keg: what it does to those beside it if u sets it off; 0 for anyone else's keg
+  const kegV=k=>k.owner&&k.owner!==u?0:LO.nw.kegHits(u,k).reduce((s,h)=>{if(h.t.team!==u.team&&hidden(h.t,u))return s;const d=Math.max(0,LO.applyPct(h.p,LO.mitigationPct(u,h.t,LO.resolve(u,AB.powder_keg))));return s+(h.t.team===u.team?-AI_OWN*(d/lvl+1)-(d>=h.t.hp?50:0):Math.min(d,h.t.hp)/lvl*foc(h.t)+1+(d>=h.t.hp?12:0))},0);
   // ---- class overhaul phase 5: what each new skill (nw) is worth here ----
   const newPlan=(a,A,C)=>{const N=LO.nw,P=N.places,self=v=>{if(v>0.5)C.push([Math.min(16,v),()=>act(u,a,u),a])},onU=(t,v)=>{if(v>0.5)C.push([v,()=>act(u,a,t),a])};
     const vis=foes.filter(f=>!f.totem&&!f.obj&&!hidden(f,u)),pals=mates.filter(m=>m!==u&&!m.obj&&!m.totem),hpOf=m=>m.hp/m.max,by=(p,r,l)=>l.filter(m=>dist(m,p)<=r).length,threat=(m,r)=>vis.filter(f=>dist(f,m)<=(f.mv||3)+reachOf(f)&&(!r||reachOf(f)>=r)).length;
@@ -262,9 +264,8 @@ function step(E,u){
         for(const p of ts()){const d=N.facing(u,{x:p[0],y:p[1]});let v=0;for(const m of pals)if(N.behind(u,d,m)){const n=sh.filter(f=>dist(f,m)<=(f.mv||3)+reachOf(f)&&(g=>g[0]*d[0]+g[1]*d[1]>0)(N.facing(u,f)));v+=n.reduce((s,f)=>s+outOf(f)*0.35,0)}place(v,p)}}
       else if(A.place==='rites'){const rise=mates.some(m=>(m.ab||[]).some(x=>AB[x]&&AB[x].revive)&&!m.revived);for(const p of ts()){const c=corpses.find(c=>c.x===p[0]&&c.y===p[1]);place(mates.filter(m=>!m.totem&&!m.obj&&dist(m,c)<=2&&near(m,3)).length*A.ritesShield/lvl*0.6+(rise&&c.until-ROUND()<=1?5:0),p)}}
       else if(A.place==='totem'){const R=CR.totems.radius;for(const t of LO.rw.firsts(u,A)){const val=q=>t.totem==='flame'?by(q,R,vis)*2.2:mates.filter(m=>!m.totem&&!m.obj&&dist(m,q)<=R&&(near(m,4)||m.hp<m.max)).length*1.6,v0=val(t);with1(t,()=>{for(const p of ts()){const q={x:p[0],y:p[1]};place(val(q)-v0-(near(q,1)?1:0),p,t)}})}}
-      else if(A.place==='hands'){for(const p of ts()){const h=N.hands(u,corpses.find(c=>c.x===p[0]&&c.y===p[1]));if(h)place(Math.min(h.d,h.t.hp)/lvl*foc(h.t)+(h.d>=h.t.hp?12:0)-(u.ab.some(x=>AB[x]&&AB[x].corpseRaise)&&LO.minionRoom(units,u)>0&&corpses.length<2?4:0),p)}}
       else if(A.place==='puppet'){for(const w of LO.rw.firsts(u,A))for(const t of P.puppet.marks(u,w)){const d=atkD(w,t);place(Math.min(d,t.hp)/lvl*foc(t)+(d>=t.hp?12:0),[t.x,t.y],w)}}
-      else if(A.place==='raze'){for(const p of ts()){let v=walls.some(w=>w.x===p[0]&&w.y===p[1]&&w.team!==u.baseTeam)?4:0;for(const h of P.raze.hits(u,A,{x:p[0],y:p[1]})){const d=h.fall+Math.max(0,LO.applyPct(h.p,LO.mitigationPct(u,h.t,A)));if(hidden(h.t,u)&&h.t.team!==u.team)continue;v+=h.t.team===u.team?-AI_OWN*d/lvl-(d>=h.t.hp?50:0):Math.min(d,h.t.hp)/lvl*foc(h.t)+(d>=h.t.hp?12:0)}place(v,p)}}
+      else if(A.place==='keg'){if(N.kegOf(u))return;const later=u.ab.concat(u.attackId).some(x=>AB[x]&&AB[x].k==='dmg'&&!AB[x].area&&!(u.cd[x]>0)&&cost(u,x)+A.c<=L);for(const p of ts())place(kegV({x:p[0],y:p[1]})*(later?0.8:0.3),p)}
       else if(A.place==='trade'){const melee=brawler,val=(m,q)=>{const n0=by(m,1,vis),n1=by(q,1,vis);return m.team===u.team?(melee(m)&&hpOf(m)>0.5?(n1-n0)*1.5:(n0-n1)*(hpOf(m)<0.5?4:2)):(by(q,1,pals.filter(melee))-by(m,1,pals.filter(melee)))*(melee(m)?1:2.5)};
         for(const t of LO.rw.firsts(u,A))for(const o of P.trade.others(u,t))place(val(t,o)+val(o,t),[o.x,o.y],t)}
       else if(A.place==='star'){for(const p of ts()){const q={x:p[0],y:p[1]};let v=0;for(const t of P.star.hits(u,A,q)){const d=est(a,t);v+=Math.min(d,t.hp)/lvl*foc(t)+(d>=t.hp?12:0)}if(v>0)place(v-near(q,1)*3-hzRisk(q.x,q.y),p)}}
@@ -289,6 +290,7 @@ function step(E,u){
     if(fx.linger||fx.overload){if(u.st.linger>0||u.st.overload>0||u.cast)return;const S=u.ab.filter(x=>spells(x)&&reachFoe(x));if(!S.length)return;const top=Math.max(...S.map(x=>LO.base(u,LO.resolve(u,AB[x]))))/lvl,crowd=Math.max(0,...vis.map(f=>near(f,1)));return self(fx.overload?top*0.55*(near(u,2)?0.4:1):1+crowd*A.lingerPer/lvl*1.1)}
     if(A.playOn)return self(!u.playing&&vis.some(f=>dist(f,u)<=7)?4:0);
     if(fx.dread_chain){for(const t of pick(a,targets(u,a)))if(!(t.st.dread_chain>0)&&!isBlocked(t,'forcedMove'))onU(t,2+(reachOf(t)>=AI.rangedMinRange?3.5:0)+(1-hpOf(t)));return}
+    if(fx.soul_claim){if(LO.minionRoom(units,u)<1)return;for(const t of pick(a,targets(u,a)))if(!(t.st.soul_claim>0))onU(t,1.5+(1-hpOf(t))*7);return}
     if(fx.trial){for(const t of targets(u,a))if(!(t.st.trial>0)&&dist(t,u)<=(u.mv||3)+1)onU(t,3+outOf(u)*0.35);return}
     if(fx.blood_price){if(hpOf(u)<0.5)return;for(const t of targets(u,a))if(!(t.st.blood_price>0)&&threat(t)&&hpOf(t)<0.6)onU(t,2.5+threat(t)+(0.6-hpOf(t))*9);return}
     if(fx.poisoned_cup){for(const t of pick(a,targets(u,a)))if(!(t.st.poisoned_cup>0)){const d=Math.max(0,LO.elemHit(A.wound,t,'poison'));onU(t,Math.min(d,t.hp)/lvl*0.65*foc(t))}return}
@@ -361,13 +363,13 @@ function step(E,u){
           for(const f of foes)if(onTiles(f,fp.hit)){const d=A.k==='dmg'?est(a,f)*shareAt(fp,A,f,aim):0;v+=(d/lvl*foc(f)+rider(A,f)+(d>=f.hp?12:0)+bias(A,f))*sure(f)}
           if(LO.friendly(A)){let ko=false;for(const f of standing())if(f.team===u.team&&!f.gate&&fp.hit.has(f.x+','+f.y)){const d=est(a,f)*shareAt(fp,A,f,aim);if(f.totem)v-=Math.min(d,f.hp)/lvl*0.5;else{ko=ko||d>=f.hp;v-=AI_OWN*(d/lvl+rider(A,f))*sure(f)}}if(ko)continue;
             if(led&&reachOf(led)<=1){const m=mates.filter(m=>m!==u&&!fp.hit.has(m.x+','+m.y)&&dist(m,led)<=(led.mv||3)+1).length;if(m)v-=0.35*AI_OWN*Math.max(1,LO.base(u,A)/lvl*0.7)}}   // it would carry the cast in among friends
-          if(A.k==='dmg')for(const f of totems)if(f.team!==u.team&&fp.hit.has(f.x+','+f.y)){const d=est(a,f)*shareAt(fp,A,f,aim);v+=Math.min(d,f.hp)/lvl*0.5+(d>=f.hp?5:0)}
+          if(A.k==='dmg')for(const f of totems)if(f.totem==='keg'){if(f.owner===u&&fp.hit.has(f.x+','+f.y))v+=kegV(f)}else if(f.team!==u.team&&fp.hit.has(f.x+','+f.y)){const d=est(a,f)*shareAt(fp,A,f,aim);v+=Math.min(d,f.hp)/lvl*0.5+(d>=f.hp?5:0)}
           if(A.wild&&v>0)v+=foes.filter(f=>onTiles(f,fp.tiles)).length*1.5;
           if(A.well&&v>0){const mine=wells.find(w=>w.owner===u),n=[...fp.hit].length;v+=n*2.5+(n>1?3:0);if(mine&&foes.some(f=>dist(f,mine)<=mine.radius))v*=0.5} // the well lingers and sets up other spells
           if(A.corpse&&v>0&&u.ab.some(x=>AB[x]&&AB[x].corpseRaise)&&LO.minionRoom(units,u)>0&&corpses.length<2)v-=4; // keep the last body for a raise
           if(A.dashLine&&v>0){const c=dashCells(u,A,aim);let end=null;for(const p of c)if(!at(p.x,p.y)&&!noStop(p.x,p.y))end=p;if(!end)v=0;else{const n=near(end,1);if(u.hp<u.max*0.5)v-=n*3}}
           if(v>0)C.push([v,()=>act(u,a,led,aim,late?(led?'follow':'spot'):undefined),a])}}
-      else for(const t of pick(a,targets(u,a))){const d=A.k==='dmg'?est(a,t):0,v=t.totem?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl*foc(t)+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3+(A.law?LO.lawAI(u,A,t):0)+(A.lien||A.compound?LO.ledgerAI(u,A,t):0)+bias(A,t);if(v>0)C.push([v,()=>act(u,a,t),a,A.k==='dmg'&&d>=t.hp&&!t.totem?t:null])}   // the 4th: a foe it kills
+      else for(const t of pick(a,targets(u,a))){const d=A.k==='dmg'?est(a,t):0,v=t.totem==='keg'?kegV(t):t.totem?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl*foc(t)+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3+(A.law?LO.lawAI(u,A,t):0)+(A.lien||A.compound?LO.ledgerAI(u,A,t):0)+bias(A,t);if(v>0)C.push([v,()=>act(u,a,t),a,A.k==='dmg'&&d>=t.hp&&!t.totem?t:null])}   // the 4th: a foe it kills
       continue}
     if(A.k==='heal'){if(groundTargeted(A)){for(const t of alive().filter(f=>f.team===u.team&&f.hp<f.max)){const g=areaUnits(u,A,{x:t.x,y:t.y});const v=g.reduce((s,m)=>s+(m.team===u.team?heal(a,m):-(m.hp<m.max?AI_OWN*Math.min(effP(u,A,a),m.max-m.hp)/lvl*(m.hp<m.max*AI.healBelowFraction?1.6:1)+2:0)),0)+echoV(A,t,effP(u,A,a));if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}}
       else for(const t of targets(u,a)){const h0=heal(a,t),v=h0?h0+echoV(A,t,effP(u,A,a)):0;if(v>0)C.push([v,()=>act(u,a,t),a])}continue}
