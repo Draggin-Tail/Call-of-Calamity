@@ -32,7 +32,8 @@
   "cleave": 11,
   "shield_charge": 10,
   "execute": 28,
-  "shatter": 16
+  "shatter": 16,
+  "break_line": 15
  },
  "sentinel": {
   "rune_strike": 13,
@@ -81,7 +82,8 @@
   "volley": 13,
   "covering_fire": 8,
   "arrow_storm": 16,
-  "atk_longbow": 6
+  "atk_longbow": 6,
+  "pincushion": 8
  },
  "marksman": {
   "disrupting_round": 9,
@@ -232,7 +234,8 @@
   "point_blank": 9,
   "counter_battery": 8,
   "bombardment": 13,
-  "sapper_shell": 10
+  "sapper_shell": 10,
+  "harpoon": 10
  },
  "zen_archer": {
   "atk_longbow": 4,

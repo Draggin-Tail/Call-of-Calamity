@@ -108,6 +108,8 @@ function step(E,u){
     if(A.k==='dmg'&&LO.usesWeapon(A)&&u.ab.includes('spirit_link'))for(const f of LO.rw.onTether(u))v+=Math.min(f.hp,LO.applyPct(CR.link.tether*u.pa,LO.partPct(null,f,{stat:'magic'})))/lvl;
     if(A.behind){const b=LO.farSide(u,t),f=at(b.x,b.y);if(f&&f!==u&&!f.totem){const d=LO.applyPct(LO.base(u,A)*A.behind,LO.mitigationPct(u,f,A));v+=f.team===u.team?-AI_OWN*(d/lvl)-(d>=f.hp?50:0):d/lvl+(d>=f.hp?10:0)}}
     if(A.chainShare&&A.area==='chain')for(const f of foes.filter(f=>f!==t&&!hidden(f,u)&&dist(f,t)<=CR.areaShapes.chain.radius).sort((p,q)=>dist(p,t)-dist(q,t)).slice(0,CR.areaShapes.chain.extraTargets)){const d=LO.applyPct(LO.base(u,A)*A.chainShare,LO.mitigationPct(u,f,A));v+=Math.min(d,f.hp)/lvl*foc(f)+(d>=f.hp?10:0)}
+    if(A.shoveStep&&!t.totem&&!isBlocked(t,'forcedMove'))v+=1.5+mates.filter(m=>m!==u&&dist(m,t)===1&&m.hp<m.max*0.5).length*2;
+    if(A.drags&&!t.totem&&!isBlocked(t,'forcedMove')&&dist(t,u)>1)v+=1+mates.filter(m=>m!==u&&!m.totem&&dist(m,u)<=2).length*1.2;
     if(A.shatters&&LO.stacks(t,'exposed')>0)v+=(t.st.shield||0)*0.6/lvl+(t.guard?4:0)+foes.filter(f=>f!==t&&!f.totem&&dist(f,t)===1).length*1.5-LO.stacks(t,'exposed')*0.7;
     if(A.warns)v+=t.st.warned>0?-5:LO.meleeWeapon(t.wpn)&&dist(t,u)>1&&dist(t,u)<=(t.mv||3)+1?3:-1.5;
     if(A.stunIfFlank&&(amb||flank(u,t))&&!(t.st.stun>0))v+=7;
@@ -254,7 +256,8 @@ function step(E,u){
     return best?[bv,best]:null};
   // Powder Keg: what it does to those beside it if u sets it off; 0 for anyone else's keg
   const kegV=k=>k.owner&&k.owner!==u?0:LO.nw.kegHits(u,k).reduce((s,h)=>{if(h.t.team!==u.team&&hidden(h.t,u))return s;const d=Math.max(0,LO.applyPct(h.p,LO.mitigationPct(u,h.t,LO.resolve(u,AB.powder_keg))));return s+(h.t.team===u.team?-AI_OWN*(d/lvl+1)-(d>=h.t.hp?50:0):Math.min(d,h.t.hp)/lvl*foc(h.t)+1+(d>=h.t.hp?12:0))},0);
-  // ---- class overhaul phase 5: what each new skill (nw) is worth here ----
+  const PLh=t=>LO.pv.noHeal(u,t);
+  // ---- class overhaul phases 5 and 6: what each new skill (nw) is worth here ----
   const newPlan=(a,A,C)=>{const N=LO.nw,P=N.places,self=v=>{if(v>0.5)C.push([Math.min(16,v),()=>act(u,a,u),a])},onU=(t,v)=>{if(v>0.5)C.push([v,()=>act(u,a,t),a])};
     const vis=foes.filter(f=>!f.totem&&!f.obj&&!hidden(f,u)),pals=mates.filter(m=>m!==u&&!m.obj&&!m.totem),hpOf=m=>m.hp/m.max,by=(p,r,l)=>l.filter(m=>dist(m,p)<=r).length,threat=(m,r)=>vis.filter(f=>dist(f,m)<=(f.mv||3)+reachOf(f)&&(!r||reachOf(f)>=r)).length;
     const brawler=f=>LO.meleeWeapon(f.wpn);let best=null;const place=(v,p,al)=>{if(v>0.5&&(!best||v>best[0]))best=[v,p,al]},done=()=>{if(best){const [v,p,al]=best;C.push([Math.min(24,v),()=>{u.orderFor=al||null;return summon(u,a,p[0],p[1])},a])}};
@@ -272,7 +275,25 @@ function step(E,u){
       else if(A.place==='verse'){const s=u.songs[u.songs.length-1],S=LO.encoreOf(AB[s.a],u),r=S.radius||1,on=S.k==='dmg'||S.k==='debuff'?vis:mates.filter(m=>!m.totem&&!m.obj),worth=S.k==='dmg'||S.k==='debuff'?2.2:1.6,w0=by(S.self?u:s,r,on);for(const p of ts())place((by({x:p[0],y:p[1]},r,on)-w0)*worth,p)}
       else if(A.place==='eye'){const s=storms.find(s=>s.owner===u),w0=by(s,s.radius,vis);for(const p of ts()){const q={x:p[0],y:p[1]},n=by(q,s.radius,vis);place((n-w0)*3+(n?1+0.5*n:0)-(by(q,s.radius,pals)-by(s,s.radius,pals))*3,p)}}
       else if(A.place==='waymark'){const now=near(u,1);if(!now&&!(u.hp<u.max*0.4&&near(u,3)))return;for(const p of ts()){const q={x:p[0],y:p[1]},n=near(q,1),shot=LO.resolve(u,AB[u.attackId]);place((now-n)*3+(u.hp<u.max*0.4?2*(near(u,3)-near(q,3)):0)+Math.min(2,ht(q.x,q.y)-ht(u.x,u.y))+(vis.some(f=>dist(f,q)<=shot.r)?1.5:0)-hzRisk(q.x,q.y),p)}}
+      else if(A.place==='throw'){const d0=A1=>LO.base(u,A1);for(const t of LO.rw.firsts(u,A)){const d=Math.max(0,LO.applyPct(d0(A),LO.mitigationPct(u,t,A)));with1(t,()=>{for(const p of ts()){const q={x:p[0],y:p[1]},tot=d+P.throw.drop(u,t,q);place(Math.min(tot,t.hp)/lvl*foc(t)+(tot>=t.hp?12:0)+(u.flow<3?1.5:0)+(by(q,1,pals)-by(t,1,pals))*1.2+hzRisk(q.x,q.y),p,t)}})}}
+      else if(A.place==='reposition'){const cl=q=>Math.min(9,...vis.map(f=>dist(f,q))),val=q=>{const c=cl(q);return c>=1&&c<=3?4-c:0};for(const r of LO.rw.firsts(u,A))with1(r,()=>{const v0=val(r);for(const p of ts())place((val({x:p[0],y:p[1]})-v0)*1.2,p,r)})}
+      else if(A.place==='shatterTotem'){for(const p of ts()){const t=totems.find(t=>t.x===p[0]&&t.y===p[1]),h=P.shatterTotem.hits(t).filter(m=>!hidden(m,u)),left=t.turns*0.8;place((t.totem==='ward'?h.filter(m=>threat(m)).length*t.pulse*3/lvl*0.5:t.totem==='flame'?h.reduce((s,f)=>{const d=Math.max(0,LO.elemHit(t.pulse*3,f,'fire'));return s+Math.min(d,f.hp)/lvl*foc(f)+(d>=f.hp?12:0)},0):h.filter(m=>m.manaMax&&m.mana<m.manaMax*0.5).length*2)-left,p)}}
+      else if(A.place==='toll'){const h=LO.base(u,A),m=LO.rw.firsts(u,A).sort((a,b)=>hpOf(a)-hpOf(b))[0];if(m)with1(m,()=>{for(const p of ts()){const t=at(p[0],p[1]);if(!t)continue;place((Math.min(h,t.max-t.hp)*0.8+(threat(t)?A.graveShield*0.5:0))/lvl*(1.4-hpOf(t))-3-hpOf(m)*4,p,m)}})}
+      else if(A.place==='fate'){const f=P.fate.of(u,A).filter(t=>!(t.st.shared_fate>0)).sort((a,b)=>(hpOf(a)-hpOf(b))||a.x-b.x||a.y-b.y);if(f.length>1){const [a,b]=f;place(5+(pals.length?2:0)+Math.min(3,(near(a,2)+near(b,2))*0.5),[b.x,b.y],a)}}
+      else if(A.place==='double'){const [id,S]=P.double.strike(u,A);for(const t of LO.rw.firsts(u,A))with1(t,()=>{const d=est(id,t);for(const p of ts()){const q={x:p[0],y:p[1]};place(4+Math.min(d,t.hp)/lvl*foc(t)+(d>=t.hp?12:0)+near(q,1)*1.5+(1-hpOf(u))*4-hzRisk(q.x,q.y)*0.3,p,t)}})}
+      else if(A.place==='hang'){if(E.LO.pv.env.rains().some(r=>r.kind==='arrow'&&r.owner===u))return;for(const p of ts()){const q={x:p[0],y:p[1]};let v=0;for(const f of vis){const d=dist(f,q);if(d>=1&&d<=2&&mates.some(m=>dist(m,q)<dist(m,f)))v+=4/d}place(Math.min(8,v),p)}}
+      else if(A.place==='ride'){const now=near(u,1),low=hpOf(u)<0.5;for(const p of ts()){const q={x:p[0],y:p[1]},n=near(q,1);place((now-n)*(low?3:1.2)+(low?0:vis.some(f=>dist(f,q)<=3)&&!vis.some(f=>dist(f,u)<=3)?4:0)+(ht(q.x,q.y)-ht(u.x,u.y))*0.5-hzRisk(q.x,q.y),p)}}
       done();return}
+    const spot=(list,val)=>{let b=null;for(const m of list){if(m.obj||m.totem||hidden(m,u)||!inRange(u,A,m.x,m.y))continue;const v=val(m);if(v>1.5&&(!b||v>b[0]))b=[v,m]}if(b)C.push([Math.min(14,b[0]),()=>act(u,a,null,{x:b[1].x,y:b[1].y}),a])};
+    if(A.tree){if(E.LO.pv.env.rains().some(r=>r.kind==='tree'&&r.owner===u))return;return spot(alive(),m=>{let v=0;for(const o of alive())if(!o.obj&&!o.totem&&dist(o,m)<=2)v+=(o.team===u.team?0.8:-0.5)*Math.min(A.treeRegen*6,o.max-o.hp+(o.team===u.team&&near(o,3)?A.treeRegen*3:0))/lvl;return v})}
+    if(A.nullify)return spot(alive(),m=>{let v=0;for(const o of alive())if(!o.obj&&!o.totem&&dist(o,m)<=1)v+=o.team!==u.team?(spellUser(o)?6:0):spellUser(o)?-4:0;return v});
+    if(A.livingWall){if(walls.some(w=>w.live&&w.owner===u))return;let b=null;const soft=pals.filter(m=>threat(m));for(const f of vis){for(const [x,y] of nbrs(f.x,f.y)){if(!inb(x,y)||at(x,y)||!inRange(u,A,x,y))continue;const q={x,y},tl=E.LO.pv.env.tiles(A,u,q).filter(([a1,b1])=>!at(a1,b1)),v=tl.length*0.9+vis.filter(o=>tl.some(([a1,b1])=>dist(o,{x:a1,y:b1})<=3)).length*1.1+(soft.some(m=>dist(m,q)<dist(m,f))?2:0);if(tl.length>1&&(!b||v>b[0]))b=[v,q]}}if(b)C.push([Math.min(9,b[0]),()=>act(u,a,null,b[1]),a]);return}
+    if(A.orderAll){const m=mates.filter(m=>!m.totem&&!m.obj&&!m.follows&&dist(m,u)<=A.orderAll);return self(m.some(o=>near(o,5))?m.length*1.7:0)}
+    if(A.wayOut)return self(!u.wayOut&&!near(u,1)&&vis.some(f=>{const d=dist(f,u);return d>1&&d<=(u.mv||3)+2})?2.5:0);
+    if(A.layHands){for(const t of targets(u,a)){const h=Math.min(u.max*A.layHands,t.max-t.hp);if(hpOf(t)<0.5&&hpOf(u)>0.45&&!PLh(t))onU(t,h/lvl*(1.3-hpOf(t))*0.8-(1-hpOf(u))*5)}return}
+    if(A.swapWounds){for(const t of pick(a,targets(u,a))){const s=N.woundShare(u,t,A);onU(t,s<0.08?0:(s*t.max+s*u.max)/lvl*0.7*foc(t))}return}
+    if(A.howl){const pt=petOf(u);return self(pt?vis.filter(f=>dist(f,pt)<=A.howl&&!(f.st.fear>0)).length*2.4:0)}
+    if(A.severs){const l=LO.linkOf(u);if(!l)return;const p=LO.base(u,A)*(1+A.severs*(u.karma||0));return self(N.severHits(u,l).reduce((s,f)=>{const d=Math.max(0,LO.applyPct(p,LO.mitigationPct(u,f,A)));return s+Math.min(d,f.hp)/lvl*foc(f)+(d>=f.hp?12:0)},0)-2.5)}
     if(A.smoke){let b=null;for(const m of mates){if(m.totem||m.obj||!inRange(u,A,m.x,m.y))continue;const v=mates.filter(o=>!o.obj&&!o.totem&&dist(o,m)<=1&&threat(o,AI.rangedMinRange)).reduce((s,o)=>s+(1.6+(1-hpOf(o))*3)*Math.min(2,threat(o,AI.rangedMinRange)),0)-by(m,1,vis)*2;if(v>2.5&&(!b||v>b[0]))b=[v,m]}
       if(b)C.push([Math.min(12,b[0]),()=>act(u,a,null,{x:b[1].x,y:b[1].y}),a]);return}
     if(A.seed){if(E.LO.pv.env.rains().some(r=>r.kind==='seed'&&r.owner===u))return;const P1=LO.base(u,A);let b=null;for(const m of alive()){if(m.obj||m.totem||hidden(m,u)||!inRange(u,A,m.x,m.y))continue;let v=0;for(const o of alive())if(!o.obj&&!o.totem&&dist(o,m)<=1)v+=o.team===u.team?Math.min(P1,o.max-o.hp+(near(o,3)?P1*0.3:0))/lvl*0.45:hidden(o,u)?0:1.2;if(v>1.5&&(!b||v>b[0]))b=[v,m]}
@@ -294,6 +315,12 @@ function step(E,u){
     if(fx.trial){for(const t of targets(u,a))if(!(t.st.trial>0)&&dist(t,u)<=(u.mv||3)+1)onU(t,3+outOf(u)*0.35);return}
     if(fx.blood_price){if(hpOf(u)<0.5)return;for(const t of targets(u,a))if(!(t.st.blood_price>0)&&threat(t)&&hpOf(t)<0.6)onU(t,2.5+threat(t)+(0.6-hpOf(t))*9);return}
     if(fx.poisoned_cup){for(const t of pick(a,targets(u,a)))if(!(t.st.poisoned_cup>0)){const d=Math.max(0,LO.elemHit(A.wound,t,'poison'));onU(t,Math.min(d,t.hp)/lvl*0.65*foc(t))}return}
+    if(fx.weak_point){for(const t of pick(a,targets(u,a)))if(!(t.st.weak_point>0))onU(t,1+(t.guard?4:0)+Math.max(0,LO.armorPct(u,t,true))*0.09+Math.min(2,by(t,2,pals)))
+      return}
+    if(fx.called){if((u.verse||0)>=5)return;for(const t of targets(u,a))if(!(t.st.called>0)&&(t.ab||[]).length>1)onU(t,2.4+(near(t,4)?0.5:0));return}
+    if(fx.mantle){const n=vis.filter(f=>brawler(f)&&dist(f,u)<=(f.mv||3)+1).length;return self(n?1+n*A.mantleDot*3/lvl*0.4:0)}
+    if(fx.aloft)return self(u.ab.some(x=>AB[x]&&(AB[x].vantage||AB[x].place==='star')&&!(u.cd[x]>0)&&cost(u,x)+A.c<=L&&manaCost(u,x)<=u.mana)&&near(u,4)?4:0);
+    if(fx.reap){for(const t of pick(a,targets(u,a)))if(!(t.st.reap>0))onU(t,2+outOf(t)*0.5);return}
     if(A.merges){const pt=petOf(u);return self(pt&&near(u,2)?3+pt.hp/lvl*0.3:0)}
     if(fx.spellbreak){const c=vis.filter(f=>spellUser(f)&&f.mana>=2&&dist(f,u)<=A.r+1).length;return self(c?3+1.5*c:0)}
     if(A.finale)return self(u.songs.reduce((s,x)=>{const S=LO.encoreOf(AB[x.a],u),bad=S.k==='dmg'||S.k==='debuff',n=by(S.self?u:x,S.radius||1,bad?vis:mates.filter(m=>near(m,4)));return s+n*(bad?1.8:1.2)},0))};
@@ -325,7 +352,7 @@ function step(E,u){
         const v=on?4+((u.aim||0)===CR.aim.max-1?2:0):soon?3.5:0;if(v>0)C.push([v,()=>act(u,a,u),a])}continue}
     if(A.markQuarry&&u.quarry&&u.quarry.hp>0&&u.quarry.st.quarry>0)continue; // one Quarry at a time: keep the one in hand
     if(A.shots){const pool=pick(a,targets(u,a));if(pool.length){const rem=new Map(pool.map(t=>[t,t.hp])),list=[];let v=0;
-        for(let i=0;i<A.shots;i++){let bt=null,bv=-1;for(const t of pool){const r=rem.get(t);if(r<=0)continue;const d=est(a,t),first=!list.includes(t),w=t.totem?Math.min(d,r)/lvl*0.5+(d>=r?5:0):Math.min(d,r)/lvl+(first?rider(A,t)+(1-t.hp/t.max)*1.5:(A.stagger||0)/7)+(d>=r?12:0);if(w>bv){bv=w;bt=t}}
+        for(let i=0;i<A.shots;i++){let bt=null,bv=-1;for(const t of pool){const r=rem.get(t);if(r<=0)continue;const d=est(a,t),first=!list.includes(t),w=t.totem&&!LO.nw.fooled(t)?Math.min(d,r)/lvl*0.5+(d>=r?5:0):Math.min(d,r)/lvl+(first?rider(A,t)+(1-t.hp/t.max)*1.5:(A.stagger||0)/7)+(d>=r?12:0);if(w>bv){bv=w;bt=t}}
           if(!bt)break;list.push(bt);rem.set(bt,rem.get(bt)-est(a,bt));v+=bv}
         if(list.length)C.push([v,()=>{u.shotList=list;return act(u,a,list[0])},a])}continue}
     if(A.doctrine){if(A.doctrine===wantDoc&&u.doctrine!==wantDoc)C.push([(u.doctrine?4:9)+mates.length,()=>act(u,a,u),a]);continue}
@@ -363,13 +390,13 @@ function step(E,u){
           for(const f of foes)if(onTiles(f,fp.hit)){const d=A.k==='dmg'?est(a,f)*shareAt(fp,A,f,aim):0;v+=(d/lvl*foc(f)+rider(A,f)+(d>=f.hp?12:0)+bias(A,f))*sure(f)}
           if(LO.friendly(A)){let ko=false;for(const f of standing())if(f.team===u.team&&!f.gate&&fp.hit.has(f.x+','+f.y)){const d=est(a,f)*shareAt(fp,A,f,aim);if(f.totem)v-=Math.min(d,f.hp)/lvl*0.5;else{ko=ko||d>=f.hp;v-=AI_OWN*(d/lvl+rider(A,f))*sure(f)}}if(ko)continue;
             if(led&&reachOf(led)<=1){const m=mates.filter(m=>m!==u&&!fp.hit.has(m.x+','+m.y)&&dist(m,led)<=(led.mv||3)+1).length;if(m)v-=0.35*AI_OWN*Math.max(1,LO.base(u,A)/lvl*0.7)}}   // it would carry the cast in among friends
-          if(A.k==='dmg')for(const f of totems)if(f.totem==='keg'){if(f.owner===u&&fp.hit.has(f.x+','+f.y))v+=kegV(f)}else if(f.team!==u.team&&fp.hit.has(f.x+','+f.y)){const d=est(a,f)*shareAt(fp,A,f,aim);v+=Math.min(d,f.hp)/lvl*0.5+(d>=f.hp?5:0)}
+          if(A.k==='dmg')for(const f of totems)if(f.totem==='keg'){if(f.owner===u&&fp.hit.has(f.x+','+f.y))v+=kegV(f)}else if(f.team!==u.team&&fp.hit.has(f.x+','+f.y)){const d=est(a,f)*shareAt(fp,A,f,aim);v+=LO.nw.fooled(f)?d/lvl+1.5:Math.min(d,f.hp)/lvl*0.5+(d>=f.hp?5:0)}
           if(A.wild&&v>0)v+=foes.filter(f=>onTiles(f,fp.tiles)).length*1.5;
           if(A.well&&v>0){const mine=wells.find(w=>w.owner===u),n=[...fp.hit].length;v+=n*2.5+(n>1?3:0);if(mine&&foes.some(f=>dist(f,mine)<=mine.radius))v*=0.5} // the well lingers and sets up other spells
           if(A.corpse&&v>0&&u.ab.some(x=>AB[x]&&AB[x].corpseRaise)&&LO.minionRoom(units,u)>0&&corpses.length<2)v-=4; // keep the last body for a raise
           if(A.dashLine&&v>0){const c=dashCells(u,A,aim);let end=null;for(const p of c)if(!at(p.x,p.y)&&!noStop(p.x,p.y))end=p;if(!end)v=0;else{const n=near(end,1);if(u.hp<u.max*0.5)v-=n*3}}
           if(v>0)C.push([v,()=>act(u,a,led,aim,late?(led?'follow':'spot'):undefined),a])}}
-      else for(const t of pick(a,targets(u,a))){const d=A.k==='dmg'?est(a,t):0,v=t.totem==='keg'?kegV(t):t.totem?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl*foc(t)+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3+(A.law?LO.lawAI(u,A,t):0)+(A.lien||A.compound?LO.ledgerAI(u,A,t):0)+bias(A,t);if(v>0)C.push([v,()=>act(u,a,t),a,A.k==='dmg'&&d>=t.hp&&!t.totem?t:null])}   // the 4th: a foe it kills
+      else for(const t of pick(a,targets(u,a))){const d=A.k==='dmg'?est(a,t):0,v=t.totem==='keg'?kegV(t):t.totem&&!LO.nw.fooled(t)?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl*foc(t)+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3+(A.law?LO.lawAI(u,A,t):0)+(A.lien||A.compound?LO.ledgerAI(u,A,t):0)+bias(A,t);if(v>0)C.push([v,()=>act(u,a,t),a,A.k==='dmg'&&d>=t.hp&&!t.totem?t:null])}   // the 4th: a foe it kills
       continue}
     if(A.k==='heal'){if(groundTargeted(A)){for(const t of alive().filter(f=>f.team===u.team&&f.hp<f.max)){const g=areaUnits(u,A,{x:t.x,y:t.y});const v=g.reduce((s,m)=>s+(m.team===u.team?heal(a,m):-(m.hp<m.max?AI_OWN*Math.min(effP(u,A,a),m.max-m.hp)/lvl*(m.hp<m.max*AI.healBelowFraction?1.6:1)+2:0)),0)+echoV(A,t,effP(u,A,a));if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}}
       else for(const t of targets(u,a)){const h0=heal(a,t),v=h0?h0+echoV(A,t,effP(u,A,a)):0;if(v>0)C.push([v,()=>act(u,a,t),a])}continue}
@@ -434,8 +461,18 @@ function step(E,u){
     if(A.k==='trap'){if(A.persist&&traps.some(r=>r.owner===u&&r.a===a))continue;const p=trapPlan(a,A);if(p)C.push([p[0],()=>act(u,a,null,p[1]),a]);continue}
   }
   if(ins.kind)for(const c of C)c[0]*=INS.selfMult(ins,u,AB[c[2]],ictx);
-  return C};
-  const C=build();
+  return bluff(C)};
+  // Shadow Double: never the same thing every time (user, 2026-12-23). One roll as its turn starts decides whether it cloaks at all and whether it then lies low;
+  // the turn it begins unseen, another picks: send the double, strike for real, or stay hidden.
+  const ruse=u.ab.includes('shadow_double')?(u.ruse&&u.ruse.turn===TURN?u.ruse:(u.ruse={turn:TURN,came:u.st.vanish>0,cloak:Math.random()<AI.ruse.cloak,low:Math.random()<(u.cd.shadow_double>1?AI.ruse.lowBluff:AI.ruse.low),kind:null})):null;
+  const isDbl=a=>AB[a]&&AB[a].place==='double',harms=a=>isDbl(a)||AB[a]&&(AB[a].k==='dmg'||AB[a].k==='debuff');
+  function bluff(C){if(!ruse)return C;if(!(u.st.vanish>0))return ruse.came||ruse.cloak?C:C.filter(c=>!(AB[c[2]].fx&&AB[c[2]].fx.vanish));
+    if(!ruse.came)return ruse.low?C.filter(c=>!harms(c[2])):C;
+    return ruse.kind==='double'?C.filter(c=>isDbl(c[2])):ruse.kind==='real'?C.filter(c=>!isDbl(c[2])):ruse.kind==='hide'?C.filter(c=>!harms(c[2])):C}
+  let C=build();
+  if(ruse&&ruse.came&&u.st.vanish>0&&!ruse.kind){const can=C.some(c=>isDbl(c[2])),kill=C.some(c=>c[3]&&!isDbl(c[2])),crowd=foes.some(f=>!f.totem&&!hidden(f,u)&&foes.filter(g=>g!==f&&!g.totem&&dist(f,g)<=2).length>1);
+    const w=(kill?AI.ruse.kill:u.hp<u.max*0.4?AI.ruse.hurt:crowd?AI.ruse.crowd:AI.ruse.even).slice();if(!can)w[0]=0;
+    let r=Math.random()*(w[0]+w[1]+w[2]);ruse.kind=(r-=w[0])<0?'double':(r-=w[1])<0?'real':'hide';C=bluff(C)}
   const mc=a=>(typeof manaCost==='function'?manaCost(u,a):0)||0;
   const fin=C.map(([v,go,a])=>{let s=v/(0.6+0.4*Math.max(1,cost(u,a)));if(u.usedAb&&u.usedAb.has(a)&&a!==u.attackId)s*=0.85;if(mc(a)>0&&u.manaMax&&u.mana<u.manaMax*0.25)s*=0.8;return [s,go]}).sort((x,y)=>y[0]-x[0]);
   const canMove=L>=moveCost(u)&&!isBlocked(u,'move')&&!(CR.movement.standardMoveOncePerTurn&&u.hasMovedThisTurn);

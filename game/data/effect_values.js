@@ -122,7 +122,7 @@
     kings_writ: c => 0.1 * c.out, hue: c => 0.1 * c.out, break_word: c => 0.4 * c.spellShare * c.out, unbent: c => 0.3 * (1 - c.physShare) * c.inc,
     chanting: () => 0, last_rider: c => 0.05 * c.out, riding: c => 0.05 * c.out, lantern: c => 0.1 * c.out, overwatch: c => 0.4 * c.out, breath: c => c.out / 3, vessel: c => 0.8 * c.inc, command_mark: c => 0.1 * c.out, warned: c => 0.25 * c.out,
     sure_foot: c => 0.05 * c.out, vigil: c => 0.35 * c.inc, no_pass: c => 0.3 * c.out, counter: c => 0.3 * c.out, roused: c => 0.15 * c.out, not_yet: c => 0.8 * c.out, undying: c => 1.2 * c.inc, linger: c => 0.3 * c.out, overload: c => 0.6 * c.out,
-    dread_chain: c => 0.3 * c.out, trial: c => 0.25 * c.out, soul_claim: c => 0.4 * c.out, blood_price: c => 0.6 * c.inc, spellbreak: c => 0.5 * c.out, poisoned_cup: c => 0.5 * c.out,
+    dread_chain: c => 0.3 * c.out, trial: c => 0.25 * c.out, weak_point: c => 0.3 * c.out, shared_fate: c => 0.35 * c.out, called: c => 0.2 * c.out, mantle: c => 0.25 * c.out, hold_charge: c => 0.25 * c.out, aloft: c => 0.2 * c.out, reap: c => 0.3 * c.inc, soul_claim: c => 0.4 * c.out, blood_price: c => 0.6 * c.inc, spellbreak: c => 0.5 * c.out, poisoned_cup: c => 0.5 * c.out,
     widen: c => 0.3 * c.out, twin: c => 0.6 * c.out, quickcast: c => ap(c), reach: () => 0,
     rot: c => -2, shield: () => 0, poison: () => 0, bleed: () => 0, burn: () => 0, regen: () => 0
   };
@@ -277,6 +277,10 @@
     // phase 5: the AI weighs these on the real board (ai.js, newPlan)
     coverShield: v => (v || 0) * 0.6, scan: (v, c) => 0.1 * c.out, shatters: (v, c) => 0.3 * c.out, needsSt: () => 0, steals: (v, c) => 0.4 * c.out, confess: (v, c) => 0.4 * c.out, smoke: (v, c) => 0.3 * c.out, seed: (v, c) => 0.4 * c.out,
     bodyTurns: (v, c) => 0.1 * c.out, ritesShield: v => v || 0, lingerPer: () => 0, playOn: (v, c) => 0.6 * c.out, wound: (v, c) => 0.4 * c.out, merges: (v, c) => 0.5 * c.out, finale: (v, c) => 0.7 * c.out,
+    // phase 6
+    shoveStep: (v, c) => 0.25 * c.out, pins: (v, c) => 0.4 * c.out, tree: (v, c) => 0.8 * c.out, treeRegen: () => 0, pulses: (v, c) => 0.5 * c.out, graveShield: v => v || 0, fateShare: (v, c) => 0.4 * c.out, fateTurns: () => 0, bankVerses: (v, c) => 0.1 * c.out, mantleDot: () => 0, decoyHp: (v, c) => 0.4 * c.inc,
+    orderAll: (v, c) => 0.6 * c.out, holdShield: () => 0, wayOut: (v, c) => 0.3 * c.out, hangs: (v, c) => 0.6 * c.out, layHands: (v, c) => 1.2 * c.inc, swapWounds: (v, c) => 0.8 * c.out, livingWall: (v, c) => 0.5 * c.out, drags: (v, c) => 0.3 * c.out, nullify: (v, c) => 0.4 * c.out, howl: (v, c) => 0.4 * c.out, severs: (v, c) => 0.2 * c.out,
+    needsVanish: (v, c) => -0.3 * c.out, strikes: (v, c) => 0.8 * c.out,
     choose: () => 0, of: () => 0, place: (v, c) => 0.4 * c.out, cmd: (v, c) => 0.6 * c.out, command: (v, c) => -0.15 * v * c.out, cmdMark: (v, c) => later(0.3 * c.out, c), spendKarma: (v, c) => 0.1 * c.out,
     needsLink: () => 0, onlyLink: () => 0, giveManaPct: (v, c) => v * 25 * c.manaValue * c.manaNeed, behind: (v, c) => 0.15 * c.out, keepAim: () => 0, zone: (v, c) => 0.8 * c.out, warns: () => 0, hexes: () => 0, chainShare: () => 0,
     // Rune Guard: a rune guards while held and pays when released; the AI weighs the real board (LO.rune.ai, LO.rune.worth)
