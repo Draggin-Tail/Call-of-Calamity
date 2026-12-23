@@ -1,57 +1,371 @@
 {
- "squire": {"atk_iron_sword":8,"slash":20,"stone_toss":5,"shield_bash":12,"second_wind":12},
- "scout": {"atk_longbow":5,"shortbow":8,"expose":3,"hit_and_fade":11},
- "acolyte": {"atk_iron_mace":5,"spirit_spark":4,"salve":22,"radiant_bolt":20},
- "apprentice": {"atk_wand_fire":8,"spark":5,"ember":9,"chill":11,"frost_nova":5},
- "warrior": {"atk_iron_sword":9,"pommel":6,"cleave":11,"shield_charge":10,"execute":28},
- "sentinel": {"rune_strike":13,"ward_rune":6,"atk_iron_sword":4},
- "bulwark": {"atk_iron_mace":12,"slam":13,"fortify":15,"rampart_strike":14,"phalanx":13,"crushing":22,"battering_charge":16,"bastion_call":9},
- "rogue": {"atk_steel_dagger":4,"backstab":12,"cheap_shot":9,"fan_knives":6},
- "monk": {"atk_wraps":5,"palm":6,"tiger_pounce":5,"chi_wave":5,"force_palm":13,"flurry":6,"whirlwind_kick":12},
- "berserker": {"atk_greatsword":11,"axe":18,"reckless":21,"rending":9,"hemorrhage":20,"exsanguinate":22,"reaving_charge":10},
- "archer": {"atk_longbow":6,"rapid_fire":3,"volley":13,"covering_fire":8,"arrow_storm":16},
- "marksman": {"atk_crossbow":4,"snap_shot":3,"pierce_shot":9,"cripple_shot":6,"disrupting_round":7,"explosive":9,"deadeye":8,"snipe":18},
- "tracker": {"atk_longbow":6,"hunt_shot":11,"viper":9,"caltrops":5,"bear_trap":5,"explosive_trap":11,"oil_trap":4,"flash_trap":4},
- "cleric": {"atk_iron_mace":6,"mend":12,"heal":37,"radiant_surge":26,"smite":12,"holy_nova":19,"circle_mending":16},
- "druid": {"atk_staff_nature":9,"bloom":18,"overgrowth":21,"thorn_whip":13},
- "shaman": {"atk_wand_nature":6,"spirit_mend":11,"warding_chant":5,"chain_heal":11,"earth_shock":8},
- "wizard": {"atk_staff_storm":11,"fire":16,"ice_blast":15,"bolt":15,"gravity_well":10},
- "necro": {"atk_wand_shadow":8,"drain":11,"soul_rend":15,"corpse_burst":17},
- "enchanter": {"atk_wand_arcane":7,"mind_spike":11,"stasis":10},
- "bard": {"atk_lute":5,"ballad":5,"discord":7,"crescendo":3},
- "shadowknight": {"atk_iron_sword":9,"dark_grip":6,"clinging_dark":6,"soul_leech":8,"harm_touch":18,"dread_aura":1,"dragging_dark":10},
- "shadowmage": {"atk_steel_dagger":4,"arcane_shiv":6,"blink_strike":7,"umbral_ambush":13,"rift_pulse":10,"umbral_snare":5,"void_lance":23},
- "warlord": {"atk_iron_sword":9,"command_strike":8,"banner_plant":16,"pincer":13,"overrun":17,"rally_cry":5},
- "assassin": {"atk_steel_dagger":4,"hidden_blade":5,"shadowstep":10,"eviscerate":11,"throwing_knives":3,"garrote":10,"headshot":19,"coup_de_grace":18},
- "songweaver": {"atk_lute":8,"motif":4,"lifesong":5,"warding_hymn":5,"thunderous_chorus":5,"discordant_dirge":3},
- "spellbow": {"atk_longbow":4,"ember_shot":8,"frost_shot":4,"arc_shot":4,"flicker_shot":7,"prism_burst":9},
- "paladin": {"atk_iron_mace":10,"holy_strike":5,"condemn":3,"zealous_charge":9,"consecrate":13,"smite_evil":17,"judgement_day":14},
- "blood_knight": {"atk_greatsword":14,"sanguine_lance":10,"crimson_tithe":19,"bloodbath":19,"crimson_reaping":23},
- "warden": {"atk_iron_mace":11,"knotted_fist":5,"rootbind":7,"barkskin":18,"earthshaker":18,"vine_lash":7},
- "siegebreaker": {"atk_crossbow":5,"buckler_bolt":4,"breaching_shot":7,"point_blank":9,"counter_battery":8,"bombardment":13,"sapper_shell":10},
- "zen_archer": {"atk_longbow":4,"gale_shot":9,"flying_kick":6,"gale_sweep":5,"heavens_descent":17,"cloud_step_shot":10},
- "ranger": {"atk_longbow":4,"silencing_arrow":5,"hawkeye_shot":8,"call_of_flame":7,"hail_of_thorns":9},
- "beastlord": {"atk_claws":5,"feral_rend":10,"rampage_order":19,"savage_pounce":10},
- "ascetic": {"atk_wraps":4,"soul_palm":5,"spirit_tithe":10,"transference":21,"dragon_palm":23,"spirit_ward":10},
- "inquisitor": {"atk_iron_mace":9,"lash_penance":5,"blood_offering":13,"heretics_brand":8,"scourge":8,"exorcism":16,"cleansing_fire":14},
- "stormcaller": {"atk_staff_storm":11,"static_field":9,"bolt_rush":12,"thunder_mend":6,"charged_ward":10,"squall":12,"tempest_surge":47},
- "spirit_warder": {"atk_natural":6,"spirit_bite":7},
- "dread_wraith": {"atk_natural":6,"wraith_touch":4},
- "skeleton": {"atk_natural":6,"claw":7},
- "bone_golem": {"atk_natural":6,"golem_slam":6,"grave_bulwark":7},
- "skeleton_archer": {"atk_natural":6,"bone_arrow":5},
- "dire_wolf": {"atk_natural":7,"m_fang":8},
- "cave_bear": {"atk_natural":12,"m_maul":18,"m_swipe":15},
- "giant_spider": {"atk_natural":9,"m_spit":12,"m_fang":10},
- "ghoul": {"atk_natural":9,"m_rot_claw":12,"m_fang":10},
- "banshee": {"atk_natural":6,"m_drain":6},
- "bone_archer": {"atk_natural":9,"m_bone_hurl":14,"m_fang":10},
- "fire_elemental": {"atk_natural":12,"m_ember":11,"m_flame_burst":26},
- "stone_golem": {"atk_natural":14,"m_slam":38,"m_harden":17},
- "storm_elemental": {"atk_natural":10,"m_spark":12},
- "drake_whelp": {"atk_natural":11,"m_fire_breath":27,"m_fang":13,"m_tail":15},
- "basilisk": {"atk_natural":13,"m_fang":15,"m_spit":17},
- "maw_horror": {"atk_natural":10,"m_maul":16},
- "elder_drake": {"atk_natural":15,"m_fire_breath":35,"m_tail":20,"m_maul":22},
- "barrow_king": {"atk_natural":14,"m_rot_claw":17,"m_drain":15,"m_slam":38}
+ "squire": {
+  "atk_iron_sword": 8,
+  "slash": 20,
+  "stone_toss": 5,
+  "shield_bash": 12,
+  "second_wind": 12
+ },
+ "scout": {
+  "atk_longbow": 5,
+  "shortbow": 8,
+  "expose": 3,
+  "hit_and_fade": 11
+ },
+ "acolyte": {
+  "atk_iron_mace": 5,
+  "spirit_spark": 4,
+  "salve": 22,
+  "radiant_bolt": 20
+ },
+ "apprentice": {
+  "atk_wand_fire": 8,
+  "spark": 5,
+  "ember": 9,
+  "chill": 11,
+  "frost_nova": 5
+ },
+ "warrior": {
+  "atk_iron_sword": 9,
+  "pommel": 6,
+  "cleave": 11,
+  "shield_charge": 10,
+  "execute": 28
+ },
+ "sentinel": {
+  "rune_strike": 13,
+  "ward_rune": 6,
+  "atk_iron_sword": 4
+ },
+ "bulwark": {
+  "atk_iron_mace": 12,
+  "slam": 13,
+  "fortify": 15,
+  "rampart_strike": 14,
+  "phalanx": 13,
+  "crushing": 22,
+  "battering_charge": 16,
+  "bastion_call": 9
+ },
+ "rogue": {
+  "atk_steel_dagger": 4,
+  "backstab": 12,
+  "cheap_shot": 9,
+  "fan_knives": 6
+ },
+ "monk": {
+  "atk_wraps": 5,
+  "palm": 6,
+  "tiger_pounce": 5,
+  "chi_wave": 5,
+  "force_palm": 13,
+  "flurry": 6,
+  "whirlwind_kick": 12
+ },
+ "berserker": {
+  "atk_greatsword": 11,
+  "axe": 18,
+  "reckless": 21,
+  "rending": 9,
+  "hemorrhage": 20,
+  "exsanguinate": 22,
+  "reaving_charge": 10
+ },
+ "archer": {
+  "rapid_fire": 3,
+  "arcing_shot": 9,
+  "ricochet": 8,
+  "parting_shot": 8,
+  "volley": 13,
+  "covering_fire": 8,
+  "arrow_storm": 16,
+  "atk_longbow": 6
+ },
+ "marksman": {
+  "disrupting_round": 9,
+  "pierce_shot": 10,
+  "exit_wound": 11,
+  "explosive": 10,
+  "silencing_bolt": 4,
+  "snipe_legs": 17,
+  "snipe_hands": 17,
+  "snipe_head": 22,
+  "atk_crossbow": 4
+ },
+ "tracker": {
+  "hunt_shot": 11,
+  "viper": 9,
+  "bear_trap": 5,
+  "caltrops": 5,
+  "explosive_trap": 9,
+  "oil_trap": 4,
+  "atk_longbow": 6
+ },
+ "cleric": {
+  "atk_iron_mace": 6,
+  "mend": 12,
+  "heal": 37,
+  "radiant_surge": 26,
+  "smite": 12,
+  "holy_nova": 19,
+  "circle_mending": 16
+ },
+ "druid": {
+  "atk_staff_nature": 9,
+  "bloom": 18,
+  "overgrowth": 21,
+  "thorn_whip": 13
+ },
+ "shaman": {
+  "atk_wand_nature": 6,
+  "spirit_mend": 11,
+  "warding_chant": 5,
+  "chain_heal": 11,
+  "earth_shock": 8
+ },
+ "wizard": {
+  "atk_staff_storm": 11,
+  "fire": 16,
+  "ice_blast": 15,
+  "bolt": 15,
+  "gravity_well": 10
+ },
+ "necro": {
+  "atk_wand_shadow": 8,
+  "drain": 11,
+  "soul_rend": 15,
+  "corpse_burst": 17
+ },
+ "enchanter": {
+  "atk_wand_arcane": 7,
+  "mind_spike": 11,
+  "stasis": 10
+ },
+ "bard": {
+  "atk_lute": 5,
+  "ballad": 5,
+  "discord": 7,
+  "crescendo": 3
+ },
+ "shadowknight": {
+  "atk_iron_sword": 9,
+  "dark_grip": 6,
+  "clinging_dark": 6,
+  "soul_leech": 8,
+  "harm_touch": 18,
+  "dread_aura": 1,
+  "dragging_dark": 10
+ },
+ "shadowmage": {
+  "atk_steel_dagger": 4,
+  "arcane_shiv": 6,
+  "blink_strike": 7,
+  "umbral_ambush": 13,
+  "rift_pulse": 10,
+  "umbral_snare": 5,
+  "void_lance": 23
+ },
+ "warlord": {
+  "command_strike": 8,
+  "hold_order": 14,
+  "banner_plant": 16,
+  "overrun": 17,
+  "rally_cry": 5,
+  "atk_iron_sword": 9
+ },
+ "assassin": {
+  "atk_steel_dagger": 4,
+  "hidden_blade": 5,
+  "shadowstep": 10,
+  "eviscerate": 11,
+  "throwing_knives": 3,
+  "garrote": 10,
+  "headshot": 19,
+  "coup_de_grace": 18
+ },
+ "songweaver": {
+  "atk_lute": 8,
+  "motif": 4,
+  "lifesong": 5,
+  "warding_hymn": 5,
+  "thunderous_chorus": 5,
+  "discordant_dirge": 3
+ },
+ "spellbow": {
+  "atk_longbow": 4,
+  "ember_shot": 8,
+  "frost_shot": 4,
+  "arc_shot": 4,
+  "flicker_shot": 7,
+  "prism_burst": 9
+ },
+ "paladin": {
+  "atk_iron_mace": 10,
+  "holy_strike": 5,
+  "condemn": 3,
+  "zealous_charge": 9,
+  "consecrate": 13,
+  "smite_evil": 17,
+  "judgement_day": 14
+ },
+ "blood_knight": {
+  "atk_greatsword": 14,
+  "sanguine_lance": 10,
+  "crimson_tithe": 19,
+  "bloodbath": 19,
+  "crimson_reaping": 23
+ },
+ "warden": {
+  "knotted_fist": 5,
+  "rootbind": 7,
+  "barkskin": 18,
+  "earthshaker": 18,
+  "vine_lash": 7,
+  "atk_iron_mace": 11
+ },
+ "siegebreaker": {
+  "atk_crossbow": 5,
+  "buckler_bolt": 4,
+  "breaching_shot": 7,
+  "point_blank": 9,
+  "counter_battery": 8,
+  "bombardment": 13,
+  "sapper_shell": 10
+ },
+ "zen_archer": {
+  "atk_longbow": 4,
+  "gale_shot": 9,
+  "flying_kick": 6,
+  "gale_sweep": 5,
+  "heavens_descent": 17,
+  "cloud_step_shot": 10
+ },
+ "ranger": {
+  "atk_longbow": 4,
+  "silencing_arrow": 5,
+  "hawkeye_shot": 8,
+  "call_of_flame": 7,
+  "hail_of_thorns": 9
+ },
+ "beastlord": {
+  "atk_claws": 5,
+  "feral_rend": 10,
+  "rampage_order": 19,
+  "savage_pounce": 10
+ },
+ "ascetic": {
+  "soul_palm": 5,
+  "spirit_ward": 10,
+  "transference": 21,
+  "dragon_palm": 23,
+  "atk_wraps": 4
+ },
+ "inquisitor": {
+  "atk_iron_mace": 9,
+  "lash_penance": 5,
+  "blood_offering": 13,
+  "heretics_brand": 8,
+  "scourge": 8,
+  "exorcism": 16,
+  "cleansing_fire": 14
+ },
+ "stormcaller": {
+  "atk_staff_storm": 11,
+  "static_field": 9,
+  "bolt_rush": 12,
+  "thunder_mend": 6,
+  "charged_ward": 10,
+  "squall": 12,
+  "tempest_surge": 47
+ },
+ "spirit_warder": {
+  "atk_natural": 6,
+  "spirit_bite": 7
+ },
+ "dread_wraith": {
+  "atk_natural": 6,
+  "wraith_touch": 4
+ },
+ "skeleton": {
+  "atk_natural": 6,
+  "claw": 7
+ },
+ "bone_golem": {
+  "atk_natural": 6,
+  "golem_slam": 6,
+  "grave_bulwark": 7
+ },
+ "skeleton_archer": {
+  "atk_natural": 6,
+  "bone_arrow": 5
+ },
+ "dire_wolf": {
+  "atk_natural": 7,
+  "m_fang": 8
+ },
+ "cave_bear": {
+  "atk_natural": 12,
+  "m_maul": 18,
+  "m_swipe": 15
+ },
+ "giant_spider": {
+  "atk_natural": 9,
+  "m_spit": 12,
+  "m_fang": 10
+ },
+ "ghoul": {
+  "atk_natural": 9,
+  "m_rot_claw": 12,
+  "m_fang": 10
+ },
+ "banshee": {
+  "atk_natural": 6,
+  "m_drain": 6
+ },
+ "bone_archer": {
+  "atk_natural": 9,
+  "m_bone_hurl": 14,
+  "m_fang": 10
+ },
+ "fire_elemental": {
+  "atk_natural": 12,
+  "m_ember": 11,
+  "m_flame_burst": 26
+ },
+ "stone_golem": {
+  "atk_natural": 14,
+  "m_slam": 38,
+  "m_harden": 17
+ },
+ "storm_elemental": {
+  "atk_natural": 10,
+  "m_spark": 12
+ },
+ "drake_whelp": {
+  "atk_natural": 11,
+  "m_fire_breath": 27,
+  "m_fang": 13,
+  "m_tail": 15
+ },
+ "basilisk": {
+  "atk_natural": 13,
+  "m_fang": 15,
+  "m_spit": 17
+ },
+ "maw_horror": {
+  "atk_natural": 10,
+  "m_maul": 16
+ },
+ "elder_drake": {
+  "atk_natural": 15,
+  "m_fire_breath": 35,
+  "m_tail": 20,
+  "m_maul": 22
+ },
+ "barrow_king": {
+  "atk_natural": 14,
+  "m_rot_claw": 17,
+  "m_drain": 15,
+  "m_slam": 38
+ }
 }

@@ -24,7 +24,7 @@ function step(E,u){
     if(onWinch(u)){openGateBy(u);return true}
     const [wx,wy]=GATE.winch;if(L>=moveCost(u)+AB.open_gate.c&&!u.hasMovedThisTurn&&!isBlocked(u,'move')&&reach(u).has(wx+','+wy)){return seq(moveTo(u,wx,wy),()=>true)}
   }
-  const ok=u.ab.filter(a=>AB[a]&&!(AB[a].swap&&!AB[a].linkReach)&&!AB[a].swapPet&&cost(u,a)<=L&&!(AB[a].ct>0&&u.cast)&&!(u.cd[a]>0)&&!blockReason(u,a));
+  const ok=LO.rw.expand(u.ab).filter(a=>AB[a]&&!(AB[a].swap&&!AB[a].linkReach)&&!AB[a].swapPet&&cost(u,a)<=L&&!(AB[a].ct>0&&u.cast)&&!(u.cd[a]>0)&&!blockReason(u,a));
   // Why a turn ends with no skill used (design/ai_tactics.md, phase 1): read by the engines' telemetry.
   const whyIdle=(fin,moving)=>{if(fin&&fin.length)return fin[0][0]>0.5?(moving?'closing in':'other'):'nothing worth it';
     const all=u.ab.filter(a=>AB[a]&&!AB[a].passive&&a!==u.attackId);if(!all.length)return 'no skills';
@@ -66,7 +66,7 @@ function step(E,u){
   const stVal=(k,q,t,friend)=>{if(!EF||k==='shield')return 0;const sd=SDEF[k];if(t.st.tranquil>0&&!friend&&SDEF.tranquil.immune.includes(k))return 0;
     let n=Array.isArray(q)?q[0]:q;const cur=t.st[k];if(cur&&!(sd&&sd.stackable)&&!Array.isArray(q)){const left=typeof cur==='number'?cur:1;if(typeof n==='number'&&n<=left)return 0;if(typeof n==='number')n-=left}
     const v=EF.status(SDEF,k,Array.isArray(q)?[n,q[1]]:n,1,ctxFor(t,friend)).v;return k==='fear'?v*(dist(t,u)<=(t.mv||3)+reachOf(t)?1.5:0.3):v}; // Fear keeps t off this unit alone: worth it on one that could come for it
-  const SELF_HAND=new Set(['shield','vanish','taunt','kings_writ','lantern','break_word','unbent','running_fire','last_rider','steeled','thorns','zoc','unmovable','standfast','parry','siege','farsight','haste','reckless','exposed','winded','dazed','evasion','widen','reach','twin','quickcast','regen','deathSave']);   // self statuses priced by hand in the self block
+  const SELF_HAND=new Set(['shield','vessel','vanish','taunt','kings_writ','lantern','break_word','unbent','running_fire','last_rider','steeled','thorns','zoc','unmovable','standfast','parry','siege','farsight','haste','reckless','exposed','winded','dazed','evasion','widen','reach','twin','quickcast','regen','deathSave']);   // self statuses priced by hand in the self block
   const rider=(A,t)=>{if(t.totem)return 0;let v=0;const fx=A.fx||{};
   v+=kitRider(A,t);if(t.team!==u.team)v+=LO.pv.aiSkill(u,A,t); // what this side's passives add
   if(A.blessing&&(u.bless||0)<CR.blessing.max&&u.ab.some(x=>AB[x]&&AB[x].k==='heal')&&alive().some(m=>m.team===u.team&&m.hp<m.max*0.85))v+=2;
@@ -102,6 +102,13 @@ function step(E,u){
     const lk=LO.linkOf(u);if(lk){const miss=lk.max-lk.hp;if(miss>0&&(A.linkShare||A.linkMend))v+=Math.min(miss,A.linkShare?LO.base(u,A)*A.linkShare:A.linkMend)/lvl*0.8;if(A.linkMove&&NEG.some(k=>lk.st[k]))v+=5}
     if(A.shadeGain&&(u.shade||0)<CR.shade.max)v+=2;
     if(A.release&&u.runes)v+=LO.rune.worth(u,t);
+    // class overhaul phase 4: a Warlord's mark, the Ascetic's Tether, a bolt that goes on through, a warning to a foe that must come close
+    if(A.cmdMark){const m=LO.rw.mark(u);v+=m===t?0.5:(m?0.5:2)+Math.min(2,mates.filter(w=>w!==u&&dist(w,t)<=(w.mv||3)+reachOf(w)).length)*0.7}
+    if(t.st.command_mark>0&&mates.some(w=>w!==u&&w.cmdTarget===t&&(w.command||0)<CR.command.max))v+=1.2;
+    if(A.k==='dmg'&&LO.usesWeapon(A)&&u.ab.includes('spirit_link'))for(const f of LO.rw.onTether(u))v+=Math.min(f.hp,LO.applyPct(CR.link.tether*u.pa,LO.partPct(null,f,{stat:'magic'})))/lvl;
+    if(A.behind){const b=LO.farSide(u,t),f=at(b.x,b.y);if(f&&f!==u&&!f.totem){const d=LO.applyPct(LO.base(u,A)*A.behind,LO.mitigationPct(u,f,A));v+=f.team===u.team?-AI_OWN*(d/lvl)-(d>=f.hp?50:0):d/lvl+(d>=f.hp?10:0)}}
+    if(A.chainShare&&A.area==='chain')for(const f of foes.filter(f=>f!==t&&!hidden(f,u)&&dist(f,t)<=CR.areaShapes.chain.radius).sort((p,q)=>dist(p,t)-dist(q,t)).slice(0,CR.areaShapes.chain.extraTargets)){const d=LO.applyPct(LO.base(u,A)*A.chainShare,LO.mitigationPct(u,f,A));v+=Math.min(d,f.hp)/lvl*foc(f)+(d>=f.hp?10:0)}
+    if(A.warns)v+=t.st.warned>0?-5:LO.meleeWeapon(t.wpn)&&dist(t,u)>1&&dist(t,u)<=(t.mv||3)+1?3:-1.5;
     if(A.stunIfFlank&&(amb||flank(u,t))&&!(t.st.stun>0))v+=7;
     if(A.riftEcho){const o=LO.riftEcho(rifts,u,t,A.riftEcho,dist);if(o)v+=foes.filter(f=>f!==t&&!hidden(f,u)&&dist(f,o)<=A.riftEcho).length*4}
     if(REFV){const fx=A.fx||{};   // combos the kit can cash next turn (worth what they pay, times the chance they follow)
@@ -126,6 +133,7 @@ function step(E,u){
     const res=Math.max(0,1-LO.partPct(null,f0,{stat:'magic',element:E.element})/100);return (2+u.ma/lvl*0.55)*w*w*close*res*enchantFit(k,t,f0)};
   const ally=(A,t)=>{const EFA=EF;let v=0;const fx=A.fx||{},th=near(t,3)>0;if(A.enchant)return enchantValue(A,t);
     if(A.spendVolts&&A.spendVolts.shieldPer&&th)v+=(u.volts||0)*A.spendVolts.shieldPer/lvl*0.5;
+    if(A.giveManaPct&&t.manaMax)v+=Math.min(t.manaMax*A.giveManaPct,t.manaMax-t.mana)*0.4;
     if(A.giveMana&&t.manaMax&&t.mana<t.manaMax*0.7)v+=Math.min(A.giveMana,t.manaMax-t.mana)*0.5;if(!EFA&&(fx.tempo1||fx.tempo2)&&!(t.st.tempo2>0))v+=1.5;
     if(A.linkBleed&&!(t.st.bloodthirst>0))v+=near(t,3)?3:0.5;
     if(fx.shield)v+=Math.max(0,Math.min(fx.shield/lvl,12)-(t.st.shield||0)/lvl*0.6)*(th?0.7:0.25);if(!EFA){if(fx.haste&&!(t.st.haste>0))v+=th?2.5:4;if(fx.clarity&&!(t.st.clarity>0)&&t.manaMax&&t.mana<t.manaMax*0.7)v+=Math.min(8,(t.manaMax-t.mana)*0.35);if(fx.empowered&&!(t.st.empowered>0))v+=5}
@@ -212,9 +220,44 @@ function step(E,u){
     if(has('vanguard')&&!near(u,2)&&u.ab.some(x=>AB[x]&&LO.gapCloser(AB[x])))return'vanguard';
     if(has('breaker')&&u.ab.some(x=>AB[x]&&LO.weaponSkill(AB[x])))return'breaker';
     return has('riposte')?'riposte':has('vanguard')?'vanguard':null};
+  // ---- class overhaul phase 4 ----
+  const atkD=(w,t)=>{const A=LO.resolve(w,AB[w.attackId]);return Math.max(0,LO.applyPct(LO.base(w,A),LO.mitigationPct(w,t,A)))};   // an ordered ally's Attack
+  // Command kept can become a Strike! (about half of the best ally's Attack each): a cheap order must beat that while a mark is there to feed it
+  const saved=()=>{if(!u.ab.includes('strike_order'))return 0;const b=Math.max(0,...foes.filter(f=>!hidden(f,u)).slice(0,1).flatMap(f=>mates.filter(m=>m!==u&&!m.obj&&!m.totem).map(m=>atkD(m,f))));return Math.min(2.5,b/lvl*0.3)};
+  const orderPlan=(a,A,C)=>{
+    if(A.cmd==='fight'){const m=LO.rw.mark(u),d=LO.rw.fighters(u).reduce((s,w)=>s+atkD(w,m),0);if(d>0)C.push([d/lvl*foc(m)+(d>=m.hp?12:0),()=>act(u,a,u),a]);return}
+    for(const t of targets(u,a)){
+      if(A.cmd==='strike'){const f=LO.rw.strikeAim(u,t),d=f?atkD(t,f):0;if(d>0)C.push([Math.min(d,f.hp)/lvl*foc(f)+(d>=f.hp?12:0),()=>act(u,a,t),a]);continue}
+      const n=near(t,3);if(!n||t.guard)continue;C.push([3+Math.min(3,n)*1.2+(1-t.hp/t.max)*6+ally(A,t)*0.5-saved(),()=>act(u,a,t),a])}};   // Hold!
+  const placePlan=(a,A)=>{let best=null,bv=1.5;const E1=LO.rw,go=(v,p,al)=>{if(v>bv){bv=v;best=[v,()=>{if(al)u.orderFor=al;return summon(u,a,p[0],p[1])}]}};
+    if(A.place==='advance'){const m=E1.mark(u),keep=saved();   // send whoever can reach no foe to where one is in reach; pull a shooter out of a melee
+      for(const al of E1.takers(u,A)){const r=Math.max(reachOf(al),LO.resolve(al,AB[al.attackId]).r||1),on=foes.filter(f=>!hidden(f,al)),n0=Math.min(99,...on.map(f=>dist(f,al))),far=r>=AI.rangedMinRange;if(n0<=r&&!(far&&n0<=1))continue;
+        const was=u.orderFor;u.orderFor=al;const ts=E1.tiles(u,A);u.orderFor=was;
+        for(const p of ts){const q={x:p[0],y:p[1]},n=Math.min(99,...on.map(f=>dist(f,q)));if(hzRisk(q.x,q.y))continue;let v;if(far&&n0<=1)v=n>1?4+(n<=r?1:0):0;else v=n<=r?4+(m&&dist(m,q)<=r?2:0)-(far?0.4*Math.max(0,2-n):0):0;go(v-keep,p,al)}}
+      return best}
+    if(A.place==='drive'){const q=u.quarry;for(const o of E1.driven(u,A)){const st=o.P.steps.slice(0,o.n),fall=st.reduce((s,x)=>s+(x[2]>jumpOf(q)?LO.fallDmg(q,Math.floor(x[2])):0),0),slam=o.n===A.hexes?0:0;let v=(fall+slam)/lvl;
+        const tr=traps.find(r=>r.x===o.x&&r.y===o.y&&r.team!==q.team);if(tr){const T=LO.resolve(tr.owner,AB[tr.a]);v+=LO.base(tr.owner,T)*2/lvl+(T.chain?3:2)}
+        const soft=p=>mates.filter(m=>m!==u&&dist(m,p)<=1&&reachOf(m)>=AI.rangedMinRange).length+(reachOf(u)>=AI.rangedMinRange&&dist(u,p)<=1?1:0);if(reachOf(q)<=1)v+=2.5*(soft(q)-soft(o));if(hzRisk(o.x,o.y))v+=4;go(v,[o.x,o.y])}
+      return best}
+    if(A.place==='spring'){for(const p of E1.tiles(u,A)){const r=traps.find(r=>r.owner===u&&r.x===p[0]&&r.y===p[1]&&AB[r.a].chain);if(!r)continue;let v=0;
+        LO.trapChain(r,traps,x=>AB[x.a],dist).forEach((c,n)=>{const T=LO.resolve(c.owner,AB[c.a]),at0={x:c.x,y:c.y},on=T.snap?foes.filter(f=>dist(f,at0)<=T.snap).sort((x,y)=>(y===u.quarry)-(x===u.quarry)||dist(x,at0)-dist(y,at0)).slice(0,1):standing().filter(f=>!f.totem&&dist(f,at0)<=(T.radius===undefined?1:T.radius));
+          for(const f of on){const d=LO.applyPct(LO.base(c.owner,T)*LO.chainMult(n,0)*(u.quarry===f?2:1),LO.mitigationPct(c.owner,f,T));v+=f.team===u.team?-AI_OWN*d/lvl-(d>=f.hp?50:0):Math.min(d,f.hp)/lvl+(d>=f.hp?12:0)+(T.fx?2:0)}});
+        go(v-1,p)}
+      return best}
+    if(A.place==='root'){const hurt=u.hp<u.max*0.45,n0=near(u,1);for(const p of E1.tiles(u,A)){const q={x:p[0],y:p[1]},n=near(q,1);go(hurt?2.5*(n0-n):n0?0:n?3+n:0,p)}return best}
+    return null};
+  const rainPlan=(a,A)=>{walks=walks||foes.filter(f=>!hidden(f,u)).map(f=>[f,walkOf(f)]);const S=LO.resolve(u,AB[A.zone]);let best=null,bv=3;const seen=new Set();
+    for(const [f0,w0] of walks)for(const k of w0.slice(0,3).concat([f0.x+','+f0.y])){if(seen.has(k))continue;seen.add(k);const [x,y]=k.split(',').map(Number);if(!inb(x,y)||rockAt(x,y)||!inRange(u,A,x,y))continue;let v=0;
+      for(const [f,w] of walks)if(w.some(q=>{const [i,j]=q.split(',').map(Number);return dist({x:i,y:j},{x,y})<=(A.radius||1)}))v+=0.65*(Math.min(f.hp,LO.applyPct(LO.base(u,S),LO.mitigationPct(u,f,S)))/lvl*foc(f)+(u.arrow?1:0));   // most foes on that path will take it
+      if(v>bv){bv=v;best={x,y}}}
+    return best?[bv,best]:null};
   // every action worth taking from where the unit stands now: [value, how(), ability]. The planner (phase 3) also calls it with the unit set on another tile.
   const build=()=>{const C=[];
   for(const a of ok){const A=LO.resolve(u,AB[a]);
+    if(A.place){const p=placePlan(a,A);if(p)C.push([p[0],p[1],a]);continue}
+    if(A.k==='zone'){const p=rainPlan(a,A);if(p)C.push([p[0],()=>act(u,a,null,p[1]),a]);continue}
+    if(A.cmd){orderPlan(a,A,C);continue}
+    if(A.needsLink){const l=LO.linkOf(u);if(!l||u.st.vessel>0||u.hp<u.max*0.5)continue;const n=near(l,3);if(n&&l.hp<l.max*0.6)C.push([Math.min(20,(1-l.hp/l.max)*14+n*2.5),()=>act(u,a,u),a]);continue}   // Empty Vessel
     if(A.stance){const cur=LO.stanceOf(u);if(u.stanceTurn!==TURN&&A.stance===wantStance()&&cur!==A.stance&&near(u,7))C.push([cur?4:6,()=>{u.stanceTurn=TURN;act(u,a,u)},a]);continue}
     if(A.rune||A.retrace||A.undertow||(A.fx&&A.fx.grounding)){const v=LO.rune.ai(u,A,L);if(v>0)C.push([Math.min(14,v),()=>act(u,a,u),a]);continue} // Rune Guard
     if(A.rageGain){const cap=LO.rageCap(u),n=LO.stacks(u,'rage');if(n<cap&&near(u,3)&&u.hp>u.max*0.3)C.push([3+Math.min(2,cap-n),()=>act(u,a,u),a]);continue}
@@ -279,7 +322,7 @@ function step(E,u){
           if(A.corpse&&v>0&&u.ab.some(x=>AB[x]&&AB[x].corpseRaise)&&LO.minionRoom(units,u)>0&&corpses.length<2)v-=4; // keep the last body for a raise
           if(A.dashLine&&v>0){const c=dashCells(u,A,aim);let end=null;for(const p of c)if(!at(p.x,p.y)&&!noStop(p.x,p.y))end=p;if(!end)v=0;else{const n=near(end,1);if(u.hp<u.max*0.5)v-=n*3}}
           if(v>0)C.push([v,()=>act(u,a,led,aim,late?(led?'follow':'spot'):undefined),a])}}
-      else for(const t of pick(a,targets(u,a))){const d=A.k==='dmg'?est(a,t):0,v=t.totem?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl*foc(t)+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3-(A.aimDiscount&&u.aim>0?1:0)+(A.law?LO.lawAI(u,A,t):0)+(A.lien||A.compound?LO.ledgerAI(u,A,t):0)+bias(A,t);if(v>0)C.push([v,()=>act(u,a,t),a,A.k==='dmg'&&d>=t.hp&&!t.totem?t:null])}   // the 4th: a foe it kills
+      else for(const t of pick(a,targets(u,a))){const d=A.k==='dmg'?est(a,t):0,v=t.totem?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl*foc(t)+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3+(A.law?LO.lawAI(u,A,t):0)+(A.lien||A.compound?LO.ledgerAI(u,A,t):0)+bias(A,t);if(v>0)C.push([v,()=>act(u,a,t),a,A.k==='dmg'&&d>=t.hp&&!t.totem?t:null])}   // the 4th: a foe it kills
       continue}
     if(A.k==='heal'){if(groundTargeted(A)){for(const t of alive().filter(f=>f.team===u.team&&f.hp<f.max)){const g=areaUnits(u,A,{x:t.x,y:t.y});const v=g.reduce((s,m)=>s+(m.team===u.team?heal(a,m):-(m.hp<m.max?AI_OWN*Math.min(effP(u,A,a),m.max-m.hp)/lvl*(m.hp<m.max*AI.healBelowFraction?1.6:1)+2:0)),0)+echoV(A,t,effP(u,A,a));if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}}
       else for(const t of targets(u,a)){const h0=heal(a,t),v=h0?h0+echoV(A,t,effP(u,A,a)):0;if(v>0)C.push([v,()=>act(u,a,t),a])}continue}
@@ -333,6 +376,9 @@ function step(E,u){
     if(A.k==='move'&&A.beside==='hurt'){if(u.hp<=u.max*0.5)continue; // Ride Back: to a hurt ally with foes on them, to take the blows
       let best=null,bv=0;for(const [k] of slipMap(u,a)){const [x,y]=k.split(',').map(Number);for(const m of alive().filter(m=>m.team===u.team&&m!==u&&m.hp<=m.max/2&&dist(m,{x,y})===1)){const on=foes.filter(f=>dist(f,m)===1&&!hidden(f,u)).length;const v=on?4+on*2+(1-m.hp/m.max)*3:0;if(v>bv){bv=v;best=[x,y]}}}
       if(best)C.push([bv,()=>seq(moveTo(u,best[0],best[1],cost(u,a),A.mv,false,A.climbBonus||0,a),()=>noteAbility(u,a)),a]);continue}
+    if(A.keepAim){const now=near(u,1);if(!now)continue; // Relocate: step out of reach and keep the Aim
+      let best=null,bv=now;for(const [k] of slipMap(u,a)){const [x,y]=k.split(',').map(Number),n=near({x,y},1)+(hzRisk(x,y)?9:0);if(n<bv){bv=n;best=[x,y]}}
+      if(best)C.push([3+2*(now-bv)+(u.aim||0),()=>seq(moveTo(u,best[0],best[1],cost(u,a),A.mv,false,0,a),()=>noteAbility(u,a)),a]);continue}
     if(A.k==='move'){const melee=u.ab.filter(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r<=1&&x!==a);
       if(!melee.length||(foes.some(f=>dist(f,u)===1&&!hidden(f,u))&&!flowGain(A)))continue;
       let best=null,bv=0;for(const [k] of slipMap(u,a)){const [x,y]=k.split(',').map(Number);if(A.climbBonus&&ht(x,y)<=ht(u.x,u.y))continue;const adj=foes.filter(f=>dist(f,{x,y})===1&&!hidden(f,u));

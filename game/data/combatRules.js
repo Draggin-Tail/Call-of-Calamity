@@ -34,8 +34,9 @@ window.GAME_DATA.combatRules = {
     barbed:    { label: 'Barbed', bleed: [3, 0.1667] },                 // turns, share of Physical a turn
     pinning:   { label: 'Pinning', fx: { slow: 2 } },
     whistling: { label: 'Whistling', stagger: 8 },
-    broadhead: { label: 'Broadhead', power: 1.5, range: -1 }
+    broadhead: { label: 'Broadhead', power: 1.3, range: -1 }
   },
+  command: { max: 3, range: 5 },   // Warlord: gained when an ally strikes his mark, spent on orders (LO.rw)
   doctrines: ['blitz', 'bastion', 'skirmish'],   // Warlord: one per team, statuses doc_<id> (bonus) and doc_<id>_cost (drawback)
   verse: { max: 6 },                       // Bard: verses banked for Crescendo (each song, and each Attack with an instrument, adds one, up to this)
   flow: { max: 3 },                                       // Monk: openers build it, finishers spend it; it lasts until a foe's blow costs HP
@@ -46,7 +47,7 @@ window.GAME_DATA.combatRules = {
   debt: { capPct: 0.3, repay: 0.25, interest: 0.1 },      // Blood Knight's Crimson Debt: cap (share of max HP), repaid per damage dealt, lost as HP each own turn
   shade: { max: 3 },                                      // Shadowmage's own Charge
   coatings: { hits: 3, vanishMult: 2, poisonTurns: 6, sickened: 3, mana: 3, manaShare: 0.5, stagger: 15 },   // stagger 10 -> 15 (AI phase 6 batch 2, user 2026-12-20); mana back to 3 once coats were priced by their rider (set-up pass)   // Rogue
-  link: { breakRange: 6, share: 0.25 },                   // Ascetic's Spirit Link
+  link: { breakRange: 6, share: 0.25, karma: 3, tether: 0.35 },                   // Ascetic's Spirit Link
   contract: { mult: 1.15 },                               // Assassin
   vantage: { per: 0.15, max: 0.45 },                      // Zen Archer
   rifts: { turns: 3, pulseRadius: 1 },                    // Shadowmage
@@ -210,6 +211,10 @@ window.GAME_DATA.combatRules = {
     stance_breaker:  { label: 'Breaker Stance', stance: 'breaker', armorBonus: -10, desc: 'Breaker Stance: weapon skills that hit add 2 Exposed stacks. -10% armor.' },
     stance_vanguard: { label: 'Vanguard Stance', stance: 'vanguard', damageTakenMultiplier: 1.15, gapReach: 1, strikeMult: 1.3, movedHexes: 2, desc: 'Vanguard Stance: gap closers reach 1 further; the first strike after moving 2+ hexes in a turn deals +30%. Takes 15% more damage.' },
     runeward:       { label: 'Rune Ward', decrement: 'ownTurnEnd', desc: 'Rune Ward: resists the elements of the runes released over it.' },
+    command_mark:   { negative: true, label: "Commander's Mark", decrement: 'ownTurnEnd', desc: "Commander's Mark: each strike on it by the Warlord's allies gives the Warlord 1 Command." },
+    warned:         { negative: true, label: 'Warned', decrement: 'ownTurnEnd', desc: 'Warned: moving closer to the Marksman stops it and draws a shot.' },
+    breath:         { label: 'Shared Breath', apDelta: 1, decrement: 'ownTurnEnd', desc: 'Shared Breath: 1 extra action point on its next turn.' },
+    vessel:         { label: 'Empty Vessel', decrement: 'ownTurnEnd', desc: 'Empty Vessel: takes every blow and harmful status aimed at its linked ally.' },
     grounding:      { label: 'Grounding', decrement: 'ownTurnEnd', desc: 'Grounding: takes half the damage of elemental spells that hit allies next to it.' },
     holdline:  { label: 'Holding the Line', zone: 1, decrement: 'ownTurnEnd', desc: 'Holding the Line: with a melee weapon, strikes foes that move out of its reach.' },
     doc_blitz:        { label: 'Blitz', damageDealtMultiplier: 1.2, killRefund: 1, desc: 'Blitz doctrine: +20% damage; a kill returns 1 AP once a turn.' },

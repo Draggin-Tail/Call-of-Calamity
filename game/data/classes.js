@@ -135,32 +135,32 @@ window.GAME_DATA.classes = {
   archer: {
     name: 'Archer', command: 'Archery', g: 'Ar', role: 'ranged', tier: 2, requires: ['scout'],
     hp: 20, pa: 8, ma: 2, spd: 10, mv: 3, jump: 1, guard: 1,
-    ab: ['rapid_fire', 'barbed_arrows', 'pinning_arrows', 'whistling_arrows', 'broadhead_arrows', 'volley', 'covering_fire', 'arrow_storm'],
+    ab: ['rapid_fire', 'quiver', 'arcing_shot', 'ricochet', 'parting_shot', 'volley', 'covering_fire', 'rain_mark', 'arrow_storm'],
     arch: 'martial',
     equip: { weapons: ['bow', 'crossbow', 'handxbow', 'dagger'], offhand: [], armor: ['medium', 'light'] },
     gear: { MainHand: 'longbow', Head: 'chain_coif', Body: 'chain_hauberk' },
     selectable: true,
-    signature: 'Bow-master of volume: swaps arrows to bleed, slow, delay or hit harder, then fills the air with them.'
+    signature: 'Master of volume: picks arrows for the moment, fills the sky, and decides where foes can safely walk.'
   },
   marksman: {
     name: 'Marksman', command: 'Sharpshoot', g: 'Ma', role: 'ranged', tier: 2, requires: ['squire', 'scout'],
-    hp: 20, pa: 9, ma: 2, spd: 9, mv: 3, jump: 1, guard: 1,
-    ab: ['snap_shot', 'steady_aim', 'pierce_shot', 'cripple_shot', 'disrupting_round', 'explosive', 'deadeye', 'snipe'],
+    hp: 22, pa: 10, ma: 2, spd: 9, mv: 3, jump: 1, guard: 1,
+    ab: ['disrupting_round', 'steady_aim', 'pierce_shot', 'warning_shot', 'relocate', 'exit_wound', 'explosive', 'silencing_bolt', 'snipe'],
     arch: 'martial',
     equip: { weapons: ['crossbow', 'handxbow', 'bow', 'dagger'], offhand: ['shield'], armor: ['medium', 'heavy'] },
     gear: { MainHand: 'crossbow', Head: 'chain_coif', Body: 'chain_hauberk' },
     selectable: true,
-    signature: 'Patient sniper: stands still to build Aim for reach and critical hits, then spends it on one great shot.'
+    signature: 'Patient sniper: holds still, warns foes off, and makes one shot count.'
   },
   tracker: {
     name: 'Tracker', command: 'Survival', g: 'Tr', role: 'ranged', tier: 2, requires: ['scout', 'apprentice'],
     hp: 30, pa: 11, ma: 3, spd: 10, mv: 4, jump: 2, guard: 1,
-    ab: ['hunt_shot', 'viper', 'pred_mark', 'caltrops', 'bear_trap', 'explosive_trap', 'oil_trap', 'flash_trap'],
+    ab: ['hunt_shot', 'pred_mark', 'viper', 'bear_trap', 'caltrops', 'explosive_trap', 'oil_trap', 'drive_prey', 'spring_trap'],
     arch: 'martial',
     equip: { weapons: ['bow', 'javelin', 'spear', 'dagger', 'handxbow'], offhand: ['shield'], armor: ['medium', 'light'] },
     gear: { MainHand: 'longbow', Head: 'chain_coif', Body: 'chain_hauberk' },
     selectable: true,
-    signature: 'Hunter of marked prey: hidden traps that set each other off, and a Quarry that suffers all of it twice over.'
+    signature: 'Hunter who herds: lays the ground, picks a Quarry and drives it where he wants.'
   },
 
   // ---- TIER 2: HEALERS (6 abilities each) ----
@@ -261,12 +261,12 @@ window.GAME_DATA.classes = {
   warlord: {
     name: 'Warlord', command: 'Banner', g: 'Wl', role: 'tank', tier: 3, requires: ['sentinel', 'bard'],
     hp: 48, pa: 12, ma: 5, spd: 8, mv: 4, jump: 1, guard: 1,
-    ab: ['command_strike', 'banner_plant', 'pincer', 'overrun', 'rally_cry', 'blitz', 'bastion', 'skirmish'],
+    ab: ['command_strike', 'hold_order', 'advance', 'strike_order', 'fight_as_one', 'doctrine', 'banner_plant', 'overrun', 'rally_cry'],
     arch: 'hybrid',
     equip: { weapons: ['sword', 'greatsword', 'polearm', 'spear', 'mace', 'axe'], offhand: ['shield'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'iron_sword', OffHand: 'round_shield', Head: 'plate_helm', Body: 'plate_armor' },
     selectable: true,
-    signature: 'Banner commander who sets a doctrine for the whole party, flanks with Pincer and charges through lines.'
+    signature: 'Commander who acts through allies: marks a foe, gains Command as they strike it, and spends it on orders.'
   },
   assassin: {
     name: 'Assassin', command: 'Lethality', g: 'As', role: 'melee', tier: 3, requires: ['rogue', 'archer'],
@@ -323,7 +323,7 @@ window.GAME_DATA.classes = {
   warden: {
     name: 'Warden', command: 'Grove', g: 'Wd', role: 'tank', tier: 3, requires: ['bulwark', 'druid'],
     hp: 58, pa: 10, ma: 7, spd: 8, mv: 4, jump: 1, guard: 1,
-    ab: ['knotted_fist', 'rootbind', 'barkskin', 'briar_bloom', 'lashing_vines', 'earthshaker', 'vine_lash', 'strangling_briars'],
+    ab: ['knotted_fist', 'rootbind', 'barkskin', 'briar_bloom', 'lashing_vines', 'earthshaker', 'vine_lash', 'strangling_briars', 'root_walk'],
     arch: 'hybrid',
     equip: { weapons: ['mace', 'maul', 'spear', 'polearm', 'staff', 'axe'], offhand: ['shield'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'iron_mace', OffHand: 'round_shield', Head: 'plate_helm', Body: 'plate_armor' },
@@ -375,12 +375,12 @@ window.GAME_DATA.classes = {
   ascetic: {
     name: 'Ascetic', command: 'Spirit', g: 'Ae', role: 'support', tier: 3, requires: ['monk', 'cleric'],
     hp: 46, pa: 10, ma: 9, spd: 11, pool: 22, mv: 4, jump: 2, guard: 1,
-    ab: ['soul_palm', 'spirit_link', 'spirit_swap', 'spirit_tithe', 'spirit_veil', 'transference', 'dragon_palm', 'spirit_ward'],
+    ab: ['soul_palm', 'spirit_link', 'spirit_ward', 'spirit_swap', 'shared_breath', 'spirit_veil', 'transference', 'dragon_palm', 'empty_vessel'],
     arch: 'hybrid',
     equip: { weapons: ['fist'], only: ['fist'], offhand: ['relic'], armor: ['light', 'medium'] },
     gear: { MainHand: 'wraps', OffHand: 'warding_totem', Head: 'silk_hood', Body: 'mystic_robe' },
     selectable: true,
-    signature: 'Spirit monk who links to one ally, mending and shielding it through palm strikes.'
+    signature: 'Spirit monk with a living tether to one ally: shares their pain, mends them, and strikes every foe on the line.'
   },
   inquisitor: {
     name: 'Inquisitor', command: 'Penance', g: 'Iq', role: 'healer', tier: 3, requires: ['shaman', 'necro'],
