@@ -536,7 +536,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   // ------------------------------------------------------------------ casts and abilities (index.html act / startCast / resolveCast / resolveAct)
   function act(u, a, t, aim) {
     const A = LD().resolve(u, AB[a]), g = groundTargeted(A);
-    if (g) { if (!aim) aim = t ? { x: t.x, y: t.y } : { x: u.x, y: u.y }; aim = aimOf(metaA(u, A), A, aim); t = null; }
+    if (g) { if (!aim) aim = t ? { x: t.x, y: t.y } : { x: u.x, y: u.y }; aim = aimOf(u, metaA(u, A), aim); t = null; }
     let meta = null; // Metamagic: the next spell takes Widen / Reach / Twin and uses them up
     if (LD().isSpell(A) && A.k !== 'self' && A.k !== 'summon' && (u.st.widen > 0 || u.st.reach > 0 || u.st.twin > 0)) { meta = { widen: u.st.widen > 0, reach: u.st.reach > 0, twin: u.st.twin > 0 }; u.st.widen = u.st.reach = u.st.twin = 0; }
     spent += cost(u, a); if (qcOn(u, a)) u.st.quickcast = 0; noteAbility(u, a, t); if (u.hp <= 0) return; payHp(u, A);
