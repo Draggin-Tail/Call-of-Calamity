@@ -132,7 +132,7 @@
 .sh-sub button{flex:1;min-height:40px;white-space:nowrap}
 .sh-sub button.on{background:var(--gold);color:#241a05}
 #shell select,#shell input[type=text]{width:100%;min-height:44px;background:var(--rock);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:15px}
-#sh-coach{display:flex;flex-direction:column;gap:6px}#sh-coach.ov{position:absolute;left:8px;top:8px;right:58px;z-index:6;pointer-events:none}#sh-coach.ov>*{pointer-events:auto}#sh-coach.in{margin:0 0 10px}
+#sh-coach{display:flex;flex-direction:column;gap:6px}#sh-coach.ov{position:absolute;left:8px;top:8px;right:58px;z-index:6;pointer-events:none}#sh-coach.ov>*{pointer-events:auto}#sh-coach.in{margin:0 0 10px}#sh-sheet .pb>#sh-coach.in{position:sticky;top:-12px;z-index:2;background:#0b1218;padding:12px 0 6px;margin:-12px 0 4px}
 #sh-tip{background:#0b1218;border:1px solid var(--gold);border-radius:10px;padding:10px 12px;font-size:14px}#sh-tip p{margin:4px 0 8px}#sh-tip .row{gap:8px}
 #sh-guide{background:rgba(14,22,32,.74);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border:1px solid rgba(226,178,76,.75);border-radius:10px;padding:7px 10px;font-size:13px}#sh-guide .row{gap:8px}
 #sh-guide .tgs{color:var(--gold);font-weight:600;margin-top:3px}#sh-guide .tgsay{margin-top:2px;color:#fff;font-size:14px;line-height:1.35}#sh-guide .tgl{margin-top:6px;border-top:1px solid rgba(255,255,255,.15);padding-top:5px}#sh-guide .tgl div{padding:1px 0}
@@ -446,7 +446,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     return h('div', { id: 'sh-guide' },
       h('div', { class: 'row' }, h('b', { class: 'grow', text: (c.title || 'The crossroads') + ' · ' + (c.lesson ? c.n + 1 : c.n) + ' of ' + c.of }),
         compact || c.lesson ? null : btn(open ? 'Hide ▴' : 'Steps ▾', () => { ST.world.flags.guide_open = open ? 0 : 1; tipDraw(); }, 'sm')),
-      h('div', { class: 'tgs', text: 'Now: ' + c.step }), h('div', { class: 'tgsay', text: c.say + (c.lost ? ' Cannot see it? Drag the map, or tap ◎ at the bottom right to find your party.' : '') }),
+      h('div', { class: 'tgs', text: 'Now: ' + c.step }), h('div', { class: 'tgsay', text: c.say + (c.lost ? ' Cannot see it? Drag the map, or tap ◎ at the top right to find your party.' : '') }),
       open && !c.lesson ? h('div', { class: 'tgl' }, gs.steps.map(x => h('div', { class: x.done ? 'dim' : '', text: (x.done ? '✓ ' : (x === nx ? '▶ ' : '○ ')) + x.title })), nx ? h('div', { class: 'dim', style: 'margin-top:4px', text: nx.hint }) : null) : null);
   }
   function tutFind(hl) {
@@ -464,13 +464,16 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (!el) { tutKey = null; return; } el.classList.add('tut-hl');
     if (key === tutKey) return; tutKey = key;   // bring it into view once per target, so a player's own scrolling is left alone
     setTimeout(() => { if (!el.isConnected) return; const box = el.closest('.sh-map') || el.closest('.pb'); if (!box) return; const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
-      if (r.top >= b.top + 4 && r.bottom <= b.bottom - 4 && r.left >= b.left && r.right <= b.right) return;
+      const help = box.querySelector('#sh-coach.in'), top = help && !help.contains(el) ? Math.max(b.top, help.getBoundingClientRect().bottom) : b.top;   // the instruction stays pinned over the top of a sheet
+      if (r.top >= top + 4 && r.bottom <= b.bottom - 4 && r.left >= b.left && r.right <= b.right) return;
       if (box.classList.contains('sh-map')) { box.scrollLeft += (r.left + r.width / 2) - (b.left + b.width / 2); box.scrollTop += (r.top + r.height / 2) - (b.top + b.height / 2); } else el.scrollIntoView({ block: 'center' }); }, 90);
   }
   function tipDraw() {
     document.querySelectorAll('#sh-coach').forEach(e => e.remove());
     if (view !== 'game' || !C.tipNext) { tutRing(null); return; }
-    const tip = C.tipNext(ST, tipCtx || tab) || (tipCtx ? C.tipNext(ST, tab) : null), coach = C.guideCoach ? C.guideCoach(ST, uiCtx()) : null;
+    // One help box at a time: a first-time tip goes before the coach, and inside a sheet only that sheet's own tip shows (a tab's tip waits for the tab).
+    const tip = sheetFn ? (tipCtx ? C.tipNext(ST, tipCtx) : null) : C.tipNext(ST, tipCtx || tab) || (tipCtx ? C.tipNext(ST, tab) : null);
+    const coach = !tip && C.guideCoach ? C.guideCoach(ST, uiCtx()) : null;
     if (!tip && !coach) { tutRing(null); return; }
     const el = coach ? tutFind(coach.hl) : null; if (coach && coach.hl && (coach.hl.node || coach.hl.unk) && !el) coach.lost = 1;
     const stack = h('div', { id: 'sh-coach' }, tip ? tipCard(tip) : null, coach ? guidePanel(coach, !!sheetFn) : null);
