@@ -185,6 +185,11 @@ body{display:block}
 .zm{position:absolute;z-index:6;top:calc(112px + env(safe-area-inset-top));right:8px;display:flex;flex-direction:column;gap:7px}
 .zm button,.zm .vt,.zm .rot{position:static;width:40px;height:40px;min-width:0;border-radius:50%;border:1px solid var(--fline);background:rgba(16,24,34,.82);color:var(--ink);font:700 17px system-ui;padding:0;display:grid;place-items:center}
 .zm .vt{font-size:12px}
+/* Upright: the camera buttons sit in the empty corner above the unit card, off the board (--zmB follows the card; see placeCamera). */
+@media (orientation:portrait){
+  .zm{top:auto;right:auto;left:6px;bottom:var(--zmB,120px);display:grid;grid-template-columns:repeat(3,40px);gap:6px}
+  #app.confirming .zm,#app.placing .zm{grid-template-columns:repeat(6,40px)}
+}
 #hud{position:absolute;z-index:5;left:0;right:0;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,200px);grid-template-areas:"hint hint" "cards info";gap:6px;align-items:end;padding:28px 6px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(rgba(12,19,27,0),rgba(12,19,27,.88) 34px);pointer-events:none}
 #hud>*{pointer-events:auto}
 #coach{position:absolute;z-index:30;left:50%;transform:translateX(-50%);width:min(94%,420px);box-sizing:border-box;background:#0b1218;border:1px solid var(--gold,#e2b24c);border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.35;color:#e8edf1;box-shadow:0 4px 18px rgba(0,0,0,.6)}#coach p{margin:3px 0 8px}#coach .cb{display:flex;gap:8px}#coach button{flex:1;min-height:36px;border-radius:8px;border:1px solid #3a4a58;background:#16222c;color:#e8edf1;font:600 13px system-ui,sans-serif}#coach button.pri{background:#e2b24c;color:#241a05;border-color:#e2b24c}
@@ -2408,6 +2413,10 @@ function pickTile(e){
 }
 function viewButton(){const b=$('vtb');if(b)b.textContent=VIEWS[VMODE].label}
 function toggleView(){const k=Object.keys(VIEWS);setView(k[(k.indexOf(VMODE)+1)%k.length]);try{localStorage.setItem('coc_view',VMODE)}catch(e){}viewButton();if(units)render()}
+// keeps the upright camera buttons just above the unit card, whatever the panel's height
+function placeCamera(){const a=$('app'),h=$('hud'),wide=a.classList.contains('confirming')||a.classList.contains('placing'), // one column: the hint is on top
+  t=wide&&$('hint').offsetHeight?$('hint'):$('cards');a.style.setProperty('--zmB',(a.clientHeight-h.offsetTop-t.offsetTop+6)+'px')}
+if(window.ResizeObserver){const ro=new ResizeObserver(placeCamera);['app','hud','hint','cards','info'].forEach(id=>ro.observe($(id)))}
 function zoomBy(f){ZOOM=Math.min(4,Math.max(1,ZEFF*f));if(units)render()}
 function focusActive(force){ // scroll the zoomed board so the active unit (or your deployment area) is in the middle
   const bw=$('bw');if(!bw||bw.scrollWidth<=bw.clientWidth+2&&bw.scrollHeight<=bw.clientHeight+2)return;
