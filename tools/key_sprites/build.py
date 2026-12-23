@@ -18,7 +18,7 @@ CELL, ANCHOR, TALL = 300, (150, 252), 240          # TALL: height of the standin
 LOOKS = {
     ('wood_elf', 'warrior_f'): {'src': 'wood_elf_warrior_f.jpg', 'swap': {(1, 0): 'wood_elf_warrior_f_windup.png'}},
     ('human', 'squire'): {'src': 'human_squire.jpg', 'mirror': 'short'},
-    ('human', 'squire_f'): {'src': 'human_squire_f.jpg', 'mirror': 'long'},
+    ('human', 'squire_f'): {'src': 'human_squire_f.jpg', 'mirror': 'long', 'sat': 34},
     ('human', 'scout'): {'src': 'human_scout.jpg', 'mirror': 'short', 'green': True},
     ('human', 'scout_f'): {'src': 'human_scout_f.jpg', 'mirror': 'long', 'green': True},
 }
@@ -66,6 +66,8 @@ def figures(rgb):
 # Gemini keeps raising the wrong fist in the front wind-up (row 2, figure 1), always in the same pose. 'mirror' turns the body around
 # the neck, so the sword arm goes up, and keeps the head, which looks at the target. Points are for a 2048 px picture.
 NECK = 251
+SET = (6, 7)          # the head is set down this much (right, down) on the turned body
+NAPE = [(236, 690), (262, 688), (276, 700), (290, 709), (304, 717), (304, 745), (290, 760), (236, 740)]
 HEAD_L = [(260, 712), (252, 720), (230, 721), (210, 718), (196, 708), (180, 690), (170, 650), (175, 600), (290, 600)]
 HEAD = {'long': HEAD_L + [(290, 646), (304, 662), (302, 684), (290, 699), (270, 704)],          # a bun, or hair over the ears
         'short': HEAD_L + [(290, 650), (285, 672), (279, 686), (270, 694), (262, 702)]}
@@ -92,18 +94,26 @@ def mirror_windup(path, hair):
     mm[:, ok] = m[:, idx[ok]]
     gone = cv2.dilate(mm.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
     body[gone, 3] = 0
-    hole = gone & ~m & (np.arange(512)[:, None] > 176 + .42 * np.clip(np.arange(700)[None] - c - 8, 0, None))                 # where the turned chin was: cloth from around it
-    hole &= cv2.morphologyEx((body[..., 3] > 0).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((41, 41), np.uint8)) > 0
-    src = body[..., :3].copy()
-    bad = ((body[..., 3] == 0)).astype(np.uint8)
-    d, lab = cv2.distanceTransformWithLabels(bad, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
-    ys, xs = np.where(bad == 0)
+    # The far shoulder was hidden behind the chin. Rebuild it: cloth from the shoulder up to the nape, with a dark edge, and the head set down on it.
+    m, head = np.roll(m, SET, (1, 0)), np.roll(full, SET, (1, 0))
+    slope = Image.new('L', (700, 512))
+    ImageDraw.Draw(slope).polygon([(x + 100, y - 512) for x, y in NAPE], fill=255)
+    hole = (np.array(slope) > 0) & (body[..., 3] == 0)
+    good = cv2.erode((body[..., 3] > 0).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0     # not from the outline
+    good[:, :c - 20] = False
+    d, lab = cv2.distanceTransformWithLabels((~good).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    ys, xs = np.where(good)
     mp = np.zeros((lab.max() + 1, 2), int)
     mp[lab[ys, xs]] = np.c_[ys, xs]
     q = mp[lab]
-    body[hole, :3] = src[q[..., 0], q[..., 1]][hole]
+    seam = hole | (gone & (body[..., 3] > 0)) | (cv2.dilate(hole.astype(np.uint8), np.ones((9, 9), np.uint8)) > 0) & (body[..., 3] > 0) & ~good & (np.arange(512)[:, None] > 170)
+    fillc = cv2.GaussianBlur(body[..., :3][q[..., 0], q[..., 1]], (0, 0), 2.2)
+    body[seam, :3] = fillc[seam]
     body[hole, 3] = 255
-    body[m] = full[m]
+    solid = body[..., 3] > 0
+    edge = seam & ~(cv2.erode(solid.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0)
+    body[edge, :3] = (body[edge, :3] * .38).astype(np.uint8)
+    body[m] = head[m]
     n, lab, st, _ = cv2.connectedComponentsWithStats((body[..., 3] > 0).astype(np.uint8), connectivity=4)
     body[lab != 1 + st[1:, 4].argmax()] = 0
     ys, xs = np.where(body[..., 3] > 0)
@@ -125,16 +135,19 @@ def stands_at(f, lying):
     return x, y
 
 
-def red_cloth(f, green):
+def red_cloth(f, green, sat=24):
     """the enemy's copy: grey-blue cloth turns red, or the green cloak where there is one"""
     o, a = f.copy(), f[..., 3:].astype(np.float32) / 255
     rgb = np.ascontiguousarray(f[..., :3])
-    soft = (cv2.GaussianBlur(rgb * a, (0, 0), 5) / np.maximum(cv2.GaussianBlur(a, (0, 0), 5)[..., None], .01)).clip(0, 255).astype(np.uint8)
-    hs = cv2.cvtColor(soft, cv2.COLOR_RGB2HSV).astype(np.float32)            # judged on a blurred copy, so cloth turns in whole areas
-    w = np.clip((hs[..., 1] - 24) / 9, 0, 1) * ((hs[..., 0] > 84) & (hs[..., 0] < 125))
-    if green:
-        # a green cloak turns instead of the tunic
-        w = np.clip((hs[..., 1] - 58) / 20, 0, 1) * ((hs[..., 0] > 38) & (hs[..., 0] <= 90))
+    soft = (cv2.GaussianBlur(rgb * a, (0, 0), 2.5) / np.maximum(cv2.GaussianBlur(a, (0, 0), 2.5)[..., None], .01)).clip(0, 255).astype(np.uint8)
+    area = cv2.cvtColor(soft, cv2.COLOR_RGB2HSV).astype(np.float32)          # judged on a blurred copy, so cloth turns in whole areas
+    px = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
+    lo, hi, sat = (36, 80, 46) if green else (90, 125, sat)                   # a green cloak turns instead of the tunic; steel is greyer than cloth
+    w = np.clip((area[..., 1] - sat) / 8, 0, 1) * ((area[..., 0] > lo) & (area[..., 0] < hi))
+    n, lab, st, _ = cv2.connectedComponentsWithStats((w > 0).astype(np.uint8))
+    w[np.isin(lab, [k for k in range(1, n) if st[k, 4] < 250])] = 0          # not green eyes
+    near = cv2.dilate(w, np.ones((11, 11), np.uint8))                        # its seams and edges, pixel by pixel
+    w = np.maximum(w, near * ((px[..., 1] > sat - 4) & (px[..., 0] > lo - 4) & (px[..., 0] < hi + 6)))
     L = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
     s = L[..., 1].copy()
     skin = (L[..., 0] < 22) & (s > 60)                                       # skin and leather stay
@@ -157,7 +170,7 @@ def build(race, look, d):
     for (r, c), f in figs.items():
         ax, ay = stands_at(f, c == 3 and r % 2)
         for t, sh in sheets.items():
-            g = red_cloth(f, d.get('green')) if t == 'enemy' else f
+            g = red_cloth(f, d.get('green'), d.get('sat', 24)) if t == 'enemy' else f
             im = Image.fromarray(g).convert('RGBa').resize((round(g.shape[1] * s), round(g.shape[0] * s)), Image.LANCZOS).convert('RGBA')
             x, y = round(ANCHOR[0] - ax * s), round(ANCHOR[1] - ay * s)
             assert x >= 1 and y >= 1 and x + im.width < CELL and y + im.height < CELL, (look, r, c, x, y, im.size)
@@ -170,17 +183,17 @@ def build(race, look, d):
 
 
 def sword():
-    """game/sprites/key/weapon/sword.png: points right; the grip's middle is at (16, 13) of 132 x 27"""
-    W, H, z = 44, 9, 3
+    """game/sprites/key/weapon/sword.png: points right; the grip's middle is at (16, 13) of 120 x 27"""
+    W, H, z = 40, 9, 3
     im = Image.new('RGBA', (W, H))
     C = dict(o=(38, 26, 28), w=(226, 226, 220), m=(168, 170, 172), d=(108, 110, 118), g=(206, 160, 78), G=(140, 96, 44), b=(110, 66, 40), B=(74, 42, 28))
     art = ['.........oo',
            '.........ogo',
-           '.........ogoooooooooooooooooooooooooooo',
-           'ooooooooooGowwwwwwwwwwwwwwwwwwwwwwwwwwwoo',
-           'ogobBbBbBogommmmmmmmmmmmmmmmmmmmmmmmmmmmwwo',
-           'oGobBbBbBoGodddddddddddddddddddddddddddoo',
-           'ooooooooooGoooooooooooooooooooooooooooo',
+           '.........ogooooooooooooooooooooooo',
+           'ooooooooooGowwwwwwwwwwwwwwwwwwwwwwoo',
+           'ogobBbBbBogommmmmmmmmmmmmmmmmmmmmmmmoo',
+           'oGobBbBbBoGoddddddddddddddddddddddoo',
+           'ooooooooooGooooooooooooooooooooooo',
            '.........oGo',
            '.........oo']
     for y, r in enumerate(art):
