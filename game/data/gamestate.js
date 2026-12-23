@@ -382,7 +382,7 @@
   S.skillCost = function (classId, abilityId) {
     const c = G().classes[classId]; if (!c) return null; const i = c.ab.indexOf(abilityId); if (i < 0) return null;
     if (i === 0) return 0; const A = G().abilities[abilityId], raw = (A && A.jp) ? A.jp : (S.RULES.skill.base + S.RULES.skill.step * (i - 1)) * (S.RULES.skill.tierMult[c.tier] || 1);
-    return round5(raw * (S.RULES.skill.scale || 1));   // scale keeps unlock times in step with the enemy class gates (design/jp_costs.md)
+    return round5(raw * (S.RULES.skill.scale || 1) * (c.jpScale || 1));   // scale keeps unlock times in step with the enemy class gates (design/jp_costs.md)
   };
   S.classCost = classId => G().classes[classId].ab.reduce((n, a) => n + S.skillCost(classId, a), 0);
   S.jpOf = (u, classId) => (u.jp && u.jp[classId]) || 0;
