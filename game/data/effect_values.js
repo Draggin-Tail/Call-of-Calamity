@@ -280,6 +280,7 @@
     // phase 6
     shoveStep: (v, c) => 0.25 * c.out, pins: (v, c) => 0.4 * c.out, tree: (v, c) => 0.8 * c.out, treeRegen: () => 0, pulses: (v, c) => 0.5 * c.out, graveShield: v => v || 0, fateShare: (v, c) => 0.4 * c.out, fateTurns: () => 0, bankVerses: (v, c) => 0.1 * c.out, mantleDot: () => 0, decoyHp: (v, c) => 0.4 * c.inc,
     orderAll: (v, c) => 0.6 * c.out, holdShield: () => 0, wayOut: (v, c) => 0.3 * c.out, hangs: (v, c) => 0.6 * c.out, layHands: (v, c) => 1.2 * c.inc, swapWounds: (v, c) => 0.8 * c.out, livingWall: (v, c) => 0.5 * c.out, drags: (v, c) => 0.3 * c.out, nullify: (v, c) => 0.4 * c.out, howl: (v, c) => 0.4 * c.out, severs: (v, c) => 0.2 * c.out,
+    needsVanish: (v, c) => -0.3 * c.out, strikes: (v, c) => 0.8 * c.out,
     choose: () => 0, of: () => 0, place: (v, c) => 0.4 * c.out, cmd: (v, c) => 0.6 * c.out, command: (v, c) => -0.15 * v * c.out, cmdMark: (v, c) => later(0.3 * c.out, c), spendKarma: (v, c) => 0.1 * c.out,
     needsLink: () => 0, onlyLink: () => 0, giveManaPct: (v, c) => v * 25 * c.manaValue * c.manaNeed, behind: (v, c) => 0.15 * c.out, keepAim: () => 0, zone: (v, c) => 0.8 * c.out, warns: () => 0, hexes: () => 0, chainShare: () => 0,
     // Rune Guard: a rune guards while held and pays when released; the AI weighs the real board (LO.rune.ai, LO.rune.worth)

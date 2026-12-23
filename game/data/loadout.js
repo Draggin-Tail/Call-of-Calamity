@@ -1677,7 +1677,7 @@
     if (!A.nw || u.hp <= 0) return;
     if (A.onceFight) (u.oncePer = u.oncePer || new Set()).add(A.n);
     if (A.coverShield) E.shield(u, Math.max(1, Math.round(A.coverShield * PV.give(u))));
-    if (A.scan) { for (const f of E.units()) if (f.team !== u.team && f.st.vanish > 0 && E.dist(f, u) <= A.scan) { f.st.vanish = 0; E.say(`${u.n} finds ${f.n}`); } for (const r of E.traps()) if (r.team !== u.baseTeam && E.dist(r, u) <= A.scan) r.seen = u.baseTeam; }
+    if (A.scan) { for (const f of E.units()) if (f.team !== u.team && f.st.vanish > 0 && E.dist(f, u) <= A.scan) { f.st.vanish = 0; E.say(`${u.n} finds ${f.n}`); } for (const d of E.totems()) if (d.totem === 'decoy' && d.baseTeam !== u.baseTeam && !d.known && E.dist(d, u) <= A.scan) { d.known = true; E.say(`${u.n} sees through ${d.n}'s double`); } for (const r of E.traps()) if (r.team !== u.baseTeam && E.dist(r, u) <= A.scan) r.seen = u.baseTeam; }
     if (A.playOn && u.lastSong) u.playing = Object.assign({ n: A.playOn + 1 }, u.lastSong);
     if (A.finale) { const w = (u.songs || []).map(s => Object.assign({}, s)); E.songs(u); if (u.hp > 0) u.songs = w; }
     if (A.merges) { const p = E.pet(u); if (p) { u.merged = { pet: p, hp: p.hp }; E.shield(u, p.hp); E.take(p); E.say(`${p.n} goes under ${u.n}'s skin`); } }
@@ -1763,8 +1763,14 @@
     fate: { none: 'You need two foes within range.', of: (u, A) => on().units().filter(t => fair(u, t) && !L.fears(u, t) && on().inRange(u, A, t.x, t.y)), first: (u, A) => { const f = PL.fate.of(u, A); return f.length > 1 ? f : []; },
       tiles: (u, A) => PL.fate.first(u, A).filter(t => t !== u.orderFor).map(t => [t.x, t.y]),
       go: (u, A, p) => { const E = on(), a = u.orderFor, b = PL.fate.of(u, A).find(t => t.x === p.x && t.y === p.y); if (!b || a === b) return; E.say(`${a.n} and ${b.n} share one fate`); for (const [t, o] of [[a, b], [b, a]]) { E.apply(t, { shared_fate: A.fateTurns }, u); t.fate = o; } } },
-    double: { none: 'No free hex to step to.', tiles: (u, A) => { const E = on(); return E.blocked(u, 'dash') ? [] : around(u, A.r).filter(([x, y]) => E.free(u, x, y) && L.fearOk(L.fearOf(u), u, x, y, E.dist)); },
-      go: (u, A, p) => { const E = on(), from = { x: u.x, y: u.y }; E.leap(u, p.x, p.y); if (u.x === from.x && u.y === from.y) return; const wt = u.walkTotem, k = E.plant(u, Object.assign({}, A, { totemHp: Math.max(1, Math.round(u.max * A.decoyHp)) }), 'shadow_double', from); u.walkTotem = wt; if (!k || k.totem !== 'decoy') return; k.turns = 2; k.st.taunt = 99; k.n = u.n + "'s double"; k.g = u.g; } },
+    double: { none: 'No free hex beside a foe within reach.', strike: (u, A) => { const id = !A.strikes || A.strikes === 'attack' ? u.attackId : A.strikes; return [id, L.resolve(u, AW(id))]; },
+      to: (u, A, t) => { const E = on(), S = PL.double.strike(u, A)[1], ghost = Object.assign(Object.create(u), {}); return around(t, 2).filter(([x, y]) => { const p = { x, y }; if (E.dist(p, t) !== 1 || !E.dist(p, u) || E.dist(p, u) > A.r || !E.free(u, x, y) || !L.fearOk(L.fearOf(u), u, x, y, E.dist)) return false; Object.defineProperty(ghost, 'x', { value: x, configurable: true }); Object.defineProperty(ghost, 'y', { value: y, configurable: true }); return E.canHit(ghost, S, t); }); },
+      first: (u, A) => on().units().filter(t => fair(u, t) && !L.fears(u, t) && PL.double.to(u, A, t).length),
+      tiles: (u, A) => { const f = PL.double.first(u, A); return f.includes(u.orderFor) ? PL.double.to(u, A, u.orderFor) : f.map(t => [t.x, t.y]); },
+      go: (u, A, p) => { const E = on(), t = u.orderFor, id = PL.double.strike(u, A)[0], P = AW('shadow_double'), T = E.totems(); for (const k of P.choose.concat('shadow_double')) u.cd[k] = P.cd; if (AW(id).cd) u.cd[id] = AW(id).cd;
+        for (let i = T.length - 1; i >= 0; i--) if (T[i].owner === u && T[i].totem === 'decoy') T.splice(i, 1);
+        const k = E.plant(u, Object.assign({}, A, { totem: 'decoy', totemHp: 1, quiet: 1 }), 'shadow_double', p); if (!k || k.totem !== 'decoy') return;
+        NW.guise(u, k, A); E.tell(u, `${u.n}'s double steps out`); return E.strikeAs(k, id, t); } },
     hang: { none: 'No free hex in range.', tiles: (u, A) => { const E = on(); return around(u, A.r + 2).filter(([x, y]) => E.dist(u, { x, y }) && E.inRange(u, A, x, y) && E.free(u, x, y)); }, go: (u, A, p) => { NW.lay(u, 'arrow', [[p.x, p.y]], { turns: A.hangs, a: u.lastArrow }); on().say(`${u.n} hangs an arrow in the air`); } },
     ride: { none: 'No Lightning Rod or Static foe within reach.', tiles: (u, A) => { const E = on(); if (E.blocked(u, 'dash')) return []; const at = E.rods().filter(r => r.owner === u).concat(E.units().filter(t => fair(u, t) && t.st.static > 0)).filter(t => E.dist(u, t) <= A.r), seen = new Set(), out = [];
       for (const t of at) for (const [x, y] of E.nbrs(t.x, t.y)) { const k = x + ',' + y; if (!seen.has(k) && E.free(u, x, y) && L.fearOk(L.fearOf(u), u, x, y, E.dist)) { seen.add(k); out.push([x, y]); } } return out; }, go: (u, A, p) => { on().say(`${u.n} rides the lightning`); on().leap(u, p.x, p.y); } }
@@ -1792,8 +1798,14 @@
     if (sharing) return; sharing = true;
     try { const f = on5(t, 'shared_fate') && t.fate; if (f && f.hp > 0 && f !== t && on5(f, 'shared_fate') && f.fate === t) { E.say(`${f.n} shares the blow`); E.loss(f, Math.max(1, Math.round(d * AW('shared_fate').fateShare)), u); }
       if (on5(u, 'reap') && u.hp > 0 && u.reapBy) { E.say(`${u.n} reaps what it sows`); E.elem(u.reapBy, u, Math.max(1, Math.round(d * CR6().reapShare)), 'holy', 'reap_sow'); } } finally { sharing = false; } };
+  // Shadow Double: everything a look can tell is its caster's; it breaks once it has lost A.decoyHp of the full HP
+  const OWN = new Set(['st', 'stk', 'trig', 'tf', 'bf', 'cd', 'x', 'y', 'meter', 'owner', 'totem', 'turns', 'pulse', 'cast', 'link', 'contract', 'quarry', 'lastHit', 'canGuard', 'pushImmune', 'guard', 'dead', 'ruse', 'songs', 'liens', 'law', 'walkTotem', 'orderFor', 'wayOut', 'usedAb', 'armed', 'shade', 'charge', 'minion', 'follows', 'lurk', 'cartUnit', 'root', 'cmdTarget', 'riposte', 'fate', 'callBy', 'reapBy', 'oncePer', 'pins']);
+  NW.guise = (u, k, A) => { if (u.uid != null && !u.tally) u.tally = { uses: 0, helps: 0 }; for (const f in u) if (!OWN.has(f)) k[f] = u[f]; k.turns = 2; k.shade = 0; k.trig = {}; k.pushImmune = true; k.canGuard = false; k.st.vanish = 1; k.leftHex = { x: u.x, y: u.y }; k.breakAt = Math.max(0, k.hp - Math.max(1, Math.round(u.max * A.decoyHp))); };
+  NW.cracked = t => t.totem === 'decoy' && t.hp <= (t.breakAt || 0) ? (t.hp = 0, true) : false;
+  NW.fooled = t => t.totem === 'decoy' && !t.known && !!t.owner && t.owner.hp > 0 && t.owner.st.vanish > 0;   // what the AI takes for the real one
+  NW.fade = (u, all) => { const T = on().totems(); for (let i = T.length - 1; i >= 0; i--) if (T[i].owner === u && T[i].totem === 'decoy' && (all || T[i].turns <= 1)) { on().say(`${T[i].n} fades: it was only a shadow`); T[i].hp = 0; T[i].dead = true; T.splice(i, 1); } };
   // A Shadow Double falls: it bursts
-  NW.broke = v => { const o = v.owner; if (v.totem !== 'decoy' || !o || !on()) return; const E = on(), A = L.resolve(o, AW('shadow_double')), p = Math.max(1, Math.round(L.base(o, A))); E.say(`${v.n} bursts`); for (const f of E.units().filter(f => f.team !== o.team && !f.obj && E.dist(f, v) === 1)) if (f.hp > 0) E.elem(o, f, p, 'dark', 'shadow_double'); };
+  NW.broke = v => { const o = v.owner; if (v.totem !== 'decoy' || !o || !on()) return; const E = on(), A = L.resolve(o, AW('shadow_double')), p = Math.max(1, Math.round(L.base(o, A))); E.say(`It was only a shadow: ${v.n}'s double bursts`); for (const f of E.units().filter(f => f.team !== o.team && !f.obj && E.dist(f, v) === 1)) if (f.hp > 0) E.elem(o, f, p, 'dark', 'shadow_double'); };
   // After any skill of u's (NW.after); aim still holds where the foe stood
   NW.after6 = (u, A, aim) => { const E = on(), t = aim && aim.unit;
     if (on5(u, 'called') && !A.isAttack) { const w = u.callBy; u.st.called = 0; if (w && w.hp > 0) { w.verse = Math.min((CR6().verse && CR6().verse.max) || 6, (w.verse || 0) + AW('call_response').bankVerses); E.say(`${w.n} answers ${u.n} (${w.verse} verses)`); } }
@@ -1815,10 +1827,15 @@
   NW.severHits = (u, l) => on().units().filter(f => f.team !== u.team && !f.obj && (on().dist(f, u) === 1 || on().dist(f, l) === 1));
   NW.woundShare = (u, t, A) => Math.max(0, Math.min(A.swapWounds, t.hp / t.max - u.hp / u.max));
   NW.ok6 = (u, A, t) => !(t.totem === 'keg' && t.owner !== u) && !(A.swapWounds && (big(t) || t.obj || NW.woundShare(u, t, A) < 0.02)) && !(A.layHands && t.hp >= t.max);
-  NW.block6 = (u, A) => A.place === 'hang' && !u.lastArrow ? 'Use Ember, Frost or Arc Strike first.' : A.wayOut && u.wayOut ? 'Your way out is already marked.' : L.isSpell(A) && !A.isAttack && NW.nulled(u) ? 'No spell can be started from this ground.' : '';
+  const useable = (u, x) => (u.ab || []).includes(x) && !(u.cd[x] > 0) && !L.weaponBlocked(u, AW(x)), REAL = ['umbral_ambush', 'blink_strike'];
+  const dblBlock = (u, A) => { if (!A.needsVanish) return ''; if (!(u.st.vanish > 0)) return 'Only from Vanish.'; const x = A.strikes; if (!x) return '';
+    if (x === 'attack') return REAL.some(r => useable(u, r) && L.manaCost(AW(r), u) + L.manaCost(A, u) <= u.mana) ? 'Use Umbral Ambush or Blink Strike while you can.' : L.weaponBlocked(u, AW(u.attackId)) ? 'You are Disarmed.' : '';
+    return !(u.ab || []).includes(x) ? `Learn ${AW(x).n} first.` : u.cd[x] > 0 ? `${AW(x).n} is cooling down.` : L.weaponBlocked(u, AW(x)) ? 'You are Disarmed.' : ''; };
+  NW.block6 = (u, A) => dblBlock(u, A) || (A.place === 'hang' && !u.lastArrow ? 'Use Ember, Frost or Arc Strike first.' : A.wayOut && u.wayOut ? 'Your way out is already marked.' : L.isSpell(A) && !A.isAttack && NW.nulled(u) ? 'No spell can be started from this ground.' : '');
   NW.turnEnd6 = u => { const E = on();
     if (on5(u, 'hold_charge') && !(u.hexMoved > 0) && !u.movedAny) { E.say(`${u.n} holds`); E.shield(u, u.holdN || 1); }
     if (u.wayOut) { const w = u.wayOut; u.wayOut = null; if ((u.x !== w.x || u.y !== w.y) && E.free(u, w.x, w.y) && !E.blocked(u, 'dash')) { E.say(`${u.n} is gone again`); E.leap(u, w.x, w.y); } L.fieldDropKind(E.rains(), u, 'mark'); }
+    NW.fade(u);
     if (u.hp > 0 && !u.totem) underTree(u); };
   L.fieldDropKind = (list, u, kind) => { for (let i = list.length - 1; i >= 0; i--) if (list[i].owner === u && list[i].kind === kind) list.splice(i, 1); };
 

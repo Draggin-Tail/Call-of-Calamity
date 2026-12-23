@@ -313,7 +313,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   const cleanse = (u, n, list) => { let c = 0; for (const k of (list || NEG)) { if (c >= n) break; if (CR.statuses[k] && u.st[k]) { if (CR.statuses[k].tick) { if (n >= 99 || LD().dotPopNewest(u.st[k])) u.st[k] = null; } else u.st[k] = 0; c++; } } LD().pv.cleansed(c); };   // a one-status cleanse peels the newest stack of a DoT
   function checkBloodied(u, prev) { LD().nw.low(u); if (prev > u.max * CR.resourceCosts.bloodiedThreshold && u.hp > 0 && bloodiedAt(u)) fire('onBloodied', u, {}); }
   function payHp(u, A) { if (!A.hpCostPct && !A.hpCostMax) return; const c = Math.min(A.hpCostMax ? Math.round(u.max * A.hpCostMax) : Math.floor(u.hp * A.hpCostPct), u.hp - 1); if (c > 0) { const prev = u.hp; u.hp -= c; if (A.debt) LD().debtAdd(u, c); checkBloodied(u, prev); } }
-  function directLoss(t, n, src) { n = LD().nw.cap(t, n); const prev = t.hp; t.hp = Math.max(0, t.hp - n); if (TEL && n > 0) { const vc = cls(t); if (vc && !t.owner) vc.taken += Math.min(prev, n); } if (t.hp <= 0) onDeath(t, src); else checkBloodied(t, prev); }
+  function directLoss(t, n, src) { n = LD().nw.cap(t, n); const prev = t.hp; t.hp = Math.max(0, t.hp - n); if (TEL && n > 0) { const vc = cls(t); if (vc && !t.owner) vc.taken += Math.min(prev, n); } if (t.hp <= 0 || LD().nw.cracked(t)) onDeath(t, src); else checkBloodied(t, prev); }
   // Forced movement (push / pull): any drop down, climb only up; falls cost more per level; a push stopped by a unit or rock hurts too (mirrors index.html)
   const trimBody = st => { while (st.length && noStop(st[st.length - 1][0], st[st.length - 1][1])) st.pop(); return st; };
   function pushPath(t, from, hexes, dir) {   // a push: straight line away from the source, never around an obstacle or across a gap; a pull finds its way (TER.pullSteps)
@@ -538,7 +538,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (!u.owner && !t.owner) refHit(t, A, actual, crit);
     }
     if (d > 0) for (const k in CR.statuses) if (CR.statuses[k].breaksOnDamage && t.st[k] > 0) t.st[k] = 0;
-    if (t.hp <= 0) onDeath(t, u, aid); else checkBloodied(t, prev);
+    if (t.hp <= 0 || LD().nw.cracked(t)) onDeath(t, u, aid); else checkBloodied(t, prev);
     if (d > 0 && t.hp > 0 && LD().gainsRage(t)) LD().stackApply(t, 'rage', CR.statuses.rage.gainOnHurt);   // Rage builds when struck
     if (d > 0) fire('onHit', u, { attacker: u, victim: t, subject: t, damage: d, ability: aid || null, byOwner: true });
     if (d > 0) { LD().pv.struck(u, t, A); LD().pv.onHit(u, t, d, A); }   // passives with rules of their own
@@ -841,6 +841,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     chain: r => { springChain(r, null); checkEnd(); }, free: (u, x, y) => freeHex(u, x, y) && !noStop(x, y),
     canAttack: (w, t) => { if (t.hp <= 0 || w.hp <= 0 || !LD().canRiposte(w, t) || blockReason(w, w.attackId) || hidden(t, w)) return false; const A = LD().resolve(w, AB[w.attackId]); return canHit(w, A, w, t) && !(A.throwAside && dist(w, t) > 1); },
     tiles: (A, u, aim) => SH.footprint(A, u, aim, inb), caught: (A, u, aim) => { const s = new Set(SH.footprint(A, u, aim, inb).map(p => p.join())); return alive().filter(m => s.has(m.x + ',' + m.y)); }, ap: n => { bonus += n; },
+    tell() {}, strikeAs: (w, a, t) => { const k = CUR, f = FLK; CUR = { u: w, a }; resolveActM(w, a, t, undefined, null); CUR = k; FLK = f; checkEnd(); },
     rods: () => rods, toss: (t, x, y) => { t.x = x; t.y = y; FORCED = true; try { trapCheck(t); } finally { FORCED = false; } syncField(); checkEnd(); },
     corpses: () => corpses, totems: () => totems, storms: () => storms, rifts: () => rifts, walls: () => walls, inb: (x, y) => inb(x, y), rock: (x, y) => rockAt(x, y), pet: u => petOf(u),
     take: p => { units.splice(units.indexOf(p), 1); }, put: (p, x, y) => { p.x = x; p.y = y; units.push(p); syncField(); }, swap: (a, b) => { swapPlaces(a, b); trapCheck(a); trapCheck(b); syncField(); checkEnd(); }, songs: u => songsPlay(u),

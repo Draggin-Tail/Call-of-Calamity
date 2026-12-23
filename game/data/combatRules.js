@@ -448,6 +448,7 @@ window.GAME_DATA.combatRules = {
   },
 
   ai: {                                    // (engine) aiStep / ai
+    ruse: { cloak: 0.75, low: 0.6, lowBluff: 0.2, even: [0.4, 0.4, 0.2], kill: [0.05, 0.9, 0.05], hurt: [0.5, 0.15, 0.35], crowd: [0.55, 0.3, 0.15] },   // a Shadowmage's bluff (ai.js): [double, strike for real, stay hidden]
     thinkDelayMs: 550, moveStepMs: 120, maxActionsPerTurn: 12,
     healBelowFraction: 0.5, poisonScoreBonus: 8, areaScoreBonus: 3,
     canHitScoreBonus: 100, heightScorePerLevel: 0.3,
