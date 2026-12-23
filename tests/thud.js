@@ -57,6 +57,22 @@ async function run(b,w,h,tag){
   ok(tag+': the height shown is the chosen tile\'s',st.hgt);ok(tag+': Cancel brings the menu back',st.back);
   ok(tag+': an attack shows two cards, the number and the HP it takes',/^Confirm · \d AP/.test(st.atk)&&st.two&&st.loss&&st.num);
   ok(tag+': the target is lit in the turn bar, and in plain sight',st.lit&&st.seen);ok(tag+': the popup is on screen, clear of the cards and the pill',st.on);
+  // ---- inspect: tap a unit for its card, hold a card for the Status screen, hold a tag for what it does
+  const vis=sel=>p.evaluate(q=>{const e=document.querySelector(q);return!!e&&e.offsetHeight>0},sel);
+  const hold=async sel=>{const r=await (await p.$(sel)).boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.waitForTimeout(550);await p.mouse.up();await p.waitForTimeout(450)};
+  await p.evaluate(()=>{const e=document.getElementById('coach');if(e)e.remove();COACHQ=[]});
+  const foe=await p.evaluate(async()=>{const f=units.find(u=>u.team==='E');Object.assign(f.st,{bleed:{n:3,d:4},slow:2});await tap(f.x,f.y);await new Promise(r=>setTimeout(r,700));return{n:f.n,cards:document.querySelectorAll('#cards .uc').length,each:LO.dotDefence(f,'bleed',4),turn:Math.round(LO.dotDefence(f,'bleed',4)),all:Math.round(LO.dotDefence(f,'bleed',4)*3)}});
+  ok(tag+': tapping a unit puts its card with yours and hides the menu',foe.cards===2&&!(await vis('#info')));
+  await hold('#cards .uc.r .tags span');const why=await p.evaluate(()=>{const e=document.querySelector('#why>div');if(!e)return null;const r=e.getBoundingClientRect();return{t:e.innerText,on:r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight}});
+  ok(tag+': holding Bleed explains it with live numbers',!!why&&why.on&&/Bleed/.test(why.t)&&new RegExp('Damage each turn\\s+'+foe.turn+'\\b').test(why.t)&&/Turns left\s+3/.test(why.t)&&new RegExp('Still to come\\s+'+foe.all+'\\b').test(why.t));
+  await p.mouse.click(4,h-4);await p.waitForTimeout(150);ok(tag+': a tap closes it',!(await vis('#why')));
+  await hold('#cards .uc.r .pt');const S1=await p.evaluate(()=>{const e=document.getElementById('stv');return e&&{t:e.innerText,tags:e.querySelectorAll('.stv-tags span').length,b:[...e.querySelectorAll('button')].map(x=>x.innerText.trim())}});
+  ok(tag+': holding an enemy card opens its Status, read only',!!S1&&S1.t.includes(foe.n)&&S1.tags>=2&&!/EXP|\bJP\b/.test(S1.t)&&!S1.b.some(x=>/^(Classes|Equip|Learn)$/.test(x)));
+  const own=await p.evaluate(()=>{const n=+document.querySelector('#stv .stv-nav span').textContent.split('/')[1];for(let i=0;i<n;i++){const t=document.getElementById('stv').innerText;if(/EXP/.test(t))return{t,n};document.querySelector('#stv [aria-label="Next unit"]').click()}return null});
+  ok(tag+': the arrows reach your own, who show EXP and JP',!!own&&/JP/.test(own.t)&&own.n>=4);
+  await p.evaluate(()=>[...document.querySelectorAll('#stv button')].find(x=>x.innerText.trim()==='Back').click());ok(tag+': Back returns to the battle',!(await vis('#stv'))&&!(await vis('#shell')));
+  await p.evaluate(async()=>{await tap(FOCUS.x,FOCUS.y)});ok(tag+': tapping the unit again brings the menu back',await vis('#info'));
+  await hold('#cards .uc.now .pt');ok(tag+': your own card opens too, even while the map slides',await vis('#stv'));await p.evaluate(()=>GAME_SHELL.inspectClose());
   ok(tag+': the battle menu starts closed',!(await inView('#sh-retreat')));
   await p.evaluate(()=>document.getElementById('mnb').click());await p.waitForTimeout(200);
   ok(tag+': the ⋯ menu shows Log and Retreat',await inView('#sh-retreat')&&await p.evaluate(()=>[...document.querySelectorAll('#top span button')].some(x=>x.innerText.trim()==='Log'&&x.offsetParent)));

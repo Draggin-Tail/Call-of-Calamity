@@ -177,6 +177,7 @@ body.campaign #top .skirm{display:none}
 .qleg{top:auto!important;bottom:8px}
 /* ---- Status and Equip (UI pass phase 2): dark gold-framed panels, full screen, no scrolling ---- */
 #stv{position:absolute;inset:0;z-index:15;background:radial-gradient(ellipse at 50% 20%,#1c2530,#0a0f15 75%);color:var(--ink);font:13px/1.3 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--sg:#e2b24c;--sl:rgba(217,178,90,.55);--serif:'Cardo','Palatino Linotype',Palatino,Georgia,serif}
+#stv.fight{position:fixed;z-index:45}#stv .stv-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;max-height:78px;overflow-y:auto}
 #stv *{box-sizing:border-box}
 #stv .dim{color:#9aa3ad}#stv .gold{color:var(--sg)}#stv .bad{color:#e2665a}
 .stv-serif{font-family:var(--serif)}
@@ -1633,7 +1634,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
 
   const num1 = n => Math.round((n || 0) * 10) / 10;
   // what skill numbers are computed from: the unit's derived loadout and level
-  const calcUnit = u => { const dv = LO.derive(u.primary, u.gear, u.passives, u.race, u.level); return Object.assign({}, dv, { mods: { power: dv.power, coefs: dv.coefs } }); };
+  const calcUnit = u => { if (u._b) return u._b; const dv = LO.derive(u.primary, u.gear, u.passives, u.race, u.level); return Object.assign({}, dv, { mods: { power: dv.power, coefs: dv.coefs } }); };
   function unitSummary(u) {
     const d = LO.derive(u.primary, u.gear, u.passives, u.race, u.level), cls = D.classes[u.primary], hp = d.hpMax;
     return h('div', { class: 'dim', text: 'HP ' + hp + ' · Physical ' + num1(d.pa) + ' · Magic ' + num1(d.ma) + ' · armor ' + Math.round(d.armor) + '% · Resist ' + Math.round(d.res) + '% · move ' + (cls.mv + d.stat.mv) + ' · jump ' + (cls.jump + d.stat.jump) + ' · mana ' + d.manaMax + (u.level > 1 ? ' · power ×' + lm.power.toFixed(2) : '') });
@@ -1720,11 +1721,11 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     return [h('b', { class: 'stv-serif', text: C0.command || cname(c) }), h('div', { class: 'dim', text: role + ' · ' + cname(c) + ' · ' + known.size + ' of ' + C0.ab.length + ' skills learned' + (S.isMastered(u, c) ? ' (mastered)' : '') }),
       C0.signature ? h('div', { text: C0.signature }) : null,
       innatesOf(c).map(p => h('div', {}, h('b', { text: 'Innate: ' + nm(D.passives, p) + '. ' }), D.passives[p].desc)),
-      h('div', { class: 'stv-kit gc-kit' }, C0.ab.map(a => { const card = GAME_CARD.build(D.abilities[a] || {}, { id: a, name: aname(a), unit: cu, tag: known.has(a) ? '' : 'Skill not learned' }); if (!known.has(a)) card.classList.add('no'); return card; }))];
+      h('div', { class: 'stv-kit gc-kit' }, C0.ab.filter(a => !u._b || known.has(a)).map(a => { const card = GAME_CARD.build(D.abilities[a] || {}, { id: a, name: aname(a), unit: cu, tag: known.has(a) ? '' : 'Skill not learned' }); if (!known.has(a)) card.classList.add('no'); return card; }))];
   }
   function passiveDetail(p, u) {
     const P = D.passives[p] || {};
-    return [h('b', { class: 'stv-serif', text: nm(D.passives, p) }), h('div', { class: 'dim', text: (P.innate ? 'Innate passive of the ' + cname(P.innate) : 'Passive') + (P.teacher && !P.innate ? ' · taught by ' + cname(P.teacher) : '') + (P.jp ? ' · ' + P.jp + ' JP' : '') }), h('div', { text: P.desc || '' }), P.innate ? h('div', { class: 'dim', text: innateNote(p, u) }) : null, yourNumbers(P.desc, u)];
+    return [h('b', { class: 'stv-serif', text: nm(D.passives, p) }), h('div', { class: 'dim', text: (P.innate ? 'Innate passive of the ' + cname(P.innate) : 'Passive') + (P.teacher && !P.innate ? ' · taught by ' + cname(P.teacher) : '') + (P.jp ? ' · ' + P.jp + ' JP' : '') }), h('div', { text: P.desc || '' }), P.innate ? h('div', { class: 'dim', text: u && u._b ? (u.primary === P.innate ? 'Always on for ' + aCls(P.innate) + '.' : 'Learned from ' + aCls(P.innate) + '.') : innateNote(p, u) }) : null, yourNumbers(P.desc, u)];
   }
   // Innate passives: always on in their own class, without a slot; learned there like any other to be worn in another class
   const aCls = c => (/^[AEIOU]/.test(cname(c)) ? 'an ' : 'a ') + cname(c);
@@ -1733,23 +1734,36 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
 
   function openStatus(id, mode, slot) { SV = { id, mode: mode || 'status', sel: SV && SV.id === id ? SV.sel : 'primary', slot: slot || 'MainHand', pick: null, lt: mode === 'learn' ? slot || 'skills' : null }; drawStatus(); }
   addEventListener('resize', () => { if (SV && SV.mode === 'classes') drawStatus(); });
-  function closeStatus() { SV = null; drawStatus(); render(); }
+  function closeStatus() { const fight = SV && SV.fight; SV = null; drawStatus(); if (!fight) render(); }
+  // In battle (hold a unit or its card): the same screen, read only. list: battle units; env: { stats(u), tags(u) } from the battle page.
+  function inspect(list, i, env) { SV = { id: null, mode: 'status', sel: 'primary', fight: { list, i, env } }; drawStatus(); }
+  function inspectClose() { if (SV && SV.fight) closeStatus(); }
+  // a battle unit dressed as a roster unit, for the views below
+  function fightUnit(b) {
+    const g = b.build || {}, own = b.baseTeam === 'P' && window.__campaignBattle && ST ? ST.roster.find(r => r.id === b.uid) : null, sec = new Set(b.secAbs || []);
+    return { _b: b, _own: own || null, id: null, name: b.n, level: b.lvl || 1, primary: b.job, secondary: g.secondary || null, race: g.race, sex: g.sex, comrade: g.comrade, gear: g.gear || {}, passives: g.passives || [], passivesKnown: g.passives || [],
+      learned: Object.assign({ [b.job]: b.ab.filter(a => !sec.has(a)) }, g.secondary ? { [g.secondary]: b.ab.slice() } : {}) };
+  }
   function drawStatus() {
     let root = document.getElementById('stv');
-    if (!SV || !ST || !unit(SV.id)) { if (root) root.remove(); SV = null; return; }
-    if (!root) { root = h('div', { id: 'stv' }); lpBind(root); document.getElementById('shell').appendChild(root); }
+    const F = SV && SV.fight;
+    if (!SV || !F && (!ST || !unit(SV.id))) { if (root) root.remove(); SV = null; return; }
+    if (root && root.classList.contains('fight') !== !!F) { root.remove(); root = null; }
+    if (!root) { root = h('div', { id: 'stv' }); lpBind(root); (F ? document.body : document.getElementById('shell')).appendChild(root); }
+    if (F) { root.innerHTML = ''; root.className = 'stv-status fight'; root.appendChild(statusView(fightUnit(F.list[F.i]))); return; }
     root.innerHTML = ''; root.className = SV.mode === 'learn' ? 'stv-equip stv-learn' : 'stv-' + SV.mode;
     root.appendChild(SV.mode === 'learn' ? learnView(unit(SV.id)) : SV.mode === 'equip' ? equipView(unit(SV.id)) : SV.mode === 'classes' ? classesView(unit(SV.id)) : statusView(unit(SV.id)));
   }
   const frame = (cls, ...kids) => h('div', { class: 'stv-frame ' + (cls || '') }, ...kids);
   const colHead = (t, r) => h('h3', {}, h('span', { text: t }), r ? h('span', { class: 'dim', text: r }) : null);
   function statusHeader(title, u, nav) {
-    const i = ST.roster.indexOf(u), n = ST.roster.length, go = d => { const v = ST.roster[(i + d + n) % n]; SV.id = v.id; SV.pick = null; SV.cls = null; drawStatus(); };
+    const F = SV.fight, i = F ? F.i : ST.roster.indexOf(u), n = F ? F.list.length : ST.roster.length, go = d => { if (F) { F.i = (i + d + n) % n; drawStatus(); return; } const v = ST.roster[(i + d + n) % n]; SV.id = v.id; SV.pick = null; SV.cls = null; drawStatus(); };
     return frame('stv-hdr', h('h1', {}, title, SV.mode === 'classes' ? h('span', { class: 'stv-who' }, h('b', { text: u.name }), h('small', { text: 'Lv ' + u.level })) : null), nav && n > 1 ? h('div', { class: 'stv-nav' }, h('button', { class: 'stv-arr', 'aria-label': 'Previous unit', onclick: () => go(-1), text: '◂' }), h('span', { text: (i + 1) + ' / ' + n }), h('button', { class: 'stv-arr', 'aria-label': 'Next unit', onclick: () => go(1), text: '▸' })) : null,
       btn('Back', () => { if (SV.shop) { const at = SV.shop; closeStatus(); shopSheet(at); } else if (SV.mode !== 'status') { SV.mode = 'status'; SV.pick = null; drawStatus(); } else closeStatus(); }, 'sm'));
   }
   function bar(k, l, pct, txt) { return h('div', { class: 'stv-bar' }, h('b', { text: l }), h('div', { class: 'stv-bt ' + k }, h('i', { style: 'width:' + Math.max(0, Math.min(100, pct)) + '%' })), h('span', { text: txt })); }
   function idCard(u, s) {
+    if (u._b) return fightCard(u, s);
     const a = LO.xpForLevel(u.level), b = LO.xpForLevel(u.level + 1), capped = u.level >= LO.levelMods(999).level, xp = capped ? 100 : Math.round(100 * (u.xp - a) / Math.max(1, b - a));
     const L = S.learnable(u), jp = S.jpOf(u, u.primary), next = L.skills.concat(L.passives).reduce((m, x) => Math.min(m, x.cost), Infinity);
     const port = window.PORT && PORT.url ? PORT.url({ name: u.name, comrade: u.comrade, race: u.race, primary: u.primary, sex: u.sex }, 'P') : '';
@@ -1757,6 +1771,16 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       h('div', { class: 'stv-bars' }, h('div', { class: 'stv-nm', role: 'button', title: 'Rename', onclick: () => renameSheet(u.id) }, h('span', { text: u.name }), h('small', { text: 'Lv ' + u.level }), h('em', { class: 'stv-pen', text: '✎' })),
         h('div', { class: 'stv-cl' }, (D.races[u.race] ? D.races[u.race].name + ' · ' : '') + cname(u.primary), u.secondary ? h('span', { class: 'sec', text: ' · ' + (D.classes[u.secondary].command || cname(u.secondary)) }) : null),
         bar('hp', 'HP', 100, s.hp + '/' + s.hp), bar('mp', 'MP', 100, s.mp + '/' + s.mp), bar('xp', 'EXP', xp, capped ? 'max' : xp + '%'), bar('jp', 'JP', next === Infinity ? 100 : 100 * jp / next, String(jp))));
+  }
+  const jpPct = r => { const L = S.learnable(r), next = L.skills.concat(L.passives).reduce((m, x) => Math.min(m, x.cost), Infinity); return next === Infinity ? 100 : 100 * S.jpOf(r, r.primary) / next; };
+  function fightCard(u, s) {   // HP and MP as they stand, the status tags; EXP and JP only for your own
+    const b = u._b, r = u._own, src = window.PORT && PORT.url ? PORT.url(b, b.baseTeam) : '', tags = h('div', { class: 'tags stv-tags' }); tags.innerHTML = SV.fight.env.tags(b);
+    const a = r && LO.xpForLevel(r.level), z = r && LO.xpForLevel(r.level + 1), max = r && r.level >= LO.levelMods(999).level, xp = r && (max ? 100 : Math.round(100 * (r.xp - a) / Math.max(1, z - a)));
+    return frame('stv-id', src ? h('img', { class: 'stv-port', alt: '', src }) : h('div', { class: 'stv-port' }),
+      h('div', { class: 'stv-bars' }, h('div', { class: 'stv-nm' }, h('span', { text: u.name }), h('small', { text: 'Lv ' + u.level })),
+        h('div', { class: 'stv-cl' }, (D.races[u.race] ? D.races[u.race].name + ' · ' : '') + cname(u.primary), u.secondary ? h('span', { class: 'sec', text: ' · ' + (D.classes[u.secondary].command || cname(u.secondary)) }) : null),
+        bar('hp', 'HP', 100 * b.hp / Math.max(1, b.max), Math.max(0, b.hp) + '/' + b.max), b.manaMax > 0 ? bar('mp', 'MP', 100 * b.mana / b.manaMax, b.mana + '/' + b.manaMax) : null,
+        r ? bar('xp', 'EXP', xp, max ? 'max' : xp + '%') : null, r ? bar('jp', 'JP', jpPct(r), String(S.jpOf(r, r.primary))) : null, tags));
   }
   // tap or hold Speed on the status screen for what a point of it is worth
   function speedCell(el) { const tip = () => [h('b', { class: 'stv-serif', text: 'Speed' }), h('div', { text: LO.SPEED_TIP })]; el.setAttribute('role', 'button'); el.onclick = () => detail(tip()); return lp(el, tip); }
@@ -1772,30 +1796,30 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   const abIcon = (ch, k) => h('span', { class: 'stv-ic ' + k, text: ch });
   function statusView(u) {
-    const s = statsOf(u, u.gear), pc = D.classes[u.primary], sc = u.secondary && D.classes[u.secondary];
+    const F = SV.fight, s = F ? F.env.stats(u._b) : statsOf(u, u.gear), pc = D.classes[u.primary], sc = u.secondary && D.classes[u.secondary], go = f => F ? null : f; // in battle nothing here can be changed
     const eq = frame('stv-col stv-eq', colHead('EQUIPMENT'), SLOTS.map(sl => { const g = u.gear[sl];
-      return row(slotIcon(g), SLOT_NAME[sl], g ? iname(g) : '—', g ? itemLine(g, u) : 'Empty', 'eq:' + sl, () => openStatus(u.id, 'equip', sl), g ? () => itemDetail(g, u) : null); }));
+      return row(slotIcon(g), SLOT_NAME[sl], g ? iname(g) : '—', g ? itemLine(g, u) : 'Empty', 'eq:' + sl, go(() => openStatus(u.id, 'equip', sl)), g ? () => itemDetail(g, u) : null); }));
     const ab = frame('stv-col stv-ab', colHead('ABILITIES'),
-      row(abIcon('✦', 'k'), 'Primary', pc.command || cname(u.primary), cname(u.primary) + ' · ' + S.knownSkills(u, u.primary).length + ' of ' + pc.ab.length, 'primary', () => openStatus(u.id, 'classes'), () => kitDetail(u, u.primary, 'Primary')),
-      row(abIcon('✧', 's'), 'Secondary', sc ? sc.command || cname(u.secondary) : 'None', sc ? cname(u.secondary) + (S.isMastered(u, u.secondary) ? ' · mastered' : ' · ' + S.knownSkills(u, u.secondary).length + ' learned') : 'Pick one in Classes', 'secondary', () => openStatus(u.id, 'classes'), sc ? () => kitDetail(u, u.secondary, 'Secondary') : null),
-      innatesOf(u.primary).map(p => row(abIcon('◈', 'p'), 'Innate', nm(D.passives, p), null, 'inn:' + p, () => openStatus(u.id, 'learn', 'passives'), () => passiveDetail(p, u))),
-      [0, 1].map(i => { const p = u.passives[i]; return row(abIcon('◆', 'p'), 'Passive', p ? nm(D.passives, p) : 'Empty', null, 'pas' + i, () => openStatus(u.id, 'learn', 'passives'), p ? () => passiveDetail(p, u) : null); }),
-      /* the innate takes this row; the Learn button below opens the same screen */ innatesOf(u.primary).length ? null : row(abIcon('+', 'k'), null, 'Learn skills', S.jpOf(u, u.primary) + ' JP', 'learn', () => openStatus(u.id, 'learn', 'skills')));
+      row(abIcon('✦', 'k'), 'Primary', pc.command || cname(u.primary), cname(u.primary) + ' · ' + S.knownSkills(u, u.primary).length + ' of ' + pc.ab.length, 'primary', go(() => openStatus(u.id, 'classes')), () => kitDetail(u, u.primary, 'Primary')),
+      row(abIcon('✧', 's'), 'Secondary', sc ? sc.command || cname(u.secondary) : F ? 'No current secondary' : 'None', sc ? cname(u.secondary) + (S.isMastered(u, u.secondary) ? ' · mastered' : ' · ' + S.knownSkills(u, u.secondary).length + ' learned') : F ? null : 'Pick one in Classes', 'secondary', go(() => openStatus(u.id, 'classes')), sc ? () => kitDetail(u, u.secondary, 'Secondary') : null),
+      innatesOf(u.primary).map(p => row(abIcon('◈', 'p'), 'Innate', nm(D.passives, p), null, 'inn:' + p, go(() => openStatus(u.id, 'learn', 'passives')), () => passiveDetail(p, u))),
+      [0, 1].map(i => { const p = u.passives[i]; return row(abIcon('◆', 'p'), 'Passive', p ? nm(D.passives, p) : 'Empty', null, 'pas' + i, go(() => openStatus(u.id, 'learn', 'passives')), p ? () => passiveDetail(p, u) : null); }),
+      /* the innate takes this row; the Learn button below opens the same screen */ F || innatesOf(u.primary).length ? null : row(abIcon('+', 'k'), null, 'Learn skills', S.jpOf(u, u.primary) + ' JP', 'learn', () => openStatus(u.id, 'learn', 'skills')));
     const help = frame('stv-help', helpFor(u));
-    const acts = h('div', { class: 'stv-acts' }, btn('Classes', () => openStatus(u.id, 'classes')), btn('Equip', () => openStatus(u.id, 'equip', 'MainHand'), 'pri'), btn('Learn', () => openStatus(u.id, 'learn', 'skills')));
+    const acts = F ? null : h('div', { class: 'stv-acts' }, btn('Classes', () => openStatus(u.id, 'classes')), btn('Equip', () => openStatus(u.id, 'equip', 'MainHand'), 'pri'), btn('Learn', () => openStatus(u.id, 'learn', 'skills')));
     return h('div', { class: 'stv-screen' }, statusHeader('Status', u, true),
       h('div', { class: 'stv-a' }, idCard(u, s), statGrid(s), acts), h('div', { class: 'stv-b' }, eq), h('div', { class: 'stv-c' }, ab, help));
   }
   function helpFor(u) {
-    const k = SV.sel || 'primary', hint = h('div', { class: 'dim stv-hint', text: 'Tap again to change it. Hold anything for details.' });
+    const F = SV.fight, k = SV.sel || 'primary', hint = F ? h('div', { class: 'dim stv-hint', text: 'Hold anything for details.' }) : h('div', { class: 'dim stv-hint', text: 'Tap again to change it. Hold anything for details.' });
     const chips = (c) => { const k = S.knownSkills(u, c), n = 5; return h('div', { class: 'stv-chips' }, k.slice(0, k.length > n + 1 ? n : n + 1).map(a => lp(h('span', { text: aname(a) }), () => skillDetail(a, u))), k.length > n + 1 ? h('span', { class: 'more', text: '+' + (k.length - n) + ' more', onclick: e => { e.stopPropagation(); detail(kitDetail(u, c, c === u.primary ? 'Primary' : 'Secondary')); } }) : null); };
-    if (k === 'primary' || k === 'secondary') { const c = k === 'primary' ? u.primary : u.secondary; if (!c) return [h('b', { class: 'stv-serif', text: 'No secondary' }), h('div', { text: 'A secondary brings the skills you learned in another class into battle. Choose one in Classes.' })];
+    if (k === 'primary' || k === 'secondary') { const c = k === 'primary' ? u.primary : u.secondary; if (!c) return [h('b', { class: 'stv-serif', text: F ? 'No current secondary' : 'No secondary' }), h('div', { text: F ? 'This unit fights with its own class alone.' : 'A secondary brings the skills you learned in another class into battle. Choose one in Classes.' })];
       const C0 = D.classes[c]; return [h('div', {}, h('b', { class: 'stv-serif', text: C0.command || cname(c) }), h('span', { class: 'dim', text: ' · ' + (k === 'primary' ? 'Primary' : 'Secondary') + ', ' + cname(c) + (S.isMastered(u, c) ? ' (mastered)' : '') })),
         h('div', { class: 'stv-desc', text: C0.signature || '' }), chips(c)]; }
     if (k.startsWith('inn:')) { const p = k.slice(4); return D.passives[p] ? [h('div', {}, h('b', { class: 'stv-serif', text: nm(D.passives, p) }), h('span', { class: 'dim', text: ' · Innate' })), h('div', { class: 'stv-desc', text: D.passives[p].desc }), h('div', { class: 'dim', text: 'Always on for ' + aCls(u.primary) + '.' })] : []; }
-    if (k.startsWith('pas')) { const p = u.passives[+k.slice(3)]; return p ? [h('div', {}, h('b', { class: 'stv-serif', text: nm(D.passives, p) }), h('span', { class: 'dim', text: ' · Passive' })), h('div', { class: 'stv-desc', text: D.passives[p].desc }), hint] : [h('b', { class: 'stv-serif', text: 'Empty passive slot' }), h('div', { text: 'Tap again to choose a passive.' })]; }
+    if (k.startsWith('pas')) { const p = u.passives[+k.slice(3)]; return p ? [h('div', {}, h('b', { class: 'stv-serif', text: nm(D.passives, p) }), h('span', { class: 'dim', text: ' · Passive' })), h('div', { class: 'stv-desc', text: D.passives[p].desc }), hint] : [h('b', { class: 'stv-serif', text: 'Empty passive slot' }), F ? null : h('div', { text: 'Tap again to choose a passive.' })]; }
     if (k === 'learn') return [h('b', { class: 'stv-serif', text: 'Learn skills' }), h('div', { class: 'stv-desc', text: S.jpOf(u, u.primary) + ' JP to spend in ' + cname(u.primary) + '. Tap again to learn skills and passives.' })];
-    if (k.startsWith('eq:')) { const sl = k.slice(3), g = u.gear[sl]; return g ? [h('div', {}, h('b', { class: 'stv-serif', text: iname(g) }), h('span', { class: 'dim', text: ' · ' + SLOT_NAME[sl] })), h('div', { class: 'stv-desc', text: D.gear[g].desc || '' }), D.gear[g].effect ? h('div', { class: 'gold stv-desc', text: D.gear[g].effect }) : null, h('div', { class: 'dim stv-hint', text: 'Tap again to change it. Hold for details.' })] : [h('b', { class: 'stv-serif', text: SLOT_NAME[sl] + ': empty' }), h('div', { text: 'Tap again to pick something from the stash.' })]; }
+    if (k.startsWith('eq:')) { const sl = k.slice(3), g = u.gear[sl]; return g ? [h('div', {}, h('b', { class: 'stv-serif', text: iname(g) }), h('span', { class: 'dim', text: ' · ' + SLOT_NAME[sl] })), h('div', { class: 'stv-desc', text: D.gear[g].desc || '' }), D.gear[g].effect ? h('div', { class: 'gold stv-desc', text: D.gear[g].effect }) : null, F ? hint : h('div', { class: 'dim stv-hint', text: 'Tap again to change it. Hold for details.' })] : [h('b', { class: 'stv-serif', text: SLOT_NAME[sl] + ': empty' }), F ? null : h('div', { text: 'Tap again to pick something from the stash.' })]; }
     return null;
   }
   // ----- equip -----
@@ -2230,6 +2254,6 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       h('div', { class: 'dim', style: 'margin-top:14px', text: S.storageOk() ? 'Saves are kept in this browser. Download a file to keep a backup.' : 'Browser storage is blocked here: saves last only until you close this page. Download a file to keep your progress.' })));
   }
 
-  window.GAME_SHELL = { state: () => ST, render, playScene, talkState: tkState, talkTap: () => TK && TK.tap(), _ownerField: () => ({ builds: ownerField.builds, key: ownerField.key }), showOnMap, nodeSheet: id => nodeSheet(id), factionSheet: f => factionSheet(f), openJournal: sub => { if (window.GAME_STORY_SCREENS) window.GAME_STORY_SCREENS.close(); jTab = sub || 'quests'; tab = 'quests'; render(); }, pathTo, travelPath: p => travel(p), fightHere: () => { hereFight = true; runBattle('wander', null); }, open: () => { showShell(true); }, _set: s => { ST = s; view = 'game'; } };
+  window.GAME_SHELL = { inspect, inspectClose, state: () => ST, render, playScene, talkState: tkState, talkTap: () => TK && TK.tap(), _ownerField: () => ({ builds: ownerField.builds, key: ownerField.key }), showOnMap, nodeSheet: id => nodeSheet(id), factionSheet: f => factionSheet(f), openJournal: sub => { if (window.GAME_STORY_SCREENS) window.GAME_STORY_SCREENS.close(); jTab = sub || 'quests'; tab = 'quests'; render(); }, pathTo, travelPath: p => travel(p), fightHere: () => { hereFight = true; runBattle('wander', null); }, open: () => { showShell(true); }, _set: s => { ST = s; view = 'game'; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();
