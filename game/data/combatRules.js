@@ -36,6 +36,7 @@ window.GAME_DATA.combatRules = {
     whistling: { label: 'Whistling', stagger: 8 },
     broadhead: { label: 'Broadhead', power: 1.3, range: -1 }
   },
+  trial: { more: 1.3, less: 0.7 }, skinTurns: 3, vigilAt: 1 / 3, standBehind: 3,   // class overhaul phase 5 (LO.nw)
   command: { max: 3, range: 5 },   // Warlord: gained when an ally strikes his mark, spent on orders (LO.rw)
   doctrines: ['blitz', 'bastion', 'skirmish'],   // Warlord: one per team, statuses doc_<id> (bonus) and doc_<id>_cost (drawback)
   verse: { max: 6 },                       // Bard: verses banked for Crescendo (each song, and each Attack with an instrument, adds one, up to this)
@@ -277,6 +278,22 @@ window.GAME_DATA.combatRules = {
     farsight:  { label: 'Farsight', rangeDelta: 1, jumpDelta: 1, decrement: 'ownTurnEnd', desc: 'Farsight: +1 range on ranged skills and +1 climb.' },
 
     // ---- Class fantasy pass (2026-11-21) ----
+    // class overhaul phase 5 (rules in LO.nw)
+    sure_foot:      { label: 'Sure Foot', decrement: 'ownTurnEnd', desc: 'Sure Foot: ledges and rough ground cost no extra movement.' },
+    vigil:          { label: 'Vigil', decrement: 'ownTurnEnd', desc: 'Vigil: heals the first time it drops below a third of its HP.' },
+    no_pass:        { label: 'None Shall Pass', clearsAtTurnStart: 1, desc: 'None Shall Pass: a foe that walks into its reach must stop there.' },
+    counter:        { label: 'Counter Stance', clearsAtTurnStart: 1, desc: 'Counter Stance: keeps its Flow when hit, and spends 1 to strike back at a foe beside it.' },
+    roused:         { label: 'Roused', clearsAtTurnStart: 1, desc: 'Roused: each hit it takes builds double Rage.' },
+    not_yet:        { label: 'Not Yet', desc: 'Not Yet: the next killing blow leaves it on 1 HP with a turn at once. It falls after that turn unless it kills.' },
+    undying:        { label: "Martyr's Prayer", decrement: 'ownTurnEnd', desc: "Martyr's Prayer: cannot drop below 1 HP." },
+    linger:         { label: 'Linger', decrement: 'ownTurnEnd', desc: 'Linger: its next damage spell stays on the ground for 2 turns.' },
+    overload:       { label: 'Overload', decrement: 'ownTurnEnd', desc: 'Overload: its next damage spell has double damage and a wider area, and lands just before its next turn.' },
+    dread_chain:    { negative: true, label: 'Chain of Dread', decrement: 'ownTurnEnd', desc: 'Chain of Dread: ending a turn more than 2 hexes from the Shadowknight drags it back in Fear.' },
+    trial:          { negative: true, label: 'Trial by Combat', decrement: 'ownTurnEnd', desc: 'Trial by Combat: it and its Paladin deal 30% more to each other and 30% less to anyone else.' },
+    blood_price:    { label: 'Blood Price', decrement: 'ownTurnEnd', desc: 'Blood Price: the next hit on it strikes the Blood Knight instead.' },
+    one_skin:       { label: 'One Skin', damageDealtMultiplier: 1.3, moveDelta: 1, decrement: 'ownTurnEnd', desc: 'One Skin: merged with its Warder. +30% damage and +1 Move.' },
+    spellbreak:     { label: 'Spellbreaker', clearsAtTurnStart: 1, desc: 'Spellbreaker: the next foe in its reach to start a spell is shot, and the spell is lost.' },
+    poisoned_cup:   { negative: true, label: 'Poisoned Cup', decrement: 'ownTurnEnd', desc: 'Poisoned Cup: heavy poison damage when it runs out. A cleanse removes it.' },
     // stackable: N = max stacks (value is the timer; stacks live in unit.stk). atStacks: {stacks: {status: turns}} fires extra statuses.
     // ---- resist statuses, one per element (design/status_effects_2.md): -10% per stack, up to 4, refreshed by a new stack. ----
     scorched:  { negative: true, label: 'Scorched', resElement: 'fire', resPerStack: -10, stackable: 4, decrement: 'ownTurnEnd', desc: 'Scorched: -10% Fire Resist per stack (up to 4).' },

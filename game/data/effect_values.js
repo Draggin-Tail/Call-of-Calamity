@@ -121,6 +121,8 @@
     contract: c => -0.2 * c.out, quarry: c => -0.15 * c.out, lien: c => -0.1 * c.out, lawbreaker: c => -0.1 * c.out, pardoned: c => 0.05 * c.out,
     kings_writ: c => 0.1 * c.out, hue: c => 0.1 * c.out, break_word: c => 0.4 * c.spellShare * c.out, unbent: c => 0.3 * (1 - c.physShare) * c.inc,
     chanting: () => 0, last_rider: c => 0.05 * c.out, riding: c => 0.05 * c.out, lantern: c => 0.1 * c.out, overwatch: c => 0.4 * c.out, breath: c => c.out / 3, vessel: c => 0.8 * c.inc, command_mark: c => 0.1 * c.out, warned: c => 0.25 * c.out,
+    sure_foot: c => 0.05 * c.out, vigil: c => 0.35 * c.inc, no_pass: c => 0.3 * c.out, counter: c => 0.3 * c.out, roused: c => 0.15 * c.out, not_yet: c => 0.8 * c.out, undying: c => 1.2 * c.inc, linger: c => 0.3 * c.out, overload: c => 0.6 * c.out,
+    dread_chain: c => 0.3 * c.out, trial: c => 0.25 * c.out, blood_price: c => 0.6 * c.inc, spellbreak: c => 0.5 * c.out, poisoned_cup: c => 0.5 * c.out,
     widen: c => 0.3 * c.out, twin: c => 0.6 * c.out, quickcast: c => ap(c), reach: () => 0,
     rot: c => -2, shield: () => 0, poison: () => 0, bleed: () => 0, burn: () => 0, regen: () => 0
   };
@@ -159,7 +161,7 @@
   };
 
   // ---- Groups 3 to 6: skill keys ----
-  const BASE = new Set(['n', 'desc', 'tip', 'descT', 'tags', 'id', 'shot', 'jp', 'k', 'c', 'm', 'r', 'ct', 'parts', 'wr', 'wn', 'cd', 'area', 'len', 'radius', 'self',
+  const BASE = new Set(['n', 'desc', 'tip', 'nw', 'onceFight', 'notSelf', 'wildEl', 'descT', 'tags', 'id', 'shot', 'jp', 'k', 'c', 'm', 'r', 'ct', 'parts', 'wr', 'wn', 'cd', 'area', 'len', 'radius', 'self',
     'aiBonus', 'lineRange', 'fx', 'selfFx', 'triggers', 'isAttack', 'wid', 'turns', 'enchantShow', 'withSelf', 'forkJitter', 'free', 'p', 'summonId', 'spot']);
   // Group 3: keys that change the hit itself; the damage estimate counts them
   const HIT = new Set(['flank', 'ignore', 'pierceShield', 'bonusVsStatus', 'multVsStatus', 'bonusPerStack', 'bonusPerNegative', 'bonusPerDot', 'bonusIfVanished',
@@ -272,6 +274,9 @@
     enchant: (v, c) => later(c.hitsPerTurn * 0.3 * c.out, c, 0), blessing: (v, c) => later(0.2 * c.out, c), wild: (v, c) => later(0.3 * c.out, c),
     strangle: (v, c) => 0.5 * c.out, wildfire: (v, c) => 0.5 * c.out, igniteR: () => 0, ignite: (v, c) => 0.3 * c.out, oil: (v, c) => 0.2 * c.out,
     // class overhaul phase 4: orders, the Tether and the Tracker's and Marksman's new tools; the AI weighs the real board
+    // phase 5: the AI weighs these on the real board (ai.js, newPlan)
+    coverShield: v => (v || 0) * 0.6, scan: (v, c) => 0.1 * c.out, shatters: (v, c) => 0.3 * c.out, needsSt: () => 0, steals: (v, c) => 0.4 * c.out, confess: (v, c) => 0.4 * c.out, smoke: (v, c) => 0.3 * c.out, seed: (v, c) => 0.4 * c.out,
+    bodyTurns: (v, c) => 0.1 * c.out, ritesShield: v => v || 0, lingerPer: () => 0, playOn: (v, c) => 0.6 * c.out, wound: (v, c) => 0.4 * c.out, merges: (v, c) => 0.5 * c.out, finale: (v, c) => 0.7 * c.out,
     choose: () => 0, of: () => 0, place: (v, c) => 0.4 * c.out, cmd: (v, c) => 0.6 * c.out, command: (v, c) => -0.15 * v * c.out, cmdMark: (v, c) => later(0.3 * c.out, c), spendKarma: (v, c) => 0.1 * c.out,
     needsLink: () => 0, onlyLink: () => 0, giveManaPct: (v, c) => v * 25 * c.manaValue * c.manaNeed, behind: (v, c) => 0.15 * c.out, keepAim: () => 0, zone: (v, c) => 0.8 * c.out, warns: () => 0, hexes: () => 0, chainShare: () => 0,
     // Rune Guard: a rune guards while held and pays when released; the AI weighs the real board (LO.rune.ai, LO.rune.worth)

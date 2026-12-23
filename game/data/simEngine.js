@@ -181,7 +181,7 @@ window.GAME_DATA = window.GAME_DATA || {};
 
   // ------------------------------------------------------------------ reach, range, targets
   function reach(u, mv = moveRange(u), jb = 0) {
-    const scent = LD().pv.scent(u, mv, moveRange(u)), mv0 = mv, trail = LD().pv.trails(u); if (scent) mv += scent.mv;   // Blood Scent, Pathfinder
+    const scent = LD().pv.scent(u, mv, moveRange(u)), mv0 = mv, trail = LD().pv.trails(u), sure = LD().nw.sure(u); if (scent) mv += scent.mv;   // Blood Scent, Pathfinder
     // cheapest-path search, as in index.html: a step costs 1, plus 1 for climbing up any ledge; slopes and drops cost 1. The order tiles come out in matters to the AI.
     const FF = u.st && u.st.featherfall > 0, J = jumpOf(u, jb), G = geo(), L = G.leaps(TER.leapLen(J)), i0 = u.y * W + u.x;
     const prev = new Int32Array(W * H).fill(-1), dd = new Int32Array(W * H).fill(-1), q = [i0], done = new Uint8Array(W * H), occ = new Uint8Array(W * H), order = [], out = new Map(), h0 = (x, y) => ht(x, y), scare = LD().fearOf(u);
@@ -197,7 +197,7 @@ window.GAME_DATA = window.GAME_DATA || {};
         if (done[s.i] || !LD().fearOk(scare, u, s.x, s.y, dist) || (walls.length && LD().wallBlocks(walls, s.x, s.y, u.team)) || !(Math.abs(s.out) <= J || (FF && h0(s.x, s.y) < h0(x, y)))) continue;
         const o = who[s.i];
         if (o && (o.team !== u.team || o.totem)) continue; // enemies and totems block, allies can be passed through
-        if (o || bodyAt(s.x, s.y)) occ[s.i] = 1; relax(i, s, trail && trail.has(s.k) ? d + 1 : d + (s.out > 0 && !u.saddle ? 2 : 1) + (wilds.length ? LD().wildCost(wilds, s.x, s.y, u) : 0));
+        if (o || bodyAt(s.x, s.y)) occ[s.i] = 1; relax(i, s, sure || trail && trail.has(s.k) ? d + 1 : d + (s.out > 0 && !u.saddle ? 2 : 1) + (wilds.length ? LD().wildCost(wilds, s.x, s.y, u) : 0));
       }
       for (const l of L[i]) { // leaping a gap: every hex crossed counts; climbing up to the landing costs as a ledge does
         if (done[l.i] || !LD().fearOk(scare, u, l.x, l.y, dist) || (walls.length && LD().wallBlocks(walls, l.x, l.y, u.team)) || (l.dh > J && !(FF && h0(l.x, l.y) < h0(x, y)))) continue;
@@ -257,10 +257,10 @@ window.GAME_DATA = window.GAME_DATA || {};
   const aimOf = (u, A, aim) => A.self ? { x: u.x, y: u.y } : aim;
   const aimSpec = A => (A.area === 'line' || A.area === 'cone') && (A.len || 0) > (A.r || 1) ? Object.assign({}, A, { r: A.len }) : A;
   // Metamagic (Wizard): Widen/Reach reshape the next spell. Active while the status is up, and while that spell resolves (u.metaNow).
-  const metaOn = (u, k) => u.st[k] > 0 || !!(u.metaNow && u.metaNow[k]);
+  const metaOn = (u, k) => u.st[k] > 0 || (k === 'widen' && !u.metaNow && u.st.overload > 0) || !!(u.metaNow && u.metaNow[k]);
   const metaA = (u, A) => {
-    if (!u || !A || !LD().isSpell(A) || !(u.st.widen > 0 || u.st.reach > 0 || u.metaNow)) return A;
-    let o = A; if (metaOn(u, 'widen') && A.widen) o = Object.assign({}, o, A.widen);
+    if (!u || !A || !LD().isSpell(A) || !(u.st.widen > 0 || u.st.reach > 0 || u.st.overload > 0 || u.metaNow)) return A;
+    let o = LD().nw.wide(u, A); if (metaOn(u, 'widen') && A.widen) o = Object.assign({}, o, A.widen);
     if (metaOn(u, 'reach') && (o.area === 'line' || o.area === 'cone')) o = Object.assign({}, o, { len: (o.len || o.r || 1) + 2 });
     return o;
   };
@@ -311,9 +311,9 @@ window.GAME_DATA = window.GAME_DATA || {};
 
   // ------------------------------------------------------------------ triggers adapter (data/triggers.js)
   const cleanse = (u, n, list) => { let c = 0; for (const k of (list || NEG)) { if (c >= n) break; if (CR.statuses[k] && u.st[k]) { if (CR.statuses[k].tick) { if (n >= 99 || LD().dotPopNewest(u.st[k])) u.st[k] = null; } else u.st[k] = 0; c++; } } LD().pv.cleansed(c); };   // a one-status cleanse peels the newest stack of a DoT
-  function checkBloodied(u, prev) { if (prev > u.max * CR.resourceCosts.bloodiedThreshold && u.hp > 0 && bloodiedAt(u)) fire('onBloodied', u, {}); }
+  function checkBloodied(u, prev) { LD().nw.low(u); if (prev > u.max * CR.resourceCosts.bloodiedThreshold && u.hp > 0 && bloodiedAt(u)) fire('onBloodied', u, {}); }
   function payHp(u, A) { if (!A.hpCostPct && !A.hpCostMax) return; const c = Math.min(A.hpCostMax ? Math.round(u.max * A.hpCostMax) : Math.floor(u.hp * A.hpCostPct), u.hp - 1); if (c > 0) { const prev = u.hp; u.hp -= c; if (A.debt) LD().debtAdd(u, c); checkBloodied(u, prev); } }
-  function directLoss(t, n, src) { const prev = t.hp; t.hp = Math.max(0, t.hp - n); if (TEL && n > 0) { const vc = cls(t); if (vc && !t.owner) vc.taken += Math.min(prev, n); } if (t.hp <= 0) onDeath(t, src); else checkBloodied(t, prev); }
+  function directLoss(t, n, src) { n = LD().nw.cap(t, n); const prev = t.hp; t.hp = Math.max(0, t.hp - n); if (TEL && n > 0) { const vc = cls(t); if (vc && !t.owner) vc.taken += Math.min(prev, n); } if (t.hp <= 0) onDeath(t, src); else checkBloodied(t, prev); }
   // Forced movement (push / pull): any drop down, climb only up; falls cost more per level; a push stopped by a unit or rock hurts too (mirrors index.html)
   const trimBody = st => { while (st.length && noStop(st[st.length - 1][0], st[st.length - 1][1])) st.pop(); return st; };
   function pushPath(t, from, hexes, dir) {   // a push: straight line away from the source, never around an obstacle or across a gap; a pull finds its way (TER.pullSteps)
@@ -481,7 +481,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   let LOST = 0;   // HP the last hurt() took from its target
   function hurt(u, t, p, A, aid) {
     const D = CR.damage, GC = D.guardCounter;
-    { const v = LD().rw.vessel(t, u); if (v) { LD().rw.karma(v); t = v; } }   // Empty Vessel
+    { const v = LD().rw.vessel(t, u); if (v) { LD().rw.karma(v); t = v; } } { const w = LD().nw.price(t, u); if (w) t = w; }   // Empty Vessel, Blood Price
     let d = p, SHD = 0, ICP = 0, crit = false;
     if (t.st.evasion > 0) { t.st.evasion = 0; return 0; }   // Evasion: the hit misses
     if (u.st.wither) d = Math.round(d * D.witherMultiplier);
@@ -523,6 +523,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     fire('onDamaged', t, selfCtx); d = selfCtx.damage;
     if (d >= t.hp && t.hp > 0 && t.st.deathSave > 0) { const keep = t.st.deathSave; t.st.deathSave = 0; t.hp = keep; d = 0; }
     if (d >= t.hp && t.hp > 0) { const lc = { attacker: u, victim: t, subject: u, damage: d, ability: aid || null, preventDeath: false, keepHp: 1 }; fire('onLethalDamage', t, lc); if (lc.preventDeath) d = Math.max(0, Math.min(d, t.hp - lc.keepHp)); }
+    d = LD().nw.lethal(t, d);   // Not Yet, Martyr's Prayer
     const prev = t.hp; t.hp = Math.max(0, t.hp - d);
     const actual = prev - t.hp;
     if (u.team !== t.team) LD().debtRepay(u, prev - t.hp);
@@ -541,7 +542,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (d > 0) { LD().pv.struck(u, t, A); LD().pv.onHit(u, t, d, A); }   // passives with rules of their own
     if (d > 0 && t.hp > 0 && u.st.bloodthirst > 0 && u.linkBleed) applyFx(t, { bleed: [2, u.linkBleed] });   // Blood Link
     if (d > 0 && t.st.thorns > 0 && u.hp > 0 && aid && AB[aid] && AB[aid].r <= CR.targeting.meleeRange && dist(u, t) === 1) { const raw = LD().statusAmt(t, CR.statuses.thorns.reflectK) * Math.max(1, LD().stacks(t, 'thorns')); directLoss(u, t.thornsEl ? Math.max(0, LD().applyPct(raw, LD().partPct(null, u, { stat: 'magic', element: t.thornsEl }))) : raw, t); }
-    if (!A.ignore && t.guard && GC.classes.includes(t.job) && dist(u, t) === GC.range && t.hp > 0 && !LD().fears(t, u)) { const pv = u.hp; u.hp = Math.max(0, u.hp - Math.max(1, Math.round(GC.k * t.pa))); if (TEL) { const gc = cls(t); if (gc) gc.dmg += pv - u.hp; } if (u.hp <= 0) onDeath(u, t); else checkBloodied(u, pv); }
+    if (!A.ignore && t.guard && GC.classes.includes(t.job) && dist(u, t) === GC.range && t.hp > 0 && !LD().fears(t, u)) { const pv = u.hp; u.hp = Math.max(0, u.hp - LD().nw.cap(u, Math.max(1, Math.round(GC.k * t.pa)))); if (TEL) { const gc = cls(t); if (gc) gc.dmg += pv - u.hp; } if (u.hp <= 0) onDeath(u, t); else checkBloodied(u, pv); }
     LOST = actual;   // set last, so a hit set off by this one does not overwrite it
     return d;
   }
@@ -552,6 +553,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (g) { if (!aim) aim = t ? { x: t.x, y: t.y } : { x: u.x, y: u.y }; aim = aimOf(u, metaA(u, A), aim); t = null; }
     let meta = null; // Metamagic: the next spell takes Widen / Reach / Twin and uses them up
     if (LD().isSpell(A) && A.k !== 'self' && A.k !== 'summon' && (u.st.widen > 0 || u.st.reach > 0 || u.st.twin > 0)) { meta = { widen: u.st.widen > 0, reach: u.st.reach > 0, twin: u.st.twin > 0 }; u.st.widen = u.st.reach = u.st.twin = 0; }
+    meta = LD().nw.meta(u, A, meta);   // Linger, Overload
     spent += cost(u, a); if (qcOn(u, a)) u.st.quickcast = 0; noteAbility(u, a, t); if (u.hp <= 0) return; payHp(u, A);
     LD().lienUse(u, A);   // a lien: each skill adds to what is owed
     { const w = LD().wordBreaker(u, A, alive(), dist); if (w) { breakWord(w, u, A); return; } }   // Break the Word
@@ -560,7 +562,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     resolveActM(u, a, t, g ? aim : undefined, meta);
   }
   function shotBlink(u, A) { if (u !== active || u.hp <= 0) return; if (A.flickerBlink) u.freeStep = { leap: A.flickerBlink }; else if (A.shotBlink && !u.blinked) u.freeStep = { leap: A.shotBlink, shot: true }; }
-  function breakWord(w, u, A) { const BA = LD().resolve(w, AB.wh_break_word), keep = CUR; CUR = { u: w, a: 'wh_break_word' }; hurt(w, u, Math.max(1, Math.round(LD().base(w, BA))), BA, 'wh_break_word'); CUR = keep; LD().wfGain(w, 1); if (u.st) u.st.chanting = Math.max(u.st.chanting || 0, 2); checkEnd(); }
+  function breakWord(w, u, A) { const bid = w.broke || 'wh_break_word', BA = LD().resolve(w, AB[bid]), keep = CUR; CUR = { u: w, a: bid }; hurt(w, u, Math.max(1, Math.round(LD().base(w, BA))), BA, bid); CUR = keep; LD().wfGain(w, 1); if (u.st) u.st.chanting = Math.max(u.st.chanting || 0, 2); checkEnd(); }
   function resolveActM(u, a, t, tile, meta) { u.metaNow = meta || null; const A0 = AB[a] && LD().resolve(u, AB[a]); LD().wfBefore(u, A0); lawOn(); const ln = LD().lawNow; LD().lawNow = { u, A: A0 }; LD().pv.before(u, A0, t, tile); try { resolveAct(u, a, t, tile); } finally { LD().pv.after(u, A0); u.metaNow = null; LD().lawNow = ln; LD().wfAfter(u, A0, tile || t || u, alive(), dist); LD().lawAfter(u, A0, t); LD().ledgerAfter(u, A0, t); } }
   function summon(u, a, x, y) {
     const cheap = raiseSpots(u, a).some(c => c.x === x && c.y === y);   // Necromancer: a raise on a corpse is quick and has no cast time
@@ -571,7 +573,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   function startCast(u, a, t, tile, meta) {
     const A = LD().resolve(u, AB[a]);
-    u.cast = { a, t: t || null, tile: tile || (t ? { x: t.x, y: t.y } : null), meter: 0, need: LD().castNeed(u, A), meta: meta || null };
+    u.cast = { a, t: t || null, tile: tile || (t ? { x: t.x, y: t.y } : null), meter: 0, need: meta && meta.overload ? CR.turn.meterThreshold : LD().castNeed(u, A), late: !!(meta && meta.overload), meta: meta || null };
     fire('onCastStart', u, { ability: a, target: t, subject: t, byOwner: true });
   }
   function cancelCast(u) { if (u.cast && LD().pv.has(u, 'unbroken') && !u.movedAny) return; if (u.cast) { const a = u.cast.a; u.cast = null; fire('onCastInterrupted', u, { ability: a, byOwner: true }); } }
@@ -837,6 +839,10 @@ window.GAME_DATA = window.GAME_DATA || {};
     chain: r => { springChain(r, null); checkEnd(); }, free: (u, x, y) => freeHex(u, x, y) && !noStop(x, y),
     canAttack: (w, t) => { if (t.hp <= 0 || w.hp <= 0 || !LD().canRiposte(w, t) || blockReason(w, w.attackId) || hidden(t, w)) return false; const A = LD().resolve(w, AB[w.attackId]); return canHit(w, A, w, t) && !(A.throwAside && dist(w, t) > 1); },
     tiles: (A, u, aim) => SH.footprint(A, u, aim, inb), caught: (A, u, aim) => { const s = new Set(SH.footprint(A, u, aim, inb).map(p => p.join())); return alive().filter(m => s.has(m.x + ',' + m.y)); }, ap: n => { bonus += n; },
+    corpses: () => corpses, totems: () => totems, storms: () => storms, rifts: () => rifts, walls: () => walls, map: () => LOFM, inb: (x, y) => inb(x, y), rock: (x, y) => rockAt(x, y), gap: (x, y) => gapAt(x + ',' + y), open: (x, y) => inb(x, y) && !rockAt(x, y), pet: u => petOf(u),
+    lower: (x, y, h) => { HT[y][x] = h; GEO = null; }, take: p => { units.splice(units.indexOf(p), 1); }, put: (p, x, y) => { p.x = x; p.y = y; units.push(p); syncField(); }, swap: (a, b) => { swapPlaces(a, b); trapCheck(a); trapCheck(b); syncField(); checkEnd(); }, songs: u => songsPlay(u),
+    canHit: (w, A, t) => canHit(w, A, w, t), shape: (u, A, aim) => [...aoeFootprint(u, A, aim).tiles].map(k => k.split(',').map(Number)).filter(([x, y]) => inb(x, y) && !rockAt(x, y)),
+    hit: (u, t, p, A, id) => { const k = CUR, f = FLK; CUR = { u, a: id }; FLK = false; const d = hurt(u, t, p, A, id); CUR = k; FLK = f; checkEnd(); return d; }, cast: (w, a, t) => { const k = CUR, f = FLK; resolveAct(w, a, t, undefined); CUR = k; FLK = f; checkEnd(); },
     ground: u => { const o = wilds.filter(w => w.x === u.x && w.y === u.y).map(w => w.kind); if (holyGround.some(g => g.x === u.x && g.y === u.y)) o.push('holy'); return o; },
     fields: () => holyGround.concat(wilds, wells, storms, walls, oils, rains)
   };
@@ -851,10 +857,10 @@ window.GAME_DATA = window.GAME_DATA || {};
     cast: (u, a) => { CUR = { u, a }; }, power: (u, a) => LD().base(u, LD().resolve(u, AB[a])), strike: (src, t, p, l) => elemStrike(src, t, p, 'electric', l), apply: (t, fx) => applyFx(t, fx), say() {}, bolt() {} };
   function skyTurn(u) { if (!rods.some(r => r.owner === u) && !storms.some(r => r.owner === u)) return; LD().skyTurn(SKY, u); CUR = null; checkEnd(); }
   function songsPlay(u) { // Songweaver: last turn's songs sound again, free
-    if (!u.songs || !u.songs.length) return;
+    if (!LD().nw.sounds(u)) return;
     for (const so of LD().songsDue(u)) {
       if (over || u.hp <= 0) break;
-      const A = LD().encoreOf(AB[so.a], u); let tile = { x: so.x, y: so.y };
+      const A = LD().encoreOf(AB[so.a], u, so); let tile = { x: so.x, y: so.y };
       if (A.followTarget) { if (!so.t || so.t.hp <= 0) continue; tile = { x: so.t.x, y: so.t.y }; }
       if (A.self) tile = { x: u.x, y: u.y };
       resolveAct(u, so.a, null, tile, A);
@@ -899,6 +905,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   function fieldTurn(u) { // start of a turn: what the ground and the totems around give or take
     CUR = null;
     LD().wildTurnStart(WILD, u); CUR = null; if (u.hp <= 0) return;
+    LD().nw.ground(u); CUR = null; if (u.hp <= 0) return;
     const mine = LD().groundUnder(holyGround, u, true);
     if (mine) { const h = Math.min(u.max - u.hp, Math.round(mine.regen * LD().healMult(u))); if (h > 0) { u.hp += h; if (TEL) { const c = cls(mine.owner), s = abst('hallow'); if (c) c.heal += h; if (s) s.heal += h; } } }
     const foe = LD().groundUnder(holyGround, u, false); u.onHoly = !!foe; if (foe) { holyBurn(foe, u); if (foe.fx && u.hp > 0) { CUR = { u: foe.owner, a: 'consecrate' }; applyFx(u, foe.fx); CUR = null; } }
@@ -987,7 +994,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   function moveTo(u, x, y, mcost = moveCost(u), mvr = moveRange(u), std = true, jb = 0, aid = null) { // std=false for dash abilities
     const path = aid && AB[aid] && AB[aid].freeLeap ? [[x, y]] : reach(u, mvr, jb).get(x + ',' + y); LD().lawMoved(u);
     spent += mcost; u.movedAny = true; if (!(aid && AB[aid].keepAim)) u.aim = 0; if (std) { u.hasMovedThisTurn = true; if (TEL) { const c = cls(u); if (c && !u.owner) c.moveAp += mcost; } }
-    let ent = null; for (const [px, py] of path) { if (zoneCheck(u) || LD().rw.warn(u, { x: px, y: py })) break; ent = [u.x, u.y]; u.x = px; u.y = py; if (u === active) u.hexMoved = (u.hexMoved || 0) + 1; if (trapCheck(u) || moveTriggers(u) || over) break; }
+    let ent = null; for (const [px, py] of path) { if (zoneCheck(u) || LD().rw.warn(u, { x: px, y: py })) break; ent = [u.x, u.y]; u.x = px; u.y = py; if (u === active) u.hexMoved = (u.hexMoved || 0) + 1; if (trapCheck(u) || LD().nw.halt(u, ent) || moveTriggers(u) || over) break; }
     if (u.hp > 0 && !over) riftStep(u, ent);
     if (u.hp > 0 && !over) fire('onMove', u, { byOwner: true });
     syncField(); checkEnd();
@@ -1053,8 +1060,9 @@ window.GAME_DATA = window.GAME_DATA || {};
       const evs = [];
       for (const u of alive()) {
         if (u.follows) continue; // the Warder acts right after its master
-        evs.push({ t: Math.max(0, (CR.turn.meterThreshold - u.meter) / sp(u)), p: 1, team: u.team === 'P' ? 0 : 1, u });
-        if (u.cast) evs.push({ t: Math.max(0, (u.cast.need - u.cast.meter) / sp(u)), p: 0, team: 0, u, cast: true });
+        const own = LD().nw.owed(u), at1 = own ? 0 : Math.max(0, (CR.turn.meterThreshold - u.meter) / sp(u));   // Not Yet: a turn at once
+        evs.push({ t: at1, p: own ? -1 : 1, team: u.team === 'P' ? 0 : 1, u });
+        if (u.cast) evs.push({ t: u.cast.late ? at1 : Math.max(0, (u.cast.need - u.cast.meter) / sp(u)), p: 0, team: 0, u, cast: true });
       }
       if (!evs.length) return null;
       evs.sort(evSort); const e = evs[0];
@@ -1082,7 +1090,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       const p = active.st[k]; if (!p) continue;
       const prev = active.hp, insts = LD().dotInsts(p).slice();
       if (CR.statuses[k].negative) {   // one total for all stacks, as in index.html; reports split it by stack
-        const parts = insts.map(i => LD().dotDefence(active, k, i.d)), tick = Math.max(Math.min(prev, parts.reduce((a, b) => a + b, 0)), prev - active.max);
+        const parts = insts.map(i => LD().dotDefence(active, k, i.d)), tick = LD().nw.cap(active, Math.max(Math.min(prev, parts.reduce((a, b) => a + b, 0)), prev - active.max));
         active.hp = Math.max(0, prev - tick);
         if (TEL) { let rest = tick; insts.forEach((i, n) => { const dealt = n === insts.length - 1 ? rest : Math.min(rest, parts[n]); rest -= dealt; const sc = i.sc && TEL.classStats[i.sc]; if (sc) { sc.dmg += dealt; sc.dot += dealt; } const as = abst(i.ab); if (as) as.dmg += dealt; }); const vc = cls(active); if (vc && !active.owner) vc.taken += tick; }
       } else {
@@ -1111,6 +1119,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   function endTurn(skipped) {
     if (over) return;
+    LD().nw.turnEnd(active);
     if (!skipped) LD().pv.turnEnd(active, left());
     if (!skipped) { fire('onTurnEnd', active, {}); checkEnd(); if (over) return; }
     const used = Math.min(bonus, Math.max(0, spent - ppt())); // bonus points are spent last

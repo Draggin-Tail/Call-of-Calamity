@@ -24,7 +24,7 @@ function step(E,u){
     if(onWinch(u)){openGateBy(u);return true}
     const [wx,wy]=GATE.winch;if(L>=moveCost(u)+AB.open_gate.c&&!u.hasMovedThisTurn&&!isBlocked(u,'move')&&reach(u).has(wx+','+wy)){return seq(moveTo(u,wx,wy),()=>true)}
   }
-  const ok=LO.rw.expand(u.ab).filter(a=>AB[a]&&!(AB[a].swap&&!AB[a].linkReach)&&!AB[a].swapPet&&cost(u,a)<=L&&!(AB[a].ct>0&&u.cast)&&!(u.cd[a]>0)&&!blockReason(u,a));
+  const ok=LO.rw.expand(u.ab).filter(a=>AB[a]&&!(AB[a].swap&&!AB[a].linkReach&&!AB[a].nw)&&!AB[a].swapPet&&cost(u,a)<=L&&!(AB[a].ct>0&&u.cast)&&!(u.cd[a]>0)&&!blockReason(u,a));
   // Why a turn ends with no skill used (design/ai_tactics.md, phase 1): read by the engines' telemetry.
   const whyIdle=(fin,moving)=>{if(fin&&fin.length)return fin[0][0]>0.5?(moving?'closing in':'other'):'nothing worth it';
     const all=u.ab.filter(a=>AB[a]&&!AB[a].passive&&a!==u.attackId);if(!all.length)return 'no skills';
@@ -108,6 +108,7 @@ function step(E,u){
     if(A.k==='dmg'&&LO.usesWeapon(A)&&u.ab.includes('spirit_link'))for(const f of LO.rw.onTether(u))v+=Math.min(f.hp,LO.applyPct(CR.link.tether*u.pa,LO.partPct(null,f,{stat:'magic'})))/lvl;
     if(A.behind){const b=LO.farSide(u,t),f=at(b.x,b.y);if(f&&f!==u&&!f.totem){const d=LO.applyPct(LO.base(u,A)*A.behind,LO.mitigationPct(u,f,A));v+=f.team===u.team?-AI_OWN*(d/lvl)-(d>=f.hp?50:0):d/lvl+(d>=f.hp?10:0)}}
     if(A.chainShare&&A.area==='chain')for(const f of foes.filter(f=>f!==t&&!hidden(f,u)&&dist(f,t)<=CR.areaShapes.chain.radius).sort((p,q)=>dist(p,t)-dist(q,t)).slice(0,CR.areaShapes.chain.extraTargets)){const d=LO.applyPct(LO.base(u,A)*A.chainShare,LO.mitigationPct(u,f,A));v+=Math.min(d,f.hp)/lvl*foc(f)+(d>=f.hp?10:0)}
+    if(A.shatters&&LO.stacks(t,'exposed')>0)v+=(t.st.shield||0)*0.6/lvl+(t.guard?4:0)+foes.filter(f=>f!==t&&!f.totem&&dist(f,t)===1).length*1.5-LO.stacks(t,'exposed')*0.7;
     if(A.warns)v+=t.st.warned>0?-5:LO.meleeWeapon(t.wpn)&&dist(t,u)>1&&dist(t,u)<=(t.mv||3)+1?3:-1.5;
     if(A.stunIfFlank&&(amb||flank(u,t))&&!(t.st.stun>0))v+=7;
     if(A.riftEcho){const o=LO.riftEcho(rifts,u,t,A.riftEcho,dist);if(o)v+=foes.filter(f=>f!==t&&!hidden(f,u)&&dist(f,o)<=A.riftEcho).length*4}
@@ -251,9 +252,53 @@ function step(E,u){
       for(const [f,w] of walks)if(w.some(q=>{const [i,j]=q.split(',').map(Number);return dist({x:i,y:j},{x,y})<=(A.radius||1)}))v+=0.65*(Math.min(f.hp,LO.applyPct(LO.base(u,S),LO.mitigationPct(u,f,S)))/lvl*foc(f)+(u.arrow?1:0));   // most foes on that path will take it
       if(v>bv){bv=v;best={x,y}}}
     return best?[bv,best]:null};
+  // ---- class overhaul phase 5: what each new skill (nw) is worth here ----
+  const newPlan=(a,A,C)=>{const N=LO.nw,P=N.places,self=v=>{if(v>0.5)C.push([Math.min(16,v),()=>act(u,a,u),a])},onU=(t,v)=>{if(v>0.5)C.push([v,()=>act(u,a,t),a])};
+    const vis=foes.filter(f=>!f.totem&&!f.obj&&!hidden(f,u)),pals=mates.filter(m=>m!==u&&!m.obj&&!m.totem),hpOf=m=>m.hp/m.max,by=(p,r,l)=>l.filter(m=>dist(m,p)<=r).length,threat=(m,r)=>vis.filter(f=>dist(f,m)<=(f.mv||3)+reachOf(f)&&(!r||reachOf(f)>=r)).length;
+    const brawler=f=>LO.meleeWeapon(f.wpn);let best=null;const place=(v,p,al)=>{if(v>0.5&&(!best||v>best[0]))best=[v,p,al]},done=()=>{if(best){const [v,p,al]=best;C.push([Math.min(24,v),()=>{u.orderFor=al||null;return summon(u,a,p[0],p[1])},a])}};
+    const spells=x=>AB[x]&&N.shapes(AB[x])&&!(u.cd[x]>0)&&manaCost(u,x)<=u.mana&&cost(u,x)+A.c<=L&&!blockReason(u,x),reachFoe=x=>{const S=LO.resolve(u,AB[x]);return S.self?near(u,(S.radius||1))>0:vis.some(f=>canHit(u,S,u,f))};
+    if(A.place){const ts=()=>LO.rw.tiles(u,A),with1=(o,f)=>{const k=u.orderFor;u.orderFor=o;try{return f()}finally{u.orderFor=k}};
+      if(A.place==='plant'){if(N.standing(u))return;const sh=vis.filter(f=>reachOf(f)>=AI.rangedMinRange);if(!sh.length)return;
+        for(const p of ts()){const d=N.facing(u,{x:p[0],y:p[1]});let v=0;for(const m of pals)if(N.behind(u,d,m)){const n=sh.filter(f=>dist(f,m)<=(f.mv||3)+reachOf(f)&&(g=>g[0]*d[0]+g[1]*d[1]>0)(N.facing(u,f)));v+=n.reduce((s,f)=>s+outOf(f)*0.35,0)}place(v,p)}}
+      else if(A.place==='rites'){const rise=mates.some(m=>(m.ab||[]).some(x=>AB[x]&&AB[x].revive)&&!m.revived);for(const p of ts()){const c=corpses.find(c=>c.x===p[0]&&c.y===p[1]);place(mates.filter(m=>!m.totem&&!m.obj&&dist(m,c)<=2&&near(m,3)).length*A.ritesShield/lvl*0.6+(rise&&c.until-ROUND()<=1?5:0),p)}}
+      else if(A.place==='totem'){const R=CR.totems.radius;for(const t of LO.rw.firsts(u,A)){const val=q=>t.totem==='flame'?by(q,R,vis)*2.2:mates.filter(m=>!m.totem&&!m.obj&&dist(m,q)<=R&&(near(m,4)||m.hp<m.max)).length*1.6,v0=val(t);with1(t,()=>{for(const p of ts()){const q={x:p[0],y:p[1]};place(val(q)-v0-(near(q,1)?1:0),p,t)}})}}
+      else if(A.place==='hands'){for(const p of ts()){const h=N.hands(u,corpses.find(c=>c.x===p[0]&&c.y===p[1]));if(h)place(Math.min(h.d,h.t.hp)/lvl*foc(h.t)+(h.d>=h.t.hp?12:0)-(u.ab.some(x=>AB[x]&&AB[x].corpseRaise)&&LO.minionRoom(units,u)>0&&corpses.length<2?4:0),p)}}
+      else if(A.place==='puppet'){for(const w of LO.rw.firsts(u,A))for(const t of P.puppet.marks(u,w)){const d=atkD(w,t);place(Math.min(d,t.hp)/lvl*foc(t)+(d>=t.hp?12:0),[t.x,t.y],w)}}
+      else if(A.place==='raze'){for(const p of ts()){let v=walls.some(w=>w.x===p[0]&&w.y===p[1]&&w.team!==u.baseTeam)?4:0;for(const h of P.raze.hits(u,A,{x:p[0],y:p[1]})){const d=h.fall+Math.max(0,LO.applyPct(h.p,LO.mitigationPct(u,h.t,A)));if(hidden(h.t,u)&&h.t.team!==u.team)continue;v+=h.t.team===u.team?-AI_OWN*d/lvl-(d>=h.t.hp?50:0):Math.min(d,h.t.hp)/lvl*foc(h.t)+(d>=h.t.hp?12:0)}place(v,p)}}
+      else if(A.place==='trade'){const melee=brawler,val=(m,q)=>{const n0=by(m,1,vis),n1=by(q,1,vis);return m.team===u.team?(melee(m)&&hpOf(m)>0.5?(n1-n0)*1.5:(n0-n1)*(hpOf(m)<0.5?4:2)):(by(q,1,pals.filter(melee))-by(m,1,pals.filter(melee)))*(melee(m)?1:2.5)};
+        for(const t of LO.rw.firsts(u,A))for(const o of P.trade.others(u,t))place(val(t,o)+val(o,t),[o.x,o.y],t)}
+      else if(A.place==='star'){for(const p of ts()){const q={x:p[0],y:p[1]};let v=0;for(const t of P.star.hits(u,A,q)){const d=est(a,t);v+=Math.min(d,t.hp)/lvl*foc(t)+(d>=t.hp?12:0)}if(v>0)place(v-near(q,1)*3-hzRisk(q.x,q.y),p)}}
+      else if(A.place==='verse'){const s=u.songs[u.songs.length-1],S=LO.encoreOf(AB[s.a],u),r=S.radius||1,on=S.k==='dmg'||S.k==='debuff'?vis:mates.filter(m=>!m.totem&&!m.obj),worth=S.k==='dmg'||S.k==='debuff'?2.2:1.6,w0=by(S.self?u:s,r,on);for(const p of ts())place((by({x:p[0],y:p[1]},r,on)-w0)*worth,p)}
+      else if(A.place==='eye'){const s=storms.find(s=>s.owner===u),w0=by(s,s.radius,vis);for(const p of ts()){const q={x:p[0],y:p[1]},n=by(q,s.radius,vis);place((n-w0)*3+(n?1+0.5*n:0)-(by(q,s.radius,pals)-by(s,s.radius,pals))*3,p)}}
+      else if(A.place==='waymark'){const now=near(u,1);if(!now&&!(u.hp<u.max*0.4&&near(u,3)))return;for(const p of ts()){const q={x:p[0],y:p[1]},n=near(q,1),shot=LO.resolve(u,AB[u.attackId]);place((now-n)*3+(u.hp<u.max*0.4?2*(near(u,3)-near(q,3)):0)+Math.min(2,ht(q.x,q.y)-ht(u.x,u.y))+(vis.some(f=>dist(f,q)<=shot.r)?1.5:0)-hzRisk(q.x,q.y),p)}}
+      done();return}
+    if(A.smoke){let b=null;for(const m of mates){if(m.totem||m.obj||!inRange(u,A,m.x,m.y))continue;const v=mates.filter(o=>!o.obj&&!o.totem&&dist(o,m)<=1&&threat(o,AI.rangedMinRange)).reduce((s,o)=>s+(1.6+(1-hpOf(o))*3)*Math.min(2,threat(o,AI.rangedMinRange)),0)-by(m,1,vis)*2;if(v>2.5&&(!b||v>b[0]))b=[v,m]}
+      if(b)C.push([Math.min(12,b[0]),()=>act(u,a,null,{x:b[1].x,y:b[1].y}),a]);return}
+    if(A.seed){if(E.LO.pv.env.rains().some(r=>r.kind==='seed'&&r.owner===u))return;const P1=LO.base(u,A);let b=null;for(const m of alive()){if(m.obj||m.totem||hidden(m,u)||!inRange(u,A,m.x,m.y))continue;let v=0;for(const o of alive())if(!o.obj&&!o.totem&&dist(o,m)<=1)v+=o.team===u.team?Math.min(P1,o.max-o.hp+(near(o,3)?P1*0.3:0))/lvl*0.45:hidden(o,u)?0:1.2;if(v>1.5&&(!b||v>b[0]))b=[v,m]}
+      if(b)C.push([Math.min(12,b[0]),()=>act(u,a,null,{x:b[1].x,y:b[1].y}),a]);return}
+    const fx=A.fx||{},n3=near(u,3);
+    if(A.coverShield){for(const t of targets(u,a)){const nt=near(t,1);if(nt&&!(near(u,1)>nt)&&hpOf(t)<0.6&&hpOf(u)>hpOf(t)+0.2&&reachOf(t)>=reachOf(u)-1)onU(t,3+2*nt+A.coverShield/lvl*0.4+(0.6-hpOf(t))*6)}return}
+    if(A.scan)return self(foes.filter(f=>f.st.vanish>0&&dist(f,u)<=A.scan).length*5);
+    if(fx.vigil){const h=LO.base(u,A)/lvl;for(const t of targets(u,a))if(!(t.st.vigil>0)&&hpOf(t)>1/3&&threat(t))onU(t,Math.min(9,h*0.75*(1.15-hpOf(t))+(hpOf(t)<0.75?1:0)));return}
+    if(fx.no_pass){const n=vis.filter(f=>brawler(f)&&dist(f,u)>1&&dist(f,u)<=(f.mv||3)+1).length;return self(n&&pals.some(m=>dist(m,u)<=4)?1.5+1.3*n:0)}
+    if(A.steals||A.confess){for(const t of pick(a,targets(u,a))){const k=N.best(t);let v;if(k)v=k==='shield'?t.st.shield/lvl*0.7*(A.steals?1.6:1):(A.steals?6:4.5);else{if(A.steals)continue;const d=Math.max(0,LO.elemHit(A.wound,t,'holy'));v=Math.min(d,t.hp)/lvl*foc(t)+(d>=t.hp?12:0)}onU(t,v)}return}
+    if(fx.counter){const n=vis.filter(f=>brawler(f)&&dist(f,u)<=(f.mv||3)+1).length;return self((u.flow||0)>0&&n?1.5+Math.min(u.flow,n)*2.2:0)}
+    if(fx.roused)return self(n3&&hpOf(u)>0.45?2+n3*1.3+(pals.some(m=>near(m,2)&&hpOf(m)<hpOf(u))?2:0):0);
+    if(fx.not_yet)return self(n3&&hpOf(u)<0.6&&!(u.st.not_yet>0)?9:0);
+    if(fx.undying){for(const t of targets(u,a)){const n=threat(t);if(n&&hpOf(t)<0.55&&!(t.st.undying>0))onU(t,3+n*2+(0.55-hpOf(t))*14)}return}
+    if(fx.linger||fx.overload){if(u.st.linger>0||u.st.overload>0||u.cast)return;const S=u.ab.filter(x=>spells(x)&&reachFoe(x));if(!S.length)return;const top=Math.max(...S.map(x=>LO.base(u,LO.resolve(u,AB[x]))))/lvl,crowd=Math.max(0,...vis.map(f=>near(f,1)));return self(fx.overload?top*0.55*(near(u,2)?0.4:1):1+crowd*A.lingerPer/lvl*1.1)}
+    if(A.playOn)return self(!u.playing&&vis.some(f=>dist(f,u)<=7)?4:0);
+    if(fx.dread_chain){for(const t of pick(a,targets(u,a)))if(!(t.st.dread_chain>0)&&!isBlocked(t,'forcedMove'))onU(t,2+(reachOf(t)>=AI.rangedMinRange?3.5:0)+(1-hpOf(t)));return}
+    if(fx.trial){for(const t of targets(u,a))if(!(t.st.trial>0)&&dist(t,u)<=(u.mv||3)+1)onU(t,3+outOf(u)*0.35);return}
+    if(fx.blood_price){if(hpOf(u)<0.5)return;for(const t of targets(u,a))if(!(t.st.blood_price>0)&&threat(t)&&hpOf(t)<0.6)onU(t,2.5+threat(t)+(0.6-hpOf(t))*9);return}
+    if(fx.poisoned_cup){for(const t of pick(a,targets(u,a)))if(!(t.st.poisoned_cup>0)){const d=Math.max(0,LO.elemHit(A.wound,t,'poison'));onU(t,Math.min(d,t.hp)/lvl*0.65*foc(t))}return}
+    if(A.merges){const pt=petOf(u);return self(pt&&near(u,2)?3+pt.hp/lvl*0.3:0)}
+    if(fx.spellbreak){const c=vis.filter(f=>spellUser(f)&&f.mana>=2&&dist(f,u)<=A.r+1).length;return self(c?3+1.5*c:0)}
+    if(A.finale)return self(u.songs.reduce((s,x)=>{const S=LO.encoreOf(AB[x.a],u),bad=S.k==='dmg'||S.k==='debuff',n=by(S.self?u:x,S.radius||1,bad?vis:mates.filter(m=>near(m,4)));return s+n*(bad?1.8:1.2)},0))};
   // every action worth taking from where the unit stands now: [value, how(), ability]. The planner (phase 3) also calls it with the unit set on another tile.
   const build=()=>{const C=[];
   for(const a of ok){const A=LO.resolve(u,AB[a]);
+    if(A.nw){newPlan(a,A,C);continue}
     if(A.place){const p=placePlan(a,A);if(p)C.push([p[0],p[1],a]);continue}
     if(A.k==='zone'){const p=rainPlan(a,A);if(p)C.push([p[0],()=>act(u,a,null,p[1]),a]);continue}
     if(A.cmd){orderPlan(a,A,C);continue}
