@@ -578,7 +578,7 @@
   L.spendCritStatus = u => { const S = SSR(); if (u && u.st) for (const k in S) if (S[k].critMultiplier) u.st[k] = 0; };
   // Parry: a damaging hit from an adjacent attacker with a melee skill or a melee weapon.
   L.meleeHit = (att, A, d) => !!(att && A && A.k === 'dmg' && d === 1 && (A.r <= 1 || (L.usesWeapon(A) && L.meleeWeapon(att.wpn))));
-  L.canRiposte = u => !!(u && u.hp > 0 && u.attackId && !['stun', 'mez', 'dontAct', 'fear', 'charm', 'confused'].some(k => u.st[k] > 0));
+  L.canRiposte = (u, t) => !!(u && u.hp > 0 && u.attackId && !(t && L.fears(u, t)) && !['stun', 'mez', 'dontAct', 'charm', 'confused'].some(k => u.st[k] > 0));
   // Triage (Salve): the heal grows with the share of HP the target is missing.
   L.triageMult = (A, t) => { const T = A && A.triage; if (!T || !t || !t.max) return 1; return 1 + Math.min(T.cap, Math.floor((1 - t.hp / t.max) / T.every + 1e-9) * T.per); };
 
@@ -801,7 +801,7 @@
   // Needs a melee weapon and a unit able to act; the weapon's range is the zone's reach. One Opportunity Strike per foe per round.
   L.zoneStrikers = (mover, from, units, dist, walls, round) => units.filter(z => z.hp > 0 && z.team !== mover.team
     && (z.st.holdline > 0 || (walls || []).some(w => w.team === z.baseTeam && w.x === z.x && w.y === z.y))
-    && L.meleeWeapon(z.wpn) && !(z.st.stun > 0 || z.st.dontAct > 0 || z.st.mez > 0 || z.st.charm > 0)
+    && L.meleeWeapon(z.wpn) && !L.fears(z, mover) && !(z.st.stun > 0 || z.st.dontAct > 0 || z.st.mez > 0 || z.st.charm > 0)
     && dist(z, from) <= (z.wpn.r || 1) && !(z.zoneHit && z.zoneHit.get(mover) === round));
   L.zoneMark = (z, mover, round) => { (z.zoneHit || (z.zoneHit = new Map())).set(mover, round); };
   // Walls and banners are board objects { x, y, team, owner, turns }. A wall stops only the other side's movement (shots and spells pass over).
@@ -1241,6 +1241,27 @@
   L.encoreOf = A => { let v = encores.get(A); if (!v) { v = Object.assign({}, A, A.encore, { encore: null, cd: 0 }); encores.set(A, v); } return v; };
   L.songStart = (u, a, A, t, tile) => { if (!A.encore) return; u.songs = (u.songs || []).filter(s => s.a !== a); const at = tile || t || u; u.songs.push({ a, x: at.x, y: at.y, t: A.encore.followTarget ? t || null : null }); };
   L.songsDue = u => { const s = u.songs || []; u.songs = []; return u.st.silence > 0 ? [] : s; };
+
+  // ---- Fear (design/build_spec_2026-12-22.md): who frightened a unit is kept on it (t.fearBy). It may not move closer to them or target them; nothing else is barred. ----
+  L.fearAdd = (t, src) => { if (!(t.st.fear > 0)) t.fearBy = []; if (src && src !== t && !(t.fearBy = t.fearBy || []).includes(src)) t.fearBy.push(src); };   // call before the status is set
+  L.fearMove = (from, to, k) => { if (k !== 'fear') return; if (!(to.st.fear > 0)) to.fearBy = []; for (const s of from.fearBy || []) L.fearAdd2(to, s); from.fearBy = []; };   // a skill that hands the status on hands its source on too
+  L.fearAdd2 = (t, s) => { if (s !== t && !t.fearBy.includes(s)) t.fearBy.push(s); };
+  L.fearOf = u => (u && u.st && u.st.fear > 0 && u.fearBy || []).filter(s => s.hp > 0);
+  L.fears = (u, t) => L.fearOf(u).includes(t);
+  // may u, moving from where it stands, pass over or end on x,y? src: L.fearOf(u), worked out once by the caller
+  L.fearOk = (src, u, x, y, dist) => !src.length || src.every(s => dist({ x, y, size: u.size }, s) >= dist(u, s));
+  // ---- Casts: aimed at a unit (the cast follows it) or at a hex, empty ones included. Both engines keep u.cast = { a, t, tile, meter, need, ... }: t is the unit followed, tile where it would land now. ----
+  // how a skill's cast can be aimed: 'unit' (one target), 'area', or null (no cast time, centred on the caster, or a summon)
+  L.castAims = A => !A || !(A.ct > 0) || A.self || A.corpse || !['dmg', 'debuff', 'heal', 'buff'].includes(A.k) ? null : A.area ? 'area' : 'unit';
+  L.castNeed = (u, A) => { const C = G().combatRules.cast; return Math.ceil(Math.max(C.minThreshold, Math.min(C.maxCt, A.ct) - (u.castHaste || 0))); };
+  // may u's cast of A follow t? Never one it fears; an attack never its caster; a buff only its own side
+  L.castFollows = (u, A, t) => !!t && !L.fears(u, t) && (A.k === 'buff' ? t.team === u.team && !t.totem : A.k === 'heal' ? !t.totem : (L.castAims(A) === 'area' || t !== u) && !t.gate && (A.k === 'dmg' || !t.totem));
+  // keeps each cast on the unit it follows; one that fell or went out of sight leaves the cast on the hex it was last seen on
+  L.castTrack = (units, hidden) => { for (const u of units) { const c = u.cast; if (!c || !c.t || c.boss) continue; const t = c.t;
+    if (t.hp <= 0 || t.dead || (t.baseTeam !== u.baseTeam && hidden(t, u))) c.t = null; else if (!c.tile || c.tile.x !== t.x || c.tile.y !== t.y) c.tile = { x: t.x, y: t.y }; } };
+  L.castLeave = (units, t) => { for (const u of units) if (u.cast && u.cast.t === t && !u.cast.boss) { u.cast.t = null; u.cast.tile = { x: t.x, y: t.y }; } };   // t is falling where it stands
+  // who a one-target cast left on a hex strikes: whoever stands there, friend or foe (friendly_fire.md); nobody unseen, and never its own caster with an attack
+  L.castFinds = (u, A, o, hidden) => { if (!o || o.hp <= 0 || o.gate || (o.baseTeam !== u.baseTeam && hidden(o, u))) return null; if (A.k === 'dmg') return o === u ? null : o; if (o.totem) return null; return A.k === 'debuff' ? (o === u ? null : o) : A.k === 'buff' && o.team !== u.team ? null : o; };
 
   window.GAME_LOADOUT = L;
   if (window.GAME_DATA && window.GAME_DATA.gear && window.GAME_DATA.abilities) L.registerAttacks();
