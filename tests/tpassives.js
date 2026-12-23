@@ -64,7 +64,7 @@ setup('afterimage');TA.teleport(u,'towardTarget',g,9);ok('Afterimage readies a f
 setup('from_nowhere');u.st.vanish=2;{const d=dmg(()=>act1('spark',f));setup();const e=dmg(()=>act1('spark',f));ok('From Nowhere crits',d>e*1.3,[d,e])}
 setup('lead_by_example');hit();ok('Lead by Example: the next ally hits harder',Math.abs(hit(a)-plain*1.15)<=2);ok('once',Math.abs(hit(a)-plain)<=1);
 setup('lingering_wounds');LO.addDot(f,'poison',[3,5],null,null);LO.addDot(f,'bleed',[2,5],null,null);hit();hit();ok('Lingering Wounds: one turn longer, once a turn',f.st.poison.n===4&&f.st.bleed.n===3,[f.st.poison.n,f.st.bleed.n]);
-setup('lone_wolf');a.x=9;a.y=9;ok('Lone Wolf alone',Math.abs(PV.dealt(u)-1.2)<1e-9);a.x=2;a.y=3;ok('not beside an ally',PV.dealt(u)===1);u.hp=500;active=a;act1('mend',u,a);ok('and others cannot heal it',u.hp===500&&!targets(a,'mend').includes(u));
+setup('lone_wolf');a.x=9;a.y=9;ok('Lone Wolf alone',Math.abs(PV.dealt(u)-1.2)<1e-9);a.x=2;a.y=3;ok('not beside an ally',PV.dealt(u)===1);u.hp=500;active=a;act1('mend',u,a);ok('beside an ally it can be healed',u.hp>500);u.hp=500;a.x=3;a.y=6;ok('3 hexes from every ally: no heals from them',dist(u,a)===3&&!targets(a,'mend').includes(u)&&(act1('mend',u,a),u.hp===500));LO.pv.env.heal(u,20,u);ok('its own healing still works',u.hp===520);u.hp=500;g.team=g.baseTeam='P';g.x=3;g.y=1;act1('mend',u,a);ok('any ally within 2 hexes lifts it',u.hp>500);u.hp=300;a.ab.push('mend');g.x=11;ok('AI: hurt, it goes back to its healer',PV.aiTile(u,3,5)>PV.aiTile(u,3,2));u.hp=1000;ok('AI: healthy, it keeps away',PV.aiTile(u,3,5)<PV.aiTile(u,3,2));
 setup('war_poet');u.songs=[{a:'dirge',x:4,y:3}];hit();hit();ok('War Poet strengthens the waiting song',Math.abs(PV.poet(u)-0.2)<1e-9);
 setup('resonance');ok('Resonance: one turn longer',LO.wardFx(u,AB.rally).haste===AB.rally.fx.haste+1);
 setup('chorus');a.x=2;a.y=3;g.team=g.baseTeam='P';g.x=3;g.y=4;ok('Chorus with two beside you',PV.give(u)===1.2,PV.give(u));
@@ -83,7 +83,7 @@ setup('line_breaker');g.x=5;g.y=3;resolveActM(u,'meteor',null,{x:4,y:3},null);ok
 setup('from_on_high');ok('From On High: by the level, up to three',Math.abs(PV.hitMult(u,R('spark'),f,2)-1.2)<1e-9&&Math.abs(PV.hitMult(u,R('spark'),f,9)-1.3)<1e-9);
 setup('mana_leech');u.mana=10;hit();ok('Mana Leech',f.mana===95&&u.mana===15);
 setup();a.pas.add('pathfinder');a.trail=new Set(['3,2','3,1']);HT[2].fill(1);{const w=reach(u,2).has('3,1');a.trail=null;ok('Pathfinder eases the way',w&&!reach(u,2).has('3,1'))}
-setup('pack_tactics');u.x=5;u.y=3;ok('Pack Tactics flanks from anywhere',flank(u,f));
+setup('pack_tactics');u.x=5;u.y=3;ok('Pack Tactics alone does not flank',!flank(u,f));{const s=nbrs(f.x,f.y).filter(([x,y])=>dist(u,{x,y})===1)[0];a.x=s[0];a.y=s[1];ok('an ally next to the foe, on any side, does',flank(u,f));ok('not without the passive',!flank(a,f));a.owner=u;ok('a summon flanks with its owner beside the foe',flank(a,f));delete a.owner;u.x=6;ok('not from range',!flank(u,f))}
 setup('blood_scent');u.x=0;u.y=3;u.mv=2;f.x=8;const r0=reach(u).size;f.hp=100;ok('Blood Scent goes further, toward the blood',reach(u).size>r0&&[...reach(u).keys()].some(k=>dist({x:+k.split(',')[0],y:+k.split(',')[1]},u)===4));
 setup('tithe');a.hp=500;{const d=hit();ok('Tithe mends the most wounded',a.hp===500+Math.max(1,Math.round(d*0.2)),[d,a.hp])}
 setup();a.x=2;a.y=3;a.pas.add('serene_aura');u.st.slow=3;PV.fade(u,DEC,()=>{});ok('Serene Aura hurries it off',u.st.slow===2);

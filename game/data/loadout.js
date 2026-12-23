@@ -1296,7 +1296,7 @@
   PV.dealt = u => { if (!u || !u.pas) return 1; let m = 1;
     if (has(u, 'vow_of_mercy')) m *= num('vow_of_mercy').dealt;
     if (on() && has(u, 'thick_of_it')) m *= 1 + num('thick_of_it').per * Math.min(num('thick_of_it').max, foesBy(u, 1).filter(f => !on().hidden(f, u)).length);
-    if (on() && has(u, 'lone_wolf') && !allies(u, num('lone_wolf').r).length) m *= num('lone_wolf').mult;
+    if (has(u, 'lone_wolf') && PV.alone(u)) m *= num('lone_wolf').mult;
     return m; };
   PV.give = u => (has(u, 'vow_of_mercy') ? num('vow_of_mercy').give : 1) * (on() && has(u, 'chorus') && allies(u, 1).length >= 2 ? num('chorus').give : 1);
   PV.haste = u => has(u, 'standing_ritual') && !u.movedAny ? num('standing_ritual').haste : 0;
@@ -1326,8 +1326,10 @@
     const c = p => ({ q: p.x - (p.y - (p.y & 1)) / 2, r: p.y }), a = c(s), b = c(t), f = (d - 1) / d, q = a.q + (b.q - a.q) * f, r = a.r + (b.r - a.r) * f;
     let x = Math.round(q), z = Math.round(r), y = Math.round(-q - r); const dx = Math.abs(x - q), dy = Math.abs(y + q + r), dz = Math.abs(z - r); if (dx > dy && dx > dz) x = -y - z; else if (dz >= dy) z = -x - y;
     const hx = x + (z - (z & 1)) / 2; return on().units().some(w => w !== t && w.team === t.team && w.x === hx && w.y === z && has(w, 'living_cover')); };
-  PV.flanks = (u, t) => !!(u && u.pas && (u.afterimg || has(u, 'pack_tactics')) || u && u.owner && has(u.owner, 'pack_tactics')) && t.team !== u.team;
-  PV.noHeal = (u, m) => m !== u && has(m, 'lone_wolf') && m.team === u.team;
+  // Afterimage flanks from anywhere; Pack Tactics (yours, or your owner's) when you and any other ally both stand next to the foe
+  PV.flanks = (u, t) => !!u && !!t && t.team !== u.team && (!!(u.pas && u.afterimg) || !!on() && (has(u, 'pack_tactics') || has(u.owner, 'pack_tactics')) && on().dist(u, t) === 1 && near(t, 1, w => w !== u && w.team === u.team).length > 0);
+  PV.alone = u => !!on() && !allies(u, num('lone_wolf').r).length;
+  PV.noHeal = (u, m) => m !== u && has(m, 'lone_wolf') && m.team === u.team && PV.alone(m);   // Lone Wolf: out of reach of friends, out of reach of their heals
   // ---- mana ----
   const mana = (u, pct) => { if (u.manaMax) u.mana = Math.min(u.manaMax, u.mana + Math.max(1, Math.round(u.manaMax * pct / 100))); };
   PV.bloodCost = (u, short) => Math.max(1, Math.ceil(u.max * num('blood_casting').hp * short));
@@ -1446,7 +1448,9 @@
     return v; };
   PV.aiTile = (u, x, y) => { if (!on() || !u.pas) return 0; const E = on(), p = { x, y }; let v = 0; const mates = E.units().filter(w => w !== u && w.team === u.team && !w.totem && !w.obj), by = r => mates.filter(w => E.dist(w, p) <= r);
     if ((has(u, 'shield_brother') || PV.any('shield_brother') && by(1).some(w => has(w, 'shield_brother'))) && by(1).length) v += 1.2;
-    if (has(u, 'lone_wolf') && mates.length) v += by(2).length ? -2 : 1; if (has(u, 'chorus') && by(1).length >= 2) v += 1.5; if (has(u, 'serene_aura')) v += Math.min(2, by(1).filter(harmed).length);
+    if (has(u, 'lone_wolf') && mates.length) { const near2 = by(num('lone_wolf').r).length > 0, hurt = u.hp < u.max * 0.5 && mates.some(w => (w.ab || []).some(a => (G().abilities[a] || {}).k === 'heal')); v += hurt ? (near2 ? 2 : -1) : near2 ? -2 : 1; }   // hurt, with a healer about: back to where it can be healed
+    if (has(u, 'pack_tactics') && E.units().some(f => f.team !== u.team && !f.obj && !f.totem && !E.hidden(f, u) && E.dist(f, p) === 1 && mates.some(w => E.dist(w, f) === 1))) v += 1;
+    if (has(u, 'chorus') && by(1).length >= 2) v += 1.5; if (has(u, 'serene_aura')) v += Math.min(2, by(1).filter(harmed).length);
     if (has(u, 'overgrown') && PV.onOwnGround(u, p)) v += 1.5; if (has(u, 'ground_eater') && E.ground(Object.assign({}, u, p)).length) v += 1.5;
     return v; };
 
