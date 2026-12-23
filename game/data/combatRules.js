@@ -127,12 +127,16 @@ window.GAME_DATA.combatRules = {
     healCappedAtMissingHp: true
   },
 
-  // Sentinel wards: sprung once, a burst centred on the bearer; damage is k x the Sentinel's Magic at the time of the cast.
-  wards: {
-    aegis:     { status: 'ward_aegis',     on: 'weapon',  label: 'Radiant Burst', radius: 1, k: 0.7, element: 'holy', stagger: 15 },
-    spell:     { status: 'ward_spell',     on: 'spell',   label: 'Arcane Nova',   radius: 2, k: 0.5, element: 'arcane', fx: { unraveled: 3 } },
-    thorn:     { status: 'ward_thorn',     on: 'melee',   label: 'Thorn Burst',   radius: 1, k: 0.5, element: 'nature', fx: { slow: 2 }, selfFx: { thorns: 2 }, thornsEl: 'nature' },
-    sanctuary: { status: 'ward_sanctuary', on: 'control', label: 'Second Wind',   radius: 1, k: 0.4, element: 'holy', selfFx: { tranquil: 1 } }
+  // Rune Guard (design/rune_guard.md). Indexed by stacks held. self/ally: percent resist to the rune's element (200 = absorbed: it heals). power: release damage per stack, x Magic.
+  runes: {
+    max: 3, self: [0, 25, 50, 200], ally: [0, 12, 25, 50], allyTurns: 2, power: 0.4, chain: { share: 0.6, radius: 2 }, wardShield: 0.4,
+    armor: 5, burnBack: 0.12, shockBack: 4,   // against weapons, per stack: Frost armor %, Fire damage to a melee attacker x Magic, Storm turn meter taken from any attacker
+    kinds: {
+      fire:     { n: 'Fire',  shape: s => ({ area: 'ring', self: 1, radius: s }),   fx: ma => ({ burn: [3, Math.max(1, Math.round(ma * 0.1))] }) },
+      cold:     { n: 'Frost', shape: s => ({ area: 'cone', len: s }),               fx: () => ({ chill: 2 }) },
+      electric: { n: 'Storm', shape: s => ({ area: 'star', self: 1, len: s + 1 }),  fx: () => ({ static: 3 }) },
+      arcane:   { n: 'Ward',  shape: s => ({ area: 'ring', self: 1, radius: s }),   fx: () => ({ unraveled: 3 }) }
+    }
   },
 
   areaShapes: {
@@ -205,10 +209,8 @@ window.GAME_DATA.combatRules = {
     stance_riposte:  { label: 'Riposte Stance', stance: 'riposte', damageDealtMultiplier: 0.85, desc: 'Riposte Stance: Parry renews at the start of each of its turns. Deals 15% less damage.' },
     stance_breaker:  { label: 'Breaker Stance', stance: 'breaker', armorBonus: -10, desc: 'Breaker Stance: weapon skills that hit add 2 Exposed stacks. -10% armor.' },
     stance_vanguard: { label: 'Vanguard Stance', stance: 'vanguard', damageTakenMultiplier: 1.15, gapReach: 1, strikeMult: 1.3, movedHexes: 2, desc: 'Vanguard Stance: gap closers reach 1 further; the first strike after moving 2+ hexes in a turn deals +30%. Takes 15% more damage.' },
-    ward_aegis:     { label: 'Aegis Ward', ward: 'aegis', decrement: 'ownTurnEnd', desc: 'Aegis Ward: a weapon hit springs a Radiant Burst.' },
-    ward_spell:     { label: 'Spell Ward', ward: 'spell', decrement: 'ownTurnEnd', desc: 'Spell Ward: a spell hit springs an Arcane Nova.' },
-    ward_thorn:     { label: 'Retribution Ward', ward: 'thorn', decrement: 'ownTurnEnd', desc: 'Retribution Ward: a melee hit springs a Thorn Burst.' },
-    ward_sanctuary: { label: 'Sanctuary Ward', ward: 'sanctuary', decrement: 'ownTurnEnd', desc: 'Sanctuary Ward: a control effect is stopped and springs Second Wind.' },
+    runeward:       { label: 'Rune Ward', decrement: 'ownTurnEnd', desc: 'Rune Ward: resists the elements of the runes released over it.' },
+    grounding:      { label: 'Grounding', decrement: 'ownTurnEnd', desc: 'Grounding: takes half the damage of elemental spells that hit allies next to it.' },
     holdline:  { label: 'Holding the Line', zone: 1, decrement: 'ownTurnEnd', desc: 'Holding the Line: with a melee weapon, strikes foes that move out of its reach.' },
     doc_blitz:        { label: 'Blitz', damageDealtMultiplier: 1.2, killRefund: 1, desc: 'Blitz doctrine: +20% damage; a kill returns 1 AP once a turn.' },
     doc_blitz_cost:   { label: 'Blitz drawback', armorBonus: -10, resBonus: -10, desc: 'Blitz drawback: -10 armor and Resist.' },

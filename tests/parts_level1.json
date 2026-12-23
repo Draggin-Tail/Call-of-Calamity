@@ -4,7 +4,7 @@
  "acolyte": {"atk_iron_mace":5,"spirit_spark":4,"salve":22,"radiant_bolt":20},
  "apprentice": {"atk_wand_fire":8,"spark":5,"ember":9,"chill":11,"frost_nova":5},
  "warrior": {"atk_iron_sword":9,"pommel":6,"cleave":11,"shield_charge":10,"execute":28},
- "sentinel": {"atk_iron_sword":8,"rebuke":9,"aegis":5,"spellward":13,"retribution_ward":10,"spellstrike":13,"sanctuary":9,"judgment":23},
+ "sentinel": {"rune_strike":13,"ward_rune":6,"atk_iron_sword":4},
  "bulwark": {"atk_iron_mace":12,"slam":13,"fortify":15,"rampart_strike":14,"phalanx":13,"crushing":22,"battering_charge":16,"bastion_call":9},
  "rogue": {"atk_steel_dagger":4,"backstab":12,"cheap_shot":9,"fan_knives":6},
  "monk": {"atk_wraps":5,"palm":6,"tiger_pounce":5,"chi_wave":5,"force_palm":13,"flurry":6,"whirlwind_kick":12},

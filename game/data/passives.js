@@ -11,7 +11,6 @@ window.GAME_DATA.passives = {
   hardy:        { name: 'Hardy',        desc: '+6 max HP.',                       statMods: { hp: 6 } },
   swift:        { name: 'Swift',        desc: '+1 Speed.',                        statMods: { spd: 1 } },
   trailblazer:  { name: 'Trailblazer',  desc: '+1 move range.',                   statMods: { mv: 1 } },
-  steady_guard: { name: 'Steady Guard', desc: 'Guard costs 1 less.',              costMods: { guard: -1 } },
   sharpshooter: { name: 'Sharpshooter', desc: '+2 Physical while wielding a ranged weapon.',      armed: { when: 'ranged', pa: 2 } },
 
   // ---- equipment passives: unlocks { weapons: [families], armor: [weights], offhand: [types] } add to what the primary class may equip ----
@@ -79,7 +78,9 @@ window.GAME_DATA.passives = {
     triggers: [ { on: 'onDamaged', if: { withinHexes: 1, abilityTag: 'melee' }, limit: 'oncePerTurn', effects: [ { type: 'damage', target: 'attacker', amount: { x: 0.25, stat: 'physical' } } ] } ] },
   cover:           { name: 'Cover',           desc: 'When an ally within 1 hex takes a hit of at least 10% of your max HP, they take 10% less and you take 2% of your max HP.',
     triggers: [ { on: 'onAllyDamaged', if: { withinHexes: 1, damageAtLeast: { hp: 0.1 } }, effects: [ { type: 'modifyDamage', mult: 0.9 }, { type: 'damage', target: 'self', amount: { hp: 0.02 }, direct: true } ] } ] },
-  stalwart:        { name: 'Stalwart',        desc: '+3% armor.', armor: 3 },
+  rune_catcher:    { name: 'Rune Catcher',    desc: 'A fire, cold or electric hit from a foe gives you a free stack of that rune, once per foe each turn. A held rune resists its element (25%, 50%, then you absorb it).' },
+  runeforged:      { name: 'Runeforged',      desc: 'Half of your Physical is added to your Magic.', paToMa: 0.5 },
+  spellward:       { name: 'Spellward',       desc: 'After an elemental hit on you, your next weapon hit adds that element: 40% of Magic.', n: { k: 0.4 } },
   raw_nerve:       { name: 'Raw Nerve',       desc: 'Killing a unit while Reckless heals 85% Physical as HP (once per turn).',
     triggers: [ { on: 'onKill', if: { selfHasStatus: 'reckless' }, limit: 'oncePerTurn', effects: [ { type: 'heal', target: 'self', amount: { x: 0.85, stat: 'physical' } } ] } ] },
   agony_edge:      { name: 'Agony Edge',      desc: 'Pain Is Power: each debuff on you adds 10% Physical damage.', painK: 0.1 },
@@ -273,7 +274,7 @@ window.GAME_DATA.passiveLists = {
   ascetic:      ['tithe', 'spirit_shield', 'serene_aura', 'still_point'],
   inquisitor:   ['death_rattle', 'absolution', 'righteous_fury', 'iron_faith'],
   stormcaller:  ['storm_surge', 'chain_reaction', 'thunder_veil', 'tailwind'],
-  sentinel:     ['steady_guard', 'cover', 'stalwart'],   // becomes the Rune Guard in phase 3; no innate until then
+  sentinel:     ['rune_catcher', 'runeforged', 'cover', 'spellward'],   // the Rune Guard
   outrider:     ['saddle_born'],
   witch_hunter: ['steel_mind'],
   crier:        ['steady_voice'],
@@ -291,7 +292,7 @@ window.GAME_DATA.passiveLists = {
   const C = window.GAME_DATA.classes || {};
   for (const c of Object.keys(L)) if (L[c].length === 4 && P[L[c][0]]) { P[L[c][0]].innate = c; if (C[c]) C[c].innate = Array.from(new Set([L[c][0], ...(C[c].innate || [])])); }
   // Passives the overhaul dropped, by the class that taught them: an old save gets the JP back (GAME_SAVE.repair)
-  window.GAME_DATA.passivesGone = { warrior: ['keen_edge'], bulwark: ['unyielding', 'iron_resolve'], berserker: ['scarred_hide'], monk: ['sure_footed', 'focus_chi'], druid: ['wild_growth'], wizard: ['arcane_power'],
+  window.GAME_DATA.passivesGone = { sentinel: ['steady_guard', 'stalwart'], warrior: ['keen_edge'], bulwark: ['unyielding', 'iron_resolve'], berserker: ['scarred_hide'], monk: ['sure_footed', 'focus_chi'], druid: ['wild_growth'], wizard: ['arcane_power'],
     bard: ['rallying_tune', 'nimble_fingers'], warlord: ['battle_hardened'], warden: ['rooted'], siegebreaker: ['siege_craft', 'breaker_force'], shadowknight: ['unholy_vigor'], beastlord: ['feral_instinct'], ranger: ['trail_sense'],
     zen_archer: ['high_ground'], assassin: ['lethal_precision'], songweaver: ['resonant_voice', 'mellow_ward'], spellbow: ['temporal_grace', 'blink_step'], ascetic: ['lotus_step'], stormcaller: ['tempest_mind'], shadowmage: ['shadow_veil'] };
   window.GAME_DATA.passiveJP = c => base[tierOf[c] || 2];

@@ -77,14 +77,15 @@ window.GAME_DATA.classes = {
     signature: 'Front-line fighter who switches stances: Riposte, Breaker and Vanguard, with armor-cracking strikes and a piercing finisher.'
   },
   sentinel: {
-    name: 'Sentinel', command: 'Aegis', g: 'Se', role: 'tank', tier: 2, requires: ['squire', 'acolyte'],
-    hp: 49, pa: 11, ma: 9, spd: 8, mv: 4, jump: 1, guard: 1,
-    ab: ['rebuke', 'aegis', 'spellward', 'retribution_ward', 'spellstrike', 'sanctuary', 'judgment', 'ward_burst'],
+    // the id stays `sentinel` (saves, sprites, scenes and enemy lists use it); the class overhaul made it the Rune Guard (design/rune_guard.md)
+    name: 'Rune Guard', command: 'Runes', g: 'Rg', role: 'tank', tier: 2, requires: ['squire', 'apprentice'],
+    hp: 55, pa: 4, ma: 12, spd: 8, mv: 4, jump: 1, guard: 1,
+    ab: ['rune_strike', 'fire_rune', 'frost_rune', 'storm_rune', 'ward_rune', 'retrace', 'challenge_glyph', 'undertow', 'grounding', 'draw_out'],
     arch: 'hybrid',
-    equip: { weapons: ['sword', 'mace', 'wand'], offhand: ['shield', 'relic'], armor: ['heavy', 'medium'] },
+    equip: { weapons: ['sword', 'mace', 'axe'], offhand: ['shield'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'iron_sword', OffHand: 'round_shield', Head: 'plate_helm', Body: 'plate_armor' },
     selectable: true,
-    signature: 'Retaliatory protector: wards that burst on the foes around an ally when they are struck, and Ward Burst to spring them all.'
+    signature: 'Armored spellblade: runes of fire, frost, storm and warding shield him while he holds them, and one Rune Strike releases them all.'
   },
   bulwark: {
     name: 'Bulwark', command: 'Bastion', g: 'Bu', role: 'tank', tier: 2, requires: ['squire', 'acolyte'],
@@ -226,7 +227,7 @@ window.GAME_DATA.classes = {
     signature: 'Party buffer who sets allies\' weapons alight with fire, frost or storm, and clouds enemy minds.'
   },
   bard: {
-    name: 'Bard', command: 'Performance', g: 'Ba', role: 'support', tier: 2, requires: ['squire', 'apprentice'],
+    name: 'Bard', command: 'Performance', g: 'Ba', role: 'support', tier: 2, requires: ['squire', 'acolyte'],
     hp: 28, pa: 4, ma: 7, spd: 11, mv: 4, jump: 1, guard: 1,
     ab: ['ballad', 'anthem', 'discord', 'dirge', 'encore', 'crescendo', 'war_drums', 'fickle_song'],
     arch: 'hybrid',
@@ -238,7 +239,7 @@ window.GAME_DATA.classes = {
 
   // ---- TIER 3: HYBRID MASTER CLASSES (batch 1) ----
   shadowknight: {
-    name: 'Shadowknight', command: 'Dread', g: 'Dk', role: 'tank', tier: 3, requires: ['warrior', 'necro'],
+    name: 'Shadowknight', command: 'Dread', g: 'Dk', role: 'tank', tier: 3, requires: ['sentinel', 'necro'],
     hp: 47, pa: 12, ma: 8, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['dark_grip', 'call_wraith', 'clinging_dark', 'dread_gaze', 'soul_leech', 'harm_touch', 'dread_aura', 'dragging_dark'],
     arch: 'hybrid',
@@ -300,7 +301,7 @@ window.GAME_DATA.classes = {
 
   // ---- TIER 3: HYBRID MASTER CLASSES (batch 2) ----
   paladin: {
-    name: 'Paladin', command: 'Chivalry', g: 'Pa', role: 'tank', tier: 3, requires: ['sentinel', 'cleric'],
+    name: 'Paladin', command: 'Chivalry', g: 'Pa', role: 'tank', tier: 3, requires: ['warrior', 'cleric'],
     hp: 44, pa: 9, ma: 8, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['holy_strike', 'condemn', 'zealous_charge', 'consecrate', 'smite_evil', 'judgement_day', 'aura_courage', 'martyrs_return'],
     arch: 'hybrid',

@@ -314,15 +314,15 @@ const { chromium } = require('playwright');
     return { n: keys.length, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean) };
   });
   ok('each Shaman, Spellbow and Shadowknight spell has its own art (' + b6.n + ' spells)', b6.all && b6.distinct);
-  // Acolyte, Apprentice and Sentinel: every spell has art of its own
+  // Acolyte, Apprentice and Rune Guard: every spell has art of its own
   const b7 = await p.evaluate(() => {
     const want = { spirit_spark: ['holy', 'fly'], salve: ['nature', 'heal'], ward_light: ['holy', 'buff'], chant: ['holy', 'buff'], radiant_bolt: ['holy', 'fly'], soothing_circle: ['holy', 'buff'],
       spark: ['lightning', 'fly'], ember: ['fire', 'fly'], chill: ['frost', 'fly'], quick_cast: ['arcane', 'self'], frost_nova: ['frost', 'ring'], flash_step: ['arcane', 'self'],
-      aegis: ['holy', 'buff'], spellward: ['arcane', 'buff'], retribution_ward: ['nature', 'buff'], spellstrike: ['holy', 'line'], sanctuary: ['holy', 'buff'], judgment: ['holy', 'hit'], ward_burst: ['arcane', 'self'] };
+      fire_rune: ['fire', 'self'], frost_rune: ['frost', 'self'], storm_rune: ['lightning', 'self'], ward_rune: ['arcane', 'self'], retrace: ['arcane', 'self'], challenge_glyph: ['arcane', 'self'], undertow: ['arcane', 'self'], grounding: ['arcane', 'self'], draw_out: ['arcane', 'buff'] };
     const keys = Object.entries(want).map(([id, [el, role]]) => FXS.pick(el, role, id));
     return { n: keys.length, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean) };
   });
-  ok('each Acolyte, Apprentice and Sentinel spell has its own art (' + b7.n + ' spells)', b7.all && b7.distinct);
+  ok('each Acolyte, Apprentice and Rune Guard spell has its own art (' + b7.n + ' spells)', b7.all && b7.distinct);
   // Songweaver, Paladin and Warden: every spell has art of its own
   const b8 = await p.evaluate(() => {
     const want = { anthem_valor: ['song', 'buff'], lifesong: ['song', 'heal'], warding_hymn: ['song', 'buff'], tempo_reel: ['song', 'buff'], thunderous_chorus: ['song', 'area'], discordant_dirge: ['song', 'area'], siren_song: ['song', 'debuff'],

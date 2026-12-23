@@ -746,6 +746,7 @@ function splashOf(A){
     if(rod&&cover.has(rod.x+','+rod.y)){disc(rod.x,rod.y,1);for(const f of alive().filter(f=>!f.totem&&seen(f)&&dist(f,rod)<=1&&!prim.includes(f))){add(f);prim.push(f)}}}
   if(A.twin==='chain'&&active.st.twin>0&&LO.isSpell(A))for(const h of prim){const f=alive().filter(f=>f.team!==active.team&&!hidden(f,active)&&f!==h&&dist(f,h)<=MM.chainRange).sort((a,b)=>dist(a,h)-dist(b,h))[0];if(f)add(f)}
   if(A.storm)for(const h of prim)if(LO.stacks(h,'static')+(A.fx&&A.fx.static||0)>=CR.statuses.static.resetAt)LO.arcTargets(A,alive().filter(seen),h,dist).forEach(add);
+  if(A.release&&t&&LO.rune.total(active)){LO.rune.tiles(active,t).forEach(k=>tiles.add(k));for(const e of LO.rune.forecast(active,t))if(e.d!==null&&seen(e.h))add(e.h)} // the runes' reach: foes only, no harm to your own
   return tiles.size?{tiles,hit,prim}:null}
 const ownHit=A=>{if(!A)return[];const out=affected(A).map(e=>e.h).filter(h=>odd(A,h));
   for(const h of (splashOf(A)||{hit:[]}).hit)if(odd(A,h)&&!out.includes(h))out.push(h); // sprays, splashes and jumps beyond the footprint
@@ -769,6 +770,8 @@ function confirmPanel(A){
   let body=aff.map(e=>effRow(A,e)).join('');
   const ps=pendingShot(A);if(ps&&ps.stop&&!ps.stop.unit&&!aff.length)body=`<div class="pr"><small>Blocked by ${esc(ps.stop.name)}: this will do nothing.</small></div>`;
   if(!body)body=`<div class="pr"><small>${preview.spot?'No one is there now. It takes whoever stands there when it lands.':A.k==='rift'?'Opens a rift end on that tile.':A.k==='totem'?'Plants it there. Allies shaded green stand in its aura.':A.revive?'Brings the fallen ally back at '+Math.round(A.revive.hp*100)+'% health.':A.k==='summon'?'Summons '+esc((JOBS[A.summonId||'skeleton']||{name:'a minion'}).name)+' on that tile.':A.k==='trap'?'Hides it on that tile. Only your team can see it.':'Nothing stands in the area.'}</small></div>`;
+  if(A.release&&preview.unit&&LO.rune.total(active)){const F=LO.rune.forecast(active,preview.unit).filter(e=>e.h.team===active.team||!hidden(e.h,active)),fs=F.filter(e=>e.d!==null),al=F.filter(e=>e.d===null);
+    body+=`<div class="pr"><small>Release: ${esc(fs.map(e=>e.h.n+(e.d<0?' heals '+-e.d:' −'+e.d)).join(', ')||'no foe caught')}${al.length?' · resist for '+esc(al.map(e=>e.h.n).join(', ')):''}</small></div>`}
   return`<div class="pred conf" style="grid-column:1/-1"><div class="hd">${esc(A.n)}: expected result</div>${body}${sf.length?`<div class="pr"><small>You: ${esc(sf.join(' · '))}</small></div>`:''}<div class="pr cost"><small>Costs ${c} point${c>1?'s':''}${mc?' · '+mc+' mana':''}${A.cd?' · cooldown '+A.cd:''}${A.ct>0?' · cast time '+Math.min(CR.cast.maxCt,A.ct)+'%':''}</small></div></div>`;
 }
 function movePanel(){
@@ -1045,7 +1048,7 @@ function targets(u,a,own){
     if(A.recall&&t===u||LO.fears(u,t)||A.swap&&t!==u&&!LO.fearOk(LO.fearOf(u),u,t.x,t.y,dist))return false; // Fear: never at its source, no swap that brings it nearer
     if((A.nearCart&&!LO.cartNear(u,t))||(A.onlyCart&&t!==LO.cartOf(u)))return false; // the Carter: an ally beside her cart; the cart itself
     if(!(A.linkReach&&t===LO.linkOf(u))&&!inRange(u,A,t.x,t.y)&&!(A.riftReach&&LO.nearRift(rifts,u,t,A.r,dist)))return false;
-    if(A.linkAlly&&(t===u||t===u.link))return false;
+    if(A.linkAlly&&(t===u||t===u.link)||A.drawOut&&(t===u||!LO.rune.drawable(t)))return false;
     if(A.k==='heal'&&A.linkToo&&t===u){const l=LO.linkOf(u);if(l&&(l.hp<l.max||NEG.some(k=>l.st[k])))return true}
     if(A.minR&&dist(u,t)<A.minR)return false; // minimum range
     if(LO.pv.covered(u,t,A,u.team)||A.k==='heal'&&LO.pv.noHeal(u,t))return false; // Living Cover, Lone Wolf
@@ -1078,6 +1081,7 @@ const blockReason=(u,a)=>{
   if(A.swapPet&&petOf(u)&&!LO.fearOk(LO.fearOf(u),u,petOf(u).x,petOf(u).y,dist))return 'Fear: too close.';
   if(A.needsBloodied&&!bloodiedAt(u))return 'Only while Bloodied.';
   if(A.needsDebt&&!u.debt)return 'You owe no Debt.';
+  {const rb=LO.rune.block(u,A);if(rb)return rb}
   if(A.dashLine&&isBlocked(u,'dash'))return blocker(u,'dash')+'.';
   if(A.corpse&&!corpseAims(u,LO.resolve(u,A)).length)return 'No corpse in range.';
   if(A.corpseRaise&&A.corpseRaise.only&&!raiseSpots(u,a).length)return 'Needs '+A.corpseRaise.n+' corpses within '+CR.corpses.reach+' hexes, one of them clear.';
@@ -1248,8 +1252,6 @@ function elemStrike(src,t,power,el,label){
   for(const k in CR.statuses)if(CR.statuses[k].breaksOnDamage&&t.st[k]>0)t.st[k]=0;
   directLoss(t,d,src||null);
 }
-// What a Sentinel's ward needs from the fight when it bursts.
-const WENV={units:()=>alive(),dist:(a,b)=>dist(a,b),strike:(s,t,p,el,l)=>elemStrike(s,t,p,el,l),apply:(t,fx)=>applyFx(t,fx),cancel:t=>cancelCast(t),say:t=>say(t)};
 function applyFx(t,fx,opt){
   if(t.totem)return;LO.castTrack(alive(),hidden);const was=LO.pv.fxStart(t);fx=LO.fxShorten(t,LO.fxImmune(t,fx)); // Steel Mind, Steady Voice
   if(t.bossDef)fx=BOSS.fx(t,fx);
@@ -1257,7 +1259,6 @@ function applyFx(t,fx,opt){
   if(t.bloom&&fx.poison){fx=Object.assign({},fx,{regen:fx.poison});delete fx.poison} // the Mire Crown
   fx=LO.judgeFx(t,fx,CUR&&CUR.u); // Judged: remembers the judge's Magic; no vanishing
   if(t.st.tranquil>0){const no=CR.statuses.tranquil.immune,k0=Object.keys(fx);if(k0.some(k=>no.includes(k))){fx=Object.fromEntries(k0.filter(k=>!no.includes(k)).map(k=>[k,fx[k]]));say(`${t.n} is untouched (Tranquility)`)}}
-  if(t.st.ward_sanctuary>0){const ctl=LO.controlKeys(fx);if(ctl.length){fx=Object.fromEntries(Object.keys(fx).filter(k=>!ctl.includes(k)).map(k=>[k,fx[k]]));LO.springWard(WENV,t,'sanctuary')}} // Sanctuary: the control never lands
   if(window.FX)for(const k in fx){if(k==='shield')continue;const bad=NEG.includes(k),D0=CR.statuses[k];FX.status(t,bad?'debuff':'buff',k);if(D0&&D0.label&&!(k==='vanish'&&tm(t)!==VIEWER))FX.text(t,D0.label,bad?'#dcc0ff':'#ffe27a')}
   for(const k in fx){
     const v=LO.quarryStretch(CUR&&CUR.u,t,k,fx[k]),D=CR.statuses[k];
@@ -1289,7 +1290,6 @@ function hurt(u,t,p,A,aid){
   const D=CR.damage,GC=D.guardCounter;
   const hc=HC;HC=null;let d=p,SHD=0,ICP=0;const M=[];
   if(t.st.evasion>0){t.st.evasion=0;say(`${t.n} evades the hit`);return 0} // Evasion: the hit misses
-  const WS=t.totem?[]:LO.wardsHit(t,u,A,dist(u,t)); // Sentinel wards this hit will spring
   if(u.st.wither){d=Math.round(d*D.witherMultiplier);M.push('Wither ×'+D.witherMultiplier)}
   for(const k of LO.onceDmg())if(u.st[k]>0){const om=LO.onceMult(k,t);d=Math.ceil(d*om);M.push(CR.statuses[k].label+' ×'+om)} // Press the Attack
   {const fm=LO.totemMult(totems,u,dist);if(fm!==1){d=Math.ceil(d*fm);M.push('Flame Totem ×'+fm)}}
@@ -1306,6 +1306,7 @@ function hurt(u,t,p,A,aid){
   if(t.st.parry>0&&LO.meleeHit(u,A,dist(u,t))){d=Math.ceil(d*CR.statuses.parry.parryMultiplier);t.st.parry=0;t.riposte=u;M.push('Parry ×'+CR.statuses.parry.parryMultiplier)}
   if(A.k==='dmg'){const ch=LO.critChance(u,A,FLK),foc=LO.focused(u,A);if(ch>0&&Math.random()*100<ch){const cm=LO.critMult(u);LO.spendCritStatus(u);if(foc)u.st.focus=0;d=Math.ceil(d*cm);M.push('Crit ×'+cm)}} // weapon and spell crits
   if(arrowlike(u,t,A)){say(`The water stops the shot at ${t.n}`);return 0}
+  LO.rune.touch(u,t,A); // Rune Catcher, Spellward
   {const mp=LO.mitigationPct(u,t,A);if(mp){d=LO.applyPct(d,mp);M.push(LO.defLabel(A)+' '+Math.round(mp)+'%')}}
   if(window.BOSS)d=BOSS.hit(u,t,d); // a boss wears a party down: no one blow takes too much
   if(d<0){const g=Math.min(-d,t.max-t.hp),hp0=t.hp;t.hp+=g;say(`${t.n} absorbs ${A.n||'the hit'} (+${g})`);if(window.FX&&g>0)FX.num(t,g,{heal:1});EV({ev:'heal',src:u.n,st:tm(u),tgt:t.n,tt:tm(t),ab:aid||null,amt:g,over:-d-g,hp0,hp1:t.hp});return 0} // absorb: the hit heals
@@ -1321,6 +1322,7 @@ function hurt(u,t,p,A,aid){
   }
   if(d>0&&!t.totem){const lg=LO.linkGuard(alive(),t),half=lg?Math.floor(d*CR.link.share):0; // Spirit Link: the Ascetic takes a share
     if(half>0){d-=half;ICP+=half;say(`${lg.n} shares ${half} (Spirit Link)`);const ab3=Math.min(lg.st.shield||0,half);lg.st.shield-=ab3;if(half-ab3>0)directLoss(lg,half-ab3,u)}}
+  if(d>0){const gd=LO.rune.ground(u,t,A,d);d-=gd;ICP+=gd} // Grounding: a Rune Guard beside the victim takes half of an elemental spell
   if(d>0&&!t.totem){const wg=LO.warderGuard(alive(),t,dist),part=wg?Math.floor(d*CR.warder.guardShare):0; // Guard Order: the Warder takes a share
     if(part>0){d-=part;ICP+=part;say(`${wg.n} takes ${part} for ${t.n}`);const ab4=Math.min(wg.st.shield||0,part);wg.st.shield-=ab4;if(part-ab4>0)directLoss(wg,part-ab4,u)}}
   // onAllyDamaged: allies with matching triggers may reduce the hit (Ancestral Link); onDamaged: the victim's own reactions
@@ -1347,7 +1349,6 @@ function hurt(u,t,p,A,aid){
   if(d>0&&t.hp>0&&u.st.bloodthirst>0&&u.linkBleed)applyFx(t,{bleed:[2,u.linkBleed]}); // Blood Link: the linked ally's hits open wounds
   if(d>0&&t.st.thorns>0&&u.hp>0&&aid&&AB[aid]&&AB[aid].r<=CR.targeting.meleeRange&&dist(u,t)===1){say(`${u.n} is pricked by thorns`);const raw=LO.statusAmt(t,CR.statuses.thorns.reflectK)*Math.max(1,LO.stacks(t,'thorns'));directLoss(u,t.thornsEl?Math.max(0,LO.applyPct(raw,LO.partPct(null,u,{stat:'magic',element:t.thornsEl}))):raw,t)} // melee hits on a Thorns unit
   if(!A.ignore&&t.guard&&GC.classes.includes(t.job)&&dist(u,t)===GC.range&&t.hp>0&&!LO.fears(t,u)){const pv=u.hp,cd=counterDmg(t);u.hp=Math.max(0,u.hp-cd);say(`${t.n} counters ${u.n} for ${cd}`+(u.hp?'':' — down'));if(u.hp<=0)onDeath(u,t);else checkBloodied(u,pv)}
-  for(const n of WS)LO.springWard(WENV,t,n);
   if(d>0){if(u.frost&&u.team!==t.team)coldAdd(u);if(t.frost)coldAdd(t)}
   LOST=lost; // set last, so a hit set off by this one does not overwrite it
   return d;
@@ -1465,7 +1466,7 @@ function cartAfter(u,A,t){if(!A)return;const c=LO.cartOf(u);if(!c)return;
   if(A.fx&&A.fx.riding&&t&&t!==c)t.rideOn=c}
 function breakWord(w,u,A){const BA=LO.resolve(w,AB.wh_break_word);say(`${w.n} breaks the word: ${u.n}'s ${A.n} fizzles`);
   const keep=CUR;CUR={u:w,a:'wh_break_word'};hurt(w,u,Math.max(1,Math.round(LO.base(w,BA))),BA,'wh_break_word');CUR=keep;LO.wfGain(w,1);if(u.st)u.st.chanting=Math.max(u.st.chanting||0,2);checkEnd()}
-function resolveActM(u,a,t,tile,meta){u.metaNow=meta||null;const A0=AB[a]&&LO.resolve(u,AB[a]);LO.wfBefore(u,A0);const ln=LO.lawNow;LO.lawNow={u,A:A0};LO.pv.before(u,A0);try{resolveAct(u,a,t,tile)}finally{LO.pv.after(u,A0);u.metaNow=null;LO.lawNow=ln;LO.wfAfter(u,A0,tile||t||u,alive(),dist);LO.lawAfter(u,A0,t);LO.ledgerAfter(u,A0,t);cartAfter(u,A0,t)}} // Witchfire: spent by the skill, fed by spells
+function resolveActM(u,a,t,tile,meta){u.metaNow=meta||null;const A0=AB[a]&&LO.resolve(u,AB[a]);LO.wfBefore(u,A0);const ln=LO.lawNow;LO.lawNow={u,A:A0};LO.pv.before(u,A0,t,tile);try{resolveAct(u,a,t,tile)}finally{LO.pv.after(u,A0);u.metaNow=null;LO.lawNow=ln;LO.wfAfter(u,A0,tile||t||u,alive(),dist);LO.lawAfter(u,A0,t);LO.ledgerAfter(u,A0,t);cartAfter(u,A0,t)}} // Witchfire: spent by the skill, fed by spells
 function summon(u,a,x,y){
   const cheap=raiseSpots(u,a).some(c=>c.x===x&&c.y===y); // Necromancer: a raise on a corpse is quick and has no cast time
   spent+=cost(u,a);noteAbility(u,a);if(u.hp<=0)return;payHp(u,AB[a]);
@@ -1547,7 +1548,6 @@ function resolveAct(u,a,t,tile,over0){
     if(A.charge)u.charge=Math.min(CR.charge.max,u.charge+A.charge);
     if(A.cd)u.cd[a]=A.cd;
     if(A.stance){const on=LO.toggleStance(u,A.stance);say(on?`${u.n} takes the ${A.n}`:`${u.n} leaves the ${A.n}`,{dup:1});return}
-    if(A.wardBurst){const due=alive().flatMap(m=>LO.wardsOn(m).filter(n=>m.wards[n].by.baseTeam===u.baseTeam).map(n=>[m,n]));say(due.length?`${u.n} springs every ward`:`${u.n} has no ward to spring`);for(const [m,n] of due)if(!over)LO.springWard(WENV,m,n);checkEnd();return}
     if(A.rageGain)for(let i=0;i<A.rageGain;i++)LO.stackApply(u,'rage',CR.statuses.rage.gainOnHurt);
     if(A.equip){u.arrow=u.arrow===A.equip?null:A.equip;say(u.arrow?`${u.n} nocks ${A.n.toLowerCase()}`:`${u.n} goes back to plain arrows`,{dup:1});return}
     if(A.order){u.order=A.order;u.orderTurn=TURN;say(`${u.n} gives the ${A.n}`);const pt=petOf(u);if(pt&&pt.hp>0&&!over)orderNow(u,pt,A.order);return}
@@ -1591,7 +1591,7 @@ function resolveAct(u,a,t,tile,over0){
         const ctx={target:m,subject:m,amount:h,overflow:over,ability:a,byOwner:true};
         if(!foe){LO.pv.healed(u,m);fire('onHeal',u,ctx);if(over>0)fire('onHealOverflow',u,ctx)} // e.g. Overflowing Grace shields the target
         if(over>0&&A.sanctify&&!foe)spill.push([m.x,m.y]); // Cleric: wasted healing sanctifies the hex
-      }else{if(A.enchant)giveEnchant(u,m,A);if(A.ward)LO.grantWard(m,A.ward,u);if(A.fx){const f0=LO.wardFx(u,A);applyFx(m,f0.tranquil&&m===u?Object.assign({},f0,{tranquil:f0.tranquil+1}):f0)}if(A.thornsElement)m.thornsEl=A.thornsElement;if(ch&&SC.shieldPer)addShield(m,ch*SC.shieldPer);if(volts)addShield(m,Math.round(volts*A.spendVolts.shieldPer));if(A.linkBleed)m.linkBleed=A.linkBleed;if(A.giveMana&&m.manaMax)m.mana=Math.min(m.manaMax,m.mana+A.giveMana);if(A.cdCut)for(const k in m.cd)if(m.cd[k]>0)m.cd[k]=Math.max(0,m.cd[k]-A.cdCut);out.push(m.n)}
+      }else{if(A.enchant)giveEnchant(u,m,A);if(A.fx){const f0=LO.wardFx(u,A);applyFx(m,f0.tranquil&&m===u?Object.assign({},f0,{tranquil:f0.tranquil+1}):f0)}if(A.thornsElement)m.thornsEl=A.thornsElement;if(ch&&SC.shieldPer)addShield(m,ch*SC.shieldPer);if(volts)addShield(m,Math.round(volts*A.spendVolts.shieldPer));if(A.linkBleed)m.linkBleed=A.linkBleed;if(A.giveMana&&m.manaMax)m.mana=Math.min(m.manaMax,m.mana+A.giveMana);if(A.cdCut)for(const k in m.cd)if(m.cd[k]>0)m.cd[k]=Math.max(0,m.cd[k]-A.cdCut);out.push(m.n)}
       if(A.linkAlly&&m!==u){u.link=m;say(`${u.n} links to ${m.n}`)}
       if(A.cleanse&&!foe)cleanse(m,A.cleanse);
       if(A.echo&&A.echo.shield&&echoed(u)&&!foe){addShield(m,A.echo.shield)}
@@ -1749,7 +1749,9 @@ function reactStrike(w,t,verb){
 const PVENV={units:()=>units?alive():[],dist:(a,b)=>dist(a,b),ht:(x,y)=>ht(x,y),round:()=>ROUND(),active:()=>active,cur:()=>CUR,hidden:(t,v)=>hidden(t,v),nbrs:(x,y)=>nbrs(x,y),rand:()=>Math.random(),say:t=>say(t),
   apply:(t,fx,src)=>{if(t.hp<=0)return;const k=CUR;CUR={u:src,a:k&&k.a||null};applyFx(t,fx);CUR=k},
   heal:(t,n,src)=>{const h=Math.min(t.max-t.hp,Math.round(n*LO.healMult(t)));if(h>0){t.hp+=h;if(window.FX)FX.num(t,h,{heal:1});say(`${t.n} recovers ${h}`,{dup:1})}},
-  shield:(t,n)=>{addShield(t,n);say(`${t.n} gains ${n} shield`)},loss:(t,n,src)=>directLoss(t,n,src),elem:(s,t,p,el,l)=>elemStrike(s,t,p,el,l),strike:reactStrike,push:(t,from,n,src)=>forcedMove(t,from,n,'push',{src}),ap:n=>{bonus+=n},
+  shield:(t,n)=>{addShield(t,n);say(`${t.n} gains ${n} shield`)},loss:(t,n,src)=>directLoss(t,n,src),elem:(s,t,p,el,l)=>elemStrike(s,t,p,el,l),strike:reactStrike,push:(t,from,n,src)=>forcedMove(t,from,n,'push',{src}),pull:(t,to,n,src)=>forcedMove(t,to,n,'pull',{src}),turn:()=>TURN,strip:(t,n)=>TA.stripBuffs(t,n),
+  show:(A,el,u,aim)=>{if(window.FX)FX.cast(u,'rune_release',Object.assign({k:'dmg',tags:['spell','area',el],parts:[{stat:'magic',k:1,element:el}]},A),null,A.self?{x:u.x,y:u.y}:{x:aim.x,y:aim.y})},
+  tiles:(A,u,aim)=>SH.footprint(A,u,aim,inb),caught:(A,u,aim)=>{const f=SH.footprint(A,u,aim,inb);return alive().filter(m=>f.some(([x,y])=>covers(m,x,y)))},ap:n=>{bonus+=n},
   ground:u=>{const o=wilds.filter(w=>w.x===u.x&&w.y===u.y).map(w=>w.kind);if(holyGround.some(g=>g.x===u.x&&g.y===u.y))o.push('holy');if(ICE.has(u.x+','+u.y))o.push('ice');else if(wet(u.x,u.y))o.push('water');return o},
   fields:()=>holyGround.concat(wilds,wells,storms,walls,oils)};
 function riposte(h,u){ // Parry strikes back with the basic Attack
@@ -2322,7 +2324,7 @@ const unitTip=u=>{if(u.totem)return`${u.n} (${u.baseTeam===VIEWER?'yours':'enemy
   return o.join('\n')};
 const dd=t=>`data-d="${t.replace(/"/g,'&quot;')}"`;
 const ICON={emplaced:'⌂',entrench:'⛰',empty_mind:'◌',contract:'◎',featherfall:'❦',cloudstep:'☁',freeze:'❆',static:'ϟ',madness:'※',flame_enchant:'♦',frost_enchant:'❅',storm_enchant:'Ϟ',gloom:'◑',exalted:'☼',tranquil:'☘',unmovable:'⚓',empowered:'⚔',mez:'❂',intercept:'⛨',deathSave:'✚',thorns:'✱',zoc:'⌖',siege:'▣',steeled:'▤',standfast:'▣',parry:'‡',feral:'✺',farsight:'◉',burn:'♨',stun:'✸',silence:'⊘',root:'⚓',blind:'◐',marked:'◎',charm:'♥',confused:'?',dontAct:'∅',exposed:'▽',chill:'❄',reckless:'⚡',winded:'≈',dazed:'✧',fear:'☠',grievous:'⊖',disarm:'✕',fatigue:'⏷',orders:'⏶',warded:'◈',evasion:'↯',overwatch:'⌖',clarity:'✦',bloodthirst:'☥',quarry:'⌾',widen:'⇔',reach:'⇢',twin:'⧉',judged:'⚖',tempo1:'♪',tempo2:'♫',dizzy:'◎',disrupt:'⌛',quick:'»',rage:'▲',holdline:'⛊',stance_riposte:'⛉',stance_breaker:'⛏',stance_vanguard:'➠',ward_aegis:'⬖',ward_spell:'⬗',ward_thorn:'⬘',ward_sanctuary:'⬙',doc_blitz:'♜',doc_bastion:'♜',doc_skirmish:'♜',focus:'✪'};
-const badge=u=>{const s=u.st;return(s.shield?'◈':'')+(s.poison?'☠':'')+(s.bleed?'≋':'')+(s.regen?'✚':'')+(s.slow?'▼':'')+(s.pin?'×':'')+(s.wither?'▽':'')+(s.taunt?'!':'')+(s.vanish?'~':'')+(u.charge?'⚡'+u.charge:'')+(u.cold?'❄'+u.cold:'')+(u.volts?'☇'+u.volts:'')+(u.debt?'Ð'+u.debt:'')+(u.songs&&u.songs.length?'♬'+u.songs.length:'')+(u.verse?'♪'+u.verse:'')+(u.bless?'✧'+u.bless:'')+(u.aim?'⊕'+u.aim:'')+(u.arrow?'➶':'')+(u.cast?'✦':'')+(u.armed.length?'◉':'')+Object.keys(ICON).filter(k=>s[k]).map(k=>ICON[k]).join('')};
+const badge=u=>{const s=u.st;return(s.shield?'◈':'')+(s.poison?'☠':'')+(s.bleed?'≋':'')+(s.regen?'✚':'')+(s.slow?'▼':'')+(s.pin?'×':'')+(s.wither?'▽':'')+(s.taunt?'!':'')+(s.vanish?'~':'')+(u.charge?'⚡'+u.charge:'')+(u.cold?'❄'+u.cold:'')+(u.volts?'☇'+u.volts:'')+(u.debt?'Ð'+u.debt:'')+(u.songs&&u.songs.length?'♬'+u.songs.length:'')+(u.verse?'♪'+u.verse:'')+(u.bless?'✧'+u.bless:'')+(u.aim?'⊕'+u.aim:'')+(u.arrow?'➶':'')+(LO.rune.total(u)?'◆'+LO.rune.total(u):'')+(u.cast?'✦':'')+(u.armed.length?'◉':'')+Object.keys(ICON).filter(k=>s[k]).map(k=>ICON[k]).join('')};
 const hpNote=X=>(X.hpCostPct?` Costs ${Math.round(X.hpCostPct*100)}% of your current HP (never lethal).`:'')+(X.bloodied?` Bloodied (HP at or below ${Math.round(CR.resourceCosts.bloodiedThreshold*100)}%):${X.bloodied.p?' +'+Math.round(X.bloodied.p*100)+'% damage':''}${X.bloodied.drainMult?' heal x'+X.bloodied.drainMult:''}.`:'');
 const calcNote=(u,A,a)=>{const t=u&&LO.skillCalcText(u,A,a);return t?` ${LO.typeLabel(A)}${A.k==='dmg'?' skill':''}. YOUR NUMBERS: ${t.head}${t.detail?' ('+t.detail+')':''}${t.head?'. ':''}${t.says}${t.extra.length?' '+t.extra.join('. ')+'.':''}${A.k==='dmg'?' Enemy Armor and Resist reduce damage.':''}`:''};
 const sum=(A,u,a)=>window.GAME_CARD.row(A,{id:a,unit:u,mana:LO.manaCost(A,u)})+(A.charge?' · +1 pt next turn':'');
@@ -2356,6 +2358,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castT
   else if(mine&&A&&preview&&castAsk(A)){const t=castAsk(A),own=ownHit(A);hint=(own.length?`Also ${harmful(A)?'hits your own':'heals foes'}: ${own.map(h=>h===active?'yourself':h.n).join(', ')}. `:'')+`${A.n} takes time to cast. Follow ${t===active?'you':t.n} wherever ${t===active?'you go':'they go'}, or stay on this spot?`}
   else if(mine&&A&&preview&&preview.spot)hint=`Confirm to aim ${A.n} at this spot. Whoever stands there when it lands takes it.`;
   else if(mine&&A&&preview&&ownHit(A).length)hint=groundTargeted(A)||ownHit(A)[0]!==preview.unit?`Also ${harmful(A)?'hits your own':'heals foes'}: ${ownHit(A).map(h=>h===active?'yourself':h.n).join(', ')}. Confirm, or tap another tile to re-aim.`:`${ownHit(A)[0].n} is ${harmful(A)?'your own':'a foe'}. Confirm to use ${A.n} on them anyway, or tap another target.`;
+  else if(mine&&A&&preview&&A.release&&preview.unit&&LO.rune.total(active))hint=`Confirm to strike ${preview.unit.n} and release ${LO.rune.words(active)[0].slice(7)}. Your own are not harmed.`;
   else if(mine&&A&&preview)hint=`Confirm, or tap ${preview.unit?preview.unit.n:preview.self||A.self?'yourself':'the same tile'} again, to use ${A.n}${preview.unit?' on '+preview.unit.n:''}. Tap another target to re-aim.`;
   else if(inspect&&!mode)hint=inspect;
   else if(isMove(mode))hint='Tap a green tile to move.';
@@ -3121,7 +3124,7 @@ function aiWalk(u,foes){
   while(pq.length){let bi=0;for(let i=1;i<pq.length;i++)if(pd.get(pq[i][0]+','+pq[i][1])<pd.get(pq[bi][0]+','+pq[bi][1]))bi=i;const [x,y]=pq.splice(bi,1)[0],k0=x+','+y;if(pdDone.has(k0))continue;pdDone.add(k0);const d=pd.get(k0);for(const [nx,ny] of nbrs(x,y)){const k=nx+','+ny;if(!inb(nx,ny)||pdDone.has(k)||ROCKS.includes(k)||(GATE&&u.team===GATE.team&&gateAt(nx,ny))||LO.wallBlocks(walls,nx,ny,u.team)||!canStep(nx,ny,x,y,pdJ))continue;pdSet(k,d+TER.stepCost(nx,ny,x,y),nx,ny)}for(const l of hops(u,x,y,pdJ)){const k=l.x+','+l.y;if(pdDone.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,l.x,l.y,u.team)||Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>pdJ)continue;pdSet(k,d+l.n+TER.rise(ht(l.x,l.y),ht(x,y)),l.x,l.y)}}
   return (x,y)=>{const v=pd.get(x+','+y);return v===undefined?-1:v};
 }
-function aiEnv(){return {EFX:window.GAME_EFFECTS,AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,WENV,abBonus,abMult,abPct,act,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,onWinch,petOf,pushPath,reach,reviveSpots,riftTileOk,rifts,rods,shareAt,shoreSteps,slipMap,sp,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walls,wells,wet,wilds,
+function aiEnv(){return {EFX:window.GAME_EFFECTS,AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,abBonus,abMult,abPct,act,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,onWinch,petOf,pushPath,reach,reviveSpots,riftTileOk,rifts,rods,shareAt,shoreSteps,slipMap,sp,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walls,wells,wet,wilds,
   seq:(x,f)=>Promise.resolve(x).then(f),openGateBy:u=>{spent+=AB.open_gate.c;openGate(u);checkEnd()},walkDist:aiWalk,reachSafe:u=>reach(u,moveRange(u),0,hzAvoid()),
   rockAt:(x,y)=>ROCKS.includes(x+','+y),leapTo:(u,x,y)=>{leapTo(u,x,y);render()}}}
 // Confused: acts on its own with a random attack, debuff, heal or buff on a random unit of EITHER team in range; with nothing in range it walks toward the nearest unit (lowest HP breaks ties).

@@ -31,7 +31,7 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
  ok(s.cells.length===36,o+': 36 classes over three tiers ('+s.cells.length+')');
  ok(Math.min(...s.cells.map(c=>c.h))>=40,o+': cells are big enough to tap ('+Math.round(Math.min(...s.cells.map(c=>c.h)))+'px)');
  ok(/pri/.test(cell('squire').cls)&&/sel/.test(cell('squire').cls),o+': the primary is marked and selected first');
- ok(!/lock/.test(cell('sentinel').cls)&&cell('sentinel').n==='Sentinel',o+': an unlocked class shows its name and sprite');
+ ok(!/lock/.test(cell('sentinel').cls)&&cell('sentinel').n==='Rune Guard',o+': an unlocked class shows its name and sprite');
  ok(/lock/.test(cell('monk').cls)&&cell('monk').n==='Monk',o+': a locked class in reach (needs scout + acolyte) shows its name as a silhouette');
  ok(/unk/.test(cell('shadowknight').cls)&&cell('shadowknight').n==='? ? ?'&&s.cells.filter(c=>c.n==='? ? ?').length===15,o+': a class out of reach is ? ? ? (tier III without its tier II classes)');
  ok(cell('paladin').n==='Paladin'&&cell('shadowknight').n==='? ? ?',o+': tier III: paladin in reach, shadow knight not');
@@ -42,10 +42,10 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
  ok(!s.acts.length,o+': no set buttons for a locked class');
  await shot('locked');
  await pick('shadowknight');s=await st();
- ok(/\? \? \?/.test(s.det)&&!/Shadow/.test(s.det)&&/Warrior/.test(s.det),o+': an unknown class hides its name but shows what it needs');
+ ok(/\? \? \?/.test(s.det)&&!/Shadow/.test(s.det)&&/Rune Guard/.test(s.det),o+': an unknown class hides its name but shows what it needs');
  const hold=async sel=>{const el=await p.$(sel);const bb=await el.boundingBox();await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await p.mouse.down();await p.waitForTimeout(650);await p.mouse.up();await p.waitForTimeout(150)};
  await hold('#stv .stv-cc[data-c="sentinel"]');s=await st();
- ok(/Sentinel/.test(s.pop)&&/AP/.test(s.pop),o+': holding a known class shows its whole kit');
+ ok(/Rune Guard/.test(s.pop)&&/AP/.test(s.pop),o+': holding a known class shows its whole kit');
  await p.evaluate(()=>document.querySelector('#stv .stv-det').click());await p.waitForTimeout(100);
  await hold('#stv .stv-cc[data-c="shadowknight"]');s=await st();ok(!s.pop,o+': holding an unknown class shows nothing');
  await pick('sentinel');s=await st();

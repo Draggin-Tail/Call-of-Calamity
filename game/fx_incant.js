@@ -5,11 +5,6 @@
    from other games, at most 60 characters. Any caster may speak a line, friend or foe, of any race. */
 window.FX_INCANT = {
   // holy
-  judgment: [
-    'Stand where the light can see you. Now be judged.',
-    'Every wrong you did is written in light.',
-    'The light has weighed you. You came up short.'
-  ],
   heal: [
     'Close, wound. Knit, bone. Breathe again.',
     'Not today. Stay with us a while longer.',
