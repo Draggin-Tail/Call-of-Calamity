@@ -58,7 +58,7 @@ const RULES = [
   [/^data\/(scenes|scene_talk|meetings)\.js$/, 'tscenes tscene tscene_meet'],
   [/^fx(_\w+)?\.js$/, 'tvfx'],
   [/^item_icons\.js$|^icons\.png$/, 'ticons'],
-  [/^(sprites\.js|sprites\/)/, 'tlpc_sprites tmonster_art tkey_sprites'],
+  [/^(sprites\.js|sprites\/)/, 'tlpc_sprites tmonster_art tkey_sprites telf_art'],
   [/^(portraits\.js|portraits)/, 'tnpc telf_art'],
 ];
 // shell.js, story_screens.js and index.html hold many screens: name that screen's test as well.

@@ -10,7 +10,7 @@ const keys=l=>l.flatMap(c=>[c,c+(c==='druid'||c==='enchanter'||c==='songweaver'?
   const missing=keys(BOARD).flatMap(k=>['ally','enemy'].map(t=>'sprites/gai/wood_elf/'+t+'/'+k+'.png')).concat(keys(BUST).map(k=>'portraits_gai/wood_elf/'+k+'.png')).filter(f=>!fs.existsSync(G+f));
   ok(!missing.length,'every listed sheet and portrait is there '+missing.join(' '));
   const b=await chromium.launch();const p=await b.newPage({viewport:{width:780,height:700},hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
-  const seen=new Set();p.on('response',r=>{const m=r.url().match(/sprites\/(?:gai\/|(?=lpc\/))(.+)\.png/);if(m&&r.ok())seen.add(m[1])});
+  const seen=new Set();p.on('response',r=>{const m=r.url().match(/sprites\/(?:gai\/|(?=lpc\/|key\/))(.+)\.png/);if(m&&r.ok())seen.add(m[1])});
   await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(2500);
   const m=await p.evaluate(()=>{const u=(primary,race,sex)=>PORT.url({primary,race,sex,name:'Test'},'P');
     return[u('squire','wood_elf','m'),u('druid','wood_elf','m'),u('wizard','wood_elf','f'),u('paladin','wood_elf','m'),u('squire','human','f'),u('squire',undefined,'m')]});
@@ -22,7 +22,7 @@ const keys=l=>l.flatMap(c=>[c,c+(c==='druid'||c==='enchanter'||c==='songweaver'?
     cast:c.map(([primary,race,team],i)=>({id:'n'+i,name:'Elf '+i,primary,race,team,sex:'m',at:[2+i*2,5],face:'down'})),steps:[{say:'n0',text:'The forest sent us.'},{say:'n1',text:'Good.'}]})},cast);
   await p.waitForTimeout(2500);
   ok(seen.has('lpc/wood_elf/ally/squire')&&seen.has('lpc/wood_elf/enemy/warrior'),'wood elves on the board use their own sheets');
-  ok(seen.has('lpc/wood_elf/ally/wizard')&&seen.has('lpc/enemy/squire'),'a wood elf of any class has an elf sheet, and a human the human one');
+  ok(seen.has('lpc/wood_elf/ally/wizard')&&seen.has('key/human/enemy/squire'),'a wood elf of any class has an elf sheet, and a human the human one');
   if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/elf_art.png'});
   ok(!errs.length,'no page errors '+errs.join(' | '));
   await b.close();console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0);
