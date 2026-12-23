@@ -75,10 +75,7 @@ ok('Bastion: every ally gets a Parry as its turn starts',r.p>0,r);
 r=await run(async()=>{setup(['warlord','warrior'],['warrior','warrior']);const [wl,al,f1,f2]=units;await cast(wl,'blitz',wl);P(wl,3,3);P(f1,4,3);P(al,6,6);f1.hp=1;turn(wl);spent=3;act(wl,wl.attackId,f1);const s=spent,c=cost(wl,wl.attackId);return{s,c}});
 ok('Blitz: a kill returns 1 AP',r.s===3+r.c-1,r);
 
-r=await run(async()=>{setup(['warlord','warrior','warrior'],['warrior']);const [wl,a1,a2,f]=units;P(wl,3,3);P(f,4,3);P(a1,2,3);P(a2,1,3);await cast(wl,'command_strike',f);const o={a1:a1.st.orders||0,a2:a2.st.orders||0};
-  const h0=f.hp;P(a1,0,6);await cast(wl,'pincer',f);const d0=h0-f.hp;const F=LO.farSide(wl,f);P(a1,F.x,F.y);const h1=f.hp;f.meter=50;await cast(wl,'pincer',f);return{o,d0,d1:h1-f.hp,m:f.meter}});
-ok('Command Strike orders the closest ally only',r.o.a1===1&&r.o.a2===0,r);
-ok('Pincer: more damage and stagger with an ally on the far side',r.d1>r.d0&&r.m===25,r);
+// the Warlord's orders, Quiver's menu, Warning Shot and the other phase 4 skills: treworks.js
 
 r=await run(async()=>{setup(['warlord'],['warrior']);const [wl,f]=units;P(wl,2,3);P(f,3,3);const h=f.hp;await cast(wl,'overrun',null,{x:3,y:3});return{x:wl.x,y:wl.y,fx:f.x,d:h-f.hp}});
 ok('Overrun strikes and shoves, and the Warlord charges down the line',r.d>0&&r.fx===4&&r.x===5&&r.y===3,r);
@@ -154,11 +151,11 @@ ok('Broadhead loses a hex; shots left over after a kill find another foe',r.br==
 r=await run(async()=>{setup(['archer'],['warrior','warrior','warrior']);const [u,f,g]=units;P(u,1,3);P(f,5,3);P(g,6,3);const h=f.hp,i=g.hp;await cast(u,'volley',null,{x:5,y:3});return{mid:h-f.hp,rim:i-g.hp}});
 ok('Volley hits the rim for less than the middle',r.rim>0&&r.rim<r.mid,r);
 
-r=await run(async()=>{setup(['marksman'],['warrior','warrior']);const [u,f]=units;P(u,1,3);P(f,5,3);const r0=LO.resolve(u,AB.snap_shot).r,c0=cost(u,'deadeye');
-  for(let n=0;n<3;n++)await cast(u,'steady_aim',u);const A=LO.resolve(u,AB.snap_shot),a3={aim:u.aim,r:A.r,focus:u.st.focus,crit:LO.critChance(u,A,false),c:cost(u,'deadeye')};
-  await cast(u,'snap_shot',f);const after={aim:u.aim,focus:u.st.focus};await cast(u,'snipe',f);const spent=u.aim;u.aim=2;turn(u);await moveTo(u,2,3);return{r0,c0,a3,after,spent,moved:u.aim}});
+r=await run(async()=>{setup(['marksman'],['warrior','warrior']);const [u,f]=units;P(u,1,3);P(f,5,3);const r0=LO.resolve(u,AB.disrupting_round).r;
+  for(let n=0;n<3;n++)await cast(u,'steady_aim',u);const A=LO.resolve(u,AB.disrupting_round),a3={aim:u.aim,r:A.r,focus:u.st.focus,crit:LO.critChance(u,A,false)};
+  await cast(u,'disrupting_round',f);const after={aim:u.aim,focus:u.st.focus};await cast(u,'snipe',f);const spent=u.aim;u.aim=2;turn(u);await moveTo(u,2,3);return{r0,a3,after,spent,moved:u.aim}});
 ok('Aim stacks to 3 and adds range; the third gives Focus, a sure crit',r.a3.aim===3&&r.a3.r===r.r0+3&&r.a3.focus>0&&r.a3.crit===100,r);
-ok('Deadeye is cheaper with Aim; Focus and Snipe spend; moving loses Aim',r.a3.c===r.c0-1&&!r.after.focus&&r.spent===0&&r.moved===0,r);
+ok('a shot spends Focus, Snipe spends Aim; moving loses Aim',!r.after.focus&&r.spent===0&&r.moved===0,r);
 
 r=await run(()=>{setup(['marksman'],['warrior']);const u=units[0];u.wpn=Object.assign({},u.wpn,{family:'sword',r:1,ranged:false});return{no:LO.weaponBlocked(u,AB.snipe),sl:LO.weaponBlocked(u,AB.slash)}});
 ok('a shot needs a bow or crossbow; Strike works with any weapon',r.no!==''&&r.sl==='',r);
@@ -167,7 +164,7 @@ r=await run(async()=>{setup(['tracker'],['warrior','warrior']);const [u,f,g]=uni
   const h=f.hp;turn(f);await moveTo(f,4,3);return{set,left:traps.length,dmg:h-f.hp,pin:f.st.pin}});
 ok('stepping on one chain trap sets off its neighbours',r.set===2&&r.left===0&&r.dmg>0&&r.pin>0,r);
 
-r=await run(async()=>{setup(['tracker'],['warrior','warrior']);const [u,f]=units;P(u,1,3);P(f,7,3);for(const [a,x] of [['bear_trap',3],['flash_trap',4],['oil_trap',5],['explosive_trap',2]]){await cast(u,a,null,{x,y:5})}return{n:traps.length,first:traps.some(t=>t.a==='bear_trap')}});
+r=await run(async()=>{setup(['tracker'],['warrior','warrior']);const [u,f]=units;P(u,1,3);P(f,7,3);for(const [a,x] of [['bear_trap',3],['explosive_trap',4],['oil_trap',5],['explosive_trap',2]]){await cast(u,a,null,{x,y:5})}return{n:traps.length,first:traps.some(t=>t.a==='bear_trap')}});
 ok('a Tracker keeps three chain traps; the oldest makes way',r.n===3&&!r.first,r);
 
 r=await run(async()=>{setup(['tracker'],['warrior','warrior']);const [u,f]=units;P(u,1,3);P(f,7,3);await cast(u,'oil_trap',null,{x:4,y:3});turn(f);await moveTo(f,4,3);const oiled=oils.length,h=f.hp;CUR={u,a:'x'};applyFx(f,{burn:[1,1]});return{oiled,flare:h-f.hp,left:oils.length}});
@@ -332,7 +329,7 @@ r=await run(async()=>{setup(['rogue'],['warrior','warrior']);const [u,f,g]=units
   f.st.stun=0;P(g,2,3);await cast(u,'cheap_shot',g);const front=g.st.stun||0;u.st.vanish=1;await cast(u,'cheap_shot',f);return{n0,one,van,sap,front,st:f.st.stun,dis:f.st.disarm}});
 ok('coatings ride three weapon hits, doubled from Vanish; Cheap Shot stuns only from stealth or a flank',r.n0===3&&r.one.n===2&&r.one.p>0&&r.one.s&&r.van===r.one.p*2&&r.sap===3&&r.front===0&&r.st>0&&r.dis>0,r);
 r=await run(async()=>{setup(['ascetic','squire','squire'],['warrior']);const [u,al,b,f]=units;P(u,3,3);P(al,2,5);P(f,4,3);P(b,9,0);await cast(u,'spirit_link',al);const linked=u.link===al,tq=al.st.tranquil>0,list=targets(u,'spirit_link').includes(al);
-  const h0=u.hp,a0=al.hp;hurt(f,al,100,{k:'dmg',ignore:1},'x');const share={al:a0-al.hp,u:h0-u.hp};al.hp=300;await cast(u,'spirit_tithe',f);const tithe=al.hp-300;
+  const h0=u.hp,a0=al.hp;hurt(f,al,100,{k:'dmg',ignore:1},'x');const share={al:a0-al.hp,u:h0-u.hp};al.hp=300;await cast(u,'soul_palm',f);const tithe=al.hp-300;
   al.st.slow=2;await cast(u,'transference',f);const mv={al:al.st.slow||0,f:f.st.slow};u.hp=400;al.hp=300;await cast(u,'spirit_ward',u);const ward={u:u.hp-400,al:al.hp-300};
   P(al,10,8);const far=targets(u,'spirit_swap').includes(al),veil=targets(u,'spirit_veil').includes(al),other=targets(u,'spirit_swap').includes(b);turn(u);endTurn(true);return{linked,tq,list,share,tithe,mv,ward,far,veil,other,broke:!u.link}});
 ok('Spirit Link: shares hurt, takes the strikes’ healing, reaches any range and breaks when far',r.linked&&r.tq&&!r.list&&r.share.u>0&&r.share.u<r.share.al&&r.tithe>0&&!r.mv.al&&r.mv.f>0&&r.ward.u>0&&r.ward.al>0&&r.far&&r.veil&&!r.other&&r.broke,r);
