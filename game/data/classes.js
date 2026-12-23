@@ -70,7 +70,7 @@ window.GAME_DATA.classes = {
   warrior: {
     name: 'Warrior', command: 'Warfare', g: 'Wa', role: 'tank', tier: 2, requires: ['squire'],
     hp: 49, pa: 13, ma: 3, spd: 8, mv: 3, jump: 1, guard: 0,
-    ab: ['pommel', 'riposte_stance', 'cleave', 'shield_charge', 'breaker_stance', 'step_in', 'vanguard_stance', 'execute', 'shatter'], jpScale: 0.90,
+    ab: ['pommel', 'riposte_stance', 'cleave', 'shield_charge', 'breaker_stance', 'step_in', 'vanguard_stance', 'execute', 'shatter', 'break_line'], jpScale: 0.82,
     arch: 'martial',
     equip: { weapons: ['sword', 'mace', 'greatsword', 'maul', 'spear', 'polearm', 'javelin', 'axe'], offhand: ['shield'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'iron_sword', OffHand: 'round_shield', Head: 'plate_helm', Body: 'plate_armor' },
@@ -113,7 +113,7 @@ window.GAME_DATA.classes = {
   monk: {
     name: 'Monk', command: 'Martial', g: 'Mo', role: 'melee', tier: 2, requires: ['scout', 'acolyte'],
     hp: 37, pa: 11, ma: 5, spd: 11, mv: 4, jump: 2, guard: 1,
-    ab: ['palm', 'wind_step', 'chakra', 'tiger_pounce', 'chi_wave', 'force_palm', 'flurry', 'whirlwind_kick', 'counter_stance'], jpScale: 0.90,
+    ab: ['palm', 'wind_step', 'chakra', 'tiger_pounce', 'chi_wave', 'force_palm', 'flurry', 'whirlwind_kick', 'counter_stance', 'borrowed_force'], jpScale: 0.82,
     arch: 'martial',
     equip: { weapons: ['fist'], only: ['fist'], offhand: [], armor: ['medium', 'light'] },
     gear: { MainHand: 'wraps', Head: 'chain_coif', Body: 'chain_hauberk' },
@@ -136,7 +136,7 @@ window.GAME_DATA.classes = {
   archer: {
     name: 'Archer', command: 'Archery', g: 'Ar', role: 'ranged', tier: 2, requires: ['scout'],
     hp: 20, pa: 8, ma: 2, spd: 10, mv: 3, jump: 1, guard: 1,
-    ab: ['rapid_fire', 'quiver', 'arcing_shot', 'ricochet', 'parting_shot', 'volley', 'covering_fire', 'rain_mark', 'arrow_storm'],
+    ab: ['rapid_fire', 'quiver', 'arcing_shot', 'ricochet', 'parting_shot', 'volley', 'covering_fire', 'rain_mark', 'arrow_storm', 'pincushion'], jpScale: 0.89,
     arch: 'martial',
     equip: { weapons: ['bow', 'crossbow', 'handxbow', 'dagger'], offhand: [], armor: ['medium', 'light'] },
     gear: { MainHand: 'longbow', Head: 'chain_coif', Body: 'chain_hauberk' },
@@ -146,7 +146,7 @@ window.GAME_DATA.classes = {
   marksman: {
     name: 'Marksman', command: 'Sharpshoot', g: 'Ma', role: 'ranged', tier: 2, requires: ['squire', 'scout'],
     hp: 22, pa: 10, ma: 2, spd: 9, mv: 3, jump: 1, guard: 1,
-    ab: ['disrupting_round', 'steady_aim', 'pierce_shot', 'warning_shot', 'relocate', 'exit_wound', 'explosive', 'silencing_bolt', 'snipe'],
+    ab: ['disrupting_round', 'steady_aim', 'pierce_shot', 'warning_shot', 'relocate', 'exit_wound', 'explosive', 'silencing_bolt', 'snipe', 'weak_point'], jpScale: 0.9,
     arch: 'martial',
     equip: { weapons: ['crossbow', 'handxbow', 'bow', 'dagger'], offhand: ['shield'], armor: ['medium', 'heavy'] },
     gear: { MainHand: 'crossbow', Head: 'chain_coif', Body: 'chain_hauberk' },
@@ -156,7 +156,7 @@ window.GAME_DATA.classes = {
   tracker: {
     name: 'Tracker', command: 'Survival', g: 'Tr', role: 'ranged', tier: 2, requires: ['scout', 'apprentice'],
     hp: 30, pa: 11, ma: 3, spd: 10, mv: 4, jump: 2, guard: 1,
-    ab: ['hunt_shot', 'pred_mark', 'viper', 'bear_trap', 'caltrops', 'explosive_trap', 'oil_trap', 'drive_prey', 'spring_trap'],
+    ab: ['hunt_shot', 'pred_mark', 'viper', 'bear_trap', 'caltrops', 'explosive_trap', 'oil_trap', 'drive_prey', 'spring_trap', 'reposition'], jpScale: 0.92,
     arch: 'martial',
     equip: { weapons: ['bow', 'javelin', 'spear', 'dagger', 'handxbow'], offhand: ['shield'], armor: ['medium', 'light'] },
     gear: { MainHand: 'longbow', Head: 'chain_coif', Body: 'chain_hauberk' },
@@ -178,7 +178,7 @@ window.GAME_DATA.classes = {
   druid: {
     name: 'Druid', command: 'Nature', g: 'Dr', role: 'healer', tier: 2, requires: ['scout', 'acolyte'],
     hp: 37, pa: 4, ma: 10, spd: 9, mv: 3, jump: 1, guard: 1,
-    ab: ['rejuv', 'wild_growth', 'thorns', 'entangle', 'bloom', 'overgrowth', 'return_to_seed', 'thorn_whip', 'seedling'], jpScale: 0.89,
+    ab: ['rejuv', 'wild_growth', 'thorns', 'entangle', 'bloom', 'overgrowth', 'return_to_seed', 'thorn_whip', 'seedling', 'tree_of_life'], jpScale: 0.76,
     arch: 'caster',
     equip: { weapons: ['staff', 'wand', 'mace'], offhand: ['book', 'relic'], armor: ['light', 'medium'] },
     gear: { MainHand: 'staff_nature', Head: 'silk_hood', Body: 'mystic_robe' },
@@ -188,7 +188,7 @@ window.GAME_DATA.classes = {
   shaman: {
     name: 'Shaman', command: 'Spirits', g: 'Sh', role: 'healer', tier: 2, requires: ['acolyte', 'apprentice'],
     hp: 27, pa: 3, ma: 8, spd: 9, mv: 3, jump: 1, guard: 1,
-    ab: ['spirit_mend', 'warding_chant', 'ward_totem', 'flame_totem', 'tide_totem', 'chain_heal', 'earth_shock', 'call_back_spirit', 'walk_spirits'], jpScale: 0.90,
+    ab: ['spirit_mend', 'warding_chant', 'ward_totem', 'flame_totem', 'tide_totem', 'chain_heal', 'earth_shock', 'call_back_spirit', 'walk_spirits', 'break_totem'], jpScale: 0.81,
     arch: 'caster',
     equip: { weapons: ['staff', 'mace', 'wand'], offhand: ['relic', 'shield', 'book'], armor: ['light', 'medium'] },
     gear: { MainHand: 'wand_nature', OffHand: 'warding_totem', Head: 'silk_hood', Body: 'mystic_robe' },
@@ -210,7 +210,7 @@ window.GAME_DATA.classes = {
   necro: {
     name: 'Necromancer', command: 'Necromancy', g: 'Ne', role: 'caster', tier: 2, requires: ['acolyte', 'apprentice'],
     hp: 24, pa: 3, ma: 11, spd: 8, mv: 3, jump: 1, guard: 1,
-    ab: ['drain', 'soul_rend', 'curse', 'skel', 'corpse_burst', 'raise_archer', 'raise_golem', 'dark_pact', 'claim_soul'], jpScale: 0.88,
+    ab: ['drain', 'soul_rend', 'curse', 'skel', 'corpse_burst', 'raise_archer', 'raise_golem', 'dark_pact', 'claim_soul', 'grave_toll'], jpScale: 0.8,
     arch: 'caster',
     equip: { weapons: ['wand', 'staff', 'dagger', 'polearm'], offhand: ['book'], armor: ['light'] },
     gear: { MainHand: 'wand_shadow', OffHand: 'spellbook', Head: 'silk_hood', Body: 'mystic_robe' },
@@ -220,7 +220,7 @@ window.GAME_DATA.classes = {
   enchanter: {
     name: 'Enchanter', command: 'Enchantment', g: 'En', role: 'caster', tier: 2, requires: ['squire', 'apprentice'],
     hp: 27, pa: 3, ma: 11, spd: 9, mv: 3, jump: 1, guard: 1,
-    ab: ['mind_spike', 'flame_enchant', 'frost_enchant', 'storm_enchant', 'clarity', 'mind_fog', 'mass_enchant', 'stasis', 'puppet_string'], jpScale: 0.83,
+    ab: ['mind_spike', 'flame_enchant', 'frost_enchant', 'storm_enchant', 'clarity', 'mind_fog', 'mass_enchant', 'stasis', 'puppet_string', 'shared_fate'], jpScale: 0.73,
     arch: 'caster',
     equip: { weapons: ['wand', 'staff', 'dagger'], offhand: ['book'], armor: ['light'] },
     gear: { MainHand: 'wand_arcane', OffHand: 'tome_focus', Head: 'silk_hood', Body: 'mystic_robe' },
@@ -230,7 +230,7 @@ window.GAME_DATA.classes = {
   bard: {
     name: 'Bard', command: 'Performance', g: 'Ba', role: 'support', tier: 2, requires: ['squire', 'acolyte'],
     hp: 28, pa: 4, ma: 7, spd: 11, mv: 4, jump: 1, guard: 1,
-    ab: ['ballad', 'anthem', 'discord', 'dirge', 'encore', 'crescendo', 'war_drums', 'fickle_song', 'play_us_on'], jpScale: 0.88,
+    ab: ['ballad', 'anthem', 'discord', 'dirge', 'encore', 'crescendo', 'war_drums', 'fickle_song', 'play_us_on', 'call_response'], jpScale: 0.81,
     arch: 'hybrid',
     equip: { weapons: ['instrument', 'sword', 'dagger', 'handxbow', 'wand'], offhand: [], armor: ['light', 'medium'] },
     gear: { MainHand: 'lute', Head: 'silk_hood', Body: 'mystic_robe' },
@@ -242,7 +242,7 @@ window.GAME_DATA.classes = {
   shadowknight: {
     name: 'Shadowknight', command: 'Dread', g: 'Dk', role: 'tank', tier: 3, requires: ['sentinel', 'necro'],
     hp: 47, pa: 12, ma: 8, spd: 8, mv: 4, jump: 1, guard: 1,
-    ab: ['dark_grip', 'call_wraith', 'clinging_dark', 'dread_gaze', 'soul_leech', 'harm_touch', 'dread_aura', 'dragging_dark', 'chain_dread'], jpScale: 0.90,
+    ab: ['dark_grip', 'call_wraith', 'clinging_dark', 'dread_gaze', 'soul_leech', 'harm_touch', 'dread_aura', 'dragging_dark', 'chain_dread', 'black_mantle'], jpScale: 0.82,
     arch: 'hybrid',
     equip: { weapons: ['sword', 'greatsword', 'mace', 'maul', 'polearm', 'axe'], offhand: ['shield', 'book'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'iron_sword', OffHand: 'round_shield', Head: 'plate_helm', Body: 'plate_armor' },
@@ -252,7 +252,7 @@ window.GAME_DATA.classes = {
   shadowmage: {
     name: 'Shadowmage', command: 'Umbra', g: 'Sm', role: 'melee', tier: 3, requires: ['rogue', 'wizard'],
     hp: 38, pa: 9, ma: 8, spd: 9, pool: 26, mv: 4, jump: 2, guard: 1,
-    ab: ['arcane_shiv', 'open_rift', 'blink_strike', 'phase_cloak', 'umbral_ambush', 'rift_pulse', 'umbral_snare', 'void_lance', 'trade_shadows'], jpScale: 0.91,
+    ab: ['arcane_shiv', 'open_rift', 'blink_strike', 'phase_cloak', 'umbral_ambush', 'rift_pulse', 'umbral_snare', 'void_lance', 'trade_shadows', 'shadow_double'], jpScale: 0.81,
     arch: 'hybrid',
     equip: { weapons: ['dagger', 'sword', 'wand'], offhand: ['book'], armor: ['medium', 'light'] },
     gear: { MainHand: 'steel_dagger', OffHand: 'spellbook', Head: 'silk_hood', Body: 'chain_hauberk' },
@@ -262,7 +262,7 @@ window.GAME_DATA.classes = {
   warlord: {
     name: 'Warlord', command: 'Banner', g: 'Wl', role: 'tank', tier: 3, requires: ['sentinel', 'bard'],
     hp: 48, pa: 12, ma: 5, spd: 8, mv: 4, jump: 1, guard: 1,
-    ab: ['command_strike', 'hold_order', 'advance', 'strike_order', 'fight_as_one', 'doctrine', 'banner_plant', 'overrun', 'rally_cry'],
+    ab: ['command_strike', 'hold_order', 'advance', 'strike_order', 'fight_as_one', 'doctrine', 'banner_plant', 'overrun', 'rally_cry', 'hold_charge'], jpScale: 0.9,
     arch: 'hybrid',
     equip: { weapons: ['sword', 'greatsword', 'polearm', 'spear', 'mace', 'axe'], offhand: ['shield'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'iron_sword', OffHand: 'round_shield', Head: 'plate_helm', Body: 'plate_armor' },
@@ -272,7 +272,7 @@ window.GAME_DATA.classes = {
   assassin: {
     name: 'Assassin', command: 'Lethality', g: 'As', role: 'melee', tier: 3, requires: ['rogue', 'archer'],
     hp: 27, pa: 9, ma: 2, spd: 11, mv: 4, jump: 2, guard: 1,
-    ab: ['hidden_blade', 'sign_contract', 'shadowstep', 'eviscerate', 'throwing_knives', 'garrote', 'headshot', 'coup_de_grace', 'poisoned_cup'], jpScale: 0.90,
+    ab: ['hidden_blade', 'sign_contract', 'shadowstep', 'eviscerate', 'throwing_knives', 'garrote', 'headshot', 'coup_de_grace', 'poisoned_cup', 'way_out'], jpScale: 0.82,
     arch: 'martial',
     equip: { weapons: ['dagger', 'sword', 'katana', 'handxbow', 'javelin'], offhand: [], armor: ['medium', 'light'] },
     gear: { MainHand: 'steel_dagger', Head: 'chain_coif', Body: 'chain_hauberk' },
@@ -292,7 +292,7 @@ window.GAME_DATA.classes = {
   spellbow: {
     name: 'Spellbow', command: 'Arcanery', g: 'Sp', role: 'ranged', tier: 3, requires: ['marksman', 'enchanter'],
     hp: 31, pa: 7, ma: 11, spd: 10, mv: 3, jump: 1, guard: 1,
-    ab: ['ember_shot', 'frost_shot', 'arc_shot', 'quicken', 'flicker_shot', 'mesmerize', 'blink_back', 'prism_burst', 'waymark_arrow'], jpScale: 0.89,
+    ab: ['ember_shot', 'frost_shot', 'arc_shot', 'quicken', 'flicker_shot', 'mesmerize', 'blink_back', 'prism_burst', 'waymark_arrow', 'stopped_arrow'], jpScale: 0.79,
     arch: 'hybrid',
     equip: { weapons: ['bow', 'crossbow', 'handxbow'], offhand: [], armor: ['light', 'medium'] },
     gear: { MainHand: 'longbow', Head: 'silk_hood', Body: 'chain_hauberk' },
@@ -304,7 +304,7 @@ window.GAME_DATA.classes = {
   paladin: {
     name: 'Paladin', command: 'Chivalry', g: 'Pa', role: 'tank', tier: 3, requires: ['warrior', 'cleric'],
     hp: 44, pa: 9, ma: 8, spd: 8, mv: 4, jump: 1, guard: 1,
-    ab: ['holy_strike', 'condemn', 'zealous_charge', 'consecrate', 'smite_evil', 'judgement_day', 'aura_courage', 'martyrs_return', 'trial_combat'], jpScale: 0.91,
+    ab: ['holy_strike', 'condemn', 'zealous_charge', 'consecrate', 'smite_evil', 'judgement_day', 'aura_courage', 'martyrs_return', 'trial_combat', 'laying_hands'], jpScale: 0.72,
     arch: 'hybrid',
     equip: { weapons: ['sword', 'mace', 'greatsword', 'polearm', 'maul', 'spear', 'axe'], offhand: ['shield', 'relic'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'iron_mace', OffHand: 'round_shield', Head: 'plate_helm', Body: 'plate_armor' },
@@ -314,7 +314,7 @@ window.GAME_DATA.classes = {
   blood_knight: {
     name: 'Blood Knight', command: 'Crimson', g: 'Bk', role: 'tank', tier: 3, requires: ['warrior', 'berserker'],
     hp: 42, pa: 15, ma: 3, spd: 8, mv: 4, jump: 1, guard: null,
-    ab: ['crimson_aegis', 'sanguine_lance', 'crimson_tithe', 'bloodbath', 'crimson_reaping', 'sanguine_ward', 'death_defiance', 'reckoning', 'blood_price'], jpScale: 0.90,
+    ab: ['crimson_aegis', 'sanguine_lance', 'crimson_tithe', 'bloodbath', 'crimson_reaping', 'sanguine_ward', 'death_defiance', 'reckoning', 'blood_price', 'shared_wounds'], jpScale: 0.78,
     arch: 'martial',
     equip: { weapons: ['sword', 'greatsword', 'mace', 'maul', 'axe'], offhand: [], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'greatsword', Head: 'plate_helm', Body: 'plate_armor' },
@@ -324,7 +324,7 @@ window.GAME_DATA.classes = {
   warden: {
     name: 'Warden', command: 'Grove', g: 'Wd', role: 'tank', tier: 3, requires: ['bulwark', 'druid'],
     hp: 58, pa: 10, ma: 7, spd: 8, mv: 4, jump: 1, guard: 1,
-    ab: ['knotted_fist', 'rootbind', 'barkskin', 'briar_bloom', 'lashing_vines', 'earthshaker', 'vine_lash', 'strangling_briars', 'root_walk'],
+    ab: ['knotted_fist', 'rootbind', 'barkskin', 'briar_bloom', 'lashing_vines', 'earthshaker', 'vine_lash', 'strangling_briars', 'root_walk', 'living_wall'], jpScale: 0.88,
     arch: 'hybrid',
     equip: { weapons: ['mace', 'maul', 'spear', 'polearm', 'staff', 'axe'], offhand: ['shield'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'iron_mace', OffHand: 'round_shield', Head: 'plate_helm', Body: 'plate_armor' },
@@ -334,7 +334,7 @@ window.GAME_DATA.classes = {
   siegebreaker: {
     name: 'Siegebreaker', command: 'Ballistics', g: 'Sg', role: 'tank', tier: 3, requires: ['bulwark', 'marksman'],
     hp: 36, pa: 12, ma: 3, spd: 8, mv: 4, jump: 1, guard: 1,
-    ab: ['buckler_bolt', 'dig_in', 'breaching_shot', 'point_blank', 'counter_battery', 'bombardment', 'sapper_shell', 'reload', 'powder_keg'], jpScale: 0.86,
+    ab: ['buckler_bolt', 'dig_in', 'breaching_shot', 'point_blank', 'counter_battery', 'bombardment', 'sapper_shell', 'reload', 'powder_keg', 'harpoon'], jpScale: 0.76,
     arch: 'martial',
     equip: { weapons: ['crossbow', 'handxbow', 'mace', 'maul', 'axe'], offhand: ['shield'], armor: ['heavy', 'medium'] },
     gear: { MainHand: 'crossbow', Head: 'chain_coif', Body: 'chain_hauberk' },
@@ -344,7 +344,7 @@ window.GAME_DATA.classes = {
   zen_archer: {
     name: 'Zen Archer', command: 'Zenith', g: 'Za', role: 'ranged', tier: 3, requires: ['monk', 'archer'],
     hp: 28, pa: 7, ma: 5, spd: 11, mv: 4, jump: 2, guard: 1,
-    ab: ['lofty_focus', 'skyward_leap', 'gale_shot', 'flying_kick', 'gale_sweep', 'heavens_descent', 'cloud_step_shot', 'featherfall', 'falling_star'], jpScale: 0.89,
+    ab: ['lofty_focus', 'skyward_leap', 'gale_shot', 'flying_kick', 'gale_sweep', 'heavens_descent', 'cloud_step_shot', 'featherfall', 'falling_star', 'stand_air'], jpScale: 0.82,
     arch: 'martial',
     equip: { weapons: ['bow', 'spear', 'fist', 'staff'], offhand: [], armor: ['light', 'medium'] },
     gear: { MainHand: 'longbow', Head: 'chain_coif', Body: 'chain_hauberk' },
@@ -354,7 +354,7 @@ window.GAME_DATA.classes = {
   ranger: {
     name: 'Ranger', command: 'Wilds', g: 'Rn', role: 'ranged', tier: 3, requires: ['tracker', 'druid'],
     hp: 27, pa: 7, ma: 5, spd: 10, mv: 4, jump: 2, guard: 1,
-    ab: ['cancel_magic', 'silencing_arrow', 'hawkeye_shot', 'call_of_flame', 'hail_of_thorns', 'wildfire', 'camouflage', 'hunters_insight', 'spellbreaker_arrow'], jpScale: 0.87,
+    ab: ['cancel_magic', 'silencing_arrow', 'hawkeye_shot', 'call_of_flame', 'hail_of_thorns', 'wildfire', 'camouflage', 'hunters_insight', 'spellbreaker_arrow', 'null_arrow'], jpScale: 0.76,
     arch: 'hybrid',
     equip: { weapons: ['bow', 'crossbow', 'dagger', 'sword', 'spear', 'javelin', 'axe'], oneHand: ['axe'], offhand: [], armor: ['medium', 'light'] },
     gear: { MainHand: 'longbow', Head: 'chain_coif', Body: 'chain_hauberk' },
@@ -366,7 +366,7 @@ window.GAME_DATA.classes = {
   beastlord: {
     name: 'Beastlord', command: 'Feral', g: 'Bl', role: 'melee', tier: 3, requires: ['berserker', 'tracker'],
     hp: 42, pa: 15, ma: 5, spd: 9, mv: 4, jump: 2, guard: null,
-    ab: ['call_warder', 'hunt_order', 'guard_order', 'flank_order', 'sic_em', 'feral_rend', 'rampage_order', 'savage_pounce', 'one_skin'], jpScale: 0.87,
+    ab: ['call_warder', 'hunt_order', 'guard_order', 'flank_order', 'sic_em', 'feral_rend', 'rampage_order', 'savage_pounce', 'one_skin', 'howl'], jpScale: 0.8,
     arch: 'martial',
     equip: { weapons: ['sword', 'mace', 'greatsword', 'fist', 'polearm', 'axe'], offhand: [], armor: ['medium', 'heavy'] },
     gear: { MainHand: 'claws', Head: 'chain_coif', Body: 'chain_hauberk' },
@@ -376,7 +376,7 @@ window.GAME_DATA.classes = {
   ascetic: {
     name: 'Ascetic', command: 'Spirit', g: 'Ae', role: 'support', tier: 3, requires: ['monk', 'cleric'],
     hp: 46, pa: 10, ma: 9, spd: 11, pool: 22, mv: 4, jump: 2, guard: 1,
-    ab: ['soul_palm', 'spirit_link', 'spirit_ward', 'spirit_swap', 'shared_breath', 'spirit_veil', 'transference', 'dragon_palm', 'empty_vessel'],
+    ab: ['soul_palm', 'spirit_link', 'spirit_ward', 'spirit_swap', 'shared_breath', 'spirit_veil', 'transference', 'dragon_palm', 'empty_vessel', 'sever'], jpScale: 0.91,
     arch: 'hybrid',
     equip: { weapons: ['fist'], only: ['fist'], offhand: ['relic'], armor: ['light', 'medium'] },
     gear: { MainHand: 'wraps', OffHand: 'warding_totem', Head: 'silk_hood', Body: 'mystic_robe' },
@@ -386,7 +386,7 @@ window.GAME_DATA.classes = {
   inquisitor: {
     name: 'Inquisitor', command: 'Penance', g: 'Iq', role: 'healer', tier: 3, requires: ['shaman', 'necro'],
     hp: 34, pa: 8, ma: 11, spd: 8, mv: 3, jump: 1, guard: 1,
-    ab: ['lash_penance', 'absolve', 'blood_offering', 'heretics_brand', 'scourge', 'exorcism', 'brand_penance', 'cleansing_fire', 'confess'], jpScale: 0.91,
+    ab: ['lash_penance', 'absolve', 'blood_offering', 'heretics_brand', 'scourge', 'exorcism', 'brand_penance', 'cleansing_fire', 'confess', 'reap_sow'], jpScale: 0.82,
     arch: 'hybrid',
     equip: { weapons: ['mace', 'sword', 'staff', 'wand'], offhand: ['shield', 'relic', 'book'], armor: ['medium', 'light'] },
     gear: { MainHand: 'iron_mace', OffHand: 'holy_relic', Head: 'chain_coif', Body: 'chain_hauberk' },
@@ -396,7 +396,7 @@ window.GAME_DATA.classes = {
   stormcaller: {
     name: 'Stormcaller', command: 'Tempest', g: 'St', role: 'caster', tier: 3, requires: ['shaman', 'wizard'],
     hp: 26, pa: 2, ma: 12, spd: 9, mv: 3, jump: 1, guard: 1,
-    ab: ['static_field', 'bolt_rush', 'thunder_mend', 'charged_ward', 'squall', 'lightning_rod', 'thunderstorm', 'tempest_surge', 'eye_storm'], jpScale: 0.91,
+    ab: ['static_field', 'bolt_rush', 'thunder_mend', 'charged_ward', 'squall', 'lightning_rod', 'thunderstorm', 'tempest_surge', 'eye_storm', 'ride_lightning'], jpScale: 0.83,
     arch: 'caster',
     equip: { weapons: ['staff', 'wand', 'mace'], offhand: ['relic', 'book'], armor: ['light', 'medium'] },
     gear: { MainHand: 'staff_storm', Head: 'silk_hood', Body: 'mystic_robe' },

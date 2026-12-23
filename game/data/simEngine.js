@@ -217,13 +217,13 @@ window.GAME_DATA = window.GAME_DATA || {};
     for (const [k, v] of reach(u, A.mv, A.climbBonus || 0)) { const [x, y] = k.split(',').map(Number); if (alive().some(f => f !== u && (A.beside === 'hurt' ? f.team === u.team && !f.totem && !f.obj && f.hp <= f.max / 2 : (A.beside || f.team !== u.team)) && dist(f, { x, y }) === 1)) o.set(k, v); } return o; };
   function inRange(from, A, x, y) {
     const d = dist(from, { x, y }); if (d === 0) return true;
-    const dh = Math.trunc(ht(from.x, from.y) - ht(x, y)); // whole levels only: halves round down
+    const dh = Math.trunc(ht(from.x, from.y) + LD().nw.loft(from) - ht(x, y)); // whole levels only: halves round down
     if (A.r <= CR.targeting.meleeRange && !LD().empRange(from, A)) return d === 1 && Math.abs(dh) <= CR.targeting.meleeMaxHeightGap;
     return d <= Math.max(CR.height.minRange, A.r + Math.trunc(dh / CR.height.rangedReach.levelsPerRange) + rangeMod(from) + LD().empRange(from, A));
   }
   // line of fire (design/line_of_fire.md), as in the game
   let LOFM = null;
-  const LOF = window.GAME_LOF.make({ ht: (x, y) => ht(x, y), map: () => LOFM });
+  const LOF = window.GAME_LOF.make({ ht: (x, y) => ht(x, y), map: () => LOFM, extra: (x, y) => walls.length ? LD().nw.hedge(walls, x, y) : 0 });
   const lofBody = u => (x, y) => standing().find(v => v.x === x && v.y === y && v !== u && !v.gate && !(v.team !== u.team && hidden(v, u))) || null;
   function lofBlock(u, A, from, x, y) { const max = LD().shot(u, A); return max === null ? null : LOF.need(from.x, from.y, x, y, { max, body: A.area === 'line' || (u.st && u.st.running_fire > 0) ? null : lofBody(u) }).stop; }
   const canHit = (u, A, from, t) => inRange(from, A, t.x, t.y) && !LD().pv.covered(from, t, A, u.team) && !lofBlock(u, A, from, t.x, t.y);
@@ -419,7 +419,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   function onDeath(v, killer, aid, srcCls) { // onKill + onAnyDeath
     if (v.dead) return; v.dead = true; LD().castLeave(alive(), v);
-    if (v.totem) { const i = totems.indexOf(v); if (i >= 0) totems.splice(i, 1); return; }   // a totem is not a kill
+    if (v.totem) { const i = totems.indexOf(v); if (i >= 0) totems.splice(i, 1); LD().nw.broke(v); return; }   // a totem is not a kill
     LD().ledgerDeath(v, killer); if (killer) LD().creditKill(killer, alive());   // Collector, Good Credit
     if (TEL) {
       const vc = cls(v); if (vc && !v.owner) { vc.deaths++; vc.deathTurn += TURN; }
@@ -505,7 +505,8 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (d < 0) { t.hp = Math.min(t.max, t.hp - d); return 0; }   // absorb: the hit heals
     if (d > 0) d += LD().flatTaken(t);   // Judged: extra holy damage, ignores armor
     if (u.team !== t.team) u.lastHit = t;
-    if (!A.ignore) { if (t.guard) d = Math.ceil(d * D.guardMultiplier); const ab = (A.pierceShield ? 0 : Math.min(t.st.shield, d)); t.st.shield -= ab; d -= ab; SHD = ab; }
+    const wk = LD().nw.weak(u, t);   // Weak Point
+    if (!A.ignore) { if (t.guard && !wk) d = Math.ceil(d * D.guardMultiplier); const ab = (A.pierceShield ? 0 : Math.min(t.st.shield, d)); t.st.shield -= ab; d -= ab; SHD = ab; }
     if (d > 0 && !t.totem) { // Intercept: an adjacent Intercepting ally of the victim takes half of the hit (after the victim's shield)
       const ic = alive().find(w => w !== t && w.team === t.team && w.st.intercept > 0 && dist(w, t) === 1);
       if (ic) {
@@ -599,14 +600,14 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   const echoed = u => u.usedAb.size >= 2;
   const swapPlaces = (a, b) => { const x = a.x, y = a.y; a.x = b.x; a.y = b.y; b.x = x; b.y = y; };
-  function abMult(A, h, u) { let m = LD().markMult(u, A, h, u && h ? Math.trunc(ht(u.x, u.y) - ht(h.x, h.y)) : 0) * LD().aimMult(u, A) * LD().vanguardMult(u, A, u === active); if (A.quarryMult && u && h && u.quarry === h && h.st.quarry > 0) m *= A.quarryMult; for (const k in A.multVsStatus || {}) if (h && h.st[k]) m *= A.multVsStatus[k]; if (A.pincer && u && LD().pincered(u, h, alive())) m *= A.pincer.mult; if (A.multIfAny && h && A.multIfAny.keys.some(k => h.st[k] > 0)) m *= A.multIfAny.m; m *= LD().lienMult(u, A, h); return m; }   // Breaching Shot: double damage to a shielded target
+  function abMult(A, h, u) { let m = LD().markMult(u, A, h, u && h ? Math.trunc(ht(u.x, u.y) + LD().nw.loft(u) - ht(h.x, h.y)) : 0) * LD().aimMult(u, A) * LD().vanguardMult(u, A, u === active); if (A.quarryMult && u && h && u.quarry === h && h.st.quarry > 0) m *= A.quarryMult; for (const k in A.multVsStatus || {}) if (h && h.st[k]) m *= A.multVsStatus[k]; if (A.pincer && u && LD().pincered(u, h, alive())) m *= A.pincer.mult; if (A.multIfAny && h && A.multIfAny.keys.some(k => h.st[k] > 0)) m *= A.multIfAny.m; m *= LD().lienMult(u, A, h); return m; }   // Breaching Shot: double damage to a shielded target
   function abBonus(u, A, h, amb, chg) {
     let b = 0;
     if (u.painPower && A.k === 'dmg') b += u.painPower * LD().selfDebuffs(u);   // Berserker: Pain Is Power
     if (A.bonusFromOwnShield) b += Math.floor(u.st.shield / A.bonusFromOwnShield);
     if (A.bonusPerShieldedAlly) b += A.bonusPerShieldedAlly * alive().filter(f => f.team === u.team && f !== u && f.st.shield > 0).length;
     if (A.bonusIfMoved && u.movedAny) b += A.bonusIfMoved;
-    const dh = Math.trunc(ht(u.x, u.y) - ht(h.x, h.y)); // whole levels only
+    const dh = Math.trunc(ht(u.x, u.y) + LD().nw.loft(u) - ht(h.x, h.y)); // whole levels only
     if (A.highGroundBonus && dh > 0) b += A.highGroundBonus;
     if (A.heightBonus && dh > 0) b += A.heightBonus * dh;
     return b;
@@ -630,7 +631,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (A.k === 'storm') { if (tile) LD().stormLay(storms, u, a, tile.x, tile.y, A); return; }
     if (A.k === 'terrain') { if (tile) { const tl = [...aoeFootprint(u, A, tile).tiles].map(k => k.split(',').map(Number)).filter(([x, y]) => inb(x, y) && !rockAt(x, y)); LD().wildLay(wilds, u, tl, A); if (A.wild.kind === 'briar') for (const f of alive()) if (tl.some(([x, y]) => f.x === x && f.y === y)) { LD().wildEnter(WILD, f, true); CUR = { u, a, tile }; } checkEnd(); } return; }
     if (A.k === 'trap') { placeTrap(u, a, tile); return; }
-    if (A.k === 'zone') { if (tile) LD().rw.rainLay(rains, u, SH.footprint(A, u, tile, inb).filter(([x, y]) => !rockAt(x, y)), A); return; }   // Rain Mark
+    if (A.k === 'zone') { if (tile) LD().rw.rainLay(rains, u, SH.footprint(A, u, tile, inb).filter(([x, y]) => !rockAt(x, y)), A, tile); return; }   // Rain Mark
     if (A.k === 'totem') { plantTotem(u, A, a, tile); return; }
     if (A.k === 'rift') { if (tile && LD().riftFree(rifts, tile.x, tile.y) && !at(tile.x, tile.y) && !bodyAt(tile.x, tile.y)) LD().riftLay(rifts, u, tile.x, tile.y); return; }
     if (A.k === 'self') {
@@ -840,6 +841,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     chain: r => { springChain(r, null); checkEnd(); }, free: (u, x, y) => freeHex(u, x, y) && !noStop(x, y),
     canAttack: (w, t) => { if (t.hp <= 0 || w.hp <= 0 || !LD().canRiposte(w, t) || blockReason(w, w.attackId) || hidden(t, w)) return false; const A = LD().resolve(w, AB[w.attackId]); return canHit(w, A, w, t) && !(A.throwAside && dist(w, t) > 1); },
     tiles: (A, u, aim) => SH.footprint(A, u, aim, inb), caught: (A, u, aim) => { const s = new Set(SH.footprint(A, u, aim, inb).map(p => p.join())); return alive().filter(m => s.has(m.x + ',' + m.y)); }, ap: n => { bonus += n; },
+    rods: () => rods, toss: (t, x, y) => { t.x = x; t.y = y; FORCED = true; try { trapCheck(t); } finally { FORCED = false; } syncField(); checkEnd(); },
     corpses: () => corpses, totems: () => totems, storms: () => storms, rifts: () => rifts, walls: () => walls, inb: (x, y) => inb(x, y), rock: (x, y) => rockAt(x, y), pet: u => petOf(u),
     take: p => { units.splice(units.indexOf(p), 1); }, put: (p, x, y) => { p.x = x; p.y = y; units.push(p); syncField(); }, swap: (a, b) => { swapPlaces(a, b); trapCheck(a); trapCheck(b); syncField(); checkEnd(); }, songs: u => songsPlay(u),
     canHit: (w, A, t) => canHit(w, A, w, t), shape: (u, A, aim) => [...aoeFootprint(u, A, aim).tiles].map(k => k.split(',').map(Number)).filter(([x, y]) => inb(x, y) && !rockAt(x, y)),

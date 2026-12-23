@@ -36,6 +36,7 @@ window.GAME_DATA.combatRules = {
     whistling: { label: 'Whistling', stagger: 8 },
     broadhead: { label: 'Broadhead', power: 1.3, range: -1 }
   },
+  arrowPins: 5, chargeMult: 1.25, loft: 2, reapShare: 0.3, mantleTurns: 3, treeTurns: 3,   // class overhaul phase 6 (LO.nw)
   trial: { more: 1.3, less: 0.7 }, skinTurns: 3, vigilAt: 1 / 3, standBehind: 3,   // class overhaul phase 5 (LO.nw)
   command: { max: 3, range: 5 },   // Warlord: gained when an ally strikes his mark, spent on orders (LO.rw)
   doctrines: ['blitz', 'bastion', 'skirmish'],   // Warlord: one per team, statuses doc_<id> (bonus) and doc_<id>_cost (drawback)
@@ -295,6 +296,14 @@ window.GAME_DATA.combatRules = {
     one_skin:       { label: 'One Skin', damageDealtMultiplier: 1.3, moveDelta: 1, decrement: 'ownTurnEnd', desc: 'One Skin: merged with its Warder. +30% damage and +1 Move.' },
     spellbreak:     { label: 'Spellbreaker', clearsAtTurnStart: 1, desc: 'Spellbreaker: the next foe in its reach to start a spell is shot, and the spell is lost.' },
     poisoned_cup:   { negative: true, label: 'Poisoned Cup', decrement: 'ownTurnEnd', desc: 'Poisoned Cup: heavy poison damage when it runs out. A cleanse removes it.' },
+    // class overhaul phase 6 (rules in LO.nw)
+    weak_point:     { negative: true, label: 'Weak Point', decrement: 'ownTurnEnd', desc: 'Weak Point: the next hit on it by the other side ignores its armor and Guard.' },
+    shared_fate:    { negative: true, label: 'Shared Fate', decrement: 'ownTurnEnd', desc: 'Shared Fate: bound to another. Each takes 35% of every blow the other takes.' },
+    called:         { label: 'Called', decrement: 'ownTurnEnd', desc: 'Called: when it next uses a skill, the Bard who called banks 2 verses.' },
+    mantle:         { label: 'Black Mantle', clearsAtTurnStart: 1, desc: 'Black Mantle: a foe that hits it from beside it is Poisoned.' },
+    hold_charge:    { label: 'Hold or Charge', decrement: 'ownTurnEnd', desc: 'Hold or Charge: stay put for a shield as its turn ends, or move 2+ hexes to deal 25% more on the next hit.' },
+    aloft:          { label: 'Aloft', clearsAtTurnStart: 1, desc: 'Aloft: counts as 2 levels higher for range and height bonuses.' },
+    reap:           { negative: true, label: 'Reaping', decrement: 'ownTurnEnd', desc: 'Reaping: takes 30% of the damage it deals to the other side, as Holy damage.' },
     // stackable: N = max stacks (value is the timer; stacks live in unit.stk). atStacks: {stacks: {status: turns}} fires extra statuses.
     // ---- resist statuses, one per element (design/status_effects_2.md): -10% per stack, up to 4, refreshed by a new stack. ----
     scorched:  { negative: true, label: 'Scorched', resElement: 'fire', resPerStack: -10, stackable: 4, decrement: 'ownTurnEnd', desc: 'Scorched: -10% Fire Resist per stack (up to 4).' },

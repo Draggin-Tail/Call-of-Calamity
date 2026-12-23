@@ -12,7 +12,7 @@ const setup=(cls,x=3,y=3)=>{over=false;busy=false;mode=null;menu=null;preview=nu
   u=make(cls,'P',x,y,'Hero');u.ab=[...C[cls].ab,u.attackId];a=make('squire','P',2,5,'Friend');f=make('squire','E',4,3,'Foe');g=make('squire','E',8,8,'Far');active=u;spent=0;bonus=30;TURN=5;CUR=null;u.st.vanish=0};
 const go=async(x,t,aim,who=u)=>{who.cd={};await act(who,x,t||(AB[x].k==='self'?who:null),aim)},lost=async(m,fn)=>{const h=m.hp;await fn();return h-m.hp},P=(m,x,y)=>{m.x=x;m.y=y};
 const strike=(w,t)=>{LO.pv.before(w,AB[w.attackId],t);resolveAct(w,w.attackId,t,undefined)};
-ok('every class lists real skills; nothing dropped is left',['warlord','ascetic','archer','marksman','tracker','warden'].every(c=>C[c].ab.length===9&&C[c].ab.every(x=>AB[x]))&&!['pincer','spirit_tithe','snap_shot','cripple_shot','deadeye','flash_trap'].some(x=>AB[x]));
+ok('every class lists real skills; nothing dropped is left',['warlord','ascetic','archer','marksman','tracker','warden'].every(c=>C[c].ab.length===10&&C[c].ab.every(x=>AB[x]))&&!['pincer','spirit_tithe','snap_shot','cripple_shot','deadeye','flash_trap'].some(x=>AB[x]));
 ok('every choice names its skill',Object.keys(AB).filter(x=>AB[x].choose).every(x=>AB[x].choose.every(v=>AB[v]&&AB[v].of===x)));
 // ---- Warlord
 setup('warlord');ok('an order needs Command',/Needs 1 Command/.test(blockReason(u,'hold_order')));

@@ -12,7 +12,7 @@ const setup=(cls,x=3,y=3)=>{over=false;busy=false;mode=null;menu=null;preview=nu
  u=make(cls,'P',x,y,'Hero');u.ab=[...C[cls].ab,u.attackId];a=make('squire','P',2,5,'Friend');f=make('squire','E',4,3,'Foe');g=make('squire','E',8,8,'Far');active=u;spent=0;bonus=30;TURN=5;CUR=null;FOLLOW=null;u.st.vanish=0};
 const go=async(x,t,aim,who=u)=>{who.cd={};await act(who,x,t||(AB[x].k==='self'?who:null),aim)},put=async(x,X,Y,first)=>{u.cd={};u.orderFor=first||null;await summon(u,x,X,Y)},lost=async(m,fn)=>{const h=m.hp;await fn();return h-m.hp},P=(m,x,y)=>{m.x=x;m.y=y};
 const strike=(w,t)=>{LO.pv.before(w,AB[w.attackId],t);resolveAct(w,w.attackId,t,undefined);LO.pv.after(w,AB[w.attackId])},hit=(w,t,n,A)=>hurt(w,t,n,A||{},null),fall=(m,k)=>{m.hp=0;onDeath(m,k||null)};
-const NEW=Object.keys(AB).filter(x=>AB[x].nw).concat('wild_spark','shatter'),own=x=>Object.keys(C).filter(c=>(C[c].ab||[]).includes(x));
+const NEW=Object.keys(AB).filter(x=>AB[x].nw===1).concat('wild_spark','shatter'),own=x=>Object.keys(C).filter(c=>(C[c].ab||[]).includes(x));
 ok('35 new skills, each on one class',NEW.length===35&&NEW.every(x=>own(x).length===1),NEW.filter(x=>own(x).length!==1).concat(NEW.length));
 ok('every place skill has its rules',NEW.filter(x=>AB[x].place).every(x=>NW.places[AB[x].place]));
 // ---- entry classes
@@ -74,7 +74,7 @@ const cls=['squire','scout','acolyte','apprentice','warrior','bulwark','rogue','
 await p.close();const q=await b.newPage();q.on('pageerror',e=>errs.push(e.message));q.on('console',m=>{if(m.type()==='error'&&!/Failed to load/.test(m.text()))errs.push(m.text())});
 await q.goto((process.env.GAME_URL||'http://localhost:8766/index.html').replace('index.html','sim.html'));await q.waitForTimeout(2000);
 const sim=await q.evaluate(cls=>{const T=SIM_API.freshTelemetry(cls),D=GAME_DATA;let draws=0,z=7;Math.random=()=>(z=(z*16807)%2147483647)/2147483647;const N=300;for(let i=0;i<N;i++){const k=()=>cls[Math.floor(Math.random()*cls.length)],s=()=>[k(),k(),k(),k()];const r=SIM_API.simulateBattle(s(),s(),T);if(r.winner==='Draw')draws++}
- const N5=Object.keys(D.abilities).filter(x=>D.abilities[x].nw).concat('wild_spark','shatter');return{draws,use:N5.map(x=>[x,T.abStats[x].casts,T.abStats[x].avail])}},cls).catch(e=>({err:String(e.stack||e).slice(0,600)}));
+ const N5=Object.keys(D.abilities).filter(x=>D.abilities[x].nw===1).concat('wild_spark','shatter');return{draws,use:N5.map(x=>[x,T.abStats[x].casts,T.abStats[x].avail])}},cls).catch(e=>({err:String(e.stack||e).slice(0,600)}));
 const say=(n,c,i)=>{console.log((c?'PASS ':'FAIL ')+n+(c||i===undefined?'':'  ['+JSON.stringify(i)+']'));if(!c)bad++};
 say('300 AI fights run to an end in the simulator',!sim.err&&sim.draws<=6,sim.err||sim.draws);
 if(!sim.err){say('the AI finds a use for nearly all of them',sim.use.filter(x=>!x[1]).length<=4,sim.use.filter(x=>!x[1]).map(x=>x[0]));if(process.env.VERBOSE)console.log(sim.use.map(x=>x[0]+' '+x[1]+'/'+x[2]).join('\n'))}
