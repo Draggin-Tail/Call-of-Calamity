@@ -66,8 +66,9 @@ h1{font:600 18px Palatino,Georgia,serif;margin:0;letter-spacing:.02em}
 .uc .n{display:flex;justify-content:space-between;align-items:baseline;line-height:17px}.uc .n em{font:700 11px system-ui;color:#cfd8df}.uc .n b{font:700 17px/17px Palatino,Georgia,serif}
 .uc .g{height:6px;background:#0a0f16;transform:skewX(-18deg);overflow:hidden;border-radius:1px}.uc .g i{display:block;height:100%}
 .uc .g{display:flex}.uc .g i{flex:none}.uc .hp i{background:linear-gradient(#7cc480,#3f8a4a)}.uc .hp.lo i{background:linear-gradient(#e0a24c,#b0562a)}.uc .mp i{background:linear-gradient(#7aa8e0,#3f64b0)}.uc .hp i.loss{background:#e2452f}.uc .hp i.gain{background:#d6ffd9}
+.uc,.chip,.tags{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .uc .tags{display:flex;flex-wrap:wrap;gap:3px;height:35px;overflow:hidden;align-content:flex-start}
-.uc .tags span{max-width:100%;height:16px;font:700 11px/14px system-ui;padding:0 5px;border-radius:3px;border:1px solid;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:none}
+.tags span{max-width:100%;height:16px;font:700 11px/14px system-ui;padding:0 5px;border-radius:3px;border:1px solid;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:none}
 .tags .good{border-color:#7cc480;background:rgba(23,48,31,.85);color:#a9e0ac}.tags .bad{border-color:#cc6150;background:rgba(57,28,25,.85);color:#f0a99c}.tags .more{border-color:#8da1af;background:rgba(20,30,40,.85);color:#d3dde5}
 /* The forecast: a small plate between the two cards. .fp is the big number, .ex what else to know, .pr one line per other unit hit */
 .pred{position:relative;z-index:1;color:var(--ink);text-shadow:0 1px 2px #000}
@@ -104,6 +105,11 @@ button.a.dis{opacity:.35}
 #ask button{min-height:44px;padding:8px 14px;border:0;background:none;color:var(--ink);font:600 15px system-ui,sans-serif;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ask button+button{border-top:1px solid var(--line)}#ask button:active,#ask button:focus-visible{background:rgba(226,178,76,.28);outline:none}
 #ask.nudge{animation:asknudge .3s}@keyframes asknudge{40%{transform:scale(1.07)}}
+/* What a status tag means: hold one, on a card or on the Status screen */
+#why{position:fixed;inset:0;z-index:60;background:rgba(4,8,12,.35);-webkit-user-select:none;user-select:none}
+#why>div{position:absolute;width:min(270px,calc(100vw - 16px));box-sizing:border-box;padding:11px 13px 12px;color:#e9e4d3;background:linear-gradient(100deg,rgba(22,34,47,.98),rgba(30,48,64,.98));border:1px solid var(--gold);border-radius:9px;box-shadow:0 6px 20px #000c}
+#why h4{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:700 17px Palatino,Georgia,serif;color:#9fe3a6}#why .bad h4{color:#ff9a8a}#why h4 small{flex:none;font:700 10px system-ui;letter-spacing:.08em;text-transform:uppercase}
+#why p{margin:6px 0 8px;font:400 13.5px/1.4 system-ui}#why p:last-child{margin-bottom:0}#why .rw{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px solid #ffffff22;font:600 13px system-ui}#why .rw span{color:#c3d0da}
 #tip{position:fixed;display:none;z-index:30;pointer-events:none;background:var(--panel);border:1px solid var(--gold);border-radius:8px;padding:9px 12px;font-size:13px;line-height:1.4;white-space:pre-line;width:max-content;max-width:min(340px,calc(100vw - 16px));box-shadow:0 4px 16px #000a}
 button.end{grid-column:1/-1;background:var(--ally);color:#06141c;font-weight:700;justify-content:center}
 button.sm{min-height:0;padding:4px 10px}
@@ -190,7 +196,7 @@ body{display:block}
 #hint{position:absolute;top:0;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);padding:6px 13px;border-radius:15px;background:rgba(14,22,32,.82);border:1px solid var(--fline);font:600 12.5px/1.3 system-ui;text-align:center;pointer-events:none}
 #hint:empty{display:none}
 #app.foeturn #hint{position:static;transform:none;align-self:center;order:1;font-size:14px}
-#app.foeturn #info{display:none}
+#app.foeturn #info,#app.inspecting #info{display:none}
 #cards{order:3;flex:none;position:relative;display:flex;flex-direction:column;gap:2px;min-width:0}
 #info{order:2;flex:0 1 auto;min-height:0;align-self:flex-end;width:204px;margin-right:6px;padding:6px;gap:4px;text-shadow:0 1px 2px #000;--glass:rgba(14,22,32,.7)}
 #who{flex:none;font-size:12px;gap:5px;padding:0 1px 5px;border-bottom:1px solid rgba(226,178,76,.25)}
@@ -236,6 +242,9 @@ body{display:block}
   #app.confirming #cards{order:3;width:auto;flex-direction:row;align-items:flex-end}
   #app.confirming #cards>.uc{flex:0 1 347px}#app.confirming #cards>.pred{flex:1 1 150px;min-width:150px;max-width:340px;align-self:center;margin:0;max-height:52vh}
   .atk{left:174px;max-width:330px}.pred .fp{flex-wrap:wrap;gap:0 10px;padding:4px 18px}.pred .ex,.pred .pr{margin:2px 4px 0}
+  /* a second card stands across from yours */
+  #app.inspecting #cards,#app.foeturn #cards.two{order:3;width:100%;flex-direction:row;justify-content:space-between}#app.inspecting #cards>.uc,#app.foeturn #cards.two>.uc{flex:0 1 400px}
+  #app.foeturn:has(#cards.two) #hud{flex-direction:column;align-items:stretch;justify-content:flex-end}#app.foeturn:has(#cards.two) #hint{align-self:center;order:1}
   #app.placing{--padB:8px;--padL:236px;--padR:236px}
   #app.placing #hud{grid-template-columns:minmax(0,300px) minmax(0,1fr) 228px;grid-template-areas:"cards hint info";background:none;padding-top:0}
   #app.placing #hint{align-self:end;text-align:center;padding-bottom:4px}
@@ -686,34 +695,71 @@ function portraitHTML(x,team){const src=window.PORT&&PORT.url(x,team);return src
 // d: HP this action takes (negative) or gives, drawn on the bar
 const uBar=(k,l,v,m,d)=>{const pc=n=>Math.max(0,Math.min(100,Math.round(100*n/Math.max(1,m)))),a=d<0?pc(Math.max(0,v+d)):pc(v),b=d?Math.max(1,d<0?pc(v)-a:pc(Math.min(m,v+d))-a):0;return`<div class="${k}${k==='hp'&&v<=m*.3?' lo':''}"><div class="n"><em>${l}</em><b>${v}/${m}</b></div><div class="g"><i style="width:${a}%"></i>${b?`<i class="${d<0?'loss':'gain'}" style="width:${b}%"></i>`:''}</div></div>`};
 function unitCard(u,cls,delta){
-  const foe=u.baseTeam==='E'?'<u>Enemy</u>':'',box=(pt,sub,lv,bars,tags)=>`<div class="uc ${u.baseTeam} ${cls||''}" ${dd(unitTip(u))}><div class="pt">${pt}${foe}</div><div class="ub"><div class="l1"><b class="nm">${esc(u.n)}</b><small>${esc(sub)}</small>${lv}</div><div class="two">${bars}</div><div class="tags">${tags}</div></div></div>`;
+  const foe=u.baseTeam==='E'?'<u>Enemy</u>':'',box=(pt,sub,lv,bars,tags)=>`<div class="uc ${u.baseTeam} ${cls||''}" ${holdU(u)}><div class="pt">${pt}${foe}</div><div class="ub"><div class="l1"><b class="nm">${esc(u.n)}</b><small>${esc(sub)}</small>${lv}</div><div class="two">${bars}</div><div class="tags">${tags}</div></div></div>`;
   if(u.totem)return box('<span>♦</span>',`Totem · ${u.turns} turn${u.turns>1?'s':''} left`,'',uBar('hp','HP',u.hp,u.max,delta),'');
   const J=JOBS[u.job]||{name:u.job},R=window.GAME_DATA.races&&window.GAME_DATA.races[u.build&&u.build.race||'human'],rn=R&&R.name&&(u.build&&u.build.race)&&u.build.race!=='human'?R.name+' ':'';
   return box(portraitHTML(u,u.baseTeam),rn+(u.build&&u.build.secondary&&JOBS[u.build.secondary]?J.name+' / '+JOBS[u.build.secondary].name:J.name),`<span class="lv">Lv.${u.lvl||1}</span>`,
     uBar('hp','HP',Math.max(0,u.hp),u.max,delta)+(u.manaMax>0?uBar('mp','MP',u.mana,u.manaMax):''),
-    tagsOf(u).map(t=>`<span class="${t.bad?'bad':'good'}">${t.bad?'▼':'▲'} ${esc(t.t)}${t.n?' '+t.n:''}</span>`).join(''));
+    tagsHTML(u));
 }
-// Status tags for a unit card: { t: name, n: turns left (Shield: the amount left), bad }. Everything stText says, one tag each.
+// Hold a card, a turn portrait or a unit: its Status screen (a totem or a map object has none, so it keeps the plain tip)
+const inspectable=u=>!u.totem&&!u.obj&&!!JOBS[u.job]&&!!(window.GAME_SHELL&&GAME_SHELL.inspect);
+const holdU=u=>inspectable(u)&&units.includes(u)?`data-u="${units.indexOf(u)}"`:dd(unitTip(u));
+const tagName=t=>`${t.bad?'▼':'▲'} ${t.t}${t.n?' '+t.n:''}`;
+const tagsHTML=u=>{const i=units.indexOf(u);return tagsOf(u).map((t,k)=>`<span class="${t.bad?'bad':'good'}"${i<0?'':` data-tag="${i}:${k}"`}>${esc(tagName(t))}</span>`).join('')};
+// Status tags: { t: name, n: turns left (Shield: the amount left), bad, d: what it does, rows: its live numbers, st: a real status }. Everything stText says, one tag each.
 function tagsOf(u){
-  const s=u.st,o=[],S=CR.statuses,add=(t,n,bad)=>o.push({t:LO.cap(String(t)),n:n||'',bad:!!bad});
-  if(u.cast)add('Casting '+AB[u.cast.a].n);
-  if(s.shield)add(S.shield.label,s.shield);
+  const s=u.st,o=[],S=CR.statuses,P=window.GAME_DATA.passives||{},text=d=>String(d||'').replace(/^[^:.]{1,32}: */,''),add=(t,n,bad,d,rows,st)=>o.push({t:LO.cap(String(t)),n:n||'',bad:!!bad,d:LO.cap(d||''),rows:rows||[],st:!!st});
+  const sign=(n,x)=>(n>0?'+':n<0?'−':'')+Math.abs(Math.round(n*100)/100)+(x||'');
+  if(u.cast){const A=AB[u.cast.a];add('Casting '+A.n,'',false,`${LO.pctDesc(LO.resolve(u,A),u)}`,[['Charged',Math.min(100,Math.round(u.cast.meter/u.cast.need*100))+'%']].concat(u.cast.boss||!LO.castAims(A)?[]:[['Aimed at',u.cast.t?(u.cast.t===u?'itself':u.cast.t.n)+', wherever they go':'one spot']]))}
+  if(s.shield)add(S.shield.label,s.shield,false,text(S.shield.desc),[['Amount left',s.shield]],true);
   for(const k in S){const D=S[k],v=s[k];if(!v||k==='shield'||D.storedOn||/_cost$/.test(k))continue;
-    if(D.tick)add(D.label,v.n,D.negative);else if(v>0)add(D.label+(D.stackable&&LO.stacks(u,k)>1?' ×'+LO.stacks(u,k):''),D.decrement?v:'',D.negative)}
-  if(u.guard)add('Guarding');
-  if(depthOf(u))add(trapped(u)?(under(u)?'Under ice':'Held in ice'):WADES[depthOf(u)],'',true);
-  if(u.wf)add('Witchfire '+u.wf);if(u.frost)add('Cold '+(u.cold||0)+'/'+u.frost.need,'',true);
-  for(const [k,l] of [['verse','Verses'],['flow','Flow'],['shade','Shade charge'],['volts','Storm Charge'],['charge','Charge'],['bless','Blessing'],['aim','Aim']])if(u[k])add(l+' '+u[k]);
-  if(u.debt)add('Debt '+u.debt,'',true);
-  for(const x of u.songs||[])add('Singing '+AB[x.a].n);
-  if(u.coatN>0)add(u.coat+' coat '+u.coatN);if(u.arrow)add(CR.arrows[u.arrow].label+' arrows');
-  if(LO.linkOf(u))add('Linked to '+u.link.n);if(u.order&&petOf(u))add(CR_ORDER[u.order]);
-  {const w=LO.lawWords(u);if(w)add(w)}{const w=LO.ledgerWords(u);if(w)add(w,'',/owes/.test(w))}
-  for(const w of LO.pv.words(u))add(w);
+    if(D.tick){ // damage or healing over time: what it really does to this unit, after its defences
+      const I=LO.dotInsts(v),per=D.negative?i=>LO.dotDefence(u,k,i.d):i=>i.d*LO.healMult(u),turn=Math.round(I.reduce((a,i)=>a+per(i),0)),all=Math.round(I.reduce((a,i)=>a+per(i)*i.n,0)),heals=!D.negative||turn<0;
+      add(D.label,v.n,D.negative,text(D.desc),[[heals?'Heals each turn':'Damage each turn',Math.abs(turn)+(heals?' HP':'')],['Turns left',v.n],['Still to come',Math.abs(all)+(heals?' HP':'')]].concat(I.length>1?[['Stacks',I.length]]:[]),true)}
+    else if(v>0){const n=D.stackable?LO.stacks(u,k):1,rows=[];
+      if(D.decrement)rows.push(['Turns left',v]);
+      if(D.stackable){rows.push(['Stacks',n+' of '+D.stackable]);
+        if(D.speedDelta)rows.push(['Speed',sign(D.speedDelta*n)]);if(D.armorBonus)rows.push(['Armor',sign(D.armorBonus*n,'%')]);if(D.resPerStack)rows.push([LO.cap(D.resElement)+' Resist',sign(D.resPerStack*n,'%')]);if(D.paPerStack)rows.push(['Damage dealt',sign(D.paPerStack*n*100,'%')])}
+      if(k==='deathSave')rows.push(['HP it leaves',v]);
+      const cost=S[k+'_cost'];add(D.label+(n>1?' ×'+n:''),D.decrement?v:'',D.negative,text(D.desc)+(cost&&s[k+'_cost']?' Drawback: '+text(cost.desc):''),rows,true)}}
+  if(u.guard)add('Guarding','',false,text(S.guard.desc),[],true);
+  if(depthOf(u))add(trapped(u)?(under(u)?'Under ice':'Held in ice'):WADES[depthOf(u)],'',true,trapped(u)?'Cannot move, dash or be pushed until the ice goes.':under(u)?'Shots cannot reach it, and it cannot use skills.':'Standing in water.');
+  if(u.wf)add('Witchfire '+u.wf,'',false,(P.witchfire||{}).desc,[['Held',u.wf+' of '+CR.witchfire.max],['Next damage skill',sign(u.wf*CR.witchfire.per*100,'%')]]);
+  if(u.frost)add('Cold '+(u.cold||0)+'/'+u.frost.need,'',false,`Each hit dealt or taken adds 1. When it is full, the Frozen Heart bursts over every foe within ${u.frost.radius} and freezes them.`,[['Held',(u.cold||0)+' of '+u.frost.need]]);
+  if(u.verse)add('Verses '+u.verse,'',false,'Banked by songs. Crescendo spends them all.',[['Held',u.verse+' of '+CR.verse.max]]);
+  if(u.flow)add('Flow '+u.flow,'',false,'Openers build it and finishers spend it. A foe\'s blow that costs HP ends it.',[['Held',u.flow+' of '+CR.flow.max]]);
+  if(u.shade)add('Shade charge '+u.shade,'',false,'Banked by its skills. Some of them spend it all for more damage.',[['Held',u.shade+' of '+CR.shade.max]]);
+  if(u.volts)add('Storm Charge '+u.volts,'',false,'Gained and spent by its own storm skills.',[['Held',u.volts+' of '+CR.volts.max]]);
+  if(u.charge)add('Charge '+u.charge,'',false,text(S.charge.desc),[['Extra action points',sign(u.charge*CR.charge.bonusPointsPerCharge)]],true);
+  if(u.bless)add('Blessing '+u.bless,'',false,'Each makes one heal free of mana.',[['Held',u.bless]]);
+  if(u.aim)add('Aim '+u.aim,'',false,'On weapon skills. Lost on a Move or a dash.',[['Held',u.aim+' of '+CR.aim.max],['Range',sign(u.aim*CR.aim.range)],['Crit',sign(u.aim*CR.aim.crit,'%')]]);
+  if(u.debt)add('Debt '+u.debt,'',true,`Crimson Debt adds to its damage. Each hit repays ${CR.debt.repay*100}% of the damage dealt, and ${CR.debt.interest*100}% of the Debt is lost as HP each turn.`,[['Damage dealt',sign(u.debt/u.max*100,'%')],['Owed',u.debt+' HP']]);
+  for(const x of u.songs||[])add('Singing '+AB[x.a].n,'',false,'Plays again next turn. Silence stops it.');
+  if(u.coatN>0)add(u.coat+' coat '+u.coatN,'',false,'Its blade carries this into its next weapon hits.',[['Hits left',u.coatN]]);
+  if(u.arrow){const q=Object.values(AB).find(a=>a.equip===u.arrow);add(CR.arrows[u.arrow].label+' arrows','',false,q?LO.pctDesc(q,u).replace(/^Nock[^.]*\. */,''):'Nocked on its shots.')}
+  if(LO.linkOf(u))add('Linked to '+u.link.n,'',false,`Takes ${CR.link.share*100}% of the damage dealt to them.`,[['Breaks beyond',CR.link.breakRange+' tiles']]);
+  if(u.order&&petOf(u))add(CR_ORDER[u.order],'',false,'What its Warder does. The Warder acts right after this unit.');
+  for(const x of u.armed||[])add('Armed: '+x.spec.label,'',false,'Ready until its next turn.');
+  for(const f of LO.fearOf(u))add('Fears '+f.n,'',true,'Cannot go nearer to them, nor target them.');
+  {const w=LO.lawWords(u);if(w)add(w,'',false,'A law cried on the field. It binds those it names.')}{const w=LO.ledgerWords(u);if(w)add(w,'',/owes/.test(w),'Action points or HP lent, to be settled on a later turn.')}
+  for(const w of LO.pv.words(u))add(w,'',false,/^runes:/.test(w)?`Runes it holds, up to ${CR.runes.max} of each kind. A release spends them all.`:/^Command/.test(w)?'Gained when an ally strikes its marked foe. Spent on orders.':'From its class, passives and gear, right now.');
   return o;
 }
+function showWhy(el){ // the popup above a held tag; a tap anywhere closes it
+  const [i,k]=el.dataset.tag.split(':').map(Number),u=units&&units[i],t=u&&tagsOf(u)[k];if(!t)return;closeWhy();
+  const w=document.createElement('div'),b=document.createElement('div');w.id='why';b.className=t.bad?'bad':'good';b.setAttribute('role','dialog');b.setAttribute('aria-label',t.t);
+  b.innerHTML=`<h4>${esc((t.bad?'▼ ':'▲ ')+t.t)}<small>${t.st?(t.bad?'Debuff':'Buff'):'State'}</small></h4>${t.d?`<p>${esc(t.d)}</p>`:''}${t.rows.map(([a,v])=>`<div class="rw"><span>${esc(a)}</span><b>${esc(v)}</b></div>`).join('')}`;
+  w.appendChild(b);w.onclick=closeWhy;document.body.appendChild(w);
+  const q=el.getBoundingClientRect(),W=b.offsetWidth,H=b.offsetHeight;b.style.left=Math.max(8,Math.min(innerWidth-W-8,q.left+q.width/2-W/2))+'px';b.style.top=Math.max(8,q.top-H-8>=8?q.top-H-8:Math.min(innerHeight-H-8,q.bottom+8))+'px';
+}
+function closeWhy(){const e=$('why');if(e)e.remove()}
+function openInspect(u){ // the Status screen, read only, over the battle; its arrows step through every unit you can see
+  const list=units.filter(x=>x.hp>0&&inspectable(x)&&(x===u||!hidE(x))).sort((a,b)=>(a.baseTeam==='E')-(b.baseTeam==='E'));if(!list.includes(u))list.unshift(u);
+  GAME_SHELL.inspect(list,list.indexOf(u),{tags:tagsHTML,stats:x=>({hp:x.max,mp:x.manaMax,mv:moveRange(x),jump:jumpOf(x),spd:sp(x),armor:Math.round(x.armor),res:Math.round(x.res),crit:Math.round((x.crit||0)+(x.wpn&&x.wpn.crit||0)),pa:r1(x.pa),ma:r1(x.ma),guard:guardCost(x)!==null})});
+}
 // Two rows of tags at most: the last one counts those that did not fit (hold the card to read them all)
-function setCards(html){const c=$('cards');if(c)c.innerHTML=html}
+function setCards(html){const c=$('cards');if(c){c.innerHTML=html;c.classList.toggle('two',c.querySelectorAll(':scope>.uc').length>1)}}
 function fitTags(){ // once the layout is settled: the cards' width depends on it
   $('cards').querySelectorAll('.tags').forEach(b=>{if(b.scrollHeight<=b.clientHeight+1)return;const m=document.createElement('span');m.className='more';b.appendChild(m);let n=0;
     while(b.children.length>1&&b.scrollHeight>b.clientHeight+1){b.removeChild(m.previousSibling);m.textContent='+'+(++n)}});
@@ -862,7 +908,7 @@ function rosterCard(e,i){
 }
 function renderPlace(){
   coach('b_place');
-  $('app').classList.remove('foeturn','confirming','skills');$('app').classList.add('placing');$('bar').innerHTML='';$('obj').textContent=units?objText():'';drawBoard(new Map(),[],[],null);if(FOCUSED!=='pl'){FOCUSED='pl';focusActive()}
+  $('app').classList.remove('foeturn','confirming','skills','inspecting');$('app').classList.add('placing');$('bar').innerHTML='';$('obj').textContent=units?objText():'';drawBoard(new Map(),[],[],null);if(FOCUSED!=='pl'){FOCUSED='pl';focusActive()}
   const n=plN(),f=FOCUS&&units.includes(FOCUS)?FOCUS:null; // a foe you tapped; your own selection is shown on the strip
   setCards((f?`<div style="grid-column:1/-1">${unitCard(f)}</div>`:'')+`<div id="deploy"><div class="hd"><span>Your party</span><span>Deployed <b>${n}/${PL.limit}</b></span></div><div class="strip">${PL.pool.map(rosterCard).join('')}</div></div>`);
   $('who').innerHTML='<span>Place your party</span>';
@@ -2379,8 +2425,8 @@ const calcNote=(u,A,a)=>{const t=u&&LO.skillCalcText(u,A,a);return t?` ${LO.type
 const sum=(A,u,a)=>A.tip?esc(A.tip):window.GAME_CARD.row(A,{id:a,unit:u,mana:LO.manaCost(A,u)})+(A.charge?' · +1 pt next turn':'');
 let SKNOTES={}; // what the hold card adds for each menu button: why it is off, loadout changes
 
-function render(){if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castTrack(alive(),hidden);if(SCENE){if(SCENE.fast&&SCENE.batch)return; /* Skip: nothing is drawn until it stops (a choice, or the end) */LAST=[new Map(),[],[],null];drawBoard(new Map(),[],[],null);scenePlace();return}if(PL)return renderPlace();$('app').classList.remove('placing');if(LOGOPEN)setTimeout(drawLog,0);const ob=$('obj');if(ob)ob.textContent=units?objText():'';
-  hideTip();
+function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHELL.inspectClose();closeWhy()}if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castTrack(alive(),hidden);if(SCENE){if(SCENE.fast&&SCENE.batch)return; /* Skip: nothing is drawn until it stops (a choice, or the end) */LAST=[new Map(),[],[],null];drawBoard(new Map(),[],[],null);scenePlace();return}if(PL)return renderPlace();$('app').classList.remove('placing');if(LOGOPEN)setTimeout(drawLog,0);const ob=$('obj');if(ob)ob.textContent=units?objText():'';
+  hideTip(true);
   const mine=!over&&!isAI(active)&&!busy,A=mode&&!isMove(mode)?LO.resolve(active,AB[mode]):null;
   PREV=null;
   if(preview&&A){ // a pending target: self, one unit, a ground tile or a summon tile. Area skills also draw their footprint.
@@ -2393,7 +2439,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castT
   else preview=null;
   SPLASH=mine&&A&&preview?splashOf(A):null;
   {const u=mine&&A&&preview?aimPrim(A):null;AIMT=u&&u!==active?{u,bad:harmful(A)}:null} // outlined on the board (COMPOSE) and lit in the turn bar
-  $('bar').innerHTML=queue().map(q=>q.cast?`<div class="chip cast ${q.u.team}" ${dd(`${q.u.n}'s ${AB[q.cast].n} resolves here.`)}><span>✦</span><small>${q.u.g}</small></div>`:`<div class="chip ${q.u.team} ${q.now?'now':''} ${q.again?'again':''} ${AIMT&&AIMT.u===q.u?(AIMT.bad?'tgt':'tgt good'):''}" ${dd(unitTip(q.u))}>${portraitHTML(q.u,q.u.baseTeam)}</div>`).join('');
+  $('bar').innerHTML=queue().map(q=>q.cast?`<div class="chip cast ${q.u.team}" ${dd(`${q.u.n}'s ${AB[q.cast].n} resolves here.`)}><span>✦</span><small>${q.u.g}</small></div>`:`<div class="chip ${q.u.team} ${q.now?'now':''} ${q.again?'again':''} ${AIMT&&AIMT.u===q.u?(AIMT.bad?'tgt':'tgt good'):''}" ${holdU(q.u)}>${portraitHTML(q.u,q.u.baseTeam)}</div>`).join('');
   const mm=mvMap(),tg=A&&A.k!=='summon'?targets(active,mode,!isAI(active)):[],stl=A&&A.k==='summon'?summonTiles(active,mode):A&&A.corpse?corpseAims(active,A).map(c=>c.x+','+c.y):[],rg=A?A.r:-1;
   LAST=[mm,tg,stl,A];drawBoard(mm,tg,stl,A);
   const L=left(),pinned=isBlocked(active,'move'),movedLock=CR.movement.standardMoveOncePerTurn&&active.hasMovedThisTurn;
@@ -2459,6 +2505,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castT
   b+=`<button class="a ${mine&&gc!==null&&!gBlock&&L>=gc&&!active.guard?'':'dis'}" ${dd(gc===null?(JOBS[active.job].guard===null?'This class cannot Guard.':'Guard needs a shield (or the Weapon Block passive).'):gBlock?gBlock+': cannot Guard.':`Guard (${gc} pt): halves damage taken until your next turn. Pierce attacks ignore it.`+(counters?` Counters melee attackers for ${counterDmg(active)} damage.`:''))} onclick="guard()"><span>Guard<small>${counters?'halve dmg · counter':'halve dmg'}</small></span><b>${gc===null?'—':gc}</b></button>`;
   $('app').classList.toggle('foeturn',over||isAI(active)); // no command menu while others act
   const cfm=!!(mine&&preview&&(A||(mode&&isMove(mode))));$('app').classList.toggle('confirming',cfm);
+  const look=!cfm&&!mode&&FOCUS&&FOCUS.hp>0&&FOCUS!==active&&(units.includes(FOCUS)||totems.includes(FOCUS));$('app').classList.toggle('inspecting',!!look&&!over&&!isAI(active)); // a tapped unit's card takes the menu's place until you tap away
   $('app').classList.toggle('skills',!!list&&!cfm); // an open list shows names and costs only
   $('acts').innerHTML=list||b; // hidden while a choice waits beside the tile
   if(mode||!mine)TAPT=null;
@@ -2466,7 +2513,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castT
   fitTags();placeHint();placeCoach();
   if(active!==FOCUSED){FOCUSED=active;FPOS=active.x+','+active.y;FPV=null;focusActive()}
   else if(FPOS!==active.x+','+active.y){FPOS=active.x+','+active.y;if(!hidE(active))reveal(active.x,active.y)} // it moved: keep it in sight
-  if(cfm){const q=preview.unit||(preview.self?active:preview),k=q.x+','+q.y;if(FPV!==k){FPV=k;reveal(q.x,q.y)}}else if(FPV){FPV=null;reveal(active.x,active.y)} // the target must not hide under the cards
+  if(cfm||look){const q=look?FOCUS:preview.unit||(preview.self?active:preview),k=q.x+','+q.y;if(FPV!==k){FPV=k;reveal(q.x,q.y)}}else if(FPV){FPV=null;reveal(active.x,active.y)} // the target must not hide under the cards
   askMenu();
 }
 const LV_ISO=1.1; // screen height of one level, in hex radii: about a unit's height (user, 2026-11-28; was .55)
@@ -3110,7 +3157,7 @@ async function tap(x,y){
   if(busy&&window.FX&&FX.skipSeq&&FX.skipSeq())return; // a tap cuts the casting sequence short
   if(PL){placeTap(x,y);return}
   const ut=atR(x,y);
-  if(!mode||busy||isAI(active)){FOCUS=ut||null;TAPT=ut?null:{x,y};inspect=ut?`${ut.n}: ${ut.hp}/${ut.max} HP · height ${fmtH(ht(x,y))}${stText(ut)?' · '+stText(ut):''}`:ICE.has(x+','+y)?'Ice':wet(x,y)?'Water: '+WADES[wet(x,y)].toLowerCase():(BLDG.has(x+','+y)?bldText(x+','+y):`Height ${fmtH(ht(x,y))} tile.${fieldText(x,y)} Hold a tile to read the height rules.`);render();return}
+  if(!mode||busy||isAI(active)){const same=ut&&(ut===FOCUS||ut===active);FOCUS=same?null:ut||null;TAPT=ut?null:{x,y};inspect=same?'':ut&&inspectable(ut)?'Hold a card for full status':ut?`${ut.n}: ${ut.hp}/${ut.max} HP · height ${fmtH(ht(x,y))}${stText(ut)?' · '+stText(ut):''}`:ICE.has(x+','+y)?'Ice':wet(x,y)?'Water: '+WADES[wet(x,y)].toLowerCase():(BLDG.has(x+','+y)?bldText(x+','+y):`Height ${fmtH(ht(x,y))} tile.${fieldText(x,y)} Hold a tile to read the height rules.`);render();return}
   const k=x+','+y;
   // Double tap: tapping the pending target or tile again does the same as the Confirm button
   if(preview){
@@ -3339,9 +3386,9 @@ async function ai(){
   if(u.hp<=0)nextTurn();else endTurn(); // a unit that died on its own turn (counter) just passes the turn on
 }
 // Hold any button, unit, turn chip or point pip to read what it does.
-let holdT=null,held=false,suppress=0;
+let holdT=null,held=false,suppress=0,holdUnit=false; // holdUnit: a hold on a unit's card is under way; a redraw or a sliding map does not end it
 const tipEl=$('tip');
-function hideTip(){clearTimeout(holdT);tipEl.style.display='none';held=false}
+function hideTip(soft){if(soft===true&&holdUnit&&!held)return;holdUnit=false;clearTimeout(holdT);tipEl.style.display='none';held=false}
 function showTip(el,text){
   tipEl.textContent=text;tipEl.style.display='block';held=true;
   const r=el.getBoundingClientRect(),w=tipEl.offsetWidth,h=tipEl.offsetHeight;
@@ -3352,16 +3399,19 @@ function showTip(el,text){
 const fieldText=(x,y)=>(LO.corpseAt(corpses,x,y)?' A corpse lies here (a Necromancer can raise or burst it; a healer can call an ally back).':'')+wells.filter(w=>dist({x,y},w)<=w.radius).map(w=>` ${w.owner.n}'s Gravity Well covers it.`).join('');
 const tileTip=(x,y)=>`Height ${fmtH(ht(x,y))} tile.${fieldText(x,y)}\n`+HEIGHT_RULES;
 document.addEventListener('pointerdown',e=>{
-  const el=e.target.closest('[data-d],#cv');if(!el||el.closest('#over'))return;
+  const el=e.target.closest('[data-tag],[data-u],[data-d],#cv');if(!el||el.closest('#over'))return;
   const cx=e.clientX,cy=e.clientY;
-  clearTimeout(holdT);
+  clearTimeout(holdT);holdUnit=!!(el.dataset.u&&!el.dataset.tag);
   holdT=setTimeout(()=>{
+    const hold=u=>{hideTip();openInspect(u);held=true};
+    if(el.dataset.tag){showWhy(el);held=true;return}
+    if(el.dataset.u){const u=units&&units[+el.dataset.u];if(u)hold(u);return}
     const sk=el.dataset.sk;
     if(sk&&units&&active){const k=SKNOTES[sk]||{},S=LO.resolve(active,AB[sk]);GAME_CARD.open(AB[sk],{id:sk,name:S.n,unit:active,ap:k.ap,mana:LO.manaCost(S,active),notes:k.notes,maths:true,tag:active.secAbs.has(sk)?'Secondary-class skill':''});held=true;return}
     let t=el.dataset.d,anchor=el;
     if(!t&&el.id==='cv'){
       const k=pickTile({clientX:cx,clientY:cy});
-      if(k){const u=atR(k.x,k.y);t=u?unitTip(u):tileTip(k.x,k.y);anchor={getBoundingClientRect:()=>({top:cy-28,bottom:cy+28,left:cx,width:0})}}
+      if(k){const u=atR(k.x,k.y);if(u&&inspectable(u)){hold(u);return}t=u?unitTip(u):tileTip(k.x,k.y);anchor={getBoundingClientRect:()=>({top:cy-28,bottom:cy+28,left:cx,width:0})}}
     }
     if(t)showTip(anchor,t);
   },350);
@@ -3380,11 +3430,12 @@ $('cv').addEventListener('pointermove',e=>{
  bw.addEventListener('touchmove',e=>{if(pd&&e.touches.length===2){e.preventDefault();pd.k=dist2(e.touches)/pd.d;pd.t=((ang(e.touches)-pd.a+540)%360)-180}},{passive:false});
  bw.addEventListener('touchend',e=>{if(pd&&e.touches.length<2){const q=pd;pd=null;if(Math.abs(q.t)>25&&!SCENE)rotateView(q.t>0?1:-1);else if(q.k)setZoom(q.z*q.k)}},{passive:true});}
 $('cv').addEventListener('click',e=>{const t=pickTile(e);if(t)tap(t.x,t.y)});
+$('bw').addEventListener('click',e=>{if(FOCUS&&!mode&&!PL&&!(e.target.id==='cv'&&pickTile(e))&&!e.target.closest('#ask')){FOCUS=null;inspect='';render()}}); // off the board: back to your turn
 let UPR=upright();window.addEventListener('resize',()=>{if(!units)return;render();if(upright()!==UPR){UPR=upright();if(!SCENE)focusActive()}}); // the phone was turned: find the unit again
 const endHold=()=>{if(held)suppress=Date.now()+400;hideTip()};
 ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,endHold,true));
-document.addEventListener('scroll',hideTip,true);
-document.addEventListener('contextmenu',e=>{if(e.target.closest('#app'))e.preventDefault()});
+document.addEventListener('scroll',()=>hideTip(true),true);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#app,#why,#stv'))e.preventDefault()});
 document.addEventListener('click',e=>{
   if(Date.now()<suppress||e.target.closest('.dis')){e.stopPropagation();e.preventDefault()}
 },true);
