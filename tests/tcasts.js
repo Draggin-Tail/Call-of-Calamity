@@ -14,10 +14,10 @@ const setup=()=>{over=false;busy=false;ROCKS.length=0;for(const row of HT)row.fi
 const scare=(t,s)=>{CUR={u:s,a:'dread_aura'};applyFx(t,{fear:1});CUR=null},hint=()=>document.getElementById('hint').textContent,menu=()=>{const e=document.getElementById('ask');return getComputedStyle(e).display==='none'?'':e.textContent};
 // ---- cast times
 const ct=(l,v)=>l.filter(a=>AB[a].ct!==v);
-ok('20 became 40',!ct(['judgment','holy_nova','entangle','overgrowth','stasis','dirge','harm_touch','void_lance','headshot','consecrate','hawkeye_shot','hail_of_thorns','call_warder','exorcism','mesmerize'],40).length);
+ok('20 became 40',!ct(['holy_nova','entangle','overgrowth','stasis','dirge','harm_touch','void_lance','headshot','consecrate','hawkeye_shot','hail_of_thorns','call_warder','exorcism','mesmerize'],40).length);
 ok('40 became 60, Heal kept 40',!ct(['volley','arrow_storm','snipe','bolt','skel','raise_archer','call_wraith','bombardment','return_to_seed','gravity_well'],60).length&&AB.heal.ct===40);
 ok('60 became 80, Arcane Blast kept 80',!ct(['meteor','tempest_surge','blast'],80).length);
-ok('Sanctuary, Call of Flame and Static Field are cast at 40; Smite Evil stays instant',!ct(['sanctuary','call_of_flame','static_field'],40).length&&AB.smite_evil.ct===0);
+ok('Call of Flame and Static Field are cast at 40; Smite Evil stays instant',!ct(['call_of_flame','static_field'],40).length&&AB.smite_evil.ct===0);
 ok('nothing is left at 20',!Object.keys(AB).some(a=>AB[a].ct===20));
 {const d=LO.derive('enchanter',{},['fleet_mind']);setup();ok('Fleet Mind takes 20 off a cast',d.stat.castHaste===20&&LO.castNeed({castHaste:20},AB.snipe)===40&&LO.castNeed({castHaste:20},AB.heal)===20,[d.stat.castHaste])}
 // ---- Fear

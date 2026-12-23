@@ -4,7 +4,7 @@
 // The archer family: arrows, Aim and Focus, weapon needs, chain traps and oil, and an AI fight between them.
 // The healers: Triage, Blessing, holy ground, Tranquility, Thorn Whip, totems and their echo network, and an AI fight.
 // The casters: Freeze and Static, the Gravity Well, enchantments, Madness, corpses and minions, and an AI fight.
-// The front line: Warrior stances, Berserker Rage, Sentinel wards, and an AI fight.
+// The front line: Warrior stances, Berserker Rage, and an AI fight.
 // Monk Flow, Rogue coatings, Spirit Link, Vantage and Featherfall, contracts, Shadowmage rifts and Charge, and an AI fight.
 // Knights and casters: Judged, Crimson Debt, Rupture, Storm Charge, the Rod and Storm, songs, and an AI fight.
 // Drives the real battle engine in the page. Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tkits.js | grep -v ^PASS
@@ -271,25 +271,7 @@ ok('Open a Vein pays 10% of max HP for 2 Rage and never kills',r.vein.n===2&&r.v
 r=await run(async()=>{setup(['berserker'],['warrior']);const [z,f]=units;P(z,1,3);P(f,4,3);await cast(z,'reaving_charge',f);return{x:z.x,fe:z.st.feral,bl:!!f.st.bleed}});
 ok('Reaving Charge closes in, leaves a Bleed and turns Feral',r.x===3&&r.fe>0&&r.bl,r);
 
-// ---- Sentinel wards ----
-r=await run(async()=>{setup(['sentinel','squire'],['warrior','warrior']);const [s,al,f,g]=units;P(s,1,3);P(al,3,3);P(f,4,3);P(g,2,3);g.team=g.baseTeam;await cast(s,'aegis',al);const on={w:LO.wardsOn(al).join(),sh:al.st.shield};
-  const h=f.hp,m=f.meter=50;turn(f);hurt(f,al,5,LO.resolve(f,AB[f.attackId]),f.attackId);const hit={d:h-f.hp,d2:g.max-g.hp,m:f.meter,w:LO.wardsOn(al).length};const h2=f.hp;hurt(f,al,5,LO.resolve(f,AB[f.attackId]),f.attackId);return{on,hit,again:h2-f.hp}});
-ok('Aegis wards an ally and a weapon hit bursts it once on the adjacent foes',r.on.w==='aegis'&&r.on.sh>0&&r.hit.d>0&&r.hit.d2>0&&r.hit.m===35&&r.hit.w===0&&r.again===0,r);
-r=await run(async()=>{setup(['sentinel','squire'],['wizard','warrior']);const [s,al,f,g]=units;P(s,1,3);P(al,3,3);P(f,5,3);P(g,4,3);await cast(s,'spellward',al);await cast(s,'retribution_ward',al);await cast(s,'aegis',al);const n=LO.wardsOn(al).length;
-  const h=f.hp;hurt(f,al,5,LO.resolve(f,AB.fire||AB.spark),'spark');const sp={d:h-f.hp,u:LO.stacks(f,'unraveled'),left:LO.wardsOn(al).sort().join()};const h2=g.hp;hurt(g,al,5,LO.resolve(g,AB[g.attackId]),g.attackId);return{n,sp,mel:{d:h2-g.hp,sl:g.st.slow,th:al.st.thorns,left:LO.wardsOn(al).length}}});
-ok('Spell Ward bursts only on a spell, reaching 2 hexes, and unravels',r.n===3&&r.sp.d>0&&r.sp.u===1&&r.sp.left==='aegis,thorn',r);
-ok('one melee weapon hit springs Aegis and Retribution together',r.mel.d>0&&r.mel.sl>0&&r.mel.th>0&&r.mel.left===0,r);
-r=await run(async()=>{setup(['sentinel','squire','squire'],['warrior']);const [s,a1,a2,f]=units;P(s,0,0);P(a1,3,3);P(a2,2,3);P(f,4,3);await cast(s,'sanctuary',null,{x:3,y:3});const n=[a1,a2].map(m=>LO.wardsOn(m).join()),res=a1.st.warded;const h=f.hp;applyFx(a1,{stun:1,exposed:3});
-  return{n,res,stun:a1.st.stun||0,ex:a1.st.exposed,tq:a1.st.tranquil,d:h-f.hp,left:LO.wardsOn(a1).length}});
-ok('Sanctuary wards a cluster; a control effect is stopped and springs Second Wind',r.n.join()==='sanctuary,sanctuary'&&r.res>0&&r.stun===0&&r.ex>0&&r.tq>0&&r.d>0&&r.left===0,r);
-r=await run(async()=>{setup(['sentinel','squire'],['warrior']);const [s,al,f]=units;P(s,0,0);P(al,3,3);P(f,4,3);await cast(s,'aegis',al);await cast(s,'retribution_ward',s);const h=f.hp;await cast(s,'ward_burst',s);const d=h-f.hp,left=LO.wardsOn(al).length+LO.wardsOn(s).length;
-  await cast(s,'aegis',al);for(let i=0;i<3;i++){turn(al);endTurn(true)}return{d,left,fizzle:LO.wardsOn(al).length}});
-ok('Ward Burst springs every ward at once; an untouched ward fizzles',r.d>0&&r.left===0&&r.fizzle===0,r);
-r=await run(async()=>{setup(['sentinel','squire'],['warrior']);const [s,al,f]=units;P(s,0,0);P(al,2,2);P(f,6,6);await cast(s,'aegis',al);const base=LO.base(s,AB.judgment);turn(s);const wl=s.wpn.r;return{b:abPct(s,LO.resolve(s,AB.judgment),f,false,0),len:LO.resolve(s,AB.spellstrike).len,wl}});
-ok('Radiant Verdict counts warded allies; Spellstrike is as long as the weapon reach',r.b===.15&&r.len===r.wl,r);
-r=await run(async()=>{setup(['sentinel'],['warrior','warrior']);const [s,f,g]=units;P(s,1,3);P(f,2,3);P(g,3,3);const h=f.hp,hg=g.hp;await cast(s,'spellstrike',null,{x:2,y:3});const sword={f:h-f.hp,g:hg-g.hp};
-  s.wpn=Object.assign({},s.wpn,{r:3});const h1=f.hp,h2=g.hp;await cast(s,'spellstrike',null,{x:3,y:3});return{sword,wand:{f:h1-f.hp,g:h2-g.hp}}});
-ok('Spellstrike strikes the line its weapon reaches',r.sword.f>0&&r.sword.g===0&&r.wand.f>0&&r.wand.g>0,r);
+// the Rune Guard (once the Sentinel) has a test of his own: trunes.js
 r=await run(()=>{const S=GAME_SAVE;const st={v:S.VERSION,inventory:{gold:0,items:{}},roster:[{id:'u1',name:'A',primary:'warrior',learned:{warrior:['pommel','war_cry','bash'],sentinel:['vigilant'],berserker:['throw_caution']},jp:{},gear:{},passives:[]}],party:['u1']};
   const u=S.repair(st).state.roster[0];return{jp:u.jp,l:u.learned}});
 ok('an old save gets the JP for removed skills back',r.jp.warrior===385&&r.jp.sentinel===175&&r.jp.berserker===210&&r.l.warrior.join()==='pommel',r);
@@ -322,7 +304,7 @@ await p.waitForTimeout(25000);
 r=await p.evaluate(()=>({turns:TURN,over,used:[...new Set(LOG.filter(e=>e.ab).map(e=>e.ab))]}));
 ok('an AI fight between the caster kits runs without errors',r.turns>10&&!errs.length,{turns:r.turns,errs:errs.slice(0,3)});
 console.log('AI used: '+r.used.join(' '));
-// the front-line fight: stances, Rage and wards in the AI's hands
+// the front-line fight: stances, Rage and runes in the AI's hands
 await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
 await p.evaluate(()=>{const mk=id=>toBuild(id);Battle.start({playerBuilds:['warrior','berserker','sentinel','squire','scout'].map(mk),enemyBuilds:['sentinel','warrior','berserker','acolyte','bulwark'].map(mk),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
 await p.evaluate(()=>{GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRules.ai.moveStepMs=0;window.__t=setInterval(()=>{if(!over&&!busy&&active&&!isAI(active)){busy=true;(async()=>{try{for(let n=0;n<6&&!over&&active.hp>0;n++){busy=false;const more=await aiStep(active);busy=true;if(!more)break}}finally{busy=false}if(!over)endTurn()})()}},30)});

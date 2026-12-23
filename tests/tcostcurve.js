@@ -31,7 +31,7 @@ const unitOf = (cls, extra) => Object.assign(LO.derive(cls, D.classes[cls].gear 
 const unit = cls => { const u = unitOf(cls); u.mods = { power: {}, coefs: u.coefs }; return u; };
 const u = unit('squire'), sc = LO.skillCalc(u, AB.slash, 'slash');
 ok('Slash with a sword: its parts and nothing else', sc.total === Math.round(LO.base(u, AB.slash)));
-const wu = unit('wizard'), ward = LO.wardParts(wu, AB.aegis);
+const wu = unit('wizard'), ward = LO.wardParts(wu, AB.warding_chant);
 ok('a ward is its parts plus armor', ward.total === Math.round(ward.base + ward.armor));
 ok('riders are untouched (Stone Toss stagger, Leg Shot slow)', AB.stone_toss.stagger === 10 && AB.shortbow.fx.slow === 1);
 for (const [id, cls, k] of [['hemorrhage', 'warrior', 'bleed'], ['wild_growth', 'druid', 'regen']]) { const o = unit(cls), R = LO.resolve(o, AB[id]), t = { st: {} }; LO.addDot(t, k, R.fx[k], null, id);
