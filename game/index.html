@@ -96,6 +96,12 @@ button.a b{background:var(--gold);color:#1a1405;border-radius:10px;padding:0 8px
 button.a.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 button.a.dis{opacity:.35}
 #cv,.rot,button.a,.chip,.pips{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* The choice beside a tapped tile, FFT style (askMenu): it lives in the board's scroller, so it pans with the tile */
+#acts button.a.cf.no:only-child{grid-column:1/-1}
+#ask{position:absolute;display:none;z-index:4;flex-direction:column;min-width:132px;max-width:210px;background:linear-gradient(100deg,rgba(22,34,47,.97),rgba(30,48,64,.97));border:1px solid var(--gold);border-radius:9px;box-shadow:0 4px 16px #000a;overflow:hidden}
+#ask button{min-height:44px;padding:8px 14px;border:0;background:none;color:var(--ink);font:600 15px system-ui,sans-serif;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ask button+button{border-top:1px solid var(--line)}#ask button:active,#ask button:focus-visible{background:rgba(226,178,76,.28);outline:none}
+#ask.nudge{animation:asknudge .3s}@keyframes asknudge{40%{transform:scale(1.07)}}
 #tip{position:fixed;display:none;z-index:30;pointer-events:none;background:var(--panel);border:1px solid var(--gold);border-radius:8px;padding:9px 12px;font-size:13px;line-height:1.4;white-space:pre-line;width:max-content;max-width:min(340px,calc(100vw - 16px));box-shadow:0 4px 16px #000a}
 button.end{grid-column:1/-1;background:var(--ally);color:#06141c;font-weight:700;justify-content:center}
 button.sm{min-height:0;padding:4px 10px}
@@ -238,7 +244,7 @@ body{display:block}
   <div id="top"><h1>Tactics Prototype</h1><button class="a sm" id="mnb" aria-label="Battle menu" data-d="Menu: effects, the combat log and leaving the battle." onclick="this.parentNode.classList.toggle('open')">⋯</button><span><button class="a sm" id="fxb" onclick="this.textContent=FX.cycle()">FX</button> <button class="a sm" id="fxbn" onclick="this.textContent=FX.cycleBanner()">Banner</button> <button class="a sm" id="txb" onclick="this.textContent='Text: '+TXT.cycle()">Text</button> <button class="a sm" onclick="openLog()">Log</button> <button class="a sm skirm" onclick="showSetup()">Parties</button></span></div>
   <div id="bar"></div>
   <div id="obj"></div>
-  <div id="bwo"><div id="bw"><div id="bwi"><canvas id="cv"></canvas></div></div></div>
+  <div id="bwo"><div id="bw"><div id="bwi"><canvas id="cv"></canvas></div><div id="ask" role="menu"></div></div></div>
   <div class="zm">
     <button class="vt" id="vtb" data-d="Change the camera: low 3D, high 3D, then flat top-down. The high view looks over hills. Top-down shows heights as shading and numbers, and nothing can hide behind a hill." onclick="toggleView()">3D</button>
     <button class="rot l" data-d="Rotate the view 60° counter-clockwise. You can also swipe across the board." onclick="rotateView(-1)">↺</button>
@@ -2365,8 +2371,9 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castT
   b+=`<button class="a ${mine&&gc!==null&&!gBlock&&L>=gc&&!active.guard?'':'dis'}" ${dd(gc===null?(JOBS[active.job].guard===null?'This class cannot Guard.':'Guard needs a shield (or the Weapon Block passive).'):gBlock?gBlock+': cannot Guard.':`Guard (${gc} pt): halves damage taken until your next turn. Pierce attacks ignore it.`+(counters?` Counters melee attackers for ${counterDmg(active)} damage.`:''))} onclick="guard()"><span>Guard<small>${counters?'halve dmg · counter':'halve dmg'}</small></span><b>${gc===null?'—':gc}</b></button>`;
   const cfm=!!(mine&&preview&&(A||(mode&&isMove(mode))));$('app').classList.toggle('confirming',cfm);
   $('app').classList.toggle('skills',!!list&&!cfm); // an open skill list takes the camera buttons' room
-  $('acts').innerHTML=cfm?(castAsk(A)?`<button class="a cf" onclick="confirmAct('follow')"><span>${castAsk(A)===active?'Follow me':'Follow '+esc(castAsk(A).n)}</span></button><button class="a cf" onclick="confirmAct('spot')"><span>This spot</span></button>`:`<button class="a cf" onclick="confirmAct()"><span>Confirm</span></button>`)+`<button class="a cf no" onclick="cancelAct()"><span>Cancel</span></button>`:(list||b);
+  $('acts').innerHTML=cfm?(castAsk(A)?'':`<button class="a cf" onclick="confirmAct()"><span>Confirm</span></button>`)+`<button class="a cf no" onclick="cancelAct()"><span>Cancel</span></button>`:(list||b);
   $('log').innerHTML=logs.map(l=>`<div>${l}</div>`).join('');
+  askMenu();
 }
 const LV_ISO=1.1; // screen height of one level, in hex radii: about a unit's height (user, 2026-11-28; was .55)
 // The three camera heights, in the order the button cycles them. ky squashes the ground (sin of the camera's angle above it:
@@ -2416,6 +2423,7 @@ function stepRot(){
   if(k>=1){VIEW.a=VIEW.t;rotA=null}else{VIEW.a=rotA.from+(VIEW.t-rotA.from)*e;rotRaf=requestAnimationFrame(stepRot)}
   DRAFT=!!rotRaf; // while the board turns, draw it at 1 device pixel per pixel (a quarter of the work on a 2x screen); the last frame is sharp
   if(units&&LAST)drawBoard(...LAST);
+  askMenu();
 }
 // Isometric-style view: the board is rotated in the flat plane, then squashed vertically and raised by height.
 // Back-to-front painter's order; walls are drawn only on edges that face the viewer.
@@ -3014,9 +3022,30 @@ async function tap(x,y){
   render();
 }
 
+// The follow / this spot menu beside the tapped tile: to its right, else to its left, else above it; always on the open part of the board.
+function askMenu(){
+  const el=$('ask'),A=mode&&!isMove(mode)&&!busy&&!over&&!PL&&!SCENE&&active&&!isAI(active)?LO.resolve(active,AB[mode]):null,t=A&&preview?castAsk(A):null;
+  if(!t){if(el.style.display!=='none'){el.style.display='none';el.innerHTML=''}return}
+  const at0=preview.unit||preview,h=HITS.find(q=>q.x===at0.x&&q.y===at0.y);if(!h)return;
+  const html=`<button role="menuitem" onclick="confirmAct('follow')">${t===active?'Follow me':'Follow '+esc(t.n)}</button><button role="menuitem" onclick="confirmAct('spot')">This spot</button>`;
+  if(el.dataset.h!==html||!el.innerHTML){el.innerHTML=html;el.dataset.h=html}
+  el.style.display='flex';
+  const bw=$('bw'),cv=$('cv'),box=bw.getBoundingClientRect(),c=cv.getBoundingClientRect(),R=FXP?FXP.R:24,w=el.offsetWidth,hh=el.offsetHeight,m=8;
+  const rect=q=>{const e=$(q);return e&&e.offsetHeight?e.getBoundingClientRect():null},hint=rect('hint'),top=rect('top');
+  const zm=document.querySelector('.zm'),z=zm&&zm.getBoundingClientRect(),side=z&&z.height>z.width&&z.left>box.left+box.width/2; // camera buttons down the right edge
+  const L=box.left+m,Rt=(side?z.left:box.right)-m,row=z&&z.width>z.height,mid=(box.top+box.bottom)/2, // or in a row, above or below
+    T=Math.max(box.top,top?top.bottom:0,row&&z.top<mid?z.bottom:0)+m,B=Math.min(box.bottom,hint?hint.top:box.bottom,row&&z.top>=mid?z.top:box.bottom)-m;
+  const px=c.left+h.cx,py=c.top+h.cy,gap=R*1.15;let x=px+gap,y=py-R*.8-hh/2;
+  if(x+w>Rt)x=Math.min(px-gap,Rt)-w; // a tile hanging off the edge still gets its menu on screen
+  if(x<L){x=Math.min(Math.max(L,px-w/2),Rt-w);y=py-R*2.8-hh}
+  y=Math.max(T,Math.min(B-hh,y));
+  for(const q of ['cards','info']){const r=rect(q);if(!r||x>=r.right||x+w<=r.left||y>=r.bottom||y+hh<=r.top)continue; // sideways, the panels stand in the corners: step clear of them
+    if(q==='cards'&&r.right+m+w<=Rt)x=r.right+m;else y=Math.max(T,r.top-m-hh)}
+  el.style.left=(x-box.left+bw.scrollLeft)+'px';el.style.top=(y-box.top+bw.scrollTop)+'px';
+}
 async function confirmAct(how){ // how: 'follow' or 'spot', for a cast on a hex someone stands on
   if(over||busy||!preview||!mode||isAI(active))return;
-  const ask=isMove(mode)?null:castAsk(LO.resolve(active,AB[mode]));if(ask&&!how)return; // it waits for the answer
+  const ask=isMove(mode)?null:castAsk(LO.resolve(active,AB[mode]));if(ask&&!how){const e=$('ask');e.classList.remove('nudge');void e.offsetWidth;e.classList.add('nudge');return} // it waits for the answer, and points at the menu
   if(isMove(mode)){ // Move and dash skills: walk to the confirmed tile
     const m=mode,pv=preview;preview=null;if(!mvMap().has(pv.x+','+pv.y)){mode=null;render();return}
     if(m==='step'){const leap=active.freeStep&&active.freeStep.leap;if(active.freeStep&&active.freeStep.shot)active.blinked=true;active.freeStep=false;if(leap)leapTo(active,pv.x,pv.y);else await moveTo(active,pv.x,pv.y,0,2,false);mode=null;inspect='';if(!over&&active.hp<=0){say(`${active.n} falls`);nextTurn();return}render();return}

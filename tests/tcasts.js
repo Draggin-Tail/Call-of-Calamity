@@ -11,7 +11,7 @@ let u,ally,foe,far;
 const setup=()=>{over=false;busy=false;ROCKS.length=0;for(const row of HT)row.fill(0);for(const l of [walls,traps,totems,rifts,wilds,storms,rods,wells,corpses])l.length=0;units.length=0;LOFM={heights:HT};
   const make=(team,x,y,n)=>{const m=mk(toBuild('squire'),team,x,y);m.n=n;m.hp=m.max=1000;m.mana=m.manaMax=200;m.meter=0;units.push(m);return m};
   u=make('P',1,3,'Caster');ally=make('P',2,5,'Friend');foe=make('E',4,3,'Foe');far=make('E',7,7,'Far');active=u;spent=0;bonus=20;TURN=5;CUR=null;PREV=null;preview=null;mode=null;u.nTurn=1};
-const scare=(t,s)=>{CUR={u:s,a:'dread_aura'};applyFx(t,{fear:1});CUR=null},hint=()=>document.getElementById('hint').textContent,acts=()=>document.getElementById('acts').textContent;
+const scare=(t,s)=>{CUR={u:s,a:'dread_aura'};applyFx(t,{fear:1});CUR=null},hint=()=>document.getElementById('hint').textContent,acts=()=>document.getElementById('acts').textContent,menu=()=>{const e=document.getElementById('ask');return getComputedStyle(e).display==='none'?'':e.textContent};
 // ---- cast times
 const ct=(l,v)=>l.filter(a=>AB[a].ct!==v);
 ok('20 became 40',!ct(['judgment','holy_nova','entangle','overgrowth','stasis','dirge','harm_touch','void_lance','headshot','consecrate','hawkeye_shot','hail_of_thorns','call_warder','exorcism','mesmerize'],40).length);
@@ -36,13 +36,13 @@ setup();scare(u,foe);const was=[u.x,u.y];nextTurnTest:{active=u;ok('no fleeing a
 {setup();u.x=3;scare(u,foe);mode=u.attackId;await tap(4,3);ok('tapping the source says why not',!preview&&/fears Foe/.test(hint()),hint())}
 // ---- aiming casts
 setup();mode='entangle';await tap(4,3);
-ok('a cast on a unit asks: follow or this spot',castAsk(R('entangle'))===foe&&/Follow Foe/.test(acts())&&/This spot/.test(acts()),acts());
+ok('a cast on a unit asks: follow or this spot',castAsk(R('entangle'))===foe&&/Follow Foe/.test(menu())&&/This spot/.test(menu())&&/^Cancel$/.test(acts()),[menu(),acts()]);
 await tap(4,3);ok('tapping again does not answer for you',!!preview&&!u.cast);
-await confirmAct('follow');ok('follow keeps the unit',u.cast&&u.cast.t===foe&&u.cast.tile.x===4,u.cast&&u.cast.tile);
+await confirmAct('follow');ok('the menu closes with the answer',!menu());ok('follow keeps the unit',u.cast&&u.cast.t===foe&&u.cast.tile.x===4,u.cast&&u.cast.tile);
 foe.x=9;foe.y=1;render();ok('the cast goes with it, past its range',u.cast.tile.x===9&&u.cast.tile.y===1);
 resolveCast(u);ok('and lands',foe.st.root>0&&!u.cast);
 setup();mode='entangle';await tap(4,3);await confirmAct('spot');foe.x=5;foe.y=1;far.x=4;far.y=3;ok('a spot stays put',u.cast&&!u.cast.t);resolveCast(u);ok('and takes whoever stands there now',far.st.root>0&&!(foe.st.root>0));
-setup();mode='entangle';await tap(3,2);ok('empty ground can be aimed at, with a plain Confirm',preview&&preview.spot&&/Confirm/.test(acts())&&!castAsk(R('entangle')),[preview,acts()]);
+setup();mode='entangle';await tap(3,2);ok('empty ground can be aimed at, with a plain Confirm',preview&&preview.spot&&/Confirm/.test(acts())&&!castAsk(R('entangle'))&&!menu(),[preview,acts(),menu()]);
 await confirmAct();ally.x=3;ally.y=2;resolveCast(u);ok('your own who walk in take it too',ally.st.root>0);
 setup();mode='entangle';await tap(3,2);await confirmAct();const t0=foe.st.root;resolveCast(u);ok('an empty hex wastes the cast',!u.cast&&!(foe.st.root>0));
 setup();mode='snipe';u.wpn=LO.weaponOf('longbow');far.x=3;far.y=3;far.st.vanish=2;await tap(3,3);ok('an unseen foe is not given away by the question',preview&&preview.spot&&!castAsk(R('snipe')),preview&&Object.keys(preview));
@@ -52,7 +52,7 @@ setup();mode='heal';ally.x=2;ally.y=3;await tap(2,3);ok('a slow heal can be aime
 setup();act(u,'entangle',foe);foe.x=5;foe.y=4;CUR={u:foe,a:'vanish'};applyFx(foe,{vanish:2});CUR=null;ok('a target that vanishes leaves the cast where it was last seen',u.cast&&!u.cast.t&&u.cast.tile.x===5&&u.cast.tile.y===4);foe.x=6;resolveCast(u);ok('and slips it by moving on',!(foe.st.root>0));
 setup();act(u,'entangle',foe);foe.x=5;foe.y=4;hurt(ally,foe,5000,{k:'dmg'},null);ok('so does one that falls',u.cast&&!u.cast.t&&u.cast.tile.x===5,u.cast&&u.cast.tile);
 setup();u.x=3;scare(u,foe);mode='meteor';await tap(4,3);ok('the source can be caught by a spot, not followed',preview&&!castAsk(R('meteor'))&&/Confirm/.test(acts()));
-setup();mode='fire';await tap(4,3);ok('an instant skill asks nothing',preview&&!castAsk(R('fire'))&&/Confirm/.test(acts()));
+setup();mode='fire';await tap(4,3);ok('an instant skill asks nothing',!menu()&&preview&&!castAsk(R('fire'))&&/Confirm/.test(acts()));
 setup();act(u,'entangle',foe);ok('a held unit says what it casts and on whom',/following Foe/.test(unitTip(u)),unitTip(u).slice(-80));u.cast=null;
 // ---- summons
 setup();resolveSummon(u,'skel',2,3);const sk=units[units.length-1];ok('a raised skeleton plays itself',isAI(sk)&&!isAI(u));resolveSummon(u,'call_wraith',1,4);ok('so does the wraith',isAI(units[units.length-1]));
@@ -70,10 +70,22 @@ setup();far.x=9;far.y=9;act(u,'meteor',null,{x:4,y:3},'spot');foe.max=foe.hp=60;
 return o});
 r.forEach(x=>console.log(x));
 await p.evaluate(()=>{});
-if(process.env.SHOT){await p.reload();await p.waitForTimeout(2500);await p.evaluate(()=>{document.getElementById('shell').style.display='none';begin()});await p.waitForTimeout(2500);
-  await p.evaluate(async()=>{for(let i=0;i<80&&(busy||isAI(active));i++)await new Promise(r=>setTimeout(r,250));const m=active,f=units.find(x=>x.team==='E'&&x.hp>0);m.ab=m.ab.concat('entangle');m.mana=m.manaMax=99;
-    for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(dist(m,{x,y})>=2&&inb(x,y)&&!at(x,y)&&!ROCKS.includes(x+','+y)&&inRange(m,LO.resolve(m,AB.entangle),x,y)){f.x=x;f.y=y;y=H;break}
-    mode='entangle';preview=null;render();await tap(f.x,f.y)});await p.waitForTimeout(700);await p.screenshot({path:process.env.SHOT})}
+// ---- the menu beside the tile, in a real battle: on screen, clear of the unit, the panels and the camera buttons, wherever the tile is
+{const out=[];
+for(const [w,h] of [[390,844],[844,390]]){await p.setViewportSize({width:w,height:h});await p.reload();await p.waitForTimeout(2500);
+  await p.evaluate(()=>{document.getElementById('shell').style.display='none';begin()});await p.waitForTimeout(2500);
+  const res=await p.evaluate(async()=>{for(let i=0;i<80&&(busy||isAI(active));i++)await new Promise(r=>setTimeout(r,250));const m=active,f=units.find(x=>x.team==='E'&&x.hp>0),bad=[];let n=0;m.ab=m.ab.concat('entangle');m.mana=m.manaMax=99;AB.entangle.r=9;
+    const spots=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(inb(x,y)&&!at(x,y)&&!ROCKS.includes(x+','+y)&&inRange(m,LO.resolve(m,AB.entangle),x,y))spots.push([x,y]);
+    const hits=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
+    for(const [x,y] of spots){f.x=x;f.y=y;mode='entangle';preview=null;render();await tap(x,y);const e=document.getElementById('ask');if(getComputedStyle(e).display==='none'){bad.push([x,y,'none']);continue}n++;
+      const r=e.getBoundingClientRect();if(r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight)bad.push([x,y,'off']);
+      for(const q of ['#hint','#cards','#acts','.zm']){const o=document.querySelector(q);if(o&&o.offsetHeight&&hits(r,o.getBoundingClientRect()))bad.push([x,y,q])}
+      const el=document.elementFromPoint((r.left+r.right)/2,r.top+15);if(!e.contains(el))bad.push([x,y,'covered',el&&(el.id||el.className)])}
+    const [x,y]=spots[Math.floor(spots.length*.6)];f.x=x;f.y=y;mode='entangle';preview=null;render();await tap(x,y);return{n,bad,x,y}});
+  out.push((res.n>5&&!res.bad.length?'PASS ':'FAIL ')+'the menu sits on the open board, '+w+'x'+h+' ('+res.n+' tiles)'+(res.bad.length?' '+JSON.stringify(res.bad.slice(0,8))+' of '+res.bad.length:''));
+  if(process.env.SHOT){await p.waitForTimeout(500);await p.screenshot({path:process.env.SHOT.replace('.png','_'+w+'.png')})}
+  const cast=await (async()=>{await p.click('#ask button:nth-child(1)');await p.waitForTimeout(300);return p.evaluate(()=>!!(active.cast&&active.cast.t))})();out.push((cast?'PASS ':'FAIL ')+'pressing Follow casts it, '+w+'x'+h)}
+out.forEach(x=>{console.log(x);r.push(x)})}
 // ---- the simulator loads with the same rules
 await p.goto(base.replace('index.html','sim.html'));await p.waitForTimeout(2000);
 console.log((errs.length?'FAIL':'PASS')+' no page errors'+(errs.length?' '+errs.slice(0,4).join(' | '):''));
