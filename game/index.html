@@ -3126,9 +3126,9 @@ function drawBoard(mm,tg,stl,A){
       }
       g.globalAlpha=1;
       if(liv||!spr||SPR.dying(u))hit.polys.push([[cx-r,bY-2],[cx+r,bY-2],[cx+r,cy],[cx-r,cy]]); // a body lying on its hex is not a tap target
-      const wd=art||giant?R*3:R,bx0=[cx-wd,Math.min(bY,topY)-R*.6,cx+wd,cy+R*.5];box=box?[Math.min(box[0],bx0[0]),Math.min(box[1],bx0[1]),Math.max(box[2],bx0[2]),Math.max(box[3],bx0[3])]:bx0;
+      const wd=art||giant?R*3:spr&&SPR.wide(u)?R*1.7:R,bx0=[cx-wd,Math.min(bY,topY)-R*.6,cx+wd,cy+R*.5];box=box?[Math.min(box[0],bx0[0]),Math.min(box[1],bx0[1]),Math.max(box[2],bx0[2]),Math.max(box[3],bx0[3])]:bx0;
     }
-      if(box){let clip=false;const wide=here.some(u=>u.art||u.mount||big(u));for(let j=i+1;j<TL.length;j++){const f=TL[j].bb;if(wide&&TL[j].t.depth<e.t.depth+.5)continue; // a wide actor is not cut by its own rowif(f[0]>box[2]||f[2]<box[0]||f[1]>box[3]||f[3]<box[1])continue;
+      if(box){let clip=false;const wide=here.some(u=>u.art||u.mount||big(u)||!u.totem&&window.SPR&&SPR.wide(u));for(let j=i+1;j<TL.length;j++){const f=TL[j].bb;if(wide&&TL[j].t.depth<e.t.depth+.5)continue; // a wide actor is not cut by its own rowif(f[0]>box[2]||f[2]<box[0]||f[1]>box[3]||f[3]<box[1])continue;
         if(!clip){clip=true;g.save();g.beginPath();g.rect(box[0],box[1],box[2]-box[0],box[3]-box[1]);g.clip()}drawTile(TL[j].t,false,false,y)}if(clip)g.restore()}
     }
     if(gateShut()){const L=GATE.leaves,p=L.map(l=>{const [wx,wy]=wpos(l.x,l.y);return P2(wx,wy,hv(l.x,l.y)*LV*R)}),bx=p.reduce((n,q)=>n+q[0],0)/p.length,by=p.reduce((n,q)=>n+q[1],0)/p.length-R*2.3,bw=R*2.4,aim=A&&A.k!=='summon'&&L.some(l=>tg.includes(l));
