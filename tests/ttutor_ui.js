@@ -11,16 +11,19 @@ const tipBtn=n=>p.evaluate(n=>{const x=[...document.querySelectorAll('#sh-tip bu
 // close the opening sheet if one is up
 await p.evaluate(()=>{const x=[...document.querySelectorAll('#sh-sheet button')].find(x=>/Onward|Close/.test(x.innerText));if(x)x.click()});await p.waitForTimeout(400);
 await p.evaluate(()=>{GAME_SHELL.state().world.flags.mc_done=1;GAME_SHELL.render()});await p.waitForTimeout(300);
-ok('the crossroads checklist shows and has no Skip button',await p.evaluate(()=>{const m=document.querySelector('#sh-main');return /The crossroads/.test(m.innerText)&&![...m.querySelectorAll('button')].some(b=>/^skip$/i.test(b.innerText.trim()))}));
 let t=await tip();ok('the map tip shows first',/The map/.test(t),t);
 await p.screenshot({path:process.env.SHOT||'/tmp/tip_map.png'});
+ok('one help box at a time: the checklist waits for the tip',await p.evaluate(()=>!document.querySelector('#sh-guide')));
 ok('Got it dismisses it',await tipBtn('Got it'));await p.waitForTimeout(200);ok('...and it does not return',(await tip())==='');
+ok('the crossroads checklist shows and has no Skip button',await p.evaluate(()=>{const m=document.querySelector('#sh-main');return /The crossroads/.test(m.innerText)&&![...m.querySelectorAll('button')].some(b=>/^skip$/i.test(b.innerText.trim()))}));
 await tab('Roster');await p.waitForTimeout(300);t=await tip();ok('the roster tip shows on the Roster tab',/Your roster/.test(t),t);
 await tab('Journal');await p.waitForTimeout(300);t=await tip();ok('a tip waits on each tab (journal)',/The journal/.test(t),t);
 await tab('Menu');await p.waitForTimeout(300);t=await tip();ok('...and on the Menu',/Menu/.test(t),t);
 await tipBtn('Got it');await p.waitForTimeout(200);
 let body=await p.evaluate(()=>document.querySelector('#sh-main').innerText);ok("Help lists the tips seen",/Help/i.test(body)&&/The map/.test(body)&&/Menu/.test(body),body.slice(-400));
-await tab('Factions');await p.waitForTimeout(300);ok('Skip tips turns them all off',await tipBtn('Skip tips'));await p.waitForTimeout(300);
+await tab('Factions');await p.waitForTimeout(300);ok("a tab's tip waits while the Word on the road sheet is open",(await tip())==='');
+await p.evaluate(()=>{const x=[...document.querySelectorAll('#sh-sheet button')].find(x=>/Onward|Close/.test(x.innerText));if(x)x.click()});await p.waitForTimeout(300);
+ok('Skip tips turns them all off',await tipBtn('Skip tips'));await p.waitForTimeout(300);
 await tab('Roster');await p.waitForTimeout(300);ok('...so nothing shows now',(await tip())===''||/Your roster/.test(await tip())===false);
 await tab('Menu');await p.waitForTimeout(300);body=await p.evaluate(()=>document.querySelector('#sh-main').innerText);ok('Help offers to turn tips back on',/Turn tips back on/.test(body));
 await p.evaluate(()=>{[...document.querySelectorAll('#sh-main button')].find(x=>/Turn tips back on/.test(x.innerText)).click()});await p.waitForTimeout(300);
