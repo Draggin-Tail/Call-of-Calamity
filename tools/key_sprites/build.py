@@ -21,6 +21,9 @@ LOOKS = {
     ('human', 'squire_f'): {'src': 'human_squire_f.jpg', 'mirror': 'long', 'sat': 34},
     ('human', 'scout'): {'src': 'human_scout.jpg', 'mirror': 'short', 'green': True},
     ('human', 'scout_f'): {'src': 'human_scout_f.jpg', 'mirror': 'long', 'green': True},
+    ('human', 'warrior_f'): {'src': 'human_warrior_f.jpg'},
+    ('human', 'acolyte'): {'src': 'human_acolyte.jpg'},
+    ('human', 'acolyte_f'): {'src': 'human_acolyte_f.jpg', 'sat': 12, 'deep': True},
 }
 
 
@@ -135,7 +138,7 @@ def stands_at(f, lying):
     return x, y
 
 
-def red_cloth(f, green, sat=24):
+def red_cloth(f, green, sat=24, deep=False):
     """the enemy's copy: grey-blue cloth turns red, or the green cloak where there is one"""
     o, a = f.copy(), f[..., 3:].astype(np.float32) / 255
     rgb = np.ascontiguousarray(f[..., :3])
@@ -149,11 +152,16 @@ def red_cloth(f, green, sat=24):
     near = cv2.dilate(w, np.ones((11, 11), np.uint8))                        # its seams and edges, pixel by pixel
     w = np.maximum(w, near * ((px[..., 1] > sat - 4) & (px[..., 0] > lo - 4) & (px[..., 0] < hi + 6)))
     L = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
+    if deep:                                                                 # and its greyest folds turn with the rest (most of her cross too)
+        shut = cv2.morphologyEx(w.astype(np.float32), cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8))
+        w = np.maximum(w, shut * ((px[..., 1] < 60) & (px[..., 2] < 190) & (px[..., 2] > 60)))
     s = L[..., 1].copy()
     skin = (L[..., 0] < 22) & (s > 60)                                       # skin and leather stay
     w = np.where(skin, 0, w)
     L[..., 0], L[..., 1] = 177, np.clip(s * .9 + 78, 0, 200)
     L[..., 2] *= .95
+    if deep:                                                                 # pale cloth would turn pink
+        L[..., 1], L[..., 2] = np.clip(L[..., 1] + 45, 0, 200), L[..., 2] * .8
     r = cv2.cvtColor(np.clip(L, 0, 255).astype(np.uint8), cv2.COLOR_HSV2RGB)
     o[..., :3] = (rgb * (1 - w[..., None]) + r * w[..., None]).astype(np.uint8)
     return o
@@ -170,7 +178,7 @@ def build(race, look, d):
     for (r, c), f in figs.items():
         ax, ay = stands_at(f, c == 3 and r % 2)
         for t, sh in sheets.items():
-            g = red_cloth(f, d.get('green'), d.get('sat', 24)) if t == 'enemy' else f
+            g = red_cloth(f, d.get('green'), d.get('sat', 24), d.get('deep')) if t == 'enemy' else f
             im = Image.fromarray(g).convert('RGBa').resize((round(g.shape[1] * s), round(g.shape[0] * s)), Image.LANCZOS).convert('RGBA')
             x, y = round(ANCHOR[0] - ax * s), round(ANCHOR[1] - ay * s)
             assert x >= 1 and y >= 1 and x + im.width < CELL and y + im.height < CELL, (look, r, c, x, y, im.size)
@@ -182,30 +190,44 @@ def build(race, look, d):
         print(os.path.relpath(p), os.path.getsize(p) // 1024, 'KB')
 
 
-def sword():
-    """game/sprites/key/weapon/sword.png: points right; the grip's middle is at (16, 13) of 120 x 27"""
+WEAPONS = {
+    'sword': ['.........oo',
+              '.........ogo',
+              '.........ogooooooooooooooooooooooo',
+              'ooooooooooGowwwwwwwwwwwwwwwwwwwwwwoo',
+              'ogobBbBbBogommmmmmmmmmmmmmmmmmmmmmmmoo',
+              'oGobBbBbBoGoddddddddddddddddddddddoo',
+              'ooooooooooGooooooooooooooooooooooo',
+              '.........oGo',
+              '.........oo'],
+    'mace': ['....................ooooooo',
+             '...................owwowwowo',
+             '...................owmowmomo',
+             'oooooooooooooooooooowmommomoo',
+             'ogobBbBbBogbbbbbbbbowmommomdmo',
+             'oGobBbBbBoGBBBBBBBBommodmodddo',
+             'oooooooooooooooooooomdoddodoo',
+             '...................omdoddodo',
+             '....................ooooooo'],
+}
+
+
+def weapons():
+    """game/sprites/key/weapon/<name>.png: points right; the grip's middle is at (16, 13) of 120 x 27"""
     W, H, z = 40, 9, 3
-    im = Image.new('RGBA', (W, H))
     C = dict(o=(38, 26, 28), w=(226, 226, 220), m=(168, 170, 172), d=(108, 110, 118), g=(206, 160, 78), G=(140, 96, 44), b=(110, 66, 40), B=(74, 42, 28))
-    art = ['.........oo',
-           '.........ogo',
-           '.........ogooooooooooooooooooooooo',
-           'ooooooooooGowwwwwwwwwwwwwwwwwwwwwwoo',
-           'ogobBbBbBogommmmmmmmmmmmmmmmmmmmmmmmoo',
-           'oGobBbBbBoGoddddddddddddddddddddddoo',
-           'ooooooooooGooooooooooooooooooooooo',
-           '.........oGo',
-           '.........oo']
-    for y, r in enumerate(art):
-        for x, ch in enumerate(r[:W]):
-            if ch != '.':
-                im.putpixel((x, y), C[ch] + (255,))
-    p = os.path.join(OUT, 'weapon', 'sword.png')
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    im.resize((W * z, H * z), 0).save(p)
+    for name, art in WEAPONS.items():
+        im = Image.new('RGBA', (W, H))
+        for y, r in enumerate(art):
+            for x, ch in enumerate(r[:W]):
+                if ch != '.':
+                    im.putpixel((x, y), C[ch] + (255,))
+        p = os.path.join(OUT, 'weapon', name + '.png')
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        im.resize((W * z, H * z), 0).save(p)
 
 
 if __name__ == '__main__':
-    sword()
+    weapons()
     for (race, look), d in LOOKS.items():
         build(race, look, d)

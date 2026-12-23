@@ -128,7 +128,8 @@
   // at: the point between the feet, as a share of the cell; it goes on the hex centre. tall: the standing figure's share of the cell.
   // Hands are empty: the weapon is its own picture, drawn behind the figure during an attack only. grip: [x, y, angle] per attack pose.
   const KEY_LOOKS = { 'wood_elf/warrior_f': { weapon: 'sword' }, 'human/squire': { weapon: 'sword', grip: 'B' }, 'human/squire_f': { weapon: 'sword', grip: 'B' },
-    'human/scout': { weapon: 'sword', grip: 'B' }, 'human/scout_f': { weapon: 'sword', grip: 'B' } };
+    'human/scout': { weapon: 'sword', grip: 'B' }, 'human/scout_f': { weapon: 'sword', grip: 'B' },
+    'human/warrior_f': { weapon: 'sword', grip: 'B' }, 'human/acolyte': { weapon: 'mace', grip: 'B' }, 'human/acolyte_f': { weapon: 'mace', grip: 'B' } };
   const KEY = { idle: { n: 4, ms: 260, p: [0, 0, 0, 0] }, walk: { n: 4, ms: 110, p: [1, 2, 3, 2] }, attack: { n: 4, ms: 105, p: [4, 4, 5, 5] },
     hit: { n: 2, ms: 140, p: [6, 6] }, death: { n: 4, ms: 190, p: [6, 6, 7, 7] } };
   // B: the sheets from 2026-12-23 on, where the front strike is a level thrust.
