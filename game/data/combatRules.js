@@ -61,7 +61,7 @@ window.GAME_DATA.combatRules = {
     // castMeter starts at 0 and gains the caster's effective Speed per tick; the cast resolves at
     // threshold = max(minThreshold, min(maxCt, ct) - castHaste)   (castHaste is a statMods stat, default 0)
     oneCastAtATime: true, cancelledBy: ['stagger'], resolvesBeforeTurnsOnTie: true,
-    singleTarget: 'locks the target unit and follows it', area: 'locks the target tile'
+    aim: 'a unit (the cast follows it) or a hex (it stays there). A followed unit that falls or vanishes leaves the cast on its last seen hex. Rules: LO.castAims, LO.castTrack'
   },                                              // e.g. Vanish cd:3
   summons: { maxPerOwner: 1, placement: 'adjacent', maxHeightStep: 1, initialMeter: 40, replaceOnRecast: true },
 
@@ -290,7 +290,7 @@ window.GAME_DATA.combatRules = {
     reckless:  { label: 'Reckless', selfDebuff: true, damageDealtMultiplier: 1.4, damageTakenMultiplier: 1.3, decrement: 'ownTurnEnd', desc: 'Reckless: deals 40% more damage, takes 30% more.' },
     winded:    { negative: true, label: 'Winded', moveDelta: -1, decrement: 'ownTurnEnd', desc: 'Winded: -1 Move range.' },
     dazed:     { negative: true, label: 'Dazed', rangeDelta: -1, decrement: 'ownTurnEnd', desc: 'Dazed: ranged skills and spells lose 1 range.' },
-    fear:      { negative: true, label: 'Fear', blocks: ['ability', 'guard', 'move', 'dash'], aiRule: 'flee', decrement: 'ownTurnEnd', desc: 'Fear: runs away from the caster at the start of its turn and cannot use abilities or Guard.' },
+    fear:      { negative: true, label: 'Fear', decrement: 'ownTurnEnd', desc: 'Fear: cannot move closer to whoever frightened it, and cannot target them. An area aimed at the ground can still catch them.' },
     grievous:  { negative: true, label: 'Grievous', healMultiplier: 0.5, decrement: 'ownTurnEnd', desc: 'Grievous: healing received is halved.' },
     disarm:    { negative: true, label: 'Disarmed', decrement: 'ownTurnEnd', desc: 'Disarmed: the weapon is gone. Fights bare-handed, without its Physical, Magic, crit or effects.' },
     fatigue:   { negative: true, label: 'Fatigue', apDelta: -1, decrement: 'ownTurnEnd', desc: 'Fatigue: 1 fewer action point on its next turn.' },
