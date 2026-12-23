@@ -6,7 +6,7 @@
 // nothing worth it, no AP, cooldowns, no mana, blocked (a status or a need such as a corpse, a pet or a weapon).
 (function(){
 function step(E,u){
-  const {EFX,AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,WENV,abBonus,abMult,abPct,act,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,leapTo,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,onWinch,openGateBy,petOf,pushPath,reach,reachSafe,reviveSpots,riftTileOk,rifts,rockAt,rods,seq,shareAt,shoreSteps,slipMap,sp,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walkDist,walls,wells,wet,wilds}=E;
+  const {EFX,AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,abBonus,abMult,abPct,act,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,leapTo,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,onWinch,openGateBy,petOf,pushPath,reach,reachSafe,reviveSpots,riftTileOk,rifts,rockAt,rods,seq,shareAt,shoreSteps,slipMap,sp,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walkDist,walls,wells,wet,wilds}=E;
   const AI=CR.ai,L=left();
   if(u.freeStep&&u.freeStep.leap&&!(u.st.confused>0)){ // Hit and Fade: leap clear when that leaves fewer foes adjacent
     const press=p=>alive().filter(f=>f.team!==u.team&&!hidden(f)&&dist(f,p)<=1).length,away=p=>Math.min(99,...alive().filter(f=>f.team!==u.team).map(f=>dist(f,p)));
@@ -101,6 +101,7 @@ function step(E,u){
     if(u.coatN>0&&LO.usesWeapon(A))v+=u.coat==='poison'?(t.st.poison?1.5:3):u.coat==='sap'?(t.mana>0?2:0):t.cast?9:1.5;
     const lk=LO.linkOf(u);if(lk){const miss=lk.max-lk.hp;if(miss>0&&(A.linkShare||A.linkMend))v+=Math.min(miss,A.linkShare?LO.base(u,A)*A.linkShare:A.linkMend)/lvl*0.8;if(A.linkMove&&NEG.some(k=>lk.st[k]))v+=5}
     if(A.shadeGain&&(u.shade||0)<CR.shade.max)v+=2;
+    if(A.release&&u.runes)v+=LO.rune.worth(u,t);
     if(A.stunIfFlank&&(amb||flank(u,t))&&!(t.st.stun>0))v+=7;
     if(A.riftEcho){const o=LO.riftEcho(rifts,u,t,A.riftEcho,dist);if(o)v+=foes.filter(f=>f!==t&&!hidden(f,u)&&dist(f,o)<=A.riftEcho).length*4}
     if(REFV){const fx=A.fx||{};   // combos the kit can cash next turn (worth what they pay, times the chance they follow)
@@ -129,15 +130,13 @@ function step(E,u){
     if(A.linkBleed&&!(t.st.bloodthirst>0))v+=near(t,3)?3:0.5;
     if(fx.shield)v+=Math.max(0,Math.min(fx.shield/lvl,12)-(t.st.shield||0)/lvl*0.6)*(th?0.7:0.25);if(!EFA){if(fx.haste&&!(t.st.haste>0))v+=th?2.5:4;if(fx.clarity&&!(t.st.clarity>0)&&t.manaMax&&t.mana<t.manaMax*0.7)v+=Math.min(8,(t.manaMax-t.mana)*0.35);if(fx.empowered&&!(t.st.empowered>0))v+=5}
     if(fx.regen&&!(t.st.regen>0)){const q=fx.regen;v+=Math.min(q[0]*q[1],t.max-t.hp+(th?q[0]*q[1]*0.4:0))/lvl*0.6}if(!EFA&&fx.deathSave&&!(t.st.deathSave>0))v+=t.hp<t.max*0.5?9:2;
-    if(EFA){for(const k in fx){if(k==='shield'||k==='regen'||/^ward_/.test(k)||(k==='clarity'&&!(t.manaMax&&t.mana<t.manaMax*0.9)))continue;if(k==='deathSave'&&t.hp>=t.max*0.5){v+=0.2*stVal(k,fx[k],t,true);continue}v+=stVal(k,fx[k],t,true)}}   // the effect table, for this ally now
+    if(EFA){for(const k in fx){if(k==='shield'||k==='regen'||(k==='clarity'&&!(t.manaMax&&t.mana<t.manaMax*0.9)))continue;if(k==='deathSave'&&t.hp>=t.max*0.5){v+=0.2*stVal(k,fx[k],t,true);continue}v+=stVal(k,fx[k],t,true)}}   // the effect table, for this ally now
     else{if(fx.quick&&!(t.st.quick>0))v+=th?1.5:3;if(fx.rage&&LO.stacks(t,'rage')<CR.statuses.rage.stackable)v+=th?3.5:1.5;
     for(const k of ['zoc','thorns','intercept','steeled','unmovable','farsight','vanish','siege'])if(fx[k]&&!(t.st[k]>0))v+=th?3:1}
     if(A.cleanse)v+=5*Math.min(A.cleanse,NEG.filter(k=>t.st[k]).length);if(A.transferStatus&&NEG.some(k=>t.st[k]))v+=6;
     if(!EFA&&fx.featherfall&&!(t.st.featherfall>0))v+=ht(t.x,t.y)>=2&&near(t,2)?3:0.2;
     if(A.triggers)for(const g of A.triggers)for(const e of g.effects||[])if(e.type==='gainMeter'&&e.target==='target')v+=Math.min(e.amount||0,100-t.meter)/6;
-    if(A.ward&&!(t.st[CR.wards[A.ward].status]>0)){const D=CR.wards[A.ward]; // a ward is worth its burst, if someone is likely to spring it
-      if(D.on==='control')v+=foes.some(f=>dist(f,t)<=6&&f.ab.some(x=>AB[x]&&LO.controlKeys(AB[x].fx).length))?3.5:0.3;
-      else if(foes.some(f=>dist(f,t)<=6&&(D.on==='spell'?spellUser(f):D.on==='melee'?f.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r<=1):f.ab.some(x=>AB[x]&&LO.usesWeapon(AB[x])))))v+=(near(t,3)?1:0.4)*(1.5+D.k*u.ma/lvl*Math.min(3,Math.max(1,near(t,D.radius+1)))*0.6)}
+    if(A.drawOut){const k=LO.rune.drawable(t);if(k)v+=k[0]==='burn'?Math.min(8,2+LO.dotTotal(t.st.burn)/lvl*0.8):k[0]==='chill'?2+1.5*LO.stacks(t,'chill'):1.5+1.5*LO.stacks(t,'static')} // Rune Guard
     if(A.aiBonus)v+=A.aiBonus;
     if(fx.tranquil&&!(t.st.tranquil>0))v+=foes.some(f=>dist(f,t)<=5&&f.ab.some(x=>AB[x]&&AB[x].fx&&Object.keys(AB[x].fx).some(k=>CR.statuses.tranquil.immune.includes(k))))?2.5:0.2;
     if(!Object.keys(fx).length&&!A.cleanse&&!A.transferStatus)v+=2;return v};
@@ -217,7 +216,7 @@ function step(E,u){
   const build=()=>{const C=[];
   for(const a of ok){const A=LO.resolve(u,AB[a]);
     if(A.stance){const cur=LO.stanceOf(u);if(u.stanceTurn!==TURN&&A.stance===wantStance()&&cur!==A.stance&&near(u,7))C.push([cur?4:6,()=>{u.stanceTurn=TURN;act(u,a,u)},a]);continue}
-    if(A.wardBurst){const due=mates.concat(mates.includes(u)?[]:[u]).filter(m=>LO.wardsOn(m).length),v=due.reduce((s,m)=>{const w=LO.wardWorth(WENV,m)/lvl;return s+(w>0?w+1.5-LO.wardsOn(m).length:0)},0);if(v>5)C.push([Math.min(20,v),()=>act(u,a,u),a]);continue}
+    if(A.rune||A.retrace||A.undertow||(A.fx&&A.fx.grounding)){const v=LO.rune.ai(u,A,L);if(v>0)C.push([Math.min(14,v),()=>act(u,a,u),a]);continue} // Rune Guard
     if(A.rageGain){const cap=LO.rageCap(u),n=LO.stacks(u,'rage');if(n<cap&&near(u,3)&&u.hp>u.max*0.3)C.push([3+Math.min(2,cap-n),()=>act(u,a,u),a]);continue}
     if(A.spendVerse&&(u.verse||0)<3)continue; // Crescendo waits for verses
     if(A.order){const pt=petOf(u);if(!pt||pt.hp<=0)continue;const cur=u.order||'hunt',want=u.hp<u.max*0.5&&near(u,2)?'guard':foes.some(f=>f.hp<f.max*0.5)?'flank':'hunt',WR=CR.warder;   // orders (free, one a turn): the act now, and the stance after

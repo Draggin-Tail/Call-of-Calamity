@@ -3,12 +3,12 @@
 let fails = 0; const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) fails++; };
 const w = require('./real_ld.js')(); const D = w.GAME_DATA, LO = w.GAME_LOADOUT, C = w.GAME_CAMPAIGN, S = w.GAME_SAVE, T = D.gearTiers, G = D.gear, A = D.abilities;
 const unit = (c, gear, race) => LO.derive(c, gear || LO.defaultGear(c), [], race, 1);
-const WANT = { sentinel: [8, 49, 11, 9, 24], shadowknight: [8, 47, 12, 8, 24], warlord: [8, 48, 12, 5, 24], blood_knight: [8, 42, 15, 3, 18], monk: [11, 37, 11, 5, 18], ascetic: [11, 46, 10, 9, 22], shadowmage: [9, 38, 9, 8, 26] };
+const WANT = { sentinel: [8, 55, 4, 12, 24], shadowknight: [8, 47, 12, 8, 24], warlord: [8, 48, 12, 5, 24], blood_knight: [8, 42, 15, 3, 18], monk: [11, 37, 11, 5, 18], ascetic: [11, 46, 10, 9, 22], shadowmage: [9, 38, 9, 8, 26] };
 for (const c in WANT) { const k = D.classes[c], u = unit(c, {}), got = [k.spd, k.hp, k.pa, k.ma, u.manaMax]; ok(c + ' Speed, HP, Physical, Magic, mana ' + got.join('/'), got.join() === WANT[c].join()); }
 ok('a class pool grows with level like the arch pools', LO.derive('shadowmage', {}, [], undefined, 50).manaMax === 52);
 const sp = (c, gear) => D.classes[c].spd + unit(c, gear).stat.spd;
 ok('plate body is -1 Speed at every tier, the helm 0', [1, 4, 7].every(t => G[T.tierItem('plate_armor', t)].statMods.spd === -1 && !G[T.tierItem('plate_helm', t)].statMods.spd) && /-1 Speed/.test(G.plate_armor.desc) && /-1 Speed/.test(G.t4_plate_armor.desc));
-ok('starting-gear Speed: warrior 7, sentinel 7, blood knight 7, bulwark 6', sp('warrior') === 7 && sp('sentinel') === 7 && sp('blood_knight') === 7 && sp('bulwark') === 6);
+ok('starting-gear Speed: warrior 7, Rune Guard 7, blood knight 7, bulwark 6', sp('warrior') === 7 && sp('sentinel') === 7 && sp('blood_knight') === 7 && sp('bulwark') === 6);
 const bul = unit('bulwark'), rnd = unit('warrior');
 ok('the Tower Shield gives 15% ranged cover at every tier, other shields none', bul.rangedReduce === 15 && unit('bulwark', { OffHand: 't7_tower_shield' }).rangedReduce === 15 && !rnd.rangedReduce && /ranged attacks/.test(G.tower_shield.desc) && /ranged attacks/.test(G.t7_tower_shield.desc));
 const race = Object.keys(D.races).find(r => D.races[r].rangedReduce);

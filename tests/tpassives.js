@@ -6,7 +6,7 @@ const base=(process.env.GAME_URL||'http://localhost:8766/index.html');await p.go
 const r=await p.evaluate(async()=>{let rnd=0.99;Math.random=()=>rnd;const o=[],ok=(n,c,i)=>o.push((c?'PASS ':'FAIL ')+n+(c||i===undefined?'':'  ['+JSON.stringify(i)+']'));
 const D=GAME_DATA,AB=D.abilities,LO=GAME_LOADOUT,PV=LO.pv,CR=D.combatRules,S=GAME_SAVE;CR.ai.thinkDelayMs=0;CR.ai.moveStepMs=0;
 // ---- the lists
-const real=Object.keys(D.classes).filter(c=>D.classes[c].selectable!==false&&!D.classes[c].comrade&&c!=='sentinel');
+const real=Object.keys(D.classes).filter(c=>D.classes[c].selectable!==false&&!D.classes[c].comrade);
 ok('every class teaches four passives',real.every(c=>D.passiveLists[c].length===4),real.filter(c=>D.passiveLists[c].length!==4));
 ok('one of them innate, on without a slot',real.every(c=>{const i=D.passiveLists[c][0];return D.passives[i].innate===c&&LO.innateOf(c).includes(i)&&LO.derive(c,{},[]).passives.includes(i)}));
 ok('two slots still',CR.build.passiveSlots===2);

@@ -18,7 +18,7 @@ setup();ok('a burst aimed over the caster catches the caster',fpOf('meteor',1,3)
 setup();ally.x=2;ally.y=3;ok('a ring around the caster spares the caster',(()=>{const f=fpOf('earthshaker',1,3);return !f.hit.has('1,3')&&f.hit.has('2,3')})(),[...fpOf('earthshaker',1,3).hit]);
 setup();u.wpn=LO.weaponOf('longbow');ok('a line runs through your own',fpOf('pierce_shot',4,3).hit.has('3,3'));
 setup();ok('a healing burst reaches foes too',(()=>{const f=fpOf('bloom',3,3);return f.hit.has('3,3')&&f.hit.has('4,3')})());
-setup();ok('a buff burst does not',(()=>{const f=fpOf('sanctuary',3,3);return f.hit.has('3,3')&&!f.hit.has('4,3')})());
+setup();ok('a buff burst does not',(()=>{const f=fpOf('wild_growth',3,3);return f.hit.has('3,3')&&!f.hit.has('4,3')})());
 setup();ok('Judgement Day stays on foes',(()=>{ally.st.judged=2;foe.st.judged=2;const f=fpOf('judgement_day',1,3);return f.hit.has('4,3')&&!f.hit.has('3,3')})());
 setup();{ally.hp=1;const sp=spent;spent=2;u.quarry=ally;ally.st.quarry=3;resolveAct(u,'meteor',null,{x:3,y:3});ok('felling your own earns nothing back',ally.hp<=0&&spent===2,[ally.hp,spent]);spent=sp}
 // the AI

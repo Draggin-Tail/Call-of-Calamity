@@ -163,7 +163,7 @@
     'aiBonus', 'lineRange', 'fx', 'selfFx', 'triggers', 'isAttack', 'wid', 'turns', 'enchantShow', 'withSelf', 'forkJitter', 'free', 'p', 'summonId', 'spot']);
   // Group 3: keys that change the hit itself; the damage estimate counts them
   const HIT = new Set(['flank', 'ignore', 'pierceShield', 'bonusVsStatus', 'multVsStatus', 'bonusPerStack', 'bonusPerNegative', 'bonusPerDot', 'bonusIfVanished',
-    'bonusOnWild', 'bonusIfPetAdjacent', 'bonusPerWardedAlly', 'shieldScale', 'execute', 'contractMult', 'quarryMult', 'vsBarrier', 'vsLaw', 'bloodied', 'flurry',
+    'bonusOnWild', 'bonusIfPetAdjacent', 'shieldScale', 'execute', 'contractMult', 'quarryMult', 'vsBarrier', 'vsLaw', 'bloodied', 'flurry',
     'shots', 'arrows', 'rimShare', 'centerOnly', 'multIfAny', 'allStacks', 'debtDmg', 'lance', 'storm', 'holy', 'triage', 'sanctify', 'widen', 'widenSplash', 'twin',
     'randomEach', 'burstMa', 'riftAim', 'riftReach', 'flowRadius', 'finisherAt', 'thornsElement', 'linkToo', 'bankIfEmpty', 'aimDiscount', 'spendAim', 'rootedAim',
     'siegeRaze', 'breaksWalls', 'throwAside', 'fxHit', 'fxUnless', 'fxVsStatus', 'groundStartOnly', 'compound', 'ledgerHeal', 'onlyStatus', 'exorcism']);
@@ -184,7 +184,6 @@
     stunIfFlank: (v, c, A, dmg, S) => 0.4 * -status(S, 'stun', 1, 1, c).v,
     extraStacks: (v, c) => (+v || 1) * 0.1 * c.out,
     cleanse: (v, c) => (+v || 1) * 0.25 * c.out,
-    wardDmg: (v, c) => 0.6 * (v.x || 1) * c.stat, ward: () => 0,
     orderAlly: (v, c) => 0.5 * c.out, pincer: (v, c) => 0.15 * c.out,
     spray: (v, c) => 0.3 * c.out,   // Spellbow shots: elemental spray over the hexes around the target
     rot: (v, c) => (+v || 1) * 2 * D(3, c)   // Rot stacks: 2 a turn each, until washed off
@@ -255,8 +254,6 @@
     minion: (v, c) => 0.5 * c.out * D(3, c) + 0.5 * 24,
     // a revived ally comes back weak (30% HP): a couple of turns of its output, faded
     revive: (v, c) => c.out * D(2, c),
-    // Ward Burst: springs the team's wards now (about 1.5 of them, each a burst on about 1.5 foes)
-    wardBurst: (v, c) => 1.5 * 0.6 * c.stat * 1.5,
     // Thunderstorm: its bolts over its turns, about half landing on foes, each the skill's own hit
     tempest: (v, c, A) => (v.bolts || 3) * D(v.turns || 3, c) * 0.5 * ((A.parts && A.parts[0] && +A.parts[0].k) || 0.5) * c.stat,
     // ground that hurts foes: its own damage each turn a foe stands in it (about one foe), plus burn or bleed it carries
@@ -274,10 +271,12 @@
     stance: (v, c) => later(0.3 * c.out, c, 0), doctrine: (v, c) => later(0.4 * c.out, c, 0), order: (v, c) => later(0.3 * c.out, c, 0),
     enchant: (v, c) => later(c.hitsPerTurn * 0.3 * c.out, c, 0), blessing: (v, c) => later(0.2 * c.out, c), wild: (v, c) => later(0.3 * c.out, c),
     strangle: (v, c) => 0.5 * c.out, wildfire: (v, c) => 0.5 * c.out, igniteR: () => 0, ignite: (v, c) => 0.3 * c.out, oil: (v, c) => 0.2 * c.out,
+    // Rune Guard: a rune guards while held and pays when released; the AI weighs the real board (LO.rune.ai, LO.rune.worth)
+    rune: (v, c) => later(0.3 * c.out, c), retrace: (v, c) => later(0.5 * c.out, c), release: (v, c) => 0.5 * c.out, undertow: (v, c) => 0.2 * c.out, drawOut: (v, c) => 0.4 * c.out,
     vantage: (v, c) => 0.15 * c.out, emplace: (v, c) => later(0.3 * c.out, c, 0),
     // board objects: value per turn x expected life (fading)
     totem: (v, c) => 0.3 * c.out * D(3, c), totemHp: () => 0, pulse: () => 0, echoNet: (v, c) => 0.1 * c.out,
-    wall: (v, c) => 0.3 * c.out * D(2, c), wardBurst: (v, c) => 0.5 * c.out, hallow: (v, c) => 0.3 * c.out * D(2, c), consecrates: (v, c) => 0.2 * c.out * D(2, c),
+    wall: (v, c) => 0.3 * c.out * D(2, c), hallow: (v, c) => 0.3 * c.out * D(2, c), consecrates: (v, c) => 0.2 * c.out * D(2, c),
     groundFx: () => 0, well: (v, c) => 0.3 * c.out, rod: (v, c) => 0.3 * c.out * D(3, c), tempest: (v, c) => 0.5 * c.out * D(2, c),
     banner: (v, c) => 0.3 * c.out * D(3, c), linkAlly: (v, c) => 0.3 * c.out * D(3, c), linkShare: () => 0, linkMend: () => 0, linkMove: (v, c) => 0.2 * c.out,
     linkBleed: (v, c, A, S) => { const t = (A.fx && +A.fx.bloodthirst) || 2; return c.weaponShare * foeSt(S, 'bleed', [+v || 0.13 * c.stat, 2], c) * D(t, c); }, riftEcho: (v, c) => 0.2 * c.out,   // linkBleed: the ally's hits cause Bleed while linked
