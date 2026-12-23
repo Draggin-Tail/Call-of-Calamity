@@ -1,5 +1,7 @@
 # Tests
 
+**Use `node run.js`.** It picks the tests from the files changed against `origin/main`, starts the server itself and prints only new failures (old ones are in `known_fails.json`; remove an entry when its test is fixed). `--list` shows the picks, `--all` runs everything (slow). The sections below are for running a test by hand.
+
 All tests run from this folder with Node 22. They load the game from `../game` (set `GAME_DIR` to use another copy).
 
 ## Node tests (no browser)
@@ -157,7 +159,7 @@ Seen 2026-12-05: `tcostcurve` fails its three per-AP checks.
 
 2026-12-19: `tscene_realm` passes again; `t92ui` steps through the union opening as a staged scene (it plays on the field since the scene polish) and passes.
 
-Every test passes (2026-11-28). The four old failures were tests older than the game build; they were brought up to date with the user's agreement.
+The failures that stand today are listed in `known_fails.json`. Every test passed on 2026-11-28. The four old failures were tests older than the game build; they were brought up to date with the user's agreement.
 
 With `ARENA=1`, `C.validate()` lists 30 arena fights with unknown maps: the arena maps are not in the loader list. This was so before phase 1.
 
@@ -165,7 +167,7 @@ Not copied yet from the Project: t10 to t82 and the sims (smoke, bal, simrun, tr
 
 2026-12-19: `tparts` passes (map-object actions are exempt from the physical/magic tag check; Rime Breath has its `physical` tag; the favor pieces' weapons register their Attack). `tassault` passes: siege stages of your own attack keep their extra defenders (exempt from the easing cap, user 2026-12-19).
 
-`tparity` (2026-12-19): `sim.html` now loads the map pass 4 maps (`battle_places.js`, `battle_wilds.js`) and the water files, so both pages fight on the same ground. Maps with water or ice and the Carter are left out until the simulator has those rules (`WET=1` puts them back). **141 of 150** match; the 9 others part on a damage or shield number late in the fight (for example fights 1, 7 and 26): simulator bugs not yet looked into.
+`tparity`: `sim.html` loads the same maps and water files as the game, so both pages fight on the same ground. Maps with water or ice and the Carter are left out until the simulator has those rules (`WET=1` puts them back). All 150 fights match (2026-12-22).
 
 `tcostcurve` (2026-12-19) judges plain damage skills only, against fixed targets (user: riders cost damage). It fails three checks: 1 AP 4.00 per AP (3 skills, target 4.7), 3 AP 5.32 (5 skills, target 6.0) and the step-up check; 2 AP passes at 5.47 (17 skills, target 5.2). The class-by-class retune is to bring them in.
 
