@@ -458,7 +458,7 @@ r=await run(async()=>{setup(['spellbow'],['warrior','warrior']);const [sb,f1,f2]
   f1.st.frostbite=2;f1.stk=Object.assign(f1.stk||{},{frostbite:2});await cast(sb,'frost_shot',f1);return{fs,sc,frz:f1.st.freeze}});
 ok('Spellbow arrows spray their element and give a blink; the third Frostbite Freezes',r.fs===1&&r.sc[0]&&r.sc[1]&&r.frz>0,r);
 r=await run(async()=>{setup(['spellbow'],['warrior']);const [sb,f1]=units;P(sb,2,3);P(f1,7,3);turn(sb);window.isAI=()=>false;busy=false;sb.freeStep={leap:1,shot:true};mode=null;preview=null;pick('step');
-  const n=mvMap().size;preview={x:3,y:3};render();const panel=!!document.querySelector('.pred.conf');await confirmAct();return{n,panel,x:sb.x,free:!!sb.freeStep,spent}});
+  const n=mvMap().size;preview={x:3,y:3};render();const panel=/Move here/.test(document.getElementById('ask').textContent);await confirmAct();return{n,panel,x:sb.x,free:!!sb.freeStep,spent}});
 ok('the free blink can be picked, previewed and confirmed at no cost',r.n>0&&r.panel&&r.x===3&&!r.free&&r.spent===0,r);
 r=await run(async()=>{setup(['siegebreaker'],['warrior']);const [sg,f1]=units;P(sg,2,3);P(f1,6,3);await cast(sg,'dig_in',sg);const a={e:LO.emplaced(sg),c:cost(sg,'dig_in')};
   f1.st.shield=40;const h=f1.hp;await cast(sg,'sapper_shell',null,{x:6,y:3});const b={d:h-f1.hp,s:f1.st.shield};await cast(sg,'dig_in',sg);return{a,b,e:LO.emplaced(sg),cd:sg.cd.dig_in}});
