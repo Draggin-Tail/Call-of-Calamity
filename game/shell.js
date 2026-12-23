@@ -1719,12 +1719,17 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const C0 = D.classes[c], known = new Set(S.knownSkills(u, c)), cu = calcUnit(u);
     return [h('b', { class: 'stv-serif', text: C0.command || cname(c) }), h('div', { class: 'dim', text: role + ' · ' + cname(c) + ' · ' + known.size + ' of ' + C0.ab.length + ' skills learned' + (S.isMastered(u, c) ? ' (mastered)' : '') }),
       C0.signature ? h('div', { text: C0.signature }) : null,
+      innatesOf(c).map(p => h('div', {}, h('b', { text: 'Innate: ' + nm(D.passives, p) + '. ' }), D.passives[p].desc)),
       h('div', { class: 'stv-kit gc-kit' }, C0.ab.map(a => { const card = GAME_CARD.build(D.abilities[a] || {}, { id: a, name: aname(a), unit: cu, tag: known.has(a) ? '' : 'Skill not learned' }); if (!known.has(a)) card.classList.add('no'); return card; }))];
   }
   function passiveDetail(p, u) {
     const P = D.passives[p] || {};
-    return [h('b', { class: 'stv-serif', text: nm(D.passives, p) }), h('div', { class: 'dim', text: 'Passive' + (P.teacher ? ' · taught by ' + cname(P.teacher) : '') + (P.jp ? ' · ' + P.jp + ' JP' : '') }), h('div', { text: P.desc || '' }), yourNumbers(P.desc, u)];
+    return [h('b', { class: 'stv-serif', text: nm(D.passives, p) }), h('div', { class: 'dim', text: (P.innate ? 'Innate passive of the ' + cname(P.innate) : 'Passive') + (P.teacher && !P.innate ? ' · taught by ' + cname(P.teacher) : '') + (P.jp ? ' · ' + P.jp + ' JP' : '') }), h('div', { text: P.desc || '' }), P.innate ? h('div', { class: 'dim', text: innateNote(p, u) }) : null, yourNumbers(P.desc, u)];
   }
+  // Innate passives: always on in their own class, without a slot; learned there like any other to be worn in another class
+  const aCls = c => (/^[AEIOU]/.test(cname(c)) ? 'an ' : 'a ') + cname(c);
+  const innatesOf = cls => LO.innateOf(cls).filter(p => D.passives[p]);
+  const innateNote = (p, u) => { const c = D.passives[p].innate; return u && u.primary === c ? 'Always on while you are ' + aCls(c) + ', without using a slot.' + (u.passivesKnown.includes(p) ? '' : ' Learn it to use it in other classes.') : 'Always on for ' + aCls(c) + '. Any other class needs a slot for it.'; };
 
   function openStatus(id, mode, slot) { SV = { id, mode: mode || 'status', sel: SV && SV.id === id ? SV.sel : 'primary', slot: slot || 'MainHand', pick: null, lt: mode === 'learn' ? slot || 'skills' : null }; drawStatus(); }
   addEventListener('resize', () => { if (SV && SV.mode === 'classes') drawStatus(); });
@@ -1773,8 +1778,9 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const ab = frame('stv-col stv-ab', colHead('ABILITIES'),
       row(abIcon('✦', 'k'), 'Primary', pc.command || cname(u.primary), cname(u.primary) + ' · ' + S.knownSkills(u, u.primary).length + ' of ' + pc.ab.length, 'primary', () => openStatus(u.id, 'classes'), () => kitDetail(u, u.primary, 'Primary')),
       row(abIcon('✧', 's'), 'Secondary', sc ? sc.command || cname(u.secondary) : 'None', sc ? cname(u.secondary) + (S.isMastered(u, u.secondary) ? ' · mastered' : ' · ' + S.knownSkills(u, u.secondary).length + ' learned') : 'Pick one in Classes', 'secondary', () => openStatus(u.id, 'classes'), sc ? () => kitDetail(u, u.secondary, 'Secondary') : null),
+      innatesOf(u.primary).map(p => row(abIcon('◈', 'p'), 'Innate', nm(D.passives, p), null, 'inn:' + p, () => openStatus(u.id, 'learn', 'passives'), () => passiveDetail(p, u))),
       [0, 1].map(i => { const p = u.passives[i]; return row(abIcon('◆', 'p'), 'Passive', p ? nm(D.passives, p) : 'Empty', null, 'pas' + i, () => openStatus(u.id, 'learn', 'passives'), p ? () => passiveDetail(p, u) : null); }),
-      row(abIcon('+', 'k'), null, 'Learn skills', S.jpOf(u, u.primary) + ' JP', 'learn', () => openStatus(u.id, 'learn', 'skills')));
+      /* the innate takes this row; the Learn button below opens the same screen */ innatesOf(u.primary).length ? null : row(abIcon('+', 'k'), null, 'Learn skills', S.jpOf(u, u.primary) + ' JP', 'learn', () => openStatus(u.id, 'learn', 'skills')));
     const help = frame('stv-help', helpFor(u));
     const acts = h('div', { class: 'stv-acts' }, btn('Classes', () => openStatus(u.id, 'classes')), btn('Equip', () => openStatus(u.id, 'equip', 'MainHand'), 'pri'), btn('Learn', () => openStatus(u.id, 'learn', 'skills')));
     return h('div', { class: 'stv-screen' }, statusHeader('Status', u, true),
@@ -1786,6 +1792,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (k === 'primary' || k === 'secondary') { const c = k === 'primary' ? u.primary : u.secondary; if (!c) return [h('b', { class: 'stv-serif', text: 'No secondary' }), h('div', { text: 'A secondary brings the skills you learned in another class into battle. Choose one in Classes.' })];
       const C0 = D.classes[c]; return [h('div', {}, h('b', { class: 'stv-serif', text: C0.command || cname(c) }), h('span', { class: 'dim', text: ' · ' + (k === 'primary' ? 'Primary' : 'Secondary') + ', ' + cname(c) + (S.isMastered(u, c) ? ' (mastered)' : '') })),
         h('div', { class: 'stv-desc', text: C0.signature || '' }), chips(c)]; }
+    if (k.startsWith('inn:')) { const p = k.slice(4); return D.passives[p] ? [h('div', {}, h('b', { class: 'stv-serif', text: nm(D.passives, p) }), h('span', { class: 'dim', text: ' · Innate' })), h('div', { class: 'stv-desc', text: D.passives[p].desc }), h('div', { class: 'dim', text: 'Always on for ' + aCls(u.primary) + '.' })] : []; }
     if (k.startsWith('pas')) { const p = u.passives[+k.slice(3)]; return p ? [h('div', {}, h('b', { class: 'stv-serif', text: nm(D.passives, p) }), h('span', { class: 'dim', text: ' · Passive' })), h('div', { class: 'stv-desc', text: D.passives[p].desc }), hint] : [h('b', { class: 'stv-serif', text: 'Empty passive slot' }), h('div', { text: 'Tap again to choose a passive.' })]; }
     if (k === 'learn') return [h('b', { class: 'stv-serif', text: 'Learn skills' }), h('div', { class: 'stv-desc', text: S.jpOf(u, u.primary) + ' JP to spend in ' + cname(u.primary) + '. Tap again to learn skills and passives.' })];
     if (k.startsWith('eq:')) { const sl = k.slice(3), g = u.gear[sl]; return g ? [h('div', {}, h('b', { class: 'stv-serif', text: iname(g) }), h('span', { class: 'dim', text: ' · ' + SLOT_NAME[sl] })), h('div', { class: 'stv-desc', text: D.gear[g].desc || '' }), D.gear[g].effect ? h('div', { class: 'gold stv-desc', text: D.gear[g].effect }) : null, h('div', { class: 'dim stv-hint', text: 'Tap again to change it. Hold for details.' })] : [h('b', { class: 'stv-serif', text: SLOT_NAME[sl] + ': empty' }), h('div', { text: 'Tap again to pick something from the stash.' })]; }
@@ -1835,13 +1842,14 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         toast(r.unlocked.length ? 'Unlocked: ' + r.unlocked.map(cname).join(', ') : r.mastered ? cname(u.primary) + ' mastered!' : 'Learned ' + aname(a)); drawStatus(); }, 'pri', !a || ok || pool < c || !!S.storyStep(a)));
     } else {
       const setSlot = (i, id) => { const ids = [u.passives[0], u.passives[1]]; ids[i] = id; if (id && ids[1 - i] === id) ids[1 - i] = null; const r = S.setPassives(ST, u.id, ids); if (!r.ok) toast(r.reason, true); else { toast(r.returned && r.returned.length ? 'Gear the unit can no longer wear went to the stash' : id ? nm(P, id) + ' set' : 'Slot emptied'); autosave(); render(); } drawStatus(); };
-      list = frame('stv-col stv-list', colHead('EQUIPPED', '2 slots'),
+      const inn = innatesOf(u.primary), innTag = h => h('span', { class: 'stv-known', text: 'Innate' });
+      list = frame('stv-col stv-list', inn.length ? [colHead('INNATE', 'no slot'), inn.map(p => lrow('i:' + p, abIcon('◈', 'p'), nm(P, p), P[p].desc, innTag(h), () => passiveDetail(p, u)))] : null, colHead('EQUIPPED', '2 slots'),
         [0, 1].map(i => { const p = u.passives[i]; return lrow('s:' + i, abIcon('◆', 'p'), p ? nm(P, p) : 'Empty slot', p ? P[p].desc : 'Choose a known passive below', null, p ? () => passiveDetail(p, u) : null); }),
         u.passivesKnown.length ? [colHead('KNOWN'), u.passivesKnown.map(p => lrow('k:' + p, abIcon('✓', 'p'), nm(P, p), P[p].desc, u.passives.includes(p) ? h('span', { class: 'stv-e', text: 'E' }) : null, () => passiveDetail(p, u)))] : null,
-        [colHead('LEARN FROM ' + cname(u.primary).toUpperCase(), pool + ' JP'), L.passives.length ? L.passives.map(p => lrow('l:' + p.id, abIcon('◇', 'p'), nm(P, p.id), P[p.id].desc, cost(p.cost, pool >= p.cost), () => passiveDetail(p.id, u)))
+        [colHead('LEARN FROM ' + cname(u.primary).toUpperCase(), pool + ' JP'), L.passives.length ? L.passives.map(p => lrow('l:' + p.id, abIcon(P[p.id].innate ? '◈' : '◇', 'p'), nm(P, p.id), P[p.id].innate ? 'Your innate. Learn it to use it in other classes.' : P[p.id].desc, cost(p.cost, pool >= p.cost), () => passiveDetail(p.id, u)))
           : h('div', { class: 'dim', style: 'padding:4px', text: 'Nothing left to learn from ' + cname(u.primary) + '.' })]);
       const k = pick ? pick.slice(0, 1) : null, id = pick ? pick.slice(2) : null, lp0 = k === 'l' ? L.passives.find(x => x.id === id) : null, pid = k === 's' ? u.passives[+id] : id;
-      det = pid ? [colHead(nm(P, pid).toUpperCase(), k === 's' ? 'Slot ' + (+id + 1) : k === 'l' ? lp0.cost + ' JP' : 'Known'), h('div', { class: 'stv-desc', text: P[pid].desc })]
+      det = pid ? [colHead(nm(P, pid).toUpperCase(), k === 'i' ? 'Innate' : k === 's' ? 'Slot ' + (+id + 1) : k === 'l' ? lp0.cost + ' JP' : 'Known'), h('div', { class: 'stv-desc', text: P[pid].desc }), P[pid].innate ? h('div', { class: 'dim stv-hint', text: innateNote(pid, u) }) : null]
         : [colHead('PASSIVE'), h('div', { class: 'dim', style: 'padding:4px 0', text: k === 's' ? 'An empty slot. Tap a known passive, then put it here.' : 'Two passives can be worn at once, from any class. Tap one to learn it or put it in a slot.' })];
       acts = k === 'l' ? h('div', { class: 'stv-acts' }, btn('Learn · ' + lp0.cost + ' JP', () => { const r = S.learnPassive(ST, u.id, id); if (!r.ok) toast(r.reason, true); else { toast('Learned ' + nm(P, id)); autosave(); render(); SV.pick = 'k:' + id; } drawStatus(); }, 'pri', pool < lp0.cost))
         : k === 'k' ? h('div', { class: 'stv-acts' }, [0, 1].map(i => btn('Slot ' + (i + 1), () => setSlot(i, id), u.passives[i] === id ? '' : 'pri', u.passives[i] === id)))
@@ -1936,6 +1944,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       s.un ? h('div', { class: 'stv-req' }, h('span', { text: C0.command || 'Skills' }), pips(s.size, s.learned), h('span', { class: 'dim', text: s.learned + '/' + s.size })) : null,
       reqRows.length && !s.un ? h('div', { class: 'stv-req' }, reqRows) : null,
       h('div', { class: 'stv-blurb', text: s.known ? (C0.signature || '') + (s.un ? '' : ' Master ' + (s.req.length > 1 ? 'both classes' : cname(s.req[0])) + ' to unlock.') : 'Unlock ' + (s.req.length > 1 ? 'both of the classes it needs' : 'the class it needs') + ' to learn more.' }),
+      s.known && innatesOf(c).length ? h('div', { class: 'dim', text: 'Innate: ' + innatesOf(c).map(p => nm(D.passives, p)).join(', ') }) : null,
       s.known ? h('div', { class: 'dim stv-hint', text: 'Hold a class to see all of its skills.' }) : null, acts];
   }
   function setClassFromTree(u, p, s) {

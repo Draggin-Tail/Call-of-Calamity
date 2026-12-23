@@ -12,7 +12,7 @@ let u,t;
 const drain=Object.keys(AB).find(k=>AB[k].drain===1&&AB[k].k==='dmg'&&!AB[k].area&&!AB[k].drainPerDebuff&&!AB[k].bloodied);
 ok('there is a plain full-drain skill to test with ('+drain+')',!!drain);
 [u,t]=setup('necro');u.hp=10;resolveAct(u,drain,t,undefined);const dealt=100-t.hp,healed=u.hp-10;ok('a drain on a healthy foe heals what it took ('+healed+' of '+dealt+')',dealt>3&&healed===dealt,[dealt,healed]);
-[u,t]=setup('necro');u.hp=10;t.hp=3;resolveAct(u,drain,t,undefined);ok('a drain on a foe with 3 HP heals 3, not the whole hit ('+(u.hp-10)+')',t.hp===0&&u.hp===13,[t.hp,u.hp]);
+[u,t]=setup('necro');u.hp=10;t.hp=3;u.trig={}/* no Soul Harvest */;resolveAct(u,drain,t,undefined);ok('a drain on a foe with 3 HP heals 3, not the whole hit ('+(u.hp-10)+')',t.hp===0&&u.hp===13,[t.hp,u.hp]);
 // triggered heals
 [u]=setup();u.hp=50;TA.heal(u,u,10);ok('a triggered heal gives its full amount',u.hp===60,u.hp);
 u.hp=50;u.st.grievous=2;TA.heal(u,u,10);ok('Grievous halves a triggered heal',u.hp===55,u.hp);

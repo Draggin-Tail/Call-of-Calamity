@@ -204,6 +204,9 @@
       rogue: { poison: 105, venom_coat: 105 },
       paladin: { righteous_wrath: 210 }, blood_knight: { last_stand: 265 }, stormcaller: { gather_storm: 90, thunderclap: 225, storm_tap: 140 }, songweaver: { cleansing_verse: 90, counterpoint: 130, resonance: 175, charm_song: 220, grand_finale: 265, harmony: 350, discordant_chord: 225 }, ascetic: { serene_strike: 225 }, zen_archer: { wind_vault: 90, stillness_shot: 265 }, assassin: { smoke_bomb: 220, shadow_veil: 350 }, shadowmage: { rift_step: 90, umbral_sweep: 350 } };
         for (const c in GONE) if (Array.isArray(lr0[c])) { const back = Array.from(new Set(lr0[c])).reduce((n, a) => n + (GONE[c][a] || 0), 0); if (back) { u.jp[c] = (u.jp[c] || 0) + back; fixes.push(u.name + ': ' + back + ' ' + D.classes[c].name + ' JP returned (the class was reworked)'); } } }
+      // The class overhaul dropped these passives (passives.js, passivesGone): the JP comes back to the class that taught them.
+      { const had = new Set([...(Array.isArray(u.passivesKnown) ? u.passivesKnown : []), ...p0]), GP = D.passivesGone || {};
+        for (const c in GP) { const n = GP[c].filter(p => had.has(p)).length * D.passiveJP(c); if (n) { u.jp[c] = (u.jp[c] || 0) + n; fixes.push(u.name + ': ' + n + ' ' + D.classes[c].name + ' JP returned (passives were reworked)'); } } }
       for (const c of Object.keys(lr0)) if (D.classes[c] && D.classes[c].selectable !== false && Array.isArray(lr0[c])) u.learned[c] = Array.from(new Set(lr0[c].filter(a => D.classes[c].ab.includes(a))));
       u.passivesKnown = Array.from(new Set([...(Array.isArray(u.passivesKnown) ? u.passivesKnown : []), ...u.passives].filter(p => D.passives[p])));
       { const CM = D.comrades || {}, own = u.comrade && CM[u.comrade] ? [CM[u.comrade].cls] : [];

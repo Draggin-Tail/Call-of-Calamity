@@ -38,7 +38,7 @@ window.GAME_DATA.combatRules = {
   },
   doctrines: ['blitz', 'bastion', 'skirmish'],   // Warlord: one per team, statuses doc_<id> (bonus) and doc_<id>_cost (drawback)
   verse: { max: 6 },                       // Bard: verses banked for Crescendo (each song, and each Attack with an instrument, adds one, up to this)
-  flow: { max: 3 },                                       // Monk: openers build it, finishers spend it, gone at end of turn
+  flow: { max: 3 },                                       // Monk: openers build it, finishers spend it; it lasts until a foe's blow costs HP
   // Ranger Wilds and Warden terrain (visible hexes), and the Beastlord's Warder.
   wilds: { vineLashRange: 3, burnTurns: 2, bleedTurns: 2, spreadTurns: 3, thornCost: 1, shield: 0.33, thornsTurns: 2 },
   warder: { guardShare: 0.3, flankBonus: 0.5, biteHeal: 0.13, huntBite: 0.33, guardShield: 0.3 },   // orders (user, 2026-12-19): free, once a turn; Hunt bites now at this share of Spirit Bite, Guard shields the Warder by this share of its max HP
@@ -183,6 +183,8 @@ window.GAME_DATA.combatRules = {
     disrupt:   { negative: true, label: 'Disrupt', freezeCooldowns: 1, decrement: 'ownTurnEnd', desc: 'Disrupt: cooldowns do not count down.' },
     parry:     { label: 'Parry', parryMultiplier: 0.5, clearsAtTurnStart: 1, desc: 'Parry: the next melee hit is halved and the unit strikes back with its basic Attack if in reach. Lasts until its next turn.' },
     feral:     { label: 'Feral', critMultiplier: 2.5, decrement: 'ownTurnEnd', desc: 'Feral: its next critical hit does x2.5.' },
+    spotted:   { negative: true, label: 'Spotted', ignoresVanish: true, decrement: 'ownTurnEnd', desc: 'Spotted: cannot hide from the other side.' },
+    suppressed: { negative: true, label: 'Suppressed', blocks: ['guard'], clearsAtTurnStart: true, desc: 'Suppressed: cannot Guard or strike back until its next turn.' },
     quick:     { label: 'Quick', moveDelta: 1, decrement: 'ownTurnEnd', desc: 'Quick: +1 Move.' },
     riding:       { label: 'Riding', decrement: 'ownTurnEnd', desc: 'Riding: aboard the cart; its next drive carries this unit.' },
     braced:       { label: 'Braced', damageTakenMultiplier: 0.5, desc: 'Braced: takes half damage (counts down on its Carter\'s turns).' },

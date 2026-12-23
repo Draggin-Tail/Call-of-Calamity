@@ -51,8 +51,8 @@ ok('a one-level fall costs 8% of max HP, a collision 8%', LO.fallDmg({ max: 100 
     const flat = []; (function f(t) { for (const e of t || []) { for (const k of ['amount', 'flat', 'max']) if (typeof e[k] === 'number' && ['damage', 'heal', 'shield', 'modifyDamage'].includes(e.type)) flat.push(id); if (e.effects) f(e.effects); } })([].concat(X.triggers || []));
     if (flat.length || X.powerMods || X.painPower) bad.push(id + ' still has a flat amount'); }
   ok('every gear and passive amount is a share the text states' + (bad.length ? ': ' + bad.slice(0, 6).join('; ') : ''), bad.length === 0); }
-{ const LO2 = LO, war = LO2.derive('warrior', { MainHand: 'iron_sword' }, ['keen_edge'], null, 1), plain = LO2.derive('warrior', { MainHand: 'iron_sword' }, [], null, 1);
-  ok('Keen Edge adds flat Physical', Math.abs(war.pa - plain.pa - 1.5) < 0.01);
+{ const LO2 = LO, war = LO2.derive('warrior', { MainHand: 'iron_sword' }, ['arcane_arrow'], null, 1), plain = LO2.derive('warrior', { MainHand: 'iron_sword' }, [], null, 1);
+  ok('Arcane Arrow adds flat Magic', Math.abs(war.ma - plain.ma - 0.4) < 0.01);
   const a = LO2.derive('monk', { MainHand: 'wraps' }, [], null, 1), b = LO2.derive('monk', {}, [], null, 1), c = LO2.derive('warrior', { MainHand: 'iron_sword' }, ['martial_arts'], null, 1);
   ok('Martial Arts counts for bare hands and hand wraps only', b.pa === D.classes.monk.pa + 3 && a.crit === 6 && b.crit === 6 && c.pa === plain.pa && c.crit === plain.crit);
   const t = LO2.wornTrigger(war, [].concat(D.passives.counterstrike.triggers)[0]);

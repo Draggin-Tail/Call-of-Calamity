@@ -350,7 +350,7 @@
   const coefOf = (u, A, p, i) => { const c = u && (u.coefs || (u.mods && u.mods.coefs)); if (c && i === 0) { const key = A.isAttack ? 'attack' : A.id; if (c[key] !== undefined) return c[key]; } return p.k; };
   L.rageMult = u => { const D = G().combatRules.statuses.rage; return D && u && u.st && u.st.rage > 0 ? 1 + D.paPerStack * L.stacks(u, 'rage') : 1; };
   L.partValues = (u, A) => partsOf(A).map((p, i) => { const k = coefOf(u, A, p, i), stat = p.stat === 'magic' ? u.ma || 0 : (u.pa || 0) * L.rageMult(u); return { part: p, k, stat, v: k * stat }; });
-  L.base = (u, A) => u && A ? L.partValues(u, A).reduce((s, x) => s + x.v, 0) : 0;
+  L.base = (u, A) => u && A ? L.partValues(u, A).reduce((s, x) => s + x.v, 0) * (A.k === 'heal' ? L.pv.give(u) : 1) : 0;
   // Flat power a unit adds to this ability (passives and gear powerMods; 'unarmed' applies to fist attacks).
   L.powerBonus = function (u, A, aid) {
     let b = 0; const meleeR = G().combatRules.targeting.meleeRange, pm = u.mods ? u.mods.power : u.powerMods || {};
@@ -370,7 +370,7 @@
     return { base, parts, armor: ar, total };
   };
   L.wardBonus = (u, A) => { A = L.resolve(u, A); const w = L.wardParts(u, A); return w ? w.total - A.fx.shield : 0; };
-  L.wardFx = (u, A) => { A = L.resolve(u, A); const w = L.wardParts(u, A); return w && w.total !== A.fx.shield ? Object.assign({}, A.fx, { shield: w.total }) : (A && A.fx); };
+  L.wardFx = (u, A) => { A = L.resolve(u, A); const w = L.wardParts(u, A), fx = w && w.total !== A.fx.shield ? Object.assign({}, A.fx, { shield: w.total }) : (A && A.fx); return L.pv.buffFx(u, A, fx); };
 
   // ---- percentage damage bonuses ----
   // Every conditional or per-point bonus on a damage skill is a share of that skill's damage (.25 = +25%). The shares add together.
@@ -503,7 +503,7 @@
   };
   // Resist against one element (null = untyped magic, general Resist only): general Resist, Warded, the element's bonus, the element's resist statuses. -50 to 60.
   L.resistPct = function (tgt, element) {
-    let r = (tgt.res || 0) + L.bloodiedDef(tgt, 'res'); const S = SSR();
+    let r = (tgt.res || 0) + L.bloodiedDef(tgt, 'res') + L.pv.guardRes(tgt); const S = SSR();
     if (tgt.st) for (const k in S) {
       if (S[k].resBonus && tgt.st[k] > 0) r += S[k].resBonus;
       if (element && S[k].resElement === element && tgt.st[k] > 0) r += S[k].resPerStack * L.stacks(tgt, k);
@@ -514,7 +514,7 @@
   // Armor against a physical part; blunt weapons shave armor first on Weapon parts.
   L.armorPct = function (att, tgt, weaponPart) {
     const ig = (weaponPart && att && att.wpn) ? (att.wpn.ignoreArmor || 0) : 0;
-    let ar = (tgt.armor || 0) + L.bloodiedDef(tgt, 'armor'); const S = SSR(); if (tgt.st) for (const k in S) if (S[k].armorBonus && tgt.st[k] > 0) ar += S[k].armorBonus * L.stacks(tgt, k);   // Stand Fast, Exposed (negative, per stack) and the like
+    let ar = (tgt.armor || 0) + L.bloodiedDef(tgt, 'armor') + L.pv.guardArmor(tgt); const S = SSR(); if (tgt.st) for (const k in S) if (S[k].armorBonus && tgt.st[k] > 0) ar += S[k].armorBonus * L.stacks(tgt, k);   // Stand Fast, Exposed (negative, per stack) and the like
     ar = Math.max(0, ar);
     return Math.min(LR().mitigationCap, ar * (1 - ig / 100));
   };
@@ -538,8 +538,8 @@
   L.mitigationPct = function (att, tgt, A) {
     if (!A || A.ignore) return 0;
     const rr = (tgt.rangedReduce && (A.tags || []).includes('ranged')) ? tgt.rangedReduce : 0; // Wood Elf, Tower Shield: less damage from ranged attacks
-    const base = L.mitigationBase(att, tgt, A);
-    return rr && base < 100 ? 100 - (100 - base) * (1 - rr / 100) : base;
+    const base = L.mitigationBase(att, tgt, A), cut = L.pv.cut(tgt);   // cut: Shield Brother
+    return (rr || cut) && base < 100 ? 100 - (100 - base) * (1 - rr / 100) * (1 - cut / 100) : base;
   };
   // Damage after a defence percentage: below zero means the target absorbs it and heals.
   L.applyPct = (dmg, pct) => {
@@ -561,6 +561,7 @@
     else c += R.baseSpellCrit;
     const S = SSR(); if (att.st) for (const k in S) if (S[k].critDelta && att.st[k] > 0) c += S[k].critDelta;   // Blind
     if (att.aim > 0 && L.weaponSkill(A)) c += att.aim * G().combatRules.aim.crit;
+    c += L.pv.crit(att); if (L.pv.sureCrit(att, A)) return 100;
     if (L.focused(att, A)) return 100;                                                                          // Focus ignores the cap
     return Math.max(0, Math.min(R.critCap, c));
   };
@@ -578,7 +579,7 @@
   L.spendCritStatus = u => { const S = SSR(); if (u && u.st) for (const k in S) if (S[k].critMultiplier) u.st[k] = 0; };
   // Parry: a damaging hit from an adjacent attacker with a melee skill or a melee weapon.
   L.meleeHit = (att, A, d) => !!(att && A && A.k === 'dmg' && d === 1 && (A.r <= 1 || (L.usesWeapon(A) && L.meleeWeapon(att.wpn))));
-  L.canRiposte = (u, t) => !!(u && u.hp > 0 && u.attackId && !(t && L.fears(u, t)) && !['stun', 'mez', 'dontAct', 'charm', 'confused'].some(k => u.st[k] > 0));
+  L.canRiposte = (u, t) => !!(u && u.hp > 0 && u.attackId && !(t && L.fears(u, t)) && !['stun', 'mez', 'dontAct', 'charm', 'confused', 'suppressed'].some(k => u.st[k] > 0));
   // Triage (Salve): the heal grows with the share of HP the target is missing.
   L.triageMult = (A, t) => { const T = A && A.triage; if (!T || !t || !t.max) return 1; return 1 + Math.min(T.cap, Math.floor((1 - t.hp / t.max) / T.every + 1e-9) * T.per); };
 
@@ -709,9 +710,9 @@
   // ---- friendly fire (design/friendly_fire.md): a harmful area strikes everyone in it, the caster too when it is aimed over them.
   // Chains pick their targets, and a skill that only finds a status (Judgement Day) stays on foes.
   L.friendly = A => !!A && (A.k === 'dmg' || A.k === 'debuff') && !!A.area && A.area !== 'chain' && !A.onlyStatus;
-  L.empRange = (u, A) => L.emplaced(u) && A && (A.isAttack || L.weaponSkill(A)) ? 1 : 0;
+  L.empRange = (u, A) => (L.emplaced(u) && A && (A.isAttack || L.weaponSkill(A)) ? 1 : 0) + L.pv.reach(u, A);
   const wider = new WeakMap();
-  L.siegeA = (u, A) => { if (!A || !A.siegeRaze || !L.emplaced(u)) return A; let w = wider.get(A); if (!w) wider.set(A, w = Object.assign({}, A, { radius: (A.radius || 1) + 1 })); return w; };
+  L.siegeA = (u, A) => { A = L.pv.finisher(u, A); if (!A || !A.siegeRaze || !L.emplaced(u)) return A; let w = wider.get(A); if (!w) wider.set(A, w = Object.assign({}, A, { radius: (A.radius || 1) + 1 })); return w; };
   // An emplaced Bombardment clears the other side's walls and ground effects from the hexes it covers. Returns how many.
   L.raze = (lists, u, tiles) => { let n = 0; for (const list of lists) for (let i = list.length - 1; i >= 0; i--) { const e = list[i], team = e.owner ? e.owner.baseTeam : e.team; if (team !== u.baseTeam && tiles.has(e.x + ',' + e.y)) { list.splice(i, 1); n++; } } return n; };
   // ---- Beastlord: the Warder and its orders ----
@@ -749,8 +750,8 @@
   L.holyDmg = (g, f) => Math.max(1, Math.round(L.applyPct(g.dmg, L.mitigationPct(g.owner, f, { k: 'dmg', parts: [{ stat: 'magic', k: 1, element: 'holy' }] }))));
   // Shaman totems. Auras of one kind do not stack.
   const inAura = (t, u, dist) => dist(t, u) <= G().combatRules.totems.radius;
-  L.totemAura = (totems, u, kind, ally, dist) => totems.filter(t => t.hp > 0 && t.totem === kind && (t.baseTeam === u.team) === ally && inAura(t, u, dist)).sort((a, b) => (b.pulse || 0) - (a.pulse || 0))[0] || null;
-  L.totemMult = (totems, u, dist) => u && totems.length && L.totemAura(totems, u, 'flame', true, dist) ? 1 + G().combatRules.totems.flameDmg : 1;
+  L.totemAura = (totems, u, kind, ally, dist) => totems.concat(L.pv.walkers()).filter(t => t.hp > 0 && t.totem === kind && (t.baseTeam === u.team) === ally && inAura(t, u, dist)).sort((a, b) => (b.pulse || 0) - (a.pulse || 0))[0] || null;
+  L.totemMult = (totems, u, dist) => u && L.pv.walks(totems) && L.totemAura(totems, u, 'flame', true, dist) ? 1 + G().combatRules.totems.flameDmg : 1;
   // A new totem beyond the cap removes the caster's oldest.
   L.totemTrim = (totems, owner) => { const mine = totems.filter(t => t.owner === owner); while (mine.length > G().combatRules.totems.max) { const t = mine.shift(); t.hp = 0; totems.splice(totems.indexOf(t), 1); } };
   // The totem network: the caster's totems joined by links to any totem whose aura holds the target.
@@ -801,7 +802,7 @@
   // Needs a melee weapon and a unit able to act; the weapon's range is the zone's reach. One Opportunity Strike per foe per round.
   L.zoneStrikers = (mover, from, units, dist, walls, round) => units.filter(z => z.hp > 0 && z.team !== mover.team
     && (z.st.holdline > 0 || (walls || []).some(w => w.team === z.baseTeam && w.x === z.x && w.y === z.y))
-    && L.meleeWeapon(z.wpn) && !L.fears(z, mover) && !(z.st.stun > 0 || z.st.dontAct > 0 || z.st.mez > 0 || z.st.charm > 0)
+    && L.meleeWeapon(z.wpn) && !L.fears(z, mover) && !(z.st.suppressed > 0) && !L.pv.has(mover, 'light_feet') && !(z.st.stun > 0 || z.st.dontAct > 0 || z.st.mez > 0 || z.st.charm > 0)
     && dist(z, from) <= (z.wpn.r || 1) && !(z.zoneHit && z.zoneHit.get(mover) === round));
   L.zoneMark = (z, mover, round) => { (z.zoneHit || (z.zoneHit = new Map())).set(mover, round); };
   // Walls and banners are board objects { x, y, team, owner, turns }. A wall stops only the other side's movement (shots and spells pass over).
@@ -815,8 +816,10 @@
   L.farSide = (att, tgt) => { const SH = window.GAME_SHAPES, d = SH.DIRS[SH.dirIndex(att, tgt)], c = SH.toCube(tgt.x, tgt.y); return SH.fromCube(c.q + d[0], c.r + d[1]); };
 
   // ---- Monk: Flow. An opener builds 1 if it differs from the last opener this turn; a finisher spends it all. ----
-  L.flowReset = u => { u.flow = 0; u.lastOpener = null; };
-  L.flowStep = (u, A) => { if (!A) return; if (A.finisher) u.flow = 0; else if (A.opener) { if (u.lastOpener !== A.id) u.flow = Math.min(G().combatRules.flow.max, (u.flow || 0) + 1); u.lastOpener = A.id; } };
+  // Flow lasts from turn to turn until a foe's blow costs the unit HP (user, 2026-12-22): L.flowBreak. A new turn may open with any opener.
+  L.flowReset = u => { u.lastOpener = null; };
+  L.flowBreak = u => { u.flow = 0; u.fistEl = null; };
+  L.flowStep = (u, A) => { if (!A) return; if (L.pv.has(u, 'spellfist') && L.isSpell(A) && !A.finisher) { if (!A.opener) u.flow = Math.min(G().combatRules.flow.max, (u.flow || 0) + 1); const e = L.pv.elementOf(A); if (e) u.fistEl = e; } if (A.finisher) { u.flow = 0; u.fistEl = null; } else if (A.opener) { if (u.lastOpener !== A.id) u.flow = Math.min(G().combatRules.flow.max, (u.flow || 0) + 1); u.lastOpener = A.id; } };
   // ---- Rogue: coatings. env = { apply(t, fx), cancel(t) }; foes = those the weapon skill hit. One charge a skill; doubled from Vanish. ----
   L.coatSet = (u, A) => { u.coat = A.coat; u.coatN = G().combatRules.coatings.hits; u.coatDot = A.coatDot || 0; };
   L.coatStrike = (env, u, A, foes, hidden) => {
@@ -844,6 +847,7 @@
     if (u.contract === h) m *= R.contract.mult * (A.contractMult || 1);
     if (A.execute) m *= 1 + Math.min(A.execute, Math.max(0, 1 - h.hp / h.max));
     if (A.vantage && dh > 0) m *= 1 + Math.min(R.vantage.max, R.vantage.per * dh);
+    m *= L.pv.hitMult(u, A, h, dh);
     return m;
   };
   // ---- Shadowmage: its own Charge (u.shade) and rifts { x, y, owner, team, turns } (aged by L.fieldTick, dropped by L.fieldDrop). ----
@@ -913,14 +917,14 @@
   L.stacks = (t, k) => (t && t.st && t.st[k] > 0) ? ((t.stk && t.stk[k]) || 1) : 0;
   // Sum of speedDelta over active statuses (per stack): Haste, Slow, Chill.
   L.speedMod = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].speedDelta && u.st[k] > 0) d += S[k].speedDelta * L.stacks(u, k); return d; };
-  L.moveMod = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].moveDelta && u.st[k] > 0) d += S[k].moveDelta; return d + L.lawMove(u); };
+  L.moveMod = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].moveDelta && u.st[k] > 0) d += S[k].moveDelta; return d + L.lawMove(u) + (u && u.tempoMv || 0); };
   L.apMod = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].apDelta && u.st[k] > 0) d += S[k].apDelta; return d; };
   L.healMult = t => { let m = 1; const S = SSR(); if (t && t.st) for (const k in S) if (S[k].healMultiplier && t.st[k] > 0) m *= S[k].healMultiplier; m *= L.lawHeal();
     { const N = L.lawNow, near = N && N.u && t && L.cartNear(N.u, t); if (near && N.u.steadyHands) m = Math.max(1, m); if (near && N.A && N.A.cartBoost) m *= N.A.cartBoost; }   // Carter: Steady Hands, Hearth Kettle
     return m; };
   L.onceDmg = () => { const S = SSR(); return Object.keys(S).filter(k => S[k].consumedOnAttack && S[k].damageDealtMultiplier); };   // Empowered, Siphoned: spent by the next damaging skill
   L.onceMult = (k, t) => { const s = SSR()[k], b = s && s.vsBloodied; return b && t && t.max && t.hp < t.max * b.below ? b.mult : s.damageDealtMultiplier; };   // Siphon Strength: a finisher
-  L.dealtMult = u => { let m = 1; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].damageDealtMultiplier && !S[k].consumedOnAttack && u.st[k] > 0) m *= S[k].damageDealtMultiplier; return m; };
+  L.dealtMult = u => { let m = 1; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].damageDealtMultiplier && !S[k].consumedOnAttack && u.st[k] > 0) m *= S[k].damageDealtMultiplier; return m * L.pv.dealt(u); };
   L.manaRegenBonus = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].manaRegenPct && u.st[k] > 0) d += Math.max(1, Math.round((u.manaMax || 0) * S[k].manaRegenPct / 100)); return d; };
   L.flatTaken = t => { let d = 0; const S = SSR(); if (t && t.st) for (const k in S) if (S[k].flatTakenK && t.st[k] > 0) d += Math.max(1, Math.round(S[k].flatTakenK * (t.judgeMa || LR().refStat))); return d; };   // Judged
   L.lifesteal = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].lifesteal && u.st[k] > 0) d += S[k].lifesteal; return d; };
@@ -1238,7 +1242,8 @@
   };
   // ---- Songweaver: a song replays, free, as the singer's next turn starts. Recasting refreshes it; Silence stops it. ----
   const encores = new WeakMap();
-  L.encoreOf = A => { let v = encores.get(A); if (!v) { v = Object.assign({}, A, A.encore, { encore: null, cd: 0 }); encores.set(A, v); } return v; };
+  L.encoreOf = (A, u) => { const k = u && L.pv.poet(u) || 0; if (k) { const B = L.encoreOf(A), up = v => typeof v === 'number' ? v * (1 + k) : v; return Object.assign({}, B, B.parts ? { parts: B.parts.map(p => Object.assign({}, p, { k: up(p.k) })) } : null); }
+    let v = encores.get(A); if (!v) { v = Object.assign({}, A, A.encore, { encore: null, cd: 0 }); encores.set(A, v); } return v; };
   L.songStart = (u, a, A, t, tile) => { if (!A.encore) return; u.songs = (u.songs || []).filter(s => s.a !== a); const at = tile || t || u; u.songs.push({ a, x: at.x, y: at.y, t: A.encore.followTarget ? t || null : null }); };
   L.songsDue = u => { const s = u.songs || []; u.songs = []; return u.st.silence > 0 ? [] : s; };
 
@@ -1253,7 +1258,7 @@
   // ---- Casts: aimed at a unit (the cast follows it) or at a hex, empty ones included. Both engines keep u.cast = { a, t, tile, meter, need, ... }: t is the unit followed, tile where it would land now. ----
   // how a skill's cast can be aimed: 'unit' (one target), 'area', or null (no cast time, centred on the caster, or a summon)
   L.castAims = A => !A || !(A.ct > 0) || A.self || A.corpse || !['dmg', 'debuff', 'heal', 'buff'].includes(A.k) ? null : A.area ? 'area' : 'unit';
-  L.castNeed = (u, A) => { const C = G().combatRules.cast; return Math.ceil(Math.max(C.minThreshold, Math.min(C.maxCt, A.ct) - (u.castHaste || 0))); };
+  L.castNeed = (u, A) => { const C = G().combatRules.cast; return Math.ceil(Math.max(C.minThreshold, Math.min(C.maxCt, A.ct) - (u.castHaste || 0) - L.pv.haste(u))); };
   // may u's cast of A follow t? Never one it fears; an attack never its caster; a buff only its own side
   L.castFollows = (u, A, t) => !!t && !L.fears(u, t) && (A.k === 'buff' ? t.team === u.team && !t.totem : A.k === 'heal' ? !t.totem : (L.castAims(A) === 'area' || t !== u) && !t.gate && (A.k === 'dmg' || !t.totem));
   // keeps each cast on the unit it follows; one that fell or went out of sight leaves the cast on the hex it was last seen on
@@ -1262,6 +1267,192 @@
   L.castLeave = (units, t) => { for (const u of units) if (u.cast && u.cast.t === t && !u.cast.boss) { u.cast.t = null; u.cast.tile = { x: t.x, y: t.y }; } };   // t is falling where it stands
   // who a one-target cast left on a hex strikes: whoever stands there, friend or foe (friendly_fire.md); nobody unseen, and never its own caster with an attack
   L.castFinds = (u, A, o, hidden) => { if (!o || o.hp <= 0 || o.gate || (o.baseTeam !== u.baseTeam && hidden(o, u))) return null; if (A.k === 'dmg') return o === u ? null : o; if (o.totem) return null; return A.k === 'debuff' ? (o === u ? null : o) : A.k === 'buff' && o.team !== u.team ? null : o; };
+
+  // =====================================================================================
+  // Passives with rules of their own (design/build_spec_2026-12-22.md, phase 2; texts and numbers in passives.js). A unit's passives are in u.pas (a Set,
+  // innate and slotted). Each engine sets L.pv.env for its battle: { units(), dist(a, b), ht(x, y), round(), active(), cur(), apply(t, fx, src), heal(t, n, src),
+  // shield(t, n), loss(t, n, src), elem(src, t, power, element, label), strike(w, t), push(t, from, hexes, src), ap(n), hidden(t, v), nbrs(x, y), ground(u), fields(), rand(), say(text) }.
+  // Units taken outside a battle (the shell's previews) have no u.pas and no env, and every rule here is then silent.
+  // =====================================================================================
+  const PV = L.pv = { env: null, st: {} }, num = id => (G().passives[id] || {}).n || {};
+  const has = PV.has = (u, id) => !!(u && u.pas && u.pas.has(id));
+  PV.reset = env => { PV.env = env; PV.st = { tempo: null, torch: {} }; };
+  const on = () => PV.env, near = (u, r, f) => on().units().filter(w => w !== u && w.hp > 0 && !w.totem && !w.obj && on().dist(w, u) <= r && f(w));
+  const allies = (u, r) => near(u, r, w => w.team === u.team), foesBy = (u, r) => near(u, r, w => w.team !== u.team);
+  const harmed = t => { const S = SSR(); return Object.keys(S).some(k => S[k].negative && (S[k].tick ? t.st[k] : t.st[k] > 0)); };
+  PV.elementOf = A => { const p = partsOf(A).find(x => x.element); return p ? p.element : (A && A.tags || []).find(t => t in PENALTY()) || null; };
+  let pen = null; const PENALTY = () => { if (!pen) { pen = {}; const S = SSR(); for (const k in S) if (S[k].resElement && S[k].resPerStack < 0) pen[S[k].resElement] = k; } return pen; };
+  // ---- standing numbers ----
+  PV.guardArmor = t => { if (!t || !t.pas) return 0; let a = 0;
+    if (t.hitSet && has(t, 'battle_tested')) a += num('battle_tested').armor * Math.min(num('battle_tested').max, t.hitSet.size);
+    if (t.still && has(t, 'still_point')) a += num('still_point').armor;
+    if (on() && has(t, 'dread_armor')) a += num('dread_armor').armor * Math.min(num('dread_armor').max, foesBy(t, 1).filter(harmed).length);
+    return a; };
+  PV.guardRes = t => t && t.still && has(t, 'still_point') ? num('still_point').armor : 0;
+  PV.cut = t => !on() || !t || !t.st || t.totem || t.obj ? 0 : (al => al.length && (has(t, 'shield_brother') || al.some(w => has(w, 'shield_brother'))) ? num('shield_brother').cut : 0)(PV.any('shield_brother') ? allies(t, 1) : []);
+  PV.any = id => !!on() && on().units().some(w => has(w, id));   // a cheap way out when nobody has it
+  PV.crit = u => (u && u.breathCrit || 0) * (num('measured_breath').crit || 0);
+  PV.sureCrit = (u, A) => !!(u && L.isSpell(A) && has(u, 'from_nowhere') && (u.nowhere || (u.st && u.st.vanish > 0)));
+  PV.dealt = u => { if (!u || !u.pas) return 1; let m = 1;
+    if (has(u, 'vow_of_mercy')) m *= num('vow_of_mercy').dealt;
+    if (on() && has(u, 'thick_of_it')) m *= 1 + num('thick_of_it').per * Math.min(num('thick_of_it').max, foesBy(u, 1).filter(f => !on().hidden(f, u)).length);
+    if (has(u, 'lone_wolf') && PV.alone(u)) m *= num('lone_wolf').mult;
+    return m; };
+  PV.give = u => (has(u, 'vow_of_mercy') ? num('vow_of_mercy').give : 1) * (on() && has(u, 'chorus') && allies(u, 1).length >= 2 ? num('chorus').give : 1);
+  PV.haste = u => has(u, 'standing_ritual') && !u.movedAny ? num('standing_ritual').haste : 0;
+  PV.reach = (u, A) => A && A.r > 1 && u && L.shooter(u.wpn) && has(u, 'spellstring') && L.isSpell(A) && !A.self && !L.usesWeapon(A) ? Math.max(0, (u.wpn.r || 0) - A.r) : 0;
+  const kindOf = A => !A ? null : L.usesWeapon(A) ? 'w' : L.isSpell(A) ? 's' : null;
+  PV.canShatter = (u, A, h) => !!(h && h.st && h.st.freeze > 0 && h.frozenBy && h.frozenBy.team === u.team && has(h.frozenBy, 'shatter_point') && L.usesWeapon(A) && !(on() && h.frozenIn && h.frozenIn === on().cur()));
+  PV.hitMult = (u, A, h, dh) => { if (!on() || h.team === u.team && !h.totem) return 1; let m = 1;
+    if (has(u, 'demolisher') && (h.totem || h.obj || (h.st && h.st.shield > 0))) m *= num('demolisher').mult;
+    if (has(u, 'from_on_high') && dh > 0) m *= 1 + num('from_on_high').per * Math.min(num('from_on_high').max, dh);
+    if (has(u, 'syncopation')) { const k = kindOf(A); if (k && u.sync && u.sync !== k) m *= num('syncopation').mult; }
+    if (h.leadBy && h.leadBy !== u && h.leadBy.team === u.team) m *= num('lead_by_example').mult;
+    if (PV.canShatter(u, A, h)) m *= num('shatter_point').mult;
+    return m; };
+  // Spellfist: the finisher takes the last spell's element
+  PV.finisher = (u, A) => A && A.finisher && u && u.fistEl && has(u, 'spellfist') && A.parts && !A.fisted ? Object.assign({}, A, { fisted: 1, parts: A.parts.map(p => Object.assign({}, p, { element: u.fistEl })) }) : A;
+  // what a buff gives: Resonance's extra turn, stronger shields
+  const TURNLESS = new Set(['shield', 'deathSave']);
+  PV.buffFx = (u, A, fx) => { if (!fx || !u || !u.pas || !A || (A.k !== 'buff' && A.k !== 'self')) return fx; const g = PV.give(u), long = A.k === 'buff' && has(u, 'resonance'); if (g === 1 && !long) return fx; const o = {}, S = SSR();
+    for (const k in fx) { let v = fx[k]; if (k === 'shield') v = Math.round(v * g); else if (long && !TURNLESS.has(k) && S[k] && !S[k].negative) v = Array.isArray(v) ? [v[0] + 1, ...v.slice(1)] : v + 1; o[k] = v; } return o; };
+  PV.poet = u => has(u, 'war_poet') ? num('war_poet').per * Math.min(num('war_poet').max, u.poet || 0) : 0;
+  // Walking Totem: the last totem's aura goes where the Shaman goes
+  PV.walks = totems => totems.length > 0 || PV.any('walking_totem');
+  PV.walkers = () => !on() ? [] : on().units().filter(w => w.walkTotem && has(w, 'walking_totem')).map(w => ({ hp: 1, x: w.x, y: w.y, totem: w.walkTotem.kind, pulse: Math.round((w.walkTotem.pulse || 0) * num('walking_totem').share), baseTeam: w.baseTeam, team: w.team, owner: w, n: w.walkTotem.n }));
+  // Living Cover: is the ally a on the hex just before t, on the straight way from s?
+  PV.covered = (s, t, A, team) => { if (!on() || !t || t.totem || !A || (A.k !== 'dmg' && A.k !== 'debuff') || A.area && A.area !== 'chain' || !PV.any('living_cover')) return false;
+    const d = on().dist(s, t); if (d < 2 || t.team === team) return false;
+    const c = p => ({ q: p.x - (p.y - (p.y & 1)) / 2, r: p.y }), a = c(s), b = c(t), f = (d - 1) / d, q = a.q + (b.q - a.q) * f, r = a.r + (b.r - a.r) * f;
+    let x = Math.round(q), z = Math.round(r), y = Math.round(-q - r); const dx = Math.abs(x - q), dy = Math.abs(y + q + r), dz = Math.abs(z - r); if (dx > dy && dx > dz) x = -y - z; else if (dz >= dy) z = -x - y;
+    const hx = x + (z - (z & 1)) / 2; return on().units().some(w => w !== t && w.team === t.team && w.x === hx && w.y === z && has(w, 'living_cover')); };
+  // Afterimage flanks from anywhere; Pack Tactics (yours, or your owner's) when you and any other ally both stand next to the foe
+  PV.flanks = (u, t) => !!u && !!t && t.team !== u.team && (!!(u.pas && u.afterimg) || !!on() && (has(u, 'pack_tactics') || has(u.owner, 'pack_tactics')) && on().dist(u, t) === 1 && near(t, 1, w => w !== u && w.team === u.team).length > 0);
+  PV.alone = u => !!on() && !allies(u, num('lone_wolf').r).length;
+  PV.noHeal = (u, m) => m !== u && has(m, 'lone_wolf') && m.team === u.team && PV.alone(m);   // Lone Wolf: out of reach of friends, out of reach of their heals
+  // ---- mana ----
+  const mana = (u, pct) => { if (u.manaMax) u.mana = Math.min(u.manaMax, u.mana + Math.max(1, Math.round(u.manaMax * pct / 100))); };
+  PV.bloodCost = (u, short) => Math.max(1, Math.ceil(u.max * num('blood_casting').hp * short));
+  PV.bloodPays = (u, short) => short > 0 && has(u, 'blood_casting') && u.hp > PV.bloodCost(u, short);
+  PV.payMana = (u, mc) => { const short = mc - u.mana; if (!PV.bloodPays(u, short)) return mc; const n = PV.bloodCost(u, short); u.hp -= n; on() && on().say(`${u.n} pays ${n} HP for the spell`); return u.mana; };
+  PV.cleansed = c => { const s = c > 0 && on() && on().cur(), u = s && s.u; if (u && has(u, 'faithful')) mana(u, num('faithful').mana * c); };
+  // ---- the turn ----
+  PV.turnStart = u => { u.hitSet = null; u.still = false; u.attacked = false; u.breathCrit = u.breath || 0; u.breath = 0; u.tempoMv = 0; u.firstHit = false; u.lingered = false; if (!on() || u.follows || u.obj) return 0;
+    const T = PV.st.tempo; PV.st.tempo = null; if (T && T.u !== u && T.u.hp > 0 && T.u.baseTeam === u.baseTeam) u.tempoMv = 1;
+    let ap = u.pvAP || 0; u.pvAP = 0; const by = PV.st.torch[u.baseTeam]; if (by && by !== u && !u.owner) { PV.st.torch[u.baseTeam] = null; ap++; on().say(`${u.n} takes the torch from ${by.n} (+1 AP)`); }
+    return ap; };
+  PV.turnEnd = (u, left) => { if (!on()) return; left = Math.max(0, left);
+    if (left && has(u, 'stored_breath')) mana(u, num('stored_breath').mana * left);
+    if (has(u, 'measured_breath')) u.breath = left;
+    if (has(u, 'still_point') && !u.attacked) u.still = true;
+    if (left >= num('pass_the_torch').ap && has(u, 'pass_the_torch')) PV.st.torch[u.baseTeam] = u;
+    if (has(u, 'tempo')) PV.st.tempo = { u };
+    if (has(u, 'overgrown') && PV.onOwnGround(u)) on().apply(u, { thorns: num('overgrown').turns }, u);
+    u.tempoMv = 0; };
+  PV.onOwnGround = (u, p) => on().fields().some(g => g.owner === u && g.x === (p || u).x && g.y === (p || u).y);
+  // Serene Aura: after the usual countdown, a second one for the harmful statuses of a unit beside the holder
+  PV.fade = (u, keys, gone) => { if (!PV.any('serene_aura') || !allies(u, 1).some(w => has(w, 'serene_aura'))) return; const S = SSR(); for (const k of keys) if (S[k].negative && u.st[k] > 0 && --u.st[k] <= 0) gone(k); };
+  // ---- using a skill ----
+  PV.before = (u, A) => { u.actHit = new Set(); u.attuned = new Set(); u.leyline = false; if (A && A.k === 'dmg') u.attacked = true; };
+  PV.used = (u, A) => { if (A && L.isSpell(A) && on() && has(u, 'tailwind')) u.st.quick = Math.max(u.st.quick || 0, 2); };
+  PV.after = (u, A) => { if (!on() || !A) return; const n = u.actHit ? u.actHit.size : 0, k = kindOf(A);
+    if (n >= 2 && has(u, 'line_breaker')) on().shield(u, Math.max(1, Math.round(num('line_breaker').shield * u.pa)));
+    if (k === 'w' && n) { u.afterimg = false; if (u.primed && u.primedUsed) u.primed = null; u.primedUsed = false; }
+    if (k) u.sync = k; u.nowhere = false;
+    if (L.isSpell(A) && !L.usesWeapon(A) && has(u, 'spell_primer')) { const e = PV.elementOf(A); if (e && PENALTY()[e]) u.primed = PENALTY()[e]; }
+    PV.lasting(); };
+  PV.lasting = () => { if (!PV.any('lasting_ground')) return; for (const e of on().fields()) if (e.owner && !e.longer && has(e.owner, 'lasting_ground')) { e.longer = true; e.turns += num('lasting_ground').turns; } };
+  // after a buff: Crowd Work, Reflected. enchant(t, turns): the engine's way to lay the same enchantment
+  PV.buffed = (u, A, grp, enchant) => { if (!on() || !A || A.k !== 'buff') return; const others = grp.filter(m => m !== u && m.team === u.team && !m.totem && !m.obj);
+    if (others.length >= 2 && has(u, 'crowd_work')) { const c = L.manaCost(A, u); if (c > 0 && u.manaMax) u.mana = Math.min(u.manaMax, u.mana + Math.round(c * num('crowd_work').share)); }
+    if (others.length && !grp.includes(u) && has(u, 'reflected')) { const fx = L.wardFx(u, A) || {}, o = {}, S = SSR();
+      for (const k in fx) { const v = fx[k]; if (k === 'shield') o[k] = Math.max(1, Math.round(v / 2)); else if (S[k] && !S[k].negative && !TURNLESS.has(k) && !k.startsWith('ward_') && k !== 'riding' && k !== 'intercept') { const h = Array.isArray(v) ? [Math.ceil(v[0] / 2), ...v.slice(1)] : Math.ceil(v / 2); if (Array.isArray(h) || !(u.st[k] >= h)) o[k] = h; } }
+      if (Object.keys(o).length) on().apply(u, o, u);
+      if (A.enchant && enchant) enchant(u, Math.max(1, Math.ceil((A.turns || 2) / 2))); } };
+  PV.healed = (u, m) => { if (m !== u && m.team === u.team && has(u, 'lifted_spirits')) m.st.quick = Math.max(m.st.quick || 0, 1); };
+  // ---- a hit that cost HP (or shield): called by hurt() beside onHit ----
+  let reacting = false;
+  PV.struck = (u, t, A) => { if (t.pas && u.team !== t.team && (t.flow || 0) > 0) L.flowBreak(t); };
+  PV.onHit = (u, t, d, A) => { if (!on() || t.totem || t.obj || u.team === t.team) return; const E = on(), alive = t.hp > 0, wpn = L.usesWeapon(A), S = SSR(), P = PENALTY();
+    if (PV.canShatter(u, A, t)) { t.st.freeze = 0; t.frozenBy = null; E.say(`${t.n} is shattered`); }
+    if (t.leadBy && t.leadBy !== u && t.leadBy.team === u.team) t.leadBy = null;
+    if (has(u, 'lead_by_example')) t.leadBy = u;
+    if (u.actHit) u.actHit.add(t); if (has(u, 'battle_tested') && E.active() === u) (u.hitSet = u.hitSet || new Set()).add(t);
+    if (has(u, 'tithe')) { const m = near(u, 99, w => w.team === u.team && w.hp < w.max && !PV.noHeal(u, w)).sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; if (m) E.heal(m, Math.max(1, Math.round(d * num('tithe').share)), u); }
+    if (wpn) {
+      if (has(u, 'mana_leech') && t.manaMax && t.mana > 0) { const n = Math.min(t.mana, Math.max(1, Math.round(t.manaMax * num('mana_leech').mana))); t.mana -= n; u.mana = Math.min(u.manaMax || 0, u.mana + n); }
+      if (has(u, 'leyline_shot') && !u.leyline && Object.values(P).some(k => t.st[k] > 0)) { u.leyline = true; mana(u, num('leyline_shot').mana); }
+      if (has(u, 'war_poet') && u.songs && u.songs.length) u.poet = Math.min(num('war_poet').max, (u.poet || 0) + 1);
+      if (alive && u.primed) { E.apply(t, { [u.primed]: num('spell_primer').turns }, u); u.primedUsed = true; }
+      if (alive && has(t, 'thornhide')) E.apply(t, { thorns: num('thornhide').turns }, t);
+      if (alive && has(u, 'ground_eater')) PV.eat(u, t);
+    }
+    if (!alive || t.hp <= 0) return;
+    if (has(u, 'attunement') && !(A && A.isAttack)) { const e = PV.elementOf(A); if (e && P[e] && partsOf(A).length && u.attuned && !u.attuned.has(t)) { u.attuned.add(t); if (E.rand() < num('attunement').chance) E.apply(t, { [P[e]]: num('attunement').turns }, u); } }
+    if (has(u, 'lingering_wounds') && !u.lingered && (t.st.poison || t.st.bleed)) { u.lingered = true; for (const k of ['poison', 'bleed']) if (t.st[k]) { for (const i of L.dotInsts(t.st[k])) i.n++; if (t.st[k].inst) L.dotSum(t.st[k]); } }
+    if (A && A.area && has(u, 'suppression')) { t.guard = false; t.armed = []; E.apply(t, { suppressed: 1 }, u); }
+    if (E.active() === u && !u.firstHit) { u.firstHit = true; if (has(u, 'momentum') && (u.hexMoved || 0) >= num('momentum').hexes) E.push(t, u, 1, u); }
+    if (!reacting && (t.st.stun > 0 || t.st.root > 0) && t.hp > 0) for (const w of near(t, 1, w => w !== u && w.team === u.team && has(w, 'pile_on') && w.pileRound !== E.round())) { if (t.hp <= 0) break; w.pileRound = E.round(); react(w, t, 'piles on'); } };
+  const react = (w, t, verb) => { reacting = true; try { on().strike(w, t, verb); } finally { reacting = false; } };
+  PV.eat = (u, t) => { const E = on(), n = num('ground_eater'), g = new Set(E.ground(u)), dot = Math.max(1, Math.round(n.dot * Math.max(u.pa, u.ma)));
+    if (g.has('burn')) E.apply(t, { burn: [n.turns, dot] }, u); if (g.has('thorn') || g.has('briar')) E.apply(t, { bleed: [n.turns, dot] }, u);
+    if (g.has('water')) E.apply(t, { static: 3 }, u); if (g.has('ice')) E.apply(t, { chill: 2 }, u);
+    if (g.has('holy') && t.hp > 0) E.elem(u, t, Math.max(1, Math.round(n.holy * u.ma)), 'holy', 'ground_eater');
+    if (g.has('vine')) { const f = near(t, 2, w => w.team === t.team && !E.hidden(w, u)).sort((a, b) => E.dist(a, t) - E.dist(b, t) || a.hp - b.hp)[0]; if (f) E.elem(u, f, Math.max(1, Math.round(n.lash * u.pa)), 'nature', 'ground_eater'); } };
+  // ---- statuses: before and after applyFx ----
+  PV.fxStart = t => ({ freeze: t.st.freeze > 0 });
+  let spreading = false;
+  PV.fxEnd = (t, fx, src, was) => { if (!on()) return; const S = SSR(), E = on(); if (src && t.st.freeze > 0 && !was.freeze) { t.frozenBy = src; t.frozenIn = E.cur(); }
+    for (const k in fx) if (S[k] && S[k].negative && k !== 'fear') t.newest = [k, fx[k]];
+    if (!src || spreading) return; spreading = true; try {
+      if (fx.burn && t.st.burn && t.st.poison && src.team !== t.team && has(src, 'volatile_blood')) { const n = Math.max(0, L.dotInsts(t.st.poison).reduce((s, i) => s + L.dotDefence(t, 'poison', i.d), 0)); if (n) { E.say(`The poison in ${t.n} flares`); E.loss(t, n, src); } }
+      if (fx.regen && src.team === t.team && has(src, 'creeping_growth') && t.st.regen) { const m = near(t, 1, w => w.team === t.team && !w.st.regen).sort((a, b) => a.hp / a.max - b.hp / b.max)[0], v = fx.regen; if (m && typeof v[1] === 'number') E.apply(m, { regen: [v[0], Math.max(1, Math.round(v[1] * num('creeping_growth').share))] }, src); }
+      if (fx.fear && t.st.fear > 0 && src.team !== t.team && has(src, 'spreading_dread') && t.newest) { const [k, v] = t.newest; if (!hard(k) && (S[k].tick ? t.st[k] : t.st[k] > 0)) for (const f of near(t, 1, w => w.team === t.team)) E.apply(f, { [k]: v }, src); }
+    } finally { spreading = false; } };
+  const hard = k => { const D = SSR()[k] || {}; return !!(D.skipsTurn || D.switchesTeam || ['confused', 'mez', 'charm', 'stun', 'freeze', 'fear', 'quarry', 'contract', 'judged'].includes(k)); };
+  let chained = false;
+  PV.discharged = (src, t) => { if (chained || !src || !has(src, 'chain_reaction')) return; chained = true; try { for (const f of near(t, 1, w => w.team === t.team)) on().apply(f, { static: 3 }, src); } finally { chained = false; } };
+  // ---- shoves. info = { moved, hit: [x, y] of what stopped it, or null } ----
+  PV.held = t => !!(t && t.st && t.st.shield > 0 && has(t, 'anchored'));
+  PV.shoved = (t, src, info) => { if (!on() || t.hp <= 0 || t.totem || t.obj) return; const E = on();
+    if (info.hit) { const w = E.units().find(w => w !== t && w.x === info.hit[0] && w.y === info.hit[1] && w.team !== t.team && has(w, 'anvil')); if (w) { E.say(`${t.n} breaks on ${w.n}`); E.loss(t, L.collisionDmg(t), w); if (t.hp <= 0) return; } }
+    if (!src || src.team === t.team) return;
+    if (has(src, 'off_balance') && (info.moved || info.hit)) E.apply(t, { exposed: num('off_balance').turns }, src);
+    if (info.moved && !reacting) for (const w of near(t, 1, w => w !== src && w.team === src.team && has(w, 'follow_through') && !w.tf.follow_through)) { if (t.hp <= 0) break; w.tf.follow_through = true; react(w, t, 'follows through on'); } };
+  // ---- deaths ----
+  PV.fell = (v, killer) => { if (!on() || v.totem || v.obj) return; const E = on(), S = SSR();
+    for (const w of E.units()) { if (w === v) continue;
+      if (w.quarry === v && has(w, 'blood_in_the_water')) { const f = E.units().filter(f => f !== v && f.hp > 0 && f.team === v.team && !f.obj && !E.hidden(f, w)).sort((a, b) => E.dist(a, v) - E.dist(b, v))[0]; if (f) { w.quarry = f; f.st.quarry = num('blood_in_the_water').turns; E.say(`${f.n} is ${w.n}'s new Quarry`); } }
+      if (w.team === v.team && !v.owner && has(w, 'avenger')) { if (E.active() === w) E.ap(1); else w.pvAP = (w.pvAP || 0) + 1; if (killer && killer.hp > 0 && killer.team !== v.team) E.apply(killer, { judged: num('avenger').turns }, w); } }
+    if (killer && killer.team !== v.team && has(killer, 'death_rattle')) { const f = E.units().filter(f => f !== v && f.hp > 0 && f.team === v.team && !f.obj).sort((a, b) => E.dist(a, v) - E.dist(b, v))[0];
+      if (f) for (const k in S) if (S[k].negative && !hard(k)) { if (S[k].tick) { if (v.st[k]) for (const i of L.dotInsts(v.st[k])) E.apply(f, { [k]: [i.n, i.d] }, killer); } else if (v.st[k] > 0) for (let i = 0; i < Math.max(1, L.stacks(v, k)); i++) E.apply(f, { [k]: v.st[k] }, killer); } } };
+  // ---- moving ----
+  PV.trail = (u, path) => { if (has(u, 'pathfinder')) u.trail = new Set(path.map(p => p[0] + ',' + p[1])); };
+  PV.trails = u => { if (!PV.any('pathfinder')) return null; const s = new Set(); for (const w of on().units()) if (w !== u && w.team === u.team && w.trail) for (const k of w.trail) s.add(k); return s.size ? s : null; };
+  // Blood Scent: extra hexes, only to a hex nearer to a Bloodied foe. mv: the move asked for
+  PV.scent = (u, mv, walk) => { if (!on() || !has(u, 'blood_scent') || mv !== walk || u.hasMovedThisTurn) return null; const B = G().combatRules.resourceCosts.bloodiedThreshold, fs = on().units().filter(f => f.team !== u.team && f.hp > 0 && f.hp <= f.max * B && !f.obj && !on().hidden(f, u)); if (!fs.length) return null;
+    return { mv: num('blood_scent').mv, ok: (x, y) => fs.some(f => on().dist({ x, y }, f) < on().dist(u, f)) }; };
+  // Shared Soul: what a summon is given
+  PV.shared = (owner, slotted) => has(owner, 'shared_soul') ? (slotted || []).filter(p => p !== 'shared_soul').slice(0, 1) : [];
+  // ---- what the screens say ----
+  PV.words = u => { if (!u || !u.pas) return []; const o = [], a = PV.guardArmor(u); if (a) o.push('+' + a + '% armor (passives)'); if (u.breathCrit) o.push('+' + PV.crit(u) + '% crit'); if (u.primed) o.push('next weapon hit: ' + SSR()[u.primed].label); if (u.fistEl) o.push('next finisher: ' + u.fistEl); if (u.afterimg) o.push('next weapon hit flanks'); if (u.walkTotem && has(u, 'walking_totem')) o.push('carrying ' + u.walkTotem.n); return o; };
+  // ---- the AI: what passives add to a skill on a foe, and to a hex. Values at level-1 scale, like the rest of ai.js ----
+  PV.aiSkill = (u, A, t) => { if (!on()) return 0; let v = 0; const fx = A.fx || {}, shove = (A.triggers || []).some(g => (g.effects || []).some(e => e.type === 'push' || e.type === 'pull'));
+    if (shove && !PV.held(t)) { if (has(u, 'off_balance')) v += 1.5; if (PV.any('follow_through') && near(t, 2, w => w !== u && w.team === u.team && has(w, 'follow_through') && !w.tf.follow_through).length) v += 2; }
+    if ((fx.stun || fx.root) && near(t, 1, w => w !== u && w.team === u.team && has(w, 'pile_on')).length) v += 1.5;
+    if (has(u, 'shatter_point') && (fx.freeze || fx.chill && L.stacks(t, 'chill') >= 2) && near(t, 5, w => w.team === u.team).length) v += 2;
+    if (A.area && has(u, 'suppression') && t.guard) v += 2; if (has(u, 'lead_by_example') && t.leadBy !== u) v += 0.7; if (L.usesWeapon(A) && has(u, 'war_poet') && (u.songs || []).length && (u.poet || 0) < 3) v += 1;
+    if (has(u, 'mana_leech') && L.usesWeapon(A) && t.manaMax && t.mana > 0) v += 0.5; if (has(u, 'death_rattle') && harmed(t)) v += 0.3;
+    if (has(u, 'spreading_dread') && fx.fear) v += near(t, 1, w => w.team === t.team).length;
+    const short = L.manaCost(A, u) - (u.mana || 0); if (short > 0 && has(u, 'blood_casting')) v -= PV.bloodCost(u, short) / (u.factor || 1) * (u.hp < u.max * 0.5 ? 1.5 : 1);
+    return v; };
+  PV.aiTile = (u, x, y) => { if (!on() || !u.pas) return 0; const E = on(), p = { x, y }; let v = 0; const mates = E.units().filter(w => w !== u && w.team === u.team && !w.totem && !w.obj), by = r => mates.filter(w => E.dist(w, p) <= r);
+    if ((has(u, 'shield_brother') || PV.any('shield_brother') && by(1).some(w => has(w, 'shield_brother'))) && by(1).length) v += 1.2;
+    if (has(u, 'lone_wolf') && mates.length) { const near2 = by(num('lone_wolf').r).length > 0, hurt = u.hp < u.max * 0.5 && mates.some(w => (w.ab || []).some(a => (G().abilities[a] || {}).k === 'heal')); v += hurt ? (near2 ? 2 : -1) : near2 ? -2 : 1; }   // hurt, with a healer about: back to where it can be healed
+    if (has(u, 'pack_tactics') && E.units().some(f => f.team !== u.team && !f.obj && !f.totem && !E.hidden(f, u) && E.dist(f, p) === 1 && mates.some(w => E.dist(w, f) === 1))) v += 1;
+    if (has(u, 'chorus') && by(1).length >= 2) v += 1.5; if (has(u, 'serene_aura')) v += Math.min(2, by(1).filter(harmed).length);
+    if (has(u, 'overgrown') && PV.onOwnGround(u, p)) v += 1.5; if (has(u, 'ground_eater') && E.ground(Object.assign({}, u, p)).length) v += 1.5;
+    return v; };
 
   window.GAME_LOADOUT = L;
   if (window.GAME_DATA && window.GAME_DATA.gear && window.GAME_DATA.abilities) L.registerAttacks();

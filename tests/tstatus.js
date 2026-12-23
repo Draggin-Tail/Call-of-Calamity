@@ -23,10 +23,13 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
  ok(s.icons>=4,o+': equipped items show their pixel icons ('+s.icons+')');
  ok(s.acts.join()==='Classes,Equip,Learn',o+': Classes, Equip and Learn buttons');
  ok(/Basics/.test(s.help)&&/Strike/.test(s.help),o+': the help box explains the primary and lists its skills');
+ // the innate passive has its own row, above the two slots
+ await p.evaluate(()=>[...document.querySelectorAll('#stv .stv-ab .stv-row')].find(r=>/Innate/.test(r.textContent)).click());await p.waitForTimeout(150);s=await st();
+ ok(/Not Today/.test(s.help)&&/Always on/.test(s.help)&&!s.sheet,o+': the innate passive is shown and explained');
  // tap a passive row once: help changes, no sheet
- await p.evaluate(()=>[...document.querySelectorAll('#stv .stv-ab .stv-row')][2].click());await p.waitForTimeout(150);s=await st();
+ await p.evaluate(()=>[...document.querySelectorAll('#stv .stv-ab .stv-row')].filter(r=>/Passive/.test(r.textContent))[0].click());await p.waitForTimeout(150);s=await st();
  ok(/passive slot/i.test(s.help)&&!s.sheet,o+': one tap selects a row and explains it');
- await p.evaluate(()=>[...document.querySelectorAll('#stv .stv-ab .stv-row')][2].click());await p.waitForTimeout(200);s=await st();
+ await p.evaluate(()=>[...document.querySelectorAll('#stv .stv-ab .stv-row')].filter(r=>/Passive/.test(r.textContent))[0].click());await p.waitForTimeout(200);s=await st();
  ok(s.mode==='stv-equip stv-learn'&&!s.sheet,o+': a second tap opens the Learn screen (no old sheet)');
  ok(await p.evaluate(()=>/Passives/.test(document.querySelector('#stv .stv-strip .on').textContent)),o+': ... on the Passives page');
  ok(s.frames.every(f=>f.v)&&!s.over,o+': the Learn screen fits ('+s.frames.filter(f=>!f.v).map(f=>f.c).join(',')+')');
