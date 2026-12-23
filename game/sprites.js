@@ -1,5 +1,6 @@
 /* Unit sprites: animated pixel-art sheets drawn on the board in place of the two-letter glyph tokens.
-   Art in use: sprites/lpc/{ally,enemy}/<look>.png for classes and sprites/lpc/npc/<id>.png for named characters, 128px frames built by
+   New art, look by look (KEY_LOOKS): pose sheets made from Google pictures, sprites/key/<race>/<team>/<look>.png. ?key=0 leaves them out.
+   Everything else: sprites/lpc/{ally,enemy}/<look>.png for classes and sprites/lpc/npc/<id>.png for named characters, 128px frames built by
    tools/lpc/build.py (design/lpc_sprites.md). ?lpc=0 shows the earlier sheets in sprites/gai/ (still used for monsters and for a race's own
    class art), ?gai=0 the old chibi ones below.
    Old art: sprites/ally/<classId>.png (royal blue) and sprites/enemy/<classId>.png (crimson), 32x32 frames.
@@ -122,6 +123,20 @@
   // An LPC cell is twice a gai one and the figure sits higher in it: k is the drawn size; foot and mid place the figure's feet (side view)
   // and middle (top view) on the hex; head is where the HP bar sits, as a share of the drawn size.
   const lpcSheet = key => { const q = load('lpc/' + key); return q.ok ? { im: q, ox: 0, oy: 0, f: 128, k: 2.7, foot: .751, mid: .567, head: .36 } : q.bad ? undefined : null; };
+  // Pose sheets (tools/key_sprites/build.py, made from Google pictures): a 4x4 grid of key poses, the front in the first two rows, the back in the last two.
+  // Each animation is a list of poses. The art looks to the bottom left (front) or top right (back); the other two sides are mirrored.
+  // at: the point between the feet, as a share of the cell; it goes on the hex centre. tall: the standing figure's share of the cell.
+  // Hands are empty: the weapon is its own picture, drawn behind the figure during an attack only. grip: [x, y, angle] per attack pose.
+  const KEY_LOOKS = { 'wood_elf/warrior_f': { weapon: 'sword' } };
+  const KEY = { idle: { n: 4, ms: 260, p: [0, 0, 0, 0] }, walk: { n: 4, ms: 110, p: [1, 2, 3, 2] }, attack: { n: 4, ms: 105, p: [4, 4, 5, 5] },
+    hit: { n: 2, ms: 140, p: [6, 6] }, death: { n: 4, ms: 190, p: [6, 6, 7, 7] } };
+  const KEY_GRIP = { 4: [.36, .085, -42], 5: [.115, .51, 158], 12: [.635, .095, -138], 13: [.885, .5, -16] };
+  const KEY_ART = GAI && !/[?&](lpc|key)=0/.test(location.search);
+  const KEY_TRY = /[?&]key=try/.test(location.search); // ?key=try dresses every class unit in the first new sheet, to look at it in a battle
+  const keySheet = (race, team, look) => { if (KEY_TRY) { race = 'wood_elf'; look = 'warrior_f'; }
+    const L = KEY_ART && KEY_LOOKS[race + '/' + look]; if (!L) return undefined;
+    const q = load('key/' + race + '/' + team + '/' + look); if (L.weapon) load('key/weapon/' + L.weapon);
+    return q.ok ? { im: q, key: L, anim: KEY, f: 300, k: 1.7, at: [.5, .84], tall: .8 } : q.bad ? undefined : null; };
   // a race's own class art where it has it (portraits.js RACE_ART), else the human sheet
   const boardPath = (race, team, look) => { const art = window.PORT && PORT.raceArt ? PORT.raceArt(race, look, 'board') : look;
     return art === look ? 'gai/' + team + '/' + look : 'gai/' + race + '/' + team + '/' + look; };
@@ -137,6 +152,7 @@
     const team = u.team === 'P' ? 'ally' : 'enemy', race = (u.build && u.build.race) || u.race || 'human';
     const look = window.PORT && PORT.look ? PORT.look(u.job, u) : u.job; // the art for the unit's sex: <class> or <class>_f / _m (portraits.js)
     if (GAI && GAI_HAS.includes(look.replace(/_[fm]$/, ''))) { const path = boardPath(race, team, look);
+      const ks = keySheet(race, team, look); if (ks !== undefined) return ks;
       if (LPC && LPC_RACES.includes(race)) { const r = lpcSheet(race + '/' + team + '/' + look); if (r !== undefined) return r; }
       const l = LPC && path === 'gai/' + team + '/' + look ? lpcSheet(team + '/' + look) : undefined; if (l !== undefined) return l; // a missing sheet falls back to gai
       const q = load(path); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
@@ -188,13 +204,41 @@
     if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return null;
     return Math.abs(dx) > Math.abs(dy) * 0.8 ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
   }
+  // a pose sheet has a front and a back, each for two sides: v is the way the unit looks on the screen, else the plain facing decides
+  const sideOf = (face, v) => { const x = v ? v[0] : 0, y = v ? v[1] : face === 'up' ? -1 : 1;
+    return { back: y < -.01, right: Math.abs(x) > .5 ? x > 0 : face === 'right' || face === 'up' }; };
   function screenOf(x, y) { return proj ? proj(x, y) : null; }
 
+  // draws one pose of a pose sheet standing on (px, py); returns the y of the head's top
+  function drawKey(g, sh, A, f, s, t, side, px, py, R, top, armed) {
+    const FF = sh.f, size = R * (top ? 1.25 : 1.7) * sh.k, [ax, ay] = sh.at, pose = A.p[f] + (side.back ? 8 : 0), flip = side.right !== side.back;
+    if (top) py += size * sh.tall * .45; // the flat view centres the figure, not its feet
+    const breath = A === KEY.idle ? 1 + [0, .006, .012, .006][f] : 1;
+    const bk = s.blink != null ? t - s.blink : -1, white = bk >= 0 && bk < BLINK * 3 && Math.floor(bk / BLINK) !== 1;
+    if (bk >= BLINK * 3) s.blink = null;
+    let src = sh.im, sx = pose % 4 * FF, sy = (pose >> 2) * FF;
+    if (white) {
+      if (!wc) wc = document.createElement('canvas');
+      if (wc.width !== FF) { wc.width = FF; wc.height = FF; }
+      const w = wc.getContext('2d'); w.globalCompositeOperation = 'source-over'; w.clearRect(0, 0, FF, FF); w.drawImage(src, sx, sy, FF, FF, 0, 0, FF, FF);
+      w.globalCompositeOperation = 'source-atop'; w.fillStyle = '#fff'; w.fillRect(0, 0, FF, FF); src = wc; sx = sy = 0;
+    }
+    g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.translate(px, py); g.scale(flip ? -1 : 1, breath);
+    const grip = armed && KEY_GRIP[pose], wp = grip && sh.key.weapon && load('key/weapon/' + sh.key.weapon);
+    if (wp && wp.ok) { const z = size / FF; g.save(); g.translate((grip[0] - ax) * size, (grip[1] - ay) * size); g.rotate(grip[2] * Math.PI / 180);
+      g.drawImage(wp, -16 * z, -13.5 * z, wp.width * z, wp.height * z); g.restore(); } // the fist covers the grip
+    g.drawImage(src, sx, sy, FF, FF, -ax * size, -ay * size, size, size);
+    g.restore();
+    return py - size * sh.tall;
+  }
+
   const SPR = {
-    lpc: LPC, lpcRaces: LPC_RACES, // the story screens draw the same sheets (shell.js)
+    keyLooks: KEY_ART ? KEY_LOOKS : {}, lpc: LPC, lpcRaces: LPC_RACES, // the story screens draw the same sheets (shell.js)
     units: () => getUnits() || [],
     setUnits(fn) { getUnits = fn; },
     ready(u) { return !!img(u); },
+    wide(u) { return !!(img(u) || {}).key; }, // a lunge or a fallen body reaches over the next hex
     dying(u) { const s = st.get(u); return !!(s && s.deathAt && now() < s.deathAt + (s.deathMs || 0) + DEATH_HOLD); },
     down(u) { const s = st.get(u); return !!(s && s.deathAt && now() >= s.deathAt); }, // drawn in its death pose
     setRedraw(fn) { redraw = fn; },
@@ -214,19 +258,19 @@
       // movement: notice tile changes, tween from the old screen spot and play the walk cycle
       if (s.tile && (s.tile[0] !== u.x || s.tile[1] !== u.y) && s.pos) {
         s.from = s.pos.slice(); s.moveT0 = t; s.walkUntil = t + 420;
-        const d = dirOf(cx - s.pos[0], cy - s.pos[1]); if (d) s.face = d;
+        const d = dirOf(cx - s.pos[0], cy - s.pos[1]); if (d) { s.face = d; s.vec = [cx - s.pos[0], cy - s.pos[1]]; }
       }
       s.tile = [u.x, u.y]; s.pos = [cx, cy];
       let px = cx, py = cy;
       if (s.from && t - s.moveT0 < TWEEN) { const k = (t - s.moveT0) / TWEEN; px = s.from[0] + (cx - s.from[0]) * k; py = s.from[1] + (cy - s.from[1]) * k; }
       // facing: attack target > recent move > nearest enemy
-      let face = null;
+      let face = null, vec = null; const toward = p => { const d = dirOf(p[0] - cx, p[1] - cy); if (d) vec = [p[0] - cx, p[1] - cy]; return d; };
       const act = s.act && t >= s.act.t0 && t < s.act.t0 + s.act.dur ? s.act : null;
-      if (act && act.aim) { const p = screenOf(act.aim.x, act.aim.y); if (p) face = dirOf(p[0] - cx, p[1] - cy); }
+      if (act && act.aim) { const p = screenOf(act.aim.x, act.aim.y); if (p) face = toward(p); }
       const chg = !top && !act && !(s.deathAt && t >= s.deathAt) && (u.cast || u.fxCharge) && u.hp > 0; // charging a spell: casting pose, facing the target
-      if (chg && !face) { const c = u.cast, a = (u.fxCharge && u.fxCharge.aim) || (c && (c.tile || (c.t && c.t.hp > 0 && { x: c.t.x, y: c.t.y }))); const p = a && screenOf(a.x, a.y); if (p && (p[0] !== cx || p[1] !== cy)) face = dirOf(p[0] - cx, p[1] - cy); }
+      if (chg && !face) { const c = u.cast, a = (u.fxCharge && u.fxCharge.aim) || (c && (c.tile || (c.t && c.t.hp > 0 && { x: c.t.x, y: c.t.y }))); const p = a && screenOf(a.x, a.y); if (p && (p[0] !== cx || p[1] !== cy)) face = toward(p); }
       if (!face && s.walkUntil && t < s.walkUntil) face = s.face;
-      if (!face && u.inScene) { const p = u.faceAt && screenOf(u.faceAt.x, u.faceAt.y); face = (p && dirOf(p[0] - cx, p[1] - cy)) || u.sceneFace || s.face || 'down'; }   // scenes: scripted facing, else the way it last walked
+      if (!face && u.inScene) { const p = u.faceAt && screenOf(u.faceAt.x, u.faceAt.y); face = (p && toward(p)) || u.sceneFace || s.face || 'down'; }   // scenes: scripted facing, else the way it last walked
       if (!face) {
         let best = null, bd = 1e9;
         for (const v of SPR.units()) {
@@ -234,9 +278,9 @@
           const p = screenOf(v.x, v.y); if (!p) continue;
           const dd = (p[0] - cx) ** 2 + (p[1] - cy) ** 2; if (dd < bd) { bd = dd; best = p; }
         }
-        face = best ? dirOf(best[0] - cx, best[1] - cy) : null;
+        face = best ? toward(best) : null;
       }
-      face = face || s.face || (u.team === 'P' ? 'up' : 'down'); s.face = face;
+      face = face || s.face || (u.team === 'P' ? 'up' : 'down'); if (vec || face !== s.face) s.vec = vec; s.face = face;
       // choose animation + frame
       const AN = sh.anim || ANIM; let A = AN.idle, f = Math.floor((t + s.phase) / A.ms) % A.n;
       if (s.deathAt && t >= s.deathAt) { A = AN.death; f = Math.min(A.n - 1, Math.floor((t - s.deathAt) / A.ms)); }
@@ -244,6 +288,7 @@
       else if (s.walkUntil && t < s.walkUntil) { A = AN.walk; f = Math.floor((t - s.moveT0) / A.ms) % A.n; }
       else if (chg) { A = AN.attack; f = A.hold || 0; py -= Math.abs(Math.sin((t + s.phase) / 190)) * R * 0.06; } // hold the wind-up frame with a small bob
       if (!top && window.FX && FX.under) { try { FX.under(g, u, cx, cy, R); } catch (e) { } } // the magic circle under a charging caster
+      if (sh.key) return drawKey(g, sh, A, f, s, t, sideOf(face, s.vec), px, py, R, top, !!(act && act.name === 'attack'));
       const FF0 = sh.f || F, size = R * (top ? 1.25 : 1.7) * (sh.k || 1), dx = Math.round(px - size / 2 - feet(sh)[DIRS[face]] * size / FF0), dy = Math.round(top ? py - size * (sh.mid || 0.55) : py - size * (sh.foot || 0.94) + R * 0.12);
       const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
       const FF = sh.f || F;

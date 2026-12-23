@@ -1,0 +1,2 @@
+Pose sheets made from pictures the project owner generated with Google AI (Gemini), 2026-12-23. Built by tools/key_sprites/build.py from tools/key_sprites/src/.
+weapon/sword.png is drawn by the same script.

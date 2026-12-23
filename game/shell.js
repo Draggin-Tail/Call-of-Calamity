@@ -267,6 +267,7 @@ body.campaign #top .skirm{display:none}
 .stv-cc .ped::after{content:'';position:absolute;left:50%;bottom:1px;width:min(36px,80%);height:8px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(#3b4a5c,#1b2430 70%);box-shadow:0 0 0 1px #000a;z-index:-1}
 .stv-spr{display:block;width:var(--sz,32px);height:var(--sz,32px);background-size:400% 2000%;background-position:0 0;background-repeat:no-repeat;image-rendering:pixelated}
 .stv-spr.gai{transform:scale(1.4);transform-origin:50% 88%}
+.stv-spr.key{background-size:400% 400%;image-rendering:auto;transform:scale(1.4);transform-origin:50% 88%}
 .stv-spr.gai.lpc{background-size:800% 4000%;background-position:7.143% 1.282%;transform-origin:50% 100%}
 .stv-cc .ped{container-type:size}.stv-cc .stv-spr{--sz:min(36px,100cqh,100cqw)}
 .stv-cc .n{font:600 9px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.1}
@@ -1922,6 +1923,8 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const race = lpc && u && SPR.lpcRaces.includes(u.race) ? u.race + '/' : ''; // the race's own LPC sheet
     const mine = u && u.comrade && SPR_DIR !== 'sprites/ally/' && window.PORT && PORT.artId ? PORT.artId(u) : null; // a comrade looks like themselves in every class
     if (mine) return h('i', { class: 'stv-spr gai ' + (lpc ? 'lpc ' : '') + (cls || ''), style: "background-image:url('sprites/" + (lpc ? 'lpc' : 'gai') + "/npc/" + mine + ".png')" });
+    const key = u && window.SPR && SPR.keyLooks[u.race + '/' + k] ? u.race + '/ally/' + k : null; // the new pose sheets (sprites.js KEY_LOOKS)
+    if (key) return h('i', { class: 'stv-spr key ' + (cls || ''), style: "background-image:url('sprites/key/" + key + ".png')" });
     return h('i', { class: 'stv-spr ' + (SPR_DIR === 'sprites/ally/' ? '' : 'gai ') + (lpc ? 'lpc ' : '') + (cls || ''), style: "background-image:url('" + (lpc ? 'sprites/lpc/' + race + 'ally/' : own ? 'sprites/gai/' + u.race + '/ally/' : SPR_DIR) + k + ".png')" }); };
   function classesView(u) {
     const all = treeClasses(u); if (!SV.cls || !D.classes[SV.cls]) SV.cls = u.primary;
