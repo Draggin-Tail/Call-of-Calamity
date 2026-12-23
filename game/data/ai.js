@@ -6,7 +6,7 @@
 // nothing worth it, no AP, cooldowns, no mana, blocked (a status or a need such as a corpse, a pet or a weapon).
 (function(){
 function step(E,u){
-  const {EFX,AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,WENV,abBonus,abMult,abPct,act,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,leapTo,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,onWinch,openGateBy,petOf,pushPath,reach,reachSafe,reviveSpots,riftTileOk,rifts,rockAt,rods,seq,shareAt,shoreSteps,slipMap,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walkDist,walls,wells,wet,wilds}=E;
+  const {EFX,AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,WENV,abBonus,abMult,abPct,act,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,leapTo,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,onWinch,openGateBy,petOf,pushPath,reach,reachSafe,reviveSpots,riftTileOk,rifts,rockAt,rods,seq,shareAt,shoreSteps,slipMap,sp,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walkDist,walls,wells,wet,wilds}=E;
   const AI=CR.ai,L=left();
   if(u.freeStep&&u.freeStep.leap&&!(u.st.confused>0)){ // Hit and Fade: leap clear when that leaves fewer foes adjacent
     const press=p=>alive().filter(f=>f.team!==u.team&&!hidden(f)&&dist(f,p)<=1).length,away=p=>Math.min(99,...alive().filter(f=>f.team!==u.team).map(f=>dist(f,p)));
@@ -33,10 +33,11 @@ function step(E,u){
     const r=free.map(a=>blockReason(u,a));if(r.every(x=>x==='mana'))return 'no mana';if(r.every(x=>x))return 'blocked';
     if(moving)return 'out of reach';if(u.hasMovedThisTurn||u.movedAny)return 'out of reach after moving';
     return L>=moveCost(u)&&!isBlocked(u,'move')?'no better tile':isBlocked(u,'move')?'cannot move':'no AP to move';};
-  const foes=alive().filter(f=>f.team!==u.team),ndHex=(x,y)=>foes.length?Math.min(...foes.map(f=>dist({x,y},f))):99,near=(t,r)=>foes.filter(f=>dist(f,t)<=r).length;
+  const foes=alive().filter(f=>f.team!==u.team),bold=foes.filter(f=>!LO.fears(u,f)),prey=bold.length?bold:foes; // prey: the foes it may target and walk toward (Fear bars the one that frightened it)
+  const ndHex=(x,y)=>prey.length?Math.min(...prey.map(f=>dist({x,y},f))):99,near=(t,r)=>foes.filter(f=>dist(f,t)<=r).length;
   // walking distance to the nearest foe for this unit's climb (map pass 2): bridges, cliffs, chasms and walls send it the long way round instead of
   // pressing against the straight line; tiles it cannot walk to from here fall back to the straight distance plus a large penalty
-  const pdAt=walkDist(u,foes),usePd=pdAt(u.x,u.y)>=0,nd=(x,y)=>{if(!usePd)return ndHex(x,y);const v=pdAt(x,y);return v<0?ndHex(x,y)+40:v};
+  const pdAt=walkDist(u,prey),usePd=pdAt(u.x,u.y)>=0,nd=(x,y)=>{if(!usePd)return ndHex(x,y);const v=pdAt(x,y);return v<0?ndHex(x,y)+40:v};
   const mates=alive().filter(f=>f.team===u.team);
   // monster instincts (instincts.js, design/monster_instincts.md): leanings of ordinary creatures; people, bosses and pets have none, and nothing below changes for them
   const INS=typeof window!=='undefined'?window.GAME_INSTINCTS:null,ins=INS?INS.active(u,TURN):{kind:null,hitRun:false},ictx=ins.kind||ins.hitRun?{foes:foes.filter(f=>!f.totem&&!hidden(f,u)),mates,dist,nbrs,flank,round:ROUND()}:null;
@@ -47,7 +48,7 @@ function step(E,u){
     for(const k in CR.statuses){const D2=CR.statuses[k];if(D2.damageTakenMultiplier&&t.st[k]>0)p*=D2.damageTakenMultiplier}
     const mp=LO.mitigationPct(u,t,A);if(mp)p=mp>=100?0:Math.max(CR.loadout.minHit,p*(1-mp/100));
     if(!A.ignore){if(t.guard)p*=CR.damage.guardMultiplier;if(!A.pierceShield)p-=Math.min(t.st.shield||0,p)*0.6}return Math.max(0,p)};
-  const RW={nulled:t=>spellUser(t)?5:0.3,scorched:1,frostbite:1,shock:1,slow:3,pin:4,root:4,stun:9,wither:3,marked:3,blind:3,taunt:2,confused:7,charm:9,mez:8,dontAct:8,silence:t=>spellUser(t)?7:2,exposed:3,chill:3,judged:5,fear:8,dizzy:t=>t.ab.some(x=>AB[x]&&(AB[x].tags||[]).includes('weapon'))?4:2,disrupt:t=>Object.values(t.cd||{}).some(n=>n>0)?6:2,grievous:t=>t.max-t.hp>6*lvl||t.ab.some(x=>AB[x]&&AB[x].k==='heal')?4:1.5,disarm:t=>!t.wpn||t.wpn.id==='unarmed'||t.wpn.id==='natural'?0.2:t.ab.some(x=>AB[x]&&LO.weaponSkill(AB[x]))?6:3,fatigue:6,gloom:1,unraveled:1,static:1,madness:t=>t.manaMax&&t.ab.some(x=>AB[x]&&LO.isSpell(AB[x])&&manaCost(t,x)>0)?7:0.2,quarry:t=>3+4*t.hp/t.max,sickened:1,spores:1,exalted:t=>foes.length&&alive().some(m=>m.team===u.team&&m!==u&&m.hp<m.max*0.8&&dist(m,t)<=4)?4:1.5};
+  const RW={nulled:t=>spellUser(t)?5:0.3,scorched:1,frostbite:1,shock:1,slow:3,pin:4,root:4,stun:9,wither:3,marked:3,blind:3,taunt:2,confused:7,charm:9,mez:8,dontAct:8,silence:t=>spellUser(t)?7:2,exposed:3,chill:3,judged:5,fear:t=>dist(t,u)<=(t.mv||3)+1?4:1,dizzy:t=>t.ab.some(x=>AB[x]&&(AB[x].tags||[]).includes('weapon'))?4:2,disrupt:t=>Object.values(t.cd||{}).some(n=>n>0)?6:2,grievous:t=>t.max-t.hp>6*lvl||t.ab.some(x=>AB[x]&&AB[x].k==='heal')?4:1.5,disarm:t=>!t.wpn||t.wpn.id==='unarmed'||t.wpn.id==='natural'?0.2:t.ab.some(x=>AB[x]&&LO.weaponSkill(AB[x]))?6:3,fatigue:6,gloom:1,unraveled:1,static:1,madness:t=>t.manaMax&&t.ab.some(x=>AB[x]&&LO.isSpell(AB[x])&&manaCost(t,x)>0)?7:0.2,quarry:t=>3+4*t.hp/t.max,sickened:1,spores:1,exalted:t=>foes.length&&alive().some(m=>m.team===u.team&&m!==u&&m.hp<m.max*0.8&&dist(m,t)<=4)?4:1.5};
   // Effect values (design/effect_values.md): the table's formulas, fed this target and this moment. Values are at level-1 scale, like d/lvl.
   const EF=EFX||(typeof GAME_EFFECTS!=='undefined'?GAME_EFFECTS:null),SDEF=CR.statuses,REFV=EF&&EF.REF,outC=new Map();
   const outOf=t=>{if(outC.has(t))return outC.get(t);let b=0;for(const x of t.ab||[]){const X=AB[x];if(!X||(X.k!=='dmg'&&X.k!=='heal')||!X.parts||!X.c)continue;b=Math.max(b,LO.base(t,LO.resolve(t,X))/X.c/(t.factor||1))}
@@ -64,7 +65,7 @@ function step(E,u){
   // what status k (from fx value q) is worth to t, counting only what is new: a status already on adds only the turns beyond what is left
   const stVal=(k,q,t,friend)=>{if(!EF||k==='shield')return 0;const sd=SDEF[k];if(t.st.tranquil>0&&!friend&&SDEF.tranquil.immune.includes(k))return 0;
     let n=Array.isArray(q)?q[0]:q;const cur=t.st[k];if(cur&&!(sd&&sd.stackable)&&!Array.isArray(q)){const left=typeof cur==='number'?cur:1;if(typeof n==='number'&&n<=left)return 0;if(typeof n==='number')n-=left}
-    return EF.status(SDEF,k,Array.isArray(q)?[n,q[1]]:n,1,ctxFor(t,friend)).v};
+    const v=EF.status(SDEF,k,Array.isArray(q)?[n,q[1]]:n,1,ctxFor(t,friend)).v;return k==='fear'?v*(dist(t,u)<=(t.mv||3)+reachOf(t)?1.5:0.3):v}; // Fear keeps t off this unit alone: worth it on one that could come for it
   const SELF_HAND=new Set(['shield','vanish','taunt','kings_writ','lantern','break_word','unbent','running_fire','last_rider','steeled','thorns','zoc','unmovable','standfast','parry','siege','farsight','haste','reckless','exposed','winded','dazed','evasion','widen','reach','twin','quickcast','regen','deathSave']);   // self statuses priced by hand in the self block
   const rider=(A,t)=>{if(t.totem)return 0;let v=0;const fx=A.fx||{};
   v+=kitRider(A,t);
@@ -179,6 +180,8 @@ function step(E,u){
   // Spirit Recall: bring an ally out of the thick of it.
   const recallValue=(A,t)=>{if(isBlocked(t,'forcedMove'))return 0;const P=pushPath(t,u,A.recall,'pull'),end=P.steps[P.steps.length-1];if(!end)return 0;
     const to={x:end[0],y:end[1]},now=near(t,1),then=near(to,1);if(then>=now)return 0;return (now-then)*(t.hp<t.max*0.5?7:t.hp<t.max*0.75?3:0.5)-P.fall/lvl};
+  // will f act, free to move, before u's cast of A lands? STAY: the chance that one who may move is still there
+  const STAY=0.4,mayMove=(A,f)=>A.ct>0&&f!==u&&!f.totem&&!f.obj&&!isBlocked(f,'move')&&!(f.st.stun>0||f.st.freeze>0||f.st.mez>0)&&(CR.turn.meterThreshold-f.meter)/sp(f)<LO.castNeed(u,A)/sp(u);
   const pick=(a,all)=>{const R=LO.resolve(u,AB[a]),list=all.filter(x=>!lofBlock(u,R,u,x.x,x.y)),tn=list.filter(x=>x.st.taunt>0&&x.team!==u.team);return tn.length?tn:list}; // no one spends a turn on a shot the ground stops
   // Archer: an arrow is worth what it adds to the next shot, times the shots that can still follow it. One swap a turn.
   const shotValue=()=>{const A=LO.resolve(u,AB[u.attackId]);let b=0,on=false;for(const t of foes){if(hidden(t))continue;const hit=canHit(u,A,u,t);const v=(est(u.attackId,t)/lvl+rider(A,t)+(est(u.attackId,t)>=t.hp?12:0))*(hit?1:0.5);if(v>b){b=v;on=hit}}return[b,on]};
@@ -261,21 +264,28 @@ function step(E,u){
         if(A.riftAim)aims=LO.riftsOf(rifts,u).map(r=>({x:r.x,y:r.y}));
         if(A.corpse)aims=corpseAims(u,A).map(c=>({x:c.x,y:c.y}));
         if(A.well){const seen=new Set(aims.map(p=>p.x+','+p.y));for(const p of aims.slice())for(const [x,y] of nbrs(p.x,p.y))if(inb(x,y)&&!rockAt(x,y)&&!seen.has(x+','+y)){seen.add(x+','+y);aims.push({x,y})}}
-        for(const aim of aims){const fp=aoeFootprint(u,A,aim);if(!fp.hit.size||fp.blocked||(!A.self&&!inRange(u,aimSpec(A),aim.x,aim.y)))continue;let v=0;
-          for(const f of foes)if(onTiles(f,fp.hit)){const d=A.k==='dmg'?est(a,f)*shareAt(fp,A,f,aim):0;v+=d/lvl*foc(f)+rider(A,f)+(d>=f.hp?12:0)+bias(A,f)}
-          if(LO.friendly(A)){let ko=false;for(const f of standing())if(f.team===u.team&&!f.gate&&fp.hit.has(f.x+','+f.y)){const d=est(a,f)*shareAt(fp,A,f,aim);if(f.totem)v-=Math.min(d,f.hp)/lvl*0.5;else{ko=ko||d>=f.hp;v-=AI_OWN*(d/lvl+rider(A,f))}}if(ko)continue}
+        // A cast lands later. Left on a hex, it keeps those who won't act before it lands (or are held) and loses most of the rest; following a foe, it is sure of that one,
+        // and of the others only if nobody moves. The better of the two is taken. Empty hexes between foes count too, for a cast left on the ground.
+        const late=LO.castAims(A)==='area';
+        if(late&&A.area==='splash'){const seen=new Set(aims.map(p=>p.x+','+p.y));for(const p of aims.slice())for(const [x,y] of nbrs(p.x,p.y))if(inb(x,y)&&!rockAt(x,y)&&!seen.has(x+','+y)){seen.add(x+','+y);if(foes.filter(f=>!hidden(f,u)&&dist(f,{x,y})<=(A.radius||1)).length>1)aims.push({x,y})}}
+        const plans=[];for(const aim of aims){plans.push([aim,null]);if(late){const c=foes.find(f=>covers(f,aim.x,aim.y));if(c&&!hidden(c,u)&&LO.castFollows(u,A,c)&&mayMove(A,c))plans.push([aim,c])}}
+        for(const [aim,led] of plans){const fp=aoeFootprint(u,A,aim);if(!fp.hit.size||fp.blocked||(!A.self&&!inRange(u,aimSpec(A),aim.x,aim.y)))continue;let v=0;
+          const sure=f=>!(A.ct>0)||f===led?1:led||mayMove(A,f)?STAY:1;
+          for(const f of foes)if(onTiles(f,fp.hit)){const d=A.k==='dmg'?est(a,f)*shareAt(fp,A,f,aim):0;v+=(d/lvl*foc(f)+rider(A,f)+(d>=f.hp?12:0)+bias(A,f))*sure(f)}
+          if(LO.friendly(A)){let ko=false;for(const f of standing())if(f.team===u.team&&!f.gate&&fp.hit.has(f.x+','+f.y)){const d=est(a,f)*shareAt(fp,A,f,aim);if(f.totem)v-=Math.min(d,f.hp)/lvl*0.5;else{ko=ko||d>=f.hp;v-=AI_OWN*(d/lvl+rider(A,f))*sure(f)}}if(ko)continue;
+            if(led&&reachOf(led)<=1){const m=mates.filter(m=>m!==u&&!fp.hit.has(m.x+','+m.y)&&dist(m,led)<=(led.mv||3)+1).length;if(m)v-=0.35*AI_OWN*Math.max(1,LO.base(u,A)/lvl*0.7)}}   // it would carry the cast in among friends
           if(A.k==='dmg')for(const f of totems)if(f.team!==u.team&&fp.hit.has(f.x+','+f.y)){const d=est(a,f)*shareAt(fp,A,f,aim);v+=Math.min(d,f.hp)/lvl*0.5+(d>=f.hp?5:0)}
           if(A.wild&&v>0)v+=foes.filter(f=>onTiles(f,fp.tiles)).length*1.5;
           if(A.well&&v>0){const mine=wells.find(w=>w.owner===u),n=[...fp.hit].length;v+=n*2.5+(n>1?3:0);if(mine&&foes.some(f=>dist(f,mine)<=mine.radius))v*=0.5} // the well lingers and sets up other spells
           if(A.corpse&&v>0&&u.ab.some(x=>AB[x]&&AB[x].corpseRaise)&&LO.minionRoom(units,u)>0&&corpses.length<2)v-=4; // keep the last body for a raise
           if(A.dashLine&&v>0){const c=dashCells(u,A,aim);let end=null;for(const p of c)if(!at(p.x,p.y)&&!noStop(p.x,p.y))end=p;if(!end)v=0;else{const n=near(end,1);if(u.hp<u.max*0.5)v-=n*3}}
-          if(v>0)C.push([v,()=>act(u,a,null,aim),a])}}
+          if(v>0)C.push([v,()=>act(u,a,led,aim,late?(led?'follow':'spot'):undefined),a])}}
       else for(const t of pick(a,targets(u,a))){const d=A.k==='dmg'?est(a,t):0,v=t.totem?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl*foc(t)+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3-(A.aimDiscount&&u.aim>0?1:0)+(A.law?LO.lawAI(u,A,t):0)+(A.lien||A.compound?LO.ledgerAI(u,A,t):0)+bias(A,t);if(v>0)C.push([v,()=>act(u,a,t),a,A.k==='dmg'&&d>=t.hp&&!t.totem?t:null])}   // the 4th: a foe it kills
       continue}
     if(A.k==='heal'){if(groundTargeted(A)){for(const t of alive().filter(f=>f.team===u.team&&f.hp<f.max)){const g=areaUnits(u,A,{x:t.x,y:t.y});const v=g.reduce((s,m)=>s+(m.team===u.team?heal(a,m):-(m.hp<m.max?AI_OWN*Math.min(effP(u,A,a),m.max-m.hp)/lvl*(m.hp<m.max*AI.healBelowFraction?1.6:1)+2:0)),0)+echoV(A,t,effP(u,A,a));if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}}
       else for(const t of targets(u,a)){const h0=heal(a,t),v=h0?h0+echoV(A,t,effP(u,A,a)):0;if(v>0)C.push([v,()=>act(u,a,t),a])}continue}
     if(A.k==='buff'){if(A.swap){const lk=A.linkReach&&LO.linkOf(u);if(lk&&targets(u,a).includes(lk)&&lk.hp<lk.max*0.45&&near(lk,1)>near(u,1)&&u.hp/u.max>lk.hp/lk.max+0.25)C.push([5+2*(near(lk,1)-near(u,1)),()=>act(u,a,lk),a]);continue}const pool=targets(u,a).filter(t=>t.team===u.team);
-      if(groundTargeted(A)){for(const t of pool){const v=areaUnits(u,A,{x:t.x,y:t.y}).reduce((s,m)=>s+ally(A,m),0)+(A.selfFx&&A.self?ally({fx:A.selfFx},u):0);if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}}
+      if(groundTargeted(A)){for(const t of pool){const v=areaUnits(u,A,{x:t.x,y:t.y}).reduce((s,m)=>s+ally(A,m),0)+(A.selfFx&&A.self?ally({fx:A.selfFx},u):0);if(v>0)C.push([v,()=>act(u,a,t,{x:t.x,y:t.y},'follow'),a])}}   // a cast blessing goes with the friend it is centred on
       else for(const t of pool){const a0=ally(A,t),v=a0+(a0>0?echoV(A,t,(A.fx&&A.fx.shield)||0):0)+(A.triggers&&t!==u?(Object.values(t.cd||{}).filter(n=>n>0).length):0)+(A.loan||A.forgive?LO.ledgerAI(u,A,t):0)+(A.brace&&t===LO.cartOf(u)&&!(t.st.braced>0)&&foes.some(f=>dist(f,t)<=2)?3:0);if(v>0)C.push([v,()=>act(u,a,t),a])}continue}
     if(A.k==='self'){let v=0;const fx=A.fx||{},th=near(u,2);
       if(A.charge)v+=u.charge<CR.charge.max?4:0;
@@ -368,8 +378,15 @@ function step(E,u){
   // what an HP is worth to this unit, beside its side's: output per HP left. A glass cannon minds danger more, a full tank less, so the blows land where they cost least.
   const frag=m=>outOf(m)/Math.max(1,m.hp/(m.factor||1)),fragAvg=mates.reduce((a,m)=>a+frag(m),0)/Math.max(1,mates.length);
   const LAMBDA=mad?0:0.5*Math.min(3,frag(u)/Math.max(1e-6,fragAvg));   // tai_vs against phase 3: 0.4 to 0.7 best (3v3 about 51%, 5v5 about 54%); 1.2 loses, 3 loses badly
+  // Casts in the air (2026-12-22): a hex a harmful cast is set to land on is worth leaving. One that follows this unit can't be dodged, but it can be
+  // carried away from friends; one that follows someone else may have moved on by the time it lands.
+  const inAir=[];for(const c of alive()){const K=c.cast;if(!K||K.boss||c===u||!K.tile)continue;const A=LO.resolve(c,AB[K.a]);if(A.k!=='dmg'&&A.k!=='debuff')continue;if(c.team===u.team&&!LO.friendly(A)&&A.area)continue;
+    const on=A.self?{x:c.x,y:c.y}:K.tile,rel=new Set((A.area?[...aoeFootprint(c,A,on).tiles]:[on.x+','+on.y]));
+    inAir.push({mine:K.t===u,area:!!A.area,rad:A.radius||1,rel,v:(A.k==='dmg'?LO.applyPct(LO.base(c,A),LO.mitigationPct(c,u,A))/lvl:3)*(K.t&&K.t!==u?0.6:1)})}
+  const castDanger=(x,y)=>{let s=0;for(const c of inAir){if(c.mine){if(c.area)s+=c.v*mates.filter(m=>m!==u&&dist(m,{x,y})<=c.rad).length}else if(c.rel.has(x+','+y))s+=c.v}return s*2}; // twice: it is sure to land, where a foe's own turn is only a threat
   const dangerAt=(x,y,gone)=>{if(!EF)return 0;let s=0;const p={x,y};for(const f of foes){if((gone&&gone.includes(f))||f.hp<=0||hidden(f,u)||f.st.stun>0||f.st.freeze>0)continue;const r=reachOf(f),mv=f.mv||3,d=dist(f,p);if(d>mv+r)continue;
-      const others=mates.filter(m=>m!==u&&dist(f,m)<=mv+r).length;s+=outOf(f)*(d<=r?1:0.8)/(1+0.7*others)}
+      const others=mates.filter(m=>m!==u&&dist(f,m)<=mv+r).length;s+=outOf(f)*(d<=r?1:0.8)/(1+0.7*others)*(LO.fears(f,u)?0.2:1)}
+    s+=castDanger(x,y);
     return s+(s*lvl>=u.hp?outOf(u)*REFV.turnsLeft*0.5:0)};
   // a foe the plan kills threatens nothing (user, 2026-12-19: a unit may dive if it kills what threatens it)
   const dCache=new Map(),D=(x,y,gone)=>{if(gone&&gone.length)return dangerAt(x,y,gone);const k=x+','+y;if(!dCache.has(k))dCache.set(k,dangerAt(x,y));return dCache.get(k)};
@@ -413,11 +430,11 @@ function step(E,u){
     // ranged units (best damage skill reaches rangedMinRange or more) seek high ground (map pass 3, AI pass): a tile they can shoot from scores extra for each level
     // it stands above the foe it can hit from highest up (capped), so archers and casters climb to perches, towers and cliff tops that give them reach and keep melee off
     const topE=effs.find(e=>e[1]===topP),ranged=!!topE&&LO.resolve(u,AB[topE[0]]).r>=AI.rangedMinRange;
-    const upOver=(x,y)=>{if(!ranged)return 0;let b=0;for(const f of foes)if(dmgA.some(A=>canHit(u,A,{x,y,st:u.st,size:u.size},f)))b=Math.max(b,ht(x,y)-ht(f.x,f.y));return Math.min(AI.rangedHeightCap,Math.max(0,b))*AI.rangedHeightPerLevel};
-    const score0=(x,y)=>{const hit=foes.some(f=>dmgA.some(A=>canHit(u,A,{x,y,st:u.st,size:u.size},f)));return(hit?AI.canHitScoreBonus+nd(x,y)+upOver(x,y):-nd(x,y))+(ins.kind||ins.hitRun?INS.tileBias(ins,u,{x,y},hit,ictx):0)+ht(x,y)*AI.heightScorePerLevel-(mad?0:hzRisk(x,y))-(holyGround.length&&holyGround.some(g=>g.x===x&&g.y===y&&g.team!==u.team)?8:0)-(wilds.length&&wilds.some(g=>g.x===x&&g.y===y&&(g.team!==u.baseTeam||g.kind==='thorn'||g.kind==='burn'))?8:0)};
+    const upOver=(x,y)=>{if(!ranged)return 0;let b=0;for(const f of bold)if(dmgA.some(A=>canHit(u,A,{x,y,st:u.st,size:u.size},f)))b=Math.max(b,ht(x,y)-ht(f.x,f.y));return Math.min(AI.rangedHeightCap,Math.max(0,b))*AI.rangedHeightPerLevel};
+    const score0=(x,y)=>{const hit=bold.some(f=>dmgA.some(A=>canHit(u,A,{x,y,st:u.st,size:u.size},f)));return(hit?AI.canHitScoreBonus+nd(x,y)+upOver(x,y):-nd(x,y))+(ins.kind||ins.hitRun?INS.tileBias(ins,u,{x,y},hit,ictx):0)+ht(x,y)*AI.heightScorePerLevel-(mad?0:hzRisk(x,y))-(holyGround.length&&holyGround.some(g=>g.x===x&&g.y===y&&g.team!==u.team)?8:0)-(wilds.length&&wilds.some(g=>g.x===x&&g.y===y&&(g.team!==u.baseTeam||g.kind==='thorn'||g.kind==='burn'))?8:0)};
     const score=(x,y)=>score0(x,y)-(EF&&!mad&&!inFight&&others.length?Math.max(0,Math.hypot(x-cx,(y-cy)*0.87)-2):0);   // closing in: keep with the side (phase 5)
     const zRisk=path=>{let at0={x:u.x,y:u.y},n=0;for(const [px,py] of path){n+=LO.zoneStrikers(u,at0,alive(),dist,walls,ROUND()).length;at0={x:px,y:py}}return mad?0:n*35}; // walking out of a zone costs a blow
-    if(u.aim>0&&foes.some(f=>!hidden(f,u)&&dmgA.some(A=>canHit(u,A,u,f)))){if(fin.length&&fin[0][0]>0.5){return seq(fin[0][1](),()=>true)}return false} // Aim is worth more than a better tile while a shot is on
+    if(u.aim>0&&bold.some(f=>!hidden(f,u)&&dmgA.some(A=>canHit(u,A,u,f)))){if(fin.length&&fin[0][0]>0.5){return seq(fin[0][1](),()=>true)}return false} // Aim is worth more than a better tile while a shot is on
     let best=null,bs=score(u.x,u.y);
     for(const [k,path] of mad?reach(u):reachSafe(u)){const [x,y]=k.split(',').map(Number);if(wet(x,y)===3)continue;const s=score(x,y)-zRisk(path);if(s>bs){bs=s;best=[x,y]}}
     if(!best&&HZ)for(const k of reach(u).keys()){const [x,y]=k.split(',').map(Number),s=score(x,y);if(s>bs){bs=s;best=[x,y]}} // every safe way is blocked: take one hit crossing a hazard rather than stand off forever

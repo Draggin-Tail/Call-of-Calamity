@@ -120,7 +120,7 @@ window.GAME_DATA.passives = {
     triggers: [ { on: 'onHit', limit: 'oncePerTurn', effects: [ { type: 'heal', target: 'self', amount: { x: 0.15, stat: 'magic' } } ] } ] },
   festering_touch: { name: 'Festering Touch', desc: 'Your first hit each turn poisons the target: 15% Magic as damage for 4 turns.',
     triggers: [ { on: 'onHit', limit: 'oncePerTurn', effects: [ { type: 'applyStatus', target: 'victim', status: 'poison', payload: [4, { x: 0.15, stat: 'magic' }] } ] } ] },
-  fleet_mind:      { name: 'Fleet Mind',      desc: 'Cast-time abilities resolve faster.', statMods: { castHaste: 1 } },
+  fleet_mind:      { name: 'Fleet Mind',      desc: 'Your casts land sooner: 20% off every cast time.', statMods: { castHaste: 20 } },
   hex_weaver:      { name: 'Hex Weaver',      desc: 'Arcane abilities that hit also slow the target for 1 turn.',
     triggers: [ { on: 'onHit', if: { abilityTag: 'arcane' }, effects: [ { type: 'applyStatus', target: 'victim', status: 'slow', turns: 1 } ] } ] },
   clear_mind:      { name: 'Clear Mind',      desc: 'When a status lands on you, remove 1 negative status (once per turn).',

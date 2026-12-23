@@ -116,7 +116,8 @@
   // statuses whose rule lives in the engine by name (no fields), per turn
   const RULE = {
     disarm: c => -0.6 * c.weaponShare * c.out, taunt: c => 0.3 * c.inc, evasion: c => 0.5 * c.out, deathSave: c => c.out,
-    guard: c => 0.5 * c.inc, charge: c => ap(c), confused: c => -0.8 * c.out, fear: c => -0.2 * c.out,
+    guard: c => 0.5 * c.inc, charge: c => ap(c), confused: c => -0.8 * c.out, fear: c => -0.3 * c.out,   // Fear bars one target and the way to it (2026-12-22)
+   
     contract: c => -0.2 * c.out, quarry: c => -0.15 * c.out, lien: c => -0.1 * c.out, lawbreaker: c => -0.1 * c.out, pardoned: c => 0.05 * c.out,
     kings_writ: c => 0.1 * c.out, hue: c => 0.1 * c.out, break_word: c => 0.4 * c.spellShare * c.out, unbent: c => 0.3 * (1 - c.physShare) * c.inc,
     chanting: () => 0, last_rider: c => 0.05 * c.out, riding: c => 0.05 * c.out, lantern: c => 0.1 * c.out, overwatch: c => 0.4 * c.out,
