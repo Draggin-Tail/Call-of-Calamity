@@ -120,7 +120,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     stagger: (A, e, o, c, ts) => ts.forEach(t => A.stagger(t, e.amount || 20)),
     cancelCast: (A, e, o, c, ts) => ts.forEach(t => A.cancelCast(t)),
     push: (A, e, o, c, ts) => ts.forEach(t => A.forcedMove(t, e.from === 'attacker' ? c.attacker : e.from === 'subject' ? subjectOf(c) : e.from === 'aim' && A.aim && A.aim() ? A.aim() : o, e.hexes || 1, 'push', { src: o })),
-    pull: (A, e, o, c, ts) => ts.forEach(t => { if (o) (o.pulled || (o.pulled = new Set())).add(t); /* Shadowknight: Soul Leech reads this */ A.forcedMove(t, e.from === 'attacker' ? c.attacker : e.from === 'subject' ? subjectOf(c) : e.from === 'aim' && A.aim && A.aim() ? A.aim() : o, e.hexes || 1, 'pull'); }),
+    pull: (A, e, o, c, ts) => ts.forEach(t => { if (o) (o.pulled || (o.pulled = new Set())).add(t); /* Shadowknight: Soul Leech reads this */ A.forcedMove(t, e.from === 'attacker' ? c.attacker : e.from === 'subject' ? subjectOf(c) : e.from === 'aim' && A.aim && A.aim() ? A.aim() : o, e.hexes || 1, 'pull', { src: o }); }),
     armInterrupt: (A, e, o) => A.arm(o, { on: e.on || 'onEnemyMoveNear', if: e.if || {}, effects: e.effects || [], expires: e.expires || 'ownTurnStart', label: e.label || 'armed' }),
     flankHexes: () => {},   // read by the flank rule; nothing to execute
     stripBuffs: (A, e, o, c, ts) => ts.forEach(t => A.stripBuffs(t, e.count || 1, e.statuses || null)),

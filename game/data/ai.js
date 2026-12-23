@@ -43,7 +43,7 @@ function step(E,u){
   const INS=typeof window!=='undefined'?window.GAME_INSTINCTS:null,ins=INS?INS.active(u,TURN):{kind:null,hitRun:false},ictx=ins.kind||ins.hitRun?{foes:foes.filter(f=>!f.totem&&!hidden(f,u)),mates,dist,nbrs,flank,round:ROUND()}:null;
   const bias=(A,f)=>ins.kind&&!f.totem&&!hidden(f,u)?INS.foeBias(ins,u,f,A,ictx):0,mad=ins.kind==='mindless'; // mad: walks into danger, hazards and threat zones without a thought
   const lvl=u.factor||1,amb=hidden(u),spellUser=t=>t.ab.some(a=>AB[a]&&AB[a].tags&&AB[a].tags.includes('spell')&&AB[a].k==='dmg');
-  const est=(a,t)=>{const A=LO.resolve(u,AB[a]);const chg=A.spendVolts?u.volts||0:u.charge||0,base=A.debtDmg?A.debtDmg*(u.debt||0):0;let p=((A.debtDmg?base:effP(u,A,a))+abPct(u,A,t,amb,chg)*(base||LO.base(u,A))+abBonus(u,A,t,amb,chg))*abMult(A,t,u)*LO.dealtMult(u)*LO.debtMult(u)*(totems.length?LO.totemMult(totems,u,dist):1)*(wells.length?LO.wellMult(wells,u,t,A,dist):1);
+  const est=(a,t)=>{const A=LO.resolve(u,AB[a]);const chg=A.spendVolts?u.volts||0:u.charge||0,base=A.debtDmg?A.debtDmg*(u.debt||0):0;let p=((A.debtDmg?base:effP(u,A,a))+abPct(u,A,t,amb,chg)*(base||LO.base(u,A))+abBonus(u,A,t,amb,chg))*abMult(A,t,u)*LO.dealtMult(u)*LO.debtMult(u)*LO.totemMult(totems,u,dist)*(wells.length?LO.wellMult(wells,u,t,A,dist):1);
     if(A.flank&&(amb||flank(u,t)))p*=amb?2:1.5;if(A.flurry)p*=A.flurry;if(u.st.wither)p*=CR.damage.witherMultiplier;
     for(const k in CR.statuses){const D2=CR.statuses[k];if(D2.damageTakenMultiplier&&t.st[k]>0)p*=D2.damageTakenMultiplier}
     const mp=LO.mitigationPct(u,t,A);if(mp)p=mp>=100?0:Math.max(CR.loadout.minHit,p*(1-mp/100));
@@ -68,7 +68,7 @@ function step(E,u){
     const v=EF.status(SDEF,k,Array.isArray(q)?[n,q[1]]:n,1,ctxFor(t,friend)).v;return k==='fear'?v*(dist(t,u)<=(t.mv||3)+reachOf(t)?1.5:0.3):v}; // Fear keeps t off this unit alone: worth it on one that could come for it
   const SELF_HAND=new Set(['shield','vanish','taunt','kings_writ','lantern','break_word','unbent','running_fire','last_rider','steeled','thorns','zoc','unmovable','standfast','parry','siege','farsight','haste','reckless','exposed','winded','dazed','evasion','widen','reach','twin','quickcast','regen','deathSave']);   // self statuses priced by hand in the self block
   const rider=(A,t)=>{if(t.totem)return 0;let v=0;const fx=A.fx||{};
-  v+=kitRider(A,t);
+  v+=kitRider(A,t);if(t.team!==u.team)v+=LO.pv.aiSkill(u,A,t); // what this side's passives add
   if(A.blessing&&(u.bless||0)<CR.blessing.max&&u.ab.some(x=>AB[x]&&AB[x].k==='heal')&&alive().some(m=>m.team===u.team&&m.hp<m.max*0.85))v+=2;
   if(A.drainIfPulled&&u.pulled&&u.pulled.has(t))v+=7; // Soul Leech on a pulled foe: full heal
   if(u.ab.includes('soul_leech')&&!(u.cd.soul_leech>0)&&L>=A.c+2&&A.triggers&&A.triggers.some(g=>g.effects&&g.effects.some(e=>e.type==='pull'&&e.target==='victim')))v+=4; // setting up Leech
@@ -398,7 +398,7 @@ function step(E,u){
   const inReachOf=(p,f)=>dist(f,p)<=(f.mv||3)+reachOf(f);
   const inFight=foes.some(f=>!hidden(f,u)&&(inReachOf(u,f)||others.some(m=>inReachOf(m,f))));   // the fight has begun for this side
   const cx=others.length?others.reduce((a,m)=>a+m.x,0)/others.length:u.x,cy=others.length?others.reduce((a,m)=>a+m.y,0)/others.length:u.y;
-  const posV=(x,y,gone)=>(ins.kind?INS.planBias(ins,u,{x,y},ictx):0)+(mad?0:shapeV(x,y,gone));   // a mindless creature keeps no shape
+  const posV=(x,y,gone)=>(ins.kind?INS.planBias(ins,u,{x,y},ictx):0)+LO.pv.aiTile(u,x,y)+(mad?0:shapeV(x,y,gone));   // a mindless creature keeps no shape
   const shapeV=(x,y,gone)=>{if(!EF||!others.length)return 0;const p={x,y};let v=0;
     if(!inFight)v-=0.5*Math.max(0,Math.hypot(x-cx,(y-cy)*0.87)-2);   // still closing: keep with the side, don't race ahead
     {
