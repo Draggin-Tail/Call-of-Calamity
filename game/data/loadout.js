@@ -1592,7 +1592,7 @@
 
   // =====================================================================================
   // Class overhaul phase 5 (design/build_spec_2026-12-22.md): the new skill or two of each class. Uses L.pv.env, and hangs off L.rw and L.pv like phase 4.
-  // Unit state: vigilBy/vigilN, wildNext, plant {x, y, d}, last ('due' | 'on': Not Yet's turn), chainBy, trialBy, priceBy, cupBy/cupN, skin {pet, hp}, playing {a, x, y, n}, lastSong.
+  // Unit state: vigilBy/vigilN, wildNext, plant {x, y, d}, lastTurn ('due' | 'on': Not Yet's turn), chainBy, trialBy, priceBy, cupBy/cupN, merged {pet, hp}, playing {a, x, y, n}, lastSong.
   // Clouds, seeds and Linger's ground live in the engines' `rains` list with a `kind`.
   // =====================================================================================
   const NW = L.nw = {}, AW = id => (AB_()[id] || {}), px = p => [p.x + (p.y & 1 ? 0.5 : 0), p.y * 0.8660254];
@@ -1622,7 +1622,7 @@
     if (A.onceFight && u.oncePer && u.oncePer.has(A.n)) return 'Once a fight.';
     if (A.playOn && !u.lastSong) return 'Play an area song first.';
     if (A.finale && !(u.songs && u.songs.length)) return 'No verse is waiting.';
-    if (A.follows && u.skin) return 'Your Warder is with you.';
+    if (A.follows && u.merged) return 'Your Warder is with you.';
     if (A.fx && A.fx.overload && u.cast) return 'Finish your cast first.';
     return ''; };
   // Smoke Pot, Plant the Shield: may s not aim at t from where it stands? (a foe, 2 or more hexes off)
@@ -1650,7 +1650,7 @@
       tiles: (u, A) => { const f = PL.puppet.first(u, A); return f.includes(u.orderFor) ? PL.puppet.marks(u, u.orderFor).map(t => [t.x, t.y]) : f.map(t => [t.x, t.y]); },
       go: (u, A, p) => { const w = u.orderFor, t = PL.puppet.marks(u, w).find(t => t.x === p.x && t.y === p.y); if (t) on().strike(w, t, 'is made to strike'); } },
     keg: { none: 'No free hex in range.', tiles: (u, A) => { const E = on(); return around(u, A.r + 2).filter(([x, y]) => E.inRange(u, A, x, y) && E.free(u, x, y) && !E.rock(x, y)); },
-      go: (u, A, p) => { const E = on(), T = E.totems(), old = NW.kegOf(u); if (old) { old.hp = 0; old.dead = true; T.splice(T.indexOf(old), 1); } const k = E.plant(u, A, 'powder_keg', p); k.team = u.team === 'P' ? 'E' : 'P'; } },
+      go: (u, A, p) => { const E = on(), T = E.totems(), old = NW.kegOf(u); if (old) { old.hp = 0; old.dead = true; T.splice(T.indexOf(old), 1); } const k = E.plant(u, A, 'powder_keg', p); k.turns = 3; k.team = u.team === 'P' ? 'E' : 'P'; } },
     trade: { none: 'You need a unit beside each of your two rifts.', first: u => { const r = rifts2(u); if (r.length < 2) return []; const a = byRift(u, r[0]), b = byRift(u, r[1]); return on().units().filter(t => a.includes(t) && b.some(o => o !== t) || b.includes(t) && a.some(o => o !== t)); },
       others: (u, t) => { const [p, q] = rifts2(u), a = byRift(u, p), b = byRift(u, q), o = new Set(); if (a.includes(t)) b.forEach(x => o.add(x)); if (b.includes(t)) a.forEach(x => o.add(x)); o.delete(t); return [...o]; },
       tiles: (u, A) => { const f = PL.trade.first(u, A); return f.includes(u.orderFor) ? PL.trade.others(u, u.orderFor).map(t => [t.x, t.y]) : f.map(t => [t.x, t.y]); },
@@ -1667,10 +1667,10 @@
   // Skills that ask for a unit first, then a hex: whom they may ask for (null: this one does not ask)
   RW.firsts = (u, A) => !A || !A.place ? null : A.place === 'advance' ? RW.takers(u, A) : PL[A.place] && PL[A.place].first ? PL[A.place].first(u, A) : null;
   // ---- once a skill has resolved (PV.before, PV.after) ----
-  NW.before = (u, A, t) => { if (A && A.shatters && t && t.team !== u.team && L.stacks(t, 'exposed') > 0) { u.cracked = t; if (t.st.shield > 0 || t.guard) on().say(`${t.n}'s guard shatters`); t.st.shield = 0; t.guard = false; } };
+  NW.before = (u, A, t) => { if (A && A.shatters && t && t.team !== u.team && L.stacks(t, 'exposed') > 0) { u.shattered = t; if (t.st.shield > 0 || t.guard) on().say(`${t.n}'s guard shatters`); t.st.shield = 0; t.guard = false; } };
   NW.lay = (u, kind, tiles, o) => { const R = on().rains(); for (let i = R.length - 1; i >= 0; i--) if (R[i].owner === u && R[i].kind === kind) R.splice(i, 1); R.push(Object.assign({ kind, tiles: new Set(tiles.map(p => p.join())), owner: u, team: u.baseTeam, turns: 2, hit: new Set() }, o)); };
   NW.after = (u, A, aim) => { const E = on(), t = aim && aim.unit;
-    if (u.cracked) { const c = u.cracked; u.cracked = null; if (c.st) c.st.exposed = 0; for (const f of near(c, 1, w => w.team === c.team && !w.obj)) E.apply(f, { exposed: 3 }, u); }
+    if (u.shattered) { const c = u.shattered; u.shattered = null; if (c.st) c.st.exposed = 0; for (const f of near(c, 1, w => w.team === c.team && !w.obj)) E.apply(f, { exposed: 3 }, u); }
     if (A.wildEl) { u.wildNext = null; rollSpark(u); }
     if (u.metaNow && u.metaNow.linger && aim && u.hp > 0) { const el = PV.elementOf(A) || 'arcane'; NW.lay(u, 'linger', A.area && A.area !== 'chain' ? E.shape(u, A, aim) : [[aim.x, aim.y]], { el, dmg: Math.max(1, Math.round(AW('linger').lingerPer.x * u.ma)) }); }
     if ((A.tags || []).includes('song') && A.area && !A.spendVerse && (A.k === 'dmg' || A.k === 'heal' || A.k === 'buff' || A.k === 'debuff')) u.lastSong = { a: E.cur() && E.cur().u === u && AW(E.cur().a).n === A.n ? E.cur().a : Object.keys(AB_()).find(k => AB_()[k].n === A.n), x: aim ? aim.x : u.x, y: aim ? aim.y : u.y };
@@ -1680,15 +1680,15 @@
     if (A.scan) { for (const f of E.units()) if (f.team !== u.team && f.st.vanish > 0 && E.dist(f, u) <= A.scan) { f.st.vanish = 0; E.say(`${u.n} finds ${f.n}`); } for (const r of E.traps()) if (r.team !== u.baseTeam && E.dist(r, u) <= A.scan) r.seen = u.baseTeam; }
     if (A.playOn && u.lastSong) u.playing = Object.assign({ n: A.playOn + 1 }, u.lastSong);
     if (A.finale) { const w = (u.songs || []).map(s => Object.assign({}, s)); E.songs(u); if (u.hp > 0) u.songs = w; }
-    if (A.merges) { const p = E.pet(u); if (p) { u.skin = { pet: p, hp: p.hp }; E.shield(u, p.hp); E.take(p); E.say(`${p.n} goes under ${u.n}'s skin`); } }
+    if (A.merges) { const p = E.pet(u); if (p) { u.merged = { pet: p, hp: p.hp }; E.shield(u, p.hp); E.take(p); E.say(`${p.n} goes under ${u.n}'s skin`); } }
     if (!t || t.hp <= 0) return;
     if (A.fx) { if (A.fx.vigil) { t.vigilBy = u; t.vigilN = Math.max(1, Math.round(L.base(u, A) * PV.give(u))); } if (A.fx.dread_chain) t.chainBy = u; if (A.fx.trial) t.trialBy = u; if (A.fx.soul_claim) t.claimBy = u; if (A.fx.blood_price) t.priceBy = u; if (A.fx.poisoned_cup) { t.cupBy = u; t.cupN = A.wound; } }
     if (A.steals) { const k = NW.best(t); if (k) { const g = pull(t, k); E.say(`${u.n} lifts ${SSR()[k].label || k} from ${t.n}`); if (k === 'shield') E.shield(u, g.v); else if (k === 'deathSave') u.st.deathSave = Math.max(u.st.deathSave || 0, g.v); else { u.st[k] = SSR()[k].tick ? g.v : Math.max(u.st[k] || 0, g.v); if (g.n) (u.stk = u.stk || {})[k] = Math.max(u.stk[k] || 0, g.n); } } }
     if (A.confess) { const k = NW.best(t); if (k) { pull(t, k); E.say(`${t.n} confesses, and loses ${SSR()[k].label || k}`); } else E.hit(u, t, A.wound, Object.assign({}, A, { k: 'dmg', parts: [{ stat: 'magic', k: 1, element: 'holy' }] }), 'confess'); } };
   // ---- blows. price: who takes this hit instead (or null). lethal: what is left of a blow for d on t. cap: the same for loss that is not a blow ----
   NW.price = (t, u) => { const w = on5(t, 'blood_price') && u.team !== t.team ? t.priceBy : null; if (!w || w === t || w.hp <= 0) return null; t.st.blood_price = 0; on().say(`${w.n} pays the price for ${t.n}`); return w; };
-  NW.cap = (t, n) => t && t.totem === 'keg' ? 0 : t && t.hp > 0 && n >= t.hp && (on5(t, 'undying') || t.last === 'due') ? t.hp - 1 : n;
-  NW.lethal = (t, d) => { d = NW.cap(t, d); if (d >= t.hp && t.hp > 0 && on5(t, 'not_yet')) { t.st.not_yet = 0; t.last = 'due'; for (const k of ['poison', 'bleed', 'burn']) t.st[k] = null; on().say(`${t.n}: not yet!`); d = t.hp - 1; } return d; };
+  NW.cap = (t, n) => t && t.totem === 'keg' ? 0 : t && t.hp > 0 && n >= t.hp && (on5(t, 'undying') || t.lastTurn === 'due') ? t.hp - 1 : n;
+  NW.lethal = (t, d) => { d = NW.cap(t, d); if (d >= t.hp && t.hp > 0 && on5(t, 'not_yet')) { t.st.not_yet = 0; t.lastTurn = 'due'; for (const k of ['poison', 'bleed', 'burn']) t.st[k] = null; on().say(`${t.n}: not yet!`); d = t.hp - 1; } return d; };
   NW.low = u => { if (!on5(u, 'vigil') || u.hp <= 0 || u.hp >= u.max * G().combatRules.vigilAt) return; u.st.vigil = 0; if (u.vigilBy && PV.noHeal(u.vigilBy, u)) return; on().say(`The vigil answers for ${u.n}`); on().heal(u, u.vigilN || 1, u.vigilBy); };
   NW.hitMult = (u, h) => { const T = G().combatRules.trial, m = on5(h, 'trial') && h.trialBy === u || on5(u, 'trial') && u.trialBy === h; if (m) return T.more; return on5(u, 'trial') && u.trialBy && u.trialBy.hp > 0 || on().units().some(f => on5(f, 'trial') && f.trialBy === u) ? T.less : 1; };
   NW.struck = (u, t, A) => { if (on5(t, 'roused') && t.hp > 0 && L.gainsRage(t)) L.stackApply(t, 'rage', SSR().rage.gainOnHurt); };
@@ -1702,19 +1702,19 @@
     for (const h of hits) if (h.t.hp > 0) E.hit(u, h.t, h.p, A, 'powder_keg'); for (const h of hits) if (h.t.hp > 0) E.push(h.t, { x: k.x, y: k.y }, 1, u); };
   // ---- the turn ----
   // Not Yet: this one is owed a turn before anyone else
-  NW.owed = u => u.last === 'due';
-  NW.turnStart = u => { rollSpark(u); if (u.last === 'due') { u.last = 'on'; on().say(`${u.n} has one turn left to earn a life`); } if (u.skin && !on5(u, 'one_skin')) unskin(u); };
-  const unskin = u => { const E = on(), k = u.skin; u.skin = null; if (!k) return; let best = null; for (let r = 1; r < 6 && !best; r++) best = around(u, r).filter(([x, y]) => E.free(u, x, y))[0] || null; if (best) { k.pet.hp = Math.max(1, k.hp); E.put(k.pet, best[0], best[1]); E.say(`${k.pet.n} steps out beside ${u.n}`); } };
+  NW.owed = u => u.lastTurn === 'due';
+  NW.turnStart = u => { rollSpark(u); if (u.lastTurn === 'due') { u.lastTurn = 'on'; on().say(`${u.n} has one turn left to earn a life`); } if (u.merged && !on5(u, 'one_skin')) unskin(u); };
+  const unskin = u => { const E = on(), k = u.merged; u.merged = null; if (!k) return; let best = null; for (let r = 1; r < 6 && !best; r++) best = around(u, r).filter(([x, y]) => E.free(u, x, y))[0] || null; if (best) { k.pet.hp = Math.max(1, k.hp); E.put(k.pet, best[0], best[1]); E.say(`${k.pet.n} steps out beside ${u.n}`); } };
   // As a turn ends, before its statuses count down (also for a turn lost to a stun)
   NW.turnEnd = u => { const E = on(); if (!E || u.hp <= 0) return;
     if (u.playing) { if (--u.playing.n <= 0) u.playing = null; }
     if (on5(u, 'dread_chain') && u.chainBy && u.chainBy.hp > 0 && E.dist(u, u.chainBy) > 2) { E.say(`The chain drags ${u.n} back`); E.pull(u, u.chainBy, E.dist(u, u.chainBy) - 2, u.chainBy); if (u.hp > 0) E.apply(u, { fear: 2 }, u.chainBy); }
     if (u.hp > 0 && u.st.poisoned_cup === 1) { u.st.poisoned_cup = 0; E.say(`The poisoned cup takes ${u.n}`); E.elem(u.cupBy, u, u.cupN || 1, 'poison', 'poisoned_cup'); }
-    if (u.skin && u.st.one_skin === 1 && u.hp > 0) { u.st.one_skin = 0; unskin(u); }
-    if (u.last === 'on' && u.hp > 0) { u.last = null; E.say(`${u.n} falls at last`); E.loss(u, u.hp, null); } };
+    if (u.merged && u.st.one_skin === 1 && u.hp > 0) { u.st.one_skin = 0; unskin(u); }
+    if (u.lastTurn === 'on' && u.hp > 0) { u.lastTurn = null; E.say(`${u.n} falls at last`); E.loss(u, u.hp, null); } };
   // Claim the Soul: the marked foe's body gets up for the Necromancer, if he has a place for it
   const claim = v => { const w = on5(v, 'soul_claim') ? v.claimBy : null, E = on(); if (!w || w.hp <= 0 || v.owner || L.minionRoom(E.units(), w) < 1) return; const C = E.corpses(), i = C.findIndex(c => c.who === v); if (i < 0) return; C.splice(i, 1); E.say(`${w.n} claims the soul of ${v.n}`); E.raise(w, 'skel', v.x, v.y); };
-  NW.fell = (v, killer) => { claim(v); if (killer && killer.last === 'on' && killer.team !== v.team) { killer.last = null; on().say(`${killer.n} has earned the day`); } };
+  NW.fell = (v, killer) => { claim(v); if (killer && killer.lastTurn === 'on' && killer.team !== v.team) { killer.lastTurn = null; on().say(`${killer.n} has earned the day`); } };
   // The ground at the start of u's turn: his seeds sprout, and another's lingering spell burns him
   NW.ground = u => { const E = on(), R = E.rains();
     for (const r of R.filter(r => r.kind === 'seed' && r.owner === u)) if (--r.n <= 0) { R.splice(R.indexOf(r), 1); E.say(`${u.n}'s seed sprouts`); for (const m of E.units()) if (!m.totem && !m.obj && r.tiles.has(m.x + ',' + m.y)) { if (m.team === u.team) { if (!PV.noHeal(u, m)) E.heal(m, r.heal, u); } else E.apply(m, { root: 1 }, u); } }
@@ -1733,7 +1733,7 @@
   const shifted = new WeakMap(); NW.moved = A => { if (!A.self && !A.followTarget) return A; let m = shifted.get(A); if (!m) shifted.set(A, m = Object.assign({}, A, { self: 0, followTarget: 0, r: 99 }, A.area === 'ring' && A.withSelf ? { area: 'splash' } : null)); return m; };
   // Spellbreaker Arrow: the foe ready to shoot this caster, or null
   NW.breaker = (u, units) => { const E = on(); if (!E) return null; return units.find(w => w.hp > 0 && w.team !== u.team && on5(w, 'spellbreak') && !L.fears(w, u) && !E.hidden(u, w) && E.canHit(w, Object.assign({}, L.resolve(w, AW('spellbreaker_arrow')), { k: 'dmg' }), u)) || null; };
-  NW.words = u => { const o = []; if (NW.standing(u)) o.push('shield planted'); if (u.wildNext) o.push('next Wild Spark: ' + u.wildNext); if (u.skin) o.push('Warder within'); if (u.playing) o.push('playing on: ' + AW(u.playing.a).n); if (u.last) o.push('last turn'); return o; };
+  NW.words = u => { const o = []; if (NW.standing(u)) o.push('shield planted'); if (u.wildNext) o.push('next Wild Spark: ' + u.wildNext); if (u.merged) o.push('Warder within'); if (u.playing) o.push('playing on: ' + AW(u.playing.a).n); if (u.lastTurn) o.push('last turn'); return o; };
 
   window.GAME_LOADOUT = L;
   if (window.GAME_DATA && window.GAME_DATA.gear && window.GAME_DATA.abilities) L.registerAttacks();
