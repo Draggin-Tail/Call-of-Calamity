@@ -37,6 +37,8 @@ await go('empty_vessel');{a.hp=u.hp=1000;const k=hurt(f,a,40,{},null);CUR={u:f,a
 u.link=null;ok('no link, no vessel',/no linked ally/.test(blockReason(u,'empty_vessel')));
 // ---- Archer
 setup('archer',2,3);u.wpn=Object.assign({},LO.weaponOf('longbow'),{crit:0});P(f,5,3);{const s1=spent;await go('barbed_arrows');ok('Quiver: free, once a turn',spent===s1&&u.arrow==='barbed'&&/Once/.test(blockReason(u,'pinning_arrows')))}
+LO.stanceTurnStart(u);ok('Quiver: the arrows are gone when his next turn starts',!u.arrow);
+u.arrow='pinning';f.st.slow=0;await lost(f,()=>go('arcing_shot',f));ok('Pinning: Slow for 1 turn',f.st.slow===1,f.st.slow);f.st.slow=0;
 TURN++;u.arrow=null;{const n=await lost(f,()=>go('arcing_shot',f));u.arrow='broadhead';const m=await lost(f,()=>go('arcing_shot',f));ok('Broadhead: +30%',Math.abs(m/n-1.3)<0.03,[n,m]);u.arrow=null}
 {ROCKS.push('3,3','4,3');for(const [x,y] of [[3,3],[4,3]])HT[y][x]=9;ok('Arcing Shot passes a wall of rock',targets(u,'arcing_shot').includes(f)&&!lofBlock(u,LO.resolve(u,AB.arcing_shot),u,f.x,f.y)&&!!lofBlock(u,LO.resolve(u,AB.parting_shot),u,f.x,f.y));ROCKS.length=0;HT[3][3]=HT[3][4]=0}
 P(g,6,3);g.hp=f.hp=1000;await go('ricochet',f);ok('Ricochet: the next foe takes 60%',Math.abs((1000-g.hp)/(1000-f.hp)-0.6)<0.04,[f.hp,g.hp]);

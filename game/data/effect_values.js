@@ -204,13 +204,13 @@
       else if (v === 'sap') per = C.mana * c.manaValue * c.manaNeed * (1 + C.manaShare);
       else if (v === 'daze') per = RIDER.stagger(C.stagger, c);
       return later(C.hits * per, c); },
-    // Archer arrows: ride each bow shot while nocked (one shot a turn, three turns)
+    // Archer arrows: ride each bow shot while nocked (one turn, one shot; user, 2026-12-23)
     equip: (v, c, A, S) => { const a = R.arrows[v]; if (!a) return 0; let per = 0;
       if (a.bleed) per += foeSt(S, 'bleed', [a.bleed[1] * c.stat, a.bleed[0]], c);
       for (const k in a.fx || {}) per += foeSt(S, k, 1, c);   // shot after shot refreshes it: about one new turn a shot
       if (a.stagger) per += RIDER.stagger(a.stagger, c);
       if (a.power) per += (a.power - 1) * c.out * c.weaponShare - (a.range < 0 ? hex(c) * 0.5 : 0);
-      return per * c.rangedShare * D(3, c); },
+      return per * c.rangedShare * D(1, c); },
     // Enchanter: the ally's weapon hits carry the enchant for its turns
     enchant: (v, c, A, S) => ownSt(S, v === 'last' ? 'flame_enchant' : v, A.turns || 3, c),
     // Monk / Duelist stances: a standing mode, bonus and drawback, for the rest of the fight
