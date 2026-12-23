@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{padding:0;}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* ---- Scenes (design/cinematics.md): letterbox, dialogue box with a tail to the speaker, Log / Auto / Skip ---- */
-#app.scene #top,#app.scene #bar,#app.scene #obj,#app.scene .zm,#app.scene #log,#app.scene #hud{display:none!important}
+#app.scene #top,#app.scene #bar,#app.scene #obj,#app.scene #hud{display:none!important}
 #app.scene{--padT:64px;--padB:40px;--padL:0px;--padR:0px}
 #scn{position:fixed;inset:0;z-index:40;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;--sg:#e2b24c;--serif:'Cardo','Palatino Linotype',Palatino,Georgia,serif;color:#e9e4d3}
 #scn .lbt,#scn .lbb{position:absolute;left:0;right:0;background:#000;z-index:1}
@@ -50,30 +50,32 @@ h1{font:600 18px Palatino,Georgia,serif;margin:0;letter-spacing:.02em}
 .chip.again::after{content:"";position:absolute;inset:-5px auto -5px -5px;width:2px;background:var(--gold)}
 #cv{display:block;touch-action:pan-x pan-y}
 #bw{-webkit-overflow-scrolling:touch}
-.vt{position:absolute;top:6px;left:6px;height:30px;min-width:42px;border-radius:15px;border:1px solid var(--line);background:#1b2a38cc;color:var(--ink);font:700 13px system-ui;padding:0 10px;z-index:5}
-.rot{position:absolute;bottom:6px;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:#1b2a38cc;color:var(--ink);font-size:22px;line-height:1;display:grid;place-items:center;padding:0}
-.rot.l{left:6px}.rot.r{right:6px}
 #cards{grid-template-columns:1fr 1fr;}#cards:empty{display:none}
-.uc{display:flex;gap:7px;align-items:stretch;border-radius:9px;border:1px solid var(--line);min-width:0;position:relative}
-.uc.E{border-color:#6a3a38}
-.uc.now{box-shadow:0 0 0 2px var(--gold)}.uc.empty{opacity:.5;align-items:center;justify-content:center;color:var(--dim);font-size:12px;text-align:center}
-.uc .pt{position:relative;flex:0 0 66px;border-radius:6px;overflow:hidden;background:#0d141b;align-self:flex-start}
-.uc .pt img,.rc .pt img{display:block;width:100%;height:100%;image-rendering:auto}.uc .pt span,.rc .pt span{display:grid;place-items:center;height:100%;font:700 20px Palatino,Georgia,serif}
-.uc .lv{position:absolute;left:0;bottom:0;background:#000b;color:var(--ink);font:700 10px system-ui;padding:1px 4px;border-radius:0 5px 0 0}
-.uc .ub{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.uc .nm{font:700 14px Palatino,Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15}
-.uc small{font:11px/1.2 system-ui;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.uc .bar{position:relative;height:11px;border-radius:3px;background:#0d141b;overflow:hidden}.uc .bar i{position:absolute;inset:0 auto 0 0;display:block}
-.uc .bar span{position:absolute;inset:0;font:700 9px/11px system-ui;padding:0 4px;display:flex;justify-content:space-between;text-shadow:0 1px 1px #000}
-.uc .bar.hp i{background:linear-gradient(#7cc480,#3f8a4a)}.uc .bar.hp.lo i{background:linear-gradient(#e0a24c,#b0562a)}.uc .bar.mp i{background:linear-gradient(#7aa8e0,#3f64b0)}.uc .bar.ct i{background:linear-gradient(#e2b24c,#a8802a)}
-.uc .stl{font:10px/1.2 system-ui;color:#cdbff0;min-height:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Unit card: see-through over the map. Big portrait at the outer edge, name and class, HP and MP side by side, then two rows of status tags */
+.uc{display:flex;gap:9px;height:100px;padding:6px;min-width:0;position:relative;text-shadow:0 1px 2px #000,0 0 4px #000;background:linear-gradient(90deg,rgba(30,62,94,.8),rgba(18,32,48,.55) 62%,rgba(18,32,48,.12))}
+.uc.E{background:linear-gradient(270deg,rgba(50,26,30,.12),rgba(50,26,30,.55) 38%,rgba(104,40,42,.8))}
+.uc.r{flex-direction:row-reverse;background:linear-gradient(270deg,rgba(30,62,94,.8),rgba(18,32,48,.55) 62%,rgba(18,32,48,.12))}.uc.E.r{background:linear-gradient(270deg,rgba(104,40,42,.8),rgba(50,26,30,.55) 62%,rgba(50,26,30,.12))}
+.uc .pt{position:relative;flex:0 0 78px;height:84px;border-radius:6px;overflow:hidden;background:#0d141b;border:1px solid rgba(226,178,76,.45);box-shadow:0 2px 8px #0008}
+.uc .pt img{object-fit:cover}.uc .pt img,.rc .pt img{display:block;width:100%;height:100%;image-rendering:auto}.uc .pt span,.rc .pt span{display:grid;place-items:center;height:100%;font:700 20px Palatino,Georgia,serif}
+.uc .pt u{position:absolute;left:0;right:0;bottom:0;text-decoration:none;text-align:center;font:700 10px/14px system-ui;background:#0009;color:#ffb3a6}
+.uc .ub{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.uc .l1{display:flex;align-items:baseline;gap:6px;padding-bottom:3px;border-bottom:1px solid rgba(226,178,76,.45)}
+.uc .nm{flex:0 1 auto;min-width:40px;font:700 17px/1.1 Palatino,Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.uc .l1 small{flex:1 1 0;min-width:0;font:600 11.5px system-ui;color:#d3dde5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.uc .lv{flex:none;font:700 13px Palatino,Georgia,serif}
+.uc .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.uc .n{display:flex;justify-content:space-between;align-items:baseline;line-height:17px}.uc .n em{font:700 11px system-ui;color:#cfd8df}.uc .n b{font:700 17px/17px Palatino,Georgia,serif}
+.uc .g{height:6px;background:#0a0f16;transform:skewX(-18deg);overflow:hidden;border-radius:1px}.uc .g i{display:block;height:100%}
+.uc .hp i{background:linear-gradient(#7cc480,#3f8a4a)}.uc .hp.lo i{background:linear-gradient(#e0a24c,#b0562a)}.uc .mp i{background:linear-gradient(#7aa8e0,#3f64b0)}
+.uc .tags{display:flex;flex-wrap:wrap;gap:3px;height:35px;overflow:hidden;align-content:flex-start}
+.uc .tags span{max-width:100%;height:16px;font:700 11px/14px system-ui;padding:0 5px;border-radius:3px;border:1px solid;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:none}
+.tags .good{border-color:#7cc480;background:rgba(23,48,31,.85);color:#a9e0ac}.tags .bad{border-color:#cc6150;background:rgba(57,28,25,.85);color:#f0a99c}.tags .more{border-color:#8da1af;background:rgba(20,30,40,.85);color:#d3dde5}
 #cards .pred{border:1px solid var(--gold);border-radius:9px;padding:6px 8px;display:flex;flex-direction:column;gap:3px}
 .pred .hd{font:600 11px system-ui;color:var(--gold);text-transform:uppercase;letter-spacing:.04em}.pred .pr{display:flex;align-items:baseline;gap:8px;font-size:13px}
 .pred .pr b{font:700 13px Palatino,Georgia,serif;min-width:70px;max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pred b.E{color:#e07d6c}.pred b.P{color:#6fb9dd}
 .pred .v{font:700 17px Palatino,Georgia,serif;color:#f0e6c8;min-width:28px;text-align:right}.pred .v.good{color:#9be0a4}.pred small{flex:1;color:var(--dim);font:11px/1.25 system-ui}
 .pred .ko{font:700 10px system-ui;font-style:normal;background:#b0392b;color:#fff;border-radius:6px;padding:1px 6px;white-space:nowrap}
 button.a.cf{background:var(--ally);color:#06141c;font-weight:700;justify-content:center}button.a.cf.no{background:var(--t2);color:var(--ink)}
-.uc .pdm{position:absolute;right:0;top:0;background:#b0392b;color:#fff;font:700 13px Palatino,Georgia,serif;padding:1px 6px;border-radius:0 0 0 6px}
+.uc .pdm{position:absolute;right:0;top:0;background:#b0392b;color:#fff;font:700 15px Palatino,Georgia,serif;padding:1px 6px;border-radius:0 0 0 6px;text-shadow:none}
 .pred.conf .cost small{color:var(--dim);font-size:11px}
 button.a.rep{grid-column:1/-1;border-color:var(--gold);background:#3a3a2a}
 #deploy{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}#deploy .hd{display:flex;justify-content:space-between;font:600 13px system-ui;color:var(--dim)}#deploy .hd b{color:var(--gold)}
@@ -94,7 +96,7 @@ button.a small{display:block;color:var(--dim);font-size:11px;line-height:1.2}
 button.a b{background:var(--gold);color:#1a1405;border-radius:10px;padding:0 8px;font-size:13px}
 button.a.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 button.a.dis{opacity:.35}
-#cv,.rot,button.a,.chip,.pips{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#cv,.zm button,button.a,.chip,.pips{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 /* The choice beside a tapped tile, FFT style (askMenu): it lives in the board's scroller, so it pans with the tile */
 #acts button.a.cf.no:only-child{grid-column:1/-1}
 #ask{position:absolute;display:none;z-index:4;flex-direction:column;min-width:132px;max-width:210px;background:linear-gradient(100deg,rgba(22,34,47,.97),rgba(30,48,64,.97));border:1px solid var(--gold);border-radius:9px;box-shadow:0 4px 16px #000a;overflow:hidden}
@@ -122,11 +124,9 @@ button.sm{min-height:0;padding:4px 10px}
 #lpb th,#lpb td{padding:3px 5px;text-align:right;border-bottom:1px solid #0004}#lpb th:first-child,#lpb td:first-child{text-align:left}
 #lpb th{color:var(--dim);font-weight:600;position:sticky;top:0;background:var(--panel)}
 #lpb h3{font:600 14px Palatino,Georgia,serif;margin:12px 0 2px;color:var(--ink)}
-#log{color:var(--dim);}
-#log div:first-child{color:var(--ink)}
 #over,#setup{position:fixed;inset:0;background:#000d;display:none;place-items:center;overflow:auto;padding:12px}
 /* the end of a campaign fight (design/battle_end.md): the HUD fades, a banner holds over the field, then a fade to black */
-#app.ending #top,#app.ending #bar,#app.ending #obj,#app.ending .zm,#app.ending #log,#app.ending #hud{opacity:0;pointer-events:none;transition:opacity .35s}
+#app.ending #top,#app.ending #bar,#app.ending #obj,#app.ending #hud{opacity:0;pointer-events:none;transition:opacity .35s}
 #endban{position:fixed;inset:0;z-index:40;display:grid;place-items:center;pointer-events:auto;background:radial-gradient(ellipse at 50% 50%,#0008,#0000 65%);opacity:0;transition:opacity .3s}
 #endban.on{opacity:1}#endban div{text-align:center;transform:scale(.86);transition:transform .45s cubic-bezier(.2,1.4,.4,1)}#endban.on div{transform:scale(1)}
 #endban b{display:block;font:700 46px 'Cardo',Palatino,Georgia,serif;letter-spacing:.08em;color:#e2b24c;text-shadow:0 3px 0 #000,0 0 18px rgba(226,178,76,.5)}
@@ -153,12 +153,13 @@ label select{margin-top:2px;margin-bottom:0}
 select{background:var(--t2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;width:100%;margin-bottom:8px}
 
 /* ---- Full-screen battle (UI pass, FFT style): the board fills the screen and the HUD floats over it. ---- */
+/* --padT/B/L/R: the free area the whole board fits in when zoomed right out. Closer in, the canvas gets margins to pan in (drawBoard). */
 :root{--frame:rgba(16,24,34,.93);--fline:rgba(226,178,76,.55);--padT:108px;--padB:300px;--padL:0px;--padR:0px}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 body{display:block}
 #app{position:fixed;inset:0;max-width:none;width:auto;padding:0;display:block;pointer-events:none}
 #app>*{pointer-events:auto}
-.fr,#bar,#obj,#info,#top>span{background:var(--frame);border:1px solid var(--fline);border-radius:7px;box-shadow:inset 0 0 0 2px rgba(12,19,27,.9),inset 0 0 0 3px rgba(226,178,76,.18),0 4px 14px rgba(0,0,0,.45)}
+.fr,#bar,#obj,#info,#top>span{background:var(--glass,var(--frame));border:1px solid var(--fline);border-radius:7px;box-shadow:inset 0 0 0 2px rgba(12,19,27,.9),inset 0 0 0 3px rgba(226,178,76,.18),0 4px 14px rgba(0,0,0,.45)}
 #bwo{position:absolute;inset:0;z-index:0}
 #bw{position:absolute;inset:0;max-height:none;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}#bw::-webkit-scrollbar{display:none}
 #bwi{display:flex;min-width:100%;min-height:100%;width:max-content;padding:calc(var(--padT) + env(safe-area-inset-top)) var(--padR) calc(var(--padB) + env(safe-area-inset-bottom)) var(--padL)}
@@ -166,9 +167,9 @@ body{display:block}
 #top{position:absolute;z-index:7;top:calc(6px + env(safe-area-inset-top));right:8px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 #top h1{display:none}
 #mnb{width:40px;height:40px;min-height:0;padding:0;border-radius:50%;justify-content:center;font:700 18px system-ui;background:var(--frame);border-color:var(--fline)}
-#top>span{display:none;flex-direction:column;align-items:stretch;gap:6px;padding:6px;max-width:220px}
+#top>span{display:none;flex-direction:column;align-items:stretch;gap:6px;padding:8px;max-width:220px;max-height:calc(100vh - 60px);overflow-y:auto}
 #top.open>span{display:flex}
-#top>span button{min-height:38px;justify-content:center;white-space:normal;text-align:center}
+#top>span>button{min-height:38px;justify-content:center;white-space:normal;text-align:center}
 #bar{position:absolute;z-index:6;top:calc(6px + env(safe-area-inset-top));left:8px;max-width:calc(100% - 66px);padding:4px 6px;gap:4px;align-items:center}
 #bar:empty{display:none}
 .chip{width:34px;height:34px;overflow:hidden;padding:0;font-size:12px}
@@ -176,37 +177,31 @@ body{display:block}
 .chip.now{width:40px;height:40px;background:var(--gold);box-shadow:0 0 8px rgba(226,178,76,.8)}
 .chip.again{margin-left:7px;overflow:visible}.chip.again::after{left:-7px;top:2px;bottom:2px}
 .chip.again img{border-radius:4px}
-#obj{position:absolute;z-index:6;top:calc(56px + env(safe-area-inset-top));left:8px;padding:3px 9px;min-height:0;font-size:11.5px}
+#obj{position:absolute;z-index:6;top:calc(56px + env(safe-area-inset-top));left:8px;max-width:calc(100% - 66px);padding:3px 9px;min-height:0;font-size:11.5px;--glass:rgba(14,22,32,.66)}
 #obj:empty{display:none}
-#log{position:absolute;z-index:5;top:calc(84px + env(safe-area-inset-top));left:10px;right:60px;min-height:0;pointer-events:none;font-size:12px;text-shadow:0 1px 2px #000,0 0 4px #000}
-#log div:not(:first-child){display:none}
-.zm{position:absolute;z-index:6;top:calc(112px + env(safe-area-inset-top));right:8px;display:flex;flex-direction:column;gap:7px}
-.zm button,.zm .vt,.zm .rot{position:static;width:40px;height:40px;min-width:0;border-radius:50%;border:1px solid var(--fline);background:rgba(16,24,34,.82);color:var(--ink);font:700 17px system-ui;padding:0;display:grid;place-items:center}
-.zm .vt{font-size:12px}
-/* Upright: the camera buttons sit in the empty corner above the unit card, off the board (--zmB follows the card; see placeCamera). */
-@media (orientation:portrait){
-  .zm{top:auto;right:auto;left:6px;bottom:var(--zmB,120px);display:grid;grid-template-columns:repeat(3,40px);gap:6px}
-  #app.confirming .zm,#app.placing .zm{grid-template-columns:repeat(6,40px)}
-}
-#hud{position:absolute;z-index:5;left:0;right:0;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,200px);grid-template-areas:"hint hint" "cards info";gap:6px;align-items:end;padding:28px 6px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(rgba(12,19,27,0),rgba(12,19,27,.88) 34px);pointer-events:none}
+.zm{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding-bottom:6px;border-bottom:1px solid rgba(226,178,76,.3)}
+.zm button{min-width:56px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--t2);color:var(--ink);font:700 18px system-ui;padding:0;display:grid;place-items:center}
+.zm .vt{font-size:13px}
+/* The battle HUD lies over the map: a card along the bottom, the command menu above it on the right, a hint pill at the top (design/battle_ui_overhaul.md, page E) */
+#hud{position:absolute;z-index:5;inset:calc(90px + env(safe-area-inset-top)) 0 0;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom));pointer-events:none}
 #hud>*{pointer-events:auto}
 #coach{position:absolute;z-index:30;left:50%;transform:translateX(-50%);width:min(94%,420px);box-sizing:border-box;background:#0b1218;border:1px solid var(--gold,#e2b24c);border-radius:10px;padding:9px 12px;font-size:13px;line-height:1.35;color:#e8edf1;box-shadow:0 4px 18px rgba(0,0,0,.6)}#coach p{margin:3px 0 8px}#coach .cb{display:flex;gap:8px}#coach button{flex:1;min-height:36px;border-radius:8px;border:1px solid #3a4a58;background:#16222c;color:#e8edf1;font:600 13px system-ui,sans-serif}#coach button.pri{background:#e2b24c;color:#241a05;border-color:#e2b24c}
-#hint{grid-area:hint;font-size:12px;line-height:1.3;color:#d5dde3;text-shadow:0 1px 2px #000;min-height:0;padding:0 2px}
+#hint{position:absolute;top:0;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);padding:6px 13px;border-radius:15px;background:rgba(14,22,32,.82);border:1px solid var(--fline);font:600 12.5px/1.3 system-ui;text-align:center;pointer-events:none}
 #hint:empty{display:none}
-#cards{grid-area:cards;display:flex;flex-direction:column;gap:5px;min-width:0}
-#cards .uc.empty{display:none}
-.uc{border-color:var(--fline);background:linear-gradient(100deg,rgba(22,34,47,.95),rgba(30,48,64,.95));padding:5px}
-.uc.E{background:linear-gradient(100deg,rgba(42,28,30,.95),rgba(70,40,42,.95))}
-.uc .pt{flex-basis:56px;width:56px;height:56px}
-#info{grid-area:info;padding:6px;gap:5px;max-height:calc(100vh - var(--padT) - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto}
-#who{font-size:12px;gap:6px;padding:0 2px 5px;border-bottom:1px solid rgba(226,178,76,.25)}
-#who>span:first-child small{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--gold)}
-#who .pips{flex-wrap:nowrap;gap:3px}#who .pip{width:11px;height:11px;border-width:2px}
-#who button.a.tb{padding:6px 10px;font-size:13px}
-#acts{display:flex;flex-direction:column;gap:3px}
-#acts button.a{min-height:38px;padding:5px 8px;border-radius:5px;background:transparent;border-color:transparent;font:600 15px Palatino,Georgia,serif}
-#acts button.a small{font:10.5px/1.2 system-ui}
-#acts button.a b{font:700 11px system-ui;padding:1px 7px}
+#app.foeturn #hint{position:static;transform:none;align-self:center;order:1;font-size:14px}
+#app.foeturn #info{display:none}
+#cards{order:3;flex:none;position:relative;display:flex;flex-direction:column;gap:2px;min-width:0}
+#cards .pred{text-shadow:0 1px 2px #000}
+#cards .pred:not(.conf){position:absolute;left:6px;bottom:calc(100% + 6px);width:calc(100% - 222px);max-height:38vh;overflow-y:auto}
+#info{order:2;flex:0 1 auto;min-height:0;align-self:flex-end;width:204px;margin-right:6px;padding:6px;gap:4px;text-shadow:0 1px 2px #000;--glass:rgba(14,22,32,.7)}
+#who{flex:none;font-size:12px;gap:5px;padding:0 1px 5px;border-bottom:1px solid rgba(226,178,76,.25)}
+#who>span:first-child small{font:600 9.5px/1.15 system-ui;letter-spacing:.03em;text-transform:uppercase;color:var(--gold)}
+#app:not(.placing) #who>span:first-child{flex:none;width:min-content}#who .pips{gap:3px;justify-content:center}#who .pip{width:11px;height:11px;border-width:2px}
+#who button.a.tb{padding:7px 9px;font-size:13px;text-shadow:none}
+#acts{display:flex;flex-direction:column;gap:2px;min-height:0;overflow-y:auto;scrollbar-width:none}#acts::-webkit-scrollbar{display:none}
+#acts button.a{flex:none;min-height:38px;padding:2px 7px;border-radius:5px;background:transparent;border-color:transparent;font:600 15px Palatino,Georgia,serif}
+#acts button.a small{font:10.5px/1.2 system-ui;color:#c3d0da}#acts button.a>span{min-width:0}#app.skills #acts button.a{min-height:34px}#app.skills #acts small{display:none}
+#acts button.a b{font:700 11px system-ui;padding:1px 7px;text-shadow:none}
 #acts button.a.sel{background:rgba(226,178,76,.16);border-color:var(--gold);box-shadow:none}
 #acts button.a:not(.dis):not(.cf):active{background:rgba(226,178,76,.1)}
 #acts button.a.back{border-bottom:1px solid rgba(226,178,76,.3);border-radius:5px 5px 0 0;color:var(--gold);font-size:13px;letter-spacing:.04em;text-transform:uppercase}
@@ -214,46 +209,47 @@ body{display:block}
 #acts button.a.cf{justify-content:center;font-family:system-ui}
 #acts button.a.cf{background:var(--ally);border-color:var(--ally)}#acts button.a.cf.no{background:var(--t2);border-color:var(--line)}
 #acts button.end{background:var(--ally)}
-#app.skills .zm{display:none}
-#cards .pred{background:var(--frame);border-color:var(--fline)}
+#cards .pred{background:rgba(8,14,22,.72);border-color:var(--fline)}
 #app.placing{--padB:330px}
-#app.confirming #hud{grid-template-columns:minmax(0,1fr);grid-template-areas:"hint" "cards" "info"}
-#app.confirming #cards{display:grid;grid-template-columns:1fr 1fr}
-#app.confirming #cards>.pred,#app.confirming #cards>.uc.empty+*{grid-column:1/-1}
+/* Confirm step: your card, the expected result, the target's card; only Confirm and Cancel stand above them */
+#app.confirming #who{display:none}
 #app.confirming #acts{display:grid;grid-template-columns:1fr 1fr}
-#app.placing #hud{grid-template-columns:minmax(0,1fr);grid-template-areas:"hint" "cards" "info"}
+#app.confirming #cards>.uc.now{order:1}#app.confirming #cards>.pred{order:2;margin:0 8px;max-height:34vh;overflow-y:auto}#app.confirming #cards>.uc{order:3}
+/* Placing your party keeps its own bottom panel */
+#app.placing #hud{top:auto;display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"hint" "cards" "info";align-items:end;padding:28px 6px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(rgba(12,19,27,0),rgba(12,19,27,.88) 34px)}
+#app.placing #hint{position:static;transform:none;grid-area:hint;width:auto;max-width:none;padding:0 2px;border:0;background:none;font:12px/1.3 system-ui;color:#d5dde3;text-align:left;text-shadow:0 1px 2px #000}
+#app.placing #cards{grid-area:cards;gap:5px}
+#app.placing #info{grid-area:info;width:auto;margin:0;align-self:end;--glass:var(--frame)}
 #app.placing #acts{display:grid;grid-template-columns:1fr 1fr 1fr}
 #app.placing #acts button.a{background:var(--t2);border-color:var(--line);justify-content:center;font:600 13px system-ui}
 #app.placing #acts button.end{background:var(--ally)}
 @media (orientation:landscape){
-  :root{--padT:52px;--padB:8px;--padL:236px;--padR:236px}
-  #hud{grid-template-columns:228px minmax(0,1fr) 228px;grid-template-areas:"cards hint info";background:none;padding-top:0}
-  #hint{align-self:end;text-align:center;padding-bottom:4px}
-  .zm{top:calc(6px + env(safe-area-inset-top));right:56px;flex-direction:row}
+  :root{--padT:52px;--padB:60px;--padL:8px;--padR:216px}
+  #hud{top:calc(54px + env(safe-area-inset-top));flex-direction:row;align-items:flex-end;justify-content:space-between}
+  #cards{order:1;width:360px}
+  #cards .pred:not(.conf){width:236px}
+  #info{max-height:100%}
+  #hint{left:calc(50% + 8px);max-width:calc(100% - 460px)}
+  #app.foeturn #hint{align-self:flex-end;order:2;margin:0 auto;max-width:none}
   #bar{max-width:calc(100% - 340px)}
-  #log{right:auto;max-width:40%;left:auto;right:300px;text-align:right;top:calc(56px + env(safe-area-inset-top))}
-  #info{max-height:calc(100vh - 60px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-  #app.confirming #hud{grid-template-columns:228px minmax(0,1fr) 228px;grid-template-areas:"cards hint info"}
-  #app.confirming #cards{display:flex}
-  #app.confirming #acts{display:flex}
-  #app.placing #hud{grid-template-columns:minmax(0,300px) minmax(0,1fr) 228px;grid-template-areas:"cards hint info"}
+  #obj{max-width:210px}
+  #app.confirming #hud{flex-direction:column;align-items:stretch;justify-content:flex-end}
+  #app.confirming #cards{order:3;width:auto;flex-direction:row;align-items:flex-end}
+  #app.confirming #cards>.uc{flex:0 1 330px}#app.confirming #cards>.pred{flex:1 1 200px;margin:0;max-height:46vh}
+  #app.placing{--padB:8px;--padL:236px;--padR:236px}
+  #app.placing #hud{grid-template-columns:minmax(0,300px) minmax(0,1fr) 228px;grid-template-areas:"cards hint info";background:none;padding-top:0}
+  #app.placing #hint{align-self:end;text-align:center;padding-bottom:4px}
+  #app.placing #cards{width:auto}
   #app.placing #acts{grid-template-columns:1fr}
-  #app.placing{--padB:8px}
 }
 
 </style>
 
 <div id="app">
-  <div id="top"><h1>Tactics Prototype</h1><button class="a sm" id="mnb" aria-label="Battle menu" data-d="Menu: effects, the combat log and leaving the battle." onclick="this.parentNode.classList.toggle('open')">⋯</button><span><button class="a sm" id="fxb" onclick="this.textContent=FX.cycle()">FX</button> <button class="a sm" id="fxbn" onclick="this.textContent=FX.cycleBanner()">Banner</button> <button class="a sm" id="txb" onclick="this.textContent='Text: '+TXT.cycle()">Text</button> <button class="a sm" onclick="openLog()">Log</button> <button class="a sm skirm" onclick="showSetup()">Parties</button></span></div>
+  <div id="top"><h1>Tactics Prototype</h1><button class="a sm" id="mnb" aria-label="Battle menu" data-d="Menu: the camera, effects, the combat log and leaving the battle." onclick="this.parentNode.classList.toggle('open')">⋯</button><span><div class="zm"><button class="vt" id="vtb" data-d="Change the camera: low 3D, high 3D, then flat top-down. The high view looks over hills. Top-down shows heights as shading and numbers, and nothing can hide behind a hill." onclick="toggleView()">3D</button><button aria-label="Rotate left" class="rot l" data-d="Rotate the view 60° counter-clockwise. You can also twist two fingers on the board, or swipe across it when zoomed right out." onclick="rotateView(-1)">↺</button><button aria-label="Rotate right" class="rot r" data-d="Rotate the view 60° clockwise. You can also twist two fingers on the board, or swipe across it when zoomed right out." onclick="rotateView(1)">↻</button><button data-d="Zoom in. Drag the board to look around when zoomed; pinch to zoom too." aria-label="Zoom in" onclick="zoomBy(1.25)">+</button><button data-d="Zoom out." aria-label="Zoom out" onclick="zoomBy(.8)">−</button><button data-d="Centre on the active unit." aria-label="Centre" onclick="focusActive(true)">◎</button></div><button class="a sm" id="fxb" onclick="this.textContent=FX.cycle()">FX</button> <button class="a sm" id="fxbn" onclick="this.textContent=FX.cycleBanner()">Banner</button> <button class="a sm" id="txb" onclick="this.textContent='Text: '+TXT.cycle()">Text</button> <button class="a sm" onclick="openLog()">Log</button> <button class="a sm skirm" onclick="showSetup()">Parties</button></span></div>
   <div id="bar"></div>
   <div id="obj"></div>
   <div id="bwo"><div id="bw"><div id="bwi"><canvas id="cv"></canvas></div><div id="ask" role="menu"></div></div></div>
-  <div class="zm">
-    <button class="vt" id="vtb" data-d="Change the camera: low 3D, high 3D, then flat top-down. The high view looks over hills. Top-down shows heights as shading and numbers, and nothing can hide behind a hill." onclick="toggleView()">3D</button>
-    <button class="rot l" data-d="Rotate the view 60° counter-clockwise. You can also swipe across the board." onclick="rotateView(-1)">↺</button>
-    <button class="rot r" data-d="Rotate the view 60° clockwise. You can also swipe across the board." onclick="rotateView(1)">↻</button>
-    <button data-d="Zoom in. Drag the board to look around when zoomed; pinch to zoom too." onclick="zoomBy(1.25)">+</button><button data-d="Zoom out." onclick="zoomBy(.8)">−</button><button data-d="Centre on the active unit." onclick="focusActive(true)">◎</button></div>
-  <div id="log"></div>
   <div id="hud"><div id="hint"></div><div id="cards"></div><div id="info"><div id="who"></div><div id="acts"></div></div></div>
 </div>
 <div id="logp"><div><div id="lph"><h2>Combat log</h2><button id="tabL" class="on" onclick="lpTab('L')">Log</button><button id="tabS" onclick="lpTab('S')">Stats</button><button onclick="closeLog()">✕</button></div>
@@ -695,17 +691,42 @@ function predRows(tg,A){
   return rows?`<div class="pred" style="grid-column:1/-1"><div class="hd">${esc(A.n)}: expected result</div>${rows}</div>`:'';
 }
 
-// ---- Unit cards (FFT style): portrait, name, level, class, HP, MP and the turn meter. Left card = the acting unit, right card = the unit you tapped (or are previewing).
+// ---- Unit cards (FFT style): portrait, name, class, level, HP, MP and status tags. First the acting unit, then the unit you tapped (or are previewing).
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function portraitHTML(x,team){const src=window.PORT&&PORT.url(x,team);return src?`<img alt="" src="${src}"${/^data:/.test(src)?'':` style="background:radial-gradient(circle at 50% 40%,${team==='E'?'#5a2a26':'#2a3c5e'},#141820 75%)"`}>`:`<span>${esc((x.g||(x.n||x.name||'?')[0]||'?'))}</span>`}
+const uBar=(k,l,v,m)=>`<div class="${k}${k==='hp'&&v<=m*.3?' lo':''}"><div class="n"><em>${l}</em><b>${v}/${m}</b></div><div class="g"><i style="width:${Math.max(0,Math.min(100,Math.round(100*v/Math.max(1,m))))}%"></i></div></div>`;
 function unitCard(u,cls,badge){
-  if(u.totem){const pc=Math.round(100*u.hp/u.max);return `<div class="uc ${u.baseTeam} ${cls||''}" ${dd(unitTip(u))}><div class="pt"><span>♦</span>${badge?`<i class="pdm">${badge}</i>`:''}</div><div class="ub"><b class="nm">${esc(u.n)}</b><small>Totem · ${u.turns} turn${u.turns>1?'s':''} left</small><div class="bar hp ${pc<=30?'lo':''}"><i style="width:${pc}%"></i><span><em>HP</em><em>${u.hp}/${u.max}</em></span></div></div></div>`}
+  const pdm=badge?`<i class="pdm">${badge}</i>`:'',foe=u.baseTeam==='E'?'<u>Enemy</u>':'',box=(pt,sub,lv,bars,tags)=>`<div class="uc ${u.baseTeam} ${cls||''}" ${dd(unitTip(u))}><div class="pt">${pt}${foe}${pdm}</div><div class="ub"><div class="l1"><b class="nm">${esc(u.n)}</b><small>${esc(sub)}</small>${lv}</div><div class="two">${bars}</div><div class="tags">${tags}</div></div></div>`;
+  if(u.totem)return box('<span>♦</span>',`Totem · ${u.turns} turn${u.turns>1?'s':''} left`,'',uBar('hp','HP',u.hp,u.max),'');
   const J=JOBS[u.job]||{name:u.job},R=window.GAME_DATA.races&&window.GAME_DATA.races[u.build&&u.build.race||'human'],rn=R&&R.name&&(u.build&&u.build.race)&&u.build.race!=='human'?R.name+' ':'';
-  const ct=Math.max(0,Math.min(100,Math.round(u.meter/CR.turn.meterThreshold*100))),hp=Math.max(0,u.hp),pc=Math.round(100*hp/Math.max(1,u.max));
-  return `<div class="uc ${u.baseTeam} ${cls||''}" ${dd(unitTip(u))}><div class="pt">${portraitHTML(u,u.baseTeam)}<i class="lv">Lv ${u.lvl||1}</i>${badge?`<i class="pdm">${badge}</i>`:''}</div><div class="ub"><b class="nm">${esc(u.n)}</b><small>${esc(rn+(u.build&&u.build.secondary&&JOBS[u.build.secondary]?J.name+' / '+JOBS[u.build.secondary].name:J.name))}</small>`
-   +`<div class="bar hp ${pc<=30?'lo':''}"><i style="width:${pc}%"></i><span><em>HP</em><em>${hp}/${u.max}</em></span></div>`
-   +(u.manaMax>0?`<div class="bar mp"><i style="width:${Math.round(100*u.mana/u.manaMax)}%"></i><span><em>MP</em><em>${u.mana}/${u.manaMax}</em></span></div>`:'')
-   +`<div class="bar ct"><i style="width:${ct}%"></i><span><em>CT</em><em>${ct}</em></span></div><div class="stl">${esc(stText(u))}</div></div></div>`;
+  return box(portraitHTML(u,u.baseTeam),rn+(u.build&&u.build.secondary&&JOBS[u.build.secondary]?J.name+' / '+JOBS[u.build.secondary].name:J.name),`<span class="lv">Lv.${u.lvl||1}</span>`,
+    uBar('hp','HP',Math.max(0,u.hp),u.max)+(u.manaMax>0?uBar('mp','MP',u.mana,u.manaMax):''),
+    tagsOf(u).map(t=>`<span class="${t.bad?'bad':'good'}">${t.bad?'▼':'▲'} ${esc(t.t)}${t.n?' '+t.n:''}</span>`).join(''));
+}
+// Status tags for a unit card: { t: name, n: turns left (Shield: the amount left), bad }. Everything stText says, one tag each.
+function tagsOf(u){
+  const s=u.st,o=[],S=CR.statuses,add=(t,n,bad)=>o.push({t:LO.cap(String(t)),n:n||'',bad:!!bad});
+  if(u.cast)add('Casting '+AB[u.cast.a].n);
+  if(s.shield)add(S.shield.label,s.shield);
+  for(const k in S){const D=S[k],v=s[k];if(!v||k==='shield'||D.storedOn||/_cost$/.test(k))continue;
+    if(D.tick)add(D.label,v.n,D.negative);else if(v>0)add(D.label+(D.stackable&&LO.stacks(u,k)>1?' ×'+LO.stacks(u,k):''),D.decrement?v:'',D.negative)}
+  if(u.guard)add('Guarding');
+  if(depthOf(u))add(trapped(u)?(under(u)?'Under ice':'Held in ice'):WADES[depthOf(u)],'',true);
+  if(u.wf)add('Witchfire '+u.wf);if(u.frost)add('Cold '+(u.cold||0)+'/'+u.frost.need,'',true);
+  for(const [k,l] of [['verse','Verses'],['flow','Flow'],['shade','Shade charge'],['volts','Storm Charge'],['charge','Charge'],['bless','Blessing'],['aim','Aim']])if(u[k])add(l+' '+u[k]);
+  if(u.debt)add('Debt '+u.debt,'',true);
+  for(const x of u.songs||[])add('Singing '+AB[x.a].n);
+  if(u.coatN>0)add(u.coat+' coat '+u.coatN);if(u.arrow)add(CR.arrows[u.arrow].label+' arrows');
+  if(LO.linkOf(u))add('Linked to '+u.link.n);if(u.order&&petOf(u))add(CR_ORDER[u.order]);
+  {const w=LO.lawWords(u);if(w)add(w)}{const w=LO.ledgerWords(u);if(w)add(w,'',/owes/.test(w))}
+  for(const w of LO.pv.words(u))add(w);
+  return o;
+}
+// Two rows of tags at most: the last one counts those that did not fit (hold the card to read them all)
+function setCards(html){const c=$('cards');if(c)c.innerHTML=html}
+function fitTags(){ // once the layout is settled: the cards' width depends on it
+  $('cards').querySelectorAll('.tags').forEach(b=>{if(b.scrollHeight<=b.clientHeight+1)return;const m=document.createElement('span');m.className='more';b.appendChild(m);let n=0;
+    while(b.children.length>1&&b.scrollHeight>b.clientHeight+1){b.removeChild(m.previousSibling);m.textContent='+'+(++n)}});
 }
 const stLabel=k=>(CR.statuses[k]&&CR.statuses[k].label)||k;
 function fxList(fx){ // statuses a skill applies, in words
@@ -780,14 +801,13 @@ function movePanel(){
   return`<div class="pred conf" style="grid-column:1/-1"><div class="hd">${esc(nm)}: destination</div><div class="pr"><small>${d} tile${d===1?'':'s'} away · height ${fmtH(ht(preview.x,preview.y))}${dh?' ('+(dh>0?'+':'')+fmtH(dh)+' from here)':''}${foes?' · next to '+foes+' foe'+(foes>1?'s':''):''}</small></div><div class="pr cost"><small>Costs ${c} point${c!==1?'s':''}${mc?' · '+mc+' mana':''}${A&&A.cd?' · cooldown '+A.cd:''}</small></div></div>`;
 }
 function renderCards(tg,A){
-  if(preview&&mode&&isMove(mode)&&!busy&&!over&&!isAI(active)){const c=$('cards');if(c){c.innerHTML=unitCard(active,'now')+'<div class="uc empty">Pick a tile, then Confirm</div>'+movePanel();return}}
+  if(preview&&mode&&isMove(mode)&&!busy&&!over&&!isAI(active)){setCards(unitCard(active,'now')+movePanel());return}
   if(A&&preview&&!isMove(mode)&&!busy&&!over&&!isAI(active)){ // confirm step: the acting unit, the primary target and what will happen
-    const c=$('cards');if(!c)return;const aff=affected(A),ps=pendingShot(A),inway=preview.unit&&ps&&ps.stop&&ps.stop.unit,prim=inway||(preview.unit)||(aff.find(e=>e.h!==active&&!odd(A,e.h))||aff.find(e=>e.h!==active)||{}).h||null,stopped=!!(ps&&ps.stop&&!ps.stop.unit&&prim===preview.unit),pr=prim&&A.k==='dmg'?(stopped?{dmg:0}:predict(active,mode,prim)):null;
-    c.innerHTML=unitCard(active,'now')+(prim?unitCard(prim,'',stopped?'0':pr?'−'+pr.dmg:(A.k==='heal'?'+'+(predict(active,mode,prim)||{}).heal:'')):'<div class="uc empty">No target card</div>')+confirmPanel(A);return;
+    const aff=affected(A),ps=pendingShot(A),inway=preview.unit&&ps&&ps.stop&&ps.stop.unit,prim=inway||(preview.unit)||(aff.find(e=>e.h!==active&&!odd(A,e.h))||aff.find(e=>e.h!==active)||{}).h||null,stopped=!!(ps&&ps.stop&&!ps.stop.unit&&prim===preview.unit),pr=prim&&A.k==='dmg'?(stopped?{dmg:0}:predict(active,mode,prim)):null;
+    setCards(unitCard(active,'now')+(prim?unitCard(prim,'r',stopped?'0':pr?'−'+pr.dmg:(A.k==='heal'?'+'+(predict(active,mode,prim)||{}).heal:'')):'')+confirmPanel(A));return;
   }
-  const c=$('cards');if(!c)return;
   const f=(preview&&preview.unit&&preview.unit.hp>0?preview.unit:null)||(FOCUS&&FOCUS.hp>0&&(units.includes(FOCUS)||totems.includes(FOCUS))&&FOCUS!==active?FOCUS:null);
-  c.innerHTML=(active?unitCard(active,'now'):'')+(f?unitCard(f):'<div class="uc empty">Tap any unit to see its card</div>')+predRows(tg,A);
+  setCards((active?unitCard(active,'now'):'')+(f?unitCard(f,'r'):'')+predRows(tg,A));
 }
 
 // ---- Deployment (FFT style): a strip of roster cards with names. Tap a card to bring that unit in (up to the fight's limit) or select it,
@@ -829,13 +849,13 @@ function rosterCard(e,i){
 }
 function renderPlace(){
   coach('b_place');
-  $('app').classList.add('placing');$('bar').innerHTML='';$('obj').textContent=units?objText():'';drawBoard(new Map(),[],[],null);if(FOCUSED!=='pl'){FOCUSED='pl';focusActive()}
+  $('app').classList.remove('foeturn','confirming','skills');$('app').classList.add('placing');$('bar').innerHTML='';$('obj').textContent=units?objText():'';drawBoard(new Map(),[],[],null);if(FOCUSED!=='pl'){FOCUSED='pl';focusActive()}
   const n=plN(),f=FOCUS&&units.includes(FOCUS)?FOCUS:null; // a foe you tapped; your own selection is shown on the strip
-  $('cards').innerHTML=(f?`<div style="grid-column:1/-1">${unitCard(f)}</div>`:'')+`<div id="deploy"><div class="hd"><span>Your party</span><span>Deployed <b>${n}/${PL.limit}</b></span></div><div class="strip">${PL.pool.map(rosterCard).join('')}</div></div>`;
+  setCards((f?`<div style="grid-column:1/-1">${unitCard(f)}</div>`:'')+`<div id="deploy"><div class="hd"><span>Your party</span><span>Deployed <b>${n}/${PL.limit}</b></span></div><div class="strip">${PL.pool.map(rosterCard).join('')}</div></div>`);
   $('who').innerHTML='<span>Place your party</span>';
   $('hint').textContent=inspect||(PL.pool.length>PL.limit?'Tap a card to bring a unit in or select it, then tap a blue tile. Units you bring in are who fights.':'Tap one of your units, then a blue tile to move it. Tap another unit to swap places.');
   $('acts').innerHTML=`<button class="a" onclick="autoPlace()"><span>Auto-arrange</span></button><button class="a ${PL.sel&&n>1?'':'dis'}" onclick="sendBack()"><span>Send back</span></button><button class="a end" onclick="beginBattle()"><span>Begin battle</span></button>`;
-  $('log').innerHTML='';
+  fitTags();placeHint();placeCoach();
 }
 
 // Charge-time turn order: meters fill by Speed; the first to reach 100 acts.
@@ -1959,7 +1979,12 @@ function coachShow(){
   const row=document.createElement('div');row.className='cb';const ok=document.createElement('button');ok.className='pri';ok.textContent='Got it';const sk=document.createElement('button');sk.textContent='Skip tips';
   ok.onclick=()=>{BATTLE.coach.mark(c.id);coachDone()};sk.onclick=()=>{BATTLE.coach.skip();COACHQ=[];coachDone()};
   row.append(ok,sk);el.append(b,p,row);const app=$('app');app.appendChild(el);
-  const a=app.getBoundingClientRect(),hd=$('hud').getBoundingClientRect();el.style.bottom=Math.max(8,a.bottom-hd.top+6)+'px';
+  placeCoach();
+}
+function placeCoach(){ // above the panels it would cover, and never off the top; every redraw calls it, since the panels change height
+  const el=$('coach');if(!el)return;const a=$('app').getBoundingClientRect(),w=el.getBoundingClientRect();
+  const tops=['info','cards'].concat(PL?['hud']:[]).map($).filter(e=>e.offsetHeight).map(e=>e.getBoundingClientRect()).filter(b=>b.left<w.right&&b.right>w.left).map(b=>b.top);
+  el.style.bottom=Math.max(8,Math.min(a.height-w.height-52,a.bottom-Math.min(a.bottom,...tops)+6))+'px';
 }
 function coachDone(){const e=$('coach');if(e)e.remove();COACHCUR=null;setTimeout(coachShow,150)}
 function coachClear(){COACHQ=[];COACHCUR=null;const e=$('coach');if(e)e.remove()}
@@ -2320,7 +2345,7 @@ const TOTEM_SAYS={ward:t=>`Allies within ${CR.totems.radius} gain ${t.pulse} shi
 const unitTip=u=>{if(u.totem)return`${u.n} (${u.baseTeam===VIEWER?'yours':'enemy'}) · ${u.hp}/${u.max} HP · ${u.turns} turn${u.turns>1?'s':''} left\n${TOTEM_SAYS[u.totem](u)}\nTotems within ${CR.totems.link} hexes of each other link.`;const s=u.st,o=[`${u.n}${u.lvl>1?' (Lv '+u.lvl+')':''} · ${u.hp}/${u.max} HP · Speed ${sp(u)} · Height ${fmtH(ht(u.x,u.y))}`,loadoutText(u),`Physical ${r1(u.pa)} · Magic ${r1(u.ma)}`,LO.SPEED_TIP,`Armor ${Math.round(u.armor)}% · Resist ${Math.round(u.res)}%`+elemText(u)+` · Mana ${u.mana}/${u.manaMax} (+${u.manaRegen}/turn)`];
   if(s.shield)o.push(SD('shield')+' ('+s.shield+' left)');for(const k of TICK)if(s[k])o.push(SD(k)+` (${s[k].d} x ${s[k].n} turns)`);
   if(LO.stanceOf(u))o.push(SD('stance_'+LO.stanceOf(u)));if(s.emplaced)o.push(SD('emplaced'));if(u.order&&petOf(u))o.push(`Pack order: ${u.order} (the Warder acts right after this unit)`);
-  [...DEC,'vanish','rot'].forEach(k=>s[k]&&o.push(SD(k)+(CR.statuses[k].stackable?' ('+LO.stacks(u,k)+' stacks)':'')));for(const k of CR.doctrines)for(const d of ['doc_'+k,'doc_'+k+'_cost'])if(s[d])o.push(SD(d));if(u.bless)o.push(`Blessing: ${u.bless} (each makes one heal free of mana)`);if(u.verse)o.push(`Verses: ${u.verse}/${CR.verse.max} (Crescendo spends them all)`);if(u.aim)o.push(`Aim: ${u.aim}/${CR.aim.max} (+${u.aim*CR.aim.range} range, +${u.aim*CR.aim.crit}% crit on weapon skills; lost on a Move or a dash)`);if(u.arrow)o.push(CR.arrows[u.arrow].label+' arrows nocked');if(u.charge)o.push(SD('charge')+' ('+u.charge+')');if(u.volts)o.push(`Storm Charge: ${u.volts}/${CR.volts.max}`);if(u.debt)o.push(`Crimson Debt: ${u.debt} (+${Math.round(u.debt/u.max*100)}% damage; each hit repays ${CR.debt.repay*100}%; ${CR.debt.interest*100}% is lost as HP each turn)`);if(u.songs&&u.songs.length)o.push('Songs to replay next turn: '+u.songs.map(x=>AB[x.a].n).join(', ')+' (Silence stops them)');if(u.guard)o.push(SD('guard'));if(LO.pv.words(u).length)o.push('Passives now: '+LO.pv.words(u).join(', '));if(u.armed.length)o.push('Armed: '+u.armed.map(x=>x.spec.label).join(', ')+' (until its next turn)');if(u.cast)o.push(`Casting ${AB[u.cast.a].n}${u.cast.boss||!LO.castAims(AB[u.cast.a])?'':u.cast.t?', following '+(u.cast.t===u?'itself':u.cast.t.n):' on one spot'} (${Math.round(u.cast.meter/u.cast.need*100)}% charged)`);if(LO.fearOf(u).length)o.push('Fears '+LO.fearOf(u).map(f=>f.n).join(', '));
+  Object.keys(CR.statuses).filter(k=>{const D=CR.statuses[k];return k!=='shield'&&k!=='emplaced'&&!D.tick&&!D.stance&&!D.storedOn&&!/^doc_/.test(k)}).forEach(k=>s[k]&&o.push(SD(k)+(CR.statuses[k].stackable?' ('+LO.stacks(u,k)+' stacks)':'')));for(const k of CR.doctrines)for(const d of ['doc_'+k,'doc_'+k+'_cost'])if(s[d])o.push(SD(d));if(u.bless)o.push(`Blessing: ${u.bless} (each makes one heal free of mana)`);if(u.verse)o.push(`Verses: ${u.verse}/${CR.verse.max} (Crescendo spends them all)`);if(u.aim)o.push(`Aim: ${u.aim}/${CR.aim.max} (+${u.aim*CR.aim.range} range, +${u.aim*CR.aim.crit}% crit on weapon skills; lost on a Move or a dash)`);if(u.arrow)o.push(CR.arrows[u.arrow].label+' arrows nocked');if(u.charge)o.push(SD('charge')+' ('+u.charge+')');if(u.volts)o.push(`Storm Charge: ${u.volts}/${CR.volts.max}`);if(u.debt)o.push(`Crimson Debt: ${u.debt} (+${Math.round(u.debt/u.max*100)}% damage; each hit repays ${CR.debt.repay*100}%; ${CR.debt.interest*100}% is lost as HP each turn)`);if(u.songs&&u.songs.length)o.push('Songs to replay next turn: '+u.songs.map(x=>AB[x.a].n).join(', ')+' (Silence stops them)');if(u.guard)o.push(SD('guard'));if(LO.pv.words(u).length)o.push('Passives now: '+LO.pv.words(u).join(', '));if(u.armed.length)o.push('Armed: '+u.armed.map(x=>x.spec.label).join(', ')+' (until its next turn)');if(u.cast)o.push(`Casting ${AB[u.cast.a].n}${u.cast.boss||!LO.castAims(AB[u.cast.a])?'':u.cast.t?', following '+(u.cast.t===u?'itself':u.cast.t.n):' on one spot'} (${Math.round(u.cast.meter/u.cast.need*100)}% charged)`);if(LO.fearOf(u).length)o.push('Fears '+LO.fearOf(u).map(f=>f.n).join(', '));
   return o.join('\n')};
 const dd=t=>`data-d="${t.replace(/"/g,'&quot;')}"`;
 const ICON={emplaced:'⌂',entrench:'⛰',empty_mind:'◌',contract:'◎',featherfall:'❦',cloudstep:'☁',freeze:'❆',static:'ϟ',madness:'※',flame_enchant:'♦',frost_enchant:'❅',storm_enchant:'Ϟ',gloom:'◑',exalted:'☼',tranquil:'☘',unmovable:'⚓',empowered:'⚔',mez:'❂',intercept:'⛨',deathSave:'✚',thorns:'✱',zoc:'⌖',siege:'▣',steeled:'▤',standfast:'▣',parry:'‡',feral:'✺',farsight:'◉',burn:'♨',stun:'✸',silence:'⊘',root:'⚓',blind:'◐',marked:'◎',charm:'♥',confused:'?',dontAct:'∅',exposed:'▽',chill:'❄',reckless:'⚡',winded:'≈',dazed:'✧',fear:'☠',grievous:'⊖',disarm:'✕',fatigue:'⏷',orders:'⏶',warded:'◈',evasion:'↯',overwatch:'⌖',clarity:'✦',bloodthirst:'☥',quarry:'⌾',widen:'⇔',reach:'⇢',twin:'⧉',judged:'⚖',tempo1:'♪',tempo2:'♫',dizzy:'◎',disrupt:'⌛',quick:'»',rage:'▲',holdline:'⛊',stance_riposte:'⛉',stance_breaker:'⛏',stance_vanguard:'➠',ward_aegis:'⬖',ward_spell:'⬗',ward_thorn:'⬘',ward_sanctuary:'⬙',doc_blitz:'♜',doc_bastion:'♜',doc_skirmish:'♜',focus:'✪'};
@@ -2345,7 +2370,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castT
   else preview=null;
   SPLASH=mine&&A&&preview?splashOf(A):null;
   const mm=mvMap(),tg=A&&A.k!=='summon'?targets(active,mode,!isAI(active)):[],stl=A&&A.k==='summon'?summonTiles(active,mode):A&&A.corpse?corpseAims(active,A).map(c=>c.x+','+c.y):[],rg=A?A.r:-1;
-  LAST=[mm,tg,stl,A];drawBoard(mm,tg,stl,A);if(active!==FOCUSED){FOCUSED=active;focusActive()}
+  LAST=[mm,tg,stl,A];drawBoard(mm,tg,stl,A);
   const L=left(),pinned=isBlocked(active,'move'),movedLock=CR.movement.standardMoveOncePerTurn&&active.hasMovedThisTurn;
   if(BATTLE&&BATTLE.coach&&mine)coachCheck(L);
   renderCards(tg,A);$('who').innerHTML=`<span><small>Action points</small></span><span class="pips" ${dd(`Action points. Gold pips are your ${AP} base points each turn; blue pips are banked Charge, spent last. Every point you spend delays your next turn.`)}>${Array.from({length:apNow()+bonus},(_,i)=>`<i class="pip ${i>=apNow()?'b':''} ${i<L?'on':''}"></i>`).join('')}</span><button class="a end tb ${mine?'':'dis'}" ${dd(`End turn: pass to the next unit. Each point you spent delays your next turn by ${CR.turn.meterPenaltyPerPointSpent} on the turn meter, so a lighter turn means acting again sooner.`)} onclick="endTurn()">End turn</button>`;
@@ -2377,7 +2402,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castT
   else if(A&&LO.castAims(A)==='unit')hint=`Blue tiles show range ${A.r}. Tap a unit, or any tile in range: this skill takes time to cast.`;
   else if(A&&LO.shot(active,A)!==null)hint=(tg.some(t=>!odd(A,t))?`Blue tiles show range ${A.r}. Tap a gold unit.`:`Blue tiles show range ${A.r}. No target in range.`)+' Red: no clear shot.';
   else if(A)hint=tg.some(t=>!odd(A,t))?`Blue tiles show range ${A.r}. Tap a gold unit.`:`Blue tiles show range ${A.r}. No target in range.`;
-  else hint=mine?(pinned?blocker(active,'move')+': you cannot move this turn.':'Choose an action. Tap a unit to inspect it. Swipe the board or use ↺ ↻ to rotate.'):(active.team==='E'?'Enemy turn…':active.owner?`${active.n} fights on its own.`:'');
+  else hint=mine?(pinned?blocker(active,'move')+': you cannot move this turn.':BATTLE&&BATTLE.coach?'Choose an action. Tap a unit to inspect it. The ⋯ menu turns and zooms the view.':''):(isAI(active)?(active.team!=='E'&&active.owner?`${active.n} fights on its own.`:`${active.n}'s turn`):'');
   if(SPLASH){const more=[...SPLASH.hit].filter(h=>h.team!==active.team&&!SPLASH.prim.includes(h));if(more.length)hint+=` Also reaches: ${more.map(h=>h.n).join(', ')}.`}
   $('hint').textContent=hint;
   const mc=moveCost(active),gc=guardCost(active),gBlock=blocker(active,'guard'),GC=CR.damage.guardCounter,counters=GC.classes.includes(active.job);
@@ -2404,10 +2429,14 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castT
     if(open)list=`<button class="a cmd back sel" ${dd('Back to the command list.')} onclick="toggleMenu('${C.k}')"><span>◂ ${nm}</span></button>`+C.abs.map(a=>abBtn(a)).join(''); // an open list replaces the commands, FFT style
   }
   b+=`<button class="a ${mine&&gc!==null&&!gBlock&&L>=gc&&!active.guard?'':'dis'}" ${dd(gc===null?(JOBS[active.job].guard===null?'This class cannot Guard.':'Guard needs a shield (or the Weapon Block passive).'):gBlock?gBlock+': cannot Guard.':`Guard (${gc} pt): halves damage taken until your next turn. Pierce attacks ignore it.`+(counters?` Counters melee attackers for ${counterDmg(active)} damage.`:''))} onclick="guard()"><span>Guard<small>${counters?'halve dmg · counter':'halve dmg'}</small></span><b>${gc===null?'—':gc}</b></button>`;
+  $('app').classList.toggle('foeturn',over||isAI(active)); // no command menu while others act
   const cfm=!!(mine&&preview&&(A||(mode&&isMove(mode))));$('app').classList.toggle('confirming',cfm);
-  $('app').classList.toggle('skills',!!list&&!cfm); // an open skill list takes the camera buttons' room
+  $('app').classList.toggle('skills',!!list&&!cfm); // an open list shows names and costs only
   $('acts').innerHTML=cfm?(castAsk(A)?'':`<button class="a cf" onclick="confirmAct()"><span>Confirm</span></button>`)+`<button class="a cf no" onclick="cancelAct()"><span>Cancel</span></button>`:(list||b);
-  $('log').innerHTML=logs.map(l=>`<div>${l}</div>`).join('');
+  fitTags();placeHint();placeCoach();
+  if(active!==FOCUSED){FOCUSED=active;FPOS=active.x+','+active.y;FPV=null;focusActive()}
+  else if(FPOS!==active.x+','+active.y){FPOS=active.x+','+active.y;if(!hidE(active))reveal(active.x,active.y)} // it moved: keep it in sight
+  if(cfm){const q=preview.unit||(preview.self?active:preview),k=q.x+','+q.y;if(FPV!==k){FPV=k;reveal(q.x,q.y)}}else if(FPV){FPV=null;reveal(active.x,active.y)} // the target must not hide under the cards
   askMenu();
 }
 const LV_ISO=1.1; // screen height of one level, in hex radii: about a unit's height (user, 2026-11-28; was .55)
@@ -2443,16 +2472,31 @@ function pickTile(e){
 }
 function viewButton(){const b=$('vtb');if(b)b.textContent=VIEWS[VMODE].label}
 function toggleView(){const k=Object.keys(VIEWS);setView(k[(k.indexOf(VMODE)+1)%k.length]);try{localStorage.setItem('coc_view',VMODE)}catch(e){}viewButton();if(units)render()}
-// keeps the upright camera buttons just above the unit card, whatever the panel's height
-function placeCamera(){const a=$('app'),h=$('hud'),wide=a.classList.contains('confirming')||a.classList.contains('placing'), // one column: the hint is on top
-  t=wide&&$('hint').offsetHeight?$('hint'):$('cards');a.style.setProperty('--zmB',(a.clientHeight-h.offsetTop-t.offsetTop+6)+'px')}
-if(window.ResizeObserver){const ro=new ResizeObserver(placeCamera);['app','hud','hint','cards','info'].forEach(id=>ro.observe($(id)))}
-function zoomBy(f){ZOOM=Math.min(4,Math.max(1,ZEFF*f));if(units)render()}
-function focusActive(force){ // scroll the zoomed board so the active unit (or your deployment area) is in the middle
-  const bw=$('bw');if(!bw||bw.scrollWidth<=bw.clientWidth+2&&bw.scrollHeight<=bw.clientHeight+2)return;
-  const u=PL?null:active,t=u?HITS.find(h=>h.x===u.x&&h.y===u.y):(PL?HITS.find(h=>POS.P[0]&&h.x===POS.P[0][0]&&h.y===POS.P[0][1]):null);if(!t)return;
-  const cv=$('cv'),bi=getComputedStyle($('bwi')),pT=parseFloat(bi.paddingTop)||0,pB=parseFloat(bi.paddingBottom)||0,pL=parseFloat(bi.paddingLeft)||0,pR=parseFloat(bi.paddingRight)||0; // aim at the middle of the free area, not of the whole screen
-  bw.scrollTo({left:Math.max(0,cv.offsetLeft+t.cx-pL-(bw.clientWidth-pL-pR)/2),top:Math.max(0,cv.offsetTop+t.cy-pT-(bw.clientHeight-pT-pB)/2),behavior:force?'smooth':'auto'});
+let ZMAX=4,FPOS='',FPV=null; // FPOS, FPV: the active unit's and the aimed tile last kept in sight
+const upright=()=>innerHeight>innerWidth;
+function placeHint(){const h=$('hint'),o=$('obj').getBoundingClientRect(),t=$('hud').getBoundingClientRect().top;h.style.top=upright()&&!PL?Math.max(0,o.bottom+8-t)+'px':''} // below the objective, however many lines it takes
+function setZoom(z){ // the middle of the screen stays put
+  const bw=$('bw'),cv=$('cv'),mx=bw.clientWidth/2,my=bw.clientHeight/2,fx=(bw.scrollLeft+mx-cv.offsetLeft)/cv.offsetWidth,fy=(bw.scrollTop+my-cv.offsetTop)/cv.offsetHeight;
+  ZOOM=Math.min(ZMAX,Math.max(1,z));if(!units)return;render();if(SCENE)return;
+  bw.scrollLeft=cv.offsetLeft+fx*cv.offsetWidth-mx;bw.scrollTop=cv.offsetTop+fy*cv.offsetHeight-my;askMenu();
+}
+function zoomBy(f){setZoom(ZEFF*f)}
+// The open part of the screen: l, t, r, b, and the point (x, y) to centre a tile on. In battle the panels lie over the map, so it is measured from them.
+function openArea(){
+  const bw=$('bw'),w=bw.clientWidth,h=bw.clientHeight;
+  if(PL||SCENE){const c=getComputedStyle($('bwi')),p=k=>parseFloat(c[k])||0,l=p('paddingLeft'),t=p('paddingTop'),r=w-p('paddingRight'),b=h-p('paddingBottom');return{l,t,r,b,x:(l+r)/2,y:(t+b)/2}}
+  const box=bw.getBoundingClientRect(),q=id=>{const e=$(id);return e&&e.offsetHeight?e.getBoundingClientRect():null},c=q('cards'),i=q('info'),t=$('hud').getBoundingClientRect().top-box.top,b=c?c.top-box.top:h,up=upright();
+  return{l:0,t,r:!up&&i?i.left-box.left:w,b,x:i&&!$('app').classList.contains('confirming')?(up?w*.36:(i.left-box.left)/2):w/2,y:(t+b)/2,info:up&&i?{l:i.left-box.left,t:i.top-box.top}:null};
+}
+function panTo(x,y,how,force){ // scroll the board to a tile; unless forced, only when it is out of the open area
+  const bw=$('bw'),t=HITS.find(h=>h.x===x&&h.y===y);if(!bw||!t||bw.scrollWidth<=bw.clientWidth+2&&bw.scrollHeight<=bw.clientHeight+2)return;
+  const cv=$('cv'),O=openArea(),px=cv.offsetLeft+t.cx-bw.scrollLeft,py=cv.offsetTop+t.cy-bw.scrollTop,m=26;
+  if(!force&&px>O.l+m&&px<O.r-m&&py>O.t+m&&py<O.b-m&&!(O.info&&px>O.info.l-m&&py>O.info.t-m))return;
+  bw.scrollTo({left:Math.max(0,cv.offsetLeft+t.cx-O.x),top:Math.max(0,cv.offsetTop+t.cy-O.y),behavior:how});
+}
+const reveal=(x,y)=>panTo(x,y,'smooth');
+function focusActive(force){ // the active unit (or your deployment area) in the middle of the open area
+  const p=PL?POS.P[0]&&{x:POS.P[0][0],y:POS.P[0][1]}:active;if(p)panTo(p.x,p.y,force?'smooth':'auto',true);
 }
 // the turn takes a fixed time (ROT_MS), however many frames the phone manages, so a slow phone draws fewer frames, not a slower turn
 const ROT_MS=320;let rotA=null;
@@ -2501,12 +2545,15 @@ const WILD_LOOK={thorn:{g:'✱',rgb:'120,200,110'},burn:{g:'♨',rgb:'255,140,60
 function songZones(){const m=new Map();if(units)for(const u of alive())for(const s of u.songs||[])if(AB[s.a].k==='dmg')for(const [x,y] of SH.footprint(AB[s.a],u,s,inb))m.set(x+','+y,u.baseTeam);return m} // where damage songs will sound again
 // a giant on the board needs more sky above the far row, or its raised fists are cut off
 const headroom=()=>HEADROOM+(units&&units.some(big)?2.4:0);
+const HEXR=()=>(upright()?38:33.4)*Math.max(1,Math.min(1.6,Math.min(innerWidth,innerHeight)/430)); // a hex's radius at the default zoom (user, 2026-12-22: about 1.1x the board art upright, .95x sideways)
 function drawBoard(mm,tg,stl,A){
   const SONGZONES=songZones();
   const cv=$('cv'),bww=boardBase(),dpr0=DRAFT?1:Math.min(2,window.devicePixelRatio||1),th=VIEW.a,{mx,my}=extent();
-  const zmin=SCENE&&LANDS.length?1:Math.max(1,mx/EXT8.mx),zoom=Math.min(SCENE&&LANDS.length?6:4,ZOOM===null?zmin:Math.max(1,ZOOM)),w=Math.round(bww*zoom);ZEFF=zoom;if(cv.style.width!==w+'px')cv.style.width=w+'px';
+  const zfit=SCENE&&LANDS.length?1:Math.max(1,mx/EXT8.mx),zmin=SCENE||PL?zfit:Math.max(1,HEXR()*(2*mx+.3)/bww); // a battle opens at a set hex size, whatever the map's
+  ZMAX=Math.max(4,zmin*1.3);const zoom=Math.min(SCENE&&LANDS.length?6:ZMAX,ZOOM===null?zmin:Math.max(1,ZOOM)),w=Math.round(bww*zoom);ZEFF=zoom;if(cv.style.width!==w+'px')cv.style.width=w+'px';
+  {const b=$('bw'),M=!SCENE&&!PL&&zoom>1.02?[.36*b.clientHeight,.6*b.clientWidth,.45*b.clientHeight,.4*b.clientWidth].map(v=>Math.round(v)+'px').join(' '):'';if(cv.dataset.m!==M){cv.dataset.m=M;cv.style.margin=M}} // room to pan any tile out from under the panels
   const R=w/(2*mx+.3),cys=my*R*KY+(MAXH*LV+headroom())*R+4,hh=Math.ceil(cys+my*R*KY+4);
-  const dpr=LANDS.length?Math.min(dpr0,Math.sqrt(7e6/(w*hh))):dpr0; // a big map seen close: keep the canvas within what a phone can hold
+  const dpr=Math.min(dpr0,Math.sqrt(7e6/(w*hh))); // a big map seen close: keep the canvas within what a phone can hold
   {const W2=Math.round(w*dpr),H2=Math.round(hh*dpr);if(cv.width!==W2)cv.width=W2;if(cv.height!==H2)cv.height=H2;const sh2=hh+'px';if(cv.style.height!==sh2)cv.style.height=sh2} // resizing a canvas reallocates it: only when the size changes
   if(!TCV)TCV=document.createElement('canvas');if(TCV.width!==cv.width)TCV.width=cv.width;if(TCV.height!==cv.height)TCV.height=cv.height;
   const SIG=boardSig(mm,tg,stl,A,w,hh,dpr)+(GATE&&GATE.open?'|open':'');if(SIG===TSIG&&COMPOSE&&COMPOSE())return; // nothing on the terrain changed since the last draw: put the units on it again
@@ -2998,12 +3045,7 @@ if(window.FX){
   FX.init({host:$('bw'),canvas:()=>$('cv'),
     proj:(x,y,lift)=>{const [wx,wy]=wpos(x,y),d=hv(x,y)*LV*FXP.R,[px,py]=FXP.P2(wx,wy,d+(lift||0));return[px,py,FXP.R]},
     footprint:(u,A,tile)=>[...aoeFootprint(u,A,tile).tiles].map(k=>k.split(',').map(Number)),
-    focus:(x,y)=>{ // the spell's target: pan only when it is off screen
-      const bw=$('bw'),t=HITS.find(h=>h.x===x&&h.y===y);if(!bw||!t||bw.scrollWidth<=bw.clientWidth+2&&bw.scrollHeight<=bw.clientHeight+2)return;
-      const cv=$('cv'),bi=getComputedStyle($('bwi')),pT=parseFloat(bi.paddingTop)||0,pB=parseFloat(bi.paddingBottom)||0,pL=parseFloat(bi.paddingLeft)||0,pR=parseFloat(bi.paddingRight)||0;
-      const px=cv.offsetLeft+t.cx-bw.scrollLeft,py=cv.offsetTop+t.cy-bw.scrollTop,m=48;
-      if(px>pL+m&&px<bw.clientWidth-pR-m&&py>pT+m&&py<bw.clientHeight-pB-m)return;
-      bw.scrollTo({left:Math.max(0,cv.offsetLeft+t.cx-pL-(bw.clientWidth-pL-pR)/2),top:Math.max(0,cv.offsetTop+t.cy-pT-(bw.clientHeight-pT-pB)/2),behavior:'smooth'})},
+    focus:reveal, // the spell's target: pan only when it is out of sight
     units:()=>units&&!PL&&!SCENE?alive():[],mine:u=>tm(u)===VIEWER,hidden:u=>hidE(u),stepMs:CR.ai.moveStepMs,dist:(a,b)=>dist(a,b),unitAt:(x,y)=>!!alive().find(v=>v.x===x&&v.y===y),unitOn:(x,y)=>alive().find(v=>v.x===x&&v.y===y)||null,
     ground:()=>groundList(),
     lancePath:(u,A,aim)=>lancePath(u,A,aim),
@@ -3071,15 +3113,13 @@ function askMenu(){
   el.style.display='flex';
   const bw=$('bw'),cv=$('cv'),box=bw.getBoundingClientRect(),c=cv.getBoundingClientRect(),R=FXP?FXP.R:24,w=el.offsetWidth,hh=el.offsetHeight,m=8;
   const rect=q=>{const e=$(q);return e&&e.offsetHeight?e.getBoundingClientRect():null},hint=rect('hint'),top=rect('top');
-  const zm=document.querySelector('.zm'),z=zm&&zm.getBoundingClientRect(),side=z&&z.height>z.width&&z.left>box.left+box.width/2; // camera buttons down the right edge
-  const L=box.left+m,Rt=(side?z.left:box.right)-m,row=z&&z.width>z.height,mid=(box.top+box.bottom)/2, // or in a row, above or below
-    T=Math.max(box.top,top?top.bottom:0,row&&z.top<mid?z.bottom:0)+m,B=Math.min(box.bottom,hint?hint.top:box.bottom,row&&z.top>=mid?z.top:box.bottom)-m;
+  const L=box.left+m,Rt=box.right-m,T=Math.max(box.top,top?top.bottom:0,hint?hint.bottom:0)+m,B=box.bottom-m;
   const px=c.left+h.cx,py=c.top+h.cy,gap=R*1.15;let x=px+gap,y=py-R*.8-hh/2;
   if(x+w>Rt)x=Math.min(px-gap,Rt)-w; // a tile hanging off the edge still gets its menu on screen
   if(x<L){x=Math.min(Math.max(L,px-w/2),Rt-w);y=py-R*2.8-hh}
   y=Math.max(T,Math.min(B-hh,y));
-  for(const q of ['cards','info']){const r=rect(q);if(!r||x>=r.right||x+w<=r.left||y>=r.bottom||y+hh<=r.top)continue; // sideways, the panels stand in the corners: step clear of them
-    if(q==='cards'&&r.right+m+w<=Rt)x=r.right+m;else y=Math.max(T,r.top-m-hh)}
+  for(const q of ['cards','info']){const r=rect(q);if(!r||x>=r.right||x+w<=r.left||y>=r.bottom||y+hh<=r.top)continue; // step clear of the panels
+    if(q==='cards'&&r.right+m+w<=Rt)x=r.right+m;else if(q==='info'&&r.left-m-w>=L)x=r.left-m-w;else y=Math.max(T,r.top-m-hh)}
   el.style.left=(x-box.left+bw.scrollLeft)+'px';el.style.top=(y-box.top+bw.scrollTop)+'px';
 }
 async function confirmAct(how){ // how: 'follow' or 'spot', for a cast on a hex someone stands on
@@ -3287,12 +3327,12 @@ $('cv').addEventListener('pointermove',e=>{
   if(Math.abs(dx)>45){sw.done=true;clearTimeout(holdT);suppress=Date.now()+400;rotateView(dx>0?1:-1)}
 });
 ['pointerup','pointercancel'].forEach(n=>$('cv').addEventListener(n,()=>{sw=null}));
-{let pd=null;const bw=$('bw'),dist2=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
- bw.addEventListener('touchstart',e=>{if(e.touches.length===2){pd={d:dist2(e.touches),z:ZEFF};sw=null}},{passive:true});
- bw.addEventListener('touchmove',e=>{if(pd&&e.touches.length===2){e.preventDefault();pd.k=dist2(e.touches)/pd.d}},{passive:false});
- bw.addEventListener('touchend',e=>{if(pd&&e.touches.length<2){const q=pd;pd=null;if(q.k){ZOOM=Math.min(4,Math.max(1,q.z*q.k));if(units)render()}}},{passive:true});}
+{let pd=null;const bw=$('bw'),dist2=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY),ang=t=>Math.atan2(t[1].clientY-t[0].clientY,t[1].clientX-t[0].clientX)*180/Math.PI;
+ bw.addEventListener('touchstart',e=>{if(e.touches.length===2){pd={d:dist2(e.touches),z:ZEFF,a:ang(e.touches),t:0};sw=null}},{passive:true});
+ bw.addEventListener('touchmove',e=>{if(pd&&e.touches.length===2){e.preventDefault();pd.k=dist2(e.touches)/pd.d;pd.t=((ang(e.touches)-pd.a+540)%360)-180}},{passive:false});
+ bw.addEventListener('touchend',e=>{if(pd&&e.touches.length<2){const q=pd;pd=null;if(Math.abs(q.t)>25&&!SCENE)rotateView(q.t>0?1:-1);else if(q.k)setZoom(q.z*q.k)}},{passive:true});}
 $('cv').addEventListener('click',e=>{const t=pickTile(e);if(t)tap(t.x,t.y)});
-window.addEventListener('resize',()=>{if(units)render()});
+let UPR=upright();window.addEventListener('resize',()=>{if(!units)return;render();if(upright()!==UPR){UPR=upright();if(!SCENE)focusActive()}}); // the phone was turned: find the unit again
 const endHold=()=>{if(held)suppress=Date.now()+400;hideTip()};
 ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,endHold,true));
 document.addEventListener('scroll',hideTip,true);
