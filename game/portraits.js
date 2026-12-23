@@ -350,9 +350,13 @@
   }
   // Class art (design/visual_pass.md V4): Google-generated busts in portraits_gai/<class>.png, one per class, shared by every race. ?gai=0 shows the old drawn faces.
   const GAI = !/[?&]gai=0/.test(location.search), GIMG = {};
+  // loads a bust; a race's own (a key with a folder) only when a unit first needs it, so the page doesn't start by fetching every race
+  const bustImg = j => { let i = GIMG[j]; if (i || !j || !j.includes('/')) return i;
+    i = GIMG[j] = new Image(); i.onload = () => { i.ok = true; for (const k in cache) if (k.split('|')[2] === j) delete cache[k]; PORT.onready && PORT.onready(); };
+    i.onerror = () => { i.bad = true; for (const k in cache) if (k.split('|')[2] === j) delete cache[k]; PORT.onready && PORT.onready(); }; i.src = 'portraits_gai/' + j + '.png'; return i; };
   function gai(job, team) {
-    const i = GIMG[job]; if (!i || !i.ok) return null;
-    const o = document.createElement('canvas'); o.width = o.height = CROP * 3; const c = o.getContext('2d');
+    const i = bustImg(job); if (!i || !i.ok) return null;
+    const o = document.createElement('canvas'), big = i.naturalWidth > 132 ? 2 : 1; o.width = o.height = CROP * 3 * big; const c = o.getContext('2d'); c.scale(big, big); c.imageSmoothingQuality = 'high';
     const gr = c.createRadialGradient(66, 50, 10, 66, 66, 100); gr.addColorStop(0, team === 'E' ? '#5a2a26' : '#2a3c5e'); gr.addColorStop(1, '#141820');
     c.fillStyle = gr; c.fillRect(0, 0, 132, 132); c.drawImage(i, 0, 0, 132, 132); return o;
   }
@@ -376,7 +380,7 @@
   // Race art (design/wood_elves.md): a race with its own class art keeps it in a folder, sprites/gai/<race>/<team>/ and portraits_gai/<race>/,
   // with the same keys as the human art. RACE_ART lists the classes that have it (both sexes); any other class shows the human art.
   const ELF_BOARD = ['squire', 'scout', 'acolyte', 'apprentice', 'warrior', 'sentinel', 'bulwark', 'rogue', 'monk', 'berserker', 'archer', 'marksman', 'tracker', 'cleric', 'druid', 'shaman'];
-  const RACE_ART = { wood_elf: { board: ELF_BOARD, bust: ELF_BOARD.concat(['wizard', 'necro', 'enchanter', 'bard']) } };
+  const RACE_ART = { wood_elf: { board: ELF_BOARD, bust: GAI_CLS } }; // wood elf busts: all 36 classes, drawn by Google (design/art_replacement_google.md)
   // the art folder-and-key for a unit of this race: '<race>/<key>' where the race has that class (kind 'board' or 'bust'), else the key
   const raceArt = (race, key, kind) => { const r = GAI && RACE_ART[race]; return r && r[kind].includes(key.replace(/_[fm]$/, '')) ? race + '/' + key : key; };
   const PORT = {
@@ -384,7 +388,7 @@
     canvas(u, team) {
       const b = (u && u.build) || u || {}, job = lookOf(b.primary || u.job, u);
       team = team || (u && (u.baseTeam || u.team)) || 'P'; if (team !== 'P' && team !== 'E') team = 'P';
-      const race = b.race || u.race || 'human', art = raceArt(race, job, 'bust'), own = GIMG[art] && !GIMG[art].bad ? art : job;
+      const race = b.race || u.race || 'human', art = raceArt(race, job, 'bust'), own = bustImg(art) && !GIMG[art].bad ? art : job;
       const ck = [team, race, own, b.name || u.n || u.name, artOf(u, b) || ''].join('|');
       if (cache[ck]) return cache[ck];
       { const nk = artOf(u, b); if (nk) { const nv = npcCanvas(nk, team); if (nv) { cache[ck] = nv; return nv; } npcImg(nk); } }
@@ -402,7 +406,7 @@
     url(u, team) {
       { const b = (u && u.build) || u || {}, job = lookOf(b.primary || (u && u.job), u), nk = artOf(u, b);
         if (nk) return 'portraits/npc/' + nk + '.png';
-        if (GAI && job) { const art = raceArt(b.race || (u && u.race), job, 'bust'), own = GIMG[art] && !GIMG[art].bad ? art : job;
+        if (GAI && job) { const art = raceArt(b.race || (u && u.race), job, 'bust'), own = bustImg(art) && !GIMG[art].bad ? art : job;
           if (GIMG[own] && !GIMG[own].bad) return 'portraits_gai/' + own + '.png'; } }
       const c = PORT.canvas(u, team); if (!c) return ''; if (c.url === undefined) { try { c.url = c.toDataURL(); } catch (e) { c.url = ''; } } return c.url; },
     // the file of a named NPC's bust, or '' (for <img> on story sheets)
@@ -417,6 +421,6 @@
   // monsters and summons have one portrait each (2026-11-29), shown for both teams
   const GAI_MON = MON.concat(['spirit_warder', 'dread_wraith', 'skeleton', 'skeleton_archer', 'bone_golem', 'snow_wolf', 'frost_bear', 'frost_spider', 'venom_spider', 'ice_golem', 'frost_colossus', 'water_elemental', 'bog_ooze', 'giant_bat', 'scorpion', 'marsh_crab', 'man_eater', 'acid_ooze', 'cave_worm', 'imp', 'watching_eye', 'mimic', 'minotaur', 'crowned_slime', 'venom_imp', 'storm_eye', 'iron_mimic', 'gilded_mimic', 'lava_minotaur', 'ember_crowned_slime', 'shadow_wolf', 'ironhide_bear', 'vampire_bat', 'echo_bat', 'vine_scorpion', 'sun_scorpion', 'crystal_crab', 'pearl_crab', 'nightshade', 'blood_lily', 'grave_worm', 'ironjaw_worm', 'moss_golem', 'moss_jelly', 'plague_ghoul', 'fallen_zealot', 'mad_wisp', 'mourning_dryad', 'venom_archer', 'spellbone_archer', 'venom_whelp', 'shadow_whelp', 'void_drake', 'radiant_drake', 'mire_basilisk', 'jade_basilisk', 'void_maw', 'fungal_maw', 'storm_imp', 'storm_minotaur', 'radiant_eye', 'radiant_crowned_slime']);
   const sexes = j => [j, artKey(j, !BASE_F.includes(j))];
-  if (GAI) GAI_CLS.flatMap(sexes).concat(GAI_MON, Object.keys(RACE_ART).flatMap(r => RACE_ART[r].bust.flatMap(sexes).map(k => r + '/' + k)))
+  if (GAI) GAI_CLS.flatMap(sexes).concat(GAI_MON)
     .forEach(j => { const i = GIMG[j] = new Image(); i.onload = () => { i.ok = true; for (const k in cache) if (k.split('|')[2] === j) delete cache[k]; PORT.onready && PORT.onready(); }; i.onerror = () => { i.bad = true; }; i.src = 'portraits_gai/' + j + '.png'; });
 })();

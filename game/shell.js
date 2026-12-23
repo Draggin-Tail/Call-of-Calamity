@@ -117,7 +117,7 @@
 #tk .tk-top i{flex:1;font:italic 600 17px var(--serif)}#tk .tk-top .sb{background:#0c131b;border:1px solid rgba(226,178,76,.7);color:#e9e4d3;border-radius:6px;font:700 12px system-ui;min-height:34px;padding:4px 12px}
 #tk .tk-dlg{position:relative;margin:0 8px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:10px;padding:12px;background:rgba(16,24,34,.97);border:1px solid rgba(217,178,90,.7);border-radius:6px;box-shadow:inset 0 0 0 3px rgba(12,19,27,.9),inset 0 0 0 4px rgba(217,178,90,.22),0 8px 22px rgba(0,0,0,.6)}
 #tk .tk-dlg.nar{background:rgba(6,9,13,.95)}#tk .tk-dlg.nar p{font-style:italic;font-size:15px;text-align:center}
-#tk .pt{flex:none;align-self:flex-start;padding:3px;border:1px solid rgba(217,178,90,.75);border-radius:4px;background:linear-gradient(#1a2633,#0b1118)}#tk .pt img{display:block;width:64px;height:64px;image-rendering:pixelated}
+#tk .pt{flex:none;align-self:flex-start;padding:3px;border:1px solid rgba(217,178,90,.75);border-radius:4px;background:linear-gradient(#1a2633,#0b1118)}#tk .pt img{display:block;width:64px;height:64px}
 #tk .tx{flex:1;min-width:0}#tk b.nm{display:inline-block;font:600 12px/1.2 var(--serif);font-variant:small-caps;letter-spacing:.12em;color:#f1e7cb;margin-bottom:5px;padding:0 18px 3px 0;background:linear-gradient(90deg,#e2b24c,rgba(226,178,76,0)) bottom left/100% 1px no-repeat}
 #tk p{margin:0;font:500 16px/1.38 var(--serif);white-space:pre-line}#tk p .hd{visibility:hidden}
 #tk .more{position:absolute;right:10px;bottom:6px;color:#e2b24c;font-style:normal;font-size:12px;animation:tkb 1s ease-in-out infinite}@keyframes tkb{0%,100%{opacity:1}50%{opacity:.35;transform:translateY(3px)}}
@@ -190,7 +190,7 @@ body.campaign #top .skirm{display:none}
 .stv-nav{display:flex;align-items:center;gap:2px;font:600 12px system-ui;color:#9aa3ad}
 .stv-arr{background:none;border:0;color:var(--sg);font-size:16px;min-width:34px;min-height:34px;cursor:pointer}
 .stv-id{display:flex;gap:9px;padding:8px;flex:none}
-.stv-port{width:72px;height:72px;flex:none;image-rendering:pixelated;border:1px solid #000;border-radius:3px;background:#0b1118}
+.stv-port{width:72px;height:72px;flex:none;border:1px solid #000;border-radius:3px;background:#0b1118}
 .stv-bars{flex:1;display:flex;flex-direction:column;gap:3px;min-width:0}
 .stv-nm{display:flex;align-items:baseline;gap:8px;font:700 20px var(--serif);line-height:1;min-width:0}
 .stv-nm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

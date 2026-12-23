@@ -59,7 +59,7 @@ const RULES = [
   [/^fx(_\w+)?\.js$/, 'tvfx'],
   [/^item_icons\.js$|^icons\.png$/, 'ticons'],
   [/^(sprites\.js|sprites\/)/, 'tlpc_sprites tmonster_art tkey_sprites'],
-  [/^(portraits\.js|portraits)/, 'tnpc'],
+  [/^(portraits\.js|portraits)/, 'tnpc telf_art'],
 ];
 // shell.js, story_screens.js and index.html hold many screens: name that screen's test as well.
 const SCREENS = /^(shell|story_screens)\.js$|^index\.html$/;
