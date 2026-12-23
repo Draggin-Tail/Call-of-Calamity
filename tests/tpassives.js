@@ -26,6 +26,7 @@ const turn=()=>{CUR=null;PV.turnStart(u)};
 setup();a.x=2;a.y=3;a.pas.add('shield_brother');ok('Shield Brother cuts damage to the one beside it',PV.cut(u)===10&&PV.cut(a)===10&&PV.cut(f)===0);a.y=7;ok('not at a distance',PV.cut(u)===0);
 setup('light_feet');f.st.holdline=3;f.wpn=LO.weaponOf('iron_sword')||f.wpn;ok('Light Feet leaves a zone unstruck',!LO.zoneStrikers(u,{x:3,y:3},alive(),dist,walls,1).length&&LO.zoneStrikers(a,{x:3,y:3},alive(),dist,walls,1).length===1);
 {placeTrap(f,'bear_trap',{x:2,y:3});u.x=2;const h=u.hp;trapCheck(u);ok('and springs no trap',u.hp===h&&traps.length===1)}
+{setup();const m=mk({primary:'scout',passives:['spotter'],gear:{}},'P',3,3);m.crit=0;m.ab=[m.attackId];units.push(m);u.x=1;u.y=1;f.st.vanish=2;ok('a vanished foe is hidden',hidden(f));active=m;CUR=null;act1(m.attackId,f,m);ok('Spotter: a foe it damages cannot hide',f.st.spotted>0&&!!f.st.vanish&&!hidden(f),f.st)}
 setup('lifted_spirits');a.hp=500;AB.mend&&act1('mend',a);ok('Lifted Spirits quickens the healed',a.st.quick>0);
 setup('faithful');u.mana=10;a.st.slow=2;a.st.blind=2;CUR={u,a:'x'};cleanse(a,2);ok('Faithful gives mana for each cleanse',u.mana===22,u.mana);
 setup('stored_breath','measured_breath','still_point');u.mana=10;turn();PV.turnEnd(u,3);ok('Stored Breath: mana for spare AP',u.mana===28,u.mana);ok('Still Point: armor and Resist',PV.guardArmor(u)===12&&PV.guardRes(u)===12);turn();ok('Measured Breath: crit next turn',PV.crit(u)===24&&LO.critChance(u,R(u.attackId),false)>=24);
