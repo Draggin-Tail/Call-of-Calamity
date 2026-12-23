@@ -23,14 +23,16 @@
   "spark": 5,
   "ember": 9,
   "chill": 11,
-  "frost_nova": 5
+  "frost_nova": 5,
+  "wild_spark": 21
  },
  "warrior": {
   "atk_iron_sword": 9,
   "pommel": 6,
   "cleave": 11,
   "shield_charge": 10,
-  "execute": 28
+  "execute": 28,
+  "shatter": 16
  },
  "sentinel": {
   "rune_strike": 13,

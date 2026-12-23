@@ -62,9 +62,9 @@
     if (R.mv) out.push('move ' + esc(R.mv));
     if (o.mana) out.push((o.mana !== A.m ? n(o.mana) : o.mana) + ' MP');
     if (R.cd) out.push('cd ' + R.cd);
-    if (R.ct) out.push('cast ' + Math.min(CR().cast.maxCt, R.ct) + '%');
+    if (R.late) out.push('lands next turn'); else if (R.ct) out.push('cast ' + Math.min(CR().cast.maxCt, R.ct) + '%');
     if (R.hpCostPct) out.push('-' + Math.round(R.hpCostPct * 100) + '% HP');
-    if (R.k === 'summon') out.push(R.revive ? 'needs a body' : 'summon');
+    if (R.k === 'summon' && !R.place) out.push(R.revive ? 'needs a body' : 'summon');
     if (R.corpse) out.push('needs a corpse');
     const all = out.concat(effects(R).map(e => esc(e[0])));
     if (!all.length) all.push(esc(BLANK.find(t => (A.tags || []).includes(t[0])) ? BLANK.find(t => (A.tags || []).includes(t[0]))[1] : A.k === 'heal' ? 'heal' : A.k === 'dmg' ? 'attack' : 'on yourself'));
