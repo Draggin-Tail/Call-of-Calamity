@@ -65,18 +65,20 @@ h1{font:600 18px Palatino,Georgia,serif;margin:0;letter-spacing:.02em}
 .uc .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .uc .n{display:flex;justify-content:space-between;align-items:baseline;line-height:17px}.uc .n em{font:700 11px system-ui;color:#cfd8df}.uc .n b{font:700 17px/17px Palatino,Georgia,serif}
 .uc .g{height:6px;background:#0a0f16;transform:skewX(-18deg);overflow:hidden;border-radius:1px}.uc .g i{display:block;height:100%}
-.uc .hp i{background:linear-gradient(#7cc480,#3f8a4a)}.uc .hp.lo i{background:linear-gradient(#e0a24c,#b0562a)}.uc .mp i{background:linear-gradient(#7aa8e0,#3f64b0)}
+.uc .g{display:flex}.uc .g i{flex:none}.uc .hp i{background:linear-gradient(#7cc480,#3f8a4a)}.uc .hp.lo i{background:linear-gradient(#e0a24c,#b0562a)}.uc .mp i{background:linear-gradient(#7aa8e0,#3f64b0)}.uc .hp i.loss{background:#e2452f}.uc .hp i.gain{background:#d6ffd9}
 .uc .tags{display:flex;flex-wrap:wrap;gap:3px;height:35px;overflow:hidden;align-content:flex-start}
 .uc .tags span{max-width:100%;height:16px;font:700 11px/14px system-ui;padding:0 5px;border-radius:3px;border:1px solid;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:none}
 .tags .good{border-color:#7cc480;background:rgba(23,48,31,.85);color:#a9e0ac}.tags .bad{border-color:#cc6150;background:rgba(57,28,25,.85);color:#f0a99c}.tags .more{border-color:#8da1af;background:rgba(20,30,40,.85);color:#d3dde5}
-#cards .pred{border:1px solid var(--gold);border-radius:9px;padding:6px 8px;display:flex;flex-direction:column;gap:3px}
-.pred .hd{font:600 11px system-ui;color:var(--gold);text-transform:uppercase;letter-spacing:.04em}.pred .pr{display:flex;align-items:baseline;gap:8px;font-size:13px}
-.pred .pr b{font:700 13px Palatino,Georgia,serif;min-width:70px;max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pred b.E{color:#e07d6c}.pred b.P{color:#6fb9dd}
-.pred .v{font:700 17px Palatino,Georgia,serif;color:#f0e6c8;min-width:28px;text-align:right}.pred .v.good{color:#9be0a4}.pred small{flex:1;color:var(--dim);font:11px/1.25 system-ui}
-.pred .ko{font:700 10px system-ui;font-style:normal;background:#b0392b;color:#fff;border-radius:6px;padding:1px 6px;white-space:nowrap}
-button.a.cf{background:var(--ally);color:#06141c;font-weight:700;justify-content:center}button.a.cf.no{background:var(--t2);color:var(--ink)}
-.uc .pdm{position:absolute;right:0;top:0;background:#b0392b;color:#fff;font:700 15px Palatino,Georgia,serif;padding:1px 6px;border-radius:0 0 0 6px;text-shadow:none}
-.pred.conf .cost small{color:var(--dim);font-size:11px}
+/* The forecast: a small plate between the two cards. .fp is the big number, .ex what else to know, .pr one line per other unit hit */
+.pred{position:relative;z-index:1;color:var(--ink);text-shadow:0 1px 2px #000}
+.pred .fp{display:flex;align-items:center;justify-content:center;gap:12px;min-height:50px;padding:2px 28px;background:rgba(8,14,22,.72);clip-path:polygon(7% 0,93% 0,100% 50%,93% 100%,7% 100%,0 50%)}
+.pred .fp .num{font:700 38px/1 Palatino,Georgia,serif}.pred .fp .num.good{color:#9fe3a6}.pred .fp .s{font:700 12px/17px system-ui;text-align:right}.pred .fp .d{font:600 14px Palatino,Georgia,serif;color:var(--gold)}
+.pred .fp .say{font:600 13px/1.3 system-ui;text-align:center}
+.pred .ex,.pred .pr{margin:2px 14px 0;padding:2px 8px;border-radius:5px;background:rgba(8,14,22,.72);font:600 11.5px/1.35 system-ui;text-align:center}
+.pred .pr{display:flex;align-items:baseline;gap:8px;text-align:left}.pred .pr b{font:700 13px Palatino,Georgia,serif;flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pred b.E{color:#f0988a}.pred b.P{color:#8ccbea}
+.pred .pr .v{font:700 15px Palatino,Georgia,serif;color:#f0e6c8}.pred .v.good{color:#9be0a4}.pred .pr small{flex:1;color:#c3d0da;font:11px/1.25 system-ui}
+.pred .ko{font:700 11px system-ui;font-style:normal;background:#b0392b;color:#fff;border-radius:6px;padding:1px 6px;white-space:nowrap;text-shadow:none}
+.atk{position:absolute;top:-26px;left:50%;transform:translateX(-50%);max-width:calc(100% - 16px);padding:3px 14px;border-radius:4px;background:#e9e4d3;color:#1a1f27;font:700 13px Palatino,Georgia,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 button.a.rep{grid-column:1/-1;border-color:var(--gold);background:#3a3a2a}
 #deploy{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}#deploy .hd{display:flex;justify-content:space-between;font:600 13px system-ui;color:var(--dim)}#deploy .hd b{color:var(--gold)}
 .strip{display:flex;gap:6px;overflow-x:auto;padding:2px 1px 6px;-webkit-overflow-scrolling:touch}
@@ -97,9 +99,8 @@ button.a b{background:var(--gold);color:#1a1405;border-radius:10px;padding:0 8px
 button.a.sel{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 button.a.dis{opacity:.35}
 #cv,.zm button,button.a,.chip,.pips{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-/* The choice beside a tapped tile, FFT style (askMenu): it lives in the board's scroller, so it pans with the tile */
-#acts button.a.cf.no:only-child{grid-column:1/-1}
-#ask{position:absolute;display:none;z-index:4;flex-direction:column;min-width:132px;max-width:210px;background:linear-gradient(100deg,rgba(22,34,47,.97),rgba(30,48,64,.97));border:1px solid var(--gold);border-radius:9px;box-shadow:0 4px 16px #000a;overflow:hidden}
+/* The choice beside a tapped tile, FFT style: Confirm or Follow / This spot, and Cancel (askMenu): it lives in the board's scroller, so it pans with the tile */
+#ask{position:absolute;display:none;z-index:4;flex-direction:column;min-width:132px;max-width:230px;background:linear-gradient(100deg,rgba(22,34,47,.97),rgba(30,48,64,.97));border:1px solid var(--gold);border-radius:9px;box-shadow:0 4px 16px #000a;overflow:hidden}
 #ask button{min-height:44px;padding:8px 14px;border:0;background:none;color:var(--ink);font:600 15px system-ui,sans-serif;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #ask button+button{border-top:1px solid var(--line)}#ask button:active,#ask button:focus-visible{background:rgba(226,178,76,.28);outline:none}
 #ask.nudge{animation:asknudge .3s}@keyframes asknudge{40%{transform:scale(1.07)}}
@@ -191,8 +192,6 @@ body{display:block}
 #app.foeturn #hint{position:static;transform:none;align-self:center;order:1;font-size:14px}
 #app.foeturn #info{display:none}
 #cards{order:3;flex:none;position:relative;display:flex;flex-direction:column;gap:2px;min-width:0}
-#cards .pred{text-shadow:0 1px 2px #000}
-#cards .pred:not(.conf){position:absolute;left:6px;bottom:calc(100% + 6px);width:calc(100% - 222px);max-height:38vh;overflow-y:auto}
 #info{order:2;flex:0 1 auto;min-height:0;align-self:flex-end;width:204px;margin-right:6px;padding:6px;gap:4px;text-shadow:0 1px 2px #000;--glass:rgba(14,22,32,.7)}
 #who{flex:none;font-size:12px;gap:5px;padding:0 1px 5px;border-bottom:1px solid rgba(226,178,76,.25)}
 #who>span:first-child small{font:600 9.5px/1.15 system-ui;letter-spacing:.03em;text-transform:uppercase;color:var(--gold)}
@@ -206,15 +205,16 @@ body{display:block}
 #acts button.a:not(.dis):not(.cf):active{background:rgba(226,178,76,.1)}
 #acts button.a.back{border-bottom:1px solid rgba(226,178,76,.3);border-radius:5px 5px 0 0;color:var(--gold);font-size:13px;letter-spacing:.04em;text-transform:uppercase}
 #acts button.a.rep{border-color:rgba(226,178,76,.35);background:rgba(58,58,42,.6)}
-#acts button.a.cf{justify-content:center;font-family:system-ui}
-#acts button.a.cf{background:var(--ally);border-color:var(--ally)}#acts button.a.cf.no{background:var(--t2);border-color:var(--line)}
 #acts button.end{background:var(--ally)}
-#cards .pred{background:rgba(8,14,22,.72);border-color:var(--fline)}
 #app.placing{--padB:330px}
-/* Confirm step: your card, the expected result, the target's card; only Confirm and Cancel stand above them */
-#app.confirming #who{display:none}
-#app.confirming #acts{display:grid;grid-template-columns:1fr 1fr}
-#app.confirming #cards>.uc.now{order:1}#app.confirming #cards>.pred{order:2;margin:0 8px;max-height:34vh;overflow-y:auto}#app.confirming #cards>.uc{order:3}
+/* Confirm step: your card, the forecast, the target's card. The answer is given beside the target (#ask), so the menu goes */
+#app.confirming #info{display:none}
+#app.confirming #cards>.uc.now{order:1}#app.confirming #cards>.pred{order:2;margin:0 34px;max-height:34vh;overflow-y:auto}#app.confirming #cards>.uc{order:3}
+/* The chosen tile's height, top right */
+#app>#hgt{position:absolute;z-index:4;right:8px;top:calc(54px + env(safe-area-inset-top));width:52px;text-align:center;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none}
+#hgt small{display:block;font:700 10px system-ui;letter-spacing:.08em;text-transform:uppercase}#hgt b{font:700 34px/34px Palatino,Georgia,serif;color:#9fe3a6}
+#app.placing #hgt,#app.scene #hgt,#app.ending #hgt{display:none}
+.chip.tgt{border-color:#ffd0c8;box-shadow:0 0 0 2px #ff5a45,0 0 8px 2px #ff5a45;transform:scale(1.06);z-index:2}.chip.tgt.good{border-color:#d6ffd9;box-shadow:0 0 0 2px #7ce08a,0 0 8px 2px #7ce08a}
 /* Placing your party keeps its own bottom panel */
 #app.placing #hud{top:auto;display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"hint" "cards" "info";align-items:end;padding:28px 6px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(rgba(12,19,27,0),rgba(12,19,27,.88) 34px)}
 #app.placing #hint{position:static;transform:none;grid-area:hint;width:auto;max-width:none;padding:0 2px;border:0;background:none;font:12px/1.3 system-ui;color:#d5dde3;text-align:left;text-shadow:0 1px 2px #000}
@@ -227,7 +227,6 @@ body{display:block}
   :root{--padT:52px;--padB:60px;--padL:8px;--padR:216px}
   #hud{top:calc(54px + env(safe-area-inset-top));flex-direction:row;align-items:flex-end;justify-content:space-between}
   #cards{order:1;width:360px}
-  #cards .pred:not(.conf){width:236px}
   #info{max-height:100%}
   #hint{left:calc(50% + 8px);max-width:calc(100% - 460px)}
   #app.foeturn #hint{align-self:flex-end;order:2;margin:0 auto;max-width:none}
@@ -235,7 +234,8 @@ body{display:block}
   #obj{max-width:210px}
   #app.confirming #hud{flex-direction:column;align-items:stretch;justify-content:flex-end}
   #app.confirming #cards{order:3;width:auto;flex-direction:row;align-items:flex-end}
-  #app.confirming #cards>.uc{flex:0 1 330px}#app.confirming #cards>.pred{flex:1 1 200px;margin:0;max-height:46vh}
+  #app.confirming #cards>.uc{flex:0 1 347px}#app.confirming #cards>.pred{flex:1 1 150px;min-width:150px;max-width:340px;align-self:center;margin:0;max-height:52vh}
+  .atk{left:174px;max-width:330px}.pred .fp{flex-wrap:wrap;gap:0 10px;padding:4px 18px}.pred .ex,.pred .pr{margin:2px 4px 0}
   #app.placing{--padB:8px;--padL:236px;--padR:236px}
   #app.placing #hud{grid-template-columns:minmax(0,300px) minmax(0,1fr) 228px;grid-template-areas:"cards hint info";background:none;padding-top:0}
   #app.placing #hint{align-self:end;text-align:center;padding-bottom:4px}
@@ -249,6 +249,7 @@ body{display:block}
   <div id="top"><h1>Tactics Prototype</h1><button class="a sm" id="mnb" aria-label="Battle menu" data-d="Menu: the camera, effects, the combat log and leaving the battle." onclick="this.parentNode.classList.toggle('open')">⋯</button><span><div class="zm"><button class="vt" id="vtb" data-d="Change the camera: low 3D, high 3D, then flat top-down. The high view looks over hills. Top-down shows heights as shading and numbers, and nothing can hide behind a hill." onclick="toggleView()">3D</button><button aria-label="Rotate left" class="rot l" data-d="Rotate the view 60° counter-clockwise. You can also twist two fingers on the board, or swipe across it when zoomed right out." onclick="rotateView(-1)">↺</button><button aria-label="Rotate right" class="rot r" data-d="Rotate the view 60° clockwise. You can also twist two fingers on the board, or swipe across it when zoomed right out." onclick="rotateView(1)">↻</button><button data-d="Zoom in. Drag the board to look around when zoomed; pinch to zoom too." aria-label="Zoom in" onclick="zoomBy(1.25)">+</button><button data-d="Zoom out." aria-label="Zoom out" onclick="zoomBy(.8)">−</button><button data-d="Centre on the active unit." aria-label="Centre" onclick="focusActive(true)">◎</button></div><button class="a sm" id="fxb" onclick="this.textContent=FX.cycle()">FX</button> <button class="a sm" id="fxbn" onclick="this.textContent=FX.cycleBanner()">Banner</button> <button class="a sm" id="txb" onclick="this.textContent='Text: '+TXT.cycle()">Text</button> <button class="a sm" onclick="openLog()">Log</button> <button class="a sm skirm" onclick="showSetup()">Parties</button></span></div>
   <div id="bar"></div>
   <div id="obj"></div>
+  <div id="hgt"><small>Height</small><b></b></div>
   <div id="bwo"><div id="bw"><div id="bwi"><canvas id="cv"></canvas></div><div id="ask" role="menu"></div></div></div>
   <div id="hud"><div id="hint"></div><div id="cards"></div><div id="info"><div id="who"></div><div id="acts"></div></div></div>
 </div>
@@ -445,7 +446,7 @@ let PACKS=[],DELIV=0,SAVED=0,TOTALG=0; // favor fights: items lying on the groun
 const isPartyU=u=>u.baseTeam==='P'&&!u.guest&&!u.obj; // your own party: not an escorted guest, not a map object
 let OBJ=null,KEEP=null,PT=0,NP=1,HOLD=0; // battle objective (see mkObjective), player turns started, party size, rounds held
 let walls=[],banners=[],oils=[],totems=[],holyGround=[],mires=[],wells=[],rifts=[],corpses=[],rods=[],storms=[],wilds=[],DSEQ=0,FOLLOW=null,FORCED=false; // Gravity Wells, corpses, Phalanx Walls, Warlord banners, Shaman totems, Cleric holy ground, and the order doctrines were declared in
-let KILLS=[],BATTLE=null,ENDED=false,LOG=[],TURN=0,CUR=null,HC=null,party=DEF,units,traps=[],active,spent,bonus,mode,over,busy,logs,inspect='',FOCUS=null,menu=null,preview=null,PREV=null,SPLASH=null,HZ=null,DRAW=false; // HZ: arena hazard groups for this fight; menu: open skill list ('p' primary, 's' secondary)
+let KILLS=[],BATTLE=null,ENDED=false,LOG=[],TURN=0,CUR=null,HC=null,party=DEF,units,traps=[],active,spent,bonus,mode,over,busy,logs,inspect='',FOCUS=null,menu=null,preview=null,PREV=null,SPLASH=null,AIMT=null,TAPT=null,HZ=null,DRAW=false; // HZ: arena hazard groups for this fight; menu: open skill list ('p' primary, 's' secondary)
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const cube=p=>({q:p.x-(p.y-(p.y&1))/2,r:p.y});
@@ -679,28 +680,17 @@ function predict(u,a,h,share){
     return{dmg:n.d,crit:c.d,chance:Math.round(LO.critChance(u,A,FLK)||0),shield:n.sh,fl:n.soak?'absorbed, heals '+n.soak:fl,ko:n.d>=h.hp,koCrit:c.d>=h.hp}
   }finally{FLK=sF;EXO=sE}
 }
-function predRows(tg,A){
-  if(!A||!tg||!tg.length||(A.k!=='dmg'&&A.k!=='heal')||groundTargeted(A))return'';
-  const R=LO.siegeA(active,A),rows=tg.filter(h=>!odd(A,h)).slice(0,8).map(h=>{const r=predict(active,mode,h);if(!r)return'';
-    const nm=`<b class="${h.baseTeam}">${esc(h.n)}</b>`,w=lofBlock(active,R,active,h.x,h.y);
-    if(w&&w.unit)return`<div class="pr">${nm}<span class="v">0</span><small>Hits ${esc(w.name)}${w.unit.team===active.team?' (your own)':''} instead</small></div>`;
-    if(w)return`<div class="pr">${nm}<span class="v">0</span><small>Blocked by ${esc(w.name)}</small></div>`;
-    if(r.heal!==undefined)return`<div class="pr">${nm}<span class="v good">+${r.heal}</span><small>${h.hp}/${h.max} HP${r.heal<r.raw?' · full':''}</small></div>`;
-    const left=Math.max(0,h.hp-r.dmg);
-    return`<div class="pr">${nm}<span class="v">${r.dmg}</span><small>${r.shield?r.shield+' shielded · ':''}${r.fl?r.fl+' · ':''}${r.chance?r.chance+'% crit for '+r.crit+' · ':''}${r.ko?'':'leaves '+left+' HP'}</small>${r.ko?'<i class="ko">KO</i>':r.koCrit&&r.chance?'<i class="ko">KO on crit</i>':''}</div>`}).join('');
-  return rows?`<div class="pred" style="grid-column:1/-1"><div class="hd">${esc(A.n)}: expected result</div>${rows}</div>`:'';
-}
-
 // ---- Unit cards (FFT style): portrait, name, class, level, HP, MP and status tags. First the acting unit, then the unit you tapped (or are previewing).
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function portraitHTML(x,team){const src=window.PORT&&PORT.url(x,team);return src?`<img alt="" src="${src}"${/^data:/.test(src)?'':` style="background:radial-gradient(circle at 50% 40%,${team==='E'?'#5a2a26':'#2a3c5e'},#141820 75%)"`}>`:`<span>${esc((x.g||(x.n||x.name||'?')[0]||'?'))}</span>`}
-const uBar=(k,l,v,m)=>`<div class="${k}${k==='hp'&&v<=m*.3?' lo':''}"><div class="n"><em>${l}</em><b>${v}/${m}</b></div><div class="g"><i style="width:${Math.max(0,Math.min(100,Math.round(100*v/Math.max(1,m))))}%"></i></div></div>`;
-function unitCard(u,cls,badge){
-  const pdm=badge?`<i class="pdm">${badge}</i>`:'',foe=u.baseTeam==='E'?'<u>Enemy</u>':'',box=(pt,sub,lv,bars,tags)=>`<div class="uc ${u.baseTeam} ${cls||''}" ${dd(unitTip(u))}><div class="pt">${pt}${foe}${pdm}</div><div class="ub"><div class="l1"><b class="nm">${esc(u.n)}</b><small>${esc(sub)}</small>${lv}</div><div class="two">${bars}</div><div class="tags">${tags}</div></div></div>`;
-  if(u.totem)return box('<span>♦</span>',`Totem · ${u.turns} turn${u.turns>1?'s':''} left`,'',uBar('hp','HP',u.hp,u.max),'');
+// d: HP this action takes (negative) or gives, drawn on the bar
+const uBar=(k,l,v,m,d)=>{const pc=n=>Math.max(0,Math.min(100,Math.round(100*n/Math.max(1,m)))),a=d<0?pc(Math.max(0,v+d)):pc(v),b=d?Math.max(1,d<0?pc(v)-a:pc(Math.min(m,v+d))-a):0;return`<div class="${k}${k==='hp'&&v<=m*.3?' lo':''}"><div class="n"><em>${l}</em><b>${v}/${m}</b></div><div class="g"><i style="width:${a}%"></i>${b?`<i class="${d<0?'loss':'gain'}" style="width:${b}%"></i>`:''}</div></div>`};
+function unitCard(u,cls,delta){
+  const foe=u.baseTeam==='E'?'<u>Enemy</u>':'',box=(pt,sub,lv,bars,tags)=>`<div class="uc ${u.baseTeam} ${cls||''}" ${dd(unitTip(u))}><div class="pt">${pt}${foe}</div><div class="ub"><div class="l1"><b class="nm">${esc(u.n)}</b><small>${esc(sub)}</small>${lv}</div><div class="two">${bars}</div><div class="tags">${tags}</div></div></div>`;
+  if(u.totem)return box('<span>♦</span>',`Totem · ${u.turns} turn${u.turns>1?'s':''} left`,'',uBar('hp','HP',u.hp,u.max,delta),'');
   const J=JOBS[u.job]||{name:u.job},R=window.GAME_DATA.races&&window.GAME_DATA.races[u.build&&u.build.race||'human'],rn=R&&R.name&&(u.build&&u.build.race)&&u.build.race!=='human'?R.name+' ':'';
   return box(portraitHTML(u,u.baseTeam),rn+(u.build&&u.build.secondary&&JOBS[u.build.secondary]?J.name+' / '+JOBS[u.build.secondary].name:J.name),`<span class="lv">Lv.${u.lvl||1}</span>`,
-    uBar('hp','HP',Math.max(0,u.hp),u.max)+(u.manaMax>0?uBar('mp','MP',u.mana,u.manaMax):''),
+    uBar('hp','HP',Math.max(0,u.hp),u.max,delta)+(u.manaMax>0?uBar('mp','MP',u.mana,u.manaMax):''),
     tagsOf(u).map(t=>`<span class="${t.bad?'bad':'good'}">${t.bad?'▼':'▲'} ${esc(t.t)}${t.n?' '+t.n:''}</span>`).join(''));
 }
 // Status tags for a unit card: { t: name, n: turns left (Shield: the amount left), bad }. Everything stText says, one tag each.
@@ -772,42 +762,63 @@ function splashOf(A){
 const ownHit=A=>{if(!A)return[];const out=affected(A).map(e=>e.h).filter(h=>odd(A,h));
   for(const h of (splashOf(A)||{hit:[]}).hit)if(odd(A,h)&&!out.includes(h))out.push(h); // sprays, splashes and jumps beyond the footprint
   return out};
-function effRow(A,e){
-  const h=e.h,a=mode,parts=[];let big='✦',cls='';
-  const fx=A.k==='buff'?LO.wardFx(active,A):A.fx;
-  const ps=preview&&!e.instead&&(h===preview.unit||preview.shots)?pendingShot(A):null,w=ps&&lofBlock(active,ps.R,active,h.x,h.y);
-  if(e.instead)parts.push((h.team===active.team?'your own, ':'')+'in the way of '+e.instead.n);
-  else if(odd(A,h))parts.push(h===active?'yourself':harmful(A)?'your own':'a foe');
-  if(w)return`<div class="pr"><b class="${h.baseTeam}">${esc(h.n)}</b><span class="v">0</span><small>Blocked by ${esc(w.name)}</small></div>`;
-  if(A.k==='dmg'){const r=predict(active,a,h,e.p);if(r){big='−'+r.dmg+(e.n>1?' ×'+e.n:'');if(e.n)parts.push(e.n+' shot'+(e.n>1?'s':''));if(r.shield)parts.push(r.shield+' absorbed by shield');if(r.fl)parts.push(r.fl);if(r.chance)parts.push(r.chance+'% crit for '+r.crit);const sh=h.st.shield||0,lost=e.n>1?Math.max(0,r.dmg+(r.shield||0))*e.n-Math.min(sh,(r.dmg+(r.shield||0))*e.n):r.dmg;parts.push((e.n>1?lost>=h.hp:r.ko)?'KO':'leaves '+Math.max(0,h.hp-lost)+' HP')}}
-  else if(A.k==='heal'){const r=predict(active,a,h);if(r){big='+'+r.heal;cls=h.team===active.team?'good':'';parts.push(h.hp+r.heal+'/'+h.max+' HP');if(h.team!==active.team)parts.push('HP only')}}
-  else if(fx&&fx.shield){big='+'+fx.shield;cls='good'}
-  const l=fxList(fx).filter(t=>!(fx&&fx.shield&&t.endsWith('shield')&&big==='+'+fx.shield));
-  return`<div class="pr"><b class="${h.baseTeam}">${esc(h.n)}</b><span class="v ${cls}">${big}</span><small>${esc(parts.concat(l).join(' · '))}</small></div>`;
+// What the pending skill does to one unit: the number, its chance to hit and crit, HP moved (delta) and what else to know
+function effOf(A,e){
+  const h=e.h,o={h,num:null,cls:'',label:'',notes:[],fx:[],delta:0,ko:'',hit:100,crit:0,critDmg:0};
+  const fx=A.k==='buff'?LO.wardFx(active,A):A.fx,ps=preview&&!e.instead&&(h===preview.unit||preview.shots)?pendingShot(A):null,w=ps&&lofBlock(active,ps.R,active,h.x,h.y);
+  if(e.instead)o.notes.push((h.team===active.team?'your own, ':'')+'in the way of '+e.instead.n);
+  else if(odd(A,h))o.notes.push(h===active?'yourself':harmful(A)?'your own':'a foe');
+  if(w){o.num='0';o.label='Damage';o.hit=0;o.notes.push('Blocked by '+w.name);return o}
+  if(A.k==='dmg'){const r=predict(active,mode,h,e.p);if(r){
+    const n=e.n||1,sh=h.st.shield||0,all=(r.dmg+(r.shield||0))*n,lost=n>1?Math.max(0,all-Math.min(sh,all)):r.dmg,dodge=h.st.evasion>0;
+    o.label='Damage';o.num=r.dmg+(n>1?' ×'+n:'');o.crit=r.chance;o.critDmg=r.crit;o.delta=-Math.min(Math.max(0,h.hp),lost);
+    if(dodge&&n===1){o.hit=0;o.num='0';o.delta=0;o.notes.push('evades the next hit')}
+    else{if(dodge)o.notes.push('evades the first hit');o.ko=(n>1?lost>=h.hp:r.ko)?'KO':r.koCrit&&r.chance?'KO on crit':''}
+    if(r.shield)o.notes.push(r.shield+' absorbed by shield');if(r.fl)o.notes.push(r.fl)}}
+  else if(A.k==='heal'){const r=predict(active,mode,h);if(r){o.label='Healing';o.num='+'+r.heal;o.cls='good';o.delta=r.heal;if(r.heal<r.raw)o.notes.push('to full health');if(h.team!==active.team)o.notes.push('HP only')}}
+  else if(fx&&fx.shield){o.label='Shield';o.num='+'+fx.shield;o.cls='good'}
+  o.fx=fxList(fx).filter(t=>!(o.label==='Shield'&&t.endsWith('shield')));
+  return o;
 }
-function confirmPanel(A){
-  const aff=affected(A),c=cost(active,mode),mc=manaCost(active,mode);
-  const sf=A.selfFx?fxList(A.selfFx):[];
-  let body=aff.map(e=>effRow(A,e)).join('');
-  const ps=pendingShot(A);if(ps&&ps.stop&&!ps.stop.unit&&!aff.length)body=`<div class="pr"><small>Blocked by ${esc(ps.stop.name)}: this will do nothing.</small></div>`;
-  if(!body)body=`<div class="pr"><small>${preview.spot?'No one is there now. It takes whoever stands there when it lands.':A.k==='rift'?'Opens a rift end on that tile.':A.k==='totem'?'Plants it there. Allies shaded green stand in its aura.':A.revive?'Brings the fallen ally back at '+Math.round(A.revive.hp*100)+'% health.':A.k==='summon'?'Summons '+esc((JOBS[A.summonId||'skeleton']||{name:'a minion'}).name)+' on that tile.':A.k==='trap'?'Hides it on that tile. Only your team can see it.':'Nothing stands in the area.'}</small></div>`;
-  if(A.release&&preview.unit&&LO.rune.total(active)){const F=LO.rune.forecast(active,preview.unit).filter(e=>e.h.team===active.team||!hidden(e.h,active)),fs=F.filter(e=>e.d!==null),al=F.filter(e=>e.d===null);
-    body+=`<div class="pr"><small>Release: ${esc(fs.map(e=>e.h.n+(e.d<0?' heals '+-e.d:' −'+e.d)).join(', ')||'no foe caught')}${al.length?' · resist for '+esc(al.map(e=>e.h.n).join(', ')):''}</small></div>`}
-  return`<div class="pred conf" style="grid-column:1/-1"><div class="hd">${esc(A.n)}: expected result</div>${body}${sf.length?`<div class="pr"><small>You: ${esc(sf.join(' · '))}</small></div>`:''}<div class="pr cost"><small>Costs ${c} point${c>1?'s':''}${mc?' · '+mc+' mana':''}${A.cd?' · cooldown '+A.cd:''}${A.ct>0?' · cast time '+Math.min(CR.cast.maxCt,A.ct)+'%':''}</small></div></div>`;
+const effRow=o=>`<div class="pr"><b class="${o.h.baseTeam}">${esc(o.h===active?'You':o.h.n)}</b>${o.num!==null?`<span class="v ${o.cls}">${o.num}</span>`:''}<small>${esc(o.notes.concat(o.fx).join(' · '))}</small>${o.ko?`<i class="ko">${o.ko}</i>`:''}</div>`;
+// The unit the forecast is about: whoever stands in the way, else the one aimed at, else the first the skill touches
+function aimPrim(A){
+  if(!preview||!A)return null;const aff=affected(A),ps=pendingShot(A);
+  return ps&&ps.stop&&ps.stop.unit||preview.unit||(aff.find(e=>e.h!==active&&!odd(A,e.h))||aff.find(e=>e.h!==active)||{}).h||null;
 }
-function movePanel(){
-  const m=mode,A=m==='move'||m==='step'?null:AB[m],nm=A?A.n:m==='move'?'Move':active.freeStep&&active.freeStep.shot?'Blink':active.freeStep&&active.freeStep.leap?'Free leap':'Free step',c=m==='move'?moveCost(active):m==='step'?0:cost(active,m),mc=A?manaCost(active,m):0,dh=ht(preview.x,preview.y)-ht(active.x,active.y),d=dist(active,preview);
-  const foes=alive().filter(f=>f.team!==active.team&&!hidden(f)&&dist(f,preview)<=1).length;
-  return`<div class="pred conf" style="grid-column:1/-1"><div class="hd">${esc(nm)}: destination</div><div class="pr"><small>${d} tile${d===1?'':'s'} away · height ${fmtH(ht(preview.x,preview.y))}${dh?' ('+(dh>0?'+':'')+fmtH(dh)+' from here)':''}${foes?' · next to '+foes+' foe'+(foes>1?'s':''):''}</small></div><div class="pr cost"><small>Costs ${c} point${c!==1?'s':''}${mc?' · '+mc+' mana':''}${A&&A.cd?' · cooldown '+A.cd:''}</small></div></div>`;
+// Between the cards: the main target's number, then a line for each other unit hit
+function forecast(A){
+  const all=affected(A).map(e=>effOf(A,e)),prim=aimPrim(A),main=all.find(o=>o.h===prim)||all[0]||null,rest=all.filter(o=>o!==main),ps=pendingShot(A),ex=main?main.notes.concat(main.fx):[];
+  if(A.selfFx&&fxList(A.selfFx).length)ex.push('You: '+fxList(A.selfFx).join(' · '));
+  if(A.release&&preview.unit&&LO.rune.total(active)){const F=LO.rune.forecast(active,preview.unit).filter(e=>e.h.team===active.team||!hidden(e.h,active)),fs=F.filter(e=>e.d!==null),al=F.filter(e=>e.d===null); // the Rune Guard's runes go off with the blow
+    {const e=main&&fs.find(e=>e.h===main.h&&e.d>0);if(e){main.delta=Math.max(-main.h.hp,main.delta-e.d);if(-main.delta>=main.h.hp)main.ko='KO'}} // the bar and KO count both
+    ex.push('Release: '+(fs.map(e=>e.h.n+(e.d<0?' heals '+-e.d:' −'+e.d)).join(', ')||'no foe caught')+(al.length?' · resist for '+al.map(e=>e.h.n).join(', '):''))}
+  let top;
+  if(main&&main.num!==null)top=`${main.label==='Damage'?`<div class="s">◎ ${main.hit}%${main.hit&&main.crit?`<br>✦ ${main.crit}% for ${main.critDmg}`:''}</div>`:''}<div class="num ${main.cls}">${main.num}</div><div class="d">${main.label}${main.ko?`<br><i class="ko">${main.ko}</i>`:''}</div>`;
+  else top=`<div class="say">${ps&&ps.stop&&!ps.stop.unit?'Blocked by '+esc(ps.stop.name)+': this will do nothing.':main&&ex.length?esc(ex.splice(0).join(' · ')):preview.spot?'No one is there now. It takes whoever stands there when it lands.':A.k==='rift'?'Opens a rift end on that tile.':A.k==='totem'?'Plants it there. Allies shaded green stand in its aura.':A.revive?'Brings the fallen ally back at '+Math.round(A.revive.hp*100)+'% health.':A.k==='summon'?'Summons '+esc((JOBS[A.summonId||'skeleton']||{name:'a minion'}).name)+' on that tile.':A.k==='trap'?'Hides it on that tile. Only your team can see it.':main?esc(LO.pctDesc(A,active)):'Nothing stands in the area.'}</div>`;
+  const mc=manaCost(active,mode),bits=[A.n,mc?mc+' MP':'',A.cd?'cooldown '+A.cd:'',A.ct>0&&!raiseSpots(active,mode).length?'cast time '+Math.min(CR.cast.maxCt,A.ct)+'%':''].filter(Boolean);
+  return{main,prim,html:`<span class="atk">${esc(bits.join(' · '))}</span><div class="pred conf"><div class="fp">${top}</div>${ex.length?`<div class="ex">${esc(ex.join(' · '))}</div>`:''}${rest.map(effRow).join('')}</div>`};
+}
+// The pill while a move waits for its answer: how far, how much higher, and who stands beside you there
+function moveHint(){
+  const A=mode==='move'||mode==='step'?null:AB[mode],d=dist(active,preview),dh=ht(preview.x,preview.y)-ht(active.x,active.y),n=alive().filter(f=>f.team!==active.team&&!hidden(f)&&dist(f,preview)<=1).length;
+  return`${A?A.n:'Move'} ${d} tile${d===1?'':'s'}${dh?` · ${dh>0?'up':'down'} ${fmtH(Math.abs(dh))}`:''} · ${n?n+' foe'+(n>1?'s':'')+' beside you':'no foe beside you'}`;
+}
+// ...and while a skill does
+function aimHint(A){
+  const o=[],t=preview.unit||(preview.x!==undefined?preview:null),d=t&&t!==active?dist(active,t):0,ps=pendingShot(A);
+  o.push(d?`${d} tile${d===1?'':'s'}`:'On yourself');if(d&&ps&&ps.path)o.push('clear shot');
+  if(PREV&&A.area)o.push(`${PREV.hit.size} ${PREV.ally?(PREV.hit.size===1?'ally':'allies'):'target'+(PREV.hit.size===1?'':'s')}`);
+  return o.join(' · ');
 }
 function renderCards(tg,A){
-  if(preview&&mode&&isMove(mode)&&!busy&&!over&&!isAI(active)){setCards(unitCard(active,'now')+movePanel());return}
-  if(A&&preview&&!isMove(mode)&&!busy&&!over&&!isAI(active)){ // confirm step: the acting unit, the primary target and what will happen
-    const aff=affected(A),ps=pendingShot(A),inway=preview.unit&&ps&&ps.stop&&ps.stop.unit,prim=inway||(preview.unit)||(aff.find(e=>e.h!==active&&!odd(A,e.h))||aff.find(e=>e.h!==active)||{}).h||null,stopped=!!(ps&&ps.stop&&!ps.stop.unit&&prim===preview.unit),pr=prim&&A.k==='dmg'?(stopped?{dmg:0}:predict(active,mode,prim)):null;
-    setCards(unitCard(active,'now')+(prim?unitCard(prim,'r',stopped?'0':pr?'−'+pr.dmg:(A.k==='heal'?'+'+(predict(active,mode,prim)||{}).heal:'')):'')+confirmPanel(A));return;
+  if(preview&&mode&&!busy&&!over&&!isAI(active)&&(A||isMove(mode))){ // confirm step: a move shows your card alone; a skill adds the forecast and, when it is someone else, the target's card
+    if(isMove(mode)){setCards(unitCard(active,'now'));return}
+    const F=forecast(A),me=F.main&&F.main.h===active?F.main.delta:0;
+    setCards(unitCard(active,'now',me)+(F.prim&&F.prim!==active?unitCard(F.prim,'r',F.main&&F.main.h===F.prim?F.main.delta:0):'')+F.html);return;
   }
   const f=(preview&&preview.unit&&preview.unit.hp>0?preview.unit:null)||(FOCUS&&FOCUS.hp>0&&(units.includes(FOCUS)||totems.includes(FOCUS))&&FOCUS!==active?FOCUS:null);
-  setCards((active?unitCard(active,'now'):'')+(f?unitCard(f,'r'):'')+predRows(tg,A));
+  setCards((active?unitCard(active,'now'):'')+(f?unitCard(f,'r'):''));
 }
 
 // ---- Deployment (FFT style): a strip of roster cards with names. Tap a card to bring that unit in (up to the fight's limit) or select it,
@@ -2357,7 +2368,6 @@ let SKNOTES={}; // what the hold card adds for each menu button: why it is off, 
 
 function render(){if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castTrack(alive(),hidden);if(SCENE){if(SCENE.fast&&SCENE.batch)return; /* Skip: nothing is drawn until it stops (a choice, or the end) */LAST=[new Map(),[],[],null];drawBoard(new Map(),[],[],null);scenePlace();return}if(PL)return renderPlace();$('app').classList.remove('placing');if(LOGOPEN)setTimeout(drawLog,0);const ob=$('obj');if(ob)ob.textContent=units?objText():'';
   hideTip();
-  $('bar').innerHTML=queue().map(q=>q.cast?`<div class="chip cast ${q.u.team}" ${dd(`${q.u.n}'s ${AB[q.cast].n} resolves here.`)}><span>✦</span><small>${q.u.g}</small></div>`:`<div class="chip ${q.u.team} ${q.now?'now':''} ${q.again?'again':''}" ${dd(unitTip(q.u))}>${portraitHTML(q.u,q.u.baseTeam)}</div>`).join('');
   const mine=!over&&!isAI(active)&&!busy,A=mode&&!isMove(mode)?LO.resolve(active,AB[mode]):null;
   PREV=null;
   if(preview&&A){ // a pending target: self, one unit, a ground tile or a summon tile. Area skills also draw their footprint.
@@ -2369,14 +2379,16 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castT
   }else if(preview&&mode&&isMove(mode)&&preview.x!==undefined&&mvMap().has(preview.x+','+preview.y)){PREV={tiles:new Set([preview.x+','+preview.y]),hit:new Set([preview.x+','+preview.y]),ally:true}} // pending move: the destination tile is shaded green
   else preview=null;
   SPLASH=mine&&A&&preview?splashOf(A):null;
+  {const u=mine&&A&&preview?aimPrim(A):null;AIMT=u&&u!==active?{u,bad:harmful(A)}:null} // outlined on the board (COMPOSE) and lit in the turn bar
+  $('bar').innerHTML=queue().map(q=>q.cast?`<div class="chip cast ${q.u.team}" ${dd(`${q.u.n}'s ${AB[q.cast].n} resolves here.`)}><span>✦</span><small>${q.u.g}</small></div>`:`<div class="chip ${q.u.team} ${q.now?'now':''} ${q.again?'again':''} ${AIMT&&AIMT.u===q.u?(AIMT.bad?'tgt':'tgt good'):''}" ${dd(unitTip(q.u))}>${portraitHTML(q.u,q.u.baseTeam)}</div>`).join('');
   const mm=mvMap(),tg=A&&A.k!=='summon'?targets(active,mode,!isAI(active)):[],stl=A&&A.k==='summon'?summonTiles(active,mode):A&&A.corpse?corpseAims(active,A).map(c=>c.x+','+c.y):[],rg=A?A.r:-1;
   LAST=[mm,tg,stl,A];drawBoard(mm,tg,stl,A);
   const L=left(),pinned=isBlocked(active,'move'),movedLock=CR.movement.standardMoveOncePerTurn&&active.hasMovedThisTurn;
   if(BATTLE&&BATTLE.coach&&mine)coachCheck(L);
   renderCards(tg,A);$('who').innerHTML=`<span><small>Action points</small></span><span class="pips" ${dd(`Action points. Gold pips are your ${AP} base points each turn; blue pips are banked Charge, spent last. Every point you spend delays your next turn.`)}>${Array.from({length:apNow()+bonus},(_,i)=>`<i class="pip ${i>=apNow()?'b':''} ${i<L?'on':''}"></i>`).join('')}</span><button class="a end tb ${mine?'':'dis'}" ${dd(`End turn: pass to the next unit. Each point you spent delays your next turn by ${CR.turn.meterPenaltyPerPointSpent} on the turn meter, so a lighter turn means acting again sooner.`)} onclick="endTurn()">End turn</button>`;
-  let hint;
+  const TEACH=!!(BATTLE&&BATTLE.coach);let hint; // a fight with first-week tips spells the taps out
   if(over)hint='';
-  else if(mine&&preview&&mode&&isMove(mode)){hint='Confirm, or tap the same tile again, to move there. Tap another green tile to change.';
+  else if(mine&&preview&&mode&&isMove(mode)){hint=TEACH?'Confirm, or tap the same tile again, to move there. Tap another green tile to change.':moveHint();
     const g=wilds.find(e=>e.x===preview.x&&e.y===preview.y&&e.team===active.baseTeam&&(e.kind==='thorn'||e.kind==='burn'));if(g)hint=`Your side's ${g.kind==='burn'?'fire':'thorns'} would hurt you there. Confirm to move anyway, or tap another green tile.`}
   else if(mine&&A&&preview&&preview.shots)hint=preview.shots.length<A.shots?`Shot ${preview.shots.length} of ${A.shots} aimed. Tap a foe for the next, or Confirm to send the rest at ${preview.unit.n}.`:`All ${A.shots} shots aimed. Confirm, or tap a foe to start over.`;
   else if(mine&&A&&preview&&pendingShot(A)&&pendingShot(A).stop)hint=pendingShot(A).stop.unit?`${pendingShot(A).stop.name}${pendingShot(A).stop.unit.team===active.team?' (your own)':''} is in the way and will take it. Confirm, move, or tap another target.`:`Blocked by ${pendingShot(A).stop.name}: confirming will do nothing. Move, or tap another target.`;
@@ -2384,7 +2396,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castT
   else if(mine&&A&&preview&&preview.spot)hint=`Confirm to aim ${A.n} at this spot. Whoever stands there when it lands takes it.`;
   else if(mine&&A&&preview&&ownHit(A).length)hint=groundTargeted(A)||ownHit(A)[0]!==preview.unit?`Also ${harmful(A)?'hits your own':'heals foes'}: ${ownHit(A).map(h=>h===active?'yourself':h.n).join(', ')}. Confirm, or tap another tile to re-aim.`:`${ownHit(A)[0].n} is ${harmful(A)?'your own':'a foe'}. Confirm to use ${A.n} on them anyway, or tap another target.`;
   else if(mine&&A&&preview&&A.release&&preview.unit&&LO.rune.total(active))hint=`Confirm to strike ${preview.unit.n} and release ${LO.rune.words(active)[0].slice(7)}. Your own are not harmed.`;
-  else if(mine&&A&&preview)hint=`Confirm, or tap ${preview.unit?preview.unit.n:preview.self||A.self?'yourself':'the same tile'} again, to use ${A.n}${preview.unit?' on '+preview.unit.n:''}. Tap another target to re-aim.`;
+  else if(mine&&A&&preview)hint=!TEACH?aimHint(A):`Confirm, or tap ${preview.unit?preview.unit.n:preview.self||A.self?'yourself':'the same tile'} again, to use ${A.n}${preview.unit?' on '+preview.unit.n:''}. Tap another target to re-aim.`;
   else if(inspect&&!mode)hint=inspect;
   else if(isMove(mode))hint='Tap a green tile to move.';
   else if(A&&A.revive)hint='Tap a fallen ally to bring them back.';
@@ -2402,7 +2414,7 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castT
   else if(A&&LO.castAims(A)==='unit')hint=`Blue tiles show range ${A.r}. Tap a unit, or any tile in range: this skill takes time to cast.`;
   else if(A&&LO.shot(active,A)!==null)hint=(tg.some(t=>!odd(A,t))?`Blue tiles show range ${A.r}. Tap a gold unit.`:`Blue tiles show range ${A.r}. No target in range.`)+' Red: no clear shot.';
   else if(A)hint=tg.some(t=>!odd(A,t))?`Blue tiles show range ${A.r}. Tap a gold unit.`:`Blue tiles show range ${A.r}. No target in range.`;
-  else hint=mine?(pinned?blocker(active,'move')+': you cannot move this turn.':BATTLE&&BATTLE.coach?'Choose an action. Tap a unit to inspect it. The ⋯ menu turns and zooms the view.':''):(isAI(active)?(active.team!=='E'&&active.owner?`${active.n} fights on its own.`:`${active.n}'s turn`):'');
+  else hint=mine?(pinned?blocker(active,'move')+': you cannot move this turn.':TEACH?'Choose an action. Tap a unit to inspect it. The ⋯ menu turns and zooms the view.':''):(isAI(active)?(active.team!=='E'&&active.owner?`${active.n} fights on its own.`:`${active.n}'s turn`):'');
   if(SPLASH){const more=[...SPLASH.hit].filter(h=>h.team!==active.team&&!SPLASH.prim.includes(h));if(more.length)hint+=` Also reaches: ${more.map(h=>h.n).join(', ')}.`}
   $('hint').textContent=hint;
   const mc=moveCost(active),gc=guardCost(active),gBlock=blocker(active,'guard'),GC=CR.damage.guardCounter,counters=GC.classes.includes(active.job);
@@ -2432,7 +2444,9 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castT
   $('app').classList.toggle('foeturn',over||isAI(active)); // no command menu while others act
   const cfm=!!(mine&&preview&&(A||(mode&&isMove(mode))));$('app').classList.toggle('confirming',cfm);
   $('app').classList.toggle('skills',!!list&&!cfm); // an open list shows names and costs only
-  $('acts').innerHTML=cfm?(castAsk(A)?'':`<button class="a cf" onclick="confirmAct()"><span>Confirm</span></button>`)+`<button class="a cf no" onclick="cancelAct()"><span>Cancel</span></button>`:(list||b);
+  $('acts').innerHTML=list||b; // hidden while a choice waits beside the tile
+  if(mode||!mine)TAPT=null;
+  {const q=cfm?preview.unit||(preview.x!==undefined?preview:active):FOCUS&&FOCUS.hp>0?FOCUS:TAPT||active;$('hgt').lastElementChild.textContent=fmtH(ht(q.x,q.y))}
   fitTags();placeHint();placeCoach();
   if(active!==FOCUSED){FOCUSED=active;FPOS=active.x+','+active.y;FPV=null;focusActive()}
   else if(FPOS!==active.x+','+active.y){FPOS=active.x+','+active.y;if(!hidE(active))reveal(active.x,active.y)} // it moved: keep it in sight
@@ -2474,7 +2488,11 @@ function viewButton(){const b=$('vtb');if(b)b.textContent=VIEWS[VMODE].label}
 function toggleView(){const k=Object.keys(VIEWS);setView(k[(k.indexOf(VMODE)+1)%k.length]);try{localStorage.setItem('coc_view',VMODE)}catch(e){}viewButton();if(units)render()}
 let ZMAX=4,FPOS='',FPV=null; // FPOS, FPV: the active unit's and the aimed tile last kept in sight
 const upright=()=>innerHeight>innerWidth;
-function placeHint(){const h=$('hint'),o=$('obj').getBoundingClientRect(),t=$('hud').getBoundingClientRect().top;h.style.top=upright()&&!PL?Math.max(0,o.bottom+8-t)+'px':''} // below the objective, however many lines it takes
+function placeHint(){ // the pill goes below the objective, however many lines it takes, and clear of the height; a tall menu hides the height
+  const h=$('hint'),g=$('hgt'),t=$('hud').getBoundingClientRect().top,R=e=>e.getBoundingClientRect();h.style.top='';g.style.visibility='';if(PL)return;
+  const i=R($('info')),q=R(g);if(i.height&&i.top<q.bottom&&i.right>q.left)g.style.visibility='hidden';
+  if(!upright())return;let y=Math.max(t,R($('obj')).bottom+8);h.style.top=y-t+'px';const b=R(h);if(b.right>q.left&&b.top<q.bottom)h.style.top=Math.max(0,q.bottom+2-t)+'px';
+}
 function setZoom(z){ // the middle of the screen stays put
   const bw=$('bw'),cv=$('cv'),mx=bw.clientWidth/2,my=bw.clientHeight/2,fx=(bw.scrollLeft+mx-cv.offsetLeft)/cv.offsetWidth,fy=(bw.scrollTop+my-cv.offsetTop)/cv.offsetHeight;
   ZOOM=Math.min(ZMAX,Math.max(1,z));if(!units)return;render();if(SCENE)return;
@@ -2485,13 +2503,13 @@ function zoomBy(f){setZoom(ZEFF*f)}
 function openArea(){
   const bw=$('bw'),w=bw.clientWidth,h=bw.clientHeight;
   if(PL||SCENE){const c=getComputedStyle($('bwi')),p=k=>parseFloat(c[k])||0,l=p('paddingLeft'),t=p('paddingTop'),r=w-p('paddingRight'),b=h-p('paddingBottom');return{l,t,r,b,x:(l+r)/2,y:(t+b)/2}}
-  const box=bw.getBoundingClientRect(),q=id=>{const e=$(id);return e&&e.offsetHeight?e.getBoundingClientRect():null},c=q('cards'),i=q('info'),t=$('hud').getBoundingClientRect().top-box.top,b=c?c.top-box.top:h,up=upright();
-  return{l:0,t,r:!up&&i?i.left-box.left:w,b,x:i&&!$('app').classList.contains('confirming')?(up?w*.36:(i.left-box.left)/2):w/2,y:(t+b)/2,info:up&&i?{l:i.left-box.left,t:i.top-box.top}:null};
+  const box=bw.getBoundingClientRect(),q=id=>{const e=$(id);return e&&e.offsetHeight?e.getBoundingClientRect():null},c=q('cards'),i=q('info'),hn=$('app').classList.contains('foeturn')?null:q('hint'),t=(hn?hn.bottom:$('hud').getBoundingClientRect().top)-box.top,b=c?c.top-box.top-($('app').classList.contains('confirming')?28:0):h,up=upright();
+  return{l:0,t,r:!up&&i?i.left-box.left:w,b,x:i&&!$('app').classList.contains('confirming')?(up?w*.36:(i.left-box.left)/2):w/2,y:(t+b)/2+16,info:up&&i?{l:i.left-box.left,t:i.top-box.top}:null};
 }
 function panTo(x,y,how,force){ // scroll the board to a tile; unless forced, only when it is out of the open area
   const bw=$('bw'),t=HITS.find(h=>h.x===x&&h.y===y);if(!bw||!t||bw.scrollWidth<=bw.clientWidth+2&&bw.scrollHeight<=bw.clientHeight+2)return;
   const cv=$('cv'),O=openArea(),px=cv.offsetLeft+t.cx-bw.scrollLeft,py=cv.offsetTop+t.cy-bw.scrollTop,m=26;
-  if(!force&&px>O.l+m&&px<O.r-m&&py>O.t+m&&py<O.b-m&&!(O.info&&px>O.info.l-m&&py>O.info.t-m))return;
+  if(!force&&px>O.l+m&&px<O.r-m&&py>O.t+44&&py<O.b-m&&!(O.info&&px>O.info.l-m&&py>O.info.t-m))return;
   bw.scrollTo({left:Math.max(0,cv.offsetLeft+t.cx-O.x),top:Math.max(0,cv.offsetTop+t.cy-O.y),behavior:how});
 }
 const reveal=(x,y)=>panTo(x,y,'smooth');
@@ -3034,6 +3052,7 @@ function drawBoard(mm,tg,stl,A){
     }
     if(window.FX&&FX.statusOn)try{FX.statusOn(g)}catch(err){}
     if(window.FX&&FX.riftsOn)try{FX.riftsOn(g)}catch(err){}
+    if(AIMT){const c=TL.find(t=>t.t.x===AIMT.u.x&&t.t.y===AIMT.u.y);if(c){const P=c.hit.polys[0];poly(P,null,AIMT.bad?'rgba(255,90,69,.35)':'rgba(124,224,138,.35)',9);poly(P,null,AIMT.bad?'#ff5a45':'#7ce08a',4)}} // the target of a skill that waits for its answer
     if(MOOD){g.save();g.globalCompositeOperation='source-atop';g.fillStyle=MOOD;g.fillRect(0,0,w,hh);
       for(const [x,y,z,r,c,al] of GLOWS){const [wx,wy]=wpos(x,y),p=P2(wx,wy,z*LV*R),rr=r*R,gr=g.createRadialGradient(p[0],p[1],0,p[0],p[1],rr);gr.addColorStop(0,`rgba(${c},${al})`);gr.addColorStop(.45,`rgba(${c},${al*.45})`);gr.addColorStop(1,`rgba(${c},0)`);g.fillStyle=gr;g.fillRect(p[0]-rr,p[1]-rr,rr*2,rr*2)}
       g.restore()}
@@ -3069,7 +3088,7 @@ async function tap(x,y){
   if(busy&&window.FX&&FX.skipSeq&&FX.skipSeq())return; // a tap cuts the casting sequence short
   if(PL){placeTap(x,y);return}
   const ut=atR(x,y);
-  if(!mode||busy||isAI(active)){FOCUS=ut||null;inspect=ut?`${ut.n}: ${ut.hp}/${ut.max} HP · height ${fmtH(ht(x,y))}${stText(ut)?' · '+stText(ut):''}`:ICE.has(x+','+y)?'Ice':wet(x,y)?'Water: '+WADES[wet(x,y)].toLowerCase():(BLDG.has(x+','+y)?bldText(x+','+y):`Height ${fmtH(ht(x,y))} tile.${fieldText(x,y)} Hold a tile to read the height rules.`);render();return}
+  if(!mode||busy||isAI(active)){FOCUS=ut||null;TAPT=ut?null:{x,y};inspect=ut?`${ut.n}: ${ut.hp}/${ut.max} HP · height ${fmtH(ht(x,y))}${stText(ut)?' · '+stText(ut):''}`:ICE.has(x+','+y)?'Ice':wet(x,y)?'Water: '+WADES[wet(x,y)].toLowerCase():(BLDG.has(x+','+y)?bldText(x+','+y):`Height ${fmtH(ht(x,y))} tile.${fieldText(x,y)} Hold a tile to read the height rules.`);render();return}
   const k=x+','+y;
   // Double tap: tapping the pending target or tile again does the same as the Confirm button
   if(preview){
@@ -3103,23 +3122,28 @@ async function tap(x,y){
   render();
 }
 
-// The follow / this spot menu beside the tapped tile: to its right, else to its left, else above it; always on the open part of the board.
+// The answer to a pending move or skill, beside the tapped tile: to its right, else to its left, else above it; always on the open part of the board.
+// A cast on a hex someone stands on asks Follow / This spot; anything else Confirm. Both can be cancelled.
 function askMenu(){
-  const el=$('ask'),A=mode&&!isMove(mode)&&!busy&&!over&&!PL&&!SCENE&&active&&!isAI(active)?LO.resolve(active,AB[mode]):null,t=A&&preview?castAsk(A):null;
-  if(!t){if(el.style.display!=='none'){el.style.display='none';el.innerHTML=''}return}
-  const at0=preview.unit||preview,h=HITS.find(q=>q.x===at0.x&&q.y===at0.y);if(!h)return;
-  const html=`<button role="menuitem" onclick="confirmAct('follow')">${t===active?'Follow me':'Follow '+esc(t.n)}</button><button role="menuitem" onclick="confirmAct('spot')">This spot</button>`;
+  const el=$('ask'),on=preview&&mode&&!busy&&!over&&!PL&&!SCENE&&active&&!isAI(active),A=on&&!isMove(mode)?LO.resolve(active,AB[mode]):null,t=A?castAsk(A):null;
+  if(!on){if(el.style.display!=='none'){el.style.display='none';el.innerHTML='';el.dataset.h=''}return}
+  const c0=mode==='move'?moveCost(active):mode==='step'?0:cost(active,mode),ap=c0?` · ${c0} AP`:' · free';
+  const at0=preview.unit||(preview.x!==undefined?preview:active),h=HITS.find(q=>q.x===at0.x&&q.y===at0.y);if(!h)return;
+  const html=(!t?`<button role="menuitem" onclick="confirmAct()">${isMove(mode)?'Move here':'Confirm'}${ap}</button>`:`<button role="menuitem" onclick="confirmAct('follow')">${t===active?'Follow me':'Follow '+esc(t.n)}</button><button role="menuitem" onclick="confirmAct('spot')">This spot</button>`)+'<button role="menuitem" onclick="cancelAct()">Cancel</button>';
   if(el.dataset.h!==html||!el.innerHTML){el.innerHTML=html;el.dataset.h=html}
   el.style.display='flex';
   const bw=$('bw'),cv=$('cv'),box=bw.getBoundingClientRect(),c=cv.getBoundingClientRect(),R=FXP?FXP.R:24,w=el.offsetWidth,hh=el.offsetHeight,m=8;
   const rect=q=>{const e=$(q);return e&&e.offsetHeight?e.getBoundingClientRect():null},hint=rect('hint'),top=rect('top');
   const L=box.left+m,Rt=box.right-m,T=Math.max(box.top,top?top.bottom:0,hint?hint.bottom:0)+m,B=box.bottom-m;
-  const px=c.left+h.cx,py=c.top+h.cy,gap=R*1.15;let x=px+gap,y=py-R*.8-hh/2;
-  if(x+w>Rt)x=Math.min(px-gap,Rt)-w; // a tile hanging off the edge still gets its menu on screen
-  if(x<L){x=Math.min(Math.max(L,px-w/2),Rt-w);y=py-R*2.8-hh}
-  y=Math.max(T,Math.min(B-hh,y));
-  for(const q of ['cards','info']){const r=rect(q);if(!r||x>=r.right||x+w<=r.left||y>=r.bottom||y+hh<=r.top)continue; // step clear of the panels
-    if(q==='cards'&&r.right+m+w<=Rt)x=r.right+m;else if(q==='info'&&r.left-m-w>=L)x=r.left-m-w;else y=Math.max(T,r.top-m-hh)}
+  const px=c.left+h.cx,py=c.top+h.cy,gap=R*1.15,mid=Math.max(T,Math.min(B-hh,py-R*.8-hh/2)),cx=Math.min(Math.max(L,px-w/2),Rt-w);
+  const me=HITS.find(q=>q.x===active.x&&q.y===active.y),un=q=>({left:c.left+q.cx-R*.6,right:c.left+q.cx+R*.6,top:c.top+q.cy-R*1.6,bottom:c.top+q.cy+R*.4}); // a unit's body on screen
+  const pan=['cards','info'].map(rect).filter(Boolean).map((r,i)=>({left:r.left,right:r.right,top:r.top-(i?0:28),bottom:r.bottom})),keep=[un(h)].concat(me&&me!==h?[un(me)]:[]);
+  const meets=(x,y,r)=>x<r.right&&x+w>r.left&&y<r.bottom&&y+hh>r.top,ok=([x,y])=>x>=L&&x+w<=Rt&&y>=T&&y+hh<=B&&!pan.some(r=>meets(x,y,r));
+  const spots=[[px+gap,mid],[px-gap-w,mid],[cx,py-R*1.8-hh],[cx,py+R*.9]].filter(ok);
+  let [x,y]=spots.find(p=>!keep.some(r=>meets(...p,r)))||spots.find(p=>!meets(...p,keep[0]))||spots[0]||[px+gap,mid];
+  if(!spots.length){ // no clean place (the tile is at the edge, or under a panel): on screen, and clear of the panels
+    if(x+w>Rt)x=Math.min(px-gap,Rt)-w;if(x<L)x=cx;
+    for(const r of pan)if(meets(x,y,r)){if(r.left-m-w>=L)x=r.left-m-w;else if(r.right+m+w<=Rt)x=r.right+m;else y=Math.max(T,r.top-m-hh)}}
   el.style.left=(x-box.left+bw.scrollLeft)+'px';el.style.top=(y-box.top+bw.scrollTop)+'px';
 }
 async function confirmAct(how){ // how: 'follow' or 'spot', for a cast on a hex someone stands on
@@ -3320,6 +3344,7 @@ document.addEventListener('pointerdown',e=>{
   },350);
 });
 let sw=null;
+{let q=0;$('bw').addEventListener('scroll',()=>{if(!q&&preview)q=requestAnimationFrame(()=>{q=0;askMenu()})},{passive:true})} // the popup stays beside its tile, and on screen, while the board pans
 $('bw').addEventListener('pointerdown',()=>$('top').classList.remove('open'));
 $('cv').addEventListener('pointerdown',e=>{sw={x:e.clientX,done:false}});
 $('cv').addEventListener('pointermove',e=>{
