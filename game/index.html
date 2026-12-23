@@ -2339,8 +2339,8 @@ function render(){if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castT
   else if(A&&A.k==='rift'&&!PREV)hint=`Tap a tile within range ${A.r}. Two rifts make a linked pair; a third replaces the oldest.`;
   else if(A&&A.riftAim&&!PREV)hint=LO.riftsOf(rifts,active).length?`Tap one of your rifts within range ${A.r}.`:'You have no rift open.';
   else if(PREV&&A.k==='trap')hint=`Trap blast: the shaded tiles. Only a foe can set it off, but the blast catches anyone there. Tap the same tile again to hide it.`;
-  else if(PREV)hint=`${SH.NAMES[A.area]||'Area'}: ${PREV.hit.size} ${PREV.ally?'ally':'target'}${PREV.hit.size===1?'':'s'} affected.`+(A.self?' Tap yourself again to cast.':' Tap the same tile again to cast, or another tile to re-aim.');
   else if(PREV&&A.k==='totem')hint=`The shaded tiles are its aura. Tap the same tile again to plant it there.`;
+  else if(PREV)hint=`${SH.NAMES[A.area]||'Area'}: ${PREV.hit.size} ${PREV.ally?'ally':'target'}${PREV.hit.size===1?'':'s'} affected.`+(A.self?' Tap yourself again to cast.':' Tap the same tile again to cast, or another tile to re-aim.');
   else if(A&&A.k==='totem')hint=`Tap an empty tile within range ${A.r}. You can keep ${CR.totems.max} totems; the oldest makes way.`;
   else if(A&&A.k==='trap')hint=`Tap a tile within range ${A.r} to preview, tap again to hide it there. Only your team can see it. ${A.chain?'You can keep '+CR.trapChain.max+' chain traps; the oldest makes way.':'A new cast replaces your old one.'}`;
   else if(A&&groundTargeted(A))hint=A.self?`${SH.NAMES[A.area]} around you. Tap yourself to preview.`:`${SH.NAMES[A.area]}: blue tiles show range ${A.r}. Tap any tile to aim, empty ground included.`;

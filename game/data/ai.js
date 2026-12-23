@@ -392,7 +392,7 @@ function step(E,u){
   const dCache=new Map(),D=(x,y,gone)=>{if(gone&&gone.length)return dangerAt(x,y,gone);const k=x+','+y;if(!dCache.has(k))dCache.set(k,dangerAt(x,y));return dCache.get(k)};
   // Phase 5, roles and the group (design/ai_tactics.md). A tile's place in the side's shape, in HP: the role comes from the class's role tag.
   const CLS=typeof GAME_DATA!=='undefined'?GAME_DATA.classes:{};
-  const ENTRY={squire:'tank',scout:'ranged',acolyte:'healer',apprentice:'caster'},roleOf=m=>{const c=CLS[m.root||m.job]||{};return c.role==='entry'?ENTRY[m.root||m.job]||'melee':c.role||'melee'};
+  const ENTRY={squire:'tank',scout:'ranged',acolyte:'healer',apprentice:'caster'},roleOf=m=>{const id=m.owner?m.job:m.root||m.job,c=CLS[id]||{};return c.role==='entry'?ENTRY[id]||'melee':c.role||'melee'};   // a summon is its own kind (the simulator's root is its caller, for the stats)
   const myRole=roleOf(u),others=mates.filter(m=>m!==u&&!m.obj&&!m.totem&&!m.owner);
   const fragM=m=>outOf(m)/Math.max(1,m.hp/(m.factor||1)),fragAll=others.concat([u]).reduce((a,m)=>a+fragM(m),0)/Math.max(1,others.length+1);
   const inReachOf=(p,f)=>dist(f,p)<=(f.mv||3)+reachOf(f);
