@@ -196,13 +196,20 @@
       // Warlord's rework replaced these skills: the JP spent on them comes back to the Warlord pool.
       if (Array.isArray(lr0.warlord)) { const gone = { banner_slam: 90, press_attack: 130, rally_point: 175, decisive_blow: 220, crushing_standard: 225, inspire: 350 }; const back = Array.from(new Set(lr0.warlord)).reduce((n, a) => n + (gone[a] || 0), 0); if (back) { u.jp.warlord = (u.jp.warlord || 0) + back; fixes.push(u.name + ': ' + back + ' Warlord JP returned (the class was reworked)'); } }
       // The archer family's rework replaced these skills: the JP spent on them comes back to that class's pool.
-      { const GONE = { ranger: { flush_out: 130 }, spellbow: { temporal_swap: 220, delay_shot: 265, chrono_snare: 225 }, siegebreaker: { smoke_shell: 225 }, beastlord: { tag_out: 175, cannibalize: 265, bestial_bond: 225 }, warden: { snaring_thicket: 175, living_wall: 220 },
+      { const GONE4 = {   // class overhaul phase 4
+        warlord: {pincer: 130, blitz: 265, bastion: 305, skirmish: 350},
+        ascetic: {spirit_tithe: 175},
+        archer: {barbed_arrows: 70, pinning_arrows: 105, whistling_arrows: 140, broadhead_arrows: 175},
+        marksman: {cripple_shot: 140, deadeye: 245},
+        tracker: {flash_trap: 280} };
+        const GONE = { ranger: { flush_out: 130 }, spellbow: { temporal_swap: 220, delay_shot: 265, chrono_snare: 225 }, siegebreaker: { smoke_shell: 225 }, beastlord: { tag_out: 175, cannibalize: 265, bestial_bond: 225 }, warden: { snaring_thicket: 175, living_wall: 220 },
           archer: { shoot: 70, pin_shot: 105, longshot: 175, signal_arrow: 70 }, marksman: { overwatch: 105 }, tracker: { trap: 140, net_cast: 175, tripwire: 280 },
           cleric: { pray: 175 }, shaman: { plague: 105, totem: 140, ward_breaker: 175 },
       necro: { blight: 70 }, enchanter: { lethargy: 70, psychic_lash: 175, confusion: 210, mirror_ward: 70 },
       warrior: { bash: 105, taunt: 140, riposte: 175, war_cry: 280 }, berserker: { throw_caution: 210 }, sentinel: { vigilant: 175, aegis_pulse: 105, aegis: 70, spellward: 105, retribution_ward: 140, spellstrike: 175, sanctuary: 210, judgment: 245, ward_burst: 280 },
       rogue: { poison: 105, venom_coat: 105 },
       paladin: { righteous_wrath: 210 }, blood_knight: { last_stand: 265 }, stormcaller: { gather_storm: 90, thunderclap: 225, storm_tap: 140 }, songweaver: { cleansing_verse: 90, counterpoint: 130, resonance: 175, charm_song: 220, grand_finale: 265, harmony: 350, discordant_chord: 225 }, ascetic: { serene_strike: 225 }, zen_archer: { wind_vault: 90, stillness_shot: 265 }, assassin: { smoke_bomb: 220, shadow_veil: 350 }, shadowmage: { rift_step: 90, umbral_sweep: 350 } };
+        for (const [c, o] of Object.entries(GONE4)) GONE[c] = Object.assign({}, GONE[c], o);
         for (const c in GONE) if (Array.isArray(lr0[c])) { const back = Array.from(new Set(lr0[c])).reduce((n, a) => n + (GONE[c][a] || 0), 0); if (back) { u.jp[c] = (u.jp[c] || 0) + back; fixes.push(u.name + ': ' + back + ' ' + D.classes[c].name + ' JP returned (the class was reworked)'); } } }
       // The class overhaul dropped these passives (passives.js, passivesGone): the JP comes back to the class that taught them.
       { const had = new Set([...(Array.isArray(u.passivesKnown) ? u.passivesKnown : []), ...p0]), GP = D.passivesGone || {};

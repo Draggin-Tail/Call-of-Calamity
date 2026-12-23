@@ -394,6 +394,7 @@
     if (u.st && L.weaponSkill(A)) { const S = G().combatRules.statuses; for (const k in S) if (S[k].weaponBonus && u.st[k] > 0) q += S[k].weaponBonus; }   // Dug In (this turn), Emplaced (while dug in)
     if (u.follows && u.owner && u.owner.order === 'flank' && e.flk) q += G().combatRules.warder.flankBonus;
     if (A.bonusIfPetAdjacent && e.pet) q += A.bonusIfPetAdjacent;
+    if (A.spendKarma) q += A.spendKarma * (u.karma || 0);
     if (A.bonusPerNegative) q += A.bonusPerNegative * (e.negatives || 0);
     if (A.shieldScale) q += Math.floor((u.st.shield || 0) / A.shieldScale.every) * A.shieldScale.per;
     if (A.perDistinct) q += Math.min(A.perDistinct.max, A.perDistinct.per * Math.max(0, u.usedAb.size - 1));
@@ -446,6 +447,8 @@
       for (const k in A.bonusPerDot || {}) out.notes.push('+' + pc(A.bonusPerDot[k]) + ' per ' + ((R.statuses[k] || {}).label || k) + ' on the target');
       if (A.spendVolts && A.spendVolts.dmgPer) out.notes.push('+' + pc(A.spendVolts.dmgPer) + ' per Storm Charge spent');
       if (A.exorcism) out.notes.push('+' + pc(A.exorcism.perStatus) + ' per status removed');
+      if (A.spendKarma) out.notes.push('+' + pc(A.spendKarma) + ' per Karma (spends it)');
+      if (A.behind) out.notes.push('Goes through: ' + pc(A.behind) + ' of the damage to whoever stands behind');
       if (A.pincer) out.notes.push('x' + A.pincer.mult + ' with an ally on the far side');
       if (A.perDistinct) out.notes.push('+' + pc(A.perDistinct.per) + ' per other skill used this turn');
       if (A.bonusFromOwnShield) out.notes.push('+1 per ' + A.bonusFromOwnShield + ' of your shield');
@@ -692,7 +695,7 @@
   // ---- line of fire (design/line_of_fire.md): is this a shot the ground can stop, and how high may it arc?
   // Returns null for anything terrain never stops (melee, leaps and charges, areas that fall from above, minds and powers that need no path),
   // else the arc it may take in levels (0 = flat). `shot` on an ability: 'bolt' a straight spell, 'thrown', 'bow', 'aimed' (a burst sent by the weapon).
-  const ARC = { bow: 4, javelin: 1 }, FIXED = { bolt: 0, thrown: 1, bow: 4 };
+  const ARC = { bow: 4, javelin: 1 }, FIXED = { bolt: 0, thrown: 1, bow: 4, lob: null };
   L.shot = (u, A) => {
     if (!A || (A.k !== 'dmg' && A.k !== 'debuff')) return null;
     const tags = A.tags || [], line = A.area === 'line';
@@ -898,7 +901,8 @@
   // Damage multiplier of the n-th trap in a chain (0 first); `boost` is what the trap before it added (Explosive Trap).
   L.chainMult = (n, boost) => 1 + n * G().combatRules.trapChain.link + (boost || 0);
   // Over the cap, the oldest chain trap of a caster gives way.
-  L.trapTrim = (traps, owner, abOf) => { const max = G().combatRules.trapChain.max, mine = traps.filter(r => r.owner === owner && abOf(r).chain); for (const r of mine.slice(0, Math.max(0, mine.length - max))) traps.splice(traps.indexOf(r), 1); };
+  // Over the cap, the oldest trap gives way. Caltrops count as one trap however many hexes they cover, and go last.
+  L.trapTrim = (traps, owner, abOf) => { const max = G().combatRules.trapChain.max, mine = traps.filter(r => r.owner === owner), chain = mine.filter(r => abOf(r).chain), spikes = mine.some(r => abOf(r).persist) ? 1 : 0; for (const r of chain.slice(0, Math.max(0, chain.length + spikes - max))) traps.splice(traps.indexOf(r), 1); };
   // Lay oil (it never stacks on a hex), and the Fire damage a flare does to a unit standing in it.
   L.oilLay = (oils, tiles, owner, A) => { for (const [x, y] of tiles) { for (let i = oils.length - 1; i >= 0; i--) if (oils[i].x === x && oils[i].y === y) oils.splice(i, 1); oils.push({ x, y, team: owner.team, owner, turns: A.oil.turns, flare: A.oil.flare }); } };
   L.oilUnder = (oils, f) => oils.find(o => o.x === f.x && o.y === f.y) || null;
@@ -1330,7 +1334,7 @@
   PV.before = (u, A, t, tile) => { u.aimAt = t ? { x: t.x, y: t.y, unit: t } : tile ? { x: tile.x, y: tile.y } : null;   // a release opens toward where the strike was aimed, whatever became of the foe
     u.actHit = new Set(); u.attuned = new Set(); u.leyline = false; if (A && A.k === 'dmg') u.attacked = true; };
   PV.used = (u, A) => { if (A && L.isSpell(A) && on() && has(u, 'tailwind')) u.st.quick = Math.max(u.st.quick || 0, 2); };
-  PV.after = (u, A) => { if (!on() || !A) return; const aim = u.aimAt; u.aimAt = null; L.rune.after(u, A, aim); const n = u.actHit ? u.actHit.size : 0, k = kindOf(A);
+  PV.after = (u, A) => { if (!on() || !A) return; const aim = u.aimAt; u.aimAt = null; L.rune.after(u, A, aim); RW.after(u, A, aim); const n = u.actHit ? u.actHit.size : 0, k = kindOf(A);
     if (n >= 2 && has(u, 'line_breaker')) on().shield(u, Math.max(1, Math.round(num('line_breaker').shield * u.pa)));
     if (k === 'w' && n) { u.afterimg = false; if (u.primed && u.primedUsed) u.primed = null; u.primedUsed = false; }
     if (k) u.sync = k; u.nowhere = false;
@@ -1352,7 +1356,7 @@
     if (PV.canShatter(u, A, t)) { t.st.freeze = 0; t.frozenBy = null; E.say(`${t.n} is shattered`); }
     if (t.leadBy && t.leadBy !== u && t.leadBy.team === u.team) t.leadBy = null;
     if (has(u, 'lead_by_example')) t.leadBy = u;
-    if (u.actHit) u.actHit.add(t); if (has(u, 'battle_tested') && E.active() === u) (u.hitSet = u.hitSet || new Set()).add(t);
+    RW.struck(u, t); if (u.actHit) u.actHit.add(t); if (has(u, 'battle_tested') && E.active() === u) (u.hitSet = u.hitSet || new Set()).add(t);
     if (has(u, 'tithe')) { const m = near(u, 99, w => w.team === u.team && w.hp < w.max && !PV.noHeal(u, w)).sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; if (m) E.heal(m, Math.max(1, Math.round(d * num('tithe').share)), u); }
     if (wpn) {
       if (has(u, 'mana_leech') && t.manaMax && t.mana > 0) { const n = Math.min(t.mana, Math.max(1, Math.round(t.manaMax * num('mana_leech').mana))); t.mana -= n; u.mana = Math.min(u.manaMax || 0, u.mana + n); }
@@ -1411,7 +1415,7 @@
   // Shared Soul: what a summon is given
   PV.shared = (owner, slotted) => has(owner, 'shared_soul') ? (slotted || []).filter(p => p !== 'shared_soul').slice(0, 1) : [];
   // ---- what the screens say ----
-  PV.words = u => { if (!u || !u.pas) return []; const o = L.rune.words(u), a = PV.guardArmor(u); if (a) o.push('+' + a + '% armor (passives and runes)'); if (u.breathCrit) o.push('+' + PV.crit(u) + '% crit'); if (u.primed) o.push('next weapon hit: ' + SSR()[u.primed].label); if (u.fistEl) o.push('next finisher: ' + u.fistEl); if (u.afterimg) o.push('next weapon hit flanks'); if (u.walkTotem && has(u, 'walking_totem')) o.push('carrying ' + u.walkTotem.n); return o; };
+  PV.words = u => { if (!u || !u.pas) return []; const o = L.rune.words(u).concat(RW.words(u)), a = PV.guardArmor(u); if (a) o.push('+' + a + '% armor (passives and runes)'); if (u.breathCrit) o.push('+' + PV.crit(u) + '% crit'); if (u.primed) o.push('next weapon hit: ' + SSR()[u.primed].label); if (u.fistEl) o.push('next finisher: ' + u.fistEl); if (u.afterimg) o.push('next weapon hit flanks'); if (u.walkTotem && has(u, 'walking_totem')) o.push('carrying ' + u.walkTotem.n); return o; };
   // ---- the AI: what passives add to a skill on a foe, and to a hex. Values at level-1 scale, like the rest of ai.js ----
   PV.aiSkill = (u, A, t) => { if (!on()) return 0; let v = 0; const fx = A.fx || {}, shove = (A.triggers || []).some(g => (g.effects || []).some(e => e.type === 'push' || e.type === 'pull'));
     if (shove && !PV.held(t)) { if (has(u, 'off_balance')) v += 1.5; if (PV.any('follow_through') && near(t, 2, w => w !== u && w.team === u.team && has(w, 'follow_through') && !w.tf.follow_through).length) v += 2; }
@@ -1427,6 +1431,7 @@
     if (has(u, 'lone_wolf') && mates.length) { const near2 = by(num('lone_wolf').r).length > 0, hurt = u.hp < u.max * 0.5 && mates.some(w => (w.ab || []).some(a => (G().abilities[a] || {}).k === 'heal')); v += hurt ? (near2 ? 2 : -1) : near2 ? -2 : 1; }   // hurt, with a healer about: back to where it can be healed
     if (has(u, 'pack_tactics') && E.units().some(f => f.team !== u.team && !f.obj && !f.totem && !E.hidden(f, u) && E.dist(f, p) === 1 && mates.some(w => E.dist(w, f) === 1))) v += 1;
     if (has(u, 'chorus') && by(1).length >= 2) v += 1.5; if (has(u, 'serene_aura')) v += Math.min(2, by(1).filter(harmed).length);
+    v += RW.aiTile(u, x, y);
     if (has(u, 'overgrown') && PV.onOwnGround(u, p)) v += 1.5; if (has(u, 'ground_eater') && E.ground(Object.assign({}, u, p)).length) v += 1.5;
     return v; };
 
@@ -1504,6 +1509,86 @@
     if (A.rune) return add([A.rune]) + (A.fx && A.fx.shield ? A.fx.shield / lvl * (soon ? 0.6 : 0.15) : 0);
     if (A.retrace) { const els = Object.keys(u.runes || {}).filter(k => u.runes[k] && u.runes[k] < RD().max); return els.length < 2 ? 0 : add(els); }
     return 0; };
+
+  // =====================================================================================
+  // Class overhaul phase 4 (design/build_spec_2026-12-22.md): Warlord orders, Ascetic tether and Empty Vessel, Archer's Rain Mark, Marksman's Warning Shot,
+  // Tracker's Drive the Prey and Spring, Warden's Root Walk. Uses L.pv.env. Keys on a skill: `choose` lists the variants a player picks from (each has `of`),
+  // `place` is a skill aimed at one of the hexes L.rw.tiles gives, `cmd` an order, `command` what it costs.
+  // =====================================================================================
+  const RW = L.rw = { ordering: false, hop: false }, AB_ = () => G().abilities, CMD = () => G().combatRules.command;
+  // A unit's skills with every choice opened up (Quiver -> its arrows), for whoever has to weigh them one by one
+  RW.expand = ab => ab.some(a => AB_()[a] && AB_()[a].choose) ? ab.flatMap(a => (AB_()[a] && AB_()[a].choose) || [a]) : ab;
+  RW.parent = a => (AB_()[a] && AB_()[a].of) || a;
+  const group = (u, A) => A.of || Object.keys(AB_()).find(k => AB_()[k].choose && AB_()[k].choose[0] === (A.choose || [])[0]);
+  // ---- Warlord ----
+  RW.mark = u => u && u.cmdTarget && u.cmdTarget.hp > 0 && u.cmdTarget.st.command_mark > 0 ? u.cmdTarget : null;
+  RW.nearBanner = (u, t) => !!on() && on().banners().some(b => b.owner === u && on().dist(b, t) <= 1);
+  RW.canTake = (u, t) => !!on() && t !== u && t.hp > 0 && t.team === u.team && !t.totem && !t.obj && !t.follows && t.orderRound !== on().round() && !['stun', 'freeze', 'mez', 'charm', 'confused', 'dontAct'].some(k => t.st[k] > 0);
+  // Whom an ordered ally attacks: the mark if it can, else the weakest foe it can reach
+  RW.strikeAim = (u, w) => { const m = RW.mark(u); if (m && on().canAttack(w, m)) return m; return on().units().filter(f => f.team !== u.team && !f.obj && !f.totem && on().canAttack(w, f)).sort((a, b) => a.hp - b.hp || a.x - b.x || a.y - b.y)[0] || null; };
+  RW.fighters = u => { const m = RW.mark(u); return !m ? [] : on().units().filter(w => RW.canTake(u, w) && on().canAttack(w, m)).sort((a, b) => on().dist(a, m) - on().dist(b, m) || a.x - b.x || a.y - b.y).slice(0, 2); };
+  const order = (w, t) => { RW.ordering = true; try { on().strike(w, t, 'answers the order and strikes'); } finally { RW.ordering = false; } };
+  // Called for every hit that cost HP: a Warlord whose mark an ally strikes gains Command, once a skill, and never from a strike he ordered
+  RW.struck = (u, t) => { if (RW.ordering || !(t.st.command_mark > 0) || u.actHit && u.actHit.has(t)) return; for (const w of on().units()) if (w !== u && w.team === u.team && w.cmdTarget === t && (w.command || 0) < CMD().max) { w.command = (w.command || 0) + 1; on().say(`${w.n} gains Command (${w.command})`); } };
+  // ---- Ascetic ----
+  // The hexes strictly between him and his linked ally
+  RW.tether = u => { const l = L.linkOf(u); if (!l || !on()) return []; const SH = window.GAME_SHAPES, a = SH.toCube(u.x, u.y), b = SH.toCube(l.x, l.y), n = on().dist(u, l), out = [];
+    for (let i = 1; i < n; i++) { const f = i / n, q = a.q + (b.q - a.q) * f + 1e-6, r = a.r + (b.r - a.r) * f + 2e-6, s = -q - r; let x = Math.round(q), z = Math.round(r); const y = Math.round(s), dx = Math.abs(x - q), dy = Math.abs(y - s), dz = Math.abs(z - r);
+      if (dx > dy && dx > dz) x = -y - z; else if (dz >= dy) z = -x - y; const h = SH.fromCube(x, z); out.push([h.x, h.y]); } return out; };
+  RW.onTether = u => { const t = RW.tether(u); return t.length ? on().units().filter(f => f.team !== u.team && !f.obj && t.some(([x, y]) => f.x === x && f.y === y)) : []; };
+  RW.karma = u => { if (u && (u.ab || []).includes('dragon_palm')) u.karma = Math.min(G().combatRules.link.karma, (u.karma || 0) + 1); };
+  // Empty Vessel: who a foe's blow or harmful status on t strikes instead, or null
+  RW.vessel = (t, src) => { if (RW.hop || !on() || !t || t.totem || !src || src.team === t.team) return null; return on().units().find(a => a !== t && a.st.vessel > 0 && L.linkOf(a) === t) || null; };
+  // A debuff Transference moves: to the foe struck, or to one on the Tether when that one is down or has it already
+  RW.passTo = (u, t, k) => { const has1 = f => SSR()[k].tick ? f.st[k] : f.st[k] > 0; if (t && t.hp > 0 && !has1(t)) return t; return RW.onTether(u).find(f => f !== t && !has1(f)) || (t && t.hp > 0 ? t : null); };
+  // ---- skills aimed at a set of hexes ----
+  const DIR6 = () => window.GAME_SHAPES.DIRS;
+  const driven = (u, A) => { const q = u.quarry, E = on(); if (!q || q.hp <= 0 || !(q.st.quarry > 0) || q.pushImmune || q.size === 7 || E.blocked(q, 'forcedMove') || !E.inRange(u, A, q.x, q.y)) return []; const SH = window.GAME_SHAPES, c = SH.toCube(q.x, q.y), out = [];
+    for (const [dq, dr] of DIR6()) { const from = SH.fromCube(c.q - dq, c.r - dr), P = E.pushPath(q, from, A.hexes || 2); P.steps.forEach((s, i) => { if (!out.some(o => o.x === s[0] && o.y === s[1])) out.push({ x: s[0], y: s[1], from, n: i + 1, P }); }); } return out; };
+  RW.driven = driven;
+  RW.takers = (u, A) => on().units().filter(t => RW.canTake(u, t) && !on().blocked(t, 'move') && (on().dist(u, t) <= CMD().range || RW.nearBanner(u, t)));
+  RW.tiles = (u, A) => { const E = on(); if (!E) return [];
+    if (A.place === 'drive') return driven(u, A).map(o => [o.x, o.y]);
+    if (A.place === 'spring') return E.traps().filter(r => r.owner === u && AB_()[r.a].chain && E.inRange(u, A, r.x, r.y)).map(r => [r.x, r.y]);
+    if (A.place === 'root') return E.wilds().some(w => w.owner === u && w.x === u.x && w.y === u.y) && !E.blocked(u, 'dash') ? E.wilds().filter(w => w.owner === u && !(w.x === u.x && w.y === u.y) && E.free(u, w.x, w.y)).map(w => [w.x, w.y]) : [];
+    if (A.place === 'advance') { const t = u.orderFor; if (t && RW.takers(u, A).includes(t)) return [...E.reach(t, A.mv || 3).keys()].map(k => k.split(',').map(Number)); return RW.takers(u, A).map(t => [t.x, t.y]); }
+    return []; };
+  // Do it at (x, y). May return a promise (the game walks an ordered ally hex by hex).
+  RW.place = (u, A, p) => { const E = on();
+    if (A.place === 'drive') { const o = driven(u, A).find(o => o.x === p.x && o.y === p.y); if (!o) return; E.say(`${u.n} drives ${u.quarry.n}`); return void E.push(u.quarry, o.from, o.n, u); }
+    if (A.place === 'spring') { const r = E.traps().find(r => r.owner === u && r.x === p.x && r.y === p.y && AB_()[r.a].chain); if (r) { E.say(`${u.n} springs ${AB_()[r.a].n}`); E.chain(r); } return; }
+    if (A.place === 'root') { E.say(`${u.n} sinks into the roots`); return void E.leap(u, p.x, p.y); }
+    if (A.place === 'advance') { const t = u.orderFor; u.orderFor = null; if (!t || !E.reach(t, A.mv || 3).has(p.x + ',' + p.y)) return; u.command = Math.max(0, (u.command || 0) - A.command); t.orderRound = E.round(); E.say(`${t.n} advances`); return E.walk(t, p.x, p.y, A.mv || 3); } };
+  // ---- what stops a skill, and whom an order may go to ----
+  const once = (u, A) => { const g = group(u, A); return g && u.onceAt && u.onceAt[g] === on().turn(); };
+  RW.block = (u, A) => { if (!on()) return '';
+    if (A.command && (u.command || 0) < A.command) return `Needs ${A.command} Command (you have ${u.command || 0}).`;
+    if (A.free && (A.of || A.choose) && once(u, A)) return 'Once a turn.';
+    if ((A.needsLink || A.onlyLink) && !L.linkOf(u)) return 'You have no linked ally.';
+    if (A.cmd === 'fight') return !RW.mark(u) ? 'You have no mark.' : !RW.fighters(u).length ? 'No ally can reach your mark.' : '';
+    if (A.place) { const f = u.orderFor; u.orderFor = null; const n = RW.tiles(u, A).length; u.orderFor = f; if (!n) return A.place === 'drive' ? 'No Quarry in range that can be pushed.' : A.place === 'spring' ? 'None of your traps is in range.' : A.place === 'root' ? 'Stand on ground you grew, with another hex of it free.' : 'No ally can take the order.'; }
+    return ''; };
+  RW.targetOk = (u, A, t) => A.onlyLink ? t === L.linkOf(u) : A.cmd ? RW.canTake(u, t) && (A.cmd !== 'strike' || !!RW.strikeAim(u, t)) : true;
+  RW.farOk = (u, A, t) => !!A.cmd && RW.nearBanner(u, t);   // orders reach anyone beside the banner
+  // After a skill resolved (PV.after). aim: where it was pointed, with .unit when at someone
+  RW.after = (u, A, aim) => { const E = on(); if (!E) return; const t = aim && aim.unit;
+    if (A.free && A.of) (u.onceAt = u.onceAt || {})[A.of] = E.turn();
+    if (A.cmdMark && t && t.hp > 0 && t.team !== u.team && !t.totem) { const o = RW.mark(u); if (o && o !== t) o.st.command_mark = 0; u.cmdTarget = t; E.apply(t, { command_mark: A.cmdMark }, u); }
+    if (A.command) { u.command = Math.max(0, (u.command || 0) - A.command);
+      if (A.cmd === 'hold' && t) { t.orderRound = E.round(); if (!(t.st.suppressed > 0)) t.guard = true; }
+      if (A.cmd === 'strike' && t) { const f = RW.strikeAim(u, t); t.orderRound = E.round(); if (f) order(t, f); }
+      if (A.cmd === 'fight') { const m = RW.mark(u); for (const w of RW.fighters(u)) { w.orderRound = E.round(); if (m && m.hp > 0) order(w, m); } } }
+    if (A.warns && t) t.warnedBy = u;
+    if (A.giveManaPct && t && t.manaMax) t.mana = Math.min(t.manaMax, t.mana + Math.max(1, Math.round(t.manaMax * A.giveManaPct)));
+    if (A.k === 'dmg' && L.usesWeapon(A) && u.hp > 0 && L.linkOf(u) && (u.ab || []).includes('spirit_link')) for (const f of RW.onTether(u)) if (f.hp > 0) { E.say(`The Tether burns ${f.n}`); E.elem(u, f, Math.max(1, Math.round(G().combatRules.link.tether * u.pa)), null, 'spirit_link'); }
+    if (A.spendKarma) u.karma = 0; };
+  // ---- movement: Warning Shot stops a step that brings the warned foe nearer; a Rain Mark shoots whoever enters it ----
+  RW.warn = (m, to) => { const w = m.st.warned > 0 && m.warnedBy; if (!w || !on() || w.hp <= 0 || w.team === m.team || on().dist(to, w) >= on().dist(m, w)) return false; m.st.warned = 0; on().say(`${m.n} is stopped by ${w.n}'s warning`); on().strike(w, m, 'shoots'); return true; };
+  RW.rainLay = (rains, u, tiles, A) => { L.fieldDrop(rains, u); rains.push({ tiles: new Set(tiles.map(p => p.join())), owner: u, team: u.baseTeam, turns: 1, a: A.zone, hit: new Set() }); };
+  RW.rainOn = (rains, m) => { const out = []; for (const r of rains) if (r.team !== m.team && r.owner.hp > 0 && r.tiles.has(m.x + ',' + m.y) && !r.hit.has(m)) { r.hit.add(m); out.push(r); } return out; };
+  RW.words = u => { const o = []; if (u.command) o.push('Command ' + u.command); if (RW.mark(u)) o.push('mark: ' + u.cmdTarget.n); if (u.karma) o.push('Karma ' + u.karma); return o; };
+  // ---- the AI: leaning on a hex ----
+  RW.aiTile = (u, x, y) => { const E = on(), w = u.st.warned > 0 && u.warnedBy; let v = 0; if (w && w.hp > 0 && E.dist({ x, y }, w) < E.dist(u, w)) v -= 5; for (const r of E.rains()) if (r.team !== u.team && !r.hit.has(u) && r.tiles.has(x + ',' + y)) v -= 3; return v; };
 
   window.GAME_LOADOUT = L;
   if (window.GAME_DATA && window.GAME_DATA.gear && window.GAME_DATA.abilities) L.registerAttacks();
