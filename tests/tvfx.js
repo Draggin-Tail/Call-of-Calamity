@@ -11,6 +11,8 @@ const { chromium } = require('playwright');
   const AB_N = id => ({ fire: 'Firebolt' })[id];
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 420, height: 860 } }), errs = [];
   p.on('pageerror', e => errs.push(e.message));
+  // the same random numbers every run: a few rolls (5 on this scale) make Frost and Fire deal no damage, which is not what this test is about
+  await p.addInitScript(seed => { let s = seed * 7919; Math.random = () => { s = s * 48271 % 2147483647; return s / 2147483647; }; }, +process.env.SEED || 1);
   await p.goto(process.env.GAME_URL || 'http://localhost:8766/index.html'); await p.waitForTimeout(2500);
   const o = [], ok = (n, c) => o.push((c ? 'PASS ' : 'FAIL ') + n);
 
