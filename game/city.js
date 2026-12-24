@@ -125,5 +125,5 @@ function gate(T,H,E,h){const L=E.LV,K=P.pen(E),[a,z]=[T[0],T[T.length-1]],X=([x,
       for(const t of [.14,.5,.84])for(let i=0;i<4;i++)K.dot(q(s0+(s1-s0)*(i+.5)/4,t,.05),.045,'#c9a24a')}
     K.dot(q(.44,.4,.06),.09,'#c9a24a');K.dot(q(.56,.4,.06),.09,'#c9a24a')}
   K.box((u0+u1)/2,v,z1,z1+.16,(u1-u0)/2,.14,0,'logs',{line:DARK})}
-window.CITY={gate,loops:()=>ORDER_LOOPS,on:()=>!!map(),items,block,ground,nudge,draw,box,roofPath};
+window.CITY={gate,loaded:()=>Object.values(IMG).filter(i=>i.ok).length,loops:()=>ORDER_LOOPS,on:()=>!!map(),items,block,ground,nudge,draw,box,roofPath};
 })();
