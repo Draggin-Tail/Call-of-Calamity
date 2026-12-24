@@ -19,6 +19,9 @@ SHEETS = {
                   ('obelisk', 1, 'box'), ('cairn', 1, 'box'), ('ice', 1, 'box'), ('crystal', 1, 'box')]),
     'furniture': (4, [('table', 1, 'box'), ('table_rough', 1, 'box'), ('table_round', 1, 'box'), ('table_stone', 1, 'box'),
                       ('armchair', 1, 'box'), ('chair', 1, 'box'), ('stool', 1, 'box'), ('rug', None, 0), ('rug_round', None, 0)]),
+    # seen straight on: furniture for the story rooms, and what hangs on or stands against their walls (rooms.js)
+    'floor': (4, [('altar', 1, 'box'), ('pew', 1, 'box'), ('lectern', 1, 'box'), ('candles', 1, 'box'), ('throne', 1, 'box'), ('cupboard', 1, 'box')]),
+    'walls': (4, [('wall_shelf', 1, 'box'), ('wall_hearth', 1, 'box'), ('wall_night', 1, 'box'), ('wall_glass', 1, 'box'), ('wall_cloth', 1, 'box'), ('wall_door', 1, 'box')]),
     'wagons': (3, [('cart', 1, 'box'), ('wagon', 1, 'box'), ('wagon2', 1, 'box')]),
 }
 
@@ -36,6 +39,16 @@ def key(rgb):
         p[..., ch] = np.where(over, np.minimum(p[..., ch], np.maximum(lim, 0)), p[..., ch])
     p = np.minimum(p, a[..., None] * 255)
     return np.dstack([p, a * 255])
+
+
+def keep_inside(p, rgb):
+    """purple glass and flames inside a picture are no background: only pixels near true magenta may be cut"""
+    c = rgb.astype(np.int16)
+    pure = ((np.minimum(c[..., 0], c[..., 2]) - c[..., 1] > 185) & (abs(c[..., 0] - c[..., 2]) < 40)).astype(np.uint8)
+    pure = cv2.morphologyEx(pure, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    safe = cv2.dilate(pure, np.ones((9, 9), np.uint8)) == 0
+    p[safe] = np.dstack([rgb.astype(np.float32), np.full(rgb.shape[:2], 255, np.float32)])[safe]
+    return p
 
 
 def bands(on, n):
@@ -115,7 +128,10 @@ def flats(p, m, rows):
 def main():
     os.makedirs(OUT, exist_ok=True)
     for sheet, (n, rows) in SHEETS.items():
-        p = key(cv2.imread(os.path.join(HERE, 'src', sheet + '.jpg'))[..., ::-1])
+        rgb = cv2.imread(os.path.join(HERE, 'src', sheet + '.jpg'))[..., ::-1]
+        p = key(rgb)
+        if sheet == 'walls':
+            p = keep_inside(p, rgb)
         m = p[..., 3] > 100
         if sheet == 'furniture':
             flats(p, m, rows)
@@ -126,7 +142,7 @@ def main():
             for x0, x1 in bands(m[y0:y1].any(0), n):
                 ys = np.flatnonzero(m[y0:y1, x0:x1].any(1))
                 cells.append(p[y0 + ys[0]:y0 + ys[-1] + 1, x0:x1])
-            k = min(1, (H if sheet != 'furniture' else 170) / max(c.shape[0] for c in cells))
+            k = min(1, (170 if sheet == 'furniture' else 330 if sheet == 'walls' else H) / max(c.shape[0] for c in cells))
             out = []
             for c in cells:
                 c = cv2.resize(c, (round(c.shape[1] * k), round(c.shape[0] * k)), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC)
@@ -138,6 +154,11 @@ def main():
             for i, (c, x) in enumerate(out):
                 x = i * w + round(w / 2 - x)
                 strip[h - c.shape[0]:, x:x + c.shape[1]] = c
+            if name == 'wall_cloth':  # a fifth, violet, for the Synod: the blue one dyed
+                f = strip[:, w:2 * w].copy()
+                blue = f[..., 2] > f[..., 0] * 1.15
+                f[blue] = np.dstack([f[..., 2] * .72, f[..., 1] * .62, f[..., 2] * .95, f[..., 3]])[blue]
+                strip = np.hstack([strip, f])
             save(os.path.join(OUT, name + '.png'), strip)
             print(name, n, w, h)
             if name == 'boulder':

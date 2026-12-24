@@ -31,7 +31,7 @@
       P: open.slice(0, 8), E: open.slice(8, 16) });
     Object.assign(M[id], { scene: true });
   }
-  const HALL = { m: 'dkash', pier: 3 }, HOME = { m: 'bplas', beam: 1, wain: 'wood', breast: 'ash' };
+  const HALL = { m: 'dkash', pier: 3 }, HOME = { m: 'bplas', beam: 1, wain: 'wood', hearth: 0 };
   const MOON = '130,170,255', WARM = '255,200,120';
 
   // Gildhaven: the counting floor, rows of clerks' desks under the Factor's gallery, Marsh's own desk at the front
@@ -70,7 +70,7 @@
 
   // Hearthstone Priory: a plain warm room, a table, the hearth, one candle in the window
   room('scn_priory', { name: 'Hearthstone Priory', theme: 'parlor', h: 3.9, top: 'table_1', set: 'food', look: HOME,
-    rows: ['cs.V..QPs.',
+    rows: ['Zs....QPs.',
            '..........',
            '..........',
            '.........O',
@@ -84,8 +84,8 @@
     beams: [[1, 2, MOON, 1.8, .14], [7, 2, MOON, 1.8, .14]] });
 
   // Gildhaven: the green room, a long table with the Factor behind it
-  room('scn_green_room', { name: 'The green room', theme: 'greenroom', h: 4.4, set: 'food', look: { m: 'gplas', beam: 0, wain: 'wood', cloth: '#1d5a3c', breast: 'ash' },
-    rows: ['O........c',
+  room('scn_green_room', { name: 'The green room', theme: 'greenroom', h: 4.4, set: 'food', look: { m: 'gplas', beam: 0, wain: 'wood', cloth: '#1d5a3c', hearth: 2 },
+    rows: ['O........Z',
            '.s......s.',
            '..........',
            '...====...',
@@ -130,8 +130,8 @@
     back: 'SSSWWSBSSS', rugs: [['rug_0', 4.5, 4, 'q', 6, 4]], mood: 'rgba(26,18,48,.24)', beams: [[4, 2, MOON, 2.6, .2], [8, 5, MOON, 2, .16]] });
 
   // Gildhaven: the Partners' long table before the fire
-  room('scn_long_table', { name: 'The long table', theme: 'hall', h: 5.6, set: 'food', look: { m: 'dkash', pier: 0, beam: 1, wain: 'wood', cloth: '#1f3f6e', breast: 'ash' },
-    rows: ['..s......s..',
+  room('scn_long_table', { name: 'The long table', theme: 'hall', h: 5.6, set: 'food', look: { m: 'dkash', pier: 0, beam: 1, wain: 'wood', cloth: '#1f3f6e', hearth: 3 },
+    rows: ['Z.s......s.Z',
            '............',
            '............',
            '..========..',
@@ -143,7 +143,7 @@
            '............',
            '...........V',
            '............'],
-    back: 'WBSWBHHBWSBW', rugs: [['rug_0', 3.6, 3.2, 'q', 4.4, 3.2], ['rug_0', 8, 3.2, 'q', 4.4, 3.2], ['rug_0', 5.4, 8, 'y', 5, 2.4]], mood: 'rgba(24,20,52,.2)',
+    back: 'WBSW.HH.WSBW', rugs: [['rug_0', 3.6, 3.2, 'q', 4.4, 3.2], ['rug_0', 8, 3.2, 'q', 4.4, 3.2], ['rug_0', 5.4, 8, 'y', 5, 2.4]], mood: 'rgba(24,20,52,.2)',
     beams: [[8, 4, MOON, 2, .13], [9, 9, MOON, 2, .13]] });
 
   // Under Vol'Dun: the tithe door, the slot where the books go in
