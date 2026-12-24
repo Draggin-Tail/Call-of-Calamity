@@ -41,6 +41,14 @@ LOOKS = {
     ('human', 'berserker_f'): {'src': 'human_berserker_f.jpg', 'cloth': 'brown'},
     ('human', 'druid_m'): {'src': 'human_druid_m.jpg', 'green': True},
     ('human', 'druid'): {'src': 'human_druid.jpg', 'green': True, 'tall': 244, 'swap': {(1, 0): 'human_druid_windup.png'}},
+    ('human', 'bulwark'): {'src': 'human_bulwark.jpg'},
+    ('human', 'bulwark_f'): {'src': 'human_bulwark_f.jpg', 'cloth': 'steel'},
+    ('human', 'marksman'): {'src': 'human_marksman.jpg'},
+    ('human', 'marksman_f'): {'src': 'human_marksman_f.jpg'},
+    ('human', 'tracker'): {'src': 'human_tracker.jpg'},
+    ('human', 'tracker_f'): {'src': 'human_tracker_f.jpg', 'cloth': 'olive'},
+    ('human', 'shaman'): {'src': 'human_shaman.jpg', 'cloth': 'hide', 'tall': 245},
+    ('human', 'shaman_f'): {'src': 'human_shaman_f.jpg', 'cloth': 'hide'},
 }
 
 
@@ -174,7 +182,17 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250):
         w = np.maximum(w, shut * ((px[..., 1] < 60) & (px[..., 2] < 190) & (px[..., 2] > 60)))
     if cloth:                                                                # no blue in it: picked by its own colour, pixel by pixel
         H, S, V = px[..., 0], px[..., 1], px[..., 2]
-        m = ((S < 72) & (V > 52) & (V < 172)) if cloth == 'grey' else ((H < 27) | (H > 172)) & (S > 62) & (V > 34) & (V < 130)
+        m = {'grey': lambda: (S < 72) & (V > 52) & (V < 172),
+             'steel': lambda: (S < 75) & (V > 72) & (V < 238) & ((H > 85) | (S < 30)),          # with dark hair beside it
+             'brown': lambda: ((H < 27) | (H > 172)) & (S > 62) & (V > 34) & (V < 130),
+             'hide': lambda: (((H < 27) | (H > 172)) & (S > 62) & (V > 34) & (V < 125)) | ((H >= 12) & (H < 24) & (S > 98) & (V > 72) & (V < 212)),   # leather and tan cloth; not skin (redder) or fur (paler)
+             'olive': lambda: (H >= 9) & (H < 40) & (S > 30) & (S < 97) & (V > 50) & (V < 185)}[cloth]()
+        if cloth == 'hide':                                                  # her skin is close to the tan, so the head is left out: on top, or at the left when lying
+            h, wd = m.shape
+            if wd > 1.8 * h:
+                m[:, :int(wd * .27)] = False
+            else:
+                m[:int(h * .27)] = False
         m = (m & (f[..., 3] > 0)).astype(np.uint8)
         n, lab, st, _ = cv2.connectedComponentsWithStats(m)
         w = np.where(np.isin(lab, [k for k in range(1, n) if st[k, 4] >= 60]), 1., 0.).astype(np.float32)
@@ -184,7 +202,7 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250):
     L[..., 0], L[..., 1] = 177, np.clip(s * .9 + 78, 0, 200)
     L[..., 2] *= .95
     if cloth:
-        L[..., 1], L[..., 2] = np.clip(s * .5 + 105, 0, 185), L[..., 2] * (.92 if cloth == 'grey' else 1.2)
+        L[..., 1], L[..., 2] = np.clip(s * .5 + 105, 0, 185), L[..., 2] * {'brown': 1.2, 'hide': .9}.get(cloth, .92)
     if deep:                                                                 # pale cloth would turn pink
         L[..., 1], L[..., 2] = np.clip(L[..., 1] + 45, 0, 200), L[..., 2] * .8
     r = cv2.cvtColor(np.clip(L, 0, 255).astype(np.uint8), cv2.COLOR_HSV2RGB)
@@ -287,14 +305,97 @@ WEAPONS = {
              '........................oBbbbbbbbbbBo',
              '.........................ooBBBBBBBoo',
              '...........................ooooooo'],
+    'wand': ['......................oooo',
+            '.....................ollllo',
+            'ooooooooooooooooooooolwwllo',
+            'obBbBbBbbbbbbbbbbbbbolwlllo',
+            'oBbBbBbBBBBBBBBBBBBBollllLo',
+            'oooooooooooooooooooooolllLo',
+            '.....................ollLLo',
+            '......................oooo'],
+    'crossbow': ['',
+                '...................omdo',
+                '...................womdo',
+                '...................w.omdo',
+                '..................w...omdo',
+                '..................w...omdo',
+                '.................w.....omdo',
+                '.................w......omdo',
+                '................w.......omdo',
+                '...............w.........omdo',
+                '...............w.........omdo',
+                '..............w..........omdo',
+                '..............w...........omdo',
+                'ooooooooooooooooooooooooooooooo',
+                'obbbbbbbbbbbbbbbbbbbbbbbbbbbbbo',
+                'obbbbbbbbbmmmmmmmmmmmmmmmmmmmmo',
+                'oBBBBBBBBBBBBBBBBBBBBBBBBBBBBBo',
+                'ooooooooooooooooooooooooooooooo',
+                '..............w...........omdo',
+                '..............w..........omdo',
+                '...............w.........omdo',
+                '...............w.........omdo',
+                '................w.......omdo',
+                '.................w......omdo',
+                '.................w.....omdo',
+                '..................w...omdo',
+                '..................w...omdo',
+                '...................w.omdo',
+                '...................womdo',
+                '...................omdo',
+                ''],
+    'bow': ['.obBo',
+           '..obBo',
+           '.obBo',
+           '.wobBo',
+           '.w.obBo',
+           '.w.obBo',
+           '.w..obBo',
+           '.w..obBo',
+           '.w...obBo',
+           '.w...obBo',
+           '.w....obBo',
+           '.w....obBo',
+           '.w.....obBo',
+           '.w.....obBo',
+           '.w.....obBo',
+           '.w.....obBo',
+           '.w......obBo',
+           '.w......obBo',
+           '.w......oGGo',
+           '.w......oGGo',
+           '.w......oGGo',
+           '.w......oGGo',
+           '.w......oGGo',
+           '.w......oGGo',
+           '.w......oGGo',
+           '.w......obBo',
+           '.w......obBo',
+           '.w.....obBo',
+           '.w.....obBo',
+           '.w.....obBo',
+           '.w.....obBo',
+           '.w....obBo',
+           '.w....obBo',
+           '.w...obBo',
+           '.w...obBo',
+           '.w..obBo',
+           '.w..obBo',
+           '.w.obBo',
+           '.w.obBo',
+           '.wobBo',
+           '.obBo',
+           '..obBo',
+           '.obBo'],
 }
 
 
 def weapons():
-    """game/sprites/key/weapon/<name>.png: points right; the grip's middle is 16 px in, halfway down"""
+    """game/sprites/key/weapon/<name>.png: points right; the grip's middle is 16 px in (a bow: 30), halfway down"""
     z = 3
     C = dict(o=(38, 26, 28), w=(226, 226, 220), m=(168, 170, 172), d=(108, 110, 118), g=(206, 160, 78), G=(140, 96, 44), b=(110, 66, 40), B=(74, 42, 28),
-             c=(96, 190, 214), k=(24, 16, 18))
+             c=(96, 190, 214), k=(24, 16, 18),
+             l=(126, 190, 84), L=(74, 130, 56))
     for name, art in WEAPONS.items():
         W, H = max(40, *map(len, art)), len(art)
         im = Image.new('RGBA', (W, H))
