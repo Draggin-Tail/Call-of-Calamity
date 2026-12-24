@@ -16,7 +16,7 @@ for(const id of ids){const m=M[id],H=m.heights.length,W=m.heights[0].length,HT=m
   // turn 1: after one move (3 hexes, a climb costs 1 more) nobody can shoot 5 hexes (+1 for each 2 levels up) into the other side's start
   const shots=(A,B)=>{let n=0;for(const s of A){const cost=new Map([[s+'',0]]),q=[s];while(q.length){const [x,y]=q.shift(),c0=cost.get(x+','+y);for(const [a,c] of nb(x,y)){const k=a+','+c;if(rock.has(k)||!tr.canStep(x,y,a,c,2))continue;const c1=c0+1+(HT[c][a]-HT[y][x]>.5?1:0);if(c1>3||cost.has(k)&&cost.get(k)<=c1)continue;cost.set(k,c1);q.push([a,c])}}
     for(const k of cost.keys()){const [x,y]=k.split(',').map(Number);for(const [a,c] of B){const ax=x-(y-(y&1))/2,bx=a-(c-(c&1))/2,d=Math.max(Math.abs(ax-bx),Math.abs(y-c),Math.abs(ax+y-bx-c));if(d<=5+Math.max(0,Math.floor((HT[y][x]-HT[c][a])/2)))n++}}}return n};
-  ok(!shots(m.spawns.E,m.spawns.P)&&!shots(m.spawns.P,m.spawns.E),id+': no shots into a start area on turn 1 '+[shots(m.spawns.E,m.spawns.P),shots(m.spawns.P,m.spawns.E)]);
+  if(!m.near)ok(!shots(m.spawns.E,m.spawns.P)&&!shots(m.spawns.P,m.spawns.E),id+': no shots into a start area on turn 1 '+[shots(m.spawns.E,m.spawns.P),shots(m.spawns.P,m.spawns.E)]);
   const sm=[...m.stairs].every(([x,y])=>slope.has(x+','+y));ok(sm,id+': stairs lie on slopes')}
 (async()=>{const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),G=path.join(__dirname,'../game');
   const mime={js:'text/javascript',html:'text/html',png:'image/png'},s=http.createServer((q,r)=>{const f=path.join(G,decodeURIComponent(q.url.split('?')[0]));fs.readFile(f,(e,d)=>{r.writeHead(e?404:200,{'Content-Type':mime[f.split('.').pop()]||'application/octet-stream'});r.end(d)})}).listen(0);

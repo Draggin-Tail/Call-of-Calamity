@@ -3,7 +3,7 @@
 (function(){
 const P=window.PROPART,S3=Math.sqrt(3),DARK='rgba(34,18,10,.85)',IMG={};let CKEY='';const CACHE=new Map();
 const img=n=>{let i=IMG[n];if(!i){i=IMG[n]=new Image();i.onload=()=>{i.ok=1;CKEY='';if(P.onload)P.onload()};i.src='tex/front_'+n+'.png'}return i.ok?i:null};
-for(const [k,v] of Object.entries({brick:['brick','#a3553c',null,2],siding:['siding','#a07a48',null,1.8],plas:['plaster','#e2d2a8',null,2],ash:['ashlar','#a39a84',null,2],rtile:['rooftile','#a04a34',null,1.9],rslate:['slate','#565a6c',null,1.9],rshin:['shingle','#7a4a2c',null,1.8],rthat:['thatch','#d2a850',null,2],deck:['planks','#8a6238',null,2],rsnow:['snow','#eef4f8',null,2],pool:['water','#3d7fa8',null,1.2],dash:['stone_dark','#4a4750',null,1.8]}))P.mat(k,v);
+for(const [k,v] of Object.entries({brick:['brick','#a3553c',null,2],siding:['siding','#a07a48',null,1.8],plas:['plaster','#e2d2a8',null,2],ash:['ashlar','#a39a84',null,2],rtile:['rooftile','#a04a34',null,1.9],rslate:['slate','#565a6c',null,1.9],rshin:['shingle','#7a4a2c',null,1.8],rthat:['thatch','#d2a850',null,2],deck:['planks','#8a6238',null,2],crate:['planks','#8a5630','rgba(150,62,18,.42)',1.1],crate2:['planks','#a06a3a','rgba(206,120,48,.42)',1],cask:['planks','#7a4426','rgba(132,40,14,.5)',.8],rsnow:['snow','#eef4f8',null,2],pool:['water','#3d7fa8',null,1.2],dash:['stone_dark','#4a4750',null,1.8]}))P.mat(k,v);
 P.add('#',K=>{K.box(0,0,-.3,1.7,.3,.3,0,'ash');K.box(0,0,1.7,1.88,.39,.39,0,'stone');for(const q of [-.12,.12])K.box(q,0,1.88,2.12,.08,.08,0,'tile');for(let i=0;i<5;i++)K.dot([.13*i,0,2.4+i*.32],.13+i*.05,`rgba(232,232,240,${.32-i*.055})`)},[1.4,4.6,1.1]);
 P.add('1',K=>{K.shadow(.62);K.frustum(0,0,0,.52,.52,.5,10,'ash',{open:1});K.frustum(0,0,.5,.56,.4,.4,10,'pool',{});K.frustum(0,0,.44,.58,.56,.56,10,'stone',{open:1});for(const q of [-.44,.44])K.box(q,0,.4,1.75,.055,.055,0,'logs');K.box(0,0,1.3,1.38,.44,.04,0,'logs');K.line([.1,0,1.3],[.1,0,.8],'#2a2018',.03);K.box(.1,0,.62,.82,.1,.1,0,'planks');const at=(x,y,z)=>[x,y,z];K.solid([[at(-.62,-.42,1.7),at(.62,-.42,1.7),at(.62,0,2.1),at(-.62,0,2.1)],[at(-.62,.42,1.7),at(.62,.42,1.7),at(.62,0,2.1),at(-.62,0,2.1)],[at(-.62,-.42,1.7),at(-.62,.42,1.7),at(-.62,0,2.1)],[at(.62,-.42,1.7),at(.62,.42,1.7),at(.62,0,2.1)]],'rshin')},[1.1,2.6,1]);
 P.add('2',K=>{K.shadow(.9);K.frustum(0,0,0,.42,.86,.82,8,'ash',{});K.frustum(0,0,.42,.44,.7,.7,8,'pool',{});K.frustum(0,0,.4,1.15,.17,.12,8,'stone',{});K.frustum(0,0,1.1,1.28,.2,.42,8,'stone',{});K.frustum(0,0,1.28,1.3,.34,.34,8,'pool',{});K.frustum(0,0,1.28,1.7,.08,.05,6,'stone',{});for(let i=0;i<8;i++){const a=i*Math.PI/4+.2;K.line([Math.cos(a)*.4,Math.sin(a)*.4,1.26],[Math.cos(a)*.55,Math.sin(a)*.55,.46],'rgba(190,226,246,.8)',.035)}},[1.3,2.3,1.1]);
@@ -55,7 +55,26 @@ function draw(b,E){const k=E.key+'|'+Object.values(IMG).filter(i=>i.ok).length;i
   E.g.drawImage(c,ox,oy,c.width/dpr,c.height/dpr)}
 // the outline of its roof on the screen (for clipping what lies on it)
 function roofPath(b,E){const L=E.LV*E.R,at=(u,v)=>E.P2(u,v,b.z(v)*L),V=b.kind==='gable'?[b.v0,b.vm,b.v1]:[b.v0,b.v1];const g=E.g;g.beginPath();[...V.map(v=>at(b.right(v),v)),...V.slice().reverse().map(v=>at(b.left(v),v))].forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath()}
-function paint(b,E){const K=P.pen(E),g=E.g,L=E.LV,at=(u,v,z)=>[u,v,z*L],mid0=b.poly.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]);
+// a heap to climb (user, 2026-12-24): every level of it another material, and on top crates and barrels to stand on, their lids at the block's height.
+// Real geometry, so it turns with the board; everything stays inside the block's outline.
+const LAYER=['ash','logs','siding','brick'];
+function heap(b,E,K,at){const L=E.LV,[x,y]=b.tiles[0],base=ground(x,y),mu=(x+.5*(y&1))*S3,mv=y*1.5,H=b.hi,n=Math.max(1,Math.round(H-base)),floor=H-1,seed=(x*7+y*13)%4,P4=k=>b.poly.map(([u,v])=>[mu+(u-mu)*k,mv+(v-mv)*k]);
+  if(!E.top)for(let i=0;i<n-1;i++){const Q=P4(i%2?.9:.98),z0=i?floor-(n-1-i):base,z1=floor-(n-2-i);K.solid([0,1,2,3].map(j=>{const p=Q[j],q=Q[(j+1)%4];return[at(...p,z0),at(...q,z0),at(...q,z1),at(...p,z1)]}).concat([Q.map(p=>at(...p,z1))]),LAYER[i%4],{top:'deck',line:DARK})}
+  if(E.top)K.face(P4(1).map(p=>at(...p,floor)),'deck',[0,0,1],{line:DARK});
+  // each thing: across the row, up the lean, half size, turn, kind (0 and 1 crates, 2 a barrel)
+  const T=[[[-.41,.36,.38,.05,0],[.41,.36,.36,-.08,2],[-.41,-.36,.36,0,2],[.41,-.36,.38,.06,1]],[[-.4,.35,.37,0,2],[.41,.35,.38,.07,1],[0,-.37,.37,-.03,0,.74]],[[-.4,.36,.38,-.06,1],[.42,.36,.38,.04,0],[-.4,-.36,.38,.05,0],[.42,-.36,.36,0,2]],[[0,.37,.37,.03,1,.74],[-.41,-.36,.36,0,2],[.41,-.36,.38,-.05,1]]][seed]
+    .map(([a,c,r,w,k,q])=>({u:mu+a-c*S3/3,v:mv+c,r,w,k,q:q||r})),T0=E.th*Math.PI/180,z0=floor*L,z1=H*L;
+  T.sort((p,q)=>p.u*Math.sin(T0)+p.v*Math.cos(T0)-q.u*Math.sin(T0)-q.v*Math.cos(T0));
+  for(const {u,v,r,w,k,q:hw} of T){
+    if(k===2){const m=(z0+z1)/2;K.frustum(u,v,z0,m,r*.86,r,12,'cask',{open:1,line:0});K.frustum(u,v,m,z1,r,r*.86,12,'cask',{line:0});for(const z of [.2,.8]){const a=z0+(z1-z0)*z,R0=r*(.93);K.frustum(u,v,a-.035,a+.035,R0+.02,R0+.02,12,'iron',{open:1,line:0})}
+      const N=14,ring=Array.from({length:N},(_,i)=>[u+Math.cos(i*2*Math.PI/N)*r*.84,v+Math.sin(i*2*Math.PI/N)*r*.84,z1+.005]);for(let i=0;i<N;i++)K.line(ring[i],ring[(i+1)%N],'#2a2430',.045)}
+    else{const m=k?'crate2':'crate',tr=k?'crate':'crate2',hd=r*.93,c=Math.cos(w),q=Math.sin(w),pt=(a,o,z)=>[u+a*c-o*q,v+a*q+o*c,z];K.box(u,v,z0,z1,hw,hd,w,m,{line:DARK}); // a boarded box, battens round each face and across it
+      const e=.075,frame=(f,N,l)=>{for(const [a0,a1,b0,b1] of [[-1,1,0,e],[-1,1,1-e,1],[-1,-1+2*e/l,0,1],[1-2*e/l,1,0,1]])K.face([f(a0,b0),f(a1,b0),f(a1,b1),f(a0,b1)],tr,N,{line:DARK})},zz=t=>z0+(z1-z0)*t;
+      if(!E.top)for(const [nx,ny] of [[0,1],[0,-1],[1,0],[-1,0]]){const N=[nx*c-ny*q,nx*q+ny*c,0];if(K.facing(N)<.02)continue;const l=nx?hd:hw,f=(a,t)=>nx?pt(nx*(hw+.012),a*hd,zz(t)):pt(a*hw,ny*(hd+.012),zz(t));
+        if(hw>r&&!nx)K.face([f(-e/l,0),f(e/l,0),f(e/l,1),f(-e/l,1)],tr,N,{line:DARK});const d=e/l;K.face([f(-.9,.06),f(-.9+3*d,.06),f(.9,.94),f(.9-3*d,.94)],tr,N,{line:DARK});frame(f,N,l)}
+      for(const [a0,a1,o0,o1] of [[-hw,hw,-hd,-hd+e],[-hw,hw,hd-e,hd],[-hw,-hw+e,-hd,hd],[hw-e,hw,-hd,hd]])K.face([pt(a0,o0,z1+.006),pt(a1,o0,z1+.006),pt(a1,o1,z1+.006),pt(a0,o1,z1+.006)],tr,[0,0,1],{line:DARK})}}
+}
+function paint(b,E){const K=P.pen(E),g=E.g,L=E.LV,at=(u,v,z)=>[u,v,z*L];if(b.heap)return heap(b,E,K,at);const mid0=b.poly.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]);
   const base=Math.min(...b.tiles.map(([x,y])=>ground(x,y)));
   const pic=(nm,A,Bq,C)=>{const i=img(nm);if(!i)return;const [a,q,c]=[A,Bq,C].map(K.P);g.save();g.imageSmoothingQuality='high';g.transform((q[0]-a[0])/i.width,(q[1]-a[1])/i.width,(c[0]-a[0])/i.height,(c[1]-a[1])/i.height,a[0],a[1]);g.drawImage(i,0,0);g.restore()};
   const walls=E.top?[]:edges(b).map(e=>({e,y:K.facing([e.n[0],e.n[1],0])})).filter(w=>w.y>.02).sort((a,c)=>a.y-c.y);

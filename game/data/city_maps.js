@@ -27,32 +27,42 @@
   // is a flight of n free half steps starting at height h and climbing 'n' (up the board), 's', 'e' or 'w'; g.ramp is the same as bare sloping ground
   function paint(d) {
     const [W, H] = d.size, G = Array.from({ length: H }, () => Array(W).fill('0')), stairs = [], ramps = [], pave = [], paths = [];
-    const box = (q0, q1, y0, y1, f) => { for (let y = y0; y <= y1; y++) for (let x = q0; x <= q1; x++) f(x, y); }, code = c => c === 'w' ? c : Number.isInteger(c) ? '' + c : String.fromCharCode(65 + Math.floor(c));
+    const box = (q0, q1, y0, y1, f) => { for (let y = y0; y <= y1; y++) for (let x = q0; x <= q1; x++) f(x, y); }, code = c => typeof c === 'string' ? c : Number.isInteger(c) ? '' + c : String.fromCharCode(65 + Math.floor(c));
     const WAY = { n: [0, -1, .5, -.87], s: [0, 1, -.5, .87], e: [1, 0, 1, 0], w: [-1, 0, -1, 0] };
     const run = L => (q, y, h, way, n) => { const v = WAY[way]; for (let i = 0; i < n; i++) L.push([q + v[0] * i, y + v[1] * i, h + i / 2, v[2], v[3]]); };
     d.ground({ fill: (a, b, c, e, h) => box(a, b, c, e, (x, y) => { G[y][x] = code(h); }), pave: (...r) => box(...r, (x, y) => pave.push([x, y])), path: (...r) => box(...r, (x, y) => paths.push([x, y])), stairs: run(stairs), ramp: run(ramps) });
     return Object.assign({}, d, { ground: G.map(r => r.join('')), stairs, ramps, pave, paths });
   }
+  // shape (user, 2026-12-24: boards need not all be the same shape): cut [front, back] takes a corner off the front left and the back right, that many
+  // hexes along each side (both: a hexagon; one: five sides); gone [[q0, q1, y0, y1], ...] takes whole pieces out (an L, a notch). All edges follow the hexes.
+  function trim(d) {
+    const H = d.ground.length, W = d.ground[0].length, [a, b] = d.cut || [0, 0], R = d.gone || [];
+    const off = (q, y) => q + H - 1 - y < a || W - 1 - q + y < b || R.some(([q0, q1, y0, y1]) => q >= q0 && q <= q1 && y >= y0 && y <= y1), on = L => (L || []).filter(([q, y]) => !off(q, y));
+    return Object.assign({}, d, { ground: d.ground.map((r, y) => [...r].map((c, q) => off(q, y) ? '.' : c).join('')) }, Object.fromEntries(['stairs', 'ramps', 'pave', 'paths', 'props', 'bridges', 'bone'].map(k => [k, on(d[k])])));
+  }
   function city(id, d0) {
     if (typeof d0.ground === 'function') d0 = paint(d0);
+    if (d0.cut || d0.gone) d0 = trim(d0);
     const H = d0.ground.length, W0 = d0.ground[0].length, off = y => (H - 1 - y + ((H - 1) & 1) - (y & 1)) / 2, W = W0 + off(0), mv = L => (L || []).map(([x, y, ...r]) => [x + off(y), y, ...r]), voids = [];
     const def = Object.assign({}, d0, { stairs: mv(d0.stairs), bridges: mv(d0.bridges), props: mv(d0.props), ramps: mv(d0.ramps), pave: mv(d0.pave), paths: mv(d0.paths), P: mv(d0.P), E: mv(d0.E), blocks: d0.blocks.map(b => Object.assign({}, b, { o: off(b.y[1]) })) });
     const ground = d0.ground.map((row, y) => { if (row.length !== W0) throw new Error(id + ': row ' + y); return '.'.repeat(off(y)) + row + '.'.repeat(W - W0 - off(y)); });
     const heights = [], slopes = [], water = {}, stairs = [], rocks = [], props = {}, under = {}, tileOf = {};
     ground.forEach((row, y) => {
-      heights.push([...row].map((c, x) => { if (c === '.') { voids.push([x, y]); return 0; } if (c === 'w') { water[x + ',' + y] = def.depth || 2; return 0; }
+      heights.push([...row].map((c, x) => { if (c === '.') { voids.push([x, y]); return 0; } if (c === 'w') { const d = def.depth || 2; water[x + ',' + y] = typeof d === 'function' ? d(x - off(y), y) : d; return 0; } if (c === 'l') { rocks.push([x, y]); props[x + ',' + y] = 'l'; return 0; }
         if (c >= '0' && c <= '9') return +c; const h = c.charCodeAt(0) - 65 + .5; if (h < 0 || h > 9.5) throw new Error(id + ': ground ' + c); return h; })); });
     for (const [x, y, h, ux, uy] of def.stairs || []) { heights[y][x] = h; slopes.push([x, y, h]); stairs.push([x, y, ux, uy]); }
     for (const [x, y, h] of def.ramps) { heights[y][x] = h; slopes.push([x, y, h]); }
     const blocks = def.blocks.map(shape);
     blocks.forEach(b => { b.tiles = []; for (let y = b.y[0]; y <= b.y[1]; y++) for (let x = 0; x < W; x++) { const [u, v] = at(x, y); if (!b.has(u, v)) continue;
       const k = x + ',' + y; if (ground[y][x] === '.') throw new Error(id + ': block ' + b.i + ' leaves the board at ' + k); if (tileOf[k] !== undefined) throw new Error(id + ': blocks ' + tileOf[k] + ' and ' + b.i + ' share ' + k);
-      tileOf[k] = b.i; under[k] = heights[y][x]; heights[y][x] = Math.round(b.z(v) * 4) / 4; b.tiles.push([x, y]); } });
+      tileOf[k] = b.i; delete water[k]; under[k] = heights[y][x]; heights[y][x] = Math.round(b.z(v) * 4) / 4; b.tiles.push([x, y]); } });
     for (const [x, y, c] of def.props || []) { rocks.push([x, y]); props[x + ',' + y] = c; }
-    const bridges = (def.bridges || []).map(([x, y, h]) => { heights[y][x] = h; delete water[x + ',' + y]; return [x, y]; });
+    const deck = L => (L || []).map(([x, y, h]) => { heights[y][x] = h; delete water[x + ',' + y]; return [x, y]; }), bridges = deck(def.bridges), bone = deck(mv(d0.bone));
     const open = ([x, y]) => tileOf[x + ',' + y] === undefined && !water[x + ',' + y], dry = ([x, y]) => !water[x + ',' + y]; // paving runs on under the buildings, so a street's edge is masonry all along
     M[id] = { name: def.name, theme: def.theme || 'city', place: def.place, asym: true, tall: true, heights, rocks, props, voids, slopes, stairs, water, paths: def.paths.filter(open), paved: def.pave.filter(dry),
-      buildings: bridges.length ? [{ kind: 'bridge', tiles: bridges }] : [], city: { blocks, under, tileOf }, spawns: { P: def.P, E: def.E }, zones: def.zones || {} };
+      buildings: [['bridge', bridges], ['bone', bone]].filter(([, t]) => t.length).map(([kind, tiles]) => ({ kind, tiles })), city: { blocks, under, tileOf }, spawns: { P: def.P, E: def.E }, zones: Object.fromEntries(Object.entries(def.zones || {}).map(([k, t]) => [k, mv(t)])) };
+    if (def.pool) M[id].pool = def.pool; if (def.near) M[id].near = true; // near: the sides start in bowshot on purpose
+    if (def.swap) M[id].city.blocks = window.GAME_CITY.recloth(blocks, def.swap);
   }
   window.GAME_CITY = { city, at };
 

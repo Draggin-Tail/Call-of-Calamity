@@ -60,6 +60,7 @@ const RULES = [
   [/^fx(_\w+)?\.js$/, 'tvfx tcamera'],
   [/^(city\.js|data\/city_maps\.js)$/, 'tcity'],
   [/^data\/(city_places|place_maps)\.js$/, 'tcity tplaces twater tscenes'],
+  [/^data\/battle_cities\.js$/, 'tcity twater'],
   [/^(props(\.js|\/)|tex\/)/, 'tprops'],
   [/^item_icons\.js$|^icons\.png$/, 'ticons'],
   [/^(sprites\.js|sprites\/)/, 'tlpc_sprites tmonster_art tkey_sprites telf_art'],

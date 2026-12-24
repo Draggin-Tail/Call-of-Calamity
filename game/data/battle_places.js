@@ -6,7 +6,7 @@
   const row = (y, x0, x1) => rect(x0, y, x1 - x0 + 1, 1);
 
   // ---------------- a ford under a ruined toll tower: the bandits hold the terrace on the north bank
-  build('bandit_ford', { name: 'Bandit Ford', shore: 'beach', theme: 'plains', water: (x, y) => (y === 5 && (x === 3 || x === 4)) || (y === 6 && (x === 2 || x === 3)) ? 1 : 2, // shallows at the ford, waist deep elsewhere
+  build('job_ford', { name: 'Bandit Ford', shore: 'beach', theme: 'plains', water: (x, y) => (y === 5 && (x === 3 || x === 4)) || (y === 6 && (x === 2 || x === 3)) ? 1 : 2, // shallows at the ford, waist deep elsewhere
    
     ground: [
       '333332221111',
@@ -101,7 +101,7 @@
     extra: { zones: { enemy_camp: [[4, 2], [5, 2], [6, 2], [7, 2], [4, 3], [6, 3]] } } });
 
   // ---------------- the border gate: a wall with a rampart walk and two towers, stairs behind, a breach at the east end
-  build('marches_defence', { name: 'Raiders at the Marches', theme: 'plains',
+  build('job_marches', { name: 'Raiders at the Marches', theme: 'plains',
     ground: [
       '11111;;11111',
       '11111;;11111',
@@ -241,7 +241,7 @@
     extra: { stairs: rect(4, 7, 4, 2).map(([x, y]) => [x, y, 0, -1]).concat([[1, 4, 1, 0], [2, 4, 1, 0]]) } });
 
   // ---------------- the watermill: a pond held by a dam, the race running under two footbridges past the mill
-  build('road_river_b', { name: 'Mill Race', shore: 'gentle', theme: 'plains', water: (x, y) => y === 6 || x === 3 ? 2 : 3, // a chest-deep race off a deep pond
+  build('job_mill', { name: 'Mill Race', shore: 'gentle', theme: 'plains', water: (x, y) => y === 6 || x === 3 ? 2 : 3, // a chest-deep race off a deep pond
    
     ground: [
       '111111111111',
@@ -261,7 +261,7 @@
     props: [[0, 0, 't'], [11, 0, 't'], [10, 2, 'c'], [11, 4, 't'], [2, 7, 't'], [0, 8, 'c'], [10, 8, 't'], [9, 5, 'b'], [7, 5, 'q']],
     P: row(9, 4, 7).concat(row(8, 4, 7)),
     E: [[5, 0], [4, 0], [6, 0], [7, 0], [4, 1], [5, 1], [6, 1], [7, 1]],
-    extra: { pool: 'riverbank' } });
+    extra: {} });
 
   // ---------------- Port Vane: a walled warehouse between the street and the quay, two piers out into the harbour
   build('vane_smugglers', { name: 'Port Vane Smugglers', theme: 'salt',
@@ -444,7 +444,7 @@
   dress('pyre_field', { paving: h => h >= 3, scaffold: h => h === 2 });               // timber pyre platforms round a stone mound
   // ---------------- the crossroads: two tracks, clear from edge to edge for carts; the shrine stands on a low mound in the corner
   // field beside the junction, with a stair up from the road. Low field walls and a farmhouse.
-  build('road_plains_a', { name: 'Crossroads Field', theme: 'plains',
+  build('scn_crossroads', { name: 'Crossroads Field', theme: 'plains',
     ground: [
       '1111;;1111',
       '1111;;1111',
@@ -463,7 +463,7 @@
     props: [[7, 8, 'z'], [8, 7, 'f'], [0, 0, 't'], [9, 9, 't'], [9, 6, 't'], [2, 7, 'c']],
     P: row(8, 0, 3).concat(row(9, 0, 3)),
     E: row(0, 7, 9).concat(row(1, 7, 9), [[7, 2], [8, 2]]),
-    extra: { pool: 'plains', stairs: [[6, 6, 0, 1], [7, 6, 0, 1]] } });
+    extra: { scene: true, stairs: [[6, 6, 0, 1], [7, 6, 0, 1]] } });
   // ---------------- the farm: a barn on a rise behind a stair, the sunken track running clear between the fields, an orchard in rows
   build('road_plains_b', { name: 'Farm Track', theme: 'wheat',
     ground: [

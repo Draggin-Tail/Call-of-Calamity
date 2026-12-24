@@ -289,6 +289,7 @@ body{display:block}
 <script src="data/city_places.js"></script>
 <script src="data/battle_places.js"></script>
 <script src="data/battle_wilds.js"></script>
+<script src="data/battle_cities.js"></script>
 <script src="data/terrain.js"></script>
 <script src="data/lof.js"></script>
 <script src="data/arena_maps.js"></script>
@@ -932,7 +933,7 @@ function placeTap(x,y){
   }
   if(here){FOCUS=here;inspect=`${here.n}: ${here.hp}/${here.max} HP · height ${fmtH(ht(x,y))}. Foes start where you see them.`;PL.sel=null;render();return}
   if(PL.sel&&inPool&&!ROCKS.includes(k)){PL.sel.x=x;PL.sel.y=y;PL.sel=null;inspect='';render();return}
-  inspect=window.CITY&&CITY.block(x,y)&&!ROCKS.includes(k)?`Roof: height ${fmtH(ht(x,y))}. Units can stand and fight up here.`:BLDG.has(k)?bldText(k):PROPS[k]==='h'?`Stone wall: ${fmtH(ht(x,y))} high. Only units that can climb 2 levels can get on top.`:ROCKS.includes(k)?`${PROPN[PROPS[k]]||'Obstacle'}: blocks movement.`:`Height ${fmtH(ht(x,y))} tile.${inPool?'':' Not a deployment tile.'}`;render();
+  inspect=window.CITY&&CITY.block(x,y)&&!ROCKS.includes(k)?`${CITY.block(x,y).heap?'Crates and barrels':'Roof'}: height ${fmtH(ht(x,y))}. Units can stand and fight up here.`:BLDG.has(k)?bldText(k):PROPS[k]==='h'?`Stone wall: ${fmtH(ht(x,y))} high. Only units that can climb 2 levels can get on top.`:ROCKS.includes(k)?`${PROPN[PROPS[k]]||'Obstacle'}: blocks movement.`:`Height ${fmtH(ht(x,y))} tile.${inPool?'':' Not a deployment tile.'}`;render();
 }
 function autoPlace(){mineU().forEach((u,i)=>{u.x=POS.P[i][0];u.y=POS.P[i][1]});PL.sel=null;inspect='';render()}
 function beginBattle(){
@@ -2595,16 +2596,16 @@ const VIEW={a:0,t:0}; // current and target view angle in degrees
 let DRAFT=false,HITS=[],LAST=null,EXT=null,rotRaf=0,FXP=null,TCV=null,COMPOSE=null; // TCV: the terrain, drawn once per render; COMPOSE: puts the units on it (every sprite frame)
 const wpos=(x,y)=>[(x+.5*(y&1))*SQ3,y*1.5]; // hex centre in flat world space (odd-r rows)
 const rot=(x,y,deg)=>{const t=deg*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return[x*c-y*s,x*s+y*c]};
-function extentWH(w,h){ // widest the board gets over every view angle, so zoom never jumps while rotating
+function extentWH(w,h,gone){ // widest the board gets over every view angle, so zoom never jumps while rotating
   const cen={x:(w-1+.5)/2*SQ3,y:(h-1)*.75};let mx=0,my=0;
   for(let a=0;a<360;a+=15)for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-    const [wx,wy]=wpos(x,y);
+    if(gone&&gone.has(x+','+y))continue;const [wx,wy]=wpos(x,y);
     for(let k=0;k<6;k++){const an=(-90+60*k)*Math.PI/180,[rx,ry]=rot(wx+Math.cos(an)-cen.x,wy+Math.sin(an)-cen.y,a);mx=Math.max(mx,Math.abs(rx));my=Math.max(my,Math.abs(ry))}
   }
   return{mx,my};
 }
 const EXT8=extentWH(8,8);
-function extent(){return EXT||(EXT=extentWH(W,H))}
+function extent(){return EXT||(EXT=extentWH(W,H,LOFM&&LOFM.city?VOID:null))}
 const inPoly=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
 function pickTile(e){
   const r=$('cv').getBoundingClientRect(),k=r.width/$('cv').offsetWidth||1,px=(e.clientX-r.left)/k,py=(e.clientY-r.top)/k; // k: the camera's push in
@@ -3039,7 +3040,7 @@ function drawBoard(mm,tg,stl,A){
       else if(TXF&&(()=>{const [na,nb]=NB6(x,y)[i],open=!inb(na,nb)||VOID.has(na+','+nb),step=open?-9:TER.cliff(x,y,na,nb),
           nk=na+','+nb,meet=!open&&PROPS[k]!=='h'&&PROPS[nk]!=='h'&&(sl||SLOPE.has(nk))&&(!step||(soft(k)||soft(nk))&&Math.abs(hg(na,nb)-h)<=1.25); // slopes that meet: the sliver between them is more ground, not a cut bank
         const bank=!meet&&!open&&sl&&SLOPE.has(nk)&&Math.abs(step)<1.5;
-        if(!texSide(W4,PROPS[k]==='h'||LOFM&&LOFM.city&&(PAVE.has(k)||STAIR.has(k))?'wall':meet||bank?TXF[0]:TXF[1],wx*R,0,`rgba(0,0,0,${meet?.18:bank?.3:.12+.4*fdk})`))return false;
+        if(!texSide(W4,PROPS[k]==='h'||LOFM&&LOFM.city&&PAVE.has(k)?'wall':meet||bank?TXF[0]:TXF[1],wx*R,0,`rgba(0,0,0,${meet?.18:bank?.3:.12+.4*fdk})`))return false;
         if(art&&PROPS[k]!=='h'&&!PATH.has(k)&&!PAVE.has(k)&&step<0&&!meet&&!bank)lips.push([a,b]);return true})()){polys.push(W4)}
       else if(PROPS[k]==='h'){const sh=46-14*(Math.cos((al-45)*Math.PI/180)+1)/2;poly(W4,`hsl(38 8% ${sh}%)`,'#1c1a16');g.strokeStyle='rgba(20,18,14,.55)';g.lineWidth=1;const n=Math.max(2,Math.round(h*2));for(let m=1;m<n;m++){const f=m/n;g.beginPath();g.moveTo(a[0],a[1]+d*f);g.lineTo(b[0],b[1]+d*f);g.stroke();for(let jx=0;jx<2;jx++){const u=(jx+.5+(m%2?0:.35))/2.2,px=a[0]+(b[0]-a[0])*u,py=a[1]+(b[1]-a[1])*u;g.beginPath();g.moveTo(px,py+d*f);g.lineTo(px,py+d*(f-1/n));g.stroke()}}polys.push(W4)}
       else{poly(W4,`hsl(${TH.h} ${Math.max(5,TH.s-4)}% ${lt+TH.l-6-10*(Math.cos((al-45)*Math.PI/180)+1)/2}%)`,'#0c141b');polys.push(W4)}
@@ -3063,7 +3064,7 @@ function drawBoard(mm,tg,stl,A){
     else if(sl&&TXF&&pk!=='y'&&(!pk||soil)&&!STAIR.has(k)){const z=[0,1,2,3,4,5].map(cz),G=[(z[1]+z[2]-z[4]-z[5])/(2*Math.sqrt(3)),(z[3]+(z[2]+z[4])/2-z[0]-(z[1]+z[5])/2)/3]; // G from the six corners
       sdone=groundTop(C,wx,wy,d,G,PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`);
       if(sdone){grad=G;const m=Math.hypot(...G);if(m>1e-4){const [vx,vy]=rot(-G[0]/m,-G[1]/m,th),b2=(-.6*vx+.8*vy)*Math.min(1,m*LV_ISO*1.2);poly(C,b2>0?`rgba(255,240,210,${.16*b2})`:`rgba(0,0,0,${.3*-b2})`)}}} // one soft light a tile
-    const tdone=ROOF?(poly(C,null,'rgba(20,10,6,.4)',1),true):sdone||(PB&&TXF?false:TXF&&texTop(C,WATER.has(k)||pk==='w'||pk==='y'?'water':pk==='l'?'lava':pk==='h'?'wall':FLIGHT.has(k)?KIT.court.top:BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,FLIGHT.has(k)?KIT.court.tint:BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':pk==='y'?'rgba(222,196,24,.68)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
+    const tdone=ROOF?(ROOF.heap||poly(C,null,'rgba(20,10,6,.4)',1),true):sdone||(PB&&TXF?false:TXF&&texTop(C,WATER.has(k)||pk==='w'||pk==='y'?'water':pk==='l'?'lava':pk==='h'?'wall':FLIGHT.has(k)?KIT.court.top:BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,FLIGHT.has(k)?KIT.court.tint:BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':pk==='y'?'rgba(222,196,24,.68)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
     if(WATER.has(k)){const d=WATER.get(k);poly(C,WATER_TINT[d],'rgba(190,232,255,.24)',.8)}
     else if(tdone&&!ROOF&&pk!=='w'&&pk!=='l'&&pk!=='y'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06+((x+y)%2?.025:0)-(lite?.12:0);poly(C,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`)} // height reads as light: low ground darker, high ground brighter
     if(ROOF);else if(tdone)poly(C,null,sl||ARENA?'rgba(8,12,16,.24)':'rgba(8,12,16,.45)',.8);else if(!rdone)poly(C,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');

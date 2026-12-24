@@ -21,14 +21,18 @@
     tower: { low: 'ash', m: 'ash', win: 'arch_window', crenel: 1 },
     wall: { low: 'ash', m: 'ash', crenel: 1 },
     logs: { low: 'logs', m: 'deck' },
-    stack: { low: 'logs', m: 'bark' },
     shed: { low: 'siding', m: 'rshin' },
   };
+  // one hex to climb on: levels of stone, logs and boards with crates and barrels on top (heap in game/city.js)
+  L.heap = { heap: 1, low: 'siding', m: 'deck' };
   const B = (look, q0, q1, y0, y1, kind, h, more) => Object.assign({ x: [q0, q1], y: [y0, y1], roof: [kind, h] }, L[look], more);
-  // a woodpile, then a lean-to or two behind it, a level each going up the board: the way onto a roof beside them. base: the ground they stand on
-  const up = (q, y, base, n = 2) => Array.from({ length: n }, (_, i) => B(i ? 'shed' : 'stack', q, q, y - i, y - i, 'flat', base + 1 + i));
+  // heaps going up the board, a level each: the way onto a roof beside them. base: the ground they stand on
+  const up = (q, y, base, n = 2) => Array.from({ length: n }, (_, i) => B('heap', q, q, y - i, y - i, 'flat', base + 1 + i));
   const row = (y, ...qs) => qs.map(q => [q, y]), span = (y, a, b) => { const o = []; for (let q = a; q <= b; q++) o.push([q, y]); return o; };
   const two = (a, b, y) => span(y, a, b).concat(span(y + 1, a, b));
+
+  const LOOKS = ['low', 'up', 'm'], recloth = (blocks, swap) => blocks.map(b => Object.assign({}, b, Object.fromEntries(LOOKS.filter(k => swap[b[k]]).map(k => [k, swap[b[k]]]))));
+  Object.assign(window.GAME_CITY, { looks: L, B, up, row, span, two, recloth }); // battle_cities.js builds with these
 
   // ---------------- hamlets
   city('pl_hamlet_a', { name: 'Well Green', place: 'hamlet', size: [12, 16], // the green with its well, a farm above it, open ground below
@@ -50,7 +54,7 @@
     ground: g => { g.fill(0, 12, 0, 13, 1); g.fill(8, 12, 0, 4, 3); g.fill(5, 6, 0, 13, 'w'); g.path(0, 12, 10, 10); g.path(12, 12, 4, 10); g.path(7, 12, 4, 4); g.ramp(12, 7, 1.5, 'n', 3); },
     bridges: [[5, 10, 1.25], [6, 10, 1.25], [5, 4, 1.25], [6, 4, 1.25]],
     blocks: [B('barn', 7, 9, 6, 8, 's', 3.5, { low: 'ash', m: 'rshin', win: 'window' }), ...up(10, 8, 1), B('cot', 0, 2, 1, 3, 'gable', 3.5), ...up(3, 3, 1), B('croft', 9, 12, 0, 2, 's', 5.5), ...up(8, 2, 3),
-      B('shed', 8, 8, 5, 5, 'flat', 2), B('cot', 9, 11, 11, 13, 'gable', 3.5, { low: 'ash' }), ...up(8, 13, 1), B('croft', 1, 3, 6, 8, 's', 3.5, { win: 0 }), ...up(0, 8, 1)],
+      B('heap', 8, 8, 5, 5, 'flat', 2), B('cot', 9, 11, 11, 13, 'gable', 3.5, { low: 'ash' }), ...up(8, 13, 1), B('croft', 1, 3, 6, 8, 's', 3.5, { win: 0 }), ...up(0, 8, 1)],
     props: [[8, 0, 't'], [0, 6, 'H'], [7, 12, 'r'], [4, 6, 'r'], [7, 1, 't'], [0, 5, 't'], [4, 0, 't'], [12, 13, 't'], [10, 1, '#'], [1, 2, '#'], [12, 9, 'H'], [11, 5, 'c']],
     P: two(0, 3, 12), E: row(3, 8, 9, 10, 11, 12).concat(row(4, 8, 9, 10)) });
 
@@ -58,7 +62,7 @@
     ground: g => { g.fill(0, 11, 0, 9, 1); g.path(5, 6, 3, 15); g.ramp(5, 9, .5, 'n', 1); g.ramp(6, 9, .5, 'n', 1); g.stairs(3, 8, 1.5, 'w', 2); g.stairs(9, 8, 1.5, 'e', 2); },
     blocks: [B('logs', 0, 4, 9, 9, 'flat', 3), B('logs', 7, 11, 9, 9, 'flat', 3), B('logs', 0, 0, 1, 8, 'flat', 3), B('logs', 11, 11, 1, 8, 'flat', 3),
       B('inn', 3, 8, 0, 2, 's', 3.5, { sign: 0, up: 0, low: 'siding', m: 'rthat' }), ...up(9, 2, 1), B('cot', 7, 9, 4, 6, 'gable', 3.5), ...up(6, 6, 1),
-      B('barn', 1, 3, 4, 6, 's', 3), B('shed', 9, 9, 11, 11, 'flat', 1), B('shed', 9, 9, 10, 10, 'flat', 2)],
+      B('barn', 1, 3, 4, 6, 's', 3), B('heap', 9, 9, 11, 11, 'flat', 1), B('heap', 9, 9, 10, 10, 'flat', 2)],
     props: [[9, 0, 't'], [10, 0, 'b'], [11, 0, 't'], [2, 1, 't'], [4, 5, '1'], [10, 1, 'H'], [1, 11, 't'], [0, 13, 'b'], [2, 12, 't'], [11, 12, 't'], [10, 14, 't'], [4, 0, '#'], [8, 5, '#'], [4, 11, 'c']],
     P: two(3, 6, 14), E: row(3, 4, 5, 6, 7, 8, 9).concat(row(4, 5, 6)) });
 
@@ -70,13 +74,13 @@
     props: [[3, 0, 't'], [4, 9, '1'], [0, 1, 'g'], [2, 0, 'g'], [2, 2, 'g'], [0, 0, 't'], [3, 1, 't'], [0, 12, 't'], [9, 9, 'c'], [7, 8, 'L'], [1, 6, '#'], [10, 6, '#'], [5, 12, '#'], [8, 13, '#'], [0, 10, 'V'], [4, 3, 'L']],
     P: two(3, 6, 14), E: row(3, 0, 1, 2, 5, 6, 7, 8, 9) });
 
-  city('pl_village_b', { name: 'Long Lane', place: 'village', size: [12, 16], // one steep lane between two rows of houses that climb with it
-    ground: g => { g.fill(0, 11, 0, 5, 4); g.fill(0, 11, 6, 11, 2); g.pave(5, 6, 0, 15); g.pave(0, 11, 11, 11); g.pave(0, 11, 4, 5); g.pave(0, 11, 9, 9);
-      for (const q of [5, 6]) { g.stairs(q, 14, .5, 'n', 3); g.stairs(q, 8, 2.5, 'n', 3); } },
-    blocks: [B('cot', 0, 4, 6, 8, 'n', 4.5), B('house', 7, 11, 6, 8, 'n', 4.5), B('croft', 0, 4, 12, 13, 'n', 2.5), B('brick', 7, 10, 12, 14, 'n', 2.5, { up: 0 }),
-      B('inn', 7, 11, 0, 2, 's', 7), ...up(6, 2, 4, 3), B('barn', 1, 3, 0, 2, 's', 6.5), ...up(4, 2, 4)],
-    props: [[0, 0, 't'], [11, 12, 't'], [5, 0, 't'], [0, 1, 't'], [1, 10, 'c'], [9, 10, 'V'], [2, 7, '#'], [9, 7, '#'], [1, 13, '#'], [8, 13, '#'], [10, 0, '#'], [4, 9, 'L'], [7, 4, 'L'], [11, 13, 't'], [11, 10, 't'], [0, 5, '1']],
-    P: span(15, 2, 9), E: row(3, 0, 1, 2, 3, 4, 7, 8, 9) });
+  city('pl_village_b', { name: 'Long Lane', place: 'village', size: [9, 20], // long and narrow: one steep lane between two rows of houses that climb with it
+    ground: g => { g.fill(0, 8, 0, 3, 6); g.fill(0, 8, 4, 9, 4); g.fill(0, 8, 10, 14, 2); g.pave(4, 5, 0, 19); g.pave(0, 8, 3, 3); g.pave(0, 8, 8, 8); g.pave(0, 8, 13, 13);
+      for (const q of [4, 5]) { g.stairs(q, 17, .5, 'n', 3); g.stairs(q, 12, 2.5, 'n', 3); g.stairs(q, 6, 4.5, 'n', 3); } },
+    blocks: [B('croft', 0, 3, 15, 17, 'n', 2.5), B('brick', 6, 8, 15, 17, 'n', 2.5, { up: 0 }), B('cot', 0, 3, 10, 12, 'n', 4.5), B('house', 6, 8, 10, 12, 'n', 4.5), B('barn', 0, 3, 4, 6, 'n', 6.5, { m: 'rthat' }), B('shop', 6, 8, 4, 6, 'n', 6.5),
+      B('inn', 5, 8, 0, 2, 's', 8.5, { up: 0 }), ...up(4, 2, 6), B('cot', 0, 2, 0, 2, 'gable', 8.5), ...up(3, 2, 6)],
+    props: [[3, 0, 'V'], [4, 0, 't'], [1, 16, '#'], [7, 16, '#'], [1, 11, '#'], [7, 11, '#'], [7, 5, '#'], [7, 0, '#'], [1, 1, '#'], [0, 14, 't'], [8, 14, 'V'], [2, 14, 'c'], [0, 9, '1'], [8, 9, 't'], [3, 9, 'L'], [6, 14, 'L'], [0, 18, 't'], [8, 19, 'c']],
+    P: two(3, 6, 18), E: span(7, 0, 7) });
 
   city('pl_village_c', { name: 'Riverside', place: 'village', size: [12, 16], depth: 2, // quays either side of the river; a bridge in the middle, a wade on the right
     ground: g => { g.fill(0, 11, 0, 3, 4); g.fill(0, 11, 4, 7, 2); g.fill(0, 11, 8, 9, 'w'); g.fill(0, 11, 10, 15, 1); g.pave(0, 10, 7, 7); g.pave(0, 11, 10, 10); g.pave(5, 6, 10, 15); g.pave(5, 6, 3, 7); g.pave(0, 11, 3, 3);
@@ -130,8 +134,8 @@
   city('pl_market_a', { name: 'Stall Rows', place: 'market', size: [13, 16], // a sunken square full of stalls, with an arcade down each side to walk on
     ground: g => { g.fill(0, 12, 0, 4, 3); g.fill(0, 12, 5, 11, 1); g.pave(0, 12, 0, 15); for (const q of [5, 6, 7]) { g.stairs(q, 7, 1.5, 'n', 3); g.stairs(q, 12, .5, 'n', 1); } },
     blocks: [B('hall', 3, 9, 0, 2, 's', 6), ...up(2, 2, 3, 3), B('tower', 10, 11, 0, 1, 'flat', 8), B('cot', 0, 1, 0, 2, 'gable', 5.5, { m: 'rtile' }),
-      B('slate', 0, 1, 5, 10, 'flat', 3.5, { m: 'ash', door: 0, low: 'brick' }), B('shed', 1, 1, 11, 11, 'flat', 2), B('shed', 0, 0, 11, 11, 'flat', 3),
-      B('slate', 11, 12, 5, 10, 'flat', 3.5, { m: 'ash', door: 0, low: 'brick' }), B('shed', 11, 11, 11, 11, 'flat', 2), B('shed', 12, 12, 11, 11, 'flat', 3)],
+      B('slate', 0, 1, 5, 10, 'flat', 3.5, { m: 'ash', door: 0, low: 'brick' }), B('heap', 1, 1, 11, 11, 'flat', 2), B('heap', 0, 0, 11, 11, 'flat', 3),
+      B('slate', 11, 12, 5, 10, 'flat', 3.5, { m: 'ash', door: 0, low: 'brick' }), B('heap', 11, 11, 11, 11, 'flat', 2), B('heap', 12, 12, 11, 11, 'flat', 3)],
     props: [[3, 6, '3'], [9, 6, '4'], [3, 9, '4'], [9, 9, '3'], [6, 10, '2'], [4, 11, 'c'], [8, 11, 'V'], [5, 0, '#'], [8, 0, '#'], [3, 4, 'L'], [9, 4, 'L'], [0, 13, '{'], [12, 13, 'c'], [2, 8, 'V'], [12, 8, 'V']],
     P: two(4, 7, 14), E: row(3, 1, 2, 3, 4, 5, 6, 7, 8) });
 
@@ -166,11 +170,11 @@
 
   city('pl_road_b', { name: 'Waystation', place: 'road', size: [12, 16], // a coaching inn round three sides of its yard
     ground: g => { g.fill(0, 11, 0, 8, 2); g.fill(0, 11, 9, 11, 1); g.pave(2, 11, 3, 8); g.path(4, 5, 9, 15); g.path(0, 11, 10, 10); g.ramp(4, 9, 1.5, 'n', 1); g.ramp(5, 9, 1.5, 'n', 1); g.ramp(4, 12, .5, 'n', 1); g.ramp(5, 12, .5, 'n', 1); },
-    blocks: [B('inn', 2, 8, 0, 2, 's', 5), ...up(9, 2, 2, 3), B('barn', 0, 1, 0, 6, 'gable', 4.5, { door: 0 }), B('barn', 9, 11, 4, 6, 's', 4.5, { m: 'rthat' }), ...up(8, 6, 2), B('store', 8, 10, 12, 14, 'n', 2.5, { m: 'rthat' }), B('shed', 9, 9, 11, 11, 'flat', 2)],
+    blocks: [B('inn', 2, 8, 0, 2, 's', 5), ...up(9, 2, 2, 3), B('barn', 0, 1, 0, 6, 'gable', 4.5, { door: 0 }), B('barn', 9, 11, 4, 6, 's', 4.5, { m: 'rthat' }), ...up(8, 6, 2), B('store', 8, 10, 12, 14, 'n', 2.5, { m: 'rthat' }), B('heap', 9, 9, 11, 11, 'flat', 2)],
     props: [[11, 0, 't'], [6, 6, '1'], [3, 4, 'V'], [7, 10, '{'], [11, 1, 't'], [10, 0, 't'], [0, 8, 'H'], [1, 9, 'H'], [0, 12, 't'], [1, 14, 't'], [11, 11, 't'], [4, 1, '#'], [7, 0, '#'], [2, 8, 'L'], [7, 8, 'L'], [0, 3, '#'], [11, 15, 'b']],
     P: two(3, 6, 14), E: two(3, 6, 3).filter(([q, y]) => !(q === 3 && y === 4)).concat([[7, 3]]) });
 
-  city('pl_road_c', { name: 'River Bridge', place: 'road', size: [12, 16], depth: 1, // a high bridge with its towers, or down the bank and through the ford
+  city('pl_road_c', { name: 'River Bridge', place: 'road', size: [12, 16], cut: [2, 6], depth: 1, // a high bridge with its towers, or down the bank and through the ford
     ground: g => { g.fill(0, 11, 0, 6, 4); g.fill(0, 11, 7, 8, 'w'); g.fill(0, 11, 9, 15, 2); g.path(5, 6, 0, 15); g.pave(5, 6, 5, 9); g.stairs(5, 6, 3.5, 'n', 1); g.stairs(6, 6, 3.5, 'n', 1);
       g.ramp(11, 9, .5, 's', 3); g.fill(3, 3, 9, 9, 1); g.fill(11, 11, 6, 6, 1); g.fill(11, 11, 5, 5, 2); g.fill(11, 11, 4, 4, 3); },
     bridges: [[5, 8, 2.5], [6, 8, 2.5], [5, 7, 3], [6, 7, 3]],
@@ -188,10 +192,9 @@
   // ---- one copy of every layout per region pool, in that region's ground and building materials ----
   const POOL = { plains: ['plains', {}], riverbank: ['meadow', { rthat: 'rtile' }], ruins: ['salt', { rthat: 'rtile', siding: 'ash' }], forest: ['forest', { rtile: 'rshin', brick: 'siding' }],
     highland: ['highland', { plas: 'ash', rthat: 'rslate', brick: 'ash' }], snow: ['snow', { rthat: 'rsnow', rshin: 'rsnow', rtile: 'rslate' }], volcanic: ['ash', { ash: 'dash', rtile: 'rshin', rthat: 'rslate' }], marsh: ['fen', { brick: 'siding', rslate: 'rthat', rtile: 'rthat' }] };
-  const LOOKS = ['low', 'up', 'm'];
   Object.keys(M).filter(k => M[k].city && M[k].place && !M[k].placeOf).forEach(id => { const m = M[id]; m.theme = 'plains';
     for (const [pool, [theme, swap]] of Object.entries(POOL)) {
-      const blocks = m.city.blocks.map(b => Object.assign({}, b, Object.fromEntries(LOOKS.filter(k => swap[b[k]]).map(k => [k, swap[b[k]]]))));
+      const blocks = recloth(m.city.blocks, swap);
       M[id + '_' + pool] = Object.assign({}, m, { heights: m.heights.map(r => r.slice()), props: Object.assign({}, m.props), water: Object.assign({}, m.water), city: Object.assign({}, m.city, { blocks }), theme, placeOf: id, placePool: pool });
     } });
 })();

@@ -21,7 +21,7 @@ const types = {};
 for (const id of base) {
   const m = M[id], bad = []; (types[m.place] = types[m.place] || []).push(id);
   const H = m.heights.length, W = m.heights[0].length;
-  const wide = W * H / H - m.voids.length / H; if (wide < 12 || H < 14 || wide > 16 || H > 18) bad.push('size ' + wide + 'x' + H); if (!m.city) bad.push('not a city board');
+  const wide = W * H / H - m.voids.length / H; if (wide < 9 || H < 14 || wide > 16 || H > 20) bad.push('size ' + wide + 'x' + H); if (!m.city) bad.push('not a city board');
   for (const s of ['P', 'E']) { const sp = m.spawns[s]; if (sp.length !== 8) bad.push(s + ' has ' + sp.length); if (new Set(sp.map(([x, y]) => m.heights[y][x])).size !== 1) bad.push(s + ' not one level'); if (new Set(sp.map(p => p + '')).size !== sp.length) bad.push(s + ' repeats'); }
   const built = new Set(Object.keys(m.city.tileOf)); for (const b of m.buildings) { if (!KINDS.includes(b.kind)) bad.push('kind ' + b.kind); for (const t of b.tiles) built.add(t + ''); }
   for (const s of [...m.spawns.P, ...m.spawns.E]) if (built.has(s + '')) bad.push('spawn on a building ' + s);

@@ -674,7 +674,7 @@
         { line: 2 }, { line: 3 }, { face: 'headman', to: 's2' }, { face: 'osric', to: 's2' }, { line: 4 }, { line: 5 }, { face: 'osric', to: 'headman' }, { face: 'headman', to: 'osric' },
         { line: 6 }, { line: 7 }, { line: 8 }, { line: 9 }, { face: 'osric', to: 'down' }, { line: 10 }, { exit: 'headman', to: [11, 9], wait: false }, { line: 11 }] },
     // On the road, the first time you share a place with Hask: a false name, and the last button.
-    meet_hask: { move: true, watch: true, map: 'road_plains_a', place: st => ((C.NODES || {})[st.world.location] || {}).name || 'The road', time: 'Evening',
+    meet_hask: { move: true, watch: true, map: 'scn_crossroads', place: st => ((C.NODES || {})[st.world.location] || {}).name || 'The road', time: 'Evening',
       cast: party3([1, 9], [0, 8], [0, 9]).concat([who('hask', 'warrior', [3, 8], 'right'), who('patrol', 'squire', [5, 0], 'down', { off: true }),
         extra('sp1', 'Crown spear', 'sentinel', [6, 0], 'down', { off: true }), extra('sp2', 'Crown spear', 'sentinel', [6, 1], 'down', { off: true }), extra('sp3', 'Crown spear', 'sentinel', [5, 1], 'down', { off: true })]),
       steps: [{ face: 'p0', to: 'hask' }, { face: 'p1', to: 'hask' }, { face: 'p2', to: 'hask' }, { setup: true }, { line: 0 },
@@ -925,7 +925,7 @@
       ilvane_return: { map: 'scn_old_town', place: HERE, time: 'Morning', cast: town('inquisitor'), steps: rideIn('inquisitor', [9, 0], [8, 9]) },
       synod_warden: { map: 'scn_ward_hall', place: 'Vol\'Dun', time: 'Evening', cast: party3([5, 9], [4, 10], [6, 10]).concat([who('ilvane', 'wizard', [6, 7], 'down'), who('vell', 'cleric', [9, 7], 'left')]),
         steps: (st, beat) => at3('ilvane').concat([{ setup: true }, { walk: 'p0', to: [6, 8] }, { emote: 'vell', mark: '…' }, { line: 0 }, { ask: 1 }]) },
-      thorne_parley: { map: 'road_plains_a', place: HERE, time: 'Evening', cast: party3([1, 9], [0, 8], [0, 9]).concat([who('thorne', 'warlord', [3, 8], 'left')]), steps: talk('thorne') },
+      thorne_parley: { map: 'scn_crossroads', place: HERE, time: 'Evening', cast: party3([1, 9], [0, 8], [0, 9]).concat([who('thorne', 'warlord', [3, 8], 'left')]), steps: talk('thorne') },
       // --- Crane ---
       crane_cipher: { map: 'scn_counting_floor', place: 'Gildhaven', time: 'Morning',
         cast: party3([5, 7], [4, 8], [6, 8]).concat([who('crane', 'enchanter', [5, 5], 'down'), extra('k1', 'Clerk', 'apprentice', [2, 5], 'right'), extra('k2', 'Clerk', 'apprentice', [8, 5], 'left')]),
