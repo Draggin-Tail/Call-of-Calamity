@@ -51,7 +51,7 @@ window.GAME_DATA.combatRules = {
   coatings: { hits: 3, vanishMult: 2, poisonTurns: 6, sickened: 3, mana: 3, manaShare: 0.5, stagger: 15 },   // stagger 10 -> 15 (AI phase 6 batch 2, user 2026-12-20); mana back to 3 once coats were priced by their rider (set-up pass)   // Rogue
   link: { breakRange: 6, share: 0.25, karma: 3, tether: 0.35 },                   // Ascetic's Spirit Link
   contract: { mult: 1.15 },                               // Assassin
-  vantage: { per: 0.15, max: 0.45 },                      // Zen Archer
+  vantage: { per: 0.25, max: 0.75 },                      // Zen Archer
   rifts: { turns: 3, pulseRadius: 1 },                    // Shadowmage
   charge: { max: 2, bonusPointsPerCharge: 1, spentLast: true, clearedBy: ['stagger'] },   // Wizard Charge
   cooldowns: { decrementAt: 'ownTurnEnd' },
@@ -132,7 +132,7 @@ window.GAME_DATA.combatRules = {
 
   // Rune Guard (design/rune_guard.md). Indexed by stacks held. self/ally: percent resist to the rune's element (200 = absorbed: it heals). power: release damage per stack, x Magic.
   runes: {
-    max: 3, self: [0, 25, 50, 200], ally: [0, 12, 25, 50], allyTurns: 2, power: 0.4, chain: { share: 0.6, radius: 2 }, wardShield: 0.4,
+    max: 3, self: [0, 25, 50, 200], ally: [0, 12, 25, 50], allyTurns: 2, power: 0.6, chain: { share: 0.6, radius: 2 }, wardShield: 0.4,
     armor: 5, burnBack: 0.12, shockBack: 4,   // against weapons, per stack: Frost armor %, Fire damage to a melee attacker x Magic, Storm turn meter taken from any attacker
     kinds: {
       fire:     { n: 'Fire',  shape: s => ({ area: 'ring', self: 1, radius: s }),   fx: ma => ({ burn: [3, Math.max(1, Math.round(ma * 0.1))] }) },
@@ -212,13 +212,16 @@ window.GAME_DATA.combatRules = {
     stance_riposte:  { label: 'Riposte Stance', stance: 'riposte', damageDealtMultiplier: 0.85, desc: 'Riposte Stance: Parry renews at the start of each of its turns. Deals 15% less damage.' },
     stance_breaker:  { label: 'Breaker Stance', stance: 'breaker', armorBonus: -10, desc: 'Breaker Stance: weapon skills that hit add 2 Exposed stacks. -10% armor.' },
     stance_vanguard: { label: 'Vanguard Stance', stance: 'vanguard', damageTakenMultiplier: 1.15, gapReach: 1, strikeMult: 1.3, movedHexes: 2, desc: 'Vanguard Stance: gap closers reach 1 further; the first strike after moving 2+ hexes in a turn deals +30%. Takes 15% more damage.' },
+    stance_mantis:   { label: 'Mantis Stance', stance: 'mantis', desc: 'Mantis Stance: strikes back at any foe within its reach that hits it with a physical attack.' },   // Monk (user, 2026-12-23)
+    stance_willow:   { label: 'Willow Stance', stance: 'willow', evade: 0.25, moveDelta: 1, desc: 'Willow Stance: 25% chance to evade each physical hit. +1 Move.' },
     runeward:       { label: 'Rune Ward', decrement: 'ownTurnEnd', desc: 'Rune Ward: resists the elements of the runes released over it.' },
     command_mark:   { negative: true, label: "Commander's Mark", decrement: 'ownTurnEnd', desc: "Commander's Mark: each strike on it by the Warlord's allies gives the Warlord 1 Command." },
     warned:         { negative: true, label: 'Warned', decrement: 'ownTurnEnd', desc: 'Warned: moving closer to the Marksman stops it and draws a shot.' },
     breath:         { label: 'Shared Breath', apDelta: 1, decrement: 'ownTurnEnd', desc: 'Shared Breath: 1 extra action point on its next turn.' },
     vessel:         { label: 'Empty Vessel', decrement: 'ownTurnEnd', desc: 'Empty Vessel: takes every blow and harmful status aimed at its linked ally.' },
     grounding:      { label: 'Grounding', decrement: 'ownTurnEnd', desc: 'Grounding: takes half the damage of elemental spells that hit allies next to it.' },
-    holdline:  { label: 'Holding the Line', zone: 1, decrement: 'ownTurnEnd', desc: 'Holding the Line: with a melee weapon, strikes foes that move out of its reach.' },
+    holdline:  { label: 'Zone of Control', zone: 1, decrement: 'ownTurnEnd', desc: 'Zone of Control: with a melee weapon, strikes foes that move out of its reach (once each a round).' },
+    lockdown:  { label: 'Held Line', decrement: 'ownTurnEnd', desc: 'Held Line: a foe struck for leaving its reach is stopped there.' },   // the Bulwark's Hold the Line (user, 2026-12-23)
     doc_blitz:        { label: 'Blitz', damageDealtMultiplier: 1.2, killRefund: 1, desc: 'Blitz doctrine: +20% damage; a kill returns 1 AP once a turn.' },
     doc_blitz_cost:   { label: 'Blitz drawback', armorBonus: -10, resBonus: -10, desc: 'Blitz drawback: -10 armor and Resist.' },
     doc_bastion:      { label: 'Bastion', armorBonus: 20, resBonus: 20, parryEachTurn: 1, desc: 'Bastion doctrine: +20 armor and Resist, and a Parry at the start of each turn.' },
@@ -283,7 +286,6 @@ window.GAME_DATA.combatRules = {
     sure_foot:      { label: 'Sure Foot', decrement: 'ownTurnEnd', desc: 'Sure Foot: ledges and rough ground cost no extra movement.' },
     vigil:          { label: 'Vigil', decrement: 'ownTurnEnd', desc: 'Vigil: heals the first time it drops below a third of its HP.' },
     no_pass:        { label: 'None Shall Pass', clearsAtTurnStart: 1, desc: 'None Shall Pass: a foe that walks into its reach must stop there.' },
-    counter:        { label: 'Counter Stance', clearsAtTurnStart: 1, desc: 'Counter Stance: keeps its Flow when hit, and spends 1 to strike back at a foe beside it.' },
     roused:         { label: 'Roused', clearsAtTurnStart: 1, desc: 'Roused: each hit it takes builds double Rage.' },
     not_yet:        { label: 'Not Yet', desc: 'Not Yet: the next killing blow leaves it on 1 HP with a turn at once. It falls after that turn unless it kills.' },
     undying:        { label: "Martyr's Prayer", decrement: 'ownTurnEnd', desc: "Martyr's Prayer: cannot drop below 1 HP." },

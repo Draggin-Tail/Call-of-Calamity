@@ -201,7 +201,8 @@
         ascetic: {spirit_tithe: 175},
         archer: {barbed_arrows: 70, pinning_arrows: 105, whistling_arrows: 140, broadhead_arrows: 175},
         marksman: {cripple_shot: 140, deadeye: 245},
-        tracker: {flash_trap: 280} };
+        tracker: {flash_trap: 280},
+        monk: {counter_stance: 115, borrowed_force: 115} };
         const GONE = { ranger: { flush_out: 130 }, spellbow: { temporal_swap: 220, delay_shot: 265, chrono_snare: 225 }, siegebreaker: { smoke_shell: 225 }, beastlord: { tag_out: 175, cannibalize: 265, bestial_bond: 225 }, warden: { snaring_thicket: 175, living_wall: 220 },
           archer: { shoot: 70, pin_shot: 105, longshot: 175, signal_arrow: 70 }, marksman: { overwatch: 105 }, tracker: { trap: 140, net_cast: 175, tripwire: 280 },
           cleric: { pray: 175 }, shaman: { plague: 105, totem: 140, ward_breaker: 175 },

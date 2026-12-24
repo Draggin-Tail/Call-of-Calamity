@@ -1,7 +1,6 @@
 {
   "tcostcurve": ["2 AP plain damage", "each step up is better", "1 AP plain damage", "3 AP plain damage"],
   "tkits": ["Salve heals up to 25% more", "Elixir and Soothing Circle"],
-  "trevive": ["Call Back the Spirit costs"],
   "tparty_ui": ["with 3 against 4 the briefing warns"],
   "t88ui": ["...and the word on the roads"],
   "tfavor_fights_ui": ["the break-out starts with the party bunched"],

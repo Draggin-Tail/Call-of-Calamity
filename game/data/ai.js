@@ -24,7 +24,7 @@ function step(E,u){
     if(onWinch(u)){openGateBy(u);return true}
     const [wx,wy]=GATE.winch;if(L>=moveCost(u)+AB.open_gate.c&&!u.hasMovedThisTurn&&!isBlocked(u,'move')&&reach(u).has(wx+','+wy)){return seq(moveTo(u,wx,wy),()=>true)}
   }
-  const ok=LO.rw.expand(u.ab).filter(a=>AB[a]&&!(AB[a].swap&&!AB[a].linkReach&&!AB[a].nw)&&!AB[a].swapPet&&cost(u,a)<=L&&!(AB[a].ct>0&&u.cast)&&!(u.cd[a]>0)&&!blockReason(u,a));
+  const ok=LO.rw.expand(u.ab,u).filter(a=>AB[a]&&!(AB[a].swap&&!AB[a].linkReach&&!AB[a].nw)&&!AB[a].swapPet&&cost(u,a)<=L&&!(AB[a].ct>0&&u.cast)&&!(u.cd[a]>0)&&!blockReason(u,a));
   // Why a turn ends with no skill used (design/ai_tactics.md, phase 1): read by the engines' telemetry.
   const whyIdle=(fin,moving)=>{if(fin&&fin.length)return fin[0][0]>0.5?(moving?'closing in':'other'):'nothing worth it';
     const all=u.ab.filter(a=>AB[a]&&!AB[a].passive&&a!==u.attackId);if(!all.length)return 'no skills';
@@ -61,12 +61,13 @@ function step(E,u){
   // Phase 5, focus (design/ai_tactics.md): an HP off a foe is worth more on a foe that does much with few HP left (output per HP), against the foes' average,
   // so the side spends its blows where they end the most output soonest: the same foe for everyone, as a rule, without a shared plan.
   const fragF=t=>outOf(t)/Math.max(1,t.hp/(t.factor||1)),fragFoes=foes.length?foes.reduce((a,f)=>a+fragF(f),0)/foes.length:1,FW=1;   // tai_vs against phase 4: weight 1 3v3 52.5%, 5v5 52.2%; 0.5: 50.7%, 53.5%; 2: 50.5%, 51.5%
-  const foc=t=>EF&&!t.totem&&t.team!==u.team?Math.max(0.5,Math.min(2,1+FW*(fragF(t)/Math.max(1e-6,fragFoes)-1))):1;
+  let PLAN=null;   // the side's plan for this battle (team_tactics.js), set below
+  const foc=t=>EF&&!t.totem&&t.team!==u.team?Math.max(0.5,Math.min(2,1+FW*(fragF(t)/Math.max(1e-6,fragFoes)-1)))*(PLAN?PLAN.foe(t):1):1;
   // what status k (from fx value q) is worth to t, counting only what is new: a status already on adds only the turns beyond what is left
   const stVal=(k,q,t,friend)=>{if(!EF||k==='shield')return 0;const sd=SDEF[k];if(t.st.tranquil>0&&!friend&&SDEF.tranquil.immune.includes(k))return 0;
     let n=Array.isArray(q)?q[0]:q;const cur=t.st[k];if(cur&&!(sd&&sd.stackable)&&!Array.isArray(q)){const left=typeof cur==='number'?cur:1;if(typeof n==='number'&&n<=left)return 0;if(typeof n==='number')n-=left}
     const v=EF.status(SDEF,k,Array.isArray(q)?[n,q[1]]:n,1,ctxFor(t,friend)).v;return k==='fear'?v*(dist(t,u)<=(t.mv||3)+reachOf(t)?1.5:0.3):v}; // Fear keeps t off this unit alone: worth it on one that could come for it
-  const SELF_HAND=new Set(['shield','vessel','vanish','taunt','kings_writ','lantern','break_word','unbent','running_fire','last_rider','steeled','thorns','zoc','unmovable','standfast','parry','siege','farsight','haste','reckless','exposed','winded','dazed','evasion','widen','reach','twin','quickcast','regen','deathSave']);   // self statuses priced by hand in the self block
+  const SELF_HAND=new Set(['shield','vessel','vanish','taunt','kings_writ','lantern','break_word','unbent','running_fire','last_rider','steeled','thorns','zoc','holdline','lockdown','unmovable','standfast','parry','siege','farsight','haste','reckless','exposed','winded','dazed','evasion','widen','reach','twin','quickcast','regen','deathSave']);   // self statuses priced by hand in the self block
   const rider=(A,t)=>{if(t.totem)return 0;let v=0;const fx=A.fx||{};
   v+=kitRider(A,t);if(t.team!==u.team)v+=LO.pv.aiSkill(u,A,t); // what this side's passives add
   if(A.blessing&&(u.bless||0)<CR.blessing.max&&u.ab.some(x=>AB[x]&&AB[x].k==='heal')&&alive().some(m=>m.team===u.team&&m.hp<m.max*0.85))v+=2;
@@ -101,7 +102,7 @@ function step(E,u){
     if(u.coatN>0&&LO.usesWeapon(A))v+=u.coat==='poison'?(t.st.poison?1.5:3):u.coat==='sap'?(t.mana>0?2:0):t.cast?9:1.5;
     const lk=LO.linkOf(u);if(lk){const miss=lk.max-lk.hp;if(miss>0&&(A.linkShare||A.linkMend))v+=Math.min(miss,A.linkShare?LO.base(u,A)*A.linkShare:A.linkMend)/lvl*0.8;if(A.linkMove&&NEG.some(k=>lk.st[k]))v+=5}
     if(A.shadeGain&&(u.shade||0)<CR.shade.max)v+=2;
-    if(A.release&&u.runes)v+=LO.rune.worth(u,t);
+    if(A.release&&u.runes)v+=LO.rune.worth(u,t,null,A);
     // class overhaul phase 4: a Warlord's mark, the Ascetic's Tether, a bolt that goes on through, a warning to a foe that must come close
     if(A.cmdMark){const m=LO.rw.mark(u);v+=m===t?0.5:(m?0.5:2)+Math.min(2,mates.filter(w=>w!==u&&dist(w,t)<=(w.mv||3)+reachOf(w)).length)*0.7}
     if(t.st.command_mark>0&&mates.some(w=>w!==u&&w.cmdTarget===t&&(w.command||0)<CR.command.max))v+=1.2;
@@ -167,7 +168,7 @@ function step(E,u){
       if(v>0)v-=alive().filter(f=>f.team===u.team&&dist(f,c)<=rad).length*(A.k==='rod'?3:AI_OWN*LO.base(u,A)/lvl);
       if(v>bv){bv=v;best={x:c.x,y:c.y}}}
     return best&&bv>=4?[Math.min(24,bv),best]:null};
-  const heal=(a,t)=>{const A=LO.resolve(u,AB[a]),P=effP(u,A,a),lk=A.linkToo&&t===u?LO.linkOf(u):null,miss=Math.max(t.max-t.hp,lk?lk.max-lk.hp:0);if(miss<Math.max(3*lvl,P*0.4))return 0;const v=Math.min(P*LO.triageMult(A,t),miss)/lvl*(t.hp<t.max*AI.healBelowFraction?1.6:1)+ally(A,t);return u.bless>0&&LO.manaCost(AB[a])>0?v*1.15:v};
+  const heal=(a,t)=>{const A=LO.resolve(u,AB[a]),P=effP(u,A,a),lk=A.linkToo&&t===u?LO.linkOf(u):null,miss=Math.max(t.max-t.hp,lk?lk.max-lk.hp:0);if(miss<Math.max(3*lvl,P*0.4))return 0;const v=Math.min(P*LO.triageMult(A,t),miss)/lvl*(t.hp<t.max*AI.healBelowFraction?1.6:1)*(PLAN?PLAN.heal:1)+ally(A,t);return u.bless>0&&LO.manaCost(AB[a])>0?v*1.15:v};
   // Shaman: a totem is worth what its aura adds to the allies (and takes from the foes) it newly covers, more when it joins the network.
   const totemPlan=(a,A)=>{const R=CR.totems,mine=totems.filter(t=>t.owner===u);let best=null,bv=0;
     const covered=(m,kind)=>mine.some(t=>t.totem===kind&&dist(t,m)<=R.radius&&t.turns>1);
@@ -219,6 +220,7 @@ function step(E,u){
  
   // Warrior: the stance the fight calls for. Hurt and in contact: Riposte; a gap still to close: Vanguard; otherwise Breaker.
   const wantStance=()=>{const has=n=>u.ab.some(x=>AB[x]&&AB[x].stance===n);
+    if(has('mantis')&&has('willow'))return near(u,2)&&u.hp>=u.max*0.5?'mantis':'willow';   // Monk: fight back in the press, slip about when far or hurt
     if(has('riposte')&&u.hp<u.max*0.45&&near(u,2))return'riposte';
     if(has('vanguard')&&!near(u,2)&&u.ab.some(x=>AB[x]&&LO.gapCloser(AB[x])))return'vanguard';
     if(has('breaker')&&u.ab.some(x=>AB[x]&&LO.weaponSkill(AB[x])))return'breaker';
@@ -265,7 +267,7 @@ function step(E,u){
     if(A.place){const ts=()=>LO.rw.tiles(u,A),with1=(o,f)=>{const k=u.orderFor;u.orderFor=o;try{return f()}finally{u.orderFor=k}};
       if(A.place==='plant'){if(N.standing(u))return;const sh=vis.filter(f=>reachOf(f)>=AI.rangedMinRange);if(!sh.length)return;
         for(const p of ts()){const d=N.facing(u,{x:p[0],y:p[1]});let v=0;for(const m of pals)if(N.behind(u,d,m)){const n=sh.filter(f=>dist(f,m)<=(f.mv||3)+reachOf(f)&&(g=>g[0]*d[0]+g[1]*d[1]>0)(N.facing(u,f)));v+=n.reduce((s,f)=>s+outOf(f)*0.35,0)}place(v,p)}}
-      else if(A.place==='rites'){const rise=mates.some(m=>(m.ab||[]).some(x=>AB[x]&&AB[x].revive)&&!m.revived);for(const p of ts()){const c=corpses.find(c=>c.x===p[0]&&c.y===p[1]);place(mates.filter(m=>!m.totem&&!m.obj&&dist(m,c)<=2&&near(m,3)).length*A.ritesShield/lvl*0.6+(rise&&c.until-ROUND()<=1?5:0),p)}}
+      else if(A.place==='rites'){const rise=mates.some(m=>(m.ab||[]).some(x=>AB[x]&&AB[x].revive));for(const p of ts()){const c=corpses.find(c=>c.x===p[0]&&c.y===p[1]);place(mates.filter(m=>!m.totem&&!m.obj&&dist(m,c)<=2&&near(m,3)).length*A.ritesShield/lvl*0.6+(rise&&c.until-ROUND()<=1?5:0),p)}}
       else if(A.place==='totem'){const R=CR.totems.radius;for(const t of LO.rw.firsts(u,A)){const val=q=>t.totem==='flame'?by(q,R,vis)*2.2:mates.filter(m=>!m.totem&&!m.obj&&dist(m,q)<=R&&(near(m,4)||m.hp<m.max)).length*1.6,v0=val(t);with1(t,()=>{for(const p of ts()){const q={x:p[0],y:p[1]};place(val(q)-v0-(near(q,1)?1:0),p,t)}})}}
       else if(A.place==='puppet'){for(const w of LO.rw.firsts(u,A))for(const t of P.puppet.marks(u,w)){const d=atkD(w,t);place(Math.min(d,t.hp)/lvl*foc(t)+(d>=t.hp?12:0),[t.x,t.y],w)}}
       else if(A.place==='keg'){if(N.kegOf(u))return;const later=u.ab.concat(u.attackId).some(x=>AB[x]&&AB[x].k==='dmg'&&!AB[x].area&&!(u.cd[x]>0)&&cost(u,x)+A.c<=L);for(const p of ts())place(kegV({x:p[0],y:p[1]})*(later?0.8:0.3),p)}
@@ -274,7 +276,6 @@ function step(E,u){
       else if(A.place==='star'){for(const p of ts()){const q={x:p[0],y:p[1]};let v=0;for(const t of P.star.hits(u,A,q)){const d=est(a,t);v+=Math.min(d,t.hp)/lvl*foc(t)+(d>=t.hp?12:0)}if(v>0)place(v-near(q,1)*3-hzRisk(q.x,q.y),p)}}
       else if(A.place==='eye'){const s=storms.find(s=>s.owner===u),w0=by(s,s.radius,vis);for(const p of ts()){const q={x:p[0],y:p[1]},n=by(q,s.radius,vis);place((n-w0)*3+(n?1+0.5*n:0)-(by(q,s.radius,pals)-by(s,s.radius,pals))*3,p)}}
       else if(A.place==='waymark'){const now=near(u,1);if(!now&&!(u.hp<u.max*0.4&&near(u,3)))return;for(const p of ts()){const q={x:p[0],y:p[1]},n=near(q,1),shot=LO.resolve(u,AB[u.attackId]);place((now-n)*3+(u.hp<u.max*0.4?2*(near(u,3)-near(q,3)):0)+Math.min(2,ht(q.x,q.y)-ht(u.x,u.y))+(vis.some(f=>dist(f,q)<=shot.r)?1.5:0)-hzRisk(q.x,q.y),p)}}
-      else if(A.place==='throw'){const d0=A1=>LO.base(u,A1);for(const t of LO.rw.firsts(u,A)){const d=Math.max(0,LO.applyPct(d0(A),LO.mitigationPct(u,t,A)));with1(t,()=>{for(const p of ts()){const q={x:p[0],y:p[1]},tot=d+P.throw.drop(u,t,q);place(Math.min(tot,t.hp)/lvl*foc(t)+(tot>=t.hp?12:0)+(u.flow<3?1.5:0)+(by(q,1,pals)-by(t,1,pals))*1.2+hzRisk(q.x,q.y),p,t)}})}}
       else if(A.place==='reposition'){const cl=q=>Math.min(9,...vis.map(f=>dist(f,q))),val=q=>{const c=cl(q);return c>=1&&c<=3?4-c:0};for(const r of LO.rw.firsts(u,A))with1(r,()=>{const v0=val(r);for(const p of ts())place((val({x:p[0],y:p[1]})-v0)*1.2,p,r)})}
       else if(A.place==='shatterTotem'){for(const p of ts()){const t=totems.find(t=>t.x===p[0]&&t.y===p[1]),h=P.shatterTotem.hits(t).filter(m=>!hidden(m,u)),left=t.turns*0.8;place((t.totem==='ward'?h.filter(m=>threat(m)).length*t.pulse*3/lvl*0.5:t.totem==='flame'?h.reduce((s,f)=>{const d=Math.max(0,LO.elemHit(t.pulse*3,f,'fire'));return s+Math.min(d,f.hp)/lvl*foc(f)+(d>=f.hp?12:0)},0):h.filter(m=>m.manaMax&&m.mana<m.manaMax*0.5).length*2)-left,p)}}
       else if(A.place==='toll'){const h=LO.base(u,A),m=LO.rw.firsts(u,A).sort((a,b)=>hpOf(a)-hpOf(b))[0];if(m)with1(m,()=>{for(const p of ts()){const t=at(p[0],p[1]);if(!t)continue;place((Math.min(h,t.max-t.hp)*0.8+(threat(t)?A.graveShield*0.5:0))/lvl*(1.4-hpOf(t))-3-hpOf(m)*4,p,m)}})}
@@ -325,6 +326,18 @@ function step(E,u){
     if(A.verseWide){const s=u.songs[u.songs.length-1],S=LO.encoreOf(AB[s.a],u),bad=S.k==='dmg'||S.k==='debuff',on=bad?vis:mates.filter(m=>!m.totem&&!m.obj),at=S.self?u:s.t||s,r=S.radius||1;return s.wide?0:self((by(at,r+A.verseWide,on)-by(at,r,on))*(bad?2.2:1.6))}
     if(A.finale)return self(u.songs.reduce((s,x)=>{const S=LO.encoreOf(AB[x.a],u),bad=S.k==='dmg'||S.k==='debuff',n=by(S.self?u:x,S.radius||1,bad?vis:mates.filter(m=>near(m,4)));return s+n*(bad?1.8:1.2)},0))};
   // every action worth taking from where the unit stands now: [value, how(), ability]. The planner (phase 3) also calls it with the unit set on another tile.
+  const CLS=typeof GAME_DATA!=='undefined'?GAME_DATA.classes:{};
+  const ENTRY={squire:'tank',scout:'ranged',acolyte:'healer',apprentice:'caster'},roleOf=m=>{const id=m.owner?m.job:m.root||m.job,c=CLS[id]||{};return c.role==='entry'?ENTRY[id]||'melee':c.role||'melee'};   // a summon is its own kind (the simulator's root is its caller, for the stats)
+  const mc=a=>(typeof manaCost==='function'?manaCost(u,a):0)||0;
+  // The side's plan (team_tactics.js): drawn once a battle for each side the AI plays
+  if(EF&&!mad&&typeof window!=='undefined'&&window.GAME_TACTICS)PLAN=window.GAME_TACTICS.plan(u,{AB,H,W,ht,dist,mates,foes,reachOf,roleOf,hidden:f=>hidden(f,u),rock:(x,y)=>rockAt(x,y),round:ROUND(),rand:()=>Math.random(),mayWait:E.mayWait!==false,creature:m=>!!(INS&&INS.OF[m.job]&&INS.OF[m.job].kind)});
+  // A revive (user, 2026-12-24): the turns the fallen one still has in it, and the health it comes back with; less where foes stand over the body.
+  const riseV=(A,c)=>{const w=c.who,n=foes.filter(f=>!hidden(f,u)&&dist(f,c)<=(f.mv||3)+reachOf(f)).length;return(outOf(w)*REFV.turnsLeft*0.5+w.max*(A.revive.hp||0.3)/lvl*0.3)*(w.leader?1.2:1)*(n>=3?0.7:1)*(PLAN?PLAN.heal:1)};
+  // The bodies this unit could still call back: it saves the mana for it and walks to where it can.
+  const riseA=(u.ab||[]).filter(a=>AB[a]&&AB[a].revive&&!(u.cd[a]>0)),riseCost=riseA.length?Math.min(...riseA.map(mc)):0,fallen=riseA.length&&!u.cast?corpses.filter(c=>c.who&&c.who.team===u.team&&!c.who.owner&&c.who.hp<=0&&c.until-ROUND()>=1):[];
+  const riseSoon=fallen.length>0&&u.mana+(u.manaRegen||0)>=riseCost,riseR=riseSoon?Math.max(...riseA.map(a=>LO.resolve(u,AB[a]).r||1)):0;
+  const regenM=u.manaRegen||0,riseSave=riseA.length>0&&(fallen.length?fallen.some(c=>u.mana+regenM*(c.until-ROUND())>=riseCost):u.mana>=riseCost&&foes.length>0&&mates.some(m=>m!==u&&!m.owner&&!m.obj&&!m.totem&&m.hp<m.max*0.4));   // a body to call back, or a friend about to fall: keep the mana for it
+  const riseTile=(x,y)=>riseSoon?Math.max(...fallen.map(c=>{const d=dist(c,{x,y});return d===0?-6:d<=riseR?6:6-1.5*(d-riseR)}),-6):0;
   const build=()=>{const C=[];
   for(const a of ok){const A=LO.resolve(u,AB[a]);
     if(A.nw){newPlan(a,A,C);continue}
@@ -356,12 +369,12 @@ function step(E,u){
           if(!bt)break;list.push(bt);rem.set(bt,rem.get(bt)-est(a,bt));v+=bv}
         if(list.length)C.push([v,()=>{u.shotList=list;return act(u,a,list[0])},a])}continue}
     if(A.doctrine){if(A.doctrine===wantDoc&&u.doctrine!==wantDoc)C.push([(u.doctrine?4:9)+mates.length,()=>act(u,a,u),a]);continue}
-    if(A.fx&&A.fx.holdline){if(!(u.st.holdline>0)&&LO.meleeWeapon(u.wpn)&&near(u,3))C.push([5+2*Math.min(3,near(u,3)),()=>act(u,a,u),a]);continue}
+    if(A.fx&&A.fx.lockdown){if(!(u.st.lockdown>0)&&LO.meleeWeapon(u.wpn)&&near(u,3))C.push([5+2*Math.min(3,near(u,3)),()=>act(u,a,u),a]);continue}
     if(A.wall){for(const t of targets(u,a).filter(t=>t.team===u.team)){const g=areaUnits(u,A,{x:t.x,y:t.y});const v=g.reduce((s,m)=>s+ally(A,m),0)+(!walls.some(w=>w.owner===u)&&near(t,3)?6:0);if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}continue}
     if(A.cart){const c=LO.cartOf(u),mates=alive().filter(m=>m.team===u.team&&m!==u&&!m.obj&&!m.totem);if(c&&mates.some(m=>dist(m,c)<=2))continue; // the Carter: bring the cart where her people are
       let best=null,bv=0;for(const k of summonTiles(u,a)){const [x,y]=k.split(',').map(Number),v=(c?2:5)+mates.filter(m=>dist(m,{x,y})===1).length*2+(foes.some(f=>dist(f,{x,y})<=4)?1:0);if(v>bv){bv=v;best=[x,y]}}
       if(best)C.push([bv,()=>summon(u,a,best[0],best[1]),a]);continue}
-    if(A.revive){for(const c of reviveSpots(u,a)){const w=c.who,v=5+Math.min(9,w.max/5)+(w.leader?3:0);C.push([v,()=>summon(u,a,c.x,c.y),a])}continue}
+    if(A.revive){for(const c of reviveSpots(u,a)){const w=c.who,v=riseV(A,c);C.push([v,()=>summon(u,a,c.x,c.y),a])}continue}
     if(A.k==='summon'){const pets=units.filter(s=>s.owner===u&&s.hp>0),room=A.minion?LO.minionRoom(units,u)>=A.minion||(A.minion>1&&pets.every(s=>s.minion<2)&&pets.some(s=>s.hp<s.max*0.5)):!pets.length;if(room){const back=A.spot==='back',ts=summonTiles(u,a).map(k=>k.split(',').map(Number)).sort((x,y)=>back?nd(...y)-nd(...x):nd(...x)-nd(...y)),sid=A.summonId||'skeleton',d0=nd(u.x,u.y),sv=sid==='bone_golem'?(d0<=3?26:19):sid==='skeleton_archer'?(d0>6?24:d0>3?22:17):(d0>3&&d0<=6?24:d0<=3?21:20) /* pick the pet that fits: close fight golem, mid skeleton, far archer */*(pets.length?0.8:1);if(ts.length)C.push([sv,()=>summon(u,a,...ts[0]),a])}continue}
     if(A.coat){const v=coatValue(a,A);if(v>0)C.push([v,()=>act(u,a,u),a]);continue}
     if(A.k==='rift'){const p=riftPlan(a,A);if(p)C.push([p[0],()=>act(u,a,null,p[1]),a]);continue}
@@ -414,7 +427,7 @@ function step(E,u){
       if(fx.unbent){const c=foes.filter(f=>!hidden(f,u)&&spellUser(f)&&dist(f,u)<=6).length;v+=c?2+c*1.5:0}
       if(fx.running_fire){const seen=foes.filter(f=>!hidden(f,u));if(seen.length&&!seen.some(f=>u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&canHit(u,LO.resolve(u,AB[x]),u,f))))v+=4} // Outrider: nothing to shoot from here
       if(fx.last_rider&&u.longOdds){const n0=LO.longOddsN(u,alive()),k0=u.st.last_rider;u.st.last_rider=1;const n1=LO.longOddsN(u,alive());u.st.last_rider=k0;v+=(n1-n0)*2.5}
-      for(const k of ['steeled','thorns','zoc','unmovable','standfast'])if(fx[k]&&!(u.st[k]>0))v+=th?4:0.5;
+      for(const k of ['steeled','thorns','zoc','holdline','unmovable','standfast'])if(fx[k]&&!(u.st[k]>0))v+=th?4:0.5;
       if(fx.parry&&!(u.st.parry>0))v+=near(u,1)?5:near(u,3)?3:0;
       if(fx.siege&&!(u.st.siege>0))v+=u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r>2)&&nd(u.x,u.y)<=5?4:0;
       if(fx.farsight&&!(u.st.farsight>0))v+=3;if(fx.haste&&!(u.st.haste>0))v+=4;
@@ -473,7 +486,6 @@ function step(E,u){
   if(ruse&&ruse.came&&u.st.vanish>0&&!ruse.kind){const can=C.some(c=>isDbl(c[2])),kill=C.some(c=>c[3]&&!isDbl(c[2])),crowd=foes.some(f=>!f.totem&&!hidden(f,u)&&foes.filter(g=>g!==f&&!g.totem&&dist(f,g)<=2).length>1);
     const w=(kill?AI.ruse.kill:u.hp<u.max*0.4?AI.ruse.hurt:crowd?AI.ruse.crowd:AI.ruse.even).slice();if(!can)w[0]=0;
     let r=Math.random()*(w[0]+w[1]+w[2]);ruse.kind=(r-=w[0])<0?'double':(r-=w[1])<0?'real':'hide';C=bluff(C)}
-  const mc=a=>(typeof manaCost==='function'?manaCost(u,a):0)||0;
   const fin=C.map(([v,go,a])=>{let s=v/(0.6+0.4*Math.max(1,cost(u,a)));if(u.usedAb&&u.usedAb.has(a)&&a!==u.attackId)s*=0.85;if(mc(a)>0&&u.manaMax&&u.mana<u.manaMax*0.25)s*=0.8;return [s,go]}).sort((x,y)=>y[0]-x[0]);
   const canMove=L>=moveCost(u)&&!isBlocked(u,'move')&&!(CR.movement.standardMoveOncePerTurn&&u.hasMovedThisTurn);
   const idle=!fin.length||fin[0][0]<3; // nothing worth much from here: close in first, then act
@@ -495,7 +507,7 @@ function step(E,u){
   // or a ready escape (a dash, a blink, Vanish) the AP can still pay for after the hits.
   const builtOut=A=>!!(A.leap||A.shotBlink||A.stepAfter||A.flickerBlink),isEscape=A=>!!A&&(A.k==='move'||(A.fx&&A.fx.vanish)||(A.selfFx&&A.selfFx.vanish)||(A.triggers||[]).some(g=>(g.effects||[]).some(e=>(e.type==='teleport'&&e.target==='self')||(e.type==='applyStatus'&&e.target==='self'&&e.status==='vanish'))));
   const escapes=ok.filter(a=>isEscape(AB[a])),canEscape=escapes.length>0||u.ab.some(a=>AB[a]&&builtOut(AB[a])&&!(u.cd[a]>0));
-  const adj=(v,a)=>v*(u.usedAb&&u.usedAb.has(a)&&a!==u.attackId?0.85:1)*(mc(a)>0&&u.manaMax&&u.mana<u.manaMax*0.25?0.8:1);
+  const adj=(v,a)=>v*(u.usedAb&&u.usedAb.has(a)&&a!==u.attackId?0.85:1)*(mc(a)>0&&u.manaMax&&u.mana<u.manaMax*0.25?0.8:1)*(riseSave&&mc(a)>0&&!AB[a].revive&&u.mana-mc(a)+regenM<riseCost?0.5:1);
   const bundle=(C0,budget)=>{const by=new Map();for(const [v,go,a,kill] of C0){const w=adj(v,a);if(w>0.5&&(!by.has(a)||by.get(a)[0]<w))by.set(a,[w,go,a,kill||null])}
     const it=[...by.values()].sort((x,y)=>y[0]-x[0]).slice(0,8),c=x=>cost(u,x[2]);let best={v:0,first:null};
     const tryS=set=>{const v=set.reduce((s,x)=>s+x[0],0);if(v>best.v){const spent=set.reduce((s,x)=>s+c(x),0);best={v,first:set[0],kills:set.map(x=>x[3]).filter(Boolean),esc:set.some(x=>AB[x[2]]&&builtOut(AB[x[2]]))||escapes.some(a=>!set.some(x=>x[2]===a)&&cost(u,a)<=budget-spent)}}}; // the most valuable action of the set goes first (set-ups first lost: 47%); esc: it can get out after
@@ -506,7 +518,7 @@ function step(E,u){
   // shared out among the other targets in their reach. Tanks mind it less, the badly hurt more, and a tile where it could die costs its future turns too.
   // what an HP is worth to this unit, beside its side's: output per HP left. A glass cannon minds danger more, a full tank less, so the blows land where they cost least.
   const frag=m=>outOf(m)/Math.max(1,m.hp/(m.factor||1)),fragAvg=mates.reduce((a,m)=>a+frag(m),0)/Math.max(1,mates.length);
-  const LAMBDA=mad?0:0.5*Math.min(3,frag(u)/Math.max(1e-6,fragAvg));   // tai_vs against phase 3: 0.4 to 0.7 best (3v3 about 51%, 5v5 about 54%); 1.2 loses, 3 loses badly
+  const LAMBDA=mad?0:0.5*Math.min(3,frag(u)/Math.max(1e-6,fragAvg))*(PLAN?PLAN.nerve:1);   // tai_vs against phase 3: 0.4 to 0.7 best (3v3 about 51%, 5v5 about 54%); 1.2 loses, 3 loses badly
   // Casts in the air (2026-12-22): a hex a harmful cast is set to land on is worth leaving. One that follows this unit can't be dodged, but it can be
   // carried away from friends; one that follows someone else may have moved on by the time it lands.
   const inAir=[];for(const c of alive()){const K=c.cast;if(!K||K.boss||c===u||!K.tile)continue;const A=LO.resolve(c,AB[K.a]);if(A.k!=='dmg'&&A.k!=='debuff')continue;if(c.team===u.team&&!LO.friendly(A)&&A.area)continue;
@@ -520,14 +532,13 @@ function step(E,u){
   // a foe the plan kills threatens nothing (user, 2026-12-19: a unit may dive if it kills what threatens it)
   const dCache=new Map(),D=(x,y,gone)=>{if(gone&&gone.length)return dangerAt(x,y,gone);const k=x+','+y;if(!dCache.has(k))dCache.set(k,dangerAt(x,y));return dCache.get(k)};
   // Phase 5, roles and the group (design/ai_tactics.md). A tile's place in the side's shape, in HP: the role comes from the class's role tag.
-  const CLS=typeof GAME_DATA!=='undefined'?GAME_DATA.classes:{};
-  const ENTRY={squire:'tank',scout:'ranged',acolyte:'healer',apprentice:'caster'},roleOf=m=>{const id=m.owner?m.job:m.root||m.job,c=CLS[id]||{};return c.role==='entry'?ENTRY[id]||'melee':c.role||'melee'};   // a summon is its own kind (the simulator's root is its caller, for the stats)
   const myRole=roleOf(u),others=mates.filter(m=>m!==u&&!m.obj&&!m.totem&&!m.owner);
   const fragM=m=>outOf(m)/Math.max(1,m.hp/(m.factor||1)),fragAll=others.concat([u]).reduce((a,m)=>a+fragM(m),0)/Math.max(1,others.length+1);
   const inReachOf=(p,f)=>dist(f,p)<=(f.mv||3)+reachOf(f);
   const inFight=foes.some(f=>!hidden(f,u)&&(inReachOf(u,f)||others.some(m=>inReachOf(m,f))));   // the fight has begun for this side
+  const planV=(x,y)=>(PLAN?PLAN.tile(x,y):0)+riseTile(x,y);
   const cx=others.length?others.reduce((a,m)=>a+m.x,0)/others.length:u.x,cy=others.length?others.reduce((a,m)=>a+m.y,0)/others.length:u.y;
-  const posV=(x,y,gone)=>(ins.kind?INS.planBias(ins,u,{x,y},ictx):0)+LO.pv.aiTile(u,x,y)+(mad?0:shapeV(x,y,gone));   // a mindless creature keeps no shape
+  const posV=(x,y,gone)=>(ins.kind?INS.planBias(ins,u,{x,y},ictx):0)+LO.pv.aiTile(u,x,y)+(mad?0:shapeV(x,y,gone)+planV(x,y));   // a mindless creature keeps no shape
   const shapeV=(x,y,gone)=>{if(!EF||!others.length)return 0;const p={x,y};let v=0;
     if(!inFight)v-=0.5*Math.max(0,Math.hypot(x-cx,(y-cy)*0.87)-2);   // still closing: keep with the side, don't race ahead
     {
@@ -536,8 +547,8 @@ function step(E,u){
       if(myRole==='healer'||myRole==='support')v+=2*others.filter(m=>dist(m,p)<=3).length/others.length;   // near the ones it must reach
       if(myRole==='ranged'||myRole==='caster'){const nf=Math.min(99,...foes.map(f=>dist(f,p)));if(others.some(m=>dist(m,p)<=2&&Math.min(99,...foes.map(f=>dist(f,m)))<nf))v+=1}}   // a friend between it and the foes
     return v};
-  {const FREE=C.filter(c=>AB[c[2]]&&AB[c[2]].free&&c[0]>0).sort((p,q)=>q[0]-p[0]);   // free actions (Beastlord orders): not part of the AP plan; a Hunt waits for the last blow, the others go at once
-    if(FREE.length){for(let i=C.length-1;i>=0;i--)if(AB[C[i][2]]&&AB[C[i][2]].free)C.splice(i,1);
+  {const gratis=a=>AB[a]&&(AB[a].free||LO.stanceFree(u,AB[a])),FREE=C.filter(c=>gratis(c[2])&&c[0]>0).sort((p,q)=>q[0]-p[0]);   // free actions (Beastlord orders): not part of the AP plan; a Hunt waits for the last blow, the others go at once
+    if(FREE.length){for(let i=C.length-1;i>=0;i--)if(gratis(C[i][2]))C.splice(i,1);
       const f0=FREE[0],paid=C.some(c=>c[0]>=3);if(AB[f0[2]].order!=='hunt'||!paid){if(E.trace)E.trace(u,ok,FREE,{first:f0});return seq(f0[1](),()=>true)}}}
   const here=bundle(C,L);let there=null,back=null,hereR=null;
   if(E.trace)E.trace(u,ok,C,here,a=>cost(u,a)>L?'ap':AB[a].ct>0&&u.cast?'casting':blockReason(u,a)||'other');   // the skill diagnostic (tools/ai_skill_trace.js): what was usable, what got a value, what was taken
@@ -561,7 +572,7 @@ function step(E,u){
     const topE=effs.find(e=>e[1]===topP),ranged=!!topE&&LO.resolve(u,AB[topE[0]]).r>=AI.rangedMinRange;
     const upOver=(x,y)=>{if(!ranged)return 0;let b=0;for(const f of bold)if(dmgA.some(A=>canHit(u,A,{x,y,st:u.st,size:u.size},f)))b=Math.max(b,ht(x,y)-ht(f.x,f.y));return Math.min(AI.rangedHeightCap,Math.max(0,b))*AI.rangedHeightPerLevel};
     const score0=(x,y)=>{const hit=bold.some(f=>dmgA.some(A=>canHit(u,A,{x,y,st:u.st,size:u.size},f)));return(hit?AI.canHitScoreBonus+nd(x,y)+upOver(x,y):-nd(x,y))+(ins.kind||ins.hitRun?INS.tileBias(ins,u,{x,y},hit,ictx):0)+ht(x,y)*AI.heightScorePerLevel-(mad?0:hzRisk(x,y))-(holyGround.length&&holyGround.some(g=>g.x===x&&g.y===y&&g.team!==u.team)?8:0)-(wilds.length&&wilds.some(g=>g.x===x&&g.y===y&&(g.team!==u.baseTeam||g.kind==='thorn'||g.kind==='burn'))?8:0)};
-    const score=(x,y)=>score0(x,y)-(EF&&!mad&&!inFight&&others.length?Math.max(0,Math.hypot(x-cx,(y-cy)*0.87)-2):0);   // closing in: keep with the side (phase 5)
+    const score=(x,y)=>PLAN&&PLAN.waiting?planV(x,y)-LAMBDA*D(x,y)+ht(x,y)*AI.heightScorePerLevel-hzRisk(x,y):score0(x,y)+(mad?0:planV(x,y))-(EF&&!mad&&!inFight&&others.length?Math.max(0,Math.hypot(x-cx,(y-cy)*0.87)-2):0);   // closing in: keep with the side (phase 5)
     const zRisk=path=>{let at0={x:u.x,y:u.y},n=0;for(const [px,py] of path){n+=LO.zoneStrikers(u,at0,alive(),dist,walls,ROUND()).length;at0={x:px,y:py}}return mad?0:n*35}; // walking out of a zone costs a blow
     if(u.aim>0&&bold.some(f=>!hidden(f,u)&&dmgA.some(A=>canHit(u,A,u,f)))){if(fin.length&&fin[0][0]>0.5){return seq(fin[0][1](),()=>true)}return false} // Aim is worth more than a better tile while a shot is on
     let best=null,bs=score(u.x,u.y);
