@@ -88,6 +88,34 @@ LOOKS = {
     ('human', 'apprentice_f'): {'src': 'human_apprentice_f.jpg', 'cloth': 'hoodie', 'bit': 60},
     ('human', 'archer'): {'src': 'human_archer.jpg', 'cloth': 'green'},
     ('human', 'archer_f'): {'src': 'human_archer_f.jpg', 'cloth': 'green'},
+    ('npc', 'voss'): {'src': 'npc_voss.jpg'},
+    ('npc', 'harte'): {'src': 'npc_harte.jpg'},
+    ('npc', 'corley'): {'src': 'npc_corley.jpg'},
+    ('npc', 'corisande'): {'src': 'npc_corisande.jpg'},
+    ('npc', 'osric'): {'src': 'npc_osric.jpg', 'swap': {(2, 0): 'npc_osric_20.png', (2, 1): 'npc_osric_21.png', (2, 2): 'npc_osric_22.png', (2, 3): 'npc_osric_23.png', (3, 0): 'npc_osric_30.png', (3, 1): 'npc_osric_31.png', (3, 2): 'npc_osric_32.png', (3, 3): 'npc_osric_33.png'}},
+    ('npc', 'old_standard'): {'src': 'npc_old_standard.jpg'},
+    ('npc', 'rook'): {'src': 'npc_rook.jpg'},
+    ('npc', 'wil'): {'src': 'npc_wil.jpg'},
+    ('npc', 'crane'): {'src': 'npc_crane.jpg'},
+    ('npc', 'dov'): {'src': 'npc_dov.jpg'},
+    ('npc', 'marsh'): {'src': 'npc_marsh.jpg', 'tall': 244},
+    ('npc', 'harrow'): {'src': 'npc_harrow.jpg'},
+    ('npc', 'agathe'): {'src': 'npc_agathe.jpg', 'swap': {(2, 1): 'npc_agathe_21.png', (2, 2): 'npc_agathe_22.png', (2, 3): 'npc_agathe_23.png', (3, 2): 'npc_agathe_32.png'}},
+    ('npc', 'hask'): {'src': 'npc_hask.jpg'},
+    ('npc', 'kit'): {'src': 'npc_kit.jpg'},
+    ('npc', 'nell'): {'src': 'npc_nell.jpg'},
+    ('npc', 'tobb'): {'src': 'npc_tobb.jpg'},
+    ('npc', 'tobin'): {'src': 'npc_tobin.jpg'},
+    ('npc', 'brielle'): {'src': 'npc_brielle.jpg'},
+    ('npc', 'teodor'): {'src': 'npc_teodor.jpg'},
+    ('npc', 'vell'): {'src': 'npc_vell.jpg'},
+    ('npc', 'aldric'): {'src': 'npc_aldric.jpg'},
+    ('npc', 'ysolde'): {'src': 'npc_ysolde.jpg'},
+    ('npc', 'wen'): {'src': 'npc_wen.jpg', 'tall': 245},
+    ('npc', 'aldo'): {'src': 'npc_aldo.jpg'},
+    ('npc', 'ilvane'): {'src': 'npc_ilvane.jpg'},
+    ('npc', 'maren'): {'src': 'npc_maren.jpg'},
+    ('npc', 'thorne'): {'src': 'npc_thorne.jpg'},
     ('human', 'shaman'): {'src': 'human_shaman.jpg', 'cloth': 'hide', 'tall': 245},
     ('human', 'shaman_f'): {'src': 'human_shaman_f.jpg', 'cloth': 'hide'},
 }
@@ -165,7 +193,8 @@ def glow(path, kind):
 def figures(rgb):
     a = rgb.astype(np.float32)
     H, W = a.shape[:2]
-    k = np.minimum(a[..., 0], a[..., 2]) - a[..., 1]                      # how magenta
+    green = a[4, 4, 1] > 200 and a[4, 4, 0] < 80                          # purple clothes come on a green background
+    k = a[..., 1] - np.maximum(a[..., 0], a[..., 2]) if green else np.minimum(a[..., 0], a[..., 2]) - a[..., 1]   # how much background
     m = (k < 70).astype(np.uint8)
     n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
     out, at = {}, {}
@@ -177,10 +206,13 @@ def figures(rgb):
         p, q = a[y:y + h, x:x + w].copy(), k[y:y + h, x:x + w]
         er = lambda s: cv2.erode(M.astype(np.uint8), np.ones((s, s), np.uint8), borderValue=0) > 0
         e = np.clip(q - 6, 0, None) * (M & ~er(3))                         # take the background's tint off the edge
-        p[..., 0] -= e
-        p[..., 2] -= e
-        warm = M & ~er(9) & (p[..., 0] > p[..., 1] + 25)
-        p[..., 2] = np.where(warm, np.minimum(p[..., 2], p[..., 1] * .78), p[..., 2])
+        if green:
+            p[..., 1] -= e
+        else:
+            p[..., 0] -= e
+            p[..., 2] -= e
+            warm = M & ~er(9) & (p[..., 0] > p[..., 1] + 25)
+            p[..., 2] = np.where(warm, np.minimum(p[..., 2], p[..., 1] * .78), p[..., 2])
         key = (int((y + h / 2) // (H / 4)), int((x + w / 2) // (W / 4)))
         at[key] = (x, y)
         out[key] = np.dstack([np.clip(p, 0, 255), M * 255.]).astype(np.uint8)
@@ -368,7 +400,7 @@ def build(race, look, d):
             if k[0] > 1:
                 figs[k] = steel_boots(figs[k], k == (3, 3))
     s = d.get('tall', TALL) / figs[(0, 0)].shape[0]                          # 'tall': with a hat or hood, so the body stays as big as the others'
-    sheets = {t: Image.new('RGBA', (CELL * 4, CELL * 4)) for t in ('ally', 'enemy')}
+    sheets = {t: Image.new('RGBA', (CELL * 4, CELL * 4)) for t in (('npc',) if race == 'npc' else ('ally', 'enemy'))}   # a named character has one sheet for both sides
     for (r, c), f in figs.items():
         ax, ay = stands_at(f, c == 3 and r % 2)
         for t, sh in sheets.items():
@@ -382,13 +414,38 @@ def build(race, look, d):
             assert x >= 1 and y >= 1 and x + im.width < CELL and y + im.height < CELL, (look, r, c, x, y, im.size)
             sh.paste(im, (c * CELL + x, r * CELL + y))
     for t, sh in sheets.items():
-        p = os.path.join(OUT, race, t, look + '.png')
+        p = os.path.join(OUT, race, look + '.png') if race == 'npc' else os.path.join(OUT, race, t, look + '.png')
         os.makedirs(os.path.dirname(p), exist_ok=True)
         sh.quantize(256, method=Image.FASTOCTREE, dither=0).save(p, optimize=True)
         print(os.path.relpath(p), os.path.getsize(p) // 1024, 'KB')
 
 
 WEAPONS = {
+    'axe': ['....................ooooo',
+            '...................owwwwwo',
+            '...................owmmmmwo',
+            'ooooooooooooooooooooommmmwo',
+            'obBbBbBbbbbbbbbbbbbbodmmmwo',
+            'oBbBbBbBBBBBBBBBBBBBodmmmwo',
+            'oooooooooooooooooooooddmmwo',
+            '....................oddmmwo',
+            '.....................oddmwo',
+            '......................oodwo',
+            '........................oo',
+            '',
+            ''],
+    'halberd': ['..................................ooo',
+                '.................................owwwo',
+                '.................................owmmwo',
+                '................................oowmmmwo',
+                'oooooooooooooooooooooooooooooooooogmmmmoooooo',
+                'obbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbgwwwwwwwwwwoo',
+                'oBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBGddddddddddoo',
+                'ooooooooooooooooooooooooooooooooooGmmdoooooo',
+                '................................ooommo',
+                '..................................omo',
+                '...................................o',
+                ''],
     'claws': ['......ooooooooo',
               '....ooowwwwwwwwoo',
               '..oobBommmmmmmooo',

@@ -7,7 +7,7 @@ const NAMES=['Lord Marshal Voss','Steward Harrow','Lord Osric','Lady Corisande H
 (async()=>{
   ok(IDS.every(k=>fs.existsSync(__dirname+'/../game/sprites/gai/npc/'+k+'.png')),'all 28 sheets are in game/sprites/gai/npc/ (shown with ?lpc=0)');
   const b=await chromium.launch();const p=await b.newPage({viewport:{width:780,height:700},hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
-  const seen=new Set();p.on('response',r=>{const m=r.url().match(/sprites\/lpc\/npc\/(\w+)\.png/);if(m&&r.ok())seen.add(m[1])});
+  const seen=new Set();p.on('response',r=>{const m=r.url().match(/sprites\/key\/npc\/(\w+)\.png/);if(m&&r.ok())seen.add(m[1])});
   await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(2500);
   const m=await p.evaluate(n=>({ids:n.map(x=>PORT.npcId(x)),other:["Osric's man",'Aldric',"Rook's rider","Harrow's clerk","Harrow Farms",'Raider Bowman'].map(x=>PORT.npcId(x))}),NAMES);
   ok(m.ids.join()===IDS.join(),'every name finds its character ('+m.ids+')');

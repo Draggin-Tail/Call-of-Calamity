@@ -146,6 +146,8 @@
     'human/necro': { weapon: 'wand', grip: 'B' }, 'human/necro_f': { weapon: 'wand', grip: 'B' }, 'human/enchanter_m': { weapon: 'wand', grip: 'B' }, 'human/enchanter': { weapon: 'wand', grip: 'B' },
     'human/beastlord': { weapon: 'claws', tall: .82 }, 'human/beastlord_f': { weapon: 'claws', tall: .82 }, 'human/siegebreaker': { weapon: 'crossbow' }, 'human/siegebreaker_f': { weapon: 'crossbow' },
     'human/apprentice': { weapon: 'wand', grip: 'B' }, 'human/apprentice_f': { weapon: 'wand', grip: 'B' }, 'human/archer': { weapon: 'bow', grip: 'B' }, 'human/archer_f': { weapon: 'bow', grip: 'B' } }; // sentinel: Rune Guard; a Monk and an Ascetic fight with bare fists
+  // Named characters: one sheet for both sides, key/npc/<id>.png, and the weapon each attacks with (Aldo and Teodor use their fists)
+  const KEY_NPC = { aldo: null, teodor: null, agathe: 'mace', aldric: 'mace', brielle: 'staff', corisande: 'wand', corley: 'sword', crane: 'dagger', dov: 'dagger', harrow: 'staff', harte: 'sword', hask: 'sword', ilvane: 'wand', kit: 'bow', maren: 'mace', marsh: 'crossbow', nell: 'bow', old_standard: 'halberd', osric: 'halberd', rook: 'sword', thorne: 'mace', tobb: 'mace', tobin: 'bow', vell: 'axe', voss: 'sword', wen: 'staff', wil: 'dagger', ysolde: 'sword' };
   const KEY = { idle: { n: 4, ms: 260, p: [0, 0, 0, 0] }, walk: { n: 4, ms: 110, p: [1, 2, 3, 2] }, attack: { n: 4, ms: 105, p: [4, 4, 5, 5] },
     hit: { n: 2, ms: 140, p: [6, 6] }, death: { n: 4, ms: 190, p: [6, 6, 7, 7] } };
   const KEY_AIM = { ...KEY, attack: { n: 4, ms: 105, p: [5, 5, 5, 5] } }; // a bow or crossbow is held out, not swung
@@ -156,7 +158,8 @@
   const KEY_TRY = /[?&]key=try/.test(location.search); // ?key=try dresses the classes without a new sheet in one of the others', to look at them in a battle
   const keySheet = (race, team, look) => { if (KEY_TRY && !KEY_LOOKS[race + '/' + look]) { const all = Object.keys(KEY_LOOKS), n = [...look].reduce((a, c) => a + c.charCodeAt(0), 0); [race, look] = all[n % all.length].split('/'); }
     const L = KEY_ART && KEY_LOOKS[race + '/' + look]; if (!L) return undefined;
-    const q = load('key/' + race + '/' + team + '/' + look); if (L.weapon) load('key/weapon/' + L.weapon);
+    return poseSheet('key/' + race + '/' + team + '/' + look, L); };
+  const poseSheet = (path, L) => { const q = load(path); if (L.weapon) load('key/weapon/' + L.weapon);
     return q.ok ? { im: q, key: L, anim: /bow$/.test(L.weapon) ? KEY_AIM : KEY, f: 300, k: 1.7, at: [.5, .84], tall: L.tall || .8 } : q.bad ? undefined : null; };
   // a race's own class art where it has it (portraits.js RACE_ART), else the human sheet
   const boardPath = (race, team, look) => { const art = window.PORT && PORT.raceArt ? PORT.raceArt(race, look, 'board') : look;
@@ -165,7 +168,8 @@
     if (!u || !u.job) return null;
     if (GAI && !u.totem && window.PORT && PORT.npcId) {
       const id = PORT.artId ? PORT.artId(u) : PORT.npcId((u.build && u.build.name) || u.n || u.name);   // a comrade by id, anyone else by name
-      if (GAI_NPC.includes(id)) { const l = LPC ? lpcSheet('npc/' + id) : undefined; if (l !== undefined) return l; const q = load('gai/npc/' + id); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
+      if (GAI_NPC.includes(id)) { const ks = KEY_ART ? poseSheet('key/npc/' + id, { weapon: KEY_NPC[id], grip: 'B' }) : undefined; if (ks !== undefined) return ks;
+        const l = LPC ? lpcSheet('npc/' + id) : undefined; if (l !== undefined) return l; const q = load('gai/npc/' + id); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
     }
     if (u.skin && SKINS[u.skin]) { const q = load('mon/' + u.skin); if (q.ok) return Object.assign({ im: q, ox: 0, oy: 0 }, SKINS[u.skin]); if (!q.bad) return null; } // one unit's own art
     if ((LPC || !GAI_MON[u.job]) && MON[u.job]) { const q = load('mon/' + u.job); if (q.ok) return Object.assign({ im: q, ox: 0, oy: 0 }, MON[u.job]); if (!q.bad) return null; }

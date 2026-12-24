@@ -9,6 +9,8 @@ const gone=looks.flatMap(l=>['ally','enemy'].map(t=>l.replace('/','/'+t+'/'))).f
 ok(looks.length>=5&&!gone.length,looks.length+' looks, each with an ally and an enemy sheet '+gone);
 const arms=[...new Set([...src.matchAll(/weapon: '(\w+)'/g)].map(m=>m[1]))].filter(w=>!fs.existsSync(__dirname+'/../game/sprites/key/weapon/'+w+'.png'));
 ok(!arms.length,'every weapon they hold has a picture '+arms);
+const npc=[...src.match(/KEY_NPC = \{([^}]*)\}/)[1].matchAll(/(\w+): (null|'(\w+)')/g)].map(m=>[m[1],m[3]]),lost=npc.filter(([k,w])=>[['npc/'+k],w?['weapon/'+w]:[]].flat().some(f=>!fs.existsSync(__dirname+'/../game/sprites/key/'+f+'.png')));
+ok(npc.length===28&&!lost.length,'all 28 named characters have a sheet and a weapon picture '+lost);
 (async()=>{const b=await chromium.launch();
   for(const q of ['','?key=0']){
     const p=await b.newPage({viewport:{width:390,height:780}});const errs=[],seen=[];p.on('pageerror',e=>errs.push(String(e)));
