@@ -257,10 +257,10 @@ window.GAME_DATA = window.GAME_DATA || {};
   const aimOf = (u, A, aim) => A.self ? { x: u.x, y: u.y } : aim;
   const aimSpec = A => (A.area === 'line' || A.area === 'cone') && (A.len || 0) > (A.r || 1) ? Object.assign({}, A, { r: A.len }) : A;
   // Metamagic (Wizard): Widen/Reach reshape the next spell. Active while the status is up, and while that spell resolves (u.metaNow).
-  const metaOn = (u, k) => u.st[k] > 0 || (k === 'widen' && !u.metaNow && u.st.overload > 0) || !!(u.metaNow && u.metaNow[k]);
+  const metaOn = (u, k) => u.st[k] > 0 || !!(u.metaNow && u.metaNow[k]);
   const metaA = (u, A) => {
-    if (!u || !A || !LD().isSpell(A) || !(u.st.widen > 0 || u.st.reach > 0 || u.st.overload > 0 || u.metaNow)) return A;
-    let o = LD().nw.wide(u, A); if (metaOn(u, 'widen') && A.widen) o = Object.assign({}, o, A.widen);
+    if (!u || !A || !LD().isSpell(A) || !(u.st.widen > 0 || u.st.reach > 0 || u.metaNow)) return A;
+    let o = A; if (metaOn(u, 'widen') && A.widen) o = Object.assign({}, o, A.widen);
     if (metaOn(u, 'reach') && (o.area === 'line' || o.area === 'cone')) o = Object.assign({}, o, { len: (o.len || o.r || 1) + 2 });
     return o;
   };
@@ -777,7 +777,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (A.ontoWild && t && t.hp > 0 && !isBlocked(t, 'forcedMove')) { const spot = LD().ontoWild(wilds, u, t, nbrs, (x, y) => freeHex(t, x, y) && !noStop(x, y)); if (spot) { t.x = spot[0]; t.y = spot[1]; FORCED = true; try { trapCheck(t); } finally { FORCED = false; } } }
     if (A.shotBlink && !A.ct || A.flickerBlink) shotBlink(u, A);
     if (A.well && u.hp > 0) { // Gravity Well: the well opens and drags what it caught toward its centre (Twin: twice)
-      const c = { x: aimed.x, y: aimed.y, into: true }, passes = u.metaNow && u.metaNow.twin ? 2 : 1; LD().wellLay(wells, u, c, metaA(u, A).radius);
+      const c = { x: aimed.x, y: aimed.y, into: true }, passes = u.metaNow && u.metaNow.twin ? 2 : 1; LD().wellLay(wells, u, c, metaA(u, A).radius, passes > 1);
       for (let i = 0; i < passes; i++) for (const [h] of hits.slice().sort((p, q) => dist(p[0], c) - dist(q[0], c))) if (h.hp > 0 && !h.totem) forcedMove(h, c, CR.gravityWell.pull, 'pull', { src: u });
     }
     if (u.metaNow && A.k === 'dmg' && !u.metaDone) { // Metamagic riders
@@ -791,7 +791,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       }
       if (meta.twin && A.twin === 'repeat') { // cast it again: 40% damage, full status; retarget the nearest legal target, fizzle if none
         let t2 = t && t.hp > 0 && !hidden(t) ? t : enemies().filter(f => canHit(u, A, u, f)).sort((x, y) => dist(x, u) - dist(y, u))[0];
-        if (t2 && !over) { SCALE = MM.twinFraction; u.metaNow = { widen: meta.widen, reach: meta.reach }; try { resolveAct(u, a, t2, undefined); } finally { SCALE = 1; } }
+        if (t2 && !over) { SCALE = MM.twinFraction; u.metaNow = { widen: meta.widen, reach: meta.reach }; try { resolveAct(u, a, t2, undefined); } finally { SCALE = 1; u.metaNow = meta; } }
       }
     }
     u.shadeNow = null; u.debtNow = 0;
