@@ -40,7 +40,7 @@
 
   // ======================= Canal Steps: the party lands on the quay; the enemy holds the upper street =======================
   // Three ways up: the stair alley (one hex wide), the lean-to and the slate roof on the right, and, for the agile, crates and walls.
-  city('showcase_city', { name: 'Canal Steps (showcase)', place: 'showcase', depth: 2,
+  city('showcase_city', { name: 'Canal Steps (showcase)', depth: 2,
     ground: [
       '55555555555555',
       '55555555555555',
@@ -60,11 +60,11 @@
       '11111111111111'],
     // the alley, one hex wide, and the stair that winds up past the brick house to the roofs
     stairs: [[6, 8, 2.5, 0, -1], [6, 7, 3, 0, -1], [6, 6, 3.5, 0, -1], [6, 5, 4, 0, -1], [6, 4, 4.5, 0, -1],
-      [11, 4, 5.5, 1, 0], [12, 4, 6, 1, 0], [13, 4, 6.5, .5, -.87], [13, 3, 7, 0, -1], [13, 2, 7.5, 0, -1]],
+      [11, 4, 5.5, 1, 0], [12, 4, 6, 1, 0], [13, 4, 6.5, .5, -.87], [13, 3, 7, 0, -1], [13, 2, 7.5, 0, -1], [13, 1, 8, 0, -1], [13, 0, 8.5, 0, -1]],
     bridges: [[3, 10, 2], [3, 11, 1.5], [9, 11, 1]],
     blocks: [
-      { x: [0, 4], y: [0, 2], roof: ['s', 7.75], low: 'ash', up: 'plas', m: 'rtile', beam: 1, win: 'shutters', door: 'arch_door', at: .3 },
-      { x: [5, 5], y: [0, 2], roof: ['flat', 8.5], low: 'ash', m: 'ash', gate: 1 },
+      { x: [0, 4], y: [0, 2], roof: ['s', 8], low: 'ash', up: 'plas', m: 'rtile', beam: 1, win: 'shutters', door: 'arch_door', at: .3 },
+      { x: [5, 5], y: [0, 2], roof: ['flat', 9], low: 'ash', m: 'ash', gate: 1 },
       { x: [6, 7], y: [0, 1], roof: ['flat', 10], low: 'ash', m: 'ash', win: 'arch_window', crenel: 1 },
       { x: [8, 12], y: [0, 2], roof: ['s', 8], low: 'brick', up: 'plas', m: 'rshin', beam: 1, win: 'window', door: 'door', at: .62, sign: 1 },
       { x: [0, 2], y: [5, 8], roof: ['gable', 4.5], low: 'plas', m: 'rthat', beam: 1, win: 'window', door: 'door', at: .5 },
@@ -74,7 +74,7 @@
       { x: [11, 13], y: [8, 8], roof: ['flat', 3], low: 'siding', m: 'deck' },
       { x: [0, 2], y: [14, 15], roof: ['flat', 2], low: 'ash', m: 'deck' },
       { x: [10, 13], y: [13, 15], slant: -1, roof: ['s', 2], low: 'siding', m: 'rthat', beam: 1 }],
-    props: [[1, 0, '#'], [10, 0, '#'], [2, 6, '#'], [9, 7, '#'], [12, 5, '#'], [5, 7, 'c'], [3, 6, 'V'], [0, 9, 'c'], [5, 9, 'L'], [10, 9, 'V'], [13, 12, 'c'], [0, 12, 'V'], [0, 15, 'c'], [3, 3, 'L'], [9, 3, 'c'], [2, 12, 'L']],
+    props: [[1, 0, '#'], [10, 0, '#'], [2, 6, '#'], [9, 7, '#'], [12, 5, '#'], [5, 7, 'c'], [3, 6, 'V'], [0, 9, 'c'], [5, 9, 'L'], [10, 9, 'V'], [13, 13, 'c'], [0, 12, 'V'], [0, 15, 'c'], [3, 3, 'L'], [9, 3, 'c'], [2, 12, 'L']],
     P: [[5, 13], [6, 13], [7, 13], [8, 13], [5, 14], [6, 14], [7, 14], [8, 14]],
     E: [[7, 3], [5, 3], [4, 4], [7, 4], [8, 4], [2, 4], [1, 3], [9, 4]] });
 })();
