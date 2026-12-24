@@ -990,7 +990,7 @@
   // Madness: casting a spell hurts the caster by the mana spent, times their level factor.
   L.madness = (u, A, mana) => u && u.st && u.st.madness > 0 && L.isSpell(A) && mana > 0 ? Math.max(1, Math.round(mana * L.levelMods(u.lvl || 1).factor)) : 0;
   // ---- Gravity Well: one per caster; a ground area { x, y, radius, team, owner, turns } (L.fieldTick and L.fieldDrop age and drop it) ----
-  L.wellLay = (wells, owner, aim, radius) => { L.fieldDrop(wells, owner); wells.push({ x: aim.x, y: aim.y, radius, team: owner.baseTeam, owner, turns: G().combatRules.gravityWell.turns }); };
+  L.wellLay = (wells, owner, aim, radius, twin) => { L.fieldDrop(wells, owner); wells.push({ x: aim.x, y: aim.y, radius, team: owner.baseTeam, owner, turns: G().combatRules.gravityWell.turns + (twin ? G().combatRules.gravityWell.twinTurns : 0) }); };
   L.wellMult = (wells, u, t, A, dist) => A && A.k === 'dmg' && !A.well && L.isSpell(A) && wells.some(w => w.owner === u && dist(w, t) <= w.radius) ? 1 + G().combatRules.gravityWell.bonus : 1;
   // The foes a well drags, those nearest its centre first so the rest pack in around them.
   L.wellVictims = (w, units, dist) => units.filter(f => f.hp > 0 && !f.totem && dist(f, w) <= w.radius && dist(f, w) > 0).sort((a, b) => dist(a, w) - dist(b, w));
@@ -1607,11 +1607,9 @@
   // ---- Linger and Overload: metamagic for the next damage spell ----
   NW.shapes = A => !!A && A.k === 'dmg' && L.isSpell(A) && !A.isAttack;
   NW.meta = (u, A, meta) => { if (!NW.shapes(A) || !(on5(u, 'linger') || on5(u, 'overload'))) return meta; const m = Object.assign({}, meta);
-    if (on5(u, 'linger')) { m.linger = true; u.st.linger = 0; } if (on5(u, 'overload')) { m.overload = m.widen = true; u.st.overload = 0; } return m; };
+    if (on5(u, 'linger')) { m.linger = true; u.st.linger = 0; } if (on5(u, 'overload')) { m.overload = true; u.st.overload = 0; } return m; };
   const loaded = u => u.metaNow ? !!u.metaNow.overload : on5(u, 'overload');
   NW.over = (u, A) => u && NW.shapes(A) && loaded(u) ? 2 : 1;
-  // A spell with no wider form of its own: one hex more every way
-  NW.wide = (u, A) => !A.wided && !A.widen && A.area && A.area !== 'chain' && NW.shapes(A) && loaded(u) ? Object.assign({}, A, { wided: 1 }, A.area === 'splash' || A.area === 'ring' ? { radius: (A.radius || 1) + 1 } : { len: (A.len || A.r || 1) + 1 }) : A;
   // ---- buffs that can be lifted, best first ----
   const LOOT = ['deathSave', 'undying', 'shield', 'empowered', 'steeled', 'breath', 'orders', 'haste', 'evasion', 'thorns', 'regen', 'bloodthirst', 'warded', 'clarity', 'standfast', 'farsight', 'quick', 'feral', 'rage', 'focus', 'tranquil', 'unmovable', 'vanish'];
   NW.best = t => LOOT.find(k => SSR()[k] && (SSR()[k].tick ? t.st[k] : t.st[k] > 0)) || null;
@@ -1671,7 +1669,7 @@
   NW.after = (u, A, aim) => { const E = on(), t = aim && aim.unit;
     if (u.shattered) { const c = u.shattered; u.shattered = null; if (c.st) c.st.exposed = 0; for (const f of near(c, 1, w => w.team === c.team && !w.obj)) E.apply(f, { exposed: 3 }, u); }
     if (A.wildEl) { u.wildNext = null; rollSpark(u); }
-    if (u.metaNow && u.metaNow.linger && aim && u.hp > 0) { const el = PV.elementOf(A) || 'arcane'; NW.lay(u, 'linger', A.area && A.area !== 'chain' ? E.shape(u, A, aim) : [[aim.x, aim.y]], { el, dmg: Math.max(1, Math.round(AW('linger').lingerPer.x * u.ma)) }); }
+    if (u.metaNow && u.metaNow.linger && aim && u.hp > 0) { const el = PV.elementOf(A) || 'arcane'; NW.lay(u, 'linger', A.area && A.area !== 'chain' ? E.shape(u, A, aim) : A.widenSplash && u.metaNow.widen ? around(aim, G().combatRules.metamagic.splashRadius).filter(([x, y]) => !E.rock(x, y)) : [[aim.x, aim.y]], { el, dmg: Math.max(1, Math.round(AW('linger').lingerPer.x * u.ma)) }); }
     if ((A.tags || []).includes('song') && A.area && !A.spendVerse && (A.k === 'dmg' || A.k === 'heal' || A.k === 'buff' || A.k === 'debuff')) u.lastSong = { a: E.cur() && E.cur().u === u && AW(E.cur().a).n === A.n ? E.cur().a : Object.keys(AB_()).find(k => AB_()[k].n === A.n), x: aim ? aim.x : u.x, y: aim ? aim.y : u.y };
     if (!A.nw || u.hp <= 0) return;
     if (A.onceFight) (u.oncePer = u.oncePer || new Set()).add(A.n);

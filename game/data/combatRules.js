@@ -69,7 +69,7 @@ window.GAME_DATA.combatRules = {
   summons: { maxPerOwner: 1, placement: 'adjacent', maxHeightStep: 1, initialMeter: 40, replaceOnRecast: true },
 
   // Gravity Well (Wizard): the well stays on the ground, pulls the foes inside at the end of every unit's turn, and its caster's other spells hit them harder.
-  gravityWell: { turns: 2, pull: 1, bonus: 0.2 },
+  gravityWell: { turns: 2, pull: 1, bonus: 0.2, twinTurns: 1 },   // twinTurns: how much longer Twin keeps it open (user, 2026-12-23)
   // Necromancer: the dead leave corpses (summons and totems do not). rounds = how long one lasts; reach = how far a corpse can be used; minions = how many the raises can keep (a Bone Golem counts as 2).
   corpses: { max: 6, rounds: 4, reach: 3, minions: 2 },
 
@@ -288,7 +288,7 @@ window.GAME_DATA.combatRules = {
     not_yet:        { label: 'Not Yet', desc: 'Not Yet: the next killing blow leaves it on 1 HP with a turn at once. It falls after that turn unless it kills.' },
     undying:        { label: "Martyr's Prayer", decrement: 'ownTurnEnd', desc: "Martyr's Prayer: cannot drop below 1 HP." },
     linger:         { label: 'Linger', decrement: 'ownTurnEnd', desc: 'Linger: its next damage spell stays on the ground for 2 turns.' },
-    overload:       { label: 'Overload', decrement: 'ownTurnEnd', desc: 'Overload: its next damage spell has double damage and a wider area, and lands just before its next turn.' },
+    overload:       { label: 'Overload', decrement: 'ownTurnEnd', desc: 'Overload: its next damage spell has double damage, and lands just before its next turn.' },
     dread_chain:    { negative: true, label: 'Chain of Dread', decrement: 'ownTurnEnd', desc: 'Chain of Dread: ending a turn more than 2 hexes from the Shadowknight drags it back in Fear.' },
     soul_claim:     { negative: true, label: 'Claimed Soul', decrement: 'ownTurnEnd', desc: 'Claimed Soul: if it falls, a Skeleton Warrior rises from its body for the Necromancer.' },
     trial:          { negative: true, label: 'Trial by Combat', decrement: 'ownTurnEnd', desc: 'Trial by Combat: it and its Paladin deal 30% more to each other and 30% less to anyone else.' },
