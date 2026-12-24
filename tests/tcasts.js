@@ -79,7 +79,7 @@ for(const [w,h] of [[390,844],[844,390]]){await p.setViewportSize({width:w,heigh
     const hits=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
     for(const [x,y] of spots){f.x=x;f.y=y;mode='entangle';preview=null;render();await tap(x,y);const e=document.getElementById('ask');if(getComputedStyle(e).display==='none'){bad.push([x,y,'none']);continue}n++;
       const r=e.getBoundingClientRect();if(r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight)bad.push([x,y,'off']);
-      for(const q of ['#hint','#cards','#acts','.zm']){const o=document.querySelector(q);if(o&&o.offsetHeight&&hits(r,o.getBoundingClientRect()))bad.push([x,y,q])}
+      for(const q of ['#hint','#cards','#acts','#cam']){const o=document.querySelector(q);if(o&&o.offsetHeight&&hits(r,o.getBoundingClientRect()))bad.push([x,y,q])}
       const el=document.elementFromPoint((r.left+r.right)/2,r.top+15);if(!e.contains(el))bad.push([x,y,'covered',el&&(el.id||el.className)])}
     const [x,y]=spots[Math.floor(spots.length*.6)];f.x=x;f.y=y;mode='entangle';preview=null;render();await tap(x,y);return{n,bad,x,y}});
   out.push((res.n>5&&!res.bad.length?'PASS ':'FAIL ')+'the menu sits on the open board, '+w+'x'+h+' ('+res.n+' tiles)'+(res.bad.length?' '+JSON.stringify(res.bad.slice(0,8))+' of '+res.bad.length:''));

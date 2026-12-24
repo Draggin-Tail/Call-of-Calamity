@@ -32,11 +32,15 @@ async function run(b,w,h,tag){
   ok(tag+': tags keep to two rows and the last counts the rest '+JSON.stringify(tags),tags.fits&&tags.regen&&tags.last==='+'+(tags.all-tags.n+1));
   ok(tag+': others\' turns hide the command menu',await p.evaluate(()=>{const a=active,b=busy;active=units.find(u=>u.team==='E');busy=true;render();const h=!document.getElementById('info').offsetHeight&&!!document.querySelector('#cards .uc.E');active=a;busy=b;render();return h&&!!document.getElementById('info').offsetHeight}));
   ok(tag+': the turn order shows portraits',await p.evaluate(()=>document.querySelectorAll('#bar .chip img').length>=4));
+  const clear=()=>p.evaluate(()=>{const B=[...document.querySelectorAll('#cam button')].map(e=>[e,e.getBoundingClientRect()]);return B.length===4&&B.every(([e,r])=>r.height>=36&&r.left>=0&&r.bottom<=innerHeight&&e===document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2)&&!['bar','obj','hint','cards','info','top'].some(i=>{const q=document.getElementById(i).getBoundingClientRect();return q.height&&q.left<r.right&&r.left<q.right&&q.top<r.bottom&&r.top<q.bottom}))});
+  const tipShown=v=>p.evaluate(v=>{const e=document.getElementById('coach');if(e)e.style.display=v},v);await tipShown('none'); // a first-week tip lies over everything until it is answered
+  ok(tag+': turn and zoom are on screen, clear of every panel',await clear());
+  const zq=await p.evaluate(()=>ZEFF);await p.click('#cam [aria-label="Zoom in"]');const zr=await p.evaluate(()=>ZEFF);await p.click('#cam [aria-label="Zoom out"]');ok(tag+': one tap zooms',zr>zq);await tipShown('');
   const z0=await p.evaluate(()=>ZEFF);await p.evaluate(()=>zoomBy(1.5));await p.waitForTimeout(300);
   const zz=await p.evaluate(()=>{const bw=document.getElementById('bw');bw.scrollTo(60,40);return {z:ZEFF,sw:bw.scrollWidth,cw:bw.clientWidth,sl:bw.scrollLeft,st:bw.scrollTop}});
   ok(tag+': zoom in makes the board bigger ('+z0.toFixed(2)+' -> '+zz.z.toFixed(2)+')',zz.z>z0);
   ok(tag+': a zoomed board can be panned',zz.sw>zz.cw&&zz.sl>0);
-  const t0=await p.evaluate(()=>VIEW.t);await p.evaluate(()=>document.querySelector('.zm .rot.r').click());await p.waitForTimeout(300);
+  const t0=await p.evaluate(()=>VIEW.t);await p.evaluate(()=>document.querySelector('#cam .rot.r').click());await p.waitForTimeout(300);
   ok(tag+': the rotate button turns the view',await p.evaluate(t=>VIEW.t===t+60,t0));
   await p.evaluate(()=>document.querySelector('#acts button.cmd').click());await p.waitForTimeout(300);
   ok(tag+': a skill list replaces the commands, with a back row',await p.evaluate(()=>!!document.querySelector('#acts button.back')&&![...document.querySelectorAll('#acts button')].some(x=>/^Move/.test(x.innerText))));
@@ -52,7 +56,8 @@ async function run(b,w,h,tag){
     o.atk=ask.innerText;o.two=c.length===2&&c[1].classList.contains('E');o.loss=!!c[1].querySelector('.loss');o.num=+document.querySelector('.pred .num').textContent===predict(active,mode,f).dmg;o.lit=document.querySelectorAll('#bar .chip.tgt').length>0;
     o.on=a.left>=0&&a.right<=innerWidth&&a.top>=0&&a.bottom<=innerHeight&&!hit(a,box(document.getElementById('cards')))&&!hit(a,box(document.getElementById('hint')));
     const h=HITS.find(q=>q.x===f.x&&q.y===f.y),cv=box(document.getElementById('cv')),x=cv.left+h.cx,y=cv.top+h.cy;o.seen=y<box(document.getElementById('cards')).top&&!(x>a.left&&x<a.right&&y>a.top&&y<a.bottom);
-    cancelAct();return o});
+    o.cam=!hit(a,box(document.getElementById('cam')))&&!hit(box(document.getElementById('cam')),box(document.getElementById('cards')));cancelAct();return o});
+  ok(tag+': turn and zoom stay clear while confirming',st.cam);
   ok(tag+': a move is confirmed beside its tile, with one card and no menu',/^Move here/.test(st.move)&&/Cancel/.test(st.move)&&!st.menu&&st.cards===1);
   ok(tag+': the height shown is the chosen tile\'s',st.hgt);ok(tag+': Cancel brings the menu back',st.back);
   ok(tag+': an attack shows two cards, the number and the HP it takes',/^Confirm · \d AP/.test(st.atk)&&st.two&&st.loss&&st.num);
@@ -76,7 +81,7 @@ async function run(b,w,h,tag){
   ok(tag+': the battle menu starts closed',!(await inView('#sh-retreat')));
   await p.evaluate(()=>document.getElementById('mnb').click());await p.waitForTimeout(200);
   ok(tag+': the ⋯ menu shows Log and Retreat',await inView('#sh-retreat')&&await p.evaluate(()=>[...document.querySelectorAll('#top span button')].some(x=>x.innerText.trim()==='Log'&&x.offsetParent)));
-  ok(tag+': the ⋯ menu holds the six camera buttons',await p.evaluate(()=>[...document.querySelectorAll('#top .zm button')].filter(b=>b.offsetHeight).length===6)&&await inView('.zm'));
+  ok(tag+': the ⋯ menu holds the camera height and centring',await p.evaluate(()=>[...document.querySelectorAll('#top .zm button')].filter(b=>b.offsetHeight).length===2)&&await inView('.zm'));
   ok(tag+': no page errors',!errs.length);if(errs.length)console.log(errs);
   await p.close();
 }
