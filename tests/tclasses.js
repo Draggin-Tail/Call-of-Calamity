@@ -49,10 +49,20 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
  await p.evaluate(()=>document.querySelector('#stv .stv-det').click());await p.waitForTimeout(100);
  await hold('#stv .stv-cc[data-c="shadowknight"]');s=await st();ok(!s.pop,o+': holding an unknown class shows nothing');
  await pick('sentinel');s=await st();
- ok(s.acts.join()==='Set primary,Set secondary',o+': an unlocked class can be set ('+s.acts+')');
+ ok(s.acts.join()==='Set primary,Set secondary,Learn',o+': an unlocked class can be set ('+s.acts+')');
+ // JP banked in a class that is not worn can be spent from here
+ await p.evaluate(()=>{const u=GAME_SHELL.state().roster[0];u.jp=u.jp||{};u.jp.sentinel=900});await pick('sentinel');
+ await click('#stv .stv-cdet .stv-acts button','Learn · 900 JP');await p.waitForTimeout(200);
+ await p.evaluate(()=>[...document.querySelectorAll('#stv .stv-list .stv-row')].find(r=>r.querySelector('.stv-jp:not(.no)')).click());await p.waitForTimeout(100);
+ await p.evaluate(()=>[...document.querySelectorAll('#stv .stv-acts button')].find(x=>/^Learn/.test(x.textContent)).click());await p.waitForTimeout(200);
+ const lu=await p.evaluate(()=>{const u=GAME_SHELL.state().roster[0];return{p:u.primary,jp:u.jp.sentinel,n:(u.learned.sentinel||[]).length}});
+ ok(lu.p==='squire'&&lu.jp<900&&lu.n===1,o+': Learn spends JP in an unlocked class that is not worn ('+JSON.stringify(lu)+')');
+ await click('#stv .stv-hdr button','Back');await p.waitForTimeout(150);s=await st();
+ ok(s.mode==='stv-classes'&&/sel/.test(s.cells.find(c=>c.c==='sentinel').cls),o+': Back from there returns to the class tree');
+ await p.evaluate(()=>{const u=GAME_SHELL.state().roster[0];u.jp.sentinel=0});await pick('sentinel');
  await click('#stv .stv-cdet .stv-acts button','Set secondary');await p.waitForTimeout(200);s=await st();
  let u=await p.evaluate(()=>{const u=GAME_SHELL.state().roster[0];return {p:u.primary,s:u.secondary}});
- ok(u.s==='sentinel'&&/sec/.test(s.cells.find(c=>c.c==='sentinel').cls)&&s.acts.join()==='Set primary,Remove secondary',o+': Set secondary works and the button turns into Remove');
+ ok(u.s==='sentinel'&&/sec/.test(s.cells.find(c=>c.c==='sentinel').cls)&&s.acts.join()==='Set primary,Remove secondary,Learn',o+': Set secondary works and the button turns into Remove');
  await shot('secondary');
  await click('#stv .stv-cdet .stv-acts button','Remove secondary');await p.waitForTimeout(200);
  u=await p.evaluate(()=>GAME_SHELL.state().roster[0].secondary||null);ok(u===null,o+': Remove secondary clears it');

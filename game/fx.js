@@ -83,7 +83,19 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     else { g.clearRect(0, 0, ov.width, ov.height); }
   }
   const pt = (x, y, lift) => ctx.proj(x, y, lift || 0);
-  const body = (x, y) => pt(x, y, 0.55 * pt(x, y, 0)[2]);
+  // The figure on a tile (SPR.shape: sheets differ a lot in height). foot, head: tile radii above the hex centre; k: its height against the
+  // 32 px figures the effects were first drawn for, held within reason. Kept for a moment per tile, so an effect on a unit that falls or leaves does not jump.
+  const FIG0 = { foot: -0.1, head: 1.3 }, FIG_H = 1.4, seenFig = new Map();
+  const figK = f => Math.max(0.85, Math.min(1.6, (f.head - f.foot) / FIG_H));
+  function shapeOf(u) { let s = null; try { s = u && ctx.shape && !(ctx.hidden && ctx.hidden(u)) && ctx.shape(u); } catch (e) { } return s || FIG0; }
+  function figAt(x, y) {
+    const key = x + ',' + y, u = ctx.unitOn && ctx.unitOn(x, y), t = now();
+    if (u) { const f = shapeOf(u); seenFig.set(key, { f, t }); return f; }
+    const o = seenFig.get(key); if (o && t - o.t < 2500) return o.f; if (o) seenFig.delete(key); return FIG0;
+  }
+  const body = (x, y) => { const f = figAt(x, y), R = pt(x, y, 0)[2]; return pt(x, y, (f.foot + (f.head - f.foot) * 0.46) * R); };
+  // the figure's feet and a radius in proportion to it: for drawings laid out over a body from the feet up
+  const figPt = (x, y) => { const f = figAt(x, y), p = pt(x, y, 0); return [p[0], p[1] - f.foot * p[2], p[2] * figK(f)]; };
 
   // ---------- drawing helpers ----------
   function glow(g, x, y, r, col, a) { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalAlpha = a; g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.globalAlpha = 1; }
@@ -167,7 +179,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
   }
   function ringPulse(unitXY, col, up, delay) { // buffs rise, debuffs sink
     addT(delay, 520, (g, p) => {
-      const [x, y, R] = pt(unitXY[0], unitXY[1], 0), lift = R * (up ? 1.4 * p : 1.4 * (1 - p)) , a = Math.sin(Math.min(1, p) * 3.14);
+      const [x, y, K] = figPt(unitXY[0], unitXY[1]), R = pt(unitXY[0], unitXY[1], 0)[2], lift = K * (up ? 1.4 * p : 1.4 * (1 - p)), a = Math.sin(Math.min(1, p) * 3.14);
       g.strokeStyle = col; g.lineWidth = 3; g.globalAlpha = a; g.beginPath(); g.ellipse(x, y - lift, R * .75, R * .75 * .5, 0, 0, 7); g.stroke();
       g.fillStyle = col; for (let i = 0; i < 6; i++) { const an = i * 1.047 + p * 2, yy = y - lift - (up ? 1 : -1) * R * .5 * p; g.beginPath(); g.arc(x + Math.cos(an) * R * .6, yy + Math.sin(an) * R * .3, R * .07, 0, 7); g.fill(); }
       g.globalAlpha = 1;
@@ -175,7 +187,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
   }
   function healMotes(tx, ty, delay) {
     addT(delay, 700, (g, p) => {
-      const [x, y, R] = pt(tx, ty, 0); g.fillStyle = '#8ff0a8';
+      const [x, y, R] = figPt(tx, ty); g.fillStyle = '#8ff0a8';
       for (let i = 0; i < 8; i++) { const ph = (p + i / 8) % 1, xx = x + Math.sin(i * 2.1 + p * 4) * R * .55, yy = y - R * (.2 + 1.3 * ph); g.globalAlpha = Math.sin(ph * 3.14) * (1 - p * .5); g.fillRect(xx - R * .04, yy - R * .1, R * .08, R * .2); g.fillRect(xx - R * .1, yy - R * .04, R * .2, R * .08); }
       g.globalAlpha = 1; glow(g, x, y - R * .5, R * .9, '#5fe08a', .35 * (1 - p));
     });
@@ -237,7 +249,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     o = o || {}; const s = sp() || 1, hitIn = e.impact * s, delay = Math.max(0, (o.at || 0) - hitIn);
     FXS.play(key, () => {
       const [px, py, R] = e.ground ? pt(x, y, 0) : body(x, y);
-      if (!o.aim || !e.dir) return [px, py, fxScale(R)];
+      if (!o.aim || !e.dir) return [px, py, fxScale(R) * (o.fit === 0 ? 1 : Math.max(1, Math.min(1.2, figK(figAt(x, y)))))]; // art on a body grows with the body
       const [ax, ay] = body(o.aim.x, o.aim.y), dx = ax - px, dy = ay - py; // beams point at the target (mirrored when it is to the left)
       return [px, py, fxScale(R), dx < 0 ? Math.atan2(dy, -dx) : Math.atan2(dy, dx)];
     }, { flip: !!((o.flip || (o.aim && pt(o.aim.x, o.aim.y, 0)[0] < pt(x, y, 0)[0])) && e.dir), speed: 1 / s, delay, loop: false, skip: o.land ? e.impact : 0 }); // land: our own shot just flew in, so the sheet's lead-in (its own incoming arrow or fireball) stays hidden // a looping sheet (auras, bubbles) plays one pass here, or it never ends
@@ -288,9 +300,9 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
         const k = P('line'), e = FXS.info(k);
         fl = e && e.dir ? sheetAt(k, u.x, u.y, { aim }) : sheetAt(k, aim.x, aim.y); sparks(struck, fl);
       } else if (A.area && (A.self || A.area === 'all' || A.area === 'ring')) {
-        fl = sheetAt(P('ring'), u.x, u.y); sparks(struck, fl);
+        fl = sheetAt(P('ring'), u.x, u.y, { fit: 0 }); sparks(struck, fl);
       } else if (A.area === 'splash') {
-        fl = sheetAt(P('area'), aim.x, aim.y); sparks(struck, fl, aim);
+        fl = sheetAt(P('area'), aim.x, aim.y, { fit: 0 }); sparks(struck, fl, aim);
       } else if (A.area) { // cones, stars, crosses, walls: a hit on each struck unit, nearest first
         const d = (a) => ctx.dist({ x: a[0], y: a[1] }, aim), order = struck.slice().sort((a, b) => d(a) - d(b));
         fl = order.length ? each(P('hit'), order, 70) : sheetAt(P('area'), aim.x, aim.y);
@@ -391,16 +403,18 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
       return fl;
     }
     shot(fk, bodyAt(u.x, u.y), bodyAt(aim.x, aim.y), { dur, arc: R0() * .35 });
-    if (boom) { fl = sheetAt(S('boom'), aim.x, aim.y, { at: dur }); order.forEach(([x, y]) => { if (x !== aim.x || y !== aim.y) sheetAt(W('spark'), x, y, { at: fl }); }); shake = { t0: now() + fl, dur: T(200), amp: 3 }; kick(); return fl; }
+    if (boom) { fl = sheetAt(S('boom'), aim.x, aim.y, { at: dur, fit: 0 }); order.forEach(([x, y]) => { if (x !== aim.x || y !== aim.y) sheetAt(W('spark'), x, y, { at: fl }); }); shake = { t0: now() + fl, dur: T(200), amp: 3 }; kick(); return fl; }
     fl = sheetAt(ik, aim.x, aim.y, { at: dur, flip: leftward, land: 1 });
     if (A.area) order.forEach(([x, y]) => { if (x !== aim.x || y !== aim.y) sheetAt(W('spark'), x, y, { at: fl + near([x, y]) * T(40) }); }); // pierce and lines
     return fl;
   }
   const R0 = () => (ctx && ctx.proj ? ctx.proj(0, 0, 0)[2] : 20);
 
-  // Status loops: one looping effect over each unit with a mapped status (FX_MAP.status), cycling every 1.6 s when it has several.
-  const HEAD = { stun: 1, dazed: 1, mez: 1, silence: 1, charm: 1, confused: 1, marked: 1, fear: 1, blind: 1, winded: 1, fatigue: 1,
-    judged: 1, quarry: 1, deathSave: 1, disarm: 1 };
+  // Status loops: looping effects over each unit with a mapped status (FX_MAP.status), cycling every 1.6 s when several share a place.
+  // Up to three at once (user, 2026-12-24): one beside the head, one at the feet and one around the figure, each place taking turns.
+  const set = l => l.split(' ').reduce((o, k) => (o[k] = 1, o), {});
+  const HEAD = set('stun dazed mez silence charm confused fear blind winded fatigue judged deathSave disarm dizzy nulled dontAct lawbreaker trial lien condemn soul_claim reap dread_chain shared_fate blood_price empty_mind madness vigil not_yet undying');
+  const WRAP = set('shield warded runeward grounding spellbreak break_word unbent evasion freeze marked quarry spotted warned command_mark weak_point'); // a dome, a cloak or ice over the whole figure, or a target on its middle
   const ON = { guard: u => u.guard, charge: u => u.charge > 0 }; // these live on the unit, not in u.st
   const stOn = v => !!v && (typeof v !== 'number' || v > 0);
   function statusKeys(u) {
@@ -408,19 +422,25 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     return Object.keys(M).filter(k => (ON[k] ? ON[k](u) : stOn(u.st[k])) && FXS.info(M[k]));
   }
   let stLive = false;
-  const ST_SIZE = { scale: 0.5, headX: 0.5, headY: 1.05, footY: 0.05 };
+  const ST_SIZE = { scale: 0.5, headX: 0.62, headDown: 0.3, footY: 0.05, wrap: 1.12, wrapAlpha: 0.6, aim: 0.75, wide: 1.9 };
   function drawStatus(g, t) {
     stLive = false;
     if (!ctx || !ctx.units || !sp() || !sheetsOk()) return;
     for (const u of ctx.units()) {
       if (!u || u.hp <= 0 || stOn(u.st && u.st.vanish)) continue;
       const ks = statusKeys(u); if (!ks.length) continue; stLive = true;
-      const k = ks[Math.floor(t / 1600) % ks.length], key = FX_MAP.status[k], e = FXS.info(key);
-      // Kept small and out of the way (user, 2026-11-30): body loops sit at the feet, head loops beside the head below the health bar, so neither hides the sprite or its bar.
-      const [x0, y0, R] = pt(u.x, u.y, 0), s = fxScale(R) * ST_SIZE.scale;
-      const [x, y] = HEAD[k] ? [x0 + R * ST_SIZE.headX, y0 - R * ST_SIZE.headY] : [x0, y0 + R * ST_SIZE.footY];
-      const f = Math.floor((t + (u.x * 7 + u.y * 13) * 37) / e.ms) % e.n;
-      FXS.paint(g, { key, e, alpha: 0.85, flip: false }, f, x, y, s, 0);
+      const f = shapeOf(u), k = figK(f), [x0, y0, R] = pt(u.x, u.y, 0), places = [[], [], []];
+      for (const s of ks) { const key = FX_MAP.status[s], p = places[WRAP[s] ? 0 : HEAD[s] ? 2 : 1]; if (!p.includes(key)) p.push(key); } // statuses that share art show it once
+      places.forEach((p, i) => {
+        if (!p.length) return; const key = p[Math.floor(t / 1600) % p.length], e = FXS.info(key), fr = Math.floor((t + (u.x * 7 + u.y * 13) * 37) / e.ms) % e.n;
+        // Kept out of the way (user, 2026-11-30): foot loops low, head loops beside the head and below the health bar, and what surrounds the figure is see-through.
+        let x = x0, y = y0 - R * f.foot, s = fxScale(R) * ST_SIZE.scale * Math.min(1.3, k), alpha = 0.85;
+        if (i === 0 && !e.ground) { s = (f.head - f.foot) * R * ST_SIZE.aim / e.h; y = y0 - R * (f.foot + f.head) / 2; alpha = ST_SIZE.wrapAlpha; }
+        else if (i === 0) { s = (f.head - f.foot) * R * ST_SIZE.wrap / e.h; y += (e.h - e.py) * s - R * .1; alpha = ST_SIZE.wrapAlpha; if (y > y0 - R * f.foot + R * .2) y = y0 - R * f.foot + R * .2; }
+        else if (i === 1) { s = Math.min(s, R * ST_SIZE.wide / e.w); y += R * ST_SIZE.footY + (e.ground ? 0 : -R * .35 * k); } // no wider than its hex
+        else { x += R * ST_SIZE.headX * Math.min(1.25, k); y = y0 - R * (f.head - ST_SIZE.headDown * k) - (e.h / 2 - e.py) * s; }
+        FXS.paint(g, { key, e, alpha, flip: false }, fr, x, y, s, 0);
+      });
     }
   }
   FX.statusKeys = statusKeys;
@@ -553,8 +573,8 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(4,6,14,' + (0.45 * dimA).toFixed(3) + ')'; g.fillRect(0, 0, W, H); g.restore();
     g.save(); g.globalCompositeOperation = 'destination-out';
     for (const u of lit) { // soft cut-outs: the caster and its targets stay lit
-      if (!u || u.hp <= 0 && !u.dead) continue; const [x, y, R] = body(u.x, u.y);
-      g.save(); g.translate(x, y - R * 0.15); g.scale(1, 1.5); const gr = g.createRadialGradient(0, 0, 0, 0, 0, R * 1.05);
+      if (!u || u.hp <= 0 && !u.dead) continue; const [x, y, R0] = body(u.x, u.y), R = R0 * figK(figAt(u.x, u.y));
+      g.save(); g.translate(x, y - R * 0.1); g.scale(1, 1.5); const gr = g.createRadialGradient(0, 0, 0, 0, 0, R * 1.05);
       gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.65, 'rgba(0,0,0,.95)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R * 1.05, 0, 7); g.fill(); g.restore();
     }
@@ -714,7 +734,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     const delay = (FX.lag || 0) / (sp() || 1) + wait / (sp() || 1); qNext.set(u, Math.max(free, t) + T(o.gap || 260));
     const big = o.big || 1, jx = ((x * 7 + y * 13 + (lines[0].t.length * 5)) % 7 - 3) * 2, dur = o.dur || 1000;
     addT(delay, dur, (g, p) => {
-      const [px, py, R] = pt(x, y, 0), ease = 1 - Math.pow(1 - Math.min(1, p * 1.15), 3), rise = R * (1.6 + (o.rise || 1.0) * ease);
+      const [px, py, R] = pt(x, y, 0), ease = 1 - Math.pow(1 - Math.min(1, p * 1.15), 3), rise = R * (figAt(x, y).head + .25 + (o.rise || 1.0) * .8 * ease);
       const pop = p < .14 ? (p / .14 < .6 ? .5 + (p / .14) / .6 * .85 : 1.35 - .35 * ((p / .14 - .6) / .4)) : 1; // overshoot pop-in
       g.globalAlpha = p < .72 ? 1 : 1 - (p - .72) / .28; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
       let yy = py - rise;
@@ -757,10 +777,11 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
   };
   FX.shield = function (u, n) { // dome flash + "+N Shield"
     if (!ctx || !sp() || !u) return; const x = u.x, y = u.y, d = (FX.lag || 0) / (sp() || 1);
-    addT(d, 650, (g, p) => { const [px, py, R] = pt(x, y, 0), a = Math.sin(Math.min(1, p) * 3.14) * .8; g.globalAlpha = a * .45; g.fillStyle = '#7fc4ff'; g.beginPath(); g.ellipse(px, py - R * .55, R * .6, R * .85, 0, 0, 7); g.fill(); g.globalAlpha = a; g.strokeStyle = '#d6efff'; g.lineWidth = 2.5; g.stroke(); g.globalAlpha = 1; });
+    addT(d, 650, (g, p) => { const [px, py, R] = figPt(x, y), a = Math.sin(Math.min(1, p) * 3.14) * .8; g.globalAlpha = a * .45; g.fillStyle = '#7fc4ff'; g.beginPath(); g.ellipse(px, py - R * .68, R * .6, R * .85, 0, 0, 7); g.fill(); g.globalAlpha = a; g.strokeStyle = '#d6efff'; g.lineWidth = 2.5; g.stroke(); g.globalAlpha = 1; });
     if (n > 0) FX.num(u, n, { shield: 1 });
   };
   // per-status motif drawn over the unit; falls back to the generic rising/sinking ring
+  const FLARE = 0.8; // the size of a status's own art as it takes hold (loops afterwards are smaller)
   const MOTIF = {
     slow: ['#7fb8ff', 'chev', -1], haste: ['#ffe27a', 'chev', 1], stun: ['#ffe14d', 'stars'], mez: ['#ff8fd0', 'stars'], confused: ['#ffb86b', 'stars'],
     root: ['#6fae5a', 'vines'], pin: ['#6fae5a', 'vines'], burn: ['#ff7a33', 'flames'], poison: ['#8bd04a', 'drips'], bleed: ['#d94141', 'drips'],
@@ -769,11 +790,17 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
   };
   FX.status = function (u, kind, name) {
     if (!ctx || !sp() || !u) return; const m = MOTIF[name], d = (FX.lag || 0) / (sp() || 1) + 60;
+    const key = !m && sheetsOk() && window.FX_MAP && FX_MAP.status && FX_MAP.status[name], e = key && FXS.info(key);
+    if (e) { // no drawn motif: one pass of its loop, larger, with the ring under it
+      const x = u.x, y = u.y, h = FXS.play(key, () => { const f = figAt(x, y), [px, py, R] = pt(x, y, 0), q = (now() - h.t0) / 800; if (q >= 1) { FXS.stop(h); return null; } h.alpha = Math.sin(3.14 * Math.max(0, Math.min(1, q)));
+        return [px, py - R * (e.ground ? f.foot : (f.foot + f.head) / 2), fxScale(R) * figK(f) * FLARE]; }, { loop: true, delay: T(d), alpha: 0 });
+      kick();
+    }
     if (!m) { ringPulse([u.x, u.y], kind === 'debuff' ? '#c58bff' : '#ffd24c', kind !== 'debuff', d); return; }
     const [col, sh, dir] = m, x = u.x, y = u.y;
     if (sh === 'ring') { ringPulse([x, y], col, kind !== 'debuff', d); return; }
     addT(d, 700, (g, p) => {
-      const [px, py, R] = pt(x, y, 0), a = Math.sin(Math.min(1, p) * 3.14); g.fillStyle = col; g.strokeStyle = col; g.globalAlpha = a;
+      const [px, py, R] = figPt(x, y), a = Math.sin(Math.min(1, p) * 3.14); g.fillStyle = col; g.strokeStyle = col; g.globalAlpha = a;
       if (sh === 'chev') for (let i = 0; i < 3; i++) { const ph = (p + i / 3) % 1, yy = py - R * (dir > 0 ? .1 + 1.2 * ph : 1.3 - 1.2 * ph), w = R * .35; g.globalAlpha = a * Math.sin(ph * 3.14); g.lineWidth = 3; g.beginPath(); g.moveTo(px - w, yy + (dir > 0 ? w * .5 : -w * .5)); g.lineTo(px, yy); g.lineTo(px + w, yy + (dir > 0 ? w * .5 : -w * .5)); g.stroke(); }
       else if (sh === 'stars') for (let i = 0; i < 3; i++) { const an = p * 6 + i * 2.094; star4(g, px + Math.cos(an) * R * .55, py - R * 1.35 + Math.sin(an) * R * .2, R * .2); }
       else if (sh === 'vines') { g.lineWidth = 3; for (let i = 0; i < 3; i++) { const bx = px + (i - 1) * R * .4; g.beginPath(); g.moveTo(bx, py); g.quadraticCurveTo(bx + R * .25 * Math.sin(i * 2), py - R * .5 * Math.min(1, p * 2), bx - R * .1, py - R * .9 * Math.min(1, p * 2)); g.stroke(); leaf(g, bx - R * .1, py - R * .9 * Math.min(1, p * 2), R * .12, i); } }
@@ -789,9 +816,9 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
   };
   FX.blink = function (x0, y0, x1, y1) { // teleport: vanish puff at the origin, arrival ring + streak at the destination
     if (!ctx || !sp()) return; const d = (FX.lag || 0) / (sp() || 1);
-    addT(d, 420, (g, p) => { const [px, py, R] = pt(x0, y0, 0); glow(g, px, py - R * .5, R * (1 - .5 * p), '#c28bff', .7 * (1 - p)); sparks(g, px, py - R * .4, R, '#e0c8ff', p, 10, 1); });
+    addT(d, 420, (g, p) => { const [px, py, R] = figPt(x0, y0); glow(g, px, py - R * .5, R * (1 - .5 * p), '#c28bff', .7 * (1 - p)); sparks(g, px, py - R * .4, R, '#e0c8ff', p, 10, 1); });
     addT(d + 120, 480, (g, p) => { const [px, py, R] = pt(x1, y1, 0); ringW(g, px, py, R * (.3 + .9 * p), 3, '#e0c8ff', 1 - p); glow(g, px, py - R * .5, R * (.5 + .5 * p), '#c28bff', .6 * (1 - p)); });
-    addT(d, 360, (g, p) => { const a = pt(x0, y0, 0), b = pt(x1, y1, 0); g.strokeStyle = '#e0c8ff'; g.globalAlpha = (1 - p) * .6; g.lineWidth = 3; g.setLineDash([6, 8]); g.beginPath(); g.moveTo(a[0], a[1] - a[2] * .5); g.lineTo(b[0], b[1] - b[2] * .5); g.stroke(); g.globalAlpha = 1; });
+    addT(d, 360, (g, p) => { const a = pt(x0, y0, 0), b = pt(x1, y1, 0); g.strokeStyle = '#e0c8ff'; g.globalAlpha = (1 - p) * .6; g.lineWidth = 3; g.setLineDash([6, 8]); g.beginPath(); g.moveTo(a[0], a[1] - a[2] * .8); g.lineTo(b[0], b[1] - b[2] * .8); g.stroke(); g.globalAlpha = 1; });
   };
   FX.shove = function (x0, y0, x1, y1) { // forced move: dust streak along the path and a puff where it lands
     if (!ctx || !sp()) return; const d = (FX.lag || 0) / (sp() || 1);
