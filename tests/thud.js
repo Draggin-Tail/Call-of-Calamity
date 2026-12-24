@@ -40,6 +40,12 @@ async function run(b,w,h,tag){
   ok(tag+': the rotate button turns the view',await p.evaluate(t=>VIEW.t===t+60,t0));
   await p.evaluate(()=>document.querySelector('#acts button.cmd').click());await p.waitForTimeout(300);
   ok(tag+': a skill list replaces the commands, with a back row',await p.evaluate(()=>!!document.querySelector('#acts button.back')&&![...document.querySelectorAll('#acts button')].some(x=>/^Move/.test(x.innerText))));
+  const rows=await p.evaluate(()=>{const m=menu,ab=active.ab,pr=active.build.primary,o={n:0,bad:[]},hit=(a,b)=>a.height&&b.height&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
+    for(const j in JOBS){const l=(JOBS[j].ab||[]).filter(a=>AB[a]);if(!l.length)continue;active.ab=[active.attackId,...l];active.build.primary=j;menu='p';render();
+      if(hit(document.getElementById('hint').getBoundingClientRect(),document.getElementById('info').getBoundingClientRect()))o.bad.push(j+': under the hint');
+      for(const x of document.querySelectorAll('#acts button[data-sk]')){const s=x.querySelector('small'),X=LO.resolve(active,AB[x.dataset.sk]),mp=manaCost(active,x.dataset.sk);o.n++;if(!s.offsetHeight||!s.textContent.trim()||s.offsetHeight>28||(!AB[x.dataset.sk].tip&&(mp&&!s.textContent.includes(mp+' MP')||X.r>1&&!s.textContent.includes('range '+X.r))))o.bad.push(x.innerText)}}
+    active.ab=ab;active.build.primary=pr;menu=m;render();return o});
+  ok(tag+': every skill in every class list shows its numbers in two lines at most, clear of the hint ('+rows.n+' rows)',rows.n>300&&!rows.bad.length);if(rows.bad.length)console.log(rows.bad.slice(0,8));
   await p.evaluate(()=>document.querySelector('#acts button.back').click());await p.waitForTimeout(300);
   ok(tag+': back returns to the commands',await p.evaluate(()=>[...document.querySelectorAll('#acts button')].some(x=>/^Move/.test(x.innerText))));
   // ---- aim and confirm: the answer stands beside the target, the forecast between two cards

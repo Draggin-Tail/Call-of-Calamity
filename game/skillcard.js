@@ -53,7 +53,8 @@
   // What a row with no number, range or effect says instead, by tag.
   const BLANK = [['arrow', 'changes your arrows'], ['coating', 'coats your blade'], ['stance', 'stance'], ['trap', 'trap'], ['totem', 'totem'], ['song', 'song'], ['metamagic', 'next spell'], ['summon', 'summon'], ['buff', 'buff'], ['support', 'support']];
 
-  /* The second line of a battle menu row, as HTML. o = { id, unit, mana } */
+  /* The second line of a battle menu row, as HTML: damage, range, mana, waits and costs, then effects. o = { id, unit, mana, fit }
+     fit: about how many letters one line holds. The numbers always show; an effect that would pass it is left for the hold card. */
   function row(A, o) {
     const u = o.unit, R = resolve(u, A), n = v => '<span class="gc-n">' + esc(v) + '</span>', out = [], p = power(u, A, o.id);
     if (p) out.push(n(p.n) + (p.label === 'Damage' ? ' dmg' : ' ' + p.label.toLowerCase()));
@@ -66,9 +67,13 @@
     if (R.hpCostPct) out.push('-' + Math.round(R.hpCostPct * 100) + '% HP');
     if (R.k === 'summon' && !R.place) out.push(R.revive ? 'needs a body' : 'summon');
     if (R.corpse) out.push('needs a corpse');
-    const all = out.concat(effects(R).map(e => esc(e[0])));
-    if (!all.length) all.push(esc(BLANK.find(t => (A.tags || []).includes(t[0])) ? BLANK.find(t => (A.tags || []).includes(t[0]))[1] : A.k === 'heal' ? 'heal' : A.k === 'dmg' ? 'attack' : 'on yourself'));
-    return all.filter(x => !(p && p.label === 'Shield' && x === 'Shield')).map(x => '<span class="gc-bit">' + x + '</span>').join(' · ');
+    const all = out.slice(), len = x => x.replace(/<[^>]*>/g, '').length + 3;
+    let used = all.reduce((t, x) => t + len(x), 0);
+    for (const e of effects(R)) { if (e[0] === A.n || p && p.label === 'Shield' && e[0] === 'Shield') continue; const x = esc(e[0]); if (all.length && o.fit && used + len(x) > o.fit + 3) continue; all.push(x); used += len(x); }
+    const kind = BLANK.find(t => (A.tags || []).includes(t[0]));
+    if (kind && !p && !r && all.length === out.length && !all.includes(kind[1])) all.push(kind[1]); // only waits and costs so far: say what it is
+    if (!all.length) all.push(esc(kind ? kind[1] : A.k === 'heal' ? 'heal' : A.k === 'dmg' ? 'attack' : 'on yourself'));
+    return all.map(x => '<span class="gc-bit">' + x + '</span>').join(' · ');
   }
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = text; return e; };
