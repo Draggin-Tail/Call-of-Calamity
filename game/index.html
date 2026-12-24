@@ -369,7 +369,7 @@ function applyShell(bf){LANDS=bf.landmarks||[];HAZE=bf.haze||0;SHELL=bf.shell||n
 // KIT says how a kind is painted: wall texture, roof or top texture, timber frame, windows, battlements, stakes.
 const KIT={
   cottage:{name:'Cottage roof',wall:'plaster',roof:'thatch',frame:1,win:1,pitch:1},
-  barn:{name:'Barn roof',wall:'planks',roof:'shingle',frame:1,pitch:1,wide:1},
+  barn:{name:'Barn roof',wall:'siding',roof:'shingle',frame:1,pitch:1,wide:1},
   chapel:{name:'Chapel roof',wall:'ashlar',roof:'slate',win:'arch',pitch:1},
   barracks:{name:'Barracks roof',wall:'plaster',roof:'rooftile',frame:1,win:1,pitch:1},
   tower:{name:'Tower top',wall:'ashlar',top:'stone',crenel:1,win:'slit'},
@@ -400,23 +400,23 @@ const KIT={
   stall:{name:'Market stall',wall:'planks',roof:'awning_red',pitch:1},
   stallb:{name:'Market stall',wall:'planks',roof:'awning_blue',pitch:1},
   river:{name:'River',wall:'stone',top:'water',tint:'rgba(126,226,188,.36)'},
-  bridge:{name:'Bridge',wall:'logs',top:'planks',tint:'rgba(96,58,26,.5)'},
+  bridge:{name:'Bridge',wall:'logs',top:'planks',tint:'rgba(96,58,26,.14)'},
   fountain:{name:'Fountain',wall:'ashlar',top:'water',solid:1,fountain:1},
   steps:{name:'Stone steps',wall:'ashlar',top:'stone'},
   paving:{name:'Stonework',wall:'ashlar',top:'stone',lip:1},
   wall:{name:'Yard wall',wall:'ashlar',top:'stone',lip:1},
-  scaffold:{name:'Timber scaffold',wall:'logs',top:'planks',lip:1,tint:'rgba(96,58,26,.5)'},
+  scaffold:{name:'Timber scaffold',wall:'logs',top:'planks',lip:1,tint:'rgba(96,58,26,.14)'},
   bone:{name:'Bone bridge',wall:'plaster',top:'plaster',lip:1,rib:1,tint:'rgba(214,200,160,.38)'},
   quay:{name:'Stone quay',wall:'ashlar',top:'stone',lip:1},
   terrace:{name:'Walled terrace',wall:'ashlar',top:'grass',lip:1},
   field:{name:'Walled terrace',wall:'ashlar',lip:1}, // no top of its own: the theme's ground
   basalt:{name:'Basalt columns',wall:'stone',top:'stone',lip:1,tint:'rgba(22,20,30,.5)'},
   glass:{name:'Fused glass',wall:'stone',top:'water',lip:1,tint:'rgba(120,255,200,.34)'},
-  barge:{name:'Barge deck',wall:'planks',top:'planks',lip:1,tint:'rgba(58,14,8,.6)'},
+  barge:{name:'Barge deck',wall:'planks',top:'planks',lip:1,tint:'rgba(58,14,8,.4)'},
   ice:{name:'River ice',wall:'stone',top:'snow',lip:1,tint:'rgba(120,195,240,.42)'},
   shallow:{name:'Shallows',wall:'stone',top:'water',tint:'rgba(88,104,60,.34)'},
   rootshelf:{name:'Root shelf',wall:'logs',lip:1,tint:'rgba(30,18,6,.42)'},
-  crates:{name:'Stacked crates',wall:'planks',top:'planks',crate:1,tint:'rgba(110,70,30,.42)'}};
+  crates:{name:'Stacked crates',wall:'planks',top:'planks',crate:1,tint:'rgba(110,70,30,.12)'}};
 let ICE=new Map();
 const mapIce=()=>new Map((LOFM&&LOFM.frozen||[]).map(k=>[k,{owner:null,turns:Infinity}])); // a frozen river: it lasts until fire thaws it
 let WATER=new Map(); // water lying on flat tiles: 'x,y' -> depth 1..4 (data/water.js)
@@ -2713,7 +2713,7 @@ function boardBase(){
   const {mx,my}=extent(),byH=(ah-8)*(2*mx+.3)/(2*my*KY+MAXH*LV+headroom());
   return Math.max(200,Math.min(aw,byH));
 }
-// Board textures: tile tops, cliff faces, walls, water and lava (Screaming Brain Studios Tiny Texture Packs, CC0; game/tex/).
+// Board textures: tile tops, cliff faces, walls, water, lava, roofs, doors and windows (Google art, cut by tools/tex/build.py; game/tex/).
 // Each theme names [top, side] textures; the theme's hue is laid over them and height shades the tops. ?tex=0 draws the old flat colours.
 const TEX=!/[?&]tex=0/.test(location.search),TEXI={};
 const TEXF={parlor:['planks','ashlar',.1],library:['planks','stone_dark',.16],hall:['ashlar','ashlar',.12],undercroft:['cobble','stone_dark'],wardhall:['ashlar','ashlar',.14],counting:['planks','planks',.14],greenroom:['planks','ashlar',.08],circle:['ashlar','stone_dark',.2],chapel:['stone','ashlar'],plains:['grass','dirt'],meadow:['grass','dirt'],forest:['grass','dirt'],highland:['grass','cliff_stone'],wheat:['grass_dry','dirt'],camp:['grass_dry','dirt'],deepwood:['grass_dark','dirt_dark'],marsh:['grass_wet','mud'],fen:['grass_wet','mud'],swamp:['mud','dirt_dark'],
@@ -2770,7 +2770,8 @@ function drawBoard(mm,tg,stl,A){
   const poly=(P,fill,stroke,lw=1)=>{g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}};
   const ell=(cx,cy,rx,fill,stroke,lw,dash)=>{g.beginPath();g.ellipse(cx,cy,rx,rx*KY,0,0,7);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.setLineDash(dash||[]);g.strokeStyle=stroke;g.lineWidth=lw;g.stroke();g.setLineDash([])}};
   const TXF=TEX&&(TEXF[THEME]||TEXF.stone),PAT={},TS=2.4/128; // texture: one 128px image spans 2.4 hex widths
-  const pat=n=>{if(n in PAT)return PAT[n];const im=texImg(n);return PAT[n]=im?g.createPattern(im,'repeat'):null};
+  const pat=n=>{if(n in PAT)return PAT[n];const im=texImg(n);if(!im)return PAT[n]=null;
+    const pt=g.createPattern(im,'repeat'),set=pt.setTransform.bind(pt),k=128/im.width;pt.setTransform=m=>set(k===1?m:DOMMatrix.fromMatrix(m).scale(k));return PAT[n]=pt}; // every scale below counts 128 px to an image, whatever its real size
   const texTop=(P,n,d,dark)=>{const pt=pat(n);if(!pt)return false;pt.setTransform(new DOMMatrix().translateSelf(w/2,cys-d).scaleSelf(R,R*KY).rotateSelf(th).translateSelf(-CEN.x,-CEN.y).scaleSelf(TS));poly(P,pt);if(dark)poly(P,dark);return true};
   // a side face's texture runs level along its hex side (u, the face's ground line) and straight down (v), anchored at the ground,
   // so courses of brick, planks and strata stay level and line up from face to face as the board turns
@@ -2807,6 +2808,7 @@ function drawBoard(mm,tg,stl,A){
   const roofCorner=(x,y,i,bk)=>{const [wx,wy]=wpos(x,y),an=(-90+60*i)*Math.PI/180;return bk._roofZ(wx+Math.cos(an),wy+Math.sin(an))+lip(x,y)};
   const pitchOf=k=>{const b=BLDG.get(k);return b&&KIT[b.kind].pitch?b:null};
   const outEdge=(bk,x,y,i)=>{const [a,b]=NB6(x,y)[i];return!inb(a,b)||BLDG.get(a+','+b)!==bk};
+  const DOORH=2.5/LV; // a door's height in levels: a little over a person's
   // one side face: roof band above the eaves (pitched kinds), then the wall with its frame, footing and a window or the door on outside faces
   const bldFace=(W4,i,x,y,fdk)=>{
     const A=W4[3],B=W4[2],U=LV*R,za=(A[1]-W4[0][1])/U,zb=(B[1]-W4[1][1])/U,bk=BLDG.get(x+','+y),K=KIT[bk.kind],h=hv(x,y),dark=`rgba(0,0,0,${.12+.4*fdk})`,ref=[A,B];
@@ -2816,6 +2818,11 @@ function drawBoard(mm,tg,stl,A){
     if(eb)texSide([pt(0,za-eb),pt(1,zb-eb),pt(1,zb),pt(0,za)],K.roof,x*R,0,dark,ref);
     texSide([pt(0,0),pt(1,0),pt(1,zb-eb),pt(0,za-eb)],K.wall,x*R,0,dark,ref);
     const quad=(v0,v1)=>[at(0,v0),at(1,v0),at(1,v1),at(0,v1)];
+    // a painted door or window laid on the wall: n the picture (tex/front_<n>.png), its middle at u along the face, z0 to z1 up from the ground (in levels), w wide
+    const front=(n,u,z0,z1,w,lit)=>{const im=texImg('front_'+n);if(!im)return false;const [L,Q]=A[0]<=B[0]?[A,B]:[B,A],P=(f,z)=>[L[0]+(Q[0]-L[0])*f,L[1]+(Q[1]-L[1])*f-z*U],a=P(u-w/2,z1),b=P(u+w/2,z1),c=P(u-w/2,z0);
+      g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.transform((b[0]-a[0])/im.width,(b[1]-a[1])/im.width,(c[0]-a[0])/im.height,(c[1]-a[1])/im.height,a[0],a[1]);g.drawImage(im,0,0);
+      g.restore();const e=[P(u-w/2,z1),P(u+w/2,z1),P(u+w/2,z0),P(u-w/2,z0)];if(fdk>.05&&!n.startsWith('arch'))poly(e,`rgba(0,0,0,${.3*fdk})`);
+      if(lit&&LAMPLIT>.05){const q=lit;poly([P(u-w*q[0],z0+(z1-z0)*q[2]),P(u+w*q[0],z0+(z1-z0)*q[2]),P(u+w*q[0],z0+(z1-z0)*q[1]),P(u-w*q[0],z0+(z1-z0)*q[1])],`rgba(255,196,110,${.62*LAMPLIT})`)}return true};
     if(K.trim&&out&&wt>1){const b=v=>v/wt;poly([at(0,0),at(1,0),at(1,b(.26)),at(0,b(.26))],'rgba(250,240,212,.8)');g.strokeStyle='#c9a24a';g.lineWidth=Math.max(1.5,R*.07);ln2(at(0,b(.34)),at(1,b(.34)))}
     if(K.palace){ // the palace's masonry: a cream wash, string courses, and per face a window, or the door, rose or banner the map names
       poly(quad(0,1),K.paint);if(K.pitch)texSide([pt(0,za-eb),pt(1,zb-eb),pt(1,zb),pt(0,za)],K.roof,x*R,0,dark,ref),poly([pt(0,za-eb),pt(1,zb-eb),pt(1,zb),pt(0,za)],K.tint);
@@ -2856,7 +2863,9 @@ function drawBoard(mm,tg,stl,A){
     const door=bk.door&&bk.door[0]===x&&bk.door[1]===y&&bk.door[2]===i,lw=Math.max(1,R*.06);
     if(door&&K.gate){const top=Math.max(.15,1-1.6/Math.max(1,h));g.beginPath();const p0=at(.18,1),p1=at(.82,1),q1=at(.82,top+.12),q0=at(.18,top+.12),m=at(.5,top);g.moveTo(p0[0],p0[1]);g.lineTo(q0[0],q0[1]);g.quadraticCurveTo(m[0],m[1]-R*.15,q1[0],q1[1]);g.lineTo(p1[0],p1[1]);g.closePath();g.fillStyle='#17120d';g.fill();g.strokeStyle='#5a5246';g.lineWidth=lw*1.5;g.stroke();
       g.strokeStyle='rgba(120,110,95,.7)';g.lineWidth=Math.max(1,R*.04);for(const f of [.32,.5,.68])ln2(at(f,top+.08),at(f,1));for(const v of [top+.35,top+.6,top+.85])ln2(at(.2,v),at(.8,v))} // portcullis
+    else if(door&&front(K.win==='arch'?'arch_door':'door',.5,0,Math.min(wt*.88,DOORH),K.wide?.82:.62)){}
     else if(door){const w0=K.wide?.15:.28,w1=K.wide?.85:.72;poly([at(w0,.3),at(w1,.3),at(w1,1),at(w0,1)],'#4a2f18',BEAM,lw);g.strokeStyle='rgba(20,12,6,.6)';g.lineWidth=1;for(const f of K.wide?[.38,.5,.62]:[.43,.57])ln2(at(f,.32),at(f,1));if(K.wide){g.strokeStyle=BEAM;g.lineWidth=lw;ln2(at(w0,.3),at(.5,1));ln2(at(w1,.3),at(.5,1))}}
+    else if(K.win&&K.win!=='slit'&&(K.win==='arch'?front('arch_window',.5,wt*.34,Math.min(wt*.92,wt*.34+DOORH*.72),.5,[.26,.14,.7]):front((x*5+y*3+i)%3?'window':'shutters',.5,wt*.4,Math.min(wt*.9,wt*.4+DOORH*.55),(x*5+y*3+i)%3?.44:.8,[(x*5+y*3+i)%3?.25:.17,.18,.8]))){}
     else if(K.win==='arch'){const p0=at(.38,.6),p1=at(.62,.6),m=at(.5,.18);g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(...at(.38,.3));g.quadraticCurveTo(m[0],m[1],...at(.62,.3));g.lineTo(p1[0],p1[1]);g.closePath();g.fillStyle='#1d1812';g.fill();g.strokeStyle='#6b6458';g.lineWidth=lw;g.stroke();g.fillStyle=LAMPLIT>.5?`rgba(255,196,110,${LAMPLIT*.85})`:`rgba(120,170,230,${.22-.12*fdk})`;g.fill()}
     else if(K.win==='slit'){g.strokeStyle='#14110d';g.lineWidth=Math.max(2,R*.09);ln2(at(.5,.25),at(.5,.45))}
     else if(K.win){poly([at(.3,.22),at(.7,.22),at(.7,.55),at(.3,.55)],'#1d1812',BEAM,lw);poly([at(.34,.26),at(.66,.26),at(.66,.51),at(.34,.51)],`rgba(255,196,110,${Math.max(.18-.1*fdk,.92*LAMPLIT)})`);g.strokeStyle=BEAM;g.lineWidth=Math.max(1,R*.04);ln2(at(.5,.22),at(.5,.55));ln2(at(.3,.38),at(.7,.38))}

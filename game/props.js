@@ -9,7 +9,7 @@ const rng=(x,y,k=0)=>{let a=(x*73856093^y*19349663^k*83492791)>>>0;return()=>{a=
 // name: [texture, flat colour (while it loads), tint, hex units per image]
 const MAT={rock:['cliff_stone','#7d8187',null,1.5],stone:['stone','#9a948a',null,1.4],pale:['stone','#bdb6a4','rgba(235,225,195,.28)',1.4],dstone:['stone_dark','#4a4750',null,1.4],
   ashlar:['ashlar','#8a8478',null,1.3],cobble:['cobble','#807a70',null,1.6],logs:['logs','#6b4a2a',null,1],bark:['logs','#4a3220','rgba(30,16,6,.38)',.9],grey:['logs','#7a6c5c','rgba(150,150,140,.38)',.9],
-  planks:['planks','#8a5a2c','rgba(110,62,20,.5)',1.1],planks2:['planks','#a06b34','rgba(140,88,34,.42)',1.1],canvas:['plaster','#c9b98a','rgba(190,160,96,.3)',1.5],red:['awning_red','#8a1f2a',null,1.6],
+  planks:['planks','#8a5a2c','rgba(110,62,20,.12)',1.1],planks2:['planks','#a06b34','rgba(255,214,150,.12)',1.1],canvas:['plaster','#c9b98a','rgba(190,160,96,.3)',1.5],red:['awning_red','#8a1f2a',null,1.6],
   sack:['thatch','#a8884f','rgba(150,110,60,.35)',.9],iron:['stone_dark','#34323a','rgba(12,12,20,.45)',1.4],bone:['plaster','#e6dfc8','rgba(255,244,210,.18)',1.2],gold:['sand','#d8ac3c','rgba(230,165,25,.62)',1],
   tile:['rooftile','#9a4a32',null,1.2],shingle:['shingle','#7a5236',null,1.2],slate:['slate','#4a5266',null,1.2],thatch:['thatch','#b09350',null,1.3],plaster:['plaster','#d9cfb4','rgba(236,222,186,.22)',1.5],
   soil:['dirt_dark','#4a3626',null,1.4],dirt:['dirt','#6e5238',null,1.6],ice:['snow','#bfe6f5','rgba(110,190,235,.45)',1.4],snow:['snow','#eef4f8',null,1.4],

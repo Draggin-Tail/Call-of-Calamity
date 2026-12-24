@@ -15,4 +15,9 @@ const arms=tab('KEY_ARMS'),hold=tab('KEY_HOLD'),fam=new Set([...fs.readFileSync(
 ok(![...fam].some(f=>!arms[f]),'every weapon family has a picture '+[...fam].filter(f=>!arms[f]));
 const need=[...new Set([...Object.values(arms),'claws','rapier'])].filter(w=>!fs.existsSync(G+'sprites/key/weapon/'+w+'.png')||!hold[w]);
 ok(!need.length,'every weapon picture exists and says where it is held '+need);
+const html=fs.readFileSync(G+'index.html','utf8'),pj=fs.readFileSync(G+'props.js','utf8'),tx=new Set();
+for(const m of html.match(/const TEXF=\{[\s\S]*?\};/)[0].matchAll(/\['(\w+)','(\w+)'/g))tx.add(m[1]).add(m[2]);
+for(const m of html.matchAll(/(?:wall|roof|top):'(\w+)'/g))tx.add(m[1]);for(const m of html.matchAll(/front\([^']*'(\w+)'/g))if(!['arch'].includes(m[1]))tx.add('front_'+m[1]);
+for(const n of ['arch_door','door','arch_window','window','shutters'])tx.add('front_'+n);
+const gone=[...tx].filter(n=>!fs.existsSync(G+'tex/'+n+'.png'));ok(tx.size>20&&!gone.length,'every ground, wall, roof, door and window has its picture '+gone);
 process.exit(bad?1:0);
