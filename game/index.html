@@ -210,7 +210,7 @@ body{display:block}
 #who button.a.tb{padding:7px 9px;font-size:13px;text-shadow:none}
 #acts{display:flex;flex-direction:column;gap:2px;min-height:0;overflow-y:auto;scrollbar-width:none}#acts::-webkit-scrollbar{display:none}
 #acts button.a{flex:none;min-height:38px;padding:2px 7px;border-radius:5px;background:transparent;border-color:transparent;font:600 15px Palatino,Georgia,serif}
-#acts button.a small{font:10.5px/1.2 system-ui;color:#c3d0da}#acts button.a>span{min-width:0}#app.skills #acts button.a{min-height:34px}#app.skills #acts small{display:none}
+#acts button.a small{font:10.5px/1.2 system-ui;color:#c3d0da}#acts button.a>span{min-width:0}#app.skills #info{width:236px;margin-top:64px}
 #acts button.a b{font:700 11px system-ui;padding:1px 7px;text-shadow:none}
 #acts button.a.sel{background:rgba(226,178,76,.16);border-color:var(--gold);box-shadow:none}
 #acts button.a:not(.dis):not(.cf):active{background:rgba(226,178,76,.1)}
@@ -239,7 +239,8 @@ body{display:block}
   #hud{top:calc(54px + env(safe-area-inset-top));flex-direction:row;align-items:flex-end;justify-content:space-between}
   #cards{order:1;width:360px}
   #app>#cam{top:86px;grid-template-columns:auto auto}
-  #info{max-height:100%}
+  #info{max-height:100%}#app.skills #info{margin-top:0}
+  #app.skills #hint{max-width:calc(100% - 524px)}
   #hint{left:calc(50% + 8px);max-width:calc(100% - 460px)}
   #app.foeturn #hint{align-self:flex-end;order:2;margin:0 auto;max-width:none}
   #bar{max-width:calc(100% - 340px)}
@@ -2470,7 +2471,7 @@ const ICON={emplaced:'⌂',entrench:'⛰',empty_mind:'◌',contract:'◎',feathe
 const badge=u=>{const s=u.st;return(s.shield?'◈':'')+(s.poison?'☠':'')+(s.bleed?'≋':'')+(s.regen?'✚':'')+(s.slow?'▼':'')+(s.pin?'×':'')+(s.wither?'▽':'')+(s.taunt?'!':'')+(s.vanish?'~':'')+(u.charge?'⚡'+u.charge:'')+(u.cold?'❄'+u.cold:'')+(u.volts?'☇'+u.volts:'')+(u.debt?'Ð'+u.debt:'')+(u.songs&&u.songs.length?'♬'+u.songs.length:'')+(u.verse?'♪'+u.verse:'')+(u.bless?'✧'+u.bless:'')+(u.aim?'⊕'+u.aim:'')+(u.arrow?'➶':'')+(LO.rune.total(u)?'◆'+LO.rune.total(u):'')+(u.command?'⚑'+u.command:'')+(u.karma?'◍'+u.karma:'')+(u.cast?'✦':'')+(u.armed.length?'◉':'')+Object.keys(ICON).filter(k=>s[k]).map(k=>ICON[k]).join('')};
 const hpNote=X=>(X.hpCostPct?` Costs ${Math.round(X.hpCostPct*100)}% of your current HP (never lethal).`:'')+(X.bloodied?` Bloodied (HP at or below ${Math.round(CR.resourceCosts.bloodiedThreshold*100)}%):${X.bloodied.p?' +'+Math.round(X.bloodied.p*100)+'% damage':''}${X.bloodied.drainMult?' heal x'+X.bloodied.drainMult:''}.`:'');
 const calcNote=(u,A,a)=>{const t=u&&LO.skillCalcText(u,A,a);return t?` ${LO.typeLabel(A)}${A.k==='dmg'?' skill':''}. YOUR NUMBERS: ${t.head}${t.detail?' ('+t.detail+')':''}${t.head?'. ':''}${t.says}${t.extra.length?' '+t.extra.join('. ')+'.':''}${A.k==='dmg'?' Enemy Armor and Resist reduce damage.':''}`:''};
-const sum=(A,u,a)=>A.tip?esc(A.tip):window.GAME_CARD.row(A,{id:a,unit:u,mana:LO.manaCost(A,u)})+(A.charge?' · +1 pt next turn':'');
+const sum=(A,u,a)=>A.tip?esc(A.tip):window.GAME_CARD.row(A,{id:a,unit:u,mana:LO.manaCost(A,u),fit:32})+(A.charge?' · +1 pt next turn':'');
 let SKNOTES={}; // what the hold card adds for each menu button: why it is off, loadout changes
 
 function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHELL.inspectClose();closeWhy()}if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castTrack(alive(),hidden);if(SCENE){if(SCENE.fast&&SCENE.batch)return; /* Skip: nothing is drawn until it stops (a choice, or the end) */LAST=[new Map(),[],[],null];drawBoard(new Map(),[],[],null);scenePlace();return}if(PL)return renderPlace();$('app').classList.remove('placing');if(LOGOPEN)setTimeout(drawLog,0);const ob=$('obj');if(ob)ob.textContent=units?objText():'';
@@ -2556,7 +2557,7 @@ function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHEL
   $('app').classList.toggle('foeturn',over||isAI(active)); // no command menu while others act
   const cfm=!!(mine&&preview&&(A||(mode&&isMove(mode))));$('app').classList.toggle('confirming',cfm);
   const look=!cfm&&!mode&&FOCUS&&FOCUS.hp>0&&FOCUS!==active&&(units.includes(FOCUS)||totems.includes(FOCUS));$('app').classList.toggle('inspecting',!!look&&!over&&!isAI(active)); // a tapped unit's card takes the menu's place until you tap away
-  $('app').classList.toggle('skills',!!list&&!cfm); // an open list shows names and costs only
+  $('app').classList.toggle('skills',!!list&&!cfm); // an open list is a little wider, for each skill's line of numbers
   $('acts').innerHTML=list||b; // hidden while a choice waits beside the tile
   if(mode||!mine)TAPT=null;
   {const q=cfm?preview.unit||(preview.x!==undefined?preview:active):FOCUS&&FOCUS.hp>0?FOCUS:TAPT||active;$('hgt').lastElementChild.textContent=fmtH(ht(q.x,q.y))}
