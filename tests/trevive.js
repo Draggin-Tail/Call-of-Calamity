@@ -1,5 +1,5 @@
 // Combat revives (design/combat_revives.md): Rise Again, Martyr's Return, Return to Seed, Call Back the Spirit.
-// Bodies remember who fell; once a fight per caster; a necromancer's raise denies the body; foes' bodies are not ours.
+// Bodies remember who fell; as often as the caster's mana allows; a necromancer's raise denies the body; foes' bodies are not ours.
 // Drives the real battle engine in the page. Run: node serve.js &  then  NODE_PATH=$(npm root -g) node trevive.js | grep -v ^PASS
 const {chromium}=require('playwright');
 let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===undefined?'':'  ['+JSON.stringify(info)+']'));if(!c)fails++};
@@ -21,7 +21,7 @@ const run=(fn,a)=>p.evaluate(fn,a);
 let r=await run(()=>{const ids=['rise_again','martyrs_return','return_to_seed','call_back_spirit'],cls=['cleric','paladin','druid','shaman'];
   return{has:ids.every((id,i)=>GAME_DATA.abilities[id]&&GAME_DATA.classes[cls[i]].ab.includes(id)),n:cls.map(c=>GAME_DATA.classes[c].ab.length),old:['mercy','divine_interv','pass_no_trace','spirit_recall'].some(id=>GAME_DATA.abilities[id]),
    jp:ids.map(id=>GAME_DATA.abilities[id].jp),val:GAME_TRIGGERS.validate(GAME_DATA).filter(m=>/rise_again|martyrs_return|return_to_seed|call_back_spirit/.test(m))}});
-ok('each class has its revive in place of the old skill, still 8 skills, 400 JP',r.has&&r.n.every(x=>x===8)&&!r.old&&r.jp.every(x=>x===400)&&!r.val.length,r);
+ok('each class has its revive in place of the old skill, ten skills, 400 JP',r.has&&r.n.every(x=>x===10)&&!r.old&&r.jp.every(x=>x===400)&&!r.val.length,r);
 
 // Bodies remember who fell
 r=await run(()=>{setup(['cleric','warrior'],['warrior','warrior']);const [cl,al,f]=units;P(cl,3,3);P(al,4,3);P(f,7,3);kill(al,f);const c=corpses[0];return{n:corpses.length,same:c&&c.who===al,at:c&&c.x===4&&c.y===3}});
@@ -31,11 +31,11 @@ ok('a body remembers the unit that fell',r.n===1&&r.same&&r.at,r);
 r=await run(async()=>{setup(['cleric','warrior'],['warrior','warrior']);const [cl,al,f]=units;P(cl,3,3);P(al,4,3);P(f,7,3);al.st.stun=1;al.st.slow=2;al.st.shield=9;kill(al,f);
   const before={why:blockReason(cl,'rise_again'),tiles:summonTiles(cl,'rise_again')};const spent0=cost(cl,'rise_again');
   await rev(cl,'rise_again',4,3);
-  return{before,spent0,hp:al.hp,max:al.max,dead:al.dead,up:alive().includes(al),stun:al.st.stun,slow:al.st.slow,shield:al.st.shield,meter:al.meter,left:corpses.length,used:cl.revived,
-    again:(()=>{const g=units[3];P(g,2,3);kill(g,f);return blockReason(cl,'rise_again')})()}});
+  return{before,spent0,hp:al.hp,max:al.max,dead:al.dead,up:alive().includes(al),stun:al.st.stun,slow:al.st.slow,shield:al.st.shield,meter:al.meter,left:corpses.length,
+    again:(()=>{const g=units[3];g.team=g.baseTeam='P';P(g,2,3);kill(g,f);return blockReason(cl,'rise_again')})()}});
 ok('the Cleric sees the body and can call it',r.before.why===''&&r.before.tiles.includes('4,3')&&r.spent0===3,r.before);
 ok('Rise Again returns the ally at 35% health, free of harm, with no head start',r.hp===35&&!r.dead&&r.up&&!r.stun&&!r.slow&&!r.shield&&r.meter===0&&r.left===0,r);
-ok('only once a fight per caster',r.used===true&&/already/i.test(r.again),r.again);
+ok('and again, as often as its mana allows (user, 2026-12-24)',r.again==='',r.again);
 
 // The sprite stands up again after a revive (the death pose used to stay on)
 r=await run(async()=>{setup(['cleric','warrior'],['warrior','warrior']);const [cl,al,f]=units;P(cl,3,3);P(al,4,3);P(f,7,3);kill(al,f);
@@ -100,7 +100,7 @@ ok('if the body is taken while the cast gathers, it fizzles and the revive is no
 // Call Back the Spirit
 r=await run(async()=>{setup(['shaman','warrior'],['warrior','warrior']);const [sh,al,f,g]=units;P(sh,1,3);P(al,4,3);P(f,7,3);P(g,8,8);kill(al,f);const c=cost(sh,'call_back_spirit');await rev(sh,'call_back_spirit',4,3);
   return{c,hp:al.hp,max:al.max,shield:al.st.shield}});
-ok('Call Back the Spirit costs 2 AP, reaches 3 hexes, and returns the ally at a quarter of a smaller maximum, shielded',r.c===2&&r.max===80&&r.hp===20&&r.shield>0,r);
+ok('Call Back the Spirit costs 3 AP, reaches 3 hexes, and returns the ally at a quarter of a smaller maximum, shielded',r.c===3&&r.max===80&&r.hp===20&&r.shield>0,r);
 
 // A revived unit can fall again, and leaves a new body
 r=await run(async()=>{setup(['cleric','warrior'],['warrior','warrior']);const [cl,al,f]=units;P(cl,3,3);P(al,4,3);P(f,7,3);kill(al,f);await rev(cl,'rise_again',4,3);kill(al,f);

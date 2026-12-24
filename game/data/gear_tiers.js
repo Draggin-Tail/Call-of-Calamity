@@ -91,8 +91,8 @@
     // armor tables: main = the stat that takes T.armorGain; hp = tier 1 value (grows by the gear factor); mana = a number per tier
     armor: {
       // HP by weight (user, 2026-12-20): heavy the most, medium HP and a little mana, light low HP and more mana; HP grows with the gear factor, so better armour matters
-      plate_armor:   { main: 'armor', hp: 10 },
-      plate_helm:    { main: 'armor', hp: 5 },
+      plate_armor:   { main: 'armor', hp: 15 },
+      plate_helm:    { main: 'armor', hp: 8 },
       chain_hauberk: { main: 'armor', hp: 7, mana: [2, 2, 2, 3, 3, 3, 3, 3, 4, 4] },
       chain_coif:    { main: 'armor', hp: 3, mana: [1, 1, 1, 1, 1, 1, 2, 2, 2, 2] },
       mystic_robe:   { main: 'res',   hp: 3, mana: [5, 6, 6, 7, 8, 8, 9, 10, 10, 11] },

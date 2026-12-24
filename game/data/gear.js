@@ -158,8 +158,8 @@ window.GAME_DATA.gear = {
 
   // ---------------- ARMOR ----------------
   // heavy: tanks (high armor, low resistance) / medium: melee and archers (balanced) / light: casters (high resistance, spell and mana bonuses)
-  plate_helm:  { name: 'Plate Helm',   slot: 'Head', weight: 'heavy',  desc: 'Heavy. +11% armor, +3% Resist, +5 HP.', armor: 11, res: 3, statMods: { hp: 5 } },
-  plate_armor: { name: 'Plate Armor',  slot: 'Body', weight: 'heavy',  desc: 'Heavy. +24% armor, +7% Resist, +10 HP, -1 Speed.', armor: 24, res: 7, statMods: { spd: -1, hp: 10 } },
+  plate_helm:  { name: 'Plate Helm',   slot: 'Head', weight: 'heavy',  desc: 'Heavy. +11% armor, +3% Resist, +8 HP.', armor: 11, res: 3, statMods: { hp: 8 } },
+  plate_armor: { name: 'Plate Armor',  slot: 'Body', weight: 'heavy',  desc: 'Heavy. +24% armor, +7% Resist, +15 HP, -1 Speed.', armor: 24, res: 7, statMods: { spd: -1, hp: 15 } },
   chain_coif:  { name: 'Chain Coif',   slot: 'Head', weight: 'medium', desc: 'Medium. +8% armor, +6% Resist, +3 HP, +1 mana.', armor: 8, res: 6, statMods: { hp: 3, mana: 1 } },
   chain_hauberk:{ name: 'Chain Hauberk', slot: 'Body', weight: 'medium', desc: 'Medium. +12% armor, +9% Resist, +7 HP, +2 mana.', armor: 12, res: 9, statMods: { hp: 7, mana: 2 } },
   silk_hood:   { name: 'Linen Hood',    slot: 'Head', weight: 'light',  desc: 'Light. +2% armor, +14% Resist, +1 HP, +3 mana.', armor: 2, res: 14, statMods: { hp: 1, mana: 3 } },
