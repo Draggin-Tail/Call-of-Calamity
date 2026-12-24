@@ -2737,7 +2737,11 @@ function boardSig(mm,tg,stl,A,w,hh,dpr){
 const WILD_LOOK={thorn:{g:'✱',rgb:'120,200,110'},burn:{g:'♨',rgb:'255,140,60'},vine:{g:'§',rgb:'80,180,150'},briar:{g:'❋',rgb:'170,190,80'}};
 function songZones(){const m=new Map();if(units)for(const u of alive())for(const s of u.songs||[])if(AB[s.a].k==='dmg')for(const [x,y] of SH.footprint(AB[s.a],u,s,inb))m.set(x+','+y,u.baseTeam);return m} // where damage songs will sound again
 // a giant on the board needs more sky above the far row, or its raised fists are cut off
-const headroom=()=>HEADROOM+(units&&units.some(big)?2.4:0);
+const headroom=()=>HEADROOM+Math.max(units&&units.some(big)?2.4:0,tallTop());
+// sky above the board for tall props on its far side: how far the tallest one's top would stand out of the picture, in hex units
+function tallTop(){if(!window.PROPART||VMODE==='top'||ARENA)return 0;let m=0;const {my}=extent();
+  for(const k in PROPS){const up=PROPART.high(PROPS[k]);if(up<=2.8)continue;const [x,y]=k.split(',').map(Number),[wx,wy]=wpos(x,y),ry=rot(wx-CEN.x,wy-CEN.y,VIEW.a)[1];m=Math.max(m,up-(ry+my)*KY-(MAXH-hv(x,y))*LV)}
+  return m}
 const HEXR=()=>(upright()?38:33.4)*Math.max(1,Math.min(1.6,Math.min(innerWidth,innerHeight)/430)); // a hex's radius at the default zoom (user, 2026-12-22: about 1.1x the board art upright, .95x sideways)
 function drawBoard(mm,tg,stl,A){
   const SONGZONES=songZones();
@@ -2752,7 +2756,7 @@ function drawBoard(mm,tg,stl,A){
   const SIG=boardSig(mm,tg,stl,A,w,hh,dpr)+(GATE&&GATE.open?'|open':'');if(SIG===TSIG&&COMPOSE&&COMPOSE())return; // nothing on the terrain changed since the last draw: put the units on it again
   TSIG=null;TDRAWS++;
   const cg=cv.getContext('2d'),tg0=TCV.getContext('2d');let g=tg0;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,hh);
-  HITS=[];
+  HITS=[];const LOOK=[]; // where the tiles on offer (moves, targets) stand: a tall prop in front of one is drawn see-through
   if(ARENA)ARENA.backdrop(g,w,hh,ARENA.level());
   const castAt=new Map(); // tile -> casters aiming at it (render() keeps a following cast on its unit: LO.castTrack)
   for(const c of alive())if(c.cast){const T=c.cast.tile;if(T)castAt.set(T.x+','+T.y,1)}
@@ -2761,6 +2765,8 @@ function drawBoard(mm,tg,stl,A){
   const P2=(wx,wy,z)=>{const [rx,ry]=rot(wx-CEN.x,wy-CEN.y,th);return[w/2+rx*R,cys+ry*R*KY-z,ry]};
   FXP={P2,R};
   if(window.SPR)SPR.frame((x,y)=>{const [wx,wy]=wpos(x,y);return P2(wx,wy,hv(x,y)*LV*R)});
+  if(!SCENE){const at=(x,y)=>{const [wx,wy]=wpos(x,y),p=P2(wx,wy,hv(x,y)*LV*R);LOOK.push([p[0],p[1]])};for(const k of [...mm.keys(),...stl])at(...k.split(',').map(Number));for(const t of tg)if(t)at(t.x,t.y)}
+  const fadeOf=(pk,cx,cy,over)=>{const up=window.PROPART?PROPART.high(pk):0;if(!up||VMODE==='top')return 0;if(over)return .3;const wd=PROPART.box(pk)[0]*R*.75;return LOOK.some(([x,y])=>Math.abs(x-cx)<wd&&y<cy-R*.5&&y>cy-up*R)?.5:0};
   const poly=(P,fill,stroke,lw=1)=>{g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}};
   const ell=(cx,cy,rx,fill,stroke,lw,dash)=>{g.beginPath();g.ellipse(cx,cy,rx,rx*KY,0,0,7);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.setLineDash(dash||[]);g.strokeStyle=stroke;g.lineWidth=lw;g.stroke();g.setLineDash([])}};
   const TXF=TEX&&(TEXF[THEME]||TEXF.stone),PAT={},TS=2.4/128; // texture: one 128px image spans 2.4 hex widths
@@ -3059,7 +3065,7 @@ function drawBoard(mm,tg,stl,A){
     else if(pk==='l'){g.strokeStyle='rgba(255,220,120,.5)';g.lineWidth=1.2;g.beginPath();g.moveTo(cx-R*.45,cy);g.lineTo(cx-R*.1,cy-R*.08);g.lineTo(cx+R*.1,cy+R*.08);g.lineTo(cx+R*.45,cy);g.stroke()}
     else if(pk==='y'){g.fillStyle='rgba(230,240,120,.45)';for(let q=0;q<3;q++){g.beginPath();g.arc(cx+Math.sin(q*2+x)*R*.35,cy+Math.cos(q*3+y)*R*.12,R*.07+((q+x)%2)*R*.03,0,7);g.fill()}}
     else if(pk==='h'){if(VMODE==='top'){g.strokeStyle='rgba(20,18,14,.5)';g.lineWidth=1;for(let m=-1;m<=1;m++){g.beginPath();g.moveTo(cx-R*.6,cy+m*R*.28);g.lineTo(cx+R*.6,cy+m*R*.28);g.stroke()}}}
-    else if(pk&&art&&(ART.jl=PROPS[(x-1)+','+y]===pk,ART.jr=PROPS[(x+1)+','+y]===pk,1))PROPART.draw(VMODE==='top'?Object.assign(ART,{s:.72,oy:R*.32}):ART,pk);
+    else if(pk&&art&&(ART.fade=fadeOf(pk,cx,cy,uy!==undefined),ART.jl=PROPS[(x-1)+','+y]===pk,ART.jr=PROPS[(x+1)+','+y]===pk,1))PROPART.draw(VMODE==='top'?Object.assign(ART,{s:.72,oy:R*.32}):ART,pk);
     const u=atR(x,y);
     let col=null;
     if(u&&tg.includes(u)&&odd(AB[mode],u))col=['rgba(232,126,60,.28)','#e87e3c']; // your own under an attack, or a foe under a heal: marked apart
@@ -3122,7 +3128,7 @@ function drawBoard(mm,tg,stl,A){
     for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:hv(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,haze:hazeAt(l.y-2)*.6}),l.k==='gate_crown'&&GATE&&GATE.open?'gate_crown_open':l.k)}
     if(rec){const xs=polys.flat().concat(lows).map(q=>q[0]),ys=polys.flat().concat(lows).map(q=>q[1]),up=Math.max(eup,SHELL?Math.max(R*2.6,(SHELL.top-h+1)*LV*R):pk&&!'wlyh'.includes(pk)?R*2.6:PB?R*1.6:BK?R*1.2:0);
       const hit={x,y,polys,cx,cy};HITS.push(hit);TL.push({t,hit,base:polys.length,cx,cy,gl,bb:[Math.min(...xs),Math.min(...ys)-up,Math.max(...xs),Math.max(...ys)]});
-      const e=TL[TL.length-1];e.falls=falls.length?falls:null;if((ARENA||art&&PROPART.pics[pk])&&pk&&art){const [bw,bu]=PROPART.box(pk)||[1.4,2.8];e.bb=[Math.min(e.bb[0],cx-bw*R),Math.min(e.bb[1],cy-bu*R),Math.max(e.bb[2],cx+bw*R),e.bb[3]]} // a peak covers what is behind it, however tall
+      const e=TL[TL.length-1];e.falls=falls.length?falls:null;if(pk&&art&&!'wlyh'.includes(pk)){const [bw,bu]=PROPART.box(pk)||[1.4,2.8];e.bb=[Math.min(e.bb[0],cx-bw*R),Math.min(e.bb[1],cy-bu*R),Math.max(e.bb[2],cx+bw*R),e.bb[3]]} // a peak covers what is behind it, however tall
       for(const l of lands){const b=landBox(l);e.bb=[Math.min(e.bb[0],b[0]),Math.min(e.bb[1],b[1]),Math.max(e.bb[2],b[2]),Math.max(e.bb[3],b[3])]}}
   };
   for(const t of tiles)drawTile(t,true);
@@ -3214,7 +3220,8 @@ function drawBoard(mm,tg,stl,A){
       if(liv||!spr||SPR.dying(u))hit.polys.push([[cx-r,bY-2],[cx+r,bY-2],[cx+r,cy],[cx-r,cy]]); // a body lying on its hex is not a tap target
       const wd=art||giant?R*3:spr&&SPR.wide(u)?R*1.7:R,bx0=[cx-wd,Math.min(bY,topY)-R*.6,cx+wd,cy+R*.5];box=box?[Math.min(box[0],bx0[0]),Math.min(box[1],bx0[1]),Math.max(box[2],bx0[2]),Math.max(box[3],bx0[3])]:bx0;
     }
-      if(box){let clip=false;const wide=here.some(u=>u.art||u.mount||big(u)||!u.totem&&window.SPR&&SPR.wide(u));for(let j=i+1;j<TL.length;j++){const f=TL[j].bb;if(wide&&TL[j].t.depth<e.t.depth+.5)continue; // a wide actor is not cut by its own rowif(f[0]>box[2]||f[2]<box[0]||f[1]>box[3]||f[3]<box[1])continue;
+      if(box){let clip=false;const wide=here.some(u=>u.art||u.mount||big(u)||!u.totem&&window.SPR&&SPR.wide(u));for(let j=i+1;j<TL.length;j++){const f=TL[j].bb;if(wide&&TL[j].t.depth<e.t.depth+.5)continue; // a wide actor is not cut by its own row
+        if(f[0]>box[2]||f[2]<box[0]||f[1]>box[3]||f[3]<box[1])continue;
         if(!clip){clip=true;g.save();g.beginPath();g.rect(box[0],box[1],box[2]-box[0],box[3]-box[1]);g.clip()}drawTile(TL[j].t,false,false,y)}if(clip)g.restore()}
     }
     if(gateShut()){const L=GATE.leaves,p=L.map(l=>{const [wx,wy]=wpos(l.x,l.y);return P2(wx,wy,hv(l.x,l.y)*LV*R)}),bx=p.reduce((n,q)=>n+q[0],0)/p.length,by=p.reduce((n,q)=>n+q[1],0)/p.length-R*2.3,bw=R*2.4,aim=A&&A.k!=='summon'&&L.some(l=>tg.includes(l));

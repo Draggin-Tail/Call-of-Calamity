@@ -1,6 +1,5 @@
 """Cuts the prop sheets made in Google Gemini (src/*.jpg, one prop a row, its versions side by side, on magenta) into strips:
-game/props/<name>.png, equal frames, each prop standing on the middle of its frame's bottom edge. 112 px in a strip = one hex unit
-on the board, so the size of a prop is set here (H: height of the row's tallest version, in hex units) and nowhere else.
+game/props/<name>.png, equal frames, each prop standing on the middle of its frame's bottom edge. How tall each stands on the board is set in PICS (props.js), not here; H below only caps the strip's height in pixels.
 python3 tools/props/build.py"""
 import os
 import cv2
@@ -9,17 +8,17 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'game', 'props')
-UNIT = 112
-# sheet: (versions a row, [(name, height, what to centre: 'foot' the trunk or post, 'box' the whole picture)])
+H = 270
+# sheet: (versions a row, [(name, kept, what to centre: 'foot' the trunk or post, 'box' the whole picture)])
 SHEETS = {
-    'nature': (6, [('oak', 2.35, 'foot'), ('pine', 2.4, 'foot'), ('birch', 2.35, 'foot'), ('dead', 2.1, 'foot'), ('boulder', 1.35, 'box'),
-                   ('reeds', 1.35, 'box'), ('stump', .95, 'box'), ('bush', .75, 'box'), ('snowpine', 2.4, 'foot')]),
-    'camp': (4, [('crates', 1.4, 'box'), ('barrels', 1.15, 'box'), ('brazier', 1.4, 'box'), ('tent', 1.6, 'box'), ('banner', 2.1, 'foot'),
-                 ('signpost', 1.7, 'foot'), ('lantern', 2.1, 'foot'), ('hay', 1.4, 'box'), ('logs', 1.15, 'box')]),
-    'ruins': (4, [('pillar', 1.6, 'box'), ('column', 2.1, 'box'), ('grave', 1.15, 'box'), ('bones', .8, 'box'), ('standing', 1.9, 'box'),
-                  ('obelisk', 2.1, 'box'), ('cairn', 1.45, 'box'), ('ice', 1.75, 'box'), ('crystal', 1.4, 'box')]),
-    'furniture': (4, [('table', 1.2, 'box'), ('table_rough', 1.15, 'box'), ('table_round', 1.15, 'box'), ('table_stone', 1.1, 'box'),
-                      ('armchair', 1.35, 'box'), ('chair', 1.2, 'box'), ('stool', .75, 'box'), ('rug', None, 0), ('rug_round', None, 0)]),
+    'nature': (6, [('oak', 1, 'foot'), ('pine', 1, 'foot'), ('birch', 1, 'foot'), ('dead', 1, 'foot'), ('boulder', 1, 'box'),
+                   ('reeds', 1, 'box'), ('stump', 1, 'box'), ('bush', 1, 'box'), ('snowpine', 1, 'foot')]),
+    'camp': (4, [('crates', 1, 'box'), ('barrels', 1, 'box'), ('brazier', 1, 'box'), ('tent', 1, 'box'), ('banner', 1, 'foot'),
+                 ('signpost', 1, 'foot'), ('lantern', 1, 'foot'), ('hay', 1, 'box'), ('logs', 1, 'box')]),
+    'ruins': (4, [('pillar', 1, 'box'), ('column', 1, 'box'), ('grave', 1, 'box'), ('bones', 1, 'box'), ('standing', 1, 'box'),
+                  ('obelisk', 1, 'box'), ('cairn', 1, 'box'), ('ice', 1, 'box'), ('crystal', 1, 'box')]),
+    'furniture': (4, [('table', 1, 'box'), ('table_rough', 1, 'box'), ('table_round', 1, 'box'), ('table_stone', 1, 'box'),
+                      ('armchair', 1, 'box'), ('chair', 1, 'box'), ('stool', 1, 'box'), ('rug', None, 0), ('rug_round', None, 0)]),
 }
 
 
@@ -103,7 +102,7 @@ def main():
             for x0, x1 in bands(m[y0:y1].any(0), n):
                 ys = np.flatnonzero(m[y0:y1, x0:x1].any(1))
                 cells.append(p[y0 + ys[0]:y0 + ys[-1] + 1, x0:x1])
-            k = tall * UNIT / max(c.shape[0] for c in cells)
+            k = min(1, (H if sheet != 'furniture' else 170) / max(c.shape[0] for c in cells))
             out = []
             for c in cells:
                 c = cv2.resize(c, (round(c.shape[1] * k), round(c.shape[0] * k)), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC)
