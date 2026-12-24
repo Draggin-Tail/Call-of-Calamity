@@ -54,7 +54,7 @@
   };
   T.draw = (W, rand) => { const L = Object.entries(W).filter(([, w]) => w > 0); let r = rand() * L.reduce((s, [, w]) => s + w, 0); for (const [k, w] of L) { r -= w; if (r <= 0) return k; } return L.length ? L[L.length - 1][0] : 'loose'; };
   const start = (id, mine, foes, c) => {
-    const S = { id, round: c.round, in: LIST[id].wait === 0 || !c.mayWait, hp: mine.reduce((s, m) => s + m.hp, 0), n: mine.length, spot: null, bait: null, wing: null, side: 1 };
+    const S = { id, first: id, round: c.round, in: LIST[id].wait === 0 || !c.mayWait, hp: mine.reduce((s, m) => s + m.hp, 0), n: mine.length, spot: null, bait: null, wing: null, side: 1 };
     if (id === 'high_ground') S.spot = T.hill(mine, foes, c);
     if (id === 'bait') S.bait = mine.filter(m => c.roleOf(m) === 'tank').sort((a, b) => b.hp - a.hp)[0] || null;
     if (id === 'pincer') { S.wing = mine.filter(m => (m.mv || 3) >= 4 && c.roleOf(m) !== 'healer').sort((a, b) => (c.roleOf(b) === 'melee') - (c.roleOf(a) === 'melee') || b.mv - a.mv).slice(0, Math.min(2, mine.length - 2)); S.side = c.rand() < 0.5 ? 1 : -1; }
@@ -97,7 +97,7 @@
       // a tile's place in the plan, in HP
       tile(x, y) {
         const p = { x, y }; let v = 0;
-        if (P.height) v += P.height * Math.min(3, c.ht(x, y) - c.ht(u.x, u.y));
+        if (P.height && (waiting || nd(p) <= c.reachOf(u))) v += (waiting ? 1 : 0.4) * P.height * Math.min(3, c.ht(x, y) - c.ht(u.x, u.y));   // once it has gone in, a hill counts only where it can strike from it
         if (waiting) {
           const n = seen.filter(f => reaches(f, p, c)).length;
           if (lure) v += n === 0 ? -0.8 * Math.max(0, nd(p) - 4) : n > 2 ? -4 * (n - 2) : 2;   // the bait stands where one or two can come for it
