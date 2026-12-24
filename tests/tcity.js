@@ -2,8 +2,8 @@
 // climbing 1, the sides start on level ground at different heights, and the board paints them without a loop in its order.
 const path=require('path');let bad=0;const ok=(v,m)=>{console.log((v?'ok   ':'FAIL ')+m);if(!v)bad++};
 global.window=global.window||{};const w=require('./real_ld.js')();require('../game/data/terrain.js');const GT=w.GAME_TERRAIN||window.GAME_TERRAIN;
-const M=w.GAME_DATA.maps,ids=Object.keys(M).filter(k=>M[k].city);ok(ids.length>0,'there are city maps: '+ids);
-for(const id of ids){const m=M[id],H=m.heights.length,W=m.heights[0].length,HT=m.heights,rock=new Set(m.rocks.map(r=>r+'')),slope=new Set(m.slopes.map(s=>s[0]+','+s[1]));
+const M=w.GAME_DATA.maps,ids=Object.keys(M).filter(k=>M[k].city&&!M[k].placeOf);ok(ids.length>0,'there are city maps: '+ids);
+for(const id of ids){const m=M[id],H=m.heights.length,W=m.heights[0].length,HT=m.heights,rock=new Set([...m.rocks,...m.voids].map(r=>r+'')),slope=new Set(m.slopes.map(s=>s[0]+','+s[1]));
   const nb=(x,y)=>GT.nb6(x,y).filter(([a,b])=>a>=0&&b>=0&&a<W&&b<H);
   const {blocks,tileOf,under}=m.city,n=blocks.reduce((a,b)=>a+b.tiles.length,0);
   ok(n===Object.keys(tileOf).length&&Object.keys(under).length===n,id+': each roof hex has one block and its ground');
@@ -23,5 +23,5 @@ for(const id of ids){const m=M[id],H=m.heights.length,W=m.heights[0].length,HT=m
   const b=await chromium.launch(),p=await b.newPage({viewport:{width:420,height:900}}),err=[];p.on('pageerror',e=>err.push(String(e)));
   await p.goto('http://localhost:'+s.address().port+'/index.html');await p.waitForTimeout(1500);await p.evaluate(()=>[...document.querySelectorAll('button')].find(x=>/Skirmish/.test(x.innerText)).click());await p.waitForTimeout(300);
   for(const id of ids){const r=await p.evaluate(id=>{const s=document.getElementById('mapSel');if(![...s.options].some(o=>o.value===id))s.add(new Option(id,id));s.value=id;begin();const o=[];for(let a=0;a<360;a+=20){VIEW.a=VIEW.t=a;render()}o.push(CITY.loops());const roof=GAME_DATA.maps[id].city.blocks[0].tiles[0];o.push(HITS.filter(h=>h.x===roof[0]&&h.y===roof[1]).length,HITS.length,W*H);return o},id);
-    ok(r[0]===0,id+': the paint order never loops ('+r[0]+')');ok(r[1]===1&&r[2]===r[3],id+': every hex can be tapped once '+r)}
+    ok(r[0]===0,id+': the paint order never loops ('+r[0]+')');ok(r[1]===1&&r[2]===r[3]-M[id].voids.length,id+': every hex can be tapped once '+r)}
   ok(!err.length,'no page errors '+err.slice(0,2));await b.close();s.close();process.exit(bad?1:0)})();

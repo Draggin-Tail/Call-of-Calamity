@@ -13,7 +13,7 @@ const ids=Object.keys(D.maps).filter(k=>!D.maps[k].arena&&!D.maps[k].city&&!D.ma
 const bad=[];let nAsym=0;
 for(const id of ids){const m=D.maps[id],{HT,tr}=terr(m),cap=m.tall?10:8,H=m.heights.length,W=m.heights[0].length,pr=m.props||{},V=new Set((m.voids||[]).map(v=>v+''));
  const wall=new Set(Object.keys(pr).filter(k=>pr[k]==='h')),rock=new Set((m.rocks||[]).map(r=>r+''));const blocked=k=>V.has(k)||rock.has(k)||wall.has(k);
- if(W<10||H<10||W>(m.sky?30:14)||H>(m.sky?30:14))bad.push(id+' size'); // story vistas (sky) may be far bigger than a battlefield
+ if(W<10||H<10||W>(m.sky?30:m.scene?18:14)||H>(m.sky?30:m.scene?18:14))bad.push(id+' size'); // story vistas (sky) may be far bigger than a battlefield
  if(m.spawns.P.length<8||m.spawns.E.length<8)bad.push(id+' spawns');
  for(const s of [...m.spawns.P,...m.spawns.E])if(blocked(s+''))bad.push(id+' spawn blocked '+s);
  for(const side of ['P','E'])if(new Set(m.spawns[side].map(([x,y])=>HT[y][x])).size!==1)bad.push(id+' '+side+' not one level');

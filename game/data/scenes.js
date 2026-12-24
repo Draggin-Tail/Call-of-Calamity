@@ -685,7 +685,7 @@
         { face: 'hask', to: 'down' }, { emote: 'hask', mark: '…' }, { line: 6 }, { line: 7 }] },
 
     // ===== Try-out offers: the recruiter asks in person (data/meetings.js) =====
-    offer_crown: { move: true, map: 'pl_town_a', place: 'Rivermeet', time: 'Morning',
+    offer_crown: { move: true, map: 'scn_old_town', place: 'Rivermeet', time: 'Morning',
       cast: party3([7, 9], [6, 10], [6, 8]).concat([who('rivermeet_sergeant', 'warrior', [10, 8], 'down'), extra('shepherd', 'Shepherd', 'acolyte', [10, 10], 'up'), extra('merchant', 'Merchant', 'bard', [10, 11], 'up')]),
       steps: [{ face: 'p0', to: 'rivermeet_sergeant' }, { face: 'p1', to: 'rivermeet_sergeant' }, { face: 'p2', to: 'rivermeet_sergeant' }, { setup: true },
         { focus: 'merchant' }, { line: 0 }, { line: 1 }, { exit: 'shepherd', to: [9, 0], wait: false }, { wait: 500 }, { exit: 'merchant', to: [9, 0], wait: false }, { line: 2 },
@@ -695,7 +695,7 @@
         extra('k1', 'Clerk', 'apprentice', [3, 4], 'down'), extra('k2', 'Clerk', 'apprentice', [6, 4], 'down'), extra('k3', 'Clerk', 'apprentice', [3, 6], 'down')]),
       steps: [{ face: 'p0', to: 'canalgate_clerk' }, { face: 'p1', to: 'canalgate_clerk' }, { face: 'p2', to: 'canalgate_clerk' }, { setup: true },
         { line: 0 }, { exit: 'depositor', to: [0, 11] }, { walk: 'p0', to: [5, 10] }, { face: 'p0', to: 'canalgate_clerk' }, { line: 1 }, { line: 2 }, { ask: 3 }] },
-    offer_synod: { move: true, map: 'pl_town_b', place: 'Orchard Row', time: 'Morning',
+    offer_synod: { move: true, map: 'scn_walled_quarter', place: 'Orchard Row', time: 'Morning',
       cast: party3([12, 12], [13, 12], [12, 13]).concat([who('orchard_clerk', 'apprentice', [10, 12], 'down'), extra('buyer', 'Villager', 'acolyte', [10, 13], 'up')]),
       steps: [{ face: 'p0', to: 'orchard_clerk' }, { face: 'p1', to: 'orchard_clerk' }, { face: 'p2', to: 'orchard_clerk' }, { setup: true },
         { line: 0 }, { exit: 'buyer', to: [9, 17], wait: false }, { line: 1 }, { walk: 'p0', to: [11, 12] }, { face: 'orchard_clerk', to: 'p0' }, { line: 2 }, { ask: 3 }] },
@@ -788,7 +788,7 @@
 
     // ===== The united realm, its plotters, and the Hearthwatch's end (5c) =====
     // The union opening: in the keep yard if you are at Crown Keep, else in a town square as the riders bring the news.
-    union_opening: { move: true, map: st => st.world.location === 'crown_keep' ? 'scn_keep_yard' : 'pl_town_a', place: st => ((C.NODES || {})[st.world.location] || {}).name || 'On the road', time: 'Morning',
+    union_opening: { move: true, map: st => st.world.location === 'crown_keep' ? 'scn_keep_yard' : 'scn_old_town', place: st => ((C.NODES || {})[st.world.location] || {}).name || 'On the road', time: 'Morning',
       cast: st => st.world.location === 'crown_keep'
         ? party3([2, 10], [3, 10], [2, 11]).concat([who('herald', 'squire', [5, 3], 'down'), extra('c1', 'Townsman', 'acolyte', [4, 6], 'up'), extra('c2', 'Townswoman', 'scout', [6, 6], 'up'), extra('c3', 'Soldier', 'sentinel', [5, 7], 'up'),
           extra('c4', 'Townsman', 'squire', [7, 7], 'up'), extra('c5', 'Townswoman', 'acolyte', [3, 7], 'up'), extra('c6', 'Soldier', 'sentinel', [4, 8], 'up')])
@@ -800,7 +800,7 @@
     realm_core_1: { move: true, map: 'scn_keep_yard', place: 'Crown Keep', time: 'Morning',
       cast: st => party3([5, 6], [4, 7], [6, 7]).concat([who(C.realmOfficer(st), RCLASS[C.realmOfficer(st)] || 'squire', [5, 4], 'down'), extra('g1', 'Guard', 'sentinel', [3, 3], 'down'), extra('g2', 'Guard', 'sentinel', [9, 4], 'left')]),
       steps: (st, beat) => [{ face: 'p0', to: 'up' }, { face: 'p1', to: 'up' }, { face: 'p2', to: 'up' }].concat(flow(beat, true)) },
-    realm_core_2: { move: true, map: 'pl_town_a', place: st => ((C.NODES || {})[st.world.location] || {}).name || 'On the road', time: 'Evening',
+    realm_core_2: { move: true, map: 'scn_old_town', place: st => ((C.NODES || {})[st.world.location] || {}).name || 'On the road', time: 'Evening',
       cast: party3([7, 9], [6, 10], [6, 8]).concat([who('old_friend', 'scout', [10, 8], 'left')]),
       steps: (st, beat) => [{ setup: true }, { walk: 'old_friend', to: [8, 9] }, { face: 'old_friend', to: 'p0' }, { face: 'p0', to: 'old_friend' }].concat(flow(beat, true).slice(1)) },
     realm_core_3: { move: true, map: 'scn_keep_yard', place: 'Crown Keep', time: 'Dawn',
@@ -888,11 +888,11 @@
       harrow_supper: { map: 'scn_steward_room', place: 'Crown Keep', time: 'Evening', cast: party3([4, 5], [3, 6], [5, 6]).concat([who('harrow', 'enchanter', [4, 2], 'down')]), steps: talk('harrow') },
       harrow_price: { map: 'scn_green_room', place: HERE, time: 'Evening', cast: party3([4, 6], [3, 7], [5, 7]).concat([who('grey_clerk', 'apprentice', [4, 4], 'down')]), steps: talk('grey_clerk') },
       harrow_in_person: { map: 'scn_steward_room', place: 'Crown Keep', time: 'Morning', cast: party3([4, 5], [3, 6], [5, 6]).concat([who('harrow', 'enchanter', [4, 2], 'down')]), steps: talk('harrow') },
-      harrow_office: { map: 'pl_town_a', place: HERE, time: 'Morning', cast: town('courier'), steps: rideIn('courier', [9, 0], [8, 9]) },
+      harrow_office: { map: 'scn_old_town', place: HERE, time: 'Morning', cast: town('courier'), steps: rideIn('courier', [9, 0], [8, 9]) },
       stewards_offer: { map: 'scn_steward_room', place: 'Crown Keep', time: 'Evening', cast: party3([4, 5], [3, 6], [5, 6]).concat([who('harrow', 'enchanter', [4, 2], 'down')]), steps: talk('harrow') },
       banner_pardon: { map: 'scn_steward_room', place: 'Crown Keep', time: 'Morning', cast: party3([4, 5], [3, 6], [5, 6]).concat([extra('clerk', 'Seal clerk', 'apprentice', [4, 2], 'down')]), steps: talk('clerk') },
       // --- Osric ---
-      osric_purse: { map: 'pl_town_a', place: HERE, time: 'Evening', cast: town('aldermere_knight'), steps: rideIn('aldermere_knight', [9, 0], [8, 9]) },
+      osric_purse: { map: 'scn_old_town', place: HERE, time: 'Evening', cast: town('aldermere_knight'), steps: rideIn('aldermere_knight', [9, 0], [8, 9]) },
       osric_steel: { map: 'scn_burning_road', place: HERE, time: 'Night',
         cast: party3([4, 9], [3, 10], [5, 10]).concat([who('raider', 'rogue', [6, 4], 'left'), extra('r2', 'Cloaked man', 'warrior', [4, 3], 'down'), extra('r3', 'Cloaked man', 'archer', [8, 5], 'left'), extra('w', 'Townswoman', 'acolyte', [3, 7], 'up')]),
         steps: (st, beat) => [{ setup: true }, { face: 'w', to: 'p0' }, { emote: 'w', mark: '!' }, { line: 0 }, { face: 'raider', to: 'p0' }, { emote: 'raider', mark: '!' }, { walk: 'raider', to: [5, 7] }].concat(at3('raider')).concat([{ ask: 1 }]) },
@@ -912,7 +912,7 @@
       brielle_priory: { map: 'scn_priory', place: 'Hearthstone Priory', time: 'Night',
         cast: party3([4, 8], [3, 9], [5, 9]).concat([who('brielle', 'acolyte', [4, 7], 'up'), extra('wd', 'Warden', 'monk', [4, 3], 'down')]),
         steps: (st, beat) => [{ setup: true }, { walk: 'wd', to: [4, 5] }, { walk: 'brielle', to: [4, 6] }, { line: 0 }, { face: 'brielle', to: 'p0' }].concat(at3('brielle')).concat([{ line: 1 }, { ask: 2 }]) },
-      corisande_withdraw: { map: 'pl_town_a', place: HERE, time: 'Morning', cast: party3([7, 9], [6, 10], [6, 8]).concat([extra('t1', 'Townsman', 'acolyte', [10, 10], 'left'), extra('t2', 'Townswoman', 'scout', [10, 11], 'left')]),
+      corisande_withdraw: { map: 'scn_old_town', place: HERE, time: 'Morning', cast: party3([7, 9], [6, 10], [6, 8]).concat([extra('t1', 'Townsman', 'acolyte', [10, 10], 'left'), extra('t2', 'Townswoman', 'scout', [10, 11], 'left')]),
         steps: (st, beat) => [{ face: 'p0', to: 'up' }, { setup: true }, { walk: 't1', to: [8, 10] }, { face: 't1', to: 'up' }, { emote: 't1', mark: '…' }].concat(flow(beat, true).slice(1)) },
       // --- Voss ---
       voss_rearguard: { map: 'scn_marches_gate', place: 'Crown Keep', time: 'Evening', cast: party3([5, 7], [4, 8], [6, 8]).concat([who('voss', 'paladin', [5, 5], 'down')]), steps: talk('voss') },
@@ -922,7 +922,7 @@
       // --- Ilvane and Thorne ---
       ilvane_ward: { map: 'scn_ward_hall', place: 'Vol\'Dun', time: 'Evening', cast: party3([5, 9], [4, 10], [6, 10]).concat([who('ilvane', 'wizard', [5, 7], 'down')]), steps: talk('ilvane') },
       archons_ward: { map: 'scn_ward_hall', place: 'Vol\'Dun', time: 'Night', cast: party3([5, 9], [4, 10], [6, 10]).concat([who('ilvane', 'wizard', [5, 7], 'down')]), steps: talk('ilvane') },
-      ilvane_return: { map: 'pl_town_a', place: HERE, time: 'Morning', cast: town('inquisitor'), steps: rideIn('inquisitor', [9, 0], [8, 9]) },
+      ilvane_return: { map: 'scn_old_town', place: HERE, time: 'Morning', cast: town('inquisitor'), steps: rideIn('inquisitor', [9, 0], [8, 9]) },
       synod_warden: { map: 'scn_ward_hall', place: 'Vol\'Dun', time: 'Evening', cast: party3([5, 9], [4, 10], [6, 10]).concat([who('ilvane', 'wizard', [6, 7], 'down'), who('vell', 'cleric', [9, 7], 'left')]),
         steps: (st, beat) => at3('ilvane').concat([{ setup: true }, { walk: 'p0', to: [6, 8] }, { emote: 'vell', mark: '…' }, { line: 0 }, { ask: 1 }]) },
       thorne_parley: { map: 'road_plains_a', place: HERE, time: 'Evening', cast: party3([1, 9], [0, 8], [0, 9]).concat([who('thorne', 'warlord', [3, 8], 'left')]), steps: talk('thorne') },
@@ -960,12 +960,12 @@
       comrade_marsh: { map: 'scn_counting_floor', place: 'Gildhaven', time: 'Afternoon', cast: party3([5, 7], [4, 8], [6, 8]).concat([who('marsh', 'rogue', [5, 5], 'down', { fem: true }), extra('dq', 'Dov Quill', 'rogue', [8, 5], 'left')]), steps: talk('marsh') },
       comrade_thorne: { map: 'scn_ward_hall', place: 'Vol\'Dun', time: 'Evening', cast: party3([6, 9], [5, 10], [7, 10]).concat([who('thorne', 'warlord', [6, 7], 'down')]), steps: talk('thorne') },
       // --- comrade stories (data/comrade_stories.js) ---
-      cs_marsh_1: { map: 'pl_town_a', place: 'Debtors\' Tower', time: 'Morning', cast: party3([7, 9], [6, 10], [8, 10]).concat([who('marsh', 'rogue', [7, 7], 'up', { fem: true }), extra('c1', 'Collector', 'rogue', [6, 4], 'down'), extra('c2', 'Hired Fist', 'warrior', [8, 4], 'down')]), steps: talk('marsh') },
+      cs_marsh_1: { map: 'scn_old_town', place: 'Debtors\' Tower', time: 'Morning', cast: party3([7, 9], [6, 10], [8, 10]).concat([who('marsh', 'rogue', [7, 7], 'up', { fem: true }), extra('c1', 'Collector', 'rogue', [6, 4], 'down'), extra('c2', 'Hired Fist', 'warrior', [8, 4], 'down')]), steps: talk('marsh') },
       cs_marsh_1b: { map: 'scn_cellar', place: 'Debtors\' Tower', time: 'Noon', cast: party3([4, 7], [3, 8], [5, 8]).concat([who('marsh', 'rogue', [4, 5], 'up', { fem: true }), extra('f1', 'Weaver', 'acolyte', [3, 3], 'down', { fem: true }), extra('f2', 'Her son', 'squire', [5, 3], 'down')]), steps: talk('marsh') },
       cs_marsh_2: { map: 'scn_counting_floor', place: 'Ledgerhall', time: 'Afternoon', cast: party3([5, 7], [4, 8], [6, 8]).concat([who('marsh', 'rogue', [5, 5], 'down', { fem: true })]), steps: talk('marsh') },
       cs_marsh_3: { map: 'scn_counting_floor', place: 'Ledgerhall', time: 'Morning', cast: party3([5, 7], [4, 8], [6, 8]).concat([who('marsh', 'rogue', [3, 4], 'up', { fem: true }), who('brask', 'enchanter', [5, 3], 'down'), extra('c1', 'Collector', 'rogue', [3, 3], 'down'), extra('c2', 'Collector', 'warrior', [7, 3], 'down')]), steps: talk('brask') },
       cs_marsh_3b: { map: 'scn_counting_floor', place: 'Ledgerhall', time: 'Noon', cast: party3([5, 7], [4, 8], [6, 8]).concat([who('marsh', 'rogue', [5, 5], 'down', { fem: true }), who('brask', 'enchanter', [8, 5], 'left'), extra('k1', 'Clerk', 'apprentice', [3, 3], 'down'), extra('k2', 'Clerk', 'scout', [4, 3], 'down')]), steps: talk('marsh') },
-      cs_thorne_1: { map: 'pl_town_a', place: 'Orchard Row', time: 'Evening', cast: party3([7, 9], [6, 10], [8, 10]).concat([who('thorne', 'warlord', [7, 7], 'up'), who('aldric', 'acolyte', [7, 4], 'down')]), steps: talk('thorne') },
+      cs_thorne_1: { map: 'scn_old_town', place: 'Orchard Row', time: 'Evening', cast: party3([7, 9], [6, 10], [8, 10]).concat([who('thorne', 'warlord', [7, 7], 'up'), who('aldric', 'acolyte', [7, 4], 'down')]), steps: talk('thorne') },
       cs_thorne_1b: { map: 'scn_cellar', place: 'Orchard Row', time: 'Night', cast: party3([4, 7], [3, 8], [5, 8]).concat([who('thorne', 'warlord', [5, 5], 'up'), who('aldric', 'acolyte', [4, 4], 'down')]), steps: talk('aldric') },
       cs_thorne_2: { map: 'scn_barrow_stair', place: 'Blackstone Archive', time: 'Night', cast: party3([5, 5], [7, 5], [6, 6]).concat([who('thorne', 'warlord', [6, 4], 'down')]), steps: talk('thorne') },
       cs_thorne_2b: { map: 'scn_barrow_stair', place: 'Below the Archive', time: 'Night', cast: party3([5, 5], [7, 5], [6, 6]).concat([who('thorne', 'warlord', [6, 3], 'up')]), steps: talk('thorne') },

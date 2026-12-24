@@ -286,6 +286,7 @@ body{display:block}
 <script src="data/maps.js"></script>
 <script src="data/place_maps.js"></script>
 <script src="data/city_maps.js"></script>
+<script src="data/city_places.js"></script>
 <script src="data/battle_places.js"></script>
 <script src="data/battle_wilds.js"></script>
 <script src="data/terrain.js"></script>
@@ -348,6 +349,7 @@ const HEIGHT_RULES=CR.height.rulesText;
 let SLOPE=new Set();
 let EDGEW=new Map(),EDGEH=4; // walls on hex edges (a map's `edgeWalls`: [ax,ay,bx,by,'g'?] and `edgeH` levels tall); keyed 'ax,ay>bx,by' both ways. A plain one blocks steps; a 'g' one is the gate's doors: only a picture, drawn while the gate is shut (the gate's own units block the way)
 const WELDS=new WeakMap(); // shared slope corners, per height grid (see weld in drawBoard)
+const rowEnd=(x,y)=>x<0||x>=W||!!(LOFM&&LOFM.city)&&VOID.has(x+','+y); // past the end of a row (a leaning board's rows end in voids)
 const gapAt=k=>VOID.has(k)||PROPS[k]==='w'||PROPS[k]==='l'; // what a leap or a pull can cross: holes, deep water, lava
 const TER=GAME_TERRAIN.make({ht:(x,y)=>ht(x,y),inb:(x,y)=>inb(x,y),isSlope:k=>SLOPE.has(k),noBlend:k=>VOID.has(k),gapAt,edgeWall:(ax,ay,bx,by)=>EDGEW.size>0&&EDGEW.get(ax+','+ay+'>'+bx+','+by)==='w'});
 const NB6=GAME_TERRAIN.nb6,fmtH=GAME_TERRAIN.fmtH,canStep=(ax,ay,bx,by,j)=>TER.canStep(ax,ay,bx,by,j);
@@ -654,7 +656,9 @@ function scatterTiles(seed,n){
   for(const t of POS.E)if(out.length<n&&apart(t,out,1))out.push(t);
   return out;
 }
+let CITYV=null; // the player's own camera angle, kept while a city map is up: a leaning board opens turned, a corner toward the camera (user, 2026-12-24)
 function start(){
+  if(LOFM&&LOFM.city){if(!CITYV)CITYV={t:VIEW.t};VIEW.a=VIEW.t=-60}else if(CITYV){VIEW.a=VIEW.t=CITYV.t;CITYV=null}
   LO.pv.reset(PVENV);
   if(BATTLE&&BATTLE.scatter)POS={P:POS.P,E:scatterTiles(BATTLE.scatter,party.E.length)};
   units=[];['P','E'].forEach(t=>party[t].forEach((b,i)=>units.push(mk(b,t,...POS[t][i]))));
@@ -2706,7 +2710,7 @@ function stepRot(){
 
 // Tile palettes per map theme (hue, saturation, lightness shift) and little drawn props for the blocking tiles a map lists in `props`.
 const THEMES={city:{h:34,s:8,l:4},steel:{h:205,s:26,l:0},plains:{h:95,s:30,l:4},wheat:{h:48,s:40,l:7},forest:{h:135,s:28,l:0},deepwood:{h:150,s:26,l:-4},meadow:{h:110,s:34,l:6},marsh:{h:80,s:24,l:-2},swamp:{h:165,s:22,l:-5},snow:{h:205,s:20,l:15},highland:{h:100,s:18,l:2},stone:{h:30,s:9,l:3},cave:{h:262,s:10,l:-6},volcanic:{h:8,s:34,l:-5},ash:{h:20,s:5,l:1},ruins:{h:42,s:12,l:3},crypt:{h:272,s:14,l:-6},camp:{h:32,s:28,l:0},glass:{h:150,s:30,l:5},salt:{h:180,s:12,l:12},fen:{h:60,s:26,l:-3},obsidian:{h:250,s:10,l:-4},quarry:{h:40,s:8,l:6},chapel:{h:35,s:14,l:-2},parlor:{h:28,s:30,l:0},library:{h:20,s:28,l:-4},hall:{h:34,s:16,l:2},undercroft:{h:220,s:16,l:-6},wardhall:{h:245,s:18,l:-3},greenroom:{h:130,s:24,l:-2},circle:{h:275,s:22,l:-6},counting:{h:24,s:30,l:-2}};
-const PROPN={'#':'Chimney',t:'Tree',d:'Dead tree',b:'Boulder',w:'Deep water',l:'Lava',p:'Ruined pillar',c:'Cart and crates',f:'Brazier',g:'Gravestone',h:'Stone wall',r:'Thick reeds',i:'Ice spire',E:'Table',O:'Writing desk',P:'Chair',V:'Barrels','&':'Hearth','$':'Tithe door','!':'Fire','{':'Wagon','+':'Toll bar','(':'Signpost',')':'Notice post','<':'Torn banner','"':'Wildflowers',k:'Crystal',v:'Steam vent',x:'Bone pile',n:'Banner pole',e:'Tent',y:'Sulphur pool',j:'Throne',a:'Altar',q:'Water wheel',m:'Pew',s:'Candle stand',z:'Column',u:'Vat',o:'Obelisk',K:'Lime kiln',T:'Ancient tree',R:'Great root',M:'Giant mushrooms',S:'Standing stone',H:'Haystack',G:'Glass spire',L:'Lantern post',N:'Broken arch',I:'Great beacon',C:'Cairn',Y:'Gallows',Q:'Log stack',U:'Tree stump',D:'Sledge',A:'Granite crag',X:'Pit headframe',J:"Giant's tooth",W:'Giant ribs',F:'Fence',B:'Fence'};
+const PROPN={'#':'Chimney','1':'Well','2':'Fountain','3':'Market stall','4':'Market stall',t:'Tree',d:'Dead tree',b:'Boulder',w:'Deep water',l:'Lava',p:'Ruined pillar',c:'Cart and crates',f:'Brazier',g:'Gravestone',h:'Stone wall',r:'Thick reeds',i:'Ice spire',E:'Table',O:'Writing desk',P:'Chair',V:'Barrels','&':'Hearth','$':'Tithe door','!':'Fire','{':'Wagon','+':'Toll bar','(':'Signpost',')':'Notice post','<':'Torn banner','"':'Wildflowers',k:'Crystal',v:'Steam vent',x:'Bone pile',n:'Banner pole',e:'Tent',y:'Sulphur pool',j:'Throne',a:'Altar',q:'Water wheel',m:'Pew',s:'Candle stand',z:'Column',u:'Vat',o:'Obelisk',K:'Lime kiln',T:'Ancient tree',R:'Great root',M:'Giant mushrooms',S:'Standing stone',H:'Haystack',G:'Glass spire',L:'Lantern post',N:'Broken arch',I:'Great beacon',C:'Cairn',Y:'Gallows',Q:'Log stack',U:'Tree stump',D:'Sledge',A:'Granite crag',X:'Pit headframe',J:"Giant's tooth",W:'Giant ribs',F:'Fence',B:'Fence'};
 // The board's width at zoom 1: as wide as the free area between the HUD panels, but no taller than it (so landscape fits too).
 function boardBase(){
   const bw=$('bw'),bi=$('bwi');if(!bw||!bi)return 460;
@@ -3035,7 +3039,7 @@ function drawBoard(mm,tg,stl,A){
       else if(TXF&&(()=>{const [na,nb]=NB6(x,y)[i],open=!inb(na,nb)||VOID.has(na+','+nb),step=open?-9:TER.cliff(x,y,na,nb),
           nk=na+','+nb,meet=!open&&PROPS[k]!=='h'&&PROPS[nk]!=='h'&&(sl||SLOPE.has(nk))&&(!step||(soft(k)||soft(nk))&&Math.abs(hg(na,nb)-h)<=1.25); // slopes that meet: the sliver between them is more ground, not a cut bank
         const bank=!meet&&!open&&sl&&SLOPE.has(nk)&&Math.abs(step)<1.5;
-        if(!texSide(W4,PROPS[k]==='h'?'wall':meet||bank?TXF[0]:TXF[1],wx*R,0,`rgba(0,0,0,${meet?.18:bank?.3:.12+.4*fdk})`))return false;
+        if(!texSide(W4,PROPS[k]==='h'||LOFM&&LOFM.city&&(PAVE.has(k)||STAIR.has(k))?'wall':meet||bank?TXF[0]:TXF[1],wx*R,0,`rgba(0,0,0,${meet?.18:bank?.3:.12+.4*fdk})`))return false;
         if(art&&PROPS[k]!=='h'&&!PATH.has(k)&&!PAVE.has(k)&&step<0&&!meet&&!bank)lips.push([a,b]);return true})()){polys.push(W4)}
       else if(PROPS[k]==='h'){const sh=46-14*(Math.cos((al-45)*Math.PI/180)+1)/2;poly(W4,`hsl(38 8% ${sh}%)`,'#1c1a16');g.strokeStyle='rgba(20,18,14,.55)';g.lineWidth=1;const n=Math.max(2,Math.round(h*2));for(let m=1;m<n;m++){const f=m/n;g.beginPath();g.moveTo(a[0],a[1]+d*f);g.lineTo(b[0],b[1]+d*f);g.stroke();for(let jx=0;jx<2;jx++){const u=(jx+.5+(m%2?0:.35))/2.2,px=a[0]+(b[0]-a[0])*u,py=a[1]+(b[1]-a[1])*u;g.beginPath();g.moveTo(px,py+d*f);g.lineTo(px,py+d*(f-1/n));g.stroke()}}polys.push(W4)}
       else{poly(W4,`hsl(${TH.h} ${Math.max(5,TH.s-4)}% ${lt+TH.l-6-10*(Math.cos((al-45)*Math.PI/180)+1)/2}%)`,'#0c141b');polys.push(W4)}
@@ -3484,7 +3488,7 @@ function spawnTick(){
     const foes=units.filter(u=>u.baseTeam==='E'&&!u.obj),lv=sp.level||(foes.length?Math.round(foes.reduce((s,u)=>s+u.lvl,0)/foes.length):1),fac=(foes[0]||{}).faction||null;
     let made=0;
     for(let i=0;i<n;i++){
-      const free=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((x===0||y===0||x===W-1||y===H-1)&&(!sp.side||(sp.side==='top'?y===0:sp.side==='bottom'?y===H-1:sp.side==='left'?x===0:x===W-1))&&!VOID.has(x+','+y)&&!ROCKS.includes(x+','+y)&&!at(x,y))free.push([x,y]);
+      const free=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((rowEnd(x-1,y)||y===0||rowEnd(x+1,y)||y===H-1)&&(!sp.side||(sp.side==='top'?y===0:sp.side==='bottom'?y===H-1:rowEnd(sp.side==='left'?x-1:x+1,y)))&&!VOID.has(x+','+y)&&!ROCKS.includes(x+','+y)&&!at(x,y))free.push([x,y]);
       if(!free.length)break;const [x,y]=free[Math.floor(Math.random()*free.length)],k=sp.kinds[SPAWNSEQ++%sp.kinds.length];
       const b=typeof k==='string'?Object.assign({},toBuild(k),{level:lv,faction:fac}):k;
       const s=mk(b,'E',x,y);s.spawned=true;s.meter=0;units.push(s);made++;if(window.FX)FX.summon(x,y)}
