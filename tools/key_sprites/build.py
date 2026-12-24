@@ -63,6 +63,19 @@ LOOKS = {
     ('human', 'shadowknight_f'): {'src': 'human_shadowknight_f.jpg', 'sat': 38, 'bit': 60, 'swap': {(3, 2): 'human_shadowknight_f_hit.png'}},
     ('human', 'shadowmage'): {'src': 'human_shadowmage.jpg', 'smoke': True, 'bit': 60, 'swap': {(3, 2): 'human_shadowmage_hit.png'}},
     ('human', 'shadowmage_f'): {'src': 'human_shadowmage_f.jpg', 'smoke': True, 'bit': 60},
+    ('human', 'songweaver_m'): {'src': 'human_songweaver_m.jpg', 'cloth': 'grey', 'both': True, 'bit': 60},
+    ('human', 'songweaver'): {'src': 'human_songweaver.jpg', 'cloth': 'grey', 'both': True, 'bit': 60},
+    ('human', 'spellbow'): {'src': 'human_spellbow.jpg', 'glow': 'flame', 'cloth': 'leather', 'both': True, 'bit': 60, 'sat': 8},
+    ('human', 'spellbow_f'): {'src': 'human_spellbow_f.jpg', 'glow': 'flame', 'cloth': 'leather', 'both': True, 'bit': 60, 'sat': 8},
+    ('human', 'inquisitor'): {'src': 'human_inquisitor.jpg', 'tall': 246, 'cloth': 'coat', 'both': True, 'bit': 60},
+    ('human', 'inquisitor_f'): {'src': 'human_inquisitor_f.jpg', 'tall': 246, 'cloth': 'coat', 'both': True, 'bit': 60},
+    ('human', 'stormcaller'): {'src': 'human_stormcaller.jpg', 'glow': 'sparks', 'cloth': 'leather', 'both': True, 'bit': 60, 'sat': 8},
+    ('human', 'stormcaller_f'): {'src': 'human_stormcaller_f.jpg', 'glow': 'sparks', 'cloth': 'leather', 'both': True, 'bit': 60, 'sat': 8,
+                                 'swap': {(1, 3): 'human_stormcaller_f_down.png', (3, 2): 'human_stormcaller_f_hit.png'}},
+    ('human', 'ascetic'): {'src': 'human_ascetic.jpg', 'tall': 238, 'cloth': 'greysash'},
+    ('human', 'ascetic_f'): {'src': 'human_ascetic_f.jpg', 'tall': 246, 'cloth': 'greysash'},
+    ('human', 'zen_archer'): {'src': 'human_zen_archer.jpg', 'tall': 246, 'cloth': 'sash'},
+    ('human', 'zen_archer_f'): {'src': 'human_zen_archer_f.jpg', 'cloth': 'sash'},
     ('human', 'shaman'): {'src': 'human_shaman.jpg', 'cloth': 'hide', 'tall': 245},
     ('human', 'shaman_f'): {'src': 'human_shaman_f.jpg', 'cloth': 'hide'},
 }
@@ -106,6 +119,34 @@ def smoke(path):
         g[z] = np.dstack([np.full((h, w + 2 * pad), v, np.float32) for v in (66, 50, 104)] + [np.clip((240 - r) / 165, 0, .85) * 255])[z]
         cols = np.where((g[..., 3] > 0).any(0))[0]
         out[key] = g[:, cols[0]:cols[-1] + 1]
+    return out
+
+
+def glow(path, kind):
+    """a Spellbow's flame and a Stormcaller's sparks: small bright bits beside the figure, which the plain cut drops. {(row, col): RGBA figure}"""
+    a = np.array(Image.open(path).convert('RGB'))
+    figs, at = figures(a)
+    out = {}
+    for key, f in figs.items():
+        h, w = f.shape[:2]
+        x, y = at[key]
+        px, py = 40, 24
+        x0, y0 = max(0, x - px), max(0, y - py)
+        px, py = x - x0, y - y0
+        big = a[y0:y + h, x0:x + w + 40]
+        g = np.zeros(big.shape[:2] + (4,), np.uint8)
+        g[py:py + h, px:px + w] = f
+        c = big.astype(np.float32)
+        lit = np.clip((c[..., 1] - 45) / 100, 0, 1)                          # the background has no green in it
+        z = (g[..., 3] == 0) & (lit > .12)
+        z[int(h * .5) + py:] = False
+        m = np.maximum(lit, .35)[..., None]
+        own = np.clip((c - (1 - m) * (255, 0, 255)) / m, 0, 255)             # its own colour, without the background's share
+        if kind == 'sparks':                                                 # too thin to have kept their colour
+            own[:] = (176, 228, 242)
+        g[z] = np.dstack([own, lit * 255])[z]
+        ys, xs = np.where(g[..., 3] > 0)
+        out[key] = g[ys.min():, xs.min():xs.max() + 1]
     return out
 
 
@@ -230,12 +271,21 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, bea
              'steel': lambda: (S < 75) & (V > 72) & (V < 238) & ((H > 85) | (S < 30)),          # with dark hair beside it
              'brown': lambda: ((H < 27) | (H > 172)) & (S > 62) & (V > 34) & (V < 130),
              'hide': lambda: (((H < 27) | (H > 172)) & (S > 62) & (V > 34) & (V < 125)) | ((H >= 12) & (H < 24) & (S > 98) & (V > 72) & (V < 212)),   # leather and tan cloth; not skin (redder) or fur (paler)
+             'leather': lambda: (((H < 27) | (H > 172)) & (S > 76) & (V > 34) & (V < 125)) | ((H >= 7) & (H < 27) & (S > 80) & (V > 72) & (V < 172)),
+             'sash': lambda: (H > 84) & (H < 135) & (S > 14) & (V > 58) & (V < 200),              # grey-blue, over skin and pale cloth
+             'greysash': lambda: ((S < 58) | ((H > 84) & (H < 140) & (S < 110))) & (V > 44) & (V < 172),   # the same, but plainer grey
+             'coat': lambda: (S < 125) & (V > 36) & (V < 118),               # a dark brown or black coat
              'moss': lambda: (H >= 15) & (H < 40) & (S > 60) & (V > 45) & (V < 185),
              'olive': lambda: (H >= 9) & (H < 40) & (S > 30) & (S < 97) & (V > 50) & (V < 185)}[cloth]()
-        if cloth == 'hide':                                                  # her skin is close to the tan, so the head is left out: on top, or at the left when lying
+        if cloth in ('hide', 'leather', 'coat'):                                                  # her skin is close to the tan, so the head is left out: on top, or at the left when lying
             h, wd = m.shape
             if wd > 1.8 * h:
                 m[:, :int(wd * .27)] = False
+            elif cloth != 'hide':                                            # only the head's own columns, so a raised sleeve turns too
+                on = np.r_[False, (f[int(h * .04):int(h * .2), :, 3] > 0).any(0), False].astype(int)
+                run = np.c_[np.where(np.diff(on) == 1)[0], np.where(np.diff(on) == -1)[0]]
+                x0, x1 = run[(run[:, 1] - run[:, 0]).argmax()]
+                m[:int(h * .27), max(0, x0 - 6):x1 + 6] = False
             else:
                 m[:int(h * .27)] = False
             if beard and wd > 1.8 * h:                                       # a long beard hangs below that line
@@ -254,7 +304,9 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, bea
     L[..., 0], L[..., 1] = 177, np.clip(s * .9 + 78, 0, 200)
     L[..., 2] *= .95
     if cloth:
-        L[..., 1], L[..., 2] = np.clip(s * .5 + 105, 0, 185), L[..., 2] * {'brown': 1.2, 'hide': .9}.get(cloth, .92)
+        L[..., 1], L[..., 2] = np.clip(s * .5 + 105, 0, 185), L[..., 2] * {'brown': 1.2, 'hide': .9, 'coat': 1.05, 'sash': .85, 'greysash': .85}.get(cloth, .92)
+    if cloth in ('sash', 'greysash') or cloth == 'grey' and both:                                             # a grey-blue coat, all of it
+        L[..., 1] = np.clip(L[..., 1] + 45, 0, 190)
     if deep:                                                                 # pale cloth would turn pink
         L[..., 1], L[..., 2] = np.clip(L[..., 1] + 45, 0, 200), L[..., 2] * .8
     r = cv2.cvtColor(np.clip(L, 0, 255).astype(np.uint8), cv2.COLOR_HSV2RGB)
@@ -288,7 +340,8 @@ def steel_boots(f, lying):
 
 
 def build(race, look, d):
-    figs = (smoke if d.get('smoke') else cut)(os.path.join(HERE, 'src', d['src']))
+    src = os.path.join(HERE, 'src', d['src'])
+    figs = smoke(src) if d.get('smoke') else glow(src, d['glow']) if d.get('glow') else cut(src)
     for k, p in d.get('swap', {}).items():
         figs[k] = np.array(Image.open(os.path.join(HERE, 'src', p)).convert('RGBA'))
     if d.get('mirror'):
@@ -305,6 +358,10 @@ def build(race, look, d):
         ax, ay = stands_at(f, c == 3 and r % 2)
         for t, sh in sheets.items():
             g = red_cloth(f, d.get('green'), d.get('sat', 24), d.get('deep'), d.get('cloth'), d.get('bit', 250), d.get('both'), d.get('beard', 0)) if t == 'enemy' else f
+            if t == 'enemy' and d.get('glow'):                               # flames and sparks stay blue
+                h = cv2.cvtColor(np.ascontiguousarray(f[..., :3]), cv2.COLOR_RGB2HSV)
+                keep = (h[..., 2] > 165) & (h[..., 0] > 82) & (h[..., 0] < 125)
+                g[keep] = f[keep]
             im = Image.fromarray(g).convert('RGBa').resize((round(g.shape[1] * s), round(g.shape[0] * s)), Image.LANCZOS).convert('RGBA')
             x, y = round(ANCHOR[0] - ax * s), round(ANCHOR[1] - ay * s)
             assert x >= 1 and y >= 1 and x + im.width < CELL and y + im.height < CELL, (look, r, c, x, y, im.size)

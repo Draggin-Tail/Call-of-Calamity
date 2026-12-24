@@ -139,7 +139,10 @@
     'human/paladin': { weapon: 'mace' }, 'human/paladin_f': { weapon: 'mace' }, 'human/ranger': { weapon: 'bow' }, 'human/ranger_f': { weapon: 'bow' },
     'human/assassin': { weapon: 'dagger' }, 'human/assassin_f': { weapon: 'dagger' }, 'human/blood_knight': { weapon: 'greatsword' }, 'human/blood_knight_f': { weapon: 'greatsword' },
     'human/warlord': { weapon: 'sword', tall: .83 }, 'human/warlord_f': { weapon: 'sword' }, 'human/warden': { weapon: 'mace' }, 'human/warden_f': { weapon: 'mace' },
-    'human/shadowknight': { weapon: 'sword' }, 'human/shadowknight_f': { weapon: 'sword' }, 'human/shadowmage': { weapon: 'dagger' }, 'human/shadowmage_f': { weapon: 'dagger' } }; // sentinel: Rune Guard; a Monk fights with bare fists
+    'human/shadowknight': { weapon: 'sword' }, 'human/shadowknight_f': { weapon: 'sword' }, 'human/shadowmage': { weapon: 'dagger' }, 'human/shadowmage_f': { weapon: 'dagger' },
+    'human/songweaver_m': { weapon: 'lute' }, 'human/songweaver': { weapon: 'lute' }, 'human/spellbow': { weapon: 'bow' }, 'human/spellbow_f': { weapon: 'bow' },
+    'human/inquisitor': { weapon: 'mace', tall: .82 }, 'human/inquisitor_f': { weapon: 'mace', tall: .82 }, 'human/stormcaller': { weapon: 'staff' }, 'human/stormcaller_f': { weapon: 'staff' },
+    'human/ascetic': {}, 'human/ascetic_f': { tall: .82 }, 'human/zen_archer': { weapon: 'bow', tall: .82 }, 'human/zen_archer_f': { weapon: 'bow' } }; // sentinel: Rune Guard; a Monk and an Ascetic fight with bare fists
   const KEY = { idle: { n: 4, ms: 260, p: [0, 0, 0, 0] }, walk: { n: 4, ms: 110, p: [1, 2, 3, 2] }, attack: { n: 4, ms: 105, p: [4, 4, 5, 5] },
     hit: { n: 2, ms: 140, p: [6, 6] }, death: { n: 4, ms: 190, p: [6, 6, 7, 7] } };
   const KEY_AIM = { ...KEY, attack: { n: 4, ms: 105, p: [5, 5, 5, 5] } }; // a bow or crossbow is held out, not swung

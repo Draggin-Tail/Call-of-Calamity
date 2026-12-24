@@ -15,7 +15,7 @@ const size=f=>{const b=fs.readFileSync(f);return b.readUInt32BE(16)+'x'+b.readUI
   for(const q of ['','?lpc=0']){
     const p=await b.newPage({viewport:{width:390,height:780},hasTouch:true,deviceScaleFactor:2});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
     const seen=[];p.on('response',r=>{const m=r.url().match(/sprites\/((?:lpc|gai)\/[\w\/]+)\.png/);if(m&&r.ok())seen.push(m[1])});
-    await p.goto('http://localhost:8766/index.html'+q);await p.waitForTimeout(2500);
+    await p.goto('http://localhost:8766/index.html'+q+(q?'&':'?')+'key=0');await p.waitForTimeout(2500);
     await p.click('text=New campaign');await p.waitForTimeout(400);await p.click('button:has-text("Begin")',{force:true});await p.evaluate(()=>window.Battle&&Battle.skipScene&&Battle.skipScene());await p.waitForTimeout(800);
     await p.evaluate(()=>{const s=GAME_SHELL.state();s.world.flags.guide_off=1;const c=(id,name,primary,team,x,y,race)=>({id,name,primary,team,race,at:[x,y],face:'down'});
       GAME_SHELL.playScene({id:'t',map:'scn_kingsway_cross',place:'Kingsway Cross',time:'Dusk',
