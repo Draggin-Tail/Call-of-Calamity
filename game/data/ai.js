@@ -272,7 +272,6 @@ function step(E,u){
       else if(A.place==='trade'){const melee=brawler,val=(m,q)=>{const n0=by(m,1,vis),n1=by(q,1,vis);return m.team===u.team?(melee(m)&&hpOf(m)>0.5?(n1-n0)*1.5:(n0-n1)*(hpOf(m)<0.5?4:2)):(by(q,1,pals.filter(melee))-by(m,1,pals.filter(melee)))*(melee(m)?1:2.5)};
         for(const t of LO.rw.firsts(u,A))for(const o of P.trade.others(u,t))place(val(t,o)+val(o,t),[o.x,o.y],t)}
       else if(A.place==='star'){for(const p of ts()){const q={x:p[0],y:p[1]};let v=0;for(const t of P.star.hits(u,A,q)){const d=est(a,t);v+=Math.min(d,t.hp)/lvl*foc(t)+(d>=t.hp?12:0)}if(v>0)place(v-near(q,1)*3-hzRisk(q.x,q.y),p)}}
-      else if(A.place==='verse'){const s=u.songs[u.songs.length-1],S=LO.encoreOf(AB[s.a],u),r=S.radius||1,on=S.k==='dmg'||S.k==='debuff'?vis:mates.filter(m=>!m.totem&&!m.obj),worth=S.k==='dmg'||S.k==='debuff'?2.2:1.6,w0=by(S.self?u:s,r,on);for(const p of ts())place((by({x:p[0],y:p[1]},r,on)-w0)*worth,p)}
       else if(A.place==='eye'){const s=storms.find(s=>s.owner===u),w0=by(s,s.radius,vis);for(const p of ts()){const q={x:p[0],y:p[1]},n=by(q,s.radius,vis);place((n-w0)*3+(n?1+0.5*n:0)-(by(q,s.radius,pals)-by(s,s.radius,pals))*3,p)}}
       else if(A.place==='waymark'){const now=near(u,1);if(!now&&!(u.hp<u.max*0.4&&near(u,3)))return;for(const p of ts()){const q={x:p[0],y:p[1]},n=near(q,1),shot=LO.resolve(u,AB[u.attackId]);place((now-n)*3+(u.hp<u.max*0.4?2*(near(u,3)-near(q,3)):0)+Math.min(2,ht(q.x,q.y)-ht(u.x,u.y))+(vis.some(f=>dist(f,q)<=shot.r)?1.5:0)-hzRisk(q.x,q.y),p)}}
       else if(A.place==='throw'){const d0=A1=>LO.base(u,A1);for(const t of LO.rw.firsts(u,A)){const d=Math.max(0,LO.applyPct(d0(A),LO.mitigationPct(u,t,A)));with1(t,()=>{for(const p of ts()){const q={x:p[0],y:p[1]},tot=d+P.throw.drop(u,t,q);place(Math.min(tot,t.hp)/lvl*foc(t)+(tot>=t.hp?12:0)+(u.flow<3?1.5:0)+(by(q,1,pals)-by(t,1,pals))*1.2+hzRisk(q.x,q.y),p,t)}})}}
@@ -323,6 +322,7 @@ function step(E,u){
     if(fx.reap){for(const t of pick(a,targets(u,a)))if(!(t.st.reap>0))onU(t,2+outOf(t)*0.5);return}
     if(A.merges){const pt=petOf(u);return self(pt&&near(u,2)?3+pt.hp/lvl*0.3:0)}
     if(fx.spellbreak){const c=vis.filter(f=>spellUser(f)&&f.mana>=2&&dist(f,u)<=A.r+1).length;return self(c?3+1.5*c:0)}
+    if(A.verseWide){const s=u.songs[u.songs.length-1],S=LO.encoreOf(AB[s.a],u),bad=S.k==='dmg'||S.k==='debuff',on=bad?vis:mates.filter(m=>!m.totem&&!m.obj),at=S.self?u:s.t||s,r=S.radius||1;return s.wide?0:self((by(at,r+A.verseWide,on)-by(at,r,on))*(bad?2.2:1.6))}
     if(A.finale)return self(u.songs.reduce((s,x)=>{const S=LO.encoreOf(AB[x.a],u),bad=S.k==='dmg'||S.k==='debuff',n=by(S.self?u:x,S.radius||1,bad?vis:mates.filter(m=>near(m,4)));return s+n*(bad?1.8:1.2)},0))};
   // every action worth taking from where the unit stands now: [value, how(), ability]. The planner (phase 3) also calls it with the unit set on another tile.
   const build=()=>{const C=[];

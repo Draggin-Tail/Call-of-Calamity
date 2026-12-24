@@ -162,7 +162,7 @@
 
   // ---- Groups 3 to 6: skill keys ----
   const BASE = new Set(['n', 'desc', 'tip', 'nw', 'onceFight', 'notSelf', 'wildEl', 'descT', 'tags', 'id', 'shot', 'jp', 'k', 'c', 'm', 'r', 'ct', 'parts', 'wr', 'wn', 'cd', 'area', 'len', 'radius', 'self',
-    'aiBonus', 'lineRange', 'fx', 'selfFx', 'triggers', 'isAttack', 'wid', 'turns', 'enchantShow', 'withSelf', 'forkJitter', 'free', 'oncePerTurn', 'p', 'summonId', 'spot']);
+    'aiBonus', 'lineRange', 'fx', 'selfFx', 'triggers', 'isAttack', 'wid', 'turns', 'enchantShow', 'withSelf', 'forkJitter', 'free', 'oncePerTurn', 'oneSide', 'p', 'summonId', 'spot']);
   // Group 3: keys that change the hit itself; the damage estimate counts them
   const HIT = new Set(['flank', 'ignore', 'pierceShield', 'bonusVsStatus', 'multVsStatus', 'bonusPerStack', 'bonusPerNegative', 'bonusPerDot', 'bonusIfVanished',
     'bonusOnWild', 'bonusIfPetAdjacent', 'shieldScale', 'execute', 'contractMult', 'quarryMult', 'vsBarrier', 'vsLaw', 'bloodied', 'flurry',
@@ -276,7 +276,7 @@
     // class overhaul phase 4: orders, the Tether and the Tracker's and Marksman's new tools; the AI weighs the real board
     // phase 5: the AI weighs these on the real board (ai.js, newPlan)
     coverShield: v => (v || 0) * 0.6, scan: (v, c) => 0.1 * c.out, shatters: (v, c) => 0.3 * c.out, needsSt: () => 0, steals: (v, c) => 0.4 * c.out, confess: (v, c) => 0.4 * c.out, smoke: (v, c) => 0.3 * c.out, seed: (v, c) => 0.4 * c.out,
-    bodyTurns: (v, c) => 0.1 * c.out, ritesShield: v => v || 0, lingerPer: () => 0, playOn: (v, c) => 0.6 * c.out, wound: (v, c) => 0.4 * c.out, merges: (v, c) => 0.5 * c.out, finale: (v, c) => 0.7 * c.out,
+    bodyTurns: (v, c) => 0.1 * c.out, ritesShield: v => v || 0, lingerPer: () => 0, playOn: (v, c) => 0.6 * c.out, wound: (v, c) => 0.4 * c.out, merges: (v, c) => 0.5 * c.out, finale: (v, c) => 0.7 * c.out, verseWide: (v, c) => 0.15 * v * c.out,
     // phase 6
     shoveStep: (v, c) => 0.25 * c.out, pins: (v, c) => 0.4 * c.out, tree: (v, c) => 0.8 * c.out, treeRegen: () => 0, pulses: (v, c) => 0.5 * c.out, graveShield: v => v || 0, fateShare: (v, c) => 0.4 * c.out, fateTurns: () => 0, bankVerses: (v, c) => 0.1 * c.out, mantleDot: () => 0, decoyHp: (v, c) => 0.4 * c.inc,
     orderAll: (v, c) => 0.6 * c.out, holdShield: () => 0, wayOut: (v, c) => 0.3 * c.out, hangs: (v, c) => 0.6 * c.out, layHands: (v, c) => 1.2 * c.inc, swapWounds: (v, c) => 0.8 * c.out, livingWall: (v, c) => 0.5 * c.out, drags: (v, c) => 0.3 * c.out, nullify: (v, c) => 0.4 * c.out, howl: (v, c) => 0.4 * c.out, severs: (v, c) => 0.2 * c.out,

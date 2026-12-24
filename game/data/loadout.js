@@ -711,7 +711,7 @@
   };
   // ---- friendly fire (design/friendly_fire.md): a harmful area strikes everyone in it, the caster too when it is aimed over them.
   // Chains pick their targets, and a skill that only finds a status (Judgement Day) stays on foes.
-  L.friendly = A => !!A && (A.k === 'dmg' || A.k === 'debuff') && !!A.area && A.area !== 'chain' && !A.onlyStatus;
+  L.friendly = A => !!A && (A.k === 'dmg' || A.k === 'debuff') && !!A.area && A.area !== 'chain' && !A.onlyStatus && !A.oneSide;   // oneSide: a song (user, 2026-12-23) reaches only the side it is meant for
   L.empRange = (u, A) => (L.emplaced(u) && A && (A.isAttack || L.weaponSkill(A)) ? 1 : 0) + L.pv.reach(u, A);
   const wider = new WeakMap();
   L.siegeA = (u, A) => { A = L.pv.finisher(u, A); if (!A || !A.siegeRaze || !L.emplaced(u)) return A; let w = wider.get(A); if (!w) wider.set(A, w = Object.assign({}, A, { radius: (A.radius || 1) + 1 })); return w; };
@@ -1219,7 +1219,7 @@
   };
   // ---- Songweaver: a song replays, free, as the singer's next turn starts. Recasting refreshes it; Silence stops it. ----
   const encores = new WeakMap();
-  L.encoreOf = (A, u, so) => { if (so && so.half) return L.nw.half(A); if (so && so.moved) return L.nw.moved(L.encoreOf(A, u)); const k = u && L.pv.poet(u) || 0; if (k) { const B = L.encoreOf(A), up = v => typeof v === 'number' ? v * (1 + k) : v; return Object.assign({}, B, B.parts ? { parts: B.parts.map(p => Object.assign({}, p, { k: up(p.k) })) } : null); }
+  L.encoreOf = (A, u, so) => { if (so && so.half) return L.nw.half(A); if (so && so.wide) return L.nw.further(L.encoreOf(A, u), so.wide); const k = u && L.pv.poet(u) || 0; if (k) { const B = L.encoreOf(A), up = v => typeof v === 'number' ? v * (1 + k) : v; return Object.assign({}, B, B.parts ? { parts: B.parts.map(p => Object.assign({}, p, { k: up(p.k) })) } : null); }
     let v = encores.get(A); if (!v) { v = Object.assign({}, A, A.encore, { encore: null, cd: 0 }); encores.set(A, v); } return v; };
   L.songStart = (u, a, A, t, tile) => { if (!A.encore) return; u.songs = (u.songs || []).filter(s => s.a !== a); const at = tile || t || u; u.songs.push({ a, x: at.x, y: at.y, t: A.encore.followTarget ? t || null : null }); };
   L.songsDue = u => { const s = (u.songs || []).concat(L.nw.playDue(u)); u.songs = []; return u.st.silence > 0 ? [] : s; };
@@ -1621,7 +1621,7 @@
   NW.block = (u, A) => { const b6 = NW.block6(u, A); if (b6) return b6;
     if (A.onceFight && u.oncePer && u.oncePer.has(A.n)) return 'Once a fight.';
     if (A.playOn && !u.lastSong) return 'Play an area song first.';
-    if (A.finale && !(u.songs && u.songs.length)) return 'No verse is waiting.';
+    if ((A.finale || A.verseWide) && !(u.songs && u.songs.length)) return 'No verse is waiting.';
     if (A.follows && u.merged) return 'Your Warder is with you.';
     if (A.fx && A.fx.overload && u.cast) return 'Finish your cast first.';
     return ''; };
@@ -1658,7 +1658,6 @@
     star: { none: 'No lower ground to leap to.', tiles: (u, A) => { const E = on(); return E.blocked(u, 'dash') ? [] : around(u, A.r).filter(([x, y]) => E.dist(u, { x, y }) >= 2 && E.free(u, x, y) && E.ht(x, y) <= E.ht(u.x, u.y) + NW.loft(u) - 1 && L.fearOk(L.fearOf(u), u, x, y, E.dist)); },
       hits: (u, A, p) => { const l = line(u, p); return on().units().filter(t => fair(u, t) && l.some(([x, y]) => t.x === x && t.y === y)); },
       go: (u, A, p) => { const E = on(), ts = PL.star.hits(u, A, p), B = Object.assign({}, A, { k: 'dmg' }); E.say(`${u.n} falls like a star`); E.leap(u, p.x, p.y); for (const t of ts) if (u.hp > 0 && t.hp > 0) E.hit(u, t, Math.max(1, Math.round(L.base(u, A))), B, 'falling_star'); } },
-    verse: { none: 'No verse is waiting.', tiles: (u, A) => u.songs && u.songs.length ? around(u, A.r) : [], go: (u, A, p) => { const s = u.songs[u.songs.length - 1]; Object.assign(s, { x: p.x, y: p.y, t: null, moved: 1 }); on().say(`${u.n} moves ${AW(s.a).n}`); } },
     eye: { none: 'You have no storm.', tiles: (u, A) => { const s = stormOf(u); return s ? around(s, A.hexes).filter(([x, y]) => x !== s.x || y !== s.y) : []; },
       go: (u, A, p) => { const E = on(), s = stormOf(u); s.x = p.x; s.y = p.y; E.say(`${u.n} moves the storm`); for (const f of E.units().filter(f => f.team !== u.team && !f.obj && E.dist(f, s) <= s.radius && E.dist(f, s) > 0).sort((a, b) => E.dist(a, s) - E.dist(b, s) || a.x - b.x || a.y - b.y)) if (f.hp > 0) E.pull(f, { x: s.x, y: s.y, into: true }, 1, u); } },
     waymark: { none: 'No free hex in range.', tiles: (u, A) => { const E = on(); return E.blocked(u, 'dash') ? [] : around(u, A.r + 2).filter(([x, y]) => E.dist(u, { x, y }) && E.inRange(u, A, x, y) && E.free(u, x, y) && L.fearOk(L.fearOf(u), u, x, y, E.dist)); },
@@ -1679,6 +1678,7 @@
     if (A.coverShield) E.shield(u, Math.max(1, Math.round(A.coverShield * PV.give(u))));
     if (A.scan) { for (const f of E.units()) if (f.team !== u.team && f.st.vanish > 0 && E.dist(f, u) <= A.scan) { f.st.vanish = 0; E.say(`${u.n} finds ${f.n}`); } for (const d of E.totems()) if (d.totem === 'decoy' && d.baseTeam !== u.baseTeam && !d.known && E.dist(d, u) <= A.scan) { d.known = true; E.say(`${u.n} sees through ${d.n}'s double`); } for (const r of E.traps()) if (r.team !== u.baseTeam && E.dist(r, u) <= A.scan) r.seen = u.baseTeam; }
     if (A.playOn && u.lastSong) u.playing = Object.assign({ n: A.playOn + 1 }, u.lastSong);
+    if (A.verseWide) { const s = u.songs[u.songs.length - 1]; s.wide = A.verseWide; E.say(`${AW(s.a).n} will carry further`); }
     if (A.finale) { const w = (u.songs || []).map(s => Object.assign({}, s)); E.songs(u); if (u.hp > 0) u.songs = w; }
     if (A.merges) { const p = E.pet(u); if (p) { u.merged = { pet: p, hp: p.hp }; E.shield(u, p.hp); E.take(p); E.say(`${p.n} goes under ${u.n}'s skin`); } }
     if (!t || t.hp <= 0) return;
@@ -1731,7 +1731,7 @@
   NW.playDue = u => u.playing ? [{ a: u.playing.a, x: u.playing.x, y: u.playing.y, t: null, half: 1 }] : [];
   const halves = new WeakMap(), halfFx = fx => { if (!fx) return fx; const o = {}; for (const k in fx) { const v = fx[k]; o[k] = Array.isArray(v) ? [v[0], isCoef(v[1]) ? Object.assign({}, v[1], { x: v[1].x / 2 }) : v[1] / 2] : isCoef(v) ? Object.assign({}, v, { x: v.x / 2 }) : Math.max(1, Math.ceil(v / 2)); } return o; };
   NW.half = A => { let h = halves.get(A); if (!h) { h = Object.assign({}, A, { cd: 0, encore: null, fx: halfFx(A.fx) }); if (A.parts) h.parts = A.parts.map(p => Object.assign({}, p, { k: p.k / 2 })); if (A.randomEach) h.randomEach = A.randomEach.map(halfFx); halves.set(A, h); } return h; };
-  const shifted = new WeakMap(); NW.moved = A => { if (!A.self && !A.followTarget) return A; let m = shifted.get(A); if (!m) shifted.set(A, m = Object.assign({}, A, { self: 0, followTarget: 0, r: 99 }, A.area === 'ring' && A.withSelf ? { area: 'splash' } : null)); return m; };
+  NW.further = (A, n) => Object.assign({}, A, { radius: (A.radius || 1) + n });   // Counterpoint: the verse reaches n hexes further
   // Spellbreaker Arrow: the foe ready to shoot this caster, or null
   NW.breaker = (u, units) => { const E = on(); if (!E) return null; return units.find(w => w.hp > 0 && w.team !== u.team && on5(w, 'spellbreak') && !L.fears(w, u) && !E.hidden(u, w) && E.canHit(w, Object.assign({}, L.resolve(w, AW('spellbreaker_arrow')), { k: 'dmg' }), u)) || null; };
   NW.words = u => { const o = []; if (NW.standing(u)) o.push('shield planted'); if (u.wildNext) o.push('next Wild Spark: ' + u.wildNext); if (u.merged) o.push('Warder within'); if (u.playing) o.push('playing on: ' + AW(u.playing.a).n); if (u.lastTurn) o.push('last turn'); if (u.pins) o.push('arrows ' + u.pins.n); if (u.lastArrow) o.push('last arrow: ' + AW(u.lastArrow).n); if (u.wayOut) o.push('way out marked'); return o; };
