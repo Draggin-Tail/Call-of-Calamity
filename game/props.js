@@ -347,25 +347,27 @@ const DARK=new Set(['crypt','cave','obsidian','volcanic','undercroft']),STONY='r
 const TREES={snow:()=>'snowpine',highland:()=>'pine',deepwood:r=>r()<.55?'pine':'oak'},WETT=r=>r()<.5?'birch':'oak';
 // How tall the tallest version of each stands, in hex units. A person is 2.3 of them, a hex 1.7 across.
 const TALL={oak:4.7,pine:5.4,birch:4.8,snowpine:5.2,dead:4,boulder:1.9,boulder_snow:1.9,reeds:1.8,stump:1.15,crates:1.75,barrels:1.55,brazier:1.75,tent:3.1,banner:3.5,signpost:2.5,lantern:3.5,hay:2.2,logs:1.7,
-  pillar:2.7,column:3.9,grave:1.6,bones:.95,standing:3,obelisk:3.9,cairn:2.1,ice:3,crystal:2.3,table:1.5,table_rough:1.45,table_round:1.45,table_stone:1.45,armchair:1.75,chair:1.6,stool:.85};
+  pillar:2.7,column:3.9,grave:1.6,bones:.95,standing:3,obelisk:3.9,cairn:2.1,ice:3,crystal:2.3,table:1.5,table_rough:1.45,table_round:1.45,table_stone:1.45,armchair:1.75,chair:1.6,stool:.85,cart:3.2,wagon:3.9,wagon2:3.9},NV={cart:3,wagon:3,wagon2:3}; // NV: versions, where a strip has another number than its letter
 // letter: [versions in the strip, foot (hex units the base reaches in front of the tile's middle), (E, r) => strip or [strip, versions allowed], {sh: shadow, glow, dark: darker underground, k: scale}]
 const PICS={t:[6,.2,(E,r)=>(TREES[E.theme]||(WET.has(E.theme)?WETT:r=>{const k=r();return k<.2?'pine':k<.42?'birch':'oak'}))(r),{sh:.85}],
   T:[6,.3,()=>['oak',[1,2]],{sh:1.2,k:1.2}],d:[6,.22,()=>'dead',{sh:.6}],b:[6,.45,E=>E.theme==='snow'?'boulder_snow':'boulder',{sh:.95,dark:1}],r:[6,.4,()=>'reeds',{sh:.65}],U:[6,.38,()=>'stump',{sh:.7}],
-  c:[4,.52,()=>'crates',{sh:.9}],V:[4,.48,()=>'barrels',{sh:.85}],f:[4,.32,()=>'brazier',{sh:.55,glow:[1,1.3,'255,150,50',.32]}],e:[4,.72,()=>'tent',{sh:1.35}],n:[4,.12,()=>['banner',[0,2,3]],{sh:.35}],'<':[4,.12,()=>['banner',[1]],{sh:.35}],
+  c:[4,.52,(E,r)=>!DARK.has(E.theme)&&!COURT.has(E.theme)&&r()<.22?'cart':'crates',{sh:.9}],
+  // wagon: open, covered, hay; wagon2: cage, water barrel, wreck. A wagon that moves in a scene is the hay one, or the covered one under its driver
+  '{':[3,.9,(E,r)=>E.ride!==undefined?['wagon',[E.ride?1:2]]:r()<.6?'wagon':'wagon2',{sh:1.7}],V:[4,.48,()=>'barrels',{sh:.85}],f:[4,.32,()=>'brazier',{sh:.55,glow:[1,1.3,'255,150,50',.32]}],e:[4,.72,()=>'tent',{sh:1.35}],n:[4,.12,()=>['banner',[0,2,3]],{sh:.35}],'<':[4,.12,()=>['banner',[1]],{sh:.35}],
   '(':[4,.12,()=>'signpost',{sh:.35}],L:[4,.14,()=>'lantern',{sh:.35,glow:[2.4,1.1,'255,190,100',.34]}],H:[4,.55,()=>'hay',{sh:1.05}],Q:[4,.55,()=>'logs',{sh:.95}],
   p:[4,.48,()=>'pillar',{sh:.8,dark:1}],z:[4,.45,()=>'column',{sh:.75,dark:1}],g:[4,.34,()=>'grave',{sh:.6,dark:1}],x:[4,.4,()=>'bones',{sh:.7}],S:[4,.42,()=>'standing',{sh:.75}],o:[4,.48,()=>'obelisk',{sh:.85}],
   C:[4,.42,()=>'cairn',{sh:.8}],i:[4,.5,()=>'ice',{sh:.95,glow:[.9,1.4,'140,210,255',.2]}],k:[4,.48,()=>'crystal',{sh:.85,glow:[.8,1.4,'70,235,215',.28]}],
   E:[4,.5,E=>E.jl||E.jr?null:DARK.has(E.theme)?'table_stone':E.theme==='hall'||E.theme==='wardhall'?'table':COURT.has(E.theme)?'table_round':'table_rough',{sh:.8}], // tables in a row stay one long board
   P:[4,.4,(E,r)=>COURT.has(E.theme)?'armchair':r()<.6?'chair':'stool',{sh:.5}]};
-const HIGH={t:5.6,T:5.9,d:4.1,e:3.2,n:3.6,'<':3.6,L:3.6,z:4,o:4,S:3.1,i:3.1,p:2.8}; // letters that stand over a person's head: how high
-for(const k in PICS){const h=HIGH[k]||2.8;PICS[k].box=[k==='T'?4:k==='t'?3.4:k==='d'?2.7:k==='e'?2.2:1.5,h+.2,1.1]}
+const HIGH={'{':4,t:5.6,T:5.9,d:4.1,e:3.2,n:3.6,'<':3.6,L:3.6,z:4,o:4,S:3.1,i:3.1,p:2.8}; // letters that stand over a person's head: how high
+for(const k in PICS){const h=HIGH[k]||(k==='c'?3.3:2.8);PICS[k].box=[k==='T'?4:k==='t'?3.4:k==='d'?2.7:k==='e'?2.2:k==='{'?2.9:k==='c'?2.2:1.5,h+.2,1.1]}
 // paints letter k's picture; false when it has none ready
 function picture(E,k){
   const D=PICS[k];if(!D||!PIC_ON)return false;
   const r=rng(E.x,E.y,k.charCodeAt(0)+31),w=D[2](E,r);if(!w)return false;
   const [name,only]=Array.isArray(w)?w:[w],im=strip(name);if(!im)return false;
-  const o=D[3],K=pen(E),g=E.g,n=D[0],i=only?only[Math.floor(r()*only.length)]:Math.floor(r()*n),fw=im.width/n,flat=E.s<1&&HIGH[k]?2.4/HIGH[k]:1, // the flat top-down view keeps tall things small: it has no height to show them in
-    u=E.R*E.s*flat*(o.k||1)*(.93+r()*.1)*TALL[name]/im.height,flip=r()<.5,[x,y]=K.P([0,0,0]);
+  const o=D[3],K=pen(E),g=E.g,n=NV[name]||D[0],i=only?only[Math.floor(r()*only.length)]:Math.floor(r()*n),fw=im.width/n,flat=E.s<1&&HIGH[k]?2.4/HIGH[k]:1, // the flat top-down view keeps tall things small: it has no height to show them in
+    u=E.R*E.s*flat*(o.k||1)*(.93+r()*.1)*TALL[name]/im.height,flip=E.ride!==undefined?E.flip<0:r()<.5,[x,y]=K.P([0,0,0]);
   K.shadow(o.sh*flat,.34,.06,.04);
   if(o.glow)K.glow([0,0,o.glow[0]*flat],...o.glow.slice(1));
   let src=im,sx=i*fw;
@@ -384,5 +386,5 @@ function draw(E,k){
   const see=E.fade&&PIC_ON&&HIGH[k];if(see){E.g.save();E.g.globalAlpha*=E.fade}E.g.drawImage(c,ox,oy,c.width/dpr,c.height/dpr);if(see)E.g.restore(); // fade: something behind it must be seen
 }
 const BOX={},add=(k,fn,box)=>{ART[k]=fn;BOX[k]=box};
-window.PROPART={draw,ground,fringe,cap,add,box:boxOf,pics:PIC_ON?PICS:{},high:k=>PIC_ON&&HIGH[k]||0,TALL,arrived:()=>Object.values(PICT).filter(i=>i.ok).length};
+window.PROPART={draw,ground,fringe,cap,add,box:boxOf,pics:PIC_ON?PICS:{},high:k=>PIC_ON&&HIGH[k]||0,TALL,versions:n=>NV[n],arrived:()=>Object.values(PICT).filter(i=>i.ok).length};
 })();

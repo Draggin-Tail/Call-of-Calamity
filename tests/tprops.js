@@ -6,7 +6,7 @@ global.window=global;global.location={search:''};global.Image=function(){return{
 require(G+'props.js');
 const P=PROPART.pics,themes=['plains','forest','meadow','snow','highland','deepwood','fen','cave','crypt','hall','parlor','ash'],lost=new Set(),uneven=new Set();
 for(const k in P)for(const theme of themes)for(let i=0;i<20;i++){const w=P[k][2]({theme},()=>i/20);if(!w)continue;const [n,only]=Array.isArray(w)?w:[w],f=G+'props/'+n+'.png';
-  if(!fs.existsSync(f)){lost.add(n);continue}if(size(f)[0]%P[k][0]||only&&only.some(v=>v>=P[k][0]))uneven.add(n)}
+  if(!fs.existsSync(f)){lost.add(n);continue}const nv=PROPART.versions(n)||P[k][0];if(size(f)[0]%nv||only&&only.some(v=>v>=nv))uneven.add(n)}
 ok(Object.keys(P).length>=24&&!lost.size,'every painted prop has its picture '+[...lost]);
 ok(!uneven.size,'every strip divides into its versions '+[...uneven]);
 ok(P.E[2]({theme:'hall',jl:1},Math.random)===null,'tables in a row stay one long board');

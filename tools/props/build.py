@@ -19,6 +19,7 @@ SHEETS = {
                   ('obelisk', 1, 'box'), ('cairn', 1, 'box'), ('ice', 1, 'box'), ('crystal', 1, 'box')]),
     'furniture': (4, [('table', 1, 'box'), ('table_rough', 1, 'box'), ('table_round', 1, 'box'), ('table_stone', 1, 'box'),
                       ('armchair', 1, 'box'), ('chair', 1, 'box'), ('stool', 1, 'box'), ('rug', None, 0), ('rug_round', None, 0)]),
+    'wagons': (3, [('cart', 1, 'box'), ('wagon', 1, 'box'), ('wagon2', 1, 'box')]),
 }
 
 
