@@ -186,9 +186,14 @@ body{display:block}
 .chip.again img{border-radius:4px}
 #obj{position:absolute;z-index:6;top:calc(56px + env(safe-area-inset-top));left:8px;max-width:calc(100% - 66px);padding:3px 9px;min-height:0;font-size:11.5px;--glass:rgba(14,22,32,.66)}
 #obj:empty{display:none}
-.zm{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding-bottom:6px;border-bottom:1px solid rgba(226,178,76,.3)}
+.zm{display:grid;gap:6px;padding-bottom:6px;border-bottom:1px solid rgba(226,178,76,.3)}
 .zm button{min-width:56px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--t2);color:var(--ink);font:700 18px system-ui;padding:0;display:grid;place-items:center}
-.zm .vt{font-size:13px}
+#cam button.vt{font-size:13px}#app.placing>#cam{top:max(96px,calc(100% - 540px))}
+/* Camera height, turn and zoom stay one tap away, on the left edge in every step of a battle: a column upright, two rows on its side */
+#app>#cam{position:absolute;z-index:4;left:calc(6px + env(safe-area-inset-left));top:max(172px,calc(100% - 492px));display:grid;gap:5px;pointer-events:none}
+#cam button{pointer-events:auto;touch-action:manipulation;width:40px;height:36px;padding:0;border-radius:8px;border:1px solid var(--fline);background:rgba(14,22,32,.72);color:var(--ink);font:700 18px system-ui;display:grid;place-items:center;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#cam button:active{background:rgba(226,178,76,.3)}
+#app.scene>#cam{display:none}#app.ending>#cam{opacity:0;pointer-events:none;transition:opacity .35s}#app.ending>#cam button{pointer-events:none}
 /* The battle HUD lies over the map: a card along the bottom, the command menu above it on the right, a hint pill at the top (design/battle_ui_overhaul.md, page E) */
 #hud{position:absolute;z-index:5;inset:calc(90px + env(safe-area-inset-top)) 0 0;display:flex;flex-direction:column;justify-content:flex-end;gap:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom));pointer-events:none}
 #hud>*{pointer-events:auto}
@@ -205,7 +210,7 @@ body{display:block}
 #who button.a.tb{padding:7px 9px;font-size:13px;text-shadow:none}
 #acts{display:flex;flex-direction:column;gap:2px;min-height:0;overflow-y:auto;scrollbar-width:none}#acts::-webkit-scrollbar{display:none}
 #acts button.a{flex:none;min-height:38px;padding:2px 7px;border-radius:5px;background:transparent;border-color:transparent;font:600 15px Palatino,Georgia,serif}
-#acts button.a small{font:10.5px/1.2 system-ui;color:#c3d0da}#acts button.a>span{min-width:0}#app.skills #acts button.a{min-height:34px}#app.skills #acts small{display:none}
+#acts button.a small{font:10.5px/1.2 system-ui;color:#c3d0da}#acts button.a>span{min-width:0}#app.skills #info{width:236px;margin-top:64px}
 #acts button.a b{font:700 11px system-ui;padding:1px 7px;text-shadow:none}
 #acts button.a.sel{background:rgba(226,178,76,.16);border-color:var(--gold);box-shadow:none}
 #acts button.a:not(.dis):not(.cf):active{background:rgba(226,178,76,.1)}
@@ -233,7 +238,9 @@ body{display:block}
   :root{--padT:52px;--padB:60px;--padL:8px;--padR:216px}
   #hud{top:calc(54px + env(safe-area-inset-top));flex-direction:row;align-items:flex-end;justify-content:space-between}
   #cards{order:1;width:360px}
-  #info{max-height:100%}
+  #app>#cam,#app.placing>#cam{top:86px;grid-template-columns:repeat(3,auto)}
+  #info{max-height:100%}#app.skills #info{margin-top:0}
+  #app.skills #hint{max-width:calc(100% - 524px)}
   #hint{left:calc(50% + 8px);max-width:calc(100% - 460px)}
   #app.foeturn #hint{align-self:flex-end;order:2;margin:0 auto;max-width:none}
   #bar{max-width:calc(100% - 340px)}
@@ -255,7 +262,8 @@ body{display:block}
 </style>
 
 <div id="app">
-  <div id="top"><h1>Tactics Prototype</h1><button class="a sm" id="mnb" aria-label="Battle menu" data-d="Menu: the camera, effects, the combat log and leaving the battle." onclick="this.parentNode.classList.toggle('open')">⋯</button><span><div class="zm"><button class="vt" id="vtb" data-d="Change the camera: low 3D, high 3D, then flat top-down. The high view looks over hills. Top-down shows heights as shading and numbers, and nothing can hide behind a hill." onclick="toggleView()">3D</button><button aria-label="Rotate left" class="rot l" data-d="Rotate the view 60° counter-clockwise. You can also twist two fingers on the board, or swipe across it when zoomed right out." onclick="rotateView(-1)">↺</button><button aria-label="Rotate right" class="rot r" data-d="Rotate the view 60° clockwise. You can also twist two fingers on the board, or swipe across it when zoomed right out." onclick="rotateView(1)">↻</button><button data-d="Zoom in. Drag the board to look around when zoomed; pinch to zoom too." aria-label="Zoom in" onclick="zoomBy(1.25)">+</button><button data-d="Zoom out." aria-label="Zoom out" onclick="zoomBy(.8)">−</button><button data-d="Centre on the active unit." aria-label="Centre" onclick="focusActive(true)">◎</button></div><button class="a sm" id="fxb" onclick="this.textContent=FX.cycle()">FX</button> <button class="a sm" id="fxbn" onclick="this.textContent=FX.cycleBanner()">Banner</button> <button class="a sm" id="txb" onclick="this.textContent='Text: '+TXT.cycle()">Text</button> <button class="a sm" onclick="openLog()">Log</button> <button class="a sm skirm" onclick="showSetup()">Parties</button></span></div>
+  <div id="top"><h1>Tactics Prototype</h1><button class="a sm" id="mnb" aria-label="Battle menu" data-d="Menu: centring, effects, the combat log and leaving the battle." onclick="this.parentNode.classList.toggle('open')">⋯</button><span><div class="zm"><button data-d="Centre on the active unit." aria-label="Centre" onclick="focusActive(true)">◎</button></div><button class="a sm" id="fxb" onclick="this.textContent=FX.cycle()">FX</button> <button class="a sm" id="fxbn" onclick="this.textContent=FX.cycleBanner()">Banner</button> <button class="a sm" id="txb" onclick="this.textContent='Text: '+TXT.cycle()">Text</button> <button class="a sm" onclick="openLog()">Log</button> <button class="a sm skirm" onclick="showSetup()">Parties</button></span></div>
+  <div id="cam"><button class="vt" id="vtb" data-d="Change the camera: low 3D, high 3D, then flat top-down. The high view looks over hills. Top-down shows heights as shading and numbers, and nothing can hide behind a hill." onclick="toggleView()">3D</button><button aria-label="Rotate left" class="rot l" data-d="Rotate the view 60° counter-clockwise. You can also twist two fingers on the board, or swipe across it when zoomed right out." onclick="rotateView(-1)">↺</button><button aria-label="Rotate right" class="rot r" data-d="Rotate the view 60° clockwise. You can also twist two fingers on the board, or swipe across it when zoomed right out." onclick="rotateView(1)">↻</button><button data-d="Zoom in. Drag the board to look around when zoomed; pinch to zoom too." aria-label="Zoom in" onclick="zoomBy(1.25)">+</button><button data-d="Zoom out." aria-label="Zoom out" onclick="zoomBy(.8)">−</button></div>
   <div id="bar"></div>
   <div id="obj"></div>
   <div id="hgt"><small>Height</small><b></b></div>
@@ -2464,7 +2472,7 @@ const ICON={emplaced:'⌂',entrench:'⛰',empty_mind:'◌',contract:'◎',feathe
 const badge=u=>{const s=u.st;return(s.shield?'◈':'')+(s.poison?'☠':'')+(s.bleed?'≋':'')+(s.regen?'✚':'')+(s.slow?'▼':'')+(s.pin?'×':'')+(s.wither?'▽':'')+(s.taunt?'!':'')+(s.vanish?'~':'')+(u.charge?'⚡'+u.charge:'')+(u.cold?'❄'+u.cold:'')+(u.volts?'☇'+u.volts:'')+(u.debt?'Ð'+u.debt:'')+(u.songs&&u.songs.length?'♬'+u.songs.length:'')+(u.verse?'♪'+u.verse:'')+(u.bless?'✧'+u.bless:'')+(u.aim?'⊕'+u.aim:'')+(u.arrow?'➶':'')+(LO.rune.total(u)?'◆'+LO.rune.total(u):'')+(u.command?'⚑'+u.command:'')+(u.karma?'◍'+u.karma:'')+(u.cast?'✦':'')+(u.armed.length?'◉':'')+Object.keys(ICON).filter(k=>s[k]).map(k=>ICON[k]).join('')};
 const hpNote=X=>(X.hpCostPct?` Costs ${Math.round(X.hpCostPct*100)}% of your current HP (never lethal).`:'')+(X.bloodied?` Bloodied (HP at or below ${Math.round(CR.resourceCosts.bloodiedThreshold*100)}%):${X.bloodied.p?' +'+Math.round(X.bloodied.p*100)+'% damage':''}${X.bloodied.drainMult?' heal x'+X.bloodied.drainMult:''}.`:'');
 const calcNote=(u,A,a)=>{const t=u&&LO.skillCalcText(u,A,a);return t?` ${LO.typeLabel(A)}${A.k==='dmg'?' skill':''}. YOUR NUMBERS: ${t.head}${t.detail?' ('+t.detail+')':''}${t.head?'. ':''}${t.says}${t.extra.length?' '+t.extra.join('. ')+'.':''}${A.k==='dmg'?' Enemy Armor and Resist reduce damage.':''}`:''};
-const sum=(A,u,a)=>A.tip?esc(A.tip):window.GAME_CARD.row(A,{id:a,unit:u,mana:LO.manaCost(A,u)})+(A.charge?' · +1 pt next turn':'');
+const sum=(A,u,a)=>A.tip?esc(A.tip):window.GAME_CARD.row(A,{id:a,unit:u,mana:LO.manaCost(A,u),fit:32})+(A.charge?' · +1 pt next turn':'');
 let SKNOTES={}; // what the hold card adds for each menu button: why it is off, loadout changes
 
 function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHELL.inspectClose();closeWhy()}if(window.FX&&FX.kick)FX.kick();if(units&&!SCENE&&!PL)LO.castTrack(alive(),hidden);if(SCENE){if(SCENE.fast&&SCENE.batch)return; /* Skip: nothing is drawn until it stops (a choice, or the end) */LAST=[new Map(),[],[],null];drawBoard(new Map(),[],[],null);scenePlace();return}if(PL)return renderPlace();$('app').classList.remove('placing');if(LOGOPEN)setTimeout(drawLog,0);const ob=$('obj');if(ob)ob.textContent=units?objText():'';
@@ -2519,7 +2527,7 @@ function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHEL
   else if(A&&LO.castAims(A)==='unit')hint=`Blue tiles show range ${A.r}. Tap a unit, or any tile in range: this skill takes time to cast.`;
   else if(A&&LO.shot(active,A)!==null)hint=(tg.some(t=>!odd(A,t))?`Blue tiles show range ${A.r}. Tap a gold unit.`:`Blue tiles show range ${A.r}. No target in range.`)+' Red: no clear shot.';
   else if(A)hint=tg.some(t=>!odd(A,t))?`Blue tiles show range ${A.r}. Tap a gold unit.`:`Blue tiles show range ${A.r}. No target in range.`;
-  else hint=mine?(pinned?blocker(active,'move')+': you cannot move this turn.':TEACH?'Choose an action. Tap a unit to inspect it. The ⋯ menu turns and zooms the view.':''):(isAI(active)?(active.team!=='E'&&active.owner?`${active.n} fights on its own.`:`${active.n}'s turn`):'');
+  else hint=mine?(pinned?blocker(active,'move')+': you cannot move this turn.':TEACH?'Choose an action. Tap a unit to inspect it. The buttons on the left turn and zoom the view.':''):(isAI(active)?(active.team!=='E'&&active.owner?`${active.n} fights on its own.`:`${active.n}'s turn`):'');
   if(SPLASH){const more=[...SPLASH.hit].filter(h=>h.team!==active.team&&!SPLASH.prim.includes(h));if(more.length)hint+=` Also reaches: ${more.map(h=>h.n).join(', ')}.`}
   $('hint').textContent=hint;
   const mc=moveCost(active),gc=guardCost(active),gBlock=blocker(active,'guard'),GC=CR.damage.guardCounter,counters=GC.classes.includes(active.job);
@@ -2550,7 +2558,7 @@ function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHEL
   $('app').classList.toggle('foeturn',over||isAI(active)); // no command menu while others act
   const cfm=!!(mine&&preview&&(A||(mode&&isMove(mode))));$('app').classList.toggle('confirming',cfm);
   const look=!cfm&&!mode&&FOCUS&&FOCUS.hp>0&&FOCUS!==active&&(units.includes(FOCUS)||totems.includes(FOCUS));$('app').classList.toggle('inspecting',!!look&&!over&&!isAI(active)); // a tapped unit's card takes the menu's place until you tap away
-  $('app').classList.toggle('skills',!!list&&!cfm); // an open list shows names and costs only
+  $('app').classList.toggle('skills',!!list&&!cfm); // an open list is a little wider, for each skill's line of numbers
   $('acts').innerHTML=list||b; // hidden while a choice waits beside the tile
   if(mode||!mine)TAPT=null;
   {const q=cfm?preview.unit||(preview.x!==undefined?preview:active):FOCUS&&FOCUS.hp>0?FOCUS:TAPT||active;$('hgt').lastElementChild.textContent=fmtH(ht(q.x,q.y))}
@@ -2611,12 +2619,12 @@ function openArea(){
   const bw=$('bw'),w=bw.clientWidth,h=bw.clientHeight;
   if(PL||SCENE){const c=getComputedStyle($('bwi')),p=k=>parseFloat(c[k])||0,l=p('paddingLeft'),t=p('paddingTop'),r=w-p('paddingRight'),b=h-p('paddingBottom');return{l,t,r,b,x:(l+r)/2,y:(t+b)/2}}
   const box=bw.getBoundingClientRect(),q=id=>{const e=$(id);return e&&e.offsetHeight?e.getBoundingClientRect():null},c=q('cards'),i=q('info'),hn=$('app').classList.contains('foeturn')?null:q('hint'),t=(hn?hn.bottom:$('hud').getBoundingClientRect().top)-box.top,b=c?c.top-box.top-($('app').classList.contains('confirming')?28:0):h,up=upright();
-  return{l:0,t,r:!up&&i?i.left-box.left:w,b,x:i&&!$('app').classList.contains('confirming')?(up?w*.36:(i.left-box.left)/2):w/2,y:(t+b)/2+16,info:up&&i?{l:i.left-box.left,t:i.top-box.top}:null};
+  return{l:0,t,r:!up&&i?i.left-box.left:w,b,x:i&&!$('app').classList.contains('confirming')?(up?w*.36:(i.left-box.left)/2):w/2,y:(t+b)/2+16,info:up&&i?{l:i.left-box.left,t:i.top-box.top}:null,cam:(e=>e&&{r:e.right-box.left,t:e.top-box.top,b:e.bottom-box.top})(q('cam'))};
 }
 function panTo(x,y,how,force){ // scroll the board to a tile; unless forced, only when it is out of the open area
   const bw=$('bw'),t=HITS.find(h=>h.x===x&&h.y===y);if(!bw||!t||bw.scrollWidth<=bw.clientWidth+2&&bw.scrollHeight<=bw.clientHeight+2)return;
   const cv=$('cv'),O=openArea(),px=cv.offsetLeft+t.cx-bw.scrollLeft,py=cv.offsetTop+t.cy-bw.scrollTop,m=26;
-  if(!force&&px>O.l+m&&px<O.r-m&&py>O.t+44&&py<O.b-m&&!(O.info&&px>O.info.l-m&&py>O.info.t-m))return;
+  if(!force&&px>O.l+m&&px<O.r-m&&py>O.t+44&&py<O.b-m&&!(O.info&&px>O.info.l-m&&py>O.info.t-m)&&!(O.cam&&px<O.cam.r+8&&py>O.cam.t-8&&py<O.cam.b+30))return;
   bw.scrollTo({left:Math.max(0,cv.offsetLeft+t.cx-O.x),top:Math.max(0,cv.offsetTop+t.cy-O.y),behavior:how});
 }
 const reveal=(x,y)=>panTo(x,y,'smooth');
@@ -3254,7 +3262,7 @@ function askMenu(){
   const L=box.left+m,Rt=box.right-m,T=Math.max(box.top,top?top.bottom:0,hint?hint.bottom:0)+m,B=box.bottom-m;
   const px=c.left+h.cx,py=c.top+h.cy,gap=R*1.15,mid=Math.max(T,Math.min(B-hh,py-R*.8-hh/2)),cx=Math.min(Math.max(L,px-w/2),Rt-w);
   const me=HITS.find(q=>q.x===active.x&&q.y===active.y),un=q=>({left:c.left+q.cx-R*.6,right:c.left+q.cx+R*.6,top:c.top+q.cy-R*1.6,bottom:c.top+q.cy+R*.4}); // a unit's body on screen
-  const pan=['cards','info'].map(rect).filter(Boolean).map((r,i)=>({left:r.left,right:r.right,top:r.top-(i?0:28),bottom:r.bottom})),keep=[un(h)].concat(me&&me!==h?[un(me)]:[]);
+  const pan=['cards','info','cam'].map(rect).filter(Boolean).map((r,i)=>({left:r.left,right:r.right,top:r.top-(i?0:28),bottom:r.bottom})),keep=[un(h)].concat(me&&me!==h?[un(me)]:[]);
   const meets=(x,y,r)=>x<r.right&&x+w>r.left&&y<r.bottom&&y+hh>r.top,ok=([x,y])=>x>=L&&x+w<=Rt&&y>=T&&y+hh<=B&&!pan.some(r=>meets(x,y,r));
   const spots=[[px+gap,mid],[px-gap-w,mid],[cx,py-R*1.8-hh],[cx,py+R*.9]].filter(ok);
   let [x,y]=spots.find(p=>!keep.some(r=>meets(...p,r)))||spots.find(p=>!meets(...p,keep[0]))||spots[0]||[px+gap,mid];
