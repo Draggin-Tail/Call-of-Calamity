@@ -295,6 +295,7 @@ body{display:block}
 <script src="data/water.js"></script>
 <script src="data/triggers.js"></script>
 <script src="data/effect_values.js"></script>
+<script src="data/team_tactics.js"></script>
 <script src="data/ai.js"></script>
 <script src="data/gamestate.js"></script>
 <script src="data/regions.js"></script>
@@ -1173,8 +1174,8 @@ const raiseSpots=(u,a)=>corpses.length&&AB[a]&&AB[a].corpseRaise?LO.raiseSpots(c
 const summonTiles=(u,a)=>{if(a&&AB[a]&&AB[a].place)return LO.rw.tiles(u,LO.resolve(u,AB[a])).map(p=>p.join());if(a&&AB[a]&&AB[a].cart)return cartSpots(u,a);if(a&&AB[a]&&AB[a].winch)return gateShut()&&onWinch(u)?[u.x+','+u.y]:[];if(a&&AB[a]&&AB[a].pickup)return packsNear(u).map(p=>p.x+','+p.y);if(a&&AB[a]&&AB[a].work)return workNear(u,AB[a].work).map(o=>o.x+','+o.y);if(a&&AB[a]&&AB[a].revive)return reviveSpots(u,a).map(q=>q.x+','+q.y);const c=a?raiseSpots(u,a):[];if(c.length)return c.map(q=>q.x+','+q.y);if(a&&AB[a].corpseRaise&&AB[a].corpseRaise.only)return[];
   return nbrs(u.x,u.y).filter(([x,y])=>freeHex(u,x,y)&&!noStop(x,y)&&canStep(u.x,u.y,x,y,CR.summons.maxHeightStep)).map(([x,y])=>x+','+y)};
 const corpseAims=(u,A)=>corpses.filter(c=>inRange(u,A,c.x,c.y)); // Corpse Burst
-// Healers' revives: the bodies of allies in reach whose hex is clear. Once a fight per caster (u.revived).
-const reviveSpots=(u,a)=>{const A=AB[a];if(!A||!A.revive||u.revived||!corpses.length)return[];const R=LO.resolve(u,A);return corpses.filter(c=>c.who&&c.who.team===u.team&&!c.who.owner&&inRange(u,R,c.x,c.y)&&freeHex(u,c.x,c.y))};
+// Healers' revives: the bodies of allies in reach whose hex is clear. As often as its mana allows (user, 2026-12-24).
+const reviveSpots=(u,a)=>{const A=AB[a];if(!A||!A.revive||!corpses.length)return[];const R=LO.resolve(u,A);return corpses.filter(c=>c.who&&c.who.team===u.team&&!c.who.owner&&inRange(u,R,c.x,c.y)&&freeHex(u,c.x,c.y))};
 
 // ---- status rules read from combatRules.statuses (blocks, rangeDelta, skipsTurn, ignoresVanish, ...)
 const stActive=(u,pred)=>Object.keys(CR.statuses).find(k=>u.st[k]>0&&pred(CR.statuses[k]));
@@ -1196,7 +1197,7 @@ const blockReason=(u,a)=>{
   if(A.winch){if(!gateShut())return 'The gate is already open.';if(!onWinch(u))return 'Stand on the winch to work it.'}
   if(A.pickup){if(u.carrying)return 'You are already carrying something.';if(!packsNear(u).length)return 'Nothing to pick up within reach.'}
   if(A.work&&!workNear(u,A.work).length)return 'Nothing to work within reach.';
-  if(A.revive){if(u.revived)return 'You have already called someone back this fight.';if(!reviveSpots(u,a).length)return 'No fallen ally in reach, with a clear hex.'}
+  if(A.revive){if(!reviveSpots(u,a).length)return 'No fallen ally in reach, with a clear hex.'}
   if(isBlocked(u,'ability'))return blocker(u,'ability')+'.';
   if(A.k==='move'&&isBlocked(u,'dash'))return blocker(u,'dash')+'.';
   if(manaCost(u,a)>u.mana&&!LO.pv.bloodPays(u,manaCost(u,a)-u.mana))return 'Not enough mana ('+manaCost(u,a)+' needed, '+u.mana+' left).';
@@ -1993,8 +1994,8 @@ function trampleMove(u,A,aim){ // Overrun, Bolt Rush: charge down the struck lin
 }
 function resolveRevive(u,a,x,y){ // a healer brings a fallen ally back from its body
   const A=LO.resolve(u,AB[a]),R=A.revive,c=LO.corpseAt(corpses,x,y),v=c&&c.who;
-  if(!v||v.team!==u.team||!(v.hp<=0)||at(x,y)||u.revived){say(`${u.n}'s ${A.n} fizzles`);return}
-  u.revived=true;corpses.splice(corpses.indexOf(c),1);
+  if(!v||v.team!==u.team||!(v.hp<=0)||at(x,y)){say(`${u.n}'s ${A.n} fizzles`);return}
+  corpses.splice(corpses.indexOf(c),1);
   if(R.selfCost)u.hp=Math.max(1,u.hp-Math.round(u.hp*R.selfCost));
   if(R.maxLoss)v.max=Math.max(1,Math.round(v.max*(1-R.maxLoss)));
   v.hp=Math.max(1,Math.min(v.max,Math.round(v.max*R.hp)));v.dead=false;v.x=x;v.y=y;v.cast=null;v.meter=0;v.charge=0;
@@ -3304,7 +3305,7 @@ function aiWalk(u,foes){
   while(pq.length){let bi=0;for(let i=1;i<pq.length;i++)if(pd.get(pq[i][0]+','+pq[i][1])<pd.get(pq[bi][0]+','+pq[bi][1]))bi=i;const [x,y]=pq.splice(bi,1)[0],k0=x+','+y;if(pdDone.has(k0))continue;pdDone.add(k0);const d=pd.get(k0);for(const [nx,ny] of nbrs(x,y)){const k=nx+','+ny;if(!inb(nx,ny)||pdDone.has(k)||ROCKS.includes(k)||(GATE&&u.team===GATE.team&&gateAt(nx,ny))||LO.wallBlocks(walls,nx,ny,u.team)||!canStep(nx,ny,x,y,pdJ))continue;pdSet(k,d+TER.stepCost(nx,ny,x,y),nx,ny)}for(const l of hops(u,x,y,pdJ)){const k=l.x+','+l.y;if(pdDone.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,l.x,l.y,u.team)||Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>pdJ)continue;pdSet(k,d+l.n+TER.rise(ht(l.x,l.y),ht(x,y)),l.x,l.y)}}
   return (x,y)=>{const v=pd.get(x+','+y);return v===undefined?-1:v};
 }
-function aiEnv(){return {EFX:window.GAME_EFFECTS,AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,abBonus,abMult,abPct,act,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,onWinch,petOf,pushPath,reach,reviveSpots,riftTileOk,rifts,rods,shareAt,shoreSteps,slipMap,sp,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walls,wells,wet,wilds,
+function aiEnv(){return {mayWait:!OBJ&&!GATE,EFX:window.GAME_EFFECTS,AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,abBonus,abMult,abPct,act,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,onWinch,petOf,pushPath,reach,reviveSpots,riftTileOk,rifts,rods,shareAt,shoreSteps,slipMap,sp,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walls,wells,wet,wilds,
   seq:(x,f)=>Promise.resolve(x).then(f),openGateBy:u=>{spent+=AB.open_gate.c;openGate(u);checkEnd()},walkDist:aiWalk,reachSafe:u=>reach(u,moveRange(u),0,hzAvoid()),
   rockAt:(x,y)=>ROCKS.includes(x+','+y),leapTo:(u,x,y)=>{leapTo(u,x,y);render()}}}
 // Confused: acts on its own with a random attack, debuff, heal or buff on a random unit of EITHER team in range; with nothing in range it walks toward the nearest unit (lowest HP breaks ties).

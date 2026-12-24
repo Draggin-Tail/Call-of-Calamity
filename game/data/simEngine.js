@@ -170,7 +170,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (A.dashLine && isBlocked(u, 'dash')) return blocker(u, 'dash');
     if (A.corpse && !corpseAims(u, LD().resolve(u, A)).length) return 'no corpse';
     if (A.corpseRaise && A.corpseRaise.only && !raiseSpots(u, a).length) return 'no corpses';
-    if (A.revive && (u.revived || !reviveSpots(u, a).length)) return 'no body';
+    if (A.revive && !reviveSpots(u, a).length) return 'no body';
     if (isBlocked(u, 'ability')) return blocker(u, 'ability');
     if (A.k === 'move' && isBlocked(u, 'dash')) return blocker(u, 'dash');
     if (manaCost(u, a) > u.mana && !LD().pv.bloodPays(u, manaCost(u, a) - u.mana)) return 'mana';
@@ -250,7 +250,7 @@ window.GAME_DATA = window.GAME_DATA || {};
  if (a && AB[a] && AB[a].revive) return reviveSpots(u, a).map(q => q.x + ',' + q.y); const c = a ? raiseSpots(u, a) : []; if (c.length) return c.map(q => q.x + ',' + q.y); if (a && AB[a].corpseRaise && AB[a].corpseRaise.only) return [];
     return nbrs(u.x, u.y).filter(([x, y]) => freeHex(u, x, y) && !noStop(x, y) && TER.canStep(u.x, u.y, x, y, CR.summons.maxHeightStep)).map(([x, y]) => x + ',' + y); };
   const corpseAims = (u, A) => corpses.filter(c => inRange(u, A, c.x, c.y));   // Corpse Burst
-  const reviveSpots = (u, a) => { const A = AB[a]; if (!A || !A.revive || u.revived || !corpses.length) return []; const R = LD().resolve(u, A); return corpses.filter(c => c.who && c.who.team === u.team && !c.who.owner && inRange(u, R, c.x, c.y) && freeHex(u, c.x, c.y)); };   // healers' revives
+  const reviveSpots = (u, a) => { const A = AB[a]; if (!A || !A.revive || !corpses.length) return []; const R = LD().resolve(u, A); return corpses.filter(c => c.who && c.who.team === u.team && !c.who.owner && inRange(u, R, c.x, c.y) && freeHex(u, c.x, c.y)); };   // healers' revives
 
   const isAreaSkill = A => !!A.area || A.k === 'summon';
   const groundTargeted = A => SH.isGround(A);
@@ -921,8 +921,8 @@ window.GAME_DATA = window.GAME_DATA || {};
   function holyBurn(g, f) { const d = LD().holyDmg(g, f); if (TEL) { const c = cls(g.owner), s = abst('hallow'); if (c) c.dmg += Math.min(d, f.hp); if (s) s.dmg += Math.min(d, f.hp); } directLoss(f, d, g.owner); }
   function resolveRevive(u, a, x, y) {
     const A = LD().resolve(u, AB[a]), R = A.revive, c = LD().corpseAt(corpses, x, y), v = c && c.who;
-    if (!v || v.team !== u.team || !(v.hp <= 0) || at(x, y) || u.revived) return;
-    u.revived = true; corpses.splice(corpses.indexOf(c), 1);
+    if (!v || v.team !== u.team || !(v.hp <= 0) || at(x, y)) return;
+    corpses.splice(corpses.indexOf(c), 1);
     if (R.selfCost) u.hp = Math.max(1, u.hp - Math.round(u.hp * R.selfCost));
     if (R.maxLoss) v.max = Math.max(1, Math.round(v.max * (1 - R.maxLoss)));
     v.hp = Math.max(1, Math.min(v.max, Math.round(v.max * R.hp))); v.dead = false; v.x = x; v.y = y; v.cast = null; v.meter = 0; v.charge = 0; v.st = newSt();
@@ -1012,7 +1012,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   function aiStep(u) { return window.GAME_AI.step(aiEnv(), u); }
   function aiEnv() {
     return { AB, CR, H, NEG, ROUND, SH, TURN, W, abBonus, abMult, abPct, act, aiConfused, aimSpec, alive, aoeFootprint, areaUnits, at, blockReason, canHit, corpseAims, corpses, cost, dashCells, dist, effP, enchantOfCast, flank, groundTargeted, hidden, holyGround, ht, inRange, inb, isBlocked, jumpOf, leapMap, left, lofBlock, manaCost, moveCost, moveTo, nbrs, noStop, noteAbility, petOf, pushPath, reach, reviveSpots, riftTileOk, rifts, rockAt, rods, shareAt, slipMap, sp, standing, stepMap, storms, summon, summonTiles, targets, totemTileOk, totems, trapTileOk, traps, units, walls, wells, wilds,
-      EFX: window.GAME_EFFECTS, LO: LD(), TR: TR(), AI_OWN: 1.5, GATE: null, HZ: null, gateShut: () => false, onWinch: () => false, openGateBy: () => {}, hzRisk: () => 0, wet: () => 0, under: () => false, shoreSteps: () => new Map(),
+      EFX: window.GAME_EFFECTS, LO: LD(), TR: TR(), AI_OWN: 1.5, GATE: null, mayWait: true, HZ: null, gateShut: () => false, onWinch: () => false, openGateBy: () => {}, hzRisk: () => 0, wet: () => 0, under: () => false, shoreSteps: () => new Map(),
       covers: (f, x, y) => f.x === x && f.y === y, onTiles: (f, tiles) => tiles.has(f.x + ',' + f.y), canStep: (...a) => TER.canStep(...a),
       walkDist: (u, foes) => { const pd = walkMap(foes, jumpOf(u), u.team); return (x, y) => inb(x, y) ? pd[y * W + x] : -1; }, reachSafe: u => reach(u),
       seq: (x, f) => f(x), trace: window.AI_TRACE || null,
