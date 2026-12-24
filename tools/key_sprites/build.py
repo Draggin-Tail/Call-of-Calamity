@@ -420,203 +420,47 @@ def build(race, look, d):
         print(os.path.relpath(p), os.path.getsize(p) // 1024, 'KB')
 
 
-WEAPONS = {
-    'axe': ['....................ooooo',
-            '...................owwwwwo',
-            '...................owmmmmwo',
-            'ooooooooooooooooooooommmmwo',
-            'obBbBbBbbbbbbbbbbbbbodmmmwo',
-            'oBbBbBbBBBBBBBBBBBBBodmmmwo',
-            'oooooooooooooooooooooddmmwo',
-            '....................oddmmwo',
-            '.....................oddmwo',
-            '......................oodwo',
-            '........................oo',
-            '',
-            ''],
-    'halberd': ['..................................ooo',
-                '.................................owwwo',
-                '.................................owmmwo',
-                '................................oowmmmwo',
-                'oooooooooooooooooooooooooooooooooogmmmmoooooo',
-                'obbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbgwwwwwwwwwwoo',
-                'oBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBGddddddddddoo',
-                'ooooooooooooooooooooooooooooooooooGmmdoooooo',
-                '................................ooommo',
-                '..................................omo',
-                '...................................o',
-                ''],
-    'claws': ['......ooooooooo',
-              '....ooowwwwwwwwoo',
-              '..oobBommmmmmmooo',
-              '..obBbooooooooo',
-              '..obBbooooooooooo',
-              '..obBbowwwwwwwwwwoo',
-              '..obBbommmmmmmmmooo',
-              '..obBbooooooooooo',
-              '..obBbooooooooo',
-              '..oobBowwwwwwwooo',
-              '....ooommmmmmmmoo',
-              '......ooooooooo'],
-    'sword': ['.........oo',
-              '.........ogo',
-              '.........ogooooooooooooooooooooooo',
-              'ooooooooooGowwwwwwwwwwwwwwwwwwwwwwoo',
-              'ogobBbBbBogommmmmmmmmmmmmmmmmmmmmmmmoo',
-              'oGobBbBbBoGoddddddddddddddddddddddoo',
-              'ooooooooooGooooooooooooooooooooooo',
-              '.........oGo',
-              '.........oo'],
-    'mace': ['....................ooooooo',
-             '...................owwowwowo',
-             '...................owmowmomo',
-             'oooooooooooooooooooowmommomoo',
-             'ogobBbBbBogbbbbbbbbowmommomdmo',
-             'oGobBbBbBoGBBBBBBBBommodmodddo',
-             'oooooooooooooooooooomdoddodoo',
-             '...................omdoddodo',
-             '....................ooooooo'],
-    'dagger': ['',
-               '.........oo',
-               '.........ogo',
-               'oooooooooogooooooooooo',
-               'ogobBbBbBogwwwwwwwwwwwoo',
-               'oGobBbBbBoGmmdddddddddoo',
-               'ooooooooooGooooooooooo',
-               '.........oGo',
-               '.........oo'],
-    'greatsword': ['...........oo',
-                   '...........ogo',
-                   '...........ogooooooooooooooooooooooooooooooo',
-                   'ooooooooooooGwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwoo',
-                   'ogobBbBbBbBogmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmoo',
-                   'oGobBbBbBbBoGddddddddddddddddddddddddddddddoo',
-                   'ooooooooooooGooooooooooooooooooooooooooooooo',
-                   '...........oGo',
-                   '...........oo'],
-    'staff': ['.....................................oooooo',
-              '....................................obbooobo',
-              '....................................obocccobo',
-              'oooooooooooooooooooooooooooooooooooobocwwcobo',
-              'obbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbocwccobo',
-              'oBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBoccccobo',
-              'oooooooooooooooooooooooooooooooooooobocccobo',
-              '....................................obbooobo',
-              '.....................................oooooo'],
-    'lute': ['...........................ooooooo',
-             '.........................oobbbbbbboo',
-             '........................obbbbbbbbbbbo',
-             'ooo....................obbbbbbbbbbbbbo',
-             'oGoooooooooooooooooooooobbbbooobbbbBbo',
-             'ogoBBBBBBBBBBBBBBBBBBBBgggbokkkobgBbBo',
-             'oGowwwwwwwwwwwwwwwwwwwwwwwwokkkowgBbBo',
-             'ogoBBBBBBBBBBBBBBBBBBBBgggbokkkobgBbBo',
-             'oGoooooooooooooooooooooobbbbooobbbbBbo',
-             'ooo....................obbbbbbbbbbbbBo',
-             '........................oBbbbbbbbbbBo',
-             '.........................ooBBBBBBBoo',
-             '...........................ooooooo'],
-    'wand': ['......................oooo',
-            '.....................ollllo',
-            'ooooooooooooooooooooolwwllo',
-            'obBbBbBbbbbbbbbbbbbbolwlllo',
-            'oBbBbBbBBBBBBBBBBBBBollllLo',
-            'oooooooooooooooooooooolllLo',
-            '.....................ollLLo',
-            '......................oooo'],
-    'crossbow': ['',
-                '...................omdo',
-                '...................womdo',
-                '...................w.omdo',
-                '..................w...omdo',
-                '..................w...omdo',
-                '.................w.....omdo',
-                '.................w......omdo',
-                '................w.......omdo',
-                '...............w.........omdo',
-                '...............w.........omdo',
-                '..............w..........omdo',
-                '..............w...........omdo',
-                'ooooooooooooooooooooooooooooooo',
-                'obbbbbbbbbbbbbbbbbbbbbbbbbbbbbo',
-                'obbbbbbbbbmmmmmmmmmmmmmmmmmmmmo',
-                'oBBBBBBBBBBBBBBBBBBBBBBBBBBBBBo',
-                'ooooooooooooooooooooooooooooooo',
-                '..............w...........omdo',
-                '..............w..........omdo',
-                '...............w.........omdo',
-                '...............w.........omdo',
-                '................w.......omdo',
-                '.................w......omdo',
-                '.................w.....omdo',
-                '..................w...omdo',
-                '..................w...omdo',
-                '...................w.omdo',
-                '...................womdo',
-                '...................omdo',
-                ''],
-    'bow': ['.obBo',
-           '..obBo',
-           '.obBo',
-           '.wobBo',
-           '.w.obBo',
-           '.w.obBo',
-           '.w..obBo',
-           '.w..obBo',
-           '.w...obBo',
-           '.w...obBo',
-           '.w....obBo',
-           '.w....obBo',
-           '.w.....obBo',
-           '.w.....obBo',
-           '.w.....obBo',
-           '.w.....obBo',
-           '.w......obBo',
-           '.w......obBo',
-           '.w......oGGo',
-           '.w......oGGo',
-           '.w......oGGo',
-           '.w......oGGo',
-           '.w......oGGo',
-           '.w......oGGo',
-           '.w......oGGo',
-           '.w......obBo',
-           '.w......obBo',
-           '.w.....obBo',
-           '.w.....obBo',
-           '.w.....obBo',
-           '.w.....obBo',
-           '.w....obBo',
-           '.w....obBo',
-           '.w...obBo',
-           '.w...obBo',
-           '.w..obBo',
-           '.w..obBo',
-           '.w.obBo',
-           '.w.obBo',
-           '.wobBo',
-           '.obBo',
-           '..obBo',
-           '.obBo'],
-}
+# Weapon pictures, cut from two 3x3 sheets (src/weapons_1.jpg, weapons_2.jpg): name -> (length, on the 300 px pose cell; where the
+# fist holds it, as a share of the length; the handle's line, as a share of the height). A bow's length is its height.
+WEAPONS = [[('sword', 128, .13, .5), ('dagger', 80, .2, .5), ('axe', 96, .22, .27), ('mace', 108, .17, .5), ('katana', 132, .13, .42),
+            ('greatsword', 168, .13, .5), ('maul', 156, .2, .515), ('spear', 190, .42, .5), ('halberd', 195, .4, .47)],
+           [('javelin', 150, .45, .33), ('claws', 74, .52, .5), ('bow', 150, .86, .5), ('crossbow', 128, .4, .47), ('handxbow', 88, .17, .77),
+            ('staff', 185, .4, .5), ('wand', 84, .18, .5), ('lute', 124, .2, .5), ('rapier', 132, .13, .5)]]
 
 
 def weapons():
-    """game/sprites/key/weapon/<name>.png: points right; the grip's middle is 16 px in (a bow: 30), halfway down"""
-    z = 3
-    C = dict(o=(38, 26, 28), w=(226, 226, 220), m=(168, 170, 172), d=(108, 110, 118), g=(206, 160, 78), G=(140, 96, 44), b=(110, 66, 40), B=(74, 42, 28),
-             c=(96, 190, 214), k=(24, 16, 18),
-             l=(126, 190, 84), L=(74, 130, 56))
-    for name, art in WEAPONS.items():
-        W, H = max(40, *map(len, art)), len(art)
-        im = Image.new('RGBA', (W, H))
-        for y, r in enumerate(art):
-            for x, ch in enumerate(r):
-                if ch != '.':
-                    im.putpixel((x, y), C[ch] + (255,))
-        p = os.path.join(OUT, 'weapon', name + '.png')
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        im.resize((W * z, H * z), 0).save(p)
+    """game/sprites/key/weapon/<name>.png: points right; the hold is KEY_HOLD px in (written to sprites.js by hand), halfway down"""
+    hold = {}
+    for n, sheet in enumerate(WEAPONS, 1):
+        a = np.asarray(Image.open(os.path.join(HERE, 'src', 'weapons_%d.jpg' % n)).convert('RGB')).astype(float)
+        pink = np.minimum(a[..., 0], a[..., 2]) - a[..., 1]
+        al = np.clip(1 - (pink - 50) / 130, 0, 1)
+        al[al < .15] = 0
+        c = np.clip(a - (1 - al[..., None]) * np.array([255, 0, 255]), 0, 255)
+        lim = c[..., 1] + 14 * al
+        over = np.minimum(c[..., 0], c[..., 2]) > lim
+        for ch in (0, 2):
+            c[..., ch] = np.where(over, np.minimum(c[..., ch], lim), c[..., ch])
+        S = a.shape[0] / 3
+        for i, (name, size, gx, gy) in enumerate(sheet):
+            y, x = int(i // 3 * S), int(i % 3 * S)
+            q, m = c[y:y + int(S), x:x + int(S)], al[y:y + int(S), x:x + int(S)]
+            ys, xs = np.flatnonzero((m > .4).any(1)), np.flatnonzero((m > .4).any(0))
+            q, m = q[ys[0]:ys[-1] + 1, xs[0]:xs[-1] + 1], m[ys[0]:ys[-1] + 1, xs[0]:xs[-1] + 1]
+            H, W = m.shape
+            k = size / (H if name == 'bow' else W)
+            w, h = round(W * k), round(H * k)
+            ch = [np.asarray(Image.fromarray(v.astype(np.float32)).resize((w, h), Image.BOX)) for v in (q[..., 0], q[..., 1], q[..., 2], m)]
+            out = np.dstack([np.clip(v / np.maximum(ch[3], .01), 0, 255) for v in ch[:3]] + [ch[3] * 255]).astype(np.uint8)
+            mid = round(h * gy)
+            half = max(mid, h - mid)
+            im = Image.new('RGBA', (w, 2 * half))
+            im.paste(Image.fromarray(out), (0, half - mid))
+            p = os.path.join(OUT, 'weapon', name + '.png')
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            im.save(p)
+            hold[name] = round(w * gx)
+    print('KEY_HOLD', hold)
 
 
 if __name__ == '__main__':

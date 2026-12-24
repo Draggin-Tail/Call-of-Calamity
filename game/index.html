@@ -2660,6 +2660,7 @@ function boardBase(){
 const TEX=!/[?&]tex=0/.test(location.search),TEXI={};
 const TEXF={parlor:['planks','ashlar',.1],library:['planks','stone_dark',.16],hall:['ashlar','ashlar',.12],undercroft:['cobble','stone_dark'],wardhall:['ashlar','ashlar',.14],counting:['planks','planks',.14],greenroom:['planks','ashlar',.08],circle:['ashlar','stone_dark',.2],chapel:['stone','ashlar'],plains:['grass','dirt'],meadow:['grass','dirt'],forest:['grass','dirt'],highland:['grass','cliff_stone'],wheat:['grass_dry','dirt'],camp:['grass_dry','dirt'],deepwood:['grass_dark','dirt_dark'],marsh:['grass_wet','mud'],fen:['grass_wet','mud'],swamp:['mud','dirt_dark'],
   ash:['ash','cliff_stone'],salt:['sand','sand'],quarry:['sand','cliff_stone'],volcanic:['dirt_dark','stone_dark'],stone:['stone','cliff_stone'],ruins:['stone','cliff_stone'],crypt:['stone_dark','stone_dark'],cave:['stone_dark','stone_dark'],obsidian:['stone_dark','stone_dark'],glass:['stone','cliff_stone',.38],snow:['snow','cliff_stone'],steel:['stone','cliff_stone']};
+if(window.PROPART)PROPART.onload=()=>{if(units&&LAST)drawBoard(...LAST)}; // a painted prop's strip has arrived
 function texImg(n){let i=TEXI[n];if(!i){i=TEXI[n]=new Image();i.onload=()=>{i.ok=1;if(units&&LAST)drawBoard(...LAST)};i.src='tex/'+n+'.png'}return i.ok?i:null}
 // Everything the terrain layer (TCV) depends on, as one string. drawBoard skips the terrain when it has not changed:
 // two renders in a row (the end of a move, then the menu) cost one full draw. Anything new that drawTile reads must go in here.
@@ -2668,7 +2669,7 @@ const ZONEC={tree:'rgba(120,205,120,.2)',null:'rgba(120,110,190,.32)',mark:'rgba
 function boardSig(mm,tg,stl,A,w,hh,dpr){
   const aim=!!(A||(tg&&tg.length)); // only aiming reads where units stand (range, targets); glyphs under units are hidden in COMPOSE
   const U=(units||[]).concat(totems).map(u=>[aim?u.x+','+u.y+','+(u.hp>0?1:0)+','+(seenU(u)?1:0):'',u.cast?[u.cast.a,u.cast.tile&&u.cast.tile.x,u.cast.tile&&u.cast.tile.y,u.cast.t&&u.cast.t.hp>0?u.cast.t.x+','+u.cast.t.y:'',u.cast.boss?BOSS.danger(u).join(';'):''].join(':'):''].join(','));
-  let tex=0;for(const k in TEXI)if(TEXI[k].ok)tex++;
+  let tex=window.PROPART?PROPART.arrived():0;for(const k in TEXI)if(TEXI[k].ok)tex++;
   return [ARENA?ARENA.sig():'',PACKS.map(p=>p.x+','+p.y).join(' '),w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
     [...mm.keys()].join(' '),(tg||[]).map(u=>u.x+','+u.y).join(' '),(stl||[]).join(' '),A?oid(A):'',aim&&active?active.x+','+active.y:'',
     PREV?[[...PREV.tiles].join(' '),[...PREV.hit].join(' '),PREV.ally?1:0].join('|'):'',SPLASH?[...SPLASH.tiles].join(' ')+'|'+[...SPLASH.hit].map(f=>f.x+','+f.y).join(' '):'',
@@ -3063,7 +3064,7 @@ function drawBoard(mm,tg,stl,A){
     for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:hv(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,haze:hazeAt(l.y-2)*.6}),l.k==='gate_crown'&&GATE&&GATE.open?'gate_crown_open':l.k)}
     if(rec){const xs=polys.flat().concat(lows).map(q=>q[0]),ys=polys.flat().concat(lows).map(q=>q[1]),up=Math.max(eup,SHELL?Math.max(R*2.6,(SHELL.top-h+1)*LV*R):pk&&!'wlyh'.includes(pk)?R*2.6:PB?R*1.6:BK?R*1.2:0);
       const hit={x,y,polys,cx,cy};HITS.push(hit);TL.push({t,hit,base:polys.length,cx,cy,gl,bb:[Math.min(...xs),Math.min(...ys)-up,Math.max(...xs),Math.max(...ys)]});
-      const e=TL[TL.length-1];e.falls=falls.length?falls:null;if(ARENA&&pk&&art){const [bw,bu]=PROPART.box(pk)||[1.4,2.8];e.bb=[Math.min(e.bb[0],cx-bw*R),Math.min(e.bb[1],cy-bu*R),Math.max(e.bb[2],cx+bw*R),e.bb[3]]} // a peak covers what is behind it, however tall
+      const e=TL[TL.length-1];e.falls=falls.length?falls:null;if((ARENA||art&&PROPART.pics[pk])&&pk&&art){const [bw,bu]=PROPART.box(pk)||[1.4,2.8];e.bb=[Math.min(e.bb[0],cx-bw*R),Math.min(e.bb[1],cy-bu*R),Math.max(e.bb[2],cx+bw*R),e.bb[3]]} // a peak covers what is behind it, however tall
       for(const l of lands){const b=landBox(l);e.bb=[Math.min(e.bb[0],b[0]),Math.min(e.bb[1],b[1]),Math.max(e.bb[2],b[2]),Math.max(e.bb[3],b[3])]}}
   };
   for(const t of tiles)drawTile(t,true);

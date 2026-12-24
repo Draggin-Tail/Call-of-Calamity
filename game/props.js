@@ -338,8 +338,35 @@ function cap(E,C,open){
 // Each prop is painted once into its own small canvas and stamped from there: the board redraws tiles over units every sprite
 // frame. The cache is emptied whenever the view changes (turn, zoom, 2D, theme, textures arriving).
 let CKEY='';const CACHE=new Map();
+// Painted props (props/<name>.png, cut by tools/props/build.py): strips of equal frames, 112 px to a hex unit, each standing on the middle of
+// its bottom edge. They face the viewer however the board turns. Until its strip has loaded a prop is drawn from ART above; ?props=0 keeps ART.
+const PIC_ON=typeof location==='undefined'||!/[?&]props=0/.test(location.search),PICT={},UNIT=112;
+function strip(n){let i=PICT[n];if(!i){i=PICT[n]=new Image();i.onload=()=>{i.ok=1;CACHE.clear();if(window.PROPART.onload)window.PROPART.onload()};i.src='props/'+n+'.png'}return i.ok?i:null}
+const DARK=new Set(['crypt','cave','obsidian','volcanic','undercroft']),STONY='rgba(24,20,40,.34)',COURT=new Set(['hall','wardhall','library','parlor','counting','chapel']);
+// letter: [versions in the strip, foot (hex units the base reaches in front of the tile's middle), (E, r) => strip or [strip, versions allowed], options]
+const TREES={snow:()=>'snowpine',highland:()=>'pine',deepwood:r=>r()<.55?'pine':'oak'},WETT=r=>r()<.5?'birch':'oak';
+const PICS={t:[6,.16,(E,r)=>(TREES[E.theme]||(WET.has(E.theme)?WETT:r=>{const k=r();return k<.2?'pine':k<.42?'birch':'oak'}))(r),{sh:.6}],
+  T:[6,.2,()=>['oak',[1,2]],{sh:.95,k:1.1}],d:[6,.18,()=>'dead',{sh:.42}],b:[6,.36,E=>E.theme==='snow'?'boulder_snow':'boulder',{sh:.72,dark:1}],r:[6,.34,()=>'reeds',{sh:.55}],U:[6,.34,()=>'stump',{sh:.6}],
+  c:[4,.45,()=>'crates',{sh:.75}],V:[4,.4,()=>'barrels',{sh:.72}],f:[4,.3,()=>'brazier',{sh:.46,glow:[.8,1.1,'255,150,50',.32]}],e:[4,.5,()=>'tent',{sh:.85}],n:[4,.1,()=>['banner',[0,2,3]],{sh:.3}],'<':[4,.1,()=>['banner',[1]],{sh:.3}],
+  '(':[4,.1,()=>'signpost',{sh:.3}],L:[4,.12,()=>'lantern',{sh:.3,glow:[1.2,.9,'255,190,100',.34]}],H:[4,.42,()=>'hay',{sh:.8}],Q:[4,.45,()=>'logs',{sh:.8}],
+  p:[4,.36,()=>'pillar',{sh:.6,dark:1}],z:[4,.32,()=>'column',{sh:.5,dark:1}],g:[4,.3,()=>'grave',{sh:.5,dark:1}],x:[4,.36,()=>'bones',{sh:.6}],S:[4,.32,()=>'standing',{sh:.55}],o:[4,.34,()=>'obelisk',{sh:.6}],
+  C:[4,.34,()=>'cairn',{sh:.65}],i:[4,.38,()=>'ice',{sh:.65,glow:[.6,1,'140,210,255',.2]}],k:[4,.4,()=>'crystal',{sh:.6,glow:[.5,1.05,'70,235,215',.28]}],
+  E:[4,.44,E=>E.jl||E.jr?null:DARK.has(E.theme)?'table_stone':E.theme==='hall'||E.theme==='wardhall'?'table':COURT.has(E.theme)?'table_round':'table_rough',{sh:.7}], // tables in a row stay one long board
+  P:[4,.36,(E,r)=>COURT.has(E.theme)?'armchair':r()<.6?'chair':'stool',{sh:.42}]};
+// paints letter k's picture; false when it has none ready
+function picture(E,k){
+  const D=PICS[k];if(!D||!PIC_ON)return false;
+  const r=rng(E.x,E.y,k.charCodeAt(0)+31),w=D[2](E,r);if(!w)return false;
+  const [name,only]=Array.isArray(w)?w:[w],im=strip(name);if(!im)return false;
+  const o=D[3],K=pen(E),g=E.g,n=D[0],i=only?only[Math.floor(r()*only.length)]:Math.floor(r()*n),fw=im.width/n,u=E.R*E.s*(o.k||1)*(.94+r()*.1)/UNIT,flip=r()<.5&&!E.jl,[x,y]=K.P([0,0,0]);
+  K.shadow(o.sh,.34,.06,.04);
+  if(o.glow)K.glow([0,0,o.glow[0]],...o.glow.slice(1));
+  let src=im,sx=i*fw;
+  if(o.dark&&DARK.has(E.theme)){const c=document.createElement('canvas');c.width=fw;c.height=im.height;const q=c.getContext('2d');q.drawImage(im,sx,0,fw,im.height,0,0,fw,im.height);q.globalCompositeOperation='source-atop';q.fillStyle=STONY;q.fillRect(0,0,fw,im.height);src=c;sx=0} // stone underground is darker
+  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(x,y+D[1]*E.R*E.s);if(flip)g.scale(-1,1);g.drawImage(src,sx,0,fw,im.height,-fw*u/2,-im.height*u,fw*u,im.height*u);g.restore();
+  return true}
 function draw(E,k){
-  if(!ART[k])return;const paint=e=>ART[k](pen(e),e,rng(e.x,e.y,k.charCodeAt(0)));
+  if(!ART[k])return;const paint=e=>picture(e,k)||ART[k](pen(e),e,rng(e.x,e.y,k.charCodeAt(0)));
   const [bw,up,dn]=BOX[k]||[1.4,2.8,1.1];
   if(E.draft)return paint(E);
   if(E.key!==CKEY){CKEY=E.key;CACHE.clear()}
@@ -349,5 +376,5 @@ function draw(E,k){
   E.g.drawImage(c,ox,oy,c.width/dpr,c.height/dpr);
 }
 const BOX={},add=(k,fn,box)=>{ART[k]=fn;BOX[k]=box};
-window.PROPART={draw,ground,fringe,cap,add,box:k=>BOX[k]};
+window.PROPART={draw,ground,fringe,cap,add,box:k=>BOX[k],pics:PIC_ON?PICS:{},arrived:()=>Object.values(PICT).filter(i=>i.ok).length};
 })();

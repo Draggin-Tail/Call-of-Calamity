@@ -58,6 +58,7 @@ const RULES = [
   [/^data\/arena\w*\.js$/, 'tarena_scenes tscene_arena'],
   [/^data\/(scenes|scene_talk|meetings)\.js$/, 'tscenes tscene tscene_meet'],
   [/^fx(_\w+)?\.js$/, 'tvfx'],
+  [/^props(\.js|\/)/, 'tprops'],
   [/^item_icons\.js$|^icons\.png$/, 'ticons'],
   [/^(sprites\.js|sprites\/)/, 'tlpc_sprites tmonster_art tkey_sprites telf_art'],
   [/^(portraits\.js|portraits)/, 'tnpc telf_art'],
