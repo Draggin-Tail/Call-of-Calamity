@@ -45,8 +45,8 @@ const unit=(n,team,gear)=>{const o={n,team,hp:30,max:40,st:{},tf:{},bf:{},trig:{
   ok("Widow's Needle bleeds only from a flank",l1===0&&log.join()==='status Foe bleed'); }
 { let log=[];const me=unit('Me','P',{Body:'cerecloth_of_applecourt'}),ctx={damage:99,preventDeath:false};TR.run(mkA(log,{}),'onLethalDamage',me,ctx);const a=ctx.preventDeath,k=ctx.keepHp;const ctx2={damage:99};TR.run(mkA(log,{}),'onLethalDamage',me,ctx2);
   ok('Cerecloth saves you once a battle, at 1 HP',a===true&&k===1&&!ctx2.preventDeath); }
-{ let log=[];const me=unit('Me','P',{OffHand:'the_first_ward'}),ctx={damage:12};TR.run(mkA(log,{}),'onDamaged',me,ctx);const a=ctx.damage;const c2={damage:12};TR.run(mkA(log,{}),'onDamaged',me,c2);const c3={damage:6};const me2=unit('M3','P',{OffHand:'the_first_ward'});TR.run(mkA(log,{}),'onDamaged',me2,c3);
-  ok('The First Ward halves the first big hit once, and ignores small hits',a===6&&c2.damage===12&&c3.damage===6); }
+{ let log=[];const me=unit('Me','P',{OffHand:'the_first_ward'}),ctx={damage:24};TR.run(mkA(log,{}),'onDamaged',me,ctx);const a=ctx.damage;const c2={damage:24};TR.run(mkA(log,{}),'onDamaged',me,c2);const c3={damage:6};const me2=unit('M3','P',{OffHand:'the_first_ward'});TR.run(mkA(log,{}),'onDamaged',me2,c3);
+  ok('The First Ward halves the first big hit once, and ignores small hits',a===12&&c2.damage===24&&c3.damage===6); }
 { let log=[];const me=unit('Me','P',{MainHand:'the_master_batch'}),a=unit('A','E'),b=unit('B','E');TR.run(mkA(log,{units:[me,a,b]}),'onKill',me,{victim:a});
   ok('The Master Batch hits the nearby living enemies on a kill',log.filter(x=>x.startsWith('damage')).length>=1&&log.every(x=>!x.startsWith('WARN'))); }
 { let log=[];const me=unit('Me','P',{Head:'crown_of_the_old_king'}),a=unit('A','E');TR.run(mkA(log,{units:[me,a]}),'onGuard',me,{});ok('Crown of the Old King staggers adjacent enemies on Guard',log.join()==='stagger A'); }
