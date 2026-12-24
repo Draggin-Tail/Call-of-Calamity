@@ -177,7 +177,7 @@ window.GAME_DATA.classes = {
   },
   druid: {
     name: 'Druid', command: 'Nature', g: 'Dr', role: 'healer', tier: 2, requires: ['scout', 'acolyte'],
-    hp: 37, pa: 4, ma: 10, spd: 9, mv: 3, jump: 1, guard: 1,
+    hp: 41, pa: 4, ma: 10, spd: 9, mv: 3, jump: 1, guard: 1,
     ab: ['rejuv', 'wild_growth', 'thorns', 'entangle', 'bloom', 'overgrowth', 'return_to_seed', 'thorn_whip', 'seedling', 'tree_of_life'], jpScale: 0.76,
     arch: 'caster',
     equip: { weapons: ['staff', 'wand', 'mace'], offhand: ['book', 'relic'], armor: ['light', 'medium'] },
@@ -395,7 +395,7 @@ window.GAME_DATA.classes = {
   },
   stormcaller: {
     name: 'Stormcaller', command: 'Tempest', g: 'St', role: 'caster', tier: 3, requires: ['shaman', 'wizard'],
-    hp: 26, pa: 2, ma: 12, spd: 9, mv: 3, jump: 1, guard: 1,
+    hp: 30, pa: 2, ma: 12, spd: 9, mv: 3, jump: 1, guard: 1,
     ab: ['static_field', 'bolt_rush', 'thunder_mend', 'charged_ward', 'squall', 'lightning_rod', 'thunderstorm', 'tempest_surge', 'eye_storm', 'ride_lightning'], jpScale: 0.83,
     arch: 'caster',
     equip: { weapons: ['staff', 'wand', 'mace'], offhand: ['relic', 'book'], armor: ['light', 'medium'] },

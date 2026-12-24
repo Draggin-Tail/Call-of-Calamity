@@ -97,11 +97,11 @@
   "atk_crossbow": 4
  },
  "tracker": {
-  "hunt_shot": 10,
-  "viper": 7,
+  "hunt_shot": 9,
+  "viper": 6,
   "bear_trap": 5,
   "caltrops": 4,
-  "explosive_trap": 7,
+  "explosive_trap": 6,
   "oil_trap": 3,
   "atk_longbow": 6
  },
@@ -117,8 +117,8 @@
  "druid": {
   "atk_staff_nature": 9,
   "bloom": 18,
-  "overgrowth": 21,
-  "thorn_whip": 13
+  "overgrowth": 25,
+  "thorn_whip": 16
  },
  "shaman": {
   "atk_wand_nature": 6,
@@ -260,9 +260,9 @@
  },
  "ascetic": {
   "soul_palm": 5,
-  "spirit_ward": 10,
-  "transference": 21,
-  "dragon_palm": 23,
+  "spirit_ward": 8,
+  "transference": 19,
+  "dragon_palm": 21,
   "atk_wraps": 4
  },
  "inquisitor": {
