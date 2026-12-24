@@ -57,8 +57,12 @@ LOOKS = {
     ('human', 'blood_knight_f'): {'src': 'human_blood_knight_f.jpg', 'bit': 60},
     ('human', 'warlord'): {'src': 'human_warlord.jpg', 'tall': 250, 'bit': 60},
     ('human', 'warlord_f'): {'src': 'human_warlord_f.jpg', 'bit': 60},
-    ('human', 'warden'): {'src': 'human_warden.jpg', 'tall': 235, 'cloth': 'hide', 'both': True, 'bit': 60},
+    ('human', 'warden'): {'src': 'human_warden.jpg', 'tall': 235, 'beard': .335, 'cloth': 'hide', 'both': True, 'bit': 60},
     ('human', 'warden_f'): {'src': 'human_warden_f.jpg', 'cloth': 'hide', 'both': True, 'bit': 60, 'swap': {(1, 3): 'human_warden_f_down.png', (3, 2): 'human_warden_f_hit.png'}},
+    ('human', 'shadowknight'): {'src': 'human_shadowknight.jpg', 'tall': 244, 'sat': 20, 'bit': 60},
+    ('human', 'shadowknight_f'): {'src': 'human_shadowknight_f.jpg', 'sat': 38, 'bit': 60, 'swap': {(3, 2): 'human_shadowknight_f_hit.png'}},
+    ('human', 'shadowmage'): {'src': 'human_shadowmage.jpg', 'smoke': True, 'bit': 60, 'swap': {(3, 2): 'human_shadowmage_hit.png'}},
+    ('human', 'shadowmage_f'): {'src': 'human_shadowmage_f.jpg', 'smoke': True, 'bit': 60},
     ('human', 'shaman'): {'src': 'human_shaman.jpg', 'cloth': 'hide', 'tall': 245},
     ('human', 'shaman_f'): {'src': 'human_shaman_f.jpg', 'cloth': 'hide'},
 }
@@ -75,6 +79,33 @@ def cut(path):
     """{(row, col): RGBA figure}"""
     out, _ = figures(np.array(Image.open(path).convert('RGB')))
     assert len(out) == 16, f'{path}: {len(out)} figures'
+    return out
+
+
+def smoke(path):
+    """the Shadowmages' wisps, purple on the magenta background: cut again as see-through smoke at the shoulders. {(row, col): RGBA figure}"""
+    a = np.array(Image.open(path).convert('RGB'))
+    figs, at = figures(a)
+    k = np.minimum(a[..., 0], a[..., 2]).astype(int) - a[..., 1]
+    dark = ((k >= 22) & (a[..., 0] < 218)).astype(np.uint8)                  # background seen through smoke, and the thin tint round the figure
+    thick = cv2.morphologyEx(dark, cv2.MORPH_OPEN, np.ones((8, 8), np.uint8))
+    wisp = (cv2.dilate(thick, np.ones((5, 5), np.uint8)) > 0) & (dark > 0)
+    out = {}
+    for key, f in figs.items():
+        if key[1] == 3 and key[0] % 2:
+            out[key] = f
+            continue
+        h, w = f.shape[:2]
+        x, y = at[key]
+        pad = 40
+        g = np.zeros((h, w + 2 * pad, 4), np.uint8)
+        g[:, pad:pad + w] = f
+        z = np.zeros((h, w + 2 * pad), bool)
+        z[int(h * .08):int(h * .36)] = wisp[y + int(h * .08):y + int(h * .36), x - pad:x + w + pad]
+        r = a[y:y + h, x - pad:x + w + pad, 0].astype(np.float32)
+        g[z] = np.dstack([np.full((h, w + 2 * pad), v, np.float32) for v in (66, 50, 104)] + [np.clip((240 - r) / 165, 0, .85) * 255])[z]
+        cols = np.where((g[..., 3] > 0).any(0))[0]
+        out[key] = g[:, cols[0]:cols[-1] + 1]
     return out
 
 
@@ -175,7 +206,7 @@ def stands_at(f, lying):
     return x, y
 
 
-def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False):
+def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, beard=0):
     """the enemy's copy: grey-blue cloth turns red, or the green cloak where there is one"""
     o, a = f.copy(), f[..., 3:].astype(np.float32) / 255
     rgb = np.ascontiguousarray(f[..., :3])
@@ -207,6 +238,11 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False):
                 m[:, :int(wd * .27)] = False
             else:
                 m[:int(h * .27)] = False
+            if beard and wd > 1.8 * h:                                       # a long beard hangs below that line
+                m[:, :int(wd * .345)] = False
+            elif beard:
+                hd = np.where((f[int(h * .1):int(h * .2), :, 3] > 0).sum(0) > h * .03)[0]
+                m[:int(h * beard), max(0, hd[0] - 4):hd[-1] + 5] = False
         m = (m & (f[..., 3] > 0)).astype(np.uint8)
         n, lab, st, _ = cv2.connectedComponentsWithStats(m)
         w = np.where(np.isin(lab, [k for k in range(1, n) if st[k, 4] >= 60]), 1., 0.).astype(np.float32)
@@ -252,7 +288,7 @@ def steel_boots(f, lying):
 
 
 def build(race, look, d):
-    figs = cut(os.path.join(HERE, 'src', d['src']))
+    figs = (smoke if d.get('smoke') else cut)(os.path.join(HERE, 'src', d['src']))
     for k, p in d.get('swap', {}).items():
         figs[k] = np.array(Image.open(os.path.join(HERE, 'src', p)).convert('RGBA'))
     if d.get('mirror'):
@@ -268,7 +304,7 @@ def build(race, look, d):
     for (r, c), f in figs.items():
         ax, ay = stands_at(f, c == 3 and r % 2)
         for t, sh in sheets.items():
-            g = red_cloth(f, d.get('green'), d.get('sat', 24), d.get('deep'), d.get('cloth'), d.get('bit', 250), d.get('both')) if t == 'enemy' else f
+            g = red_cloth(f, d.get('green'), d.get('sat', 24), d.get('deep'), d.get('cloth'), d.get('bit', 250), d.get('both'), d.get('beard', 0)) if t == 'enemy' else f
             im = Image.fromarray(g).convert('RGBa').resize((round(g.shape[1] * s), round(g.shape[0] * s)), Image.LANCZOS).convert('RGBA')
             x, y = round(ANCHOR[0] - ax * s), round(ANCHOR[1] - ay * s)
             assert x >= 1 and y >= 1 and x + im.width < CELL and y + im.height < CELL, (look, r, c, x, y, im.size)
