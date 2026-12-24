@@ -21,6 +21,7 @@ LOOKS = {
     ('human', 'squire_f'): {'src': 'human_squire_f.jpg', 'mirror': 'long', 'sat': 34},
     ('human', 'scout'): {'src': 'human_scout.jpg', 'mirror': 'short', 'green': True},
     ('human', 'scout_f'): {'src': 'human_scout_f.jpg', 'mirror': 'long', 'green': True},
+    ('human', 'warrior'): {'src': 'human_warrior.jpg'},
     ('human', 'warrior_f'): {'src': 'human_warrior_f.jpg'},
     ('human', 'acolyte'): {'src': 'human_acolyte.jpg'},
     ('human', 'acolyte_f'): {'src': 'human_acolyte_f.jpg', 'sat': 12, 'deep': True},

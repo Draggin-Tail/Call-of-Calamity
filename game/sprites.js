@@ -129,7 +129,7 @@
   // Hands are empty: the weapon is its own picture, drawn behind the figure during an attack only. grip: [x, y, angle] per attack pose.
   const KEY_LOOKS = { 'wood_elf/warrior_f': { weapon: 'sword' }, 'human/squire': { weapon: 'sword', grip: 'B' }, 'human/squire_f': { weapon: 'sword', grip: 'B' },
     'human/scout': { weapon: 'sword', grip: 'B' }, 'human/scout_f': { weapon: 'sword', grip: 'B' },
-    'human/warrior_f': { weapon: 'sword', grip: 'B' }, 'human/acolyte': { weapon: 'mace', grip: 'B' }, 'human/acolyte_f': { weapon: 'mace', grip: 'B' },
+    'human/warrior': { weapon: 'sword', grip: 'B' }, 'human/warrior_f': { weapon: 'sword', grip: 'B' }, 'human/acolyte': { weapon: 'mace', grip: 'B' }, 'human/acolyte_f': { weapon: 'mace', grip: 'B' },
     'human/sentinel': { weapon: 'sword', grip: 'B' }, 'human/sentinel_f': { weapon: 'sword', grip: 'B' }, 'human/cleric': { weapon: 'mace', grip: 'B' }, 'human/cleric_f': { weapon: 'mace', grip: 'B' },
     'human/rogue': { weapon: 'dagger', grip: 'B' }, 'human/rogue_f': { weapon: 'dagger', grip: 'B' }, 'human/monk': {}, 'human/monk_f': {},
     'human/wizard': { weapon: 'staff', grip: 'B', tall: .83 }, 'human/wizard_f': { weapon: 'staff', grip: 'B', tall: .83 }, 'human/bard': { weapon: 'lute', grip: 'B', tall: .82 }, 'human/bard_f': { weapon: 'lute', grip: 'B', tall: .82 },
