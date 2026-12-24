@@ -158,28 +158,6 @@
   const stall = (kind, x, y) => [kind, [[x, y, 1], [x + 1, y, 1]]];
   const run = (kind, L, h) => [kind, L.map(([x, y]) => [x, y, h])];
   const xs = (y, x0, x1) => { const o = []; for (let x = x0; x <= x1; x++) o.push([x, y]); return o; };
-  build('scn_old_town', { name: 'Old Town', size: [18, 18], extra: { scene: true },
-    ground: g => { g.row(8, '='); g.row(9, '='); g.col(8, '='); g.col(9, '='); g.fill(6, 6, 6, 6, '='); g.list([[0, 0], [1, 0], [17, 0], [0, 17], [17, 17], [16, 17]], 't'); },
-    buildings: [
-      long('house', 1, 1, 3, 2, 2.5), hut('house', 5, 2, 2, 2.5), long('house', 1, 5, 3, 2, 2.5),
-      long('chapel', 11, 1, 4, 2, 3), block('tower', 16, 2, 1, 1, 4), block('steps', 16, 4, 1, 1, 1), block('steps', 16, 3, 1, 1, 2), block('steps', 17, 2, 1, 1, 3),
-      hut('house', 14, 6, 2, 2.5), long('house', 1, 11, 4, 2, 2.5), hut('house', 4, 15, 2, 2.5), long('inn', 11, 12, 5, 3, 3.5), hut('house', 14, 16, 2, 2.5),
-      block('fountain', 8, 8, 1, 1, .5), stall('stall', 10, 6), stall('stallb', 6, 11)],
-    P: rect(7, 16, 4, 1).concat(rect(7, 17, 4, 1)),
-    E: rect(6, 7, 2, 1).concat(rect(10, 7, 2, 1), rect(6, 10, 2, 1), rect(10, 10, 2, 1)) });
-
-  build('scn_walled_quarter', { name: 'Walled Quarter', size: [18, 18], extra: { scene: true },
-    ground: g => { g.col(8, '='); g.col(9, '='); g.row(11, '='); g.list([[0, 17], [1, 17], [17, 16], [17, 17], [0, 9], [17, 9]], 't'); },
-    buildings: [
-      // the town wall: a walkable rampart at 3 with a gate between two gatehouse towers, stairs inside and a crate stack outside
-      run('tower', xs(6, 0, 6).concat(xs(6, 11, 17)).filter(([x]) => x !== 7 && x !== 10), 3), block('gatehouse', 7, 6, 1, 1, 4, [7, 6, 2]), block('gatehouse', 10, 6, 1, 1, 4, [10, 6, 3]),
-      block('steps', 4, 4, 1, 1, 1), block('steps', 4, 5, 1, 1, 2), block('steps', 14, 4, 1, 1, 1), block('steps', 14, 5, 1, 1, 2),
-      block('crates', 13, 8, 1, 1, 1), block('crates', 13, 7, 1, 1, 2), block('crates', 3, 8, 1, 1, 1), block('crates', 3, 7, 1, 1, 2),
-      long('house', 1, 1, 4, 2, 2.5), hut('house', 13, 2, 2, 2.5),
-      hut('house', 5, 9, 2, 2.5), hut('house', 13, 10, 2, 2.5), long('barn', 2, 13, 3, 2, 2.5), hut('house', 14, 15, 2, 2.5)],
-    P: rect(7, 16, 4, 1).concat(rect(7, 17, 4, 1)),
-    E: rect(5, 3, 3, 1).concat(rect(10, 3, 2, 1), [[8, 4], [9, 4], [10, 4]]) });
-
   // ======================= Showcase (design/map_pass_4.md): one place built as terraces, roofs and crossings =======================
   // the quay lines the river a level above the water; the chapel yard is a walled terrace two levels above the bank
   const line = (kind, tiles, h) => [kind, tiles.map(([x, y]) => [x, y, h])];

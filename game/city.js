@@ -49,7 +49,7 @@ function items(tiles,th){const c=map();if(!c)return tiles;const id=MAPKEY+'|'+Ma
 const gAt=(u,v)=>{const y=Math.round(v/1.5),x=Math.round(u/S3-.5*(y&1));return x<0||y<0||x>=W||y>=H||VOID.has(x+','+y)?null:HT[y][x]};
 function box(b,E){const L=E.LV,Q=[];for(const [u,v] of b.poly)for(const z of [0,b.hi+.3])Q.push(E.P2(u,v,z*L*E.R));const xs=Q.map(q=>q[0]),ys=Q.map(q=>q[1]),m=E.R*1.1;return[Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)+m,Math.max(...ys)+m*.6]}
 // the block's picture, painted once a view and stamped
-function draw(b,E){const k=E.key+'|'+Object.values(IMG).filter(i=>i.ok).length;if(k!==CKEY){CKEY=k;CACHE.clear()}
+function draw(b,E){const k=E.key+'|'+LAMPLIT+'|'+Object.values(IMG).filter(i=>i.ok).length;if(k!==CKEY){CKEY=k;CACHE.clear()}
   const B=box(b,E),dpr=E.dpr,ox=Math.floor(B[0]*dpr)/dpr,oy=Math.floor(B[1]*dpr)/dpr;let c=CACHE.get(b.i);
   if(!c){c=document.createElement('canvas');c.width=Math.max(1,Math.ceil((B[2]-ox)*dpr)+2);c.height=Math.max(1,Math.ceil((B[3]-oy)*dpr)+2);const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,-ox*dpr,-oy*dpr);paint(b,{...E,g,wx:0,wy:0,d:0,s:1,oy:0,gx:0,gy:0});CACHE.set(b.i,c)}
   E.g.drawImage(c,ox,oy,c.width/dpr,c.height/dpr)}
@@ -90,7 +90,7 @@ function paint(b,E){const K=P.pen(E),g=E.g,L=E.LV,at=(u,v,z)=>[u,v,z*L];if(b.hea
     if(b.beam){const a=two?mid:floor+.2;for(let i=0;i<=bays;i++){const q=.085/len;beam(Math.min(1-q,Math.max(q,i/bays)),a,top(i/bays)-.02)}bar(minTop-.09);if(!two)bar(floor+.25);
       if(br.length>2){K.limb(pt(.22,minTop,.06),pt(.5,top(.5)-.1,.06),.12,.12,'logs');K.limb(pt(.78,minTop,.06),pt(.5,top(.5)-.1,.06),.12,.12,'logs')}
       for(let z=a+2.35;z<minTop-.8;z+=2.35)bar(z)}
-    const show=(nm,s,w,a,c)=>pic(nm,pt(s-w/2/len,c,.08),pt(s+w/2/len,c,.08),pt(s-w/2/len,a,.08));
+    const show=(nm,s,w,a,c)=>{const q=[pt(s-w/2/len,c,.08),pt(s+w/2/len,c,.08),pt(s-w/2/len,a,.08)];pic(nm,...q);if(LAMPLIT&&nm===b.win){const x=w*.3/len,z=(c-a)*.16;K.flat([pt(s-x,a+z,.1),pt(s+x,a+z,.1),pt(s+x,c-z,.1),pt(s-x,c-z,.1)],`rgba(255,190,84,${.62*LAMPLIT})`)}};
     if(b.gate&&Math.abs(n[0])<.2){const f=out(.5);if(f!==null){show('arch_door',.5,1.5,f,f+2.6)}continue}
     const south=e.n[1]>.9,di=south&&b.door&&tall>2.1?Math.max(0,Math.min(bays-1,Math.floor(b.at*bays))):-1,ww=b.win==='shutters'?1.4:b.win==='arch_window'?1:.92,wh=(b.win==='arch_window'?1.45:1.12)/L;
     for(let i=0;i<bays;i++){const s=(i+.5)/bays,o=out(s),f=o===null?floor:o,T=top(s);let z=f;
@@ -112,5 +112,13 @@ function paint(b,E){const K=P.pen(E),g=E.g,L=E.LV,at=(u,v,z)=>[u,v,z*L];if(b.hea
       if(K.facing(n)>.02)K.face(Q.map(q=>at(q[0],q[1],q[2]+.02)),b.m,n,{line:DARK})}
     if(b.kind==='gable')K.limb(at(b.left(vm)-eL,vm,b.hi+.06),at(b.right(vm)+eR,vm,b.hi+.06),.18,.18,b.m)}
 }
-window.CITY={loops:()=>ORDER_LOOPS,on:()=>!!map(),items,block,ground,nudge,draw,box,roofPath};
+// the doors of a siege gate: two leaves hung across the lane, in line with the front of the walls beside it
+function gate(T,H,E,h){const L=E.LV,K=P.pen(E),[a,z]=[T[0],T[T.length-1]],X=([x,y])=>(x+.5*(y&1))*S3,v=a[1]*1.5+.7,u0=X(a)-S3/2-.42,u1=X(z)+S3/2-.42,um=(u0+u1)/2,z0=h*L,z1=(h+H)*L;
+  for(const n of [[0,1,0],[0,-1,0]]){if(K.facing(n)<.02)continue;const o=n[1]*.07,q=(s,t,d=0)=>[u0+(u1-u0)*s,v+o+n[1]*d,z0+(z1-z0)*t];
+    for(const [s0,s1] of [[0,.497],[.503,1]]){K.face([q(s0,0),q(s1,0),q(s1,1),q(s0,1)],'planks',n,{line:DARK});
+      for(const t of [.14,.5,.84])K.face([q(s0,t-.035,.03),q(s1,t-.035,.03),q(s1,t+.035,.03),q(s0,t+.035,.03)],'iron',n,{line:DARK});
+      for(const t of [.14,.5,.84])for(let i=0;i<4;i++)K.dot(q(s0+(s1-s0)*(i+.5)/4,t,.05),.045,'#c9a24a')}
+    K.dot(q(.44,.4,.06),.09,'#c9a24a');K.dot(q(.56,.4,.06),.09,'#c9a24a')}
+  K.box((u0+u1)/2,v,z1,z1+.16,(u1-u0)/2,.14,0,'logs',{line:DARK})}
+window.CITY={gate,loops:()=>ORDER_LOOPS,on:()=>!!map(),items,block,ground,nudge,draw,box,roofPath};
 })();

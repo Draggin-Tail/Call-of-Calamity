@@ -9,7 +9,10 @@
 (function () {
   const J = window.GAME_FAVOR_JOBS = window.GAME_FAVOR_JOBS || { jobs: {} };
   if (J.add) return;
-  J.add = function (f, list) { J.jobs[f] = (J.jobs[f] || []).concat(list); };
+  // a job on a leaning board (data/story_cities.js) is written in columns and rows; its places move onto the board here, once
+  const onBoard = j => { const G = window.GAME_CITY, m = (window.GAME_DATA.maps || {})[j.map]; if (!G || !m || !m.city) return j;
+    return Object.assign({}, j, Object.fromEntries(['objective', 'extras', 'positions'].filter(k => j[k]).map(k => [k, G.leanAll(j.map, j[k])]))); };
+  J.add = function (f, list) { J.jobs[f] = (J.jobs[f] || []).concat(list.map(onBoard)); };
   J.list = f => (J.jobs[f] || []).slice();
   J.get = (f, id) => (J.jobs[f] || []).find(j => j.id === id) || null;
   // The realm takes the colour of whoever owns it (the union flavour): its name, ruler and patron phrase fill {R}, {ruler} and {pat} in a job's words.

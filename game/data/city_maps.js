@@ -61,10 +61,22 @@
     const open = ([x, y]) => tileOf[x + ',' + y] === undefined && !water[x + ',' + y], dry = ([x, y]) => !water[x + ',' + y]; // paving runs on under the buildings, so a street's edge is masonry all along
     M[id] = { name: def.name, theme: def.theme || 'city', place: def.place, asym: true, tall: true, heights, rocks, props, voids, slopes, stairs, water, paths: def.paths.filter(open), paved: def.pave.filter(dry),
       buildings: [['bridge', bridges], ['bone', bone]].filter(([, t]) => t.length).map(([kind, tiles]) => ({ kind, tiles })), city: { blocks, under, tileOf }, spawns: { P: def.P, E: def.E }, zones: Object.fromEntries(Object.entries(def.zones || {}).map(([k, t]) => [k, mv(t)])) };
+    const m = M[id], up = ([x, y, dz, ...r]) => [x, y, heights[y][x] + dz, ...r];
+    if (def.landmarks) m.landmarks = def.landmarks.map(l => Object.assign({ under: [] }, l, { x: l.x + off(l.y) }));
+    if (def.gate) { // a siege gate (design/siege_maps.md): two hexes of ground between two wall blocks; its doors stand on the edges in front of them
+      const g = def.gate, T = mv(g.tiles); m.gate = { name: g.name, tiles: T, winch: mv([g.winch])[0], hp: g.hp || 6 }; m.edgeH = g.h || 3;
+      m.edgeWalls = g.tiles.flatMap(([q, y]) => [[q, y + 1], [q + 1, y + 1]].map(t => [...mv([[q, y]])[0], ...mv([t])[0], 'g'])); }
+    if (def.shut) m.rocks.push(...mv(def.shut).filter(t => !m.rocks.some(r => r + '' === t + ''))); // roofs nobody can stand on
+    if (def.mood) m.mood = def.mood; if (def.glow) m.glow = mv(def.glow).map(up);
     if (def.pool) M[id].pool = def.pool; if (def.near) M[id].near = true; // near: the sides start in bowshot on purpose
     if (def.swap) M[id].city.blocks = window.GAME_CITY.recloth(blocks, def.swap);
   }
-  window.GAME_CITY = { city, at };
+  // places written for the old upright boards (story scenes, favor errands): [column, row] counts along the leaning row here, so nobody moves in the scene
+  const lean = (id, [q, y]) => { const m = M[id]; if (!m || !m.city) return [q, y]; const H = m.heights.length; return [q + (H - 1 - y + ((H - 1) & 1) - (y & 1)) / 2, y]; };
+  const isAt = v => Array.isArray(v) && v.length === 2 && v.every(n => typeof n === 'number');
+  // a copy of a script, spec or list with every [x, y] in it moved onto the leaning board
+  const leanAll = (id, v) => isAt(v) ? lean(id, v) : Array.isArray(v) ? v.map(t => leanAll(id, t)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, t]) => [k, typeof t === 'function' ? t : leanAll(id, t)])) : v;
+  window.GAME_CITY = { city, at, lean, leanAll };
 
   // ======================= Canal Steps: the party lands on the quay; the enemy holds the upper street =======================
   // Two ways up: the stair alley, one hex wide between leaning walls, or the lean-to and the slate roof on the right. The sides start too far apart to shoot on turn 1.
