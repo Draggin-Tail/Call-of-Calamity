@@ -14,8 +14,13 @@ const map=()=>LOFM&&LOFM.city||null,key=(x,y)=>x+','+y,edges=b=>b.E||(b.E=b.poly
 const off=(e,u,v)=>(u-e.p[0])*e.n[0]+(v-e.p[1])*e.n[1];
 // the wall of b that a point outside it lies beyond, and how far
 const beyond=(b,u,v)=>{let best=null,d=-1e9;for(const e of edges(b)){const o=off(e,u,v);if(o>d){d=o;best=e}}return[best,d]};
+// what is drawn as a solid block: the buildings, and every flight of stairs (stairs.js), on any map
+let AK=null,AH=null,AC=null;
+const all=()=>{if(AK===LOFM&&AH===HT)return AC;AK=LOFM;AH=HT;const c=map(),S=STAIR.size||FLIGHTS.length?STAIRS.of():[];if(!S.length)return AC=c;const r={blocks:(c?c.blocks:[]).concat(S),tileOf:Object.assign({},c&&c.tileOf),under:Object.assign({},c&&c.under)};
+  S.forEach((b,i)=>b.tiles.forEach(([x,y])=>{r.tileOf[key(x,y)]=(c?c.blocks.length:0)+i;r.under[key(x,y)]=STAIRS.under(b)}));return AC=r};
+const solid=(x,y)=>{const c=all(),i=c?c.tileOf[key(x,y)]:undefined;return i===undefined?null:c.blocks[i]};
 const block=(x,y)=>{const c=map(),i=c?c.tileOf[key(x,y)]:undefined;return i===undefined?null:c.blocks[i]};
-const ground=(x,y)=>{const c=map(),g=c?c.under[key(x,y)]:undefined;return g===undefined?null:g};
+const ground=(x,y)=>{const c=all(),g=c?c.under[key(x,y)]:undefined;return g===undefined?null:g};
 // where units stand: beside a side wall they keep clear of it (world units)
 let NK=null,NUDGE=new Map();
 function nudge(x,y){const c=map();if(!c)return[0,0];if(NK!==c){NK=c;NUDGE.clear()}const k=key(x,y);let r=NUDGE.get(k);if(r)return r;const u=(x+.5*(y&1))*S3,v=y*1.5,own=block(x,y);r=[0,0];
@@ -25,11 +30,11 @@ function nudge(x,y){const c=map();if(!c)return[0,0];if(NK!==c){NK=c;NUDGE.clear(
 // 0 beside it, -2 past two walls at once, so that neither can cover the other
 function rel(b,u,v,way){let f=0,a=0;for(const e of edges(b))if(off(e,u,v)>0){const w=way(e);if(w>0)f=1;else if(w<0)a=1}return f&&a?-2:f?1:a?-1:0}
 // paint order for a view angle: tiles by depth where they can overlap; blocks against tiles and each other by the wall that parts them
-let OK='',ORDER=null,ORDER_LOOPS=0;
-function items(tiles,th){const c=map();if(!c)return tiles;const id=MAPKEY+'|'+Math.round(th*2);if(id===OK&&ORDER)return ORDER;
+let OK='',OA=null,ORDER=null,ORDER_LOOPS=0;
+function items(tiles,th){const c=all();if(!c)return tiles;const id=MAPKEY+'|'+Math.round(th*2);if(id===OK&&ORDER&&OA===c)return ORDER;OA=c;
   const T=th*Math.PI/180,co=Math.cos(T),si=Math.sin(T),rx=(u,v)=>u*co-v*si,ry=(u,v)=>u*si+v*co,front=e=>ry(e.n[0],e.n[1])>-1e-6,way=e=>{const q=ry(e.n[0],e.n[1]);return q>1e-6?1:q<-1e-6?-1:0};
   const L=[],first=[]; // first: bare ground under and beside the buildings, laid before anything else
-  for(const t of tiles){const b=block(t.x,t.y);if(b){first.push({...t,under:true});L.push({t:{...t,roof:b},k:2,b,x:0,y:ry(t.wx,t.wy)});continue}
+  for(const t of tiles){const b=solid(t.x,t.y);if(b&&b.room){first.push({...t,under:true,cut:c.blocks.filter(q=>q.room).map(ROOMS.inner)});continue}if(b){first.push({...t,under:true});L.push({t:{...t,roof:b},k:2,b,x:0,y:ry(t.wx,t.wy)});continue}
     const near=c.blocks.map(q=>[q,beyond(q,t.wx,t.wy)]).filter(([q,[e,d]])=>d<1.05&&front(e));
     if(near.length)first.push({...t,under:true});
     L.push({t:{...t,cut:near.length?near.map(([,[e]])=>e):null},k:0,real:1,x:rx(t.wx,t.wy),y:ry(t.wx,t.wy)})}
@@ -47,14 +52,14 @@ function items(tiles,th){const c=map();if(!c)return tiles;const id=MAPKEY+'|'+Ma
   for(let s=0;s<n;s++){let m=-1;for(let i=0;i<n;i++)if(!done[i]&&need[i]===0&&(m<0||L[i].y<L[m].y))m=i;if(m<0){ORDER_LOOPS++;for(let i=0;i<n;i++)if(!done[i]&&(m<0||need[i]<need[m]||need[i]===need[m]&&L[i].y<L[m].y))m=i}done[m]=true;need[m]=-1e6;res.push(L[m].t);for(const j of out[m])need[j]--}
   OK=id;return ORDER=first.concat(res)}
 const gAt=(u,v)=>{const y=Math.round(v/1.5),x=Math.round(u/S3-.5*(y&1));return x<0||y<0||x>=W||y>=H||VOID.has(x+','+y)?null:HT[y][x]};
-function box(b,E){const L=E.LV,Q=[];for(const [u,v] of b.poly)for(const z of [0,b.hi+.3])Q.push(E.P2(u,v,z*L*E.R));const xs=Q.map(q=>q[0]),ys=Q.map(q=>q[1]),m=E.R*1.1;return[Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)+m,Math.max(...ys)+m*.6]}
+function box(b,E){const L=E.LV,Q=[];for(const [u,v] of b.poly)for(const z of [0,b.hi+(b.stair?1:.3)])Q.push(E.P2(u,v,z*L*E.R));const xs=Q.map(q=>q[0]),ys=Q.map(q=>q[1]),m=E.R*1.1;return[Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)+m,Math.max(...ys)+m*.6]}
 // the block's picture, painted once a view and stamped
-function draw(b,E){const k=E.key+'|'+LAMPLIT+'|'+Object.values(IMG).filter(i=>i.ok).length;if(k!==CKEY){CKEY=k;CACHE.clear()}
+function draw(b,E){const k=E.key+'|'+LAMPLIT+'|'+ROOMS.loaded()+'|'+Object.values(IMG).filter(i=>i.ok).length;if(k!==CKEY){CKEY=k;CACHE.clear()}
   const B=box(b,E),dpr=E.dpr,ox=Math.floor(B[0]*dpr)/dpr,oy=Math.floor(B[1]*dpr)/dpr;let c=CACHE.get(b.i);
   if(!c){c=document.createElement('canvas');c.width=Math.max(1,Math.ceil((B[2]-ox)*dpr)+2);c.height=Math.max(1,Math.ceil((B[3]-oy)*dpr)+2);const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,-ox*dpr,-oy*dpr);paint(b,{...E,g,wx:0,wy:0,d:0,s:1,oy:0,gx:0,gy:0});CACHE.set(b.i,c)}
   E.g.drawImage(c,ox,oy,c.width/dpr,c.height/dpr)}
 // the outline of its roof on the screen (for clipping what lies on it)
-function roofPath(b,E){const L=E.LV*E.R,at=(u,v)=>E.P2(u,v,b.z(v)*L),V=b.kind==='gable'?[b.v0,b.vm,b.v1]:[b.v0,b.v1];const g=E.g;g.beginPath();[...V.map(v=>at(b.right(v),v)),...V.slice().reverse().map(v=>at(b.left(v),v))].forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath()}
+function roofPath(b,E){const L=E.LV*E.R;if(b.stair){const g=E.g;g.beginPath();b.poly.map(([u,v])=>E.P2(u,v,b.z(v,u)*L)).forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();return}const at=(u,v)=>E.P2(u,v,b.z(v)*L),V=b.kind==='gable'?[b.v0,b.vm,b.v1]:[b.v0,b.v1];const g=E.g;g.beginPath();[...V.map(v=>at(b.right(v),v)),...V.slice().reverse().map(v=>at(b.left(v),v))].forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath()}
 // a heap to climb (user, 2026-12-24): every level of it another material, and on top crates and barrels to stand on, their lids at the block's height.
 // Real geometry, so it turns with the board; everything stays inside the block's outline.
 const LAYER=['ash','logs','siding','brick'];
@@ -74,7 +79,7 @@ function heap(b,E,K,at){const L=E.LV,[x,y]=b.tiles[0],base=ground(x,y),mu=(x+.5*
         if(hw>r&&!nx)K.face([f(-e/l,0),f(e/l,0),f(e/l,1),f(-e/l,1)],tr,N,{line:DARK});const d=e/l;K.face([f(-.9,.06),f(-.9+3*d,.06),f(.9,.94),f(.9-3*d,.94)],tr,N,{line:DARK});frame(f,N,l)}
       for(const [a0,a1,o0,o1] of [[-hw,hw,-hd,-hd+e],[-hw,hw,hd-e,hd],[-hw,-hw+e,-hd,hd],[hw-e,hw,-hd,hd]])K.face([pt(a0,o0,z1+.006),pt(a1,o0,z1+.006),pt(a1,o1,z1+.006),pt(a0,o1,z1+.006)],tr,[0,0,1],{line:DARK})}}
 }
-function paint(b,E){const K=P.pen(E),g=E.g,L=E.LV,at=(u,v,z)=>[u,v,z*L];if(b.heap)return heap(b,E,K,at);const mid0=b.poly.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]);
+function paint(b,E){const K=P.pen(E),g=E.g,L=E.LV,at=(u,v,z)=>[u,v,z*L];if(b.stair)return STAIRS.paint(b,E,K);if(b.heap)return heap(b,E,K,at);if(b.room)return ROOMS.wall(b,E,K);const mid0=b.poly.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]);
   const base=Math.min(...b.tiles.map(([x,y])=>ground(x,y)));
   const pic=(nm,A,Bq,C)=>{const i=img(nm);if(!i)return;const [a,q,c]=[A,Bq,C].map(K.P);g.save();g.imageSmoothingQuality='high';g.transform((q[0]-a[0])/i.width,(q[1]-a[1])/i.width,(c[0]-a[0])/i.height,(c[1]-a[1])/i.height,a[0],a[1]);g.drawImage(i,0,0);g.restore()};
   const walls=E.top?[]:edges(b).map(e=>({e,y:K.facing([e.n[0],e.n[1],0])})).filter(w=>w.y>.02).sort((a,c)=>a.y-c.y);

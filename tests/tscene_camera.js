@@ -1,4 +1,4 @@
-// Scene camera (design/scene_polish.md, phase 1): a scene is staged in the 3D view at its own angle (a leaning board: -60) whatever the last battle used, and the battle's
+// Scene camera (design/scene_polish.md, phase 1): a scene is staged in the 3D view at angle 0 whatever the last battle used, and the battle's
 // view comes back afterwards; while the party walks in at the opening, the camera follows the walkers and keeps them on screen.
 // Run: node serve.js &  then  NODE_PATH=$(npm root -g) node tscene_camera.js
 const {chromium}=require('playwright');
@@ -11,7 +11,7 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
   ok(await p.evaluate(()=>document.getElementById('vtb').textContent)==='2D',o+': the saved battle view is the flat 2D view');
   await p.click('text=New campaign');await p.waitForTimeout(400);await p.click('button:has-text("Begin")',{force:true});await p.waitForTimeout(600);
   const cam=await p.evaluate(()=>Battle.sceneState().cam);
-  ok(cam.mode==='iso'&&cam.angle===-60,o+': the opening is staged in the 3D view, a corner of its leaning board toward the camera ('+JSON.stringify(cam)+')');
+  ok(cam.mode==='iso'&&cam.angle===0,o+': the opening is staged in the 3D view at angle 0 ('+JSON.stringify(cam)+')');
   await p.waitForFunction(()=>{const s=Battle.sceneState();return s&&!s.intro},null,{timeout:12000});await p.waitForTimeout(500);
   await p.evaluate(()=>document.getElementById('scn').click());
   // sample the walk in: the walker the camera follows stays on screen, and the camera is not parked at the well ahead of them

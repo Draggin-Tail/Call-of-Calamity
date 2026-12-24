@@ -23,5 +23,5 @@ for(const id of ids){const m=M[id],H=m.heights.length,W=m.heights[0].length,HT=m
   const b=await chromium.launch(),p=await b.newPage({viewport:{width:420,height:900}}),err=[];p.on('pageerror',e=>err.push(String(e)));
   await p.goto('http://localhost:'+s.address().port+'/index.html');await p.waitForTimeout(1500);await p.evaluate(()=>[...document.querySelectorAll('button')].find(x=>/Skirmish/.test(x.innerText)).click());await p.waitForTimeout(300);
   for(const id of ids){const r=await p.evaluate(id=>{const s=document.getElementById('mapSel');if(![...s.options].some(o=>o.value===id))s.add(new Option(id,id));s.value=id;begin();const o=[];for(let a=0;a<360;a+=20){VIEW.a=VIEW.t=a;render()}o.push(CITY.loops());const roof=GAME_DATA.maps[id].city.blocks[0].tiles[0];o.push(HITS.filter(h=>h.x===roof[0]&&h.y===roof[1]).length,HITS.length,W*H);return o},id);
-    ok(r[0]===0,id+': the paint order never loops ('+r[0]+')');ok(r[1]===1&&r[2]===r[3]-M[id].voids.length,id+': every hex can be tapped once '+r)}
+    ok(r[0]===0,id+': the paint order never loops ('+r[0]+')');ok(r[1]===(M[id].city.blocks[0].room?0:1)&&r[2]===r[3]-M[id].voids.length-M[id].city.blocks.filter(b=>b.room).reduce((a,b)=>a+b.tiles.length,0),id+': every hex can be tapped once '+r)}
   ok(!err.length,'no page errors '+err.slice(0,2));await b.close();s.close();process.exit(bad?1:0)})();

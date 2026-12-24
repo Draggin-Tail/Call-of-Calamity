@@ -14,7 +14,7 @@
   function shape(d, i) {
     const [x0, x1] = d.x, [y0, y1] = d.y, b = Object.assign({ i }, d);
     b.v0 = y0 * 1.5 - .75; b.v1 = y1 * 1.5 + .75; b.vm = (b.v0 + b.v1) / 2;
-    const c0 = at(x0 + d.o, y1)[0], c1 = at(x1 + d.o, y1)[0], lean = v => (y1 * 1.5 - v) * S3 / 3;
+    const c0 = at(x0 + d.o, y1)[0], c1 = at(x1 + d.o, y1)[0], lean = d.up0 ? () => S3 / 4 : v => (y1 * 1.5 - v) * S3 / 3; // up0: an upright board (the story rooms), its sides straight up and down
     b.left = v => c0 - S3 / 2 + lean(v); b.right = v => c1 + S3 / 2 + lean(v);
     b.poly = [[b.left(b.v0), b.v0], [b.right(b.v0), b.v0], [b.right(b.v1), b.v1], [b.left(b.v1), b.v1]];
     const [kind, h] = d.roof, k = SLOPE / 1.5, lo = h - SLOPE / 2; b.kind = kind; b.lo = kind === 'flat' ? h : lo;
@@ -43,8 +43,8 @@
   function city(id, d0) {
     if (typeof d0.ground === 'function') d0 = paint(d0);
     if (d0.cut || d0.gone) d0 = trim(d0);
-    const H = d0.ground.length, W0 = d0.ground[0].length, off = y => (H - 1 - y + ((H - 1) & 1) - (y & 1)) / 2, W = W0 + off(0), mv = L => (L || []).map(([x, y, ...r]) => [x + off(y), y, ...r]), voids = [];
-    const def = Object.assign({}, d0, { stairs: mv(d0.stairs), bridges: mv(d0.bridges), props: mv(d0.props), ramps: mv(d0.ramps), pave: mv(d0.pave), paths: mv(d0.paths), P: mv(d0.P), E: mv(d0.E), blocks: d0.blocks.map(b => Object.assign({}, b, { o: off(b.y[1]) })) });
+    const H = d0.ground.length, W0 = d0.ground[0].length, off = d0.upright ? () => 0 : y => (H - 1 - y + ((H - 1) & 1) - (y & 1)) / 2, W = W0 + off(0), mv = L => (L || []).map(([x, y, ...r]) => [x + off(y), y, ...r]), voids = [];
+    const def = Object.assign({}, d0, { stairs: mv(d0.stairs).map(([x, y, h, a, b]) => d0.upright && b ? [x, y, h, 0, Math.sign(b)] : [x, y, h, a, b]), bridges: mv(d0.bridges), props: mv(d0.props), ramps: mv(d0.ramps), pave: mv(d0.pave), paths: mv(d0.paths), P: mv(d0.P), E: mv(d0.E), blocks: d0.blocks.map(b => Object.assign({}, b, { o: off(b.y[1]), up0: d0.upright })) });
     const ground = d0.ground.map((row, y) => { if (row.length !== W0) throw new Error(id + ': row ' + y); return '.'.repeat(off(y)) + row + '.'.repeat(W - W0 - off(y)); });
     const heights = [], slopes = [], water = {}, stairs = [], rocks = [], props = {}, under = {}, tileOf = {};
     ground.forEach((row, y) => {
@@ -67,12 +67,13 @@
       const g = def.gate, T = mv(g.tiles); m.gate = { name: g.name, tiles: T, winch: mv([g.winch])[0], hp: g.hp || 6 }; m.edgeH = g.h || 3;
       m.edgeWalls = g.tiles.flatMap(([q, y]) => [[q, y + 1], [q + 1, y + 1]].map(t => [...mv([[q, y]])[0], ...mv([t])[0], 'g'])); }
     if (def.shut) m.rocks.push(...mv(def.shut).filter(t => !m.rocks.some(r => r + '' === t + ''))); // roofs nobody can stand on
+    for (const k of ['org', 'rugs', 'furn', 'upright']) if (def[k]) m[k] = def[k]; // rooms (room_maps.js)
     if (def.mood) m.mood = def.mood; if (def.glow) m.glow = mv(def.glow).map(up);
     if (def.pool) M[id].pool = def.pool; if (def.near) M[id].near = true; // near: the sides start in bowshot on purpose
     if (def.swap) M[id].city.blocks = window.GAME_CITY.recloth(blocks, def.swap);
   }
   // places written for the old upright boards (story scenes, favor errands): [column, row] counts along the leaning row here, so nobody moves in the scene
-  const lean = (id, [q, y]) => { const m = M[id]; if (!m || !m.city) return [q, y]; const H = m.heights.length; return [q + (H - 1 - y + ((H - 1) & 1) - (y & 1)) / 2, y]; };
+  const lean = (id, [q, y]) => { const m = M[id]; if (!m || !m.city) return [q, y]; const H = m.heights.length; y += m.org || 0; if (m.upright) return [q, y]; return [q + (H - 1 - y + ((H - 1) & 1) - (y & 1)) / 2, y]; };
   const isAt = v => Array.isArray(v) && v.length === 2 && v.every(n => typeof n === 'number');
   // a copy of a script, spec or list with every [x, y] in it moved onto the leaning board
   const leanAll = (id, v) => isAt(v) ? lean(id, v) : Array.isArray(v) ? v.map(t => leanAll(id, t)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, t]) => [k, typeof t === 'function' ? t : leanAll(id, t)])) : v;
@@ -100,7 +101,7 @@
       '11111111111111'],
     // the alley, one hex wide, and the stair that winds up past the brick house to the roofs
     stairs: [[6, 8, 2.5, .5, -.87], [6, 7, 3, .5, -.87], [6, 6, 3.5, .5, -.87], [6, 5, 4, .5, -.87], [6, 4, 4.5, .5, -.87],
-      [11, 4, 5.5, 1, 0], [12, 4, 6, 1, 0], [13, 4, 6.5, .5, -.87], [13, 3, 7, .5, -.87], [13, 2, 7.5, .5, -.87], [13, 1, 8, .5, -.87], [13, 0, 8.5, .5, -.87]],
+      [11, 4, 5.5, 1, 0], [12, 4, 6, 1, 0], [13, 4, 6.5, 1, 0], [13, 3, 7, .5, -.87], [13, 2, 7.5, .5, -.87], [13, 1, 8, .5, -.87], [13, 0, 8.5, .5, -.87]],
     bridges: [[3, 10, 2], [3, 11, 1.5], [9, 11, 1]],
     blocks: [
       { x: [0, 4], y: [0, 2], roof: ['s', 8], low: 'ash', up: 'plas', m: 'rtile', beam: 1, win: 'shutters', door: 'arch_door', at: .3 },

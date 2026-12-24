@@ -14,7 +14,7 @@ const NAMES=['Lord Marshal Voss','Steward Harrow','Lord Osric','Lady Corisande H
   ok(m.other.every(x=>!x),'their people and places do not ('+m.other+')');
   await p.click('text=New campaign');await p.waitForTimeout(400);await p.click('button:has-text("Begin")',{force:true});await p.evaluate(()=>window.Battle&&Battle.skipScene&&Battle.skipScene());await p.waitForTimeout(800);
   await p.evaluate(n=>{const s=GAME_SHELL.state();s.world.flags.guide_off=1;GAME_SHELL.playScene({id:'t',map:'scn_kingsway_cross',place:'Kingsway Cross',time:'Dusk',
-    cast:n.map((name,i)=>({id:'n'+i,name,primary:'warlord',team:i%2?'E':'P',at:[1+(i%6)*2,4+Math.floor(i/6)*2],face:'down'})),
+    cast:n.map((name,i)=>({id:'n'+i,name,primary:'warlord',team:i%2?'E':'P',at:GAME_CITY.lean('scn_kingsway_cross',[6+(i%4)*2,14+Math.floor(i/4)]),face:'down'})),
     steps:[{say:'n0',text:'All of us, in one place.'},{say:'n1',text:'Briefly.'}]})},NAMES);
   await p.waitForTimeout(2500);
   ok(IDS.every(k=>seen.has(k)),'each sheet is loaded for its unit ('+seen.size+' of 28)');

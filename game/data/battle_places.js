@@ -306,10 +306,10 @@
     props: [[2, 0, 'f'], [9, 0, 'f'], [4, 2, 'f'], [8, 2, 'f'], [1, 8, 'v'], [8, 8, 'b'], [6, 9, 'v']],
     P: row(10, 4, 7).concat(row(11, 4, 7)),
     E: row(0, 4, 7).concat(row(1, 4, 7)),
-    extra: { zones: { centre: [[5, 2], [6, 2], [5, 3], [6, 3]] }, stairs: forgeStair.map(([x, y]) => [x, y, 0, -1]) } });
+    extra: { zones: { centre: [[5, 2], [6, 2], [5, 3], [6, 3]] }, stairs: forgeStair.map(([x, y]) => [x, y, ...({ '3,2': [1, 0], '3,3': [.5, .87], '4,3': [1, 0] }[x + ',' + y] || [0, -1])]) } });
 
   // ---------------- the obelisk on its plinth: a processional stair in the south, half-block terraces on both flanks
-  const obeliskStair = [[5, 4], [6, 4], [4, 5], [5, 5], [4, 6], [5, 6], [6, 6], [7, 6], [4, 7], [5, 7], [6, 7], [7, 7]].filter(([x, y]) => y !== 6 || x < 6);
+  const obeliskStair = [[5, 4], [6, 4], [5, 5], [6, 5], [5, 6], [6, 6], [4, 7], [5, 7], [6, 7], [7, 7]];
   build('ashen_obelisk', { name: 'Ashen Obelisk', theme: 'obsidian',
     ground: [
       '111222222221',

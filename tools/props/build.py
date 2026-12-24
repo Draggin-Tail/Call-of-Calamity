@@ -91,11 +91,34 @@ def snowy(p, rng):
     return out
 
 
+def flats(p, m, rows):
+    """carpets and table tops laid flat: the painted slant undone, so the game can lay them along its own rows. Into game/tex/."""
+    tex = os.path.join(HERE, '..', '..', 'game', 'tex')
+    for (name, _, _), (y0, y1) in zip(rows, row_bands(m, len(rows))):
+        if name not in ('table', 'table_rough', 'rug', 'rug_round'):
+            continue
+        for i, (x0, x1) in enumerate(bands(m[y0:y1].any(0), 4)):
+            if name == 'table' and i == 3 or name == 'table_rough' and i:
+                continue  # the same boards again
+            ys, xs = np.nonzero(m[y0:y1, x0:x1])
+            ys, xs = ys + y0, xs + x0
+            if name == 'rug_round':
+                src, (w, h) = np.float32([[xs.min(), ys.min()], [xs.max(), ys.min()], [xs.min(), ys.max()]]), (256, 256)
+            else:
+                pt = lambda on: np.float32([xs[on].mean(), ys[on].mean()])
+                left, top, right = pt(xs <= xs.min() + 3), pt(ys <= ys.min() + 3), pt(xs >= xs.max() - 3)
+                src, (w, h) = np.float32([left, top, left + right - top]), (288, 192) if name == 'rug' else (288, 128)
+            q = cv2.warpAffine(p, cv2.getAffineTransform(src, np.float32([[0, 0], [w, 0], [0, h]])), (w, h), flags=cv2.INTER_AREA)
+            save(os.path.join(tex, 'flat_%s_%d.png' % (name, i)), q)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     for sheet, (n, rows) in SHEETS.items():
         p = key(cv2.imread(os.path.join(HERE, 'src', sheet + '.jpg'))[..., ::-1])
         m = p[..., 3] > 100
+        if sheet == 'furniture':
+            flats(p, m, rows)
         for (name, tall, mid), (y0, y1) in zip(rows, row_bands(m, len(rows))):
             if not tall:
                 continue

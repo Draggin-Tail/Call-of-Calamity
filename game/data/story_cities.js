@@ -18,8 +18,8 @@
   // Crown Keep: the drill yard under the Marshal's gallery, the keep behind it
   story('scn_keep_yard', { name: 'The drill yard', size: [12, 12], cut: [2, 0],
     ground: g => { g.fill(0, 10, 1, 1, 3); g.pave(0, 11, 0, 11); g.stairs(11, 6, .5, 'n', 6); },
-    blocks: [B('hall', 2, 9, 0, 0, 'flat', 7, { m: 'ash', crenel: 1, up: 0 }), B('tower', 0, 1, 0, 0, 'flat', 9), B('tower', 10, 11, 0, 0, 'flat', 9), B('wall', 0, 0, 2, 4, 'flat', 3), B('store', 10, 11, 8, 10, 's', 2.5, { up: 0, low: 'ash' })],
-    props: [[5, 2, 'j'], [7, 3, 'E'], [8, 3, 'E'], [2, 3, 'n'], [9, 3, 'n'], [1, 5, 'f'], [10, 5, 'f'], [1, 8, 'V'], [9, 10, 'c'], [7, 10, 'H'], [11, 7, 'V']],
+    blocks: [B('hall', 2, 9, 0, 0, 'flat', 7, { m: 'ash', crenel: 1, up: 0 }), B('tower', 0, 1, 0, 0, 'flat', 9), B('tower', 10, 11, 0, 0, 'flat', 9), B('wall', 0, 0, 2, 4, 'flat', 3)],
+    props: [[11, 9, 'V'], [10, 10, 'c'], [5, 2, 'j'], [7, 3, 'E'], [8, 3, 'E'], [2, 3, 'n'], [9, 3, 'n'], [1, 5, 'f'], [10, 5, 'f'], [1, 8, 'V'], [9, 10, 'c'], [7, 10, 'H'], [11, 7, 'V']],
     light: [[3, 1], [8, 1]], P: two(2, 5, 8), E: two(4, 7, 5) });
 
   // Outlaw's Rest: the fire in its clearing, tents and a longhouse, great trees all round
@@ -32,7 +32,7 @@
   // Vol'Dun: the cathedral front at the head of its steps, taller than anything near it, the square at the foot
   story('scn_cathedral_steps', { name: 'The cathedral steps', size: [12, 15],
     ground: g => { g.fill(0, 11, 0, 2, 3); g.pave(0, 11, 0, 14); for (let q = 0; q < 12; q++) g.stairs(q, 7, .5, 'n', 5); },
-    blocks: [B('chapel', 2, 9, 0, 1, 'flat', 9, { m: 'rslate', cloth: '#4c2f6e' }), B('tower', 0, 1, 0, 1, 'flat', 12), B('tower', 10, 11, 0, 1, 'flat', 12), B('slate', 9, 11, 10, 12, 's', 3), B('shed', 0, 1, 11, 12, 'flat', 1)],
+    blocks: [B('chapel', 2, 9, 0, 1, 'flat', 9, { m: 'rslate', cloth: '#4c2f6e' }), B('tower', 0, 1, 0, 1, 'flat', 12), B('tower', 10, 11, 0, 1, 'flat', 12), B('slate', 10, 11, 11, 13, 's', 2.5), B('shed', 0, 1, 11, 12, 'flat', 1)],
     props: [[1, 2, 'f'], [10, 2, 'f'], [4, 9, '2'], [0, 9, 'L'], [11, 8, 'L'], [8, 13, 'V'], [0, 14, 't'], [3, 2, 'n'], [8, 2, 'n'], [2, 12, '3']],
     light: [[5, 2, 3, '255,205,130', .3]], P: two(3, 6, 12), E: two(5, 8, 9) });
 
@@ -46,17 +46,17 @@
   // The north road: long and narrow, the village burning on its far side, woods on the near one
   story('scn_burning_road', { name: 'The north road', theme: 'plains', size: [12, 14], cut: [3, 0],
     ground: g => { g.path(4, 5, 0, 13); g.path(6, 8, 6, 6); },
-    blocks: [B('cot', 9, 11, 0, 2, 's', 2.5, { m: 'rshin' }), B('barn', 9, 11, 8, 10, 's', 2.5, Object.assign({ door: 0 }, COAL)), B('cot', 10, 11, 4, 5, 'flat', 1.5, Object.assign({ door: 0, win: 0, beam: 0 }, COAL)), B('barn', 7, 8, 12, 13, 'flat', 1, Object.assign({ door: 0, beam: 0 }, COAL))],
+    blocks: [B('cot', 9, 11, 0, 2, 's', 2.5, { m: 'rshin' }), B('barn', 9, 11, 8, 10, 'flat', 1, Object.assign({ door: 0, win: 0, beam: 0 }, COAL)), B('cot', 11, 11, 4, 5, 'flat', 1.5, Object.assign({ door: 0, win: 0, beam: 0 }, COAL)), B('barn', 7, 8, 12, 13, 'flat', 1, Object.assign({ door: 0, beam: 0 }, COAL))],
     props: [[10, 1, '!'], [11, 9, '!'], [9, 10, '!'], [11, 5, '!'], [8, 12, 'v'], [11, 3, 'v'], [8, 0, 'v'], [7, 1, 'Q'], [8, 9, 'c'], [7, 4, 'b'], [0, 0, 't'], [2, 0, 't'], [1, 2, 't'], [3, 1, 't'], [0, 4, 't'], [2, 5, 't'], [1, 7, 't'], [0, 9, 't'], [2, 12, 't'], [1, 11, 't'], [11, 12, 'd'], [10, 13, 't']],
     light: [[8, 8, 4.5, '255,110,40', .4], [9, 3, 4.5, '255,110,40', .4], [8, 4, 3.5, '255,110,40', .22]], P: two(3, 6, 10), E: span(4, 1, 4).concat(span(5, 3, 6)) });
 
   // A Marches garrison: the wall and its gate towers, farms beyond it, the yard inside
   story('scn_marches_gate', { name: 'The Marches gate', theme: 'plains', size: [12, 13],
     ground: g => { g.path(5, 6, 0, 12); g.pave(0, 11, 5, 9); g.stairs(10, 5, .5, 'e', 2); },
-    blocks: [B('wall', 0, 3, 4, 4, 'flat', 3), B('tower', 4, 4, 4, 4, 'flat', 5, { win: 0 }), B('tower', 7, 7, 4, 4, 'flat', 5, { win: 0 }), B('wall', 8, 11, 4, 4, 'flat', 3),
-      B('cot', 0, 2, 0, 2, 'gable', 2.5), B('barn', 8, 10, 0, 2, 's', 2.5, { m: 'rthat' }), B('store', 10, 11, 8, 10, 's', 2.5, { up: 0, low: 'ash' })],
-    props: [[3, 1, 't'], [11, 1, 't'], [11, 3, 'H'], [0, 3, 'H'], [8, 3, 'c'], [4, 4, 'n'], [7, 4, 'n'], [3, 6, 'f'], [8, 6, 'f'], [1, 8, '1'], [0, 6, 'V'], [9, 9, 'V'], [0, 12, 't'], [11, 12, 't'], [9, 11, 'c'], [2, 11, 'Q']],
-    light: [[4, 5], [7, 5]], P: two(3, 6, 10), E: two(3, 6, 7) });
+    blocks: [B('wall', 0, 3, 4, 4, 'flat', 3), B('tower', 4, 4, 4, 4, 'flat', 5, { win: 0 }), B('tower', 8, 8, 4, 4, 'flat', 5, { win: 0 }), B('wall', 9, 11, 4, 4, 'flat', 3),
+      B('cot', 0, 2, 0, 2, 'gable', 2.5), B('barn', 8, 10, 0, 2, 's', 2.5, { m: 'rthat' })],
+    props: [[3, 1, 't'], [11, 1, 't'], [11, 3, 'H'], [0, 3, 'H'], [8, 3, 'c'], [4, 4, 'n'], [8, 4, 'n'], [3, 6, 'f'], [8, 6, 'f'], [11, 8, 'c'], [11, 9, 'H'], [1, 8, '1'], [0, 6, 'V'], [9, 9, 'V'], [0, 12, 't'], [11, 12, 't'], [9, 11, 'c'], [2, 11, 'Q']],
+    light: [[4, 5], [8, 5]], P: two(3, 6, 10), E: two(3, 6, 7) });
 
   // The Old King's barrow: a hexagon of moor, the green mound at the back, the cut passage and its stone mouth
   story('scn_barrow_stair', { name: 'The barrow', theme: 'highland', size: [13, 13], cut: [4, 3],
@@ -66,9 +66,9 @@
     light: [[5, 3, 2.6, '110,225,255', .2]], P: two(4, 7, 11), E: two(4, 7, 7) });
 
   // Gildhaven: a back street, long and narrow, with one lane off it. The near side is cut away, as a stage set is
-  story('scn_alley', { name: 'A back street', size: [12, 14], gone: [[0, 2, 0, 13], [11, 11, 0, 3], [10, 11, 7, 13]],
+  story('scn_alley', { name: 'A back street', size: [12, 14], gone: [[11, 11, 0, 3], [8, 11, 7, 13]],
     ground: g => { g.pave(0, 11, 0, 13); },
-    blocks: [B('inn', 7, 10, 1, 3, 's', 3.5), B('brick', 3, 3, 0, 1, 'flat', 3, { door: 0, awn: 0, m: 'ash', up: 0 }), B('house', 6, 8, 0, 0, 'flat', 4.5, { m: 'rslate', door: 0 }), B('house', 7, 9, 7, 9, 's', 3.5), B('shop', 7, 9, 10, 12, 's', 2.5, { up: 0 }), B('slate', 9, 11, 6, 6, 'flat', 3, { win: 'window', at: .4 })],
+    blocks: [B('inn', 7, 10, 1, 3, 's', 3.5), B('brick', 3, 3, 0, 1, 'flat', 3, { door: 0, awn: 0, m: 'ash', up: 0 }), B('house', 6, 8, 0, 0, 'flat', 4.5, { m: 'rslate', door: 0 }), B('house', 0, 2, 2, 4, 's', 4), B('brick', 0, 2, 5, 7, 's', 3, { up: 0 }), B('slate', 0, 2, 8, 10, 's', 3.5), B('shop', 0, 2, 11, 13, 's', 2.5, { up: 0 })],
     props: [[3, 3, 'V'], [3, 5, 'c'], [6, 4, 'L'], [3, 8, 'L'], [9, 4, 'V'], [6, 8, 'c'], [3, 10, 'V'], [6, 12, 'L'], [3, 13, 'c'], [11, 4, 'c'], [4, 0, 'V'], [6, 1, '1']],
     light: [[8, 4], [8, 5], [6, 9], [6, 11]], P: two(4, 6, 9).concat([[4, 11], [6, 11]]), E: row(4, 4, 5, 7, 8).concat(row(5, 4, 5, 6, 7)) });
 
@@ -89,8 +89,8 @@
   // A town square for the offers and partings that happen in the open: houses round two sides, the lane out at the back
   story('scn_old_town', { name: 'Old Town', size: [14, 14], cut: [4, 0],
     ground: g => { g.pave(0, 13, 0, 13); g.fill(0, 7, 0, 1, 2); g.stairs(8, 2, .5, 'n', 1); g.stairs(8, 1, 1, 'n', 1); g.fill(8, 8, 0, 0, 1.5); },
-    blocks: [B('hall', 4, 7, 0, 2, 's', 4), B('brick', 1, 3, 0, 2, 's', 3.5, { awn: '#8e2a26' }), B('inn', 10, 13, 0, 2, 's', 3.5), B('shop', 11, 13, 4, 6, 's', 3, { up: 0 }), B('slate', 12, 13, 7, 9, 'flat', 5), B('cot', 11, 13, 11, 13, 's', 2.5, { m: 'rtile' })],
-    props: [[5, 6, '2'], [3, 5, '3'], [2, 7, '4'], [9, 4, 'L'], [4, 10, 'L'], [10, 6, 'V'], [11, 10, 'c'], [0, 2, 't'], [0, 0, 't'], [0, 4, 'V'], [2, 11, 't'], [9, 12, 'L'], [8, 0, 'L'], [5, 2, '#'], [12, 1, '#'], [12, 5, '#']],
+    blocks: [B('hall', 4, 7, 0, 2, 's', 4), B('brick', 1, 3, 0, 2, 's', 3.5, { awn: '#8e2a26' }), B('inn', 10, 13, 0, 2, 's', 3.5), B('shop', 11, 13, 4, 6, 's', 3, { up: 0 }), B('slate', 12, 13, 7, 9, 'flat', 5)],
+    props: [[5, 6, '2'], [3, 5, '3'], [2, 7, '4'], [9, 4, 'L'], [4, 10, 'L'], [10, 6, 'V'], [11, 10, 'c'], [13, 11, 't'], [12, 13, 't'], [12, 11, 'V'], [0, 2, 't'], [0, 0, 't'], [0, 4, 'V'], [2, 11, 't'], [9, 12, 'L'], [8, 0, 'L'], [5, 2, '#'], [12, 1, '#'], [12, 5, '#']],
     light: [[6, 3], [11, 3], [10, 5]], P: two(5, 8, 12).filter(([q, y]) => q !== 9), E: two(5, 8, 10).filter(([q, y]) => y === 10 || q > 5).concat([[5, 11]]).slice(0, 8) });
 
   // Orchard Row: a lane of cottages under the old town wall. Wide and shallow

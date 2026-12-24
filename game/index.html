@@ -315,6 +315,7 @@ body{display:block}
 <script src="data/encounters.js"></script>
 <script src="data/scenes.js"></script>
 <script src="data/story_cities.js"></script>
+<script src="data/room_maps.js"></script>
 <script src="data/scene_talk.js"></script>
 <script src="data/hall_talks.js"></script>
 <script src="data/siege_cities.js"></script>
@@ -332,6 +333,8 @@ body{display:block}
 <script src="boss.js"></script>
 <script src="props.js"></script>
 <script src="scenery.js"></script>
+<script src="rooms.js"></script>
+<script src="stairs.js"></script>
 <script src="city.js"></script>
 <script src="arena_tooth.js"></script>
 <script src="portraits.js"></script>
@@ -2142,7 +2145,7 @@ function sceneStart(sc,cb){
   setMap(sc.map);applySky(window.GAME_DATA.maps[sc.map],sc.time);units=[];active=null;PL=null;OBJ=null;KEEP=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];mires=[];ICE=mapIce();wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];rains=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
   SCENE={sc,cb:cb||{},cast:{},i:0,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null,intro:true,cut:false,closing:false,follow:null,fRaf:0,
     prevView:{m:VMODE,t:VIEW.t}}; // scenes are staged in the 3D view at the angle they were made at; the battle's own view comes back at the end
-  setView('iso');VIEW.a=VIEW.t=LOFM&&LOFM.city?-60:0;if(rotRaf){cancelAnimationFrame(rotRaf);rotRaf=0;rotA=null}
+  setView('iso');VIEW.a=VIEW.t=0;if(rotRaf){cancelAnimationFrame(rotRaf);rotRaf=0;rotA=null}
   (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;u.sceneFace=c.face||null;u.title=c.title||'';if(c.fem)u.fem=true;if(c.art)u.art=c.art;if(c.mount)u.mount=c.mount;u.hdg=c.face==='left'?-1:1;if(c.sex)u.sex=c.sex;u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary,fem:!!c.fem,sex:c.sex};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
   camStop();$('cv').style.transform='';ZOOM=sc.zoom||(innerHeight>innerWidth?1.8:null);if(window.FX)FX.clear();$('setup').style.display='none';$('over').style.display='none';
   $('app').classList.add('scene');sceneUI();render();sceneIntro(SCENE);
@@ -2736,7 +2739,7 @@ const ZONEC={tree:'rgba(120,205,120,.2)',null:'rgba(120,110,190,.32)',mark:'rgba
 function boardSig(mm,tg,stl,A,w,hh,dpr){
   const aim=!!(A||(tg&&tg.length)); // only aiming reads where units stand (range, targets); glyphs under units are hidden in COMPOSE
   const U=(units||[]).concat(totems).map(u=>[aim?u.x+','+u.y+','+(u.hp>0?1:0)+','+(seenU(u)?1:0):'',u.cast?[u.cast.a,u.cast.tile&&u.cast.tile.x,u.cast.tile&&u.cast.tile.y,u.cast.t&&u.cast.t.hp>0?u.cast.t.x+','+u.cast.t.y:'',u.cast.boss?BOSS.danger(u).join(';'):''].join(':'):''].join(','));
-  let tex=window.PROPART?PROPART.arrived():0;for(const k in TEXI)if(TEXI[k].ok)tex++;
+  let tex=(window.PROPART?PROPART.arrived():0)+(window.ROOMS?ROOMS.loaded():0);for(const k in TEXI)if(TEXI[k].ok)tex++;
   return [ARENA?ARENA.sig():'',PACKS.map(p=>p.x+','+p.y).join(' '),w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
     [...mm.keys()].join(' '),(tg||[]).map(u=>u.x+','+u.y).join(' '),(stl||[]).join(' '),A?oid(A):'',aim&&active?active.x+','+active.y:'',
     PREV?[[...PREV.tiles].join(' '),[...PREV.hit].join(' '),PREV.ally?1:0].join('|'):'',SPLASH?[...SPLASH.tiles].join(' ')+'|'+[...SPLASH.hit].map(f=>f.x+','+f.y).join(' '):'',
@@ -2897,14 +2900,15 @@ function drawBoard(mm,tg,stl,A){
   };
   const HZN=HZ?hzLit(ROUND()):null,HZX=HZ?hzLit(ROUND()+1):null,HZC={spikes:['rgba(150,160,170,.3)','#b4bec7'],quicksand:['rgba(200,160,80,.45)','#d2ad62'],fire:['rgba(255,100,30,.42)','#ff7a28'],jet:['rgba(255,120,40,.45)','#ff8a30'],vent:['rgba(205,228,242,.36)','#d4eaf6']};
   const ART={g:null,P2,R,th,KY,rot,pat,theme:THEME,s:1,dpr,draft:DRAFT,key:[MAPKEY,th,R,dpr,KY,THEME,Object.values(TEXI).filter(i=>i.ok).length].join()}; // props.js
+  const ramp=k=>SLOPE.has(k)&&!STAIR.has(k)&&!FLIGHT.has(k); // sloping ground: a stair is a solid block of steps (stairs.js), and the ground beside it stays as it is
   const soft=k=>!!PROPS[k]&&!'wlyh'.includes(PROPS[k])&&!BLDG.has(k);
   // Shared corners (picture only): the tiles meeting at a hex corner draw it at one height wherever the rules call the step between
   // them free, so slopes join without slivers. Flat tiles keep their own height and the slopes come to them; ledges stay apart.
   // worked out once per map: the heights never change during a battle, and the board redraws often
   const WC=WELDS.get(HT)||WELDS.set(HT,new Map()).get(HT);
   const weld=(x,y,i)=>{const id=(y*64+x)*6+i;let v=WC.get(id);if(v===undefined)WC.set(id,v=weldAt(x,y,i));return v};
-  const weldAt=(x,y,i)=>{const N=NB6(x,y),T=[[x,y,i]];for(const [n,o] of [[N[(i+5)%6],2],[N[i],4]])if(inb(n[0],n[1])&&!VOID.has(n[0]+','+n[1]))T.push([n[0],n[1],(i+o)%6]);
-    const K=T.map(([a,b])=>a+','+b),tilts=n=>SLOPE.has(K[n])||soft(K[n]),own=n=>SLOPE.has(K[n])?TER.corner(...T[n])+lip(T[n][0],T[n][1]):hv(T[n][0],T[n][1]);
+  const weldAt=(x,y,i)=>{const N=NB6(x,y),T=[[x,y,i]];for(const [n,o] of [[N[(i+5)%6],2],[N[i],4]])if(inb(n[0],n[1])&&!VOID.has(n[0]+','+n[1])&&!(STAIR.has(n[0]+','+n[1])||FLIGHT.has(n[0]+','+n[1])))T.push([n[0],n[1],(i+o)%6]);
+    const K=T.map(([a,b])=>a+','+b),tilts=n=>ramp(K[n])||soft(K[n]),own=n=>ramp(K[n])?TER.corner(...T[n])+lip(T[n][0],T[n][1]):hv(T[n][0],T[n][1]);
     const wet=n=>PROPS[K[n]]==='w'||PROPS[K[n]]==='l'||PROPS[K[n]]==='y';
     const joined=(m,n)=>soft(K[m])||soft(K[n])||wet(m)||wet(n)?Math.abs(ht(T[m][0],T[m][1])-ht(T[n][0],T[n][1]))<=1.5:!TER.cliff(T[m][0],T[m][1],T[n][0],T[n][1]);
     if(!tilts(0))return own(0);
@@ -2945,14 +2949,6 @@ function drawBoard(mm,tg,stl,A){
     if(SHELL.rough)return;g.strokeStyle='#8a806c';g.lineWidth=lw;ln2(at(0,SHELL.top-.16),at(1,SHELL.top-.16));
   };
   const rugOn=(P,edge)=>{poly(P,RUGC[0]);poly(P,null,'rgba(60,8,12,.55)',1);if(edge)edge()};
-  const clipBand=(P,s,lo,hi)=>{const cut=(Q,keep,lim)=>{const out=[];for(let i=0;i<Q.length;i++){const p=Q[i],q=Q[(i+1)%Q.length],a=keep(s(p),lim),b=keep(s(q),lim);if(a)out.push(p);if(a!==b){const t=(lim-s(p))/(s(q)-s(p));out.push([p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t])}}return out};return cut(cut(P,(v,l)=>v>=l-1e-9,lo),(v,l)=>v<=l+1e-9,hi)};
-  const stairs=(x,y,wx,wy,h,k)=>{const [ux,uy]=STAIR.get(k),hex=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180;return[wx+Math.cos(an),wy+Math.sin(an)]}),s=p=>(p[0]-wx)*ux+(p[1]-wy)*uy,U=LV*R;
-    const bands=[[-2,-1/3,h-.17],[-1/3,1/3,h+.08],[1/3,2,h+.33]].map(([lo,hi,z])=>{const P=clipBand(hex,s,lo,hi),m=P.reduce((a,p)=>[a[0]+p[0]/P.length,a[1]+p[1]/P.length],[0,0]);return{P,z,m,d:rot(m[0]-wx,m[1]-wy,th)[1]}}).sort((a,b)=>a.d-b.d);
-    for(const {P,z,m} of bands){const S=P.map(p=>P2(p[0],p[1],z*U).slice(0,2)),z0=(h-.5)*U;
-      P.forEach((p,i)=>{const q=P[(i+1)%P.length],[nx,ny]=rot((p[0]+q[0])/2-m[0],(p[1]+q[1])/2-m[1],th);if(ny<=.05)return;const A=S[i],B=S[(i+1)%P.length],A0=P2(p[0],p[1],z0).slice(0,2),B0=P2(q[0],q[1],z0).slice(0,2);texSide([A,B,B0,A0],'ashlar',A[0],A[1],`rgba(0,0,0,${nx<0?.28:.44})`,[A,B])});
-      texTop(S,'stone',z*U,'rgba(255,236,200,.1)');poly(S,null,'rgba(8,10,14,.5)',.8);
-      if(RUG.has(k))rugOn(S);
-      S.forEach((A,i)=>{const p=P[i],q=P[(i+1)%P.length],[,ny]=rot((p[0]+q[0])/2-m[0],(p[1]+q[1])/2-m[1],th);if(ny>.05){g.strokeStyle=RUG.has(k)?RUGC[1]:'#d9d0bb';g.lineWidth=Math.max(1,R*.07);ln2(A,S[(i+1)%S.length])}})}};
   // half walls (a map with rails:true): a low stone wall along the top of every drop and down the open sides of stairs. Pictures only
   const rails=(x,y,wx,wy,h,k,CZ)=>{const st=STAIR.has(k),up=R*.27,w=Math.max(1,R*.04),segs=[];
     // an edge gets a wall only where it is a real drop: compared at the shared edge itself, so a flight's ramp counts by where it actually is.
@@ -2968,25 +2964,10 @@ function drawBoard(mm,tg,stl,A){
     segs.sort((p,q)=>p[0][1]+p[1][1]-q[0][1]-q[1][1]);const lift=p=>[p[0],p[1]-up];
     for(const [A,B] of segs){poly([A,B,lift(B),lift(A)],'#c9b78e','#6f5c3a',w);g.strokeStyle='#f3e8c8';g.lineCap='round';g.lineWidth=Math.max(2,R*.15);ln2(lift(A),lift(B));
       for(const p of [A,B]){const t=R*.1;poly([[p[0]-t,p[1]],[p[0]+t,p[1]],[p[0]+t,p[1]-up*1.35],[p[0]-t,p[1]-up*1.35]],'#e2d3ab','#6f5c3a',w);g.fillStyle='#f6eed2';g.beginPath();g.arc(p[0],p[1]-up*1.45,t*1.15,0,7);g.fill()}}};
-  // a stair that is a slope (listed in both stairs and slopes): the tilted top, with tread lines across the climb that run on from tile to tile
-  const treads=(C,CZ,wx,wy,k,f)=>{const A0=f&&flightAxis(f),[ux,uy]=f?[A0.ux,A0.uy]:STAIR.get(k),W6=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180;return[wx+Math.cos(an),wy+Math.sin(an)]}),s=W6.map(p=>p[0]*ux+p[1]*uy),gap=.34;
-    poly(C,'rgba(255,236,200,.1)');
-    for(let t=Math.ceil(Math.min(...s)/gap+.05)*gap;t<Math.max(...s)-.04;t+=gap){const pts=[];
-      for(let i=0;i<6;i++){const j=(i+1)%6,a=s[i]-t,b=s[j]-t;if(a*b>0||a===b)continue;const f=a/(a-b);pts.push(P2(W6[i][0]+(W6[j][0]-W6[i][0])*f,W6[i][1]+(W6[j][1]-W6[i][1])*f,CZ[i]+(CZ[j]-CZ[i])*f).slice(0,2))}
-      if(pts.length<2)continue;const A=pts[0],B=pts[pts.length-1];
-      g.lineCap='butt';g.strokeStyle='rgba(40,32,20,.55)';g.lineWidth=Math.max(1.5,R*.09);ln2([A[0],A[1]+R*.05],[B[0],B[1]+R*.05]);g.strokeStyle='#e8dec4';g.lineWidth=Math.max(1,R*.06);ln2(A,B)}};
   // a ramp is drawn as one true incline from the level below it to the level above (the walking rules are the slope's), so its treads run straight
   const rampTop=(x,y,h,k)=>{const [ux,uy]=STAIR.get(k),up=[],down=[],avg=a=>a.length?a.reduce((p,q)=>p+q,0)/a.length:h,ext=Math.abs(uy)>Math.abs(ux)?.5:.866;
     NB6(x,y).forEach(([a,b],i)=>{if(!inb(a,b)||VOID.has(a+','+b))return;const an=(-60+60*i)*Math.PI/180,d=Math.cos(an)*ux+Math.sin(an)*uy,hn=hv(a,b);if(Math.abs(d)<.6||Math.abs(hn-h)>1.25)return;(d>0?up:down).push(STAIR.has(a+','+b)?(h+hn)/2:hn)});
     const zu=avg(up),zd=avg(down);return[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180,s=(Math.cos(an)*ux+Math.sin(an)*uy)/ext;return zd+(zu-zd)*(Math.max(-1,Math.min(1,s))+1)/2})};
-  // a whole flight of steps on its hexes: one even slope along its hex direction from the foot's level to the head's, so
-  // neighbouring tiles share every corner and the treads run on; a stone kerb goes round its two sides (pictures only)
-  const flightAxis=f=>{const dx=(f.to[0]-f.from[0])*SQ3,dy=(f.to[1]-f.from[1])*1.5,an=Math.round(Math.atan2(dy,dx)/(Math.PI/6))*Math.PI/6,ux=Math.cos(an),uy=Math.sin(an),
-      c=f.tiles.map(([a,b])=>(a+.5*(b&1))*SQ3*ux+b*1.5*uy),e=Math.abs(uy)>Math.abs(ux)?.5:.866;return{ux,uy,lo:Math.min(...c)-e,hi:Math.max(...c)+e}};
-  const flightZ=(wx,wy,f)=>{const {ux,uy,lo,hi}=flightAxis(f);return[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180,t=((wx+Math.cos(an))*ux+(wy+Math.sin(an))*uy-lo)/(hi-lo);return f.from[2]+(f.to[2]-f.from[2])*Math.max(0,Math.min(1,t))})};
-  const kerb=(x,y,C,wx,wy,f)=>{const {ux,uy,lo,hi}=flightAxis(f);NB6(x,y).forEach(([a,b],i)=>{if(FLIGHT.get(a+','+b)===f)return;
-      const an=(-60+60*i)*Math.PI/180,s=(wx+Math.cos(an)*.866)*ux+(wy+Math.sin(an)*.866)*uy;if(s<lo+.3||s>hi-.3)return; // the foot and the head stay open
-      const A=C[i],B=C[(i+1)%6];g.lineCap='round';g.strokeStyle='#6f5c3a';g.lineWidth=Math.max(3,R*.24);ln2(A,B);g.strokeStyle='#f3e8c8';g.lineWidth=Math.max(2,R*.15);ln2([A[0],A[1]-R*.05],[B[0],B[1]-R*.05])})};
   const hazeAt=y=>HAZE&&y<HAZE?Math.round((1-y/HAZE)*40)/100:0;
   const lastOf={};for(const t of tiles)if(!VOID.has(t.x+','+t.y))lastOf[t.y]=t.x; // a landmark is painted with the last tile of its front row
   const landBox=l=>{const [wx,wy]=wpos(l.x,l.y),d=hv(l.x,l.y)*LV*R,[cx,cy]=P2(wx+(l.dx||0),wy,d),[bw,up,dn]=PROPART.box(l.k);return[cx-bw*R,cy-up*R,cx+bw*R,cy+dn*R]};
@@ -2999,13 +2980,10 @@ function drawBoard(mm,tg,stl,A){
     const ROOF=t.roof||null,hg=(a,b)=>{const c=window.CITY&&!(ROOF&&a===t.x&&b===t.y)?CITY.ground(a,b):null;return c===null?hv(a,b):c}; // everything but a roof hex sees the ground under the buildings
     const {x,y,wx,wy}=t,h=hg(x,y),k=x+','+y,AR=ARCH.get(k),d=(AR?archAt(AR,wx,wy).z+lip(x,y):h)*LV*R,[cx,cy]=P2(wx,wy,d); // on an arch, tiles and units sit on its curve
     // the ground under a prop is drawn flowing into the slopes beside it (the tile is blocked, so this is only a picture)
-    const soil=!ROOF&&soft(k)&&NB6(x,y).some(([a,b])=>inb(a,b)&&SLOPE.has(a+','+b)&&!VOID.has(a+','+b)&&Math.abs(hg(a,b)-h)<=1.5)?[0,1,2,3,4,5].map(i=>weld(x,y,i)):null;
-    const sl=SLOPE.has(k)||!!soil&&soil.some(z=>z!==h),cz=i=>soil?soil[i]:weld(x,y,i),PB=pitchOf(k),CZ=[0,1,2,3,4,5].map(i=>sl?cz(i)*LV*R:PB?roofCorner(x,y,i,PB)*LV*R:d); // a slope's corners meet the tiles around it
-    if(STAIR.has(k)&&!SLOPE.has(k))CZ.fill((h-.5)*LV*R);
-    if(FLIGHT.has(k))flightZ(wx,wy,FLIGHT.get(k)).forEach((z,i)=>CZ[i]=z*LV*R);
-    else if(STAIR.has(k)&&SLOPE.has(k))rampTop(x,y,h,k).forEach((z,i)=>CZ[i]=z*LV*R);
+    const soil=!ROOF&&soft(k)&&NB6(x,y).some(([a,b])=>inb(a,b)&&ramp(a+','+b)&&!VOID.has(a+','+b)&&Math.abs(hg(a,b)-h)<=1.5)?[0,1,2,3,4,5].map(i=>weld(x,y,i)):null;
+    const sl=ramp(k)||!!soil&&soil.some(z=>z!==h),cz=i=>soil?soil[i]:weld(x,y,i),PB=pitchOf(k),CZ=[0,1,2,3,4,5].map(i=>sl?cz(i)*LV*R:PB?roofCorner(x,y,i,PB)*LV*R:d); // a slope's corners meet the tiles around it
     const corner=i=>{const an=(-90+60*i)*Math.PI/180;return[wx+Math.cos(an),wy+Math.sin(an)]};
-    if(ROOF)for(let i=0;i<6;i++)CZ[i]=ROOF.z(corner(i)[1])*LV*R;
+    if(ROOF)for(let i=0;i<6;i++){const p=corner(i);CZ[i]=ROOF.z(p[1],p[0])*LV*R}else if(STAIR.has(k)||FLIGHT.has(k))CZ.fill(d); // under a stair: flat ground
     if(AR)for(let i=0;i<6;i++)CZ[i]=(archAt(AR,...corner(i)).z+lip(x,y))*LV*R;
     const C=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180;return P2(wx+Math.cos(an),wy+Math.sin(an),CZ[i]).slice(0,2)});
     // on a roof the hex ends where the roof does; on the ground it ends at the foot of the wall
@@ -3040,8 +3018,8 @@ function drawBoard(mm,tg,stl,A){
           g.save();g.beginPath();[up(W4[3]),up(W4[2]),far(W4[2]),far(W4[3])].forEach((P,n)=>n?g.lineTo(...P):g.moveTo(...P));g.closePath();g.clip();bldFace(W4,i,x,y,fdk);g.restore()}
         else bldFace(W4,i,x,y,fdk);polys.push(W4)}
       else if(TXF&&(()=>{const [na,nb]=NB6(x,y)[i],open=!inb(na,nb)||VOID.has(na+','+nb),step=open?-9:TER.cliff(x,y,na,nb),
-          nk=na+','+nb,meet=!open&&PROPS[k]!=='h'&&PROPS[nk]!=='h'&&(sl||SLOPE.has(nk))&&(!step||(soft(k)||soft(nk))&&Math.abs(hg(na,nb)-h)<=1.25); // slopes that meet: the sliver between them is more ground, not a cut bank
-        const bank=!meet&&!open&&sl&&SLOPE.has(nk)&&Math.abs(step)<1.5;
+          nk=na+','+nb,meet=!open&&PROPS[k]!=='h'&&PROPS[nk]!=='h'&&(sl||ramp(nk))&&(!step||(soft(k)||soft(nk))&&Math.abs(hg(na,nb)-h)<=1.25); // slopes that meet: the sliver between them is more ground, not a cut bank
+        const bank=!meet&&!open&&sl&&ramp(nk)&&Math.abs(step)<1.5;
         if(!texSide(W4,PROPS[k]==='h'||LOFM&&LOFM.city&&PAVE.has(k)?'wall':meet||bank?TXF[0]:TXF[1],wx*R,0,`rgba(0,0,0,${meet?.18:bank?.3:.12+.4*fdk})`))return false;
         if(art&&PROPS[k]!=='h'&&!PATH.has(k)&&!PAVE.has(k)&&step<0&&!meet&&!bank)lips.push([a,b]);return true})()){polys.push(W4)}
       else if(PROPS[k]==='h'){const sh=46-14*(Math.cos((al-45)*Math.PI/180)+1)/2;poly(W4,`hsl(38 8% ${sh}%)`,'#1c1a16');g.strokeStyle='rgba(20,18,14,.55)';g.lineWidth=1;const n=Math.max(2,Math.round(h*2));for(let m=1;m<n;m++){const f=m/n;g.beginPath();g.moveTo(a[0],a[1]+d*f);g.lineTo(b[0],b[1]+d*f);g.stroke();for(let jx=0;jx<2;jx++){const u=(jx+.5+(m%2?0:.35))/2.2,px=a[0]+(b[0]-a[0])*u,py=a[1]+(b[1]-a[1])*u;g.beginPath();g.moveTo(px,py+d*f);g.lineTo(px,py+d*(f-1/n));g.stroke()}}polys.push(W4)}
@@ -3066,7 +3044,7 @@ function drawBoard(mm,tg,stl,A){
     else if(sl&&TXF&&pk!=='y'&&(!pk||soil)&&!STAIR.has(k)){const z=[0,1,2,3,4,5].map(cz),G=[(z[1]+z[2]-z[4]-z[5])/(2*Math.sqrt(3)),(z[3]+(z[2]+z[4])/2-z[0]-(z[1]+z[5])/2)/3]; // G from the six corners
       sdone=groundTop(C,wx,wy,d,G,PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`);
       if(sdone){grad=G;const m=Math.hypot(...G);if(m>1e-4){const [vx,vy]=rot(-G[0]/m,-G[1]/m,th),b2=(-.6*vx+.8*vy)*Math.min(1,m*LV_ISO*1.2);poly(C,b2>0?`rgba(255,240,210,${.16*b2})`:`rgba(0,0,0,${.3*-b2})`)}}} // one soft light a tile
-    const tdone=ROOF?(ROOF.heap||poly(C,null,'rgba(20,10,6,.4)',1),true):sdone||(PB&&TXF?false:TXF&&texTop(C,WATER.has(k)||pk==='w'||pk==='y'?'water':pk==='l'?'lava':pk==='h'?'wall':FLIGHT.has(k)?KIT.court.top:BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,FLIGHT.has(k)?KIT.court.tint:BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':pk==='y'?'rgba(222,196,24,.68)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
+    const tdone=ROOF?(ROOF.heap||poly(C,null,ROOF.stair?'rgba(20,10,6,.16)':'rgba(20,10,6,.4)',1),true):sdone||(PB&&TXF?false:TXF&&texTop(C,WATER.has(k)||pk==='w'||pk==='y'?'water':pk==='l'?'lava':pk==='h'?'wall':FLIGHT.has(k)?KIT.court.top:BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,FLIGHT.has(k)?KIT.court.tint:BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':pk==='y'?'rgba(222,196,24,.68)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.16})`));
     if(WATER.has(k)){const d=WATER.get(k);poly(C,WATER_TINT[d],'rgba(190,232,255,.24)',.8)}
     else if(tdone&&!ROOF&&pk!=='w'&&pk!=='l'&&pk!=='y'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06+((x+y)%2?.025:0)-(lite?.12:0);poly(C,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`)} // height reads as light: low ground darker, high ground brighter
     if(ROOF);else if(tdone)poly(C,null,sl||ARENA?'rgba(8,12,16,.24)':'rgba(8,12,16,.45)',.8);else if(!rdone)poly(C,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
@@ -3076,12 +3054,10 @@ function drawBoard(mm,tg,stl,A){
       if(K0.oct){const P=C.map(p=>mix(p,.8));poly(P,K0.oct,'rgba(184,140,62,.85)',Math.max(1,R*.05));for(const i of [0,2,4]){const c=mix(C[i],.93),s=R*.15;poly([[c[0],c[1]-s*KY*1.2],[c[0]+s,c[1]],[c[0],c[1]+s*KY*1.2],[c[0]-s,c[1]]],'#d0a04a','#7a5618',.8)}}
       else if(K0.vein&&(x+y)%2===0){poly(C.map(p=>mix(p,.66)),null,'rgba(186,148,74,.7)',Math.max(1,R*.05));poly(C.map(p=>mix(p,.22)),null,'rgba(186,148,74,.7)',Math.max(1,R*.045))}}
     if(ARENA&&!ROCKS.includes(k)||ARENA&&ARENA.holes.has(k)){const [ax,ay]=wpos(...ARENA.centre);ARENA.paint(g,C,x,y,cx,cy,R,(q,v)=>P2(ax+q,ay+v,HT[ARENA.centre[1]][ARENA.centre[0]]*LV*R))}
-    if(FLIGHT.has(k)){treads(C,CZ,wx,wy,k,FLIGHT.get(k));kerb(x,y,C,wx,wy,FLIGHT.get(k))}
-    if(STAIR.has(k)&&!FLIGHT.has(k)){if(SLOPE.has(k))treads(C,CZ,wx,wy,k);else stairs(x,y,wx,wy,h,k)}
+    if(ROOF);else if(LOFM&&LOFM.rugs&&!ROOF&&!t.under)ROOMS.rugs(g,C,wx,wy,d,P2);
     else if(RUG.has(k))rugOn(C,()=>NB6(x,y).forEach(([a,b],i)=>{if(!RUG.has(a+','+b)){g.strokeStyle=RUGC[1];g.lineWidth=Math.max(1.5,R*.09);ln2(C[i],C[(i+1)%6])}}));
-    if(STAIR.has(k)&&RUG.has(k)){rugOn(C,()=>NB6(x,y).forEach(([a,b],i)=>{if(!RUG.has(a+','+b)){g.strokeStyle=RUGC[1];g.lineWidth=Math.max(1.5,R*.09);ln2(C[i],C[(i+1)%6])}}));treads(C,CZ,wx,wy,k,FLIGHT.get(k))} // the steps show through the runner
     if(RAILS)rails(x,y,wx,wy,h,k,CZ);
-    if(SHELL&&!sl)NB6(x,y).forEach(([a,b],i)=>{if(inb(a,b)&&hg(a,b)<=h-1){g.strokeStyle='#d9d0bb';g.lineWidth=Math.max(1.5,R*.1);ln2(C[i],C[(i+1)%6])}});
+    if(SHELL&&!sl&&!ROOF)NB6(x,y).forEach(([a,b],i)=>{if(inb(a,b)&&hg(a,b)<=h-1){g.strokeStyle='#d9d0bb';g.lineWidth=Math.max(1.5,R*.1);ln2(C[i],C[(i+1)%6])}});
     if(LIT.has(k)){const c=LIT.get(k),gr=g.createRadialGradient(cx,cy,0,cx,cy,R);gr.addColorStop(0,`rgba(${c},.42)`);gr.addColorStop(1,`rgba(${c},.08)`);poly(C,gr)}
     // a big prop on a tile already drawn reaches over this one: its part is stamped again, on this tile's ground
     if(t.under){clipOff();return} // only ground, under or beside a building
