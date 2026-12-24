@@ -40,7 +40,10 @@ setup();strike({electric:2});ok('Storm 2: Static',LO.stacks(f,'static')===1);
 setup();g.x=5;g.y=2;{const line=RN.caught(u,'electric',3,f).foes.includes(g);if(line){g.y=4}const g0=g.hp;strike({electric:3});ok('Storm 3: chains to a foe off the lines',!RN.caught(u,'electric',3,f).foes.includes(g)&&g0-g.hp===Math.round(3*hit1*Q.chain.share),g0-g.hp)}
 setup();strike({arcane:2});ok('Ward 2: Unraveled',LO.stacks(f,'unraveled')===1);
 setup();f.st.haste=3;a.st.shield=0;strike({arcane:3});ok('Ward 3: strips a buff and shields allies',!(f.st.haste>0)&&a.st.shield===Math.round(Q.wardShield*50),[f.st.haste,a.st.shield]);
-setup();a.hp=900;strike({fire:2,cold:1});ok('an ally caught is unharmed and resists by half',a.hp===900&&a.st.runeward>0&&LO.partPct(null,a,{stat:'magic',element:'fire'})===25&&LO.partPct(null,a,{stat:'magic',element:'cold'})===0,[a.runeRes]);
+setup();strike({fire:2,cold:1});ok('one element a strike: the fullest goes, the rest stay',!RN.held(u,'fire')&&RN.held(u,'cold')===1,u.runes);
+setup();u.runes={fire:2,cold:1};ok('holding two, he chooses',LO.rw.choices(u,'rune_strike').join()==='rune_fire,rune_frost'&&/no Storm/.test(blockReason(u,'rune_storm')));go('rune_frost',f);ok('and the chosen one goes',RN.held(u,'fire')===2&&!RN.held(u,'cold'),u.runes);u.runes={fire:1};ok('holding one, he just strikes',!LO.rw.choices(u,'rune_strike'));
+setup();u.st.silence=2;ok('Silence stops the runes, not the strike',/Silenced/.test(blockReason(u,'fire_rune'))&&!blockReason(u,'rune_strike'));
+setup();a.hp=900;strike({fire:2});ok('an ally caught is unharmed and resists by half',a.hp===900&&a.st.runeward>0&&LO.partPct(null,a,{stat:'magic',element:'fire'})===25&&LO.partPct(null,a,{stat:'magic',element:'cold'})===0,[a.runeRes]);
 a.st.runeward=0;ok('and only while Rune Ward lasts',LO.partPct(null,a,{stat:'magic',element:'fire'})===0);
 setup();ok('shapes grow by element',['fire','cold','electric','arcane'].every(el=>RN.tiles(Object.assign(u,{runes:{[el]:3}}),f).size>RN.tiles(Object.assign(u,{runes:{[el]:1}}),f).size));
 u.runes={cold:2};g.x=2;g.y=3;a.x=9;ok('the cone opens toward the foe struck',RN.caught(u,'cold',2,f).foes.length===1&&RN.caught(u,'cold',2,f).foes[0]===f);
@@ -65,7 +68,7 @@ return o});
 console.log(r.join('\n'));let bad=r.filter(x=>x.startsWith('FAIL')).length;
 // ---- AI fights: it draws, strikes and releases
 await p.evaluate(()=>{location.reload()});await p.waitForTimeout(2500);
-await p.evaluate(()=>{const CR=GAME_DATA.combatRules,LO=GAME_LOADOUT,R0=LO.rune.release;CR.ai.thinkDelayMs=0;CR.ai.moveStepMs=0;window.__r={rel:0,st:0};LO.rune.release=(u,aim)=>{const n=LO.rune.total(u);if(n){__r.rel++;__r.st+=n}return R0(u,aim)};
+await p.evaluate(()=>{const CR=GAME_DATA.combatRules,LO=GAME_LOADOUT,R0=LO.rune.release;CR.ai.thinkDelayMs=0;CR.ai.moveStepMs=0;window.__r={rel:0,st:0};LO.rune.release=(u,aim,A)=>{const n=LO.rune.total(u);if(n){__r.rel++;__r.st+=n}return R0(u,aim,A)};
  const mk=id=>toBuild(id);Battle.start({playerBuilds:['sentinel','wizard','cleric','sentinel'].map(mk),enemyBuilds:['sentinel','wizard','warrior','sentinel'].map(mk),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true});window.FX=undefined;
  setInterval(()=>{if(!over&&!busy&&active&&!isAI(active)){busy=true;(async()=>{try{for(let n=0;n<6&&!over&&active.hp>0;n++){busy=false;const more=await aiStep(active);busy=true;if(!more)break}}finally{busy=false}if(!over)endTurn()})()}},30)});
 for(let i=0;i<60&&!await p.evaluate(()=>over);i++)await p.waitForTimeout(1000);

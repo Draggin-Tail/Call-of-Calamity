@@ -24,7 +24,7 @@ function step(E,u){
     if(onWinch(u)){openGateBy(u);return true}
     const [wx,wy]=GATE.winch;if(L>=moveCost(u)+AB.open_gate.c&&!u.hasMovedThisTurn&&!isBlocked(u,'move')&&reach(u).has(wx+','+wy)){return seq(moveTo(u,wx,wy),()=>true)}
   }
-  const ok=LO.rw.expand(u.ab).filter(a=>AB[a]&&!(AB[a].swap&&!AB[a].linkReach&&!AB[a].nw)&&!AB[a].swapPet&&cost(u,a)<=L&&!(AB[a].ct>0&&u.cast)&&!(u.cd[a]>0)&&!blockReason(u,a));
+  const ok=LO.rw.expand(u.ab,u).filter(a=>AB[a]&&!(AB[a].swap&&!AB[a].linkReach&&!AB[a].nw)&&!AB[a].swapPet&&cost(u,a)<=L&&!(AB[a].ct>0&&u.cast)&&!(u.cd[a]>0)&&!blockReason(u,a));
   // Why a turn ends with no skill used (design/ai_tactics.md, phase 1): read by the engines' telemetry.
   const whyIdle=(fin,moving)=>{if(fin&&fin.length)return fin[0][0]>0.5?(moving?'closing in':'other'):'nothing worth it';
     const all=u.ab.filter(a=>AB[a]&&!AB[a].passive&&a!==u.attackId);if(!all.length)return 'no skills';
@@ -66,7 +66,7 @@ function step(E,u){
   const stVal=(k,q,t,friend)=>{if(!EF||k==='shield')return 0;const sd=SDEF[k];if(t.st.tranquil>0&&!friend&&SDEF.tranquil.immune.includes(k))return 0;
     let n=Array.isArray(q)?q[0]:q;const cur=t.st[k];if(cur&&!(sd&&sd.stackable)&&!Array.isArray(q)){const left=typeof cur==='number'?cur:1;if(typeof n==='number'&&n<=left)return 0;if(typeof n==='number')n-=left}
     const v=EF.status(SDEF,k,Array.isArray(q)?[n,q[1]]:n,1,ctxFor(t,friend)).v;return k==='fear'?v*(dist(t,u)<=(t.mv||3)+reachOf(t)?1.5:0.3):v}; // Fear keeps t off this unit alone: worth it on one that could come for it
-  const SELF_HAND=new Set(['shield','vessel','vanish','taunt','kings_writ','lantern','break_word','unbent','running_fire','last_rider','steeled','thorns','zoc','unmovable','standfast','parry','siege','farsight','haste','reckless','exposed','winded','dazed','evasion','widen','reach','twin','quickcast','regen','deathSave']);   // self statuses priced by hand in the self block
+  const SELF_HAND=new Set(['shield','vessel','vanish','taunt','kings_writ','lantern','break_word','unbent','running_fire','last_rider','steeled','thorns','zoc','holdline','lockdown','unmovable','standfast','parry','siege','farsight','haste','reckless','exposed','winded','dazed','evasion','widen','reach','twin','quickcast','regen','deathSave']);   // self statuses priced by hand in the self block
   const rider=(A,t)=>{if(t.totem)return 0;let v=0;const fx=A.fx||{};
   v+=kitRider(A,t);if(t.team!==u.team)v+=LO.pv.aiSkill(u,A,t); // what this side's passives add
   if(A.blessing&&(u.bless||0)<CR.blessing.max&&u.ab.some(x=>AB[x]&&AB[x].k==='heal')&&alive().some(m=>m.team===u.team&&m.hp<m.max*0.85))v+=2;
@@ -101,7 +101,7 @@ function step(E,u){
     if(u.coatN>0&&LO.usesWeapon(A))v+=u.coat==='poison'?(t.st.poison?1.5:3):u.coat==='sap'?(t.mana>0?2:0):t.cast?9:1.5;
     const lk=LO.linkOf(u);if(lk){const miss=lk.max-lk.hp;if(miss>0&&(A.linkShare||A.linkMend))v+=Math.min(miss,A.linkShare?LO.base(u,A)*A.linkShare:A.linkMend)/lvl*0.8;if(A.linkMove&&NEG.some(k=>lk.st[k]))v+=5}
     if(A.shadeGain&&(u.shade||0)<CR.shade.max)v+=2;
-    if(A.release&&u.runes)v+=LO.rune.worth(u,t);
+    if(A.release&&u.runes)v+=LO.rune.worth(u,t,null,A);
     // class overhaul phase 4: a Warlord's mark, the Ascetic's Tether, a bolt that goes on through, a warning to a foe that must come close
     if(A.cmdMark){const m=LO.rw.mark(u);v+=m===t?0.5:(m?0.5:2)+Math.min(2,mates.filter(w=>w!==u&&dist(w,t)<=(w.mv||3)+reachOf(w)).length)*0.7}
     if(t.st.command_mark>0&&mates.some(w=>w!==u&&w.cmdTarget===t&&(w.command||0)<CR.command.max))v+=1.2;
@@ -356,7 +356,7 @@ function step(E,u){
           if(!bt)break;list.push(bt);rem.set(bt,rem.get(bt)-est(a,bt));v+=bv}
         if(list.length)C.push([v,()=>{u.shotList=list;return act(u,a,list[0])},a])}continue}
     if(A.doctrine){if(A.doctrine===wantDoc&&u.doctrine!==wantDoc)C.push([(u.doctrine?4:9)+mates.length,()=>act(u,a,u),a]);continue}
-    if(A.fx&&A.fx.holdline){if(!(u.st.holdline>0)&&LO.meleeWeapon(u.wpn)&&near(u,3))C.push([5+2*Math.min(3,near(u,3)),()=>act(u,a,u),a]);continue}
+    if(A.fx&&A.fx.lockdown){if(!(u.st.lockdown>0)&&LO.meleeWeapon(u.wpn)&&near(u,3))C.push([5+2*Math.min(3,near(u,3)),()=>act(u,a,u),a]);continue}
     if(A.wall){for(const t of targets(u,a).filter(t=>t.team===u.team)){const g=areaUnits(u,A,{x:t.x,y:t.y});const v=g.reduce((s,m)=>s+ally(A,m),0)+(!walls.some(w=>w.owner===u)&&near(t,3)?6:0);if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}continue}
     if(A.cart){const c=LO.cartOf(u),mates=alive().filter(m=>m.team===u.team&&m!==u&&!m.obj&&!m.totem);if(c&&mates.some(m=>dist(m,c)<=2))continue; // the Carter: bring the cart where her people are
       let best=null,bv=0;for(const k of summonTiles(u,a)){const [x,y]=k.split(',').map(Number),v=(c?2:5)+mates.filter(m=>dist(m,{x,y})===1).length*2+(foes.some(f=>dist(f,{x,y})<=4)?1:0);if(v>bv){bv=v;best=[x,y]}}
@@ -414,7 +414,7 @@ function step(E,u){
       if(fx.unbent){const c=foes.filter(f=>!hidden(f,u)&&spellUser(f)&&dist(f,u)<=6).length;v+=c?2+c*1.5:0}
       if(fx.running_fire){const seen=foes.filter(f=>!hidden(f,u));if(seen.length&&!seen.some(f=>u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&canHit(u,LO.resolve(u,AB[x]),u,f))))v+=4} // Outrider: nothing to shoot from here
       if(fx.last_rider&&u.longOdds){const n0=LO.longOddsN(u,alive()),k0=u.st.last_rider;u.st.last_rider=1;const n1=LO.longOddsN(u,alive());u.st.last_rider=k0;v+=(n1-n0)*2.5}
-      for(const k of ['steeled','thorns','zoc','unmovable','standfast'])if(fx[k]&&!(u.st[k]>0))v+=th?4:0.5;
+      for(const k of ['steeled','thorns','zoc','holdline','unmovable','standfast'])if(fx[k]&&!(u.st[k]>0))v+=th?4:0.5;
       if(fx.parry&&!(u.st.parry>0))v+=near(u,1)?5:near(u,3)?3:0;
       if(fx.siege&&!(u.st.siege>0))v+=u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r>2)&&nd(u.x,u.y)<=5?4:0;
       if(fx.farsight&&!(u.st.farsight>0))v+=3;if(fx.haste&&!(u.st.haste>0))v+=4;
@@ -536,8 +536,8 @@ function step(E,u){
       if(myRole==='healer'||myRole==='support')v+=2*others.filter(m=>dist(m,p)<=3).length/others.length;   // near the ones it must reach
       if(myRole==='ranged'||myRole==='caster'){const nf=Math.min(99,...foes.map(f=>dist(f,p)));if(others.some(m=>dist(m,p)<=2&&Math.min(99,...foes.map(f=>dist(f,m)))<nf))v+=1}}   // a friend between it and the foes
     return v};
-  {const FREE=C.filter(c=>AB[c[2]]&&AB[c[2]].free&&c[0]>0).sort((p,q)=>q[0]-p[0]);   // free actions (Beastlord orders): not part of the AP plan; a Hunt waits for the last blow, the others go at once
-    if(FREE.length){for(let i=C.length-1;i>=0;i--)if(AB[C[i][2]]&&AB[C[i][2]].free)C.splice(i,1);
+  {const gratis=a=>AB[a]&&(AB[a].free||LO.stanceFree(u,AB[a])),FREE=C.filter(c=>gratis(c[2])&&c[0]>0).sort((p,q)=>q[0]-p[0]);   // free actions (Beastlord orders): not part of the AP plan; a Hunt waits for the last blow, the others go at once
+    if(FREE.length){for(let i=C.length-1;i>=0;i--)if(gratis(C[i][2]))C.splice(i,1);
       const f0=FREE[0],paid=C.some(c=>c[0]>=3);if(AB[f0[2]].order!=='hunt'||!paid){if(E.trace)E.trace(u,ok,FREE,{first:f0});return seq(f0[1](),()=>true)}}}
   const here=bundle(C,L);let there=null,back=null,hereR=null;
   if(E.trace)E.trace(u,ok,C,here,a=>cost(u,a)>L?'ap':AB[a].ct>0&&u.cast?'casting':blockReason(u,a)||'other');   // the skill diagnostic (tools/ai_skill_trace.js): what was usable, what got a value, what was taken

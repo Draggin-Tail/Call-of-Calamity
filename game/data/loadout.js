@@ -803,7 +803,7 @@
   // Foes of the mover whose zone it is leaving when it steps off `from`: Hold the Line, or standing in their side's Phalanx Wall.
   // Needs a melee weapon and a unit able to act; the weapon's range is the zone's reach. One Opportunity Strike per foe per round.
   L.zoneStrikers = (mover, from, units, dist, walls, round) => units.filter(z => z.hp > 0 && z.team !== mover.team
-    && (z.st.holdline > 0 || (walls || []).some(w => w.team === z.baseTeam && w.x === z.x && w.y === z.y))
+    && (z.st.holdline > 0 || z.st.stance_riposte > 0 || (walls || []).some(w => w.team === z.baseTeam && w.x === z.x && w.y === z.y))
     && L.meleeWeapon(z.wpn) && !L.fears(z, mover) && !(z.st.suppressed > 0) && !L.pv.has(mover, 'light_feet') && !(z.st.stun > 0 || z.st.dontAct > 0 || z.st.mez > 0 || z.st.charm > 0)
     && dist(z, from) <= (z.wpn.r || 1) && !(z.zoneHit && z.zoneHit.get(mover) === round));
   L.zoneMark = (z, mover, round) => { (z.zoneHit || (z.zoneHit = new Map())).set(mover, round); };
@@ -946,7 +946,9 @@
   L.gainsRage = t => !!(t && !t.totem && (t.innateRage || t.st.rage > 0));
   // ---- Warrior: stances (one at a time, until swapped; using the same one again leaves it) ----
   L.stanceOf = u => { const S = SSR(); if (u && u.st) for (const k in S) if (S[k].stance && u.st[k] > 0) return S[k].stance; return null; };
+  L.stanceFree = (u, A) => !!(A && A.stance && !u.stanceSwapped);   // the first change of stance each turn costs nothing (user, 2026-12-23)
   L.toggleStance = (u, name) => {
+    u.stanceSwapped = true;
     const S = SSR(), was = L.stanceOf(u);
     for (const k in S) if (S[k].stance) u.st[k] = 0;
     if (was === 'riposte') u.st.parry = 0;
@@ -954,7 +956,7 @@
     u.st['stance_' + name] = 1; if (name === 'riposte') u.st.parry = 1;
     return true;
   };
-  L.stanceTurnStart = u => { u.arrow = null; u.hexMoved = 0; u.vanStruck = false; L.flowReset(u); if (u.st.stance_riposte > 0 || u.st.doc_bastion > 0) u.st.parry = 1; };   // the Quiver's arrows last one turn, and for shots still in the air and the Rain Mark until the next (user, 2026-12-23); Riposte Stance; the Bastion doctrine (user, 2026-12-20)
+  L.stanceTurnStart = u => { u.arrow = null; u.stanceSwapped = false; u.hexMoved = 0; u.vanStruck = false; L.flowReset(u); if (u.st.stance_riposte > 0 || u.st.doc_bastion > 0) u.st.parry = 1; };   // the Quiver's arrows last one turn, and for shots still in the air and the Rain Mark until the next (user, 2026-12-23); Riposte Stance; the Bastion doctrine (user, 2026-12-20)
   L.vanguardOn = u => !!(u && u.st && u.st.stance_vanguard > 0);
   // A skill that closes on someone: a dash skill, or a strike that carries its user toward the target.
   L.gapCloser = A => !!A && (A.k === 'move' || (A.triggers || []).some(g => (g.effects || []).some(e => e.type === 'teleport' && e.mode === 'towardTarget')));
@@ -1446,19 +1448,21 @@
   RN.gain = (u, el, n) => { const b = held(u, el), v = Math.min(RD().max, b + (n || 1)); if (v > b) { u.runes = Object.assign({}, u.runes, { [el]: v }); if (on()) on().say(`${u.n} holds ${RD().kinds[el].n} ${v}`); } return v > b; };
   // Percent resist the runes give against one element: his own, or what a release left on an ally
   RN.res = (t, el) => { if (!el || !t) return 0; const n = held(t, el); return Math.max(n ? RD().self[n] : 0, t.runeRes && t.st && t.st.runeward > 0 ? t.runeRes[el] || 0 : 0); };
+  // The element a Rune Strike lets go: the one chosen, else the fullest he holds
+  RN.which = (u, A, R) => { R = R || (u && u.runes) || {}; if (A && typeof A.release === 'string') return R[A.release] ? A.release : null; return Object.keys(RD().kinds).filter(k => R[k]).sort((a, b) => R[b] - R[a])[0] || null; };
   // Why a rune skill can't be used now ('' if it can)
-  RN.block = (u, A) => A.rune ? (held(u, A.rune) >= RD().max ? 'You hold ' + RD().max + ' of that rune already.' : '')
+  RN.block = (u, A) => typeof A.release === 'string' ? (held(u, A.release) ? '' : 'You hold no ' + RD().kinds[A.release].n + ' rune.') : A.rune ? (held(u, A.rune) >= RD().max ? 'You hold ' + RD().max + ' of that rune already.' : '')
     : A.retrace ? (!RN.total(u) ? 'You hold no rune.' : Object.keys(u.runes).every(k => !u.runes[k] || u.runes[k] >= RD().max) ? 'Every rune you hold is full.' : '') : '';
   RN.drawable = t => { const k = DRAWN.find(([s]) => SSR()[s].tick ? t.st[s] : t.st[s] > 0); return k || null; };
   // The hexes one rune covers on release, and the units on them: { foes, friends }
   RN.shape = (el, n) => RD().kinds[el].shape(n);
   RN.caught = (u, el, n, aim) => { const E = on(), all = E.caught(RN.shape(el, n), u, aim).filter(f => f !== u && !f.totem); return { foes: all.filter(f => f.team !== u.team), friends: all.filter(f => f.team === u.team && !f.obj) }; };
   // Every hex a release would cover: Set of 'x,y' (the aim preview)
-  RN.tiles = (u, aim) => { const s = new Set(); if (on()) for (const el in u.runes || {}) if (u.runes[el]) for (const [x, y] of on().tiles(RN.shape(el, u.runes[el]), u, aim)) s.add(x + ',' + y); return s; };
+  RN.tiles = (u, aim, A) => { const s = new Set(), el = RN.which(u, A); if (on() && el) for (const [x, y] of on().tiles(RN.shape(el, u.runes[el]), u, aim)) s.add(x + ',' + y); return s; };
   // What the held runes would do on release: [{ h, d }], d the burst damage after Resist (below zero: absorbed), null for a friend. Without Burn, detonation and chains.
-  RN.forecast = (u, aim) => { const m = new Map(); if (on()) for (const el in u.runes || {}) { const n = u.runes[el]; if (!n) continue; const c = RN.caught(u, el, n, aim); for (const f of c.foes) m.set(f, (m.get(f) || 0) + L.elemHit(RD().power * n * u.ma, f, el)); for (const f of c.friends) m.set(f, null); } return [...m].map(([h, d]) => ({ h, d })); };
-  RN.release = (u, aim) => {
-    if (!on() || !RN.total(u) || u.hp <= 0) return; const E = on(), D = RD(), R = u.runes; u.runes = null;
+  RN.forecast = (u, aim, A) => { const m = new Map(), el = RN.which(u, A); if (on() && el) { const n = u.runes[el], c = RN.caught(u, el, n, aim); for (const f of c.foes) m.set(f, (m.get(f) || 0) + L.elemHit(RD().power * n * u.ma, f, el)); for (const f of c.friends) m.set(f, null); } return [...m].map(([h, d]) => ({ h, d })); };
+  RN.release = (u, aim, A) => {
+    if (!on() || !RN.total(u) || u.hp <= 0) return; const E = on(), D = RD(), one = RN.which(u, A); if (!one) return; const R = { [one]: u.runes[one] }, rest = Object.assign({}, u.runes); delete rest[one]; u.runes = Object.values(rest).some(n => n > 0) ? rest : null;   // one element a strike (user, 2026-12-23)
     E.say(`${u.n} releases ${Object.keys(R).filter(k => R[k]).map(k => D.kinds[k].n + ' ' + R[k]).join(', ')}`);
     const got = Object.keys(D.kinds).filter(el => R[el]).map(el => ({ el, n: R[el], hit: RN.caught(u, el, R[el], aim) }));   // who is where, before anyone falls
     for (const { el, n, hit } of got) for (const m of hit.friends) if (m.hp > 0) { if (!(m.st.runeward > 0)) m.runeRes = {}; m.runeRes[el] = Math.max(m.runeRes[el] || 0, D.ally[n]); E.apply(m, { runeward: D.allyTurns }, u); if (el === 'arcane' && n >= 3) E.shield(m, Math.max(1, Math.round(D.wardShield * u.ma))); }
@@ -1474,7 +1478,7 @@
   RN.after = (u, A, aim) => { if (!on() || u.hp <= 0) return; const E = on();
     if (A.rune) RN.gain(u, A.rune);
     if (A.retrace) for (const el in u.runes || {}) if (u.runes[el]) RN.gain(u, el);
-    if (A.release && aim) RN.release(u, aim);
+    if (A.release && aim) RN.release(u, aim, A);
     if (A.undertow) for (const f of near(u, A.undertow.radius, w => w.team !== u.team && !w.obj).sort((a, b) => E.dist(a, u) - E.dist(b, u) || a.x - b.x || a.y - b.y)) if (f.hp > 0 && E.dist(f, u) > 1) E.pull(f, u, A.undertow.hexes, u);
     if (A.drawOut && aim && aim.unit) { const t = aim.unit, k = RN.drawable(t); if (k) { t.st[k[0]] = SSR()[k[0]].tick ? null : 0; E.say(`${u.n} draws ${SSR()[k[0]].label} out of ${t.n}`); RN.gain(u, k[1]); } } };
   const ELEMS = A => [...new Set(partsOf(A).map(p => p.element).filter(Boolean))];
@@ -1489,12 +1493,14 @@
   RN.ground = (u, t, A, d) => { if (!on() || t.totem || t.obj || d < 2 || u.team === t.team || !A || !L.isSpell(A) || !ELEMS(A).length) return 0;
     const g = near(t, 1, w => w.team === t.team && w.st.grounding > 0)[0]; if (!g) return 0; const n = Math.floor(d / 2), el = ELEMS(A)[0];
     on().say(`${g.n} grounds ${n}`); RN.touch(u, g, A); on().elem(u, g, n, el, 'grounding'); return n; };
+  RN.letsGo = (u, A) => { const el = RN.which(u, A); return el ? RD().kinds[el].n + ' ' + u.runes[el] : 'nothing'; };
   RN.words = u => { const o = []; if (RN.total(u)) o.push('runes: ' + Object.keys(RD().kinds).filter(k => held(u, k)).map(k => RD().kinds[k].n + ' ' + held(u, k)).join(', ')); if (u.wardEl) o.push('next weapon hit carries ' + u.wardEl); return o; };
   // ---- the AI ----
   const foesOf = u => on().units().filter(f => f.team !== u.team && !f.obj && !f.totem && !on().hidden(f, u));
   // What a release toward aim is worth now, at level-1 scale. R: the runes to weigh (default: those held)
-  RN.worth = (u, aim, R) => { R = R || u.runes; if (!on() || !R) return 0; const D = RD(), lvl = u.factor || 1; let v = 0, n0 = 0;
-    for (const el in R) { const n = R[el]; if (!n) continue; n0 += n; const h = RN.caught(u, el, n, aim), p = D.power * n * u.ma;
+  RN.worth = (u, aim, R, A) => { R = R || u.runes; if (!on() || !R) return 0; const els = A && typeof A.release === 'string' ? [RN.which(u, A, R)].filter(Boolean) : Object.keys(R).filter(k => R[k]); return els.length ? Math.max(...els.map(el => worthOf(u, aim, el, R[el]))) : 0; };   // the best single element, unless one is chosen
+  const worthOf = (u, aim, el, n) => { const D = RD(), lvl = u.factor || 1; let v = 0; const n0 = n;
+    { const h = RN.caught(u, el, n, aim), p = D.power * n * u.ma;
       for (const f of h.foes) { const d = Math.max(0, L.elemHit(p, f, el)); v += Math.min(d, f.hp) / lvl + (d >= f.hp ? 8 : 0); if (f.obj || n < 2) continue; v += el === 'cold' ? 1.5 + (L.stacks(f, 'chill') >= 2 ? 6 : 0) : el === 'electric' ? 1.5 + (L.stacks(f, 'static') >= 2 ? 6 : 0) : 1.5;
         if (n >= 3) v += el === 'cold' ? 3 : el === 'fire' ? 1.5 + (f.st.burn ? L.dotTotal(f.st.burn) / lvl * 0.7 : 0) : 2; }
       v += h.friends.length * n * 0.4; if (el === 'arcane' && n >= 3) v += h.friends.length * D.wardShield * u.ma / lvl * 0.6; }
@@ -1505,9 +1511,9 @@
     if (A.fx && A.fx.grounding) { if (u.st.grounding > 0) return 0; const c = near(u, 1, w => w.team === u.team && !w.obj).length, m = fs.filter(f => E.dist(f, u) <= 7 && (f.ab || []).some(a => { const X = G().abilities[a]; return X && X.k === 'dmg' && L.isSpell(X) && ELEMS(X).length; })).length; return c && m ? 1.5 + Math.min(2, c) * Math.min(2, m) : 0; }
     const strike = (u.ab || []).includes('rune_strike') && !(u.cd && u.cd.rune_strike > 0), aim = fs.filter(f => E.dist(f, u) <= 1)[0], soon = d0 <= (u.mv || 3) + 2;
     const add = els => { const R = Object.assign({}, u.runes); let guard = 0; for (const el of els) { const b = R[el] || 0; if (b >= RD().max) continue; R[el] = b + 1; const casters = fs.filter(f => E.dist(f, u) <= 7 && (f.ab || []).some(a => ELEMS(G().abilities[a]).includes(el))).length; guard += Math.min(3, casters * 1.2) + (el === 'cold' || el === 'electric' || el === 'fire' ? 0.6 : 0.2); }
-      const gain = strike && aim ? Math.max(0, RN.worth(u, aim, R) - RN.worth(u, aim)) * (left - (A.c || 1) >= 2 ? 1 : 0.6) : 0; return (soon ? 2.5 : 1.5) + guard + gain; };
+      const gain = strike && aim ? Math.max(0, RN.worth(u, aim, R) - RN.worth(u, aim)) * (left - (A.c || 1) >= 2 ? 1 : 0.6) : 0; return (soon ? 2.5 : 1.5) + guard + gain + (A.fx && A.fx.holdline && d0 <= 1 && !(u.st.holdline > 0) ? 2 : 0); };
     if (A.rune) return add([A.rune]) + (A.fx && A.fx.shield ? A.fx.shield / lvl * (soon ? 0.6 : 0.15) : 0);
-    if (A.retrace) { const els = Object.keys(u.runes || {}).filter(k => u.runes[k] && u.runes[k] < RD().max); return els.length < 2 ? 0 : add(els); }
+    if (A.retrace) { const els = Object.keys(u.runes || {}).filter(k => u.runes[k] && u.runes[k] < RD().max); return els.length ? add(els) : 0; }
     return 0; };
 
   // =====================================================================================
@@ -1517,7 +1523,8 @@
   // =====================================================================================
   const RW = L.rw = { ordering: false, hop: false }, AB_ = () => G().abilities, CMD = () => G().combatRules.command;
   // A unit's skills with every choice opened up (Quiver -> its arrows), for whoever has to weigh them one by one
-  RW.expand = ab => ab.some(a => AB_()[a] && AB_()[a].choose) ? ab.flatMap(a => (AB_()[a] && AB_()[a].choose) || [a]) : ab;
+  RW.choices = (u, a) => { const A = AB_()[a]; if (!A || !A.choose) return null; if (!A.release) return A.choose; const h = A.choose.filter(k => L.rune.held(u, AB_()[k].release)); return h.length > 1 ? h : null; };   // Rune Strike asks only when he holds two elements or more
+  RW.expand = (ab, u) => ab.some(a => AB_()[a] && AB_()[a].choose) ? ab.flatMap(a => RW.choices(u, a) || [a]) : ab;
   RW.parent = a => (AB_()[a] && AB_()[a].of) || a;
   const group = (u, A) => A.of || Object.keys(AB_()).find(k => AB_()[k].choose && AB_()[k].choose[0] === (A.choose || [])[0]);
   // ---- Warlord ----
@@ -1671,6 +1678,7 @@
     if (A.wildEl) { u.wildNext = null; rollSpark(u); }
     if (u.metaNow && u.metaNow.linger && aim && u.hp > 0) { const el = PV.elementOf(A) || 'arcane'; NW.lay(u, 'linger', A.area && A.area !== 'chain' ? E.shape(u, A, aim) : A.widenSplash && u.metaNow.widen ? around(aim, G().combatRules.metamagic.splashRadius).filter(([x, y]) => !E.rock(x, y)) : [[aim.x, aim.y]], { el, dmg: Math.max(1, Math.round(AW('linger').lingerPer.x * u.ma)) }); }
     if ((A.tags || []).includes('song') && A.area && !A.spendVerse && (A.k === 'dmg' || A.k === 'heal' || A.k === 'buff' || A.k === 'debuff')) u.lastSong = { a: E.cur() && E.cur().u === u && AW(E.cur().a).n === A.n ? E.cur().a : Object.keys(AB_()).find(k => AB_()[k].n === A.n), x: aim ? aim.x : u.x, y: aim ? aim.y : u.y };
+    if (A.rootVine && t && t.hp > 0 && t.st && t.st.root > 0) { const w = E.wilds(); L.wildLay(w, u, [[t.x, t.y]], { wild: A.rootVine }); w[w.length - 1].caught.add(t); E.say(`Vines grow under ${t.n}`); }   // the Warden's roots (user, 2026-12-23); they don't root the same foe again
     if (!A.nw || u.hp <= 0) return;
     if (A.onceFight) (u.oncePer = u.oncePer || new Set()).add(A.n);
     if (A.coverShield) E.shield(u, Math.max(1, Math.round(A.coverShield * PV.give(u))));

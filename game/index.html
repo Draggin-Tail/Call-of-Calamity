@@ -531,7 +531,7 @@ function mk(build,team,x,y){
 const moveCost=u=>Math.max(BLD.minMoveCost,CR.turn.moveCost+(u.mods.cost.move||0));
 const guardCost=u=>(JOBS[u.job].guard===null||!u.canGuard)?null:Math.max(BLD.minGuardCost,JOBS[u.job].guard+(u.mods.cost.guard||0)); // null = cannot Guard
 const qcOn=(u,a)=>!!(u.st&&u.st.quickcast>0&&AB[a]&&AB[a].k!=='self'&&AB[a].k!=='summon'&&LO.isSpell(AB[a])); // Apprentice: Quick Cast takes 1 AP off the next spell
-const cost=(u,a)=>AB[a].free||AB[a].emplace&&LO.emplaced(u)?0:Math.max(BLD.minAbilityCost,(AB[a].corpseRaise&&raiseSpots(u,a).length?AB[a].corpseRaise.c:AB[a].c)+(u.secAbs.has(a)?BLD.secondaryCostPenalty:0)+(u.mods.cost[a]||0)-(qcOn(u,a)?1:0)+LO.costDelta(u,AB[a]));
+const cost=(u,a)=>AB[a].free||LO.stanceFree(u,AB[a])||AB[a].emplace&&LO.emplaced(u)?0:Math.max(BLD.minAbilityCost,(AB[a].corpseRaise&&raiseSpots(u,a).length?AB[a].corpseRaise.c:AB[a].c)+(u.secAbs.has(a)?BLD.secondaryCostPenalty:0)+(u.mods.cost[a]||0)-(qcOn(u,a)?1:0)+LO.costDelta(u,AB[a]));
 function powerBonus(u,A,a){return LO.powerBonus(u,A,a)}
 const manaCost=(u,a)=>LO.manaCost(AB[a],u);
 // Effective damage or heal of a skill for this unit: its parts (coefficient x Physical or Magic) + gear, then the AP-cost bonus. (Crit and defence come later.)
@@ -808,7 +808,7 @@ function splashOf(A){
   if(A.storm)for(const h of prim)if(LO.stacks(h,'static')+(A.fx&&A.fx.static||0)>=CR.statuses.static.resetAt)LO.arcTargets(A,alive().filter(seen),h,dist).forEach(add);
   if(A.behind&&t){const b=LO.farSide(active,t),f=at(b.x,b.y);if(f&&f!==t&&f!==active&&seen(f))add(f)}
   if(A.k==='dmg'&&LO.usesWeapon(A)&&active.ab.includes('spirit_link'))for(const f of LO.rw.onTether(active))if(f!==t&&seen(f))add(f);
-  if(A.release&&t&&LO.rune.total(active)){LO.rune.tiles(active,t).forEach(k=>tiles.add(k));for(const e of LO.rune.forecast(active,t))if(e.d!==null&&seen(e.h))add(e.h)} // the runes' reach: foes only, no harm to your own
+  if(A.release&&t&&LO.rune.total(active)){LO.rune.tiles(active,t,A).forEach(k=>tiles.add(k));for(const e of LO.rune.forecast(active,t,A))if(e.d!==null&&seen(e.h))add(e.h)} // the runes' reach: foes only, no harm to your own
   return tiles.size?{tiles,hit,prim}:null}
 const ownHit=A=>{if(!A)return[];const out=affected(A).map(e=>e.h).filter(h=>odd(A,h));
   for(const h of (splashOf(A)||{hit:[]}).hit)if(odd(A,h)&&!out.includes(h))out.push(h); // sprays, splashes and jumps beyond the footprint
@@ -842,7 +842,7 @@ function forecast(A){
   const all=affected(A).map(e=>effOf(A,e)),prim=aimPrim(A),main=all.find(o=>o.h===prim)||all[0]||null,rest=all.filter(o=>o!==main),ps=pendingShot(A),ex=main?main.notes.concat(main.fx):[];
   {const k=all.find(o=>o.h.totem==='keg'&&o.h.owner===active);if(k){k.num=null;if(k===main)ex.length=0;ex.push('The keg blows: '+(LO.nw.kegHits(active,k.h).filter(e=>e.t.team===active.team||!hidden(e.t,active)).map(e=>e.t.n+' −'+LO.applyPct(e.p,LO.mitigationPct(active,e.t,LO.resolve(active,AB.powder_keg)))).join(', ')||'no one beside it'))}}
   if(A.selfFx&&fxList(A.selfFx).length)ex.push('You: '+fxList(A.selfFx).join(' · '));
-  if(A.release&&preview.unit&&LO.rune.total(active)){const F=LO.rune.forecast(active,preview.unit).filter(e=>e.h.team===active.team||!hidden(e.h,active)),fs=F.filter(e=>e.d!==null),al=F.filter(e=>e.d===null); // the Rune Guard's runes go off with the blow
+  if(A.release&&preview.unit&&LO.rune.total(active)){const F=LO.rune.forecast(active,preview.unit,A).filter(e=>e.h.team===active.team||!hidden(e.h,active)),fs=F.filter(e=>e.d!==null),al=F.filter(e=>e.d===null); // the Rune Guard's runes go off with the blow
     {const e=main&&fs.find(e=>e.h===main.h&&e.d>0);if(e){main.delta=Math.max(-main.h.hp,main.delta-e.d);if(-main.delta>=main.h.hp)main.ko='KO'}} // the bar and KO count both
     ex.push('Release: '+(fs.map(e=>e.h.n+(e.d<0?' heals '+-e.d:' −'+e.d)).join(', ')||'no foe caught')+(al.length?' · resist for '+al.map(e=>e.h.n).join(', '):''))}
   let top;
@@ -1202,7 +1202,7 @@ const blockReason=(u,a)=>{
   if(A.k==='move'&&isBlocked(u,'dash'))return blocker(u,'dash')+'.';
   if(manaCost(u,a)>u.mana&&!LO.pv.bloodPays(u,manaCost(u,a)-u.mana))return 'Not enough mana ('+manaCost(u,a)+' needed, '+u.mana+' left).';
   {const wb=LO.weaponBlocked(u,A);if(wb)return wb}
-  const k=stActive(u,D=>(D.blocks||[]).some(b=>b.startsWith('tag:')&&(A.tags||[]).includes(b.slice(4))));
+  const k=stActive(u,D=>(D.blocks||[]).some(b=>b.startsWith('tag:')&&(A.tags||[]).includes(b.slice(4))&&!(b==='tag:spell'&&(A.tags||[]).includes('weapon'))));
   return k?CR.statuses[k].label+'.':'';
 };
 const hidden=(t,v)=>!!t.st.vanish&&!(v&&v.contract===t)&&!stActive(t,D=>D.ignoresVanish); // v: who is looking (an Assassin sees its contract)
@@ -1961,15 +1961,15 @@ function raiseWall(u,A,aim){ // Phalanx Wall: a line that stops the other side's
   for(const k of aoeFootprint(u,A,aim).tiles){const [x,y]=k.split(',').map(Number);if(!inb(x,y)||ROCKS.includes(k))continue;const o=at(x,y);if(o&&(o.team!==u.team||o.totem))continue;walls.push({x,y,team:u.baseTeam,owner:u,turns:A.wall})}
 }
 // Zone of Control: every enemy zone the mover is about to step out of answers with a basic Attack. True when the mover cannot go on.
-function zoneCheck(m){
+function zoneCheck(m){let held=false;
   for(const z of LO.zoneStrikers(m,{x:m.x,y:m.y},alive(),dist,walls,ROUND())){
     if(m.hp<=0||over)break;
     LO.zoneMark(z,m,ROUND());say(`${z.n} strikes ${m.n} as it moves away`);
-    const keep=CUR,A=LO.resolve(z,AB[z.attackId]);
+    const keep=CUR,A=LO.resolve(z,AB[z.attackId]),h0=m.hp+(m.st.shield||0);
     if(groundTargeted(A))resolveAct(z,z.attackId,null,{x:m.x,y:m.y});else resolveAct(z,z.attackId,m,undefined);
-    CUR=keep;
+    CUR=keep;if(z.st.lockdown>0&&m.hp>0&&m.hp+(m.st.shield||0)<h0){held=true;say(`${z.n} stops ${m.n} there`)}
   }
-  return m.hp<=0||over;
+  return held||m.hp<=0||over;
 }
 function dashCells(u,A,aim){ // the tiles of a charge line that can be walked, in order; a lightning dash never goes off a ledge
   const line=SH.footprint(A,u,aim,inb).map(([x,y])=>({x,y})).sort((a,b)=>dist(u,a)-dist(u,b));
@@ -2495,7 +2495,7 @@ function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHEL
   else if(mine&&A&&preview&&castAsk(A)){const t=castAsk(A),own=ownHit(A);hint=(own.length?`Also ${harmful(A)?'hits your own':'heals foes'}: ${own.map(h=>h===active?'yourself':h.n).join(', ')}. `:'')+`${A.n} takes time to cast. Follow ${t===active?'you':t.n} wherever ${t===active?'you go':'they go'}, or stay on this spot?`}
   else if(mine&&A&&preview&&preview.spot)hint=`Confirm to aim ${A.n} at this spot. Whoever stands there when it lands takes it.`;
   else if(mine&&A&&preview&&ownHit(A).length)hint=groundTargeted(A)||ownHit(A)[0]!==preview.unit?`Also ${harmful(A)?'hits your own':'heals foes'}: ${ownHit(A).map(h=>h===active?'yourself':h.n).join(', ')}. Confirm, or tap another tile to re-aim.`:`${ownHit(A)[0].n} is ${harmful(A)?'your own':'a foe'}. Confirm to use ${A.n} on them anyway, or tap another target.`;
-  else if(mine&&A&&preview&&A.release&&preview.unit&&LO.rune.total(active))hint=`Confirm to strike ${preview.unit.n} and release ${LO.rune.words(active)[0].slice(7)}. Your own are not harmed.`;
+  else if(mine&&A&&preview&&A.release&&preview.unit&&LO.rune.total(active))hint=`Confirm to strike ${preview.unit.n} and release ${LO.rune.letsGo(active,A)}. Your own are not harmed.`;
   else if(A&&LO.nw.places[A.place])hint=preview?'Confirm, or tap another gold hex.':placeAsk(A);
   else if(A&&A.place)hint=preview?(A.place==='advance'?`Confirm to send ${active.orderFor.n} there.`:A.place==='drive'?`Confirm to drive ${active.quarry.n} there.`:A.place==='spring'?'Confirm to set that trap off.':'Confirm to rise there.'):A.place==='advance'?(active.orderFor?`Tap where ${active.orderFor.n} should go, or another ally.`:'Tap the ally to send.'):A.place==='drive'?'Tap a gold tile: where to drive your Quarry.':A.place==='spring'?'Tap one of your traps.':'Tap a hex of your own ground.';
   else if(mine&&A&&preview)hint=!TEACH?aimHint(A):`Confirm, or tap ${preview.unit?preview.unit.n:preview.self||A.self?'yourself':'the same tile'} again, to use ${A.n}${preview.unit?' on '+preview.unit.n:''}. Tap another target to re-aim.`;
@@ -2543,7 +2543,7 @@ function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHEL
     const J=JOBS[C.cls],open=menu===C.k,picked=C.abs.find(a=>a===mode||mode&&AB[mode]&&AB[mode].of===a),nm=J.command||J.name;
     b+=`<button class="a cmd ${open||picked?'sel':''}" ${dd(`${nm}: ${J.name} skills`+(C.k==='s'?` (secondary class${BLD.secondaryCostPenalty?', +'+BLD.secondaryCostPenalty+' point each':''})`:'')+'. Tap to open the list.')} onclick="toggleMenu('${C.k}')"><span>${nm}<small>${picked?AB[picked].n:C.abs.length+' skill'+(C.abs.length>1?'s':'')}</small></span><b>${open?'▴':'▾'}</b></button>`;
     if(open)list=`<button class="a cmd back sel" ${dd('Back to the command list.')} onclick="toggleMenu('${C.k}')"><span>◂ ${nm}</span></button>`+C.abs.map(a=>abBtn(a)).join('');
-    if(open&&SUB&&C.abs.includes(SUB))list=`<button class="a cmd back sel" ${dd('Back to the skill list.')} onclick="subBack()"><span>◂ ${AB[SUB].n}</span></button>`+AB[SUB].choose.map(a=>abBtn(a)).join(''); // an open list replaces the commands, FFT style
+    if(open&&SUB&&C.abs.includes(SUB))list=`<button class="a cmd back sel" ${dd('Back to the skill list.')} onclick="subBack()"><span>◂ ${AB[SUB].n}</span></button>`+(LO.rw.choices(active,SUB)||AB[SUB].choose).map(a=>abBtn(a)).join(''); // an open list replaces the commands, FFT style
   }
   b+=`<button class="a ${mine&&gc!==null&&!gBlock&&L>=gc&&!active.guard?'':'dis'}" ${dd(gc===null?(JOBS[active.job].guard===null?'This class cannot Guard.':'Guard needs a shield (or the Weapon Block passive).'):gBlock?gBlock+': cannot Guard.':`Guard (${gc} pt): halves damage taken until your next turn. Pierce attacks ignore it.`+(counters?` Counters melee attackers for ${counterDmg(active)} damage.`:''))} onclick="guard()"><span>Guard<small>${counters?'halve dmg · counter':'halve dmg'}</small></span><b>${gc===null?'—':gc}</b></button>`;
   $('app').classList.toggle('foeturn',over||isAI(active)); // no command menu while others act
@@ -3189,7 +3189,7 @@ let SUB=null; // an open choice (Quiver, Doctrine, Snipe) inside the skill list
 function toggleMenu(k){SUB=null;menu=menu===k?null:k;mode=null;inspect='';render()}
 function subBack(){SUB=null;mode=null;render()}
 function pick(m){
-  if(AB[m]&&AB[m].choose){SUB=m;mode=null;preview=null;inspect='';if(!menu)menu=active.secAbs.has(m)?'s':'p';render();return} // it opens its choices
+  if(LO.rw.choices(active,m)){SUB=m;mode=null;preview=null;inspect='';if(!menu)menu=active.secAbs.has(m)?'s':'p';render();return} // it opens its choices
   active.orderFor=null;SUB=null;menu=null;preview=null;
   if(m==='move'&&CR.movement.standardMoveOncePerTurn&&active.hasMovedThisTurn)return;
   if(m!=='move'&&m!=='step'&&AB[m].k==='self'){mode=mode===m?null:m;preview=mode?{self:true}:null;inspect='';render();return} // self skills also wait for Confirm

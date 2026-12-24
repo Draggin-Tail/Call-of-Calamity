@@ -139,7 +139,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   const moveCost = u => Math.max(BLD.minMoveCost, CR.turn.moveCost + (u.mods.cost.move || 0));
   const guardCost = u => (JOBS[u.job].guard === null || !u.canGuard) ? null : Math.max(BLD.minGuardCost, JOBS[u.job].guard + (u.mods.cost.guard || 0));
   const qcOn = (u, a) => !!(u.st && u.st.quickcast > 0 && AB[a] && AB[a].k !== 'self' && AB[a].k !== 'summon' && LD().isSpell(AB[a]));   // Apprentice: Quick Cast takes 1 AP off the next spell
-  const cost = (u, a) => AB[a].free || AB[a].emplace && LD().emplaced(u) ? 0 : Math.max(BLD.minAbilityCost, (AB[a].corpseRaise && raiseSpots(u, a).length ? AB[a].corpseRaise.c : AB[a].c) + (u.secAbs.has(a) ? BLD.secondaryCostPenalty : 0) + (u.mods.cost[a] || 0) - (qcOn(u, a) ? 1 : 0) + LD().costDelta(u, AB[a]));
+  const cost = (u, a) => AB[a].free || LD().stanceFree(u, AB[a]) || AB[a].emplace && LD().emplaced(u) ? 0 : Math.max(BLD.minAbilityCost, (AB[a].corpseRaise && raiseSpots(u, a).length ? AB[a].corpseRaise.c : AB[a].c) + (u.secAbs.has(a) ? BLD.secondaryCostPenalty : 0) + (u.mods.cost[a] || 0) - (qcOn(u, a) ? 1 : 0) + LD().costDelta(u, AB[a]));
   const manaCost = (u, a) => LD().manaCost(AB[a], u);
   const powerBonus = (u, A, a) => LD().powerBonus(u, A, a);
   const effP = (u, A, a) => { A = LD().resolve(u, A); if (!LD().hasPower(A)) return 0; let p = LD().base(u, A); if (A.k === 'dmg') p += powerBonus(u, A, a); return Math.round(p); };
@@ -175,7 +175,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (A.k === 'move' && isBlocked(u, 'dash')) return blocker(u, 'dash');
     if (manaCost(u, a) > u.mana && !LD().pv.bloodPays(u, manaCost(u, a) - u.mana)) return 'mana';
     { const wb = LD().weaponBlocked(u, A); if (wb) return wb; }
-    const k = stActive(u, D => (D.blocks || []).some(b => b.startsWith('tag:') && (A.tags || []).includes(b.slice(4))));
+    const k = stActive(u, D => (D.blocks || []).some(b => b.startsWith('tag:') && (A.tags || []).includes(b.slice(4)) && !(b === 'tag:spell' && (A.tags || []).includes('weapon'))));
     return k ? CR.statuses[k].label : '';
   };
 
@@ -877,15 +877,15 @@ window.GAME_DATA = window.GAME_DATA || {};
     LD().fieldDrop(walls, u);
     for (const k of aoeFootprint(u, A, aim).tiles) { const [x, y] = k.split(',').map(Number); if (!inb(x, y) || rockAt(x, y)) continue; const o = at(x, y); if (o && (o.team !== u.team || o.totem)) continue; walls.push({ x, y, team: u.baseTeam, owner: u, turns: A.wall }); }
   }
-  function zoneCheck(m) { // Zone of Control: every enemy zone the mover is about to step out of answers with a basic Attack
+  function zoneCheck(m) { let held = false; // Zone of Control: every enemy zone the mover is about to step out of answers with a basic Attack
     for (const z of LD().zoneStrikers(m, { x: m.x, y: m.y }, alive(), dist, walls, ROUND())) {
       if (m.hp <= 0 || over) break;
       LD().zoneMark(z, m, ROUND());
-      const keep = CUR, A = LD().resolve(z, AB[z.attackId]);
+      const keep = CUR, A = LD().resolve(z, AB[z.attackId]), h0 = m.hp + (m.st.shield || 0);
       if (groundTargeted(A)) resolveAct(z, z.attackId, null, { x: m.x, y: m.y }); else resolveAct(z, z.attackId, m, undefined);
-      CUR = keep;
+      CUR = keep; if (z.st.lockdown > 0 && m.hp + (m.st.shield || 0) < h0) held = true;
     }
-    return m.hp <= 0 || over;
+    return held || m.hp <= 0 || over;
   }
   function dashCells(u, A, aim) { // the tiles of a charge line that can be walked, in order; a lightning dash never goes off a ledge
     const line = SH.footprint(A, u, aim, inb).map(([x, y]) => ({ x, y })).sort((a, b) => dist(u, a) - dist(u, b));

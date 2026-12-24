@@ -51,7 +51,7 @@ window.GAME_DATA.combatRules = {
   coatings: { hits: 3, vanishMult: 2, poisonTurns: 6, sickened: 3, mana: 3, manaShare: 0.5, stagger: 15 },   // stagger 10 -> 15 (AI phase 6 batch 2, user 2026-12-20); mana back to 3 once coats were priced by their rider (set-up pass)   // Rogue
   link: { breakRange: 6, share: 0.25, karma: 3, tether: 0.35 },                   // Ascetic's Spirit Link
   contract: { mult: 1.15 },                               // Assassin
-  vantage: { per: 0.15, max: 0.45 },                      // Zen Archer
+  vantage: { per: 0.25, max: 0.75 },                      // Zen Archer
   rifts: { turns: 3, pulseRadius: 1 },                    // Shadowmage
   charge: { max: 2, bonusPointsPerCharge: 1, spentLast: true, clearedBy: ['stagger'] },   // Wizard Charge
   cooldowns: { decrementAt: 'ownTurnEnd' },
@@ -132,7 +132,7 @@ window.GAME_DATA.combatRules = {
 
   // Rune Guard (design/rune_guard.md). Indexed by stacks held. self/ally: percent resist to the rune's element (200 = absorbed: it heals). power: release damage per stack, x Magic.
   runes: {
-    max: 3, self: [0, 25, 50, 200], ally: [0, 12, 25, 50], allyTurns: 2, power: 0.4, chain: { share: 0.6, radius: 2 }, wardShield: 0.4,
+    max: 3, self: [0, 25, 50, 200], ally: [0, 12, 25, 50], allyTurns: 2, power: 0.6, chain: { share: 0.6, radius: 2 }, wardShield: 0.4,
     armor: 5, burnBack: 0.12, shockBack: 4,   // against weapons, per stack: Frost armor %, Fire damage to a melee attacker x Magic, Storm turn meter taken from any attacker
     kinds: {
       fire:     { n: 'Fire',  shape: s => ({ area: 'ring', self: 1, radius: s }),   fx: ma => ({ burn: [3, Math.max(1, Math.round(ma * 0.1))] }) },
@@ -218,7 +218,8 @@ window.GAME_DATA.combatRules = {
     breath:         { label: 'Shared Breath', apDelta: 1, decrement: 'ownTurnEnd', desc: 'Shared Breath: 1 extra action point on its next turn.' },
     vessel:         { label: 'Empty Vessel', decrement: 'ownTurnEnd', desc: 'Empty Vessel: takes every blow and harmful status aimed at its linked ally.' },
     grounding:      { label: 'Grounding', decrement: 'ownTurnEnd', desc: 'Grounding: takes half the damage of elemental spells that hit allies next to it.' },
-    holdline:  { label: 'Holding the Line', zone: 1, decrement: 'ownTurnEnd', desc: 'Holding the Line: with a melee weapon, strikes foes that move out of its reach.' },
+    holdline:  { label: 'Zone of Control', zone: 1, decrement: 'ownTurnEnd', desc: 'Zone of Control: with a melee weapon, strikes foes that move out of its reach (once each a round).' },
+    lockdown:  { label: 'Held Line', decrement: 'ownTurnEnd', desc: 'Held Line: a foe struck for leaving its reach is stopped there.' },   // the Bulwark's Hold the Line (user, 2026-12-23)
     doc_blitz:        { label: 'Blitz', damageDealtMultiplier: 1.2, killRefund: 1, desc: 'Blitz doctrine: +20% damage; a kill returns 1 AP once a turn.' },
     doc_blitz_cost:   { label: 'Blitz drawback', armorBonus: -10, resBonus: -10, desc: 'Blitz drawback: -10 armor and Resist.' },
     doc_bastion:      { label: 'Bastion', armorBonus: 20, resBonus: 20, parryEachTurn: 1, desc: 'Bastion doctrine: +20 armor and Resist, and a Parry at the start of each turn.' },
