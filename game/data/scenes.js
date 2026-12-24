@@ -130,330 +130,9 @@
     Object.assign(window.GAME_DATA.maps[id], { shell: def.shell, rug: def.rug || [], light: [], stairs: def.stairs || [], rugColor: def.rugColor, mood: def.mood, glow });
   }
   window.GAME_ROOM = room; // the castles' last fights are dressed rooms too (data/siege_maps.js)
-  // helpers for the dressed rooms: a block of tiles, the same tiles down the two side walls, and a run along the back
-  const area = (x0, x1, y0, y1) => { const o = []; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) o.push([x, y]); return o; };
-  const sides = (W, ys) => ys.flatMap(y => [[0, y], [W - 1, y]]);
-  const back = xs => xs.map(x => [x, 0]);
-  const line = (y, x0, x1) => { const o = []; for (let x = x0; x <= x1; x++) o.push([x, y]); return o; };
-  // ---- outdoor scene maps: built like the places (place_maps.js), lit for each scene's time of day (index.html, SKYLIT) ----
-  const KIT = window.GAME_MAPKIT;
-  // lights out of doors: [levels above its tile, radius, colour, strength at dusk]
-  const OUT = { f: [1, 3, '255,150,60', .34], '!': [1, 3.4, '255,120,40', .4], s: [1.5, 2.6, '255,190,100', .32], E: [1.2, 1.8, '255,185,95', .22], S: [.9, 1.4, '110,225,255', .18], L: [1.3, 2.4, '150,255,215', .28] };
-  // a big scattered map: close off any free tile the spawns cannot walk to
-  function seal(m) {
-    const HT = m.heights.map(r => r.slice()), sl = new Set(); for (const [x, y, h] of m.slopes || []) { HT[y][x] = h; sl.add(x + ',' + y); }
-    const H = HT.length, W = HT[0].length, inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H, rock = new Set(m.rocks.map(r => r + ''));
-    const nb = (x, y) => (y & 1 ? [[x + 1, y - 1], [x + 1, y], [x + 1, y + 1], [x, y + 1], [x - 1, y], [x, y - 1]] : [[x, y - 1], [x + 1, y], [x, y + 1], [x - 1, y + 1], [x - 1, y], [x - 1, y - 1]]);
-    const q = [m.spawns.E[0]], seen = new Set([q[0] + '']);
-    while (q.length) { const [x, y] = q.pop(); for (const [a, b] of nb(x, y)) { const k = a + ',' + b; if (inb(a, b) && !rock.has(k) && !seen.has(k) && Math.abs(HT[b][a] - HT[y][x]) <= 1) { seen.add(k); q.push([a, b]); } } }
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!rock.has(x + ',' + y) && !seen.has(x + ',' + y)) m.rocks.push([x, y]);
-  }
-  function outdoor(id, def) {
-    KIT.build(id, Object.assign({ noStairs: true }, def));
-    const m = window.GAME_DATA.maps[id], glow = [];
-    m.paths.push(...def.roads || []);
-    m.rocks.push(...def.block || []); // pockets and mound tops nobody can walk to
-    // roofs, towers and walls are scenery: only stonework and steps can be walked on
-    for (const b of m.buildings) if (b.kind !== 'paving' && b.kind !== 'steps' && b.kind !== 'bridge') m.rocks.push(...b.tiles.filter(t => !m.rocks.some(r => r + '' === t + '')));
-    for (const k in m.props) { const L = OUT[m.props[k]], [x, y] = k.split(',').map(Number); if (L) glow.push([x, y, m.heights[y][x] + L[0], L[1], L[2], L[3]]); }
-    for (const [x, y, c, r, a] of def.beams || []) glow.push([x, y, m.heights[y][x] + .5, r || 2, c || '255,190,110', a || .24]); // light from windows and doors
-    Object.assign(m, { scene: true, sky: true, glow });
-    for (const k of ['landmarks', 'haze']) if (def[k]) m[k] = def[k];
-    if (def.seal) seal(m);
-  }
-  // building tiles: a row at one height, and a list at one height
-  const tilesAt = (list, h) => list.map(([x, y]) => [x, y, h]);
-  const span = (y, x0, x1, h) => tilesAt(line(y, x0, x1), h);
-  const put = (c, list) => list.map(([x, y]) => [x, y, c]);
+  // the outdoor scene maps are leaning boards now: story_cities.js
 
-  // Crown Keep: the drill yard under the Marshal's gallery, towers at its corners, the Marshal's chair and the seal table below
-  outdoor('scn_keep_yard', { name: 'The drill yard', theme: 'stone',
-    ground: ['000000000000', '000000000000', '0=========00', '==f======f=0', 'n==========n', '============', '============', '============', 'f==========f', '============', '==========c=', '============'],
-    buildings: [['tower', [[0, 0, 6], [1, 0, 6], [0, 1, 6]]], ['tower', [[10, 0, 6], [11, 0, 6], [11, 1, 6]]], ['wall', span(0, 2, 9, 5)], ['paving', span(1, 1, 10, 3)], ['steps', [[10, 2, 2], [10, 3, 1]]]],
-    props: put('E', [[7, 3], [8, 3]]).concat(put('j', [[5, 2]]), put('V', [[0, 11], [0, 2]]), put('n', [[0, 0], [11, 0], [3, 0], [8, 0]]), put('H', [[11, 11]])),
-    beams: [[1, 1], [10, 1]], P: line(10, 3, 6).concat(line(11, 3, 6)), E: line(5, 4, 7).concat(line(6, 4, 7)) });
-  // Gildhaven: the counting floor, rows of clerks' desks, the Factor's gallery above, Marsh's own desk at the front
-  room('scn_counting_floor', { name: 'The counting floor', theme: 'counting',
-    rows: ['333333333333',
-           '333333333333',
-           '00z00000z022',
-           '000000000011',
-           '0==0==0==000',
-           '000000000000',
-           '0==0==0==000',
-           '000000000000',
-           '000000000000',
-           'z0000==0000z',
-           '000000000000',
-           '000000000000'],
-    shell: { top: 8, base: 0, glass: 'night', cloth: '#1f3f6e', windows: [[3, 0], [4, 0], [7, 0], [8, 0]], banners: [[5, 0], [6, 0]], shelves: back([0, 1, 2, 9, 10, 11]).concat(sides(12, [1, 2, 3, 4, 5, 6])), sconces: sides(12, [8, 10]) },
-    rug: area(5, 6, 2, 8).concat([[5, 10], [5, 11], [6, 11]]), rugColor: ['rgba(30,54,104,.92)', '#e0b04a'], mood: 'rgba(30,22,48,.24)',
-    beams: [[3, 5, '255,200,120', 3, .13], [8, 5, '255,200,120', 3, .13], [3, 1, '140,180,255', 2.2, .15], [8, 1, '140,180,255', 2.2, .15], [1, 2, '255,190,110', 2, .2], [5, 2, '255,190,110', 2, .2], [9, 2, '255,190,110', 2, .2]],
-    P: line(10, 0, 3).concat(line(11, 0, 3)), E: line(7, 2, 9) });
-  // Vol'Dun: the Ward-Hall, a ring of grey stones round the one that glows, and the Archon's gallery
-  room('scn_ward_hall', { name: 'The Ward-Hall', theme: 'wardhall',
-    rows: ['333333333333',
-           '333333333333',
-           '000000000022',
-           '00f000000f11',
-           '00000*0*0000',
-           '000000000000',
-           '0000*0^0*000',
-           '000000000000',
-           '00000*0*0000',
-           'z0000000000z',
-           '000000000000',
-           '000000000000'],
-    shell: { top: 9, base: 0, glass: 'night', cloth: '#4a2a72', tint: 'rgba(60,50,120,.18)', windows: [[2, 0], [3, 0], [5, 0], [6, 0], [8, 0], [9, 0]], banners: [[1, 0], [4, 0], [7, 0], [10, 0], [0, 4], [11, 4], [0, 8], [11, 8]], sconces: sides(12, [2, 6, 10]) },
-    rug: area(5, 6, 9, 11), rugColor: ['rgba(66,40,108,.9)', '#b9c4dc'], mood: 'rgba(16,14,52,.34)',
-    beams: [[6, 6, '120,255,215', 4.5, .22], [3, 1, '140,170,255', 2.4, .14], [8, 1, '140,170,255', 2.4, .14], [2, 2, '150,130,255', 2, .18], [9, 2, '150,130,255', 2, .18]],
-    P: line(10, 8, 11).concat(line(11, 8, 11)), E: line(10, 0, 3).concat(line(11, 0, 3)) });
-  // Outlaw's Rest: the riders' fire on trodden earth in a clearing ringed with tents and old trees, and a wagon by it
-  outdoor('scn_rest_fire', { block: [[0, 4]], name: 'The fire at Outlaw\'s Rest', theme: 'camp',
-    ground: ['tt00tt00tt0t', 't00e000e000t', '000000000e00', 't0000000000t', '00000::::000', 'e000::::::00', '0000::f::c00', '00000::::000', '00000000000e', 't0e000000000', '000000000t00', 'tt0000000ttt'],
-    props: put('T', [[2, 0], [7, 0]]).concat(put('Q', [[11, 2]]), put('U', [[1, 4]]), put('V', [[10, 1]]), put('n', [[3, 0]]), put('c', [[11, 6]]), put('L', [[0, 7]])),
-    beams: [[6, 6, '255,140,50', 4.5, .3], [3, 1], [7, 1], [9, 2]],
-    P: line(10, 3, 6).concat(line(11, 3, 6)), E: line(3, 2, 9).slice(0, 8) });
-  // Hearthstone Priory: a plain room with a table, one candle in the window, the door on the near side
-  room('scn_priory', { name: 'Hearthstone Priory', theme: 'parlor',
-    rows: ['0s%0&00!s0',
-           '0000000000',
-           '!000000000',
-           '000000000?',
-           '000==00000',
-           'z00000000z',
-           '000000000%',
-           '0000000000',
-           'z00000000z',
-           '0000000000'],
-    shell: { top: 6, base: 0, glass: 'night', windows: [[1, 0], [7, 0], [0, 4], [0, 7]], shelves: [[3, 0], [9, 0], [9, 1], [9, 2]], sconces: [[0, 2], [9, 5], [0, 8], [9, 8]] },
-    rug: area(2, 6, 1, 3), mood: 'rgba(36,22,52,.30)', beams: [[1, 2, '130,170,255', 1.8, .14], [7, 2, '130,170,255', 1.8, .14]],
-    P: line(8, 2, 5).concat(line(9, 2, 5)), E: line(6, 2, 5).concat(line(7, 2, 5)) });
-
-  // Gildhaven: the green room, a long table with the Factor behind it, the door on the near side
-  room('scn_green_room', { name: 'The green room', theme: 'greenroom',
-    rows: ['0000&00000',
-           '0s000000s0',
-           '0000000000',
-           '000====000',
-           '0000000000',
-           '0000000000',
-           'z00000000z',
-           '0000000000',
-           '0000000000',
-           'z00000000z'],
-    shell: { top: 6, base: 0, glass: 'night', cloth: '#1d5a3c', tint: 'rgba(36,120,72,.34)', windows: [[2, 0], [7, 0]], banners: [[3, 0], [6, 0]], shelves: back([0, 1, 8, 9]).concat(sides(10, [1, 2, 3])), sconces: sides(10, [5, 8]) },
-    rug: area(2, 7, 2, 5), rugColor: ['rgba(28,86,58,.92)', '#e0b04a'], mood: 'rgba(14,30,34,.26)',
-    beams: [[2, 2, '140,180,255', 1.8, .12], [7, 2, '140,180,255', 1.8, .12], [4, 4, '255,205,130', 3, .12]],
-    P: line(8, 2, 5).concat(line(9, 2, 5)), E: line(5, 2, 5).concat(line(6, 2, 5)) });
-  // Vol'Dun: the cathedral porch three levels up, its great door between two towers, and the plaza below
-  outdoor('scn_cathedral_steps', { block: [[0, 2], [11, 2]], name: 'The cathedral steps', theme: 'stone',
-    ground: ['000000000000', '000000000000', '000000000000', 'CCCCCCCCCCCC', 'BBBBBBBBBBBB', 'AAAAAAAAAAAA', 'f==========f', 'n==========n', '============', '============', '============', '============'],
-    extra: { stairs: area(0, 11, 3, 5).map(([x, y]) => [x, y, 0, -1]) },
-    buildings: [['tower', [[0, 0, 7], [1, 0, 7], [0, 1, 7]]], ['tower', [[10, 0, 7], [11, 0, 7], [11, 1, 7]]], ['hall', span(0, 2, 3, 6).concat(span(0, 8, 9, 6))], ['gatehouse', span(0, 4, 7, 6), [5, 0, 2]],
-      ['paving', span(1, 2, 9, 3).concat(span(2, 1, 10, 3))]],
-    props: put('z', [[1, 1], [10, 1], [2, 1], [9, 1], [1, 2], [10, 2]]).concat(put('f', [[3, 1], [8, 1]]), put('n', [[0, 0], [11, 0]])),
-    beams: [[5, 1, '255,205,130', 3, .3]], P: line(10, 0, 3).concat(line(11, 0, 3)), E: line(10, 8, 11).concat(line(11, 8, 11)) });
-
-  // Millstream: the chapel, pews either side of the aisle, a soup table before the altar
-  room('scn_chapel', { name: 'The chapel', theme: 'chapel',
-    rows: ['000s0000s000',
-           '00000a000000',
-           '00f000000f00',
-           '000==0000000',
-           '00mmm00mmm00',
-           'z0000000000z',
-           '00mmm000mm00',
-           '000000000000',
-           '000000000000',
-           'z0000000000z',
-           '000000000000',
-           '000000000000'],
-    shell: { top: 8, base: 0, windows: [[1, 0], [4, 0], [5, 0], [6, 0], [7, 0], [10, 0], [0, 2], [0, 6], [11, 2], [11, 6], [0, 10], [11, 10]], banners: [[2, 0], [9, 0], [0, 4], [11, 4], [0, 8], [11, 8]], sconces: [[3, 0], [8, 0]] },
-    rug: [].concat(...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(y => (y & 1 ? [[5, y]] : [[5, y], [6, y]]))), mood: 'rgba(30,24,60,.24)',
-    beams: [[2, 5, '90,140,255', 2.2], [9, 5, '240,180,70', 2.2], [2, 8, '235,80,90', 2.2], [9, 8, '90,200,140', 2.2], [5, 1, '255,225,160', 3, .2]],
-    P: line(10, 1, 4).concat(line(11, 1, 4)), E: line(10, 7, 10).concat(line(11, 7, 10)) });
-  // Aldermere Hold: the great hall at the head of two steps, a drill yard of trodden earth with the stables' hay and carts
-  outdoor('scn_hold_yard', { name: 'The hold yard', theme: 'highland',
-    ground: ['000000000000', '000000000000', 'n0000000000n', '============', '==::::::::==', 'f=::::::::=f', '==::::::::==', '==::::::::==', '==::::::::==', '============', '============', '============'],
-    buildings: [['tower', [[0, 0, 6], [1, 0, 6], [0, 1, 6]]], ['tower', [[10, 0, 6], [11, 0, 6], [11, 1, 6]]], ['hall', span(0, 2, 9, 5), [5, 0, 2]], ['paving', span(1, 1, 10, 2)], ['steps', span(2, 1, 10, 1)]],
-    props: put('n', [[3, 0], [8, 0]]).concat(put('f', [[3, 1], [8, 1]]), put('H', [[0, 7], [0, 8]]), put('V', [[11, 7]]), put('c', [[11, 8]]), put('Q', [[0, 3]])),
-    beams: [[5, 1, '255,205,130', 3, .3]], P: line(10, 0, 3).concat(line(11, 0, 3)), E: line(10, 8, 11).concat(line(11, 8, 11)) });
-
-  // ---- maps for the climax beats (5b part 3) ----
-  // The north road: the track down the middle, the village burning to the east, black timber and woods to the west
-  outdoor('scn_burning_road', { block: [[11, 9]], name: 'The north road', theme: 'plains',
-    ground: ['t00t::000000', '0t00::000000', 't000::e00000', '00t0::000000', 't000::000000', '0000::0000e0', 't0t0::000000', '0000::000000', 't000::000000', '0t00::000000', '0000::00000t', 't000::00000t'],
-    buildings: [KIT.hut('cottage', 10, 1, 2, 2.5), KIT.hut('barn', 10, 8, 2, 2.5), ['wall', [[11, 3, 1.5], [11, 4, 1]]]],
-    props: put('!', [[10, 1], [9, 8], [11, 8], [11, 5], [7, 1]]).concat(put('v', [[11, 0], [10, 7], [7, 6]]), put('Q', [[8, 7]]), put('c', [[7, 3]])),
-    beams: [[8, 8, '255,110,40', 4.5, .4], [9, 2, '255,110,40', 4.5, .4], [8, 4, '255,110,40', 3.5, .22]],
-    P: line(10, 1, 4).concat(line(11, 1, 4)), E: line(4, 1, 4).concat(line(5, 1, 4)) });
-  // A Marches garrison: the wall and its two gate towers, the farms beyond, the yard inside
-  outdoor('scn_marches_gate', { block: [[1, 0], [0, 1], [11, 1], [1, 2], [0, 3], [11, 3]], name: 'The Marches gate', theme: 'plains',
-    ground: ['t0000:00000t', '00000:000000', '00000:000000', '00000::00000', '00000::00000', '=====::=====', 'f====::====f', '=====::=====', '=====::=====', '=====::=====', '============', '============'],
-    buildings: [KIT.hut('cottage', 2, 1, 2, 2.5), KIT.hut('cottage', 9, 1, 2, 2.5), ['wall', span(4, 0, 3, 3).concat(span(4, 8, 11, 3))], ['tower', [[4, 4, 5]]], ['tower', [[7, 4, 5]]]],
-    props: put('n', [[4, 4], [7, 4]]).concat(put('H', [[0, 2], [11, 2], [10, 3]]), put('c', [[8, 2]]), put('V', [[2, 8], [0, 5]]), put('Q', [[11, 8]]), put('F', [[1, 3], [2, 3], [3, 3]])),
-    beams: [[4, 5, '255,170,90', 2.4], [7, 5, '255,170,90', 2.4], [2, 3], [9, 3]],
-    P: line(10, 0, 3).concat(line(11, 0, 3)), E: line(10, 8, 11).concat(line(11, 8, 11)) });
-  // The Old King's barrow: the green mound, its stone mouth and the passage cut down to it, old stones in the grass
-  outdoor('scn_barrow_stair', { block: area(0, 11, 0, 4).filter(([x, y]) => y > 2 ? x !== 5 && x !== 6 : x < 4 || x > 7 || y < 2), name: 'The barrow', theme: 'highland',
-    ground: ['333333333333', '333333333333', '333300003333', 'CCCCC==CCCCC', 'BBBBB==BBBBB', '00000==00000', 'g000g==00g00', '000000000000', '0g0000000g00', '000000000000', '0000000000t0', '00000000000t'],
-    buildings: [['paving', [[4, 2, 4], [7, 2, 4]]], ['gatehouse', [[5, 2, 4], [6, 2, 4]], [5, 2, 2]]],
-    props: put('S', [[1, 0], [4, 0], [7, 0], [10, 0], [1, 6], [10, 7]]).concat(put('N', [[3, 7]]), put('g', [[2, 1], [9, 1]]), put('f', [[4, 2], [7, 2]]), put('d', [[11, 5]])),
-    beams: [[5, 3, '110,225,255', 2.6, .2]], P: line(10, 0, 3).concat(line(11, 0, 3)), E: line(10, 6, 9).concat(line(11, 6, 9)) });
-  // Crown Keep: the Steward's room, a desk, the seal on its nail, a candle
-  room('scn_steward_room', { name: 'The Steward\'s room', theme: 'library',
-    rows: ['1111111111',
-           'AAAAAAAAAA',
-           '!00000000?',
-           '000===0000',
-           '0000000000',
-           'z00000000z',
-           '0000000000',
-           'f00000000f',
-           '0000000000',
-           '0000000000'],
-    stairs: area(0, 9, 1, 1).map(([x, y]) => [x, y, 0, -1]),
-    shell: { top: 7, base: 0, glass: 'night', windows: [[4, 0], [5, 0]], shelves: [[0, 0], [1, 0], [2, 0], [3, 0], [6, 0], [7, 0], [8, 0], [9, 0], [0, 1], [9, 1], [0, 2], [9, 2], [0, 3], [9, 3], [0, 4], [9, 4]], sconces: [[0, 6], [9, 6], [0, 8], [9, 8]] },
-    rug: area(2, 7, 2, 5), mood: 'rgba(26,18,48,.32)', beams: [[4, 2, '140,180,255', 2.6, .2]],
-    P: line(8, 1, 4).concat(line(9, 1, 4)), E: line(8, 5, 8).concat(line(9, 5, 8)) });
-  // A back street: tall houses leaning in on either side, lamps, casks, a cart, two ways out
-  outdoor('scn_alley', { block: [[8, 1], [9, 1], [10, 1], [9, 2], [1, 4], [1, 6]], name: 'A back street', theme: 'stone',
-    ground: ['============', '============', '============', '============', '============', '============', '============', '============', '============', '============', '============', '============'],
-    buildings: [['inn', [[0, 0, 3.5], [1, 0, 4], [2, 0, 3.5], [0, 1, 3.5], [0, 2, 3.5]]], ['house', [[9, 0, 3.5], [10, 0, 4], [11, 0, 3.5], [11, 1, 3.5], [10, 2, 3.5], [11, 2, 3.5]]],
-      ['house', [[0, 3, 3], [1, 3, 3.5], [0, 4, 3]]], ['inn', [[11, 3, 3], [11, 4, 3]]], ['barn', [[0, 7, 2.5], [1, 7, 3], [0, 8, 2.5], [0, 9, 2.5]]], ['house', [[9, 7, 2.5], [10, 7, 3], [11, 7, 2.5], [11, 8, 2.5], [11, 9, 2.5]]],
-      ['house', [[3, 0, 3], [4, 0, 3.5]]], ['inn', [[6, 0, 3.5], [7, 0, 3], [8, 0, 3]]], ['inn', [[0, 5, 3], [0, 6, 3.5], [1, 5, 3]]], ['house', [[11, 6, 3], [10, 6, 3.5]]],
-      ['stall', [[2, 6, 1.5]]], ['stallb', [[9, 3, 1.5]]]],
-    props: put('s', [[2, 1], [9, 8], [8, 2], [2, 4], [8, 6]]).concat(put('c', [[5, 4]]), put('V', [[7, 1], [1, 8]]), put('Q', [[10, 3]]), put('V', [[2, 7]]), put('c', [[8, 3]])),
-    beams: [[1, 6, '255,180,90', 2.4], [9, 6, '255,180,90', 2.2], [4, 1, '255,180,90', 2], [1, 1, '255,180,90', 2.4], [10, 2, '255,180,90', 2.4], [1, 4, '255,180,90', 2], [10, 7, '255,180,90', 2]],
-    P: line(10, 0, 3).concat(line(11, 0, 3)), E: line(10, 8, 11).concat(line(11, 8, 11)) });
-  // Gildhaven: the Partners' long table
-  room('scn_long_table', { name: 'The long table', theme: 'hall',
-    rows: ['00s00&000s00',
-           '000000000000',
-           '000000000000',
-           '00========00',
-           '000000000000',
-           'z0000000000z',
-           '000000000000',
-           'f0000000000f',
-           'z0000000000z',
-           '000000000000',
-           '000000000000',
-           'z0000000000z'],
-    shell: { top: 7, base: 0, glass: 'night', cloth: '#1f3f6e', windows: [[1, 0], [3, 0], [8, 0], [10, 0], [0, 3], [11, 3], [0, 6], [11, 6]], banners: [[4, 0], [7, 0], [0, 4], [11, 4], [0, 9], [11, 9]], sconces: [[0, 1], [11, 1], [0, 7], [11, 7], [0, 10], [11, 10]] },
-    rug: area(1, 10, 2, 4).concat([5, 6, 7, 8, 9, 10, 11].flatMap(y => (y & 1 ? [[5, y]] : [[5, y], [6, y]]))), mood: 'rgba(24,20,52,.28)',
-    beams: [[2, 6, '130,170,255', 2, .13], [9, 6, '130,170,255', 2, .13]],
-    P: line(10, 1, 4).concat(line(11, 1, 4)), E: line(10, 7, 10).concat(line(11, 7, 10)) });
-  // Kingsway Cross (the human opening), the first thing a player sees, so a whole valley: a low wooded ridge far off, gentle slopes with a windmill, a river and its stone bridge, farms, the chapel of the Hearth, the coaching inn and toll-house
-  // on the king's road, and wheat fields in front. Nothing tall stands south of anyone who speaks.
-  (() => {
-    const W = 20, rows = ['3', '3', '3', 'C', 'C', 'B', 'B', 'A', 'A', '0', '0', 'w', 'w', '0', '0', '0', '0', '0', '0', '0', '=', '=', '0', '0', '0', '0', '0', '0'];
-    const bridge = [9, 10], H = rows.length;
-    // rolling hills either side of the road: [x, y, height added, reach]
-    const knolls = [[4, 5, 1, 3.6], [18, 6, 1, 3.8], [0, 8, .5, 3]];
-    const LEVEL = { F: 5.5, E: 4.5, D: 3.5, C: 2.5, B: 1.5, A: .5 };
-    const ground = rows.map((c, y) => { if (y > 8) return c === 'w' ? 'w'.repeat(9) + '00' + 'w'.repeat(9) : c.repeat(W);
-      let r = ''; for (let x = 0; x < W; x++) {
-        const up = x === 9 || x === 10 ? 0 : Math.max(0, ...knolls.map(([a, b, h, d]) => h * (1 - Math.hypot(x - a, y - b) / d)));
-        const h = Math.min(3.5, (LEVEL[c] !== undefined ? LEVEL[c] : +c) + Math.round(up * 2) / 2);
-        r += h % 1 ? 'ABCDEFGH'[h - .5] : String(h); }
-      return r; });
-    const roads = []; for (let y = 0; y < H; y++) if (rows[y] !== 'w' && rows[y] !== '=') for (const x of bridge) roads.push([x, y]);
-    // landmarks: where each stands (the middle of its front row), and the tiles under it
-    const lands = [['windmill', 4, 5, 1, 2], ['cottage', 4, 10, 2, 2], ['barn', 16, 9, 2, 2], ['cottage', 16, 14, 2, 2], ['chapel', 15, 17, 3, 3], ['inn', 3, 18, 3, 3], ['tollhouse', 7, 19, 1, 2]];
-    const under = []; for (const [, x, y, hw, deep] of lands) for (let j = 0; j < deep; j++) for (let i = -hw; i <= hw; i++) under.push([x + i, y - j]);
-    const used = new Set(under.map(t => t + ''));
-    // [x, y] kept bare: where people stand and walk, and the road to them
-    const keep = new Set(); const clear = (x0, x1, y) => { for (let x = x0; x <= x1; x++) keep.add(x + ',' + y); };
-    clear(0, 19, 20); clear(0, 19, 21); clear(8, 11, 19); clear(11, 15, 19); clear(11, 14, 18); clear(15, 19, 19); clear(8, 11, 22); clear(15, 15, 22); clear(4, 4, 23); clear(8, 11, 23); clear(4, 12, 1); clear(8, 10, 0); clear(2, 12, 5); clear(8, 11, 24);
-    for (let y = 0; y < H; y++) clear(9, 10, y); clear(8, 11, 26); clear(8, 11, 27);
-    const props = [], put1 = (x, y, c) => { const k = x + ',' + y; if (x < 0 || x >= W || used.has(k) || keep.has(k) || rows[y] === 'w') return; used.add(k); props.push([x, y, c]); };
-    // set pieces first
-    for (const [x, y, c] of [[6, 1, '<'], [2, 2, 'N'], [3, 1, 'S'], [13, 17, 'L'], [12, 19, ')'], [8, 19, '('], [11, 19, '+'], [8, 22, '+'], [12, 18, 'n'], [7, 22, 'n'], [18, 19, 'V'], [11, 22, 's'], [0, 19, 'V'], [1, 19, 'Q'], [13, 19, 's'], [5, 8, 'U'], [14, 7, 'g'], [3, 23, 'c'], [6, 24, 'H'], [2, 26, 'H'], [17, 24, 'H'], [12, 15, 'f']]) put1(x, y, c);
-    for (let x = 0; x < W; x++) { if (x < 8 || x > 11) { put1(x, 10, x % 5 === 2 ? 'b' : '"'); put1(x, 13, x % 4 === 1 ? 'b' : '"'); } if (x % 7 !== 3) { put1(x, 22, x < 8 || x > 11 ? 'B' : '"'); } }
-    for (let x = 12; x <= 18; x++) for (const y of [24, 25]) put1(x, y, '|'); for (let x = 1; x <= 6; x++) for (const y of [25, 26]) put1(x, y, '|');
-    for (let x = 12; x <= 17; x++) for (const y of [7, 8]) put1(x, y, (x + y) % 5 ? '|' : 'H');
-    // woods: thick along the edges and the ridge, thinning into the open
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const n = ((x * 73856093) ^ (y * 19349663)) >>> 0, edge = x < 2 || x > W - 3, h = (n % 100) / 100;
-      const grove = Math.sin(x * 1.1 + y * .5) + Math.sin(x * .45 - y * .9); // clumps, not an even scatter
-      const wood = y < 3 ? .5 : y < 10 ? (edge ? .85 : x < 8 || x > 11 ? (grove > .5 ? .7 : .07) : 0) : edge ? .55 : .05;
-      if (h < wood && !(y > 22 && !edge)) put1(x, y, y < 6 ? (n % 3 ? 't' : 'T') : n % 11 === 0 ? 'T' : 't');
-      else if (h > .9 && y < 24) put1(x, y, n % 2 ? '"' : 'b');
-    }
-    return outdoor('scn_kingsway_cross', { name: 'Kingsway Cross', theme: 'plains', ground, roads, props, block: under,
-      buildings: [['paving', [[9, 11, .5], [10, 11, .5], [9, 12, .5], [10, 12, .5]]], ['well', [[16, 19, 1]]], ['stall', [[18, 18, 1.5]]], ['stallb', [[19, 19, 1.5]]]],
-      beams: [[3, 19, '255,200,110', 2.6, .3], [7, 19, '255,200,110', 2.2, .28], [13, 17, '255,210,130', 2.4, .25], [15, 17, '255,190,110', 2.2, .2], [16, 14, '255,200,110', 1.8, .2], [4, 10, '255,200,110', 1.8, .2]],
-      landmarks: lands.map(([k, x, y]) => ({ k, x, y })).concat([{ k: 'bridge', x: 9, y: 12, dx: .866 }]), haze: 9, seal: true,
-      P: line(26, 8, 11).concat(line(27, 8, 11)), E: line(21, 12, 19) });
-  })();
-
-  // A farmyard: the thatched house with its door, the burned barn still smoking across the yard, hay, a fence and a cart
-  outdoor('scn_farmyard', { name: 'A farmyard', theme: 'plains',
-    ground: ['t000000000tt', '000000000000', '000000000000', '000:00000000', '000:::000000', '0c00::::::00', '0000::000000', 't000::00000t', '0000::000000', '0000::0000t0', '000000000000', 't0000000000t'],
-    buildings: [['cottage', [[1, 1, 2], [2, 1, 2], [3, 1, 2], [4, 1, 2], [1, 2, 2.5], [2, 2, 2.5], [3, 2, 2.5], [4, 2, 2.5], [1, 3, 2], [2, 3, 2], [4, 3, 2]], [2, 3, 2]],
-      ['barn', [[8, 1, 2], [9, 1, 2.5], [10, 1, 2], [8, 2, 1.5], [10, 3, 1]]]],
-    props: put('!', [[9, 2]]).concat(put('v', [[9, 3], [8, 3], [10, 2]]), put('H', [[6, 1], [6, 2]]), put('V', [[0, 3]]), put('Q', [[5, 1]]), put('F', [[1, 8], [2, 8], [3, 8], [8, 8], [9, 8], [10, 8]])),
-    beams: [[2, 4, '255,180,90', 2.2], [3, 3, '255,180,90', 1.8], [8, 2, '255,110,40', 3.4, .26]],
-    P: line(10, 1, 4).concat(line(11, 1, 4)), E: line(10, 6, 9).concat(line(11, 6, 9)) });
-  // Under Vol'Dun: the tithe door, the slot where the books go in
-  room('scn_tithe_door', { name: 'The tithe door', theme: 'undercroft',
-    rows: ['00%0z$z%00',
-           '0z000?00z0',
-           '0000000000',
-           '0f000000f0',
-           '0000000000',
-           '00z0000z00',
-           '0000000000',
-           '0000000000',
-           '0000000000',
-           '0000000000'],
-    shell: { top: 7, base: 0, rough: 1, cloth: '#4a2a72', banners: [[2, 0], [7, 0]], shelves: sides(10, [1, 2, 4]), sconces: back([1, 8]).concat(sides(10, [6, 8])) },
-    rug: area(4, 5, 2, 9), rugColor: ['rgba(62,34,92,.9)', '#8fd8c2'], mood: 'rgba(10,12,44,.40)',
-    beams: [[5, 1, '90,235,200', 3.2, .22], [4, 6, '255,180,100', 3, .12]],
-    P: line(8, 1, 4).concat(line(9, 1, 4)), E: line(8, 5, 8).concat(line(9, 5, 8)) });
-  // Vol'Dun: the Inner Circle, a ring of tables, lamps all round, no windows
-  room('scn_inner_circle', { name: 'The Inner Circle', theme: 'circle',
-    rows: ['000000000000',
-           '0f00f00f00f0',
-           '000000000000',
-           '000======000',
-           '000=0000=000',
-           '0f0=0000=0f0',
-           '000=0000=000',
-           '000==00==000',
-           '000000000000',
-           '0f00000000f0',
-           '000000000000',
-           '000000000000'],
-    shell: { top: 7, base: 0, cloth: '#4a2a72', tint: 'rgba(70,30,100,.2)', shelves: back([0, 1, 2, 3, 8, 9, 10, 11]).concat(sides(12, [1, 2, 3, 5, 6, 7])), banners: [[4, 0], [5, 0], [6, 0], [7, 0], [0, 4], [11, 4]], sconces: sides(12, [8, 10]) },
-    rug: area(4, 7, 4, 6), rugColor: ['rgba(62,34,92,.92)', '#e0b04a'], mood: 'rgba(22,8,40,.34)',
-    beams: [[5, 5, '200,140,255', 3.2, .18], [5, 1, '255,180,100', 3, .12]],
-    P: line(10, 1, 4).concat(line(11, 1, 4)), E: line(10, 7, 10).concat(line(11, 7, 10)) });
-  // Whitestone: the burial ground under the abbey, its chapel and lit windows at the back, yews at the corners
-  outdoor('scn_abbey_graves', { name: 'The burial ground', theme: 'fen',
-    ground: ['000000000000', '0000000000t0', '0g0g0g0g0g00', '00000:000000', '0g0g0g0g0g00', '00000:000000', '0g0g0:0g0g00', '00000:000000', 't0000:00000t', '00000:000000', '00000:000000', '0t000:0000t0'],
-    buildings: [['wall', span(0, 0, 3, 3).concat(span(0, 8, 11, 3))], ['chapel', span(0, 4, 7, 5), [5, 0, 2]]],
-    props: put('T', [[0, 1], [11, 1]]).concat(put('s', [[3, 1], [8, 1], [2, 5]]), put('N', [[11, 5]]), put('d', [[0, 7]]), put('S', [[11, 7]])),
-    beams: [[4, 1, '255,195,110', 2.6, .3], [7, 1, '255,195,110', 2.6, .3]],
-    P: line(10, 0, 3).concat(line(11, 2, 5)), E: line(10, 8, 11).concat(line(9, 8, 11)) });
-
-  // A cellar where a plotters' cell met: straw, barrels, one lamp
-  room('scn_cellar', { name: 'A cellar', theme: 'undercroft',
-    rows: ['~%%0000%b~',
-           '~00000000~',
-           '~z00=00%z~',
-           '~00000000~',
-           '~00000000~',
-           '~z000000z~',
-           '~00000000~',
-           '~f0000000~',
-           '~00000000~',
-           '~00000000~'],
-    shell: { top: 5, base: 0, rough: 1, sconces: [[2, 0], [7, 0], [0, 4], [9, 4]] },
-    mood: 'rgba(12,16,46,.32)', beams: [[4, 3, '255,190,110', 3.2, .24], [0, 3, '80,190,220', 1.8, .2], [0, 7, '80,190,220', 1.8, .2], [9, 3, '80,190,220', 1.8, .2], [4, 7, '255,175,100', 3, .13]],
-    P: line(8, 1, 4).concat(line(9, 1, 4)), E: line(8, 5, 8).concat(line(9, 5, 8)) });
+  // the indoor rooms are leaning boards too: room_maps.js. room() above still dresses the castles' last fights
 
   // ---- the scenes ----
   const party3 = (a, b, c) => [{ party: 0, at: a }, { party: 1, at: b }, { party: 2, at: c }];
@@ -674,7 +353,7 @@
         { line: 2 }, { line: 3 }, { face: 'headman', to: 's2' }, { face: 'osric', to: 's2' }, { line: 4 }, { line: 5 }, { face: 'osric', to: 'headman' }, { face: 'headman', to: 'osric' },
         { line: 6 }, { line: 7 }, { line: 8 }, { line: 9 }, { face: 'osric', to: 'down' }, { line: 10 }, { exit: 'headman', to: [11, 9], wait: false }, { line: 11 }] },
     // On the road, the first time you share a place with Hask: a false name, and the last button.
-    meet_hask: { move: true, watch: true, map: 'road_plains_a', place: st => ((C.NODES || {})[st.world.location] || {}).name || 'The road', time: 'Evening',
+    meet_hask: { move: true, watch: true, map: 'scn_crossroads', place: st => ((C.NODES || {})[st.world.location] || {}).name || 'The road', time: 'Evening',
       cast: party3([1, 9], [0, 8], [0, 9]).concat([who('hask', 'warrior', [3, 8], 'right'), who('patrol', 'squire', [5, 0], 'down', { off: true }),
         extra('sp1', 'Crown spear', 'sentinel', [6, 0], 'down', { off: true }), extra('sp2', 'Crown spear', 'sentinel', [6, 1], 'down', { off: true }), extra('sp3', 'Crown spear', 'sentinel', [5, 1], 'down', { off: true })]),
       steps: [{ face: 'p0', to: 'hask' }, { face: 'p1', to: 'hask' }, { face: 'p2', to: 'hask' }, { setup: true }, { line: 0 },
@@ -685,7 +364,7 @@
         { face: 'hask', to: 'down' }, { emote: 'hask', mark: '…' }, { line: 6 }, { line: 7 }] },
 
     // ===== Try-out offers: the recruiter asks in person (data/meetings.js) =====
-    offer_crown: { move: true, map: 'pl_town_a', place: 'Rivermeet', time: 'Morning',
+    offer_crown: { move: true, map: 'scn_old_town', place: 'Rivermeet', time: 'Morning',
       cast: party3([7, 9], [6, 10], [6, 8]).concat([who('rivermeet_sergeant', 'warrior', [10, 8], 'down'), extra('shepherd', 'Shepherd', 'acolyte', [10, 10], 'up'), extra('merchant', 'Merchant', 'bard', [10, 11], 'up')]),
       steps: [{ face: 'p0', to: 'rivermeet_sergeant' }, { face: 'p1', to: 'rivermeet_sergeant' }, { face: 'p2', to: 'rivermeet_sergeant' }, { setup: true },
         { focus: 'merchant' }, { line: 0 }, { line: 1 }, { exit: 'shepherd', to: [9, 0], wait: false }, { wait: 500 }, { exit: 'merchant', to: [9, 0], wait: false }, { line: 2 },
@@ -695,7 +374,7 @@
         extra('k1', 'Clerk', 'apprentice', [3, 4], 'down'), extra('k2', 'Clerk', 'apprentice', [6, 4], 'down'), extra('k3', 'Clerk', 'apprentice', [3, 6], 'down')]),
       steps: [{ face: 'p0', to: 'canalgate_clerk' }, { face: 'p1', to: 'canalgate_clerk' }, { face: 'p2', to: 'canalgate_clerk' }, { setup: true },
         { line: 0 }, { exit: 'depositor', to: [0, 11] }, { walk: 'p0', to: [5, 10] }, { face: 'p0', to: 'canalgate_clerk' }, { line: 1 }, { line: 2 }, { ask: 3 }] },
-    offer_synod: { move: true, map: 'pl_town_b', place: 'Orchard Row', time: 'Morning',
+    offer_synod: { move: true, map: 'scn_walled_quarter', place: 'Orchard Row', time: 'Morning',
       cast: party3([12, 12], [13, 12], [12, 13]).concat([who('orchard_clerk', 'apprentice', [10, 12], 'down'), extra('buyer', 'Villager', 'acolyte', [10, 13], 'up')]),
       steps: [{ face: 'p0', to: 'orchard_clerk' }, { face: 'p1', to: 'orchard_clerk' }, { face: 'p2', to: 'orchard_clerk' }, { setup: true },
         { line: 0 }, { exit: 'buyer', to: [9, 17], wait: false }, { line: 1 }, { walk: 'p0', to: [11, 12] }, { face: 'orchard_clerk', to: 'p0' }, { line: 2 }, { ask: 3 }] },
@@ -788,7 +467,7 @@
 
     // ===== The united realm, its plotters, and the Hearthwatch's end (5c) =====
     // The union opening: in the keep yard if you are at Crown Keep, else in a town square as the riders bring the news.
-    union_opening: { move: true, map: st => st.world.location === 'crown_keep' ? 'scn_keep_yard' : 'pl_town_a', place: st => ((C.NODES || {})[st.world.location] || {}).name || 'On the road', time: 'Morning',
+    union_opening: { move: true, map: st => st.world.location === 'crown_keep' ? 'scn_keep_yard' : 'scn_old_town', place: st => ((C.NODES || {})[st.world.location] || {}).name || 'On the road', time: 'Morning',
       cast: st => st.world.location === 'crown_keep'
         ? party3([2, 10], [3, 10], [2, 11]).concat([who('herald', 'squire', [5, 3], 'down'), extra('c1', 'Townsman', 'acolyte', [4, 6], 'up'), extra('c2', 'Townswoman', 'scout', [6, 6], 'up'), extra('c3', 'Soldier', 'sentinel', [5, 7], 'up'),
           extra('c4', 'Townsman', 'squire', [7, 7], 'up'), extra('c5', 'Townswoman', 'acolyte', [3, 7], 'up'), extra('c6', 'Soldier', 'sentinel', [4, 8], 'up')])
@@ -800,7 +479,7 @@
     realm_core_1: { move: true, map: 'scn_keep_yard', place: 'Crown Keep', time: 'Morning',
       cast: st => party3([5, 6], [4, 7], [6, 7]).concat([who(C.realmOfficer(st), RCLASS[C.realmOfficer(st)] || 'squire', [5, 4], 'down'), extra('g1', 'Guard', 'sentinel', [3, 3], 'down'), extra('g2', 'Guard', 'sentinel', [9, 4], 'left')]),
       steps: (st, beat) => [{ face: 'p0', to: 'up' }, { face: 'p1', to: 'up' }, { face: 'p2', to: 'up' }].concat(flow(beat, true)) },
-    realm_core_2: { move: true, map: 'pl_town_a', place: st => ((C.NODES || {})[st.world.location] || {}).name || 'On the road', time: 'Evening',
+    realm_core_2: { move: true, map: 'scn_old_town', place: st => ((C.NODES || {})[st.world.location] || {}).name || 'On the road', time: 'Evening',
       cast: party3([7, 9], [6, 10], [6, 8]).concat([who('old_friend', 'scout', [10, 8], 'left')]),
       steps: (st, beat) => [{ setup: true }, { walk: 'old_friend', to: [8, 9] }, { face: 'old_friend', to: 'p0' }, { face: 'p0', to: 'old_friend' }].concat(flow(beat, true).slice(1)) },
     realm_core_3: { move: true, map: 'scn_keep_yard', place: 'Crown Keep', time: 'Dawn',
@@ -888,11 +567,11 @@
       harrow_supper: { map: 'scn_steward_room', place: 'Crown Keep', time: 'Evening', cast: party3([4, 5], [3, 6], [5, 6]).concat([who('harrow', 'enchanter', [4, 2], 'down')]), steps: talk('harrow') },
       harrow_price: { map: 'scn_green_room', place: HERE, time: 'Evening', cast: party3([4, 6], [3, 7], [5, 7]).concat([who('grey_clerk', 'apprentice', [4, 4], 'down')]), steps: talk('grey_clerk') },
       harrow_in_person: { map: 'scn_steward_room', place: 'Crown Keep', time: 'Morning', cast: party3([4, 5], [3, 6], [5, 6]).concat([who('harrow', 'enchanter', [4, 2], 'down')]), steps: talk('harrow') },
-      harrow_office: { map: 'pl_town_a', place: HERE, time: 'Morning', cast: town('courier'), steps: rideIn('courier', [9, 0], [8, 9]) },
+      harrow_office: { map: 'scn_old_town', place: HERE, time: 'Morning', cast: town('courier'), steps: rideIn('courier', [9, 0], [8, 9]) },
       stewards_offer: { map: 'scn_steward_room', place: 'Crown Keep', time: 'Evening', cast: party3([4, 5], [3, 6], [5, 6]).concat([who('harrow', 'enchanter', [4, 2], 'down')]), steps: talk('harrow') },
       banner_pardon: { map: 'scn_steward_room', place: 'Crown Keep', time: 'Morning', cast: party3([4, 5], [3, 6], [5, 6]).concat([extra('clerk', 'Seal clerk', 'apprentice', [4, 2], 'down')]), steps: talk('clerk') },
       // --- Osric ---
-      osric_purse: { map: 'pl_town_a', place: HERE, time: 'Evening', cast: town('aldermere_knight'), steps: rideIn('aldermere_knight', [9, 0], [8, 9]) },
+      osric_purse: { map: 'scn_old_town', place: HERE, time: 'Evening', cast: town('aldermere_knight'), steps: rideIn('aldermere_knight', [9, 0], [8, 9]) },
       osric_steel: { map: 'scn_burning_road', place: HERE, time: 'Night',
         cast: party3([4, 9], [3, 10], [5, 10]).concat([who('raider', 'rogue', [6, 4], 'left'), extra('r2', 'Cloaked man', 'warrior', [4, 3], 'down'), extra('r3', 'Cloaked man', 'archer', [8, 5], 'left'), extra('w', 'Townswoman', 'acolyte', [3, 7], 'up')]),
         steps: (st, beat) => [{ setup: true }, { face: 'w', to: 'p0' }, { emote: 'w', mark: '!' }, { line: 0 }, { face: 'raider', to: 'p0' }, { emote: 'raider', mark: '!' }, { walk: 'raider', to: [5, 7] }].concat(at3('raider')).concat([{ ask: 1 }]) },
@@ -912,7 +591,7 @@
       brielle_priory: { map: 'scn_priory', place: 'Hearthstone Priory', time: 'Night',
         cast: party3([4, 8], [3, 9], [5, 9]).concat([who('brielle', 'acolyte', [4, 7], 'up'), extra('wd', 'Warden', 'monk', [4, 3], 'down')]),
         steps: (st, beat) => [{ setup: true }, { walk: 'wd', to: [4, 5] }, { walk: 'brielle', to: [4, 6] }, { line: 0 }, { face: 'brielle', to: 'p0' }].concat(at3('brielle')).concat([{ line: 1 }, { ask: 2 }]) },
-      corisande_withdraw: { map: 'pl_town_a', place: HERE, time: 'Morning', cast: party3([7, 9], [6, 10], [6, 8]).concat([extra('t1', 'Townsman', 'acolyte', [10, 10], 'left'), extra('t2', 'Townswoman', 'scout', [10, 11], 'left')]),
+      corisande_withdraw: { map: 'scn_old_town', place: HERE, time: 'Morning', cast: party3([7, 9], [6, 10], [6, 8]).concat([extra('t1', 'Townsman', 'acolyte', [10, 10], 'left'), extra('t2', 'Townswoman', 'scout', [10, 11], 'left')]),
         steps: (st, beat) => [{ face: 'p0', to: 'up' }, { setup: true }, { walk: 't1', to: [8, 10] }, { face: 't1', to: 'up' }, { emote: 't1', mark: '…' }].concat(flow(beat, true).slice(1)) },
       // --- Voss ---
       voss_rearguard: { map: 'scn_marches_gate', place: 'Crown Keep', time: 'Evening', cast: party3([5, 7], [4, 8], [6, 8]).concat([who('voss', 'paladin', [5, 5], 'down')]), steps: talk('voss') },
@@ -922,10 +601,10 @@
       // --- Ilvane and Thorne ---
       ilvane_ward: { map: 'scn_ward_hall', place: 'Vol\'Dun', time: 'Evening', cast: party3([5, 9], [4, 10], [6, 10]).concat([who('ilvane', 'wizard', [5, 7], 'down')]), steps: talk('ilvane') },
       archons_ward: { map: 'scn_ward_hall', place: 'Vol\'Dun', time: 'Night', cast: party3([5, 9], [4, 10], [6, 10]).concat([who('ilvane', 'wizard', [5, 7], 'down')]), steps: talk('ilvane') },
-      ilvane_return: { map: 'pl_town_a', place: HERE, time: 'Morning', cast: town('inquisitor'), steps: rideIn('inquisitor', [9, 0], [8, 9]) },
+      ilvane_return: { map: 'scn_old_town', place: HERE, time: 'Morning', cast: town('inquisitor'), steps: rideIn('inquisitor', [9, 0], [8, 9]) },
       synod_warden: { map: 'scn_ward_hall', place: 'Vol\'Dun', time: 'Evening', cast: party3([5, 9], [4, 10], [6, 10]).concat([who('ilvane', 'wizard', [6, 7], 'down'), who('vell', 'cleric', [9, 7], 'left')]),
         steps: (st, beat) => at3('ilvane').concat([{ setup: true }, { walk: 'p0', to: [6, 8] }, { emote: 'vell', mark: '…' }, { line: 0 }, { ask: 1 }]) },
-      thorne_parley: { map: 'road_plains_a', place: HERE, time: 'Evening', cast: party3([1, 9], [0, 8], [0, 9]).concat([who('thorne', 'warlord', [3, 8], 'left')]), steps: talk('thorne') },
+      thorne_parley: { map: 'scn_crossroads', place: HERE, time: 'Evening', cast: party3([1, 9], [0, 8], [0, 9]).concat([who('thorne', 'warlord', [3, 8], 'left')]), steps: talk('thorne') },
       // --- Crane ---
       crane_cipher: { map: 'scn_counting_floor', place: 'Gildhaven', time: 'Morning',
         cast: party3([5, 7], [4, 8], [6, 8]).concat([who('crane', 'enchanter', [5, 5], 'down'), extra('k1', 'Clerk', 'apprentice', [2, 5], 'right'), extra('k2', 'Clerk', 'apprentice', [8, 5], 'left')]),
@@ -960,12 +639,12 @@
       comrade_marsh: { map: 'scn_counting_floor', place: 'Gildhaven', time: 'Afternoon', cast: party3([5, 7], [4, 8], [6, 8]).concat([who('marsh', 'rogue', [5, 5], 'down', { fem: true }), extra('dq', 'Dov Quill', 'rogue', [8, 5], 'left')]), steps: talk('marsh') },
       comrade_thorne: { map: 'scn_ward_hall', place: 'Vol\'Dun', time: 'Evening', cast: party3([6, 9], [5, 10], [7, 10]).concat([who('thorne', 'warlord', [6, 7], 'down')]), steps: talk('thorne') },
       // --- comrade stories (data/comrade_stories.js) ---
-      cs_marsh_1: { map: 'pl_town_a', place: 'Debtors\' Tower', time: 'Morning', cast: party3([7, 9], [6, 10], [8, 10]).concat([who('marsh', 'rogue', [7, 7], 'up', { fem: true }), extra('c1', 'Collector', 'rogue', [6, 4], 'down'), extra('c2', 'Hired Fist', 'warrior', [8, 4], 'down')]), steps: talk('marsh') },
+      cs_marsh_1: { map: 'scn_old_town', place: 'Debtors\' Tower', time: 'Morning', cast: party3([7, 9], [6, 10], [8, 10]).concat([who('marsh', 'rogue', [7, 7], 'up', { fem: true }), extra('c1', 'Collector', 'rogue', [6, 4], 'down'), extra('c2', 'Hired Fist', 'warrior', [8, 4], 'down')]), steps: talk('marsh') },
       cs_marsh_1b: { map: 'scn_cellar', place: 'Debtors\' Tower', time: 'Noon', cast: party3([4, 7], [3, 8], [5, 8]).concat([who('marsh', 'rogue', [4, 5], 'up', { fem: true }), extra('f1', 'Weaver', 'acolyte', [3, 3], 'down', { fem: true }), extra('f2', 'Her son', 'squire', [5, 3], 'down')]), steps: talk('marsh') },
       cs_marsh_2: { map: 'scn_counting_floor', place: 'Ledgerhall', time: 'Afternoon', cast: party3([5, 7], [4, 8], [6, 8]).concat([who('marsh', 'rogue', [5, 5], 'down', { fem: true })]), steps: talk('marsh') },
       cs_marsh_3: { map: 'scn_counting_floor', place: 'Ledgerhall', time: 'Morning', cast: party3([5, 7], [4, 8], [6, 8]).concat([who('marsh', 'rogue', [3, 4], 'up', { fem: true }), who('brask', 'enchanter', [5, 3], 'down'), extra('c1', 'Collector', 'rogue', [3, 3], 'down'), extra('c2', 'Collector', 'warrior', [7, 3], 'down')]), steps: talk('brask') },
       cs_marsh_3b: { map: 'scn_counting_floor', place: 'Ledgerhall', time: 'Noon', cast: party3([5, 7], [4, 8], [6, 8]).concat([who('marsh', 'rogue', [5, 5], 'down', { fem: true }), who('brask', 'enchanter', [8, 5], 'left'), extra('k1', 'Clerk', 'apprentice', [3, 3], 'down'), extra('k2', 'Clerk', 'scout', [4, 3], 'down')]), steps: talk('marsh') },
-      cs_thorne_1: { map: 'pl_town_a', place: 'Orchard Row', time: 'Evening', cast: party3([7, 9], [6, 10], [8, 10]).concat([who('thorne', 'warlord', [7, 7], 'up'), who('aldric', 'acolyte', [7, 4], 'down')]), steps: talk('thorne') },
+      cs_thorne_1: { map: 'scn_old_town', place: 'Orchard Row', time: 'Evening', cast: party3([7, 9], [6, 10], [8, 10]).concat([who('thorne', 'warlord', [7, 7], 'up'), who('aldric', 'acolyte', [7, 4], 'down')]), steps: talk('thorne') },
       cs_thorne_1b: { map: 'scn_cellar', place: 'Orchard Row', time: 'Night', cast: party3([4, 7], [3, 8], [5, 8]).concat([who('thorne', 'warlord', [5, 5], 'up'), who('aldric', 'acolyte', [4, 4], 'down')]), steps: talk('aldric') },
       cs_thorne_2: { map: 'scn_barrow_stair', place: 'Blackstone Archive', time: 'Night', cast: party3([5, 5], [7, 5], [6, 6]).concat([who('thorne', 'warlord', [6, 4], 'down')]), steps: talk('thorne') },
       cs_thorne_2b: { map: 'scn_barrow_stair', place: 'Below the Archive', time: 'Night', cast: party3([5, 5], [7, 5], [6, 6]).concat([who('thorne', 'warlord', [6, 3], 'up')]), steps: talk('thorne') },
@@ -1042,12 +721,13 @@
   // The script for a scene id, with the party filled in, or null (then the caller shows the old sheet).
   C.sceneScript = function (st, id) {
     const sc = C.SCENES[id], map = sc && (typeof sc.map === 'function' ? sc.map(st) : sc.map); if (!sc || !window.GAME_DATA.maps[map]) return null;
+    const placed = v => window.GAME_DATA.maps[map].city ? window.GAME_CITY.leanAll(map, v) : v; // a leaning board (city_maps.js): the same columns and rows, along its lean
     const beat = sc.move ? beatFor(st, id) : null; if (sc.move && (!beat || !beat.options.length)) return null;
     const party = (st.party && st.party.length ? st.party : st.roster.map(u => u.id)).map(pid => st.roster.find(u => u.id === pid)).filter(Boolean);
     const cast = []; (typeof sc.cast === 'function' ? sc.cast(st) : sc.cast).forEach(c => { if (c.party === undefined) { cast.push(Object.assign({}, c)); return; } const u = party[c.party]; if (u) cast.push(Object.assign({ id: 'p' + c.party, name: u.name, race: u.race, primary: u.primary, sex: u.sex, team: 'P' }, c)); });
     const ids = new Set(cast.map(c => c.id)), stepsIn0 = (C.withTalk || ((s, i, x) => x))(st, id, typeof sc.steps === 'function' ? sc.steps(st, beat) : sc.steps), stepsIn = beat ? fromBeat(stepsIn0, beat, ids) : stepsIn0;
     const steps = stepsIn.filter(s => { const who = s.say || s.walk || s.face || s.enter || s.exit || s.emote || s.focus; return !who || typeof who !== 'string' || ids.has(who) || s.narrate !== undefined; });   // a missing party member just isn't in the scene
     const st0 = steps.map(s => s.face && typeof s.to === 'string' && /^p\d$/.test(s.to) && !ids.has(s.to) ? Object.assign({}, s, { to: 'down' }) : s);   // facing a missing party member: face the near side instead
-    return { id, map, place: typeof sc.place === 'function' ? sc.place(st) : sc.place, time: sc.time, zoom: sc.zoom, talkZoom: sc.talkZoom, watch: !!sc.watch, cast, steps: st0 };
+    return { id, map, place: typeof sc.place === 'function' ? sc.place(st) : sc.place, time: sc.time, zoom: sc.zoom, talkZoom: sc.talkZoom, watch: !!sc.watch, cast: placed(cast), steps: placed(st0) };
   };
 })();

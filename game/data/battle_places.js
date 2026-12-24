@@ -5,31 +5,6 @@
   const { build, hut, long, block, line, rect } = window.GAME_MAPKIT;
   const row = (y, x0, x1) => rect(x0, y, x1 - x0 + 1, 1);
 
-  // ---------------- a ford under a ruined toll tower: the bandits hold the terrace on the north bank
-  build('bandit_ford', { name: 'Bandit Ford', shore: 'beach', theme: 'plains', water: (x, y) => (y === 5 && (x === 3 || x === 4)) || (y === 6 && (x === 2 || x === 3)) ? 1 : 2, // shallows at the ford, waist deep elsewhere
-   
-    ground: [
-      '333332221111',
-      '333332221111',
-      '222222221111',
-      '111111111111',
-      '111111111111',
-      'wwwwwwwwww1w',
-      'wwwwwwwwwwww',
-      '111111111111',
-      '111111111111',
-      '111111111111',
-      '111111111111',
-      '111111111111'],
-    buildings: [
-      block('tower', 1, 0, 2, 2, 2), block('steps', 3, 1, 1, 1, 1),
-      line('terrace', row(2, 0, 2), 0),
-      line('bridge', [[10, 6]], 1),
-      hut('cottage', 2, 8, 2, 2.5), block('crates', 4, 8, 1, 1, 1)],
-    props: [[0, 0, 't'], [11, 0, 't'], [8, 1, 'e'], [8, 2, 'f'], [9, 3, 'b'], [2, 4, 'r'], [7, 4, 'r'], [0, 7, 'r'], [8, 7, 'r'], [8, 9, 'c'], [6, 9, 'b'], [11, 9, 't'], [0, 11, 't']],
-    P: row(11, 3, 10),
-    E: [[5, 1], [6, 1], [7, 1], [5, 2], [6, 2], [7, 2], [4, 2], [3, 2]] });
-
   // ---------------- a walled tithe yard: the barn loft overlooks the wall, a farmhouse stands outside it
   build('tithe_raiders', { name: 'The Tithe Barn', theme: 'wheat',
     ground: [
@@ -99,31 +74,6 @@
     P: row(11, 2, 9),
     E: [[5, 0], [3, 0], [4, 0], [6, 0], [7, 0], [3, 1], [5, 1], [6, 1]],
     extra: { zones: { enemy_camp: [[4, 2], [5, 2], [6, 2], [7, 2], [4, 3], [6, 3]] } } });
-
-  // ---------------- the border gate: a wall with a rampart walk and two towers, stairs behind, a breach at the east end
-  build('marches_defence', { name: 'Raiders at the Marches', theme: 'plains',
-    ground: [
-      '11111;;11111',
-      '11111;;11111',
-      '11111;;11111',
-      '11111;;11111',
-      '11111;;11111',
-      '11111##11111',
-      '11111##11111',
-      '11111;;11111',
-      '11111;;11111',
-      '11111;;11111',
-      '11111;;11111',
-      '11111;;11111'],
-    buildings: [
-      line('gatehouse', row(5, 0, 3).concat(row(5, 8, 9)), 2),
-      line('tower', [[4, 5], [7, 5]], 3),
-      block('steps', 2, 6, 1, 1, 1), block('steps', 9, 6, 1, 1, 1),
-      hut('house', 1, 9, 2, 2.5)],
-    props: [[0, 0, 't'], [10, 1, 't'], [2, 2, 'c'], [9, 3, 'b'], [3, 3, 'b'], [4, 7, 'f'], [9, 8, 'c'], [10, 9, 'e'], [11, 11, 't']],
-    P: row(10, 3, 6).concat(row(11, 3, 6)),
-    E: [[6, 0], [4, 0], [5, 0], [7, 0], [4, 1], [5, 1], [6, 1], [7, 1]],
-    extra: { zones: { centre: [[5, 5], [6, 5], [5, 6], [6, 6]] } } });
 
   // ---------------- an old working: a high shelf, a flooded cut with one plank bridge, the long way round by the east wall
   build('hollow_deep', { name: 'Hollow Deep', theme: 'cave',
@@ -239,29 +189,6 @@
     P: row(11, 2, 9),
     E: [[5, 2], [3, 2], [6, 2], [3, 3], [4, 3], [6, 3], [7, 3], [5, 4]],
     extra: { stairs: rect(4, 7, 4, 2).map(([x, y]) => [x, y, 0, -1]).concat([[1, 4, 1, 0], [2, 4, 1, 0]]) } });
-
-  // ---------------- the watermill: a pond held by a dam, the race running under two footbridges past the mill
-  build('road_river_b', { name: 'Mill Race', shore: 'gentle', theme: 'plains', water: (x, y) => y === 6 || x === 3 ? 2 : 3, // a chest-deep race off a deep pond
-   
-    ground: [
-      '111111111111',
-      '111111111111',
-      'wwww11111111',
-      'wwww11111111',
-      'wwww11111111',
-      'wwww11111111',
-      'wwww:wwwww:w',
-      '111111111111',
-      '111111111111',
-      '111111111111'],
-    buildings: [
-      line('quay', [[4, 2], [4, 3], [4, 4], [4, 5]], 1),
-      hut('cottage', 7, 3, 2, 2.5), block('crates', 9, 3, 1, 1, 1),
-      line('bridge', [[4, 6], [10, 6]], 1)],
-    props: [[0, 0, 't'], [11, 0, 't'], [10, 2, 'c'], [11, 4, 't'], [2, 7, 't'], [0, 8, 'c'], [10, 8, 't'], [9, 5, 'b'], [7, 5, 'q']],
-    P: row(9, 4, 7).concat(row(8, 4, 7)),
-    E: [[5, 0], [4, 0], [6, 0], [7, 0], [4, 1], [5, 1], [6, 1], [7, 1]],
-    extra: { pool: 'riverbank' } });
 
   // ---------------- Port Vane: a walled warehouse between the street and the quay, two piers out into the harbour
   build('vane_smugglers', { name: 'Port Vane Smugglers', theme: 'salt',
@@ -379,10 +306,10 @@
     props: [[2, 0, 'f'], [9, 0, 'f'], [4, 2, 'f'], [8, 2, 'f'], [1, 8, 'v'], [8, 8, 'b'], [6, 9, 'v']],
     P: row(10, 4, 7).concat(row(11, 4, 7)),
     E: row(0, 4, 7).concat(row(1, 4, 7)),
-    extra: { zones: { centre: [[5, 2], [6, 2], [5, 3], [6, 3]] }, stairs: forgeStair.map(([x, y]) => [x, y, 0, -1]) } });
+    extra: { zones: { centre: [[5, 2], [6, 2], [5, 3], [6, 3]] }, stairs: forgeStair.map(([x, y]) => [x, y, ...({ '3,2': [1, 0], '3,3': [.5, .87], '4,3': [1, 0] }[x + ',' + y] || [0, -1])]) } });
 
   // ---------------- the obelisk on its plinth: a processional stair in the south, half-block terraces on both flanks
-  const obeliskStair = [[5, 4], [6, 4], [4, 5], [5, 5], [4, 6], [5, 6], [6, 6], [7, 6], [4, 7], [5, 7], [6, 7], [7, 7]].filter(([x, y]) => y !== 6 || x < 6);
+  const obeliskStair = [[5, 4], [6, 4], [5, 5], [6, 5], [5, 6], [6, 6], [4, 7], [5, 7], [6, 7], [7, 7]];
   build('ashen_obelisk', { name: 'Ashen Obelisk', theme: 'obsidian',
     ground: [
       '111222222221',
@@ -442,28 +369,6 @@
   dress('golden_reach', { field: h => h >= 2 });                                      // wheat terraces behind stone retaining walls
   dress('ashfall_reach', { paving: among([[3, 2], [5, 2], [6, 2], [3, 3], [4, 3], [5, 3], [8, 6], [7, 7], [8, 7], [6, 8], [7, 8], [8, 8]]) }); // the buried houses' floors
   dress('pyre_field', { paving: h => h >= 3, scaffold: h => h === 2 });               // timber pyre platforms round a stone mound
-  // ---------------- the crossroads: two tracks, clear from edge to edge for carts; the shrine stands on a low mound in the corner
-  // field beside the junction, with a stair up from the road. Low field walls and a farmhouse.
-  build('road_plains_a', { name: 'Crossroads Field', theme: 'plains',
-    ground: [
-      '1111;;1111',
-      '1111;;1111',
-      '1111;;1111',
-      '1111;;1111',
-      ';;;;;;;;;;',
-      ';;;;;;;;;;',
-      '111111BB11',
-      '1111;;1111',
-      '1111;;1111',
-      '1111;;1111'],
-    buildings: [
-      line('paving', [[6, 7], [7, 7], [8, 7], [6, 8], [7, 8]], 1),
-      line('wall', [[6, 2], [6, 3], [8, 3], [9, 3], [0, 6], [1, 6], [3, 6], [3, 7]], .5),
-      hut('cottage', 2, 2, 2, 2.5), block('crates', 7, 3, 1, 1, 1)],
-    props: [[7, 8, 'z'], [8, 7, 'f'], [0, 0, 't'], [9, 9, 't'], [9, 6, 't'], [2, 7, 'c']],
-    P: row(8, 0, 3).concat(row(9, 0, 3)),
-    E: row(0, 7, 9).concat(row(1, 7, 9), [[7, 2], [8, 2]]),
-    extra: { pool: 'plains', stairs: [[6, 6, 0, 1], [7, 6, 0, 1]] } });
   // ---------------- the farm: a barn on a rise behind a stair, the sunken track running clear between the fields, an orchard in rows
   build('road_plains_b', { name: 'Farm Track', theme: 'wheat',
     ground: [

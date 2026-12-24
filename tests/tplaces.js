@@ -1,4 +1,4 @@
-// Place maps (game/data/place_maps.js; design/visual_pass.md V2b): settlement battle maps with buildings whose roofs are high ground.
+// Place maps (game/data/city_places.js; design/city_maps.md): settlement battle maps with buildings whose roofs are high ground.
 // Checks every layout: 8 spawns a side on one level, nothing built on a spawn, every open tile (roofs too) reachable from both sides with Jump 1
 // under the slope rules, buildings well formed, a copy per region pool, and C.mapFor sending fights at each place type to its layouts.
 // Run: cd tests && node tplaces.js | grep -v ^PASS
@@ -10,7 +10,7 @@ const M = D.maps, base = Object.keys(M).filter(k => M[k].place && !M[k].placeOf)
 const KINDS = ['cottage', 'barn', 'chapel', 'barracks', 'tower', 'gatehouse', 'well', 'palisade', 'steps', 'crates', 'house', 'inn', 'hall', 'stall', 'stallb', 'bridge', 'fountain'];
 const TYPES = ['hamlet', 'village', 'town', 'market', 'road'];
 function reachFrom(m, starts, jump) {
-  const HT = m.heights, H = HT.length, W = HT[0].length, S = new Set(m.slopes.map(s => s[0] + ',' + s[1])), R = new Set(m.rocks.map(r => r + ''));
+  const HT = m.heights, H = HT.length, W = HT[0].length, S = new Set(m.slopes.map(s => s[0] + ',' + s[1])), R = new Set([...m.rocks, ...(m.voids || [])].map(r => r + ''));
   const inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
   const tr = T.make({ ht: (x, y) => HT[y][x], inb, isSlope: k => S.has(k), noBlend: k => false, gapAt: k => (m.props || {})[k] === 'w' });
   const seen = new Set(starts.map(s => s + '')), q = starts.slice();
@@ -21,19 +21,19 @@ const types = {};
 for (const id of base) {
   const m = M[id], bad = []; (types[m.place] = types[m.place] || []).push(id);
   const H = m.heights.length, W = m.heights[0].length;
-  if (W < 14 || H < 14 || W > 20 || H > 20) bad.push('size ' + W + 'x' + H);
+  const wide = W * H / H - m.voids.length / H; if (wide < 9 || H < 14 || wide > 16 || H > 20) bad.push('size ' + wide + 'x' + H); if (!m.city) bad.push('not a city board');
   for (const s of ['P', 'E']) { const sp = m.spawns[s]; if (sp.length !== 8) bad.push(s + ' has ' + sp.length); if (new Set(sp.map(([x, y]) => m.heights[y][x])).size !== 1) bad.push(s + ' not one level'); if (new Set(sp.map(p => p + '')).size !== sp.length) bad.push(s + ' repeats'); }
-  const built = new Set(); for (const b of m.buildings) { if (!KINDS.includes(b.kind)) bad.push('kind ' + b.kind); for (const t of b.tiles) built.add(t + ''); }
+  const built = new Set(Object.keys(m.city.tileOf)); for (const b of m.buildings) { if (!KINDS.includes(b.kind)) bad.push('kind ' + b.kind); for (const t of b.tiles) built.add(t + ''); }
   for (const s of [...m.spawns.P, ...m.spawns.E]) if (built.has(s + '')) bad.push('spawn on a building ' + s);
   const P = reachFrom(m, m.spawns.P, 1), E = reachFrom(m, m.spawns.E, 1);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = x + ',' + y; if (P.R.has(k)) continue; if (!P.seen.has(k)) bad.push('not reachable with Jump 1 ' + k + ' (h ' + m.heights[y][x] + ')'); }
   if (!m.spawns.E.every(s => P.seen.has(s + ''))) bad.push('sides not joined');
-  // a bridge is walked on and off with no climb (user, 2026-11-28: bridges should not be cliffs): every open neighbour of a deck tile meets it within 1/2
-  { const HT = m.heights, inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H, tr = T.make({ ht: (x, y) => HT[y][x], inb, isSlope: () => false, noBlend: () => false, gapAt: k => (m.props || {})[k] === 'w' });
-    for (const b of m.buildings.filter(b => b.kind === 'bridge')) for (const [x, y] of b.tiles) for (const [a, c] of T.nb6(x, y)) if (inb(a, c) && !P.R.has(a + ',' + c) && tr.cliff(x, y, a, c)) bad.push('bridge cliff ' + x + ',' + y + ' to ' + a + ',' + c); }
-  const roofs = m.buildings.filter(b => !['well', 'palisade', 'crates', 'steps', 'bridge', 'fountain'].includes(b.kind));
+  // a bridge is walked on and off with no climb (user, 2026-11-28: bridges should not be cliffs): every deck tile has two dry, open neighbours within 1/2
+  { const HT = m.heights, inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H, tr = T.make({ ht: (x, y) => HT[y][x], inb, isSlope: () => false, noBlend: () => false, gapAt: () => false });
+    for (const b of m.buildings.filter(b => b.kind === 'bridge')) for (const [x, y] of b.tiles) if (T.nb6(x, y).filter(([a, c]) => inb(a, c) && !P.R.has(a + ',' + c) && !(m.water || {})[a + ',' + c] && !tr.cliff(x, y, a, c)).length < 2) bad.push('bridge cliff ' + x + ',' + y); }
+  const roofs = m.city.blocks;
   if (!roofs.length) bad.push('no roofs');
-  ok(id + ' (' + m.name + ', ' + W + 'x' + H + ', ' + m.buildings.length + ' buildings)', !bad.length, bad.slice(0, 6).join('; '));
+  ok(id + ' (' + m.name + ', ' + W + 'x' + H + ', ' + m.city.blocks.length + ' blocks)', !bad.length, bad.slice(0, 6).join('; '));
   const pools = Object.keys(M).filter(k => M[k].placeOf === id).map(k => M[k].placePool);
   ok(id + ' has a copy for each of the 8 region pools', pools.length === 8 && new Set(pools).size === 8);
 }

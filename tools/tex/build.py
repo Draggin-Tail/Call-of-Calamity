@@ -121,6 +121,7 @@ def main():
     tex('slate', roof, tint=mul(.78, .92, 1.12, .28))
     tex('thatch', quad(W, 3, (0, 0, 1024, 1024)))
     tex('ashlar', src('house_stone')[2:514, 690:1290], 'h', tint=mul(.96, .95, .95, .8))
+    tex('brick', quad('house_stone', 3, (0, 0, 1024, 1024)))
     tex('siding', quad('house_timber', 2, (0, 0, 1024, 1024)), 'h')
     tex('logs', quad('house_timber', 2, (0, 0, 1024, 1024)).transpose(1, 0, 2), 'v', tint=mul(.68, .62, .58))
     tex('shingle', quad('house_wood', 3, (0, 0, 1024, 1024)), 'h', tint=mul(.66, .56, .5, .9))
