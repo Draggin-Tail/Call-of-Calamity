@@ -30,9 +30,9 @@ window.GAME_DATA.combatRules = {
   holyGround: { patches: 2 },                            // Cleric: sanctified ground, kept per caster
   blessing: { max: 2 },                                  // Cleric: each Smite or Holy Nova banks one; a heal spends it instead of mana
   trapChain: { max: 3, reach: 3, link: 0.2 },            // Tracker: chain traps set each other off, each link hitting harder
-  arrows: {                                              // Archer's Quiver: the nocked arrow rides on shots with a bow or crossbow
+  arrows: {                                              // Archer's Quiver: the nocked arrow rides on shots with a bow or crossbow, until the holder's next turn starts
     barbed:    { label: 'Barbed', bleed: [3, 0.1667] },                 // turns, share of Physical a turn
-    pinning:   { label: 'Pinning', fx: { slow: 2 } },
+    pinning:   { label: 'Pinning', fx: { slow: 1 } },
     whistling: { label: 'Whistling', stagger: 8 },
     broadhead: { label: 'Broadhead', power: 1.3, range: -1 }
   },

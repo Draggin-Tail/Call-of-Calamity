@@ -52,8 +52,9 @@ hurtAll();ally.x=2;ally.y=3;foe.x=1;foe.y=4;foe.st.poison={n:3,d:2};ally.st.pois
 setup();ally.x=3;ally.y=3;ally.hp=900;foe.hp=100;foe.x=3;foe.y=4;window.FX=undefined;{const h=foe.hp;await aiCast('bloom');ok('the AI does not mend a badly hurt foe to top up its own',foe.hp===h,[foe.hp,ally.hp])}
 
 // lingering ground, traps and no-damage areas catch everyone (phase 4)
-setup();{ok('a no-damage harmful area catches your own',['dirge','mind_fog','fickle_song'].every(a=>{const f=fpOf(a,3,3);return f.hit.has('3,3')&&f.hit.has('4,3')}));
-  ok('and the caster, aimed over them',fpOf('dirge',1,3).hit.has('1,3'))}
+setup();{ok('a no-damage harmful area catches your own',['mind_fog'].every(a=>{const f=fpOf(a,3,3);return f.hit.has('3,3')&&f.hit.has('4,3')}));
+  ok('a Bard\'s song reaches foes only',['dirge','crescendo','fickle_song'].every(a=>{const f=fpOf(a,3,3);return !f.hit.has('3,3')}));
+  ok('and the caster, aimed over them',fpOf('mind_fog',1,3).hit.has('1,3'))}
 setup();storms.length=0;LO.stormLay(storms,u,'thunderstorm',3,3,R('thunderstorm'));{foe.st.static=3;const a=ally.hp,f=foe.hp;u.volts=0;skyTurn(u);ok('a storm burns your own too',ally.hp<a&&foe.hp<f,[a-ally.hp,f-foe.hp]);storms.length=0}
 setup();foe.x=far.x=40;storms.length=0;LO.stormLay(storms,u,'thunderstorm',3,3,R('thunderstorm'));{const a=ally.hp;u.volts=0;skyTurn(u);ok('a storm with no foe under it earns no Charge',(u.volts||0)===0,u.volts);storms.length=0}
 setup();rods.length=0;LO.rodLay(rods,u,3,3,R('lightning_rod').rod);u.volts=0;skyTurn(u);ok('a rod charges your own with Static, counting only foes',ally.st.static>0&&foe.st.static>0&&u.volts===1,[ally.st.static,u.volts]);rods.length=0;

@@ -15,8 +15,8 @@
  "acolyte": {
   "atk_iron_mace": 5,
   "spirit_spark": 4,
-  "salve": 22,
-  "radiant_bolt": 20
+  "salve": 18,
+  "radiant_bolt": 16
  },
  "apprentice": {
   "atk_wand_fire": 8,
@@ -42,13 +42,13 @@
  },
  "bulwark": {
   "atk_iron_mace": 12,
-  "slam": 13,
-  "fortify": 15,
-  "rampart_strike": 14,
-  "phalanx": 13,
-  "crushing": 22,
-  "battering_charge": 16,
-  "bastion_call": 9
+  "slam": 15,
+  "fortify": 17,
+  "rampart_strike": 16,
+  "phalanx": 16,
+  "crushing": 26,
+  "battering_charge": 19,
+  "bastion_call": 11
  },
  "rogue": {
   "atk_steel_dagger": 4,
@@ -58,12 +58,12 @@
  },
  "monk": {
   "atk_wraps": 5,
-  "palm": 6,
-  "tiger_pounce": 5,
+  "palm": 7,
+  "tiger_pounce": 7,
   "chi_wave": 5,
-  "force_palm": 13,
-  "flurry": 6,
-  "whirlwind_kick": 12
+  "force_palm": 15,
+  "flurry": 7,
+  "whirlwind_kick": 14
  },
  "berserker": {
   "atk_greatsword": 11,
@@ -86,23 +86,23 @@
   "pincushion": 8
  },
  "marksman": {
-  "disrupting_round": 9,
-  "pierce_shot": 10,
-  "exit_wound": 11,
-  "explosive": 10,
-  "silencing_bolt": 4,
+  "disrupting_round": 10,
+  "pierce_shot": 12,
+  "exit_wound": 13,
+  "explosive": 12,
+  "silencing_bolt": 6,
   "snipe_legs": 17,
   "snipe_hands": 17,
   "snipe_head": 22,
   "atk_crossbow": 4
  },
  "tracker": {
-  "hunt_shot": 11,
-  "viper": 9,
+  "hunt_shot": 9,
+  "viper": 6,
   "bear_trap": 5,
-  "caltrops": 5,
-  "explosive_trap": 9,
-  "oil_trap": 4,
+  "caltrops": 4,
+  "explosive_trap": 6,
+  "oil_trap": 3,
   "atk_longbow": 6
  },
  "cleric": {
@@ -117,13 +117,13 @@
  "druid": {
   "atk_staff_nature": 9,
   "bloom": 18,
-  "overgrowth": 21,
-  "thorn_whip": 13
+  "overgrowth": 25,
+  "thorn_whip": 16
  },
  "shaman": {
   "atk_wand_nature": 6,
   "spirit_mend": 11,
-  "warding_chant": 5,
+  "warding_chant": 4,
   "chain_heal": 11,
   "earth_shock": 8
  },
@@ -148,7 +148,7 @@
  "bard": {
   "atk_lute": 5,
   "ballad": 5,
-  "discord": 7,
+  "discord": 6,
   "crescendo": 3
  },
  "shadowknight": {
@@ -220,11 +220,11 @@
   "crimson_reaping": 23
  },
  "warden": {
-  "knotted_fist": 5,
-  "rootbind": 7,
+  "knotted_fist": 6,
+  "rootbind": 9,
   "barkskin": 18,
-  "earthshaker": 18,
-  "vine_lash": 7,
+  "earthshaker": 21,
+  "vine_lash": 9,
   "atk_iron_mace": 11
  },
  "siegebreaker": {
@@ -239,11 +239,11 @@
  },
  "zen_archer": {
   "atk_longbow": 4,
-  "gale_shot": 9,
-  "flying_kick": 6,
-  "gale_sweep": 5,
-  "heavens_descent": 17,
-  "cloud_step_shot": 10
+  "gale_shot": 10,
+  "flying_kick": 8,
+  "gale_sweep": 6,
+  "heavens_descent": 19,
+  "cloud_step_shot": 11
  },
  "ranger": {
   "atk_longbow": 4,
@@ -260,9 +260,9 @@
  },
  "ascetic": {
   "soul_palm": 5,
-  "spirit_ward": 10,
-  "transference": 21,
-  "dragon_palm": 23,
+  "spirit_ward": 8,
+  "transference": 19,
+  "dragon_palm": 21,
   "atk_wraps": 4
  },
  "inquisitor": {
@@ -276,11 +276,11 @@
  },
  "stormcaller": {
   "atk_staff_storm": 11,
-  "static_field": 9,
-  "bolt_rush": 12,
-  "thunder_mend": 6,
-  "charged_ward": 10,
-  "squall": 12,
+  "static_field": 10,
+  "bolt_rush": 14,
+  "thunder_mend": 8,
+  "charged_ward": 12,
+  "squall": 14,
   "tempest_surge": 47
  },
  "spirit_warder": {

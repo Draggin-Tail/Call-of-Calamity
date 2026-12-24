@@ -162,7 +162,7 @@
 
   // ---- Groups 3 to 6: skill keys ----
   const BASE = new Set(['n', 'desc', 'tip', 'nw', 'onceFight', 'notSelf', 'wildEl', 'descT', 'tags', 'id', 'shot', 'jp', 'k', 'c', 'm', 'r', 'ct', 'parts', 'wr', 'wn', 'cd', 'area', 'len', 'radius', 'self',
-    'aiBonus', 'lineRange', 'fx', 'selfFx', 'triggers', 'isAttack', 'wid', 'turns', 'enchantShow', 'withSelf', 'forkJitter', 'free', 'p', 'summonId', 'spot']);
+    'aiBonus', 'lineRange', 'fx', 'selfFx', 'triggers', 'isAttack', 'wid', 'turns', 'enchantShow', 'withSelf', 'forkJitter', 'free', 'oncePerTurn', 'oneSide', 'p', 'summonId', 'spot']);
   // Group 3: keys that change the hit itself; the damage estimate counts them
   const HIT = new Set(['flank', 'ignore', 'pierceShield', 'bonusVsStatus', 'multVsStatus', 'bonusPerStack', 'bonusPerNegative', 'bonusPerDot', 'bonusIfVanished',
     'bonusOnWild', 'bonusIfPetAdjacent', 'shieldScale', 'execute', 'contractMult', 'quarryMult', 'vsBarrier', 'vsLaw', 'bloodied', 'flurry',
@@ -204,13 +204,13 @@
       else if (v === 'sap') per = C.mana * c.manaValue * c.manaNeed * (1 + C.manaShare);
       else if (v === 'daze') per = RIDER.stagger(C.stagger, c);
       return later(C.hits * per, c); },
-    // Archer arrows: ride each bow shot while nocked (one shot a turn, three turns)
+    // Archer arrows: ride each bow shot while nocked (one turn, one shot; user, 2026-12-23)
     equip: (v, c, A, S) => { const a = R.arrows[v]; if (!a) return 0; let per = 0;
       if (a.bleed) per += foeSt(S, 'bleed', [a.bleed[1] * c.stat, a.bleed[0]], c);
       for (const k in a.fx || {}) per += foeSt(S, k, 1, c);   // shot after shot refreshes it: about one new turn a shot
       if (a.stagger) per += RIDER.stagger(a.stagger, c);
       if (a.power) per += (a.power - 1) * c.out * c.weaponShare - (a.range < 0 ? hex(c) * 0.5 : 0);
-      return per * c.rangedShare * D(3, c); },
+      return per * c.rangedShare * D(1, c); },
     // Enchanter: the ally's weapon hits carry the enchant for its turns
     enchant: (v, c, A, S) => ownSt(S, v === 'last' ? 'flame_enchant' : v, A.turns || 3, c),
     // Monk / Duelist stances: a standing mode, bonus and drawback, for the rest of the fight
@@ -276,7 +276,7 @@
     // class overhaul phase 4: orders, the Tether and the Tracker's and Marksman's new tools; the AI weighs the real board
     // phase 5: the AI weighs these on the real board (ai.js, newPlan)
     coverShield: v => (v || 0) * 0.6, scan: (v, c) => 0.1 * c.out, shatters: (v, c) => 0.3 * c.out, needsSt: () => 0, steals: (v, c) => 0.4 * c.out, confess: (v, c) => 0.4 * c.out, smoke: (v, c) => 0.3 * c.out, seed: (v, c) => 0.4 * c.out,
-    bodyTurns: (v, c) => 0.1 * c.out, ritesShield: v => v || 0, lingerPer: () => 0, playOn: (v, c) => 0.6 * c.out, wound: (v, c) => 0.4 * c.out, merges: (v, c) => 0.5 * c.out, finale: (v, c) => 0.7 * c.out,
+    bodyTurns: (v, c) => 0.1 * c.out, ritesShield: v => v || 0, lingerPer: () => 0, playOn: (v, c) => 0.6 * c.out, wound: (v, c) => 0.4 * c.out, merges: (v, c) => 0.5 * c.out, finale: (v, c) => 0.7 * c.out, verseWide: (v, c) => 0.15 * v * c.out,
     // phase 6
     shoveStep: (v, c) => 0.25 * c.out, pins: (v, c) => 0.4 * c.out, tree: (v, c) => 0.8 * c.out, treeRegen: () => 0, pulses: (v, c) => 0.5 * c.out, graveShield: v => v || 0, fateShare: (v, c) => 0.4 * c.out, fateTurns: () => 0, bankVerses: (v, c) => 0.1 * c.out, mantleDot: () => 0, decoyHp: (v, c) => 0.4 * c.inc,
     orderAll: (v, c) => 0.6 * c.out, holdShield: () => 0, wayOut: (v, c) => 0.3 * c.out, hangs: (v, c) => 0.6 * c.out, layHands: (v, c) => 1.2 * c.inc, swapWounds: (v, c) => 0.8 * c.out, livingWall: (v, c) => 0.5 * c.out, drags: (v, c) => 0.3 * c.out, nullify: (v, c) => 0.4 * c.out, howl: (v, c) => 0.4 * c.out, severs: (v, c) => 0.2 * c.out,

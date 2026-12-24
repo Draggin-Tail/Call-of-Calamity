@@ -861,7 +861,6 @@ function placeSay(A){ // what a place skill of the class overhaul's phase 5 will
   if(A.place==='keg')return `A keg here. If it blows: ${hits(LO.nw.kegHits(u,p))} (friend or foe).`;
   if(A.place==='trade')return `${o.n} and ${at0?at0.n:'it'} trade places.`;
   if(A.place==='star')return `You land here. On the way you shoot ${hits(N.star.hits(u,A,p))}.`;
-  if(A.place==='verse')return `${AB[u.songs[u.songs.length-1].a].n} will sound around this hex.`;
   if(A.place==='eye')return 'The storm moves here and pulls the foes under it 1 hex in.';
   if(A.place==='throw'){const f=N.throw.drop(u,o,p);return `${o.n} lands here: −${LO.applyPct(Math.max(1,Math.round(LO.base(u,A))),LO.mitigationPct(u,o,A))+f}${f?' with the fall':''}.`}
   if(A.place==='reposition')return `${AB[o.a].n} moves here.`;
@@ -873,7 +872,7 @@ function placeSay(A){ // what a place skill of the class overhaul's phase 5 will
   if(A.place==='ride')return 'You land here.';
   return 'You teleport here when the cast ends, if the hex is still free.'}
 function placeAsk(A){const o=active.orderFor;return {plant:'Tap the side to face. Allies behind you are covered.',rites:'Tap a fallen ally.',totem:o?`Tap where ${o.n} should go.`:'Tap the totem to move.',puppet:o?`Tap the foe ${o.n} should strike.`:'Tap the foe to control.',
-  keg:'Tap a gold hex for the keg. Your next hit on it sets it off.',trade:o?`Tap who ${o.n} should trade with.`:'Tap a unit beside one of your rifts.',star:'Tap a gold hex below you to land on.',verse:'Tap where the verse should sound.',eye:'Tap where the storm should go.',waymark:'Tap a gold hex to mark.',throw:o?`Tap where to throw ${o.n}.`:'Tap the foe to throw.',reposition:o?'Tap where the trap should go.':'Tap the trap to move.',shatterTotem:'Tap the totem to break.',toll:o?'Tap who to heal: yourself or an ally.':'Tap the minion to give up.',fate:o?`Tap the foe to bind to ${o.n}.`:'Tap the first foe.',double:o?`Tap where your double appears beside ${o.n}.`:'Tap the foe it should strike.',hang:'Tap a gold hex for the arrow.',ride:'Tap a gold hex to land on.'}[A.place]}
+  keg:'Tap a gold hex for the keg. Your next hit on it sets it off.',trade:o?`Tap who ${o.n} should trade with.`:'Tap a unit beside one of your rifts.',star:'Tap a gold hex below you to land on.',eye:'Tap where the storm should go.',waymark:'Tap a gold hex to mark.',throw:o?`Tap where to throw ${o.n}.`:'Tap the foe to throw.',reposition:o?'Tap where the trap should go.':'Tap the trap to move.',shatterTotem:'Tap the totem to break.',toll:o?'Tap who to heal: yourself or an ally.':'Tap the minion to give up.',fate:o?`Tap the foe to bind to ${o.n}.`:'Tap the first foe.',double:o?`Tap where your double appears beside ${o.n}.`:'Tap the foe it should strike.',hang:'Tap a gold hex for the arrow.',ride:'Tap a gold hex to land on.'}[A.place]}
 function moveHint(){
   const A=mode==='move'||mode==='step'?null:AB[mode],d=dist(active,preview),dh=ht(preview.x,preview.y)-ht(active.x,active.y),n=alive().filter(f=>f.team!==active.team&&!hidden(f)&&dist(f,preview)<=1).length;
   return`${A?A.n:'Move'} ${d} tile${d===1?'':'s'}${dh?` · ${dh>0?'up':'down'} ${fmtH(Math.abs(dh))}`:''} · ${n?n+' foe'+(n>1?'s':'')+' beside you':'no foe beside you'}`;
@@ -1503,7 +1502,7 @@ function aoeFootprint(u,A,ctr){
 }
 function rawFootprint(u,A,ctr){
   A=LO.siegeA(u,metaA(u,A));
-  const ally=A.k==='heal'||A.k==='buff'||A.k==='totem',pool=A.k==='trap'||A.k==='rift'?[]:(ally?alive():standing()).filter(f=>(ally?f.team===u.team||A.k==='heal'&&!f.gate&&!hidden(f,u):LO.friendly(A)&&f.team===u.team?!f.gate&&(f!==u||!A.self):f.team!==u.team&&!hidden(f,u))&&(!A.onlyStatus||f.st[A.onlyStatus]>0)&&(!A.besideAlly||alive().some(m=>m.team===u.team&&m!==u&&!m.totem&&!m.obj&&dist(m,f)===1))&&(!A.myLien||LO.hasLien(f,u))),hit=new Set(),tiles=new Set();
+  const ally=A.k==='heal'||A.k==='buff'||A.k==='totem',pool=A.k==='trap'||A.k==='rift'?[]:(ally?alive():standing()).filter(f=>(ally?f.team===u.team||A.k==='heal'&&!A.oneSide&&!f.gate&&!hidden(f,u):LO.friendly(A)&&f.team===u.team?!f.gate&&(f!==u||!A.self):f.team!==u.team&&!hidden(f,u))&&(!A.onlyStatus||f.st[A.onlyStatus]>0)&&(!A.besideAlly||alive().some(m=>m.team===u.team&&m!==u&&!m.totem&&!m.obj&&dist(m,f)===1))&&(!A.myLien||LO.hasLien(f,u))),hit=new Set(),tiles=new Set();
   if(A.dashLine){const c=dashCells(u,A,ctr);c.forEach(p=>tiles.add(p.x+','+p.y));pool.filter(f=>onTiles(f,tiles)).forEach(f=>hit.add(f.x+','+f.y));return{tiles,hit,ally}} // Bolt Rush stops where the way does
   const RS=LO.riftShape(rifts,u,A,ctr,inb); // Rift Pulse and Void Lance work through the rifts
   if(RS){RS.forEach((s,k)=>tiles.add(k));pool.filter(f=>onTiles(f,tiles)).forEach(f=>hit.add(f.x+','+f.y));return{tiles,hit,ally,shares:RS}}
