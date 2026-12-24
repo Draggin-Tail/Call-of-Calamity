@@ -47,6 +47,18 @@ LOOKS = {
     ('human', 'marksman_f'): {'src': 'human_marksman_f.jpg'},
     ('human', 'tracker'): {'src': 'human_tracker.jpg'},
     ('human', 'tracker_f'): {'src': 'human_tracker_f.jpg', 'cloth': 'olive'},
+    ('human', 'paladin'): {'src': 'human_paladin.jpg', 'steel_boots': True, 'bit': 60},
+    ('human', 'paladin_f'): {'src': 'human_paladin_f.jpg', 'bit': 60},
+    ('human', 'ranger'): {'src': 'human_ranger.jpg', 'cloth': 'moss', 'both': True, 'bit': 60},
+    ('human', 'ranger_f'): {'src': 'human_ranger_f.jpg', 'cloth': 'hide', 'both': True, 'bit': 60},
+    ('human', 'assassin'): {'src': 'human_assassin.jpg', 'bit': 60},
+    ('human', 'assassin_f'): {'src': 'human_assassin_f.jpg', 'bit': 60},
+    ('human', 'blood_knight'): {'src': 'human_blood_knight.jpg', 'bit': 60},
+    ('human', 'blood_knight_f'): {'src': 'human_blood_knight_f.jpg', 'bit': 60},
+    ('human', 'warlord'): {'src': 'human_warlord.jpg', 'tall': 250, 'bit': 60},
+    ('human', 'warlord_f'): {'src': 'human_warlord_f.jpg', 'bit': 60},
+    ('human', 'warden'): {'src': 'human_warden.jpg', 'tall': 235, 'cloth': 'hide', 'both': True, 'bit': 60},
+    ('human', 'warden_f'): {'src': 'human_warden_f.jpg', 'cloth': 'hide', 'both': True, 'bit': 60, 'swap': {(1, 3): 'human_warden_f_down.png', (3, 2): 'human_warden_f_hit.png'}},
     ('human', 'shaman'): {'src': 'human_shaman.jpg', 'cloth': 'hide', 'tall': 245},
     ('human', 'shaman_f'): {'src': 'human_shaman_f.jpg', 'cloth': 'hide'},
 }
@@ -163,7 +175,7 @@ def stands_at(f, lying):
     return x, y
 
 
-def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250):
+def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False):
     """the enemy's copy: grey-blue cloth turns red, or the green cloak where there is one"""
     o, a = f.copy(), f[..., 3:].astype(np.float32) / 255
     rgb = np.ascontiguousarray(f[..., :3])
@@ -180,12 +192,14 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250):
     if deep:                                                                 # and its greyest folds turn with the rest (most of her cross too)
         shut = cv2.morphologyEx(w.astype(np.float32), cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8))
         w = np.maximum(w, shut * ((px[..., 1] < 60) & (px[..., 2] < 190) & (px[..., 2] > 60)))
+    blue = w * ~((px[..., 0] < 22) & (px[..., 1] > 60))
     if cloth:                                                                # no blue in it: picked by its own colour, pixel by pixel
         H, S, V = px[..., 0], px[..., 1], px[..., 2]
         m = {'grey': lambda: (S < 72) & (V > 52) & (V < 172),
              'steel': lambda: (S < 75) & (V > 72) & (V < 238) & ((H > 85) | (S < 30)),          # with dark hair beside it
              'brown': lambda: ((H < 27) | (H > 172)) & (S > 62) & (V > 34) & (V < 130),
              'hide': lambda: (((H < 27) | (H > 172)) & (S > 62) & (V > 34) & (V < 125)) | ((H >= 12) & (H < 24) & (S > 98) & (V > 72) & (V < 212)),   # leather and tan cloth; not skin (redder) or fur (paler)
+             'moss': lambda: (H >= 15) & (H < 40) & (S > 60) & (V > 45) & (V < 185),
              'olive': lambda: (H >= 9) & (H < 40) & (S > 30) & (S < 97) & (V > 50) & (V < 185)}[cloth]()
         if cloth == 'hide':                                                  # her skin is close to the tan, so the head is left out: on top, or at the left when lying
             h, wd = m.shape
@@ -196,6 +210,8 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250):
         m = (m & (f[..., 3] > 0)).astype(np.uint8)
         n, lab, st, _ = cv2.connectedComponentsWithStats(m)
         w = np.where(np.isin(lab, [k for k in range(1, n) if st[k, 4] >= 60]), 1., 0.).astype(np.float32)
+        if both:                                                             # the blue cloth as well
+            w = np.maximum(w, blue).astype(np.float32)
     s = L[..., 1].copy()
     skin = (L[..., 0] < 22) & (s > 60)                                       # skin and leather stay
     w = w if cloth else np.where(skin, 0, w)
@@ -221,6 +237,20 @@ def cream(f, right):
     return o
 
 
+def steel_boots(f, lying):
+    """the Paladin man's back poses had brown boots; the front ones are steel"""
+    o = f.copy()
+    h, wd = o.shape[:2]
+    part = (slice(None), slice(int(wd * .66), None)) if lying else (slice(int(h * .69), None), slice(None))
+    box = np.ascontiguousarray(o[part][..., :3])
+    c = cv2.cvtColor(box, cv2.COLOR_RGB2HSV).astype(np.float32)
+    brown = ((c[..., 0] < 24) | (c[..., 0] > 168)) & (c[..., 1] > 50)
+    v = np.clip(c[..., 2] * 1.5 - 18, 0, 225)
+    c[..., 0], c[..., 1], c[..., 2] = 120, 14, v
+    o[part][..., :3] = np.where(brown[..., None], cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_HSV2RGB), box)
+    return o
+
+
 def build(race, look, d):
     figs = cut(os.path.join(HERE, 'src', d['src']))
     for k, p in d.get('swap', {}).items():
@@ -229,12 +259,16 @@ def build(race, look, d):
         figs[(1, 0)] = mirror_windup(os.path.join(HERE, 'src', d['src']), d['mirror'])
     for k, x in d.get('feather', {}).items():
         figs[k] = cream(figs[k], x)
+    if d.get('steel_boots'):
+        for k in figs:
+            if k[0] > 1:
+                figs[k] = steel_boots(figs[k], k == (3, 3))
     s = d.get('tall', TALL) / figs[(0, 0)].shape[0]                          # 'tall': with a hat or hood, so the body stays as big as the others'
     sheets = {t: Image.new('RGBA', (CELL * 4, CELL * 4)) for t in ('ally', 'enemy')}
     for (r, c), f in figs.items():
         ax, ay = stands_at(f, c == 3 and r % 2)
         for t, sh in sheets.items():
-            g = red_cloth(f, d.get('green'), d.get('sat', 24), d.get('deep'), d.get('cloth'), d.get('bit', 250)) if t == 'enemy' else f
+            g = red_cloth(f, d.get('green'), d.get('sat', 24), d.get('deep'), d.get('cloth'), d.get('bit', 250), d.get('both')) if t == 'enemy' else f
             im = Image.fromarray(g).convert('RGBa').resize((round(g.shape[1] * s), round(g.shape[0] * s)), Image.LANCZOS).convert('RGBA')
             x, y = round(ANCHOR[0] - ax * s), round(ANCHOR[1] - ay * s)
             assert x >= 1 and y >= 1 and x + im.width < CELL and y + im.height < CELL, (look, r, c, x, y, im.size)

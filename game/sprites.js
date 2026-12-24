@@ -135,7 +135,10 @@
     'human/wizard': { weapon: 'staff', grip: 'B', tall: .83 }, 'human/wizard_f': { weapon: 'staff', grip: 'B', tall: .83 }, 'human/bard': { weapon: 'lute', grip: 'B', tall: .82 }, 'human/bard_f': { weapon: 'lute', grip: 'B', tall: .82 },
     'human/berserker': { weapon: 'greatsword', grip: 'B' }, 'human/berserker_f': { weapon: 'greatsword', grip: 'B' }, 'human/druid_m': { weapon: 'staff', grip: 'B' }, 'human/druid': { weapon: 'staff', grip: 'B' },
     'human/bulwark': { weapon: 'mace', grip: 'B' }, 'human/bulwark_f': { weapon: 'mace', grip: 'B' }, 'human/marksman': { weapon: 'crossbow', grip: 'B' }, 'human/marksman_f': { weapon: 'crossbow', grip: 'B' },
-    'human/tracker': { weapon: 'bow', grip: 'B' }, 'human/tracker_f': { weapon: 'bow', grip: 'B' }, 'human/shaman': { weapon: 'wand', grip: 'B' }, 'human/shaman_f': { weapon: 'wand', grip: 'B' } }; // sentinel: Rune Guard; a Monk fights with bare fists
+    'human/tracker': { weapon: 'bow', grip: 'B' }, 'human/tracker_f': { weapon: 'bow', grip: 'B' }, 'human/shaman': { weapon: 'wand', grip: 'B' }, 'human/shaman_f': { weapon: 'wand', grip: 'B' },
+    'human/paladin': { weapon: 'mace' }, 'human/paladin_f': { weapon: 'mace' }, 'human/ranger': { weapon: 'bow' }, 'human/ranger_f': { weapon: 'bow' },
+    'human/assassin': { weapon: 'dagger' }, 'human/assassin_f': { weapon: 'dagger' }, 'human/blood_knight': { weapon: 'greatsword' }, 'human/blood_knight_f': { weapon: 'greatsword' },
+    'human/warlord': { weapon: 'sword', tall: .83 }, 'human/warlord_f': { weapon: 'sword' }, 'human/warden': { weapon: 'mace' }, 'human/warden_f': { weapon: 'mace' } }; // sentinel: Rune Guard; a Monk fights with bare fists
   const KEY = { idle: { n: 4, ms: 260, p: [0, 0, 0, 0] }, walk: { n: 4, ms: 110, p: [1, 2, 3, 2] }, attack: { n: 4, ms: 105, p: [4, 4, 5, 5] },
     hit: { n: 2, ms: 140, p: [6, 6] }, death: { n: 4, ms: 190, p: [6, 6, 7, 7] } };
   const KEY_AIM = { ...KEY, attack: { n: 4, ms: 105, p: [5, 5, 5, 5] } }; // a bow or crossbow is held out, not swung
