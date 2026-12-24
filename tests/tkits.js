@@ -463,7 +463,7 @@ ok('the free blink can be picked, previewed and confirmed at no cost',r.n>0&&r.p
 r=await run(async()=>{setup(['siegebreaker'],['warrior']);const [sg,f1]=units;P(sg,2,3);P(f1,6,3);await cast(sg,'dig_in',sg);const a={e:LO.emplaced(sg),c:cost(sg,'dig_in')};
   f1.st.shield=40;const h=f1.hp;await cast(sg,'sapper_shell',null,{x:6,y:3});const b={d:h-f1.hp,s:f1.st.shield};await cast(sg,'dig_in',sg);return{a,b,e:LO.emplaced(sg),cd:sg.cd.dig_in}});
 ok('Dig In emplaces and packs up free; Sapper Shell goes past a shield',r.a.e&&r.a.c===0&&r.b.d>0&&r.b.s===40&&!r.e&&r.cd>0,r);
-r=await run(async()=>{setup(['beastlord'],['warrior']);const [bl,f1]=units;P(bl,2,3);P(f1,7,3);turn(bl);summon(bl,'call_warder',3,3);if(bl.cast)resolveCast(bl);const pet=petOf(bl);await cast(bl,'guard_order',bl);turn(bl);P(pet,3,3);P(f1,3,4);const h=pet.hp;hurt(f1,bl,40,{k:'dmg'},'x');
+r=await run(async()=>{setup(['beastlord'],['warrior']);const [bl,f1]=units;P(bl,2,3);P(f1,7,3);turn(bl);summon(bl,'call_warder',3,3);if(bl.cast)resolveCast(bl);const pet=petOf(bl);await cast(bl,'guard_order',bl);turn(bl);P(pet,3,3);P(f1,3,4);pet.st.shield=0;const h=pet.hp;hurt(f1,bl,40,{k:'dmg'},'x');
   const share=h-pet.hp;turn(bl);endTurn(true);const next=active===pet;hurt(f1,bl,9999,{k:'dmg'},'x');return{f:pet.follows,ord:bl.order,share,next,gone:pet.hp<=0}});
 ok('the Warder shares damage on Guard, acts right after its master and dies with them',r.f&&r.ord==='guard'&&r.share>0&&r.next&&r.gone,r);
 r=await run(async()=>{setup(['beastlord'],['warrior']);const [bl,f1]=units;P(bl,2,3);P(f1,6,3);turn(bl);summon(bl,'call_warder',3,3);if(bl.cast)resolveCast(bl);const pet=petOf(bl);bl.order='flank';turn(pet);const h=f1.hp;await warderTurn(pet);return{d:dist(pet,f1),hit:h-f1.hp}});
