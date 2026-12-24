@@ -399,16 +399,20 @@
     while (grew) { grew = false; for (const id of Object.keys(C)) { const c = C[id]; if (c.selectable === false || u.unlocked.includes(id) || !(c.requires || []).length) continue; if (c.requires.every(r => S.isMastered(u, r))) { u.unlocked.push(id); added.push(id); grew = true; } } }
     return added;
   };
-  // What a unit could do next with its current class: skills to buy, passives to buy.
-  S.learnable = function (u) {
-    const cls = u.primary, c = G().classes[cls], P = G().passives, L = (G().passiveLists || {})[cls] || [], pool = S.jpOf(u, cls), known = new Set(S.knownSkills(u, cls));
+  // JP can be spent in any class the unit has unlocked, worn or not (user, 2026-12-24).
+  S.canLearnIn = (u, classId) => !!G().classes[classId] && (classId === u.primary || (u.unlocked || []).includes(classId));
+  // What a unit could do next with a class (its current one unless told): skills to buy, passives to buy.
+  S.learnable = function (u, classId) {
+    const cls = classId || u.primary, c = G().classes[cls], P = G().passives, L = (G().passiveLists || {})[cls] || [], pool = S.jpOf(u, cls), known = new Set(S.knownSkills(u, cls));
     return { classId: cls, pool,
       skills: c.ab.filter(a => !known.has(a)).map(a => { const sn = S.storyStep(a); return sn ? { id: a, cost: 0, story: sn, affordable: false } : { id: a, cost: S.skillCost(cls, a), affordable: pool >= S.skillCost(cls, a) }; }),
       passives: L.filter(p => !u.passivesKnown.includes(p)).map(p => ({ id: p, cost: P[p].jp, affordable: pool >= P[p].jp })) };
   };
-  S.learnSkill = function (st, unitId, abilityId) {
+  S.learnSkill = function (st, unitId, abilityId, classId) {   // classId: the class to learn it in (the current one unless told)
     const u = unitOf(st, unitId); if (!u) return { ok: false, reason: 'No such unit' };
-    const cls = u.primary, cost = S.skillCost(cls, abilityId);
+    const cls = classId || u.primary;
+    if (!S.canLearnIn(u, cls)) return { ok: false, reason: 'That class is not unlocked yet' };
+    const cost = S.skillCost(cls, abilityId);
     if (cost === null) return { ok: false, reason: 'That skill does not belong to ' + G().classes[cls].name };
     if (S.knownSkills(u, cls).includes(abilityId)) return { ok: false, reason: 'Already learned' };
     if (S.storyStep(abilityId)) return { ok: false, reason: S.storyLine(u, abilityId) };
@@ -441,7 +445,7 @@
     const u = unitOf(st, unitId), P = G().passives[passiveId]; if (!u) return { ok: false, reason: 'No such unit' };
     if (!P || !P.teacher) return { ok: false, reason: 'That passive cannot be learned' };
     if (u.passivesKnown.includes(passiveId)) return { ok: false, reason: 'Already learned' };
-    if (u.primary !== P.teacher) return { ok: false, reason: 'Learn it as a ' + G().classes[P.teacher].name };
+    if (!S.canLearnIn(u, P.teacher)) return { ok: false, reason: 'Unlock ' + G().classes[P.teacher].name + ' to learn it' };
     if (S.jpOf(u, P.teacher) < P.jp) return { ok: false, reason: 'Needs ' + P.jp + ' JP (has ' + S.jpOf(u, P.teacher) + ')' };
     u.jp[P.teacher] = S.jpOf(u, P.teacher) - P.jp; u.passivesKnown.push(passiveId);
     return { ok: true, cost: P.jp };

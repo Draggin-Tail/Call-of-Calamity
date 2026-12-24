@@ -17,4 +17,5 @@ ok('Tier 3 classes reach enemies at both gates (9 and 10)',t(3).some(i=>gate(i)=
 ok('mastering a Tier 2 class takes 900 to 1,300 JP (about 9 to 13 battles)',t(2).every(i=>S.classCost(i)>=900&&S.classCost(i)<=1300));
 const u={id:'u1',primary:'squire',jp:{},learned:{},unlocked:['squire']};
 ok('learning spends the scaled cost',(()=>{const a=cl.squire.ab[1],c=S.skillCost('squire',a);u.jp.squire=1000;const r=S.learnSkill({roster:[u]},u.id,a);return r.ok&&r.cost===c&&u.jp.squire===1000-c})());
+ok('JP is spent in any unlocked class, worn or not, and never in a locked one',(()=>{const a=cl.scout.ab[1],c=S.skillCost('scout',a);u.jp.scout=1000;const no=S.learnSkill({roster:[u]},u.id,a,'scout');u.unlocked.push('scout');const r=S.learnSkill({roster:[u]},u.id,a,'scout');return !no.ok&&r.ok&&u.primary==='squire'&&u.jp.scout===1000-c&&u.learned.scout.includes(a)&&S.learnable(u,'scout').pool===1000-c})());
 console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0);

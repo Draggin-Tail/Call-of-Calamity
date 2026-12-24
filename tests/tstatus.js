@@ -80,6 +80,14 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
  ok(g.OffHand==='t2_round_shield'&&g.Head==='t3_chain_coif'&&g.Accessory==='swift_charm'&&g.MainHand==='t2_iron_sword',o+': Best gear takes the strongest of each kind and fills the empty accessory ('+JSON.stringify(g)+')');
  await p.evaluate(()=>[...document.querySelectorAll('#stv .stv-acts button')].find(x=>x.textContent==='Remove').click());await p.waitForTimeout(100);
  g=await p.evaluate(()=>GAME_SHELL.state().roster[0].gear.Accessory||null);ok(g===null,o+': Remove empties the slot');
+ // a long list scrolls by touch and keeps its place when an item is picked
+ await p.evaluate(()=>{const it=GAME_SHELL.state().inventory.items;Object.keys(GAME_DATA.gear).filter(g=>GAME_DATA.gear[g].slot==='Accessory').slice(0,24).forEach(g=>it[g]=1);GAME_SHELL.render()});await p.waitForTimeout(200);
+ const box=await (await p.$('#stv .stv-list')).boundingBox(),cdp=await p.context().newCDPSession(p),tx=box.x+box.width/2,ty=box.y+box.height-20;
+ const touch=(type,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:tx,y}]});
+ await touch('touchStart',ty);for(let i=1;i<=10;i++){await touch('touchMove',ty-i*12);await p.waitForTimeout(16)}await touch('touchEnd');await p.waitForTimeout(500);
+ const lt=()=>p.evaluate(()=>document.querySelector('#stv .stv-list').scrollTop),l0=await lt();
+ await p.evaluate(()=>{const l=document.querySelector('#stv .stv-list'),b=l.getBoundingClientRect();[...l.querySelectorAll('.stv-row')].find(r=>r.getBoundingClientRect().top>b.top+4).click()});await p.waitForTimeout(100);
+ const l1=await lt();ok(l0>40&&Math.abs(l1-l0)<3,o+': a long item list scrolls by touch and keeps its place on a pick ('+l0+', '+l1+')');
  await p.evaluate(()=>[...document.querySelectorAll('#stv .stv-hdr button')].find(x=>x.textContent==='Back').click());await p.waitForTimeout(100);s=await st();
  ok(s&&s.mode==='stv-status',o+': Back from Equip returns to Status');
  await p.evaluate(()=>[...document.querySelectorAll('#stv .stv-hdr button')].find(x=>x.textContent==='Back').click());await p.waitForTimeout(150);s=await st();
