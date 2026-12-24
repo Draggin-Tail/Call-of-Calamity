@@ -966,9 +966,11 @@ function advance(){
     evs.sort(evSort);const e=evs[0];
     alive().forEach(u=>{const d=e.t*sp(u);u.meter+=d;if(u.cast)u.cast.meter+=d});
     if(!e.cast)return e.u;
-    if(!PRE&&!e.u.cast.boss&&window.FX&&FX.wantsPrelude&&FX.wantsPrelude(AB[e.u.cast.a])){ // the casting sequence plays, then the cast resolves and the turn order goes on
-      const u=e.u,c=u.cast,tg=c.t&&c.t.hp>0?c.t:null;PRE=true;busy=true;render();
-      FX.prelude(u,c.a,AB[c.a],tg,c.tile||(tg?{x:tg.x,y:tg.y}:{x:u.x,y:u.y})).then(()=>{PRE=false;busy=false;if(over)return;resolveCast(u);if(over){render();return}nextTurn()});
+    if(!PRE&&camOn()&&(e.u.cast.boss||FX.wantsPrelude(AB[e.u.cast.a]))){ // the casting sequence plays, the cast resolves and is seen, then the turn order goes on
+      const u=e.u,c=u.cast,tg=c.t&&c.t.hp>0?c.t:null,U0=units;PRE=true;busy=true;render();
+      (c.boss?camWait(camLook(u,u,true)):FX.prelude(u,c.a,AB[c.a],tg,c.tile||(tg?{x:tg.x,y:tg.y}:{x:u.x,y:u.y}))).then(async()=>{
+        PRE=false;busy=false;if(over||units!==U0)return;resolveCast(u);if(over){render();return}
+        if(camHold()>0){busy=true;render();await camRest();if(units!==U0||over)return;busy=false}nextTurn()});
       return null;
     }
     resolveCast(e.u);
@@ -983,6 +985,7 @@ function nextTurn(){
   unlurk();active.team=active.baseTeam;active.guard=false;active.hasMovedThisTurn=false;active.movedAny=false;active.tf={};active.riposte=null;for(const k in CR.statuses)if(CR.statuses[k].clearsAtTurnStart)active.st[k]=0;LO.stanceTurnStart(active);active.usedAb=new Set();active.armed=[];active.pulled=null;spent=0;bonus=active.charge*CR.charge.bonusPointsPerCharge+(active.apBonus||0)+LO.pv.turnStart(active);{const L0=LO.ledgerTurn(active);bonus+=L0.bonus;spent=Math.min(L0.owed,apNow()+bonus)} // the Reckoner's loans: credit now, debts paid firstmode=null;menu=null;inspect='';FOCUS=null;
   cartTurnStart(active);active.killRefunded=false;active.freeStep=false;active.blinked=false;LO.fieldTick(rains,active);LO.fieldTick(wilds,active);LO.wildSpread(wilds,active,nbrs);LO.fieldTick(walls,active);LO.fieldTick(banners,active);LO.fieldTick(oils,active);LO.fieldTick(totems,active);LO.fieldTick(holyGround,active);LO.fieldTick(wells,active);LO.fieldTick(rifts,active);LO.corpseTick(corpses,ROUND());syncField();
   if(active.st.charm>0)active.team=active.baseTeam==='P'?'E':'P'; // charmed: fights for the other team during its own turn
+  if(camOn()&&!hidE(active)&&(active.hp>0)&&TICK.some(k=>active.st[k])){FX.lag=camGlide(camAt(active.x,active.y))} // the camera arrives, then the number shows
   for(const k of TICK){ // start of own turn: poison/bleed/burn hurt, regen heals
     const p=active.st[k];if(!p)continue;
     const prev=active.hp,nInst=LO.dotInsts(p).length;let tick=0;
@@ -994,9 +997,12 @@ function nextTurn(){
   }
   if(HZ&&active.hp>0&&!over)hzTurn(active);
   if(active.hp>0&&!over)fieldTurn(active);
+  if(window.FX)FX.lag=0;
   if(active.hp>0&&!over){const n=LO.debtInterest(active);if(n>0){if(window.FX)FX.num(active,n,{dot:'bleed'});say(`${active.n} pays ${n} interest on the Debt`,{dup:1})}} // Crimson Debt
   checkEnd();
-  if(active.hp<=0){if(!over)nextTurn();else render();return}
+  if(active.hp<=0){
+    if(over)render();else if(camHold()>0){const U0=units;busy=true;FOCUSED=active;render();camRest().then(()=>{if(over||units!==U0)return;busy=false;nextTurn()})} // it fell to poison and the like: see it fall
+    else nextTurn();return}
   say(`${active.n}'s turn`+(active.st.charm>0?' (charmed)':''));EV({ev:'turn',actor:active.n,tt:tm(active),hp:active.hp,max:active.max,ap:apNow()+bonus,stat:stText(active)});
   if(!(active.st.empty_mind>0))active.mana=Math.min(active.manaMax,active.mana+active.manaRegen+LO.manaRegenBonus(active)+(LO.totemAura(totems,active,'tide',true,dist)?CR.totems.tideMana:0)); // mana trickles back at the start of your turn
   if(!over&&active.hp>0)skyTurn(active);
@@ -2129,7 +2135,7 @@ function sceneStart(sc,cb){
     prevView:{m:VMODE,t:VIEW.t}}; // scenes are staged in the 3D view at the angle they were made at; the battle's own view comes back at the end
   setView('iso');VIEW.a=VIEW.t=0;if(rotRaf){cancelAnimationFrame(rotRaf);rotRaf=0;rotA=null}
   (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;u.sceneFace=c.face||null;u.title=c.title||'';if(c.fem)u.fem=true;if(c.art)u.art=c.art;if(c.mount)u.mount=c.mount;u.hdg=c.face==='left'?-1:1;if(c.sex)u.sex=c.sex;u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary,fem:!!c.fem,sex:c.sex};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
-  ZOOM=sc.zoom||(innerHeight>innerWidth?1.8:null);if(window.FX)FX.clear();$('setup').style.display='none';$('over').style.display='none';
+  camStop();$('cv').style.transform='';ZOOM=sc.zoom||(innerHeight>innerWidth?1.8:null);if(window.FX)FX.clear();$('setup').style.display='none';$('over').style.display='none';
   $('app').classList.add('scene');sceneUI();render();sceneIntro(SCENE);
 }
 // ---- the opening of a scene, as FFT does it: fade to black, a title card (place, time, the faction it is about), then the board fades up while the
@@ -2308,7 +2314,7 @@ window.Battle={
     if(BATTLE.closeFoe)closeFoeSpawn(); // the guided first fight: one foe starts two tiles from the party's side, so the first hit can be taught // a favor fight can set where each side starts // zone and random encounters: half the time the party starts on the map's far side
     party={P:(BATTLE.playerBuilds||DEF.P).map(normBuild),E:(BATTLE.enemyBuilds||DEF.E).map(normBuild)};
     ['P','E'].forEach(t=>{if(party[t].length>POS[t].length)throw new Error('Map '+MAPKEY+' has '+POS[t].length+' spawn tiles for team '+t+', got '+party[t].length+' units')});
-    if(window.FX)FX.clear();$('setup').style.display='none';start();
+    if(window.FX)FX.clear();camStop();$('setup').style.display='none';start();
   },
   abort(){if(!ENDED){PL=null;over=true;finishBattle(false,true)}}, // retreat: counts as a loss
   scene(sc,cb){sceneStart(sc,cb)},skipScene(){if(SCENE)sceneEnd()},sceneState:()=>SCENE&&{intro:SCENE.intro,closing:SCENE.closing,view:VIEW.a-VIEW.t,id:SCENE.sc.id,i:SCENE.i,speaker:SCENE.speaker&&SCENE.speaker.cid,choice:SCENE.choice,cam:{mode:VMODE,angle:VIEW.t},follow:SCENE.follow&&SCENE.follow.cid,log:SCENE.log.slice(),units:units.map(u=>({id:u.cid,x:u.x,y:u.y}))},
@@ -2433,7 +2439,7 @@ async function moveTo(u,x,y,mcost=moveCost(u),mvr=moveRange(u),std=true,jb=0,aid
   spent+=mcost;u.movedAny=true;if(!(aid&&AB[aid].keepAim))u.aim=0;if(std)u.hasMovedThisTurn=true;say(`${u.n} moves`,{dup:1});EV({ev:'move',actor:u.n,tt:tm(u),fx:u.x,fy:u.y,x:x,y:y,steps:path.length,cost:mcost,dash:!std,hid:hidE(u)});mode=null;menu=null;
   if(std)LO.pv.trail(u,path);
   const was=busy;busy=true;
-  let first=true,ent=null;for(const [px,py] of path){if(zoneCheck(u)||LO.rw.warn(u,{x:px,y:py}))break;ent=[u.x,u.y];u.x=px;u.y=py;if(big(u))trample(u);if(u===active)u.hexMoved=(u.hexMoved||0)+1;if(first||!(COMPOSE&&COMPOSE()))render();first=false;await sleep(CR.ai.moveStepMs);if(trapCheck(u)||LO.nw.halt(u,ent)||moveTriggers(u)||over)break} // interrupts stop the mover
+  let first=true,ent=null;for(const [px,py] of path){if(zoneCheck(u)||LO.rw.warn(u,{x:px,y:py}))break;ent=[u.x,u.y];u.x=px;u.y=py;if(u===active&&camOn()&&!hidE(u))camFollow(px,py);if(big(u))trample(u);if(u===active)u.hexMoved=(u.hexMoved||0)+1;if(first||!(COMPOSE&&COMPOSE()))render();first=false;await sleep(CR.ai.moveStepMs);if(trapCheck(u)||LO.nw.halt(u,ent)||moveTriggers(u)||over)break} // interrupts stop the mover
   if(u.hp>0&&!over)riftStep(u,ent);
   douse(u);
   if(u.hp>0&&!over)fire('onMove',u,{byOwner:true});
@@ -2563,9 +2569,9 @@ function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHEL
   if(mode||!mine)TAPT=null;
   {const q=cfm?preview.unit||(preview.x!==undefined?preview:active):FOCUS&&FOCUS.hp>0?FOCUS:TAPT||active;$('hgt').lastElementChild.textContent=fmtH(ht(q.x,q.y))}
   fitTags();placeHint();placeCoach();
-  if(active!==FOCUSED){FOCUSED=active;FPOS=active.x+','+active.y;FPV=null;focusActive()}
-  else if(FPOS!==active.x+','+active.y){FPOS=active.x+','+active.y;if(!hidE(active))reveal(active.x,active.y)} // it moved: keep it in sight
-  if(cfm||look){const q=look?FOCUS:preview.unit||(preview.self?active:preview),k=q.x+','+q.y;if(FPV!==k){FPV=k;reveal(q.x,q.y)}}else if(FPV){FPV=null;reveal(active.x,active.y)} // the target must not hide under the cards
+  if(active!==FOCUSED){const first=!FOCUSED||FOCUSED==='pl';FOCUSED=active;FPOS=active.x+','+active.y;FPV=null;first?focusActive():camTurn()}
+  else if(FPOS!==active.x+','+active.y){FPOS=active.x+','+active.y;if(!hidE(active)&&!CAM.f&&!CAM.on)reveal(active.x,active.y)} // it moved: keep it in sight
+  if(cfm||look){const q=look?FOCUS:preview.unit||(preview.self?active:preview),k=q.x+','+q.y;if(FPV!==k){FPV=k;reveal(q.x,q.y)}}else if(FPV){FPV=null;if(!CAM.on)reveal(active.x,active.y)} // the target must not hide under the cards
   askMenu();
 }
 const LV_ISO=1.1; // screen height of one level, in hex radii: about a unit's height (user, 2026-11-28; was .55)
@@ -2595,7 +2601,7 @@ const EXT8=extentWH(8,8);
 function extent(){return EXT||(EXT=extentWH(W,H))}
 const inPoly=(x,y,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
 function pickTile(e){
-  const r=$('cv').getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+  const r=$('cv').getBoundingClientRect(),k=r.width/$('cv').offsetWidth||1,px=(e.clientX-r.left)/k,py=(e.clientY-r.top)/k; // k: the camera's push in
   for(let i=HITS.length-1;i>=0;i--)if(HITS[i].polys.some(P=>inPoly(px,py,P)))return HITS[i];
   return null;
 }
@@ -2610,7 +2616,7 @@ function placeHint(){ // the pill goes below the objective, however many lines i
 }
 function setZoom(z){ // the middle of the screen stays put
   const bw=$('bw'),cv=$('cv'),mx=bw.clientWidth/2,my=bw.clientHeight/2,fx=(bw.scrollLeft+mx-cv.offsetLeft)/cv.offsetWidth,fy=(bw.scrollTop+my-cv.offsetTop)/cv.offsetHeight;
-  ZOOM=Math.min(ZMAX,Math.max(1,z));if(!units)return;render();if(SCENE)return;
+  camStop();ZOOM=Math.min(ZMAX,Math.max(1,z));if(!units)return;render();if(SCENE)return;
   bw.scrollLeft=cv.offsetLeft+fx*cv.offsetWidth-mx;bw.scrollTop=cv.offsetTop+fy*cv.offsetHeight-my;askMenu();
 }
 function zoomBy(f){setZoom(ZEFF*f)}
@@ -2621,13 +2627,65 @@ function openArea(){
   const box=bw.getBoundingClientRect(),q=id=>{const e=$(id);return e&&e.offsetHeight?e.getBoundingClientRect():null},c=q('cards'),i=q('info'),hn=$('app').classList.contains('foeturn')?null:q('hint'),t=(hn?hn.bottom:$('hud').getBoundingClientRect().top)-box.top,b=c?c.top-box.top-($('app').classList.contains('confirming')?28:0):h,up=upright();
   return{l:0,t,r:!up&&i?i.left-box.left:w,b,x:i&&!$('app').classList.contains('confirming')?(up?w*.36:(i.left-box.left)/2):w/2,y:(t+b)/2+16,info:up&&i?{l:i.left-box.left,t:i.top-box.top}:null,cam:(e=>e&&{r:e.right-box.left,t:e.top-box.top,b:e.bottom-box.top})(q('cam'))};
 }
+function inOpen(x,y){ // the tile is in the open area, clear of the panels
+  const bw=$('bw'),cv=$('cv'),t=HITS.find(h=>h.x===x&&h.y===y);if(!t)return true;const O=openArea(),px=cv.offsetLeft+t.cx-bw.scrollLeft,py=cv.offsetTop+t.cy-bw.scrollTop,m=26;
+  return px>O.l+m&&px<O.r-m&&py>O.t+44&&py<O.b-m&&!(O.info&&px>O.info.l-m&&py>O.info.t-m)&&!(O.cam&&px<O.cam.r+8&&py>O.cam.t-8&&py<O.cam.b+30);
+}
 function panTo(x,y,how,force){ // scroll the board to a tile; unless forced, only when it is out of the open area
   const bw=$('bw'),t=HITS.find(h=>h.x===x&&h.y===y);if(!bw||!t||bw.scrollWidth<=bw.clientWidth+2&&bw.scrollHeight<=bw.clientHeight+2)return;
-  const cv=$('cv'),O=openArea(),px=cv.offsetLeft+t.cx-bw.scrollLeft,py=cv.offsetTop+t.cy-bw.scrollTop,m=26;
-  if(!force&&px>O.l+m&&px<O.r-m&&py>O.t+44&&py<O.b-m&&!(O.info&&px>O.info.l-m&&py>O.info.t-m)&&!(O.cam&&px<O.cam.r+8&&py>O.cam.t-8&&py<O.cam.b+30))return;
+  const cv=$('cv'),O=openArea();if(!force&&inOpen(x,y))return;
   bw.scrollTo({left:Math.max(0,cv.offsetLeft+t.cx-O.x),top:Math.max(0,cv.offsetTop+t.cy-O.y),behavior:how});
 }
-const reveal=(x,y)=>panTo(x,y,'smooth');
+function reveal(x,y){if(!camOn()){panTo(x,y,'smooth');return}clearTimeout(CAM.tm);CAM.on=false;camZoom(1);if(!inOpen(x,y))camGlide(camAt(x,y))}
+// ---- The battle camera (design/battle_vfx.md, "Camera"): as in FFT, it goes to the caster, on to the target, stays until the numbers are read, and only then to the next unit.
+// One loop moves it. g: a glide under way; f: the tile of a walker it rides behind; z: a slight push in, a CSS scale on the board and its effects; on: it is away from the active unit, showing an effect.
+const CAM={raf:0,t:0,g:null,f:null,q:null,z:1,zg:null,on:false,tm:0,cut:false},CAM_PUSH=1.12;
+const camOn=()=>!!(window.FX&&FX.level>0&&FX.hold&&units&&!SCENE&&!PL&&!document.hidden),camPace=()=>window.FX&&FX.level===1?.6:1;
+const camHold=()=>camOn()&&!CAM.cut?FX.hold():0; // ms until the last hit and its numbers have been seen
+function camAt(x,y){ // where the board is scrolled to with a tile in the middle of the open area; null when all of it is on screen
+  const bw=$('bw'),cv=$('cv'),t=HITS.find(h=>h.x===x&&h.y===y);if(!t||bw.scrollWidth<=bw.clientWidth+2&&bw.scrollHeight<=bw.clientHeight+2)return null;
+  const O=openArea();return[Math.max(0,cv.offsetLeft+t.cx-O.x),Math.max(0,cv.offsetTop+t.cy-O.y)];
+}
+function camGlide(p,ms){ // returns how long it takes, 0 when it is there already
+  clearTimeout(CAM.tm);CAM.f=null;const bw=$('bw');CAM.g=null;if(!p)return 0;
+  p=[Math.min(p[0],Math.max(0,bw.scrollWidth-bw.clientWidth)),Math.min(p[1],Math.max(0,bw.scrollHeight-bw.clientHeight))];
+  const x0=bw.scrollLeft,y0=bw.scrollTop,d=Math.hypot(p[0]-x0,p[1]-y0);if(d<6)return 0;
+  if(scStill()||!camOn()){bw.scrollLeft=p[0];bw.scrollTop=p[1];return 0}
+  ms=(ms||Math.max(260,Math.min(620,220+d*.8)))*camPace();CAM.g={x0,y0,x1:p[0],y1:p[1],t0:performance.now(),ms};camRun();return ms;
+}
+function camFollow(x,y){if(scStill()){camGlide(camAt(x,y));return}clearTimeout(CAM.tm);CAM.g=null;CAM.on=false;camZoom(1);const bw=$('bw');if(!CAM.f)CAM.q=[bw.scrollLeft,bw.scrollTop];CAM.f=[x,y];camRun()}
+function camZoom(z){if(scStill())z=1;if((CAM.zg?CAM.zg.z1:CAM.z)===z)return;CAM.zg={z0:CAM.z,z1:z,t0:performance.now(),ms:520*camPace()};camRun()}
+function camRun(){if(!CAM.raf){CAM.t=performance.now();CAM.raf=requestAnimationFrame(camStep)}}
+function camStep(){
+  CAM.raf=0;const bw=$('bw'),cv=$('cv'),t=performance.now(),dt=Math.min(64,t-CAM.t),ease=k=>k<.5?4*k*k*k:1-Math.pow(2-2*k,3)/2;CAM.t=t;if(SCENE){camStop();return}
+  if(CAM.g){const G=CAM.g,k=Math.min(1,(t-G.t0)/G.ms),e=ease(k);bw.scrollLeft=G.x0+(G.x1-G.x0)*e;bw.scrollTop=G.y0+(G.y1-G.y0)*e;if(k>=1)CAM.g=null}
+  else if(CAM.f){const p=camAt(...CAM.f),k=1-Math.pow(.88,dt/16.7);if(!p)CAM.f=null;else{const q=CAM.q;q[0]+=(p[0]-q[0])*k;q[1]+=(p[1]-q[1])*k;bw.scrollLeft=q[0];bw.scrollTop=q[1];
+    if(Math.hypot(p[0]-q[0],p[1]-q[1])<2)CAM.f=null}}
+  if(CAM.zg){const Z=CAM.zg,k=Math.min(1,(t-Z.t0)/Z.ms);CAM.z=Z.z0+(Z.z1-Z.z0)*ease(k);if(k>=1){CAM.z=Z.z1;CAM.zg=null}}
+  camScale();if(CAM.g||CAM.f||CAM.zg||CAM.z!==1)CAM.raf=requestAnimationFrame(camStep);
+}
+function camScale(){const bw=$('bw'),cv=$('cv'),one=CAM.z===1,O=one?null:openArea(),o=one?'':(bw.scrollLeft+O.x-cv.offsetLeft)+'px '+(bw.scrollTop+O.y-cv.offsetTop)+'px',s=one?'':'scale('+CAM.z+')';
+  for(const e of [cv,$('fxc')])if(e&&e.style.transform!==s||e&&s){e.style.transformOrigin=o;e.style.transform=s}}
+function camStop(){cancelAnimationFrame(CAM.raf);clearTimeout(CAM.tm);Object.assign(CAM,{raf:0,g:null,f:null,zg:null,z:1,on:false,cut:false});if(!SCENE)camScale()}
+// Frames an action: both ends when they fit, else the target. Unless forced it stays put while the target is in sight. Returns the ms it takes.
+function camLook(u,aim,force){
+  if(!camOn()||!aim)return 0;CAM.on=true;const near=!u||hidE(u);if(!force&&inOpen(aim.x,aim.y))return 0;
+  let p=camAt(aim.x,aim.y);const q=near?null:camAt(u.x,u.y),O=openArea();if(p&&q&&Math.abs(p[0]-q[0])<(O.r-O.l)*.55&&Math.abs(p[1]-q[1])<(O.b-O.t)*.45)p=[(p[0]+q[0])/2,(p[1]+q[1])/2];
+  return camGlide(p);
+}
+function camTurn(){ // to the active unit, once whatever is playing has been seen
+  if(!camOn()){focusActive();return}
+  clearTimeout(CAM.tm);const w=CAM.on?camHold():0;if(w>0){CAM.tm=setTimeout(camTurn,w);return}
+  CAM.on=false;camZoom(1);if(active&&!hidE(active))camGlide(camAt(active.x,active.y));
+}
+const camWait=ms=>ms>0?sleep(ms):Promise.resolve();
+async function camRest(){CAM.cut=false;for(let i=0,w;i<40&&(w=camHold())>0;i++)await sleep(Math.min(w,80));CAM.cut=false} // the board stays as it is until the hit and its numbers are seen; a tap cuts it short
+// The AI's weapon skills and shots: the camera gets there first. Spells bring their own sequence (FX.prelude); a trap is never pointed at.
+function camAct(u,a,t,aim,how){
+  const A=AB[a],p=aim||t;if(!camOn()||!A||A.ct>0||A.k==='self'||A.k==='trap'||!p||p===u||FX.wantsPrelude(A))return act(u,a,t,aim,how);
+  const ms=camLook(u,p);return ms?sleep(ms).then(()=>act(u,a,t,aim,how)):act(u,a,t,aim,how);
+}
+['touchmove','wheel'].forEach(n=>$('bw').addEventListener(n,()=>{CAM.g=CAM.f=null;clearTimeout(CAM.tm)},{passive:true})); // your own hand on the board wins
 function focusActive(force){ // the active unit (or your deployment area) in the middle of the open area
   const p=PL?POS.P[0]&&{x:POS.P[0][0],y:POS.P[0][1]}:active;if(p)panTo(p.x,p.y,force?'smooth':'auto',true);
 }
@@ -3185,7 +3243,9 @@ if(window.FX){
   FX.init({host:$('bw'),canvas:()=>$('cv'),
     proj:(x,y,lift)=>{const [wx,wy]=wpos(x,y),d=hv(x,y)*LV*FXP.R,[px,py]=FXP.P2(wx,wy,d+(lift||0));return[px,py,FXP.R]},
     footprint:(u,A,tile)=>[...aoeFootprint(u,A,tile).tiles].map(k=>k.split(',').map(Number)),
-    focus:reveal, // the spell's target: pan only when it is out of sight
+    // the camera (index.html CAM): to the caster with a slight push in, then to the target; look: an effect about to play must be in sight. ms each takes.
+    cam:{caster:u=>{if(!camOn())return 0;CAM.on=true;camZoom(CAM_PUSH);return camGlide(camAt(u.x,u.y))},
+      target:(u,aim,now)=>{const ms=camLook(u,aim,true);if(now&&ms){const G=CAM.g;if(G)G.ms=1;return 0}return ms},look:(u,aim)=>camLook(u,aim)},
     shape:u=>{const s=!u.totem&&!u.art&&!u.mount&&window.SPR&&SPR.shape(u,VMODE==='top');if(!s)return null;const k=big(u)?2.7:1,o=big(u)?-.4:0;return{foot:s.foot*k+o,head:s.head*k+o}}, // a giant is drawn 2.7 times as large, a little low
     units:()=>units&&!PL&&!SCENE?alive():[],mine:u=>tm(u)===VIEWER,hidden:u=>hidE(u),stepMs:CR.ai.moveStepMs,dist:(a,b)=>dist(a,b),unitAt:(x,y)=>!!alive().find(v=>v.x===x&&v.y===y),unitOn:(x,y)=>alive().find(v=>v.x===x&&v.y===y)||null,
     ground:()=>groundList(),
@@ -3211,6 +3271,7 @@ function guard(){menu=null;const gcost=guardCost(active);if(gcost===null||isBloc
 async function tap(x,y){
   if(over)return;
   if(busy&&window.FX&&FX.skipSeq&&FX.skipSeq())return; // a tap cuts the casting sequence short
+  if(busy&&CAM.on&&FX.settle()<=0){CAM.cut=true;return} // or the wait on its numbers
   if(PL){placeTap(x,y);return}
   const ut=atR(x,y);
   if(!mode||busy||isAI(active)){const same=ut&&(ut===FOCUS||ut===active);FOCUS=same?null:ut||null;TAPT=ut?null:{x,y};inspect=same?'':ut&&inspectable(ut)?'Hold a card for full status':ut?`${ut.n}: ${ut.hp}/${ut.max} HP · height ${fmtH(ht(x,y))}${stText(ut)?' · '+stText(ut):''}`:ICE.has(x+','+y)?'Ice':wet(x,y)?'Water: '+WADES[wet(x,y)].toLowerCase():(BLDG.has(x+','+y)?bldText(x+','+y):`Height ${fmtH(ht(x,y))} tile.${fieldText(x,y)} Hold a tile to read the height rules.`);render();return}
@@ -3293,6 +3354,7 @@ async function confirmAct(how){ // how: 'follow' or 'spot', for a cast on a hex 
   if(!over&&active.hp<=0){say(`${active.n} falls`);nextTurn();return}
   render();
   if(!over&&window.FX&&FX.settle&&FX.settle()>0){busy=true;await fxSettle();busy=false;render()} // let the spell's hit land first
+  if(!over&&CAM.on)camTurn(); // and once its numbers are read, back to the unit
 }
 // Waits (at most 4 s) until the last spell effect's hit has played. Visual only: rules have already resolved.
 async function fxSettle(){if(!window.FX||!FX.settle)return;let w=FX.settle();for(let i=0;w>0&&i<40;i++){await sleep(Math.min(w,100));w=FX.settle()}}
@@ -3314,7 +3376,7 @@ function aiWalk(u,foes){
   while(pq.length){let bi=0;for(let i=1;i<pq.length;i++)if(pd.get(pq[i][0]+','+pq[i][1])<pd.get(pq[bi][0]+','+pq[bi][1]))bi=i;const [x,y]=pq.splice(bi,1)[0],k0=x+','+y;if(pdDone.has(k0))continue;pdDone.add(k0);const d=pd.get(k0);for(const [nx,ny] of nbrs(x,y)){const k=nx+','+ny;if(!inb(nx,ny)||pdDone.has(k)||ROCKS.includes(k)||(GATE&&u.team===GATE.team&&gateAt(nx,ny))||LO.wallBlocks(walls,nx,ny,u.team)||!canStep(nx,ny,x,y,pdJ))continue;pdSet(k,d+TER.stepCost(nx,ny,x,y),nx,ny)}for(const l of hops(u,x,y,pdJ)){const k=l.x+','+l.y;if(pdDone.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,l.x,l.y,u.team)||Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>pdJ)continue;pdSet(k,d+l.n+TER.rise(ht(l.x,l.y),ht(x,y)),l.x,l.y)}}
   return (x,y)=>{const v=pd.get(x+','+y);return v===undefined?-1:v};
 }
-function aiEnv(){return {mayWait:!OBJ&&!GATE,EFX:window.GAME_EFFECTS,AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,abBonus,abMult,abPct,act,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,onWinch,petOf,pushPath,reach,reviveSpots,riftTileOk,rifts,rods,shareAt,shoreSteps,slipMap,sp,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walls,wells,wet,wilds,
+function aiEnv(){return {mayWait:!OBJ&&!GATE,EFX:window.GAME_EFFECTS,AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,abBonus,abMult,abPct,act:camAct,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,onWinch,petOf,pushPath,reach,reviveSpots,riftTileOk,rifts,rods,shareAt,shoreSteps,slipMap,sp,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walls,wells,wet,wilds,
   seq:(x,f)=>Promise.resolve(x).then(f),openGateBy:u=>{spent+=AB.open_gate.c;openGate(u);checkEnd()},walkDist:aiWalk,reachSafe:u=>reach(u,moveRange(u),0,hzAvoid()),
   rockAt:(x,y)=>ROCKS.includes(x+','+y),leapTo:(u,x,y)=>{leapTo(u,x,y);render()}}}
 // Confused: acts on its own with a random attack, debuff, heal or buff on a random unit of EITHER team in range; with nothing in range it walks toward the nearest unit (lowest HP breaks ties).
@@ -3330,7 +3392,7 @@ async function aiConfused(u,L){
     const pool=alive().filter(t=>!LO.fears(u,t)&&(A.k==='heal'||A.k==='buff'||t!==u)&&!(A.swap&&t===u)&&(t===u||!hidden(t))&&inRange(u,A,t.x,t.y)&&!(A.minR&&dist(u,t)<A.minR));
     if(pool.length)plays.push([a,pool]);
   }
-  if(plays.length){const [a,pool]=plays[Math.floor(Math.random()*plays.length)];await act(u,a,pool[Math.floor(Math.random()*pool.length)]);return true}
+  if(plays.length){const [a,pool]=plays[Math.floor(Math.random()*plays.length)];await camAct(u,a,pool[Math.floor(Math.random()*pool.length)]);return true}
   if(L>=moveCost(u)&&!isBlocked(u,'move')&&!(CR.movement.standardMoveOncePerTurn&&u.hasMovedThisTurn)){
     let best=null,bd=n0.d;
     for(const k of reach(u).keys()){const [x,y]=k.split(',').map(Number),d=dist({x,y},n0.f);if(d<bd){bd=d;best=[x,y]}}
@@ -3421,7 +3483,7 @@ async function warderTurn(u){
   await sleep(CR.ai.thinkDelayMs);
   if(P.x!==u.x||P.y!==u.y){await moveTo(u,P.x,P.y);render()}
   const A=u.hp>0&&!over&&LO.resolve(u,AB.spirit_bite),t=P.t;
-  if(A&&t&&t.hp>0&&inRange(u,A,t.x,t.y)&&cost(u,'spirit_bite')<=left()&&!blockReason(u,'spirit_bite')){await act(u,'spirit_bite',t);await fxSettle();render()}
+  if(A&&t&&t.hp>0&&inRange(u,A,t.x,t.y)&&cost(u,'spirit_bite')<=left()&&!blockReason(u,'spirit_bite')){await camAct(u,'spirit_bite',t);await fxSettle();render()}
 }
 async function ai(){
   busy=true;const u=active;
@@ -3437,6 +3499,7 @@ async function ai(){
     }
     }
   }catch(e){console.error(e)}
+  if(!over)await camRest(); // its last blow is seen before the camera leaves
   busy=false;
   if(over)return;
   if(u.hp<=0)nextTurn();else endTurn(); // a unit that died on its own turn (counter) just passes the turn on

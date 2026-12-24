@@ -9,7 +9,7 @@ const here = __dirname, root = path.join(here, '..');
 
 // changed file (under game/) -> tests. Every matching line adds its tests; tload is added for any game file.
 const RULES = [
-  [/^index\.html$/, 'tparity trules thud'],
+  [/^index\.html$/, 'tparity trules thud tcamera'],
   [/^data\/simEngine\.js$/, 'tparity'],
   [/^data\/ai\.js$/, 'tai_vs'],
   [/^data\/effect_values\.js$/, 'teffects tai_vs'],
@@ -57,7 +57,7 @@ const RULES = [
   [/^data\/hunts\.js$/, 'thunt'],
   [/^data\/arena\w*\.js$/, 'tarena_scenes tscene_arena'],
   [/^data\/(scenes|scene_talk|meetings)\.js$/, 'tscenes tscene tscene_meet'],
-  [/^fx(_\w+)?\.js$/, 'tvfx'],
+  [/^fx(_\w+)?\.js$/, 'tvfx tcamera'],
   [/^item_icons\.js$|^icons\.png$/, 'ticons'],
   [/^(sprites\.js|sprites\/)/, 'tlpc_sprites tmonster_art tkey_sprites telf_art'],
   [/^(portraits\.js|portraits)/, 'tnpc telf_art'],
