@@ -369,7 +369,7 @@ function applyShell(bf){LANDS=bf.landmarks||[];HAZE=bf.haze||0;SHELL=bf.shell||n
 // KIT says how a kind is painted: wall texture, roof or top texture, timber frame, windows, battlements, stakes.
 const KIT={
   cottage:{name:'Cottage roof',wall:'plaster',roof:'thatch',frame:1,win:1,pitch:1},
-  barn:{name:'Barn roof',wall:'planks',roof:'shingle',frame:1,pitch:1,wide:1},
+  barn:{name:'Barn roof',wall:'siding',roof:'shingle',frame:1,pitch:1,wide:1},
   chapel:{name:'Chapel roof',wall:'ashlar',roof:'slate',win:'arch',pitch:1},
   barracks:{name:'Barracks roof',wall:'plaster',roof:'rooftile',frame:1,win:1,pitch:1},
   tower:{name:'Tower top',wall:'ashlar',top:'stone',crenel:1,win:'slit'},
@@ -400,23 +400,23 @@ const KIT={
   stall:{name:'Market stall',wall:'planks',roof:'awning_red',pitch:1},
   stallb:{name:'Market stall',wall:'planks',roof:'awning_blue',pitch:1},
   river:{name:'River',wall:'stone',top:'water',tint:'rgba(126,226,188,.36)'},
-  bridge:{name:'Bridge',wall:'logs',top:'planks',tint:'rgba(96,58,26,.5)'},
+  bridge:{name:'Bridge',wall:'logs',top:'planks',tint:'rgba(96,58,26,.14)'},
   fountain:{name:'Fountain',wall:'ashlar',top:'water',solid:1,fountain:1},
   steps:{name:'Stone steps',wall:'ashlar',top:'stone'},
   paving:{name:'Stonework',wall:'ashlar',top:'stone',lip:1},
   wall:{name:'Yard wall',wall:'ashlar',top:'stone',lip:1},
-  scaffold:{name:'Timber scaffold',wall:'logs',top:'planks',lip:1,tint:'rgba(96,58,26,.5)'},
+  scaffold:{name:'Timber scaffold',wall:'logs',top:'planks',lip:1,tint:'rgba(96,58,26,.14)'},
   bone:{name:'Bone bridge',wall:'plaster',top:'plaster',lip:1,rib:1,tint:'rgba(214,200,160,.38)'},
   quay:{name:'Stone quay',wall:'ashlar',top:'stone',lip:1},
   terrace:{name:'Walled terrace',wall:'ashlar',top:'grass',lip:1},
   field:{name:'Walled terrace',wall:'ashlar',lip:1}, // no top of its own: the theme's ground
   basalt:{name:'Basalt columns',wall:'stone',top:'stone',lip:1,tint:'rgba(22,20,30,.5)'},
   glass:{name:'Fused glass',wall:'stone',top:'water',lip:1,tint:'rgba(120,255,200,.34)'},
-  barge:{name:'Barge deck',wall:'planks',top:'planks',lip:1,tint:'rgba(58,14,8,.6)'},
+  barge:{name:'Barge deck',wall:'planks',top:'planks',lip:1,tint:'rgba(58,14,8,.4)'},
   ice:{name:'River ice',wall:'stone',top:'snow',lip:1,tint:'rgba(120,195,240,.42)'},
   shallow:{name:'Shallows',wall:'stone',top:'water',tint:'rgba(88,104,60,.34)'},
   rootshelf:{name:'Root shelf',wall:'logs',lip:1,tint:'rgba(30,18,6,.42)'},
-  crates:{name:'Stacked crates',wall:'planks',top:'planks',crate:1,tint:'rgba(110,70,30,.42)'}};
+  crates:{name:'Stacked crates',wall:'planks',top:'planks',crate:1,tint:'rgba(110,70,30,.12)'}};
 let ICE=new Map();
 const mapIce=()=>new Map((LOFM&&LOFM.frozen||[]).map(k=>[k,{owner:null,turns:Infinity}])); // a frozen river: it lasts until fire thaws it
 let WATER=new Map(); // water lying on flat tiles: 'x,y' -> depth 1..4 (data/water.js)
@@ -2713,11 +2713,12 @@ function boardBase(){
   const {mx,my}=extent(),byH=(ah-8)*(2*mx+.3)/(2*my*KY+MAXH*LV+headroom());
   return Math.max(200,Math.min(aw,byH));
 }
-// Board textures: tile tops, cliff faces, walls, water and lava (Screaming Brain Studios Tiny Texture Packs, CC0; game/tex/).
+// Board textures: tile tops, cliff faces, walls, water, lava, roofs, doors and windows (Google art, cut by tools/tex/build.py; game/tex/).
 // Each theme names [top, side] textures; the theme's hue is laid over them and height shades the tops. ?tex=0 draws the old flat colours.
 const TEX=!/[?&]tex=0/.test(location.search),TEXI={};
 const TEXF={parlor:['planks','ashlar',.1],library:['planks','stone_dark',.16],hall:['ashlar','ashlar',.12],undercroft:['cobble','stone_dark'],wardhall:['ashlar','ashlar',.14],counting:['planks','planks',.14],greenroom:['planks','ashlar',.08],circle:['ashlar','stone_dark',.2],chapel:['stone','ashlar'],plains:['grass','dirt'],meadow:['grass','dirt'],forest:['grass','dirt'],highland:['grass','cliff_stone'],wheat:['grass_dry','dirt'],camp:['grass_dry','dirt'],deepwood:['grass_dark','dirt_dark'],marsh:['grass_wet','mud'],fen:['grass_wet','mud'],swamp:['mud','dirt_dark'],
   ash:['ash','cliff_stone'],salt:['sand','sand'],quarry:['sand','cliff_stone'],volcanic:['dirt_dark','stone_dark'],stone:['stone','cliff_stone'],ruins:['stone','cliff_stone'],crypt:['stone_dark','stone_dark'],cave:['stone_dark','stone_dark'],obsidian:['stone_dark','stone_dark'],glass:['stone','cliff_stone',.38],snow:['snow','cliff_stone'],steel:['stone','cliff_stone']};
+if(window.PROPART)PROPART.onload=()=>{if(units&&LAST)drawBoard(...LAST)}; // a painted prop's strip has arrived
 function texImg(n){let i=TEXI[n];if(!i){i=TEXI[n]=new Image();i.onload=()=>{i.ok=1;if(units&&LAST)drawBoard(...LAST)};i.src='tex/'+n+'.png'}return i.ok?i:null}
 // Everything the terrain layer (TCV) depends on, as one string. drawBoard skips the terrain when it has not changed:
 // two renders in a row (the end of a move, then the menu) cost one full draw. Anything new that drawTile reads must go in here.
@@ -2726,7 +2727,7 @@ const ZONEC={tree:'rgba(120,205,120,.2)',null:'rgba(120,110,190,.32)',mark:'rgba
 function boardSig(mm,tg,stl,A,w,hh,dpr){
   const aim=!!(A||(tg&&tg.length)); // only aiming reads where units stand (range, targets); glyphs under units are hidden in COMPOSE
   const U=(units||[]).concat(totems).map(u=>[aim?u.x+','+u.y+','+(u.hp>0?1:0)+','+(seenU(u)?1:0):'',u.cast?[u.cast.a,u.cast.tile&&u.cast.tile.x,u.cast.tile&&u.cast.tile.y,u.cast.t&&u.cast.t.hp>0?u.cast.t.x+','+u.cast.t.y:'',u.cast.boss?BOSS.danger(u).join(';'):''].join(':'):''].join(','));
-  let tex=0;for(const k in TEXI)if(TEXI[k].ok)tex++;
+  let tex=window.PROPART?PROPART.arrived():0;for(const k in TEXI)if(TEXI[k].ok)tex++;
   return [ARENA?ARENA.sig():'',PACKS.map(p=>p.x+','+p.y).join(' '),w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
     [...mm.keys()].join(' '),(tg||[]).map(u=>u.x+','+u.y).join(' '),(stl||[]).join(' '),A?oid(A):'',aim&&active?active.x+','+active.y:'',
     PREV?[[...PREV.tiles].join(' '),[...PREV.hit].join(' '),PREV.ally?1:0].join('|'):'',SPLASH?[...SPLASH.tiles].join(' ')+'|'+[...SPLASH.hit].map(f=>f.x+','+f.y).join(' '):'',
@@ -2736,7 +2737,11 @@ function boardSig(mm,tg,stl,A,w,hh,dpr){
 const WILD_LOOK={thorn:{g:'✱',rgb:'120,200,110'},burn:{g:'♨',rgb:'255,140,60'},vine:{g:'§',rgb:'80,180,150'},briar:{g:'❋',rgb:'170,190,80'}};
 function songZones(){const m=new Map();if(units)for(const u of alive())for(const s of u.songs||[])if(AB[s.a].k==='dmg')for(const [x,y] of SH.footprint(AB[s.a],u,s,inb))m.set(x+','+y,u.baseTeam);return m} // where damage songs will sound again
 // a giant on the board needs more sky above the far row, or its raised fists are cut off
-const headroom=()=>HEADROOM+(units&&units.some(big)?2.4:0);
+const headroom=()=>HEADROOM+Math.max(units&&units.some(big)?2.4:0,tallTop());
+// sky above the board for tall props on its far side: how far the tallest one's top would stand out of the picture, in hex units
+function tallTop(){if(!window.PROPART||VMODE==='top'||ARENA)return 0;let m=0;const {my}=extent();
+  for(const k in PROPS){const up=PROPART.high(PROPS[k]);if(up<=2.8)continue;const [x,y]=k.split(',').map(Number),[wx,wy]=wpos(x,y),ry=rot(wx-CEN.x,wy-CEN.y,VIEW.a)[1];m=Math.max(m,up-(ry+my)*KY-(MAXH-hv(x,y))*LV)}
+  return m}
 const HEXR=()=>(upright()?38:33.4)*Math.max(1,Math.min(1.6,Math.min(innerWidth,innerHeight)/430)); // a hex's radius at the default zoom (user, 2026-12-22: about 1.1x the board art upright, .95x sideways)
 function drawBoard(mm,tg,stl,A){
   const SONGZONES=songZones();
@@ -2751,7 +2756,7 @@ function drawBoard(mm,tg,stl,A){
   const SIG=boardSig(mm,tg,stl,A,w,hh,dpr)+(GATE&&GATE.open?'|open':'');if(SIG===TSIG&&COMPOSE&&COMPOSE())return; // nothing on the terrain changed since the last draw: put the units on it again
   TSIG=null;TDRAWS++;
   const cg=cv.getContext('2d'),tg0=TCV.getContext('2d');let g=tg0;g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,hh);
-  HITS=[];
+  HITS=[];const LOOK=[]; // where the tiles on offer (moves, targets) stand: a tall prop in front of one is drawn see-through
   if(ARENA)ARENA.backdrop(g,w,hh,ARENA.level());
   const castAt=new Map(); // tile -> casters aiming at it (render() keeps a following cast on its unit: LO.castTrack)
   for(const c of alive())if(c.cast){const T=c.cast.tile;if(T)castAt.set(T.x+','+T.y,1)}
@@ -2760,10 +2765,13 @@ function drawBoard(mm,tg,stl,A){
   const P2=(wx,wy,z)=>{const [rx,ry]=rot(wx-CEN.x,wy-CEN.y,th);return[w/2+rx*R,cys+ry*R*KY-z,ry]};
   FXP={P2,R};
   if(window.SPR)SPR.frame((x,y)=>{const [wx,wy]=wpos(x,y);return P2(wx,wy,hv(x,y)*LV*R)});
+  if(!SCENE){const at=(x,y)=>{const [wx,wy]=wpos(x,y),p=P2(wx,wy,hv(x,y)*LV*R);LOOK.push([p[0],p[1]])};for(const k of [...mm.keys(),...stl])at(...k.split(',').map(Number));for(const t of tg)if(t)at(t.x,t.y)}
+  const fadeOf=(pk,cx,cy,over)=>{const up=window.PROPART?PROPART.high(pk):0;if(!up||VMODE==='top')return 0;if(over)return .3;const wd=PROPART.box(pk)[0]*R*.75;return LOOK.some(([x,y])=>Math.abs(x-cx)<wd&&y<cy-R*.5&&y>cy-up*R)?.5:0};
   const poly=(P,fill,stroke,lw=1)=>{g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}};
   const ell=(cx,cy,rx,fill,stroke,lw,dash)=>{g.beginPath();g.ellipse(cx,cy,rx,rx*KY,0,0,7);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.setLineDash(dash||[]);g.strokeStyle=stroke;g.lineWidth=lw;g.stroke();g.setLineDash([])}};
   const TXF=TEX&&(TEXF[THEME]||TEXF.stone),PAT={},TS=2.4/128; // texture: one 128px image spans 2.4 hex widths
-  const pat=n=>{if(n in PAT)return PAT[n];const im=texImg(n);return PAT[n]=im?g.createPattern(im,'repeat'):null};
+  const pat=n=>{if(n in PAT)return PAT[n];const im=texImg(n);if(!im)return PAT[n]=null;
+    const pt=g.createPattern(im,'repeat'),set=pt.setTransform.bind(pt),k=128/im.width;pt.setTransform=m=>set(k===1?m:DOMMatrix.fromMatrix(m).scale(k));return PAT[n]=pt}; // every scale below counts 128 px to an image, whatever its real size
   const texTop=(P,n,d,dark)=>{const pt=pat(n);if(!pt)return false;pt.setTransform(new DOMMatrix().translateSelf(w/2,cys-d).scaleSelf(R,R*KY).rotateSelf(th).translateSelf(-CEN.x,-CEN.y).scaleSelf(TS));poly(P,pt);if(dark)poly(P,dark);return true};
   // a side face's texture runs level along its hex side (u, the face's ground line) and straight down (v), anchored at the ground,
   // so courses of brick, planks and strata stay level and line up from face to face as the board turns
@@ -2800,6 +2808,7 @@ function drawBoard(mm,tg,stl,A){
   const roofCorner=(x,y,i,bk)=>{const [wx,wy]=wpos(x,y),an=(-90+60*i)*Math.PI/180;return bk._roofZ(wx+Math.cos(an),wy+Math.sin(an))+lip(x,y)};
   const pitchOf=k=>{const b=BLDG.get(k);return b&&KIT[b.kind].pitch?b:null};
   const outEdge=(bk,x,y,i)=>{const [a,b]=NB6(x,y)[i];return!inb(a,b)||BLDG.get(a+','+b)!==bk};
+  const DOORH=2.5/LV; // a door's height in levels: a little over a person's
   // one side face: roof band above the eaves (pitched kinds), then the wall with its frame, footing and a window or the door on outside faces
   const bldFace=(W4,i,x,y,fdk)=>{
     const A=W4[3],B=W4[2],U=LV*R,za=(A[1]-W4[0][1])/U,zb=(B[1]-W4[1][1])/U,bk=BLDG.get(x+','+y),K=KIT[bk.kind],h=hv(x,y),dark=`rgba(0,0,0,${.12+.4*fdk})`,ref=[A,B];
@@ -2809,6 +2818,11 @@ function drawBoard(mm,tg,stl,A){
     if(eb)texSide([pt(0,za-eb),pt(1,zb-eb),pt(1,zb),pt(0,za)],K.roof,x*R,0,dark,ref);
     texSide([pt(0,0),pt(1,0),pt(1,zb-eb),pt(0,za-eb)],K.wall,x*R,0,dark,ref);
     const quad=(v0,v1)=>[at(0,v0),at(1,v0),at(1,v1),at(0,v1)];
+    // a painted door or window laid on the wall: n the picture (tex/front_<n>.png), its middle at u along the face, z0 to z1 up from the ground (in levels), w wide
+    const front=(n,u,z0,z1,w,lit)=>{const im=texImg('front_'+n);if(!im)return false;const [L,Q]=A[0]<=B[0]?[A,B]:[B,A],P=(f,z)=>[L[0]+(Q[0]-L[0])*f,L[1]+(Q[1]-L[1])*f-z*U],a=P(u-w/2,z1),b=P(u+w/2,z1),c=P(u-w/2,z0);
+      g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.transform((b[0]-a[0])/im.width,(b[1]-a[1])/im.width,(c[0]-a[0])/im.height,(c[1]-a[1])/im.height,a[0],a[1]);g.drawImage(im,0,0);
+      g.restore();const e=[P(u-w/2,z1),P(u+w/2,z1),P(u+w/2,z0),P(u-w/2,z0)];if(fdk>.05&&!n.startsWith('arch'))poly(e,`rgba(0,0,0,${.3*fdk})`);
+      if(lit&&LAMPLIT>.05){const q=lit;poly([P(u-w*q[0],z0+(z1-z0)*q[2]),P(u+w*q[0],z0+(z1-z0)*q[2]),P(u+w*q[0],z0+(z1-z0)*q[1]),P(u-w*q[0],z0+(z1-z0)*q[1])],`rgba(255,196,110,${.62*LAMPLIT})`)}return true};
     if(K.trim&&out&&wt>1){const b=v=>v/wt;poly([at(0,0),at(1,0),at(1,b(.26)),at(0,b(.26))],'rgba(250,240,212,.8)');g.strokeStyle='#c9a24a';g.lineWidth=Math.max(1.5,R*.07);ln2(at(0,b(.34)),at(1,b(.34)))}
     if(K.palace){ // the palace's masonry: a cream wash, string courses, and per face a window, or the door, rose or banner the map names
       poly(quad(0,1),K.paint);if(K.pitch)texSide([pt(0,za-eb),pt(1,zb-eb),pt(1,zb),pt(0,za)],K.roof,x*R,0,dark,ref),poly([pt(0,za-eb),pt(1,zb-eb),pt(1,zb),pt(0,za)],K.tint);
@@ -2849,7 +2863,9 @@ function drawBoard(mm,tg,stl,A){
     const door=bk.door&&bk.door[0]===x&&bk.door[1]===y&&bk.door[2]===i,lw=Math.max(1,R*.06);
     if(door&&K.gate){const top=Math.max(.15,1-1.6/Math.max(1,h));g.beginPath();const p0=at(.18,1),p1=at(.82,1),q1=at(.82,top+.12),q0=at(.18,top+.12),m=at(.5,top);g.moveTo(p0[0],p0[1]);g.lineTo(q0[0],q0[1]);g.quadraticCurveTo(m[0],m[1]-R*.15,q1[0],q1[1]);g.lineTo(p1[0],p1[1]);g.closePath();g.fillStyle='#17120d';g.fill();g.strokeStyle='#5a5246';g.lineWidth=lw*1.5;g.stroke();
       g.strokeStyle='rgba(120,110,95,.7)';g.lineWidth=Math.max(1,R*.04);for(const f of [.32,.5,.68])ln2(at(f,top+.08),at(f,1));for(const v of [top+.35,top+.6,top+.85])ln2(at(.2,v),at(.8,v))} // portcullis
+    else if(door&&front(K.win==='arch'?'arch_door':'door',.5,0,Math.min(wt*.88,DOORH),K.wide?.82:.62)){}
     else if(door){const w0=K.wide?.15:.28,w1=K.wide?.85:.72;poly([at(w0,.3),at(w1,.3),at(w1,1),at(w0,1)],'#4a2f18',BEAM,lw);g.strokeStyle='rgba(20,12,6,.6)';g.lineWidth=1;for(const f of K.wide?[.38,.5,.62]:[.43,.57])ln2(at(f,.32),at(f,1));if(K.wide){g.strokeStyle=BEAM;g.lineWidth=lw;ln2(at(w0,.3),at(.5,1));ln2(at(w1,.3),at(.5,1))}}
+    else if(K.win&&K.win!=='slit'&&(K.win==='arch'?front('arch_window',.5,wt*.34,Math.min(wt*.92,wt*.34+DOORH*.72),.5,[.26,.14,.7]):front((x*5+y*3+i)%3?'window':'shutters',.5,wt*.4,Math.min(wt*.9,wt*.4+DOORH*.55),(x*5+y*3+i)%3?.44:.8,[(x*5+y*3+i)%3?.25:.17,.18,.8]))){}
     else if(K.win==='arch'){const p0=at(.38,.6),p1=at(.62,.6),m=at(.5,.18);g.beginPath();g.moveTo(p0[0],p0[1]);g.lineTo(...at(.38,.3));g.quadraticCurveTo(m[0],m[1],...at(.62,.3));g.lineTo(p1[0],p1[1]);g.closePath();g.fillStyle='#1d1812';g.fill();g.strokeStyle='#6b6458';g.lineWidth=lw;g.stroke();g.fillStyle=LAMPLIT>.5?`rgba(255,196,110,${LAMPLIT*.85})`:`rgba(120,170,230,${.22-.12*fdk})`;g.fill()}
     else if(K.win==='slit'){g.strokeStyle='#14110d';g.lineWidth=Math.max(2,R*.09);ln2(at(.5,.25),at(.5,.45))}
     else if(K.win){poly([at(.3,.22),at(.7,.22),at(.7,.55),at(.3,.55)],'#1d1812',BEAM,lw);poly([at(.34,.26),at(.66,.26),at(.66,.51),at(.34,.51)],`rgba(255,196,110,${Math.max(.18-.1*fdk,.92*LAMPLIT)})`);g.strokeStyle=BEAM;g.lineWidth=Math.max(1,R*.04);ln2(at(.5,.22),at(.5,.55));ln2(at(.3,.38),at(.7,.38))}
@@ -3049,6 +3065,9 @@ function drawBoard(mm,tg,stl,A){
     if(RAILS)rails(x,y,wx,wy,h,k,CZ);
     if(SHELL&&!sl)NB6(x,y).forEach(([a,b],i)=>{if(inb(a,b)&&hv(a,b)<=h-1){g.strokeStyle='#d9d0bb';g.lineWidth=Math.max(1.5,R*.1);ln2(C[i],C[(i+1)%6])}});
     if(LIT.has(k)){const c=LIT.get(k),gr=g.createRadialGradient(cx,cy,0,cx,cy,R);gr.addColorStop(0,`rgba(${c},.42)`);gr.addColorStop(1,`rgba(${c},.08)`);poly(C,gr)}
+    // a big prop on a tile already drawn reaches over this one: its part is stamped again, on this tile's ground
+    if(art&&!BK&&VMODE!=='top')for(const [a,b] of NBR){const nk=a+','+b,np=PROPS[nk];if(!np||!'ceHQT{V'.includes(np)||!PROPART.pics[np]||!inb(a,b)||hv(a,b)<h-.3)continue;const [nx,ny]=wpos(a,b),nd=P2(nx,ny,0)[2],md=P2(wx,wy,0)[2];if(nd>md+1e-6||Math.abs(nd-md)<1e-6&&a>x)continue;
+      g.save();g.beginPath();C.forEach((q,n)=>n?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();PROPART.draw(Object.assign({},ART,{x:a,y:b,wx:nx,wy:ny,d:hv(a,b)*LV*R,gx:0,gy:0,fade:fadeOf(np,...P2(nx,ny,hv(a,b)*LV*R).slice(0,2),false),jl:PROPS[(a-1)+','+b]===np,jr:PROPS[(a+1)+','+b]===np}),np);g.restore()}
     if(art){
       if(!DRAFT)lips.forEach(([a,b])=>PROPART.fringe(ART,a,b,TXF[0]));
       if(pk==='h'){PROPART.cap(ART,C,i=>{const [a,b]=NB6(x,y)[i];return!inb(a,b)||PROPS[a+','+b]!=='h'})}
@@ -3058,7 +3077,7 @@ function drawBoard(mm,tg,stl,A){
     else if(pk==='l'){g.strokeStyle='rgba(255,220,120,.5)';g.lineWidth=1.2;g.beginPath();g.moveTo(cx-R*.45,cy);g.lineTo(cx-R*.1,cy-R*.08);g.lineTo(cx+R*.1,cy+R*.08);g.lineTo(cx+R*.45,cy);g.stroke()}
     else if(pk==='y'){g.fillStyle='rgba(230,240,120,.45)';for(let q=0;q<3;q++){g.beginPath();g.arc(cx+Math.sin(q*2+x)*R*.35,cy+Math.cos(q*3+y)*R*.12,R*.07+((q+x)%2)*R*.03,0,7);g.fill()}}
     else if(pk==='h'){if(VMODE==='top'){g.strokeStyle='rgba(20,18,14,.5)';g.lineWidth=1;for(let m=-1;m<=1;m++){g.beginPath();g.moveTo(cx-R*.6,cy+m*R*.28);g.lineTo(cx+R*.6,cy+m*R*.28);g.stroke()}}}
-    else if(pk&&art&&(ART.jl=PROPS[(x-1)+','+y]===pk,ART.jr=PROPS[(x+1)+','+y]===pk,1))PROPART.draw(VMODE==='top'?Object.assign(ART,{s:.72,oy:R*.32}):ART,pk);
+    else if(pk&&art&&(ART.fade=fadeOf(pk,cx,cy,uy!==undefined),ART.jl=PROPS[(x-1)+','+y]===pk,ART.jr=PROPS[(x+1)+','+y]===pk,1))PROPART.draw(VMODE==='top'?Object.assign(ART,{s:.72,oy:R*.32}):ART,pk);
     const u=atR(x,y);
     let col=null;
     if(u&&tg.includes(u)&&odd(AB[mode],u))col=['rgba(232,126,60,.28)','#e87e3c']; // your own under an attack, or a foe under a heal: marked apart
@@ -3118,10 +3137,10 @@ function drawBoard(mm,tg,stl,A){
       g.strokeStyle=gate?'rgba(20,14,6,.7)':'rgba(30,26,20,.4)';g.lineWidth=Math.max(1,R*.04);for(let v=1;v<EDGEH;v++)ln2(S(a0,z0+(z1-z0)*v/EDGEH),S(a1,z0+(z1-z0)*v/EDGEH));
       if(gate){g.strokeStyle='#caa44a';g.lineWidth=Math.max(1.5,R*.1);for(const f of [.2,.8])ln2(S(a0,z0+(z1-z0)*f),S(a1,z0+(z1-z0)*f))}}
     const lands=LANDS.length&&lastOf[y]===x?LANDS.filter(l=>l.y===y&&(uy===undefined||l.y>uy)):[];
-    for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:hv(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,haze:hazeAt(l.y-2)*.6}),l.k==='gate_crown'&&GATE&&GATE.open?'gate_crown_open':l.k)}
+    for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:hv(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,haze:hazeAt(l.y-2)*.6,fade:0}),l.k==='gate_crown'&&GATE&&GATE.open?'gate_crown_open':l.k)}
     if(rec){const xs=polys.flat().concat(lows).map(q=>q[0]),ys=polys.flat().concat(lows).map(q=>q[1]),up=Math.max(eup,SHELL?Math.max(R*2.6,(SHELL.top-h+1)*LV*R):pk&&!'wlyh'.includes(pk)?R*2.6:PB?R*1.6:BK?R*1.2:0);
       const hit={x,y,polys,cx,cy};HITS.push(hit);TL.push({t,hit,base:polys.length,cx,cy,gl,bb:[Math.min(...xs),Math.min(...ys)-up,Math.max(...xs),Math.max(...ys)]});
-      const e=TL[TL.length-1];e.falls=falls.length?falls:null;if(ARENA&&pk&&art){const [bw,bu]=PROPART.box(pk)||[1.4,2.8];e.bb=[Math.min(e.bb[0],cx-bw*R),Math.min(e.bb[1],cy-bu*R),Math.max(e.bb[2],cx+bw*R),e.bb[3]]} // a peak covers what is behind it, however tall
+      const e=TL[TL.length-1];e.falls=falls.length?falls:null;if(pk&&art&&!'wlyh'.includes(pk)){const [bw,bu]=PROPART.box(pk)||[1.4,2.8];e.bb=[Math.min(e.bb[0],cx-bw*R),Math.min(e.bb[1],cy-bu*R),Math.max(e.bb[2],cx+bw*R),e.bb[3]]} // a peak covers what is behind it, however tall
       for(const l of lands){const b=landBox(l);e.bb=[Math.min(e.bb[0],b[0]),Math.min(e.bb[1],b[1]),Math.max(e.bb[2],b[2]),Math.max(e.bb[3],b[3])]}}
   };
   for(const t of tiles)drawTile(t,true);
@@ -3169,7 +3188,7 @@ function drawBoard(mm,tg,stl,A){
       if(giant&&liv){for(const [bx,by] of bodyCells(u)){const c=TL.find(t=>t.t.x===bx&&t.t.y===by);if(c)poly(c.hit.polys[0],u===active?'rgba(226,178,76,.22)':'rgba(204,70,58,.2)',u===active?'#e2b24c':'#cc463a',1.5);for(const [qx,qy] of c.hit.polys[0])box=box?[Math.min(box[0],qx),Math.min(box[1],qy),Math.max(box[2],qx),Math.max(box[3],qy+1)]:[qx,qy,qx,qy+1]}} // so what stands in front covers these too
       let by=cy-r*(VMODE==='top'?.15:1.1),topY=by-r;
       const art=u.art||u.mount; // a scene's wagon: drawn as a prop that moves with its unit; `mount` seats the unit on it
-      if(art&&window.PROPART){PROPART.draw(Object.assign(ART,{g,wx:(u.x+.5*(u.y&1))*SQ3,wy:u.y*1.5,d:hv(u.x,u.y)*LV*R,x:u.x,y:u.y,s:1.3,oy:0,gx:0,gy:0,haze:0,flip:u.hdg||1}),'{')}
+      if(art&&window.PROPART){PROPART.draw(Object.assign(ART,{g,wx:(u.x+.5*(u.y&1))*SQ3,wy:u.y*1.5,d:hv(u.x,u.y)*LV*R,x:u.x,y:u.y,s:PROPART.pics['{']?1:1.3,oy:0,gx:0,gy:0,haze:0,fade:0,flip:u.hdg||1,ride:!!u.mount}),'{');delete ART.ride}
       const wet=spr&&liv&&!art&&!giant&&!u.mount&&depthOf(u)||0;
       if(!art&&!u.gate&&!wet)ell(cx,cy,Z*.55,'rgba(0,0,0,.35)');
       if(spr&&liv&&!art&&!giant&&!wet&&(!SCENE||team))ell(cx,cy,R*.62,team?'rgba(61,107,224,.24)':'rgba(204,70,58,.24)',team?'#3d6be0':'#cc463a',2.5); // team ring at the unit's feet
@@ -3178,7 +3197,7 @@ function drawBoard(mm,tg,stl,A){
       if(u.guard&&liv)ell(cx,cy,R*.84,null,'#8da1af',2,[4,3]);
       g.globalAlpha=veil?.72:u.st.vanish?.5:1;
       if(u.art){topY=cy-R*1.7;by=topY+r}
-      else if(spr&&u.mount){const f=u.hdg||1,seat=cy-R*1.02,sx=cx+f*R*.1; // on the wagon's bench, legs out of sight
+      else if(spr&&u.mount){const f=u.hdg||1,nw=art&&PROPART.pics['{'],seat=cy-R*(nw?.85:1.02),sx=cx+f*R*(nw?.74:.1); // on the wagon's bench, legs out of sight
         g.save();g.beginPath();g.rect(cx-R*3,cy-R*6,R*6,seat-(cy-R*6));g.clip();topY=SPR.draw(g,u,sx,seat+R*.5,R,VMODE==='top');g.restore();by=topY+r;}
       else if(wet){topY=wade(g,u,cx,cy,hit.polys[0],wet,team);by=topY+r}
       else if(spr){topY=SPR.draw(g,u,cx,cy+(giant?R*.4:0),Z,VMODE==='top');by=topY+r} // a giant's feet sit a little low, so it stands in the middle of its seven hexes
@@ -3213,7 +3232,8 @@ function drawBoard(mm,tg,stl,A){
       if(liv||!spr||SPR.dying(u))hit.polys.push([[cx-r,bY-2],[cx+r,bY-2],[cx+r,cy],[cx-r,cy]]); // a body lying on its hex is not a tap target
       const wd=art||giant?R*3:spr&&SPR.wide(u)?R*1.7:R,bx0=[cx-wd,Math.min(bY,topY)-R*.6,cx+wd,cy+R*.5];box=box?[Math.min(box[0],bx0[0]),Math.min(box[1],bx0[1]),Math.max(box[2],bx0[2]),Math.max(box[3],bx0[3])]:bx0;
     }
-      if(box){let clip=false;const wide=here.some(u=>u.art||u.mount||big(u)||!u.totem&&window.SPR&&SPR.wide(u));for(let j=i+1;j<TL.length;j++){const f=TL[j].bb;if(wide&&TL[j].t.depth<e.t.depth+.5)continue; // a wide actor is not cut by its own rowif(f[0]>box[2]||f[2]<box[0]||f[1]>box[3]||f[3]<box[1])continue;
+      if(box){let clip=false;const wide=here.some(u=>u.art||u.mount||big(u)||!u.totem&&window.SPR&&SPR.wide(u));for(let j=i+1;j<TL.length;j++){const f=TL[j].bb;if(wide&&TL[j].t.depth<e.t.depth+.5)continue; // a wide actor is not cut by its own row
+        if(f[0]>box[2]||f[2]<box[0]||f[1]>box[3]||f[3]<box[1])continue;
         if(!clip){clip=true;g.save();g.beginPath();g.rect(box[0],box[1],box[2]-box[0],box[3]-box[1]);g.clip()}drawTile(TL[j].t,false,false,y)}if(clip)g.restore()}
     }
     if(gateShut()){const L=GATE.leaves,p=L.map(l=>{const [wx,wy]=wpos(l.x,l.y);return P2(wx,wy,hv(l.x,l.y)*LV*R)}),bx=p.reduce((n,q)=>n+q[0],0)/p.length,by=p.reduce((n,q)=>n+q[1],0)/p.length-R*2.3,bw=R*2.4,aim=A&&A.k!=='summon'&&L.some(l=>tg.includes(l));

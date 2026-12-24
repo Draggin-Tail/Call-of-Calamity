@@ -1,0 +1,23 @@
+// Painted props and weapon pictures: every strip a prop letter can ask for exists and divides evenly; every weapon family has a picture and a hold.
+const fs=require('fs'),path=require('path'),G=path.join(__dirname,'../game/');let bad=0;
+const ok=(v,m)=>{console.log((v?'ok   ':'FAIL ')+m);if(!v)bad++};
+const size=f=>{const b=fs.readFileSync(f);return[b.readUInt32BE(16),b.readUInt32BE(20)]};
+global.window=global;global.location={search:''};global.Image=function(){return{}};
+require(G+'props.js');
+const P=PROPART.pics,themes=['plains','forest','meadow','snow','highland','deepwood','fen','cave','crypt','hall','parlor','ash'],lost=new Set(),uneven=new Set();
+for(const k in P)for(const theme of themes)for(let i=0;i<20;i++){const w=P[k][2]({theme},()=>i/20);if(!w)continue;const [n,only]=Array.isArray(w)?w:[w],f=G+'props/'+n+'.png';
+  if(!fs.existsSync(f)){lost.add(n);continue}const nv=PROPART.versions(n)||P[k][0];if(size(f)[0]%nv||only&&only.some(v=>v>=nv))uneven.add(n)}
+ok(Object.keys(P).length>=24&&!lost.size,'every painted prop has its picture '+[...lost]);
+ok(!uneven.size,'every strip divides into its versions '+[...uneven]);
+ok(P.E[2]({theme:'hall',jl:1},Math.random)===null,'tables in a row stay one long board');
+const src=fs.readFileSync(G+'sprites.js','utf8'),tab=n=>Object.fromEntries([...src.match(new RegExp(n+' = \\{([^}]*)\\}'))[1].matchAll(/(\w+): '?(\w+)'?/g)].map(m=>[m[1],m[2]]));
+const arms=tab('KEY_ARMS'),hold=tab('KEY_HOLD'),fam=new Set([...fs.readFileSync(G+'data/gear.js','utf8').matchAll(/family: '(\w+)'/g)].map(m=>m[1]));fam.delete('fist');
+ok(![...fam].some(f=>!arms[f]),'every weapon family has a picture '+[...fam].filter(f=>!arms[f]));
+const need=[...new Set([...Object.values(arms),'claws','rapier'])].filter(w=>!fs.existsSync(G+'sprites/key/weapon/'+w+'.png')||!hold[w]);
+ok(!need.length,'every weapon picture exists and says where it is held '+need);
+const html=fs.readFileSync(G+'index.html','utf8'),pj=fs.readFileSync(G+'props.js','utf8'),tx=new Set();
+for(const m of html.match(/const TEXF=\{[\s\S]*?\};/)[0].matchAll(/\['(\w+)','(\w+)'/g))tx.add(m[1]).add(m[2]);
+for(const m of html.matchAll(/(?:wall|roof|top):'(\w+)'/g))tx.add(m[1]);for(const m of html.matchAll(/front\([^']*'(\w+)'/g))if(!['arch'].includes(m[1]))tx.add('front_'+m[1]);
+for(const n of ['arch_door','door','arch_window','window','shutters'])tx.add('front_'+n);
+const gone=[...tx].filter(n=>!fs.existsSync(G+'tex/'+n+'.png'));ok(tx.size>20&&!gone.length,'every ground, wall, roof, door and window has its picture '+gone);
+process.exit(bad?1:0);
