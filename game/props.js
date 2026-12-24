@@ -386,5 +386,5 @@ function draw(E,k){
   const see=E.fade&&PIC_ON&&HIGH[k];if(see){E.g.save();E.g.globalAlpha*=E.fade}E.g.drawImage(c,ox,oy,c.width/dpr,c.height/dpr);if(see)E.g.restore(); // fade: something behind it must be seen
 }
 const BOX={},add=(k,fn,box)=>{ART[k]=fn;BOX[k]=box};
-window.PROPART={draw,ground,fringe,cap,add,box:boxOf,pics:PIC_ON?PICS:{},high:k=>PIC_ON&&HIGH[k]||0,TALL,versions:n=>NV[n],arrived:()=>Object.values(PICT).filter(i=>i.ok).length};
+window.PROPART={pen,mat:(k,v)=>MAT[k]=v,draw,ground,fringe,cap,add,box:boxOf,pics:PIC_ON?PICS:{},high:k=>PIC_ON&&HIGH[k]||0,TALL,versions:n=>NV[n],arrived:()=>Object.values(PICT).filter(i=>i.ok).length};
 })();

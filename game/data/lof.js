@@ -13,7 +13,7 @@ window.GAME_LOF = (function () {
     T: [3, 'an ancient tree'], R: [2, 'a great root'], M: [2, 'giant mushrooms'], S: [2, 'a standing stone'], z: [2, 'a column'], G: [2, 'a glass spire'], I: [3, 'a great beacon'],
     Y: [2, 'the gallows'], A: [2, 'a granite crag'], X: [2, 'a pit headframe'], J: [2, "a giant's tooth"], W: [2, 'giant ribs'], N: [2, 'a broken arch'], h: [0, 'a wall'],
     b: [1, 'a boulder'], c: [1, 'crates'], g: [1, 'a gravestone'], e: [1, 'a tent'], j: [1, 'a throne'], a: [1, 'an altar'], u: [1, 'a vat'], x: [1, 'bones'], f: [1, 'a brazier'],
-    E: [1, 'a table'], V: [1, 'barrels'], '{': [1, 'a wagon'], H: [1, 'a haystack'], L: [2, 'a lantern post'], C: [1, 'a cairn'], Q: [1, 'a log stack'], K: [1, 'a lime kiln'],
+    E: [1, 'a table'], V: [1, 'barrels'], '#': [2, 'a chimney'], '{': [1, 'a wagon'], H: [1, 'a haystack'], L: [2, 'a lantern post'], C: [1, 'a cairn'], Q: [1, 'a log stack'], K: [1, 'a lime kiln'],
     '&': [2, 'a hearth'], '$': [2, 'a door'], ')': [1, 'a notice post'], '(': [1, 'a signpost'], '<': [1, 'a banner'] };
   const SOLID = { palisade: [2, 'the palisade'], well: [1, 'a well'], fountain: [1, 'a fountain'] };
   const key = (x, y) => x + ',' + y, keyOf = r => Array.isArray(r) ? r.join(',') : r;
