@@ -21,6 +21,34 @@ LOOKS = {
     ('human', 'squire_f'): {'src': 'human_squire_f.jpg', 'mirror': 'long', 'sat': 34},
     ('human', 'scout'): {'src': 'human_scout.jpg', 'mirror': 'short', 'green': True},
     ('human', 'scout_f'): {'src': 'human_scout_f.jpg', 'mirror': 'long', 'green': True},
+    ('human', 'warrior'): {'src': 'human_warrior.jpg'},
+    ('human', 'warrior_f'): {'src': 'human_warrior_f.jpg'},
+    ('human', 'acolyte'): {'src': 'human_acolyte.jpg'},
+    ('human', 'acolyte_f'): {'src': 'human_acolyte_f.jpg', 'sat': 12, 'deep': True},
+    ('human', 'sentinel'): {'src': 'human_sentinel.jpg'},
+    ('human', 'sentinel_f'): {'src': 'human_sentinel_f.jpg'},
+    ('human', 'cleric'): {'src': 'human_cleric.jpg', 'bit': 25},
+    ('human', 'cleric_f'): {'src': 'human_cleric_f.jpg', 'cloth': 'grey'},
+    ('human', 'rogue'): {'src': 'human_rogue.jpg'},
+    ('human', 'rogue_f'): {'src': 'human_rogue_f.jpg', 'tall': 250, 'cloth': 'brown'},
+    ('human', 'monk'): {'src': 'human_monk.jpg'},
+    ('human', 'monk_f'): {'src': 'human_monk_f.jpg'},
+    ('human', 'wizard'): {'src': 'human_wizard.jpg', 'tall': 250},
+    ('human', 'wizard_f'): {'src': 'human_wizard_f.jpg', 'tall': 250, 'cloth': 'grey'},
+    ('human', 'bard'): {'src': 'human_bard.jpg', 'tall': 247, 'bit': 60},
+    ('human', 'bard_f'): {'src': 'human_bard_f.jpg', 'tall': 248, 'bit': 60, 'feather': {(2, 0): 60, (2, 1): 60, (2, 2): 60, (2, 3): 84, (3, 0): 80}},
+    ('human', 'berserker'): {'src': 'human_berserker.jpg', 'cloth': 'brown'},
+    ('human', 'berserker_f'): {'src': 'human_berserker_f.jpg', 'cloth': 'brown'},
+    ('human', 'druid_m'): {'src': 'human_druid_m.jpg', 'green': True},
+    ('human', 'druid'): {'src': 'human_druid.jpg', 'green': True, 'tall': 244, 'swap': {(1, 0): 'human_druid_windup.png'}},
+    ('human', 'bulwark'): {'src': 'human_bulwark.jpg'},
+    ('human', 'bulwark_f'): {'src': 'human_bulwark_f.jpg', 'cloth': 'steel'},
+    ('human', 'marksman'): {'src': 'human_marksman.jpg'},
+    ('human', 'marksman_f'): {'src': 'human_marksman_f.jpg'},
+    ('human', 'tracker'): {'src': 'human_tracker.jpg'},
+    ('human', 'tracker_f'): {'src': 'human_tracker_f.jpg', 'cloth': 'olive'},
+    ('human', 'shaman'): {'src': 'human_shaman.jpg', 'cloth': 'hide', 'tall': 245},
+    ('human', 'shaman_f'): {'src': 'human_shaman_f.jpg', 'cloth': 'hide'},
 }
 
 
@@ -135,7 +163,7 @@ def stands_at(f, lying):
     return x, y
 
 
-def red_cloth(f, green, sat=24):
+def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250):
     """the enemy's copy: grey-blue cloth turns red, or the green cloak where there is one"""
     o, a = f.copy(), f[..., 3:].astype(np.float32) / 255
     rgb = np.ascontiguousarray(f[..., :3])
@@ -145,17 +173,51 @@ def red_cloth(f, green, sat=24):
     lo, hi, sat = (36, 80, 46) if green else (90, 125, sat)                   # a green cloak turns instead of the tunic; steel is greyer than cloth
     w = np.clip((area[..., 1] - sat) / 8, 0, 1) * ((area[..., 0] > lo) & (area[..., 0] < hi))
     n, lab, st, _ = cv2.connectedComponentsWithStats((w > 0).astype(np.uint8))
-    w[np.isin(lab, [k for k in range(1, n) if st[k, 4] < 250])] = 0          # not green eyes
+    w[np.isin(lab, [k for k in range(1, n) if st[k, 4] < bit])] = 0          # not green eyes
     near = cv2.dilate(w, np.ones((11, 11), np.uint8))                        # its seams and edges, pixel by pixel
     w = np.maximum(w, near * ((px[..., 1] > sat - 4) & (px[..., 0] > lo - 4) & (px[..., 0] < hi + 6)))
     L = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
+    if deep:                                                                 # and its greyest folds turn with the rest (most of her cross too)
+        shut = cv2.morphologyEx(w.astype(np.float32), cv2.MORPH_CLOSE, np.ones((25, 25), np.uint8))
+        w = np.maximum(w, shut * ((px[..., 1] < 60) & (px[..., 2] < 190) & (px[..., 2] > 60)))
+    if cloth:                                                                # no blue in it: picked by its own colour, pixel by pixel
+        H, S, V = px[..., 0], px[..., 1], px[..., 2]
+        m = {'grey': lambda: (S < 72) & (V > 52) & (V < 172),
+             'steel': lambda: (S < 75) & (V > 72) & (V < 238) & ((H > 85) | (S < 30)),          # with dark hair beside it
+             'brown': lambda: ((H < 27) | (H > 172)) & (S > 62) & (V > 34) & (V < 130),
+             'hide': lambda: (((H < 27) | (H > 172)) & (S > 62) & (V > 34) & (V < 125)) | ((H >= 12) & (H < 24) & (S > 98) & (V > 72) & (V < 212)),   # leather and tan cloth; not skin (redder) or fur (paler)
+             'olive': lambda: (H >= 9) & (H < 40) & (S > 30) & (S < 97) & (V > 50) & (V < 185)}[cloth]()
+        if cloth == 'hide':                                                  # her skin is close to the tan, so the head is left out: on top, or at the left when lying
+            h, wd = m.shape
+            if wd > 1.8 * h:
+                m[:, :int(wd * .27)] = False
+            else:
+                m[:int(h * .27)] = False
+        m = (m & (f[..., 3] > 0)).astype(np.uint8)
+        n, lab, st, _ = cv2.connectedComponentsWithStats(m)
+        w = np.where(np.isin(lab, [k for k in range(1, n) if st[k, 4] >= 60]), 1., 0.).astype(np.float32)
     s = L[..., 1].copy()
     skin = (L[..., 0] < 22) & (s > 60)                                       # skin and leather stay
-    w = np.where(skin, 0, w)
+    w = w if cloth else np.where(skin, 0, w)
     L[..., 0], L[..., 1] = 177, np.clip(s * .9 + 78, 0, 200)
     L[..., 2] *= .95
+    if cloth:
+        L[..., 1], L[..., 2] = np.clip(s * .5 + 105, 0, 185), L[..., 2] * {'brown': 1.2, 'hide': .9}.get(cloth, .92)
+    if deep:                                                                 # pale cloth would turn pink
+        L[..., 1], L[..., 2] = np.clip(L[..., 1] + 45, 0, 200), L[..., 2] * .8
     r = cv2.cvtColor(np.clip(L, 0, 255).astype(np.uint8), cv2.COLOR_HSV2RGB)
     o[..., :3] = (rgb * (1 - w[..., None]) + r * w[..., None]).astype(np.uint8)
+    return o
+
+
+def cream(f, right):
+    """the Bard woman's feather, red in some of her back poses, in the cream of the others; right: where it ends"""
+    o = f.copy()
+    box = np.ascontiguousarray(o[:38, :right, :3])
+    h = cv2.cvtColor(box, cv2.COLOR_RGB2HSV).astype(np.float32)
+    red = ((h[..., 0] < 12) | (h[..., 0] > 168)) & (h[..., 1] > 70)
+    h[..., 0], h[..., 1], h[..., 2] = 13, h[..., 1] * .33, np.clip(h[..., 2] * 1.0 + 8, 0, 225)
+    o[:38, :right, :3] = np.where(red[..., None], cv2.cvtColor(h.astype(np.uint8), cv2.COLOR_HSV2RGB), box)
     return o
 
 
@@ -165,12 +227,14 @@ def build(race, look, d):
         figs[k] = np.array(Image.open(os.path.join(HERE, 'src', p)).convert('RGBA'))
     if d.get('mirror'):
         figs[(1, 0)] = mirror_windup(os.path.join(HERE, 'src', d['src']), d['mirror'])
-    s = TALL / figs[(0, 0)].shape[0]
+    for k, x in d.get('feather', {}).items():
+        figs[k] = cream(figs[k], x)
+    s = d.get('tall', TALL) / figs[(0, 0)].shape[0]                          # 'tall': with a hat or hood, so the body stays as big as the others'
     sheets = {t: Image.new('RGBA', (CELL * 4, CELL * 4)) for t in ('ally', 'enemy')}
     for (r, c), f in figs.items():
         ax, ay = stands_at(f, c == 3 and r % 2)
         for t, sh in sheets.items():
-            g = red_cloth(f, d.get('green'), d.get('sat', 24)) if t == 'enemy' else f
+            g = red_cloth(f, d.get('green'), d.get('sat', 24), d.get('deep'), d.get('cloth'), d.get('bit', 250)) if t == 'enemy' else f
             im = Image.fromarray(g).convert('RGBa').resize((round(g.shape[1] * s), round(g.shape[0] * s)), Image.LANCZOS).convert('RGBA')
             x, y = round(ANCHOR[0] - ax * s), round(ANCHOR[1] - ay * s)
             assert x >= 1 and y >= 1 and x + im.width < CELL and y + im.height < CELL, (look, r, c, x, y, im.size)
@@ -182,30 +246,169 @@ def build(race, look, d):
         print(os.path.relpath(p), os.path.getsize(p) // 1024, 'KB')
 
 
-def sword():
-    """game/sprites/key/weapon/sword.png: points right; the grip's middle is at (16, 13) of 120 x 27"""
-    W, H, z = 40, 9, 3
-    im = Image.new('RGBA', (W, H))
-    C = dict(o=(38, 26, 28), w=(226, 226, 220), m=(168, 170, 172), d=(108, 110, 118), g=(206, 160, 78), G=(140, 96, 44), b=(110, 66, 40), B=(74, 42, 28))
-    art = ['.........oo',
-           '.........ogo',
-           '.........ogooooooooooooooooooooooo',
-           'ooooooooooGowwwwwwwwwwwwwwwwwwwwwwoo',
-           'ogobBbBbBogommmmmmmmmmmmmmmmmmmmmmmmoo',
-           'oGobBbBbBoGoddddddddddddddddddddddoo',
-           'ooooooooooGooooooooooooooooooooooo',
-           '.........oGo',
-           '.........oo']
-    for y, r in enumerate(art):
-        for x, ch in enumerate(r[:W]):
-            if ch != '.':
-                im.putpixel((x, y), C[ch] + (255,))
-    p = os.path.join(OUT, 'weapon', 'sword.png')
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    im.resize((W * z, H * z), 0).save(p)
+WEAPONS = {
+    'sword': ['.........oo',
+              '.........ogo',
+              '.........ogooooooooooooooooooooooo',
+              'ooooooooooGowwwwwwwwwwwwwwwwwwwwwwoo',
+              'ogobBbBbBogommmmmmmmmmmmmmmmmmmmmmmmoo',
+              'oGobBbBbBoGoddddddddddddddddddddddoo',
+              'ooooooooooGooooooooooooooooooooooo',
+              '.........oGo',
+              '.........oo'],
+    'mace': ['....................ooooooo',
+             '...................owwowwowo',
+             '...................owmowmomo',
+             'oooooooooooooooooooowmommomoo',
+             'ogobBbBbBogbbbbbbbbowmommomdmo',
+             'oGobBbBbBoGBBBBBBBBommodmodddo',
+             'oooooooooooooooooooomdoddodoo',
+             '...................omdoddodo',
+             '....................ooooooo'],
+    'dagger': ['',
+               '.........oo',
+               '.........ogo',
+               'oooooooooogooooooooooo',
+               'ogobBbBbBogwwwwwwwwwwwoo',
+               'oGobBbBbBoGmmdddddddddoo',
+               'ooooooooooGooooooooooo',
+               '.........oGo',
+               '.........oo'],
+    'greatsword': ['...........oo',
+                   '...........ogo',
+                   '...........ogooooooooooooooooooooooooooooooo',
+                   'ooooooooooooGwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwoo',
+                   'ogobBbBbBbBogmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmoo',
+                   'oGobBbBbBbBoGddddddddddddddddddddddddddddddoo',
+                   'ooooooooooooGooooooooooooooooooooooooooooooo',
+                   '...........oGo',
+                   '...........oo'],
+    'staff': ['.....................................oooooo',
+              '....................................obbooobo',
+              '....................................obocccobo',
+              'oooooooooooooooooooooooooooooooooooobocwwcobo',
+              'obbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbocwccobo',
+              'oBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBoccccobo',
+              'oooooooooooooooooooooooooooooooooooobocccobo',
+              '....................................obbooobo',
+              '.....................................oooooo'],
+    'lute': ['...........................ooooooo',
+             '.........................oobbbbbbboo',
+             '........................obbbbbbbbbbbo',
+             'ooo....................obbbbbbbbbbbbbo',
+             'oGoooooooooooooooooooooobbbbooobbbbBbo',
+             'ogoBBBBBBBBBBBBBBBBBBBBgggbokkkobgBbBo',
+             'oGowwwwwwwwwwwwwwwwwwwwwwwwokkkowgBbBo',
+             'ogoBBBBBBBBBBBBBBBBBBBBgggbokkkobgBbBo',
+             'oGoooooooooooooooooooooobbbbooobbbbBbo',
+             'ooo....................obbbbbbbbbbbbBo',
+             '........................oBbbbbbbbbbBo',
+             '.........................ooBBBBBBBoo',
+             '...........................ooooooo'],
+    'wand': ['......................oooo',
+            '.....................ollllo',
+            'ooooooooooooooooooooolwwllo',
+            'obBbBbBbbbbbbbbbbbbbolwlllo',
+            'oBbBbBbBBBBBBBBBBBBBollllLo',
+            'oooooooooooooooooooooolllLo',
+            '.....................ollLLo',
+            '......................oooo'],
+    'crossbow': ['',
+                '...................omdo',
+                '...................womdo',
+                '...................w.omdo',
+                '..................w...omdo',
+                '..................w...omdo',
+                '.................w.....omdo',
+                '.................w......omdo',
+                '................w.......omdo',
+                '...............w.........omdo',
+                '...............w.........omdo',
+                '..............w..........omdo',
+                '..............w...........omdo',
+                'ooooooooooooooooooooooooooooooo',
+                'obbbbbbbbbbbbbbbbbbbbbbbbbbbbbo',
+                'obbbbbbbbbmmmmmmmmmmmmmmmmmmmmo',
+                'oBBBBBBBBBBBBBBBBBBBBBBBBBBBBBo',
+                'ooooooooooooooooooooooooooooooo',
+                '..............w...........omdo',
+                '..............w..........omdo',
+                '...............w.........omdo',
+                '...............w.........omdo',
+                '................w.......omdo',
+                '.................w......omdo',
+                '.................w.....omdo',
+                '..................w...omdo',
+                '..................w...omdo',
+                '...................w.omdo',
+                '...................womdo',
+                '...................omdo',
+                ''],
+    'bow': ['.obBo',
+           '..obBo',
+           '.obBo',
+           '.wobBo',
+           '.w.obBo',
+           '.w.obBo',
+           '.w..obBo',
+           '.w..obBo',
+           '.w...obBo',
+           '.w...obBo',
+           '.w....obBo',
+           '.w....obBo',
+           '.w.....obBo',
+           '.w.....obBo',
+           '.w.....obBo',
+           '.w.....obBo',
+           '.w......obBo',
+           '.w......obBo',
+           '.w......oGGo',
+           '.w......oGGo',
+           '.w......oGGo',
+           '.w......oGGo',
+           '.w......oGGo',
+           '.w......oGGo',
+           '.w......oGGo',
+           '.w......obBo',
+           '.w......obBo',
+           '.w.....obBo',
+           '.w.....obBo',
+           '.w.....obBo',
+           '.w.....obBo',
+           '.w....obBo',
+           '.w....obBo',
+           '.w...obBo',
+           '.w...obBo',
+           '.w..obBo',
+           '.w..obBo',
+           '.w.obBo',
+           '.w.obBo',
+           '.wobBo',
+           '.obBo',
+           '..obBo',
+           '.obBo'],
+}
+
+
+def weapons():
+    """game/sprites/key/weapon/<name>.png: points right; the grip's middle is 16 px in (a bow: 30), halfway down"""
+    z = 3
+    C = dict(o=(38, 26, 28), w=(226, 226, 220), m=(168, 170, 172), d=(108, 110, 118), g=(206, 160, 78), G=(140, 96, 44), b=(110, 66, 40), B=(74, 42, 28),
+             c=(96, 190, 214), k=(24, 16, 18),
+             l=(126, 190, 84), L=(74, 130, 56))
+    for name, art in WEAPONS.items():
+        W, H = max(40, *map(len, art)), len(art)
+        im = Image.new('RGBA', (W, H))
+        for y, r in enumerate(art):
+            for x, ch in enumerate(r):
+                if ch != '.':
+                    im.putpixel((x, y), C[ch] + (255,))
+        p = os.path.join(OUT, 'weapon', name + '.png')
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        im.resize((W * z, H * z), 0).save(p)
 
 
 if __name__ == '__main__':
-    sword()
+    weapons()
     for (race, look), d in LOOKS.items():
         build(race, look, d)

@@ -7,6 +7,8 @@ const fs=require('fs');const src=fs.readFileSync(__dirname+'/../game/sprites.js'
 const looks=[...src.match(/KEY_LOOKS = \{([\s\S]*?)\n?\s*\};/)[1].matchAll(/'(\w+\/\w+)':/g)].map(m=>m[1]);
 const gone=looks.flatMap(l=>['ally','enemy'].map(t=>l.replace('/','/'+t+'/'))).filter(f=>!fs.existsSync(__dirname+'/../game/sprites/key/'+f+'.png'));
 ok(looks.length>=5&&!gone.length,looks.length+' looks, each with an ally and an enemy sheet '+gone);
+const arms=[...new Set([...src.matchAll(/weapon: '(\w+)'/g)].map(m=>m[1]))].filter(w=>!fs.existsSync(__dirname+'/../game/sprites/key/weapon/'+w+'.png'));
+ok(!arms.length,'every weapon they hold has a picture '+arms);
 (async()=>{const b=await chromium.launch();
   for(const q of ['','?key=0']){
     const p=await b.newPage({viewport:{width:390,height:780}});const errs=[],seen=[];p.on('pageerror',e=>errs.push(String(e)));

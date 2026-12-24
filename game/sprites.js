@@ -128,9 +128,17 @@
   // at: the point between the feet, as a share of the cell; it goes on the hex centre. tall: the standing figure's share of the cell.
   // Hands are empty: the weapon is its own picture, drawn behind the figure during an attack only. grip: [x, y, angle] per attack pose.
   const KEY_LOOKS = { 'wood_elf/warrior_f': { weapon: 'sword' }, 'human/squire': { weapon: 'sword', grip: 'B' }, 'human/squire_f': { weapon: 'sword', grip: 'B' },
-    'human/scout': { weapon: 'sword', grip: 'B' }, 'human/scout_f': { weapon: 'sword', grip: 'B' } };
+    'human/scout': { weapon: 'bow', grip: 'B' }, 'human/scout_f': { weapon: 'bow', grip: 'B' },
+    'human/warrior': { weapon: 'sword', grip: 'B' }, 'human/warrior_f': { weapon: 'sword', grip: 'B' }, 'human/acolyte': { weapon: 'mace', grip: 'B' }, 'human/acolyte_f': { weapon: 'mace', grip: 'B' },
+    'human/sentinel': { weapon: 'sword', grip: 'B' }, 'human/sentinel_f': { weapon: 'sword', grip: 'B' }, 'human/cleric': { weapon: 'mace', grip: 'B' }, 'human/cleric_f': { weapon: 'mace', grip: 'B' },
+    'human/rogue': { weapon: 'dagger', grip: 'B' }, 'human/rogue_f': { weapon: 'dagger', grip: 'B' }, 'human/monk': {}, 'human/monk_f': {},
+    'human/wizard': { weapon: 'staff', grip: 'B', tall: .83 }, 'human/wizard_f': { weapon: 'staff', grip: 'B', tall: .83 }, 'human/bard': { weapon: 'lute', grip: 'B', tall: .82 }, 'human/bard_f': { weapon: 'lute', grip: 'B', tall: .82 },
+    'human/berserker': { weapon: 'greatsword', grip: 'B' }, 'human/berserker_f': { weapon: 'greatsword', grip: 'B' }, 'human/druid_m': { weapon: 'staff', grip: 'B' }, 'human/druid': { weapon: 'staff', grip: 'B' },
+    'human/bulwark': { weapon: 'mace', grip: 'B' }, 'human/bulwark_f': { weapon: 'mace', grip: 'B' }, 'human/marksman': { weapon: 'crossbow', grip: 'B' }, 'human/marksman_f': { weapon: 'crossbow', grip: 'B' },
+    'human/tracker': { weapon: 'bow', grip: 'B' }, 'human/tracker_f': { weapon: 'bow', grip: 'B' }, 'human/shaman': { weapon: 'wand', grip: 'B' }, 'human/shaman_f': { weapon: 'wand', grip: 'B' } }; // sentinel: Rune Guard; a Monk fights with bare fists
   const KEY = { idle: { n: 4, ms: 260, p: [0, 0, 0, 0] }, walk: { n: 4, ms: 110, p: [1, 2, 3, 2] }, attack: { n: 4, ms: 105, p: [4, 4, 5, 5] },
     hit: { n: 2, ms: 140, p: [6, 6] }, death: { n: 4, ms: 190, p: [6, 6, 7, 7] } };
+  const KEY_AIM = { ...KEY, attack: { n: 4, ms: 105, p: [5, 5, 5, 5] } }; // a bow or crossbow is held out, not swung
   // B: the sheets from 2026-12-23 on, where the front strike is a level thrust.
   const KEY_GRIP_B = { 4: [.362, .09, -42], 5: [.105, .355, 176], 12: [.635, .095, -138], 13: [.885, .5, -16] };
   const KEY_GRIP = { 4: [.36, .085, -42], 5: [.115, .51, 158], 12: [.635, .095, -138], 13: [.885, .5, -16] };
@@ -139,7 +147,7 @@
   const keySheet = (race, team, look) => { if (KEY_TRY && !KEY_LOOKS[race + '/' + look]) { const all = Object.keys(KEY_LOOKS), n = [...look].reduce((a, c) => a + c.charCodeAt(0), 0); [race, look] = all[n % all.length].split('/'); }
     const L = KEY_ART && KEY_LOOKS[race + '/' + look]; if (!L) return undefined;
     const q = load('key/' + race + '/' + team + '/' + look); if (L.weapon) load('key/weapon/' + L.weapon);
-    return q.ok ? { im: q, key: L, anim: KEY, f: 300, k: 1.7, at: [.5, .84], tall: .8 } : q.bad ? undefined : null; };
+    return q.ok ? { im: q, key: L, anim: /bow$/.test(L.weapon) ? KEY_AIM : KEY, f: 300, k: 1.7, at: [.5, .84], tall: L.tall || .8 } : q.bad ? undefined : null; };
   // a race's own class art where it has it (portraits.js RACE_ART), else the human sheet
   const boardPath = (race, team, look) => { const art = window.PORT && PORT.raceArt ? PORT.raceArt(race, look, 'board') : look;
     return art === look ? 'gai/' + team + '/' + look : 'gai/' + race + '/' + team + '/' + look; };
@@ -230,7 +238,7 @@
     g.translate(px, py); g.scale(flip ? -1 : 1, breath);
     const grip = armed && (sh.key.grip === 'B' ? KEY_GRIP_B : KEY_GRIP)[pose], wp = grip && sh.key.weapon && load('key/weapon/' + sh.key.weapon);
     if (wp && wp.ok) { const z = size / FF; g.save(); g.translate((grip[0] - ax) * size, (grip[1] - ay) * size); g.rotate(grip[2] * Math.PI / 180);
-      g.drawImage(wp, -16 * z, -13.5 * z, wp.width * z, wp.height * z); g.restore(); } // the fist covers the grip
+      g.drawImage(wp, (sh.key.weapon === 'bow' ? -30 : -16) * z, -wp.height / 2 * z, wp.width * z, wp.height * z); g.restore(); } // the fist covers the grip
     g.drawImage(src, sx, sy, FF, FF, -ax * size, -ay * size, size, size);
     g.restore();
     return py - size * sh.tall;

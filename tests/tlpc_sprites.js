@@ -19,13 +19,13 @@ const size=f=>{const b=fs.readFileSync(f);return b.readUInt32BE(16)+'x'+b.readUI
     await p.click('text=New campaign');await p.waitForTimeout(400);await p.click('button:has-text("Begin")',{force:true});await p.evaluate(()=>window.Battle&&Battle.skipScene&&Battle.skipScene());await p.waitForTimeout(800);
     await p.evaluate(()=>{const s=GAME_SHELL.state();s.world.flags.guide_off=1;const c=(id,name,primary,team,x,y,race)=>({id,name,primary,team,race,at:[x,y],face:'down'});
       GAME_SHELL.playScene({id:'t',map:'scn_kingsway_cross',place:'Kingsway Cross',time:'Dusk',
-        cast:[c('a','Lord Marshal Voss','paladin','P',2,4),c('b','Hester Marsh','marksman','P',4,4),c('c','Ann Reed','warrior','P',2,6),c('d','Raider','berserker','E',4,6),
+        cast:[c('a','Lord Marshal Voss','paladin','P',2,4),c('b','Hester Marsh','marksman','P',4,4),c('c','Ann Reed','warrior','P',2,6),c('d','Raider','blood_knight','E',4,6),
           c('e','Raider Two','necro','E',6,5),c('f','Fen Elf','scout','P',6,7,'wood_elf'),c('g','Dot Hale','druid','E',3,8),c('h','Grish','warrior','E',7,8,'orc'),c('i','Bram','cleric','P',2,8,'dwarf')],
         steps:[{say:'a',text:'Form up.'},{say:'b',text:'Ready.'}]})});
     await p.waitForTimeout(2500);
     const lpc=seen.filter(s=>s.startsWith('lpc/'));
     if(!q){ok(['lpc/npc/voss','lpc/npc/marsh'].every(k=>seen.includes(k)),'named characters use their LPC sheets');
-      ok(lpc.some(s=>/^lpc\/enemy\/berserker/.test(s))&&lpc.some(s=>/^lpc\/enemy\/necro/.test(s)),'classes use the LPC sheet in their side\'s colour ('+lpc+')');
+      ok(lpc.some(s=>/^lpc\/enemy\/blood_knight/.test(s))&&lpc.some(s=>/^lpc\/enemy\/necro/.test(s)),'classes use the LPC sheet in their side\'s colour ('+lpc+')');
       ok(['lpc/wood_elf/ally/scout','lpc/orc/enemy/warrior','lpc/dwarf/ally/cleric'].every(k=>lpc.some(s=>s.startsWith(k))),'other races use their own LPC sheets')}
     else ok(!lpc.length&&seen.some(s=>s.startsWith('gai/npc/voss')),'?lpc=0 shows the earlier art');
     if(process.env.SHOTS){await p.waitForTimeout(3500);await p.screenshot({path:process.env.SHOTS+'/board'+(q?'_old':'_lpc')+'.png'})}
