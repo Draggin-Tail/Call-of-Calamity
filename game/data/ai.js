@@ -219,6 +219,7 @@ function step(E,u){
  
   // Warrior: the stance the fight calls for. Hurt and in contact: Riposte; a gap still to close: Vanguard; otherwise Breaker.
   const wantStance=()=>{const has=n=>u.ab.some(x=>AB[x]&&AB[x].stance===n);
+    if(has('mantis')&&has('willow'))return near(u,2)&&u.hp>=u.max*0.5?'mantis':'willow';   // Monk: fight back in the press, slip about when far or hurt
     if(has('riposte')&&u.hp<u.max*0.45&&near(u,2))return'riposte';
     if(has('vanguard')&&!near(u,2)&&u.ab.some(x=>AB[x]&&LO.gapCloser(AB[x])))return'vanguard';
     if(has('breaker')&&u.ab.some(x=>AB[x]&&LO.weaponSkill(AB[x])))return'breaker';
@@ -274,7 +275,6 @@ function step(E,u){
       else if(A.place==='star'){for(const p of ts()){const q={x:p[0],y:p[1]};let v=0;for(const t of P.star.hits(u,A,q)){const d=est(a,t);v+=Math.min(d,t.hp)/lvl*foc(t)+(d>=t.hp?12:0)}if(v>0)place(v-near(q,1)*3-hzRisk(q.x,q.y),p)}}
       else if(A.place==='eye'){const s=storms.find(s=>s.owner===u),w0=by(s,s.radius,vis);for(const p of ts()){const q={x:p[0],y:p[1]},n=by(q,s.radius,vis);place((n-w0)*3+(n?1+0.5*n:0)-(by(q,s.radius,pals)-by(s,s.radius,pals))*3,p)}}
       else if(A.place==='waymark'){const now=near(u,1);if(!now&&!(u.hp<u.max*0.4&&near(u,3)))return;for(const p of ts()){const q={x:p[0],y:p[1]},n=near(q,1),shot=LO.resolve(u,AB[u.attackId]);place((now-n)*3+(u.hp<u.max*0.4?2*(near(u,3)-near(q,3)):0)+Math.min(2,ht(q.x,q.y)-ht(u.x,u.y))+(vis.some(f=>dist(f,q)<=shot.r)?1.5:0)-hzRisk(q.x,q.y),p)}}
-      else if(A.place==='throw'){const d0=A1=>LO.base(u,A1);for(const t of LO.rw.firsts(u,A)){const d=Math.max(0,LO.applyPct(d0(A),LO.mitigationPct(u,t,A)));with1(t,()=>{for(const p of ts()){const q={x:p[0],y:p[1]},tot=d+P.throw.drop(u,t,q);place(Math.min(tot,t.hp)/lvl*foc(t)+(tot>=t.hp?12:0)+(u.flow<3?1.5:0)+(by(q,1,pals)-by(t,1,pals))*1.2+hzRisk(q.x,q.y),p,t)}})}}
       else if(A.place==='reposition'){const cl=q=>Math.min(9,...vis.map(f=>dist(f,q))),val=q=>{const c=cl(q);return c>=1&&c<=3?4-c:0};for(const r of LO.rw.firsts(u,A))with1(r,()=>{const v0=val(r);for(const p of ts())place((val({x:p[0],y:p[1]})-v0)*1.2,p,r)})}
       else if(A.place==='shatterTotem'){for(const p of ts()){const t=totems.find(t=>t.x===p[0]&&t.y===p[1]),h=P.shatterTotem.hits(t).filter(m=>!hidden(m,u)),left=t.turns*0.8;place((t.totem==='ward'?h.filter(m=>threat(m)).length*t.pulse*3/lvl*0.5:t.totem==='flame'?h.reduce((s,f)=>{const d=Math.max(0,LO.elemHit(t.pulse*3,f,'fire'));return s+Math.min(d,f.hp)/lvl*foc(f)+(d>=f.hp?12:0)},0):h.filter(m=>m.manaMax&&m.mana<m.manaMax*0.5).length*2)-left,p)}}
       else if(A.place==='toll'){const h=LO.base(u,A),m=LO.rw.firsts(u,A).sort((a,b)=>hpOf(a)-hpOf(b))[0];if(m)with1(m,()=>{for(const p of ts()){const t=at(p[0],p[1]);if(!t)continue;place((Math.min(h,t.max-t.hp)*0.8+(threat(t)?A.graveShield*0.5:0))/lvl*(1.4-hpOf(t))-3-hpOf(m)*4,p,m)}})}

@@ -862,7 +862,6 @@ function placeSay(A){ // what a place skill of the class overhaul's phase 5 will
   if(A.place==='trade')return `${o.n} and ${at0?at0.n:'it'} trade places.`;
   if(A.place==='star')return `You land here. On the way you shoot ${hits(N.star.hits(u,A,p))}.`;
   if(A.place==='eye')return 'The storm moves here and pulls the foes under it 1 hex in.';
-  if(A.place==='throw'){const f=N.throw.drop(u,o,p);return `${o.n} lands here: −${LO.applyPct(Math.max(1,Math.round(LO.base(u,A))),LO.mitigationPct(u,o,A))+f}${f?' with the fall':''}.`}
   if(A.place==='reposition')return `${AB[o.a].n} moves here.`;
   if(A.place==='shatterTotem'){const t=totems.find(t=>t.x===p.x&&t.y===p.y);return t?`${t.totem==='ward'?'+'+t.pulse*A.pulses+' shield':t.totem==='flame'?t.pulse*A.pulses+' Fire damage':'+'+CR.totems.tideMana*A.pulses+' mana'} to ${N.shatterTotem.hits(t).filter(m=>!hidden(m,u)).map(m=>m.n).join(', ')||'no one'}. The totem is lost.`:''}
   if(A.place==='toll')return `${o.n} falls. ${at0===u?'You heal':(at0?at0.n:'It')+' heals'} ${Math.round(LO.base(u,A))} and gain${at0===u?'':'s'} ${Math.round(A.graveShield)} shield.`;
@@ -872,7 +871,7 @@ function placeSay(A){ // what a place skill of the class overhaul's phase 5 will
   if(A.place==='ride')return 'You land here.';
   return 'You teleport here when the cast ends, if the hex is still free.'}
 function placeAsk(A){const o=active.orderFor;return {plant:'Tap the side to face. Allies behind you are covered.',rites:'Tap a fallen ally.',totem:o?`Tap where ${o.n} should go.`:'Tap the totem to move.',puppet:o?`Tap the foe ${o.n} should strike.`:'Tap the foe to control.',
-  keg:'Tap a gold hex for the keg. Your next hit on it sets it off.',trade:o?`Tap who ${o.n} should trade with.`:'Tap a unit beside one of your rifts.',star:'Tap a gold hex below you to land on.',eye:'Tap where the storm should go.',waymark:'Tap a gold hex to mark.',throw:o?`Tap where to throw ${o.n}.`:'Tap the foe to throw.',reposition:o?'Tap where the trap should go.':'Tap the trap to move.',shatterTotem:'Tap the totem to break.',toll:o?'Tap who to heal: yourself or an ally.':'Tap the minion to give up.',fate:o?`Tap the foe to bind to ${o.n}.`:'Tap the first foe.',double:o?`Tap where your double appears beside ${o.n}.`:'Tap the foe it should strike.',hang:'Tap a gold hex for the arrow.',ride:'Tap a gold hex to land on.'}[A.place]}
+  keg:'Tap a gold hex for the keg. Your next hit on it sets it off.',trade:o?`Tap who ${o.n} should trade with.`:'Tap a unit beside one of your rifts.',star:'Tap a gold hex below you to land on.',eye:'Tap where the storm should go.',waymark:'Tap a gold hex to mark.',reposition:o?'Tap where the trap should go.':'Tap the trap to move.',shatterTotem:'Tap the totem to break.',toll:o?'Tap who to heal: yourself or an ally.':'Tap the minion to give up.',fate:o?`Tap the foe to bind to ${o.n}.`:'Tap the first foe.',double:o?`Tap where your double appears beside ${o.n}.`:'Tap the foe it should strike.',hang:'Tap a gold hex for the arrow.',ride:'Tap a gold hex to land on.'}[A.place]}
 function moveHint(){
   const A=mode==='move'||mode==='step'?null:AB[mode],d=dist(active,preview),dh=ht(preview.x,preview.y)-ht(active.x,active.y),n=alive().filter(f=>f.team!==active.team&&!hidden(f)&&dist(f,preview)<=1).length;
   return`${A?A.n:'Move'} ${d} tile${d===1?'':'s'}${dh?` · ${dh>0?'up':'down'} ${fmtH(Math.abs(dh))}`:''} · ${n?n+' foe'+(n>1?'s':'')+' beside you':'no foe beside you'}`;
@@ -1762,6 +1761,7 @@ function resolveAct(u,a,t,tile,over0){
     FLK=amb||flank(u,h);
     if(A.flank){if(amb){p*=CR.damage.ambushMultiplier;FL='ambush ×'+CR.damage.ambushMultiplier}else if(flank(u,h)){p=Math.ceil(p*CR.damage.flankMultiplier);FL='flank ×'+CR.damage.flankMultiplier}}
     if(sneak&&A.k==='dmg'&&!A.flank){p=Math.ceil(p*GAME_INSTINCTS.stealthMult);FL='ambush ×'+GAME_INSTINCTS.stealthMult}
+    if(p>0)LO.nw.willow(h,A,Math.random);
     const dodge=h.st.evasion>0,rider=LO.enchantRider(u,A);
     const spray=A.spray?LO.sprayHits(A,u,h,alive().filter(f=>!hidden(f,u)||f.team===u.team||f===h),dist,inb):null,triAll=A.allStacks&&A.allStacks.need.every(k=>h.st[k]>0),lashers=LO.vineLashers(wilds,u,h,A,dist);let dealt=0;
     if(p>0){HC={p0:Math.round(p00*10)/10,bonus:Math.round((pb-p00)*10)/10,fl:FL};dealt=strike(u,h,p,A,a);tot+=dealt;HC=null}

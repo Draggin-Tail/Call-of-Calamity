@@ -1353,7 +1353,7 @@
   PV.healed = (u, m) => { if (m !== u && m.team === u.team && has(u, 'lifted_spirits')) m.st.quick = Math.max(m.st.quick || 0, 1); };
   // ---- a hit that cost HP (or shield): called by hurt() beside onHit ----
   let reacting = false;
-  PV.struck = (u, t, A) => { if (t.pas && u.team !== t.team && (t.flow || 0) > 0 && !(on() && L.nw.counter(u, t))) L.flowBreak(t); if (on() && u.team !== t.team) L.nw.struck(u, t, A); if (t.runes) L.rune.answer(u, t, A); };
+  PV.struck = (u, t, A) => { if (t.pas && u.team !== t.team && (t.flow || 0) > 0) L.flowBreak(t); if (on() && u.team !== t.team) { L.nw.struck(u, t, A); L.nw.counter(u, t, A); } if (t.runes) L.rune.answer(u, t, A); };
   PV.onHit = (u, t, d, A) => { if (!on() || t.totem || t.obj || u.team === t.team) return; L.nw.onHit(u, t, d, A); const E = on(), alive = t.hp > 0, wpn = L.usesWeapon(A), S = SSR(), P = PENALTY();
     if (PV.canShatter(u, A, t)) { t.st.freeze = 0; t.frozenBy = null; E.say(`${t.n} is shattered`); }
     if (t.leadBy && t.leadBy !== u && t.leadBy.team === u.team) t.leadBy = null;
@@ -1698,9 +1698,12 @@
   NW.low = u => { if (!on5(u, 'vigil') || u.hp <= 0 || u.hp >= u.max * G().combatRules.vigilAt) return; u.st.vigil = 0; if (u.vigilBy && PV.noHeal(u.vigilBy, u)) return; on().say(`The vigil answers for ${u.n}`); on().heal(u, u.vigilN || 1, u.vigilBy); };
   NW.hitMult = (u, h) => { const T = G().combatRules.trial, m = on5(h, 'trial') && h.trialBy === u || on5(u, 'trial') && u.trialBy === h; if (m) return T.more; return on5(u, 'trial') && u.trialBy && u.trialBy.hp > 0 || on().units().some(f => on5(f, 'trial') && f.trialBy === u) ? T.less : 1; };
   NW.struck = (u, t, A) => { if (on5(t, 'roused') && t.hp > 0 && L.gainsRage(t)) L.stackApply(t, 'rage', SSR().rage.gainOnHurt); };
-  // Counter Stance: does t keep its Flow? It pays 1 of it to strike a foe beside it
+  // Mantis Stance (Monk): a foe that lands a physical attack from within his reach is struck back, once an attack
+  const physical = A => !!A && A.k === 'dmg' && (A.tags || []).includes('physical');
   let countering = false;
-  NW.counter = (u, t) => { if (!on5(t, 'counter')) return false; if (!countering && t.hp > 0 && u.hp > 0 && on().dist(u, t) === 1) { countering = true; t.flow--; try { on().strike(t, u, 'strikes back'); } finally { countering = false; } } return true; };
+  NW.counter = (u, t, A) => { if (countering || !on5(t, 'stance_mantis') || !physical(A) || t.hp <= 0 || u.hp <= 0 || (u.actHit && t.counterAct === u.actHit) || !on().canAttack(t, u)) return; t.counterAct = u.actHit; countering = true; try { on().strike(t, u, 'strikes back'); } finally { countering = false; } };
+  // Willow Stance: rolled as a physical hit comes in; an evaded one misses like any other (the engines' Evasion)
+  NW.willow = (h, A, rand) => { if (h && h.st.stance_willow > 0 && physical(A) && !(h.st.evasion > 0) && rand() < SSR().stance_willow.evade) h.st.evasion = 1; };
   // ---- Powder Keg: it stands with the totems, on the far side so its owner's attacks can find it; only they set it off ----
   NW.kegOf = u => on().totems().find(t => t.totem === 'keg' && t.owner === u) || null;
   NW.kegHits = (u, k) => { const A = L.resolve(u, AW('powder_keg')), p = Math.max(1, Math.round(L.base(u, A))); return on().units().filter(t => !t.obj && on().dist(t, k) === 1).map(t => ({ t, p, fall: 0 })); };
@@ -1753,10 +1756,6 @@
   NW.nulled = p => on().rains().some(r => r.kind === 'null' && r.tiles.has(p.x + ',' + p.y));
   const give = (u, n) => Math.max(1, Math.round(n * PV.give(u)));
   Object.assign(PL, {
-    throw: { none: 'No foe beside you can be thrown.', first: u => on().units().filter(t => fair(u, t) && !big(t) && on().dist(u, t) === 1 && !L.fears(u, t) && !on().blocked(t, 'forcedMove') && PL.throw.to(u, t).length), to: (u, t) => on().nbrs(u.x, u.y).filter(([x, y]) => on().free(t, x, y)),
-      tiles: (u, A) => { const f = PL.throw.first(u, A); return f.includes(u.orderFor) ? PL.throw.to(u, u.orderFor) : f.map(t => [t.x, t.y]); },
-      drop: (u, t, p) => { const d = on().ht(u.x, u.y) - on().ht(p.x, p.y); return d >= 2 ? L.fallDmg(t, Math.floor(d)) : 0; },
-      go: (u, A, p) => { const E = on(), t = u.orderFor, fall = PL.throw.drop(u, t, p); E.say(`${u.n} throws ${t.n}`); if (E.active() === u) L.flowStep(u, A); E.hit(u, t, Math.max(1, Math.round(L.base(u, A))), Object.assign({}, A, { k: 'dmg' }), 'borrowed_force'); if (t.hp <= 0) return; E.toss(t, p.x, p.y); if (fall && t.hp > 0) E.loss(t, fall, u); } },
     reposition: { none: 'None of your traps in range can move.', first: (u, A) => traps6(u).filter(r => on().inRange(u, A, r.x, r.y) && PL.reposition.to(u, A, r).length), to: (u, A, r) => around(r, A.hexes).filter(([x, y]) => on().free(u, x, y) && !on().traps().some(q => q.x === x && q.y === y)),
       tiles: (u, A) => { const f = PL.reposition.first(u, A); return f.includes(u.orderFor) ? PL.reposition.to(u, A, u.orderFor) : f.map(r => [r.x, r.y]); }, go: (u, A, p) => { const r = u.orderFor; r.x = p.x; r.y = p.y; r.seen = null; on().say(`${u.n} moves a trap`); } },
     shatterTotem: { none: 'You have no totem to break.', tiles: u => on().totems().filter(t => t.owner === u && NW.isAura(t)).map(t => [t.x, t.y]),

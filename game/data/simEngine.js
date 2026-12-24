@@ -733,6 +733,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       const pinc = !!A.pincer && LD().pincered(u, h, alive());
       FLK = amb || flank(u, h);
       if (A.flank) { if (amb) p *= CR.damage.ambushMultiplier; else if (flank(u, h)) p = Math.ceil(p * CR.damage.flankMultiplier); }
+      if (p > 0) LD().nw.willow(h, A, Math.random);
       const dodge = h.st.evasion > 0, rider = LD().enchantRider(u, A);
       const spray = A.spray ? LD().sprayHits(A, u, h, alive().filter(f => !hidden(f, u) || f.team === u.team || f === h), dist, inb) : null, triAll = A.allStacks && A.allStacks.need.every(k => h.st[k] > 0), lashers = LD().vineLashers(wilds, u, h, A, dist);
       let dealt = 0; if (p > 0) { dealt = strike(u, h, p, A, a); tot += dealt; }

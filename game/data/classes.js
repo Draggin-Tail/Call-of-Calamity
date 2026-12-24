@@ -113,7 +113,7 @@ window.GAME_DATA.classes = {
   monk: {
     name: 'Monk', command: 'Martial', g: 'Mo', role: 'melee', tier: 2, requires: ['scout', 'acolyte'],
     hp: 37, pa: 11, ma: 5, spd: 11, mv: 4, jump: 2, guard: 1,
-    ab: ['palm', 'wind_step', 'chakra', 'tiger_pounce', 'chi_wave', 'force_palm', 'flurry', 'whirlwind_kick', 'counter_stance', 'borrowed_force'], jpScale: 0.82,
+    ab: ['palm', 'wind_step', 'chakra', 'tiger_pounce', 'chi_wave', 'force_palm', 'flurry', 'whirlwind_kick', 'mantis_stance', 'willow_stance'], jpScale: 0.82,
     arch: 'martial',
     equip: { weapons: ['fist'], only: ['fist'], offhand: [], armor: ['medium', 'light'] },
     gear: { MainHand: 'wraps', Head: 'chain_coif', Body: 'chain_hauberk' },

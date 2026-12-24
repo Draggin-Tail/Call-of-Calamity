@@ -212,6 +212,8 @@ window.GAME_DATA.combatRules = {
     stance_riposte:  { label: 'Riposte Stance', stance: 'riposte', damageDealtMultiplier: 0.85, desc: 'Riposte Stance: Parry renews at the start of each of its turns. Deals 15% less damage.' },
     stance_breaker:  { label: 'Breaker Stance', stance: 'breaker', armorBonus: -10, desc: 'Breaker Stance: weapon skills that hit add 2 Exposed stacks. -10% armor.' },
     stance_vanguard: { label: 'Vanguard Stance', stance: 'vanguard', damageTakenMultiplier: 1.15, gapReach: 1, strikeMult: 1.3, movedHexes: 2, desc: 'Vanguard Stance: gap closers reach 1 further; the first strike after moving 2+ hexes in a turn deals +30%. Takes 15% more damage.' },
+    stance_mantis:   { label: 'Mantis Stance', stance: 'mantis', desc: 'Mantis Stance: strikes back at any foe within its reach that hits it with a physical attack.' },   // Monk (user, 2026-12-23)
+    stance_willow:   { label: 'Willow Stance', stance: 'willow', evade: 0.25, moveDelta: 1, desc: 'Willow Stance: 25% chance to evade each physical hit. +1 Move.' },
     runeward:       { label: 'Rune Ward', decrement: 'ownTurnEnd', desc: 'Rune Ward: resists the elements of the runes released over it.' },
     command_mark:   { negative: true, label: "Commander's Mark", decrement: 'ownTurnEnd', desc: "Commander's Mark: each strike on it by the Warlord's allies gives the Warlord 1 Command." },
     warned:         { negative: true, label: 'Warned', decrement: 'ownTurnEnd', desc: 'Warned: moving closer to the Marksman stops it and draws a shot.' },
@@ -284,7 +286,6 @@ window.GAME_DATA.combatRules = {
     sure_foot:      { label: 'Sure Foot', decrement: 'ownTurnEnd', desc: 'Sure Foot: ledges and rough ground cost no extra movement.' },
     vigil:          { label: 'Vigil', decrement: 'ownTurnEnd', desc: 'Vigil: heals the first time it drops below a third of its HP.' },
     no_pass:        { label: 'None Shall Pass', clearsAtTurnStart: 1, desc: 'None Shall Pass: a foe that walks into its reach must stop there.' },
-    counter:        { label: 'Counter Stance', clearsAtTurnStart: 1, desc: 'Counter Stance: keeps its Flow when hit, and spends 1 to strike back at a foe beside it.' },
     roused:         { label: 'Roused', clearsAtTurnStart: 1, desc: 'Roused: each hit it takes builds double Rage.' },
     not_yet:        { label: 'Not Yet', desc: 'Not Yet: the next killing blow leaves it on 1 HP with a turn at once. It falls after that turn unless it kills.' },
     undying:        { label: "Martyr's Prayer", decrement: 'ownTurnEnd', desc: "Martyr's Prayer: cannot drop below 1 HP." },
