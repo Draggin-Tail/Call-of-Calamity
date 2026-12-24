@@ -44,10 +44,10 @@ function items(tiles,th){const c=map();if(!c)return tiles;const id=MAPKEY+'|'+Ma
 const gAt=(u,v)=>{const y=Math.round(v/1.5),x=Math.round(u/S3-.5*(y&1));return x<0||y<0||x>=W||y>=H?null:HT[y][x]};
 function box(b,E){const L=E.LV,Q=[];for(const [u,v] of b.poly)for(const z of [0,b.hi+.3])Q.push(E.P2(u,v,z*L*E.R));const xs=Q.map(q=>q[0]),ys=Q.map(q=>q[1]),m=E.R*1.1;return[Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)+m,Math.max(...ys)+m*.6]}
 // the block's picture, painted once a view and stamped
-function draw(b,E,alpha){const k=E.key+'|'+Object.values(IMG).filter(i=>i.ok).length;if(k!==CKEY){CKEY=k;CACHE.clear()}
+function draw(b,E){const k=E.key+'|'+Object.values(IMG).filter(i=>i.ok).length;if(k!==CKEY){CKEY=k;CACHE.clear()}
   const B=box(b,E),dpr=E.dpr,ox=Math.floor(B[0]*dpr)/dpr,oy=Math.floor(B[1]*dpr)/dpr;let c=CACHE.get(b.i);
   if(!c){c=document.createElement('canvas');c.width=Math.max(1,Math.ceil((B[2]-ox)*dpr)+2);c.height=Math.max(1,Math.ceil((B[3]-oy)*dpr)+2);const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,-ox*dpr,-oy*dpr);paint(b,{...E,g,wx:0,wy:0,d:0,s:1,oy:0,gx:0,gy:0});CACHE.set(b.i,c)}
-  const g=E.g;g.save();if(alpha)g.globalAlpha*=alpha;g.drawImage(c,ox,oy,c.width/dpr,c.height/dpr);g.restore()}
+  E.g.drawImage(c,ox,oy,c.width/dpr,c.height/dpr)}
 // the outline of its roof on the screen (for clipping what lies on it)
 function roofPath(b,E){const L=E.LV*E.R,at=(u,v)=>E.P2(u,v,b.z(v)*L),V=b.kind==='gable'?[b.v0,b.vm,b.v1]:[b.v0,b.v1];const g=E.g;g.beginPath();[...V.map(v=>at(b.right(v),v)),...V.slice().reverse().map(v=>at(b.left(v),v))].forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath()}
 function paint(b,E){const K=P.pen(E),g=E.g,L=E.LV,at=(u,v,z)=>[u,v,z*L],mid0=b.poly.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]);
@@ -88,7 +88,5 @@ function paint(b,E){const K=P.pen(E),g=E.g,L=E.LV,at=(u,v,z)=>[u,v,z*L],mid0=b.p
       if(K.facing(n)>.02)K.face(Q.map(q=>at(q[0],q[1],q[2]+.02)),b.m,n,{line:DARK})}
     if(b.kind==='gable')K.limb(at(b.left(vm)-eL,vm,b.hi+.06),at(b.right(vm)+eR,vm,b.hi+.06),.18,.18,b.m)}
 }
-window.CITY={loops:()=>ORDER_LOOPS,on:()=>!!map(),items,block,ground,nudge,draw,box,roofPath,
-  // may this block hide something standing at a world point? (it lies on the far side of the wall that parts them)
-  hides(b,u,v,th){if(b.has(u,v))return false;const T=th*Math.PI/180;return rel(b,u,v,e=>{const q=e.n[0]*Math.sin(T)+e.n[1]*Math.cos(T);return q>1e-6?1:q<-1e-6?-1:0})===-1}};
+window.CITY={loops:()=>ORDER_LOOPS,on:()=>!!map(),items,block,ground,nudge,draw,box,roofPath};
 })();

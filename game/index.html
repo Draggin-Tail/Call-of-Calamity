@@ -2768,7 +2768,7 @@ function drawBoard(mm,tg,stl,A){
   FXP={P2,R};
   const NUD=(x,y)=>window.CITY?CITY.nudge(x,y):[0,0]; // in a city, units beside a side wall stand a little clear of it
   if(window.SPR)SPR.frame((x,y)=>{const [wx,wy]=wpos(x,y),q=Number.isInteger(x)&&Number.isInteger(y)?NUD(x,y):[0,0];return P2(wx+q[0],wy+q[1],hv(x,y)*LV*R)});
-  if(!SCENE){const at=(x,y)=>{const [wx,wy]=wpos(x,y),p=P2(wx,wy,hv(x,y)*LV*R);LOOK.push([p[0],p[1],wx,wy])};for(const k of [...mm.keys(),...stl])at(...k.split(',').map(Number));for(const t of tg)if(t)at(t.x,t.y)}
+  if(!SCENE){const at=(x,y)=>{const [wx,wy]=wpos(x,y),p=P2(wx,wy,hv(x,y)*LV*R);LOOK.push([p[0],p[1]])};for(const k of [...mm.keys(),...stl])at(...k.split(',').map(Number));for(const t of tg)if(t)at(t.x,t.y)}
   const fadeOf=(pk,cx,cy,over)=>{const up=window.PROPART?PROPART.high(pk):0;if(!up||VMODE==='top')return 0;if(over)return .3;const wd=PROPART.box(pk)[0]*R*.75;return LOOK.some(([x,y])=>Math.abs(x-cx)<wd&&y<cy-R*.5&&y>cy-up*R)?.5:0};
   const poly=(P,fill,stroke,lw=1)=>{g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}};
   const ell=(cx,cy,rx,fill,stroke,lw,dash)=>{g.beginPath();g.ellipse(cx,cy,rx,rx*KY,0,0,7);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.setLineDash(dash||[]);g.strokeStyle=stroke;g.lineWidth=lw;g.stroke();g.setLineDash([])}};
@@ -2987,13 +2987,12 @@ function drawBoard(mm,tg,stl,A){
   const drawTile=(t,rec,nolab,uy,solid)=>{ // solid: redrawn over falling water, so nothing turns see-through // uy: redrawn over a unit standing in that row // nolab: leave out the tile's glyphs (height, flag, hazard), for the spot under a unit (COMPOSE)
     let gl=0;
     if(VOID.has(t.x+','+t.y))return; // a hole in the footprint: nothing drawn, nothing standable
-    if(t.block){const b=t.block,CE=Object.assign(ART,{g,LV,fade:0,top:VMODE==='top'}),bb=CITY.box(b,CE); // a city block: see-through over a unit behind it, or over a tile on offer
-      const veil=solid?0:uy!==undefined?.45:LOOK.some(([sx,sy,u,v])=>sx>bb[0]+R*.6&&sx<bb[2]-R*.6&&sy>bb[1]+R&&sy<bb[3]-R*.4&&CITY.hides(b,u,v,th))?.6:0;
-      CITY.draw(b,CE,veil);if(rec)TL.push({t,hit:{polys:[]},base:0,cx:-1e4,cy:-1e4,bb});return}
+    if(t.block){const b=t.block,CE=Object.assign(ART,{g,LV,fade:0,top:VMODE==='top'}),bb=CITY.box(b,CE); // a city block is solid: turn the camera or use the flat view to see behind it (user, 2026-12-24)
+      CITY.draw(b,CE);if(rec)TL.push({t,hit:{polys:[]},base:0,cx:-1e4,cy:-1e4,bb});return}
     const ROOF=t.roof||null,hg=(a,b)=>{const c=window.CITY&&!(ROOF&&a===t.x&&b===t.y)?CITY.ground(a,b):null;return c===null?hv(a,b):c}; // everything but a roof hex sees the ground under the buildings
     const {x,y,wx,wy}=t,h=hg(x,y),k=x+','+y,AR=ARCH.get(k),d=(AR?archAt(AR,wx,wy).z+lip(x,y):h)*LV*R,[cx,cy]=P2(wx,wy,d); // on an arch, tiles and units sit on its curve
     // the ground under a prop is drawn flowing into the slopes beside it (the tile is blocked, so this is only a picture)
-    const soil=soft(k)&&NB6(x,y).some(([a,b])=>inb(a,b)&&SLOPE.has(a+','+b)&&!VOID.has(a+','+b)&&Math.abs(hg(a,b)-h)<=1.5)?[0,1,2,3,4,5].map(i=>weld(x,y,i)):null;
+    const soil=!ROOF&&soft(k)&&NB6(x,y).some(([a,b])=>inb(a,b)&&SLOPE.has(a+','+b)&&!VOID.has(a+','+b)&&Math.abs(hg(a,b)-h)<=1.5)?[0,1,2,3,4,5].map(i=>weld(x,y,i)):null;
     const sl=SLOPE.has(k)||!!soil&&soil.some(z=>z!==h),cz=i=>soil?soil[i]:weld(x,y,i),PB=pitchOf(k),CZ=[0,1,2,3,4,5].map(i=>sl?cz(i)*LV*R:PB?roofCorner(x,y,i,PB)*LV*R:d); // a slope's corners meet the tiles around it
     if(STAIR.has(k)&&!SLOPE.has(k))CZ.fill((h-.5)*LV*R);
     if(FLIGHT.has(k))flightZ(wx,wy,FLIGHT.get(k)).forEach((z,i)=>CZ[i]=z*LV*R);
