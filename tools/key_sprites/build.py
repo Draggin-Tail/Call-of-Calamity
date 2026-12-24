@@ -29,9 +29,17 @@ LOOKS = {
     ('human', 'cleric'): {'src': 'human_cleric.jpg', 'bit': 25},
     ('human', 'cleric_f'): {'src': 'human_cleric_f.jpg', 'cloth': 'grey'},
     ('human', 'rogue'): {'src': 'human_rogue.jpg'},
-    ('human', 'rogue_f'): {'src': 'human_rogue_f.jpg', 'cloth': 'brown'},
+    ('human', 'rogue_f'): {'src': 'human_rogue_f.jpg', 'tall': 250, 'cloth': 'brown'},
     ('human', 'monk'): {'src': 'human_monk.jpg'},
     ('human', 'monk_f'): {'src': 'human_monk_f.jpg'},
+    ('human', 'wizard'): {'src': 'human_wizard.jpg', 'tall': 250},
+    ('human', 'wizard_f'): {'src': 'human_wizard_f.jpg', 'tall': 250, 'cloth': 'grey'},
+    ('human', 'bard'): {'src': 'human_bard.jpg', 'tall': 247, 'bit': 60},
+    ('human', 'bard_f'): {'src': 'human_bard_f.jpg', 'tall': 248, 'bit': 60, 'feather': {(2, 0): 60, (2, 1): 60, (2, 2): 60, (2, 3): 84, (3, 0): 80}},
+    ('human', 'berserker'): {'src': 'human_berserker.jpg', 'cloth': 'brown'},
+    ('human', 'berserker_f'): {'src': 'human_berserker_f.jpg', 'cloth': 'brown'},
+    ('human', 'druid_m'): {'src': 'human_druid_m.jpg', 'green': True},
+    ('human', 'druid'): {'src': 'human_druid.jpg', 'green': True, 'tall': 244, 'swap': {(1, 0): 'human_druid_windup.png'}},
 }
 
 
@@ -165,7 +173,7 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250):
         w = np.maximum(w, shut * ((px[..., 1] < 60) & (px[..., 2] < 190) & (px[..., 2] > 60)))
     if cloth:                                                                # no blue in it: picked by its own colour, pixel by pixel
         H, S, V = px[..., 0], px[..., 1], px[..., 2]
-        m = ((S < 45) & (V > 60) & (V < 195)) if cloth == 'grey' else ((H < 27) | (H > 172)) & (S > 62) & (V > 34) & (V < 130)
+        m = ((S < 72) & (V > 52) & (V < 172)) if cloth == 'grey' else ((H < 27) | (H > 172)) & (S > 62) & (V > 34) & (V < 130)
         m = (m & (f[..., 3] > 0)).astype(np.uint8)
         n, lab, st, _ = cv2.connectedComponentsWithStats(m)
         w = np.where(np.isin(lab, [k for k in range(1, n) if st[k, 4] >= 60]), 1., 0.).astype(np.float32)
@@ -183,13 +191,26 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250):
     return o
 
 
+def cream(f, right):
+    """the Bard woman's feather, red in some of her back poses, in the cream of the others; right: where it ends"""
+    o = f.copy()
+    box = np.ascontiguousarray(o[:38, :right, :3])
+    h = cv2.cvtColor(box, cv2.COLOR_RGB2HSV).astype(np.float32)
+    red = ((h[..., 0] < 12) | (h[..., 0] > 168)) & (h[..., 1] > 70)
+    h[..., 0], h[..., 1], h[..., 2] = 13, h[..., 1] * .33, np.clip(h[..., 2] * 1.0 + 8, 0, 225)
+    o[:38, :right, :3] = np.where(red[..., None], cv2.cvtColor(h.astype(np.uint8), cv2.COLOR_HSV2RGB), box)
+    return o
+
+
 def build(race, look, d):
     figs = cut(os.path.join(HERE, 'src', d['src']))
     for k, p in d.get('swap', {}).items():
         figs[k] = np.array(Image.open(os.path.join(HERE, 'src', p)).convert('RGBA'))
     if d.get('mirror'):
         figs[(1, 0)] = mirror_windup(os.path.join(HERE, 'src', d['src']), d['mirror'])
-    s = TALL / figs[(0, 0)].shape[0]
+    for k, x in d.get('feather', {}).items():
+        figs[k] = cream(figs[k], x)
+    s = d.get('tall', TALL) / figs[(0, 0)].shape[0]                          # 'tall': with a hat or hood, so the body stays as big as the others'
     sheets = {t: Image.new('RGBA', (CELL * 4, CELL * 4)) for t in ('ally', 'enemy')}
     for (r, c), f in figs.items():
         ax, ay = stands_at(f, c == 3 and r % 2)
@@ -234,17 +255,50 @@ WEAPONS = {
                'ooooooooooGooooooooooo',
                '.........oGo',
                '.........oo'],
+    'greatsword': ['...........oo',
+                   '...........ogo',
+                   '...........ogooooooooooooooooooooooooooooooo',
+                   'ooooooooooooGwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwoo',
+                   'ogobBbBbBbBogmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmoo',
+                   'oGobBbBbBbBoGddddddddddddddddddddddddddddddoo',
+                   'ooooooooooooGooooooooooooooooooooooooooooooo',
+                   '...........oGo',
+                   '...........oo'],
+    'staff': ['.....................................oooooo',
+              '....................................obbooobo',
+              '....................................obocccobo',
+              'oooooooooooooooooooooooooooooooooooobocwwcobo',
+              'obbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbocwccobo',
+              'oBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBoccccobo',
+              'oooooooooooooooooooooooooooooooooooobocccobo',
+              '....................................obbooobo',
+              '.....................................oooooo'],
+    'lute': ['...........................ooooooo',
+             '.........................oobbbbbbboo',
+             '........................obbbbbbbbbbbo',
+             'ooo....................obbbbbbbbbbbbbo',
+             'oGoooooooooooooooooooooobbbbooobbbbBbo',
+             'ogoBBBBBBBBBBBBBBBBBBBBgggbokkkobgBbBo',
+             'oGowwwwwwwwwwwwwwwwwwwwwwwwokkkowgBbBo',
+             'ogoBBBBBBBBBBBBBBBBBBBBgggbokkkobgBbBo',
+             'oGoooooooooooooooooooooobbbbooobbbbBbo',
+             'ooo....................obbbbbbbbbbbbBo',
+             '........................oBbbbbbbbbbBo',
+             '.........................ooBBBBBBBoo',
+             '...........................ooooooo'],
 }
 
 
 def weapons():
-    """game/sprites/key/weapon/<name>.png: points right; the grip's middle is at (16, 13) of 120 x 27"""
-    W, H, z = 40, 9, 3
-    C = dict(o=(38, 26, 28), w=(226, 226, 220), m=(168, 170, 172), d=(108, 110, 118), g=(206, 160, 78), G=(140, 96, 44), b=(110, 66, 40), B=(74, 42, 28))
+    """game/sprites/key/weapon/<name>.png: points right; the grip's middle is 16 px in, halfway down"""
+    z = 3
+    C = dict(o=(38, 26, 28), w=(226, 226, 220), m=(168, 170, 172), d=(108, 110, 118), g=(206, 160, 78), G=(140, 96, 44), b=(110, 66, 40), B=(74, 42, 28),
+             c=(96, 190, 214), k=(24, 16, 18))
     for name, art in WEAPONS.items():
+        W, H = max(40, *map(len, art)), len(art)
         im = Image.new('RGBA', (W, H))
         for y, r in enumerate(art):
-            for x, ch in enumerate(r[:W]):
+            for x, ch in enumerate(r):
                 if ch != '.':
                     im.putpixel((x, y), C[ch] + (255,))
         p = os.path.join(OUT, 'weapon', name + '.png')
