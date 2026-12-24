@@ -32,9 +32,10 @@ async function run(b,w,h,tag){
   ok(tag+': tags keep to two rows and the last counts the rest '+JSON.stringify(tags),tags.fits&&tags.regen&&tags.last==='+'+(tags.all-tags.n+1));
   ok(tag+': others\' turns hide the command menu',await p.evaluate(()=>{const a=active,b=busy;active=units.find(u=>u.team==='E');busy=true;render();const h=!document.getElementById('info').offsetHeight&&!!document.querySelector('#cards .uc.E');active=a;busy=b;render();return h&&!!document.getElementById('info').offsetHeight}));
   ok(tag+': the turn order shows portraits',await p.evaluate(()=>document.querySelectorAll('#bar .chip img').length>=4));
-  const clear=()=>p.evaluate(()=>{const B=[...document.querySelectorAll('#cam button')].map(e=>[e,e.getBoundingClientRect()]);return B.length===4&&B.every(([e,r])=>r.height>=36&&r.left>=0&&r.bottom<=innerHeight&&e===document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2)&&!['bar','obj','hint','cards','info','top'].some(i=>{const q=document.getElementById(i).getBoundingClientRect();return q.height&&q.left<r.right&&r.left<q.right&&q.top<r.bottom&&r.top<q.bottom}))});
+  const clear=()=>p.evaluate(()=>{const B=[...document.querySelectorAll('#cam button')].map(e=>[e,e.getBoundingClientRect()]);return B.length===5&&B.every(([e,r])=>r.height>=36&&r.left>=0&&r.bottom<=innerHeight&&e===document.elementFromPoint((r.left+r.right)/2,(r.top+r.bottom)/2)&&!['bar','obj','hint','cards','info','top'].some(i=>{const q=document.getElementById(i).getBoundingClientRect();return q.height&&q.left<r.right&&r.left<q.right&&q.top<r.bottom&&r.top<q.bottom}))});
   const tipShown=v=>p.evaluate(v=>{const e=document.getElementById('coach');if(e)e.style.display=v},v);await tipShown('none'); // a first-week tip lies over everything until it is answered
   ok(tag+': turn and zoom are on screen, clear of every panel',await clear());
+  const vm=()=>p.evaluate(()=>VMODE),v0=await vm();await p.click('#cam #vtb');const v1=await vm();await p.click('#cam #vtb');await p.click('#cam #vtb');ok(tag+': one tap changes the camera height',v1!==v0&&await vm()===v0);
   const zq=await p.evaluate(()=>ZEFF);await p.click('#cam [aria-label="Zoom in"]');const zr=await p.evaluate(()=>ZEFF);await p.click('#cam [aria-label="Zoom out"]');ok(tag+': one tap zooms',zr>zq);await tipShown('');
   const z0=await p.evaluate(()=>ZEFF);await p.evaluate(()=>zoomBy(1.5));await p.waitForTimeout(300);
   const zz=await p.evaluate(()=>{const bw=document.getElementById('bw');bw.scrollTo(60,40);return {z:ZEFF,sw:bw.scrollWidth,cw:bw.clientWidth,sl:bw.scrollLeft,st:bw.scrollTop}});
@@ -87,7 +88,7 @@ async function run(b,w,h,tag){
   ok(tag+': the battle menu starts closed',!(await inView('#sh-retreat')));
   await p.evaluate(()=>document.getElementById('mnb').click());await p.waitForTimeout(200);
   ok(tag+': the ⋯ menu shows Log and Retreat',await inView('#sh-retreat')&&await p.evaluate(()=>[...document.querySelectorAll('#top span button')].some(x=>x.innerText.trim()==='Log'&&x.offsetParent)));
-  ok(tag+': the ⋯ menu holds the camera height and centring',await p.evaluate(()=>[...document.querySelectorAll('#top .zm button')].filter(b=>b.offsetHeight).length===2)&&await inView('.zm'));
+  ok(tag+': the ⋯ menu still centres the view',await p.evaluate(()=>[...document.querySelectorAll('#top .zm button')].filter(b=>b.offsetHeight).length===1)&&await inView('.zm'));
   ok(tag+': no page errors',!errs.length);if(errs.length)console.log(errs);
   await p.close();
 }
