@@ -145,6 +145,11 @@ const { chromium } = require('playwright');
     for (const k of Object.keys(map)) { t.st = newSt(); t.guard = k === 'guard'; t.charge = k === 'charge' ? 2 : 0; // these two live on the unit
       if (k !== 'guard' && k !== 'charge') t.st[k] = k === 'poison' || k === 'bleed' || k === 'burn' || k === 'regen' ? { n: 2, d: 3 } : 2; if (!FX.statusKeys(t).includes(k)) out.stMissing.push(k); }
     t.guard = false; t.charge = 0;
+    const quiet = ['vanish', 'widen', 'reach', 'quickcast', 'twin']; // engine-only or shown another way
+    out.stBare = Object.keys(GAME_DATA.combatRules.statuses).filter(k => !map[k] && !quiet.includes(k) && !k.startsWith('doc_'));
+    // effects follow the figure: art on a body plays higher on a tall sheet than on a low one
+    const wolf = mk('dire_wolf', 'E', 3, 5); units.push(wolf); t.race = 'human'; t.build = Object.assign({}, t.build, { race: 'human' }); for (const z of [t, wolf]) SPR.ready(z); await sleep(900);
+    out.tall = [SPR.shape(t, false), SPR.shape(wolf, false)].map(s => s && +(s.head - s.foot).toFixed(2)); units.pop();
     out.stN = Object.keys(map).length; t.st = newSt(); t.st.stun = 1; out.stShown = FX.statusKeys(t).length === 1;
     return out;
   });
@@ -156,6 +161,9 @@ const { chromium } = require('playwright');
   ok('a critical hit adds its burst', c.crit);
   ok(`all ${c.stN} mapped statuses show a loop over the unit` + (c.stMissing.length ? ': missing ' + c.stMissing.join(', ') : ''), c.stN >= 15 && !c.stMissing.length);
 
+
+  ok('every status has a loop' + (c.stBare.length ? ': missing ' + c.stBare.join(', ') : ''), !c.stBare.length);
+  ok(`effects read each figure's height from its sheet (a squire ${c.tall[0]}, a wolf ${c.tall[1]} tile radii)`, c.tall[0] > 2 && c.tall[1] > .5 && c.tall[1] < c.tall[0]);
 
   // phase D: incantations
   const d = await p.evaluate(() => {

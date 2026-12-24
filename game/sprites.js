@@ -199,7 +199,7 @@
   function feet(sh) {
     const im = sh.im, key = sh.ox + ',' + sh.oy; im._feet = im._feet || {};
     if (im._feet[key]) return im._feet[key];
-    const FF = sh.f || F, out = [0, 0, 0, 0];
+    const FF = sh.f || F, out = [0, 0, 0, 0]; let hi0 = FF, lo0 = -1; // hi0, lo0: the figure's top and bottom rows, standing (SPR.shape)
     try {
       const c = document.createElement('canvas'); c.width = FF * ANIM.idle.n; c.height = FF * 4; const w = c.getContext('2d', { willReadFrequently: true });
       w.drawImage(im, sh.ox, sh.oy + ANIM.idle.row * FF, FF * ANIM.idle.n, FF * 4, 0, 0, FF * ANIM.idle.n, FF * 4);
@@ -208,13 +208,15 @@
         let sum = 0, n = 0;
         for (let fr = 0; fr < ANIM.idle.n; fr++) {
           let bot = -1; for (let y = FF - 1; y >= 0 && bot < 0; y--) for (let x = 0; x < FF; x++) if (op(fr * FF + x, d * FF + y)) { bot = y; break; }
-          if (bot < 0) continue; let lo = FF, hi = -1;
+          if (bot < 0) continue; let lo = FF, hi = -1; if (bot > lo0) lo0 = bot;
+          top: for (let y = 0; y < hi0; y++) for (let x = 0; x < FF; x++) if (op(fr * FF + x, d * FF + y)) { hi0 = y; break top; }
           for (let y = Math.max(0, bot - 7); y <= bot; y++) for (let x = 0; x < FF; x++) if (op(fr * FF + x, d * FF + y)) { if (x < lo) lo = x; if (x > hi) hi = x; }
           if (hi >= lo) { sum += (lo + hi + 1) / 2 - FF / 2; n++; }
         }
         out[d] = n ? sum / n : 0;
       }
     } catch (e) { }
+    if (lo0 > hi0) { out.top = hi0 / FF; out.bot = (lo0 + 1) / FF; }
     return (im._feet[key] = out);
   }
   const animOf = u => (img(u) || {}).anim || ANIM;
@@ -259,6 +261,13 @@
     units: () => getUnits() || [],
     setUnits(fn) { getUnits = fn; },
     ready(u) { return !!img(u); },
+    // where the standing figure's feet and head are, in tile radii above the hex centre, so effects fit any sheet (fx.js); null without a sheet
+    shape(u, top) {
+      const sh = img(u); if (!sh) return null; const size = (top ? 1.25 : 1.7) * (sh.k || 1);
+      if (sh.key) { const h = size * sh.tall, foot = top ? -h * .45 : 0; return { foot, head: foot + h }; }
+      const m = feet(sh), at = y => top ? size * ((sh.mid || .55) - y) : size * ((sh.foot || .94) - y) - .12; // the same sums as draw()
+      return { foot: at(m.bot || sh.foot || .94), head: at(m.top != null ? m.top : sh.head || .12) };
+    },
     wide(u) { return !!(img(u) || {}).key; }, // a lunge or a fallen body reaches over the next hex
     dying(u) { const s = st.get(u); return !!(s && s.deathAt && now() < s.deathAt + (s.deathMs || 0) + DEATH_HOLD); },
     down(u) { const s = st.get(u); return !!(s && s.deathAt && now() >= s.deathAt); }, // drawn in its death pose

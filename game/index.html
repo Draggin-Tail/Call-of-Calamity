@@ -3186,6 +3186,7 @@ if(window.FX){
     proj:(x,y,lift)=>{const [wx,wy]=wpos(x,y),d=hv(x,y)*LV*FXP.R,[px,py]=FXP.P2(wx,wy,d+(lift||0));return[px,py,FXP.R]},
     footprint:(u,A,tile)=>[...aoeFootprint(u,A,tile).tiles].map(k=>k.split(',').map(Number)),
     focus:reveal, // the spell's target: pan only when it is out of sight
+    shape:u=>{const s=!u.totem&&!u.art&&!u.mount&&window.SPR&&SPR.shape(u,VMODE==='top');if(!s)return null;const k=big(u)?2.7:1,o=big(u)?-.4:0;return{foot:s.foot*k+o,head:s.head*k+o}}, // a giant is drawn 2.7 times as large, a little low
     units:()=>units&&!PL&&!SCENE?alive():[],mine:u=>tm(u)===VIEWER,hidden:u=>hidE(u),stepMs:CR.ai.moveStepMs,dist:(a,b)=>dist(a,b),unitAt:(x,y)=>!!alive().find(v=>v.x===x&&v.y===y),unitOn:(x,y)=>alive().find(v=>v.x===x&&v.y===y)||null,
     ground:()=>groundList(),
     lancePath:(u,A,aim)=>lancePath(u,A,aim),
