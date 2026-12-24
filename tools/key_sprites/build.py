@@ -76,6 +76,18 @@ LOOKS = {
     ('human', 'ascetic_f'): {'src': 'human_ascetic_f.jpg', 'tall': 246, 'cloth': 'greysash'},
     ('human', 'zen_archer'): {'src': 'human_zen_archer.jpg', 'tall': 246, 'cloth': 'sash'},
     ('human', 'zen_archer_f'): {'src': 'human_zen_archer_f.jpg', 'cloth': 'sash'},
+    ('human', 'necro'): {'src': 'human_necro.jpg', 'cloth': 'coat', 'both': True, 'bit': 60},
+    ('human', 'necro_f'): {'src': 'human_necro_f.jpg', 'sat': 38, 'bit': 60},
+    ('human', 'enchanter_m'): {'src': 'human_enchanter_m.jpg', 'cloth': 'loden', 'both': True, 'bit': 60},
+    ('human', 'enchanter'): {'src': 'human_enchanter.jpg', 'cloth': 'loden', 'both': True, 'bit': 60},
+    ('human', 'beastlord'): {'src': 'human_beastlord.jpg', 'tall': 247, 'cloth': 'hide', 'both': True, 'bit': 60},
+    ('human', 'beastlord_f'): {'src': 'human_beastlord_f.jpg', 'tall': 247, 'cloth': 'hide', 'both': True, 'bit': 60},
+    ('human', 'siegebreaker'): {'src': 'human_siegebreaker.jpg', 'bit': 60},
+    ('human', 'siegebreaker_f'): {'src': 'human_siegebreaker_f.jpg', 'bit': 60},
+    ('human', 'apprentice'): {'src': 'human_apprentice.jpg', 'bit': 60},
+    ('human', 'apprentice_f'): {'src': 'human_apprentice_f.jpg', 'cloth': 'hoodie', 'bit': 60},
+    ('human', 'archer'): {'src': 'human_archer.jpg', 'cloth': 'green'},
+    ('human', 'archer_f'): {'src': 'human_archer_f.jpg', 'cloth': 'green'},
     ('human', 'shaman'): {'src': 'human_shaman.jpg', 'cloth': 'hide', 'tall': 245},
     ('human', 'shaman_f'): {'src': 'human_shaman_f.jpg', 'cloth': 'hide'},
 }
@@ -275,6 +287,9 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, bea
              'sash': lambda: (H > 84) & (H < 135) & (S > 14) & (V > 58) & (V < 200),              # grey-blue, over skin and pale cloth
              'greysash': lambda: ((S < 58) | ((H > 84) & (H < 140) & (S < 110))) & (V > 44) & (V < 172),   # the same, but plainer grey
              'coat': lambda: (S < 125) & (V > 36) & (V < 118),               # a dark brown or black coat
+             'loden': lambda: (H >= 11) & (H < 40) & (S > 60) & (S < 152) & (V > 40) & (V < 150),     # olive brown; belts and boots are redder
+             'green': lambda: (H > 34) & (H < 100) & (S > 38) & (V > 26),
+             'hoodie': lambda: (((H > 84) & (H < 135)) | (S < 60)) & (V > 34) & (V < 175),
              'moss': lambda: (H >= 15) & (H < 40) & (S > 60) & (V > 45) & (V < 185),
              'olive': lambda: (H >= 9) & (H < 40) & (S > 30) & (S < 97) & (V > 50) & (V < 185)}[cloth]()
         if cloth in ('hide', 'leather', 'coat'):                                                  # her skin is close to the tan, so the head is left out: on top, or at the left when lying
@@ -304,7 +319,7 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, bea
     L[..., 0], L[..., 1] = 177, np.clip(s * .9 + 78, 0, 200)
     L[..., 2] *= .95
     if cloth:
-        L[..., 1], L[..., 2] = np.clip(s * .5 + 105, 0, 185), L[..., 2] * {'brown': 1.2, 'hide': .9, 'coat': 1.05, 'sash': .85, 'greysash': .85}.get(cloth, .92)
+        L[..., 1], L[..., 2] = np.clip(s * .5 + 105, 0, 185), L[..., 2] * {'brown': 1.2, 'hide': .9, 'hoodie': 1, 'loden': 1.05, 'coat': 1.05, 'sash': .85, 'greysash': .85}.get(cloth, .92)
     if cloth in ('sash', 'greysash') or cloth == 'grey' and both:                                             # a grey-blue coat, all of it
         L[..., 1] = np.clip(L[..., 1] + 45, 0, 190)
     if deep:                                                                 # pale cloth would turn pink
@@ -374,6 +389,18 @@ def build(race, look, d):
 
 
 WEAPONS = {
+    'claws': ['......ooooooooo',
+              '....ooowwwwwwwwoo',
+              '..oobBommmmmmmooo',
+              '..obBbooooooooo',
+              '..obBbooooooooooo',
+              '..obBbowwwwwwwwwwoo',
+              '..obBbommmmmmmmmooo',
+              '..obBbooooooooooo',
+              '..obBbooooooooo',
+              '..oobBowwwwwwwooo',
+              '....ooommmmmmmmoo',
+              '......ooooooooo'],
     'sword': ['.........oo',
               '.........ogo',
               '.........ogooooooooooooooooooooooo',
