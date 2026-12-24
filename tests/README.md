@@ -75,6 +75,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tgender sexes on units: name lists per race and sex, the hero and companions, recruiting, builds, old saves guessed from the name; enemies about 30% women, bosses and named people by name, {sir} / my lady, Tavi Larkspur | node | pass |
 | tgender_ui Man / Woman on the new-campaign screen and the recruit sheet, portraits and board art by sex | browser | pass |
 | tmonster_art the 19 monster and summon sheets and portraits load and show, a monster battle starts with no page errors, nine of them draw pack art from sprites/mon/ | browser | pass |
+| tcamera the battle camera: a charged cast far off screen (caster, then target, held until the numbers are read, then the next unit), an instant spell, an enemy's shot, a poison death, a walk, effects off, the push in undone | browser | pass |
 | tkey_sprites | the new pose sheets (sprites/key): they load, the feet stand on the hex centre on all four sides, the sword shows only in the attack, ?key=0 leaves them out | browser | pass |
 `tmonster_variants.js` (browser) covers the fifty-six added monsters and the bestiary race list of 2026-12-12: stats by level, art, each new skill, and two AI fights.
 `tplace_monsters.js` (node) checks that every creature can be met (road packs with versions on home ground, dungeon floors, hunts, jobs) and that every such fight builds.

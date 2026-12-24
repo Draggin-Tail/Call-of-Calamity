@@ -76,7 +76,7 @@ const { chromium } = require('playwright');
     // an instant spell: the rules wait for the sequence, the banner names the spell (no incantation), the field dims
     let hp0 = t.hp; const pr = act(u, 'fire', t);
     out.promise = !!(pr && pr.then); out.waitsHit = t.hp === hp0;
-    await sleep(500); out.seq = FX.seqBusy(); out.ban1 = FX.bannerText(); out.circle1 = FX.charging(u);
+    await sleep(800); out.seq = FX.seqBusy(); out.ban1 = FX.bannerText(); out.circle1 = FX.charging(u);
     await pr; out.hitAfter = t.hp < hp0; out.seqAfter = FX.seqBusy(); out.banAfter = FX.bannerText();
     await fxSettle(); FX.clear();
     // a tap cuts it short
@@ -95,7 +95,7 @@ const { chromium } = require('playwright');
     act(u, 'meteor', null, { x: t.x, y: t.y }); units.forEach(x => x.meter = 0); u.cast.meter = u.cast.need; hp0 = t.hp;
     const nx = advance(); out.adv = nx === null && PRE && busy;
     await sleep(500); out.ban2 = FX.bannerText();
-    for (let i = 0; i < 60 && PRE; i++) await sleep(100);
+    for (let i = 0; i < 80 && (PRE || FX.charging(u)); i++) await sleep(100); // the released circle plays its pillar out
     out.resolved = !PRE && !u.cast && t.hp < hp0 && !FX.charging(u);
     over = true; await sleep(300); FX.clear();
     // FX off: everything stays synchronous

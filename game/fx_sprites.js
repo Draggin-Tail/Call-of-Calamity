@@ -52,6 +52,7 @@
     },
     release(h) {
       if (!h) return;
+      if (h.freed) return; h.freed = true; // already let go: its pillar is playing
       if (h.held) { const e = h.e; h.held = false; h.t0 = now() - ((e.hold[1] + 1) * e.ms) / h.speed; h.hit = true; }
       else h.dead = true;
     },

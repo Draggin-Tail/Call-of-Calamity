@@ -241,7 +241,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
   // ---------- sprite-sheet spell effects (fx_sprites.js, art in fx/) ----------
   // Every spell plays its element's art at the target, anchored on the ground or at the body, at the units' pixel scale
   // (unit frames are 32 px drawn R*1.7 wide). Returns the real ms until the main hit, or -1 to fall back to the drawn effects.
-  let settleAt = 0;
+  let settleAt = 0, readAt = 0; // readAt: when the last number has been up long enough to read
   const sheetsOk = () => !!(window.FXS && window.FX_INDEX && Object.keys(window.FX_INDEX).length);
   const fxScale = R => R * 1.7 / 32;
   function sheetAt(key, x, y, o) { // o.at: real ms at which this effect's hit should land; o.flip; returns the real ms of its hit
@@ -588,13 +588,14 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     aim = aim || (t ? { x: t.x, y: t.y } : { x: u.x, y: u.y });
     const el = elOf(A), P = r => FXS.pick(el, r, id);
     seqOn = true; skip = false; kick();
+    const cam = ctx.cam, seen = !(ctx.hidden && ctx.hidden(u)); let freed = false;
     return (async () => {
       try {
+        if (cam && seen) { const ms = cam.caster(u); if (ms) await wait(ms); } // first the caster
         if (!charges.has(u)) { FX.chargeStart(u, id, aim); await wait(T(420)); }
         else if (u.fxCharge) u.fxCharge.aim = aim;
         let tiles = [[aim.x, aim.y]]; if (A.area && ctx.footprint) { try { tiles = ctx.footprint(u, A, aim) || tiles; } catch (e) { } }
         lit = [u, t].concat(tiles.map(([x, y]) => ctx.unitOn && ctx.unitOn(x, y))).filter((v, i, a) => v && a.indexOf(v) === i);
-        if (ctx.focus) try { ctx.focus(aim.x, aim.y); } catch (e) { }
         const line = FX.banner === 2 && (A.ct || 0) > 0 ? (FX.incantFor(id) || INCANT[el] || '') : '';
         if (FX.banner) banner(A.n, line);
         const n = banT;
@@ -602,8 +603,12 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
         // reading time, not scaled by Fast: about 1.2 s plus 55 ms a character for an incantation (a 60-character line holds 4.5 s)
         await wait(FX.banner ? (line ? 1200 + 55 * line.length : 900) : T(260));
         bannerOff(n);
+        if (cam) { // the circle goes off, then on to the target, and there the spell lands
+          FX.chargeEnd(u); freed = true; if (seen && (aim.x !== u.x || aim.y !== u.y)) await wait(T(260));
+          const ms = cam.target(u, aim, skip); if (ms) await wait(ms);
+        }
       } finally {
-        FX.chargeEnd(u); seqOn = false; settleAt = Math.max(settleAt, now() + T(200)); kick();
+        if (!freed) FX.chargeEnd(u); seqOn = false; settleAt = Math.max(settleAt, now() + T(200)); kick();
       }
     })();
   };
@@ -615,7 +620,8 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
   FX.cycle = () => { FX.setLevel((FX.level + 1) % 3); return FX.label(); };
   FX.label = () => ['FX off', 'FX fast', 'FX'][FX.level];
   FX.busy = () => list.length > 0;
-  FX.clear = () => { list = []; if (window.FXS) FXS.clear(); settleAt = 0; charges.forEach((h, u) => { u.fxCharge = null; }); charges.clear(); lit = []; dimA = 0; bannerOff(); if (host) host.style.transform = ''; shake = null; };
+  FX.clear = () => { list = []; if (window.FXS) FXS.clear(); settleAt = readAt = 0; charges.forEach((h, u) => { u.fxCharge = null; }); charges.clear(); lit = []; dimA = 0; bannerOff(); if (host) host.style.transform = ''; shake = null; };
+  FX.hold = () => (sp() ? Math.min(3000, Math.max(0, Math.max(settleAt, readAt) - now())) : 0); // ms the camera should stay: until the hit has played and its numbers are read
   FX.settle = () => (sp() ? Math.max(0, settleAt - now()) : 0); // ms until the last spell's hit (plus a short tail) has played
 
   // Metamagic riding on a spell: Widen sends a violet wave out of the target tile, Reach draws a cyan streak the whole way and a ring at the far end,
@@ -690,6 +696,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     const aim = tile || (t ? { x: t.x, y: t.y } : A.self || A.k === 'self' ? from : null);
     if (!aim) return 0;
     if (A.k === 'trap' && ctx.mine && !ctx.mine(u)) return 0; // a hidden trap shows nothing to the other side
+    if (ctx.cam && !vi) try { ctx.cam.look(u, aim); } catch (e) { } // never play out of sight
     if (!vi && !isSpell(A) && FX.banner && A.k !== 'move' && id !== u.attackId && A.n) { banner(A.n, ''); const n = banT; setTimeout(() => bannerOff(n), T(700)); }
     if (u.metaNow && isSpell(A) && A.k !== 'self' && A.k !== 'summon') metaFx(u, u.metaNow, aim);
     let fl = spellFx(u, id, A, aim, st);
@@ -733,6 +740,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     o = o || {}; const x = u.x, y = u.y, t = now(), free = qNext.get(u) || 0, wait = Math.max(0, free - t);
     const delay = (FX.lag || 0) / (sp() || 1) + wait / (sp() || 1); qNext.set(u, Math.max(free, t) + T(o.gap || 260));
     const big = o.big || 1, jx = ((x * 7 + y * 13 + (lines[0].t.length * 5)) % 7 - 3) * 2, dur = o.dur || 1000;
+    readAt = Math.max(readAt, now() + T(delay) + T(dur) * 0.75);
     addT(delay, dur, (g, p) => {
       const [px, py, R] = pt(x, y, 0), ease = 1 - Math.pow(1 - Math.min(1, p * 1.15), 3), rise = R * (figAt(x, y).head + .25 + (o.rise || 1.0) * .8 * ease);
       const pop = p < .14 ? (p / .14 < .6 ? .5 + (p / .14) / .6 * .85 : 1.35 - .35 * ((p / .14 - .6) / .4)) : 1; // overshoot pop-in
