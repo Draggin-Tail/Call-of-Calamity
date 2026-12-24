@@ -193,10 +193,10 @@ function step(E,u){
   // will f act, free to move, before u's cast of A lands? STAY: the chance that one who may move is still there
   const STAY=0.4,mayMove=(A,f)=>A.ct>0&&f!==u&&!f.totem&&!f.obj&&!isBlocked(f,'move')&&!(f.st.stun>0||f.st.freeze>0||f.st.mez>0)&&(CR.turn.meterThreshold-f.meter)/sp(f)<LO.castNeed(u,A)/sp(u);
   const pick=(a,all)=>{const R=LO.resolve(u,AB[a]),list=all.filter(x=>!lofBlock(u,R,u,x.x,x.y)),tn=list.filter(x=>x.st.taunt>0&&x.team!==u.team);return tn.length?tn:list}; // no one spends a turn on a shot the ground stops
-  // Archer: an arrow is worth what it adds to the next shot, times the shots that can still follow it. One swap a turn.
+  // Archer: an arrow is worth what it adds to the next shot, times the shots that can still follow it this turn (it costs 1 AP and lasts the turn). One nock a turn.
   const shotValue=()=>{const A=LO.resolve(u,AB[u.attackId]);let b=0,on=false;for(const t of foes){if(hidden(t))continue;const hit=canHit(u,A,u,t);const v=(est(u.attackId,t)/lvl+rider(A,t)+(est(u.attackId,t)>=t.hp?12:0))*(hit?1:0.5);if(v>b){b=v;on=hit}}return[b,on]};
   const arrowValue=(a,A)=>{if(u.arrowTurn===TURN||u.arrow===A.equip||!LO.shooter(u.wpn))return 0;const was=u.arrow,now=shotValue()[0];u.arrow=A.equip;const [then,on]=shotValue();u.arrow=was;
-    const shots=on?Math.min(2,Math.floor((L-cost(u,a))/Math.max(1,cost(u,u.attackId)))):0,gain=then-now;return gain>0.5?gain*(1.2+shots):0};
+    const shots=on?Math.min(2,Math.floor((L-cost(u,a))/Math.max(1,cost(u,u.attackId)))):0,gain=then-now;return gain>0.5?gain*shots:0};
   // Tracker: a trap is worth what it would do to the foes likely to step on it (their walk toward us), more when it links into a chain.
   const walkOf=f=>{const goal=mates.slice().sort((p,q)=>dist(p,f)-dist(q,f))[0],o=[];let c={x:f.x,y:f.y};for(let i=0;i<f.mv&&goal&&dist(c,goal)>1;i++){const n=nbrs(c.x,c.y).filter(([x,y])=>inb(x,y)&&!rockAt(x,y)&&canStep(c.x,c.y,x,y,jumpOf(f))).sort((p,q)=>dist({x:p[0],y:p[1]},goal)-dist({x:q[0],y:q[1]},goal))[0];if(!n)break;c={x:n[0],y:n[1]};o.push(n[0]+','+n[1])}return o};
   let walks=null;

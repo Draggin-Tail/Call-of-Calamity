@@ -36,7 +36,7 @@ ok('Spirit Swap and Shared Breath: the linked ally only',targets(u,'spirit_swap'
 await go('empty_vessel');{a.hp=u.hp=1000;const k=hurt(f,a,40,{},null);CUR={u:f,a:null};applyFx(a,{slow:2,haste:2});CUR=null;ok('Empty Vessel: blow and debuff strike him, a boon stays',a.hp===1000&&u.hp===960&&!(a.st.slow>0)&&u.st.slow>0&&a.st.haste>0,[a.hp,u.hp,a.st.slow,u.st.slow])}
 u.link=null;ok('no link, no vessel',/no linked ally/.test(blockReason(u,'empty_vessel')));
 // ---- Archer
-setup('archer',2,3);u.wpn=Object.assign({},LO.weaponOf('longbow'),{crit:0});P(f,5,3);{const s1=spent;await go('barbed_arrows');ok('Quiver: free, once a turn',spent===s1&&u.arrow==='barbed'&&/Once/.test(blockReason(u,'pinning_arrows')))}
+setup('archer',2,3);u.wpn=Object.assign({},LO.weaponOf('longbow'),{crit:0});P(f,5,3);{const s1=spent;await go('barbed_arrows');ok('Quiver: 1 AP, once a turn',spent===s1+1&&u.arrow==='barbed'&&/Once/.test(blockReason(u,'pinning_arrows')))}
 LO.stanceTurnStart(u);ok('Quiver: the arrows are gone when his next turn starts',!u.arrow);
 u.arrow='pinning';f.st.slow=0;await lost(f,()=>go('arcing_shot',f));ok('Pinning: Slow for 1 turn',f.st.slow===1,f.st.slow);f.st.slow=0;
 TURN++;u.arrow=null;{const n=await lost(f,()=>go('arcing_shot',f));u.arrow='broadhead';const m=await lost(f,()=>go('arcing_shot',f));ok('Broadhead: +30%',Math.abs(m/n-1.3)<0.03,[n,m]);u.arrow=null}

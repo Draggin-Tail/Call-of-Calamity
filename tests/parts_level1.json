@@ -76,14 +76,14 @@
  },
  "archer": {
   "rapid_fire": 3,
-  "arcing_shot": 8,
-  "ricochet": 7,
-  "parting_shot": 6,
+  "arcing_shot": 9,
+  "ricochet": 8,
+  "parting_shot": 8,
   "volley": 13,
-  "covering_fire": 7,
-  "arrow_storm": 13,
+  "covering_fire": 8,
+  "arrow_storm": 16,
   "atk_longbow": 6,
-  "pincushion": 6
+  "pincushion": 8
  },
  "marksman": {
   "disrupting_round": 10,

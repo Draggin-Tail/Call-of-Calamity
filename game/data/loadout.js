@@ -1563,7 +1563,7 @@
   const once = (u, A) => { const g = group(u, A); return g && u.onceAt && u.onceAt[g] === on().turn(); };
   RW.block = (u, A) => { if (!on()) return ''; { const b = L.nw.block(u, A); if (b) return b; }
     if (A.command && (u.command || 0) < A.command) return `Needs ${A.command} Command (you have ${u.command || 0}).`;
-    if (A.free && (A.of || A.choose) && once(u, A)) return 'Once a turn.';
+    if ((A.free || A.oncePerTurn) && (A.of || A.choose) && once(u, A)) return 'Once a turn.';
     if ((A.needsLink || A.onlyLink) && !L.linkOf(u)) return 'You have no linked ally.';
     if (A.cmd === 'fight') return !RW.mark(u) ? 'You have no mark.' : !RW.fighters(u).length ? 'No ally can reach your mark.' : '';
     if (A.place) { const f = u.orderFor; u.orderFor = null; const n = RW.tiles(u, A).length; u.orderFor = f; if (!n) return L.nw.places[A.place] ? L.nw.places[A.place].none : A.place === 'drive' ? 'No Quarry in range that can be pushed.' : A.place === 'spring' ? 'None of your traps is in range.' : A.place === 'root' ? 'Stand on ground you grew, with another hex of it free.' : 'No ally can take the order.'; }
@@ -1572,7 +1572,7 @@
   RW.farOk = (u, A, t) => !!A.cmd && RW.nearBanner(u, t);   // orders reach anyone beside the banner
   // After a skill resolved (PV.after). aim: where it was pointed, with .unit when at someone
   RW.after = (u, A, aim) => { const E = on(); if (!E) return; const t = aim && aim.unit;
-    if (A.free && A.of) (u.onceAt = u.onceAt || {})[A.of] = E.turn();
+    if ((A.free || A.oncePerTurn) && A.of) (u.onceAt = u.onceAt || {})[A.of] = E.turn();
     if (A.cmdMark && t && t.hp > 0 && t.team !== u.team && !t.totem) { const o = RW.mark(u); if (o && o !== t) o.st.command_mark = 0; u.cmdTarget = t; E.apply(t, { command_mark: A.cmdMark }, u); }
     if (A.command) { u.command = Math.max(0, (u.command || 0) - A.command);
       if (A.cmd === 'hold' && t) { t.orderRound = E.round(); if (!(t.st.suppressed > 0)) t.guard = true; }
