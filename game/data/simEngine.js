@@ -647,7 +647,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (A.charge) u.charge = Math.min(CR.charge.max, u.charge + A.charge);
       if (A.cd) u.cd[a] = A.cd;
       if (A.stance) { LD().toggleStance(u, A.stance); return; }
-      if (A.rageGain) for (let i = 0; i < A.rageGain; i++) LD().stackApply(u, 'rage', CR.statuses.rage.gainOnHurt);
+      if (A.rageGain) LD().rageOwn(u, A.rageGain);
       if (A.equip) { u.arrow = u.arrow === A.equip ? null : A.equip; return; }
       if (A.order) { u.order = A.order; u.orderTurn = TURN; const pt = petOf(u); if (pt && pt.hp > 0 && !over) orderNow(u, pt, A.order); return; }
       if (A.emplace) { if (!LD().dig(u)) u.cd[a] = A.packCd; syncField(); return; }
