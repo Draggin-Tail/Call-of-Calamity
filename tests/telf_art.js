@@ -19,7 +19,7 @@ const keys=l=>l.flatMap(c=>[c,c+(c==='druid'||c==='enchanter'||c==='songweaver'?
   await p.click('text=New campaign');await p.waitForTimeout(400);await p.click('button:has-text("Begin")',{force:true});await p.evaluate(()=>window.Battle&&Battle.skipScene&&Battle.skipScene());await p.waitForTimeout(800);
   const cast=[['squire','wood_elf','P'],['warrior','wood_elf','E'],['wizard','wood_elf','P'],['squire','human','E']];
   await p.evaluate(c=>{const s=GAME_SHELL.state();s.world.flags.guide_off=1;GAME_SHELL.playScene({id:'t',map:'scn_kingsway_cross',place:'Kingsway Cross',time:'Dusk',
-    cast:c.map(([primary,race,team],i)=>({id:'n'+i,name:'Elf '+i,primary,race,team,sex:'m',at:[2+i*2,5],face:'down'})),steps:[{say:'n0',text:'The forest sent us.'},{say:'n1',text:'Good.'}]})},cast);
+    cast:c.map(([primary,race,team],i)=>({id:'n'+i,name:'Elf '+i,primary,race,team,sex:'m',at:GAME_CITY.lean('scn_kingsway_cross',[6+i*2,14]),face:'down'})),steps:[{say:'n0',text:'The forest sent us.'},{say:'n1',text:'Good.'}]})},cast);
   await p.waitForTimeout(2500);
   ok(seen.has('lpc/wood_elf/ally/squire')&&seen.has('lpc/wood_elf/enemy/warrior'),'wood elves on the board use their own sheets');
   ok(seen.has('lpc/wood_elf/ally/wizard')&&seen.has('key/human/enemy/squire'),'a wood elf of any class has an elf sheet, and a human the human one');
