@@ -1750,6 +1750,9 @@
   // BLINK: how the landing hex is chosen: 'beside' the target, or any free hex within that many.
   const BLINK = { blink_strike: 'beside', double_blink: 'beside', shadowstep: 'beside', flash_step: 3, blink_back: 3 }, LEAPS = new Set(['savage_pounce', 'heavens_descent', 'm_burrow']);
   NW.blinkKind = id => BLINK[id] || null;
+  // A charge, leap or blink that cannot get beside its target may not be aimed at it: it used to strike from where it stood, like a shot (user, 2026-12-25).
+  NW.canLand = (u, id, t) => { const bl = BLINK[id] === 'beside'; if (!bl && !LEAPS.has(id) && !(RUSH.has(id) && id !== 'fall_back')) return true;
+    const E = on(); if (!E || !E.rushHex || E.dist(u, t) <= NW.reachOf(u)) return true; return !E.blocked(u, bl ? 'blink' : 'dash') && !!E.rushHex(u, id, t); };
   NW.dashes = (A, id) => RUSH.has(id) || LEAPS.has(id) || !!A.trample || A.k === 'move';
   const lineTo = (a, b) => { const SH = window.GAME_SHAPES, p = SH.toCube(a.x, a.y), q = SH.toCube(b.x, b.y), n = on().dist(a, b), out = [];
     for (let i = 1; i <= n; i++) { const fq = p.q + (q.q - p.q) * i / n + 1e-6, fr = p.r + (q.r - p.r) * i / n + 2e-6, fs = -fq - fr; let cq = Math.round(fq), cr = Math.round(fr); const cs = Math.round(fs), dq = Math.abs(cq - fq), dr = Math.abs(cr - fr), ds = Math.abs(cs - fs);
