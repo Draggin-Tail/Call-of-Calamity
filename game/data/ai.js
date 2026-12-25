@@ -338,8 +338,14 @@ function step(E,u){
   const riseSoon=fallen.length>0&&u.mana+(u.manaRegen||0)>=riseCost,riseR=riseSoon?Math.max(...riseA.map(a=>LO.resolve(u,AB[a]).r||1)):0;
   const regenM=u.manaRegen||0,riseSave=riseA.length>0&&(fallen.length?fallen.some(c=>u.mana+regenM*(c.until-ROUND())>=riseCost):u.mana>=riseCost&&foes.length>0&&mates.some(m=>m!==u&&!m.owner&&!m.obj&&!m.totem&&m.hp<m.max*0.4));   // a body to call back, or a friend about to fall: keep the mana for it
   const riseTile=(x,y)=>riseSoon?Math.max(...fallen.map(c=>{const d=dist(c,{x,y});return d===0?-6:d<=riseR?6:6-1.5*(d-riseR)}),-6):0;
+  // Before the lines are near (no foe in sight within 6 of anyone on this side) a buff that would be gone or do nothing by the time they meet is mana
+  // thrown away (2026-12-24): one of 2 turns or fewer, Regen on the unhurt, Clarity on the rested. Shields, runes, enchants, traps and summons are good setup and stay.
+  const farOff=EF&&!mad&&foes.length>0&&!foes.some(f=>!hidden(f,u)&&!f.totem&&mates.some(m=>!m.obj&&!m.totem&&dist(f,m)<=6));   // 6: a move and a blow away for most
+  const fresh=mates.filter(m=>!m.obj&&!m.totem),turnsOf=v=>Array.isArray(v)?v[0]:v;
+  const thrifty=a=>{const A=AB[a];if(!farOff||!A||A.k!=='buff'||A.enchant||!(mc(a)>0))return true;const fx=A.fx||{},ks=Object.keys(fx);if(!ks.length||fx.shield)return true;
+    return ks.some(k=>k==='regen'?fresh.some(m=>m.hp<m.max*0.9):k==='clarity'?fresh.some(m=>m.manaMax&&m.mana<m.manaMax*0.8):typeof turnsOf(fx[k])==='number'&&turnsOf(fx[k])>2)};
   const build=()=>{const C=[];
-  for(const a of ok){const A=LO.resolve(u,AB[a]);
+  for(const a of ok){if(!thrifty(a))continue;const A=LO.resolve(u,AB[a]);
     if(A.nw){newPlan(a,A,C);continue}
     if(A.place){const p=placePlan(a,A);if(p)C.push([p[0],p[1],a]);continue}
     if(A.k==='zone'){const p=rainPlan(a,A);if(p)C.push([p[0],()=>act(u,a,null,p[1]),a]);continue}
@@ -412,7 +418,8 @@ function step(E,u){
       else for(const t of pick(a,targets(u,a))){const d=A.k==='dmg'?est(a,t):0,v=t.totem==='keg'?kegV(t):t.totem&&!LO.nw.fooled(t)?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl*foc(t)+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3+(A.law?LO.lawAI(u,A,t):0)+(A.lien||A.compound?LO.ledgerAI(u,A,t):0)+bias(A,t);if(v>0)C.push([v,()=>act(u,a,t),a,A.k==='dmg'&&d>=t.hp&&!t.totem?t:null])}   // the 4th: a foe it kills
       continue}
     if(A.k==='heal'){if(groundTargeted(A)){for(const t of alive().filter(f=>f.team===u.team&&f.hp<f.max)){const g=areaUnits(u,A,{x:t.x,y:t.y});const v=g.reduce((s,m)=>s+(m.team===u.team?heal(a,m):-(m.hp<m.max?AI_OWN*Math.min(effP(u,A,a),m.max-m.hp)/lvl*(m.hp<m.max*AI.healBelowFraction?1.6:1)+2:0)),0)+echoV(A,t,effP(u,A,a));if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}}
-      else for(const t of targets(u,a)){const h0=heal(a,t),v=h0?h0+echoV(A,t,effP(u,A,a)):0;if(v>0)C.push([v,()=>act(u,a,t),a])}continue}
+      else{const paid=A.hpCostPct?u.hp*A.hpCostPct/lvl*(u.hp<u.max*0.5?1.5:1):0;   // a heal bought with the healer's own HP (Blood Offering) has to be worth clearly more than it costs
+        for(const t of targets(u,a)){const h0=heal(a,t),v=h0?h0+echoV(A,t,effP(u,A,a))-paid:0;if(v>(paid?3:0))C.push([v,()=>act(u,a,t),a])}}continue}
     if(A.k==='buff'){if(A.swap){const lk=A.linkReach&&LO.linkOf(u);if(lk&&targets(u,a).includes(lk)&&lk.hp<lk.max*0.45&&near(lk,1)>near(u,1)&&u.hp/u.max>lk.hp/lk.max+0.25)C.push([5+2*(near(lk,1)-near(u,1)),()=>act(u,a,lk),a]);continue}const pool=targets(u,a).filter(t=>t.team===u.team);
       if(groundTargeted(A)){for(const t of pool){const v=areaUnits(u,A,{x:t.x,y:t.y}).reduce((s,m)=>s+ally(A,m),0)+(A.selfFx&&A.self?ally({fx:A.selfFx},u):0);if(v>0)C.push([v,()=>act(u,a,t,{x:t.x,y:t.y},'follow'),a])}}   // a cast blessing goes with the friend it is centred on
       else for(const t of pool){const a0=ally(A,t),v=a0+(a0>0?echoV(A,t,(A.fx&&A.fx.shield)||0):0)+(A.triggers&&t!==u?(Object.values(t.cd||{}).filter(n=>n>0).length):0)+(A.loan||A.forgive?LO.ledgerAI(u,A,t):0)+(A.brace&&t===LO.cartOf(u)&&!(t.st.braced>0)&&foes.some(f=>dist(f,t)<=2)?3:0);if(v>0)C.push([v,()=>act(u,a,t),a])}continue}
