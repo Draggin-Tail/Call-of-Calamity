@@ -33,7 +33,17 @@ ok('the card shows the instruction first',await p.evaluate(()=>{const pb=documen
 ok('Shop leads to a price button',await follow(3,(r)=>/^\d+ g$/.test(r)));await shot('4_shop');
 await tapRing();await p.waitForTimeout(500);
 // after the buy the Word on the road sheet comes; follow Onward
-ok('the buy is noticed and Onward is ringed',await follow(5,(r)=>r==='Onward'));await shot('5_word');await tapRing();await p.waitForTimeout(400);
+ok('the buy is noticed and Onward is ringed',await follow(5,(r)=>r==='Onward'));await shot('5_word');
+ok('the sheet names the JP',await p.evaluate(()=>/\+150 JP/.test(document.querySelector('#sh-sheet').innerText)));await tapRing();await p.waitForTimeout(400);
+// 3b. learn a skill each in the Roster, by the rings alone
+ok('next it rings the Roster tab',await follow(3,(r)=>/^Roster/.test(r)),await say());await tapRing();await p.waitForTimeout(400);
+ok('a person, then Learn',await follow(4,(r)=>r==='Learn'));await shot('5b_status');await tapRing();await p.waitForTimeout(400);await shot('5c_learn');
+ok('a skill, then its price',await follow(3,(r)=>/^Learn · /.test(r)));await shot('5d_pick');
+ok('the instruction and the button are both on screen',await p.evaluate(()=>['#stv #sh-guide','#stv .tut-hl'].every(q=>{const r=document.querySelector(q).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.height>0})));
+await tapRing();await p.waitForTimeout(400);
+ok('it goes on to the others and ends at Back',await follow(12,(r)=>r==='Back')&&await p.evaluate(()=>GAME_SHELL.state().roster.every(u=>Object.values(u.learned).flat().length===1)));await shot('5e_back');
+ok('leaving the screen ticks the step',await follow(4,(r)=>r==='Onward'));await shot('5f_word');await tapRing();await p.waitForTimeout(400);
+ok('back to the map',await follow(3,(r)=>r==='Rivermeet'));
 // 4. walk to Rivermeet
 t=await say();ok('next it points at Rivermeet',/Rivermeet/.test(t),t);
 ok('tap the marker, then Travel here',await follow(5,(r)=>/^Travel here/.test(r)));await shot('6_travel');

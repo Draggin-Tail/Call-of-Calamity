@@ -78,9 +78,16 @@
     for (let x = to; x && x in seen; x = seen[x]) C.discover(st, x);
   };
   const fl = (st, k) => !!st.world.flags[k], vis = (st, id) => !!(st.world.nodes[id] && st.world.nodes[id].visited);
+  // Anyone taught something yet: a skill bought in any class, or a passive learned.
+  C.guideTaught = u => Object.values(u.learned || {}).some(l => l.length) || !!(u.passivesKnown || []).length;
+  // The JP that comes with the first step: once a save, to each person in the party, in the class they are in.
+  C.guideJP = function (st, n) { const f = st.world.flags; if (f.g_jp) return 0; f.g_jp = 1;
+    st.roster.forEach(u => { if (st.party.includes(u.id)) u.jp[u.primary] = S().jpOf(u, u.primary) + n; }); return n; };
   C.GUIDE = [
-    { id: 'gear', title: 'Gear up', hint: 'Kingsway Cross has a shop. Buy anything: a blade, a pair of boots.', done: st => fl(st, 'g_buy'),
+    { id: 'gear', title: 'Gear up', hint: 'Kingsway Cross has a shop. Buy anything: a blade, a pair of boots.', done: st => fl(st, 'g_buy'), jp: 150,
       talk: 'The shopkeeper weighs your coin and your companions together. "First time on the crossroads? Then learn this: every road belongs to somebody. Rivermeet, south on the river road, is where the Crown keeps its garrison. Go and see whose roads these are before you get lost on one."' },
+    { id: 'skills', title: 'Learn new skills', hint: 'Your people have JP to spend. Open the Roster, tap a person, then tap Learn.', done: st => st.roster.some(C.guideTaught),
+      talk: 'Your people drill behind the stables until the new moves come without thinking.\n\nEvery fight earns more JP. Come back to the Roster to spend it. What a person learns stays with them, whatever class they take up later.' },
     { id: 'crown', title: 'Walk to Rivermeet', hint: 'Open the map and tap Rivermeet. Roads take a day each.', done: st => vis(st, 'rivermeet'), lead: ['crown_keep'],
       talk: 'THE CROWN. Rivermeet flies the royal colours, a little faded. The sergeants here pay for steady swords and remember who held a line. They believe order, even stiff and unfair order, is better than a war over the empty throne.\n\nBut the Crown is brittle. Its lords keep their own grain and their own spears, and in the corner of the garrison tavern a Syndicate factor is buying them one debt at a time. A captain mentions Crown Keep, where the throne waits for somebody. You now know the way there.' },
     { id: 'fight', title: 'Win a fight', hint: 'Trouble finds travellers in the Golden Reach. Walk in and see.', done: st => fl(st, 'g_fight'), lead: ['canalgate'],
@@ -104,7 +111,7 @@
     C.GUIDE.forEach(g => { if (f['gd_' + g.id] || !g.done(st)) return; f['gd_' + g.id] = 1;
       (g.lead || []).forEach(id => C.discoverRoute(st, st.world.location, id)); if (g.purse) st.inventory.gold += g.purse;
       ({ crown: 'crown', fight: 'syndicate', synod: 'synod' })[g.id] && S().markMet(st, ({ crown: 'crown', fight: 'syndicate', synod: 'synod' })[g.id]);
-      out.push({ id: g.id, title: g.title, talk: typeof g.talk === 'function' ? g.talk(st) : g.talk, purse: g.purse || 0, lead: g.lead || [] }); });
+      out.push({ id: g.id, title: g.title, talk: typeof g.talk === 'function' ? g.talk(st) : g.talk, purse: g.purse || 0, jp: g.jp ? C.guideJP(st, g.jp) : 0, lead: g.lead || [] }); });
     if (C.GUIDE.every(g => f['gd_' + g.id])) f.guide_done = 1;
     return out;
   };

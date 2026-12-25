@@ -1,7 +1,7 @@
 // First-week tutorial tips, phase 1 (design/tutorial_first_week.md): the rules.
 // Run: cd tests && node ttutor.js | grep -v ^PASS
 let fails = 0; const ok = (n, c, info) => { console.log((c ? 'PASS ' : 'FAIL ') + n + (c || !info ? '' : '  [' + info + ']')); if (!c) fails++; };
-const w = require(process.env.LD || './real_ld.js')(); const C = w.GAME_CAMPAIGN, S = w.GAME_SAVE;
+const w = require(process.env.LD || './real_ld.js')(); const C = w.GAME_CAMPAIGN, S = w.GAME_SAVE, D = w.GAME_DATA;
 const human = () => C.newGame({ race: 'human', name: 'T' });
 
 ok('the tip data checks pass', C.validateTutor().length === 0, C.validateTutor().join('; '));
@@ -41,7 +41,23 @@ ok('the other data checks still pass', C.validate().length === 0);
   c = C.guideCoach(st, ui({ sheet: { title: 'Word on the road', node: null }, btns: ['Close', 'Onward'] })); ok('any other sheet rings its way on', c.hl.btn.test('Onward') && /Onward/.test(c.say));
   c = C.guideCoach(st, ui({ victory: true })); ok('the victory screen rings its button', c.hl.sel === '#vic .vic-go');
   c = C.guideCoach(st, ui({ moving: true })); ok('while walking it says to wait and rings nothing', !c.hl && /walking/.test(c.say));
-  st.world.flags.gd_gear = 1;
+  { // the first purchase pays 150 JP to each of the party, and the Roster is taught before the road
+    const s = human(), P = (o) => ui({ tab: 'party', status: Object.assign({ id: s.roster[0].id, mode: 'learn', lt: 'skills', lc: null, pick: null }, o) }), u = s.roster[0];
+    ok('no JP before the first step', s.roster.every(x => !S.jpOf(x, x.primary)));
+    s.world.flags.g_buy = 1; const r = C.guideCheck(s); ok('gearing up pays 150 JP to each of the party', r[0].id === 'gear' && r[0].jp === 150 && s.roster.every(x => S.jpOf(x, x.primary) === 150));
+    C.guideCheck(s); C.guideJP(s, 150); ok('...once only', s.roster.every(x => S.jpOf(x, x.primary) === 150));
+    let k = C.guideCoach(s, ui()); ok('the skills step comes before the road, ringing the Roster tab', k.id === 'skills' && k.hl.tab === 'Roster');
+    k = C.guideCoach(s, ui({ tab: 'party' })); ok('on the Roster it rings a person', k.hl.sel.includes(u.id));
+    k = C.guideCoach(s, P({ mode: 'status' })); ok('their screen rings Learn', k.hl.stv.test('Learn'));
+    k = C.guideCoach(s, P()); ok('the list rings a skill they can afford', k.hl.sel.includes('a:brace'), k.hl.sel);
+    k = C.guideCoach(s, P({ pick: 'a:brace' })); ok('a picked skill rings the Learn button', k.hl.stv.test('Learn · 60 JP'));
+    S.learnSkill(s, u.id, 'brace'); k = C.guideCoach(s, P({ pick: 'a:brace' })); ok('then the next person', /Next unit/.test(k.hl.sel));
+    s.roster.slice(1).forEach(x => S.learnSkill(s, x.id, D.classes[x.primary].ab[1])); k = C.guideCoach(s, P()); ok('when all have learned it rings Back', k.hl.stv.test('Back'));
+    ok('learning finishes the step, and Rivermeet is next', C.guideCheck(s).map(x => x.id).join() === 'skills' && C.guideCoach(s, ui()).id === 'crown');
+    const o = human(); o.world.flags.gd_gear = 1; const o2 = S.repair(JSON.parse(JSON.stringify(o))).state; ok('an old save past the first step gets the JP on load', o2.roster.every(x => S.jpOf(x, x.primary) === 150));
+    o.world.flags.gd_fight = 1; const o3 = S.repair(JSON.parse(JSON.stringify(o))).state; ok('...one past the first fight is not asked', o3.world.flags.gd_skills && o3.roster.every(x => !S.jpOf(x, x.primary)));
+    const g = human(); g.world.flags.gd_gear = 1; ok('with nothing to spend the coach moves on', C.guideCoach(g, ui()).id === 'crown'); }
+  st.world.flags.gd_gear = 1; st.world.flags.gd_skills = 1;
   c = C.guideCoach(st, ui()); ok('the next step is Rivermeet, ringed on the map', c.id === 'crown' && c.hl.node === 'rivermeet');
   c = C.guideCoach(st, ui({ sheet: { title: 'Rivermeet', node: 'rivermeet' }, btns: ['Close', 'Travel here (1 day)'] })); ok('its card rings Travel here', c.hl.btn.test('Travel here (1 day)'));
   c = C.guideCoach(st, ui({ sheet: { title: 'Pennant Green', node: 'pennant_green' }, btns: ['Close'] })); ok('a different place says to close it first', c.hl.btn.test('Close') && /different place/.test(c.say));
@@ -49,7 +65,7 @@ ok('the other data checks still pass', C.validate().length === 0);
   c = C.guideCoach(st, ui()); ok('Pennant Green is not on the map yet, so it rings the dashed road', c.id === 'synod' && c.hl.unk === 'pennant_green' && /\?/.test(c.say), JSON.stringify(c));
   c = C.guideCoach(st, ui({ sheet: { title: 'An unmarked road', node: null }, btns: ['Close', 'Follow the road (3 days)'] })); ok('the road card rings Follow the road', c.hl.btn.test('Follow the road (3 days)'));
   const far = human(); far.world.flags.gd_gear = 1; far.world.flags.gd_crown = 1; far.world.flags.gd_fight = 1; c = C.guideCoach(far, ui()); ok('before Rivermeet is visited it says to go there first', c.hl.node === 'rivermeet' && /past/.test(c.say) === false || /Go there first/.test(c.say));
-  const f = human(); ['gear', 'crown', 'fight', 'synod'].forEach(k => { f.world.flags['gd_' + k] = 1; }); c = C.guideCoach(f, ui()); ok('the last step rings the Factions tab', c.id === 'factions' && c.hl.tab === 'Factions');
+  const f = human(); ['gear', 'skills', 'crown', 'fight', 'synod'].forEach(k => { f.world.flags['gd_' + k] = 1; }); c = C.guideCoach(f, ui()); ok('the last step rings the Factions tab', c.id === 'factions' && c.hl.tab === 'Factions');
   const fg = human(); fg.world.flags.gd_gear = 1; fg.world.flags.gd_crown = 1; c = C.guideCoach(fg, ui({ sheet: { title: 'Trouble', node: null }, btns: ['Fight', 'Flee'] })); ok('trouble on the road rings Fight', c.id === 'fight' && c.hl.btn.test('Fight'));
   const done = human(); done.world.flags.guide_done = 1; ok('nothing once the crossroads are done', !C.guideCoach(done, ui()));
   const d = C.newGame({ race: 'dwarf', name: 'D' }); ok('other races get no coach', !C.guideCoach(d, ui()));
