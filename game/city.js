@@ -10,7 +10,7 @@ P.add('2',K=>{K.shadow(.9);K.frustum(0,0,0,.42,.86,.82,8,'ash',{});K.frustum(0,0
 for(const [k,c] of [['3','#9c2f2b'],['4','#2f5d8a']])P.add(k,K=>{K.shadow(.8);K.box(0,.12,0,.62,.7,.3,0,'siding');K.box(0,.12,.62,.7,.76,.36,0,'planks');for(const [x,y,q] of [[-.45,.1,'#b8402c'],[-.25,.2,'#d9902c'],[-.05,.05,'#7a9a3a'],[.2,.2,'#c9b04a'],[.45,.1,'#8a4a7a']])for(const [i,j] of [[0,0],[.1,.05],[.04,-.08]])K.dot([x+i,y+j,.76],.075,q);
   for(const x of [-.72,.72]){K.box(x,-.45,0,2.05,.045,.045,0,'logs');K.box(x,.5,0,1.7,.045,.045,0,'logs')}
   for(let i=0;i<6;i++){const a=-.84+i*.28,b=a+.28;K.flat([[a,-.58,2.1],[b,-.58,2.1],[b,.72,1.66],[a,.72,1.66]],i%2?'#e9dcb8':c,'rgba(30,10,8,.5)',.02);K.flat([[a,.72,1.66],[b,.72,1.66],[b,.74,1.46],[(a+b)/2,.74,1.4],[a,.74,1.46]],i%2?'#d9caa2':c,'rgba(30,10,8,.5)',.02)}},[1.3,2.8,1.2]);
-const map=()=>LOFM&&LOFM.city||null,key=(x,y)=>x+','+y,edges=b=>b.E||(b.E=b.poly.map((p,i)=>{const q=b.poly[(i+1)%b.poly.length],dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy);return{p,q,len:l,n:[dy/l,-dx/l]}}));
+const map=()=>LOFM&&LOFM.city||null,key=(x,y)=>x+','+y,edges=b=>b.E||(b.E=b.poly.map((p,i)=>{const q=b.poly[(i+1)%b.poly.length],dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy);return{p,q,len:l,n:[dy/l,-dx/l],poly:b.poly}}));
 const off=(e,u,v)=>(u-e.p[0])*e.n[0]+(v-e.p[1])*e.n[1];
 // the wall of b that a point outside it lies beyond, and how far
 const beyond=(b,u,v)=>{let best=null,d=-1e9;for(const e of edges(b)){const o=off(e,u,v);if(o>d){d=o;best=e}}return[best,d]};
@@ -36,18 +36,22 @@ let OK='',OA=null,ORDER=null,ORDER_LOOPS=0;
 function items(tiles,th){const c=all();if(!c)return tiles;const id=MAPKEY+'|'+Math.round(th*2);if(id===OK&&ORDER&&OA===c)return ORDER;OA=c;
   const T=th*Math.PI/180,co=Math.cos(T),si=Math.sin(T),rx=(u,v)=>u*co-v*si,ry=(u,v)=>u*si+v*co,front=e=>ry(e.n[0],e.n[1])>-1e-6,way=e=>{const q=ry(e.n[0],e.n[1]);return q>1e-6?1:q<-1e-6?-1:0};
   const L=[],first=[]; // first: bare ground under and beside the buildings, laid before anything else
-  for(const t of tiles){const b=solid(t.x,t.y);if(b&&b.room){first.push({...t,under:true,cut:c.blocks.filter(q=>q.room).flatMap(q=>LOFM.upright||q.room.side==='right'?[ROOMS.inner(q)]:[ROOMS.inner(q),ROOMS.rim(q)])});continue}if(b){if(b.prop)L.push({t:{...t,under:true},k:0,own:b,x:rx(t.wx,t.wy),y:ry(t.wx,t.wy)});else first.push({...t,under:true});L.push({t:{...t,roof:b},k:2,b,x:0,y:ry(t.wx,t.wy)});continue}
-    const near=c.blocks.map(q=>[q,beyond(q,t.wx,t.wy)]).filter(([q,[e,d]])=>d<1.05&&front(e));
+  for(const t of tiles){const b=solid(t.x,t.y);if(b&&b.room){first.push({...t,under:true,cut:c.blocks.filter(q=>q.room).flatMap(q=>LOFM.upright||q.room.side==='right'?[ROOMS.inner(q)]:[ROOMS.inner(q),ROOMS.rim(q)])});continue}if(b){if(b.prop&&b.prop!=='pool')L.push({t:{...t,under:true},k:0,own:b,x:rx(t.wx,t.wy),y:ry(t.wx,t.wy)});else first.push({...t,under:true});L.push({t:{...t,roof:b},k:2,b,x:0,y:ry(t.wx,t.wy)});continue}
+    const near=c.blocks.filter(q=>!q.prop||q.prop==='pool').map(q=>[q,beyond(q,t.wx,t.wy)]).filter(([q,[e,d]])=>d<1.05&&front(e));
     if(near.length)first.push({...t,under:true});
     L.push({t:{...t,cut:near.length?near.map(([,[e]])=>e):null,fit:LOFM.scene?null:near.map(([q])=>q).filter(q=>q.room)},k:0,real:1,x:rx(t.wx,t.wy),y:ry(t.wx,t.wy)})}
   for(const b of c.blocks)L.push({t:{block:b,x:-9,y:-9,depth:Math.max(...b.poly.map(p=>ry(p[0]-CEN.x,p[1]-CEN.y)))},k:1,b,y:Math.max(...b.tiles.map(([x,y])=>ry((x+.5*(y&1))*S3,y*1.5)))});
+  for(const q of L)if(q.k===1)q.pile=L.find(t=>t.own===q.b)||null;
   const n=L.length,out=L.map(()=>[]),need=new Array(n).fill(0),link=(a,b)=>{out[a].push(b);need[b]++};
   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const A=L[i],B=L[j];
     if(A.k===0&&B.k===0){if(Math.abs(A.x-B.x)<1.75&&Math.abs(A.y-B.y)>1e-4)A.y<B.y?link(i,j):link(j,i)}
+    else if(A.k===1&&B.k===1&&(A.pile||B.pile)){if(A.pile&&B.pile){if(Math.abs(A.pile.x-B.pile.x)<1.75&&Math.abs(A.pile.y-B.pile.y)>1e-4)A.pile.y<B.pile.y?link(i,j):link(j,i)}
+      else{const [q,p,qi,pi]=A.pile?[B,A,j,i]:[A,B,i,j],s=rel(q.b,p.pile.t.wx,p.pile.t.wy,way);s>=0?link(qi,pi):s===-1&&link(pi,qi)}}
     else if(A.k===1&&B.k===1){const s=new Set();for(const e of edges(A.b))if(B.b.poly.every(p=>off(e,...p)>-.02))s.add(way(e));for(const e of edges(B.b))if(A.b.poly.every(p=>off(e,...p)>-.02))s.add(-way(e));
       s.has(1)&&!s.has(-1)?link(i,j):s.has(-1)&&!s.has(1)&&link(j,i)}
     else if(A.k===2||B.k===2){const [r,o,ri,oi]=A.k===2?[A,B,i,j]:[B,A,j,i];if(o.k===1&&o.b===r.b)link(oi,ri);else if(o.k===2&&o.b===r.b)o.y<r.y?link(oi,ri):o.y>r.y?link(ri,oi):0;}
-    else{const [q,t,qi,ti]=A.k===1?[A,B,i,j]:[B,A,j,i];if(t.own===q.b){link(ti,qi);continue}const s=rel(q.b,t.t.wx,t.t.wy,way);s>=0?link(qi,ti):s===-1&&link(ti,qi)}}
+    else{const [q,t,qi,ti]=A.k===1?[A,B,i,j]:[B,A,j,i];if(t.own===q.b){link(ti,qi);continue}if(q.pile){if(Math.abs(q.pile.x-t.x)<1.75&&Math.abs(q.pile.y-t.y)>1e-4)t.y<q.pile.y?link(ti,qi):link(qi,ti);continue} // a pile comes where the hex it stands on does
+      const s=rel(q.b,t.t.wx,t.t.wy,way);s>=0?link(qi,ti):s===-1&&link(ti,qi)}}
   // roof hexes come straight after their block: whatever must follow the block follows them too
   for(let i=0;i<n;i++)if(L[i].k===2){const q=L.findIndex(a=>a.k===1&&a.b===L[i].b);for(const j of out[q])if(L[j].k!==2)link(i,j)}
   const done=new Array(n).fill(false),res=[];
