@@ -197,6 +197,19 @@ def turning(sheet):
             strip[Y:Y + c.shape[0], i * w + X:i * w + X + c.shape[1]] = c
         save(os.path.join(OUT, name + '.png'), strip)
         print("%s:[%d,%d,%.3f]," % (name, w, h, up / h))
+        if name == 'fountain':  # its pillar alone, painted again over whoever wades behind it
+            top = strip * 0
+            for i, (c, (x, y)) in enumerate(zip(cells, at)):
+                yy, xx = np.mgrid[0:c.shape[0], 0:c.shape[1]].astype(np.float32)
+                mid = np.flatnonzero(c[:12, :, 3].max(0) > 100).mean()
+                dx, t = np.abs(xx - mid), yy
+                m2 = (t < 88) & (dx < 48) | (((xx - mid) / 79) ** 2 + ((t - 118) / 44) ** 2 < 1) | (t > 100) & (t < 232) & (dx < 47)
+                m2 |= (t > 118) & (t < 205) & (np.abs(dx - 72) < 6)  # and the water that falls from the bowl
+                q = c * m2[..., None]
+                q = cv2.resize(q, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+                X, Y = max(0, min(round(w / 2 - x * k), w - q.shape[1])), max(0, min(round(up - y * k), h - q.shape[0]))
+                top[Y:Y + q.shape[0], i * w + X:i * w + X + q.shape[1]] = q
+            save(os.path.join(OUT, 'fountain_top.png'), top)
         if name == 'stall_red':  # and a blue one
             r, g, b = strip[..., 0].copy(), strip[..., 1].copy(), strip[..., 2].copy()
             red = (g < r * .47) & (r > 90)
