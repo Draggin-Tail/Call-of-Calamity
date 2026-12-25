@@ -11,14 +11,14 @@ const strip=n=>P.strip(n);
 const lay=(g,i,a,b,c,s)=>{const [sx,sy,sw,sh]=s||[0,0,i.width,i.height];g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.transform((b[0]-a[0])/sw,(b[1]-a[1])/sw,(c[0]-a[0])/sh,(c[1]-a[1])/sh,a[0],a[1]);g.drawImage(i,sx,sy,sw,sh,0,0,sw,sh);g.restore()};
 // ---- a wall. b.room: {side: 'back' or 'right', look, plan (one letter a hex: S bookcase, W window, G stained glass, B hanging, c candles, D door, HH hearth, TT the tithe door, | a pier, . bare), z (floor there)}
 const TH=.55,SHELF=.36,FIRE=.44; // how far bookcases and hearths stand out
-function wall(b,E,K){tilt();const r=b.room,L=E.LV,g=E.g,H=b.hi*L,back=r.side==='back',
-    A=back?[b.left(b.v1),b.v1]:[b.left(b.v0),b.v0],D=back?[b.right(b.v1),b.v1]:[b.left(b.v1),b.v1],len=Math.hypot(D[0]-A[0],D[1]-A[1]),d=[(D[0]-A[0])/len,(D[1]-A[1])/len],n=back?[0,1]:[-S3/2,-.5],N=[...n,0],
+function wall(b,E,K){tilt();const r=b.room,L=E.LV,g=E.g,H=b.hi*L,back=r.side==='back',front=r.side==='front', // front: the wall behind the attackers, seen only when the board is turned round
+    A=front?[b.right(b.v0),b.v0]:back?[b.left(b.v1),b.v1]:[b.left(b.v0),b.v0],D=front?[b.left(b.v0),b.v0]:back?[b.right(b.v1),b.v1]:[b.left(b.v1),b.v1],len=Math.hypot(D[0]-A[0],D[1]-A[1]),d=[(D[0]-A[0])/len,(D[1]-A[1])/len],n=front?[0,-1]:back?[0,1]:[-S3/2,-.5],N=[...n,0],
     q=(a,z,o=0)=>[A[0]+d[0]*a+n[0]*o,A[1]+d[1]*a+n[1]*o,z],face=(a0,a1,z0,z1,m,o=0,ln)=>K.face([q(a0,z0,o),q(a1,z0,o),q(a1,z1,o),q(a0,z1,o)],m,N,{line:ln||0}),pic=(i,a0,a1,z0,z1,o=.05)=>i&&lay(g,i,K.P(q(a0,z1,o)),K.P(q(a1,z1,o)),K.P(q(a0,z0,o))),W=r.look,
-    out=back?[LEAN[0]*TH,LEAN[1]*TH]:[TH,0],cap=[q(0,H),q(len,H),...(back&&!LOFM.upright?[[q(len,H)[0]+TH,q(len,H)[1],H],[q(len,H)[0]+TH+out[0],q(len,H)[1]+out[1],H]]:[[q(len,H)[0]+out[0],q(len,H)[1]+out[1],H]]),[q(0,H)[0]+out[0],q(0,H)[1]+out[1],H]];
+    out=front?[-LEAN[0]*TH,-LEAN[1]*TH]:back?[LEAN[0]*TH,LEAN[1]*TH]:[TH,0],cap=[q(0,H),q(len,H),...(back&&!LOFM.upright?[[q(len,H)[0]+TH,q(len,H)[1],H],[q(len,H)[0]+TH+out[0],q(len,H)[1]+out[1],H]]:[[q(len,H)[0]+out[0],q(len,H)[1]+out[1],H]]),[q(0,H)[0]+out[0],q(0,H)[1]+out[1],H]];
   if(!E.top&&K.facing(N)<.02&&!LOFM.scene){const lo=(r.z?Math.min(...r.z):0)*L+.12,c=cap.map(p=>[p[0],p[1],lo]);K.face(c,'dkash',[0,0,1],{line:INK});return} // in a fight the board turns: a wall seen from behind is cut down to its foot
   if(E.top||K.facing(N)<.02){K.face(cap,'dkash',[0,0,1],{line:INK});return}
   // the cut ends, the top, then the wall itself
-  const e=back?q(0,0):q(len,0),e1=[e[0]+out[0],e[1]+out[1]],en=back?[-S3/2,-.5,0]:[0,1,0];K.face([[...e.slice(0,2),0],[...e1,0],[...e1,H],[...e.slice(0,2),H]],'dkash',en,{line:INK});
+  const e=back?q(0,0):q(len,0),e1=[e[0]+out[0],e[1]+out[1]],en=back||front?[-S3/2,-.5,0]:[0,1,0];K.face([[...e.slice(0,2),0],[...e1,0],[...e1,H],[...e.slice(0,2),H]],'dkash',en,{line:INK});
   // the wall stands on the floor in front of it, in as many lengths as that floor has levels (a story room's runs down to the ground)
   const n1=r.plan.length,step=len/n1,runs=[];for(let i=0;i<n1;i++){const z=LOFM.scene||!r.z?0:r.z[i]*L,e=runs[runs.length-1];if(e&&e[2]===z)e[1]=i+1;else runs.push([i,i+1,z])}
   for(const [i0,i1,z] of runs){const x0=i0*step,x1=i1*step,wz=z+(W.wain?1.25:0);face(x0,x1,z,H,W.m);
@@ -29,7 +29,7 @@ function wall(b,E,K){tilt();const r=b.room,L=E.LV,g=E.g,H=b.hi*L,back=r.side==='
   face(0,len,H-.32,H,W.beam||W.wain?'logs':'ash',.1,INK);
   const f=i=>(r.z?r.z[Math.min(n1-1,Math.floor(i))]:0)*L;
   // the painted pieces (props/wall_*.png, frames side by side): kind, version, middle, foot, height; width follows unless given
-  const hang=(k,v,a,z,h,w)=>{const m=strip('wall_'+k);if(!m)return;const N=k==='cloth'?5:4,fw=m.width/N;w=w||h*fw/m.height;lay(g,m,K.P(q(a-w/2,z+h,.05)),K.P(q(a+w/2,z+h,.05)),K.P(q(a-w/2,z,.05)),[v*fw,0,fw,m.height]);return w};
+  const hang=(k,v,a,z,h,w)=>{const m=strip('wall_'+k);if(!m)return;const N=k==='cloth'?5:k==='lattice'||k==='sun'?1:4,fw=m.width/N;w=w||h*fw/m.height;lay(g,m,K.P(q(a-w/2,z+h,.05)),K.P(q(a+w/2,z+h,.05)),K.P(q(a-w/2,z,.05)),[v*fw,0,fw,m.height]);return w};
   // in a fight the board turns, so hearths and bookcases stand out from the wall (user, 2026-12-25), their fronts the painted ones; a story room, seen straight on, keeps the flat pictures
   let floor=0;b.fit=[];const box=(a0,a1,o0,o1,z0,z1,m,top)=>{const p=(a,o,z)=>q(a,z,o),A=[[a0,o0],[a1,o0],[a1,o1],[a0,o1]];b.fit.push({z:floor,pts:A.flatMap(u=>[p(...u,z0),p(...u,z1)])});K.solid(A.map((u,i)=>{const v=A[(i+1)%4];return[p(...u,z0),p(...v,z0),p(...v,z1),p(...u,z1)]}).concat([A.map(u=>p(...u,z1))]),m,{top:top||m,line:INK})};
   // the part x0..x1, y0..y1 (pixels) of frame v, laid at depth o (o1 at its top)
@@ -54,6 +54,9 @@ function wall(b,E,K){tilt();const r=b.room,L=E.LV,g=E.g,H=b.hi*L,back=r.side==='
   const CLOTH={'#7d2b2b':0,'#1f3f6e':1,'#1d5a3c':2,'#4a2a72':4};
   for(let i=0;i<n1;i++){const c=r.plan[i],a=(i+.5)*step,z=f(i),hi=H-.4;
     if(c==='W'||c==='G'){const h=Math.min(2.6,hi-z-1);hang(c==='W'?'night':'glass',c==='W'?[0,2,1,3][i%4]:i%4,a,z+(c==='W'&&W.wain?1.18:1.05),h)}
+    else if(c==='L'){const h=Math.min(5.3,hi-z-1.1);K.glow(q(a,z+.9+h*.55,.1),1.3,'255,214,130',.2);hang('lattice',0,a,z+.9,h,1.62)} // a tall window of gold lattice
+    else if(c==='U'){const h=Math.min(3,hi-z-1);hang('sun',0,a,hi-h,h,1.72)}
+    else if(c==='N'&&r.plan[i-1]!=='N'){const m=(i+1)*step;hang('door',2,m,z+.02,5.6,4.6);hang('glass',0,m,z+5.75,2.9)} // the great double door, two hexes wide or more, a sun window over it
     else if(c==='B'){const h=Math.min(2.25,hi-z-1);hang('cloth',CLOTH[W.cloth]===undefined?0:CLOTH[W.cloth],a,hi-h,h)}
     else if(c==='c'){const y=z+2.15;K.box(...q(a,0,.1).slice(0,2),y-.34,y-.02,.05,.05,0,'iron');K.line(q(a-.24,y,.24),q(a+.24,y,.24),'#c9a24a',.07);K.line(q(a,y-.2,.08),q(a,y,.24),'#8a6a2a',.06);for(const x of [-.22,0,.22]){K.line(q(a+x,y,.26),q(a+x,y+.3,.26),'#f1e9cf',.08);K.glow(q(a+x,y+.42,.26),.3,'255,190,90',.75);K.dot(q(a+x,y+.4,.26),.055,'#ffdf80')}K.glow(q(a,y+.3,.2),1.7,'255,180,90',.3)}
     else if(c==='D')hang('door',W.door||1,a,z+.02,Math.min(2.95,hi-z))
@@ -67,15 +70,23 @@ function wall(b,E,K){tilt();const r=b.room,L=E.LV,g=E.g,H=b.hi*L,back=r.side==='
   if(!back)K.flat([q(0,0,.02),q(len,0,.02),q(len,H,.02),q(0,H,.02)],'rgba(10,6,24,.2)'); // the right wall lies in shade
   K.face(cap,'dkash',[0,0,1],{line:INK});K.line(cap[0],cap[1],'#d9cfb4',.06)}
 // the room side of a wall, as an edge the floor stops at
-const inner=b=>{const back=b.room.side==='back',p=back?[b.left(b.v1),b.v1]:[b.left(b.v0),b.v0],q=back?[b.right(b.v1),b.v1]:[b.left(b.v1),b.v1];return{p,q,len:Math.hypot(q[0]-p[0],q[1]-p[1]),n:back?[0,1]:[-S3/2,-.5]}};
+const inner=b=>{if(b.room.side==='front'){const p=[b.right(b.v0),b.v0],q=[b.left(b.v0),b.v0];return{p,q,len:p[0]-q[0],n:[0,-1]}}const back=b.room.side==='back',p=back?[b.left(b.v1),b.v1]:[b.left(b.v0),b.v0],q=back?[b.right(b.v1),b.v1]:[b.left(b.v1),b.v1];return{p,q,len:Math.hypot(q[0]-p[0],q[1]-p[1]),n:back?[0,1]:[-S3/2,-.5]}};
 // What stands out from a wall is painted with the wall, before the floor in front of it. So the floor beside it leaves out its outline (b.fit: the boxes it was built from): `t.fit` holds the walls a tile touches
 function fit(g,t,d,R,P2){for(const b of t.fit)for(const f of b.fit||[]){if(d>(f.z+.3)*R)continue; // a higher floor stands in front of it
   const S=f.pts.map(p=>P2(p[0],p[1],p[2]*R)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]),x=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),half=L=>{const h=[];for(const p of L){while(h.length>1&&x(h[h.length-2],h[h.length-1],p)<=0)h.pop();h.push(p)}h.pop();return h},Q=half(S).concat(half(S.reverse()));
   const c=P2(t.wx,t.wy,d);if(Q.every(p=>p[0]<c[0]-R*1.1)||Q.every(p=>p[0]>c[0]+R*1.1))continue;
   g.beginPath();g.rect(-1e4,-1e4,3e4,3e4);Q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.clip('evenodd')}}
+// ---- a runner: one long carpet up the lean from v0 to v1 (user, 2026-12-11), its middle at u when v is 0. The steps lay it on their own treads (stairs.js)
+const midAt=(r,v)=>r.u-v*S3/3;
+function runner(g,C,wx,wy,z,P2,r){if(wy<r.v0-1.5||wy>r.v1+1.5||Math.abs(wx-midAt(r,wy))>r.w/2+2)return;const at=(t,v)=>P2(midAt(r,v)+t*r.w/2,v,z).slice(0,2),a=Math.max(r.v0,wy-1.2),b=Math.min(r.v1,wy+1.2),band=(t0,t1,c)=>{g.beginPath();[at(t0,a),at(t1,a),at(t1,b),at(t0,b)].forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fillStyle=c;g.fill()},[c,e]=LOFM.rugColor;
+  g.save();g.beginPath();C.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();band(-1.04,1.04,'rgba(40,14,6,.6)');band(-1,1,c);band(-.96,-.86,e);band(.86,.96,e);band(-.8,-.77,e);band(.77,.8,e);
+  g.strokeStyle='rgba(60,18,4,.16)';g.lineWidth=1;for(let v=Math.ceil(a/.25)*.25;v<b;v+=.25){const p=at(-.76,v),q=at(.76,v);g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke()}
+  for(const v of [r.v0,r.v1])if(Math.abs(v-wy)<1.2){const s=v===r.v0?1:-1,p=[at(-1,v),at(1,v),at(1,v+s*.18),at(-1,v+s*.18)];g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.fillStyle=e;g.fill()}
+  // the joints of the floor show through a little, so the hexes can still be counted
+  g.beginPath();C.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.strokeStyle='rgba(30,10,4,.38)';g.lineWidth=1;g.stroke();g.restore()}
 // ---- carpets: LOFM.rugs [{pic, u, v, l, w, way: 'q' along the row or 'y' up the lean}], drawn on each floor tile they reach
 const mapRugs=()=>LOFM&&LOFM.rugs||null;
-function rugs(g,C,wx,wy,z,P2){tilt();for(const r of mapRugs()||[]){if(Math.abs(wx-r.u)+Math.abs(wy-r.v)>(r.l+r.w)/2+2.5)continue;const i=img('flat_'+r.pic);if(!i)continue;
+function rugs(g,C,wx,wy,z,P2){tilt();for(const r of mapRugs()||[]){if(r.runner){runner(g,C,wx,wy,z,P2,r);continue}if(Math.abs(wx-r.u)+Math.abs(wy-r.v)>(r.l+r.w)/2+2.5)continue;const i=img('flat_'+r.pic);if(!i)continue;
   const a=r.way==='y'?LEAN:[1,0],b=r.way==='y'?[1,0]:[-LEAN[0],-LEAN[1]],at=(s,t)=>P2(r.u+a[0]*s*r.l/2+b[0]*t*r.w/2,r.v+a[1]*s*r.l/2+b[1]*t*r.w/2,z).slice(0,2);
   g.save();g.beginPath();C.forEach((q,n)=>n?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();lay(g,i,at(-1,-1),at(1,-1),at(-1,1));g.restore();
   g.save();g.beginPath();C.forEach((q,n)=>n?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.strokeStyle='rgba(10,6,8,.3)';g.lineWidth=.8;g.stroke();g.restore()}}
@@ -120,5 +131,5 @@ P.wrap('j',(K,E,r,old)=>{const f=furn(E);if(!f||!f.wall)return old(K,E,r);const 
   ()=>{slab(K,A.at,-w,w,-.5,.36,0,.62,'ash');front(K,E,A,'throne',[1,4,168,209,268],w,.36,0,.62);slab(K,A.at,-w+.24,w-.24,-.5,.32,.62,.76,'seat')},
   ()=>{for(const s of [-1,1])slab(K,A.at,s<0?-w:w-.24,s<0?-w+.24:w,-.5,.36,.62,1.05,'ash')}];
   K.shadow(1,.32,.05,.05);if(K.facing(A.n)<0)L.reverse();for(const d of L)d()});
-window.ROOMS={wall,inner,fit,rugs,furn,loaded:()=>Object.values(IMG).filter(i=>i.ok).length};
+window.ROOMS={wall,inner,fit,midAt,rugs,furn,loaded:()=>Object.values(IMG).filter(i=>i.ok).length};
 })();
