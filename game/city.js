@@ -39,7 +39,7 @@ function items(tiles,th){const c=all();if(!c)return tiles;const id=MAPKEY+'|'+Ma
   for(const t of tiles){const b=solid(t.x,t.y);if(b&&b.room){first.push({...t,under:true,cut:c.blocks.filter(q=>q.room).map(ROOMS.inner)});continue}if(b){first.push({...t,under:true});L.push({t:{...t,roof:b},k:2,b,x:0,y:ry(t.wx,t.wy)});continue}
     const near=c.blocks.map(q=>[q,beyond(q,t.wx,t.wy)]).filter(([q,[e,d]])=>d<1.05&&front(e));
     if(near.length)first.push({...t,under:true});
-    L.push({t:{...t,cut:near.length?near.map(([,[e]])=>e):null},k:0,real:1,x:rx(t.wx,t.wy),y:ry(t.wx,t.wy)})}
+    L.push({t:{...t,cut:near.length?near.map(([,[e]])=>e):null,fit:LOFM.scene?null:near.map(([q])=>q).filter(q=>q.room)},k:0,real:1,x:rx(t.wx,t.wy),y:ry(t.wx,t.wy)})}
   for(const b of c.blocks)L.push({t:{block:b,x:-9,y:-9,depth:Math.max(...b.poly.map(p=>ry(p[0]-CEN.x,p[1]-CEN.y)))},k:1,b,y:Math.max(...b.tiles.map(([x,y])=>ry((x+.5*(y&1))*S3,y*1.5)))});
   const n=L.length,out=L.map(()=>[]),need=new Array(n).fill(0),link=(a,b)=>{out[a].push(b);need[b]++};
   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const A=L[i],B=L[j];
