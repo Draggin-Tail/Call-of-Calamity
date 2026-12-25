@@ -167,7 +167,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (A.needsDebt && !u.debt) return 'no debt';
     { const rb = LD().rw.block(u, A); if (rb) return rb; }
     { const rb = LD().rune.block(u, A); if (rb) return rb; }
-    if (A.dashLine && isBlocked(u, 'dash')) return blocker(u, 'dash');
+    if ((A.dashLine || LD().nw.dashes(A, a)) && isBlocked(u, 'dash')) return blocker(u, 'dash');
     if (A.corpse && !corpseAims(u, LD().resolve(u, A)).length) return 'no corpse';
     if (A.corpseRaise && A.corpseRaise.only && !raiseSpots(u, a).length) return 'no corpses';
     if (A.revive && !reviveSpots(u, a).length) return 'no body';
@@ -232,7 +232,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     return (A.k === 'dmg' ? standing() : alive()).filter(t => {
       if (A.recall && t === u || LD().fears(u, t) || A.swap && t !== u && !LD().fearOk(LD().fearOf(u), u, t.x, t.y, dist)) return false;   // Fear
       if ((A.nearCart && !LD().cartNear(u, t)) || (A.onlyCart && t !== LD().cartOf(u))) return false;   // the Carter's cart is in the game engine only
-      if (!LD().rw.targetOk(u, A, t)) return false;
+      if (!LD().rw.targetOk(u, A, t) || !LD().nw.canLand(u, a, t)) return false;
       if (!(A.linkReach && t === LD().linkOf(u)) && !LD().rw.farOk(u, A, t) && !inRange(u, A, t.x, t.y) && !(A.riftReach && LD().nearRift(rifts, u, t, A.r, dist))) return false;
       if (A.linkAlly && (t === u || t === u.link) || A.drawOut && (t === u || !LD().rune.drawable(t))) return false;
       if (A.k === 'heal' && A.linkToo && t === u) { const l = LD().linkOf(u); if (l && (l.hp < l.max || NEG.some(k => l.st[k]))) return true; }
@@ -395,7 +395,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       return TR().pickTeleportHex(mode, t, anchor, hexes === undefined ? undefined : hexes + (mode === 'towardTarget' && LD().vanguardOn(t) ? CR.statuses.stance_vanguard.gapReach : 0), { dist, all: () => all, free: (x, y) => !rockAt(x, y) && !at(x, y) && !noStop(x, y) && LD().fearOk(LD().fearOf(t), t, x, y, dist) });
     },
     teleport(t, mode, anchor, hexes) {
-      if (!anchor || isBlocked(t, 'dash')) return;
+      if (!anchor || isBlocked(t, CUR && CUR.u === t && LD().nw.blinkKind(CUR.a) ? 'blink' : 'dash')) return;
       let h = TA.hexFor(t, mode, anchor, hexes); const cut = CUR && CUR.u === t ? LD().nw.rushEnd(t, CUR.a, h) : null;
       if (cut) { t.rushCut = true; h = cut.x === t.x && cut.y === t.y ? null : cut; }   // None Shall Pass
       if (h) { if (t === active) t.hexMoved = (t.hexMoved || 0) + dist(t, h); t.x = h.x; t.y = h.y; if (CUR && CUR.u === t) t.aim = 0; trapCheck(t); }
@@ -844,7 +844,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     heal: (t, n, src) => { const h = Math.min(t.max - t.hp, Math.round(n * LD().healMult(t))); if (h > 0) { t.hp += h; if (TEL && src) { const c = cls(src); if (c) c.heal += h; } } },
     shield: (t, n) => { t.st.shield += n; }, loss: (t, n, src) => directLoss(t, n, src), elem: (s, t, p, el, l) => elemStrike(s, t, p, el, l), strike: reactStrike, push: (t, from, n, src) => forcedMove(t, from, n, 'push', { src }), pull: (t, to, n, src) => forcedMove(t, to, n, 'pull', { src }), turn: () => TURN, strip: (t, n) => TA.stripBuffs(t, n),
     banners: () => banners, traps: () => traps, wilds: () => wilds, rains: () => rains, reach: (u, n) => reach(u, n), walk: (u, x, y, n) => moveTo(u, x, y, 0, n, false), leap: (u, x, y) => leapTo(u, x, y), pushPath: (t, from, n) => pushPath(t, from, n, 'push'), blocked: (u, k) => isBlocked(u, k), inRange: (u, A, x, y) => inRange(u, A, x, y),
-    rushHex: (u, id, t) => { const e = (AB[id].triggers || []).flatMap(g => g.effects || []).find(e => e.type === 'teleport'); return e && e.mode === 'towardTarget' ? TA.hexFor(u, e.mode, t, e.hexes) : null; },
+    rushHex: (u, id, t) => { const e = (AB[id].triggers || []).flatMap(g => g.effects || []).find(e => e.type === 'teleport'); return e && (e.mode === 'towardTarget' || e.mode === 'behindTarget') ? TA.hexFor(u, e.mode, t, e.hexes) : null; },
     chain: r => { springChain(r, null); checkEnd(); }, free: (u, x, y) => freeHex(u, x, y) && !noStop(x, y),
     canAttack: (w, t) => { if (t.hp <= 0 || w.hp <= 0 || !LD().canRiposte(w, t) || blockReason(w, w.attackId) || hidden(t, w)) return false; const A = LD().resolve(w, AB[w.attackId]); return canHit(w, A, w, t) && !(A.throwAside && dist(w, t) > 1); },
     tiles: (A, u, aim) => SH.footprint(A, u, aim, inb), caught: (A, u, aim) => { const s = new Set(SH.footprint(A, u, aim, inb).map(p => p.join())); return alive().filter(m => s.has(m.x + ',' + m.y)); }, ap: n => { bonus += n; },
