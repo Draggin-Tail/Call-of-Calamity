@@ -1671,8 +1671,8 @@
       go: (u, A, p) => { const E = on(), ts = PL.star.hits(u, A, p), B = Object.assign({}, A, { k: 'dmg' }); E.say(`${u.n} falls like a star`); E.leap(u, p.x, p.y); for (const t of ts) if (u.hp > 0 && t.hp > 0) E.hit(u, t, Math.max(1, Math.round(L.base(u, A))), B, 'falling_star'); } },
     eye: { none: 'You have no storm.', tiles: (u, A) => { const s = stormOf(u); return s ? around(s, A.hexes).filter(([x, y]) => x !== s.x || y !== s.y) : []; },
       go: (u, A, p) => { const E = on(), s = stormOf(u); s.x = p.x; s.y = p.y; E.say(`${u.n} moves the storm`); for (const f of E.units().filter(f => f.team !== u.team && !f.obj && E.dist(f, s) <= s.radius && E.dist(f, s) > 0).sort((a, b) => E.dist(a, s) - E.dist(b, s) || a.x - b.x || a.y - b.y)) if (f.hp > 0) E.pull(f, { x: s.x, y: s.y, into: true }, 1, u); } },
-    waymark: { none: 'No free hex in range.', tiles: (u, A) => { const E = on(); return E.blocked(u, 'dash') ? [] : around(u, A.r + 2).filter(([x, y]) => E.dist(u, { x, y }) && E.inRange(u, A, x, y) && E.free(u, x, y) && L.fearOk(L.fearOf(u), u, x, y, E.dist)); },
-      go: (u, A, p) => { if (!on().free(u, p.x, p.y) || on().blocked(u, 'dash')) return; on().say(`${u.n} steps to the waymark`); on().leap(u, p.x, p.y); } }
+    waymark: { none: 'No free hex in range.', tiles: (u, A) => { const E = on(); return E.blocked(u, 'blink') ? [] : around(u, A.r + 2).filter(([x, y]) => E.dist(u, { x, y }) && E.inRange(u, A, x, y) && E.free(u, x, y) && L.fearOk(L.fearOf(u), u, x, y, E.dist)); },
+      go: (u, A, p) => { if (!on().free(u, p.x, p.y) || on().blocked(u, 'blink')) return; on().say(`${u.n} steps to the waymark`); on().leap(u, p.x, p.y); } }
   };
   // Skills that ask for a unit first, then a hex: whom they may ask for (null: this one does not ask)
   RW.firsts = (u, A) => !A || !A.place ? null : A.place === 'advance' ? RW.takers(u, A) : PL[A.place] && PL[A.place].first ? PL[A.place].first(u, A) : null;
@@ -1746,6 +1746,11 @@
     for (let i = 0; i < cells.length; i++) { const by = stopper(m, prev, cells[i]); if (by) { let n = i + 1; while (n > 0 && !free(cells[n - 1].x, cells[n - 1].y)) n--; return { n, by }; } prev = cells[i]; }
     return null; };
   const RUSH = new Set(['shield_charge', 'reaving_charge', 'zealous_charge', 'fall_back']);   // the skills that run to where they land
+  // Root and Pin stop every dash, charge and leap outright: the skill cannot be used. A blink or teleport still works (user, 2026-12-25).
+  // BLINK: how the landing hex is chosen: 'beside' the target, or any free hex within that many.
+  const BLINK = { blink_strike: 'beside', double_blink: 'beside', shadowstep: 'beside', flash_step: 3, blink_back: 3 }, LEAPS = new Set(['savage_pounce', 'heavens_descent', 'm_burrow']);
+  NW.blinkKind = id => BLINK[id] || null;
+  NW.dashes = (A, id) => RUSH.has(id) || LEAPS.has(id) || !!A.trample || A.k === 'move';
   const lineTo = (a, b) => { const SH = window.GAME_SHAPES, p = SH.toCube(a.x, a.y), q = SH.toCube(b.x, b.y), n = on().dist(a, b), out = [];
     for (let i = 1; i <= n; i++) { const fq = p.q + (q.q - p.q) * i / n + 1e-6, fr = p.r + (q.r - p.r) * i / n + 2e-6, fs = -fq - fr; let cq = Math.round(fq), cr = Math.round(fr); const cs = Math.round(fs), dq = Math.abs(cq - fq), dr = Math.abs(cr - fr), ds = Math.abs(cs - fs);
       if (dq > dr && dq > ds) cq = -cr - cs; else if (dr > ds) cr = -cq - cs; out.push(SH.fromCube(cq, cr)); }
@@ -1801,7 +1806,7 @@
         const k = E.plant(u, Object.assign({}, A, { totem: 'decoy', totemHp: 1, quiet: 1 }), 'shadow_double', p); if (!k || k.totem !== 'decoy') return;
         NW.guise(u, k, A); E.tell(u, `${u.n}'s double steps out`); return E.strikeAs(k, id, t); } },
     hang: { none: 'No free hex in range.', tiles: (u, A) => { const E = on(); return around(u, A.r + 2).filter(([x, y]) => E.dist(u, { x, y }) && E.inRange(u, A, x, y) && E.free(u, x, y)); }, go: (u, A, p) => { NW.lay(u, 'arrow', [[p.x, p.y]], { turns: A.hangs, a: u.lastArrow }); on().say(`${u.n} hangs an arrow in the air`); } },
-    ride: { none: 'No Lightning Rod or Static foe within reach.', tiles: (u, A) => { const E = on(); if (E.blocked(u, 'dash')) return []; const at = E.rods().filter(r => r.owner === u).concat(E.units().filter(t => fair(u, t) && t.st.static > 0)).filter(t => E.dist(u, t) <= A.r), seen = new Set(), out = [];
+    ride: { none: 'No Lightning Rod or Static foe within reach.', tiles: (u, A) => { const E = on(); if (E.blocked(u, 'blink')) return []; const at = E.rods().filter(r => r.owner === u).concat(E.units().filter(t => fair(u, t) && t.st.static > 0)).filter(t => E.dist(u, t) <= A.r), seen = new Set(), out = [];
       for (const t of at) for (const [x, y] of E.nbrs(t.x, t.y)) { const k = x + ',' + y; if (!seen.has(k) && E.free(u, x, y) && L.fearOk(L.fearOf(u), u, x, y, E.dist)) { seen.add(k); out.push([x, y]); } } return out; }, go: (u, A, p) => { on().say(`${u.n} rides the lightning`); on().leap(u, p.x, p.y); } }
   });
   // Zones of this phase: what RW.rainLay lays
@@ -1863,7 +1868,7 @@
   NW.block6 = (u, A) => dblBlock(u, A) || (A.place === 'hang' && !u.lastArrow ? 'Use Ember, Frost or Arc Strike first.' : A.wayOut && u.wayOut ? 'Your way out is already marked.' : L.isSpell(A) && !A.isAttack && NW.nulled(u) ? 'No spell can be started from this ground.' : '');
   NW.turnEnd6 = u => { const E = on();
     if (on5(u, 'hold_charge') && !(u.hexMoved > 0) && !u.movedAny) { E.say(`${u.n} holds`); E.shield(u, u.holdN || 1); }
-    if (u.wayOut) { const w = u.wayOut; u.wayOut = null; if ((u.x !== w.x || u.y !== w.y) && E.free(u, w.x, w.y) && !E.blocked(u, 'dash')) { E.say(`${u.n} is gone again`); E.leap(u, w.x, w.y); } L.fieldDropKind(E.rains(), u, 'mark'); }
+    if (u.wayOut) { const w = u.wayOut; u.wayOut = null; if ((u.x !== w.x || u.y !== w.y) && E.free(u, w.x, w.y) && !E.blocked(u, 'blink')) { E.say(`${u.n} is gone again`); E.leap(u, w.x, w.y); } L.fieldDropKind(E.rains(), u, 'mark'); }
     NW.fade(u);
     if (u.hp > 0 && !u.totem) underTree(u); };
   L.fieldDropKind = (list, u, kind) => { for (let i = list.length - 1; i >= 0; i--) if (list[i].owner === u && list[i].kind === kind) list.splice(i, 1); };

@@ -167,7 +167,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (A.needsDebt && !u.debt) return 'no debt';
     { const rb = LD().rw.block(u, A); if (rb) return rb; }
     { const rb = LD().rune.block(u, A); if (rb) return rb; }
-    if (A.dashLine && isBlocked(u, 'dash')) return blocker(u, 'dash');
+    if ((A.dashLine || LD().nw.dashes(A, a)) && isBlocked(u, 'dash')) return blocker(u, 'dash');
     if (A.corpse && !corpseAims(u, LD().resolve(u, A)).length) return 'no corpse';
     if (A.corpseRaise && A.corpseRaise.only && !raiseSpots(u, a).length) return 'no corpses';
     if (A.revive && !reviveSpots(u, a).length) return 'no body';
@@ -395,7 +395,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       return TR().pickTeleportHex(mode, t, anchor, hexes === undefined ? undefined : hexes + (mode === 'towardTarget' && LD().vanguardOn(t) ? CR.statuses.stance_vanguard.gapReach : 0), { dist, all: () => all, free: (x, y) => !rockAt(x, y) && !at(x, y) && !noStop(x, y) && LD().fearOk(LD().fearOf(t), t, x, y, dist) });
     },
     teleport(t, mode, anchor, hexes) {
-      if (!anchor || isBlocked(t, 'dash')) return;
+      if (!anchor || isBlocked(t, CUR && CUR.u === t && LD().nw.blinkKind(CUR.a) ? 'blink' : 'dash')) return;
       let h = TA.hexFor(t, mode, anchor, hexes); const cut = CUR && CUR.u === t ? LD().nw.rushEnd(t, CUR.a, h) : null;
       if (cut) { t.rushCut = true; h = cut.x === t.x && cut.y === t.y ? null : cut; }   // None Shall Pass
       if (h) { if (t === active) t.hexMoved = (t.hexMoved || 0) + dist(t, h); t.x = h.x; t.y = h.y; if (CUR && CUR.u === t) t.aim = 0; trapCheck(t); }
