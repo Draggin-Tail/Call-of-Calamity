@@ -400,12 +400,14 @@ function picture(E,k){
   const [name,only]=Array.isArray(w)?w:[w],im=strip(name);if(!im)return false;
   const o=D[3],K=pen(E),g=E.g,n=NV[name]||D[0],mid=TURN[name],view=mid?viewOf(E,facing(E,r)):null,i=view?view[0]:only?only[Math.floor(r()*only.length)]:Math.floor(r()*n),fw=im.width/n,flat=E.s<1&&HIGH[k]?2.4/HIGH[k]:1, // the flat top-down view keeps tall things small: it has no height to show them in
     u=E.R*E.s*flat*(o.k||1)*(.93+r()*.1)*(E.whole&&GROWN[name]&&GROWN[name][E.whole]||TALL[name]*(B&&B.pool?POOL:1))/im.height,fn=window.ROOMS&&ROOMS.furn(E),flip=view?!!view[1]:o.nf?false:E.ride!==undefined?E.flip<0:fn&&fn.flip!==undefined?fn.flip:r()<.5,[x,y]=K.P([0,0,0]);
-  if(!(B&&B.pool))K.shadow(o.sh*flat*(E.whole?1.5:1),.34,.06,.04);
+  if((E.own||E.ride!==undefined)&&!(B&&B.pool))K.shadow(o.sh*flat,.34,.06,.04); // on open ground the board lays it (shade)
   if(o.glow)K.glow([0,0,o.glow[0]*flat],...o.glow.slice(1));
   let src=im,sx=i*fw;
   if(o.dark&&DARK.has(E.theme)){const c=document.createElement('canvas');c.width=fw;c.height=im.height;const q=c.getContext('2d');q.drawImage(im,sx,0,fw,im.height,0,0,fw,im.height);q.globalCompositeOperation='source-atop';q.fillStyle=STONY;q.fillRect(0,0,fw,im.height);src=c;sx=0} // stone underground is darker
   g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(x,y+(mid?(1-mid)*im.height*u:D[1]*flat*E.R*E.s));if(flip)g.scale(-1,1);g.drawImage(src,sx,0,fw,im.height,-fw*u/2,-im.height*u,fw*u,im.height*u);g.restore();
   return true}
+// the shadow of a painted thing: circles on the ground, [u, v, radius]; under a big one, the hexes it takes
+const shade=(t,k)=>{const D=PIC_ON&&PICS[k];if(!D)return null;const B=bigOf(t);if(B&&B.pool)return null;if(B)return B.i?null:B.tiles.map(([x,y])=>[(x+.5*(y&1))*S3,y*1.5,.98]);return[[t.wx,t.wy,D[3].sh]]};
 const boxOf=k=>PIC_ON&&PICS[k]?PICS[k].box:BOX[k];
 function draw(E,k){
   if(!ART[k])return;const paint=e=>picture(e,k)||ART[k](pen(e),e,rng(e.x,e.y,k.charCodeAt(0)));
@@ -418,5 +420,5 @@ function draw(E,k){
   const see=E.fade&&PIC_ON&&HIGH[k];if(see){E.g.save();E.g.globalAlpha*=E.fade}E.g.drawImage(c,ox,oy,c.width/dpr,c.height/dpr);if(see)E.g.restore(); // fade: something behind it must be seen
 }
 const BOX={},add=(k,fn,box)=>{ART[k]=fn;BOX[k]=box},wrap=(k,fn)=>{const old=ART[k];ART[k]=(K,E,r)=>fn(K,E,r,old)}; // wrap: draw letter k another way, with the old way at hand
-window.PROPART={stamp,POOL,bigOf,pen,mat:(k,v)=>MAT[k]=v,draw,ground,fringe,cap,add,wrap,box:boxOf,pics:PIC_ON?PICS:{},high:k=>PIC_ON&&HIGH[k]||0,TALL,versions:n=>NV[n],TURN,strip,arrived:()=>Object.values(PICT).filter(i=>i.ok).length};
+window.PROPART={shade,stamp,POOL,bigOf,pen,mat:(k,v)=>MAT[k]=v,draw,ground,fringe,cap,add,wrap,box:boxOf,pics:PIC_ON?PICS:{},high:k=>PIC_ON&&HIGH[k]||0,TALL,versions:n=>NV[n],TURN,strip,arrived:()=>Object.values(PICT).filter(i=>i.ok).length};
 })();

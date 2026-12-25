@@ -2973,7 +2973,7 @@ function drawBoard(mm,tg,stl,A){
   const hazeAt=y=>HAZE&&y<HAZE?Math.round((1-y/HAZE)*40)/100:0;
   const lastOf={};for(const t of tiles)if(!VOID.has(t.x+','+t.y))lastOf[t.y]=t.x; // a landmark is painted with the last tile of its front row
   const landBox=l=>{const [wx,wy]=wpos(l.x,l.y),d=hv(l.x,l.y)*LV*R,[cx,cy]=P2(wx+(l.dx||0),wy,d),[bw,up,dn]=PROPART.box(l.k);return[cx-bw*R,cy-up*R,cx+bw*R,cy+dn*R]};
-  const TL=[]; // the drawn tiles in paint order, with their screen box (for redrawing the ones in front of a unit)
+  const THINGS=[],ORD=new Map(),TL=[]; // TL: the drawn tiles in paint order, with their screen box (for redrawing the ones in front of a unit)
   const drawTile=(t,rec,nolab,uy,solid)=>{ // solid: redrawn over falling water, so nothing turns see-through // uy: redrawn over a unit standing in that row // nolab: leave out the tile's glyphs (height, flag, hazard), for the spot under a unit (COMPOSE)
     let gl=0;
     if(VOID.has(t.x+','+t.y))return; // a hole in the footprint: nothing drawn, nothing standable
@@ -3061,20 +3061,24 @@ function drawBoard(mm,tg,stl,A){
     if(RAILS)rails(x,y,wx,wy,h,k,CZ);
     if(SHELL&&!sl&&!ROOF)NB6(x,y).forEach(([a,b],i)=>{if(inb(a,b)&&hg(a,b)<=h-1){g.strokeStyle='#d9d0bb';g.lineWidth=Math.max(1.5,R*.1);ln2(C[i],C[(i+1)%6])}});
     if(LIT.has(k)){const c=LIT.get(k),gr=g.createRadialGradient(cx,cy,0,cx,cy,R);gr.addColorStop(0,`rgba(${c},.42)`);gr.addColorStop(1,`rgba(${c},.08)`);poly(C,gr)}
-    // a big prop on a tile already drawn reaches over this one: its part is stamped again, on this tile's ground
+    // things already drawn that reach over this tile, whose ground is no higher than theirs, are stamped again on it: ground never covers a prop (user, 2026-12-25)
     if(t.under){clipOff();return} // only ground, under or beside a building
-    if(art&&!BK&&!ROOF&&VMODE!=='top')for(const [a,b] of NBR){const nk=a+','+b,np=PROPS[nk];if(!np||!'34ceHQT{V'.includes(np)||!PROPART.pics[np]||!inb(a,b)||hg(a,b)<h-.3)continue;const [nx,ny]=wpos(a,b),nd=P2(nx,ny,0)[2],md=P2(wx,wy,0)[2];if(nd>md+1e-6||Math.abs(nd-md)<1e-6&&a>x)continue;
-      g.save();g.beginPath();C.forEach((q,n)=>n?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();PROPART.draw(Object.assign({},ART,{x:a,y:b,wx:nx,wy:ny,d:hg(a,b)*LV*R,gx:0,gy:0,fade:fadeAll(np,a,b,...P2(nx,ny,hg(a,b)*LV*R).slice(0,2),false),jl:PROPS[(a-1)+','+b]===np,jr:PROPS[(a+1)+','+b]===np}),np);g.restore()}
     if(art){
       if(!DRAFT)lips.forEach(([a,b])=>PROPART.fringe(ART,a,b,TXF[0]));
       if(pk==='h'){PROPART.cap(ART,C,i=>{const [a,b]=NB6(x,y)[i];return!inb(a,b)||PROPS[a+','+b]!=='h'})}
       else if(!pk&&!ROOF&&THEME!=='city'&&(!sl||grad)&&!BK&&!PATH.has(k)&&!PAVE.has(k)&&!ROCKS.includes(k)&&!SCENE&&!DRAFT){if(grad){ART.gx=grad[0]*LV*R;ART.gy=grad[1]*LV*R}PROPART.ground(ART)}}
+    if(art&&!ROOF&&THINGS.length){const me=ORD.has(t)?ORD.get(t):1e9,F=polys.flat(),x0=Math.min(...F.map(q=>q[0])),x1=Math.max(...F.map(q=>q[0])),y0=Math.min(...F.map(q=>q[1])),y1=Math.max(...F.map(q=>q[1]));
+      const near=THINGS.filter(q=>q.h>=h-.3&&q.bb[0]<x1&&q.bb[2]>x0&&q.bb[1]<y1&&q.bb[3]>y0);
+      if(near.length){const on=near.filter(q=>q.sh&&q.h<=h+.3);
+        if(on.length){g.save();g.beginPath();C.forEach((q,n)=>n?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();g.fillStyle='rgba(0,0,0,.34)';for(const q of on){g.beginPath();for(const [u,v,r] of q.sh){const p=P2(u+.06,v+.04,d);g.moveTo(p[0]+r*R,p[1]);g.ellipse(p[0],p[1],r*R,r*R*KY,0,0,7)}g.fill()}g.restore()} // a shadow lies only on ground as high as the thing stands
+        const over=near.filter(q=>q.i<me);if(over.length){g.save();g.beginPath();for(const F of polys){F.forEach((q,n)=>n?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath()}g.clip();
+          for(const q of over)if(q.b)CITY.draw(q.b,Object.assign({},ART,{g,LV,fade:0,top:false}));else PROPART.draw(Object.assign({},ART,{own:0,x:q.x,y:q.y,wx:q.wx,wy:q.wy,d:q.h*LV*R,s:1,oy:0,gx:0,gy:0,haze:hazeAt(q.y),fade:solid?0:fadeAll(q.p,q.x,q.y,...P2(q.wx,q.wy,q.h*LV*R).slice(0,2),false),jl:PROPS[(q.x-1)+','+q.y]===q.p,jr:PROPS[(q.x+1)+','+q.y]===q.p}),q.p);g.restore()}}}
     if(VMODE==='top')NBR.forEach(([a,b],i)=>{if(!inb(a,b))return;const dh=hv(x,y)-hv(a,b);if(dh>0){g.beginPath();g.moveTo(C[i][0],C[i][1]);g.lineTo(C[(i+1)%6][0],C[(i+1)%6][1]);g.strokeStyle=dh>1?'#04070a':'rgba(4,7,10,.75)';g.lineWidth=1.5+dh*1.4;g.stroke()}});
     if(pk==='w'){g.strokeStyle='rgba(160,210,240,.35)';g.lineWidth=1;for(let q=-1;q<=1;q+=2){g.beginPath();g.moveTo(cx-R*.4,cy+q*R*.12);g.quadraticCurveTo(cx,cy+q*R*.12-R*.1,cx+R*.4,cy+q*R*.12);g.stroke()}}
     else if(pk==='l'){g.strokeStyle='rgba(255,220,120,.5)';g.lineWidth=1.2;g.beginPath();g.moveTo(cx-R*.45,cy);g.lineTo(cx-R*.1,cy-R*.08);g.lineTo(cx+R*.1,cy+R*.08);g.lineTo(cx+R*.45,cy);g.stroke()}
     else if(pk==='y'){g.fillStyle='rgba(230,240,120,.45)';for(let q=0;q<3;q++){g.beginPath();g.arc(cx+Math.sin(q*2+x)*R*.35,cy+Math.cos(q*3+y)*R*.12,R*.07+((q+x)%2)*R*.03,0,7);g.fill()}}
     else if(pk==='h'){if(VMODE==='top'){g.strokeStyle='rgba(20,18,14,.5)';g.lineWidth=1;for(let m=-1;m<=1;m++){g.beginPath();g.moveTo(cx-R*.6,cy+m*R*.28);g.lineTo(cx+R*.6,cy+m*R*.28);g.stroke()}}}
-    clipOff();if(pk&&art&&!'wlyh'.includes(pk)&&(ART.fade=solid?0:fadeAll(pk,x,y,cx,cy,uy!==undefined),ART.jl=PROPS[(x-1)+','+y]===pk,ART.jr=PROPS[(x+1)+','+y]===pk,1))PROPART.draw(VMODE==='top'?Object.assign(ART,{s:.72,oy:R*.32}):ART,pk);
+    clipOff();if(pk&&art&&!'wlyh'.includes(pk)&&(ART.own=ROOF||VMODE==='top'?1:0,ART.fade=solid?0:fadeAll(pk,x,y,cx,cy,uy!==undefined),ART.jl=PROPS[(x-1)+','+y]===pk,ART.jr=PROPS[(x+1)+','+y]===pk,1))PROPART.draw(VMODE==='top'?Object.assign(ART,{s:.72,oy:R*.32}):ART,pk);
     clipOn();
     const u=atR(x,y);
     let col=null;
@@ -3141,7 +3145,12 @@ function drawBoard(mm,tg,stl,A){
       const e=TL[TL.length-1];e.falls=falls.length?falls:null;if(pk&&art&&!'wlyh'.includes(pk)){const [bw,bu]=PROPART.bigOf(t)?[5.4,7]:PROPART.box(pk)||[1.4,2.8];e.bb=[Math.min(e.bb[0],cx-bw*R),Math.min(e.bb[1],cy-bu*R),Math.max(e.bb[2],cx+bw*R),e.bb[3]]} // a peak covers what is behind it, however tall
       for(const l of lands){const b=landBox(l);e.bb=[Math.min(e.bb[0],b[0]),Math.min(e.bb[1],b[1]),Math.max(e.bb[2],b[2]),Math.max(e.bb[3],b[3])]}}
   };
-  for(const t of window.CITY?CITY.items(tiles,th):tiles)drawTile(t,true);
+  // everything that stands on the ground, where it comes in the paint order, and what it may cover on the screen
+  const LIST=window.CITY?CITY.items(tiles,th):tiles;if(window.PROPART&&VMODE!=='top')LIST.forEach((t,i)=>{if(t.under)return;ORD.set(t,i);const b=t.block;
+    if(b){if(b.prop||b.heap){const lo=b.prop?b.lo:CITY.ground(b.tiles[0][0],b.tiles[0][1]);THINGS.push({b,i,h:lo,bb:CITY.box(b,Object.assign(ART,{g,LV})),sh:b.prop&&b.prop!=='pool'?[[...b.at,.98]]:null})}return}
+    const p=PROPS[t.x+','+t.y];if(!p||t.roof||'wlyh'.includes(p)||BLDG.has(t.x+','+t.y))return;const c=window.CITY?CITY.ground(t.x,t.y):null,h=c===null?hv(t.x,t.y):c,[px,py]=P2(t.wx,t.wy,h*LV*R),B=PROPART.bigOf(t),[bw,up,dn]=B&&!B.pool?[5.4,7,3]:PROPART.box(p)||[1.4,2.8,1.1];
+    THINGS.push({i,p,x:t.x,y:t.y,wx:t.wx,wy:t.wy,h,bb:[px-bw*R,py-up*R,px+bw*R,py+dn*R],sh:PROPART.shade(t,p)})});
+  for(const t of LIST)drawTile(t,true);
   // A unit in water: what is above the surface is drawn solid, the rest dimly through it, with ripples where it breaks the surface.
   const wade=(g,u,cx,cy,face,d,team)=>{
     const t=beat()/4,under=d>=3,sink=R*[0,.27,.68,.45][d],line=cy+R*.12,mine=u===active;let top=cy-R*.6;
@@ -3165,6 +3174,11 @@ function drawBoard(mm,tg,stl,A){
   // the units go on a copy of the terrain; the tiles in front of each one are drawn again over it, clipped to the unit (the painter's order, at a fraction of the cost)
   const key=cv.width+'x'+cv.height;
   const frontOf=u=>{const set=new Set(bodyCells(u).map(c=>c.join(',')));for(let i=TL.length-1;i>=0;i--){const q=TL[i].t.x+','+TL[i].t.y;if(set.has(q))return q}return u.x+','+u.y};
+  // open ground no higher than a unit's own can't hide it: only the thing that stands there is painted over the unit, see-through, and the ground is left alone
+  const landAt=new Set((LOFM&&LOFM.landmarks||[]).map(l=>lastOf[l.y]+','+l.y));
+  const justThing=(t,on)=>{const k=t.x+','+t.y,p=PROPS[k];if(!window.PROPART||VMODE==='top'||ARENA||SHELL||RAILS||t.block||t.roof||t.under||BLDG.has(k)||landAt.has(k)||WATER.has(k)||ramp(k)||ramp(on.x+','+on.y)||p==='h'||hv(t.x,t.y)>hv(on.x,on.y)||walls.some(q=>q.x===t.x&&q.y===t.y))return false;
+    if(p&&!'wly'.includes(p)){const [wx,wy]=wpos(t.x,t.y),d=hv(t.x,t.y)*LV*R;PROPART.draw(Object.assign(ART,{g,own:0,wx,wy,d,x:t.x,y:t.y,s:1,oy:0,gx:0,gy:0,haze:hazeAt(t.y),fade:fadeOf(p,...P2(wx,wy,d).slice(0,2),true),jl:PROPS[(t.x-1)+','+t.y]===p,jr:PROPS[(t.x+1)+','+t.y]===p}),p)}
+    return true};
   COMPOSE=()=>{
     if(cv.width+'x'+cv.height!==key)return false;
     g=cg;cg.setTransform(1,0,0,1,0,0);cg.globalCompositeOperation='copy';cg.drawImage(TCV,0,0);cg.globalCompositeOperation='source-over';cg.setTransform(dpr,0,0,dpr,0,0);
@@ -3232,7 +3246,7 @@ function drawBoard(mm,tg,stl,A){
     }
       if(box){let clip=false;const wide=here.some(u=>u.art||u.mount||big(u)||!u.totem&&window.SPR&&SPR.wide(u));for(let j=i+1;j<TL.length;j++){const f=TL[j].bb;if(wide&&TL[j].t.depth<e.t.depth+.5)continue; // a wide actor is not cut by its own row
         if(f[0]>box[2]||f[2]<box[0]||f[1]>box[3]||f[3]<box[1])continue;
-        if(!clip){clip=true;g.save();g.beginPath();g.rect(box[0],box[1],box[2]-box[0],box[3]-box[1]);g.clip()}drawTile(TL[j].t,false,false,y)}if(clip)g.restore()}
+        if(!clip){clip=true;g.save();g.beginPath();g.rect(box[0],box[1],box[2]-box[0],box[3]-box[1]);g.clip()}if(!justThing(TL[j].t,e.t))drawTile(TL[j].t,false,false,y)}if(clip)g.restore()}
     }
     if(gateShut()){const L=GATE.leaves,p=L.map(l=>{const [wx,wy]=wpos(l.x,l.y);return P2(wx,wy,hv(l.x,l.y)*LV*R)}),bx=p.reduce((n,q)=>n+q[0],0)/p.length,by=p.reduce((n,q)=>n+q[1],0)/p.length-R*2.3,bw=R*2.4,aim=A&&A.k!=='summon'&&L.some(l=>tg.includes(l));
       g.fillStyle='#000c';g.fillRect(bx-bw/2-1,by-1,bw+2,8);g.fillStyle='#e2b24c';g.fillRect(bx-bw/2,by,bw*Math.max(0,L[0].hp)/L[0].max,6);if(aim){g.strokeStyle='#ff6a4a';g.lineWidth=2.5;g.strokeRect(bx-bw/2-3,by-3,bw+6,12)}}
