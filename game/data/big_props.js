@@ -64,7 +64,7 @@
     const pieces = shut => { const seen = new Set(); let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = x + ',' + y; if (!inb(x, y) || R.has(k) || wall(k) || shut.has(k) || seen.has(k)) continue; n++; const q = [[x, y]]; seen.add(k);
       while (q.length) { const [a, b] = q.pop(); for (let d = 0; d < 6; d++) { const [c, e] = nb(a, b, d), j = c + ',' + e; if (!inb(c, e) || R.has(j) || wall(j) || shut.has(j) || seen.has(j) || Math.abs(HT[e][c] - HT[b][a]) > 1) continue; seen.add(j); q.push([c, e]); } } } return n; };
     const unrock = k => { R.delete(k); delete P[k]; };
-    thin(id, m, P, R, { roof, nb, unrock, H, W, stairs: new Set((m.stairs || []).map(s => s[0] + ',' + s[1])) });
+    thin(id, m, P, R, { roof, nb, unrock, H, W, HT, S, inb, wall: k => P[k] === 'h', stairs: new Set((m.stairs || []).map(s => s[0] + ',' + s[1])) });
 
     for (const k of Object.keys(P)) { if (P[k] !== 'c' || !R.has(k) || S.has(k) || roof[k] !== undefined) continue; // on a roof they stay a thing to hide behind
       const [x, y] = num(k), h = HT[y][x], near = [0, 1, 2, 3, 4, 5].map(d => nb(x, y, d)).filter(([a, b]) => inb(a, b) && !wall(a + ',' + b));
@@ -97,8 +97,11 @@
     const L = Object.keys(P).filter(k => R.has(k) && o.roof[k] === undefined && ROOM[P[k]]).map(k => { const [x, y] = num(k); return { k, x, y, p: P[k], kind: KIND[P[k]] || P[k], w: ROOM[P[k]] }; }), taken = () => L.reduce((a, t) => a + t.w, 0);
     const cube = t => [t.x - (t.y - (t.y & 1)) / 2, t.y], dist = (a, b) => { const p = cube(a), q = cube(b), u = p[0] - q[0], v = p[1] - q[1]; return (Math.abs(u) + Math.abs(v) + Math.abs(u + v)) / 2; }, st = [...o.stairs].map(k => ({ x: num(k)[0], y: num(k)[1] }));
     const drop = t => { L.splice(L.indexOf(t), 1); o.unrock(t.k); };
+    // a thing may hide a spot nobody can walk to (a gap between two houses): that one stays
+    const walk = () => { const seen = new Set([m.spawns.P[0] + '']), q = [m.spawns.P[0]]; while (q.length) { const [x, y] = q.pop(); for (let d = 0; d < 6; d++) { const [a, b] = o.nb(x, y, d), k = a + ',' + b; if (!o.inb(a, b) || R.has(k) || o.wall(k) || seen.has(k) || Math.abs(o.HT[b][a] - o.HT[y][x]) > 1) continue; seen.add(k); q.push([a, b]); } } return seen; };
     while (taken() > cap * open) {
-      const can = L.filter(t => !FIXED.includes(t.p) && (!only || only.includes(t.p))), by = {}; for (const t of can) (by[t.kind] = by[t.kind] || []).push(t);
+      const on = walk(), stands = t => !o.S.has(t.k) && [0, 1, 2, 3, 4, 5].some(d => { const [a, b] = o.nb(t.x, t.y, d), k = a + ',' + b; return on.has(k) && !o.S.has(k) && Math.abs(o.HT[b][a] - o.HT[t.y][t.x]) <= 1; });
+      const can = L.filter(t => stands(t) && !FIXED.includes(t.p) && (!only || only.includes(t.p))), by = {}; for (const t of can) (by[t.kind] = by[t.kind] || []).push(t);
       const many = Object.values(by).filter(g => g.length > 1).sort((a, b) => b.reduce((s, t) => s + t.w, 0) - a.reduce((s, t) => s + t.w, 0))[0], pool = many || can; if (!pool.length) break;
       const crowd = t => L.reduce((s, u) => s + (u === t ? 0 : u.w * Math.max(0, 4 - dist(t, u))), 0) + st.reduce((s, u) => s + 2 * Math.max(0, 3 - dist(t, u)), 0) + rnd(t.x, t.y, 21) * .1;
       const t = pool.slice().sort((a, b) => crowd(b) - crowd(a))[0], twin = m.asym ? null : L.find(u => u.x === o.W - 1 - t.x && u.y === o.H - 1 - t.y && u !== t); // a map that mirrors itself loses them in pairs
