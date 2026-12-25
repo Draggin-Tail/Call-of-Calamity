@@ -11,7 +11,7 @@
       { id: 't_map', ctx: 'map', title: 'The map', text: 'Tap a place to see what it offers. Gold markers have work for you. A dashed ? is a road you have not walked yet.' },
       { id: 't_place', ctx: 'place', title: 'A place', text: 'A shop, a tavern, recruits and jobs show here, but only while your party stands in the place. Walk there first.' },
       { id: 't_road', ctx: 'road', title: 'On the road', text: 'Each road takes a day, and the road can bring trouble or a lucky find. Zones marked with crossed swords are where trouble finds travellers.' },
-      { id: 't_roster', ctx: 'party', title: 'Your roster', text: 'The people you take into a fight are your party. The rest wait at home and still learn from your wins. Tap anyone to change their gear and class between fights, never in one.' },
+      { id: 't_roster', ctx: 'party', title: 'Your roster', text: 'The people you take into a fight are your party. The rest wait at home and still learn from your wins. Tap anyone to teach them skills or change their gear and class. Do it between fights, never in one.' },
       { id: 't_journal', ctx: 'quests', title: 'The journal', text: 'Every job shows its next step and where to go. Show on map points the way. A red dot on this tab means something is waiting for you.' },
       { id: 't_factions', ctx: 'factions', title: 'The powers', text: 'Your standing with each power moves with what you do, and the others notice. A red dot on this tab means a power wants a word with you.' },
       // the first fight (asked for by id from the battle; see C.tipGet)
@@ -42,7 +42,7 @@
     C.tipFarewell = st => { const f = fl(st); if (!C.tipOn(st) || !f.guide_done || f.guide_off || f.tip_g_send) return null; f.tip_g_send = 1; return C.FAREWELL; };
     // ---- The crossroads coach (design/tutorial_first_week.md, phase 4): what to do next, in plain words, for a player who knows nothing. ----
     // Pure: the shell passes what is on screen (ui = { tab, moving, sheet: null | { title, node }, btns: [button texts in the open sheet] }) and gets
-    // { step, say, hl } back. hl says what to ring: { node: id } | { tab: 'Map' } | { btn: RegExp } (a button in the open sheet) | { sel: css } (anything else, such as the victory screen's button). ui.victory is true while the victory screen is up. Shown until the checklist is done.
+    // { step, say, hl } back. hl says what to ring: { node: id } | { tab: 'Map' } | { btn: RegExp } (a button in the open sheet) | { stv: RegExp } (a button on a person's own screen) | { sel: css } (anything else, such as the victory screen's button). ui.victory is true while the victory screen is up. Shown until the checklist is done.
     const nm = id => (C.NODES[id] || {}).name || id;
     const has = (ui, re) => (ui.btns || []).some(b => re.test(b));
     const FIRST = [/^Onward$/, /^Continue the journey$/, /^Continue$/, /^Go and explore$/, /^Close$/];
@@ -71,6 +71,7 @@
       if (ui.tab !== 'map') return { say: 'First, tap Map at the bottom of the screen.', hl: { tab: 'Map' } };
       return { say: 'Tap the glowing ' + name + ' marker on the map. A card about the place opens.' + (extra ? ' ' + extra : ''), hl: { node: id } };
     }
+    const canLearn = u => { const L = S.learnable(u); return L.skills.concat(L.passives).some(x => x.affordable); };
     const COACH = {
       gear: (st, ui) => {
         if (ui.sheet && /shop$/.test(ui.sheet.title || '')) return { say: 'Each item has a gold button with its price. Tap the price of anything you can afford to buy it.', hl: { btn: /^\d+ g$/ } };
@@ -79,6 +80,27 @@
         if (ui.sheet) return generic(ui);
         if (ui.tab !== 'map') return { say: 'First, tap Map at the bottom of the screen.', hl: { tab: 'Map' } };
         return { say: 'You are standing in Kingsway Cross. Tap your party glowing on the map to open the town card.', hl: { node: 'kingsway_cross' } };
+      },
+      // ui.status is the open person's screen: { id, mode, lt: 'skills' | 'passives', lc: a class opened from the class tree, pick: the row tapped }
+      skills: (st, ui) => {
+        if (ui.sheet) return generic(ui);
+        const v = ui.status, u = v && st.roster.find(x => x.id === v.id);
+        if (u) {
+          const back = { stv: /^Back$/ };
+          if (v.mode !== 'status' && v.mode !== 'learn') return { say: 'Skills are on another screen. Tap Back, then tap Learn.', hl: back };
+          if (C.guideTaught(u) || !canLearn(u)) {
+            if (st.roster.some(x => x !== u && !C.guideTaught(x) && canLearn(x))) return { say: (C.guideTaught(u) ? 'Learned. ' : '') + 'Tap the ▸ arrow at the top to teach the next person. Or tap Back if you are done.', hl: { sel: '#stv button[aria-label="Next unit"]' } };
+            return { say: 'Well done. Tap Back to carry on.', hl: back };
+          }
+          if (v.mode === 'status') return { say: 'This is ' + u.name + '. Tap Learn to see the skills ' + (S.sexOf(u) === 'f' ? 'she' : 'he') + ' can pick up.', hl: { stv: /^Learn$/ } };
+          const L = S.learnable(u, v.lc || u.primary), pas = v.lt === 'passives', open = (pas ? L.passives : L.skills).filter(x => x.affordable), key = x => (pas ? 'l:' : 'a:') + x.id;
+          if (open.some(x => key(x) === v.pick)) return { say: 'Read what it does. If you like it, tap the gold Learn button. If not, tap another.', hl: { stv: /^Learn · / } };
+          if (!open.length) return { say: 'There is not enough JP for anything on this list. Tap ' + (pas ? 'Skills' : 'Passives') + ' at the top, or tap Back.', hl: back };
+          return { say: 'Each ' + (pas ? 'passive' : 'skill') + ' shows its price in JP. Tap one to read about it.', hl: { sel: '#stv .stv-row[data-k="' + key(open[0]) + '"]' } };
+        }
+        if (ui.tab !== 'party') return { say: 'Before you take the road, teach your people something new. Tap Roster at the bottom of the screen.', hl: { tab: 'Roster' } };
+        const t = st.roster.find(x => !C.guideTaught(x) && canLearn(x)) || st.roster[0];
+        return { say: 'Your people have JP to spend on skills. Tap ' + t.name + '.', hl: { sel: '#sh-main .card[data-unit="' + t.id + '"]' } };
       },
       crown: (st, ui) => walkTo(ui, 'rivermeet', '', st),
       fight: (st, ui) => {
@@ -110,7 +132,9 @@
         if (ui.sheet) { const g = generic(ui); return Object.assign(head, { say: g.say, hl: g.hl || null }); }
         if (ui.tab !== 'map') return Object.assign(head, { say: 'Tap Map at the bottom of the screen to see the world.', hl: { tab: 'Map' } });
         return Object.assign(head, { say: ls.say, hl: ls.hl || null }); }
-      const gs = C.guideState(st), nx = gs.steps.find(x => !x.done); if (!nx || !COACH[nx.id]) return null; ui = ui || {};
+      const gs = C.guideState(st), 
+        // nobody can afford anything (the JP sits in a class they left): coach the next step rather than one that cannot be done now
+        nx = gs.steps.find(x => !x.done && !(x.id === 'skills' && !st.roster.some(u => C.guideTaught(u) || canLearn(u)))); if (!nx || !COACH[nx.id]) return null; ui = ui || {};
       const r = (ui.moving && !ui.sheet ? { say: 'Your party is walking. Each road takes a day. Wait until it arrives.' } : ui.victory && !ui.sheet ? { say: 'You won. Tap the gold button at the bottom of the screen to carry on.', hl: { sel: '#vic .vic-go' } } : COACH[nx.id](st, ui)) || {}; return { id: nx.id, step: nx.title, say: r.say || nx.hint, hl: r.hl || null, n: gs.steps.filter(x => x.done).length, of: gs.steps.length };
     };
     C.tipSkip = st => { fl(st).tips_off = 1; };
@@ -120,6 +144,11 @@
     // A new human game starts with tips on; other races start without (they have no guide yet).
     const make = C.newGame;
     C.newGame = function (opts) { const st = make.apply(this, arguments); if (st.player && st.player.race === 'human') fl(st).tips_on = 1; return st; };
+    // Saves made before the skills step: past the first step they get its JP now; past the first fight the step is not asked of them.
+    const rep = S.repair;
+    S.repair = function () { const r = rep.apply(this, arguments), st = r && r.state, f = st && st.world && st.world.flags;
+      if (f && f.gd_gear && !f.g_jp && !f.guide_done && !f.guide_none) { if (f.gd_fight) { f.g_jp = 1; f.gd_skills = 1; } else C.guideJP(st, C.GUIDE.find(g => g.id === 'gear').jp); }
+      return r; };
     C.validateTutor = () => { const bad = [], seen = {}; TIPS.forEach(t => { if (seen[t.id]) bad.push('duplicate ' + t.id); seen[t.id] = 1; if (!t.text || !t.title || !t.ctx) bad.push('incomplete ' + t.id); if (/\b(light|gray|dark)\b/i.test(t.text)) bad.push('label word in ' + t.id); });
       if (/\b(light|gray|dark)\b|\d/i.test(C.FAREWELL.text + C.FAREWELL.points.join(' '))) bad.push('label word or number in the send-off'); return bad; };
   }

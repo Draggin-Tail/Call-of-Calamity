@@ -181,6 +181,7 @@ body.campaign #top .skirm{display:none}
 #stv *{box-sizing:border-box}
 #stv .dim{color:#9aa3ad}#stv .gold{color:var(--sg)}#stv .bad{color:#e2665a}
 .stv-serif{font-family:var(--serif)}
+#stv.coached{display:flex;flex-direction:column}#stv.coached>#sh-coach{flex:none;width:100%;max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 6px) 6px 0}#stv.coached>.stv-screen{position:relative;inset:auto;flex:1;min-height:0;width:100%;padding-top:6px}
 .stv-screen{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 6px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 6px);max-width:560px;margin:0 auto}
 .stv-a,.stv-b,.stv-c{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
 .stv-frame{background:rgba(16,24,34,.92);border:1px solid var(--sl);border-radius:6px;box-shadow:inset 0 0 0 3px rgba(12,19,27,.9),inset 0 0 0 4px rgba(217,178,90,.22),0 6px 18px rgba(0,0,0,.45);min-width:0}
@@ -437,6 +438,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   // What the player sees as help, in one stack at the top of whatever they are reading: the first-time tip, then the crossroads coach.
   // On the map it floats in the upper left of the map; in a sheet it is the first thing in the sheet; on other tabs it is the first thing on the page.
   function uiCtx() { return { tab, moving: !!(walkAnim && Date.now() - walkAnim.t0 < HOP_MS * Math.max(1, walkAnim.trail.length - 1) + 150), victory: !!(VIC && document.getElementById('vic')), sheet: sheetFn ? { title: sheetTitle, node: sheetNodeId } : null,
+    status: SV && !SV.fight ? { id: SV.id, mode: SV.mode, lt: SV.lt || 'skills', lc: SV.lc, pick: SV.pick } : null,
     btns: sheetFn ? [...document.querySelectorAll('#sh-sheet.on button')].map(b => b.textContent.trim()).filter(Boolean) : [] }; }
   function tipCard(t) {
     const done = () => { C.tipMark(ST, t.id); tipCtx = null; autosave(); if (tab === 'menu' && !sheetFn) render(); else setTimeout(tipDraw, 0); };
@@ -457,6 +459,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (hl.tab) return [...document.querySelectorAll('.sh-tabs button')].find(b => b.textContent.trim().toLowerCase().startsWith(hl.tab.toLowerCase())) || null;
     if (hl.unk) return document.querySelector('.sh-map button.n.unk[data-node="' + hl.unk + '"]');
     if (hl.sel) return document.querySelector(hl.sel);
+    if (hl.stv) return [...document.querySelectorAll('#stv button')].find(b => hl.stv.test(b.textContent.trim()) && !b.disabled) || null;
     if (hl.btn) return [...document.querySelectorAll('#sh-sheet.on button')].find(b => hl.btn.test(b.textContent.trim()) && !b.disabled) || null;
     return null;
   }
@@ -474,13 +477,16 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     document.querySelectorAll('#sh-coach').forEach(e => e.remove());
     if (view !== 'game' || !C.tipNext) { tutRing(null); return; }
     // One help box at a time: a first-time tip goes before the coach, and inside a sheet only that sheet's own tip shows (a tab's tip waits for the tab).
-    const tip = sheetFn ? (tipCtx ? C.tipNext(ST, tipCtx) : null) : C.tipNext(ST, tipCtx || tab) || (tipCtx ? C.tipNext(ST, tab) : null);
-    const coach = !tip && C.guideCoach ? C.guideCoach(ST, uiCtx()) : null;
+    // A person's own screen covers the tab: only the skills step is coached there, and no tip shows.
+    const sv = !sheetFn && SV && !SV.fight ? document.getElementById('stv') : null; if (sv) sv.classList.remove('coached');
+    const tip = sv ? null : sheetFn ? (tipCtx ? C.tipNext(ST, tipCtx) : null) : C.tipNext(ST, tipCtx || tab) || (tipCtx ? C.tipNext(ST, tab) : null);
+    let coach = !tip && C.guideCoach ? C.guideCoach(ST, uiCtx()) : null; if (sv && coach && (coach.id !== 'skills' || SV.shop)) coach = null;
     if (!tip && !coach) { tutRing(null); return; }
     const el = coach ? tutFind(coach.hl) : null; if (coach && coach.hl && (coach.hl.node || coach.hl.unk) && !el) coach.lost = 1;
-    const stack = h('div', { id: 'sh-coach' }, tip ? tipCard(tip) : null, coach ? guidePanel(coach, !!sheetFn) : null);
+    const stack = h('div', { id: 'sh-coach' }, tip ? tipCard(tip) : null, coach ? guidePanel(coach, !!sheetFn || !!sv) : null);
     const pb = sheetFn ? document.querySelector('#sh-sheet.on .pb') : null, mw = document.getElementById('sh-mapwrap'), mn = document.getElementById('sh-main'), vc = !sheetFn && VIC ? document.getElementById('vic') : null;
-    if (pb) { stack.classList.add('in'); pb.insertBefore(stack, pb.firstChild); }
+    if (sv) { sv.classList.add('coached'); sv.insertBefore(stack, sv.firstChild); }
+    else if (pb) { stack.classList.add('in'); pb.insertBefore(stack, pb.firstChild); }
     else if (vc) { stack.classList.add('in'); stack.style.margin = '8px'; vc.insertBefore(stack, vc.firstChild); }
     else if (tab === 'map' && mw) { stack.classList.add('ov'); mw.appendChild(stack); }
     else if (mn) { stack.classList.add('in'); mn.insertBefore(stack, mn.firstChild); }
@@ -520,7 +526,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function guideCheck() { const r = C.guideCheck(ST).concat(tierCheck()); if (r.length) { guideQ = guideQ.concat(r); autosave(); setTimeout(guideFlush, 50); } }
   function guideFlush() { if (!guideQ.length || sheetFn || view !== 'game') return; const r = guideQ; guideQ = []; render();
     const bye = C.tipFarewell ? C.tipFarewell(ST) : null; if (bye) autosave(); // the crossroads are done: send the player off to explore
-    sheet(r.every(x => x.plain) ? 'Word of advice' : 'Word on the road', () => [r.map(x => h('div', { class: 'card' }, h('b', { text: x.title + (x.plain ? '' : ' \u2713') }), h('p', { text: x.talk }), x.purse ? h('div', { class: 'good', text: '+' + x.purse + ' g' }) : null)),
+    sheet(r.every(x => x.plain) ? 'Word of advice' : 'Word on the road', () => [r.map(x => h('div', { class: 'card' }, h('b', { text: x.title + (x.plain ? '' : ' \u2713') }), h('p', { text: x.talk }), x.purse ? h('div', { class: 'good', text: '+' + x.purse + ' g' }) : null, x.jp ? h('div', { class: 'good', text: '+' + x.jp + ' JP for each of your party, to spend on skills' }) : null)),
       bye ? h('div', { class: 'card', style: 'border-color:var(--gold)' }, h('b', { text: bye.title }), h('p', { text: bye.text }), bye.points.map(t => h('div', { style: 'margin:4px 0', text: '\u2022 ' + t }))) : null, btn(bye ? 'Go and explore' : 'Onward', closeSheet, 'pri full')]); }
   // A forced sheet is a road stop (a fight, toll, checkpoint, obstacle or road choice) and what comes after it: no Close button, and tapping outside does nothing.
   // If nothing on it can be pressed (every choice costs gold you lack) it can be closed, so a player is never stuck.
@@ -1605,7 +1611,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', { class: 'sh-rh', text: 'Roster' }), h('div', { class: 'dim', text: 'Roster ' + ST.roster.length + '/' + S.RULES.rosterCap + ' · away ' + away.length + '/' + S.RULES.dispatch.maxOut + ' · stash ' + stashN + ' item' + (stashN === 1 ? '' : 's') })), btn('Stash', stashSheet, 'sm')),
       h('div', { style: 'height:8px' }),
       ST.roster.map((u, i) => { const aw = awayOf(u.id), cu = S.catchUp(ST, u);
-        return h('div', { class: 'card', onclick: () => openStatus(u.id) },
+        return h('div', { class: 'card', 'data-unit': u.id, onclick: () => openStatus(u.id) },
         h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', { text: u.name }), ' ', h('span', { class: 'dim', text: (D.races[u.race] ? D.races[u.race].name + ' · ' : '') + 'Lv ' + u.level + ' · ' + cname(u.primary) + (u.secondary ? ' / ' + cname(u.secondary) : '') })),
           aw ? h('span', { class: 'dim', text: 'Away' }) : [
             i > 0 ? btn('Send out', e => { e.stopPropagation(); dispatchSheet(u.id); }, 'sm') : null,
@@ -1738,7 +1744,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function openStatus(id, mode, slot) { SV = { id, mode: mode || 'status', sel: SV && SV.id === id ? SV.sel : 'primary', slot: slot || 'MainHand', pick: null, lt: mode === 'learn' ? slot || 'skills' : null, lc: null }; drawStatus(); }
   function learnIn(c) { SV.mode = 'learn'; SV.lt = 'skills'; SV.lc = c; SV.pick = null; drawStatus(); }   // from the class tree: any unlocked class
   addEventListener('resize', () => { if (SV && SV.mode === 'classes') drawStatus(); });
-  function closeStatus() { const fight = SV && SV.fight; SV = null; drawStatus(); if (!fight) render(); }
+  function closeStatus() { const fight = SV && SV.fight; SV = null; drawStatus(); if (!fight) { render(); if (ST && !ST.world.flags.gd_skills && !ST.world.flags.guide_done) guideCheck(); } }   // the skills step is ticked on the way out, so its word does not cut the spending short
   // In battle (hold a unit or its card): the same screen, read only. list: battle units; env: { stats(u), tags(u) } from the battle page.
   function inspect(list, i, env) { SV = { id: null, mode: 'status', sel: 'primary', fight: { list, i, env } }; drawStatus(); }
   function inspectClose() { if (SV && SV.fight) closeStatus(); }
@@ -1766,7 +1772,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (F) { root.innerHTML = ''; root.className = 'stv-status fight'; root.appendChild(statusView(fightUnit(F.list[F.i]))); return; }
     root.innerHTML = ''; root.className = SV.mode === 'learn' ? 'stv-equip stv-learn' : 'stv-' + SV.mode;
     root.appendChild(SV.mode === 'learn' ? learnView(unit(SV.id)) : SV.mode === 'equip' ? equipView(unit(SV.id)) : SV.mode === 'classes' ? classesView(unit(SV.id)) : statusView(unit(SV.id)));
-    keepList(root);
+    keepList(root); tipDraw();
   }
   const frame = (cls, ...kids) => h('div', { class: 'stv-frame ' + (cls || '') }, ...kids);
   const colHead = (t, r) => h('h3', {}, h('span', { text: t }), r ? h('span', { class: 'dim', text: r }) : null);
@@ -1865,7 +1871,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const cu = calcUnit(u);
     const pick = SV.pick, sel = k => k === pick ? ' sel' : '';
     const tap = k => () => { SV.pick = k === pick ? null : k; drawStatus(); };
-    const lrow = (k, icon, name, sub, right, lpFn) => { const r = h('div', { class: 'stv-row' + sel(k), role: 'button', onclick: tap(k) }, icon, h('span', { class: 't' }, h('b', { text: name }), sub ? h('i', { text: sub }) : null), right); return lpFn ? lp(r, lpFn) : r; };
+    const lrow = (k, icon, name, sub, right, lpFn) => { const r = h('div', { class: 'stv-row' + sel(k), 'data-k': k, role: 'button', onclick: tap(k) }, icon, h('span', { class: 't' }, h('b', { text: name }), sub ? h('i', { text: sub }) : null), right); return lpFn ? lp(r, lpFn) : r; };
     const cost = (n, ok) => h('span', { class: 'stv-jp' + (ok ? '' : ' no'), text: n + ' JP' }), knownTag = h('span', { class: 'stv-known', text: 'Known' });
     const strip = frame('stv-strip', [['skills', '✦', 'Skills'], ['passives', '◆', 'Passives']].map(([k, ic, l]) => h('button', { class: k === lt ? 'on' : '', onclick: () => { SV.lt = k; SV.pick = null; drawStatus(); } }, abIcon(ic, k === 'skills' ? 'k' : 'p'), h('small', { text: l }))));
     let list, det = [], acts;
