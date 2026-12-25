@@ -101,6 +101,7 @@ function step(E,u){
     if(flowGain(A))v+=3.5;
     if(u.coatN>0&&LO.usesWeapon(A))v+=u.coat==='poison'?(t.st.poison?1.5:3):u.coat==='sap'?(t.mana>0?2:0):t.cast?9:1.5;
     const lk=LO.linkOf(u);if(lk){const miss=lk.max-lk.hp;if(miss>0&&(A.linkShare||A.linkMend))v+=Math.min(miss,A.linkShare?LO.base(u,A)*A.linkShare:A.linkMend)/lvl*0.8;if(A.linkMove&&NEG.some(k=>lk.st[k]))v+=5}
+    if(A.drainMana)v+=Math.min(A.drainMana.cap,Math.floor((t.mana||0)*A.drainMana.pct))*(u.mana<u.manaMax*0.6?0.5:0.15);   // stolen mana: worth more to one who is running dry
     if(A.shadeGain&&(u.shade||0)<CR.shade.max)v+=2;if(A.shadePerHit&&(u.shade||0)<CR.shade.max)v+=1.5;if(A.shadeSpend)v+=LO.shadeCombo(u.shade)?2:-1.5;
     if(A.release&&u.runes)v+=LO.rune.worth(u,t,null,A);
     // class overhaul phase 4: a Warlord's mark, the Ascetic's Tether, a bolt that goes on through, a warning to a foe that must come close
