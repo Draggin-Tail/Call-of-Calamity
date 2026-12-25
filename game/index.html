@@ -319,6 +319,7 @@ body{display:block}
 <script src="data/scene_talk.js"></script>
 <script src="data/hall_talks.js"></script>
 <script src="data/siege_cities.js"></script>
+<script src="data/hall_maps.js"></script>
 <script src="data/siege_maps.js"></script>
 <script src="data/water_fill.js"></script>
 <script src="data/big_props.js"></script>
@@ -2998,7 +2999,7 @@ function drawBoard(mm,tg,stl,A){
     const C=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180;return P2(wx+Math.cos(an),wy+Math.sin(an),CZ[i]).slice(0,2)});
     // on a roof the hex ends where the roof does; on the ground it ends at the foot of the wall
     let clipped=false;const clipOn=()=>{if(clipped||!ROOF&&!t.cut)return;clipped=true;g.save();if(ROOF){CITY.roofPath(ROOF,{g,P2,R,LV});g.clip()}else for(const e of t.cut){const f=[-9,9],n=e.n,m=[(e.p[0]+e.q[0])/2,(e.p[1]+e.q[1])/2],dx=(e.q[0]-e.p[0])/e.len,dy=(e.q[1]-e.p[1])/e.len,z=d;
-        g.beginPath();[[-30,0],[30,0],[30,60],[-30,60]].map(([a,o])=>P2(m[0]+dx*a+n[0]*o,m[1]+dy*a+n[1]*o,z)).forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.clip()}},clipOff=()=>{if(clipped){clipped=false;g.restore()}};
+        g.beginPath();[[-30,0],[30,0],[30,60],[-30,60]].map(([a,o])=>P2(m[0]+dx*a+n[0]*o,m[1]+dy*a+n[1]*o,z)).forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.clip()}if(t.fit&&t.fit.length&&VMODE!=='top')ROOMS.fit(g,t,d,R,P2)},clipOff=()=>{if(clipped){clipped=false;g.restore()}};
     clipOn();
     if(SHELL&&VMODE!=='top')NB6(x,y).forEach(([a,b],i)=>{if(inb(a,b)&&!VOID.has(a+','+b))return;const f=Math.sin((-60+60*i+th)*Math.PI/180);if(f<-.02)shellWall(C[i],C[(i+1)%6],CZ[i],CZ[(i+1)%6],x,y,i,f)});
     const CW=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180;return[wx+Math.cos(an),wy+Math.sin(an)]});

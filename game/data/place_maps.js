@@ -159,37 +159,7 @@
   const run = (kind, L, h) => [kind, L.map(([x, y]) => [x, y, h])];
   const xs = (y, x0, x1) => { const o = []; for (let x = x0; x <= x1; x++) o.push([x, y]); return o; };
   // ======================= Showcase (design/map_pass_4.md): one place built as terraces, roofs and crossings =======================
-  // the quay lines the river a level above the water; the chapel yard is a walled terrace two levels above the bank
-  const line = (kind, tiles, h) => [kind, tiles.map(([x, y]) => [x, y, h])];
-  build('showcase_millford', { name: 'Millford (showcase)', water: x => x === 10 ? 1 : 3, // deep under the quays, a shallow crossing on the east side
-   
-    ground: [
-      't33333311111',
-      '33333311111t',
-      '333333111111',
-      '331111111111',
-      '000000000000',
-      'wwwwwwwwwwww',
-      'wwwwwwwwwwww',
-      '000000000000',
-      '111111111111',
-      '111111111111',
-      '111111111111',
-      't1111111111t'],
-    buildings: [
-      long('chapel', 1, 0, 3, 1, 2), block('tower', 4, 0, 1, 1, 2),
-      line('terrace', [[0, 3], [1, 3], [4, 2], [5, 2], [5, 1]], 0),
-      block('steps', 2, 3, 2, 1, 1),
-      hut('cottage', 7, 2, 2, 2.5),
-      line('quay', [[0, 4], [1, 4], [2, 4], [3, 4], [4, 4], [5, 4], [6, 4], [7, 4], [8, 4], [9, 4], [10, 4], [11, 4]], 1),
-      line('bridge', [[6, 5], [6, 6]], 1),
-      line('quay', [[0, 7], [1, 7], [2, 7], [3, 7], [4, 7], [5, 7], [6, 7], [7, 7], [8, 7], [9, 7], [10, 7], [11, 7]], 1),
-      hut('house', 2, 9, 2, 2.5), block('crates', 4, 9, 1, 1, 1),
-      ['stall', [[8, 9, 1], [9, 9, 1]]]],
-    props: [[11, 8, 'c'], [5, 8, 'b'], [4, 3, 't'], [11, 3, 'r'], [0, 8, 't'], [7, 0, 't']],
-    P: rect(1, 11, 8, 1),
-    E: [[10, 1], [8, 0], [9, 0], [9, 1], [10, 0], [11, 2], [10, 2], [10, 3]] });
-
+  // Millford is built with the other leaning boards (battle_cities.js)
   // an interior: the nave floor (1), a dais across the far end and a gallery down each side (3), stairs up the middle and into each gallery
   const stairTiles = [].concat(rect(4, 3, 4, 2), rect(0, 9, 2, 2), rect(10, 9, 2, 2));
   build('showcase_chapel', { name: 'Chapel Nave (showcase)', theme: 'chapel',

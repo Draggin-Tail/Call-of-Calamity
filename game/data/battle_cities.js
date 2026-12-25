@@ -139,4 +139,14 @@
     blocks: [B('tower', 2, 3, 6, 7, 'flat', 5), ...up(4, 7, 2), B('barn', 0, 2, 0, 2, 's', 3.5), ...up(3, 2, 1), B('croft', 8, 10, 12, 14, 'n', 3), B('heap', 7, 7, 12, 12, 'flat', 2)],
     props: [[11, 0, 't'], [2, 6, 'f'], [9, 6, 'V'], [2, 9, 'c'], [5, 0, 't'], [10, 0, 't'], [11, 1, 't'], [9, 2, 'b'], [0, 12, 't'], [1, 14, 't'], [6, 13, 'b'], [11, 12, 't'], [2, 15, 'd'], [9, 13, '#'], [1, 1, '#'], [11, 3, 'd'], [9, 9, 'L']],
     P: row(7, 6, 7, 8, 9).concat(row(8, 6, 7, 8, 9)), E: row(1, 4, 5, 6, 7).concat(row(14, 3, 4, 5, 6)) });
+
+  // Millford, the showcase village: the chapel on its walled yard, cottages on the lower bank, two quays with a bridge between them and a ford by the mill
+  city('showcase_millford', { name: 'Millford (showcase)', theme: 'plains', size: [14, 18], cut: [2, 3], depth: (q, y) => q >= 11 ? 1 : 3,
+    ground: g => { g.fill(0, 7, 0, 4, 3); g.fill(8, 13, 0, 4, 2); g.fill(0, 13, 5, 7, 1); g.fill(0, 13, 8, 10, 'w'); g.fill(0, 13, 11, 17, 1); g.pave(0, 13, 7, 7); g.pave(0, 13, 11, 11); g.pave(3, 7, 3, 3); g.path(6, 7, 12, 17); g.path(11, 11, 3, 6);
+      for (const q of [4, 5]) g.stairs(q, 6, 1.5, 'n', 3); g.stairs(11, 5, 1.5, 'n', 1); },
+    bridges: [6, 7].flatMap(q => [8, 9, 10].map(y => [q, y, 1])),
+    blocks: [B('chapel', 2, 5, 0, 2, 's', 6), ...up(6, 3, 3, 2), B('tower', 0, 1, 0, 1, 'flat', 9), B('cot', 8, 10, 0, 2, 's', 4), ...up(11, 2, 2, 1), B('house', 1, 4, 13, 15, 'n', 3.5), ...up(5, 15, 1), B('barn', 9, 12, 13, 15, 'n', 3.5, { low: 'ash', up: 'siding' }), ...up(8, 15, 1)],
+    shut: [[0, 0], [1, 0], [0, 1], [1, 1]],
+    props: [[3, 1, '#'], [9, 1, '#'], [2, 14, '#'], [0, 3, 't'], [0, 5, 't'], [2, 5, '3'], [9, 6, 'b'], [13, 4, 't'], [9, 7, 'L'], [3, 11, 'L'], [10, 11, 'c'], [1, 12, 't'], [13, 12, 't'], [0, 7, 'V'], [13, 7, 'r'], [13, 11, 'r']],
+    P: two(5, 8, 16), E: row(3, 8, 9, 10, 11, 12).concat(row(4, 8, 9, 10)) });
 })();
