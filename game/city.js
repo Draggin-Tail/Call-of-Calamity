@@ -69,7 +69,7 @@ const LID={crates_a:[[-16,-251],[54,-279],[61,-200]],crates_b:[[22,-285],[110,-2
 function stack(b,E,K,u,v,z,x,y){const n=(x*5+y*3)%2?'crates_a':'crates_b',k=PX[n],s=(E.top?.0031:.0043)/k;return P.stamp({...E,th:E.th},n,wayOf(x,y),K.P([u,v,z]),s,LID[n].map(q=>[q[0]*k,q[1]*k*(E.top?.5:1)]))}
 function thing(b,E,K,at){const [u,v]=b.at,L=E.LV,lo=b.lo*L,hi=b.hi*L;
   if(b.prop==='pool'){P.stamp(E,'fountain',2,K.P([u,v,lo]),P.TALL.fountain*P.POOL*(E.top?.9:1)/272);return}
-  K.flat(Array.from({length:14},(_,i)=>[u+Math.cos(i*Math.PI/7)*.95,v+.1+Math.sin(i*Math.PI/7)*.9,lo+.01]),'rgba(0,0,0,.3)');
+  if(E.top)K.flat(Array.from({length:14},(_,i)=>[u+Math.cos(i*Math.PI/7)*.95,v+.1+Math.sin(i*Math.PI/7)*.9,lo+.01]),'rgba(0,0,0,.3)');
   if(b.prop==='cart')P.stamp(E,'handcart',wayOf(b.x,b.y),K.P([u,v,lo]),(E.top?1.7:2.35)/272);else stack(b,E,K,u,v,hi,b.x,b.y)}
 const LAYER=['ash','logs','siding','brick'];
 function heap(b,E,K,at){const L=E.LV,[x,y]=b.tiles[0],base=ground(x,y),mu=(x+.5*(y&1))*S3,mv=y*1.5,H=b.hi,n=Math.max(1,Math.round(H-base)),floor=H-1,seed=(x*7+y*13)%4,P4=k=>b.poly.map(([u,v])=>[mu+(u-mu)*k,mv+(v-mv)*k]);
