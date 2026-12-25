@@ -47,7 +47,7 @@ window.GAME_DATA.combatRules = {
   warder: { guardShare: 0.3, flankBonus: 0.5, biteHeal: 0.13, huntBite: 0.33, guardShield: 0.3 },   // orders (user, 2026-12-19): free, once a turn; Hunt bites now at this share of Spirit Bite, Guard shields the Warder by this share of its max HP
   volts: { max: 6 },                                      // Stormcaller's Storm Charge: generated and spent by its own skills
   debt: { capPct: 0.3, repay: 0.25, interest: 0.1 },      // Blood Knight's Crimson Debt: cap (share of max HP), repaid per damage dealt, lost as HP each own turn
-  shade: { max: 3 },                                      // Shadowmage's own Charge
+  shade: { max: 5, combo: 3 },   // Shadowmage's own Charge; combo: a finisher that spends this many does something extra (user, 2026-12-25)
   coatings: { hits: 3, vanishMult: 2, poisonTurns: 6, sickened: 3, mana: 3, manaShare: 0.5, stagger: 15 },   // stagger 10 -> 15 (AI phase 6 batch 2, user 2026-12-20); mana back to 3 once coats were priced by their rider (set-up pass)   // Rogue
   link: { breakRange: 6, share: 0.25, karma: 3, tether: 0.35 },                   // Ascetic's Spirit Link
   contract: { mult: 1.15 },                               // Assassin
