@@ -48,20 +48,25 @@ def seam(a, ov):
     return np.hstack([R * (1 - m) + L * m, a[:, ov:w - ov]])
 
 
-def save(name, a, size=256, colours=96):
+FINE = {'bank', 'bank_dark', 'ashlar', 'wall', 'cliff_stone', 'dirt', 'dirt_dark', 'stone', 'stone_dark', 'mud', 'brick', 'siding', 'logs'}  # what stands upright beside the props is kept twice as sharp (user, 2026-12-25)
+
+
+def save(name, a, size=0, colours=0):
+    size, colours = size or (512 if name in FINE else 256), colours or (128 if name in FINE else 96)
     a = cv2.resize(np.clip(a, 0, 255).astype(np.uint8), (size, size), interpolation=cv2.INTER_AREA)
     Image.fromarray(a[..., ::-1]).quantize(colours, dither=0).save(os.path.join(OUT, name + '.png'))
 
 
 # the light and dark of each ground, stretched toward the props' (they have about five times as much; user, 2026-12-25), and its colour with it
-PUNCH = {'grass': 2.3, 'grass_dry': 1.4, 'grass_dark': 1.35, 'grass_wet': 1.8, 'dirt': 2.6, 'dirt_dark': 1.9, 'mud': 1.7, 'sand': 1.6, 'snow': 1.8, 'stone': 2, 'stone_dark': 1.6, 'ash': 1.8, 'cliff_stone': 1.3, 'cobble': 1.35, 'wall': 1.3, 'planks': 1.35, 'ashlar': 1.15}
+PUNCH = {'grass': 2.3, 'grass_dry': 1.4, 'grass_dark': 1.35, 'grass_wet': 1.8, 'dirt': 2.6, 'dirt_dark': 1.9, 'mud': 1.7, 'sand': 1.6, 'snow': 1.8, 'stone': 2, 'stone_dark': 1.6, 'ash': 1.8, 'cliff_stone': 1.7, 'cobble': 1.35, 'wall': 1.6, 'planks': 1.35, 'ashlar': 1.7, 'logs': 1.4, 'siding': 1.3}
 
 
 def punch(name, a):
     k = PUNCH.get(name)
     if not k:
         return a
-    a = cv2.resize(a, (256, 256), interpolation=cv2.INTER_AREA)
+    n = 512 if name in FINE else 256
+    a = cv2.resize(a, (n, n), interpolation=cv2.INTER_AREA)
     lab = cv2.cvtColor(np.clip(a / 255, 0, 1).astype(np.float32), cv2.COLOR_BGR2LAB)
     m = np.median(lab[..., 0])
     d = (lab[..., 0] - m) * k
@@ -97,6 +102,41 @@ def glow(a):
     return a * (1 - wide) + wide * (np.array([24, 110, 246], np.float32) + hot * np.array([40, 90, 9], np.float32))
 
 
+def bank(name, a, stone, seed):
+    """earth cut through, as the side of a bank shows it: layers, and stones set in it, outlined and lit from the upper left as the props are (user, 2026-12-25)"""
+    n, S, rnd = 512, 2, np.random.RandomState(seed)
+    a = cv2.resize(punch(name[:0] or 'dirt', level(a, .8)) if stone[0] > 90 else level(a, .8) * 1.25, (n, n), interpolation=cv2.INTER_AREA).astype(np.float32)
+    y, x = np.mgrid[0:n, 0:n] / n * 2 * np.pi
+    a *= (1 + .1 * np.sin(3 * y + .55 * np.sin(x) + .3 * np.sin(3 * x)) + .05 * np.sin(8 * y + .8 * np.sin(2 * x)))[..., None]
+    big = cv2.resize(a, (n * S, n * S), interpolation=cv2.INTER_LINEAR)
+    done = []
+    for i in range(400):
+        r = rnd.choice([10, 13, 17, 22, 30, 40], p=[.24, .24, .2, .16, .1, .06]) * S / 2 * 1.25
+        cx, cy = rnd.rand(2) * n * S
+        if any(np.hypot((cx - q[0] + n * S / 2) % (n * S) - n * S / 2, (cy - q[1] + n * S / 2) % (n * S) - n * S / 2) < (r + q[2]) * 1.5 for q in done):
+            continue
+        done.append((cx, cy, r))
+        if len(done) > 34:
+            break
+        t = np.sort(rnd.rand(8) * .5 + np.arange(8)) / 8 * 2 * np.pi
+        k = r * (.82 + rnd.rand(8) * .3)
+        P = np.stack([np.cos(t) * k * 1.3, np.sin(t) * k * .85], 1)
+        c = np.array(stone, np.float32) * (.86 + rnd.rand() * .3)
+        for ox in (-n * S, 0, n * S):
+            for oy in (-n * S, 0, n * S):
+                Q = P + [cx + ox, cy + oy]
+                if Q[:, 0].max() < -60 or Q[:, 0].min() > n * S + 60 or Q[:, 1].max() < -60 or Q[:, 1].min() > n * S + 60:
+                    continue
+                f = lambda m, d=(0, 0): ((Q - [cx + ox, cy + oy]) * m + [cx + ox + d[0], cy + oy + d[1]]).astype(np.int32)
+                e = max(2, r * .1)
+                cv2.fillPoly(big, [f(1.12, (e * .9, e * 1.3))], (c * .22).tolist(), cv2.LINE_AA)
+                cv2.fillPoly(big, [f(1.1)], (c * .3).tolist(), cv2.LINE_AA)
+                cv2.fillPoly(big, [f(.94)], (c * .72).tolist(), cv2.LINE_AA)
+                cv2.fillPoly(big, [f(.8, (-e, -e * 1.2))], c.tolist(), cv2.LINE_AA)
+                cv2.fillPoly(big, [f(.46, (-e * 2, -e * 2.6))], (c * 1.22).tolist(), cv2.LINE_AA)
+    save(name, big)
+
+
 def front(name, sheet, box, arch=0):
     """a door or window; arch: how far down (share of the height) its round top reaches"""
     x0, y0, x1, y1 = box
@@ -120,6 +160,8 @@ def main():
     tex('grass_wet', quad(G, 3), flat=.7)
     tex('dirt', quad(D, 0), 'hv', flat=.8)
     tex('dirt_dark', quad(D, 1))
+    bank('bank', quad(D, 0), (104, 128, 148), 5)
+    bank('bank_dark', quad(D, 1), (74, 82, 92), 8)
     tex('mud', quad(D, 2), 'h', flat=.8)
     tex('sand', quad(D, 3), flat=.7)
     tex('snow', quad('ground_snow', 0), 'hv', flat=.9)
@@ -137,7 +179,9 @@ def main():
     tex('rooftile', roof)
     tex('slate', roof, tint=mul(.78, .92, 1.12, .28))
     tex('thatch', quad(W, 3, (0, 0, 1024, 1024)))
-    tex('ashlar', src('house_stone')[2:514, 690:1290], 'h', tint=mul(.96, .95, .95, .8))
+    # dressed stone: the two block walls one over the other at half size (the first ashlar was a small crop of a coarser picture and clashed with the props)
+    two = np.vstack([np.hstack([w, np.roll(w, 512, 1)]) for w in (quad('built', 3, (0, 0, 1024, 1024)), quad('cliff', 3, (0, 0, 1024, 1024)))])
+    tex('ashlar', two, flat=.6, tint=mul(1.2, 1.15, 1.05, .9))
     tex('brick', quad('house_stone', 3, (0, 0, 1024, 1024)))
     tex('siding', quad('house_timber', 2, (0, 0, 1024, 1024)), 'h')
     tex('logs', quad('house_timber', 2, (0, 0, 1024, 1024)).transpose(1, 0, 2), 'v', tint=mul(.68, .62, .58))

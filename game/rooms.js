@@ -52,8 +52,9 @@ function wall(b,E,K){tilt();const r=b.room,L=E.LV,g=E.g,H=b.hi*L,back=r.side==='
   for(let i=0;i<n1;i++)if(r.plan[i]==='S'&&r.plan[i-1]!=='S'){let e=i;while(r.plan[e]==='S')e++;const L0=(e-i)*step,cnt=Math.max(1,Math.round(L0/2.1)),z=f(i),h=Math.min(H-.5-z,2.85),w=Math.min(e-i===1?LOFM.scene?2.05:1.68:L0/cnt,2.45);
     for(let c=0;c<cnt;c++){const a=i*step+L0*(c+.5)/cnt,v=(i+c)%4;put1(a,()=>LOFM.scene?hang('shelf',v,a,z+.02,h,w):shelf(v,a,z+.02,h,w))}}
   const CLOTH={'#7d2b2b':0,'#1f3f6e':1,'#1d5a3c':2,'#4a2a72':4};
+  const moon=back?[...r.plan].findIndex((c,i)=>c==='W'&&i%4===1):-1; // one window of a room shows the moon, and only one (user, 2026-12-25)
   for(let i=0;i<n1;i++){const c=r.plan[i],a=(i+.5)*step,z=f(i),hi=H-.4;
-    if(c==='W'||c==='G'){const h=Math.min(2.6,hi-z-1);hang(c==='W'?'night':'glass',c==='W'?[0,2,1,3][i%4]:i%4,a,z+(c==='W'&&W.wain?1.18:1.05),h)}
+    if(c==='W'||c==='G'){const h=Math.min(2.6,hi-z-1);hang(c==='W'?'night':'glass',c==='W'?i===moon?2:[0,3,1,3][i%4]:i%4,a,z+(c==='W'&&W.wain?1.18:1.05),h)}
     else if(c==='L'){const h=Math.min(5.3,hi-z-1.1);K.glow(q(a,z+.9+h*.55,.1),1.3,'255,214,130',.2);hang('lattice',0,a,z+.9,h,1.62)} // a tall window of gold lattice
     else if(c==='U'){const h=Math.min(3,hi-z-1);hang('sun',0,a,hi-h,h,1.72)}
     else if(c==='N'&&r.plan[i-1]!=='N'){const m=(i+1)*step;hang('door',2,m,z+.02,5.6,4.6);hang('glass',0,m,z+5.75,2.9)} // the great double door, two hexes wide or more, a sun window over it
@@ -71,6 +72,8 @@ function wall(b,E,K){tilt();const r=b.room,L=E.LV,g=E.g,H=b.hi*L,back=r.side==='
   K.face(cap,'dkash',[0,0,1],{line:INK});K.line(cap[0],cap[1],'#d9cfb4',.06)}
 // the room side of a wall, as an edge the floor stops at
 const inner=b=>{if(b.room.side==='front'){const p=[b.right(b.v0),b.v0],q=[b.left(b.v0),b.v0];return{p,q,len:p[0]-q[0],n:[0,-1]}}const back=b.room.side==='back',p=back?[b.left(b.v1),b.v1]:[b.left(b.v0),b.v0],q=back?[b.right(b.v1),b.v1]:[b.left(b.v1),b.v1];return{p,q,len:Math.hypot(q[0]-p[0],q[1]-p[1]),n:back?[0,1]:[-S3/2,-.5]}};
+// the left rim of a leaning hall, on from the end of a wall along its rows
+const rim=b=>{const p=[b.left(b.v1),b.v1],q=[b.left(b.v0),b.v0];return{p,q,len:Math.hypot(q[0]-p[0],q[1]-p[1]),n:[S3/2,.5]}};
 // What stands out from a wall is painted with the wall, before the floor in front of it. So the floor beside it leaves out its outline (b.fit: the boxes it was built from): `t.fit` holds the walls a tile touches
 function fit(g,t,d,R,P2){for(const b of t.fit)for(const f of b.fit||[]){if(d>(f.z+.3)*R)continue; // a higher floor stands in front of it
   const S=f.pts.map(p=>P2(p[0],p[1],p[2]*R)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]),x=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),half=L=>{const h=[];for(const p of L){while(h.length>1&&x(h[h.length-2],h[h.length-1],p)<=0)h.pop();h.push(p)}h.pop();return h},Q=half(S).concat(half(S.reverse()));
@@ -131,5 +134,5 @@ P.wrap('j',(K,E,r,old)=>{const f=furn(E);if(!f||!f.wall)return old(K,E,r);const 
   ()=>{slab(K,A.at,-w,w,-.5,.36,0,.62,'ash');front(K,E,A,'throne',[1,4,168,209,268],w,.36,0,.62);slab(K,A.at,-w+.24,w-.24,-.5,.32,.62,.76,'seat')},
   ()=>{for(const s of [-1,1])slab(K,A.at,s<0?-w:w-.24,s<0?-w+.24:w,-.5,.36,.62,1.05,'ash')}];
   K.shadow(1,.32,.05,.05);if(K.facing(A.n)<0)L.reverse();for(const d of L)d()});
-window.ROOMS={wall,inner,fit,midAt,rugs,furn,loaded:()=>Object.values(IMG).filter(i=>i.ok).length};
+window.ROOMS={wall,inner,rim,fit,midAt,rugs,furn,loaded:()=>Object.values(IMG).filter(i=>i.ok).length};
 })();

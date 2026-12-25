@@ -10,7 +10,7 @@ P.add('2',K=>{K.shadow(.9);K.frustum(0,0,0,.42,.86,.82,8,'ash',{});K.frustum(0,0
 for(const [k,c] of [['3','#9c2f2b'],['4','#2f5d8a']])P.add(k,K=>{K.shadow(.8);K.box(0,.12,0,.62,.7,.3,0,'siding');K.box(0,.12,.62,.7,.76,.36,0,'planks');for(const [x,y,q] of [[-.45,.1,'#b8402c'],[-.25,.2,'#d9902c'],[-.05,.05,'#7a9a3a'],[.2,.2,'#c9b04a'],[.45,.1,'#8a4a7a']])for(const [i,j] of [[0,0],[.1,.05],[.04,-.08]])K.dot([x+i,y+j,.76],.075,q);
   for(const x of [-.72,.72]){K.box(x,-.45,0,2.05,.045,.045,0,'logs');K.box(x,.5,0,1.7,.045,.045,0,'logs')}
   for(let i=0;i<6;i++){const a=-.84+i*.28,b=a+.28;K.flat([[a,-.58,2.1],[b,-.58,2.1],[b,.72,1.66],[a,.72,1.66]],i%2?'#e9dcb8':c,'rgba(30,10,8,.5)',.02);K.flat([[a,.72,1.66],[b,.72,1.66],[b,.74,1.46],[(a+b)/2,.74,1.4],[a,.74,1.46]],i%2?'#d9caa2':c,'rgba(30,10,8,.5)',.02)}},[1.3,2.8,1.2]);
-const map=()=>LOFM&&LOFM.city||null,key=(x,y)=>x+','+y,edges=b=>b.E||(b.E=b.poly.map((p,i)=>{const q=b.poly[(i+1)%b.poly.length],dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy);return{p,q,len:l,n:[dy/l,-dx/l]}}));
+const map=()=>LOFM&&LOFM.city||null,key=(x,y)=>x+','+y,edges=b=>b.E||(b.E=b.poly.map((p,i)=>{const q=b.poly[(i+1)%b.poly.length],dx=q[0]-p[0],dy=q[1]-p[1],l=Math.hypot(dx,dy);return{p,q,len:l,n:[dy/l,-dx/l],poly:b.poly}}));
 const off=(e,u,v)=>(u-e.p[0])*e.n[0]+(v-e.p[1])*e.n[1];
 // the wall of b that a point outside it lies beyond, and how far
 const beyond=(b,u,v)=>{let best=null,d=-1e9;for(const e of edges(b)){const o=off(e,u,v);if(o>d){d=o;best=e}}return[best,d]};
@@ -36,18 +36,22 @@ let OK='',OA=null,ORDER=null,ORDER_LOOPS=0;
 function items(tiles,th){const c=all();if(!c)return tiles;const id=MAPKEY+'|'+Math.round(th*2);if(id===OK&&ORDER&&OA===c)return ORDER;OA=c;
   const T=th*Math.PI/180,co=Math.cos(T),si=Math.sin(T),rx=(u,v)=>u*co-v*si,ry=(u,v)=>u*si+v*co,front=e=>ry(e.n[0],e.n[1])>-1e-6,way=e=>{const q=ry(e.n[0],e.n[1]);return q>1e-6?1:q<-1e-6?-1:0};
   const L=[],first=[]; // first: bare ground under and beside the buildings, laid before anything else
-  for(const t of tiles){const b=solid(t.x,t.y);if(b&&b.room){first.push({...t,under:true,cut:c.blocks.filter(q=>q.room).map(ROOMS.inner)});continue}if(b){first.push({...t,under:true});L.push({t:{...t,roof:b},k:2,b,x:0,y:ry(t.wx,t.wy)});continue}
-    const near=c.blocks.map(q=>[q,beyond(q,t.wx,t.wy)]).filter(([q,[e,d]])=>d<1.05&&front(e));
+  for(const t of tiles){const b=solid(t.x,t.y);if(b&&b.room){first.push({...t,under:true,cut:c.blocks.filter(q=>q.room).flatMap(q=>LOFM.upright||q.room.side==='right'?[ROOMS.inner(q)]:[ROOMS.inner(q),ROOMS.rim(q)])});continue}if(b){if(b.prop&&b.prop!=='pool')L.push({t:{...t,under:true},k:0,own:b,x:rx(t.wx,t.wy),y:ry(t.wx,t.wy)});else first.push({...t,under:true});L.push({t:{...t,roof:b},k:2,b,x:0,y:ry(t.wx,t.wy)});continue}
+    const near=c.blocks.filter(q=>!q.prop||q.prop==='pool').map(q=>[q,beyond(q,t.wx,t.wy)]).filter(([q,[e,d]])=>d<1.05&&front(e));
     if(near.length)first.push({...t,under:true});
     L.push({t:{...t,cut:near.length?near.map(([,[e]])=>e):null,fit:LOFM.scene?null:near.map(([q])=>q).filter(q=>q.room)},k:0,real:1,x:rx(t.wx,t.wy),y:ry(t.wx,t.wy)})}
   for(const b of c.blocks)L.push({t:{block:b,x:-9,y:-9,depth:Math.max(...b.poly.map(p=>ry(p[0]-CEN.x,p[1]-CEN.y)))},k:1,b,y:Math.max(...b.tiles.map(([x,y])=>ry((x+.5*(y&1))*S3,y*1.5)))});
+  for(const q of L)if(q.k===1)q.pile=L.find(t=>t.own===q.b)||null;
   const n=L.length,out=L.map(()=>[]),need=new Array(n).fill(0),link=(a,b)=>{out[a].push(b);need[b]++};
   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const A=L[i],B=L[j];
     if(A.k===0&&B.k===0){if(Math.abs(A.x-B.x)<1.75&&Math.abs(A.y-B.y)>1e-4)A.y<B.y?link(i,j):link(j,i)}
+    else if(A.k===1&&B.k===1&&(A.pile||B.pile)){if(A.pile&&B.pile){if(Math.abs(A.pile.x-B.pile.x)<1.75&&Math.abs(A.pile.y-B.pile.y)>1e-4)A.pile.y<B.pile.y?link(i,j):link(j,i)}
+      else{const [q,p,qi,pi]=A.pile?[B,A,j,i]:[A,B,i,j],s=rel(q.b,p.pile.t.wx,p.pile.t.wy,way);s>=0?link(qi,pi):s===-1&&link(pi,qi)}}
     else if(A.k===1&&B.k===1){const s=new Set();for(const e of edges(A.b))if(B.b.poly.every(p=>off(e,...p)>-.02))s.add(way(e));for(const e of edges(B.b))if(A.b.poly.every(p=>off(e,...p)>-.02))s.add(-way(e));
       s.has(1)&&!s.has(-1)?link(i,j):s.has(-1)&&!s.has(1)&&link(j,i)}
     else if(A.k===2||B.k===2){const [r,o,ri,oi]=A.k===2?[A,B,i,j]:[B,A,j,i];if(o.k===1&&o.b===r.b)link(oi,ri);else if(o.k===2&&o.b===r.b)o.y<r.y?link(oi,ri):o.y>r.y?link(ri,oi):0;}
-    else{const [q,t,qi,ti]=A.k===1?[A,B,i,j]:[B,A,j,i];const s=rel(q.b,t.t.wx,t.t.wy,way);s>=0?link(qi,ti):s===-1&&link(ti,qi)}}
+    else{const [q,t,qi,ti]=A.k===1?[A,B,i,j]:[B,A,j,i];if(t.own===q.b){link(ti,qi);continue}if(q.pile){if(Math.abs(q.pile.x-t.x)<1.75&&Math.abs(q.pile.y-t.y)>1e-4)t.y<q.pile.y?link(ti,qi):link(qi,ti);continue} // a pile comes where the hex it stands on does
+      const s=rel(q.b,t.t.wx,t.t.wy,way);s>=0?link(qi,ti):s===-1&&link(ti,qi)}}
   // roof hexes come straight after their block: whatever must follow the block follows them too
   for(let i=0;i<n;i++)if(L[i].k===2){const q=L.findIndex(a=>a.k===1&&a.b===L[i].b);for(const j of out[q])if(L[j].k!==2)link(i,j)}
   const done=new Array(n).fill(false),res=[];
@@ -64,18 +68,21 @@ function draw(b,E){const k=E.key+'|'+LAMPLIT+'|'+ROOMS.loaded()+'|'+P.arrived()+
 function roofPath(b,E){const L=E.LV*E.R;if(b.stair||b.prop){const g=E.g;g.beginPath();b.poly.map(([u,v])=>E.P2(u,v,b.z(v,u)*L)).forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();return}const at=(u,v)=>E.P2(u,v,b.z(v)*L),V=b.kind==='gable'?[b.v0,b.vm,b.v1]:[b.v0,b.v1];const g=E.g;g.beginPath();[...V.map(v=>at(b.right(v),v)),...V.slice().reverse().map(v=>at(b.left(v),v))].forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath()}
 // a heap to climb (user, 2026-12-24): every level of it another material, and on top crates and barrels to stand on, their lids at the block's height.
 // Real geometry, so it turns with the board; everything stays inside the block's outline.
-// the painted mixed stacks (user, 2026-12-25): a unit stands on the lid of the highest box, so that point of each view goes to the middle of the hex
-const LID={crates_a:[[-16,-251],[54,-279],[61,-200]],crates_b:[[22,-285],[110,-293],[60,-222]]},PX={crates_a:.685,crates_b:.64},wayOf=(x,y)=>window.GAME_BIG?Math.floor(GAME_BIG.rnd(x,y,5)*6):2;
-function stack(b,E,K,u,v,z,x,y){const n=(x*5+y*3)%2?'crates_a':'crates_b',k=PX[n],s=(E.top?.0031:.0043)/k;return P.stamp({...E,th:E.th},n,wayOf(x,y),K.P([u,v,z]),s,LID[n].map(q=>[q[0]*k,q[1]*k*(E.top?.5:1)]))}
+// the painted crate stacks and the handcart (user, 2026-12-25): the middle of what touches the ground goes on the middle of the hex, whichever way they are seen.
+// foot and lid: pixels of each view (front bottom-left, straight left, top-left) of the ground's middle and of where a unit's feet go; s: hex units to a pixel
+const PILE={crates_a:{s:.0057,foot:[[171,217],[170,191],[186,200]],lid:[[161,39],[208,25],[228,68]]},crates_b:{s:.0057,foot:[[162,215],[160,188],[173,195]],lid:[[177,35],[230,22],[212,63]]},handcart:{s:.0084,foot:[[245,258],[252,280],[254,265]],lid:[[244,118],[252,124],[256,122]]}},wayOf=(x,y)=>window.GAME_BIG?Math.floor(GAME_BIG.rnd(x,y,5)*6):2,pileOf=(k,x,y)=>k==='cart'?'handcart':(x*5+y*3)%2?'crates_a':'crates_b';
+const pile=(E,n,K,u,v,z,x,y)=>{const D=PILE[n],m=P.strip(n);return!!m&&P.stamp(E,n,wayOf(x,y),K.P([u,v,z]),D.s*(E.top?.75:1),D.foot.map(q=>[q[0]-m.width/6,q[1]-P.TURN[n]*m.height]))};
+// where a unit on a pile stands off the middle of its hex, so that its feet are on the lid: world units
+function lid(x,y,rot,th){const b=solid(x,y);if(!b||!b.heap&&b.prop!=='crates'&&b.prop!=='cart')return null;const D=PILE[pileOf(b.prop,x,y)],[i,fl]=P.viewOf({rot,th},wayOf(x,y)),dx=(D.lid[i][0]-D.foot[i][0])*D.s*(fl?-1:1),dy=(D.lid[i][1]-D.foot[i][1])*D.s+(b.heap?1:b.hi-b.lo)*LV_ISO,a=-th*Math.PI/180,ry=dy/.6;return[dx*Math.cos(a)-ry*Math.sin(a),dx*Math.sin(a)+ry*Math.cos(a)]}
 function thing(b,E,K,at){const [u,v]=b.at,L=E.LV,lo=b.lo*L,hi=b.hi*L;
   if(b.prop==='pool'){P.stamp(E,'fountain',2,K.P([u,v,lo]),P.TALL.fountain*P.POOL*(E.top?.9:1)/272);return}
   if(E.top)K.flat(Array.from({length:14},(_,i)=>[u+Math.cos(i*Math.PI/7)*.95,v+.1+Math.sin(i*Math.PI/7)*.9,lo+.01]),'rgba(0,0,0,.3)');
-  if(b.prop==='cart')P.stamp(E,'handcart',wayOf(b.x,b.y),K.P([u,v,lo]),(E.top?1.7:2.35)/272*0.972);else stack(b,E,K,u,v,hi,b.x,b.y)}
+  pile(E,pileOf(b.prop,b.x,b.y),K,u,v,lo,b.x,b.y)}
 const LAYER=['ash','logs','siding','brick'];
 function heap(b,E,K,at){const L=E.LV,[x,y]=b.tiles[0],base=ground(x,y),mu=(x+.5*(y&1))*S3,mv=y*1.5,H=b.hi,n=Math.max(1,Math.round(H-base)),floor=H-1,seed=(x*7+y*13)%4,P4=k=>b.poly.map(([u,v])=>[mu+(u-mu)*k,mv+(v-mv)*k]);
   if(!E.top)for(let i=0;i<n-1;i++){const Q=P4(i%2?.9:.98),z0=i?floor-(n-1-i):base,z1=floor-(n-2-i);K.solid([0,1,2,3].map(j=>{const p=Q[j],q=Q[(j+1)%4];return[at(...p,z0),at(...q,z0),at(...q,z1),at(...p,z1)]}).concat([Q.map(p=>at(...p,z1))]),LAYER[i%4],{top:'deck',line:DARK})}
   if(E.top)K.face(P4(1).map(p=>at(...p,floor)),'deck',[0,0,1],{line:DARK});
-  if(P.strip('crates_a')&&P.strip('crates_b')){stack(b,E,K,mu,mv,H*L,x,y);return}
+  if(P.strip('crates_a')&&P.strip('crates_b')){pile(E,pileOf('crates',x,y),K,mu,mv,floor*L,x,y);return}
   // until the pictures have loaded. Each thing: across the row, up the lean, half size, turn, kind (0 and 1 crates, 2 a barrel)
   const T=[[[-.41,.36,.38,.05,0],[.41,.36,.36,-.08,2],[-.41,-.36,.36,0,2],[.41,-.36,.38,.06,1]],[[-.4,.35,.37,0,2],[.41,.35,.38,.07,1],[0,-.37,.37,-.03,0,.74]],[[-.4,.36,.38,-.06,1],[.42,.36,.38,.04,0],[-.4,-.36,.38,.05,0],[.42,-.36,.36,0,2]],[[0,.37,.37,.03,1,.74],[-.41,-.36,.36,0,2],[.41,-.36,.38,-.05,1]]][seed]
     .map(([a,c,r,w,k,q])=>({u:mu+a-c*S3/3,v:mv+c,r,w,k,q:q||r})),T0=E.th*Math.PI/180,z0=floor*L,z1=H*L;
@@ -140,5 +147,5 @@ function gate(T,H,E,h){const L=E.LV,look=(LOFM.gate||{}).look,K=P.pen(E),[a,z]=[
       for(const t of [.14,.5,.84])for(let i=0;i<4;i++)K.dot(q(s0+(s1-s0)*(i+.5)/4,t,.05),.045,'#c9a24a')}
     K.dot(q(.44,.4,.06),.09,'#c9a24a');K.dot(q(.56,.4,.06),.09,'#c9a24a')}
   K.box((u0+u1)/2,v,z1,z1+.16,(u1-u0)/2,.14,0,'logs',{line:DARK})}
-window.CITY={gate,loaded:()=>Object.values(IMG).filter(i=>i.ok).length,loops:()=>ORDER_LOOPS,on:()=>!!map(),items,block,ground,nudge,draw,box,roofPath};
+window.CITY={gate,loaded:()=>Object.values(IMG).filter(i=>i.ok).length,loops:()=>ORDER_LOOPS,on:()=>!!map(),items,block,ground,nudge,lid,draw,box,roofPath};
 })();

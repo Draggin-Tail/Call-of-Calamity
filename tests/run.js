@@ -64,6 +64,7 @@ const RULES = [
   [/^data\/story_cities\.js$/, 'tcity tscenes tfavor_jobs'],
   [/^data\/room_maps\.js$|^rooms\.js$/, 'tscenes tscene tscene_meet tscene_camera'],
   [/^stairs\.js$/, 'tstairs tterrain'],
+  [/^edges\.js$/, 'tedges tcamera'],
   [/^data\/siege_cities\.js$/, 'tcity tsiege tgate'],
   [/^data\/hall_maps\.js$/, 'tcity tsiege tstairs tprop_ground tprops'], // the indoor siege finals
   [/^(props(\.js|\/)|tex\/)/, 'tprops'],
