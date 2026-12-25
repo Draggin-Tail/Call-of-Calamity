@@ -209,7 +209,7 @@ window.GAME_DATA.combatRules = {
     running_fire: { label: 'Running Fire', moveDelta: 2, decrement: 'ownTurnEnd', desc: 'Running Fire: +2 Move, and shots fly past anyone in the way.' },
     last_rider:   { label: 'Last Rider', decrement: 'ownTurnEnd', desc: 'Last Rider: Long Odds counts none of this unit\'s allies.' },
     rage:      { label: 'Rage', stackable: 4, paPerStack: 0.1, gainOnHurt: 3, decrement: 'ownTurnEnd', desc: 'Rage: +10% Physical per stack (up to 4; a Bloodied Berserker up to 6). Being hit adds a stack, unless the Rage came from War Drums.' },
-    stance_riposte:  { label: 'Riposte Stance', stance: 'riposte', damageDealtMultiplier: 0.85, desc: 'Riposte Stance: Parry renews at the start of each of its turns. Deals 15% less damage.' },
+    stance_riposte:  { label: 'Riposte Stance', stance: 'riposte', damageDealtMultiplier: 0.85, damageTakenMultiplier: 0.8, desc: 'Riposte Stance: takes 20% less damage, spells included. Parry renews at the start of each of its turns. Deals 15% less damage.' },
     stance_breaker:  { label: 'Breaker Stance', stance: 'breaker', armorBonus: -10, desc: 'Breaker Stance: weapon skills that hit add 2 Exposed stacks. -10% armor.' },
     stance_vanguard: { label: 'Vanguard Stance', stance: 'vanguard', damageTakenMultiplier: 1.15, gapReach: 1, strikeMult: 1.3, movedHexes: 2, desc: 'Vanguard Stance: gap closers reach 1 further; the first strike after moving 2+ hexes in a turn deals +30%. Takes 15% more damage.' },
     stance_mantis:   { label: 'Mantis Stance', stance: 'mantis', desc: 'Mantis Stance: strikes back at any foe within its reach that hits it with a physical attack.' },   // Monk (user, 2026-12-23)
@@ -233,7 +233,7 @@ window.GAME_DATA.combatRules = {
     tempo:   { label: 'Tempo',   speedDelta: 1,  decrement: 'ownTurnEnd', desc: 'Tempo: +1 Speed.' },   // Tempo Reel (class balance, 2026-12-20)
     tempo2:  { label: 'Tempo',   speedDelta: 2,  decrement: 'ownTurnEnd', desc: 'Tempo: +2 Speed.' },
     wither:  { negative: true, label: 'Wither',  damageMultiplier: 0.7, decrement: 'ownTurnEnd', desc: 'Wither: deals 30% less damage.' },
-    pin:     { negative: true, label: 'Pinned',  blocks: ['move', 'dash'], decrement: 'ownTurnEnd', desc: 'Pinned: cannot move on its next turn.' },
+    pin:     { negative: true, label: 'Pinned',  blocks: ['move', 'dash'], decrement: 'ownTurnEnd', desc: 'Pinned: cannot move, dash, charge or leap on its next turn. Blinks and teleports still work.' },
     taunt:   { label: 'Taunt',   decrement: 'ownTurnEnd', desc: 'Taunt: enemies prefer to attack this unit.' },
     vanish:  { label: 'Vanished', untargetable: true, clearedBy: 'offensiveAction', desc: 'Vanished: cannot be targeted until it attacks.' },
     charge:  { label: 'Charge',  storedOn: 'unit', desc: 'Charge: bonus points banked for its next turn.' },
@@ -245,7 +245,7 @@ window.GAME_DATA.combatRules = {
     silence:  { negative: true, label: 'Silenced', blocks: ['tag:spell'], decrement: 'ownTurnEnd',
                 desc: 'Silenced: cannot use abilities tagged spell.' },
     root:     { negative: true, label: 'Rooted',   blocks: ['move', 'dash', 'forcedMove'], decrement: 'ownTurnEnd',
-                desc: 'Rooted: cannot move and cannot be pushed or pulled.' },
+                desc: 'Rooted: cannot move, dash, charge or leap, and cannot be pushed or pulled. Blinks and teleports still work.' },
     burn:     { negative: true, label: 'Burn',     payload: '[turns, damage]', tick: 'ownTurnStart', ignoresShield: true,
                 desc: 'Burn: takes fire damage at the start of each of its turns; shields do not absorb it.' },
     blind:    { negative: true, label: 'Blind',    rangeDelta: -2, critDelta: -20, decrement: 'ownTurnEnd',
@@ -273,9 +273,9 @@ window.GAME_DATA.combatRules = {
     deathSave: { label: 'Death Ward', desc: 'Death Ward: the next lethal hit leaves this unit on the stored HP instead (used once).' },   // value = HP restored, no timer
     thorns:    { label: 'Thorns', reflectK: 0.3, stackable: 3, decrement: 'ownTurnEnd', desc: 'Thorns: adjacent attackers take damage (30% of this unit\'s higher stat) when they hit it. Stacks to 3.' },
     zoc:       { label: 'Zone of Control', zocRangePenalty: 1, decrement: 'ownTurnEnd', desc: 'Zone of Control: enemies that start a Move adjacent to this unit have 1 less Move range.' },
-    siege:     { label: 'Sieged', rangeDelta: 1, blocks: ['move', 'dash'], decrement: 'ownTurnEnd', desc: 'Sieged: +1 range on ranged skills, but cannot move.' },
+    siege:     { label: 'Sieged', rangeDelta: 1, blocks: ['move', 'dash', 'blink'], decrement: 'ownTurnEnd', desc: 'Sieged: +1 range on ranged skills, but cannot move.' },
     standfast: { label: 'Stand Fast', armorBonus: 20, decrement: 'ownTurnEnd', desc: 'Stand Fast: +20% armor against physical hits.' },
-    emplaced:  { label: 'Emplaced', armorBonus: 20, weaponBonus: 0.15, blocks: ['move', 'dash'], desc: 'Emplaced: +1 range and +15% damage on weapon skills, +20% armor, cannot move.' },
+    emplaced:  { label: 'Emplaced', armorBonus: 20, weaponBonus: 0.15, blocks: ['move', 'dash', 'blink'], desc: 'Emplaced: +1 range and +15% damage on weapon skills, +20% armor, cannot move.' },
     entrench:  { label: 'Dug In', weaponBonus: 0.3, decrement: 'ownTurnEnd', desc: 'Dug In: weapon skills deal +30% this turn.' },
     empty_mind:{ negative: true, label: 'Empty Mind', noManaRegen: 1, decrement: 'ownTurnEnd', desc: 'Empty Mind: no mana returns at the start of its turns.' },
     steeled:   { label: 'Steeled', damageTakenMultiplier: 0.7, decrement: 'ownTurnEnd', desc: 'Steeled: takes 30% less damage.' },

@@ -1188,7 +1188,7 @@ function targets(u,a,own){
   return (A.k==='dmg'?standing():alive()).filter(t=>{
     if(A.recall&&t===u||LO.fears(u,t)||A.swap&&t!==u&&!LO.fearOk(LO.fearOf(u),u,t.x,t.y,dist))return false; // Fear: never at its source, no swap that brings it nearer
     if((A.nearCart&&!LO.cartNear(u,t))||(A.onlyCart&&t!==LO.cartOf(u)))return false; // the Carter: an ally beside her cart; the cart itself
-    if(!LO.rw.targetOk(u,A,t))return false;
+    if(!LO.rw.targetOk(u,A,t)||!LO.nw.canLand(u,a,t))return false;
     if(!(A.linkReach&&t===LO.linkOf(u))&&!LO.rw.farOk(u,A,t)&&!inRange(u,A,t.x,t.y)&&!(A.riftReach&&LO.nearRift(rifts,u,t,A.r,dist)))return false;
     if(A.linkAlly&&(t===u||t===u.link)||A.drawOut&&(t===u||!LO.rune.drawable(t)))return false;
     if(A.k==='heal'&&A.linkToo&&t===u){const l=LO.linkOf(u);if(l&&(l.hp<l.max||NEG.some(k=>l.st[k])))return true}
@@ -1202,6 +1202,15 @@ function targets(u,a,own){
     return false;
   });
 }
+// Where a blink may land (user, 2026-12-25: the player chooses): beside its target (your own hex too, if you stand there), or any free hex within its reach
+function blinkSpots(u,id,t){const B=LO.nw.blinkKind(id),o=[];if(!B||B==='beside'&&!t)return o;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=B==='beside'?dist({x,y},t):dist({x,y},u),me=x===u.x&&y===u.y;if(d!==1&&(B==='beside'||d<1||d>B))continue;
+    if(me||freeHex(u,x,y)&&!noStop(x,y)&&LO.fearOk(LO.fearOf(u),u,x,y,dist))o.push({x,y})}
+  return o}
+const landSpots=()=>preview&&mode&&!isMove(mode)&&active&&!isAI(active)&&LO.nw.blinkKind(mode)&&!isBlocked(active,'blink')&&(preview.unit||preview.self)?blinkSpots(active,mode,preview.unit):[];
+// The hex the game would pick itself: shown first, so Confirm alone is enough
+function landFirst(){if(!landSpots().length)return;const n=LO.nw.blinkKind(mode),e=(AB[mode].triggers||[]).flatMap(g=>g.effects||[]).find(e=>e.type==='teleport');if(!e)return;
+  const from=preview.unit||alive().filter(f=>f.team!==active.team&&!hidden(f,active)).sort((a,b)=>dist(a,active)-dist(b,active))[0],h=from&&TA.hexFor(active,e.mode,from,e.hexes)||(n==='beside'?{x:active.x,y:active.y}:null);if(h&&landSpots().some(q=>q.x===h.x&&q.y===h.y))preview.land={x:h.x,y:h.y}}
 const freeHex=(u,x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!LO.wallBlocks(walls,x,y,u.team)&&!at(x,y);
 const raiseSpots=(u,a)=>corpses.length&&AB[a]&&AB[a].corpseRaise?LO.raiseSpots(corpses,u,AB[a],dist,(x,y)=>freeHex(u,x,y)):[]; // Necromancer: corpse hexes a raise can use now
 // Where a summon can go: the corpses in reach when a raise has them (it rises there), otherwise the free hexes beside the summoner (a Bone Golem needs corpses).
@@ -1225,7 +1234,7 @@ const blockReason=(u,a)=>{
   if(A.needsDebt&&!u.debt)return 'You owe no Debt.';
   {const rb=LO.rw.block(u,A);if(rb)return rb}
   {const rb=LO.rune.block(u,A);if(rb)return rb}
-  if(A.dashLine&&isBlocked(u,'dash'))return blocker(u,'dash')+'.';
+  if((A.dashLine||LO.nw.dashes(A,a))&&isBlocked(u,'dash'))return blocker(u,'dash')+'.';
   if(A.corpse&&!corpseAims(u,LO.resolve(u,A)).length)return 'No corpse in range.';
   if(A.corpseRaise&&A.corpseRaise.only&&!raiseSpots(u,a).length)return 'Needs '+A.corpseRaise.n+' corpses within '+CR.corpses.reach+' hexes, one of them clear.';
   if(A.winch){if(!gateShut())return 'The gate is already open.';if(!onWinch(u))return 'Stand on the winch to work it.'}
@@ -1343,8 +1352,8 @@ const TA={
     return TR.pickTeleportHex(mode,t,anchor,hexes===undefined?undefined:hexes+(mode==='towardTarget'&&LO.vanguardOn(t)?CR.statuses.stance_vanguard.gapReach:0),{dist,all:()=>all,free:(x,y)=>!ROCKS.includes(x+','+y)&&!at(x,y)&&!noStop(x,y)&&LO.fearOk(LO.fearOf(t),t,x,y,dist)});
   },
   teleport(t,mode,anchor,hexes){
-    if(!anchor||isBlocked(t,'dash'))return;
-    let h=TA.hexFor(t,mode,anchor,hexes);const cut=CUR&&CUR.u===t?LO.nw.rushEnd(t,CUR.a,h):null;
+    const bl=CUR&&CUR.u===t&&LO.nw.blinkKind(CUR.a);if(!anchor||isBlocked(t,bl?'blink':'dash'))return;
+    let h=bl&&t.landAt&&blinkSpots(t,CUR.a,anchor).some(q=>q.x===t.landAt.x&&q.y===t.landAt.y)?t.landAt:TA.hexFor(t,mode,anchor,hexes);if(h&&h.x===t.x&&h.y===t.y)h=null;const cut=CUR&&CUR.u===t?LO.nw.rushEnd(t,CUR.a,h):null;
     if(cut){t.rushCut=true;say(`${t.n} is stopped by ${cut.by.n}`);h=cut.x===t.x&&cut.y===t.y?null:cut} // None Shall Pass
     if(h){const x0=t.x,y0=t.y;if(t===active)t.hexMoved=(t.hexMoved||0)+dist(t,h);t.x=h.x;t.y=h.y;if(CUR&&CUR.u===t)t.aim=0;if(window.FX)FX.blink(x0,y0,h.x,h.y);say(`${t.n} blinks`);if(LO.pv.has(t,'afterimage'))t.afterimg=true;trapCheck(t)}
   },
@@ -1570,7 +1579,7 @@ function act(u,a,t,aim,how){
   let meta=null; // Metamagic: the next spell takes Widen / Reach / Twin and uses them up
   if(LO.isSpell(A)&&A.k!=='self'&&A.k!=='summon'&&(u.st.widen>0||u.st.reach>0||u.st.twin>0)){meta={widen:u.st.widen>0,reach:u.st.reach>0,twin:u.st.twin>0};u.st.widen=u.st.reach=u.st.twin=0}
   meta=LO.nw.meta(u,A,meta); // Linger, Overload
-  spent+=cost(u,a);if(qcOn(u,a))u.st.quickcast=0;u.rushCut=false;noteAbility(u,a,t);if(u.hp<=0)return;payHp(u,A);
+  spent+=cost(u,a);if(qcOn(u,a))u.st.quickcast=0;u.rushCut=false;noteAbility(u,a,t);u.landAt=null;if(u.hp<=0)return;payHp(u,A);
   if(LO.nw.rushShort(u,A,t))return; // the charge was stopped before it got there
   LO.lienUse(u,A); // a lien: each skill adds to what is owed
   {const w=LO.wordBreaker(u,A,alive(),dist);if(w){breakWord(w,u,A);return}} // Break the Word: the spell fizzles, its cost spent
@@ -1910,7 +1919,7 @@ const PVENV={units:()=>units?alive():[],dist:(a,b)=>dist(a,b),ht:(x,y)=>ht(x,y),
   banners:()=>banners,traps:()=>traps,wilds:()=>wilds,rains:()=>rains,reach:(u,n)=>reach(u,n),walk:(u,x,y,n)=>moveTo(u,x,y,0,n,false),leap:(u,x,y)=>leapTo(u,x,y),pushPath:(t,from,n)=>pushPath(t,from,n,'push'),blocked:(u,k)=>isBlocked(u,k),inRange:(u,A,x,y)=>inRange(u,A,x,y),
   chain:r=>{springChain(r,null);checkEnd()},free:(u,x,y)=>freeHex(u,x,y)&&!noStop(x,y),canAttack:(w,t)=>{if(t.hp<=0||w.hp<=0||!LO.canRiposte(w,t)||blockReason(w,w.attackId)||hidden(t,w))return false;const A=LO.resolve(w,AB[w.attackId]);return canHit(w,A,w,t)&&!(A.throwAside&&dist(w,t)>1)},
   show:(A,el,u,aim)=>{if(window.FX)FX.cast(u,'rune_release',Object.assign({k:'dmg',tags:['spell','area',el],parts:[{stat:'magic',k:1,element:el}]},A),null,A.self?{x:u.x,y:u.y}:{x:aim.x,y:aim.y})},
-  rushHex:(u,id,t)=>{const e=(AB[id].triggers||[]).flatMap(g=>g.effects||[]).find(e=>e.type==='teleport');return e&&e.mode==='towardTarget'?TA.hexFor(u,e.mode,t,e.hexes):null},
+  rushHex:(u,id,t)=>{const e=(AB[id].triggers||[]).flatMap(g=>g.effects||[]).find(e=>e.type==='teleport');return e&&(e.mode==='towardTarget'||e.mode==='behindTarget')?TA.hexFor(u,e.mode,t,e.hexes):null},
   tiles:(A,u,aim)=>SH.footprint(A,u,aim,inb),caught:(A,u,aim)=>{const f=SH.footprint(A,u,aim,inb);return alive().filter(m=>f.some(([x,y])=>covers(m,x,y)))},ap:n=>{bonus+=n},
   tell:(u,t)=>{if(tm(u)===VIEWER)say(t)},
   strikeAs:(w,a,t)=>{const A=LO.resolve(w,AB[a]);EV({ev:'ab',actor:w.n,tt:tm(w),ab:a,tgt:t.n,cost:A.c,left:0}); // Shadow Double: the log and the show are those of the real one
@@ -1959,7 +1968,7 @@ function shoreSteps(J){const out=new Map(),q=[];for(let y=0;y<H;y++)for(let x=0;
   return out}
 const elemental=(A,el)=>(A.parts||[]).some(p=>p.element===el);
 const arrowlike=(u,t,A)=>A.k==='dmg'&&under(t)&&(A.parts||[]).some(p=>p.stat==='physical')&&!LO.meleeHit(u,A,dist(u,t)); // a shot cannot reach someone under water
-function waterBlock(u,what){if(!WATER.size||afloat(u))return'';if(trapped(u)&&(what==='move'||what==='dash'||what==='forcedMove'))return'Held in ice';return what==='ability'&&under(u)?'Under water':''}
+function waterBlock(u,what){if(!WATER.size||afloat(u))return'';if(trapped(u)&&(what==='move'||what==='dash'||what==='blink'||what==='forcedMove'))return'Held in ice';return what==='ability'&&under(u)?'Under water':''}
 function douse(u){if(u.st.burn&&u.hp>0&&depthOf(u)){u.st.burn=null;say(`The water puts ${u.n} out`)}}
 function iceTurn(u){ // start of a turn: the caster's ice ages; whoever is under it drowns
   if(!ICE.size)return;let gone=0;
@@ -2523,7 +2532,7 @@ function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHEL
   SPLASH=mine&&A&&preview?splashOf(A):null;
   {const u=mine&&A&&preview?aimPrim(A):null;AIMT=u&&u!==active?{u,bad:harmful(A)}:null} // outlined on the board (COMPOSE) and lit in the turn bar
   $('bar').innerHTML=queue().map(q=>q.cast?`<div class="chip cast ${q.u.team}" ${dd(`${q.u.n}'s ${AB[q.cast].n} resolves here.`)}><span>✦</span><small>${q.u.g}</small></div>`:`<div class="chip ${q.u.team} ${q.now?'now':''} ${q.again?'again':''} ${AIMT&&AIMT.u===q.u?(AIMT.bad?'tgt':'tgt good'):''}" ${holdU(shown(q.u))}>${portraitHTML(q.u,q.u.baseTeam)}</div>`).join('');
-  const mm=mvMap(),tg=A&&A.k!=='summon'?targets(active,mode,!isAI(active)):[],stl=A&&A.k==='summon'?summonTiles(active,mode):A&&A.corpse?corpseAims(active,A).map(c=>c.x+','+c.y):[],rg=A?A.r:-1;
+  const mm=mvMap(),tg=A&&A.k!=='summon'?targets(active,mode,!isAI(active)):[],stl=A&&A.k==='summon'?summonTiles(active,mode):A&&A.corpse?corpseAims(active,A).map(c=>c.x+','+c.y):landSpots().map(q=>q.x+','+q.y),rg=A?A.r:-1;
   LAST=[mm,tg,stl,A];drawBoard(mm,tg,stl,A);
   const L=left(),pinned=isBlocked(active,'move'),movedLock=CR.movement.standardMoveOncePerTurn&&active.hasMovedThisTurn;
   if(BATTLE&&BATTLE.coach&&mine)coachCheck(L);
@@ -2540,6 +2549,7 @@ function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHEL
   else if(mine&&A&&preview&&A.release&&preview.unit&&LO.rune.total(active))hint=`Confirm to strike ${preview.unit.n} and release ${LO.rune.letsGo(active,A)}. Your own are not harmed.`;
   else if(A&&LO.nw.places[A.place])hint=preview?'Confirm, or tap another gold hex.':placeAsk(A);
   else if(A&&A.place)hint=preview?(A.place==='advance'?`Confirm to send ${active.orderFor.n} there.`:A.place==='drive'?`Confirm to drive ${active.quarry.n} there.`:A.place==='spring'?'Confirm to set that trap off.':'Confirm to rise there.'):A.place==='advance'?(active.orderFor?`Tap where ${active.orderFor.n} should go, or another ally.`:'Tap the ally to send.'):A.place==='drive'?'Tap a gold tile: where to drive your Quarry.':A.place==='spring'?'Tap one of your traps.':'Tap a hex of your own ground.';
+  else if(mine&&A&&landSpots().length)hint=preview.land?'You land on the bright hex. Tap a gold hex to change it, or Confirm.':'Tap a gold hex to land on.';
   else if(mine&&A&&preview)hint=!TEACH?aimHint(A):`Confirm, or tap ${preview.unit?preview.unit.n:preview.self||A.self?'yourself':'the same tile'} again, to use ${A.n}${preview.unit?' on '+preview.unit.n:''}. Tap another target to re-aim.`;
   else if(inspect&&!mode)hint=inspect;
   else if(isMove(mode))hint='Tap a green tile to move.';
@@ -2598,7 +2608,7 @@ function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHEL
   fitTags();placeHint();placeCoach();
   if(active!==FOCUSED){const first=!FOCUSED||FOCUSED==='pl';FOCUSED=active;FPOS=active.x+','+active.y;FPV=null;first?focusActive():camTurn()}
   else if(FPOS!==active.x+','+active.y){FPOS=active.x+','+active.y;if(!hidE(active)&&!CAM.f&&!CAM.on)reveal(active.x,active.y)} // it moved: keep it in sight
-  if(cfm||look){const q=look?FOCUS:preview.unit||(preview.self?active:preview),k=q.x+','+q.y;if(FPV!==k){FPV=k;reveal(q.x,q.y)}}else if(FPV){FPV=null;if(!CAM.on)reveal(active.x,active.y)} // the target must not hide under the cards
+  if(cfm||look){const q=look?FOCUS:preview.unit||(preview.self?preview.land||active:preview),k=q.x+','+q.y;if(FPV!==k){FPV=k;reveal(q.x,q.y)}}else if(FPV){FPV=null;if(!CAM.on)reveal(active.x,active.y)} // the target must not hide under the cards
   askMenu();
 }
 const LV_ISO=1.1; // screen height of one level, in hex radii: about a unit's height (user, 2026-11-28; was .55)
@@ -2755,7 +2765,7 @@ function boardSig(mm,tg,stl,A,w,hh,dpr){
   const aim=!!(A||(tg&&tg.length)); // only aiming reads where units stand (range, targets); glyphs under units are hidden in COMPOSE
   const U=(units||[]).concat(totems).map(u=>[aim?u.x+','+u.y+','+(u.hp>0?1:0)+','+(seenU(u)?1:0):'',u.cast?[u.cast.a,u.cast.tile&&u.cast.tile.x,u.cast.tile&&u.cast.tile.y,u.cast.t&&u.cast.t.hp>0?u.cast.t.x+','+u.cast.t.y:'',u.cast.boss?BOSS.danger(u).join(';'):''].join(':'):''].join(','));
   let tex=(window.PROPART?PROPART.arrived():0)+(window.ROOMS?ROOMS.loaded():0)+(window.CITY?CITY.loaded():0);for(const k in TEXI)if(TEXI[k].ok)tex++;
-  return [ARENA?ARENA.sig():'',PACKS.map(p=>p.x+','+p.y).join(' '),w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
+  return [preview&&preview.land?preview.land.x+','+preview.land.y:'',ARENA?ARENA.sig():'',PACKS.map(p=>p.x+','+p.y).join(' '),w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
     [...mm.keys()].join(' '),(tg||[]).map(u=>u.x+','+u.y).join(' '),(stl||[]).join(' '),A?oid(A):'',aim&&active?active.x+','+active.y:'',
     PREV?[[...PREV.tiles].join(' '),[...PREV.hit].join(' '),PREV.ally?1:0].join('|'):'',SPLASH?[...SPLASH.tiles].join(' ')+'|'+[...SPLASH.hit].map(f=>f.x+','+f.y).join(' '):'',
     OBJ&&OBJ.set?[...OBJ.set].join(' '):'',PL?[PL.sel?PL.sel.x+','+PL.sel.y:'',POS.P.join(' ')].join('|'):'',HZ?ROUND():'',
@@ -3110,6 +3120,7 @@ function drawBoard(mm,tg,stl,A){
     else if(A&&A.r&&inRange(active,aimSpec(A),x,y)&&(x!==active.x||y!==active.y||A.k==='heal'||A.k==='buff'))col=['rgba(78,165,204,.4)','#4ea5cc'];
     if(col&&A&&!mm.has(k)&&!stl.includes(k)&&lofBlock(active,LO.siegeA(active,A),active,x,y))col=['rgba(150,45,45,.36)','#c96a62']; // no clear shot there
     if(col)poly(C,col[0],col[1],2);
+    if(preview&&preview.land&&preview.land.x===x&&preview.land.y===y)poly(C,'rgba(150,235,160,.62)','#f4fff0',4); // the hex a blink will land on
     if(DEP&&DEP.has(k)&&!ROCKS.includes(k))poly(C,PL.sel&&PL.sel.x===x&&PL.sel.y===y?'rgba(226,178,76,.35)':'rgba(78,165,204,.32)',PL.sel&&PL.sel.x===x&&PL.sel.y===y?'#e2b24c':'#4ea5cc',2.5);
     if(OBJ&&OBJ.set&&OBJ.set.has(k)){poly(C,'rgba(226,178,76,.2)','#e2b24c',2.5);gl=1;if(!nolab){g.fillStyle='#e2b24c';g.font=`700 ${Math.round(R*.62)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',cx,cy+R*.05)}}
     if(HZN){const kn=HZN.get(k),kx=HZX.get(k);if(kn){poly(C,HZC[kn][0],HZC[kn][1],1.5);gl=1;if(!nolab){g.fillStyle=HZC[kn][1];g.font=`700 ${Math.round(R*.46)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kn].g,cx,cy-R*.12)}}else if(kx&&HZK[kx].lit){g.setLineDash([5,4]);poly(C,'rgba(255,170,60,.1)',HZC[kx][1],2);g.setLineDash([]);gl=1;if(!nolab){g.globalAlpha=.65;g.fillStyle=HZC[kx][1];g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kx].g,cx,cy-R*.12);g.globalAlpha=1}}} // hazards: lit now (filled), lighting next round (dashed)
@@ -3316,7 +3327,7 @@ function pick(m){
   if(LO.rw.choices(active,m)){SUB=m;mode=null;preview=null;inspect='';if(!menu)menu=active.secAbs.has(m)?'s':'p';render();return} // it opens its choices
   active.orderFor=null;SUB=null;menu=null;preview=null;
   if(m==='move'&&CR.movement.standardMoveOncePerTurn&&active.hasMovedThisTurn)return;
-  if(m!=='move'&&m!=='step'&&AB[m].k==='self'){mode=mode===m?null:m;preview=mode?{self:true}:null;inspect='';render();return} // self skills also wait for Confirm
+  if(m!=='move'&&m!=='step'&&AB[m].k==='self'){mode=mode===m?null:m;preview=mode?{self:true}:null;if(preview)landFirst();inspect='';render();return} // self skills also wait for Confirm
   mode=mode===m?null:m;inspect='';
   if(mode&&!isMove(mode)&&groundTargeted(AB[mode])&&AB[mode].self)preview={x:active.x,y:active.y}; // self-centred shapes show straight away; tap yourself to cast
   render();
@@ -3331,6 +3342,8 @@ async function tap(x,y){
   if(!mode||busy||isAI(active)){const same=ut&&(ut===FOCUS||ut===active);FOCUS=same?null:ut||null;TAPT=ut?null:{x,y};inspect=same?'':ut&&inspectable(ut)?'Hold a card for full status':ut?`${ut.n}: ${ut.hp}/${ut.max} HP · height ${fmtH(ht(x,y))}${stText(ut)?' · '+stText(ut):''}`:ICE.has(x+','+y)?'Ice':wet(x,y)?'Water: '+WADES[wet(x,y)].toLowerCase():(BLDG.has(x+','+y)?bldText(x+','+y):`Height ${fmtH(ht(x,y))} tile.${fieldText(x,y)} Hold a tile to read the height rules.`);render();return}
   const k=x+','+y;
   // Double tap: tapping the pending target or tile again does the same as the Confirm button
+  if(preview&&landSpots().some(q=>q.x===x&&q.y===y)&&!(preview.self&&x===active.x&&y===active.y)){ // a gold hex: land there. Again, or Confirm, does it
+    if(preview.land&&preview.land.x===x&&preview.land.y===y){await confirmAct();return}preview.land={x,y};render();return}
   if(preview){
     const pv=preview,same=pv.unit?ut===pv.unit:pv.self?(x===active.x&&y===active.y):(pv.x===x&&pv.y===y);
     if(same&&!pv.shots){await confirmAct();return}
@@ -3348,6 +3361,7 @@ async function tap(x,y){
   }else{
     const CA=LO.resolve(active,AB[mode]);
     if(ut&&LO.fears(active,ut)){preview=null;inspect='';render();$('hint').textContent=`${active.n} fears ${ut.n} and cannot target them.`;return}
+    if(ut&&ut!==active&&!hidden(ut,active)&&!LO.nw.canLand(active,mode,ut)&&dist(active,ut)<=CA.r+1){preview=null;inspect='';render();$('hint').textContent=`There is no free hex beside ${ut.n} that ${CA.n} can reach.`;return}
     if(LO.castAims(CA)){ // a cast can be aimed at a unit or at any hex in range, empty ones included
       const seen=ut&&(ut.team===active.team||!hidden(ut,active));
       if(!(seen&&targets(active,mode,true).includes(ut))){
@@ -3356,7 +3370,7 @@ async function tap(x,y){
       }
     }else if(!ut||!targets(active,mode,true).includes(ut))return;
     const n=AB[mode].shots; // several shots: each tap aims the next one (the same foe may take more than one); Confirm sends any left over at the last
-    preview=n?{unit:ut,shots:(preview&&preview.shots&&preview.shots.length<n?preview.shots:[]).concat(ut)}:{unit:ut};render();return; // tap shows the target's card and the prediction; Confirm acts
+    preview=n?{unit:ut,shots:(preview&&preview.shots&&preview.shots.length<n?preview.shots:[]).concat(ut)}:{unit:ut};landFirst();render();return; // tap shows the target's card and the prediction; Confirm acts
   }
   mode=null;menu=null;preview=null;inspect='';
   if(!over&&active.hp<=0){say(`${active.n} falls`);nextTurn();return} // e.g. killed by a counter on its own turn
@@ -3376,11 +3390,12 @@ function askMenu(){
   const bw=$('bw'),cv=$('cv'),box=bw.getBoundingClientRect(),c=cv.getBoundingClientRect(),R=FXP?FXP.R:24,w=el.offsetWidth,hh=el.offsetHeight,m=8;
   const rect=q=>{const e=$(q);return e&&e.offsetHeight?e.getBoundingClientRect():null},hint=rect('hint'),top=rect('top');
   const L=box.left+m,Rt=box.right-m,T=Math.max(box.top,top?top.bottom:0,hint?hint.bottom:0)+m,B=box.bottom-m;
-  const px=c.left+h.cx,py=c.top+h.cy,gap=R*1.15,mid=Math.max(T,Math.min(B-hh,py-R*.8-hh/2)),cx=Math.min(Math.max(L,px-w/2),Rt-w);
+  const px=c.left+h.cx,py=c.top+h.cy,LAND=landSpots().length>0,gap=R*(LAND&&preview.unit?2.75:1.15),mid=Math.max(T,Math.min(B-hh,py-R*.8-hh/2)),cx=Math.min(Math.max(L,px-w/2),Rt-w);
   const me=HITS.find(q=>q.x===active.x&&q.y===active.y),un=q=>({left:c.left+q.cx-R*.6,right:c.left+q.cx+R*.6,top:c.top+q.cy-R*1.6,bottom:c.top+q.cy+R*.4}); // a unit's body on screen
   const pan=['cards','info','cam'].map(rect).filter(Boolean).map((r,i)=>({left:r.left,right:r.right,top:r.top-(i?0:28),bottom:r.bottom})),keep=[un(h)].concat(me&&me!==h?[un(me)]:[]);
   const meets=(x,y,r)=>x<r.right&&x+w>r.left&&y<r.bottom&&y+hh>r.top,ok=([x,y])=>x>=L&&x+w<=Rt&&y>=T&&y+hh<=B&&!pan.some(r=>meets(x,y,r));
-  const spots=[[px+gap,mid],[px-gap-w,mid],[cx,py-R*1.8-hh],[cx,py+R*.9]].filter(ok);
+  const spots=[[px+gap,mid],[px-gap-w,mid],[cx,py-R*(LAND?3.1:1.8)-hh],[cx,py+R*(LAND?2.6:.9)]].filter(ok);
+  if(LAND&&preview.self)spots.splice(0,spots.length,...[[(L+Rt-w)/2,B-hh],[(L+Rt-w)/2,T],[L,B-hh],[Rt-w,B-hh]].filter(ok)); // the landing hexes lie all round the unit: keep the answer off them
   let [x,y]=spots.find(p=>!keep.some(r=>meets(...p,r)))||spots.find(p=>!meets(...p,keep[0]))||spots[0]||[px+gap,mid];
   if(!spots.length){ // no clean place (the tile is at the edge, or under a panel): on screen, and clear of the panels
     if(x+w>Rt)x=Math.min(px-gap,Rt)-w;if(x<L)x=cx;
@@ -3401,7 +3416,7 @@ async function confirmAct(how){ // how: 'follow' or 'spot', for a cast on a hex 
     render();return;
   }
   const a=mode,A=LO.resolve(active,AB[a]),pv=preview;preview=null;
-  active.shotList=pv.shots?pv.shots.slice():null;
+  active.shotList=pv.shots?pv.shots.slice():null;active.landAt=pv.land||null;
   const r=pv.self&&A.k==='self'?act(active,a):A.k==='summon'?summon(active,a,pv.x,pv.y):pv.unit?(how==='spot'?act(active,a,null,{x:pv.unit.x,y:pv.unit.y},'spot'):act(active,a,pv.shots?pv.shots[0]:pv.unit)):act(active,a,how==='follow'?ask:null,A.self?{x:active.x,y:active.y}:{x:pv.x,y:pv.y},how);
   mode=null;menu=null;inspect='';
   if(r&&r.then){busy=true;render();try{await r}finally{busy=false}if(over){render();return}} // the casting sequence
