@@ -346,14 +346,31 @@ function strip(n){let i=PICT[n];if(!i){i=PICT[n]=new Image();i.onload=()=>{i.ok=
 const DARK=new Set(['crypt','cave','obsidian','volcanic','undercroft']),STONY='rgba(24,20,40,.34)',COURT=new Set(['hall','wardhall','library','parlor','counting','chapel','greenroom','circle']);
 const TREES={snow:()=>'snowpine',highland:()=>'pine',deepwood:r=>r()<.55?'pine':'oak'},WETT=r=>r()<.5?'birch':'oak';
 // How tall the tallest version of each stands, in hex units. A person is 2.3 of them, a hex 1.7 across.
-const TALL={oak:4.7,pine:5.4,birch:4.8,snowpine:5.2,dead:4,boulder:1.9,boulder_snow:1.9,reeds:1.8,stump:1.15,crates:1.75,barrels:1.55,brazier:1.75,tent:3.1,banner:3.5,signpost:2.5,lantern:3.5,hay:2.2,logs:1.7,
-  pillar:2.7,column:3.9,grave:1.6,bones:.95,standing:3,obelisk:3.9,cairn:2.1,ice:3,crystal:2.3,table:1.5,table_rough:1.45,table_round:1.45,table_stone:1.45,armchair:1.75,chair:1.6,stool:.85,altar:2,lectern:2.05,candles:2.75,throne:2.75,cupboard:2.1,cart:3.2,wagon:3.9,wagon2:3.9},NV={cart:3,wagon:3,wagon2:3}; // NV: versions, where a strip has another number than its letter
+const TALL={oak:5.6,pine:6.6,birch:5.6,snowpine:6.3,dead:4.6,boulder:1.9,boulder_snow:1.9,reeds:1.8,stump:1.15,barrels:1.55,brazier:1.75,tent:3.5,banner:4,signpost:2.7,lantern:4,hay:3,logs:1.9,
+  pillar:3.2,column:4.5,grave:1.6,bones:.95,standing:3.6,obelisk:4.7,cairn:2.3,ice:3.5,crystal:2.3,table:1.5,table_rough:1.45,table_round:1.45,table_stone:1.45,armchair:1.75,chair:1.6,stool:.85,altar:2,lectern:2.05,candles:2.75,throne:2.75,cupboard:2.1,wagon:3.9,
+  fountain:2.3,fountain_top:2.3,fountain_lion:2.7,crates_a:1.95,crates_b:2,well_tile:3.5,well_moss:3.5,well_iron:3.6,well_brick:3.7,cart_pies:3.7,cart_fruit:3.7,cart_soup:3.7,cart_spice:3.7,cart_bread:3.7,handcart:2.1,wagon_cover:4,stall_red:4.2,stall_blue:4.2,winch:1.75,winch_iron:1.8},NV={wagon:3}; // NV: versions, where a strip has another number than its letter
+// Props that turn with the board (user, 2026-12-24): a strip of three views of one thing, its front to the lower left, straight left and to the
+// upper left; the right-hand views are these mirrored. The number: where in the frame's height the middle of its tile lies (printed by build.py).
+const TURN={fountain:.712,fountain_top:.712,fountain_lion:.783,crates_a:.759,crates_b:.759,well_tile:.858,well_moss:.826,well_iron:.861,well_brick:.819,cart_pies:.83,cart_fruit:.827,cart_soup:.842,cart_spice:.833,handcart:.792,
+  wagon_cover:.824,cart_bread:.842,stall_red:.798,stall_blue:.798,winch:.761,winch_iron:.773};
+for(const n in TURN)NV[n]=3;
+// things that take up several hexes (data/big_props.js): which one this tile belongs to; the whole is one picture, painted a slice a tile
+const S3=Math.sqrt(3),bigOf=E=>E.ride===undefined&&typeof LOFM!=='undefined'&&LOFM&&LOFM.big&&LOFM.big[E.x+','+E.y]||null,food=(E,r)=>window.GAME_BIG?GAME_BIG.food(E.x,E.y):r()<.5;
+const FOOD=['cart_bread','cart_fruit','cart_pies','cart_soup','cart_spice'],one=(L,r)=>L[Math.floor(r()*L.length)],meal=(E,r)=>window.GAME_BIG?FOOD[Math.floor(GAME_BIG.rnd(E.x,E.y,11)*5)]:one(FOOD,r);
+// The way a thing's front points on the board: along the row or one of the slants (0 to 5, 60 degrees each, 0 along the row). Toward open
+// ground no more than a level away, and rather to the near side, where its front is seen when a map opens.
+function facing(E,r){const B=bigOf(E);if(B)return B.d;const w=[2,3,4,2,1,1],W=typeof HT==='undefined'?null:HT,o=E.y&1;let best=0,top=-1;
+  [[1,0],[o,1],[o-1,1],[-1,0],[o-1,-1],[o,-1]].forEach(([dx,dy],d)=>{const x=E.x+dx,y=E.y+dy,k=x+','+y,h=W&&W[y]&&W[y][x];
+    const open=!W||h!==undefined&&!VOID.has(k)&&!ROCKS.includes(k)&&Math.abs(h-W[E.y][E.x])<=1,s=(open?10:0)+w[d]*r();if(s>top){top=s;best=d}});return best}
 // letter: [versions in the strip, foot (hex units the base reaches in front of the tile's middle), (E, r) => strip or [strip, versions allowed], {sh: shadow, glow, dark: darker underground, k: scale}]
 const PICS={t:[6,.2,(E,r)=>(TREES[E.theme]||(WET.has(E.theme)?WETT:r=>{const k=r();return k<.2?'pine':k<.42?'birch':'oak'}))(r),{sh:.85}],
   T:[6,.3,()=>['oak',[1,2]],{sh:1.2,k:1.2}],d:[6,.22,()=>'dead',{sh:.6}],b:[6,.45,E=>E.theme==='snow'?'boulder_snow':'boulder',{sh:.95,dark:1}],r:[6,.4,()=>'reeds',{sh:.65}],U:[6,.38,()=>'stump',{sh:.7}],
-  c:[4,.52,(E,r)=>!DARK.has(E.theme)&&!COURT.has(E.theme)&&r()<.22?'cart':'crates',{sh:.9}],
-  // wagon: open, covered, hay; wagon2: cage, water barrel, wreck. A wagon that moves in a scene is the hay one, or the covered one under its driver
-  '{':[3,.9,(E,r)=>E.ride!==undefined?['wagon',[E.ride?1:2]]:r()<.6?'wagon':'wagon2',{sh:1.7}],V:[4,.48,()=>'barrels',{sh:.85}],f:[4,.32,()=>'brazier',{sh:.55,glow:[1,1.3,'255,150,50',.32]}],e:[4,.72,()=>'tent',{sh:1.35}],n:[4,.12,()=>['banner',[0,2,3]],{sh:.35}],'<':[4,.12,()=>['banner',[1]],{sh:.35}],
+  c:[3,0,(E,r)=>!DARK.has(E.theme)&&!COURT.has(E.theme)&&r()<.22?'handcart':r()<.5?'crates_a':'crates_b',{sh:.95}],
+  // a wagon that moves in a scene (seen from one side only) is the hay one, or the covered one under its driver
+  '{':[3,.9,(E,r)=>E.ride!==undefined?['wagon',[E.ride?1:2]]:'wagon_cover',{sh:1.7}],
+  1:[3,0,(E,r)=>WET.has(E.theme)||E.theme==='forest'||E.theme==='deepwood'?'well_moss':E.theme==='city'?one(['well_iron','well_brick','well_tile'],r):one(['well_tile','well_moss','well_brick'],r),{sh:.95}],
+  2:[3,0,(E,r)=>bigOf(E)?'fountain_top':r()<.4?'fountain':'fountain_lion',{sh:1.15}],3:[3,0,(E,r)=>food(E,r)?meal(E,r):'stall_red',{sh:1.5}],4:[3,0,(E,r)=>food(E,r)?meal(E,r):'stall_blue',{sh:1.5}],
+  winch:[3,0,E=>E.theme==='city'?'winch_iron':'winch',{sh:.9}],V:[4,.48,()=>'barrels',{sh:.85}],f:[4,.32,()=>'brazier',{sh:.55,glow:[1,1.3,'255,150,50',.32]}],e:[4,.72,()=>'tent',{sh:1.35}],n:[4,.12,()=>['banner',[0,2,3]],{sh:.35}],'<':[4,.12,()=>['banner',[1]],{sh:.35}],
   '(':[4,.12,()=>'signpost',{sh:.35}],L:[4,.14,()=>'lantern',{sh:.35,glow:[2.4,1.1,'255,190,100',.34]}],H:[4,.55,()=>'hay',{sh:1.05}],Q:[4,.55,()=>'logs',{sh:.95}],
   p:[4,.48,()=>'pillar',{sh:.8,dark:1}],z:[4,.45,()=>'column',{sh:.75,dark:1}],g:[4,.34,()=>'grave',{sh:.6,dark:1}],x:[4,.4,()=>'bones',{sh:.7}],S:[4,.42,()=>'standing',{sh:.75}],o:[4,.48,()=>'obelisk',{sh:.85}],
   C:[4,.42,()=>'cairn',{sh:.8}],i:[4,.5,()=>'ice',{sh:.95,glow:[.9,1.4,'140,210,255',.2]}],k:[4,.48,()=>'crystal',{sh:.85,glow:[.8,1.4,'70,235,215',.28]}],
@@ -362,25 +379,37 @@ const PICS={t:[6,.2,(E,r)=>(TREES[E.theme]||(WET.has(E.theme)?WETT:r=>{const k=r
   a:[4,.42,(E,r)=>['altar',[DARK.has(E.theme)?3:E.theme==='chapel'?0:Math.floor(r()*3)]],{sh:1,nf:1,glow:[1.7,1.1,'255,190,100',.26]}],O:[4,.3,(E,r)=>['lectern',DARK.has(E.theme)?[2,3]:[0,1]],{sh:.5,nf:1}],
   s:[4,.24,E=>['candles',DARK.has(E.theme)?[2,3]:[0,1]],{sh:.42,nf:1,glow:[2.3,1.2,'255,190,100',.36]}],j:[4,.42,(E,r)=>['throne',DARK.has(E.theme)?[3]:E.theme==='city'?[2]:[0,1]],{sh:.85,nf:1}],Z:[4,.4,()=>'cupboard',{sh:.95,nf:1}],
   P:[4,.4,(E,r)=>COURT.has(E.theme)?'armchair':r()<.6?'chair':'stool',{sh:.5}]};
-const HIGH={'{':4,t:5.6,T:5.9,d:4.1,e:3.2,n:3.6,'<':3.6,L:3.6,z:4,o:4,S:3.1,i:3.1,p:2.8}; // letters that stand over a person's head: how high
-for(const k in PICS){const h=HIGH[k]||(k==='c'?3.3:2.8);PICS[k].box=[k==='T'?4:k==='t'?3.4:k==='d'?2.7:k==='e'?2.2:k==='{'?2.9:k==='c'?2.2:1.5,h+.2,1.1]}
+const POOL=2.18; // a pool seven hexes wide, against a fountain on one
+const HIGH={'{':4.6,1:3.6,2:3,3:4,4:4,t:6.7,T:7,d:4.7,e:4.4,n:4.1,'<':4.1,L:4.1,z:4.6,o:4.8,S:3.7,i:3.6,p:3.3,H:3}; // letters that stand over a person's head: how high
+for(const k in PICS){const h=HIGH[k]||(k==='c'?3.3:2.8);PICS[k].box=[k==='T'?4.8:k==='t'?4:k==='d'?3.1:k==='e'?2.5:k==='{'?3.1:'234'.includes(k)?2.8:k==='c'?2.4:k==='H'?1.9:1.6,h+.2,1.1]}
 // paints letter k's picture; false when it has none ready
+// a strip's picture for the way the thing faces: [frame, mirrored]
+const viewOf=(E,d)=>{const a=d*Math.PI/3,q=E.rot(Math.cos(a),Math.sin(a),E.th);return[[1,1],[0,1],[0,0],[1,0],[2,0],[2,1]][(Math.round(Math.atan2(q[1],q[0])*3/Math.PI)+6)%6]};
+// a turning strip painted by city.js as part of the ground (crates, handcarts, pools): `s` hex units to a pixel of the strip, `at` the point of each frame that goes to P
+function stamp(E,name,d,P,s,at){const im=strip(name);if(!im)return false;const [i,fl]=viewOf(E,d),fw=im.width/3,g=E.g,u=s*E.R,[ax,ay]=at?at[i]:[0,0],x0=fw/2+ax,y0=(TURN[name])*im.height+ay;g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(P[0],P[1]);if(fl)g.scale(-1,1);g.drawImage(im,i*fw,0,fw,im.height,-x0*u,-y0*u,fw*u,im.height*u);g.restore();return true}
+const GROWN={wagon_cover:{3:5,2:4.4},stall_red:{2:4.7},stall_blue:{2:4.7},tent:{3:5,2:4.2}}; // height on so many hexes
+const colsOf=(E,B)=>B.cols=B.tiles.map(([x,y])=>{const p=E.P2((x+.5*(y&1))*S3,y*1.5,0);return[p[0],p[2]===undefined?p[1]:p[2]]});
 function picture(E,k){
   const D=PICS[k];if(!D||!PIC_ON)return false;
+  const B=bigOf(E);if(B&&!B.pool&&B.tiles.length>1&&!E.whole){ // one slice: what lies nearest this tile across the screen; of two tiles in line the nearer to the camera has it all
+    const [rx,ry]=B.tiles[0],C=colsOf(E,B),me=C[B.i],px=v=>Math.round(v*E.dpr)/E.dpr,eps=E.R*.3;let lo=-1e5,hi=1e5;
+    for(let j=0;j<C.length;j++){if(j===B.i)continue;const dx=C[j][0]-me[0];if(Math.abs(dx)<eps){if(C[j][1]>me[1])return true;continue}if(dx<0)lo=Math.max(lo,px((C[j][0]+me[0])/2));else hi=Math.min(hi,px((C[j][0]+me[0])/2))}
+    const mx=B.tiles.reduce((a,[x,y])=>a+(x+.5*(y&1))*S3,0)/B.tiles.length,my=B.tiles.reduce((a,t)=>a+t[1]*1.5,0)/B.tiles.length,g=E.g;
+    g.save();g.beginPath();g.rect(lo,-1e5,hi-lo,2e5);g.clip();const r=picture({...E,x:rx,y:ry,wx:mx,wy:my,whole:B.tiles.length},k);g.restore();return r}
   const r=rng(E.x,E.y,k.charCodeAt(0)+31),w=D[2](E,r);if(!w)return false;
   const [name,only]=Array.isArray(w)?w:[w],im=strip(name);if(!im)return false;
-  const o=D[3],K=pen(E),g=E.g,n=NV[name]||D[0],i=only?only[Math.floor(r()*only.length)]:Math.floor(r()*n),fw=im.width/n,flat=E.s<1&&HIGH[k]?2.4/HIGH[k]:1, // the flat top-down view keeps tall things small: it has no height to show them in
-    u=E.R*E.s*flat*(o.k||1)*(.93+r()*.1)*TALL[name]/im.height,fn=window.ROOMS&&ROOMS.furn(E),flip=o.nf?false:E.ride!==undefined?E.flip<0:fn&&fn.flip!==undefined?fn.flip:r()<.5,[x,y]=K.P([0,0,0]);
-  K.shadow(o.sh*flat,.34,.06,.04);
+  const o=D[3],K=pen(E),g=E.g,n=NV[name]||D[0],mid=TURN[name],view=mid?viewOf(E,facing(E,r)):null,i=view?view[0]:only?only[Math.floor(r()*only.length)]:Math.floor(r()*n),fw=im.width/n,flat=E.s<1&&HIGH[k]?2.4/HIGH[k]:1, // the flat top-down view keeps tall things small: it has no height to show them in
+    u=E.R*E.s*flat*(o.k||1)*(.93+r()*.1)*(E.whole&&GROWN[name]&&GROWN[name][E.whole]||TALL[name]*(B&&B.pool?POOL:1))/im.height,fn=window.ROOMS&&ROOMS.furn(E),flip=view?!!view[1]:o.nf?false:E.ride!==undefined?E.flip<0:fn&&fn.flip!==undefined?fn.flip:r()<.5,[x,y]=K.P([0,0,0]);
+  if(!(B&&B.pool))K.shadow(o.sh*flat*(E.whole?1.5:1),.34,.06,.04);
   if(o.glow)K.glow([0,0,o.glow[0]*flat],...o.glow.slice(1));
   let src=im,sx=i*fw;
   if(o.dark&&DARK.has(E.theme)){const c=document.createElement('canvas');c.width=fw;c.height=im.height;const q=c.getContext('2d');q.drawImage(im,sx,0,fw,im.height,0,0,fw,im.height);q.globalCompositeOperation='source-atop';q.fillStyle=STONY;q.fillRect(0,0,fw,im.height);src=c;sx=0} // stone underground is darker
-  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(x,y+D[1]*flat*E.R*E.s);if(flip)g.scale(-1,1);g.drawImage(src,sx,0,fw,im.height,-fw*u/2,-im.height*u,fw*u,im.height*u);g.restore();
+  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(x,y+(mid?(1-mid)*im.height*u:D[1]*flat*E.R*E.s));if(flip)g.scale(-1,1);g.drawImage(src,sx,0,fw,im.height,-fw*u/2,-im.height*u,fw*u,im.height*u);g.restore();
   return true}
 const boxOf=k=>PIC_ON&&PICS[k]?PICS[k].box:BOX[k];
 function draw(E,k){
   if(!ART[k])return;const paint=e=>picture(e,k)||ART[k](pen(e),e,rng(e.x,e.y,k.charCodeAt(0)));
-  const [bw,up,dn]=boxOf(k)||[1.4,2.8,1.1];
+  const BG=PICS[k]&&bigOf(E),[bw,up,dn]=BG?[5.4,7,3]:boxOf(k)||[1.4,2.8,1.1];
   if(E.draft)return paint(E);
   if(E.key!==CKEY){CKEY=E.key;CACHE.clear()}
   const R=E.R,[cx,cy]=E.P2(E.wx,E.wy,E.d),dpr=E.dpr,ox=Math.floor((cx-R*bw)*dpr)/dpr,oy=Math.floor((cy-R*up)*dpr)/dpr,id=E.x+','+E.y+k;
@@ -389,5 +418,5 @@ function draw(E,k){
   const see=E.fade&&PIC_ON&&HIGH[k];if(see){E.g.save();E.g.globalAlpha*=E.fade}E.g.drawImage(c,ox,oy,c.width/dpr,c.height/dpr);if(see)E.g.restore(); // fade: something behind it must be seen
 }
 const BOX={},add=(k,fn,box)=>{ART[k]=fn;BOX[k]=box},wrap=(k,fn)=>{const old=ART[k];ART[k]=(K,E,r)=>fn(K,E,r,old)}; // wrap: draw letter k another way, with the old way at hand
-window.PROPART={pen,mat:(k,v)=>MAT[k]=v,draw,ground,fringe,cap,add,wrap,box:boxOf,pics:PIC_ON?PICS:{},high:k=>PIC_ON&&HIGH[k]||0,TALL,versions:n=>NV[n],strip,arrived:()=>Object.values(PICT).filter(i=>i.ok).length};
+window.PROPART={stamp,POOL,bigOf,pen,mat:(k,v)=>MAT[k]=v,draw,ground,fringe,cap,add,wrap,box:boxOf,pics:PIC_ON?PICS:{},high:k=>PIC_ON&&HIGH[k]||0,TALL,versions:n=>NV[n],TURN,strip,arrived:()=>Object.values(PICT).filter(i=>i.ok).length};
 })();

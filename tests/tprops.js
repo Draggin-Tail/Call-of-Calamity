@@ -4,11 +4,15 @@ const ok=(v,m)=>{console.log((v?'ok   ':'FAIL ')+m);if(!v)bad++};
 const size=f=>{const b=fs.readFileSync(f);return[b.readUInt32BE(16),b.readUInt32BE(20)]};
 global.window=global;global.location={search:''};global.Image=function(){return{}};
 require(G+'props.js');
-const P=PROPART.pics,themes=['plains','forest','meadow','snow','highland','deepwood','fen','cave','crypt','hall','parlor','ash'],lost=new Set(),uneven=new Set();
+const P=PROPART.pics,themes=['plains','forest','meadow','snow','highland','deepwood','fen','cave','crypt','hall','parlor','ash','city'],lost=new Set(),uneven=new Set();
 for(const k in P)for(const theme of themes)for(let i=0;i<20;i++){const w=P[k][2]({theme},()=>i/20);if(!w)continue;const [n,only]=Array.isArray(w)?w:[w],f=G+'props/'+n+'.png';
   if(!fs.existsSync(f)){lost.add(n);continue}const nv=PROPART.versions(n)||P[k][0];if(size(f)[0]%nv||only&&only.some(v=>v>=nv))uneven.add(n)}
 ok(Object.keys(P).length>=24&&!lost.size,'every painted prop has its picture '+[...lost]);
 ok(!uneven.size,'every strip divides into its versions '+[...uneven]);
+const flat=[];for(const n in PROPART.TURN)if(!fs.existsSync(G+'props/'+n+'.png')||size(G+'props/'+n+'.png')[0]%3||!PROPART.TALL[n])flat.push(n);
+ok(Object.keys(PROPART.TURN).length>=19&&!flat.length,'every prop that turns has its three views and a height '+flat);
+const hung=[...fs.readFileSync(G+'data/siege_cities.js','utf8').matchAll(/look: '(\w+)'/g)].flatMap(m=>['gate_'+m[1]+'_front','gate_'+m[1]+'_back']).concat(['sun','spears','oak','stripes'].map(n=>'hang_'+n)).filter(n=>!fs.existsSync(G+'tex/front_'+n+'.png'));
+ok(!hung.length,'every siege gate and wall banner has its picture '+hung);
 ok(P.E[2]({theme:'hall',jl:1},Math.random)===null,'tables in a row stay one long board');
 const src=fs.readFileSync(G+'sprites.js','utf8'),tab=n=>Object.fromEntries([...src.match(new RegExp(n+' = \\{([^}]*)\\}'))[1].matchAll(/(\w+): '?(\w+)'?/g)].map(m=>[m[1],m[2]]));
 const arms=tab('KEY_ARMS'),hold=tab('KEY_HOLD'),fam=new Set([...fs.readFileSync(G+'data/gear.js','utf8').matchAll(/family: '(\w+)'/g)].map(m=>m[1]));fam.delete('fist');

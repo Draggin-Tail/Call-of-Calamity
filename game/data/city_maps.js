@@ -64,7 +64,7 @@
     const m = M[id], up = ([x, y, dz, ...r]) => [x, y, heights[y][x] + dz, ...r];
     if (def.landmarks) m.landmarks = def.landmarks.map(l => Object.assign({ under: [] }, l, { x: l.x + off(l.y) }));
     if (def.gate) { // a siege gate (design/siege_maps.md): two hexes of ground between two wall blocks; its doors stand on the edges in front of them
-      const g = def.gate, T = mv(g.tiles); m.gate = { name: g.name, tiles: T, winch: mv([g.winch])[0], hp: g.hp || 6 }; m.edgeH = g.h || 3;
+      const g = def.gate, T = mv(g.tiles); m.gate = { name: g.name, tiles: T, winch: mv([g.winch])[0], hp: g.hp || 6, look: g.look }; m.edgeH = g.h || 3;
       m.edgeWalls = g.tiles.flatMap(([q, y]) => [[q, y + 1], [q + 1, y + 1]].map(t => [...mv([[q, y]])[0], ...mv([t])[0], 'g'])); }
     if (def.shut) m.rocks.push(...mv(def.shut).filter(t => !m.rocks.some(r => r + '' === t + ''))); // roofs nobody can stand on
     for (const k of ['org', 'rugs', 'furn', 'upright']) if (def[k]) m[k] = def[k]; // rooms (room_maps.js)

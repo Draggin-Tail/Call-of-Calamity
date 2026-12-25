@@ -24,7 +24,7 @@ LOOKS = {
     ('human', 'warrior'): {'src': 'human_warrior.jpg'},
     ('human', 'warrior_f'): {'src': 'human_warrior_f.jpg'},
     ('human', 'acolyte'): {'src': 'human_acolyte.jpg'},
-    ('human', 'acolyte_f'): {'src': 'human_acolyte_f.jpg', 'sat': 12, 'deep': True},
+    ('human', 'acolyte_f'): {'src': 'human_acolyte_f.jpg', 'cloth': 'habit', 'deep': True, 'both': True, 'bit': 60},
     ('human', 'sentinel'): {'src': 'human_sentinel.jpg'},
     ('human', 'sentinel_f'): {'src': 'human_sentinel_f.jpg'},
     ('human', 'cleric'): {'src': 'human_cleric.jpg', 'bit': 25},
@@ -86,7 +86,7 @@ LOOKS = {
     ('human', 'siegebreaker_f'): {'src': 'human_siegebreaker_f.jpg', 'bit': 60},
     ('human', 'apprentice'): {'src': 'human_apprentice.jpg', 'bit': 60},
     ('human', 'apprentice_f'): {'src': 'human_apprentice_f.jpg', 'cloth': 'hoodie', 'bit': 60},
-    ('human', 'archer'): {'src': 'human_archer.jpg', 'cloth': 'green'},
+    ('human', 'archer'): {'src': 'human_archer.jpg', 'cloth': 'sage'},
     ('human', 'archer_f'): {'src': 'human_archer_f.jpg', 'cloth': 'green'},
     ('npc', 'voss'): {'src': 'npc_voss.jpg'},
     ('npc', 'harte'): {'src': 'npc_harte.jpg'},
@@ -321,9 +321,22 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, bea
              'coat': lambda: (S < 125) & (V > 36) & (V < 118),               # a dark brown or black coat
              'loden': lambda: (H >= 11) & (H < 40) & (S > 60) & (S < 152) & (V > 40) & (V < 150),     # olive brown; belts and boots are redder
              'green': lambda: (H > 34) & (H < 100) & (S > 38) & (V > 26),
+             'sage': lambda: (H > 28) & (H < 105) & (S > 20) & (V > 26),        # a greyer green
+             'habit': lambda: (S < 48) & (V > 62) & (V < 196),               # a pale grey robe under a white head cloth
              'hoodie': lambda: (((H > 84) & (H < 135)) | (S < 60)) & (V > 34) & (V < 175),
              'moss': lambda: (H >= 15) & (H < 40) & (S > 60) & (V > 45) & (V < 185),
              'olive': lambda: (H >= 9) & (H < 40) & (S > 30) & (S < 97) & (V > 50) & (V < 185)}[cloth]()
+        if cloth == 'habit':                                                  # the white head cloth and its folds stay white
+            white = cv2.morphologyEx(((S < 70) & (V > 203) & (f[..., 3] > 0)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+            k, lab, st, ct = cv2.connectedComponentsWithStats(cv2.dilate(white, np.ones((7, 7), np.uint8)))
+            top = 1 + st[1:, 4].argmax()                                     # the head, and the collar just below it
+            pts = np.argwhere(np.isin(lab, [i for i in range(1, k) if st[i, 4] > 120 and np.hypot(*(ct[i] - ct[top])) < .24 * max(m.shape)]) & (white > 0))[:, ::-1]
+            veil = cv2.fillConvexPoly(np.zeros(m.shape, np.uint8), cv2.convexHull(pts.astype(np.int32)), 1) > 0
+            ax = 1 if m.shape[1] > 1.8 * m.shape[0] else 0                    # round the head, down to the neck, right to the edge; lying down, along
+            p0, p1 = np.where(veil.any(1 - ax))[0][[0, -1]]
+            head = np.arange(m.shape[ax]) < p0 + .62 * (p1 - p0)
+            veil |= (cv2.dilate(veil.astype(np.uint8), np.ones((25, 25), np.uint8)) > 0) & (head[None] if ax else head[:, None]) & (cv2.dilate(((H < 22) & (S > 75)).astype(np.uint8), np.ones((3, 3), np.uint8)) == 0)
+            m &= ~veil
         if cloth in ('hide', 'leather', 'coat'):                                                  # her skin is close to the tan, so the head is left out: on top, or at the left when lying
             h, wd = m.shape
             if wd > 1.8 * h:
@@ -345,6 +358,8 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, bea
         w = np.where(np.isin(lab, [k for k in range(1, n) if st[k, 4] >= 60]), 1., 0.).astype(np.float32)
         if both:                                                             # the blue cloth as well
             w = np.maximum(w, blue).astype(np.float32)
+        if cloth == 'habit':
+            w[veil] = 0
     s = L[..., 1].copy()
     skin = (L[..., 0] < 22) & (s > 60)                                       # skin and leather stay
     w = w if cloth else np.where(skin, 0, w)
