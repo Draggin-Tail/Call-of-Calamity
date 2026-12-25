@@ -90,10 +90,10 @@ window.GAME_DATA.classes = {
   },
   bulwark: {
     name: 'Bulwark', command: 'Bastion', g: 'Bu', role: 'tank', tier: 2, requires: ['squire', 'acolyte'],
-    hp: 90, pa: 12, ma: 3, spd: 8, mv: 3, jump: 1, guard: 1,
+    hp: 90, pa: 12, ma: 3, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['slam', 'fortify', 'rampart_strike', 'hold', 'phalanx', 'crushing', 'battering_charge', 'bastion_call', 'plant_shield', 'none_shall_pass'], jpScale: 0.79,
     arch: 'martial',
-    equip: { weapons: ['sword', 'mace', 'maul', 'greatsword', 'javelin', 'axe'], offhand: ['shield'], armor: ['heavy'] },
+    equip: { weapons: ['sword', 'mace', 'maul', 'greatsword', 'polearm', 'spear', 'javelin', 'axe'], offhand: ['shield'], armor: ['heavy'] },
     gear: { MainHand: 'iron_mace', OffHand: 'tower_shield', Head: 'plate_helm', Body: 'plate_armor' },
     selectable: true,
     signature: 'Immovable juggernaut: walls off ground, strikes foes that slip its zone, and hammers harder the more shield it carries.'

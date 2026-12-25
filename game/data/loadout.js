@@ -259,7 +259,8 @@
     if (A.k === 'trap' && A.radius > 0 && A.area === 'splash') out.push('Blast hits everyone');
     if (A.k === 'heal' && A.area) out.push('Heals anyone');
     if (A.wr || A.isAttack) out.push('Weapon range');
-    if (ONLY[needs[0]]) out.push(ONLY[needs[0]]);
+    if (needs.includes('melee') && needs.includes('javelin')) out.push('Melee or javelin');
+    else if (ONLY[needs[0]]) out.push(ONLY[needs[0]]);
     else if (needs.length && needs.every(n => shots.includes(n))) out.push(needs.includes('bow') ? 'Bow / crossbow only' : 'Crossbow only');
     else if (needs.length) out.push('Bladed only');
     else if (L.weaponSkill(A) && !L.isSpell(A) && (A.tags || []).includes('ranged') && !A.wn) out.push('Ranged only');
@@ -777,7 +778,7 @@
   const NEED_WORD = { fist: 'fist weapons or bare hands', shield: 'a shield', bow: 'a bow', crossbow: 'a crossbow' };
   L.weaponBlocked = (u, A) => {
     const w = u && u.wpn; if (!A || !w) return '';
-    if (A.needs && A.needs.includes('melee') && !L.meleeWeapon(w)) return 'Needs a melee weapon.';
+    if (A.needs && A.needs.includes('melee') && !L.meleeWeapon(w) && !A.needs.includes(w.family)) return A.needs.includes('javelin') ? 'Needs a melee weapon or a javelin.' : 'Needs a melee weapon.';
     if (A.needs && !A.needs.includes('melee') && w.family !== 'natural' && !A.needs.some(n => n === 'shield' ? u.shield : w.family === n)) return 'Needs ' + (A.needsSay || A.needs.map(n => NEED_WORD[n] || 'a ' + n).join(' or ')) + '.';
     if (L.weaponSkill(A) && !L.isSpell(A) && ((source.get(A) || A).tags || []).includes('ranged') && !A.wn && !w.ranged && w.family !== 'natural') return 'Needs a ranged weapon.';
     return '';
@@ -802,9 +803,11 @@
   };
   // Foes of the mover whose zone it is leaving when it steps off `from`: Hold the Line, or standing in their side's Phalanx Wall.
   // Needs a melee weapon and a unit able to act; the weapon's range is the zone's reach. One Opportunity Strike per foe per round.
+  // Hold the Line (its `lockdown`) also works with a javelin, out to the javelin's range (user, 2026-12-25).
+  L.zoneWeapon = (z, held) => L.meleeWeapon(z.wpn) || (!!held && !!z.wpn && z.wpn.family === 'javelin');
   L.zoneStrikers = (mover, from, units, dist, walls, round) => units.filter(z => z.hp > 0 && z.team !== mover.team
     && (z.st.holdline > 0 || z.st.stance_riposte > 0 || (walls || []).some(w => w.team === z.baseTeam && w.x === z.x && w.y === z.y))
-    && L.meleeWeapon(z.wpn) && !L.fears(z, mover) && !(z.st.suppressed > 0) && !L.pv.has(mover, 'light_feet') && !(z.st.stun > 0 || z.st.dontAct > 0 || z.st.mez > 0 || z.st.charm > 0)
+    && L.zoneWeapon(z, z.st.holdline > 0 && z.st.lockdown > 0) && !L.fears(z, mover) && !(z.st.suppressed > 0) && !L.pv.has(mover, 'light_feet') && !(z.st.stun > 0 || z.st.dontAct > 0 || z.st.mez > 0 || z.st.charm > 0)
     && dist(z, from) <= (z.wpn.r || 1) && !(z.zoneHit && z.zoneHit.get(mover) === round));
   L.zoneMark = (z, mover, round) => { (z.zoneHit || (z.zoneHit = new Map())).set(mover, round); };
   // Walls and banners are board objects { x, y, team, owner, turns }. A wall stops only the other side's movement (shots and spells pass over).
@@ -1732,7 +1735,25 @@
   // ---- movement ----
   // None Shall Pass: m has just walked from (x, y) of `from` into a holder's reach
   NW.reachOf = w => L.meleeWeapon(w.wpn) ? Math.max(1, w.wpn.r || 1) : 1;
-  NW.halt = (m, from) => { const E = on(); if (!E || !from || m.hp <= 0) return false; const w = E.units().find(w => w !== m && w.team !== m.team && on5(w, 'no_pass') && !L.fears(w, m) && E.dist(w, m) <= NW.reachOf(w) && E.dist(w, { x: from[0], y: from[1] }) > NW.reachOf(w)); if (w) E.say(`${m.n} is stopped by ${w.n}`); return !!w; };
+  const stopper = (m, from, to) => { const E = on(); return E.units().find(w => w !== m && w.team !== m.team && on5(w, 'no_pass') && !L.fears(w, m) && E.dist(w, to) <= NW.reachOf(w) && E.dist(w, from) > NW.reachOf(w)) || null; };
+  NW.halt = (m, from) => { const E = on(); if (!E || !from || m.hp <= 0) return false; const w = stopper(m, { x: from[0], y: from[1] }, m); if (w) E.say(`${m.n} is stopped by ${w.n}`); return !!w; };
+  // ... and so must one that dashes or charges in (user, 2026-12-25). Leaps, blinks and teleports go over it.
+  // cells: the hexes run through, in order. Returns null, or how many of them the runner gets (n) before `by` stops it: the last free one.
+  NW.rushCut = (m, cells, free) => { if (!on()) return null; let prev = { x: m.x, y: m.y };
+    for (let i = 0; i < cells.length; i++) { const by = stopper(m, prev, cells[i]); if (by) { let n = i + 1; while (n > 0 && !free(cells[n - 1].x, cells[n - 1].y)) n--; return { n, by }; } prev = cells[i]; }
+    return null; };
+  const RUSH = new Set(['shield_charge', 'reaving_charge', 'zealous_charge', 'fall_back']);   // the skills that run to where they land
+  const lineTo = (a, b) => { const SH = window.GAME_SHAPES, p = SH.toCube(a.x, a.y), q = SH.toCube(b.x, b.y), n = on().dist(a, b), out = [];
+    for (let i = 1; i <= n; i++) { const fq = p.q + (q.q - p.q) * i / n + 1e-6, fr = p.r + (q.r - p.r) * i / n + 2e-6, fs = -fq - fr; let cq = Math.round(fq), cr = Math.round(fr); const cs = Math.round(fs), dq = Math.abs(cq - fq), dr = Math.abs(cr - fr), ds = Math.abs(cs - fs);
+      if (dq > dr && dq > ds) cq = -cr - cs; else if (dr > ds) cr = -cq - cs; out.push(SH.fromCube(cq, cr)); }
+    return out; };
+  // Where a charge to hex h really ends: { x, y, by } when it is cut short, else null
+  NW.rushEnd = (m, id, h) => { if (!RUSH.has(id) || !h || !on()) return null; const cells = lineTo(m, h), c = NW.rushCut(m, cells, (x, y) => on().free(m, x, y)); if (!c) return null; const p = c.n ? cells[c.n - 1] : m; return { x: p.x, y: p.y, by: c.by }; };
+  const shortOf = (u, p, t) => on().dist(p, t) > NW.reachOf(u);
+  // Would this charge at t be stopped out of reach of it? For the AI and the forecast. Returns who stops it, or null.
+  NW.rushFails = (u, id, t) => { if (!t || !RUSH.has(id) || !on() || !on().rushHex) return null; const e = NW.rushEnd(u, id, on().rushHex(u, id, t)); return e && shortOf(u, e, t) ? e.by : null; };
+  // After the run: true when it was cut short and the blow has no one in reach
+  NW.rushShort = (u, A, t) => { const cut = u.rushCut; u.rushCut = false; if (!cut || !A || A.k !== 'dmg' || !t || !shortOf(u, u, t)) return false; on().say(`${u.n}'s ${A.n} falls short`); return true; };
   NW.mv = (u, d) => u && u.playing ? Math.min(d, 2 - (u.mv || 0)) : d;
   NW.sure = u => on5(u, 'sure_foot');
   // ---- songs ----
