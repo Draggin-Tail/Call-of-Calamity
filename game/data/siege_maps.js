@@ -113,64 +113,8 @@
     m.mood = 'rgba(255,206,110,.12)';
     m.glow = [[8, 6, 5, 7, '255,226,160', .22], [8, 23, 2, 8, '255,226,160', .14]]; }
 
-  // 4. The throne hall, after the user's reference: an apse of tall gold lattice windows, the chair between two great winged
-  // statues on the high dais, chevron stairs down to a pointed landing, one stair on to the nave, a railed balcony down each
-  // side with its own stair, griffins by the entrance steps and great columns in the walls. Mirrored; odd rows drop a tile.
-  // Levels: entrance 1, nave 2, landing and balconies 4, dais 5.
-  { const W = 15, H = 20, voids = [], rows = [], kinds = {}, rug = [], stairs = [];
-    const midOf = (x, y) => x + (y & 1 ? .5 : 0) - 7;
-    const cell = (d, r) => { // [level, stair?]
-      if ((r === 0 && d > 4.5) || (r === 1 && d > 5.5)) return null;
-      if (r === 4 && d <= 3.5) return [4.5, 1];
-      if (r <= 3 || (r === 4 && d <= 4.5)) return [d <= 4.5 ? 5 : 4];
-      if (d <= 1.5 && (r === 10 || r === 11)) return [r === 10 ? 3.5 : 2.5, 1];
-      if (r <= 6 || (r === 7 && d <= 5) || (r === 8 && d <= 4) || (r === 9 && d <= 2.5)) return [4];
-      if (d >= 4.5 && r >= 11 && r <= 13) return [4];
-      if (d >= 4.5 && (r === 14 || r === 15)) return [r === 14 ? 3.5 : 2.5, 1];
-      if (r === 17 && d <= 3.5) return [1.5, 1];
-      return [r >= 17 ? 1 : 2]; };
-    for (let y = 0; y < H; y++) { let line = '';
-      for (let x = 0; x < W; x++) { if (x === W - 1 && y & 1) { voids.push([x, y]); line += '0'; continue; }
-        const mid = midOf(x, y), d = Math.abs(mid), c = cell(d, y);
-        if (!c) { voids.push([x, y]); line += '0'; continue; }
-        const [h, stair] = c; line += stair ? 'ABCDE'[h - .5] : h;
-        if (stair) stairs.push([x, y, 0, -1]);
-        const runner = (d <= 1 && (y <= 11 || y >= 16)) || (d >= 5.5 && d <= 6 && y >= 11 && y <= 15);
-        if (runner && !(y === 0)) rug.push([x, y]);
-        const tiled = (y <= 9 && d <= 6) || (y > 9 && y < 17 && d <= 2.5), q = x - (y >> 1), grey = ((q - y) % 3 + 3) % 3 === 0;
-        const k = stair ? 'octw' : tiled ? (grey ? 'octg' : 'octw') : 'veined'; (kinds[k] || (kinds[k] = [])).push([x, y]); }
-      rows.push(line); }
-    const sym = (d, y) => { const o = []; for (let x = 0; x < W - (y & 1); x++) if (Math.abs(Math.abs(midOf(x, y)) - d) < .26) o.push([x, y]); return o; };
-    const back = ds => ds.flatMap(d => sym(d, 0)), front = ds => ds.flatMap(d => sym(d, H - 1));
-    room('sg_crown_keep_4', { name: 'Crown Keep: the throne hall', theme: 'hall', rows,
-      shell: { top: 13, base: 0, pale: true, tall: 4.2, glass: 'gold', sun: true, cloth: '#c25a30', tint: 'rgba(232,222,206,.5)',
-        windows: back([0, 1, 3, 4]).concat(front([4.5, 5.5]), [[0, 8], [14, 8], [0, 16], [14, 16]]),
-        banners: back([2]).concat(front([3.5]), [[0, 12], [14, 12]]) },
-      rugColor: ['rgba(196,88,46,.93)', '#e3b455'], mood: 'rgba(255,196,110,.1)',
-      P: [[7, 18], [6, 18], [8, 18], [5, 18], [9, 18], [6, 19], [7, 19], [4, 18]],
-      E: [[7, 2], [6, 2], [8, 2], [5, 2], [9, 2], [4, 2], [10, 2], [7, 3]] }); // the leader first, before the chair
-    const m = M.sg_crown_keep_4, gone = new Set(voids.map(String));
-    m.voids = voids; m.rocks = m.rocks.filter(t => !gone.has(String(t)));
-    m.heights[0][7] = 5; m.props['7,0'] = 'j'; m.rocks.push([7, 0]); // the chair itself, at the head of the apse
-    m.buildings = Object.entries(kinds).map(([kind, tiles]) => ({ kind, tiles }));
-    m.rug = rug; m.stairs = stairs; m.rails = true; m.head = 2;
-    const on = (rs, lo, hi) => stairs.filter(([x, y]) => rs.includes(y) && Math.abs(midOf(x, y)) >= lo && Math.abs(midOf(x, y)) <= hi).map(s => [s[0], s[1]]);
-    const arm = (c, y0, z0, y1, z1, w, y, tiles) => ({ from: [c, y0, z0], to: [c, y1, z1], w, y, tiles, base: Math.min(z0, z1) });
-    const left = t => t.filter(([x, y]) => midOf(x, y) < 0), right = t => t.filter(([x, y]) => midOf(x, y) > 0);
-    m.flights = [arm(7, 4.55, 4, 3.55, 5, 7.2, 4, on([4], 0, 3.5)),
-      arm(7, 11.55, 2, 9.55, 4, 4, 11, on([10, 11], 0, 1.5)),
-      arm(1.3, 15.55, 2, 13.55, 4, 3, 15, left(on([14, 15], 4.5, 8))), arm(12.7, 15.55, 2, 13.55, 4, 3, 15, right(on([14, 15], 4.5, 8))),
-      arm(7, 17.55, 1, 16.55, 2, 8, 17, on([17], 0, 3.5))];
-    m.glow.push([7, 1, 7, 7, '255,230,170', .26], [7, 11, 2, 7, '255,226,160', .12], [7, 18, 2, 6, '255,226,160', .12]);
-    delete m.scene;
-    const mirror = (k, d, y) => sym(d, y).map(([x]) => ({ k, x, y, dx: 0, under: [[x, y]] }));
-    const [aL, aR] = sym(4, 4), [gL, gR] = sym(4.5, 17), mark = (k, [x, y]) => ({ k, x, y, dx: 0, under: [[x, y]] });
-    add('crown_keep', { landmarks: [mark('angel_great_l', aL), mark('angel_great_r', aR), mark('griffin_l', gL), mark('griffin_r', gR),
-      ...mirror('green_chair', 2.5, 1), ...mirror('green_chair', 3.5, 1),
-      ...mirror('palm', 5.5, 5), ...mirror('palm', 5.5, 11),
-      ...mirror('iron_lamp', 2, 8),
-      ...mirror('great_column', 6.5, 3), ...mirror('great_column', 7, 8), ...mirror('great_column', 7, 18),
-      { k: 'hall_doors', x: 7, y: H - 1, dx: -.87, under: [] }] }, 'sg_crown_keep_4'); }
+  // 4. The throne hall (data/hall_maps.js)
+  board('crown_keep', 4);
 
   // ======================= Gildhaven (draft) =======================
   // 1. The water gate: a stone wall across the town built of tiles, a two-hex gap closed by doors that stand on the hex edges (a thin screen, solid from
@@ -186,27 +130,8 @@
   // the east, a thatched-roof lean-to on the west to climb by, a lawn mound at the front. Terrace edges are drops you can jump.
   board('river_cities', 3);
 
-  // 4. The counting hall: a chequered hall with two long counting tables, a wooden gallery down each side (stairs at the front end), and a marble
-  // dais at the back where the guildmaster keeps the ledger lectern. Levels: floor 1, galleries 2, dais 3.
-  { const rows = ['1133?33311', '1133333311', '1111CC1111', '111BBB1111', '2211111122', '22!===!122', '2211111122', '2211111122', '221!===!22', '2211111122',
-      'BB111111BB', '1111111111', '1%111111%1', '1111111111'], H = rows.length, W = rows[0].length, kinds = {}, stairs = [], rug = [];
-    const stairAt = new Set(['4,2', '5,2', '3,3', '4,3', '5,3', '0,10', '1,10', '8,10', '9,10']), lvl = { '=': 1, '!': 1, '%': 1, '?': 3 };
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = rows[y][x];
-      const h = lvl[c] || (c >= 'A' ? 0 : +c), q = x - (y >> 1), grey = ((q - y) % 3 + 3) % 3 === 0;
-      const k = stairAt.has(x + ',' + y) ? 'octw' : h === 3 ? 'veined' : h === 2 ? 'bridge' : grey ? 'octg' : 'octw'; (kinds[k] || (kinds[k] = [])).push([x, y]);
-      if (stairAt.has(x + ',' + y)) stairs.push([x, y, 0, -1]);
-      if ((x === 4 || x === 5) && y >= 3 && !stairAt.has(x + ',' + y)) rug.push([x, y]); }
-    room('sg_river_cities_4', { name: 'Gildhaven: the counting hall', theme: 'hall', rows,
-      shell: { top: 9, base: 0, tall: 3, cloth: '#2c5f8a', tint: 'rgba(214,226,238,.42)', windows: [[2, 0], [5, 0], [7, 0], [0, 5], [9, 5], [0, 8], [9, 8]], banners: [[3, 0], [6, 0], [0, 12], [9, 12]] },
-      rugColor: ['rgba(44,95,138,.92)', '#e3b455'], mood: 'rgba(255,214,150,.09)', stairs, rug,
-      P: [1, 2, 3, 4, 5, 6, 7, 8].map(x => [x, 13]), E: [[5, 1], [4, 1], [6, 1], [3, 1], [7, 1], [3, 0], [5, 0], [6, 0]] });
-    const m = M.sg_river_cities_4; delete m.scene; m.rug = rug; m.stairs = stairs;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (lvl[rows[y][x]]) m.heights[y][x] = lvl[rows[y][x]]; // furniture stands on its floor, not in a pit
-    const arm = (c, y0, z0, y1, z1, w, y, tiles) => ({ from: [c, y0, z0], to: [c, y1, z1], w, y, tiles, base: Math.min(z0, z1) }), on = (ys, xs) => stairs.filter(([x, y]) => ys.includes(y) && xs.includes(x)).map(t => [t[0], t[1]]);
-    m.flights = [arm(4.5, 3.55, 1, 1.55, 3, 2.2, 3, on([2, 3], [3, 4, 5])), arm(.5, 10.55, 1, 9.55, 2, 2.2, 10, on([10], [0, 1])), arm(8.5, 10.55, 1, 9.55, 2, 2.2, 10, on([10], [8, 9]))];
-    m.buildings = Object.entries(kinds).map(([kind, tiles]) => ({ kind, tiles }));
-    add('river_cities', { landmarks: [{ k: 'hall_doors', x: 4, y: 13, dx: 0, under: [] }, { k: 'iron_lamp', x: 3, y: 4, under: [] }, { k: 'iron_lamp', x: 6, y: 4, under: [] },
-      { k: 'planter', x: 2, y: 12, under: [] }, { k: 'planter', x: 7, y: 12, under: [] }, { k: 'great_column', x: 2, y: 2, under: [] }, { k: 'great_column', x: 7, y: 2, under: [] }] }, 'sg_river_cities_4'); }
+  // 4. The counting hall (data/hall_maps.js)
+  board('river_cities', 4);
 
 
   // ---- Vol'Dun, capital of the Ascendant Synod: a pale hill city of towers, brass and herb terraces (not volcanic: plains and hills) ----
@@ -221,21 +146,8 @@
   // a bell tower beside it and pilgrims' lodgings across the way.
   board('voldun', 3);
 
-  // 4. The Synod Tower's orrery chamber, dressed like the Synod's scene rooms (night windows, purple cloth and banners, sconces): two tiers
-  // (a ward-stone ring, a runed dais with the lectern) over the dark floor, scribes' desks for cover.
-  { const rows = ['0000000000', '0011111100', '0111111110', '0112222110', '0122222210', '0122?22210', '0122222210', '0112222110', '0111111110', '0011111100', '0000000000', '0=0000000=', '0000000000', '0000000000'], H = rows.length, W = rows[0].length, kinds = {};
-    const lvl = { '=': 0, '?': 2 };
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = rows[y][x], h = c in lvl ? lvl[c] : +c; if (h) (kinds[h === 2 ? 'synodrune' : 'synodstone'] || (kinds[h === 2 ? 'synodrune' : 'synodstone'] = [])).push([x, y]); }
-    room('sg_voldun_4', { name: "Vol'Dun: the orrery chamber", theme: 'wardhall', rows,
-      shell: { top: 9, base: 0, glass: 'night', cloth: '#4a2a72', tint: 'rgba(60,50,120,.18)', windows: [[1, 0], [2, 0], [4, 0], [5, 0], [7, 0], [8, 0]], banners: [[3, 0], [6, 0], [0, 4], [9, 4], [0, 9], [9, 9]], sconces: [2, 6, 10].flatMap(y => [[0, y], [9, y]]) },
-      rug: [10, 11, 12, 13].flatMap(y => [[4, y], [5, y]]), rugColor: ['rgba(66,40,108,.9)', '#b9c4dc'], mood: 'rgba(16,14,52,.34)',
-      beams: [[4, 5, '150,130,255', 3.5, .2], [2, 1, '140,170,255', 2.4, .14], [7, 1, '140,170,255', 2.4, .14]],
-      P: [1, 2, 3, 4, 5, 6, 7, 8].map(x => [x, 13]), E: [[2, 1], [3, 1], [4, 1], [5, 1], [6, 1], [7, 1], [3, 2], [6, 2]] });
-    const m = M.sg_voldun_4; delete m.scene;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (rows[y][x] === '?') m.heights[y][x] = 2;
-    m.buildings = Object.entries(kinds).map(([kind, tiles]) => ({ kind, tiles }));
-    add('voldun', { landmarks: [{ k: 'hall_doors', x: 4, y: 13, dx: 0, under: [] }, { k: 'iron_lamp', x: 3, y: 11, under: [] }, { k: 'iron_lamp', x: 6, y: 11, under: [] },
-      { k: 'planter', x: 2, y: 12, under: [] }, { k: 'planter', x: 7, y: 12, under: [] }, { k: 'great_column', x: 1, y: 2, under: [] }, { k: 'great_column', x: 8, y: 2, under: [] }] }, 'sg_voldun_4'); }
+  // 4. The orrery chamber (data/hall_maps.js)
+  board('voldun', 4);
 
 
   // ======================= Outlaw's Rest (the Broken Banner's capital) =======================
@@ -248,28 +160,11 @@
   // a dark-red cook deck; no streets, just trodden earth.
   board('outlaws_rest', 2);
 
-  // hex helpers (odd-r offset): the oak is a hexagon, outside and in.
-  const hexTiles = (cx, cz, r, W, H) => { const cube = (c, z) => c - (z - (z & 1)) / 2, out = [];
-    for (let z = 0; z < H; z++) for (let c = 0; c < W; c++) { const dx = cube(c, z) - cube(cx, cz), dz = z - cz; if (Math.max(Math.abs(dx), Math.abs(dz), Math.abs(-dx - dz)) <= r) out.push([c, z]); } return out; };
-
   // 3. The hollow oak: a hexagonal trunk with a hexagonal timber deck round it, reached by plank stairs west and east; huts and tents on the ground below.
   board('outlaws_rest', 3);
 
-  // 4. Inside the oak: a hexagonal hollow, as if inside the trunk. The floor is a hexagon of plank; the corners are left open (voids) so only the room's ordinary walls show. A root dais at the back
-  // with the chairs, a council table and casks, torn red banners, firelight.
-  { const W = 13, H = 13, floor = hexTiles(6, 6, 6, W, H), isFloor = new Set(floor.map(t => t + '')), rows = [];
-    for (let y = 0; y < H; y++) { let r = ''; for (let x = 0; x < W; x++) r += !isFloor.has(x + ',' + y) ? 'H' : y <= 3 ? '1' : '0'; rows.push(r); }
-    const put = (x, y, c) => { rows[y] = rows[y].slice(0, x) + c + rows[y].slice(x + 1); };
-    put(6, 0, '!'); put(7, 0, '!'); for (const x of [4, 5, 6, 7, 8]) put(x, 6, '='); for (const [x, y] of [[3, 4], [9, 4], [3, 9], [9, 9]]) put(x, y, '%');
-    room('sg_outlaws_rest_4', { name: "Outlaw's Rest: the hollow", theme: 'counting', rows,
-      shell: { top: 9, base: 0, cloth: '#8a1f2a', tint: 'rgba(120,60,20,.22)', windows: [], banners: [[5, 0], [8, 0], [0, 4], [12, 4], [0, 9], [12, 9]], sconces: [2, 6, 10].flatMap(y => [[0, y], [12, y]]) },
-      rug: [], mood: 'rgba(40,16,6,.30)', stairs: [], beams: [[6, 6, '255,140,50', 4.5, .3], [6, 1, '255,160,80', 2.6, .16]],
-      P: floor.filter(([x, y]) => y === 11).slice(0, 8), E: floor.filter(([x, y]) => y === 1).slice(0, 8) });
-    const m = M.sg_outlaws_rest_4; delete m.scene;
-    const all = [], voids = [];
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = rows[y][x]; if (c === 'H') { m.heights[y][x] = 0; voids.push([x, y]); } else if (!'=%'.includes(c)) { if (c === '!') m.heights[y][x] = 1; all.push([x, y, c === '1' || c === '!' ? 1 : 0]); } }
-    m.buildings = [{ kind: 'scaffold', tiles: all }]; m.voids = voids; // the corners outside the hexagon are open, so the room shows only its ordinary walls
-    add('outlaws_rest', { landmarks: [{ k: 'pennants', x: 6, y: 5, under: [] }] }, 'sg_outlaws_rest_4'); }
+  // 4. Inside the oak (data/hall_maps.js)
+  board('outlaws_rest', 4);
 
   window.GAME_SIEGE_MAPS = NODES;
 })();

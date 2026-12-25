@@ -363,6 +363,7 @@ function facing(E,r){const B=bigOf(E);if(B)return B.d;const w=[2,3,4,2,1,1],W=ty
   [[1,0],[o,1],[o-1,1],[-1,0],[o-1,-1],[o,-1]].forEach(([dx,dy],d)=>{const x=E.x+dx,y=E.y+dy,k=x+','+y,h=W&&W[y]&&W[y][x];
     const open=!W||h!==undefined&&!VOID.has(k)&&!ROCKS.includes(k)&&Math.abs(h-W[E.y][E.x])<=1,s=(open?10:0)+w[d]*r();if(s>top){top=s;best=d}});return best}
 // letter: [versions in the strip, foot (hex units the base reaches in front of the tile's middle), (E, r) => strip or [strip, versions allowed], {sh: shadow, glow, dark: darker underground, k: scale}]
+const against=E=>window.ROOMS&&(ROOMS.furn(E)||{}).wall; // stands with its back to a leaning wall: built and turned by rooms.js
 const PICS={t:[6,.2,(E,r)=>(TREES[E.theme]||(WET.has(E.theme)?WETT:r=>{const k=r();return k<.2?'pine':k<.42?'birch':'oak'}))(r),{sh:.85}],
   T:[6,.3,()=>['oak',[1,2]],{sh:1.2,k:1.2}],d:[6,.22,()=>'dead',{sh:.6}],b:[6,.45,E=>E.theme==='snow'?'boulder_snow':'boulder',{sh:.95,dark:1}],r:[6,.4,()=>'reeds',{sh:.65}],U:[6,.38,()=>'stump',{sh:.7}],
   c:[3,0,(E,r)=>!DARK.has(E.theme)&&!COURT.has(E.theme)&&r()<.22?'handcart':r()<.5?'crates_a':'crates_b',{sh:.95}],
@@ -377,7 +378,7 @@ const PICS={t:[6,.2,(E,r)=>(TREES[E.theme]||(WET.has(E.theme)?WETT:r=>{const k=r
   E:[4,.5,E=>E.jl||E.jr||window.ROOMS&&ROOMS.furn(E)?null:DARK.has(E.theme)?'table_stone':E.theme==='hall'||E.theme==='wardhall'?'table':COURT.has(E.theme)?'table_round':'table_rough',{sh:.8}], // tables in a row stay one long board
   // seen straight on (user, 2026-12-24), so never flipped: nf
   a:[4,.42,(E,r)=>['altar',[DARK.has(E.theme)?3:E.theme==='chapel'?0:Math.floor(r()*3)]],{sh:1,nf:1,glow:[1.7,1.1,'255,190,100',.26]}],O:[4,.3,(E,r)=>['lectern',DARK.has(E.theme)?[2,3]:[0,1]],{sh:.5,nf:1}],
-  s:[4,.24,E=>['candles',DARK.has(E.theme)?[2,3]:[0,1]],{sh:.42,nf:1,glow:[2.3,1.2,'255,190,100',.36]}],j:[4,.42,(E,r)=>['throne',DARK.has(E.theme)?[3]:E.theme==='city'?[2]:[0,1]],{sh:.85,nf:1}],Z:[4,.4,()=>'cupboard',{sh:.95,nf:1}],
+  s:[4,.24,E=>['candles',DARK.has(E.theme)?[2,3]:[0,1]],{sh:.42,nf:1,glow:[2.3,1.2,'255,190,100',.36]}],j:[4,.42,(E,r)=>against(E)?null:['throne',DARK.has(E.theme)?[3]:E.theme==='city'?[2]:[0,1]],{sh:.85,nf:1}],Z:[4,.4,E=>against(E)?null:'cupboard',{sh:.95,nf:1}],
   P:[4,.4,(E,r)=>COURT.has(E.theme)?'armchair':r()<.6?'chair':'stool',{sh:.5}]};
 const POOL=2.18; // a pool seven hexes wide, against a fountain on one
 const HIGH={'{':4.6,1:3.6,2:3,3:4,4:4,t:6.7,T:7,d:4.7,e:4.4,n:4.1,'<':4.1,L:4.1,z:4.6,o:4.8,S:3.7,i:3.6,p:3.3,H:3}; // letters that stand over a person's head: how high

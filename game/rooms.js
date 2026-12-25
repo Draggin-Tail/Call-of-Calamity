@@ -15,6 +15,7 @@ function wall(b,E,K){tilt();const r=b.room,L=E.LV,g=E.g,H=b.hi*L,back=r.side==='
     A=back?[b.left(b.v1),b.v1]:[b.left(b.v0),b.v0],D=back?[b.right(b.v1),b.v1]:[b.left(b.v1),b.v1],len=Math.hypot(D[0]-A[0],D[1]-A[1]),d=[(D[0]-A[0])/len,(D[1]-A[1])/len],n=back?[0,1]:[-S3/2,-.5],N=[...n,0],
     q=(a,z,o=0)=>[A[0]+d[0]*a+n[0]*o,A[1]+d[1]*a+n[1]*o,z],face=(a0,a1,z0,z1,m,o=0,ln)=>K.face([q(a0,z0,o),q(a1,z0,o),q(a1,z1,o),q(a0,z1,o)],m,N,{line:ln||0}),pic=(i,a0,a1,z0,z1,o=.05)=>i&&lay(g,i,K.P(q(a0,z1,o)),K.P(q(a1,z1,o)),K.P(q(a0,z0,o))),W=r.look,
     out=back?[LEAN[0]*TH,LEAN[1]*TH]:[TH,0],cap=[q(0,H),q(len,H),...(back&&!LOFM.upright?[[q(len,H)[0]+TH,q(len,H)[1],H],[q(len,H)[0]+TH+out[0],q(len,H)[1]+out[1],H]]:[[q(len,H)[0]+out[0],q(len,H)[1]+out[1],H]]),[q(0,H)[0]+out[0],q(0,H)[1]+out[1],H]];
+  if(!E.top&&K.facing(N)<.02&&!LOFM.scene){const lo=(r.z?Math.min(...r.z):0)*L+.12,c=cap.map(p=>[p[0],p[1],lo]);K.face(c,'dkash',[0,0,1],{line:INK});return} // in a fight the board turns: a wall seen from behind is cut down to its foot
   if(E.top||K.facing(N)<.02){K.face(cap,'dkash',[0,0,1],{line:INK});return}
   // the cut ends, the top, then the wall itself
   const e=back?q(0,0):q(len,0),e1=[e[0]+out[0],e[1]+out[1]],en=back?[-S3/2,-.5,0]:[0,1,0];K.face([[...e.slice(0,2),0],[...e1,0],[...e1,H],[...e.slice(0,2),H]],'dkash',en,{line:INK});
@@ -77,5 +78,18 @@ P.wrap('E',(K,E,r,old)=>{const f=furn(E);if(f)return table(K,E,f);if(E.jl||E.jr)
 P.wrap('m',(K,E,r)=>pew(K,E,furn(E)||{way:'q',a:E.jl,z:E.jr}));
 P.wrap('a',(K,E,r,old)=>{const f=furn(E);f?altar(K,E,f):old(K,E,r)});
 P.add('Z',K=>{K.shadow(.9);K.box(0,0,0,1.5,.8,.4,0,'wood');K.box(0,0,1.5,1.62,.88,.46,0,'woodlt')},[1.5,2.8,1.1]);
+// ---- in the halls people fight in (hall_maps.js) a cupboard or a throne stands with its back to its wall and turns with the board: a built body, its front the painted one.
+// t runs from the wall (-.72) out into the room; a front is [frame, x0, x1, y0, y1] of the painted strip
+P.mat('oak',['planks','#8f5630','rgba(112,54,24,.62)',1.2]);P.mat('seat',['plaster','#3c68a0','rgba(44,92,150,.85)',1]);
+const against=(E,f)=>{const back=f.wall==='back',a=back?[1,0]:[.5,-S3/2],b=back?[0,1]:[-S3/2,-.5];return{at:(s,t,z)=>[a[0]*s+b[0]*t,a[1]*s+b[1]*t,z],n:[...b,0]}};
+const front=(K,E,A,name,[i,x0,x1,y0,y1],w,t,z0,z1)=>{const m=strip(name);if(!m||K.facing(A.n)<.02)return;const fw=m.width/4,s=K.P(A.at(1,t,0))[0]<K.P(A.at(-1,t,0))[0]?-1:1;lay(E.g,m,K.P(A.at(-w*s,t,z1)),K.P(A.at(w*s,t,z1)),K.P(A.at(-w*s,t,z0)),[i*fw+x0,y0,x1-x0,y1-y0])};
+const CUP=[[11,239,82,269],[9,245,40,269],[12,238,89,269],[9,239,121,269]];
+P.wrap('Z',(K,E,r,old)=>{const f=furn(E);if(!f||!f.wall)return old(K,E,r);const A=against(E,f),[x0,x1,y0,y1]=CUP[f.v],w=.86,h=(y1-y0)/128;K.flat([[-w-.05,-.74],[w+.12,-.74],[w+.12,.3],[-w-.05,.3]].map(([s,t])=>A.at(s,t,.01)),'rgba(0,0,0,.3)');
+  slab(K,A.at,-w,w,-.72,.1,0,h,'oak');front(K,E,A,'cupboard',[f.v,x0,x1,y0,y1],w,.1,0,h);slab(K,A.at,-w-.06,w+.06,-.74,.17,h,h+.1,'oak');if(f.v===3)candle(K,A.at(.5,-.3,h+.1))});
+P.wrap('j',(K,E,r,old)=>{const f=furn(E);if(!f||!f.wall)return old(K,E,r);const A=against(E,f),w=.82,L=[
+  ()=>{slab(K,A.at,-w*.88,w*.88,-.72,-.5,0,1.95,'ash');front(K,E,A,'throne',[1,14,158,11,167],w*.88,-.5,.76,2.4)},
+  ()=>{slab(K,A.at,-w,w,-.5,.36,0,.62,'ash');front(K,E,A,'throne',[1,4,168,209,268],w,.36,0,.62);slab(K,A.at,-w+.24,w-.24,-.5,.32,.62,.76,'seat')},
+  ()=>{for(const s of [-1,1])slab(K,A.at,s<0?-w:w-.24,s<0?-w+.24:w,-.5,.36,.62,1.05,'ash')}];
+  K.shadow(1,.32,.05,.05);if(K.facing(A.n)<0)L.reverse();for(const d of L)d()});
 window.ROOMS={wall,inner,rugs,furn,loaded:()=>Object.values(IMG).filter(i=>i.ok).length};
 })();
