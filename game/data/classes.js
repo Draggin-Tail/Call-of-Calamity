@@ -281,7 +281,7 @@ window.GAME_DATA.classes = {
   },
   songweaver: {
     name: 'Songweaver', command: 'Symphony', g: 'So', role: 'support', tier: 3, requires: ['bard', 'enchanter'],
-    hp: 64, pa: 4, ma: 13, spd: 11, mv: 4, jump: 1, guard: 1,
+    hp: 56, pa: 4, ma: 13, spd: 10, mv: 4, jump: 1, guard: 1,
     ab: ['motif', 'anthem_valor', 'lifesong', 'warding_hymn', 'tempo_reel', 'thunderous_chorus', 'discordant_dirge', 'siren_song', 'counterpoint', 'grand_finale'], jpScale: 0.82,
     arch: 'hybrid',
     equip: { weapons: ['instrument', 'wand', 'dagger', 'sword'], offhand: [], armor: ['light', 'medium'] },

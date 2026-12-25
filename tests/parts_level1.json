@@ -7,7 +7,7 @@
   "second_wind": 12
  },
  "scout": {
-  "atk_longbow": 5,
+  "atk_longbow": 6,
   "shortbow": 8,
   "expose": 3,
   "hit_and_fade": 11
@@ -75,25 +75,25 @@
   "reaving_charge": 10
  },
  "archer": {
-  "rapid_fire": 3,
-  "arcing_shot": 9,
-  "ricochet": 8,
-  "parting_shot": 8,
-  "volley": 13,
-  "covering_fire": 8,
-  "arrow_storm": 16,
-  "atk_longbow": 6,
-  "pincushion": 8
+  "rapid_fire": 4,
+  "arcing_shot": 11,
+  "ricochet": 9,
+  "parting_shot": 9,
+  "volley": 14,
+  "covering_fire": 9,
+  "arrow_storm": 18,
+  "atk_longbow": 7,
+  "pincushion": 9
  },
  "marksman": {
-  "disrupting_round": 10,
-  "pierce_shot": 12,
-  "exit_wound": 13,
-  "explosive": 12,
-  "silencing_bolt": 6,
-  "snipe_legs": 17,
-  "snipe_hands": 17,
-  "snipe_head": 22,
+  "disrupting_round": 12,
+  "pierce_shot": 14,
+  "exit_wound": 15,
+  "explosive": 14,
+  "silencing_bolt": 7,
+  "snipe_legs": 19,
+  "snipe_hands": 19,
+  "snipe_head": 25,
   "atk_crossbow": 4
  },
  "tracker": {
@@ -103,7 +103,7 @@
   "caltrops": 4,
   "explosive_trap": 6,
   "oil_trap": 3,
-  "atk_longbow": 6
+  "atk_longbow": 7
  },
  "cleric": {
   "atk_iron_mace": 6,
@@ -129,15 +129,15 @@
  },
  "wizard": {
   "atk_staff_storm": 11,
-  "fire": 16,
-  "ice_blast": 15,
-  "bolt": 15,
-  "gravity_well": 10
+  "fire": 18,
+  "ice_blast": 17,
+  "bolt": 17,
+  "gravity_well": 12
  },
  "necro": {
   "atk_wand_shadow": 8,
-  "drain": 11,
-  "soul_rend": 15,
+  "drain": 10,
+  "soul_rend": 14,
   "corpse_burst": 17
  },
  "enchanter": {
@@ -179,13 +179,13 @@
  },
  "assassin": {
   "atk_steel_dagger": 4,
-  "hidden_blade": 5,
-  "shadowstep": 10,
-  "eviscerate": 11,
-  "throwing_knives": 3,
-  "garrote": 10,
-  "headshot": 19,
-  "coup_de_grace": 18
+  "hidden_blade": 6,
+  "shadowstep": 11,
+  "eviscerate": 12,
+  "throwing_knives": 4,
+  "garrote": 11,
+  "headshot": 21,
+  "coup_de_grace": 20
  },
  "songweaver": {
   "atk_lute": 8,
@@ -196,12 +196,12 @@
   "discordant_dirge": 3
  },
  "spellbow": {
-  "atk_longbow": 4,
+  "atk_longbow": 5,
   "ember_shot": 8,
   "frost_shot": 4,
   "arc_shot": 4,
-  "flicker_shot": 7,
-  "prism_burst": 9
+  "flicker_shot": 8,
+  "prism_burst": 10
  },
  "paladin": {
   "atk_iron_mace": 10,
@@ -238,7 +238,7 @@
   "harpoon": 10
  },
  "zen_archer": {
-  "atk_longbow": 4,
+  "atk_longbow": 5,
   "gale_shot": 10,
   "flying_kick": 8,
   "gale_sweep": 6,
@@ -246,7 +246,7 @@
   "cloud_step_shot": 11
  },
  "ranger": {
-  "atk_longbow": 4,
+  "atk_longbow": 5,
   "silencing_arrow": 5,
   "hawkeye_shot": 8,
   "call_of_flame": 7,

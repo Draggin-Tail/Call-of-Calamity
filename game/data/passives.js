@@ -61,8 +61,8 @@ window.GAME_DATA.passives = {
       { type: 'modifyDamage', flat: { x: -0.2, stat: 'magic' } }, { type: 'damage', target: 'self', amount: { hp: 0.03 }, direct: true } ] } ] },
   spellweaver: { name: 'Spellweaver', desc: 'Using 2 distinct abilities in one turn refunds 1 AP (once per turn).',
     triggers: [ { on: 'onAbilityUsed', if: { distinctAbilitiesThisTurn: 2 }, limit: 'oncePerTurn', effects: [ { type: 'refundAP', amount: 1 } ] } ] },
-  soul_harvest: { name: 'Soul Harvest', desc: 'Whenever any unit dies, heal 65% Magic as HP and gain Haste for 1 turn.',
-    triggers: [ { on: 'onAnyDeath', effects: [ { type: 'heal', target: 'self', amount: { x: 0.65, stat: 'magic' } }, { type: 'applyStatus', target: 'self', status: 'haste', turns: 1 } ] } ] },
+  soul_harvest: { name: 'Soul Harvest', desc: 'Whenever any unit dies, heal 45% Magic as HP and gain Haste for 1 turn.',
+    triggers: [ { on: 'onAnyDeath', effects: [ { type: 'heal', target: 'self', amount: { x: 0.45, stat: 'magic' } }, { type: 'applyStatus', target: 'self', status: 'haste', turns: 1 } ] } ] },
 
   // =====================================================================================
   // CLASS PASSIVES (draft). Each class has a short list (passiveLists below): 2 for entry classes, 3 for Tier 2 and Tier 3.
