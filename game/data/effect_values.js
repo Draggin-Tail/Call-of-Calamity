@@ -266,7 +266,7 @@
   const viaRules = (k, first) => (v, c, A, S) => R && MECH[k] ? MECH[k](v, c, A, S) : first(v, c, A, S);
   const SETUP = {
     opener: (v, c) => later(0.25 * c.out, c), finisher: () => 0, flowPer: () => 0, flowStagger: () => 0,
-    shadeGain: (v, c) => later(0.25 * c.out, c), shadeSpend: () => 0, shadePerHit: (v, c) => later(0.25 * c.out, c), comboLeap: (v, c) => later(0.1 * c.out, c), comboFast: (v, c) => later(0.1 * c.out, c), comboPull: (v, c) => later(0.1 * c.out, c), voltGain: (v, c) => later(0.2 * c.out, c), voltPerHit: (v, c) => later(0.1 * c.out, c),
+    shadeGain: (v, c) => later(0.25 * c.out, c), shadeSpend: () => 0, blinkAfter: (v, c) => later(0.3 * c.out, c), shadePerHit: (v, c) => later(0.25 * c.out, c), comboLeap: (v, c) => later(0.1 * c.out, c), comboFast: (v, c) => later(0.1 * c.out, c), comboPull: (v, c) => later(0.1 * c.out, c), voltGain: (v, c) => later(0.2 * c.out, c), voltPerHit: (v, c) => later(0.1 * c.out, c),
     spendVolts: () => 0, encore: (v, c) => later(0.2 * c.out, c), spendVerse: () => 0, aim: (v, c) => later(0.3 * c.out, c), charge: (v, c) => later(ap(c), c),
     rageGain: (v, c) => later((+v || 1) * 0.1 * c.out, c), wfPer: (v, c) => later(0.1 * c.out, c), coat: (v, c) => later(3 * 0.15 * c.out, c), coatDot: () => 0, equip: (v, c) => later(0.15 * c.out, c, 0),
     contract: (v, c) => later(0.4 * c.out, c), markQuarry: (v, c) => later(0.3 * c.out, c), debt: (v, c) => later(0.3 * c.out, c),

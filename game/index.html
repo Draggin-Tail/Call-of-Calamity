@@ -552,7 +552,7 @@ function mk(build,team,x,y){
 const moveCost=u=>Math.max(BLD.minMoveCost,CR.turn.moveCost+(u.mods.cost.move||0));
 const guardCost=u=>(JOBS[u.job].guard===null||!u.canGuard)?null:Math.max(BLD.minGuardCost,JOBS[u.job].guard+(u.mods.cost.guard||0)); // null = cannot Guard
 const qcOn=(u,a)=>!!(u.st&&u.st.quickcast>0&&AB[a]&&AB[a].k!=='self'&&AB[a].k!=='summon'&&LO.isSpell(AB[a])); // Apprentice: Quick Cast takes 1 AP off the next spell
-const cost=(u,a)=>AB[a].free||LO.stanceFree(u,AB[a])||AB[a].emplace&&LO.emplaced(u)?0:Math.max(BLD.minAbilityCost,(AB[a].corpseRaise&&raiseSpots(u,a).length?AB[a].corpseRaise.c:AB[a].c)+(u.secAbs.has(a)?BLD.secondaryCostPenalty:0)+(u.mods.cost[a]||0)-(qcOn(u,a)?1:0)+LO.costDelta(u,AB[a]));
+const cost=(u,a)=>AB[a].free||LO.freeCast(u,AB[a])||LO.stanceFree(u,AB[a])||AB[a].emplace&&LO.emplaced(u)?0:Math.max(BLD.minAbilityCost,(AB[a].corpseRaise&&raiseSpots(u,a).length?AB[a].corpseRaise.c:AB[a].c)+(u.secAbs.has(a)?BLD.secondaryCostPenalty:0)+(u.mods.cost[a]||0)-(qcOn(u,a)?1:0)+LO.costDelta(u,AB[a]));
 function powerBonus(u,A,a){return LO.powerBonus(u,A,a)}
 const manaCost=(u,a)=>LO.manaCost(AB[a],u);
 // Effective damage or heal of a skill for this unit: its parts (coefficient x Physical or Magic) + gear, then the AP-cost bonus. (Crit and defence come later.)
@@ -756,6 +756,7 @@ function tagsOf(u){
   if(u.verse)add('Verses '+u.verse,'',false,'Banked by songs. Crescendo spends them all.',[['Held',u.verse+' of '+CR.verse.max]]);
   if(u.flow)add('Flow '+u.flow,'',false,'Openers build it and finishers spend it. A foe\'s blow that costs HP ends it.',[['Held',u.flow+' of '+CR.flow.max]]);
   if(u.shade)add('Shade charge '+u.shade,'',false,'Banked by its skills. Some of them spend it all for more damage.',[['Held',u.shade+' of '+CR.shade.max]]);
+  if(u.freeBlink&&u.freeBlink.t.hp>0)add('Free Blink Strike','',false,`Two Arcane Shivs in a row: Blink Strike costs nothing this turn, at ${u.freeBlink.t.n} only.`);
   if(u.volts)add('Storm Charge '+u.volts,'',false,'Gained and spent by its own storm skills.',[['Held',u.volts+' of '+CR.volts.max]]);
   if(u.charge)add('Charge '+u.charge,'',false,text(S.charge.desc),[['Extra action points',sign(u.charge*CR.charge.bonusPointsPerCharge)]],true);
   if(u.bless)add('Blessing '+u.bless,'',false,'Each makes one heal free of mana.',[['Held',u.bless]]);
@@ -1576,7 +1577,7 @@ function act(u,a,t,aim,how){
   let meta=null; // Metamagic: the next spell takes Widen / Reach / Twin and uses them up
   if(LO.isSpell(A)&&A.k!=='self'&&A.k!=='summon'&&(u.st.widen>0||u.st.reach>0||u.st.twin>0)){meta={widen:u.st.widen>0,reach:u.st.reach>0,twin:u.st.twin>0};u.st.widen=u.st.reach=u.st.twin=0}
   meta=LO.nw.meta(u,A,meta); // Linger, Overload
-  spent+=cost(u,a);if(qcOn(u,a))u.st.quickcast=0;u.rushCut=false;noteAbility(u,a,t);u.landAt=null;if(u.hp<=0)return;payHp(u,A);
+  spent+=cost(u,a);if(qcOn(u,a))u.st.quickcast=0;u.rushCut=false;noteAbility(u,a,t);u.landAt=null;if(a==='blink_strike')LO.freeCastEnd(u);if(u.hp<=0)return;payHp(u,A);
   if(LO.nw.rushShort(u,A,t))return; // the charge was stopped before it got there
   LO.lienUse(u,A); // a lien: each skill adds to what is owed
   {const w=LO.wordBreaker(u,A,alive(),dist);if(w){breakWord(w,u,A);return}} // Break the Word: the spell fizzles, its cost spent

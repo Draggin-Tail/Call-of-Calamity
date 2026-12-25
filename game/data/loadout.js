@@ -593,7 +593,7 @@
   L.collisionDmg = t => Math.max(1, Math.round(((t && t.max) || LR().refHp) * G().combatRules.forced.collisionPct / 100));
 
   // ---- mana ----
-  L.manaCost = (A, u) => (!A || A.isAttack || (A.emplace && L.emplaced(u)) || (u && u.bless > 0 && A.k === 'heal')) ? 0 : (A.m !== undefined ? A.m : (A.c || 0) * LR().mana.costPerAP);
+  L.manaCost = (A, u) => (!A || A.isAttack || L.freeCast(u, A) || (A.emplace && L.emplaced(u)) || (u && u.bless > 0 && A.k === 'heal')) ? 0 : (A.m !== undefined ? A.m : (A.c || 0) * LR().mana.costPerAP);
   // Cleric: Smite and Holy Nova bank a Blessing; the next heal spends one instead of mana. Call once per cast, after paying.
   L.blessingStep = (u, A) => {
     if (A.k === 'heal' && u.bless > 0 && L.manaCost(A) > 0) u.bless--;
@@ -859,6 +859,9 @@
   };
   // ---- Shadowmage: its own Charge (u.shade) and rifts { x, y, owner, team, turns } (aged by L.fieldTick, dropped by L.fieldDrop). ----
   L.shadeGain = (u, n) => { u.shade = Math.min(G().combatRules.shade.max, (u.shade || 0) + n); };
+  // Two Arcane Shivs in a row at one foe: Blink Strike is free (no AP, mana or cooldown), at that foe only, until his turn ends (user, 2026-12-25)
+  L.freeCast = (u, A) => !!(u && u.freeBlink && u.freeBlink.t.hp > 0 && A && A.id === 'blink_strike');
+  L.freeCastEnd = u => { if (!u.freeBlink) return; if (u.freeBlink.cd > 0) u.cd.blink_strike = u.freeBlink.cd; else delete u.cd.blink_strike; u.freeBlink = null; };
   L.shadeCombo = n => (n || 0) >= G().combatRules.shade.combo;
   // Any other blink of a Shadowmage banks a Charge too (Blink Strike pays its own)
   L.shadeBlink = u => { const AB = G().abilities; if ((u.ab || []).some(a => AB[a] && AB[a].shadeSpend)) L.shadeGain(u, 1); };
@@ -867,6 +870,8 @@
   // After a blow: Charge for each foe the snare caught, and what a finisher does beyond its damage. done: [[unit, damage], ...]
   L.shadeAfter = (u, A, done) => { const E = L.pv.env, foes = [...new Set(done.filter(p => p[0].team !== u.team && !p[0].obj && !p[0].totem).map(p => p[0]))];
     if (A.shadePerHit && u.hp > 0) { const n = foes.filter(t => done.some(p => p[0] === t && p[1] > 0)).length; if (n) L.shadeGain(u, n * A.shadePerHit); }
+    if (A.blinkAfter && E && u === E.active() && u.hp > 0 && foes[0]) { const t = foes[0]; if (u.shivAt === t) u.shivN++; else { u.shivAt = t; u.shivN = 1; }
+      if (u.shivN >= A.blinkAfter && t.hp > 0 && (u.ab || []).includes('blink_strike')) { u.shivN = 0; if (!u.freeBlink) { u.freeBlink = { t, cd: u.cd.blink_strike || 0 }; u.cd.blink_strike = 0; } else u.freeBlink.t = t; E.say(`${u.n} may Blink Strike ${t.n} for free`); } }
     if (!A.shadeSpend || !E || u.hp <= 0) return;
     if (foes.some(t => t.hp <= 0) && u.cd && u.cd.blink_strike > 0) { u.cd.blink_strike = 0; E.say(`${u.n}'s Blink Strike is ready again`); }
     if (!L.shadeCombo(u.shadeNow)) return;
@@ -1643,7 +1648,7 @@
   NW.best = t => LOOT.find(k => SSR()[k] && (SSR()[k].tick ? t.st[k] : t.st[k] > 0)) || null;
   const pull = (t, k) => { const v = t.st[k], n = t.stk && t.stk[k]; t.st[k] = SSR()[k].tick ? null : 0; if (t.stk) t.stk[k] = 0; return { v, n }; };
   // ---- targeting ----
-  NW.targetOk = (u, A, t) => NW.ok6(u, A, t) && !(t.totem === 'keg' && t.owner !== u) && !(A.fx && A.fx.soul_claim && (t.owner || t.obj || big(t))) && !(A.notSelf && t === u) && !(A.needsSt && !(t.st[A.needsSt] > 0)) && !(A.steals && !NW.best(t)) && !(A.k === 'debuff' && A.nw && t.totem) && !(A.nw && A.k === 'buff' && t.obj);
+  NW.targetOk = (u, A, t) => !(L.freeCast(u, A) && t !== u.freeBlink.t) && NW.ok6(u, A, t) && !(t.totem === 'keg' && t.owner !== u) && !(A.fx && A.fx.soul_claim && (t.owner || t.obj || big(t))) && !(A.notSelf && t === u) && !(A.needsSt && !(t.st[A.needsSt] > 0)) && !(A.steals && !NW.best(t)) && !(A.k === 'debuff' && A.nw && t.totem) && !(A.nw && A.k === 'buff' && t.obj);
   NW.block = (u, A) => { const b6 = NW.block6(u, A); if (b6) return b6;
     if (A.onceFight && u.oncePer && u.oncePer.has(A.n)) return 'Once a fight.';
     if (A.playOn && !u.lastSong) return 'Play an area song first.';
@@ -1736,7 +1741,7 @@
   NW.turnStart = u => { rollSpark(u); if (u.lastTurn === 'due') { u.lastTurn = 'on'; on().say(`${u.n} has one turn left to earn a life`); } if (u.merged && !on5(u, 'one_skin')) unskin(u); };
   const unskin = u => { const E = on(), k = u.merged; u.merged = null; if (!k) return; let best = null; for (let r = 1; r < 6 && !best; r++) best = around(u, r).filter(([x, y]) => E.free(u, x, y))[0] || null; if (best) { k.pet.hp = Math.max(1, k.hp); E.put(k.pet, best[0], best[1]); E.say(`${k.pet.n} steps out beside ${u.n}`); } };
   // As a turn ends, before its statuses count down (also for a turn lost to a stun)
-  NW.turnEnd = u => { const E = on(); if (!E || u.hp <= 0) return;
+  NW.turnEnd = u => { L.freeCastEnd(u); const E = on(); if (!E || u.hp <= 0) return;
     if (u.playing) { if (--u.playing.n <= 0) u.playing = null; }
     if (on5(u, 'dread_chain') && u.chainBy && u.chainBy.hp > 0 && E.dist(u, u.chainBy) > 2) { E.say(`The chain drags ${u.n} back`); E.pull(u, u.chainBy, E.dist(u, u.chainBy) - 2, u.chainBy); if (u.hp > 0) E.apply(u, { fear: 2 }, u.chainBy); }
     if (u.hp > 0 && u.st.poisoned_cup === 1) { u.st.poisoned_cup = 0; E.say(`The poisoned cup takes ${u.n}`); E.elem(u.cupBy, u, u.cupN || 1, 'poison', 'poisoned_cup'); }
