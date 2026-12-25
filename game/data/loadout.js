@@ -939,14 +939,17 @@
   // Stackable status (Exposed, Chill): +1 stack up to the cap, timer refreshed, extra statuses at stack thresholds. Returns false for ordinary statuses.
   L.stackApply = (t, k, v) => {
     const D = SSR()[k]; if (!D || !D.stackable || Array.isArray(v)) return false;
-    t.stk = t.stk || {}; const cur = t.st[k] > 0 ? (t.stk[k] || 1) : 0, n = Math.min(k === 'rage' ? Math.max(L.rageCap(t), cur) : D.stackable, cur + 1); t.stk[k] = n; t.st[k] = Math.max(t.st[k] || 0, v);
+    t.stk = t.stk || {}; const cur = t.st[k] > 0 ? (t.stk[k] || 1) : 0; if (k === 'rage' && !cur) t.ownRage = false;
+    const n = Math.min(k === 'rage' ? Math.max(L.rageCap(t), cur) : D.stackable, cur + 1); t.stk[k] = n; t.st[k] = Math.max(t.st[k] || 0, v);
     if (D.atStacks) for (const s in D.atStacks) if (n >= +s) for (const fk in D.atStacks[s]) t.st[fk] = Math.max(t.st[fk] || 0, D.atStacks[s][fk]);
     if (D.resetAt && n >= D.resetAt) { t.st[k] = 0; t.stk[k] = 0; if (D.discharge) t.discharge = true; }   // Chill spends itself into Freeze; Static discharges
     return true;
   };
   // ---- Berserker: Rage. The innate Rage of a Berserker holds more stacks while Bloodied; stacks already held are never taken away. ----
   L.rageCap = t => { const R = G().combatRules; return t && t.innateRage && t.hp <= t.max * R.resourceCosts.bloodiedThreshold ? 6 : R.statuses.rage.stackable; };
-  L.gainsRage = t => !!(t && !t.totem && (t.innateRage || t.st.rage > 0));
+  // Rage grows when its holder is struck only if it is their own (innate, or from Open a Vein). Rage lent by War Drums does not (user, 2026-12-25).
+  L.gainsRage = t => !!(t && !t.totem && (t.innateRage || t.st.rage > 0 && t.ownRage));
+  L.rageOwn = (u, n) => { for (let i = 0; i < n; i++) L.stackApply(u, 'rage', SSR().rage.gainOnHurt); u.ownRage = true; };
   // ---- Warrior: stances (one at a time, until swapped; using the same one again leaves it) ----
   L.stanceOf = u => { const S = SSR(); if (u && u.st) for (const k in S) if (S[k].stance && u.st[k] > 0) return S[k].stance; return null; };
   L.stanceFree = (u, A) => !!(A && A.stance && !u.stanceSwapped);   // the first change of stance each turn costs nothing (user, 2026-12-23)

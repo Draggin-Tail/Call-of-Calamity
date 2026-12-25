@@ -208,7 +208,7 @@ window.GAME_DATA.combatRules = {
     nulled:       { negative: true, label: 'Nulled', spellCostDelta: 1, decrement: 'ownTurnEnd', desc: 'Nulled: spells cost 1 more AP and feed the Witch-hunter.' },
     running_fire: { label: 'Running Fire', moveDelta: 2, decrement: 'ownTurnEnd', desc: 'Running Fire: +2 Move, and shots fly past anyone in the way.' },
     last_rider:   { label: 'Last Rider', decrement: 'ownTurnEnd', desc: 'Last Rider: Long Odds counts none of this unit\'s allies.' },
-    rage:      { label: 'Rage', stackable: 4, paPerStack: 0.1, gainOnHurt: 3, decrement: 'ownTurnEnd', desc: 'Rage: +10% Physical per stack (up to 4; a Bloodied Berserker up to 6). Being hit adds a stack.' },
+    rage:      { label: 'Rage', stackable: 4, paPerStack: 0.1, gainOnHurt: 3, decrement: 'ownTurnEnd', desc: 'Rage: +10% Physical per stack (up to 4; a Bloodied Berserker up to 6). Being hit adds a stack, unless the Rage came from War Drums.' },
     stance_riposte:  { label: 'Riposte Stance', stance: 'riposte', damageDealtMultiplier: 0.85, desc: 'Riposte Stance: Parry renews at the start of each of its turns. Deals 15% less damage.' },
     stance_breaker:  { label: 'Breaker Stance', stance: 'breaker', armorBonus: -10, desc: 'Breaker Stance: weapon skills that hit add 2 Exposed stacks. -10% armor.' },
     stance_vanguard: { label: 'Vanguard Stance', stance: 'vanguard', damageTakenMultiplier: 1.15, gapReach: 1, strikeMult: 1.3, movedHexes: 2, desc: 'Vanguard Stance: gap closers reach 1 further; the first strike after moving 2+ hexes in a turn deals +30%. Takes 15% more damage.' },

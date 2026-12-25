@@ -44,7 +44,7 @@ ok('War Drums: Empowered and Rage, no speed',r.emp>0&&r.rage>0&&r.spd===0,r);
 
 r=await run(async()=>{const [bd,al,f1]=units;const pa0=LO.partValues(al,{parts:[{stat:'physical',k:1}]})[0].v;const s0=LO.stacks(al,'rage');hurt(f1,al,10,{k:'dmg'},'x');
   return{pa0,pa:al.pa,s0,s1:LO.stacks(al,'rage'),pa1:LO.partValues(al,{parts:[{stat:'physical',k:1}]})[0].v}});
-ok('Rage adds 10% Physical a stack and gains one when struck',Math.abs(r.pa0-r.pa*(1+.1*r.s0))<.01&&r.s1===r.s0+1&&r.pa1>r.pa0,r);
+ok('Rage adds 10% Physical a stack; Rage from War Drums does not grow when struck',Math.abs(r.pa0-r.pa*(1+.1*r.s0))<.01&&r.s0>0&&r.s1===r.s0&&r.pa1===r.pa0,r);
 
 r=await run(async()=>{setup(['bard'],['warrior','warrior']);const [bd,f1,f2]=units;P(bd,3,3);P(f1,5,3);P(f2,5,4);bd.verse=6;const h0=f1.hp;await cast(bd,'crescendo',null,{x:5,y:3});const full={d:h0-f1.hp,dis:f1.st.disrupt,v:bd.verse};
   f1.st.disrupt=0;bd.verse=2;const h1=f1.hp;await cast(bd,'crescendo',null,{x:5,y:3});return{full,low:{d:h1-f1.hp,dis:f1.st.disrupt}}});
