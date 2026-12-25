@@ -34,7 +34,8 @@ function of(){if(KEY===LOFM&&KH===HT&&OUT)return OUT;KEY=LOFM;KH=HT;const S=STAI
         P0=n0?[left,v1]:[left+lean,v0];A=n0?[lean,v0-v1]:[-lean,v1-v0];Bv=[wd,0];step=n;joins=!head.length||head.some(Array.isArray);foot=common(foot.filter(z=>flat(z)<lo.r[0].h),lo.r[0].h-.5);head=common(head.filter(z=>flat(z)>=hi.r[0].h),hi.r[0].h+.17)}
       else{const e=first.way==='e',lo=G.map(g=>g.r[e?0:w-1]),hi=G.map(g=>g.r[e?w-1:0]),d=e?S3:-S3;joins=!ends(hi,d,0).length||ends(hi,d,0).some(Array.isArray);foot=common(ends(lo,-d,0).filter(z=>flat(z)<lo[0].h),lo[0].h-.5);head=common(ends(hi,d,0).filter(z=>flat(z)>=hi[0].h),hi[0].h+.17);P0=e?[left,v1]:[left+wd,v1];A=[e?wd:-wd,0];Bv=[lean,v0-v1];step=w}
     out.push(make(P0,A,Bv,foot,head,step*3,tiles,{joins}))}
-  out.forEach((b,i)=>{b.i='s'+i;const R=b.tiles.filter(t=>RUG.has(t+''));if(R.length){const t=R.map(([x,y])=>b.inv(U(x,y),y*1.5)[1]),e=.8/Math.hypot(...b.B);b.run=[Math.min(...t)-e,Math.max(...t)+e]}});
+  out.forEach((b,i)=>{b.i='s'+i;const R=b.tiles.filter(t=>RUG.has(t+''));if(R.length){const t=R.map(([x,y])=>b.inv(U(x,y),y*1.5)[1]),e=.8/Math.hypot(...b.B);b.run=[Math.min(...t)-e,Math.max(...t)+e]}
+    const rn=b.way!=='e'&&(LOFM.rugs||[]).find(r=>r.runner);if(rn){const v=b.pt(.5,0)[1],m=Math.hypot(...b.B),t=b.inv(ROOMS.midAt(rn,v),v)[1];if(Math.abs(b.B[1])<.01&&v>rn.v0&&v<rn.v1&&t>0&&t<1)b.run=[t-rn.w/2/m,t+rn.w/2/m]}});
   return OUT=out}
 const low=(u,v)=>{const q=at(u,v);return q?HT[q[1]][q[0]]:null};
 function paint(b,E,K){const L=E.LV,[top,face,edge]=LOOKS[look()],n=b.n,len=Math.hypot(...b.A),p=(s,t,z)=>[...b.pt(s,t),z*L],zs=i=>b.L+(i+1)*(b.H-b.L)/(n+1),un=v=>{const m=Math.hypot(...v);return[v[0]/m,v[1]/m]};
