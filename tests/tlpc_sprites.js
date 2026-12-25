@@ -17,7 +17,7 @@ const size=f=>{const b=fs.readFileSync(f);return b.readUInt32BE(16)+'x'+b.readUI
     const seen=[];p.on('response',r=>{const m=r.url().match(/sprites\/((?:lpc|gai)\/[\w\/]+)\.png/);if(m&&r.ok())seen.push(m[1])});
     await p.goto('http://localhost:8766/index.html'+q+(q?'&':'?')+'key=0');await p.waitForTimeout(2500);
     await p.click('text=New campaign');await p.waitForTimeout(400);await p.click('button:has-text("Begin")',{force:true});await p.evaluate(()=>window.Battle&&Battle.skipScene&&Battle.skipScene());await p.waitForTimeout(800);
-    await p.evaluate(()=>{const s=GAME_SHELL.state();s.world.flags.guide_off=1;const c=(id,name,primary,team,x,y,race)=>({id,name,primary,team,race,at:[x,y],face:'down'});
+    await p.evaluate(()=>{const s=GAME_SHELL.state();s.world.flags.guide_off=1;const c=(id,name,primary,team,x,y,race)=>({id,name,primary,team,race,at:GAME_CITY.lean('scn_kingsway_cross',[x+4,y+8]),face:'down'});
       GAME_SHELL.playScene({id:'t',map:'scn_kingsway_cross',place:'Kingsway Cross',time:'Dusk',
         cast:[c('a','Lord Marshal Voss','paladin','P',2,4),c('b','Hester Marsh','marksman','P',4,4),c('c','Ann Reed','warrior','P',2,6),c('d','Raider','zen_archer','E',4,6),
           c('e','Raider Two','necro','E',6,5),c('f','Fen Elf','scout','P',6,7,'wood_elf'),c('g','Dot Hale','druid','E',3,8),c('h','Grish','warrior','E',7,8,'orc'),c('i','Bram','cleric','P',2,8,'dwarf')],
