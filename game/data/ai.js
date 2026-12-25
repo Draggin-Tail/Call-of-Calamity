@@ -368,7 +368,8 @@ function step(E,u){
     if(A.k==='terrain'){const p=wildPlan(a,A);if(p)C.push([p[0],()=>act(u,a,null,p[1]),a]);continue}
     if(A.equip){const v=arrowValue(a,A);if(v>0)C.push([v,()=>{u.arrowTurn=TURN;act(u,a,u)},a]);continue}
     if(A.aim){if((u.aim||0)<CR.aim.max&&!near(u,1)){const shot=LO.resolve(u,AB[u.attackId]),on=foes.some(f=>!hidden(f,u)&&canHit(u,shot,u,f)),soon=foes.some(f=>!hidden(f,u)&&dist(f,u)<=shot.r+(u.aim||0)+2);
-        const v=on?4+((u.aim||0)===CR.aim.max-1?2:0):soon?3.5:0;if(v>0)C.push([v,()=>act(u,a,u),a])}continue}
+        // no shot from here and a move still to make: moving loses Aim, so the move comes first (0.4: only if no tile is better); once moved, or while the side waits, Aim is a fine use of what is left
+        const step=!on&&!u.hasMovedThisTurn&&L>=moveCost(u)&&!isBlocked(u,'move')&&!(PLAN&&PLAN.waiting),v=on?4+((u.aim||0)===CR.aim.max-1?2:0):soon?(step?0.4:3.5):0;if(v>0)C.push([v,()=>act(u,a,u),a])}continue}
     if(A.markQuarry&&u.quarry&&u.quarry.hp>0&&u.quarry.st.quarry>0)continue; // one Quarry at a time: keep the one in hand
     if(A.shots){const pool=pick(a,targets(u,a));if(pool.length){const rem=new Map(pool.map(t=>[t,t.hp])),list=[];let v=0;
         for(let i=0;i<A.shots;i++){let bt=null,bv=-1;for(const t of pool){const r=rem.get(t);if(r<=0)continue;const d=est(a,t),first=!list.includes(t),w=t.totem&&!LO.nw.fooled(t)?Math.min(d,r)/lvl*0.5+(d>=r?5:0):Math.min(d,r)/lvl+(first?rider(A,t)+(1-t.hp/t.max)*1.5:(A.stagger||0)/7)+(d>=r?12:0);if(w>bv){bv=w;bt=t}}
@@ -493,7 +494,7 @@ function step(E,u){
   if(ruse&&ruse.came&&u.st.vanish>0&&!ruse.kind){const can=C.some(c=>isDbl(c[2])),kill=C.some(c=>c[3]&&!isDbl(c[2])),crowd=foes.some(f=>!f.totem&&!hidden(f,u)&&foes.filter(g=>g!==f&&!g.totem&&dist(f,g)<=2).length>1);
     const w=(kill?AI.ruse.kill:u.hp<u.max*0.4?AI.ruse.hurt:crowd?AI.ruse.crowd:AI.ruse.even).slice();if(!can)w[0]=0;
     let r=Math.random()*(w[0]+w[1]+w[2]);ruse.kind=(r-=w[0])<0?'double':(r-=w[1])<0?'real':'hide';C=bluff(C)}
-  const fin=C.map(([v,go,a])=>{let s=v/(0.6+0.4*Math.max(1,cost(u,a)));if(u.usedAb&&u.usedAb.has(a)&&a!==u.attackId)s*=0.85;if(mc(a)>0&&u.manaMax&&u.mana<u.manaMax*0.25)s*=0.8;return [s,go]}).sort((x,y)=>y[0]-x[0]);
+  const fin=C.map(([v,go,a])=>{let s=v/(0.6+0.4*Math.max(1,cost(u,a)));if(u.usedAb&&u.usedAb.has(a)&&a!==u.attackId)s*=0.85;if(mc(a)>0&&u.manaMax&&u.mana<u.manaMax*0.25)s*=0.8;return [s,go,a]}).sort((x,y)=>y[0]-x[0]);
   const canMove=L>=moveCost(u)&&!isBlocked(u,'move')&&!(CR.movement.standardMoveOncePerTurn&&u.hasMovedThisTurn);
   const idle=!fin.length||fin[0][0]<3; // nothing worth much from here: close in first, then act
   if(under(u)&&canMove){ // under water it cannot act: make for the shore
@@ -557,6 +558,7 @@ function step(E,u){
   {const gratis=a=>AB[a]&&(AB[a].free||LO.stanceFree(u,AB[a])),FREE=C.filter(c=>gratis(c[2])&&c[0]>0).sort((p,q)=>q[0]-p[0]);   // free actions (Beastlord orders): not part of the AP plan; a Hunt waits for the last blow, the others go at once
     if(FREE.length){for(let i=C.length-1;i>=0;i--)if(gratis(C[i][2]))C.splice(i,1);
       const f0=FREE[0],paid=C.some(c=>c[0]>=3);if(AB[f0[2]].order!=='hunt'||!paid){if(E.trace)E.trace(u,ok,FREE,{first:f0});return seq(f0[1](),()=>true)}}}
+  const shotOn=()=>{const S=LO.resolve(u,AB[u.attackId]);return foes.some(f=>!hidden(f,u)&&canHit(u,S,u,f))};   // Aim holds a Marksman still only while he has a shot
   const here=bundle(C,L);let there=null,back=null,hereR=null;
   if(E.trace)E.trace(u,ok,C,here,a=>cost(u,a)>L?'ap':AB[a].ct>0&&u.cast?'casting':blockReason(u,a)||'other');   // the skill diagnostic (tools/ai_skill_trace.js): what was usable, what got a value, what was taken
   if(canMove&&!u.hasMovedThisTurn&&L-moveCost(u)>=0&&EF){const left=L-moveCost(u),x0=u.x,y0=u.y,keep=[u.movedAny,u.hasMovedThisTurn,u.aim];   // left 0: a move alone, to a safer tile
@@ -568,7 +570,7 @@ function step(E,u){
     for(const t of tiles){const s=-LAMBDA*D(t.x,t.y)+posV(t.x,t.y);if(!back||s>back.s)back={s,x:t.x,y:t.y}}   // the safest tile in reach: where to step back to after acting
     hereR=left>0?bundle(C,left):null}
   const sH=here.v-LAMBDA*D(u.x,u.y,here.kills)*(here.esc?0.3:1)+posV(u.x,u.y,here.kills),sR=hereR&&back?hereR.v+back.s:-1e9;
-  if(there&&there.s>Math.max(sH,sR)+1&&!(u.aim>0&&here.v>0.5)){u.aiWhy='closing in';return seq(moveTo(u,there.x,there.y),()=>true)}   // a better turn after a move, or a safer tile (Aim is lost by moving)
+  if(there&&there.s>Math.max(sH,sR)+1&&!(u.aim>0&&here.v>0.5&&shotOn())){u.aiWhy='closing in';return seq(moveTo(u,there.x,there.y),()=>true)}   // a better turn after a move, or a safer tile (Aim is lost by moving)
   if(hereR&&sR>sH&&hereR.first&&hereR.v>=1){return seq(hereR.first[1](),()=>true)}   // strike, then step back with the AP kept for it (the next step plans the move)
   if(here.first&&here.v>=3){return seq(here.first[1](),()=>true)}
   if(fin.length&&fin[0][0]>0.5&&!(idle&&canMove&&nd(u.x,u.y)>2)){return seq(fin[0][1](),()=>true)}
@@ -587,7 +589,7 @@ function step(E,u){
     if(!best&&HZ)for(const k of reach(u).keys()){const [x,y]=k.split(',').map(Number),s=score(x,y);if(s>bs){bs=s;best=[x,y]}} // every safe way is blocked: take one hit crossing a hazard rather than stand off forever
     if(best){u.aiWhy=whyIdle(fin,true);return seq(moveTo(u,best[0],best[1]),()=>true)}
   }
-  if(fin.length&&fin[0][0]>0.5){return seq(fin[0][1](),()=>true)} // no better tile: use the best skill rather than standing idle
+  if(fin.length&&(fin[0][0]>0.5||AB[fin[0][2]].aim)){return seq(fin[0][1](),()=>true)} // no better tile: use the best skill rather than standing idle
   u.aiWhy=whyIdle(fin);return false;
 }
 const api={ step };
