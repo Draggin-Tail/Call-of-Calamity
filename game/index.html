@@ -321,6 +321,7 @@ body{display:block}
 <script src="data/siege_cities.js"></script>
 <script src="data/siege_maps.js"></script>
 <script src="data/water_fill.js"></script>
+<script src="data/big_props.js"></script>
 <script src="data/campaign.js"></script>
 <script src="data/spawns.js"></script>
 <script src="skillcard.js"></script>
@@ -938,7 +939,7 @@ function placeTap(x,y){
   }
   if(here){FOCUS=here;inspect=`${here.n}: ${here.hp}/${here.max} HP · height ${fmtH(ht(x,y))}. Foes start where you see them.`;PL.sel=null;render();return}
   if(PL.sel&&inPool&&!ROCKS.includes(k)){PL.sel.x=x;PL.sel.y=y;PL.sel=null;inspect='';render();return}
-  inspect=window.CITY&&CITY.block(x,y)&&!ROCKS.includes(k)?`${CITY.block(x,y).heap?'Crates and barrels':'Roof'}: height ${fmtH(ht(x,y))}. Units can stand and fight up here.`:BLDG.has(k)?bldText(k):PROPS[k]==='h'?`Stone wall: ${fmtH(ht(x,y))} high. Only units that can climb 2 levels can get on top.`:ROCKS.includes(k)?`${PROPN[PROPS[k]]||'Obstacle'}: blocks movement.`:`Height ${fmtH(ht(x,y))} tile.${inPool?'':' Not a deployment tile.'}`;render();
+  inspect=window.CITY&&CITY.block(x,y,1)&&!ROCKS.includes(k)?`${(q=>q.heap||q.prop==='crates'?'Stacked crates':q.prop==='cart'?'Handcart':q.prop==='pool'?'Fountain pool':'Roof')(CITY.block(x,y,1))}: height ${fmtH(ht(x,y))}. Units can stand and fight up here.`:BLDG.has(k)?bldText(k):PROPS[k]==='h'?`Stone wall: ${fmtH(ht(x,y))} high. Only units that can climb 2 levels can get on top.`:ROCKS.includes(k)?`${PROPN[PROPS[k]]||'Obstacle'}: blocks movement.`:`Height ${fmtH(ht(x,y))} tile.${inPool?'':' Not a deployment tile.'}`;render();
 }
 function autoPlace(){mineU().forEach((u,i)=>{u.x=POS.P[i][0];u.y=POS.P[i][1]});PL.sel=null;inspect='';render()}
 function beginBattle(){
@@ -2780,6 +2781,7 @@ function drawBoard(mm,tg,stl,A){
   if(window.SPR)SPR.frame((x,y)=>{const [wx,wy]=wpos(x,y),q=Number.isInteger(x)&&Number.isInteger(y)?NUD(x,y):[0,0];return P2(wx+q[0],wy+q[1],hv(x,y)*LV*R)});
   if(!SCENE){const at=(x,y)=>{const [wx,wy]=wpos(x,y),p=P2(wx,wy,hv(x,y)*LV*R);LOOK.push([p[0],p[1]])};for(const k of [...mm.keys(),...stl])at(...k.split(',').map(Number));for(const t of tg)if(t)at(t.x,t.y)}
   const fadeOf=(pk,cx,cy,over)=>{const up=window.PROPART?PROPART.high(pk):0;if(!up||VMODE==='top')return 0;if(over)return .3;const wd=PROPART.box(pk)[0]*R*.75;return LOOK.some(([x,y])=>Math.abs(x-cx)<wd&&y<cy-R*.5&&y>cy-up*R)?.5:0};
+  const fadeAll=(pk,x,y,cx,cy,over)=>{const B=PROPART.bigOf({x,y});if(!B||over||B.pool)return fadeOf(pk,cx,cy,over);let f=0;for(const [a,b] of B.tiles){const [u,v]=wpos(a,b),p=P2(u,v,hv(a,b)*LV*R);f=Math.max(f,fadeOf(pk,p[0],p[1],false))}return f}; // one thing on several hexes fades as one
   const poly=(P,fill,stroke,lw=1)=>{g.beginPath();P.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke()}};
   const ell=(cx,cy,rx,fill,stroke,lw,dash)=>{g.beginPath();g.ellipse(cx,cy,rx,rx*KY,0,0,7);if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.setLineDash(dash||[]);g.strokeStyle=stroke;g.lineWidth=lw;g.stroke();g.setLineDash([])}};
   const TXF=TEX&&(TEXF[THEME]||TEXF.stone),PAT={},TS=2.4/128; // texture: one 128px image spans 2.4 hex widths
@@ -3061,8 +3063,8 @@ function drawBoard(mm,tg,stl,A){
     if(LIT.has(k)){const c=LIT.get(k),gr=g.createRadialGradient(cx,cy,0,cx,cy,R);gr.addColorStop(0,`rgba(${c},.42)`);gr.addColorStop(1,`rgba(${c},.08)`);poly(C,gr)}
     // a big prop on a tile already drawn reaches over this one: its part is stamped again, on this tile's ground
     if(t.under){clipOff();return} // only ground, under or beside a building
-    if(art&&!BK&&!ROOF&&VMODE!=='top')for(const [a,b] of NBR){const nk=a+','+b,np=PROPS[nk];if(!np||!'ceHQT{V'.includes(np)||!PROPART.pics[np]||!inb(a,b)||hg(a,b)<h-.3)continue;const [nx,ny]=wpos(a,b),nd=P2(nx,ny,0)[2],md=P2(wx,wy,0)[2];if(nd>md+1e-6||Math.abs(nd-md)<1e-6&&a>x)continue;
-      g.save();g.beginPath();C.forEach((q,n)=>n?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();PROPART.draw(Object.assign({},ART,{x:a,y:b,wx:nx,wy:ny,d:hg(a,b)*LV*R,gx:0,gy:0,fade:fadeOf(np,...P2(nx,ny,hg(a,b)*LV*R).slice(0,2),false),jl:PROPS[(a-1)+','+b]===np,jr:PROPS[(a+1)+','+b]===np}),np);g.restore()}
+    if(art&&!BK&&!ROOF&&VMODE!=='top')for(const [a,b] of NBR){const nk=a+','+b,np=PROPS[nk];if(!np||!'34ceHQT{V'.includes(np)||!PROPART.pics[np]||!inb(a,b)||hg(a,b)<h-.3)continue;const [nx,ny]=wpos(a,b),nd=P2(nx,ny,0)[2],md=P2(wx,wy,0)[2];if(nd>md+1e-6||Math.abs(nd-md)<1e-6&&a>x)continue;
+      g.save();g.beginPath();C.forEach((q,n)=>n?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();PROPART.draw(Object.assign({},ART,{x:a,y:b,wx:nx,wy:ny,d:hg(a,b)*LV*R,gx:0,gy:0,fade:fadeAll(np,a,b,...P2(nx,ny,hg(a,b)*LV*R).slice(0,2),false),jl:PROPS[(a-1)+','+b]===np,jr:PROPS[(a+1)+','+b]===np}),np);g.restore()}
     if(art){
       if(!DRAFT)lips.forEach(([a,b])=>PROPART.fringe(ART,a,b,TXF[0]));
       if(pk==='h'){PROPART.cap(ART,C,i=>{const [a,b]=NB6(x,y)[i];return!inb(a,b)||PROPS[a+','+b]!=='h'})}
@@ -3072,7 +3074,7 @@ function drawBoard(mm,tg,stl,A){
     else if(pk==='l'){g.strokeStyle='rgba(255,220,120,.5)';g.lineWidth=1.2;g.beginPath();g.moveTo(cx-R*.45,cy);g.lineTo(cx-R*.1,cy-R*.08);g.lineTo(cx+R*.1,cy+R*.08);g.lineTo(cx+R*.45,cy);g.stroke()}
     else if(pk==='y'){g.fillStyle='rgba(230,240,120,.45)';for(let q=0;q<3;q++){g.beginPath();g.arc(cx+Math.sin(q*2+x)*R*.35,cy+Math.cos(q*3+y)*R*.12,R*.07+((q+x)%2)*R*.03,0,7);g.fill()}}
     else if(pk==='h'){if(VMODE==='top'){g.strokeStyle='rgba(20,18,14,.5)';g.lineWidth=1;for(let m=-1;m<=1;m++){g.beginPath();g.moveTo(cx-R*.6,cy+m*R*.28);g.lineTo(cx+R*.6,cy+m*R*.28);g.stroke()}}}
-    clipOff();if(pk&&art&&!'wlyh'.includes(pk)&&(ART.fade=solid?0:fadeOf(pk,cx,cy,uy!==undefined),ART.jl=PROPS[(x-1)+','+y]===pk,ART.jr=PROPS[(x+1)+','+y]===pk,1))PROPART.draw(VMODE==='top'?Object.assign(ART,{s:.72,oy:R*.32}):ART,pk);
+    clipOff();if(pk&&art&&!'wlyh'.includes(pk)&&(ART.fade=solid?0:fadeAll(pk,x,y,cx,cy,uy!==undefined),ART.jl=PROPS[(x-1)+','+y]===pk,ART.jr=PROPS[(x+1)+','+y]===pk,1))PROPART.draw(VMODE==='top'?Object.assign(ART,{s:.72,oy:R*.32}):ART,pk);
     clipOn();
     const u=atR(x,y);
     let col=null;
@@ -3136,7 +3138,7 @@ function drawBoard(mm,tg,stl,A){
     for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:(l.k==='winch'?hv:hg)(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,haze:hazeAt(l.y-2)*.6,fade:0}),l.k==='gate_crown'&&GATE&&GATE.open?'gate_crown_open':l.k)}
     if(rec){const xs=polys.flat().concat(lows).map(q=>q[0]),ys=polys.flat().concat(lows).map(q=>q[1]),up=Math.max(eup,SHELL?Math.max(R*2.6,(SHELL.top-h+1)*LV*R):pk&&!'wlyh'.includes(pk)?R*2.6:PB?R*1.6:BK?R*1.2:0);
       const nd=NUD(x,y),nq=nd[0]||nd[1]?P2(wx+nd[0],wy+nd[1],d):[cx,cy],hit={x,y,polys,cx:nq[0],cy:nq[1]};HITS.push(hit);TL.push({t,hit,base:polys.length,cx:nq[0],cy:nq[1],gl,bb:[Math.min(...xs),Math.min(...ys)-up,Math.max(...xs),Math.max(...ys)]});
-      const e=TL[TL.length-1];e.falls=falls.length?falls:null;if(pk&&art&&!'wlyh'.includes(pk)){const [bw,bu]=PROPART.box(pk)||[1.4,2.8];e.bb=[Math.min(e.bb[0],cx-bw*R),Math.min(e.bb[1],cy-bu*R),Math.max(e.bb[2],cx+bw*R),e.bb[3]]} // a peak covers what is behind it, however tall
+      const e=TL[TL.length-1];e.falls=falls.length?falls:null;if(pk&&art&&!'wlyh'.includes(pk)){const [bw,bu]=PROPART.bigOf(t)?[5.4,7]:PROPART.box(pk)||[1.4,2.8];e.bb=[Math.min(e.bb[0],cx-bw*R),Math.min(e.bb[1],cy-bu*R),Math.max(e.bb[2],cx+bw*R),e.bb[3]]} // a peak covers what is behind it, however tall
       for(const l of lands){const b=landBox(l);e.bb=[Math.min(e.bb[0],b[0]),Math.min(e.bb[1],b[1]),Math.max(e.bb[2],b[2]),Math.max(e.bb[3],b[3])]}}
   };
   for(const t of window.CITY?CITY.items(tiles,th):tiles)drawTile(t,true);

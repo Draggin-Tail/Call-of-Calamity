@@ -18,7 +18,7 @@
     blocks: [B('wall', 0, 3, 3, 4, 'flat', 4, { cloth: RED }), B('wall', 4, 4, 3, 4, 'flat', 5), B('tower', 5, 5, 3, 4, 'flat', 6, { win: 0 }), B('tower', 8, 8, 3, 4, 'flat', 6, { win: 0 }), B('wall', 9, 9, 3, 4, 'flat', 5), B('wall', 10, 13, 3, 4, 'flat', 4, { cloth: RED })],
     props: [[5, 1, 'f'], [8, 1, 'f'], [0, 0, 't'], [1, 0, 't'], [12, 0, 't'], [13, 0, 't'], [4, 0, 'n'], [9, 0, 'n'], [9, 7, 'b'], [11, 6, 'b'], [5, 10, 'L'], [8, 10, 'L'], [0, 11, 't'], [1, 13, 't'], [11, 11, 'c'], [12, 13, 't'], [13, 11, 't'], [3, 0, 'V']],
     P: two(5, 8, 12), E: span(1, 2, 4).concat(span(1, 6, 7), span(1, 9, 11)),
-    gate: { name: 'Crown Gate', tiles: [[6, 4], [7, 4]], winch: [2, 3], hp: 6, h: 3 }, mood: 'rgba(255,176,90,.08)' }));
+    gate: { name: 'Crown Gate', look: 'royal', tiles: [[6, 4], [7, 4]], winch: [2, 3], hp: 6, h: 3 }, mood: 'rgba(255,176,90,.08)' }));
 
   // the city streets: a quiet quarter round a fountain, six sides to it, every roof a way through
   city('sg_crown_keep_2', { name: 'Crown Keep: the city streets', size: [14, 16], cut: [3, 3],
@@ -36,7 +36,7 @@
       B('cot', 0, 1, 7, 8, 's', 2, { door: 0 }), B('chapel', 0, 3, 0, 2, 's', 4), ...up(4, 2, 1, 3), B('store', 8, 11, 0, 2, 's', 3.5), ...up(7, 2, 1), B('brick', 8, 10, 10, 12, 's', 3.5, { up: 0 }), ...up(7, 12, 1).slice(0, 2)],
     props: [[1, 1, '#'], [9, 1, '#'], [9, 11, '#'], [5, 3, 'L'], [6, 1, '1'], [4, 9, 'L'], [7, 9, 'L'], [1, 10, 't'], [0, 11, 't'], [2, 11, 't'], [11, 12, 't'], [11, 14, 't'], [2, 9, 'V'], [10, 9, 'c'], [6, 0, 'V'], [7, 0, 'V']],
     P: two(3, 6, 13), E: row(3, 1, 2, 3, 4, 6, 7, 8, 9),
-    gate: { name: 'Water Gate', tiles: [[5, 6], [6, 6]], winch: [1, 5], hp: 6, h: 3 }, mood: 'rgba(255,214,150,.08)' }));
+    gate: { name: 'Water Gate', look: 'portcullis', tiles: [[5, 6], [6, 6]], winch: [1, 5], hp: 6, h: 3 }, mood: 'rgba(255,214,150,.08)' }));
 
   // the canal streets: long and narrow, houses down both banks, a knee-deep ford between two bridges
   city('sg_river_cities_2', { name: 'Gildhaven: the canal streets', size: [9, 20], depth: (q, y) => y === 9 || y === 10 ? 1 : 3,
@@ -63,7 +63,7 @@
       B('croft', 0, 2, 9, 10, 's', 5.5, { door: 0 }), B('heap', 3, 3, 10, 10, 'flat', 5), B('chapel', 6, 10, 0, 2, 's', 8), ...up(5, 2, 5, 3), B('slate', 0, 3, 0, 2, 's', 7.5), ...up(4, 2, 5), B('barn', 9, 11, 9, 11, 's', 6), ...up(8, 11, 4)],
     props: [[2, 1, '#'], [8, 1, '#'], [0, 4, 't'], [10, 4, '2'], [5, 4, 'L'], [1, 13, 't'], [3, 13, 't'], [9, 13, 't'], [11, 14, 't'], [8, 12, '"'], [2, 14, '"'], [10, 16, 't'], [8, 15, 'b'], [0, 15, 't'], [4, 11, 'L'], [7, 11, 'L'], [11, 0, 't'], [4, 0, 't']],
     P: two(1, 4, 16), E: row(4, 1, 2, 3, 4, 6, 7, 8, 9),
-    gate: { name: "Pilgrims' Gate", tiles: [[5, 8], [6, 8]], winch: [2, 7], hp: 6, h: 3 }, mood: 'rgba(214,210,255,.08)' }));
+    gate: { name: "Pilgrims' Gate", look: 'wrought', tiles: [[5, 8], [6, 8]], winch: [2, 7], hp: 6, h: 3 }, mood: 'rgba(214,210,255,.08)' }));
 
   // the switchback lanes: long and narrow, four streets one above the other, the stair at the other end each time
   city('sg_voldun_2', { name: "Vol'Dun: the switchback lanes", size: [9, 20],
@@ -90,7 +90,7 @@
     blocks: [B('logs', 0, 6, 6, 6, 'flat', 4), B('logs', 7, 7, 6, 6, 'flat', 5), B('logs', 10, 10, 6, 6, 'flat', 5), B('logs', 11, 12, 6, 6, 'flat', 4), B('barn', 1, 5, 0, 1, 's', 3, { low: 'logs', m: 'rthat' }), ...up(6, 1, 1), B('heap', 11, 11, 5, 5, 'flat', 3), B('heap', 11, 11, 4, 4, 'flat', 2)],
     props: [[0, 0, 'T'], [11, 0, 'T'], [12, 2, 't'], [0, 3, 'e'], [2, 3, 'e'], [7, 3, 'f'], [7, 6, 'n'], [10, 6, 'n'], [10, 2, 'c'], [3, 8, 't'], [5, 9, 't'], [1, 9, 'b'], [6, 8, 'Q'], [12, 8, 'T'], [11, 9, 't'], [2, 11, 't'], [3, 13, 'T'], [11, 12, 't'], [12, 14, 'T'], [5, 11, 'r'], [12, 11, 'U']],
     P: two(6, 9, 13), E: row(2, 1, 2, 3, 4, 5, 6, 7, 9),
-    gate: { name: 'Stockade Gate', tiles: [[8, 6], [9, 6]], winch: [5, 6], hp: 6, h: 3 }, mood: 'rgba(255,170,90,.07)' }));
+    gate: { name: 'Stockade Gate', look: 'chained', tiles: [[8, 6], [9, 6]], winch: [5, 6], hp: 6, h: 3 }, mood: 'rgba(255,170,90,.07)' }));
 
   // the camp: a hexagon of forest with the fire in its hollow and the wagons round it
   city('sg_outlaws_rest_2', { name: "Outlaw's Rest: the camp", theme: 'forest', size: [14, 14], cut: [4, 4],

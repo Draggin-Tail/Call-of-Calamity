@@ -13,7 +13,7 @@ H = 270
 SHEETS = {
     'nature': (6, [('oak', 1, 'foot'), ('pine', 1, 'foot'), ('birch', 1, 'foot'), ('dead', 1, 'foot'), ('boulder', 1, 'box'),
                    ('reeds', 1, 'box'), ('stump', 1, 'box'), ('bush', 1, 'box'), ('snowpine', 1, 'foot')]),
-    'camp': (4, [('crates', 1, 'box'), ('barrels', 1, 'box'), ('brazier', 1, 'box'), ('tent', 1, 'box'), ('banner', 1, 'foot'),
+    'camp': (4, [('crates', None, 0), ('barrels', 1, 'box'), ('brazier', 1, 'box'), ('tent', 1, 'box'), ('banner', 1, 'foot'),
                  ('signpost', 1, 'foot'), ('lantern', 1, 'foot'), ('hay', 1, 'box'), ('logs', 1, 'box')]),
     'ruins': (4, [('pillar', 1, 'box'), ('column', 1, 'box'), ('grave', 1, 'box'), ('bones', 1, 'box'), ('standing', 1, 'box'),
                   ('obelisk', 1, 'box'), ('cairn', 1, 'box'), ('ice', 1, 'box'), ('crystal', 1, 'box')]),
@@ -22,8 +22,21 @@ SHEETS = {
     # seen straight on: furniture for the story rooms, and what hangs on or stands against their walls (rooms.js)
     'floor': (4, [('altar', 1, 'box'), ('pew', 1, 'box'), ('lectern', 1, 'box'), ('candles', 1, 'box'), ('throne', 1, 'box'), ('cupboard', 1, 'box')]),
     'walls': (4, [('wall_shelf', 1, 'box'), ('wall_hearth', 1, 'box'), ('wall_night', 1, 'box'), ('wall_glass', 1, 'box'), ('wall_cloth', 1, 'box'), ('wall_door', 1, 'box')]),
-    'wagons': (3, [('cart', 1, 'box'), ('wagon', 1, 'box'), ('wagon2', 1, 'box')]),
+    'wagons': (3, [('cart', None, 0), ('wagon', 1, 'box'), ('wagon2', None, 0)]),
 }
+
+# Sheets of props that turn with the board (user, 2026-12-24): a row is one prop, its front pointing to the bottom left, straight left and to
+# the top left; the right-hand views are these mirrored (props.js, TURN). (name, which of the three were drawn the other way round and are
+# mirrored here, how far the ground's middle lies above the lowest point: a share of the body's width for the slanted views and the straight one)
+TURN = {
+    'turn_pools': [('fountain', '', .25, .25), ('fountain_lion', '', .22, .22), ('crates_a', '', .22, .12), ('crates_b', '', .22, .12)],
+    'turn_wells': [('well_tile', '3', .22, .22), ('well_moss', '3', .24, .2), ('well_iron', '', .22, .22), ('well_brick', '3', .22, .16)],
+    'turn_carts': [('cart_pies', '', .2, .1), ('cart_fruit', '3', .2, .1), ('cart_soup', '13', .2, .1), ('cart_spice', '3', .2, .1)],
+    'turn_wagons': [('handcart', '', .2, .1), ('wagon_cover', '3', .2, .08), ('cart_bread', '13', .2, .1), ('stall_red', '1', .24, .24)],
+    'turn_winches': [('winch', '', .22, .14), ('winch_iron', '3', .24, .16), ('arch', '', .2, .3), ('gatehouse', '', .22, .3)],
+}
+# laid flat on what the game builds, so they turn exactly: the banners' straight view, and the front and back of the gates with their slant undone
+FLAT = {'turn_banners': ['sun', 'spears', 'oak', 'stripes'], 'turn_gates': ['studded', 'portcullis', 'chained', 'wrought'], 'turn_gates2': ['hinged', 'lattice', 'royal', 'broken']}
 
 
 def key(rgb):
@@ -125,8 +138,89 @@ def flats(p, m, rows):
             save(os.path.join(tex, 'flat_%s_%d.png' % (name, i)), q)
 
 
+def three(p, m, n=4):
+    """the rows of a turning sheet, each as its three pictures"""
+    for y0, y1 in row_bands(m, n):
+        yield [p[y0 + (r := np.flatnonzero(m[y0:y1, x0:x1].any(1)))[0]:y0 + r[-1] + 1, x0:x1] for x0, x1 in bands(m[y0:y1].any(0), 3)]
+
+
+def turning(sheet):
+    rgb = cv2.imread(os.path.join(HERE, 'src', sheet + '.jpg'))[..., ::-1]
+    p = key(rgb)
+    m = p[..., 3] > 100
+    if sheet in FLAT:
+        tex = os.path.join(HERE, '..', '..', 'game', 'tex')
+        red = keep_inside(p.copy(), rgb)  # crimson is close to magenta
+        for name, cells in zip(FLAT[sheet], three(p, m)):
+            if sheet == 'turn_banners' or name == 'royal':
+                cells = list(three(red, m))[FLAT[sheet].index(name)]
+            if sheet == 'turn_banners':
+                c = cells[1]
+                save(os.path.join(tex, 'front_hang_%s.png' % name), cv2.resize(c, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA))
+                print('hang_' + name, c.shape[1] // 2, c.shape[0] // 2)
+                continue
+            for side, c in (('front', cells[0]), ('back', cells[2])):
+                a = c[..., 3] > 100
+                hh, W = a.shape
+                xs = np.arange(int(W * .1), int(W * .9))
+                low = np.array([hh - 1 - a[::-1, x].argmax() for x in xs])
+                k = np.polyfit(xs, np.maximum.accumulate(low) if low[-1] > low[0] else np.maximum.accumulate(low[::-1])[::-1], 1)[0]
+                drop = abs(k) * W
+                q = cv2.warpAffine(c, np.float32([[1, 0, 0], [-k, 1, (0 if k < 0 else drop)]]), (W, int(hh + drop) + 2), flags=cv2.INTER_LINEAR)
+                r = np.flatnonzero((q[..., 3] > 100).sum(1) > W * .08)
+                q = q[r[0]:r[-1] + 1]
+                save(os.path.join(tex, 'front_gate_%s_%s.png' % (name, side)), cv2.resize(q, (256, round(256 * q.shape[0] / (W * 1.12))), interpolation=cv2.INTER_AREA))
+                print('gate', name, side, round(float(k), 2), q.shape)
+        return
+    for (name, wrong, slant, straight), cells in zip(TURN[sheet], three(p, m)):
+        at = []
+        for i, c in enumerate(cells):
+            if str(i + 1) in wrong:
+                c = c[:, ::-1]
+            cells[i] = c
+            solid = cv2.morphologyEx((c[..., 3] > 100).astype(np.uint8), cv2.MORPH_OPEN, np.ones((33, 33), np.uint8))  # without handles, poles and ropes
+            if name in ('handcart', 'wagon_cover', 'cart_pies', 'cart_fruit', 'cart_soup', 'cart_bread', 'cart_spice', 'winch', 'winch_iron'):
+                xs = np.flatnonzero(solid.any(0))
+            else:
+                xs = np.flatnonzero((c[-c.shape[0] // 3:, :, 3] > 100).any(0))
+            at.append(((xs[0] + xs[-1]) / 2, c.shape[0] - (xs[-1] - xs[0]) * (straight if i == 1 else slant)))
+        k = min(1, (330 if name in ('arch', 'gatehouse') else H) / max(c.shape[0] for c in cells))
+        up = max(y for _, y in at) * k
+        dn = max(c.shape[0] - y for c, (_, y) in zip(cells, at)) * k
+        half = max(max(x, c.shape[1] - x) for c, (x, _) in zip(cells, at)) * k
+        w, h = 2 * int(half + 2), int(up + dn + 2)
+        strip = np.zeros((h, w * 3, 4), np.float32)
+        for i, (c, (x, y)) in enumerate(zip(cells, at)):
+            c = cv2.resize(c, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+            X, Y = round(w / 2 - x * k), round(up - y * k)
+            X, Y = max(0, min(X, w - c.shape[1])), max(0, min(Y, h - c.shape[0]))
+            strip[Y:Y + c.shape[0], i * w + X:i * w + X + c.shape[1]] = c
+        save(os.path.join(OUT, name + '.png'), strip)
+        print("%s:[%d,%d,%.3f]," % (name, w, h, up / h))
+        if name == 'fountain':  # its pillar alone, painted again over whoever wades behind it
+            top = strip * 0
+            for i, (c, (x, y)) in enumerate(zip(cells, at)):
+                yy, xx = np.mgrid[0:c.shape[0], 0:c.shape[1]].astype(np.float32)
+                mid = np.flatnonzero(c[:12, :, 3].max(0) > 100).mean()
+                dx, t = np.abs(xx - mid), yy
+                m2 = (t < 88) & (dx < 48) | (((xx - mid) / 79) ** 2 + ((t - 118) / 44) ** 2 < 1) | (t > 100) & (t < 232) & (dx < 47)
+                m2 |= (t > 118) & (t < 205) & (np.abs(dx - 72) < 6)  # and the water that falls from the bowl
+                q = c * m2[..., None]
+                q = cv2.resize(q, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+                X, Y = max(0, min(round(w / 2 - x * k), w - q.shape[1])), max(0, min(round(up - y * k), h - q.shape[0]))
+                top[Y:Y + q.shape[0], i * w + X:i * w + X + q.shape[1]] = q
+            save(os.path.join(OUT, 'fountain_top.png'), top)
+        if name == 'stall_red':  # and a blue one
+            r, g, b = strip[..., 0].copy(), strip[..., 1].copy(), strip[..., 2].copy()
+            red = (g < r * .47) & (r > 90)
+            strip[red] = np.dstack([b * .75, r * .24 + g * .55, r * .72, strip[..., 3]])[red]
+            save(os.path.join(OUT, 'stall_blue.png'), strip)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    for sheet in [*TURN, *FLAT]:
+        turning(sheet)
     for sheet, (n, rows) in SHEETS.items():
         rgb = cv2.imread(os.path.join(HERE, 'src', sheet + '.jpg'))[..., ::-1]
         p = key(rgb)
