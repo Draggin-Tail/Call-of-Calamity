@@ -91,7 +91,7 @@
     killRefund: (v, c) => 0.1 * c.out,
     freeStep: (v, c) => 0.1 * c.out,
     freeDrop: (v, c) => 0.02 * c.out, noFallDamage: (v, c) => 0.02 * c.out,
-    gainOnHurt: (v, c) => 0.05 * c.out,
+    gainOnHurt: () => 0,   // only a unit's own Rage grows when struck (rageGain prices that); lent Rage does not
     spellBacklash: (v, c) => -0.3 * c.spellShare * c.out,
     ignoresVanish: (v, c) => -0.05 * c.out,
     // HP over time: one tick a turn ([turns, amount] is read by status())

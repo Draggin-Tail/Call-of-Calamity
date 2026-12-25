@@ -1698,7 +1698,7 @@ function resolveAct(u,a,t,tile,over0){
     if(A.charge)u.charge=Math.min(CR.charge.max,u.charge+A.charge);
     if(A.cd)u.cd[a]=A.cd;
     if(A.stance){const on=LO.toggleStance(u,A.stance);say(on?`${u.n} takes the ${A.n}`:`${u.n} leaves the ${A.n}`,{dup:1});return}
-    if(A.rageGain)for(let i=0;i<A.rageGain;i++)LO.stackApply(u,'rage',CR.statuses.rage.gainOnHurt);
+    if(A.rageGain)LO.rageOwn(u,A.rageGain);
     if(A.equip){u.arrow=u.arrow===A.equip?null:A.equip;say(u.arrow?`${u.n} nocks ${A.n.toLowerCase()}`:`${u.n} goes back to plain arrows`,{dup:1});return}
     if(A.order){u.order=A.order;u.orderTurn=TURN;say(`${u.n} gives the ${A.n}`);const pt=petOf(u);if(pt&&pt.hp>0&&!over)orderNow(u,pt,A.order);return}
     if(A.emplace){if(LO.dig(u))say(`${u.n} digs in`);else{u.cd[a]=A.packCd;say(`${u.n} packs up`)}syncField();return}
