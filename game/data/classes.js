@@ -251,7 +251,7 @@ window.GAME_DATA.classes = {
   },
   shadowmage: {
     name: 'Shadowmage', command: 'Umbra', g: 'Sm', role: 'melee', tier: 3, requires: ['rogue', 'wizard'],
-    hp: 71, pa: 9, ma: 8, spd: 9, pool: 26, mv: 4, jump: 2, guard: 1,
+    hp: 64, pa: 9, ma: 8, spd: 9, pool: 26, mv: 4, jump: 2, guard: 1,
     ab: ['arcane_shiv', 'open_rift', 'blink_strike', 'phase_cloak', 'umbral_ambush', 'rift_pulse', 'umbral_snare', 'void_lance', 'trade_shadows', 'shadow_double'], jpScale: 0.81,
     arch: 'hybrid',
     equip: { weapons: ['dagger', 'sword', 'wand'], offhand: ['book'], armor: ['medium', 'light'] },
