@@ -3,6 +3,7 @@
      crates and handcarts  one level of ground to climb and fight on (m.solids; drawn by city.js)
      a fountain            seven hexes where there is room: a pool to wade in, half a level up, round a pillar that blocks
      wagons, stalls, food carts, tents   two or three hexes, all of them blocked, with cover for their height (m.big; drawn in slices by props.js)
+   First every crowded map is thinned (user, 2026-12-25: "way too cluttered"): see thin().
    A thing grows only over open, level ground: never a start, a zone, a road, a stair, a roof or a tile a scene or an errand uses (KEEP), and never
    so that a part of the map is cut off. Where there is no room it keeps its one hex. */
 (function () {
@@ -58,11 +59,12 @@
     const roof = (m.city && m.city.tileOf) || {}, solids = [], big = {}, inb = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !V.has(x + ',' + y), scene = !!m.scene || !!KEEP[id];
     const no = new Set([...(KEEP[id] || '').split(' '), ...m.spawns.P.map(String), ...m.spawns.E.map(String), ...Object.values(m.zones || {}).flat().map(String), ...(m.paths || []).map(String), ...(m.stairs || []).map(s => s[0] + ',' + s[1]), ...(m.rug || []).map(String),
       ...(m.buildings || []).flatMap(b => b.tiles.map(String)), ...(m.gate ? m.gate.tiles.map(String).concat(m.gate.winch + '') : []), ...(m.landmarks || []).flatMap(l => [l.x + ',' + l.y, ...(l.under || []).map(String)]), ...(m.edgeWalls || []).flatMap(e => [e[0] + ',' + e[1], e[2] + ',' + e[3]]), ...(m.flights || []).flatMap(f => f.tiles.map(String))]);
-    const wall = k => P[k] === 'h', free = (x, y, h) => { const k = x + ',' + y; return inb(x, y) && !R.has(k) && !wall(k) && !no.has(k) && !S.has(k) && roof[k] === undefined && !(m.water || {})[k] && !P[k] && HT[y][x] === h; };
+    const wall = k => P[k] === 'h', tight = (x, y, own) => [0, 1, 2, 3, 4, 5].some(d => { const k = nb(x, y, d) + ''; return k !== own && (R.has(k) && P[k] && roof[k] === undefined && !'wlr'.includes(P[k]) || solids.some(s => s.tiles.some(t => t + '' === k))); }), free = (x, y, h) => { const k = x + ',' + y; return inb(x, y) && !R.has(k) && !wall(k) && !no.has(k) && !S.has(k) && roof[k] === undefined && !(m.water || {})[k] && !P[k] && HT[y][x] === h; };
     // every open tile that could be walked to still can: the open ground stays in as many pieces as it was
     const pieces = shut => { const seen = new Set(); let n = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = x + ',' + y; if (!inb(x, y) || R.has(k) || wall(k) || shut.has(k) || seen.has(k)) continue; n++; const q = [[x, y]]; seen.add(k);
       while (q.length) { const [a, b] = q.pop(); for (let d = 0; d < 6; d++) { const [c, e] = nb(a, b, d), j = c + ',' + e; if (!inb(c, e) || R.has(j) || wall(j) || shut.has(j) || seen.has(j) || Math.abs(HT[e][c] - HT[b][a]) > 1) continue; seen.add(j); q.push([c, e]); } } } return n; };
     const unrock = k => { R.delete(k); delete P[k]; };
+    thin(id, m, P, R, { roof, nb, unrock, H, W, stairs: new Set((m.stairs || []).map(s => s[0] + ',' + s[1])) });
 
     for (const k of Object.keys(P)) { if (P[k] !== 'c' || !R.has(k) || S.has(k) || roof[k] !== undefined) continue; // on a roof they stay a thing to hide behind
       const [x, y] = num(k), h = HT[y][x], near = [0, 1, 2, 3, 4, 5].map(d => nb(x, y, d)).filter(([a, b]) => inb(a, b) && !wall(a + ',' + b));
@@ -73,18 +75,35 @@
 
     if (m.asym) for (const k of Object.keys(P)) { const c = P[k]; if (!'2{34e'.includes(c) || !R.has(k) || big[k]) continue;
       const [x, y] = num(k), h = HT[y][x];
-      if (c === '2') { const ring = [0, 1, 2, 3, 4, 5].map(d => nb(x, y, d)); if (!ring.every(([a, b]) => free(a, b, h))) continue; for (const [a, b] of ring) HT[b][a] = h + .5; HT[y][x] = h + .5; solids.push({ k: 'pool', tiles: [[x, y], ...ring], base: h, h: h + .5 }); big[k] = { pool: 1, tiles: [[x, y]], d: 2, i: 0 }; continue; }
+      if (c === '2') { const ring = [0, 1, 2, 3, 4, 5].map(d => nb(x, y, d)); if (!ring.every(([a, b]) => free(a, b, h) && !tight(a, b, k))) continue; for (const [a, b] of ring) HT[b][a] = h + .5; HT[y][x] = h + .5; solids.push({ k: 'pool', tiles: [[x, y], ...ring], base: h, h: h + .5 }); big[k] = { pool: 1, tiles: [[x, y]], d: 2, i: 0 }; continue; }
       // the way its front points: toward open ground, and rather to the near side, where the front is seen
       const like = [2, 3, 4, 2, 1, 1].map((w, d) => [w * (.35 + rnd(x, y, 3 + d)), d]).sort((a, b) => b[0] - a[0]).map(q => q[1]);
       let best = null;
       for (const n of c === '{' || c === 'e' ? [3, 2] : [2]) { for (const d of like) {
           const run = c === 'e' ? (n === 3 ? [[d, d + 1]] : [[d]]).map(L => L.map(q => nb(x, y, q))) : (a => { const f = nb(x, y, a), g = nb(x, y, a + 3); return n === 3 ? [[f, g], [f, nb(...f, a)], [g, nb(...g, a + 3)]] : [[f], [g]]; })(c === '{' || c !== '{' && food(x, y) ? d : d - 1); // a stall's counter runs across the way it faces
-          const more = run.find(L => L.every(([a, b]) => free(a, b, h)) && (() => { const was = pieces(new Set()), now = pieces(new Set(L.map(String))); return now <= was; })()); if (more) { best = { d, tiles: [[x, y], ...more] }; break; } }
+          const more = run.find(L => L.every(([a, b]) => free(a, b, h) && !tight(a, b, k)) && (() => { const was = pieces(new Set()), now = pieces(new Set(L.map(String))); return now <= was; })()); if (more) { best = { d, tiles: [[x, y], ...more] }; break; } }
         if (best) break; }
       if (!best) continue;
       best.tiles.forEach((t, i) => { big[t + ''] = { d: best.d, tiles: best.tiles, i }; if (i) { P[t + ''] = c; R.add(t + ''); rocks.push(t); } }); }
 
     m.heights = HT; m.props = P; m.rocks = rocks.filter(r => R.has(r + '')); if (solids.length) m.solids = solids; if (Object.keys(big).length) m.big = big;
+  }
+  // How much room a thing takes to the eye, in hexes of open ground, and how much of a map's open ground may be taken. What goes first: the kind
+  // there is most of, and of that the one standing closest to other things or to a stair. One of each kind stays while that is enough.
+  const ROOM = { 2: 5, '{': 4, 3: 3, 4: 3, e: 3, T: 2, t: 1.6, d: 1.3, c: 1.6, H: 1.6, V: 1, L: 1, n: 1, Q: 1.2, S: 1, U: .8, b: 1, M: 1, C: 1, i: 1.2, z: 1, 1: 2, f: .6 }, KIND = { 4: '3', T: 't', d: 't', L: 'pole', n: 'pole' }, FIXED = '21fzi';
+  function thin(id, m, P, R, o) {
+    const town = !!(m.place || m.gate || m.siege || m.city && !m.scene), cap = m.scene ? .17 : town ? .11 : .14, only = m.scene ? '34c{VL' : null;
+    let open = 0; const V = new Set((m.voids || []).map(String)); for (let y = 0; y < o.H; y++) for (let x = 0; x < o.W; x++) { const k = x + ',' + y; if (!V.has(k) && o.roof[k] === undefined && !(m.water || {})[k]) open++; }
+    const L = Object.keys(P).filter(k => R.has(k) && o.roof[k] === undefined && ROOM[P[k]]).map(k => { const [x, y] = num(k); return { k, x, y, p: P[k], kind: KIND[P[k]] || P[k], w: ROOM[P[k]] }; }), taken = () => L.reduce((a, t) => a + t.w, 0);
+    const cube = t => [t.x - (t.y - (t.y & 1)) / 2, t.y], dist = (a, b) => { const p = cube(a), q = cube(b), u = p[0] - q[0], v = p[1] - q[1]; return (Math.abs(u) + Math.abs(v) + Math.abs(u + v)) / 2; }, st = [...o.stairs].map(k => ({ x: num(k)[0], y: num(k)[1] }));
+    const drop = t => { L.splice(L.indexOf(t), 1); o.unrock(t.k); };
+    while (taken() > cap * open) {
+      const can = L.filter(t => !FIXED.includes(t.p) && (!only || only.includes(t.p))), by = {}; for (const t of can) (by[t.kind] = by[t.kind] || []).push(t);
+      const many = Object.values(by).filter(g => g.length > 1).sort((a, b) => b.reduce((s, t) => s + t.w, 0) - a.reduce((s, t) => s + t.w, 0))[0], pool = many || can; if (!pool.length) break;
+      const crowd = t => L.reduce((s, u) => s + (u === t ? 0 : u.w * Math.max(0, 4 - dist(t, u))), 0) + st.reduce((s, u) => s + 2 * Math.max(0, 3 - dist(t, u)), 0) + rnd(t.x, t.y, 21) * .1;
+      const t = pool.slice().sort((a, b) => crowd(b) - crowd(a))[0], twin = m.asym ? null : L.find(u => u.x === o.W - 1 - t.x && u.y === o.H - 1 - t.y && u !== t); // a map that mirrors itself loses them in pairs
+      drop(t); if (twin) drop(twin);
+    }
   }
   const food = (x, y) => rnd(x, y, 9) < .5; // half of the stalls are food carts
   window.GAME_BIG = { food, rnd };
