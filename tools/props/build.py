@@ -31,8 +31,8 @@ SHEETS = {
 TURN = {
     'turn_pools': [('fountain', '', .25, .25), ('fountain_lion', '', .22, .22), ('crates_a', '', .22, .12), ('crates_b', '', .22, .12)],
     'turn_wells': [('well_tile', '3', .22, .22), ('well_moss', '3', .24, .2), ('well_iron', '', .22, .22), ('well_brick', '3', .22, .16)],
-    'turn_carts': [('cart_pies', '', .2, .1), ('cart_fruit', '3', .2, .1), ('cart_soup', '13', .2, .1), ('cart_spice', '3', .2, .1)],
-    'turn_wagons': [('handcart', '', .2, .1), ('wagon_cover', '3', .2, .08), ('cart_bread', '13', .2, .1), ('stall_red', '1', .24, .24)],
+    'turn_carts': [('cart_pies', '', .2, .19), ('cart_fruit', '3', .2, .19), ('cart_soup', '13', .2, .19), ('cart_spice', '3', .2, .19)],
+    'turn_wagons': [('handcart', '', .2, .2), ('wagon_cover', '3', .2, .17), ('cart_bread', '13', .2, .19), ('stall_red', '1', .24, .24)],
     'turn_winches': [('winch', '', .22, .14), ('winch_iron', '3', .24, .16), ('arch', '', .2, .3), ('gatehouse', '', .22, .3)],
 }
 # laid flat on what the game builds, so they turn exactly: the banners' straight view, and the front and back of the gates with their slant undone
@@ -143,6 +143,83 @@ def three(p, m, n=4):
     for y0, y1 in row_bands(m, n):
         yield [p[y0 + (r := np.flatnonzero(m[y0:y1, x0:x1].any(1)))[0]:y0 + r[-1] + 1, x0:x1] for x0, x1 in bands(m[y0:y1].any(0), 3)]
 
+# Google draws slanted things in ordinary isometric (a long side runs 27 degrees down the screen); a slanted row of hexes runs 46 under the
+# battle camera, and it would not draw that when asked (user, 2026-12-25). These are boxes, so steep() turns them: the picture is folded at the
+# corner nearest the viewer, its long side, its end and its top each taken to the new angle, which is exact for a box and close for the rest.
+# Measured on the cut cells: x of that corner, y there of the top of the walls (eaves) and of the ground; `root`: where the handles leave the
+# front; `rise`, `at`: how far the roof's ridge stands above the eaves and how far in; `L`, `W`: length and width along the slants.
+STEEP = {
+    'handcart': [dict(x=287, top=183, ground=399, root=268, L=207, W=142), dict(x=349, top=172, ground=397, L=207, W=142)],
+    'wagon_cover': [dict(x=255, top=190, ground=498, root=462, rise=31, at=78, L=243, W=155), dict(x=348, top=193, ground=509, rise=28, at=88, L=243, W=155)],
+    'cart_bread': [dict(x=248, top=152, ground=460, root=359, rise=42, at=61, L=197, W=126), dict(x=325, top=162, ground=472, rise=48, at=62, L=197, W=126)],
+    'cart_soup': [dict(x=248, top=152, ground=460, root=359, rise=42, at=61, L=197, W=126), dict(x=325, top=162, ground=472, rise=48, at=62, L=197, W=126)],
+    'cart_pies': [dict(x=264, top=170, ground=452, root=369, rise=30, at=75, L=217, W=135), dict(x=344, top=172, ground=464, rise=30, at=75, L=217, W=135)],
+    'cart_fruit': [dict(x=260, top=165, ground=468, root=380, rise=30, at=69, L=226, W=139), dict(x=340, top=165, ground=464, rise=27, at=75, L=226, W=139)],
+    'cart_spice': [dict(x=260, top=175, ground=466, root=389, rise=48, at=72, L=210, W=140), dict(x=332, top=175, ground=476, rise=48, at=70, L=210, W=140)],
+    'stall_red': [dict(x=289, top=246, ground=485, rise=41, at=135, L=269, W=124, left=1), dict(x=201, top=221, ground=454, rise=60, at=84, L=230, W=150, left=0)],
+}
+
+
+def steep(c, q, left, front=False):
+    """left: the long side runs up to the left. front: its long side straight across the screen instead (the end is folded away).
+    Gives the turned picture and where the middle of its ground lies"""
+    KL, KS, SL, SS, V = (1.414, .02, 0, .848, 1.155) if front else (.707, 1.225, .735, .424, 1.155)
+    SH, VT = KS - KL, SL + SS  # how a point on the top moves for each step it lies further back: sideways, and up
+    c = c.astype(np.float32)
+    if left:
+        c = c[:, ::-1].copy()
+    h, w = c.shape[:2]
+    x0 = w - 1 - q['x'] if left else q['x']
+    yg, rise, at = q['ground'], q.get('rise', 0), q.get('at', 1)
+    f = at / (at + rise)
+    ox, oy = int(x0 * 1.25 + 260), int(yg * 1.2 + 330)
+    W, Hh = ox + int((w - x0) * 1.1 + 200), oy + 230
+    Y, X = np.mgrid[0:Hh, 0:W].astype(np.float32)
+    X -= ox
+    Y -= oy
+    mx, my = np.full((Hh, W), -1, np.float32), np.full((Hh, W), -1, np.float32)
+    best = np.full((Hh, W), 1e9, np.float32)
+    for s, kx, ky in ((1, KL, SL), (-1, KS, SS)):
+        sx, sy = X, Y  # solved by steps: the shift depends on the height, the height on the shift
+        d = np.maximum(0, s * X / kx)
+        if front and s < 0:
+            continue
+        for _ in range(60):
+            v = (Y + ky * d) / V
+            if front:
+                t = q['top'] - yg - (rise * np.clip(d / at, 0, 1) if s < 0 else 0)
+                v = np.where(v < t, t + (Y + ky * d - V * t) / (f * VT + (1 - f) * V), v)
+            ramp = np.clip(d / 25, 0, 1)
+            root = yg if s > 0 or 'root' not in q else yg + (q['root'] - yg) * ramp
+            top = q['top'] - (rise * np.clip(d / at, 0, 1) if s < 0 else 0)
+            up, dn = np.maximum(0, (top - yg) - v), np.maximum(0, v - (root - yg))
+            shift = -SH * f * up + (0 if front else SH) * dn
+            d = d * .5 + .5 * np.clip(s * (X - shift) / kx, -2, 2000)
+        err = np.abs(s * kx * d + shift - X)
+        ok = (d >= -.5) & (err < 1.5) & (err < best)
+        best[ok] = err[ok]
+        mx[ok], my[ok] = (x0 + s * d)[ok], (yg - .5 * d + v)[ok]
+    if front:  # the corner of the roof that lies nearer the folded end: how far along it is comes from X, how far back from Y
+        r = X / (-SH * f)
+        z = V * (q['top'] - yg) - Y - (f * VT + (1 - f) * V) * r
+        d = z / (SS + V * rise / at)
+        d = np.where(d > at, (z - V * rise) / SS, d)
+        ok = (r >= 0) & (d >= 0) & (best > 1e8)
+        mx[ok], my[ok] = (x0 - d)[ok], (yg - .5 * d + q['top'] - yg - rise * np.clip(d / at, 0, 1) - r)[ok]
+    p = c.copy()
+    p[..., :3] *= p[..., 3:] / 255
+    out = cv2.remap(p, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT)
+    a = out[..., 3:]
+    out[..., :3] = np.where(a > 2, out[..., :3] * 255 / np.maximum(a, 1), 0)
+    gx, gy = ox + KL * q['L'] / 2 - KS * q['W'] / 2, oy - SL * q['L'] / 2 - SS * q['W'] / 2
+    m = a[..., 0] > 60
+    ys, xs = np.flatnonzero(m.any(1)), np.flatnonzero(m.any(0))
+    out, gx, gy = out[ys[0]:ys[-1] + 1, xs[0]:xs[-1] + 1], gx - xs[0], gy - ys[0]
+    if left:
+        out, gx = out[:, ::-1], out.shape[1] - 1 - gx
+    k = .96  # the straight view's scale
+    return cv2.resize(out, None, fx=k, fy=k, interpolation=cv2.INTER_AREA), (gx * k, gy * k)
+
 
 def turning(sheet):
     rgb = cv2.imread(os.path.join(HERE, 'src', sheet + '.jpg'))[..., ::-1]
@@ -173,23 +250,44 @@ def turning(sheet):
                 print('gate', name, side, round(float(k), 2), q.shape)
         return
     for (name, wrong, slant, straight), cells in zip(TURN[sheet], three(p, m)):
-        at = []
+        at, mid = [], {}
         for i, c in enumerate(cells):
             if str(i + 1) in wrong:
                 c = c[:, ::-1]
             cells[i] = c
+        if name in STEEP:
+            A, B = STEEP[name]
+            a, b = cells[0], cells[2]
+            cells[0], mid[0] = steep(a, A, A.get('left', 0))
+            cells[2], mid[2] = steep(b, B, B.get('left', 1))
+            if name == 'stall_red':  # its counter lies along the hexes, so its front points between two of their directions: slanted, slanted from behind, straight on, from behind
+                (f, mf), (r, mr) = steep(a, A, 1, True), steep(b, B, 0, True)
+                # each has one whole end: that half, and its mirror image. From behind, the counter shows between the posts
+                f = f[:, :f.shape[1] // 2]
+                f = np.hstack([f, f[:, ::-1]])
+                r = r[:, r.shape[1] // 2:]
+                r = np.hstack([r[:, ::-1], r])
+                n = int(f.shape[0] * .575)
+                desk = cv2.resize(f[n:], (r.shape[1] - 24, f.shape[0] - n), interpolation=cv2.INTER_AREA)
+                under, y = r * 0, r.shape[0] - int(.848 * .96 * B['W']) - desk.shape[0]
+                under[y:y + desk.shape[0], 12:-12] = desk
+                al = r[..., 3:] / 255
+                r = np.dstack([r[..., :3] * al + under[..., :3] * (1 - al), np.maximum(r[..., 3], under[..., 3])])
+                mf, mr = (f.shape[1] / 2, mf[1]), (r.shape[1] / 2, mr[1])
+                cells, mid = [cells[0], cells[2], f, r], {0: mid[0], 1: mid[2], 2: mf, 3: mr}
+        for i, c in enumerate(cells):
             solid = cv2.morphologyEx((c[..., 3] > 100).astype(np.uint8), cv2.MORPH_OPEN, np.ones((33, 33), np.uint8))  # without handles, poles and ropes
             if name in ('handcart', 'wagon_cover', 'cart_pies', 'cart_fruit', 'cart_soup', 'cart_bread', 'cart_spice', 'winch', 'winch_iron'):
                 xs = np.flatnonzero(solid.any(0))
             else:
                 xs = np.flatnonzero((c[-c.shape[0] // 3:, :, 3] > 100).any(0))
-            at.append(((xs[0] + xs[-1]) / 2, c.shape[0] - (xs[-1] - xs[0]) * (straight if i == 1 else slant)))
-        k = min(1, (330 if name in ('arch', 'gatehouse') else H) / max(c.shape[0] for c in cells))
+            at.append(mid[i] if i in mid else ((xs[0] + xs[-1]) / 2, c.shape[0] - (xs[-1] - xs[0]) * (straight if i == 1 else slant)))
+        k = min(1, (330 if name in ('arch', 'gatehouse') or name in STEEP else H) / max(c.shape[0] for c in cells))
         up = max(y for _, y in at) * k
         dn = max(c.shape[0] - y for c, (_, y) in zip(cells, at)) * k
         half = max(max(x, c.shape[1] - x) for c, (x, _) in zip(cells, at)) * k
         w, h = 2 * int(half + 2), int(up + dn + 2)
-        strip = np.zeros((h, w * 3, 4), np.float32)
+        strip = np.zeros((h, w * len(cells), 4), np.float32)
         for i, (c, (x, y)) in enumerate(zip(cells, at)):
             c = cv2.resize(c, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
             X, Y = round(w / 2 - x * k), round(up - y * k)
