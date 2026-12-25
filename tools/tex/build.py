@@ -53,6 +53,23 @@ def save(name, a, size=256, colours=96):
     Image.fromarray(a[..., ::-1]).quantize(colours, dither=0).save(os.path.join(OUT, name + '.png'))
 
 
+# the light and dark of each ground, stretched toward the props' (they have about five times as much; user, 2026-12-25), and its colour with it
+PUNCH = {'grass': 2.3, 'grass_dry': 1.4, 'grass_dark': 1.35, 'grass_wet': 1.8, 'dirt': 2.6, 'dirt_dark': 1.9, 'mud': 1.7, 'sand': 1.6, 'snow': 1.8, 'stone': 2, 'stone_dark': 1.6, 'ash': 1.8, 'cliff_stone': 1.3, 'cobble': 1.35, 'wall': 1.3, 'planks': 1.35, 'ashlar': 1.15}
+
+
+def punch(name, a):
+    k = PUNCH.get(name)
+    if not k:
+        return a
+    a = cv2.resize(a, (256, 256), interpolation=cv2.INTER_AREA)
+    lab = cv2.cvtColor(np.clip(a / 255, 0, 1).astype(np.float32), cv2.COLOR_BGR2LAB)
+    m = np.median(lab[..., 0])
+    d = (lab[..., 0] - m) * k
+    lab[..., 0] = np.clip(m + np.where(d > 0, 26 * np.tanh(d / 26), 34 * np.tanh(d / 34)), 0, 100)
+    lab[..., 1:] *= .88 if name == 'grass_dry' else 1.08
+    return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR) * 255
+
+
 def tex(name, a, blend='', flat=.5, tint=None):
     a = level(a, flat)
     if 'h' in blend:
@@ -61,7 +78,7 @@ def tex(name, a, blend='', flat=.5, tint=None):
         a = seam(a.transpose(1, 0, 2), 150).transpose(1, 0, 2)
     if tint:
         a = tint(a)
-    save(name, a)
+    save(name, punch(name, a))
 
 
 def mul(r, g, b, sat=1):
