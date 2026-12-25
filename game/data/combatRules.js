@@ -220,7 +220,7 @@ window.GAME_DATA.combatRules = {
     breath:         { label: 'Shared Breath', apDelta: 1, decrement: 'ownTurnEnd', desc: 'Shared Breath: 1 extra action point on its next turn.' },
     vessel:         { label: 'Empty Vessel', decrement: 'ownTurnEnd', desc: 'Empty Vessel: takes every blow and harmful status aimed at its linked ally.' },
     grounding:      { label: 'Grounding', decrement: 'ownTurnEnd', desc: 'Grounding: takes half the damage of elemental spells that hit allies next to it.' },
-    holdline:  { label: 'Zone of Control', zone: 1, decrement: 'ownTurnEnd', desc: 'Zone of Control: with a melee weapon, strikes foes that move out of its reach (once each a round).' },
+    holdline:  { label: 'Zone of Control', zone: 1, decrement: 'ownTurnEnd', desc: 'Zone of Control: strikes foes that move out of its weapon\'s reach (once each a round). Needs a melee weapon; Hold the Line also works with a javelin.' },
     lockdown:  { label: 'Held Line', decrement: 'ownTurnEnd', desc: 'Held Line: a foe struck for leaving its reach is stopped there.' },   // the Bulwark's Hold the Line (user, 2026-12-23)
     doc_blitz:        { label: 'Blitz', damageDealtMultiplier: 1.2, killRefund: 1, desc: 'Blitz doctrine: +20% damage; a kill returns 1 AP once a turn.' },
     doc_blitz_cost:   { label: 'Blitz drawback', armorBonus: -10, resBonus: -10, desc: 'Blitz drawback: -10 armor and Resist.' },
@@ -285,7 +285,7 @@ window.GAME_DATA.combatRules = {
     // class overhaul phase 5 (rules in LO.nw)
     sure_foot:      { label: 'Sure Foot', decrement: 'ownTurnEnd', desc: 'Sure Foot: ledges and rough ground cost no extra movement.' },
     vigil:          { label: 'Vigil', decrement: 'ownTurnEnd', desc: 'Vigil: heals the first time it drops below a third of its HP.' },
-    no_pass:        { label: 'None Shall Pass', clearsAtTurnStart: 1, desc: 'None Shall Pass: a foe that walks into its reach must stop there.' },
+    no_pass:        { label: 'None Shall Pass', clearsAtTurnStart: 1, desc: 'None Shall Pass: a foe that walks, dashes or charges into its reach must stop there.' },
     roused:         { label: 'Roused', clearsAtTurnStart: 1, desc: 'Roused: each hit it takes builds double Rage.' },
     not_yet:        { label: 'Not Yet', desc: 'Not Yet: the next killing blow leaves it on 1 HP with a turn at once. It falls after that turn unless it kills.' },
     undying:        { label: "Martyr's Prayer", decrement: 'ownTurnEnd', desc: "Martyr's Prayer: cannot drop below 1 HP." },

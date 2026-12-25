@@ -867,8 +867,9 @@ function forecast(A){
   if(A.release&&preview.unit&&LO.rune.total(active)){const F=LO.rune.forecast(active,preview.unit,A).filter(e=>e.h.team===active.team||!hidden(e.h,active)),fs=F.filter(e=>e.d!==null),al=F.filter(e=>e.d===null); // the Rune Guard's runes go off with the blow
     {const e=main&&fs.find(e=>e.h===main.h&&e.d>0);if(e){main.delta=Math.max(-main.h.hp,main.delta-e.d);if(-main.delta>=main.h.hp)main.ko='KO'}} // the bar and KO count both
     ex.push('Release: '+(fs.map(e=>e.h.n+(e.d<0?' heals '+-e.d:' −'+e.d)).join(', ')||'no foe caught')+(al.length?' · resist for '+al.map(e=>e.h.n).join(', '):''))}
-  let top;
-  if(main&&main.num!==null)top=`${main.label==='Damage'?`<div class="s">◎ ${main.hit}%${main.hit&&main.crit?`<br>✦ ${main.crit}% for ${main.critDmg}`:''}</div>`:''}<div class="num ${main.cls}">${main.num}</div><div class="d">${main.label}${main.ko?`<br><i class="ko">${main.ko}</i>`:''}</div>`;
+  let top;const halted=preview.unit&&LO.nw.rushFails(active,mode,preview.unit);
+  if(halted)top=`<div class="say">${esc(halted.n)} will stop this charge before it lands (None Shall Pass).</div>`;
+  else if(main&&main.num!==null)top=`${main.label==='Damage'?`<div class="s">◎ ${main.hit}%${main.hit&&main.crit?`<br>✦ ${main.crit}% for ${main.critDmg}`:''}</div>`:''}<div class="num ${main.cls}">${main.num}</div><div class="d">${main.label}${main.ko?`<br><i class="ko">${main.ko}</i>`:''}</div>`;
   else top=`<div class="say">${ps&&ps.stop&&!ps.stop.unit?'Blocked by '+esc(ps.stop.name)+': this will do nothing.':main&&ex.length?esc(ex.splice(0).join(' · ')):preview.spot?'No one is there now. It takes whoever stands there when it lands.':A.k==='rift'?'Opens a rift end on that tile.':A.k==='totem'?'Plants it there. Allies shaded green stand in its aura.':A.place?{advance:'They walk there now. Traps and zones still count.',drive:'The Quarry is pushed there. Falls, traps and walls hurt it.',spring:'It goes off now, with any trap chained to it.',root:'You sink into the ground and rise there.'}[A.place]||esc(placeSay(A)):A.k==='zone'?LO.nw.zoneTip(A):A.revive?'Brings the fallen ally back at '+Math.round(A.revive.hp*100)+'% health.':A.k==='summon'?'Summons '+esc((JOBS[A.summonId||'skeleton']||{name:'a minion'}).name)+' on that tile.':A.k==='trap'?'Hides it on that tile. Only your team can see it.':main?esc(LO.pctDesc(A,active)):'Nothing stands in the area.'}</div>`;
   const mc=manaCost(active,mode),bits=[A.n,mc?mc+' MP':'',A.cd?'cooldown '+A.cd:'',A.late?'lands next turn':A.ct>0&&!raiseSpots(active,mode).length?'cast time '+Math.min(CR.cast.maxCt,A.ct)+'%':''].filter(Boolean);
   return{main,prim,html:`<span class="atk">${esc(bits.join(' · '))}</span><div class="pred conf"><div class="fp">${top}</div>${ex.length?`<div class="ex">${esc(ex.join(' · '))}</div>`:''}${rest.map(effRow).join('')}</div>`};
@@ -1331,10 +1332,14 @@ const TA={
     return tot;
   },
   gainMeter(t,n){if(t===active)t.meterBank=(t.meterBank||0)+n;else t.meter+=n}, // the active unit's meter is reset when its turn ends, so bank it
+  hexFor(t,mode,anchor,hexes){
+    const all=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)all.push({x,y});
+    return TR.pickTeleportHex(mode,t,anchor,hexes===undefined?undefined:hexes+(mode==='towardTarget'&&LO.vanguardOn(t)?CR.statuses.stance_vanguard.gapReach:0),{dist,all:()=>all,free:(x,y)=>!ROCKS.includes(x+','+y)&&!at(x,y)&&!noStop(x,y)&&LO.fearOk(LO.fearOf(t),t,x,y,dist)});
+  },
   teleport(t,mode,anchor,hexes){
     if(!anchor||isBlocked(t,'dash'))return;
-    const all=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)all.push({x,y});
-    const h=TR.pickTeleportHex(mode,t,anchor,hexes===undefined?undefined:hexes+(mode==='towardTarget'&&LO.vanguardOn(t)?CR.statuses.stance_vanguard.gapReach:0),{dist,all:()=>all,free:(x,y)=>!ROCKS.includes(x+','+y)&&!at(x,y)&&!noStop(x,y)&&LO.fearOk(LO.fearOf(t),t,x,y,dist)});
+    let h=TA.hexFor(t,mode,anchor,hexes);const cut=CUR&&CUR.u===t?LO.nw.rushEnd(t,CUR.a,h):null;
+    if(cut){t.rushCut=true;say(`${t.n} is stopped by ${cut.by.n}`);h=cut.x===t.x&&cut.y===t.y?null:cut} // None Shall Pass
     if(h){const x0=t.x,y0=t.y;if(t===active)t.hexMoved=(t.hexMoved||0)+dist(t,h);t.x=h.x;t.y=h.y;if(CUR&&CUR.u===t)t.aim=0;if(window.FX)FX.blink(x0,y0,h.x,h.y);say(`${t.n} blinks`);if(LO.pv.has(t,'afterimage'))t.afterimg=true;trapCheck(t)}
   },
   summon(o,id,opt){
@@ -1559,7 +1564,8 @@ function act(u,a,t,aim,how){
   let meta=null; // Metamagic: the next spell takes Widen / Reach / Twin and uses them up
   if(LO.isSpell(A)&&A.k!=='self'&&A.k!=='summon'&&(u.st.widen>0||u.st.reach>0||u.st.twin>0)){meta={widen:u.st.widen>0,reach:u.st.reach>0,twin:u.st.twin>0};u.st.widen=u.st.reach=u.st.twin=0}
   meta=LO.nw.meta(u,A,meta); // Linger, Overload
-  spent+=cost(u,a);if(qcOn(u,a))u.st.quickcast=0;noteAbility(u,a,t);if(u.hp<=0)return;payHp(u,A);
+  spent+=cost(u,a);if(qcOn(u,a))u.st.quickcast=0;u.rushCut=false;noteAbility(u,a,t);if(u.hp<=0)return;payHp(u,A);
+  if(LO.nw.rushShort(u,A,t))return; // the charge was stopped before it got there
   LO.lienUse(u,A); // a lien: each skill adds to what is owed
   {const w=LO.wordBreaker(u,A,alive(),dist);if(w){breakWord(w,u,A);return}} // Break the Word: the spell fizzles, its cost spent
   if(A.corpse&&aim){const c=LO.corpseAt(corpses,aim.x,aim.y);if(c){corpses.splice(corpses.indexOf(c),1);say(`${u.n} bursts a corpse`)}} // the body is spent as the spell is cast
@@ -1898,6 +1904,7 @@ const PVENV={units:()=>units?alive():[],dist:(a,b)=>dist(a,b),ht:(x,y)=>ht(x,y),
   banners:()=>banners,traps:()=>traps,wilds:()=>wilds,rains:()=>rains,reach:(u,n)=>reach(u,n),walk:(u,x,y,n)=>moveTo(u,x,y,0,n,false),leap:(u,x,y)=>leapTo(u,x,y),pushPath:(t,from,n)=>pushPath(t,from,n,'push'),blocked:(u,k)=>isBlocked(u,k),inRange:(u,A,x,y)=>inRange(u,A,x,y),
   chain:r=>{springChain(r,null);checkEnd()},free:(u,x,y)=>freeHex(u,x,y)&&!noStop(x,y),canAttack:(w,t)=>{if(t.hp<=0||w.hp<=0||!LO.canRiposte(w,t)||blockReason(w,w.attackId)||hidden(t,w))return false;const A=LO.resolve(w,AB[w.attackId]);return canHit(w,A,w,t)&&!(A.throwAside&&dist(w,t)>1)},
   show:(A,el,u,aim)=>{if(window.FX)FX.cast(u,'rune_release',Object.assign({k:'dmg',tags:['spell','area',el],parts:[{stat:'magic',k:1,element:el}]},A),null,A.self?{x:u.x,y:u.y}:{x:aim.x,y:aim.y})},
+  rushHex:(u,id,t)=>{const e=(AB[id].triggers||[]).flatMap(g=>g.effects||[]).find(e=>e.type==='teleport');return e&&e.mode==='towardTarget'?TA.hexFor(u,e.mode,t,e.hexes):null},
   tiles:(A,u,aim)=>SH.footprint(A,u,aim,inb),caught:(A,u,aim)=>{const f=SH.footprint(A,u,aim,inb);return alive().filter(m=>f.some(([x,y])=>covers(m,x,y)))},ap:n=>{bonus+=n},
   tell:(u,t)=>{if(tm(u)===VIEWER)say(t)},
   strikeAs:(w,a,t)=>{const A=LO.resolve(w,AB[a]);EV({ev:'ab',actor:w.n,tt:tm(w),ab:a,tgt:t.n,cost:A.c,left:0}); // Shadow Double: the log and the show are those of the real one
@@ -2016,6 +2023,7 @@ function throwAside(u,A,aim,struck){ // those still standing in the lane are kno
 function trampleMove(u,A,aim){ // Overrun, Bolt Rush: charge down the struck line to the furthest open tile
   const path=dashCells(u,A,aim);let dest=null;path.forEach((c,i)=>{if(!at(c.x,c.y)&&!noStop(c.x,c.y))dest=i+1});
   if(!dest||isBlocked(u,'dash'))return;
+  const cut=LO.nw.rushCut(u,path.slice(0,dest),(x,y)=>!at(x,y)&&!noStop(x,y));if(cut){dest=cut.n;say(`${u.n} is stopped by ${cut.by.n}`)} // None Shall Pass
   for(const c of path.slice(0,dest)){if(zoneCheck(u))return;u.x=c.x;u.y=c.y}
   u.movedAny=true;u.aim=0;trapCheck(u);
 }

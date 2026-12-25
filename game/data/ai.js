@@ -376,7 +376,7 @@ function step(E,u){
           if(!bt)break;list.push(bt);rem.set(bt,rem.get(bt)-est(a,bt));v+=bv}
         if(list.length)C.push([v,()=>{u.shotList=list;return act(u,a,list[0])},a])}continue}
     if(A.doctrine){if(A.doctrine===wantDoc&&u.doctrine!==wantDoc)C.push([(u.doctrine?4:9)+mates.length,()=>act(u,a,u),a]);continue}
-    if(A.fx&&A.fx.lockdown){if(!(u.st.lockdown>0)&&LO.meleeWeapon(u.wpn)&&near(u,3))C.push([5+2*Math.min(3,near(u,3)),()=>act(u,a,u),a]);continue}
+    if(A.fx&&A.fx.lockdown){if(!(u.st.lockdown>0)&&LO.zoneWeapon(u,true)&&near(u,Math.max(3,u.wpn.r||1)))C.push([5+2*Math.min(3,near(u,Math.max(3,u.wpn.r||1))),()=>act(u,a,u),a]);continue}
     if(A.wall){for(const t of targets(u,a).filter(t=>t.team===u.team)){const g=areaUnits(u,A,{x:t.x,y:t.y});const v=g.reduce((s,m)=>s+ally(A,m),0)+(!walls.some(w=>w.owner===u)&&near(t,3)?6:0);if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}continue}
     if(A.cart){const c=LO.cartOf(u),mates=alive().filter(m=>m.team===u.team&&m!==u&&!m.obj&&!m.totem);if(c&&mates.some(m=>dist(m,c)<=2))continue; // the Carter: bring the cart where her people are
       let best=null,bv=0;for(const k of summonTiles(u,a)){const [x,y]=k.split(',').map(Number),v=(c?2:5)+mates.filter(m=>dist(m,{x,y})===1).length*2+(foes.some(f=>dist(f,{x,y})<=4)?1:0);if(v>bv){bv=v;best=[x,y]}}
@@ -416,7 +416,7 @@ function step(E,u){
           if(A.corpse&&v>0&&u.ab.some(x=>AB[x]&&AB[x].corpseRaise)&&LO.minionRoom(units,u)>0&&corpses.length<2)v-=4; // keep the last body for a raise
           if(A.dashLine&&v>0){const c=dashCells(u,A,aim);let end=null;for(const p of c)if(!at(p.x,p.y)&&!noStop(p.x,p.y))end=p;if(!end)v=0;else{const n=near(end,1);if(u.hp<u.max*0.5)v-=n*3}}
           if(v>0)C.push([v,()=>act(u,a,led,aim,late?(led?'follow':'spot'):undefined),a])}}
-      else for(const t of pick(a,targets(u,a))){const d=A.k==='dmg'?est(a,t):0,v=t.totem==='keg'?kegV(t):t.totem&&!LO.nw.fooled(t)?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl*foc(t)+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3+(A.law?LO.lawAI(u,A,t):0)+(A.lien||A.compound?LO.ledgerAI(u,A,t):0)+bias(A,t);if(v>0)C.push([v,()=>act(u,a,t),a,A.k==='dmg'&&d>=t.hp&&!t.totem?t:null])}   // the 4th: a foe it kills
+      else for(const t of pick(a,targets(u,a))){if(LO.nw.rushFails(u,a,t))continue;const d=A.k==='dmg'?est(a,t):0,v=t.totem==='keg'?kegV(t):t.totem&&!LO.nw.fooled(t)?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl*foc(t)+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3+(A.law?LO.lawAI(u,A,t):0)+(A.lien||A.compound?LO.ledgerAI(u,A,t):0)+bias(A,t);if(v>0)C.push([v,()=>act(u,a,t),a,A.k==='dmg'&&d>=t.hp&&!t.totem?t:null])}   // the 4th: a foe it kills
       continue}
     if(A.k==='heal'){if(groundTargeted(A)){for(const t of alive().filter(f=>f.team===u.team&&f.hp<f.max)){const g=areaUnits(u,A,{x:t.x,y:t.y});const v=g.reduce((s,m)=>s+(m.team===u.team?heal(a,m):-(m.hp<m.max?AI_OWN*Math.min(effP(u,A,a),m.max-m.hp)/lvl*(m.hp<m.max*AI.healBelowFraction?1.6:1)+2:0)),0)+echoV(A,t,effP(u,A,a));if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}}
       else{const paid=A.hpCostPct?u.hp*A.hpCostPct/lvl*(u.hp<u.max*0.5?1.5:1):0;   // a heal bought with the healer's own HP (Blood Offering) has to be worth clearly more than it costs

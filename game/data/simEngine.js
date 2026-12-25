@@ -390,10 +390,14 @@ window.GAME_DATA = window.GAME_DATA || {};
       return tot;
     },
     gainMeter(t, n) { if (t === active) t.meterBank = (t.meterBank || 0) + n; else t.meter += n; },
+    hexFor(t, mode, anchor, hexes) {
+      const all = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) all.push({ x, y });
+      return TR().pickTeleportHex(mode, t, anchor, hexes === undefined ? undefined : hexes + (mode === 'towardTarget' && LD().vanguardOn(t) ? CR.statuses.stance_vanguard.gapReach : 0), { dist, all: () => all, free: (x, y) => !rockAt(x, y) && !at(x, y) && !noStop(x, y) && LD().fearOk(LD().fearOf(t), t, x, y, dist) });
+    },
     teleport(t, mode, anchor, hexes) {
       if (!anchor || isBlocked(t, 'dash')) return;
-      const all = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) all.push({ x, y });
-      const h = TR().pickTeleportHex(mode, t, anchor, hexes === undefined ? undefined : hexes + (mode === 'towardTarget' && LD().vanguardOn(t) ? CR.statuses.stance_vanguard.gapReach : 0), { dist, all: () => all, free: (x, y) => !rockAt(x, y) && !at(x, y) && !noStop(x, y) && LD().fearOk(LD().fearOf(t), t, x, y, dist) });
+      let h = TA.hexFor(t, mode, anchor, hexes); const cut = CUR && CUR.u === t ? LD().nw.rushEnd(t, CUR.a, h) : null;
+      if (cut) { t.rushCut = true; h = cut.x === t.x && cut.y === t.y ? null : cut; }   // None Shall Pass
       if (h) { if (t === active) t.hexMoved = (t.hexMoved || 0) + dist(t, h); t.x = h.x; t.y = h.y; if (CUR && CUR.u === t) t.aim = 0; trapCheck(t); }
     },
     summon(o, id, opt) {
@@ -556,7 +560,8 @@ window.GAME_DATA = window.GAME_DATA || {};
     let meta = null; // Metamagic: the next spell takes Widen / Reach / Twin and uses them up
     if (LD().isSpell(A) && A.k !== 'self' && A.k !== 'summon' && (u.st.widen > 0 || u.st.reach > 0 || u.st.twin > 0)) { meta = { widen: u.st.widen > 0, reach: u.st.reach > 0, twin: u.st.twin > 0 }; u.st.widen = u.st.reach = u.st.twin = 0; }
     meta = LD().nw.meta(u, A, meta);   // Linger, Overload
-    spent += cost(u, a); if (qcOn(u, a)) u.st.quickcast = 0; noteAbility(u, a, t); if (u.hp <= 0) return; payHp(u, A);
+    spent += cost(u, a); if (qcOn(u, a)) u.st.quickcast = 0; u.rushCut = false; noteAbility(u, a, t); if (u.hp <= 0) return; payHp(u, A);
+    if (LD().nw.rushShort(u, A, t)) return;   // the charge was stopped before it got there
     LD().lienUse(u, A);   // a lien: each skill adds to what is owed
     { const w = LD().wordBreaker(u, A, alive(), dist); if (w) { breakWord(w, u, A); return; } }   // Break the Word
     if (A.corpse && aim) { const c = LD().corpseAt(corpses, aim.x, aim.y); if (c) corpses.splice(corpses.indexOf(c), 1); }   // the body is spent as the spell is cast
@@ -839,6 +844,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     heal: (t, n, src) => { const h = Math.min(t.max - t.hp, Math.round(n * LD().healMult(t))); if (h > 0) { t.hp += h; if (TEL && src) { const c = cls(src); if (c) c.heal += h; } } },
     shield: (t, n) => { t.st.shield += n; }, loss: (t, n, src) => directLoss(t, n, src), elem: (s, t, p, el, l) => elemStrike(s, t, p, el, l), strike: reactStrike, push: (t, from, n, src) => forcedMove(t, from, n, 'push', { src }), pull: (t, to, n, src) => forcedMove(t, to, n, 'pull', { src }), turn: () => TURN, strip: (t, n) => TA.stripBuffs(t, n),
     banners: () => banners, traps: () => traps, wilds: () => wilds, rains: () => rains, reach: (u, n) => reach(u, n), walk: (u, x, y, n) => moveTo(u, x, y, 0, n, false), leap: (u, x, y) => leapTo(u, x, y), pushPath: (t, from, n) => pushPath(t, from, n, 'push'), blocked: (u, k) => isBlocked(u, k), inRange: (u, A, x, y) => inRange(u, A, x, y),
+    rushHex: (u, id, t) => { const e = (AB[id].triggers || []).flatMap(g => g.effects || []).find(e => e.type === 'teleport'); return e && e.mode === 'towardTarget' ? TA.hexFor(u, e.mode, t, e.hexes) : null; },
     chain: r => { springChain(r, null); checkEnd(); }, free: (u, x, y) => freeHex(u, x, y) && !noStop(x, y),
     canAttack: (w, t) => { if (t.hp <= 0 || w.hp <= 0 || !LD().canRiposte(w, t) || blockReason(w, w.attackId) || hidden(t, w)) return false; const A = LD().resolve(w, AB[w.attackId]); return canHit(w, A, w, t) && !(A.throwAside && dist(w, t) > 1); },
     tiles: (A, u, aim) => SH.footprint(A, u, aim, inb), caught: (A, u, aim) => { const s = new Set(SH.footprint(A, u, aim, inb).map(p => p.join())); return alive().filter(m => s.has(m.x + ',' + m.y)); }, ap: n => { bonus += n; },
@@ -897,6 +903,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   function trampleMove(u, A, aim) { // Overrun, Bolt Rush: charge down the struck line to the furthest open tile
     const path = dashCells(u, A, aim); let dest = 0; path.forEach((c, i) => { if (!at(c.x, c.y) && !noStop(c.x, c.y)) dest = i + 1; });
     if (!dest || isBlocked(u, 'dash')) return;
+    const cut = LD().nw.rushCut(u, path.slice(0, dest), (x, y) => !at(x, y) && !noStop(x, y)); if (cut) dest = cut.n;   // None Shall Pass
     for (const c of path.slice(0, dest)) { if (zoneCheck(u)) return; u.x = c.x; u.y = c.y; }
     u.movedAny = true; u.aim = 0; trapCheck(u);
   }
