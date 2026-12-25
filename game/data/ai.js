@@ -10,8 +10,8 @@ function step(E,u){
   const AI=CR.ai,L=left();
   if(u.freeStep&&u.freeStep.leap&&!(u.st.confused>0)){ // Hit and Fade: leap clear when that leaves fewer foes adjacent
     const press=p=>alive().filter(f=>f.team!==u.team&&!hidden(f)&&dist(f,p)<=1).length,away=p=>Math.min(99,...alive().filter(f=>f.team!==u.team).map(f=>dist(f,p)));
-    const now=press(u),was=u.freeStep,best=[...leapMap(u).keys()].map(k=>k.split(',').map(Number)).map(([x,y])=>({x,y,p:press({x,y}),d:away({x,y})})).sort((a,b)=>a.p-b.p||b.d-a.d)[0];u.freeStep=false;
-    if(best&&best.p<now){if(was&&was.shot)u.blinked=true;leapTo(u,best.x,best.y);return true}
+    const now=press(u),was=u.freeStep,best=[...leapMap(u).keys()].map(k=>k.split(',').map(Number)).map(([x,y])=>({x,y,p:press({x,y}),d:away({x,y})})).sort((a,b)=>a.p-b.p||(was.shade?Math.abs(a.d-3)-Math.abs(b.d-3):b.d-a.d))[0];u.freeStep=false;   // the Shadowmage stays within a blink of the fight
+    if(best&&(best.p<now||was.shade&&best.p===now)){if(was&&was.shot)u.blinked=true;leapTo(u,best.x,best.y);if(was.shade)LO.shadeGain(u,1);return true}
   }
   if(u.freeStep&&!(u.st.confused>0)){ // Skirmish: a ranged unit steps back out of reach when that is safe
     const press=p=>alive().filter(f=>f.team!==u.team&&!hidden(f)&&dist(f,p)<=1).length,now=press(u),tiles=[...stepMap(u).keys()];u.freeStep=false;
@@ -101,7 +101,9 @@ function step(E,u){
     if(flowGain(A))v+=3.5;
     if(u.coatN>0&&LO.usesWeapon(A))v+=u.coat==='poison'?(t.st.poison?1.5:3):u.coat==='sap'?(t.mana>0?2:0):t.cast?9:1.5;
     const lk=LO.linkOf(u);if(lk){const miss=lk.max-lk.hp;if(miss>0&&(A.linkShare||A.linkMend))v+=Math.min(miss,A.linkShare?LO.base(u,A)*A.linkShare:A.linkMend)/lvl*0.8;if(A.linkMove&&NEG.some(k=>lk.st[k]))v+=5}
-    if(A.shadeGain&&(u.shade||0)<CR.shade.max)v+=2;
+    if(A.blinkAfter)v+=u.shivAt===t&&u.shivN>0?4:left()>=2?1.5:0;   // the second in a row buys a free Blink Strike
+    if(A.drainMana)v+=Math.min(A.drainMana.cap,Math.floor((t.mana||0)*A.drainMana.pct))*(u.mana<u.manaMax*0.6?0.5:0.15);   // stolen mana: worth more to one who is running dry
+    if(A.shadeGain&&(u.shade||0)<CR.shade.max)v+=2;if(A.shadePerHit&&(u.shade||0)<CR.shade.max)v+=1.5;if(A.shadeSpend)v+=LO.shadeCombo(u.shade)?2:-1.5;
     if(A.release&&u.runes)v+=LO.rune.worth(u,t,null,A);
     // class overhaul phase 4: a Warlord's mark, the Ascetic's Tether, a bolt that goes on through, a warning to a foe that must come close
     if(A.cmdMark){const m=LO.rw.mark(u);v+=m===t?0.5:(m?0.5:2)+Math.min(2,mates.filter(w=>w!==u&&dist(w,t)<=(w.mv||3)+reachOf(w)).length)*0.7}
@@ -427,7 +429,7 @@ function step(E,u){
     if(A.k==='self'){let v=0;const fx=A.fx||{},th=near(u,2);
       if(A.charge)v+=u.charge<CR.charge.max?4:0;
       if(fx.shield)v+=(A.shieldCap?Math.min(fx.shield/lvl,12,Math.max(0,A.shieldCap-(u.st.shield||0))/lvl):Math.max(0,Math.min(fx.shield/lvl,12)-(u.st.shield||0)/lvl*0.6))*(th?0.7:(A.shieldCap&&near(u,5)?0.5:0.15));
-      if(fx.vanish&&!amb)v+=near(u,5)?(u.ab.some(x=>AB[x]&&(AB[x].flank||AB[x].bonusIfVanished))?10:4):0;
+      if(fx.vanish&&!amb)v+=near(u,5)?(u.ab.some(x=>AB[x]&&(AB[x].flank||AB[x].bonusIfVanished||AB[x].shadeSpend))?10:4):0;
       if(fx.taunt)v+=alive().some(m=>m.team===u.team&&m!==u&&near(m,2))&&u.hp>u.max*0.5?5:0;
       if(A.law||fx.kings_writ)v+=LO.lawAI(u,A); // Crier
       if(fx.lantern){const c=LO.cartOf(u);v+=c?alive().filter(m=>m.team===u.team&&!m.obj&&m.hp<m.max*0.8&&dist(m,c)<=2).length*2:0} // the Carter
