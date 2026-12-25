@@ -52,7 +52,7 @@ const RULES = [
   [/^data\/comrade_stories\.js$/, 'tcomrade_story tcomrade_story_ui'],
   [/^data\/spawns\.js$/, 'tspawns tspawns_ui'],
   [/^data\/instincts\.js$/, 'tinstincts tinstincts_ui'],
-  [/^data\/(team_tactics|ai)\.js$/, 'ttactics'],
+  [/^data\/(team_tactics|ai)\.js$/, 'ttactics', 'tai_thrift'],
   [/^(data\/bosses|boss)\.js$/, 'tboss tmire tbig'],
   [/^data\/hunts\.js$/, 'thunt'],
   [/^data\/arena\w*\.js$/, 'tarena_scenes tscene_arena'],
