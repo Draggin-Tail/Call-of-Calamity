@@ -51,7 +51,7 @@
       props: hedge.concat(both([[1, 5, 'z'], [6, 5, '*'], [1, 8, 'L'], [6, 8, 'L'], [6, 13, 'L'], [1, 21, 'L'], [5, 22, 'L']]), [[4, 18, '*'], [5, 17, '*'], [8, 11, '^'], [8, 17, '2']]),
       P: [[7, 27], [8, 27], [7, 28], [8, 28], [9, 28], [6, 27], [9, 27], [8, 26]], E: [[3, 12], [13, 12], [4, 12], [12, 12], [6, 12], [10, 12], [5, 13], [11, 13]], mood: 'rgba(255,206,110,.12)' });
     const m = window.GAME_DATA.maps.sg_crown_keep_3, at = ([q, y]) => window.GAME_CITY.lean('sg_crown_keep_3', [q, y]);
-    m.courts = Object.entries(tiles).map(([kind, t]) => ({ kind, tiles: t.filter(c => !pond.has(c + '')).map(at) })); m.rails = true;
+    m.courts = Object.entries(tiles).map(([kind, t]) => ({ kind, tiles: t.filter(c => !pond.has(c + '')).map(at) })); m.rails = true; m.smallFountain = true; // on one hex (user, 2026-12-25: "Fountain is too big")
     m.drapes = [[1, 23], [3, 23], [13, 23], [15, 23]].map(c => at(c) + ''); // navy cloths on the river wall
     for (const c of pond) m.water[at(c.split(',').map(Number)) + ''] = 1; } // the lily ponds lie level with the lawn
 
