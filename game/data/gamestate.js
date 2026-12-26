@@ -152,6 +152,7 @@
     if (!D.classes.songweaver) { const o = 'songweaver', b = 'bard', PAID = { motif: 0, anthem_valor: 70, lifesong: 110, warding_hymn: 145, tempo_reel: 180, thunderous_chorus: 215, discordant_dirge: 250, siren_song: 285, counterpoint: 100, grand_finale: 185, cleansing_verse: 90, resonance: 175, charm_song: 220, harmony: 350, discordant_chord: 225 };
         if (u.primary === o) u.primary = b; if (u.secondary === o) u.secondary = u.primary === b ? null : b; else if (u.secondary === u.primary) u.secondary = null;
         if (Array.isArray(u.unlocked) && u.unlocked.includes(o)) u.unlocked = u.unlocked.filter(c => c !== o).concat(u.unlocked.includes(b) ? [] : [b]);
+        if (isObj(u.learned) && Array.isArray(u.learned[o]) && u.learned[o].includes('siren_song')) { u.learned[b] = (Array.isArray(u.learned[b]) ? u.learned[b] : []).concat('siren_song'); u.learned[o] = u.learned[o].filter(x => x !== 'siren_song'); }   // she keeps the one song that came along
         const back = isObj(u.learned) && Array.isArray(u.learned[o]) ? Array.from(new Set(u.learned[o])).reduce((n, a) => n + (PAID[a] || 0), 0) : 0, pool = isObj(u.jp) && +u.jp[o] || 0;
         if (back || pool) { if (!isObj(u.jp)) u.jp = {}; u.jp[b] = (+u.jp[b] || 0) + back + pool; }
         if (isObj(u.jp)) delete u.jp[o]; if (isObj(u.learned)) delete u.learned[o];
@@ -214,7 +215,7 @@
         marksman: {cripple_shot: 140, deadeye: 245},
         tracker: {flash_trap: 280},
         monk: {counter_stance: 115, borrowed_force: 115},
-        wizard: {overload: 140} };   // Skyfall took its place (user, 2026-12-26)
+        wizard: {overload: 140}, bard: {call_response: 100} };   // Skyfall took its place (user, 2026-12-26)
         const GONE = { ranger: { flush_out: 130 }, spellbow: { temporal_swap: 220, delay_shot: 265, chrono_snare: 225 }, siegebreaker: { smoke_shell: 225 }, beastlord: { tag_out: 175, cannibalize: 265, bestial_bond: 225 }, warden: { snaring_thicket: 175, living_wall: 220 },
           archer: { shoot: 70, pin_shot: 105, longshot: 175, signal_arrow: 70 }, marksman: { overwatch: 105 }, tracker: { trap: 140, net_cast: 175, tripwire: 280 },
           cleric: { pray: 175 }, shaman: { plague: 105, totem: 140, ward_breaker: 175 },

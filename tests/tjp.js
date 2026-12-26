@@ -5,7 +5,7 @@ let fails=0;const ok=(n,c)=>{console.log((c?'PASS ':'FAIL ')+n);if(!c)fails++};
 const D=GAME_DATA,S=GAME_SAVE,cl=D.classes,ids=Object.keys(cl).filter(i=>cl[i].selectable!==false&&!cl[i].comrade);   // comrade classes (design/comrade_classes.md) are given by the story, never unlocked by JP or gated for enemies
 const need=(c,s)=>{(cl[c].requires||[]).forEach(r=>{if(!s.has(r)){s.add(r);need(r,s)}});return s};
 const unlock=c=>[...need(c,new Set())].reduce((n,r)=>n+S.classCost(r),0);
-const GATE=[[0,1],[450,5],[900,5],[2900,9],[3350,10]];   // mirror of KIT_RULES.gate in enemy_kits.js
+const GATE=[[0,1],[450,5],[900,5],[2900,9],[3600,10]];   // mirror of KIT_RULES.gate in enemy_kits.js
 const gate=c=>{let g=1;GATE.forEach(([n,l])=>{if(unlock(c)>=n)g=l});return g};
 const t=n=>ids.filter(i=>cl[i].tier===n);
 ok('first skill of every class is free',ids.every(i=>S.skillCost(i,cl[i].ab[0])===0));

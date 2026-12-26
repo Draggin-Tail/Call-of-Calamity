@@ -22,7 +22,7 @@
       secondary: { none: 0.60, fitting: 0.30, random: 0.10, fromLevel: 6 },
       // A class is closed to enemies below its gate level. The gate follows what it costs the player to unlock it (JP to master every class it
       // needs, about 100 JP a battle): [JP needed, first enemy level]. Entry classes are open from the start.
-      gate: [[0, 1], [450, 8], [900, 8], [2900, 12], [3350, 13]],
+      gate: [[0, 1], [450, 8], [900, 8], [2900, 12], [3600, 13]],
       tier2: { 0: 0.15, 1: 0.25, 2: 0.35, 3: 0.5, 4: 0.6 },   // chance an entry-class enemy has moved up, by levels past the gate of the class it would move into (4+ uses 4)
       tier3: { 0: 0.1, 1: 0.2, 2: 0.3, 3: 0.4 }              // same for a Tier 2 enemy moving into a Tier 3 class (3+ uses 3)
     };

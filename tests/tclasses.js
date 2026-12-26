@@ -42,7 +42,7 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
  ok(!s.acts.length,o+': no set buttons for a locked class');
  await shot('locked');
  await pick('shadowknight');s=await st();
- ok(/\? \? \?/.test(s.det)&&!/Shadow/.test(s.det)&&/Rune Guard/.test(s.det),o+': an unknown class hides its name but shows what it needs');
+ ok(/\? \? \?/.test(s.det)&&!/Shadow/.test(s.det)&&/Necromancer/.test(s.det),o+': an unknown class hides its name but shows what it needs');
  const hold=async sel=>{const el=await p.$(sel);const bb=await el.boundingBox();await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await p.mouse.down();await p.waitForTimeout(650);await p.mouse.up();await p.waitForTimeout(150)};
  await hold('#stv .stv-cc[data-c="sentinel"]');s=await st();
  ok(/Rune Guard/.test(s.pop)&&/AP/.test(s.pop),o+': holding a known class shows its whole kit');

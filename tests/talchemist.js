@@ -55,12 +55,13 @@ setup();P(a,4,3);a.hp=0;onDeath(a,f);await summon(u,'revival_salts',4,3);ok('Rev
 setup();u.pas=new Set(['practiced_mixer']);const m1=manaCost(u,'firebomb');await go('firebomb',f);ok('Practiced Mixer: 1 less for a different one',m1===8&&manaCost(u,'firebomb')===8&&manaCost(u,'stoneskin')===5,[m1,manaCost(u,'firebomb'),manaCost(u,'stoneskin')]);
 {const v=LO.derive('alchemist',{},['iron_stomach']);ok('Iron Stomach bars Poison',(v.statusImmune||[]).includes('poison'))}
 // ---- the swap
-ok('the Bard is the Songweaver, tier 3; the old class is gone',C.bard.name==='Songweaver'&&C.bard.tier===3&&!C.songweaver&&C.alchemist.tier===2&&C.bard.ab.includes('crescendo'));
+ok('the Bard is the Songweaver, tier 3; the old class is gone',C.bard.name==='Songweaver'&&C.bard.tier===3&&!C.songweaver&&C.alchemist.tier===2&&C.bard.ab.includes('crescendo')&&C.bard.ab.includes('siren_song'));
+setup();{const w=make('bard','P',3,4,'Singer');active=w;w.verse=0;await act(w,'siren_song',f);ok('Siren Song charms and banks a verse',f.st.charm>0&&w.verse===1,[f.st.charm,w.verse]);active=u}
 ok('he wears her look, she keeps the Bard\'s',PORT.artKey('alchemist',true)==='songweaver'&&PORT.artKey('alchemist',false)==='songweaver_m'&&PORT.artKey('bard',false)==='bard');
 {const c=GAME_CAMPAIGN.newGame({race:'human',primary:'squire',name:'Lead'}),s=c.state||c,q=JSON.parse(JSON.stringify(s.roster[0]));Object.assign(q,{id:'old1',name:'Old Singer',primary:'songweaver',secondary:'bard',comrade:undefined,gear:{},passives:['harmony'],passivesKnown:['harmony','resonance'],jp:{songweaver:50,bard:10},learned:{songweaver:['motif','lifesong','siren_song'],bard:['ballad','dirge']},unlocked:['squire','bard','songweaver']});
  const q2=JSON.parse(JSON.stringify(q));Object.assign(q2,{id:'old2',name:'Old Bard',primary:'bard',secondary:'songweaver'});s.roster.push(q,q2);const x=S.repair(s),R=(x.state||x).roster,o1=R.find(m=>m.id==='old1'),o2=R.find(m=>m.id==='old2');
  ok('an old Songweaver stays in the roster as the new one',!!o1&&o1.primary==='bard'&&!o1.secondary&&o1.unlocked.includes('bard')&&!o1.unlocked.includes('songweaver'),o1&&[o1.primary,o1.secondary,o1.unlocked]);
- ok('with the JP her skills cost, and her passive\'s',o1&&o1.jp.bard===50+10+110+285+400&&!o1.jp.songweaver&&o1.learned.bard.join()==='ballad,dirge',o1&&o1.jp);ok('an old Bard keeps her skills',!!o2&&o2.primary==='bard'&&!o2.secondary&&o2.learned.bard.includes('dirge'),o2&&[o2.primary,o2.secondary])}
+ ok('with the JP her skills cost, and her passive\'s',o1&&o1.jp.bard===50+10+110+400&&!o1.jp.songweaver&&o1.learned.bard.join()==='ballad,dirge,siren_song',o1&&o1.jp);ok('an old Bard keeps her skills',!!o2&&o2.primary==='bard'&&!o2.secondary&&o2.learned.bard.includes('dirge'),o2&&[o2.primary,o2.secondary])}
 return o});
 r.forEach(x=>console.log(x));
 // ---- AI fights with real rules
