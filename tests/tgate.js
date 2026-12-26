@@ -33,6 +33,11 @@ ok('defending: the gate is yours, and an attacking foe beside the winch opens it
 r=await run(async()=>{go({swapSides:true});const a=units.filter(u=>u.gate)[0],e=units.filter(u=>u.team==='E'&&!u.obj)[0];units.filter(isPartyU).forEach((u,i)=>{put(u,3+i*3,1)});
   units.filter(u=>u.team==='E'&&!u.obj).forEach((u,i)=>{if(u!==e)put(u,3+i,12)});put(e,6,5);e.jump=1;turn(e);bonus=0;const h=a.hp;for(let i=0;i<3&&await aiStep(e);i++);checkEnd();return{hit:h-a.hp}});
 ok('defending: a foe at the shut gate strikes it',r.hit>0,r);
+r=await run(()=>{go();const w=units[0],f=units.filter(u=>u.team==='E'&&!u.obj)[0],o={};units.filter(u=>u.gate||u===w||u===f||put(u,3,12)).length;for(const u of units)if(!u.gate&&u!==w&&u!==f){u.x=0;u.y=0}turn(w);
+  const land=(q,y,q2,y2,shut)=>{put(w,q,y);put(f,q2,y2);GATE.open=!shut;return['shield_charge','reaving_charge','zealous_charge'].map(a=>+LO.nw.canLand(w,a,f)).join('')};
+  o.shut=land(6,5,6,2,true);o.back=land(6,2,6,5,true);o.own=land(6,8,6,5,true);
+  const line=(q,y,q2,y2)=>{put(w,q,y);const [x,yy]=Q(q2,y2),n=dist(w,{x,y:yy}),c=[];for(let i=1;i<=n;i++)c.push({x:Q(q+(q2-q)*i/n,y+(y2-y)*i/n)[0],y:y+(y2-y)*i/n});return LO.nw.rushCut(w,c,(a,b)=>!at(a,b))};GATE.open=false;put(f,3,12);const c=line(6,7,6,2);o.cut=c&&[c.n,c.by.n];return o});
+ok('a shut gate stops charges from both sides, and none on one side of it',r.shut==='000'&&r.back==='000'&&r.own==='111'&&r.cut&&/gate/.test(r.cut[1]),r);
 r=await run(()=>{Battle.start({playerBuilds:[toBuild('warrior')],enemyBuilds:[toBuild('warrior')],map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true});return{g:units.some(u=>u.gate),shut:gateShut()}});
 ok('a map without a gate has none',!r.g&&!r.shut,r);
 ok('no page errors',!errs.length,errs.slice(0,3));
