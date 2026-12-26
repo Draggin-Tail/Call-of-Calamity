@@ -107,7 +107,7 @@ function paint(b,E){const K=P.pen(E),g=E.g,L=E.LV,at=(u,v,z)=>[u,v,z*L];if(b.pro
     const two=b.up&&tall>=3.1,mid=two?floor+Math.min(2.4,tall-1.35):null,face=(s0,s1,a,c,m,o)=>K.face([pt(s0,a,o),pt(s1,a,o),pt(s1,c,o),pt(s0,c,o)],m,n,{line:0});
     K.face([pt(0,base),pt(1,base),...prof.slice().reverse().map(([s,z])=>pt(s,z))],two?b.up:b.low,n);
     if(two){face(0,1,base,mid,b.low,.01);K.face([pt(0,mid-.09,.12),pt(1,mid-.09,.12),pt(1,mid+.07,.12),pt(0,mid+.07,.12)],'logs',n,{line:DARK})}
-    face(0,1,base,floor+.2,'ash',.07);K.line(pt(0,floor+.2,.08),pt(1,floor+.2,.08),'rgba(240,228,198,.55)',.035); // a stone footing standing proud of the wall
+    if(og.length||b.low!=='logs'){face(0,1,base,floor+.2,'ash',.07);K.line(pt(0,floor+.2,.08),pt(1,floor+.2,.08),'rgba(240,228,198,.55)',.035)} // a stone footing standing proud of the wall (not under the end of a log wall at the board's rim)
     if(b.gothic&&window.PALACE){PALACE.wall(b,E,K,{e,n,A,D,len,floor:b.gothic==='tower'?base:floor,minTop,out,lit:LAMPLIT||0});continue}
     const beam=(s,a,c,x=.085)=>K.face([pt(s-x/len,a,.05),pt(s+x/len,a,.05),pt(s+x/len,c,.05),pt(s-x/len,c,.05)],'logs',n,{line:DARK}),bar=(z,x=.07)=>K.face([pt(0,z-x,.05),pt(1,z-x,.05),pt(1,z+x,.05),pt(0,z+x,.05)],'logs',n,{line:DARK});
     const bays=Math.max(1,Math.round(len/1.75));
@@ -142,8 +142,8 @@ function paint(b,E){const K=P.pen(E),g=E.g,L=E.LV,at=(u,v,z)=>[u,v,z*L];if(b.pro
     q.map((p,i)=>{const r=q[(i+1)%4],N=[r[1]-p[1],p[0]-r[0],0],w=Math.hypot(...N);return{p,r,n:[N[0]/w,N[1]/w,.5]}}).sort((a,d)=>K.facing(a.n)-K.facing(d.n)).forEach(({p,r,n})=>K.face([p,r,T],m,n,{line:DARK}));
     K.line(T,[T[0],T[1],T[2]+.55],'#5a4a28',.08);K.dot([T[0],T[1],T[2]+.6],.13,'#e2b24c');for(const p of pins)if(deep(p)>=deep(c)-.1)PALACE.pinnacle(K,p[0],p[1],b.hi,L,ps);return}
   if(b.kind==='flat'){const Z=b.poly.map(([u,v])=>at(u,v,b.hi+.01));K.face(Z,b.m,[0,0,1],{line:DARK});if(b.gothic==='post'){PALACE.cap(K,b,L);return}
-    const lip=b.crenel?.2:.1;for(let i=0;i<4;i++){const A=b.poly[i],C=b.poly[(i+1)%4],e=edges(b)[i],o=low((A[0]+C[0])/2+e.n[0]*.8,(A[1]+C[1])/2+e.n[1]*.8)||gAt((A[0]+C[0])/2+e.n[0]*.8,(A[1]+C[1])/2+e.n[1]*.8)===null;
-      if(b.crenel){const m=Math.max(2,Math.round(e.len/.62));for(let q=0;q<m;q++){const s=(q+.5)/m;if(q%2)continue;const u=A[0]+(C[0]-A[0])*s-e.n[0]*.09,v=A[1]+(C[1]-A[1])*s-e.n[1]*.09;K.box(u,v,b.hi*L,b.hi*L+.42,e.len/m/2,.11,Math.atan2(C[1]-A[1],C[0]-A[0]),'ash')}}
+    const lip=b.crenel?.2:.1,wt=LOFM.gate&&LOFM.gate.winch,wq=wt&&[(wt[0]+.5*(wt[1]&1))*S3,wt[1]*1.5];/* no battlements where the winch stands */for(let i=0;i<4;i++){const A=b.poly[i],C=b.poly[(i+1)%4],e=edges(b)[i],o=low((A[0]+C[0])/2+e.n[0]*.8,(A[1]+C[1])/2+e.n[1]*.8)||gAt((A[0]+C[0])/2+e.n[0]*.8,(A[1]+C[1])/2+e.n[1]*.8)===null;
+      if(b.crenel){const m=Math.max(2,Math.round(e.len/.62));for(let q=0;q<m;q++){const s=(q+.5)/m;if(q%2)continue;const u=A[0]+(C[0]-A[0])*s-e.n[0]*.09,v=A[1]+(C[1]-A[1])*s-e.n[1]*.09;if(wq&&Math.abs(u-wq[0])<1.05&&Math.abs(v-wq[1])<1)continue;K.box(u,v,b.hi*L,b.hi*L+.42,e.len/m/2,.11,Math.atan2(C[1]-A[1],C[0]-A[0]),'ash')}}
       else if(o){K.line(at(A[0],A[1],b.hi+.03),at(C[0],C[1],b.hi+.03),'#3a3026',.16);K.line(at(A[0],A[1],b.hi+.05),at(C[0],C[1],b.hi+.05),b.m==='ash'||b.m==='dash'||b.m==='ctop'?'#cbbf9f':'#8a6238',lip)}}}
   else{const V=b.kind==='gable'?[[b.v0-eN,vm],[vm,b.v1+eS]]:[[b.v0-eN,b.v1+eS]],k=.5/1.5*L;
     for(const [va,vb] of V){const dz=(zx(vb)-zx(va))/(vb-va)*L,n=[0,-dz,1],Q=[[b.left(va)-eL,va],[b.right(va)+eR,va],[b.right(vb)+eR,vb],[b.left(vb)-eL,vb]].map(([u,v])=>[u,v,zx(v)]),TK=.12;

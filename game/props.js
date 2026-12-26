@@ -393,6 +393,8 @@ const stallOf=(E,d)=>{const a=(d+.5)*Math.PI/3,q=E.rot(Math.cos(a),Math.sin(a),E
 function stamp(E,name,d,P,s,at){const im=strip(name);if(!im)return false;const [i,fl]=viewOf(E,d),fw=im.width/3,g=E.g,u=s*E.R,[ax,ay]=at?at[i]:[0,0],x0=fw/2+ax,y0=(TURN[name])*im.height+ay;g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(P[0],P[1]);if(fl)g.scale(-1,1);g.drawImage(im,i*fw,0,fw,im.height,-x0*u,-y0*u,fw*u,im.height*u);g.restore();return true}
 const GROWN={wagon_cover:{3:6.11,2:5.38},stall_red:{2:5.18},stall_blue:{2:5.18},tent:{3:5,2:4.2}}; // height on so many hexes
 const colsOf=(E,B)=>B.cols=B.tiles.map(([x,y])=>{const p=E.P2((x+.5*(y&1))*S3,y*1.5,0);return[p[0],p[2]===undefined?p[1]:p[2]]});
+// winches (user, 2026-12-25: "Center them on their hexes"): the pixel of each view that goes on the middle of the hex, so that the base has the same room in front as at its sides
+const FOOT={winch:[[171,183],[172,182],[170,183]],winch_iron:[[160,189],[168,192],[160,189]]};
 function picture(E,k){
   const D=PICS[k];if(!D||!PIC_ON)return false;
   const B=bigOf(E);if(B&&!B.pool&&B.tiles.length>1&&!E.whole){ // one slice: what lies nearest this tile across the screen; of two tiles in line the nearer to the camera has it all
@@ -408,7 +410,7 @@ function picture(E,k){
   if(o.glow)K.glow([0,0,o.glow[0]*flat],...o.glow.slice(1));
   let src=im,sx=i*fw;
   if(o.dark&&DARK.has(E.theme)){const c=document.createElement('canvas');c.width=fw;c.height=im.height;const q=c.getContext('2d');q.drawImage(im,sx,0,fw,im.height,0,0,fw,im.height);q.globalCompositeOperation='source-atop';q.fillStyle=STONY;q.fillRect(0,0,fw,im.height);src=c;sx=0} // stone underground is darker
-  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(x,y+(mid?(1-mid)*im.height*u:D[1]*flat*E.R*E.s));if(flip)g.scale(-1,1);g.drawImage(src,sx,0,fw,im.height,-fw*u/2,-im.height*u,fw*u,im.height*u);g.restore();
+  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';const at=mid&&FOOT[name]&&FOOT[name][i];g.translate(x,y+(at?(im.height-at[1])*u:mid?(1-mid)*im.height*u:D[1]*flat*E.R*E.s));if(flip)g.scale(-1,1);g.drawImage(src,sx,0,fw,im.height,-(at?at[0]:fw/2)*u,-im.height*u,fw*u,im.height*u);g.restore();
   return true}
 // the shadow of a painted thing: circles on the ground, [u, v, radius]; under a big one, the hexes it takes
 const shade=(t,k)=>{const D=PIC_ON&&PICS[k];if(!D)return null;const B=bigOf(t);if(B&&B.pool)return null;if(B)return B.i?null:B.tiles.map(([x,y])=>[(x+.5*(y&1))*S3,y*1.5,.98]);return[[t.wx,t.wy,D[3].sh]]};
