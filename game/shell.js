@@ -83,7 +83,9 @@
 .shchip.ok{border-color:var(--ok);color:var(--ok)}
 .mt-d{margin:0 0 6px;border:1px solid var(--sl,rgba(217,178,90,.55));border-radius:6px;background:rgba(12,18,26,.86)}
 .mt-d summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 12px 5px 6px;cursor:pointer;list-style:none}.mt-d summary::-webkit-details-marker{display:none}
-.mt-d summary b{flex:1;font:600 17px var(--serif,Georgia,serif);color:#f0c35e}
+.mt-n{flex:1;min-width:0;display:flex;flex-direction:column}.mt-n small{font:12px/1.3 system-ui,sans-serif;color:#aeb6be}.mt-d[open] .mt-n small{display:none}
+.mt-kind{padding:8px 10px;border-left:3px solid #e2b24c;background:rgba(217,178,90,.1);border-radius:0 4px 4px 0}.mt-kind b{color:#f0c35e}
+.mt-d summary b{font:600 17px var(--serif,Georgia,serif);color:#f0c35e}
 .mt-d summary::after{content:'';width:8px;height:8px;margin-top:-4px;border:solid #f0c35e;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}.mt-d[open] summary::after{transform:rotate(-135deg);margin-top:4px}
 .mt-two{display:grid;grid-template-columns:44px 44px;gap:4px}.mt-d[open] .mt-two{display:none}.mt-d[open] summary{padding-left:12px}
 .mt-body{padding:4px 12px 12px}.mt-big{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:380px;margin:0 auto 12px}
@@ -648,8 +650,9 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   const meetFace = (id, sex) => h('img', { src: PORT.url({ primary: id, race: 'human', sex }, 'P'), alt: D.classes[id].name + (sex === 'f' ? ', woman' : ', man') });
   const meetRow = id => { const text = D.meet[id], last = text.length - 1;
     return h('details', { class: 'mt-d', 'data-class': id },
-      h('summary', {}, h('span', { class: 'mt-two' }, meetFace(id, 'm'), meetFace(id, 'f')), h('b', { text: D.classes[id].name })),
+      h('summary', {}, h('span', { class: 'mt-two' }, meetFace(id, 'm'), meetFace(id, 'f')), h('span', { class: 'mt-n' }, h('b', { text: D.classes[id].name }), h('small', { text: D.meetKind[id][0] }))),
       h('div', { class: 'mt-body ds-card' }, h('div', { class: 'mt-big' }, meetFace(id, 'm'), meetFace(id, 'f')),
+        h('p', { class: 'ds-p mt-kind' }, h('b', { text: D.meetKind[id][0] + '. ' }), D.meetKind[id][1]),
         text.map((t, k) => h(k === last ? 'div' : 'p', { class: k === last ? 'ds-end' : 'ds-p', text: t })))); };
   function meetScreen(c) {
     c.appendChild(h('div', { class: 'sh-main pad' },
