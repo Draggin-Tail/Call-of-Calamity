@@ -44,7 +44,7 @@ function paint(b,E,K){const L=E.LV,[top,face,edge]=LOOKS[look()],n=b.n,len=Math.
   for(const i of order){const s0=i/n,s1=(i+1)/n,z=zs(i),z0=i?zs(i-1):b.L;
     if(!near&&!E.top&&K.facing(back)>.02&&i===n-1)K.face([p(1,0,base),p(1,1,base),p(1,1,z),p(1,0,z)],face,back,{line:0});
     if(near&&!E.top){K.face([p(s0,0,z0),p(s0,1,z0),p(s0,1,z),p(s0,0,z)],face,down,{line:0});K.flat([p(s0,0,z0),p(s0,1,z0),p(s0,1,z0+(z-z0)*.4),p(s0,0,z0+(z-z0)*.4)],'rgba(10,6,8,.26)')}
-    for(const [t,N] of sides){const Q=[p(s0,t,base),p(s1,t,base),p(s1,t,z),p(s0,t,z)],m=b.pt((s0+s1)/2,t);K.face(Q,LOFM.courts?'ashlar':face,N,{line:0});if(LOFM.courts)K.flat(Q,low(m[0]+N[0]*.6,m[1]+N[1]*.6)===null?'rgba(70,52,24,.6)':'rgba(196,164,96,.16)')}
+    for(const [t,N] of sides){const m=b.pt((s0+s1)/2,t),rim=LOFM.courts&&low(m[0]+N[0]*.6,m[1]+N[1]*.6)===null,z0=rim?Math.max(base,b.L):base,Q=[p(s0,t,z0),p(s1,t,z0),p(s1,t,z),p(s0,t,z)];K.face(Q,LOFM.courts?'ashlar':face,N,{line:0});if(LOFM.courts)K.flat(Q,'rgba(196,164,96,.16)')} // at the rim of a court's board it stands on the ground there: below that is the cliff
     K.face([p(s0,0,z),p(s1,0,z),p(s1,1,z),p(s0,1,z)],top,[0,0,1],{line:0});
     if(i<n-1&&!E.top){const w=.16;K.flat([p(s1,0,z),p(s1,1,z),p(s1-w/n,1,z),p(s1-w/n,0,z)],'rgba(16,10,12,.22)')} // the shade the next step throws
     run(i,s0,s1,z,z0);

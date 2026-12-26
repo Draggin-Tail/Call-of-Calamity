@@ -108,6 +108,7 @@ function paint(b,E){const K=P.pen(E),g=E.g,L=E.LV,at=(u,v,z)=>[u,v,z*L];if(b.pro
     K.face([pt(0,base),pt(1,base),...prof.slice().reverse().map(([s,z])=>pt(s,z))],two?b.up:b.low,n);
     if(two){face(0,1,base,mid,b.low,.01);K.face([pt(0,mid-.09,.12),pt(1,mid-.09,.12),pt(1,mid+.07,.12),pt(0,mid+.07,.12)],'logs',n,{line:DARK})}
     face(0,1,base,floor+.2,'ash',.07);K.line(pt(0,floor+.2,.08),pt(1,floor+.2,.08),'rgba(240,228,198,.55)',.035); // a stone footing standing proud of the wall
+    if(b.gothic&&window.PALACE){PALACE.wall(b,E,K,{e,n,A,D,len,floor:b.gothic==='tower'?base:floor,minTop,out,lit:LAMPLIT||0});continue}
     const beam=(s,a,c,x=.085)=>K.face([pt(s-x/len,a,.05),pt(s+x/len,a,.05),pt(s+x/len,c,.05),pt(s-x/len,c,.05)],'logs',n,{line:DARK}),bar=(z,x=.07)=>K.face([pt(0,z-x,.05),pt(1,z-x,.05),pt(1,z+x,.05),pt(0,z+x,.05)],'logs',n,{line:DARK});
     const bays=Math.max(1,Math.round(len/1.75));
     if(b.beam){const a=two?mid:floor+.2;for(let i=0;i<=bays;i++){const q=.085/len;beam(Math.min(1-q,Math.max(q,i/bays)),a,top(i/bays)-.02)}bar(minTop-.09);if(!two)bar(floor+.25);
@@ -135,10 +136,11 @@ function paint(b,E){const K=P.pen(E),g=E.g,L=E.LV,at=(u,v,z)=>[u,v,z*L];if(b.pro
     const [up,m]=b.nave,Z=(b.hi)*L,[lb,rb,rf,lf]=b.poly,mid=(p,q)=>[(p[0]+q[0])/2,(p[1]+q[1])/2],B0=mid(lb,rb),F0=mid(lf,rf),T=(b.hi+up)*L,wide=Math.hypot(rb[0]-lb[0],rb[1]-lb[1]),out=(p,c)=>[p[0]+(p[0]-c[0])*.07,p[1]+(p[1]-c[1])*.07],nr=(p,q)=>{const d=Math.hypot(q[0]-p[0],q[1]-p[1]);return[(q[1]-p[1])/d,-(q[0]-p[0])/d]};
     const F=[];for(const [a,c,s] of [[lb,lf,-1],[rb,rf,1]]){let n=nr(a,c);if((n[0]*(rb[0]-lb[0])+n[1]*(rb[1]-lb[1]))*s<0)n=[-n[0],-n[1]];const A=out(a,B0),C=out(c,F0),zz=Z-up*L*.07;F.push([[n[0]*up*L,n[1]*up*L,wide/2],[[...A,zz],[...C,zz],[...F0,T],[...B0,T]],m])}
     for(const [p,q,t,s] of [[lb,rb,B0,-1],[lf,rf,F0,1]])F.push([[0,s,0],[[...p,Z],[...q,Z],[...t,T]],b.low]);
-    F.sort((p,q)=>K.facing(p[0])-K.facing(q[0])).forEach(([n,Q,m])=>K.face(Q,m,n,{line:DARK}));K.limb([...B0,T+.04],[...F0,T+.04],.13,.13,m);K.line([...F0,T],[...F0,T+.7],'#5a4a28',.09);K.dot([...F0,T+.75],.14,'#e2b24c');return}
-  if(b.hood){const [up,m]=b.hood,q=b.poly.map(([u,v])=>{const c=b.poly.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]);return[u+(u-c[0])*.14,v+(v-c[1])*.14,(b.hi-.05)*L]}),c=b.poly.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]),T=[c[0],c[1],(b.hi+up)*L]; // a pointed hood on four sides
+    F.sort((p,q)=>K.facing(p[0])-K.facing(q[0])).forEach(([n,Q,m])=>{K.face(Q,m,n,{line:DARK});if(b.gothic&&n[1]===1&&n[0]===0&&K.facing(n)>.02&&!E.top)PALACE.gable(b,E,K,lf[0]<rf[0]?lf:rf,lf[0]<rf[0]?rf:lf,up)});K.limb([...B0,T+.04],[...F0,T+.04],.13,.13,m);K.line([...F0,T],[...F0,T+.7],'#5a4a28',.09);K.dot([...F0,T+.75],.14,'#e2b24c');return}
+  if(b.hood){const lean=b.gothic==='tower'?-.16:.14,[up,m]=b.hood,q=b.poly.map(([u,v])=>{const c=b.poly.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]);return[u+(u-c[0])*lean,v+(v-c[1])*lean,(b.hi-.05)*L]}),c=b.poly.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]),T=[c[0],c[1],(b.hi+up)*L],T0=E.th*Math.PI/180,deep=p=>p[0]*Math.sin(T0)+p[1]*Math.cos(T0),pins=lean<0?PALACE.corners(b).sort((a,d)=>deep(a)-deep(d)):[]; // a pointed hood on four sides
+    if(pins.length){K.face(b.poly.map(([u,v])=>at(u,v,b.hi)),'ctop',[0,0,1],{line:DARK});for(const p of pins)if(deep(p)<deep(c)-.1)PALACE.pinnacle(K,p[0],p[1],b.hi,L)} // a walk round the spire, a pinnacle at each corner
     q.map((p,i)=>{const r=q[(i+1)%4],N=[r[1]-p[1],p[0]-r[0],0],w=Math.hypot(...N);return{p,r,n:[N[0]/w,N[1]/w,.5]}}).sort((a,d)=>K.facing(a.n)-K.facing(d.n)).forEach(({p,r,n})=>K.face([p,r,T],m,n,{line:DARK}));
-    K.line(T,[T[0],T[1],T[2]+.55],'#5a4a28',.08);K.dot([T[0],T[1],T[2]+.6],.13,'#e2b24c');return}
+    K.line(T,[T[0],T[1],T[2]+.55],'#5a4a28',.08);K.dot([T[0],T[1],T[2]+.6],.13,'#e2b24c');for(const p of pins)if(deep(p)>=deep(c)-.1)PALACE.pinnacle(K,p[0],p[1],b.hi,L);return}
   if(b.kind==='flat'){const Z=b.poly.map(([u,v])=>at(u,v,b.hi+.01));K.face(Z,b.m,[0,0,1],{line:DARK});
     const lip=b.crenel?.2:.1;for(let i=0;i<4;i++){const A=b.poly[i],C=b.poly[(i+1)%4],e=edges(b)[i],o=low((A[0]+C[0])/2+e.n[0]*.8,(A[1]+C[1])/2+e.n[1]*.8)||gAt((A[0]+C[0])/2+e.n[0]*.8,(A[1]+C[1])/2+e.n[1]*.8)===null;
       if(b.crenel){const m=Math.max(2,Math.round(e.len/.62));for(let q=0;q<m;q++){const s=(q+.5)/m;if(q%2)continue;const u=A[0]+(C[0]-A[0])*s-e.n[0]*.09,v=A[1]+(C[1]-A[1])*s-e.n[1]*.09;K.box(u,v,b.hi*L,b.hi*L+.42,e.len/m/2,.11,Math.atan2(C[1]-A[1],C[0]-A[0]),'ash')}}
