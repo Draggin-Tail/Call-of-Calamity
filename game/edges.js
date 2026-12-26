@@ -38,5 +38,24 @@ function plan(){
   return out}
 // where a corner of the board is drawn
 function at(u,v){if(A!==LOFM||AH!==HT){A=LOFM;AH=HT;OUT=plan()}return OUT.size&&OUT.get(vk(u,v))||[u,v]}
-window.EDGES={at,flat:(u,v)=>WHERE.size>0&&WHERE.has(vk(u,v)),count:()=>(at(0,0),OUT.size)};
+// the ground of a hex as it is painted (level[i]: the ground goes on at the same height past side i). Two hexes on one level part along their true
+// side; only where the ground ends does it follow the moved corners (Q). null: no corner of it was moved
+function top(u,v,Q,level,high,scr){const T=trueHex(u,v);if(Q.every((q,i)=>Math.hypot(q[0]-T[i][0],q[1]-T[i][1])<.01))return null;
+  // the side from corner j to corner i, as far as the ground goes: the other two sides that meet at corner i run from its drawn place m to their own ends
+  const P=[],seam=(i,j)=>{const t=T[i],m=Q[i],o=T[j],dx=t[0]-o[0],dy=t[1]-o[1],n=T[2*i-j<0?2*i-j+6:(2*i-j)%6],q=[3*t[0]-o[0]-n[0],3*t[1]-o[1]-n[1]];
+    if(Math.abs(dx*(m[1]-o[1])-dy*(m[0]-o[0]))<.01&&Math.hypot(m[0]-o[0],m[1]-o[1])<=Math.hypot(dx,dy))return; // it simply stops short: no second corner
+    let f=1;for(const e of [n,q]){const z=at(...e),ex=z[0]-m[0],ey=z[1]-m[1],D=dx*ey-dy*ex;if(Math.abs(D)<1e-6)continue;const w=((m[0]-o[0])*ey-(m[1]-o[1])*ex)/D,r=((m[0]-o[0])*dy-(m[1]-o[1])*dx)/D;if(w>.01&&w<f&&r>-1e-6&&r<1.000001)f=w}
+    // ground that lies behind the corner of something taller is left out: that has been painted already (high[i]: past side i it stands higher; scr: a point on the screen)
+    if(high&&high[j===(i+5)%6?i:(i+5)%6]){const a=scr(o),b=scr(t),c=scr(m),w=(c[0]-a[0])/(b[0]-a[0]);if(b[1]<c[1]-.01&&w>0&&w<f)f=w}
+    P.push([o[0]+dx*f,o[1]+dy*f])};
+  for(let i=0;i<6;i++){const g=(i+5)%6;if(level[g])seam(i,g);P.push(Q[i]);if(level[i])seam(i,(i+1)%6)}
+  return P.filter((p,n)=>{const q=P[(n+1)%P.length];return Math.hypot(p[0]-q[0],p[1]-q[1])>.01})}
+const trueHex=(u,v)=>[0,1,2,3,4,5].map(i=>[u+Math.cos(ang(-90+60*i)),v+Math.sin(ang(-90+60*i))]);
+// and the hex itself, for its outline and its marks: its true shape, cut only by the straight edge
+function hex(u,v,P){const T=trueHex(u,v);
+  for(let i=0;i<6;i++){const a=T[i],b=T[(i+1)%6],s=q=>(b[0]-a[0])*(q[1]-a[1])-(b[1]-a[1])*(q[0]-a[0]),out=[];P.forEach((p,n)=>{const q=P[(n+1)%P.length],x=s(p),y=s(q);if(x>=-1e-6)out.push(p);if(x>1e-6&&y<-1e-6||x<-1e-6&&y>1e-6){const f=x/(x-y);out.push([p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f])}});P=out}
+  return P}
+// two hexes side by side on the screen (th: the view's turn): 1 when a lies behind the edge they share as it is drawn, -1 when b does, 0 when it runs straight up the screen
+function lean(a,b,th){const mx=(a.wx+b.wx)/2,my=(a.wy+b.wy)/2,dx=(b.wx-a.wx)/S3,dy=(b.wy-a.wy)/S3,p=at(mx-dy/2,my+dx/2),q=at(mx+dy/2,my-dx/2);let nx=p[1]-q[1],ny=q[0]-p[0];if(nx*dx+ny*dy<0){nx=-nx;ny=-ny}const r=nx*Math.sin(ang(th))+ny*Math.cos(ang(th));return r>.01?1:r<-.01?-1:0}
+window.EDGES={lean,hex,top,at,flat:(u,v)=>WHERE.size>0&&WHERE.has(vk(u,v)),count:()=>(at(0,0),OUT.size)};
 })();
