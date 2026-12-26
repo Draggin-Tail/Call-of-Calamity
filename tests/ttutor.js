@@ -51,7 +51,9 @@ ok('the other data checks still pass', C.validate().length === 0);
     k = C.guideCoach(s, P({ mode: 'status' })); ok('their screen rings Learn', k.hl.stv.test('Learn'));
     k = C.guideCoach(s, P()); ok('the list rings a skill they can afford', k.hl.sel.includes('a:brace'), k.hl.sel);
     k = C.guideCoach(s, P({ pick: 'a:brace' })); ok('a picked skill rings the Learn button', k.hl.stv.test('Learn · 60 JP'));
-    S.learnSkill(s, u.id, 'brace'); k = C.guideCoach(s, P({ pick: 'a:brace' })); ok('then the next person', /Next unit/.test(k.hl.sel));
+    S.learnSkill(s, u.id, 'brace'); k = C.guideCoach(s, P({ pick: 'a:brace' })); ok('then the next person, by name, and says there is JP left', /Next unit/.test(k.hl.sel) && k.say.includes(s.roster[1].name) && /JP left/.test(k.say), k.say);
+    k = C.guideCoach(s, P({ pick: 'a:rally' })); ok('a second skill for the same person rings Learn', k.hl.stv.test('Learn · 90 JP'));
+    { const e = JSON.parse(JSON.stringify(s)), t = C.guideCheck(e)[0].talk; ok('leaving early names those passed over', e.roster.slice(1).every(x => t.includes(x.name)) && !t.includes(u.name), t); }
     s.roster.slice(1).forEach(x => S.learnSkill(s, x.id, D.classes[x.primary].ab[1])); k = C.guideCoach(s, P()); ok('when all have learned it rings Back', k.hl.stv.test('Back'));
     ok('learning finishes the step, and Rivermeet is next', C.guideCheck(s).map(x => x.id).join() === 'skills' && C.guideCoach(s, ui()).id === 'crown');
     const o = human(); o.world.flags.gd_gear = 1; const o2 = S.repair(JSON.parse(JSON.stringify(o))).state; ok('an old save past the first step gets the JP on load', o2.roster.every(x => S.jpOf(x, x.primary) === 150));
