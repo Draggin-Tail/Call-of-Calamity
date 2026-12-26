@@ -90,13 +90,14 @@
     armorGain: [0, 1, 1, 2, 2, 3, 4, 4, 5, 5],                                // armor or Resist added to the main stat, per tier
     // armor tables: main = the stat that takes T.armorGain; hp = tier 1 value (grows by the gear factor); mana = a number per tier
     armor: {
-      // HP by weight (user, 2026-12-20): heavy the most, medium HP and a little mana, light low HP and more mana; HP grows with the gear factor, so better armour matters
-      plate_armor:   { main: 'armor', hp: 15 },
-      plate_helm:    { main: 'armor', hp: 8 },
-      chain_hauberk: { main: 'armor', hp: 7, mana: [2, 2, 2, 3, 3, 3, 3, 3, 4, 4] },
-      chain_coif:    { main: 'armor', hp: 3, mana: [1, 1, 1, 1, 1, 1, 2, 2, 2, 2] },
-      mystic_robe:   { main: 'res',   hp: 3, mana: [5, 6, 6, 7, 8, 8, 9, 10, 10, 11] },
-      silk_hood:     { main: 'res',   hp: 1, mana: [3, 3, 3, 4, 4, 4, 5, 5, 5, 6] }
+      // HP by weight (user, 2026-12-20): heavy the most, medium HP and a little mana, light low HP and more mana; HP grows with the gear factor, so better armour matters.
+      // hpTop (user, 2026-12-25): extra HP on top of that, none at tier 1, rising evenly by the tier's level to this much at tier 10. It gives back at high level the class HP cut that day.
+      plate_armor:   { main: 'armor', hp: 15, hpTop: 110 },
+      plate_helm:    { main: 'armor', hp: 8, hpTop: 60 },
+      chain_hauberk: { main: 'armor', hp: 7, hpTop: 85, mana: [2, 2, 2, 3, 3, 3, 3, 3, 4, 4] },
+      chain_coif:    { main: 'armor', hp: 3, hpTop: 40, mana: [1, 1, 1, 1, 1, 1, 2, 2, 2, 2] },
+      mystic_robe:   { main: 'res',   hp: 3, hpTop: 70, mana: [5, 6, 6, 7, 8, 8, 9, 10, 10, 11] },
+      silk_hood:     { main: 'res',   hp: 1, hpTop: 30, mana: [3, 3, 3, 4, 4, 4, 5, 5, 5, 6] }
     },
     off: {
       buckler:      { main: 'armor', hp: 3 },
@@ -142,7 +143,7 @@
     } else if (T.armor[id] || T.off[id]) {
       const R = T.armor[id] || T.off[id], top = t === T.elite.tier, g = top ? T.elite.armorGain : T.armorGain[k];
       if (R.main) { const other = R.main === 'armor' ? 'res' : 'armor'; add(it, R.main, g); if (T.armor[id]) add(it, other, Math.floor(g / 2)); }
-      if (R.hp) sm(it, 'hp', Math.round(R.hp * T.factor(t)));
+      if (R.hp) sm(it, 'hp', Math.round(R.hp * T.factor(t) + (R.hpTop || 0) * (levelOf(t) - 1) / (levelOf(T.max) - 1)));
       if (R.mana) sm(it, 'mana', top ? T.elite.mana[id] : R.mana[k]);
       if (T.off[id]) grow(it, b, T.factor(t));
     } else if (isAcc(b) && t > 1) {
