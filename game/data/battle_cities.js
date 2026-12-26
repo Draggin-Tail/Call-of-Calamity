@@ -41,7 +41,7 @@
     zones: { enemy_camp: [[5, 3], [6, 3], [7, 3], [5, 4], [6, 4], [7, 4]] } });
 
   city('marches_defence', { name: 'Raiders at the Marches', theme: 'plains', size: [12, 14], // the border wall: both sides race for the open gate
-    ground: g => { g.fill(0, 11, 0, 13, 1); g.path(5, 6, 0, 13); g.pave(5, 6, 5, 8); g.stairs(3, 8, 1.5, 'w', 4); g.stairs(8, 8, 1.5, 'e', 4); },
+    ground: g => { g.fill(0, 11, 0, 13, 1); g.path(5, 6, 0, 13); g.pave(5, 6, 5, 8); g.stairs(3, 8, 1.5, 'w', 4, 4); g.stairs(8, 8, 1.5, 'e', 4, 4); },
     blocks: [B('wall', 0, 3, 6, 7, 'flat', 4), B('tower', 4, 4, 6, 7, 'flat', 5, { win: 0 }), B('tower', 7, 7, 6, 7, 'flat', 5, { win: 0 }), B('wall', 8, 11, 6, 7, 'flat', 4),
       B('heap', 2, 2, 4, 4, 'flat', 2), B('heap', 2, 2, 5, 5, 'flat', 3), B('heap', 9, 9, 4, 4, 'flat', 2), B('heap', 9, 9, 5, 5, 'flat', 3),
       B('house', 0, 2, 10, 12, 's', 3.5, { up: 0 }), ...up(3, 12, 1), B('barn', 8, 10, 10, 12, 'gable', 3.5), ...up(11, 12, 1)],

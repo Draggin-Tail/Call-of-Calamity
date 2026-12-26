@@ -24,12 +24,13 @@
     return b;
   }
   // ground painted in code: g.fill(q0, q1, y0, y1, c) sets heights (or 'w'); g.pave and g.path (same corners) lay cobbles or a dirt track; g.stairs(q, y, h, way, n)
-  // is a flight of n free half steps starting at height h and climbing 'n' (up the board), 's', 'e' or 'w'; g.ramp is the same as bare sloping ground
+  // is a flight of n free half steps starting at height h and climbing 'n' (up the board), 's', 'e' or 'w'; a last number `to` makes it steeper, so that its
+  // last step is free too (user, 2026-12-25: stairs and slopes never cost extra, only ledges); g.ramp is the same as bare sloping ground
   function paint(d) {
     const [W, H] = d.size, G = Array.from({ length: H }, () => Array(W).fill('0')), stairs = [], ramps = [], pave = [], paths = [];
     const box = (q0, q1, y0, y1, f) => { for (let y = y0; y <= y1; y++) for (let x = q0; x <= q1; x++) f(x, y); }, code = c => typeof c === 'string' ? c : Number.isInteger(c) ? '' + c : String.fromCharCode(65 + Math.floor(c));
     const WAY = { n: [0, -1, .5, -.87], s: [0, 1, -.5, .87], e: [1, 0, 1, 0], w: [-1, 0, -1, 0] };
-    const run = L => (q, y, h, way, n) => { const v = WAY[way]; for (let i = 0; i < n; i++) L.push([q + v[0] * i, y + v[1] * i, h + i / 2, v[2], v[3]]); };
+    const run = L => (q, y, h, way, n, to) => { const v = WAY[way], up = to && n > 1 ? (to - .5 - h) / (n - 1) : .5; for (let i = 0; i < n; i++) L.push([q + v[0] * i, y + v[1] * i, Math.round((h + i * up) * 4) / 4, v[2], v[3]]); };
     d.ground({ fill: (a, b, c, e, h) => box(a, b, c, e, (x, y) => { G[y][x] = code(h); }), pave: (...r) => box(...r, (x, y) => pave.push([x, y])), path: (...r) => box(...r, (x, y) => paths.push([x, y])), stairs: run(stairs), ramp: run(ramps) });
     return Object.assign({}, d, { ground: G.map(r => r.join('')), stairs, ramps, pave, paths });
   }

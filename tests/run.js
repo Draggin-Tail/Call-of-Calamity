@@ -58,7 +58,7 @@ const RULES = [
   [/^data\/arena\w*\.js$/, 'tarena_scenes tscene_arena'],
   [/^data\/(scenes|scene_talk|meetings)\.js$/, 'tscenes tscene tscene_meet'],
   [/^fx(_\w+)?\.js$/, 'tvfx tcamera'],
-  [/^(city\.js|data\/city_maps\.js)$/, 'tcity'],
+  [/^(city\.js|palace\.js|data\/city_maps\.js)$/, 'tcity'],
   [/^data\/(city_places|place_maps)\.js$/, 'tcity tplaces twater tscenes'],
   [/^data\/battle_cities\.js$/, 'tcity twater'],
   [/^data\/story_cities\.js$/, 'tcity tscenes tfavor_jobs'],

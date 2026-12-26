@@ -338,7 +338,7 @@ body{display:block}
 <script src="rooms.js"></script>
 <script src="edges.js"></script>
 <script src="stairs.js"></script>
-<script src="city.js"></script>
+<script src="palace.js"></script><script src="city.js"></script>
 <script src="arena_tooth.js"></script>
 <script src="portraits.js"></script>
 <script src="item_icons.js"></script>
@@ -442,7 +442,7 @@ function roofPlan(b){const wp=(x,y)=>[(x+.5*(y&1))*SQ3,y*1.5],top=b._top;let R0=
   const dist=(px,py)=>Math.min(...segs.map(([p,q])=>{const vx=q[0]-p[0],vy=q[1]-p[1],L=vx*vx+vy*vy,t=L?Math.max(0,Math.min(1,((px-p[0])*vx+(py-p[1])*vy)/L)):0;return Math.hypot(px-p[0]-t*vx,py-p[1]-t*vy)}));
   let maxD=0;for(const [x,y] of b.tiles){const [wx,wy]=wp(x,y);for(let i=0;i<6;i++){const an=(-90+60*i)*Math.PI/180;maxD=Math.max(maxD,dist(wx+Math.cos(an),wy+Math.sin(an)))}}
   const k=(top-(b._wall-.5))/Math.max(.5,maxD);b._roofZ=(px,py)=>top-k*dist(px,py)}
-function applyBuildings(bf){BLDG=new Map();PATH=new Set((bf.paths||[]).map(([x,y])=>x+','+y));PAVE=new Set((bf.paved||[]).map(([x,y])=>x+','+y));for(const b of bf.buildings||[]){const hs=b.tiles.map(([x,y])=>HT[y][x]);b._wall=Math.min(...hs);b._top=Math.max(...hs);if(KIT[b.kind].pitch)roofPlan(b);for(const [x,y] of b.tiles)BLDG.set(x+','+y,b)}
+function applyBuildings(bf){BLDG=new Map();PATH=new Set((bf.paths||[]).map(([x,y])=>x+','+y));PAVE=new Set((bf.paved||[]).map(([x,y])=>x+','+y));for(const b of (bf.buildings||[]).concat(bf.courts||[])){if(!b.tiles.length)continue;const hs=b.tiles.map(([x,y])=>HT[y][x]);b._wall=Math.min(...hs);b._top=Math.max(...hs);if(KIT[b.kind].pitch)roofPlan(b);for(const [x,y] of b.tiles)BLDG.set(x+','+y,b)}
   // a hex of a stone-banked field that something stands on is part of the bank like the hexes beside it
   const on=new Map((bf.solids||[]).flatMap(s=>s.tiles.map(t=>[t+'',s.base])));for(const k in bf.props||{})if(!'wlyh'.includes(bf.props[k])&&!on.has(k)){const [x,y]=k.split(',').map(Number);on.set(k,HT[y][x])}
   for(const [k,h] of on){if(BLDG.has(k))continue;const [x,y]=k.split(',').map(Number),N=NB6(x,y).filter(([a,b])=>{const q=BLDG.get(a+','+b);return q&&q.kind==='field'&&HT[b][a]===h});if(N.length>1)BLDG.set(k,BLDG.get(N[0]+''))}
@@ -2746,7 +2746,7 @@ function stepRot(){
 
 // Tile palettes per map theme (hue, saturation, lightness shift) and little drawn props for the blocking tiles a map lists in `props`.
 const THEMES={city:{h:34,s:8,l:4},steel:{h:205,s:26,l:0},plains:{h:95,s:30,l:4},wheat:{h:48,s:40,l:7},forest:{h:135,s:28,l:0},deepwood:{h:150,s:26,l:-4},meadow:{h:110,s:34,l:6},marsh:{h:80,s:24,l:-2},swamp:{h:165,s:22,l:-5},snow:{h:205,s:20,l:15},highland:{h:100,s:18,l:2},stone:{h:30,s:9,l:3},cave:{h:262,s:10,l:-6},volcanic:{h:8,s:34,l:-5},ash:{h:20,s:5,l:1},ruins:{h:42,s:12,l:3},crypt:{h:272,s:14,l:-6},camp:{h:32,s:28,l:0},glass:{h:150,s:30,l:5},salt:{h:180,s:12,l:12},fen:{h:60,s:26,l:-3},obsidian:{h:250,s:10,l:-4},quarry:{h:40,s:8,l:6},chapel:{h:35,s:14,l:-2},parlor:{h:28,s:30,l:0},library:{h:20,s:28,l:-4},hall:{h:34,s:16,l:2},undercroft:{h:220,s:16,l:-6},wardhall:{h:245,s:18,l:-3},greenroom:{h:130,s:24,l:-2},circle:{h:275,s:22,l:-6},counting:{h:24,s:30,l:-2}};
-const PROPN={'#':'Chimney','1':'Well','2':'Fountain','3':'Market stall','4':'Market stall',t:'Tree',d:'Dead tree',b:'Boulder',w:'Deep water',l:'Lava',p:'Ruined pillar',c:'Cart and crates',f:'Brazier',g:'Gravestone',h:'Stone wall',r:'Thick reeds',i:'Ice spire',E:'Table',O:'Writing desk',P:'Chair',V:'Barrels','&':'Hearth','$':'Tithe door','!':'Fire','{':'Wagon','+':'Toll bar','(':'Signpost',')':'Notice post','<':'Torn banner','"':'Wildflowers',k:'Crystal',v:'Steam vent',x:'Bone pile',n:'Banner pole',e:'Tent',y:'Sulphur pool',j:'Throne',a:'Altar',q:'Water wheel',m:'Pew',Z:'Cupboard',s:'Candle stand',z:'Column',u:'Vat',o:'Obelisk',K:'Lime kiln',T:'Ancient tree',R:'Great root',M:'Giant mushrooms',S:'Standing stone',H:'Haystack',G:'Glass spire',L:'Lantern post',N:'Broken arch',I:'Great beacon',C:'Cairn',Y:'Gallows',Q:'Log stack',U:'Tree stump',D:'Sledge',A:'Granite crag',X:'Pit headframe',J:"Giant's tooth",W:'Giant ribs',F:'Fence',B:'Fence'};
+const PROPN={'#':'Chimney','1':'Well','2':'Fountain','3':'Market stall','4':'Market stall',t:'Tree',d:'Dead tree',b:'Boulder',w:'Deep water',l:'Lava',p:'Ruined pillar',c:'Cart and crates',f:'Brazier',g:'Gravestone',h:'Stone wall',r:'Thick reeds',i:'Ice spire',E:'Table',O:'Writing desk',P:'Chair',V:'Barrels','&':'Hearth','$':'Tithe door','!':'Fire','{':'Wagon','+':'Toll bar','(':'Signpost',')':'Notice post','<':'Torn banner','"':'Wildflowers',k:'Crystal',v:'Steam vent',x:'Bone pile',n:'Banner pole',e:'Tent',y:'Sulphur pool',j:'Throne',a:'Altar',q:'Water wheel',m:'Pew',Z:'Cupboard',s:'Candle stand',z:'Column',u:'Vat',o:'Obelisk',K:'Lime kiln',T:'Ancient tree','^':'Great bare tree','*':'Hedge',R:'Great root',M:'Giant mushrooms',S:'Standing stone',H:'Haystack',G:'Glass spire',L:'Lantern post',N:'Broken arch',I:'Great beacon',C:'Cairn',Y:'Gallows',Q:'Log stack',U:'Tree stump',D:'Sledge',A:'Granite crag',X:'Pit headframe',J:"Giant's tooth",W:'Giant ribs',F:'Fence',B:'Fence'};
 // The board's width at zoom 1: as wide as the free area between the HUD panels, but no taller than it (so landscape fits too).
 function boardBase(){
   const bw=$('bw'),bi=$('bwi');if(!bw||!bi)return 460;
@@ -2846,7 +2846,10 @@ function drawBoard(mm,tg,stl,A){
   const danger=new Set();for(const c of alive())if(c.cast&&c.cast.boss)BOSS.danger(c).forEach(([x,y])=>danger.add(x+','+y)); // a boss's painted attack
   const tiles=[];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const [wx,wy]=wpos(x,y);tiles.push({x,y,wx,wy,depth:P2(wx,wy,0)[2]})}
-  tiles.sort((a,b)=>a.depth-b.depth||a.x-b.x);
+  tiles.sort((a,b)=>Math.abs(a.depth-b.depth)>1e-4?a.depth-b.depth:a.x-b.x);
+  if(window.EDGES&&EDGES.count()){const L=tiles.splice(0);let run=[];const sx=t=>P2(t.wx,t.wy,0)[0]; // side by side, where the edge between them was moved: the one behind it first (edges.js)
+    for(let i=0;i<L.length;){let j=i+1;while(j<L.length&&L[j].depth-L[i].depth<1e-4)j++;const row=L.slice(i,j).sort((a,b)=>sx(a)-sx(b));run=[];
+      row.forEach((t,n)=>{const p=row[n-1];if(p&&Math.hypot(p.wx-t.wx,p.wy-t.wy)<1.75&&EDGES.lean(p,t,th)<0)run.unshift(t);else{tiles.push(...run);run=[t]}});tiles.push(...run);i=j}}
   // ---- buildings (KIT above): side faces, roof pitch, battlements, stakes, the well and crates ----
   const BEAM='#3a2716',lerp=(p,q,f)=>[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f];
   const ln2=(p,q)=>{g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke()};
@@ -2917,12 +2920,14 @@ function drawBoard(mm,tg,stl,A){
     else if(K.win){poly([at(.3,.22),at(.7,.22),at(.7,.55),at(.3,.55)],'#1d1812',BEAM,lw);poly([at(.34,.26),at(.66,.26),at(.66,.51),at(.34,.51)],`rgba(255,196,110,${Math.max(.18-.1*fdk,.92*LAMPLIT)})`);g.strokeStyle=BEAM;g.lineWidth=Math.max(1,R*.04);ln2(at(.5,.22),at(.5,.55));ln2(at(.3,.38),at(.7,.38))}
   };
   // the top: a pitched roof shades toward its eaves and shows a ridge; flat tops get battlements, stakes, a well shaft or crate lids
+  // how high the ground of (a, b) lies along the edge it shares with (x, y): a flight's own height there
+  const edgeOf=(a,b,x,y)=>{const f=FLIGHT.has(a+','+b)&&window.STAIRS&&STAIRS.fit(a+','+b);if(!f)return hv(a,b);const p=wpos(a,b),q=wpos(x,y);return f.z((p[0]+q[0])/2,(p[1]+q[1])/2)};
   const bldTop=(C,x,y,h,cx,cy)=>{
     const bk=BLDG.get(x+','+y),K=KIT[bk.kind],M=[cx,cy],up=LV*R*.28;
-    NB6(x,y).forEach(([a,b],i)=>{const p=C[i],q=C[(i+1)%6],out=outEdge(bk,x,y,i),nh=inb(a,b)?hv(a,b):-9;
+    NB6(x,y).forEach(([a,b],i)=>{const p=C[i],q=C[(i+1)%6],out=outEdge(bk,x,y,i),nh=inb(a,b)?edgeOf(a,b,x,y):-9;
       if(K.pitch){if(out){g.strokeStyle='#3e2c14';g.lineWidth=Math.max(1.5,R*.08);ln2(p,q)}
         else if(h===bk._top&&nh===h&&bk._top>bk._wall){const m=lerp(p,q,.5);g.strokeStyle='#5a4220';g.lineWidth=Math.max(2,R*.12);g.lineCap='round';ln2([cx,cy],m)}}
-      else if(K.lip&&out&&nh<h-.25){g.lineCap='butt';g.strokeStyle='#cfc6b0';g.lineWidth=Math.max(2,R*.13);ln2(p,q);g.strokeStyle='rgba(40,34,24,.5)';g.lineWidth=1;ln2(p,q)} // a stone lip along the drop
+      else if(K.lip&&out&&nh<h-.25&&!(STAIR.has(a+','+b)&&nh>h-.8)){g.lineCap='butt';g.strokeStyle='#cfc6b0';g.lineWidth=Math.max(2,R*.13);ln2(p,q);g.strokeStyle='rgba(40,34,24,.5)';g.lineWidth=1;ln2(p,q)} // a stone lip along the drop
       else if(K.crenel&&out&&!(K.parapet&&nh>h-.75)){for(const f of [.08,.58]){const A=lerp(p,q,f),B=lerp(p,q,f+.32),A2=[A[0],A[1]-up],B2=[B[0],B[1]-up];poly([A,B,B2,A2],'#8d877c','#3a352d',Math.max(1,R*.04))}}
       else if(K.stakes&&out){g.fillStyle='#6b4a2a';g.strokeStyle='#2e1e0e';g.lineWidth=1;for(const f of [.1,.35,.6,.85]){const A=lerp(p,q,f-.09),B=lerp(p,q,f+.09),T=lerp(p,q,f);g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(T[0],T[1]-up*1.6);g.lineTo(B[0],B[1]);g.closePath();g.fill();g.stroke()}}
     });
@@ -2983,13 +2988,16 @@ function drawBoard(mm,tg,stl,A){
   };
   const rugOn=(P,edge)=>{poly(P,RUGC[0]);poly(P,null,'rgba(60,8,12,.55)',1);if(edge)edge()};
   // half walls (a map with rails:true): a low stone wall along the top of every drop and down the open sides of stairs. Pictures only
-  const rails=(x,y,wx,wy,h,k,CZ)=>{const st=STAIR.has(k),up=R*.27,w=Math.max(1,R*.04),segs=[];
+  const rails=(x,y,wx,wy,h,k,CZ)=>{const st=STAIR.has(k),city=!!LOFM.city,up=R*.27,w=Math.max(1,R*.04),segs=[];
     // an edge gets a wall only where it is a real drop: compared at the shared edge itself, so a flight's ramp counts by where it actually is.
     // Nothing is ever walled between two tiles of a flight
     const edgeZ=(tx,ty,i)=>{if(!STAIR.has(tx+','+ty))return hv(tx,ty);const c=rampTop(tx,ty,hv(tx,ty),tx+','+ty);return(c[i]+c[(i+1)%6])/2};
+    if(city){ // on a leaning board: along the straight edge of a terrace; a stair keeps its own
+      if(st||CITY.block(x,y,1))return;const at=j=>EDGES.at(wx+Math.cos((-90+60*j)*Math.PI/180),wy+Math.sin((-90+60*j)*Math.PI/180)),into=q=>P2(q[0]+(wx-q[0])*.06,q[1]+(wy-q[1])*.06,CZ[0]).slice(0,2);
+      NB6(x,y).forEach(([a,b],i)=>{if(!inb(a,b)||VOID.has(a+','+b)||h-hv(a,b)<1||CITY.block(a,b,1)&&!STAIR.has(a+','+b)||LOFM.open&&LOFM.open.includes(k))return;const p=at(i),q=at(i+1);if(Math.hypot(p[0]-q[0],p[1]-q[1])>.05)segs.push([into(p),into(q)])})}
     const own=BLDG.get(k);if(own&&KIT[own.kind].palace)return;
-    NB6(x,y).forEach(([a,b],i)=>{if(!inb(a,b)||VOID.has(a+','+b))return;const nk=a+','+b;if(st&&STAIR.has(nk))return;
-      if(FLIGHT.has(k)||FLIGHT.has(nk))return; // a flight carries its own balustrades
+    if(!city)NB6(x,y).forEach(([a,b],i)=>{if(!inb(a,b)||VOID.has(a+','+b))return;const nk=a+','+b;if(st&&STAIR.has(nk))return;
+      if(FLIGHT.has(k)||FLIGHT.has(nk)){if(edgeOf(x,y,a,b)-edgeOf(a,b,x,y)<.6)return;const pt=j=>{const an=(-90+60*j)*Math.PI/180;return P2(wx+Math.cos(an)*.93,wy+Math.sin(an)*.93,CZ[j]).slice(0,2)};segs.push([pt(i),pt((i+1)%6)]);return} // beside a flight: wherever its own height leaves a drop
       const way=STAIR.get(k)||STAIR.get(nk),an=(-60+60*i)*Math.PI/180;
       if(way&&Math.abs(Math.cos(an)*way[0]+Math.sin(an)*way[1])>=.6)return; // a flight is walled only down its two sides, never across or on it
       const flight=st||STAIR.has(nk),drop=edgeZ(x,y,i)-edgeZ(a,b,(i+3)%6);if(drop<(flight?.6:1))return;
@@ -3005,6 +3013,7 @@ function drawBoard(mm,tg,stl,A){
   const lastOf={};for(const t of tiles)if(!VOID.has(t.x+','+t.y))lastOf[t.y]=t.x; // a landmark is painted with the last tile of its front row
   const landBox=l=>{const [wx,wy]=wpos(l.x,l.y),d=hv(l.x,l.y)*LV*R,[cx,cy]=P2(wx+(l.dx||0),wy,d),[bw,up,dn]=PROPART.box(l.k);return[cx-bw*R,cy-up*R,cx+bw*R,cy+dn*R]};
   const THINGS=[],ORD=new Map(),TL=[]; // TL: the drawn tiles in paint order, with their screen box (for redrawing the ones in front of a unit)
+  const landDraw=l=>{const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign({},ART,{g,own:0,wx:lx+(l.dx||0),wy:ly,d:hv(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,haze:0,fade:0}),l.k)};
   const drawTile=(t,rec,nolab,uy,solid)=>{ // solid: redrawn over falling water, so nothing turns see-through // uy: redrawn over a unit standing in that row // nolab: leave out the tile's glyphs (height, flag, hazard), for the spot under a unit (COMPOSE)
     let gl=0;
     if(VOID.has(t.x+','+t.y))return; // a hole in the footprint: nothing drawn, nothing standable
@@ -3016,9 +3025,11 @@ function drawBoard(mm,tg,stl,A){
     const soil=!ROOF&&soft(k)&&NB6(x,y).some(([a,b])=>inb(a,b)&&ramp(a+','+b)&&!VOID.has(a+','+b)&&Math.abs(hg(a,b)-h)<=1.5)?[0,1,2,3,4,5].map(i=>weld(x,y,i)):null;
     const sl=ramp(k)||!!soil&&soil.some(z=>z!==h),cz=i=>soil?soil[i]:weld(x,y,i),PB=pitchOf(k),CZ=[0,1,2,3,4,5].map(i=>sl?cz(i)*LV*R:PB?roofCorner(x,y,i,PB)*LV*R:d); // a slope's corners meet the tiles around it
     const CN=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180,u=wx+Math.cos(an),v=wy+Math.sin(an);return ROOF||!window.EDGES?[u,v]:EDGES.at(u,v)}),corner=i=>CN[i],O6=[],out6=i=>{if(O6[i]!==undefined)return O6[i];const p=CN[i],q=CN[(i+1)%6];return O6[i]=Math.atan2(p[0]-q[0],q[1]-p[1])*180/Math.PI+th}; // built edges run straight (edges.js); out6: the way side i faces on the screen
-    if(ROOF)for(let i=0;i<6;i++){const p=corner(i);CZ[i]=ROOF.z(p[1],p[0])*LV*R}else if(STAIR.has(k)||FLIGHT.has(k))CZ.fill(d); // under a stair: flat ground
+    const FT=!ROOF&&FLIGHT.has(k)&&window.STAIRS?STAIRS.fit(k):null; // a hex of a castle's flight (stairs.js)
+    if(ROOF)for(let i=0;i<6;i++){const p=corner(i);CZ[i]=ROOF.z(p[1],p[0])*LV*R}else if(FT)CN.forEach((p,i)=>CZ[i]=FT.z(...p)*LV*R);else if(STAIR.has(k)||FLIGHT.has(k))CZ.fill(d); // under a stair: flat ground
     if(AR)for(let i=0;i<6;i++)CZ[i]=(archAt(AR,...corner(i)).z+lip(x,y))*LV*R;
     const C=[0,1,2,3,4,5].map(i=>P2(...corner(i),CZ[i]).slice(0,2));
+    const flat=q=>P2(q[0],q[1],d).slice(0,2),near6=!ROOF&&window.EDGES?NB6(x,y).map(([a,b])=>inb(a,b)&&!VOID.has(a+','+b)?hg(a,b)-h:-9):null,TW=near6?EDGES.top(wx,wy,CN,near6.map(q=>Math.abs(q)<.05),VMODE==='top'?null:near6.map(q=>q>=.05),flat):null,TP=TW?TW.map(flat):C,HX=TW?EDGES.hex(wx,wy,TW).map(flat):C; // TP: its ground; HX: the tile itself, for its outline and its marks: a true hex, cut by a straight edge only at its tips, as on a roof (user, 2026-12-25)
     // on a roof the hex ends where the roof does; on the ground it ends at the foot of the wall
     let clipped=false;const clipOn=()=>{if(clipped||!ROOF&&!t.cut)return;clipped=true;g.save();if(ROOF){CITY.roofPath(ROOF,{g,P2,R,LV});g.clip()}else for(const e of t.cut){if(e.poly){g.beginPath();g.rect(-1e4,-1e4,3e4,3e4);e.poly.map(q=>P2(q[0],q[1],d)).forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip('evenodd');continue} // only the building's own ground is left out, not all that lies past its wall
         const f=[-9,9],n=e.n,m=[(e.p[0]+e.q[0])/2,(e.p[1]+e.q[1])/2],dx=(e.q[0]-e.p[0])/e.len,dy=(e.q[1]-e.p[1])/e.len,z=d;
@@ -3037,7 +3048,7 @@ function drawBoard(mm,tg,stl,A){
    const art=window.PROPART&&Object.assign(ART,{g,wx,wy,d,x,y,s:1,oy:0,gx:0,gy:0,haze:hz});let grad=null;
     if(!ROOF&&Math.max(...CZ)>0)for(let i=0;i<6;i++){
       const al=out6(i),facing=Math.sin(al*Math.PI/180);
-      if(facing<=.02)continue;
+      if(facing<=.02||TW&&Math.abs(near6[i])<.05)continue; // nor is there a side between two hexes on one level
       if(AR){const [na,nb]=NB6(x,y)[i];if(ARCH.get(na+','+nb)===AR)continue; // one unbroken bone flank from deck to arch, sampled along the edge
         const p=corner(i),q=corner((i+1)%6),S=[0,.25,.5,.75,1].map(f=>{const w=[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f],at=archAt(AR,...w),T=P2(w[0],w[1],at.z*LV*R),B=P2(w[0],w[1],at.under*LV*R);return[[T[0],T[1]],[B[0],B[1]]]}),
           face=S.map(s=>s[0]).concat(S.map(s=>s[1]).reverse()),fdk=(Math.cos((al-45)*Math.PI/180)+1)/2;
@@ -3045,7 +3056,8 @@ function drawBoard(mm,tg,stl,A){
         poly(face,KIT.bone.tint);g.strokeStyle='rgba(90,74,44,.55)';g.lineWidth=Math.max(1,R*.05);for(const f of [1,3])ln2(...S[f]);
         g.strokeStyle='#efe7cc';g.lineCap='round';g.lineWidth=Math.max(2,R*.11);g.beginPath();S.forEach((s,n)=>n?g.lineTo(...s[1]):g.moveTo(...s[1]));g.stroke();
         polys.push(face);continue}
-      const a=C[i],b=C[(i+1)%6],deck=!UN?1e9:Math.min(.4,UN.kind==='.'?.4:h-UN.h>.05?h-UN.h:h)*LV*R,W4=[a,b,[b[0],b[1]+Math.min(deck,CZ[(i+1)%6])],[a[0],a[1]+Math.min(deck,CZ[i])]];if(CZ[i]<=0&&CZ[(i+1)%6]<=0)continue;
+      if(FT){const a=C[i],b=C[(i+1)%6];polys.push([a,b,[b[0],b[1]+CZ[(i+1)%6]],[a[0],a[1]+CZ[i]]]);continue}
+      const a=C[i],b=C[(i+1)%6],deck=!UN?1e9:Math.min(.4,UN.kind==='.'?.4:h-UN.h>.05?h-UN.h:h)*LV*R,foot=(()=>{const [na,nb]=NB6(x,y)[i];return LOFM&&LOFM.city&&!AR&&inb(na,nb)&&!VOID.has(na+','+nb)?(Math.max(0,h-hg(na,nb))+(sl||ramp(na+','+nb)?.85:.35))*LV*R:1e9})(),W4=[a,b,[b[0],b[1]+Math.min(deck,foot,CZ[(i+1)%6])],[a[0],a[1]+Math.min(deck,foot,CZ[i])]];if(CZ[i]<=0&&CZ[(i+1)%6]<=0)continue; // foot: on a board with buildings a side goes little deeper than the ground it stands against, or it would show past a building in front of it
       const fdk=(Math.cos((al-45)*Math.PI/180)+1)/2;
       {const lr=a[0]<=b[0],p=corner(lr?i:(i+1)%6),q=corner(lr?(i+1)%6:i),len=Math.hypot(q[0]-p[0],q[1]-p[1]);if(len<.02)continue;const own=n=>Math.sin(out6((i+n+6)%6)*Math.PI/180)>.02,bend=n=>Math.abs(((out6((i+n+6)%6)-al)%360+540)%360-180)>4,
         line=(c,side)=>{const D=(c+6)%6,w=corner(D),f=window.EDGES&&EDGES.flat(...w)||!bend(side)&&own(side)&&Math.hypot(w[0]-corner((D+1)%6)[0],0)>=0;return f?null:own(side)?'rgba(255,232,196,.2)':'rgba(12,6,12,.5)'};
@@ -3064,6 +3076,7 @@ function drawBoard(mm,tg,stl,A){
       else{poly(W4,`hsl(${TH.h} ${Math.max(5,TH.s-4)}% ${lt+TH.l-6-10*(Math.cos((al-45)*Math.PI/180)+1)/2}%)`,'#0c141b');polys.push(W4)}
     }
     RUN=null;
+    if(LOFM&&LOFM.drapes&&LOFM.drapes.includes(k)&&!ROOF&&Math.cos(th*Math.PI/180)>.05){const q=(u,z)=>P2(wx+u,wy+.78,z*LV*R).slice(0,2),D=[q(-.5,h-.1),q(.5,h-.1),q(.5,h-1.75),q(0,h-1.4),q(-.5,h-1.75)];poly(D,'#2b3a55','#d9a43a',Math.max(1.5,R*.08));g.strokeStyle='#3a2a14';g.lineWidth=Math.max(1.5,R*.08);g.beginPath();g.moveTo(...q(-.6,h-.1));g.lineTo(...q(.6,h-.1));g.stroke()} // a cloth hung down the river wall
     const falls=[];
     if(WATER.has(k)&&!ICE.has(k))for(let i=0;i<6;i++){ // water pours over any cliff edge facing the camera
       if(Math.sin(out6(i)*Math.PI/180)<=.02)continue;
@@ -3083,12 +3096,13 @@ function drawBoard(mm,tg,stl,A){
     else if(sl&&TXF&&pk!=='y'&&(!pk||soil)&&!STAIR.has(k)){const z=[0,1,2,3,4,5].map(cz),G=[(z[1]+z[2]-z[4]-z[5])/(2*Math.sqrt(3)),(z[3]+(z[2]+z[4])/2-z[0]-(z[1]+z[5])/2)/3]; // G from the six corners
       sdone=groundTop(C,wx,wy,d,G,PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.03})`);
       if(sdone){grad=G;const m=Math.hypot(...G);if(m>1e-4){const [vx,vy]=rot(-G[0]/m,-G[1]/m,th),b2=(-.6*vx+.8*vy)*Math.min(1,m*LV_ISO*1.2);poly(C,b2>0?`rgba(255,240,210,${.16*b2})`:`rgba(0,0,0,${.3*-b2})`)}}} // one soft light a tile
-    const tdone=ROOF?(ROOF.heap||ROOF.prop&&ROOF.prop!=='pool'||poly(C,null,ROOF.stair?'rgba(20,10,6,.16)':'rgba(20,10,6,.4)',1),true):sdone||(PB&&TXF?false:TXF&&texTop(C,WATER.has(k)||pk==='w'||pk==='y'?'water':pk==='l'?'lava':pk==='h'?'wall':FLIGHT.has(k)?KIT.court.top:BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,FLIGHT.has(k)?KIT.court.tint:BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':pk==='y'?'rgba(222,196,24,.68)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.03})`));
-    if(WATER.has(k)){const d=WATER.get(k);poly(C,WATER_TINT[d],'rgba(190,232,255,.24)',.8)}
-    else if(tdone&&!ROOF&&pk!=='w'&&pk!=='l'&&pk!=='y'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06+((x+y)%2?.025:0)-(lite?.12:0);poly(C,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`)} // height reads as light: low ground darker, high ground brighter
-    if(ROOF);else if(tdone)poly(C,null,sl||ARENA?'rgba(8,12,16,.2)':'rgba(8,12,16,.34)',.8);else if(!rdone)poly(C,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
+    if(FT)STAIRS.tile(k,wx,wy,Object.assign(ART,{g,LV,fade:0,top:VMODE==='top'}));
+    const tdone=FT?true:ROOF?(ROOF.heap||ROOF.hood||ROOF.nave||ROOF.gothic||ROOF.prop&&ROOF.prop!=='pool'||poly(C,null,ROOF.stair?'rgba(20,10,6,.16)':'rgba(20,10,6,.4)',1),true):sdone||(PB&&TXF?false:TXF&&texTop(TP,WATER.has(k)||pk==='w'||pk==='y'?'water':pk==='l'?'lava':pk==='h'?'wall':FLIGHT.has(k)?KIT.court.top:BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,FLIGHT.has(k)?KIT.court.tint:BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':pk==='y'?'rgba(222,196,24,.68)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.03})`));
+    if(WATER.has(k)){const d=WATER.get(k);poly(TP,WATER_TINT[d],'rgba(190,232,255,.24)',.8);if(LOFM.courts)poly(TP,'rgba(104,206,164,.34)')}
+    else if(tdone&&!FT&&!ROOF&&pk!=='w'&&pk!=='l'&&pk!=='y'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06-(lite?.12:0);poly(TP,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`);if((x+y)%2)poly(HX,'rgba(255,240,210,.025)')} // height reads as light: low ground darker, high ground brighter
+    if(ROOF);else if(tdone)poly(HX,null,sl||ARENA?'rgba(8,12,16,.2)':'rgba(8,12,16,.34)',.8);else if(!rdone)poly(TP,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
     if(sl&&tdone&&!sdone){const dn=TER.downhill(x,y);if(dn){const [vx,vy]=rot(dn[0],dn[1],th),b2=(-.6*vx+.8*vy)*Math.min(1,dn[2]*3);poly(C,b2>0?`rgba(255,240,210,${.22*b2})`:`rgba(0,0,0,${.4*-b2})`)}} // a slope is lit by the way it faces
-    if(tdone&&BK&&!PB&&!(ROOF&&ROOF.prop))bldTop(C,x,y,h,cx,cy);
+    if(tdone&&BK&&!PB&&!ROOF)bldTop(C,x,y,h,cx,cy);
     if(BK&&!STAIR.has(k)&&!RUG.has(k)){const K0=KIT[BK.kind],m=C.reduce((a,p)=>[a[0]+p[0]/6,a[1]+p[1]/6],[0,0]),mix=(p,f)=>[m[0]+(p[0]-m[0])*f,m[1]+(p[1]-m[1])*f];
       if(K0.oct){const P=C.map(p=>mix(p,.8));poly(P,K0.oct,'rgba(184,140,62,.85)',Math.max(1,R*.05));for(const i of [0,2,4]){const c=mix(C[i],.93),s=R*.15;poly([[c[0],c[1]-s*KY*1.2],[c[0]+s,c[1]],[c[0],c[1]+s*KY*1.2],[c[0]-s,c[1]]],'#d0a04a','#7a5618',.8)}}
       else if(K0.vein&&(x+y)%2===0){poly(C.map(p=>mix(p,.66)),null,'rgba(186,148,74,.7)',Math.max(1,R*.05));poly(C.map(p=>mix(p,.22)),null,'rgba(186,148,74,.7)',Math.max(1,R*.045))}}
@@ -3103,14 +3117,14 @@ function drawBoard(mm,tg,stl,A){
     if(t.under){clipOff();return} // only ground, under or beside a building
     if(art){
       if(!DRAFT)lips.forEach(([a,b])=>PROPART.fringe(ART,a,b,TXF[0]));
-      if(pk==='h'){PROPART.cap(ART,C,i=>{const [a,b]=NB6(x,y)[i];return!inb(a,b)||PROPS[a+','+b]!=='h'})}
+      if(pk==='h'){PROPART.cap(ART,C,i=>{const [a,b]=NB6(x,y)[i];return!inb(a,b)||PROPS[a+','+b]!=='h'});poly(HX,null,'rgba(20,10,6,.45)',1)}
       else if(!pk&&!ROOF&&THEME!=='city'&&(!sl||grad)&&!BK&&!PATH.has(k)&&!PAVE.has(k)&&!ROCKS.includes(k)&&!SCENE&&!DRAFT){if(grad){ART.gx=grad[0]*LV*R;ART.gy=grad[1]*LV*R}PROPART.ground(ART)}}
     if(art&&!ROOF&&THINGS.length){const me=ORD.has(t)?ORD.get(t):1e9,F=polys.flat(),x0=Math.min(...F.map(q=>q[0])),x1=Math.max(...F.map(q=>q[0])),y0=Math.min(...F.map(q=>q[1])),y1=Math.max(...F.map(q=>q[1]));
       const near=THINGS.filter(q=>q.h>=h-.3&&q.bb[0]<x1&&q.bb[2]>x0&&q.bb[1]<y1&&q.bb[3]>y0);
       if(near.length){const on=near.filter(q=>q.sh&&q.h<=h+.3);
         if(on.length){g.save();g.beginPath();C.forEach((q,n)=>n?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();g.clip();g.fillStyle='rgba(0,0,0,.34)';for(const q of on){g.beginPath();for(const [u,v,r] of q.sh){const p=P2(u+.06,v+.04,d);g.moveTo(p[0]+r*R,p[1]);g.ellipse(p[0],p[1],r*R,r*R*KY,0,0,7)}g.fill()}g.restore()} // a shadow lies only on ground as high as the thing stands
         const over=near.filter(q=>q.i<me);if(over.length){g.save();g.beginPath();for(const F of polys){F.forEach((q,n)=>n?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath()}g.clip();
-          for(const q of over)if(q.b)CITY.draw(q.b,Object.assign({},ART,{g,LV,fade:0,top:false}));else PROPART.draw(Object.assign({},ART,{own:0,x:q.x,y:q.y,wx:q.wx,wy:q.wy,d:q.h*LV*R,s:1,oy:0,gx:0,gy:0,haze:hazeAt(q.y),fade:solid?0:fadeAll(q.p,q.x,q.y,...P2(q.wx,q.wy,q.h*LV*R).slice(0,2),false),jl:PROPS[(q.x-1)+','+q.y]===q.p,jr:PROPS[(q.x+1)+','+q.y]===q.p}),q.p);g.restore()}}}
+          for(const q of over)if(q.l)landDraw(q.l);else if(q.b)CITY.draw(q.b,Object.assign({},ART,{g,LV,fade:0,top:false}));else PROPART.draw(Object.assign({},ART,{own:0,x:q.x,y:q.y,wx:q.wx,wy:q.wy,d:q.h*LV*R,s:1,oy:0,gx:0,gy:0,haze:hazeAt(q.y),fade:solid?0:fadeAll(q.p,q.x,q.y,...P2(q.wx,q.wy,q.h*LV*R).slice(0,2),false),jl:PROPS[(q.x-1)+','+q.y]===q.p,jr:PROPS[(q.x+1)+','+q.y]===q.p}),q.p);g.restore()}}}
     if(VMODE==='top')NBR.forEach(([a,b],i)=>{if(!inb(a,b))return;const dh=hv(x,y)-hv(a,b);if(dh>0){g.beginPath();g.moveTo(C[i][0],C[i][1]);g.lineTo(C[(i+1)%6][0],C[(i+1)%6][1]);g.strokeStyle=dh>1?'#04070a':'rgba(4,7,10,.75)';g.lineWidth=1.5+dh*1.4;g.stroke()}});
     if(pk==='w'){g.strokeStyle='rgba(160,210,240,.35)';g.lineWidth=1;for(let q=-1;q<=1;q+=2){g.beginPath();g.moveTo(cx-R*.4,cy+q*R*.12);g.quadraticCurveTo(cx,cy+q*R*.12-R*.1,cx+R*.4,cy+q*R*.12);g.stroke()}}
     else if(pk==='l'){g.strokeStyle='rgba(255,220,120,.5)';g.lineWidth=1.2;g.beginPath();g.moveTo(cx-R*.45,cy);g.lineTo(cx-R*.1,cy-R*.08);g.lineTo(cx+R*.1,cy+R*.08);g.lineTo(cx+R*.45,cy);g.stroke()}
@@ -3125,44 +3139,44 @@ function drawBoard(mm,tg,stl,A){
     else if(mm.has(k))col=['rgba(124,196,128,.45)','#7cc480'];
     else if(A&&A.r&&inRange(active,aimSpec(A),x,y)&&(x!==active.x||y!==active.y||A.k==='heal'||A.k==='buff'))col=['rgba(78,165,204,.4)','#4ea5cc'];
     if(col&&A&&!mm.has(k)&&!stl.includes(k)&&lofBlock(active,LO.siegeA(active,A),active,x,y))col=['rgba(150,45,45,.36)','#c96a62']; // no clear shot there
-    if(col)poly(C,col[0],col[1],2);
-    if(preview&&preview.land&&preview.land.x===x&&preview.land.y===y)poly(C,'rgba(150,235,160,.62)','#f4fff0',4); // the hex a blink will land on
-    if(DEP&&DEP.has(k)&&!ROCKS.includes(k))poly(C,PL.sel&&PL.sel.x===x&&PL.sel.y===y?'rgba(226,178,76,.35)':'rgba(78,165,204,.32)',PL.sel&&PL.sel.x===x&&PL.sel.y===y?'#e2b24c':'#4ea5cc',2.5);
-    if(OBJ&&OBJ.set&&OBJ.set.has(k)){poly(C,'rgba(226,178,76,.2)','#e2b24c',2.5);gl=1;if(!nolab){g.fillStyle='#e2b24c';g.font=`700 ${Math.round(R*.62)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',cx,cy+R*.05)}}
-    if(HZN){const kn=HZN.get(k),kx=HZX.get(k);if(kn){poly(C,HZC[kn][0],HZC[kn][1],1.5);gl=1;if(!nolab){g.fillStyle=HZC[kn][1];g.font=`700 ${Math.round(R*.46)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kn].g,cx,cy-R*.12)}}else if(kx&&HZK[kx].lit){g.setLineDash([5,4]);poly(C,'rgba(255,170,60,.1)',HZC[kx][1],2);g.setLineDash([]);gl=1;if(!nolab){g.globalAlpha=.65;g.fillStyle=HZC[kx][1];g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kx].g,cx,cy-R*.12);g.globalAlpha=1}}} // hazards: lit now (filled), lighting next round (dashed)
-    if(castFp.has(k)&&!castAt.has(k))poly(C,'rgba(168,120,255,.16)','#a878ff',1.5);
-    if(castAt.has(k))poly(C,'rgba(168,120,255,.32)','#a878ff',3);
-    if(danger.has(k)){poly(C,'rgba(232,48,32,.45)','#ff5a3c',3);gl=1}
-    if(PREV&&PREV.tiles.has(k)){const hit=PREV.hit.has(k);poly(C,PREV.ally?(hit?'rgba(90,200,150,.5)':'rgba(90,200,150,.2)'):(hit?'rgba(255,110,60,.5)':'rgba(255,140,60,.2)'),PREV.ally?'#5ac896':'#ff8c3c',hit?3:2)} // targeting preview
-    if(SPLASH&&SPLASH.tiles.has(k)&&!(PREV&&PREV.hit.has(k))){let on=false;for(const f of SPLASH.hit)if(f.x===x&&f.y===y)on=true;poly(C,on?'rgba(255,110,60,.5)':'rgba(255,140,60,.2)','#ff8c3c',on?3:2)} // sprays and jumps
+    if(col)poly(HX,col[0],col[1],2);
+    if(preview&&preview.land&&preview.land.x===x&&preview.land.y===y)poly(HX,'rgba(150,235,160,.62)','#f4fff0',4); // the hex a blink will land on
+    if(DEP&&DEP.has(k)&&!ROCKS.includes(k))poly(HX,PL.sel&&PL.sel.x===x&&PL.sel.y===y?'rgba(226,178,76,.35)':'rgba(78,165,204,.32)',PL.sel&&PL.sel.x===x&&PL.sel.y===y?'#e2b24c':'#4ea5cc',2.5);
+    if(OBJ&&OBJ.set&&OBJ.set.has(k)){poly(HX,'rgba(226,178,76,.2)','#e2b24c',2.5);gl=1;if(!nolab){g.fillStyle='#e2b24c';g.font=`700 ${Math.round(R*.62)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',cx,cy+R*.05)}}
+    if(HZN){const kn=HZN.get(k),kx=HZX.get(k);if(kn){poly(HX,HZC[kn][0],HZC[kn][1],1.5);gl=1;if(!nolab){g.fillStyle=HZC[kn][1];g.font=`700 ${Math.round(R*.46)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kn].g,cx,cy-R*.12)}}else if(kx&&HZK[kx].lit){g.setLineDash([5,4]);poly(HX,'rgba(255,170,60,.1)',HZC[kx][1],2);g.setLineDash([]);gl=1;if(!nolab){g.globalAlpha=.65;g.fillStyle=HZC[kx][1];g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kx].g,cx,cy-R*.12);g.globalAlpha=1}}} // hazards: lit now (filled), lighting next round (dashed)
+    if(castFp.has(k)&&!castAt.has(k))poly(HX,'rgba(168,120,255,.16)','#a878ff',1.5);
+    if(castAt.has(k))poly(HX,'rgba(168,120,255,.32)','#a878ff',3);
+    if(danger.has(k)){poly(HX,'rgba(232,48,32,.45)','#ff5a3c',3);gl=1}
+    if(PREV&&PREV.tiles.has(k)){const hit=PREV.hit.has(k);poly(HX,PREV.ally?(hit?'rgba(90,200,150,.5)':'rgba(90,200,150,.2)'):(hit?'rgba(255,110,60,.5)':'rgba(255,140,60,.2)'),PREV.ally?'#5ac896':'#ff8c3c',hit?3:2)} // targeting preview
+    if(SPLASH&&SPLASH.tiles.has(k)&&!(PREV&&PREV.hit.has(k))){let on=false;for(const f of SPLASH.hit)if(f.x===x&&f.y===y)on=true;poly(HX,on?'rgba(255,110,60,.5)':'rgba(255,140,60,.2)','#ff8c3c',on?3:2)} // sprays and jumps
     if(HT[y][x]>0&&!SCENE&&VMODE==='top'){gl=1;if(!nolab){g.font=`800 ${Math.round(R*.46)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=Math.max(2,R*.1);g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(fmtH(HT[y][x]),cx,cy);g.fillStyle='#fff6dc';g.fillText(fmtH(HT[y][x]),cx,cy)}} // height numbers: the flat view only (the 3D view shows height as it is)
-    for(const q of rains)if(q.tiles.has(k)&&!(q.kind==='arrow'&&q.team!==VIEWER)){if(q.kind==='tree'&&q.x===x&&q.y===y){g.fillStyle='#6b4a2c';g.fillRect(cx-R*.07,cy-R*.55,R*.14,R*.6);g.fillStyle='#4f9a52';for(const [a,b,c2] of [[0,-.85,.36],[-.28,-.62,.27],[.28,-.62,.27]]){g.beginPath();g.arc(cx+R*a,cy+R*b,R*c2,0,7);g.fill()}}if(q.kind==='arrow'){g.fillStyle='#d8c8ff';g.font=`700 ${Math.round(R*.6)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('↓',cx,cy-R*.2)}const mine=q.team===VIEWER,c=ZONEC[q.kind];poly(C,c||(mine?'rgba(120,160,215,.2)':'rgba(215,120,120,.2)'),mine?'#8fb4e0':'#e09a8f',1.6,q.kind==='smoke'?[]:[5,4])} // Rain Mark, Smoke Pot, Seedling, Linger
+    for(const q of rains)if(q.tiles.has(k)&&!(q.kind==='arrow'&&q.team!==VIEWER)){if(q.kind==='tree'&&q.x===x&&q.y===y){g.fillStyle='#6b4a2c';g.fillRect(cx-R*.07,cy-R*.55,R*.14,R*.6);g.fillStyle='#4f9a52';for(const [a,b,c2] of [[0,-.85,.36],[-.28,-.62,.27],[.28,-.62,.27]]){g.beginPath();g.arc(cx+R*a,cy+R*b,R*c2,0,7);g.fill()}}if(q.kind==='arrow'){g.fillStyle='#d8c8ff';g.font=`700 ${Math.round(R*.6)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('↓',cx,cy-R*.2)}const mine=q.team===VIEWER,c=ZONEC[q.kind];poly(HX,c||(mine?'rgba(120,160,215,.2)':'rgba(215,120,120,.2)'),mine?'#8fb4e0':'#e09a8f',1.6,q.kind==='smoke'?[]:[5,4])} // Rain Mark, Smoke Pot, Seedling, Linger
     const wl=walls.find(q=>q.x===x&&q.y===y),bn=banners.find(q=>q.x===x&&q.y===y);
     if(wl&&wl.live){g.strokeStyle='#3f7a3c';g.fillStyle='#5a9a4e';g.lineWidth=2;for(let i=-2;i<3;i++){g.beginPath();g.ellipse(cx+R*.3*i,cy-R*(.35+(i&1?.14:0)),R*.24,R*.5,0,0,7);g.fill();g.stroke()}}
-    else if(wl){const c=wl.team===VIEWER?'#8fb8e0':'#e0907a';poly(C,wl.team===VIEWER?'rgba(110,160,210,.34)':'rgba(210,120,100,.34)',c,3.5);g.fillStyle=c;g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('▦',cx+R*.55,cy+R*.05)}
+    else if(wl){const c=wl.team===VIEWER?'#8fb8e0':'#e0907a';poly(HX,wl.team===VIEWER?'rgba(110,160,210,.34)':'rgba(210,120,100,.34)',c,3.5);g.fillStyle=c;g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('▦',cx+R*.55,cy+R*.05)}
     if(bn){g.fillStyle=bn.team===VIEWER?'#8fb8e0':'#e0907a';g.font=`700 ${Math.round(R*.66)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',cx-R*.5,cy+R*.1)}
     const wd=wilds.length&&wilds.find(q=>q.x===x&&q.y===y);
-    if(wd){const mineT=wd.team===VIEWER&&wd.kind!=='thorn'&&wd.kind!=='burn',W=WILD_LOOK[wd.kind];poly(C,`rgba(${W.rgb},.26)`,mineT?`rgba(${W.rgb},.9)`:'rgba(255,110,130,.9)',1.5);g.fillStyle=`rgb(${W.rgb})`;g.font=`700 ${Math.round(R*.44)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(W.g+wd.turns,cx+R*.42,cy+R*.28)} // Wilds, vines and briars; a red edge marks the foe's
-    if(ICE.has(k)&&ICE.get(k).turns===Infinity){if(!(TXF&&texTop(C,'snow',d,'rgba(120,195,240,.42)')))poly(C,'rgba(196,228,246,.95)');poly(C,null,'rgba(240,250,255,.5)',1)} // river ice
-    else if(ICE.has(k)){poly(C,'rgba(214,240,252,.86)','#f4fcff',1.5);g.strokeStyle='rgba(120,170,200,.8)';g.lineWidth=1;ln2([cx-R*.4,cy-R*.1],[cx-R*.05,cy+R*.05]);ln2([cx-R*.05,cy+R*.05],[cx+R*.12,cy-R*.16]);ln2([cx-R*.05,cy+R*.05],[cx+R*.3,cy+R*.18])}
+    if(wd){const mineT=wd.team===VIEWER&&wd.kind!=='thorn'&&wd.kind!=='burn',W=WILD_LOOK[wd.kind];poly(HX,`rgba(${W.rgb},.26)`,mineT?`rgba(${W.rgb},.9)`:'rgba(255,110,130,.9)',1.5);g.fillStyle=`rgb(${W.rgb})`;g.font=`700 ${Math.round(R*.44)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(W.g+wd.turns,cx+R*.42,cy+R*.28)} // Wilds, vines and briars; a red edge marks the foe's
+    if(ICE.has(k)&&ICE.get(k).turns===Infinity){if(!(TXF&&texTop(C,'snow',d,'rgba(120,195,240,.42)')))poly(HX,'rgba(196,228,246,.95)');poly(HX,null,'rgba(240,250,255,.5)',1)} // river ice
+    else if(ICE.has(k)){poly(HX,'rgba(214,240,252,.86)','#f4fcff',1.5);g.strokeStyle='rgba(120,170,200,.8)';g.lineWidth=1;ln2([cx-R*.4,cy-R*.1],[cx-R*.05,cy+R*.05]);ln2([cx-R*.05,cy+R*.05],[cx+R*.12,cy-R*.16]);ln2([cx-R*.05,cy+R*.05],[cx+R*.3,cy+R*.18])}
     const mr=mires.length&&mires.find(q=>q.x===x&&q.y===y);
-    if(mr){const mineM=mr.team===VIEWER;poly(C,mineM?'rgba(110,190,90,.3)':'rgba(130,150,40,.42)',mineM?'rgba(150,230,120,.85)':'rgba(190,210,70,.9)',1.5);g.fillStyle=mineM?'#b8f0a0':'#d8e86a';g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';if(!(window.FX&&FX.groundArt&&FX.groundArt()))g.fillText('≈',cx,cy)}   // the bubbling art replaces the mark
+    if(mr){const mineM=mr.team===VIEWER;poly(HX,mineM?'rgba(110,190,90,.3)':'rgba(130,150,40,.42)',mineM?'rgba(150,230,120,.85)':'rgba(190,210,70,.9)',1.5);g.fillStyle=mineM?'#b8f0a0':'#d8e86a';g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';if(!(window.FX&&FX.groundArt&&FX.groundArt()))g.fillText('≈',cx,cy)}   // the bubbling art replaces the mark
     const hl=holyGround.find(q=>q.x===x&&q.y===y);
-    if(hl){const mineH=hl.team===VIEWER;poly(C,mineH?'rgba(255,226,130,.24)':'rgba(255,160,110,.24)',mineH?'rgba(255,226,130,.85)':'rgba(255,150,100,.85)',1.5);g.fillStyle=mineH?'#ffe282':'#ffa06e';g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✚',cx-R*.5,cy-R*.2)} // holy ground
+    if(hl){const mineH=hl.team===VIEWER;poly(HX,mineH?'rgba(255,226,130,.24)':'rgba(255,160,110,.24)',mineH?'rgba(255,226,130,.85)':'rgba(255,150,100,.85)',1.5);g.fillStyle=mineH?'#ffe282':'#ffa06e';g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✚',cx-R*.5,cy-R*.2)} // holy ground
     const st0=storms.length&&storms.find(q=>dist({x,y},q)<=q.radius);
-    if(st0){const mineS=st0.team===VIEWER;poly(C,mineS?'rgba(90,170,255,.18)':'rgba(255,120,200,.18)',mineS?'rgba(140,200,255,.6)':'rgba(255,150,220,.6)',st0.x===x&&st0.y===y?3:1);if(st0.x===x&&st0.y===y){g.fillStyle='#cfe8ff';g.font=`800 ${Math.round(R*.55)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('☇'+st0.turns,cx,cy)}} // Thunderstorm
+    if(st0){const mineS=st0.team===VIEWER;poly(HX,mineS?'rgba(90,170,255,.18)':'rgba(255,120,200,.18)',mineS?'rgba(140,200,255,.6)':'rgba(255,150,220,.6)',st0.x===x&&st0.y===y?3:1);if(st0.x===x&&st0.y===y){g.fillStyle='#cfe8ff';g.font=`800 ${Math.round(R*.55)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('☇'+st0.turns,cx,cy)}} // Thunderstorm
     const rd=rods.length&&rods.find(q=>q.x===x&&q.y===y);
     if(rd){g.fillStyle=rd.team===VIEWER?'#9fd4ff':'#ff9ad8';g.font=`800 ${Math.round(R*.6)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('†'+rd.turns,cx+R*.3,cy-R*.15)} // Lightning Rod
     const zn=SONGZONES.get(x+','+y);
-    if(zn){poly(C,zn===VIEWER?'rgba(255,200,90,.16)':'rgba(255,110,140,.16)',zn===VIEWER?'rgba(255,210,120,.7)':'rgba(255,130,160,.7)',1);g.fillStyle='#ffe0a0';g.font=`700 ${Math.round(R*.36)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('♪',cx-R*.45,cy+R*.3)} // a damage song will sound here again
+    if(zn){poly(HX,zn===VIEWER?'rgba(255,200,90,.16)':'rgba(255,110,140,.16)',zn===VIEWER?'rgba(255,210,120,.7)':'rgba(255,130,160,.7)',1);g.fillStyle='#ffe0a0';g.font=`700 ${Math.round(R*.36)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('♪',cx-R*.45,cy+R*.3)} // a damage song will sound here again
     const gw=wells.length&&wells.find(q=>dist({x,y},q)<=q.radius);
-    if(gw){const mineW=gw.team===VIEWER,mid=gw.x===x&&gw.y===y;poly(C,mineW?'rgba(150,110,235,.26)':'rgba(215,90,190,.26)',mineW?'rgba(180,150,255,.85)':'rgba(240,130,220,.85)',mid?3:1.5);if(mid){g.strokeStyle=mineW?'#cdb8ff':'#ffa8ea';g.lineWidth=2;for(const k2 of [.5,.32,.15]){g.beginPath();g.ellipse(cx,cy,R*k2,R*k2*.55,0,0,7);g.stroke()}}} // Gravity Well: tinted ground, rings at its centre
+    if(gw){const mineW=gw.team===VIEWER,mid=gw.x===x&&gw.y===y;poly(HX,mineW?'rgba(150,110,235,.26)':'rgba(215,90,190,.26)',mineW?'rgba(180,150,255,.85)':'rgba(240,130,220,.85)',mid?3:1.5);if(mid){g.strokeStyle=mineW?'#cdb8ff':'#ffa8ea';g.lineWidth=2;for(const k2 of [.5,.32,.15]){g.beginPath();g.ellipse(cx,cy,R*k2,R*k2*.55,0,0,7);g.stroke()}}} // Gravity Well: tinted ground, rings at its centre
     const rf=rifts.length&&rifts.find(q=>q.x===x&&q.y===y);
-    if(rf&&!(window.FX&&FX.riftArt&&FX.riftArt())){const linked=!!LO.riftTwin(rifts,rf);poly(C,'rgba(90,40,150,.4)',rf.team===VIEWER?'#b48cff':'#ff8ad0',linked?3:1.5);g.strokeStyle=rf.team===VIEWER?'#d6c2ff':'#ffb8e4';g.lineWidth=Math.max(2,R*.09);g.beginPath();g.ellipse(cx,cy,R*.22,R*.4,0,0,7);g.stroke();if(linked){g.beginPath();g.ellipse(cx,cy,R*.09,R*.2,0,0,7);g.stroke()}} // Shadowmage's rifts
+    if(rf&&!(window.FX&&FX.riftArt&&FX.riftArt())){const linked=!!LO.riftTwin(rifts,rf);poly(HX,'rgba(90,40,150,.4)',rf.team===VIEWER?'#b48cff':'#ff8ad0',linked?3:1.5);g.strokeStyle=rf.team===VIEWER?'#d6c2ff':'#ffb8e4';g.lineWidth=Math.max(2,R*.09);g.beginPath();g.ellipse(cx,cy,R*.22,R*.4,0,0,7);g.stroke();if(linked){g.beginPath();g.ellipse(cx,cy,R*.09,R*.2,0,0,7);g.stroke()}} // Shadowmage's rifts
     if(PACKS.length&&PACKS.some(q=>q.x===x&&q.y===y)){g.save();g.fillStyle='#b88a3d';g.strokeStyle='#141018';g.lineWidth=2;const s=R*.3;g.fillRect(cx-s,cy-s*.8,s*2,s*1.6);g.strokeRect(cx-s,cy-s*.8,s*2,s*1.6);g.restore()}
 
     const ol=oils.find(q=>q.x===x&&q.y===y);
-    if(ol){poly(C,'rgba(40,24,8,.5)','rgba(190,140,60,.8)',1.5);g.fillStyle='#d8a85a';g.font=`700 ${Math.round(R*.42)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('●',cx+R*.5,cy-R*.2)}
+    if(ol){poly(HX,'rgba(40,24,8,.5)','rgba(190,140,60,.8)',1.5);g.fillStyle='#d8a85a';g.font=`700 ${Math.round(R*.42)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('●',cx+R*.5,cy-R*.2)}
     const trp=traps.find(q=>q.x===x&&q.y===y&&(q.team===VIEWER||q.seen===VIEWER));
     if(trp){g.fillStyle='rgba(226,178,76,.9)';g.font=`700 ${Math.round(R*.62)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(AB[trp.a].persist?'▲':'⚠',cx,cy+R*.05)} // only the owner's team can see a trap
     if(castAt.has(k)){g.fillStyle='#d6c2ff';g.font=`${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✦',cx-R*.55,cy+R*.05)}
@@ -3177,18 +3191,21 @@ function drawBoard(mm,tg,stl,A){
       poly([S(a0,z1),S(a1,z1),S(b1,z1),S(b0,z1)],gate?'#8a6a3a':'#b7ae98','#2a251d',1);
       g.strokeStyle=gate?'rgba(20,14,6,.7)':'rgba(30,26,20,.4)';g.lineWidth=Math.max(1,R*.04);for(let v=1;v<EDGEH;v++)ln2(S(a0,z0+(z1-z0)*v/EDGEH),S(a1,z0+(z1-z0)*v/EDGEH));
       if(gate){g.strokeStyle='#caa44a';g.lineWidth=Math.max(1.5,R*.1);for(const f of [.2,.8])ln2(S(a0,z0+(z1-z0)*f),S(a1,z0+(z1-z0)*f))}}
-    const lands=LANDS.length?LANDS.filter(l=>l.y===y&&(l.k==='winch'&&LOFM.city?l.x===x:lastOf[y]===x&&(uy===undefined||l.y>uy))):[]; // a winch on a city wall is drawn with its own hex
+    const lands=RAILS?THINGS.filter(q=>q.l&&q.own===k).map(q=>q.l):LANDS.length?LANDS.filter(l=>l.y===y&&(l.k==='winch'&&LOFM.city?l.x===x:lastOf[y]===x&&(uy===undefined||l.y>uy))):[]; // a winch on a city wall is drawn with its own hex
     for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:(l.k==='winch'?hv:hg)(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,haze:hazeAt(l.y-2)*.6,fade:0}),l.k==='gate_crown'&&GATE&&GATE.open?'gate_crown_open':l.k)}
     if(rec){const xs=polys.flat().concat(lows).map(q=>q[0]),ys=polys.flat().concat(lows).map(q=>q[1]),up=Math.max(eup,SHELL?Math.max(R*2.6,(SHELL.top-h+1)*LV*R):pk&&!'wlyh'.includes(pk)?R*2.6:PB?R*1.6:BK?R*1.2:0);
       const nd=NUD(x,y),nq=nd[0]||nd[1]?P2(wx+nd[0],wy+nd[1],d):[cx,cy],hit={x,y,polys,cx:nq[0],cy:nq[1]};HITS.push(hit);TL.push({t,hit,base:polys.length,cx:nq[0],cy:nq[1],gl,bb:[Math.min(...xs),Math.min(...ys)-up,Math.max(...xs),Math.max(...ys)]});
       const e=TL[TL.length-1];e.falls=falls.length?falls:null;if(pk&&art&&!'wlyh'.includes(pk)){const [bw,bu]=PROPART.bigOf(t)?[5.4,7]:PROPART.box(pk)||[1.4,2.8];e.bb=[Math.min(e.bb[0],cx-bw*R),Math.min(e.bb[1],cy-bu*R),Math.max(e.bb[2],cx+bw*R),e.bb[3]]} // a peak covers what is behind it, however tall
-      for(const l of lands){const b=landBox(l);e.bb=[Math.min(e.bb[0],b[0]),Math.min(e.bb[1],b[1]),Math.max(e.bb[2],b[2]),Math.max(e.bb[3],b[3])]}}
+      for(const l of lands){const b=RAILS?THINGS.find(q=>q.l===l).bb:landBox(l);e.bb=[Math.min(e.bb[0],b[0]),Math.min(e.bb[1],b[1]),Math.max(e.bb[2],b[2]),Math.max(e.bb[3],b[3])]}}
   };
   // everything that stands on the ground, where it comes in the paint order, and what it may cover on the screen
   const LIST=window.CITY?CITY.items(tiles,th):tiles;if(window.PROPART&&VMODE!=='top')LIST.forEach((t,i)=>{if(t.under)return;ORD.set(t,i);const b=t.block;
     if(b){if(b.prop||b.heap){const lo=b.prop?b.lo:CITY.ground(b.tiles[0][0],b.tiles[0][1]);THINGS.push({b,i,h:lo,bb:CITY.box(b,Object.assign(ART,{g,LV})),sh:b.prop&&b.prop!=='pool'?[[...b.at,.84]]:null})}return}
-    const p=PROPS[t.x+','+t.y];if(!p||t.roof||'wlyh'.includes(p)||BLDG.has(t.x+','+t.y)&&BLDG.get(t.x+','+t.y).kind!=='field')return;const c=window.CITY?CITY.ground(t.x,t.y):null,h=c===null?hv(t.x,t.y):c,[px,py]=P2(t.wx,t.wy,h*LV*R),B=PROPART.bigOf(t),[bw,up,dn]=B&&!B.pool?[5.4,7,3]:PROPART.box(p)||[1.4,2.8,1.1];
+    const p=PROPS[t.x+','+t.y];if(!p||t.roof||'wlyh'.includes(p)||BLDG.has(t.x+','+t.y)&&BLDG.get(t.x+','+t.y).kind!=='field'&&!LOFM.courts)return;const c=window.CITY?CITY.ground(t.x,t.y):null,h=c===null?hv(t.x,t.y):c,[px,py]=P2(t.wx,t.wy,h*LV*R),B=PROPART.bigOf(t),[bw,up,dn]=B&&!B.pool?[5.4,7,3]:PROPART.box(p)||[1.4,2.8,1.1];
     THINGS.push({i,p,x:t.x,y:t.y,wx:t.wx,wy:t.wy,h,bb:[px-bw*R,py-up*R,px+bw*R,py+dn*R],sh:PROPART.shade(t,p)})});
+  // the palace grounds' landmarks (pools, trees, hedges) belong to the hex under their middle, and the ground in front never covers them (user, 2026-12-25)
+  if(RAILS&&VMODE!=='top')for(const l of LANDS){const [lx,ly]=wpos(l.x,l.y),u=lx+(l.dx||0),v=ly+({bare_tree:-1.5,garden_pool:-1.5,moon_ponds:-1.5}[l.k]||0),h=hv(l.x,l.y);let i=-1,m=9;LIST.forEach((t,n)=>{const d=Math.hypot(t.wx-u,t.wy-v);if(d<m&&!VOID.has(t.x+','+t.y)){m=d;i=n}});
+    const [px,py]=P2(u,v,h*LV*R),[bw,up]=PROPART.box(l.k),t=LIST[i];THINGS.push({i,l,own:t.x+','+t.y,h,bb:[px-(bw+.4)*R,py-(up+bw*.6)*R,px+(bw+.4)*R,py+(bw*.6+.8)*R]})}
   for(const t of LIST)drawTile(t,true);
   // A unit in water: what is above the surface is drawn solid, the rest dimly through it, with ripples where it breaks the surface.
   const wade=(g,u,cx,cy,face,d,team)=>{

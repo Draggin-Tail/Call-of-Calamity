@@ -27,6 +27,34 @@
     props: [[6, 10, '2'], [1, 1, '#'], [7, 1, '#'], [1, 7, '#'], [6, 7, '#'], [10, 7, '#'], [3, 12, '#'], [11, 13, '#'], [11, 3, 't'], [12, 5, 't'], [10, 10, '3'], [12, 10, 'c'], [3, 9, 'L'], [8, 10, 'L'], [5, 5, 'L'], [1, 10, 't'], [0, 4, 'V'], [10, 4, 'c']],
     P: row(15, 4, 5, 6, 7, 8).concat(row(14, 5, 6, 7)), E: row(3, 1, 2, 3, 4, 5, 6, 7, 8), mood: GOLD });
 
+  // The inner ward, to the user's colour plan (design/siege_maps.md): bridge and sunken garden 1, promenade 2, side walks 3, plaza 4, palace terrace 6. On a leaning
+  // board since 2026-12-25 (user: "Rebuild it in the same layout, but turn it if you need to match the right hex orientation, and use our new props instead of code
+  // drawn ones"). One line a row, its left half and the middle hex; the map is mirrored. P terrace, B plaza, T side walk, G promenade, L landing, d bridge, g garden,
+  // h# hedge bank, w river, l bridge rail, o pond, A lawn round the tree; n#, i# a stair climbing up the board or inward to outward.
+  // Laid out after the user's reference picture (2026-12-25, "Follow this layout"): a narrow stair between two hedge gardens, a slanting stair down from each
+  // terrace, a hedged walk under it, the tree, and a half-round garden (k its hedges) with the split stair above it and broad steps below. S the hedged walk
+  { const plan = ['P P P P P P P P P', 'P P P P P P P P P', 'P P P P P P P P P', 'P P P P P P P P P', 'P P P P A A A P P',
+      'P P P P h5 A A P P', 'P P P P h5 A A n5.5 n5.5', 'P P P P h5 h5 A n4.5 n4.5', 'P P P P i5.5 i4.5 B B B', 'P P P P i5.5 i4.5 B B B',
+      'S S S i4.5 B B B B A', 'h5 h5 h5 B B B B A A', 'B B B B B B B A A', 'B B B B B B B B B', 'n3.5 n3.5 k B i3.5 i3 i2.5 L L', 'T T k g g k g n1.5 n1.5',
+      'T T k g g g g g g', 'T T k g g g g g g', 'T T T k g g g g g', 'h3 n2.5 n2.5 k s1.5 s1.5 G s1.5 s1.5', 'h2 G G G G G G G G', 'G G G G G G G G G', 'G G G G G G G G G',
+      'h2 h2 G h2 h2 l n1.5 n1.5 n1.5', ...Array(8).fill('w w w w w l d d d')].map(r => r.split(' '));
+    const W = 17, KIND = { P: ['court', 6], S: ['court', 5], B: ['court', 4], T: ['court', 3], G: ['street', 2], L: ['court', 2], d: ['street', 1], g: ['lawn', 1], k: ['lawn', 1], A: ['lawn', 4], l: ['paving', 2] }, tiles = {}, G = [], stairs = [], shut = [], hedge = [];
+    const pond = new Set(['13,15', '13,16', '13,17', '11,16', '11,17']), put = (k, q, y) => (tiles[k] = tiles[k] || []).push([q, y]);
+    plan.forEach((half, y) => { G.push([]); for (let q = 0; q < W; q++) { const c = half[q > 8 ? 16 - q : q], n = +c.slice(1), k = KIND[c];
+      if (c === 'w') G[y].push('w'); else if (c === 'l' && (y === 28 || y === 31)) { G[y].push(1); put('street', q, y); } /* a step down to the river */ else if (k) { G[y].push(k[1]); put(k[0], q, y); if (c === 'l') shut.push([q, y]); if (c === 'k') hedge.push([q, y, '*']); }
+      else if (c[0] === 'h') { G[y].push(n); put('lawn', q, y); hedge.push([q, y, '*']); }
+      else { G[y].push(Math.floor(n)); put('court', q, y); stairs.push([q, y, n, ...(c[0] === 'n' ? [.5, -.87] : c[0] === 's' ? [-.5, .87] : [q < 8 ? -1 : 1, 0])]); } } });
+    const both = L => L.flatMap(([q, y, c]) => q === 8 ? [[q, y, c]] : [[q, y, c], [16 - q, y, c]]), wall = (q0, q1, y0, y1, kind, h, more) => B('chapel', q0, q1, y0, y1, kind, h, Object.assign({ low: 'cream', m: 'ctop', win: 'arch_window', door: 0, hang: 9 }, more)), pair = (q0, q1, ...r) => [wall(q0, q1, ...r), wall(16 - q1, 16 - q0, ...r)];
+    const palace = [...pair(1, 3, 1, 3, 'flat', 15, { gothic: 'tower', hood: [4.6, 'rdeep'], drape: 4.6 }), ...pair(4, 5, 0, 4, 's', 9, { gothic: 'wing', m: 'rdeep', footed: 1 }), ...pair(6, 6, 0, 3, 's', 10.5, { gothic: 'wing', m: 'rdeep' }), ...pair(6, 6, 4, 4, 'flat', 12.5, { gothic: 'turret', footed: 1, hood: [2, 'rdeep'] }), wall(7, 9, 0, 4, 'flat', 12, { gothic: 'front', nave: [3, 'rdeep'] })]; // its stonework: game/palace.js
+    city('sg_crown_keep_3', { name: 'Crown Keep: the inner ward', theme: 'stone', ground: G.map(r => r.join('')), stairs, ramps: [], pave: [], paths: [], depth: 3, shut: shut.concat(palace.flatMap(b => { const o = []; for (let y = b.y[0]; y <= b.y[1]; y++) for (let q = b.x[0]; q <= b.x[1]; q++) o.push([q, y]); return o; }), both([[5, 26], [5, 30], [5, 23]]), [[3, 15], [4, 15], [3, 16], [4, 16]]),
+      blocks: palace.concat([26, 30].flatMap(y => pair(5, 5, y, y, 'flat', 4, { gothic: 'pier', pier: 1, hood: [1.6, 'rdeep'] })), pair(5, 5, 23, 23, 'flat', 3.4, { gothic: 'post', pier: 1 }), wall(3, 4, 15, 16, 'flat', 3.8, { hood: [1.7, 'rgreen'] })),
+      props: hedge.concat(both([[1, 5, 'z'], [6, 5, '*'], [1, 8, 'L'], [6, 8, 'L'], [6, 13, 'L'], [1, 21, 'L'], [5, 22, 'L']]), [[4, 18, '*'], [5, 17, '*'], [8, 11, '^'], [8, 17, '2']]),
+      P: [[7, 27], [8, 27], [7, 28], [8, 28], [9, 28], [6, 27], [9, 27], [8, 26]], E: [[3, 12], [13, 12], [4, 12], [12, 12], [6, 12], [10, 12], [5, 13], [11, 13]], mood: 'rgba(255,206,110,.12)' });
+    const m = window.GAME_DATA.maps.sg_crown_keep_3, at = ([q, y]) => window.GAME_CITY.lean('sg_crown_keep_3', [q, y]);
+    m.courts = Object.entries(tiles).map(([kind, t]) => ({ kind, tiles: t.filter(c => !pond.has(c + '')).map(at) })); m.rails = true; m.smallFountain = true; // on one hex (user, 2026-12-25: "Fountain is too big")
+    m.drapes = [[1, 23], [3, 23], [13, 23], [15, 23]].map(c => at(c) + ''); // navy cloths on the river wall
+    for (const c of pond) m.water[at(c.split(',').map(Number)) + ''] = 1; } // the lily ponds lie level with the lawn
+
   // ======================= Gildhaven =======================
   // the water gate: the moat, a thatched lean-to against the wall outside its west end
   city('sg_river_cities_1', Object.assign(winch(1, 5), { name: 'Gildhaven: the water gate', size: [12, 15], cut: [2, 0], depth: 3,
@@ -57,7 +85,7 @@
   // ======================= Vol'Dun =======================
   // the pilgrims' gate: three garden terraces up to the wall of the pale city
   city('sg_voldun_1', Object.assign(winch(2, 7), { name: "Vol'Dun: the pilgrims' gate", theme: 'highland', size: [12, 18],
-    ground: g => { g.fill(0, 11, 0, 8, 5); g.fill(0, 11, 9, 11, 4); g.fill(0, 11, 12, 14, 2); g.pave(0, 11, 0, 8); g.pave(5, 6, 9, 17); g.pave(0, 11, 17, 17); g.stairs(3, 6, 5.5, 'w', 4); g.stairs(8, 6, 5.5, 'e', 4);
+    ground: g => { g.fill(0, 11, 0, 8, 5); g.fill(0, 11, 9, 11, 4); g.fill(0, 11, 12, 14, 2); g.pave(0, 11, 0, 8); g.pave(5, 6, 9, 17); g.pave(0, 11, 17, 17); g.stairs(3, 6, 5.5, 'w', 4, 8); g.stairs(8, 6, 5.5, 'e', 4, 8);
       for (const q of [5, 6]) { g.stairs(q, 9, 4.5, 'n', 1); g.stairs(q, 14, 2.5, 'n', 3); g.stairs(q, 17, .5, 'n', 3); } },
     blocks: [B('wall', 0, 3, 7, 8, 'flat', 8, { cloth: VIOLET }), B('tower', 4, 4, 7, 8, 'flat', 9, { win: 0 }), B('tower', 7, 7, 7, 8, 'flat', 9, { win: 0 }), B('wall', 8, 11, 7, 8, 'flat', 8, { cloth: VIOLET }),
       B('croft', 0, 2, 9, 10, 's', 5.5, { door: 0 }), B('heap', 3, 3, 10, 10, 'flat', 5), B('chapel', 6, 10, 0, 2, 's', 8), ...up(5, 2, 5, 3), B('slate', 0, 3, 0, 2, 's', 7.5), ...up(4, 2, 5), B('barn', 9, 11, 9, 11, 's', 6), ...up(8, 11, 4)],
@@ -85,7 +113,7 @@
   // ======================= Outlaw's Rest =======================
   // the gauntlet: a log wall in the forest, its gate off to one side, a stream below, a bluff to climb by the west end
   city('sg_outlaws_rest_1', Object.assign(winch(5, 6), { name: "Outlaw's Rest: the gauntlet", theme: 'forest', size: [13, 15], cut: [3, 0], depth: 1,
-    ground: g => { g.fill(0, 12, 0, 14, 1); g.fill(0, 12, 10, 10, 'w'); g.fill(0, 1, 7, 8, 2); g.path(8, 9, 0, 14); g.stairs(6, 5, 1.5, 'w', 4); },
+    ground: g => { g.fill(0, 12, 0, 14, 1); g.fill(0, 12, 10, 10, 'w'); g.fill(0, 1, 7, 8, 2); g.path(8, 9, 0, 14); g.stairs(6, 5, 1.5, 'w', 4, 4); },
     bridges: planks(8, 9, 10, 10, 1),
     blocks: [B('logs', 0, 6, 6, 6, 'flat', 4), B('logs', 7, 7, 6, 6, 'flat', 5), B('logs', 10, 10, 6, 6, 'flat', 5), B('logs', 11, 12, 6, 6, 'flat', 4), B('barn', 1, 5, 0, 1, 's', 3, { low: 'logs', m: 'rthat' }), ...up(6, 1, 1), B('heap', 11, 11, 5, 5, 'flat', 3), B('heap', 11, 11, 4, 4, 'flat', 2)],
     props: [[0, 0, 'T'], [11, 0, 'T'], [12, 2, 't'], [0, 3, 'e'], [2, 3, 'e'], [7, 3, 'f'], [7, 6, 'n'], [10, 6, 'n'], [10, 2, 'c'], [3, 8, 't'], [5, 9, 't'], [1, 9, 'b'], [6, 8, 'Q'], [12, 8, 'T'], [11, 9, 't'], [2, 11, 't'], [3, 13, 'T'], [11, 12, 't'], [12, 14, 'T'], [5, 11, 'r'], [12, 11, 'U']],
