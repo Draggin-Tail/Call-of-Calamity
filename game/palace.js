@@ -1,6 +1,6 @@
 // The stonework of the king's palace at Crown Keep (user, 2026-12-25: "Can you make the palace look better?"), after the user's reference picture: buttresses,
 // moulded bands, tall traceried windows, louvred bell openings, a gabled porch with double doors, a great round window and pinnacles. Pictures only.
-// A block asks for it with `gothic`: 'tower', 'front' (the nave), 'turret' or 'wing'. city.js calls wall() for each wall seen and roof() once its roof is on.
+// A block asks for it with `gothic`: 'tower', 'front' (the nave), 'turret', 'wing', 'pier' (a bridge tower) or 'post' (a gatepost). city.js calls wall() for each wall seen and roof() once its roof is on.
 (function(){
 const LINE='rgba(74,52,26,.75)',PALE='#ead9ae',PANE='#34425c';
 const tint=(h,k)=>'#'+[1,3,5].map(i=>Math.max(0,Math.min(255,Math.round(parseInt(h.slice(i,i+2),16)*k))).toString(16).padStart(2,'0')).join('');
@@ -40,6 +40,13 @@ function wall(b,E,K,W){const {e,n,A,D,len,floor,minTop,out,lit}=W,L=E.LV,t=[(D[0
       line(-w-.18,z+.02,w+.18,z+.02,.3,'#3a2a14',.11);for(const d of [-w-.2,w+.2])K.dot(q(d,z+.02,.3),.1,'#e2b24c')}return}
   if(b.gothic==='turret'){band(floor+.05,.26,.1);for(const s of [-1,1]){const d=s*(half-.13);slab(d-.13,d+.13,floor,minTop-.2,.12)}
     for(let z=floor+2.5;z<minTop-1;z+=2)see(0,len*.6,z,()=>band(z,.13,.15));for(let z=floor+.75;z+1.3<minTop-.2;z+=2)see(0,.44,z,()=>win(0,.44,z,z+1.3));slab(-half-.03,half+.03,minTop-.2,minTop+.02,.2);return}
+  if(b.gothic==='pier'||b.gothic==='post'){const pier=b.gothic==='pier',f=pier?1:floor,h=minTop,x=.17; // f: the deck of the bridge; below it the pier goes down into the river
+    if(pier&&floor<f){slab(-half-.02,half+.02,floor,floor+.45,.16);see(0,len*.6,f-.2,()=>band(f-.12,.2,.17))}else band(floor+.04,.24,.12);
+    for(const s of [-1,1]){const d=s*(half-x);slab(d-x,d+x,Math.max(floor,pier?f+.1:floor),h-.3,.1);if(pier)slab(d-x-.04,d+x+.04,f+1.5,f+1.64,.15)}
+    if(!pier){const r=h-floor;if(r>.9)shape(lancet(0,len-1,floor+.42,h-.42,L),.02,c('#b9a272'),c(PALE),.07)}
+    else if(south){const z=h-.55,w=.3,e=z-1.5;shape([[-w,z],[w,z],[w,e],[0,e+.26],[-w,e]],.13,c('#d9a03a'),LINE,.03);shape([[-w+.08,z],[w-.08,z],[w-.08,e+.17],[0,e+.38],[-w+.08,e+.17]],.14,c('#2e3b57'));line(-.08,z-.06,-.08,e+.45,.145,'rgba(150,170,205,.22)',.05);line(.1,z-.06,.1,e+.42,.145,'rgba(10,16,32,.35)',.05);line(-w-.1,z+.02,w+.1,z+.02,.16,'#3a2a14',.08)}
+    else see(0,.4,f+.75,()=>win(0,.4,f+.75,h-.6));
+    corbels(h-.2);slab(-half-.04,half+.04,h-.2,h+.02,.2);return}
   const front=b.gothic==='front'&&south,bays=Math.max(1,Math.round(len/1.75)),w=len/bays;
   if(front){const f=floor,R=[],g=(P,o,h)=>shape(P,o,c(h),LINE,.04);band(f+.05,.26,.1);
     for(const s of [-1,1]){win(s*2.02,.52,f+.75,f+2.75);slab(s*2.45-.13,s*2.45+.13,f,minTop,.16)}
@@ -66,10 +73,13 @@ function wall(b,E,K,W){const {e,n,A,D,len,floor,minTop,out,lit}=W,L=E.LV,t=[(D[0
   if(minTop-Math.max(floor,free(0))>1){corbels(minTop-.1);slab(-half,half,minTop-.12,minTop,.2)}}
 // what stands on the roof's edge: pinnacles round a tower's spire, tracery and coping on the gable of the nave
 const pinnacle=(K,u,v,z,L,s=1)=>{K.box(u,v,z*L-.1,z*L+.55*s,.17*s,.17*s,0,'ctop',{line:LINE});K.spike(u,v,z*L+.55*s,.23*s,.8*s,'ctop',4,[0,0],()=>.125,{line:LINE});K.dot([u,v,z*L+1.4*s],.06*s,'#e2b24c')};
+// a stone cap and ball on a gatepost
+const cap=(K,b,L)=>{const m=b.poly.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]),at=(k,z)=>b.poly.map(p=>[m[0]+(p[0]-m[0])*k,m[1]+(p[1]-m[1])*k,z]),z=b.hi*L,join=(A,B)=>A.map((p,i)=>[p,A[(i+1)%4],B[(i+1)%4],B[i]]),T=[m[0],m[1],z+.72];
+  const A=at(.86,z),B=at(.86,z+.16),C=at(.3,z+.5),D=at(.3,z+.62);K.solid([...join(A,B),...join(B,C),...join(C,D),D],'ctop',{line:LINE});K.dot([m[0],m[1],z+.84],.25,'#8a734a');K.dot([m[0],m[1],z+.85],.21,'#ead9ae');K.dot([m[0]-.05,m[1],z+.92],.09,'#fbf1d2')};
 function corners(b){const m=b.poly.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]);return b.poly.map(p=>[p[0]+(m[0]-p[0])*.08,p[1]+(m[1]-p[1])*.08])}
 function gable(b,E,K,l,r,up){const L=E.LV,k=shade([0,1],E.th),c=h=>tint(h,k),w=(r[0]-l[0])/2,mu=(l[0]+r[0])/2,z0=b.hi,q=(d,z,o=.05)=>[mu+d,l[1]+o,z*L],H=d=>up*(1-Math.abs(d)/w);
   for(const d of [-1.4,-.94,-.47,0,.47,.94,1.4]){const a=z0+.42,z=z0+H(d)-.55;if(z-a<.3)continue;const P=lancet(d,.32,a,z,L);K.flat(P.map(([x,y])=>q(x,y)),c('#a8925f'),c('#efe0b6'),.06)}
   K.line(q(-w+.1,z0+.2,.07),q(w-.1,z0+.2,.07),c(PALE),.13);
   for(const s of [-1,1]){K.limb(q(s*(w+.12),z0-.12,.1),q(0,z0+up+.06,.1),.16,.16,'ctop');for(let i=1;i<6;i++){const t=i/6,p=q(s*(w+.12)*(1-t),z0-.02+(up+.08)*t,.12);K.dot([p[0]+s*.05,p[1],p[2]+.12],.1,c(PALE))}}}
-window.PALACE={wall,pinnacle,corners,gable};
+window.PALACE={wall,cap,pinnacle,corners,gable};
 })();
