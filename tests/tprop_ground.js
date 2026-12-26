@@ -7,7 +7,7 @@ for(const id in M){const m=M[id];if(!m.solids&&!m.big)continue;const R=new Set((
     if(!s.tiles.some(([x,y])=>T.nb6(x,y).some(([a,b])=>m.heights[b]&&m.heights[b][a]!==undefined&&!R.has(a+','+b)&&!V.has(a+','+b)&&Math.abs(h(a,b)-s.h)<=1)))bad.push(id+' '+s.k+' out of reach '+s.tiles[0])}
   for(const k in m.big||{}){const b=m.big[k],[x,y]=k.split(',').map(Number);if(b.i===0)n[m.props[k]]=(n[m.props[k]]||0)+1;if(!R.has(k)||start.has(k)||zone.has(k))bad.push(id+' big '+k);if(m.props[k]!==m.props[b.tiles[0]+''])bad.push(id+' letter '+k);if(!b.pool&&b.tiles.some(([a,c])=>h(a,c)!==h(x,y)))bad.push(id+' uneven '+k)}}
 ok('props that are terrain sit right '+JSON.stringify(n),!bad.length,bad.length+': '+bad.slice(0,8).join('; '));
-ok('there are climbable crates and carts, pools, and wagons, stalls and tents on several hexes',n.crates>200&&n.cart>40&&n.pool>5&&n['{']>40&&(n['3']||0)+(n['4']||0)>40&&n.e>15);
+ok('there are climbable crates and carts, pools, and wagons, stalls and tents on several hexes',n.crates>200&&n.cart>40&&n.pool>2&&/* no wide pool at the head of a stair, 2026-12-25 */n['{']>40&&(n['3']||0)+(n['4']||0)>40&&n.e>15);
 // not cluttered (user, 2026-12-25): on settlement and siege maps, props and pools take at most a sixth of the open ground
 const full=[];for(const id in M){const m=M[id];if(!m.place&&!m.gate&&!m.siege)continue;const V=new Set((m.voids||[]).map(String)),roof=(m.city&&m.city.tileOf)||{},sol=new Set((m.solids||[]).flatMap(s=>s.tiles.map(String)));let open=0,k0=0;
   m.heights.forEach((r,y)=>r.forEach((h,x)=>{const k=x+','+y;if(V.has(k)||roof[k]!==undefined||(m.water||{})[k])return;open++;if(m.props[k]&&!'wlyh'.includes(m.props[k])||sol.has(k))k0++}));if(k0>open/6)full.push(id+' '+Math.round(100*k0/open)+'%')}
