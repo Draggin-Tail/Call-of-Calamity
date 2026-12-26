@@ -238,7 +238,7 @@
             return said([S_('voss', 'You will be as good as that, I hope. I have promised escorts. I know what they cost.')]); }),
           later('The chairs go on gathering dust.')]),
       beat('peace_lords_2', 'harte', 'kingsway_cross', atStep('lords', 1),
-        'A cart across the road at Kingsway Cross, and men in Crown colours with the badges unpicked.',
+        'A cart across the road at Kingsway Cross, and men in Crown colors with the badges unpicked.',
         [S_('harte', 'I trained two of those. Unpaid since spring, so they\'re paying themselves.'),
           S_('harte', 'No lord rides past that. Your call.')],
         [B('pay', 'Pay what they are owed', 'It comes out of your own purse. They go home.', st => { fl(st).pc_l2 = 'paid'; st.inventory.gold -= cost(st, 150); regard(st, 'lords', 1); C.deed(st, 'crown', 'light', 1);

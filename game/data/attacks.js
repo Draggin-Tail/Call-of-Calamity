@@ -309,7 +309,7 @@
       if (r.talks) for (const k of Object.keys(r.talks)) if (k.split('|').includes(f)) delete r.talks[k];
       if (r.grab && (r.grab.by === f || r.grab.on === f)) r.grab = null;
       let rank = false; if (S.sworn && S.sworn(st) === f) { delete st.factions.ranks[f]; rank = true; }
-      C.relNews(st, 'The ' + fname(f) + ' is no more. ' + nm(at) + ' flies the colours of the ' + fname(by) + '.', 'fallen', { at });
+      C.relNews(st, 'The ' + fname(f) + ' is no more. ' + nm(at) + ' flies the colors of the ' + fname(by) + '.', 'fallen', { at });
       const gear = C.capitalGear(st, f, by, helped, a || null);
       const after = C.afterFall ? C.afterFall(st, f, by, at, a || null) : null;   // 4d: the Hearthwatch's refuges
       return Object.assign({ faction: f, by, rank, gear: gear || null }, after || {});

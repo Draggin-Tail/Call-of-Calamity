@@ -234,14 +234,14 @@
       const rs = C.relState(st), k = [f, ID].sort().join('|'); rs.wars[k] = { since: day(st), by: f }; delete rs.truce[k];
       st.factions.rivalryOverrides = st.factions.rivalryOverrides || {}; st.factions.rivalryOverrides[k] = 'opposed';
       const at = took.slice(1).map(nm);
-      C.relNews(st, 'The ' + B.rebel + ' have risen. ' + B.leader + ' raises the old colours at ' + mid(B.stronghold.name) + (at.length ? ', and ' + (at.length > 1 ? at.slice(0, -1).join(', ') + ' and ' + at[at.length - 1] + ' go' : at[0] + ' goes') + ' with them' : '') + '. They are at war with the ' + F[ID].name + '.', 'war');
+      C.relNews(st, 'The ' + B.rebel + ' have risen. ' + B.leader + ' raises the old colors at ' + mid(B.stronghold.name) + (at.length ? ', and ' + (at.length > 1 ? at.slice(0, -1).join(', ') + ' and ' + at[at.length - 1] + ' go' : at[0] + ' goes') + ' with them' : '') + '. They are at war with the ' + F[ID].name + '.', 'war');
     }
     function endPlot(st) {
       const p = plot(st), f = p.main, B = P.by[f], u = C.union(st), sh = B.stronghold.id; let how;
       if (p.risen) {
         C.wipeOut(st, f, ID, true, sh);
         st.world.fallen[f].absorbed = true; if (!u.absorbed.includes(f)) u.absorbed.push(f);
-        how = 'crushed'; C.relNews(st, 'The ' + B.rebel + ' are broken. ' + B.stronghold.name + ' is taken, and the old colours burn.', 'fallen');
+        how = 'crushed'; C.relNews(st, 'The ' + B.rebel + ' are broken. ' + B.stronghold.name + ' is taken, and the old colors burn.', 'fallen');
       } else { how = 'foiled'; C.relNews(st, 'The ' + groupName(f) + ' will not rise. ' + B.stronghold.name + ' is taken, and their plot dies with it.', 'plot'); }
       cellsOf(st, f).forEach(c => { if (!c.cleared) c.cleared = Math.max(1, day(st)); });
       p.ended = Math.max(1, day(st)); p.how = how; C.unionSync(st);
@@ -289,12 +289,12 @@
         lines: ['Archon Ilvane walks along the forbidden shelves, unlocking each one with the same small key.', Sx('ilvane', 'The realm can have its laws back when the Ward is safe. I will hand them over myself.'),
           Sx('adept', 'Archon. When will the Ward be safe?'), 'Ilvane does not answer. She unlocks the next shelf.'] },
       broken_banner: { setup: 'The Last Camp, in the barrow-cuts, where the Banner hid once before.',
-        lines: ['Old Standard drives a pole into the frozen ground and ties a strip of the old colours to it with his own hands.', 'Riders come in out of the night, one at a time. Some of them swore to the new realm. A few are still wearing its badge.',
+        lines: ['Old Standard drives a pole into the frozen ground and ties a strip of the old colors to it with his own hands.', 'Riders come in out of the night, one at a time. Some of them swore to the new realm. A few are still wearing its badge.',
           Sx('last_rider', 'You said you would never do this twice.'), Sx('old_standard', 'I lied.')] } };
     const END = {
       crown: { setup: 'The Oath Vault. The last of the Old Oath are on their knees, and their swords are on the floor.',
         foiled: [Sx('voss', 'I would have done it properly, at least. Whatever else they say of me, say that.'), Sx('voss', 'Tell them I kept my oath. That was always the trouble with me.')],
-        crushed: ['Up on the stones, the Old Oath\'s colours are burning. The realm\'s soldiers come down the stair with ropes.', Sx('voss', 'No need for those. I can walk.'), 'He walks out between them, and does not look back at the stair.'] },
+        crushed: ['Up on the stones, the Old Oath\'s colors are burning. The realm\'s soldiers come down the stair with ropes.', Sx('voss', 'No need for those. I can walk.'), 'He walks out between them, and does not look back at the stair.'] },
       syndicate: { setup: 'The Second Counting-House. The ledgers are on the floor, and nobody is writing any more.',
         foiled: [Sx('crane', 'Every lord on those pages still owes exactly what he owes. All you have done is take away the one he owes it to.'), Sx('crane', 'Someone will pick the books up. It might as well be you.')],
         crushed: ['The realm\'s soldiers come in and start carrying the ledgers out by the armful.', Sx('crane', 'Careful with those. They are worth more than the building.'), 'Crane lets them take her arm, and then her pen.'] },
@@ -303,7 +303,7 @@
         crushed: ['The realm\'s soldiers are pulling books off the forbidden shelves.', Sx('ilvane', 'Not those. Please. Burn the rest if you must, but not those.'), 'Nobody listens. She sits down on the floor among the pages.'] },
       broken_banner: { setup: 'The Last Camp. The fires are going out, one by one.',
         foiled: [Sx('old_standard', 'Eighteen years I kept \'em out of the field. Eighteen years. Then one bad winter.'), Sx('old_standard', 'Don\'t hang the young ones. They followed me. That\'s all they ever did wrong.')],
-        crushed: ['The old colours are burning on their pole. The realm\'s soldiers stand round the fire and watch.', Sx('old_standard', 'Let it burn. It was only ever cloth.'), 'He holds out his wrists for the rope.'] } };
+        crushed: ['The old colors are burning on their pole. The realm\'s soldiers stand round the fire and watch.', Sx('old_standard', 'Let it burn. It was only ever cloth.'), 'He holds out his wrists for the rope.'] } };
     const watchOpt = [{ id: 'on', label: 'Go on', go: () => ({}) }];
     Object.keys(RISE).forEach(f => {
       C.MOVES.push({ id: 'plot_rising_' + f, who: f === 'crown' ? 'voss' : f === 'syndicate' ? 'crane' : f === 'synod' ? 'ilvane' : 'old_standard', at: null, watch: true,
@@ -332,8 +332,8 @@
           { id: 'peace', label: 'Say you will keep the peace, not hunt your neighbours', hint: 'Fair words. The court wanted keener ones.', go: st => { C.deed(st, ID, 'light', 1, { tag: 'mercy' }); return said([S_(off(st), 'Keep it, then. Just do not be surprised when it bites.')]); } }] },
       { r: 2, setup: 'Someone you once knew from the old days is waiting by the well, with a bundle under one arm: an old banner, folded small.',
         lines: { crown: 'The Throne\'s law says every old banner goes on the fire.', syndicate: 'The Concord pays a copper for every old banner handed in, and asks no questions.', synod: 'The Ascendancy wants every old banner written down, then burned.',
-          broken_banner: 'The Banner Realm burned its own colours the day it won. It expects everyone else to do the same.', hearthwatch: 'The Commonwealth asked for the old banners to be given up. It never said what happens if they are not.' },
-        view: st => [null, S_('old_friend', 'They\'re burning the old colours in the square. I can\'t burn this one. I can\'t. My brother died under it.'), S_('old_friend', 'Let me keep it. I won\'t fly it. I just won\'t burn it.')],
+          broken_banner: 'The Banner Realm burned its own colors the day it won. It expects everyone else to do the same.', hearthwatch: 'The Commonwealth asked for the old banners to be given up. It never said what happens if they are not.' },
+        view: st => [null, S_('old_friend', 'They\'re burning the old colors in the square. I can\'t burn this one. I can\'t. My brother died under it.'), S_('old_friend', 'Let me keep it. I won\'t fly it. I just won\'t burn it.')],
         options: [{ id: 'burn', label: 'Take it to the fire yourself', hint: 'The law, kept. Your old friend will not forgive it soon.', go: st => { S.serve(st, ID, 25, { reason: 'burned an old banner' }); C.deed(st, ID, 'gray', 1, { tag: 'law' }); return said(['It burns quickly. Old cloth always does.']); } },
           { id: 'keep', label: 'Let them keep it', hint: 'A kindness. If the court hears of it, it will not be pleased.', go: st => { C.deed(st, ID, 'light', 2, { tag: 'mercy' }); gw(st, 2, 'let an old banner be'); return said([S_('old_friend', 'Thank you.'), 'The bundle goes back under the arm, and stays there.']); } },
           { id: 'report', label: 'Report them', hint: 'The court will reward it. Everyone at the well will know who did it.', go: st => { S.serve(st, ID, 35, { reason: 'reported an old banner' }); C.deed(st, ID, 'dark', 2, { public: true, tag: 'cruelty' }); return said(['The wardens come at dusk. The well is very quiet after that.']); } }] },

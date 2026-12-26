@@ -94,7 +94,7 @@
       // ---- Whitestone Abbey: the door open to everyone, the guilty too ----
       watch('meet_whitestone', 'agathe', 'whitestone_abbey', 'fig_agathe', st => early(st) && alive(st, 'hearthwatch') && !metIn(st, 'agathe', 'meet_whitestone'),
         'Whitestone Abbey, late. On paper it is a house of the Synod. In fact the Hearthwatch keeps it, and the fire in the hall is never let go out. Mother Agathe sits beside it, mending a blanket.',
-        ['Someone hammers on the door. A warden opens it, and a man half falls through: Crown colours, a bloody sleeve, no sword.',
+        ['Someone hammers on the door. A warden opens it, and a man half falls through: Crown colors, a bloody sleeve, no sword.',
           S_('deserter', 'Please. They\'re right behind me. Please.'),
           'They are. Three men with a warrant and a lantern stop on the step, and the one with the warrant puts his boot on the threshold.',
           S_('bounty_man', 'That man\'s a deserter, Mother. There\'s silver on his head. Send him out.'),

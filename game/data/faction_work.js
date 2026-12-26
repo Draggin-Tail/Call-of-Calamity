@@ -68,12 +68,12 @@
   // kind: { faction, name, minRank, targets (place types), hops, n (targets), steps(t[]), reward(lv), scene?: { setup, options: [{ id, label, cost?, effect(st) }] }, fight?: { name, enemies(lv), text } }
   C.CONTRACT_KINDS = {
     crown_patrol: { faction: 'crown', name: 'Ride the patrol', minRank: 0, targets: ['village', 'hamlet', 'town'], hops: 3, n: 2,
-      brief: t => 'Show the colours at ' + t.map(x => C.NODES[x].name).join(' and ') + '. Folk sleep better when they see a knight.',
+      brief: t => 'Show the colors at ' + t.map(x => C.NODES[x].name).join(' and ') + '. Folk sleep better when they see a knight.',
       steps: t => t.map(x => S_('visit', { at: x })), reward: lv => ({ gold: 20 + 5 * lv, standing: 25 }) },
     crown_bandits: { faction: 'crown', name: 'Clear the road', minRank: 0, targets: ['zone', 'hamlet'], hops: 3, n: 1,
       brief: t => 'Brigands are robbing travellers near ' + C.NODES[t[0]].name + '. Put an end to it.',
       steps: t => [S_('fight', { at: t[0] })], reward: lv => ({ gold: 30 + 6 * lv, standing: 35 }),
-      fight: { name: 'Road brigands', enemies: lv => OUTLAWS[lv > 5 ? 1 : 0], text: 'The brigands are where the sergeant said they would be, and they have seen your colours.' } },
+      fight: { name: 'Road brigands', enemies: lv => OUTLAWS[lv > 5 ? 1 : 0], text: 'The brigands are where the sergeant said they would be, and they have seen your colors.' } },
     crown_deserter: { faction: 'crown', name: 'Bring in a deserter', minRank: 1, targets: ['hamlet', 'village'], hops: 3, n: 1,
       brief: t => 'A deserter from the Marches garrison is hiding at ' + C.NODES[t[0]].name + '. Bring him in.',
       steps: t => [S_('scene', { at: t[0] })], reward: lv => ({ gold: 25 + 5 * lv, standing: 0 }),
@@ -324,7 +324,7 @@
       OPT(BB, 'trade', 'Offer the Crown a trade: a bandit\'s head for the rider', { serve: 30, help: { crown: 10 }, deed: ['light', 1], text: 'The captain takes the deal. Everyone pretends it was his idea.' })] } });
   K('banner_granary', { faction: BB, name: 'Raid a Crown granary', minRank: 2, targets: ['village', 'town'], hops: 5, n: 1, owners: ['crown'], brief: t => 'The Crown\'s granary at ' + names(t) + ' is full while the hamlets around it starve.', steps: one, reward: lv => ({ gold: 0, standing: 0 }),
     scene: { setup: 'The Crown granary\'s doors are open and the guards are at supper. Sacks to the rafters, while the hamlets round it are eating bark.', options: [
-      OPT(BB, 'give', 'Take it and hand it out to the hamlets', { serve: 40, gw: 4, harm: { crown: 20 }, deed: ['light', 2, true], text: 'Every hamlet for ten miles knows the Banner\'s colours by nightfall.' }),
+      OPT(BB, 'give', 'Take it and hand it out to the hamlets', { serve: 40, gw: 4, harm: { crown: 20 }, deed: ['light', 2, true], text: 'Every hamlet for ten miles knows the Banner\'s colors by nightfall.' }),
       OPT(BB, 'sell', 'Take it and sell it on to the Syndicate', { serve: 40, gold: 60, harm: { crown: 20 }, help: { syndicate: 10 }, deed: ['gray', 1], text: 'The Syndicate pays well and asks nothing.' }),
       OPT(BB, 'burn', 'Burn it, so the Crown goes hungry too', { serve: 50, gw: -3, harm: { crown: 30 }, deed: ['dark', 2, true], text: 'The smoke can be seen from Crown Keep. So can the hamlets\' faces.' })] } });
 

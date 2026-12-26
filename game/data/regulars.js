@@ -85,7 +85,7 @@
         reward: { friend: 40 },
         after: ['"Sang at a burying last week. Only one this time. A good season."', '"The lads ask about you. I tell them you count the dead. They understand that."'],
         war: '"War again. The Banner is marching to a tune I wrote, and I\'d rather it was not."',
-        union: '"One realm. Same lords, new colours. I have changed the words already."',
+        union: '"One realm. Same lords, new colors. I have changed the words already."',
         gone: '"The Banner is broken for good this time." Sorrel sings the whole of the old song, the true words, and the room goes quiet for her. In the morning she is gone.' },
       nebb: { name: 'Gaffer Nebb', desc: 'an old poacher with a tale for every scar', at: 'driftmoor_farm',
         steps: [{ line: '"Did I ever tell you about the grey hart? No, because we\'ve never met. Gaffer Nebb. I have poached every wood in the Marches and been caught in only half of them."' },

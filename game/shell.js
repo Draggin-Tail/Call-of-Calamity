@@ -781,7 +781,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       C.PLACE_TYPES.map(t => row(h('div', { class: 'n t-' + t }, typeIcon(t)), TYPE_KEY[t][0] + (count[t] ? ' (' + count[t] + ' known)' : ''), TYPE_KEY[t][1])),
       h('div', { class: 'sh-h', text: 'Rings' }),
       row(h('div', { class: 'n t-town', style: 'border-color:var(--gold);box-shadow:0 0 0 4px rgba(226,178,76,.55)' }, typeIcon('town')), 'You are here', 'The place your party stands in.'),
-      row(h('div', { class: 'n t-town', style: 'border-color:#c0392b' }, typeIcon('town')), 'Who holds it', 'The ring is the colour of the power that holds the place.'),
+      row(h('div', { class: 'n t-town', style: 'border-color:#c0392b' }, typeIcon('town')), 'Who holds it', 'The ring is the color of the power that holds the place.'),
       row(h('div', { class: 'n', style: 'width:30px;height:30px;border-style:dashed;opacity:.5;border-radius:50%', text: '?' }), 'Not yet found', 'A road leads there, but you have not been.'),
       h('div', { class: 'sh-h', text: 'Markers' }),
       row(mk('!', '#f2c14e', '#241a05'), 'Work offered', 'A job or contract you can take here.'),

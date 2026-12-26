@@ -80,7 +80,7 @@
       firstStrike: 'E',
       positions: { P: [[3, 8], [4, 8], [5, 8], [6, 8], [7, 8], [5, 9], [6, 9], [7, 9]], E: [[2, 6], [3, 6], [4, 6], [5, 6], [6, 6], [8, 6], [9, 6], [10, 6]] },
       objective: { type: 'edge', side: 'bottom', count: 4, label: 'Break out through the southern edge' },
-      text: 'It was meant to be a quiet visit to a village. The village is not quiet, and the men on the slope know your colours.',
+      text: 'It was meant to be a quiet visit to a village. The village is not quiet, and the men on the slope know your colors.',
       win: 'You are out and running, and nobody is quick enough to follow. The Synod will hear the story differently each time.',
       lose: 'The cordon closes. The Synod will ask, in due course, how you came to be inside it.' },
     { id: 'two_wards', name: 'Both wards', kind: 'two points', map: 'job_marches',

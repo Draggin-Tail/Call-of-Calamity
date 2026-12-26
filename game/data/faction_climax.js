@@ -214,8 +214,8 @@
           return said(['You stand, and walk to the head of the table.', 'Ilvane steps aside without a word. She looks almost relieved.']); }, st => fl(st).synod_tithe === 'taken' || C.lean(st, 'synod').lean === 'dark')]),
     // ===== Broken Banner =====
     beat('banner_captain', 'old_standard', null, st => rankOf(st, 'broken_banner') >= 3 && !fl(st).banner_captain,
-      'A Banner band has turned to plain banditry, robbing the villages the Banner swore to protect. They wear the old colours, so every village they rob blames the whole Banner.',
-      ['Old Standard\'s riders bring them in: thirty men in faded colours, and one at the front who still looks proud of it.',
+      'A Banner band has turned to plain banditry, robbing the villages the Banner swore to protect. They wear the old colors, so every village they rob blames the whole Banner.',
+      ['Old Standard\'s riders bring them in: thirty men in faded colors, and one at the front who still looks proud of it.',
         S_('bandit_leader', 'We rode at Marrow Ford, same as you, old man. We just stopped waitin\' for some bastard to pay us for it.'),
         S_('old_standard', 'Nobody\'s ever gonna pay any of us for it. That was never the bloody point.'),
         'He turns his back on them, and looks at you.',
@@ -225,7 +225,7 @@
        B('absorb', 'Take them back into the Banner under your eye', st => { fl(st).banner_captain = 'absorb'; S.serve(st, 'broken_banner', 30, { reason: 'more riders' }); C.deed(st, 'broken_banner', 'gray', 1);
           return said(['You cut them loose and put them under your own eye.', 'Thirty more riders. Some of them will even stay honest.']); }),
        B('lead', 'Lead them yourself', st => { fl(st).banner_captain = 'lead'; st.inventory.gold += 120; gw(st, -5, 'Banner banditry'); C.deed(st, 'broken_banner', 'dark', 2, { public: true });
-          return said([S_('bandit_leader', 'Now that\'s a captain.'), 'The villages learn to fear the old colours. Old Standard does not speak to you for a week.']); })]),
+          return said([S_('bandit_leader', 'Now that\'s a captain.'), 'The villages learn to fear the old colors. Old Standard does not speak to you for a week.']); })]),
     beat('banner_raid', 'old_standard', null, st => rankOf(st, 'broken_banner') >= 3 && !!fl(st).wil_consents && !fl(st).banner_raid,
       'Wil has a name now, and the Banner has a reason. Old Standard spreads a map across a wagon bed and weighs the corners down with stones.',
       [S_('old_standard', 'Greywatch Post. Forty of our riders in the cells under the gatehouse, waitin\' on the rope. Some of \'em were at Marrow Ford with me.'),
@@ -237,7 +237,7 @@
           return said(['It takes a night, and your Crown rank, and every favour you have.', 'The gate opens at dawn.']); }, st => rankOf(st, 'crown') >= 2),
        B('wait', 'Not yet', () => said([S_('old_standard', 'They\'ve waited this long. They\'ll wait a bit longer. They\'ll have to.')], { repeat: true }))]),
     beat('banner_bearer', 'old_standard', 'outlaws_rest', st => rankOf(st, 'broken_banner') >= 4 && !fl(st).banner_bearer,
-      'Outlaw\'s Rest, at sundown. Old Standard takes the banner down from the oak: the real one, the old king\'s colours, rotten at the edges.',
+      'Outlaw\'s Rest, at sundown. Old Standard takes the banner down from the oak: the real one, the old king\'s colors, rotten at the edges.',
       ['The camp goes quiet. Nobody has seen it off the branch in years.',
         S_('old_standard', 'Eighteen years I\'ve carried this. Through two wars and a hundred winters that felt like twenty. My arms are tired.'),
         S_('old_standard', 'Your turn. So tell me, and tell \'em all: where are you gonna carry it?')],

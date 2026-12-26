@@ -228,10 +228,10 @@
           { label: 'I wasn\'t going to wave.', then: [{ say: 'clerk', text: 'Good. A face kept to yourself is a cheap one.' }] }),
         // and you, with no colours
         { face: 'clerk', to: 'p0' }, ...look('clerk'),
-        { say: 'clerk', text: 'No colours on you. Every one of that lot\'d like to sell you some.' },
+        { say: 'clerk', text: 'No colors on you. Every one of that lot\'d like to sell you some.' },
         talk({ label: 'Maybe one of them is worth buying.', then: [{ say: 'clerk', text: 'Maybe. Read the price twice.' }] },
           { label: 'Then they can tell me what they\'re selling. All of it.', then: [{ say: 'clerk', text: 'Ha. Ask the crier how long the Interval lasts, and see how far that gets you.' }] },
-          { label: 'I\'ll choose my own colours.', then: [{ emote: 'clerk', mark: '…' }, { say: 'clerk', text: 'Everyone says that. Then winter comes.' }] })
+          { label: 'I\'ll choose my own colors.', then: [{ emote: 'clerk', mark: '…' }, { say: 'clerk', text: 'Everyone says that. Then winter comes.' }] })
         ].concat(last ? [{ narrate: last }] : [], [{ walk: 'clerk', to: [7, 20] }, { face: 'clerk', to: 'p0' }, { face: 'p0', to: 'up' }]); } },
 
     // ===== Inductions: the first real meeting with each power (data/faction_quests.js) =====

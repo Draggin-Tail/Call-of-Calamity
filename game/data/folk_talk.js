@@ -52,7 +52,7 @@
       wayfarers_rest: { past: `Thirty years of other people's contracts and my own knees. I took the last one that paid and ended up hiring out the young. They think I'm generous. I'm only sitting down.`,
         belief: `That a contract is a promise with a price, and you honour both. I\'ve been paid late, and never reneged.`,
         reason: `I like to see a boy come back from his first job with the same number of fingers. It\'s worth the work.`,
-        people: `The Banner's lads drink here under other colours, and I don't ask. I keep count of who leaves together. I left something in the wall at Carrow's Tower, and I'd like to know it's still there.`,
+        people: `The Banner's lads drink here under other colors, and I don't ask. I keep count of who leaves together. I left something in the wall at Carrow's Tower, and I'd like to know it's still there.`,
         war: `A war is good for hiring and bad for memory. I send boys who won\'t come back and pretend each one is the exception.`, peace: `Peacetime I can sit. I tell the old contracts to anyone who will listen. It\'s the closest I come to a pension.`,
         light: `A young sellsword says you shared a watch with him and didn\'t take the better half. Tell me if you need work.`, gray: `You do the job and take the pay. I respect that, and I have hired worse.`, dark: `A boy came back from a job where you were. He didn\'t say much. I took note.` },
       outlaws_rest: { past: `Lost a hand holding a line the Crown swore blind it\'d relieve by noon. Relief turned up next morning. So I cook now. A hand\'s a small price for being right about the bloody Crown.`,
