@@ -6,7 +6,7 @@
 // nothing worth it, no AP, cooldowns, no mana, blocked (a status or a need such as a corpse, a pet or a weapon).
 (function(){
 function step(E,u){
-  const {EFX,AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,abBonus,abMult,abPct,act,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,leapTo,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,onWinch,openGateBy,petOf,pushPath,reach,reachSafe,reviveSpots,riftTileOk,rifts,rockAt,rods,seq,shareAt,shoreSteps,slipMap,sp,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walkDist,walls,wells,wet,wilds}=E;
+  const {EFX,AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,abBonus,abMult,abPct,act,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,leapTo,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,byWinch,openGateBy,petOf,pushPath,reach,reachSafe,reviveSpots,riftTileOk,rifts,rockAt,rods,seq,shareAt,shoreSteps,slipMap,sp,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walkDist,walls,wells,wet,wilds}=E;
   const AI=CR.ai,L=left();
   if(u.freeStep&&u.freeStep.leap&&!(u.st.confused>0)){ // Hit and Fade: leap clear when that leaves fewer foes adjacent
     const press=p=>alive().filter(f=>f.team!==u.team&&!hidden(f)&&dist(f,p)<=1).length,away=p=>Math.min(99,...alive().filter(f=>f.team!==u.team).map(f=>dist(f,p)));
@@ -20,9 +20,9 @@ function step(E,u){
       if(best&&best.p<now){u.freeStep=true;const go=moveTo(u,best.x,best.y,0,2,false);u.freeStep=false;return seq(go,()=>true)}}
   }
   if(u.st.confused>0)return aiConfused(u,L);
-  if(gateShut()&&u.team!==GATE.team&&L>=AB.open_gate.c&&!isBlocked(u,'ability')){ // a shut gate: an attacker on the winch, or a step from it, opens the way
-    if(onWinch(u)){openGateBy(u);return true}
-    const [wx,wy]=GATE.winch;if(L>=moveCost(u)+AB.open_gate.c&&!u.hasMovedThisTurn&&!isBlocked(u,'move')&&reach(u).has(wx+','+wy)){return seq(moveTo(u,wx,wy),()=>true)}
+  if(gateShut()&&u.team!==GATE.team&&L>=AB.open_gate.c&&!isBlocked(u,'ability')){ // a shut gate: an attacker beside the winch, or a move from it, opens the way
+    if(byWinch(u)){openGateBy(u);return true}
+    if(L>=moveCost(u)+AB.open_gate.c&&!u.hasMovedThisTurn&&!isBlocked(u,'move')){const R=reach(u),to=GATE.beside.find(t=>R.has(t+''));if(to)return seq(moveTo(u,...to),()=>true)}
   }
   const ok=LO.rw.expand(u.ab,u).filter(a=>AB[a]&&!(AB[a].swap&&!AB[a].linkReach&&!AB[a].nw)&&!AB[a].swapPet&&cost(u,a)<=L&&!(AB[a].ct>0&&u.cast)&&!(u.cd[a]>0)&&!blockReason(u,a));
   // Why a turn ends with no skill used (design/ai_tactics.md, phase 1): read by the engines' telemetry.
