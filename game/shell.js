@@ -81,12 +81,13 @@
 .bar{height:6px;background:var(--rock);border-radius:3px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--ally)}
 .shchip{display:inline-block;padding:1px 8px;border-radius:99px;background:var(--rock);border:1px solid var(--line);font-size:12px;margin:0 4px 4px 0}
 .shchip.ok{border-color:var(--ok);color:var(--ok)}
-.mt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px;margin-bottom:12px}
-.mt-c{display:flex;flex-direction:column;gap:5px;align-items:stretch;padding:6px;border:1px solid var(--sl,rgba(217,178,90,.55));border-radius:6px;background:rgba(12,18,26,.86);color:inherit;cursor:pointer}
-.mt-c b{font:600 14px var(--serif,Georgia,serif);color:#f0c35e;text-align:center}
-.mt-two,.mt-big{display:grid;grid-template-columns:1fr 1fr;gap:4px}.mt-big{gap:8px;max-width:380px;margin:0 auto 12px}
+.mt-d{margin:0 0 6px;border:1px solid var(--sl,rgba(217,178,90,.55));border-radius:6px;background:rgba(12,18,26,.86)}
+.mt-d summary{display:flex;align-items:center;gap:10px;min-height:44px;padding:5px 12px 5px 6px;cursor:pointer;list-style:none}.mt-d summary::-webkit-details-marker{display:none}
+.mt-d summary b{flex:1;font:600 17px var(--serif,Georgia,serif);color:#f0c35e}
+.mt-d summary::after{content:'';width:8px;height:8px;margin-top:-4px;border:solid #f0c35e;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}.mt-d[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.mt-two{display:grid;grid-template-columns:44px 44px;gap:4px}.mt-d[open] .mt-two{display:none}.mt-d[open] summary{padding-left:12px}
+.mt-body{padding:4px 12px 12px}.mt-big{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:380px;margin:0 auto 12px}
 .mt-two img,.mt-big img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;border:1px solid #000;background:radial-gradient(circle at 50% 38%,#2a3c5e,#141820 75%)}
-.mt-nav{gap:8px;margin:10px 0 16px}.mt-nav>*{flex:1;min-width:0}
 .ds-card{text-align:left}.ds-tag{font:italic 17px/1.4 var(--serif,Georgia,serif);color:#f0c35e;margin:0 0 10px}.ds-p{margin:0 0 10px;line-height:1.5}.ds-li{margin:0 0 6px 4px;padding-left:14px;text-indent:-14px;line-height:1.45}.ds-end{font:700 20px/1.3 var(--serif,Georgia,serif);color:#f0c35e;text-align:center;margin:18px 0 6px}
 .sh-title{text-align:center;padding:calc(env(safe-area-inset-top) + 40px) 20px 20px}
 .sh-title h1{font:700 34px Georgia,serif;letter-spacing:.04em;margin:0 0 4px;color:var(--gold)}
@@ -567,7 +568,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
             h('div', { class: 'dim', text: new Date(s.updated).toLocaleString() })), btn('Load', () => loadSlot(s.slot), 'pri sm'))))] : null,
         h('div', { class: 'sh-h', text: 'Play' }),
         btn('New campaign', () => { view = 'new'; render(); }, 'pri full'), h('div', { style: 'height:8px' }),
-        btn('Meet the classes', () => { meetId = null; meetTop = 0; view = 'meet'; render(); }, 'full'), h('div', { style: 'height:8px' }),
+        btn('Meet the classes', () => { view = 'meet'; render(); }, 'full'), h('div', { style: 'height:8px' }),
         btn('Description', () => { view = 'about'; render(); }, 'full'), h('div', { style: 'height:8px' }),
         btn('Skirmish (battle prototype)', skirmish, 'full'), h('div', { style: 'height:8px' }),
         btn('Balance simulator', openSim, 'full'), h('div', { style: 'height:8px' }),
@@ -642,26 +643,18 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       h('div', { class: 'card ds-card' }, body)));
   }
   // ---------- meet the classes (texts in data/meet_classes.js, opened from the title menu) ----------
-  let meetId = null, meetTop = 0;   // the class that is open (null = the list), and how far down the list was
+  // Every class is its own drop-down, closed at first, so the screen is a short list and the player opens the ones they like (user, 2026-12-26).
   const MEET_GROUPS = [[1, 'Where everyone starts'], [2, 'Trained classes'], [3, 'Master classes']];
-  const meetIds = () => MEET_GROUPS.flatMap(([t]) => Object.keys(D.meet).filter(id => D.classes[id] && D.classes[id].tier === t));
   const meetFace = (id, sex) => h('img', { src: PORT.url({ primary: id, race: 'human', sex }, 'P'), alt: D.classes[id].name + (sex === 'f' ? ', woman' : ', man') });
+  const meetRow = id => { const text = D.meet[id], last = text.length - 1;
+    return h('details', { class: 'mt-d', 'data-class': id },
+      h('summary', {}, h('span', { class: 'mt-two' }, meetFace(id, 'm'), meetFace(id, 'f')), h('b', { text: D.classes[id].name })),
+      h('div', { class: 'mt-body ds-card' }, h('div', { class: 'mt-big' }, meetFace(id, 'm'), meetFace(id, 'f')),
+        text.map((t, k) => h(k === last ? 'div' : 'p', { class: k === last ? 'ds-end' : 'ds-p', text: t })))); };
   function meetScreen(c) {
-    const go = id => { const m = c.querySelector('.sh-main'); if (!meetId && m) meetTop = m.scrollTop; meetId = id; render(); };
-    if (!meetId) {
-      const main = h('div', { class: 'sh-main pad' },
-        h('div', { class: 'row sh-nh', style: 'margin-bottom:8px' }, btn('Back', () => { view = 'title'; render(); }, 'sm'), h('h2', { style: 'margin:0', text: 'Meet the classes' })),
-        MEET_GROUPS.map(([t, label]) => [h('div', { class: 'sh-h', text: label }),
-          h('div', { class: 'mt-grid' }, meetIds().filter(id => D.classes[id].tier === t).map(id =>
-            h('button', { class: 'mt-c', 'data-class': id, onclick: () => go(id) }, h('span', { class: 'mt-two' }, meetFace(id, 'm'), meetFace(id, 'f')), h('b', { text: D.classes[id].name }))))]));
-      c.appendChild(main); main.scrollTop = meetTop; return;
-    }
-    const ids = meetIds(), i = ids.indexOf(meetId), at = k => ids[(i + k + ids.length) % ids.length], K = D.classes[meetId], text = D.meet[meetId];
     c.appendChild(h('div', { class: 'sh-main pad' },
-      h('div', { class: 'row sh-nh', style: 'margin-bottom:8px' }, btn('Back', () => go(null), 'sm'), h('h2', { style: 'margin:0', text: 'Meet the ' + K.name })),
-      h('div', { class: 'card ds-card', 'data-meet': meetId }, h('div', { class: 'mt-big' }, meetFace(meetId, 'm'), meetFace(meetId, 'f')),
-        text.map((t, k) => h(k === text.length - 1 ? 'div' : 'p', { class: k === text.length - 1 ? 'ds-end' : 'ds-p', text: t }))),
-      h('div', { class: 'row mt-nav' }, btn('\u2039 ' + D.classes[at(-1)].name, () => go(at(-1)), 'grow'), btn(D.classes[at(1)].name + ' \u203a', () => go(at(1)), 'grow'))));
+      h('div', { class: 'row sh-nh', style: 'margin-bottom:8px' }, btn('Back', () => { view = 'title'; render(); }, 'sm'), h('h2', { style: 'margin:0', text: 'Meet the classes' })),
+      MEET_GROUPS.map(([t, label]) => [h('div', { class: 'sh-h', text: label }), Object.keys(D.meet).filter(id => D.classes[id] && D.classes[id].tier === t).map(meetRow)])));
   }
   function openSim() { location.href = 'sim.html'; } // the headless balance simulator, same folder as this page. In this tab: a new one can stay blank on a phone. It has its own link back
   function skirmish() { showShell(false); document.body.classList.remove('campaign'); if (window.showSetup) window.showSetup(); }
