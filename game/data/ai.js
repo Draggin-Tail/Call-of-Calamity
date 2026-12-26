@@ -310,7 +310,11 @@ function step(E,u){
     if(fx.roused)return self(n3&&hpOf(u)>0.45?2+n3*1.3+(pals.some(m=>near(m,2)&&hpOf(m)<hpOf(u))?2:0):0);
     if(fx.not_yet)return self(n3&&hpOf(u)<0.6&&!(u.st.not_yet>0)?9:0);
     if(fx.undying){for(const t of targets(u,a)){const n=threat(t);if(n&&hpOf(t)<0.55&&!(t.st.undying>0))onU(t,3+n*2+(0.55-hpOf(t))*14)}return}
-    if(fx.linger||fx.overload){if(u.st.linger>0||u.st.overload>0||u.cast)return;const S=u.ab.filter(x=>spells(x)&&reachFoe(x));if(!S.length)return;const top=Math.max(...S.map(x=>LO.base(u,LO.resolve(u,AB[x]))))/lvl,crowd=Math.max(0,...vis.map(f=>near(f,1)));return self(fx.overload?top*0.55*(near(u,2)?0.4:1):1+crowd*A.lingerPer/lvl*1.1)}
+    if(fx.skyfall){if(u.st.skyfall>0||u.cast)return; // Skyfall: worth it when the best spell is blocked, or would run through a friend
+      const S=u.ab.filter(x=>spells(x)&&N.skies(AB[x]));if(!S.length)return;
+      const best=()=>{let b=0;for(const x of S){const R=LO.resolve(u,AB[x]);for(const f of vis){if(!inRange(u,aimSpec(R),f.x,f.y))continue;if(groundTargeted(R)){const fp=aoeFootprint(u,R,f);if(fp.blocked||!fp.hit.has(f.x+','+f.y)||pals.some(m=>fp.hit.has(m.x+','+m.y)))continue}else if(!canHit(u,R,u,f))continue;b=Math.max(b,Math.min(f.hp,LO.elemHit(LO.base(u,R)*LO.nw.skyMult(u,R),f,LO.pv.elementOf(R)))/lvl*foc(f))}}return b};
+      const now=best();u.st.skyfall=1;let then;try{then=best()}finally{u.st.skyfall=0}return self(then>now?(then-now)*0.9:0)}
+    if(fx.linger){if(u.st.linger>0||u.cast)return;const S=u.ab.filter(x=>spells(x)&&reachFoe(x));if(!S.length)return;const crowd=Math.max(0,...vis.map(f=>near(f,1)));return self(1+crowd*A.lingerPer/lvl*1.1)}
     if(A.playOn)return self(!u.playing&&vis.some(f=>dist(f,u)<=7)?4:0);
     if(fx.dread_chain){for(const t of pick(a,targets(u,a)))if(!(t.st.dread_chain>0)&&!isBlocked(t,'forcedMove'))onU(t,2+(reachOf(t)>=AI.rangedMinRange?3.5:0)+(1-hpOf(t)));return}
     if(fx.soul_claim){if(LO.minionRoom(units,u)<1)return;for(const t of pick(a,targets(u,a)))if(!(t.st.soul_claim>0))onU(t,1.5+(1-hpOf(t))*7);return}

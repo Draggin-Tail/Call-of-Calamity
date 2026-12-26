@@ -574,11 +574,11 @@
   L.focused = (u, A) => !!(u && u.st && u.st.focus > 0 && u.wpn && u.wpn.ranged && L.usesWeapon(A));
   // Aim (Marksman): gained by Steady Aim, lost on a Move or a dash. The third stack grants Focus.
   L.aimGain = u => { const R = G().combatRules.aim, was = u.aim || 0; u.aim = Math.min(R.max, was + 1); if (u.aim === R.max && was < R.max) { u.st.focus = Math.max(u.st.focus || 0, R.focusTurns); return true; } return false; };
-  L.aimMult = (u, A) => (A && A.spendAim && u ? 1 + (u.aim || 0) * A.spendAim.per : 1) * L.nw.over(u, A);
+  L.aimMult = (u, A) => (A && A.spendAim && u ? 1 + (u.aim || 0) * A.spendAim.per : 1) * L.nw.skyMult(u, A);
   // Quarry (Tracker): the hunter's statuses on its Quarry last a turn longer.
   L.quarryStretch = (src, t, k, v) => { if (!src || !t || src.quarry !== t || !(t.st.quarry > 0) || k === 'quarry') return v; const D = SSR()[k] || {}; if (Array.isArray(v)) return k === 'regen' ? v : [v[0] + 1, v[1]]; return D.negative && typeof v === 'number' ? v + 1 : v; };
   // A splash may hit its centre harder than the hexes beside it (Volley).
-  L.areaShare = (A, f, ctr) => A && A.rimShare && ctr && f.size !== 7 && !(f.x === ctr.x && f.y === ctr.y) ? A.rimShare : 1;
+  L.areaShare = (A, f, ctr) => A && A.coreShare && ctr && (f.size === 7 || (f.x === ctr.x && f.y === ctr.y)) ? A.coreShare : A && A.rimShare && ctr && f.size !== 7 && !(f.x === ctr.x && f.y === ctr.y) ? A.rimShare : 1;
   // Multiplier of a critical hit; Feral raises it (and is spent by that crit).
   L.critMult = u => { let m = LR().critMultiplier; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].critMultiplier && u.st[k] > 0) m = Math.max(m, S[k].critMultiplier); return m; };
   L.spendCritStatus = u => { const S = SSR(); if (u && u.st) for (const k in S) if (S[k].critMultiplier) u.st[k] = 0; };
@@ -1269,7 +1269,7 @@
   // ---- Casts: aimed at a unit (the cast follows it) or at a hex, empty ones included. Both engines keep u.cast = { a, t, tile, meter, need, ... }: t is the unit followed, tile where it would land now. ----
   // how a skill's cast can be aimed: 'unit' (one target), 'area', or null (no cast time, centred on the caster, or a summon)
   L.castAims = A => !A || !(A.ct > 0) || A.self || A.corpse || !['dmg', 'debuff', 'heal', 'buff'].includes(A.k) ? null : A.area ? 'area' : 'unit';
-  L.castNeed = (u, A) => { const C = G().combatRules.cast; if (A.late) return G().combatRules.turn.meterThreshold; return Math.ceil(Math.max(C.minThreshold, Math.min(C.maxCt, A.ct) - (u.castHaste || 0) - L.pv.haste(u))); };
+  L.castNeed = (u, A) => { const C = G().combatRules.cast; return Math.ceil(Math.max(C.minThreshold, Math.min(C.maxCt, A.ct) - (u.castHaste || 0) - L.pv.haste(u))); };
   // may u's cast of A follow t? Never one it fears; an attack never its caster; a buff only its own side
   L.castFollows = (u, A, t) => !!t && !L.fears(u, t) && (A.k === 'buff' ? t.team === u.team && !t.totem : A.k === 'heal' ? !t.totem : (L.castAims(A) === 'area' || t !== u) && !t.gate && (A.k === 'dmg' || !t.totem));
   // keeps each cast on the unit it follows; one that fell or went out of sight leaves the cast on the hex it was last seen on
@@ -1641,14 +1641,16 @@
   const sparked = new WeakMap(), kin = (n, r) => { source.set(n, source.get(r) || r); return n; };
   NW.shape = (u, r) => {   // the end of L.resolve: what the holder's state makes of a skill
     if (r.wildEl && u.wildNext) { let m = sparked.get(r); if (!m) sparked.set(r, m = {}); r = m[u.wildNext] || (m[u.wildNext] = kin(Object.assign({}, r, { n: r.n + ' (' + L.cap(u.wildNext) + ')', parts: r.parts.map(p => Object.assign({}, p, { element: u.wildNext })), tags: r.tags.map(t => t === 'fire' ? u.wildNext : t) }), r)); }
-    if (on5(u, 'overload') && NW.shapes(r)) { let m = sparked.get(r); if (!m) sparked.set(r, m = {}); r = m.late || (m.late = kin(Object.assign({}, r, { ct: 100, late: 1 }), r)); }
+    if (falling(u) && NW.skies(r) && !r.skyfall) { let m = sparked.get(r); if (!m) sparked.set(r, m = {}); r = m.sky || (m.sky = kin(Object.assign({}, r, r.shot === 'bolt' ? { shot: 'lob' } : null, r.sky, { skyfall: 1 }), r)); }
     return r; };
-  // ---- Linger and Overload: metamagic for the next damage spell ----
+  // ---- Linger and Skyfall: metamagic for the next damage spell ----
+  // Skyfall (design/wizard_metamagic.md): a straight bolt falls from overhead (`shot: 'lob'`), and a skill's own `sky` block says what else changes. A spell it can't change doesn't use it up.
   NW.shapes = A => !!A && A.k === 'dmg' && L.isSpell(A) && !A.isAttack;
-  NW.meta = (u, A, meta) => { if (!NW.shapes(A) || !(on5(u, 'linger') || on5(u, 'overload'))) return meta; const m = Object.assign({}, meta);
-    if (on5(u, 'linger')) { m.linger = true; u.st.linger = 0; } if (on5(u, 'overload')) { m.overload = true; u.st.overload = 0; } return m; };
-  const loaded = u => u.metaNow ? !!u.metaNow.overload : on5(u, 'overload');
-  NW.over = (u, A) => u && NW.shapes(A) && loaded(u) ? 2 : 1;
+  NW.skies = A => NW.shapes(A) && !!(A.skyfall || A.sky || A.shot === 'bolt');
+  const falling = u => u.metaNow ? !!u.metaNow.skyfall : on5(u, 'skyfall');
+  NW.meta = (u, A, meta) => { const sky = on5(u, 'skyfall') && NW.skies(A); if (!NW.shapes(A) || !(on5(u, 'linger') || sky)) return meta; const m = Object.assign({}, meta);
+    if (on5(u, 'linger')) { m.linger = true; u.st.linger = 0; } if (sky) { m.skyfall = true; u.st.skyfall = 0; } return m; };
+  NW.skyMult = (u, A) => u && A && A.skyPower && !(u.metaNow ? u.metaNow.widen : on5(u, 'widen')) ? A.skyPower : 1;   // Lightning on one hex; widened to a burst it hits as usual
   // ---- buffs that can be lifted, best first ----
   const LOOT = ['deathSave', 'undying', 'shield', 'empowered', 'steeled', 'breath', 'orders', 'haste', 'evasion', 'thorns', 'regen', 'bloodthirst', 'warded', 'clarity', 'standfast', 'farsight', 'quick', 'feral', 'rage', 'focus', 'tranquil', 'unmovable', 'vanish'];
   NW.best = t => LOOT.find(k => SSR()[k] && (SSR()[k].tick ? t.st[k] : t.st[k] > 0)) || null;
@@ -1660,7 +1662,6 @@
     if (A.playOn && !u.lastSong) return 'Play an area song first.';
     if ((A.finale || A.verseWide) && !(u.songs && u.songs.length)) return 'No verse is waiting.';
     if (A.follows && u.merged) return 'Your Warder is with you.';
-    if (A.fx && A.fx.overload && u.cast) return 'Finish your cast first.';
     return ''; };
   // Smoke Pot, Plant the Shield: may s not aim at t from where it stands? (a foe, 2 or more hexes off)
   const inSmoke = t => on().rains().some(r => r.kind === 'smoke' && r.tiles.has(t.x + ',' + t.y));

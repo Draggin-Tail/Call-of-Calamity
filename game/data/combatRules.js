@@ -137,7 +137,7 @@ window.GAME_DATA.combatRules = {
 
   // Rune Guard (design/rune_guard.md). Indexed by stacks held. self/ally: percent resist to the rune's element (200 = absorbed: it heals). power: release damage per stack, x Magic.
   runes: {
-    max: 3, self: [0, 25, 50, 200], ally: [0, 12, 25, 50], allyTurns: 2, power: 0.6, chain: { share: 0.6, radius: 2 }, wardShield: 0.4,
+    max: 3, self: [0, 25, 50, 200], ally: [0, 12, 25, 50], allyTurns: 2, power: 0.5, chain: { share: 0.6, radius: 2 }, wardShield: 0.4,
     armor: 5, burnBack: 0.12, shockBack: 4,   // against weapons, per stack: Frost armor %, Fire damage to a melee attacker x Magic, Storm turn meter taken from any attacker
     kinds: {
       fire:     { n: 'Fire',  shape: s => ({ area: 'ring', self: 1, radius: s }),   fx: ma => ({ burn: [3, Math.max(1, Math.round(ma * 0.1))] }) },
@@ -295,7 +295,7 @@ window.GAME_DATA.combatRules = {
     not_yet:        { label: 'Not Yet', desc: 'Not Yet: the next killing blow leaves it on 1 HP with a turn at once. It falls after that turn unless it kills.' },
     undying:        { label: "Martyr's Prayer", decrement: 'ownTurnEnd', desc: "Martyr's Prayer: cannot drop below 1 HP." },
     linger:         { label: 'Linger', decrement: 'ownTurnEnd', desc: 'Linger: its next damage spell stays on the ground for 2 turns.' },
-    overload:       { label: 'Overload', decrement: 'ownTurnEnd', desc: 'Overload: its next damage spell has double damage, and lands just before its next turn.' },
+    skyfall:        { label: 'Skyfall', decrement: 'ownTurnEnd', desc: 'Skyfall: its next damage spell falls from overhead, past cover and anyone in the way.' },
     dread_chain:    { negative: true, label: 'Chain of Dread', decrement: 'ownTurnEnd', desc: 'Chain of Dread: ending a turn more than 2 hexes from the Shadowknight drags it back in Fear.' },
     soul_claim:     { negative: true, label: 'Claimed Soul', decrement: 'ownTurnEnd', desc: 'Claimed Soul: if it falls, a Skeleton Warrior rises from its body for the Necromancer.' },
     trial:          { negative: true, label: 'Trial by Combat', decrement: 'ownTurnEnd', desc: 'Trial by Combat: it and its Paladin deal 30% more to each other and 30% less to anyone else.' },
@@ -433,7 +433,7 @@ window.GAME_DATA.combatRules = {
       gainManaPct:  '{pct, target}  restores pct% of the mana pool (at least 1)',
       gainShade:    '{amount, target}  adds Shadow Charge (combatRules.shade)',
       gainLedger:   '{amount, target}  adds to the unit\'s Martyr\'s Ledger (Paladin; capped at combatRules.ledger.maxHpPct of max HP)',
-      reduceCooldown: '{ability?, amount, target}',
+      reduceCooldown: '{ability?, longest?, amount, target}',
       modifyDamage: '{flat?, mult?}  changes the damage in an onDamaged / onAllyDamaged event',
       stagger:      '{amount, target}  pushes the target back on the turn meter and cancels its cast',
       cancelCast:   '{target}',

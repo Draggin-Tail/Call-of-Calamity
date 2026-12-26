@@ -879,7 +879,7 @@ function forecast(A){
   if(halted)top=`<div class="say">${esc(halted.n)} will stop this charge before it lands (None Shall Pass).</div>`;
   else if(main&&main.num!==null)top=`${main.label==='Damage'?`<div class="s">◎ ${main.hit}%${main.hit&&main.crit?`<br>✦ ${main.crit}% for ${main.critDmg}`:''}</div>`:''}<div class="num ${main.cls}">${main.num}</div><div class="d">${main.label}${main.ko?`<br><i class="ko">${main.ko}</i>`:''}</div>`;
   else top=`<div class="say">${ps&&ps.stop&&!ps.stop.unit?'Blocked by '+esc(ps.stop.name)+': this will do nothing.':main&&ex.length?esc(ex.splice(0).join(' · ')):preview.spot?'No one is there now. It takes whoever stands there when it lands.':A.k==='rift'?'Opens a rift end on that tile.':A.k==='totem'?'Plants it there. Allies shaded green stand in its aura.':A.place?{advance:'They walk there now. Traps and zones still count.',drive:'The Quarry is pushed there. Falls, traps and walls hurt it.',spring:'It goes off now, with any trap chained to it.',root:'You sink into the ground and rise there.'}[A.place]||esc(placeSay(A)):A.k==='zone'?LO.nw.zoneTip(A):A.revive?'Brings the fallen ally back at '+Math.round(A.revive.hp*100)+'% health.':A.k==='summon'?'Summons '+esc((JOBS[A.summonId||'skeleton']||{name:'a minion'}).name)+' on that tile.':A.k==='trap'?'Hides it on that tile. Only your team can see it.':main?esc(LO.pctDesc(A,active)):'Nothing stands in the area.'}</div>`;
-  const mc=manaCost(active,mode),bits=[A.n,mc?mc+' MP':'',A.cd?'cooldown '+A.cd:'',A.late?'lands next turn':A.ct>0&&!raiseSpots(active,mode).length?'cast time '+Math.min(CR.cast.maxCt,A.ct)+'%':''].filter(Boolean);
+  const mc=manaCost(active,mode),bits=[A.n,mc?mc+' MP':'',A.cd?'cooldown '+A.cd:'',A.ct>0&&!raiseSpots(active,mode).length?'cast time '+Math.min(CR.cast.maxCt,A.ct)+'%':''].filter(Boolean);
   return{main,prim,html:`<span class="atk">${esc(bits.join(' · '))}</span><div class="pred conf"><div class="fp">${top}</div>${ex.length?`<div class="ex">${esc(ex.join(' · '))}</div>`:''}${rest.map(effRow).join('')}</div>`};
 }
 // The pill while a move waits for its answer: how far, how much higher, and who stands beside you there
@@ -983,7 +983,7 @@ function advance(){
       if(u.follows||u.obj)continue; // the Warder acts right after its master; a map object never acts
       const own=LO.nw.owed(u),at1=own?0:Math.max(0,(CR.turn.meterThreshold-u.meter)/sp(u)); // Not Yet: a turn at once
       evs.push({t:at1,p:own?-1:1,team:u.team==='P'?0:1,u});
-      if(u.cast)evs.push({t:u.cast.late?at1:Math.max(0,(u.cast.need-u.cast.meter)/sp(u)),p:0,team:0,u,cast:true});
+      if(u.cast)evs.push({t:Math.max(0,(u.cast.need-u.cast.meter)/sp(u)),p:0,team:0,u,cast:true});
     }
     evs.sort(evSort);const e=evs[0];
     alive().forEach(u=>{const d=e.t*sp(u);u.meter+=d;if(u.cast)u.cast.meter+=d});
@@ -1582,7 +1582,7 @@ function act(u,a,t,aim,how){
   if(g){if(!aim)aim=t?{x:t.x,y:t.y}:{x:u.x,y:u.y};aim=aimOf(u,metaA(u,A)||A,aim);t=null} // ground skills lock a tile, not a unit
   let meta=null; // Metamagic: the next spell takes Widen / Reach / Twin and uses them up
   if(LO.isSpell(A)&&A.k!=='self'&&A.k!=='summon'&&(u.st.widen>0||u.st.reach>0||u.st.twin>0)){meta={widen:u.st.widen>0,reach:u.st.reach>0,twin:u.st.twin>0};u.st.widen=u.st.reach=u.st.twin=0}
-  meta=LO.nw.meta(u,A,meta); // Linger, Overload
+  meta=LO.nw.meta(u,A,meta); // Linger, Skyfall
   spent+=cost(u,a);if(qcOn(u,a))u.st.quickcast=0;u.rushCut=false;noteAbility(u,a,t);u.landAt=null;if(a==='blink_strike')LO.freeCastEnd(u);if(u.hp<=0)return;payHp(u,A);
   if(LO.nw.rushShort(u,A,t))return; // the charge was stopped before it got there
   LO.lienUse(u,A); // a lien: each skill adds to what is owed
@@ -1644,7 +1644,7 @@ function summon(u,a,x,y){
 }
 function startCast(u,a,t,tile,meta){
   const A=LO.resolve(u,AB[a]);
-  u.cast={a,t:t||null,tile:tile||(t?{x:t.x,y:t.y}:null),meter:0,need:meta&&meta.overload?CR.turn.meterThreshold:LO.castNeed(u,A),late:!!(meta&&meta.overload),meta:meta||null}; // t: the unit it follows; tile: where it would land now (LO.castTrack)
+  u.cast={a,t:t||null,tile:tile||(t?{x:t.x,y:t.y}:null),meter:0,need:LO.castNeed(u,A),meta:meta||null}; // t: the unit it follows; tile: where it would land now (LO.castTrack)
   say(`${u.n} begins casting ${A.n}`);if(window.FX&&FX.chargeStart)FX.chargeStart(u,a,tile||(t?{x:t.x,y:t.y}:null));
   fire('onCastStart',u,{ability:a,target:t,subject:t,byOwner:true});
 }
@@ -1864,7 +1864,7 @@ function resolveAct(u,a,t,tile,over0){
     if(meta.twin&&A.twin==='chain'){for(const[h,pp]of pDone.slice()){const f=enemies().filter(x=>x!==h&&dist(x,h)<=MM.chainRange).sort((x,y)=>dist(x,h)-dist(y,h))[0];if(f&&pp>0){say(`Lightning chains to ${f.n}`);if(window.FX&&FX.chainArc)FX.chainArc(h,f);tot+=strike(u,f,Math.max(1,Math.round(pp*MM.chainFraction)),A,a)}}}
     if(meta.twin&&A.twin==='repeat'){
       const t2=t&&t.hp>0&&!hidden(t)?t:enemies().filter(f=>canHit(u,A,u,f)).sort((x,y)=>dist(x,u)-dist(y,u))[0];
-      if(t2&&!over){say(`${A.n} is cast again`);SCALE=MM.twinFraction;u.metaNow={widen:meta.widen,reach:meta.reach,echo:1};try{resolveAct(u,a,t2,undefined)}finally{SCALE=1;u.metaNow=meta}}
+      if(t2&&!over){say(`${A.n} is cast again`);SCALE=MM.twinFraction;u.metaNow={widen:meta.widen,reach:meta.reach,skyfall:meta.skyfall,echo:1};try{resolveAct(u,a,t2,undefined)}finally{SCALE=1;u.metaNow=meta}}
     }
   }
   LO.shadeAfter(u,A,pDone);u.shadeNow=null;u.debtNow=0;
@@ -2489,14 +2489,14 @@ async function moveTo(u,x,y,mcost=moveCost(u),mvr=moveRange(u),std=true,jb=0,aid
 }
 
 function queue(n=CR.turn.previewQueueLength){
-  const sim=alive().filter(u=>(!u.follows&&!u.obj&&!u.lurk)||u===active).map(u=>({u,m:u.meter,c:u.cast?{m:u.cast.meter,need:u.cast.need,late:u.cast.late,a:u.cast.a}:null,own:LO.nw.owed(u)}));
+  const sim=alive().filter(u=>(!u.follows&&!u.obj&&!u.lurk)||u===active).map(u=>({u,m:u.meter,c:u.cast?{m:u.cast.meter,need:u.cast.need,a:u.cast.a}:null,own:LO.nw.owed(u)}));
   const me=sim.find(x=>x.u===active),out=me?[{u:active,now:true}]:[]; // active can be dead when poison ends the game
   if(me)me.m=-spent*CR.turn.meterPenaltyPerPointSpent;
   while(out.length<n&&sim.length){
     const evs=[];
     for(const x of sim){
       const at1=x.own?0:Math.max(0,(CR.turn.meterThreshold-x.m)/sp(x.u));evs.push({t:at1,p:x.own?-1:1,team:x.u.team==='P'?0:1,x});
-      if(x.c)evs.push({t:x.c.late?at1:Math.max(0,(x.c.need-x.c.m)/sp(x.u)),p:0,team:0,x,cast:true});
+      if(x.c)evs.push({t:Math.max(0,(x.c.need-x.c.m)/sp(x.u)),p:0,team:0,x,cast:true});
     }
     evs.sort(evSort);const e=evs[0];
     sim.forEach(x=>{const d=e.t*sp(x.u);x.m+=d;if(x.c)x.c.m+=d});
@@ -2805,7 +2805,7 @@ function drawBoard(mm,tg,stl,A){
   const castAt=new Map(); // tile -> casters aiming at it (render() keeps a following cast on its unit: LO.castTrack)
   for(const c of alive())if(c.cast){const T=c.cast.tile;if(T)castAt.set(T.x+','+T.y,1)}
   const castFp=new Set(); // faint footprint of pending area casts
-  for(const c of alive())if(c.cast){const A3=AB[c.cast.a];if(A3.area&&c.cast.tile)aoeFootprint(c,A3,c.cast.tile).tiles.forEach(t=>castFp.add(t))}
+  for(const c of alive())if(c.cast){const A3=AB[c.cast.a];if(A3.area&&c.cast.tile){const m0=c.metaNow;c.metaNow=c.cast.meta||m0;try{aoeFootprint(c,LO.resolve(c,A3),c.cast.tile).tiles.forEach(t=>castFp.add(t))}finally{c.metaNow=m0}}} // with the metamagic it was cast with
   const P2=(wx,wy,z)=>{const [rx,ry]=rot(wx-CEN.x,wy-CEN.y,th);return[w/2+rx*R,cys+ry*R*KY-z,ry]};
   FXP={P2,R};
   const NUD=(x,y)=>window.CITY?VMODE!=='top'&&CITY.lid(x,y,rot,th)||CITY.nudge(x,y):[0,0]; // in a city, units beside a side wall stand a little clear of it
