@@ -1768,8 +1768,9 @@
   NW.halt = (m, from) => { const E = on(); if (!E || !from || m.hp <= 0) return false; const w = stopper(m, { x: from[0], y: from[1] }, m); if (w) E.say(`${m.n} is stopped by ${w.n}`); return !!w; };
   // ... and so must one that dashes or charges in (user, 2026-12-25). Leaps, blinks and teleports go over it.
   // cells: the hexes run through, in order. Returns null, or how many of them the runner gets (n) before `by` stops it: the last free one.
-  NW.rushCut = (m, cells, free) => { if (!on()) return null; let prev = { x: m.x, y: m.y };
-    for (let i = 0; i < cells.length; i++) { const by = stopper(m, prev, cells[i]); if (by) { let n = i + 1; while (n > 0 && !free(cells[n - 1].x, cells[n - 1].y)) n--; return { n, by }; } prev = cells[i]; }
+  // A shut siege gate, or the wall beside it, stops a charge too (user, 2026-12-26): barred() names it and the first cell it bars.
+  NW.rushCut = (m, cells, free) => { if (!on()) return null; let prev = { x: m.x, y: m.y }; const bar = on().barred ? on().barred(m, cells) : null;
+    for (let i = 0; i < cells.length; i++) { const by = bar && bar.i === i ? bar : stopper(m, prev, cells[i]); if (by) { let n = i + 1; while (n > 0 && !free(cells[n - 1].x, cells[n - 1].y)) n--; return { n, by }; } prev = cells[i]; }
     return null; };
   const RUSH = new Set(['shield_charge', 'reaving_charge', 'zealous_charge', 'fall_back']);   // the skills that run to where they land
   // Root and Pin stop every dash, charge and leap outright: the skill cannot be used. A blink or teleport still works (user, 2026-12-25).
@@ -1778,7 +1779,7 @@
   NW.blinkKind = id => BLINK[id] || null;
   // A charge, leap or blink that cannot get beside its target may not be aimed at it: it used to strike from where it stood, like a shot (user, 2026-12-25).
   NW.canLand = (u, id, t) => { const bl = BLINK[id] === 'beside'; if (!bl && !LEAPS.has(id) && !(RUSH.has(id) && id !== 'fall_back')) return true;
-    const E = on(); if (!E || !E.rushHex || E.dist(u, t) <= NW.reachOf(u)) return true; return !E.blocked(u, bl ? 'blink' : 'dash') && !!E.rushHex(u, id, t); };
+    const E = on(); if (!E || !E.rushHex || E.dist(u, t) <= NW.reachOf(u)) return true; if (E.blocked(u, bl ? 'blink' : 'dash') || !E.rushHex(u, id, t)) return false; const by = NW.rushFails(u, id, t); return !(by && by.gate); };
   NW.dashes = (A, id) => RUSH.has(id) || LEAPS.has(id) || !!A.trample || A.k === 'move';
   const lineTo = (a, b) => { const SH = window.GAME_SHAPES, p = SH.toCube(a.x, a.y), q = SH.toCube(b.x, b.y), n = on().dist(a, b), out = [];
     for (let i = 1; i <= n; i++) { const fq = p.q + (q.q - p.q) * i / n + 1e-6, fr = p.r + (q.r - p.r) * i / n + 2e-6, fs = -fq - fr; let cq = Math.round(fq), cr = Math.round(fr); const cs = Math.round(fs), dq = Math.abs(cq - fq), dr = Math.abs(cr - fr), ds = Math.abs(cs - fs);

@@ -1923,6 +1923,8 @@ const PVENV={units:()=>units?alive():[],dist:(a,b)=>dist(a,b),ht:(x,y)=>ht(x,y),
   banners:()=>banners,traps:()=>traps,wilds:()=>wilds,rains:()=>rains,reach:(u,n)=>reach(u,n),walk:(u,x,y,n)=>moveTo(u,x,y,0,n,false),leap:(u,x,y)=>leapTo(u,x,y),pushPath:(t,from,n)=>pushPath(t,from,n,'push'),blocked:(u,k)=>isBlocked(u,k),inRange:(u,A,x,y)=>inRange(u,A,x,y),
   chain:r=>{springChain(r,null);checkEnd()},free:(u,x,y)=>freeHex(u,x,y)&&!noStop(x,y),canAttack:(w,t)=>{if(t.hp<=0||w.hp<=0||!LO.canRiposte(w,t)||blockReason(w,w.attackId)||hidden(t,w))return false;const A=LO.resolve(w,AB[w.attackId]);return canHit(w,A,w,t)&&!(A.throwAside&&dist(w,t)>1)},
   show:(A,el,u,aim)=>{if(window.FX)FX.cast(u,'rune_release',Object.assign({k:'dmg',tags:['spell','area',el],parts:[{stat:'magic',k:1,element:el}]},A),null,A.self?{x:u.x,y:u.y}:{x:aim.x,y:aim.y})},
+  // a charge runs along the ground: not through a shut gate, nor up the wall it stands in (a sheer face of 2 levels or more; stairs are fine)
+  barred:(u,cells)=>{if(!gateShut()||!cells.length)return null;const i=cells.findIndex((c,j)=>{const p=j?cells[j-1]:u;return gateAt(c.x,c.y)||ht(c.x,c.y)-ht(p.x,p.y)>=2});return i<0?null:{i,gate:true,n:gateAt(cells[i].x,cells[i].y)?'the shut gate':'the wall'}},
   rushHex:(u,id,t)=>{const e=(AB[id].triggers||[]).flatMap(g=>g.effects||[]).find(e=>e.type==='teleport');return e&&(e.mode==='towardTarget'||e.mode==='behindTarget')?TA.hexFor(u,e.mode,t,e.hexes):null},
   tiles:(A,u,aim)=>SH.footprint(A,u,aim,inb),caught:(A,u,aim)=>{const f=SH.footprint(A,u,aim,inb);return alive().filter(m=>f.some(([x,y])=>covers(m,x,y)))},ap:n=>{bonus+=n},
   tell:(u,t)=>{if(tm(u)===VIEWER)say(t)},
@@ -3384,7 +3386,7 @@ async function tap(x,y){
   }else{
     const CA=LO.resolve(active,AB[mode]);
     if(ut&&LO.fears(active,ut)){preview=null;inspect='';render();$('hint').textContent=`${active.n} fears ${ut.n} and cannot target them.`;return}
-    if(ut&&ut!==active&&!hidden(ut,active)&&!LO.nw.canLand(active,mode,ut)&&dist(active,ut)<=CA.r+1){preview=null;inspect='';render();$('hint').textContent=`There is no free hex beside ${ut.n} that ${CA.n} can reach.`;return}
+    if(ut&&ut!==active&&!hidden(ut,active)&&!LO.nw.canLand(active,mode,ut)&&dist(active,ut)<=CA.r+1){preview=null;inspect='';render();$('hint').textContent=(LO.nw.rushFails(active,mode,ut)||{}).gate?`The shut gate and its walls stop ${CA.n}.`:`There is no free hex beside ${ut.n} that ${CA.n} can reach.`;return}
     if(LO.castAims(CA)){ // a cast can be aimed at a unit or at any hex in range, empty ones included
       const seen=ut&&(ut.team===active.team||!hidden(ut,active));
       if(!(seen&&targets(active,mode,true).includes(ut))){
