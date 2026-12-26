@@ -16,6 +16,14 @@ for (const set of C.MONSTER_SETS.concat(C.FOE_SETS)) for (const to of (set.zones
 }
 ok('every set rolls the asked size, with real creatures and no bosses, and few heavy ones', !bad.length); if (bad.length) console.log(bad.slice(0, 10));
 ok('the same pack does not always turn up the same', mixes.size > 3);
+{ // Dread creatures: the rare hard version of a kind (from C.SPAWN.dreadLevel)
+  let n = 0, low = 0, odd = 0; const D = w.GAME_DATA, LO = w.GAME_LOADOUT, wolves = C.MONSTER_SETS.find(s => s.id === 'm_wolves');
+  for (let i = 0; i < 3000; i++) { const lv = i % 2 ? 2 : 6, r = C.rollSquad({ kind: 'fight', set: wolves, enemies: wolves.enemies, to: wolves.zones[0], region: 'human', lv, size: 3, roll: Math.random }), d = r.enemies.filter(e => e.dread);
+    if (d.length) { n++; if (lv < C.SPAWN.dreadLevel) low++; } if (d.length > 1 || !!d.length !== r.dread || (r.dread && !/^Dread /.test(r.rare))) odd++; }
+  ok('a rare stronger version is a Dread creature: one a squad, and never at low level', n > 20 && !low && !odd);
+  const k = LO.wildK('dire_wolf', 10), q = LO.wildK('dire_wolf', 10, 1); ok('wild creatures are stronger than their class numbers, Dread ones far more; people and summons are not', k.power > 1 && k.hp > 1 && q.power > 2 * k.power && !LO.wildK('warrior', 10) && !LO.wildK('skeleton', 10));
+  ok('every creature met in the wild has its own strength', C.MONSTER_SETS.flatMap(s => s.enemies.map(e => e.primary)).concat(Object.keys(C.BEAST_HOMES)).every(c => D.classes[c].wild > 0));
+  ok('a Dread creature pays more than any other rare find', C.squadPay(3, 'x', true) > C.squadPay(3, 'x')); }
 ok('rare finds are uncommon', rares / total > 0.04 && rares / total < 0.14);
 ok('a bigger or rarer squad pays more', C.squadPay(6, null) > C.squadPay(3, null) && C.squadPay(3, 'x') > C.squadPay(3, null));
 // what reaches the field, through every wrapper (the easing trims other fights to your number; the gold and kits layers too)

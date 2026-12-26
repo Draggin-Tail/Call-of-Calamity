@@ -530,6 +530,7 @@ function flank(u,t){ // an ally of the attacker stands on the opposite side of t
 function normBuild(b){
   const o={primary:b.primary,secondary:null,passives:[],gear:{}};if(b.race)o.race=b.race; // race traits (stats, armor, ranged reduction, push immunity)
   if(b.id!==undefined)o.id=b.id;if(b.name)o.name=b.name;if(b.fem)o.fem=true;if(b.sex)o.sex=b.sex;if(b.faction)o.faction=b.faction;if(b.comrade)o.comrade=b.comrade; // campaign identity, passed through to the unit
+  if(b.dread)o.dread=1; // a Dread creature: the rare hard one (spawns.js)
   if(b.level>1)o.level=LO.levelMods(b.level).level; // campaign level scales Physical, Magic, HP and mana (see combatRules.level)
   if(Array.isArray(b.skills))o.skills=b.skills.slice();if(Array.isArray(b.secSkills))o.secSkills=b.secSkills.slice(); // campaign: only skills the unit has learned (JP); absent = the whole kit
   if(BLD.secondarySlots>0&&b.secondary&&b.secondary!==b.primary&&JOBS[b.secondary]&&JOBS[b.secondary].selectable)o.secondary=b.secondary;
@@ -542,14 +543,14 @@ function mk(build,team,x,y){
   const dup=units.filter(u=>u.team===team&&u.job===b.primary).length;
   const dv=LO.derive(b.primary,b.gear,b.passives,b.race,b.level);
   const mods={cost:dv.cost,power:dv.power},stat=dv.stat;
-  const ease=team==='E'&&b.primary!=='prop_object'&&BATTLE&&BATTLE.ease,soft=d=>{if(ease&&d)for(const k of ['pa','ma','painPower'])if(d[k])d[k]*=ease.power}; // campaign difficulty easing (enemy_kits.js, C.EASE)
+  const ease=team==='E'&&b.primary!=='prop_object'&&BATTLE&&BATTLE.ease,wild=BATTLE&&BATTLE.extras&&BATTLE.extras.boss?null:LO.wildK(b.primary,dv.level,b.dread),pk=(ease?ease.power:1)*(wild?wild.power:1),soft=d=>{if(pk!==1&&d)for(const k of ['pa','ma','painPower'])if(d[k])d[k]*=pk}; // campaign difficulty easing (enemy_kits.js, C.EASE)
   soft(dv);
   const trigOf=d=>{const t={};d.sources.forEach(sr=>TR.normalize(sr.src).map(sp=>LO.wornTrigger(d,sp)).forEach((sp,i)=>{(t[sp.on]=t[sp.on]||[]).push({id:sr.id+'#'+i,spec:sp})}));return t}; // behavioural triggers from JSON
   const trig=trigOf(dv),bare=LO.bareLoadout(b.primary,b.gear,b.passives,b.race,b.level); // bare: what is left while Disarmed
   soft(bare);
   const sec=b.secondary?JOBS[b.secondary].ab.filter(a=>AB[a]&&!J.ab.includes(a)&&(!b.secSkills||b.secSkills.includes(a))):[];
   const prim=b.skills?J.ab.filter(a=>b.skills.includes(a)):J.ab;
-  const hp=ease?Math.max(1,Math.round(dv.hpMax*ease.hp)):dv.hpMax;
+  const hp=Math.max(1,Math.round(dv.hpMax*(ease?ease.hp:1)*(wild?wild.hp:1)));
   return LO.disarmable({lvl:dv.level,factor:dv.factor,job:b.primary,build:b,team,uid:b.id!==undefined?b.id:null,faction:b.faction||null,n:b.name||J.name+(dup?' '+(dup+1):''),g:J.g,hp,max:hp,spd:J.spd+stat.spd,mv:J.mv+stat.mv,jump:(J.jump||CR.height.defaultClimb)+stat.jump,
     bloom:dv.bloom,frost:dv.frost,ab:[dv.attackId,...prim,...sec],secAbs:new Set(sec),mods,wpn:dv.wpn,attackId:dv.attackId,armor:dv.armor,bldArmor:dv.bloodiedArmor,bldRes:dv.bloodiedRes,rangedReduce:dv.rangedReduce,apBonus:dv.apBonus||0,longOdds:dv.longOdds||0,saddle:dv.saddle||0,pas:new Set(dv.passives),comrade:b.comrade||null,witchfire:dv.witchfire||0,wf:0,statusImmune:dv.statusImmune||null,witness:dv.witness||0,shorten:dv.shorten||null,law:null,collector:dv.collector||0,goodCredit:dv.goodCredit||0,credit:0,due:0,dueLater:0,liens:[],innateRage:dv.innateRage||0,pushImmune:dv.pushImmune,res:dv.res,elemRes:dv.elemRes,immune:dv.immune,absorb:dv.absorb,pa:dv.pa,ma:dv.ma,shield:dv.shield,coefs:dv.coefs,crit:dv.crit,canGuard:dv.guard,mana:dv.manaMax,manaMax:dv.manaMax,manaRegen:dv.manaRegen,x,y,meter:CR.turn.startingMeter,guard:false,charge:0,cd:{},st:newSt(),castHaste:stat.castHaste||0,painPower:dv.painPower||0,quarry:null,aim:0,arrow:null,shotList:null,metaNow:null,cast:null,hasMovedThisTurn:false,trig,tf:{},bf:{},armed:[],baseTeam:team,usedAb:new Set(),dead:false},bare,trigOf(bare));
 }

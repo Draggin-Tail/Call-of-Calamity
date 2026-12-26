@@ -717,9 +717,9 @@
     const roll = rnd(st), objective = roll < 0.25 ? { type: 'survive', turns: 4 } : roll < 0.5 ? { type: 'leader', leader: 0 } : null;
     const map = C.mapFor(st, region, opts.to), roll1 = () => rnd(st), squad = rolled ? C.rollSquad({ st, kind, set: from, enemies, to: opts.to, region, lv, size: C.squadSize(C.fightParty(st, map), lv, roll1), roll: roll1 }) : null;
     if (squad) enemies = squad.enemies;
-    const pay = squad ? C.squadPay(enemies.length, squad.rare) : 1;
+    const pay = squad ? C.squadPay(enemies.length, squad.rare, squad.dread) : 1;
     const amb = kind !== 'scripted';   // design/unskippable_fights.md: a road ambush has no Flee and the foes strike first
-    return { name: kind === 'scripted' && !opts.spec.set ? name : 'Ambush: ' + name, ambush: amb, noFlee: true, firstStrike: amb ? 'E' : null, foeSet: setId, monster: !!(setId && /^m_/.test(setId)), small: rolled, over: rolled ? C.SPAWN.over : 0, scatter: rolled ? 1 + Math.floor(rnd(st) * 1e9) : 0, rare: (squad && squad.rare) || null, map, rec: lv, enemyFaction: faction, enemies: enemies.map(e => Object.assign({}, e, { race: C.enemyRace(e, faction, opts.to, () => rnd(st)) })), objective, once: false, wander: true, swap: rnd(st) < 0.5,
+    return { name: kind === 'scripted' && !opts.spec.set ? name : 'Ambush: ' + name, ambush: amb, noFlee: true, firstStrike: amb ? 'E' : null, foeSet: setId, monster: !!(setId && /^m_/.test(setId)), small: rolled, over: rolled ? C.SPAWN.over : 0, scatter: rolled ? 1 + Math.floor(rnd(st) * 1e9) : 0, rare: (squad && squad.rare) || null, dread: !!(squad && squad.dread), map, rec: lv, enemyFaction: faction, enemies: enemies.map(e => Object.assign({}, e, { race: C.enemyRace(e, faction, opts.to, () => rnd(st)) })), objective, once: false, wander: true, swap: rnd(st) < 0.5,
       reward: { xp: Math.round((40 + 14 * lv) * 0.6 * pay), gold: Math.round((12 + 5 * lv + Math.floor(rnd(st) * 10)) * pay) } };
   }
   // The opening line of a road ambush, by the foe set that sprang it (C.FOE_SETS and C.MONSTER_SETS ids).
@@ -1063,7 +1063,7 @@
     const o = e.options ? e.options.find(x => x.id === optionId) : e; if (!o) return null;
     return { map: e.map, swap: !!(e.swap || o.swap), name: e.name, rec: e.rec, level: e.rec, objective: o.objective || e.objective || null, reward: o.reward || e.reward, standing: o.standing || null,
       extras: e.extras || null, positions: e.positions || null, closeFoe: !!e.closeFoe, firstStrike: e.firstStrike || null, partyLimit: e.partyLimit || 0, scatter: e.scatter || 0, // favor fights (favor_fights.js)
-      builds: C.scaleEnemies(e, o).map((u, i) => ({ id: 'e' + (i + 1), race: e.arena || e.wander ? u.race : C.enemyRace(u, o.enemyFaction, fightPlace(encId, e), raceRoll(encId + '|' + i + '|' + (u.name || ''))), level: (e.rec || 1) + (u.up || 0), name: u.name || G().classes[u.primary].name, sex: C.enemySex(encId, e, u, i), faction: o.enemyFaction, primary: u.primary, secondary: u.secondary || null, passives: u.passives || [],
+      builds: C.scaleEnemies(e, o).map((u, i) => ({ id: 'e' + (i + 1), race: e.arena || e.wander ? u.race : C.enemyRace(u, o.enemyFaction, fightPlace(encId, e), raceRoll(encId + '|' + i + '|' + (u.name || ''))), level: (e.rec || 1) + (u.up || 0), dread: u.dread || 0, name: u.name || G().classes[u.primary].name, sex: C.enemySex(encId, e, u, i), faction: o.enemyFaction, primary: u.primary, secondary: u.secondary || null, passives: u.passives || [],
         gear: LO().cleanGear(u.primary, u.gear || LO().defaultGear(u.primary), u.passives || []) })) };
   };
   // One line for the briefing: how this fight is won.
