@@ -57,7 +57,7 @@
   // ======================= Vol'Dun =======================
   // the pilgrims' gate: three garden terraces up to the wall of the pale city
   city('sg_voldun_1', Object.assign(winch(2, 7), { name: "Vol'Dun: the pilgrims' gate", theme: 'highland', size: [12, 18],
-    ground: g => { g.fill(0, 11, 0, 8, 5); g.fill(0, 11, 9, 11, 4); g.fill(0, 11, 12, 14, 2); g.pave(0, 11, 0, 8); g.pave(5, 6, 9, 17); g.pave(0, 11, 17, 17); g.stairs(3, 6, 5.5, 'w', 4); g.stairs(8, 6, 5.5, 'e', 4);
+    ground: g => { g.fill(0, 11, 0, 8, 5); g.fill(0, 11, 9, 11, 4); g.fill(0, 11, 12, 14, 2); g.pave(0, 11, 0, 8); g.pave(5, 6, 9, 17); g.pave(0, 11, 17, 17); g.stairs(3, 6, 5.5, 'w', 4, 8); g.stairs(8, 6, 5.5, 'e', 4, 8);
       for (const q of [5, 6]) { g.stairs(q, 9, 4.5, 'n', 1); g.stairs(q, 14, 2.5, 'n', 3); g.stairs(q, 17, .5, 'n', 3); } },
     blocks: [B('wall', 0, 3, 7, 8, 'flat', 8, { cloth: VIOLET }), B('tower', 4, 4, 7, 8, 'flat', 9, { win: 0 }), B('tower', 7, 7, 7, 8, 'flat', 9, { win: 0 }), B('wall', 8, 11, 7, 8, 'flat', 8, { cloth: VIOLET }),
       B('croft', 0, 2, 9, 10, 's', 5.5, { door: 0 }), B('heap', 3, 3, 10, 10, 'flat', 5), B('chapel', 6, 10, 0, 2, 's', 8), ...up(5, 2, 5, 3), B('slate', 0, 3, 0, 2, 's', 7.5), ...up(4, 2, 5), B('barn', 9, 11, 9, 11, 's', 6), ...up(8, 11, 4)],
@@ -85,7 +85,7 @@
   // ======================= Outlaw's Rest =======================
   // the gauntlet: a log wall in the forest, its gate off to one side, a stream below, a bluff to climb by the west end
   city('sg_outlaws_rest_1', Object.assign(winch(5, 6), { name: "Outlaw's Rest: the gauntlet", theme: 'forest', size: [13, 15], cut: [3, 0], depth: 1,
-    ground: g => { g.fill(0, 12, 0, 14, 1); g.fill(0, 12, 10, 10, 'w'); g.fill(0, 1, 7, 8, 2); g.path(8, 9, 0, 14); g.stairs(6, 5, 1.5, 'w', 4); },
+    ground: g => { g.fill(0, 12, 0, 14, 1); g.fill(0, 12, 10, 10, 'w'); g.fill(0, 1, 7, 8, 2); g.path(8, 9, 0, 14); g.stairs(6, 5, 1.5, 'w', 4, 4); },
     bridges: planks(8, 9, 10, 10, 1),
     blocks: [B('logs', 0, 6, 6, 6, 'flat', 4), B('logs', 7, 7, 6, 6, 'flat', 5), B('logs', 10, 10, 6, 6, 'flat', 5), B('logs', 11, 12, 6, 6, 'flat', 4), B('barn', 1, 5, 0, 1, 's', 3, { low: 'logs', m: 'rthat' }), ...up(6, 1, 1), B('heap', 11, 11, 5, 5, 'flat', 3), B('heap', 11, 11, 4, 4, 'flat', 2)],
     props: [[0, 0, 'T'], [11, 0, 'T'], [12, 2, 't'], [0, 3, 'e'], [2, 3, 'e'], [7, 3, 'f'], [7, 6, 'n'], [10, 6, 'n'], [10, 2, 'c'], [3, 8, 't'], [5, 9, 't'], [1, 9, 'b'], [6, 8, 'Q'], [12, 8, 'T'], [11, 9, 't'], [2, 11, 't'], [3, 13, 'T'], [11, 12, 't'], [12, 14, 'T'], [5, 11, 'r'], [12, 11, 'U']],

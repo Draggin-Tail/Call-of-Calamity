@@ -75,7 +75,7 @@
 
     if (m.asym) for (const k of Object.keys(P)) { const c = P[k]; if (!'2{34e'.includes(c) || !R.has(k) || big[k]) continue;
       const [x, y] = num(k), h = HT[y][x];
-      if (c === '2') { const ring = [0, 1, 2, 3, 4, 5].map(d => nb(x, y, d)); if (!ring.every(([a, b]) => free(a, b, h) && !tight(a, b, k))) continue; for (const [a, b] of ring) HT[b][a] = h + .5; HT[y][x] = h + .5; solids.push({ k: 'pool', tiles: [[x, y], ...ring], base: h, h: h + .5 }); big[k] = { pool: 1, tiles: [[x, y]], d: 2, i: 0 }; continue; }
+      if (c === '2') { const ring = [0, 1, 2, 3, 4, 5].map(d => nb(x, y, d)); if (!ring.every(([a, b]) => free(a, b, h) && !tight(a, b, k)) || (m.stairs || []).some(([a, b]) => HT[b][a] < h && ring.some(([c, e]) => [0, 1, 2, 3, 4, 5].some(d => nb(c, e, d) + '' === a + ',' + b)))) continue; /* nor at the head of a stair */ for (const [a, b] of ring) HT[b][a] = h + .5; HT[y][x] = h + .5; solids.push({ k: 'pool', tiles: [[x, y], ...ring], base: h, h: h + .5 }); big[k] = { pool: 1, tiles: [[x, y]], d: 2, i: 0 }; continue; }
       // the way its front points: toward open ground, and rather to the near side, where the front is seen
       const like = [2, 3, 4, 2, 1, 1].map((w, d) => [w * (.35 + rnd(x, y, 3 + d)), d]).sort((a, b) => b[0] - a[0]).map(q => q[1]);
       let best = null;

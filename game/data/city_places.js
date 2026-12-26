@@ -59,7 +59,7 @@
     P: two(0, 3, 12), E: row(3, 8, 9, 10, 11, 12).concat(row(4, 8, 9, 10)) });
 
   city('pl_hamlet_d', { name: 'Fenced Steading', place: 'hamlet', size: [12, 16], // a walled farm on its mound: log walls to walk on, a gate, a longhouse
-    ground: g => { g.fill(0, 11, 0, 9, 1); g.path(5, 6, 3, 15); g.ramp(5, 9, .5, 'n', 1); g.ramp(6, 9, .5, 'n', 1); g.stairs(3, 8, 1.5, 'w', 2); g.stairs(9, 8, 1.5, 'e', 2); },
+    ground: g => { g.fill(0, 11, 0, 9, 1); g.path(5, 6, 3, 15); g.ramp(5, 9, .5, 'n', 1); g.ramp(6, 9, .5, 'n', 1); g.stairs(3, 8, 1.5, 'w', 2, 3); g.stairs(9, 8, 1.5, 'e', 2, 3); },
     blocks: [B('logs', 0, 4, 9, 9, 'flat', 3), B('logs', 7, 11, 9, 9, 'flat', 3), B('logs', 0, 0, 1, 8, 'flat', 3), B('logs', 11, 11, 1, 8, 'flat', 3),
       B('inn', 3, 8, 0, 2, 's', 3.5, { sign: 0, up: 0, low: 'siding', m: 'rthat' }), ...up(9, 2, 1), B('cot', 7, 9, 4, 6, 'gable', 3.5), ...up(6, 6, 1),
       B('barn', 1, 3, 4, 6, 's', 3), B('heap', 9, 9, 11, 11, 'flat', 1), B('heap', 9, 9, 10, 10, 'flat', 2)],
