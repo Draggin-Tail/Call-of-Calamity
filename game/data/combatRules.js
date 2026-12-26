@@ -81,6 +81,7 @@ window.GAME_DATA.combatRules = {
     factorSpan: 14,
     gearSpan: 7,                 // gear grows faster than the units: 1 + (level - 1) / gearSpan (design/gear_tiers_11.md)
     manaSpan: 49,
+    bareHp: { add: 0.875, full: 45 },   // creatures and summons wear no armour, so their HP makes up for its extra HP: x1 at level 1, rising evenly to x(1 + add) at level `full` (user, 2026-12-25)
     xp: { base: 50, step: 15 },                        // XP to go from level L to L+1 = base + step x (L - 1)
     xpAdjust: { perLevel: 0.15, min: 0.25, max: 1.5 }  // XP x (1 + perLevel x (encounter level - unit level)), clamped
   },

@@ -100,6 +100,7 @@
   // The guided first fight is always Syndicate debt-collectors working the road, so the Syndicate's 'Word on the road' and the tavern lines about the Golden Reach ditch match what was fought.
   C.GUIDE_FOES = { text: 'Men in good boots step out of the grass ahead, one with a ledger under his arm. "Road fee," he says, "or the debt is in blood." Your first real test.',
     enc: st => ({ name: 'Ambush: Debt-collectors', guideFoes: true, enemyFaction: 'outlaws', objective: null,
+      ease: { hp: 0.5, power: 0.85 },   // softer than other foes (0.85), so the first fight is short (user, 2026-12-25)
       closeFoe: true,   // one of them starts two tiles from the party's side, so the first hit can be taught
       // the same footing as the player's own start: the class's first skill only, no secondary class, no chest armour (plain: see enemy_kits.js)
       enemies: [{ primary: 'rogue', name: 'Debt-Collector', plain: true }, { primary: 'squire', name: 'Hired Fist', plain: true }, { primary: 'scout', name: 'Ledger Lookout', plain: true }] }) };
