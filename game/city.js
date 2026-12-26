@@ -44,7 +44,7 @@ function items(tiles,th){const c=all();if(!c)return tiles;const id=MAPKEY+'|'+Ma
   for(const q of L)if(q.k===1)q.pile=L.find(t=>t.own===q.b)||null;
   const n=L.length,out=L.map(()=>[]),need=new Array(n).fill(0),link=(a,b)=>{out[a].push(b);need[b]++};
   for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const A=L[i],B=L[j];
-    if(A.k===0&&B.k===0){if(Math.abs(A.x-B.x)<1.75&&Math.abs(A.y-B.y)>1e-4)A.y<B.y?link(i,j):link(j,i)}
+    if(A.k===0&&B.k===0){if(Math.abs(A.x-B.x)<1.75){if(Math.abs(A.y-B.y)>1e-4)A.y<B.y?link(i,j):link(j,i);else if(window.EDGES){const d=EDGES.lean(A.t,B.t,th);d>0?link(i,j):d<0&&link(j,i)}}}
     else if(A.k===1&&B.k===1&&(A.pile||B.pile)){if(A.pile&&B.pile){if(Math.abs(A.pile.x-B.pile.x)<1.75&&Math.abs(A.pile.y-B.pile.y)>1e-4)A.pile.y<B.pile.y?link(i,j):link(j,i)}
       else{const [q,p,qi,pi]=A.pile?[B,A,j,i]:[A,B,i,j],s=rel(q.b,p.pile.t.wx,p.pile.t.wy,way);s>=0?link(qi,pi):s===-1&&link(pi,qi)}}
     else if(A.k===1&&B.k===1){const s=new Set();for(const e of edges(A.b))if(B.b.poly.every(p=>off(e,...p)>-.02))s.add(way(e));for(const e of edges(B.b))if(A.b.poly.every(p=>off(e,...p)>-.02))s.add(-way(e));
