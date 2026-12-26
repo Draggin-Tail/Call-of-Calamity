@@ -80,14 +80,16 @@
   const fl = (st, k) => !!st.world.flags[k], vis = (st, id) => !!(st.world.nodes[id] && st.world.nodes[id].visited);
   // Anyone taught something yet: a skill bought in any class, or a passive learned.
   C.guideTaught = u => Object.values(u.learned || {}).some(l => l.length) || !!(u.passivesKnown || []).length;
+  C.guideCanLearn = u => { const L = S().learnable(u); return L.skills.concat(L.passives).some(x => x.affordable); };
   // The JP that comes with the first step: once a save, to each person in the party, in the class they are in.
   C.guideJP = function (st, n) { const f = st.world.flags; if (f.g_jp) return 0; f.g_jp = 1;
     st.roster.forEach(u => { if (st.party.includes(u.id)) u.jp[u.primary] = S().jpOf(u, u.primary) + n; }); return n; };
   C.GUIDE = [
     { id: 'gear', title: 'Gear up', hint: 'Kingsway Cross has a shop. Buy anything: a blade, a pair of boots.', done: st => fl(st, 'g_buy'), jp: 150,
       talk: 'The shopkeeper weighs your coin and your companions together. "First time on the crossroads? Then learn this: every road belongs to somebody. Rivermeet, south on the river road, is where the Crown keeps its garrison. Go and see whose roads these are before you get lost on one."' },
-    { id: 'skills', title: 'Learn new skills', hint: 'Your people have JP to spend. Open the Roster, tap a person, then tap Learn.', done: st => st.roster.some(C.guideTaught),
-      talk: 'Your people drill behind the stables until the new moves come without thinking.\n\nEvery fight earns more JP. Come back to the Roster to spend it. What a person learns stays with them, whatever class they take up later.' },
+    { id: 'skills', title: 'Choose skills for your party', hint: 'Everyone in your party has JP to spend. Open the Roster and choose some skills for each of them.', done: st => st.roster.some(C.guideTaught),
+      talk: st => { const left = st.roster.filter(u => !C.guideTaught(u) && C.guideCanLearn(u)).map(u => u.name);   // anyone passed over is named, as a suggestion
+        return 'Your people drill behind the stables until the new moves come without thinking.' + (left.length ? '\n\n' + left.join(' and ') + (left.length > 1 ? ' have' : ' has') + ' learned nothing new yet, and still ' + (left.length > 1 ? 'have' : 'has') + ' JP to spend. It is worth choosing skills for everyone before you fight.' : '') + '\n\nEvery fight earns more JP. Come back to the Roster to spend it. What a person learns stays with them, whatever class they take up later.'; } },
     { id: 'crown', title: 'Walk to Rivermeet', hint: 'Open the map and tap Rivermeet. Roads take a day each.', done: st => vis(st, 'rivermeet'), lead: ['crown_keep'],
       talk: 'THE CROWN. Rivermeet flies the royal colours, a little faded. The sergeants here pay for steady swords and remember who held a line. They believe order, even stiff and unfair order, is better than a war over the empty throne.\n\nBut the Crown is brittle. Its lords keep their own grain and their own spears, and in the corner of the garrison tavern a Syndicate factor is buying them one debt at a time. A captain mentions Crown Keep, where the throne waits for somebody. You now know the way there.' },
     { id: 'fight', title: 'Win a fight', hint: 'Trouble finds travellers in the Golden Reach. Walk in and see.', done: st => fl(st, 'g_fight'), lead: ['canalgate'],

@@ -71,7 +71,7 @@
       if (ui.tab !== 'map') return { say: 'First, tap Map at the bottom of the screen.', hl: { tab: 'Map' } };
       return { say: 'Tap the glowing ' + name + ' marker on the map. A card about the place opens.' + (extra ? ' ' + extra : ''), hl: { node: id } };
     }
-    const canLearn = u => { const L = S.learnable(u); return L.skills.concat(L.passives).some(x => x.affordable); };
+    const canLearn = C.guideCanLearn;
     const COACH = {
       gear: (st, ui) => {
         if (ui.sheet && /shop$/.test(ui.sheet.title || '')) return { say: 'Each item has a gold button with its price. Tap the price of anything you can afford to buy it.', hl: { btn: /^\d+ g$/ } };
@@ -88,19 +88,20 @@
         if (u) {
           const back = { stv: /^Back$/ };
           if (v.mode !== 'status' && v.mode !== 'learn') return { say: 'Skills are on another screen. Tap Back, then tap Learn.', hl: back };
-          if (C.guideTaught(u) || !canLearn(u)) {
-            if (st.roster.some(x => x !== u && !C.guideTaught(x) && canLearn(x))) return { say: (C.guideTaught(u) ? 'Learned. ' : '') + 'Tap the ▸ arrow at the top to teach the next person. Or tap Back if you are done.', hl: { sel: '#stv button[aria-label="Next unit"]' } };
-            return { say: 'Well done. Tap Back to carry on.', hl: back };
-          }
-          if (v.mode === 'status') return { say: 'This is ' + u.name + '. Tap Learn to see the skills ' + (S.sexOf(u) === 'f' ? 'she' : 'he') + ' can pick up.', hl: { stv: /^Learn$/ } };
           const L = S.learnable(u, v.lc || u.primary), pas = v.lt === 'passives', open = (pas ? L.passives : L.skills).filter(x => x.affordable), key = x => (pas ? 'l:' : 'a:') + x.id;
-          if (open.some(x => key(x) === v.pick)) return { say: 'Read what it does. If you like it, tap the gold Learn button. If not, tap another.', hl: { stv: /^Learn · / } };
+          if (v.mode === 'learn' && open.some(x => key(x) === v.pick)) return { say: 'Read what it does. If you like it, tap the gold Learn button. If not, tap another.', hl: { stv: /^Learn · / } };
+          if (C.guideTaught(u) || !canLearn(u)) {
+            const more = C.guideTaught(u) && canLearn(u) ? u.name + ' has JP left for another skill, if you like. ' : '', next = st.roster.find(x => x !== u && !C.guideTaught(x) && canLearn(x));
+            if (next) return { say: more + 'Tap the ▸ arrow at the top and choose some skills for ' + next.name + ' too.', hl: { sel: '#stv button[aria-label="Next unit"]' } };
+            return { say: more + 'Everyone has something new. Tap Back to carry on.', hl: back };
+          }
+          if (v.mode === 'status') return { say: 'Choose some skills for ' + u.name + '. Tap Learn to see what ' + (S.sexOf(u) === 'f' ? 'she' : 'he') + ' can pick up.', hl: { stv: /^Learn$/ } };
           if (!open.length) return { say: 'There is not enough JP for anything on this list. Tap ' + (pas ? 'Skills' : 'Passives') + ' at the top, or tap Back.', hl: back };
           return { say: 'Each ' + (pas ? 'passive' : 'skill') + ' shows its price in JP. Tap one to read about it.', hl: { sel: '#stv .stv-row[data-k="' + key(open[0]) + '"]' } };
         }
-        if (ui.tab !== 'party') return { say: 'Before you take the road, teach your people something new. Tap Roster at the bottom of the screen.', hl: { tab: 'Roster' } };
+        if (ui.tab !== 'party') return { say: 'Before you take the road, choose some skills for each member of your party. Tap Roster at the bottom of the screen.', hl: { tab: 'Roster' } };
         const t = st.roster.find(x => !C.guideTaught(x) && canLearn(x)) || st.roster[0];
-        return { say: 'Your people have JP to spend on skills. Tap ' + t.name + '.', hl: { sel: '#sh-main .card[data-unit="' + t.id + '"]' } };
+        return { say: 'Everyone in your party has JP to spend. Choose some skills for each of them. Start with ' + t.name + ': tap the card.', hl: { sel: '#sh-main .card[data-unit="' + t.id + '"]' } };
       },
       crown: (st, ui) => walkTo(ui, 'rivermeet', '', st),
       fight: (st, ui) => {
