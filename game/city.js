@@ -109,6 +109,8 @@ function paint(b,E){const K=P.pen(E),g=E.g,L=E.LV,at=(u,v,z)=>[u,v,z*L];if(b.pro
     const br=b.kind==='gable'&&Math.abs(A[1]-D[1])>1?[0,.5,1]:[0,1],prof=br.map(s=>[s,top(s)]),minTop=Math.min(...prof.map(r=>r[1])),og=[.08,.25,.42,.58,.75,.92].map(out).filter(h=>h!==null&&h<minTop-.4),floor=og.length?Math.max(base,Math.min(...og)):base,tall=minTop-floor;
     const two=b.up&&tall>=3.1,mid=two?floor+Math.min(2.4,tall-1.35):null,face=(s0,s1,a,c,m,o)=>K.face([pt(s0,a,o),pt(s1,a,o),pt(s1,c,o),pt(s0,c,o)],m,n,{line:0});
     K.face([pt(0,base),pt(1,base),...prof.slice().reverse().map(([s,z])=>pt(s,z))],two?b.up:b.low,n);
+    const wet=[.08,.25,.42,.58,.75,.92].map(s=>[A[0]+(D[0]-A[0])*s+n[0]*.8,A[1]+(D[1]-A[1])*s+n[1]*.8]).filter(([u,v])=>{const y=Math.round(v/1.5);return WATER.has(Math.round(u/S3-.5*(y&1))+','+y)}).map(q=>gAt(...q)).filter(h=>h!==null&&h<base-.1);
+    if(wet.length)face(0,1,Math.min(...wet),base,'ash',.01); // at the water's edge its stone foundation goes down into the water
     if(two){face(0,1,base,mid,b.low,.01);K.face([pt(0,mid-.09,.12),pt(1,mid-.09,.12),pt(1,mid+.07,.12),pt(0,mid+.07,.12)],'logs',n,{line:DARK})}
     if(og.length||b.low!=='logs'){face(0,1,base,floor+.2,'ash',.07);K.line(pt(0,floor+.2,.08),pt(1,floor+.2,.08),'rgba(240,228,198,.55)',.035)} // a stone footing standing proud of the wall (not under the end of a log wall at the board's rim)
     if(b.gothic&&window.PALACE){PALACE.wall(b,E,K,{e,n,A,D,len,floor:b.gothic==='tower'?base:floor,minTop,out,lit:LAMPLIT||0});continue}
