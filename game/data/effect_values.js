@@ -122,7 +122,7 @@
     contract: c => -0.2 * c.out, quarry: c => -0.15 * c.out, lien: c => -0.1 * c.out, lawbreaker: c => -0.1 * c.out, pardoned: c => 0.05 * c.out,
     kings_writ: c => 0.1 * c.out, hue: c => 0.1 * c.out, break_word: c => 0.4 * c.spellShare * c.out, unbent: c => 0.3 * (1 - c.physShare) * c.inc,
     chanting: () => 0, last_rider: c => 0.05 * c.out, riding: c => 0.05 * c.out, lantern: c => 0.1 * c.out, overwatch: c => 0.4 * c.out, breath: c => c.out / 3, vessel: c => 0.8 * c.inc, command_mark: c => 0.1 * c.out, warned: c => 0.25 * c.out,
-    sure_foot: c => 0.05 * c.out, vigil: c => 0.35 * c.inc, no_pass: c => 0.3 * c.out, lockdown: c => 0.15 * c.out, roused: c => 0.15 * c.out, not_yet: c => 0.8 * c.out, undying: c => 1.2 * c.inc, linger: c => 0.3 * c.out, overload: c => 0.6 * c.out,
+    sure_foot: c => 0.05 * c.out, vigil: c => 0.35 * c.inc, no_pass: c => 0.3 * c.out, lockdown: c => 0.15 * c.out, roused: c => 0.15 * c.out, not_yet: c => 0.8 * c.out, undying: c => 1.2 * c.inc, linger: c => 0.3 * c.out, skyfall: c => 0.4 * c.out,
     dread_chain: c => 0.3 * c.out, trial: c => 0.25 * c.out, weak_point: c => 0.3 * c.out, shared_fate: c => 0.35 * c.out, called: c => 0.2 * c.out, mantle: c => 0.25 * c.out, hold_charge: c => 0.25 * c.out, aloft: c => 0.2 * c.out, reap: c => 0.3 * c.inc, soul_claim: c => 0.4 * c.out, blood_price: c => 0.6 * c.inc, spellbreak: c => 0.5 * c.out, poisoned_cup: c => 0.5 * c.out,
     widen: c => 0.3 * c.out, twin: c => 0.6 * c.out, quickcast: c => ap(c), reach: () => 0,
     rot: c => -2, shield: () => 0, poison: () => 0, bleed: () => 0, burn: () => 0, regen: () => 0
@@ -155,7 +155,7 @@
     teleport: (e, c) => e.target === 'self' ? 0.3 * c.out : (e.hexes || 1) * hex(c),
     gainMeter: (e, c) => (e.amount || 0) / 100 * c.out,
     gainMana: (e, c) => (e.amount || 0) * c.manaValue * c.manaNeed,
-    reduceCooldown: (e, c) => (e.amount || 1) * 0.25 * c.out,
+    reduceCooldown: (e, c) => (e.amount || 1) * (e.longest ? 0.12 : 0.25) * c.out,
     stripBuffs: (e, c) => (e.count || 1) * 0.25 * c.out,
     cleanse: (e, c) => (e.count || e.amount || 1) * 0.25 * c.out,
     heal: (e, c) => +e.amount || 0, shield: (e, c) => Math.min(+e.amount || 0, c.inc)
@@ -167,7 +167,7 @@
   // Group 3: keys that change the hit itself; the damage estimate counts them
   const HIT = new Set(['flank', 'ignore', 'pierceShield', 'bonusVsStatus', 'multVsStatus', 'bonusPerStack', 'bonusPerNegative', 'bonusPerDot', 'bonusIfVanished',
     'bonusOnWild', 'bonusIfPetAdjacent', 'shieldScale', 'execute', 'contractMult', 'quarryMult', 'vsBarrier', 'vsLaw', 'bloodied', 'flurry',
-    'shots', 'arrows', 'rimShare', 'centerOnly', 'multIfAny', 'allStacks', 'debtDmg', 'lance', 'storm', 'holy', 'triage', 'sanctify', 'widen', 'widenSplash', 'twin',
+    'shots', 'arrows', 'rimShare', 'centerOnly', 'multIfAny', 'allStacks', 'debtDmg', 'lance', 'storm', 'holy', 'triage', 'sanctify', 'widen', 'widenSplash', 'sky', 'twin',
     'randomEach', 'burstMa', 'riftAim', 'riftReach', 'flowRadius', 'finisherAt', 'thornsElement', 'linkToo', 'bankIfEmpty', 'spendAim', 'rootedAim',
     'siegeRaze', 'breaksWalls', 'throwAside', 'fxHit', 'fxUnless', 'fxVsStatus', 'groundStartOnly', 'compound', 'ledgerHeal', 'onlyStatus', 'exorcism']);
   // Group 6: limits on when the skill can be used

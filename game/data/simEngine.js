@@ -561,7 +561,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (g) { if (!aim) aim = t ? { x: t.x, y: t.y } : { x: u.x, y: u.y }; aim = aimOf(u, metaA(u, A), aim); t = null; }
     let meta = null; // Metamagic: the next spell takes Widen / Reach / Twin and uses them up
     if (LD().isSpell(A) && A.k !== 'self' && A.k !== 'summon' && (u.st.widen > 0 || u.st.reach > 0 || u.st.twin > 0)) { meta = { widen: u.st.widen > 0, reach: u.st.reach > 0, twin: u.st.twin > 0 }; u.st.widen = u.st.reach = u.st.twin = 0; }
-    meta = LD().nw.meta(u, A, meta);   // Linger, Overload
+    meta = LD().nw.meta(u, A, meta);   // Linger, Skyfall
     spent += cost(u, a); if (qcOn(u, a)) u.st.quickcast = 0; u.rushCut = false; noteAbility(u, a, t); if (a === 'blink_strike') LD().freeCastEnd(u); if (u.hp <= 0) return; payHp(u, A);
     if (LD().nw.rushShort(u, A, t)) return;   // the charge was stopped before it got there
     LD().lienUse(u, A);   // a lien: each skill adds to what is owed
@@ -582,7 +582,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   function startCast(u, a, t, tile, meta) {
     const A = LD().resolve(u, AB[a]);
-    u.cast = { a, t: t || null, tile: tile || (t ? { x: t.x, y: t.y } : null), meter: 0, need: meta && meta.overload ? CR.turn.meterThreshold : LD().castNeed(u, A), late: !!(meta && meta.overload), meta: meta || null };
+    u.cast = { a, t: t || null, tile: tile || (t ? { x: t.x, y: t.y } : null), meter: 0, need: LD().castNeed(u, A), meta: meta || null };
     fire('onCastStart', u, { ability: a, target: t, subject: t, byOwner: true });
   }
   function cancelCast(u) { if (u.cast && LD().pv.has(u, 'unbroken') && !u.movedAny) return; if (u.cast) { const a = u.cast.a; u.cast = null; fire('onCastInterrupted', u, { ability: a, byOwner: true }); } }
@@ -799,7 +799,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       }
       if (meta.twin && A.twin === 'repeat') { // cast it again: 40% damage, full status; retarget the nearest legal target, fizzle if none
         let t2 = t && t.hp > 0 && !hidden(t) ? t : enemies().filter(f => canHit(u, A, u, f)).sort((x, y) => dist(x, u) - dist(y, u))[0];
-        if (t2 && !over) { SCALE = MM.twinFraction; u.metaNow = { widen: meta.widen, reach: meta.reach }; try { resolveAct(u, a, t2, undefined); } finally { SCALE = 1; u.metaNow = meta; } }
+        if (t2 && !over) { SCALE = MM.twinFraction; u.metaNow = { widen: meta.widen, reach: meta.reach, skyfall: meta.skyfall }; try { resolveAct(u, a, t2, undefined); } finally { SCALE = 1; u.metaNow = meta; } }
       }
     }
     LD().shadeAfter(u, A, pDone); u.shadeNow = null; u.debtNow = 0;
@@ -1076,7 +1076,7 @@ window.GAME_DATA = window.GAME_DATA || {};
         if (u.follows) continue; // the Warder acts right after its master
         const own = LD().nw.owed(u), at1 = own ? 0 : Math.max(0, (CR.turn.meterThreshold - u.meter) / sp(u));   // Not Yet: a turn at once
         evs.push({ t: at1, p: own ? -1 : 1, team: u.team === 'P' ? 0 : 1, u });
-        if (u.cast) evs.push({ t: u.cast.late ? at1 : Math.max(0, (u.cast.need - u.cast.meter) / sp(u)), p: 0, team: 0, u, cast: true });
+        if (u.cast) evs.push({ t: Math.max(0, (u.cast.need - u.cast.meter) / sp(u)), p: 0, team: 0, u, cast: true });
       }
       if (!evs.length) return null;
       evs.sort(evSort); const e = evs[0];

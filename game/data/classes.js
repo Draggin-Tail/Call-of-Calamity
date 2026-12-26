@@ -201,7 +201,7 @@ window.GAME_DATA.classes = {
   wizard: {
     name: 'Wizard', command: 'Arcana', g: 'Wi', role: 'caster', tier: 2, requires: ['apprentice'],
     hp: 29, pa: 2, ma: 13, spd: 8, mv: 3, jump: 1, guard: 1,
-    ab: ['fire', 'ice_blast', 'bolt', 'gravity_well', 'widen', 'reach', 'twin', 'arcane_ward', 'linger', 'overload'], jpScale: 0.79,
+    ab: ['fire', 'ice_blast', 'bolt', 'gravity_well', 'widen', 'reach', 'twin', 'arcane_ward', 'linger', 'skyfall'], jpScale: 0.79,
     arch: 'caster',
     equip: { weapons: ['wand', 'staff', 'dagger'], offhand: ['book'], armor: ['light'] },
     gear: { MainHand: 'staff_storm', Head: 'silk_hood', Body: 'mystic_robe' },

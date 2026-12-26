@@ -28,15 +28,15 @@
  },
  "warrior": {
   "atk_iron_sword": 9,
-  "pommel": 6,
-  "cleave": 11,
-  "shield_charge": 10,
-  "execute": 28,
-  "shatter": 16,
-  "break_line": 15
+  "pommel": 7,
+  "cleave": 13,
+  "shield_charge": 12,
+  "execute": 32,
+  "shatter": 19,
+  "break_line": 18
  },
  "sentinel": {
-  "rune_strike": 13,
+  "rune_strike": 11,
   "ward_rune": 6,
   "atk_iron_sword": 4
  },

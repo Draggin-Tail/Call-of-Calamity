@@ -109,7 +109,9 @@ window.GAME_DATA = window.GAME_DATA || {};
     gainMana: (A, e, o, c, ts) => ts.forEach(t => A.gainMana(t, e.amount || 0)),
     gainManaPct: (A, e, o, c, ts) => ts.forEach(t => A.gainMana(t, Math.max(1, Math.round((t.manaMax || 0) * e.pct / 100)))),
     gainShade: (A, e, o, c, ts) => ts.forEach(t => window.GAME_LOADOUT.shadeGain(t, e.amount || 1)),
-    reduceCooldown: (A, e, o, c, ts) => ts.forEach(t => A.reduceCooldown(t, e.ability || null, e.amount || 1)),
+    reduceCooldown: (A, e, o, c, ts) => ts.forEach(t => {   // longest: only the skill with the most cooldown left
+      const ab = e.longest ? Object.keys(t.cd || {}).filter(k => t.cd[k] > 0).sort((a, b) => t.cd[b] - t.cd[a])[0] : e.ability || null;
+      if (ab || !e.longest) A.reduceCooldown(t, ab, e.amount || 1); }),
     modifyDamage: (A, e, o, c) => {
       if (c.damage === undefined) return;
       let d = c.damage;

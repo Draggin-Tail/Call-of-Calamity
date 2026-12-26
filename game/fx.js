@@ -301,6 +301,8 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
         fl = e && e.dir ? sheetAt(k, u.x, u.y, { aim }) : sheetAt(k, aim.x, aim.y); sparks(struck, fl);
       } else if (A.area && (A.self || A.area === 'all' || A.area === 'ring')) {
         fl = sheetAt(P('ring'), u.x, u.y, { fit: 0 }); sparks(struck, fl);
+      } else if (A.skyfall && A.area === 'splash' && el === 'lightning') { // Skyfall: Lightning comes straight down on every hex it covers
+        fl = each(P('hit'), tiles, 60);
       } else if (A.area === 'splash') {
         fl = sheetAt(P('area'), aim.x, aim.y, { fit: 0 }); sparks(struck, fl, aim);
       } else if (A.area) { // cones, stars, crosses, walls: a hit on each struck unit, nearest first
@@ -310,7 +312,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
         fl = sheetAt(P('hit'), aim.x, aim.y, { flip: leftward });
         shot(P('pullFly'), () => body(aim.x, aim.y), () => body(u.x, u.y), { dur: T(200 + ctx.dist(u, aim) * 60) });
       } else if (P('fly')) { // a bolt of the spell's own flies from the caster, then the hit lands where it arrives
-        const dur = T(150 + ctx.dist(u, aim) * 55); shot(P('fly'), () => body(u.x, u.y), () => body(aim.x, aim.y), { dur });
+        const dur = T(150 + ctx.dist(u, aim) * 55); shot(P('fly'), A.skyfall ? () => { const b = body(aim.x, aim.y), R = b[2] || 40; return [b[0] - 0.9 * R, b[1] - 4.5 * R, b[2]]; } : () => body(u.x, u.y), () => body(aim.x, aim.y), { dur }); // Skyfall: it drops from above the target
         fl = sheetAt(P('hit'), aim.x, aim.y, { at: dur, flip: leftward, land: 1 });
       } else fl = sheetAt(P('hit'), aim.x, aim.y, { flip: leftward });
       if (A.drain && P('drainFly')) shot(P('drainFly'), () => body(aim.x, aim.y), () => body(u.x, u.y), { delay: fl, dur: T(180 + ctx.dist(u, aim) * 60) }); // the life is pulled back to the caster
