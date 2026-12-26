@@ -21,7 +21,7 @@
     aim: 'Uses or builds Aim.', mark: 'Marks one target.', trap: 'Hidden on a tile until a foe steps there.', revive: 'Brings back a fallen ally.',
     totem: 'Places a totem that acts on its own.', water: 'Water magic.', spirit: 'Works through your linked ally.', control: 'Limits what a foe can do.',
     metamagic: 'Changes your next spell.', mana: 'Gives or takes mana.', summon: 'Calls a unit to fight beside you.', enchant: "Adds an element to an ally's attacks.",
-    song: 'A song. Bards bank a verse for each one.', blink: 'Jumps without walking the ground between.', stealth: 'Hides the user.', push: 'Moves a unit against its will.',
+    song: 'A song. Songweavers bank a verse for each one.', blink: 'Jumps without walking the ground between.', stealth: 'Hides the user.', push: 'Moves a unit against its will.',
     cleanse: 'Removes harmful statuses.', doctrine: 'A Warlord order. One is active at a time.', execute: 'Stronger against badly hurt targets.',
     pet: 'Works with your companion.', swap: 'Trades places.', lifelink: 'Shares the damage dealt as healing.'
   };
@@ -97,9 +97,9 @@
   function build(A, o) {
     const u = o.unit || null, R = resolve(u, A), card = el('div', 'gc'), head = el('div', 'gc-top'), cost = el('span', 'gc-cost');
     head.append(el('b', 'gc-name', o.name || A.n), cost);
-    const ap = o.ap !== undefined ? o.ap : A.c, mana = o.mana !== undefined ? o.mana : A.m;
+    const ap = o.ap !== undefined ? o.ap : A.c, mana = o.mana !== undefined ? o.mana : u && A.mPct ? LO().manaCost(A, u) : A.m;
     if (ap !== undefined) cost.appendChild(el('span', ap !== A.c ? 'gc-n' : '', ap + ' AP'));
-    if (mana) { cost.appendChild(document.createTextNode(' · ')); cost.appendChild(el('span', mana !== A.m ? 'gc-n' : '', mana + ' MP')); }
+    if (mana) { cost.appendChild(document.createTextNode(' · ')); cost.appendChild(el('span', mana !== A.m ? 'gc-n' : '', A.mPct && !(u && u.manaMax) ? A.mPct + '% of max MP' : mana + ' MP' + (A.mPct ? ' (' + A.mPct + '%)' : ''))); }
     card.appendChild(head);
     if (o.tag) card.appendChild(el('div', 'gc-sub', o.tag));
     const stats = el('div', 'gc-stats'), stat = (label, v, calc) => { const d = el('div', 'gc-stat'); d.append(el('small', '', label), el('b', calc ? 'gc-n' : '', v)); stats.appendChild(d); };

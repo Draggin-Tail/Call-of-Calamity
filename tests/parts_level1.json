@@ -187,14 +187,6 @@
   "headshot": 21,
   "coup_de_grace": 20
  },
- "songweaver": {
-  "atk_lute": 8,
-  "motif": 4,
-  "lifesong": 5,
-  "warding_hymn": 5,
-  "thunderous_chorus": 5,
-  "discordant_dirge": 3
- },
  "spellbow": {
   "atk_longbow": 5,
   "ember_shot": 8,
@@ -372,5 +364,20 @@
   "m_rot_claw": 17,
   "m_drain": 15,
   "m_slam": 38
+ },
+ "alchemist": {
+  "atk_wand_nature": 8,
+  "firebomb": 14,
+  "acid_flask": 11,
+  "thunderclap_flask": 14,
+  "flash_powder": 5,
+  "binding_resin": 5,
+  "choking_dust": 7,
+  "healing_draught": 18,
+  "stoneskin": 14,
+  "smelling_salts": 11,
+  "vial_bloom": 7,
+  "vial_salt": 5,
+  "vial_ember": 6
  }
 }

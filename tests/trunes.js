@@ -15,7 +15,7 @@ const go=(x,t,who=u)=>{who.cd={};resolveActM(who,x,t||who,undefined,null)},lost=
 const spell=el=>({k:'dmg',parts:[{stat:'magic',k:1,element:el}],tags:['damage','ranged','spell','magic',el],r:4});
 // ---- the class
 ok('Rune Guard, from Squire and Apprentice',C.sentinel.name==='Rune Guard'&&C.sentinel.requires.join()==='squire,apprentice'&&C.sentinel.ab.length===10&&C.sentinel.ab.every(x=>AB[x]));
-ok('Bard, Paladin and Shadowknight unlock as agreed',C.bard.requires.join()==='squire,acolyte'&&C.paladin.requires.join()==='warrior,cleric'&&C.shadowknight.requires.join()==='sentinel,necro');
+ok('Songweaver, Alchemist, Warlord, Paladin and Shadowknight unlock as agreed',C.bard.requires.join()==='alchemist,enchanter'&&C.alchemist.requires.join()==='acolyte,apprentice'&&C.shaman.requires.join()==='squire,acolyte'&&C.warlord.requires.join()==='warrior,archer'&&C.paladin.requires.join()==='sentinel,cleric'&&C.shadowknight.requires.join()==='warrior,necro'&&C.blood_knight.requires.join()==='berserker,sentinel'&&C.assassin.requires.join()==='rogue,alchemist'&&Object.keys(C).filter(c=>C[c].tier===2&&C[c].selectable!==false&&!C[c].comrade).every(t=>Object.values(C).filter(x=>x.tier===3&&x.selectable!==false&&!x.comrade&&x.requires.includes(t)).length===2));
 ok('Rune Catcher is the innate of four passives',D.passiveLists.sentinel.join()==='rune_catcher,runeforged,cover,spellward'&&LO.innateOf('sentinel').includes('rune_catcher'));
 {const bare=LO.derive('sentinel',{},[]),rf=LO.derive('sentinel',{},['runeforged']);ok('Runeforged adds half of Physical to Magic, and keeps it',Math.abs(rf.ma-bare.ma-bare.pa/2)<0.01&&rf.pa===bare.pa,[bare.ma,rf.ma,bare.pa])}
 // ---- drawing and holding

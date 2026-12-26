@@ -24,6 +24,7 @@ window.GAME_DATA.combatRules = {
   witchfire: { max: 4, per: 0.2, radius: 2, spellTaken: 0.7 },   // Witch-hunter (Thorne): stacks, damage per stack, how near a spell must land, Unbent Faith's spell damage taken   // Outrider (Kit Ashby): per foe within radius beyond his allies there, +dealt damage and -taken damage, up to max      // Tracker: bonus damage the hunter deals to its Quarry (traps hit it twice as hard; a kill refunds 1 AP)
   forced: { fallPct: 8, fallStepPct: 2.5, collisionPct: 8 },   // pushes and pulls, as a share of the victim's max HP: a fall costs 8% for the first level, +(8+2.5)% for the second ...; a push stopped by a unit or rock costs 8%
   ledger: { maxHpPct: 45 },                 // Paladin: Martyr's Ledger, damage intercepted for allies, spent by Lay on Hands
+  mixtures: { strong: 0.6, rim: 0.6, cloud: 0.25, cloudTurns: 2 },   // Alchemist: Concentrate's bonus, Double Batch's share beside the center, a cloud's share and turns
   metamagic: { twinFraction: 0.4, chainFraction: 0.6, chainRange: 3, splashFraction: 0.6, splashRadius: 1 },   // Wizard: Twin's second cast (full status), Twin Lightning chain, Widen splash on single-target spells
   aim: { max: 3, range: 1, crit: 25, focusTurns: 2 },   // Marksman: stacks from Steady Aim only, lost on a Move or a dash
   totems: { max: 3, radius: 2, link: 3, turns: 4, flameDmg: 0, tideMana: 5, shieldStacks: 2 },   // flameDmg 0: the Flame Totem burns foes near it instead of lifting allies' damage (user, 2026-12-20)   // Shaman
@@ -295,6 +296,10 @@ window.GAME_DATA.combatRules = {
     not_yet:        { label: 'Not Yet', desc: 'Not Yet: the next killing blow leaves it on 1 HP with a turn at once. It falls after that turn unless it kills.' },
     undying:        { label: "Martyr's Prayer", decrement: 'ownTurnEnd', desc: "Martyr's Prayer: cannot drop below 1 HP." },
     linger:         { label: 'Linger', decrement: 'ownTurnEnd', desc: 'Linger: its next damage spell stays on the ground for 2 turns.' },
+    mx_strong:      { label: 'Concentrated', decrement: 'ownTurnEnd', desc: 'Concentrated: its next mixture is 60% stronger.' },
+    mx_wide:        { label: 'Double Batch', decrement: 'ownTurnEnd', desc: 'Double Batch: its next mixture covers 7 hexes.' },
+    mx_fumes:       { label: 'Fumes', decrement: 'ownTurnEnd', desc: 'Fumes: its next mixture leaves a cloud for 2 turns.' },
+    fire_tonic:     { label: 'Fire Tonic', decrement: 'ownTurnEnd', desc: 'Fire Tonic: its next hit adds fire damage.' },
     skyfall:        { label: 'Skyfall', decrement: 'ownTurnEnd', desc: 'Skyfall: its next damage spell falls from overhead, past cover and anyone in the way.' },
     dread_chain:    { negative: true, label: 'Chain of Dread', decrement: 'ownTurnEnd', desc: 'Chain of Dread: ending a turn more than 2 hexes from the Shadowknight drags it back in Fear.' },
     soul_claim:     { negative: true, label: 'Claimed Soul', decrement: 'ownTurnEnd', desc: 'Claimed Soul: if it falls, a Skeleton Warrior rises from its body for the Necromancer.' },
@@ -306,7 +311,7 @@ window.GAME_DATA.combatRules = {
     // class overhaul phase 6 (rules in LO.nw)
     weak_point:     { negative: true, label: 'Weak Point', decrement: 'ownTurnEnd', desc: 'Weak Point: the next hit on it by the other side ignores its armor and Guard.' },
     shared_fate:    { negative: true, label: 'Shared Fate', decrement: 'ownTurnEnd', desc: 'Shared Fate: bound to another. Each takes 35% of every blow the other takes.' },
-    called:         { label: 'Called', decrement: 'ownTurnEnd', desc: 'Called: when it next uses a skill, the Bard who called banks 2 verses.' },
+    called:         { label: 'Called', decrement: 'ownTurnEnd', desc: 'Called: when it next uses a skill, the Songweaver who called banks 2 verses.' },
     mantle:         { label: 'Black Mantle', clearsAtTurnStart: 1, desc: 'Black Mantle: a foe that hits it from beside it is Poisoned.' },
     hold_charge:    { label: 'Hold or Charge', decrement: 'ownTurnEnd', desc: 'Hold or Charge: stay put for a shield as its turn ends, or move 2+ hexes to deal 25% more on the next hit.' },
     aloft:          { label: 'Aloft', clearsAtTurnStart: 1, desc: 'Aloft: counts as 2 levels higher for range and height bonuses.' },

@@ -187,7 +187,7 @@ window.GAME_DATA.classes = {
     signature: 'Grove keeper of healing over time: stacks regeneration, then blooms it all at once, while rooting foes in thorns.'
   },
   shaman: {
-    name: 'Shaman', command: 'Spirits', g: 'Sh', role: 'healer', tier: 2, requires: ['acolyte', 'apprentice'],
+    name: 'Shaman', command: 'Spirits', g: 'Sh', role: 'healer', tier: 2, requires: ['squire', 'acolyte'],
     hp: 27, pa: 3, ma: 8, spd: 9, mv: 3, jump: 1, guard: 1,
     ab: ['spirit_mend', 'warding_chant', 'ward_totem', 'flame_totem', 'tide_totem', 'chain_heal', 'earth_shock', 'call_back_spirit', 'walk_spirits', 'break_totem'], jpScale: 0.81,
     arch: 'caster',
@@ -228,20 +228,21 @@ window.GAME_DATA.classes = {
     selectable: true,
     signature: 'Party buffer who sets allies\' weapons alight with fire, frost or storm, and clouds enemy minds.'
   },
-  bard: {
-    name: 'Bard', command: 'Performance', g: 'Ba', role: 'support', tier: 2, requires: ['squire', 'acolyte'],
-    hp: 28, pa: 4, ma: 7, spd: 11, mv: 4, jump: 1, guard: 1,
-    ab: ['ballad', 'anthem', 'discord', 'dirge', 'encore', 'crescendo', 'war_drums', 'fickle_song', 'play_us_on', 'call_response'], jpScale: 0.81,
-    arch: 'hybrid',
-    equip: { weapons: ['instrument', 'sword', 'dagger', 'handxbow', 'wand'], offhand: [], armor: ['light', 'medium'] },
-    gear: { MainHand: 'lute', Head: 'silk_hood', Body: 'mystic_robe' },
+  // Alchemist (design/alchemist_kit.md): five ingredients, any two make a mixture. Mixtures use Magic but are not spells: Silence can't stop them.
+  alchemist: {
+    name: 'Alchemist', command: 'Mixtures', g: 'Al', role: 'support', tier: 2, requires: ['acolyte', 'apprentice'],
+    hp: 32, pa: 4, ma: 11, spd: 9, mv: 3, jump: 1, guard: 1,
+    ab: ['mix_bloom', 'mix_salt', 'mix_ember', 'mix_quicksilver', 'mix_nightshade', 'quick_vial', 'concentrate', 'lingering_fumes', 'double_batch', 'revival_salts'], jpScale: 0.8,
+    arch: 'caster',
+    equip: { weapons: ['wand', 'dagger', 'staff', 'handxbow'], offhand: ['book'], armor: ['light', 'medium'] },
+    gear: { MainHand: 'wand_nature', OffHand: 'spellbook', Head: 'silk_hood', Body: 'mystic_robe' },
     selectable: true,
-    signature: 'Fast battle minstrel whose wide songs set the tempo, banking verses for a Crescendo.'
+    signature: 'Mixes any two of five ingredients into a flask for the moment: mend, shield, burn, root or silence.'
   },
 
   // ---- TIER 3: HYBRID MASTER CLASSES (batch 1) ----
   shadowknight: {
-    name: 'Shadowknight', command: 'Dread', g: 'Dk', role: 'tank', tier: 3, requires: ['sentinel', 'necro'],
+    name: 'Shadowknight', command: 'Dread', g: 'Dk', role: 'tank', tier: 3, requires: ['warrior', 'necro'],
     hp: 47, pa: 12, ma: 8, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['dark_grip', 'call_wraith', 'clinging_dark', 'dread_gaze', 'soul_leech', 'harm_touch', 'dread_aura', 'dragging_dark', 'chain_dread', 'black_mantle'], jpScale: 0.82,
     arch: 'hybrid',
@@ -261,7 +262,7 @@ window.GAME_DATA.classes = {
     signature: 'Shadow nightblade who links rifts across the field and spends built-up Charge in dark bursts.'
   },
   warlord: {
-    name: 'Warlord', command: 'Banner', g: 'Wl', role: 'tank', tier: 3, requires: ['sentinel', 'bard'],
+    name: 'Warlord', command: 'Banner', g: 'Wl', role: 'tank', tier: 3, requires: ['warrior', 'archer'],
     hp: 48, pa: 12, ma: 5, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['command_strike', 'hold_order', 'advance', 'strike_order', 'fight_as_one', 'doctrine', 'banner_plant', 'overrun', 'rally_cry', 'hold_charge'], jpScale: 0.9,
     arch: 'hybrid',
@@ -271,7 +272,7 @@ window.GAME_DATA.classes = {
     signature: 'Commander who acts through allies: marks a foe, gains Command as they strike it, and spends it on orders.'
   },
   assassin: {
-    name: 'Assassin', command: 'Lethality', g: 'As', role: 'melee', tier: 3, requires: ['rogue', 'archer'],
+    name: 'Assassin', command: 'Lethality', g: 'As', role: 'melee', tier: 3, requires: ['rogue', 'alchemist'],
     hp: 27, pa: 9, ma: 2, spd: 11, mv: 4, jump: 2, guard: 1,
     ab: ['hidden_blade', 'sign_contract', 'shadowstep', 'eviscerate', 'throwing_knives', 'garrote', 'headshot', 'coup_de_grace', 'poisoned_cup', 'way_out'], jpScale: 0.82,
     arch: 'martial',
@@ -280,15 +281,16 @@ window.GAME_DATA.classes = {
     selectable: true,
     signature: 'Contract killer: marks one foe, hunts it from stealth and finishes the wounded.'
   },
-  songweaver: {
-    name: 'Songweaver', command: 'Symphony', g: 'So', role: 'support', tier: 3, requires: ['bard', 'enchanter'],
-    hp: 30, pa: 4, ma: 13, spd: 10, mv: 4, jump: 1, guard: 1,
-    ab: ['motif', 'anthem_valor', 'lifesong', 'warding_hymn', 'tempo_reel', 'thunderous_chorus', 'discordant_dirge', 'siren_song', 'counterpoint', 'grand_finale'], jpScale: 0.82,
+  // The Songweaver: the Bard's kit under a new name (user, 2026-12-26). The id stays `bard`, as saves, art and scenes use it; the old class `songweaver` is gone.
+  bard: {
+    name: 'Songweaver', command: 'Performance', g: 'Ba', role: 'support', tier: 3, requires: ['alchemist', 'enchanter'],
+    hp: 28, pa: 4, ma: 7, spd: 10, mv: 4, jump: 1, guard: 1,
+    ab: ['ballad', 'anthem', 'discord', 'dirge', 'encore', 'crescendo', 'war_drums', 'fickle_song', 'play_us_on', 'siren_song'], jpScale: 0.81,
     arch: 'hybrid',
-    equip: { weapons: ['instrument', 'wand', 'dagger', 'sword'], offhand: [], armor: ['light', 'medium'] },
+    equip: { weapons: ['instrument', 'sword', 'dagger', 'handxbow', 'wand'], offhand: [], armor: ['light', 'medium'] },
     gear: { MainHand: 'lute', Head: 'silk_hood', Body: 'mystic_robe' },
     selectable: true,
-    signature: 'Virtuoso of wide songs that stack and sound again for free on the next turn.'
+    signature: 'Swift singer of battles whose wide songs set the tempo, banking verses for a Crescendo.'
   },
   spellbow: {
     name: 'Spellbow', command: 'Arcanery', g: 'Sp', role: 'ranged', tier: 3, requires: ['marksman', 'enchanter'],
@@ -303,7 +305,7 @@ window.GAME_DATA.classes = {
 
   // ---- TIER 3: HYBRID MASTER CLASSES (batch 2) ----
   paladin: {
-    name: 'Paladin', command: 'Chivalry', g: 'Pa', role: 'tank', tier: 3, requires: ['warrior', 'cleric'],
+    name: 'Paladin', command: 'Chivalry', g: 'Pa', role: 'tank', tier: 3, requires: ['sentinel', 'cleric'],
     hp: 44, pa: 9, ma: 8, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['holy_strike', 'condemn', 'zealous_charge', 'consecrate', 'smite_evil', 'judgement_day', 'aura_courage', 'martyrs_return', 'trial_combat', 'laying_hands'], jpScale: 0.72,
     arch: 'hybrid',
@@ -313,7 +315,7 @@ window.GAME_DATA.classes = {
     signature: 'Armored holy avenger who Judges foes many ways: every ally hits them harder, Judgement Day strikes them all, Smite Evil cashes a mark in. Heals nothing.'
   },
   blood_knight: {
-    name: 'Blood Knight', command: 'Crimson', g: 'Bk', role: 'tank', tier: 3, requires: ['warrior', 'berserker'],
+    name: 'Blood Knight', command: 'Crimson', g: 'Bk', role: 'tank', tier: 3, requires: ['berserker', 'sentinel'],
     hp: 42, pa: 15, ma: 3, spd: 8, mv: 4, jump: 1, guard: null,
     ab: ['crimson_aegis', 'sanguine_lance', 'crimson_tithe', 'bloodbath', 'crimson_reaping', 'sanguine_ward', 'death_defiance', 'reckoning', 'blood_price', 'shared_wounds'], jpScale: 0.78,
     arch: 'martial',

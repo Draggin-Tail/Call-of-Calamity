@@ -375,8 +375,9 @@
     const sx = u.sex || b.sex; if (sx === 'f' || sx === 'm') return sx === 'f'; if (u.fem || b.fem) return true;
     const n = b.name || u.n || u.name; if (!n) return false; if (!femByName.has(n)) femByName.set(n, FEM_NAMES.some(r => r.test(n))); return femByName.get(n); };
   // the art key for a class and a unit: the class id for the first art, <class>_f / <class>_m for the other sex
-  const artKey = (job, fem) => { if (!GAI_CLS.includes(job)) return job; const base = BASE_F.includes(job); return fem === base ? job : job + (fem ? '_f' : '_m'); };
-  const lookOf = (job, u) => u && u.skin ? u.skin : GAI ? artKey(job, isFem(u)) : job; // a skin is one unit's own art
+  const ART_OF = { alchemist: 'songweaver' };   // a class drawn with another's art: the Alchemist took the old Songweaver's (user, 2026-12-26)
+  const artKey = (job, fem) => { job = ART_OF[job] || job; if (!GAI_CLS.includes(job)) return job; const base = BASE_F.includes(job); return fem === base ? job : job + (fem ? '_f' : '_m'); };
+  const lookOf = (job, u) => u && u.skin ? u.skin : GAI ? artKey(job, isFem(u)) : ART_OF[job] || job; // a skin is one unit's own art
   // Race art (design/wood_elves.md): a race with its own class art keeps it in a folder, sprites/gai/<race>/<team>/ and portraits_gai/<race>/,
   // with the same keys as the human art. RACE_ART lists the classes that have it (both sexes); any other class shows the human art.
   const ELF_BOARD = ['squire', 'scout', 'acolyte', 'apprentice', 'warrior', 'sentinel', 'bulwark', 'rogue', 'monk', 'berserker', 'archer', 'marksman', 'tracker', 'cleric', 'druid', 'shaman'];
@@ -384,7 +385,7 @@
   // the art folder-and-key for a unit of this race: '<race>/<key>' where the race has that class (kind 'board' or 'bust'), else the key
   const raceArt = (race, key, kind) => { const r = GAI && RACE_ART[race]; return r && r[kind].includes(key.replace(/_[fm]$/, '')) ? race + '/' + key : key; };
   const PORT = {
-    ready: true, onready: null, size: 132, fem: isFem, look: lookOf, artKey, raceArt,
+    ready: true, onready: null, size: 132, fem: isFem, look: lookOf, artKey, raceArt, artOf: job => ART_OF[job] || job,
     canvas(u, team) {
       const b = (u && u.build) || u || {}, job = lookOf(b.primary || u.job, u);
       team = team || (u && (u.baseTeam || u.team)) || 'P'; if (team !== 'P' && team !== 'E') team = 'P';

@@ -241,7 +241,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (A.minR && dist(u, t) < A.minR) return false;
       if (LD().pv.covered(u, t, A, u.team) || A.k === 'heal' && LD().pv.noHeal(u, t)) return false;   // Living Cover, Lone Wolf
       if (A.k === 'dmg' || A.k === 'debuff') return t.team !== u.team && (A.revealsHidden || !hidden(t, u));
-      if (A.k === 'heal') return t.team === u.team && t.hp < t.max;
+      if (A.k === 'heal') return t.team === u.team && (t.hp < t.max || !!A.mix && !!A.cleanse && NEG.some(k => t.st[k]));
       if (A.k === 'buff') return t.team === u.team;
       return false;
     });
@@ -688,12 +688,12 @@ window.GAME_DATA = window.GAME_DATA || {};
         if (A.k === 'heal') {
           let Pm = P; if (A.lowHpBonus && m.hp < m.max * A.lowHpBonus.pct) Pm += A.lowHpBonus.p;
           if (A.detonateRegen && m.st.regen) { Pm += Math.floor(LD().dotTotal(m.st.regen) * A.detonateRegen); m.st.regen = null; }
-          Pm = Math.round(Pm * LD().triageMult(A, m) * LD().healMult(m)); const h = Math.min(Pm, m.max - m.hp), over = Pm - h; m.hp += h;
+          Pm = Math.round(Pm * LD().areaShare(A, m, aim0) * LD().triageMult(A, m) * LD().healMult(m)); const h = Math.min(Pm, m.max - m.hp), over = Pm - h; m.hp += h;
           if (TEL) { const c = cls(u), s = abst(a); if (c && !u.owner) { c.heal += h; c.overheal += over; } if (s) { s.heal += h; s.overheal += over; } }
           const ctx = { target: m, subject: m, amount: h, overflow: over, ability: a, byOwner: true };
           if (!foe) { LD().pv.healed(u, m); fire('onHeal', u, ctx); if (over > 0) fire('onHealOverflow', u, ctx); }
           if (over > 0 && A.sanctify && !foe) spill.push([m.x, m.y]);   // Cleric: wasted healing sanctifies the hex
-        } else { if (A.enchant) giveEnchant(u, m, A); if (A.fx) { const f0 = LD().wardFx(u, A); applyFx(m, f0.tranquil && m === u ? Object.assign({}, f0, { tranquil: f0.tranquil + 1 }) : f0); } if (A.thornsElement) m.thornsEl = A.thornsElement; if (ch && SC.shieldPer) m.st.shield += ch * SC.shieldPer; if (volts) m.st.shield += Math.round(volts * A.spendVolts.shieldPer); if (A.linkBleed) m.linkBleed = A.linkBleed; if (A.giveMana && m.manaMax) m.mana = Math.min(m.manaMax, m.mana + A.giveMana); if (A.cdCut) for (const k in m.cd) if (m.cd[k] > 0) m.cd[k] = Math.max(0, m.cd[k] - A.cdCut); }
+        } else { if (A.enchant) giveEnchant(u, m, A); if (A.fx) { const f0 = LD().rimFx(A, LD().wardFx(u, A), m, aim0); applyFx(m, f0.tranquil && m === u ? Object.assign({}, f0, { tranquil: f0.tranquil + 1 }) : f0); } if (A.thornsElement) m.thornsEl = A.thornsElement; if (ch && SC.shieldPer) m.st.shield += ch * SC.shieldPer; if (volts) m.st.shield += Math.round(volts * A.spendVolts.shieldPer); if (A.linkBleed) m.linkBleed = A.linkBleed; if (A.giveMana && m.manaMax) m.mana = Math.min(m.manaMax, m.mana + Math.round(A.giveMana * LD().areaShare(A, m, aim0))); if (A.cdCut) for (const k in m.cd) if (m.cd[k] > 0) m.cd[k] = Math.max(0, m.cd[k] - A.cdCut); }
         if (A.linkAlly && m !== u) u.link = m;
         if (A.cleanse && !foe) cleanse(m, A.cleanse);
         if (A.echo && A.echo.shield && echoed(u) && !foe) m.st.shield += A.echo.shield;

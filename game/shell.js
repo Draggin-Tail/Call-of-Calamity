@@ -1936,7 +1936,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   // the class art (sprites/lpc, or sprites/gai for a race's own sheet; same 4x20 layout) unless ?gai=0 asks for the old chibi sprites
   const SPR_DIR = /[?&]gai=0/.test(location.search) ? 'sprites/ally/' : 'sprites/gai/ally/';
   // the class as the unit would look in it: the art for the unit's sex (portraits.js)
-  const sprite = (c, cls, u) => { const k = u && SPR_DIR !== 'sprites/ally/' && window.PORT && PORT.artKey ? PORT.artKey(c, PORT.fem(u)) : c;
+  const sprite = (c, cls, u) => { const k = u && SPR_DIR !== 'sprites/ally/' && window.PORT && PORT.artKey ? PORT.artKey(c, PORT.fem(u)) : window.PORT && PORT.artOf ? PORT.artOf(c) : c;
     const own = u && SPR_DIR !== 'sprites/ally/' && window.PORT && PORT.raceArt && PORT.raceArt(u.race, k, 'board') !== k; // the race's own sheet
     const lpc = SPR_DIR !== 'sprites/ally/' && window.SPR && SPR.lpc; // LPC sheets: the middle 64px of the first 128px cell
     const race = lpc && u && SPR.lpcRaces.includes(u.race) ? u.race + '/' : ''; // the race's own LPC sheet

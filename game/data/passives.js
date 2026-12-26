@@ -145,8 +145,6 @@ window.GAME_DATA.passives = {
     triggers: [ { on: 'onKill', if: { isOwnTurn: true }, limit: 'oncePerTurn', effects: [ { type: 'applyStatus', target: 'self', status: 'vanish', turns: 1 } ] } ] },
   venom_coat:      { name: 'Venom Coat',      desc: 'Your first flanking hit each turn poisons the target: 100% Magic as damage for 6 turns.',
     triggers: [ { on: 'onHit', if: { isFlanking: true }, limit: 'oncePerTurn', effects: [ { type: 'applyStatus', target: 'victim', status: 'poison', payload: [6, { x: 1, stat: 'magic' }] } ] } ] },
-  harmony:         { name: 'Harmony',         desc: 'Song abilities heal every ally for 6% Magic (once per turn).',
-    triggers: [ { on: 'onAbilityUsed', if: { abilityTag: 'song' }, limit: 'oncePerTurn', effects: [ { type: 'heal', target: 'allAllies', amount: { x: 0.06, stat: 'magic' } } ] } ] },
   arcane_arrow:    { name: 'Arcane Arrow',    desc: '+0.4 Magic, and 1.5 more while wielding a ranged weapon.', maBonus: 0.4, armed: { when: 'ranged', ma: 1.5 } },
   spirit_shield:   { name: 'Spirit Shield',   desc: 'Hits of at least 20% of your max HP are reduced by 15%.',
     triggers: [ { on: 'onDamaged', if: { damageAtLeast: { hp: 0.2 } }, effects: [ { type: 'modifyDamage', mult: 0.85 } ] } ] },
@@ -208,9 +206,10 @@ window.GAME_DATA.passives = {
   lead_by_example: { name: 'Lead by Example', desc: 'A foe you hit takes 15% more damage from the next ally who hits it.', n: { mult: 1.15 } },
   lingering_wounds: { name: 'Lingering Wounds', desc: 'Your first hit each turn makes the foe\'s Poison and Bleed last 1 turn longer.' },
   lone_wolf:       { name: 'Lone Wolf',       desc: 'With no ally within 2 hexes you deal 20% more damage, but your allies cannot heal you.', n: { mult: 1.2, r: 2 } },
-  war_poet:        { name: 'War Poet',        desc: 'Each weapon hit strengthens the songs waiting to sound again by 10% (up to 30%).', n: { per: 0.1, max: 3 } },
-  resonance:       { name: 'Resonance',       desc: 'Buffs you give last 1 turn longer.' },
-  chorus:          { name: 'Chorus',          desc: 'With 2 or more allies next to you, your heals and shields are 20% stronger.', n: { give: 1.2 } },
+  practiced_mixer: { name: 'Practiced Mixer', desc: 'A mixture different from your last one costs 1 less mana.' },
+  iron_stomach:    { name: 'Iron Stomach',    desc: 'Poison can\'t take hold of you, and you have +5% Resist.', res: 5, statusImmune: ['poison'] },
+  resonance:       { name: 'Slow Release',    desc: 'Buffs you give last 1 turn longer.' },
+  chorus:          { name: 'Bedside Manner',  desc: 'With 2 or more allies next to you, your heals and shields are 20% stronger.', n: { give: 1.2 } },
   spellstring:     { name: 'Spellstring',     desc: 'With a bow or crossbow in hand, your ranged spells reach as far as the weapon does.' },
   leyline_shot:    { name: 'Leyline Shot',    desc: 'Once per skill, a weapon hit on a foe with a resist penalty restores 5% of your mana.', n: { mana: 5 } },
   spell_primer:    { name: 'Spell Primer',    desc: 'After an elemental spell, your next weapon hit adds 1 stack of that element\'s resist penalty (-10%, 2 turns).', n: { turns: 2 } },
@@ -257,12 +256,12 @@ window.GAME_DATA.passiveLists = {
   wizard:       ['spellweaver', 'shatter_point', 'standing_ritual', 'elemental_focus'],
   necro:        ['soul_harvest', 'shared_soul', 'life_tap', 'festering_touch'],
   enchanter:    ['hex_weaver', 'reflected', 'fleet_mind', 'clear_mind'],
-  bard:         ['encore_ready', 'syncopation', 'tempo', 'crowd_work'],
+  alchemist:    ['practiced_mixer', 'resonance', 'chorus', 'iron_stomach'],
   shadowknight: ['dark_pact', 'spreading_dread', 'grim_resolve', 'dread_armor'],
   shadowmage:   ['charge_rush', 'afterimage', 'arcane_edge', 'from_nowhere'],
   warlord:      ['rallying_cry', 'pass_the_torch', 'vanguard_momentum', 'lead_by_example'],
   assassin:     ['shroud', 'lingering_wounds', 'lone_wolf', 'venom_coat'],
-  songweaver:   ['harmony', 'war_poet', 'resonance', 'chorus'],
+  bard:         ['encore_ready', 'syncopation', 'tempo', 'crowd_work'],   // the Songweaver
   spellbow:     ['arcane_arrow', 'spellstring', 'leyline_shot', 'spell_primer'],
   paladin:      ['martyr', 'avenger', 'blessed_armor', 'weapon_block'],
   blood_knight: ['bloodied_rage', 'blood_casting', 'sanguine_vigor', 'crimson_hide'],
@@ -285,7 +284,7 @@ window.GAME_DATA.passiveLists = {
 (function () {
   const P = window.GAME_DATA.passives, L = window.GAME_DATA.passiveLists, base = { 1: 150, 2: 250, 3: 400 };
   const tierOf = { squire: 1, scout: 1, acolyte: 1, apprentice: 1 };
-  const T3 = ['paladin','warlord','warden','siegebreaker','shadowknight','blood_knight','beastlord','ranger','zen_archer','assassin','songweaver','spellbow','ascetic','inquisitor','stormcaller','shadowmage'];
+  const T3 = ['paladin','warlord','warden','siegebreaker','shadowknight','blood_knight','beastlord','ranger','zen_archer','assassin','bard','spellbow','ascetic','inquisitor','stormcaller','shadowmage'];
   T3.forEach(c => tierOf[c] = 3);
   for (const c of Object.keys(L)) { const t = tierOf[c] || 2; L[c].forEach(id => { if (P[id]) { P[id].teacher = c; P[id].jp = base[t]; } }); }
   // the first of four is the class's innate
@@ -293,7 +292,7 @@ window.GAME_DATA.passiveLists = {
   for (const c of Object.keys(L)) if (L[c].length === 4 && P[L[c][0]]) { P[L[c][0]].innate = c; if (C[c]) C[c].innate = Array.from(new Set([L[c][0], ...(C[c].innate || [])])); }
   // Passives the overhaul dropped, by the class that taught them: an old save gets the JP back (GAME_SAVE.repair)
   window.GAME_DATA.passivesGone = { sentinel: ['steady_guard', 'stalwart'], warrior: ['keen_edge'], bulwark: ['unyielding', 'iron_resolve'], berserker: ['scarred_hide'], monk: ['sure_footed', 'focus_chi'], druid: ['wild_growth'], wizard: ['arcane_power'],
-    bard: ['rallying_tune', 'nimble_fingers'], warlord: ['battle_hardened'], warden: ['rooted'], siegebreaker: ['siege_craft', 'breaker_force'], shadowknight: ['unholy_vigor'], beastlord: ['feral_instinct'], ranger: ['trail_sense'],
-    zen_archer: ['high_ground'], assassin: ['lethal_precision'], songweaver: ['resonant_voice', 'mellow_ward'], spellbow: ['temporal_grace', 'blink_step'], ascetic: ['lotus_step'], stormcaller: ['tempest_mind'], shadowmage: ['shadow_veil'] };
+    bard: ['rallying_tune', 'nimble_fingers', 'resonant_voice', 'mellow_ward', 'harmony', 'war_poet'], warlord: ['battle_hardened'], warden: ['rooted'], siegebreaker: ['siege_craft', 'breaker_force'], shadowknight: ['unholy_vigor'], beastlord: ['feral_instinct'], ranger: ['trail_sense'],
+    zen_archer: ['high_ground'], assassin: ['lethal_precision'], spellbow: ['temporal_grace', 'blink_step'], ascetic: ['lotus_step'], stormcaller: ['tempest_mind'], shadowmage: ['shadow_veil'] };
   window.GAME_DATA.passiveJP = c => base[tierOf[c] || 2];
 })();

@@ -144,7 +144,7 @@ function step(E,u){
     if(A.linkBleed&&!(t.st.bloodthirst>0))v+=near(t,3)?3:0.5;
     if(fx.shield)v+=Math.max(0,Math.min(fx.shield/lvl,12)-(t.st.shield||0)/lvl*0.6)*(th?0.7:0.25);if(!EFA){if(fx.haste&&!(t.st.haste>0))v+=th?2.5:4;if(fx.clarity&&!(t.st.clarity>0)&&t.manaMax&&t.mana<t.manaMax*0.7)v+=Math.min(8,(t.manaMax-t.mana)*0.35);if(fx.empowered&&!(t.st.empowered>0))v+=5}
     if(fx.regen&&!(t.st.regen>0)){const q=fx.regen;v+=Math.min(q[0]*q[1],t.max-t.hp+(th?q[0]*q[1]*0.4:0))/lvl*0.6}if(!EFA&&fx.deathSave&&!(t.st.deathSave>0))v+=t.hp<t.max*0.5?9:2;
-    if(EFA){for(const k in fx){if(k==='shield'||k==='regen'||(k==='clarity'&&!(t.manaMax&&t.mana<t.manaMax*0.9)))continue;if(k==='deathSave'&&t.hp>=t.max*0.5){v+=0.2*stVal(k,fx[k],t,true);continue}v+=stVal(k,fx[k],t,true)}}   // the effect table, for this ally now
+    if(EFA){for(const k in fx){if(k==='shield'||k==='regen'||(k==='clarity'&&!(t.manaMax&&t.mana<t.manaMax*0.9))||(k==='fire_tonic'&&(t.st.fire_tonic>0||!near(t,Math.max(3,reachOf(t))))))continue;if(k==='deathSave'&&t.hp>=t.max*0.5){v+=0.2*stVal(k,fx[k],t,true);continue}v+=stVal(k,fx[k],t,true)}}   // the effect table, for this ally now
     else{if(fx.quick&&!(t.st.quick>0))v+=th?1.5:3;if(fx.rage&&LO.stacks(t,'rage')<CR.statuses.rage.stackable)v+=th?3.5:1.5;
     for(const k of ['zoc','thorns','intercept','steeled','unmovable','farsight','vanish','siege'])if(fx[k]&&!(t.st[k]>0))v+=th?3:1}
     if(A.cleanse)v+=5*Math.min(A.cleanse,NEG.filter(k=>t.st[k]).length);if(A.transferStatus&&NEG.some(k=>t.st[k]))v+=6;
@@ -153,7 +153,7 @@ function step(E,u){
     if(A.drawOut){const k=LO.rune.drawable(t);if(k)v+=k[0]==='burn'?Math.min(8,2+LO.dotTotal(t.st.burn)/lvl*0.8):k[0]==='chill'?2+1.5*LO.stacks(t,'chill'):1.5+1.5*LO.stacks(t,'static')} // Rune Guard
     if(A.aiBonus)v+=A.aiBonus;
     if(fx.tranquil&&!(t.st.tranquil>0))v+=foes.some(f=>dist(f,t)<=5&&f.ab.some(x=>AB[x]&&AB[x].fx&&Object.keys(AB[x].fx).some(k=>CR.statuses.tranquil.immune.includes(k))))?2.5:0.2;
-    if(!Object.keys(fx).length&&!A.cleanse&&!A.transferStatus)v+=2;return v};
+    if(!Object.keys(fx).length&&!A.cleanse&&!A.transferStatus&&!A.giveMana)v+=2;return v};
   const echoV=(A,t,v)=>A.echoNet&&totems.length?LO.echoTargets(totems,u,t,mates,dist,A.k==='buff').reduce((s,m)=>s+(A.k==='buff'?v*A.echoNet*(near(m,3)?0.6:0.2):Math.min(v*A.echoNet,m.max-m.hp))/lvl,0):0;
   // Warden: ground is worth the foes it catches or fences in, and the friends it arms.
   const wildPlan=(a,A)=>{let best=null,bv=0;const kind=A.wild.kind;
@@ -310,6 +310,12 @@ function step(E,u){
     if(fx.roused)return self(n3&&hpOf(u)>0.45?2+n3*1.3+(pals.some(m=>near(m,2)&&hpOf(m)<hpOf(u))?2:0):0);
     if(fx.not_yet)return self(n3&&hpOf(u)<0.6&&!(u.st.not_yet>0)?9:0);
     if(fx.undying){for(const t of targets(u,a)){const n=threat(t);if(n&&hpOf(t)<0.55&&!(t.st.undying>0))onU(t,3+n*2+(0.55-hpOf(t))*14)}return}
+    if(fx.mx_strong||fx.mx_wide||fx.mx_fumes){ // the Alchemist: only with a mixture ready to throw, and someone it is worth it for
+      const S=LO.rw.expand(u.ab,u).filter(x=>AB[x]&&AB[x].mix&&manaCost(u,x)+A.m<=u.mana&&cost(u,x)+A.c<=L&&!blockReason(u,x)&&(AB[x].k==='dmg'||AB[x].k==='heal'));if(!S.length||(fx.mx_strong&&u.st.mx_wide>0)||(fx.mx_wide&&u.st.mx_strong>0)||Object.keys(fx).some(k=>u.st[k]>0))return;
+      let v=0;for(const x of S){const R=LO.resolve(u,AB[x]),n=LO.base(u,R)/lvl,bad=R.k==='dmg',P1=bad?vis:mates.filter(m=>!m.obj&&!m.totem&&hpOf(m)<0.75);
+        for(const t of P1){if(!canHit(u,R,u,t))continue;const more=by(t,1,P1)-1,own=bad?by(t,1,mates.filter(m=>!m.obj)):0,room=bad?t.hp/lvl:(t.max-t.hp)/lvl;
+          v=Math.max(v,fx.mx_strong?Math.min(n*0.6,Math.max(0,room-n))*0.9:fx.mx_wide?more*Math.min(n*0.6,8)-own*n*0.9:(1+more*0.3)*n*0.3)}}
+      return self(v)}
     if(fx.skyfall){if(u.st.skyfall>0||u.cast)return; // Skyfall: worth it when the best spell is blocked, or would run through a friend
       const S=u.ab.filter(x=>spells(x)&&N.skies(AB[x]));if(!S.length)return;
       const best=()=>{let b=0;for(const x of S){const R=LO.resolve(u,AB[x]);for(const f of vis){if(!inRange(u,aimSpec(R),f.x,f.y))continue;if(groundTargeted(R)){const fp=aoeFootprint(u,R,f);if(fp.blocked||!fp.hit.has(f.x+','+f.y)||pals.some(m=>fp.hit.has(m.x+','+m.y)))continue}else if(!canHit(u,R,u,f))continue;b=Math.max(b,Math.min(f.hp,LO.elemHit(LO.base(u,R)*LO.nw.skyMult(u,R),f,LO.pv.elementOf(R)))/lvl*foc(f))}}return b};

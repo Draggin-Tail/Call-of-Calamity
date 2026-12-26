@@ -39,8 +39,8 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     const o = OVERRIDE[id] || {}, tags = (A.tags || []).map(t => ALIAS[t] || t);
     let el = ORDER.find(t => tags.includes(t)) || (tags.includes('magic') && !tags.includes('physical') ? 'arcane' : 'physical');
     const col = o.color || ELEMENT[el];
-    const ranged = tags.includes('ranged') || (A.r || 1) > 1, spell = tags.includes('spell');
-    let proj = o.proj;
+    const ranged = tags.includes('ranged') || (A.r || 1) > 1, brew = !!(A.mix || A.vial), spell = tags.includes('spell') || brew;   // the Alchemist's flasks are drawn as spells that are thrown
+    let proj = o.proj || (brew ? 'lob' : undefined);
     if (!proj) {
       if (A.k === 'self' || A.k === 'trap') proj = 'none';
       else if (!ranged) proj = 'none';
@@ -266,7 +266,8 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     const struck = tiles.filter(([x, y]) => { const v = ctx.unitOn ? ctx.unitOn(x, y) : (ctx.unitAt && ctx.unitAt(x, y) ? {} : null); return v && v !== u && (!v.team || (v.team !== u.team) === hostile); });
     const each = (key, list, gap) => { let fl = 0; (list.length ? list : [[aim.x, aim.y]]).slice(0, 8).forEach(([x, y], i) => { const f = sheetAt(key, x, y, { at: i * gap, flip: leftward }); if (!i) fl = f; }); return fl; };
     const sparks = (list, at, skip) => list.forEach(([x, y]) => { if (skip && x === skip.x && y === skip.y) return; sheetAt(P('spark'), x, y, { at }); });
-    let fl = 0;
+    let fl = 0; const toss = A.mix || A.vial ? flight({ ...st, proj: 'lob' }, u.x, u.y, aim.x, aim.y, 0) : 0;
+    if (toss) { const key = A.k === 'heal' ? P('heal') : A.k === 'buff' ? P(A.fx && A.fx.shield ? 'shield' : 'buff') : A.k === 'debuff' ? P('debuff') : P('hit'); (A.area ? (struck.length ? struck : [[aim.x, aim.y]]) : [[aim.x, aim.y]]).slice(0, 8).forEach(([x, y], i) => { const f = sheetAt(key, x, y, { at: toss + i * 60, flip: leftward }); if (!i) fl = f; }); return fl > 0 ? fl : toss; }
     if (A.k === 'totem' || A.k === 'rift' || A.k === 'rod' || A.k === 'terrain') fl = sheetAt(P('summon') || P('buff'), aim.x, aim.y);
     else if (A.k === 'storm') fl = sheetAt(P('area') || P('hit'), aim.x, aim.y);
     else if (A.k === 'self') fl = sheetAt(P('self'), u.x, u.y);
