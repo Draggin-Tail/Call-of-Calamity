@@ -8,6 +8,7 @@
    tier       1 = entry, 2 = tier 2, 3 = tier 3 (balance target: entry lowest, tier 3 highest)
    hp         base max HP
    pa, ma     level-1 Physical and Magic (design/pa_ma_redesign.md); gear and passives add flat paBonus / maBonus
+   wild       wild creatures only: how strong this kind is for its level, against combatRules.level.wild (1 = as the curve says; tuned so a party wins about 75%)
    attackK    creatures and summons only: their own basic Attack coefficient (classes use their weapon's, combatRules.loadout.attackK)
    spd        turn-meter gain per tick
    mv         hexes per standard Move (2 AP)
@@ -525,7 +526,7 @@ window.GAME_DATA.classes = {
   },
   dire_wolf: {
     name: 'Dire Wolf', command: 'Beast', g: 'Wf', role: 'melee',
-    hp: 26, pa: 10, ma: 2, attackK: 0.7, spd: 12, mv: 5, jump: 2, guard: 1,
+    wild: 1.45, hp: 26, pa: 10, ma: 2, attackK: 0.7, spd: 12, mv: 5, jump: 2, guard: 1,
     ab: ['m_fang','m_howl'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -535,7 +536,7 @@ window.GAME_DATA.classes = {
   },
   cave_bear: {
     name: 'Cave Bear', command: 'Beast', g: 'Cb', role: 'melee',
-    hp: 64, pa: 22, ma: 2, attackK: 0.54546, spd: 7, mv: 3, jump: 1, guard: 1,
+    wild: 1, hp: 64, pa: 22, ma: 2, attackK: 0.54546, spd: 7, mv: 3, jump: 1, guard: 1,
     ab: ['m_maul','m_swipe'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -545,7 +546,7 @@ window.GAME_DATA.classes = {
   },
   giant_spider: {
     name: 'Giant Spider', command: 'Beast', g: 'Sp', role: 'melee',
-    hp: 40, pa: 14, ma: 6, attackK: 0.61, spd: 10, mv: 4, jump: 3, guard: 1,
+    wild: 0.65, hp: 40, pa: 14, ma: 6, attackK: 0.61, spd: 10, mv: 4, jump: 3, guard: 1,
     ab: ['m_spit','m_web','m_fang'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -555,7 +556,7 @@ window.GAME_DATA.classes = {
   },
   ghoul: {
     name: 'Ghoul', command: 'Undead', g: 'Gh', role: 'melee',
-    hp: 38, pa: 17, ma: 5, attackK: 0.52942, spd: 9, mv: 4, jump: 2, guard: 1,
+    wild: 1.1, hp: 38, pa: 17, ma: 5, attackK: 0.52942, spd: 9, mv: 4, jump: 2, guard: 1,
     ab: ['m_rot_claw','m_fang'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -565,7 +566,7 @@ window.GAME_DATA.classes = {
   },
   banshee: {
     name: 'Banshee', command: 'Spirit', g: 'Bn', role: 'melee',
-    hp: 26, pa: 3, ma: 15, attackK: 1.92, spd: 11, mv: 4, jump: 4, guard: 1,
+    wild: 1.15, hp: 26, pa: 3, ma: 15, attackK: 1.92, spd: 11, mv: 4, jump: 4, guard: 1,
     ab: ['m_wail','m_drain'],
     arch: 'caster',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -575,7 +576,7 @@ window.GAME_DATA.classes = {
   },
   bone_archer: {
     name: 'Bone Archer', command: 'Undead', g: 'Ba', role: 'melee',
-    hp: 26, pa: 19, ma: 3, attackK: 0.47369, spd: 9, mv: 3, jump: 2, guard: 1,
+    wild: 0.9, hp: 26, pa: 19, ma: 3, attackK: 0.47369, spd: 9, mv: 3, jump: 2, guard: 1,
     ab: ['m_bone_hurl','m_fang'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -585,7 +586,7 @@ window.GAME_DATA.classes = {
   },
   fire_elemental: {
     name: 'Fire Elemental', command: 'Elemental', g: 'Fe', role: 'melee',
-    hp: 44, pa: 2, ma: 18, attackK: 6, spd: 10, mv: 4, jump: 2, guard: 1,
+    wild: 0.65, hp: 44, pa: 2, ma: 18, attackK: 6, spd: 10, mv: 4, jump: 2, guard: 1,
     ab: ['m_ember','m_flame_burst'],
     arch: 'caster',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -595,7 +596,7 @@ window.GAME_DATA.classes = {
   },
   stone_golem: {
     name: 'Stone Golem', command: 'Construct', g: 'Sg', role: 'melee',
-    hp: 100, pa: 27, ma: 1, attackK: 0.51852, spd: 5, mv: 2, jump: 1, guard: 1,
+    wild: 1, hp: 100, pa: 27, ma: 1, attackK: 0.51852, spd: 5, mv: 2, jump: 1, guard: 1,
     ab: ['m_slam','m_harden'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -605,7 +606,7 @@ window.GAME_DATA.classes = {
   },
   storm_elemental: {
     name: 'Storm Elemental', command: 'Elemental', g: 'Se', role: 'melee',
-    hp: 34, pa: 2, ma: 14, attackK: 5, spd: 12, mv: 4, jump: 4, guard: 1,
+    wild: 0.95, hp: 34, pa: 2, ma: 14, attackK: 5, spd: 12, mv: 4, jump: 4, guard: 1,
     ab: ['m_spark','m_howl'],
     arch: 'caster',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -615,7 +616,7 @@ window.GAME_DATA.classes = {
   },
   drake_whelp: {
     name: 'Drake Whelp', command: 'Dragonkin', g: 'Dr', role: 'melee',
-    hp: 55, pa: 13, ma: 8, attackK: 0.84616, spd: 10, mv: 4, jump: 5, guard: 1,
+    wild: 0.65, hp: 55, pa: 13, ma: 8, attackK: 0.84616, spd: 10, mv: 4, jump: 5, guard: 1,
     ab: ['m_fire_breath','m_fang','m_tail'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -625,7 +626,7 @@ window.GAME_DATA.classes = {
   },
   basilisk: {
     name: 'Basilisk', command: 'Horror', g: 'Bs', role: 'melee',
-    hp: 58, pa: 19, ma: 8, attackK: 0.68422, spd: 7, mv: 3, jump: 2, guard: 1,
+    wild: 0.85, hp: 58, pa: 19, ma: 8, attackK: 0.68422, spd: 7, mv: 3, jump: 2, guard: 1,
     ab: ['m_gaze','m_fang','m_spit'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -635,7 +636,7 @@ window.GAME_DATA.classes = {
   },
   maw_horror: {
     name: 'Maw Horror', command: 'Horror', g: 'Mh', role: 'melee',
-    hp: 55, pa: 13, ma: 12, attackK: 0.76924, spd: 8, mv: 3, jump: 2, guard: 1,
+    wild: 1, hp: 55, pa: 13, ma: 12, attackK: 0.76924, spd: 8, mv: 3, jump: 2, guard: 1,
     ab: ['m_maul','m_gaze','m_regrow'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -666,7 +667,7 @@ window.GAME_DATA.classes = {
   // ---- variants and new creatures (2026-12-12): units only, not yet placed on maps or in battles ----
   snow_wolf: {
     name: 'Snow Wolf', command: 'Beast', g: 'Sw', role: 'melee',
-    hp: 26, pa: 10, ma: 2, attackK: 0.7, spd: 12, mv: 5, jump: 2, guard: 1,
+    wild: 1, hp: 26, pa: 10, ma: 2, attackK: 0.7, spd: 12, mv: 5, jump: 2, guard: 1,
     ab: ['m_frost_fang','m_howl'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -676,7 +677,7 @@ window.GAME_DATA.classes = {
   },
   frost_bear: {
     name: 'Frost Bear', command: 'Beast', g: 'Fb', role: 'melee',
-    hp: 64, pa: 22, ma: 2, attackK: 0.54546, spd: 7, mv: 3, jump: 1, guard: 1,
+    wild: 1, hp: 64, pa: 22, ma: 2, attackK: 0.54546, spd: 7, mv: 3, jump: 1, guard: 1,
     ab: ['m_maul','m_ice_stomp'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -686,7 +687,7 @@ window.GAME_DATA.classes = {
   },
   frost_spider: {
     name: 'Frost Spider', command: 'Beast', g: 'Fs', role: 'melee',
-    hp: 40, pa: 14, ma: 6, attackK: 0.78572, spd: 10, mv: 4, jump: 3, guard: 1,
+    wild: 0.8, hp: 40, pa: 14, ma: 6, attackK: 0.78572, spd: 10, mv: 4, jump: 3, guard: 1,
     ab: ['m_frost_spit','m_web','m_fang'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -696,7 +697,7 @@ window.GAME_DATA.classes = {
   },
   venom_spider: {
     name: 'Venom Spider', command: 'Beast', g: 'Vs', role: 'melee',
-    hp: 40, pa: 14, ma: 6, attackK: 0.572, spd: 10, mv: 4, jump: 3, guard: 1,
+    wild: 0.8, hp: 40, pa: 14, ma: 6, attackK: 0.572, spd: 10, mv: 4, jump: 3, guard: 1,
     ab: ['m_spit','m_web','m_venom_bite'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -706,7 +707,7 @@ window.GAME_DATA.classes = {
   },
   ice_golem: {
     name: 'Ice Golem', command: 'Construct', g: 'Ig', role: 'melee',
-    hp: 100, pa: 27, ma: 1, attackK: 0.47, spd: 5, mv: 2, jump: 1, guard: 1,
+    wild: 1, hp: 100, pa: 27, ma: 1, attackK: 0.47, spd: 5, mv: 2, jump: 1, guard: 1,
     ab: ['m_slam','m_freeze_burst'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -716,7 +717,7 @@ window.GAME_DATA.classes = {
   },
   water_elemental: {
     name: 'Water Elemental', command: 'Elemental', g: 'We', role: 'melee',
-    hp: 34, pa: 2, ma: 14, attackK: 9.06, spd: 12, mv: 4, jump: 4, guard: 1,
+    wild: 0.6, hp: 34, pa: 2, ma: 14, attackK: 9.06, spd: 12, mv: 4, jump: 4, guard: 1,
     ab: ['m_cold_touch','m_tidal_surge'],
     arch: 'caster',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -726,7 +727,7 @@ window.GAME_DATA.classes = {
   },
   bog_ooze: {
     name: 'Bog Ooze', command: 'Horror', g: 'Bo', role: 'melee',
-    hp: 62, pa: 16, ma: 10, attackK: 0.7, spd: 6, mv: 3, jump: 1, guard: 1,
+    wild: 0.95, hp: 62, pa: 16, ma: 10, attackK: 0.7, spd: 6, mv: 3, jump: 1, guard: 1,
     ab: ['m_slam','m_acid_splash','m_regrow'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -736,7 +737,7 @@ window.GAME_DATA.classes = {
   },
   giant_bat: {
     name: 'Giant Bat', command: 'Beast', g: 'Gb', role: 'melee',
-    hp: 20, pa: 10, ma: 3, attackK: 0.7, spd: 13, mv: 5, jump: 5, guard: 1,
+    wild: 1.5, hp: 20, pa: 10, ma: 3, attackK: 0.7, spd: 13, mv: 5, jump: 5, guard: 1,
     ab: ['m_leech_bite','m_screech'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -746,7 +747,7 @@ window.GAME_DATA.classes = {
   },
   scorpion: {
     name: 'Scorpion', command: 'Beast', g: 'Sc', role: 'melee',
-    hp: 40, pa: 15, ma: 4, attackK: 1.01, spd: 9, mv: 4, jump: 2, guard: 1,
+    wild: 0.85, hp: 40, pa: 15, ma: 4, attackK: 1.01, spd: 9, mv: 4, jump: 2, guard: 1,
     ab: ['m_pincer','m_stinger'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -756,7 +757,7 @@ window.GAME_DATA.classes = {
   },
   marsh_crab: {
     name: 'Marsh Crab', command: 'Beast', g: 'Mc', role: 'melee',
-    hp: 55, pa: 16, ma: 1, attackK: 0.6, spd: 6, mv: 3, jump: 1, guard: 1,
+    wild: 1.15, hp: 55, pa: 16, ma: 1, attackK: 0.6, spd: 6, mv: 3, jump: 1, guard: 1,
     ab: ['m_claw_crush','m_shell_up'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -766,7 +767,7 @@ window.GAME_DATA.classes = {
   },
   man_eater: {
     name: 'Man-Eater Plant', command: 'Plant', g: 'Mp', role: 'melee',
-    hp: 50, pa: 16, ma: 6, attackK: 0.65, spd: 7, mv: 1, jump: 1, guard: 1,
+    wild: 1.7, hp: 50, pa: 16, ma: 6, attackK: 0.65, spd: 7, mv: 1, jump: 1, guard: 1,
     ab: ['m_vine_lash','m_devour'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -776,7 +777,7 @@ window.GAME_DATA.classes = {
   },
   acid_ooze: {
     name: 'Acid Ooze', command: 'Horror', g: 'Ao', role: 'melee',
-    hp: 40, pa: 8, ma: 13, attackK: 1.1, spd: 7, mv: 3, jump: 1, guard: 1,
+    wild: 1.15, hp: 40, pa: 8, ma: 13, attackK: 1.1, spd: 7, mv: 3, jump: 1, guard: 1,
     ab: ['m_corrosive_touch','m_acid_splash'],
     arch: 'caster',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -786,7 +787,7 @@ window.GAME_DATA.classes = {
   },
   cave_worm: {
     name: 'Cave Worm', command: 'Horror', g: 'Cw', role: 'melee',
-    hp: 48, pa: 18, ma: 2, attackK: 0.6, spd: 8, mv: 3, jump: 1, guard: 1,
+    wild: 0.85, hp: 48, pa: 18, ma: 2, attackK: 0.6, spd: 8, mv: 3, jump: 1, guard: 1,
     ab: ['m_burrow','m_swallow_bite'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -796,7 +797,7 @@ window.GAME_DATA.classes = {
   },
   imp: {
     name: 'Imp', command: 'Horror', g: 'Im', role: 'melee',
-    hp: 24, pa: 11, ma: 13, attackK: 0.7, spd: 12, mv: 4, jump: 4, guard: 1,
+    wild: 0.95, hp: 24, pa: 11, ma: 13, attackK: 0.7, spd: 12, mv: 4, jump: 4, guard: 1,
     ab: ['m_fire_dart','m_pilfer'],
     arch: 'caster',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -806,7 +807,7 @@ window.GAME_DATA.classes = {
   },
   watching_eye: {
     name: 'Watching Eye', command: 'Horror', g: 'Ey', role: 'melee',
-    hp: 36, pa: 4, ma: 17, attackK: 2, spd: 9, mv: 3, jump: 4, guard: 1,
+    wild: 1, hp: 36, pa: 4, ma: 17, attackK: 2, spd: 9, mv: 3, jump: 4, guard: 1,
     ab: ['m_eye_beam','m_gaze'],
     arch: 'caster',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -816,7 +817,7 @@ window.GAME_DATA.classes = {
   },
   mimic: {
     name: 'Mimic', command: 'Horror', g: 'Mi', role: 'melee',
-    hp: 60, pa: 18, ma: 4, attackK: 0.6, spd: 6, mv: 2, jump: 1, guard: 1,
+    wild: 1.1, hp: 60, pa: 18, ma: 4, attackK: 0.6, spd: 6, mv: 2, jump: 1, guard: 1,
     ab: ['m_chomp','m_tongue_lash'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -846,7 +847,7 @@ window.GAME_DATA.classes = {
   },
   venom_imp: {
     name: 'Venom Imp', command: 'Horror', g: 'Vm', role: 'melee',
-    hp: 24, pa: 11, ma: 13, attackK: 0.7, spd: 12, mv: 4, jump: 4, guard: 1,
+    wild: 1, hp: 24, pa: 11, ma: 13, attackK: 0.7, spd: 12, mv: 4, jump: 4, guard: 1,
     ab: ['m_poison_dart','m_pilfer'],
     arch: 'caster',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -856,7 +857,7 @@ window.GAME_DATA.classes = {
   },
   storm_eye: {
     name: 'Storm Eye', command: 'Horror', g: 'Sy', role: 'melee',
-    hp: 36, pa: 4, ma: 17, attackK: 2, spd: 9, mv: 3, jump: 4, guard: 1,
+    wild: 0.8, hp: 36, pa: 4, ma: 17, attackK: 2, spd: 9, mv: 3, jump: 4, guard: 1,
     ab: ['m_spark','m_gaze'],
     arch: 'caster',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -866,7 +867,7 @@ window.GAME_DATA.classes = {
   },
   iron_mimic: {
     name: 'Iron Mimic', command: 'Horror', g: 'Ic', role: 'melee',
-    hp: 60, pa: 18, ma: 4, attackK: 0.87, spd: 6, mv: 2, jump: 1, guard: 1,
+    wild: 1.1, hp: 60, pa: 18, ma: 4, attackK: 0.87, spd: 6, mv: 2, jump: 1, guard: 1,
     ab: ['m_chomp','m_harden'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -876,7 +877,7 @@ window.GAME_DATA.classes = {
   },
   gilded_mimic: {
     name: 'Gilded Mimic', command: 'Horror', g: 'Gm', role: 'melee',
-    hp: 60, pa: 18, ma: 4, attackK: 0.6, spd: 6, mv: 2, jump: 1, guard: 1,
+    wild: 1.05, hp: 60, pa: 18, ma: 4, attackK: 0.6, spd: 6, mv: 2, jump: 1, guard: 1,
     ab: ['m_coin_burst','m_tongue_lash'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -906,7 +907,7 @@ window.GAME_DATA.classes = {
   },
   shadow_wolf: {
     name: 'Shadow Wolf', command: 'Beast', g: 'Sw', role: 'melee',
-    hp: 26, pa: 10, ma: 2, attackK: 0.7, spd: 12, mv: 5, jump: 2, guard: 1,
+    wild: 1.15, hp: 26, pa: 10, ma: 2, attackK: 0.7, spd: 12, mv: 5, jump: 2, guard: 1,
     ab: ['m_fang', 'm_dread_howl'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -916,7 +917,7 @@ window.GAME_DATA.classes = {
   },
   ironhide_bear: {
     name: 'Ironhide Bear', command: 'Beast', g: 'Ib', role: 'melee',
-    hp: 64, pa: 22, ma: 2, attackK: 0.48, spd: 7, mv: 3, jump: 1, guard: 1,
+    wild: 1, hp: 64, pa: 22, ma: 2, attackK: 0.48, spd: 7, mv: 3, jump: 1, guard: 1,
     ab: ['m_maul', 'm_iron_hide'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -926,7 +927,7 @@ window.GAME_DATA.classes = {
   },
   vampire_bat: {
     name: 'Vampire Bat', command: 'Beast', g: 'Vb', role: 'melee',
-    hp: 20, pa: 10, ma: 3, attackK: 0.7, spd: 13, mv: 5, jump: 5, guard: 1,
+    wild: 1.3, hp: 20, pa: 10, ma: 3, attackK: 0.7, spd: 13, mv: 5, jump: 5, guard: 1,
     ab: ['m_blood_feast', 'm_screech'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -936,7 +937,7 @@ window.GAME_DATA.classes = {
   },
   echo_bat: {
     name: 'Echo Bat', command: 'Beast', g: 'Eb', role: 'melee',
-    hp: 20, pa: 10, ma: 3, attackK: 0.7, spd: 13, mv: 5, jump: 5, guard: 1,
+    wild: 1.2, hp: 20, pa: 10, ma: 3, attackK: 0.7, spd: 13, mv: 5, jump: 5, guard: 1,
     ab: ['m_leech_bite', 'm_echo_screech'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -946,7 +947,7 @@ window.GAME_DATA.classes = {
   },
   vine_scorpion: {
     name: 'Vine Scorpion', command: 'Beast', g: 'Vs', role: 'melee',
-    hp: 40, pa: 15, ma: 4, attackK: 1.07, spd: 9, mv: 4, jump: 2, guard: 1,
+    wild: 0.9, hp: 40, pa: 15, ma: 4, attackK: 1.07, spd: 9, mv: 4, jump: 2, guard: 1,
     ab: ['m_vine_pincer', 'm_stinger'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -956,7 +957,7 @@ window.GAME_DATA.classes = {
   },
   sun_scorpion: {
     name: 'Sun Scorpion', command: 'Beast', g: 'Su', role: 'melee',
-    hp: 40, pa: 15, ma: 4, attackK: 1.01, spd: 9, mv: 4, jump: 2, guard: 1,
+    wild: 1.05, hp: 40, pa: 15, ma: 4, attackK: 1.01, spd: 9, mv: 4, jump: 2, guard: 1,
     ab: ['m_pincer', 'm_sun_sting'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -966,7 +967,7 @@ window.GAME_DATA.classes = {
   },
   crystal_crab: {
     name: 'Crystal Crab', command: 'Beast', g: 'Cc', role: 'melee',
-    hp: 55, pa: 16, ma: 1, attackK: 0.6, spd: 6, mv: 3, jump: 1, guard: 1,
+    wild: 0.8, hp: 55, pa: 16, ma: 1, attackK: 0.6, spd: 6, mv: 3, jump: 1, guard: 1,
     ab: ['m_claw_crush', 'm_crystal_ward'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -976,7 +977,7 @@ window.GAME_DATA.classes = {
   },
   pearl_crab: {
     name: 'Pearl Crab', command: 'Beast', g: 'Pc', role: 'melee',
-    hp: 55, pa: 16, ma: 1, attackK: 0.6, spd: 6, mv: 3, jump: 1, guard: 1,
+    wild: 1, hp: 55, pa: 16, ma: 1, attackK: 0.6, spd: 6, mv: 3, jump: 1, guard: 1,
     ab: ['m_claw_crush', 'm_pearl_glow'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -986,7 +987,7 @@ window.GAME_DATA.classes = {
   },
   nightshade: {
     name: 'Nightshade', command: 'Plant', g: 'Ns', role: 'melee',
-    hp: 50, pa: 16, ma: 6, attackK: 0.65, spd: 7, mv: 1, jump: 1, guard: 1,
+    wild: 1.5, hp: 50, pa: 16, ma: 6, attackK: 0.65, spd: 7, mv: 1, jump: 1, guard: 1,
     ab: ['m_pollen', 'm_devour'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -996,7 +997,7 @@ window.GAME_DATA.classes = {
   },
   blood_lily: {
     name: 'Blood Lily', command: 'Plant', g: 'Bl', role: 'melee',
-    hp: 50, pa: 16, ma: 6, attackK: 0.65, spd: 7, mv: 1, jump: 1, guard: 1,
+    wild: 1.3, hp: 50, pa: 16, ma: 6, attackK: 0.65, spd: 7, mv: 1, jump: 1, guard: 1,
     ab: ['m_vine_lash', 'm_blood_bloom'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1006,7 +1007,7 @@ window.GAME_DATA.classes = {
   },
   grave_worm: {
     name: 'Grave Worm', command: 'Horror', g: 'Gw', role: 'melee',
-    hp: 48, pa: 18, ma: 2, attackK: 0.6, spd: 8, mv: 3, jump: 1, guard: 1,
+    wild: 0.9, hp: 48, pa: 18, ma: 2, attackK: 0.6, spd: 8, mv: 3, jump: 1, guard: 1,
     ab: ['m_burrow', 'm_devour'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1016,7 +1017,7 @@ window.GAME_DATA.classes = {
   },
   ironjaw_worm: {
     name: 'Ironjaw Worm', command: 'Horror', g: 'Iw', role: 'melee',
-    hp: 48, pa: 18, ma: 2, attackK: 0.6, spd: 8, mv: 3, jump: 1, guard: 1,
+    wild: 0.95, hp: 48, pa: 18, ma: 2, attackK: 0.6, spd: 8, mv: 3, jump: 1, guard: 1,
     ab: ['m_burrow', 'm_iron_jaws'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1026,7 +1027,7 @@ window.GAME_DATA.classes = {
   },
   moss_golem: {
     name: 'Moss Golem', command: 'Construct', g: 'Mg', role: 'melee',
-    hp: 100, pa: 27, ma: 1, attackK: 0.51852, spd: 5, mv: 2, jump: 1, guard: 1,
+    wild: 1, hp: 100, pa: 27, ma: 1, attackK: 0.51852, spd: 5, mv: 2, jump: 1, guard: 1,
     ab: ['m_slam', 'm_regrow'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1036,7 +1037,7 @@ window.GAME_DATA.classes = {
   },
   moss_jelly: {
     name: 'Moss Jelly', command: 'Horror', g: 'Mj', role: 'melee',
-    hp: 62, pa: 16, ma: 10, attackK: 0.99, spd: 6, mv: 3, jump: 1, guard: 1,
+    wild: 1.05, hp: 62, pa: 16, ma: 10, attackK: 0.99, spd: 6, mv: 3, jump: 1, guard: 1,
     ab: ['m_slam', 'm_moss_splash', 'm_regrow'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1046,7 +1047,7 @@ window.GAME_DATA.classes = {
   },
   plague_ghoul: {
     name: 'Plague Ghoul', command: 'Undead', g: 'Pg', role: 'melee',
-    hp: 38, pa: 17, ma: 5, attackK: 0.52942, spd: 9, mv: 4, jump: 2, guard: 1,
+    wild: 1, hp: 38, pa: 17, ma: 5, attackK: 0.52942, spd: 9, mv: 4, jump: 2, guard: 1,
     ab: ['m_rot_claw', 'm_plague_bite'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1056,7 +1057,7 @@ window.GAME_DATA.classes = {
   },
   fallen_zealot: {
     name: 'Fallen Zealot', command: 'Undead', g: 'Fz', role: 'melee',
-    hp: 38, pa: 17, ma: 5, attackK: 0.51, spd: 9, mv: 4, jump: 2, guard: 1,
+    wild: 1, hp: 38, pa: 17, ma: 5, attackK: 0.51, spd: 9, mv: 4, jump: 2, guard: 1,
     ab: ['m_profane_smite', 'm_fang'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1066,7 +1067,7 @@ window.GAME_DATA.classes = {
   },
   mad_wisp: {
     name: 'Mad Wisp', command: 'Spirit', g: 'Mw', role: 'melee',
-    hp: 26, pa: 3, ma: 15, attackK: 3, spd: 11, mv: 4, jump: 4, guard: 1,
+    wild: 1.1, hp: 26, pa: 3, ma: 15, attackK: 3, spd: 11, mv: 4, jump: 4, guard: 1,
     ab: ['m_mad_whisper', 'm_drain'],
     arch: 'caster',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1076,7 +1077,7 @@ window.GAME_DATA.classes = {
   },
   mourning_dryad: {
     name: 'Mourning Dryad', command: 'Spirit', g: 'Md', role: 'melee',
-    hp: 26, pa: 3, ma: 15, attackK: 3, spd: 11, mv: 4, jump: 4, guard: 1,
+    wild: 1.1, hp: 26, pa: 3, ma: 15, attackK: 3, spd: 11, mv: 4, jump: 4, guard: 1,
     ab: ['m_root_lament', 'm_drain'],
     arch: 'caster',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1086,7 +1087,7 @@ window.GAME_DATA.classes = {
   },
   venom_archer: {
     name: 'Venom Archer', command: 'Undead', g: 'Va', role: 'melee',
-    hp: 26, pa: 19, ma: 3, attackK: 0.47369, spd: 9, mv: 3, jump: 2, guard: 1,
+    wild: 0.95, hp: 26, pa: 19, ma: 3, attackK: 0.47369, spd: 9, mv: 3, jump: 2, guard: 1,
     ab: ['m_venom_arrow', 'm_fang'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1096,7 +1097,7 @@ window.GAME_DATA.classes = {
   },
   spellbone_archer: {
     name: 'Spellbone Archer', command: 'Undead', g: 'Sb', role: 'melee',
-    hp: 26, pa: 19, ma: 3, attackK: 0.3, spd: 9, mv: 3, jump: 2, guard: 1,
+    wild: 0.95, hp: 26, pa: 19, ma: 3, attackK: 0.3, spd: 9, mv: 3, jump: 2, guard: 1,
     ab: ['m_spell_arrow', 'm_fang'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1106,7 +1107,7 @@ window.GAME_DATA.classes = {
   },
   venom_whelp: {
     name: 'Venom Whelp', command: 'Dragonkin', g: 'Vw', role: 'melee',
-    hp: 55, pa: 13, ma: 8, attackK: 0.84616, spd: 10, mv: 4, jump: 5, guard: 1,
+    wild: 0.75, hp: 55, pa: 13, ma: 8, attackK: 0.84616, spd: 10, mv: 4, jump: 5, guard: 1,
     ab: ['m_venom_breath', 'm_fang', 'm_tail'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1116,7 +1117,7 @@ window.GAME_DATA.classes = {
   },
   shadow_whelp: {
     name: 'Shadow Whelp', command: 'Dragonkin', g: 'Sh', role: 'melee',
-    hp: 55, pa: 13, ma: 8, attackK: 0.84616, spd: 10, mv: 4, jump: 5, guard: 1,
+    wild: 0.65, hp: 55, pa: 13, ma: 8, attackK: 0.84616, spd: 10, mv: 4, jump: 5, guard: 1,
     ab: ['m_shadow_breath', 'm_fang', 'm_tail'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1146,7 +1147,7 @@ window.GAME_DATA.classes = {
   },
   mire_basilisk: {
     name: 'Mire Basilisk', command: 'Horror', g: 'Mb', role: 'melee',
-    hp: 58, pa: 19, ma: 8, attackK: 0.39, spd: 7, mv: 3, jump: 2, guard: 1,
+    wild: 0.95, hp: 58, pa: 19, ma: 8, attackK: 0.39, spd: 7, mv: 3, jump: 2, guard: 1,
     ab: ['m_gaze', 'm_fang', 'm_mire_spit'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1156,7 +1157,7 @@ window.GAME_DATA.classes = {
   },
   jade_basilisk: {
     name: 'Jade Basilisk', command: 'Horror', g: 'Jb', role: 'melee',
-    hp: 58, pa: 19, ma: 8, attackK: 0.68422, spd: 7, mv: 3, jump: 2, guard: 1,
+    wild: 1, hp: 58, pa: 19, ma: 8, attackK: 0.68422, spd: 7, mv: 3, jump: 2, guard: 1,
     ab: ['m_jade_gaze', 'm_fang', 'm_spit'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1166,7 +1167,7 @@ window.GAME_DATA.classes = {
   },
   void_maw: {
     name: 'Void Maw', command: 'Horror', g: 'Vm', role: 'melee',
-    hp: 55, pa: 13, ma: 12, attackK: 0.76924, spd: 8, mv: 3, jump: 2, guard: 1,
+    wild: 0.95, hp: 55, pa: 13, ma: 12, attackK: 0.76924, spd: 8, mv: 3, jump: 2, guard: 1,
     ab: ['m_devour', 'm_gaze', 'm_regrow'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1176,7 +1177,7 @@ window.GAME_DATA.classes = {
   },
   fungal_maw: {
     name: 'Fungal Maw', command: 'Horror', g: 'Fm', role: 'melee',
-    hp: 55, pa: 13, ma: 12, attackK: 0.76924, spd: 8, mv: 3, jump: 2, guard: 1,
+    wild: 1, hp: 55, pa: 13, ma: 12, attackK: 0.76924, spd: 8, mv: 3, jump: 2, guard: 1,
     ab: ['m_maul', 'm_spore_gaze', 'm_regrow'],
     arch: 'martial',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1186,7 +1187,7 @@ window.GAME_DATA.classes = {
   },
   storm_imp: {
     name: 'Storm Imp', command: 'Horror', g: 'Sm', role: 'melee',
-    hp: 24, pa: 11, ma: 13, attackK: 0.7, spd: 12, mv: 4, jump: 4, guard: 1,
+    wild: 1.05, hp: 24, pa: 11, ma: 13, attackK: 0.7, spd: 12, mv: 4, jump: 4, guard: 1,
     ab: ['m_spark_dart', 'm_pilfer'],
     arch: 'caster',
     equip: { weapons: [], offhand: [], armor: [] },
@@ -1206,7 +1207,7 @@ window.GAME_DATA.classes = {
   },
   radiant_eye: {
     name: 'Radiant Eye', command: 'Horror', g: 'Re', role: 'melee',
-    hp: 36, pa: 4, ma: 17, attackK: 2, spd: 9, mv: 3, jump: 4, guard: 1,
+    wild: 1, hp: 36, pa: 4, ma: 17, attackK: 2, spd: 9, mv: 3, jump: 4, guard: 1,
     ab: ['m_sun_beam', 'm_gaze'],
     arch: 'caster',
     equip: { weapons: [], offhand: [], armor: [] },

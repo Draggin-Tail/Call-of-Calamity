@@ -935,6 +935,10 @@
   L.levelMods = level => { const R = G().combatRules.level, lv = Math.max(1, Math.min(R.cap, Math.floor(+level || 1))); return { level: lv, factor: 1 + (lv - 1) / R.factorSpan, mana: 1 + (lv - 1) / R.manaSpan }; };
   // Creatures and summons (not map objects) wear no armour: combatRules.level.bareHp stands in for the HP armour gains by tier.
   L.bareHp = (classId, lv) => { const c = G().classes[classId], B = G().combatRules.level.bareHp; return !B || !c || c.selectable !== false || classId === 'prop_object' ? 1 : 1 + B.add * Math.min(1, (lv - 1) / (B.full - 1)); };
+  // How much stronger a wild creature is than its class numbers: { hp, power }, or null for people, summons and bosses (combatRules.level.wild).
+  L.wildK = (classId, lv, dread) => { const c = G().classes[classId], R = G().combatRules.level.wild; if (!R || !c || !c.wild) return null;
+    const C = R.curve, l = Math.max(C[0][0], Math.min(C[C.length - 1][0], lv || 1)), i = Math.max(1, C.findIndex(p => l <= p[0])), [a, x] = C[i - 1], [b, y] = C[i];
+    const k = (x + (y - x) * (l - a) / (b - a)) * c.wild * (dread ? R.dread : 1); return { power: k, hp: Math.pow(k, R.hpPow) }; };
   L.xpToNext = lv => { const R = G().combatRules.level; return R.xp.base + R.xp.step * (lv - 1); };
   L.xpForLevel = lv => { let t = 0; for (let i = 1; i < lv; i++) t += L.xpToNext(i); return t; };
   L.levelForXp = xp => { const cap = G().combatRules.level.cap; let lv = 1, need = L.xpToNext(1); xp = Math.max(0, +xp || 0); while (lv < cap && xp >= need) { xp -= need; lv++; need = L.xpToNext(lv); } return lv; };

@@ -8,7 +8,8 @@
     greenLevel: 3, greenExtra: 0,               // this low you are never outnumbered: an ambush strikes first and can't be fled
     mix: 0.3,                                   // chance a slot is filled from a second set that shares the ground
     rare: 0.1, rareUp: 2,
-    payPerExtra: 0.15, payRare: 0.5,
+    dreadLevel: 4,                              // from this level a rare stronger version is a Dread one, far harder than its kind (user, 2026-12-25; combatRules.level.wild.dread)
+    payPerExtra: 0.15, payRare: 0.5, payDread: 1,
     HEAVY: ('stone_golem ice_golem moss_golem maw_horror void_maw fungal_maw cave_bear frost_bear ironhide_bear drake_whelp venom_whelp ' +
       'shadow_whelp basilisk mire_basilisk jade_basilisk').split(' '), // at most a third of a squad
     VETERANS: ['monk', 'sentinel', 'berserker', 'assassin', 'paladin', 'inquisitor', 'zen_archer', 'spellbow', 'siegebreaker', 'stormcaller']
@@ -59,12 +60,12 @@
       if (!from.length) break;
       out.push(plain(at(from, roll)));
     }
-    let list = monster ? C.mixBeasts(out, to, roll) : out, rare = null;
+    let list = monster ? C.mixBeasts(out, to, roll) : out, rare = null, dread = false;
     if (roll() < K.rare) {
       const i = list.length - 1;
       if (monster) {
         const stronger = list.map((e, n) => [n, Object.keys(C.BEAST_HOMES).filter(v => C.BEAST_HOMES[v][0] === e.primary)]).filter(([n, v]) => n && v.length);
-        if (stronger.length && roll() < 0.5) { const [n, v] = at(stronger, roll), id = at(v, roll); rare = G().classes[id].name; list[n] = { primary: id, name: rare, up: K.rareUp }; }
+        if (stronger.length && roll() < 0.5) { const [n, v] = at(stronger, roll), id = at(v, roll); dread = lv >= K.dreadLevel; rare = (dread ? 'Dread ' : '') + G().classes[id].name; list[n] = Object.assign({ primary: id, name: rare, up: K.rareUp }, dread ? { dread: 1 } : null); }
         else { // a visitor from somewhere else
           const far = C.MONSTER_SETS.filter(s => lv >= s.minLv && lv <= s.maxLv && !(s.zones || []).includes(to)).flatMap(s => s.enemies).filter(e => !boss(e));
           if (far.length) { const e = at(far, roll); rare = e.name; list[i] = { primary: e.primary, name: e.name, up: K.rareUp }; }
@@ -76,7 +77,7 @@
     }
     // tell same-named creatures apart in the log
     if (monster) { const seen = {}; list = list.map(e => { const n = seen[e.name] = (seen[e.name] || 0) + 1; return n > 1 ? Object.assign({}, e, { name: e.name + ' ' + n }) : e; }); }
-    return { enemies: list, rare };
+    return { enemies: list, rare, dread };
   };
-  C.squadPay = (size, rare) => Math.max(0.85, 1 + K.payPerExtra * (size - 3)) + (rare ? K.payRare : 0);
+  C.squadPay = (size, rare, dread) => Math.max(0.85, 1 + K.payPerExtra * (size - 3)) + (dread ? K.payDread : rare ? K.payRare : 0);
 })();

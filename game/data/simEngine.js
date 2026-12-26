@@ -124,7 +124,9 @@ window.GAME_DATA = window.GAME_DATA || {};
     const dv = LD().derive(classId, lo.gear, lo.passives, raceId, level || 1);
     const trigOf = d => { const t = {}; d.sources.forEach(sr => { if (TR()) TR().normalize(sr.src).map(sp1 => LD().wornTrigger(d, sp1)).forEach((sp2, i) => { (t[sp2.on] = t[sp2.on] || []).push({ id: sr.id + '#' + i, spec: sp2 }); }); }); return t; };
     const trig = trigOf(dv), bare = LD().bareLoadout(classId, lo.gear, lo.passives, raceId, level || 1);   // bare: what is left while Disarmed
-    const stat = dv.stat, hp = dv.hpMax;
+    const wild = LD().wildK(classId, dv.level, build && build.dread);   // wild creatures: stronger with level, as in the game
+    if (wild) for (const d of [dv, bare]) for (const k of ['pa', 'ma', 'painPower']) if (d && d[k]) d[k] *= wild.power;
+    const stat = dv.stat, hp = Math.max(1, Math.round(dv.hpMax * (wild ? wild.hp : 1)));
     return LD().disarmable({
       lvl: dv.level, factor: dv.factor, job: classId, root: classId, team, baseTeam: team, id: team + '_' + idx + '_' + classId, n: J.name + ' ' + team + idx,
       hp, max: hp, spd: J.spd + stat.spd, mv: J.mv + stat.mv, jump: (J.jump || CR.height.defaultClimb) + stat.jump,
