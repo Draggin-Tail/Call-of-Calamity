@@ -89,7 +89,7 @@
     { id: 'skills', title: 'Learn new skills', hint: 'Your people have JP to spend. Open the Roster, tap a person, then tap Learn.', done: st => st.roster.some(C.guideTaught),
       talk: 'Your people drill behind the stables until the new moves come without thinking.\n\nEvery fight earns more JP. Come back to the Roster to spend it. What a person learns stays with them, whatever class they take up later.' },
     { id: 'crown', title: 'Walk to Rivermeet', hint: 'Open the map and tap Rivermeet. Roads take a day each.', done: st => vis(st, 'rivermeet'), lead: ['crown_keep'],
-      talk: 'THE CROWN. Rivermeet flies the royal colours, a little faded. The sergeants here pay for steady swords and remember who held a line. They believe order, even stiff and unfair order, is better than a war over the empty throne.\n\nBut the Crown is brittle. Its lords keep their own grain and their own spears, and in the corner of the garrison tavern a Syndicate factor is buying them one debt at a time. A captain mentions Crown Keep, where the throne waits for somebody. You now know the way there.' },
+      talk: 'THE CROWN. Rivermeet flies the royal colors, a little faded. The sergeants here pay for steady swords and remember who held a line. They believe order, even stiff and unfair order, is better than a war over the empty throne.\n\nBut the Crown is brittle. Its lords keep their own grain and their own spears, and in the corner of the garrison tavern a Syndicate factor is buying them one debt at a time. A captain mentions Crown Keep, where the throne waits for somebody. You now know the way there.' },
     { id: 'fight', title: 'Win a fight', hint: 'Trouble finds travellers in the Golden Reach. Walk in and see.', done: st => fl(st, 'g_fight'), lead: ['canalgate'],
       talk: st => (fl(st, 'g_collectors') ? 'THE SYNDICATE. The men you beat were debt-collectors, and not very good ones. One carried a ledger slip stamped for Canalgate.' : 'THE SYNDICATE. On the road after the fight, a woman in a good grey coat steps out of a carriage and looks over what you left behind. "Tidy work," she says, and gives you a ledger slip stamped for Canalgate, in case you want more of it.') + '\n\nThe Syndicate lends, buys and collects. It paid for bridges when the Crown could not, and it owns half the wells it dug. It says a debt paid is a war nobody fights, and it pays well for anyone useful and quiet. You now know the way to Canalgate.' },
     { id: 'synod', title: 'Walk to Pennant Green', hint: 'A village on the other side of the crossroads. Pilgrims pass through it.', done: st => vis(st, 'pennant_green'), lead: ['orchard_row'],
@@ -270,7 +270,7 @@
     { id: 'cellar', if: st => C.jobDone(st, 'cellar_ledger'), lines: ['The Syndicate\'s factor is smiling again, and it is not the nice kind.', 'Folk have stopped walking past Applecourt after dark.'] },
     { id: 'mage', if: st => C.jobDone(st, 'hedge_mage'), lines: ['The hedge-mage left Pale Vigil in a hurry.', 'The chantry clerks are not saying why. The chantry clerks are always saying why.'] },
     { id: 'hostile', if: st => Object.keys(window.GAME_DATA.factions).some(f => f !== 'outlaws' && S().standingTier(st, f).id === 'hostile' && S().isMet(st, f)), lines: st => ['There are notices up in the next town. Somebody matching a party like yours.', 'Said nothing, did I? Not yet.'] },
-    { id: 'sworn', if: st => !!S().sworn(st), lines: st => ['Is that ' + C.tvName(S().sworn(st)) + ' colours on that one?', 'It is. Mind your tongue about them tonight.'] },
+    { id: 'sworn', if: st => !!S().sworn(st), lines: st => ['Is that ' + C.tvName(S().sworn(st)) + ' colors on that one?', 'It is. Mind your tongue about them tonight.'] },
     { id: 'dungeon', if: st => Object.keys(C.DUNGEONS).some(d => { try { return C.dungeonStatus(st, d).cleared; } catch (e) { return false; } }), lines: ['They say somebody walked out of the dark under the hills and came back with their pockets full.', 'And their party in one piece. That is the strange part.'] }
   ];
   C.TV_HINTS = [
@@ -426,7 +426,7 @@
       zone: ['The land feels watchful.', 'Tracks cross the path, none of them friendly.', 'Birds go quiet as you come in.', 'Nobody lives here. Nobody sensible, anyway.']
     },
     owner: {
-      crown: ['The royal colours are everywhere, freshly pressed.', 'A tax notice flutters on the door post.', 'A sergeant in a clean tabard watches the road.'],
+      crown: ['The royal colors are everywhere, freshly pressed.', 'A tax notice flutters on the door post.', 'A sergeant in a clean tabard watches the road.'],
       syndicate: ['A ledger-clerk in every doorway.', 'Everything has a price tag, even the water trough.', 'The lamplighters wear Syndicate grey, and the lamps are bright.'],
       synod: ['A chantry bell rings the hour and everyone pauses.', 'Pilgrims shuffle through the streets, quiet and hungry.', 'A priest watches you pass and writes something down.'],
       hearthwatch: ['A lantern burns at every door, no matter the hour.', 'Nobody asks your name here. It is a relief.', 'The Hearthwatch have set a kettle on the green for any who need it.'],
@@ -723,7 +723,7 @@
   // The opening line of a road ambush, by the foe set that sprang it (C.FOE_SETS and C.MONSTER_SETS ids).
   C.AMBUSH_LINES = {
     bandits: 'Armed strangers step onto the road ahead.',
-    deserters: 'Men in torn army colours block the road, blades out.',
+    deserters: 'Men in torn army colors block the road, blades out.',
     hedge: 'Robed figures wait by the road, muttering over their hands.',
     poachers: 'Bowmen rise from the bracken, arrows on the string.',
     scavengers: 'A gang climbs out of a ditch with picks and slings.',

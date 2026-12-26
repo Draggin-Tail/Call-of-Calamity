@@ -236,7 +236,7 @@
     G('hs_rc15', 'local', 'river_cities', 'A hermit on Greycrown Peak trades honey for news. The news must be fresh. The honey always is.', 'greycrown_peak', false, 'No hermit on Greycrown Peak: only a hive in a split rock, and a very good view.');
     // --- Vol'Dun ---
     G('hs_vd1', 'local', 'voldun', 'The fires on the Pyre Field burned green last month. The Synod sent three clerks to write it down.', 'pyre_field', true, 'The ash on the Pyre Field still has a green tinge where the last fire burned.');
-    G('hs_vd2', 'local', 'voldun', 'A girl at Arch Mile was born with copper-coloured eyes. Her grandmother calls it luck. The Synod calls it a note in a book.');
+    G('hs_vd2', 'local', 'voldun', 'A girl at Arch Mile was born with copper-colored eyes. Her grandmother calls it luck. The Synod calls it a note in a book.');
     G('hs_vd3', 'local', 'voldun', 'One step on the Long Stair hums when you stand on it. Nobody knows which one.', 'long_stair', false, 'You climb the whole Long Stair, and not one step hums. A child at the top hums for you, helpfully.');
     G('hs_vd4', 'local', 'voldun', 'The Blackstone Archive is buying old letters, any letters at all. They pay by the pound.');
     G('hs_vd5', 'local', 'voldun', 'The smiths at Cinder Gate sell a horseshoe that never wears out. They charge for it, mind.');

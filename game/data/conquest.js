@@ -180,7 +180,7 @@
       const sp = C.supplyState(st); delete sp.iso[id]; delete sp.cut[id];
       C.setGarrison(st, id, mv); if (from) C.setGarrison(st, from, Math.max(1, g - mv));
       const r = C.attackState(st); (r.held = r.held || {})[id] = day(st); (r.heldBy = r.heldBy || {})[id] = f;   // newly taken, like any other capture
-      C.relNews(st, nm(id) + ' now flies the colours of the ' + fname(f) + ', and you put them there.', 'attack', { at: id, quiet: true });
+      C.relNews(st, nm(id) + ' now flies the colors of the ' + fname(f) + ', and you put them there.', 'attack', { at: id, quiet: true });
     }
     { const ae0 = C.applyEncounterResult; C.applyEncounterResult = function (st, encId, optionId, res) {
         const m = /^asl_(\d+)_(\d+)$/.exec(encId || ''), s = m && st.world.assault && st.world.assault.n === +m[1] && st.world.assault.stage === +m[2] ? Object.assign({}, st.world.assault) : null;

@@ -127,7 +127,7 @@
     triggers: [T('onTurnEnd', { selfHasMoved: false }, null, [{ type: 'armInterrupt', on: 'onEnemyMoveNear', if: { withinHexes: 2 }, label: 'Pike set',
       effects: [{ type: 'damage', target: 'subject', amount: { x: 0.4, stat: 'physical' }, direct: true }] }])] });
   make('the_red_standard', { base: 'halberd', tier: 6, name: 'The Red Standard',
-    lore: "A strip of old red cloth on a halberd shaft: a company's last colours.",
+    lore: "A strip of old red cloth on a halberd shaft: a company's last colors.",
     effect: 'When you kill, allies within 2 hexes recover 35% Physical as HP, once a turn.',
     triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'heal', target: 'alliesWithin', radius: 2, amount: { x: 0.35, stat: 'physical' } }])] });
   make('hearthwardens_lamp', { base: 'holy_relic', tier: 5, name: "Hearthwarden's Lamp",
@@ -259,7 +259,7 @@
       inquisitors_rod: "Warden Vell puts the rod in your hand: chalk on one end, a bell on the other. \"The bell is for what is not on the list,\" she says.",
       robe_of_the_quiet_hour: "A robe is left on your bed in the chantry. No note. You know whose hour it was made for.",
       pike_of_the_old_line: "Sergeant Rook gives you the pike without looking at you. \"Count it among the men,\" he says, and goes off to count something else.",
-      the_red_standard: "Old Standard cuts a strip from the old colours and ties it to a halberd shaft himself. \"A company's last,\" he says. \"Don't lose it.\"",
+      the_red_standard: "Old Standard cuts a strip from the old colors and ties it to a halberd shaft himself. \"A company's last,\" he says. \"Don't lose it.\"",
       hearthwardens_lamp: "Brother Teodor lifts the lamp from the Priory door and puts it in your hands. The door stays open behind him.",
       the_last_word: "A clerk delivers a staff, and a note with one line on it: the last thing said in the room is the one that counts.",
       wayfinders_compass: "At Lantern Point, a compass whose needle ignores north. It points at the road. You decide to trust it.",

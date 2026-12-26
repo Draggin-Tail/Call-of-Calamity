@@ -171,7 +171,7 @@
         hall: ['Courtiers stop talking when you enter. A steward bows, and the title he uses is the one the realm gave you.', 'The hall is full and loud and nobody quite meets your eye. They know what you did.'],
         town: ['A councillor shakes your hand. "It\'s quieter these days," he says. "Not better. Just quieter."', 'People call you by your rank here. Some say it like a prayer and some say it like a question.'],
         village: ['A villager says, "The realm\'s been kind to us. Mostly. Tell it we noticed."'],
-        camp: ['A sentry in realm colours lifts a hand. "One flag now. Takes some getting used to."'],
+        camp: ['A sentry in realm colors lifts a hand. "One flag now. Takes some getting used to."'],
         promoted: ['Someone has already put your new rank on the roll. "Quick work," says a clerk. "The realm needs people it can name."'] },
       hearthwatch: {
         wary: { hall: 'A sister at the door says, "Come in. We ask nothing, but we watch." She smiles when she says it.', other: 'A villager says, "Hearthwatch? They\'ll feed you. They\'ll also watch you."' },
@@ -180,10 +180,10 @@
       }
     };
     const COLD = {
-      crown: ['A Crown sentry looks at your badge and then past you. "Different colours. Walk on the road, not off it."', 'The gate guard\'s hand rests on his hilt. "Say your business, outsider. Briefly."'],
-      syndicate: ['A broker looks at your badge and the price on his stall goes up. "Rival colours. Rival rates."', 'A clerk says, "Welcome, welcome," and writes your name on a different list.'],
-      synod: ['A warden steps in front of the chalk line. "Your colours aren\'t ours. Cross where I show you."', 'The chantry door stays shut. A face at the window watches you, and doesn\'t blink.'],
-      broken_banner: ['A rider sizes up your badge and spits. "Wrong colours. Keep your hands in view."', '"Not ours," someone mutters, and a half-dozen eyes turn your way.']
+      crown: ['A Crown sentry looks at your badge and then past you. "Different colors. Walk on the road, not off it."', 'The gate guard\'s hand rests on his hilt. "Say your business, outsider. Briefly."'],
+      syndicate: ['A broker looks at your badge and the price on his stall goes up. "Rival colors. Rival rates."', 'A clerk says, "Welcome, welcome," and writes your name on a different list.'],
+      synod: ['A warden steps in front of the chalk line. "Your colors aren\'t ours. Cross where I show you."', 'The chantry door stays shut. A face at the window watches you, and doesn\'t blink.'],
+      broken_banner: ['A rider sizes up your badge and spits. "Wrong colors. Keep your hands in view."', '"Not ours," someone mutters, and a half-dozen eyes turn your way.']
     };
 
     // ---- dialogue: four topics a person, kept by name. past, belief, others, doubt. What is heard goes into the faction's dossier. ----
