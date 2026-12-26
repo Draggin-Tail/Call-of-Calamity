@@ -21,7 +21,7 @@ r=await run(async()=>{go();const [a,b2]=units.filter(u=>u.gate),w=units.filter(i
 ok('a blow on either leaf comes off the one pool',r.one>0&&r.same&&r.two>r.one&&r.shut,r);
 r=await run(()=>{go();const [a]=units.filter(u=>u.gate),w=units.filter(isPartyU)[0];a.hp=0;checkEnd();put(w,6,5);w.jump=1;return{shut:gateShut(),left:alive().filter(u=>u.gate).length,through:hasQ(w,6,3),over}});
 ok('breaking the gate opens the way and does not end the fight',!r.shut&&r.left===0&&r.through&&!r.over,r);
-r=await run(()=>{go();const w=units.filter(isPartyU)[0];turn(w);put(w,1,3);
+r=await run(()=>{go();const w=units.filter(isPartyU)[0];turn(w);put(w,6,5);
   const off=blockReason(w,'open_gate');put(w,2,3);const top=blockReason(w,'open_gate'),step=ht(w.x,w.y),stand=hasQ(w,3,3);put(w,3,3);const lev=ht(w.x,w.y),climb=TER.stepCost?hasQ(w,2,3):true,on=blockReason(w,'open_gate'),t=summonTiles(w,'open_gate').join()===Q(2,3)+'';const s0=spent;summon(w,'open_gate',...Q(2,3));return{off,top,rise:step-lev,stand,climb,on,t,cost:spent-s0,shut:gateShut(),over}});
 ok('the winch is worked for 2 AP from beside it at its own height, not from on top; it is a half step up to stand on, and the gate swings open',/winch/i.test(r.off)&&/winch/i.test(r.top)&&r.rise===.5&&r.stand&&r.climb&&r.on===''&&r.t&&r.cost===2&&!r.shut&&!r.over,r);
 r=await run(()=>{go();const w=units.filter(isPartyU)[0];put(w,6,7);w.jump=2;const two=hasQ(w,2,3);w.jump=1;return{two,one:hasQ(w,2,3)}});
