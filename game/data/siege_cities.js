@@ -31,27 +31,29 @@
   // board since 2026-12-25 (user: "Rebuild it in the same layout, but turn it if you need to match the right hex orientation, and use our new props instead of code
   // drawn ones"). One line a row, its left half and the middle hex; the map is mirrored. P terrace, B plaza, T side walk, G promenade, L landing, d bridge, g garden,
   // h# hedge bank, w river, l bridge rail, o pond, A lawn round the tree; n#, i# a stair climbing up the board or inward to outward.
-  { const plan = ['P P P P P P P P P', 'P P P P P P P P P', 'P P P P P P P P P', 'P P P P P P P P P', 'P P P P P P P P P',
-      'P P P P h5 h5 P P P', 'P P P P h5 h5 n5.5 n5.5 n5.5', 'P P P P h4 B n4.5 n4.5 n4.5', 'P P P P i5.5 i4.5 B B B', 'P P P P i5.5 i4.5 B B B',
-      'h4 h4 h4 h4 B B B B A', 'B B B B B B B A A', 'h4 h4 h4 h4 B B B A A', 'n3.5 n3.5 h3 B B B B B B', 'T T g B i3.5 i3 i2.5 L L', 'T T g g g g g n1.5 n1.5',
-      'T T g g g g g g g', 'T T g g g g g g g', 'T T g g g g g g g', 'n2.5 n2.5 g g s1.5 s1.5 g s1.5 s1.5', 'G G G G G G G G G', 'G G G G G G G G G', 'G G G G G G G G G',
+  // Laid out after the user's reference picture (2026-12-25, "Follow this layout"): a narrow stair between two hedge gardens, a slanting stair down from each
+  // terrace, a hedged walk under it, the tree, and a half-round garden (k its hedges) with the split stair above it and broad steps below. S the hedged walk
+  { const plan = ['P P P P P P P P P', 'P P P P P P P P P', 'P P P P P P P P P', 'P P P P P P P P P', 'P P P P A A A P P',
+      'P P P P h5 A A P P', 'P P P P h5 A A n5.5 n5.5', 'P P P P h5 h5 A n4.5 n4.5', 'P P P P i5.5 i4.5 B B B', 'P P P P i5.5 i4.5 B B B',
+      'S S S i4.5 B B B B A', 'h5 h5 h5 B B B B A A', 'B B B B B B B A A', 'B B B B B B B B B', 'n3.5 n3.5 k B i3.5 i3 i2.5 L L', 'T T k g g k g n1.5 n1.5',
+      'T T k g g g g g g', 'T T k g g g g g g', 'T T T k g g g g g', 'h3 n2.5 n2.5 k s1.5 s1.5 G s1.5 s1.5', 'h2 G G G G G G G G', 'G G G G G G G G G', 'G G G G G G G G G',
       'h2 h2 G h2 h2 l n1.5 n1.5 n1.5', ...Array(8).fill('w w w w w l d d d')].map(r => r.split(' '));
-    const W = 17, KIND = { P: ['court', 6], B: ['court', 4], T: ['court', 3], G: ['street', 2], L: ['court', 2], d: ['street', 1], g: ['lawn', 1], A: ['lawn', 4], l: ['paving', 2] }, tiles = {}, G = [], stairs = [], shut = [];
-    const pond = new Set(['12,16', '13,16', '12,17', '13,17']), put = (k, q, y) => (tiles[k] = tiles[k] || []).push([q, y]);
+    const W = 17, KIND = { P: ['court', 6], S: ['court', 5], B: ['court', 4], T: ['court', 3], G: ['street', 2], L: ['court', 2], d: ['street', 1], g: ['lawn', 1], k: ['lawn', 1], A: ['lawn', 4], l: ['paving', 2] }, tiles = {}, G = [], stairs = [], shut = [], hedge = [];
+    const pond = new Set(['13,15', '13,16', '13,17', '11,16', '11,17']), put = (k, q, y) => (tiles[k] = tiles[k] || []).push([q, y]);
     plan.forEach((half, y) => { G.push([]); for (let q = 0; q < W; q++) { const c = half[q > 8 ? 16 - q : q], n = +c.slice(1), k = KIND[c];
-      if (c === 'w') G[y].push('w'); else if (c === 'l' && (y === 28 || y === 31)) { G[y].push(1); put('street', q, y); } /* a step down to the river */ else if (k) { G[y].push(k[1]); put(k[0], q, y); if (c === 'l') shut.push([q, y]); }
-      else if (c[0] === 'h') { G[y].push(n); put('lawn', q, y); shut.push([q, y]); }
+      if (c === 'w') G[y].push('w'); else if (c === 'l' && (y === 28 || y === 31)) { G[y].push(1); put('street', q, y); } /* a step down to the river */ else if (k) { G[y].push(k[1]); put(k[0], q, y); if (c === 'l') shut.push([q, y]); if (c === 'k') hedge.push([q, y, '*']); }
+      else if (c[0] === 'h') { G[y].push(n); put('lawn', q, y); hedge.push([q, y, '*']); }
       else { G[y].push(Math.floor(n)); put('court', q, y); stairs.push([q, y, n, ...(c[0] === 'n' ? [.5, -.87] : c[0] === 's' ? [-.5, .87] : [q < 8 ? -1 : 1, 0])]); } } });
-    const both = L => L.flatMap(([q, y, c]) => q === 8 ? [[q, y, c]] : [[q, y, c], [16 - q, y, c]]), pale = { low: 'cream', m: 'ctop', win: 'arch_window', door: 0 }, wing = (q0, q1, y0, y1, h, more) => [B('chapel', q0, q1, y0, y1, 'flat', h, Object.assign({}, pale, more)), B('chapel', 16 - q1, 16 - q0, y0, y1, 'flat', h, Object.assign({}, pale, more))];
-    city('sg_crown_keep_3', { name: 'Crown Keep: the inner ward', theme: 'stone', ground: G.map(r => r.join('')), stairs, ramps: [], pave: [], paths: [], depth: 3, shut: shut.concat([0, 1, 2, 3, 4].flatMap(y => plan[0].concat(plan[0]).slice(0, W).map((_, q) => [q, y]).filter(([q]) => q > 2 && q < 14 || q && q < 16 && (y === 2 || y === 3)))),
-      blocks: [...wing(1, 2, 2, 3, 15, { hood: [4.2, 'rgreen'], cloth: '#2b3d5c' }), ...wing(3, 4, 0, 4, 10), ...wing(5, 5, 4, 4, 13, { hood: [2, 'rgreen'] }), ...wing(6, 7, 4, 4, 11.5), B('chapel', 8, 8, 4, 4, 'flat', 13.5, Object.assign({}, pale, { door: 'arch_door', hang: 0, hood: [2.6, 'rgreen'] })),
-        B('chapel', 5, 11, 0, 3, 'gable', 11, Object.assign({}, pale, { m: 'rslate' })), ...[[5, 26], [5, 30]].flatMap(([q, y]) => [q, 16 - q].map(x => B('tower', x, x, y, y, 'flat', 4, Object.assign({}, pale, { win: 0, crenel: 0, pier: 1, hood: [1.3, 'rgreen'] })))),
-        B('chapel', 2, 3, 16, 17, 'flat', 3.8, Object.assign({}, pale, { hood: [1.7, 'rgreen'] }))],
-      props: both([[2, 5, 'z'], [4, 5, '*'], [5, 5, '*'], [4, 6, '*'], [5, 6, '*'], [4, 7, '*'], [0, 10, '*'], [2, 10, '*'], [0, 12, '*'], [3, 12, '*'], [2, 13, '*'], [4, 18, '*'], [0, 23, '*'], [1, 23, '*'], [3, 23, '*'], [0, 9, 'L'], [6, 8, 'L'], [4, 13, 'L'], [0, 20, 'L'], [5, 22, 'L']]).concat([[8, 11, '^'], [8, 17, '2']]),
-      P: [[7, 27], [8, 27], [7, 28], [8, 28], [9, 28], [6, 27], [9, 27], [8, 26]], E: [[4, 11], [12, 11], [6, 11], [10, 11], [6, 13], [10, 13], [7, 13], [9, 13]], mood: 'rgba(255,206,110,.12)' });
+    const both = L => L.flatMap(([q, y, c]) => q === 8 ? [[q, y, c]] : [[q, y, c], [16 - q, y, c]]), wall = (q0, q1, y0, y1, kind, h, more) => B('chapel', q0, q1, y0, y1, kind, h, Object.assign({ low: 'cream', m: 'ctop', win: 'arch_window', door: 0, hang: 9 }, more)), pair = (q0, q1, ...r) => [wall(q0, q1, ...r), wall(16 - q1, 16 - q0, ...r)];
+    const palace = [...pair(1, 3, 1, 3, 'flat', 15, { hood: [4.6, 'rdeep'], drape: 6.5 }), ...pair(4, 5, 0, 4, 's', 9, { m: 'rdeep', footed: 1 }), ...pair(6, 6, 0, 3, 's', 10.5, { m: 'rdeep' }), ...pair(6, 6, 4, 4, 'flat', 12.5, { footed: 1, hood: [2, 'rdeep'] }), wall(7, 9, 0, 4, 'flat', 12, { door: 'arch_door', at: .5, nave: [3, 'rdeep'], rose: 1 })];
+    city('sg_crown_keep_3', { name: 'Crown Keep: the inner ward', theme: 'stone', ground: G.map(r => r.join('')), stairs, ramps: [], pave: [], paths: [], depth: 3, shut: shut.concat(palace.flatMap(b => { const o = []; for (let y = b.y[0]; y <= b.y[1]; y++) for (let q = b.x[0]; q <= b.x[1]; q++) o.push([q, y]); return o; }), both([[5, 26], [5, 30], [5, 23]]), [[3, 15], [4, 15], [3, 16], [4, 16]]),
+      blocks: palace.concat([26, 30].flatMap(y => pair(5, 5, y, y, 'flat', 4, { win: 0, pier: 1, hood: [1.3, 'rdeep'] })), pair(5, 5, 23, 23, 'flat', 3.4, { win: 0, pier: 1 }), wall(3, 4, 15, 16, 'flat', 3.8, { hood: [1.7, 'rgreen'] })),
+      props: hedge.concat(both([[1, 5, 'z'], [6, 5, '*'], [1, 8, 'L'], [6, 8, 'L'], [6, 13, 'L'], [1, 21, 'L'], [5, 22, 'L']]), [[4, 18, '*'], [5, 17, '*'], [8, 11, '^'], [8, 17, '2']]),
+      P: [[7, 27], [8, 27], [7, 28], [8, 28], [9, 28], [6, 27], [9, 27], [8, 26]], E: [[3, 12], [13, 12], [4, 12], [12, 12], [6, 12], [10, 12], [5, 13], [11, 13]], mood: 'rgba(255,206,110,.12)' });
     const m = window.GAME_DATA.maps.sg_crown_keep_3, at = ([q, y]) => window.GAME_CITY.lean('sg_crown_keep_3', [q, y]);
     m.courts = Object.entries(tiles).map(([kind, t]) => ({ kind, tiles: t.filter(c => !pond.has(c + '')).map(at) })); m.rails = true;
-    for (const c of pond) m.water[at(c.split(',').map(Number)) + ''] = 1; } // the lily pond lies level with the lawn
+    m.drapes = [[1, 23], [3, 23], [13, 23], [15, 23]].map(c => at(c) + ''); // navy cloths on the river wall
+    for (const c of pond) m.water[at(c.split(',').map(Number)) + ''] = 1; } // the lily ponds lie level with the lawn
 
   // ======================= Gildhaven =======================
   // the water gate: the moat, a thatched lean-to against the wall outside its west end
