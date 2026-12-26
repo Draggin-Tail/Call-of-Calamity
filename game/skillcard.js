@@ -97,9 +97,9 @@
   function build(A, o) {
     const u = o.unit || null, R = resolve(u, A), card = el('div', 'gc'), head = el('div', 'gc-top'), cost = el('span', 'gc-cost');
     head.append(el('b', 'gc-name', o.name || A.n), cost);
-    const ap = o.ap !== undefined ? o.ap : A.c, mana = o.mana !== undefined ? o.mana : A.m;
+    const ap = o.ap !== undefined ? o.ap : A.c, mana = o.mana !== undefined ? o.mana : u && A.mPct ? LO().manaCost(A, u) : A.m;
     if (ap !== undefined) cost.appendChild(el('span', ap !== A.c ? 'gc-n' : '', ap + ' AP'));
-    if (mana) { cost.appendChild(document.createTextNode(' · ')); cost.appendChild(el('span', mana !== A.m ? 'gc-n' : '', mana + ' MP')); }
+    if (mana) { cost.appendChild(document.createTextNode(' · ')); cost.appendChild(el('span', mana !== A.m ? 'gc-n' : '', A.mPct && !(u && u.manaMax) ? A.mPct + '% of max MP' : mana + ' MP' + (A.mPct ? ' (' + A.mPct + '%)' : ''))); }
     card.appendChild(head);
     if (o.tag) card.appendChild(el('div', 'gc-sub', o.tag));
     const stats = el('div', 'gc-stats'), stat = (label, v, calc) => { const d = el('div', 'gc-stat'); d.append(el('small', '', label), el('b', calc ? 'gc-n' : '', v)); stats.appendChild(d); };

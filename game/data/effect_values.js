@@ -162,7 +162,7 @@
   };
 
   // ---- Groups 3 to 6: skill keys ----
-  const BASE = new Set(['n', 'desc', 'tip', 'nw', 'onceFight', 'notSelf', 'wildEl', 'descT', 'tags', 'id', 'shot', 'jp', 'k', 'c', 'm', 'r', 'ct', 'parts', 'wr', 'wn', 'cd', 'area', 'len', 'radius', 'self',
+  const BASE = new Set(['n', 'desc', 'tip', 'nw', 'onceFight', 'notSelf', 'wildEl', 'descT', 'tags', 'id', 'shot', 'jp', 'k', 'c', 'm', 'mPct', 'r', 'ct', 'parts', 'wr', 'wn', 'cd', 'area', 'len', 'radius', 'self',
     'aiBonus', 'lineRange', 'fx', 'selfFx', 'triggers', 'isAttack', 'wid', 'turns', 'enchantShow', 'withSelf', 'forkJitter', 'free', 'oncePerTurn', 'oneSide', 'p', 'summonId', 'spot', 'mix', 'vial', 'ingredient', 'tonic']);
   // Group 3: keys that change the hit itself; the damage estimate counts them
   const HIT = new Set(['flank', 'ignore', 'pierceShield', 'bonusVsStatus', 'multVsStatus', 'bonusPerStack', 'bonusPerNegative', 'bonusPerDot', 'bonusIfVanished',

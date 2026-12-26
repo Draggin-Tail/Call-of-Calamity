@@ -593,7 +593,7 @@
   L.collisionDmg = t => Math.max(1, Math.round(((t && t.max) || LR().refHp) * G().combatRules.forced.collisionPct / 100));
 
   // ---- mana ----
-  L.manaCost = (A, u) => (!A || A.isAttack || L.freeCast(u, A) || (A.emplace && L.emplaced(u)) || (u && u.bless > 0 && A.k === 'heal')) ? 0 : Math.max(0, (A.m !== undefined ? A.m : (A.c || 0) * LR().mana.costPerAP) - (A.mix && u && u.lastMix && u.lastMix !== A.mix.join() && L.pv.has(u, 'practiced_mixer') ? 1 : 0));   // Practiced Mixer: a mixture unlike the last one
+  L.manaCost = (A, u) => (!A || A.isAttack || L.freeCast(u, A) || (A.emplace && L.emplaced(u)) || (u && u.bless > 0 && A.k === 'heal')) ? 0 : Math.max(0, (A.mPct && u && u.manaMax ? Math.max(1, Math.round(u.manaMax * A.mPct / 100)) : A.m !== undefined ? A.m : (A.c || 0) * LR().mana.costPerAP) - (A.mix && u && u.lastMix && u.lastMix !== A.mix.join() && L.pv.has(u, 'practiced_mixer') ? 1 : 0));   // Practiced Mixer: a mixture unlike the last one
   // Cleric: Smite and Holy Nova bank a Blessing; the next heal spends one instead of mana. Call once per cast, after paying.
   L.blessingStep = (u, A) => {
     if (A.k === 'heal' && u.bless > 0 && L.manaCost(A) > 0) u.bless--;
