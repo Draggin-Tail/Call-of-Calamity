@@ -348,7 +348,7 @@ const TREES={snow:()=>'snowpine',highland:()=>'pine',deepwood:r=>r()<.55?'pine':
 // How tall the tallest version of each stands, in hex units. A person is 2.3 of them, a hex 1.7 across.
 const TALL={oak:5.6,bush:1.9,pine:6.6,birch:5.6,snowpine:6.3,dead:4.6,boulder:1.9,boulder_snow:1.9,reeds:1.8,stump:1.15,barrels:1.55,brazier:1.75,tent:3.5,banner:4,signpost:2.7,lantern:4,hay:3,logs:1.9,
   pillar:3.2,column:4.5,grave:1.6,bones:.95,standing:3.6,obelisk:4.7,cairn:2.3,ice:3.5,crystal:2.3,table:1.5,table_rough:1.45,table_round:1.45,table_stone:1.45,armchair:1.75,chair:1.6,stool:.85,altar:2,lectern:2.05,candles:2.75,throne:2.75,cupboard:2.1,wagon:3.9,
-  fountain:2.3,fountain_top:2.3,fountain_lion:2.7,crates_a:1.95,crates_b:2,well_tile:3.5,well_moss:3.5,well_iron:3.6,well_brick:3.7,cart_pies:4.55,cart_fruit:4.41,cart_soup:4.25,cart_spice:4.46,cart_bread:4.25,handcart:2.53,wagon_cover:4.98,stall_red:4.63,stall_blue:4.63,winch:1.75,winch_iron:1.8},NV={wagon:3}; // NV: versions, where a strip has another number than its letter
+  fountain:2.3,fountain_top:2.3,fountain_lion:2.7,crates_a:1.95,crates_b:2,well_tile:3.5,well_moss:3.5,well_iron:3.6,well_brick:3.7,cart_pies:4.55,cart_fruit:4.41,cart_soup:4.25,cart_spice:4.46,cart_bread:4.25,handcart:2.53,wagon_cover:4.98,stall_red:4.63,stall_blue:4.63,winch:1.42,winch_iron:1.46},NV={wagon:3}; // NV: versions, where a strip has another number than its letter
 // Props that turn with the board (user, 2026-12-24): a strip of three views of one thing, its front to the lower left, straight left and to the
 // upper left; the right-hand views are these mirrored. The number: where in the frame's height the middle of its tile lies (printed by build.py).
 const TURN={fountain:.712,fountain_top:.712,fountain_lion:.783,crates_a:.759,crates_b:.759,well_tile:.858,well_moss:.826,well_iron:.861,well_brick:.819,cart_pies:0.791,cart_fruit:0.799,cart_soup:0.831,cart_spice:0.793,handcart:0.806,
@@ -372,7 +372,7 @@ const PICS={t:[6,.2,(E,r)=>(TREES[E.theme]||(WET.has(E.theme)?WETT:r=>{const k=r
   '{':[3,.9,(E,r)=>E.ride!==undefined?['wagon',[E.ride?1:2]]:'wagon_cover',{sh:1.7}],
   1:[3,0,(E,r)=>WET.has(E.theme)||E.theme==='forest'||E.theme==='deepwood'?'well_moss':E.theme==='city'?one(['well_iron','well_brick','well_tile'],r):one(['well_tile','well_moss','well_brick'],r),{sh:.95}],
   2:[3,0,(E,r)=>bigOf(E)?'fountain_top':r()<.4?'fountain':'fountain_lion',{sh:1.15}],3:[3,0,(E,r)=>food(E,r)?meal(E,r):'stall_red',{sh:1.5}],4:[3,0,(E,r)=>food(E,r)?meal(E,r):'stall_blue',{sh:1.5}],
-  winch:[3,0,E=>E.theme==='city'?'winch_iron':'winch',{sh:.9}],V:[4,.48,()=>'barrels',{sh:.85}],f:[4,.32,()=>'brazier',{sh:.55,glow:[1,1.3,'255,150,50',.32]}],e:[4,.72,E=>bigOf(E)?['tent',[1]]:'tent',{sh:1.35}],n:[4,.12,()=>['banner',[0,2,3]],{sh:.35}],'<':[4,.12,()=>['banner',[1]],{sh:.35}],
+  winch:[3,0,E=>E.theme==='city'?'winch_iron':'winch',{sh:.68}],V:[4,.48,()=>'barrels',{sh:.85}],f:[4,.32,()=>'brazier',{sh:.55,glow:[1,1.3,'255,150,50',.32]}],e:[4,.72,E=>bigOf(E)?['tent',[1]]:'tent',{sh:1.35}],n:[4,.12,()=>['banner',[0,2,3]],{sh:.35}],'<':[4,.12,()=>['banner',[1]],{sh:.35}],
   '(':[4,.12,()=>'signpost',{sh:.35}],L:[4,.14,()=>typeof LOFM!=='undefined'&&LOFM&&LOFM.courts?['lantern',[0,2]]:'lantern',{sh:.35,glow:[2.4,1.1,'255,190,100',.34]}],H:[4,.55,()=>'hay',{sh:1.05}],Q:[4,.55,()=>'logs',{sh:.95}],
   p:[4,.48,()=>'pillar',{sh:.8,dark:1}],z:[4,.45,()=>'column',{sh:.75,dark:1}],g:[4,.34,()=>'grave',{sh:.6,dark:1}],x:[4,.4,()=>'bones',{sh:.7}],S:[4,.42,()=>'standing',{sh:.75}],o:[4,.48,()=>'obelisk',{sh:.85}],
   C:[4,.42,()=>'cairn',{sh:.8}],i:[4,.5,()=>'ice',{sh:.95,glow:[.9,1.4,'140,210,255',.2]}],k:[4,.48,()=>'crystal',{sh:.85,glow:[.8,1.4,'70,235,215',.28]}],
@@ -393,6 +393,8 @@ const stallOf=(E,d)=>{const a=(d+.5)*Math.PI/3,q=E.rot(Math.cos(a),Math.sin(a),E
 function stamp(E,name,d,P,s,at){const im=strip(name);if(!im)return false;const [i,fl]=viewOf(E,d),fw=im.width/3,g=E.g,u=s*E.R,[ax,ay]=at?at[i]:[0,0],x0=fw/2+ax,y0=(TURN[name])*im.height+ay;g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(P[0],P[1]);if(fl)g.scale(-1,1);g.drawImage(im,i*fw,0,fw,im.height,-x0*u,-y0*u,fw*u,im.height*u);g.restore();return true}
 const GROWN={wagon_cover:{3:6.11,2:5.38},stall_red:{2:5.18},stall_blue:{2:5.18},tent:{3:5,2:4.2}}; // height on so many hexes
 const colsOf=(E,B)=>B.cols=B.tiles.map(([x,y])=>{const p=E.P2((x+.5*(y&1))*S3,y*1.5,0);return[p[0],p[2]===undefined?p[1]:p[2]]});
+// winches (user, 2026-12-25: "Center them on their hexes"): the pixel of each view that goes on the middle of the hex, the middle of the whole base as it is seen, its thickness too
+const FOOT={winch:[[171,187],[172,192],[170,187]],winch_iron:[[160,180],[168,182],[160,180]]};
 function picture(E,k){
   const D=PICS[k];if(!D||!PIC_ON)return false;
   const B=bigOf(E);if(B&&!B.pool&&B.tiles.length>1&&!E.whole){ // one slice: what lies nearest this tile across the screen; of two tiles in line the nearer to the camera has it all
@@ -408,7 +410,7 @@ function picture(E,k){
   if(o.glow)K.glow([0,0,o.glow[0]*flat],...o.glow.slice(1));
   let src=im,sx=i*fw;
   if(o.dark&&DARK.has(E.theme)){const c=document.createElement('canvas');c.width=fw;c.height=im.height;const q=c.getContext('2d');q.drawImage(im,sx,0,fw,im.height,0,0,fw,im.height);q.globalCompositeOperation='source-atop';q.fillStyle=STONY;q.fillRect(0,0,fw,im.height);src=c;sx=0} // stone underground is darker
-  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.translate(x,y+(mid?(1-mid)*im.height*u:D[1]*flat*E.R*E.s));if(flip)g.scale(-1,1);g.drawImage(src,sx,0,fw,im.height,-fw*u/2,-im.height*u,fw*u,im.height*u);g.restore();
+  g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';const at=mid&&FOOT[name]&&FOOT[name][i];g.translate(x,y+(at?(im.height-at[1])*u:mid?(1-mid)*im.height*u:D[1]*flat*E.R*E.s));if(flip)g.scale(-1,1);g.drawImage(src,sx,0,fw,im.height,-(at?at[0]:fw/2)*u,-im.height*u,fw*u,im.height*u);g.restore();
   return true}
 // the shadow of a painted thing: circles on the ground, [u, v, radius]; under a big one, the hexes it takes
 const shade=(t,k)=>{const D=PIC_ON&&PICS[k];if(!D)return null;const B=bigOf(t);if(B&&B.pool)return null;if(B)return B.i?null:B.tiles.map(([x,y])=>[(x+.5*(y&1))*S3,y*1.5,.98]);return[[t.wx,t.wy,D[3].sh]]};

@@ -948,7 +948,7 @@ function placeTap(x,y){
   }
   if(here){FOCUS=here;inspect=`${here.n}: ${here.hp}/${here.max} HP · height ${fmtH(ht(x,y))}. Foes start where you see them.`;PL.sel=null;render();return}
   if(PL.sel&&inPool&&!ROCKS.includes(k)){PL.sel.x=x;PL.sel.y=y;PL.sel=null;inspect='';render();return}
-  inspect=window.CITY&&CITY.block(x,y,1)&&!ROCKS.includes(k)?`${(q=>q.heap||q.prop==='crates'?'Stacked crates':q.prop==='cart'?'Handcart':q.prop==='pool'?'Fountain pool':'Roof')(CITY.block(x,y,1))}: height ${fmtH(ht(x,y))}. Units can stand and fight up here.`:BLDG.has(k)?bldText(k):PROPS[k]==='h'?`Stone wall: ${fmtH(ht(x,y))} high. Only units that can climb 2 levels can get on top.`:ROCKS.includes(k)?`${PROPN[PROPS[k]]||'Obstacle'}: blocks movement.`:`Height ${fmtH(ht(x,y))} tile.${inPool?'':' Not a deployment tile.'}`;render();
+  inspect=GATE&&GATE.winch+''===k?`Winch: height ${fmtH(ht(x,y))}. An attacker on the wall beside it can open the gate for ${AB.open_gate.c} AP. Units can stand on it.`:window.CITY&&CITY.block(x,y,1)&&!ROCKS.includes(k)?`${(q=>q.heap||q.prop==='crates'?'Stacked crates':q.prop==='cart'?'Handcart':q.prop==='pool'?'Fountain pool':'Roof')(CITY.block(x,y,1))}: height ${fmtH(ht(x,y))}. Units can stand and fight up here.`:BLDG.has(k)?bldText(k):PROPS[k]==='h'?`Stone wall: ${fmtH(ht(x,y))} high. Only units that can climb 2 levels can get on top.`:ROCKS.includes(k)?`${PROPN[PROPS[k]]||'Obstacle'}: blocks movement.`:`Height ${fmtH(ht(x,y))} tile.${inPool?'':' Not a deployment tile.'}`;render();
 }
 function autoPlace(){mineU().forEach((u,i)=>{u.x=POS.P[i][0];u.y=POS.P[i][1]});PL.sel=null;inspect='';render()}
 function beginBattle(){
@@ -1218,7 +1218,7 @@ function landFirst(){if(!landSpots().length)return;if(isMove(mode)){const p=mvMa
 const freeHex=(u,x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!LO.wallBlocks(walls,x,y,u.team)&&!at(x,y);
 const raiseSpots=(u,a)=>corpses.length&&AB[a]&&AB[a].corpseRaise?LO.raiseSpots(corpses,u,AB[a],dist,(x,y)=>freeHex(u,x,y)):[]; // Necromancer: corpse hexes a raise can use now
 // Where a summon can go: the corpses in reach when a raise has them (it rises there), otherwise the free hexes beside the summoner (a Bone Golem needs corpses).
-const summonTiles=(u,a)=>{if(a&&AB[a]&&AB[a].place)return LO.rw.tiles(u,LO.resolve(u,AB[a])).map(p=>p.join());if(a&&AB[a]&&AB[a].cart)return cartSpots(u,a);if(a&&AB[a]&&AB[a].winch)return gateShut()&&onWinch(u)?[u.x+','+u.y]:[];if(a&&AB[a]&&AB[a].pickup)return packsNear(u).map(p=>p.x+','+p.y);if(a&&AB[a]&&AB[a].work)return workNear(u,AB[a].work).map(o=>o.x+','+o.y);if(a&&AB[a]&&AB[a].revive)return reviveSpots(u,a).map(q=>q.x+','+q.y);const c=a?raiseSpots(u,a):[];if(c.length)return c.map(q=>q.x+','+q.y);if(a&&AB[a].corpseRaise&&AB[a].corpseRaise.only)return[];
+const summonTiles=(u,a)=>{if(a&&AB[a]&&AB[a].place)return LO.rw.tiles(u,LO.resolve(u,AB[a])).map(p=>p.join());if(a&&AB[a]&&AB[a].cart)return cartSpots(u,a);if(a&&AB[a]&&AB[a].winch)return gateShut()&&byWinch(u)?[GATE.winch+'']:[];if(a&&AB[a]&&AB[a].pickup)return packsNear(u).map(p=>p.x+','+p.y);if(a&&AB[a]&&AB[a].work)return workNear(u,AB[a].work).map(o=>o.x+','+o.y);if(a&&AB[a]&&AB[a].revive)return reviveSpots(u,a).map(q=>q.x+','+q.y);const c=a?raiseSpots(u,a):[];if(c.length)return c.map(q=>q.x+','+q.y);if(a&&AB[a].corpseRaise&&AB[a].corpseRaise.only)return[];
   return nbrs(u.x,u.y).filter(([x,y])=>freeHex(u,x,y)&&!noStop(x,y)&&canStep(u.x,u.y,x,y,CR.summons.maxHeightStep)).map(([x,y])=>x+','+y)};
 const corpseAims=(u,A)=>corpses.filter(c=>inRange(u,A,c.x,c.y)); // Corpse Burst
 // Healers' revives: the bodies of allies in reach whose hex is clear. As often as its mana allows (user, 2026-12-24).
@@ -1241,7 +1241,7 @@ const blockReason=(u,a)=>{
   if((A.dashLine||LO.nw.dashes(A,a))&&isBlocked(u,'dash'))return blocker(u,'dash')+'.';
   if(A.corpse&&!corpseAims(u,LO.resolve(u,A)).length)return 'No corpse in range.';
   if(A.corpseRaise&&A.corpseRaise.only&&!raiseSpots(u,a).length)return 'Needs '+A.corpseRaise.n+' corpses within '+CR.corpses.reach+' hexes, one of them clear.';
-  if(A.winch){if(!gateShut())return 'The gate is already open.';if(!onWinch(u))return 'Stand on the winch to work it.'}
+  if(A.winch){if(!gateShut())return 'The gate is already open.';if(!byWinch(u))return 'Stand on the wall beside the winch, level with it, to work it.'}
   if(A.pickup){if(u.carrying)return 'You are already carrying something.';if(!packsNear(u).length)return 'Nothing to pick up within reach.'}
   if(A.work&&!workNear(u,A.work).length)return 'Nothing to work within reach.';
   if(A.revive){if(!reviveSpots(u,a).length)return 'No fallen ally in reach, with a clear hex.'}
@@ -3019,14 +3019,14 @@ function drawBoard(mm,tg,stl,A){
     if(VOID.has(t.x+','+t.y))return; // a hole in the footprint: nothing drawn, nothing standable
     if(t.block){const b=t.block,CE=Object.assign(ART,{g,LV,fade:0,top:VMODE==='top'}),bb=CITY.box(b,CE); // a city block is solid: turn the camera or use the flat view to see behind it (user, 2026-12-24)
       CITY.draw(b,CE);if(rec)TL.push({t,hit:{polys:[]},base:0,cx:-1e4,cy:-1e4,bb});return}
-    const ROOF=t.roof||null,hg=(a,b)=>{const c=window.CITY&&!(ROOF&&a===t.x&&b===t.y)?CITY.ground(a,b):null;return c===null?hv(a,b):c}; // everything but a roof hex sees the ground under the buildings
+    const ROOF=t.roof||null,hg=(a,b)=>{const c=window.CITY&&!(ROOF&&a===t.x&&b===t.y)?CITY.ground(a,b):null;return c===null?hv(a,b):c+(CITY.rise(CITY.block(a,b,1))&&lip(a,b))}; // everything but a roof hex sees the ground under the buildings
     const {x,y,wx,wy}=t,h=hg(x,y),k=x+','+y,AR=ARCH.get(k),d=(AR?archAt(AR,wx,wy).z+lip(x,y):h)*LV*R,[cx,cy]=P2(wx,wy,d); // on an arch, tiles and units sit on its curve
     // the ground under a prop is drawn flowing into the slopes beside it (the tile is blocked, so this is only a picture)
     const soil=!ROOF&&soft(k)&&NB6(x,y).some(([a,b])=>inb(a,b)&&ramp(a+','+b)&&!VOID.has(a+','+b)&&Math.abs(hg(a,b)-h)<=1.5)?[0,1,2,3,4,5].map(i=>weld(x,y,i)):null;
     const sl=ramp(k)||!!soil&&soil.some(z=>z!==h),cz=i=>soil?soil[i]:weld(x,y,i),PB=pitchOf(k),CZ=[0,1,2,3,4,5].map(i=>sl?cz(i)*LV*R:PB?roofCorner(x,y,i,PB)*LV*R:d); // a slope's corners meet the tiles around it
     const CN=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180,u=wx+Math.cos(an),v=wy+Math.sin(an);return ROOF||!window.EDGES?[u,v]:EDGES.at(u,v)}),corner=i=>CN[i],O6=[],out6=i=>{if(O6[i]!==undefined)return O6[i];const p=CN[i],q=CN[(i+1)%6];return O6[i]=Math.atan2(p[0]-q[0],q[1]-p[1])*180/Math.PI+th}; // built edges run straight (edges.js); out6: the way side i faces on the screen
     const FT=!ROOF&&FLIGHT.has(k)&&window.STAIRS?STAIRS.fit(k):null; // a hex of a castle's flight (stairs.js)
-    if(ROOF)for(let i=0;i<6;i++){const p=corner(i);CZ[i]=ROOF.z(p[1],p[0])*LV*R}else if(FT)CN.forEach((p,i)=>CZ[i]=FT.z(...p)*LV*R);else if(STAIR.has(k)||FLIGHT.has(k))CZ.fill(d); // under a stair: flat ground
+    if(ROOF)for(let i=0;i<6;i++){const p=corner(i);CZ[i]=(ROOF.z(p[1],p[0])+CITY.rise(ROOF))*LV*R}else if(FT)CN.forEach((p,i)=>CZ[i]=FT.z(...p)*LV*R);else if(STAIR.has(k)||FLIGHT.has(k))CZ.fill(d); // under a stair: flat ground
     if(AR)for(let i=0;i<6;i++)CZ[i]=(archAt(AR,...corner(i)).z+lip(x,y))*LV*R;
     const C=[0,1,2,3,4,5].map(i=>P2(...corner(i),CZ[i]).slice(0,2));
     const flat=q=>P2(q[0],q[1],d).slice(0,2),near6=!ROOF&&window.EDGES?NB6(x,y).map(([a,b])=>inb(a,b)&&!VOID.has(a+','+b)?hg(a,b)-h:-9):null,TW=near6?EDGES.top(wx,wy,CN,near6.map(q=>Math.abs(q)<.05),VMODE==='top'?null:near6.map(q=>q>=.05),flat):null,TP=TW?TW.map(flat):C,HX=TW?EDGES.hex(wx,wy,TW).map(flat):C; // TP: its ground; HX: the tile itself, for its outline and its marks: a true hex, cut by a straight edge only at its tips, as on a roof (user, 2026-12-25)
@@ -3192,7 +3192,7 @@ function drawBoard(mm,tg,stl,A){
       g.strokeStyle=gate?'rgba(20,14,6,.7)':'rgba(30,26,20,.4)';g.lineWidth=Math.max(1,R*.04);for(let v=1;v<EDGEH;v++)ln2(S(a0,z0+(z1-z0)*v/EDGEH),S(a1,z0+(z1-z0)*v/EDGEH));
       if(gate){g.strokeStyle='#caa44a';g.lineWidth=Math.max(1.5,R*.1);for(const f of [.2,.8])ln2(S(a0,z0+(z1-z0)*f),S(a1,z0+(z1-z0)*f))}}
     const lands=RAILS?THINGS.filter(q=>q.l&&q.own===k).map(q=>q.l):LANDS.length?LANDS.filter(l=>l.y===y&&(l.k==='winch'&&LOFM.city?l.x===x:lastOf[y]===x&&(uy===undefined||l.y>uy))):[]; // a winch on a city wall is drawn with its own hex
-    for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:(l.k==='winch'?hv:hg)(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,haze:hazeAt(l.y-2)*.6,fade:0}),l.k==='gate_crown'&&GATE&&GATE.open?'gate_crown_open':l.k)}
+    for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:(l.k==='winch'?hv(l.x,l.y)-((LOFM.gate||{}).step||0):hg(l.x,l.y))*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,own:l.k==='winch',haze:hazeAt(l.y-2)*.6,fade:0}),l.k==='gate_crown'&&GATE&&GATE.open?'gate_crown_open':l.k)}
     if(rec){const xs=polys.flat().concat(lows).map(q=>q[0]),ys=polys.flat().concat(lows).map(q=>q[1]),up=Math.max(eup,SHELL?Math.max(R*2.6,(SHELL.top-h+1)*LV*R):pk&&!'wlyh'.includes(pk)?R*2.6:PB?R*1.6:BK?R*1.2:0);
       const nd=NUD(x,y),nq=nd[0]||nd[1]?P2(wx+nd[0],wy+nd[1],d):[cx,cy],hit={x,y,polys,cx:nq[0],cy:nq[1]};HITS.push(hit);TL.push({t,hit,base:polys.length,cx:nq[0],cy:nq[1],gl,bb:[Math.min(...xs),Math.min(...ys)-up,Math.max(...xs),Math.max(...ys)]});
       const e=TL[TL.length-1];e.falls=falls.length?falls:null;if(pk&&art&&!'wlyh'.includes(pk)){const [bw,bu]=PROPART.bigOf(t)?[5.4,7]:PROPART.box(pk)||[1.4,2.8];e.bb=[Math.min(e.bb[0],cx-bw*R),Math.min(e.bb[1],cy-bu*R),Math.max(e.bb[2],cx+bw*R),e.bb[3]]} // a peak covers what is behind it, however tall
@@ -3200,8 +3200,8 @@ function drawBoard(mm,tg,stl,A){
   };
   // everything that stands on the ground, where it comes in the paint order, and what it may cover on the screen
   const LIST=window.CITY?CITY.items(tiles,th):tiles;if(window.PROPART&&VMODE!=='top')LIST.forEach((t,i)=>{if(t.under)return;ORD.set(t,i);const b=t.block;
-    if(b){if(b.prop||b.heap){const lo=b.prop?b.lo:CITY.ground(b.tiles[0][0],b.tiles[0][1]);THINGS.push({b,i,h:lo,bb:CITY.box(b,Object.assign(ART,{g,LV})),sh:b.prop&&b.prop!=='pool'?[[...b.at,.84]]:null})}return}
-    const p=PROPS[t.x+','+t.y];if(!p||t.roof||'wlyh'.includes(p)||BLDG.has(t.x+','+t.y)&&BLDG.get(t.x+','+t.y).kind!=='field'&&!LOFM.courts)return;const c=window.CITY?CITY.ground(t.x,t.y):null,h=c===null?hv(t.x,t.y):c,[px,py]=P2(t.wx,t.wy,h*LV*R),B=PROPART.bigOf(t),[bw,up,dn]=B&&!B.pool?[5.4,7,3]:PROPART.box(p)||[1.4,2.8,1.1];
+    if(b){if(b.prop||b.heap){const lo=(b.prop?b.lo:CITY.ground(b.tiles[0][0],b.tiles[0][1]))+CITY.rise(b);THINGS.push({b,i,h:lo,bb:CITY.box(b,Object.assign(ART,{g,LV})),sh:b.prop&&b.prop!=='pool'?[[...b.at,.84]]:null})}return}
+    const p=PROPS[t.x+','+t.y];if(!p||t.roof||'wlyh'.includes(p)||BLDG.has(t.x+','+t.y)&&BLDG.get(t.x+','+t.y).kind!=='field'&&!LOFM.courts)return;const c=window.CITY?CITY.ground(t.x,t.y):null,h=c===null?hv(t.x,t.y):c+(CITY.rise(CITY.block(t.x,t.y,1))&&lip(t.x,t.y)),[px,py]=P2(t.wx,t.wy,h*LV*R),B=PROPART.bigOf(t),[bw,up,dn]=B&&!B.pool?[5.4,7,3]:PROPART.box(p)||[1.4,2.8,1.1];
     THINGS.push({i,p,x:t.x,y:t.y,wx:t.wx,wy:t.wy,h,bb:[px-bw*R,py-up*R,px+bw*R,py+dn*R],sh:PROPART.shade(t,p)})});
   // the palace grounds' landmarks (pools, trees, hedges) belong to the hex under their middle, and the ground in front never covers them (user, 2026-12-25)
   if(RAILS&&VMODE!=='top')for(const l of LANDS){const [lx,ly]=wpos(l.x,l.y),u=lx+(l.dx||0),v=ly+({bare_tree:-1.5,garden_pool:-1.5,moon_ponds:-1.5}[l.k]||0),h=hv(l.x,l.y);let i=-1,m=9;LIST.forEach((t,n)=>{const d=Math.hypot(t.wx-u,t.wy-v);if(d<m&&!VOID.has(t.x+','+t.y)){m=d;i=n}});
@@ -3468,7 +3468,7 @@ function aiWalk(u,foes){
   while(pq.length){let bi=0;for(let i=1;i<pq.length;i++)if(pd.get(pq[i][0]+','+pq[i][1])<pd.get(pq[bi][0]+','+pq[bi][1]))bi=i;const [x,y]=pq.splice(bi,1)[0],k0=x+','+y;if(pdDone.has(k0))continue;pdDone.add(k0);const d=pd.get(k0);for(const [nx,ny] of nbrs(x,y)){const k=nx+','+ny;if(!inb(nx,ny)||pdDone.has(k)||ROCKS.includes(k)||(GATE&&u.team===GATE.team&&gateAt(nx,ny))||LO.wallBlocks(walls,nx,ny,u.team)||!canStep(nx,ny,x,y,pdJ))continue;pdSet(k,d+TER.stepCost(nx,ny,x,y),nx,ny)}for(const l of hops(u,x,y,pdJ)){const k=l.x+','+l.y;if(pdDone.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,l.x,l.y,u.team)||Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>pdJ)continue;pdSet(k,d+l.n+TER.rise(ht(l.x,l.y),ht(x,y)),l.x,l.y)}}
   return (x,y)=>{const v=pd.get(x+','+y);return v===undefined?-1:v};
 }
-function aiEnv(){return {mayWait:!OBJ&&!GATE,EFX:window.GAME_EFFECTS,AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,abBonus,abMult,abPct,act:camAct,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,onWinch,petOf,pushPath,reach,reviveSpots,riftTileOk,rifts,rods,shareAt,shoreSteps,slipMap,sp,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walls,wells,wet,wilds,
+function aiEnv(){return {mayWait:!OBJ&&!GATE,EFX:window.GAME_EFFECTS,AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,abBonus,abMult,abPct,act:camAct,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,byWinch,petOf,pushPath,reach,reviveSpots,riftTileOk,rifts,rods,shareAt,shoreSteps,slipMap,sp,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walls,wells,wet,wilds,
   seq:(x,f)=>Promise.resolve(x).then(f),openGateBy:u=>{spent+=AB.open_gate.c;openGate(u);checkEnd()},walkDist:aiWalk,reachSafe:u=>reach(u,moveRange(u),0,hzAvoid()),
   rockAt:(x,y)=>ROCKS.includes(x+','+y),leapTo:(u,x,y)=>{leapTo(u,x,y);render()}}}
 // Confused: acts on its own with a random attack, debuff, heal or buff on a random unit of EITHER team in range; with nothing in range it walks toward the nearest unit (lowest HP breaks ties).
@@ -3496,15 +3496,15 @@ async function aiConfused(u,L){
 //   objects:[{id,name,kind,team:'P'|'E',at,hp,tag:'target',keep,work:{ap,times}}], packs:[{id,name,at}] }. Guests walk by AI; objects are units that never act.
 const OBJ_GLYPH={cart:'◫',barrel:'▤',stone:'◈',beacon:'✦',cage:'▥',shrine:'✚',engine:'⚙',crate:'▣',bar:'▬',pillar:'▮'};
 // A siege gate (design/siege_maps.md): the map's `gate` = { tiles, winch, hp, name }. One pool of health across its leaves, shut to both
-// sides, opened by breaking it or by an attacker working the winch they stand on. The defenders are the side that holds the place.
+// sides, opened by breaking it or by an attacker working the winch from beside it. The defenders are the side that holds the place.
 let GATE=null;
-const gateShut=()=>!!GATE&&!GATE.open,onWinch=u=>!!GATE&&u.x===GATE.winch[0]&&u.y===GATE.winch[1];
+const gateShut=()=>!!GATE&&!GATE.open,byWinch=u=>!!GATE&&GATE.beside.some(t=>t[0]===u.x&&t[1]===u.y); // GATE.beside: the hexes a winch is worked from: next to it, at the height it stands at
 const gateAt=(x,y)=>gateShut()&&GATE.tiles.some(t=>t[0]===x&&t[1]===y);
 function spawnGate(){
   GATE=null;const D=(window.GAME_DATA.maps[MAPKEY]||{}).gate;if(!D)return;
   const team=BATTLE&&BATTLE.swapSides?'P':'E',foes=units.filter(u=>u.team!==team),lv=Math.max(1,Math.round(foes.reduce((n,u)=>n+u.lvl,0)/Math.max(1,foes.length)));
   const leaves=D.tiles.map(([x,y])=>{const s=mk(Object.assign({},toBuild('prop_object'),{level:lv,name:D.name||'Gate'}),team,x,y);s.obj='gate';s.gate=true;s.id='gate';s.g='▮';s.pushImmune=true;s.mv=0;s.meter=0;s.n=D.name||'Gate';s.max=s.hp=Math.round(s.max*D.hp);units.push(s);return s});
-  GATE={tiles:D.tiles,winch:D.winch,team,leaves,open:false};
+  GATE={tiles:D.tiles,winch:D.winch,beside:NB6(...D.winch).filter(([x,y])=>inb(x,y)&&!VOID.has(x+','+y)&&!ROCKS.includes(x+','+y)&&ht(x,y)===ht(...D.winch)-(D.step||0)),team,leaves,open:false};
   if(team!=='P')units.filter(isPartyU).forEach(u=>u.ab.push('open_gate'));
 }
 function openGate(by){
