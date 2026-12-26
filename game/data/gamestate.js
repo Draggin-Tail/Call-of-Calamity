@@ -147,6 +147,15 @@
 
   // ---- validation and repair ----
   // repair() fixes what can be fixed (drops unknown passives and gear, clamps numbers); validate() reports what is still wrong.
+  // The old Songweaver is gone and the Bard took the name (user, 2026-12-26): its people become the new Songweaver (id `bard`), its JP comes along and what its skills cost comes back.
+  const singer = (u, fixes, D) => { const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v); if (!isObj(u)) return;
+    if (!D.classes.songweaver) { const o = 'songweaver', b = 'bard', PAID = { motif: 0, anthem_valor: 70, lifesong: 110, warding_hymn: 145, tempo_reel: 180, thunderous_chorus: 215, discordant_dirge: 250, siren_song: 285, counterpoint: 100, grand_finale: 185, cleansing_verse: 90, resonance: 175, charm_song: 220, harmony: 350, discordant_chord: 225 };
+        if (u.primary === o) u.primary = b; if (u.secondary === o) u.secondary = u.primary === b ? null : b; else if (u.secondary === u.primary) u.secondary = null;
+        if (Array.isArray(u.unlocked) && u.unlocked.includes(o)) u.unlocked = u.unlocked.filter(c => c !== o).concat(u.unlocked.includes(b) ? [] : [b]);
+        const back = isObj(u.learned) && Array.isArray(u.learned[o]) ? Array.from(new Set(u.learned[o])).reduce((n, a) => n + (PAID[a] || 0), 0) : 0, pool = isObj(u.jp) && +u.jp[o] || 0;
+        if (back || pool) { if (!isObj(u.jp)) u.jp = {}; u.jp[b] = (+u.jp[b] || 0) + back + pool; }
+        if (isObj(u.jp)) delete u.jp[o]; if (isObj(u.learned)) delete u.learned[o];
+        if (back) fixes.push(u.name + ': ' + back + ' Songweaver JP returned (the class was reworked)'); } };
   S.repair = function (state) {
     const fixes = [], st = clone(state), D = G();
     st.inventory = isObj(st.inventory) ? st.inventory : { gold: 0, items: {} };
@@ -162,9 +171,11 @@
     const seen = new Set();
     st.roster = st.roster.filter(u => {
       if (!isObj(u) || !u.id || seen.has(u.id)) { fixes.push('Dropped a duplicate or malformed unit'); return false; }
+      singer(u, fixes, D);
       if (!D.classes[u.primary] || D.classes[u.primary].selectable === false) { fixes.push('Dropped unit ' + u.id + ' with unknown class ' + u.primary); return false; }
       seen.add(u.id); return true;
     });
+    if (isObj(st.world) && isObj(st.world.comrades)) for (const r of Object.values(st.world.comrades)) if (isObj(r) && isObj(r.unit)) singer(r.unit, fixes, D);   // a comrade who has left keeps their own sheet
     st.roster.forEach(u => {
       u.name = String(u.name || D.classes[u.primary].name);
       if (u.sex !== 'm' && u.sex !== 'f') u.sex = S.sexOf(u);                        // saves from before sexes: guessed from the name
@@ -210,7 +221,7 @@
       necro: { blight: 70 }, enchanter: { lethargy: 70, psychic_lash: 175, confusion: 210, mirror_ward: 70 },
       warrior: { bash: 105, taunt: 140, riposte: 175, war_cry: 280 }, berserker: { throw_caution: 210 }, sentinel: { vigilant: 175, aegis_pulse: 105, aegis: 70, spellward: 105, retribution_ward: 140, spellstrike: 175, sanctuary: 210, judgment: 245, ward_burst: 280 },
       rogue: { poison: 105, venom_coat: 105 },
-      paladin: { righteous_wrath: 210 }, blood_knight: { last_stand: 265 }, stormcaller: { gather_storm: 90, thunderclap: 225, storm_tap: 140 }, songweaver: { cleansing_verse: 90, counterpoint: 130, resonance: 175, charm_song: 220, grand_finale: 265, harmony: 350, discordant_chord: 225 }, ascetic: { serene_strike: 225 }, zen_archer: { wind_vault: 90, stillness_shot: 265 }, assassin: { smoke_bomb: 220, shadow_veil: 350 }, shadowmage: { rift_step: 90, umbral_sweep: 350 } };
+      paladin: { righteous_wrath: 210 }, blood_knight: { last_stand: 265 }, stormcaller: { gather_storm: 90, thunderclap: 225, storm_tap: 140 }, ascetic: { serene_strike: 225 }, zen_archer: { wind_vault: 90, stillness_shot: 265 }, assassin: { smoke_bomb: 220, shadow_veil: 350 }, shadowmage: { rift_step: 90, umbral_sweep: 350 } };
         for (const [c, o] of Object.entries(GONE4)) GONE[c] = Object.assign({}, GONE[c], o);
         for (const c in GONE) if (Array.isArray(lr0[c])) { const back = Array.from(new Set(lr0[c])).reduce((n, a) => n + (GONE[c][a] || 0), 0); if (back) { u.jp[c] = (u.jp[c] || 0) + back; fixes.push(u.name + ': ' + back + ' ' + D.classes[c].name + ' JP returned (the class was reworked)'); } } }
       // The class overhaul dropped these passives (passives.js, passivesGone): the JP comes back to the class that taught them.

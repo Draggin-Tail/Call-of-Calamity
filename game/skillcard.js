@@ -21,7 +21,7 @@
     aim: 'Uses or builds Aim.', mark: 'Marks one target.', trap: 'Hidden on a tile until a foe steps there.', revive: 'Brings back a fallen ally.',
     totem: 'Places a totem that acts on its own.', water: 'Water magic.', spirit: 'Works through your linked ally.', control: 'Limits what a foe can do.',
     metamagic: 'Changes your next spell.', mana: 'Gives or takes mana.', summon: 'Calls a unit to fight beside you.', enchant: "Adds an element to an ally's attacks.",
-    song: 'A song. Bards bank a verse for each one.', blink: 'Jumps without walking the ground between.', stealth: 'Hides the user.', push: 'Moves a unit against its will.',
+    song: 'A song. Songweavers bank a verse for each one.', blink: 'Jumps without walking the ground between.', stealth: 'Hides the user.', push: 'Moves a unit against its will.',
     cleanse: 'Removes harmful statuses.', doctrine: 'A Warlord order. One is active at a time.', execute: 'Stronger against badly hurt targets.',
     pet: 'Works with your companion.', swap: 'Trades places.', lifelink: 'Shares the damage dealt as healing.'
   };

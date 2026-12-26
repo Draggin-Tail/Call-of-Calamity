@@ -18,7 +18,7 @@
     if (C.COMRADES) return true;
     const K = C.COMRADES = {
       jpPerLevel: 400,   // head start: JP per leader level after the first, spent down the path (about what a unit of that level earns outside its main class)
-      paths: { kit: ['squire', 'scout', 'archer', 'marksman'], thorne: ['squire', 'warrior', 'acolyte', 'sentinel'], corley: ['squire', 'apprentice', 'bard', 'enchanter'],
+      paths: { kit: ['squire', 'scout', 'archer', 'marksman'], thorne: ['squire', 'warrior', 'acolyte', 'sentinel'], corley: ['squire', 'apprentice', 'enchanter', 'acolyte', 'alchemist', 'bard'],
         marsh: ['scout', 'apprentice', 'rogue', 'tracker'], nell: ['acolyte', 'scout', 'cleric', 'druid'] },
       tied: { corley: 'heralds_cross', kit: 'hobbs_reach', nell: 'drowned_chapel', marsh: 'ledgerhall', thorne: 'orchard_row' },   // where one who followed you out waits
       speaker: { corley: 'corley', kit: 'kit', nell: 'nell', marsh: 'marsh', thorne: 'thorne' },

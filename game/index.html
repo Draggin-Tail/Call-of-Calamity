@@ -1201,7 +1201,7 @@ function targets(u,a,own){
     if(arrowlike(u,t,A))return false;
     if(window.BOSS&&t.team!==u.team&&BOSS.purges(t,A))return true;
     if(A.k==='dmg'||A.k==='debuff')return t.team!==u.team?A.revealsHidden||!hidden(t,u):!!own&&t!==u&&!t.gate;
-    if(A.k==='heal')return(t.team===u.team||!!own&&!t.gate&&!hidden(t,u))&&t.hp<t.max;
+    if(A.k==='heal')return(t.team===u.team||!!own&&!t.gate&&!hidden(t,u))&&(t.hp<t.max||!!A.mix&&!!A.cleanse&&t.team===u.team&&NEG.some(k=>t.st[k]));
     if(A.k==='buff')return t.team===u.team;
     return false;
   });
@@ -1755,11 +1755,11 @@ function resolveAct(u,a,t,tile,over0){
       if(A.k==='heal'){
         let Pm=P;if(A.lowHpBonus&&m.hp<m.max*A.lowHpBonus.pct)Pm+=A.lowHpBonus.p;
         if(A.detonateRegen&&m.st.regen){Pm+=Math.floor(LO.dotTotal(m.st.regen)*A.detonateRegen);m.st.regen=null;say(`${m.n}'s Regeneration blooms`)}
-        Pm=Math.round(Pm*LO.triageMult(A,m)*LO.healMult(m));const h=Math.min(Pm,m.max-m.hp),over=Pm-h,hp0=m.hp;m.hp+=h;if(window.FX&&h>0)FX.num(m,h,{heal:1});out.push(`${m.n} +${h}`);EV({ev:'heal',src:u.n,st:tm(u),tgt:m.n,tt:tm(m),ab:a,amt:h,over,pow:Pm,hp0,hp1:m.hp});
+        Pm=Math.round(Pm*LO.areaShare(A,m,aim0)*LO.triageMult(A,m)*LO.healMult(m));const h=Math.min(Pm,m.max-m.hp),over=Pm-h,hp0=m.hp;m.hp+=h;if(window.FX&&h>0)FX.num(m,h,{heal:1});out.push(`${m.n} +${h}`);EV({ev:'heal',src:u.n,st:tm(u),tgt:m.n,tt:tm(m),ab:a,amt:h,over,pow:Pm,hp0,hp1:m.hp});
         const ctx={target:m,subject:m,amount:h,overflow:over,ability:a,byOwner:true};
         if(!foe){LO.pv.healed(u,m);fire('onHeal',u,ctx);if(over>0)fire('onHealOverflow',u,ctx)} // e.g. Overflowing Grace shields the target
         if(over>0&&A.sanctify&&!foe)spill.push([m.x,m.y]); // Cleric: wasted healing sanctifies the hex
-      }else{if(A.enchant)giveEnchant(u,m,A);if(A.fx){const f0=LO.wardFx(u,A);applyFx(m,f0.tranquil&&m===u?Object.assign({},f0,{tranquil:f0.tranquil+1}):f0)}if(A.thornsElement)m.thornsEl=A.thornsElement;if(ch&&SC.shieldPer)addShield(m,ch*SC.shieldPer);if(volts)addShield(m,Math.round(volts*A.spendVolts.shieldPer));if(A.linkBleed)m.linkBleed=A.linkBleed;if(A.giveMana&&m.manaMax)m.mana=Math.min(m.manaMax,m.mana+A.giveMana);if(A.cdCut)for(const k in m.cd)if(m.cd[k]>0)m.cd[k]=Math.max(0,m.cd[k]-A.cdCut);out.push(m.n)}
+      }else{if(A.enchant)giveEnchant(u,m,A);if(A.fx){const f0=LO.rimFx(A,LO.wardFx(u,A),m,aim0);applyFx(m,f0.tranquil&&m===u?Object.assign({},f0,{tranquil:f0.tranquil+1}):f0)}if(A.thornsElement)m.thornsEl=A.thornsElement;if(ch&&SC.shieldPer)addShield(m,ch*SC.shieldPer);if(volts)addShield(m,Math.round(volts*A.spendVolts.shieldPer));if(A.linkBleed)m.linkBleed=A.linkBleed;if(A.giveMana&&m.manaMax)m.mana=Math.min(m.manaMax,m.mana+Math.round(A.giveMana*LO.areaShare(A,m,aim0)));if(A.cdCut)for(const k in m.cd)if(m.cd[k]>0)m.cd[k]=Math.max(0,m.cd[k]-A.cdCut);out.push(m.n)}
       if(A.linkAlly&&m!==u){u.link=m;say(`${u.n} links to ${m.n}`)}
       if(A.cleanse&&!foe)cleanse(m,A.cleanse);
       if(A.echo&&A.echo.shield&&echoed(u)&&!foe){addShield(m,A.echo.shield)}
@@ -1771,7 +1771,7 @@ function resolveAct(u,a,t,tile,over0){
       if(ward){const v=Math.max(1,Math.round(((LO.wardFx(u,A)||{}).shield||0)*A.echoNet));addShield(m,v);out.push(`${m.n} (echo) +${v} shield`)}
       else{const h=Math.min(Math.round(P*A.echoNet*LO.healMult(m)),m.max-m.hp),hp0=m.hp;m.hp+=h;if(h>0){if(window.FX)FX.num(m,h,{heal:1});out.push(`${m.n} (echo) +${h}`);EV({ev:'heal',src:u.n,st:tm(u),tgt:m.n,tt:tm(m),ab:a,amt:h,over:0,hp0,hp1:m.hp,note:'echo'})}}}}
     if(A.selfFx)applyFx(u,A.selfFx);
-    say(A.k==='heal'?`${u.n} heals ${out.join(', ')}`:`${u.n} casts ${A.n} on ${out.join(', ')}`,{dup:1});
+    say(A.k==='heal'?`${u.n} heals ${out.join(', ')}`:`${u.n} ${A.mix||A.vial?'throws':'casts'} ${A.n} on ${out.join(', ')}`,{dup:1});
     return;
   }
   const amb=u.st.vanish>0;u.nowhere=amb;u.st.vanish=0; // nowhere: From Nowhere
@@ -2588,7 +2588,7 @@ function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHEL
     const why=L<c?'Not enough points.':blockReason(active,a)?blockReason(active,a):(active.cd[a]>0)?'Cooldown: '+active.cd[a]+' more turn'+(active.cd[a]>1?'s':'')+'.':(X.ct>0&&active.cast&&!raiseSpots(active,a).length)?'Already casting '+AB[active.cast.a].n+'.':(X.k==='move'&&!slipMap(active,a).size)?'No enemy within dash range to land next to.':(X.charge&&active.charge>=CR.charge.max)?'Charge is full.':(X.k==='summon'&&!summonTiles(active,a).length)?'No free tile next to you.':'';
     const dis=!mine||!!why,quick=raiseSpots(active,a).length>0,notes=(quick?' A corpse is in reach: the minion rises there at once.':'')+(A0=>A0?` It casts ${CR.statuses[A0].label}.`:'')(X.enchant==='last'?enchantOfCast(active,X):null)+(c!==X.c&&!quick?` Base cost ${X.c}, now ${c} from your loadout.`:'')+(active.secAbs.has(a)?' Secondary-class skill.':'')+(pw?` Loadout bonus: +${pw} power.`:'')+(X.ct>0&&!quick?` Cast time ${Math.min(CR.cast.maxCt,X.ct)}%: lands after a delay shown on the turn bar; a stagger hit cancels it.`:'')+hpNote(X)+(manaCost(active,a)>active.mana&&LO.pv.bloodPays(active,manaCost(active,a)-active.mana)?` Short of mana: Blood Casting pays ${LO.pv.bloodCost(active,manaCost(active,a)-active.mana)} HP.`:'');
     SKNOTES[a]={ap:c,notes:[mine&&why?why:'',notes.trim()]};
-    return `<button class="a ${rep?'rep':''} ${mode===a?'sel':''} ${dis?'dis':''}" data-sk="${a}" ${dd(`${rep?'Repeat your last action. ':''}${X.n} (${c} pt): ${LO.pctDesc(X,active)}${X.tags&&X.tags.length?' Tags: '+LO.tagLine(X)+'.':''}`+calcNote(active,X,a)+notes+(mine&&why?' ('+why+')':''))} onclick="pick('${a}')"><span>${rep?'↻ Repeat: ':''}${X.n}${X.equip&&active.arrow===X.equip?' ✓':''}<small>${sum(X,active,a)}</small></span><b>${c}</b></button>`;
+    return `<button class="a ${rep?'rep':''} ${mode===a?'sel':''} ${dis?'dis':''}" data-sk="${a}" ${dd(`${rep?'Repeat your last action. ':''}${X.n} (${c} pt): ${LO.pctDesc(X,active)}${X.tags&&X.tags.length?' Tags: '+LO.tagLine(X)+'.':''}`+calcNote(active,X,a)+notes+(mine&&why?' ('+why+')':''))} onclick="pick('${a}')"><span>${rep?'↻ Repeat: ':''}${SUB&&!rep&&X.mix&&AB[SUB].ingredient?'+ '+AB['mix_'+(X.mix[0]===AB[SUB].ingredient?X.mix[1]:X.mix[0])].n+': ':''}${X.n}${X.equip&&active.arrow===X.equip?' ✓':''}<small>${sum(X,active,a)}</small></span><b>${c}</b></button>`;
   };
   if(active.lastAb&&AB[active.lastAb]&&active.ab.includes(LO.rw.parent(active.lastAb)))b=abBtn(active.lastAb,true)+b; // repeat last action: the skill this unit used last, one tap to pick it again
   // One command button per class (primary, then secondary); each opens that class's skill list.
@@ -2767,7 +2767,7 @@ function texImg(n){let i=TEXI[n];if(!i){i=TEXI[n]=new Image();i.onload=()=>{i.ok
 // Everything the terrain layer (TCV) depends on, as one string. drawBoard skips the terrain when it has not changed:
 // two renders in a row (the end of a move, then the menu) cost one full draw. Anything new that drawTile reads must go in here.
 let TSIG=null,TDRAWS=0;const OBJID=new WeakMap();let OBJN=0;const oid=o=>o&&typeof o==='object'?(OBJID.get(o)||(OBJID.set(o,++OBJN),OBJN)):String(o);
-const ZONEC={tree:'rgba(120,205,120,.2)',null:'rgba(120,110,190,.32)',mark:'rgba(90,70,140,.4)',smoke:'rgba(150,155,165,.55)',seed:'rgba(110,190,90,.22)',linger:'rgba(190,120,235,.26)'};
+const ZONEC={tree:'rgba(120,205,120,.2)',null:'rgba(120,110,190,.32)',mark:'rgba(90,70,140,.4)',smoke:'rgba(150,155,165,.55)',seed:'rgba(110,190,90,.22)',linger:'rgba(190,120,235,.26)',fumes:'rgba(150,200,90,.3)'};
 function boardSig(mm,tg,stl,A,w,hh,dpr){
   const aim=!!(A||(tg&&tg.length)); // only aiming reads where units stand (range, targets); glyphs under units are hidden in COMPOSE
   const U=(units||[]).concat(totems).map(u=>[aim?u.x+','+u.y+','+(u.hp>0?1:0)+','+(seenU(u)?1:0):'',u.cast?[u.cast.a,u.cast.tile&&u.cast.tile.x,u.cast.tile&&u.cast.tile.y,u.cast.t&&u.cast.t.hp>0?u.cast.t.x+','+u.cast.t.y:'',u.cast.boss?BOSS.danger(u).join(';'):''].join(':'):''].join(','));

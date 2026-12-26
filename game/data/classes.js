@@ -228,15 +228,16 @@ window.GAME_DATA.classes = {
     selectable: true,
     signature: 'Party buffer who sets allies\' weapons alight with fire, frost or storm, and clouds enemy minds.'
   },
-  bard: {
-    name: 'Bard', command: 'Performance', g: 'Ba', role: 'support', tier: 2, requires: ['squire', 'acolyte'],
-    hp: 28, pa: 4, ma: 7, spd: 11, mv: 4, jump: 1, guard: 1,
-    ab: ['ballad', 'anthem', 'discord', 'dirge', 'encore', 'crescendo', 'war_drums', 'fickle_song', 'play_us_on', 'call_response'], jpScale: 0.81,
-    arch: 'hybrid',
-    equip: { weapons: ['instrument', 'sword', 'dagger', 'handxbow', 'wand'], offhand: [], armor: ['light', 'medium'] },
-    gear: { MainHand: 'lute', Head: 'silk_hood', Body: 'mystic_robe' },
+  // Alchemist (design/alchemist_kit.md): five ingredients, any two make a mixture. Mixtures use Magic but are not spells: Silence can't stop them.
+  alchemist: {
+    name: 'Alchemist', command: 'Mixtures', g: 'Al', role: 'support', tier: 2, requires: ['squire', 'acolyte'],
+    hp: 32, pa: 4, ma: 11, spd: 9, mv: 3, jump: 1, guard: 1,
+    ab: ['mix_bloom', 'mix_salt', 'mix_ember', 'mix_quicksilver', 'mix_nightshade', 'quick_vial', 'concentrate', 'lingering_fumes', 'double_batch', 'revival_salts'], jpScale: 0.8,
+    arch: 'caster',
+    equip: { weapons: ['wand', 'dagger', 'staff', 'handxbow'], offhand: ['book'], armor: ['light', 'medium'] },
+    gear: { MainHand: 'wand_nature', OffHand: 'spellbook', Head: 'silk_hood', Body: 'mystic_robe' },
     selectable: true,
-    signature: 'Fast battle minstrel whose wide songs set the tempo, banking verses for a Crescendo.'
+    signature: 'Mixes any two of five ingredients into a flask for the moment: mend, shield, burn, root or silence.'
   },
 
   // ---- TIER 3: HYBRID MASTER CLASSES (batch 1) ----
@@ -261,7 +262,7 @@ window.GAME_DATA.classes = {
     signature: 'Shadow nightblade who links rifts across the field and spends built-up Charge in dark bursts.'
   },
   warlord: {
-    name: 'Warlord', command: 'Banner', g: 'Wl', role: 'tank', tier: 3, requires: ['sentinel', 'bard'],
+    name: 'Warlord', command: 'Banner', g: 'Wl', role: 'tank', tier: 3, requires: ['sentinel', 'warrior'],
     hp: 48, pa: 12, ma: 5, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['command_strike', 'hold_order', 'advance', 'strike_order', 'fight_as_one', 'doctrine', 'banner_plant', 'overrun', 'rally_cry', 'hold_charge'], jpScale: 0.9,
     arch: 'hybrid',
@@ -280,15 +281,16 @@ window.GAME_DATA.classes = {
     selectable: true,
     signature: 'Contract killer: marks one foe, hunts it from stealth and finishes the wounded.'
   },
-  songweaver: {
-    name: 'Songweaver', command: 'Symphony', g: 'So', role: 'support', tier: 3, requires: ['bard', 'enchanter'],
-    hp: 30, pa: 4, ma: 13, spd: 10, mv: 4, jump: 1, guard: 1,
-    ab: ['motif', 'anthem_valor', 'lifesong', 'warding_hymn', 'tempo_reel', 'thunderous_chorus', 'discordant_dirge', 'siren_song', 'counterpoint', 'grand_finale'], jpScale: 0.82,
+  // The Songweaver: the Bard's kit under a new name (user, 2026-12-26). The id stays `bard`, as saves, art and scenes use it; the old class `songweaver` is gone.
+  bard: {
+    name: 'Songweaver', command: 'Performance', g: 'Ba', role: 'support', tier: 3, requires: ['alchemist', 'enchanter'],
+    hp: 28, pa: 4, ma: 7, spd: 11, mv: 4, jump: 1, guard: 1,
+    ab: ['ballad', 'anthem', 'discord', 'dirge', 'encore', 'crescendo', 'war_drums', 'fickle_song', 'play_us_on', 'call_response'], jpScale: 0.81,
     arch: 'hybrid',
-    equip: { weapons: ['instrument', 'wand', 'dagger', 'sword'], offhand: [], armor: ['light', 'medium'] },
+    equip: { weapons: ['instrument', 'sword', 'dagger', 'handxbow', 'wand'], offhand: [], armor: ['light', 'medium'] },
     gear: { MainHand: 'lute', Head: 'silk_hood', Body: 'mystic_robe' },
     selectable: true,
-    signature: 'Virtuoso of wide songs that stack and sound again for free on the next turn.'
+    signature: 'Swift singer of battles whose wide songs set the tempo, banking verses for a Crescendo.'
   },
   spellbow: {
     name: 'Spellbow', command: 'Arcanery', g: 'Sp', role: 'ranged', tier: 3, requires: ['marksman', 'enchanter'],

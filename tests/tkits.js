@@ -425,15 +425,8 @@ ok('Storm Shield spends all Storm Charge; a discharge arcs to the next foe',r.sh
 r=await run(async()=>{setup(['stormcaller'],['warrior','warrior']);const [st,f1,f2]=units;P(st,2,3);P(f1,5,3);P(f2,9,6);st.volts=4;await cast(st,'lightning_rod',null,{x:5,y:4});await cast(st,'thunderstorm',null,{x:5,y:3});
   const made={r:rods.length,s:storms.length,b:storms[0].bolts,v:st.volts},h=f1.hp;turn(st);skyTurn(st);const a={d:h-f1.hp,v:st.volts};skyTurn(st);skyTurn(st);return{made,a,left:rods.length+storms.length}});
 ok('the Rod and the Thunderstorm strike on the caster\'s turns and run out',r.made.r===1&&r.made.s===1&&r.made.b===5&&r.made.v===0&&r.a.d>0&&r.a.v>0&&r.left===0,r);
-r=await run(async()=>{setup(['songweaver','warrior'],['warrior','warrior']);const [sw,al,f1,f2]=units;P(sw,3,3);P(al,5,3);P(f1,6,3);P(f2,9,3);al.hp=300;
-  await cast(sw,'lifesong',null,{x:3,y:3});const h1=al.hp;al.st.slow=2;songsPlay(sw);const h2=al.hp,sl=al.st.slow,none=sw.songs.length;
-  await cast(sw,'thunderous_chorus',null,{x:3,y:3});const a=f1.hp;songsPlay(sw);const again=a-f1.hp;
-  await cast(sw,'warding_hymn',null,{x:3,y:3});al.st.shield=0;sw.st.silence=1;songsPlay(sw);return{h1,h2,sl,none,again,sil:al.st.shield}});
-ok('songs sound again free on the next turn, and Silence stops them',r.h1>300&&r.h2>r.h1&&!r.sl&&r.none===0&&r.again>0&&r.sil===0,r);
-r=await run(async()=>{setup(['songweaver'],['warrior','warrior']);const [sw,f1,f2]=units;P(sw,3,3);P(f1,6,3);P(f2,7,3);await cast(sw,'siren_song',f1);const c=f1.st.charm;f1.st.charm=0;songsPlay(sw);return{c,d:[f1.st.dizzy,f2.st.dizzy]}});
-ok('Siren Song charms, then leaves the foe and its neighbours Dizzy',r.c>0&&r.d[0]>0&&r.d[1]>0,r);
 await p.evaluate(()=>{location.reload()});await p.waitForTimeout(1800);
-await p.evaluate(()=>{const k=['paladin','inquisitor','shadowknight','blood_knight','stormcaller','songweaver'],mk=id=>toBuild(id);Battle.start({playerBuilds:k.map(mk),enemyBuilds:k.slice().reverse().map(mk),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
+await p.evaluate(()=>{const k=['paladin','inquisitor','shadowknight','blood_knight','stormcaller','alchemist'],mk=id=>toBuild(id);Battle.start({playerBuilds:k.map(mk),enemyBuilds:k.slice().reverse().map(mk),map:Object.keys(GAME_DATA.maps)[0],hideOverlay:true})});
 await p.evaluate(()=>{GAME_DATA.combatRules.ai.thinkDelayMs=0;GAME_DATA.combatRules.ai.moveStepMs=0;window.__t=setInterval(()=>{if(!over&&!busy&&active&&!isAI(active)){busy=true;(async()=>{try{for(let n=0;n<6&&!over&&active.hp>0;n++){busy=false;const more=await aiStep(active);busy=true;if(!more)break}}finally{busy=false}if(!over)endTurn()})()}},30)});
 await p.waitForTimeout(40000);
 r=await p.evaluate(()=>({turns:TURN,over,used:[...new Set(LOG.filter(e=>e.ev==='ab').map(e=>e.ab))]}));

@@ -122,7 +122,7 @@
     contract: c => -0.2 * c.out, quarry: c => -0.15 * c.out, lien: c => -0.1 * c.out, lawbreaker: c => -0.1 * c.out, pardoned: c => 0.05 * c.out,
     kings_writ: c => 0.1 * c.out, hue: c => 0.1 * c.out, break_word: c => 0.4 * c.spellShare * c.out, unbent: c => 0.3 * (1 - c.physShare) * c.inc,
     chanting: () => 0, last_rider: c => 0.05 * c.out, riding: c => 0.05 * c.out, lantern: c => 0.1 * c.out, overwatch: c => 0.4 * c.out, breath: c => c.out / 3, vessel: c => 0.8 * c.inc, command_mark: c => 0.1 * c.out, warned: c => 0.25 * c.out,
-    sure_foot: c => 0.05 * c.out, vigil: c => 0.35 * c.inc, no_pass: c => 0.3 * c.out, lockdown: c => 0.15 * c.out, roused: c => 0.15 * c.out, not_yet: c => 0.8 * c.out, undying: c => 1.2 * c.inc, linger: c => 0.3 * c.out, skyfall: c => 0.4 * c.out,
+    sure_foot: c => 0.05 * c.out, vigil: c => 0.35 * c.inc, no_pass: c => 0.3 * c.out, lockdown: c => 0.15 * c.out, roused: c => 0.15 * c.out, not_yet: c => 0.8 * c.out, undying: c => 1.2 * c.inc, linger: c => 0.3 * c.out, skyfall: c => 0.4 * c.out, mx_strong: c => 0.35 * c.out, mx_wide: c => 0.4 * c.out, mx_fumes: c => 0.3 * c.out, fire_tonic: c => 0.35 * c.out,
     dread_chain: c => 0.3 * c.out, trial: c => 0.25 * c.out, weak_point: c => 0.3 * c.out, shared_fate: c => 0.35 * c.out, called: c => 0.2 * c.out, mantle: c => 0.25 * c.out, hold_charge: c => 0.25 * c.out, aloft: c => 0.2 * c.out, reap: c => 0.3 * c.inc, soul_claim: c => 0.4 * c.out, blood_price: c => 0.6 * c.inc, spellbreak: c => 0.5 * c.out, poisoned_cup: c => 0.5 * c.out,
     widen: c => 0.3 * c.out, twin: c => 0.6 * c.out, quickcast: c => ap(c), reach: () => 0,
     rot: c => -2, shield: () => 0, poison: () => 0, bleed: () => 0, burn: () => 0, regen: () => 0
@@ -163,7 +163,7 @@
 
   // ---- Groups 3 to 6: skill keys ----
   const BASE = new Set(['n', 'desc', 'tip', 'nw', 'onceFight', 'notSelf', 'wildEl', 'descT', 'tags', 'id', 'shot', 'jp', 'k', 'c', 'm', 'r', 'ct', 'parts', 'wr', 'wn', 'cd', 'area', 'len', 'radius', 'self',
-    'aiBonus', 'lineRange', 'fx', 'selfFx', 'triggers', 'isAttack', 'wid', 'turns', 'enchantShow', 'withSelf', 'forkJitter', 'free', 'oncePerTurn', 'oneSide', 'p', 'summonId', 'spot']);
+    'aiBonus', 'lineRange', 'fx', 'selfFx', 'triggers', 'isAttack', 'wid', 'turns', 'enchantShow', 'withSelf', 'forkJitter', 'free', 'oncePerTurn', 'oneSide', 'p', 'summonId', 'spot', 'mix', 'vial', 'ingredient', 'tonic']);
   // Group 3: keys that change the hit itself; the damage estimate counts them
   const HIT = new Set(['flank', 'ignore', 'pierceShield', 'bonusVsStatus', 'multVsStatus', 'bonusPerStack', 'bonusPerNegative', 'bonusPerDot', 'bonusIfVanished',
     'bonusOnWild', 'bonusIfPetAdjacent', 'shieldScale', 'execute', 'contractMult', 'quarryMult', 'vsBarrier', 'vsLaw', 'bloodied', 'flurry',
@@ -178,7 +178,7 @@
     // stagger pushes the foe back in the turn order: worth over twice its share of the meter (checked), plus a cast it breaks
     stagger: (v, c) => v / 60 * c.out + (c.castChance * c.out) * Math.min(1, v / 10),
     mv: (v, c) => v * hex(c) * 0.5, leap: (v, c) => v * hex(c) * 0.5, shotBlink: (v, c) => hex(c) * 0.5, stepAfter: (v, c) => hex(c) * 0.5,
-    flickerBlink: (v, c) => hex(c) * 0.5, freeLeap: (v, c) => 2 * hex(c) * 0.5, trample: (v, c) => hex(c) * 0.5, dashLine: (v, c) => 2 * hex(c) * 0.5, shove: () => 0,
+    flickerBlink: (v, c) => hex(c) * 0.5, freeLeap: (v, c) => 2 * hex(c) * 0.5, trample: (v, c) => hex(c) * 0.5, dashLine: (v, c) => 2 * hex(c) * 0.5, shove: () => 0, blast: (v, c) => hex(c) * 0.5,
     drain: (v, c, A, dmg) => v * dmg, drainPerDebuff: (v, c, A, dmg) => v * dmg * 0.5, healSelfPerHit: (v, c) => (v.base || 0) + (v.perBleed || 0),
     selfHealIfNegative: (v, c) => (+v || 0) * 0.5, drainIfPulled: (v, c, A, dmg) => 0.3 * dmg, healPerFeared: (v, c) => +v * 0.5 || 0,
     hpCostPct: (v, c) => -(v < 1 ? v : v / 100) * c.maxHP * 0.6,   // a share of current HP (written 0.15), paid from a pool that is mostly full: about 60% of max

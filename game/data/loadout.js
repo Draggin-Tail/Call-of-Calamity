@@ -593,7 +593,7 @@
   L.collisionDmg = t => Math.max(1, Math.round(((t && t.max) || LR().refHp) * G().combatRules.forced.collisionPct / 100));
 
   // ---- mana ----
-  L.manaCost = (A, u) => (!A || A.isAttack || L.freeCast(u, A) || (A.emplace && L.emplaced(u)) || (u && u.bless > 0 && A.k === 'heal')) ? 0 : (A.m !== undefined ? A.m : (A.c || 0) * LR().mana.costPerAP);
+  L.manaCost = (A, u) => (!A || A.isAttack || L.freeCast(u, A) || (A.emplace && L.emplaced(u)) || (u && u.bless > 0 && A.k === 'heal')) ? 0 : Math.max(0, (A.m !== undefined ? A.m : (A.c || 0) * LR().mana.costPerAP) - (A.mix && u && u.lastMix && u.lastMix !== A.mix.join() && L.pv.has(u, 'practiced_mixer') ? 1 : 0));   // Practiced Mixer: a mixture unlike the last one
   // Cleric: Smite and Holy Nova bank a Blessing; the next heal spends one instead of mana. Call once per cast, after paying.
   L.blessingStep = (u, A) => {
     if (A.k === 'heal' && u.bless > 0 && L.manaCost(A) > 0) u.bless--;
@@ -1386,7 +1386,7 @@
   // ---- a hit that cost HP (or shield): called by hurt() beside onHit ----
   let reacting = false;
   PV.struck = (u, t, A) => { if (t.pas && u.team !== t.team && (t.flow || 0) > 0) L.flowBreak(t); if (on() && u.team !== t.team) { L.nw.struck(u, t, A); L.nw.counter(u, t, A); } if (t.runes) L.rune.answer(u, t, A); };
-  PV.onHit = (u, t, d, A) => { if (!on() || t.totem || t.obj || u.team === t.team) return; L.nw.onHit(u, t, d, A); const E = on(), alive = t.hp > 0, wpn = L.usesWeapon(A), S = SSR(), P = PENALTY();
+  PV.onHit = (u, t, d, A) => { if (!on() || t.totem || t.obj || u.team === t.team) return; L.nw.onHit(u, t, d, A); if (u.st.fire_tonic > 0 && u.tonicN) { const n = u.tonicN; u.st.fire_tonic = 0; u.tonicN = 0; if (t.hp > 0) on().elem(u, t, n, 'fire', 'fire_tonic'); } const E = on(), alive = t.hp > 0, wpn = L.usesWeapon(A), S = SSR(), P = PENALTY();
     if (PV.canShatter(u, A, t)) { t.st.freeze = 0; t.frozenBy = null; E.say(`${t.n} is shattered`); }
     if (t.leadBy && t.leadBy !== u && t.leadBy.team === u.team) t.leadBy = null;
     if (has(u, 'lead_by_example')) t.leadBy = u;
@@ -1555,8 +1555,8 @@
   // =====================================================================================
   const RW = L.rw = { ordering: false, hop: false }, AB_ = () => G().abilities, CMD = () => G().combatRules.command;
   // A unit's skills with every choice opened up (Quiver -> its arrows), for whoever has to weigh them one by one
-  RW.choices = (u, a) => { const A = AB_()[a]; if (!A || !A.choose) return null; if (!A.release) return A.choose; const h = A.choose.filter(k => L.rune.held(u, AB_()[k].release)); return h.length > 1 ? h : null; };   // Rune Strike asks only when he holds two elements or more
-  RW.expand = (ab, u) => ab.some(a => AB_()[a] && AB_()[a].choose) ? ab.flatMap(a => RW.choices(u, a) || [a]) : ab;
+  RW.choices = (u, a) => { const A = AB_()[a]; if (!A || !A.choose) return null; if (A.ingredient || A.choose.some(k => AB_()[k].vial)) return A.choose.filter(k => (AB_()[k].mix || [AB_()[k].vial]).every(i => (u.ab || []).includes('mix_' + i))); if (!A.release) return A.choose; const h = A.choose.filter(k => L.rune.held(u, AB_()[k].release)); return h.length > 1 ? h : null; };   // Rune Strike asks only when he holds two elements or more
+  RW.expand = (ab, u) => ab.some(a => AB_()[a] && AB_()[a].choose) ? [...new Set(ab.flatMap(a => RW.choices(u, a) || [a]))] : ab;
   RW.parent = a => (AB_()[a] && AB_()[a].of) || a;
   const group = (u, A) => A.of || Object.keys(AB_()).find(k => AB_()[k].choose && AB_()[k].choose[0] === (A.choose || [])[0]);
   // ---- Warlord ----
@@ -1627,7 +1627,7 @@
   RW.rainOn = (rains, m) => { const out = []; for (const r of rains) if ((r.kind === 'rain' || r.kind === 'arrow') && r.team !== m.team && r.owner.hp > 0 && r.tiles.has(m.x + ',' + m.y) && !r.hit.has(m)) { r.hit.add(m); out.push(r); } for (const r of out) if (r.kind === 'arrow') rains.splice(rains.indexOf(r), 1); return out; };
   RW.words = u => { const o = []; if (u.command) o.push('Command ' + u.command); if (RW.mark(u)) o.push('mark: ' + u.cmdTarget.n); if (u.karma) o.push('Karma ' + u.karma); return o; };
   // ---- the AI: leaning on a hex ----
-  RW.aiTile = (u, x, y) => { const E = on(), w = u.st.warned > 0 && u.warnedBy; let v = 0; if (w && w.hp > 0 && E.dist({ x, y }, w) < E.dist(u, w)) v -= 5; for (const r of E.rains()) if ((r.kind === 'rain' || r.kind === 'linger') && r.team !== u.team && !r.hit.has(u) && r.tiles.has(x + ',' + y)) v -= 3; for (const r of E.rains()) if (r.tiles.has(x + ',' + y)) { if (r.kind === 'tree') v += 1.5; if (r.kind === 'null' && (u.ab || []).some(a => AB_()[a] && L.isSpell(AB_()[a]))) v -= 4; } return v; };
+  RW.aiTile = (u, x, y) => { const E = on(), w = u.st.warned > 0 && u.warnedBy; let v = 0; if (w && w.hp > 0 && E.dist({ x, y }, w) < E.dist(u, w)) v -= 5; for (const r of E.rains()) if ((r.kind === 'rain' || r.kind === 'linger') && r.team !== u.team && !r.hit.has(u) && r.tiles.has(x + ',' + y)) v -= 3; for (const r of E.rains()) if (r.tiles.has(x + ',' + y)) { if (r.kind === 'tree') v += 1.5; if (r.kind === 'fumes') v += r.harm ? -3 : r.team === u.team ? 1.5 : 0; if (r.kind === 'null' && (u.ab || []).some(a => AB_()[a] && L.isSpell(AB_()[a]))) v -= 4; } return v; };
 
   // =====================================================================================
   // Class overhaul phase 5 (design/build_spec_2026-12-22.md): the new skill or two of each class. Uses L.pv.env, and hangs off L.rw and L.pv like phase 4.
@@ -1642,13 +1642,35 @@
   NW.shape = (u, r) => {   // the end of L.resolve: what the holder's state makes of a skill
     if (r.wildEl && u.wildNext) { let m = sparked.get(r); if (!m) sparked.set(r, m = {}); r = m[u.wildNext] || (m[u.wildNext] = kin(Object.assign({}, r, { n: r.n + ' (' + L.cap(u.wildNext) + ')', parts: r.parts.map(p => Object.assign({}, p, { element: u.wildNext })), tags: r.tags.map(t => t === 'fire' ? u.wildNext : t) }), r)); }
     if (falling(u) && NW.skies(r) && !r.skyfall) { let m = sparked.get(r); if (!m) sparked.set(r, m = {}); r = m.sky || (m.sky = kin(Object.assign({}, r, r.shot === 'bolt' ? { shot: 'lob' } : null, r.sky, { skyfall: 1 }), r)); }
+    if (r.mix) r = NW.brew(u, r);
     return r; };
   // ---- Linger and Skyfall: metamagic for the next damage spell ----
   // Skyfall (design/wizard_metamagic.md): a straight bolt falls from overhead (`shot: 'lob'`), and a skill's own `sky` block says what else changes. A spell it can't change doesn't use it up.
   NW.shapes = A => !!A && A.k === 'dmg' && L.isSpell(A) && !A.isAttack;
   NW.skies = A => NW.shapes(A) && !!(A.skyfall || A.sky || A.shot === 'bolt');
   const falling = u => u.metaNow ? !!u.metaNow.skyfall : on5(u, 'skyfall');
-  NW.meta = (u, A, meta) => { const sky = on5(u, 'skyfall') && NW.skies(A); if (!NW.shapes(A) || !(on5(u, 'linger') || sky)) return meta; const m = Object.assign({}, meta);
+  // ---- the Alchemist's mixtures (combatRules.mixtures): what Concentrate and Double Batch make of the next one ----
+  const MXS = ['mx_strong', 'mx_wide', 'mx_fumes'], mx = (u, k) => u.metaNow ? !!u.metaNow[k] : on5(u, k);
+  NW.brew = (u, r) => { const st = mx(u, 'mx_strong'), wd = mx(u, 'mx_wide'); if (!st && !wd || r.brewed) return r; const key = 'mx' + (st ? 1 : 0) + (wd ? 1 : 0); let m = sparked.get(r); if (!m) sparked.set(r, m = {}); if (m[key]) return m[key];
+    const M = G().combatRules.mixtures, o = Object.assign({}, r, { brewed: 1 });
+    if (st) { const k = 1 + M.strong, up = n => Math.max(1, Math.round(n * k)), amt = (r.parts || []).length || r.tonic || r.giveMana || Object.values(r.fx || {}).some(Array.isArray);
+      if (r.parts) o.parts = r.parts.map(p => Object.assign({}, p, { k: p.k * k })); if (r.tonic) o.tonic = up(r.tonic); if (r.giveMana) o.giveMana = up(r.giveMana);
+      if (!amt && r.stagger) o.stagger = up(r.stagger);
+      if (r.fx) { o.fx = {}; for (const f in r.fx) { const v = r.fx[f]; o.fx[f] = Array.isArray(v) ? [v[0], up(v[1])] : f === 'shield' ? up(v) : amt ? v : v + 1; } } }
+    if (wd) Object.assign(o, { area: 'splash', radius: 1, rimShare: M.rim });
+    return m[key] = kin(o, r); };
+  L.rimFx = (A, fx, m, ctr) => { const s = L.areaShare(A, m, ctr); return s === 1 || !fx || !fx.shield ? fx : Object.assign({}, fx, { shield: Math.max(1, Math.round(fx.shield * s)) }); };
+  const brewed = (u, A, aim) => { const E = on(); u.lastMix = A.mix.join(); const wide = !!A.area, who = wide ? E.caught(A, u, aim) : aim.unit ? [aim.unit] : [], M = G().combatRules.mixtures, share = m => L.areaShare(A, m, aim);
+    if (A.tonic) for (const m of who) if (m.team === u.team && m.st.fire_tonic > 0) m.tonicN = Math.max(1, Math.round(A.tonic * share(m)));
+    if (A.blast) for (const m of who.slice().sort((p, q) => E.dist(q, aim) - E.dist(p, aim))) if (m.hp > 0 && !m.totem && !E.blocked(m, 'forcedMove')) { const mid = m.x === aim.x && m.y === aim.y; if (m !== u || !mid) E.push(m, mid || !wide ? u : { x: aim.x, y: aim.y }, 1, u); }
+    if (u.metaNow && u.metaNow.mx_fumes && u.hp > 0) { const fx = A.fx || {}, dot = Object.values(fx).filter(Array.isArray).reduce((n, v) => n + v[0] * v[1], 0), st = {}; for (const k in fx) if (k !== 'shield' && !Array.isArray(fx[k])) st[k] = 1;
+      const n = v => v > 0 ? Math.max(1, Math.round(v * M.cloud)) : 0, base = A.k === 'dmg' || A.k === 'heal' ? L.base(u, A) : 0;
+      NW.lay(u, 'fumes', wide ? E.shape(u, A, aim) : [[aim.x, aim.y]], { turns: M.cloudTurns, name: A.n, harm: A.k === 'dmg' || A.k === 'debuff', el: PV.elementOf(A) || 'arcane', dmg: A.k === 'dmg' || A.k === 'debuff' ? n(base + (A.k === 'debuff' ? dot : 0)) : 0, heal: A.k === 'heal' ? n(base) : 0, shield: n(fx.shield || 0), mana: n(A.giveMana || 0), tonic: n(A.tonic || 0), st }); } };
+  const breathe = (u, r) => { const E = on(); E.say(`${u.n} stands in the fumes`);
+    if (r.dmg) E.elem(r.owner, u, r.dmg, r.el, 'fumes'); if (u.hp <= 0) return;
+    if (r.heal && !PV.noHeal(r.owner, u)) E.heal(u, r.heal, r.owner); if (r.shield) E.shield(u, r.shield); if (r.mana && u.manaMax) u.mana = Math.min(u.manaMax, u.mana + r.mana);
+    if (!r.hit.has(u)) { r.hit.add(u); if (Object.keys(r.st).length) { E.apply(u, r.st, r.owner); if (r.tonic) u.tonicN = r.tonic; } } };
+  NW.meta = (u, A, meta) => { if (A && A.mix) { if (!MXS.some(k => on5(u, k))) return meta; const m = Object.assign({}, meta); for (const k of MXS) if (on5(u, k)) { m[k] = true; u.st[k] = 0; } return m; } const sky = on5(u, 'skyfall') && NW.skies(A); if (!NW.shapes(A) || !(on5(u, 'linger') || sky)) return meta; const m = Object.assign({}, meta);
     if (on5(u, 'linger')) { m.linger = true; u.st.linger = 0; } if (sky) { m.skyfall = true; u.st.skyfall = 0; } return m; };
   NW.skyMult = (u, A) => u && A && A.skyPower && !(u.metaNow ? u.metaNow.widen : on5(u, 'widen')) ? A.skyPower : 1;   // Lightning on one hex; widened to a burst it hits as usual
   // ---- buffs that can be lifted, best first ----
@@ -1709,6 +1731,8 @@
   NW.after = (u, A, aim) => { const E = on(), t = aim && aim.unit;
     if (u.shattered) { const c = u.shattered; u.shattered = null; if (c.st) c.st.exposed = 0; for (const f of near(c, 1, w => w.team === c.team && !w.obj)) E.apply(f, { exposed: 3 }, u); }
     if (A.wildEl) { u.wildNext = null; rollSpark(u); }
+    if (A.mix && aim) brewed(u, A, aim);
+    if (A.fx && A.fx.mx_strong) u.st.mx_wide = 0; if (A.fx && A.fx.mx_wide) u.st.mx_strong = 0;
     if (u.metaNow && u.metaNow.linger && aim && u.hp > 0) { const el = PV.elementOf(A) || 'arcane'; NW.lay(u, 'linger', A.area && A.area !== 'chain' ? E.shape(u, A, aim) : A.widenSplash && u.metaNow.widen ? around(aim, G().combatRules.metamagic.splashRadius).filter(([x, y]) => !E.rock(x, y)) : [[aim.x, aim.y]], { el, dmg: Math.max(1, Math.round(AW('linger').lingerPer.x * u.ma)) }); }
     if ((A.tags || []).includes('song') && A.area && !A.spendVerse && (A.k === 'dmg' || A.k === 'heal' || A.k === 'buff' || A.k === 'debuff')) u.lastSong = { a: E.cur() && E.cur().u === u && AW(E.cur().a).n === A.n ? E.cur().a : Object.keys(AB_()).find(k => AB_()[k].n === A.n), x: aim ? aim.x : u.x, y: aim ? aim.y : u.y };
     if (A.rootVine && t && t.hp > 0 && t.st && t.st.root > 0) { const w = E.wilds(); L.wildLay(w, u, [[t.x, t.y]], { wild: A.rootVine }); w[w.length - 1].caught.add(t); E.say(`Vines grow under ${t.n}`); }   // the Warden's roots (user, 2026-12-23); they don't root the same foe again
@@ -1761,7 +1785,8 @@
   // The ground at the start of u's turn: his seeds sprout, and another's lingering spell burns him
   NW.ground = u => { const E = on(), R = E.rains(); underTree(u);
     for (const r of R.filter(r => r.kind === 'seed' && r.owner === u)) if (--r.n <= 0) { R.splice(R.indexOf(r), 1); E.say(`${u.n}'s seed sprouts`); for (const m of E.units()) if (!m.totem && !m.obj && r.tiles.has(m.x + ',' + m.y)) { if (m.team === u.team) { if (!PV.noHeal(u, m)) E.heal(m, r.heal, u); } else E.apply(m, { root: 1 }, u); } }
-    for (const r of R.filter(r => r.kind === 'linger' && r.team !== u.baseTeam && r.tiles.has(u.x + ',' + u.y))) if (u.hp > 0) { E.say(`The ground still burns ${u.n}`); E.elem(r.owner, u, r.dmg, r.el, 'linger'); } };
+    for (const r of R.filter(r => r.kind === 'linger' && r.team !== u.baseTeam && r.tiles.has(u.x + ',' + u.y))) if (u.hp > 0) { E.say(`The ground still burns ${u.n}`); E.elem(r.owner, u, r.dmg, r.el, 'linger'); }
+    for (const r of R.filter(r => r.kind === 'fumes' && (r.harm || r.team === u.team) && r.tiles.has(u.x + ',' + u.y))) if (u.hp > 0 && !u.totem && !u.obj) breathe(u, r); };
   // ---- movement ----
   // None Shall Pass: m has just walked from (x, y) of `from` into a holder's reach
   NW.reachOf = w => L.meleeWeapon(w.wpn) ? Math.max(1, w.wpn.r || 1) : 1;
