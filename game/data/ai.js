@@ -346,6 +346,7 @@ function step(E,u){
   const fresh=mates.filter(m=>!m.obj&&!m.totem),turnsOf=v=>Array.isArray(v)?v[0]:v;
   const thrifty=a=>{const A=AB[a];if(!farOff||!A||A.k!=='buff'||A.enchant||!(mc(a)>0))return true;const fx=A.fx||{},ks=Object.keys(fx);if(!ks.length||fx.shield)return true;
     return ks.some(k=>k==='regen'?fresh.some(m=>m.hp<m.max*0.9):k==='clarity'?fresh.some(m=>m.manaMax&&m.mana<m.manaMax*0.8):typeof turnsOf(fx[k])==='number'&&turnsOf(fx[k])>2)};
+  let atObj=false;
   const build=()=>{const C=[];
   for(const a of ok){if(!thrifty(a))continue;const A=LO.resolve(u,AB[a]);
     if(A.nw){newPlan(a,A,C);continue}
@@ -476,7 +477,7 @@ function step(E,u){
     if(A.keepAim){const now=near(u,1);if(!now)continue; // Relocate: step out of reach and keep the Aim
       let best=null,bv=now;for(const [k] of slipMap(u,a)){const [x,y]=k.split(',').map(Number),n=near({x,y},1)+(hzRisk(x,y)?9:0);if(n<bv){bv=n;best=[x,y]}}
       if(best)C.push([3+2*(now-bv)+(u.aim||0),()=>seq(moveTo(u,best[0],best[1],cost(u,a),A.mv,false,0,a),()=>noteAbility(u,a)),a]);continue}
-    if(A.k==='move'){const melee=u.ab.filter(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r<=1&&x!==a);
+    if(A.k==='move'){if(atObj&&!flowGain(A))continue;const melee=u.ab.filter(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r<=1&&x!==a);
       if(!melee.length||(foes.some(f=>dist(f,u)===1&&!hidden(f,u))&&!flowGain(A)))continue;
       let best=null,bv=0;for(const [k] of slipMap(u,a)){const [x,y]=k.split(',').map(Number);if(A.climbBonus&&ht(x,y)<=ht(u.x,u.y))continue;const adj=foes.filter(f=>dist(f,{x,y})===1&&!hidden(f,u));
         for(const f of adj){const v=6+Math.max(...melee.map(m=>est(m,f)))/lvl*0.5+(1-f.hp/f.max)*3;if(v>bv){bv=v;best=[x,y]}}}
@@ -535,7 +536,7 @@ function step(E,u){
     const on=A.self?{x:c.x,y:c.y}:K.tile,rel=new Set((A.area?[...aoeFootprint(c,A,on).tiles]:[on.x+','+on.y]));
     inAir.push({mine:K.t===u,area:!!A.area,rad:A.radius||1,rel,v:(A.k==='dmg'?LO.applyPct(LO.base(c,A),LO.mitigationPct(c,u,A))/lvl:3)*(K.t&&K.t!==u?0.6:1)})}
   const castDanger=(x,y)=>{let s=0;for(const c of inAir){if(c.mine){if(c.area)s+=c.v*mates.filter(m=>m!==u&&dist(m,{x,y})<=c.rad).length}else if(c.rel.has(x+','+y))s+=c.v}return s*2}; // twice: it is sure to land, where a foe's own turn is only a threat
-  const dangerAt=(x,y,gone)=>{if(!EF)return 0;let s=0;const p={x,y};for(const f of foes){if((gone&&gone.includes(f))||f.hp<=0||hidden(f,u)||f.st.stun>0||f.st.freeze>0)continue;const r=reachOf(f),mv=f.mv||3,d=dist(f,p);if(d>mv+r)continue;
+  const dangerAt=(x,y,gone)=>{if(!EF)return 0;let s=0;const p={x,y};for(const f of foes){if(f.obj||(gone&&gone.includes(f))||f.hp<=0||hidden(f,u)||f.st.stun>0||f.st.freeze>0)continue;const r=reachOf(f),mv=f.mv||3,d=dist(f,p);if(d>mv+r)continue;
       const others=mates.filter(m=>m!==u&&dist(f,m)<=mv+r).length;s+=outOf(f)*(d<=r?1:0.8)/(1+0.7*others)*(LO.fears(f,u)?0.2:1)}
     s+=castDanger(x,y);
     return s+(s*lvl>=u.hp?outOf(u)*REFV.turnsLeft*0.5:0)};
@@ -567,8 +568,9 @@ function step(E,u){
     const tiles=[];for(const [k,path] of mad?reach(u):reachSafe(u)){const [x,y]=k.split(',').map(Number);if(wet(x,y)===3||(x===x0&&y===y0))continue;tiles.push({x,y,d:nd(x,y)})}
     tiles.sort((p,q)=>p.d-q.d);   // the nearest to the foes, then the safest
     const pickT=tiles.slice(0,6).concat(tiles.slice(6).sort((p,q)=>D(p.x,p.y)-D(q.x,q.y)).slice(0,4));
+    atObj=foes.some(f=>f.obj&&dist(f,u)===1)&&!foes.some(f=>!f.obj&&!hidden(f,u)&&dist(f,u)===1);   // already at a gate (user, 2026-12-25): no stepping back only to dash in again
     try{for(const t of pickT){u.x=t.x;u.y=t.y;u.movedAny=true;u.hasMovedThisTurn=true;u.aim=0;const b=left>0?bundle(build(),left):{v:0},s=b.v-LAMBDA*D(t.x,t.y,b.kills)*(b.esc?0.3:1)+posV(t.x,t.y,b.kills);if(!there||s>there.s)there={v:b.v,s,x:t.x,y:t.y}}}
-    finally{u.x=x0;u.y=y0;[u.movedAny,u.hasMovedThisTurn,u.aim]=keep}
+    finally{atObj=false;u.x=x0;u.y=y0;[u.movedAny,u.hasMovedThisTurn,u.aim]=keep}
     for(const t of tiles){const s=-LAMBDA*D(t.x,t.y)+posV(t.x,t.y);if(!back||s>back.s)back={s,x:t.x,y:t.y}}   // the safest tile in reach: where to step back to after acting
     hereR=left>0?bundle(C,left):null}
   const sH=here.v-LAMBDA*D(u.x,u.y,here.kills)*(here.esc?0.3:1)+posV(u.x,u.y,here.kills),sR=hereR&&back?hereR.v+back.s:-1e9;
