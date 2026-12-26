@@ -203,7 +203,7 @@ function pennants(K,E,r){const A=[-3.5,0,2.9],B=[3.5,0,2.9],at=t=>[A[0]+(B[0]-A[
 const GOLD='#d9a43a',NAVY='#2b3d5c',PALE='#efe0ba',SHADE='#d3bf93',DEEP='#b39d74',EDGE='#6f5a38',ROOF='#4f8a72',ROOF2='#3d705c',GLASS='#33475e';
 // the old bare tree in its ring of grass, ravens in the branches (anchored a row below its middle)
 function bareTree(K,E,r){const cy=-1.5,ell=(rx,ry,z)=>Array.from({length:26},(_,i)=>[Math.cos(i/26*TAU)*rx,cy+Math.sin(i/26*TAU)*ry,z]);
-  K.flat(ell(2.15,1.75,.05),SHADE,EDGE,.1);K.flat(ell(1.85,1.48,.08),'#7ea63a','#4d6a22',.07);K.flat(ell(1.1,.85,.1),'#93b844');
+  K.flat(ell(1.95,1.95,.05),SHADE,EDGE,.1);K.flat(ell(1.66,1.66,.08),'#7ea63a','#4d6a22',.07);K.flat(ell(.98,.98,.1),'#93b844');
   let s=7;const rnd=()=>(s=(s*1103515245+12345)&0x7fffffff)/0x7fffffff,tips=[];
   const grow=(p,a,z,len,w,d)=>{const k=a+(rnd()-.5)*.9,m=[p[0]+Math.cos(a)*len*.5,p[1]+Math.sin(a)*len*.36,p[2]+z*.6],q=[m[0]+Math.cos(k)*len*.5,m[1]+Math.sin(k)*len*.36,m[2]+z*.4+(rnd()-.4)*.25];
     for(const [u,v,t] of [[p,m,w],[m,q,w*.8]])K.line(u,v,d>1?'#2e1f14':'#3d2a1a',t);if(d<=0){tips.push(q);return}
@@ -223,14 +223,14 @@ function angel(K,E,r){K.box(0,0,0,.35,.62,.55,0,'pale',{top:'stone'});K.box(0,0,
 // clipped hedge, a long soft mound of leaves
 function hedge(K,E,r){for(let i=0;i<22;i++){const a=i*2.4,d=.12+(i%5)*.17,x=Math.cos(a)*d*1.15,y=Math.sin(a)*d*.75,z=.18+(i%4)*.13-d*.1;K.dot([x,y,z],.3-(i%3)*.045,['#36601f','#417225','#4f8a2c','#63a035'][i%4])}for(let i=0;i<6;i++)K.dot([Math.cos(i*1.7)*.5,Math.sin(i*1.7)*.3,.62],.09,'#8abd4a')}
 // the round garden pool with its stepped rings (anchored a row below its middle)
-function gardenPool(K,E,r){const cy=-1.5,ell=(a,z)=>Array.from({length:30},(_,i)=>[Math.cos(i/30*TAU)*a,cy+Math.sin(i/30*TAU)*a*.86,z]);
-  K.flat(ell(2.5,.05),SHADE,EDGE,.1);K.flat(ell(2.15,.09),PALE,EDGE,.06);for(let i=0;i<22;i++){const a=i/22*TAU;K.line([Math.cos(a)*2.15,cy+Math.sin(a)*1.85,.11],[Math.cos(a)*2.5,cy+Math.sin(a)*2.15,.07],'rgba(110,90,56,.5)',.04)}
-  K.frustum(0,cy,0,.45,1.9,1.82,24,'pale');K.flat(ell(1.7,.47),'#3f8f9a','#e9f6f4',.1);K.flat(ell(1.15,.49),'#55a9b0','#bfe7e8',.07);K.flat(ell(.62,.51),'#73c3c6','#dcf4f4',.07);
-  K.frustum(0,cy,.45,1,.16,.1,10,'pale');for(let i=0;i<7;i++){const a=i/7*TAU;K.line([0,cy,1.25],[Math.cos(a)*.65,cy+Math.sin(a)*.5,.55],'rgba(225,248,250,.8)',.05)}K.dot([0,cy,1.28],.11,'#eafcff');K.glow([0,cy,.7],1.8,'180,235,255',.22)}
+function gardenPool(K,E,r){const cy=-1.5,ell=(a,z)=>Array.from({length:30},(_,i)=>[Math.cos(i/30*TAU)*a,cy+Math.sin(i/30*TAU)*a,z]);
+  K.flat(ell(2.28,.05),SHADE,EDGE,.1);K.flat(ell(2,.09),PALE,EDGE,.06);for(let i=0;i<22;i++){const a=i/22*TAU;K.line([Math.cos(a)*2,cy+Math.sin(a)*2,.11],[Math.cos(a)*2.28,cy+Math.sin(a)*2.28,.07],'rgba(110,90,56,.5)',.04)}
+  K.frustum(0,cy,0,.45,1.84,1.76,24,'pale');K.flat(ell(1.6,.47),'#3f8f9a','#e9f6f4',.1);K.flat(ell(1.15,.49),'#55a9b0','#bfe7e8',.07);K.flat(ell(.62,.51),'#73c3c6','#dcf4f4',.07);
+  K.frustum(0,cy,.45,1,.16,.1,10,'pale');for(let i=0;i<7;i++){const a=i/7*TAU;K.line([0,cy,1.25],[Math.cos(a)*.65,cy+Math.sin(a)*.65,.55],'rgba(225,248,250,.8)',.05)}K.dot([0,cy,1.28],.11,'#eafcff');K.glow([0,cy,.7],1.8,'180,235,255',.22)}
 // a green copper garden pavilion
-function gazebo(K,E,r){K.frustum(0,0,0,.3,1.35,1.3,8,'pale');for(let i=0;i<8;i++){const a=i/8*TAU+.39;if(Math.sin(a)<.2)K.line([Math.cos(a)*1.08,Math.sin(a)*1.08,.3],[Math.cos(a)*1.08,Math.sin(a)*1.08,1.9],'#cdbf99',.14)}
+function gazebo(K,E,r){K.frustum(0,0,0,.3,1.35,1.3,8,'pale');for(let i=0;i<8;i++){const a=i/8*TAU+.39;if(K.facing([Math.cos(a),Math.sin(a),0])<.12)K.line([Math.cos(a)*1.08,Math.sin(a)*1.08,.3],[Math.cos(a)*1.08,Math.sin(a)*1.08,1.9],'#cdbf99',.14)}
   const A=[0,0,3.2];for(let i=0;i<8;i++){const a=i/8*TAU+.39,b=(i+1)/8*TAU+.39,p=[Math.cos(a)*1.45,Math.sin(a)*1.45,1.9],q=[Math.cos(b)*1.45,Math.sin(b)*1.45,1.9];K.flat([p,q,A],['#5d9c80','#4f8a72','#44775f'][i%3],'#1f3f33',.06)}
-  for(let i=0;i<8;i++){const a=i/8*TAU+.39;if(Math.sin(a)>-.2)K.line([Math.cos(a)*1.08,Math.sin(a)*1.08,.3],[Math.cos(a)*1.08,Math.sin(a)*1.08,1.9],PALE,.14)}K.line([0,0,3.1],[0,0,3.6],'#5a4a28',.07);K.dot([0,0,3.65],.14,GOLD)}
+  for(let i=0;i<8;i++){const a=i/8*TAU+.39;if(K.facing([Math.cos(a),Math.sin(a),0])>-.12)K.line([Math.cos(a)*1.08,Math.sin(a)*1.08,.3],[Math.cos(a)*1.08,Math.sin(a)*1.08,1.9],PALE,.14)}K.line([0,0,3.1],[0,0,3.6],'#5a4a28',.07);K.dot([0,0,3.65],.14,GOLD)}
 // stone garden bench
 function bench(K,E,r){for(const x of [-.55,.55])K.box(x,0,0,.32,.1,.22,0,'pale');K.box(0,0,.32,.45,.8,.28,0,'planks');K.box(0,-.24,.45,.85,.8,.07,0,'planks')}
 // a balustrade run, four hexes of pale posts and rail
@@ -239,11 +239,11 @@ function railing(K,E,r){const w=1.75;K.box(0,0,0,.12,w,.15,0,'pale',{top:'stone'
 // a black iron lamp finial on a low stone
 function ironLamp(K,E,r){K.box(0,0,0,.18,.3,.3,0,'stone');K.line([0,0,.18],[0,0,1],'#2a2620',.12);for(const [x,z] of [[-.28,1.1],[.28,1.1],[0,1.42],[0,.82]])K.line([0,0,1.1],[x,0,z],'#2a2620',.09);K.dot([0,.06,1.12],.17,'#ffd36a');K.glow([0,0,1.12],.7,'255,200,100',.5)}
 // bridge turret: a pale pier with a little green hood and a hanging cloth
-function bridgePier(K,E,r){K.box(0,0,0,1.15,.62,.6,0,'pale',{top:'stone'});K.box(0,0,1.15,1.35,.74,.72,0,'stone');for(const x of [-.52,.52])K.line([x,0,1.35],[x,0,2.25],PALE,.14);
-  K.flat([[-.82,.55,2.2],[.82,.55,2.2],[.5,0,3],[-.5,0,3]],ROOF,'#1f3f33',.07);K.flat([[-.5,0,3],[.5,0,3],[.82,-.55,2.2],[-.82,-.55,2.2]],ROOF2,'#1f3f33',.06);K.dot([0,0,3.15],.13,GOLD);
+function bridgePier(K,E,r){K.box(0,0,0,1.15,.62,.6,0,'pale',{top:'stone'});K.box(0,0,1.15,1.35,.74,.72,0,'stone');const post=n=>{for(const x of [-.52,.52])for(const y of [-.42,.42])if((K.facing([x,y,0])>.05)===n)K.line([x,y,1.35],[x,y,2.25],PALE,.12)};post(false);post(true);
+  for(const [N,A,B,c] of [[[0,1],[-.86,.72],[.86,.72],ROOF],[[0,-1],[.86,-.72],[-.86,-.72],ROOF],[[1,0],[.86,.72],[.86,-.72],ROOF2],[[-1,0],[-.86,-.72],[-.86,.72],ROOF2]].sort((p,q)=>K.facing([...p[0],0])-K.facing([...q[0],0]))){K.flat([[...A,2.2],[...B,2.2],[0,0,3.1]],c,'#1f3f33',.06)}K.dot([0,0,3.2],.13,GOLD);if(K.facing([0,1,0])>.05)
   K.flat([[-.42,.72,1.3],[.42,.72,1.3],[.38,.74,.35],[0,.75,.62],[-.38,.74,.35]],NAVY,GOLD,.06)}
 // a long cloth hung down the river wall
-function riverBanner(K,E,r){const y=-.8;K.line([-.65,y+.05,1.45],[.65,y+.05,1.45],'#3a2a14',.13);K.flat([[-.52,y+.1,1.4],[.52,y+.1,1.4],[.6,y+.5,.2],[0,y+.55,.48],[-.4,y+.5,.2]],NAVY,GOLD,.1);K.dot([0,y+.35,.9],.14,GOLD)}
+function riverBanner(K,E,r){if(K.facing([0,1,0])<.05)return;const y=-.8;K.line([-.65,y+.05,1.45],[.65,y+.05,1.45],'#3a2a14',.13);K.flat([[-.52,y+.1,1.4],[.52,y+.1,1.4],[.6,y+.5,.2],[0,y+.55,.48],[-.4,y+.5,.2]],NAVY,GOLD,.1);K.dot([0,y+.35,.9],.14,GOLD)}
 function swans(K,E,r){for(const [x,y,s] of [[0,0,1],[.95,.4,.8],[-.5,.55,.42],[-.15,.8,.38]]){K.line([x-.5*s,y,.1],[x+.5*s,y,.1],'rgba(240,255,250,.45)',.06);K.line([x-.26*s,y,.2],[x+.2*s,y,.22],'#fbf8ee',.36*s);K.line([x+.2*s,y,.25],[x+.38*s,y,.62*s+.1],'#fbf8ee',.11*s);K.dot([x+.42*s,y,.65*s+.1],.1*s,'#fbf8ee');K.dot([x+.52*s,y,.62*s+.1],.055*s,'#e8913a')}}
 // a tower's tall slate spire, round, so it reads the same from every side
 function towerSpire(K,E,r){K.frustum(0,0,0,.35,1.02,1.02,8,'pale');K.spike(0,0,.35,1.08,3.4,'slate',8,[0,0],r);for(let i=0;i<8;i++){const a=i/8*TAU;K.line([Math.cos(a)*1.08,Math.sin(a)*1.08,.36],[0,0,3.75],'rgba(60,130,96,.55)',.07)}K.line([0,0,3.6],[0,0,4.6],'#5a4a28',.08);K.dot([0,0,4.65],.15,'#e2b24c')}
@@ -279,7 +279,7 @@ function hallDoors(K,E,r){if(K.facing([0,-1,0])<=.02)return;const Y=.42,pt=(x,z,
   for(let i=0;i<12;i++){const a=i/12*TAU,b=(i+1)/12*TAU;K.flat([p(a,.5),p(a,1),p(b,1),p(b,.5)],C[i%4],'#efe2bd',.06);K.flat([p(a,1),p(a,1.48),p((a+b)/2,1.58),p(b,1.48),p(b,1)],C[(i+1)%4],'#efe2bd',.06)}
   K.flat(ring(.5),'#d9a43a','#efe2bd',.09)}
 const add=(k,fn,box)=>P.add(k,fn,box);add('hall_doors',hallDoors,[5,13.5,1]);add('angel_great_l',angelGreat(-1),[2.6,6.2,1]);add('angel_great_r',angelGreat(1),[2.6,6.2,1]);add('griffin_l',griffin(-1),[1.8,3.2,1]);add('griffin_r',griffin(1),[1.8,3.2,1]);add('great_column',greatColumn,[1.3,9.4,1.2]);add('palm',palm,[1,1.8,.8]);add('green_chair',greenChair,[.6,1.6,.6]);add('tower_spire',towerSpire,[1.4,5.4,1.2]); // box: [half width, height, depth below], hex units
-add('bare_tree',bareTree,[5.4,8,1]);add('angel',angel,[1.6,4.4,.8]);add('hedge',hedge,[1,1.2,.8]);add('garden_pool',gardenPool,[2.8,4.4,1]);add('gazebo',gazebo,[1.6,3.8,1.5]);add('bench',bench,[.9,1.1,.5]);add('railing',railing,[2.1,1.4,.5]);add('iron_lamp',ironLamp,[.9,1.9,.6]);add('bridge_pier',bridgePier,[1,3.4,1]);add('river_banner',riverBanner,[.8,1.7,1]);add('swans',swans,[1.6,1,1]);add('moon_ponds',moonPonds,[2.6,4.4,1]);
+add('bare_tree',bareTree,[6.9,8.4,3.4]);add('angel',angel,[1.6,4.4,.8]);add('hedge',hedge,[1.5,1.5,1.2]);add('garden_pool',gardenPool,[4,4.4,2.6]);add('gazebo',gazebo,[1.6,3.8,1.5]);add('bench',bench,[.9,1.1,.5]);add('railing',railing,[2.1,1.4,.5]);add('iron_lamp',ironLamp,[.9,1.9,.6]);add('bridge_pier',bridgePier,[1,3.4,1]);add('river_banner',riverBanner,[.8,1.7,1]);add('swans',swans,[1.6,1,1]);add('moon_ponds',moonPonds,[4.2,3.4,2.8]);
 add('bridge',bridge,[2.8,4,1.8]);add('gate_crown',greatGate('#8e1f28'),[3.2,6,1.8]);add('gate_crown_open',greatGate('#8e1f28',1),[3.2,6,1.8]);add('tower_banner',towerBanner('#8e1f28'),[1.4,0,5]);add('wall_banner',wallBanner('#8e1f28'),[.8,0,3.5]);add('wall_banner_blue',wallBanner('#2c5f8a'),[.8,0,3.5]);add('winch',winch,[1.1,1,.8]);add('causeway',causeway,[3,8,1.8]);add('lumber',lumber,[.8,.5,.8]);add('chimney',chimneyStack,[.6,2.2,1]);add('city_fountain',cityFountain,[1.5,3,1]);add('planter',planter,[.7,1.2,.6]);add('lamp',lamp,[1.8,3.6,.8]);add('pennants',pennants,[4,3.4,.6]);add('drum_crown',drumTower('#8e1f28'),[2,9.6,1.5]);add('keep_crown',greatKeep('#8e1f28'),[4,8.6,2]);add('inn',inn,[4.6,8,2]);add('tollhouse',tollhouse,[3,5.8,1.5]);add('cottage',cottage,[3.4,5.4,1.5]);add('barn',barn,[3.8,4.6,1.5]);
 add('chapel',chapel,[4.8,10.4,2]);add('windmill',windmill,[3.2,6.8,2]);
 })();

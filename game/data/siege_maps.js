@@ -86,7 +86,7 @@
         .concat(L('angel', both([[2, 1]])), L('iron_lamp', both([[6, 3], [0, 4], [4, 9], [0, 16], [5, 18]])),
           L('hedge', both([[4, 1], [5, 1], [4, 2], [5, 2], [4, 3], [0, 5], [0, 7], [2, 9], [3, 11], [1, 12], [4, 13], [5, 14], [0, 14], [0, 15], [6, 15], [1, 19], [3, 19]])),
           L('bench', both([[5, 12]])), L('bridge_pier', both([[5, 22], [5, 26]])),
-          L('river_banner', both([[0, 20], [2, 20]])), L('swans', [[13, 24], [2, 25]])),
+          L('river_banner', both([[0, 20], [2, 20]])).map(l => ({ ...l, dx: l.x < 8 ? .87 : -.87 })), L('swans', [[13, 24], [2, 25]])),
       P: down([[7, 23], [8, 23], [7, 24], [8, 24], [9, 24], [6, 23], [9, 23], [8, 22]]),
       E: down([[4, 6], [12, 6], [6, 6], [10, 6], [6, 8], [10, 8], [7, 8], [9, 8]]) });
     const m = M.sg_crown_keep_3;
@@ -110,6 +110,12 @@
       { from: [8, 14.55, 1], to: [8, 15.55, 2], w: 3, y: 15, tiles: [[7, 15], [8, 15]] },
       { from: [8, 20.5, 1], to: [8, 18.55, 2], w: 6, y: 20, tiles: [[6, 19], [7, 19], [8, 19], [9, 19], [6, 20], [7, 20], [8, 20], [9, 20], [10, 20]] }];
     m.flights = side.concat(side.map(mir), mid).map(f => ({ ...f, y: f.y + D, from: [f.from[0], f.from[1] + D, f.from[2]], to: [f.to[0], f.to[1] + D, f.to[2]], tiles: down(f.tiles) })).map(f => ({ ...f, base: Math.min(f.from[2], f.to[2]), tiles: f.tiles.filter(([x, y]) => stairs.some(s => s[0] === x && s[1] === y)) }));
+    // each flight is cut to its own hexes (user, 2026-12-25: "stairs that don't fit"; drawn by stairs.js): a: the way it climbs, on one of the twelve directions of the
+    // hexes; s0, s1: where its first and last steps lie along a. A hex stands at the height its middle has on the flight, so nobody floats or sinks
+    for (const f of m.flights) { const dx = (f.to[0] - f.from[0]) * Math.sqrt(3), dy = (f.to[1] - f.from[1]) * 1.5, n = Math.round(Math.atan2(dy, dx) / (Math.PI / 6)), an = n * Math.PI / 6, a = [Math.cos(an), Math.sin(an)];
+      const S = f.tiles.map(([x, y]) => (x + .5 * (y & 1)) * Math.sqrt(3) * a[0] + y * 1.5 * a[1]), e = n % 2 ? .5 : Math.sqrt(3) / 2; Object.assign(f, { a, s0: Math.min(...S) - e, s1: Math.max(...S) + e });
+      f.tiles.forEach(([x, y], i) => { m.heights[y][x] = Math.round((f.from[2] + (f.to[2] - f.from[2]) * (S[i] - f.s0) / (f.s1 - f.s0)) * 4) / 4; }); }
+    m.slopes = m.slopes.map(([x, y]) => [x, y, m.heights[y][x]]);
     m.mood = 'rgba(255,206,110,.12)';
     m.glow = [[8, 6, 5, 7, '255,226,160', .22], [8, 23, 2, 8, '255,226,160', .14]]; }
 
