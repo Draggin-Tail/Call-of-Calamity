@@ -6,7 +6,7 @@ const P=window.PROPART,S3=Math.sqrt(3),key=(x,y)=>x+','+y,wood=new Set(['countin
 P.mat('tread',['stone','#aba28c','rgba(150,134,106,.40)',1.6]);P.mat('riser',['ashlar','#7d7566','rgba(60,48,34,.22)',1.6]);P.mat('ptread',['stone','#e6d6ab','rgba(240,218,160,.62)',1.6]);P.mat('priser',['ashlar','#b49c6a','rgba(196,164,96,.45)',1.6]);
 P.mat('dtread',['stone','#6e6a78','rgba(34,28,46,.62)',1.6]);P.mat('driser',['stone_dark','#3c3a46','rgba(16,12,24,.35)',1.6]);P.mat('wtread',['planks','#9a6a3a','rgba(196,132,66,.22)',1.4]);P.mat('wriser',['planks','#5a3a1e','rgba(50,24,8,.38)',1.4]);P.mat('stread',['snow','#e8eef4',null,1.6]);
 const LOOKS={stone:['tread','riser','#ddd0ae'],palace:['ptread','priser','#fff3cf'],dark:['dtread','driser','#9a93ac'],wood:['wtread','wriser','#e2b678'],snow:['stread','riser','#ffffff']};
-const look=()=>FLIGHTS.length?'palace':wood.has(THEME)?'wood':['volcanic','obsidian','cave','crypt','undercroft'].includes(THEME)?'dark':THEME==='snow'?'snow':'stone';
+const look=()=>FLIGHTS.length||LOFM.courts?'palace':wood.has(THEME)?'wood':['volcanic','obsidian','cave','crypt','undercroft'].includes(THEME)?'dark':THEME==='snow'?'snow':'stone';
 const U=(x,y)=>(x+.5*(y&1))*S3,in2=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&!VOID.has(key(x,y)),at=(u,v)=>{let best=null,d=1.1;const y0=Math.round(v/1.5);for(let y=y0-1;y<=y0+1;y++)for(let x=Math.round(u/S3)-1;x<=Math.round(u/S3)+1;x++){const q=Math.hypot(U(x,y)-u,y*1.5-v);if(q<d&&in2(x,y)){d=q;best=[x,y]}}return best};
 const flat=z=>Array.isArray(z)?z[0]:z,common=(L,none)=>{L=L.map(flat);if(!L.length)return none;const c=new Map();for(const v of L)c.set(v,(c.get(v)||0)+1);return[...c].sort((a,b)=>b[1]-a[1])[0][0]};
 // a block from its frame; tiles in climbing order do not matter
@@ -44,7 +44,7 @@ function paint(b,E,K){const L=E.LV,[top,face,edge]=LOOKS[look()],n=b.n,len=Math.
   for(const i of order){const s0=i/n,s1=(i+1)/n,z=zs(i),z0=i?zs(i-1):b.L;
     if(!near&&!E.top&&K.facing(back)>.02&&i===n-1)K.face([p(1,0,base),p(1,1,base),p(1,1,z),p(1,0,z)],face,back,{line:0});
     if(near&&!E.top){K.face([p(s0,0,z0),p(s0,1,z0),p(s0,1,z),p(s0,0,z)],face,down,{line:0});K.flat([p(s0,0,z0),p(s0,1,z0),p(s0,1,z0+(z-z0)*.4),p(s0,0,z0+(z-z0)*.4)],'rgba(10,6,8,.26)')}
-    for(const [t,N] of sides)K.face([p(s0,t,base),p(s1,t,base),p(s1,t,z),p(s0,t,z)],face,N,{line:0});
+    for(const [t,N] of sides){const Q=[p(s0,t,base),p(s1,t,base),p(s1,t,z),p(s0,t,z)],m=b.pt((s0+s1)/2,t);K.face(Q,LOFM.courts?'ashlar':face,N,{line:0});if(LOFM.courts)K.flat(Q,low(m[0]+N[0]*.6,m[1]+N[1]*.6)===null?'rgba(70,52,24,.6)':'rgba(196,164,96,.16)')}
     K.face([p(s0,0,z),p(s1,0,z),p(s1,1,z),p(s0,1,z)],top,[0,0,1],{line:0});
     if(i<n-1&&!E.top){const w=.16;K.flat([p(s1,0,z),p(s1,1,z),p(s1-w/n,1,z),p(s1-w/n,0,z)],'rgba(16,10,12,.22)')} // the shade the next step throws
     run(i,s0,s1,z,z0);

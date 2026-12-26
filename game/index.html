@@ -442,7 +442,7 @@ function roofPlan(b){const wp=(x,y)=>[(x+.5*(y&1))*SQ3,y*1.5],top=b._top;let R0=
   const dist=(px,py)=>Math.min(...segs.map(([p,q])=>{const vx=q[0]-p[0],vy=q[1]-p[1],L=vx*vx+vy*vy,t=L?Math.max(0,Math.min(1,((px-p[0])*vx+(py-p[1])*vy)/L)):0;return Math.hypot(px-p[0]-t*vx,py-p[1]-t*vy)}));
   let maxD=0;for(const [x,y] of b.tiles){const [wx,wy]=wp(x,y);for(let i=0;i<6;i++){const an=(-90+60*i)*Math.PI/180;maxD=Math.max(maxD,dist(wx+Math.cos(an),wy+Math.sin(an)))}}
   const k=(top-(b._wall-.5))/Math.max(.5,maxD);b._roofZ=(px,py)=>top-k*dist(px,py)}
-function applyBuildings(bf){BLDG=new Map();PATH=new Set((bf.paths||[]).map(([x,y])=>x+','+y));PAVE=new Set((bf.paved||[]).map(([x,y])=>x+','+y));for(const b of bf.buildings||[]){const hs=b.tiles.map(([x,y])=>HT[y][x]);b._wall=Math.min(...hs);b._top=Math.max(...hs);if(KIT[b.kind].pitch)roofPlan(b);for(const [x,y] of b.tiles)BLDG.set(x+','+y,b)}
+function applyBuildings(bf){BLDG=new Map();PATH=new Set((bf.paths||[]).map(([x,y])=>x+','+y));PAVE=new Set((bf.paved||[]).map(([x,y])=>x+','+y));for(const b of (bf.buildings||[]).concat(bf.courts||[])){if(!b.tiles.length)continue;const hs=b.tiles.map(([x,y])=>HT[y][x]);b._wall=Math.min(...hs);b._top=Math.max(...hs);if(KIT[b.kind].pitch)roofPlan(b);for(const [x,y] of b.tiles)BLDG.set(x+','+y,b)}
   // a hex of a stone-banked field that something stands on is part of the bank like the hexes beside it
   const on=new Map((bf.solids||[]).flatMap(s=>s.tiles.map(t=>[t+'',s.base])));for(const k in bf.props||{})if(!'wlyh'.includes(bf.props[k])&&!on.has(k)){const [x,y]=k.split(',').map(Number);on.set(k,HT[y][x])}
   for(const [k,h] of on){if(BLDG.has(k))continue;const [x,y]=k.split(',').map(Number),N=NB6(x,y).filter(([a,b])=>{const q=BLDG.get(a+','+b);return q&&q.kind==='field'&&HT[b][a]===h});if(N.length>1)BLDG.set(k,BLDG.get(N[0]+''))}
@@ -2746,7 +2746,7 @@ function stepRot(){
 
 // Tile palettes per map theme (hue, saturation, lightness shift) and little drawn props for the blocking tiles a map lists in `props`.
 const THEMES={city:{h:34,s:8,l:4},steel:{h:205,s:26,l:0},plains:{h:95,s:30,l:4},wheat:{h:48,s:40,l:7},forest:{h:135,s:28,l:0},deepwood:{h:150,s:26,l:-4},meadow:{h:110,s:34,l:6},marsh:{h:80,s:24,l:-2},swamp:{h:165,s:22,l:-5},snow:{h:205,s:20,l:15},highland:{h:100,s:18,l:2},stone:{h:30,s:9,l:3},cave:{h:262,s:10,l:-6},volcanic:{h:8,s:34,l:-5},ash:{h:20,s:5,l:1},ruins:{h:42,s:12,l:3},crypt:{h:272,s:14,l:-6},camp:{h:32,s:28,l:0},glass:{h:150,s:30,l:5},salt:{h:180,s:12,l:12},fen:{h:60,s:26,l:-3},obsidian:{h:250,s:10,l:-4},quarry:{h:40,s:8,l:6},chapel:{h:35,s:14,l:-2},parlor:{h:28,s:30,l:0},library:{h:20,s:28,l:-4},hall:{h:34,s:16,l:2},undercroft:{h:220,s:16,l:-6},wardhall:{h:245,s:18,l:-3},greenroom:{h:130,s:24,l:-2},circle:{h:275,s:22,l:-6},counting:{h:24,s:30,l:-2}};
-const PROPN={'#':'Chimney','1':'Well','2':'Fountain','3':'Market stall','4':'Market stall',t:'Tree',d:'Dead tree',b:'Boulder',w:'Deep water',l:'Lava',p:'Ruined pillar',c:'Cart and crates',f:'Brazier',g:'Gravestone',h:'Stone wall',r:'Thick reeds',i:'Ice spire',E:'Table',O:'Writing desk',P:'Chair',V:'Barrels','&':'Hearth','$':'Tithe door','!':'Fire','{':'Wagon','+':'Toll bar','(':'Signpost',')':'Notice post','<':'Torn banner','"':'Wildflowers',k:'Crystal',v:'Steam vent',x:'Bone pile',n:'Banner pole',e:'Tent',y:'Sulphur pool',j:'Throne',a:'Altar',q:'Water wheel',m:'Pew',Z:'Cupboard',s:'Candle stand',z:'Column',u:'Vat',o:'Obelisk',K:'Lime kiln',T:'Ancient tree',R:'Great root',M:'Giant mushrooms',S:'Standing stone',H:'Haystack',G:'Glass spire',L:'Lantern post',N:'Broken arch',I:'Great beacon',C:'Cairn',Y:'Gallows',Q:'Log stack',U:'Tree stump',D:'Sledge',A:'Granite crag',X:'Pit headframe',J:"Giant's tooth",W:'Giant ribs',F:'Fence',B:'Fence'};
+const PROPN={'#':'Chimney','1':'Well','2':'Fountain','3':'Market stall','4':'Market stall',t:'Tree',d:'Dead tree',b:'Boulder',w:'Deep water',l:'Lava',p:'Ruined pillar',c:'Cart and crates',f:'Brazier',g:'Gravestone',h:'Stone wall',r:'Thick reeds',i:'Ice spire',E:'Table',O:'Writing desk',P:'Chair',V:'Barrels','&':'Hearth','$':'Tithe door','!':'Fire','{':'Wagon','+':'Toll bar','(':'Signpost',')':'Notice post','<':'Torn banner','"':'Wildflowers',k:'Crystal',v:'Steam vent',x:'Bone pile',n:'Banner pole',e:'Tent',y:'Sulphur pool',j:'Throne',a:'Altar',q:'Water wheel',m:'Pew',Z:'Cupboard',s:'Candle stand',z:'Column',u:'Vat',o:'Obelisk',K:'Lime kiln',T:'Ancient tree','^':'Great bare tree','*':'Hedge',R:'Great root',M:'Giant mushrooms',S:'Standing stone',H:'Haystack',G:'Glass spire',L:'Lantern post',N:'Broken arch',I:'Great beacon',C:'Cairn',Y:'Gallows',Q:'Log stack',U:'Tree stump',D:'Sledge',A:'Granite crag',X:'Pit headframe',J:"Giant's tooth",W:'Giant ribs',F:'Fence',B:'Fence'};
 // The board's width at zoom 1: as wide as the free area between the HUD panels, but no taller than it (so landscape fits too).
 function boardBase(){
   const bw=$('bw'),bi=$('bwi');if(!bw||!bi)return 460;
@@ -2927,7 +2927,7 @@ function drawBoard(mm,tg,stl,A){
     NB6(x,y).forEach(([a,b],i)=>{const p=C[i],q=C[(i+1)%6],out=outEdge(bk,x,y,i),nh=inb(a,b)?edgeOf(a,b,x,y):-9;
       if(K.pitch){if(out){g.strokeStyle='#3e2c14';g.lineWidth=Math.max(1.5,R*.08);ln2(p,q)}
         else if(h===bk._top&&nh===h&&bk._top>bk._wall){const m=lerp(p,q,.5);g.strokeStyle='#5a4220';g.lineWidth=Math.max(2,R*.12);g.lineCap='round';ln2([cx,cy],m)}}
-      else if(K.lip&&out&&nh<h-.25){g.lineCap='butt';g.strokeStyle='#cfc6b0';g.lineWidth=Math.max(2,R*.13);ln2(p,q);g.strokeStyle='rgba(40,34,24,.5)';g.lineWidth=1;ln2(p,q)} // a stone lip along the drop
+      else if(K.lip&&out&&nh<h-.25&&!(STAIR.has(a+','+b)&&nh>h-.8)){g.lineCap='butt';g.strokeStyle='#cfc6b0';g.lineWidth=Math.max(2,R*.13);ln2(p,q);g.strokeStyle='rgba(40,34,24,.5)';g.lineWidth=1;ln2(p,q)} // a stone lip along the drop
       else if(K.crenel&&out&&!(K.parapet&&nh>h-.75)){for(const f of [.08,.58]){const A=lerp(p,q,f),B=lerp(p,q,f+.32),A2=[A[0],A[1]-up],B2=[B[0],B[1]-up];poly([A,B,B2,A2],'#8d877c','#3a352d',Math.max(1,R*.04))}}
       else if(K.stakes&&out){g.fillStyle='#6b4a2a';g.strokeStyle='#2e1e0e';g.lineWidth=1;for(const f of [.1,.35,.6,.85]){const A=lerp(p,q,f-.09),B=lerp(p,q,f+.09),T=lerp(p,q,f);g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(T[0],T[1]-up*1.6);g.lineTo(B[0],B[1]);g.closePath();g.fill();g.stroke()}}
     });
@@ -2988,12 +2988,15 @@ function drawBoard(mm,tg,stl,A){
   };
   const rugOn=(P,edge)=>{poly(P,RUGC[0]);poly(P,null,'rgba(60,8,12,.55)',1);if(edge)edge()};
   // half walls (a map with rails:true): a low stone wall along the top of every drop and down the open sides of stairs. Pictures only
-  const rails=(x,y,wx,wy,h,k,CZ)=>{const st=STAIR.has(k),up=R*.27,w=Math.max(1,R*.04),segs=[];
+  const rails=(x,y,wx,wy,h,k,CZ)=>{const st=STAIR.has(k),city=!!LOFM.city,up=R*.27,w=Math.max(1,R*.04),segs=[];
     // an edge gets a wall only where it is a real drop: compared at the shared edge itself, so a flight's ramp counts by where it actually is.
     // Nothing is ever walled between two tiles of a flight
     const edgeZ=(tx,ty,i)=>{if(!STAIR.has(tx+','+ty))return hv(tx,ty);const c=rampTop(tx,ty,hv(tx,ty),tx+','+ty);return(c[i]+c[(i+1)%6])/2};
+    if(city){ // on a leaning board: along the straight edge of a terrace; a stair keeps its own
+      if(st||CITY.block(x,y,1))return;const at=j=>EDGES.at(wx+Math.cos((-90+60*j)*Math.PI/180),wy+Math.sin((-90+60*j)*Math.PI/180)),into=q=>P2(q[0]+(wx-q[0])*.06,q[1]+(wy-q[1])*.06,CZ[0]).slice(0,2);
+      NB6(x,y).forEach(([a,b],i)=>{if(!inb(a,b)||VOID.has(a+','+b)||h-hv(a,b)<1||CITY.block(a,b,1)&&!STAIR.has(a+','+b)||LOFM.open&&LOFM.open.includes(k))return;const p=at(i),q=at(i+1);if(Math.hypot(p[0]-q[0],p[1]-q[1])>.05)segs.push([into(p),into(q)])})}
     const own=BLDG.get(k);if(own&&KIT[own.kind].palace)return;
-    NB6(x,y).forEach(([a,b],i)=>{if(!inb(a,b)||VOID.has(a+','+b))return;const nk=a+','+b;if(st&&STAIR.has(nk))return;
+    if(!city)NB6(x,y).forEach(([a,b],i)=>{if(!inb(a,b)||VOID.has(a+','+b))return;const nk=a+','+b;if(st&&STAIR.has(nk))return;
       if(FLIGHT.has(k)||FLIGHT.has(nk)){if(edgeOf(x,y,a,b)-edgeOf(a,b,x,y)<.6)return;const pt=j=>{const an=(-90+60*j)*Math.PI/180;return P2(wx+Math.cos(an)*.93,wy+Math.sin(an)*.93,CZ[j]).slice(0,2)};segs.push([pt(i),pt((i+1)%6)]);return} // beside a flight: wherever its own height leaves a drop
       const way=STAIR.get(k)||STAIR.get(nk),an=(-60+60*i)*Math.PI/180;
       if(way&&Math.abs(Math.cos(an)*way[0]+Math.sin(an)*way[1])>=.6)return; // a flight is walled only down its two sides, never across or on it
@@ -3054,7 +3057,7 @@ function drawBoard(mm,tg,stl,A){
         g.strokeStyle='#efe7cc';g.lineCap='round';g.lineWidth=Math.max(2,R*.11);g.beginPath();S.forEach((s,n)=>n?g.lineTo(...s[1]):g.moveTo(...s[1]));g.stroke();
         polys.push(face);continue}
       if(FT){const a=C[i],b=C[(i+1)%6];polys.push([a,b,[b[0],b[1]+CZ[(i+1)%6]],[a[0],a[1]+CZ[i]]]);continue}
-      const a=C[i],b=C[(i+1)%6],deck=!UN?1e9:Math.min(.4,UN.kind==='.'?.4:h-UN.h>.05?h-UN.h:h)*LV*R,W4=[a,b,[b[0],b[1]+Math.min(deck,CZ[(i+1)%6])],[a[0],a[1]+Math.min(deck,CZ[i])]];if(CZ[i]<=0&&CZ[(i+1)%6]<=0)continue;
+      const a=C[i],b=C[(i+1)%6],deck=!UN?1e9:Math.min(.4,UN.kind==='.'?.4:h-UN.h>.05?h-UN.h:h)*LV*R,foot=(()=>{const [na,nb]=NB6(x,y)[i];return LOFM&&LOFM.city&&!AR&&inb(na,nb)&&!VOID.has(na+','+nb)?(Math.max(0,h-hg(na,nb))+(sl||ramp(na+','+nb)?.85:.35))*LV*R:1e9})(),W4=[a,b,[b[0],b[1]+Math.min(deck,foot,CZ[(i+1)%6])],[a[0],a[1]+Math.min(deck,foot,CZ[i])]];if(CZ[i]<=0&&CZ[(i+1)%6]<=0)continue; // foot: on a board with buildings a side goes little deeper than the ground it stands against, or it would show past a building in front of it
       const fdk=(Math.cos((al-45)*Math.PI/180)+1)/2;
       {const lr=a[0]<=b[0],p=corner(lr?i:(i+1)%6),q=corner(lr?(i+1)%6:i),len=Math.hypot(q[0]-p[0],q[1]-p[1]);if(len<.02)continue;const own=n=>Math.sin(out6((i+n+6)%6)*Math.PI/180)>.02,bend=n=>Math.abs(((out6((i+n+6)%6)-al)%360+540)%360-180)>4,
         line=(c,side)=>{const D=(c+6)%6,w=corner(D),f=window.EDGES&&EDGES.flat(...w)||!bend(side)&&own(side)&&Math.hypot(w[0]-corner((D+1)%6)[0],0)>=0;return f?null:own(side)?'rgba(255,232,196,.2)':'rgba(12,6,12,.5)'};
@@ -3093,12 +3096,12 @@ function drawBoard(mm,tg,stl,A){
       sdone=groundTop(C,wx,wy,d,G,PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.03})`);
       if(sdone){grad=G;const m=Math.hypot(...G);if(m>1e-4){const [vx,vy]=rot(-G[0]/m,-G[1]/m,th),b2=(-.6*vx+.8*vy)*Math.min(1,m*LV_ISO*1.2);poly(C,b2>0?`rgba(255,240,210,${.16*b2})`:`rgba(0,0,0,${.3*-b2})`)}}} // one soft light a tile
     if(FT)STAIRS.tile(k,wx,wy,Object.assign(ART,{g,LV,fade:0,top:VMODE==='top'}));
-    const tdone=FT?true:ROOF?(ROOF.heap||ROOF.prop&&ROOF.prop!=='pool'||poly(C,null,ROOF.stair?'rgba(20,10,6,.16)':'rgba(20,10,6,.4)',1),true):sdone||(PB&&TXF?false:TXF&&texTop(TP,WATER.has(k)||pk==='w'||pk==='y'?'water':pk==='l'?'lava':pk==='h'?'wall':FLIGHT.has(k)?KIT.court.top:BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,FLIGHT.has(k)?KIT.court.tint:BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':pk==='y'?'rgba(222,196,24,.68)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.03})`));
+    const tdone=FT?true:ROOF?(ROOF.heap||ROOF.hood||ROOF.prop&&ROOF.prop!=='pool'||poly(C,null,ROOF.stair?'rgba(20,10,6,.16)':'rgba(20,10,6,.4)',1),true):sdone||(PB&&TXF?false:TXF&&texTop(TP,WATER.has(k)||pk==='w'||pk==='y'?'water':pk==='l'?'lava':pk==='h'?'wall':FLIGHT.has(k)?KIT.court.top:BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TXF[0],d,FLIGHT.has(k)?KIT.court.tint:BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':pk==='y'?'rgba(222,196,24,.68)':`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.03})`));
     if(WATER.has(k)){const d=WATER.get(k);poly(TP,WATER_TINT[d],'rgba(190,232,255,.24)',.8)}
     else if(tdone&&!FT&&!ROOF&&pk!=='w'&&pk!=='l'&&pk!=='y'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06-(lite?.12:0);poly(TP,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`);if((x+y)%2)poly(HX,'rgba(255,240,210,.025)')} // height reads as light: low ground darker, high ground brighter
     if(ROOF);else if(tdone)poly(HX,null,sl||ARENA?'rgba(8,12,16,.2)':'rgba(8,12,16,.34)',.8);else if(!rdone)poly(TP,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
     if(sl&&tdone&&!sdone){const dn=TER.downhill(x,y);if(dn){const [vx,vy]=rot(dn[0],dn[1],th),b2=(-.6*vx+.8*vy)*Math.min(1,dn[2]*3);poly(C,b2>0?`rgba(255,240,210,${.22*b2})`:`rgba(0,0,0,${.4*-b2})`)}} // a slope is lit by the way it faces
-    if(tdone&&BK&&!PB&&!(ROOF&&ROOF.prop))bldTop(C,x,y,h,cx,cy);
+    if(tdone&&BK&&!PB&&!ROOF)bldTop(C,x,y,h,cx,cy);
     if(BK&&!STAIR.has(k)&&!RUG.has(k)){const K0=KIT[BK.kind],m=C.reduce((a,p)=>[a[0]+p[0]/6,a[1]+p[1]/6],[0,0]),mix=(p,f)=>[m[0]+(p[0]-m[0])*f,m[1]+(p[1]-m[1])*f];
       if(K0.oct){const P=C.map(p=>mix(p,.8));poly(P,K0.oct,'rgba(184,140,62,.85)',Math.max(1,R*.05));for(const i of [0,2,4]){const c=mix(C[i],.93),s=R*.15;poly([[c[0],c[1]-s*KY*1.2],[c[0]+s,c[1]],[c[0],c[1]+s*KY*1.2],[c[0]-s,c[1]]],'#d0a04a','#7a5618',.8)}}
       else if(K0.vein&&(x+y)%2===0){poly(C.map(p=>mix(p,.66)),null,'rgba(186,148,74,.7)',Math.max(1,R*.05));poly(C.map(p=>mix(p,.22)),null,'rgba(186,148,74,.7)',Math.max(1,R*.045))}}
@@ -3197,7 +3200,7 @@ function drawBoard(mm,tg,stl,A){
   // everything that stands on the ground, where it comes in the paint order, and what it may cover on the screen
   const LIST=window.CITY?CITY.items(tiles,th):tiles;if(window.PROPART&&VMODE!=='top')LIST.forEach((t,i)=>{if(t.under)return;ORD.set(t,i);const b=t.block;
     if(b){if(b.prop||b.heap){const lo=b.prop?b.lo:CITY.ground(b.tiles[0][0],b.tiles[0][1]);THINGS.push({b,i,h:lo,bb:CITY.box(b,Object.assign(ART,{g,LV})),sh:b.prop&&b.prop!=='pool'?[[...b.at,.84]]:null})}return}
-    const p=PROPS[t.x+','+t.y];if(!p||t.roof||'wlyh'.includes(p)||BLDG.has(t.x+','+t.y)&&BLDG.get(t.x+','+t.y).kind!=='field')return;const c=window.CITY?CITY.ground(t.x,t.y):null,h=c===null?hv(t.x,t.y):c,[px,py]=P2(t.wx,t.wy,h*LV*R),B=PROPART.bigOf(t),[bw,up,dn]=B&&!B.pool?[5.4,7,3]:PROPART.box(p)||[1.4,2.8,1.1];
+    const p=PROPS[t.x+','+t.y];if(!p||t.roof||'wlyh'.includes(p)||BLDG.has(t.x+','+t.y)&&BLDG.get(t.x+','+t.y).kind!=='field'&&!LOFM.courts)return;const c=window.CITY?CITY.ground(t.x,t.y):null,h=c===null?hv(t.x,t.y):c,[px,py]=P2(t.wx,t.wy,h*LV*R),B=PROPART.bigOf(t),[bw,up,dn]=B&&!B.pool?[5.4,7,3]:PROPART.box(p)||[1.4,2.8,1.1];
     THINGS.push({i,p,x:t.x,y:t.y,wx:t.wx,wy:t.wy,h,bb:[px-bw*R,py-up*R,px+bw*R,py+dn*R],sh:PROPART.shade(t,p)})});
   // the palace grounds' landmarks (pools, trees, hedges) belong to the hex under their middle, and the ground in front never covers them (user, 2026-12-25)
   if(RAILS&&VMODE!=='top')for(const l of LANDS){const [lx,ly]=wpos(l.x,l.y),u=lx+(l.dx||0),v=ly+({bare_tree:-1.5,garden_pool:-1.5,moon_ponds:-1.5}[l.k]||0),h=hv(l.x,l.y);let i=-1,m=9;LIST.forEach((t,n)=>{const d=Math.hypot(t.wx-u,t.wy-v);if(d<m&&!VOID.has(t.x+','+t.y)){m=d;i=n}});

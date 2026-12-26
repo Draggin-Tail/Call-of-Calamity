@@ -3,12 +3,12 @@
 // edge are moved on to one line. The hexes that share a corner all move with it, so nothing gaps or overlaps. Natural ground keeps its hexes. Pictures only: no rule reads this.
 (function(){
 const S3=Math.sqrt(3),key=(x,y)=>x+','+y,U=(x,y)=>(x+.5*(y&1))*S3;
-const ROOMS_=new Set(['hall','counting','wardhall','library','parlor','greenroom','chapel','circle']),DECK=new Set(['scaffold','barge','palisade','terrace','tower','steps','paving','field','bridge','octw','octg','veined','synodstone','synodrune']);
+const ROOMS_=new Set(['hall','counting','wardhall','library','parlor','greenroom','chapel','circle']),DECK=new Set(['scaffold','barge','palisade','terrace','tower','steps','paving','field','bridge','octw','octg','veined','synodstone','synodrune','court','street','lawn']);
 const NB=(x,y)=>y&1?[[x+1,y-1],[x+1,y],[x+1,y+1],[x,y+1],[x-1,y],[x,y-1]]:[[x,y-1],[x+1,y],[x,y+1],[x-1,y+1],[x-1,y],[x-1,y-1]]; // side i lies between corners i and i + 1; its outward angle is 60i - 60
 const ang=d=>d*Math.PI/180,vk=(u,v)=>Math.round(u*50)+'|'+Math.round(v*50);
 let A=null,AH=null,OUT=new Map();const FLAT=new Set(),WHERE=new Map(); // corners in the middle of a straight edge
 function plan(){
-  const out=new Map();FLAT.clear();WHERE.clear();if(!LOFM||ARENA||RAILS||LOFM.boss||SHELL&&SHELL.rough&&!PAVE.size&&!BLDG.size)return out;
+  const out=new Map();FLAT.clear();WHERE.clear();if(!LOFM||ARENA||RAILS&&!LOFM.city||LOFM.boss||SHELL&&SHELL.rough&&!PAVE.size&&!BLDG.size)return out;
   const inside=ROOMS_.has(THEME),wallOf=(x,y)=>{const b=window.CITY&&CITY.block(x,y,1);return!!(b&&b.room)},there=(x,y)=>inb(x,y)&&!VOID.has(key(x,y))&&!wallOf(x,y),block=(x,y)=>{const b=window.CITY&&CITY.block(x,y,1);return!!b&&!(b.prop&&b.prop!=='pool')},ramp=k=>SLOPES_.has(k)&&!STAIR.has(k)&&!FLIGHT.has(k);
   const SLOPES_=new Set((LOFM.slopes||[]).map(([x,y])=>key(x,y))),z=(x,y)=>{const c=window.CITY?CITY.ground(x,y):null;return c===null?HT[y][x]:c};
   const built=(x,y)=>{const k=key(x,y);if(WATER.has(k)||ramp(k)||block(x,y))return null;if(PROPS[k]==='h')return'wall';const b=BLDG.get(k);if(b)return DECK.has(b.kind)?b.kind:null;return PAVE.has(k)||inside||THEME==='city'&&!PATH.has(k)?'floor':null};
