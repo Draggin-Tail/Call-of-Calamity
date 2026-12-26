@@ -226,6 +226,46 @@
       'It\'s loud, it\'s a little unpredictable, and it\'s glorious. Play the Stormcaller if you like building power, bold charges, and a spectacular finish.',
       'Can you hear it coming?']
   };
+  // What each class fights with (user, 2026-12-26): [short label, a line about it]. Taken from what its skills scale with in abilities.js; the test checks the label against them.
+  const KIND = {
+    squire: ['Physical, weapon', 'Your strength and the weapon in your hand do the work, with a shield to back them up.'],
+    scout: ['Physical, weapon', 'You fight with quick weapon strikes, helped along by footwork and dirty tricks.'],
+    acolyte: ['Magic', 'Your healing and your light both come from magic, not from the weapon you carry.'],
+    apprentice: ['Magic', 'Everything you throw is a spell, so your power comes from magic alone.'],
+    warrior: ['Physical, weapon', 'Nearly every blow is a weapon strike, so a better blade makes a better Warrior.'],
+    sentinel: ['Hybrid: magic and weapon', 'Your runes are pure magic, and you release them through a weapon strike. Magic matters most.'],
+    bulwark: ['Physical, weapon', 'Your strength drives both your weapon and the shielding you raise.'],
+    rogue: ['Physical, weapon', 'Your blade does the damage, and your coatings ride along with every hit.'],
+    monk: ['Physical, unarmed', 'Your body is the weapon. You fight with bare hands or fist weapons, and raw strength behind them.'],
+    berserker: ['Physical, weapon', 'All strength, all weapon, no magic.'],
+    archer: ['Physical, weapon', 'Your skills are shots from a bow or crossbow, powered by physical strength.'],
+    marksman: ['Physical, weapon', 'Your skills are shots from a crossbow or bow, powered by physical strength.'],
+    tracker: ['Physical, weapon and traps', 'You strike with your weapon, while your traps hit with physical force of their own.'],
+    cleric: ['Magic', 'Your healing and your holy light are all spells, so magic is everything.'],
+    druid: ['Magic', 'Growth, healing and thorns are all nature magic.'],
+    shaman: ['Magic', 'Your totems, shields and healing all draw on spirit magic.'],
+    wizard: ['Magic', 'Pure spellcasting. Your weapon is only there to feed your magic.'],
+    necro: ['Magic', 'Your curses, bursts and risen dead all come from dark magic.'],
+    enchanter: ['Magic', 'Your own power is magic, though you spend much of it on other people\'s weapons.'],
+    alchemist: ['Magic', 'Magic powers your flasks, but they aren\'t spells, so being silenced won\'t stop you from throwing them.'],
+    bard: ['Magic', 'Your songs are spells, so magic shapes both the healing and the harm.'],
+    shadowknight: ['Hybrid: magic and weapon', 'You carry a heavy weapon, but dark magic does most of the killing.'],
+    shadowmage: ['Hybrid: weapon and magic', 'Your strikes blend blade and shadow, so you want physical strength and magic alike.'],
+    warlord: ['Physical, weapon', 'You lead with weapon strikes, and your orders put your allies\' weapons to work too.'],
+    assassin: ['Physical, weapon', 'Clean, physical weapon work from start to finish.'],
+    spellbow: ['Hybrid: weapon and magic', 'The arrow hits with physical force, and the element it carries hits with magic.'],
+    paladin: ['Hybrid: weapon and magic', 'Your blows mix steel with holy magic, and your judgments are pure magic.'],
+    blood_knight: ['Physical, weapon', 'For all the blood you spill, it is strength and steel that do the damage.'],
+    warden: ['Hybrid: weapon and magic', 'Your heavy blows are physical, while your roots, vines and thorns are nature magic.'],
+    siegebreaker: ['Physical, weapon and explosives', 'Your bolts come from your weapon, while your shells and powder hit with physical force of their own.'],
+    zen_archer: ['Physical, weapon and body', 'You mix weapon strikes with kicks and leaps, all driven by physical strength.'],
+    ranger: ['Hybrid: weapon and magic', 'Your shots are physical, your fire is magic, and your thorns are a little of each.'],
+    beastlord: ['Physical, weapon', 'You fight with strength and steel, and a touch of nature magic calls your beast to your side.'],
+    ascetic: ['Hybrid: unarmed and magic', 'Your palm strikes are physical, while the bond you share with your ally is spirit magic.'],
+    inquisitor: ['Magic', 'You may carry a mace or a sword, but every lash and brand is holy magic.'],
+    stormcaller: ['Magic', 'The storm is all magic, from the smallest spark to the last bolt.']
+  };
   window.GAME_DATA = window.GAME_DATA || {};
   window.GAME_DATA.meet = M;
+  window.GAME_DATA.meetKind = KIND;
 })();
