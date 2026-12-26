@@ -57,15 +57,18 @@ function items(tiles,th){const c=all();if(!c)return tiles;const id=MAPKEY+'|'+Ma
   const done=new Array(n).fill(false),res=[];
   for(let s=0;s<n;s++){let m=-1;for(let i=0;i<n;i++)if(!done[i]&&need[i]===0&&(m<0||L[i].y<L[m].y))m=i;if(m<0){ORDER_LOOPS++;for(let i=0;i<n;i++)if(!done[i]&&(m<0||need[i]<need[m]||need[i]===need[m]&&L[i].y<L[m].y))m=i}done[m]=true;need[m]=-1e6;res.push(L[m].t);for(const j of out[m])need[j]--}
   OK=id;return ORDER=first.concat(res)}
-const gAt=(u,v)=>{const y=Math.round(v/1.5),x=Math.round(u/S3-.5*(y&1));return x<0||y<0||x>=W||y>=H||VOID.has(x+','+y)?null:HT[y][x]};
-function box(b,E){const L=E.LV,Q=[];for(const [u,v] of b.poly)for(const z of [0,b.hi+(b.stair?1:b.prop?2.4:.3+(b.hood||b.nave||[0])[0])])Q.push(E.P2(u,v,z*L*E.R));const xs=Q.map(q=>q[0]),ys=Q.map(q=>q[1]),m=E.R*1.6;return[Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)+m,Math.max(...ys)+m*.6]}
+const gAt=(u,v)=>{const y=Math.round(v/1.5),x=Math.round(u/S3-.5*(y&1));return x<0||y<0||x>=W||y>=H||VOID.has(x+','+y)?null:HT[y][x]-(WATER.has(x+','+y)?WATER_LIP:0)};
+// on a map with water the land is drawn WATER_LIP higher (index.html), so buildings, piles and gates are lifted with it (2026-12-25: whatever stood on a wall
+// floated above it). Stairs reckon with it themselves (stairs.js). lifted(): the same view, that much higher; rise(): what to add to a block's own heights
+const rise=b=>WATER.size&&!(b&&b.stair)?WATER_LIP:0,lifted=(b,E)=>{const z=rise(b)*E.LV*E.R;if(!z||E.lift===b.i)return E;const p=E.P2;return Object.assign({},E,{lift:b.i,P2:(u,v,h)=>p(u,v,h+z)})};
+function box(b,E){E=lifted(b,E);const L=E.LV,Q=[];for(const [u,v] of b.poly)for(const z of [0,b.hi+(b.stair?1:b.prop?2.4:.3+(b.hood||b.nave||[0])[0])])Q.push(E.P2(u,v,z*L*E.R));const xs=Q.map(q=>q[0]),ys=Q.map(q=>q[1]),m=E.R*1.6;return[Math.min(...xs)-m,Math.min(...ys)-m,Math.max(...xs)+m,Math.max(...ys)+m*.6]}
 // the block's picture, painted once a view and stamped
-function draw(b,E){const k=E.key+'|'+LAMPLIT+'|'+ROOMS.loaded()+'|'+P.arrived()+'|'+Object.values(IMG).filter(i=>i.ok).length;if(k!==CKEY){CKEY=k;CACHE.clear()}
+function draw(b,E){E=lifted(b,E);const k=E.key+'|'+LAMPLIT+'|'+ROOMS.loaded()+'|'+P.arrived()+'|'+Object.values(IMG).filter(i=>i.ok).length;if(k!==CKEY){CKEY=k;CACHE.clear()}
   const B=box(b,E),dpr=E.dpr,ox=Math.floor(B[0]*dpr)/dpr,oy=Math.floor(B[1]*dpr)/dpr;let c=CACHE.get(b.i);
   if(!c){c=document.createElement('canvas');c.width=Math.max(1,Math.ceil((B[2]-ox)*dpr)+2);c.height=Math.max(1,Math.ceil((B[3]-oy)*dpr)+2);const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,-ox*dpr,-oy*dpr);paint(b,{...E,g,wx:0,wy:0,d:0,s:1,oy:0,gx:0,gy:0});CACHE.set(b.i,c)}
   E.g.drawImage(c,ox,oy,c.width/dpr,c.height/dpr)}
 // the outline of its roof on the screen (for clipping what lies on it)
-function roofPath(b,E){const L=E.LV*E.R;if(b.stair||b.prop){const g=E.g;g.beginPath();b.poly.map(([u,v])=>E.P2(u,v,b.z(v,u)*L)).forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();return}const at=(u,v)=>E.P2(u,v,b.z(v)*L),V=b.kind==='gable'?[b.v0,b.vm,b.v1]:[b.v0,b.v1];const g=E.g;g.beginPath();[...V.map(v=>at(b.right(v),v)),...V.slice().reverse().map(v=>at(b.left(v),v))].forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath()}
+function roofPath(b,E){E=lifted(b,E);const L=E.LV*E.R;if(b.stair||b.prop){const g=E.g;g.beginPath();b.poly.map(([u,v])=>E.P2(u,v,b.z(v,u)*L)).forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath();return}const at=(u,v)=>E.P2(u,v,b.z(v)*L),V=b.kind==='gable'?[b.v0,b.vm,b.v1]:[b.v0,b.v1];const g=E.g;g.beginPath();[...V.map(v=>at(b.right(v),v)),...V.slice().reverse().map(v=>at(b.left(v),v))].forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath()}
 // a heap to climb (user, 2026-12-24): every level of it another material, and on top crates and barrels to stand on, their lids at the block's height.
 // Real geometry, so it turns with the board; everything stays inside the block's outline.
 // the painted crate stacks and the handcart (user, 2026-12-25): the middle of what touches the ground goes on the middle of the hex, whichever way they are seen.
@@ -97,7 +100,7 @@ function heap(b,E,K,at){const L=E.LV,[x,y]=b.tiles[0],base=ground(x,y),mu=(x+.5*
       for(const [a0,a1,o0,o1] of [[-hw,hw,-hd,-hd+e],[-hw,hw,hd-e,hd],[-hw,-hw+e,-hd,hd],[hw-e,hw,-hd,hd]])K.face([pt(a0,o0,z1+.006),pt(a1,o0,z1+.006),pt(a1,o1,z1+.006),pt(a0,o1,z1+.006)],tr,[0,0,1],{line:DARK})}}
 }
 function paint(b,E){const K=P.pen(E),g=E.g,L=E.LV,at=(u,v,z)=>[u,v,z*L];if(b.prop)return thing(b,E,K,at);if(b.stair)return STAIRS.paint(b,E,K);if(b.heap)return heap(b,E,K,at);if(b.room)return ROOMS.wall(b,E,K);const mid0=b.poly.reduce((a,p)=>[a[0]+p[0]/4,a[1]+p[1]/4],[0,0]);
-  const base0=b.pier?0:Math.min(...b.tiles.map(([x,y])=>ground(x,y))); // a pier stands in the water
+  const base0=b.pier?-rise(b):Math.min(...b.tiles.map(([x,y])=>ground(x,y))); // a pier stands in the water
   const pic=(nm,A,Bq,C)=>{const i=img(nm);if(!i)return;const [a,q,c]=[A,Bq,C].map(K.P);g.save();g.imageSmoothingQuality='high';g.transform((q[0]-a[0])/i.width,(q[1]-a[1])/i.width,(c[0]-a[0])/i.height,(c[1]-a[1])/i.height,a[0],a[1]);g.drawImage(i,0,0);g.restore()};
   const walls=E.top?[]:edges(b).map(e=>({e,y:K.facing([e.n[0],e.n[1],0])})).filter(w=>w.y>.02).sort((a,c)=>a.y-c.y);
   for(const {e} of walls){const base=b.footed&&e.n[1]<.9?Math.max(...b.tiles.map(([x,y])=>ground(x,y))):base0; // footed: only its front stands on the lower ground there
@@ -120,7 +123,7 @@ function paint(b,E){const K=P.pen(E),g=E.g,L=E.LV,at=(u,v,z)=>[u,v,z*L];if(b.pro
     if(south&&b.rose){const c=pt(.5,b.hi-1.1,.1),ring=(r,o)=>Array.from({length:28},(_,i)=>{const a=i/14*Math.PI;return[c[0]+Math.cos(a)*r,c[1]+n[1]*o,c[2]+Math.sin(a)*r]}),q=(a,r,o)=>[c[0]+Math.cos(a)*r,c[1]+n[1]*o,c[2]+Math.sin(a)*r]; // the round window over the door
       K.flat(ring(1.22,0),'#efe4c2','#8a734a',.07);K.flat(ring(1.02,.01),'#2f4358','#8a734a',.05);for(let i=0;i<8;i++){const a=i*Math.PI/4;K.flat(Array.from({length:12},(_,j)=>{const m=q(a,.66,.02),w=j/6*Math.PI;return[m[0]+Math.cos(w)*.22,m[1],m[2]+Math.sin(w)*.22]}),['#8d6f9e','#6f8fb0','#c49a58','#6f9c86'][i%4],'#efe4c2',.05);K.line(q(a+Math.PI/8,.24,.02),q(a+Math.PI/8,1.02,.02),'#efe4c2',.06)}K.flat(ring(.26,.03),'#d9a43a','#efe4c2',.06)}
     if(south&&b.drape){const w=.62,z=minTop-1.1,e=z-b.drape,x=(d,h)=>{const p=pt(.5,h,.12);return[p[0]+d,p[1],p[2]]};K.flat([x(-w,z),x(w,z),x(w,e),x(0,e+.55),x(-w,e)],'#2b3a55','#d9a43a',.1);K.line(x(-w-.15,z),x(w+.15,z),'#3a2a14',.1)} // a long cloth down the tower
-    for(let i=0;i<bays;i++){const s=(i+.5)/bays,o=out(s),f=o===null?floor:o,T=top(s);let z=f;
+    for(let i=0;i<bays;i++){const s=(i+.5)/bays,o=out(s),f=o===null?floor:Math.max(base,o),T=top(s);let z=f;
       if(i===di&&T-f>2.15){K.box(...(q=>[q[0],q[1]])(pt(s,f,.22)),f*L,f*L+.14,.62,.22,Math.atan2(n[0],n[1])*-1,'stone');show(b.door,s,1.35,f+.1,f+.1+2.3/L);z=f+2.3}
       else if(b.awn&&south&&i===(di+1)%bays&&T-f>2.2){const a=f+1.95,s0=s-.46/bays,s1=s+.46/bays;show(b.win,s,ww,f+.7,f+.7+wh);for(let q=0;q<6;q++){const q0=s0+(s1-s0)*q/6,q1=s0+(s1-s0)*(q+1)/6;K.flat([pt(q0,a,.05),pt(q1,a,.05),pt(q1,a-.4,.8),pt(q0,a-.4,.8)],q%2?'#e9dcb8':b.awn,'rgba(30,10,8,.5)',.02)}z=f+2.3}
       if(!b.win||south&&(b.rose&&i===(bays-1)/2||b.drape&&i===(bays-1)/2))continue;for(let a=z===f?f+.95:z+.25;a+wh<T-.22;a+=2.35){if(two&&a<mid+.15&&a+wh>mid-.12)a=mid+.25;if(a+wh>=T-.2)break;show(b.win,s,Math.min(ww,len/bays*.8),a,a+wh)}}
@@ -152,7 +155,7 @@ function paint(b,E){const K=P.pen(E),g=E.g,L=E.LV,at=(u,v,z)=>[u,v,z*L];if(b.pro
     if(b.kind==='gable')K.limb(at(b.left(vm)-eL,vm,b.hi+.06),at(b.right(vm)+eR,vm,b.hi+.06),.18,.18,b.m)}
 }
 // the doors of a siege gate: two leaves hung across the lane, in line with the front of the walls beside it
-function gate(T,H,E,h){const L=E.LV,look=(LOFM.gate||{}).look,K=P.pen(E),[a,z]=[T[0],T[T.length-1]],X=([x,y])=>(x+.5*(y&1))*S3,v=a[1]*1.5+.7,u0=X(a)-S3/2-.42,u1=X(z)+S3/2-.42,um=(u0+u1)/2,z0=(h=HT[a[1]][a[0]])*L,z1=(h+H)*L; // one height, whichever of the tiles beside it is being painted
+function gate(T,H,E,h){E=lifted({i:'gate'},E);const L=E.LV,look=(LOFM.gate||{}).look,K=P.pen(E),[a,z]=[T[0],T[T.length-1]],X=([x,y])=>(x+.5*(y&1))*S3,v=a[1]*1.5+.7,u0=X(a)-S3/2-.42,u1=X(z)+S3/2-.42,um=(u0+u1)/2,z0=(h=HT[a[1]][a[0]])*L,z1=(h+H)*L; // one height, whichever of the tiles beside it is being painted
   if(look){const back=K.facing([0,1,0])<.02,i=img('gate_'+look+(back?'_back':'_front'));if(i){const [a,q,c]=(back?[[u1,v,z1],[u0,v,z1],[u1,v,z0]]:[[u0,v,z1],[u1,v,z1],[u0,v,z0]]).map(K.P),g=E.g;
     K.flat([[u0,v-.25,z0],[u1,v-.25,z0],[u1,v+.25,z0],[u0,v+.25,z0]],'rgba(0,0,0,.35)');g.save();g.imageSmoothingQuality='high';g.transform((q[0]-a[0])/i.width,(q[1]-a[1])/i.width,(c[0]-a[0])/i.height,(c[1]-a[1])/i.height,a[0],a[1]);g.drawImage(i,0,0);g.restore();K.box((u0+u1)/2,v,z1,z1+.16,(u1-u0)/2,.14,0,'logs',{line:DARK});return}}
   for(const n of [[0,1,0],[0,-1,0]]){if(K.facing(n)<.02)continue;const o=n[1]*.07,q=(s,t,d=0)=>[u0+(u1-u0)*s,v+o+n[1]*d,z0+(z1-z0)*t];
@@ -161,5 +164,5 @@ function gate(T,H,E,h){const L=E.LV,look=(LOFM.gate||{}).look,K=P.pen(E),[a,z]=[
       for(const t of [.14,.5,.84])for(let i=0;i<4;i++)K.dot(q(s0+(s1-s0)*(i+.5)/4,t,.05),.045,'#c9a24a')}
     K.dot(q(.44,.4,.06),.09,'#c9a24a');K.dot(q(.56,.4,.06),.09,'#c9a24a')}
   K.box((u0+u1)/2,v,z1,z1+.16,(u1-u0)/2,.14,0,'logs',{line:DARK})}
-window.CITY={gate,loaded:()=>Object.values(IMG).filter(i=>i.ok).length,loops:()=>ORDER_LOOPS,on:()=>!!map(),items,block,ground,nudge,lid,draw,box,roofPath};
+window.CITY={gate,rise,loaded:()=>Object.values(IMG).filter(i=>i.ok).length,loops:()=>ORDER_LOOPS,on:()=>!!map(),items,block,ground,nudge,lid,draw,box,roofPath};
 })();

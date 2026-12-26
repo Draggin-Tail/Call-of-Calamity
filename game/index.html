@@ -3019,14 +3019,14 @@ function drawBoard(mm,tg,stl,A){
     if(VOID.has(t.x+','+t.y))return; // a hole in the footprint: nothing drawn, nothing standable
     if(t.block){const b=t.block,CE=Object.assign(ART,{g,LV,fade:0,top:VMODE==='top'}),bb=CITY.box(b,CE); // a city block is solid: turn the camera or use the flat view to see behind it (user, 2026-12-24)
       CITY.draw(b,CE);if(rec)TL.push({t,hit:{polys:[]},base:0,cx:-1e4,cy:-1e4,bb});return}
-    const ROOF=t.roof||null,hg=(a,b)=>{const c=window.CITY&&!(ROOF&&a===t.x&&b===t.y)?CITY.ground(a,b):null;return c===null?hv(a,b):c}; // everything but a roof hex sees the ground under the buildings
+    const ROOF=t.roof||null,hg=(a,b)=>{const c=window.CITY&&!(ROOF&&a===t.x&&b===t.y)?CITY.ground(a,b):null;return c===null?hv(a,b):c+(CITY.rise(CITY.block(a,b,1))&&lip(a,b))}; // everything but a roof hex sees the ground under the buildings
     const {x,y,wx,wy}=t,h=hg(x,y),k=x+','+y,AR=ARCH.get(k),d=(AR?archAt(AR,wx,wy).z+lip(x,y):h)*LV*R,[cx,cy]=P2(wx,wy,d); // on an arch, tiles and units sit on its curve
     // the ground under a prop is drawn flowing into the slopes beside it (the tile is blocked, so this is only a picture)
     const soil=!ROOF&&soft(k)&&NB6(x,y).some(([a,b])=>inb(a,b)&&ramp(a+','+b)&&!VOID.has(a+','+b)&&Math.abs(hg(a,b)-h)<=1.5)?[0,1,2,3,4,5].map(i=>weld(x,y,i)):null;
     const sl=ramp(k)||!!soil&&soil.some(z=>z!==h),cz=i=>soil?soil[i]:weld(x,y,i),PB=pitchOf(k),CZ=[0,1,2,3,4,5].map(i=>sl?cz(i)*LV*R:PB?roofCorner(x,y,i,PB)*LV*R:d); // a slope's corners meet the tiles around it
     const CN=[0,1,2,3,4,5].map(i=>{const an=(-90+60*i)*Math.PI/180,u=wx+Math.cos(an),v=wy+Math.sin(an);return ROOF||!window.EDGES?[u,v]:EDGES.at(u,v)}),corner=i=>CN[i],O6=[],out6=i=>{if(O6[i]!==undefined)return O6[i];const p=CN[i],q=CN[(i+1)%6];return O6[i]=Math.atan2(p[0]-q[0],q[1]-p[1])*180/Math.PI+th}; // built edges run straight (edges.js); out6: the way side i faces on the screen
     const FT=!ROOF&&FLIGHT.has(k)&&window.STAIRS?STAIRS.fit(k):null; // a hex of a castle's flight (stairs.js)
-    if(ROOF)for(let i=0;i<6;i++){const p=corner(i);CZ[i]=ROOF.z(p[1],p[0])*LV*R}else if(FT)CN.forEach((p,i)=>CZ[i]=FT.z(...p)*LV*R);else if(STAIR.has(k)||FLIGHT.has(k))CZ.fill(d); // under a stair: flat ground
+    if(ROOF)for(let i=0;i<6;i++){const p=corner(i);CZ[i]=(ROOF.z(p[1],p[0])+CITY.rise(ROOF))*LV*R}else if(FT)CN.forEach((p,i)=>CZ[i]=FT.z(...p)*LV*R);else if(STAIR.has(k)||FLIGHT.has(k))CZ.fill(d); // under a stair: flat ground
     if(AR)for(let i=0;i<6;i++)CZ[i]=(archAt(AR,...corner(i)).z+lip(x,y))*LV*R;
     const C=[0,1,2,3,4,5].map(i=>P2(...corner(i),CZ[i]).slice(0,2));
     const flat=q=>P2(q[0],q[1],d).slice(0,2),near6=!ROOF&&window.EDGES?NB6(x,y).map(([a,b])=>inb(a,b)&&!VOID.has(a+','+b)?hg(a,b)-h:-9):null,TW=near6?EDGES.top(wx,wy,CN,near6.map(q=>Math.abs(q)<.05),VMODE==='top'?null:near6.map(q=>q>=.05),flat):null,TP=TW?TW.map(flat):C,HX=TW?EDGES.hex(wx,wy,TW).map(flat):C; // TP: its ground; HX: the tile itself, for its outline and its marks: a true hex, cut by a straight edge only at its tips, as on a roof (user, 2026-12-25)
@@ -3192,7 +3192,7 @@ function drawBoard(mm,tg,stl,A){
       g.strokeStyle=gate?'rgba(20,14,6,.7)':'rgba(30,26,20,.4)';g.lineWidth=Math.max(1,R*.04);for(let v=1;v<EDGEH;v++)ln2(S(a0,z0+(z1-z0)*v/EDGEH),S(a1,z0+(z1-z0)*v/EDGEH));
       if(gate){g.strokeStyle='#caa44a';g.lineWidth=Math.max(1.5,R*.1);for(const f of [.2,.8])ln2(S(a0,z0+(z1-z0)*f),S(a1,z0+(z1-z0)*f))}}
     const lands=RAILS?THINGS.filter(q=>q.l&&q.own===k).map(q=>q.l):LANDS.length?LANDS.filter(l=>l.y===y&&(l.k==='winch'&&LOFM.city?l.x===x:lastOf[y]===x&&(uy===undefined||l.y>uy))):[]; // a winch on a city wall is drawn with its own hex
-    for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:(l.k==='winch'?hv:hg)(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,haze:hazeAt(l.y-2)*.6,fade:0}),l.k==='gate_crown'&&GATE&&GATE.open?'gate_crown_open':l.k)}
+    for(const l of lands){const [lx,ly]=wpos(l.x,l.y);PROPART.draw(Object.assign(ART,{g,wx:lx+(l.dx||0),wy:ly,d:(l.k==='winch'?hv:hg)(l.x,l.y)*LV*R,x:l.x,y:l.y,s:1,oy:0,gx:0,gy:0,own:l.k==='winch',haze:hazeAt(l.y-2)*.6,fade:0}),l.k==='gate_crown'&&GATE&&GATE.open?'gate_crown_open':l.k)}
     if(rec){const xs=polys.flat().concat(lows).map(q=>q[0]),ys=polys.flat().concat(lows).map(q=>q[1]),up=Math.max(eup,SHELL?Math.max(R*2.6,(SHELL.top-h+1)*LV*R):pk&&!'wlyh'.includes(pk)?R*2.6:PB?R*1.6:BK?R*1.2:0);
       const nd=NUD(x,y),nq=nd[0]||nd[1]?P2(wx+nd[0],wy+nd[1],d):[cx,cy],hit={x,y,polys,cx:nq[0],cy:nq[1]};HITS.push(hit);TL.push({t,hit,base:polys.length,cx:nq[0],cy:nq[1],gl,bb:[Math.min(...xs),Math.min(...ys)-up,Math.max(...xs),Math.max(...ys)]});
       const e=TL[TL.length-1];e.falls=falls.length?falls:null;if(pk&&art&&!'wlyh'.includes(pk)){const [bw,bu]=PROPART.bigOf(t)?[5.4,7]:PROPART.box(pk)||[1.4,2.8];e.bb=[Math.min(e.bb[0],cx-bw*R),Math.min(e.bb[1],cy-bu*R),Math.max(e.bb[2],cx+bw*R),e.bb[3]]} // a peak covers what is behind it, however tall
@@ -3200,8 +3200,8 @@ function drawBoard(mm,tg,stl,A){
   };
   // everything that stands on the ground, where it comes in the paint order, and what it may cover on the screen
   const LIST=window.CITY?CITY.items(tiles,th):tiles;if(window.PROPART&&VMODE!=='top')LIST.forEach((t,i)=>{if(t.under)return;ORD.set(t,i);const b=t.block;
-    if(b){if(b.prop||b.heap){const lo=b.prop?b.lo:CITY.ground(b.tiles[0][0],b.tiles[0][1]);THINGS.push({b,i,h:lo,bb:CITY.box(b,Object.assign(ART,{g,LV})),sh:b.prop&&b.prop!=='pool'?[[...b.at,.84]]:null})}return}
-    const p=PROPS[t.x+','+t.y];if(!p||t.roof||'wlyh'.includes(p)||BLDG.has(t.x+','+t.y)&&BLDG.get(t.x+','+t.y).kind!=='field'&&!LOFM.courts)return;const c=window.CITY?CITY.ground(t.x,t.y):null,h=c===null?hv(t.x,t.y):c,[px,py]=P2(t.wx,t.wy,h*LV*R),B=PROPART.bigOf(t),[bw,up,dn]=B&&!B.pool?[5.4,7,3]:PROPART.box(p)||[1.4,2.8,1.1];
+    if(b){if(b.prop||b.heap){const lo=(b.prop?b.lo:CITY.ground(b.tiles[0][0],b.tiles[0][1]))+CITY.rise(b);THINGS.push({b,i,h:lo,bb:CITY.box(b,Object.assign(ART,{g,LV})),sh:b.prop&&b.prop!=='pool'?[[...b.at,.84]]:null})}return}
+    const p=PROPS[t.x+','+t.y];if(!p||t.roof||'wlyh'.includes(p)||BLDG.has(t.x+','+t.y)&&BLDG.get(t.x+','+t.y).kind!=='field'&&!LOFM.courts)return;const c=window.CITY?CITY.ground(t.x,t.y):null,h=c===null?hv(t.x,t.y):c+(CITY.rise(CITY.block(t.x,t.y,1))&&lip(t.x,t.y)),[px,py]=P2(t.wx,t.wy,h*LV*R),B=PROPART.bigOf(t),[bw,up,dn]=B&&!B.pool?[5.4,7,3]:PROPART.box(p)||[1.4,2.8,1.1];
     THINGS.push({i,p,x:t.x,y:t.y,wx:t.wx,wy:t.wy,h,bb:[px-bw*R,py-up*R,px+bw*R,py+dn*R],sh:PROPART.shade(t,p)})});
   // the palace grounds' landmarks (pools, trees, hedges) belong to the hex under their middle, and the ground in front never covers them (user, 2026-12-25)
   if(RAILS&&VMODE!=='top')for(const l of LANDS){const [lx,ly]=wpos(l.x,l.y),u=lx+(l.dx||0),v=ly+({bare_tree:-1.5,garden_pool:-1.5,moon_ponds:-1.5}[l.k]||0),h=hv(l.x,l.y);let i=-1,m=9;LIST.forEach((t,n)=>{const d=Math.hypot(t.wx-u,t.wy-v);if(d<m&&!VOID.has(t.x+','+t.y)){m=d;i=n}});
