@@ -108,6 +108,17 @@
     props: [[7, 6, '('], [8, 2, 'z'], [9, 4, 'f'], [3, 0, 't'], [1, 0, 't'], [3, 4, 'c'], [1, 7, 'H'], [8, 9, 't'], [7, 8, 'b'], [10, 4, 't'], [11, 9, 't'], [4, 2, 'V']],
     light: [[2, 4]], P: span(8, 0, 6).filter(([q]) => q !== 1).concat([[2, 9], [3, 9]]), E: span(0, 4, 6).concat(span(1, 4, 7), [[7, 0]]) });
 
+  // Seedwatch at dusk, the first thing a wood elf player sees (design/wood_elf_start.md): the clan's fire in a ring of young trees, each with its
+  // name-board; the unlit beacon, a stack of logs on the rise; the crooked tree by the pool; and at the back the north grove, already grey.
+  story('scn_seedwatch', { name: 'Seedwatch', theme: 'forest', size: [15, 19], cut: [3, 3], depth: 1, haze: 6,
+    ground: g => { g.fill(0, 3, 4, 7, 2); g.ramp(4, 6, 1.5, 'e', 1); g.ramp(5, 6, .5, 'e', 1); g.ramp(4, 5, 1.5, 'e', 1); g.ramp(5, 5, .5, 'e', 1); g.path(6, 7, 0, 18); g.path(4, 10, 9, 10); g.fill(11, 13, 13, 14, 'w'); },
+    blocks: [B('croft', 10, 13, 5, 7, 'gable', 2.5), B('croft', 1, 3, 11, 13, 's', 2.5), B('heap', 9, 9, 6, 6, 'flat', 1)],
+    props: [[1, 5, 'Q'], [2, 5, 'Q'], [1, 6, 'Q'], [0, 4, 't'], [6, 10, 'f'],
+      [2, 9, 't'], [3, 9, '('], [9, 8, 't'], [10, 8, '('], [12, 9, 't'], [11, 10, '('], [11, 12, 'd'], [10, 13, '('],
+      [9, 10, 'V'], [9, 11, 'V'], [8, 13, 'c'], [4, 10, 'V'],
+      [3, 0, 'd'], [4, 1, 'd'], [5, 0, 'd'], [8, 1, 'd'], [9, 0, 'd'], [10, 1, 'd'], [11, 0, 'd'], [2, 1, 'd'], [9, 2, 'd'], [12, 2, 'd'], [3, 2, 'd'], [1, 2, 'T'], [0, 1, 'd'], [11, 3, 'T'], [13, 3, 't'], [8, 3, 'M'], [0, 9, 'T'], [14, 5, 'T'], [14, 9, 't'], [13, 11, 'T'], [0, 14, 't'], [1, 16, 'T'], [3, 17, 't'], [14, 14, 't'], [12, 3, 'R'], [9, 16, 'M']],
+    light: [[6, 10, 4.5, '255,140,50', .3], [11, 8, 2, '255,190,100', .2], [2, 14, 2, '255,190,100', .2]], P: two(5, 8, 15), E: two(5, 8, 4) });
+
   // ---------------- the favor errands' grounds
   const ground = (id, def) => city(id, Object.assign({ near: true }, def)); // an errand sets its own starts
 
