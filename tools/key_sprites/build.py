@@ -55,9 +55,9 @@ LOOKS = {
     ('wood_elf', 'zen_archer_f'): {'src': 'wood_elf_zen_archer_f.jpg', 'cloth': 'slate', 'head': 60},
     ('wood_elf', 'warrior'): {'src': 'wood_elf_warrior.jpg', 'sat': 12, 'teal': True, 'bit': 60},
     ('wood_elf', 'squire_f'): {'src': 'wood_elf_squire_f.jpg', 'bit': 60},
-    ('wood_elf', 'scout'): {'src': 'wood_elf_scout.jpg', 'cloth': 'cloak', 'sat': 10, 'teal': True, 'both': True, 'bit': 60, 'head': 14},
-    ('wood_elf', 'squire'): {'src': 'wood_elf_squire.jpg', 'cloth': 'tunic', 'sat': 12, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
-    ('wood_elf', 'scout_f'): {'src': 'wood_elf_scout_f.jpg', 'cloth': 'forest', 'teal': True, 'both': True, 'bit': 60, 'head': 14},
+    ('wood_elf', 'scout'): {'src': 'wood_elf_scout.jpg', 'cloth': 'cloak', 'sat': 6, 'teal': True, 'both': True, 'bit': 60, 'head': 14},
+    ('wood_elf', 'squire'): {'src': 'wood_elf_squire.jpg', 'cloth': 'tunic', 'sat': 6, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'scout_f'): {'src': 'wood_elf_scout_f.jpg', 'cloth': 'forest', 'sat': 6, 'teal': True, 'both': True, 'bit': 60, 'head': 14},
     ('wood_elf', 'acolyte'): {'src': 'wood_elf_acolyte.jpg', 'cloth': 'loden', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
     ('wood_elf', 'acolyte_f'): {'src': 'wood_elf_acolyte_f.jpg', 'cloth': 'linen', 'teal': True, 'both': True, 'bit': 60, 'head': 14},
     ('wood_elf', 'apprentice'): {'src': 'wood_elf_apprentice.jpg', 'cloth': 'coat', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
@@ -71,13 +71,13 @@ LOOKS = {
     ('wood_elf', 'rogue'): {'src': 'wood_elf_rogue.jpg', 'cloth': 'tunic', 'sat': 14, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
     ('wood_elf', 'rogue_f'): {'src': 'wood_elf_rogue_f.jpg', 'cloth': 'coat', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
     ('wood_elf', 'monk'): {'src': 'wood_elf_monk.jpg', 'cloth': 'greysash', 'head': 0},
-    ('wood_elf', 'monk_f'): {'src': 'wood_elf_monk_f.jpg', 'cloth': 'linen', 'sat': 14, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'monk_f'): {'src': 'wood_elf_monk_f.jpg', 'cloth': 'linen', 'sat': 6, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
     ('wood_elf', 'berserker'): {'src': 'wood_elf_berserker.jpg', 'tall': 242, 'cloth': 'coat', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
     ('wood_elf', 'berserker_f'): {'src': 'wood_elf_berserker_f.jpg', 'cloth': 'coat', 'teal': True, 'both': True, 'bit': 60, 'head': 60},
     ('wood_elf', 'marksman'): {'src': 'wood_elf_marksman.jpg', 'cloth': 'loden', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
     ('wood_elf', 'marksman_f'): {'src': 'wood_elf_marksman_f.jpg', 'cloth': 'loden', 'teal': True, 'both': True, 'bit': 60, 'head': 20},
     ('wood_elf', 'wizard_f'): {'src': 'wood_elf_wizard_f.jpg', 'tall': 250, 'cloth': 'bracken', 'hat': 'peak', 'teal': True, 'both': True, 'bit': 60, 'head': 60},
-    ('wood_elf', 'bard'): {'src': 'wood_elf_bard.jpg', 'cloth': 'umber', 'hat': True, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'bard'): {'src': 'wood_elf_bard.jpg', 'cloth': 'umber', 'hat': True, 'sat': 6, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
     ('wood_elf', 'bard_f'): {'src': 'wood_elf_bard_f.jpg', 'cloth': 'forest', 'hat': True, 'teal': True, 'both': True, 'bit': 60, 'head': 20},
     ('wood_elf', 'shaman'): {'src': 'wood_elf_shaman.jpg', 'cloth': 'forest', 'teal': True, 'both': True, 'bit': 60, 'head': 40},
     ('wood_elf', 'shaman_f'): {'src': 'wood_elf_shaman_f.jpg', 'cloth': 'khaki', 'teal': True, 'both': True, 'bit': 60, 'head': 50},
@@ -524,29 +524,34 @@ def steel_boots(f, lying):
     return o
 
 
-# The enemy's red is a couple of pieces of gear, never the whole outfit (user, 2026-12-27). Looks not named here have only a scarf, tabard or sash of blue to turn.
-# scarf: the blue at the neck; skirt: the look's own cloth rule, below the belt; belt, wrists, boots: the leather there
-# (anybelt, anyboots: of any other color); cape: it hides the belt from behind. Never cut across plain cloth: turn a whole piece.
+# The enemy's red is a couple of pieces of gear: what is blue from the start (undershirt, cape, scarf), and the belt; never the boots (user, 2026-12-27).
+# Looks not named here have only a scarf, tabard, sash or cape of blue, and turn by their own rule.
+# blue: all blue cloth but the head's; full: the same by the look's own cloth rule (cloth too grey to be found as blue); hat: a blue hat stays;
+# robe: it hangs over the (brown) boots; bare: blue trousers stay; grey: and a tunic so grey that the blue rule misses half of it; scarf: only the blue at the neck; skirt: the look's own rule, below the belt; belt, wrists: the leather there; cape: it hides the belt from behind
 PIECES = {(r, l): p for r, sets in {
     'human': {
-        'belt wrists': 'squire rogue rogue_f tracker archer archer_f monk monk_f berserker berserker_f bard_f necro beastlord beastlord_f shaman shaman_f warden warden_f stormcaller stormcaller_f',
-        'belt boots': 'cleric_f wizard wizard_f bard songweaver_m songweaver acolyte acolyte_f apprentice apprentice_f',
-        'belt anyboots': 'cleric marksman marksman_f',
-        'belt boots cape': 'scout scout_f druid_m druid tracker_f',
-        'belt anyboots cape': 'necro_f',
+        'blue': 'squire acolyte monk monk_f rogue tracker apprentice cleric marksman_f',
+        'blue hat': 'bard bard_f',
+        'blue hat robe': 'wizard',
+        'blue bare': 'marksman necro_f',
+        'full': 'cleric_f songweaver_m songweaver apprentice_f',
+        'full hat robe': 'wizard_f',
+        'blue belt': 'necro beastlord beastlord_f warden warden_f ranger ranger_f enchanter_m enchanter spellbow spellbow_f stormcaller stormcaller_f',
+        'blue belt cape': 'scout scout_f',
+        'belt wrists': 'archer archer_f rogue_f berserker berserker_f shaman shaman_f',
+        'belt wrists cape': 'druid_m druid tracker_f',
+        'belt': 'acolyte_f',
         'skirt belt': 'warrior warrior_f sentinel sentinel_f bulwark bulwark_f',
-        'scarf belt': 'ranger ranger_f enchanter_m enchanter spellbow spellbow_f',
-        'scarf belt wrists': 'inquisitor inquisitor_f',
+        'scarf belt': 'inquisitor inquisitor_f',
     },
     'wood_elf': {
-        'belt wrists': 'acolyte acolyte_f cleric_f squire rogue bard shaman shaman_f enchanter beastlord beastlord_f',
-        'anybelt anyboots': 'songweaver_m songweaver',
-        'scarf belt': 'enchanter_m ranger_f warden warden_f spellbow spellbow_f apprentice apprentice_f archer archer_f monk_f marksman marksman_f tracker',
-        'belt boots cape': 'berserker berserker_f ranger scout scout_f cleric',
-        'belt anyboots cape': 'necro necro_f',
-        'scarf boots': 'bard_f druid tracker_f druid_m wizard wizard_f',
-        'scarf anyboots': 'rogue_f',
-        'scarf belt wrists': 'inquisitor inquisitor_f',
+        'full bare': 'songweaver_m songweaver',
+        'blue': 'cleric_f cleric',
+        'blue belt': 'acolyte acolyte_f rogue bard shaman shaman_f enchanter enchanter_m beastlord beastlord_f ranger_f warden warden_f spellbow spellbow_f apprentice apprentice_f archer archer_f monk_f marksman marksman_f tracker',
+        'blue belt grey': 'squire',
+        'blue belt cape grey': 'berserker scout_f',
+        'blue belt cape': 'berserker_f ranger scout necro necro_f bard_f druid druid_m tracker_f wizard wizard_f rogue_f',
+        'scarf belt': 'inquisitor inquisitor_f',
     },
 }.items() for p, ls in sets.items() for l in ls.split()}
 # Where the pieces are, in the finished 300 px cell: every sheet copies the same poses, so one map does for all.
@@ -640,9 +645,27 @@ BOOTS = {
     (3, 2): [[(96, 208), (128, 208), (128, 261), (96, 261)], [(161, 216), (181, 203), (208, 225), (208, 256), (173, 256)]],
     (3, 3): [[(205, 212), (273, 233), (273, 275), (205, 275)]],
 }
+HAT = {      # and the head under it
+    (0, 0): [(89, -24), (213, -24), (213, 53), (179, 81), (123, 81), (89, 53)],
+    (0, 1): [(93, -25), (217, -25), (217, 52), (183, 80), (127, 80), (93, 52)],
+    (0, 2): [(86, -27), (210, -27), (210, 50), (176, 78), (120, 78), (86, 50)],
+    (0, 3): [(86, -21), (210, -21), (210, 56), (176, 84), (120, 84), (86, 56)],
+    (1, 0): [(82, -14), (206, -14), (206, 63), (172, 91), (116, 91), (82, 63)],
+    (1, 1): [(44, -4), (168, -4), (168, 73), (134, 101), (78, 101), (44, 73)],
+    (1, 2): [(154, -17), (278, -17), (278, 60), (244, 88), (188, 88), (154, 60)],
+    (1, 3): [(-7, 171), (93, 171), (99, 271), (-7, 271)],
+    (2, 0): [(87, -30), (211, -30), (211, 61), (177, 75), (121, 75), (87, 61)],
+    (2, 1): [(91, -29), (215, -29), (215, 62), (181, 76), (125, 76), (91, 62)],
+    (2, 2): [(89, -35), (213, -35), (213, 56), (179, 70), (123, 70), (89, 56)],
+    (2, 3): [(94, -28), (218, -28), (218, 63), (184, 77), (128, 77), (94, 63)],
+    (3, 0): [(83, -27), (207, -27), (207, 50), (173, 78), (117, 78), (83, 50)],
+    (3, 1): [(126, -15), (250, -15), (250, 62), (216, 90), (160, 90), (126, 62)],
+    (3, 2): [(18, -13), (142, -13), (142, 64), (108, 92), (52, 92), (18, 64)],
+    (3, 3): [(-18, 180), (82, 180), (88, 280), (-18, 280)],
+}
 
 
-def pieces(f, full, parts, key, s, ax, ay, zone, dark):
+def pieces(f, full, parts, key, s, ax, ay, zone, d):
     """the enemy's copy of one figure: only these pieces turn red; full: the copy with all its cloth turned"""
     def area(polys):
         m = np.zeros(f.shape[:2], np.uint8)
@@ -652,6 +675,28 @@ def pieces(f, full, parts, key, s, ax, ay, zone, dark):
     o = f.copy()
     hsv = cv2.cvtColor(np.ascontiguousarray(f[..., :3]), cv2.COLOR_RGB2HSV).astype(np.float32)
     H, S, V = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    if 'blue' in parts or 'full' in parts:
+        m = ~area([] if 'robe' in parts else BOOTS[key])
+        if 'robe' in parts:                                                      # long white hair and beard, near the head
+            x, y = np.mean(HAT[key], 0)
+            m &= ~(area([[(x - 50, y - 40), (x + 50, y - 40), (x + 50, y + 82), (x - 50, y + 82)]]) & (cv2.medianBlur(V.astype(np.uint8), 7) > (172 if 'full' in parts else 150)))
+            if key[0] > 1:                                                       # and its shadow under the brim
+                m &= ~(area([[(x - 36, y - 10), (x + 36, y - 10), (x + 34, y + 68), (x - 34, y + 68)]]) & (cv2.GaussianBlur(V, (0, 0), 4) > 128))
+        if zone:
+            m &= ~zone[0]
+        elif 'hat' in parts:
+            m &= ~area([HAT[key]])
+        if 'bare' in parts:                                                      # between the hem and the boots
+            legs = cv2.convexHull(np.concatenate([np.array(q) for q in SKIRT[key] + BOOTS[key]]).astype(np.int32))[:, 0]
+            m &= ~(area([legs]) & ~(cv2.dilate(area([[(x - 10, y) if key in ((1, 3), (3, 3)) else (x, y - (10 if zone else 0)) for x, y in q] for q in SKIRT[key]]).astype(np.uint8), np.ones((3 if zone else 13, 15), np.uint8)) > 0))
+        g = full if 'full' in parts else red_cloth(f, False, 10 if 'cape' in parts and not zone else d.get('sat', 14 if zone else 24), bit=60, teal=d.get('teal') or 'cape' in parts)
+        o[m] = g[m]
+        m &= (np.abs(g[..., :3].astype(int) - f[..., :3]).sum(-1) > 12) & (V > 40)
+        if m.any():                                                              # grey-blue cloth would turn brown: make it plainly red
+            red = cv2.cvtColor(np.ascontiguousarray(o[..., :3]), cv2.COLOR_RGB2HSV)
+            up = m & ((red[..., 0] > 165) | (red[..., 0] < 8)) & (red[..., 1] > 24)
+            red[..., 1] = np.where(up, np.maximum(red[..., 1], 138), red[..., 1])
+            o[up, :3] = cv2.cvtColor(red, cv2.COLOR_HSV2RGB)[up]
     if 'scarf' in parts:
         m = area(COLLAR[key])
         if zone:
@@ -660,9 +705,12 @@ def pieces(f, full, parts, key, s, ax, ay, zone, dark):
     if 'skirt' in parts:
         m = area(SKIRT[key]); o[m] = full[m]
     hidden = 'cape' in parts and key[0] > 1
-    leather = ((H < 20) | (H > 165)) & (S > 50) | (V < 60) | dark              # not the cloth beside it (dark: a black coat has black leather)
-    strap = area((BELT[key] if 'belt' in parts and not hidden else []) + (WRISTS[key] if 'wrists' in parts else []) + (BOOTS[key] if 'boots' in parts else [])) & leather
-    strap |= area((BELT[key] if 'anybelt' in parts else []) + (BOOTS[key] if 'anyboots' in parts else []))
+    leather = ((H < 20) | (H > 165)) & (S > 50) | (V < 60) | (d.get('cloth') == 'coat')         # not the cloth beside it (a black coat has black leather)
+    strap = area((BELT[key] if 'belt' in parts and not hidden else []) + ([w for w in WRISTS[key] if not hidden or w is not min(WRISTS[key], key=lambda q: q[0][0])] if 'wrists' in parts else [])) & leather
+    if 'grey' in parts:
+        strap |= area(SKIRT[key]) & ((S < 38) | ((H > 60) & (H < 140))) & (V > 44) & (V < 125) & ~zone[0]
+        if 'cape' in parts and key[0] < 2:                                       # and the shirt under the open cape
+            strap |= zone[1] & ((S < 38) | ((H > 60) & (H < 140))) & (V > 44) & (V < 125) & ~zone[0]
     if strap.any():
         strap &= ~((H < 21) & (S > 60) & (V > 128)) & ~((S < 70) & (V > 125)) & (f[..., 3] > 0)   # not skin, not the buckle or fur
         red = hsv.copy()
@@ -694,7 +742,7 @@ def build(race, look, d):
         for t, sh in sheets.items():
             g = red_cloth(f, d.get('green'), d.get('sat', 24), d.get('deep'), d.get('cloth'), d.get('bit', 250), d.get('both'), d.get('beard', 0), zone, d.get('teal')) if t == 'enemy' else f
             if t == 'enemy' and (race, look) in PIECES:
-                g = pieces(f, g, PIECES[(race, look)].split(), (r, c), s, ax, ay, zone, d.get('cloth') == 'coat')
+                g = pieces(f, g, PIECES[(race, look)].split(), (r, c), s, ax, ay, zones((r, c), at[(r, c)], f.shape, pic.shape[1], 0, d.get('hat')) if zone else None, d)
             if t == 'enemy' and d.get('glow'):                               # flames and sparks stay blue
                 h = cv2.cvtColor(np.ascontiguousarray(f[..., :3]), cv2.COLOR_RGB2HSV)
                 keep = (h[..., 2] > 165) & (h[..., 0] > 82) & (h[..., 0] < 125)
