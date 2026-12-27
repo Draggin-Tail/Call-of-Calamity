@@ -123,7 +123,7 @@ window.GAME_DATA.classes = {
     signature: 'Martial artist who builds Flow with varied openers, then spends it all in a finisher.'
   },
   berserker: {
-    name: 'Berserker', command: 'Frenzy', g: 'Be', role: 'melee', tier: 2, requires: ['squire', 'scout'], painK: 0.08, innateRage: 1,   // Pain Is Power: each debuff on himself adds 8% of Physical as damage. Innate Rage: every hit taken adds a stack
+    name: 'Berserker', command: 'Frenzy', g: 'Be', role: 'melee', tier: 2, requires: ['squire', 'scout'], painK: 0.08, painMove: 1, innateRage: 1,   // Pain Is Power: each debuff on himself adds 8% of Physical as damage, and any debuff at all gives +1 Move (user, 2026-12-27). Innate Rage: every hit taken adds a stack
     hp: 36, pa: 11, ma: 2, spd: 9, mv: 3, jump: 1, guard: null,
     ab: ['axe', 'reckless_stance', 'open_vein', 'reckless', 'rending', 'hemorrhage', 'exsanguinate', 'reaving_charge', 'come_on_then', 'not_yet'], jpScale: 0.79,
     arch: 'martial',
