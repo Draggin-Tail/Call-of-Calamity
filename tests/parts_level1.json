@@ -117,8 +117,8 @@
  "druid": {
   "atk_staff_nature": 9,
   "bloom": 18,
-  "overgrowth": 30,
-  "thorn_whip": 19
+  "overgrowth": 36,
+  "thorn_whip": 22
  },
  "shaman": {
   "atk_wand_nature": 6,
