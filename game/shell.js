@@ -759,7 +759,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   // ---------- where to go: quest markers ----------
   // offer (!): work you can take at a place you know; goal (◆): the next step of something you have taken; report (✓): go back and get paid; lead (?): a place named in a story lead.
   const SS = () => window.GAME_STORY_SCREENS || null;
-  const GUIDE_AT = { gear: 'kingsway_cross', crown: 'rivermeet', fight: 'golden_reach', synod: 'pennant_green' };
+  const guideAt = id => C.guideOf(ST).at[id];   // the place a checklist step happens (C.GUIDES)
   let flagAt = null;   // job step flags -> the place whose fight or scene sets them
   function flagPlace(flag) {
     if (!flagAt) { flagAt = {}; Object.entries(C.NODES).forEach(([id, n]) => {
@@ -782,7 +782,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       if (C.contractBoard) { const n = C.NODES[id]; if ((n.type === 'castle' || n.type === 'capital' || C.ownerOf(ST, id) === 'hearthwatch') && C.contractBoard(ST, id).some(o => !o.taken)) put(id, 'offer', 'Contract board: ' + C.contractBoard(ST, id).filter(o => !o.taken).length + ' posted'); } });
     if (C.leadList) C.leadList(ST).filter(l => !l.done).forEach(l => leadPlaces(l.text).forEach(id => put(id, 'lead', l.name)));
     C.jobLeads(ST).forEach(l => put(l.at, 'lead', 'Work is going here'));
-    const gs = C.guideState(ST); if (!gs.off) { const nx = gs.steps.find(x => !x.done); if (nx && GUIDE_AT[nx.id]) put(GUIDE_AT[nx.id], 'goal', nx.title); }
+    const gs = C.guideState(ST); if (!gs.off) { const nx = gs.steps.find(x => !x.done); if (nx && guideAt(nx.id)) put(guideAt(nx.id), 'goal', nx.title); }
     { const ms = C.mootState ? C.mootState(ST) : null; if (ms && ms.called && !ms.resolved && !ST.world.realm) put('crown_keep', 'goal', ms.open ? 'The Moot is sitting' : 'The Moot waits here'); }
     if (C.factionNext) C.factionNext(ST).forEach(x => { if (x.at) put(x.at, x.kind === 'offer' ? 'report' : x.kind === 'tryout' ? 'offer' : 'goal', fname(x.faction) + ': ' + (x.kind === 'offer' ? x.title + ' offered' : x.kind === 'induct' ? 'your induction' : 'a try-out')); });
     return m;
@@ -846,7 +846,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     // base size: a tall region fills the view; a wide one fills the width and at least a squarish height; the world fills the height and scrolls sideways
     const fitOf = () => T ? Math.max(boxW / ratio, Math.min(boxH, boxW * 1.15)) : boxH;
     const minZ = 1, maxZ = T ? 5 : 3, zr = mapZ.r || (mapZ.r = {});
-    const START_ZOOM = { human: 4 };   // the human start region opens close in, so a new player sees a few big markers; they zoom out from there
+    const START_ZOOM = { human: 4, elven_realms: ST.player.race === 'wood_elf' ? 4 : 0 };   // a start region opens close in, so a new player sees a few big markers; they zoom out from there
     // a region opens zoomed in far enough that its places sit about a thumb apart (narrow mountain strips need more)
     const autoZ = T ? (() => { const f = fitOf(), P = Object.values(C.NODES).filter(n => n.region === mode && !n.dungeon && !n.route).map(n => [(n.pos[0] - crop[0]) / cw * f * ratio, (n.pos[1] - crop[1]) / ch * f]);
       const d = P.map((a, i) => Math.min(...P.map((b, j) => i === j ? 1e9 : Math.hypot(a[0] - b[0], a[1] - b[1])))).sort((a, b) => a - b), med = d.length ? d[d.length >> 1] : 60; return Math.min(1.8, Math.max(1, 52 / med)); })() : 1;
@@ -2239,8 +2239,8 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (urgent.length) out.push(h('div', { class: 'sh-h', text: 'Needs you now' }), urgent);
     if (ss && ss.mootPlan) { const mp = ss.mootPlan(ST); if (mp) out.push(h('div', { class: 'sh-h', text: 'The Moot' }), mp); }
     const gs = C.guideState(ST);
-    if (!gs.off) { const nx = gs.steps.find(x => !x.done); out.push(h('div', { class: 'sh-h', text: 'Getting started' }), h('div', { class: 'card' }, h('b', { text: 'The crossroads' }),
-      gs.steps.map(x => h('div', { class: x.done ? 'dim' : '', text: (x.done ? '\u2713 ' : (x === nx ? '\u25b6 ' : '\u25cb ')) + x.title })), nx ? h('div', { class: 'dim', style: 'margin-top:4px', text: nx.hint }) : null, nx && GUIDE_AT[nx.id] ? goLine(GUIDE_AT[nx.id], 'Next: go to') : null)); }
+    if (!gs.off) { const nx = gs.steps.find(x => !x.done); out.push(h('div', { class: 'sh-h', text: 'Getting started' }), h('div', { class: 'card' }, h('b', { text: gs.title }),
+      gs.steps.map(x => h('div', { class: x.done ? 'dim' : '', text: (x.done ? '\u2713 ' : (x === nx ? '\u25b6 ' : '\u25cb ')) + x.title })), nx ? h('div', { class: 'dim', style: 'margin-top:4px', text: nx.hint }) : null, nx && guideAt(nx.id) ? goLine(guideAt(nx.id), 'Next: go to') : null)); }
     const fx = C.factionNext ? C.factionNext(ST).filter(x => x.at || x.kind === 'progress') : [];
     if (fx.length) out.push(h('div', { class: 'sh-h', text: 'Your factions' }), fx.map(factionStepCard));
     const jobs = C.jobList(ST), act = jobs.filter(j => j.state === 'active').sort((a, b) => (b.ready ? 1 : 0) - (a.ready ? 1 : 0)), done = jobs.filter(j => j.state === 'done'), mine = C.contracts ? C.contracts(ST) : [];

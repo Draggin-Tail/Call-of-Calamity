@@ -66,7 +66,7 @@
     Object.keys(C.NODES[T.location].links).forEach(id => C.discover(st, id)); // you know the roads out of where you stand
     T.discovered.forEach(id => { const seen = { [T.location]: null }, q = [T.location]; while (q.length) { const x = q.shift(); if (x === id) break; Object.keys(C.NODES[x].links).forEach(y => { if (!(y in seen)) { seen[y] = x; q.push(y); } }); } // you know the way to places you have heard of
       for (let x = id; x && x !== T.location; x = seen[x]) C.discover(st, x); });
-    S().markMet(st, C.factionOwner(st, T.location)); st.world.flags.opening = T.opening; if (race !== 'human') st.world.flags.guide_none = 1;
+    S().markMet(st, C.factionOwner(st, T.location)); st.world.flags.opening = T.opening; if (!C.GUIDES[race]) st.world.flags.guide_none = 1;
     return st;
   };
 
@@ -90,11 +90,11 @@
     { id: 'skills', title: 'Choose skills for your party', hint: 'Everyone in your party has JP to spend. Open the Roster and choose some skills for each of them.', done: st => st.roster.some(C.guideTaught),
       talk: st => { const left = st.roster.filter(u => !C.guideTaught(u) && C.guideCanLearn(u)).map(u => u.name);   // anyone passed over is named, as a suggestion
         return 'Your people drill behind the stables until the new moves come without thinking.' + (left.length ? '\n\n' + left.join(' and ') + (left.length > 1 ? ' have' : ' has') + ' learned nothing new yet, and still ' + (left.length > 1 ? 'have' : 'has') + ' JP to spend. It is worth choosing skills for everyone before you fight.' : '') + '\n\nEvery fight earns more JP. Come back to the Roster to spend it. What a person learns stays with them, whatever class they take up later.'; } },
-    { id: 'crown', title: 'Walk to Rivermeet', hint: 'Open the map and tap Rivermeet. Roads take a day each.', done: st => vis(st, 'rivermeet'), lead: ['crown_keep'],
+    { id: 'crown', title: 'Walk to Rivermeet', hint: 'Open the map and tap Rivermeet. Roads take a day each.', done: st => vis(st, 'rivermeet'), lead: ['crown_keep'], met: 'crown',
       talk: 'THE CROWN. Rivermeet flies the royal colors, a little faded. The sergeants here pay for steady swords and remember who held a line. They believe order, even stiff and unfair order, is better than a war over the empty throne.\n\nBut the Crown is brittle. Its lords keep their own grain and their own spears, and in the corner of the garrison tavern a Syndicate factor is buying them one debt at a time. A captain mentions Crown Keep, where the throne waits for somebody. You now know the way there.' },
-    { id: 'fight', title: 'Win a fight', hint: 'Trouble finds travellers in the Golden Reach. Walk in and see.', done: st => fl(st, 'g_fight'), lead: ['canalgate'],
+    { id: 'fight', title: 'Win a fight', hint: 'Trouble finds travellers in the Golden Reach. Walk in and see.', done: st => fl(st, 'g_fight'), lead: ['canalgate'], met: 'syndicate',
       talk: st => (fl(st, 'g_collectors') ? 'THE SYNDICATE. The men you beat were debt-collectors, and not very good ones. One carried a ledger slip stamped for Canalgate.' : 'THE SYNDICATE. On the road after the fight, a woman in a good grey coat steps out of a carriage and looks over what you left behind. "Tidy work," she says, and gives you a ledger slip stamped for Canalgate, in case you want more of it.') + '\n\nThe Syndicate lends, buys and collects. It paid for bridges when the Crown could not, and it owns half the wells it dug. It says a debt paid is a war nobody fights, and it pays well for anyone useful and quiet. You now know the way to Canalgate.' },
-    { id: 'synod', title: 'Walk to Pennant Green', hint: 'A village on the other side of the crossroads. Pilgrims pass through it.', done: st => vis(st, 'pennant_green'), lead: ['orchard_row'],
+    { id: 'synod', title: 'Walk to Pennant Green', hint: 'A village on the other side of the crossroads. Pilgrims pass through it.', done: st => vis(st, 'pennant_green'), lead: ['orchard_row'], met: 'synod',
       talk: 'THE SYNOD. A pilgrim shares her bread with you on the green and asks nothing for it.\n\nThe Synod keeps the chantries and the hospices, hears confessions and writes everything down. It polices magic, because it has seen what wild magic does to a village, and it never forgets what it has been told. The pilgrim points you to Orchard Row, where the clerks are. You now know the way there.' },
     { id: 'factions', title: 'Open the Factions tab', hint: 'Tap Factions at the bottom. It shows where you stand, offers, and who is watching you.', done: st => fl(st, 'g_factions'), purse: 50,
       talk: 'Nobody owns you yet. Your standing with each power moves with what you do, and what you do for one is noticed by the others.\n\nWhen a power has noticed you, someone of theirs will offer you a try-out. Pass it and they will invite you in. You can serve one of them at a time, or stay free. The rest of the map is yours to uncover.' }
@@ -106,16 +106,49 @@
       closeFoe: true,   // one of them starts two tiles from the party's side, so the first hit can be taught
       // the same footing as the player's own start: the class's first skill only, no secondary class, no chest armour (plain: see enemy_kits.js)
       enemies: [{ primary: 'rogue', name: 'Debt-Collector', plain: true }, { primary: 'squire', name: 'Hired Fist', plain: true }, { primary: 'scout', name: 'Ledger Lookout', plain: true }] }) };
-  C.guideState = function (st) { const f = st.world.flags; return { off: !!(f.guide_off || f.guide_done), steps: C.GUIDE.map(g => ({ id: g.id, title: g.title, hint: g.hint, done: !!f['gd_' + g.id] })) }; };
+  // The wood elf start (design/wood_elf_start.md): the same six kinds of step as the crossroads, on the last day of Fernwake's grove.
+  // The two walks count only after the grove has fallen, on arrival, because their words are about it.
+  const after = (st, id) => fl(st, 'g_grove') && st.world.location === id;
+  C.GUIDE_ELF = [
+    { id: 'gear', title: 'Gear up', hint: 'Fernwake has opened its stores at Seedwatch. Buy anything: a bow, a pair of boots.', done: st => fl(st, 'g_buy'), jp: 150,
+      talk: 'The storekeeper writes down what you took, and then what it was being saved for. "A bad year," she says, and closes the book. "We count this as one."\n\nThe coin goes into the clan\'s jar. Whatever is in the jar goes south with the children tonight.' },
+    { id: 'skills', title: C.GUIDE[1].title, hint: C.GUIDE[1].hint, done: C.GUIDE[1].done, talk: st => C.GUIDE[1].talk(st).replace('behind the stables', 'between the seedling rows') },
+    { id: 'fight', title: 'Hold the grove', hint: 'The grove stands at the edge of the Greatwood, one road from Seedwatch. Go up and hold it.', done: st => fl(st, 'g_grove'), lead: ['sylvan_watch'],
+      talk: 'THE GROVE. You put down the last of them, and the grove dies anyway. The leaves go grey from the top, one tree at a time, without any wind.\n\nThen there is fire on the ridge. It is not the beacon. It is clan Ashbark, forty of them, burning a line between the dead trees and the living. The one who leads them has soot to his elbows. "Our east grove went at dusk," he says. "Nobody warned us. Who was it that knew?" He sees the Fernwake knot on your sleeve, and he has his answer. Then he looks at the wolves, and at the three of you, and says nothing more. Somebody calls him Caedran.\n\nDessa Quickfern of Highcrown saw all of it from the lookout. She says so, loudly, to people who are not listening. The road to Sylvan Watch is open, and the story is going down it ahead of you.' },
+    { id: 'watch', title: 'Walk to Sylvan Watch', hint: 'The Canopy Wardens have their seat there. Somebody should tell them what happened.', done: st => after(st, 'sylvan_watch'), lead: ['thornwarden_keep'], met: 'canopy',
+      talk: 'THE WARDENS AND THE COUNCIL. Two Wardens on the stair stop talking when they see your knot. One of them says "ran", not quite softly enough.\n\nCaptain Rhosyn Wynd hears you standing up. She asks how many wolves, how many trees, how long you held, and she writes down the answers and not the talk. "The Wardens guard this forest and have no voice in its Council," she says. "The Council is seven Clan Mothers, and nothing is done until four of them agree. It has kept us from killing each other for longer than anyone here has lived. It also took nine days to not answer you. Both of those are true. I would like you to remember both."\n\nBefore you go, she marks the way to Thornwarden Keep on your map. They are short of people who have seen the grey and stood still.' },
+    { id: 'ashbark', title: 'Walk to Tanglewick', hint: 'Caedran Brightash of clan Ashbark is asking for fighters there.', done: st => after(st, 'tanglewick'), lead: ['thistledown'],
+      talk: 'CAEDRAN BRIGHTASH. He has no title and no hall, only a cart to stand on, and half the young people in Tanglewick are listening to him.\n\nHe stops when he sees you. "These three were in the north grove," he tells them. "I walked it afterward. I counted what they killed. Nobody who runs leaves tracks like that." It is the first time anyone has said it aloud.\n\nThen he goes on, and his voice does not rise at all. "It will come again. When it does, will we wait nine days?" Nobody answers him. You notice how many of them want to. He has heard of grey tracks near Thistledown, and he tells you the way.' },
+    { id: 'factions', title: C.GUIDE[5].title, hint: C.GUIDE[5].hint, done: C.GUIDE[5].done, purse: 50,
+      talk: 'Nobody owns your voice yet. The Wardens will remember what you do for this forest, and so will the clans.\n\nFernwake has no grove now, and other people are telling its story. You were there. What you do next is the only answer they are likely to believe. The rest of the forest is yours to walk.' }
+  ];
+  C.GUIDE_FOES_ELF = { text: 'The birds stopped an hour ago. Three wolves come out between the trees, and they do not circle, or growl, or look at anything but you. Their coats are the grey of old ash. Behind them, the first leaves are turning the same color.',
+    enc: st => ({ name: 'The Fall of the Grove', guideFoes: 'g_grove', enemyFaction: 'wild', objective: null, monster: true, foeSet: null, ease: { hp: 0.5, power: 0.85 }, closeFoe: true,
+      enemies: [{ primary: 'dire_wolf', name: 'Greyed Wolf', plain: true }, { primary: 'dire_wolf', name: 'Greyed Wolf', plain: true }, { primary: 'dire_wolf', name: 'Greyed Pack Leader', plain: true }] }) };
+  // One guide per race that has one. zone: where the guided first fight waits, until the flag `won` is set. at: the place each step happens, for the map marker and the coach.
+  C.GUIDES = {
+    human: { title: 'The crossroads', steps: C.GUIDE, home: 'kingsway_cross', card: 'town card', zone: 'golden_reach', won: 'g_fight', foes: C.GUIDE_FOES,
+      at: { gear: 'kingsway_cross', crown: 'rivermeet', fight: 'golden_reach', synod: 'pennant_green' } },
+    wood_elf: { title: 'The fallen grove', steps: C.GUIDE_ELF, home: 'seedwatch', card: 'village card', zone: 'greatwood', won: 'g_grove', foes: C.GUIDE_FOES_ELF,
+      at: { gear: 'seedwatch', fight: 'greatwood', watch: 'sylvan_watch', ashbark: 'tanglewick' },
+      farewell: { title: 'The forest is yours', text: 'The grove is gone, and the clans are arguing about why. Nobody will tell you where to go now. A few ways to begin:',
+        points: ['Follow the leads you were given. Thornwarden Keep and Thistledown are on your map now.',
+          'Walk to the villages. Tanglewick, Bramblewick and Cradlepine trade, and their taverns talk.',
+          'Fight on the road to make your people stronger, and recruit more at Sylvan Watch.',
+          'Save from the Menu whenever you like. Help there keeps every tip you have seen.'] } }
+  };
+  C.guideOf = st => C.GUIDES[st && st.player && st.player.race] || C.GUIDES.human;
+  C.guideState = function (st) { const f = st.world.flags; return { title: C.guideOf(st).title, off: !!(f.guide_off || f.guide_done || f.guide_none), steps: C.guideOf(st).steps.map(g => ({ id: g.id, title: g.title, hint: g.hint, done: !!f['gd_' + g.id] })) }; };
   C.guideFlag = (st, k) => { st.world.flags[k] = 1; };
   C.guideSkip = st => { st.world.flags.guide_off = 1; };
   C.guideCheck = function (st) {
     const f = st.world.flags, out = []; if (!f.opening || f.guide_off || f.guide_done || f.guide_none) return out;
-    C.GUIDE.forEach(g => { if (f['gd_' + g.id] || !g.done(st)) return; f['gd_' + g.id] = 1;
+    const steps = C.guideOf(st).steps;
+    steps.forEach(g => { if (f['gd_' + g.id] || !g.done(st)) return; f['gd_' + g.id] = 1;
       (g.lead || []).forEach(id => C.discoverRoute(st, st.world.location, id)); if (g.purse) st.inventory.gold += g.purse;
-      ({ crown: 'crown', fight: 'syndicate', synod: 'synod' })[g.id] && S().markMet(st, ({ crown: 'crown', fight: 'syndicate', synod: 'synod' })[g.id]);
+      if (g.met) S().markMet(st, g.met);
       out.push({ id: g.id, title: g.title, talk: typeof g.talk === 'function' ? g.talk(st) : g.talk, purse: g.purse || 0, jp: g.jp ? C.guideJP(st, g.jp) : 0, lead: g.lead || [] }); });
-    if (C.GUIDE.every(g => f['gd_' + g.id])) f.guide_done = 1;
+    if (steps.every(g => f['gd_' + g.id])) f.guide_done = 1;
     return out;
   };
 
@@ -796,7 +829,7 @@
   }
   // Chance (0..1) that arriving in this place starts a meeting, for the map and the node sheet.
   C.zoneChance = function (id) { const n = C.NODES[id], W = C.WANDER; return n && n.type === 'zone' && n.danger > 0 ? Math.min(W.cap, W.zoneBase + W.perDanger * nodeDanger(id)) : 0; };
-  C.GUIDE_ZONE = 'golden_reach';   // where the guided first fight waits
+  C.GUIDE_ZONE = C.GUIDES.human.zone;   // where the human guided first fight waits (each race's own is in C.GUIDES)
   C.rollWander = function (st, from, to, days) {
     const W = C.WANDER, n = C.NODES[to], region = C.areaOf(to), calm0 = st.world.calm || 0; let calm = calm0;   // region here is the area: foes, scenes and terrain were written per area
     const hostile = hostileFac(st, to), bm = bountyMap(st), nb = Object.keys(bm).length;
@@ -808,7 +841,7 @@
       }
     }
     // guided first week: until you have won a fight, the Golden Reach always turns up the debt-collectors (a fair, small fight); other zones roll as usual (the user's call, 2026-11-29)
-    { const f = st.world.flags; if (f.opening && !f.guide_none && !f.guide_off && !f.guide_done && !f.g_fight && to === C.GUIDE_ZONE && n.type === 'zone' && n.danger > 0) { st.world.calm = 0; const enc = wanderFight(st, region, 'fight', { to, fixed: true }); Object.assign(enc, C.GUIDE_FOES.enc(st)); enc.firstStrike = null; /* the coached first fight: no Flee, but you move first */ return setWander(st, { kind: 'fight', region, from, to, day: st.world.day, enc, text: C.GUIDE_FOES.text }); } }
+    { const f = st.world.flags, gd = C.guideOf(st); if (f.opening && !f.guide_none && !f.guide_off && !f.guide_done && !f[gd.won] && to === gd.zone && n.type === 'zone' && n.danger > 0) { st.world.calm = 0; const enc = wanderFight(st, region, 'fight', { to, fixed: true }); Object.assign(enc, gd.foes.enc(st)); enc.firstStrike = null; /* the coached first fight: no Flee, but you move first */ return setWander(st, { kind: 'fight', region, from, to, day: st.world.day, enc, text: gd.foes.text }); } }
     { const ph = C.proofHunt(st, region, from, to, days); if (ph) { st.world.calm = 0; return ph; } }
     for (let d = 1; d <= days; d++) {
       if (nb && W.bountyBase && rnd(st) < Math.min(W.bountyCap, W.bountyBase * nb)) { st.world.calm = 0; return hunterFight(st, region, from, to); }
@@ -1085,7 +1118,7 @@
     if (E && E.dungeon) { const D = C.DUNGEONS[E.dungeon], ds = dgState(st, E.dungeon);
       if (res.won) { ds.stage = E.floor; if (E.floor >= D.floors.length) { ds.cleared = true; ds.clearedDay = st.world.day; ds.clears++; dungeon = { id: E.dungeon, floor: E.floor, final: true, respawn: D.respawn || null }; } else dungeon = { id: E.dungeon, floor: E.floor, final: false }; }
       else { ds.stage = 0; dungeon = { id: E.dungeon, floor: E.floor, failed: true }; } }
-    if (res.won) { if (!st.world.flags.g_fight && E && E.guideFoes) st.world.flags.g_collectors = 1; st.world.flags.g_fight = 1; if (E && E.winFlag) st.world.flags[E.winFlag] = true; }
+    if (res.won) { if (E && E.guideFoes && E.guideFoes !== true) st.world.flags[E.guideFoes] = 1; else if (!st.world.flags.g_fight && E && E.guideFoes) st.world.flags.g_collectors = 1; st.world.flags.g_fight = 1; if (E && E.winFlag) st.world.flags[E.winFlag] = true; }
     if (dungeon && dungeon.final) C.lore(st, 'dungeon:' + dungeon.id);
     const proof = E && E.proofFor ? C.proofResult(st, E.proofFor, !!res.won) : null;
     if (res.won) {

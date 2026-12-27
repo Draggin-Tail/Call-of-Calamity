@@ -22,7 +22,7 @@ window.GAME_DATA.races = {
     namesM: ['Borin', 'Thrain', 'Brokk', 'Durgan', 'Gimrik', 'Kargin', 'Orsik', 'Torvald'], namesF: ['Hilda', 'Dagna', 'Gerda', 'Helga', 'Ingra', 'Sigrun', 'Thora', 'Baldra']
   },
   wood_elf: {
-    name: 'Wood Elf', active: true, factions: ['canopy'], home: 'sylvan_watch',
+    name: 'Wood Elf', active: true, factions: ['canopy'], home: 'seedwatch',
     desc: 'Guerilla rangers of the Canopy Wardens, defending the ancient forests.',
     trait: 'High mobility, and reduced damage from ranged attacks.', statMods: { mv: 1, jump: 1 }, rangedReduce: 10, jpRate: 1,
     names: ['Sylwen', 'Faelar', 'Ithil', 'Mirel', 'Taeris'],

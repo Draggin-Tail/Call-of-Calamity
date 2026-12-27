@@ -250,6 +250,11 @@
     return poseSheet('key/' + race + '/' + team + '/' + look, L, u); };
   const poseSheet = (path, L, u) => { const q = load(path), arm = armOf(u, L.weapon); if (arm) load('key/weapon/' + arm);
     return q.ok ? { im: q, key: L, arm, anim: /bow$/.test(arm) ? KEY_AIM : KEY, f: 300, k: 1.7, at: [.5, .84], tall: L.tall || .8 } : q.bad ? undefined : null; };
+  // A beast turned by the Greywither (its name starts with "Greyed") is its own sheet with the color drained out, made once per sheet.
+  const greyed = u => /^Greyed /.test((u.build && u.build.name) || u.n || u.name || '');
+  const drain = im => { if (im._grey) return im._grey; const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w; c.height = h;
+    g.drawImage(im, 0, 0); g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(196,204,206,.26)'; g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); return im._grey = c; };
   const monSheet = id => { const L = KEY_ART && KEY_MON[id]; if (!L) return undefined; const q = load('key/mon/' + id);
     if (L.arm) load('key/weapon/' + L.arm);
     return q.ok ? { im: q, key: L, arm: L.arm, anim: L.fly ? KEY_FLY : L.arm === 'bow' ? KEY_AIM : id === 'frost_colossus' ? KEY_GIANT : KEY, f: 300, k: L.k, at: [.5, L.at || .94], tall: L.tall } : q.bad ? undefined : null; };
@@ -265,7 +270,7 @@
     }
     if (u.skin) { const ks = monSheet(u.skin); if (ks !== undefined) return ks; }
     if (u.skin && SKINS[u.skin]) { const q = load('mon/' + u.skin); if (q.ok) return Object.assign({ im: q, ox: 0, oy: 0 }, SKINS[u.skin]); if (!q.bad) return null; } // one unit's own art
-    { const ks = monSheet(u.job); if (ks !== undefined) return ks; }
+    { const ks = monSheet(u.job); if (ks !== undefined) return ks && greyed(u) ? Object.assign({}, ks, { im: drain(ks.im) }) : ks; }
     if ((LPC || !GAI_MON[u.job]) && MON[u.job]) { const q = load('mon/' + u.job); if (q.ok) return Object.assign({ im: q, ox: 0, oy: 0 }, MON[u.job]); if (!q.bad) return null; }
     if (GAI && GAI_MON[u.job]) { const q = load('gai/mon/' + u.job); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: GAI_MON[u.job] }; if (!q.bad) return null; }
     const team = u.team === 'P' ? 'ally' : 'enemy', race = (u.build && u.build.race) || u.race || 'human';

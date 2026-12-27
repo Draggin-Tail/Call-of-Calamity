@@ -124,7 +124,7 @@
     ['highspire_rest', 'Highspire Rest', 'elven_realms', 'poi', 0.135, 0.175, 'A cairn-shrine high on the ridge, with a view of the whole forest.', { choice: 'highspire_rest' }],
     ['whitepan', 'The Whitepan', 'elven_realms', 'zone', 0.225, 0.31, 'A dazzling salt flat. Travellers lose a day to the glare and the silence.', { danger: 1 }],
     ['glass_hollow', 'Glass Hollow', 'elven_realms', 'poi', 0.235, 0.355, 'A crater where lightning once fused the salt into green glass.'],
-    ['seedwatch', 'Seedwatch', 'elven_realms', 'hamlet', 0.165, 0.345, 'Seed-keepers guard the forest’s last stands of rare trees.'],
+    ['seedwatch', 'Seedwatch', 'elven_realms', 'hamlet', 0.165, 0.345, 'Clan Fernwake lives here: seed-keepers, who guard the forest’s last stands of rare trees.', { shop: ['longbow', 'traveler_boots', 'healer_locket'] }],
     ['fernmouth', 'Fernmouth', 'elven_realms', 'village', 0.145, 0.415, 'A fishing village where the forest meets the sea.', { shop: ['traveler_boots', 'healer_locket'] }],
     // ---- Elven Realms: the Pearl Isles ----
     ['pearl_shallows', 'Pearl Shallows', 'elven_realms', 'zone', 0.115, 0.52, 'Warm shallows full of divers, and of things that bite divers.', { land: 'isle', danger: 1 }],
