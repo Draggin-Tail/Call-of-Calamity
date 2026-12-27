@@ -56,6 +56,38 @@ LOOKS = {
     ('wood_elf', 'warrior'): {'src': 'wood_elf_warrior.jpg', 'sat': 12, 'teal': True, 'bit': 60},
     ('wood_elf', 'squire_f'): {'src': 'wood_elf_squire_f.jpg', 'bit': 60},
     ('wood_elf', 'scout'): {'src': 'wood_elf_scout.jpg', 'cloth': 'cloak', 'sat': 10, 'teal': True, 'both': True, 'bit': 60, 'head': 14},
+    ('wood_elf', 'squire'): {'src': 'wood_elf_squire.jpg', 'cloth': 'tunic', 'sat': 12, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'scout_f'): {'src': 'wood_elf_scout_f.jpg', 'cloth': 'forest', 'teal': True, 'both': True, 'bit': 60, 'head': 14},
+    ('wood_elf', 'acolyte'): {'src': 'wood_elf_acolyte.jpg', 'cloth': 'loden', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'acolyte_f'): {'src': 'wood_elf_acolyte_f.jpg', 'cloth': 'linen', 'teal': True, 'both': True, 'bit': 60, 'head': 14},
+    ('wood_elf', 'apprentice'): {'src': 'wood_elf_apprentice.jpg', 'cloth': 'coat', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'apprentice_f'): {'src': 'wood_elf_apprentice_f.jpg', 'cloth': 'tan', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'archer'): {'src': 'wood_elf_archer.jpg', 'cloth': 'forest', 'teal': True, 'both': True, 'bit': 60, 'head': 30},
+    ('wood_elf', 'archer_f'): {'src': 'wood_elf_archer_f.jpg', 'cloth': 'forest', 'teal': True, 'both': True, 'bit': 60, 'head': 50},
+    ('wood_elf', 'sentinel'): {'src': 'wood_elf_sentinel.jpg', 'sat': 14, 'teal': True, 'bit': 60},
+    ('wood_elf', 'sentinel_f'): {'src': 'wood_elf_sentinel_f.jpg', 'sat': 14, 'teal': True, 'bit': 60},
+    ('wood_elf', 'bulwark'): {'src': 'wood_elf_bulwark.jpg', 'cloth': 'skirt', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'bulwark_f'): {'src': 'wood_elf_bulwark_f.jpg', 'sat': 14, 'teal': True, 'bit': 60},
+    ('wood_elf', 'rogue'): {'src': 'wood_elf_rogue.jpg', 'cloth': 'tunic', 'sat': 14, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'rogue_f'): {'src': 'wood_elf_rogue_f.jpg', 'cloth': 'coat', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'monk'): {'src': 'wood_elf_monk.jpg', 'cloth': 'greysash', 'head': 0},
+    ('wood_elf', 'monk_f'): {'src': 'wood_elf_monk_f.jpg', 'cloth': 'linen', 'sat': 14, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'berserker'): {'src': 'wood_elf_berserker.jpg', 'tall': 242, 'cloth': 'coat', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'berserker_f'): {'src': 'wood_elf_berserker_f.jpg', 'cloth': 'coat', 'teal': True, 'both': True, 'bit': 60, 'head': 60},
+    ('wood_elf', 'marksman'): {'src': 'wood_elf_marksman.jpg', 'cloth': 'loden', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'marksman_f'): {'src': 'wood_elf_marksman_f.jpg', 'cloth': 'loden', 'teal': True, 'both': True, 'bit': 60, 'head': 20},
+    ('wood_elf', 'wizard_f'): {'src': 'wood_elf_wizard_f.jpg', 'tall': 250, 'cloth': 'bracken', 'hat': 'peak', 'teal': True, 'both': True, 'bit': 60, 'head': 60},
+    ('wood_elf', 'bard'): {'src': 'wood_elf_bard.jpg', 'cloth': 'umber', 'hat': True, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'bard_f'): {'src': 'wood_elf_bard_f.jpg', 'cloth': 'forest', 'hat': True, 'teal': True, 'both': True, 'bit': 60, 'head': 20},
+    ('wood_elf', 'shaman'): {'src': 'wood_elf_shaman.jpg', 'cloth': 'forest', 'teal': True, 'both': True, 'bit': 60, 'head': 40},
+    ('wood_elf', 'shaman_f'): {'src': 'wood_elf_shaman_f.jpg', 'cloth': 'khaki', 'teal': True, 'both': True, 'bit': 60, 'head': 50},
+    ('wood_elf', 'wizard'): {'src': 'wood_elf_wizard.jpg', 'tall': 250, 'cloth': 'coat', 'hat': 'peak', 'teal': True, 'both': True, 'bit': 60, 'head': 20},
+    ('wood_elf', 'cleric_f'): {'src': 'wood_elf_cleric_f.jpg', 'sat': 14, 'teal': True, 'bit': 60},
+    ('wood_elf', 'druid_m'): {'src': 'wood_elf_druid_m.jpg', 'cloth': 'coat', 'teal': True, 'both': True, 'bit': 60, 'head': 60},
+    ('wood_elf', 'druid'): {'src': 'wood_elf_druid.jpg', 'cloth': 'forest', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'tracker'): {'src': 'wood_elf_tracker.jpg', 'cloth': 'umber', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'tracker_f'): {'src': 'wood_elf_tracker_f.jpg', 'cloth': 'forest', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'cleric'): {'src': 'wood_elf_cleric.jpg', 'sat': 14, 'teal': True, 'bit': 60},
     ('human', 'squire'): {'src': 'human_squire.jpg', 'mirror': 'short'},
     ('human', 'squire_f'): {'src': 'human_squire_f.jpg', 'mirror': 'long', 'sat': 34},
     ('human', 'scout'): {'src': 'human_scout.jpg', 'mirror': 'short', 'green': True},
@@ -346,6 +378,8 @@ def zones(key, at, shape, W, down, hat):
             d.rectangle([pt(cx, cy - 30), pt(cx + rx + min(down, 20), cy + 30)] if lying else [pt(cx - 44, cy), pt(cx + 38, cy + ry - 8 + down)], fill=255)
         if hat and not lying:                                                # a wide brim, or a ponytail
             d.ellipse([pt(cx - 78, cy - 55), pt(cx + 78, cy + 12)], fill=255)
+        if hat == 'peak':                                                    # a pointed hat
+            d.rectangle([pt(cx - 68, cy - 80), pt(cx + 48, cy + 45)] if lying else [pt(cx - 80, cy - 90), pt(cx + 90, cy + (34 if key[0] > 1 else 8))], fill=255)
     return pic(head), pic(lambda m: ImageDraw.Draw(m).polygon([pt(*q) for q in TUNIC[key]], fill=255))
 
 
@@ -405,6 +439,11 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, bea
              'cloak': lambda: (H >= 18) & (H < 48) & (S > 72) & (V > 36) & (V < 185),
              'tan': lambda: (H >= 5) & (H < 32) & (S > 92) & (V > 58) & (V < 185),
              'tunic': lambda: zone[1] & ((H < 21) | (H > 172)) & (S > 84) & (V > 46) & (V < 185),    # bare arms: only the tunic
+             'umber': lambda: (H >= 4) & (H < 32) & (S > 92) & (V > 46) & (V < 185) & ~((H < 15) & (V > 132)),    # a brown coat, not her hands
+             'khaki': lambda: (H >= 9) & (H < 42) & (S > 52) & (S < 175) & (V > 44) & (V < 215) & ~((H < 13) & (V > 118)),
+             'bracken': lambda: (S < 160) & (V > 36) & (V < 146) & ~((H < 15) & (V > 118)),       # an olive tunic and a dark cloak
+             'linen': lambda: zone[1] & (H >= 8) & (H < 34) & (S > 34) & (S < 134) & (V > 66) & (V < 225),     # a pale tunic, not bare arms
+             'skirt': lambda: zone[1] & (np.arange(hh)[:, None] > hh * (.6 if ww > 1.8 * hh else .5)) & (S > 48) & (V > 22) & (V < 110),   # the cloth under a breastplate
              'olive': lambda: (H >= 9) & (H < 40) & (S > 30) & (S < 97) & (V > 50) & (V < 185)}[cloth]()
         if cloth == 'habit':                                                  # the white head cloth and its folds stay white
             white = cv2.morphologyEx(((S < 70) & (V > 203) & (f[..., 3] > 0)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
@@ -504,7 +543,7 @@ def build(race, look, d):
     sheets = {t: Image.new('RGBA', (CELL * 4, CELL * 4)) for t in (('npc',) if race == 'npc' else ('ally', 'enemy'))}   # a named character has one sheet for both sides
     for (r, c), f in figs.items():
         ax, ay = stands_at(f, c == 3 and r % 2)
-        zone = zones((r, c), at[(r, c)], f.shape, pic.shape[1], d['head'], look in ('inquisitor', 'inquisitor_f', 'ranger_f')) if at else None
+        zone = zones((r, c), at[(r, c)], f.shape, pic.shape[1], d['head'], d.get('hat') or look in ('inquisitor', 'inquisitor_f', 'ranger_f')) if at else None
         for t, sh in sheets.items():
             g = red_cloth(f, d.get('green'), d.get('sat', 24), d.get('deep'), d.get('cloth'), d.get('bit', 250), d.get('both'), d.get('beard', 0), zone, d.get('teal')) if t == 'enemy' else f
             if t == 'enemy' and d.get('glow'):                               # flames and sparks stay blue
