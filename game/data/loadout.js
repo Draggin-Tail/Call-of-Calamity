@@ -139,7 +139,7 @@
   L.derive = function (classId, gear, passiveIds, raceId, level) {
     const D = G(), cls = D.classes[classId] || {}, gearIds = L.cleanGear(classId, gear || {}, passiveIds);
     const innate = L.innateOf(classId), pas = [...innate.filter(id => !(passiveIds || []).includes(id)), ...(passiveIds || [])];
-    const sources = [], d = { stat: { hp: 0, spd: 0, mv: 0, jump: 0, castHaste: 0 }, cost: {}, power: {}, armor: 0, res: 0, bloodiedArmor: 0, bloodiedRes: 0, painPower: 0, painK: cls.painK || 0, painMove: cls.painMove || 0, innateRage: cls.innateRage || 0, elemRes: {}, immune: [], absorb: [], pa: cls.pa || 0, ma: cls.ma || 0, coefs: {}, crit: 0, guard: false, gear: gearIds, passives: pas };
+    const sources = [], d = { stat: { hp: 0, spd: 0, mv: 0, jump: 0, castHaste: 0 }, cost: {}, power: {}, armor: 0, res: 0, bloodiedArmor: 0, bloodiedRes: 0, painPower: 0, painK: cls.painK || 0, painMove: cls.painMove || 0, startCommand: cls.startCommand || 0, innateRage: cls.innateRage || 0, elemRes: {}, immune: [], absorb: [], pa: cls.pa || 0, ma: cls.ma || 0, coefs: {}, crit: 0, guard: false, gear: gearIds, passives: pas };
     let mana = 0, regen = 0;
     const worn = { pa: 0, ma: 0, hp: 0, mana: 0 };   // what gear adds: it grows with its own tier, not with the unit's level
     const take = (src, id, kind) => {
@@ -793,6 +793,7 @@
   L.costDelta = (u, A) => { let d = 0; const S = SSR(); if (u && u.st && A && (A.isAttack || (A.tags || []).includes('weapon'))) for (const k in S) if (S[k].weaponCostDelta && u.st[k] > 0) d += S[k].weaponCostDelta;
     if (u && u.st && A && L.isSpell(A)) for (const k in S) if (S[k].spellCostDelta && u.st[k] > 0) d += S[k].spellCostDelta;   // Nulled (Null Ground)
     if (u && A && (A.k === 'move' || (A.tags || []).includes('dash')) && L.bound(u, 'curfew')) d += G().combatRules.laws.dashCost;   // Curfew
+    if (u && A && A.comboFast && L.shadeCombo(u.shadeNow != null ? u.shadeNow : u.shade)) d -= 1;   // Void Lance with 3 or more Charge (user, 2026-12-27)
     return d; };
   L.cooldownsFrozen = u => { const S = SSR(); return !!(u && u.st) && Object.keys(S).some(k => S[k].freezeCooldowns && u.st[k] > 0); };
   // One doctrine per team: the one declared last by a Warlord still standing. Allies beside their side's banner ignore the drawback.

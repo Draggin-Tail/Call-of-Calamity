@@ -15,7 +15,7 @@ const strike=(w,t)=>{LO.pv.before(w,AB[w.attackId],t);resolveAct(w,w.attackId,t,
 ok('every class lists real skills; nothing dropped is left',['warlord','ascetic','archer','marksman','tracker','warden'].every(c=>C[c].ab.length===10&&C[c].ab.every(x=>AB[x]))&&!['pincer','spirit_tithe','snap_shot','cripple_shot','deadeye','flash_trap'].some(x=>AB[x]));
 ok('every choice names its skill',Object.keys(AB).filter(x=>AB[x].choose).every(x=>AB[x].choose.every(v=>AB[v]&&(AB[v].of===x||(AB[v].mix||[]).some(i=>x==='mix_'+i)))));
 // ---- Warlord
-setup('warlord');ok('an order needs Command',/Needs 1 Command/.test(blockReason(u,'hold_order')));
+setup('warlord');ok('he starts a fight with 1 Command',u.command===1);u.command=0;ok('an order needs Command',/Needs 1 Command/.test(blockReason(u,'hold_order')));
 await go('command_strike',f);ok('Command Strike marks one foe',f.st.command_mark>0&&RW.mark(u)===f);
 P(a,5,3);strike(a,f);ok('an ally striking the mark gives 1 Command',u.command===1,u.command);strike(u,f);ok('his own strikes give none',u.command===1);
 g.x=3;g.y=4;await go('command_strike',g);ok('one mark at a time',!(f.st.command_mark>0)&&RW.mark(u)===g);
