@@ -262,7 +262,7 @@ window.GAME_DATA.classes = {
     signature: 'Shadow nightblade who links rifts across the field and spends built-up Charge in dark bursts.'
   },
   warlord: {
-    name: 'Warlord', command: 'Banner', g: 'Wl', role: 'tank', tier: 3, requires: ['warrior', 'archer'],
+    startCommand: 1, name: 'Warlord', command: 'Banner', g: 'Wl', role: 'tank', tier: 3, requires: ['warrior', 'archer'],
     hp: 48, pa: 12, ma: 5, spd: 8, mv: 4, jump: 1, guard: 1,
     ab: ['command_strike', 'hold_order', 'advance', 'strike_order', 'fight_as_one', 'doctrine', 'banner_plant', 'overrun', 'rally_cry', 'hold_charge'], jpScale: 0.9,
     arch: 'hybrid',

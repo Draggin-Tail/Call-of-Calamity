@@ -134,7 +134,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       wpn: dv.wpn, attackId: dv.attackId, armor: dv.armor, bldArmor: dv.bloodiedArmor, bldRes: dv.bloodiedRes, rangedReduce: dv.rangedReduce, apBonus: dv.apBonus || 0, innateRage: dv.innateRage || 0, longOdds: dv.longOdds || 0, saddle: dv.saddle || 0, pas: new Set(dv.passives), slotted: lo.passives || [], witchfire: dv.witchfire || 0, wf: 0, statusImmune: dv.statusImmune || null, witness: dv.witness || 0, shorten: dv.shorten || null, law: null, collector: dv.collector || 0, goodCredit: dv.goodCredit || 0, credit: 0, due: 0, dueLater: 0, liens: [], pushImmune: dv.pushImmune, res: dv.res, elemRes: dv.elemRes,
       crit: dv.crit, canGuard: dv.guard, mana: dv.manaMax, manaMax: dv.manaMax, manaRegen: dv.manaRegen,
       gearIds: dv.gear, passiveIds: dv.passives, x: pos[0], y: pos[1], meter: CR.turn.startingMeter, guard: false, charge: 0, cd: {}, st: newSt(),
-      castHaste: stat.castHaste || 0, painPower: dv.painPower || 0, painMove: dv.painMove || 0, quarry: null, aim: 0, arrow: null, shotList: null, arrowTurn: -1, metaNow: null, cast: null, hasMovedThisTurn: false, movedAny: false, trig, tf: {}, bf: {}, armed: [], usedAb: new Set(), dead: false
+      castHaste: stat.castHaste || 0, painPower: dv.painPower || 0, painMove: dv.painMove || 0, command: dv.startCommand || 0, quarry: null, aim: 0, arrow: null, shotList: null, arrowTurn: -1, metaNow: null, cast: null, hasMovedThisTurn: false, movedAny: false, trig, tf: {}, bf: {}, armed: [], usedAb: new Set(), dead: false
     }, bare, trigOf(bare));
   }
   // Point costs after the secondary penalty, passives and gear.
