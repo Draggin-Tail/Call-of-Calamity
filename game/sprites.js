@@ -231,6 +231,7 @@
   const KEY_ARMS = { sword: 'sword', mace: 'mace', dagger: 'dagger', wand: 'wand', handxbow: 'handxbow', javelin: 'javelin', axe: 'axe', greatsword: 'greatsword', katana: 'katana', maul: 'maul', bow: 'bow', crossbow: 'crossbow', staff: 'staff', polearm: 'halberd', spear: 'spear', instrument: 'lute' };
   // where the fist closes on each picture, px in from its left end (tools/key_sprites/build.py weapons() prints these)
   const KEY_HOLD = { sword: 17, dagger: 16, axe: 21, mace: 18, katana: 17, greatsword: 22, maul: 31, spear: 80, halberd: 78, javelin: 68, claws: 38, bow: 28, crossbow: 51, handxbow: 15, staff: 74, wand: 15, lute: 25, rapier: 17 };
+  const KEY_EDGE = ['axe', 'halberd', 'katana']; // one cutting edge, drawn on the picture's lower side
   function armOf(u, own) { const w = u && u.wpn, f = w && w.family; if (!f) return own;
     if (f === 'fist') return own === 'claws' || /claw/i.test(w.id || '') ? 'claws' : null;
     return own === 'rapier' && f === 'sword' ? own : KEY_ARMS[f] || own; }
@@ -346,7 +347,7 @@
     g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     g.translate(px, py); g.scale(flip ? -1 : 1, breath);
     const own = sh.key.big, grip = armed && (own ? sh.key.grip : sh.key.grip === 'B' ? KEY_GRIP_B : KEY_GRIP)[pose], wp = grip && sh.arm && load('key/weapon/' + sh.arm);
-    if (wp && wp.ok) { const z = own ? own * size * 1.7 / sh.k / FF : size / FF; g.save(); g.translate((grip[0] - ax) * size, (grip[1] - ay) * size); g.rotate(grip[2] * Math.PI / 180); if (grip[2] > 90) g.scale(1, -1); /* pointing left: kept the right way up */
+    if (wp && wp.ok) { const z = own ? own * size * 1.7 / sh.k / FF : size / FF; g.save(); g.translate((grip[0] - ax) * size, (grip[1] - ay) * size); g.rotate(grip[2] * Math.PI / 180); if (grip[2] > 90 || (pose === 4 && KEY_EDGE.includes(sh.arm))) g.scale(1, -1); /* pointing left: kept the right way up; raised: the edge leads the swing */
       g.drawImage(wp, -KEY_HOLD[sh.arm] * z, -wp.height / 2 * z, wp.width * z, wp.height * z); g.restore(); } // the fist covers the grip
     g.drawImage(src, sx, sy, FF, FF, -ax * size, -ay * size, size, size);
     g.restore();
