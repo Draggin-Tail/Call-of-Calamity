@@ -170,7 +170,10 @@ function step(E,u){
       if(v>0)v-=alive().filter(f=>f.team===u.team&&dist(f,c)<=rad).length*(A.k==='rod'?3:AI_OWN*LO.base(u,A)/lvl);
       if(v>bv){bv=v;best={x:c.x,y:c.y}}}
     return best&&bv>=4?[Math.min(24,bv),best]:null};
-  const heal=(a,t)=>{const A=LO.resolve(u,AB[a]),P=effP(u,A,a),lk=A.linkToo&&t===u?LO.linkOf(u):null,miss=Math.max(t.max-t.hp,lk?lk.max-lk.hp:0);if(miss<Math.max(3*lvl,P*0.4))return 0;const v=Math.min(P*LO.triageMult(A,t),miss)/lvl*(t.hp<t.max*AI.healBelowFraction?1.6:1)*(PLAN?PLAN.heal:1)+ally(A,t);return u.bless>0&&LO.manaCost(AB[a])>0?v*1.15:v};
+  // Healing already cast at this friend and still on its way (Heal has a cast time): not to be given twice. Half counts for one who may fall before it lands.
+  const healDue=t=>{let s=0;for(const m of alive()){const K=m.cast,A0=K&&m.team===u.team&&AB[K.a];if(!A0||A0.k!=='heal')continue;const A=LO.resolve(m,A0),on=A.self?m:K.tile;
+    if(K.t===t||(A.area&&on&&dist(on,t)<=(A.radius||1)))s+=effP(m,A0,K.a)*LO.triageMult(A,t)}return s&&t.hp<t.max*0.35&&foes.some(f=>!hidden(f,u)&&dist(f,t)<=(f.mv||3)+reachOf(f))?s*0.5:s};
+  const heal=(a,t)=>{const A=LO.resolve(u,AB[a]),P=effP(u,A,a),lk=A.linkToo&&t===u?LO.linkOf(u):null,miss=Math.max(t.max-t.hp-healDue(t),lk?lk.max-lk.hp:0);if(miss<Math.max(3*lvl,P*0.4))return 0;const v=Math.min(P*LO.triageMult(A,t),miss)/lvl*(t.hp<t.max*AI.healBelowFraction?1.6:1)*(PLAN?PLAN.heal:1)+ally(A,t);return u.bless>0&&LO.manaCost(AB[a])>0?v*1.15:v};
   // Shaman: a totem is worth what its aura adds to the allies (and takes from the foes) it newly covers, more when it joins the network.
   const totemPlan=(a,A)=>{const R=CR.totems,mine=totems.filter(t=>t.owner===u);let best=null,bv=0;
     const covered=(m,kind)=>mine.some(t=>t.totem===kind&&dist(t,m)<=R.radius&&t.turns>1);
@@ -310,17 +313,6 @@ function step(E,u){
     if(fx.roused)return self(n3&&hpOf(u)>0.45?2+n3*1.3+(pals.some(m=>near(m,2)&&hpOf(m)<hpOf(u))?2:0):0);
     if(fx.not_yet)return self(n3&&hpOf(u)<0.6&&!(u.st.not_yet>0)?9:0);
     if(fx.undying){for(const t of targets(u,a)){const n=threat(t);if(n&&hpOf(t)<0.55&&!(t.st.undying>0))onU(t,3+n*2+(0.55-hpOf(t))*14)}return}
-    if(fx.mx_strong||fx.mx_wide||fx.mx_fumes){ // the Alchemist: only with a mixture ready to throw, and someone it is worth it for
-      const S=LO.rw.expand(u.ab,u).filter(x=>AB[x]&&AB[x].mix&&manaCost(u,x)+A.m<=u.mana&&cost(u,x)+A.c<=L&&!blockReason(u,x)&&(AB[x].k==='dmg'||AB[x].k==='heal'));if(!S.length||(fx.mx_strong&&u.st.mx_wide>0)||(fx.mx_wide&&u.st.mx_strong>0)||Object.keys(fx).some(k=>u.st[k]>0))return;
-      let v=0;for(const x of S){const R=LO.resolve(u,AB[x]),n=LO.base(u,R)/lvl,bad=R.k==='dmg',P1=bad?vis:mates.filter(m=>!m.obj&&!m.totem&&hpOf(m)<0.75);
-        for(const t of P1){if(!canHit(u,R,u,t))continue;const more=by(t,1,P1)-1,own=bad?by(t,1,mates.filter(m=>!m.obj)):0,room=bad?t.hp/lvl:(t.max-t.hp)/lvl;
-          v=Math.max(v,fx.mx_strong?Math.min(n*0.6,Math.max(0,room-n))*0.9:fx.mx_wide?more*Math.min(n*0.6,8)-own*n*0.9:(1+more*0.3)*n*0.3)}}
-      return self(v)}
-    if(fx.skyfall){if(u.st.skyfall>0||u.cast)return; // Skyfall: worth it when the best spell is blocked, or would run through a friend
-      const S=u.ab.filter(x=>spells(x)&&N.skies(AB[x]));if(!S.length)return;
-      const best=()=>{let b=0;for(const x of S){const R=LO.resolve(u,AB[x]);for(const f of vis){if(!inRange(u,aimSpec(R),f.x,f.y))continue;if(groundTargeted(R)){const fp=aoeFootprint(u,R,f);if(fp.blocked||!fp.hit.has(f.x+','+f.y)||pals.some(m=>fp.hit.has(m.x+','+m.y)))continue}else if(!canHit(u,R,u,f))continue;b=Math.max(b,Math.min(f.hp,LO.elemHit(LO.base(u,R)*LO.nw.skyMult(u,R),f,LO.pv.elementOf(R)))/lvl*foc(f))}}return b};
-      const now=best();u.st.skyfall=1;let then;try{then=best()}finally{u.st.skyfall=0}return self(then>now?(then-now)*0.9:0)}
-    if(fx.linger){if(u.st.linger>0||u.cast)return;const S=u.ab.filter(x=>spells(x)&&reachFoe(x));if(!S.length)return;const crowd=Math.max(0,...vis.map(f=>near(f,1)));return self(1+crowd*A.lingerPer/lvl*1.1)}
     if(A.playOn)return self(!u.playing&&vis.some(f=>dist(f,u)<=7)?4:0);
     if(fx.dread_chain){for(const t of pick(a,targets(u,a)))if(!(t.st.dread_chain>0)&&!isBlocked(t,'forcedMove'))onU(t,2+(reachOf(t)>=AI.rangedMinRange?3.5:0)+(1-hpOf(t)));return}
     if(fx.soul_claim){if(LO.minionRoom(units,u)<1)return;for(const t of pick(a,targets(u,a)))if(!(t.st.soul_claim>0))onU(t,1.5+(1-hpOf(t))*7);return}
@@ -357,8 +349,33 @@ function step(E,u){
   const thrifty=a=>{const A=AB[a];if(!farOff||!A||A.k!=='buff'||A.enchant||!(mc(a)>0))return true;const fx=A.fx||{},ks=Object.keys(fx);if(!ks.length||fx.shield)return true;
     return ks.some(k=>k==='regen'?fresh.some(m=>m.hp<m.max*0.9):k==='clarity'?fresh.some(m=>m.manaMax&&m.mana<m.manaMax*0.8):typeof turnsOf(fx[k])==='number'&&turnsOf(fx[k])>2)};
   let atObj=false;
-  const build=()=>{const C=[];
-  for(const a of ok){if(!thrifty(a))continue;const A=LO.resolve(u,AB[a]);
+  // Set-ups (2026-12-26): a metamagic, Quick Cast or an Alchemist's modifier does nothing by itself and ends with the turn. So it is scored together with the
+  // skill it serves, from this tile, at the AP of both: [value of the boosted skill, cast the set-up, set-up, kill, AP of both, the skill]. Scored apart, the skill
+  // (worth more) went first and the set-up was thrown away.
+  const SETUPS=['widen','reach','twin','linger','skyfall','quickcast','mx_strong','mx_wide','mx_fumes'];
+  const serves=(k,x)=>{const X=AB[x];if(!X||X.isAttack||SETUPS.some(z=>X.fx&&X.fx[z]))return false;if(k.startsWith('mx_'))return !!X.mix;if(!LO.isSpell(X)||X.k==='self'||X.k==='summon')return false;
+    return k==='quickcast'?X.c>=2:X.k!=='dmg'?false:k==='widen'?!!(X.widen||X.widenSplash):k==='twin'?!!X.twin:k==='skyfall'?LO.nw.skies(X):k==='linger'?LO.nw.shapes(X):true};
+  const top=C=>C.reduce((b,c)=>c[0]>(b?b[0]:0)?c:b,null);
+  const PLAINLY=new Set(['linger','quickcast','mx_fumes']);   // these don't change what the skill scores, so its plain score serves
+  const setupPlan=(k,a,A,C,plain)=>{const plainOf=x=>{if(!plain.has(x))plain.set(x,top(build([x])));return plain.get(x)};if(u.st[k]>0||(k==='mx_strong'&&u.st.mx_wide>0)||(k==='mx_wide'&&u.st.mx_strong>0))return;const pay=cost(u,a),had=u.st[k];
+    for(const x of LO.rw.expand(u.ab,u)){if(!serves(k,x)||u.cd[x]>0||(AB[x].ct>0&&u.cast)||mc(a)+mc(x)>u.mana||blockReason(u,x))continue;
+      let b=null,cx=0;u.st[k]=1;try{cx=cost(u,x);if(pay+cx<=L&&!PLAINLY.has(k))b=top(build([x]))}finally{if(had===undefined)delete u.st[k];else u.st[k]=had}
+      if(PLAINLY.has(k)&&pay+cx<=L)b=plainOf(x);
+      if(!b)continue;let v=b[0];
+      if(k==='linger')v+=1+Math.max(0,...foes.filter(f=>!hidden(f,u)).map(f=>near(f,1)))*(A.lingerPer||0)/lvl*1.1;
+      if(k==='mx_fumes')v*=1.12;
+      if(k==='quickcast')v+=0.2;else{const b0=plainOf(x);if(v-(b0?b0[0]:0)<1)continue}
+      C.push([v,()=>act(u,a,u),a,b[3],pay+cx,x])}};
+  // Metamagic already on this unit: what it adds to a spell on these foes (the splash of Widen, Twin's second cast or chains)
+  const metaV=(a,A,ts)=>{const wd=u.st.widen>0&&A.widenSplash,tw=u.st.twin>0&&A.twin;if(!(wd||tw)||A.k!=='dmg'||!LO.isSpell(A))return 0;const M=CR.metamagic;let v=0;
+    for(const t of ts){if(wd)for(const f of alive()){if(f===t||f.obj||f.totem||dist(f,t)>M.splashRadius||(f.team!==u.team&&hidden(f,u)))continue;const d=est(a,f)*M.splashFraction,w=d/lvl+rider(A,f);v+=f.team===u.team?-AI_OWN*w:w*foc(f)+(d>=f.hp?12:0)}
+      if(tw&&A.twin==='repeat'){const d=est(a,t);if(d<t.hp)v+=d*M.twinFraction/lvl*foc(t)+rider(A,t)+(d*(1+M.twinFraction)>=t.hp?12:0);else if(foes.some(f=>f!==t&&!hidden(f,u)&&!f.totem&&canHit(u,A,u,f)))v+=d*M.twinFraction/lvl*0.8}
+      if(tw&&A.twin==='chain'){const f=foes.filter(f=>f!==t&&!hidden(f,u)&&!f.totem&&dist(f,t)<=M.chainRange).sort((p,q)=>dist(p,t)-dist(q,t))[0];if(f)v+=est(a,f)*M.chainFraction/lvl*foc(f)}
+      if(tw&&A.twin==='pull2')v+=2}
+    return v};
+  const build=only=>{const C=[],plain=new Map();
+  for(const a of only||ok){if(!thrifty(a))continue;const A=LO.resolve(u,AB[a]);
+    const su=A.k==='self'&&A.fx&&SETUPS.find(k=>A.fx[k]);if(su){if(!only)setupPlan(su,a,A,C,plain);continue}
     if(A.nw){newPlan(a,A,C);continue}
     if(A.place){const p=placePlan(a,A);if(p)C.push([p[0],p[1],a]);continue}
     if(A.k==='zone'){const p=rainPlan(a,A);if(p)C.push([p[0],()=>act(u,a,null,p[1]),a]);continue}
@@ -424,12 +441,13 @@ function step(E,u){
           if(LO.friendly(A)){let ko=false;for(const f of standing())if(f.team===u.team&&!f.gate&&fp.hit.has(f.x+','+f.y)){const d=est(a,f)*shareAt(fp,A,f,aim);if(f.totem)v-=Math.min(d,f.hp)/lvl*0.5;else{ko=ko||d>=f.hp;v-=AI_OWN*(d/lvl+rider(A,f))*sure(f)}}if(ko)continue;
             if(led&&reachOf(led)<=1){const m=mates.filter(m=>m!==u&&!fp.hit.has(m.x+','+m.y)&&dist(m,led)<=(led.mv||3)+1).length;if(m)v-=0.35*AI_OWN*Math.max(1,LO.base(u,A)/lvl*0.7)}}   // it would carry the cast in among friends
           if(A.k==='dmg')for(const f of totems)if(f.totem==='keg'){if(f.owner===u&&fp.hit.has(f.x+','+f.y))v+=kegV(f)}else if(f.team!==u.team&&fp.hit.has(f.x+','+f.y)){const d=est(a,f)*shareAt(fp,A,f,aim);v+=LO.nw.fooled(f)?d/lvl+1.5:Math.min(d,f.hp)/lvl*0.5+(d>=f.hp?5:0)}
+          if(v>0&&!A.widenSplash)v+=metaV(a,A,foes.filter(f=>onTiles(f,fp.hit)&&!f.totem))*(late?STAY:1);
           if(A.wild&&v>0)v+=foes.filter(f=>onTiles(f,fp.tiles)).length*1.5;
           if(A.well&&v>0){const mine=wells.find(w=>w.owner===u),n=[...fp.hit].length;v+=n*2.5+(n>1?3:0);if(mine&&foes.some(f=>dist(f,mine)<=mine.radius))v*=0.5} // the well lingers and sets up other spells
           if(A.corpse&&v>0&&u.ab.some(x=>AB[x]&&AB[x].corpseRaise)&&LO.minionRoom(units,u)>0&&corpses.length<2)v-=4; // keep the last body for a raise
           if(A.dashLine&&v>0){const c=dashCells(u,A,aim);let end=null;for(const p of c)if(!at(p.x,p.y)&&!noStop(p.x,p.y))end=p;if(!end)v=0;else{const n=near(end,1);if(u.hp<u.max*0.5)v-=n*3}}
           if(v>0)C.push([v,()=>act(u,a,led,aim,late?(led?'follow':'spot'):undefined),a])}}
-      else for(const t of pick(a,targets(u,a))){if(LO.nw.rushFails(u,a,t))continue;const d=A.k==='dmg'?est(a,t):0,v=t.totem==='keg'?kegV(t):t.totem&&!LO.nw.fooled(t)?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl*foc(t)+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3+(A.law?LO.lawAI(u,A,t):0)+(A.lien||A.compound?LO.ledgerAI(u,A,t):0)+bias(A,t);if(v>0)C.push([v,()=>act(u,a,t),a,A.k==='dmg'&&d>=t.hp&&!t.totem?t:null])}   // the 4th: a foe it kills
+      else for(const t of pick(a,targets(u,a))){if(LO.nw.rushFails(u,a,t))continue;const d=A.k==='dmg'?est(a,t):0,v=t.totem==='keg'?kegV(t):t.totem&&!LO.nw.fooled(t)?Math.min(d,t.hp)/lvl*0.5+(d>=t.hp?5:0):d/lvl*foc(t)+rider(A,t)+(A.k==='debuff'?1:0)+(d>=t.hp?12:0)+(1-t.hp/t.max)*3+(A.law?LO.lawAI(u,A,t):0)+(A.lien||A.compound?LO.ledgerAI(u,A,t):0)+bias(A,t)+(t.totem?0:metaV(a,A,[t]));if(v>0)C.push([v,()=>act(u,a,t),a,A.k==='dmg'&&d>=t.hp&&!t.totem?t:null])}   // the 4th: a foe it kills
       continue}
     if(A.k==='heal'){if(groundTargeted(A)){for(const t of alive().filter(f=>f.team===u.team&&f.hp<f.max)){const g=areaUnits(u,A,{x:t.x,y:t.y});const v=g.reduce((s,m)=>s+(m.team===u.team?heal(a,m):-(m.hp<m.max?AI_OWN*Math.min(effP(u,A,a),m.max-m.hp)/lvl*(m.hp<m.max*AI.healBelowFraction?1.6:1)+2:0)),0)+echoV(A,t,effP(u,A,a));if(v>0)C.push([v,()=>act(u,a,null,{x:t.x,y:t.y}),a])}}
       else{const paid=A.hpCostPct?u.hp*A.hpCostPct/lvl*(u.hp<u.max*0.5?1.5:1):0;   // a heal bought with the healer's own HP (Blood Offering) has to be worth clearly more than it costs
@@ -456,14 +474,6 @@ function step(E,u){
       if(u.painPower)for(const k of ['exposed','winded','dazed'])if(fx[k]&&!(u.st[k]>0))v+=near(u,3)?2+u.painPower/lvl:0;
       if(fx.evasion&&!(u.st.evasion>0))v+=near(u,2)?4:0;
       if(flowGain(A))v+=3;if(A.shadeGain&&(u.shade||0)<CR.shade.max&&near(u,5))v+=2;
-      if((fx.widen||fx.reach||fx.twin)&&!(u.st.widen>0||u.st.reach>0||u.st.twin>0)){ // Metamagic: only worth the AP when a spell can follow
-        const sp1=u.ab.filter(x=>AB[x]&&AB[x].k==='dmg'&&LO.isSpell(AB[x])&&cost(u,x)+A.c<=L&&manaCost(u,x)<=u.mana&&!(u.cd[x]>0)&&!blockReason(u,x));
-        if(sp1.length){const f0=foes.filter(f=>!hidden(f,u)).sort((p,q)=>dist(p,u)-dist(q,u))[0],crowd=f0?near(f0,2):0;
-          if(fx.twin)v+=u.mana>=14?5:1.5;
-          if(fx.widen)v+=crowd>=2?2+2*crowd:1;
-          if(fx.reach)v+=f0&&!sp1.some(x=>canHit(u,LO.resolve(u,AB[x]),u,f0))?8:0.5}
-      }
-      if(fx.quickcast&&!(u.st.quickcast>0))v+=u.ab.some(x=>AB[x]&&AB[x].k==='dmg'&&LO.isSpell(AB[x])&&AB[x].c>=2&&cost(u,x)<=L&&manaCost(u,x)<=u.mana&&!(u.cd[x]>0)&&!blockReason(u,x))?4:0; // Quick Cast: only when a 2+ AP spell can follow
       if(fx.regen&&!(u.st.regen>0))v+=Math.min(fx.regen[0]*fx.regen[1],u.max-u.hp)/lvl*0.5;
       if(A.triggers&&A.triggers.some(g=>g.effects&&g.effects.some(e=>e.type==='armInterrupt')))v+=near(u,2)?6:1;
       if(A.refundAP)v+=u.hp>u.max*0.6&&L<=2?5:0;
@@ -507,7 +517,7 @@ function step(E,u){
   if(ruse&&ruse.came&&u.st.vanish>0&&!ruse.kind){const can=C.some(c=>isDbl(c[2])),kill=C.some(c=>c[3]&&!isDbl(c[2])),crowd=foes.some(f=>!f.totem&&!hidden(f,u)&&foes.filter(g=>g!==f&&!g.totem&&dist(f,g)<=2).length>1);
     const w=(kill?AI.ruse.kill:u.hp<u.max*0.4?AI.ruse.hurt:crowd?AI.ruse.crowd:AI.ruse.even).slice();if(!can)w[0]=0;
     let r=Math.random()*(w[0]+w[1]+w[2]);ruse.kind=(r-=w[0])<0?'double':(r-=w[1])<0?'real':'hide';C=bluff(C)}
-  const fin=C.map(([v,go,a])=>{let s=v/(0.6+0.4*Math.max(1,cost(u,a)));if(u.usedAb&&u.usedAb.has(a)&&a!==u.attackId)s*=0.85;if(mc(a)>0&&u.manaMax&&u.mana<u.manaMax*0.25)s*=0.8;return [s,go,a]}).sort((x,y)=>y[0]-x[0]);
+  const fin=C.map(([v,go,a,,both])=>{let s=v/(0.6+0.4*Math.max(1,both||cost(u,a)));if(u.usedAb&&u.usedAb.has(a)&&a!==u.attackId)s*=0.85;if(mc(a)>0&&u.manaMax&&u.mana<u.manaMax*0.25)s*=0.8;return [s,go,a]}).sort((x,y)=>y[0]-x[0]);
   const canMove=L>=moveCost(u)&&!isBlocked(u,'move')&&!(CR.movement.standardMoveOncePerTurn&&u.hasMovedThisTurn);
   const idle=!fin.length||fin[0][0]<3; // nothing worth much from here: close in first, then act
   if(under(u)&&canMove){ // under water it cannot act: make for the shore
@@ -529,11 +539,11 @@ function step(E,u){
   const builtOut=A=>!!(A.leap||A.shotBlink||A.stepAfter||A.flickerBlink),isEscape=A=>!!A&&(A.k==='move'||(A.fx&&A.fx.vanish)||(A.selfFx&&A.selfFx.vanish)||(A.triggers||[]).some(g=>(g.effects||[]).some(e=>(e.type==='teleport'&&e.target==='self')||(e.type==='applyStatus'&&e.target==='self'&&e.status==='vanish'))));
   const escapes=ok.filter(a=>isEscape(AB[a])),canEscape=escapes.length>0||u.ab.some(a=>AB[a]&&builtOut(AB[a])&&!(u.cd[a]>0));
   const adj=(v,a)=>v*(u.usedAb&&u.usedAb.has(a)&&a!==u.attackId?0.85:1)*(mc(a)>0&&u.manaMax&&u.mana<u.manaMax*0.25?0.8:1)*(riseSave&&mc(a)>0&&!AB[a].revive&&u.mana-mc(a)+regenM<riseCost?0.5:1);
-  const bundle=(C0,budget)=>{const by=new Map();for(const [v,go,a,kill] of C0){const w=adj(v,a);if(w>0.5&&(!by.has(a)||by.get(a)[0]<w))by.set(a,[w,go,a,kill||null])}
-    const it=[...by.values()].sort((x,y)=>y[0]-x[0]).slice(0,8),c=x=>cost(u,x[2]);let best={v:0,first:null};
+  const bundle=(C0,budget)=>{const by=new Map();for(const [v,go,a,kill,both,x] of C0){const w=adj(v,x||a),k=x?a+'>'+x:a;if(w>0.5&&(!by.has(k)||by.get(k)[0]<w))by.set(k,[w,go,a,kill||null,both,x])}
+    const it=[...by.values()].sort((x,y)=>y[0]-x[0]).slice(0,8),c=x=>x[4]||cost(u,x[2]),sp=x=>x[5]||x[2],clash=(p,q)=>p!==q&&(p[5]||q[5])&&(p[2]===q[2]||(sp(p)===sp(q)&&AB[sp(p)].cd>0));let best={v:0,first:null};   // clash: one set-up twice, or a skill with a cooldown both boosted and plain
     const tryS=set=>{const v=set.reduce((s,x)=>s+x[0],0);if(v>best.v){const spent=set.reduce((s,x)=>s+c(x),0);best={v,first:set[0],kills:set.map(x=>x[3]).filter(Boolean),esc:set.some(x=>AB[x[2]]&&builtOut(AB[x[2]]))||escapes.some(a=>!set.some(x=>x[2]===a)&&cost(u,a)<=budget-spent)}}}; // the most valuable action of the set goes first (set-ups first lost: 47%); esc: it can get out after
-    for(let i=0;i<it.length;i++){if(c(it[i])>budget)continue;tryS([it[i]]);for(let j=i;j<it.length;j++){const twice=i===j;if(twice&&it[i][2]!==u.attackId)continue;const c2=c(it[i])+c(it[j]);if(c2>budget)continue;tryS([it[i],it[j]]);
-      for(let k=j;k<it.length;k++){if((k===j&&it[k][2]!==u.attackId)||(k===i&&it[k][2]!==u.attackId))continue;if(c2+c(it[k])<=budget)tryS([it[i],it[j],it[k]])}}}
+    for(let i=0;i<it.length;i++){if(c(it[i])>budget)continue;tryS([it[i]]);for(let j=i;j<it.length;j++){const twice=i===j;if((twice&&it[i][2]!==u.attackId)||clash(it[i],it[j]))continue;const c2=c(it[i])+c(it[j]);if(c2>budget)continue;tryS([it[i],it[j]]);
+      for(let k=j;k<it.length;k++){if((k===j&&it[k][2]!==u.attackId)||(k===i&&it[k][2]!==u.attackId)||clash(it[i],it[k])||clash(it[j],it[k]))continue;if(c2+c(it[k])<=budget)tryS([it[i],it[j],it[k]])}}}
     return best};
   // Phase 4, position (design/ai_tactics.md): a tile costs the damage the foes could put on the unit there next round (the danger map),
   // shared out among the other targets in their reach. Tanks mind it less, the badly hurt more, and a tile where it could die costs its future turns too.
