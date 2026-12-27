@@ -669,7 +669,9 @@
   // Lashing Vines: when the Warden hits with Attack or Knotted Blow, every one of its vine hexes within reach of the foe whips it, each a separate lash.
   L.vineLashers = (wilds, u, t, A, dist) => { if (!A || !(A.isAttack || A.id === 'knotted_fist') || !dist) return []; const R = WR().vineLashRange || 3;
     return wilds.filter(e => e.owner === u && e.kind === 'vine' && e.lash > 0 && dist(e, t) <= R).sort((a, b) => dist(a, t) - dist(b, t)); };
-  L.vineLash = (wilds, u, t, A, dist) => L.vineLashers(wilds, u, t, A, dist).reduce((s, e) => s + e.lash, 0); // the total share of the hit (for the AI's valuation)
+  // One lash, before Resist: a share of the Warden's own Physical and Magic (user, 2026-12-26), not of the hit after armor, which left it at about 1.
+  L.lashPower = (u, e) => Math.max(1, Math.round(e.lash * WR().lashK * (u.pa + u.ma)));
+  L.vineLash = (wilds, u, t, A, dist) => L.vineLashers(wilds, u, t, A, dist).reduce((s, e) => s + L.lashPower(u, e), 0); // all of them together (for the AI's valuation)
   // Vine Lash: a free hex of the Warden's own ground beside both of them, when the hauled foe did not land on it.
   L.ontoWild = (wilds, u, t, nbrs, free) => { const mine = (x, y) => wilds.some(e => e.owner === u && wardenGround(e) && e.x === x && e.y === y);
     if (mine(t.x, t.y)) return null; const by = nbrs(u.x, u.y); return nbrs(t.x, t.y).find(([x, y]) => mine(x, y) && free(x, y) && by.some(([a, b]) => a === x && b === y)) || null; };
@@ -961,7 +963,8 @@
   L.flatTaken = t => { let d = 0; const S = SSR(); if (t && t.st) for (const k in S) if (S[k].flatTakenK && t.st[k] > 0) d += Math.max(1, Math.round(S[k].flatTakenK * (t.judgeMa || LR().refStat))); return d; };   // Judged
   L.lifesteal = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].lifesteal && u.st[k] > 0) d += S[k].lifesteal; return d; };
   // Negative statuses on the unit itself, for Pain Is Power (Reckless counts although it is a buff).
-  L.selfDebuffs = u => { let n = 0; const S = SSR(); if (u && u.st) for (const k in S) if ((S[k].negative || S[k].selfDebuff) && (S[k].tick ? u.st[k] : u.st[k] > 0)) n++; return n; };
+  L.selfDebuffList = u => { const S = SSR(); return u && u.st ? Object.keys(S).filter(k => (S[k].negative || S[k].selfDebuff) && (S[k].tick ? u.st[k] : u.st[k] > 0)) : []; };
+  L.selfDebuffs = u => L.selfDebuffList(u).length;
   // Stackable status (Exposed, Chill): +1 stack up to the cap, timer refreshed, extra statuses at stack thresholds. Returns false for ordinary statuses.
   L.stackApply = (t, k, v) => {
     const D = SSR()[k]; if (!D || !D.stackable || Array.isArray(v)) return false;

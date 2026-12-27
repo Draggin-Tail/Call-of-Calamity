@@ -97,7 +97,7 @@ function step(E,u){
     if(A.spray){const SA=LO.sprayAbility(A),pw=LO.base(u,SA);for(const [f,sh] of LO.sprayHits(A,u,t,alive().filter(f=>f.team===u.team||!hidden(f,u)),dist,inb)){const d=LO.applyPct(pw*sh,LO.mitigationPct(u,f,SA));
       if(f.team===u.team)v-=AI_OWN*(d/lvl+1.5)+(d>=f.hp&&!f.totem?50:0);else v+=d/lvl+(f===t?1:1.5)+(A.spray.freezeAt&&LO.stacks(f,'frostbite')===A.spray.freezeAt-1?7:0)}}
     if(A.allStacks&&A.allStacks.need.every(k=>t.st[k]>0))v+=5;
-    {const vl=LO.vineLash(wilds,u,t,A,dist);if(vl)v+=LO.base(u,A)*vl/lvl}
+    {const vl=LO.vineLash(wilds,u,t,A,dist);if(vl)v+=Math.max(0,LO.elemHit(vl,t,'nature'))/lvl}
     if(flowGain(A))v+=3.5;
     if(u.coatN>0&&LO.usesWeapon(A))v+=u.coat==='poison'?(t.st.poison?1.5:3):u.coat==='sap'?(t.mana>0?2:0):t.cast?9:1.5;
     const lk=LO.linkOf(u);if(lk){const miss=lk.max-lk.hp;if(miss>0&&(A.linkShare||A.linkMend))v+=Math.min(miss,A.linkShare?LO.base(u,A)*A.linkShare:A.linkMend)/lvl*0.8;if(A.linkMove&&NEG.some(k=>lk.st[k]))v+=5}

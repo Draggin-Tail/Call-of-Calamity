@@ -72,7 +72,7 @@
   "rending": 9,
   "hemorrhage": 20,
   "exsanguinate": 22,
-  "reaving_charge": 10
+  "reaving_charge": 13
  },
  "archer": {
   "rapid_fire": 4,
@@ -86,9 +86,9 @@
   "pincushion": 9
  },
  "marksman": {
-  "disrupting_round": 12,
-  "pierce_shot": 14,
-  "exit_wound": 15,
+  "disrupting_round": 13,
+  "pierce_shot": 15,
+  "exit_wound": 16,
   "explosive": 14,
   "silencing_bolt": 7,
   "snipe_legs": 19,
@@ -117,8 +117,8 @@
  "druid": {
   "atk_staff_nature": 9,
   "bloom": 18,
-  "overgrowth": 25,
-  "thorn_whip": 16
+  "overgrowth": 30,
+  "thorn_whip": 19
  },
  "shaman": {
   "atk_wand_nature": 6,
@@ -206,7 +206,7 @@
  },
  "blood_knight": {
   "atk_greatsword": 14,
-  "sanguine_lance": 10,
+  "sanguine_lance": 9,
   "crimson_tithe": 19,
   "bloodbath": 19,
   "crimson_reaping": 23
@@ -239,8 +239,8 @@
  },
  "ranger": {
   "atk_longbow": 5,
-  "silencing_arrow": 5,
-  "hawkeye_shot": 8,
+  "silencing_arrow": 6,
+  "hawkeye_shot": 9,
   "call_of_flame": 7,
   "hail_of_thorns": 9
  },
