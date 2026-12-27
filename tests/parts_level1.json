@@ -153,18 +153,18 @@
  },
  "shadowknight": {
   "atk_iron_sword": 9,
-  "dark_grip": 6,
-  "clinging_dark": 6,
-  "soul_leech": 8,
-  "harm_touch": 18,
-  "dread_aura": 1,
-  "dragging_dark": 10
+  "dark_grip": 8,
+  "clinging_dark": 8,
+  "soul_leech": 11,
+  "harm_touch": 24,
+  "dread_aura": 2,
+  "dragging_dark": 14
  },
  "shadowmage": {
   "atk_steel_dagger": 4,
   "arcane_shiv": 6,
   "blink_strike": 7,
-  "umbral_ambush": 16,
+  "umbral_ambush": 17,
   "rift_pulse": 10,
   "umbral_snare": 5,
   "void_lance": 23
@@ -199,9 +199,9 @@
   "atk_iron_mace": 10,
   "holy_strike": 6,
   "condemn": 3,
-  "zealous_charge": 9,
-  "consecrate": 13,
-  "smite_evil": 17,
+  "zealous_charge": 10,
+  "consecrate": 15,
+  "smite_evil": 19,
   "judgement_day": 14
  },
  "blood_knight": {
