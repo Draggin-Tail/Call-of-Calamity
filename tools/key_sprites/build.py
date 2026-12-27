@@ -17,6 +17,77 @@ OUT = os.path.join(HERE, '..', '..', 'game', 'sprites', 'key')
 CELL, ANCHOR, TALL = 300, (150, 252), 240          # TALL: height of the standing front figure in the cell
 LOOKS = {
     ('wood_elf', 'warrior_f'): {'src': 'wood_elf_warrior_f.jpg', 'swap': {(1, 0): 'wood_elf_warrior_f_windup.png'}},
+    ('wood_elf', 'necro'): {'src': 'wood_elf_necro.jpg', 'cloth': 'coat', 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'necro_f'): {'src': 'wood_elf_necro_f.jpg', 'cloth': 'coat', 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'enchanter_m'): {'src': 'wood_elf_enchanter_m.jpg', 'cloth': 'tan', 'sat': 9, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'enchanter'): {'src': 'wood_elf_enchanter.jpg', 'cloth': 'loden', 'sat': 9, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'paladin'): {'src': 'wood_elf_paladin.jpg', 'bit': 60},
+    ('wood_elf', 'paladin_f'): {'src': 'wood_elf_paladin_f.jpg', 'bit': 60},
+    ('wood_elf', 'ranger'): {'src': 'wood_elf_ranger.jpg', 'cloth': 'forest', 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'ranger_f'): {'src': 'wood_elf_ranger_f.jpg', 'cloth': 'tan', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'assassin'): {'src': 'wood_elf_assassin.jpg', 'bit': 60},
+    ('wood_elf', 'assassin_f'): {'src': 'wood_elf_assassin_f.jpg', 'bit': 60},
+    ('wood_elf', 'blood_knight'): {'src': 'wood_elf_blood_knight.jpg', 'bit': 60},
+    ('wood_elf', 'blood_knight_f'): {'src': 'wood_elf_blood_knight_f.jpg', 'bit': 60},
+    ('wood_elf', 'warlord'): {'src': 'wood_elf_warlord.jpg', 'bit': 60},
+    ('wood_elf', 'warlord_f'): {'src': 'wood_elf_warlord_f.jpg', 'bit': 60},
+    ('wood_elf', 'warden'): {'src': 'wood_elf_warden.jpg', 'cloth': 'tunic', 'teal': True, 'both': True, 'bit': 60, 'head': 40},
+    ('wood_elf', 'warden_f'): {'src': 'wood_elf_warden_f.jpg', 'cloth': 'tunic', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'beastlord'): {'src': 'wood_elf_beastlord.jpg', 'tall': 247, 'cloth': 'tunic', 'teal': True, 'both': True, 'bit': 60, 'head': 70},
+    ('wood_elf', 'beastlord_f'): {'src': 'wood_elf_beastlord_f.jpg', 'tall': 247, 'cloth': 'tunic', 'teal': True, 'both': True, 'bit': 60, 'head': 70},
+    ('wood_elf', 'siegebreaker'): {'src': 'wood_elf_siegebreaker.jpg', 'bit': 60},
+    ('wood_elf', 'siegebreaker_f'): {'src': 'wood_elf_siegebreaker_f.jpg', 'bit': 60},
+    ('wood_elf', 'shadowknight'): {'src': 'wood_elf_shadowknight.jpg', 'sat': 20, 'bit': 60},
+    ('wood_elf', 'shadowknight_f'): {'src': 'wood_elf_shadowknight_f.jpg', 'bit': 60},
+    ('wood_elf', 'shadowmage'): {'src': 'wood_elf_shadowmage.jpg', 'bit': 60},
+    ('wood_elf', 'shadowmage_f'): {'src': 'wood_elf_shadowmage_f.jpg', 'bit': 60},
+    ('wood_elf', 'songweaver_m'): {'src': 'wood_elf_songweaver_m.jpg', 'cloth': 'grey', 'both': True, 'bit': 60},
+    ('wood_elf', 'songweaver'): {'src': 'wood_elf_songweaver.jpg', 'cloth': 'grey', 'both': True, 'bit': 60},
+    ('wood_elf', 'spellbow'): {'src': 'wood_elf_spellbow.jpg', 'cloth': 'leather', 'sat': 14, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'spellbow_f'): {'src': 'wood_elf_spellbow_f.jpg', 'cloth': 'leather', 'sat': 14, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'inquisitor'): {'src': 'wood_elf_inquisitor.jpg', 'cloth': 'coat', 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'inquisitor_f'): {'src': 'wood_elf_inquisitor_f.jpg', 'cloth': 'coat', 'both': True, 'bit': 60, 'head': 0, 'swap': {(0, 0): 'wood_elf_inquisitor_f_stand.png'}},
+    ('wood_elf', 'stormcaller'): {'src': 'wood_elf_stormcaller.jpg', 'cloth': 'slate', 'bit': 60},
+    ('wood_elf', 'stormcaller_f'): {'src': 'wood_elf_stormcaller_f.jpg', 'cloth': 'slate', 'bit': 60},
+    ('wood_elf', 'ascetic'): {'src': 'wood_elf_ascetic.jpg', 'tall': 238, 'cloth': 'greysash'},
+    ('wood_elf', 'ascetic_f'): {'src': 'wood_elf_ascetic_f.jpg', 'tall': 246, 'cloth': 'greysash'},
+    ('wood_elf', 'zen_archer'): {'src': 'wood_elf_zen_archer.jpg', 'cloth': 'slate', 'head': 0},
+    ('wood_elf', 'zen_archer_f'): {'src': 'wood_elf_zen_archer_f.jpg', 'cloth': 'slate', 'head': 60},
+    ('wood_elf', 'warrior'): {'src': 'wood_elf_warrior.jpg', 'sat': 12, 'teal': True, 'bit': 60},
+    ('wood_elf', 'squire_f'): {'src': 'wood_elf_squire_f.jpg', 'bit': 60},
+    ('wood_elf', 'scout'): {'src': 'wood_elf_scout.jpg', 'cloth': 'cloak', 'sat': 6, 'teal': True, 'both': True, 'bit': 60, 'head': 14},
+    ('wood_elf', 'squire'): {'src': 'wood_elf_squire.jpg', 'cloth': 'tunic', 'sat': 6, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'scout_f'): {'src': 'wood_elf_scout_f.jpg', 'cloth': 'forest', 'sat': 6, 'teal': True, 'both': True, 'bit': 60, 'head': 14},
+    ('wood_elf', 'acolyte'): {'src': 'wood_elf_acolyte.jpg', 'cloth': 'loden', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'acolyte_f'): {'src': 'wood_elf_acolyte_f.jpg', 'cloth': 'linen', 'teal': True, 'both': True, 'bit': 60, 'head': 14},
+    ('wood_elf', 'apprentice'): {'src': 'wood_elf_apprentice.jpg', 'cloth': 'coat', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'apprentice_f'): {'src': 'wood_elf_apprentice_f.jpg', 'cloth': 'tan', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'archer'): {'src': 'wood_elf_archer.jpg', 'cloth': 'forest', 'teal': True, 'both': True, 'bit': 60, 'head': 30},
+    ('wood_elf', 'archer_f'): {'src': 'wood_elf_archer_f.jpg', 'cloth': 'forest', 'teal': True, 'both': True, 'bit': 60, 'head': 50},
+    ('wood_elf', 'sentinel'): {'src': 'wood_elf_sentinel.jpg', 'sat': 14, 'teal': True, 'bit': 60},
+    ('wood_elf', 'sentinel_f'): {'src': 'wood_elf_sentinel_f.jpg', 'sat': 14, 'teal': True, 'bit': 60},
+    ('wood_elf', 'bulwark'): {'src': 'wood_elf_bulwark.jpg', 'cloth': 'skirt', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'bulwark_f'): {'src': 'wood_elf_bulwark_f.jpg', 'sat': 14, 'teal': True, 'bit': 60},
+    ('wood_elf', 'rogue'): {'src': 'wood_elf_rogue.jpg', 'cloth': 'tunic', 'sat': 14, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'rogue_f'): {'src': 'wood_elf_rogue_f.jpg', 'cloth': 'coat', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'monk'): {'src': 'wood_elf_monk.jpg', 'cloth': 'greysash', 'head': 0},
+    ('wood_elf', 'monk_f'): {'src': 'wood_elf_monk_f.jpg', 'cloth': 'linen', 'sat': 6, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'berserker'): {'src': 'wood_elf_berserker.jpg', 'tall': 242, 'cloth': 'coat', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'berserker_f'): {'src': 'wood_elf_berserker_f.jpg', 'cloth': 'coat', 'teal': True, 'both': True, 'bit': 60, 'head': 60},
+    ('wood_elf', 'marksman'): {'src': 'wood_elf_marksman.jpg', 'cloth': 'loden', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'marksman_f'): {'src': 'wood_elf_marksman_f.jpg', 'cloth': 'loden', 'teal': True, 'both': True, 'bit': 60, 'head': 20},
+    ('wood_elf', 'wizard_f'): {'src': 'wood_elf_wizard_f.jpg', 'tall': 250, 'cloth': 'bracken', 'hat': 'peak', 'teal': True, 'both': True, 'bit': 60, 'head': 60},
+    ('wood_elf', 'bard'): {'src': 'wood_elf_bard.jpg', 'cloth': 'umber', 'hat': True, 'sat': 6, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'bard_f'): {'src': 'wood_elf_bard_f.jpg', 'cloth': 'forest', 'hat': True, 'teal': True, 'both': True, 'bit': 60, 'head': 20},
+    ('wood_elf', 'shaman'): {'src': 'wood_elf_shaman.jpg', 'cloth': 'forest', 'teal': True, 'both': True, 'bit': 60, 'head': 40},
+    ('wood_elf', 'shaman_f'): {'src': 'wood_elf_shaman_f.jpg', 'cloth': 'khaki', 'teal': True, 'both': True, 'bit': 60, 'head': 50},
+    ('wood_elf', 'wizard'): {'src': 'wood_elf_wizard.jpg', 'tall': 250, 'cloth': 'coat', 'hat': 'peak', 'teal': True, 'both': True, 'bit': 60, 'head': 20},
+    ('wood_elf', 'cleric_f'): {'src': 'wood_elf_cleric_f.jpg', 'sat': 14, 'teal': True, 'bit': 60},
+    ('wood_elf', 'druid_m'): {'src': 'wood_elf_druid_m.jpg', 'cloth': 'coat', 'teal': True, 'both': True, 'bit': 60, 'head': 60},
+    ('wood_elf', 'druid'): {'src': 'wood_elf_druid.jpg', 'cloth': 'forest', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'tracker'): {'src': 'wood_elf_tracker.jpg', 'cloth': 'umber', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'tracker_f'): {'src': 'wood_elf_tracker_f.jpg', 'cloth': 'forest', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'cleric'): {'src': 'wood_elf_cleric.jpg', 'sat': 14, 'teal': True, 'bit': 60},
     ('human', 'squire'): {'src': 'human_squire.jpg', 'mirror': 'short'},
     ('human', 'squire_f'): {'src': 'human_squire_f.jpg', 'mirror': 'long', 'sat': 34},
     ('human', 'scout'): {'src': 'human_scout.jpg', 'mirror': 'short', 'green': True},
@@ -276,6 +347,42 @@ def mirror_windup(path, hair):
     return body[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
+# The wood elf sheets of 2026-12-26 all stand in exactly the same places, so a head and a tunic can be named by where they are.
+# Points are for a 1932 px picture.
+HEADS = {(0, 0): (243, 140), (0, 1): (726, 140), (0, 2): (1210, 140), (0, 3): (1688, 146), (1, 0): (221, 643), (1, 1): (688, 657), (1, 2): (1268, 630), (1, 3): (1566, 845),
+         (2, 0): (238, 1100), (2, 1): (722, 1100), (2, 2): (1205, 1100), (2, 3): (1692, 1107), (3, 0): (235, 1590), (3, 1): (752, 1604), (3, 2): (1146, 1602), (3, 3): (1557, 1832)}
+STAND = [(200, 190), (275, 190), (280, 235), (272, 262), (285, 320), (235, 335), (192, 320), (203, 262), (199, 235)]
+BACK = [(205, 1145), (268, 1145), (270, 1235), (285, 1290), (190, 1290), (203, 1235)]
+by = lambda pts, x, y=0: [(a + x, b + y) for a, b in pts]
+TUNIC = {(0, 0): STAND, (0, 1): by(STAND, 483), (0, 2): by(STAND, 967), (0, 3): by(STAND, 1445, 5),
+         (1, 0): [(180, 690), (262, 690), (264, 735), (258, 765), (285, 806), (215, 828), (165, 806), (190, 765), (184, 730)],
+         (1, 1): [(660, 705), (738, 692), (745, 725), (722, 735), (722, 762), (755, 765), (800, 808), (732, 828), (680, 808), (700, 770), (668, 735)],
+         (1, 2): [(1195, 672), (1283, 672), (1258, 725), (1250, 750), (1264, 814), (1150, 780), (1195, 735)], (1, 3): [(1700, 815), (1762, 822), (1742, 872), (1700, 862)],
+         (2, 0): BACK, (2, 1): by(BACK, 484), (2, 2): by(BACK, 966), (2, 3): by(BACK, 1453, 6),
+         (3, 0): [(205, 1635), (272, 1635), (275, 1715), (305, 1772), (187, 1772), (205, 1715)], (3, 1): [(690, 1650), (765, 1655), (745, 1715), (760, 1740), (747, 1784), (645, 1764), (677, 1715)],
+         (3, 2): [(1135, 1640), (1195, 1645), (1208, 1700), (1252, 1745), (1242, 1782), (1153, 1782), (1155, 1715)], (3, 3): [(1650, 1788), (1742, 1786), (1747, 1872), (1655, 1862)]}
+
+
+def zones(key, at, shape, W, down, hat):
+    """where this figure's head is (hood, hat and hair; 'down': this much longer), and its tunic"""
+    k, (x, y) = W / 1932, at
+    pic = lambda draw: (draw(m := Image.new('L', (shape[1], shape[0]))), np.array(m) > 0)[1]
+    pt = lambda a, b: (a * k - x, b * k - y)
+    cx, cy = HEADS[key]
+    lying = key[0] % 2 and key[1] == 3
+    rx, ry = (50, 60) if lying else (47, 49 if key[0] < 2 else 45)
+    def head(m):
+        d = ImageDraw.Draw(m)
+        d.ellipse([pt(cx - rx, cy - ry), pt(cx + rx, cy + ry)], fill=255)
+        if down and key[0] > 1:
+            d.rectangle([pt(cx, cy - 30), pt(cx + rx + min(down, 20), cy + 30)] if lying else [pt(cx - 44, cy), pt(cx + 38, cy + ry - 8 + down)], fill=255)
+        if hat and not lying:                                                # a wide brim, or a ponytail
+            d.ellipse([pt(cx - 78, cy - 55), pt(cx + 78, cy + 12)], fill=255)
+        if hat == 'peak':                                                    # a pointed hat
+            d.rectangle([pt(cx - 68, cy - 80), pt(cx + 48, cy + 45)] if lying else [pt(cx - 80, cy - 90), pt(cx + 90, cy + (34 if key[0] > 1 else 8))], fill=255)
+    return pic(head), pic(lambda m: ImageDraw.Draw(m).polygon([pt(*q) for q in TUNIC[key]], fill=255))
+
+
 def stands_at(f, lying):
     """the point of the figure that belongs on the hex centre"""
     al = f[..., 3] > 0
@@ -291,14 +398,14 @@ def stands_at(f, lying):
     return x, y
 
 
-def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, beard=0):
+def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, beard=0, zone=None, teal=False):
     """the enemy's copy: grey-blue cloth turns red, or the green cloak where there is one"""
     o, a = f.copy(), f[..., 3:].astype(np.float32) / 255
     rgb = np.ascontiguousarray(f[..., :3])
     soft = (cv2.GaussianBlur(rgb * a, (0, 0), 2.5) / np.maximum(cv2.GaussianBlur(a, (0, 0), 2.5)[..., None], .01)).clip(0, 255).astype(np.uint8)
     area = cv2.cvtColor(soft, cv2.COLOR_RGB2HSV).astype(np.float32)          # judged on a blurred copy, so cloth turns in whole areas
     px = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
-    lo, hi, sat = (36, 80, 46) if green else (90, 125, sat)                   # a green cloak turns instead of the tunic; steel is greyer than cloth
+    lo, hi, sat = (36, 80, 46) if green else (72 if teal else 90, 125, sat)                   # a green cloak turns instead of the tunic; steel is greyer than cloth
     w = np.clip((area[..., 1] - sat) / 8, 0, 1) * ((area[..., 0] > lo) & (area[..., 0] < hi))
     n, lab, st, _ = cv2.connectedComponentsWithStats((w > 0).astype(np.uint8))
     w[np.isin(lab, [k for k in range(1, n) if st[k, 4] < bit])] = 0          # not green eyes
@@ -311,6 +418,8 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, bea
     blue = w * ~((px[..., 0] < 22) & (px[..., 1] > 60))
     if cloth:                                                                # no blue in it: picked by its own colour, pixel by pixel
         H, S, V = px[..., 0], px[..., 1], px[..., 2]
+        hh, ww = H.shape
+        upper = np.arange(ww)[None] < ww * .52 if ww > 1.8 * hh else np.arange(hh)[:, None] < hh * .53
         m = {'grey': lambda: (S < 72) & (V > 52) & (V < 172),
              'steel': lambda: (S < 75) & (V > 72) & (V < 238) & ((H > 85) | (S < 30)),          # with dark hair beside it
              'brown': lambda: ((H < 27) | (H > 172)) & (S > 62) & (V > 34) & (V < 130),
@@ -325,6 +434,16 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, bea
              'habit': lambda: (S < 48) & (V > 62) & (V < 196),               # a pale grey robe under a white head cloth
              'hoodie': lambda: (((H > 84) & (H < 135)) | (S < 60)) & (V > 34) & (V < 175),
              'moss': lambda: (H >= 15) & (H < 40) & (S > 60) & (V > 45) & (V < 185),
+             'forest': lambda: (H >= 15) & (H < 100) & (S > 38) & (V > 30) & (V < 185),
+             'slate': lambda: ((S < 28) | ((H > 60) & (H < 140))) & (V > 40) & (V < 200) & upper,        # a grey-blue hood or sash, nearly steel
+             'cloak': lambda: (H >= 18) & (H < 48) & (S > 72) & (V > 36) & (V < 185),
+             'tan': lambda: (H >= 5) & (H < 32) & (S > 92) & (V > 58) & (V < 185),
+             'tunic': lambda: zone[1] & ((H < 21) | (H > 172)) & (S > 84) & (V > 46) & (V < 185),    # bare arms: only the tunic
+             'umber': lambda: (H >= 4) & (H < 32) & (S > 92) & (V > 46) & (V < 185) & ~((H < 15) & (V > 132)),    # a brown coat, not her hands
+             'khaki': lambda: (H >= 9) & (H < 42) & (S > 52) & (S < 175) & (V > 44) & (V < 215) & ~((H < 13) & (V > 118)),
+             'bracken': lambda: (S < 160) & (V > 36) & (V < 146) & ~((H < 15) & (V > 118)),       # an olive tunic and a dark cloak
+             'linen': lambda: zone[1] & (H >= 8) & (H < 34) & (S > 34) & (S < 134) & (V > 66) & (V < 225),     # a pale tunic, not bare arms
+             'skirt': lambda: zone[1] & (np.arange(hh)[:, None] > hh * (.6 if ww > 1.8 * hh else .5)) & (S > 48) & (V > 22) & (V < 110),   # the cloth under a breastplate
              'olive': lambda: (H >= 9) & (H < 40) & (S > 30) & (S < 97) & (V > 50) & (V < 185)}[cloth]()
         if cloth == 'habit':                                                  # the white head cloth and its folds stay white
             white = cv2.morphologyEx(((S < 70) & (V > 203) & (f[..., 3] > 0)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
@@ -337,7 +456,9 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, bea
             head = np.arange(m.shape[ax]) < p0 + .62 * (p1 - p0)
             veil |= (cv2.dilate(veil.astype(np.uint8), np.ones((25, 25), np.uint8)) > 0) & (head[None] if ax else head[:, None]) & (cv2.dilate(((H < 22) & (S > 75)).astype(np.uint8), np.ones((3, 3), np.uint8)) == 0)
             m &= ~veil
-        if cloth in ('hide', 'leather', 'coat'):                                                  # her skin is close to the tan, so the head is left out: on top, or at the left when lying
+        if zone:
+            m &= ~zone[0]
+        elif cloth in ('hide', 'leather', 'coat'):                                                  # her skin is close to the tan, so the head is left out: on top, or at the left when lying
             h, wd = m.shape
             if wd > 1.8 * h:
                 m[:, :int(wd * .27)] = False
@@ -358,6 +479,8 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, bea
         w = np.where(np.isin(lab, [k for k in range(1, n) if st[k, 4] >= 60]), 1., 0.).astype(np.float32)
         if both:                                                             # the blue cloth as well
             w = np.maximum(w, blue).astype(np.float32)
+            if zone and cloth != 'coat':
+                w[zone[0] & (px[..., 0] < 84)] = 0
         if cloth == 'habit':
             w[veil] = 0
     s = L[..., 1].copy()
@@ -367,7 +490,7 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, bea
     L[..., 2] *= .95
     if cloth:
         L[..., 1], L[..., 2] = np.clip(s * .5 + 105, 0, 185), L[..., 2] * {'brown': 1.2, 'hide': .9, 'hoodie': 1, 'loden': 1.05, 'coat': 1.05, 'sash': .85, 'greysash': .85}.get(cloth, .92)
-    if cloth in ('sash', 'greysash') or cloth == 'grey' and both:                                             # a grey-blue coat, all of it
+    if cloth in ('sash', 'greysash', 'slate') or cloth == 'grey' and both:                                             # a grey-blue coat, all of it
         L[..., 1] = np.clip(L[..., 1] + 45, 0, 190)
     if deep:                                                                 # pale cloth would turn pink
         L[..., 1], L[..., 2] = np.clip(L[..., 1] + 45, 0, 200), L[..., 2] * .8
@@ -401,8 +524,205 @@ def steel_boots(f, lying):
     return o
 
 
+# The enemy's red is a couple of pieces of gear: what is blue from the start (undershirt, cape, scarf), and the belt; never the boots (user, 2026-12-27).
+# Looks not named here have only a scarf, tabard, sash or cape of blue, and turn by their own rule.
+# blue: all blue cloth but the head's; full: the same by the look's own cloth rule (cloth too grey to be found as blue); hat: a blue hat stays;
+# robe: it hangs over the (brown) boots; bare: blue trousers stay; grey: and a tunic so grey that the blue rule misses half of it; scarf: only the blue at the neck; skirt: the look's own rule, below the belt; belt, wrists: the leather there; cape: it hides the belt from behind
+PIECES = {(r, l): p for r, sets in {
+    'human': {
+        'blue': 'squire acolyte monk monk_f rogue tracker apprentice cleric marksman_f',
+        'blue hat': 'bard bard_f',
+        'blue hat robe': 'wizard',
+        'blue bare': 'marksman necro_f',
+        'full': 'cleric_f songweaver_m songweaver apprentice_f',
+        'full hat robe': 'wizard_f',
+        'blue belt': 'necro beastlord beastlord_f warden warden_f ranger ranger_f enchanter_m enchanter spellbow spellbow_f stormcaller stormcaller_f',
+        'blue belt cape': 'scout scout_f',
+        'belt wrists': 'archer archer_f rogue_f berserker berserker_f shaman shaman_f',
+        'belt wrists cape': 'druid_m druid tracker_f',
+        'belt': 'acolyte_f',
+        'skirt belt': 'warrior warrior_f sentinel sentinel_f bulwark bulwark_f',
+        'scarf belt': 'inquisitor inquisitor_f',
+    },
+    'wood_elf': {
+        'full bare': 'songweaver_m songweaver',
+        'blue': 'cleric_f cleric',
+        'blue belt': 'acolyte acolyte_f rogue bard shaman shaman_f enchanter enchanter_m beastlord beastlord_f ranger_f warden warden_f spellbow spellbow_f apprentice apprentice_f archer archer_f monk_f marksman marksman_f tracker',
+        'blue belt grey': 'squire',
+        'blue belt cape grey': 'berserker scout_f',
+        'blue belt cape': 'berserker_f ranger scout necro necro_f bard_f druid druid_m tracker_f wizard wizard_f rogue_f',
+        'scarf belt': 'inquisitor inquisitor_f',
+    },
+}.items() for p, ls in sets.items() for l in ls.split()}
+# Where the pieces are, in the finished 300 px cell: every sheet copies the same poses, so one map does for all.
+COLLAR = {
+    (0, 0): [[(121, 72), (183, 72), (193, 100), (175, 130), (127, 130), (120, 107)]],
+    (0, 1): [[(125, 72), (187, 72), (197, 100), (178, 130), (130, 130), (123, 107)]],
+    (0, 2): [[(119, 69), (181, 69), (191, 97), (172, 127), (124, 127), (117, 103)]],
+    (0, 3): [[(123, 75), (185, 75), (195, 103), (177, 133), (129, 133), (122, 109)]],
+    (1, 0): [[(113, 77), (175, 73), (188, 103), (170, 127), (127, 127), (112, 103)]],
+    (1, 1): [[(90, 99), (137, 77), (170, 93), (160, 127), (120, 137), (93, 113)]],
+    (1, 2): [[(179, 77), (241, 75), (255, 103), (230, 130), (180, 127), (172, 107)]],
+    (1, 3): [[(85, 197), (120, 197), (130, 233), (107, 267), (73, 263)]],
+    (2, 0): [[(110, 63), (183, 63), (193, 93), (150, 120), (107, 100)]],
+    (2, 1): [[(113, 63), (187, 63), (197, 93), (153, 120), (110, 100)]],
+    (2, 2): [[(108, 59), (181, 59), (191, 89), (148, 116), (105, 96)]],
+    (2, 3): [[(113, 63), (187, 63), (197, 93), (153, 120), (110, 100)]],
+    (3, 0): [[(110, 70), (175, 70), (183, 93), (147, 120), (107, 103)]],
+    (3, 1): [[(140, 77), (217, 83), (207, 100), (167, 123), (133, 107)]],
+    (3, 2): [[(53, 77), (123, 80), (123, 100), (87, 125), (50, 107)]],
+    (3, 3): [[(70, 203), (113, 203), (120, 233), (107, 263), (70, 263)]],
+}
+SKIRT = {
+    (0, 0): [[(115, 147), (180, 147), (183, 181), (148, 190), (109, 181)]],
+    (0, 1): [[(118, 147), (183, 147), (186, 181), (151, 190), (113, 181)]],
+    (0, 2): [[(112, 143), (177, 143), (180, 178), (145, 187), (107, 178)]],
+    (0, 3): [[(117, 149), (182, 149), (185, 184), (150, 193), (111, 184)]],
+    (1, 0): [[(119, 149), (175, 149), (190, 181), (143, 190), (103, 177)]],
+    (1, 1): [[(110, 155), (167, 159), (187, 181), (153, 195), (99, 175)]],
+    (1, 2): [[(152, 143), (211, 149), (213, 185), (167, 185), (128, 167)]],
+    (1, 3): [[(155, 210), (197, 210), (180, 233), (167, 273), (143, 263)]],
+    (2, 0): [[(119, 145), (177, 145), (187, 181), (110, 181)]],
+    (2, 1): [[(122, 145), (181, 145), (190, 181), (113, 181)]],
+    (2, 2): [[(117, 141), (175, 141), (185, 177), (108, 177)]],
+    (2, 3): [[(122, 145), (181, 145), (190, 181), (113, 181)]],
+    (3, 0): [[(124, 145), (177, 145), (200, 181), (110, 181)]],
+    (3, 1): [[(127, 148), (185, 153), (192, 187), (108, 179)]],
+    (3, 2): [[(83, 157), (133, 151), (157, 167), (140, 188), (83, 191)]],
+    (3, 3): [[(145, 208), (183, 207), (187, 260), (145, 261)]],
+}
+BELT = {
+    (0, 0): [[(117, 137), (180, 137), (181, 147), (117, 147)]],
+    (0, 1): [[(121, 137), (183, 137), (184, 147), (121, 147)]],
+    (0, 2): [[(115, 133), (177, 134), (178, 144), (115, 143)]],
+    (0, 3): [[(119, 139), (182, 140), (183, 150), (119, 149)]],
+    (1, 0): [[(120, 138), (175, 139), (175, 149), (120, 148)]],
+    (1, 1): [[(108, 143), (157, 147), (157, 158), (108, 153)]],
+    (1, 2): [[(155, 132), (212, 140), (211, 151), (153, 143)]],
+    (1, 3): [[(147, 212), (157, 212), (157, 257), (147, 257)]],
+    (2, 0): [[(120, 134), (177, 135), (178, 145), (120, 144)]],
+    (2, 1): [[(123, 134), (181, 135), (181, 145), (123, 144)]],
+    (2, 2): [[(118, 130), (175, 131), (176, 141), (118, 140)]],
+    (2, 3): [[(123, 134), (181, 135), (181, 145), (123, 144)]],
+    (3, 0): [[(125, 135), (178, 135), (179, 145), (125, 145)]],
+    (3, 1): [[(132, 135), (185, 143), (185, 153), (131, 146)]],
+    (3, 2): [[(84, 148), (132, 139), (135, 149), (84, 158)]],
+    (3, 3): [[(137, 213), (147, 213), (147, 259), (137, 259)]],
+}
+WRISTS = {
+    (0, 0): [[(100, 130), (115, 133), (113, 155), (99, 153)], [(179, 132), (201, 132), (201, 157), (180, 156)]],
+    (0, 1): [[(99, 148), (115, 125), (128, 133), (108, 155)], [(190, 133), (212, 133), (212, 157), (192, 156)]],
+    (0, 2): [[(97, 131), (115, 133), (112, 153), (96, 152)], [(179, 131), (200, 131), (200, 155), (180, 153)]],
+    (0, 3): [[(89, 128), (108, 121), (112, 139), (92, 145)], [(193, 132), (212, 127), (220, 147), (201, 151)]],
+    (1, 0): [[(92, 31), (120, 33), (107, 63), (81, 60)], [(197, 127), (217, 120), (224, 143), (204, 148)]],
+    (1, 1): [[(36, 95), (63, 92), (63, 112), (37, 113)], [(153, 124), (181, 119), (183, 137), (156, 145)]],
+    (1, 2): [[(127, 85), (143, 79), (157, 99), (140, 105)], [(227, 127), (255, 127), (255, 148), (225, 145)]],
+    (1, 3): [[(28, 253), (53, 259), (55, 275), (29, 267)], [(121, 257), (140, 237), (153, 250), (130, 275)]],
+    (2, 0): [[(99, 132), (119, 135), (117, 153), (100, 152)], [(175, 137), (196, 132), (203, 155), (184, 160)]],
+    (2, 1): [[(95, 132), (113, 135), (112, 152), (95, 151)], [(185, 141), (201, 132), (213, 151), (200, 159)]],
+    (2, 2): [[(99, 130), (119, 132), (117, 148), (100, 147)], [(179, 135), (197, 128), (205, 149), (188, 156)]],
+    (2, 3): [[(89, 123), (109, 128), (105, 144), (88, 141)], [(200, 119), (217, 119), (217, 136), (200, 137)]],
+    (3, 0): [[(197, 32), (212, 33), (219, 60), (201, 63)], [(80, 125), (99, 130), (95, 148), (76, 143)]],
+    (3, 1): [[(237, 127), (248, 120), (264, 137), (256, 151)]],
+    (3, 2): [[(152, 85), (167, 89), (160, 110), (143, 107)], [(44, 127), (63, 127), (67, 150), (47, 150)]],
+    (3, 3): [[(132, 261), (156, 263), (156, 280), (132, 280)]],
+}
+BOOTS = {
+    (0, 0): [[(105, 205), (150, 205), (150, 253), (105, 253)], [(159, 208), (195, 208), (195, 263), (159, 263)]],
+    (0, 1): [[(105, 240), (127, 209), (148, 209), (145, 261), (105, 261)], [(161, 205), (181, 197), (197, 230), (195, 255), (163, 255), (169, 230)]],
+    (0, 2): [[(124, 210), (167, 210), (176, 230), (176, 257), (124, 257)]],
+    (0, 3): [[(100, 205), (141, 205), (137, 253), (100, 253)], [(161, 212), (188, 203), (199, 233), (199, 263), (172, 263)]],
+    (1, 0): [[(83, 207), (123, 207), (123, 255), (83, 255)], [(173, 212), (199, 200), (217, 243), (217, 261), (193, 261)]],
+    (1, 1): [[(71, 208), (112, 208), (108, 256), (71, 256)], [(179, 208), (200, 195), (229, 233), (229, 259), (203, 259)]],
+    (1, 2): [[(84, 220), (108, 195), (131, 208), (115, 248), (84, 233)], [(167, 215), (200, 211), (199, 267), (167, 267)]],
+    (1, 3): [[(201, 219), (275, 233), (275, 275), (201, 275)]],
+    (2, 0): [[(105, 208), (137, 208), (137, 253), (105, 253)], [(151, 209), (180, 209), (196, 240), (196, 263), (155, 263)]],
+    (2, 1): [[(103, 243), (121, 208), (143, 217), (140, 264), (103, 264)], [(160, 209), (180, 200), (201, 223), (201, 241), (171, 247)]],
+    (2, 2): [[(117, 204), (141, 200), (144, 209), (172, 209), (179, 260), (137, 260), (117, 233)]],
+    (2, 3): [[(99, 241), (116, 205), (139, 216), (132, 260), (99, 260)], [(164, 208), (192, 205), (201, 260), (167, 260)]],
+    (3, 0): [[(81, 243), (95, 203), (121, 208), (107, 257), (81, 257)], [(176, 205), (208, 204), (219, 260), (176, 260)]],
+    (3, 1): [[(71, 230), (96, 200), (120, 209), (104, 259), (71, 247)], [(188, 205), (219, 204), (229, 257), (188, 257)]],
+    (3, 2): [[(96, 208), (128, 208), (128, 261), (96, 261)], [(161, 216), (181, 203), (208, 225), (208, 256), (173, 256)]],
+    (3, 3): [[(205, 212), (273, 233), (273, 275), (205, 275)]],
+}
+HAT = {      # and the head under it
+    (0, 0): [(89, -24), (213, -24), (213, 53), (179, 81), (123, 81), (89, 53)],
+    (0, 1): [(93, -25), (217, -25), (217, 52), (183, 80), (127, 80), (93, 52)],
+    (0, 2): [(86, -27), (210, -27), (210, 50), (176, 78), (120, 78), (86, 50)],
+    (0, 3): [(86, -21), (210, -21), (210, 56), (176, 84), (120, 84), (86, 56)],
+    (1, 0): [(82, -14), (206, -14), (206, 63), (172, 91), (116, 91), (82, 63)],
+    (1, 1): [(44, -4), (168, -4), (168, 73), (134, 101), (78, 101), (44, 73)],
+    (1, 2): [(154, -17), (278, -17), (278, 60), (244, 88), (188, 88), (154, 60)],
+    (1, 3): [(-7, 171), (93, 171), (99, 271), (-7, 271)],
+    (2, 0): [(87, -30), (211, -30), (211, 61), (177, 75), (121, 75), (87, 61)],
+    (2, 1): [(91, -29), (215, -29), (215, 62), (181, 76), (125, 76), (91, 62)],
+    (2, 2): [(89, -35), (213, -35), (213, 56), (179, 70), (123, 70), (89, 56)],
+    (2, 3): [(94, -28), (218, -28), (218, 63), (184, 77), (128, 77), (94, 63)],
+    (3, 0): [(83, -27), (207, -27), (207, 50), (173, 78), (117, 78), (83, 50)],
+    (3, 1): [(126, -15), (250, -15), (250, 62), (216, 90), (160, 90), (126, 62)],
+    (3, 2): [(18, -13), (142, -13), (142, 64), (108, 92), (52, 92), (18, 64)],
+    (3, 3): [(-18, 180), (82, 180), (88, 280), (-18, 280)],
+}
+
+
+def pieces(f, full, parts, key, s, ax, ay, zone, d):
+    """the enemy's copy of one figure: only these pieces turn red; full: the copy with all its cloth turned"""
+    def area(polys):
+        m = np.zeros(f.shape[:2], np.uint8)
+        for q in polys:
+            cv2.fillPoly(m, [np.array([((x - ANCHOR[0]) / s + ax, (y - ANCHOR[1]) / s + ay) for x, y in q]).round().astype(np.int32)], 255)
+        return m > 0
+    o = f.copy()
+    hsv = cv2.cvtColor(np.ascontiguousarray(f[..., :3]), cv2.COLOR_RGB2HSV).astype(np.float32)
+    H, S, V = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    if 'blue' in parts or 'full' in parts:
+        m = ~area([] if 'robe' in parts else BOOTS[key])
+        if 'robe' in parts:                                                      # long white hair and beard, near the head
+            x, y = np.mean(HAT[key], 0)
+            m &= ~(area([[(x - 50, y - 40), (x + 50, y - 40), (x + 50, y + 82), (x - 50, y + 82)]]) & (cv2.medianBlur(V.astype(np.uint8), 7) > (172 if 'full' in parts else 150)))
+            if key[0] > 1:                                                       # and its shadow under the brim
+                m &= ~(area([[(x - 36, y - 10), (x + 36, y - 10), (x + 34, y + 68), (x - 34, y + 68)]]) & (cv2.GaussianBlur(V, (0, 0), 4) > 128))
+        if zone:
+            m &= ~zone[0]
+        elif 'hat' in parts:
+            m &= ~area([HAT[key]])
+        if 'bare' in parts:                                                      # between the hem and the boots
+            legs = cv2.convexHull(np.concatenate([np.array(q) for q in SKIRT[key] + BOOTS[key]]).astype(np.int32))[:, 0]
+            m &= ~(area([legs]) & ~(cv2.dilate(area([[(x - 10, y) if key in ((1, 3), (3, 3)) else (x, y - (10 if zone else 0)) for x, y in q] for q in SKIRT[key]]).astype(np.uint8), np.ones((3 if zone else 13, 15), np.uint8)) > 0))
+        g = full if 'full' in parts else red_cloth(f, False, 10 if 'cape' in parts and not zone else d.get('sat', 14 if zone else 24), bit=60, teal=d.get('teal') or 'cape' in parts)
+        o[m] = g[m]
+        m &= (np.abs(g[..., :3].astype(int) - f[..., :3]).sum(-1) > 12) & (V > 40)
+        if m.any():                                                              # grey-blue cloth would turn brown: make it plainly red
+            red = cv2.cvtColor(np.ascontiguousarray(o[..., :3]), cv2.COLOR_RGB2HSV)
+            up = m & ((red[..., 0] > 165) | (red[..., 0] < 8)) & (red[..., 1] > 24)
+            red[..., 1] = np.where(up, np.maximum(red[..., 1], 138), red[..., 1])
+            o[up, :3] = cv2.cvtColor(red, cv2.COLOR_HSV2RGB)[up]
+    if 'scarf' in parts:
+        m = area(COLLAR[key])
+        if zone:
+            m &= ~zone[0]
+        o[m] = red_cloth(f, False, 12, bit=60, teal=True)[m]
+    if 'skirt' in parts:
+        m = area(SKIRT[key]); o[m] = full[m]
+    hidden = 'cape' in parts and key[0] > 1
+    leather = ((H < 20) | (H > 165)) & (S > 50) | (V < 60) | (d.get('cloth') == 'coat')         # not the cloth beside it (a black coat has black leather)
+    strap = area((BELT[key] if 'belt' in parts and not hidden else []) + ([w for w in WRISTS[key] if not hidden or w is not min(WRISTS[key], key=lambda q: q[0][0])] if 'wrists' in parts else [])) & leather
+    if 'grey' in parts:
+        strap |= area(SKIRT[key]) & ((S < 38) | ((H > 60) & (H < 140))) & (V > 44) & (V < 125) & ~zone[0]
+        if 'cape' in parts and key[0] < 2:                                       # and the shirt under the open cape
+            strap |= zone[1] & ((S < 38) | ((H > 60) & (H < 140))) & (V > 44) & (V < 125) & ~zone[0]
+    if strap.any():
+        strap &= ~((H < 21) & (S > 60) & (V > 128)) & ~((S < 70) & (V > 125)) & (f[..., 3] > 0)   # not skin, not the buckle or fur
+        red = hsv.copy()
+        red[..., 0], red[..., 1], red[..., 2] = 177, np.clip(S * .4 + 115, 0, 190), np.clip(V * 1.25 + 14, 0, 190) * (V > 26) + V * (V <= 26)
+        o[strap, :3] = cv2.cvtColor(red.astype(np.uint8), cv2.COLOR_HSV2RGB)[strap]
+    return o
+
+
 def build(race, look, d):
     src = os.path.join(HERE, 'src', d['src'])
+    pic = np.array(Image.open(src).convert('RGB'))
+    at = figures(pic)[1] if 'head' in d else None
     figs = smoke(src) if d.get('smoke') else glow(src, d['glow']) if d.get('glow') else cut(src)
     for k, p in d.get('swap', {}).items():
         figs[k] = np.array(Image.open(os.path.join(HERE, 'src', p)).convert('RGBA'))
@@ -418,8 +738,11 @@ def build(race, look, d):
     sheets = {t: Image.new('RGBA', (CELL * 4, CELL * 4)) for t in (('npc',) if race == 'npc' else ('ally', 'enemy'))}   # a named character has one sheet for both sides
     for (r, c), f in figs.items():
         ax, ay = stands_at(f, c == 3 and r % 2)
+        zone = zones((r, c), at[(r, c)], f.shape, pic.shape[1], d['head'], d.get('hat') or look in ('inquisitor', 'inquisitor_f', 'ranger_f')) if at else None
         for t, sh in sheets.items():
-            g = red_cloth(f, d.get('green'), d.get('sat', 24), d.get('deep'), d.get('cloth'), d.get('bit', 250), d.get('both'), d.get('beard', 0)) if t == 'enemy' else f
+            g = red_cloth(f, d.get('green'), d.get('sat', 24), d.get('deep'), d.get('cloth'), d.get('bit', 250), d.get('both'), d.get('beard', 0), zone, d.get('teal')) if t == 'enemy' else f
+            if t == 'enemy' and (race, look) in PIECES:
+                g = pieces(f, g, PIECES[(race, look)].split(), (r, c), s, ax, ay, zones((r, c), at[(r, c)], f.shape, pic.shape[1], 0, d.get('hat')) if zone else None, d)
             if t == 'enemy' and d.get('glow'):                               # flames and sparks stay blue
                 h = cv2.cvtColor(np.ascontiguousarray(f[..., :3]), cv2.COLOR_RGB2HSV)
                 keep = (h[..., 2] > 165) & (h[..., 0] > 82) & (h[..., 0] < 125)
