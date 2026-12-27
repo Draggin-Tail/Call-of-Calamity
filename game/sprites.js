@@ -165,6 +165,32 @@
     'human/necro': { weapon: 'wand', grip: 'B' }, 'human/necro_f': { weapon: 'wand', grip: 'B' }, 'human/enchanter_m': { weapon: 'wand', grip: 'B' }, 'human/enchanter': { weapon: 'wand', grip: 'B' },
     'human/beastlord': { weapon: 'claws', tall: .82 }, 'human/beastlord_f': { weapon: 'claws', tall: .82 }, 'human/siegebreaker': { weapon: 'crossbow' }, 'human/siegebreaker_f': { weapon: 'crossbow' },
     'human/apprentice': { weapon: 'wand', grip: 'B' }, 'human/apprentice_f': { weapon: 'wand', grip: 'B' }, 'human/archer': { weapon: 'bow', grip: 'B' }, 'human/archer_f': { weapon: 'bow', grip: 'B' } }; // sentinel: Rune Guard; a Monk and an Ascetic fight with bare fists
+  // Monsters (tools/key_sprites/monsters.py, which prints this table): one sheet for both sides, key/mon/<id>.png. k: the cell's drawn size;
+  // tall: how far the standing head is above the hex centre, as a share of the cell; fly: it hovers and flaps where it stands
+  const KEY_MON = { dire_wolf: { k: 1.747, tall: 0.517 },
+    snow_wolf: { k: 1.853, tall: 0.510 },
+    shadow_wolf: { k: 1.747, tall: 0.506 },
+    spirit_warder: { k: 1.853, tall: 0.515 },
+    cave_bear: { k: 2.224, tall: 0.506 },
+    frost_bear: { k: 2.329, tall: 0.506 },
+    ironhide_bear: { k: 2.224, tall: 0.506 },
+    giant_spider: { k: 1.694, tall: 0.506 },
+    frost_spider: { k: 1.694, tall: 0.506 },
+    venom_spider: { k: 1.747, tall: 0.506 },
+    giant_bat: { k: 1.534, tall: 0.772, fly: true },
+    vampire_bat: { k: 1.487, tall: 0.766, fly: true },
+    echo_bat: { k: 1.481, tall: 0.820, fly: true },
+    scorpion: { k: 1.906, tall: 0.507 },
+    vine_scorpion: { k: 1.906, tall: 0.506 },
+    sun_scorpion: { k: 1.906, tall: 0.506 },
+    marsh_crab: { k: 1.429, tall: 0.590 },
+    crystal_crab: { k: 1.800, tall: 0.506 },
+    pearl_crab: { k: 1.429, tall: 0.525 },
+    man_eater: { k: 1.680, tall: 0.732 },
+    nightshade: { k: 1.436, tall: 0.856 },
+    blood_lily: { k: 1.632, tall: 0.801 },
+    grave_worm: { k: 1.518, tall: 0.754 },
+    ironjaw_worm: { k: 1.468, tall: 0.776 } };
   // Named characters: one sheet for both sides, key/npc/<id>.png, and the weapon each attacks with (Aldo and Teodor use their fists)
   const KEY_NPC = { aldo: null, teodor: null, agathe: 'mace', aldric: 'mace', brielle: 'staff', corisande: 'wand', corley: 'sword', crane: 'dagger', dov: 'dagger', harrow: 'staff', harte: 'sword', hask: 'sword', ilvane: 'wand', kit: 'bow', maren: 'mace', marsh: 'crossbow', nell: 'bow', old_standard: 'halberd', osric: 'halberd', rook: 'sword', thorne: 'mace', tobb: 'mace', tobin: 'bow', vell: 'axe', voss: 'sword', wen: 'staff', wil: 'dagger', ysolde: 'rapier' };
   // What a unit attacks with is what it has equipped (weapon family -> picture); its class's own weapon stands in when that isn't known.
@@ -176,6 +202,7 @@
     return own === 'rapier' && f === 'sword' ? own : KEY_ARMS[f] || own; }
   const KEY = { idle: { n: 4, ms: 260, p: [0, 0, 0, 0] }, walk: { n: 4, ms: 110, p: [1, 2, 3, 2] }, attack: { n: 4, ms: 105, p: [4, 4, 5, 5] },
     hit: { n: 2, ms: 140, p: [6, 6] }, death: { n: 4, ms: 190, p: [6, 6, 7, 7] } };
+  const KEY_FLY = { ...KEY, idle: { n: 4, ms: 260, p: [0, 1, 2, 3] }, walk: { n: 4, ms: 110, p: [0, 1, 2, 3] } };
   const KEY_AIM = { ...KEY, attack: { n: 4, ms: 105, p: [5, 5, 5, 5] } }; // a bow or crossbow is held out, not swung
   // B: the sheets from 2026-12-23 on, where the front strike is a level thrust.
   const KEY_GRIP_B = { 4: [.362, .09, -42], 5: [.105, .355, 176], 12: [.635, .095, -138], 13: [.885, .5, -16] };
@@ -187,6 +214,8 @@
     return poseSheet('key/' + race + '/' + team + '/' + look, L, u); };
   const poseSheet = (path, L, u) => { const q = load(path), arm = armOf(u, L.weapon); if (arm) load('key/weapon/' + arm);
     return q.ok ? { im: q, key: L, arm, anim: /bow$/.test(arm) ? KEY_AIM : KEY, f: 300, k: 1.7, at: [.5, .84], tall: L.tall || .8 } : q.bad ? undefined : null; };
+  const monSheet = id => { const L = KEY_ART && KEY_MON[id]; if (!L) return undefined; const q = load('key/mon/' + id);
+    return q.ok ? { im: q, key: L, arm: null, anim: L.fly ? KEY_FLY : KEY, f: 300, k: L.k, at: [.5, .94], tall: L.tall } : q.bad ? undefined : null; };
   // a race's own class art where it has it (portraits.js RACE_ART), else the human sheet
   const boardPath = (race, team, look) => { const art = window.PORT && PORT.raceArt ? PORT.raceArt(race, look, 'board') : look;
     return art === look ? 'gai/' + team + '/' + look : 'gai/' + race + '/' + team + '/' + look; };
@@ -198,6 +227,7 @@
         const l = LPC ? lpcSheet('npc/' + id) : undefined; if (l !== undefined) return l; const q = load('gai/npc/' + id); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
     }
     if (u.skin && SKINS[u.skin]) { const q = load('mon/' + u.skin); if (q.ok) return Object.assign({ im: q, ox: 0, oy: 0 }, SKINS[u.skin]); if (!q.bad) return null; } // one unit's own art
+    { const ks = monSheet(u.job); if (ks !== undefined) return ks; }
     if ((LPC || !GAI_MON[u.job]) && MON[u.job]) { const q = load('mon/' + u.job); if (q.ok) return Object.assign({ im: q, ox: 0, oy: 0 }, MON[u.job]); if (!q.bad) return null; }
     if (GAI && GAI_MON[u.job]) { const q = load('gai/mon/' + u.job); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: GAI_MON[u.job] }; if (!q.bad) return null; }
     const team = u.team === 'P' ? 'ally' : 'enemy', race = (u.build && u.build.race) || u.race || 'human';
