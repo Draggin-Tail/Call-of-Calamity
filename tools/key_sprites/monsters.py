@@ -13,7 +13,7 @@ from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC, OUT = os.path.join(HERE, 'src'), os.path.join(HERE, '..', '..', 'game', 'sprites', 'key', 'mon')
 CELL, AX, GROUND = 300, 150, 282
-# kind: four legs, long (four legs, stood higher in the cell so it can be drawn larger), many legs, wing (hovers), root (plants, held by their base), worm, two legs, float (robes and mist, a little off the ground). high: the standing figure in tile radii (a person is 2.3)
+# kind: four legs, long (four legs, stood higher in the cell so it can be drawn larger), many legs, wing (hovers), root (plants, held by their base), worm, two legs, float (robes and mist, a little off the ground), blob (slimes and maws, centred on their base), chest (mimics, which hop). high: the standing figure in tile radii (a person is 2.3)
 LOOKS = {'dire_wolf': ('four', 1.65), 'snow_wolf': ('four', 1.75), 'shadow_wolf': ('four', 1.65), 'spirit_warder': ('four', 1.75),
          'cave_bear': ('four', 2.1), 'frost_bear': ('four', 2.2), 'ironhide_bear': ('four', 2.1),
          'giant_spider': ('many', 1.6), 'frost_spider': ('many', 1.6), 'venom_spider': ('many', 1.65),
@@ -30,17 +30,25 @@ LOOKS = {'dire_wolf': ('four', 1.65), 'snow_wolf': ('four', 1.75), 'shadow_wolf'
          'fire_elemental': ('two', 2.5), 'water_elemental': ('two', 2.4), 'storm_elemental': ('two', 2.5),
          'drake_whelp': ('long', 1.85), 'venom_whelp': ('long', 1.85), 'shadow_whelp': ('long', 1.85),
          'elder_drake': ('long', 2.9), 'void_drake': ('long', 2.9), 'radiant_drake': ('long', 2.9),
-         'basilisk': ('long', 1.75), 'mire_basilisk': ('long', 1.55), 'jade_basilisk': ('long', 2.1)}
+         'basilisk': ('long', 1.75), 'mire_basilisk': ('long', 1.55), 'jade_basilisk': ('long', 2.1),
+         'maw_horror': ('blob', 2.15), 'void_maw': ('blob', 2.1), 'fungal_maw': ('blob', 2.2),
+         'bog_ooze': ('blob', 1.8), 'acid_ooze': ('blob', 1.7), 'moss_jelly': ('blob', 1.8),
+         'crowned_slime': ('blob', 2.8), 'radiant_crowned_slime': ('blob', 2.8), 'ember_crowned_slime': ('blob', 2.8),
+         'imp': ('wing', 1.75), 'storm_imp': ('wing', 1.75), 'venom_imp': ('wing', 1.7),
+         'watching_eye': ('wing', 1.6), 'storm_eye': ('wing', 1.55), 'radiant_eye': ('wing', 1.35),
+         'mimic': ('chest', 1.65), 'iron_mimic': ('chest', 1.6), 'gilded_mimic': ('chest', 1.65)}
+SHADE = {'maw_horror': 14, 'void_maw': 14, 'fungal_maw': 14}     # sheets with a shadow on the ground: how green a pixel may be before it is background
 WOLVES = ('dire_wolf', 'snow_wolf', 'shadow_wolf', 'spirit_warder')
 HOVER = .55      # how high a flier hangs, in tile radii
+LOW = {'imp': .1, 'storm_imp': .1, 'venom_imp': .1, 'watching_eye': .15, 'storm_eye': .2, 'radiant_eye': .25}     # the bigger ones hang lower, or they seem to be in the hex behind
 
 
-def key(im):
+def key(im, most=None):
     a = im.astype(np.int16)
     R, G, B = a[..., 0], a[..., 1], a[..., 2]
     green = im[2, 2, 1] > 200
     k = (G - np.maximum(R, B)) if green else (np.minimum(R, B) - G)
-    on = k < (45 if green else 70)
+    on = k < (most or (45 if green else 70))
     lab, _ = nd.label(~on)
     hole = (np.bincount(lab.ravel())[lab] < 260) & ~on if green else np.zeros_like(on)      # a hole the size of an eye is paint
     rim = nd.binary_dilation(~on, iterations=4)
@@ -140,6 +148,23 @@ def mend(k, c):
                 c[1][1][y - 1:y + 2, x1 - n + i, :3] = 38, 32, 24
 
 
+    if k == 'bog_ooze':                 # the skull in its back showed its face in two walking poses only
+        n = c[2][0].shape[0]
+        ys, xs = np.mgrid[:n, :n]
+        for q, x, y in ((1, 370, 206), (3, 366, 214)):
+            dx, dy = x - 321, y - 177
+            t = (1 - np.hypot((xs - x) / 56, (ys - y - 9) / 72)).clip(0, .14)[..., None] / .14
+            src = np.roll(c[2][0], (dy, dx), (0, 1))
+            t = t * (src[..., 3:] > 0) * (c[2][q][..., 3:] > 0)
+            c[2][q][..., :3] = (src[..., :3] * t + c[2][q][..., :3] * (1 - t)).astype(np.uint8)
+    if k == 'radiant_crowned_slime':    # its crown lost the sun's rays in two back poses
+        p = Image.fromarray(c[2][2]).convert('RGBa')
+        n, b = p.width, box(c[2][2])[3]
+        a = np.array(p.transform((n, n), Image.AFFINE, (.94, 0, n * .03, 0, 1.16, -b * .16), Image.BICUBIC).convert('RGBA'))
+        a[..., 3] = np.where(a[..., 3] >= 128, 255, 0)
+        c[2][0], c[3][3] = a, c[1][3].copy()
+
+
 def lean(p, deg):
     im = Image.fromarray(p).convert('RGBa').rotate(deg, Image.BICUBIC, center=(p.shape[1] / 2, box(p)[3])).convert('RGBA')
     a = np.array(im)
@@ -159,7 +184,7 @@ def smaller(p, f):
 
 
 def cells(name):
-    a = key(np.array(Image.open(os.path.join(SRC, f'mon_{name}.jpg')).convert('RGB')))
+    a = key(np.array(Image.open(os.path.join(SRC, f'mon_{name}.jpg')).convert('RGB')), SHADE.get(name))
     n = a.shape[0] // 4
     return [[a[r * n:r * n + n, q * n:q * n + n].copy() for q in range(4)] for r in range(4)]
 
@@ -171,7 +196,7 @@ def box(p):
 
 def middle(p, kind):
     on = p[..., 3] > 0
-    if kind == 'root':
+    if kind in ('root', 'blob'):
         b = box(p)[3]
         on = on.copy()
         on[:int(b - (b - box(p)[1]) * .14)] = False
@@ -185,9 +210,10 @@ def build(k, kind, high):
     mend(k, c)
     x0, y0, x1, y1 = box(c[0][0])
     tall = y1 - y0
-    ground = 264 if kind == 'long' else GROUND
+    high_up = kind in ('long', 'blob', 'chest')
+    ground = 264 if high_up else GROUND
     unit = tall / high                                   # source px in a tile radius
-    dip = tall * (.09 if kind in ('four', 'many', 'long') else .05 if kind not in ('wing', 'float') else 0)     # the near feet stand below the hex centre
+    dip = tall * (.12 if kind in ('blob', 'chest') else .09 if kind in ('four', 'many', 'long') else .05 if kind not in ('wing', 'float') else 0)     # the near feet stand below the hex centre
     place, reach = {}, 1.
     for r in range(4):
         for q in range(4):
@@ -195,9 +221,11 @@ def build(k, kind, high):
             b, st = box(p), box(c[r // 2 * 2][0])
             mx, gy = middle(p, kind if (r % 2, q) != (1, 3) else 'fall'), b[3] - dip
             if kind == 'wing' and (r % 2, q) != (1, 3):  # keeps its height from pose to pose, as drawn
-                gy = st[3] + HOVER * unit
+                gy = st[3] + LOW.get(k, HOVER) * unit
             elif kind == 'float' and (r % 2, q) != (1, 3):
                 gy = st[3] + .12 * unit
+            elif kind == 'chest' and (r % 2, q) == (0, 2):   # a hop
+                gy = st[3] - dip
             elif (r % 2, q) == (1, 1):                   # a leap: the ground is where the wind-up stood
                 gy = max(b[3], box(c[r][0])[3] - (0 if kind in ('four', 'long') else 999)) - dip
             place[r, q] = mx, gy
@@ -214,7 +242,7 @@ def build(k, kind, high):
     save(sheet, os.path.join(OUT, k + '.png'))
     top = max(place[r, 0][1] - box(c[r][0])[1] for r in (0, 2)) * z / CELL   # the higher head, front or back, above the hex centre
     size = CELL * reach / unit                           # the cell in tile radii
-    return f"{k}: {{ k: {size / 1.7:.3f}, tall: {top:.3f}{', fly: true' if kind == 'wing' else ''}{', at: .88' if kind == 'long' else ''}{hands(k, sheet)} }}"
+    return f"{k}: {{ k: {size / 1.7:.3f}, tall: {top:.3f}{', fly: true' if kind == 'wing' else ''}{', at: .88' if high_up else ''}{hands(k, sheet)} }}"
 
 
 # what it swings, and how large beside a person's; the strike poses keep an empty fist

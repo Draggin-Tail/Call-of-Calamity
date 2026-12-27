@@ -224,7 +224,25 @@
     radiant_drake: { k: 2.139, tall: 0.726, at: .88 },
     basilisk: { k: 1.604, tall: 0.603, at: .88 },
     mire_basilisk: { k: 1.710, tall: 0.543, at: .88 },
-    jade_basilisk: { k: 1.518, tall: 0.741, at: .88 } };
+    jade_basilisk: { k: 1.518, tall: 0.741, at: .88 },
+    maw_horror: { k: 1.697, tall: 0.659, at: .88 },
+    void_maw: { k: 2.115, tall: 0.533, at: .88 },
+    fungal_maw: { k: 1.995, tall: 0.571, at: .88 },
+    bog_ooze: { k: 1.809, tall: 0.515, at: .88 },
+    acid_ooze: { k: 1.604, tall: 0.554, at: .88 },
+    moss_jelly: { k: 1.651, tall: 0.564, at: .88 },
+    crowned_slime: { k: 2.763, tall: 0.526, at: .88 },
+    radiant_crowned_slime: { k: 2.603, tall: 0.557, at: .88 },
+    ember_crowned_slime: { k: 2.620, tall: 0.553, at: .88 },
+    imp: { k: 1.250, tall: 0.871, fly: true },
+    storm_imp: { k: 1.233, tall: 0.883, fly: true },
+    venom_imp: { k: 1.232, tall: 0.860, fly: true },
+    watching_eye: { k: 1.224, tall: 0.841, fly: true },
+    storm_eye: { k: 1.206, tall: 0.853, fly: true },
+    radiant_eye: { k: 1.245, tall: 0.762, fly: true },
+    mimic: { k: 1.238, tall: 0.690, at: .88 },
+    iron_mimic: { k: 1.274, tall: 0.650, at: .88 },
+    gilded_mimic: { k: 1.259, tall: 0.678, at: .88 } };
   // Named characters: one sheet for both sides, key/npc/<id>.png, and the weapon each attacks with (Aldo and Teodor use their fists)
   const KEY_NPC = { aldo: null, teodor: null, agathe: 'mace', aldric: 'mace', brielle: 'staff', corisande: 'wand', corley: 'sword', crane: 'dagger', dov: 'dagger', harrow: 'staff', harte: 'sword', hask: 'sword', ilvane: 'wand', kit: 'bow', maren: 'mace', marsh: 'crossbow', nell: 'bow', old_standard: 'halberd', osric: 'halberd', rook: 'sword', thorne: 'mace', tobb: 'mace', tobin: 'bow', vell: 'axe', voss: 'sword', wen: 'staff', wil: 'dagger', ysolde: 'rapier' };
   // What a unit attacks with is what it has equipped (weapon family -> picture); its class's own weapon stands in when that isn't known.

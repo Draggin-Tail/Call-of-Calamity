@@ -7,7 +7,7 @@ const seen=[];p.on('response',r=>{const m=r.url().match(/sprites\/((?:mon|gai\/m
 const fs=require('fs'),D=__dirname+'/../game/sprites/mon/';const pack=['cave_bear','dire_wolf','giant_spider','stone_golem','bone_golem','fire_elemental','storm_elemental','drake_whelp','elder_drake'];
 ok(pack.every(id=>{const b=fs.readFileSync(D+id+'.png'),w=b.readUInt32BE(16);return w%4===0&&b.readUInt32BE(20)===w*5}),'the 9 pack sheets are 4 x 20 square cells');
 const kl=[...fs.readFileSync(__dirname+'/../game/sprites.js','utf8').match(/KEY_MON = \{([\s\S]*?)\};/)[1].matchAll(/(\w+): \{ k:/g)].map(m=>m[1]);
-ok(kl.length>=58&&kl.every(id=>{const b=fs.readFileSync(D+'../key/mon/'+id+'.png');return b.readUInt32BE(16)===1200&&b.readUInt32BE(20)===1200}),kl.length+' monster pose sheets, 4 x 4 cells of 300 px');
+ok(kl.length>=76&&kl.every(id=>{const b=fs.readFileSync(D+'../key/mon/'+id+'.png');return b.readUInt32BE(16)===1200&&b.readUInt32BE(20)===1200}),kl.length+' monster pose sheets, 4 x 4 cells of 300 px');
 await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(2500);
 const ids=['dire_wolf','cave_bear','giant_spider','ghoul','banshee','bone_archer','fire_elemental','stone_golem','storm_elemental','drake_whelp','basilisk','maw_horror','elder_drake','barrow_king','spirit_warder','dread_wraith','skeleton','skeleton_archer','bone_golem'];
 const r=await p.evaluate(async ids=>{const out=[];for(const id of ids){const a=(await fetch('sprites/gai/mon/'+id+'.png')).ok,c=(await fetch('portraits_gai/'+id+'.png')).ok;out.push([id,a,c,PORT.url({primary:id,name:'x'},'E')])}return out},ids);
