@@ -140,6 +140,7 @@
   // walk-ons in a class whose first art is a woman (enchanter, songweaver, druid) were drawn as women before both sexes had art; they stay women
   // (a Lord excepted), so crowds keep their mix (design/gender_art.md)
   const extra = (id, name, primary, at, face, more) => Object.assign({ id, name, primary, team: 'E', at, face }, ['enchanter', 'songweaver', 'druid'].includes(primary) && !/\bLord\b/.test(name) ? { fem: true } : {}, more || {});
+  const elf = (id, name, primary, sex, at, face, more) => Object.assign({ id, name, primary, sex, race: 'wood_elf', team: 'P', at, face }, more || {});   // the clans stand with the player: no red on them
   C.SCENES = {
     // The human opening at Kingsway Cross: the party walks up the road and the Crown's toll-clerk steps out to count them.
     // The opening at Kingsway Cross: the clerk counts boots, then the crossroads shows the realm instead of telling it (2026-11-29):
@@ -233,6 +234,63 @@
           { label: 'Then they can tell me what they\'re selling. All of it.', then: [{ say: 'clerk', text: 'Ha. Ask the crier how long the Interval lasts, and see how far that gets you.' }] },
           { label: 'I\'ll choose my own colors.', then: [{ emote: 'clerk', mark: '…' }, { say: 'clerk', text: 'Everyone says that. Then winter comes.' }] })
         ].concat(last ? [{ narrate: last }] : [], [{ walk: 'clerk', to: [7, 20] }, { face: 'clerk', to: 'p0' }, { face: 'p0', to: 'up' }]); } },
+
+    // The wood elf opening at Seedwatch: the last day of Fernwake's grove (design/wood_elf_start.md). Three come back where six went up; the
+    // Council is still weighing it; the beacon stays unlit; and a child hands the leader the seed of their own tree.
+    opening_wood_elf: { map: 'scn_seedwatch', place: 'Seedwatch', time: 'Dusk', story: st => st.world.flags.opening,
+      zoom: 1.6, talkZoom: 4.6,
+      cast: [{ party: 0, at: [6, 1], off: true }, { party: 1, at: [7, 1], off: true }, { party: 2, at: [6, 0], off: true },
+        elf('dessa', 'Dessa Quickfern', 'scout', 'f', [3, 6], 'up'), elf('ilwen', 'Mother Ilwen', 'druid', 'f', [7, 10], 'right'),
+        elf('runner', 'Council runner', 'scout', 'm', [6, 17], 'up', { off: true }), elf('child', 'Child', 'apprentice', 'f', [5, 13], 'right'),
+        // the seed-keepers: they pack, they carry, they say nothing
+        elf('k1', 'Seed-keeper', 'acolyte', 'm', [8, 10], 'right'), elf('k2', 'Seed-keeper', 'acolyte', 'f', [8, 11], 'right'), elf('k3', 'Seed-keeper', 'squire', 'm', [8, 14], 'up'), elf('k4', 'Seed-keeper', 'apprentice', 'm', [5, 11], 'left')],
+      steps: st => { const paras = String(st.world.flags.opening || '').split(/\n\s*\n/), first = paras[0] || '', end = paras.length > 1 ? paras[paras.length - 1] : '', i = end.indexOf('By morning');
+        const last = (i < 0 ? '' : end.slice(i)).replace('The stores are open. ', ''), P = ['p0', 'p1', 'p2'], look = to => P.map(p => ({ face: p, to })), say = (who, text) => ({ say: who, text });
+        const talk = (...opts) => ({ choose: opts.map((o, n) => Object.assign({ id: 't' + n }, o)), talk: true, who: 'p0' });
+        return [
+        { narrate: first },
+        { zoom: 4.6, at: [6, 4], ms: 2400 },
+        { enter: 'p0', from: [6, 1], at: [6, 6], wait: false }, { wait: 250 }, { enter: 'p1', from: [7, 1], at: [7, 6], wait: false }, { wait: 250 }, { enter: 'p2', from: [6, 0], at: [6, 5] },
+        { emote: 'dessa', mark: '!' }, { walk: 'dessa', to: [5, 7] }, { face: 'dessa', to: 'p0' }, ...look('dessa'),
+        say('dessa', 'Three of you. Six went up.'),
+        talk({ label: 'The others are carrying the hurt ones. They are coming.', then: [say('dessa', 'Then I will count again when they are in.')] },
+          { label: 'Three is what there is.', then: [say('dessa', 'Then three is what we hold with.')] },
+          { label: '[Say nothing.]', silent: true, then: [say('dessa', 'I will stop counting out loud.')] }),
+        say('dessa', 'I am Highcrown. My captain sent me to watch for two days. This is the ninth. Tell your Mother what you saw, because she will not have it from me.'),
+        // to the fire
+        { walk: 'p0', to: [6, 9], wait: false }, { wait: 250 }, { walk: 'p1', to: [7, 9], wait: false }, { wait: 250 }, { walk: 'p2', to: [7, 8], wait: false }, { walk: 'dessa', to: [5, 9] },
+        { focus: 'ilwen' }, { narrate: 'Mother Ilwen is sealing a jar of seed. She does not stop to look up.' },
+        { face: 'ilwen', to: 'p0' }, ...look('ilwen'), { face: 'dessa', to: 'ilwen' },
+        say('ilwen', 'Say it as it was. I am too old for the gentle way round.'),
+        talk({ label: 'The deer have gone grey, Mother. They do not run from us now.', then: [say('ilwen', 'I named that herd\'s meadow. Go on.')] },
+          { label: 'The north grove will not last another night.', then: [say('ilwen', 'No. I heard it in the birds. There were none.')] },
+          { label: 'You have seen the trees. You know.', then: [say('ilwen', 'I know. I wanted one other person to say it.')] }),
+        // the Council: nine days, and still weighing
+        { enter: 'runner', from: [6, 17], at: [6, 12] }, { emote: 'dessa', mark: '!' }, ...look('runner'), { face: 'ilwen', to: 'runner' }, { face: 'dessa', to: 'runner' }, { face: 'runner', to: 'ilwen' },
+        { narrate: 'A runner comes up the south path with river mud to his knees. He has to breathe before he can speak.' },
+        say('runner', 'Mother Ilwen. I come from the Council Fire. They have heard your words. They are weighing them.'),
+        say('dessa', 'Nine days. They are weighing them.'),
+        say('runner', 'Four Mothers must speak as one. Two have spoken.'),
+        // the beacon
+        { zoom: 3.4, at: [2, 6], ms: 2000 }, ...look('left'), { face: 'dessa', to: 'left' }, { face: 'ilwen', to: 'left' }, { face: 'runner', to: 'left' },
+        { narrate: 'On the rise stands the beacon, a stack of dry logs as high as a man. Nobody has put a torch to it.' },
+        { zoom: 4.6, at: 'p0', ms: 1600 }, { face: 'dessa', to: 'ilwen' }, say('dessa', 'Light it. Every clan in the forest would be here by morning.'),
+        { face: 'ilwen', to: 'dessa' }, ...look('ilwen'),
+        say('ilwen', 'A beacon calls the clans to war, and no clan may call that alone. We swore it so that nobody would ever again burn a neighbor\'s grove and name it need.'),
+        say('ilwen', 'I will not be the one who unswears it.'), { face: 'ilwen', to: 'p0' },
+        talk({ label: 'Then we will hold until they answer.', then: [say('ilwen', 'You will hold until the jars are away. Not one breath longer.')] },
+          { label: 'That oath will bury us.', then: [say('ilwen', 'It may. The lack of it buried more.')] },
+          { label: 'Then it is on them.', then: [say('ilwen', 'It will be on us. It is always on whoever was standing there.')] }),
+        // your own tree
+        { walk: 'child', to: [5, 10] }, { face: 'child', to: 'p0' }, ...look('child'), { face: 'ilwen', to: 'child' },
+        { narrate: 'A child has come to your elbow. She is holding a small clay jar in both hands.' },
+        say('child', 'This one is yours. It is off your tree. Mother said everybody carries their own.'),
+        // the grove
+        { zoom: 2.8, at: [6, 2], ms: 2000 }, ...look('up'), ...['dessa', 'ilwen', 'runner', 'child', 'k1', 'k2', 'k3', 'k4'].map(id => ({ face: id, to: 'up' })), { emote: 'child', mark: '!' },
+        { narrate: 'Something howls in the grove. Something else answers it, and the sound goes on too long.' },
+        { zoom: 4.6, at: 'p0', ms: 1600 }, { exit: 'k3', to: [7, 18], wait: false }, { face: 'ilwen', to: 'p0' }, ...look('ilwen'),
+        say('ilwen', 'The stores are open. Take what fits you. We kept it for a bad year.')
+        ].concat(last ? [{ narrate: last }] : [], [...look('up')]); } },
 
     // ===== Inductions: the first real meeting with each power (data/faction_quests.js) =====
     // Crown Keep: Harte walks the line of new Swords; Voss watches from the gallery and leaves before the end.

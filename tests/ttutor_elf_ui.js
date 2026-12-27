@@ -8,8 +8,9 @@ await p.goto(process.env.GAME_URL||'http://localhost:8766/index.html');await p.w
 await p.click('text=New campaign');await p.waitForTimeout(400);
 await p.evaluate(()=>[...document.querySelectorAll('#sh-col .card b')].find(x=>x.innerText.trim()==='Wood Elf').click());await p.waitForTimeout(300);
 await p.click('button:has-text("Begin")',{force:true});await p.waitForTimeout(800);await shot('e0_opening');
-ok('the opening is told',await p.evaluate(()=>/plant a tree for every name/.test(document.querySelector('#sh-sheet').innerText)));
-await p.evaluate(()=>[...document.querySelectorAll('#sh-sheet button')].find(x=>/Onward/.test(x.innerText)).click());await p.waitForTimeout(300);
+ok('the opening plays as a scene at Seedwatch',await p.evaluate(()=>!!document.querySelector('#scn')&&/Seedwatch/.test(document.querySelector('#scn').innerText)));
+ok('Mother Ilwen, Dessa, the runner and the child are in it, as wood elves',await p.evaluate(()=>['Mother Ilwen','Dessa Quickfern','Council runner','Child'].every(n=>GAME_CAMPAIGN.sceneScript(GAME_SHELL.state(),'opening_wood_elf').cast.some(c=>c.name===n&&c.race==='wood_elf'))));
+await p.evaluate(()=>Battle.skipScene());await p.waitForTimeout(900);
 await p.evaluate(()=>{const s=GAME_SHELL.state();s.world.rbNext=1e9;s.world.flags.mc_done=1;s.inventory.gold=500;GAME_SHELL.render()});
 const ringed=()=>p.evaluate(()=>{const e=document.querySelector('.tut-hl');return e?(e.getAttribute('aria-label')||e.textContent.trim()).slice(0,40):''});
 const step=async()=>{await p.evaluate(()=>{const x=[...document.querySelectorAll('#sh-tip button')].find(x=>x.innerText.trim()==='Got it');if(x)x.click()});await p.waitForTimeout(100);
