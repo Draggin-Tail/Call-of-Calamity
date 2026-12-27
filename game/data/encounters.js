@@ -23,6 +23,9 @@
         { id: 'help_wardens', label: 'Stop the loggers (fight the Crown)', enemyFaction: 'crown', standing: { canopy: 40, crown: -20 },
           enemies: [{ primary: 'warrior', name: 'Crown Guard' }, { primary: 'archer', name: 'Crown Bowman' }, { primary: 'squire', name: 'Crown Recruit' }], reward: { xp: 130, gold: 40, items: { traveler_boots: 1 } } }
       ] },
+    // the wood elves' own fight at Felled Grove: the Greywither, not the loggers (design/wood_elf_start.md)
+    grey_grove: { name: 'Grey Among the Stumps', map: 'felled_grove', rec: 6, enemyFaction: 'wild', once: true, monster: true, standing: { canopy: 40 },
+      enemies: [{ primary: 'cave_bear', name: 'Greyed Bear' }, { primary: 'dire_wolf', name: 'Greyed Wolf' }, { primary: 'dire_wolf', name: 'Greyed Wolf' }], reward: { xp: 130, gold: 60, items: { traveler_boots: 1 } } },
     vane_smugglers: { name: 'Port Vane Smugglers', map: 'vane_smugglers', rec: 5, enemyFaction: 'outlaws', once: true,
       enemies: [{ primary: 'rogue', name: 'Cutpurse' }, { primary: 'rogue', name: 'Knife Hand' }, { primary: 'shaman', name: 'Hex Dealer' }],
       objective: { type: 'leader', leader: 2 },
@@ -307,9 +310,9 @@
     dwarf: { location: 'deepdelve', discovered: ['deepdelve', 'ironforge', 'mine_collapse', 'koestielve'],
       standing: { ironbound: 300, anvil: -50, crown: 100, syndicate: -100 }, recruits: [{ primary: 'squire' }, { primary: 'acolyte' }, { primary: 'scout' }],
       opening: 'The holds are quiet and the Guild is loud.\n\nA gallery has collapsed under Deepdelve with miners still inside it. The Ironbound clans want it sealed as a grave, the Anvil Guild wants the ore behind it, and both are watching to see which way you step.' },
-    wood_elf: { location: 'sylvan_watch', discovered: ['sylvan_watch', 'felled_grove', 'heartwood_trail'],
-      standing: { canopy: 300, crown: -300, syndicate: -100 }, recruits: [{ primary: 'scout' }, { primary: 'scout' }, { primary: 'apprentice' }],
-      opening: 'Axes are ringing in the old forest.\n\nHuman loggers have come past the marker stones. The Wardens of the Canopy want them gone, by whatever means it takes. To the south, the Cartel’s harbours in the fens offer allies who ask no questions, and trade that never quite says what it carries.' }
+    wood_elf: { location: 'seedwatch', discovered: ['seedwatch', 'greatwood', 'sylvan_watch'],
+      standing: {}, recruits: [{ primary: 'scout' }, { primary: 'squire' }, { primary: 'acolyte' }],
+      opening: 'In Fernwake they plant a tree for every name. Yours is the crooked one by the water, and it is older than your sword.\n\nYou are a Warden of the clan, and for nine days you have watched the north grove sicken. The deer went grey first. They do not run from people now. Mother Ilwen sent word to the Council Fire on the first day, and the Council is still weighing it. There is a beacon on the hill that would bring every clan by morning, but it calls them to war, and no clan may light one alone. All seven swore that, so that nobody would ever again burn a neighbor\'s grove and name it need. She will not be the one who breaks it.\n\nSo the seed is going into jars, and the children are carrying the jars south, and somebody has to hold the grove until they are away. By morning they will say that Fernwake ran. You are one of the few who will know what happened here. The stores are open. Arm yourselves, and go up to the grove.' }
   };
 
   // Time-driven world events. They fire when the day passes `day` (once). Telegraphed first, then they land.

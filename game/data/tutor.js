@@ -1,5 +1,5 @@
 /* First-week tutorial tips (design/tutorial_first_week.md). Pure rules and text, no screens. Needs campaign.js.
-   Tips are on only for a human start (flags.tips_on, set when the game is made). Old saves never have the flag, so nothing changes for them.
+   Tips are on only for a race with a guide of its own (C.GUIDES in campaign.js; flags.tips_on, set when the game is made). Old saves never have the flag, so nothing changes for them.
    flags.tips_off silences everything; flags.tip_<id> marks a tip as seen. Phase 1: the screens. Phase 2 will add the first fight. */
 (function () {
   function go() {
@@ -39,7 +39,7 @@
         'Follow the leads you were given. Crown Keep, Canalgate and Orchard Row are on your map now.',
         'Fight on the road to make your people stronger, and recruit more wherever a hall or market takes them.',
         'Save from the Menu whenever you like. Help there keeps every tip you have seen.'] };
-    C.tipFarewell = st => { const f = fl(st); if (!C.tipOn(st) || !f.guide_done || f.guide_off || f.tip_g_send) return null; f.tip_g_send = 1; return C.FAREWELL; };
+    C.tipFarewell = st => { const f = fl(st); if (!C.tipOn(st) || !f.guide_done || f.guide_off || f.tip_g_send) return null; f.tip_g_send = 1; return C.guideOf(st).farewell || C.FAREWELL; };
     // ---- The crossroads coach (design/tutorial_first_week.md, phase 4): what to do next, in plain words, for a player who knows nothing. ----
     // Pure: the shell passes what is on screen (ui = { tab, moving, sheet: null | { title, node }, btns: [button texts in the open sheet] }) and gets
     // { step, say, hl } back. hl says what to ring: { node: id } | { tab: 'Map' } | { btn: RegExp } (a button in the open sheet) | { stv: RegExp } (a button on a person's own screen) | { sel: css } (anything else, such as the victory screen's button). ui.victory is true while the victory screen is up. Shown until the checklist is done.
@@ -55,14 +55,14 @@
       const name = nm(id);
       if (st && !C.isDiscovered(st, id)) { // not on the map yet: it shows as a dashed ? road once you have stood in a place next to it
         const near = Object.keys(C.NODES[id].links).find(l => C.isDiscovered(st, l)), seen = near && ((st.world.nodes[near] || {}).visited || st.world.location === near);
-        if (ui.moving) return { say: 'Your party is walking. Each road takes a day. Wait until it arrives.' };
+        if (ui.moving && !ui.sheet) return { say: 'Your party is walking. Each road takes a day. Wait until it arrives.' };
         if (ui.sheet && /unmarked road/i.test(ui.sheet.title || '')) return { say: 'This card is about a road you have not walked. Tap the gold Follow the road button at the bottom. It leads to ' + name + '.', hl: { btn: /^Follow the road/ } };
         if (ui.sheet) return generic(ui);
         if (ui.tab !== 'map') return { say: 'First, tap Map at the bottom of the screen.', hl: { tab: 'Map' } };
         if (!seen) return walkTo(ui, near, name + ' is past ' + nm(near) + '. Go there first.', st);
         return { say: name + ' is down a road you have not walked yet. Tap the glowing ? marker on the map.', hl: { unk: id } };
       }
-      if (ui.moving) return { say: 'Your party is walking. Each road takes a day. Wait until it arrives.' };
+      if (ui.moving && !ui.sheet) return { say: 'Your party is walking. Each road takes a day. Wait until it arrives.' };
       if (ui.sheet) {
         if (ui.sheet.node === id) return { say: 'This card is about ' + name + '. Scroll to the bottom and tap the gold button that says Travel here.', hl: { btn: /^Travel here/ } };
         if (ui.sheet.node) return { say: 'That is a different place. Tap Close, then tap ' + name + ' on the map.', hl: { btn: /^Close$/ } };
@@ -74,12 +74,13 @@
     const canLearn = C.guideCanLearn;
     const COACH = {
       gear: (st, ui) => {
+        const G = C.guideOf(st), home = G.home;
         if (ui.sheet && /shop$/.test(ui.sheet.title || '')) return { say: 'Each item has a gold button with its price. Tap the price of anything you can afford to buy it.', hl: { btn: /^\d+ g$/ } };
-        if (ui.sheet && ui.sheet.node === 'kingsway_cross') return { say: 'This card is about Kingsway Cross. Tap the Shop button on it.', hl: { btn: /^Shop$/ } };
-        if (st.world.location !== 'kingsway_cross') return walkTo(ui, 'kingsway_cross', '', st);
+        if (ui.sheet && ui.sheet.node === home) return { say: 'This card is about ' + nm(home) + '. Tap the Shop button on it.', hl: { btn: /^Shop$/ } };
+        if (st.world.location !== home) return walkTo(ui, home, '', st);
         if (ui.sheet) return generic(ui);
         if (ui.tab !== 'map') return { say: 'First, tap Map at the bottom of the screen.', hl: { tab: 'Map' } };
-        return { say: 'You are standing in Kingsway Cross. Tap your party glowing on the map to open the town card.', hl: { node: 'kingsway_cross' } };
+        return { say: 'You are standing in ' + nm(home) + '. Tap your party glowing on the map to open the ' + G.card + '.', hl: { node: home } };
       },
       // ui.status is the open person's screen: { id, mode, lt: 'skills' | 'passives', lc: a class opened from the class tree, pick: the row tapped }
       skills: (st, ui) => {
@@ -103,17 +104,18 @@
         const t = st.roster.find(x => !C.guideTaught(x) && canLearn(x)) || st.roster[0];
         return { say: 'Everyone in your party has JP to spend. Choose some skills for each of them. Start with ' + t.name + ': tap the card.', hl: { sel: '#sh-main .card[data-unit="' + t.id + '"]' } };
       },
-      crown: (st, ui) => walkTo(ui, 'rivermeet', '', st),
       fight: (st, ui) => {
+        const zone = C.guideOf(st).zone;
         if (has(ui, /^Start battle$/)) return { say: 'This is the battle briefing. Tap Start battle. Hints will help you as you go.', hl: { btn: /^Start battle$/ } };
         if (has(ui, /^Fight$/)) return { say: 'Trouble found you. Tap Fight to stand your ground.', hl: { btn: /^Fight$/ } };
         if (has(ui, /^Fight: /)) return { say: 'Tap the Fight button to start the battle.', hl: { btn: /^Fight: / } };
-        if (st.world.location === C.GUIDE_ZONE && !ui.sheet && !ui.moving) return { say: 'Trouble finds travellers here. Walk to a place nearby, then walk back to ' + nm(C.GUIDE_ZONE) + '.' };
-        return walkTo(ui, C.GUIDE_ZONE, 'Zones with crossed swords are where trouble finds travellers. Walk in and you will be asked to fight.', st);
+        if (st.world.location === zone && !ui.sheet && !ui.moving) return { say: 'Trouble finds travellers here. Walk to a place nearby, then walk back to ' + nm(zone) + '.' };
+        return walkTo(ui, zone, 'Zones with crossed swords are where trouble finds travellers. Walk in and you will be asked to fight.', st);
       },
-      synod: (st, ui) => walkTo(ui, 'pennant_green', '', st),
       factions: (st, ui) => ui.sheet ? generic(ui) : ui.tab === 'factions' ? { say: 'Read what each power says about you.' } : { say: 'Tap Factions at the bottom of the screen. It shows who holds the roads and who is watching you.', hl: { tab: 'Factions' } }
     };
+    // a step with no words of its own is a walk to its place (the guide's `at`)
+    const coachFor = (st, id) => COACH[id] || (C.guideOf(st).at[id] ? (s, ui) => walkTo(ui, C.guideOf(s).at[id], '', s) : null);
     // the map lesson: four taps of the controls before the checklist starts. Quiet for saves that are already under way (any checklist step done).
     const LESSON = [
       { id: 'mc_zoom', say: 'The map opens zoomed in close. Zoom out to see more: put two fingers on the map and slide them together (pinch). Or tap the gold − button at the top right of the map.', hl: { sel: '.zc button[aria-label="Zoom out"]' } },
@@ -135,23 +137,26 @@
         return Object.assign(head, { say: ls.say, hl: ls.hl || null }); }
       const gs = C.guideState(st), 
         // nobody can afford anything (the JP sits in a class they left): coach the next step rather than one that cannot be done now
-        nx = gs.steps.find(x => !x.done && !(x.id === 'skills' && !st.roster.some(u => C.guideTaught(u) || canLearn(u)))); if (!nx || !COACH[nx.id]) return null; ui = ui || {};
-      const r = (ui.moving && !ui.sheet ? { say: 'Your party is walking. Each road takes a day. Wait until it arrives.' } : ui.victory && !ui.sheet ? { say: 'You won. Tap the gold button at the bottom of the screen to carry on.', hl: { sel: '#vic .vic-go' } } : COACH[nx.id](st, ui)) || {}; return { id: nx.id, step: nx.title, say: r.say || nx.hint, hl: r.hl || null, n: gs.steps.filter(x => x.done).length, of: gs.steps.length };
+        nx = gs.steps.find(x => !x.done && !(x.id === 'skills' && !st.roster.some(u => C.guideTaught(u) || canLearn(u)))); if (!nx || !coachFor(st, nx.id)) return null; ui = ui || {};
+      const r = (ui.moving && !ui.sheet ? { say: 'Your party is walking. Each road takes a day. Wait until it arrives.' } : ui.victory && !ui.sheet ? { say: 'You won. Tap the gold button at the bottom of the screen to carry on.', hl: { sel: '#vic .vic-go' } } : coachFor(st, nx.id)(st, ui)) || {}; return { id: nx.id, title: gs.title, step: nx.title, say: r.say || nx.hint, hl: r.hl || null, n: gs.steps.filter(x => x.done).length, of: gs.steps.length };
     };
     C.tipSkip = st => { fl(st).tips_off = 1; };
     C.tipResume = st => { delete fl(st).tips_off; fl(st).tips_on = 1; };
     C.tipList = st => TIPS.filter(t => C.tipSeen(st, t.id));
     C.tipReset = (st, id) => { delete fl(st)['tip_' + id]; };
-    // A new human game starts with tips on; other races start without (they have no guide yet).
+    // A new game starts with tips on for a race that has a guide; the others start without.
     const make = C.newGame;
-    C.newGame = function (opts) { const st = make.apply(this, arguments); if (st.player && st.player.race === 'human') fl(st).tips_on = 1; return st; };
+    C.newGame = function (opts) { const st = make.apply(this, arguments); if (st.player && C.GUIDES[st.player.race]) fl(st).tips_on = 1; return st; };
     // Saves made before the skills step: past the first step they get its JP now; past the first fight the step is not asked of them.
     const rep = S.repair;
     S.repair = function () { const r = rep.apply(this, arguments), st = r && r.state, f = st && st.world && st.world.flags;
-      if (f && f.gd_gear && !f.g_jp && !f.guide_done && !f.guide_none) { if (f.gd_fight) { f.g_jp = 1; f.gd_skills = 1; } else C.guideJP(st, C.GUIDE.find(g => g.id === 'gear').jp); }
+      if (f && f.gd_gear && !f.g_jp && !f.guide_done && !f.guide_none) { if (f.gd_fight) { f.g_jp = 1; f.gd_skills = 1; } else C.guideJP(st, C.guideOf(st).steps.find(g => g.id === 'gear').jp); }
       return r; };
     C.validateTutor = () => { const bad = [], seen = {}; TIPS.forEach(t => { if (seen[t.id]) bad.push('duplicate ' + t.id); seen[t.id] = 1; if (!t.text || !t.title || !t.ctx) bad.push('incomplete ' + t.id); if (/\b(light|gray|dark)\b/i.test(t.text)) bad.push('label word in ' + t.id); });
-      if (/\b(light|gray|dark)\b|\d/i.test(C.FAREWELL.text + C.FAREWELL.points.join(' '))) bad.push('label word or number in the send-off'); return bad; };
+      [C.FAREWELL].concat(Object.values(C.GUIDES).map(g => g.farewell).filter(Boolean)).forEach(b => { if (/\b(light|gray|dark)\b|\d/i.test(b.text + b.points.join(' '))) bad.push('label word or number in the send-off'); });
+      Object.entries(C.GUIDES).forEach(([r, g]) => { [g.home, g.zone].concat(Object.values(g.at), ...g.steps.map(x => x.lead || [])).forEach(id => { if (!C.NODES[id]) bad.push(r + ' guide: unknown place ' + id); });
+        if (!C.NODES[g.home].shop) bad.push(r + ' guide: no shop at ' + g.home); if (C.STARTS[r].location !== g.home) bad.push(r + ' guide: home is not the start'); });
+      return bad; };
   }
   // wait for the core, as the other story files do
   (function wait(n) { if (window.GAME_CAMPAIGN && window.GAME_SAVE && window.GAME_CAMPAIGN.newGame) return go(); if (n > 400) return; setTimeout(() => wait(n + 1), 25); })(0);
