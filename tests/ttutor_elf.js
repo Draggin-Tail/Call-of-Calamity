@@ -30,5 +30,12 @@ ok('data checks pass', !C.validateTutor().length && !C.validate().length, C.vali
 ok('no label words or colour in the texts', !/\b(gray|dark|colour|moot)\b/i.test(JSON.stringify([C.STARTS.wood_elf.opening, C.GUIDES.wood_elf, C.GUIDE_FOES_ELF.text]) + C.GUIDE_ELF.map(x => typeof x.talk === 'string' ? x.talk : '').join()));
 { const o = elf(); ['tips_on'].forEach(k => delete o.world.flags[k]); o.world.flags.guide_none = 1; o.world.location = 'sylvan_watch'; const r = S.repair(JSON.parse(JSON.stringify(o))).state;
   ok('an old wood elf save sees no checklist', C.guideState(r).off && !C.guideCoach(r, ui()) && !C.guideCheck(r).length && r.world.location === 'sylvan_watch'); }
+{ // Felled Grove: the blight for wood elves, the loggers for everyone else (user, 2026-12-27)
+  const s = elf(), h = C.newGame({ race: 'human', name: 'H' }); goTo(s, 'felled_grove'); goTo(h, 'felled_grove');
+  ok('wood elves meet greyed beasts at Felled Grove', C.nodeServices(s, 'felled_grove').encounter === 'grey_grove' && /grey/.test(C.placeDesc(s, 'felled_grove')));
+  ok('...others still meet the loggers', C.nodeServices(h, 'felled_grove').encounter === 'felled_grove' && /loggers/.test(C.placeDesc(h, 'felled_grove')));
+  const b = C.encounterBuilds('grey_grove'); ok('...a bear and two wolves, all greyed', b.builds.map(x => x.primary).join() === 'cave_bear,dire_wolf,dire_wolf' && b.builds.every(x => /^Greyed /.test(x.name)) && b.map === 'felled_grove');
+  const c0 = (s.factions.standing || {}).canopy || 0; C.applyEncounterResult(s, 'grey_grove', null, { won: true, kills: [], turns: 3 });
+  ok('...won once, and the Wardens notice', !C.nodeServices(s, 'felled_grove').encounter && ((s.factions.standing || {}).canopy || 0) > c0, JSON.stringify(s.factions.standing)); }
 { const d = C.newGame({ race: 'dwarf', name: 'D' }); ok('a dwarf has none', C.guideState(d).off && !C.tipOn(d)); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);

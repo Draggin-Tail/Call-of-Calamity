@@ -1004,10 +1004,14 @@
     const sv = C.nodeServices(st, nodeId); if (!sv || !sv.shop) return { ok: false, reason: 'No shop open here' };
     return S().sell(st, itemId);
   };
+  // A place can hold a different fight, and read differently, for one race's own story (encounterBy, descBy on the node).
+  C.ownEncounter = (st, id) => ((C.NODES[id] || {}).encounterBy || {})[st.player && st.player.race] || null;
+  C.placeDesc = (st, id) => ((C.NODES[id] || {}).descBy || {})[st.player && st.player.race] || C.NODES[id].desc;
   function encounterAvailable(st, id) {
     const n = C.NODES[id]; if (!n) return null;
     if (id === 'free_marches' && st.world.flags.marches_warned && !st.world.flags.marches_defended && !st.world.flags.marches_lost) return 'marches_defence';
     if (id === 'free_marches' && st.world.flags.marches_lost && !st.world.flags.marches_defended) return 'marches_defence';
+    const own = C.ownEncounter(st, id); if (own) return [own, n.encounter].some(x => st.campaign.completed.includes(x)) ? null : own;
     if (!n.encounter) return null;
     const e = C.ENCOUNTERS[n.encounter];
     if (e && e.job && (!C.jobActive(st, e.job) || st.world.flags[e.winFlag])) return null;
@@ -1088,7 +1092,7 @@
     return other[Math.floor(roll() * other.length)];
   };
   // where a set fight happens: its dungeon's entrance, or the place it waits at
-  const fightPlace = (encId, e) => e.dungeon ? C.DUNGEONS[e.dungeon].parent : Object.keys(C.NODES).find(k => C.NODES[k].encounter === encId);
+  const fightPlace = (encId, e) => e.dungeon ? C.DUNGEONS[e.dungeon].parent : Object.keys(C.NODES).find(k => C.NODES[k].encounter === encId || Object.values(C.NODES[k].encounterBy || {}).includes(encId));
   // the same fighter in the same fight is always of the same people
   const raceRoll = seed => { let n = 0; return () => sexHash(seed + '|' + n++) % 1000 / 1000; };
   C.encounterBuilds = function (encId, optionId) {
@@ -1273,7 +1277,7 @@
       for (const [to, d] of Object.entries(n.links)) { if (!C.NODES[to]) p.push(id + ' links to unknown ' + to); else if (C.NODES[to].links[id] !== d) p.push(id + '<->' + to + ' links are not symmetric'); }
       if (n.faction && !D.factions[n.faction]) p.push(id + ': unknown faction');
       if (!C.isOwnerId(C.defaultOwner(id))) p.push(id + ': unknown owner ' + C.defaultOwner(id));
-      if (n.encounter && !C.ENCOUNTERS[n.encounter]) p.push(id + ': unknown encounter');
+      [n.encounter].concat(Object.values(n.encounterBy || {})).forEach(x => { if (x && !C.ENCOUNTERS[x]) p.push(id + ': unknown encounter'); });
       if (n.choice && !C.CHOICES[n.choice]) p.push(id + ': unknown choice');
       (n.shop || []).forEach(g => { if (!D.gear[g]) p.push(id + ': unknown shop item ' + g); else if (!D.gear[g].price) p.push(id + ': shop item without a price ' + g); });
     }

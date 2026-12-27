@@ -1075,7 +1075,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   function nodeBody(id) {
     const n = C.NODES[id], sv = C.nodeServices(ST, id), here = ST.world.location === id, out = [];
-    out.push(h('div', { class: 'dim', text: n.desc }));
+    out.push(h('div', { class: 'dim', text: C.placeDesc(ST, id) }));
     out.push(h('div', { class: 'dim', style: 'font-style:italic;margin:4px 0', text: C.placeLine(ST, id) }));
     { const ev = C.placeEvent(ST, id), cal = C.calendar(ST.world.day); if (ev || (cal.festival && ['town', 'village', 'market', 'capital'].includes(n.type))) out.push(h('div', { style: 'margin:4px 0' }, ev ? h('span', { class: 'shchip', text: ev.name + ' until day ' + ev.until }) : null, cal.festival ? h('span', { class: 'shchip', style: 'border-color:var(--gold);color:var(--gold)', text: cal.festival }) : null)); }
     if (n.capital) out.push(h('div', { style: 'margin:6px 0' }, h('span', { class: 'shchip', style: 'border-color:var(--gold);color:var(--gold)', text: 'Capital of ' + fname(n.capital) }), n.danger >= 2 ? h('span', { class: 'shchip', text: 'Dangerous country' }) : null));

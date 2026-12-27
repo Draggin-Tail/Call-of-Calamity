@@ -23,6 +23,9 @@
         { id: 'help_wardens', label: 'Stop the loggers (fight the Crown)', enemyFaction: 'crown', standing: { canopy: 40, crown: -20 },
           enemies: [{ primary: 'warrior', name: 'Crown Guard' }, { primary: 'archer', name: 'Crown Bowman' }, { primary: 'squire', name: 'Crown Recruit' }], reward: { xp: 130, gold: 40, items: { traveler_boots: 1 } } }
       ] },
+    // the wood elves' own fight at Felled Grove: the Greywither, not the loggers (design/wood_elf_start.md)
+    grey_grove: { name: 'Grey Among the Stumps', map: 'felled_grove', rec: 6, enemyFaction: 'wild', once: true, monster: true, standing: { canopy: 40 },
+      enemies: [{ primary: 'cave_bear', name: 'Greyed Bear' }, { primary: 'dire_wolf', name: 'Greyed Wolf' }, { primary: 'dire_wolf', name: 'Greyed Wolf' }], reward: { xp: 130, gold: 60, items: { traveler_boots: 1 } } },
     vane_smugglers: { name: 'Port Vane Smugglers', map: 'vane_smugglers', rec: 5, enemyFaction: 'outlaws', once: true,
       enemies: [{ primary: 'rogue', name: 'Cutpurse' }, { primary: 'rogue', name: 'Knife Hand' }, { primary: 'shaman', name: 'Hex Dealer' }],
       objective: { type: 'leader', leader: 2 },
