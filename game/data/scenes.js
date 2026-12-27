@@ -33,6 +33,10 @@
     osric: { full: 'Lord Osric of Aldermere', short: 'Osric', title: 'Lord Osric' },
     hask: { full: 'The man in the old coat', short: 'The man', title: 'A man in an old coat' },
     wil: { full: 'Wil Fenn', short: 'Wil', title: 'Wil Fenn' },
+    // the wood elves (warden_quests.js)
+    rhosyn: { full: 'Captain Rhosyn Wynd', short: 'Rhosyn', title: 'Captain Rhosyn' },
+    caedran: { full: 'Caedran Brightash', short: 'Caedran', title: 'Caedran Brightash' },
+    orlen: { full: 'Peace Chief Orlen', short: 'Orlen', title: 'Peace Chief Orlen' },
     // people met in passing
     farm_boy: { full: 'The farmer\'s boy', short: 'The boy', title: 'Farmer\'s boy' },
     dunmere_steward: { full: 'Dunmere\'s steward', short: 'The steward', title: 'Dunmere\'s steward' },
@@ -333,6 +337,18 @@
         { walk: 'rook', to: [6, 8] }, { face: 'rook', to: 'p0' }, { face: 'p0', to: 'rook' },
         { line: 4 }, { ask: 5 }] },
     // Hearthstone Priory: Teodor has the door open before you knock; Agathe mends in the corner.
+    // Sylvan Watch: Rhosyn and her map; then the beacon lit, Caedran named, and the oath
+    offer_canopy: { move: true, map: 'scn_sylvan_watch', place: 'Sylvan Watch', time: 'Evening',
+      cast: party3([5, 11], [6, 11], [4, 11]).concat([elf('rhosyn', 'Captain Rhosyn', 'sentinel', 'f', [6, 7], 'up'), elf('w1', 'Warden', 'archer', 'm', [2, 8], 'left'), elf('w2', 'Warden', 'scout', 'f', [10, 7], 'right'), elf('w3', 'Warden', 'tracker', 'm', [9, 11], 'down')]),
+      steps: [{ walk: 'p0', to: [6, 9], wait: false }, { wait: 250 }, { walk: 'p1', to: [7, 9], wait: false }, { wait: 250 }, { walk: 'p2', to: [5, 9] }, { face: 'p0', to: 'rhosyn' }, { face: 'p1', to: 'rhosyn' }, { face: 'p2', to: 'rhosyn' }, { setup: true },
+        { line: 0 }, { line: 1 }, { face: 'rhosyn', to: 'p0' }, { line: 2 }, { line: 3 }, { ask: 4 }] },
+    fq_induct_canopy: { move: true, map: 'scn_sylvan_beacon', place: 'Sylvan Watch', time: 'Night',
+      cast: party3([7, 9], [8, 9], [7, 10]).concat([elf('rhosyn', 'Captain Rhosyn', 'sentinel', 'f', [8, 7], 'left'), elf('caedran', 'Caedran Brightash', 'warlord', 'm', [4, 7], 'right'), elf('orlen', 'Peace Chief Orlen', 'cleric', 'm', [6, 5], 'down', { off: true }),
+        elf('w1', 'Warden', 'archer', 'm', [2, 8], 'right'), elf('w2', 'Warden', 'scout', 'f', [10, 8], 'left'), elf('w3', 'Warden', 'tracker', 'm', [3, 10], 'up'), elf('w4', 'Warden', 'squire', 'f', [4, 11], 'up'), elf('w5', 'Warden', 'archer', 'f', [10, 10], 'up'), elf('dessa', 'Dessa Quickfern', 'scout', 'f', [9, 10], 'up')]),
+      steps: [{ setup: true }, { face: 'p0', to: 'rhosyn' }, { face: 'p1', to: 'rhosyn' }, { face: 'rhosyn', to: 'p0' }, { line: 0 },
+        { enter: 'orlen', from: [6, 5], at: [6, 7] }, ...['p0', 'p1', 'p2', 'rhosyn', 'caedran', 'w1', 'w2', 'w3', 'w4', 'w5', 'dessa'].map(id => ({ face: id, to: 'orlen' })), { line: 1 }, { line: 2 },
+        { walk: 'caedran', to: [5, 7] }, { face: 'orlen', to: 'caedran' }, { face: 'caedran', to: 'orlen' }, { line: 3 }, { line: 4 }, { line: 5 }, { line: 6 },
+        { walk: 'rhosyn', to: [7, 8] }, { face: 'rhosyn', to: 'p0' }, { face: 'p0', to: 'rhosyn' }, { face: 'caedran', to: 'p0' }, { face: 'orlen', to: 'p0' }, { ask: 7 }] },
     fq_induct_hearthwatch: { move: true, map: 'scn_priory', place: 'Hearthstone Priory', time: 'Dusk',
       cast: party3([4, 9], [3, 9], [5, 9]).map(c => Object.assign(c, { off: true })).concat([who('teodor', 'monk', [4, 8], 'down'), who('agathe', 'cleric', [1, 2], 'right')]),
       steps: [{ setup: true },
@@ -759,6 +775,7 @@
   // ---- the faction a scene represents, for its title card (design/scene_openings.md): whose story it is, whoever holds the ground.
   // None for scenes about no one power (the opening, Hask, the Sandring) and for the plot reveals, whose card would give the answer away.
   const ABOUT = {
+    canopy: 'offer_canopy fq_induct_canopy',
     crown: 'fq_induct_crown meet_crown_keep offer_crown crown_banneret crown_marches crown_barrow_writ crown_lords_hand harrow_supper harrow_price harrow_in_person harrow_office stewards_offer voss_rearguard crown_knighting realm_court comrade_corley',
     syndicate: 'fq_induct_syndicate meet_gildhaven offer_syndicate synd_factor synd_hand synd_knives synd_partner crane_cipher crane_buyer synd_agent comrade_marsh cs_marsh_1 cs_marsh_1b cs_marsh_2 cs_marsh_3 cs_marsh_3b',
     synod: 'fq_induct_synod meet_voldun offer_synod synod_inquisitor synod_initiation synod_tithe synod_adept ilvane_ward archons_ward ilvane_return synod_warden thorne_parley comrade_thorne cs_thorne_1 cs_thorne_1b cs_thorne_2 cs_thorne_2b cs_thorne_3 cs_thorne_3b',

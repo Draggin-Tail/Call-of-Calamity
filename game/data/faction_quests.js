@@ -87,7 +87,7 @@
   };
   function startFight(st, key) {
     const F = FIGHTS[key], at = st.world.location, region = C.NODES[at].region, lv = lvl(st);
-    const enc = { name: F.name, map: C.mapFor(st, region, at), rec: lv + (F.hard || 0), enemyFaction: F.faction, enemies: F.enemies.map(e => Object.assign({}, e)), objective: F.objective || null, once: false, wander: true, fq: key, reward: { xp: 70 + 14 * lv + (F.hard ? 30 : 0), gold: 15 + 5 * lv } };
+    const enc = { name: F.name, map: C.mapFor(st, region, at), rec: lv + (F.hard || 0), enemyFaction: F.faction, enemies: F.enemies.map(e => Object.assign({}, e)), objective: F.objective || null, once: false, wander: true, monster: !!F.monster, fq: key, reward: { xp: 70 + 14 * lv + (F.hard ? 30 : 0), gold: 15 + 5 * lv } };
     st.world.wander = { kind: 'fight', region, from: at, to: at, day: day(st), enc, text: F.text }; C.ENCOUNTERS.wander = enc; return { fight: F.name, text: F.text, repeat: true };
   }
   { const ae0 = C.applyEncounterResult; C.applyEncounterResult = function (st, encId, opt, res) { const En = C.ENCOUNTERS[encId], out = ae0.apply(this, arguments);
@@ -625,6 +625,7 @@
 
   // the base check only knows encounters and node choices; these flags are set by the scenes above (checked in validateQuests)
   { const v0 = C.validate; if (v0) C.validate = function () { return v0.apply(this, arguments).filter(x => !FQJOBS.some(id => x.indexOf('job ' + id + ': nothing sets flag') === 0)); }; }
+  C.FQ_API = { FIGHTS, FQJOBS, E, step, S_, O, scene, jobOn, fightOpts, choice, inductDue, mark, startFight };   // for a faction written in its own file (warden_quests.js)
   C.validateQuests = function () {
     const p = [], cls = window.GAME_DATA.classes, gear = window.GAME_DATA.gear;
     Object.entries(FQ).forEach(([f, F]) => { [F.hall, F.contact].forEach(n => { if (!C.NODES[n]) p.push(f + ': unknown place ' + n); }); if (!gear[F.token]) p.push(f + ': unknown token ' + F.token); [F.tryout].concat(F.quests).forEach(id => { if (!J[id]) p.push(f + ': missing job ' + id); }); });
@@ -632,7 +633,7 @@
       j.steps.forEach((x, i) => { const at = x.visit || x.at; if (!at || !C.NODES[at]) p.push(id + ' step ' + i + ': no place'); if (x.flag && !C.MOVES.some(m => m.at === x.at && m.id.startsWith('fq_'))) p.push(id + ' step ' + i + ': no scene sets ' + x.flag); });
       (j.learn || []).forEach(l => { if (!C.LORE[l]) p.push(id + ': unknown lore ' + l); }); });
     Object.keys(C.MOVE_HINTS || {}).forEach(k => { const [m, o] = k.split('.'); if (!o) return; const mv = C.MOVES.find(x => x.id === m); if (!mv || !mv.options.some(x => x.id === o)) p.push('hint ' + k + ': no such scene option'); });
-    Object.entries(FIGHTS).forEach(([k, F]) => F.enemies.forEach(e => { if (!cls[e.primary] || cls[e.primary].selectable === false) p.push('fight ' + k + ': illegal class ' + e.primary); }));
+    Object.entries(FIGHTS).forEach(([k, F]) => F.enemies.forEach(e => { if (!cls[e.primary] || cls[e.primary].selectable === false && !(F.monster && cls[e.primary].monster)) p.push('fight ' + k + ': illegal class ' + e.primary); }));
     return p;
   };
   }

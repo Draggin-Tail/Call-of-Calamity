@@ -685,7 +685,8 @@
       crown: ['Sworn Sword', 'Knight', 'Banneret', "Lord's Hand"],
       syndicate: ['Runner', 'Agent', 'Factor', 'Partner'],
       synod: ['Novice', 'Warden', 'Inquisitor', 'Adept of the Inner Circle'],
-      broken_banner: ['Cutpurse', 'Rider', 'Captain', 'Banner-Bearer']
+      broken_banner: ['Cutpurse', 'Rider', 'Captain', 'Banner-Bearer'],
+      canopy: ['Watcher', 'Fire-Bearer', 'Speaker', 'Voice of the Fires']   // wood elves only, and not in `factions` above (warden_quests.js)
     },
     standingNeeded: [250, 400, 600, 800],       // standing to be offered rank 1..4
     maxRanks: 1, inviteCooldownDays: 30,
