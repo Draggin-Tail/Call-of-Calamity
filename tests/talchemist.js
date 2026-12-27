@@ -58,11 +58,11 @@ setup();u.pas=new Set(['practiced_mixer']);const m1=manaCost(u,'firebomb');await
 ok('the Bard is the Songweaver, tier 3; the old class is gone',C.bard.name==='Songweaver'&&C.bard.tier===3&&!C.songweaver&&C.alchemist.tier===2&&C.bard.ab.includes('crescendo')&&C.bard.ab.includes('siren_song'));
 setup();{const w=make('bard','P',3,4,'Singer');active=w;w.verse=0;await act(w,'siren_song',f);ok('Siren Song charms and banks a verse',f.st.charm>0&&w.verse===1,[f.st.charm,w.verse]);active=u}
 {const P=(id,mm)=>GAME_LOADOUT.manaCost(AB[id],{manaMax:mm,st:{}}),S=C.bard.ab.filter(a=>AB[a].m>0);
- ok('every song costs a percent of max mana: the listed cost at level 1 (32 mana), more with a bigger pool',S.length===9&&S.every(a=>AB[a].mPct&&P(a,32)===AB[a].m&&P(a,64)>=2*P(a,32)-1),S.map(a=>[a,P(a,32),P(a,64)]));
+ const DEAR=['anthem','dirge','fickle_song','siren_song'];ok('every song costs its mana plus a share of max mana: 10% for the four strongest late, 5% for the rest',S.length===9&&S.every(a=>{const k=DEAR.includes(a)?10:5;return AB[a].mAdd===k&&[32,63].every(m=>P(a,m)===AB[a].m+Math.round(m*k/100))}),S.map(a=>[a,P(a,32),P(a,63)]));
  ok('no mana pool: the listed cost',P('siren_song',0)===AB.siren_song.m);
- ok('no other class pays by percent',Object.keys(AB).every(a=>!AB[a].mPct||S.includes(a)));
+ ok('Play Us On stays free, and no other class pays a share',P('play_us_on',54)===0&&Object.keys(AB).every(a=>!AB[a].mAdd||S.includes(a)));
  const t=(u)=>GAME_CARD.build(AB.anthem,{id:'anthem',unit:u}).querySelector('.gc-cost').textContent,w=make('bard','P',3,4,'Singer');
- ok('the card shows the cost for the unit, or the percent',t(w).includes(P('anthem',w.manaMax)+' MP (31%)')&&t(null).includes('31% of max MP'),[t(w),t(null)])}
+ ok('the card shows the cost for the unit, or the cost and the share',t(w).includes(P('anthem',w.manaMax)+' MP')&&!t(w).includes('%')&&t(null).includes('10 MP + 10% of max'),[t(w),t(null)])}
 ok('he wears her look, she keeps the Bard\'s',PORT.artKey('alchemist',true)==='songweaver'&&PORT.artKey('alchemist',false)==='songweaver_m'&&PORT.artKey('bard',false)==='bard');
 {const c=GAME_CAMPAIGN.newGame({race:'human',primary:'squire',name:'Lead'}),s=c.state||c,q=JSON.parse(JSON.stringify(s.roster[0]));Object.assign(q,{id:'old1',name:'Old Singer',primary:'songweaver',secondary:'bard',comrade:undefined,gear:{},passives:['harmony'],passivesKnown:['harmony','resonance'],jp:{songweaver:50,bard:10},learned:{songweaver:['motif','lifesong','siren_song'],bard:['ballad','dirge']},unlocked:['squire','bard','songweaver']});
  const q2=JSON.parse(JSON.stringify(q));Object.assign(q2,{id:'old2',name:'Old Bard',primary:'bard',secondary:'songweaver'});s.roster.push(q,q2);const x=S.repair(s),R=(x.state||x).roster,o1=R.find(m=>m.id==='old1'),o2=R.find(m=>m.id==='old2');
