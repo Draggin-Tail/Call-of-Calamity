@@ -17,6 +17,45 @@ OUT = os.path.join(HERE, '..', '..', 'game', 'sprites', 'key')
 CELL, ANCHOR, TALL = 300, (150, 252), 240          # TALL: height of the standing front figure in the cell
 LOOKS = {
     ('wood_elf', 'warrior_f'): {'src': 'wood_elf_warrior_f.jpg', 'swap': {(1, 0): 'wood_elf_warrior_f_windup.png'}},
+    ('wood_elf', 'necro'): {'src': 'wood_elf_necro.jpg', 'cloth': 'coat', 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'necro_f'): {'src': 'wood_elf_necro_f.jpg', 'cloth': 'coat', 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'enchanter_m'): {'src': 'wood_elf_enchanter_m.jpg', 'cloth': 'tan', 'sat': 9, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'enchanter'): {'src': 'wood_elf_enchanter.jpg', 'cloth': 'loden', 'sat': 9, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'paladin'): {'src': 'wood_elf_paladin.jpg', 'bit': 60},
+    ('wood_elf', 'paladin_f'): {'src': 'wood_elf_paladin_f.jpg', 'bit': 60},
+    ('wood_elf', 'ranger'): {'src': 'wood_elf_ranger.jpg', 'cloth': 'forest', 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'ranger_f'): {'src': 'wood_elf_ranger_f.jpg', 'cloth': 'tan', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'assassin'): {'src': 'wood_elf_assassin.jpg', 'bit': 60},
+    ('wood_elf', 'assassin_f'): {'src': 'wood_elf_assassin_f.jpg', 'bit': 60},
+    ('wood_elf', 'blood_knight'): {'src': 'wood_elf_blood_knight.jpg', 'bit': 60},
+    ('wood_elf', 'blood_knight_f'): {'src': 'wood_elf_blood_knight_f.jpg', 'bit': 60},
+    ('wood_elf', 'warlord'): {'src': 'wood_elf_warlord.jpg', 'bit': 60},
+    ('wood_elf', 'warlord_f'): {'src': 'wood_elf_warlord_f.jpg', 'bit': 60},
+    ('wood_elf', 'warden'): {'src': 'wood_elf_warden.jpg', 'cloth': 'tunic', 'teal': True, 'both': True, 'bit': 60, 'head': 40},
+    ('wood_elf', 'warden_f'): {'src': 'wood_elf_warden_f.jpg', 'cloth': 'tunic', 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'beastlord'): {'src': 'wood_elf_beastlord.jpg', 'tall': 247, 'cloth': 'tunic', 'teal': True, 'both': True, 'bit': 60, 'head': 70},
+    ('wood_elf', 'beastlord_f'): {'src': 'wood_elf_beastlord_f.jpg', 'tall': 247, 'cloth': 'tunic', 'teal': True, 'both': True, 'bit': 60, 'head': 70},
+    ('wood_elf', 'siegebreaker'): {'src': 'wood_elf_siegebreaker.jpg', 'bit': 60},
+    ('wood_elf', 'siegebreaker_f'): {'src': 'wood_elf_siegebreaker_f.jpg', 'bit': 60},
+    ('wood_elf', 'shadowknight'): {'src': 'wood_elf_shadowknight.jpg', 'sat': 20, 'bit': 60},
+    ('wood_elf', 'shadowknight_f'): {'src': 'wood_elf_shadowknight_f.jpg', 'bit': 60},
+    ('wood_elf', 'shadowmage'): {'src': 'wood_elf_shadowmage.jpg', 'bit': 60},
+    ('wood_elf', 'shadowmage_f'): {'src': 'wood_elf_shadowmage_f.jpg', 'bit': 60},
+    ('wood_elf', 'songweaver_m'): {'src': 'wood_elf_songweaver_m.jpg', 'cloth': 'grey', 'both': True, 'bit': 60},
+    ('wood_elf', 'songweaver'): {'src': 'wood_elf_songweaver.jpg', 'cloth': 'grey', 'both': True, 'bit': 60},
+    ('wood_elf', 'spellbow'): {'src': 'wood_elf_spellbow.jpg', 'cloth': 'leather', 'sat': 14, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'spellbow_f'): {'src': 'wood_elf_spellbow_f.jpg', 'cloth': 'leather', 'sat': 14, 'teal': True, 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'inquisitor'): {'src': 'wood_elf_inquisitor.jpg', 'cloth': 'coat', 'both': True, 'bit': 60, 'head': 0},
+    ('wood_elf', 'inquisitor_f'): {'src': 'wood_elf_inquisitor_f.jpg', 'cloth': 'coat', 'both': True, 'bit': 60, 'head': 0, 'swap': {(0, 0): 'wood_elf_inquisitor_f_stand.png'}},
+    ('wood_elf', 'stormcaller'): {'src': 'wood_elf_stormcaller.jpg', 'cloth': 'slate', 'bit': 60},
+    ('wood_elf', 'stormcaller_f'): {'src': 'wood_elf_stormcaller_f.jpg', 'cloth': 'slate', 'bit': 60},
+    ('wood_elf', 'ascetic'): {'src': 'wood_elf_ascetic.jpg', 'tall': 238, 'cloth': 'greysash'},
+    ('wood_elf', 'ascetic_f'): {'src': 'wood_elf_ascetic_f.jpg', 'tall': 246, 'cloth': 'greysash'},
+    ('wood_elf', 'zen_archer'): {'src': 'wood_elf_zen_archer.jpg', 'cloth': 'slate', 'head': 0},
+    ('wood_elf', 'zen_archer_f'): {'src': 'wood_elf_zen_archer_f.jpg', 'cloth': 'slate', 'head': 60},
+    ('wood_elf', 'warrior'): {'src': 'wood_elf_warrior.jpg', 'sat': 12, 'teal': True, 'bit': 60},
+    ('wood_elf', 'squire_f'): {'src': 'wood_elf_squire_f.jpg', 'bit': 60},
+    ('wood_elf', 'scout'): {'src': 'wood_elf_scout.jpg', 'cloth': 'cloak', 'sat': 10, 'teal': True, 'both': True, 'bit': 60, 'head': 14},
     ('human', 'squire'): {'src': 'human_squire.jpg', 'mirror': 'short'},
     ('human', 'squire_f'): {'src': 'human_squire_f.jpg', 'mirror': 'long', 'sat': 34},
     ('human', 'scout'): {'src': 'human_scout.jpg', 'mirror': 'short', 'green': True},
@@ -276,6 +315,40 @@ def mirror_windup(path, hair):
     return body[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
 
 
+# The wood elf sheets of 2026-12-26 all stand in exactly the same places, so a head and a tunic can be named by where they are.
+# Points are for a 1932 px picture.
+HEADS = {(0, 0): (243, 140), (0, 1): (726, 140), (0, 2): (1210, 140), (0, 3): (1688, 146), (1, 0): (221, 643), (1, 1): (688, 657), (1, 2): (1268, 630), (1, 3): (1566, 845),
+         (2, 0): (238, 1100), (2, 1): (722, 1100), (2, 2): (1205, 1100), (2, 3): (1692, 1107), (3, 0): (235, 1590), (3, 1): (752, 1604), (3, 2): (1146, 1602), (3, 3): (1557, 1832)}
+STAND = [(200, 190), (275, 190), (280, 235), (272, 262), (285, 320), (235, 335), (192, 320), (203, 262), (199, 235)]
+BACK = [(205, 1145), (268, 1145), (270, 1235), (285, 1290), (190, 1290), (203, 1235)]
+by = lambda pts, x, y=0: [(a + x, b + y) for a, b in pts]
+TUNIC = {(0, 0): STAND, (0, 1): by(STAND, 483), (0, 2): by(STAND, 967), (0, 3): by(STAND, 1445, 5),
+         (1, 0): [(180, 690), (262, 690), (264, 735), (258, 765), (285, 806), (215, 828), (165, 806), (190, 765), (184, 730)],
+         (1, 1): [(660, 705), (738, 692), (745, 725), (722, 735), (722, 762), (755, 765), (800, 808), (732, 828), (680, 808), (700, 770), (668, 735)],
+         (1, 2): [(1195, 672), (1283, 672), (1258, 725), (1250, 750), (1264, 814), (1150, 780), (1195, 735)], (1, 3): [(1700, 815), (1762, 822), (1742, 872), (1700, 862)],
+         (2, 0): BACK, (2, 1): by(BACK, 484), (2, 2): by(BACK, 966), (2, 3): by(BACK, 1453, 6),
+         (3, 0): [(205, 1635), (272, 1635), (275, 1715), (305, 1772), (187, 1772), (205, 1715)], (3, 1): [(690, 1650), (765, 1655), (745, 1715), (760, 1740), (747, 1784), (645, 1764), (677, 1715)],
+         (3, 2): [(1135, 1640), (1195, 1645), (1208, 1700), (1252, 1745), (1242, 1782), (1153, 1782), (1155, 1715)], (3, 3): [(1650, 1788), (1742, 1786), (1747, 1872), (1655, 1862)]}
+
+
+def zones(key, at, shape, W, down, hat):
+    """where this figure's head is (hood, hat and hair; 'down': this much longer), and its tunic"""
+    k, (x, y) = W / 1932, at
+    pic = lambda draw: (draw(m := Image.new('L', (shape[1], shape[0]))), np.array(m) > 0)[1]
+    pt = lambda a, b: (a * k - x, b * k - y)
+    cx, cy = HEADS[key]
+    lying = key[0] % 2 and key[1] == 3
+    rx, ry = (50, 60) if lying else (47, 49 if key[0] < 2 else 45)
+    def head(m):
+        d = ImageDraw.Draw(m)
+        d.ellipse([pt(cx - rx, cy - ry), pt(cx + rx, cy + ry)], fill=255)
+        if down and key[0] > 1:
+            d.rectangle([pt(cx, cy - 30), pt(cx + rx + min(down, 20), cy + 30)] if lying else [pt(cx - 44, cy), pt(cx + 38, cy + ry - 8 + down)], fill=255)
+        if hat and not lying:                                                # a wide brim, or a ponytail
+            d.ellipse([pt(cx - 78, cy - 55), pt(cx + 78, cy + 12)], fill=255)
+    return pic(head), pic(lambda m: ImageDraw.Draw(m).polygon([pt(*q) for q in TUNIC[key]], fill=255))
+
+
 def stands_at(f, lying):
     """the point of the figure that belongs on the hex centre"""
     al = f[..., 3] > 0
@@ -291,14 +364,14 @@ def stands_at(f, lying):
     return x, y
 
 
-def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, beard=0):
+def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, beard=0, zone=None, teal=False):
     """the enemy's copy: grey-blue cloth turns red, or the green cloak where there is one"""
     o, a = f.copy(), f[..., 3:].astype(np.float32) / 255
     rgb = np.ascontiguousarray(f[..., :3])
     soft = (cv2.GaussianBlur(rgb * a, (0, 0), 2.5) / np.maximum(cv2.GaussianBlur(a, (0, 0), 2.5)[..., None], .01)).clip(0, 255).astype(np.uint8)
     area = cv2.cvtColor(soft, cv2.COLOR_RGB2HSV).astype(np.float32)          # judged on a blurred copy, so cloth turns in whole areas
     px = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
-    lo, hi, sat = (36, 80, 46) if green else (90, 125, sat)                   # a green cloak turns instead of the tunic; steel is greyer than cloth
+    lo, hi, sat = (36, 80, 46) if green else (72 if teal else 90, 125, sat)                   # a green cloak turns instead of the tunic; steel is greyer than cloth
     w = np.clip((area[..., 1] - sat) / 8, 0, 1) * ((area[..., 0] > lo) & (area[..., 0] < hi))
     n, lab, st, _ = cv2.connectedComponentsWithStats((w > 0).astype(np.uint8))
     w[np.isin(lab, [k for k in range(1, n) if st[k, 4] < bit])] = 0          # not green eyes
@@ -311,6 +384,8 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, bea
     blue = w * ~((px[..., 0] < 22) & (px[..., 1] > 60))
     if cloth:                                                                # no blue in it: picked by its own colour, pixel by pixel
         H, S, V = px[..., 0], px[..., 1], px[..., 2]
+        hh, ww = H.shape
+        upper = np.arange(ww)[None] < ww * .52 if ww > 1.8 * hh else np.arange(hh)[:, None] < hh * .53
         m = {'grey': lambda: (S < 72) & (V > 52) & (V < 172),
              'steel': lambda: (S < 75) & (V > 72) & (V < 238) & ((H > 85) | (S < 30)),          # with dark hair beside it
              'brown': lambda: ((H < 27) | (H > 172)) & (S > 62) & (V > 34) & (V < 130),
@@ -325,6 +400,11 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, bea
              'habit': lambda: (S < 48) & (V > 62) & (V < 196),               # a pale grey robe under a white head cloth
              'hoodie': lambda: (((H > 84) & (H < 135)) | (S < 60)) & (V > 34) & (V < 175),
              'moss': lambda: (H >= 15) & (H < 40) & (S > 60) & (V > 45) & (V < 185),
+             'forest': lambda: (H >= 15) & (H < 100) & (S > 38) & (V > 30) & (V < 185),
+             'slate': lambda: ((S < 28) | ((H > 60) & (H < 140))) & (V > 40) & (V < 200) & upper,        # a grey-blue hood or sash, nearly steel
+             'cloak': lambda: (H >= 18) & (H < 48) & (S > 72) & (V > 36) & (V < 185),
+             'tan': lambda: (H >= 5) & (H < 32) & (S > 92) & (V > 58) & (V < 185),
+             'tunic': lambda: zone[1] & ((H < 21) | (H > 172)) & (S > 84) & (V > 46) & (V < 185),    # bare arms: only the tunic
              'olive': lambda: (H >= 9) & (H < 40) & (S > 30) & (S < 97) & (V > 50) & (V < 185)}[cloth]()
         if cloth == 'habit':                                                  # the white head cloth and its folds stay white
             white = cv2.morphologyEx(((S < 70) & (V > 203) & (f[..., 3] > 0)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
@@ -337,7 +417,9 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, bea
             head = np.arange(m.shape[ax]) < p0 + .62 * (p1 - p0)
             veil |= (cv2.dilate(veil.astype(np.uint8), np.ones((25, 25), np.uint8)) > 0) & (head[None] if ax else head[:, None]) & (cv2.dilate(((H < 22) & (S > 75)).astype(np.uint8), np.ones((3, 3), np.uint8)) == 0)
             m &= ~veil
-        if cloth in ('hide', 'leather', 'coat'):                                                  # her skin is close to the tan, so the head is left out: on top, or at the left when lying
+        if zone:
+            m &= ~zone[0]
+        elif cloth in ('hide', 'leather', 'coat'):                                                  # her skin is close to the tan, so the head is left out: on top, or at the left when lying
             h, wd = m.shape
             if wd > 1.8 * h:
                 m[:, :int(wd * .27)] = False
@@ -358,6 +440,8 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, bea
         w = np.where(np.isin(lab, [k for k in range(1, n) if st[k, 4] >= 60]), 1., 0.).astype(np.float32)
         if both:                                                             # the blue cloth as well
             w = np.maximum(w, blue).astype(np.float32)
+            if zone and cloth != 'coat':
+                w[zone[0] & (px[..., 0] < 84)] = 0
         if cloth == 'habit':
             w[veil] = 0
     s = L[..., 1].copy()
@@ -367,7 +451,7 @@ def red_cloth(f, green, sat=24, deep=False, cloth=None, bit=250, both=False, bea
     L[..., 2] *= .95
     if cloth:
         L[..., 1], L[..., 2] = np.clip(s * .5 + 105, 0, 185), L[..., 2] * {'brown': 1.2, 'hide': .9, 'hoodie': 1, 'loden': 1.05, 'coat': 1.05, 'sash': .85, 'greysash': .85}.get(cloth, .92)
-    if cloth in ('sash', 'greysash') or cloth == 'grey' and both:                                             # a grey-blue coat, all of it
+    if cloth in ('sash', 'greysash', 'slate') or cloth == 'grey' and both:                                             # a grey-blue coat, all of it
         L[..., 1] = np.clip(L[..., 1] + 45, 0, 190)
     if deep:                                                                 # pale cloth would turn pink
         L[..., 1], L[..., 2] = np.clip(L[..., 1] + 45, 0, 200), L[..., 2] * .8
@@ -403,6 +487,8 @@ def steel_boots(f, lying):
 
 def build(race, look, d):
     src = os.path.join(HERE, 'src', d['src'])
+    pic = np.array(Image.open(src).convert('RGB'))
+    at = figures(pic)[1] if 'head' in d else None
     figs = smoke(src) if d.get('smoke') else glow(src, d['glow']) if d.get('glow') else cut(src)
     for k, p in d.get('swap', {}).items():
         figs[k] = np.array(Image.open(os.path.join(HERE, 'src', p)).convert('RGBA'))
@@ -418,8 +504,9 @@ def build(race, look, d):
     sheets = {t: Image.new('RGBA', (CELL * 4, CELL * 4)) for t in (('npc',) if race == 'npc' else ('ally', 'enemy'))}   # a named character has one sheet for both sides
     for (r, c), f in figs.items():
         ax, ay = stands_at(f, c == 3 and r % 2)
+        zone = zones((r, c), at[(r, c)], f.shape, pic.shape[1], d['head'], look in ('inquisitor', 'inquisitor_f', 'ranger_f')) if at else None
         for t, sh in sheets.items():
-            g = red_cloth(f, d.get('green'), d.get('sat', 24), d.get('deep'), d.get('cloth'), d.get('bit', 250), d.get('both'), d.get('beard', 0)) if t == 'enemy' else f
+            g = red_cloth(f, d.get('green'), d.get('sat', 24), d.get('deep'), d.get('cloth'), d.get('bit', 250), d.get('both'), d.get('beard', 0), zone, d.get('teal')) if t == 'enemy' else f
             if t == 'enemy' and d.get('glow'):                               # flames and sparks stay blue
                 h = cv2.cvtColor(np.ascontiguousarray(f[..., :3]), cv2.COLOR_RGB2HSV)
                 keep = (h[..., 2] > 165) & (h[..., 0] > 82) & (h[..., 0] < 125)

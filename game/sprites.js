@@ -127,7 +127,18 @@
   // Each animation is a list of poses. The art looks to the bottom left (front) or top right (back); the other two sides are mirrored.
   // at: the point between the feet, as a share of the cell; it goes on the hex centre. tall: the standing figure's share of the cell.
   // Hands are empty: the weapon is its own picture, drawn behind the figure during an attack only. grip: [x, y, angle] per attack pose.
-  const KEY_LOOKS = { 'wood_elf/warrior_f': { weapon: 'sword' }, 'human/squire': { weapon: 'sword', grip: 'B' }, 'human/squire_f': { weapon: 'sword', grip: 'B' },
+  const KEY_LOOKS = { 'wood_elf/warrior_f': { weapon: 'sword' }, 
+    'wood_elf/necro': { weapon: 'wand', grip: 'B' }, 'wood_elf/necro_f': { weapon: 'wand', grip: 'B' }, 'wood_elf/enchanter_m': { weapon: 'wand', grip: 'B' }, 'wood_elf/enchanter': { weapon: 'wand', grip: 'B' },
+    'wood_elf/paladin': { weapon: 'mace', grip: 'B' }, 'wood_elf/paladin_f': { weapon: 'mace', grip: 'B' }, 'wood_elf/ranger': { weapon: 'bow', grip: 'B' }, 'wood_elf/ranger_f': { weapon: 'bow', grip: 'B' },
+    'wood_elf/assassin': { weapon: 'dagger', grip: 'B' }, 'wood_elf/assassin_f': { weapon: 'dagger', grip: 'B' }, 'wood_elf/blood_knight': { weapon: 'greatsword', grip: 'B' }, 'wood_elf/blood_knight_f': { weapon: 'greatsword', grip: 'B' },
+    'wood_elf/warlord': { weapon: 'sword', grip: 'B' }, 'wood_elf/warlord_f': { weapon: 'sword', grip: 'B' }, 'wood_elf/warden': { weapon: 'mace', grip: 'B' }, 'wood_elf/warden_f': { weapon: 'mace', grip: 'B' },
+    'wood_elf/beastlord': { weapon: 'claws', grip: 'B', tall: .82 }, 'wood_elf/beastlord_f': { weapon: 'claws', grip: 'B', tall: .82 }, 'wood_elf/siegebreaker': { weapon: 'crossbow', grip: 'B' }, 'wood_elf/siegebreaker_f': { weapon: 'crossbow', grip: 'B' },
+    'wood_elf/shadowknight': { weapon: 'sword', grip: 'B' }, 'wood_elf/shadowknight_f': { weapon: 'sword', grip: 'B' }, 'wood_elf/shadowmage': { weapon: 'dagger', grip: 'B' }, 'wood_elf/shadowmage_f': { weapon: 'dagger', grip: 'B' },
+    'wood_elf/songweaver_m': { weapon: 'lute', grip: 'B' }, 'wood_elf/songweaver': { weapon: 'lute', grip: 'B' }, 'wood_elf/spellbow': { weapon: 'bow', grip: 'B' }, 'wood_elf/spellbow_f': { weapon: 'bow', grip: 'B' },
+    'wood_elf/inquisitor': { weapon: 'mace', grip: 'B' }, 'wood_elf/inquisitor_f': { weapon: 'mace', grip: 'B' }, 'wood_elf/stormcaller': { weapon: 'staff', grip: 'B' }, 'wood_elf/stormcaller_f': { weapon: 'staff', grip: 'B' },
+    'wood_elf/ascetic': { grip: 'B' }, 'wood_elf/ascetic_f': { grip: 'B', tall: .82 }, 'wood_elf/zen_archer': { weapon: 'bow', grip: 'B' }, 'wood_elf/zen_archer_f': { weapon: 'bow', grip: 'B' },
+    'wood_elf/warrior': { weapon: 'sword', grip: 'B' }, 'wood_elf/squire_f': { weapon: 'sword', grip: 'B' }, 'wood_elf/scout': { weapon: 'bow', grip: 'B' },
+    'human/squire': { weapon: 'sword', grip: 'B' }, 'human/squire_f': { weapon: 'sword', grip: 'B' },
     'human/scout': { weapon: 'bow', grip: 'B' }, 'human/scout_f': { weapon: 'bow', grip: 'B' },
     'human/warrior': { weapon: 'sword', grip: 'B' }, 'human/warrior_f': { weapon: 'sword', grip: 'B' }, 'human/acolyte': { weapon: 'mace', grip: 'B' }, 'human/acolyte_f': { weapon: 'mace', grip: 'B' },
     'human/sentinel': { weapon: 'sword', grip: 'B' }, 'human/sentinel_f': { weapon: 'sword', grip: 'B' }, 'human/cleric': { weapon: 'mace', grip: 'B' }, 'human/cleric_f': { weapon: 'mace', grip: 'B' },
