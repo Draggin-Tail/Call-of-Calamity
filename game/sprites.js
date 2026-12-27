@@ -189,20 +189,56 @@
     man_eater: { k: 1.680, tall: 0.732 },
     nightshade: { k: 1.436, tall: 0.856 },
     blood_lily: { k: 1.632, tall: 0.801 },
+    cave_worm: { k: 1.525, tall: 0.720 },
     grave_worm: { k: 1.518, tall: 0.754 },
-    ironjaw_worm: { k: 1.468, tall: 0.776 } };
+    ironjaw_worm: { k: 1.468, tall: 0.776 },
+    minotaur: { k: 1.868, tall: 0.851, arm: 'axe', big: 1.5, grip: { 4: [0.353, 0.145, -42], 5: [0.118, 0.450, 176], 12: [0.647, 0.152, -138], 13: [0.835, 0.610, -16] } },
+    storm_minotaur: { k: 1.883, tall: 0.845, arm: 'axe', big: 1.5, grip: { 4: [0.350, 0.142, -42], 5: [0.128, 0.447, 176], 12: [0.643, 0.155, -138], 13: [0.835, 0.607, -16] } },
+    lava_minotaur: { k: 1.869, tall: 0.837, arm: 'axe', big: 1.5, grip: { 4: [0.357, 0.165, -42], 5: [0.142, 0.463, 176], 12: [0.640, 0.162, -138], 13: [0.832, 0.617, -16] } },
+    barrow_king: { k: 1.740, tall: 0.851, arm: 'greatsword', big: 1.1, grip: { 4: [0.333, 0.142, -42], 5: [0.092, 0.443, 176], 12: [0.660, 0.145, -138], 13: [0.885, 0.600, -16] } },
+    ghoul: { k: 1.441, tall: 0.807 },
+    plague_ghoul: { k: 1.459, tall: 0.814 },
+    fallen_zealot: { k: 1.593, tall: 0.817 },
+    skeleton: { k: 1.563, tall: 0.800 },
+    bone_archer: { k: 1.638, tall: 0.770, arm: 'bow', big: 0.95, grip: { 4: [0.360, 0.178, -42], 5: [0.158, 0.467, 176], 12: [0.637, 0.185, -138], 13: [0.825, 0.613, -16] } },
+    venom_archer: { k: 1.647, tall: 0.775, arm: 'bow', big: 0.95, grip: { 4: [0.357, 0.175, -42], 5: [0.155, 0.460, 176], 12: [0.637, 0.182, -138], 13: [0.822, 0.610, -16] } },
+    spellbone_archer: { k: 1.586, tall: 0.793, arm: 'bow', big: 0.95, grip: { 4: [0.353, 0.162, -42], 5: [0.138, 0.453, 176], 12: [0.647, 0.172, -138], 13: [0.838, 0.610, -16] } },
+    skeleton_archer: { k: 1.558, tall: 0.791, arm: 'bow', big: 0.95, grip: { 4: [0.357, 0.162, -42], 5: [0.148, 0.457, 176], 12: [0.650, 0.168, -138], 13: [0.835, 0.607, -16] } },
+    banshee: { k: 1.709, tall: 0.833 },
+    mad_wisp: { k: 1.700, tall: 0.837 },
+    mourning_dryad: { k: 1.633, tall: 0.887 },
+    dread_wraith: { k: 1.896, tall: 0.782 },
+    bone_golem: { k: 1.941, tall: 0.792 },
+    moss_golem: { k: 1.870, tall: 0.792 },
+    ice_golem: { k: 1.942, tall: 0.763 },
+    stone_golem: { k: 1.910, tall: 0.775 },
+    frost_colossus: { k: 2.235, tall: 0.800 },
+    fire_elemental: { k: 1.735, tall: 0.821 },
+    water_elemental: { k: 1.687, tall: 0.818 },
+    storm_elemental: { k: 1.747, tall: 0.806 },
+    drake_whelp: { k: 1.260, tall: 0.786, at: .88 },
+    venom_whelp: { k: 1.333, tall: 0.753, at: .88 },
+    shadow_whelp: { k: 1.226, tall: 0.808, at: .88 },
+    elder_drake: { k: 2.149, tall: 0.722, at: .88 },
+    void_drake: { k: 2.098, tall: 0.740, at: .88 },
+    radiant_drake: { k: 2.139, tall: 0.726, at: .88 },
+    basilisk: { k: 1.604, tall: 0.603, at: .88 },
+    mire_basilisk: { k: 1.710, tall: 0.543, at: .88 },
+    jade_basilisk: { k: 1.518, tall: 0.741, at: .88 } };
   // Named characters: one sheet for both sides, key/npc/<id>.png, and the weapon each attacks with (Aldo and Teodor use their fists)
   const KEY_NPC = { aldo: null, teodor: null, agathe: 'mace', aldric: 'mace', brielle: 'staff', corisande: 'wand', corley: 'sword', crane: 'dagger', dov: 'dagger', harrow: 'staff', harte: 'sword', hask: 'sword', ilvane: 'wand', kit: 'bow', maren: 'mace', marsh: 'crossbow', nell: 'bow', old_standard: 'halberd', osric: 'halberd', rook: 'sword', thorne: 'mace', tobb: 'mace', tobin: 'bow', vell: 'axe', voss: 'sword', wen: 'staff', wil: 'dagger', ysolde: 'rapier' };
   // What a unit attacks with is what it has equipped (weapon family -> picture); its class's own weapon stands in when that isn't known.
   const KEY_ARMS = { sword: 'sword', mace: 'mace', dagger: 'dagger', wand: 'wand', handxbow: 'handxbow', javelin: 'javelin', axe: 'axe', greatsword: 'greatsword', katana: 'katana', maul: 'maul', bow: 'bow', crossbow: 'crossbow', staff: 'staff', polearm: 'halberd', spear: 'spear', instrument: 'lute' };
   // where the fist closes on each picture, px in from its left end (tools/key_sprites/build.py weapons() prints these)
   const KEY_HOLD = { sword: 17, dagger: 16, axe: 21, mace: 18, katana: 17, greatsword: 22, maul: 31, spear: 80, halberd: 78, javelin: 68, claws: 38, bow: 28, crossbow: 51, handxbow: 15, staff: 74, wand: 15, lute: 25, rapier: 17 };
+  const KEY_EDGE = ['axe', 'halberd', 'katana']; // one cutting edge, drawn on the picture's lower side
   function armOf(u, own) { const w = u && u.wpn, f = w && w.family; if (!f) return own;
     if (f === 'fist') return own === 'claws' || /claw/i.test(w.id || '') ? 'claws' : null;
     return own === 'rapier' && f === 'sword' ? own : KEY_ARMS[f] || own; }
   const KEY = { idle: { n: 4, ms: 260, p: [0, 0, 0, 0] }, walk: { n: 4, ms: 110, p: [1, 2, 3, 2] }, attack: { n: 4, ms: 105, p: [4, 4, 5, 5] },
     hit: { n: 2, ms: 140, p: [6, 6] }, death: { n: 4, ms: 190, p: [6, 6, 7, 7] } };
   const KEY_FLY = { ...KEY, idle: { n: 4, ms: 260, p: [0, 1, 2, 3] }, walk: { n: 4, ms: 110, p: [0, 1, 2, 3] } };
+  const KEY_GIANT = { ...KEY, slam: { n: 6, ms: 100, p: [4, 4, 5, 5, 5, 5] } }; // the Frost Colossus brings its fists down
   const KEY_AIM = { ...KEY, attack: { n: 4, ms: 105, p: [5, 5, 5, 5] } }; // a bow or crossbow is held out, not swung
   // B: the sheets from 2026-12-23 on, where the front strike is a level thrust.
   const KEY_GRIP_B = { 4: [.362, .09, -42], 5: [.105, .355, 176], 12: [.635, .095, -138], 13: [.885, .5, -16] };
@@ -215,7 +251,8 @@
   const poseSheet = (path, L, u) => { const q = load(path), arm = armOf(u, L.weapon); if (arm) load('key/weapon/' + arm);
     return q.ok ? { im: q, key: L, arm, anim: /bow$/.test(arm) ? KEY_AIM : KEY, f: 300, k: 1.7, at: [.5, .84], tall: L.tall || .8 } : q.bad ? undefined : null; };
   const monSheet = id => { const L = KEY_ART && KEY_MON[id]; if (!L) return undefined; const q = load('key/mon/' + id);
-    return q.ok ? { im: q, key: L, arm: null, anim: L.fly ? KEY_FLY : KEY, f: 300, k: L.k, at: [.5, .94], tall: L.tall } : q.bad ? undefined : null; };
+    if (L.arm) load('key/weapon/' + L.arm);
+    return q.ok ? { im: q, key: L, arm: L.arm, anim: L.fly ? KEY_FLY : L.arm === 'bow' ? KEY_AIM : id === 'frost_colossus' ? KEY_GIANT : KEY, f: 300, k: L.k, at: [.5, L.at || .94], tall: L.tall } : q.bad ? undefined : null; };
   // a race's own class art where it has it (portraits.js RACE_ART), else the human sheet
   const boardPath = (race, team, look) => { const art = window.PORT && PORT.raceArt ? PORT.raceArt(race, look, 'board') : look;
     return art === look ? 'gai/' + team + '/' + look : 'gai/' + race + '/' + team + '/' + look; };
@@ -226,6 +263,7 @@
       if (GAI_NPC.includes(id)) { const ks = KEY_ART ? poseSheet('key/npc/' + id, { weapon: KEY_NPC[id], grip: 'B' }, u) : undefined; if (ks !== undefined) return ks;
         const l = LPC ? lpcSheet('npc/' + id) : undefined; if (l !== undefined) return l; const q = load('gai/npc/' + id); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
     }
+    if (u.skin) { const ks = monSheet(u.skin); if (ks !== undefined) return ks; }
     if (u.skin && SKINS[u.skin]) { const q = load('mon/' + u.skin); if (q.ok) return Object.assign({ im: q, ox: 0, oy: 0 }, SKINS[u.skin]); if (!q.bad) return null; } // one unit's own art
     { const ks = monSheet(u.job); if (ks !== undefined) return ks; }
     if ((LPC || !GAI_MON[u.job]) && MON[u.job]) { const q = load('mon/' + u.job); if (q.ok) return Object.assign({ im: q, ox: 0, oy: 0 }, MON[u.job]); if (!q.bad) return null; }
@@ -308,8 +346,8 @@
     }
     g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     g.translate(px, py); g.scale(flip ? -1 : 1, breath);
-    const grip = armed && (sh.key.grip === 'B' ? KEY_GRIP_B : KEY_GRIP)[pose], wp = grip && sh.arm && load('key/weapon/' + sh.arm);
-    if (wp && wp.ok) { const z = size / FF; g.save(); g.translate((grip[0] - ax) * size, (grip[1] - ay) * size); g.rotate(grip[2] * Math.PI / 180); if (grip[2] > 90) g.scale(1, -1); /* pointing left: kept the right way up */
+    const own = sh.key.big, grip = armed && (own ? sh.key.grip : sh.key.grip === 'B' ? KEY_GRIP_B : KEY_GRIP)[pose], wp = grip && sh.arm && load('key/weapon/' + sh.arm);
+    if (wp && wp.ok) { const z = own ? own * size * 1.7 / sh.k / FF : size / FF; g.save(); g.translate((grip[0] - ax) * size, (grip[1] - ay) * size); g.rotate(grip[2] * Math.PI / 180); if (grip[2] > 90 || (pose === 4 && KEY_EDGE.includes(sh.arm))) g.scale(1, -1); /* pointing left: kept the right way up; raised: the edge leads the swing */
       g.drawImage(wp, -KEY_HOLD[sh.arm] * z, -wp.height / 2 * z, wp.width * z, wp.height * z); g.restore(); } // the fist covers the grip
     g.drawImage(src, sx, sy, FF, FF, -ax * size, -ay * size, size, size);
     g.restore();

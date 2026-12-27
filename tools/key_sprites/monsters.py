@@ -13,7 +13,7 @@ from scipy import ndimage as nd
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC, OUT = os.path.join(HERE, 'src'), os.path.join(HERE, '..', '..', 'game', 'sprites', 'key', 'mon')
 CELL, AX, GROUND = 300, 150, 282
-# kind: four legs, many legs, wing (hovers), root (plants, held by their base), worm. high: the standing figure in tile radii (a person is 2.3)
+# kind: four legs, long (four legs, stood higher in the cell so it can be drawn larger), many legs, wing (hovers), root (plants, held by their base), worm, two legs, float (robes and mist, a little off the ground). high: the standing figure in tile radii (a person is 2.3)
 LOOKS = {'dire_wolf': ('four', 1.65), 'snow_wolf': ('four', 1.75), 'shadow_wolf': ('four', 1.65), 'spirit_warder': ('four', 1.75),
          'cave_bear': ('four', 2.1), 'frost_bear': ('four', 2.2), 'ironhide_bear': ('four', 2.1),
          'giant_spider': ('many', 1.6), 'frost_spider': ('many', 1.6), 'venom_spider': ('many', 1.65),
@@ -21,7 +21,16 @@ LOOKS = {'dire_wolf': ('four', 1.65), 'snow_wolf': ('four', 1.75), 'shadow_wolf'
          'scorpion': ('many', 1.8), 'vine_scorpion': ('many', 1.8), 'sun_scorpion': ('many', 1.8),
          'marsh_crab': ('many', 1.35), 'crystal_crab': ('many', 1.7), 'pearl_crab': ('many', 1.35),
          'man_eater': ('root', 2.2), 'nightshade': ('root', 2.2), 'blood_lily': ('root', 2.3),
-         'grave_worm': ('worm', 2.0), 'ironjaw_worm': ('worm', 2.0)}
+         'cave_worm': ('worm', 1.9), 'grave_worm': ('worm', 2.0), 'ironjaw_worm': ('worm', 2.0),
+         'minotaur': ('two', 2.8), 'storm_minotaur': ('two', 2.8), 'lava_minotaur': ('two', 2.8), 'barrow_king': ('two', 2.65),
+         'ghoul': ('two', 2.05), 'plague_ghoul': ('two', 2.1), 'fallen_zealot': ('two', 2.3), 'skeleton': ('two', 2.2),
+         'bone_archer': ('two', 2.25), 'venom_archer': ('two', 2.25), 'spellbone_archer': ('two', 2.25), 'skeleton_archer': ('two', 2.2),
+         'banshee': ('float', 2.3), 'mad_wisp': ('float', 2.3), 'mourning_dryad': ('float', 2.3), 'dread_wraith': ('float', 2.4),
+         'bone_golem': ('two', 2.75), 'moss_golem': ('two', 2.65), 'ice_golem': ('two', 2.65), 'stone_golem': ('two', 2.65), 'frost_colossus': ('two', 3.2),
+         'fire_elemental': ('two', 2.5), 'water_elemental': ('two', 2.4), 'storm_elemental': ('two', 2.5),
+         'drake_whelp': ('long', 1.85), 'venom_whelp': ('long', 1.85), 'shadow_whelp': ('long', 1.85),
+         'elder_drake': ('long', 2.9), 'void_drake': ('long', 2.9), 'radiant_drake': ('long', 2.9),
+         'basilisk': ('long', 1.75), 'mire_basilisk': ('long', 1.55), 'jade_basilisk': ('long', 2.1)}
 WOLVES = ('dire_wolf', 'snow_wolf', 'shadow_wolf', 'spirit_warder')
 HOVER = .55      # how high a flier hangs, in tile radii
 
@@ -69,6 +78,92 @@ def mend(k, c):
         c[0][2], c[2][2] = c[0][1].copy(), c[2][1].copy()
 
 
+    if k == 'cave_worm':                # two sheets make one: the first turned violet in seven poses, the second is cut off or has legs in four
+        d = cells(k + '_2')
+        for r, q in ((1, 2), (3, 2)):   # the hit comes from the second, which is drawn a little larger
+            c[r][q] = smaller(d[r][q], .92)
+        for r, q, o in ((0, 3, (0, 1)), (2, 2, (2, 0)), (2, 3, (2, 1))):
+            c[r][q] = c[o[0]][o[1]].copy()
+        match(c[1][3], c[1][1])
+        match(c[3][3], c[3][1])
+        for r in (1, 3):                # loose specks beside the fallen body
+            lab, _ = nd.label(c[r][3][..., 3] > 0, np.ones((3, 3)))
+            size = np.bincount(lab.ravel())
+            size[0] = 0
+            c[r][3][..., 3][lab != size.argmax()] = 0
+
+
+    if k == 'dread_wraith':             # wind-up and strike looked the wrong way
+        for q in (0, 1):
+            c[1][q] = c[1][q][:, ::-1].copy()
+    if k in ('dread_wraith', 'mad_wisp'):   # hit from behind it showed an empty hood: it leans back instead
+        c[3][2] = lean(c[2][0], 11)
+    if k == 'storm_minotaur':           # breath in the background's colour
+        for p in (p for row in c for p in row):
+            x = p[..., :3].astype(int)
+            p[..., 3][np.minimum(x[..., 0], x[..., 2]) - x[..., 1] > 28] = 0
+    if k == 'mourning_dryad':           # green eyes in four poses, amber in the rest
+        for p in c[0]:
+            x = p[..., :3].astype(int)
+            y0 = box(p)[1]
+            m = (x[..., 1] - np.maximum(x[..., 0], x[..., 2]) > 4) & (x[..., 1] > 55) & (p[..., 3] > 0)
+            m[:y0 + 55], m[y0 + 100:] = False, False
+            xs = np.where(p[y0 + 55:y0 + 100, :, 3].any(0))[0]
+            m[:, xs.min() + 85:] = False         # leaves behind the ear
+            g = x[..., 1][m]
+            p[m, 0], p[m, 1], p[m, 2] = (g * 1.15).clip(0, 255), g * .72, g * .2
+    if k == 'void_drake':               # the wings went from violet to rust and back; the wind-up looked behind it
+        c[1][0], c[2][0] = c[0][0].copy(), c[2][3].copy()
+        for p in (p for row in c for p in row):
+            x = p[..., :3].astype(float)
+            m = (p[..., 3] > 0) & (x[..., 0] - x[..., 2] > 6)
+            p[m, 0], p[m, 2] = x[m, 0] * .84, x[m, 0] * 1.02
+    if k in ('drake_whelp', 'venom_whelp', 'shadow_whelp'):     # fell the way it had not been looking
+        c[3][3] = c[3][3][:, ::-1].copy()
+    if k == 'drake_whelp':              # one puff of smoke took the background's green
+        p = c[1][1]
+        lab, _ = nd.label(p[..., 3] > 0)
+        size = np.bincount(lab.ravel())
+        size[0] = 0
+        p[..., 3][lab != size.argmax()] = 0
+    if k == 'mire_basilisk':            # the tail was cut off by the edge of its square: a point on it
+        a = c[1][1][..., 3]
+        x1 = box(c[1][1])[2]
+        ys = np.where(a[:, x1 - 1] > 0)[0]
+        n = 70
+        for i in range(n):
+            col = np.where(a[:, x1 - n + i] > 0)[0]
+            col = col[col < ys.max() + 60]
+            mid, half = (col.min() + col.max()) / 2, (col.max() - col.min()) / 2 * (1 - (i / n) ** 2)
+            a[:ys.max() + 60, x1 - n + i][np.abs(np.arange(ys.max() + 60) - mid) > half] = 0
+            for y in (int(mid - half), int(mid + half)):
+                c[1][1][y - 1:y + 2, x1 - n + i, :3] = 38, 32, 24
+
+
+def lean(p, deg):
+    im = Image.fromarray(p).convert('RGBa').rotate(deg, Image.BICUBIC, center=(p.shape[1] / 2, box(p)[3])).convert('RGBA')
+    a = np.array(im)
+    a[..., 3] = np.where(a[..., 3] >= 128, 255, 0)
+    return a
+
+
+def smaller(p, f):
+    n = p.shape[0]
+    m = round(n * f)
+    im = Image.fromarray(p).convert('RGBa').resize((m, m), Image.LANCZOS).convert('RGBA')
+    out = Image.new('RGBA', (n, n))
+    out.paste(im, ((n - m) // 2, n - m))
+    a = np.array(out)
+    a[..., 3] = np.where(a[..., 3] >= 128, 255, 0)
+    return a
+
+
+def cells(name):
+    a = key(np.array(Image.open(os.path.join(SRC, f'mon_{name}.jpg')).convert('RGB')))
+    n = a.shape[0] // 4
+    return [[a[r * n:r * n + n, q * n:q * n + n].copy() for q in range(4)] for r in range(4)]
+
+
 def box(p):
     ys, xs = np.where(p[..., 3] > 0)
     return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
@@ -86,14 +181,13 @@ def middle(p, kind):
 
 
 def build(k, kind, high):
-    a = key(np.array(Image.open(os.path.join(SRC, f'mon_{k}.jpg')).convert('RGB')))
-    n = a.shape[0] // 4
-    c = [[a[r * n:r * n + n, q * n:q * n + n].copy() for q in range(4)] for r in range(4)]
+    c = cells(k)
     mend(k, c)
     x0, y0, x1, y1 = box(c[0][0])
     tall = y1 - y0
+    ground = 264 if kind == 'long' else GROUND
     unit = tall / high                                   # source px in a tile radius
-    dip = tall * (.09 if kind in ('four', 'many') else .05 if kind != 'wing' else 0)     # the near feet stand below the hex centre
+    dip = tall * (.09 if kind in ('four', 'many', 'long') else .05 if kind not in ('wing', 'float') else 0)     # the near feet stand below the hex centre
     place, reach = {}, 1.
     for r in range(4):
         for q in range(4):
@@ -102,15 +196,17 @@ def build(k, kind, high):
             mx, gy = middle(p, kind if (r % 2, q) != (1, 3) else 'fall'), b[3] - dip
             if kind == 'wing' and (r % 2, q) != (1, 3):  # keeps its height from pose to pose, as drawn
                 gy = st[3] + HOVER * unit
+            elif kind == 'float' and (r % 2, q) != (1, 3):
+                gy = st[3] + .12 * unit
             elif (r % 2, q) == (1, 1):                   # a leap: the ground is where the wind-up stood
-                gy = max(b[3], box(c[r][0])[3] - (0 if kind == 'four' else 999)) - dip
+                gy = max(b[3], box(c[r][0])[3] - (0 if kind in ('four', 'long') else 999)) - dip
             place[r, q] = mx, gy
-            reach = max(reach, (mx - b[0]) / (AX - 3), (b[2] - mx) / (AX - 3), (gy - b[1]) / (GROUND - 16), (b[3] - gy) / 15)
+            reach = max(reach, (mx - b[0]) / (AX - 3), (b[2] - mx) / (AX - 3), (gy - b[1]) / (ground - 16), (b[3] - gy) / (297 - ground))
     z = 1 / reach
     sheet = Image.new('RGBA', (CELL * 4, CELL * 4))
     for (r, q), (mx, gy) in place.items():
         p = c[r][q]
-        ay = GROUND - 1
+        ay = ground - 1
         im = Image.fromarray(p).convert('RGBa').transform((CELL, CELL), Image.AFFINE, (reach, 0, mx - AX * reach, 0, reach, gy - (ay - 0) * reach), Image.BICUBIC) if reach < 1.2 else \
             shrink(p, mx, gy, reach, ay)
         sheet.paste(im.convert('RGBA'), (q * CELL, r * CELL))
@@ -118,7 +214,35 @@ def build(k, kind, high):
     save(sheet, os.path.join(OUT, k + '.png'))
     top = max(place[r, 0][1] - box(c[r][0])[1] for r in (0, 2)) * z / CELL   # the higher head, front or back, above the hex centre
     size = CELL * reach / unit                           # the cell in tile radii
-    return f"{k}: {{ k: {size / 1.7:.3f}, tall: {top:.3f}{', fly: true' if kind == 'wing' else ''} }}"
+    return f"{k}: {{ k: {size / 1.7:.3f}, tall: {top:.3f}{', fly: true' if kind == 'wing' else ''}{', at: .88' if kind == 'long' else ''}{hands(k, sheet)} }}"
+
+
+# what it swings, and how large beside a person's; the strike poses keep an empty fist
+ARMS = {'minotaur': ('axe', 1.5), 'storm_minotaur': ('axe', 1.5), 'lava_minotaur': ('axe', 1.5), 'barrow_king': ('greatsword', 1.1),
+        'bone_archer': ('bow', .95), 'venom_archer': ('bow', .95), 'spellbone_archer': ('bow', .95), 'skeleton_archer': ('bow', .95)}
+
+
+def hands(k, sheet):
+    if k not in ARMS:
+        return ''
+    a = np.array(sheet)[..., 3] > 127
+    out = []
+    for pose, turn in ((4, -42), (5, 176), (12, -138), (13, -16)):
+        on = a[pose // 4 * CELL:][:CELL, pose % 4 * CELL:][:, :CELL]
+        ys, xs = np.where(on)
+        n = .035 * CELL                                  # half a fist
+        if pose in (5, 13):                              # the far end of the straight arm
+            tip = xs.min() if pose == 5 else xs.max()
+            near = np.abs(xs - tip) < n * 1.5
+            x, y = tip + (n if pose == 5 else -n), np.median(ys[near])
+        else:                                            # the raised fist: the top of the outer side
+            w = xs.max() - xs.min()
+            side = xs < xs.min() + w * .33 if pose == 4 else xs > xs.max() - w * .33
+            top = ys[side].min()
+            near = side & (ys < top + n * 1.5)
+            x, y = np.median(xs[near]), top + n
+        out.append(f'{pose}: [{x / CELL:.3f}, {y / CELL:.3f}, {turn}]')
+    return f", arm: '{ARMS[k][0]}', big: {ARMS[k][1]}, grip: {{ {', '.join(out)} }}"
 
 
 def shrink(p, mx, gy, reach, ay):
@@ -135,4 +259,7 @@ def save(im, path):
 
 
 if __name__ == '__main__':
+    import sys
+    if sys.argv[1:]:
+        LOOKS = {k: LOOKS[k] for k in sys.argv[1:]}
     print('const KEY_MON = { ' + ',\n    '.join(build(k, *v) for k, v in LOOKS.items()) + ' };')
