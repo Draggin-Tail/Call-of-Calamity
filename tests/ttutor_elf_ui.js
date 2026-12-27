@@ -26,8 +26,8 @@ ok('after the win, the grove is told',await until(14,()=>!!GAME_SHELL.state().wo
 // roads can bring their own trouble; it is tested elsewhere, so keep them quiet here
 await p.evaluate(()=>{GAME_CAMPAIGN.rollWander=()=>null});
 const walk=async(flag)=>{for(let i=0;i<30;i++){if(await p.evaluate(k=>!!GAME_SHELL.state().world.flags[k],flag))return true;await step();if(await p.evaluate(()=>/walking/.test((document.querySelector('#sh-guide .tgsay')||{}).innerText||'')))await p.waitForTimeout(1200)}return false};
-ok('Sylvan Watch by the rings',await walk('gd_watch'),await p.evaluate(()=>(document.querySelector('#sh-guide')||{}).innerText));
-ok('Tanglewick by the rings',await walk('gd_ashbark'),await p.evaluate(()=>(document.querySelector('#sh-guide')||{}).innerText));
+const w1=await walk('gd_watch');if(!w1)await shot('x_walk');ok('Sylvan Watch by the rings',w1,await p.evaluate(()=>[document.querySelector('#sh-guide'),document.querySelector('#sh-sheet')].map(e=>e?e.innerText.slice(0,300):'-').join(' // ')+GAME_SHELL.state().world.location));
+const w2=await walk('gd_ashbark');if(!w2)await shot('x_walk');ok('Tanglewick by the rings',w2,await p.evaluate(()=>[document.querySelector('#sh-guide'),document.querySelector('#sh-sheet')].map(e=>e?e.innerText.slice(0,300).replace(/\n+/g,' '):'-').join(' // ')+GAME_SHELL.state().world.location));
 ok('the Factions tab ends it',await walk('guide_done'));await p.waitForTimeout(500);await shot('e4_end');
 ok('with the send-off',await p.evaluate(()=>/The forest is yours/i.test(document.querySelector('#sh-sheet').innerText)));
 ok('no page errors',errs.length===0,errs.join(' | '));

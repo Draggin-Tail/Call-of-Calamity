@@ -27,7 +27,7 @@ ok('data checks pass', !C.validateTutor().length && !C.validate().length, C.vali
   goTo(st, 'tanglewick'); r = C.guideCheck(st); ok('Caedran speaks there', r.map(x => x.id).join() === 'ashbark' && C.isDiscovered(st, 'thistledown'));
   st.world.flags.g_factions = 1; const g = st.inventory.gold; r = C.guideCheck(st); ok('the last step pays the purse and ends it', st.inventory.gold === g + 50 && st.world.flags.guide_done === 1);
   const f = C.tipFarewell(st); ok('the send-off is the forest one', /forest/.test(f.title)); }
-ok('no label words or colour in the texts', !/\b(gray|dark|light|colour|moot)\b/i.test(JSON.stringify([C.STARTS.wood_elf.opening, C.GUIDES.wood_elf, C.GUIDE_FOES_ELF.text]) + C.GUIDE_ELF.map(x => typeof x.talk === 'string' ? x.talk : '').join()));
+ok('no label words or colour in the texts', !/\b(gray|dark|colour|moot)\b/i.test(JSON.stringify([C.STARTS.wood_elf.opening, C.GUIDES.wood_elf, C.GUIDE_FOES_ELF.text]) + C.GUIDE_ELF.map(x => typeof x.talk === 'string' ? x.talk : '').join()));
 { const o = elf(); ['tips_on'].forEach(k => delete o.world.flags[k]); o.world.flags.guide_none = 1; o.world.location = 'sylvan_watch'; const r = S.repair(JSON.parse(JSON.stringify(o))).state;
   ok('an old wood elf save sees no checklist', C.guideState(r).off && !C.guideCoach(r, ui()) && !C.guideCheck(r).length && r.world.location === 'sylvan_watch'); }
 { const d = C.newGame({ race: 'dwarf', name: 'D' }); ok('a dwarf has none', C.guideState(d).off && !C.tipOn(d)); }

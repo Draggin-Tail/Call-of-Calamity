@@ -536,7 +536,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function guideCheck() { const r = C.guideCheck(ST).concat(tierCheck()); if (r.length) { guideQ = guideQ.concat(r); autosave(); setTimeout(guideFlush, 50); } }
   function guideFlush() { if (!guideQ.length || sheetFn || view !== 'game') return; const r = guideQ; guideQ = []; render();
     const bye = C.tipFarewell ? C.tipFarewell(ST) : null; if (bye) autosave(); // the crossroads are done: send the player off to explore
-    sheet(r.every(x => x.plain) ? 'Word of advice' : 'Word on the road', () => [r.map(x => h('div', { class: 'card' }, h('b', { text: x.title + (x.plain ? '' : ' \u2713') }), h('p', { text: x.talk }), x.purse ? h('div', { class: 'good', text: '+' + x.purse + ' g' }) : null, x.jp ? h('div', { class: 'good', text: '+' + x.jp + ' JP for each of your party, to spend on skills' }) : null)),
+    sheet(r.every(x => x.plain) ? 'Word of advice' : 'Word on the road', () => [r.map(x => h('div', { class: 'card' }, h('b', { text: x.title + (x.plain ? '' : ' \u2713') }), h('p', { style: 'white-space:pre-line', text: x.talk }), x.purse ? h('div', { class: 'good', text: '+' + x.purse + ' g' }) : null, x.jp ? h('div', { class: 'good', text: '+' + x.jp + ' JP for each of your party, to spend on skills' }) : null)),
       bye ? h('div', { class: 'card', style: 'border-color:var(--gold)' }, h('b', { text: bye.title }), h('p', { text: bye.text }), bye.points.map(t => h('div', { style: 'margin:4px 0', text: '\u2022 ' + t }))) : null, btn(bye ? 'Go and explore' : 'Onward', closeSheet, 'pri full')]); }
   // A forced sheet is a road stop (a fight, toll, checkpoint, obstacle or road choice) and what comes after it: no Close button, and tapping outside does nothing.
   // If nothing on it can be pressed (every choice costs gold you lack) it can be closed, so a player is never stuck.
@@ -846,7 +846,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     // base size: a tall region fills the view; a wide one fills the width and at least a squarish height; the world fills the height and scrolls sideways
     const fitOf = () => T ? Math.max(boxW / ratio, Math.min(boxH, boxW * 1.15)) : boxH;
     const minZ = 1, maxZ = T ? 5 : 3, zr = mapZ.r || (mapZ.r = {});
-    const START_ZOOM = { human: 4, elven_realms: ST.player.race === 'wood_elf' ? 4 : 0 };   // a start region opens close in, so a new player sees a few big markers; they zoom out from there
+    const START_ZOOM = { human: 4, elven_realms: ST.player.race === 'wood_elf' ? 2 : 0 };   // a start region opens close in, so a new player sees a few big markers; they zoom out from there
     // a region opens zoomed in far enough that its places sit about a thumb apart (narrow mountain strips need more)
     const autoZ = T ? (() => { const f = fitOf(), P = Object.values(C.NODES).filter(n => n.region === mode && !n.dungeon && !n.route).map(n => [(n.pos[0] - crop[0]) / cw * f * ratio, (n.pos[1] - crop[1]) / ch * f]);
       const d = P.map((a, i) => Math.min(...P.map((b, j) => i === j ? 1e9 : Math.hypot(a[0] - b[0], a[1] - b[1])))).sort((a, b) => a - b), med = d.length ? d[d.length >> 1] : 60; return Math.min(1.8, Math.max(1, 52 / med)); })() : 1;
@@ -1603,7 +1603,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const benchN = VIC.bench.map(u => u.name), share = Math.round(100 * S.RULES.bench.rate);
     return h('div', { class: 'vic-screen' }, vicBanner(), h('div', { class: 'vic-l' }, h('div', { class: 'vic-top' }, sp, best)), h('div', { class: 'vic-r' }, co,
       h('div', { class: 'vic-foot' }, VIC.shared ? h('div', { class: 'dim vic-bench', text: 'Shared JP: everyone else earns ' + Math.round(100 * S.RULES.jp.share) + '% of each fighter\'s JP, in that fighter\'s class.' }) : null, benchN.length ? h('div', { class: 'dim vic-bench', text: 'On the bench: ' + (benchN.length > 3 ? benchN.slice(0, 3).join(', ') + ' and ' + (benchN.length - 3) + ' more' : benchN.join(benchN.length === 2 ? ' and ' : ', ')) + (benchN.length === 1 ? ' takes' : ' take') + ' a ' + share + '% share.' }) : null,
-        btn(VIC.reports.length ? 'Next: reports (' + VIC.reports.length + ')' : 'Continue', () => { if (VIC.reports.length) { VIC.page = 1; drawVictory(); } else VIC.goOn(); }, 'pri vic-go'))));
+        btn(VIC.reports.length ? 'Next: reports (' + VIC.reports.length + ')' : 'Continue', () => { if (VIC.reports.length) { VIC.page = 1; drawVictory(); tipDraw(); } else VIC.goOn(); }, 'pri vic-go'))));
   }
   function vicRow(c) {
     const u = c.u, x = c.x, lv = x && x.levelUps, a = LO.xpForLevel(u.level), nb = LO.xpForLevel(u.level + 1), cap = u.level >= LO.levelMods(999).level;
@@ -1617,7 +1617,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     return c.learn.length ? lp(r, () => [h('b', { class: 'stv-serif', text: u.name + ' can now learn' }), c.learn.map(n => h('div', { text: '✦ ' + n })), h('div', { class: 'dim', text: 'Spend JP with Learn on the Status screen (tap the unit), or in any unlocked class under Classes.' })]) : r;
   }
   function vicReports() {
-    return h('div', { class: 'vic-screen vic-rep' }, vicBanner(), frame('vic-rf', colHead('REPORTS'), h('div', { class: 'vic-rl' }, VIC.reports)), h('div', { class: 'vic-foot' }, btn('Back', () => { VIC.page = 0; drawVictory(); }), btn('Continue', () => VIC.goOn(), 'pri vic-go')));
+    return h('div', { class: 'vic-screen vic-rep' }, vicBanner(), frame('vic-rf', colHead('REPORTS'), h('div', { class: 'vic-rl' }, VIC.reports)), h('div', { class: 'vic-foot' }, btn('Back', () => { VIC.page = 0; drawVictory(); tipDraw(); }), btn('Continue', () => VIC.goOn(), 'pri vic-go')));
   }
 
   function dungeonResult(d, won) {

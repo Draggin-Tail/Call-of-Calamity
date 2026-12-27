@@ -55,14 +55,14 @@
       const name = nm(id);
       if (st && !C.isDiscovered(st, id)) { // not on the map yet: it shows as a dashed ? road once you have stood in a place next to it
         const near = Object.keys(C.NODES[id].links).find(l => C.isDiscovered(st, l)), seen = near && ((st.world.nodes[near] || {}).visited || st.world.location === near);
-        if (ui.moving) return { say: 'Your party is walking. Each road takes a day. Wait until it arrives.' };
+        if (ui.moving && !ui.sheet) return { say: 'Your party is walking. Each road takes a day. Wait until it arrives.' };
         if (ui.sheet && /unmarked road/i.test(ui.sheet.title || '')) return { say: 'This card is about a road you have not walked. Tap the gold Follow the road button at the bottom. It leads to ' + name + '.', hl: { btn: /^Follow the road/ } };
         if (ui.sheet) return generic(ui);
         if (ui.tab !== 'map') return { say: 'First, tap Map at the bottom of the screen.', hl: { tab: 'Map' } };
         if (!seen) return walkTo(ui, near, name + ' is past ' + nm(near) + '. Go there first.', st);
         return { say: name + ' is down a road you have not walked yet. Tap the glowing ? marker on the map.', hl: { unk: id } };
       }
-      if (ui.moving) return { say: 'Your party is walking. Each road takes a day. Wait until it arrives.' };
+      if (ui.moving && !ui.sheet) return { say: 'Your party is walking. Each road takes a day. Wait until it arrives.' };
       if (ui.sheet) {
         if (ui.sheet.node === id) return { say: 'This card is about ' + name + '. Scroll to the bottom and tap the gold button that says Travel here.', hl: { btn: /^Travel here/ } };
         if (ui.sheet.node) return { say: 'That is a different place. Tap Close, then tap ' + name + ' on the map.', hl: { btn: /^Close$/ } };
