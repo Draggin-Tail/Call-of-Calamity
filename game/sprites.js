@@ -189,6 +189,7 @@
     man_eater: { k: 1.680, tall: 0.732 },
     nightshade: { k: 1.436, tall: 0.856 },
     blood_lily: { k: 1.632, tall: 0.801 },
+    cave_worm: { k: 1.525, tall: 0.720 },
     grave_worm: { k: 1.518, tall: 0.754 },
     ironjaw_worm: { k: 1.468, tall: 0.776 } };
   // Named characters: one sheet for both sides, key/npc/<id>.png, and the weapon each attacks with (Aldo and Teodor use their fists)

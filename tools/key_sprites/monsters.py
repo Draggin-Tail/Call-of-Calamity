@@ -21,7 +21,7 @@ LOOKS = {'dire_wolf': ('four', 1.65), 'snow_wolf': ('four', 1.75), 'shadow_wolf'
          'scorpion': ('many', 1.8), 'vine_scorpion': ('many', 1.8), 'sun_scorpion': ('many', 1.8),
          'marsh_crab': ('many', 1.35), 'crystal_crab': ('many', 1.7), 'pearl_crab': ('many', 1.35),
          'man_eater': ('root', 2.2), 'nightshade': ('root', 2.2), 'blood_lily': ('root', 2.3),
-         'grave_worm': ('worm', 2.0), 'ironjaw_worm': ('worm', 2.0)}
+         'cave_worm': ('worm', 1.9), 'grave_worm': ('worm', 2.0), 'ironjaw_worm': ('worm', 2.0)}
 WOLVES = ('dire_wolf', 'snow_wolf', 'shadow_wolf', 'spirit_warder')
 HOVER = .55      # how high a flier hangs, in tile radii
 
@@ -69,6 +69,38 @@ def mend(k, c):
         c[0][2], c[2][2] = c[0][1].copy(), c[2][1].copy()
 
 
+    if k == 'cave_worm':                # two sheets make one: the first turned violet in seven poses, the second is cut off or has legs in four
+        d = cells(k + '_2')
+        for r, q in ((1, 2), (3, 2)):   # the hit comes from the second, which is drawn a little larger
+            c[r][q] = smaller(d[r][q], .92)
+        for r, q, o in ((0, 3, (0, 1)), (2, 2, (2, 0)), (2, 3, (2, 1))):
+            c[r][q] = c[o[0]][o[1]].copy()
+        match(c[1][3], c[1][1])
+        match(c[3][3], c[3][1])
+        for r in (1, 3):                # loose specks beside the fallen body
+            lab, _ = nd.label(c[r][3][..., 3] > 0, np.ones((3, 3)))
+            size = np.bincount(lab.ravel())
+            size[0] = 0
+            c[r][3][..., 3][lab != size.argmax()] = 0
+
+
+def smaller(p, f):
+    n = p.shape[0]
+    m = round(n * f)
+    im = Image.fromarray(p).convert('RGBa').resize((m, m), Image.LANCZOS).convert('RGBA')
+    out = Image.new('RGBA', (n, n))
+    out.paste(im, ((n - m) // 2, n - m))
+    a = np.array(out)
+    a[..., 3] = np.where(a[..., 3] >= 128, 255, 0)
+    return a
+
+
+def cells(name):
+    a = key(np.array(Image.open(os.path.join(SRC, f'mon_{name}.jpg')).convert('RGB')))
+    n = a.shape[0] // 4
+    return [[a[r * n:r * n + n, q * n:q * n + n].copy() for q in range(4)] for r in range(4)]
+
+
 def box(p):
     ys, xs = np.where(p[..., 3] > 0)
     return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
@@ -86,9 +118,7 @@ def middle(p, kind):
 
 
 def build(k, kind, high):
-    a = key(np.array(Image.open(os.path.join(SRC, f'mon_{k}.jpg')).convert('RGB')))
-    n = a.shape[0] // 4
-    c = [[a[r * n:r * n + n, q * n:q * n + n].copy() for q in range(4)] for r in range(4)]
+    c = cells(k)
     mend(k, c)
     x0, y0, x1, y1 = box(c[0][0])
     tall = y1 - y0
