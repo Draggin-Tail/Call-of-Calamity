@@ -139,7 +139,7 @@
   L.derive = function (classId, gear, passiveIds, raceId, level) {
     const D = G(), cls = D.classes[classId] || {}, gearIds = L.cleanGear(classId, gear || {}, passiveIds);
     const innate = L.innateOf(classId), pas = [...innate.filter(id => !(passiveIds || []).includes(id)), ...(passiveIds || [])];
-    const sources = [], d = { stat: { hp: 0, spd: 0, mv: 0, jump: 0, castHaste: 0 }, cost: {}, power: {}, armor: 0, res: 0, bloodiedArmor: 0, bloodiedRes: 0, painPower: 0, painK: cls.painK || 0, innateRage: cls.innateRage || 0, elemRes: {}, immune: [], absorb: [], pa: cls.pa || 0, ma: cls.ma || 0, coefs: {}, crit: 0, guard: false, gear: gearIds, passives: pas };
+    const sources = [], d = { stat: { hp: 0, spd: 0, mv: 0, jump: 0, castHaste: 0 }, cost: {}, power: {}, armor: 0, res: 0, bloodiedArmor: 0, bloodiedRes: 0, painPower: 0, painK: cls.painK || 0, painMove: cls.painMove || 0, innateRage: cls.innateRage || 0, elemRes: {}, immune: [], absorb: [], pa: cls.pa || 0, ma: cls.ma || 0, coefs: {}, crit: 0, guard: false, gear: gearIds, passives: pas };
     let mana = 0, regen = 0;
     const worn = { pa: 0, ma: 0, hp: 0, mana: 0 };   // what gear adds: it grows with its own tier, not with the unit's level
     const take = (src, id, kind) => {
@@ -951,7 +951,7 @@
   L.stacks = (t, k) => (t && t.st && t.st[k] > 0) ? ((t.stk && t.stk[k]) || 1) : 0;
   // Sum of speedDelta over active statuses (per stack): Haste, Slow, Chill.
   L.speedMod = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].speedDelta && u.st[k] > 0) d += S[k].speedDelta * L.stacks(u, k); return d; };
-  L.moveMod = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].moveDelta && u.st[k] > 0) d += S[k].moveDelta; return L.nw.mv(u, d + L.lawMove(u) + (u && u.tempoMv || 0)); };
+  L.moveMod = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].moveDelta && u.st[k] > 0) d += S[k].moveDelta; if (u && u.painMove && L.selfDebuffs(u)) d += u.painMove; return L.nw.mv(u, d + L.lawMove(u) + (u && u.tempoMv || 0)); };
   L.apMod = u => { let d = 0; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].apDelta && u.st[k] > 0) d += S[k].apDelta; return d; };
   L.healMult = t => { let m = 1; const S = SSR(); if (t && t.st) for (const k in S) if (S[k].healMultiplier && t.st[k] > 0) m *= S[k].healMultiplier; m *= L.lawHeal();
     { const N = L.lawNow, near = N && N.u && t && L.cartNear(N.u, t); if (near && N.u.steadyHands) m = Math.max(1, m); if (near && N.A && N.A.cartBoost) m *= N.A.cartBoost; }   // Carter: Steady Hands, Hearth Kettle

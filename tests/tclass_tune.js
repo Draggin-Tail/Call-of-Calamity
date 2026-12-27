@@ -11,11 +11,13 @@ const { chromium } = require('playwright');
     setup(); const u = make('berserker', 'P', 3, 3, 'Hero'), w = make('warrior', 'E', 6, 3, 'Foe'), pain = x => tagsOf(x).find(t => /^Pain Is Power/.test(t.t)); active = u;
     ok('with no debuffs the tag reads +0 and says Reckless counts', pain(u).t === 'Pain Is Power +0' && /Reckless counts/.test(pain(u).d) && !pain(u).rows.length, pain(u));
     ok('other classes have no such tag', !pain(w));
-    u.st.reckless = 2; const one = u.painPower; ok('Reckless is listed as feeding it', pain(u).rows.length === 1 && pain(u).rows[0][0] === 'Reckless' && pain(u).t === 'Pain Is Power +' + Math.round(one), pain(u));
+    u.st.reckless = 2; const one = u.painPower; ok('Reckless is listed as feeding it', pain(u).rows.map(x => x[0]).join() === 'Reckless,Move' && pain(u).t === 'Pain Is Power +' + Math.round(one), pain(u));
     ok('Reckless shows as a debuff', tagsOf(u).find(t => t.t === 'Reckless').bad === true);
-    LO.stackApply(u, 'exposed', 3); LO.stackApply(u, 'exposed', 3); ok('Exposed x2 counts once, and the total is shown', pain(u).rows.map(x => x[0]).sort().join() === 'Exposed,Reckless,Total' && pain(u).t === 'Pain Is Power +' + Math.round(2 * one), pain(u));
+    LO.stackApply(u, 'exposed', 3); LO.stackApply(u, 'exposed', 3); ok('Exposed x2 counts once, and the total is shown', pain(u).rows.map(x => x[0]).sort().join() === 'Exposed,Move,Reckless,Total' && pain(u).t === 'Pain Is Power +' + Math.round(2 * one), pain(u));
     ok('the card and the damage rule count the same debuffs', LO.selfDebuffs(u) === 2 && Math.abs(abBonus(u, AB.axe, w) - 2 * one) < 0.01, [LO.selfDebuffs(u), abBonus(u, AB.axe, w), one]);
     u.st.haste = 2; ok('a real buff does not feed it', LO.selfDebuffs(u) === 2);
+    { setup(); const b = make('berserker', 'P', 3, 3, 'Hero'), s2 = make('warrior', 'P', 9, 9, 'Friend'), m0 = moveRange(b), n0 = moveRange(s2); b.st.haste = 2; const buffed = moveRange(b); delete b.st.haste; b.st.reckless = 2; const one = moveRange(b); LO.stackApply(b, 'exposed', 3); const two = moveRange(b); s2.st.exposed = 2; const other = moveRange(s2); b.st = Object.assign(b.st, { reckless: 0, exposed: 0 });
+      ok('any debuff gives the Berserker +1 Move, once, and it goes with the last one', one === m0 + 1 && two === m0 + 1 && moveRange(b) === m0, [m0, one, two, moveRange(b)]); ok('no debuff, or another class: no extra Move', buffed === m0 && other === n0, [buffed, n0, other]); }
     // ---- the Warden's lashes
     const lash = async (pa, ma, armor) => { setup(); const wd = make('warden', 'P', 3, 3, 'Warden'), f = make('squire', 'E', 4, 3, 'Foe'); wd.pa = pa; wd.ma = ma; f.armor = armor; active = wd; const hit = async v => { f.hp = 1000; wilds.length = 0; if (v) LO.wildLay(wilds, wd, [[5, 3]], AB.lashing_vines); wd.cd = {}; spent = 0; await act(wd, 'knotted_fist', f); return 1000 - f.hp; }; const no = await hit(false), yes = await hit(true); return yes - no; };
     const a = await lash(50, 50, 0), arm = await lash(50, 50, 60), mag = await lash(50, 100, 0), phy = await lash(100, 50, 0);
