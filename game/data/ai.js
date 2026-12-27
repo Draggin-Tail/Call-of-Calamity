@@ -373,9 +373,16 @@ function step(E,u){
       if(tw&&A.twin==='chain'){const f=foes.filter(f=>f!==t&&!hidden(f,u)&&!f.totem&&dist(f,t)<=M.chainRange).sort((p,q)=>dist(p,t)-dist(q,t))[0];if(f)v+=est(a,f)*M.chainFraction/lvl*foc(f)}
       if(tw&&A.twin==='pull2')v+=2}
     return v};
+  // Judge, then a skill that hits a Judged foe harder (Smite Evil): scored as one action too (2026-12-27). Apart, Judge looked worthless and Smite went first.
+  const judgePlan=(a,A,C,plain)=>{const plainOf=x=>{if(!plain.has(x))plain.set(x,top(build([x])));return plain.get(x)},pay=cost(u,a);
+    for(const x of u.ab){const X=AB[x];if(x===a||!X||!X.consumeStatus||X.consumeStatus!=='judged'||u.cd[x]>0||(X.ct>0&&u.cast)||mc(a)+mc(x)>u.mana||blockReason(u,x)||pay+cost(u,x)>L)continue;
+      for(const t of foes){if(t.obj||t.totem||t.st.judged>0||hidden(t,u)||!canHit(u,A,u,t)||!canHit(u,LO.resolve(u,X),u,t))continue;const d=est(a,t);if(d>=t.hp)continue;
+        let b=null;const had=t.st.judged;t.st.judged=1;try{b=top(build([x]))}finally{if(had===undefined)delete t.st.judged;else t.st.judged=had}
+        const b0=plainOf(x);if(!b||b[0]-(b0?b0[0]:0)<1)continue;C.push([b[0]+d/lvl*foc(t),()=>act(u,a,t),a,b[3],pay+cost(u,x),x])}}};
   const build=only=>{const C=[],plain=new Map();
   for(const a of only||ok){if(!thrifty(a))continue;const A=LO.resolve(u,AB[a]);
     const su=A.k==='self'&&A.fx&&SETUPS.find(k=>A.fx[k]);if(su){if(!only)setupPlan(su,a,A,C,plain);continue}
+    if(!only&&A.k==='dmg'&&((A.fx&&A.fx.judged)||(A.fxUnless&&A.fxUnless.judged)))judgePlan(a,A,C,plain);
     if(A.nw){newPlan(a,A,C);continue}
     if(A.place){const p=placePlan(a,A);if(p)C.push([p[0],p[1],a]);continue}
     if(A.k==='zone'){const p=rainPlan(a,A);if(p)C.push([p[0],()=>act(u,a,null,p[1]),a]);continue}

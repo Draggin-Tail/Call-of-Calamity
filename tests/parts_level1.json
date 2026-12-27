@@ -110,7 +110,7 @@
   "mend": 12,
   "heal": 37,
   "radiant_surge": 26,
-  "smite": 12,
+  "smite": 16,
   "holy_nova": 19,
   "circle_mending": 16
  },
@@ -197,7 +197,7 @@
  },
  "paladin": {
   "atk_iron_mace": 10,
-  "holy_strike": 5,
+  "holy_strike": 6,
   "condemn": 3,
   "zealous_charge": 9,
   "consecrate": 13,
