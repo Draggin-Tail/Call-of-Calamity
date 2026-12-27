@@ -755,7 +755,9 @@ function tagsOf(u){
       if(D.stackable){rows.push(['Stacks',n+' of '+D.stackable]);
         if(D.speedDelta)rows.push(['Speed',sign(D.speedDelta*n)]);if(D.armorBonus)rows.push(['Armor',sign(D.armorBonus*n,'%')]);if(D.resPerStack)rows.push([LO.cap(D.resElement)+' Resist',sign(D.resPerStack*n,'%')]);if(D.paPerStack)rows.push(['Damage dealt',sign(D.paPerStack*n*100,'%')])}
       if(k==='deathSave')rows.push(['HP it leaves',v]);
-      const cost=S[k+'_cost'];add(D.label+(n>1?' ×'+n:''),D.decrement?v:'',D.negative,text(D.desc)+(cost&&s[k+'_cost']?' Drawback: '+text(cost.desc):''),rows,true)}}
+      const cost=S[k+'_cost'];add(D.label+(n>1?' ×'+n:''),D.decrement?v:'',D.negative||D.selfDebuff,text(D.desc)+(cost&&s[k+'_cost']?' Drawback: '+text(cost.desc):''),rows,true)}}
+  if(u.painPower){const L=LO.selfDebuffList(u),one=u.painPower,all=one*L.length,r=x=>Math.round(x*10)/10; // Berserker: what feeds Pain Is Power
+    add('Pain Is Power +'+Math.round(all),'',false,L.length?'Each debuff on it adds damage to every damage skill. Feeding it now:':'Each debuff on it adds damage to every damage skill. It has none now. Reckless counts as one.',L.map(k=>[S[k].label,'+'+r(one)]).concat(L.length>1?[['Total','+'+r(all)]]:[]))}
   if(u.guard)add('Guarding','',false,text(S.guard.desc),[],true);
   if(depthOf(u))add(trapped(u)?(under(u)?'Under ice':'Held in ice'):WADES[depthOf(u)],'',true,trapped(u)?'Cannot move, dash or be pushed until the ice goes.':under(u)?'Shots cannot reach it, and it cannot use skills.':'Standing in water.');
   if(u.wf)add('Witchfire '+u.wf,'',false,(P.witchfire||{}).desc,[['Held',u.wf+' of '+CR.witchfire.max],['Next damage skill',sign(u.wf*CR.witchfire.per*100,'%')]]);
@@ -1819,7 +1821,7 @@ function resolveAct(u,a,t,tile,over0){
     const dodge=h.st.evasion>0,rider=LO.enchantRider(u,A);
     const spray=A.spray?LO.sprayHits(A,u,h,alive().filter(f=>!hidden(f,u)||f.team===u.team||f===h),dist,inb):null,triAll=A.allStacks&&A.allStacks.need.every(k=>h.st[k]>0),lashers=LO.vineLashers(wilds,u,h,A,dist);let dealt=0;
     if(p>0){HC={p0:Math.round(p00*10)/10,bonus:Math.round((pb-p00)*10)/10,fl:FL};dealt=strike(u,h,p,A,a);tot+=dealt;HC=null}
-    if(lashers.length&&dealt>0&&h.hp>0){const l0=window.FX&&FX.lag||0;say(`The vines lash ${h.n}`);lashers.forEach((e,i)=>{if(h.hp<=0)return;if(window.FX){FX.vineLash&&FX.vineLash(e,h,i);FX.lag=l0+170+i*90}elemStrike(u,h,Math.max(1,Math.round(dealt*e.lash)),'nature','lashing_vines')});if(window.FX)FX.lag=l0}
+    if(lashers.length&&dealt>0&&h.hp>0){const l0=window.FX&&FX.lag||0;say(`The vines lash ${h.n}`);lashers.forEach((e,i)=>{if(h.hp<=0)return;if(window.FX){FX.vineLash&&FX.vineLash(e,h,i);FX.lag=l0+170+i*90}elemStrike(u,h,LO.lashPower(u,e),'nature','lashing_vines')});if(window.FX)FX.lag=l0}
     if(a==='spirit_bite'&&dealt>0&&u.owner)biteHeal(u.owner);
     LO.lienHit(u,h,A,dealt); // Ledger Strike, Call In, Foreclose, Garnish
     if((A.drainMana||A.burnMana)&&dealt>0&&!dodge){const n=LO.manaHit(u,h,A);if(n)say(`${h.n} loses ${n} mana`)} // Seize the Breath, Pyre

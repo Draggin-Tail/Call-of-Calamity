@@ -744,7 +744,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       const dodge = h.st.evasion > 0, rider = LD().enchantRider(u, A);
       const spray = A.spray ? LD().sprayHits(A, u, h, alive().filter(f => !hidden(f, u) || f.team === u.team || f === h), dist, inb) : null, triAll = A.allStacks && A.allStacks.need.every(k => h.st[k] > 0), lashers = LD().vineLashers(wilds, u, h, A, dist);
       let dealt = 0; if (p > 0) { dealt = strike(u, h, p, A, a); tot += dealt; }
-      if (lashers.length && dealt > 0 && h.hp > 0) for (const e of lashers) { if (h.hp <= 0) break; elemStrike(u, h, Math.max(1, Math.round(dealt * e.lash)), 'nature', 'lashing_vines'); }
+      if (lashers.length && dealt > 0 && h.hp > 0) for (const e of lashers) { if (h.hp <= 0) break; elemStrike(u, h, LD().lashPower(u, e), 'nature', 'lashing_vines'); }
       if (a === 'spirit_bite' && dealt > 0 && u.owner) biteHeal(u.owner);
       LD().lienHit(u, h, A, dealt);   // Ledger Strike, Call In, Foreclose, Garnish
       if ((A.drainMana || A.burnMana) && dealt > 0 && !dodge) LD().manaHit(u, h, A);   // Seize the Breath, Pyre

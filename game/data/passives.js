@@ -50,10 +50,10 @@ window.GAME_DATA.passives = {
     triggers: [
       { on: 'onTurnEnd', if: { unspentAPAtLeast: 1 }, effects: [ { type: 'heal', target: 'self', amount: { x: 0.55, stat: 'physical' }, scaleBy: 'unspentAP' } ] },
       { on: 'onTurnEnd', effects: [ { type: 'cleanse', target: 'self', count: 1 } ] } ] },
-  overwatch: { name: 'Overwatch', desc: 'End your turn with 2+ AP unspent to arm an interrupt: the first enemy that moves within 5 hexes (plus your Aim) takes 59% Physical as damage. Expires at the start of your next turn.',
+  overwatch: { name: 'Overwatch', desc: 'End your turn with 2+ AP unspent to arm an interrupt: the first enemy that moves within 5 hexes (plus your Aim) takes 75% Physical as damage. Expires at the start of your next turn.',
     triggers: [ { on: 'onTurnEnd', if: { unspentAPAtLeast: 2 }, effects: [
       { type: 'armInterrupt', label: 'overwatch', on: 'onEnemyMoveNear', if: { withinHexesAim: 5, subjectIsEnemy: true },
-        effects: [ { type: 'damage', target: 'subject', amount: { x: 0.59259, stat: 'physical' } } ] } ] } ] },
+        effects: [ { type: 'damage', target: 'subject', amount: { x: 0.75, stat: 'physical' } } ] } ] } ] },
   overflowing_grace: { name: 'Overflowing Grace', desc: 'Overhealing from your heals becomes a shield on the target, up to 90% Magic.',
     triggers: [ { on: 'onHealOverflow', effects: [ { type: 'shield', target: 'target', scaleBy: 'overflow', max: { x: 0.9, stat: 'magic' } } ] } ] },
   ancestral_link: { name: 'Ancestral Link', desc: 'When an ally within 2 hexes takes damage, reduce it by 20% Magic. You take 3% of your max HP.',
@@ -81,8 +81,8 @@ window.GAME_DATA.passives = {
   rune_catcher:    { name: 'Rune Catcher',    desc: 'A fire, cold or electric hit from a foe gives you a free stack of that rune, once per foe each turn. A held rune resists its element (25%, 50%, then you absorb it).' },
   runeforged:      { name: 'Runeforged',      desc: 'Half of your Physical is added to your Magic.', paToMa: 0.5 },
   spellward:       { name: 'Spellward',       desc: 'After an elemental hit on you, your next weapon hit adds that element: 40% of Magic.', n: { k: 0.4 } },
-  raw_nerve:       { name: 'Raw Nerve',       desc: 'Hitting a unit while Reckless heals 30% Physical as HP (once per turn).',
-    triggers: [ { on: 'onHit', if: { selfHasStatus: 'reckless' }, limit: 'oncePerTurn', effects: [ { type: 'heal', target: 'self', amount: { x: 0.3, stat: 'physical' } } ] } ] },
+  raw_nerve:       { name: 'Raw Nerve',       desc: 'Hitting a unit while Reckless heals 50% Physical as HP (once per turn).',
+    triggers: [ { on: 'onHit', if: { selfHasStatus: 'reckless' }, limit: 'oncePerTurn', effects: [ { type: 'heal', target: 'self', amount: { x: 0.5, stat: 'physical' } } ] } ] },
   agony_edge:      { name: 'Agony Edge',      desc: 'Pain Is Power: each debuff on you adds 10% Physical damage.', painK: 0.1 },
   // ---- tier 2: ranged ----
   quick_draw:      { name: 'Quick Draw',      desc: 'Start the battle with Haste for 1 turn.',
