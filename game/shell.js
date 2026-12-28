@@ -784,6 +784,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     C.jobLeads(ST).forEach(l => put(l.at, 'lead', 'Work is going here'));
     const gs = C.guideState(ST); if (!gs.off) { const nx = gs.steps.find(x => !x.done); if (nx && guideAt(nx.id)) put(guideAt(nx.id), 'goal', nx.title); }
     { const ms = C.mootState ? C.mootState(ST) : null; if (ms && ms.called && !ms.resolved && !ST.world.realm) put('crown_keep', 'goal', ms.open ? 'The Moot is sitting' : 'The Moot waits here'); }
+    { const fv = C.favorOpen && C.favorOpen(ST); if (fv) put(fv.at, 'goal', 'A favor for ' + fv.who); }   // a faction favor you agreed to (data/faction_asks.js)
     if (C.factionNext) C.factionNext(ST).forEach(x => { if (x.at) put(x.at, x.kind === 'offer' ? 'report' : x.kind === 'tryout' ? 'offer' : 'goal', fname(x.faction) + ': ' + (x.kind === 'offer' ? x.title + ' offered' : x.kind === 'induct' ? 'your induction' : 'a try-out')); });
     return m;
   }
