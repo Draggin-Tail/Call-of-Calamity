@@ -333,6 +333,7 @@ body{display:block}
 <script src="fx_incant.js"></script>
 <script src="fx.js"></script>
 <script src="sprites.js"></script>
+<script src="data/relic_fights.js"></script>
 <script src="boss.js"></script>
 <script src="props.js"></script>
 <script src="scenery.js"></script>
@@ -487,19 +488,23 @@ const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const cube=p=>({q:p.x-(p.y-(p.y&1))/2,r:p.y});
 const hexDist=(a,b)=>{const A=cube(a),B=cube(b),dq=A.q-B.q,dr=A.r-B.r;return(Math.abs(dq)+Math.abs(dr)+Math.abs(dq+dr))/2};
-// Big bodies (design/boss_fights.md): a size 7 unit fills its centre hex and the ring around it. Distance is measured to its nearest hex.
-const big=u=>!!u&&u.size===7;
-const dist=(a,b)=>Math.max(0,hexDist(a,b)-(a.size===7?1:0)-(b.size===7?1:0));
-const bodyCells=(u,x=u.x,y=u.y)=>big(u)?[[x,y],...nbrs(x,y)]:[[x,y]];
-const covers=(u,x,y)=>u.x===x&&u.y===y||u.size===7&&hexDist(u,{x,y})===1;
-const onTiles=(u,set)=>u.size===7?bodyCells(u).some(([x,y])=>set.has(x+','+y)):set.has(u.x+','+u.y);
+// Big bodies (design/boss_fights.md): a size 7 unit fills its centre hex and the ring around it; a size 3 unit fills a triangle, its own hex
+// and the two below it. Distance is measured to its nearest hex.
+const big=u=>!!u&&u.size>1;
+const tri=(x,y)=>[[x,y],[x-(y&1?0:1),y+1],[x+(y&1?1:0),y+1]];
+const dist=(a,b)=>{if(a.size!==3&&b.size!==3)return Math.max(0,hexDist(a,b)-(a.size===7?1:0)-(b.size===7?1:0));
+  let d=99;for(const [x,y] of a.size===3?tri(a.x,a.y):[[a.x,a.y]])for(const [p,q] of b.size===3?tri(b.x,b.y):[[b.x,b.y]])d=Math.min(d,hexDist({x,y},{x:p,y:q}));return Math.max(0,d-(a.size===7?1:0)-(b.size===7?1:0))};
+const bodyCells=(u,x=u.x,y=u.y)=>u.size===3?tri(x,y):big(u)?[[x,y],...nbrs(x,y)]:[[x,y]];
+const covers=(u,x,y)=>u.x===x&&u.y===y||u.size===7&&hexDist(u,{x,y})===1||u.size===3&&tri(u.x,u.y).some(c=>c[0]===x&&c[1]===y);
+const onTiles=(u,set)=>big(u)?bodyCells(u).some(([x,y])=>set.has(x+','+y)):set.has(u.x+','+u.y);
 // the hex of a big unit centred on x,y that is nearest to whoever aims there; anything else is left where it is
-const nearCell=(from,x,y)=>{const t=units&&units.find(v=>v.size===7&&v.hp>0&&v.x===x&&v.y===y);if(!t||t===from||from.x===x&&from.y===y)return[x,y];
+const nearCell=(from,x,y)=>{const t=units&&units.find(v=>big(v)&&v.hp>0&&v.x===x&&v.y===y);if(!t||t===from||from.x===x&&from.y===y)return[x,y];
   return bodyCells(t).filter(([a,b])=>inb(a,b)).sort((p,q)=>hexDist(from,{x:p[0],y:p[1]})-hexDist(from,{x:q[0],y:q[1]}))[0]||[x,y]};
 // can the whole body stand with its centre on x,y? It tramples ice walls.
 const fits=(u,x,y)=>bodyCells(u,x,y).every(([a,b])=>{if(!inb(a,b)||ROCKS.includes(a+','+b)&&!(ARENA&&ARENA.holes.has(a+','+b))|| // a giant wades the broken tarn
   LO.wallBlocks(walls,a,b,u.team))return false;const o=standing().find(v=>v!==u&&covers(v,a,b));return!o||o.obj==='ice'});
 function trample(u){for(const [a,b] of bodyCells(u)){const o=standing().find(v=>v.obj==='ice'&&covers(v,a,b));if(o){o.hp=0;onDeath(o,u,null)}}}
+const bigK=u=>u.size===3?1.6:2.7; // how much larger a big body is drawn
 const nbrs=(x,y)=>(y&1?[[1,0],[-1,0],[0,-1],[1,-1],[0,1],[1,1]]:[[1,0],[-1,0],[0,-1],[-1,-1],[0,1],[-1,1]]).map(([dx,dy])=>[x+dx,y+dy]);
 const inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 const alive=()=>units.filter(u=>u.hp>0);LO.lawEnv=()=>alive(); // the Crier's laws look over the living (loadout.js)
@@ -677,7 +682,7 @@ function start(){
   LO.pv.reset(PVENV);
   if(BATTLE&&BATTLE.scatter)POS={P:POS.P,E:scatterTiles(BATTLE.scatter,party.E.length)};
   units=[];['P','E'].forEach(t=>party[t].forEach((b,i)=>units.push(mk(b,t,...POS[t][i]))));
-  mires=[];ICE=mapIce();spawnExtras();OBJ=mkObjective(BATTLE&&BATTLE.objective);KEEP=mkKeep(BATTLE&&BATTLE.objective);PT=0;HOLD=0;NP=units.filter(isPartyU).length;
+  mires=[];ICE=mapIce();spawnExtras();if(BATTLE&&BATTLE.wounded)units.filter(isPartyU).forEach(u=>u.hp=Math.max(1,Math.round(u.max*BATTLE.wounded)));OBJ=mkObjective(BATTLE&&BATTLE.objective);KEEP=mkKeep(BATTLE&&BATTLE.objective);PT=0;HOLD=0;NP=units.filter(isPartyU).length;
   if(OBJ&&OBJ.type==='alive'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.target,es.length-1)];if(L)L.prey=true}
   if(BATTLE&&BATTLE.firstStrike){const T=CR.turn.meterThreshold;units.forEach(u=>{u.meter=u.baseTeam===BATTLE.firstStrike?T:0})} // an ambush gives the party the first strike; a trap gives it to the foe
   if(OBJ&&OBJ.type==='leader'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.leader,es.length-1)];if(L)L.leader=true}
@@ -729,7 +734,7 @@ function unitCard(u,cls,delta){
   if(u.totem==='decoy'&&!masked(u))return box(portraitHTML(u,u.baseTeam),`Shadow double · breaks after ${Math.max(1,u.hp-u.breakAt)} more damage`,'',uBar('hp','HP',u.hp,u.max,delta),'');
   if(u.totem&&!masked(u))return box('<span>♦</span>',`${u.totem==='keg'?'Keg':'Totem'} · ${u.turns} turn${u.turns>1?'s':''} left`,'',uBar('hp','HP',u.hp,u.max,delta),'');
   const J=JOBS[u.job]||{name:u.job},R=window.GAME_DATA.races&&window.GAME_DATA.races[u.build&&u.build.race||'human'],rn=R&&R.name&&(u.build&&u.build.race)&&u.build.race!=='human'?R.name+' ':'';
-  return box(portraitHTML(u,u.baseTeam),rn+(u.build&&u.build.secondary&&JOBS[u.build.secondary]?J.name+' / '+JOBS[u.build.secondary].name:J.name),`<span class="lv">Lv.${u.lvl||1}</span>`,
+  return box(portraitHTML(u,u.baseTeam),u.whatIs?esc(u.whatIs):rn+(u.build&&u.build.secondary&&JOBS[u.build.secondary]?J.name+' / '+JOBS[u.build.secondary].name:J.name),`<span class="lv">Lv.${u.lvl||1}</span>`,
     uBar('hp','HP',Math.max(0,u.hp),u.max,delta)+(u.manaMax>0?uBar('mp','MP',u.mana,u.manaMax):''),
     tagsHTML(u));
 }
@@ -1004,6 +1009,7 @@ function advance(){
   return null;
 }
 function nextTurn(){
+  if(window.BOSS&&BOSS.interlude())return; // a boss changes form: its scene plays first, then the turns go on
   const pet=FOLLOW&&FOLLOW.hp>0?FOLLOW:null;FOLLOW=null;const best=pet||advance();
   if(!best){render();return} // over, or a cast's casting sequence is playing (it calls nextTurn when done)
   TURN++;best.nTurn=(best.nTurn||0)+1;CUR=null;active=best;if(best.baseTeam==='P'&&!best.follows&&!best.guest){PT++;if(PT>1&&(PT-1)%NP===0){if(OBJ&&(OBJ.type==='hold'||OBJ.type==='hold2'))holdTick();spawnTick()}if(HZ&&PT>1&&(PT-1)%NP===0){hzRound();checkEnd()}}
@@ -2183,6 +2189,19 @@ function sceneStart(sc,cb){
   camStop();$('cv').style.transform='';ZOOM=sc.zoom||(innerHeight>innerWidth?1.8:null);if(window.FX)FX.clear();$('setup').style.display='none';$('over').style.display='none';
   $('app').classList.add('scene');sceneUI();render();sceneIntro(SCENE);
 }
+// A scene in the middle of a battle: it plays over the board as it stands. A cast entry with `unit` is a fighter already there; the rest are walk-ons who
+// leave when it ends. No fade and no title card. A step { act } calls cb.onAct(act), so the board can change while people talk (boss.js); a skipped scene still runs them.
+function sceneLive(sc,cb){
+  camStop();busy=true;mode=null;menu=null;preview=null;
+  const S=SCENE={sc,cb:cb||{},live:true,cast:{},i:-1,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null,intro:false,cut:false,closing:false,follow:null,fRaf:0,temps:[]};
+  (sc.cast||[]).forEach(c=>{let u=c.unit;if(!u){u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at[0],c.at[1]);u.n=c.name;if(c.sex)u.sex=c.sex;S.temps.push(u);if(!c.off)units.push(u)}
+    u.cid=c.id;u.inScene=true;u.portrait={name:u.n,race:(u.build&&u.build.race)||c.race||'human',primary:u.job,sex:u.sex||(u.build&&u.build.sex)};S.cast[c.id]=u});
+  $('app').classList.add('scene');sceneUI();$('scn').classList.remove('intro');render();setTimeout(()=>{if(SCENE===S)sceneRun()},350);
+}
+function sceneLiveEnd(S){
+  for(const st of (S.sc.steps||[]).slice(S.i+1))if(st.act&&S.cb.onAct)S.cb.onAct(st.act,true); // what was skipped still happens
+  units=units.filter(u=>!S.temps.includes(u));units.forEach(u=>{if(u.inScene){delete u.inScene;delete u.cid;delete u.portrait;delete u.faceAt;delete u.sceneFace}});busy=false;
+}
 // ---- the opening of a scene, as FFT does it: fade to black, a title card (place, time, the faction it is about), then the board fades up while the
 // camera swings a quarter turn into place and pushes in on whoever acts first. A scene seen before (sc.intro.brief) runs it quickly.
 // A tap cuts to the end of it. The close fades to black, then up again on whatever comes next.
@@ -2281,7 +2300,7 @@ function sceneFocus(u,now){
 }
 function sceneLine(who,text,opts){
   const u=who?scU(who):null,d=$('scDlg');if(SCENE.typing)SCENE.typing.finish(true);SCENE.autoArm=null;SCENE.speaker=u;SCENE.log.push({who:u?u.n:'',text});render();
-  const port=u?portraitHTML(u.portrait,u.team):'';
+  if(u&&SCENE.live)u.portrait=Object.assign({},u.portrait,{name:u.n,primary:u.job});const port=u?portraitHTML(u.portrait,u.team):''; // a boss may have changed since the scene began
   d.className='dlg on'+(u?'':' nar');
   d.innerHTML=(u?`<div class="pt">${port}</div>`:'')+`<div class="tx">${u?`<b>${esc(u.n)}</b>`:''}<p><span class="sh"></span><span class="hd">${esc(text)}</span></p>${opts&&opts.length?'<div class="ch">'+opts.map(o=>`<button class="sb pri" data-c="${esc(o.id)}">${esc(o.label)}</button>${o.hint?`<small>${esc(o.hint)}</small>`:''}`).join('')+'</div>':'<i class="more">▼</i>'}</div><span class="tail"></span>`;
   scenePlace();sceneType(d,text);
@@ -2322,6 +2341,7 @@ async function sceneRun(){
     else if(st.exit){const u=scU(st.exit);if(u){hideDlg();if(st.to){const p=sceneWalk(u,st.to);if(st.wait!==false)await sceneTrail(S,u,p);else await p}units=units.filter(x=>x!==u);render()}}
     else if(st.zoom){hideDlg();await sceneCamera(st)} // pull the camera out, push it in, or glide across the map
     else if(st.emote){const u=scU(st.emote);S.emote={u,mark:st.mark||'!',until:performance.now()+900};render();await scWait(900);S.emote=null;render()}
+    else if(st.act){hideDlg();if(S.cb.onAct)S.cb.onAct(st.act,S.fast);render();await scWait(st.ms||900)}
     else if(st.wait){hideDlg();await scWait(st.wait)}
     else if(st.focus){const u=scU(st.focus);if(u){hideDlg();sceneFocus(u);await scWait(st.ms||500)}}
     else if(st.choose&&st.talk){ // the leader's words, picked by the player (design/scene_polish.md): the pick is spoken, then that option's own steps play.
@@ -2345,12 +2365,12 @@ async function sceneRun(){
       if(res&&res.end)break;
     }
   }
-  if(SCENE===S)sceneFinish(S);
+  if(SCENE===S)S.live?sceneEnd():sceneFinish(S);
 }
 function hideDlg(){const d=$('scDlg');if(d)d.className='dlg';if(SCENE)SCENE.speaker=null}
 function sceneEnd(){
   const S=SCENE;if(!S)return;if(S.wake){const w=S.wake;S.wake=null;w()}S.follow=null;if(S.fRaf)cancelAnimationFrame(S.fRaf);if(S.typing)S.typing.finish(true);SCENE=null;sceneCamReset();
-  if(S.prevView){setView(S.prevView.m);VIEW.a=VIEW.t=S.prevView.t;viewButton()}if(S.intro&&S.cb.onCovered)S.cb.onCovered();const o=$('scn');if(o)o.remove();$('app').classList.remove('scene');units=[];ZOOM=null;
+  if(S.prevView){setView(S.prevView.m);VIEW.a=VIEW.t=S.prevView.t;viewButton()}if(S.intro&&S.cb.onCovered)S.cb.onCovered();const o=$('scn');if(o)o.remove();$('app').classList.remove('scene');if(S.live)sceneLiveEnd(S);else{units=[];ZOOM=null}
   if(S.cb.onDone)S.cb.onDone(S.choice);
 }
 window.Battle={
@@ -2362,7 +2382,7 @@ window.Battle={
     if(window.FX)FX.clear();camStop();$('setup').style.display='none';start();
   },
   abort(){if(!ENDED){PL=null;over=true;finishBattle(false,true)}}, // retreat: counts as a loss
-  scene(sc,cb){sceneStart(sc,cb)},skipScene(){if(SCENE)sceneEnd()},sceneState:()=>SCENE&&{intro:SCENE.intro,closing:SCENE.closing,view:VIEW.a-VIEW.t,id:SCENE.sc.id,i:SCENE.i,speaker:SCENE.speaker&&SCENE.speaker.cid,choice:SCENE.choice,cam:{mode:VMODE,angle:VIEW.t},follow:SCENE.follow&&SCENE.follow.cid,log:SCENE.log.slice(),units:units.map(u=>({id:u.cid,x:u.x,y:u.y}))},
+  scene(sc,cb){sceneStart(sc,cb)},live(sc,cb){sceneLive(sc,cb)},skipScene(){if(SCENE)sceneEnd()},sceneState:()=>SCENE&&{intro:SCENE.intro,closing:SCENE.closing,view:VIEW.a-VIEW.t,id:SCENE.sc.id,i:SCENE.i,speaker:SCENE.speaker&&SCENE.speaker.cid,choice:SCENE.choice,cam:{mode:VMODE,angle:VIEW.t},follow:SCENE.follow&&SCENE.follow.cid,log:SCENE.log.slice(),units:units.map(u=>({id:u.cid,x:u.x,y:u.y}))},
   last:null
 };
 // ---- Traps: hidden hex state. Only the owner's team sees them; the first enemy to end a step on one springs it (area effect around the tile).
@@ -3256,9 +3276,9 @@ function drawBoard(mm,tg,stl,A){
       const here=here0.sort((a,b)=>((a.hp<=0)-(b.hp<=0))*-1||(a===active)-(b===active)),{cx,cy,hit}=e;let box=null;
       if(e.gl){g.save();g.beginPath();g.rect(cx-R*.5,cy-R*.5,R,R*.95);g.clip();drawTile(e.t,false,true);g.restore()} // the terrain has the tile's glyphs; a unit standing there hides them
     for(const u of here){
-      const giant=big(u),mid=giant?TL.find(t=>t.t.x===u.x&&t.t.y===u.y):null,{cx,cy}=mid||e,Z=giant?R*2.7:R; // Z: how large this unit is drawn
+      const giant=big(u),body=giant?bodyCells(u).map(([a,b])=>TL.find(t=>t.t.x===a&&t.t.y===b)).filter(Boolean):null,mid=!giant?null:u.size===3?{cx:body.reduce((n,t)=>n+t.cx,0)/body.length,cy:body.reduce((n,t)=>n+t.cy,0)/body.length}:TL.find(t=>t.t.x===u.x&&t.t.y===u.y),{cx,cy}=mid||e,Z=giant?R*bigK(u):R; // Z: how large this unit is drawn
       const r=R*.5,team=u.team==='P',spr=(!u.totem||u.totem==='decoy')&&window.SPR&&SPR.ready(u),liv=u.hp>0,veil=u.totem==='decoy'&&!masked(u);
-      if(giant&&liv){for(const [bx,by] of bodyCells(u)){const c=TL.find(t=>t.t.x===bx&&t.t.y===by);if(c)poly(c.hit.polys[0],u===active?'rgba(226,178,76,.22)':'rgba(204,70,58,.2)',u===active?'#e2b24c':'#cc463a',1.5);for(const [qx,qy] of c.hit.polys[0])box=box?[Math.min(box[0],qx),Math.min(box[1],qy),Math.max(box[2],qx),Math.max(box[3],qy+1)]:[qx,qy,qx,qy+1]}} // so what stands in front covers these too
+      if(giant&&liv){for(const c of body){poly(c.hit.polys[0],u===active?'rgba(226,178,76,.22)':'rgba(204,70,58,.2)',u===active?'#e2b24c':'#cc463a',1.5);for(const [qx,qy] of c.hit.polys[0])box=box?[Math.min(box[0],qx),Math.min(box[1],qy),Math.max(box[2],qx),Math.max(box[3],qy+1)]:[qx,qy,qx,qy+1]}} // so what stands in front covers these too
       let by=cy-r*(VMODE==='top'?.15:1.1),topY=by-r;
       const art=u.art||u.mount; // a scene's wagon: drawn as a prop that moves with its unit; `mount` seats the unit on it
       if(art&&window.PROPART){PROPART.draw(Object.assign(ART,{g,wx:(u.x+.5*(u.y&1))*SQ3,wy:u.y*1.5,d:hv(u.x,u.y)*LV*R,x:u.x,y:u.y,s:PROPART.pics['{']?1:1.3,oy:0,gx:0,gy:0,haze:0,fade:0,flip:u.hdg||1,ride:!!u.mount}),'{');delete ART.ride}
@@ -3339,7 +3359,7 @@ if(window.FX){
     // the camera (index.html CAM): to the caster with a slight push in, then to the target; look: an effect about to play must be in sight. ms each takes.
     cam:{caster:u=>{if(!camOn())return 0;CAM.on=true;camZoom(CAM_PUSH);return camGlide(camAt(u.x,u.y))},
       target:(u,aim,now)=>{const ms=camLook(u,aim,true);if(now&&ms){const G=CAM.g;if(G)G.ms=1;return 0}return ms},look:(u,aim)=>camLook(u,aim)},
-    shape:u=>{const s=!u.totem&&!u.art&&!u.mount&&window.SPR&&SPR.shape(u,VMODE==='top');if(!s)return null;const k=big(u)?2.7:1,o=big(u)?-.4:0;return{foot:s.foot*k+o,head:s.head*k+o}}, // a giant is drawn 2.7 times as large, a little low
+    shape:u=>{const s=!u.totem&&!u.art&&!u.mount&&window.SPR&&SPR.shape(u,VMODE==='top');if(!s)return null;const k=big(u)?bigK(u):1,o=big(u)?-.4:0;return{foot:s.foot*k+o,head:s.head*k+o}}, // a giant is drawn 2.7 times as large, a little low
     units:()=>units&&!PL&&!SCENE?alive():[],mine:u=>tm(u)===VIEWER,hidden:u=>hidE(u),stepMs:CR.ai.moveStepMs,dist:(a,b)=>dist(a,b),unitAt:(x,y)=>!!alive().find(v=>v.x===x&&v.y===y),unitOn:(x,y)=>alive().find(v=>v.x===x&&v.y===y)||null,
     ground:()=>groundList(),
     lancePath:(u,A,aim)=>lancePath(u,A,aim),
@@ -3555,7 +3575,7 @@ function spawnTick(){
     if(made){say(sp.say||'More foes arrive');EV({ev:'spawn',n:made,round:r})}
   }
 }
-const guestLost=()=>!(OBJ&&OBJ.type==='evacuate')&&units.some(u=>u.guest&&!u.saved&&u.hp<=0&&!corpses.some(c=>c.who===u)); // a fallen guest can still be called back while its body lies
+const guestLost=()=>!(OBJ&&OBJ.type==='evacuate')&&units.some(u=>u.guest&&!u.saved&&!u.spared&&u.hp<=0&&!corpses.some(c=>c.who===u)); // a fallen guest can still be called back while its body lies
 const guestsDown=()=>units.filter(u=>u.guest&&!u.saved&&u.hp<=0&&!corpses.some(c=>c.who===u)).length; // evacuation counts the lost
 const keepLost=()=>units.some(u=>u.obj&&u.keep&&u.hp<=0);
 function packsNear(u){return PACKS.filter(p=>dist(p,u)<=1)}
@@ -3587,7 +3607,7 @@ async function ai(){
   try{
     if(u.guest&&!(u.st.confused>0)){await guestTurn(u)}else if(u.follows&&!(u.st.confused>0)){await warderTurn(u)}else{
     if(u.bossDef||u.mireOoze){await fxSettle();await sleep(CR.ai.thinkDelayMs);await BOSS.turn(u);render()} // a boss paints its attack first, then spends the rest as usual
-    for(let n=0;n<CR.ai.maxActionsPerTurn&&!over;n++){
+    for(let n=0;n<CR.ai.maxActionsPerTurn&&!over&&!(window.BOSS&&BOSS.paused());n++){
       await fxSettle(); // a spell (the last action, or a charged cast that just went off) lands before the next action
       await sleep(CR.ai.thinkDelayMs);
       if(u.hp<=0)break;

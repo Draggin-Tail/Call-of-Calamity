@@ -443,9 +443,10 @@
       // choose animation + frame
       const AN = sh.anim || ANIM; let A = AN.idle, f = Math.floor((t + s.phase) / A.ms) % A.n;
       if (s.deathAt && t >= s.deathAt) { A = AN.death; f = Math.min(A.n - 1, Math.floor((t - s.deathAt) / A.ms)); }
+      else if (u.prone) { A = AN.death; f = A.n - 1; }   // beaten, but alive: it lies where it fell
       else if (act) { A = AN[act.name] || AN.attack; const i = Math.min(frames(A) - 1, Math.floor((t - act.t0) / A.ms)); f = A.seq ? A.seq[i] : i; }
       else if (s.walkUntil && t < s.walkUntil) { A = AN.walk; f = Math.floor((t - s.moveT0) / A.ms) % A.n; }
-      else if (chg) { A = AN.attack; f = A.hold || 0; py -= Math.abs(Math.sin((t + s.phase) / 190)) * R * 0.06; } // hold the wind-up frame with a small bob
+      else if (chg) { A = (u.cast && u.cast.boss && AN[u.cast.boss.pose]) || AN.attack; f = A.hold || 0; py -= Math.abs(Math.sin((t + s.phase) / 190)) * R * 0.06; } // hold the wind-up frame with a small bob
       if (!top && window.FX && FX.under) { try { FX.under(g, u, cx, cy, R); } catch (e) { } } // the magic circle under a charging caster
       if (sh.key) return drawKey(g, sh, A, f, s, t, sideOf(face, s.vec), px, py, R, top, !!(act && act.name === 'attack'));
       const FF0 = sh.f || F, size = R * (top ? 1.25 : 1.7) * (sh.k || 1), dx = Math.round(px - size / 2 - feet(sh)[DIRS[face]] * size / FF0), dy = Math.round(top ? py - size * (sh.mid || 0.55) : py - size * (sh.foot || 0.94) + R * 0.12);

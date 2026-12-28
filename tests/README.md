@@ -159,6 +159,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | taxe Stairbreaker, the first mythic: the charging Attack, friendly hits, throwing aside, growth with level, no charge on a counter | browser | pass |
 | thunt hunts: the tavern rumour, the marked lair, the boss at the party's level and size, the prize, staying dead | browser | pass |
 | tmire the Crowned Mire: warned patches, bog, fire drying it, splitting; the Mire Crown | browser | pass |
+| trelic_fight the Pilgrim's Well: a 3-hex body, a boss of three forms with scenes between them, the healed who get up again, shielding Aldous, the three answers, the staging, the title button | browser | pass |
 | tboss boss fights phase 1: the painted charge (everyone gets a turn first), pillars, stun and stagger, the two later phases, no pop-ups or hints, the title button, retreat | browser | pass |
 | trules battle rules: drains feed only on HP taken, Fear's flight springs traps and zones of control, triggered heals obey healing reducers | browser | pass |
 

@@ -1,0 +1,65 @@
+// The Pilgrim's Well (data/relic_fights.js, boss.js forms): a 3-hex body, three forms with a scene between them, the healed, the beaten Aldous, the three answers, the staging and the title button.
+// Run: node serve.js &  then  NODE_PATH=$(npm root -g) node trelic_fight.js | grep -v ^PASS
+const {chromium}=require('playwright');
+let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===undefined?'':'  ['+JSON.stringify(info)+']'));if(!c)fails++};
+(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:390,height:780},hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+await p.addInitScript(()=>localStorage.setItem('coc_text','3'));
+await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(2500);const run=fn=>p.evaluate(fn);
+
+// the staging: everyone stands and walks on open ground, and nobody shares a hex
+let r=await run(()=>{const M=GAME_DATA.maps.boss_pilgrims_well,R=GAME_RELIC,pt=R.party(),bad=[],H=M.heights.length,W=M.heights[0].length;
+  const open=([x,y])=>x>=0&&y>=0&&x<W&&y<H&&!M.rocks.some(q=>q[0]===x&&q[1]===y)&&!M.voids.some(q=>q[0]===x&&q[1]===y);
+  for(const sc of [R.opening(pt),R.ending(pt,true),R.ending(pt,false)]){const ids=new Set(sc.cast.map(c=>c.id)),on={};
+    for(const c of sc.cast){if(!open(c.at))bad.push(sc.id+' '+c.id);if(!c.off){if(on[c.at])bad.push(sc.id+' '+c.id+' on '+on[c.at]);on[c.at]=c.id}}
+    const all=[...sc.steps];while(all.length){const s=all.shift();(s.choose||[]).forEach(o=>all.push(...(o.then||[])));for(const t of [s.to,s.from,s.at])if(Array.isArray(t)&&!open(t))bad.push(sc.id+' step '+t);for(const w of [s.say,s.walk,s.face,s.enter,s.exit])if(w&&!ids.has(w))bad.push(sc.id+' who '+w)}}
+  return{bad,answers:Object.keys(R.answers).join(),ps:M.spawns.P.length,pe:M.spawns.E.length,off:M.spawns.P.concat(M.spawns.E).filter(t=>!open(t))}});
+ok('scenes: every mark is open ground, every speaker is in the cast',!r.bad.length&&r.answers==='man,bargain,force'&&r.ps===8&&r.pe===8&&!r.off.length,r);
+
+await run(()=>{window.ai=async()=>{};window.FX=null;GAME_DATA.combatRules.ai.thinkDelayMs=0;Math.random=()=>0.5;
+  window.go=how=>{const s=GAME_RELIC.spec(how||'force');s.hideOverlay=true;Battle.start(s);units.forEach(q=>q.crit=null);return{u:BOSS.state().u,party:mineU()}};
+  window.turn=u=>{active=u;spent=0;bonus=0;u.cd={};u.team=u.baseTeam;u.hasMovedThisTurn=false};
+  window.fell=(u,w)=>{hurt(w,u,999999,{n:'t',k:'dmg',parts:[],tags:[],ignore:true});checkEnd()};
+  window.next=async()=>{for(let i=0;i<200&&!SCENE;i++){if(!busy&&!isAI(active))endTurn();else nextTurn();await sleep(10)}const id=SCENE&&SCENE.sc.id;Battle.skipScene();return id}});
+
+r=await run(async()=>{const g=go(),u=g.u,first={n:u.n,size:u.size||1,foes:alive().filter(q=>q.baseTeam==='E').length,healed:units.filter(q=>q.healed).length};const w=g.party[0];w.hp=10;
+  fell(u,w);const held={hp:u.hp,over,paused:BOSS.paused()};const id1=await next();const two={n:u.n,hp:u.hp===u.max,phase:BOSS.state().phase,w:w.hp};
+  fell(u,w);const id2=await next();const s=BOSS.state().spared,three={n:u.n,size:u.size,skin:u.skin,cells:bodyCells(u).length,mine:bodyCells(u).every(([x,y])=>at(x,y)===u),shared:alive().some(q=>q!==u&&covers(u,q.x,q.y)),aldous:s&&s.hp>0&&s.prone&&!isPartyU(s)};
+  fell(u,w);return{first,held,id1,two,id2,three,over,won:Battle.last&&Battle.last.won,lives:Battle.last.guests.some(q=>q.id==='aldous'&&q.alive)}});
+ok('it opens with Aldous, his circle and the healed',r.first.n==='Brother Aldous Wray'&&r.first.size===1&&r.first.foes===6&&r.first.healed===3,r);
+ok('no blow skips a form: he stops at his last point, and a scene brings the next with health of its own',r.held.hp===1&&!r.held.over&&r.held.paused&&r.id1==='relic_well_drink'&&/possessed/.test(r.two.n)&&r.two.hp&&r.two.phase===1&&r.two.w>10,r);
+ok('Oth-Merrow fills three hexes, shares none of them, and leaves Aldous lying near',r.id2==='relic_well_cross'&&/^Oth-Merrow/.test(r.three.n)&&r.three.size===3&&r.three.cells===3&&r.three.mine&&!r.three.shared&&r.three.aldous,r);
+ok('only the last form ends the fight, and Aldous is told alive',r.over&&r.won&&r.lives,r);
+
+r=await run(async()=>{const g=go(),u=g.u,[w,a]=g.party;fell(u,w);await next();fell(u,w);await next();u.x=5;u.y=7;for(const q of units)if(q!==u&&q.hp>0&&q!==w&&q!==a){q.x=0;q.y=1+units.indexOf(q)%4}
+  const cells=bodyCells(u),out=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(inb(x,y)&&!cells.some(c=>c[0]===x&&c[1]===y))out.push([x,y]);
+  const near=out.filter(([x,y])=>dist(u,{x,y})===1).length,sym=out.every(([x,y])=>dist(u,{x,y})===dist({x,y},u)),right=out.every(([x,y])=>dist(u,{x,y})===Math.min(...cells.map(([m,n])=>hexDist({x:m,y:n},{x,y}))));
+  const [x,y]=out.find(([x,y])=>dist(u,{x,y})===1&&y>8&&!at(x,y));w.x=x;w.y=y;turn(w);const A=LO.resolve(w,AB[w.attackId]),hit=canHit(w,A,w,u);const p0=u.x+','+u.y;forcedMove(u,w,3,'push');
+  turn(u);const m=[...reach(u,3).keys()].map(k=>k.split(',').map(Number)),bad=m.filter(([x,y])=>bodyCells(u,x,y).some(([a,b])=>!inb(a,b)||ROCKS.includes(a+','+b)||(at(a,b)&&at(a,b)!==u)));
+  return{near,sym,right,hit,still:p0===u.x+','+u.y,moves:m.length,bad:bad.length}});
+ok('a 3-hex body: nine hexes beside it, distance to the nearest, melee reaches it, nothing pushes it, it walks only where it fits',r.near===9&&r.sym&&r.right&&r.hit&&r.still&&r.moves>2&&!r.bad,r);
+
+r=await run(async()=>{const g=go(),u=g.u,h=units.find(q=>q.healed),w=g.party[0];fell(h,w);const down=h.hp;let n=0;while(h.hp<=0&&n<9){turn(u);u.rushWait=9;await BOSS.turn(u);n++}return{down,n,hp:h.hp,over}});
+ok('the healed fall and get up again',r.down===0&&r.n===4&&r.hp>0&&!r.over,r);
+
+r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;fell(u,w);await next();fell(u,w);await next();const s=BOSS.state().spared,pa=u.pa,t=async()=>{turn(u);u.cast=null;u.rushWait=9;await BOSS.turn(u)};
+  w.x=0;w.y=12;for(const q of g.party)if(dist(q,s)<=1){q.x=11;q.y=11}await t();const alone=BOSS.state().slip||0;const [x,y]=nbrs(s.x,s.y).find(([x,y])=>inb(x,y)&&!at(x,y)&&!ROCKS.includes(x+','+y));w.x=x;w.y=y;await t();await t();await t();
+  const up=units.filter(q=>q.healed&&q.hp>0).length;for(let i=0;i<6;i++)await t();return{alone,loose:BOSS.state().loose,weaker:u.pa<pa,up,still:units.filter(q=>q.healed&&q.hp>0).length,over}});
+ok('shielding the beaten Aldous for three of its turns breaks its hold: it weakens and the healed stay down',r.alone===0&&r.loose&&r.weaker&&r.up===0&&r.still===0&&!r.over,r);
+
+r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;fell(u,w);await next();fell(u,w);await next();const s=BOSS.state().spared;hurt(units.find(q=>q.baseTeam==='E'&&q!==u&&q.hp>0),s,9999,{n:'t',k:'dmg',parts:[],tags:[],ignore:true});checkEnd();const lost=over;
+  const out={lost};for(const [i,k] of [[0,'mercy'],[1,'hurt']]){turn(u);u.cast=null;u.rushWait=0;BOSS.state().step=i;const [x,y]=(()=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(inb(x,y)&&!at(x,y)&&!ROCKS.includes(x+','+y)&&dist(u,{x,y})===2)return[x,y]})();w.x=x;w.y=y;w.hp=w.max;await BOSS.turn(u);
+    out[k]=u.cast&&u.cast.boss.kind;if(!u.cast)continue;out[k+'Own']=u.cast.boss.tiles.some(t=>covers(u,...t));const hp=g.party.map(q=>q.hp);resolveCast(u);u.cast=null;out[k+'Hit']=g.party.some((q,i)=>q.hp<hp[i])}
+  return out});
+ok('losing Aldous does not lose the fight',r.lost===false,r);
+ok('both special moves mark ground round it, never its own, and hurt those left there',r.mercy==='mercy'&&r.hurt==='hurt'&&!r.mercyOwn&&!r.hurtOwn&&r.mercyHit&&r.hurtHit,r);
+
+r=await run(()=>{const n=h=>{const g=go(h);return{healed:units.filter(q=>q.healed).length,hp:g.party.every(q=>q.hp<q.max),near:Math.min(...g.party.map(q=>dist(q,g.u)))}};return{man:n('man'),bargain:n('bargain'),force:n('force')}});
+ok('the answers change the first phase: two healed sit out; the bargain wounds you but brings him near',r.man.healed===1&&!r.man.hp&&r.bargain.hp&&r.bargain.near<r.force.near&&r.force.healed===3&&!r.force.hp,r);
+
+// from the title menu: the opening, an answer, the battle, retreat, back to the title
+await p.reload();await p.waitForTimeout(2500);await p.click('text=Boss fight: the Pilgrim');await p.waitForTimeout(600);
+for(let i=0;i<150;i++){const s=await run(()=>SCENE&&{ch:document.querySelectorAll('#scDlg .ch button').length});if(!s)break;if(s.ch)await p.click('#scDlg .ch button >> nth=0');else await run(()=>sceneTap());await p.waitForTimeout(90)}
+await p.waitForTimeout(900);r=await run(()=>({foes:units.filter(u=>u.baseTeam==='E').length,obj:objText(),healed:units.filter(q=>q.healed).length}));
+ok('the title button plays the opening and starts the fight the answer gives',r.healed===1&&/Aldous/.test(r.obj),r);
+await run(()=>Battle.abort());await p.waitForTimeout(700);ok('a loss offers another try',await p.isVisible('text=Try again'));
+ok('no page errors',!errs.length,errs.slice(0,3));await b.close();console.log(fails?fails+' FAIL':'ALL PASS');process.exit(fails?1:0)})();
