@@ -21,11 +21,11 @@ await run(()=>{window.ai=async()=>{};window.FX=null;GAME_DATA.combatRules.ai.thi
   window.next=async()=>{for(let i=0;i<200&&!SCENE;i++){if(!busy&&!isAI(active))endTurn();else nextTurn();await sleep(10)}const id=SCENE&&SCENE.sc.id;Battle.skipScene();return id};
   window.last=async how=>{const g=go(how);fell(g.u,g.party[0]);await next();fell(g.u,g.party[0]);await next();return g}});
 
-r=await run(async()=>{const g=go(),u=g.u,w=g.party[0],foes=()=>alive().filter(q=>q.baseTeam==='E'&&!q.obj).length,one={party:g.party.length,foes:foes(),lamps:lamps().length};const L=lamps()[0],h=L.hp;hurt(w,L,50,T0);one.safe=L.hp===h;one.aim=standing().includes(L);
+r=await run(async()=>{const g=go(),u=g.u,w=g.party[0],foes=()=>alive().filter(q=>q.baseTeam==='E'&&!q.obj).length,one={party:g.party.length,foes:foes(),lamps:lamps().length};const L=lamps()[0],h=L.hp;hurt(w,L,50,T0);one.safe=L.hp===h;one.aim=standing().includes(L);one.plain=lamps().every(q=>q.veiled&&!inspectable(q));
   const e=units.find(q=>q.name==='x'||(q.baseTeam==='E'&&q!==u&&!q.obj));fell(u,w);const a=await next();e.hp=10;act(u);u.rushWait=9;await BOSS.turn(u);const two={n:u.n,hp:u.hp===u.max,mended:e.hp>10,shut:lamps().every(s=>s.shut)};
   act(u);BOSS.state().step=0;await BOSS.turn(u);two.kind=u.cast&&u.cast.boss.kind;const hp=g.party.map(q=>q.hp),on=g.party.filter(q=>u.cast.boss.tiles.some(t=>covers(q,...t))).length;resolveCast(u);u.cast=null;two.on=on;two.hit=g.party.filter((q,i)=>q.hp<hp[i]).length;
   fell(u,w);const c=await next();const m=BOSS.state().spared;return{one,a,two,c,three:{n:u.n,cells:bodyCells(u).length,open:lamps().filter(s=>!s.shut).length,maelle:m&&m.n,prone:m&&m.prone,foes:foes()},sky:document.getElementById('bwo').style.background}});
-ok('six against Seraphine and four, and nobody can touch the pillars yet',r.one.party===6&&r.one.foes===5&&r.one.lamps===4&&r.one.safe&&!r.one.aim,r);
+ok('six against Seraphine and four, and nobody can touch the pillars yet; nothing marks them',r.one.party===6&&r.one.foes===5&&r.one.lamps===4&&r.one.safe&&!r.one.aim&&r.one.plain,r);
 ok('possessed: the lamplight mends her people, and beams run from the pillars through the party',r.a==='relic_dawn_kindle'&&/possessed/.test(r.two.n)&&r.two.hp&&r.two.mended&&r.two.shut&&r.two.kind==='beams'&&r.two.on>0&&r.two.hit===r.two.on,r);
 ok('Iriel fills three hexes, the pillars can be broken, Maelle sits by the grave, and the sky is daylight',r.c==='relic_dawn_break'&&/^Iriel/.test(r.three.n)&&r.three.cells===3&&r.three.open===4&&r.three.maelle==='Maelle Orrin'&&!r.three.prone&&r.three.foes<=5&&/gradient/.test(r.sky),r);
 
