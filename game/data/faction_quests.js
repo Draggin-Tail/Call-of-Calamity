@@ -467,7 +467,7 @@
     scene('fq_synod_tryout', 'wart_charmer', 'pale_vigil', jobOn('synod_tryout', 'synod_tryout_done'),
       'A cottage with a crooked chimney. The old woman is charming a wart off a carter\'s thumb with a bit of string and a rhyme. She sees your face and stops.',
       ['"You\'ve come for my name," she says. "Everybody does, eventually."'],
-      choice('synod_tryout', 'synod_tryout_done', 'synod', [['write', 'Take her name for the clerk', 'gray', 1, null, 'She tells you: Goody Wren. You write it down. She asks you to spell it right.'],
+      choice('synod_tryout', 'synod_tryout_done', 'synod', [['write', 'Take her name for the clerk', 'gray', 1, null, 'She tells you: Goody Amabel. You write it down. She asks you to spell it right.'],
         ['warn', 'Take her name, and tell her to stop charming for a while', 'light', 1, null, 'She tells you, and then laughs. "Stop? The warts will not stop." But she closes the shutters.'],
         ['bring', 'Bring her back to Orchard Row', 'dark', 2, st => { serve(st, 'synod', 10, 'brought in a charmer'); return null; }, 'She comes without a fuss. That is somehow worse.']])),
     scene('fq_synod_q1', 'warden_vell', 'wardstone_green', st => jobOn('synod_q1', 'synod_q1_won')(st) && !!((C.jobsOf(st).synod_q1 || {}).seen || {}).s0, FIGHTS.synod_q1.text, ['Vell, beside you, very calm: "If they get the silver out, the ward fails tonight, and whatever lives on the other side of it walks into forty kitchens." She draws a line of chalk across the path. "Do not step over that."'], fightOpts('synod_q1', 'Stop them')),

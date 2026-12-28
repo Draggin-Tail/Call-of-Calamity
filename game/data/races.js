@@ -12,7 +12,7 @@ window.GAME_DATA.races = {
     desc: 'Politically divided between the Royalist Crown, the Mercantile Syndicate and the Ascendant Synod.',
     trait: 'Fast JP gain and balanced stats.', statMods: {}, jpRate: 1.25,
     names: ['Aldric', 'Mira', 'Joss', 'Edda', 'Corin'],
-    namesM: ['Aldric', 'Joss', 'Corin', 'Osmund', 'Tobias', 'Cedric', 'Leofric', 'Merrick'], namesF: ['Mira', 'Edda', 'Alys', 'Bettany', 'Gwen', 'Linnet', 'Petra', 'Sabine']
+    namesM: ['Aldric', 'Joss', 'Corin', 'Osmund', 'Tobias', 'Cedric', 'Leofric', 'Merrick'], namesF: ['Mira', 'Edda', 'Alys', 'Bettany', 'Gwen', 'Linnet', 'Petra', 'Clemence']
   },
   dwarf: {
     name: 'Dwarf', active: true, factions: ['ironbound', 'anvil'], home: 'deepdelve',
