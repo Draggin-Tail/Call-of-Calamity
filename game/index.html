@@ -742,7 +742,8 @@ function unitCard(u,cls,delta){
 // Hold a card, a turn portrait or a unit: its Status screen (a totem or a map object has none, so it keeps the plain tip)
 // Shadow Double: a foe's double passes for the real one until it is found out; the turn strip points at it
 const masked=u=>u.totem==='decoy'&&!u.known&&u.baseTeam!==VIEWER,shown=u=>totems.find(t=>masked(t)&&t.owner===u&&u.st.vanish>0)||u;
-const inspectable=u=>(!u.totem||masked(u))&&!u.obj&&!!JOBS[u.job]&&!!(window.GAME_SHELL&&GAME_SHELL.inspect);
+// u.veiled (a boss's lamp-pillars, the man it hides): a thing that can be struck, though nothing says so. No health bar, card, tip or marked hex; only the number when it is hit.
+const inspectable=u=>!u.veiled&&(!u.totem||masked(u))&&!u.obj&&!!JOBS[u.job]&&!!(window.GAME_SHELL&&GAME_SHELL.inspect);
 const holdU=u=>inspectable(u)&&(units.includes(u)||totems.includes(u))?`data-u="${u.totem?1000+totems.indexOf(u):units.indexOf(u)}"`:dd(unitTip(u));
 const tagName=t=>`${t.bad?'▼':'▲'} ${t.t}${t.n?' '+t.n:''}`;
 const tagsHTML=u=>{const i=units.indexOf(u);return tagsOf(u).map((t,k)=>`<span class="${t.bad?'bad':'good'}"${i<0?'':` data-tag="${i}:${k}"`}>${esc(tagName(t))}</span>`).join('')};
@@ -886,7 +887,7 @@ function forecast(A){
     ex.push('Release: '+(fs.map(e=>e.h.n+(e.d<0?' heals '+-e.d:' −'+e.d)).join(', ')||'no foe caught')+(al.length?' · resist for '+al.map(e=>e.h.n).join(', '):''))}
   let top;const halted=preview.unit&&LO.nw.rushFails(active,mode,preview.unit);
   if(halted)top=`<div class="say">${esc(halted.n)} will stop this charge before it lands (None Shall Pass).</div>`;
-  else if(main&&main.num!==null)top=`${main.label==='Damage'?`<div class="s">◎ ${main.hit}%${main.hit&&main.crit?`<br>✦ ${main.crit}% for ${main.critDmg}`:''}</div>`:''}<div class="num ${main.cls}">${main.num}</div><div class="d">${main.label}${main.ko?`<br><i class="ko">${main.ko}</i>`:''}</div>`;
+  else if(main&&main.num!==null)top=`${main.label==='Damage'?`<div class="s">◎ ${main.hit}%${main.hit&&main.crit?`<br>✦ ${main.crit}% for ${main.critDmg}`:''}</div>`:''}<div class="num ${main.cls}">${main.num}</div><div class="d">${main.label}${main.ko&&!main.h.veiled?`<br><i class="ko">${main.ko}</i>`:''}</div>`;
   else top=`<div class="say">${ps&&ps.stop&&!ps.stop.unit?'Blocked by '+esc(ps.stop.name)+': this will do nothing.':main&&ex.length?esc(ex.splice(0).join(' · ')):preview.spot?'No one is there now. It takes whoever stands there when it lands.':A.k==='rift'?'Opens a rift end on that tile.':A.k==='totem'?'Plants it there. Allies shaded green stand in its aura.':A.place?{advance:'They walk there now. Traps and zones still count.',drive:'The Quarry is pushed there. Falls, traps and walls hurt it.',spring:'It goes off now, with any trap chained to it.',root:'You sink into the ground and rise there.'}[A.place]||esc(placeSay(A)):A.k==='zone'?LO.nw.zoneTip(A):A.revive?'Brings the fallen ally back at '+Math.round(A.revive.hp*100)+'% health.':A.k==='summon'?'Summons '+esc((JOBS[A.summonId||'skeleton']||{name:'a minion'}).name)+' on that tile.':A.k==='trap'?'Hides it on that tile. Only your team can see it.':main?esc(LO.pctDesc(A,active)):'Nothing stands in the area.'}</div>`;
   const mc=manaCost(active,mode),bits=[A.n,mc?mc+' MP':'',A.cd?'cooldown '+A.cd:'',A.ct>0&&!raiseSpots(active,mode).length?'cast time '+Math.min(CR.cast.maxCt,A.ct)+'%':''].filter(Boolean);
   return{main,prim,html:`<span class="atk">${esc(bits.join(' · '))}</span><div class="pred conf"><div class="fp">${top}</div>${ex.length?`<div class="ex">${esc(ex.join(' · '))}</div>`:''}${rest.map(effRow).join('')}</div>`};
@@ -927,9 +928,9 @@ function renderCards(tg,A){
   if(preview&&mode&&!busy&&!over&&!isAI(active)&&(A||isMove(mode))){ // confirm step: a move shows your card alone; a skill adds the forecast and, when it is someone else, the target's card
     if(isMove(mode)){setCards(unitCard(active,'now'));return}
     const F=forecast(A),me=F.main&&F.main.h===active?F.main.delta:0;
-    setCards(unitCard(active,'now',me)+(F.prim&&F.prim!==active?unitCard(F.prim,'r',F.main&&F.main.h===F.prim?F.main.delta:0):'')+F.html);return;
+    setCards(unitCard(active,'now',me)+(F.prim&&F.prim!==active&&!F.prim.veiled?unitCard(F.prim,'r',F.main&&F.main.h===F.prim?F.main.delta:0):'')+F.html);return;
   }
-  const f=(preview&&preview.unit&&preview.unit.hp>0?preview.unit:null)||(FOCUS&&FOCUS.hp>0&&(units.includes(FOCUS)||totems.includes(FOCUS))&&FOCUS!==active?FOCUS:null);
+  const f=(preview&&preview.unit&&preview.unit.hp>0&&!preview.unit.veiled?preview.unit:null)||(FOCUS&&FOCUS.hp>0&&(units.includes(FOCUS)||totems.includes(FOCUS))&&FOCUS!==active?FOCUS:null);
   setCards((active?unitCard(active,'now'):'')+(f?unitCard(f,'r'):''));
 }
 
@@ -1012,6 +1013,7 @@ function advance(){
 function nextTurn(){
   if(window.BOSS&&BOSS.interlude())return; // a boss changes form: its scene plays first, then the turns go on
   const pet=FOLLOW&&FOLLOW.hp>0?FOLLOW:null;FOLLOW=null;const best=pet||advance();
+  if(best&&window.BOSS&&BOSS.interlude())return; // a cast beat a form just now: its scene comes before anyone's turn
   if(!best){render();return} // over, or a cast's casting sequence is playing (it calls nextTurn when done)
   TURN++;best.nTurn=(best.nTurn||0)+1;CUR=null;active=best;if(best.baseTeam==='P'&&!best.follows&&!best.guest){PT++;if(PT>1&&(PT-1)%NP===0){if(OBJ&&(OBJ.type==='hold'||OBJ.type==='hold2'))holdTick();spawnTick()}if(HZ&&PT>1&&(PT-1)%NP===0){hzRound();checkEnd()}}
   unlurk();active.team=active.baseTeam;active.guard=false;active.hasMovedThisTurn=false;active.movedAny=false;active.tf={};active.riposte=null;for(const k in CR.statuses)if(CR.statuses[k].clearsAtTurnStart)active.st[k]=0;LO.stanceTurnStart(active);active.usedAb=new Set();active.armed=[];active.pulled=null;spent=0;bonus=active.charge*CR.charge.bonusPointsPerCharge+(active.apBonus||0)+LO.pv.turnStart(active);{const L0=LO.ledgerTurn(active);bonus+=L0.bonus;spent=Math.min(L0.owed,apNow()+bonus)} // the Reckoner's loans: credit now, debts paid firstmode=null;menu=null;inspect='';FOCUS=null;
@@ -2561,6 +2563,7 @@ function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHEL
   }else if(preview&&mode&&isMove(mode)&&preview.x!==undefined&&mvMap().has(preview.x+','+preview.y)){PREV={tiles:new Set([preview.x+','+preview.y]),hit:new Set([preview.x+','+preview.y]),ally:true}} // pending move: the destination tile is shaded green
   else preview=null;
   SPLASH=mine&&A&&preview?splashOf(A):null;
+  if(PREV&&mode&&!isMove(mode))units.forEach(u=>{if(u.veiled&&!(preview&&preview.unit===u))PREV.hit.delete(u.x+','+u.y)});if(SPLASH)SPLASH.hit=new Set([...SPLASH.hit].filter(f=>!f.veiled)); // it is struck all the same, but the preview does not say so
   {const u=mine&&A&&preview?aimPrim(A):null;AIMT=u&&u!==active?{u,bad:harmful(A)}:null} // outlined on the board (COMPOSE) and lit in the turn bar
   $('bar').innerHTML=queue().map(q=>q.cast?`<div class="chip cast ${q.u.team}" ${dd(`${q.u.n}'s ${AB[q.cast].n} resolves here.`)}><span>✦</span><small>${q.u.g}</small></div>`:`<div class="chip ${q.u.team} ${q.now?'now':''} ${q.again?'again':''} ${AIMT&&AIMT.u===q.u?(AIMT.bad?'tgt':'tgt good'):''}" ${holdU(shown(q.u))}>${portraitHTML(q.u,q.u.baseTeam)}</div>`).join('');
   const mm=mvMap(),tg=A&&A.k!=='summon'?targets(active,mode,!isAI(active)):[],stl=A&&A.k==='summon'?summonTiles(active,mode):A&&A.corpse?corpseAims(active,A).map(c=>c.x+','+c.y):landSpots().map(q=>q.x+','+q.y),rg=A?A.r:-1;
@@ -3161,8 +3164,9 @@ function drawBoard(mm,tg,stl,A){
     clipOn();
     const u=atR(x,y);
     let col=null;
-    if(u&&tg.includes(u)&&odd(AB[mode],u))col=['rgba(232,126,60,.28)','#e87e3c']; // your own under an attack, or a foe under a heal: marked apart
-    else if((u&&tg.includes(u))||stl.includes(k))col=['rgba(226,178,76,.5)','#e2b24c'];
+    const lit=u&&tg.includes(u)&&(!u.veiled||preview&&preview.unit===u);
+    if(lit&&odd(AB[mode],u))col=['rgba(232,126,60,.28)','#e87e3c']; // your own under an attack, or a foe under a heal: marked apart
+    else if(lit||stl.includes(k))col=['rgba(226,178,76,.5)','#e2b24c'];
     else if(mm.has(k))col=['rgba(124,196,128,.45)','#7cc480'];
     else if(A&&A.r&&inRange(active,aimSpec(A),x,y)&&(x!==active.x||y!==active.y||A.k==='heal'||A.k==='buff'))col=['rgba(78,165,204,.4)','#4ea5cc'];
     if(col&&A&&!mm.has(k)&&!stl.includes(k)&&lofBlock(active,LO.siegeA(active,A),active,x,y))col=['rgba(150,45,45,.36)','#c96a62']; // no clear shot there
@@ -3286,7 +3290,7 @@ function drawBoard(mm,tg,stl,A){
       if(art&&window.PROPART){PROPART.draw(Object.assign(ART,{g,wx:(u.x+.5*(u.y&1))*SQ3,wy:u.y*1.5,d:hv(u.x,u.y)*LV*R,x:u.x,y:u.y,s:PROPART.pics['{']?1:1.3,oy:0,gx:0,gy:0,haze:0,fade:0,flip:u.hdg||1,ride:!!u.mount}),'{');delete ART.ride}
       const wet=spr&&liv&&!art&&!giant&&!u.mount&&depthOf(u)||0;
       if(!art&&!u.gate&&!wet)ell(cx,cy,Z*.55,'rgba(0,0,0,.35)');
-      if(spr&&liv&&!art&&!giant&&!wet&&(!SCENE||team))ell(cx,cy,R*.62,team?'rgba(61,107,224,.24)':'rgba(204,70,58,.24)',team?'#3d6be0':'#cc463a',2.5); // team ring at the unit's feet
+      if(spr&&liv&&!art&&!giant&&!wet&&!u.veiled&&(!SCENE||team))ell(cx,cy,R*.62,team?'rgba(61,107,224,.24)':'rgba(204,70,58,.24)',team?'#3d6be0':'#cc463a',2.5); // team ring at the unit's feet
       if(veil)ell(cx,cy,R*.8,null,'#b49cf0',2,[2,4]);
       if((u===active||masked(u)&&u.owner===active)&&liv&&!giant&&!wet)ell(cx,cy,R*.74,null,'#e2b24c',2.5);
       if(u.guard&&liv)ell(cx,cy,R*.84,null,'#8da1af',2,[4,3]);
@@ -3319,7 +3323,7 @@ function drawBoard(mm,tg,stl,A){
       const bw=giant?R*3:r*1.9,bx=cx-bw/2,bY=topY-7;
       if(SCENE){SCENE.pts.set(u,{x:cx,y:topY,foot:cy});if(SCENE.speaker===u){g.fillStyle='#e2b24c';g.strokeStyle='#000';g.lineWidth=1.5;const ty=topY-6-Math.abs(Math.sin(performance.now()/260))*4;g.beginPath();g.moveTo(cx-6,ty-9);g.lineTo(cx+6,ty-9);g.lineTo(cx,ty);g.closePath();g.fill();g.stroke()}
         if(SCENE.emote&&SCENE.emote.u===u){g.font=`800 ${Math.round(R*.7)}px system-ui`;g.textAlign='center';g.textBaseline='bottom';g.lineWidth=4;g.strokeStyle='#000';g.strokeText(SCENE.emote.mark,cx,topY-4);g.fillStyle='#fff';g.fillText(SCENE.emote.mark,cx,topY-4)}}
-      else if(liv){
+      else if(liv&&!u.veiled){
         g.fillStyle='#000a';g.fillRect(bx,bY,bw,4);g.fillStyle='#7cc480';g.fillRect(bx,bY,bw*u.hp/u.max,4);
         if(u.leader){g.fillStyle='#ffd24c';g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('♛',cx,bY-R*.3)}
         const bd=badge(u);if(bd){g.font='10px system-ui';g.fillStyle='#e9e4d3';g.textAlign='left';g.fillText(bd,cx+r*.6,topY+r*.1)}
@@ -3390,7 +3394,7 @@ async function tap(x,y){
   if(busy&&CAM.on&&FX.settle()<=0){CAM.cut=true;return} // or the wait on its numbers
   if(PL){placeTap(x,y);return}
   const ut=atR(x,y);
-  if(!mode||busy||isAI(active)){const same=ut&&(ut===FOCUS||ut===active);FOCUS=same?null:ut||null;TAPT=ut?null:{x,y};inspect=same?'':ut&&inspectable(ut)?'Hold a card for full status':ut?`${ut.n}: ${ut.hp}/${ut.max} HP · height ${fmtH(ht(x,y))}${stText(ut)?' · '+stText(ut):''}`:ICE.has(x+','+y)?'Ice':wet(x,y)?'Water: '+WADES[wet(x,y)].toLowerCase():(BLDG.has(x+','+y)?bldText(x+','+y):`Height ${fmtH(ht(x,y))} tile.${fieldText(x,y)} Hold a tile to read the height rules.`);render();return}
+  if(!mode||busy||isAI(active)){const ut=atR(x,y)&&!atR(x,y).veiled?atR(x,y):null,same=ut&&(ut===FOCUS||ut===active);FOCUS=same?null:ut||null;TAPT=ut?null:{x,y};inspect=same?'':ut&&inspectable(ut)?'Hold a card for full status':ut?`${ut.n}: ${ut.hp}/${ut.max} HP · height ${fmtH(ht(x,y))}${stText(ut)?' · '+stText(ut):''}`:ICE.has(x+','+y)?'Ice':wet(x,y)?'Water: '+WADES[wet(x,y)].toLowerCase():(BLDG.has(x+','+y)?bldText(x+','+y):`Height ${fmtH(ht(x,y))} tile.${fieldText(x,y)} Hold a tile to read the height rules.`);render();return}
   const k=x+','+y;
   // Double tap: tapping the pending target or tile again does the same as the Confirm button
   if(preview&&landSpots().some(q=>q.x===x&&q.y===y)&&!(preview.self&&x===active.x&&y===active.y)){ // a gold hex: land there. Again, or Confirm, does it
@@ -3650,7 +3654,7 @@ document.addEventListener('pointerdown',e=>{
     let t=el.dataset.d,anchor=el;
     if(!t&&el.id==='cv'){
       const k=pickTile({clientX:cx,clientY:cy});
-      if(k){const u=atR(k.x,k.y);if(u&&inspectable(u)){hold(u);return}t=u?unitTip(u):tileTip(k.x,k.y);anchor={getBoundingClientRect:()=>({top:cy-28,bottom:cy+28,left:cx,width:0})}}
+      if(k){const u=atR(k.x,k.y);if(u&&inspectable(u)){hold(u);return}t=u&&!u.veiled?unitTip(u):tileTip(k.x,k.y);anchor={getBoundingClientRect:()=>({top:cy-28,bottom:cy+28,left:cx,width:0})}}
     }
     if(t)showTip(anchor,t);
   },350);

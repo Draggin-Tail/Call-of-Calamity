@@ -361,24 +361,37 @@
     if (window.SPR && SPR.revive) SPR.revive(s);
   }
   const fallen = () => units.filter(s => s.healed && s.hp <= 0);
-  // The hold: he stays a door while his own beaten follower lives and is shielded. Enough turns of that (spare.turns) and the healed are let go.
-  function hold() {
-    const m = B.spared; if (!m || B.loose || !B.def.spare) return;
-    if (m.hp <= 0) { if (!B.lost) { B.lost = true; said(B.def.lines.lost); } return; }
-    if (!alive().some(f => isPartyU(f) && dist(f, m) <= 1)) return;
-    B.slip = (B.slip || 0) + 1;
-    if (B.slip < B.def.spare.turns) { const l = B.def.lines.slip[B.slip - 1]; if (l) said(l); return; }
-    B.loose = true; said(B.def.lines.loose); if (window.FX && window.FXB) FXB.release(B.spared, units.filter(q => q.healed)); sky(2200);
-    const u = B.u, S = B.def.spare; u.pa *= S.power; u.ma *= S.power; u.cast = null; u.rushWait = 1;
-    for (const s of units.filter(q => q.healed)) { if (s.hp > 0) { s.hp = 0; s.dead = true; s.cast = null; LO.corpseAdd(corpses, s, ROUND()); if (window.FX) FX.death(s); } }
+  // The hold (user, 2026-12-28): the man it came through is what keeps it here. It carries him off to a safe place (onAct 'carry') and feeds on him
+  // through red threads, B.def.hold.mend of its health a turn. Kill him and the threads snap: its power falls to hold.power and the healed are let go.
+  // Nothing says so; that it hides him is the only sign.
+  const kept = () => B.def.hold && B.spared && B.spared.hp > 0 && !B.loose ? B.spared : null;
+  function feed(u) {
+    const m = kept(); if (!m) return;
+    if (window.FX && window.FXB) FXB.feed(u, m);
+    const g = Math.min(u.max - u.hp, Math.round(u.max * B.def.hold.mend)); if (g > 0) { u.hp += g; if (window.FX) FX.num(u, g, { heal: 1 }); say(`${u.n} mends (+${g})`); }
   }
-  function formTurn(u) {
+  function snapped() {
+    if (!B.def.hold || !B.spared || B.spared.hp > 0 || B.loose) return;
+    B.loose = true; said(B.def.lines.loose);
+    const u = B.u, S = B.def.hold, down = units.filter(q => q.healed);
+    if (window.FX && window.FXB) FXB.snap(u, B.spared, down); sky(2200);
+    u.pa *= S.power; u.ma *= S.power; u.cast = null; u.rushWait = 1;
+    for (const s of down) { if (s.hp > 0) { s.hp = 0; s.dead = true; s.cast = null; LO.corpseAdd(corpses, s, ROUND()); if (window.FX) FX.death(s); } }
+  }
+  // With someone near the man it hid, it goes back to him before anything else.
+  async function guard(u) {
+    const m = kept(); if (!m || u.cast || u.hasMovedThisTurn || isBlocked(u, 'move') || apNow() - spent < moveCost(u) || dist(u, m) <= 2) return;
+    if (!prey(u).some(f => dist(f, m) <= 2)) return;
+    const go = [...reach(u).keys()].map(k => k.split(',').map(Number)).map(([x, y]) => ({ x, y, d: Math.min(...bodyCells(u, x, y).map(([a, b]) => hexDist({ x: a, y: b }, m))) })).filter(p => p.d < dist(u, m)).sort((a, b) => a.d - b.d)[0];
+    if (!go) return; say(`${u.n} turns back`); await moveTo(u, go.x, go.y); u.hasMovedThisTurn = true;
+  }
+  async function formTurn(u) {
     const F = B.def.phases[B.phase];
     if (u.cast) u.hasMovedThisTurn = true;
     if (u !== B.u) return;
     if (B.def.lamps) mend(u);
     if (!B.loose) for (const s of fallen()) { s.down = (s.down || 0) + 1; if (s.down >= B.def.rise.turns) { rise(s, B.def.rise.hp); if (window.FX && window.FXB) FXB.rise(s); say(`${s.n} gets up again`); } }
-    if (F.size) hold();
+    if (F.size && B.def.hold) { feed(u); await guard(u); if (u.hp <= 0 || over || !B) return; }
     if (u.cast || !F.plan || u.st.confused > 0 || u.st.charm > 0) return;
     if (u.rushWait > 0) { u.rushWait--; return; }
     if (isBlocked(u, 'ability') || apNow() - spent < 2) return;
@@ -387,7 +400,7 @@
     if (B.def.lamps) return lightTurn(u, F, foes, what);
     if (what === 'mercy' && !foes.some(f => dist(u, f) <= 3)) what = 'hurt'; // no one near enough for the blades
     B.step = (B.step || 0) + 1;
-    const R = B.def[what], by = foes.slice().sort((a, b) => (what === 'hurt' ? -1 : 1) * (dist(u, a) - dist(u, b))).slice(0, F.marks || 2), tiles = new Map();
+    const R = B.def[what], by = foes.slice().sort((a, b) => (what === 'hurt' && kept() ? (dist(b, B.spared) <= 2) - (dist(a, B.spared) <= 2) : 0) || (what === 'hurt' ? -1 : 1) * (dist(u, a) - dist(u, b))).slice(0, F.marks || 2), tiles = new Map();
     if (what === 'mercy') ring(u, [1, 2]).forEach(t => tiles.set(t.join(), t)); else by.forEach(f => disc(f, 1).forEach(t => { if (!covers(u, ...t)) tiles.set(t.join(), t); }));
     spent += AB[R.ability].c;
     paint(u, R, { tiles: [...tiles.values()], kind: what, pose: R.pose }, R.warn);
@@ -452,7 +465,7 @@
   function mend(u) {
     const L = B.def.lamps, n = lamps().length; if (!n || !B.phase) return;
     const last = B.phase === B.def.phases.length - 1, who = last ? [u] : alive().filter(q => q.team === u.team && q !== u && !q.obj);
-    for (const q of who) { const g = Math.min(q.max - q.hp, Math.round(q.max * (last ? L.mend : L.faithful) * n)); if (g > 0) { q.hp += g; if (window.FX) FX.num(q, g, { heal: 1 }); if (last) say(`The light mends ${q.n} (+${g})`); } }
+    for (const q of who) { const g = Math.min(q.max - q.hp, Math.round(q.max * (last ? L.mend : L.faithful) * n)); if (g > 0) { q.hp += g; if (window.FX) FX.num(q, g, { heal: 1 }); if (last) say(`${q.n} mends (+${g})`); } }
   }
   // The straight run of hexes from a through b and on, until rock, a wall or the edge.
   function ray(a, b, len) {
@@ -513,19 +526,32 @@
     }
   }
   function onAct(what) {
+    if (what === 'carry') return carry();
     if (what !== 'change') return;
     const i = ++B.phase, F = B.def.phases[i], old = { x: B.u.x, y: B.u.y };
     form(i); BOSS.setFloor();
     for (const s of fallen()) rise(s, 1);
     for (const a of F.arrive || []) follower(a);
     if (F.bare) for (const s of lamps()) s.shut = false;
-    if (F.leaves) { // the man it came through lies where it left him
+    if (F.leaves && F.leaves.hide) { // the man it came through: it will not leave him lying where anyone can reach him
+      const L = F.leaves, p = free(old.x, old.y + 1) || free(old.x, old.y), s = mk(Object.assign({}, toBuild(L.class), { level: B.u.lvl, name: L.name, race: L.race, sex: L.sex }), 'E', p[0], p[1]);
+      s.guest = L.id; s.follows = true; s.spared = s.prone = s.pushImmune = s.veiled = true; s.mv = 0; s.sex = L.sex; s.max = Math.round(s.max * L.hp); s.hp = Math.round(s.max * L.left); s.ab = []; s.meter = 0; units.push(s); B.spared = s; // follows no one: he never gets a turn
+      if (SCENE) { SCENE.cast[L.id] = s; s.cid = L.id; s.inScene = true; }
+    } else if (F.leaves) { // the man it came through lies where it left him
       const L = F.leaves, p = (L.at ? free(...L.at) : free(B.u.x - 2, B.u.y + 2)) || free(old.x, old.y), s = mk(Object.assign({}, toBuild(L.class), { level: B.u.lvl, name: L.name, race: L.race, sex: L.sex }), 'P', p[0], p[1]);
       s.guest = L.id; s.gmode = 'stay'; s.spared = true; s.prone = !L.sits; s.mv = 0; s.sex = L.sex; s.max = Math.round(s.max * L.hp); s.hp = Math.round(s.max * L.left); s.meter = 0; units.push(s); B.spared = s;
     }
     if (!(window.FX && window.FXB && FXB.change(B.u, i)) && window.FX && FX.summon) for (const [x, y] of bodyCells(B.u)) FX.summon(x, y);
     sky(1100);
     EV({ ev: 'phase', tgt: B.u.n, n: i + 1, arrived: (F.arrive || []).length });
+  }
+
+  // It lays him down in the safe place (leaves.hide), with those it still holds round him.
+  function carry() {
+    const m = B.spared, L = B.def.phases[B.phase].leaves; if (!m || !L.hide) return;
+    const from = [m.x, m.y], p = free(...L.hide); if (!p) return; m.x = p[0]; m.y = p[1];
+    for (const s of units.filter(q => q.healed && q.hp > 0).slice(0, 2)) { const q = free(m.x, m.y); if (q) { s.x = q[0]; s.y = q[1]; } }
+    if (window.FX && window.FXB) FXB.carry(B.u, from, m);
   }
 
   // What costs a turn, an action or time. Held shut on the boss itself, so a status moved onto it cannot get round applyFx.
@@ -575,7 +601,7 @@
       const level = (BATTLE.enemyBuilds[0] || {}).level || 1; // the boss comes at the party's average level
       const sc = BOSS.scale(def, level, foes.length);
       B = { u, def, phase: 0, sc, foeSpd: foes.reduce((n, f) => n + f.spd, 0) / Math.max(1, foes.length) };
-      if (def.lamps) { PROPS = Object.assign({}, PROPS); for (const s of lamps()) s.shut = true; B.lit = lamps().length; } // out of reach until the last form (F.bare)
+      if (def.lamps) { PROPS = Object.assign({}, PROPS); for (const s of lamps()) s.shut = s.veiled = true; B.lit = lamps().length; } // out of reach until the last form (F.bare)
       if (def.forms) { u.bossDef = def; steady(u); form(0); u.sex = def.phases[0].sex; def.company.filter(a => !(spec.without || []).includes(a.id)).forEach(follower); sky(0); return BOSS.setFloor(); }
       u.bossDef = def; u.n = def.name;
       steady(u);
@@ -637,7 +663,7 @@
       if (!B || over) return;
       const u = B.u, next = B.def.phases[B.phase + 1];
       if (B.def.forms) {
-        dimmed();
+        dimmed(); snapped();
         if (!next && u.hp <= 0 && !B.fallen) { B.fallen = true; if (window.FX && window.FXB) FXB.fall(u); }
         if (!next || B.pending || u.hp > u.bossFloor) return;
         B.pending = true; u.cast = null; said(next.falls);

@@ -23,11 +23,11 @@ await run(()=>{window.ai=async()=>{};window.FX=null;GAME_DATA.combatRules.ai.thi
 
 r=await run(async()=>{const g=go(),u=g.u,first={party:g.party.length,n:u.n,size:u.size||1,foes:alive().filter(q=>q.baseTeam==='E').length,healed:units.filter(q=>q.healed).length};const w=g.party[0];w.hp=10;
   fell(u,w);const held={hp:u.hp,over,paused:BOSS.paused()};const id1=await next();const two={foes:alive().filter(q=>q.baseTeam==='E').length,n:u.n,hp:u.hp===u.max,phase:BOSS.state().phase,w:w.hp};
-  fell(u,w);const id2=await next();const s=BOSS.state().spared,three={foes:alive().filter(q=>q.baseTeam==='E').length,n:u.n,size:u.size,skin:u.skin,cells:bodyCells(u).length,mine:bodyCells(u).every(([x,y])=>at(x,y)===u),shared:alive().some(q=>q!==u&&covers(u,q.x,q.y)),aldous:s&&s.hp>0&&s.prone&&!isPartyU(s)};
+  fell(u,w);const id2=await next();const s=BOSS.state().spared,three={foes:alive().filter(q=>q.baseTeam==='E'&&!q.guest).length,n:u.n,size:u.size,skin:u.skin,cells:bodyCells(u).length,mine:bodyCells(u).every(([x,y])=>at(x,y)===u),shared:alive().some(q=>q!==u&&covers(u,q.x,q.y)),aldous:s&&s.hp>0&&s.prone&&!isPartyU(s)&&s.y<3&&dist(u,s)>1};
   fell(u,w);return{first,held,id1,two,id2,three,over,won:Battle.last&&Battle.last.won,lives:Battle.last.guests.some(q=>q.id==='aldous'&&q.alive)}});
 ok('it opens with Aldous, his circle and the healed',r.first.n==='Brother Aldous Wray'&&r.first.size===1&&r.first.party===6&&r.first.foes===5&&r.first.healed===3,r);
 ok('no blow skips a form: he stops at his last point, and a scene brings the next with health of its own',r.held.hp===1&&!r.held.over&&r.held.paused&&r.id1==='relic_well_drink'&&/possessed/.test(r.two.n)&&r.two.hp&&r.two.phase===1&&r.two.w>10,r);
-ok('Oth-Merrow fills three hexes, shares none of them, and leaves Aldous lying near',r.id2==='relic_well_cross'&&/^Oth-Merrow/.test(r.three.n)&&r.three.size===3&&r.three.cells===3&&r.three.mine&&!r.three.shared&&r.three.aldous&&r.two.foes<=5&&r.three.foes<=5,r);
+ok('Oth-Merrow fills three hexes, shares none of them, and carries Aldous off behind the well',r.id2==='relic_well_cross'&&/^Oth-Merrow/.test(r.three.n)&&r.three.size===3&&r.three.cells===3&&r.three.mine&&!r.three.shared&&r.three.aldous&&r.two.foes<=5&&r.three.foes<=5,r);
 ok('only the last form ends the fight, and Aldous is told alive',r.over&&r.won&&r.lives,r);
 
 r=await run(async()=>{const g=go(),u=g.u,[w,a]=g.party;fell(u,w);await next();fell(u,w);await next();u.x=5;u.y=7;for(const q of units)if(q!==u&&q.hp>0&&q!==w&&q!==a){q.x=0;q.y=1+units.indexOf(q)%4}
@@ -42,15 +42,17 @@ r=await run(async()=>{const g=go(),u=g.u,h=units.find(q=>q.healed),w=g.party[0];
 ok('the healed fall and get up again',r.down===0&&r.n===4&&r.hp>0&&!r.over,r);
 
 r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;fell(u,w);await next();fell(u,w);await next();const s=BOSS.state().spared,pa=u.pa,t=async()=>{turn(u);u.cast=null;u.rushWait=9;await BOSS.turn(u)};
-  w.x=0;w.y=12;for(const q of g.party)if(dist(q,s)<=1){q.x=11;q.y=11}await t();const alone=BOSS.state().slip||0;const [x,y]=nbrs(s.x,s.y).find(([x,y])=>inb(x,y)&&!at(x,y)&&!ROCKS.includes(x+','+y));w.x=x;w.y=y;for(let i=0;i<4;i++)await t();const early=BOSS.state().loose;await t();
-  const up=units.filter(q=>q.healed&&q.hp>0).length;for(let i=0;i<6;i++)await t();return{alone,early,loose:BOSS.state().loose,weaker:u.pa<pa,up,still:units.filter(q=>q.healed&&q.hp>0).length,over}});
-ok('shielding the beaten Aldous for five of its turns breaks its hold: it weakens and the healed stay down',r.alone===0&&!r.early&&r.loose&&r.weaker&&r.up===0&&r.still===0&&!r.over,r);
+  for(const q of g.party){q.x=11;q.y=11}u.hp=1000;await t();const fed=u.hp-1000;const far=dist(u,s);u.x=5;u.y=9;const q=free=>nbrs(s.x,s.y).find(([x,y])=>inb(x,y)&&!at(x,y)&&!ROCKS.includes(x+','+y)&&!VOID.has(x+','+y));const [x,y]=q();w.x=x;w.y=y;const d0=dist(u,s);await t();const back=dist(u,s)<d0;
+  let turns=0;for(let i=0;i<60;i++){const n=advance();if(n===s)turns++;if(n)n.meter=0}
+  mode=w.attackId;active=w;const aim=targets(w,w.attackId,true).includes(s),card=inspectable(s),veil=s.veiled;mode=null;
+  fell(s,w);const L=BOSS.state().loose,weak=u.pa/pa;const up=units.filter(q=>q.healed&&q.hp>0).length;u.hp=1000;for(let i=0;i<6;i++)await t();return{fed,back,turns,aim,card,veil,loose:L,weak,up,still:units.filter(q=>q.healed&&q.hp>0).length,after:u.hp-1000,over}});
+ok('Oth-Merrow feeds on the man it hid, and turns back when someone comes near him; he never acts',r.fed>0&&r.back&&r.turns===0,r);
+ok('he can be struck, but has no card or bar; his death breaks the hold: it weakens, feeds no more, and the healed stay down',r.aim&&!r.card&&r.veil&&r.loose&&Math.abs(r.weak-.7)<.01&&r.up===0&&r.still===0&&r.after===0&&!r.over,r);
 
-r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;fell(u,w);await next();fell(u,w);await next();const s=BOSS.state().spared;hurt(units.find(q=>q.baseTeam==='E'&&q!==u&&q.hp>0),s,9999,{n:'t',k:'dmg',parts:[],tags:[],ignore:true});checkEnd();const lost=over;
+r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;fell(u,w);await next();fell(u,w);await next();const lost=over;
   const out={lost};for(const [i,k] of [[0,'mercy'],[1,'hurt']]){turn(u);u.cast=null;u.rushWait=0;BOSS.state().step=i;const [x,y]=(()=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(inb(x,y)&&!at(x,y)&&!ROCKS.includes(x+','+y)&&dist(u,{x,y})===2)return[x,y]})();w.x=x;w.y=y;w.hp=w.max;await BOSS.turn(u);
     out[k]=u.cast&&u.cast.boss.kind;if(!u.cast)continue;out[k+'Own']=u.cast.boss.tiles.some(t=>covers(u,...t));const hp=g.party.map(q=>q.hp);resolveCast(u);u.cast=null;out[k+'Hit']=g.party.some((q,i)=>q.hp<hp[i])}
   return out});
-ok('losing Aldous does not lose the fight',r.lost===false,r);
 ok('both special moves mark ground round it, never its own, and hurt those left there',r.mercy==='mercy'&&r.hurt==='hurt'&&!r.mercyOwn&&!r.hurtOwn&&r.mercyHit&&r.hurtHit,r);
 
 r=await run(()=>{const n=h=>{const g=go(h);return{healed:units.filter(q=>q.healed).length,hp:g.party.every(q=>q.hp<q.max),near:Math.min(...g.party.map(q=>dist(q,g.u)))}};return{man:n('man'),bargain:n('bargain'),force:n('force')}});
