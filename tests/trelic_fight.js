@@ -25,9 +25,9 @@ r=await run(async()=>{const g=go(),u=g.u,first={party:g.party.length,n:u.n,size:
   fell(u,w);const held={hp:u.hp,over,paused:BOSS.paused()};const id1=await next();const two={foes:alive().filter(q=>q.baseTeam==='E').length,n:u.n,hp:u.hp===u.max,phase:BOSS.state().phase,w:w.hp};
   fell(u,w);const id2=await next();const s=BOSS.state().spared,three={foes:alive().filter(q=>q.baseTeam==='E'&&!q.guest).length,n:u.n,size:u.size,skin:u.skin,cells:bodyCells(u).length,mine:bodyCells(u).every(([x,y])=>at(x,y)===u),shared:alive().some(q=>q!==u&&covers(u,q.x,q.y)),aldous:s&&s.hp>0&&s.prone&&!isPartyU(s)&&s.y<3&&dist(u,s)>1};
   fell(u,w);return{first,held,id1,two,id2,three,over,won:Battle.last&&Battle.last.won,lives:Battle.last.guests.some(q=>q.id==='aldous'&&q.alive)}});
-ok('it opens with Aldous, his circle and the healed',r.first.n==='Brother Aldous Wray'&&r.first.size===1&&r.first.party===6&&r.first.foes===5&&r.first.healed===3,r);
+ok('it opens with Aldous, his circle and the healed',r.first.n==='Brother Aldous Wray'&&r.first.size===1&&r.first.party===6&&r.first.foes===3&&r.first.healed===1,r);
 ok('no blow skips a form: he stops at his last point, and a scene brings the next with health of its own',r.held.hp===1&&!r.held.over&&r.held.paused&&r.id1==='relic_well_drink'&&/possessed/.test(r.two.n)&&r.two.hp&&r.two.phase===1&&r.two.w>10,r);
-ok('Oth-Merrow fills three hexes, shares none of them, and carries Aldous off behind the well',r.id2==='relic_well_cross'&&/^Oth-Merrow/.test(r.three.n)&&r.three.size===3&&r.three.cells===3&&r.three.mine&&!r.three.shared&&r.three.aldous&&r.two.foes<=5&&r.three.foes<=5,r);
+ok('Oth-Merrow fills three hexes, shares none of them, and carries Aldous off behind the well',r.id2==='relic_well_cross'&&/^Oth-Merrow/.test(r.three.n)&&r.three.size===3&&r.three.cells===3&&r.three.mine&&!r.three.shared&&r.three.aldous&&r.two.foes<=3&&r.three.foes<=3,r);
 ok('only the last form ends the fight, and Aldous is told alive',r.over&&r.won&&r.lives,r);
 
 r=await run(async()=>{const g=go(),u=g.u,[w,a]=g.party;fell(u,w);await next();fell(u,w);await next();u.x=5;u.y=7;for(const q of units)if(q!==u&&q.hp>0&&q!==w&&q!==a){q.x=0;q.y=1+units.indexOf(q)%4}
@@ -55,8 +55,14 @@ r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;fell(u,w);await next();fell
   return out});
 ok('both special moves mark ground round it, never its own, and hurt those left there',r.mercy==='mercy'&&r.hurt==='hurt'&&!r.mercyOwn&&!r.hurtOwn&&r.mercyHit&&r.hurtHit,r);
 
+r=await run(async()=>{const out=[];for(const id of ['oth_merrow','iriel']){const s=GAME_RELIC.spec('force',null,id);s.hideOverlay=true;Battle.start(s);units.forEach(q=>q.crit=null);const u=BOSS.state().u,P=mineU();for(let f=0;f<3;f++){const F=BOSS.state().def.phases[f];if(F.plan.length<(f?2:1)||F.quick.length<2)out.push(id+' '+f+' few');
+    for(const k of F.quick){const o=F.quick;F.quick=[k];P.slice(0,4).forEach((q,i)=>{const t=[...Array(H*W).keys()].map(n=>[n%W,n/W|0]).filter(([x,y])=>inb(x,y)&&!at(x,y)&&!ROCKS.includes(x+','+y)&&!VOID.has(x+','+y)&&dist(u,{x,y})===3)[i*3];if(t){q.x=t[0];q.y=t[1]}q.hp=q.max});turn(u);u.cast=null;u.rushWait=5;await BOSS.turn(u);F.quick=o;const c=u.cast;if(!c||!c.boss.quick){out.push(id+' '+k+' none');continue}
+      if(c.need>50||c.boss.tiles.length>14||c.boss.tiles.some(t=>covers(u,...t))||(f<2&&u.hasMovedThisTurn)||u.rushWait!==4)out.push(id+' '+k+' '+c.need+' '+c.boss.tiles.length);const hp=P.map(q=>q.hp);resolveCast(u);u.cast=null;if(!P.some((q,i)=>q.hp<hp[i]))out.push(id+' '+k+' missed')}
+    if(f<2){P[0].hp=P[0].max;fell(u,P[0]);await next()}}}return out});
+ok('every form of both bosses has small marked attacks: few hexes, a short cast, and it can still move',!r.length,r);
+
 r=await run(()=>{const n=h=>{const g=go(h);return{healed:units.filter(q=>q.healed).length,hp:g.party.every(q=>q.hp<q.max),near:Math.min(...g.party.map(q=>dist(q,g.u)))}};return{man:n('man'),bargain:n('bargain'),force:n('force')}});
-ok('the answers change the first phase: two healed sit out; the bargain wounds you but brings him near',r.man.healed===1&&!r.man.hp&&r.bargain.hp&&r.bargain.near<r.force.near&&r.force.healed===3&&!r.force.hp,r);
+ok('the answers change the first phase: Captain Everard sits out; the bargain wounds you but brings him near',r.man.healed===0&&!r.man.hp&&r.bargain.hp&&r.bargain.near<r.force.near&&r.force.healed===1&&!r.force.hp,r);
 
 r=await run(()=>{const g=go(),T=GAME_DATA.gear,lv=units.filter(q=>!q.obj).map(q=>q.lvl),tiers=units.filter(q=>q.build.gear&&Object.keys(q.build.gear).length).flatMap(q=>Object.values(q.build.gear).filter(Boolean).map(i=>[q.n,T[i]&&T[i].weapon?T[i].tier:9]));
   return{lv:[...new Set(lv)].join(),low:tiers.filter(t=>t[1]!==9),want:GAME_DATA.gearTiers.tierForLevel(40),dressed:tiers.length,passives:g.party.every(q=>q.build.passives.length===2&&q.build.secondary),show:GAME_DATA.bosses.oth_merrow.phases.flatMap(f=>f.skills).concat('boss_pour','boss_mercy','boss_hurt','boss_fold').filter(a=>!AB[a].show),lines:['boss_pour','boss_mercy','boss_hurt'].filter(a=>!(FX_INCANT[a]||[]).length)}});
@@ -66,7 +72,7 @@ ok('everyone is level 40 in level-40 gear, the party with a secondary class, and
 await p.reload();await p.waitForTimeout(2500);await p.click('text=Boss fight: the Pilgrim');await p.waitForTimeout(500);ok('the title button warns of spoilers first',await p.isVisible('text=Spoilers for deep in a potential path. Continue?')&&!(await run(()=>!!SCENE)));await p.click('button:text-is("Continue")');await p.waitForTimeout(600);
 for(let i=0;i<150;i++){const s=await run(()=>SCENE&&{ch:document.querySelectorAll('#scDlg .ch button').length});if(!s)break;if(s.ch)await p.click('#scDlg .ch button >> nth=0');else await run(()=>sceneTap());await p.waitForTimeout(90)}
 await p.waitForTimeout(900);r=await run(()=>({foes:units.filter(u=>u.baseTeam==='E').length,obj:objText(),healed:units.filter(q=>q.healed).length}));
-ok('the title button plays the opening and starts the fight the answer gives',r.healed===1&&/Aldous/.test(r.obj),r);
+ok('the title button plays the opening and starts the fight the answer gives',r.healed===0&&/Aldous/.test(r.obj),r);
 r=await run(async()=>{window.ai=async()=>{};const u=BOSS.state().u,w=mineU()[0],step=async()=>{busy=false;active=w;spent=0;u.cast=null;hurt(w,u,999999,{n:'t',k:'dmg',parts:[],tags:[],ignore:true});checkEnd();for(let i=0;i<300&&!SCENE;i++)await sleep(30);Battle.skipScene();await sleep(300)};const sky=()=>document.getElementById('bwo').style.background;
   const s0=sky();await step();await sleep(1400);const s1=sky(),out={skies:0};await step();await sleep(1400);const s2=sky();out.skies=new Set([s0,s1,s2]).size;
   for(const [i,k] of [[0,'mercy'],[1,'hurt']]){for(const q of mineU())q.hp=q.max;const t=(()=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(inb(x,y)&&!at(x,y)&&!ROCKS.includes(x+','+y)&&dist(u,{x,y})===2)return[x,y]})();w.x=t[0];w.y=t[1];active=u;spent=0;u.cast=null;u.rushWait=0;BOSS.state().step=i;const done=BOSS.turn(u);await sleep(200);out[k]=FX.bannerText();await done;const c=u.cast;const pre=BOSS.prelude(u,c);out[k+'Pre']=!!pre;await sleep(900);out[k+'Land']=FX.bannerText();FX.skipSeq();await pre;resolveCast(u);out[k+'Art']=FXS.count()>3}

@@ -4,6 +4,21 @@
    House style (design/writing_pass.md): plain words, short sentences, concrete, no named gods or new lore, nothing borrowed
    from other games, at most 60 characters. Any caster may speak a line, friend or foe, of any race. */
 window.FX_INCANT = {
+  boss_still: [ // Aldous himself, before the bowl has him
+    'Hush. You need not be angry any more.',
+    'Rest a moment. Only a moment.',
+    'I am not your enemy. Be still.'
+  ],
+  boss_wave: [
+    'It has to go somewhere. Let it take you.',
+    'Do not hold on. It is only water.',
+    'All the hurt in the world, and it runs downhill.'
+  ],
+  boss_halo: [
+    'Come closer! Closer! It is lovely in here!',
+    'Everyone join hands! Everyone smile!',
+    'Round and round, and never a shadow!'
+  ],
   // Harrowmere: the light in the lamp is cheerful, and never stops (relic_iriel.js)
   boss_beams: [
     'Good morning! Good morning! Let me look at you!',
