@@ -40,7 +40,7 @@ LOOKS = {'dire_wolf': ('four', 1.65), 'snow_wolf': ('four', 1.75), 'shadow_wolf'
          'watching_eye': ('wing', 1.6), 'storm_eye': ('wing', 1.55), 'radiant_eye': ('wing', 1.35),
          'mimic': ('chest', 1.65), 'iron_mimic': ('chest', 1.6), 'gilded_mimic': ('chest', 1.65)}
 # the Heralds' and the Vigil's demons and angels (design/art_prompts_heralds_vigil.md in the Project)
-BOSSES = {'karnagh': ('two', 3.2), 'sel_vaurith': ('two', 3.2), 'oth_merrow': ('two', 3.1), 'morgrath': ('two', 3.2), 'dravenna': ('float', 3.3)}
+BOSSES = {'karnagh': ('two', 3.2), 'sel_vaurith': ('two', 3.2), 'oth_merrow': ('two', 3.1), 'morgrath': ('two', 3.2), 'dravenna': ('float', 3.3), 'ysmerel': ('two', 3.2)}
 LOOKS.update(BOSSES)
 SHADE = {'maw_horror': 14, 'void_maw': 14, 'fungal_maw': 14}     # sheets with a shadow on the ground: how green a pixel may be before it is background
 WOLVES = ('dire_wolf', 'snow_wolf', 'shadow_wolf', 'spirit_warder')
@@ -67,6 +67,45 @@ def key(im, most=None):
     lab, _ = nd.label(on)
     on &= np.bincount(lab.ravel())[lab] > 40
     return np.dstack([out.clip(0, 255).astype(np.uint8), (on * 255).astype(np.uint8)])
+
+
+def biggest(p):
+    """the figure without loose specks"""
+    lab, _ = nd.label(p[..., 3] > 0, np.ones((3, 3)))
+    size = np.bincount(lab.ravel())
+    size[0] = 0
+    p[..., 3][lab != size.argmax()] = 0
+
+
+def bloom(c, s):
+    """Ysmerel: her two sheets came with different flowers. The one on the specials, nearer her portrait, goes on both."""
+    def flower(p, x, y):
+        ys, xs = np.mgrid[:p.shape[0], :p.shape[1]]
+        v = p[..., :3].astype(int)
+        m = (np.hypot(xs - x, ys - y) < 64) & (v.min(-1) > 95) & (p[..., 3] > 0)
+        return nd.binary_dilation(nd.binary_fill_holes(nd.binary_closing(m, iterations=5)), iterations=2) & (p[..., 3] > 0)
+    face, new = s[0][0], flower(s[0][0], 175, 176)
+    for (r, q), (x, y) in {(0, 1): (173, 184), (0, 2): (175, 182), (1, 0): (180, 208), (1, 1): (166, 208), (1, 2): (300, 158)}.items():
+        p, old, by = c[r][q], flower(c[r][q], x, y), (y - 176, x - 175)
+        f, on = np.roll(face, by, (0, 1)), np.roll(new, by, (0, 1))
+        xs, hit = np.arange(p.shape[1]), (r, q) == (1, 2)
+        if hit:                                                          # the horn starts there
+            old &= xs < x + 38
+        dark = old & ~on & (xs > x + (-14 if hit else 20))               # where the old petals lay over the neck
+        p[..., 3][old & ~on & ~dark] = 0
+        p[dark, :3] = 26, 28, 36
+        p[on] = f[on]
+    c[0][0], c[0][3] = s[0][0].copy(), s[0][3].copy()
+
+
+def veins(c):
+    """her veins are teal, and the background's pink is taken out of her violet"""
+    for p in (p for row in c for p in row):
+        x = p[..., :3].astype(float)
+        m = (p[..., 3] > 0) & (x[..., 1] - x[..., 0] > 7) & (x[..., 2] - x[..., 0] > 4) & (x[..., 1] > 60)
+        p[m, 0] = x[m, 0] * .5
+        ex = np.maximum(np.minimum(x[..., 0], x[..., 2]) - x[..., 1] - 16, 0)
+        p[..., 0], p[..., 2] = np.where(ex > 0, x[..., 0] - ex, p[..., 0]), x[..., 2] - ex
 
 
 def match(s, t):
@@ -221,6 +260,10 @@ def build(k, kind, high):
     dip = tall * (.12 if kind in ('blob', 'chest') else .09 if kind in ('four', 'many', 'long') else .05 if kind not in ('wing', 'float') else 0)     # the near feet stand below the hex centre
     place, reach = {}, 1.
     boss = cells(k + '_sp') if k in BOSSES else []
+    if k == 'ysmerel':
+        for p in (p for row in boss for p in row):       # a ribbon's end from the next square, streaks
+            biggest(p)
+        veins(c), veins(boss), bloom(c, boss)
     for r, q in ((r, q) for r in range(4) for q in range(4) if boss):     # a special keeps the ground of the first sheet's standing pose; its feet stay on their spot
         p, st = boss[r][q], c[r // 2 * 2][0]
         b, mx = box(p), middle(st, kind)
