@@ -22,6 +22,8 @@ SHEETS = {
     # seen straight on: furniture for the story rooms, and what hangs on or stands against their walls (rooms.js)
     'floor': (4, [('altar', 1, 'box'), ('pew', 1, 'box'), ('lectern', 1, 'box'), ('candles', 1, 'box'), ('throne', 1, 'box'), ('cupboard', 1, 'box')]),
     'walls': (4, [('wall_shelf', 1, 'box'), ('wall_hearth', 1, 'box'), ('wall_night', 1, 'box'), ('wall_glass', 1, 'box'), ('wall_cloth', 1, 'box'), ('wall_door', 1, 'box')]),
+    # the two relic boss fights (user, 2026-12-28). 'same': four states of one thing, cut at the same place so that they swap without a jump
+    'relics': (4, [('holy_well', 1, 'same'), ('lamp_pillar', 1, 'same'), ('broken_arch', 1, 'box'), ('burned_house', 1, 'box'), ('left_behind', 1, 'box'), ('relic_things', 1, 'box')]),
     'wagons': (3, [('cart', None, 0), ('wagon', 1, 'box'), ('wagon2', None, 0)]),
 }
 
@@ -61,6 +63,24 @@ def keep_inside(p, rgb):
     pure = cv2.morphologyEx(pure, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     safe = cv2.dilate(pure, np.ones((9, 9), np.uint8)) == 0
     p[safe] = np.dstack([rgb.astype(np.float32), np.full(rgb.shape[:2], 255, np.float32)])[safe]
+    return p
+
+
+def glazed(p, rgb):
+    """the lamps' panes took on the background's pink: whole again, and warm or grey. The scorched ground under the burned houses goes."""
+    q, h = keep_inside(p.copy(), rgb), rgb.shape[0]
+    k = h / 2212                                      # rows measured on a picture 2212 high
+    pane = np.zeros(rgb.shape[:2], bool)
+    for y0, y1, x0, x1 in ((452, 525, 165, 250), (452, 525, 580, 665), (452, 525, 995, 1080), (725, 812, 1478, 1570)):
+        pane[int(y0 * k):int(y1 * k), int(x0 * k):int(x1 * k)] = True
+    solid = cv2.morphologyEx((p[..., 3] > 200).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((int(61 * k), int(61 * k)), np.uint8)) > 0
+    c = rgb.astype(np.int16)
+    pane &= solid & ~((np.minimum(c[..., 0], c[..., 2]) - c[..., 1] > 185))
+    p[pane] = q[pane]
+    lit = pane & (np.arange(rgb.shape[1]) > 400 * k) & (np.arange(rgb.shape[1]) < 1200 * k)
+    p[pane, 2] = np.minimum(p[pane, 2], p[pane, 1] * 1.05)
+    p[lit, 2] = np.minimum(p[lit, 2], p[lit, 1] * .74)
+    p[pane, 0] = np.minimum(p[pane, 0], p[pane, 1] * 1.6 + 8)
     return p
 
 
@@ -324,6 +344,8 @@ def main():
         p = key(rgb)
         if sheet == 'walls':
             p = keep_inside(p, rgb)
+        if sheet == 'relics':
+            p = glazed(p, rgb)
         m = p[..., 3] > 100
         if sheet == 'furniture':
             flats(p, m, rows)
@@ -331,7 +353,10 @@ def main():
             if not tall:
                 continue
             cells = []
-            for x0, x1 in bands(m[y0:y1].any(0), n):
+            if mid == 'same':
+                half = max(max(abs(x - (i + .5) * p.shape[1] / n) for x in b) for i, b in enumerate(bands(m[y0:y1].any(0), n)))
+                cells = [p[y0:y1, max(0, int(c - half - 1)):int(c + half + 1)] for c in ((i + .5) * p.shape[1] / n for i in range(n))]
+            for x0, x1 in bands(m[y0:y1].any(0), n) if mid != 'same' else ():
                 ys = np.flatnonzero(m[y0:y1, x0:x1].any(1))
                 cells.append(p[y0 + ys[0]:y0 + ys[-1] + 1, x0:x1])
             k = min(1, (170 if sheet == 'furniture' else 330 if sheet == 'walls' else H) / max(c.shape[0] for c in cells))

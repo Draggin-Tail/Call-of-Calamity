@@ -71,4 +71,8 @@ r=await run(async()=>{window.ai=async()=>{};const u=BOSS.state().u,w=mineU()[0],
   return out});
 ok('the sky turns with each form; a marked attack is announced and lands with its name, a line and its effects',r.skies===3&&/^Last Mercy \| ./.test(r.mercy)&&/^Last Mercy \| ./.test(r.mercyLand)&&/^Taking the Hurt \| ./.test(r.hurt)&&r.hurtPre&&r.mercyArt&&r.hurtArt,r);
 await run(()=>Battle.abort());await p.waitForTimeout(700);ok('a loss offers another try',await p.isVisible('text=Try again'));
+{const g=await p.evaluate(async()=>{const s=GAME_RELIC.spec('force');s.hideOverlay=true;const w0=GAME_DATA.maps.boss_pilgrims_well.props['5,3'],seen=[];window.ai=async()=>{};Battle.start(s);seen.push(PROPS['5,3']);
+  for(let f=0;f<2;f++){hurt(mineU()[0],BOSS.state().u,999999,{n:'t',k:'dmg',parts:[],tags:[],ignore:true});checkEnd();for(let i=0;i<400&&!SCENE;i++){if(!busy&&!isAI(active))endTurn();else nextTurn();await sleep(10)}Battle.skipScene();await sleep(60);seen.push(PROPS['5,3'])}
+  return{seen,bowl:Object.values(PROPS).includes('bowl_spilt'),w0,w1:GAME_DATA.maps.boss_pilgrims_well.props['5,3']}});
+ok('the well is dry, runs over, then is lit from below; the bowl lies where it fell; the map itself keeps its dry well',g.seen.join()==='holy_well0,holy_well2,holy_well3'&&g.bowl&&g.w0==='holy_well0'&&g.w1==='holy_well0',g)}
 ok('no page errors',!errs.length,errs.slice(0,3));await b.close();console.log(fails?fails+' FAIL':'ALL PASS');process.exit(fails?1:0)})();

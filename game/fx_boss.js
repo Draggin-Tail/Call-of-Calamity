@@ -74,7 +74,7 @@
   }
   // a bar of light from a pillar's lamp to the far end of its lane
   function beam(k, a, b, at) {
-    k.addT(at, 1050, (g, p) => { const A = k.pt(a[0], a[1], 0), B0 = k.pt(b[0], b[1], 0), R = A[2], e = ease(Math.min(1, p * 4)), x0 = A[0], y0 = A[1] - R * 1.9, x1 = x0 + (B0[0] - x0) * e, y1 = y0 + (B0[1] - R * .3 - y0) * e, f = p > .55 ? (1 - p) / .45 : 1;
+    k.addT(at, 1050, (g, p) => { const A = k.pt(a[0], a[1], 0), B0 = k.pt(b[0], b[1], 0), R = A[2], e = ease(Math.min(1, p * 4)), x0 = A[0], y0 = A[1] - R * 2.9, x1 = x0 + (B0[0] - x0) * e, y1 = y0 + (B0[1] - R * .3 - y0) * e, f = p > .55 ? (1 - p) / .45 : 1;
       g.lineCap = 'round'; for (const [w, c, al] of [[1.15, '#ffb43a', .35], [.7, '#ffd873', .7], [.32, '#fffdf0', 1]]) { g.globalAlpha = al * f; g.strokeStyle = c; g.lineWidth = R * w * (.35 + .65 * f) * (1 + Math.sin(p * 50) * .06); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
       g.globalAlpha = 1; k.glow(g, x0, y0, R * 1.4, '#ffe9a8', .9 * f); k.glow(g, x1, y1, R * 1.5, '#ffd873', .8 * f); });
   }
