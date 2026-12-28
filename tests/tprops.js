@@ -24,4 +24,5 @@ for(const m of html.match(/const TEXF=\{[\s\S]*?\};/)[0].matchAll(/\['(\w+)','(\
 for(const m of html.matchAll(/(?:wall|roof|top):'(\w+)'/g))tx.add(m[1]);for(const m of html.matchAll(/front\([^']*'(\w+)'/g))if(!['arch'].includes(m[1]))tx.add('front_'+m[1]);
 for(const n of ['arch_door','door','arch_window','window','shutters'])tx.add('front_'+n);
 const gone=[...tx].filter(n=>!fs.existsSync(G+'tex/'+n+'.png'));ok(tx.size>20&&!gone.length,'every ground, wall, roof, door and window has its picture '+gone);
+ok(['holy_well0','holy_well1','holy_well2','holy_well3','lamp_ruin','ruin_corner','ruin_hearth','ruin_door','ruin_heap','left_behind','bowl_spilt','lamp_fallen'].every(k=>P[k]&&P[k].box)&&fs.existsSync(G+'props/lamp_pillar.png'),'the props of the two relic fights are there');
 process.exit(bad?1:0);

@@ -347,6 +347,12 @@
       for (const o of alive()) if (o !== u && !o.obj && covers(u, o.x, o.y)) { const q = free(o.x, o.y); if (q) { o.x = q[0]; o.y = q[1]; } } // whoever stood there is thrown clear
     }
   }
+  // What a form does to the ground: def.scene = { well: { at, forms: [a picture a form] }, drop: { form, prop, at } }; without `at` it falls beside the one the being came through.
+  function dress(i) {
+    const S = B.def.scene; if (!S) return; const put = (k, v) => { PROPS = Object.assign({}, PROPS, { [k]: v }); TSIG = null; };
+    if (S.well) put(S.well.at.join(), 'holy_well' + S.well.forms[i]);
+    if (S.drop && S.drop.form === i) { const s = B.spared, p = S.drop.at || (s && NB6(s.x, s.y).find(([x, y]) => inb(x, y) && !VOID.has(x + ',' + y) && !PROPS[x + ',' + y] && open(x, y) && !covers(B.u, x, y))); if (p) put(p.join(), S.drop.prop); }
+  }
   // Someone who comes to stand with the boss: { kind, name, sex, at, hp, power, healed }.
   function follower(a) {
     const s = mk(Object.assign({}, geared(a.kind), { level: B.u.lvl, name: a.name, race: a.race, sex: a.sex, passives: a.passives || [] }), 'E', ...(free(...a.at) || a.at));
@@ -450,7 +456,7 @@
   function dimmed() {
     const L = B.def.lamps; if (!L || B.phase < B.def.phases.length - 1) return;
     const n = lamps().length; if (n >= B.lit) return;
-    for (const s of units.filter(q => q.obj === 'lamp' && q.hp <= 0)) { const k = s.x + ',' + s.y; if (!ROCKS.includes(k)) { if (window.FX && window.FXB) FXB.out(s, !n); ROCKS.push(k); PROPS[k] = 'C'; TSIG = null; } }
+    for (const s of units.filter(q => q.obj === 'lamp' && q.hp <= 0)) { const k = s.x + ',' + s.y; if (!ROCKS.includes(k)) { if (window.FX && window.FXB) FXB.out(s, !n); ROCKS.push(k); PROPS[k] = 'lamp_ruin'; TSIG = null; } }
     B.lit = n; sky(1400);
     if (n) { said(L.lines[n - 1]); return; }
     B.loose = true; const u = B.u, m = B.spared, kept = !!(m && m.hp > 0);
@@ -500,8 +506,14 @@
     paint(u, R, { tiles: [...tiles.values()], kind: what, pose: R.pose, rays: what === 'beams' ? rays : null }, R.warn);
     return begin(u, R, what);
   }
-  // A lamp-pillar: pale stone, brass bands, a lamp on top. Stand-in for the user's own picture (art batch 15).
+  // A lamp-pillar: pale stone, brass bands, a lamp on top (props/lamp_pillar.png: out, lit, blazing while the beams gather). Drawn by code until the picture is there.
   function lampArt(g, cx, cy, r, lit) {
+    const im = window.PROPART && PROPART.strip('lamp_pillar');
+    if (im) {
+      const c = B && B.u.cast, i = !lit ? 0 : c && c.boss && c.boss.kind === 'beams' ? 2 : 1, fw = im.width / 4, u = r * 2 * PROPART.TALL.lamp_pillar / im.height, y = cy + r * 0.55;
+      g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, i * fw, 0, fw, im.height, cx - fw * u / 2, y - im.height * u, fw * u, im.height * u); g.restore();
+      return y - im.height * u;
+    }
     const w = r * 0.74, h = r * 3.1, ty = cy - h, box = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(x, y, a, b); };
     box(cx - w * 0.72, cy - r * 0.26, w * 1.44, r * 0.4, '#a79f8d'); box(cx - w / 2, ty, w, h - r * 0.2, '#cfc7b2'); box(cx + w * 0.1, ty, w * 0.4, h - r * 0.2, 'rgba(60,48,40,.32)');
     for (const f of [0.12, 0.5, 0.86]) { box(cx - w * 0.56, ty + h * f, w * 1.12, r * 0.17, '#b98a34'); box(cx - w * 0.56, ty + h * f, w * 1.12, r * 0.05, '#f0cf7c'); }
@@ -537,6 +549,7 @@
       const L = F.leaves, p = (L.at ? free(...L.at) : free(B.u.x - 2, B.u.y + 2)) || free(old.x, old.y), s = mk(Object.assign({}, toBuild(L.class), { level: B.u.lvl, name: L.name, race: L.race, sex: L.sex }), 'P', p[0], p[1]);
       s.guest = L.id; s.gmode = 'stay'; s.spared = true; s.prone = !L.sits; s.mv = 0; s.sex = L.sex; s.max = Math.round(s.max * L.hp); s.hp = Math.round(s.max * L.left); s.meter = 0; units.push(s); B.spared = s;
     }
+    dress(i);
     if (!(window.FX && window.FXB && FXB.change(B.u, i)) && window.FX && FX.summon) for (const [x, y] of bodyCells(B.u)) FX.summon(x, y);
     sky(1100);
     EV({ ev: 'phase', tgt: B.u.n, n: i + 1, arrived: (F.arrive || []).length });

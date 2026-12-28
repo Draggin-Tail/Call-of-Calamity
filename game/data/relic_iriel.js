@@ -10,8 +10,8 @@
     const W = 13, H = 14, heights = Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => y === 0 ? 3 : y === 1 || x === 0 || x === W - 1 ? 2 : 1));
     const props = {}, put = (k, ...at) => at.forEach(([x, y]) => { props[x + ',' + y] = k; }), step = [[6, 4], [5, 4], [7, 4], [5, 3], [6, 3], [5, 5], [6, 5]];
     for (const [x, y] of step) heights[y][x] = 2; // the steps are all that is left of the lamplighter's house
-    put('p', [4, 6], [8, 6], [3, 11]); put('z', [2, 1], [10, 1]); put('N', [6, 1], [9, 11]); put('d', [0, 4], [12, 5]);
-    put('g', [1, 11], [11, 10], [11, 12], [1, 9]); put('b', [1, 6], [11, 6]); put('x', [4, 1]); put('U', [0, 11], [12, 12]);
+    put('p', [4, 6], [8, 6], [3, 11]); put('ruin_door', [2, 1]); put('ruin_corner', [10, 1]); put('N', [6, 1], [9, 11]); put('d', [0, 4]); put('ruin_heap', [12, 5], [0, 11]);
+    put('g', [1, 11], [11, 10], [11, 12], [1, 9]); put('b', [1, 6], [11, 6]); put('ruin_hearth', [4, 1]); put('U', [12, 12]);
     const base = { name: 'The Ruin of Harrowmere', theme: 'ruins', asym: true, boss: true, heights, voids: [[0, 0], [12, 0], [0, 13], [12, 13], [0, 7], [0, 8], [12, 8], [12, 9]],
       rocks: Object.keys(props).map(k => k.split(',').map(Number)), props, paths: [[6, 13], [6, 12], [6, 11], [6, 10], [6, 9], [6, 8], [6, 7], [5, 7], [7, 7], [6, 6]],
       buildings: [{ kind: 'paving', tiles: step }], mood: 'rgba(96,40,66,.32)', backdrop: { top: [38, 26, 58], low: [122, 62, 58], stars: 0 }, glow: [[6, 4, 2.2, 3, '255,205,120', .34]],
@@ -136,7 +136,7 @@
   // art: Seraphine, her possessed form, Rhys, the Vigil's ranks and Iriel wear stand-ins until their sheets come (matched on the name; Iriel: skin 'iriel').
   const drawn = window.SPR && SPR.hasMon && SPR.hasMon('iriel');
   D.bosses.iriel = {
-    name: 'Seraphine Dawnmere', class: 'cleric', map: 'boss_harrowmere', forms: true, recover: 1,
+    name: 'Seraphine Dawnmere', class: 'cleric', map: 'boss_harrowmere', forms: true, scene: { drop: { form: 2, prop: 'lamp_fallen', at: [6, 6] } }, recover: 1,
     testLevel: 40, partyLv: 40, testGear: 9, gear: 9, // as at the Pilgrim's Well; the party is the user's pick (2026-12-28): class, name, sex, race, passives, secondary
     testParty: [['blood_knight', 'Garrod', 'm', , ['dark_pact', 'bloodied_rage'], 'berserker'], ['ranger', 'Brida', 'f', , ['sharpshooter', 'predator_instinct'], 'tracker'], ['inquisitor', 'Maude', 'f', , ['overflowing_grace', 'absolution'], 'cleric'],
       ['shadowmage', 'Cador', 'm', , ['charge_rush', 'afterimage'], 'wizard'], ['shadowknight', 'Hulda', 'f', , ['dread_armor', 'fortified'], 'necro'], ['assassin', 'Ludo', 'm', , ['opportunist', 'predator_instinct'], 'rogue']],

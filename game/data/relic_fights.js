@@ -12,14 +12,14 @@
     for (const [x, y] of [[6, 3], [4, 3], [5, 2], [6, 2], [5, 4], [6, 4], [5, 3]]) heights[y][x] = 2; // the well's own step
     put('S', [2, 2], [9, 2], [1, 7], [10, 6], [2, 11], [9, 11]);
     put('L', [3, 1], [8, 1], [1, 4], [10, 9]);
-    put('C', [0, 9], [11, 4]); put('d', [0, 5], [11, 8]); put('g', [5, 1], [6, 0]); put('U', [0, 12], [11, 12]);
-    const well = [5, 3], WARM = '255,176,90';
+    put('C', [0, 9], [11, 4]); put('d', [0, 5], [11, 8]); put('g', [5, 1], [6, 0]); put('U', [0, 12], [11, 12]); put('holy_well0', [5, 3]);
+    const well = [5, 3], step = [[6, 3], [4, 3], [5, 2], [6, 2], [5, 4], [6, 4]], WARM = '255,176,90', left = { '3,3': 'left_behind', '7,3': 'left_behind', '4,2': 'left_behind', '3,4': 'left_behind', '7,2': 'left_behind' }; // the crutches and bandages of the healed: nothing stops at them
     D.maps.boss_pilgrims_well = { name: 'The Pilgrim\'s Well', theme: 'highland', asym: true, boss: true, heights, voids: [[0, 0], [11, 0], [0, 13], [11, 13]],
-      rocks: Object.keys(props).map(k => k.split(',').map(Number)).concat([well]), props, paths: [[5, 13], [5, 12], [5, 11], [5, 10], [5, 9], [5, 8], [5, 7], [5, 6], [5, 5]],
-      buildings: [{ kind: 'well', tiles: [well] }], mood: 'rgba(58,32,92,.26)', backdrop: { top: [34, 26, 62], low: [122, 70, 92], stars: 0 },
+      rocks: Object.keys(props).map(k => k.split(',').map(Number)), props: Object.assign({}, props, left), paths: [[5, 13], [5, 12], [5, 11], [5, 10], [5, 9], [5, 8], [5, 7], [5, 6], [5, 5]],
+      buildings: [{ kind: 'paving', tiles: step.concat([well]) }], mood: 'rgba(58,32,92,.26)', backdrop: { top: [34, 26, 62], low: [122, 70, 92], stars: 0 },
       glow: [[3, 1, 3.4, 3.2, WARM, .34], [8, 1, 3.4, 3.2, WARM, .34], [1, 4, 3.4, 3.2, WARM, .34], [10, 9, 2.6, 3.2, WARM, .34], [5, 3, 2.4, 3, '150,190,255', .3]],
       spawns: { P: [[4, 12], [5, 12], [6, 12], [7, 12], [4, 13], [5, 13], [6, 13], [7, 13]], E: [[5, 5], [4, 5], [6, 5], [7, 5], [3, 5], [5, 6], [4, 6], [6, 6]] } };
-    D.maps.boss_pilgrims_well_night = Object.assign({}, D.maps.boss_pilgrims_well, { mood: 'rgba(14,20,66,.36)', backdrop: { top: [8, 11, 30], low: [30, 40, 72], stars: 1 } });
+    D.maps.boss_pilgrims_well_night = Object.assign({}, D.maps.boss_pilgrims_well, { props: Object.assign({}, props, left, { '5,3': 'holy_well1' }), mood: 'rgba(14,20,66,.36)', backdrop: { top: [8, 11, 30], low: [30, 40, 72], stars: 1 } });
   })();
 
   // ---- the words ----
@@ -131,7 +131,7 @@
   // ---- the fight ----
   const healed = (id, name, kind, sex, xy, hp, race) => ({ id, name, kind, sex, race, at: xy, hp: hp || 0.8, power: 0.6, healed: true });
   D.bosses.oth_merrow = {
-    name: 'Brother Aldous Wray', class: 'cleric', map: 'boss_pilgrims_well', forms: true, recover: 1,
+    name: 'Brother Aldous Wray', class: 'cleric', map: 'boss_pilgrims_well', forms: true, scene: { well: { at: [5, 3], forms: [0, 2, 3] }, drop: { form: 2, prop: 'bowl_spilt' } }, recover: 1,
     testLevel: 40, partyLv: 40, testGear: 9, gear: 9, // everyone on the board is level 40, in gear of that level (user, 2026-12-28)
     // class, name, sex, race, passives, secondary (the user's pick, 2026-12-28)
     testParty: [['warlord', 'Brannock', 'm', , ['fortified', 'shield_brother'], 'warrior'], ['spellbow', 'Isla', 'f', , ['spell_primer', 'predator_instinct'], 'archer'], ['inquisitor', 'Oswin', 'm', , ['overflowing_grace', 'absolution'], 'cleric'],
