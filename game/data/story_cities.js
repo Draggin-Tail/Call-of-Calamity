@@ -119,6 +119,15 @@
       [3, 0, 'd'], [4, 1, 'd'], [5, 0, 'd'], [8, 1, 'd'], [9, 0, 'd'], [10, 1, 'd'], [11, 0, 'd'], [2, 1, 'd'], [9, 2, 'd'], [12, 2, 'd'], [3, 2, 'd'], [1, 2, 'T'], [0, 1, 'd'], [11, 3, 'T'], [13, 3, 't'], [8, 3, 'M'], [0, 9, 'T'], [14, 5, 'T'], [14, 9, 't'], [13, 11, 'T'], [0, 14, 't'], [1, 16, 'T'], [3, 17, 't'], [14, 14, 't'], [12, 3, 'R'], [9, 16, 'M']],
     light: [[6, 10, 4.5, '255,140,50', .3], [11, 8, 2, '255,190,100', .2], [2, 14, 2, '255,190,100', .2]], P: two(5, 8, 15), E: two(5, 8, 4) });
 
+  // Sylvan Watch: a wide deck built among the great trees, the captain's map table, and a higher deck behind it for the beacon. Two states: before the
+  // Council's vote, and the night the beacon burns.
+  for (const lit of [0, 1]) story(lit ? 'scn_sylvan_beacon' : 'scn_sylvan_watch', { name: 'Sylvan Watch', theme: 'forest', size: [13, 15], cut: [2, 2], haze: 8,
+    ground: g => { g.path(5, 6, 13, 14); },
+    blocks: [B('logs', 2, 10, 5, 12, 'flat', 4, { low: 'bark' }), B('logs', 4, 8, 2, 4, 'flat', 6, { low: 'bark' })],
+    props: [[6, 3, lit ? '!' : 'Q'], [1, 4, 'T'], [11, 3, 'T'], [0, 8, 'T'], [12, 7, 'T'], [1, 1, 'T'], [10, 1, 'T'], [3, 0, 't'], [7, 0, 'T'], [12, 10, 't'], [0, 12, 't'], [11, 13, 't'], [2, 14, 'M'], [9, 14, 'M'],
+      [3, 6, 'L'], [9, 6, 'L'], [2, 12, 'L'], [10, 12, 'V'], [9, 12, 'V']].concat(lit ? [] : [[6, 6, 'E']]),
+    light: [[6, 6, 3, '255,190,100', .2]].concat(lit ? [[6, 4, 6, '255,130,50', .36]] : []), P: two(4, 7, 11), E: two(4, 7, 7) });
+
   // ---------------- the favor errands' grounds
   const ground = (id, def) => city(id, Object.assign({ near: true }, def)); // an errand sets its own starts
 

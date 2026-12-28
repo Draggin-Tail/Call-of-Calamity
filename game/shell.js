@@ -2075,6 +2075,13 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       h('div', { class: 'bar', style: 'margin-top:6px' }, h('i', { style: 'width:' + pct + '%;background:' + F.color })), t.id === 'trusted' ? h('div', { class: 'dim', style: 'margin-top:4px', text: 'Trusted: 10% off at their stalls.' }) : null);
   }
 
+  // Seven Fires (warden_quests.js): what each clan of the wood elves makes of you, in a word and a reason
+  function fireBlock() {
+    const L = C.fires ? C.fires(ST) : []; if (!L.length) return null; const col = ['#e0786c', 'var(--gold)', '#c9d3dc', '#8fd08a', '#6fd06a'];
+    return [h('div', { class: 'sh-h', text: 'The Seven Fires' }), h('div', { class: 'card', id: 'sh-fires' }, h('div', { class: 'dim', style: 'margin-bottom:6px', text: 'Each clan keeps its own fire, and its own opinion of you.' }),
+      L.map(x => h('div', { style: 'padding:6px 0;border-top:1px solid rgba(255,255,255,.1)' }, h('div', { class: 'row' }, h('b', { class: 'grow', text: x.name }), h('span', { style: 'color:' + col[x.v] + ';font-weight:600', text: x.word })), h('div', { class: 'dim', style: 'font-size:13px', text: x.why }))))];
+  }
+
   // Factions are grouped under a dropdown per race. Your own race starts open; the rest start closed so a new player is not buried.
   const raceOpen = {};
   function raceGroups(list, cardFn) {
@@ -2100,8 +2107,9 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       ranks.length ? [h('div', { class: 'sh-h', text: 'Your rank' }), ranks.map(rankCard)] : null,
       noticed.length ? [h('div', { class: 'sh-h', text: 'Noticed' }), noticed.map(f => h('div', { class: 'dim', text: fname(f) + ': they have noticed you. Keep helping them and someone will ask you to prove yourself.' }))] : null,
       C.relReport ? realmBlock() : null,
-      hearthCard(),
-      ranks.length ? null : h('div', { class: 'card' }, h('b', { text: 'You serve no faction' }), h('div', { class: 'dim', text: 'Do good work for a faction and they will notice you. Pass their try-out and someone of theirs will offer you a place. You serve one faction at a time.' })),
+      fireBlock(),
+      ST.player.race !== 'wood_elf' || S.isMet(ST, 'hearthwatch') || S.getGoodwill(ST) > S.GOODWILL.min ? hearthCard() : null,   // far away from a wood elf's first days
+      ranks.length ? null : h('div', { class: 'card' }, h('b', { text: 'You serve no faction' }), h('div', { class: 'dim', text: ST.player.race === 'wood_elf' && !ST.world.flags.tryout_canopy ? 'The Canopy Wardens take people from every clan. Captain Rhosyn at Sylvan Watch decides who, and she likes to see their work first.' : 'Do good work for a faction and they will notice you. Pass their try-out and someone of theirs will offer you a place. You serve one faction at a time.' })),
       fs.length ? null : h('div', { class: 'dim', style: 'margin:10px 0', text: 'You have not met any of the great powers yet. Walk the roads and they will find you.' }),
       raceGroups(fs, f => { const n = S.getStanding(ST, f), pct = Math.round(100 * (n + 1000) / 2000), F = D.factions[f];
         return h('div', { class: 'card', onclick: () => factionSheet(f) }, h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', { style: 'color:' + F.color, text: F.name }), h('div', { class: 'dim', text: F.desc }), C.dossierCount(ST, f) ? h('div', { class: 'dim', style: 'font-size:12px;margin-top:2px', text: 'Dossier: ' + C.dossierCount(ST, f) + ' entr' + (C.dossierCount(ST, f) > 1 ? 'ies' : 'y') }) : null), h('div', { style: 'text-align:right' }, h('b', { text: tierName(f) }), h('div', { class: 'dim', text: (n > 0 ? '+' : '') + n }))),

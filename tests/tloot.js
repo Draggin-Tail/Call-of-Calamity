@@ -6,9 +6,9 @@ const LD = require(process.env.LD || './real_ld.js'); const W = LD(); process.en
 const C = W.GAME_CAMPAIGN, D = W.GAME_DATA, G = D.gear, T = D.gearTiers, C0 = W0.GAME_CAMPAIGN, L = C.LOOT;
 const shops = Object.entries(C.NODES).filter(([k, n]) => n.shop);
 // ---- shops ----
-{ const size = { village: 8, town: 9, market: 10, capital: 12 };
+{ const size = { hamlet: 8, village: 8, town: 9, market: 10, capital: 12 };
   ok('every shop meets its size (' + shops.length + ' shops), at most one over', shops.every(([k, n]) => n.shop.length >= size[n.type] && n.shop.length <= size[n.type] + 2));
-  ok('every shop meets its slot mix (written core kept)', shops.every(([k, n]) => { const q = L.mix[n.type]; return Object.keys(q).every(s => n.shop.filter(i => G[i].slot === s && !(L.specialty[k] || []).includes(i)).length >= q[s]); }));
+  ok('every shop meets its slot mix (written core kept)', shops.every(([k, n]) => { const q = L.mix[n.type] || L.mix.village; return Object.keys(q).every(s => n.shop.filter(i => G[i].slot === s && !(L.specialty[k] || []).includes(i)).length >= q[s]); }));
   ok('no shop lists an item twice, and every item exists and has a price', shops.every(([k, n]) => new Set(n.shop).size === n.shop.length && n.shop.every(i => G[i] && G[i].price)));
   ok('the written stock of every shop is kept', shops.every(([k, n]) => C0.NODES[k].shop.every(i => n.shop.includes(i)))); }
 { const W2 = LD(); ok('the fill is the same every time (seeded by the place)', shops.every(([k, n]) => JSON.stringify(W2.GAME_CAMPAIGN.NODES[k].shop) === JSON.stringify(n.shop))); }

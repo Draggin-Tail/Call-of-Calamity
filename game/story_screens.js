@@ -40,7 +40,7 @@
     const fname = f => (D.factions[f] ? D.factions[f].name : f === 'player' ? 'You' : f);
     const node = id => (C.NODES[id] ? C.NODES[id].name : id);
     const cname = id => (D.classes && D.classes[id] ? D.classes[id].name : id);
-    const WHO = { voss: 'Lord Marshal Voss', crane: 'Factor Crane', ilvane: 'Archon Ilvane', agathe: 'Mother Agathe', old_standard: 'Captain Old Standard', osric: 'Lord Osric', corisande: 'Lady Corisande', thorne: 'Inquisitor-Captain Thorne', harrow: 'Steward Harrow', wil: 'Wil Fenn', brielle: 'Brielle Hale', hask: 'Hask', dov: 'Dov Quill', vell: 'Warden Vell', rook: 'Sergeant Rook', teodor: 'Brother Teodor', calloway: 'Lady Idony Calloway', brask: 'Factor Lucan Brask', hesketh: 'Examiner Hesketh', greaves: 'Captain Corvin Greaves', council: 'The council' };
+    const WHO = { voss: 'Lord Marshal Voss', crane: 'Factor Crane', ilvane: 'Archon Ilvane', agathe: 'Mother Agathe', old_standard: 'Captain Old Standard', osric: 'Lord Osric', corisande: 'Lady Corisande', thorne: 'Inquisitor-Captain Thorne', harrow: 'Steward Harrow', wil: 'Wil Fenn', brielle: 'Brielle Hale', hask: 'Hask', dov: 'Dov Quill', vell: 'Warden Vell', rook: 'Sergeant Rook', teodor: 'Brother Teodor', calloway: 'Lady Idony Calloway', brask: 'Factor Lucan Brask', hesketh: 'Examiner Hesketh', greaves: 'Captain Corvin Greaves', council: 'The council', rhosyn: 'Captain Rhosyn', captain_rhosyn: 'Captain Rhosyn' };
     const who = id => WHO[id] || (id ? String(id).replace(/_/g, ' ').replace(/(^| )./g, c => c.toUpperCase()) : '');
     // the speaker's name, with their portrait when they are a named NPC
     const whoEl = t => { const src = window.PORT && PORT.npcSrc ? PORT.npcSrc(t) : ''; return h('div', { class: 'who' + (src ? ' wp' : '') }, src ? h('img', { src, alt: '' }) : null, h('span', { text: t })); };
@@ -63,10 +63,11 @@
       const g = S.getGoodwill ? S.getGoodwill(st) : null; if (g !== null && snap.gw !== null && g !== snap.gw) out.push('Hearthwatch goodwill ' + (g > snap.gw ? '+' : '') + (g - snap.gw));
       return out;
     }
-    function did(r, title, extra) {
+    function did(r, title, extra, quiet) {   // quiet: no card when there is nothing on it
       if (!r || r.ok === false) { toast((r && r.reason) || 'Not possible', true); return false; }
       save(); SH.render();
       const lines = [].concat(r.gold ? [(r.gold > 0 ? '+' : '') + r.gold + ' gold'] : [], r.recruit ? [r.recruit + ' joins your roster.'] : [], changes(r), diffLines(r), extra || []);
+      if (quiet && !r.text && !lines.length) return true;
       flash = { title: title || 'Done', text: r.text || '', lines };
       if (!open) openSheet('now'); else draw(); return true;
     }
@@ -480,7 +481,8 @@
         onDone: () => {
           // A watch-only meeting has no choice: when it ends (or is skipped) the beat is marked seen and the figures are learned.
           if (!res && (mv.watch || C.SCENES[mv.id].watch)) { const r = C.chooseMove(ST(), 'on'); save(); if (r && r.ok !== false) toast('Met: ' + (mv.who ? who(mv.who) : 'new faces')); lastAuto = ''; setTimeout(tick, 400); return; }
-          if (res) did(Object.assign({}, res, { text: '' }), mv.who ? who(mv.who) : 'It is done'); else openSheet('now'); } });
+          const job = res && res.job && C.JOBS[res.job], item = res && res.item && D.gear[res.item];   // the words were played in the scene: the card says what came of them
+          if (res) did(Object.assign({}, res, { text: '' }), mv.who ? who(mv.who) : 'It is done', [].concat(job ? ['New quest: ' + job.name + '.', job.steps[0].text + '.'] : [], item ? ['You received: ' + item.name + '.'] : []), true); else openSheet('now'); } });
     }
 
     // ---------- the tick: the Story button, and opening by itself when something waits ----------

@@ -183,6 +183,7 @@ window.GAME_DATA.gear = {
   runner_seal: { name: 'Runner\'s Seal', slot: 'Accessory', desc: 'A Syndicate runner\'s brass seal. +4% crit chance, +3 mana.', crit: 4, statMods: { mana: 3 }, token: 'syndicate' },
   ward_seal:   { name: 'Novice\'s Ward-Seal', slot: 'Accessory', desc: 'A Synod novice\'s wax seal. +5% Resist, +0.3 Magic.', res: 5, maBonus: 0.3, token: 'synod' },
   muster_coin: { name: 'Muster Coin', slot: 'Accessory', desc: 'An old army coin, the king\'s face worn smooth. +3 max HP, +3% crit chance.', crit: 3, statMods: { hp: 3 }, token: 'broken_banner' },
+  watchers_knot: { name: 'Watcher\'s Knot', slot: 'Accessory', desc: 'A Warden\'s green cord, tied by the captain. +3 max HP, +4% crit chance.', crit: 4, statMods: { hp: 3 }, token: 'canopy' },
   candle_token:{ name: 'Candle-Token', slot: 'Accessory', desc: 'A Hearth-Friend\'s stub of candle. +0.6 Magic, +3% Resist.', maBonus: 0.6, res: 3, token: 'hearthwatch' }
 };
 

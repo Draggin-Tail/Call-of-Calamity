@@ -132,7 +132,8 @@
     wood_elf: { title: 'The fallen grove', steps: C.GUIDE_ELF, home: 'seedwatch', card: 'village card', zone: 'greatwood', won: 'g_grove', foes: C.GUIDE_FOES_ELF,
       at: { gear: 'seedwatch', fight: 'greatwood', watch: 'sylvan_watch', ashbark: 'tanglewick' },
       farewell: { title: 'The forest is yours', text: 'The grove is gone, and the clans are arguing about why. Nobody will tell you where to go now. A few ways to begin:',
-        points: ['Follow the leads you were given. Thornwarden Keep and Thistledown are on your map now.',
+        points: ['Go back to Sylvan Watch. Captain Rhosyn is asking for people who have stood in front of the grey.',
+          'Follow the leads you were given. Thornwarden Keep and Thistledown are on your map now.',
           'Walk to the villages. Tanglewick, Bramblewick and Cradlepine trade, and their taverns talk.',
           'Fight on the road to make your people stronger, and recruit more at Sylvan Watch.',
           'Save from the Menu whenever you like. Help there keeps every tip you have seen.'] } }
