@@ -192,6 +192,11 @@ LOOKS = {
     ('human', 'shaman'): {'src': 'human_shaman.jpg', 'cloth': 'hide', 'tall': 245},
     ('human', 'shaman_f'): {'src': 'human_shaman_f.jpg', 'cloth': 'hide'},
 }
+# the Heralds of the Last Day (the relic chapter): one sheet each, as for named characters; sizes and weapons are KEY_RELIC in sprites.js
+LOOKS.update({('npc', k): {'src': f'npc_{k}.jpg'} for k in (
+    'dunmore', 'vesk', 'pell_tarrow', 'wren_holloway', 'everard', 'healed', 'healed_f', 'herald_listener', 'herald_listener_f',
+    'herald_crier', 'herald_crier_f', 'herald', 'herald_f', 'hand_of_the_saint', 'hand_of_the_saint_f')})
+LOOKS[('npc', 'healed_f')]['shift'] = {(1, 2): 26}          # hit, her raised foot pulled her to one side
 
 
 def cut_one(rgb):
@@ -740,6 +745,7 @@ def build(race, look, d):
     sheets = {t: Image.new('RGBA', (CELL * 4, CELL * 4)) for t in (('npc',) if race == 'npc' else ('ally', 'enemy'))}   # a named character has one sheet for both sides
     for (r, c), f in figs.items():
         ax, ay = stands_at(f, c == 3 and r % 2)
+        ax -= d.get('shift', {}).get((r, c), 0) / s                              # moved right by this much in the cell
         zone = zones((r, c), at[(r, c)], f.shape, pic.shape[1], d['head'], d.get('hat') or look in ('inquisitor', 'inquisitor_f', 'ranger_f')) if at else None
         for t, sh in sheets.items():
             g = red_cloth(f, d.get('green'), d.get('sat', 24), d.get('deep'), d.get('cloth'), d.get('bit', 250), d.get('both'), d.get('beard', 0), zone, d.get('teal')) if t == 'enemy' else f

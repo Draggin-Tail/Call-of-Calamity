@@ -248,11 +248,18 @@
     sel_vaurith: { k: 2.511, tall: 0.712, boss: true },
     oth_merrow: { k: 2.636, tall: 0.657, boss: true },
     morgrath: { k: 2.764, tall: 0.647, boss: true },
-    dravenna: { k: 2.315, tall: 0.873, boss: true } };
+    dravenna: { k: 2.315, tall: 0.873, boss: true },
+    ysmerel: { k: 3.864, tall: 0.523, boss: true } };
   // Named characters: one sheet for both sides, key/npc/<id>.png, and the weapon each attacks with (Aldo and Teodor use their fists)
   const KEY_NPC = { aldo: null, teodor: null, agathe: 'mace', aldric: 'mace', brielle: 'staff', corisande: 'wand', corley: 'sword', crane: 'dagger', dov: 'dagger', harrow: 'staff', harte: 'sword', hask: 'sword', ilvane: 'wand', kit: 'bow', maren: 'mace', marsh: 'crossbow', nell: 'bow', old_standard: 'halberd', osric: 'halberd', rook: 'sword', thorne: 'mace', tobb: 'mace', tobin: 'bow', vell: 'axe', voss: 'sword', wen: 'staff', wil: 'dagger', ysolde: 'rapier', aldous: false, aldous_possessed: false }; // false: his hands stay empty whatever he carries
   // What a unit attacks with is what it has equipped (weapon family -> picture); its class's own weapon stands in when that isn't known.
   const KEY_ARMS = { sword: 'sword', mace: 'mace', dagger: 'dagger', wand: 'wand', handxbow: 'handxbow', javelin: 'javelin', axe: 'axe', greatsword: 'greatsword', katana: 'katana', maul: 'maul', bow: 'bow', crossbow: 'crossbow', staff: 'staff', polearm: 'halberd', spear: 'spear', instrument: 'lute' };
+  // The Heralds of the Last Day (relic chapter), sheets like the named characters'. size: a dwarf, a goblin and a girl stand smaller.
+  // weapon: what they swing when the fight doesn't say (a proposal); false: the hands stay empty whatever they carry.
+  const KEY_RELIC = { dunmore: { weapon: 'mace' }, vesk: { weapon: 'dagger' }, pell_tarrow: { weapon: 'dagger' }, everard: { weapon: 'sword' }, wren_holloway: { weapon: false, size: .84 },
+    healed: { weapon: false, size: 1.05 }, healed_f: { weapon: false, size: .8 }, herald_listener: { weapon: 'dagger' }, herald_listener_f: { weapon: 'dagger', size: .84 },
+    herald_crier: { weapon: 'staff' }, herald_crier_f: { weapon: 'staff' }, herald: { weapon: 'staff' }, herald_f: { weapon: 'staff' },
+    hand_of_the_saint: { weapon: 'mace' }, hand_of_the_saint_f: { weapon: 'mace' } };
   // where the fist closes on each picture, px in from its left end (tools/key_sprites/build.py weapons() prints these)
   const KEY_HOLD = { sword: 17, dagger: 16, axe: 21, mace: 18, katana: 17, greatsword: 22, maul: 31, spear: 80, halberd: 78, javelin: 68, claws: 38, bow: 28, crossbow: 51, handxbow: 15, staff: 74, wand: 15, lute: 25, rapier: 17 };
   const KEY_EDGE = ['axe', 'halberd', 'katana']; // one cutting edge, drawn on the picture's lower side
@@ -290,6 +297,7 @@
     if (!u || !u.job) return null;
     if (GAI && !u.totem && window.PORT && PORT.npcId) {
       const id = PORT.artId ? PORT.artId(u) : PORT.npcId((u.build && u.build.name) || u.n || u.name);   // a comrade by id, anyone else by name
+      if (KEY_ART && KEY_RELIC[id]) { const ks = poseSheet('key/npc/' + id, { grip: 'B', ...KEY_RELIC[id] }, u); if (ks) ks.k *= KEY_RELIC[id].size || 1; if (ks !== undefined) return ks; }
       if (GAI_NPC.includes(id)) { const ks = KEY_ART ? poseSheet('key/npc/' + id, { weapon: KEY_NPC[id], grip: 'B' }, u) : undefined; if (ks !== undefined) return ks;
         const l = LPC ? lpcSheet('npc/' + id) : undefined; if (l !== undefined) return l; const q = load('gai/npc/' + id); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
     }
