@@ -72,7 +72,7 @@ const RULES = [
   [/^data\/big_props\.js$/, 'tprop_ground tmaps tcity tplaces tscenes tsiege'],
   [/^item_icons\.js$|^icons\.png$/, 'ticons'],
   [/^(sprites\.js|sprites\/)/, 'tlpc_sprites tmonster_art tkey_sprites telf_art'],
-  [/^(portraits\.js|portraits)/, 'tnpc telf_art'],
+  [/^(portraits\.js|portraits)/, 'tnpc telf_art trelic_busts'],
   [/^data\/meet_classes\.js$/, 'tmeet_classes'],
 ];
 // shell.js, story_screens.js and index.html hold many screens: name that screen's test as well.

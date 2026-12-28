@@ -331,12 +331,30 @@
     agathe: /\bAgathe\b/, old_standard: /\bOld Standard\b/, hask: /\bHask\b/, wil: /\bWil( Fenn)?\b|\bKing Wil\b/, brielle: /\bBrielle\b/, harte: /\bHarte\b/, teodor: /\bTeodor\b/,
     marsh: /\bHester Marsh\b|\bAgent Marsh\b/, vell: /\bCassia Vell\b|\bWarden Vell\b/, rook: /\bMags Rook\b|\bSergeant Rook\b/, kit: /\bKit Ashby\b/, nell: /^Nell\b/, tobin: /\bTobin Reed\b|^Tobin\b/,
     aldo: /\bBrother Aldo\b/, aldric: /\bNovice Aldric\b/, corley: /\bCorley\b/, maren: /\bMaren\b/, tobb: /\bTobb\b/, wen: /\bOld Wen\b/, dov: /\bDov Quill\b/, ysolde: /\bYsolde\b/ };
+  // The Heralds and the Vigil (design/heralds_and_vigil.md; art 2026-12-27): their people, the four holders once possessed, and the sixteen beings.
+  // Full names where the game already has someone else of that name (Lady Idony Calloway, Odo Brandle, Sandmaster Tamsin, Wren Chalk, Rhea Dunmore).
+  // The rank and file are matched on the start of the name ('Vigil Watcher'), and a woman gets the id with _f (NPC_F). Loaded only when first needed.
+  const RELIC = { seraphine_possessed: /^(?=.*\bpossessed\b).*\bSeraphine\b/i, sabine_possessed: /^(?=.*\bpossessed\b).*\bMother Sabine\b/i,
+    aldous_possessed: /^(?=.*\bpossessed\b).*\bBrother Aldous\b/i, vesk_possessed: /^(?=.*\bpossessed\b).*\bVesk\b/i,
+    seraphine: /\bSeraphine\b/, rhys: /\bCaptain Rhys\b|\bRhys Calloway\b/, sabine: /\bMother Sabine\b|\bSabine Corr\b/, ancel: /\bSister Ancel\b|\bAncel Varr\b/,
+    tamsin_hale: /\bBrother Tamsin\b|\bTamsin Hale\b/, maelle: /\bMaelle\b/, aldous: /\bBrother Aldous\b|\bAldous Fenn\b/, dunmore: /\bDunmore the Hand\b/,
+    vesk: /\bVesk\b/, pell_tarrow: /\bPell Tarrow\b/, wren_holloway: /\bWren Holloway\b/, odo: /\bCaptain Odo\b|\bOdo Brask\b/,
+    lamp_bearer: /^Lamp-[Bb]earer\b/, vigil_pilgrim: /^Vigil Pilgrim\b/, vigil_watcher: /^Vigil Watcher\b/, vigil_sentinel: /^Vigil Sentinel\b/,
+    vigil_sealbearer: /^Vigil Sealbearer\b/, vigil_lightbearer: /^Vigil Lightbearer\b/, herald_listener: /^Herald Listener\b/, herald_crier: /^Herald Crier\b/,
+    herald: /^Herald of the Last Day\b/, hand_of_the_saint: /^Hand of the Saint\b/, healed_f: /^(The )?Healed [Ww]oman\b/, healed: /^(The )?Healed ([Mm]an|[Oo]ne)\b/,
+    sel_vaurith: /\bSel-Vaurith\b/, oth_merrow: /\bOth-Merrow\b/, karnagh: /\bKarnagh\b/, morgrath: /\bMorgrath\b/, dravenna: /\bDravenna\b/, ysmerel: /\bYsmerel\b/,
+    uhl: /\bUhl\b/, vorumak: /\bVorumak\b/, aurael: /\bAurael\b/, thessariel: /\bThessariel\b/, veridan: /\bVeridan\b/, halvorel: /\bHalvorel\b/,
+    iriel: /\bIriel\b/, sapharel: /\bSapharel\b/, caelith: /\bCaelith\b/, nethrael: /\bNethrael\b/ };
+  const NPC_FIRST = Object.keys(NPC); Object.assign(NPC, RELIC);
+  const NPC_F = ['vigil_watcher', 'vigil_sentinel', 'vigil_sealbearer', 'vigil_lightbearer', 'herald_listener', 'herald_crier', 'herald', 'hand_of_the_saint', 'healed'];
+  const RELIC_OTHERS = /\b(Seraphine|Rhys|Calloway|Sabine|Corr|Ancel|Varr|Tamsin|Hale|Maelle|Aldous|Fenn|Vesk|Tarrow|Holloway|Odo|Brask|Hand|Saint|Sel-Vaurith|Oth-Merrow|Karnagh|Morgrath|Dravenna|Ysmerel|Uhl|Vorumak|Aurael|Thessariel|Veridan|Halvorel|Iriel|Sapharel|Caelith|Nethrael)['’]s\b/;
   const NIMG = {};
   // "Osric's man" or "Harrow's clerk" is someone else
   const NPC_OTHERS = /\b(Voss|Harrow|Osric|Corisande|Ilvane|Thorne|Crane|Agathe|Old Standard|Hask|Wil|Brielle|Harte|Teodor|Marsh|Vell|Rook|Kit|Nell|Tobin|Aldo|Aldric|Corley|Maren|Tobb|Wen|Dov|Ysolde)['’]s\b/;
-  const npcOf = name => { if (!name || NPC_OTHERS.test(name)) return null; for (const k in NPC) if (NPC[k].test(name)) return k; return null; };
+  const npcOf = name => { if (!name || NPC_OTHERS.test(name)) return null; for (const k in NPC) if (NPC[k].test(name)) return RELIC[k] && RELIC_OTHERS.test(name) ? null : k; return null; };
   // a unit's own art: a comrade's id first (design/comrade_classes.md: their own bust and figure in any class, whatever their name), else the name
-  const artOf = (u, b) => { const c = (b && b.comrade) || (u && (u.comrade || (u.build && u.build.comrade))); return c && NPC[c] ? c : npcOf((b && b.name) || (u && (u.n || u.name))); };
+  const artOf = (u, b) => { const c = (b && b.comrade) || (u && (u.comrade || (u.build && u.build.comrade))); if (c && NPC[c]) return c;
+    const k = npcOf((b && b.name) || (u && (u.n || u.name))); return NPC_F.includes(k) && (isFem(u) || isFem(b)) ? k + '_f' : k; };
   function npcImg(k) {
     let i = NIMG[k];
     if (!i) { i = NIMG[k] = new Image(); i.onload = () => { i.ok = true; for (const c in cache) { const q = c.split('|'); if ((q[4] || npcOf(q[3])) === k) delete cache[c]; } PORT.onready && PORT.onready(); }; i.src = 'portraits/npc/' + k + '.png'; }
@@ -344,7 +362,7 @@
   }
   function npcCanvas(k, team) {
     const i = npcImg(k); if (!i) return null;
-    const o = document.createElement('canvas'); o.width = o.height = 132; const c = o.getContext('2d');
+    const o = document.createElement('canvas'), big = i.naturalWidth > 132 ? 2 : 1; o.width = o.height = 132 * big; const c = o.getContext('2d'); c.scale(big, big); c.imageSmoothingQuality = 'high';
     const gr = c.createRadialGradient(66, 50, 10, 66, 66, 100); gr.addColorStop(0, team === 'E' ? '#5a2a26' : '#3a3424'); gr.addColorStop(1, '#141820');
     c.fillStyle = gr; c.fillRect(0, 0, 132, 132); c.drawImage(i, 0, 0, 132, 132); return o;
   }
@@ -363,10 +381,10 @@
   // Sexes (design/gender_art.md): every class has art for a man and a woman. The first set is men, except enchanter, songweaver and druid;
   // the other sex is <class>_f.png (or <class>_m.png for those three), in portraits_gai/ and sprites/gai/<team>/.
   // A unit's sex: `sex` ('m'/'f') on the unit or its build; else `fem` (scene casts); else the named women listed here; else a man.
-  const FEM_NAMES = [/\bAgathe\b/, /\bCalloway\b/, /\bHester\b/, /^Agent Marsh$/, /^Marsh$/, /\bCrane\b/, /\bVell\b/, /\bCassia\b/, /\bCorisande\b/, /\bIlvane\b/, /\bTavi\b/, /\bBrielle\b/, /\bHedda\b/, /\bMags\b/,
-    /^(Sergeant )?Rook$/, /\bTamsin\b/, /\bNess Tolliver\b/, /^Ness$/, /\bOrsolya\b/, /\bOttoline\b/, /\bIsaura\b/, /\bTessaly\b/, /\bYselle\b/, /\bIvy\b/, /\bEnid\b/,
+  const FEM_NAMES = [/\bAgathe\b/, /^(?!.*\bRhys\b).*\bCalloway\b/, /\bHester\b/, /^Agent Marsh$/, /^Marsh$/, /\bCrane\b/, /\bVell\b/, /\bCassia\b/, /\bCorisande\b/, /\bIlvane\b/, /\bTavi\b/, /\bBrielle\b/, /\bHedda\b/, /\bMags\b/,
+    /^(Sergeant )?Rook$/, /^(?!Brother ).*\bTamsin\b(?! Hale)/, /\bNess Tolliver\b/, /^Ness$/, /\bOrsolya\b/, /\bOttoline\b/, /\bIsaura\b/, /\bTessaly\b/, /\bYselle\b/, /\bIvy\b/, /\bEnid\b/,
     /\bMavis\b/, /\bMother Sable\b/, /\bNeve\b/, /\bOndine\b/, /\bRhea\b/, /\bSister (Moll|Wick)\b/, /\bTess Rooke\b/,
-    /^Hearthwatch sister$/, /^(A |The )?[Gg]irl$/, /^The (girl's )?mother$/, /^Townswoman$/, /^Lady$/, /^Queen\b/, /^The eldest Partner$/, /^A Factor$/];
+    /^Hearthwatch sister$/, /^(A |The )?[Gg]irl$/, /^The (girl's )?mother$/, /^Townswoman$/, /^Lady$/, /^Queen\b/, /\bSeraphine\b/, /\bMother Sabine\b/, /\bSister Ancel\b/, /\bMaelle\b/, /\bWren Holloway\b/, /^Lamp-[Bb]earer\b/, /^The eldest Partner$/, /^A Factor$/];
   const GAI_CLS = ['squire','scout','acolyte','apprentice','warrior','sentinel','bulwark','rogue','monk','berserker','archer','marksman','tracker','cleric','druid','shaman','wizard','necro','enchanter','bard',
     'shadowknight','shadowmage','warlord','assassin','songweaver','spellbow','paladin','blood_knight','warden','siegebreaker','zen_archer','ranger','beastlord','ascetic','inquisitor','stormcaller'];
   const BASE_F = ['enchanter', 'songweaver', 'druid'];   // classes whose first art is a woman
@@ -418,7 +436,7 @@
     classes: () => Object.keys(CLS), races: () => Object.keys(RACE)
   };
   window.PORT = PORT;
-  Object.keys(NPC).forEach(npcImg);   // load the NPC busts up front so the first scene or battle already has them
+  NPC_FIRST.forEach(npcImg);   // load the NPC busts up front so the first scene or battle already has them
   // monsters and summons have one portrait each (2026-11-29), shown for both teams
   const GAI_MON = MON.concat(['spirit_warder', 'dread_wraith', 'skeleton', 'skeleton_archer', 'bone_golem', 'snow_wolf', 'frost_bear', 'frost_spider', 'venom_spider', 'ice_golem', 'frost_colossus', 'water_elemental', 'bog_ooze', 'giant_bat', 'scorpion', 'marsh_crab', 'man_eater', 'acid_ooze', 'cave_worm', 'imp', 'watching_eye', 'mimic', 'minotaur', 'crowned_slime', 'venom_imp', 'storm_eye', 'iron_mimic', 'gilded_mimic', 'lava_minotaur', 'ember_crowned_slime', 'shadow_wolf', 'ironhide_bear', 'vampire_bat', 'echo_bat', 'vine_scorpion', 'sun_scorpion', 'crystal_crab', 'pearl_crab', 'nightshade', 'blood_lily', 'grave_worm', 'ironjaw_worm', 'moss_golem', 'moss_jelly', 'plague_ghoul', 'fallen_zealot', 'mad_wisp', 'mourning_dryad', 'venom_archer', 'spellbone_archer', 'venom_whelp', 'shadow_whelp', 'void_drake', 'radiant_drake', 'mire_basilisk', 'jade_basilisk', 'void_maw', 'fungal_maw', 'storm_imp', 'storm_minotaur', 'radiant_eye', 'radiant_crowned_slime']);
   const sexes = j => [j, artKey(j, !BASE_F.includes(j))];
