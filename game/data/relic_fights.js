@@ -38,7 +38,8 @@
     steps: [
       { narrate: 'The road ends at a dry well in a hollow that belongs to no one. Hundreds of people stand around it in the dusk, and not one of them is talking.' },
       { enter: 'p0', from: [5, 13], at: [5, 10], wait: false }, { wait: 260 }, { enter: 'sabine', from: [6, 13], at: [6, 10], wait: false }, { wait: 260 },
-      { enter: 'p1', from: [5, 13], at: [4, 11], wait: false }, { wait: 260 }, { enter: 'p2', from: [5, 13], at: [6, 11], wait: false }, { wait: 260 }, { enter: 'p3', from: [5, 13], at: [5, 12] },
+      { enter: 'p1', from: [5, 13], at: [4, 11], wait: false }, { wait: 260 }, { enter: 'p2', from: [5, 13], at: [6, 11], wait: false }, { wait: 260 }, { enter: 'p3', from: [5, 13], at: [5, 12], wait: false }, { wait: 260 },
+      { enter: 'p4', from: [5, 13], at: [3, 11], wait: false }, { wait: 260 }, { enter: 'p5', from: [6, 13], at: [7, 11] },
       { say: 'sabine', text: 'Do not count them. Look at their faces.' },
       { narrate: 'Farmers, soldiers, a bride with the ribbons still in her hair. Every one of them has a small gray thumbprint on the brow.' },
       { face: 'p0', to: 'wren' }, { face: 'sabine', to: 'wren' }, { face: 'wren', to: 'p0' },
@@ -90,7 +91,7 @@
     { say: 'sabine', text: 'Light keep us. Stand! All of you, stand!' }] };
 
   const ending = (party, lives) => ({ id: 'relic_well_end', map: 'boss_pilgrims_well', place: 'The Pilgrim\'s Well', time: 'Night',
-    cast: party.map((b, i) => ({ id: 'p' + i, name: b.name, primary: b.primary, race: b.race, sex: b.sex, team: 'P', at: [[5, 7], [4, 9], [6, 9], [5, 10]][i], face: 'up' }))
+    cast: party.map((b, i) => ({ id: 'p' + i, name: b.name, primary: b.primary, race: b.race, sex: b.sex, team: 'P', at: [[5, 7], [4, 9], [6, 9], [5, 10], [3, 10], [7, 10]][i], face: 'up' }))
       .concat([at(sabine, [7, 8], 'up'), at(wren, [3, 7], 'right'), at(everard, [8, 6], 'left')], lives ? [at(aldous, [5, 5], 'down')] : [], crowd),
     steps: [
       { narrate: 'Oth-Merrow folds up slowly, blade over blade, like hands at the end of a prayer. Then the well takes it back.' },
@@ -123,29 +124,27 @@
       next: [{ exit: 'aldous' }] } };
 
   // ---- the fight ----
-  const healed = (id, name, kind, sex, xy, hp) => ({ id, name, kind, sex, at: xy, hp: hp || 0.8, power: 0.45, healed: true });
+  const healed = (id, name, kind, sex, xy, hp) => ({ id, name, kind, sex, at: xy, hp: hp || 0.8, power: 0.6, healed: true });
   D.bosses.oth_merrow = {
     name: 'Brother Aldous Wray', class: 'cleric', map: 'boss_pilgrims_well', forms: true, recover: 1,
-    testLevel: 20, partyLv: 20, testGear: 5, testParty: [['warrior', 'Brannock', 'm'], ['archer', 'Isla', 'f'], ['cleric', 'Oswin', 'm'], ['wizard', 'Corra', 'f']],
+    testLevel: 20, partyLv: 20, testGear: 5, testParty: [['warrior', 'Brannock', 'm'], ['archer', 'Isla', 'f'], ['cleric', 'Oswin', 'm'], ['wizard', 'Corra', 'f'], ['paladin', 'Wynne', 'f'], ['rogue', 'Tamlin', 'm']],
     breath: { hp: 0.25, mana: 0.35, fallen: 0.3 },   // what the party gets back at each scene
     rise: { turns: 4, hp: 0.4 },                     // the healed get up after this many of his turns
-    spare: { turns: 3, power: 0.7 },                 // shielded this many of its turns, the beaten man breaks its hold: its power falls to this
-    lines: { slip: ['The healed falter, and look about them.', 'Aldous says a name. One of the healed turns her head.'], loose: 'Oth-Merrow\'s hold breaks! The healed sit down where they are, and weep.',
+    spare: { turns: 5, power: 0.7 },                 // shielded this many of its turns, the beaten man breaks its hold: its power falls to this
+    lines: { slip: ['The healed falter, and look about them.', null, 'Aldous says a name. One of the healed turns her head.'], loose: 'Oth-Merrow\'s hold breaks! The healed sit down where they are, and weep.',
       lost: 'Aldous is dead. Oth-Merrow sighs, and draws itself up.' },
     pour: { ability: 'boss_pour', need: 80, warn: 'The bowl begins to run over.', lands: 'The water comes down like a wall!' },
     mercy: { ability: 'boss_mercy', need: 80, pose: 'special1', warn: 'Oth-Merrow lifts both blades and crosses them above its head.', lands: 'The blades open!' },
     hurt: { ability: 'boss_hurt', need: 80, pose: 'special2', warn: 'Oth-Merrow\'s ribs begin to open.', lands: 'The ribs stand open, and draw everything in!' },
     company: [
-      { id: 'dunmore', name: 'Dunmore the Hand', kind: 'blood_knight', sex: 'm', at: [7, 6], hp: 1.1, power: 0.75 },
-      { id: 'hand', name: 'Hand of the Saint', kind: 'inquisitor', sex: 'm', at: [3, 6], hp: 0.9, power: 0.65 },
+      { id: 'dunmore', name: 'Dunmore the Hand', kind: 'blood_knight', sex: 'm', at: [7, 6], hp: 1.6, power: 0.95 },
       healed('everard', 'Captain Everard Strake', 'warrior', 'm', [5, 7], 1), healed('man', 'Healed farmer', 'squire', 'm', [4, 7]), healed('woman', 'Healed carter', 'scout', 'f', [7, 7])],
     phases: [
-      { name: 'Brother Aldous Wray', is: 'Healer', class: 'cleric', sex: 'm', hp: 2.2, power: 0.6, pace: 1.1, mv: 2, skills: ['boss_water'] },
-      { name: 'Brother Aldous, possessed', is: 'Possessed', class: 'cleric', sex: 'm', hp: 4.4, power: 0.68, pace: 1.6, mv: 4, skills: ['boss_touch'], plan: ['pour'], rushEvery: 3, marks: 2,
+      { name: 'Brother Aldous Wray', is: 'Healer', class: 'cleric', sex: 'm', hp: 4, power: 0.7, pace: 1.4, mv: 2, skills: ['boss_water'] },
+      { name: 'Brother Aldous, possessed', is: 'Possessed', class: 'cleric', sex: 'm', hp: 7.6, power: 0.9, pace: 2.1, mv: 4, skills: ['boss_touch'], plan: ['pour'], rushEvery: 3, marks: 3,
         falls: 'Aldous falls to one knee.', scene: drink },
-      { name: 'Oth-Merrow, the Kind Knife', is: 'Demon', class: 'barrow_king', skin: 'oth_merrow', size: 3, hp: 3.0, power: 0.58, pace: 1.7, mv: 4, skills: ['boss_reap', 'boss_pity'], plan: ['mercy', 'hurt'], rushEvery: 3, marks: 2,
-        falls: 'The bowl slips from his fingers.', scene: cross, leaves: { id: 'aldous', name: 'Brother Aldous Wray', class: 'cleric', sex: 'm', hp: 2, left: 0.7 },
-        arrive: [{ id: 'hand2', name: 'Hand of the Saint', kind: 'necro', sex: 'f', at: [2, 5], hp: 0.8, power: 0.6 }] }],
+      { name: 'Oth-Merrow, the Kind Knife', is: 'Demon', class: 'barrow_king', skin: 'oth_merrow', size: 3, hp: 5.2, power: 0.72, pace: 2.2, mv: 4, skills: ['boss_reap', 'boss_pity'], plan: ['mercy', 'hurt'], rushEvery: 3, marks: 3,
+        falls: 'The bowl slips from his fingers.', scene: cross, leaves: { id: 'aldous', name: 'Brother Aldous Wray', class: 'cleric', sex: 'm', hp: 2, left: 0.7 } }],
     react: { ability: 'boss_fold', near: 1, say: 'Something answers the blow.' }
   };
 

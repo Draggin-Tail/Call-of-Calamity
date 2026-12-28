@@ -359,13 +359,13 @@
     if (window.SPR && SPR.revive) SPR.revive(s);
   }
   const fallen = () => units.filter(s => s.healed && s.hp <= 0);
-  // The hold: he stays a door while his own beaten follower lives and is shielded. Three turns of that and the healed are let go.
+  // The hold: he stays a door while his own beaten follower lives and is shielded. Enough turns of that (spare.turns) and the healed are let go.
   function hold() {
     const m = B.spared; if (!m || B.loose) return;
     if (m.hp <= 0) { if (!B.lost) { B.lost = true; said(B.def.lines.lost); } return; }
     if (!alive().some(f => isPartyU(f) && dist(f, m) <= 1)) return;
     B.slip = (B.slip || 0) + 1;
-    if (B.slip < B.def.spare.turns) return said(B.def.lines.slip[B.slip - 1]);
+    if (B.slip < B.def.spare.turns) { const l = B.def.lines.slip[B.slip - 1]; if (l) said(l); return; }
     B.loose = true; said(B.def.lines.loose);
     const u = B.u, S = B.def.spare; u.pa *= S.power; u.ma *= S.power; u.cast = null; u.rushWait = 1;
     for (const s of units.filter(q => q.healed)) { if (s.hp > 0) { s.hp = 0; s.dead = true; s.cast = null; LO.corpseAdd(corpses, s, ROUND()); if (window.FX) FX.death(s); } }

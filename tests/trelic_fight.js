@@ -21,13 +21,13 @@ await run(()=>{window.ai=async()=>{};window.FX=null;GAME_DATA.combatRules.ai.thi
   window.fell=(u,w)=>{hurt(w,u,999999,{n:'t',k:'dmg',parts:[],tags:[],ignore:true});checkEnd()};
   window.next=async()=>{for(let i=0;i<200&&!SCENE;i++){if(!busy&&!isAI(active))endTurn();else nextTurn();await sleep(10)}const id=SCENE&&SCENE.sc.id;Battle.skipScene();return id}});
 
-r=await run(async()=>{const g=go(),u=g.u,first={n:u.n,size:u.size||1,foes:alive().filter(q=>q.baseTeam==='E').length,healed:units.filter(q=>q.healed).length};const w=g.party[0];w.hp=10;
-  fell(u,w);const held={hp:u.hp,over,paused:BOSS.paused()};const id1=await next();const two={n:u.n,hp:u.hp===u.max,phase:BOSS.state().phase,w:w.hp};
-  fell(u,w);const id2=await next();const s=BOSS.state().spared,three={n:u.n,size:u.size,skin:u.skin,cells:bodyCells(u).length,mine:bodyCells(u).every(([x,y])=>at(x,y)===u),shared:alive().some(q=>q!==u&&covers(u,q.x,q.y)),aldous:s&&s.hp>0&&s.prone&&!isPartyU(s)};
+r=await run(async()=>{const g=go(),u=g.u,first={party:g.party.length,n:u.n,size:u.size||1,foes:alive().filter(q=>q.baseTeam==='E').length,healed:units.filter(q=>q.healed).length};const w=g.party[0];w.hp=10;
+  fell(u,w);const held={hp:u.hp,over,paused:BOSS.paused()};const id1=await next();const two={foes:alive().filter(q=>q.baseTeam==='E').length,n:u.n,hp:u.hp===u.max,phase:BOSS.state().phase,w:w.hp};
+  fell(u,w);const id2=await next();const s=BOSS.state().spared,three={foes:alive().filter(q=>q.baseTeam==='E').length,n:u.n,size:u.size,skin:u.skin,cells:bodyCells(u).length,mine:bodyCells(u).every(([x,y])=>at(x,y)===u),shared:alive().some(q=>q!==u&&covers(u,q.x,q.y)),aldous:s&&s.hp>0&&s.prone&&!isPartyU(s)};
   fell(u,w);return{first,held,id1,two,id2,three,over,won:Battle.last&&Battle.last.won,lives:Battle.last.guests.some(q=>q.id==='aldous'&&q.alive)}});
-ok('it opens with Aldous, his circle and the healed',r.first.n==='Brother Aldous Wray'&&r.first.size===1&&r.first.foes===6&&r.first.healed===3,r);
+ok('it opens with Aldous, his circle and the healed',r.first.n==='Brother Aldous Wray'&&r.first.size===1&&r.first.party===6&&r.first.foes===5&&r.first.healed===3,r);
 ok('no blow skips a form: he stops at his last point, and a scene brings the next with health of its own',r.held.hp===1&&!r.held.over&&r.held.paused&&r.id1==='relic_well_drink'&&/possessed/.test(r.two.n)&&r.two.hp&&r.two.phase===1&&r.two.w>10,r);
-ok('Oth-Merrow fills three hexes, shares none of them, and leaves Aldous lying near',r.id2==='relic_well_cross'&&/^Oth-Merrow/.test(r.three.n)&&r.three.size===3&&r.three.cells===3&&r.three.mine&&!r.three.shared&&r.three.aldous,r);
+ok('Oth-Merrow fills three hexes, shares none of them, and leaves Aldous lying near',r.id2==='relic_well_cross'&&/^Oth-Merrow/.test(r.three.n)&&r.three.size===3&&r.three.cells===3&&r.three.mine&&!r.three.shared&&r.three.aldous&&r.two.foes<=5&&r.three.foes<=5,r);
 ok('only the last form ends the fight, and Aldous is told alive',r.over&&r.won&&r.lives,r);
 
 r=await run(async()=>{const g=go(),u=g.u,[w,a]=g.party;fell(u,w);await next();fell(u,w);await next();u.x=5;u.y=7;for(const q of units)if(q!==u&&q.hp>0&&q!==w&&q!==a){q.x=0;q.y=1+units.indexOf(q)%4}
@@ -42,9 +42,9 @@ r=await run(async()=>{const g=go(),u=g.u,h=units.find(q=>q.healed),w=g.party[0];
 ok('the healed fall and get up again',r.down===0&&r.n===4&&r.hp>0&&!r.over,r);
 
 r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;fell(u,w);await next();fell(u,w);await next();const s=BOSS.state().spared,pa=u.pa,t=async()=>{turn(u);u.cast=null;u.rushWait=9;await BOSS.turn(u)};
-  w.x=0;w.y=12;for(const q of g.party)if(dist(q,s)<=1){q.x=11;q.y=11}await t();const alone=BOSS.state().slip||0;const [x,y]=nbrs(s.x,s.y).find(([x,y])=>inb(x,y)&&!at(x,y)&&!ROCKS.includes(x+','+y));w.x=x;w.y=y;await t();await t();await t();
-  const up=units.filter(q=>q.healed&&q.hp>0).length;for(let i=0;i<6;i++)await t();return{alone,loose:BOSS.state().loose,weaker:u.pa<pa,up,still:units.filter(q=>q.healed&&q.hp>0).length,over}});
-ok('shielding the beaten Aldous for three of its turns breaks its hold: it weakens and the healed stay down',r.alone===0&&r.loose&&r.weaker&&r.up===0&&r.still===0&&!r.over,r);
+  w.x=0;w.y=12;for(const q of g.party)if(dist(q,s)<=1){q.x=11;q.y=11}await t();const alone=BOSS.state().slip||0;const [x,y]=nbrs(s.x,s.y).find(([x,y])=>inb(x,y)&&!at(x,y)&&!ROCKS.includes(x+','+y));w.x=x;w.y=y;for(let i=0;i<4;i++)await t();const early=BOSS.state().loose;await t();
+  const up=units.filter(q=>q.healed&&q.hp>0).length;for(let i=0;i<6;i++)await t();return{alone,early,loose:BOSS.state().loose,weaker:u.pa<pa,up,still:units.filter(q=>q.healed&&q.hp>0).length,over}});
+ok('shielding the beaten Aldous for five of its turns breaks its hold: it weakens and the healed stay down',r.alone===0&&!r.early&&r.loose&&r.weaker&&r.up===0&&r.still===0&&!r.over,r);
 
 r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;fell(u,w);await next();fell(u,w);await next();const s=BOSS.state().spared;hurt(units.find(q=>q.baseTeam==='E'&&q!==u&&q.hp>0),s,9999,{n:'t',k:'dmg',parts:[],tags:[],ignore:true});checkEnd();const lost=over;
   const out={lost};for(const [i,k] of [[0,'mercy'],[1,'hurt']]){turn(u);u.cast=null;u.rushWait=0;BOSS.state().step=i;const [x,y]=(()=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(inb(x,y)&&!at(x,y)&&!ROCKS.includes(x+','+y)&&dist(u,{x,y})===2)return[x,y]})();w.x=x;w.y=y;w.hp=w.max;await BOSS.turn(u);
