@@ -45,7 +45,7 @@ ok('the broken pillars are not left on the map for the next fight',r.clean,r);
 r=await run(()=>{const n=h=>{const g=go(h);return{foes:alive().filter(q=>q.baseTeam==='E'&&!q.obj).length,rhys:units.some(q=>/Rhys/.test(q.n)),hurt:g.party.every(q=>q.hp<q.max)}};return{record:n('record'),bargain:n('bargain'),force:n('force')}});
 ok('the answers: a Sentinel walks away; the Captain stands aside and the light burns you; or all of them',r.record.foes===4&&r.record.rhys&&!r.record.hurt&&r.bargain.foes===4&&!r.bargain.rhys&&r.bargain.hurt&&r.force.foes===5&&!r.force.hurt,r);
 
-await p.reload();await p.waitForTimeout(2500);await p.click('text=Boss fight: Harrowmere');await p.waitForTimeout(600);
+await p.reload();await p.waitForTimeout(2500);await p.click('text=Boss fight: Harrowmere');await p.waitForTimeout(500);await p.click('button:text-is("Continue")');await p.waitForTimeout(600);
 for(let i=0;i<150;i++){const s=await run(()=>SCENE&&{ch:document.querySelectorAll('#scDlg .ch button').length});if(!s)break;if(s.ch)await p.click('#scDlg .ch button >> nth=0');else await run(()=>sceneTap());await p.waitForTimeout(90)}
 await p.waitForTimeout(900);r=await run(()=>({foes:units.filter(u=>u.baseTeam==='E'&&!u.obj).length,obj:objText()}));
 ok('the title button plays the opening and starts the fight the answer gives',r.foes===4&&/Seraphine/.test(r.obj),r);
