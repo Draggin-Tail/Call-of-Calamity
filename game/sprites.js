@@ -242,7 +242,13 @@
     radiant_eye: { k: 1.245, tall: 0.762, fly: true },
     mimic: { k: 1.238, tall: 0.690, at: .88 },
     iron_mimic: { k: 1.274, tall: 0.650, at: .88 },
-    gilded_mimic: { k: 1.259, tall: 0.678, at: .88 } };
+    gilded_mimic: { k: 1.259, tall: 0.678, at: .88 },
+    // the Heralds' and the Vigil's demons and angels; boss: 400 px cells and a second sheet, <id>_sp.png, with its two special moves
+    karnagh: { k: 2.960, tall: 0.604, boss: true },
+    sel_vaurith: { k: 2.511, tall: 0.712, boss: true },
+    oth_merrow: { k: 2.636, tall: 0.657, boss: true },
+    morgrath: { k: 2.764, tall: 0.647, boss: true },
+    dravenna: { k: 2.315, tall: 0.873, boss: true } };
   // Named characters: one sheet for both sides, key/npc/<id>.png, and the weapon each attacks with (Aldo and Teodor use their fists)
   const KEY_NPC = { aldo: null, teodor: null, agathe: 'mace', aldric: 'mace', brielle: 'staff', corisande: 'wand', corley: 'sword', crane: 'dagger', dov: 'dagger', harrow: 'staff', harte: 'sword', hask: 'sword', ilvane: 'wand', kit: 'bow', maren: 'mace', marsh: 'crossbow', nell: 'bow', old_standard: 'halberd', osric: 'halberd', rook: 'sword', thorne: 'mace', tobb: 'mace', tobin: 'bow', vell: 'axe', voss: 'sword', wen: 'staff', wil: 'dagger', ysolde: 'rapier' };
   // What a unit attacks with is what it has equipped (weapon family -> picture); its class's own weapon stands in when that isn't known.
@@ -257,6 +263,7 @@
     hit: { n: 2, ms: 140, p: [6, 6] }, death: { n: 4, ms: 190, p: [6, 6, 7, 7] } };
   const KEY_FLY = { ...KEY, idle: { n: 4, ms: 260, p: [0, 1, 2, 3] }, walk: { n: 4, ms: 110, p: [0, 1, 2, 3] } };
   const KEY_GIANT = { ...KEY, slam: { n: 6, ms: 100, p: [4, 4, 5, 5, 5, 5] } }; // the Frost Colossus brings its fists down
+  const KEY_BOSS = { ...KEY, special1: { n: 6, ms: 130, p: [16, 17, 17, 18, 18, 19] }, special2: { n: 6, ms: 130, p: [20, 21, 21, 22, 22, 23] } }; KEY_BOSS.slam = KEY_BOSS.special1; // poses from 16 on are on the second sheet
   const KEY_AIM = { ...KEY, attack: { n: 4, ms: 105, p: [5, 5, 5, 5] } }; // a bow or crossbow is held out, not swung
   // B: the sheets from 2026-12-23 on, where the front strike is a level thrust.
   const KEY_GRIP_B = { 4: [.362, .09, -42], 5: [.105, .355, 176], 12: [.635, .095, -138], 13: [.885, .5, -16] };
@@ -274,8 +281,8 @@
     g.drawImage(im, 0, 0); g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(196,204,206,.26)'; g.fillRect(0, 0, w, h);
     g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); return im._grey = c; };
   const monSheet = id => { const L = KEY_ART && KEY_MON[id]; if (!L) return undefined; const q = load('key/mon/' + id);
-    if (L.arm) load('key/weapon/' + L.arm);
-    return q.ok ? { im: q, key: L, arm: L.arm, anim: L.fly ? KEY_FLY : L.arm === 'bow' ? KEY_AIM : id === 'frost_colossus' ? KEY_GIANT : KEY, f: 300, k: L.k, at: [.5, L.at || .94], tall: L.tall } : q.bad ? undefined : null; };
+    if (L.arm) load('key/weapon/' + L.arm); const sp = L.boss && load('key/mon/' + id + '_sp');
+    return q.ok ? { im: q, sp, key: L, arm: L.arm, anim: L.boss ? KEY_BOSS : L.fly ? KEY_FLY : L.arm === 'bow' ? KEY_AIM : id === 'frost_colossus' ? KEY_GIANT : KEY, f: L.boss ? 400 : 300, k: L.k, at: [.5, L.at || .94], tall: L.tall } : q.bad ? undefined : null; };
   // a race's own class art where it has it (portraits.js RACE_ART), else the human sheet
   const boardPath = (race, team, look) => { const art = window.PORT && PORT.raceArt ? PORT.raceArt(race, look, 'board') : look;
     return art === look ? 'gai/' + team + '/' + look : 'gai/' + race + '/' + team + '/' + look; };
@@ -355,12 +362,12 @@
 
   // draws one pose of a pose sheet standing on (px, py); returns the y of the head's top
   function drawKey(g, sh, A, f, s, t, side, px, py, R, top, armed) {
-    const FF = sh.f, size = R * (top ? 1.25 : 1.7) * sh.k, [ax, ay] = sh.at, pose = A.p[f] + (side.back ? 8 : 0), flip = side.right !== side.back;
+    const FF = sh.f, size = R * (top ? 1.25 : 1.7) * sh.k, [ax, ay] = sh.at, more = A.p[f] > 15 && sh.sp, ready = !more || more.ok, pose = (ready ? A.p[f] : 4) % 16 + (side.back ? 8 : 0), flip = side.right !== side.back;
     if (top) py += size * sh.tall * .45; // the flat view centres the figure, not its feet
     const breath = A === KEY.idle ? 1 + [0, .006, .012, .006][f] : 1;
     const bk = s.blink != null ? t - s.blink : -1, white = bk >= 0 && bk < BLINK * 3 && Math.floor(bk / BLINK) !== 1;
     if (bk >= BLINK * 3) s.blink = null;
-    let src = sh.im, sx = pose % 4 * FF, sy = (pose >> 2) * FF;
+    let src = more && ready ? more : sh.im, sx = pose % 4 * FF, sy = (pose >> 2) * FF;
     if (white) {
       if (!wc) wc = document.createElement('canvas');
       if (wc.width !== FF) { wc.width = FF; wc.height = FF; }
@@ -399,6 +406,7 @@
       const a = animOf(u).attack; s.act = { name: 'attack', t0: now(), dur: frames(a) * a.ms, aim }; kick();
     },
     slam(u) { const a = animOf(u).slam; if (!a) return; S(u).act = { name: 'slam', t0: now(), dur: frames(a) * a.ms, aim: null }; kick(); }, // a giant brings its fists down
+    special(u, n, t, tile) { const name = 'special' + n, a = animOf(u)[name]; if (!a) return SPR.attack(u, t, tile); const aim = t && t !== u ? { x: t.x, y: t.y } : tile || null; S(u).act = { name, t0: now(), dur: frames(a) * a.ms, aim }; kick(); }, // a boss's first or second special move
     hit(u, delay, blink) { const s = S(u), t0 = now() + (delay || 0); s.act = { name: 'hit', t0, dur: ANIM.hit.n * ANIM.hit.ms + 60 }; if (blink) s.blink = t0; kick(); },
     death(u, delay) { const s = S(u), a = animOf(u).death; s.deathAt = now() + (delay || 0); s.deathMs = a.n * a.ms; s.act = null; kick(); },
     revive(u) { const s = S(u); s.deathAt = null; s.act = null; s.blink = null; s.walkUntil = 0; s.tile = [u.x, u.y]; s.pos = null; kick(); }, // a unit called back stands up: drop the death pose
