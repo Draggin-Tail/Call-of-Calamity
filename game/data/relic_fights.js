@@ -90,7 +90,7 @@
     { say: 'boss', text: 'Thank you, Aldous. You were the kindest door I ever opened.' },
     { narrate: 'It bends down over the old man, slides both blades under him, and lifts him as if he weighed no more than a coat.' },
     { act: 'carry', ms: 1700 }, { focus: 'aldous', ms: 900 },
-    { narrate: 'It lays him on the grass behind the well, a long way from you, and folds his hands for him. Something thin and red still runs from his chest to its ribs.' },
+    { narrate: 'It lays him on the grass behind the well, a long way from you, and folds his hands for him.' },
     { say: 'boss', text: 'There. Nobody will trouble you there.' }, { focus: 'boss', ms: 600 },
     { say: 'boss', text: 'And you, poor things. All that pain, and you carry it about as though it were yours. Hold still. I will be gentle.' },
     { say: 'sabine', text: 'Light keep us. Stand! All of you, stand!' }] };
@@ -142,8 +142,8 @@
       loose: { wash: [18, 24, 70, .36], top: [8, 11, 30], low: [30, 40, 72], stars: 1, moon: 0, tint: [255, 190, 110], glow: 1.2 } },
     breath: { hp: 0.25, mana: 0.35, fallen: 0.3 },   // what the party gets back at each scene
     rise: { turns: 4, hp: 0.4 },                     // the healed get up after this many of his turns
-    hold: { mend: 0.012, power: 0.7 },               // while the man it hid lives it heals this share a turn; once he is dead its power falls to this
-    lines: { loose: 'The threads snap! The healed sit down where they are, and weep.' },
+    hold: { power: 0.7 },                            // once the man it hid is dead its power falls to this
+    lines: { loose: 'The healed sit down where they are, and weep.', cry: 'No. No, he was sleeping. I had only just got him to sleep.' },
     pour: { ability: 'boss_pour', need: 80, warn: 'The bowl begins to run over.', lands: 'The water comes down like a wall!' },
     mercy: { ability: 'boss_mercy', need: 80, pose: 'special1', warn: 'Oth-Merrow lifts both blades and crosses them above its head.', lands: 'The blades open!' },
     hurt: { ability: 'boss_hurt', need: 80, pose: 'special2', warn: 'Oth-Merrow\'s ribs begin to open.', lands: 'The ribs stand open, and draw everything in!' },

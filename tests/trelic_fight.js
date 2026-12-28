@@ -45,9 +45,9 @@ r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;fell(u,w);await next();fell
   for(const q of g.party){q.x=11;q.y=11}u.hp=1000;await t();const fed=u.hp-1000;const far=dist(u,s);u.x=5;u.y=9;const q=free=>nbrs(s.x,s.y).find(([x,y])=>inb(x,y)&&!at(x,y)&&!ROCKS.includes(x+','+y)&&!VOID.has(x+','+y));const [x,y]=q();w.x=x;w.y=y;const d0=dist(u,s);await t();const back=dist(u,s)<d0;
   let turns=0;for(let i=0;i<60;i++){const n=advance();if(n===s)turns++;if(n)n.meter=0}
   mode=w.attackId;active=w;const aim=targets(w,w.attackId,true).includes(s),card=inspectable(s),veil=s.veiled;mode=null;
-  fell(s,w);const L=BOSS.state().loose,weak=u.pa/pa;const up=units.filter(q=>q.healed&&q.hp>0).length;u.hp=1000;for(let i=0;i<6;i++)await t();return{fed,back,turns,aim,card,veil,loose:L,weak,up,still:units.filter(q=>q.healed&&q.hp>0).length,after:u.hp-1000,over}});
-ok('Oth-Merrow feeds on the man it hid, and turns back when someone comes near him; he never acts',r.fed>0&&r.back&&r.turns===0,r);
-ok('he can be struck, but has no card or bar; his death breaks the hold: it weakens, feeds no more, and the healed stay down',r.aim&&!r.card&&r.veil&&r.loose&&Math.abs(r.weak-.7)<.01&&r.up===0&&r.still===0&&r.after===0&&!r.over,r);
+  fell(s,w);const L=BOSS.state().loose,cry=LOG.some(l=>/he was sleeping/.test(l.t||'')),weak=u.pa/pa;const up=units.filter(q=>q.healed&&q.hp>0).length;u.hp=1000;for(let i=0;i<6;i++)await t();return{fed,back,turns,aim,card,veil,loose:L,cry,weak,up,still:units.filter(q=>q.healed&&q.hp>0).length,after:u.hp-1000,over}});
+ok('Oth-Merrow turns back when someone comes near the man it hid; he never acts',r.fed===0&&r.back&&r.turns===0,r);
+ok('he can be struck, but has no card or bar; his death breaks the hold: it weakens, cries out, and the healed stay down',!!r.cry&&r.aim&&!r.card&&r.veil&&r.loose&&Math.abs(r.weak-.7)<.01&&r.up===0&&r.still===0&&r.after===0&&!r.over,r);
 
 r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;fell(u,w);await next();fell(u,w);await next();const lost=over;
   const out={lost};for(const [i,k] of [[0,'mercy'],[1,'hurt']]){turn(u);u.cast=null;u.rushWait=0;BOSS.state().step=i;const [x,y]=(()=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(inb(x,y)&&!at(x,y)&&!ROCKS.includes(x+','+y)&&dist(u,{x,y})===2)return[x,y]})();w.x=x;w.y=y;w.hp=w.max;await BOSS.turn(u);
