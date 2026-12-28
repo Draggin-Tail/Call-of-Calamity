@@ -281,7 +281,7 @@
     const L = KEY_ART && KEY_LOOKS[race + '/' + look]; if (!L) return undefined;
     return poseSheet('key/' + race + '/' + team + '/' + look, L, u); };
   const poseSheet = (path, L, u) => { const q = load(path), arm = L.weapon === false ? null : armOf(u, L.weapon); if (arm) load('key/weapon/' + arm);
-    return q.ok ? { im: q, key: L, arm, anim: /bow$/.test(arm) ? KEY_AIM : KEY, f: 300, k: 1.7 * (L.size || 1), at: [.5, .84], tall: L.tall || .8 } : q.bad ? undefined : null; };
+    return q.ok ? { im: q, key: L, arm, anim: /bow$/.test(arm) ? KEY_AIM : KEY, f: 300, k: 1.7, at: [.5, .84], tall: L.tall || .8 } : q.bad ? undefined : null; };
   // A beast turned by the Greywither (its name starts with "Greyed") is its own sheet with the color drained out, made once per sheet.
   const greyed = u => /^Greyed /.test((u.build && u.build.name) || u.n || u.name || '');
   const drain = im => { if (im._grey) return im._grey; const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = w; c.height = h;
@@ -297,7 +297,7 @@
     if (!u || !u.job) return null;
     if (GAI && !u.totem && window.PORT && PORT.npcId) {
       const id = PORT.artId ? PORT.artId(u) : PORT.npcId((u.build && u.build.name) || u.n || u.name);   // a comrade by id, anyone else by name
-      if (KEY_ART && KEY_RELIC[id]) { const ks = poseSheet('key/npc/' + id, { grip: 'B', ...KEY_RELIC[id] }, u); if (ks !== undefined) return ks; }
+      if (KEY_ART && KEY_RELIC[id]) { const ks = poseSheet('key/npc/' + id, { grip: 'B', ...KEY_RELIC[id] }, u); if (ks) ks.k *= KEY_RELIC[id].size || 1; if (ks !== undefined) return ks; }
       if (GAI_NPC.includes(id)) { const ks = KEY_ART ? poseSheet('key/npc/' + id, { weapon: KEY_NPC[id], grip: 'B' }, u) : undefined; if (ks !== undefined) return ks;
         const l = LPC ? lpcSheet('npc/' + id) : undefined; if (l !== undefined) return l; const q = load('gai/npc/' + id); if (q.ok) return { im: q, ox: 0, oy: 0, f: 64, k: 1.3 }; if (!q.bad) return null; }
     }
