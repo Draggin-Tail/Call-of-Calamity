@@ -40,7 +40,7 @@ LOOKS = {'dire_wolf': ('four', 1.65), 'snow_wolf': ('four', 1.75), 'shadow_wolf'
          'watching_eye': ('wing', 1.6), 'storm_eye': ('wing', 1.55), 'radiant_eye': ('wing', 1.35),
          'mimic': ('chest', 1.65), 'iron_mimic': ('chest', 1.6), 'gilded_mimic': ('chest', 1.65)}
 # the Heralds' and the Vigil's demons and angels (design/art_prompts_heralds_vigil.md in the Project)
-BOSSES = {'karnagh': ('two', 3.2), 'sel_vaurith': ('two', 3.2), 'oth_merrow': ('two', 3.1), 'morgrath': ('two', 3.2), 'dravenna': ('float', 3.3), 'ysmerel': ('two', 3.2)}
+BOSSES = {'karnagh': ('two', 3.2), 'sel_vaurith': ('two', 3.2), 'oth_merrow': ('two', 3.1), 'morgrath': ('two', 3.2), 'dravenna': ('float', 3.3), 'ysmerel': ('two', 3.2), 'iriel': ('float', 3.3)}
 LOOKS.update(BOSSES)
 SHADE = {'maw_horror': 14, 'void_maw': 14, 'fungal_maw': 14}     # sheets with a shadow on the ground: how green a pixel may be before it is background
 WOLVES = ('dire_wolf', 'snow_wolf', 'shadow_wolf', 'spirit_warder')
@@ -117,7 +117,18 @@ def match(s, t):
         s[..., q][m] = r[(o * len(r) // len(o)).clip(0, len(r) - 1)]
 
 
+def warm(c):
+    """the background's pink on Iriel's cream edges"""
+    for p in (p for row in c for p in row):
+        p[..., 2] = np.minimum(p[..., 2], p[..., 1] * .92)
+        p[..., 0] = np.minimum(p[..., 0], p[..., 1] * 2.4 + 10)
+
+
 def mend(k, c):
+    if k == 'iriel':                    # the front strike and the back hit went the wrong way
+        for r, q in ((1, 1), (3, 2)):
+            c[r][q] = c[r][q][:, ::-1].copy()
+        warm(c)
     if k in WOLVES:                     # hit, they stood up like people: they crouch
         c[1][2], c[3][2] = c[1][0].copy(), c[3][0].copy()
     if k == 'frost_spider':             # three back poses came out dark
@@ -259,7 +270,17 @@ def build(k, kind, high):
     unit = tall / high                                   # source px in a tile radius
     dip = tall * (.12 if kind in ('blob', 'chest') else .09 if kind in ('four', 'many', 'long') else .05 if kind not in ('wing', 'float') else 0)     # the near feet stand below the hex centre
     place, reach = {}, 1.
-    boss = cells(k + '_sp') if k in BOSSES else []
+    boss = cells(k + '_sp') if k in BOSSES and os.path.exists(os.path.join(SRC, f'mon_{k}_sp.jpg')) else []     # the specials may come later
+    if k == 'iriel':
+        boss[1][1] = boss[1][1][:, ::-1].copy()          # it went the wrong way
+        p = boss[3][2]                                   # from behind, the embrace had a third arm, low on the left
+        x = p[..., :3].astype(int)
+        m = (x[..., 0] - x[..., 2] > 105) & (x[..., 0] - x[..., 1] > 45) & (p[..., 3] > 0)
+        m[:, 150:] = m[:180] = m[320:] = False
+        m = nd.binary_dilation(nd.binary_closing(m, iterations=3), iterations=4)
+        p[..., 3][m] = 0
+        biggest(p)
+        warm(boss)
     if k == 'ysmerel':
         for p in (p for row in boss for p in row):       # a ribbon's end from the next square, streaks
             biggest(p)
@@ -286,7 +307,7 @@ def build(k, kind, high):
             place[r, q] = mx, gy
             reach = max(reach, (mx - b[0]) / (AX - 3), (b[2] - mx) / (AX - 3), (gy - b[1]) / (ground - 16), (b[3] - gy) / (297 - ground))
     z = 1 / reach
-    if boss:
+    if k in BOSSES:
         return bosses(k, c + boss, place, reach, ground, unit)
     sheet = Image.new('RGBA', (CELL * 4, CELL * 4))
     for (r, q), (mx, gy) in place.items():
@@ -305,6 +326,8 @@ def build(k, kind, high):
 def bosses(k, c, place, reach, ground, unit, n=400):
     f = CELL * reach / n
     for half, name in ((0, k), (4, k + '_sp')):
+        if half and len(c) < 8:
+            continue
         sheet = Image.new('RGBA', (n * 4, n * 4))
         for r in range(4):
             for q in range(4):
@@ -313,7 +336,7 @@ def bosses(k, c, place, reach, ground, unit, n=400):
                 sheet.paste(big.resize((n, n), Image.BOX).convert('RGBA'), (q * n, r * n))
         save(sheet, os.path.join(OUT, name + '.png'))
     top = max(place[r, 0][1] - box(c[r][0])[1] for r in (0, 2)) / reach / CELL
-    return f"{k}: {{ k: {CELL * reach / unit / 1.7:.3f}, tall: {top:.3f}, boss: true }}"
+    return f"{k}: {{ k: {CELL * reach / unit / 1.7:.3f}, tall: {top:.3f}, boss: {'true' if len(c) > 4 else 1} }}"
 
 
 # what it swings, and how large beside a person's; the strike poses keep an empty fist
