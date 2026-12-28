@@ -148,20 +148,27 @@
     react: { ability: 'boss_fold', near: 1, say: 'Something answers the blow.' }
   };
 
-  const R = window.GAME_RELIC = { opening, answers, ending, fates };
-  R.party = () => { const def = D.bosses.oth_merrow, L = window.GAME_LOADOUT;
-    return def.testParty.map(([primary, name, sex], i) => ({ id: 'r' + i, primary, name, sex, race: 'human', level: def.partyLv, passives: [], gear: D.gearTiers.tierGear(L.defaultGear(primary), def.testGear) })); };
-  // The battle after an answer: `man` leaves two of the healed out, `bargain` brings Aldous down to you but costs the party a fifth of its health, `force` meets them all.
-  R.spec = (how, party) => {
-    const s = window.BOSS.fight('oth_merrow', party || R.party(), how === 'man' ? { without: ['man', 'woman'] } : {});
-    if (how === 'bargain') { s.positions = { E: [[5, 9]].concat(D.maps[s.map].spawns.E) }; s.wounded = 0.8; }
+  // One of these for each fight: { boss, opening(party), answers, ending(party, how it went), fates, twist(how) -> { without, wounded, positions } }.
+  const F = {}, R = window.GAME_RELIC = { opening, answers, ending, fates, fights: F };
+  F.oth_merrow = { boss: 'oth_merrow', opening, answers, ending: (party, w) => ending(party, w.lives), fates, first: 'man', guest: 'aldous',
+    // `man` leaves two of the healed out, `bargain` brings Aldous down to you but costs the party a fifth of its health, `force` meets them all.
+    twist: how => how === 'man' ? { without: ['man', 'woman'] } : how === 'bargain' ? { wounded: 0.8, positions: [[5, 9]] } : {} };
+  R.party = id => { const def = D.bosses[id || 'oth_merrow'], L = window.GAME_LOADOUT;
+    return def.testParty.map(([primary, name, sex, race], i) => ({ id: 'r' + i, primary, name, sex, race: race || 'human', level: def.partyLv, passives: [], gear: D.gearTiers.tierGear(L.defaultGear(primary), def.testGear) })); };
+  // The battle after an answer.
+  R.spec = (how, party, id) => {
+    const Q = F[id || 'oth_merrow'], T = Q.twist(how), s = window.BOSS.fight(Q.boss, party || R.party(Q.boss), T.without ? { without: T.without } : {});
+    if (T.positions) s.positions = { E: T.positions.concat(D.maps[s.map].spawns.E) };
+    if (T.wounded) s.wounded = T.wounded;
     return s;
   };
-  // Opening, fight, ending. done({ won, how, lives, fate }).
-  R.play = done => {
-    const party = R.party(), B = window.Battle;
-    B.scene(opening(party), { onChoose: id => answers[id], onDone: how => { how = how || 'man';
-      B.start(Object.assign(R.spec(how, party), { hideOverlay: true, onEnd: res => {
-        const g = (res.guests || []).find(x => x.id === 'aldous'), lives = !!(g && g.alive); if (!res.won) return done({ won: false, how });
-        B.scene(ending(party, lives), { onChoose: id => fates[id], onDone: fate => done({ won: true, how, lives, fate: lives ? fate || 'spare' : null }) }); } })); } }); };
+  // Opening, fight, ending. done({ won, how, lives, loose, fate }): lives, the one who could be saved; loose, the being's hold was broken.
+  R.play = (done, id) => {
+    const Q = F[id || 'oth_merrow'], party = R.party(Q.boss), B = window.Battle;
+    B.scene(Q.opening(party), { onChoose: a => Q.answers[a], onDone: how => { how = how || Q.first;
+      B.start(Object.assign(R.spec(how, party, Q.boss), { hideOverlay: true, onEnd: res => {
+        const g = (res.guests || []).find(x => x.id === Q.guest), st = window.BOSS.state(), w = { how, lives: !!(g && g.alive), loose: !!(st && st.loose) };
+        if (!res.won) return done({ won: false, how });
+        const sc = Q.ending(party, w), asks = sc.steps.some(q => q.choose && !q.talk);
+        B.scene(sc, { onChoose: a => Q.fates[a], onDone: fate => done(Object.assign({ won: true, fate: asks ? fate || Object.keys(Q.fates)[0] : null }, w)) }); } })); } }); };
 })();
