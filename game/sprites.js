@@ -60,7 +60,7 @@
     spirit_warder: 1.3, dread_wraith: 1.3, skeleton: 1.3, skeleton_archer: 1.3, bone_golem: 1.6 };
   // Named characters with their own board art (2026-12-05): one untinted sheet for both teams, sprites/gai/npc/<id>.png, matched on the name
   const GAI_NPC = ['voss', 'harrow', 'osric', 'corisande', 'ilvane', 'thorne', 'crane', 'agathe', 'old_standard', 'hask', 'wil', 'brielle', 'harte', 'teodor', 'marsh', 'vell',
-    'rook', 'kit', 'nell', 'tobin', 'aldo', 'aldric', 'corley', 'maren', 'tobb', 'wen', 'dov', 'ysolde'];
+    'rook', 'kit', 'nell', 'tobin', 'aldo', 'aldric', 'corley', 'maren', 'tobb', 'wen', 'dov', 'ysolde', 'aldous', 'aldous_possessed'];
   const LPC = GAI && !/[?&]lpc=0/.test(location.search);
   // Monsters with art from downloaded packs (2026-12-12, tools/lpc/monsters.py, which prints this table): sprites/mon/<id>.png, f is the cell size
   const MON = {
@@ -251,7 +251,7 @@
     dravenna: { k: 2.315, tall: 0.873, boss: true },
     ysmerel: { k: 3.864, tall: 0.523, boss: true } };
   // Named characters: one sheet for both sides, key/npc/<id>.png, and the weapon each attacks with (Aldo and Teodor use their fists)
-  const KEY_NPC = { aldo: null, teodor: null, agathe: 'mace', aldric: 'mace', brielle: 'staff', corisande: 'wand', corley: 'sword', crane: 'dagger', dov: 'dagger', harrow: 'staff', harte: 'sword', hask: 'sword', ilvane: 'wand', kit: 'bow', maren: 'mace', marsh: 'crossbow', nell: 'bow', old_standard: 'halberd', osric: 'halberd', rook: 'sword', thorne: 'mace', tobb: 'mace', tobin: 'bow', vell: 'axe', voss: 'sword', wen: 'staff', wil: 'dagger', ysolde: 'rapier' };
+  const KEY_NPC = { aldo: null, teodor: null, agathe: 'mace', aldric: 'mace', brielle: 'staff', corisande: 'wand', corley: 'sword', crane: 'dagger', dov: 'dagger', harrow: 'staff', harte: 'sword', hask: 'sword', ilvane: 'wand', kit: 'bow', maren: 'mace', marsh: 'crossbow', nell: 'bow', old_standard: 'halberd', osric: 'halberd', rook: 'sword', thorne: 'mace', tobb: 'mace', tobin: 'bow', vell: 'axe', voss: 'sword', wen: 'staff', wil: 'dagger', ysolde: 'rapier', aldous: false, aldous_possessed: false }; // false: his hands stay empty whatever he carries
   // What a unit attacks with is what it has equipped (weapon family -> picture); its class's own weapon stands in when that isn't known.
   const KEY_ARMS = { sword: 'sword', mace: 'mace', dagger: 'dagger', wand: 'wand', handxbow: 'handxbow', javelin: 'javelin', axe: 'axe', greatsword: 'greatsword', katana: 'katana', maul: 'maul', bow: 'bow', crossbow: 'crossbow', staff: 'staff', polearm: 'halberd', spear: 'spear', instrument: 'lute' };
   // The Heralds of the Last Day (relic chapter), sheets like the named characters'. size: a dwarf, a goblin and a girl stand smaller.
@@ -451,9 +451,10 @@
       // choose animation + frame
       const AN = sh.anim || ANIM; let A = AN.idle, f = Math.floor((t + s.phase) / A.ms) % A.n;
       if (s.deathAt && t >= s.deathAt) { A = AN.death; f = Math.min(A.n - 1, Math.floor((t - s.deathAt) / A.ms)); }
+      else if (u.prone) { A = AN.death; f = A.n - 1; }   // beaten, but alive: it lies where it fell
       else if (act) { A = AN[act.name] || AN.attack; const i = Math.min(frames(A) - 1, Math.floor((t - act.t0) / A.ms)); f = A.seq ? A.seq[i] : i; }
       else if (s.walkUntil && t < s.walkUntil) { A = AN.walk; f = Math.floor((t - s.moveT0) / A.ms) % A.n; }
-      else if (chg) { A = AN.attack; f = A.hold || 0; py -= Math.abs(Math.sin((t + s.phase) / 190)) * R * 0.06; } // hold the wind-up frame with a small bob
+      else if (chg) { A = (u.cast && u.cast.boss && AN[u.cast.boss.pose]) || AN.attack; f = A.hold || 0; py -= Math.abs(Math.sin((t + s.phase) / 190)) * R * 0.06; } // hold the wind-up frame with a small bob
       if (!top && window.FX && FX.under) { try { FX.under(g, u, cx, cy, R); } catch (e) { } } // the magic circle under a charging caster
       if (sh.key) return drawKey(g, sh, A, f, s, t, sideOf(face, s.vec), px, py, R, top, !!(act && act.name === 'attack'));
       const FF0 = sh.f || F, size = R * (top ? 1.25 : 1.7) * (sh.k || 1), dx = Math.round(px - size / 2 - feet(sh)[DIRS[face]] * size / FF0), dy = Math.round(top ? py - size * (sh.mid || 0.55) : py - size * (sh.foot || 0.94) + R * 0.12);

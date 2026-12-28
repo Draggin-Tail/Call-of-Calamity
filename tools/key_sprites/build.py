@@ -187,6 +187,8 @@ LOOKS = {
     ('npc', 'ilvane'): {'src': 'npc_ilvane.jpg'},
     ('npc', 'maren'): {'src': 'npc_maren.jpg'},
     ('npc', 'thorne'): {'src': 'npc_thorne.jpg'},
+    ('npc', 'aldous'): {'src': 'npc_aldous.jpg'},
+    ('npc', 'aldous_possessed'): {'src': 'npc_aldous_possessed.jpg', 'tall': 245},   # with his horns: the body is as big as before
     ('human', 'shaman'): {'src': 'human_shaman.jpg', 'cloth': 'hide', 'tall': 245},
     ('human', 'shaman_f'): {'src': 'human_shaman_f.jpg', 'cloth': 'hide'},
 }

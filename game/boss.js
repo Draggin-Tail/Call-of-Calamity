@@ -186,7 +186,7 @@
   }
 
   // ---- A giant (size 7): stomps rings of ground around itself and raises ice walls across the arena ----
-  const gap = (u, x, y) => hexDist(u, { x, y }) - 1; // hexes out from its body
+  const gap = (u, x, y) => u.size === 7 ? hexDist(u, { x, y }) - 1 : dist(u, { x, y }); // hexes out from its body
   const prey = u => alive().filter(f => f.team !== u.team && !f.obj && !hidden(f, u));
   function ring(u, [lo, hi]) {
     const out = [];
@@ -327,6 +327,108 @@
     checkEnd();
   }
 
+  // ---- A boss of several forms (relic_fights.js): each form has health of its own. Beaten down to its last point it stops, a scene plays over the
+  // board, and it rises as the next. The healed are never killed: they fall, and while the saint's hold lasts they get up again.
+  const near = (x, y, ok) => { let best = null, bd = 99; for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (inb(a, b) && ok(a, b)) { const d = hexDist({ x, y }, { x: a, y: b }); if (d < bd) { bd = d; best = [a, b]; } } return best; };
+  const free = (x, y) => near(x, y, (a, b) => !VOID.has(a + ',' + b) && open(a, b) && !at(a, b) && !noStop(a, b));
+  const said = t => say(t);
+  function form(i) {
+    const u = B.u, F = B.def.phases[i], t = mk(Object.assign({}, toBuild(F.class), { level: u.lvl, name: F.name, race: F.race, sex: F.sex }), 'E', u.x, u.y);
+    for (const k of ['job', 'pa', 'ma', 'armor', 'res', 'jump', 'g', 'crit', 'wpn', 'immune', 'elemRes']) u[k] = t[k];
+    u.build = Object.assign({}, t.build, { name: F.name }); u.n = F.name; u.whatIs = F.is; u.sex = F.sex; u.skin = F.skin || null;
+    u.max = u.hp = Math.round(t.max * F.hp * B.sc.hp);
+    u.pa *= F.power * B.sc.power; u.ma *= F.power * B.sc.power; u.mv = F.mv; u.spd = Math.round(B.foeSpd * F.pace * 0.92);
+    u.ab = F.skills.slice(); u.cd = {}; u.cast = null; u.rushWait = F.first === undefined ? 1 : F.first; B.step = 0;
+    if (F.size) {
+      u.size = F.size; u.pushImmune = true;
+      const p = near(u.x, u.y, (a, b) => bodyCells(u, a, b).every(([c, d]) => inb(c, d) && !VOID.has(c + ',' + d) && open(c, d) && !noStop(c, d))); if (p) { u.x = p[0]; u.y = p[1]; }
+      for (const o of alive()) if (o !== u && !o.obj && covers(u, o.x, o.y)) { const q = free(o.x, o.y); if (q) { o.x = q[0]; o.y = q[1]; } } // whoever stood there is thrown clear
+    }
+  }
+  // Someone who comes to stand with the boss: { kind, name, sex, at, hp, power, healed }.
+  function follower(a) {
+    const s = mk(Object.assign({}, toBuild(a.kind), { level: B.u.lvl, name: a.name, race: a.race, sex: a.sex }), 'E', ...(free(...a.at) || a.at));
+    s.max = s.hp = Math.max(1, Math.round(s.max * a.hp)); s.pa *= a.power; s.ma *= a.power; s.healed = !!a.healed; s.sex = a.sex; s.meter = 0; units.push(s);
+    return s;
+  }
+  function rise(s, share) {
+    const c = corpses.findIndex(q => q.who === s); if (c >= 0) corpses.splice(c, 1);
+    if (at(s.x, s.y)) { const p = free(s.x, s.y); if (!p) return; s.x = p[0]; s.y = p[1]; }
+    s.hp = Math.max(1, Math.round(s.max * share)); s.dead = false; s.down = 0; s.meter = 0; s.cast = null;
+    for (const k of Object.keys(s.st)) s.st[k] = CR.statuses[k] && CR.statuses[k].tick ? null : 0;
+    if (window.SPR && SPR.revive) SPR.revive(s);
+  }
+  const fallen = () => units.filter(s => s.healed && s.hp <= 0);
+  // The hold: he stays a door while his own beaten follower lives and is shielded. Enough turns of that (spare.turns) and the healed are let go.
+  function hold() {
+    const m = B.spared; if (!m || B.loose) return;
+    if (m.hp <= 0) { if (!B.lost) { B.lost = true; said(B.def.lines.lost); } return; }
+    if (!alive().some(f => isPartyU(f) && dist(f, m) <= 1)) return;
+    B.slip = (B.slip || 0) + 1;
+    if (B.slip < B.def.spare.turns) { const l = B.def.lines.slip[B.slip - 1]; if (l) said(l); return; }
+    B.loose = true; said(B.def.lines.loose);
+    const u = B.u, S = B.def.spare; u.pa *= S.power; u.ma *= S.power; u.cast = null; u.rushWait = 1;
+    for (const s of units.filter(q => q.healed)) { if (s.hp > 0) { s.hp = 0; s.dead = true; s.cast = null; LO.corpseAdd(corpses, s, ROUND()); if (window.FX) FX.death(s); } }
+  }
+  function formTurn(u) {
+    const F = B.def.phases[B.phase];
+    if (u.cast) u.hasMovedThisTurn = true;
+    if (u !== B.u) return;
+    if (!B.loose) for (const s of fallen()) { s.down = (s.down || 0) + 1; if (s.down >= B.def.rise.turns) { rise(s, B.def.rise.hp); say(`${s.n} gets up again`); } }
+    if (F.size) hold();
+    if (u.cast || !F.plan || u.st.confused > 0 || u.st.charm > 0) return;
+    if (u.rushWait > 0) { u.rushWait--; return; }
+    if (isBlocked(u, 'ability') || apNow() - spent < 2) return;
+    const foes = prey(u); if (!foes.length) return;
+    let what = F.plan[(B.step || 0) % F.plan.length];
+    if (what === 'mercy' && !foes.some(f => dist(u, f) <= 3)) what = 'hurt'; // no one near enough for the blades
+    B.step = (B.step || 0) + 1;
+    const R = B.def[what], by = foes.slice().sort((a, b) => (what === 'hurt' ? -1 : 1) * (dist(u, a) - dist(u, b))).slice(0, F.marks || 2), tiles = new Map();
+    if (what === 'mercy') ring(u, [1, 2]).forEach(t => tiles.set(t.join(), t)); else by.forEach(f => disc(f, 1).forEach(t => { if (!covers(u, ...t)) tiles.set(t.join(), t); }));
+    spent += AB[R.ability].c;
+    paint(u, R, { tiles: [...tiles.values()], kind: what, pose: R.pose }, R.warn);
+  }
+  // A marked patch of the saint's: the flood, the blades, the pull.
+  function formLand(u, c) {
+    const A = LO.resolve(u, AB[c.a]), k = c.boss.kind, on = new Set(c.boss.tiles.map(t => t.join())), R = B.def[k], sp = R.pose === 'special1' ? 1 : R.pose ? 2 : 0;
+    CUR = { u, a: c.a, tile: { x: u.x, y: u.y } }; say(R.lands);
+    if (window.SPR) sp ? SPR.special(u, sp) : SPR.attack(u, null, { x: c.boss.tiles[0][0], y: c.boss.tiles[0][1] });
+    const lag = window.FX ? FX.lag : 0; if (window.FX) FX.lag = sp ? 390 : 210;
+    let took = 0;
+    for (const o of alive().filter(q => q !== u && !q.obj && onTiles(q, on))) {
+      if (u.hp <= 0) break;
+      if (k === 'pour' && window.FX) FX.summon(o.x, o.y);
+      if (o.team === u.team) { if (k === 'pour') { const g = Math.min(o.max - o.hp, Math.round(o.max * 0.3)); if (g > 0) { o.hp += g; if (window.FX) FX.num(o, g, { heal: 1 }); } } continue; }
+      const h0 = o.hp; hurt(u, o, Math.max(1, Math.round(LO.base(u, A))), A, c.a); took += h0 - Math.max(0, o.hp);
+      if (k === 'hurt' && o.hp > 0) forcedMove(o, u, 2, 'pull', { src: u });
+    }
+    if (k === 'hurt' && !B.loose && took > 0 && u.hp > 0) { const g = Math.min(u.max - u.hp, Math.round(took * 0.5)); if (g > 0) { u.hp += g; if (window.FX) FX.num(u, g, { heal: 1 }); say(`${u.n} keeps what it took (+${g})`); } }
+    if (window.FX) FX.lag = lag;
+    checkEnd();
+  }
+  // The party catches its breath while the scene plays; whoever fell gets up.
+  function breath() {
+    const S = B.def.breath;
+    for (const f of units.filter(isPartyU)) {
+      if (f.hp <= 0) { const at0 = [f.x, f.y]; const c = corpses.findIndex(q => q.who === f); if (c >= 0) corpses.splice(c, 1); const p = at(...at0) ? free(...at0) : at0; if (!p) continue; f.x = p[0]; f.y = p[1]; f.hp = Math.round(f.max * S.fallen); f.dead = false; f.meter = 0; for (const k of Object.keys(f.st)) f.st[k] = CR.statuses[k] && CR.statuses[k].tick ? null : 0; if (window.SPR && SPR.revive) SPR.revive(f); }
+      else f.hp = Math.min(f.max, f.hp + Math.round(f.max * S.hp));
+      f.mana = Math.min(f.manaMax, f.mana + Math.round(f.manaMax * S.mana));
+    }
+  }
+  function onAct(what) {
+    if (what !== 'change') return;
+    const i = ++B.phase, F = B.def.phases[i], old = { x: B.u.x, y: B.u.y };
+    form(i); BOSS.setFloor();
+    for (const s of fallen()) rise(s, 1);
+    for (const a of F.arrive || []) follower(a);
+    if (F.leaves) { // the man it came through lies where it left him
+      const L = F.leaves, p = free(B.u.x - 2, B.u.y + 2) || free(old.x, old.y), s = mk(Object.assign({}, toBuild(L.class), { level: B.u.lvl, name: L.name, race: L.race, sex: L.sex }), 'P', p[0], p[1]);
+      s.guest = L.id; s.gmode = 'stay'; s.spared = true; s.prone = true; s.mv = 0; s.sex = L.sex; s.max = Math.round(s.max * L.hp); s.hp = Math.round(s.max * L.left); s.meter = 0; units.push(s); B.spared = s;
+    }
+    if (window.FX && FX.summon) for (const [x, y] of bodyCells(B.u)) FX.summon(x, y);
+    EV({ ev: 'phase', tgt: B.u.n, n: i + 1, arrived: (F.arrive || []).length });
+  }
+
   // What costs a turn, an action or time. Held shut on the boss itself, so a status moved onto it cannot get round applyFx.
   const LOCKED = ['stun', 'freeze', 'mez', 'charm', 'confused', 'fear', 'dontAct', 'chill', 'slow', 'fatigue'];
   function steady(u) {
@@ -344,15 +446,15 @@
     lane, state: () => B, poisoned, purge, purges, rotTurn, ground, spring,
     reset() { B = null; },
     // The Battle.start spec of a boss fight (without onEnd). The boss comes at the party's average level; phase 1 has a test party.
-    fight(id, party) {
+    fight(id, party, how) {
       const def = defs()[id], D = window.GAME_DATA;
       const builds = party || def.testParty.map(([primary, name]) => Object.assign({}, toBuild(primary), { name, level: def.partyLv || def.testLevel,
         gear: D.gearTiers.tierGear(window.GAME_LOADOUT.defaultGear(primary), def.testGear) }));
       const level = def.fixedLv || Math.round(builds.reduce((n, b) => n + (b.level || 1), 0) / builds.length); // a Calamity has its own level
       return { map: def.map, playerBuilds: builds, enemyBuilds: [Object.assign({}, toBuild(def.class), { name: def.name, level })],
-        objective: { type: 'leader', leader: 0 }, extras: BOSS.extras(id) };
+        objective: { type: 'leader', leader: 0 }, extras: BOSS.extras(id, how) };
     },
-    extras(id) { return { boss: { id }, objects: (defs()[id].pillars || []).map((at, i) => ({ id: 'pillar' + i, name: 'Stair Pillar', kind: 'pillar', at, hp: defs()[id].pillarHp })) }; },
+    extras(id, how) { return { boss: Object.assign({ id }, how), objects: (defs()[id].pillars || []).map((at, i) => ({ id: 'pillar' + i, name: 'Stair Pillar', kind: 'pillar', at, hp: defs()[id].pillarHp })) }; },
     // How much harder than the fight it was tuned as (testLevel, testGear units of 4). Monsters wear no gear and gear grows about twice as
     // fast as units, so the boss makes up the difference; its health also follows the number of party members fielded.
     scale(def, level, size) {
@@ -366,7 +468,8 @@
       const foes = units.filter(q => q.baseTeam !== u.baseTeam && !q.obj);
       const level = (BATTLE.enemyBuilds[0] || {}).level || 1; // the boss comes at the party's average level
       const sc = BOSS.scale(def, level, foes.length);
-      B = { u, def, phase: 0, sc };
+      B = { u, def, phase: 0, sc, foeSpd: foes.reduce((n, f) => n + f.spd, 0) / Math.max(1, foes.length) };
+      if (def.forms) { u.bossDef = def; steady(u); form(0); u.sex = def.phases[0].sex; def.company.filter(a => !(spec.without || []).includes(a.id)).forEach(follower); return BOSS.setFloor(); }
       u.bossDef = def; u.n = def.name;
       steady(u);
       u.max = u.hp = Math.round(u.max * def.hp * sc.hp);
@@ -382,7 +485,7 @@
       for (const [x, y] of def.sumps || []) mireAdd(u, x, y, def.pool, Infinity);
       BOSS.setFloor();
     },
-    setFloor() { const next = B.def.phases[B.phase + 1]; B.u.bossFloor = next ? Math.ceil(B.u.max * next.at) : 0; },
+    setFloor() { if (B.def.forms) { B.u.bossFloor = B.phase < B.def.phases.length - 1 ? 1 : 0; return; } const next = B.def.phases[B.phase + 1]; B.u.bossFloor = next ? Math.ceil(B.u.max * next.at) : 0; },
     // A hit cannot skip a phase: health stops at the next phase's mark until that phase has started.
     cap(t, d) { return t.bossFloor ? Math.min(d, Math.max(0, t.hp - t.bossFloor)) : d; },
     // No single blow of a boss, or of what it calls up, takes more than this share of a fighter's health.
@@ -425,6 +528,13 @@
     check() {
       if (!B || over) return;
       const u = B.u, next = B.def.phases[B.phase + 1];
+      if (B.def.forms) {
+        if (!next || B.pending || u.hp > u.bossFloor) return;
+        B.pending = true; u.cast = null; said(next.falls);
+        // it is the player's own blow: their turn ends as soon as it has been seen
+        const mine = active, U0 = units; if (mine && !isAI(mine)) (function wait() { if (units !== U0 || over || !B || !B.pending || active !== mine) return; if (busy || PRE) return setTimeout(wait, 60); endTurn(); render(); })();
+        return;
+      }
       if (!next || u.hp <= 0 || u.hp > u.bossFloor) return;
       B.phase++; BOSS.setFloor();
       say(next.say);
@@ -441,10 +551,28 @@
       u.breathe();
       EV({ ev: 'phase', tgt: u.n, n: B.phase + 1, arrived: made });
     },
+    paused() { return !!(B && B.pending); },
+    // Between two turns: the form has fallen, so its scene plays and the next one rises. True while it does; the turns go on when it ends.
+    interlude() {
+      if (!B || !B.pending || over) return false;
+      if (B.playing) return true;
+      B.playing = true; const me = B, next = B.def.phases[B.phase + 1];
+      (async () => {
+        if (window.FX) { await fxSettle(); if (camOn()) await camRest(); }
+        if (B !== me || over) return;
+        breath(); mode = null; preview = null; render();
+        const done = () => { if (B !== me) return; B.pending = B.playing = false; if (!over) nextTurn(); };
+        const cast = [{ id: 'boss', unit: B.u }].concat(units.filter(isPartyU).map((u, i) => ({ id: 'p' + i, unit: u })), units.filter(q => q.hp > 0 && q.castId).map(q => ({ id: q.castId, unit: q })),
+          (next.scene.cast || []).map(c => Object.assign({}, c, { at: free(...c.at) || c.at })));
+        Battle.live({ id: next.scene.id, place: next.scene.place, time: next.scene.time, cast, steps: next.scene.steps.slice() }, { onAct, onDone: done });
+      })();
+      return true;
+    },
     // Start of the boss's actions. Paints a rush when one is due; the usual AI then spends what is left without moving.
     async turn(u) {
       if (u.mireOoze) return B && oozeTurn(u);
       if (B && u === B.u) B.reacted = false;
+      if (B && B.def.forms) return formTurn(u);
       if (B && B.def.stomp) return giantTurn(u);
       if (B && B.def.surge) { await seekBog(u); if (u.hp <= 0 || over) return; return surgeTurn(u); }
       const R = B && B.def.rush, P = B && B.def.phases[B.phase];
@@ -470,6 +598,7 @@
     danger(u) { const c = u.cast; return c.boss.tiles || lane(u, u.x, u.y, c.boss.d, AB[c.a].len); },
     // The painted attack lands.
     land(u, c) {
+      if (B.def.forms) return formLand(u, c);
       if (c.boss.kind === 'stomp') return stomp(u, c);
       if (c.boss.kind === 'wall') return raiseWall(u, c);
       if (c.boss.kind === 'stamp' || c.boss.kind === 'breath' || c.boss.kind === 'boulder') return strike(u, c);
