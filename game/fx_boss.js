@@ -181,6 +181,14 @@
       return false;
     },
     rise(s) { const k = K(); if (!k) return; ground(k, s.x, s.y, 0, 1100, 'rgba(190,200,210,.9)', .8); k.sheetAt('derived/spirit_return', s.x, s.y); },
+    // it carries him to a safe place
+    carry(u, from, man) {
+      const k = K(); if (!k) return; const a = { x: from[0], y: from[1] };
+      stream(k, { x: a.x, y: a.y }, { n: 20, dur: 600, turn: 2, col: '#7a0f20', core: '#ff8a70' });
+      k.addT(200, 900, (g, p) => { const A = k.pt(a.x, a.y, 0), B = k.pt(man.x, man.y, 0), R = A[2], e = ease(p); g.lineCap = 'round'; for (let i = 1; i <= 14; i++) { const q = e - i * .035; if (q <= 0) continue; const x = A[0] + (B[0] - A[0]) * q, y = A[1] + (B[1] - A[1]) * q - Math.sin(q * Math.PI) * R * 2.2; g.globalAlpha = (1 - i / 15) * (1 - p * .5); g.fillStyle = i % 3 ? '#5a0a1a' : '#d9483c'; g.beginPath(); g.ellipse(x, y, R * (.55 - i * .025), R * (.3 - i * .012), 0, 0, 7); g.fill(); } g.globalAlpha = 1; });
+      ground(k, man.x, man.y, 700, 2200, 'rgba(190,20,40,.95)', .9); wave(k, man, { at: 760, dur: 900, reach: 2.4, col: '#a3121f', core: '#ffb8a0' }); k.settle(1600);
+    },
+    snap(u, man, healed) { const k = K(); if (!k) return; FXB.release(man, healed); k.addT(150, 1100, (g, p) => { const [x, y, R] = heart(k, u); k.glow(g, x, y, R * 3 * (1 - p), '#ff3a2a', .8 * (1 - p)); }); splash(k, u.x, u.y, 250, '#c41e36', 24, 1.5); wave(k, u, { at: 260, dur: 900, reach: 5, col: '#a3121f', core: '#ff8f7a' }); k.quake(150, 700, 8); },
     release(man, healed) { // the hold breaks: the one clean light in the fight, and it comes from the beaten man
       const k = K(); if (!k || !man) return;
       k.flash(100, '#fff2c8', .7); k.sheetAt('derived/nova_gold', man.x, man.y, { at: k.T(300), big: 1.7 });

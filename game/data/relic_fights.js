@@ -1,7 +1,7 @@
 /* The relic chapter's boss fights (design/relic_questlines.md, "Every resolution is a battle"; as built: design/boss_fights.md).
    The first: the Pilgrim's Well, where Brother Aldous becomes Oth-Merrow, told for a player who serves the Vigil. The chapter itself is not built, so
    it is played from the title menu with a party of its own (GAME_RELIC.play). boss.js holds the rules: a boss of forms, the healed, the beaten man.
-   Loads after bosses.js, abilities.js and gear_tiers.js. Nothing here tells the player what the beaten Aldous is worth. */
+   Loads after bosses.js, abilities.js and gear_tiers.js. Nothing here tells the player what the beaten Aldous is worth, but that Oth-Merrow hides him. */
 (function () {
   const D = window.GAME_DATA; if (!D || !D.bosses) return;
 
@@ -87,7 +87,11 @@
     { say: 'boss', text: 'Oh. Oh, what have I... Get them away. Get them all away from the well!' },
     { narrate: 'Something sets one long blade of bone on the lip of the well, as carefully as a sick man getting out of bed. Then it sets down another.' },
     { act: 'change', ms: 1800 },
-    { say: 'boss', text: 'Thank you, Aldous. Lie down now. You were the kindest door I ever opened.' },
+    { say: 'boss', text: 'Thank you, Aldous. You were the kindest door I ever opened.' },
+    { narrate: 'It bends down over the old man, slides both blades under him, and lifts him as if he weighed no more than a coat.' },
+    { act: 'carry', ms: 1700 }, { focus: 'aldous', ms: 900 },
+    { narrate: 'It lays him on the grass behind the well, a long way from you, and folds his hands for him.' },
+    { say: 'boss', text: 'There. Nobody will trouble you there.' }, { focus: 'boss', ms: 600 },
     { say: 'boss', text: 'And you, poor things. All that pain, and you carry it about as though it were yours. Hold still. I will be gentle.' },
     { say: 'sabine', text: 'Light keep us. Stand! All of you, stand!' }] };
 
@@ -113,8 +117,8 @@
         { say: 'aldous', text: 'They are all crying. I did that. I took it away from them, and it was never mine to take.' },
         { say: 'aldous', text: 'I remember all of it. Every face. I should like you to decide what happens now, because I do not think I ought to be trusted with it.' },
         { choose: [{ id: 'spare', label: 'You will live with it.' }, { id: 'end', label: 'End it here.' }], text: 'Aldous does not look away.' }]
-        : [{ walk: 'p0', to: [5, 6] }, { narrate: 'Aldous lies by the well, where his own flock left him. There is no smile on his face now. He looks like a man who has been let off work.' },
-          { say: 'sabine', text: 'They killed him themselves. And from tonight they will remember that they did it.' }])
+        : [{ walk: 'p0', to: [5, 6] }, { narrate: 'Aldous lies behind the well with his hands folded, where it put him and you found him. There is no smile on his face now. He looks like a man who has been let off work.' },
+          { say: 'sabine', text: 'He could not have lifted a hand to stop you.' }, { say: 'sabine', text: 'I would have done the same. I shall have to think about that, some night when I cannot sleep.' }])
       .concat([{ narrate: 'Mother Sabine wraps the bowl in her cloak without letting it touch her skin.' },
         { say: 'sabine', text: 'This goes with us, and it goes covered. Help me with the wounded. All of them are wounded now.' },
         { narrate: 'You look into the water before she draws the cloth across. It shows you your own face, tired and hurt and nobody else\'s.' }]) });
@@ -138,9 +142,8 @@
       loose: { wash: [18, 24, 70, .36], top: [8, 11, 30], low: [30, 40, 72], stars: 1, moon: 0, tint: [255, 190, 110], glow: 1.2 } },
     breath: { hp: 0.25, mana: 0.35, fallen: 0.3 },   // what the party gets back at each scene
     rise: { turns: 4, hp: 0.4 },                     // the healed get up after this many of his turns
-    spare: { turns: 5, power: 0.7 },                 // shielded this many of its turns, the beaten man breaks its hold: its power falls to this
-    lines: { slip: ['The healed falter, and look about them.', null, 'Aldous says a name. One of the healed turns her head.'], loose: 'Oth-Merrow\'s hold breaks! The healed sit down where they are, and weep.',
-      lost: 'Aldous is dead. Oth-Merrow sighs, and draws itself up.' },
+    hold: { power: 0.7 },                            // once the man it hid is dead its power falls to this
+    lines: { loose: 'The healed sit down where they are, and weep.', cry: 'No. No, he was sleeping. I had only just got him to sleep.' },
     pour: { ability: 'boss_pour', need: 80, warn: 'The bowl begins to run over.', lands: 'The water comes down like a wall!' },
     mercy: { ability: 'boss_mercy', need: 80, pose: 'special1', warn: 'Oth-Merrow lifts both blades and crosses them above its head.', lands: 'The blades open!' },
     hurt: { ability: 'boss_hurt', need: 80, pose: 'special2', warn: 'Oth-Merrow\'s ribs begin to open.', lands: 'The ribs stand open, and draw everything in!' },
@@ -152,7 +155,7 @@
       { name: 'Brother Aldous, possessed', is: 'Possessed', class: 'cleric', sex: 'm', hp: 6, power: 0.62, pace: 1.9, mv: 4, skills: ['boss_touch'], plan: ['pour'], rushEvery: 3, marks: 3,
         falls: 'Aldous falls to one knee.', scene: drink },
       { name: 'Oth-Merrow, the Kind Knife', is: 'Demon', class: 'barrow_king', skin: 'oth_merrow', size: 3, hp: 4.4, power: 0.56, pace: 2, mv: 4, skills: ['boss_reap', 'boss_pity'], plan: ['mercy', 'hurt'], rushEvery: 3, marks: 3,
-        falls: 'The bowl slips from his fingers.', scene: cross, leaves: { id: 'aldous', name: 'Brother Aldous Wray', class: 'cleric', sex: 'm', hp: 2, left: 0.7 } }],
+        falls: 'The bowl slips from his fingers.', scene: cross, leaves: { id: 'aldous', name: 'Brother Aldous Wray', class: 'cleric', sex: 'm', hp: 2, left: 0.8, hide: [6, 1] } }],
     react: { ability: 'boss_fold', near: 1, say: 'Something answers the blow.' }
   };
 
