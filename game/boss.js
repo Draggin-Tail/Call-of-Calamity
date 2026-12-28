@@ -332,8 +332,10 @@
   const near = (x, y, ok) => { let best = null, bd = 99; for (let b = 0; b < H; b++) for (let a = 0; a < W; a++) if (inb(a, b) && ok(a, b)) { const d = hexDist({ x, y }, { x: a, y: b }); if (d < bd) { bd = d; best = [a, b]; } } return best; };
   const free = (x, y) => near(x, y, (a, b) => !VOID.has(a + ',' + b) && open(a, b) && !at(a, b) && !noStop(a, b));
   const said = t => say(t);
+  // A fight may dress the boss and its company as well as the party is dressed (def.gear: the tier).
+  const geared = id => { const b = toBuild(id), t = B.def.gear; return t ? Object.assign(b, { gear: GAME_DATA.gearTiers.tierGear(LO.defaultGear(id), t) }) : b; };
   function form(i) {
-    const u = B.u, F = B.def.phases[i], t = mk(Object.assign({}, toBuild(F.class), { level: u.lvl, name: F.name, race: F.race, sex: F.sex }), 'E', u.x, u.y);
+    const u = B.u, F = B.def.phases[i], t = mk(Object.assign({}, geared(F.class), { level: u.lvl, name: F.name, race: F.race, sex: F.sex }), 'E', u.x, u.y);
     for (const k of ['job', 'pa', 'ma', 'armor', 'res', 'jump', 'g', 'crit', 'wpn', 'immune', 'elemRes']) u[k] = t[k];
     u.build = Object.assign({}, t.build, { name: F.name }); u.n = F.name; u.whatIs = F.is; u.sex = F.sex; u.skin = F.skin || null;
     u.max = u.hp = Math.round(t.max * F.hp * B.sc.hp);
@@ -347,7 +349,7 @@
   }
   // Someone who comes to stand with the boss: { kind, name, sex, at, hp, power, healed }.
   function follower(a) {
-    const s = mk(Object.assign({}, toBuild(a.kind), { level: B.u.lvl, name: a.name, race: a.race, sex: a.sex }), 'E', ...(free(...a.at) || a.at));
+    const s = mk(Object.assign({}, geared(a.kind), { level: B.u.lvl, name: a.name, race: a.race, sex: a.sex, passives: a.passives || [] }), 'E', ...(free(...a.at) || a.at));
     s.max = s.hp = Math.max(1, Math.round(s.max * a.hp)); s.pa *= a.power; s.ma *= a.power; s.healed = !!a.healed; s.sex = a.sex; s.meter = 0; units.push(s);
     return s;
   }
@@ -361,12 +363,12 @@
   const fallen = () => units.filter(s => s.healed && s.hp <= 0);
   // The hold: he stays a door while his own beaten follower lives and is shielded. Enough turns of that (spare.turns) and the healed are let go.
   function hold() {
-    const m = B.spared; if (!m || B.loose) return;
+    const m = B.spared; if (!m || B.loose || !B.def.spare) return;
     if (m.hp <= 0) { if (!B.lost) { B.lost = true; said(B.def.lines.lost); } return; }
     if (!alive().some(f => isPartyU(f) && dist(f, m) <= 1)) return;
     B.slip = (B.slip || 0) + 1;
     if (B.slip < B.def.spare.turns) { const l = B.def.lines.slip[B.slip - 1]; if (l) said(l); return; }
-    B.loose = true; said(B.def.lines.loose);
+    B.loose = true; said(B.def.lines.loose); if (window.FX && window.FXB) FXB.release(B.spared, units.filter(q => q.healed)); sky(2200);
     const u = B.u, S = B.def.spare; u.pa *= S.power; u.ma *= S.power; u.cast = null; u.rushWait = 1;
     for (const s of units.filter(q => q.healed)) { if (s.hp > 0) { s.hp = 0; s.dead = true; s.cast = null; LO.corpseAdd(corpses, s, ROUND()); if (window.FX) FX.death(s); } }
   }
@@ -374,19 +376,28 @@
     const F = B.def.phases[B.phase];
     if (u.cast) u.hasMovedThisTurn = true;
     if (u !== B.u) return;
-    if (!B.loose) for (const s of fallen()) { s.down = (s.down || 0) + 1; if (s.down >= B.def.rise.turns) { rise(s, B.def.rise.hp); say(`${s.n} gets up again`); } }
+    if (B.def.lamps) mend(u);
+    if (!B.loose) for (const s of fallen()) { s.down = (s.down || 0) + 1; if (s.down >= B.def.rise.turns) { rise(s, B.def.rise.hp); if (window.FX && window.FXB) FXB.rise(s); say(`${s.n} gets up again`); } }
     if (F.size) hold();
     if (u.cast || !F.plan || u.st.confused > 0 || u.st.charm > 0) return;
     if (u.rushWait > 0) { u.rushWait--; return; }
     if (isBlocked(u, 'ability') || apNow() - spent < 2) return;
     const foes = prey(u); if (!foes.length) return;
     let what = F.plan[(B.step || 0) % F.plan.length];
+    if (B.def.lamps) return lightTurn(u, F, foes, what);
     if (what === 'mercy' && !foes.some(f => dist(u, f) <= 3)) what = 'hurt'; // no one near enough for the blades
     B.step = (B.step || 0) + 1;
     const R = B.def[what], by = foes.slice().sort((a, b) => (what === 'hurt' ? -1 : 1) * (dist(u, a) - dist(u, b))).slice(0, F.marks || 2), tiles = new Map();
     if (what === 'mercy') ring(u, [1, 2]).forEach(t => tiles.set(t.join(), t)); else by.forEach(f => disc(f, 1).forEach(t => { if (!covers(u, ...t)) tiles.set(t.join(), t); }));
     spent += AB[R.ability].c;
     paint(u, R, { tiles: [...tiles.values()], kind: what, pose: R.pose }, R.warn);
+    return begin(u, R, what);
+  }
+  // It says what it is about to do, as a caster would, while the ground lights up.
+  function begin(u, R, what) {
+    const A = AB[R.ability]; if (!window.FX || !FX.announce || !A.show) return;
+    if (window.FXB) FXB.gather(u, what);
+    return FX.announce(A.n, FX.incantFor(R.ability));
   }
   // A marked patch of the saint's: the flood, the blades, the pull.
   function formLand(u, c) {
@@ -394,18 +405,104 @@
     CUR = { u, a: c.a, tile: { x: u.x, y: u.y } }; say(R.lands);
     if (window.SPR) sp ? SPR.special(u, sp) : SPR.attack(u, null, { x: c.boss.tiles[0][0], y: c.boss.tiles[0][1] });
     const lag = window.FX ? FX.lag : 0; if (window.FX) FX.lag = sp ? 390 : 210;
+    const grand = window.FX && window.FXB ? FXB.land(k, u, c.boss.tiles) : 0; if (grand) FX.lag = grand; // ms until the blow is seen to fall
     let took = 0;
     for (const o of alive().filter(q => q !== u && !q.obj && onTiles(q, on))) {
       if (u.hp <= 0) break;
-      if (k === 'pour' && window.FX) FX.summon(o.x, o.y);
+      if (k === 'pour' && window.FX && !grand) FX.summon(o.x, o.y);
       if (o.team === u.team) { if (k === 'pour') { const g = Math.min(o.max - o.hp, Math.round(o.max * 0.3)); if (g > 0) { o.hp += g; if (window.FX) FX.num(o, g, { heal: 1 }); } } continue; }
       const h0 = o.hp; hurt(u, o, Math.max(1, Math.round(LO.base(u, A))), A, c.a); took += h0 - Math.max(0, o.hp);
-      if (k === 'hurt' && o.hp > 0) forcedMove(o, u, 2, 'pull', { src: u });
+      if (o.hp > 0 && R.fx) applyFx(o, R.fx);
+      if ((k === 'hurt' || R.pull) && o.hp > 0 && !o.guest) forcedMove(o, u, 2, 'pull', { src: u });
     }
     if (k === 'hurt' && !B.loose && took > 0 && u.hp > 0) { const g = Math.min(u.max - u.hp, Math.round(took * 0.5)); if (g > 0) { u.hp += g; if (window.FX) FX.num(u, g, { heal: 1 }); say(`${u.n} keeps what it took (+${g})`); } }
     if (window.FX) FX.lag = lag;
     checkEnd();
   }
+  // ---- The false dawn (relic_iriel.js): lamp-pillars light the board, throw beams and mend the angel. In the last form they can be broken, and each
+  // one that goes out takes some of the day with it. def.lamps = { at, name, hp, mend, faithful, night }, def.sky = { start, kindled, day: [none lit .. all lit] }.
+  const lamps = () => units.filter(s => s.obj === 'lamp' && s.hp > 0);
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  function sky(ms) {
+    const S = B && B.def.sky; if (!S) return;
+    const to = S.forms ? (B.loose && S.loose) || S.forms[B.phase] : B.phase >= B.def.phases.length - 1 ? S.day[Math.min(lamps().length, S.day.length - 1)] : B.phase ? S.kindled : S.start, from = B.sky || to, me = B, t0 = performance.now();
+    const run = B.skyRun = (B.skyRun || 0) + 1;
+    const set = t => {
+      const v = B.sky = { wash: mix(from.wash, to.wash, t), top: mix(from.top, to.top, t), low: mix(from.low, to.low, t), stars: from.stars + (to.stars - from.stars) * t, moon: (from.moon || 0) + ((to.moon || 0) - (from.moon || 0)) * t, tint: from.tint && to.tint ? mix(from.tint, to.tint, t) : null, glow: from.glow + (to.glow - from.glow) * t };
+      const [r, g, b, a] = v.wash; MOOD = `rgba(${r | 0},${g | 0},${b | 0},${a.toFixed(3)})`;
+      if (v.tint) GLOWS = (LOFM.glow || []).map(q => [q[0], q[1], q[2], q[3], v.tint.map(n => n | 0).join(), q[5] * v.glow]);
+      else GLOWS = lamps().map(s => [s.x, s.y, 4.6, 3.4, '255,205,120', v.glow]);
+      if (B.u.size && !v.tint) GLOWS.push([B.u.x, B.u.y, 3, 5, '255,226,150', v.glow * 0.6 * (lamps().length / S.day.length)]);
+      BOSS.backdrop(v);
+    };
+    if (!ms || !window.FX || scStill()) { set(1); return; }
+    (function tick() { if (B !== me || B.skyRun !== run || over) return; const t = Math.min(1, (performance.now() - t0) / ms); set(t * t * (3 - 2 * t)); render(); if (t < 1) setTimeout(tick, 50); })();
+  }
+  function dimmed() {
+    const L = B.def.lamps; if (!L || B.phase < B.def.phases.length - 1) return;
+    const n = lamps().length; if (n >= B.lit) return;
+    for (const s of units.filter(q => q.obj === 'lamp' && q.hp <= 0)) { const k = s.x + ',' + s.y; if (!ROCKS.includes(k)) { ROCKS.push(k); PROPS[k] = 'C'; TSIG = null; } }
+    B.lit = n; sky(1400);
+    if (n) { said(L.lines[n - 1]); return; }
+    B.loose = true; const u = B.u, m = B.spared, kept = !!(m && m.hp > 0);
+    said(L.night); u.pa *= kept ? L.power : L.alone; u.ma *= kept ? L.power : L.alone; u.cast = null; u.rushWait = 1;
+    if (kept) { const go = units.filter(q => q.baseTeam === 'E' && q !== u && !q.obj && q.hp > 0 && q !== active); if (go.length) { units = units.filter(q => !go.includes(q)); said(L.leave); } }
+  }
+  // Every turn of hers, what is lit mends: her own people in the second form, herself in the last.
+  function mend(u) {
+    const L = B.def.lamps, n = lamps().length; if (!n || !B.phase) return;
+    const last = B.phase === B.def.phases.length - 1, who = last ? [u] : alive().filter(q => q.team === u.team && q !== u && !q.obj);
+    for (const q of who) { const g = Math.min(q.max - q.hp, Math.round(q.max * (last ? L.mend : L.faithful) * n)); if (g > 0) { q.hp += g; if (window.FX) FX.num(q, g, { heal: 1 }); if (last) say(`The light mends ${q.n} (+${g})`); } }
+  }
+  // The straight run of hexes from a through b and on, until rock, a wall or the edge.
+  function ray(a, b, len) {
+    const A = toCube(a.x, a.y), C = toCube(b.x, b.y), d = hexDist(a, b), out = [], h0 = ht(a.x, a.y);
+    for (let i = 1; i <= len; i++) {
+      const q = A[0] + (C[0] - A[0]) / d * i + 1e-6, r = A[1] + (C[1] - A[1]) / d * i + 2e-6, s = -q - r;
+      let x = Math.round(q), y = Math.round(r); const z = Math.round(s), dx = Math.abs(x - q), dy = Math.abs(y - r), dz = Math.abs(z - s);
+      if (dx > dy && dx > dz) x = -y - z; else if (dy > dz) y = -x - z;
+      const [c, e] = fromCube(x, y); if (!inb(c, e) || VOID.has(c + ',' + e) || ROCKS.includes(c + ',' + e) || ht(c, e) > h0 + 2) break;
+      out.push([c, e]);
+    }
+    return out;
+  }
+  function lightTurn(u, F, foes, what) {
+    const lit = lamps(), tiles = new Map(), add = t => { if (!covers(u, ...t)) tiles.set(t.join(), t); };
+    if (what === 'beams' && !lit.length) what = 'dawn';
+    if (what === 'beams') for (const s of lit) { // from each lamp, through the nearest foe it can see
+      const f = foes.slice().sort((a, b) => hexDist(s, a) - hexDist(s, b)).find(f => hexDist(s, f) <= B.def.beams.len && ray(s, f, B.def.beams.len).some(t => covers(f, ...t)));
+      if (f) ray(s, f, B.def.beams.len).forEach(add);
+    }
+    if (what === 'weep') { // whoever grieves, then whoever is hurt worst
+      const m = B.spared, by = foes.slice().sort((a, b) => a.hp / a.max - b.hp / b.max);
+      if (m && m.hp > 0 && lit.length < B.def.lamps.at.length) by.unshift(m);
+      [...new Set(by)].slice(0, F.marks || 2).forEach(f => disc(f, 1).forEach(add));
+    }
+    if (what === 'dawn' || !tiles.size) { // all she can see, but not what stands in a shadow
+      what = 'dawn'; const far = 2 + Math.ceil(lit.length / 2), body = bodyCells(u);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        if (!inb(x, y) || VOID.has(x + ',' + y) || !open(x, y) || dist(u, { x, y }) > far) continue;
+        if (body.some(([a, b]) => !LOF.need(a, b, x, y, {}).stop)) add([x, y]);
+      }
+      if (!foes.some(f => dist(u, f) <= far + 1)) { B.step = (B.step || 0) + 1; return; }
+    }
+    B.step = (B.step || 0) + 1;
+    const R = B.def[what]; spent += AB[R.ability].c;
+    paint(u, R, { tiles: [...tiles.values()], kind: what, pose: R.pose }, R.warn);
+    return begin(u, R, what);
+  }
+  // A lamp-pillar: pale stone, brass bands, a lamp on top. Stand-in for the user's own picture (art batch 15).
+  function lampArt(g, cx, cy, r, lit) {
+    const w = r * 0.74, h = r * 3.1, ty = cy - h, box = (x, y, a, b, c) => { g.fillStyle = c; g.fillRect(x, y, a, b); };
+    box(cx - w * 0.72, cy - r * 0.26, w * 1.44, r * 0.4, '#a79f8d'); box(cx - w / 2, ty, w, h - r * 0.2, '#cfc7b2'); box(cx + w * 0.1, ty, w * 0.4, h - r * 0.2, 'rgba(60,48,40,.32)');
+    for (const f of [0.12, 0.5, 0.86]) { box(cx - w * 0.56, ty + h * f, w * 1.12, r * 0.17, '#b98a34'); box(cx - w * 0.56, ty + h * f, w * 1.12, r * 0.05, '#f0cf7c'); }
+    box(cx - w * 0.75, ty - r * 0.14, w * 1.5, r * 0.22, '#a79f8d');
+    box(cx - r * 0.36, ty - r * 0.98, r * 0.72, r * 0.84, lit ? '#ffdf8e' : '#4a463e'); if (lit) box(cx - r * 0.15, ty - r * 0.8, r * 0.3, r * 0.5, '#fffbe6');
+    for (const x of [-0.42, -0.04, 0.34]) box(cx + r * x, ty - r * 0.98, r * 0.09, r * 0.84, '#7a5a22');
+    g.fillStyle = '#b98a34'; g.beginPath(); g.moveTo(cx - r * 0.52, ty - r * 0.96); g.lineTo(cx, ty - r * 1.42); g.lineTo(cx + r * 0.52, ty - r * 0.96); g.fill();
+    return ty - r * 1.42;
+  }
+
   // The party catches its breath while the scene plays; whoever fell gets up.
   function breath() {
     const S = B.def.breath;
@@ -421,11 +518,13 @@
     form(i); BOSS.setFloor();
     for (const s of fallen()) rise(s, 1);
     for (const a of F.arrive || []) follower(a);
+    if (F.bare) for (const s of lamps()) s.shut = false;
     if (F.leaves) { // the man it came through lies where it left him
-      const L = F.leaves, p = free(B.u.x - 2, B.u.y + 2) || free(old.x, old.y), s = mk(Object.assign({}, toBuild(L.class), { level: B.u.lvl, name: L.name, race: L.race, sex: L.sex }), 'P', p[0], p[1]);
-      s.guest = L.id; s.gmode = 'stay'; s.spared = true; s.prone = true; s.mv = 0; s.sex = L.sex; s.max = Math.round(s.max * L.hp); s.hp = Math.round(s.max * L.left); s.meter = 0; units.push(s); B.spared = s;
+      const L = F.leaves, p = (L.at ? free(...L.at) : free(B.u.x - 2, B.u.y + 2)) || free(old.x, old.y), s = mk(Object.assign({}, toBuild(L.class), { level: B.u.lvl, name: L.name, race: L.race, sex: L.sex }), 'P', p[0], p[1]);
+      s.guest = L.id; s.gmode = 'stay'; s.spared = true; s.prone = !L.sits; s.mv = 0; s.sex = L.sex; s.max = Math.round(s.max * L.hp); s.hp = Math.round(s.max * L.left); s.meter = 0; units.push(s); B.spared = s;
     }
-    if (window.FX && FX.summon) for (const [x, y] of bodyCells(B.u)) FX.summon(x, y);
+    if (!(window.FX && window.FXB && FXB.change(B.u, i)) && window.FX && FX.summon) for (const [x, y] of bodyCells(B.u)) FX.summon(x, y);
+    sky(1100);
     EV({ ev: 'phase', tgt: B.u.n, n: i + 1, arrived: (F.arrive || []).length });
   }
 
@@ -443,8 +542,14 @@
   }
 
   const BOSS = window.BOSS = {
-    lane, state: () => B, poisoned, purge, purges, rotTurn, ground, spring,
+    lane, state: () => B, lamp: lampArt, poisoned, purge, purges, rotTurn, ground, spring,
     reset() { B = null; },
+    // The sky behind the board: { top, low: [r,g,b], stars: 0..1, moon: 0..1 (a red one) }, or nothing for the plain dark.
+    backdrop(v) {
+      const el = document.getElementById('bwo'); if (!el) return; if (!v) { el.style.background = ''; return; }
+      const c = a => `rgb(${a.map(n => Math.round(n)).join()})`, s = (v.stars || 0).toFixed(2), dot = (x, y, q) => `radial-gradient(circle at ${x}px ${y}px,rgba(255,250,230,${s}) 0,rgba(255,250,230,${s}) ${q}px,transparent ${q + 0.6}px)`;
+      el.style.background = (s > 0 ? [[24, 36, 1], [92, 120, 0.6], [150, 60, 0.8], [204, 158, 1], [60, 190, 0.6], [240, 26, 0.6]].map(a => dot(...a) + ' 0 0/260px 220px').join() + ',' : '') + (v.moon > 0 ? `radial-gradient(circle at 72% 19%,rgba(255,120,84,${(v.moon * .95).toFixed(2)}) 0,rgba(196,46,38,${(v.moon * .9).toFixed(2)}) 40px,rgba(150,24,28,${(v.moon * .5).toFixed(2)}) 44px,rgba(120,16,24,0) 170px),` : '') + `linear-gradient(${c(v.top)},${c(v.low)})`;
+    },
     // The Battle.start spec of a boss fight (without onEnd). The boss comes at the party's average level; phase 1 has a test party.
     fight(id, party, how) {
       const def = defs()[id], D = window.GAME_DATA;
@@ -454,7 +559,8 @@
       return { map: def.map, playerBuilds: builds, enemyBuilds: [Object.assign({}, toBuild(def.class), { name: def.name, level })],
         objective: { type: 'leader', leader: 0 }, extras: BOSS.extras(id, how) };
     },
-    extras(id, how) { return { boss: Object.assign({ id }, how), objects: (defs()[id].pillars || []).map((at, i) => ({ id: 'pillar' + i, name: 'Stair Pillar', kind: 'pillar', at, hp: defs()[id].pillarHp })) }; },
+    extras(id, how) { const def = defs()[id], L = def.lamps; return { boss: Object.assign({ id }, how), objects: (def.pillars || []).map((at, i) => ({ id: 'pillar' + i, name: 'Stair Pillar', kind: 'pillar', at, hp: def.pillarHp }))
+      .concat(L ? L.at.map((at, i) => ({ id: 'lamp' + i, name: L.name, kind: 'lamp', at, hp: L.hp })) : []) }; },
     // How much harder than the fight it was tuned as (testLevel, testGear units of 4). Monsters wear no gear and gear grows about twice as
     // fast as units, so the boss makes up the difference; its health also follows the number of party members fielded.
     scale(def, level, size) {
@@ -469,7 +575,8 @@
       const level = (BATTLE.enemyBuilds[0] || {}).level || 1; // the boss comes at the party's average level
       const sc = BOSS.scale(def, level, foes.length);
       B = { u, def, phase: 0, sc, foeSpd: foes.reduce((n, f) => n + f.spd, 0) / Math.max(1, foes.length) };
-      if (def.forms) { u.bossDef = def; steady(u); form(0); u.sex = def.phases[0].sex; def.company.filter(a => !(spec.without || []).includes(a.id)).forEach(follower); return BOSS.setFloor(); }
+      if (def.lamps) { PROPS = Object.assign({}, PROPS); for (const s of lamps()) s.shut = true; B.lit = lamps().length; } // out of reach until the last form (F.bare)
+      if (def.forms) { u.bossDef = def; steady(u); form(0); u.sex = def.phases[0].sex; def.company.filter(a => !(spec.without || []).includes(a.id)).forEach(follower); sky(0); return BOSS.setFloor(); }
       u.bossDef = def; u.n = def.name;
       steady(u);
       u.max = u.hp = Math.round(u.max * def.hp * sc.hp);
@@ -502,8 +609,9 @@
       const keep = CUR, A = LO.resolve(b, AB[R.ability]);
       CUR = { u: b, a: R.ability, tile: { x: u.x, y: u.y } };
       say(R.say);
-      if (window.SPR && SPR.slam) SPR.slam(b);
-      if (window.FX) FX.summon(u.x, u.y);
+      const show = AB[R.ability].show;
+      if (window.SPR) show ? SPR.attack(b, u) : SPR.slam && SPR.slam(b);
+      if (window.FX) show ? FX.cast(b, R.ability, A, u) : FX.summon(u.x, u.y);
       hurt(b, u, Math.max(1, Math.round(LO.base(b, A))), A, R.ability);
       if (u.hp > 0 && R.fx) applyFx(u, R.fx);
       if (u.hp > 0 && R.push) forcedMove(u, b, R.push, 'push', { src: b });
@@ -529,6 +637,8 @@
       if (!B || over) return;
       const u = B.u, next = B.def.phases[B.phase + 1];
       if (B.def.forms) {
+        dimmed();
+        if (!next && u.hp <= 0 && !B.fallen) { B.fallen = true; if (window.FX && window.FXB) FXB.fall(u); }
         if (!next || B.pending || u.hp > u.bossFloor) return;
         B.pending = true; u.cast = null; said(next.falls);
         // it is the player's own blow: their turn ends as soon as it has been seen
@@ -552,6 +662,13 @@
       EV({ ev: 'phase', tgt: u.n, n: B.phase + 1, arrived: made });
     },
     paused() { return !!(B && B.pending); },
+    // A marked attack about to land plays the casting sequence too: the camera, the dark, its name and what it says. Null: nothing to play.
+    prelude(u, c) {
+      const A = AB[c.a]; if (!A.show || !window.FX || !FX.wantsPrelude(A)) return null;
+      const T0 = c.boss.tiles, near = c.boss.kind === 'mercy' || c.boss.kind === 'dawn', n = Math.max(1, T0.length), mx = T0.reduce((a, t) => a + t[0], 0) / n, my = T0.reduce((a, t) => a + t[1], 0) / n;
+      const aim = near ? [u.x, u.y] : T0.slice().sort((a, b) => Math.hypot(a[0] - mx, a[1] - my) - Math.hypot(b[0] - mx, b[1] - my))[0];
+      return FX.prelude(u, c.a, A, null, { x: aim[0], y: aim[1] }, { tiles: T0 });
+    },
     // Between two turns: the form has fallen, so its scene plays and the next one rises. True while it does; the turns go on when it ends.
     interlude() {
       if (!B || !B.pending || over) return false;

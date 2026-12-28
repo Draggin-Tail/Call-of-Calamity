@@ -56,10 +56,19 @@ ok('both special moves mark ground round it, never its own, and hurt those left 
 r=await run(()=>{const n=h=>{const g=go(h);return{healed:units.filter(q=>q.healed).length,hp:g.party.every(q=>q.hp<q.max),near:Math.min(...g.party.map(q=>dist(q,g.u)))}};return{man:n('man'),bargain:n('bargain'),force:n('force')}});
 ok('the answers change the first phase: two healed sit out; the bargain wounds you but brings him near',r.man.healed===1&&!r.man.hp&&r.bargain.hp&&r.bargain.near<r.force.near&&r.force.healed===3&&!r.force.hp,r);
 
+r=await run(()=>{const g=go(),T=GAME_DATA.gear,lv=units.filter(q=>!q.obj).map(q=>q.lvl),tiers=units.filter(q=>q.build.gear&&Object.keys(q.build.gear).length).flatMap(q=>Object.values(q.build.gear).filter(Boolean).map(i=>[q.n,T[i]&&T[i].weapon?T[i].tier:9]));
+  return{lv:[...new Set(lv)].join(),low:tiers.filter(t=>t[1]!==9),want:GAME_DATA.gearTiers.tierForLevel(40),dressed:tiers.length,passives:g.party.every(q=>q.build.passives.length===2),show:GAME_DATA.bosses.oth_merrow.phases.flatMap(f=>f.skills).concat('boss_pour','boss_mercy','boss_hurt','boss_fold').filter(a=>!AB[a].show),lines:['boss_pour','boss_mercy','boss_hurt'].filter(a=>!(FX_INCANT[a]||[]).length)}});
+ok('everyone is level 40 in level-40 gear, and every move of his is staged, the great ones with a line',r.lv==='40'&&r.want===9&&!r.low.length&&r.dressed>30&&r.passives&&!r.show.length&&!r.lines.length,r);
+
 // from the title menu: the opening, an answer, the battle, retreat, back to the title
 await p.reload();await p.waitForTimeout(2500);await p.click('text=Boss fight: the Pilgrim');await p.waitForTimeout(600);
 for(let i=0;i<150;i++){const s=await run(()=>SCENE&&{ch:document.querySelectorAll('#scDlg .ch button').length});if(!s)break;if(s.ch)await p.click('#scDlg .ch button >> nth=0');else await run(()=>sceneTap());await p.waitForTimeout(90)}
 await p.waitForTimeout(900);r=await run(()=>({foes:units.filter(u=>u.baseTeam==='E').length,obj:objText(),healed:units.filter(q=>q.healed).length}));
 ok('the title button plays the opening and starts the fight the answer gives',r.healed===1&&/Aldous/.test(r.obj),r);
+r=await run(async()=>{window.ai=async()=>{};const u=BOSS.state().u,w=mineU()[0],step=async()=>{busy=false;active=w;spent=0;u.cast=null;hurt(w,u,999999,{n:'t',k:'dmg',parts:[],tags:[],ignore:true});checkEnd();for(let i=0;i<300&&!SCENE;i++)await sleep(30);Battle.skipScene();await sleep(300)};const sky=()=>document.getElementById('bwo').style.background;
+  const s0=sky();await step();await sleep(1400);const s1=sky(),out={skies:0};await step();await sleep(1400);const s2=sky();out.skies=new Set([s0,s1,s2]).size;
+  for(const [i,k] of [[0,'mercy'],[1,'hurt']]){for(const q of mineU())q.hp=q.max;const t=(()=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(inb(x,y)&&!at(x,y)&&!ROCKS.includes(x+','+y)&&dist(u,{x,y})===2)return[x,y]})();w.x=t[0];w.y=t[1];active=u;spent=0;u.cast=null;u.rushWait=0;BOSS.state().step=i;const done=BOSS.turn(u);await sleep(200);out[k]=FX.bannerText();await done;const c=u.cast;const pre=BOSS.prelude(u,c);out[k+'Pre']=!!pre;await sleep(900);out[k+'Land']=FX.bannerText();FX.skipSeq();await pre;resolveCast(u);out[k+'Art']=FXS.count()>3}
+  return out});
+ok('the sky turns with each form; a marked attack is announced and lands with its name, a line and its effects',r.skies===3&&/^Last Mercy \| ./.test(r.mercy)&&/^Last Mercy \| ./.test(r.mercyLand)&&/^Taking the Hurt \| ./.test(r.hurt)&&r.hurtPre&&r.mercyArt&&r.hurtArt,r);
 await run(()=>Battle.abort());await p.waitForTimeout(700);ok('a loss offers another try',await p.isVisible('text=Try again'));
 ok('no page errors',!errs.length,errs.slice(0,3));await b.close();console.log(fails?fails+' FAIL':'ALL PASS');process.exit(fails?1:0)})();

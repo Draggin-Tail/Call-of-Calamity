@@ -330,6 +330,7 @@ body{display:block}
 <script src="shell.js"></script>
 <script src="fx_index.js"></script>
 <script src="fx_sprites.js"></script>
+<script src="fx_boss.js"></script>
 <script src="fx_incant.js"></script>
 <script src="fx.js"></script>
 <script src="sprites.js"></script>
@@ -380,7 +381,7 @@ function applySky(bf,time){if(!bf||!bf.sky)return;const S=SKYLIT[time]||SKYLIT.M
 // `shell.tint` washes the walls in a colour and `rugColor` [fill, edge] changes the carpet.
 // `mood` is a colour laid over the whole finished picture and `glow` [x,y,levels,radius,'r,g,b',alpha] are the lights drawn over it.
 const keys=a=>new Set((a||[]).map(([x,y])=>x+','+y));
-function applyShell(bf){LANDS=bf.landmarks||[];HAZE=bf.haze||0;SHELL=bf.shell||null;RUG=keys(bf.rug);LIT=new Map((bf.light||[]).map(([x,y,c])=>[x+','+y,c||'255,214,150']));STAIR=new Map((bf.stairs||[]).map(([x,y,ux,uy])=>[x+','+y,[ux,uy]]));WIN=keys(SHELL&&SHELL.windows);BAN=keys(SHELL&&SHELL.banners);SHELF=keys(SHELL&&SHELL.shelves);SCONCE=keys(SHELL&&SHELL.sconces);RUGC=bf.rugColor||['rgba(146,24,34,.9)','#e0b04a'];LAMPLIT=0;HEADROOM=bf.head||0;RAILS=!!bf.rails;FACE=bf.face||{};FLIGHTS=bf.flights||[];FLIGHT=new Map(FLIGHTS.flatMap(f=>f.tiles.map(t=>[t[0]+','+t[1],f])));MOOD=bf.mood||null;GLOWS=bf.glow||[]}
+function applyShell(bf){LANDS=bf.landmarks||[];HAZE=bf.haze||0;SHELL=bf.shell||null;RUG=keys(bf.rug);LIT=new Map((bf.light||[]).map(([x,y,c])=>[x+','+y,c||'255,214,150']));STAIR=new Map((bf.stairs||[]).map(([x,y,ux,uy])=>[x+','+y,[ux,uy]]));WIN=keys(SHELL&&SHELL.windows);BAN=keys(SHELL&&SHELL.banners);SHELF=keys(SHELL&&SHELL.shelves);SCONCE=keys(SHELL&&SHELL.sconces);RUGC=bf.rugColor||['rgba(146,24,34,.9)','#e0b04a'];LAMPLIT=0;HEADROOM=bf.head||0;RAILS=!!bf.rails;FACE=bf.face||{};FLIGHTS=bf.flights||[];FLIGHT=new Map(FLIGHTS.flatMap(f=>f.tiles.map(t=>[t[0]+','+t[1],f])));MOOD=bf.mood||null;GLOWS=bf.glow||[];if(window.BOSS)BOSS.backdrop(bf.backdrop)}
 // KIT says how a kind is painted: wall texture, roof or top texture, timber frame, windows, battlements, stakes.
 const KIT={
   cottage:{name:'Cottage roof',wall:'plaster',roof:'thatch',frame:1,win:1,pitch:1},
@@ -508,7 +509,7 @@ const bigK=u=>u.size===3?1.6:2.7; // how much larger a big body is drawn
 const nbrs=(x,y)=>(y&1?[[1,0],[-1,0],[0,-1],[1,-1],[0,1],[1,1]]:[[1,0],[-1,0],[0,-1],[-1,-1],[0,1],[-1,1]]).map(([dx,dy])=>[x+dx,y+dy]);
 const inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 const alive=()=>units.filter(u=>u.hp>0);LO.lawEnv=()=>alive(); // the Crier's laws look over the living (loadout.js)
-const standing=()=>totems.length?alive().concat(totems):alive(); // everything that fills a hex and can be struck: units and totems
+const standing=()=>{const a=totems.length?alive().concat(totems):alive();return a.some(u=>u.shut)?a.filter(u=>!u.shut):a}; // everything that fills a hex and can be struck: units and totems
 const at=(x,y)=>standing().find(u=>covers(u,x,y));
 const riftAtHex=(x,y)=>rifts.length>0?rifts.find(r=>r.x===x&&r.y===y):undefined;
 const bodyAt=(x,y)=>corpses.length>0&&corpses.some(c=>c.x===x&&c.y===y);
@@ -998,7 +999,7 @@ function advance(){
     if(!e.cast)return e.u;
     if(!PRE&&camOn()&&(e.u.cast.boss||FX.wantsPrelude(AB[e.u.cast.a]))){ // the casting sequence plays, the cast resolves and is seen, then the turn order goes on
       const u=e.u,c=u.cast,tg=c.t&&c.t.hp>0?c.t:null,U0=units;PRE=true;busy=true;render();
-      (c.boss?camWait(camLook(u,u,true)):FX.prelude(u,c.a,AB[c.a],tg,c.tile||(tg?{x:tg.x,y:tg.y}:{x:u.x,y:u.y}))).then(async()=>{
+      (c.boss?BOSS.prelude(u,c)||camWait(camLook(u,u,true)):FX.prelude(u,c.a,AB[c.a],tg,c.tile||(tg?{x:tg.x,y:tg.y}:{x:u.x,y:u.y}))).then(async()=>{
         PRE=false;busy=false;if(over||units!==U0)return;resolveCast(u);if(over){render();return}
         if(camHold()>0){busy=true;render();await camRest();if(units!==U0||over)return;busy=false}nextTurn()});
       return null;
@@ -1457,6 +1458,7 @@ function coldAdd(w){
   CUR=keep;w.bursting=false;
 }
 function hurt(u,t,p,A,aid){
+  if(t.shut)return 0; // out of anyone's reach for now (a lamp-pillar: boss.js)
   const D=CR.damage,GC=D.guardCounter;
   if(t.totem==='keg'){LO.nw.boom(u,t);return 0} // Powder Keg
   {const v=LO.rw.vessel(t,u);if(v){say(`${v.n} takes the blow for ${t.n}`);LO.rw.karma(v);t=v}}{const w=LO.nw.price(t,u);if(w)t=w} // Empty Vessel, Blood Price
@@ -2185,7 +2187,7 @@ function sceneStart(sc,cb){
   SCENE={sc,cb:cb||{},cast:{},i:0,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null,intro:true,cut:false,closing:false,follow:null,fRaf:0,
     prevView:{m:VMODE,t:VIEW.t}}; // scenes are staged in the 3D view at the angle they were made at; the battle's own view comes back at the end
   setView('iso');VIEW.a=VIEW.t=0;if(rotRaf){cancelAnimationFrame(rotRaf);rotRaf=0;rotA=null}
-  (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;u.sceneFace=c.face||null;u.title=c.title||'';if(c.fem)u.fem=true;if(c.art)u.art=c.art;if(c.mount)u.mount=c.mount;u.hdg=c.face==='left'?-1:1;if(c.sex)u.sex=c.sex;u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary,fem:!!c.fem,sex:c.sex};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
+  (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;if(c.obj){u.obj=c.obj;u.unlit=!!c.unlit}u.sceneFace=c.face||null;u.title=c.title||'';if(c.fem)u.fem=true;if(c.art)u.art=c.art;if(c.mount)u.mount=c.mount;u.hdg=c.face==='left'?-1:1;if(c.sex)u.sex=c.sex;u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary,fem:!!c.fem,sex:c.sex};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
   camStop();$('cv').style.transform='';ZOOM=sc.zoom||(innerHeight>innerWidth?1.8:null);if(window.FX)FX.clear();$('setup').style.display='none';$('over').style.display='none';
   $('app').classList.add('scene');sceneUI();render();sceneIntro(SCENE);
 }
@@ -3302,6 +3304,7 @@ function drawBoard(mm,tg,stl,A){
         g.fillStyle='#fff';g.font=`700 ${Math.round(R*.34)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText({ward:'⛨',flame:'♨',tide:'≈',keg:'✹',decoy:'☽'}[u.totem],cx,cy-ph*.55);topY=ty;by=topY+r}
       else if(u.obj==='ice'){ // the Colossus's ice wall (its art: arena_tooth.js)
         const up=u.born?Math.max(.02,Math.min(1,(performance.now()-u.born)/260)):1;topY=ARENA_TOOTH.wall(g,cx,cy,R,u.x,u.y,up);by=topY+r}
+      else if(u.obj==='lamp'){topY=BOSS.lamp(g,cx,cy,r,!u.unlit);by=topY+r}
       else if(u.obj==='pillar'){ // a stone column, taller than a man
         const w2=r*.95,h2=r*3,ty=cy-h2;g.fillStyle='#8d877b';g.fillRect(cx-w2/2,ty,w2,h2);g.fillStyle='rgba(0,0,0,.28)';g.fillRect(cx+w2*.08,ty,w2*.42,h2);
         g.strokeStyle='rgba(40,36,30,.55)';g.lineWidth=1;for(let i=1;i<4;i++){g.beginPath();g.moveTo(cx-w2/2,ty+h2*i/4);g.lineTo(cx+w2/2,ty+h2*i/4);g.stroke()}
