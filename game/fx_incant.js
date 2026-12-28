@@ -4,6 +4,22 @@
    House style (design/writing_pass.md): plain words, short sentences, concrete, no named gods or new lore, nothing borrowed
    from other games, at most 60 characters. Any caster may speak a line, friend or foe, of any race. */
 window.FX_INCANT = {
+  // the boss of the Pilgrim's Well: what is in the bowl speaks kindly (his moves are staged like spells: fx_boss.js)
+  boss_pour: [
+    'There is enough for everyone. There was always enough.',
+    'Drink. It will not hurt. Nothing will, after.',
+    'Let it run over. Let it reach every one of them.'
+  ],
+  boss_mercy: [
+    'Hush, now. This is the last of it.',
+    'Be still. I have sat with so many of you.',
+    'One cut, and no more sorrow.'
+  ],
+  boss_hurt: [
+    'Give it to me. All that pain. Give it here.',
+    'You have carried that so far. Let me.',
+    'Come close. Show me where it hurts.'
+  ],
   // holy
   heal: [
     'Close, wound. Knit, bone. Breathe again.',

@@ -55,6 +55,7 @@ const RULES = [
   [/^data\/instincts\.js$/, 'tinstincts tinstincts_ui'],
   [/^data\/(team_tactics|ai)\.js$/, 'ttactics', 'tai_thrift', 'tai_setups'],
   [/^(data\/bosses|boss)\.js$/, 'tboss tmire tbig trelic_fight'],
+  [/^fx_boss\.js$/, 'trelic_fight teffects'],
   [/^data\/relic_fights\.js$/, 'trelic_fight'],
   [/^data\/hunts\.js$/, 'thunt'],
   [/^data\/arena\w*\.js$/, 'tarena_scenes tscene_arena'],

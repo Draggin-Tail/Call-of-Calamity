@@ -39,7 +39,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     const o = OVERRIDE[id] || {}, tags = (A.tags || []).map(t => ALIAS[t] || t);
     let el = ORDER.find(t => tags.includes(t)) || (tags.includes('magic') && !tags.includes('physical') ? 'arcane' : 'physical');
     const col = o.color || ELEMENT[el];
-    const ranged = tags.includes('ranged') || (A.r || 1) > 1, brew = !!(A.mix || A.vial), spell = tags.includes('spell') || brew;   // the Alchemist's flasks are drawn as spells that are thrown
+    const ranged = tags.includes('ranged') || (A.r || 1) > 1, brew = !!(A.mix || A.vial), spell = tags.includes('spell') || brew || !!A.show;   // the Alchemist's flasks are drawn as spells that are thrown
     let proj = o.proj || (brew ? 'lob' : undefined);
     if (!proj) {
       if (A.k === 'self' || A.k === 'trap') proj = 'none';
@@ -249,7 +249,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     o = o || {}; const s = sp() || 1, hitIn = e.impact * s, delay = Math.max(0, (o.at || 0) - hitIn);
     FXS.play(key, () => {
       const [px, py, R] = e.ground ? pt(x, y, 0) : body(x, y);
-      if (!o.aim || !e.dir) return [px, py, fxScale(R) * (o.fit === 0 ? 1 : Math.max(1, Math.min(1.2, figK(figAt(x, y)))))]; // art on a body grows with the body
+      if (!o.aim || !e.dir) return [px, py, fxScale(R) * (o.big || 1) * (o.fit === 0 ? 1 : Math.max(1, Math.min(1.2, figK(figAt(x, y)))))]; // art on a body grows with the body
       const [ax, ay] = body(o.aim.x, o.aim.y), dx = ax - px, dy = ay - py; // beams point at the target (mirrored when it is to the left)
       return [px, py, fxScale(R), dx < 0 ? Math.atan2(dy, -dx) : Math.atan2(dy, dx)];
     }, { flip: !!((o.flip || (o.aim && pt(o.aim.x, o.aim.y, 0)[0] < pt(x, y, 0)[0])) && e.dir), speed: 1 / s, delay, loop: false, skip: o.land ? e.impact : 0 }); // land: our own shot just flew in, so the sheet's lead-in (its own incoming arrow or fireball) stays hidden // a looping sheet (auras, bubbles) plays one pass here, or it never ends
@@ -519,7 +519,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
 
   const charges = new Map(); // caster -> its magic circle (drawn under the unit by sprites.js)
   let dimA = 0, dimT = 0, lit = [], seqOn = false, skip = false, wake = [], ban = null, banT = 0;
-  const isSpell = A => !!A && (A.tags || []).includes('spell') && A.k !== 'trap' && A.k !== 'move';
+  const isSpell = A => !!A && ((A.tags || []).includes('spell') || A.show) && /* show: a boss's move, staged like a spell */ A.k !== 'trap' && A.k !== 'move';
   const elOf = A => { const e = FX.elementOf(A); return e === 'physical' ? 'arcane' : e; };
   FX.isSpell = isSpell;
   FX.wantsPrelude = A => !!(ctx && sp() && sheetsOk() && isSpell(A));
@@ -571,6 +571,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
   function drawDim(g, t) {
     const want = (seqOn || settleAt > t) && lit.length ? 1 : 0, dt = Math.min(64, t - (dimT || t)); dimT = t;
     dimA = want ? Math.min(1, dimA + dt / T(160)) : Math.max(0, dimA - dt / T(220));
+    const veil = dimA > 0.005 ? '0 0 0 3000px rgba(4,6,14,' + (0.45 * dimA).toFixed(2) + ')' : ''; if (ov.veil !== veil) ov.style.boxShadow = ov.veil = veil; // the sky round the board goes dark with it
     if (dimA <= 0.005) { if (!want) lit = []; return; }
     const W = ov.width, H = ov.height;
     g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(4,6,14,' + (0.45 * dimA).toFixed(3) + ')'; g.fillRect(0, 0, W, H); g.restore();
@@ -586,7 +587,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
 
   // Plays before a spell resolves: the wind-up (instant spells; a charged spell's circle is already up), the dim with the caster and
   // targets lit, the camera, the banner and the element's cast effect at the caster, then the circle's release. Rules wait for it.
-  FX.prelude = function (u, id, A, t, aim) {
+  FX.prelude = function (u, id, A, t, aim, o) { // o.tiles: the ground it will strike, when the caller knows (a boss's marked attack)
     if (!u || !FX.wantsPrelude(A)) return Promise.resolve();
     aim = aim || (t ? { x: t.x, y: t.y } : { x: u.x, y: u.y });
     const el = elOf(A), P = r => FXS.pick(el, r, id);
@@ -597,7 +598,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
         if (cam && seen) { const ms = cam.caster(u); if (ms) await wait(ms); } // first the caster
         if (!charges.has(u)) { FX.chargeStart(u, id, aim); await wait(T(420)); }
         else if (u.fxCharge) u.fxCharge.aim = aim;
-        let tiles = [[aim.x, aim.y]]; if (A.area && ctx.footprint) { try { tiles = ctx.footprint(u, A, aim) || tiles; } catch (e) { } }
+        let tiles = [[aim.x, aim.y]]; if (o && o.tiles) tiles = o.tiles; else if (A.area && ctx.footprint) { try { tiles = ctx.footprint(u, A, aim) || tiles; } catch (e) { } }
         lit = [u, t].concat(tiles.map(([x, y]) => ctx.unitOn && ctx.unitOn(x, y))).filter((v, i, a) => v && a.indexOf(v) === i);
         const line = FX.banner === 2 && (A.ct || 0) > 0 ? (FX.incantFor(id) || INCANT[el] || '') : '';
         if (FX.banner) banner(A.n, line);
@@ -616,6 +617,19 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     })();
   };
   const AB0 = id => (window.GAME_DATA && GAME_DATA.abilities && GAME_DATA.abilities[id]) || (typeof AB !== 'undefined' ? AB[id] : null);
+
+  // A name (and a spoken line) over the board without a casting sequence: a boss beginning a marked attack. A promise: resolved when it has been read.
+  FX.announce = (name, line) => { if (!ctx || !sp() || !FX.banner) return Promise.resolve(); if (FX.banner < 2) line = ''; banner(name, line); const n = banT; return new Promise(r => setTimeout(() => { bannerOff(n); r(); }, line ? 1000 + 45 * line.length : 900)); };
+  // A flash over the whole screen, not only the board's own canvas (which leaves the sky behind it bare).
+  function glare(delay, col, a, dur) {
+    if (calm()) return; const id = setTimeout(() => {
+      const box = document.getElementById('bwo'); if (!box || !sp()) return; const d = document.createElement('div'); d.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:4;background:' + col; box.appendChild(d);
+      const run = d.animate ? d.animate([{ opacity: a }, { opacity: 0 }], { duration: T(dur || 260), easing: 'ease-out' }) : null; if (run) run.onfinish = () => d.remove(); else d.remove();
+    }, T(delay)); return id;
+  }
+  // For fx_boss.js: the pieces its set pieces are drawn with.
+  FX.kit = () => ctx && sp() && sheetsOk() ? { pt, body, figPt, sheetAt, shot, addT, T, ringW, glow, flash: glare, kick, pick: FXS.pick, dist: ctx.dist, unitOn: ctx.unitOn, rnd: lookRnd,
+    quake(delay, dur, amp) { shake = { t0: now() + T(delay), dur: T(dur), amp }; kick(); }, settle(ms) { settleAt = Math.max(settleAt, now() + T(ms)); kick(); } } : null;
 
   // ---------- public hooks ----------
   FX.init = c => { ctx = c; if (window.FXS) FXS.preloadAll(); };

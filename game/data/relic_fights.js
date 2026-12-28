@@ -1,7 +1,7 @@
 /* The relic chapter's boss fights (design/relic_questlines.md, "Every resolution is a battle"; as built: design/boss_fights.md).
    The first: the Pilgrim's Well, where Brother Aldous becomes Oth-Merrow, told for a player who serves the Vigil. The chapter itself is not built, so
    it is played from the title menu with a party of its own (GAME_RELIC.play). boss.js holds the rules: a boss of forms, the healed, the beaten man.
-   Loads after bosses.js, abilities.js and gear_tiers.js. Nothing here tells the player what the beaten Aldous is worth. */
+   Loads after bosses.js, abilities.js and gear_tiers.js. Nothing here tells the player what the beaten Aldous is worth, but that Oth-Merrow hides him. */
 (function () {
   const D = window.GAME_DATA; if (!D || !D.bosses) return;
 
@@ -16,9 +16,10 @@
     const well = [5, 3], WARM = '255,176,90';
     D.maps.boss_pilgrims_well = { name: 'The Pilgrim\'s Well', theme: 'highland', asym: true, boss: true, heights, voids: [[0, 0], [11, 0], [0, 13], [11, 13]],
       rocks: Object.keys(props).map(k => k.split(',').map(Number)).concat([well]), props, paths: [[5, 13], [5, 12], [5, 11], [5, 10], [5, 9], [5, 8], [5, 7], [5, 6], [5, 5]],
-      buildings: [{ kind: 'well', tiles: [well] }], mood: 'rgba(58,32,92,.26)',
+      buildings: [{ kind: 'well', tiles: [well] }], mood: 'rgba(58,32,92,.26)', backdrop: { top: [34, 26, 62], low: [122, 70, 92], stars: 0 },
       glow: [[3, 1, 3.4, 3.2, WARM, .34], [8, 1, 3.4, 3.2, WARM, .34], [1, 4, 3.4, 3.2, WARM, .34], [10, 9, 2.6, 3.2, WARM, .34], [5, 3, 2.4, 3, '150,190,255', .3]],
       spawns: { P: [[4, 12], [5, 12], [6, 12], [7, 12], [4, 13], [5, 13], [6, 13], [7, 13]], E: [[5, 5], [4, 5], [6, 5], [7, 5], [3, 5], [5, 6], [4, 6], [6, 6]] } };
+    D.maps.boss_pilgrims_well_night = Object.assign({}, D.maps.boss_pilgrims_well, { mood: 'rgba(14,20,66,.36)', backdrop: { top: [8, 11, 30], low: [30, 40, 72], stars: 1 } });
   })();
 
   // ---- the words ----
@@ -86,11 +87,15 @@
     { say: 'boss', text: 'Oh. Oh, what have I... Get them away. Get them all away from the well!' },
     { narrate: 'Something sets one long blade of bone on the lip of the well, as carefully as a sick man getting out of bed. Then it sets down another.' },
     { act: 'change', ms: 1800 },
-    { say: 'boss', text: 'Thank you, Aldous. Lie down now. You were the kindest door I ever opened.' },
+    { say: 'boss', text: 'Thank you, Aldous. You were the kindest door I ever opened.' },
+    { narrate: 'It bends down over the old man, slides both blades under him, and lifts him as if he weighed no more than a coat.' },
+    { act: 'carry', ms: 1700 }, { focus: 'aldous', ms: 900 },
+    { narrate: 'It lays him on the grass behind the well, a long way from you, and folds his hands for him. Something thin and red still runs from his chest to its ribs.' },
+    { say: 'boss', text: 'There. Nobody will trouble you there.' }, { focus: 'boss', ms: 600 },
     { say: 'boss', text: 'And you, poor things. All that pain, and you carry it about as though it were yours. Hold still. I will be gentle.' },
     { say: 'sabine', text: 'Light keep us. Stand! All of you, stand!' }] };
 
-  const ending = (party, lives) => ({ id: 'relic_well_end', map: 'boss_pilgrims_well', place: 'The Pilgrim\'s Well', time: 'Night',
+  const ending = (party, lives) => ({ id: 'relic_well_end', map: 'boss_pilgrims_well_night', place: 'The Pilgrim\'s Well', time: 'Night',
     cast: party.map((b, i) => ({ id: 'p' + i, name: b.name, primary: b.primary, race: b.race, sex: b.sex, team: 'P', at: [[5, 7], [4, 9], [6, 9], [5, 10], [3, 10], [7, 10]][i], face: 'up' }))
       .concat([at(sabine, [7, 8], 'up'), at(wren, [3, 7], 'right'), at(everard, [8, 6], 'left')], lives ? [at(aldous, [5, 5], 'down')] : [], crowd),
     steps: [
@@ -112,8 +117,8 @@
         { say: 'aldous', text: 'They are all crying. I did that. I took it away from them, and it was never mine to take.' },
         { say: 'aldous', text: 'I remember all of it. Every face. I should like you to decide what happens now, because I do not think I ought to be trusted with it.' },
         { choose: [{ id: 'spare', label: 'You will live with it.' }, { id: 'end', label: 'End it here.' }], text: 'Aldous does not look away.' }]
-        : [{ walk: 'p0', to: [5, 6] }, { narrate: 'Aldous lies by the well, where his own flock left him. There is no smile on his face now. He looks like a man who has been let off work.' },
-          { say: 'sabine', text: 'They killed him themselves. And from tonight they will remember that they did it.' }])
+        : [{ walk: 'p0', to: [5, 6] }, { narrate: 'Aldous lies behind the well with his hands folded, where it put him and you found him. There is no smile on his face now. He looks like a man who has been let off work.' },
+          { say: 'sabine', text: 'He could not have lifted a hand to stop you.' }, { say: 'sabine', text: 'I would have done the same. I shall have to think about that, some night when I cannot sleep.' }])
       .concat([{ narrate: 'Mother Sabine wraps the bowl in her cloak without letting it touch her skin.' },
         { say: 'sabine', text: 'This goes with us, and it goes covered. Help me with the wounded. All of them are wounded now.' },
         { narrate: 'You look into the water before she draws the cloth across. It shows you your own face, tired and hurt and nobody else\'s.' }]) });
@@ -127,41 +132,54 @@
   const healed = (id, name, kind, sex, xy, hp, race) => ({ id, name, kind, sex, race, at: xy, hp: hp || 0.8, power: 0.6, healed: true });
   D.bosses.oth_merrow = {
     name: 'Brother Aldous Wray', class: 'cleric', map: 'boss_pilgrims_well', forms: true, recover: 1,
-    testLevel: 20, partyLv: 20, testGear: 5, testParty: [['warrior', 'Brannock', 'm'], ['archer', 'Isla', 'f'], ['cleric', 'Oswin', 'm'], ['wizard', 'Corra', 'f'], ['paladin', 'Wynne', 'f'], ['rogue', 'Tamlin', 'm']],
+    testLevel: 40, partyLv: 40, testGear: 9, gear: 9, // everyone on the board is level 40, in gear of that level (user, 2026-12-28)
+    // class, name, sex, race, passives, secondary (the user's pick, 2026-12-28)
+    testParty: [['warlord', 'Brannock', 'm', , ['fortified', 'shield_brother'], 'warrior'], ['spellbow', 'Isla', 'f', , ['spell_primer', 'predator_instinct'], 'archer'], ['inquisitor', 'Oswin', 'm', , ['overflowing_grace', 'absolution'], 'cleric'],
+      ['stormcaller', 'Corra', 'f', , ['fleet_mind', 'attunement'], 'wizard'], ['warden', 'Wynne', 'f', , ['bark_skin', 'thornhide'], 'druid'], ['assassin', 'Tamlin', 'm', , ['opportunist', 'predator_instinct'], 'rogue']],
+    sky: { // the colour over the board, the sky behind it, and what colour the lanterns burn: dusk, a drowned light, a red night; the last if his hold is broken
+      forms: [{ wash: [58, 32, 92, .26], top: [34, 26, 62], low: [122, 70, 92], stars: 0, moon: 0, tint: [255, 176, 90], glow: 1 }, { wash: [14, 58, 84, .38], top: [8, 20, 38], low: [34, 84, 100], stars: 0, moon: 0, tint: [120, 214, 240], glow: 1.15 },
+        { wash: [78, 8, 24, .34], top: [16, 4, 14], low: [92, 18, 30], stars: 0, moon: 1, tint: [255, 84, 48], glow: 1.25 }],
+      loose: { wash: [18, 24, 70, .36], top: [8, 11, 30], low: [30, 40, 72], stars: 1, moon: 0, tint: [255, 190, 110], glow: 1.2 } },
     breath: { hp: 0.25, mana: 0.35, fallen: 0.3 },   // what the party gets back at each scene
     rise: { turns: 4, hp: 0.4 },                     // the healed get up after this many of his turns
-    spare: { turns: 5, power: 0.7 },                 // shielded this many of its turns, the beaten man breaks its hold: its power falls to this
-    lines: { slip: ['The healed falter, and look about them.', null, 'Aldous says a name. One of the healed turns her head.'], loose: 'Oth-Merrow\'s hold breaks! The healed sit down where they are, and weep.',
-      lost: 'Aldous is dead. Oth-Merrow sighs, and draws itself up.' },
+    hold: { mend: 0.012, power: 0.7 },               // while the man it hid lives it heals this share a turn; once he is dead its power falls to this
+    lines: { loose: 'The threads snap! The healed sit down where they are, and weep.' },
     pour: { ability: 'boss_pour', need: 80, warn: 'The bowl begins to run over.', lands: 'The water comes down like a wall!' },
     mercy: { ability: 'boss_mercy', need: 80, pose: 'special1', warn: 'Oth-Merrow lifts both blades and crosses them above its head.', lands: 'The blades open!' },
     hurt: { ability: 'boss_hurt', need: 80, pose: 'special2', warn: 'Oth-Merrow\'s ribs begin to open.', lands: 'The ribs stand open, and draw everything in!' },
     company: [
-      { id: 'dunmore', name: 'Dunmore the Hand', kind: 'blood_knight', sex: 'm', at: [7, 6], hp: 1.6, power: 0.95 },
+      { id: 'dunmore', name: 'Dunmore the Hand', kind: 'blood_knight', sex: 'm', at: [7, 6], hp: 1.4, power: 0.8, passives: ['dark_pact', 'bloodied_rage'] },
       healed('everard', 'Captain Everard Strake', 'warrior', 'm', [5, 7], 1), healed('man', 'Healed man', 'squire', 'm', [4, 7], 0, 'orc'), healed('woman', 'Healed woman', 'scout', 'f', [7, 7], 0, 'goblin')],
     phases: [
       { name: 'Brother Aldous Wray', is: 'Healer', class: 'cleric', sex: 'm', hp: 4, power: 0.7, pace: 1.4, mv: 2, skills: ['boss_water'] },
-      { name: 'Brother Aldous, possessed', is: 'Possessed', class: 'cleric', sex: 'm', hp: 7.6, power: 0.9, pace: 2.1, mv: 4, skills: ['boss_touch'], plan: ['pour'], rushEvery: 3, marks: 3,
+      { name: 'Brother Aldous, possessed', is: 'Possessed', class: 'cleric', sex: 'm', hp: 6, power: 0.62, pace: 1.9, mv: 4, skills: ['boss_touch'], plan: ['pour'], rushEvery: 3, marks: 3,
         falls: 'Aldous falls to one knee.', scene: drink },
-      { name: 'Oth-Merrow, the Kind Knife', is: 'Demon', class: 'barrow_king', skin: 'oth_merrow', size: 3, hp: 5.2, power: 0.72, pace: 2.2, mv: 4, skills: ['boss_reap', 'boss_pity'], plan: ['mercy', 'hurt'], rushEvery: 3, marks: 3,
-        falls: 'The bowl slips from his fingers.', scene: cross, leaves: { id: 'aldous', name: 'Brother Aldous Wray', class: 'cleric', sex: 'm', hp: 2, left: 0.7 } }],
+      { name: 'Oth-Merrow, the Kind Knife', is: 'Demon', class: 'barrow_king', skin: 'oth_merrow', size: 3, hp: 4.4, power: 0.56, pace: 2, mv: 4, skills: ['boss_reap', 'boss_pity'], plan: ['mercy', 'hurt'], rushEvery: 3, marks: 3,
+        falls: 'The bowl slips from his fingers.', scene: cross, leaves: { id: 'aldous', name: 'Brother Aldous Wray', class: 'cleric', sex: 'm', hp: 2, left: 0.8, hide: [6, 1] } }],
     react: { ability: 'boss_fold', near: 1, say: 'Something answers the blow.' }
   };
 
-  const R = window.GAME_RELIC = { opening, answers, ending, fates };
-  R.party = () => { const def = D.bosses.oth_merrow, L = window.GAME_LOADOUT;
-    return def.testParty.map(([primary, name, sex], i) => ({ id: 'r' + i, primary, name, sex, race: 'human', level: def.partyLv, passives: [], gear: D.gearTiers.tierGear(L.defaultGear(primary), def.testGear) })); };
-  // The battle after an answer: `man` leaves two of the healed out, `bargain` brings Aldous down to you but costs the party a fifth of its health, `force` meets them all.
-  R.spec = (how, party) => {
-    const s = window.BOSS.fight('oth_merrow', party || R.party(), how === 'man' ? { without: ['man', 'woman'] } : {});
-    if (how === 'bargain') { s.positions = { E: [[5, 9]].concat(D.maps[s.map].spawns.E) }; s.wounded = 0.8; }
+  // One of these for each fight: { boss, opening(party), answers, ending(party, how it went), fates, twist(how) -> { without, wounded, positions } }.
+  const F = {}, R = window.GAME_RELIC = { opening, answers, ending, fates, fights: F };
+  F.oth_merrow = { boss: 'oth_merrow', opening, answers, ending: (party, w) => ending(party, w.lives), fates, first: 'man', guest: 'aldous',
+    // `man` leaves two of the healed out, `bargain` brings Aldous down to you but costs the party a fifth of its health, `force` meets them all.
+    twist: how => how === 'man' ? { without: ['man', 'woman'] } : how === 'bargain' ? { wounded: 0.8, positions: [[5, 9]] } : {} };
+  R.party = id => { const def = D.bosses[id || 'oth_merrow'], L = window.GAME_LOADOUT;
+    return def.testParty.map(([primary, name, sex, race, passives, secondary], i) => ({ id: 'r' + i, primary, secondary: secondary || null, name, sex, race: race || 'human', level: def.partyLv, passives: passives || [], gear: D.gearTiers.tierGear(L.defaultGear(primary), def.testGear) })); };
+  // The battle after an answer.
+  R.spec = (how, party, id) => {
+    const Q = F[id || 'oth_merrow'], T = Q.twist(how), s = window.BOSS.fight(Q.boss, party || R.party(Q.boss), T.without ? { without: T.without } : {});
+    if (T.positions) s.positions = { E: T.positions.concat(D.maps[s.map].spawns.E) };
+    if (T.wounded) s.wounded = T.wounded;
     return s;
   };
-  // Opening, fight, ending. done({ won, how, lives, fate }).
-  R.play = done => {
-    const party = R.party(), B = window.Battle;
-    B.scene(opening(party), { onChoose: id => answers[id], onDone: how => { how = how || 'man';
-      B.start(Object.assign(R.spec(how, party), { hideOverlay: true, onEnd: res => {
-        const g = (res.guests || []).find(x => x.id === 'aldous'), lives = !!(g && g.alive); if (!res.won) return done({ won: false, how });
-        B.scene(ending(party, lives), { onChoose: id => fates[id], onDone: fate => done({ won: true, how, lives, fate: lives ? fate || 'spare' : null }) }); } })); } }); };
+  // Opening, fight, ending. done({ won, how, lives, loose, fate }): lives, the one who could be saved; loose, the being's hold was broken.
+  R.play = (done, id) => {
+    const Q = F[id || 'oth_merrow'], party = R.party(Q.boss), B = window.Battle;
+    B.scene(Q.opening(party), { onChoose: a => Q.answers[a], onDone: how => { how = how || Q.first;
+      B.start(Object.assign(R.spec(how, party, Q.boss), { hideOverlay: true, onEnd: res => {
+        const g = (res.guests || []).find(x => x.id === Q.guest), st = window.BOSS.state(), w = { how, lives: !!(g && g.alive), loose: !!(st && st.loose) };
+        if (!res.won) return done({ won: false, how });
+        const sc = Q.ending(party, w), asks = sc.steps.some(q => q.choose && !q.talk);
+        B.scene(sc, { onChoose: a => Q.fates[a], onDone: fate => done(Object.assign({ won: true, fate: asks ? fate || Object.keys(Q.fates)[0] : null }, w)) }); } })); } }); };
 })();

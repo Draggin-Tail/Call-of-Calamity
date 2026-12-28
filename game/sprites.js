@@ -402,6 +402,7 @@
     keyLooks: KEY_ART ? KEY_LOOKS : {}, lpc: LPC, lpcRaces: LPC_RACES, // the story screens draw the same sheets (shell.js)
     units: () => getUnits() || [],
     setUnits(fn) { getUnits = fn; },
+    hasMon: id => !!KEY_MON[id], // is there a sheet for this creature yet
     ready(u) { return !!img(u); },
     // where the standing figure's feet and head are, in tile radii above the hex centre, so effects fit any sheet (fx.js); null without a sheet
     shape(u, top) {
