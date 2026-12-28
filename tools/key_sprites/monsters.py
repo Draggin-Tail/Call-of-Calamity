@@ -3,6 +3,8 @@
 
 A source, src/mon_<id>.jpg, is the same 4x4 grid as the people's (build.py), on green or magenta. One sheet serves both sides.
 Out: game/sprites/key/mon/<id>.png in 300 px cells, and it prints KEY_MON for sprites.js.
+A boss (BOSSES) has a second source, src/mon_<id>_sp.jpg: two special moves of four steps, front (rows 1, 2) and back (rows 3, 4).
+Its two sheets, <id>.png and <id>_sp.png, share one scale and have 400 px cells.
 Run: python3 tools/key_sprites/monsters.py
 """
 import os
@@ -37,6 +39,9 @@ LOOKS = {'dire_wolf': ('four', 1.65), 'snow_wolf': ('four', 1.75), 'shadow_wolf'
          'imp': ('wing', 1.75), 'storm_imp': ('wing', 1.75), 'venom_imp': ('wing', 1.7),
          'watching_eye': ('wing', 1.6), 'storm_eye': ('wing', 1.55), 'radiant_eye': ('wing', 1.35),
          'mimic': ('chest', 1.65), 'iron_mimic': ('chest', 1.6), 'gilded_mimic': ('chest', 1.65)}
+# the Heralds' and the Vigil's demons and angels (design/art_prompts_heralds_vigil.md in the Project)
+BOSSES = {'karnagh': ('two', 3.2), 'sel_vaurith': ('two', 3.2), 'oth_merrow': ('two', 3.1), 'morgrath': ('two', 3.2), 'dravenna': ('float', 3.3)}
+LOOKS.update(BOSSES)
 SHADE = {'maw_horror': 14, 'void_maw': 14, 'fungal_maw': 14}     # sheets with a shadow on the ground: how green a pixel may be before it is background
 WOLVES = ('dire_wolf', 'snow_wolf', 'shadow_wolf', 'spirit_warder')
 HOVER = .55      # how high a flier hangs, in tile radii
@@ -215,6 +220,13 @@ def build(k, kind, high):
     unit = tall / high                                   # source px in a tile radius
     dip = tall * (.12 if kind in ('blob', 'chest') else .09 if kind in ('four', 'many', 'long') else .05 if kind not in ('wing', 'float') else 0)     # the near feet stand below the hex centre
     place, reach = {}, 1.
+    boss = cells(k + '_sp') if k in BOSSES else []
+    for r, q in ((r, q) for r in range(4) for q in range(4) if boss):     # a special keeps the ground of the first sheet's standing pose; its feet stay on their spot
+        p, st = boss[r][q], c[r // 2 * 2][0]
+        b, mx = box(p), middle(st, kind)
+        gy = box(st)[3] - dip + (.12 * unit if kind == 'float' else 0)
+        place[r + 4, q] = mx, gy
+        reach = max(reach, (mx - b[0]) / (AX - 3), (b[2] - mx) / (AX - 3), (gy - b[1]) / (ground - 16), (b[3] - gy) / (297 - ground))
     for r in range(4):
         for q in range(4):
             p = c[r][q]
@@ -231,6 +243,8 @@ def build(k, kind, high):
             place[r, q] = mx, gy
             reach = max(reach, (mx - b[0]) / (AX - 3), (b[2] - mx) / (AX - 3), (gy - b[1]) / (ground - 16), (b[3] - gy) / (297 - ground))
     z = 1 / reach
+    if boss:
+        return bosses(k, c + boss, place, reach, ground, unit)
     sheet = Image.new('RGBA', (CELL * 4, CELL * 4))
     for (r, q), (mx, gy) in place.items():
         p = c[r][q]
@@ -243,6 +257,20 @@ def build(k, kind, high):
     top = max(place[r, 0][1] - box(c[r][0])[1] for r in (0, 2)) * z / CELL   # the higher head, front or back, above the hex centre
     size = CELL * reach / unit                           # the cell in tile radii
     return f"{k}: {{ k: {size / 1.7:.3f}, tall: {top:.3f}{', fly: true' if kind == 'wing' else ''}{', at: .88' if high_up else ''}{hands(k, sheet)} }}"
+
+
+def bosses(k, c, place, reach, ground, unit, n=400):
+    f = CELL * reach / n
+    for half, name in ((0, k), (4, k + '_sp')):
+        sheet = Image.new('RGBA', (n * 4, n * 4))
+        for r in range(4):
+            for q in range(4):
+                mx, gy = place[r + half, q]
+                big = Image.fromarray(c[r + half][q]).convert('RGBa').transform((n * 4, n * 4), Image.AFFINE, (f / 4, 0, mx - AX * reach, 0, f / 4, gy - (ground - 1) * reach), Image.BILINEAR)
+                sheet.paste(big.resize((n, n), Image.BOX).convert('RGBA'), (q * n, r * n))
+        save(sheet, os.path.join(OUT, name + '.png'))
+    top = max(place[r, 0][1] - box(c[r][0])[1] for r in (0, 2)) / reach / CELL
+    return f"{k}: {{ k: {CELL * reach / unit / 1.7:.3f}, tall: {top:.3f}, boss: true }}"
 
 
 # what it swings, and how large beside a person's; the strike poses keep an empty fist
