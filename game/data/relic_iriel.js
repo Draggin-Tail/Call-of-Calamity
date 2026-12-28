@@ -60,7 +60,7 @@
       { narrate: 'The flame in the lamp is leaning toward you. There is no wind.' },
       { choose: [{ id: 'record', label: 'Show her the page she wanted burned.', hint: 'Someone was seen in this square, the night before.' }, { id: 'bargain', label: 'Call on Captain Haldane.', hint: 'He wants your word about the pilgrims.' },
         { id: 'force', label: 'Enough. Put out her light.', hint: 'Her guard is ready for that.' }], text: 'Seraphine waits, smiling, for your answer.' },
-      { narrate: 'The sun goes down behind the ruin. One after another, with nobody near them, the four great lamps light themselves.' }]) });
+      { narrate: 'The sun goes down behind the ruin. Round the square, the four great lamp-pillars stand dark.' }]) });
   const answers = {
     record: { lines: [{ who: 'p0', text: 'The night before it burned, a bright stranger stood in this square. The children followed it, singing. Your own chronicler wrote it down.' },
       'The lamp gutters. For the length of a breath there is a girl of twelve standing on those steps, with soot on her face.',
@@ -86,7 +86,7 @@
     { face: 'dunmore', to: 'boss' },
     { narrate: 'The lamp rolls down the steps. Seraphine watches it go. Then she looks at her own two hands, as if someone had only now given them back.' },
     { say: 'boss', text: 'Captain? Captain, is it morning?' },
-    { narrate: 'It is midnight. There is no sun. And it is morning.' },
+    { narrate: 'It is midnight. There is no sun. All round the square the dark pillars catch, one after another, and it is morning.' },
     { act: 'change', ms: 2000 },
     { say: 'boss', text: 'Good morning! Good morning, all of you! No, do not get up. You need never get up again, nor lie down, nor be tired, nor be sad!' },
     { narrate: 'An old man in a scholar\'s robe takes Seraphine by the mantle and drags her clear of the steps. She is still looking at her hands.' },
@@ -141,7 +141,7 @@
     testParty: [['blood_knight', 'Garrod', 'm', , ['dark_pact', 'bloodied_rage'], 'berserker'], ['ranger', 'Brida', 'f', , ['sharpshooter', 'predator_instinct'], 'tracker'], ['inquisitor', 'Maude', 'f', , ['overflowing_grace', 'absolution'], 'cleric'],
       ['shadowmage', 'Cador', 'm', , ['charge_rush', 'afterimage'], 'wizard'], ['shadowknight', 'Hulda', 'f', , ['dread_armor', 'fortified'], 'necro'], ['assassin', 'Ludo', 'm', , ['opportunist', 'predator_instinct'], 'rogue']],
     breath: { hp: 0.25, mana: 0.35, fallen: 0.3 },
-    lamps: { at: LAMPS, name: 'Lamp-Pillar', hp: 1, mend: 0.015, faithful: 0.03,   // each lit pillar, on each of her turns: this share of health to her (last form) or to each of her people (second)
+    lamps: { at: LAMPS, name: 'Lamp-Pillar', hp: 1, mend: 0.015,   // dark until the last form (user); then each lit pillar gives her this share of health on each of her turns
       power: 0.65, alone: 0.85,                                                     // all out: her power falls to this; less of it if Maelle is dead
       lines: ['Three lamps are out. There is a star over the ruin.', 'Two lamps are out. Somewhere in the crowd, someone sobs.', 'A lamp goes out, and the morning grows dimmer.'],
       grief: ['He\'s dead. Oh, gods, he\'s dead, and I never cried.', 'He ain\'t cold. He don\'t like the cold. Where\'s his blanket?', 'It\'s gone dim. Where\'s me lad?'], cry: 'No! No, not the dark! You will all be so sad!',
@@ -152,6 +152,7 @@
         { wash: [170, 96, 80, .28], top: [66, 52, 92], low: [206, 128, 100], stars: .1, glow: .5 }, { wash: [255, 190, 100, .2], top: [138, 146, 178], low: [250, 198, 130], stars: 0, glow: .5 },
         { wash: [255, 222, 140, .2], top: [178, 210, 236], low: [255, 234, 180], stars: 0, glow: .4 }] },
     beams: { ability: 'boss_beams', need: 80, len: 8, warn: 'The lamps burn white, all together.', lands: 'Light pours out of the pillars!' },
+    flare: { ability: 'boss_flare', need: 80, shape: { type: 'disc', marks: 2 }, fx: { blind: 1 }, warn: 'Seraphine lifts the lamp above her head.', lands: 'The lamp flares!' },
     halo: { ability: 'boss_halo', need: 80, shape: { type: 'ring', lo: 2, hi: 4 }, fx: { blind: 1 }, warn: 'A ring of light opens round her, and widens.', lands: 'The crown catches fire!' },
     spark: { ability: 'boss_spark', quick: 45, shape: { type: 'tri', marks: 2 }, warn: 'Sparks drift down.', lands: 'The sparks catch.' },
     lance: { ability: 'boss_lance', quick: 45, shape: { type: 'lane', marks: 1, len: 6 }, warn: 'The lamp turns toward someone.', lands: 'The light goes through.' },
@@ -163,8 +164,8 @@
       { id: 'rhys', name: 'Captain Rhys Haldane', kind: 'paladin', sex: 'm', at: [6, 7], hp: 1.6, power: 0.85 },
       { id: 'spear', name: 'Vigil Sentinel', kind: 'warrior', sex: 'f', at: [8, 7], hp: 1, power: 0.68 }],
     phases: [
-      { name: 'Seraphine Dawnmere', is: 'Lamplighter', class: 'cleric', sex: 'f', hp: 5.5, power: 0.85, pace: 1.7, mv: 2, skills: ['boss_lamplight', 'boss_kindle'], plan: ['beams'], quick: ['spark', 'lance'], rushEvery: 3, first: 0 },
-      { name: 'Seraphine, possessed', is: 'Possessed', class: 'cleric', sex: 'f', hp: 8.5, power: 1.15, pace: 2.1, mv: 3, skills: ['boss_gaze', 'boss_kindle'], plan: ['beams', 'halo'], quick: ['spark', 'lance'], rushEvery: 3, first: 0,
+      { name: 'Seraphine Dawnmere', is: 'Lamplighter', class: 'cleric', sex: 'f', hp: 5.5, power: 0.85, pace: 1.7, mv: 2, skills: ['boss_lamplight', 'boss_kindle'], plan: ['flare'], quick: ['spark', 'lance'], rushEvery: 3 },
+      { name: 'Seraphine, possessed', is: 'Possessed', class: 'cleric', sex: 'f', hp: 8.5, power: 1.15, pace: 2.1, mv: 3, skills: ['boss_gaze', 'boss_kindle'], plan: ['halo', 'flare'], quick: ['spark', 'lance'], rushEvery: 3,
         falls: 'Seraphine falls to her knees.', scene: kindle },
       { name: 'Iriel, the Dawn That Never Sets', is: 'Angel', class: 'cleric', skin: drawn ? 'iriel' : 'dread_wraith', size: 3, hp: 16, power: 1.45, pace: 2.3, mv: 4, skills: ['boss_radiance', 'boss_gaze'], plan: ['beams', 'dawn', 'weep', 'halo'], quick: ['sparks', 'lances'], rushEvery: 3, first: 0, marks: 2,
         falls: 'The lamp falls from her hand.', scene: dawn, bare: true, leaves: { id: 'maelle', name: 'Maelle Orrin', class: 'acolyte', sex: 'f', hp: 3, left: 1, at: [3, 9] } }],

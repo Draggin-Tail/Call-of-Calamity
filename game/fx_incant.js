@@ -14,6 +14,11 @@ window.FX_INCANT = {
     'Do not hold on. It is only water.',
     'All the hurt in the world, and it runs downhill.'
   ],
+  boss_flare: [
+    'Look here. Look at the light.',
+    'You have been in the dark too long.',
+    'There now. Is that not better?'
+  ],
   boss_halo: [
     'Come closer! Closer! It is lovely in here!',
     'Everyone join hands! Everyone smile!',

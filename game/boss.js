@@ -400,7 +400,10 @@
     const foes = prey(u); if (!foes.length) return;
     if (!big) return quick(u, F, foes);
     let what = F.plan[(B.step || 0) % F.plan.length];
-    if (B.def[what].shape) return marked(u, what, shape(u, B.def[what].shape, foes));
+    for (let i = 0; B.def[what].shape; i++) { // with no one in its reach, the next of its great attacks; failing those, a small one
+      const S = shape(u, B.def[what].shape, foes); if (S.tiles.length) return marked(u, what, S);
+      B.step = (B.step || 0) + 1; if (i >= F.plan.length) return quick(u, F, foes); what = F.plan[B.step % F.plan.length];
+    }
     if (B.def.lamps) return lightTurn(u, F, foes, what);
     if (what === 'mercy' && !foes.some(f => dist(u, f) <= 3)) what = 'hurt'; // no one near enough for the blades
     B.step = (B.step || 0) + 1;
@@ -464,7 +467,7 @@
     checkEnd();
   }
   // ---- The false dawn (relic_iriel.js): lamp-pillars light the board, throw beams and mend the angel. In the last form they can be broken, and each
-  // one that goes out takes some of the day with it. def.lamps = { at, name, hp, mend, faithful, night }, def.sky = { start, kindled, day: [none lit .. all lit] }.
+  // one that goes out takes some of the day with it. def.lamps = { at, name, hp, mend, grief, night }, def.sky = { start, kindled, day: [none lit .. all lit] }.
   const lamps = () => units.filter(s => s.obj === 'lamp' && s.hp > 0);
   const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   function sky(ms) {
@@ -475,7 +478,7 @@
       const v = B.sky = { wash: mix(from.wash, to.wash, t), top: mix(from.top, to.top, t), low: mix(from.low, to.low, t), stars: from.stars + (to.stars - from.stars) * t, moon: (from.moon || 0) + ((to.moon || 0) - (from.moon || 0)) * t, tint: from.tint && to.tint ? mix(from.tint, to.tint, t) : null, glow: from.glow + (to.glow - from.glow) * t };
       const [r, g, b, a] = v.wash; MOOD = `rgba(${r | 0},${g | 0},${b | 0},${a.toFixed(3)})`;
       if (v.tint) GLOWS = (LOFM.glow || []).map(q => [q[0], q[1], q[2], q[3], v.tint.map(n => n | 0).join(), q[5] * v.glow]);
-      else GLOWS = lamps().map(s => [s.x, s.y, 4.6, 3.4, '255,205,120', v.glow]);
+      else GLOWS = lamps().filter(s => !s.unlit).map(s => [s.x, s.y, 4.6, 3.4, '255,205,120', v.glow]);
       if (B.u.size && !v.tint) GLOWS.push([B.u.x, B.u.y, 3, 5, '255,226,150', v.glow * 0.6 * (lamps().length / S.day.length)]);
       BOSS.backdrop(v);
     };
@@ -493,19 +496,17 @@
     said(L.night); u.pa *= kept ? L.power : L.alone; u.ma *= kept ? L.power : L.alone; u.cast = null; u.rushWait = 1;
     if (kept) { const go = units.filter(q => q.baseTeam === 'E' && q !== u && !q.obj && q.hp > 0 && q !== active); if (go.length) { units = units.filter(q => !go.includes(q)); said(L.leave); } }
   }
-  // Every turn of hers, what is lit mends: her own people in the second form, herself in the last.
+  // In the last form what is lit mends her on every turn of hers.
   // Someone speaks in the middle of the fight, in the banner a caster's words use.
   function speak(name, line) {
     if (!line) return; const me = B; say(`${name}: "${line}"`);
     if (window.FX && FX.announce) setTimeout(() => { if (B === me && !over) FX.announce(name, line, 1400); }, 600);
   }
-  function mend(u) {
-    const L = B.def.lamps, n = lamps().length; if (!n || !B.phase) return;
-    const last = B.phase === B.def.phases.length - 1, who = last ? [u] : alive().filter(q => q.team === u.team && q !== u && !q.obj);
-    const fed = [];
-    for (const q of who) { const g = Math.min(q.max - q.hp, Math.round(q.max * (last ? L.mend : L.faithful) * n)); if (g > 0) { q.hp += g; if (window.FX) FX.num(q, g, { heal: 1 }); fed.push(q); if (last) say(`The lamps feed ${q.n} (+${g})`); } }
-    if (fed.length && !last) say(`The lamps mend ${u.n.split(',')[0]}'s people`);
-    if (fed.length && window.FX && window.FXB) FXB.mend(lamps(), fed);
+  function mend(u) { // only what is lit, and they light in the last form
+    const L = B.def.lamps, n = lamps().length; if (!n || B.phase < B.def.phases.length - 1) return;
+    const g = Math.min(u.max - u.hp, Math.round(u.max * L.mend * n)); if (g <= 0) return;
+    u.hp += g; if (window.FX) FX.num(u, g, { heal: 1 }); say(`The lamps feed ${u.n} (+${g})`);
+    if (window.FX && window.FXB) FXB.mend(lamps(), [u]);
   }
   // The straight run of hexes from a through b and on, until rock, a wall or the edge.
   function ray(a, b, len) {
@@ -578,7 +579,7 @@
     form(i); BOSS.setFloor();
     for (const s of fallen()) rise(s, 1);
     for (const a of F.arrive || []) follower(a);
-    if (F.bare) for (const s of lamps()) s.shut = false;
+    if (F.bare) for (const s of lamps()) { s.shut = s.unlit = false; if (window.FX && window.FXB) FXB.light(s); }
     if (F.leaves && F.leaves.hide) { // the man it came through: it will not leave him lying where anyone can reach him
       const L = F.leaves, p = free(old.x, old.y + 1) || free(old.x, old.y), s = mk(Object.assign({}, toBuild(L.class), { level: B.u.lvl, name: L.name, race: L.race, sex: L.sex }), 'E', p[0], p[1]);
       s.guest = L.id; s.follows = true; s.spared = s.prone = s.pushImmune = s.veiled = true; s.mv = 0; s.sex = L.sex; s.max = Math.round(s.max * L.hp); s.hp = Math.round(s.max * L.left); s.ab = []; s.meter = 0; units.push(s); B.spared = s; // follows no one: he never gets a turn
@@ -650,7 +651,7 @@
       const level = (BATTLE.enemyBuilds[0] || {}).level || 1; // the boss comes at the party's average level
       const sc = BOSS.scale(def, level, foes.length);
       B = { u, def, phase: 0, sc, foeSpd: foes.reduce((n, f) => n + f.spd, 0) / Math.max(1, foes.length) };
-      if (def.lamps) { PROPS = Object.assign({}, PROPS); for (const s of lamps()) s.shut = s.veiled = true; B.lit = lamps().length; } // out of reach until the last form (F.bare)
+      if (def.lamps) { PROPS = Object.assign({}, PROPS); for (const s of lamps()) s.shut = s.veiled = s.unlit = true; B.lit = lamps().length; } // dark, and out of reach, until the last form (F.bare)
       if (def.forms) { u.bossDef = def; steady(u); form(0); u.sex = def.phases[0].sex; def.company.filter(a => !(spec.without || []).includes(a.id)).forEach(follower); sky(0); return BOSS.setFloor(); }
       u.bossDef = def; u.n = def.name;
       steady(u);
