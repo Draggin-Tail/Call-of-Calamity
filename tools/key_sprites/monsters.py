@@ -117,13 +117,18 @@ def match(s, t):
         s[..., q][m] = r[(o * len(r) // len(o)).clip(0, len(r) - 1)]
 
 
+def warm(c):
+    """the background's pink on Iriel's cream edges"""
+    for p in (p for row in c for p in row):
+        p[..., 2] = np.minimum(p[..., 2], p[..., 1] * .92)
+        p[..., 0] = np.minimum(p[..., 0], p[..., 1] * 2.4 + 10)
+
+
 def mend(k, c):
     if k == 'iriel':                    # the front strike and the back hit went the wrong way
         for r, q in ((1, 1), (3, 2)):
             c[r][q] = c[r][q][:, ::-1].copy()
-        for p in (p for row in c for p in row):      # the background's pink on her cream edges
-            p[..., 2] = np.minimum(p[..., 2], p[..., 1] * .92)
-            p[..., 0] = np.minimum(p[..., 0], p[..., 1] * 2.4 + 10)
+        warm(c)
     if k in WOLVES:                     # hit, they stood up like people: they crouch
         c[1][2], c[3][2] = c[1][0].copy(), c[3][0].copy()
     if k == 'frost_spider':             # three back poses came out dark
@@ -266,6 +271,16 @@ def build(k, kind, high):
     dip = tall * (.12 if kind in ('blob', 'chest') else .09 if kind in ('four', 'many', 'long') else .05 if kind not in ('wing', 'float') else 0)     # the near feet stand below the hex centre
     place, reach = {}, 1.
     boss = cells(k + '_sp') if k in BOSSES and os.path.exists(os.path.join(SRC, f'mon_{k}_sp.jpg')) else []     # the specials may come later
+    if k == 'iriel':
+        boss[1][1] = boss[1][1][:, ::-1].copy()          # it went the wrong way
+        p = boss[3][2]                                   # from behind, the embrace had a third arm, low on the left
+        x = p[..., :3].astype(int)
+        m = (x[..., 0] - x[..., 2] > 105) & (x[..., 0] - x[..., 1] > 45) & (p[..., 3] > 0)
+        m[:, 150:] = m[:180] = m[320:] = False
+        m = nd.binary_dilation(nd.binary_closing(m, iterations=3), iterations=4)
+        p[..., 3][m] = 0
+        biggest(p)
+        warm(boss)
     if k == 'ysmerel':
         for p in (p for row in boss for p in row):       # a ribbon's end from the next square, streaks
             biggest(p)
