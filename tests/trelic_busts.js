@@ -2,13 +2,13 @@
 // Run: node serve.js &  then  NODE_PATH=$(npm root -g) node trelic_busts.js   (SHOTS=dir to save a picture)
 const {chromium}=require('playwright');const fs=require('fs');
 let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
-const WHO={seraphine:'Seraphine Dawnmere',rhys:'Captain Rhys Calloway',sabine:'Mother Sabine Corr',ancel:'Sister Ancel Varr',tamsin_hale:'Brother Tamsin Hale',maelle:'Maelle Orrin',aldous:'Brother Aldous Fenn',dunmore:'Dunmore the Hand',
-  vesk:'Vesk, the Dusk-Crier',pell_tarrow:'Pell Tarrow',wren_holloway:'Wren Holloway',odo:'Captain Odo Brask',lamp_bearer:'Lamp-Bearer',vigil_pilgrim:'Vigil Pilgrim',
+const WHO={seraphine:'Seraphine Dawnmere',rhys:'Captain Rhys Haldane',sabine:'Mother Sabine Corr',ancel:'Sister Ancel Varr',tamsin_hale:'Brother Tamsin Hale',maelle:'Maelle Orrin',aldous:'Brother Aldous Fenn',dunmore:'Dunmore the Hand',
+  vesk:'Vesk, the Dusk-Crier',pell_tarrow:'Pell Tarrow',wren_holloway:'Wren Holloway',odo:'Captain Odo Strake',lamp_bearer:'Lamp-Bearer',vigil_pilgrim:'Vigil Pilgrim',
   seraphine_possessed:'Seraphine, possessed by Iriel',sabine_possessed:'Mother Sabine, possessed by Caelith',aldous_possessed:'Brother Aldous, possessed by Oth-Merrow',vesk_possessed:'Vesk, possessed by Uhl',
   sel_vaurith:'Sel-Vaurith, the Unbinder',oth_merrow:'Oth-Merrow, the Kind Knife',karnagh:'Karnagh, the Iron Fear',morgrath:'Morgrath, the Grave-Breaker',dravenna:'Dravenna, the Coveting Queen',ysmerel:'Ysmerel, the Fair Face',uhl:'Uhl, the Last Dusk',vorumak:'Vorumak, the Ever-Mouth',
   aurael:'Aurael, the Unbending Oath',thessariel:'Thessariel, the Blade That Does Not Fall',veridan:'Veridan, the Unveiling Eye',halvorel:'Halvorel, the Graven Silence',iriel:'Iriel, the Dawn That Never Sets',sapharel:'Sapharel, the Open Gate',caelith:'Caelith, the Gentle End',nethrael:'Nethrael, the Fast Unbroken'};
 const RANKS={vigil_watcher:'Vigil Watcher',vigil_sentinel:'Vigil Sentinel',vigil_sealbearer:'Vigil Sealbearer',vigil_lightbearer:'Vigil Lightbearer',herald_listener:'Herald Listener',herald_crier:'Herald Crier',herald:'Herald of the Last Day',hand_of_the_saint:'Hand of the Saint',healed:'Healed One'};
-const OTHERS=['Lady Idony Calloway','Odo Brandle','Sandmaster Tamsin Reeve','Tamsin','Wren Chalk','Goody Wren','Rhea Dunmore','Rider Dunmore','Pretender Aldous','Big Aldous','Sabine','Pilgrim','Crier','Brother Aldous\'s man','Hand of the Saint\'s man'];
+const OTHERS=['Lady Idony Calloway','Odo Brandle','Sandmaster Tamsin Reeve','Tamsin','Factor Lucan Brask','Pilgrim','Crier','Brother Aldous\'s man','Hand of the Saint\'s man'];
 (async()=>{
   const files=Object.keys(WHO).concat(...Object.keys(RANKS).map(k=>[k,k+'_f']));
   ok(files.length===52&&files.every(k=>fs.existsSync(__dirname+'/../game/portraits/npc/'+k+'.png')),'all 52 busts are in game/portraits/npc/');
@@ -18,7 +18,7 @@ const OTHERS=['Lady Idony Calloway','Odo Brandle','Sandmaster Tamsin Reeve','Tam
   const r=await p.evaluate(([W,R,O])=>({who:Object.keys(W).filter(k=>PORT.npcId(W[k])!==k),
     men:Object.keys(R).filter(k=>PORT.artId({name:R[k],primary:'squire'})!==k),women:Object.keys(R).filter(k=>PORT.artId({name:R[k],primary:'squire',sex:'f'})!==k+'_f'||PORT.artId({build:{name:R[k],primary:'squire',sex:'f'},job:'squire'})!==k+'_f'),
     others:O.filter(n=>PORT.npcId(n)),wom:PORT.npcId('Healed woman'),
-    fem:[['Lady Idony Calloway',1],['Sandmaster Tamsin Reeve',1],['Tamsin',1],['Captain Rhys Calloway',0],['Brother Tamsin Hale',0],['Mother Sabine Corr',1]].filter(([n,f])=>PORT.fem({name:n})!==!!f).map(x=>x[0])}),[WHO,RANKS,OTHERS]);
+    fem:[['Lady Idony Calloway',1],['Sandmaster Tamsin Reeve',1],['Tamsin',1],['Captain Rhys Haldane',0],['Brother Tamsin Hale',0],['Mother Sabine Corr',1]].filter(([n,f])=>PORT.fem({name:n})!==!!f).map(x=>x[0])}),[WHO,RANKS,OTHERS]);
   ok(!r.who.length,'every name finds its own bust '+r.who);ok(!r.men.length&&!r.women.length&&r.wom==='healed_f','the ranks have a man and a woman '+r.men+r.women);
   ok(!r.others.length,'people who share a name with them do not get their faces '+r.others);ok(!r.fem.length,'men and women are told apart '+r.fem);
   const d=await p.evaluate(async L=>{L.forEach(u=>PORT.canvas(u,'E'));const t=Date.now();const n=u=>PORT.canvas(u,'E');

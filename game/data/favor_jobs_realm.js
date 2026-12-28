@@ -7,7 +7,7 @@
   const J = window.GAME_FAVOR_JOBS; if (!J || J.jobs.realm) return;
   const R = (primary, name, n) => ({ primary, name, n });
   const H = J.HUMAN_AREAS;
-  const clerks = [[5, 6], [6, 6], [7, 6], [5, 7], [6, 7], [7, 7]].map(([x, y], i) => ({ id: 'c' + i, name: ['Clerk Aldwin', 'Clerk Mirren', 'Scribe Tobe', 'Page Lissa', 'Herald Orrin', 'Clerk Dova'][i], class: 'acolyte', at: [x, y], goal: [0, 10], mode: 'walk', mv: 2 }));
+  const clerks = [[5, 6], [6, 6], [7, 6], [5, 7], [6, 7], [7, 7]].map(([x, y], i) => ({ id: 'c' + i, name: ['Clerk Aldwin', 'Clerk Mirren', 'Scribe Tobe', 'Page Lissa', 'Herald Osbert', 'Clerk Dova'][i], class: 'acolyte', at: [x, y], goal: [0, 10], mode: 'walk', mv: 2 }));
   J.add('realm', [
     // ---- anywhere in the human lands ----
     { id: 'champion_duel', name: 'The champion\'s duel', kind: 'duel', map: 'muster_field', areas: H, partyLimit: 1, dx: 1,
@@ -43,7 +43,7 @@
       win: 'They walk out in a straggling line with boxes in their arms. The records will be kept, and {R} will have a district to run.',
       lose: 'Too many are lost on the road. A district of {R} will have to be run from memory.' },
     { id: 'pretender_alive', name: 'The pretender', kind: 'take alive', map: 'gallows_hill', areas: H,
-      foes: [R('squire', 'Pretender Aldous'), R('warrior', 'Sworn Guard', 2), R('archer', 'Guard Bowman')],
+      foes: [R('squire', 'Pretender Radulf'), R('warrior', 'Sworn Guard', 2), R('archer', 'Guard Bowman')],
       objective: { type: 'alive', target: 0, pct: 0.3, label: 'Take the pretender alive' },
       text: 'A martyr is no use to {R}. A pretender who is seen, bound and speaking in a hall is a different matter altogether.',
       win: 'The pretender is bound and breathing. His story, told in a hall, is a very small one.',

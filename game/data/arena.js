@@ -38,20 +38,20 @@
       { id: 'sand', name: 'The Sand', map: 'sandring_sand', band: [5, 7], fee: 25, needs: 'pit',
         warn: ['The moat is soft sand. The causeway is firm, and it is the only firm way up.', 'More of the moat has gone soft tonight. The dunes are the dry way round.', 'The whole moat is soft. Hold a causeway or hold a dune.'],
         bouts: [
-          { name: 'The Salt Dogs', purse: 100, xp: 90, enemies: [{ primary: 'rogue', name: 'Tam Saltreeve' }, { primary: 'archer', name: 'Ivo Brine' }, { primary: 'warrior', name: 'Hob Cutler' }] },
+          { name: 'The Salt Dogs', purse: 100, xp: 90, enemies: [{ primary: 'rogue', name: 'Tam Saltreeve' }, { primary: 'archer', name: 'Hamo Brine' }, { primary: 'warrior', name: 'Hob Cutler' }] },
           { name: 'The Dune Choir', purse: 130, xp: 100, enemies: [{ primary: 'shaman', name: 'Mother Sable' }, { primary: 'druid', name: 'Rafe Ostler' }, { primary: 'scout', name: 'Tess Rooke' }] },
           { name: 'Orsolya Kent, Champion of the Sand', purse: 255, xp: 150, enemies: [{ primary: 'berserker', name: 'Orsolya Kent' }, { primary: 'marksman', name: 'Hal Garrity' }, { primary: 'cleric', name: 'Sister Ottoline' }] }] },
       { id: 'gold', name: 'The Gold Circle', map: 'sandring_gold', band: [8, 11], fee: 40, needs: 'sand',
         warn: ['The jets fire every other round along two lanes. The rim and the hub are safe.', 'Three lanes are lit in turn tonight. Do not cross on the beat.', 'All four lanes fire together. Stay on the rim or the hub.'],
         bouts: [
           { name: 'The Brass Lanterns', purse: 160, xp: 140, enemies: [{ primary: 'warrior', name: 'Enid Brass' }, { primary: 'wizard', name: 'Loric Dray' }, { primary: 'cleric', name: 'Sister Moll' }] },
-          { name: 'Vesper and Company', purse: 195, xp: 160, enemies: [{ primary: 'assassin', name: 'Vesper Doyle' }, { primary: 'spellbow', name: 'Cadoc Fern' }, { primary: 'bulwark', name: 'Big Aldous' }] },
+          { name: 'Vesper and Company', purse: 195, xp: 160, enemies: [{ primary: 'assassin', name: 'Vesper Doyle' }, { primary: 'spellbow', name: 'Cadoc Fern' }, { primary: 'bulwark', name: 'Big Drogo' }] },
           { name: 'Isaura Quennell, Champion of the Gold Circle', purse: 440, xp: 220, enemies: [{ primary: 'blood_knight', name: 'Isaura Quennell' }, { primary: 'stormcaller', name: 'Tessaly Roke' }, { primary: 'cleric', name: 'Father Orin' }] }] },
       { id: 'gate', name: "The Champion's Gate", map: 'sandring_gate', band: [12, 14], fee: 50, needs: 'gold',
         warn: ['The outer floor catches fire in the sixth round, and the fire climbs from there. The centre never burns.', 'The fire starts in the fifth round tonight. Take the stairs early.', 'The fire starts in the fourth round. Nobody stalls in this ring. Make for the dais.'],
         bouts: [
-          { name: 'The Stone Watch', purse: 250, xp: 200, enemies: [{ primary: 'paladin', name: 'Sir Dunstan Tolland' }, { primary: 'zen_archer', name: 'Lio Tamsen' }, { primary: 'warden', name: 'Rhea Dunmore' }] },
-          { name: 'Chalk and Flint', purse: 275, xp: 220, enemies: [{ primary: 'shadowmage', name: 'Wren Chalk' }, { primary: 'enchanter', name: 'Aubry Flint' }, { primary: 'sentinel', name: 'Gorm Ketch' }] },
+          { name: 'The Stone Watch', purse: 250, xp: 200, enemies: [{ primary: 'paladin', name: 'Sir Dunstan Tolland' }, { primary: 'zen_archer', name: 'Lio Tamsen' }, { primary: 'warden', name: 'Rhea Winslade' }] },
+          { name: 'Chalk and Flint', purse: 275, xp: 220, enemies: [{ primary: 'shadowmage', name: 'Bevis Chalk' }, { primary: 'enchanter', name: 'Aubry Flint' }, { primary: 'sentinel', name: 'Gorm Ketch' }] },
           { name: 'Casimir Thole, Champion of the Gate', purse: 690, xp: 300, enemies: [{ primary: 'warlord', name: 'Casimir Thole' }, { primary: 'ranger', name: 'Yselle Dane' }, { primary: 'necro', name: 'Mortimer Pyke' }] }] }
     ];
     const LAYOUT = ['light', 'heavy', 'full'];
@@ -143,7 +143,7 @@
     const TEAMS = [
       { id: 'ninth_banner', name: 'The Ninth Banner', rating: 8, line: 'Crown-sponsored knights in plate. They hold a stair head until someone pays to move them.', enemies: [{ primary: 'paladin', name: 'Sir Evander Lisle' }, { primary: 'bulwark', name: 'Ewan Holt' }, { primary: 'warrior', name: 'Cass Merrow' }] },
       { id: 'fair_count', name: 'The Fair Count', rating: 6, line: 'Syndicate-sponsored. Rogues and archers who take the high ground first and a fixer who plays the odds.', enemies: [{ primary: 'rogue', name: 'Silas Quarrel' }, { primary: 'archer', name: 'Pip Odell' }, { primary: 'enchanter', name: 'Mr Tally' }] },
-      { id: 'chalk_circle', name: 'The Chalk Circle', rating: 7, line: 'Synod-licensed mages who bind and silence. They like to slow you in the moat.', enemies: [{ primary: 'wizard', name: 'Ondine Chalk' }, { primary: 'shadowmage', name: 'Brisk Havel' }, { primary: 'enchanter', name: 'Mavis Teague' }] },
+      { id: 'chalk_circle', name: 'The Chalk Circle', rating: 7, line: 'Synod-licensed mages who bind and silence. They like to slow you in the moat.', enemies: [{ primary: 'wizard', name: 'Ondine Chalk' }, { primary: 'shadowmage', name: 'Brisk Havel' }, { primary: 'enchanter', name: 'Mavis Purcell' }] },
       { id: 'redline_riders', name: 'The Redline Riders', rating: 6, line: 'Broken Banner spears and halberds, hard on the flank.', enemies: [{ primary: 'warrior', name: 'Garrick Redline' }, { primary: 'berserker', name: 'Tobin Spur' }, { primary: 'scout', name: 'Lark Wennel' }] },
       { id: 'lamp_wardens', name: 'The Lamp Wardens', rating: 5, line: 'Hearthwatch healers who refuse the killing blow. They lose nothing and wear you down.', enemies: [{ primary: 'cleric', name: 'Sister Wick' }, { primary: 'warden', name: 'Hollis Lamp' }, { primary: 'acolyte', name: 'Brother Ansel' }] },
       { id: 'free_company', name: 'The Free Company', rating: 4, line: 'Sellswords with no sponsor and nothing to lose.', enemies: [{ primary: 'squire', name: 'Dusty Mercer' }, { primary: 'ranger', name: 'Neve Arrow' }, { primary: 'shaman', name: 'Old Marl' }] },
