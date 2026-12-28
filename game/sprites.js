@@ -60,7 +60,7 @@
     spirit_warder: 1.3, dread_wraith: 1.3, skeleton: 1.3, skeleton_archer: 1.3, bone_golem: 1.6 };
   // Named characters with their own board art (2026-12-05): one untinted sheet for both teams, sprites/gai/npc/<id>.png, matched on the name
   const GAI_NPC = ['voss', 'harrow', 'osric', 'corisande', 'ilvane', 'thorne', 'crane', 'agathe', 'old_standard', 'hask', 'wil', 'brielle', 'harte', 'teodor', 'marsh', 'vell',
-    'rook', 'kit', 'nell', 'tobin', 'aldo', 'aldric', 'corley', 'maren', 'tobb', 'wen', 'dov', 'ysolde'];
+    'rook', 'kit', 'nell', 'tobin', 'aldo', 'aldric', 'corley', 'maren', 'tobb', 'wen', 'dov', 'ysolde', 'aldous', 'aldous_possessed'];
   const LPC = GAI && !/[?&]lpc=0/.test(location.search);
   // Monsters with art from downloaded packs (2026-12-12, tools/lpc/monsters.py, which prints this table): sprites/mon/<id>.png, f is the cell size
   const MON = {
@@ -250,7 +250,7 @@
     morgrath: { k: 2.764, tall: 0.647, boss: true },
     dravenna: { k: 2.315, tall: 0.873, boss: true } };
   // Named characters: one sheet for both sides, key/npc/<id>.png, and the weapon each attacks with (Aldo and Teodor use their fists)
-  const KEY_NPC = { aldo: null, teodor: null, agathe: 'mace', aldric: 'mace', brielle: 'staff', corisande: 'wand', corley: 'sword', crane: 'dagger', dov: 'dagger', harrow: 'staff', harte: 'sword', hask: 'sword', ilvane: 'wand', kit: 'bow', maren: 'mace', marsh: 'crossbow', nell: 'bow', old_standard: 'halberd', osric: 'halberd', rook: 'sword', thorne: 'mace', tobb: 'mace', tobin: 'bow', vell: 'axe', voss: 'sword', wen: 'staff', wil: 'dagger', ysolde: 'rapier' };
+  const KEY_NPC = { aldo: null, teodor: null, agathe: 'mace', aldric: 'mace', brielle: 'staff', corisande: 'wand', corley: 'sword', crane: 'dagger', dov: 'dagger', harrow: 'staff', harte: 'sword', hask: 'sword', ilvane: 'wand', kit: 'bow', maren: 'mace', marsh: 'crossbow', nell: 'bow', old_standard: 'halberd', osric: 'halberd', rook: 'sword', thorne: 'mace', tobb: 'mace', tobin: 'bow', vell: 'axe', voss: 'sword', wen: 'staff', wil: 'dagger', ysolde: 'rapier', aldous: false, aldous_possessed: false }; // false: his hands stay empty whatever he carries
   // What a unit attacks with is what it has equipped (weapon family -> picture); its class's own weapon stands in when that isn't known.
   const KEY_ARMS = { sword: 'sword', mace: 'mace', dagger: 'dagger', wand: 'wand', handxbow: 'handxbow', javelin: 'javelin', axe: 'axe', greatsword: 'greatsword', katana: 'katana', maul: 'maul', bow: 'bow', crossbow: 'crossbow', staff: 'staff', polearm: 'halberd', spear: 'spear', instrument: 'lute' };
   // where the fist closes on each picture, px in from its left end (tools/key_sprites/build.py weapons() prints these)
@@ -273,7 +273,7 @@
   const keySheet = (race, team, look, u) => { if (KEY_TRY && !KEY_LOOKS[race + '/' + look]) { const all = Object.keys(KEY_LOOKS), n = [...look].reduce((a, c) => a + c.charCodeAt(0), 0); [race, look] = all[n % all.length].split('/'); }
     const L = KEY_ART && KEY_LOOKS[race + '/' + look]; if (!L) return undefined;
     return poseSheet('key/' + race + '/' + team + '/' + look, L, u); };
-  const poseSheet = (path, L, u) => { const q = load(path), arm = armOf(u, L.weapon); if (arm) load('key/weapon/' + arm);
+  const poseSheet = (path, L, u) => { const q = load(path), arm = L.weapon === false ? null : armOf(u, L.weapon); if (arm) load('key/weapon/' + arm);
     return q.ok ? { im: q, key: L, arm, anim: /bow$/.test(arm) ? KEY_AIM : KEY, f: 300, k: 1.7, at: [.5, .84], tall: L.tall || .8 } : q.bad ? undefined : null; };
   // A beast turned by the Greywither (its name starts with "Greyed") is its own sheet with the color drained out, made once per sheet.
   const greyed = u => /^Greyed /.test((u.build && u.build.name) || u.n || u.name || '');
