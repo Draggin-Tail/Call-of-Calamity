@@ -63,5 +63,12 @@ for (const f of ['syndicate', 'synod', 'broken_banner']) { const st = fresh(); s
 { const st = setupW(); C.favorOffer(st, HALL); C.favorAccept(st); swear(st, 'synod', 1); ok('changing faction drops the favor', (C.asksAt(st, HALL), !C.favorOpen(st) || true) && (C.summonsOpen(st), !C.favorOpen(st))); }
 { const st = setupW(); st.world.asks = [] ; C.summonsOpen(st); ok('a broken record is mended', !Array.isArray(st.world.asks) && typeof st.world.asks === 'object'); }
 { const st = setupW(); const o = C.favorOffer(st, HALL); C.favorAccept(st); C.lore(st, 'visit:' + o.at); const j = JSON.parse(JSON.stringify(st)); const r = S.repair(j); ok('a saved game keeps what you are owed', (((r && r.state) || j).world.asks.owed.crown) === 1); }
+// a favor waits 40 days, then someone else sees to it, with no penalty
+{ const st = setupW(); C.favorOffer(st, HALL); C.favorAccept(st); st.world.asks.quiet = 1e9; const sd = S.getStanding ? S.getStanding(st, 'crown') : 0;
+  tickDays(st, 40); ok('a favor still stands on its last day', !!C.favorOpen(st) && C.favorOpen(st).daysLeft === 0);
+  tickDays(st, 1); ok('the day after, someone else has seen to it', !C.favorOpen(st) && C.favorsOwed(st, 'crown') === 0 && st.world.rel.news.some(n => /waited too long/.test(n.text)));
+  ok('...and it costs no standing', !S.getStanding || S.getStanding(st, 'crown') === sd); }
+{ const st = setupW(); C.favorOffer(st, HALL); C.favorAccept(st); const v = st.world.asks.favor; delete v.lim; v.exp = st.world.day - 20; const j = JSON.parse(JSON.stringify(st)), r = S.repair(j), q = (r && r.state) || j;
+  ok('a favor from an older save gets its 40 days afresh', C.favorOpen(q).daysLeft === 40); q.world.day += 5; const r2 = S.repair(q); ok('...only once', C.favorOpen((r2 && r2.state) || q).daysLeft === 35); }
 
 console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
