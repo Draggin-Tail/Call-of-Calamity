@@ -332,13 +332,13 @@
     marsh: /\bHester Marsh\b|\bAgent Marsh\b/, vell: /\bCassia Vell\b|\bWarden Vell\b/, rook: /\bMags Rook\b|\bSergeant Rook\b/, kit: /\bKit Ashby\b/, nell: /^Nell\b/, tobin: /\bTobin Reed\b|^Tobin\b/,
     aldo: /\bBrother Aldo\b/, aldric: /\bNovice Aldric\b/, corley: /\bCorley\b/, maren: /\bMaren\b/, tobb: /\bTobb\b/, wen: /\bOld Wen\b/, dov: /\bDov Quill\b/, ysolde: /\bYsolde\b/ };
   // The Heralds and the Vigil (design/heralds_and_vigil.md; art 2026-12-27): their people, the four holders once possessed, and the sixteen beings.
-  // Full names where the game already has someone else of that name (Odo Brandle, Sandmaster Tamsin, Wil Fenn, the Hale sisters).
+  // Full names, or a title with the first name, so a recruit or a passer-by who shares one does not get the face.
   // The rank and file are matched on the start of the name ('Vigil Watcher'), and a woman gets the id with _f (NPC_F). Loaded only when first needed.
   const RELIC = { seraphine_possessed: /^(?=.*\bpossessed\b).*\bSeraphine\b/i, sabine_possessed: /^(?=.*\bpossessed\b).*\bMother Sabine\b/i,
     aldous_possessed: /^(?=.*\bpossessed\b).*\bBrother Aldous\b/i, vesk_possessed: /^(?=.*\bpossessed\b).*\bVesk\b/i,
     seraphine: /\bSeraphine\b/, rhys: /\bCaptain Rhys\b|\bRhys Haldane\b/, sabine: /\bMother Sabine\b|\bSabine Corr\b/, ancel: /\bSister Ancel\b|\bAncel Varr\b/,
-    tamsin_hale: /\bBrother Tamsin\b|\bTamsin Hale\b/, maelle: /\bMaelle\b/, aldous: /\bBrother Aldous\b|\bAldous Fenn\b/, dunmore: /\bDunmore the Hand\b/,
-    vesk: /\bVesk\b/, pell_tarrow: /\bPell Tarrow\b/, wren_holloway: /\bWren Holloway\b/, odo: /\bCaptain Odo\b|\bOdo Strake\b/,
+    lambert: /\bBrother Lambert\b|\bLambert Quarrie\b/, maelle: /\bMaelle\b/, aldous: /\bBrother Aldous\b|\bAldous Wray\b/, dunmore: /\bDunmore the Hand\b/,
+    vesk: /\bVesk\b/, pell_tarrow: /\bPell Tarrow\b/, wren_holloway: /\bWren Holloway\b/, everard: /\bCaptain Everard\b|\bEverard Strake\b/,
     lamp_bearer: /^Lamp-[Bb]earer\b/, vigil_pilgrim: /^Vigil Pilgrim\b/, vigil_watcher: /^Vigil Watcher\b/, vigil_sentinel: /^Vigil Sentinel\b/,
     vigil_sealbearer: /^Vigil Sealbearer\b/, vigil_lightbearer: /^Vigil Lightbearer\b/, herald_listener: /^Herald Listener\b/, herald_crier: /^Herald Crier\b/,
     herald: /^Herald of the Last Day\b/, hand_of_the_saint: /^Hand of the Saint\b/, healed_f: /^(The )?Healed [Ww]oman\b/, healed: /^(The )?Healed ([Mm]an|[Oo]ne)\b/,
@@ -347,7 +347,7 @@
     iriel: /\bIriel\b/, sapharel: /\bSapharel\b/, caelith: /\bCaelith\b/, nethrael: /\bNethrael\b/ };
   const NPC_FIRST = Object.keys(NPC); Object.assign(NPC, RELIC);
   const NPC_F = ['vigil_watcher', 'vigil_sentinel', 'vigil_sealbearer', 'vigil_lightbearer', 'herald_listener', 'herald_crier', 'herald', 'hand_of_the_saint', 'healed'];
-  const RELIC_OTHERS = /\b(Seraphine|Rhys|Haldane|Sabine|Corr|Ancel|Varr|Tamsin|Hale|Maelle|Aldous|Fenn|Vesk|Tarrow|Holloway|Odo|Strake|Hand|Saint|Sel-Vaurith|Oth-Merrow|Karnagh|Morgrath|Dravenna|Ysmerel|Uhl|Vorumak|Aurael|Thessariel|Veridan|Halvorel|Iriel|Sapharel|Caelith|Nethrael)['’]s\b/;
+  const RELIC_OTHERS = /\b(Seraphine|Rhys|Haldane|Sabine|Corr|Ancel|Varr|Lambert|Quarrie|Maelle|Aldous|Wray|Vesk|Tarrow|Holloway|Everard|Strake|Hand|Saint|Sel-Vaurith|Oth-Merrow|Karnagh|Morgrath|Dravenna|Ysmerel|Uhl|Vorumak|Aurael|Thessariel|Veridan|Halvorel|Iriel|Sapharel|Caelith|Nethrael)['’]s\b/;
   const NIMG = {};
   // "Osric's man" or "Harrow's clerk" is someone else
   const NPC_OTHERS = /\b(Voss|Harrow|Osric|Corisande|Ilvane|Thorne|Crane|Agathe|Old Standard|Hask|Wil|Brielle|Harte|Teodor|Marsh|Vell|Rook|Kit|Nell|Tobin|Aldo|Aldric|Corley|Maren|Tobb|Wen|Dov|Ysolde)['’]s\b/;
@@ -382,7 +382,7 @@
   // the other sex is <class>_f.png (or <class>_m.png for those three), in portraits_gai/ and sprites/gai/<team>/.
   // A unit's sex: `sex` ('m'/'f') on the unit or its build; else `fem` (scene casts); else the named women listed here; else a man.
   const FEM_NAMES = [/\bAgathe\b/, /\bCalloway\b/, /\bHester\b/, /^Agent Marsh$/, /^Marsh$/, /\bCrane\b/, /\bVell\b/, /\bCassia\b/, /\bCorisande\b/, /\bIlvane\b/, /\bTavi\b/, /\bBrielle\b/, /\bHedda\b/, /\bMags\b/,
-    /^(Sergeant )?Rook$/, /^(?!Brother ).*\bTamsin\b(?! Hale)/, /\bNess Tolliver\b/, /^Ness$/, /\bOrsolya\b/, /\bOttoline\b/, /\bIsaura\b/, /\bTessaly\b/, /\bYselle\b/, /\bIvy\b/, /\bEnid\b/,
+    /^(Sergeant )?Rook$/, /\bTamsin\b/, /\bNess Tolliver\b/, /^Ness$/, /\bOrsolya\b/, /\bOttoline\b/, /\bIsaura\b/, /\bTessaly\b/, /\bYselle\b/, /\bIvy\b/, /\bEnid\b/,
     /\bMavis\b/, /\bMother Sable\b/, /\bNeve\b/, /\bOndine\b/, /\bRhea\b/, /\bSister (Moll|Wick)\b/, /\bTess Rooke\b/,
     /^Hearthwatch sister$/, /^(A |The )?[Gg]irl$/, /^The (girl's )?mother$/, /^Townswoman$/, /^Lady$/, /^Queen\b/, /\bSeraphine\b/, /\bMother Sabine\b/, /\bSister Ancel\b/, /\bMaelle\b/, /\bWren Holloway\b/, /^Lamp-[Bb]earer\b/, /^The eldest Partner$/, /^A Factor$/];
   const GAI_CLS = ['squire','scout','acolyte','apprentice','warrior','sentinel','bulwark','rogue','monk','berserker','archer','marksman','tracker','cleric','druid','shaman','wizard','necro','enchanter','bard',
