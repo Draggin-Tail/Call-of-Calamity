@@ -196,6 +196,15 @@ LOOKS = {
 LOOKS.update({('npc', k): {'src': f'npc_{k}.jpg'} for k in (
     'dunmore', 'vesk', 'pell_tarrow', 'wren_holloway', 'everard', 'healed', 'healed_f', 'herald_listener', 'herald_listener_f',
     'herald_crier', 'herald_crier_f', 'herald', 'herald_f', 'hand_of_the_saint', 'hand_of_the_saint_f')})
+# the Vigil, and the holders once possessed ('tall' leaves the body as big as before, under a crescent or antlers)
+LOOKS.update({('npc', k): {'src': f'npc_{k}.jpg'} for k in (
+    'seraphine', 'rhys', 'sabine', 'ancel', 'lambert', 'maelle', 'lamp_bearer', 'vigil_pilgrim', 'vigil_watcher', 'vigil_watcher_f', 'vigil_sentinel', 'vigil_sentinel_f',
+    'vigil_sealbearer', 'vigil_sealbearer_f', 'vigil_lightbearer', 'vigil_lightbearer_f', 'seraphine_possessed', 'sabine_possessed', 'vesk_possessed')})
+for k, more in {'rhys': {'steel_boots': 'dark'}, 'vigil_sentinel_f': {'steel_boots': 'dark'},                  # steel in front, brown leather behind
+                'vigil_watcher_f': {'swap': {(0, 0): 'npc_vigil_watcher_f_00.png'}},                       # standing, she had the man's face and hair
+                'vigil_pilgrim': {'swap': {(3, 1): 'npc_vigil_pilgrim_31.png', (3, 3): 'npc_vigil_pilgrim_33.png'}},     # his straw hat was gone
+                'seraphine_possessed': {'tall': 243}, 'sabine_possessed': {'tall': 256}, 'vesk_possessed': {'tall': 245}}.items():
+    LOOKS[('npc', k)].update(more)
 LOOKS[('npc', 'healed_f')]['shift'] = {(1, 2): 26}          # hit, her raised foot pulled her to one side
 
 
@@ -517,7 +526,7 @@ def cream(f, right):
     return o
 
 
-def steel_boots(f, lying):
+def steel_boots(f, lying, dark=False):
     """the Paladin man's back poses had brown boots; the front ones are steel"""
     o = f.copy()
     h, wd = o.shape[:2]
@@ -526,7 +535,10 @@ def steel_boots(f, lying):
     c = cv2.cvtColor(box, cv2.COLOR_RGB2HSV).astype(np.float32)
     brown = ((c[..., 0] < 24) | (c[..., 0] > 168)) & (c[..., 1] > 50)
     v = np.clip(c[..., 2] * 1.5 - 18, 0, 225)
-    c[..., 0], c[..., 1], c[..., 2] = 120, 14, v
+    if dark:                                                               # the Vigil's duller steel; not the tabard's hem or its shade
+        brown &= (c[..., 2] < 150) & (c[..., 0] < 13)
+        v = np.clip(c[..., 2] * 1.12, 0, 170)
+    c[..., 0], c[..., 1], c[..., 2] = (18, 22, v) if dark else (120, 14, v)
     o[part][..., :3] = np.where(brown[..., None], cv2.cvtColor(c.astype(np.uint8), cv2.COLOR_HSV2RGB), box)
     return o
 
@@ -740,7 +752,7 @@ def build(race, look, d):
     if d.get('steel_boots'):
         for k in figs:
             if k[0] > 1:
-                figs[k] = steel_boots(figs[k], k == (3, 3))
+                figs[k] = steel_boots(figs[k], k == (3, 3), d['steel_boots'] == 'dark')
     s = d.get('tall', TALL) / figs[(0, 0)].shape[0]                          # 'tall': with a hat or hood, so the body stays as big as the others'
     sheets = {t: Image.new('RGBA', (CELL * 4, CELL * 4)) for t in (('npc',) if race == 'npc' else ('ally', 'enemy'))}   # a named character has one sheet for both sides
     for (r, c), f in figs.items():
