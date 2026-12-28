@@ -65,6 +65,24 @@
       g.globalAlpha = 1;
     });
   }
+  // shafts of light turning slowly out of her
+  function rays(k, u, o) {
+    const s = Array.from({ length: o.n }, (_, i) => [i / o.n * TAU + k.rnd() * .2, .6 + k.rnd() * .6, .05 + k.rnd() * .08]);
+    k.addT(o.at, o.dur, (g, p) => { const [x, y, R] = heart(k, u), e = ease(Math.min(1, p * 2.2)), a = p > .5 ? (1 - p) * 2 : 1;
+      for (const [an, l, w] of s) { const t = an + p * .5, r = R * o.reach * l * e, q = (d, rr) => [x + Math.cos(t + d) * rr, y + Math.sin(t + d) * rr * .8], gr = g.createRadialGradient(x, y, 0, x, y, r || 1); gr.addColorStop(0, '#fffdf0'); gr.addColorStop(.3, o.col); gr.addColorStop(1, 'rgba(255,220,140,0)'); g.globalAlpha = .6 * a; g.fillStyle = gr; g.beginPath(); g.moveTo(x, y); g.lineTo(...q(-w, r)); g.lineTo(...q(w, r)); g.fill(); }
+      g.globalAlpha = 1; k.glow(g, x, y, R * 2.4 * e, '#fff0b8', .8 * a); });
+  }
+  // a bar of light from a pillar's lamp to the far end of its lane
+  function beam(k, a, b, at) {
+    k.addT(at, 1050, (g, p) => { const A = k.pt(a[0], a[1], 0), B0 = k.pt(b[0], b[1], 0), R = A[2], e = ease(Math.min(1, p * 4)), x0 = A[0], y0 = A[1] - R * 1.9, x1 = x0 + (B0[0] - x0) * e, y1 = y0 + (B0[1] - R * .3 - y0) * e, f = p > .55 ? (1 - p) / .45 : 1;
+      g.lineCap = 'round'; for (const [w, c, al] of [[1.15, '#ffb43a', .35], [.7, '#ffd873', .7], [.32, '#fffdf0', 1]]) { g.globalAlpha = al * f; g.strokeStyle = c; g.lineWidth = R * w * (.35 + .65 * f) * (1 + Math.sin(p * 50) * .06); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+      g.globalAlpha = 1; k.glow(g, x0, y0, R * 1.4, '#ffe9a8', .9 * f); k.glow(g, x1, y1, R * 1.5, '#ffd873', .8 * f); });
+  }
+  // a thread of light from someone to her
+  function thread(k, u, x, y, at, dur, bend, thin) {
+    k.addT(at, dur, (g, p) => { const [hx, hy, R] = heart(k, u), a = k.pt(x, y, R * .6), mx = (a[0] + hx) / 2 + (hy - a[1]) * .25 * bend, my = (a[1] + hy) / 2 - (hx - a[0]) * .25 * bend - R * .7, P = q => [(1 - q) * (1 - q) * a[0] + 2 * q * (1 - q) * mx + q * q * hx, (1 - q) * (1 - q) * a[1] + 2 * q * (1 - q) * my + q * q * hy], head = Math.min(1, p * 2.2), tail = Math.max(0, p * 2 - 1);
+      g.lineCap = 'round'; for (const [w, c, al] of [[thin ? .12 : .26, '#ff9d3a', .4], [thin ? .06 : .13, '#ffd873', .9], [thin ? .02 : .05, '#fffdf0', 1]]) { g.globalAlpha = al; g.strokeStyle = c; g.lineWidth = R * w; g.beginPath(); for (let j = 0; j <= 16; j++) { const q = P(tail + (head - tail) * j / 16); j ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.stroke(); } g.globalAlpha = 1; });
+  }
   const struck = (k, u, tiles) => { const s = new Map(); for (const [x, y] of tiles) { const v = k.unitOn && k.unitOn(x, y); if (v && v !== u && v.hp > 0) s.set(v, [x, y]); } return [...s.keys()]; };
 
   const FXB = window.FXB = {
@@ -72,12 +90,13 @@
       const k = K(); if (!k) return;
       if (kind === 'pour') { stream(k, u, { n: 34, dur: 1500, turn: 2.2, col: '#58b8e0', core: '#e4fbff' }); splash(k, u.x, u.y, 300, '#9fe2f5', 9, .5); splash(k, u.x, u.y, 900, '#9fe2f5', 12, .7); k.sheetAt('water/water-cast', u.x, u.y, { at: k.T(700) }); }
       else if (kind === 'mercy') { stream(k, u, { n: 26, dur: 1500, turn: 1.1, col: '#e8dcc0', core: '#ffffff' }); wave(k, u, { at: 0, dur: 900, reach: 2.6, col: '#c9b98f' }); k.addT(500, 1000, (g, p) => { const [x, y, R] = heart(k, u); g.globalAlpha = Math.sin(p * Math.PI); g.strokeStyle = '#fff6dd'; g.lineWidth = R * .06; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x - s * R * .9, y - R * (.3 + p * .5)); g.lineTo(x + s * R * .9, y - R * (1.7 + p * .3)); g.stroke(); } }); }
+      else if (kind === 'beams' || kind === 'dawn' || kind === 'weep') { stream(k, u, { n: 34, dur: 1500, turn: kind === 'weep' ? -1.8 : 1.8, col: '#ffbf4d', core: '#fffdf0' }); k.sheetAt('holy/holy-cast', u.x, u.y, { at: k.T(500), big: u.size ? 1.7 : 1 }); if (kind === 'beams') for (const s of units.filter(q => q.obj === 'lamp' && q.hp > 0)) k.sheetAt('holy/divine-beam', s.x, s.y, { at: k.T(700), big: .9 }); }
       else if (kind === 'hurt') { stream(k, u, { n: 40, dur: 1700, turn: -2.8, col: '#a01428', core: '#ff9a86' }); k.sheetAt('derived/pact_blood', u.x, u.y, { at: k.T(500), big: 1.4 }); }
       else return;
       k.settle(900);
     },
 
-    land(kind, u, tiles) {
+    land(kind, u, tiles, more) {
       const k = K(); if (!k || !tiles.length) return 0;
       const hit = struck(k, u, tiles), far = t => k.dist(u, { x: t[0], y: t[1] });
       if (kind === 'pour') { // the flood: it falls from the bowl, runs out hex by hex, and stands up out of the ground
@@ -109,11 +128,42 @@
         k.addT(at + 300, 1300, (g, p) => { const [x, y, R] = heart(k, u); k.glow(g, x, y, R * (1 + Math.sin(p * Math.PI) * 1.7), '#e0263f', .8 * Math.sin(p * Math.PI)); });
         k.quake(at + 120, 900, 4); k.settle(2100); return k.T(at + 260);
       }
+      if (kind === 'beams') { // every lit pillar throws a bar of daylight along its lane
+        const at = 260; k.flash(at, '#fff0b8', .5); ((more && more.rays) || []).forEach(([a, b], i) => beam(k, a, b, at + i * 110));
+        tiles.forEach(([x, y], i) => ground(k, x, y, at + (i % 7) * 40, 1300, 'rgba(255,214,110,.95)', .75));
+        hit.filter(v => v.team !== u.team).forEach((v, i) => k.sheetAt('holy/holy-smite', v.x, v.y, { at: k.T(at + 240 + i * 60) })); k.quake(at + 60, 700, 6); k.settle(1700); return k.T(at + 240);
+      }
+      if (kind === 'dawn') { // every wing opens: daylight in all directions
+        const at = 320; k.flash(at, '#fff3c8', .7, 700); rays(k, u, { at: at - 60, dur: 1500, col: '#ffdf8a', n: 14, reach: 7 });
+        for (const [t, reach] of [[at, 5], [at + 200, 7.5], [at + 420, 10]]) wave(k, u, { at: t, dur: 1000, reach, col: '#ffc85a', core: '#fffbe8' });
+        tiles.forEach(([x, y]) => ground(k, x, y, at + far([x, y]) * 80, 1200, 'rgba(255,226,140,.95)', .8)); k.sheetAt('holy/holy-nova', u.x, u.y, { at: k.T(at + 60), big: 2 });
+        hit.filter(v => v.team !== u.team).forEach((v, i) => k.sheetAt('holy/holy-smite', v.x, v.y, { at: k.T(at + 160 + i * 50) })); k.quake(at, 760, 8); k.settle(1800); return k.T(at + 180);
+      }
+      if (kind === 'weep') { // she gathers them up: threads of light draw taut, and feathers come down
+        const at = 280; k.flash(at + 300, '#ffe9b0', .4); hit.forEach((v, i) => { thread(k, u, v.x, v.y, at + i * 60, 1300, i % 2 ? .6 : -.6); k.sheetAt('holy/angel-feathers', v.x, v.y, { at: k.T(at + 200 + i * 70), big: 1.2 }); });
+        tiles.forEach(([x, y], i) => { ground(k, x, y, 80 + (i % 5) * 50, 1500, 'rgba(255,196,120,.95)', .75); if (i % 3 === 0) thread(k, u, x, y, at + i * 20, 1000, (i % 2 ? -1 : 1) * .4, 1); });
+        k.quake(at + 200, 500, 4); k.settle(1900); return k.T(at + 300);
+      }
       return 0;
+    },
+
+    // a lamp-pillar breaks; the last one lets the night in
+    out(s, last) {
+      const k = K(); if (!k) return; k.sheetAt('impacts/rock-shatter', s.x, s.y, { big: 1.5 }); splash(k, s.x, s.y, 0, '#ffd98a', 22, 1.5); splash(k, s.x, s.y, 120, '#8a8478', 14, .9); k.flash(0, '#fff0b8', .35); wave(k, s, { at: 40, dur: 1100, reach: 6, col: '#3a3a78', core: '#ffe9b0' }); k.quake(0, 420, 5); k.settle(700);
+      if (last) { k.flash(260, '#0a1040', .85, 1600); for (const [at, reach] of [[300, 8], [620, 13], [960, 18]]) wave(k, s, { at, dur: 1700, reach, col: '#2a3a8c', core: '#c8d4ff' }); k.settle(1900); }
     },
 
     change(u, form) {
       const k = K(); if (!k) return false;
+      if (u.skin === 'iriel') { // the sun gets up out of the lamp
+        k.flash(200, '#fff6d8', .8, 1300); pillar(k, u, { at: 120, dur: 2000, col: '#ffcf62', core: '#fffdf0', w: 2.2, high: 10 }); rays(k, u, { at: 260, dur: 2200, col: '#ffe08a', n: 18, reach: 9 });
+        for (const [at, reach] of [[260, 6], [520, 10], [820, 15]]) wave(k, u, { at, dur: 1500, reach, col: '#ffc85a', core: '#fffbe8' });
+        k.sheetAt('holy/holy-nova', u.x, u.y, { at: k.T(420), big: 2.4 }); cells(u).forEach(([x, y], i) => k.sheetAt('holy/angel-feathers', x, y, { at: k.T(900 + i * 200), big: 1.6 })); k.quake(200, 1100, 8); k.settle(2200); return true;
+      }
+      if (/^Seraphine/.test(u.n)) { // she raises the lamp, and it looks out of her
+        stream(k, u, { n: 40, dur: 800, turn: 2.2, col: '#ffbf4d', core: '#fffbe8' }); k.flash(620, '#ffe9a8', .65, 700); pillar(k, u, { at: 560, dur: 1400, col: '#ffc24d', core: '#fffbe8', w: 1, high: 7 }); rays(k, u, { at: 700, dur: 1500, col: '#ffd98a', n: 10, reach: 5 });
+        k.sheetAt('holy/holy-nova', u.x, u.y, { at: k.T(700), big: 1.4 }); for (const [at, reach] of [[640, 4], [840, 7]]) wave(k, u, { at, dur: 1100, reach, col: '#ffb84a', core: '#fffbe8' }); k.quake(620, 600, 5); k.settle(1900); return true;
+      }
       if (u.skin === 'oth_merrow') { // it climbs out of the man
         k.flash(0, '#2a0208', .9); k.flash(420, '#ff4a34', .7); stream(k, u, { n: 46, dur: 620, turn: 3, col: '#7a0f20', core: '#ff8a70' });
         for (const [x, y] of cells(u)) { k.sheetAt('derived/bone_spikes', x, y, { at: k.T(430), big: 1.5 }); ground(k, x, y, 200, 1800, 'rgba(190,20,34,.95)', .9); }
@@ -138,8 +188,8 @@
       healed.forEach((h, i) => k.sheetAt('holy/holy-heal', h.x, h.y, { at: k.T(500 + i * 130) })); k.quake(180, 500, 4); k.settle(1700);
     },
     fall(u) {
-      const k = K(); if (!k) return; const C = cells(u);
-      for (let i = 0; i < 5; i++) { const [x, y] = C[i % C.length]; k.sheetAt(i % 2 ? 'shadow/shadow-burst' : 'derived/void_crit', x, y, { at: k.T(200 + i * 190), big: 1.3 }); k.flash(180 + i * 190, i % 2 ? '#a3121f' : '#fff0d8', .3); }
+      const k = K(); if (!k) return; const C = cells(u), sun = u.skin === 'iriel';
+      for (let i = 0; i < 5; i++) { const [x, y] = C[i % C.length]; k.sheetAt(sun ? (i % 2 ? 'holy/angel-feathers' : 'holy/holy-nova') : i % 2 ? 'shadow/shadow-burst' : 'derived/void_crit', x, y, { at: k.T(200 + i * 190), big: 1.3 }); k.flash(180 + i * 190, i % 2 && !sun ? '#a3121f' : '#fff0d8', .3); }
       pillar(k, u, { at: 1100, dur: 1500, col: '#f0dcb0', core: '#ffffff', w: 1.8, high: 9 }); k.flash(1200, '#fff6e0', .7, 800);
       for (const [at, reach] of [[1200, 6], [1380, 10], [1600, 15]]) wave(k, u, { at, dur: 1400, reach, col: '#f0dcb0' }); k.quake(200, 1500, 8); k.settle(2300);
     }
