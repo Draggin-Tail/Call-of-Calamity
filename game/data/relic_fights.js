@@ -129,8 +129,9 @@
   D.bosses.oth_merrow = {
     name: 'Brother Aldous Wray', class: 'cleric', map: 'boss_pilgrims_well', forms: true, recover: 1,
     testLevel: 40, partyLv: 40, testGear: 9, gear: 9, // everyone on the board is level 40, in gear of that level (user, 2026-12-28)
-    testParty: [['warrior', 'Brannock', 'm', , ['fortified', 'shield_brother']], ['archer', 'Isla', 'f', , ['sharpshooter', 'predator_instinct']], ['cleric', 'Oswin', 'm', , ['overflowing_grace', 'absolution']],
-      ['wizard', 'Corra', 'f', , ['fleet_mind', 'spellweaver']], ['paladin', 'Wynne', 'f', , ['blessed_armor', 'martyr']], ['rogue', 'Tamlin', 'm', , ['keen_eye', 'predator_instinct']]],
+    // class, name, sex, race, passives, secondary (the user's pick, 2026-12-28)
+    testParty: [['warlord', 'Brannock', 'm', , ['fortified', 'shield_brother'], 'warrior'], ['spellbow', 'Isla', 'f', , ['spell_primer', 'predator_instinct'], 'archer'], ['inquisitor', 'Oswin', 'm', , ['overflowing_grace', 'absolution'], 'cleric'],
+      ['stormcaller', 'Corra', 'f', , ['fleet_mind', 'attunement'], 'wizard'], ['warden', 'Wynne', 'f', , ['bark_skin', 'thornhide'], 'druid'], ['assassin', 'Tamlin', 'm', , ['opportunist', 'predator_instinct'], 'rogue']],
     sky: { // the colour over the board, the sky behind it, and what colour the lanterns burn: dusk, a drowned light, a red night; the last if his hold is broken
       forms: [{ wash: [58, 32, 92, .26], top: [34, 26, 62], low: [122, 70, 92], stars: 0, moon: 0, tint: [255, 176, 90], glow: 1 }, { wash: [14, 58, 84, .38], top: [8, 20, 38], low: [34, 84, 100], stars: 0, moon: 0, tint: [120, 214, 240], glow: 1.15 },
         { wash: [78, 8, 24, .34], top: [16, 4, 14], low: [92, 18, 30], stars: 0, moon: 1, tint: [255, 84, 48], glow: 1.25 }],
@@ -144,13 +145,13 @@
     mercy: { ability: 'boss_mercy', need: 80, pose: 'special1', warn: 'Oth-Merrow lifts both blades and crosses them above its head.', lands: 'The blades open!' },
     hurt: { ability: 'boss_hurt', need: 80, pose: 'special2', warn: 'Oth-Merrow\'s ribs begin to open.', lands: 'The ribs stand open, and draw everything in!' },
     company: [
-      { id: 'dunmore', name: 'Dunmore the Hand', kind: 'blood_knight', sex: 'm', at: [7, 6], hp: 1.6, power: 0.95, passives: ['dark_pact', 'bloodied_rage'] },
+      { id: 'dunmore', name: 'Dunmore the Hand', kind: 'blood_knight', sex: 'm', at: [7, 6], hp: 1.4, power: 0.8, passives: ['dark_pact', 'bloodied_rage'] },
       healed('everard', 'Captain Everard Strake', 'warrior', 'm', [5, 7], 1), healed('man', 'Healed man', 'squire', 'm', [4, 7], 0, 'orc'), healed('woman', 'Healed woman', 'scout', 'f', [7, 7], 0, 'goblin')],
     phases: [
       { name: 'Brother Aldous Wray', is: 'Healer', class: 'cleric', sex: 'm', hp: 4, power: 0.7, pace: 1.4, mv: 2, skills: ['boss_water'] },
-      { name: 'Brother Aldous, possessed', is: 'Possessed', class: 'cleric', sex: 'm', hp: 7.6, power: 0.9, pace: 2.1, mv: 4, skills: ['boss_touch'], plan: ['pour'], rushEvery: 3, marks: 3,
+      { name: 'Brother Aldous, possessed', is: 'Possessed', class: 'cleric', sex: 'm', hp: 6, power: 0.62, pace: 1.9, mv: 4, skills: ['boss_touch'], plan: ['pour'], rushEvery: 3, marks: 3,
         falls: 'Aldous falls to one knee.', scene: drink },
-      { name: 'Oth-Merrow, the Kind Knife', is: 'Demon', class: 'barrow_king', skin: 'oth_merrow', size: 3, hp: 5.2, power: 0.72, pace: 2.2, mv: 4, skills: ['boss_reap', 'boss_pity'], plan: ['mercy', 'hurt'], rushEvery: 3, marks: 3,
+      { name: 'Oth-Merrow, the Kind Knife', is: 'Demon', class: 'barrow_king', skin: 'oth_merrow', size: 3, hp: 4.4, power: 0.56, pace: 2, mv: 4, skills: ['boss_reap', 'boss_pity'], plan: ['mercy', 'hurt'], rushEvery: 3, marks: 3,
         falls: 'The bowl slips from his fingers.', scene: cross, leaves: { id: 'aldous', name: 'Brother Aldous Wray', class: 'cleric', sex: 'm', hp: 2, left: 0.7 } }],
     react: { ability: 'boss_fold', near: 1, say: 'Something answers the blow.' }
   };
@@ -161,7 +162,7 @@
     // `man` leaves two of the healed out, `bargain` brings Aldous down to you but costs the party a fifth of its health, `force` meets them all.
     twist: how => how === 'man' ? { without: ['man', 'woman'] } : how === 'bargain' ? { wounded: 0.8, positions: [[5, 9]] } : {} };
   R.party = id => { const def = D.bosses[id || 'oth_merrow'], L = window.GAME_LOADOUT;
-    return def.testParty.map(([primary, name, sex, race, passives], i) => ({ id: 'r' + i, primary, name, sex, race: race || 'human', level: def.partyLv, passives: passives || [], gear: D.gearTiers.tierGear(L.defaultGear(primary), def.testGear) })); };
+    return def.testParty.map(([primary, name, sex, race, passives, secondary], i) => ({ id: 'r' + i, primary, secondary: secondary || null, name, sex, race: race || 'human', level: def.partyLv, passives: passives || [], gear: D.gearTiers.tierGear(L.defaultGear(primary), def.testGear) })); };
   // The battle after an answer.
   R.spec = (how, party, id) => {
     const Q = F[id || 'oth_merrow'], T = Q.twist(how), s = window.BOSS.fight(Q.boss, party || R.party(Q.boss), T.without ? { without: T.without } : {});

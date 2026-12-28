@@ -57,8 +57,8 @@ r=await run(()=>{const n=h=>{const g=go(h);return{healed:units.filter(q=>q.heale
 ok('the answers change the first phase: two healed sit out; the bargain wounds you but brings him near',r.man.healed===1&&!r.man.hp&&r.bargain.hp&&r.bargain.near<r.force.near&&r.force.healed===3&&!r.force.hp,r);
 
 r=await run(()=>{const g=go(),T=GAME_DATA.gear,lv=units.filter(q=>!q.obj).map(q=>q.lvl),tiers=units.filter(q=>q.build.gear&&Object.keys(q.build.gear).length).flatMap(q=>Object.values(q.build.gear).filter(Boolean).map(i=>[q.n,T[i]&&T[i].weapon?T[i].tier:9]));
-  return{lv:[...new Set(lv)].join(),low:tiers.filter(t=>t[1]!==9),want:GAME_DATA.gearTiers.tierForLevel(40),dressed:tiers.length,passives:g.party.every(q=>q.build.passives.length===2),show:GAME_DATA.bosses.oth_merrow.phases.flatMap(f=>f.skills).concat('boss_pour','boss_mercy','boss_hurt','boss_fold').filter(a=>!AB[a].show),lines:['boss_pour','boss_mercy','boss_hurt'].filter(a=>!(FX_INCANT[a]||[]).length)}});
-ok('everyone is level 40 in level-40 gear, and every move of his is staged, the great ones with a line',r.lv==='40'&&r.want===9&&!r.low.length&&r.dressed>30&&r.passives&&!r.show.length&&!r.lines.length,r);
+  return{lv:[...new Set(lv)].join(),low:tiers.filter(t=>t[1]!==9),want:GAME_DATA.gearTiers.tierForLevel(40),dressed:tiers.length,passives:g.party.every(q=>q.build.passives.length===2&&q.build.secondary),show:GAME_DATA.bosses.oth_merrow.phases.flatMap(f=>f.skills).concat('boss_pour','boss_mercy','boss_hurt','boss_fold').filter(a=>!AB[a].show),lines:['boss_pour','boss_mercy','boss_hurt'].filter(a=>!(FX_INCANT[a]||[]).length)}});
+ok('everyone is level 40 in level-40 gear, the party with a secondary class, and every move of his is staged, the great ones with a line',r.lv==='40'&&r.want===9&&!r.low.length&&r.dressed>30&&r.passives&&!r.show.length&&!r.lines.length,r);
 
 // from the title menu: the opening, an answer, the battle, retreat, back to the title
 await p.reload();await p.waitForTimeout(2500);await p.click('text=Boss fight: the Pilgrim');await p.waitForTimeout(600);
