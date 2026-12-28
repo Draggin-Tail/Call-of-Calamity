@@ -249,17 +249,23 @@
     oth_merrow: { k: 2.636, tall: 0.657, boss: true },
     morgrath: { k: 2.764, tall: 0.647, boss: true },
     dravenna: { k: 2.315, tall: 0.873, boss: true },
-    ysmerel: { k: 3.864, tall: 0.523, boss: true } };
+    ysmerel: { k: 3.864, tall: 0.523, boss: true },
+    iriel: { k: 2.370, tall: 0.849, boss: true } }; // boss: 1, if a boss's sheet of special moves is still to come: it strikes instead
   // Named characters: one sheet for both sides, key/npc/<id>.png, and the weapon each attacks with (Aldo and Teodor use their fists)
   const KEY_NPC = { aldo: null, teodor: null, agathe: 'mace', aldric: 'mace', brielle: 'staff', corisande: 'wand', corley: 'sword', crane: 'dagger', dov: 'dagger', harrow: 'staff', harte: 'sword', hask: 'sword', ilvane: 'wand', kit: 'bow', maren: 'mace', marsh: 'crossbow', nell: 'bow', old_standard: 'halberd', osric: 'halberd', rook: 'sword', thorne: 'mace', tobb: 'mace', tobin: 'bow', vell: 'axe', voss: 'sword', wen: 'staff', wil: 'dagger', ysolde: 'rapier', aldous: false, aldous_possessed: false }; // false: his hands stay empty whatever he carries
   // What a unit attacks with is what it has equipped (weapon family -> picture); its class's own weapon stands in when that isn't known.
   const KEY_ARMS = { sword: 'sword', mace: 'mace', dagger: 'dagger', wand: 'wand', handxbow: 'handxbow', javelin: 'javelin', axe: 'axe', greatsword: 'greatsword', katana: 'katana', maul: 'maul', bow: 'bow', crossbow: 'crossbow', staff: 'staff', polearm: 'halberd', spear: 'spear', instrument: 'lute' };
-  // The Heralds of the Last Day (relic chapter), sheets like the named characters'. size: a dwarf, a goblin and a girl stand smaller.
+  // The Heralds of the Last Day and the Vigil (relic chapter), sheets like the named characters'. size: a dwarf, a goblin and a girl stand smaller.
   // weapon: what they swing when the fight doesn't say (a proposal); false: the hands stay empty whatever they carry.
   const KEY_RELIC = { dunmore: { weapon: 'mace' }, vesk: { weapon: 'dagger' }, pell_tarrow: { weapon: 'dagger' }, everard: { weapon: 'sword' }, wren_holloway: { weapon: false, size: .84 },
     healed: { weapon: false, size: 1.05 }, healed_f: { weapon: false, size: .8 }, herald_listener: { weapon: 'dagger' }, herald_listener_f: { weapon: 'dagger', size: .84 },
     herald_crier: { weapon: 'staff' }, herald_crier_f: { weapon: 'staff' }, herald: { weapon: 'staff' }, herald_f: { weapon: 'staff' },
-    hand_of_the_saint: { weapon: 'mace' }, hand_of_the_saint_f: { weapon: 'mace' } };
+    hand_of_the_saint: { weapon: 'mace' }, hand_of_the_saint_f: { weapon: 'mace' },
+    seraphine: { weapon: 'staff' }, rhys: { weapon: 'sword' }, sabine: { weapon: 'staff' }, ancel: { weapon: 'sword' }, lambert: { weapon: false }, maelle: { weapon: false },
+    lamp_bearer: { weapon: 'mace' }, vigil_pilgrim: { weapon: false, size: .84 }, vigil_watcher: { weapon: 'bow' }, vigil_watcher_f: { weapon: 'bow' },
+    vigil_sentinel: { weapon: 'mace', size: .86 }, vigil_sentinel_f: { weapon: 'spear' }, vigil_sealbearer: { weapon: 'sword' }, vigil_sealbearer_f: { weapon: 'mace', size: 1.05 },
+    vigil_lightbearer: { weapon: 'wand' }, vigil_lightbearer_f: { weapon: 'wand' },
+    seraphine_possessed: { weapon: false }, sabine_possessed: { weapon: false }, vesk_possessed: { weapon: false, size: 1.03 } };
   // where the fist closes on each picture, px in from its left end (tools/key_sprites/build.py weapons() prints these)
   const KEY_HOLD = { sword: 17, dagger: 16, axe: 21, mace: 18, katana: 17, greatsword: 22, maul: 31, spear: 80, halberd: 78, javelin: 68, claws: 38, bow: 28, crossbow: 51, handxbow: 15, staff: 74, wand: 15, lute: 25, rapier: 17 };
   const KEY_EDGE = ['axe', 'halberd', 'katana']; // one cutting edge, drawn on the picture's lower side
@@ -288,8 +294,8 @@
     g.drawImage(im, 0, 0); g.globalCompositeOperation = 'saturation'; g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(196,204,206,.26)'; g.fillRect(0, 0, w, h);
     g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); return im._grey = c; };
   const monSheet = id => { const L = KEY_ART && KEY_MON[id]; if (!L) return undefined; const q = load('key/mon/' + id);
-    if (L.arm) load('key/weapon/' + L.arm); const sp = L.boss && load('key/mon/' + id + '_sp');
-    return q.ok ? { im: q, sp, key: L, arm: L.arm, anim: L.boss ? KEY_BOSS : L.fly ? KEY_FLY : L.arm === 'bow' ? KEY_AIM : id === 'frost_colossus' ? KEY_GIANT : KEY, f: L.boss ? 400 : 300, k: L.k, at: [.5, L.at || .94], tall: L.tall } : q.bad ? undefined : null; };
+    if (L.arm) load('key/weapon/' + L.arm); const sp = L.boss === true && load('key/mon/' + id + '_sp');
+    return q.ok ? { im: q, sp, key: L, arm: L.arm, anim: L.boss === true ? KEY_BOSS : L.fly ? KEY_FLY : L.arm === 'bow' ? KEY_AIM : id === 'frost_colossus' ? KEY_GIANT : KEY, f: L.boss ? 400 : 300, k: L.k, at: [.5, L.at || .94], tall: L.tall } : q.bad ? undefined : null; };
   // a race's own class art where it has it (portraits.js RACE_ART), else the human sheet
   const boardPath = (race, team, look) => { const art = window.PORT && PORT.raceArt ? PORT.raceArt(race, look, 'board') : look;
     return art === look ? 'gai/' + team + '/' + look : 'gai/' + race + '/' + team + '/' + look; };
