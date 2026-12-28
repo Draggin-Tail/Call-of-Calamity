@@ -361,18 +361,14 @@
     if (window.SPR && SPR.revive) SPR.revive(s);
   }
   const fallen = () => units.filter(s => s.healed && s.hp <= 0);
-  // The hold (user, 2026-12-28): the man it came through is what keeps it here. It carries him off to a safe place (onAct 'carry') and feeds on him
-  // through red threads, B.def.hold.mend of its health a turn. Kill him and the threads snap: its power falls to hold.power and the healed are let go.
-  // Nothing says so; that it hides him is the only sign.
+  // The hold (user, 2026-12-28): the man it came through is what keeps it here. It carries him off to a safe place (onAct 'carry') and goes back
+  // to him when someone comes near. Kill him and it cries out: its power falls to hold.power and the healed are let go.
+  // Nothing says so beforehand; that it hides him and guards him is the only sign.
   const kept = () => B.def.hold && B.spared && B.spared.hp > 0 && !B.loose ? B.spared : null;
-  function feed(u) {
-    const m = kept(); if (!m) return;
-    if (window.FX && window.FXB) FXB.feed(u, m);
-    const g = Math.min(u.max - u.hp, Math.round(u.max * B.def.hold.mend)); if (g > 0) { u.hp += g; if (window.FX) FX.num(u, g, { heal: 1 }); say(`${u.n} mends (+${g})`); }
-  }
   function snapped() {
     if (!B.def.hold || !B.spared || B.spared.hp > 0 || B.loose) return;
-    B.loose = true; said(B.def.lines.loose);
+    B.loose = true; said(B.def.lines.loose); const cry = B.def.lines.cry, me = B;
+    if (cry && window.FX && FX.announce) setTimeout(() => { if (B === me && !over) FX.announce(B.u.n.split(',')[0], cry, 1400); }, 450); else if (cry) said(cry);
     const u = B.u, S = B.def.hold, down = units.filter(q => q.healed);
     if (window.FX && window.FXB) FXB.snap(u, B.spared, down); sky(2200);
     u.pa *= S.power; u.ma *= S.power; u.cast = null; u.rushWait = 1;
@@ -391,7 +387,7 @@
     if (u !== B.u) return;
     if (B.def.lamps) mend(u);
     if (!B.loose) for (const s of fallen()) { s.down = (s.down || 0) + 1; if (s.down >= B.def.rise.turns) { rise(s, B.def.rise.hp); if (window.FX && window.FXB) FXB.rise(s); say(`${s.n} gets up again`); } }
-    if (F.size && B.def.hold) { feed(u); await guard(u); if (u.hp <= 0 || over || !B) return; }
+    if (F.size && B.def.hold) { await guard(u); if (u.hp <= 0 || over || !B) return; }
     if (u.cast || !F.plan || u.st.confused > 0 || u.st.charm > 0) return;
     if (u.rushWait > 0) { u.rushWait--; return; }
     if (isBlocked(u, 'ability') || apNow() - spent < 2) return;

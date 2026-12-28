@@ -83,11 +83,6 @@
     k.addT(at, dur, (g, p) => { const [hx, hy, R] = heart(k, u), a = k.pt(x, y, R * .6), mx = (a[0] + hx) / 2 + (hy - a[1]) * .25 * bend, my = (a[1] + hy) / 2 - (hx - a[0]) * .25 * bend - R * .7, P = q => [(1 - q) * (1 - q) * a[0] + 2 * q * (1 - q) * mx + q * q * hx, (1 - q) * (1 - q) * a[1] + 2 * q * (1 - q) * my + q * q * hy], head = Math.min(1, p * 2.2), tail = Math.max(0, p * 2 - 1);
       g.lineCap = 'round'; for (const [w, c, al] of [[thin ? .12 : .26, '#ff9d3a', .4], [thin ? .06 : .13, '#ffd873', .9], [thin ? .02 : .05, '#fffdf0', 1]]) { g.globalAlpha = al; g.strokeStyle = c; g.lineWidth = R * w; g.beginPath(); for (let j = 0; j <= 16; j++) { const q = P(tail + (head - tail) * j / 16); j ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.stroke(); } g.globalAlpha = 1; });
   }
-  function cord(k, u, at0, at, dur, bend) {
-    k.addT(at, dur, (g, p) => { const [hx, hy, R] = heart(k, u), a = k.pt(at0[0], at0[1], R * .25), mx = (a[0] + hx) / 2 + (hy - a[1]) * bend, my = (a[1] + hy) / 2 - (hx - a[0]) * bend + R * .5, f = Math.min(1, p * 5, (1 - p) * 4), P = q => [(1 - q) * (1 - q) * a[0] + 2 * q * (1 - q) * mx + q * q * hx, (1 - q) * (1 - q) * a[1] + 2 * q * (1 - q) * my + q * q * hy];
-      g.lineCap = 'round'; for (const [w, c, al] of [[.15, '#3a0614', .8], [.08, '#c41e36', .95], [.025, '#ffc2ae', 1]]) { g.globalAlpha = al * f; g.strokeStyle = c; g.lineWidth = R * w; g.beginPath(); for (let j = 0; j <= 18; j++) { const q = P(j / 18); j ? g.lineTo(q[0], q[1] + Math.sin(j * .8 + p * 14) * R * .05) : g.moveTo(q[0], q[1]); } g.stroke(); }
-      for (let j = 0; j < 3; j++) { const q = P((p * 1.8 + j / 3) % 1); g.globalAlpha = f; g.fillStyle = '#ff6a5c'; g.beginPath(); g.arc(q[0], q[1], R * .09, 0, 7); g.fill(); } g.globalAlpha = 1; });
-  }
   const struck = (k, u, tiles) => { const s = new Map(); for (const [x, y] of tiles) { const v = k.unitOn && k.unitOn(x, y); if (v && v !== u && v.hp > 0) s.set(v, [x, y]); } return [...s.keys()]; };
 
   const FXB = window.FXB = {
@@ -186,16 +181,14 @@
       return false;
     },
     rise(s) { const k = K(); if (!k) return; ground(k, s.x, s.y, 0, 1100, 'rgba(190,200,210,.9)', .8); k.sheetAt('derived/spirit_return', s.x, s.y); },
-    // red threads from the man it hid to its ribs: it drinks through them
-    feed(u, man) { const k = K(); if (!k) return; for (let i = 0; i < 5; i++) cord(k, u, [man.x, man.y], i * 90, 1500, (i - 2) * .22); k.addT(300, 1300, (g, p) => { const [x, y, R] = heart(k, u); k.glow(g, x, y, R * 1.6 * Math.sin(p * Math.PI), '#c41e36', .6 * Math.sin(p * Math.PI)); }); k.settle(900); },
     // it carries him to a safe place
     carry(u, from, man) {
       const k = K(); if (!k) return; const a = { x: from[0], y: from[1] };
       stream(k, { x: a.x, y: a.y }, { n: 20, dur: 600, turn: 2, col: '#7a0f20', core: '#ff8a70' });
       k.addT(200, 900, (g, p) => { const A = k.pt(a.x, a.y, 0), B = k.pt(man.x, man.y, 0), R = A[2], e = ease(p); g.lineCap = 'round'; for (let i = 1; i <= 14; i++) { const q = e - i * .035; if (q <= 0) continue; const x = A[0] + (B[0] - A[0]) * q, y = A[1] + (B[1] - A[1]) * q - Math.sin(q * Math.PI) * R * 2.2; g.globalAlpha = (1 - i / 15) * (1 - p * .5); g.fillStyle = i % 3 ? '#5a0a1a' : '#d9483c'; g.beginPath(); g.ellipse(x, y, R * (.55 - i * .025), R * (.3 - i * .012), 0, 0, 7); g.fill(); } g.globalAlpha = 1; });
-      ground(k, man.x, man.y, 700, 2200, 'rgba(190,20,40,.95)', .9); wave(k, man, { at: 760, dur: 900, reach: 2.4, col: '#a3121f', core: '#ffb8a0' }); for (let i = 0; i < 5; i++) cord(k, u, [man.x, man.y], 950 + i * 90, 2200, (i - 2) * .22); k.settle(1600);
+      ground(k, man.x, man.y, 700, 2200, 'rgba(190,20,40,.95)', .9); wave(k, man, { at: 760, dur: 900, reach: 2.4, col: '#a3121f', core: '#ffb8a0' }); k.settle(1600);
     },
-    snap(u, man, healed) { const k = K(); if (!k) return; FXB.release(man, healed); for (let i = 0; i < 5; i++) cord(k, u, [man.x, man.y], i * 30, 420, (i - 2) * .3); k.addT(150, 1100, (g, p) => { const [x, y, R] = heart(k, u); k.glow(g, x, y, R * 3 * (1 - p), '#ff3a2a', .8 * (1 - p)); }); splash(k, u.x, u.y, 250, '#c41e36', 24, 1.5); wave(k, u, { at: 260, dur: 900, reach: 5, col: '#a3121f', core: '#ff8f7a' }); k.quake(150, 700, 8); },
+    snap(u, man, healed) { const k = K(); if (!k) return; FXB.release(man, healed); k.addT(150, 1100, (g, p) => { const [x, y, R] = heart(k, u); k.glow(g, x, y, R * 3 * (1 - p), '#ff3a2a', .8 * (1 - p)); }); splash(k, u.x, u.y, 250, '#c41e36', 24, 1.5); wave(k, u, { at: 260, dur: 900, reach: 5, col: '#a3121f', core: '#ff8f7a' }); k.quake(150, 700, 8); },
     release(man, healed) { // the hold breaks: the one clean light in the fight, and it comes from the beaten man
       const k = K(); if (!k || !man) return;
       k.flash(100, '#fff2c8', .7); k.sheetAt('derived/nova_gold', man.x, man.y, { at: k.T(300), big: 1.7 });

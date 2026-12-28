@@ -619,7 +619,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
   const AB0 = id => (window.GAME_DATA && GAME_DATA.abilities && GAME_DATA.abilities[id]) || (typeof AB !== 'undefined' ? AB[id] : null);
 
   // A name (and a spoken line) over the board without a casting sequence: a boss beginning a marked attack. A promise: resolved when it has been read.
-  FX.announce = (name, line) => { if (!ctx || !sp() || !FX.banner) return Promise.resolve(); if (FX.banner < 2) line = ''; banner(name, line); const n = banT; return new Promise(r => setTimeout(() => { bannerOff(n); r(); }, line ? 1000 + 45 * line.length : 900)); };
+  FX.announce = (name, line, more) => { if (!ctx || !sp() || !FX.banner) return Promise.resolve(); if (FX.banner < 2) line = ''; banner(name, line); const n = banT; return new Promise(r => setTimeout(() => { bannerOff(n); r(); }, (line ? 1000 + 45 * line.length : 900) + (more || 0))); };
   // A flash over the whole screen, not only the board's own canvas (which leaves the sky behind it bare).
   function glare(delay, col, a, dur) {
     if (calm()) return; const id = setTimeout(() => {
