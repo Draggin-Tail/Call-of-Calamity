@@ -330,6 +330,7 @@ body{display:block}
 <script src="shell.js"></script>
 <script src="fx_index.js"></script>
 <script src="fx_sprites.js"></script>
+<script src="fx_boss.js"></script>
 <script src="fx_incant.js"></script>
 <script src="fx.js"></script>
 <script src="sprites.js"></script>
@@ -999,7 +1000,7 @@ function advance(){
     if(!e.cast)return e.u;
     if(!PRE&&camOn()&&(e.u.cast.boss||FX.wantsPrelude(AB[e.u.cast.a]))){ // the casting sequence plays, the cast resolves and is seen, then the turn order goes on
       const u=e.u,c=u.cast,tg=c.t&&c.t.hp>0?c.t:null,U0=units;PRE=true;busy=true;render();
-      (c.boss?camWait(camLook(u,u,true)):FX.prelude(u,c.a,AB[c.a],tg,c.tile||(tg?{x:tg.x,y:tg.y}:{x:u.x,y:u.y}))).then(async()=>{
+      (c.boss?BOSS.prelude(u,c)||camWait(camLook(u,u,true)):FX.prelude(u,c.a,AB[c.a],tg,c.tile||(tg?{x:tg.x,y:tg.y}:{x:u.x,y:u.y}))).then(async()=>{
         PRE=false;busy=false;if(over||units!==U0)return;resolveCast(u);if(over){render();return}
         if(camHold()>0){busy=true;render();await camRest();if(units!==U0||over)return;busy=false}nextTurn()});
       return null;

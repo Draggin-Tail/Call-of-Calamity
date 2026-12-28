@@ -137,7 +137,9 @@
   const drawn = window.SPR && SPR.hasMon && SPR.hasMon('iriel');
   D.bosses.iriel = {
     name: 'Seraphine Dawnmere', class: 'cleric', map: 'boss_harrowmere', forms: true, recover: 1,
-    testLevel: 20, partyLv: 20, testGear: 5, testParty: [['blood_knight', 'Garrod', 'm'], ['ranger', 'Brida', 'f'], ['cleric', 'Maude', 'f'], ['shadowmage', 'Cador', 'm'], ['berserker', 'Hulda', 'f'], ['assassin', 'Ludo', 'm']],
+    testLevel: 40, partyLv: 40, testGear: 9, gear: 9, // as at the Pilgrim's Well; the party is the user's pick (2026-12-28): class, name, sex, race, passives, secondary
+    testParty: [['blood_knight', 'Garrod', 'm', , ['dark_pact', 'bloodied_rage'], 'berserker'], ['ranger', 'Brida', 'f', , ['sharpshooter', 'predator_instinct'], 'tracker'], ['inquisitor', 'Maude', 'f', , ['overflowing_grace', 'absolution'], 'cleric'],
+      ['shadowmage', 'Cador', 'm', , ['charge_rush', 'afterimage'], 'wizard'], ['shadowknight', 'Hulda', 'f', , ['dread_armor', 'fortified'], 'necro'], ['assassin', 'Ludo', 'm', , ['opportunist', 'predator_instinct'], 'rogue']],
     breath: { hp: 0.25, mana: 0.35, fallen: 0.3 },
     lamps: { at: LAMPS, name: 'Lamp-Pillar', hp: 1, mend: 0.01, faithful: 0.02,   // each lit pillar, on each of her turns: this share of health to her (last form) or to each of her people (second)
       power: 0.65, alone: 0.85,                                                     // all out: her power falls to this; less of it if Maelle is dead
@@ -152,15 +154,15 @@
     dawn: { ability: 'boss_dawn', need: 80, pose: 'special1', fx: { blind: 1 }, warn: 'Iriel folds up every wing, like a flower at evening.', lands: 'Every wing opens at once!' },
     weep: { ability: 'boss_weep', need: 80, pose: 'special2', pull: 2, warn: '"You are hurt!" says Iriel, and opens her arms.', lands: 'The light closes round them, and draws them in!' },
     company: [
-      { id: 'rhys', name: 'Captain Rhys Haldane', kind: 'paladin', sex: 'm', at: [6, 7], hp: 1.8, power: 1 },
-      { id: 'sentinel', name: 'Vigil Sentinel', kind: 'sentinel', sex: 'm', race: 'dwarf', at: [4, 7], hp: 1.1, power: 0.9 },
-      { id: 'spear', name: 'Vigil Sentinel', kind: 'warrior', sex: 'f', at: [8, 7], hp: 1.1, power: 0.9 },
-      { id: 'light', name: 'Vigil Lightbearer', kind: 'inquisitor', sex: 'm', race: 'high_elf', at: [7, 5], hp: 1.1, power: 0.9 }],
+      { id: 'rhys', name: 'Captain Rhys Haldane', kind: 'paladin', sex: 'm', at: [6, 7], hp: 1.3, power: 0.7 },
+      { id: 'sentinel', name: 'Vigil Sentinel', kind: 'sentinel', sex: 'm', race: 'dwarf', at: [4, 7], hp: 0.8, power: 0.55 },
+      { id: 'spear', name: 'Vigil Sentinel', kind: 'warrior', sex: 'f', at: [8, 7], hp: 0.8, power: 0.55 },
+      { id: 'light', name: 'Vigil Lightbearer', kind: 'inquisitor', sex: 'm', race: 'high_elf', at: [7, 5], hp: 0.8, power: 0.55 }],
     phases: [
-      { name: 'Seraphine Dawnmere', is: 'Lamplighter', class: 'cleric', sex: 'f', hp: 5.6, power: 1.05, pace: 1.6, mv: 2, skills: ['boss_lamplight', 'boss_kindle'] },
-      { name: 'Seraphine, possessed', is: 'Possessed', class: 'cleric', sex: 'f', hp: 10.5, power: 1.35, pace: 2.1, mv: 3, skills: ['boss_gaze', 'boss_kindle'], plan: ['beams'], rushEvery: 3,
+      { name: 'Seraphine Dawnmere', is: 'Lamplighter', class: 'cleric', sex: 'f', hp: 4, power: 0.72, pace: 1.4, mv: 2, skills: ['boss_lamplight', 'boss_kindle'] },
+      { name: 'Seraphine, possessed', is: 'Possessed', class: 'cleric', sex: 'f', hp: 7.5, power: 1.08, pace: 2, mv: 3, skills: ['boss_gaze', 'boss_kindle'], plan: ['beams'], rushEvery: 3,
         falls: 'Seraphine falls to her knees.', scene: kindle },
-      { name: 'Iriel, the Dawn That Never Sets', is: 'Angel', class: 'cleric', skin: drawn ? 'iriel' : 'dread_wraith', size: 3, hp: 13, power: 1.5, pace: 2.3, mv: 4, skills: ['boss_radiance', 'boss_gaze'], plan: ['beams', 'dawn', 'weep'], rushEvery: 3, marks: 2,
+      { name: 'Iriel, the Dawn That Never Sets', is: 'Angel', class: 'cleric', skin: drawn ? 'iriel' : 'dread_wraith', size: 3, hp: 14, power: 1.34, pace: 2.2, mv: 4, skills: ['boss_radiance', 'boss_gaze'], plan: ['beams', 'dawn', 'weep'], rushEvery: 3, marks: 2,
         falls: 'The lamp falls from her hand.', scene: dawn, bare: true, leaves: { id: 'maelle', name: 'Maelle Orrin', class: 'acolyte', sex: 'f', hp: 3, left: 1, at: [3, 9], sits: true } }],
     react: { ability: 'boss_glare', far: 4, say: 'The light answers.' }
   };
