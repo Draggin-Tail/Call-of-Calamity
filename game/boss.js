@@ -418,7 +418,7 @@
     CUR = { u, a: c.a, tile: { x: u.x, y: u.y } }; say(R.lands);
     if (window.SPR) sp ? SPR.special(u, sp) : SPR.attack(u, null, { x: c.boss.tiles[0][0], y: c.boss.tiles[0][1] });
     const lag = window.FX ? FX.lag : 0; if (window.FX) FX.lag = sp ? 390 : 210;
-    const grand = window.FX && window.FXB ? FXB.land(k, u, c.boss.tiles) : 0; if (grand) FX.lag = grand; // ms until the blow is seen to fall
+    const grand = window.FX && window.FXB ? FXB.land(k, u, c.boss.tiles, c.boss) : 0; if (grand) FX.lag = grand; // ms until the blow is seen to fall
     let took = 0;
     for (const o of alive().filter(q => q !== u && !q.obj && onTiles(q, on))) {
       if (u.hp <= 0) break;
@@ -454,7 +454,7 @@
   function dimmed() {
     const L = B.def.lamps; if (!L || B.phase < B.def.phases.length - 1) return;
     const n = lamps().length; if (n >= B.lit) return;
-    for (const s of units.filter(q => q.obj === 'lamp' && q.hp <= 0)) { const k = s.x + ',' + s.y; if (!ROCKS.includes(k)) { ROCKS.push(k); PROPS[k] = 'C'; TSIG = null; } }
+    for (const s of units.filter(q => q.obj === 'lamp' && q.hp <= 0)) { const k = s.x + ',' + s.y; if (!ROCKS.includes(k)) { if (window.FX && window.FXB) FXB.out(s, !n); ROCKS.push(k); PROPS[k] = 'C'; TSIG = null; } }
     B.lit = n; sky(1400);
     if (n) { said(L.lines[n - 1]); return; }
     B.loose = true; const u = B.u, m = B.spared, kept = !!(m && m.hp > 0);
@@ -480,11 +480,11 @@
     return out;
   }
   function lightTurn(u, F, foes, what) {
-    const lit = lamps(), tiles = new Map(), add = t => { if (!covers(u, ...t)) tiles.set(t.join(), t); };
+    const lit = lamps(), rays = [], tiles = new Map(), add = t => { if (!covers(u, ...t)) tiles.set(t.join(), t); };
     if (what === 'beams' && !lit.length) what = 'dawn';
     if (what === 'beams') for (const s of lit) { // from each lamp, through the nearest foe it can see
       const f = foes.slice().sort((a, b) => hexDist(s, a) - hexDist(s, b)).find(f => hexDist(s, f) <= B.def.beams.len && ray(s, f, B.def.beams.len).some(t => covers(f, ...t)));
-      if (f) ray(s, f, B.def.beams.len).forEach(add);
+      if (f) { const t = ray(s, f, B.def.beams.len); t.forEach(add); rays.push([[s.x, s.y], t[t.length - 1]]); }
     }
     if (what === 'weep') { // whoever grieves, then whoever is hurt worst
       const m = B.spared, by = foes.slice().sort((a, b) => a.hp / a.max - b.hp / b.max);
@@ -501,7 +501,7 @@
     }
     B.step = (B.step || 0) + 1;
     const R = B.def[what]; spent += AB[R.ability].c;
-    paint(u, R, { tiles: [...tiles.values()], kind: what, pose: R.pose }, R.warn);
+    paint(u, R, { tiles: [...tiles.values()], kind: what, pose: R.pose, rays: what === 'beams' ? rays : null }, R.warn);
     return begin(u, R, what);
   }
   // A lamp-pillar: pale stone, brass bands, a lamp on top. Stand-in for the user's own picture (art batch 15).

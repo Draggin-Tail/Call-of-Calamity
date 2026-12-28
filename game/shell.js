@@ -661,9 +661,10 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       MEET_GROUPS.map(([t, label]) => [h('div', { class: 'sh-h', text: label }), Object.keys(D.meet).filter(id => D.classes[id] && D.classes[id].tier === t).map(meetRow)])));
   }
   function openSim() { location.href = 'sim.html'; } // the headless balance simulator, same folder as this page. In this tab: a new one can stay blank on a phone. It has its own link back
-  // The relic chapter's boss fights, each with its scenes and a party of its own (data/relic_fights.js), until the chapter is built.
+  // The relic chapter's boss fights, each with its scenes and a party of its own (data/relic_fights.js, relic_iriel.js), until the chapter is built.
   const RELIC_FIGHT = {
-    oth_merrow: { name: 'the Pilgrim\'s Well', won: 'The Pilgrim\'s Well is quiet.', lost: ['The hollow is quiet again', 'You fell at the well. The healed carried you out to the road, laid you down with great care, and went back to him.'] } };
+    oth_merrow: { name: 'the Pilgrim\'s Well', won: 'The Pilgrim\'s Well is quiet.', lost: ['The hollow is quiet again', 'You fell at the well. The healed carried you out to the road, laid you down with great care, and went back to him.'] },
+    iriel: { name: 'Harrowmere', won: 'It is night over Harrowmere.', lost: ['Morning over Harrowmere', 'You woke on the road in full daylight, at an hour that should have been midnight. Somebody had put flowers in your hands.'] } };
   // Both fights are the end of a long road, so the title menu asks first (user, 2026-12-28).
   function spoilerAsk(id) {
     sheet('Boss fight: ' + RELIC_FIGHT[id].name, () => [h('p', { text: 'Spoilers for deep in a potential path. Continue?' }), btn('Continue', () => { closeSheet(); relicFight(id); }, 'pri full'), h('div', { style: 'height:8px' }), btn('Back', () => closeSheet(), 'full')]);
