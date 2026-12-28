@@ -28,7 +28,7 @@
   const everard = { id: 'everard', name: 'Captain Everard Strake', primary: 'warrior', sex: 'm', team: 'E' };
   const dunmore = { id: 'dunmore', name: 'Dunmore the Hand', primary: 'blood_knight', sex: 'm', team: 'E' };
   const at = (who, xy, face, more) => Object.assign({}, who, { at: xy, face }, more || {});
-  const crowd = [[2, 4], [9, 4], [1, 6], [10, 5], [3, 3], [8, 3], [2, 8], [9, 8]].map((xy, i) => ({ id: 'c' + i, name: i % 2 ? 'Healed woman' : 'Healed man', sex: i % 2 ? 'f' : 'm',
+  const crowd = [[2, 4], [9, 4], [1, 6], [10, 5], [3, 3], [8, 3], [2, 8], [9, 8]].map((xy, i) => ({ id: 'c' + i, name: i % 4 > 1 ? 'Herald Listener' : i % 2 ? 'Healed woman' : 'Healed man', sex: i % 2 ? 'f' : 'm',
     primary: ['squire', 'acolyte', 'scout', 'enchanter', 'warrior', 'squire', 'archer', 'cleric'][i], team: 'E', at: xy, face: xy[0] < 5 ? 'right' : 'left' }));
   const talk = (...opts) => ({ choose: opts.map((o, i) => Object.assign({ id: 't' + i }, o)), talk: true, who: 'p0' });
 
@@ -124,7 +124,7 @@
       next: [{ exit: 'aldous' }] } };
 
   // ---- the fight ----
-  const healed = (id, name, kind, sex, xy, hp) => ({ id, name, kind, sex, at: xy, hp: hp || 0.8, power: 0.6, healed: true });
+  const healed = (id, name, kind, sex, xy, hp, race) => ({ id, name, kind, sex, race, at: xy, hp: hp || 0.8, power: 0.6, healed: true });
   D.bosses.oth_merrow = {
     name: 'Brother Aldous Wray', class: 'cleric', map: 'boss_pilgrims_well', forms: true, recover: 1,
     testLevel: 20, partyLv: 20, testGear: 5, testParty: [['warrior', 'Brannock', 'm'], ['archer', 'Isla', 'f'], ['cleric', 'Oswin', 'm'], ['wizard', 'Corra', 'f'], ['paladin', 'Wynne', 'f'], ['rogue', 'Tamlin', 'm']],
@@ -138,7 +138,7 @@
     hurt: { ability: 'boss_hurt', need: 80, pose: 'special2', warn: 'Oth-Merrow\'s ribs begin to open.', lands: 'The ribs stand open, and draw everything in!' },
     company: [
       { id: 'dunmore', name: 'Dunmore the Hand', kind: 'blood_knight', sex: 'm', at: [7, 6], hp: 1.6, power: 0.95 },
-      healed('everard', 'Captain Everard Strake', 'warrior', 'm', [5, 7], 1), healed('man', 'Healed farmer', 'squire', 'm', [4, 7]), healed('woman', 'Healed carter', 'scout', 'f', [7, 7])],
+      healed('everard', 'Captain Everard Strake', 'warrior', 'm', [5, 7], 1), healed('man', 'Healed man', 'squire', 'm', [4, 7], 0, 'orc'), healed('woman', 'Healed woman', 'scout', 'f', [7, 7], 0, 'goblin')],
     phases: [
       { name: 'Brother Aldous Wray', is: 'Healer', class: 'cleric', sex: 'm', hp: 4, power: 0.7, pace: 1.4, mv: 2, skills: ['boss_water'] },
       { name: 'Brother Aldous, possessed', is: 'Possessed', class: 'cleric', sex: 'm', hp: 7.6, power: 0.9, pace: 2.1, mv: 4, skills: ['boss_touch'], plan: ['pour'], rushEvery: 3, marks: 3,
