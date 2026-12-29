@@ -332,17 +332,20 @@
   // hops from here to each place (hidden places included), for "nearby" rumours
   function tvDist(from) { const d = { [from]: 0 }, q = [from]; while (q.length) { const x = q.shift(); Object.keys((C.NODES[x] || { links: {} }).links).forEach(y => { if (d[y] === undefined) { d[y] = d[x] + 1; q.push(y); } }); } return d; }
   function tvJobGated() { const s = new Set(); Object.values(C.JOBS).forEach(j => ((j.reward || {}).reveal || []).forEach(d => s.add(d))); return s; }
-  // a high-level dungeon (reveal.late) is not spoken of until the party is near its level
-  function tooEarly(st, k) { const v = (C.DUNGEONS[k] || {}).reveal; return !!(v && v.late && partyLevel(st) < (v.minLevel || 1)); }
+  // High-level dungeons (reveal.rumor) are heard of early, as something to build towards (user, 2026-12-29): in any tavern, however far off, once they are
+  // no more than RUMOR_AHEAD levels above the party. The talk names the place and the land they lie by, and puts the place on the map too.
+  const RUMOR_AHEAD = 15, farTold = k => !!((C.DUNGEONS[k] || {}).reveal || {}).rumor;
+  C.RUMOR_AHEAD = RUMOR_AHEAD;
+  const tooEarly = (st, k) => farTold(k) && C.DUNGEONS[k].rec - partyLevel(st) > RUMOR_AHEAD;
   function tvRumour(st, id, r) {
     const dist = tvDist(id), gated = tvJobGated(), out = [];
-    const hid = Object.keys(C.NODES).filter(k => C.NODES[k].hidden && !st.world.flags['reveal_' + k] && !gated.has(k) && !tooEarly(st, k) && !(C.rumourSkip && C.rumourSkip(st, k)) && dist[k] !== undefined && dist[k] <= 3);
+    const hid = Object.keys(C.NODES).filter(k => C.NODES[k].hidden && !st.world.flags['reveal_' + k] && !gated.has(k) && !tooEarly(st, k) && !(C.rumourSkip && C.rumourSkip(st, k)) && (farTold(k) || (dist[k] !== undefined && dist[k] <= 3)));
     const told = st.world.tvSeen || (st.world.tvSeen = {}), jobs = Object.entries(C.JOBS).filter(([k, j]) => !told['job_' + k] && !C.jobsOf(st)[k] && j.at !== id && C.isDiscovered(st, j.at) && (!j.after || C.jobDone(st, j.after)) && !(C.jobHidden && C.jobHidden(st, k)));
     const opts = []; if (hid.length) opts.push('place'); if (jobs.length) opts.push('job'); if (!opts.length) return null;
     const who = tvPick(r, (C.TV_PEOPLE[C.areaOf(id)] || []).concat(C.TV_PEOPLE.any)), kind = tvPick(r, opts);
     if (kind === 'job') { const [k, j] = tvPick(r, jobs); told['job_' + k] = 1; return { kind: 'rumour', title: 'A rumour', lines: [{ who, text: j.giver === 'general' ? 'I hear folk at ' + C.NODES[j.at].name + ' need a hand with something. Honest work, modest pay.' : 'I hear ' + C.tvName(j.giver) + ' have work going at ' + C.NODES[j.at].name + '. Quiet work, the paying kind.' }], found: [] }; }
-    const t = tvPick(r, hid), n = C.NODES[t]; C.reveal(st, t);
-    const d = C.DUNGEONS[t], text = d ? n.name + '. ' + n.desc + ' Folk say it is level ' + d.rec + ' work, and no kinder.' : 'Have you heard of ' + n.name + '? ' + n.desc;
+    const t = tvPick(r, hid), n = C.NODES[t]; C.reveal(st, t); if (farTold(t)) C.discover(st, C.DUNGEONS[t].parent);
+    const d = C.DUNGEONS[t], text = d ? n.name + (farTold(t) ? ', by ' + C.NODES[d.parent].name.replace(/^The /, 'the ') + ', in ' + C.landName(C.areaOf(d.parent)).replace(/^(The )?(?!Vol)/, 'the ') : '') + '. ' + n.desc + ' Folk say it is level ' + d.rec + ' work, and no kinder.' : 'Have you heard of ' + n.name + '? ' + n.desc;
     return { kind: 'rumour', title: 'A rumour', lines: [{ who, text }], found: [n.name], narr: n.name + ' is now on your map.' };
   }
   function tvPool(st, id) { // factions the talk can name: the local owner, those you have met, and owners of nearby places
