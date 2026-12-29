@@ -77,6 +77,7 @@
 #ss-sheet{position:fixed;inset:0;z-index:42;background:rgba(0,0,0,.55);display:none;justify-content:center;align-items:flex-end;font:15px/1.4 system-ui,sans-serif;color:var(--ink)}
 #ss-sheet.on{display:flex}#ss-sheet *{box-sizing:border-box}
 #ss-sheet .p{background:var(--bg);border-top:2px solid var(--gold);border-radius:16px 16px 0 0;width:100%;max-width:480px;max-height:90%;display:flex;flex-direction:column}
+#shell.wide~#ss-sheet{align-items:center}body #shell.wide~#ss-sheet .p{max-width:600px;border:1px solid var(--sl);border-radius:10px}
 #ss-sheet .ph{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px;gap:8px}
 #ss-sheet .ph h2{margin:0;font-size:17px}
 #ss-sheet .pb{overflow-y:auto;padding:12px;padding-bottom:calc(16px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}

@@ -79,6 +79,7 @@ const RULES = [
   [/^item_icons\.js$|^icons\.png$/, 'ticons'],
   [/^(sprites\.js|sprites\/)/, 'tlpc_sprites tmonster_art tkey_sprites telf_art trelic_busts'],
   [/^(portraits\.js|portraits)/, 'tnpc telf_art trelic_busts'],
+  [/^(shell|story_screens)\.js$/, 'twide'],
   [/^(mouse|shell)\.js$|^index\.html$/, 'tmouse'],
   [/^data\/meet_classes\.js$/, 'tmeet_classes'],
 ];

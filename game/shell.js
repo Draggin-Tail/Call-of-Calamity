@@ -55,7 +55,7 @@
   const CSS = `
 #shell{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--ink);display:none;flex-direction:column;align-items:center;font:15px/1.4 system-ui,sans-serif}
 #shell.on{display:flex}
-#shell .col{width:100%;max-width:480px;height:100%;display:flex;flex-direction:column;position:relative}
+#shell .col{width:100%;height:100%;display:flex;flex-direction:column;position:relative}
 #shell *{box-sizing:border-box}
 .sh-hud{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:var(--panel);border-bottom:1px solid var(--line);gap:8px;font-size:14px}
 .sh-hud b{color:var(--gold)}
@@ -190,8 +190,8 @@ body.campaign #top .skirm{display:none}
 #stv *{box-sizing:border-box}
 #stv .dim{color:#9aa3ad}#stv .gold{color:var(--sg)}#stv .bad{color:#e2665a}
 .stv-serif{font-family:var(--serif)}
-#stv.coached{display:flex;flex-direction:column}#stv.coached>#sh-coach{flex:none;width:100%;max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 6px) 6px 0}#stv.coached>.stv-screen{position:relative;inset:auto;flex:1;min-height:0;width:100%;padding-top:6px}
-.stv-screen{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 6px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 6px);max-width:560px;margin:0 auto}
+#stv.coached{display:flex;flex-direction:column}#stv.coached>#sh-coach{flex:none;width:100%;max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 6px) 6px 0}#stv.coached>.stv-screen{position:relative;inset:auto;flex:1;min-height:0;width:100%;padding-top:6px}
+.stv-screen{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) calc(env(safe-area-inset-right) + 6px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 6px);max-width:760px;margin:0 auto}
 .stv-a,.stv-b,.stv-c{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}
 .stv-frame{background:rgba(16,24,34,.92);border:1px solid var(--sl);border-radius:6px;box-shadow:inset 0 0 0 3px rgba(12,19,27,.9),inset 0 0 0 4px rgba(217,178,90,.22),0 6px 18px rgba(0,0,0,.45);min-width:0}
 .stv-hdr{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 10px;flex:none}
@@ -320,7 +320,7 @@ body.campaign #top .skirm{display:none}
 #vic>*{animation:vicIn .35s ease-out}@keyframes vicIn{from{opacity:0}to{opacity:1}}#vic-out{position:absolute;inset:0;z-index:14;pointer-events:none;opacity:0;transition:opacity .35s}
 :is(#vic,#vic-out).lost{background:radial-gradient(ellipse at 50% 0%,#2a1616,#0a0f15 70%)}
 :is(#vic,#vic-out) *{box-sizing:border-box}:is(#vic,#vic-out) .dim{color:#9aa3ad}
-.vic-screen{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 8px);max-width:560px;margin:0 auto}
+.vic-screen{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 8px);max-width:760px;margin:0 auto}
 .vic-l,.vic-r{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}.vic-r{flex:1}
 .vic-ban{text-align:center;flex:none;padding:2px 0 4px}
 .vic-ban h1{margin:0;font:700 23px/1.1 var(--serif);letter-spacing:.08em;text-transform:uppercase;color:#f3d27e;text-shadow:0 2px 0 #000,0 0 14px rgba(226,178,76,.45)}
@@ -416,6 +416,19 @@ body .sh-title .orn{color:var(--sg);opacity:.8;letter-spacing:.3em;margin-bottom
 body .sh-title .dim{font-family:var(--serif);font-style:italic;font-size:15px;color:#c9c0a8}
 body .sh-menu{margin:6px 14px 20px;padding:4px 14px 14px;background:rgba(12,18,26,.86);border:1px solid var(--sl);border-radius:8px;box-shadow:inset 0 0 0 3px rgba(12,19,27,.95),inset 0 0 0 4px rgba(217,178,90,.22),0 8px 24px rgba(0,0,0,.5)}
 body .sh-nh h2{font:700 22px var(--serif);color:var(--sg)}
+/* Any width (user, 2026-12-29). The title pages keep a readable column; .wide (700 across or more, set by fitWide) turns sheets into a panel on the right */
+.sh-tbg>.sh-title{max-width:520px;margin:0 auto}body .sh-tbg>.sh-menu{width:calc(100% - 28px);max-width:492px;margin:6px auto 20px}
+#shell .sh-col1{padding-left:max(12px,calc(50% - 340px));padding-right:max(12px,calc(50% - 340px))}
+#shell.wide{--side:min(400px,44%)}
+#shell.wide .sh-tabs{justify-content:center}#shell.wide .sh-tabs button{flex:0 1 150px}
+#shell.wide .sh-tab>.pad{max-width:1040px;margin:0 auto}#shell.wide .sh-tab :is(.pad,.rgroup){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:start}#shell.wide .sh-tab :is(.pad,.rgroup)>*{grid-column:1/-1}#shell.wide .sh-tab :is(.pad,.rgroup)>.card{grid-column:auto}#shell.wide .sh-tab :is(.pad,.rgroup)>:not(.card)+.card:not(:has(+.card)){grid-column:1/-1}
+#shell.wide #sh-sheet{justify-content:flex-end;align-items:stretch}
+body #shell.wide #sh-sheet .p{width:var(--side);max-height:none;height:100%;border-radius:0;border-width:0 0 0 1px;padding-top:env(safe-area-inset-top);padding-right:env(safe-area-inset-right);box-shadow:inset 3px 0 0 rgba(12,19,27,.95),inset 4px 0 0 rgba(217,178,90,.25),-8px 0 24px rgba(0,0,0,.5)}
+#shell.side .sh-hud,#shell.side .sh-main,#shell.side .sh-tabs{margin-right:var(--side)}
+body #shell.side.look #sh-sheet{background:none;pointer-events:none}#shell.side.look #sh-sheet .p{pointer-events:auto}
+#shell.wide #sh-coach.ov{right:auto;width:min(420px,calc(100% - 66px))}
+#shell.wide #tk .tk-dlg{width:calc(100% - 16px);max-width:680px;align-self:center}
+.sh-float{position:absolute;right:8px;bottom:8px;width:300px;max-height:50%;overflow-y:auto;z-index:4}.sh-float .card{margin:6px 0 0!important}#shell.side .sh-float{display:none}
 body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c99632);border-color:#f3d07a;color:#241a05}
 `;
 
@@ -437,6 +450,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const root = h('div', { id: 'shell', class: 'on' }, h('div', { class: 'col', id: 'sh-col' }));
     document.body.appendChild(root);
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+    sizeW = innerWidth; sizeH = innerHeight; addEventListener('resize', resized);
     render();
   }
   function col() { return document.getElementById('sh-col'); }
@@ -502,7 +516,22 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     tutRing(el, coach && coach.hl ? coach.id + '|' + JSON.stringify(coach.hl, (k, v) => v instanceof RegExp ? v.source : v) : null);
   }
   function tipPing(ctx) { if (C.tipNext && C.tipNext(ST, ctx)) { tipCtx = ctx; tipDraw(); } }
+  // Wide screens: sheets open as a panel on the right (`side`: beside the map, which shrinks to make room). While a place's card is open (`look`) the map stays live, so another place can be tapped.
+  const isWide = () => innerWidth >= 700;
+  function fitWide() { const r = document.getElementById('shell'); if (!r) return; const w = isWide(), side = w && view === 'game' && tab === 'map' && !!sheetFn;
+    r.classList.toggle('wide', w); r.classList.toggle('side', side); r.classList.toggle('look', side && !sheetForced && !!sheetNodeId); }
+  const looking = () => document.getElementById('shell').classList.contains('look');
+  function mapSee(id) { // a place whose card opens beside the map is not left under its edge
+    const b = document.querySelector('.sh-map'), e = b && C.NODES[id] && [...b.querySelectorAll('button.n')].find(x => x.getAttribute('aria-label') === C.NODES[id].name); if (!e) return;
+    const r = b.getBoundingClientRect(), q = e.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2, m = 60; mapQuiet();
+    if (x < r.left + m || x > r.right - m) b.scrollLeft += x - r.left - r.width / 2;
+    if (y < r.top + m || y > r.bottom - m) b.scrollTop += y - r.top - r.height / 2; }
+  // the screen was turned or the window resized: the map is drawn again for its new size, on the same spot
+  let sizeW = 0, sizeH = 0, sizeT = 0;
+  function resized() { fitWide(); clearTimeout(sizeT); sizeT = setTimeout(() => { if (innerWidth === sizeW && (innerHeight === sizeH || !GAME_MOUSE.on)) return; sizeW = innerWidth; sizeH = innerHeight;   // on a phone a height change alone is the keyboard or the address bar
+    if (view === 'game' && tab === 'map' && !document.getElementById('tk')) { mapKeep(); render(); } }, 120); }
   function render() {
+    fitWide();
     if (SV) setTimeout(drawStatus, 0);
     const pb = document.querySelector('#sh-sheet .pb'); if (pb) sheetTop = pb.scrollTop;   // the open sheet is rebuilt below: keep its place
     const c = col(); c.innerHTML = '';
@@ -515,10 +544,10 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     c.appendChild(h('div', { class: 'sh-hud' },
       h('span', {}, 'Day ', h('b', { text: ST.world.day }), ' · ', h('span', { class: 'dim', text: C.calendar(ST.world.day).season.name + (C.calendar(ST.world.day).festival ? ' · ' + C.calendar(ST.world.day).festival : '') + ' · ' + (loc() ? loc().name : '') })),
       h('span', {}, h('b', { text: ST.inventory.gold + ' g' }))));
-    const main = h('div', { class: 'sh-main', id: 'sh-main' });
+    const main = h('div', { class: 'sh-main' + (tab === 'map' ? '' : ' sh-tab'), id: 'sh-main' });
     c.appendChild(main);
     if (tab === 'map') mapScreen(main); else if (tab === 'party') partyScreen(main); else if (tab === 'quests') journalScreen(main); else if (tab === 'factions') factionScreen(main); else menuScreen(main);
-    c.appendChild(h('div', { class: 'sh-tabs' }, ['map|Map', 'party|Roster', 'quests|Journal', 'factions|Factions', 'menu|Menu'].map(t => { const [k, l] = t.split('|'); const dot = (k === 'factions' && attention()) || (k === 'quests' && journalAttention()); return h('button', { class: tab === k ? 'on' : '', onclick: () => { tab = k; render(); } }, l, dot ? h('span', { class: 'dot' }) : null); })));
+    c.appendChild(h('div', { class: 'sh-tabs' }, ['map|Map', 'party|Roster', 'quests|Journal', 'factions|Factions', 'menu|Menu'].map(t => { const [k, l] = t.split('|'); const dot = (k === 'factions' && attention()) || (k === 'quests' && journalAttention()); return h('button', { class: tab === k ? 'on' : '', onclick: () => { if (looking()) closeSheet(); tab = k; render(); } }, l, dot ? h('span', { class: 'dot' }) : null); })));
     c.appendChild(h('div', { id: 'sh-sheet', onclick: e => { if (e.target.id === 'sh-sheet') userClose(); } }));
     c.appendChild(h('div', { id: 'sh-toast' }));
     if (sheetFn) refreshSheet();
@@ -547,7 +576,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function sheet(title, fn, forced) { closeTalk(); sheetTitle = title; sheetFn = fn; sheetForced = !!forced; sheetNodeId = pendingNode; pendingNode = null; refreshSheet(); }
   function userClose() { if (sheetForced && sheetFn && document.querySelector('#sh-sheet .pb button:not([disabled])')) { toast('Settle this first'); return; } closeSheet(); }
   function refreshSheet() {
-    const s = document.getElementById('sh-sheet'); if (!s) return;
+    const s = document.getElementById('sh-sheet'); if (!s) return; fitWide();
     if (!sheetFn) { s.classList.remove('on'); s.innerHTML = ''; sheetDrawn = null; tipDraw(); return; }
     const prev = s.querySelector('.pb'), top = sheetDrawn !== sheetTitle ? 0 : prev ? prev.scrollTop : sheetTop; sheetDrawn = sheetTitle;
     s.innerHTML = ''; const body = h('div', { class: 'pb' });
@@ -641,7 +670,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       : k === 'c' ? h('div', { class: 'ds-end', text: t })
       : k === 't' ? h('div', { class: 'ds-tag', text: t })
       : h('p', { class: 'ds-p', text: t }));
-    c.appendChild(h('div', { class: 'sh-main pad' },
+    c.appendChild(h('div', { class: 'sh-main pad sh-col1' },
       h('div', { class: 'row sh-nh', style: 'margin-bottom:8px' }, btn('Back', () => { view = 'title'; render(); }, 'sm'), h('h2', { style: 'margin:0', text: 'Call of Calamity' })),
       h('div', { class: 'card ds-card' }, body)));
   }
@@ -656,7 +685,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         h('p', { class: 'ds-p mt-kind' }, h('b', { text: D.meetKind[id][0] + '. ' }), D.meetKind[id][1]),
         text.map((t, k) => h(k === last ? 'div' : 'p', { class: k === last ? 'ds-end' : 'ds-p', text: t })))); };
   function meetScreen(c) {
-    c.appendChild(h('div', { class: 'sh-main pad' },
+    c.appendChild(h('div', { class: 'sh-main pad sh-col1' },
       h('div', { class: 'row sh-nh', style: 'margin-bottom:8px' }, btn('Back', () => { view = 'title'; render(); }, 'sm'), h('h2', { style: 'margin:0', text: 'Meet the classes' })),
       MEET_GROUPS.map(([t, label]) => [h('div', { class: 'sh-h', text: label }), Object.keys(D.meet).filter(id => D.classes[id] && D.classes[id].tier === t).map(meetRow)])));
   }
@@ -714,7 +743,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     // the companions as C.newGame will make them: classes from the start, names from each one's list, never the hero's name
     const comps = (() => { const used = new Set([(newName || '').trim() || heroDefault]);
       return T.recruits.slice(1).map((r, k) => { const sx = newSexes[k + 1], pool = S.namesFor(newRace, sx), name = pool.find(n => !used.has(n)) || R.names[(k + 1) % R.names.length]; used.add(name); return { primary: r.primary, sex: sx, name, i: k + 1 }; }); })();
-    const main = h('div', { class: 'sh-main pad' },
+    const main = h('div', { class: 'sh-main pad sh-col1' },
       h('div', { class: 'row sh-nh', style: 'margin-bottom:8px' }, btn('Back', () => { view = 'title'; render(); }, 'sm'), h('h2', { style: 'margin:0', text: 'New campaign' })),
       h('div', { class: 'sh-h', text: 'Your name' }), h('div', { class: 'row' }, h('div', { class: 'grow' }, input), btn('Random', dice, 'sm')),
       h('div', { class: 'row', style: 'gap:10px;align-items:center;margin-top:6px' }, face(newClass, newSexes[0], 'hero'), sexPick(0)),
@@ -853,7 +882,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     im.onerror = () => { if (typeof fetch !== 'function') { art[url] = false; return; } fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => { art[url] = URL.createObjectURL(b); use(art[url]); }).catch(() => { art[url] = false; }); };
     im.src = url;
   }
-  let mapRegion = null, mapZ = { world: 1, region: 1 }, mapView = null;
+  let mapRegion = null, mapZ = { world: 1, region: 1 }, mapView = null, mapQuiet = () => {}, mapKeep = () => {};
   try { const z = JSON.parse(localStorage.getItem('coc_mapz2') || 'null'); if (z && z.world) mapZ = z; } catch (e) {}
   const terrOf = id => (C.NODES[id] ? C.NODES[id].region : null);
   const terrName = r => (C.TERRITORIES[r] && C.REGIONS[r] ? C.REGIONS[r].name : r);
@@ -861,19 +890,21 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function mapScreen(main) {
     const known = knownTerr(), here = loc() ? loc().region : null;
     let mode = mapRegion === 'world' ? 'world' : (mapRegion && C.TERRITORIES[mapRegion] ? mapRegion : (here && C.TERRITORIES[here] ? here : 'world'));
-    const T = mode === 'world' ? null : C.TERRITORIES[mode], boxH = window.innerHeight - 170, boxW = Math.min(480, window.innerWidth);
+    const T = mode === 'world' ? null : C.TERRITORIES[mode], boxW = window.innerWidth, roomy = isWide() && window.innerHeight >= 520, boxH = window.innerHeight - (roomy ? 136 : 170);   // roomy: your quests float over the map, so it can have their strip too
     const crop = T ? T.crop : [0, 0, 1, 1], cw = crop[2] - crop[0], ch = crop[3] - crop[1], ratio = (cw * 1380) / (ch * 752);
     // base size: a tall region fills the view; a wide one fills the width and at least a squarish height; the world fills the height and scrolls sideways
-    const fitOf = () => T ? Math.max(boxW / ratio, Math.min(boxH, boxW * 1.15)) : boxH;
+    const fitOf = w => T ? Math.max(w / ratio, Math.min(boxH, w * 1.15)) : Math.max(boxH, w / ratio);
+    const big = fitOf(boxW) / fitOf(Math.min(480, boxW));   // how much larger the whole map is than in a phone's width: a wide screen shows more land, not the same land larger
     const minZ = 1, maxZ = T ? 5 : 3, zr = mapZ.r || (mapZ.r = {});
     const START_ZOOM = { human: 4, elven_realms: ST.player.race === 'wood_elf' ? 2 : 0 };   // a start region opens close in, so a new player sees a few big markers; they zoom out from there
     // a region opens zoomed in far enough that its places sit about a thumb apart (narrow mountain strips need more)
-    const autoZ = T ? (() => { const f = fitOf(), P = Object.values(C.NODES).filter(n => n.region === mode && !n.dungeon && !n.route).map(n => [(n.pos[0] - crop[0]) / cw * f * ratio, (n.pos[1] - crop[1]) / ch * f]);
+    const autoZ = T ? (() => { const f = fitOf(boxW), P = Object.values(C.NODES).filter(n => n.region === mode && !n.dungeon && !n.route).map(n => [(n.pos[0] - crop[0]) / cw * f * ratio, (n.pos[1] - crop[1]) / ch * f]);
       const d = P.map((a, i) => Math.min(...P.map((b, j) => i === j ? 1e9 : Math.hypot(a[0] - b[0], a[1] - b[1])))).sort((a, b) => a - b), med = d.length ? d[d.length >> 1] : 60; return Math.min(1.8, Math.max(1, 52 / med)); })() : 1;
-    const Z = Math.min(maxZ, Math.max(minZ, T ? (zr[mode] || START_ZOOM[mode] || autoZ) : (mapZ.world || 1)));
-    const fit = fitOf(), H = Math.round(fit * Z), W = Math.round(H * ratio);
+    const Z = Math.min(maxZ, Math.max(minZ, T ? (zr[mode] || (START_ZOOM[mode] ? START_ZOOM[mode] / big : autoZ)) : (mapZ.world || 1)));
+    const Zn = Z * big;   // the zoom as a phone would call it, for marker sizes and names
+    const fit = fitOf(boxW), H = Math.round(fit * Z), W = Math.round(H * ratio);
     const proj = p => [(p[0] - crop[0]) / cw * W, (p[1] - crop[1]) / ch * H], px = n => proj(n.pos);
-    const ns = (T ? Math.min(1, 0.6 + Z * 0.15) : Math.min(0.7, 0.3 + Z * 0.15)).toFixed(2);
+    const ns = (T ? Math.min(1, 0.6 + Zn * 0.15) : Math.min(0.7, 0.3 + Zn * 0.15)).toFixed(2);
     const box = h('div', { class: 'sh-map', style: 'height:' + Math.min(boxH, H) + 'px' });
     const inner = h('div', { style: 'position:relative;width:' + W + 'px;height:' + H + 'px;background:radial-gradient(ellipse at 50% 45%,#22384a 0%,#13212d 70%)' });
     loadArt(T ? T.img : 'art/world.jpg', u => { inner.style.backgroundImage = 'url(' + u + ')'; inner.style.backgroundSize = '100% 100%'; });
@@ -931,7 +962,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       const sv = C.nodeServices(ST, id), cur = ST.world.location === id, atk = sv.attack || null;
       const dgOpen = sv.dungeon && !sv.dungeon.cleared, hu = C.huntAt && C.huntAt(ST, id), bk = sv.besieged ? 'siege' : sv.encounter ? 'fight' : sv.choice ? 'scene' : dgOpen ? 'dungeon' : hu && !hu.killed ? 'hunt' : null;   // what is waiting here: fight, story scene, dungeon run, or a siege
       inner.appendChild(h('button', { class: 'n t-' + n.type + (cur ? ' cur' : '') + (bk ? ' w-' + bk : '') + (far ? ' far' : '') + (marks[id] && (marks[id].kind === 'goal' || marks[id].kind === 'report') ? ' q-ring' : '') + (atk ? ' contested' : ''), style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns + ';border-color:' + (cur ? 'var(--gold)' : ownerColor(id)) + (atk ? ';--atk:' + ((D.factions[atk.by] || {}).color || '#c0392b') : ''), onclick: e => { e.stopPropagation(); nodeSheet(id); }, 'aria-label': n.name }, typeIcon(n.type)));
-      if (cur || n.type === 'capital' || Z >= 1.6 || (!n.route && (MAJOR[n.type] || LABEL_MID[n.type])) || far) inner.appendChild(h('div', { class: 'lbl' + (n.type === 'capital' ? ' cap' : n.type === 'zone' ? ' zn' : ''), style: 'left:' + x + 'px;top:' + (y + 26 * ns) + 'px', text: n.name }));
+      if (cur || n.type === 'capital' || Zn >= 1.6 || (!n.route && (MAJOR[n.type] || LABEL_MID[n.type])) || far) inner.appendChild(h('div', { class: 'lbl' + (n.type === 'capital' ? ' cap' : n.type === 'zone' ? ' zn' : ''), style: 'left:' + x + 'px;top:' + (y + 26 * ns) + 'px', text: n.name }));
       if (n.type === 'zone' && n.danger > 0) inner.appendChild(h('div', { class: 'bdg b-zone z' + Math.min(3, C.landDanger(id)), style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns, text: '⚔' }));
       const qm = marks[id]; if (qm) inner.appendChild(h('div', { class: 'qm q-' + qm.kind, style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns, title: qm.why.join(', '), text: QM_ICON[qm.kind] }));
       if (bk) inner.appendChild(h('div', { class: 'bdg b-' + bk, style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns, text: { siege: 'under attack', fight: '⚔', scene: '✦', dungeon: '☠', hunt: 'hunt' }[bk] }));
@@ -958,6 +989,11 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const lessonUse = id => { if (C.lessonMark && C.lessonMark(ST, id)) { autosave(); setTimeout(tipDraw, 0); } };
     let quiet = Date.now() + 700, sc0 = null;   // scrolls the game makes itself (centring) are not the player's swipe
     box.addEventListener('scroll', () => { if (Date.now() < quiet) { sc0 = null; return; } if (!sc0) sc0 = [box.scrollLeft, box.scrollTop]; if (Math.hypot(box.scrollLeft - sc0[0], box.scrollTop - sc0[1]) > 40) { sc0 = null; lessonUse('mc_move'); } }, { passive: true });
+    mapQuiet = () => { quiet = Date.now() + 500; };
+    let mid = null;   // the spot in the middle, noted as it scrolls: once the window has changed size it is too late to measure
+    const note = () => { if (innerWidth === sizeW && box.clientWidth) mid = { fx: (box.scrollLeft + box.clientWidth / 2) / W, fy: (box.scrollTop + box.clientHeight / 2) / H, mid: 1 }; };
+    mapKeep = () => { if (!box.isConnected || !mid) return; mapRegion = T ? mode : 'world'; mapView = mid; };
+    box.addEventListener('scroll', note, { passive: true });
     const centre = p => { quiet = Date.now() + 500; box.scrollLeft = proj(p)[0] - box.clientWidth / 2; box.scrollTop = proj(p)[1] - box.clientHeight / 2; };
     const zb = (t, f, lab) => h('button', { class: 'zb', text: t, 'aria-label': lab, onclick: () => setZ(Z * f) });
     // where you are looking, and the way back out to the world
@@ -988,23 +1024,25 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       w0.k = Math.min(maxZ / Z, Math.max(minZ / Z, w0.k * GAME_MOUSE.wheel(e))); inner.style.transformOrigin = (box.scrollLeft + w0.cx) + 'px ' + (box.scrollTop + w0.cy) + 'px'; inner.style.transform = 'scale(' + w0.k + ')';
       clearTimeout(w0.t); w0.t = setTimeout(() => { const q = w0; w0 = null; inner.style.transform = ''; if (inner.isConnected) setZ(Z * q.k, q.cx, q.cy); }, 140); }, { passive: false });
     main.appendChild(wrap);
-    mapCentre = () => { quiet = Date.now() + 700; if (mapView) { const v = mapView; mapView = null; box.scrollLeft = v.fx * W - v.cx; box.scrollTop = v.fy * H - v.cy; return; } const n = focusNode && C.NODES[focusNode] ? C.NODES[focusNode] : (T && here !== mode ? null : loc()); focusNode = null; centre(n ? n.pos : T ? [(crop[0] + crop[2]) / 2, (crop[1] + crop[3]) / 2] : [0.5, 0.45]); };
+    mapCentre = () => { quiet = Date.now() + 700; if (mapView) { const v = mapView; mapView = null; box.scrollLeft = v.fx * W - (v.mid ? box.clientWidth / 2 : v.cx); box.scrollTop = v.fy * H - (v.mid ? box.clientHeight / 2 : v.cy); return; } const n = focusNode && C.NODES[focusNode] ? C.NODES[focusNode] : (T && here !== mode ? null : loc()); focusNode = null; centre(n ? n.pos : T ? [(crop[0] + crop[2]) / 2, (crop[1] + crop[3]) / 2] : [0.5, 0.45]); };
     const warn = ST.world.flags.marches_warned && !ST.world.flags.marches_defended && !ST.world.flags.marches_lost ? 'Raiders are massing near the Free Marches. They will strike around day 24.' : (ST.world.flags.marches_lost && !ST.world.flags.marches_defended ? 'The Free Marches have fallen to raiders. Retake them.' : null);
     // the crossroads checklist and its instructions float over the map's upper left (see tipDraw)
     { const kinds = new Set(Object.values(marks).map(q => q.kind)), L = { offer: ['#f2c14e', '#241a05', 'work offered'], goal: ['#59c2ff', '#04121c', 'next step'], report: ['#6fd36f', '#08200a', 'report back'], lead: ['#c79cff', '#1a0a2a', 'a lead'] };
       if (kinds.size) wrap.appendChild(h('div', { class: 'qleg' }, Object.keys(L).filter(k => kinds.has(k)).map(k => h('span', {}, h('i', { style: 'background:' + L[k][0] + ';color:' + L[k][1], text: QM_ICON[k] }), L[k][2])))); }
+    const under = roomy ? h('div', { class: 'sh-float' }) : main; if (roomy) wrap.appendChild(under);
+    box.addEventListener('click', e => { if (looking() && !e.target.closest('button')) closeSheet(); });   // tapping bare map puts the place's card away, as tapping beside a sheet does
     const jl = C.jobList(ST).filter(j => j.state === 'active'), kl = C.contracts ? C.contracts(ST) : [];
-    if (jl.length || kl.length) main.appendChild(h('div', { class: 'card', style: 'margin:8px' }, h('div', { class: 'row' }, h('b', { class: 'grow', text: 'Your quests' }), btn('Journal', () => { tab = 'quests'; render(); }, 'sm')),
+    if (jl.length || kl.length) under.appendChild(h('div', { class: 'card', style: 'margin:8px' }, h('div', { class: 'row' }, h('b', { class: 'grow', text: 'Your quests' }), btn('Journal', () => { tab = 'quests'; render(); }, 'sm')),
       jl.slice(0, 2).map(j => { const t = jobTarget(j.id); return h('div', { style: 'margin-top:4px' }, h('b', { text: j.name + ': ' }), h('span', { class: j.ready ? 'good' : 'dim', text: j.ready ? 'report back at ' + C.NODES[j.at].name : (t && t.text) || ((j.steps.find(x => !x.done) || {}).text) }), t ? btn('\u25ce', () => { mapView = null; focusNode = t.at; mapRegion = terrOf(t.at); render(); }, 'sm') : null); }),
       kl.slice(0, Math.max(0, 3 - Math.min(2, jl.length))).map(c => { const at = SS() && SS().contractTarget(ST, c); return h('div', { style: 'margin-top:4px' }, h('b', { text: c.name + ': ' }), h('span', { class: c.ready ? 'good' : 'dim', text: c.ready ? 'report back at ' + C.NODES[c.giver].name : at ? 'go to ' + C.NODES[at].name : '' }), at ? btn('\u25ce', () => { mapView = null; focusNode = at; mapRegion = terrOf(at); render(); }, 'sm') : null); })));
-    if (warn) main.appendChild(h('div', { class: 'card', style: 'margin:8px;border-color:var(--foe)' }, h('b', { class: 'badc', text: 'Warning' }), h('div', { text: warn })));
+    if (warn) under.appendChild(h('div', { class: 'card', style: 'margin:8px;border-color:var(--foe)' }, h('b', { class: 'badc', text: 'Warning' }), h('div', { text: warn })));
     // centre on the current node once
-    requestAnimationFrame(() => mapCentre());
+    requestAnimationFrame(() => { mapCentre(); note(); });
   }
 
   // ---------- node sheet ----------
   function nodeRisk(id) { const d = C.landDanger(id); return d >= 3 ? 'bandits, beasts and worse.' : d === 2 ? 'raiders and beasts.' : 'mostly petty bandits and strays.'; }
-  function nodeSheet(id) { if (choiceScene(id)) return; pendingNode = id; sheet(C.NODES[id].name, () => nodeBody(id)); tipPing('place'); }
+  function nodeSheet(id) { if (choiceScene(id)) return; pendingNode = id; sheet(C.NODES[id].name, () => nodeBody(id)); if (looking()) mapSee(id); tipPing('place'); }
   const choicePlayed = {};
   function choiceScene(id) {
     if (id !== ST.world.location) return false; const sv = C.nodeServices(ST, id), cid = sv.choice;
