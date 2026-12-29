@@ -262,6 +262,14 @@ body.campaign #top .skirm{display:none}
 .stv-detb{width:100%;max-width:420px;max-height:100%;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.4;-webkit-user-select:text;user-select:text}
 .stv-detb b.stv-serif{font-size:17px;color:var(--sg)}
 .stv-dh{display:flex;gap:10px;align-items:center}
+#rare{--rc:#e2b24c;--sg:#e2b24c;--sl:rgba(217,178,90,.55);--serif:'Cardo','Palatino Linotype',Palatino,Georgia,serif;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);color:var(--ink);font:14px/1.4 system-ui,sans-serif;animation:rare-in .25s ease-out}
+#rare.myth{--rc:#ff3b30}#rare *{box-sizing:border-box}
+#rare .rare-p{width:100%;max-width:420px;max-height:100%;display:flex;flex-direction:column;background:#101822;border:2px solid var(--rc);box-shadow:0 0 28px 2px var(--rc)}
+.rare-h{flex:none;padding:14px 14px 10px;text-align:center;font:700 21px/1.2 var(--serif);color:var(--rc);border-bottom:1px solid var(--sl)}#rare.myth .rare-h{color:#ff7a70}
+#rare .rare-b{flex:0 1 auto;min-height:0;font-size:14px}.rare-f{font-style:italic;margin-bottom:4px}
+#rare .good{color:var(--ok)}#rare .gold{color:var(--gold)}#rare .dim{color:var(--dim)}
+.rare-go{flex:none;padding:10px 14px 14px;text-align:center}.rare-go .good{margin-bottom:8px}
+@keyframes rare-in{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){#rare{animation:none}}
 .stv-kit{display:flex;flex-direction:column;gap:5px}.stv-kit .no{opacity:.55}
 .stv-close{display:flex;justify-content:flex-end}
 /* ---- Class tree (UI pass phase 3) ---- */
@@ -437,7 +445,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   const toastEl = () => document.getElementById('sh-toast');
   let toastT = null;
   function toast(msg, bad) { const t = toastEl(); if (!t) return; t.textContent = msg; t.style.borderColor = bad ? 'var(--foe)' : 'var(--gold)'; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => { t.style.display = 'none'; }, 2800); }
-  function autosave() { try { S.saveSlot('auto', ST); } catch (e) { /* storage may be blocked; play on */ } }
+  function autosave() { rareSoon(); try { S.saveSlot('auto', ST); } catch (e) { /* storage may be blocked; play on */ } }
   const unit = id => ST.roster.find(u => u.id === id);
   // Everyone at home (not away) is available to deploy, last fight's squad first. There is no separate battle party to manage: you pick who goes on the deployment screen.
   const homeUnits = () => { const home = ST.roster.filter(u => !S.isAway(ST, u.id)), at = u => { const i = ST.party.indexOf(u.id); return i < 0 ? 999 : i; }; return home.map((u, i) => [u, i]).sort((a, b) => at(a[0]) - at(b[0]) || a[1] - b[1]).map(x => x[0]); };
@@ -532,11 +540,11 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function resized() { fitWide(); clearTimeout(sizeT); sizeT = setTimeout(() => { if (innerWidth === sizeW && (innerHeight === sizeH || !GAME_MOUSE.on)) return; sizeW = innerWidth; sizeH = innerHeight;   // on a phone a height change alone is the keyboard or the address bar
     if (view === 'game' && tab === 'map' && !document.getElementById('tk')) { mapKeep(); render(); } }, 120); }
   function render() {
-    fitWide();
+    fitWide(); rareSoon();
     if (SV) setTimeout(drawStatus, 0);
     const pb = document.querySelector('#sh-sheet .pb'); if (pb) sheetTop = pb.scrollTop;   // the open sheet is rebuilt below: keep its place
     const c = col(); c.innerHTML = '';
-    if (view === 'game') { const ln = C.takeLoreNews(ST); if (ln.length) setTimeout(() => toast(ln.slice(0, 2).map(x => x.text).join(' \u00b7 ')), 80); }
+    if (view === 'game') { const ln = C.takeLoreNews(ST).filter(x => x.kind !== 'unique' || !C.rareNews); if (ln.length) setTimeout(() => toast(ln.slice(0, 2).map(x => x.text).join(' \u00b7 ')), 80); }
     if (view === 'title') return titleScreen(c);
     if (view === 'new') return newScreen(c);
     if (view === 'about') return descriptionScreen(c);
@@ -1132,7 +1140,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const list = sub === 'gear' ? C.favorGear(ST) : sub === 'piece' ? C.favorPieces(ST) : null;
     sheet('Call in a favor', () => [h('div', { class: 'card' }, h('b', { text: m.quartermaster }), h('div', { class: 'dim', style: 'margin-top:4px', text: m.owed ? 'You are owed ' + (C.favorWord(ST, m.f) || 'nothing') + ' here.' : 'You are owed nothing here.' })),
       shown ? h('div', { class: 'card', style: 'border-color:var(--gold)' }, h('div', { text: shown.text }), shown.item ? h('div', { class: 'good', style: 'margin-top:6px', text: 'Added to your stash.' }) : null) : null,
-      list ? [h('div', { class: 'dim', style: 'margin:6px 0', text: 'Choose one:' }), list.map(x => btn(x.line, () => spend(sub, x.id), 'full')), btn('Not now', () => favorSheet(id), 'full')]
+      list ? [h('div', { class: 'dim', style: 'margin:6px 0', text: 'Choose one:' }), list.map(x => itemRow(x.id, btn('Choose', () => spend(sub, x.id), 'sm pri'))), btn('Not now', () => favorSheet(id), 'full')]
       : sub === 'train' ? [h('div', { class: 'dim', style: 'margin:6px 0', text: 'Who will train?' }), ST.roster.filter(u => u.primary).map(u => btn(u.name + ' (' + (D.classes[u.primary] || {}).name + ')', () => spend('train', u.id), 'full')), btn('Not now', () => favorSheet(id), 'full')]
       : [m.options.map(o => o.ok ? btn(o.label + ' (' + o.cost + (o.cost > 1 ? ' favors' : ' favor') + ')', () => o.kind === 'secret' ? spend('secret') : favorSheet(id, null, o.kind), 'full') : h('div', { class: 'dim', style: 'margin:6px 0', text: o.label + ' \u2014 ' + o.why + '.' })), h('div', { style: 'height:8px' }), btn('Back to the hall', () => nodeSheet(id), 'full')]]);
   }
@@ -1679,7 +1687,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function vicMain() {
     const sp = frame('vic-sp', colHead('SPOILS OF WAR'), VIC.spoils.length ? VIC.spoils.map(x => {
       const ic = x.item ? slotIcon(x.item) : h('span', { class: 'stv-slot vic-coin' }, h('b', { text: '◎' }));
-      const r = h('div', { class: 'vic-li' }, ic, h('b', { text: x.item ? iname(x.item) : x.text }), x.unique ? h('span', { class: 'stv-e', text: 'RARE' }) : null);
+      const r = h('div', { class: 'vic-li' }, ic, h('b', { text: x.item ? iname(x.item) : x.text }), x.item && (D.gear[x.item].mythic || D.gear[x.item].unique) ? h('span', { class: 'stv-e', text: D.gear[x.item].mythic ? 'MYTHIC' : 'UNIQUE' }) : null);
       return x.item ? lp(r, () => itemDetail(x.item)) : r; }) : h('div', { class: 'dim vic-none', text: VIC.won ? 'Nothing taken this time.' : 'Nothing taken.' }));
     const b = VIC.best, best = frame('vic-best', colHead('GREATEST CONTRIBUTION'), b ? [portImg(b.u, 'vic-bp'), h('b', { class: 'stv-serif', text: b.u.name }),
       h('div', { class: 'dim', text: [b.s.kills ? b.s.kills + (b.s.kills === 1 ? ' foe' : ' foes') + ' felled' : '', b.s.dmg ? b.s.dmg + ' damage dealt' : '', b.s.helps ? b.s.helps + ' aid' + (b.s.helps === 1 ? '' : 's') + ' to allies' : ''].filter(Boolean).join(' · ') })] : h('div', { class: 'dim vic-none', text: '—' }));
@@ -1830,6 +1838,23 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       h('div', { class: 'dim', text: who.length ? 'Worn by: ' + who.join(', ') : 'Only some passives let a unit use this.' }),
       u && !LO.canEquip(u.primary, id, u.passives) ? h('div', { class: 'bad', text: cname(u.primary) + ' cannot use this.' }) : null,
       it.price ? h('div', { class: 'dim', text: 'Shop price about ' + it.price + ' g' }) : null];
+  }
+  // A unique or mythic just gained (C.rareNews, uniques.js): a pop-up over whatever is open, one item at a time, closed only by its button.
+  // Asked for after every draw and save; it waits while a battle, a scene or a talk is on.
+  let rareT = null;
+  function rareSoon() { if (!rareT) rareT = setTimeout(() => { rareT = null; rareDraw(); }, 120); }
+  function rareDraw() {
+    if (view !== 'game' || !ST || !C.rareNews || document.getElementById('rare')) return;
+    const news = C.rareNews(ST); if (!news.length) return;
+    if (window.__campaignBattle || document.getElementById('tk') || !document.getElementById('shell').classList.contains('on')) { rareT = setTimeout(() => { rareT = null; rareDraw(); }, 500); return; }
+    const id = news[0], it = D.gear[id], myth = !!it.mythic, t0 = Date.now(), found = C.UNIQUE_FOUND && C.UNIQUE_FOUND[id], st = ST;
+    const ok = btn(news.length > 1 ? 'Next (' + (news.length - 1) + ' more)' : 'Continue', () => { if (Date.now() - t0 < 400) return;   // a tap meant for the screen beneath does not close it unread
+      C.rareShown(st, id); box.remove(); if (st === ST) { autosave(); rareDraw(); } }, 'pri full');
+    const box = h('div', { id: 'rare', class: myth ? 'myth' : '', role: 'dialog', 'aria-modal': 'true', 'aria-label': (myth ? 'Mythic' : 'Unique') + ' item acquired' }, h('div', { class: 'stv-frame rare-p' },
+      h('div', { class: 'rare-h', text: (myth ? 'Mythic' : 'Unique') + ' item acquired' }),
+      h('div', { class: 'stv-detb rare-b' }, found ? h('div', { class: 'rare-f', text: found }) : null, itemDetail(id)),
+      h('div', { class: 'rare-go' }, ST.inventory.items[id] ? h('div', { class: 'good', text: 'It is in your stash.' }) : null, ok)));
+    document.body.appendChild(box);
   }
   function skillDetail(a, u) {
     const A = D.abilities[a] || {};

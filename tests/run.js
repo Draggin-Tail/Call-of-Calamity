@@ -21,7 +21,7 @@ const RULES = [
   [/^data\/(classes|abilities)\.js$/, 'tparts tcostcurve teffects tkits tjp treworks tnewskills ttenth talchemist tclass_tune'],
   [/^data\/passives\.js$/, 'tpassives trunes teffects tparity'],
   [/^data\/(gear|gear_tiers)\.js$/, 'tgear tparts tloot'],
-  [/^data\/uniques\.js$/, 't83 ticons'],
+  [/^data\/uniques\.js$/, 't83 ticons trare_ui'],
   [/^data\/(maps|place_maps|battle_places|battle_wilds|siege_maps|arena_maps)\.js$/, 'tmaps tterrain tplaces'],
   [/^data\/(regions|places|roads_gen|campaign)\.js$/, 'tfight t85 tplaces ttutor_elf'],
   [/^data\/encounters\.js$/, 'tfight tfight_text tdungeon thigh_dungeons'],
@@ -82,6 +82,7 @@ const RULES = [
   [/^(sprites\.js|sprites\/)/, 'tlpc_sprites tmonster_art tkey_sprites telf_art trelic_busts'],
   [/^(portraits\.js|portraits)/, 'tnpc telf_art trelic_busts'],
   [/^(shell|story_screens)\.js$/, 'twide'],
+  [/^shell\.js$/, 'trare_ui'],
   [/^(mouse|shell)\.js$|^index\.html$/, 'tmouse'],
   [/^data\/meet_classes\.js$/, 'tmeet_classes'],
 ];
