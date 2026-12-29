@@ -420,8 +420,18 @@
     fading_wards_vault: { name: 'The Fading Wards Vault', parent: 'fading_wards', pos: [0.8069, 0.35], tier: 4, rec: 12, respawn: null, hidden: true, reveal: { auto: false },
       desc: 'The rune-pillars are failing, and what they held back is stirring below.', why: 'It was sealed once. It will not be sealed again.',
       first: { gold: 650, items: { staff_arcane: 1, warding_amulet: 1 } },
-      floors: [FL('The dark pillars', 'watching_eye:Ward Eye', 'storm_imp:Loose Spark', 'watching_eye:Ward Eye'), FL('The silent ring', 'storm_elemental:Storm Shade', 'storm_eye:Storm Eye', 'storm_elemental:Storm Shade'), FL('The sealed stair', 'stone_golem:Ward Guardian', 'radiant_eye:Ward Lamp', 'watching_eye:Ward Eye'), BOSS('The first ward', 'wizard:The Ward-Eater', 'void_maw:The Held Thing', 'storm_eye:Storm Eye')] }
+      floors: [FL('The dark pillars', 'watching_eye:Ward Eye', 'storm_imp:Loose Spark', 'watching_eye:Ward Eye'), FL('The silent ring', 'storm_elemental:Storm Shade', 'storm_eye:Storm Eye', 'storm_elemental:Storm Shade'), FL('The sealed stair', 'stone_golem:Ward Guardian', 'radiant_eye:Ward Lamp', 'watching_eye:Ward Eye'), BOSS('The first ward', 'wizard:The Ward-Eater', 'void_maw:The Held Thing', 'storm_eye:Storm Eye')] },
+    // High-level dungeons (design/high_level_dungeons.md): one fixed level each, foes written out in full (never exactly 3: scaleEnemies would add copies). `late`: no tavern tells of it before the party is near its level.
+    carrow_dig: { name: 'The Carrow Dig', parent: 'carrow_tower', pos: [0.5283, 0.2936], tier: 5, rec: 15, respawn: null, hidden: true, reveal: { auto: true, minLevel: 13, late: true },
+      desc: 'Under the tower, diggers found where the strange coins come from. Fewer of them come up each evening than went down.', why: 'With the Paymaster dead, there is no more bait.',
+      first: { gold: 740, items: { chain_hauberk: 1 } },
+      floors: [FL('The cellar cut', 'warrior:Dig Foreman', 'rogue:Coin Digger', 'tracker:Dig Lookout', 'rogue:Coin Digger'), FL('The spoil heap', 'warrior:Dig Foreman', 'tracker:Dig Lookout', 'rogue:Coin Digger', 'mimic:Heavy Crate'), FL('The coin room', 'iron_mimic:Iron Coffer', 'rogue:Coin Digger', 'mimic:Heavy Crate', 'rogue:Coin Digger'), BOSS('The Paymaster\'s door', 'gilded_mimic:The Paymaster', 'iron_mimic:Iron Coffer')] },
+    muster_below: { name: 'The Muster Below', parent: 'hollow_fields', pos: [0.4819, 0.521], tier: 6, rec: 25, respawn: null, hidden: true, reveal: { auto: true, minLevel: 23, late: true },
+      desc: 'The army that fell in the Hollow Fields was buried where it stood. Nobody ever told it the war was over.', why: 'The Marshal\'s fall is the order to stand down. After it, the dead can rest.',
+      first: { gold: 1135, items: { plate_armor: 1 } },
+      floors: [FL('The picket', 'ghoul:Fallen Picket', 'bone_archer:Field Archer', 'ghoul:Fallen Picket', 'bone_archer:Field Archer'), FL('The long trench', 'ghoul:Trench Dead', 'spellbone_archer:Signal Archer', 'bone_archer:Field Archer', 'ghoul:Trench Dead'), FL('The field chapel', 'fallen_zealot:Field Chaplain', 'banshee:Camp Mourner', 'ghoul:Trench Dead', 'plague_ghoul:Fever Dead', 'fallen_zealot:Field Chaplain'), BOSS('The Marshal\'s tent', 'barrow_king:The Last Marshal', 'ghoul:Banner Guard', 'bone_archer:Field Archer', 'ghoul:Banner Guard')] }
   };
+  C.DUNGEONS.carrow_dig.floors[3].enemies[0].dread = 1;   // a mimic the size of a strongroom: far stronger than its kind, so it has only one guard
   Object.entries(C.DUNGEONS).forEach(([id, d]) => {
     const par = C.NODES[d.parent]; if (!par) throw new Error('DUNGEONS: unknown parent ' + d.parent);
     C.NODES[id] = { name: d.name, region: par.region, area: par.area, type: 'dungeon', pos: (C.MAP_POS[id] || d.pos).slice(), desc: d.desc, dungeon: id, hidden: !!d.hidden, links: {} };

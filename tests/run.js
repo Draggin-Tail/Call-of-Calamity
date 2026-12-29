@@ -24,7 +24,7 @@ const RULES = [
   [/^data\/uniques\.js$/, 't83 ticons'],
   [/^data\/(maps|place_maps|battle_places|battle_wilds|siege_maps|arena_maps)\.js$/, 'tmaps tterrain tplaces'],
   [/^data\/(regions|places|roads_gen|campaign)\.js$/, 'tfight t85 tplaces ttutor_elf'],
-  [/^data\/encounters\.js$/, 'tfight tfight_text'],
+  [/^data\/encounters\.js$/, 'tfight tfight_text tdungeon thigh_dungeons'],
   [/^data\/gamestate\.js$/, 'tbench tparty t86'],
   [/^data\/gold_economy\.js$/, 'tgold'],
   [/^data\/(loot|places)\.js$/, 'tloot'],

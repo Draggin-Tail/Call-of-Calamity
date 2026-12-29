@@ -787,3 +787,126 @@ M('dgm_voldun_undercity_2', 'The reading-room of the dead', 'stone', [
     '111111111111 | ...PPPP.....',
     '111111111111 | ...PPPP.....',
 ], dungeon=True, note="A reading room of long tables (1) under two mezzanine galleries (3) walled with shelves; the galleries are reached by a stair at each end of the room's upper floor.")
+
+# ---- High-level dungeons, phase 1 (design/high_level_dungeons.md): the Carrow Dig and the Muster Below ----
+M('dgm_carrow_dig_1', 'The cellar cut', 'ruins', [
+    '333333333333 | c...PPPP...f',
+    '333333333333 | ....PPPP...c',
+    '3CC333333322 | ............',
+    '0BB000000011 | ....cc......',
+    '0AA000000000 | .........b..',
+    '000000000000 | ...c....c...',
+    '000011110000 | f....bb....c',
+    '000011110000 | ............',
+    '000000000000 | ..c.....c...',
+    '00000##00000 | .....##.....',
+    '000000000000 | ....LEEE....',
+    '000000000000 | c...EEEE..f.',
+], dungeon=True, note="The tower's cellar (3) with its floor dug away: the party stands on what is left of it. A spoil ramp leads down in the west, dug steps in the east, and the middle is a sheer drop into the cut (0).")
+
+M('dgm_carrow_dig_2', 'The spoil heap', 'cave', [
+    '000000000000 | ....LEEE...c',
+    '000000000000 | c...EEEE....',
+    '00AAAA000000 | .........c..',
+    '0AABBB000000 | ..........c.',
+    '0ABCC3000000 | .......b....',
+    'ABC333300000 | ...........f',
+    'ABC333300000 | .........b..',
+    '0ABCC3000000 | ........c...',
+    '0AABBB000000 | ..........c.',
+    '00AAAA000000 | c...........',
+    '000000000000 | ....PPPP...c',
+    '000000000000 | .c..PPPP....',
+], dungeon=True, note='A great heap of dug earth (3): an easy slope from the west, a sheer face on the east, where the diggers keep their crates. Whoever holds the top looks down on both ways round.')
+
+M('dgm_carrow_dig_3', 'The coin room', 'ruins', [
+    '#1111111111# | #c..LEEE..c#',
+    '111111111111 | .c..EEEE..c.',
+    '1b11111111b1 | ............',
+    '11AA0000AA11 | c..........c',
+    '1b1000000111 | ............',
+    '11100aa00111 | c...c...c..c',
+    '1110aaaa0111 | ............',
+    '11100aa001b1 | c..c...c...c',
+    '111000000111 | ............',
+    '11AA0000AA11 | c..........c',
+    '111111111111 | ....PPPP..c.',
+    '#1111111111# | #...PPPP..c#',
+], dungeon=True, note='A vault with coffers stacked along every wall. The middle of the floor is sunk (0) under a drift of loose coin (½), with a slope down at each corner. Some of the coffers are not coffers.')
+
+M('dgm_carrow_dig_4', "The Paymaster's door", 'ruins', [
+    '00000022000000 | hhhhhh..hhhhhh',
+    '#222222222222# | #n..a.LE..a.n#',
+    '#222222222222# | #....EEEE....#',
+    '#221122221122# | #.....EE.....#',
+    '11110BBB011111 | c............c',
+    '1111AAAA011111 | ..............',
+    '11100000001111 | ......cc......',
+    '11100000001111 | .c..........c.',
+    '11110000011111 | ..............',
+    '11111111111111 | ..p........p..',
+    '#111111111111# | #....PPPP....#',
+    '#111111111111# | #c...PPPP...c#',
+], dungeon=True, note='Boss: the strongroom door stands open in the far wall, and the Paymaster stands in it. The landing (2) is climbed by the middle slope or by a ledge step at either side; the counting floor before it is sunk (0).')
+
+M('dgm_muster_below_1', 'The picket', 'crypt', [
+    '000000000000 | n...LEEE...n',
+    '000000000000 | ....EEEE....',
+    '000000000000 | ..g......g..',
+    '000000000000 | hhhh..hhhh..',
+    '001111111100 | .......g....',
+    '001111111100 | ...g........',
+    '000AAAAAA000 | ............',
+    '000000000000 | ..hhhh..hhhh',
+    '000000000000 | f...........',
+    '000000000000 | ....g....g..',
+    '000000000000 | ....PPPP....',
+    '000000000000 | n...PPPP...n',
+], dungeon=True, note='Two lines of field wall with offset gaps, and a low bank (1) between them that the pickets hold. Going through a gap means turning a flank to the next line.')
+
+M('dgm_muster_below_2', 'The long trench', 'crypt', [
+    '22222222222222 | ...LEEE.....n.',
+    '22222222222222 | ...EEEE....g..',
+    '22222222222222 | .g......g.....',
+    '22B00000000B22 | .......b......',
+    '22A00000000A22 | ....x.........',
+    '222222220022## | ............##',
+    '##222222002222 | ##......x.....',
+    '22B00000000B22 | ..............',
+    '22A00000000A22 | .....x...b....',
+    '22222222222222 | .g.......g....',
+    '22222222222222 | .......PPPP...',
+    '22222222222222 | .n.....PPPP...',
+], dungeon=True, note='Two trenches (0) joined by a cut run across the field (2). The ground between them is a firing step. Each trench is crossed at its ends, by the slopes, or over the middle by those who can jump.')
+
+M('dgm_muster_below_3', 'The field chapel', 'crypt', [
+    '#222222222222# | #n....a.....n#',
+    '#222222222222# | #...LEEEE....#',
+    '1B2222222222B1 | ....EEE.......',
+    '1A1111BB1111A1 | ..............',
+    '100000AA000001 | .p..........p.',
+    '10000000000001 | ....g....g....',
+    '10000000000001 | .p..........p.',
+    '1000000##00001 | .......##.....',
+    '1000000##00001 | .p.....##...p.',
+    '10000000000001 | ....g....g....',
+    '1A0000000000A1 | ..............',
+    '11111111111111 | .....PPPP.....',
+    '#111111111111# | #f...PPPP...f#',
+], dungeon=True, note='A chapel dug for an army: a nave (0) with a fallen floor in the middle, pillared aisles (1) down both walls, and the altar step (2) at the far end, climbed in the middle or from either aisle.')
+
+M('dgm_muster_below_4', "The Marshal's tent", 'crypt', [
+    '11111111111111 | .e....n....e..',
+    '11122222221111 | .....LEE......',
+    '11122222222111 | ....eEEEe.....',
+    '11122222221111 | ....nEEn......',
+    '11111BBB111111 | .n..........n.',
+    '00000AAA000000 | ..............',
+    '00000000000000 | .e..........e.',
+    '00000000000000 | ...g..g..g....',
+    '00000000000000 | ..............',
+    '00000000000000 | .e..g..g..g.e.',
+    '00000000000000 | ..............',
+    '00000000000000 | .....PPPP.....',
+    '00000000000000 | n....PPPP....n',
+], dungeon=True, note='Boss: the Marshal holds a command mound at the head of the camp, between his tents. The parade ground (0) below is marked out in graves, rank and file; the slope in the middle is the way he expects you.')
