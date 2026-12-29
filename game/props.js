@@ -348,7 +348,7 @@ const TREES={snow:()=>'snowpine',highland:()=>'pine',deepwood:r=>r()<.55?'pine':
 // How tall the tallest version of each stands, in hex units. A person is 2.3 of them, a hex 1.7 across.
 const TALL={oak:5.6,bush:1.9,pine:6.6,birch:5.6,snowpine:6.3,dead:4.6,boulder:1.9,boulder_snow:1.9,reeds:1.8,stump:1.15,barrels:1.55,brazier:1.75,tent:3.5,banner:4,signpost:2.7,lantern:4,hay:3,logs:1.9,
   pillar:3.2,column:4.5,grave:1.6,bones:.95,standing:3.6,obelisk:4.7,cairn:2.3,ice:3.5,crystal:2.3,table:1.5,table_rough:1.45,table_round:1.45,table_stone:1.45,armchair:1.75,chair:1.6,stool:.85,altar:2,lectern:2.05,candles:2.75,throne:2.75,cupboard:2.1,wagon:3.9,
-  fountain:2.3,fountain_top:2.3,fountain_lion:2.7,crates_a:1.95,crates_b:2,well_tile:3.5,well_moss:3.5,well_iron:3.6,well_brick:3.7,cart_pies:4.55,cart_fruit:4.41,cart_soup:4.25,cart_spice:4.46,cart_bread:4.25,handcart:2.53,wagon_cover:4.98,stall_red:4.63,stall_blue:4.63,winch:1.42,winch_iron:1.46},NV={wagon:3}; // NV: versions, where a strip has another number than its letter
+  fountain:2.3,fountain_top:2.3,fountain_lion:2.7,crates_a:1.95,crates_b:2,well_tile:3.5,well_moss:3.5,well_iron:3.6,well_brick:3.7,cart_pies:4.55,cart_fruit:4.41,cart_soup:4.25,cart_spice:4.46,cart_bread:4.25,handcart:2.53,wagon_cover:4.98,stall_red:4.63,stall_blue:4.63,winch:1.42,winch_iron:1.46,holy_well:2.5,lamp_pillar:4,broken_arch:3.9,burned_house:4.4,left_behind:1.05,relic_things:.85},NV={wagon:3}; // NV: versions, where a strip has another number than its letter
 // Props that turn with the board (user, 2026-12-24): a strip of three views of one thing, its front to the lower left, straight left and to the
 // upper left; the right-hand views are these mirrored. The number: where in the frame's height the middle of its tile lies (printed by build.py).
 const TURN={fountain:.712,fountain_top:.712,fountain_lion:.783,crates_a:.759,crates_b:.759,well_tile:.858,well_moss:.826,well_iron:.861,well_brick:.819,cart_pies:0.791,cart_fruit:0.799,cart_soup:0.831,cart_spice:0.793,handcart:0.806,
@@ -380,10 +380,15 @@ const PICS={t:[6,.2,(E,r)=>(TREES[E.theme]||(WET.has(E.theme)?WETT:r=>{const k=r
   // seen straight on (user, 2026-12-24), so never flipped: nf
   a:[4,.42,(E,r)=>['altar',[DARK.has(E.theme)?3:E.theme==='chapel'?0:Math.floor(r()*3)]],{sh:1,nf:1,glow:[1.7,1.1,'255,190,100',.26]}],O:[4,.3,(E,r)=>['lectern',DARK.has(E.theme)?[2,3]:[0,1]],{sh:.5,nf:1}],
   s:[4,.24,E=>['candles',DARK.has(E.theme)?[2,3]:[0,1]],{sh:.42,nf:1,glow:[2.3,1.2,'255,190,100',.36]}],j:[4,.42,(E,r)=>against(E)?null:['throne',DARK.has(E.theme)?[3]:E.theme==='city'?[2]:[0,1]],{sh:.85,nf:1}],Z:[4,.4,E=>against(E)?null:'cupboard',{sh:.95,nf:1}],
-  P:[4,.4,(E,r)=>COURT.has(E.theme)?'armchair':r()<.6?'chair':'stool',{sh:.5}]};
+  P:[4,.4,(E,r)=>COURT.has(E.theme)?'armchair':r()<.6?'chair':'stool',{sh:.5}],N:[4,.5,()=>'broken_arch',{sh:.95}],
+  // the two relic boss fights: a broken lamp-pillar (whole ones are drawn by boss.js), what is left of Harrowmere's houses, what the healed left at the well, the saint's bowl and the Lamplighter's lamp
+  lamp_ruin:[4,.3,()=>['lamp_pillar',[3]],{sh:.9,nf:1}],ruin_corner:[4,.95,()=>['burned_house',[0]],{sh:1.3}],ruin_hearth:[4,.5,()=>['burned_house',[1]],{sh:1}],ruin_door:[4,.6,()=>['burned_house',[2]],{sh:.9}],ruin_heap:[4,.75,()=>['burned_house',[3]],{sh:1.2}],
+  left_behind:[4,.3,E=>['left_behind',[((E.x>>1)+E.y)%4]],{sh:.5}],bowl_spilt:[4,.25,()=>['relic_things',[1]],{sh:.4,nf:1}],lamp_fallen:[4,.25,()=>['relic_things',[3]],{sh:.4,nf:1,glow:[.3,.7,'90,150,255',.35]}]};
+// the Pilgrim's Well, one letter a state: 0 dry, 1 still black water, 2 running over, 3 lit from below
+for(const i of [0,1,2,3])PICS['holy_well'+i]=[4,.72,()=>['holy_well',[i]],Object.assign({sh:1.1,nf:1},i===3?{glow:[1.4,1.9,'120,205,255',.5]}:i===2?{glow:[1,1.5,'120,205,255',.22]}:{})];
 const POOL=2.18; // a pool seven hexes wide, against a fountain on one
-const HIGH={'{':4.6,1:3.6,2:3,3:4,4:4,t:6.7,T:7,'^':8.4,d:4.7,e:4.4,n:4.1,'<':4.1,L:4.1,z:4.6,o:4.8,S:3.7,i:3.6,p:3.3,H:3}; // letters that stand over a person's head: how high
-for(const k in PICS){const h=HIGH[k]||(k==='c'?3.3:2.8);PICS[k].box=[k==='T'||k==='^'?4.8:k==='t'?4:k==='d'?3.1:k==='e'?2.5:k==='{'?3.1:'234'.includes(k)?2.8:k==='c'?2.4:k==='H'?1.9:1.6,h+.2,1.1]}
+const HIGH={'{':4.6,1:3.6,2:3,3:4,4:4,t:6.7,T:7,'^':8.4,d:4.7,e:4.4,n:4.1,'<':4.1,L:4.1,z:4.6,o:4.8,S:3.7,i:3.6,p:3.3,H:3,N:3.6,ruin_corner:3.7,ruin_hearth:4,ruin_door:3.6}; // letters that stand over a person's head: how high
+for(const k in PICS){const h=HIGH[k]||(k==='c'?3.3:2.8);PICS[k].box=[k==='T'||k==='^'?4.8:k==='t'?4:k==='d'?3.1:k==='e'?2.5:k==='{'?3.1:'234'.includes(k)?2.8:k==='c'?2.4:k==='H'?1.9:k==='N'?2:/^ruin/.test(k)?2.6:/^holy/.test(k)?2.2:1.6,h+.2,1.1]}
 // paints letter k's picture; false when it has none ready
 // a strip's picture for the way the thing faces: [frame, mirrored]
 const viewOf=(E,d)=>{const a=d*Math.PI/3,q=E.rot(Math.cos(a),Math.sin(a),E.th);return[[1,1],[0,1],[0,0],[1,0],[2,0],[2,1]][(Math.round(Math.atan2(q[1],q[0])*3/Math.PI)+6)%6]};
@@ -427,5 +432,6 @@ function draw(E,k){
 }
 const BOX={},add=(k,fn,box)=>{ART[k]=fn;BOX[k]=box},wrap=(k,fn)=>{const old=ART[k];ART[k]=(K,E,r)=>fn(K,E,r,old)}; // wrap: draw letter k another way, with the old way at hand
 add('^',(K,E,r)=>ART.d(K,E,r),[3,4.6,1.1]);add('*',(K,E,r)=>{for(let i=0;i<5;i++)K.leaves([(r()-.5)*.8,(r()-.5)*.5,.35+r()*.3],.4,i%2?'leaf':'leafdk',r,0)},[1.4,1.6,1]); // until their pictures have loaded
+for(const k in PICS)if(!ART[k])add(k,/^holy/.test(k)?(K=>{K.shadow(1);K.frustum(0,0,0,.6,.8,.8,12,'stone',{});K.flat(K.ring(0,0,.61,.55,14),'#0e1a24')}):/^(left|bowl|lamp_f)/.test(k)?()=>{}:(K,E,r)=>ART.C(K,E,r)); // until their pictures have loaded
 window.PROPART={shade,stamp,viewOf,POOL,bigOf,pen,mat:(k,v)=>MAT[k]=v,draw,ground,fringe,cap,add,wrap,box:boxOf,pics:PIC_ON?PICS:{},high:k=>PIC_ON&&HIGH[k]||0,TALL,versions:n=>NV[n],TURN,strip,arrived:()=>Object.values(PICT).filter(i=>i.ok).length};
 })();

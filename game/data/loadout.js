@@ -578,7 +578,7 @@
   // Quarry (Tracker): the hunter's statuses on its Quarry last a turn longer.
   L.quarryStretch = (src, t, k, v) => { if (!src || !t || src.quarry !== t || !(t.st.quarry > 0) || k === 'quarry') return v; const D = SSR()[k] || {}; if (Array.isArray(v)) return k === 'regen' ? v : [v[0] + 1, v[1]]; return D.negative && typeof v === 'number' ? v + 1 : v; };
   // A splash may hit its centre harder than the hexes beside it (Volley).
-  L.areaShare = (A, f, ctr) => A && A.coreShare && ctr && (f.size === 7 || (f.x === ctr.x && f.y === ctr.y)) ? A.coreShare : A && A.rimShare && ctr && f.size !== 7 && !(f.x === ctr.x && f.y === ctr.y) ? A.rimShare : 1;
+  L.areaShare = (A, f, ctr) => A && A.coreShare && ctr && (f.size > 1 || (f.x === ctr.x && f.y === ctr.y)) ? A.coreShare : A && A.rimShare && ctr && !(f.size > 1) && !(f.x === ctr.x && f.y === ctr.y) ? A.rimShare : 1;
   // Multiplier of a critical hit; Feral raises it (and is spent by that crit).
   L.critMult = u => { let m = LR().critMultiplier; const S = SSR(); if (u && u.st) for (const k in S) if (S[k].critMultiplier && u.st[k] > 0) m = Math.max(m, S[k].critMultiplier); return m; };
   L.spendCritStatus = u => { const S = SSR(); if (u && u.st) for (const k in S) if (S[k].critMultiplier) u.st[k] = 0; };
@@ -1586,7 +1586,7 @@
   RW.passTo = (u, t, k) => { const has1 = f => SSR()[k].tick ? f.st[k] : f.st[k] > 0; if (t && t.hp > 0 && !has1(t)) return t; return RW.onTether(u).find(f => f !== t && !has1(f)) || (t && t.hp > 0 ? t : null); };
   // ---- skills aimed at a set of hexes ----
   const DIR6 = () => window.GAME_SHAPES.DIRS;
-  const driven = (u, A) => { const q = u.quarry, E = on(); if (!q || q.hp <= 0 || !(q.st.quarry > 0) || q.pushImmune || q.size === 7 || E.blocked(q, 'forcedMove') || !E.inRange(u, A, q.x, q.y)) return []; const SH = window.GAME_SHAPES, c = SH.toCube(q.x, q.y), out = [];
+  const driven = (u, A) => { const q = u.quarry, E = on(); if (!q || q.hp <= 0 || !(q.st.quarry > 0) || q.pushImmune || q.size > 1 || E.blocked(q, 'forcedMove') || !E.inRange(u, A, q.x, q.y)) return []; const SH = window.GAME_SHAPES, c = SH.toCube(q.x, q.y), out = [];
     for (const [dq, dr] of DIR6()) { const from = SH.fromCube(c.q - dq, c.r - dr), P = E.pushPath(q, from, A.hexes || 2); P.steps.forEach((s, i) => { if (!out.some(o => o.x === s[0] && o.y === s[1])) out.push({ x: s[0], y: s[1], from, n: i + 1, P }); }); } return out; };
   RW.driven = driven;
   RW.takers = (u, A) => on().units().filter(t => RW.canTake(u, t) && !on().blocked(t, 'move') && (on().dist(u, t) <= CMD().range || RW.nearBanner(u, t)));
@@ -1702,7 +1702,7 @@
   const line = (a, b) => { const SH = window.GAME_SHAPES, A = SH.toCube(a.x, a.y), B = SH.toCube(b.x, b.y), n = on().dist(a, b), out = [];
     for (let i = 1; i < n; i++) { const f = i / n, q = A.q + (B.q - A.q) * f + 1e-6, r = A.r + (B.r - A.r) * f + 2e-6, s = -q - r; let x = Math.round(q), z = Math.round(r); const y = Math.round(s), dx = Math.abs(x - q), dy = Math.abs(y - s), dz = Math.abs(z - r); if (dx > dy && dx > dz) x = -y - z; else if (dz >= dy) z = -x - y; const h = SH.fromCube(x, z); out.push([h.x, h.y]); } return out; };
   const stormOf = u => on().storms().find(s => s.owner === u), rifts2 = u => on().rifts().filter(r => r.owner === u);
-  const big = t => t.size === 7 || t.bossDef || t.pushImmune;
+  const big = t => t.size > 1 || t.bossDef || t.pushImmune;
   const byRift = (u, r) => on().units().filter(t => !t.obj && !big(t) && on().dist(t, r) === 1 && (t.team === u.team || !on().hidden(t, u)) && !on().blocked(t, 'forcedMove'));
   const PL = NW.places = {
     plant: { none: 'No side to face.', tiles: u => on().nbrs(u.x, u.y).filter(([x, y]) => on().inb(x, y)), go: (u, A, p) => { u.plant = { x: u.x, y: u.y, d: NW.facing(u, p) }; on().say(`${u.n} plants the shield`); } },

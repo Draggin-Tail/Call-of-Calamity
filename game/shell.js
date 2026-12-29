@@ -573,9 +573,10 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         btn('Meet the classes', () => { view = 'meet'; render(); }, 'full'), h('div', { style: 'height:8px' }),
         btn('Description', () => { view = 'about'; render(); }, 'full'), h('div', { style: 'height:8px' }),
         btn('Skirmish (battle prototype)', skirmish, 'full'), h('div', { style: 'height:8px' }),
+        window.GAME_RELIC ? Object.keys(RELIC_FIGHT).map(id => [btn('Boss fight: ' + RELIC_FIGHT[id].name, () => spoilerAsk(id), 'full'), h('div', { style: 'height:8px' })]) : null,
         btn('Balance simulator', openSim, 'full'), h('div', { style: 'height:8px' }),
         btn('Import a save file', importFile, 'full')));
-    c.appendChild(wrap);
+    c.appendChild(wrap); c.appendChild(h('div', { id: 'sh-sheet', onclick: e => { if (e.target.id === 'sh-sheet') userClose(); } }));
   }
   // ---------- description (the store page text, opened from the title menu) ----------
   // Kinds: t = tagline, p = paragraph, h = heading, l = bullet, c = closing line. Text matches design/store_page.md in the Project.
@@ -660,6 +661,23 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       MEET_GROUPS.map(([t, label]) => [h('div', { class: 'sh-h', text: label }), Object.keys(D.meet).filter(id => D.classes[id] && D.classes[id].tier === t).map(meetRow)])));
   }
   function openSim() { location.href = 'sim.html'; } // the headless balance simulator, same folder as this page. In this tab: a new one can stay blank on a phone. It has its own link back
+  // The relic chapter's boss fights, each with its scenes and a party of its own (data/relic_fights.js, relic_iriel.js), until the chapter is built.
+  const RELIC_FIGHT = {
+    oth_merrow: { name: 'the Pilgrim\'s Well', won: 'The Pilgrim\'s Well is quiet.', lost: ['The hollow is quiet again', 'You fell at the well. The healed carried you out to the road, laid you down with great care, and went back to him.'] },
+    iriel: { name: 'Harrowmere', won: 'It is night over Harrowmere.', lost: ['Morning over Harrowmere', 'You woke on the road in full daylight, at an hour that should have been midnight. Somebody had put flowers in your hands.'] } };
+  // Both fights are the end of a long road, so the title menu asks first (user, 2026-12-28).
+  function spoilerAsk(id) {
+    sheet('Boss fight: ' + RELIC_FIGHT[id].name, () => [h('p', { text: 'Spoilers for deep in a potential path. Continue?' }), btn('Continue', () => { closeSheet(); relicFight(id); }, 'pri full'), h('div', { style: 'height:8px' }), btn('Back', () => closeSheet(), 'full')]);
+  }
+  function relicFight(id) {
+    const T = RELIC_FIGHT[id];
+    sheetFn = null; refreshSheet(); showShell(false); document.body.classList.add('campaign'); window.__campaignBattle = true; addRetreat();
+    window.GAME_RELIC.play(r => {
+      window.__campaignBattle = false; removeRetreat(); view = 'title'; showShell(true); document.body.classList.remove('campaign'); render();
+      if (r.won) toast(T.won);
+      else sheet(T.lost[0], () => [h('p', { text: T.lost[1] }), btn('Try again', () => { closeSheet(); relicFight(id); }, 'pri full')]);
+    }, id);
+  }
   function skirmish() { showShell(false); document.body.classList.remove('campaign'); if (window.showSetup) window.showSetup(); }
   function loadSlot(slot) {
     const r = S.loadSlot(slot); if (!r.ok) { toast('Could not load: ' + (r.error || 'unknown error'), true); return; }

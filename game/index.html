@@ -330,9 +330,12 @@ body{display:block}
 <script src="shell.js"></script>
 <script src="fx_index.js"></script>
 <script src="fx_sprites.js"></script>
+<script src="fx_boss.js"></script>
 <script src="fx_incant.js"></script>
 <script src="fx.js"></script>
 <script src="sprites.js"></script>
+<script src="data/relic_fights.js"></script>
+<script src="data/relic_iriel.js"></script>
 <script src="boss.js"></script>
 <script src="props.js"></script>
 <script src="scenery.js"></script>
@@ -379,7 +382,7 @@ function applySky(bf,time){if(!bf||!bf.sky)return;const S=SKYLIT[time]||SKYLIT.M
 // `shell.tint` washes the walls in a colour and `rugColor` [fill, edge] changes the carpet.
 // `mood` is a colour laid over the whole finished picture and `glow` [x,y,levels,radius,'r,g,b',alpha] are the lights drawn over it.
 const keys=a=>new Set((a||[]).map(([x,y])=>x+','+y));
-function applyShell(bf){LANDS=bf.landmarks||[];HAZE=bf.haze||0;SHELL=bf.shell||null;RUG=keys(bf.rug);LIT=new Map((bf.light||[]).map(([x,y,c])=>[x+','+y,c||'255,214,150']));STAIR=new Map((bf.stairs||[]).map(([x,y,ux,uy])=>[x+','+y,[ux,uy]]));WIN=keys(SHELL&&SHELL.windows);BAN=keys(SHELL&&SHELL.banners);SHELF=keys(SHELL&&SHELL.shelves);SCONCE=keys(SHELL&&SHELL.sconces);RUGC=bf.rugColor||['rgba(146,24,34,.9)','#e0b04a'];LAMPLIT=0;HEADROOM=bf.head||0;RAILS=!!bf.rails;FACE=bf.face||{};FLIGHTS=bf.flights||[];FLIGHT=new Map(FLIGHTS.flatMap(f=>f.tiles.map(t=>[t[0]+','+t[1],f])));MOOD=bf.mood||null;GLOWS=bf.glow||[]}
+function applyShell(bf){LANDS=bf.landmarks||[];HAZE=bf.haze||0;SHELL=bf.shell||null;RUG=keys(bf.rug);LIT=new Map((bf.light||[]).map(([x,y,c])=>[x+','+y,c||'255,214,150']));STAIR=new Map((bf.stairs||[]).map(([x,y,ux,uy])=>[x+','+y,[ux,uy]]));WIN=keys(SHELL&&SHELL.windows);BAN=keys(SHELL&&SHELL.banners);SHELF=keys(SHELL&&SHELL.shelves);SCONCE=keys(SHELL&&SHELL.sconces);RUGC=bf.rugColor||['rgba(146,24,34,.9)','#e0b04a'];LAMPLIT=0;HEADROOM=bf.head||0;RAILS=!!bf.rails;FACE=bf.face||{};FLIGHTS=bf.flights||[];FLIGHT=new Map(FLIGHTS.flatMap(f=>f.tiles.map(t=>[t[0]+','+t[1],f])));MOOD=bf.mood||null;GLOWS=bf.glow||[];if(window.BOSS)BOSS.backdrop(bf.backdrop)}
 // KIT says how a kind is painted: wall texture, roof or top texture, timber frame, windows, battlements, stakes.
 const KIT={
   cottage:{name:'Cottage roof',wall:'plaster',roof:'thatch',frame:1,win:1,pitch:1},
@@ -487,23 +490,27 @@ const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const cube=p=>({q:p.x-(p.y-(p.y&1))/2,r:p.y});
 const hexDist=(a,b)=>{const A=cube(a),B=cube(b),dq=A.q-B.q,dr=A.r-B.r;return(Math.abs(dq)+Math.abs(dr)+Math.abs(dq+dr))/2};
-// Big bodies (design/boss_fights.md): a size 7 unit fills its centre hex and the ring around it. Distance is measured to its nearest hex.
-const big=u=>!!u&&u.size===7;
-const dist=(a,b)=>Math.max(0,hexDist(a,b)-(a.size===7?1:0)-(b.size===7?1:0));
-const bodyCells=(u,x=u.x,y=u.y)=>big(u)?[[x,y],...nbrs(x,y)]:[[x,y]];
-const covers=(u,x,y)=>u.x===x&&u.y===y||u.size===7&&hexDist(u,{x,y})===1;
-const onTiles=(u,set)=>u.size===7?bodyCells(u).some(([x,y])=>set.has(x+','+y)):set.has(u.x+','+u.y);
+// Big bodies (design/boss_fights.md): a size 7 unit fills its centre hex and the ring around it; a size 3 unit fills a triangle, its own hex
+// and the two below it. Distance is measured to its nearest hex.
+const big=u=>!!u&&u.size>1;
+const tri=(x,y)=>[[x,y],[x-(y&1?0:1),y+1],[x+(y&1?1:0),y+1]];
+const dist=(a,b)=>{if(a.size!==3&&b.size!==3)return Math.max(0,hexDist(a,b)-(a.size===7?1:0)-(b.size===7?1:0));
+  let d=99;for(const [x,y] of a.size===3?tri(a.x,a.y):[[a.x,a.y]])for(const [p,q] of b.size===3?tri(b.x,b.y):[[b.x,b.y]])d=Math.min(d,hexDist({x,y},{x:p,y:q}));return Math.max(0,d-(a.size===7?1:0)-(b.size===7?1:0))};
+const bodyCells=(u,x=u.x,y=u.y)=>u.size===3?tri(x,y):big(u)?[[x,y],...nbrs(x,y)]:[[x,y]];
+const covers=(u,x,y)=>u.x===x&&u.y===y||u.size===7&&hexDist(u,{x,y})===1||u.size===3&&tri(u.x,u.y).some(c=>c[0]===x&&c[1]===y);
+const onTiles=(u,set)=>big(u)?bodyCells(u).some(([x,y])=>set.has(x+','+y)):set.has(u.x+','+u.y);
 // the hex of a big unit centred on x,y that is nearest to whoever aims there; anything else is left where it is
-const nearCell=(from,x,y)=>{const t=units&&units.find(v=>v.size===7&&v.hp>0&&v.x===x&&v.y===y);if(!t||t===from||from.x===x&&from.y===y)return[x,y];
+const nearCell=(from,x,y)=>{const t=units&&units.find(v=>big(v)&&v.hp>0&&v.x===x&&v.y===y);if(!t||t===from||from.x===x&&from.y===y)return[x,y];
   return bodyCells(t).filter(([a,b])=>inb(a,b)).sort((p,q)=>hexDist(from,{x:p[0],y:p[1]})-hexDist(from,{x:q[0],y:q[1]}))[0]||[x,y]};
 // can the whole body stand with its centre on x,y? It tramples ice walls.
 const fits=(u,x,y)=>bodyCells(u,x,y).every(([a,b])=>{if(!inb(a,b)||ROCKS.includes(a+','+b)&&!(ARENA&&ARENA.holes.has(a+','+b))|| // a giant wades the broken tarn
   LO.wallBlocks(walls,a,b,u.team))return false;const o=standing().find(v=>v!==u&&covers(v,a,b));return!o||o.obj==='ice'});
 function trample(u){for(const [a,b] of bodyCells(u)){const o=standing().find(v=>v.obj==='ice'&&covers(v,a,b));if(o){o.hp=0;onDeath(o,u,null)}}}
+const bigK=u=>u.size===3?1.6:2.7; // how much larger a big body is drawn
 const nbrs=(x,y)=>(y&1?[[1,0],[-1,0],[0,-1],[1,-1],[0,1],[1,1]]:[[1,0],[-1,0],[0,-1],[-1,-1],[0,1],[-1,1]]).map(([dx,dy])=>[x+dx,y+dy]);
 const inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 const alive=()=>units.filter(u=>u.hp>0);LO.lawEnv=()=>alive(); // the Crier's laws look over the living (loadout.js)
-const standing=()=>totems.length?alive().concat(totems):alive(); // everything that fills a hex and can be struck: units and totems
+const standing=()=>{const a=totems.length?alive().concat(totems):alive();return a.some(u=>u.shut)?a.filter(u=>!u.shut):a}; // everything that fills a hex and can be struck: units and totems
 const at=(x,y)=>standing().find(u=>covers(u,x,y));
 const riftAtHex=(x,y)=>rifts.length>0?rifts.find(r=>r.x===x&&r.y===y):undefined;
 const bodyAt=(x,y)=>corpses.length>0&&corpses.some(c=>c.x===x&&c.y===y);
@@ -677,7 +684,7 @@ function start(){
   LO.pv.reset(PVENV);
   if(BATTLE&&BATTLE.scatter)POS={P:POS.P,E:scatterTiles(BATTLE.scatter,party.E.length)};
   units=[];['P','E'].forEach(t=>party[t].forEach((b,i)=>units.push(mk(b,t,...POS[t][i]))));
-  mires=[];ICE=mapIce();spawnExtras();OBJ=mkObjective(BATTLE&&BATTLE.objective);KEEP=mkKeep(BATTLE&&BATTLE.objective);PT=0;HOLD=0;NP=units.filter(isPartyU).length;
+  mires=[];ICE=mapIce();spawnExtras();if(BATTLE&&BATTLE.wounded)units.filter(isPartyU).forEach(u=>u.hp=Math.max(1,Math.round(u.max*BATTLE.wounded)));OBJ=mkObjective(BATTLE&&BATTLE.objective);KEEP=mkKeep(BATTLE&&BATTLE.objective);PT=0;HOLD=0;NP=units.filter(isPartyU).length;
   if(OBJ&&OBJ.type==='alive'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.target,es.length-1)];if(L)L.prey=true}
   if(BATTLE&&BATTLE.firstStrike){const T=CR.turn.meterThreshold;units.forEach(u=>{u.meter=u.baseTeam===BATTLE.firstStrike?T:0})} // an ambush gives the party the first strike; a trap gives it to the foe
   if(OBJ&&OBJ.type==='leader'){const es=units.filter(u=>u.baseTeam==='E'&&!u.obj);const L=es[Math.min(OBJ.leader,es.length-1)];if(L)L.leader=true}
@@ -729,14 +736,15 @@ function unitCard(u,cls,delta){
   if(u.totem==='decoy'&&!masked(u))return box(portraitHTML(u,u.baseTeam),`Shadow double · breaks after ${Math.max(1,u.hp-u.breakAt)} more damage`,'',uBar('hp','HP',u.hp,u.max,delta),'');
   if(u.totem&&!masked(u))return box('<span>♦</span>',`${u.totem==='keg'?'Keg':'Totem'} · ${u.turns} turn${u.turns>1?'s':''} left`,'',uBar('hp','HP',u.hp,u.max,delta),'');
   const J=JOBS[u.job]||{name:u.job},R=window.GAME_DATA.races&&window.GAME_DATA.races[u.build&&u.build.race||'human'],rn=R&&R.name&&(u.build&&u.build.race)&&u.build.race!=='human'?R.name+' ':'';
-  return box(portraitHTML(u,u.baseTeam),rn+(u.build&&u.build.secondary&&JOBS[u.build.secondary]?J.name+' / '+JOBS[u.build.secondary].name:J.name),`<span class="lv">Lv.${u.lvl||1}</span>`,
+  return box(portraitHTML(u,u.baseTeam),u.whatIs?esc(u.whatIs):rn+(u.build&&u.build.secondary&&JOBS[u.build.secondary]?J.name+' / '+JOBS[u.build.secondary].name:J.name),`<span class="lv">Lv.${u.lvl||1}</span>`,
     uBar('hp','HP',Math.max(0,u.hp),u.max,delta)+(u.manaMax>0?uBar('mp','MP',u.mana,u.manaMax):''),
     tagsHTML(u));
 }
 // Hold a card, a turn portrait or a unit: its Status screen (a totem or a map object has none, so it keeps the plain tip)
 // Shadow Double: a foe's double passes for the real one until it is found out; the turn strip points at it
 const masked=u=>u.totem==='decoy'&&!u.known&&u.baseTeam!==VIEWER,shown=u=>totems.find(t=>masked(t)&&t.owner===u&&u.st.vanish>0)||u;
-const inspectable=u=>(!u.totem||masked(u))&&!u.obj&&!!JOBS[u.job]&&!!(window.GAME_SHELL&&GAME_SHELL.inspect);
+// u.veiled (a boss's lamp-pillars, the man it hides): a thing that can be struck, though nothing says so. No health bar, card, tip or marked hex; only the number when it is hit.
+const inspectable=u=>!u.veiled&&(!u.totem||masked(u))&&!u.obj&&!!JOBS[u.job]&&!!(window.GAME_SHELL&&GAME_SHELL.inspect);
 const holdU=u=>inspectable(u)&&(units.includes(u)||totems.includes(u))?`data-u="${u.totem?1000+totems.indexOf(u):units.indexOf(u)}"`:dd(unitTip(u));
 const tagName=t=>`${t.bad?'▼':'▲'} ${t.t}${t.n?' '+t.n:''}`;
 const tagsHTML=u=>{const i=units.indexOf(u);return tagsOf(u).map((t,k)=>`<span class="${t.bad?'bad':'good'}"${i<0?'':` data-tag="${i}:${k}"`}>${esc(tagName(t))}</span>`).join('')};
@@ -880,7 +888,7 @@ function forecast(A){
     ex.push('Release: '+(fs.map(e=>e.h.n+(e.d<0?' heals '+-e.d:' −'+e.d)).join(', ')||'no foe caught')+(al.length?' · resist for '+al.map(e=>e.h.n).join(', '):''))}
   let top;const halted=preview.unit&&LO.nw.rushFails(active,mode,preview.unit);
   if(halted)top=`<div class="say">${esc(halted.n)} will stop this charge before it lands (None Shall Pass).</div>`;
-  else if(main&&main.num!==null)top=`${main.label==='Damage'?`<div class="s">◎ ${main.hit}%${main.hit&&main.crit?`<br>✦ ${main.crit}% for ${main.critDmg}`:''}</div>`:''}<div class="num ${main.cls}">${main.num}</div><div class="d">${main.label}${main.ko?`<br><i class="ko">${main.ko}</i>`:''}</div>`;
+  else if(main&&main.num!==null)top=`${main.label==='Damage'?`<div class="s">◎ ${main.hit}%${main.hit&&main.crit?`<br>✦ ${main.crit}% for ${main.critDmg}`:''}</div>`:''}<div class="num ${main.cls}">${main.num}</div><div class="d">${main.label}${main.ko&&!main.h.veiled?`<br><i class="ko">${main.ko}</i>`:''}</div>`;
   else top=`<div class="say">${ps&&ps.stop&&!ps.stop.unit?'Blocked by '+esc(ps.stop.name)+': this will do nothing.':main&&ex.length?esc(ex.splice(0).join(' · ')):preview.spot?'No one is there now. It takes whoever stands there when it lands.':A.k==='rift'?'Opens a rift end on that tile.':A.k==='totem'?'Plants it there. Allies shaded green stand in its aura.':A.place?{advance:'They walk there now. Traps and zones still count.',drive:'The Quarry is pushed there. Falls, traps and walls hurt it.',spring:'It goes off now, with any trap chained to it.',root:'You sink into the ground and rise there.'}[A.place]||esc(placeSay(A)):A.k==='zone'?LO.nw.zoneTip(A):A.revive?'Brings the fallen ally back at '+Math.round(A.revive.hp*100)+'% health.':A.k==='summon'?'Summons '+esc((JOBS[A.summonId||'skeleton']||{name:'a minion'}).name)+' on that tile.':A.k==='trap'?'Hides it on that tile. Only your team can see it.':main?esc(LO.pctDesc(A,active)):'Nothing stands in the area.'}</div>`;
   const mc=manaCost(active,mode),bits=[A.n,mc?mc+' MP':'',A.cd?'cooldown '+A.cd:'',A.ct>0&&!raiseSpots(active,mode).length?'cast time '+Math.min(CR.cast.maxCt,A.ct)+'%':''].filter(Boolean);
   return{main,prim,html:`<span class="atk">${esc(bits.join(' · '))}</span><div class="pred conf"><div class="fp">${top}</div>${ex.length?`<div class="ex">${esc(ex.join(' · '))}</div>`:''}${rest.map(effRow).join('')}</div>`};
@@ -921,9 +929,9 @@ function renderCards(tg,A){
   if(preview&&mode&&!busy&&!over&&!isAI(active)&&(A||isMove(mode))){ // confirm step: a move shows your card alone; a skill adds the forecast and, when it is someone else, the target's card
     if(isMove(mode)){setCards(unitCard(active,'now'));return}
     const F=forecast(A),me=F.main&&F.main.h===active?F.main.delta:0;
-    setCards(unitCard(active,'now',me)+(F.prim&&F.prim!==active?unitCard(F.prim,'r',F.main&&F.main.h===F.prim?F.main.delta:0):'')+F.html);return;
+    setCards(unitCard(active,'now',me)+(F.prim&&F.prim!==active&&!F.prim.veiled?unitCard(F.prim,'r',F.main&&F.main.h===F.prim?F.main.delta:0):'')+F.html);return;
   }
-  const f=(preview&&preview.unit&&preview.unit.hp>0?preview.unit:null)||(FOCUS&&FOCUS.hp>0&&(units.includes(FOCUS)||totems.includes(FOCUS))&&FOCUS!==active?FOCUS:null);
+  const f=(preview&&preview.unit&&preview.unit.hp>0&&!preview.unit.veiled?preview.unit:null)||(FOCUS&&FOCUS.hp>0&&(units.includes(FOCUS)||totems.includes(FOCUS))&&FOCUS!==active?FOCUS:null);
   setCards((active?unitCard(active,'now'):'')+(f?unitCard(f,'r'):''));
 }
 
@@ -993,7 +1001,7 @@ function advance(){
     if(!e.cast)return e.u;
     if(!PRE&&camOn()&&(e.u.cast.boss||FX.wantsPrelude(AB[e.u.cast.a]))){ // the casting sequence plays, the cast resolves and is seen, then the turn order goes on
       const u=e.u,c=u.cast,tg=c.t&&c.t.hp>0?c.t:null,U0=units;PRE=true;busy=true;render();
-      (c.boss?camWait(camLook(u,u,true)):FX.prelude(u,c.a,AB[c.a],tg,c.tile||(tg?{x:tg.x,y:tg.y}:{x:u.x,y:u.y}))).then(async()=>{
+      (c.boss?BOSS.prelude(u,c)||camWait(camLook(u,u,true)):FX.prelude(u,c.a,AB[c.a],tg,c.tile||(tg?{x:tg.x,y:tg.y}:{x:u.x,y:u.y}))).then(async()=>{
         PRE=false;busy=false;if(over||units!==U0)return;resolveCast(u);if(over){render();return}
         if(camHold()>0){busy=true;render();await camRest();if(units!==U0||over)return;busy=false}nextTurn()});
       return null;
@@ -1004,7 +1012,9 @@ function advance(){
   return null;
 }
 function nextTurn(){
+  if(window.BOSS&&BOSS.interlude())return; // a boss changes form: its scene plays first, then the turns go on
   const pet=FOLLOW&&FOLLOW.hp>0?FOLLOW:null;FOLLOW=null;const best=pet||advance();
+  if(best&&window.BOSS&&BOSS.interlude())return; // a cast beat a form just now: its scene comes before anyone's turn
   if(!best){render();return} // over, or a cast's casting sequence is playing (it calls nextTurn when done)
   TURN++;best.nTurn=(best.nTurn||0)+1;CUR=null;active=best;if(best.baseTeam==='P'&&!best.follows&&!best.guest){PT++;if(PT>1&&(PT-1)%NP===0){if(OBJ&&(OBJ.type==='hold'||OBJ.type==='hold2'))holdTick();spawnTick()}if(HZ&&PT>1&&(PT-1)%NP===0){hzRound();checkEnd()}}
   unlurk();active.team=active.baseTeam;active.guard=false;active.hasMovedThisTurn=false;active.movedAny=false;active.tf={};active.riposte=null;for(const k in CR.statuses)if(CR.statuses[k].clearsAtTurnStart)active.st[k]=0;LO.stanceTurnStart(active);active.usedAb=new Set();active.armed=[];active.pulled=null;spent=0;bonus=active.charge*CR.charge.bonusPointsPerCharge+(active.apBonus||0)+LO.pv.turnStart(active);{const L0=LO.ledgerTurn(active);bonus+=L0.bonus;spent=Math.min(L0.owed,apNow()+bonus)} // the Reckoner's loans: credit now, debts paid firstmode=null;menu=null;inspect='';FOCUS=null;
@@ -1451,6 +1461,7 @@ function coldAdd(w){
   CUR=keep;w.bursting=false;
 }
 function hurt(u,t,p,A,aid){
+  if(t.shut)return 0; // out of anyone's reach for now (a lamp-pillar: boss.js)
   const D=CR.damage,GC=D.guardCounter;
   if(t.totem==='keg'){LO.nw.boom(u,t);return 0} // Powder Keg
   {const v=LO.rw.vessel(t,u);if(v){say(`${v.n} takes the blow for ${t.n}`);LO.rw.karma(v);t=v}}{const w=LO.nw.price(t,u);if(w)t=w} // Empty Vessel, Blood Price
@@ -2179,9 +2190,22 @@ function sceneStart(sc,cb){
   SCENE={sc,cb:cb||{},cast:{},i:0,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null,intro:true,cut:false,closing:false,follow:null,fRaf:0,
     prevView:{m:VMODE,t:VIEW.t}}; // scenes are staged in the 3D view at the angle they were made at; the battle's own view comes back at the end
   setView('iso');VIEW.a=VIEW.t=0;if(rotRaf){cancelAnimationFrame(rotRaf);rotRaf=0;rotA=null}
-  (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;u.sceneFace=c.face||null;u.title=c.title||'';if(c.fem)u.fem=true;if(c.art)u.art=c.art;if(c.mount)u.mount=c.mount;u.hdg=c.face==='left'?-1:1;if(c.sex)u.sex=c.sex;u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary,fem:!!c.fem,sex:c.sex};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
+  (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;if(c.obj){u.obj=c.obj;u.unlit=!!c.unlit}u.sceneFace=c.face||null;u.title=c.title||'';if(c.fem)u.fem=true;if(c.art)u.art=c.art;if(c.mount)u.mount=c.mount;u.hdg=c.face==='left'?-1:1;if(c.sex)u.sex=c.sex;u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary,fem:!!c.fem,sex:c.sex};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
   camStop();$('cv').style.transform='';ZOOM=sc.zoom||(innerHeight>innerWidth?1.8:null);if(window.FX)FX.clear();$('setup').style.display='none';$('over').style.display='none';
   $('app').classList.add('scene');sceneUI();render();sceneIntro(SCENE);
+}
+// A scene in the middle of a battle: it plays over the board as it stands. A cast entry with `unit` is a fighter already there; the rest are walk-ons who
+// leave when it ends. No fade and no title card. A step { act } calls cb.onAct(act), so the board can change while people talk (boss.js); a skipped scene still runs them.
+function sceneLive(sc,cb){
+  camStop();busy=true;mode=null;menu=null;preview=null;
+  const S=SCENE={sc,cb:cb||{},live:true,cast:{},i:-1,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null,intro:false,cut:false,closing:false,follow:null,fRaf:0,temps:[]};
+  (sc.cast||[]).forEach(c=>{let u=c.unit;if(!u){u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at[0],c.at[1]);u.n=c.name;if(c.sex)u.sex=c.sex;S.temps.push(u);if(!c.off)units.push(u)}
+    u.cid=c.id;u.inScene=true;u.portrait={name:u.n,race:(u.build&&u.build.race)||c.race||'human',primary:u.job,sex:u.sex||(u.build&&u.build.sex)};S.cast[c.id]=u});
+  $('app').classList.add('scene');sceneUI();$('scn').classList.remove('intro');render();setTimeout(()=>{if(SCENE===S)sceneRun()},350);
+}
+function sceneLiveEnd(S){
+  for(const st of (S.sc.steps||[]).slice(S.i+1))if(st.act&&S.cb.onAct)S.cb.onAct(st.act,true); // what was skipped still happens
+  units=units.filter(u=>!S.temps.includes(u));units.forEach(u=>{if(u.inScene){delete u.inScene;delete u.cid;delete u.portrait;delete u.faceAt;delete u.sceneFace}});busy=false;
 }
 // ---- the opening of a scene, as FFT does it: fade to black, a title card (place, time, the faction it is about), then the board fades up while the
 // camera swings a quarter turn into place and pushes in on whoever acts first. A scene seen before (sc.intro.brief) runs it quickly.
@@ -2281,7 +2305,7 @@ function sceneFocus(u,now){
 }
 function sceneLine(who,text,opts){
   const u=who?scU(who):null,d=$('scDlg');if(SCENE.typing)SCENE.typing.finish(true);SCENE.autoArm=null;SCENE.speaker=u;SCENE.log.push({who:u?u.n:'',text});render();
-  const port=u?portraitHTML(u.portrait,u.team):'';
+  if(u&&SCENE.live)u.portrait=Object.assign({},u.portrait,{name:u.n,primary:u.job});const port=u?portraitHTML(u.portrait,u.team):''; // a boss may have changed since the scene began
   d.className='dlg on'+(u?'':' nar');
   d.innerHTML=(u?`<div class="pt">${port}</div>`:'')+`<div class="tx">${u?`<b>${esc(u.n)}</b>`:''}<p><span class="sh"></span><span class="hd">${esc(text)}</span></p>${opts&&opts.length?'<div class="ch">'+opts.map(o=>`<button class="sb pri" data-c="${esc(o.id)}">${esc(o.label)}</button>${o.hint?`<small>${esc(o.hint)}</small>`:''}`).join('')+'</div>':'<i class="more">▼</i>'}</div><span class="tail"></span>`;
   scenePlace();sceneType(d,text);
@@ -2322,6 +2346,7 @@ async function sceneRun(){
     else if(st.exit){const u=scU(st.exit);if(u){hideDlg();if(st.to){const p=sceneWalk(u,st.to);if(st.wait!==false)await sceneTrail(S,u,p);else await p}units=units.filter(x=>x!==u);render()}}
     else if(st.zoom){hideDlg();await sceneCamera(st)} // pull the camera out, push it in, or glide across the map
     else if(st.emote){const u=scU(st.emote);S.emote={u,mark:st.mark||'!',until:performance.now()+900};render();await scWait(900);S.emote=null;render()}
+    else if(st.act){hideDlg();if(S.cb.onAct)S.cb.onAct(st.act,S.fast);render();await scWait(st.ms||900)}
     else if(st.wait){hideDlg();await scWait(st.wait)}
     else if(st.focus){const u=scU(st.focus);if(u){hideDlg();sceneFocus(u);await scWait(st.ms||500)}}
     else if(st.choose&&st.talk){ // the leader's words, picked by the player (design/scene_polish.md): the pick is spoken, then that option's own steps play.
@@ -2345,12 +2370,12 @@ async function sceneRun(){
       if(res&&res.end)break;
     }
   }
-  if(SCENE===S)sceneFinish(S);
+  if(SCENE===S)S.live?sceneEnd():sceneFinish(S);
 }
 function hideDlg(){const d=$('scDlg');if(d)d.className='dlg';if(SCENE)SCENE.speaker=null}
 function sceneEnd(){
   const S=SCENE;if(!S)return;if(S.wake){const w=S.wake;S.wake=null;w()}S.follow=null;if(S.fRaf)cancelAnimationFrame(S.fRaf);if(S.typing)S.typing.finish(true);SCENE=null;sceneCamReset();
-  if(S.prevView){setView(S.prevView.m);VIEW.a=VIEW.t=S.prevView.t;viewButton()}if(S.intro&&S.cb.onCovered)S.cb.onCovered();const o=$('scn');if(o)o.remove();$('app').classList.remove('scene');units=[];ZOOM=null;
+  if(S.prevView){setView(S.prevView.m);VIEW.a=VIEW.t=S.prevView.t;viewButton()}if(S.intro&&S.cb.onCovered)S.cb.onCovered();const o=$('scn');if(o)o.remove();$('app').classList.remove('scene');if(S.live)sceneLiveEnd(S);else{units=[];ZOOM=null}
   if(S.cb.onDone)S.cb.onDone(S.choice);
 }
 window.Battle={
@@ -2362,7 +2387,7 @@ window.Battle={
     if(window.FX)FX.clear();camStop();$('setup').style.display='none';start();
   },
   abort(){if(!ENDED){PL=null;over=true;finishBattle(false,true)}}, // retreat: counts as a loss
-  scene(sc,cb){sceneStart(sc,cb)},skipScene(){if(SCENE)sceneEnd()},sceneState:()=>SCENE&&{intro:SCENE.intro,closing:SCENE.closing,view:VIEW.a-VIEW.t,id:SCENE.sc.id,i:SCENE.i,speaker:SCENE.speaker&&SCENE.speaker.cid,choice:SCENE.choice,cam:{mode:VMODE,angle:VIEW.t},follow:SCENE.follow&&SCENE.follow.cid,log:SCENE.log.slice(),units:units.map(u=>({id:u.cid,x:u.x,y:u.y}))},
+  scene(sc,cb){sceneStart(sc,cb)},live(sc,cb){sceneLive(sc,cb)},skipScene(){if(SCENE)sceneEnd()},sceneState:()=>SCENE&&{intro:SCENE.intro,closing:SCENE.closing,view:VIEW.a-VIEW.t,id:SCENE.sc.id,i:SCENE.i,speaker:SCENE.speaker&&SCENE.speaker.cid,choice:SCENE.choice,cam:{mode:VMODE,angle:VIEW.t},follow:SCENE.follow&&SCENE.follow.cid,log:SCENE.log.slice(),units:units.map(u=>({id:u.cid,x:u.x,y:u.y}))},
   last:null
 };
 // ---- Traps: hidden hex state. Only the owner's team sees them; the first enemy to end a step on one springs it (area effect around the tile).
@@ -2539,6 +2564,7 @@ function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHEL
   }else if(preview&&mode&&isMove(mode)&&preview.x!==undefined&&mvMap().has(preview.x+','+preview.y)){PREV={tiles:new Set([preview.x+','+preview.y]),hit:new Set([preview.x+','+preview.y]),ally:true}} // pending move: the destination tile is shaded green
   else preview=null;
   SPLASH=mine&&A&&preview?splashOf(A):null;
+  if(PREV&&mode&&!isMove(mode))units.forEach(u=>{if(u.veiled&&!(preview&&preview.unit===u))PREV.hit.delete(u.x+','+u.y)});if(SPLASH)SPLASH.hit=new Set([...SPLASH.hit].filter(f=>!f.veiled)); // it is struck all the same, but the preview does not say so
   {const u=mine&&A&&preview?aimPrim(A):null;AIMT=u&&u!==active?{u,bad:harmful(A)}:null} // outlined on the board (COMPOSE) and lit in the turn bar
   $('bar').innerHTML=queue().map(q=>q.cast?`<div class="chip cast ${q.u.team}" ${dd(`${q.u.n}'s ${AB[q.cast].n} resolves here.`)}><span>✦</span><small>${q.u.g}</small></div>`:`<div class="chip ${q.u.team} ${q.now?'now':''} ${q.again?'again':''} ${AIMT&&AIMT.u===q.u?(AIMT.bad?'tgt':'tgt good'):''}" ${holdU(shown(q.u))}>${portraitHTML(q.u,q.u.baseTeam)}</div>`).join('');
   const mm=mvMap(),tg=A&&A.k!=='summon'?targets(active,mode,!isAI(active)):[],stl=A&&A.k==='summon'?summonTiles(active,mode):A&&A.corpse?corpseAims(active,A).map(c=>c.x+','+c.y):landSpots().map(q=>q.x+','+q.y),rg=A?A.r:-1;
@@ -2751,7 +2777,7 @@ function stepRot(){
 
 // Tile palettes per map theme (hue, saturation, lightness shift) and little drawn props for the blocking tiles a map lists in `props`.
 const THEMES={city:{h:34,s:8,l:4},steel:{h:205,s:26,l:0},plains:{h:95,s:30,l:4},wheat:{h:48,s:40,l:7},forest:{h:135,s:28,l:0},deepwood:{h:150,s:26,l:-4},meadow:{h:110,s:34,l:6},marsh:{h:80,s:24,l:-2},swamp:{h:165,s:22,l:-5},snow:{h:205,s:20,l:15},highland:{h:100,s:18,l:2},stone:{h:30,s:9,l:3},cave:{h:262,s:10,l:-6},volcanic:{h:8,s:34,l:-5},ash:{h:20,s:5,l:1},ruins:{h:42,s:12,l:3},crypt:{h:272,s:14,l:-6},camp:{h:32,s:28,l:0},glass:{h:150,s:30,l:5},salt:{h:180,s:12,l:12},fen:{h:60,s:26,l:-3},obsidian:{h:250,s:10,l:-4},quarry:{h:40,s:8,l:6},chapel:{h:35,s:14,l:-2},parlor:{h:28,s:30,l:0},library:{h:20,s:28,l:-4},hall:{h:34,s:16,l:2},undercroft:{h:220,s:16,l:-6},wardhall:{h:245,s:18,l:-3},greenroom:{h:130,s:24,l:-2},circle:{h:275,s:22,l:-6},counting:{h:24,s:30,l:-2}};
-const PROPN={'#':'Chimney','1':'Well','2':'Fountain','3':'Market stall','4':'Market stall',t:'Tree',d:'Dead tree',b:'Boulder',w:'Deep water',l:'Lava',p:'Ruined pillar',c:'Cart and crates',f:'Brazier',g:'Gravestone',h:'Stone wall',r:'Thick reeds',i:'Ice spire',E:'Table',O:'Writing desk',P:'Chair',V:'Barrels','&':'Hearth','$':'Tithe door','!':'Fire','{':'Wagon','+':'Toll bar','(':'Signpost',')':'Notice post','<':'Torn banner','"':'Wildflowers',k:'Crystal',v:'Steam vent',x:'Bone pile',n:'Banner pole',e:'Tent',y:'Sulphur pool',j:'Throne',a:'Altar',q:'Water wheel',m:'Pew',Z:'Cupboard',s:'Candle stand',z:'Column',u:'Vat',o:'Obelisk',K:'Lime kiln',T:'Ancient tree','^':'Great bare tree','*':'Hedge',R:'Great root',M:'Giant mushrooms',S:'Standing stone',H:'Haystack',G:'Glass spire',L:'Lantern post',N:'Broken arch',I:'Great beacon',C:'Cairn',Y:'Gallows',Q:'Log stack',U:'Tree stump',D:'Sledge',A:'Granite crag',X:'Pit headframe',J:"Giant's tooth",W:'Giant ribs',F:'Fence',B:'Fence'};
+const PROPN={'#':'Chimney','1':'Well','2':'Fountain','3':'Market stall','4':'Market stall',t:'Tree',d:'Dead tree',b:'Boulder',w:'Deep water',l:'Lava',p:'Ruined pillar',c:'Cart and crates',f:'Brazier',g:'Gravestone',h:'Stone wall',r:'Thick reeds',i:'Ice spire',E:'Table',O:'Writing desk',P:'Chair',V:'Barrels','&':'Hearth','$':'Tithe door','!':'Fire','{':'Wagon','+':'Toll bar','(':'Signpost',')':'Notice post','<':'Torn banner','"':'Wildflowers',k:'Crystal',v:'Steam vent',x:'Bone pile',n:'Banner pole',e:'Tent',y:'Sulphur pool',j:'Throne',a:'Altar',q:'Water wheel',m:'Pew',Z:'Cupboard',s:'Candle stand',z:'Column',u:'Vat',o:'Obelisk',K:'Lime kiln',T:'Ancient tree','^':'Great bare tree','*':'Hedge',R:'Great root',M:'Giant mushrooms',S:'Standing stone',H:'Haystack',G:'Glass spire',L:'Lantern post',N:'Broken arch',I:'Great beacon',C:'Cairn',Y:'Gallows',Q:'Log stack',U:'Tree stump',D:'Sledge',A:'Granite crag',X:'Pit headframe',J:"Giant's tooth",W:'Giant ribs',F:'Fence',B:'Fence',lamp_ruin:'Broken lamp-pillar',ruin_corner:'Burned house',ruin_hearth:'Burned house',ruin_door:'Burned house',ruin_heap:'Burned timbers',holy_well0:'The Pilgrim\'s Well',holy_well1:'The Pilgrim\'s Well',holy_well2:'The Pilgrim\'s Well',holy_well3:'The Pilgrim\'s Well'};
 // The board's width at zoom 1: as wide as the free area between the HUD panels, but no taller than it (so landscape fits too).
 function boardBase(){
   const bw=$('bw'),bi=$('bwi');if(!bw||!bi)return 460;
@@ -3139,8 +3165,9 @@ function drawBoard(mm,tg,stl,A){
     clipOn();
     const u=atR(x,y);
     let col=null;
-    if(u&&tg.includes(u)&&odd(AB[mode],u))col=['rgba(232,126,60,.28)','#e87e3c']; // your own under an attack, or a foe under a heal: marked apart
-    else if((u&&tg.includes(u))||stl.includes(k))col=['rgba(226,178,76,.5)','#e2b24c'];
+    const lit=u&&tg.includes(u)&&(!u.veiled||preview&&preview.unit===u);
+    if(lit&&odd(AB[mode],u))col=['rgba(232,126,60,.28)','#e87e3c']; // your own under an attack, or a foe under a heal: marked apart
+    else if(lit||stl.includes(k))col=['rgba(226,178,76,.5)','#e2b24c'];
     else if(mm.has(k))col=['rgba(124,196,128,.45)','#7cc480'];
     else if(A&&A.r&&inRange(active,aimSpec(A),x,y)&&(x!==active.x||y!==active.y||A.k==='heal'||A.k==='buff'))col=['rgba(78,165,204,.4)','#4ea5cc'];
     if(col&&A&&!mm.has(k)&&!stl.includes(k)&&lofBlock(active,LO.siegeA(active,A),active,x,y))col=['rgba(150,45,45,.36)','#c96a62']; // no clear shot there
@@ -3256,15 +3283,15 @@ function drawBoard(mm,tg,stl,A){
       const here=here0.sort((a,b)=>((a.hp<=0)-(b.hp<=0))*-1||(a===active)-(b===active)),{cx,cy,hit}=e;let box=null;
       if(e.gl){g.save();g.beginPath();g.rect(cx-R*.5,cy-R*.5,R,R*.95);g.clip();drawTile(e.t,false,true);g.restore()} // the terrain has the tile's glyphs; a unit standing there hides them
     for(const u of here){
-      const giant=big(u),mid=giant?TL.find(t=>t.t.x===u.x&&t.t.y===u.y):null,{cx,cy}=mid||e,Z=giant?R*2.7:R; // Z: how large this unit is drawn
+      const giant=big(u),body=giant?bodyCells(u).map(([a,b])=>TL.find(t=>t.t.x===a&&t.t.y===b)).filter(Boolean):null,mid=!giant?null:u.size===3?{cx:body.reduce((n,t)=>n+t.cx,0)/body.length,cy:body.reduce((n,t)=>n+t.cy,0)/body.length}:TL.find(t=>t.t.x===u.x&&t.t.y===u.y),{cx,cy}=mid||e,Z=giant?R*bigK(u):R; // Z: how large this unit is drawn
       const r=R*.5,team=u.team==='P',spr=(!u.totem||u.totem==='decoy')&&window.SPR&&SPR.ready(u),liv=u.hp>0,veil=u.totem==='decoy'&&!masked(u);
-      if(giant&&liv){for(const [bx,by] of bodyCells(u)){const c=TL.find(t=>t.t.x===bx&&t.t.y===by);if(c)poly(c.hit.polys[0],u===active?'rgba(226,178,76,.22)':'rgba(204,70,58,.2)',u===active?'#e2b24c':'#cc463a',1.5);for(const [qx,qy] of c.hit.polys[0])box=box?[Math.min(box[0],qx),Math.min(box[1],qy),Math.max(box[2],qx),Math.max(box[3],qy+1)]:[qx,qy,qx,qy+1]}} // so what stands in front covers these too
+      if(giant&&liv){for(const c of body){poly(c.hit.polys[0],u===active?'rgba(226,178,76,.22)':'rgba(204,70,58,.2)',u===active?'#e2b24c':'#cc463a',1.5);for(const [qx,qy] of c.hit.polys[0])box=box?[Math.min(box[0],qx),Math.min(box[1],qy),Math.max(box[2],qx),Math.max(box[3],qy+1)]:[qx,qy,qx,qy+1]}} // so what stands in front covers these too
       let by=cy-r*(VMODE==='top'?.15:1.1),topY=by-r;
       const art=u.art||u.mount; // a scene's wagon: drawn as a prop that moves with its unit; `mount` seats the unit on it
       if(art&&window.PROPART){PROPART.draw(Object.assign(ART,{g,wx:(u.x+.5*(u.y&1))*SQ3,wy:u.y*1.5,d:hv(u.x,u.y)*LV*R,x:u.x,y:u.y,s:PROPART.pics['{']?1:1.3,oy:0,gx:0,gy:0,haze:0,fade:0,flip:u.hdg||1,ride:!!u.mount}),'{');delete ART.ride}
       const wet=spr&&liv&&!art&&!giant&&!u.mount&&depthOf(u)||0;
       if(!art&&!u.gate&&!wet)ell(cx,cy,Z*.55,'rgba(0,0,0,.35)');
-      if(spr&&liv&&!art&&!giant&&!wet&&(!SCENE||team))ell(cx,cy,R*.62,team?'rgba(61,107,224,.24)':'rgba(204,70,58,.24)',team?'#3d6be0':'#cc463a',2.5); // team ring at the unit's feet
+      if(spr&&liv&&!art&&!giant&&!wet&&!u.veiled&&(!SCENE||team))ell(cx,cy,R*.62,team?'rgba(61,107,224,.24)':'rgba(204,70,58,.24)',team?'#3d6be0':'#cc463a',2.5); // team ring at the unit's feet
       if(veil)ell(cx,cy,R*.8,null,'#b49cf0',2,[2,4]);
       if((u===active||masked(u)&&u.owner===active)&&liv&&!giant&&!wet)ell(cx,cy,R*.74,null,'#e2b24c',2.5);
       if(u.guard&&liv)ell(cx,cy,R*.84,null,'#8da1af',2,[4,3]);
@@ -3282,6 +3309,7 @@ function drawBoard(mm,tg,stl,A){
         g.fillStyle='#fff';g.font=`700 ${Math.round(R*.34)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText({ward:'⛨',flame:'♨',tide:'≈',keg:'✹',decoy:'☽'}[u.totem],cx,cy-ph*.55);topY=ty;by=topY+r}
       else if(u.obj==='ice'){ // the Colossus's ice wall (its art: arena_tooth.js)
         const up=u.born?Math.max(.02,Math.min(1,(performance.now()-u.born)/260)):1;topY=ARENA_TOOTH.wall(g,cx,cy,R,u.x,u.y,up);by=topY+r}
+      else if(u.obj==='lamp'){topY=BOSS.lamp(g,cx,cy,r,!u.unlit);by=topY+r}
       else if(u.obj==='pillar'){ // a stone column, taller than a man
         const w2=r*.95,h2=r*3,ty=cy-h2;g.fillStyle='#8d877b';g.fillRect(cx-w2/2,ty,w2,h2);g.fillStyle='rgba(0,0,0,.28)';g.fillRect(cx+w2*.08,ty,w2*.42,h2);
         g.strokeStyle='rgba(40,36,30,.55)';g.lineWidth=1;for(let i=1;i<4;i++){g.beginPath();g.moveTo(cx-w2/2,ty+h2*i/4);g.lineTo(cx+w2/2,ty+h2*i/4);g.stroke()}
@@ -3296,7 +3324,7 @@ function drawBoard(mm,tg,stl,A){
       const bw=giant?R*3:r*1.9,bx=cx-bw/2,bY=topY-7;
       if(SCENE){SCENE.pts.set(u,{x:cx,y:topY,foot:cy});if(SCENE.speaker===u){g.fillStyle='#e2b24c';g.strokeStyle='#000';g.lineWidth=1.5;const ty=topY-6-Math.abs(Math.sin(performance.now()/260))*4;g.beginPath();g.moveTo(cx-6,ty-9);g.lineTo(cx+6,ty-9);g.lineTo(cx,ty);g.closePath();g.fill();g.stroke()}
         if(SCENE.emote&&SCENE.emote.u===u){g.font=`800 ${Math.round(R*.7)}px system-ui`;g.textAlign='center';g.textBaseline='bottom';g.lineWidth=4;g.strokeStyle='#000';g.strokeText(SCENE.emote.mark,cx,topY-4);g.fillStyle='#fff';g.fillText(SCENE.emote.mark,cx,topY-4)}}
-      else if(liv){
+      else if(liv&&!u.veiled){
         g.fillStyle='#000a';g.fillRect(bx,bY,bw,4);g.fillStyle='#7cc480';g.fillRect(bx,bY,bw*u.hp/u.max,4);
         if(u.leader){g.fillStyle='#ffd24c';g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('♛',cx,bY-R*.3)}
         const bd=badge(u);if(bd){g.font='10px system-ui';g.fillStyle='#e9e4d3';g.textAlign='left';g.fillText(bd,cx+r*.6,topY+r*.1)}
@@ -3339,7 +3367,7 @@ if(window.FX){
     // the camera (index.html CAM): to the caster with a slight push in, then to the target; look: an effect about to play must be in sight. ms each takes.
     cam:{caster:u=>{if(!camOn())return 0;CAM.on=true;camZoom(CAM_PUSH);return camGlide(camAt(u.x,u.y))},
       target:(u,aim,now)=>{const ms=camLook(u,aim,true);if(now&&ms){const G=CAM.g;if(G)G.ms=1;return 0}return ms},look:(u,aim)=>camLook(u,aim)},
-    shape:u=>{const s=!u.totem&&!u.art&&!u.mount&&window.SPR&&SPR.shape(u,VMODE==='top');if(!s)return null;const k=big(u)?2.7:1,o=big(u)?-.4:0;return{foot:s.foot*k+o,head:s.head*k+o}}, // a giant is drawn 2.7 times as large, a little low
+    shape:u=>{const s=!u.totem&&!u.art&&!u.mount&&window.SPR&&SPR.shape(u,VMODE==='top');if(!s)return null;const k=big(u)?bigK(u):1,o=big(u)?-.4:0;return{foot:s.foot*k+o,head:s.head*k+o}}, // a giant is drawn 2.7 times as large, a little low
     units:()=>units&&!PL&&!SCENE?alive():[],mine:u=>tm(u)===VIEWER,hidden:u=>hidE(u),stepMs:CR.ai.moveStepMs,dist:(a,b)=>dist(a,b),unitAt:(x,y)=>!!alive().find(v=>v.x===x&&v.y===y),unitOn:(x,y)=>alive().find(v=>v.x===x&&v.y===y)||null,
     ground:()=>groundList(),
     lancePath:(u,A,aim)=>lancePath(u,A,aim),
@@ -3367,7 +3395,7 @@ async function tap(x,y){
   if(busy&&CAM.on&&FX.settle()<=0){CAM.cut=true;return} // or the wait on its numbers
   if(PL){placeTap(x,y);return}
   const ut=atR(x,y);
-  if(!mode||busy||isAI(active)){const same=ut&&(ut===FOCUS||ut===active);FOCUS=same?null:ut||null;TAPT=ut?null:{x,y};inspect=same?'':ut&&inspectable(ut)?'Hold a card for full status':ut?`${ut.n}: ${ut.hp}/${ut.max} HP · height ${fmtH(ht(x,y))}${stText(ut)?' · '+stText(ut):''}`:ICE.has(x+','+y)?'Ice':wet(x,y)?'Water: '+WADES[wet(x,y)].toLowerCase():(BLDG.has(x+','+y)?bldText(x+','+y):`Height ${fmtH(ht(x,y))} tile.${fieldText(x,y)} Hold a tile to read the height rules.`);render();return}
+  if(!mode||busy||isAI(active)){const ut=atR(x,y)&&!atR(x,y).veiled?atR(x,y):null,same=ut&&(ut===FOCUS||ut===active);FOCUS=same?null:ut||null;TAPT=ut?null:{x,y};inspect=same?'':ut&&inspectable(ut)?'Hold a card for full status':ut?`${ut.n}: ${ut.hp}/${ut.max} HP · height ${fmtH(ht(x,y))}${stText(ut)?' · '+stText(ut):''}`:ICE.has(x+','+y)?'Ice':wet(x,y)?'Water: '+WADES[wet(x,y)].toLowerCase():(BLDG.has(x+','+y)?bldText(x+','+y):`Height ${fmtH(ht(x,y))} tile.${fieldText(x,y)} Hold a tile to read the height rules.`);render();return}
   const k=x+','+y;
   // Double tap: tapping the pending target or tile again does the same as the Confirm button
   if(preview&&landSpots().some(q=>q.x===x&&q.y===y)&&!(preview.self&&x===active.x&&y===active.y)){ // a gold hex: land there. Again, or Confirm, does it
@@ -3555,7 +3583,7 @@ function spawnTick(){
     if(made){say(sp.say||'More foes arrive');EV({ev:'spawn',n:made,round:r})}
   }
 }
-const guestLost=()=>!(OBJ&&OBJ.type==='evacuate')&&units.some(u=>u.guest&&!u.saved&&u.hp<=0&&!corpses.some(c=>c.who===u)); // a fallen guest can still be called back while its body lies
+const guestLost=()=>!(OBJ&&OBJ.type==='evacuate')&&units.some(u=>u.guest&&!u.saved&&!u.spared&&u.hp<=0&&!corpses.some(c=>c.who===u)); // a fallen guest can still be called back while its body lies
 const guestsDown=()=>units.filter(u=>u.guest&&!u.saved&&u.hp<=0&&!corpses.some(c=>c.who===u)).length; // evacuation counts the lost
 const keepLost=()=>units.some(u=>u.obj&&u.keep&&u.hp<=0);
 function packsNear(u){return PACKS.filter(p=>dist(p,u)<=1)}
@@ -3587,7 +3615,7 @@ async function ai(){
   try{
     if(u.guest&&!(u.st.confused>0)){await guestTurn(u)}else if(u.follows&&!(u.st.confused>0)){await warderTurn(u)}else{
     if(u.bossDef||u.mireOoze){await fxSettle();await sleep(CR.ai.thinkDelayMs);await BOSS.turn(u);render()} // a boss paints its attack first, then spends the rest as usual
-    for(let n=0;n<CR.ai.maxActionsPerTurn&&!over;n++){
+    for(let n=0;n<CR.ai.maxActionsPerTurn&&!over&&!(window.BOSS&&BOSS.paused());n++){
       await fxSettle(); // a spell (the last action, or a charged cast that just went off) lands before the next action
       await sleep(CR.ai.thinkDelayMs);
       if(u.hp<=0)break;
@@ -3627,7 +3655,7 @@ document.addEventListener('pointerdown',e=>{
     let t=el.dataset.d,anchor=el;
     if(!t&&el.id==='cv'){
       const k=pickTile({clientX:cx,clientY:cy});
-      if(k){const u=atR(k.x,k.y);if(u&&inspectable(u)){hold(u);return}t=u?unitTip(u):tileTip(k.x,k.y);anchor={getBoundingClientRect:()=>({top:cy-28,bottom:cy+28,left:cx,width:0})}}
+      if(k){const u=atR(k.x,k.y);if(u&&inspectable(u)){hold(u);return}t=u&&!u.veiled?unitTip(u):tileTip(k.x,k.y);anchor={getBoundingClientRect:()=>({top:cy-28,bottom:cy+28,left:cx,width:0})}}
     }
     if(t)showTip(anchor,t);
   },350);

@@ -4,6 +4,65 @@
    House style (design/writing_pass.md): plain words, short sentences, concrete, no named gods or new lore, nothing borrowed
    from other games, at most 60 characters. Any caster may speak a line, friend or foe, of any race. */
 window.FX_INCANT = {
+  boss_still: [ // Aldous himself, before the bowl has him
+    'Hush. You need not be angry any more.',
+    'Rest a moment. Only a moment.',
+    'I am not your enemy. Be still.'
+  ],
+  boss_wave: [
+    'It has to go somewhere. Let it take you.',
+    'Do not hold on. It is only water.',
+    'All the hurt in the world, and it runs downhill.'
+  ],
+  // the small, quick ones: a few words, said as the ground lights up
+  boss_drops: ['Only water.', 'There, now.', 'Drink.', 'Hush.'],
+  boss_spill: ['Let it run.', 'Mind your feet.', 'It will not hurt.', 'Here. Take some.'],
+  boss_knife: ['Hold still.', 'Nearly done.', 'Just the one cut.', 'Do not look.'],
+  boss_spikes: ['Lie down.', 'Rest here.', 'The ground is soft.', 'Stay a while.'],
+  boss_spark: ['Look up!', 'Catch one!', 'Is it not pretty?', 'Smile!'],
+  boss_lance: ['I see you!', 'You, there! Smile!', 'No hiding!', 'Let me look at you!'],
+  boss_flare: [
+    'Look here. Look at the light.',
+    'You have been in the dark too long.',
+    'There now. Is that not better?'
+  ],
+  boss_halo: [
+    'Come closer! Closer! It is lovely in here!',
+    'Everyone join hands! Everyone smile!',
+    'Round and round, and never a shadow!'
+  ],
+  // Harrowmere: the light in the lamp is cheerful, and never stops (relic_iriel.js)
+  boss_beams: [
+    'Good morning! Good morning! Let me look at you!',
+    'No corners. No shadows. Isn\'t that better?',
+    'Up, up, everyone! The day is here to stay!'
+  ],
+  boss_dawn: [
+    'Open your eyes! You will never have to close them!',
+    'There is no evening. I have put it away for good.',
+    'Look at me! Look, and be happy!'
+  ],
+  boss_weep: [
+    'Oh, you poor darling. Come here. Smile for me.',
+    'No tears! Not one! Come, let me hold you.',
+    'You are hurt! Never mind it. Never mind anything!'
+  ],
+  // the boss of the Pilgrim's Well: what is in the bowl speaks kindly (his moves are staged like spells: fx_boss.js)
+  boss_pour: [
+    'There is enough for everyone. There was always enough.',
+    'Drink. It will not hurt. Nothing will, after.',
+    'Let it run over. Let it reach every one of them.'
+  ],
+  boss_mercy: [
+    'Hush, now. This is the last of it.',
+    'Be still. I have sat with so many of you.',
+    'One cut, and no more sorrow.'
+  ],
+  boss_hurt: [
+    'Give it to me. All that pain. Give it here.',
+    'You have carried that so far. Let me.',
+    'Come close. Show me where it hurts.'
+  ],
   // holy
   heal: [
     'Close, wound. Knit, bone. Breathe again.',

@@ -26,6 +26,18 @@ const OTHERS=['Lady Idony Calloway','Odo Brandle','Sandmaster Tamsin Reeve','Tam
     return {bad:L.filter(u=>n(u).width!==264).map(u=>u.name),urls:L.filter(u=>!/portraits\/npc\//.test(PORT.url(u,'E'))).map(u=>u.name)}},
     Object.values(WHO).map(n=>({name:n,primary:'squire'})).concat(...Object.values(RANKS).map(n=>[{name:n,primary:'squire'},{name:n,primary:'squire',sex:'f'}])));
   ok(!d.bad.length&&!d.urls.length,'each one draws once loaded, at full size '+d.bad+d.urls);
+  // figures on the board: those with a pose sheet (KEY_RELIC in sprites.js) draw it, the short ones smaller, and the healed hold nothing
+  const spr=fs.readFileSync(__dirname+'/../game/sprites.js','utf8'),keyed=[...spr.match(/const KEY_RELIC = \{([\s\S]*?) \};/)[1].matchAll(/(\w+): \{/g)].map(m=>m[1]);
+  ok(keyed.length>=34&&keyed.every(k=>files.includes(k)&&fs.existsSync(__dirname+'/../game/sprites/key/npc/'+k+'.png')),keyed.length+' of them have a pose sheet');
+  const all=files.map(k=>k in WHO?[k,{name:WHO[k]}]:[k,{name:RANKS[k.replace(/_f$/,'')],sex:/_f$/.test(k)?'f':'m'}]).filter(x=>keyed.includes(x[0]));
+  const seen=[];p.on('request',r=>{const m=/key\/npc\/(\w+)\.png/.exec(r.url());if(m)seen.push(m[1])});
+  const sh=await p.evaluate(async L=>{const c=document.createElement('canvas');c.width=1200;c.height=760;const g=c.getContext('2d');SPR.setUnits(()=>[]);SPR.frame(()=>[100,300]);
+    const us=L.map(([k,q])=>({x:1,y:1,hp:9,team:'E',job:'squire',build:{...q,primary:'squire'},n:q.name}));const draw=()=>{g.fillStyle='#5d7050';g.fillRect(0,0,1200,760);us.forEach((u,i)=>{SPR.draw(g,u,80+i%8*145,150+(i>>3)*145,50,false)})};
+    draw();for(let i=0;i<60&&!us.every(u=>SPR.ready(u));i++)await new Promise(r=>setTimeout(r,100));await new Promise(r=>setTimeout(r,400));draw();
+    return {heads:Object.fromEntries(us.map((u,i)=>[L[i][0],SPR.shape(u)&&SPR.shape(u).head])),pic:c.toDataURL('image/png')}},all);
+  ok(keyed.every(k=>seen.includes(k)),'on the board each draws its own sheet '+keyed.filter(k=>!seen.includes(k)));
+  const H=sh.heads;ok(H.herald>2&&H.wren_holloway<H.herald*.9&&H.healed_f<H.herald*.9&&H.herald_listener_f<H.herald*.9&&H.vigil_pilgrim<H.herald*.9&&H.vigil_sentinel<H.herald*.9,'a girl, a goblin and the dwarves stand smaller '+JSON.stringify(H));
+  if(process.env.SHOTS)fs.writeFileSync(process.env.SHOTS+'/relic_board.png',Buffer.from(sh.pic.split(',')[1],'base64'));
   // in a scene and in the dialogue box
   await p.addInitScript(()=>{try{localStorage.setItem('coc_text','3')}catch(e){}});await p.reload();await p.waitForTimeout(2500);
   await p.click('text=New campaign');await p.waitForTimeout(400);await p.click('button:has-text("Begin")',{force:true});await p.evaluate(()=>window.Battle&&Battle.skipScene&&Battle.skipScene());await p.waitForTimeout(800);
