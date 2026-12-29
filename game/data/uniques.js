@@ -339,6 +339,23 @@
       const out = tn0.apply(this, arguments), q = st.world.uniqueNews || []; st.world.uniqueNews = [];
       return out.concat(q.map(id => ({ kind: 'unique', id, text: (C.UNIQUE_FOUND[id] ? C.UNIQUE_FOUND[id] + ' ' : '') + 'A rare find: ' + G[id].name + '.' })));
     };
+    // Uniques and mythics the player has not been shown yet, for the pop-up in shell.js. It compares what the save holds (stash, worn gear, the
+    // hold's store) with what was already shown, so every way of getting one counts, and one missed by closing the game shows on the next load.
+    // State: st.world.rareSeen { id: how many were shown }. An older save starts with all it holds as shown.
+    C.isRare = id => !!(G[id] && (G[id].unique || G[id].mythic));
+    const rareHeld = st => {
+      const n = {}, put = (id, k) => { if (k > 0 && C.isRare(id)) n[id] = (n[id] || 0) + k; }, hold = st.world.hold || {};
+      [st.inventory.items, hold.stash, hold.safe].forEach(o => Object.keys(o || {}).forEach(id => put(id, o[id])));
+      (st.roster || []).forEach(u => Object.values(u.gear || {}).forEach(id => put(id, 1))); return n;
+    };
+    C.rareNews = function (st) {
+      if (!st || !st.world || !st.inventory) return [];
+      const n = rareHeld(st); if (!st.world.rareSeen) { st.world.rareSeen = n; return []; }
+      const seen = st.world.rareSeen; Object.keys(seen).forEach(id => { if (seen[id] > (n[id] || 0)) { if (n[id]) seen[id] = n[id]; else delete seen[id]; } });   // sold: a new one is news again
+      return Object.keys(n).filter(id => n[id] > (seen[id] || 0)).sort((a, b) => (G[b].mythic || 0) - (G[a].mythic || 0));
+    };
+    C.rareShown = function (st, id) { const n = rareHeld(st)[id]; if (n) (st.world.rareSeen = st.world.rareSeen || {})[id] = n; };
+    { const rp0 = S.repair; S.repair = function () { const r = rp0.apply(this, arguments); if (r && r.state && r.state.world && !r.state.world.rareSeen) C.rareNews(r.state); return r; }; }
     return true;
   }
   if (!hooks() && typeof setTimeout === 'function') { let n = 0; (function wait() { if (hooks()) return; if (++n < 400) setTimeout(wait, 25); })(); }
