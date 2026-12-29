@@ -61,6 +61,8 @@ r=await run(async()=>{const out=[];for(const id of ['oth_merrow','iriel']){const
     if(f<2){P[0].hp=P[0].max;fell(u,P[0]);await next()}}}return out});
 ok('every form of both bosses has small marked attacks: few hexes, a short cast, a few short words, and it can still move',!r.length,r);
 
+r=await run(()=>{const g=go(),u=g.u,D=BOSS.state().def,out={};out.shapes=[D.spill.shape.type,D.knife.shape.type];const F=D.phases[0],q0=F.quick,o={};for(const k of ['spill','knife']){F.quick=[k];g.party.forEach((p,i)=>{p.x=[4,6,3,7,5,2][i];p.y=[8,8,9,9,10,10][i]});u.cast=null;u.rushWait=9;active=u;spent=0;BOSS.turn(u);const T=u.cast.boss.tiles.map(t=>t.join());o[k]={n:T.length,hit:g.party.filter(p=>T.includes(p.x+','+p.y)).length,rays:(u.cast.boss.rays||[]).length,own:T.includes(u.x+','+u.y)}}F.quick=q0;u.cast=null;return Object.assign(out,o)});
+ok('the water winds to someone and pools there; the two blades cross on someone',r.shapes.join()==='stream,cross'&&r.spill.n>=5&&r.spill.n<=15&&r.spill.hit>0&&r.knife.n>=7&&r.knife.n<=13&&r.knife.hit>0&&r.knife.rays===2&&!r.spill.own&&!r.knife.own,r);
 r=await run(()=>{const n=h=>{const g=go(h);return{healed:units.filter(q=>q.healed).length,hp:g.party.every(q=>q.hp<q.max),near:Math.min(...g.party.map(q=>dist(q,g.u)))}};return{man:n('man'),bargain:n('bargain'),force:n('force')}});
 ok('the answers change the first phase: one of the healed sits out; the bargain wounds you but brings him near',r.man.healed===1&&!r.man.hp&&r.bargain.hp&&r.bargain.near<r.force.near&&r.force.healed===2&&!r.force.hp,r);
 

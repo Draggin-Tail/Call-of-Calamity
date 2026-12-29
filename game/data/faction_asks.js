@@ -81,6 +81,8 @@
     }
     function tick(st) {
       const f = swornF(st), a = sync(st); if (!f) return; const d = day(st), s = a.summons;
+      if (a.favor && a.favor.exp < d) { const v = a.favor; a.favor = null; a.favorQuiet = d + ASK.favorQuiet;   // it waited long enough: no favor owed, no standing lost
+        C.relNews(st, 'The favor ' + askerName(st, v.f) + ' asked of you at ' + C.NODES[v.at].name + ' waited too long. Someone else has seen to it.', 'news'); }
       if (s) {
         if (s.f !== f || C.ownerOf(st, s.hall) !== f) { a.summons = null; return; }
         if (C.attackOn(st, s.hall)) { s.due += 1; return; }   // a siege at the hall gives you more time, not less
@@ -114,9 +116,10 @@
     };
     C.favorAccept = function (st) {
       const a = sync(st), f = a.f, o = a.offer; if (!f || !o || a.favor) return { ok: false, reason: 'No favor on offer' };
-      a.favor = { f, at: o.at, i: o.i, day: day(st), exp: day(st) + ASK.favorExp }; if (o.job) { a.favor.job = o.job; a.favor.flav = o.flav || null; } a.offer = null; return { ok: true, place: C.NODES[o.at].name };
+      a.favor = { f, at: o.at, i: o.i, day: day(st), exp: day(st) + ASK.favorExp, lim: 1 }; if (o.job) { a.favor.job = o.job; a.favor.flav = o.flav || null; } a.offer = null; return { ok: true, place: C.NODES[o.at].name };
     };
     C.favorOpen = st => { const a = sync(st); return a.favor ? { place: C.NODES[a.favor.at].name, at: a.favor.at, who: askerName(st, a.favor.f), daysLeft: a.favor.exp - day(st), job: a.favor.job || null } : null; };
+    C.favorOpenText = st => { const a = sync(st), v = a.favor; return !v ? null : v.job && C.favorJobOpenText ? C.favorJobOpenText(st) : askerName(st, v.f) + ' asked you to look in at ' + C.NODES[v.at].name + '. No hurry, but it will not wait forever.'; };
     C.favorsOwed = (st, f) => (store(st).owed[f] | 0);
     C.favorWord = (st, f) => { const n = C.favorsOwed(st, f); return n < 1 ? null : n === 1 ? 'a favor' : n < 4 ? 'a few favors' : 'many favors'; };
     function arrive(st, id) {
@@ -134,7 +137,7 @@
       const hall = hallOf(st, f); if (!hall || id !== hall || st.world.location !== hall) return out;
       if (a.cool && a.cool.f === f) out.push({ kind: 'cool', title: mentorName(st, f), text: COOL[f] });
       if (s && s.hall === hall) { const left = s.due - d; out.push({ kind: 'summons', title: 'Summoned', text: 'You were sent for. ' + (left > 1 ? left + ' days remained.' : 'It was nearly too late.'), action: 'Report to ' + mentorName(st, f) }); }
-      else if (a.favor) out.push({ kind: 'open', title: 'A favor you agreed to', text: a.favor.job && C.favorJobOpenText ? C.favorJobOpenText(st) : askerName(st, f) + ' asked you to look in at ' + C.NODES[a.favor.at].name + '. No hurry.' });
+      else if (a.favor) out.push({ kind: 'open', title: 'A favor you agreed to', text: C.favorOpenText(st) });
       else { const o = C.favorOffer(st, id); if (o) out.push({ kind: 'favor', title: o.who + ' asks a favor', text: o.text, action: 'Agree to go to ' + o.place }); }
       const w = C.favorWord(st, f); if (w) out.push({ kind: 'owed', title: 'Owed', text: 'You are owed ' + w + ' here.' });
       return out;
@@ -143,7 +146,8 @@
 
     { const rt0 = C.relTick; C.relTick = function (st) { const r = rt0.apply(this, arguments); tick(st); return r; }; }
     { const l0 = C.lore; C.lore = function (st, ev) { const r = l0.apply(this, arguments); if (typeof ev === 'string' && ev.startsWith('visit:')) arrive(st, ev.slice(6)); return r; }; }
-    { const rp0 = S.repair; S.repair = function () { const r = rp0.apply(this, arguments), st = r && r.state; if (st && st.world && st.world.asks !== undefined) store(st); return r; }; }
+    { const rp0 = S.repair; S.repair = function () { const r = rp0.apply(this, arguments), st = r && r.state; if (st && st.world && st.world.asks !== undefined) { const v = store(st).favor; if (v && !v.lim) { v.lim = 1; v.exp = day(st) + ASK.favorExp; } }   // agreed to before the 40 days were kept: it gets them afresh
+      return r; }; }
     C.asksApi = { sync, hallOf, walk, store, askerName, mentorName, officerName: (st, f) => people(st, f).table.name, swornF, fill, day, hsh };
     C.ASKS = ASK;
     C.validateAsks = function () {

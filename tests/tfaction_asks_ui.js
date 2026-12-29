@@ -17,10 +17,25 @@ await p.evaluate(()=>{const C=GAME_CAMPAIGN,S=GAME_SAVE,s=GAME_SHELL.state();s.w
   s.world.location='crown_keep';GAME_SHELL.render();GAME_SHELL.nodeSheet('crown_keep')});await p.waitForTimeout(400);
 let t=await sheet();ok('the hall shows a summons card',/Summoned/.test(t)&&/Report to Captain Harte/.test(t),t.slice(0,600));
 await p.screenshot({path:process.env.SHOT||'/tmp/asks.png'});
+// the summons is on the map and in the Journal
+const go=async n=>{await p.evaluate(n=>[...document.querySelectorAll('#sh-col button')].find(x=>x.innerText.trim().startsWith(n)).click(),n);await p.waitForTimeout(400)};
+const col=()=>p.evaluate(()=>document.querySelector('#sh-col').innerText.replace(/\n+/g,' | '));
+ok('the hall is marked for the summons',/Your next step is here/i.test(t)&&/Summoned by Captain Harte/.test(t),t.slice(0,400));
+await click(/^Close$/);await go('Journal');t=await col();ok('the Journal lists the summons with its days',/Summoned/.test(t)&&/Captain Harte has sent for you/.test(t)&&/days? left/.test(t),t.slice(0,500));
+await p.evaluate(()=>GAME_SHELL.nodeSheet('crown_keep'));await p.waitForTimeout(300);
 ok('reporting opens the mentor\'s words',await click(/Report to Captain Harte/));await p.waitForTimeout(300);t=await sheet();ok('...with a line',/Captain Harte/.test(t)&&/think the better of you/.test(t),t.slice(0,400));
 ok('back to the hall',await click(/^Back$/));await p.waitForTimeout(300);t=await sheet();ok('the card is gone',!/Report to Captain Harte/.test(t));
 await p.evaluate(()=>{const s=GAME_SHELL.state();s.world.day+=1;GAME_SHELL.render();GAME_SHELL.nodeSheet('crown_keep')});await p.waitForTimeout(300);t=await sheet();
 ok('a favor is asked',/asks a favor/.test(t)&&/Agree to go to/.test(t),t.slice(0,600));
 ok('agreeing',await click(/Agree to go to/));await p.waitForTimeout(300);t=await sheet();ok('...the hall remembers it',/A favor you agreed to/.test(t),t.slice(0,500));
+// the place the favor sends you to is marked on the map, and says why; the mark goes when the favor does
+const mark=()=>p.evaluate(()=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state(),v=C.favorOpen(s);window.__fav=window.__fav||v;const n=C.NODES[window.__fav.at],b=document.querySelector('button.n[aria-label="'+n.name+'"]');
+  const q=b&&[...document.querySelectorAll('.qm')].find(x=>x.style.left===b.style.left&&x.style.top===b.style.top);return{place:!!b,cls:q?q.className:'',why:q?q.title:'',who:window.__fav.who}});
+await click(/^Close$/);await p.evaluate(()=>[...document.querySelectorAll('#sh-col button')].find(x=>x.innerText.trim()==='Map').click());await p.waitForTimeout(400);
+let m=await mark();ok('the favor\'s place has a next-step marker on the map',m.place&&/q-goal/.test(m.cls)&&m.why.includes('A favor for '+m.who),JSON.stringify(m));
+await p.evaluate(()=>GAME_SHELL.nodeSheet(window.__fav.at));await p.waitForTimeout(300);t=await sheet();ok('...and its sheet says why',/Your next step is here/i.test(t)&&/A favor for/.test(t),t.slice(0,400));
+await click(/^Close$/);await go('Journal');t=await col();ok('the Journal lists the favor with its days',/A favor for/.test(t)&&/40 days left/.test(t),t.slice(0,500));await go('Map');
+await p.evaluate(()=>{GAME_CAMPAIGN.asksApi.sync(GAME_SHELL.state()).favor=null;GAME_SHELL.render()});await p.waitForTimeout(300);
+m=await mark();ok('the marker goes when the favor is over',m.place&&!m.why.includes('A favor for'),JSON.stringify(m));
 ok('no page errors',errs.length===0,errs.join(' | '));
 console.log(fails?fails+' FAILED':'all passed');await b.close();process.exit(fails?1:0)})();

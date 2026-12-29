@@ -334,12 +334,17 @@
   const said = t => say(t);
   // A fight may dress the boss and its company as well as the party is dressed (def.gear: the tier).
   const geared = id => { const b = toBuild(id), t = B.def.gear; return t ? Object.assign(b, { gear: GAME_DATA.gearTiers.tierGear(LO.defaultGear(id), t) }) : b; };
+  // The boss's Speed: `pace` turns for each turn of an average party member, less `def.slows` of it for each of them who is down (so a loss does not run away with the fight).
+  function tempo() {
+    if (!B || !B.def.forms) return; const down = B.men.filter(q => q.hp <= 0).length;
+    B.u.spd = Math.round(B.foeSpd * B.def.phases[B.phase].pace * 0.92 * Math.max(0.3, 1 - (B.def.slows || 0) * down));
+  }
   function form(i) {
     const u = B.u, F = B.def.phases[i], t = mk(Object.assign({}, geared(F.class), { level: u.lvl, name: F.name, race: F.race, sex: F.sex }), 'E', u.x, u.y);
     for (const k of ['job', 'pa', 'ma', 'armor', 'res', 'jump', 'g', 'crit', 'wpn', 'immune', 'elemRes']) u[k] = t[k];
     u.build = Object.assign({}, t.build, { name: F.name }); u.n = F.name; u.whatIs = F.is; u.sex = F.sex; u.skin = F.skin || null;
     u.max = u.hp = Math.round(t.max * F.hp * B.sc.hp);
-    u.pa *= F.power * B.sc.power; u.ma *= F.power * B.sc.power; u.mv = F.mv; u.spd = Math.round(B.foeSpd * F.pace * 0.92);
+    u.pa *= F.power * B.sc.power; u.ma *= F.power * B.sc.power; u.mv = F.mv; tempo();
     u.ab = F.skills.slice(); u.cd = {}; u.cast = null; u.rushWait = F.first === undefined ? 1 : F.first; B.step = 0;
     if (F.size) {
       u.size = F.size; u.pushImmune = true;
@@ -426,16 +431,21 @@
     if (!R.quick) return begin(u, R, what);
     const A = AB[R.ability]; if (window.FX && FX.announce && FX.wantsPrelude && FX.wantsPrelude(A)) { FX.announce(A.n, FX.incantFor(R.ability)); return sleep(650); } // a word or two, without holding up the fight
   }
-  // The ground a marked attack covers. type: 'spots' (the hex under each), 'tri' (that and two beside it), 'disc', 'lane' (from it, through them, len hexes), 'ring' (lo to hi).
+  // The ground a marked attack covers. type: 'spots' (the hex under each), 'tri' (that and two beside it), 'disc', 'lane' (from it, through them, len hexes), 'ring' (lo to hi),
+  // 'cross' (two blades that meet on them, `len` hexes to each side), 'stream' (winds from it to them and pools there), 'sun' (six rays from it, the first through them).
   // marks: how many foes; pick: 'near', 'far', 'hurt', or each in turn.
   function shape(u, S, foes) {
     const tiles = new Map(), rays = [], add = t => { if (!covers(u, ...t) && inb(...t) && !VOID.has(t.join()) && open(...t)) tiles.set(t.join(), t); };
     if (S.type === 'ring') { ring(u, [S.lo, S.hi]).forEach(add); return { tiles: foes.some(f => dist(u, f) <= S.hi + 1) ? [...tiles.values()] : [], rays }; }
-    let by = foes.filter(f => !f.guest && (S.type !== 'lane' || dist(u, f) <= S.len));
+    let by = foes.filter(f => !f.guest && (!['lane', 'stream', 'sun'].includes(S.type) || dist(u, f) <= S.len));
     if (S.pick) by.sort((a, b) => S.pick === 'hurt' ? a.hp / a.max - b.hp / b.max : (S.pick === 'far' ? -1 : 1) * (dist(u, a) - dist(u, b))); else { const n = (B.qstep || 0) % Math.max(1, by.length); by = by.slice(n).concat(by.slice(0, n)); }
     by.slice(0, S.marks || 1).forEach((f, i) => {
       if (S.type === 'lane') { const from = bodyCells(u).map(([x, y]) => ({ x, y })).sort((a, b) => hexDist(a, f) - hexDist(b, f))[0], t = ray(from, f, S.len); t.forEach(add); if (t.length) rays.push([[from.x, from.y], t[t.length - 1]]); return; }
       if (S.type === 'disc') return disc(f, 1).forEach(add);
+      if (S.type === 'cross') { const [q, r] = toCube(f.x, f.y), k = (B.qstep || 0) % 3; add([f.x, f.y]); for (const d of [k, (k + 1) % 3]) { const end = []; for (const s of [1, -1]) { let e = [f.x, f.y]; for (let n = 1; n <= S.len; n++) { const t = fromCube(q + DIRS[d][0] * n * s, r + DIRS[d][1] * n * s); if (!inb(...t)) break; add(t); e = t; } end.push(e); } rays.push(end); } return; }
+      const from = bodyCells(u).map(([x, y]) => ({ x, y })).sort((a, b) => hexDist(a, f) - hexDist(b, f))[0];
+      if (S.type === 'sun') { const [q0, r0] = toCube(from.x, from.y), [q1, r1] = toCube(f.x, f.y); let q = q1 - q0, r = r1 - r0; for (let n = 0; n < 6; n++) { const [x, y] = fromCube(q0 + q, r0 + r), t = ray(from, { x, y }, S.len); t.forEach(add); if (t.length) rays.push([[from.x, from.y], t[t.length - 1]]); [q, r] = [-r, q + r]; } return; } // a turn of 60 degrees each
+      if (S.type === 'stream') { let at0 = from; for (let n = 0; n < S.len + 3 && hexDist(at0, f) > 0; n++) { const d = hexDist(at0, f), N = nbrs(at0.x, at0.y).map(([x, y]) => ({ x, y })), side = N.filter(t => hexDist(t, f) === d && !covers(u, t.x, t.y) && !tiles.has(t.x + ',' + t.y)), on = N.filter(t => hexDist(t, f) === d - 1); at0 = n % 3 === 1 && side.length ? side[(n + i) % side.length] : on[(n + i) % on.length]; if (!at0) break; add([at0.x, at0.y]); } const P = nbrs(f.x, f.y); [0, 2, 4].forEach(n => P[n] && add(P[n])); return; }
       add([f.x, f.y]); if (S.type === 'tri') { const N = nbrs(f.x, f.y), k = ((B.qstep || 0) + i * 2) % 6, a = N[k], b = N.find(t => t !== a && a && hexDist({ x: t[0], y: t[1] }, { x: a[0], y: a[1] }) === 1); if (a) add(a); if (b) add(b); }
     });
     return { tiles: [...tiles.values()], rays };
@@ -653,7 +663,7 @@
       const foes = units.filter(q => q.baseTeam !== u.baseTeam && !q.obj);
       const level = (BATTLE.enemyBuilds[0] || {}).level || 1; // the boss comes at the party's average level
       const sc = BOSS.scale(def, level, foes.length);
-      B = { u, def, phase: 0, sc, foeSpd: foes.reduce((n, f) => n + f.spd, 0) / Math.max(1, foes.length) };
+      B = { u, def, phase: 0, sc, men: foes.filter(isPartyU), foeSpd: foes.reduce((n, f) => n + f.spd, 0) / Math.max(1, foes.length) };
       if (def.lamps) { PROPS = Object.assign({}, PROPS); for (const s of lamps()) s.shut = s.veiled = s.unlit = true; B.lit = lamps().length; } // dark, and out of reach, until the last form (F.bare)
       if (def.forms) { u.bossDef = def; steady(u); form(0); u.sex = def.phases[0].sex; def.company.filter(a => !(spec.without || []).includes(a.id)).forEach(follower); sky(0); return BOSS.setFloor(); }
       u.bossDef = def; u.n = def.name;
@@ -749,7 +759,8 @@
       return FX.prelude(u, c.a, A, null, { x: aim[0], y: aim[1] }, { tiles: T0, quick: true }); // it has said its piece while the ground lit up
     },
     // Between two turns: the form has fallen, so its scene plays and the next one rises. True while it does; the turns go on when it ends.
-    interlude() {
+    interlude() { // called before every turn
+      tempo();
       if (!B || !B.pending || over) return false;
       if (B.playing) return true;
       B.playing = true; const me = B, next = B.def.phases[B.phase + 1];
