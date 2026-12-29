@@ -7,7 +7,7 @@ const fresh = lv => { const st = C.newGame({ race: 'human', name: 'T' }); st.wor
 const zero = () => 0, win = { won: true, kills: [], unitStats: {}, factionKills: {}, turns: 3 }, loss = Object.assign({}, win, { won: false });
 ok('the data checks pass', C.validateFinds().length === 0 && C.validate().length === 0, C.validateFinds());
 const inns = Object.keys(C.NODES).filter(id => C.hasTavern(id) && !C.NODES[id].hidden && C.NODES[id].region === 'human');
-C.HUNT_ODDS = 0;
+C.HUNT_ODDS = 0; const ODDS = { cart: C.FINDS.cart.odds, map: C.FINDS.map.odds }; C.FINDS.cart.odds = C.FINDS.map.odds = 0;
 // ---- the beast ----
 { const low = fresh(3), hit = []; for (const at of inns) { low.world.location = at; if (C.huntRumour(low, zero)) hit.push(at); } ok('no beast below level 4', !hit.length, hit); }
 let told = 0; const bad = [];
@@ -36,6 +36,23 @@ const dead = (age, lv) => { const st = fresh(lv || 8); C.FINDS.beast.odds = 0; C
   ok('stripped: gold, and both sides think worse', r.ok && st.inventory.gold === g0 + r.gold && r.gold > 0 && S.getStanding(st, 'crown') < s0 && !C.findList(st).length && !C.findAct(st, f.id, 'strip').ok, r); }
 { const st = fresh(8), a = { by: 'crown', on: 'syndicate', from: near, target: field, day: 30, lands: 30 }; C.relReport && C.relReport(st); st.world.atk = st.world.atk || { list: [], last: {}, fails: {}, seq: 0 }; C.attackSettle(st, a, 'hold');
   ok('a settled attack leaves a battlefield', ((st.world.finds || {}).fields || []).some(x => x.at === field), st.world.finds); }
+// ---- the cart and the map ----
+const only = (kind, lv, x) => { ['beast', 'cart', 'map'].forEach(k => { C.FINDS[k].odds = k === kind ? 1 : 0; }); const out = []; for (const at of inns) { const st = fresh(lv); st.world.location = at; const r = C.huntRumour(st, () => x); if (r) out.push({ st, r, f: st.world.finds.list[0], from: at }); } return out; };
+{ const honest = only('cart', 8, .5), bait = only('cart', 8, .1); ok('carts turn up near most taverns, honest or bait', honest.length > 20 && honest.every(o => !o.f.bait) && bait.every(o => o.f.bait) && honest.every(o => !/[{}]/.test(o.r.lines[0].text) && D.maps[o.f.map]), honest.length);
+  const act = (o, a, res) => { const st = JSON.parse(JSON.stringify(o.st)), f = o.f; st.world.location = f.at; const card = C.findsAt(st, f.at)[0], g0 = st.inventory.gold, s0 = S.getStanding(st, f.by), r = C.findAct(st, f.id, a), i = r.enc && C.encounterBuilds(r.enc), out = r.enc ? C.applyEncounterResult(st, r.enc, null, res) : r; return { card, r, i, out, gold: st.inventory.gold - g0, stand: S.getStanding(st, f.by) - s0, left: C.findList(st).length }; };
+  const h = honest[0], t = bait[0], a = act(h, 'rob', win), b = act(t, 'rob', win), c = act(h, 'guard', win), d = act(h, 'warn'), e = act(h, 'rob', loss);
+  ok('robbing pays the strongbox and costs standing; bait holds stones and strikes first', a.gold > 0 && a.stand < 0 && b.gold === 0 && /stones/.test(b.out.findText) && a.i.firstStrike === null && b.i.firstStrike === 'E' && b.i.builds.length >= a.i.builds.length, [a.gold, a.stand, b.gold, b.out.findText]);
+  ok('the briefing shows the same pay for both', !a.i.reward.gold && !b.i.reward.gold); ok('the only sign of bait is the bottle', /still full/.test(b.card.text) && /nearly empty/.test(a.card.text));
+  ok('guarding and warning are thanked, guarding pays more', c.stand > 0 && d.stand > 0 && c.gold > d.gold && d.gold > 0, [c.gold, c.stand, d.gold, d.stand]); ok('a cart gives one chance', [a, b, c, d, e].every(x => x.left === 0) && e.stand < 0); }
+{ let n = 0; const bad = []; for (const x of [.2, .8]) for (const o of only('map', 8, x)) { n++; const st = o.st, f = o.f, stops = f.stops; if (new Set(stops.concat(o.from)).size !== 4) bad.push('stops ' + stops);
+    ['beast', 'cart', 'map'].forEach(k => { C.FINDS[k].odds = 0; });
+    for (const k of [0, 1]) { st.world.day++; st.world.location = stops[k]; if (C.findsAt(st, stops[k])[0].acts.length) bad.push('acts early'); const v = C.tavernVisit(st, stops[k]); if (!v.ok || !v.find || /[{}]/.test(v.find.text) || !v.find.text.includes(C.NODES[stops[k + 1]].name)) bad.push([stops[k], v.reason || v.find]); }
+    st.world.location = stops[2]; const g0 = st.inventory.gold, card = C.findsAt(st, stops[2])[0]; let got;
+    if (x < .5) { const r = C.findAct(st, f.id, 'dig'), i = r.ok && C.encounterBuilds(r.enc); if (!i || i.builds.length < 2 || C.findAct(st, f.id, 'open').ok) bad.push('rivals'); got = (C.applyEncounterResult(st, r.enc, null, win).drops || [])[0]; } else { const r = C.findAct(st, f.id, 'open'); got = r.item; }
+    if (!got || !D.gear[got] || !st.inventory.items[got] || st.inventory.gold <= g0 || C.findList(st).length || !card) bad.push(['prize', got]); }
+  ok('the map: three taverns, then the cache with gold and gear, dug freely or fought for (' + n + ')', n > 40 && !bad.length, bad.slice(0, 4));
+  const o = only('map', 8, .2)[0]; o.f.step = 2; o.f.at = o.f.stops[2]; o.st.world.location = o.f.at; const g0 = o.st.inventory.gold, r = C.findAct(o.st, o.f.id, 'share'); ok('or shared, for less', r.ok && o.st.inventory.gold > g0 && !r.item && !C.findList(o.st).length);
+  const q = S.repair(JSON.parse(JSON.stringify(only('map', 8, .2)[0].st))).state; ok('a map survives a save', q.world.finds.list.length === 1); C.FINDS.map.odds = 0; }
 // ---- saves ----
 { const st = dead(10); C.huntRumour(st, zero); st.world.finds.list.push({ id: 'zz', kind: 'beast', at: 'nowhere' }); const r = S.repair(JSON.parse(JSON.stringify(st))).state; ok('a save keeps a good find and drops a bad one', r.world.finds.list.length === 1);
   const old = fresh(5); delete old.world.finds; ok('an old save loads', !!S.repair(JSON.parse(JSON.stringify(old))).state && C.findList(old).length === 0); }
