@@ -834,6 +834,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     { const ms = C.mootState ? C.mootState(ST) : null; if (ms && ms.called && !ms.resolved && !ST.world.realm) put('crown_keep', 'goal', ms.open ? 'The Moot is sitting' : 'The Moot waits here'); }
     { const sm = C.summonsOpen && C.summonsOpen(ST); if (sm) put(sm.hall, 'goal', 'Summoned by ' + C.asksApi.mentorName(ST, sm.f)); }   // your faction's mentor sent for you
     { const fv = C.favorOpen && C.favorOpen(ST); if (fv) put(fv.at, 'goal', 'A favor for ' + fv.who); }   // a faction favor you agreed to (data/faction_asks.js)
+    if (C.findList) C.findList(ST).forEach(f => put(f.at, 'goal', f.title));   // heard of over a cup (data/rumor_finds.js)
     if (C.factionNext) C.factionNext(ST).forEach(x => { if (x.at) put(x.at, x.kind === 'offer' ? 'report' : x.kind === 'tryout' ? 'offer' : 'goal', fname(x.faction) + ': ' + (x.kind === 'offer' ? x.title + ' offered' : x.kind === 'induct' ? 'your induction' : 'a try-out')); });
     return m;
   }
@@ -1179,6 +1180,8 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       : c.kind === 'fight' ? btn(c.action, () => { const r = C.favorFightStart(ST); if (!r.ok) { toast(r.reason, true); return; } briefing('favor_fight'); }, 'full pri')
       : c.kind === 'owed' && c.action ? btn(c.action, () => favorSheet(id), 'full')
       : c.kind === 'cool' ? btn('Take it on the chin', () => { C.asksClearCool(ST); autosave(); nodeSheet(id); }, 'full') : null)); });
+    if (C.findsAt) C.findsAt(ST, id).forEach(f => out.push(h('div', { class: 'card', style: 'border-color:var(--gold)' }, h('b', { text: f.title }), h('div', { style: 'margin:4px 0', text: f.text }),
+      f.acts.map(a => [a.hint ? h('div', { class: 'dim', style: 'margin-top:6px', text: a.hint }) : null, btn(a.label, () => findAct(id, f, a), 'full' + (a.fight ? ' pri' : ''))]))));   // what a rumor led you to
     if (SS() && SS().mootHere) { const mh = SS().mootHere(ST); if (mh) out.push(mh); }   // the Moot is met in person: its cards lead the sheet
     if (SS() && SS().people) out.push(SS().people(ST));
     if (C.offersHere) out.push(C.offersHere(ST, id).map(placeOfferCard));
@@ -1300,6 +1303,11 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       bits.push(h('div', { style: 'height:6px' }), btn(d.stage ? 'Go deeper' : 'Enter', () => { const e = C.dungeonFight(ST, d.id); if (e) briefing(e); }, 'pri full'));
     }
     return h('div', { class: 'card' }, bits);
+  }
+  function findAct(id, f, a) { // a choice at a place a rumor led to (data/rumor_finds.js)
+    const r = C.findAct(ST, f.id, a.id); if (!r.ok) { toast(r.reason, true); return; } if (r.enc) return briefing(r.enc);
+    autosave(); render(); sheet(f.title, () => [h('div', { text: r.text }), r.gold ? h('div', { class: 'gold', style: 'margin-top:6px', text: '+' + r.gold + ' gold' }) : null,
+      S.visibleChanges(ST, r.changes || []).map(c => h('div', { class: 'dim', text: fname(c.faction) + ' ' + (c.delta > 0 ? '+' : '') + c.delta + ' (now ' + S.tierOf(c.to).name + ')' })), h('div', { style: 'height:8px' }), btn('Continue', () => nodeSheet(id), 'pri full')]);
   }
   function informantAct(id, k, how) {
     const r = C.informantAct(ST, id, k, how); if (!r.ok) { toast(r.reason, true); return; } autosave(); render();
@@ -2324,6 +2332,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       gs.steps.map(x => h('div', { class: x.done ? 'dim' : '', text: (x.done ? '\u2713 ' : (x === nx ? '\u25b6 ' : '\u25cb ')) + x.title })), nx ? h('div', { class: 'dim', style: 'margin-top:4px', text: nx.hint }) : null, nx && guideAt(nx.id) ? goLine(guideAt(nx.id), 'Next: go to') : null)); }
     const fx = C.factionNext ? C.factionNext(ST).filter(x => x.at || x.kind === 'progress') : [];
     const asks = askCards(); if (fx.length || asks.length) out.push(h('div', { class: 'sh-h', text: 'Your factions' }), asks, fx.map(factionStepCard));
+    const finds = C.findList ? C.findList(ST) : []; if (finds.length) out.push(h('div', { class: 'sh-h', text: 'Heard over a cup' }), finds.map(f => h('div', { class: 'card' }, h('b', { text: f.title }), h('div', { text: f.text }), h('div', { class: f.soon ? 'badc' : 'dim', text: f.time }), goLine(f.at, 'Next: go to'))));
     const jobs = C.jobList(ST), act = jobs.filter(j => j.state === 'active').sort((a, b) => (b.ready ? 1 : 0) - (a.ready ? 1 : 0)), done = jobs.filter(j => j.state === 'done'), mine = C.contracts ? C.contracts(ST) : [];
     out.push(h('div', { class: 'sh-h', text: 'Active (' + (act.length + mine.length) + ')' }));
     if (!act.length && !mine.length) out.push(h('div', { class: 'card dim', text: 'Nothing taken on yet. A yellow ! on the map marks a place with work. Towns post jobs, and castles and halls post contracts for their own people. Tap one to see who is asking, and why.' }));
