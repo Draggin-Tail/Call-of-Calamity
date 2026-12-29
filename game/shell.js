@@ -617,7 +617,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     ["p", "Every road leads through someone else's land. Every land has someone who wants you gone, or wants you owing."],
     ["p", "You begin as a nobody with two companions and a long walk ahead. What you become, and what you owe, is yours to decide."],
     ["h", "Your path, your pace"],
-    ["p", "Call of Calamity is a sandbox tactical RPG. There is a story waiting, but no one drags you down it. Choose your own path, and the world keeps moving whether you are there or not."],
+    ["p", "Call of Calamity is a sandbox tactical RPG where you choose your own path. There is more than one story waiting. Wait for one to cross your path, see where you end up, steer the story, or even write your own. The world keeps moving whether you are there or not."],
     ["l", "Explore a wide realm of roads, ruins, towns and borders."],
     ["l", "Delve into dungeons, and bring back what the dark was keeping."],
     ["l", "Uncover secrets: hidden places, buried rumors, things someone paid to forget."],
