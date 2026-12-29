@@ -802,6 +802,8 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     C.jobLeads(ST).forEach(l => put(l.at, 'lead', 'Work is going here'));
     const gs = C.guideState(ST); if (!gs.off) { const nx = gs.steps.find(x => !x.done); if (nx && guideAt(nx.id)) put(guideAt(nx.id), 'goal', nx.title); }
     { const ms = C.mootState ? C.mootState(ST) : null; if (ms && ms.called && !ms.resolved && !ST.world.realm) put('crown_keep', 'goal', ms.open ? 'The Moot is sitting' : 'The Moot waits here'); }
+    { const sm = C.summonsOpen && C.summonsOpen(ST); if (sm) put(sm.hall, 'goal', 'Summoned by ' + C.asksApi.mentorName(ST, sm.f)); }   // your faction's mentor sent for you
+    { const fv = C.favorOpen && C.favorOpen(ST); if (fv) put(fv.at, 'goal', 'A favor for ' + fv.who); }   // a faction favor you agreed to (data/faction_asks.js)
     if (C.factionNext) C.factionNext(ST).forEach(x => { if (x.at) put(x.at, x.kind === 'offer' ? 'report' : x.kind === 'tryout' ? 'offer' : 'goal', fname(x.faction) + ': ' + (x.kind === 'offer' ? x.title + ' offered' : x.kind === 'induct' ? 'your induction' : 'a try-out')); });
     return m;
   }
@@ -2260,6 +2262,14 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     return h('div', { class: 'card' + (x.kind === 'offer' ? ' sel' : '') }, h('b', { style: 'color:' + F.color, text: F.name }), h('div', { class: x.kind === 'progress' ? 'dim' : '', text: x.text }),
       x.at ? goLine(x.at, x.kind === 'offer' ? 'Answer at' : 'Go to') : null);
   }
+  // what your faction has asked of you in person: a summons to the hall, a favor you agreed to (data/faction_asks.js)
+  function askCards() {
+    const out = [], left = n => n < 1 ? 'The last day is today.' : n === 1 ? '1 day left.' : n + ' days left.', sm = C.summonsOpen && C.summonsOpen(ST), fv = C.favorOpen && C.favorOpen(ST);
+    const card = (title, f, text, days, at) => out.push(h('div', { class: 'card' }, h('div', { class: 'row' }, h('b', { class: 'grow', text: title }), h('span', { class: 'shchip', text: fname(f) })), h('div', { text }), h('div', { class: days <= 7 ? 'badc' : 'dim', text: left(days) }), goLine(at, 'Next: go to')));
+    if (sm) card('Summoned', sm.f, C.asksApi.mentorName(ST, sm.f) + ' has sent for you. Report at ' + C.NODES[sm.hall].name + '.', sm.days, sm.hall);
+    if (fv) card('A favor for ' + fv.who, C.asksApi.swornF(ST), C.favorOpenText(ST), fv.daysLeft, fv.at);
+    return out;
+  }
   function journalQuests(ss) {
     const out = [], urgent = ss ? ss.urgent(ST) : [];
     if (urgent.length) out.push(h('div', { class: 'sh-h', text: 'Needs you now' }), urgent);
@@ -2268,7 +2278,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (!gs.off) { const nx = gs.steps.find(x => !x.done); out.push(h('div', { class: 'sh-h', text: 'Getting started' }), h('div', { class: 'card' }, h('b', { text: gs.title }),
       gs.steps.map(x => h('div', { class: x.done ? 'dim' : '', text: (x.done ? '\u2713 ' : (x === nx ? '\u25b6 ' : '\u25cb ')) + x.title })), nx ? h('div', { class: 'dim', style: 'margin-top:4px', text: nx.hint }) : null, nx && guideAt(nx.id) ? goLine(guideAt(nx.id), 'Next: go to') : null)); }
     const fx = C.factionNext ? C.factionNext(ST).filter(x => x.at || x.kind === 'progress') : [];
-    if (fx.length) out.push(h('div', { class: 'sh-h', text: 'Your factions' }), fx.map(factionStepCard));
+    const asks = askCards(); if (fx.length || asks.length) out.push(h('div', { class: 'sh-h', text: 'Your factions' }), asks, fx.map(factionStepCard));
     const jobs = C.jobList(ST), act = jobs.filter(j => j.state === 'active').sort((a, b) => (b.ready ? 1 : 0) - (a.ready ? 1 : 0)), done = jobs.filter(j => j.state === 'done'), mine = C.contracts ? C.contracts(ST) : [];
     out.push(h('div', { class: 'sh-h', text: 'Active (' + (act.length + mine.length) + ')' }));
     if (!act.length && !mine.length) out.push(h('div', { class: 'card dim', text: 'Nothing taken on yet. A yellow ! on the map marks a place with work. Towns post jobs, and castles and halls post contracts for their own people. Tap one to see who is asking, and why.' }));
