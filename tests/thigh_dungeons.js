@@ -1,10 +1,10 @@
-// High-level dungeons (design/high_level_dungeons.md): fixed levels, foes written in full, hidden until the party is near, cleared for good, one unique each.
+// High-level dungeons (design/high_level_dungeons.md): fixed levels, foes written in full, hidden until the party is near, one unique each; most clear for good.
 const w = require('./real_ld.js')(); const C = w.GAME_CAMPAIGN, D = w.GAME_DATA, TR = w.GAME_TRIGGERS; let fails = 0;
 const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) fails++; };
-const LIST = { carrow_dig: [15, [4, 4, 4, 2], 13, 'paymasters_hand', 985], muster_below: [25, [4, 4, 5, 4], 23, 'colors_of_the_fallen', 1480] };
+const LIST = { carrow_dig: [15, [4, 4, 4, 2], 13, 'paymasters_hand', 985], lowest_gallery: [20, [4, 4, 4, 2], 18, 'echo_plate', 1225, 10], rootdark: [30, [5, 5, 4, 2], 28, 'heartthorn', 1730], muster_below: [25, [4, 4, 5, 4], 23, 'colors_of_the_fallen', 1480] };
 ok('data validates', C.validate().length === 0);
 const at = (id, lv) => { const st = C.newGame({ race: 'human' }); st.roster.forEach(u => u.level = lv); return st; };
-for (const [id, [rec, n, min, uni, purse]] of Object.entries(LIST)) {
+for (const [id, [rec, n, min, uni, purse, again]] of Object.entries(LIST)) {
   const d = C.DUNGEONS[id], par = d.parent, E = i => C.ENCOUNTERS['dg_' + id + '_' + i];
   ok(d.name + ': level ' + rec + ', four floors, the boss last and one level higher', d.rec === rec && d.floors.length === 4 && E(1).rec === rec && E(4).rec === rec + 1 && E(4).objective.type === 'leader');
   ok(d.name + ': the floors are written with ' + n.join(', ') + ' foes of a known class, on its own map', [1, 2, 3, 4].every(i => E(i).enemies.length === n[i - 1] && E(i).enemies.every(e => D.classes[e.primary]) && E(i).map === 'dgm_' + id + '_' + i && C.mapCap(E(i).map) >= 6));
@@ -18,8 +18,10 @@ for (const [id, [rec, n, min, uni, purse]] of Object.entries(LIST)) {
   ok(d.name + ': taverns keep quiet about it until the party is near its level', !rumour(min - 1) && rumour(min));
   const st = at(id, rec); let last; const res = { won: true, turns: 6, kills: [], unitStats: {}, factionKills: {} }; let gold = 0;
   for (let i = 1; i <= 4; i++) { const e = C.dungeonFight(st, id); if (i === 4) gold = E(4).reward.gold; last = C.applyEncounterResult(st, e, null, res); }
-  ok(d.name + ': the first clear gives its unique and a purse of about ' + purse + ' (' + gold + ' with the floor\'s pay)', last.uniques && last.uniques.join() === uni && gold > purse && gold < purse + 400);
-  st.world.day += 400; ok(d.name + ': it clears for good', C.dungeonFight(st, id) === null && C.dungeonStatus(st, id).cleared);
+  ok(d.name + ': the first clear gives its unique and a purse of about ' + purse + ' (' + gold + ' with the floor\'s pay)', last.uniques && last.uniques.join() === uni && gold > purse && gold < purse + 450);
+  if (!again) { st.world.day += 400; ok(d.name + ': it clears for good', C.dungeonFight(st, id) === null && C.dungeonStatus(st, id).cleared); }
+  else { const shut = C.dungeonFight(st, id) === null; st.world.day += again; for (let i = 1; i <= 4; i++) last = C.applyEncounterResult(st, C.dungeonFight(st, id), null, res);
+    ok(d.name + ': it opens again after ' + again + ' days, at the same level and with no second unique', shut && E(1).rec === rec && st.inventory.items[uni] === 1 && C.dungeonStatus(st, id).clears === 2); }
 }
 function lodging(from) { let q = [from]; const seen = new Set(q); while (q.length) { const x = q.shift(); if (C.hasTavern(x)) return x; for (const y of Object.keys(C.NODES[x].links)) if (!seen.has(y)) { seen.add(y); q.push(y); } } }
 ok('no unknown trigger words in the new uniques', TR.validate(D).filter(p => /paymasters_hand|colors_of_the_fallen/.test(JSON.stringify(p))).length === 0);

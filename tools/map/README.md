@@ -1,6 +1,6 @@
 # Map tools
 
-The 134 hand-drawn battle maps and dungeon floors are drawn here and installed into `game/data/maps.js`. The rules for what a map may be are in the design doc `design/battle_map_rules.md` (in the claude.ai Project).
+The 142 hand-drawn battle maps and dungeon floors are drawn here and installed into `game/data/maps.js`. The rules for what a map may be are in the design doc `design/battle_map_rules.md` (in the claude.ai Project).
 
 - `hand_battle.py`, `hand_dungeon.py`: the maps, one `M(...)` call each, drawn as rows of `'heights | marks'`.
 - `handlib.py`: the format, the checks and the JavaScript writer. Its docstring lists every height and mark character.
