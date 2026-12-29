@@ -122,6 +122,7 @@
 #sh-sheet{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:20}
 #tk{position:absolute;inset:0;z-index:25;background:rgba(4,7,11,.62);display:flex;flex-direction:column;justify-content:flex-end;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;--serif:'Cardo','Palatino Linotype',Palatino,Georgia,serif;color:#e9e4d3}
 #tk .tk-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px 16px;background:#000;box-shadow:0 2px 12px #000}
+#tk.mid{justify-content:safe center;padding-top:calc(env(safe-area-inset-top) + 56px);padding-bottom:12px}#tk.mid .tk-dlg{margin-bottom:0}   /* a cup at the tavern: the box in the middle of the screen (user, 2026-12-29) */
 #shell:has(#tk) #sh-coach{display:none}
 #tk .tk-top i{flex:1;font:italic 600 17px var(--serif)}#tk .tk-top .sb{background:#0c131b;border:1px solid rgba(226,178,76,.7);color:#e9e4d3;border-radius:6px;font:700 12px system-ui;min-height:34px;padding:4px 12px}
 #tk .tk-dlg{position:relative;margin:0 8px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:10px;padding:12px;background:rgba(16,24,34,.97);border:1px solid rgba(217,178,90,.7);border-radius:6px;box-shadow:inset 0 0 0 3px rgba(12,19,27,.9),inset 0 0 0 4px rgba(217,178,90,.22),0 8px 22px rgba(0,0,0,.6)}
@@ -1061,11 +1062,11 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       p ? btn('Follow the road (' + pathDays(ST.world.location, p) + ' day' + (pathDays(ST.world.location, p) > 1 ? 's' : '') + ')', () => travel(p), 'pri full') : h('div', { class: 'dim', text: 'You cannot get there from here yet.' })]);
   }
   // ---------- talk as scenes (design/scene_polish.md, phase 5): a conversation plays in the scene's dialogue box over the dimmed map ----------
-  // talkScene({ place, lines: [{ who, text } | 'narration'], choices: [{ label, fn, sub, need, pri, heard }], onLeave }). Lines type out at the
+  // talkScene({ place, lines: [{ who, text } | 'narration'], choices: [{ label, fn, sub, need, pri, heard }], onLeave, mid }) (mid: the box in the middle, not at the bottom). Lines type out at the
   // scene text speed (window.TXT): a tap finishes a line, the next goes on. The choices come with the last line. Leave closes it at any time.
   let TK = null;
   function talkScene(o) {
-    closeTalk(); closeSheet(); const root = $('shell') || document.body, el = h('div', { id: 'tk' });
+    closeTalk(); closeSheet(); const root = $('shell') || document.body, el = h('div', { id: 'tk', class: o.mid ? 'mid' : '' });
     const lines = (o.lines || []).filter(l => l && (typeof l === 'string' || l.text)).map(l => typeof l === 'string' ? { who: null, text: l } : l);
     const all = lines.map(l => (l.who ? l.who + ': ' : '') + l.text).concat((o.choices || []).map(c => '[' + c.label + (c.need ? ' \u2014 ' + c.need : '') + ']'));
     el.dataset.all = all.join(' | ');
@@ -1326,7 +1327,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     (sc.lines || []).forEach(l => L.push({ who: l.who, text: l.text })); if (sc.narr) L.push(sc.narr);
     if (sc.found && sc.found.length) L.push('On your map: ' + sc.found.join(', '));
     if (sc.choice) L.push(sc.choice.text);
-    talkScene({ place: ((C.NODES[id] || {}).name || sc.title), lines: L,
+    talkScene({ place: ((C.NODES[id] || {}).name || sc.title), mid: true, lines: L,
       choices: (sc.choice ? sc.choice.options.map(o => ({ label: o.label, sub: o.hint || null, fn: () => tavernChoose(o.id, id) })) : []).concat([{ label: 'Finish your drink', fn: () => { closeTalk(); render(); } }]),
       onLeave: () => render() });
   }
@@ -1336,7 +1337,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const L = r.rumour ? r.rumour.lines.map(l => ({ who: l.who, text: l.text })) : ['Nothing more is said. The evening goes on.'];
     if (r.found.length) L.push('On your map: ' + r.found.join(', ')); if (r.gold) L.push((r.gold > 0 ? '+' : '') + r.gold + ' g');
     S.visibleChanges(ST, r.changes).forEach(c => L.push(fname(c.faction) + ' ' + (c.delta > 0 ? '+' : '') + c.delta + ' (now ' + S.tierOf(c.to).name + ')'));
-    talkScene({ place: 'The room reacts', lines: L, choices: [{ label: 'Close', fn: () => { closeTalk(); render(); } }], onLeave: () => render() });
+    talkScene({ place: 'The room reacts', mid: true, lines: L, choices: [{ label: 'Close', fn: () => { closeTalk(); render(); } }], onLeave: () => render() });
   }
   function decide(choiceId, optId) {
     const ch0 = C.CHOICES[choiceId];
