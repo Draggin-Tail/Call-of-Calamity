@@ -2407,7 +2407,7 @@ function springChain(first,m){
     const tiles=new Set(SH.footprint(A,own,at0,inb).map(([x,y])=>x+','+y)),foes=alive().filter(f=>f.team!==r.team);
     let hit=alive().filter(f=>onTiles(f,tiles));
     if(A.snap){const v=n===0&&m?m:foes.filter(f=>dist(f,at0)<=A.snap).sort((p,q)=>(q===own.quarry)-(p===own.quarry)||dist(p,at0)-dist(q,at0))[0];hit=v&&v.hp>0?[v]:[]}
-    if(window.FX)FX.spring(r.x,r.y);say(n||!m?`${A.n} is set off`+(n?' too':''):`${m.n} springs ${A.n}!`);EV({ev:'spring',tgt:(hit[0]||m||own).n,tt:tm(hit[0]||m||own),src:own.n,st:tm(own),ab:r.a,x:r.x,y:r.y,link:n});
+    if(window.FX)FX.spring(r.x,r.y,r.a);say(n||!m?`${A.n} is set off`+(n?' too':''):`${m.n} springs ${A.n}!`);EV({ev:'spring',tgt:(hit[0]||m||own).n,tt:tm(hit[0]||m||own),src:own.n,st:tm(own),ab:r.a,x:r.x,y:r.y,link:n});
     for(const f of hit)if(f.hp>0)trapHit(A,r.a,own,f,mult);
     if(A.oil)LO.oilLay(oils,[...tiles].map(k=>k.split(',').map(Number)).filter(([x,y])=>inb(x,y)&&!ROCKS.includes(x+','+y)),own,A);
     if(A.ignite)for(const o of oils.filter(o=>o.team===r.team&&tiles.has(o.x+','+o.y))){const f=at(o.x,o.y);if(f)oilFlare(f);const i=oils.indexOf(o);if(i>=0)oils.splice(i,1)}
@@ -2438,7 +2438,7 @@ function trapCheck(m){ // true when the mover sprang a one-shot trap (hazards th
     if(A.chain){stop=true;springChain(r,m);continue}
     traps.splice(traps.indexOf(r),1);stop=true;
     const tiles=new Set(SH.footprint(A,own,{x:r.x,y:r.y},inb).map(([x,y])=>x+','+y));
-    if(window.FX)FX.spring(r.x,r.y);say(`${m.n} springs ${A.n}!`);EV({ev:'spring',tgt:m.n,tt:tm(m),src:own.n,st:tm(own),ab:r.a,x:r.x,y:r.y});
+    if(window.FX)FX.spring(r.x,r.y,r.a);say(`${m.n} springs ${A.n}!`);EV({ev:'spring',tgt:m.n,tt:tm(m),src:own.n,st:tm(own),ab:r.a,x:r.x,y:r.y});
     for(const f of alive().filter(f=>onTiles(f,tiles)))trapHit(A,r.a,own,f);
   }
   if(any)checkEnd();return stop;

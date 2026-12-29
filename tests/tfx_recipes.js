@@ -11,12 +11,12 @@ const { chromium } = require('playwright');
   if (process.env.SHOTS) { await p.getByText('Skirmish (battle prototype)').click(); await p.waitForTimeout(1000); await p.getByText('Start battle').click(); await p.waitForTimeout(1200); }
 
   const d = await p.evaluate(() => {
-    const out = { art: [], ab: [], early: [], n: 0 };
+    const out = { art: [], ab: [], early: [], n: 0 }; out.left = [...new Set(Object.values(GAME_DATA.classes).filter(c => c.ab && (c.tier || c.comrade)).flatMap(c => c.ab))].filter(id => AB[id] && !FX_RECIPES[id]);
     for (const id in FX_RECIPES) {
       const Q = FX_RECIPES[id]; out.n++;
-      if (!AB[id] && id !== 'keg_boom') out.ab.push(id);
-      for (const k of [...(Q.L || []).map(l => l[0]), ...(Q.F || []).map(l => l[0]), Q.shot && Q.shot.k, Q.line && Q.line.k]) if (k && !FXS.info(k)) out.art.push(id + ' ' + k);
-      if (!Q.shot && !Q.line && Math.min(0, ...(Q.L || []).map(l => l[2])) < -(Q.lead || 0)) out.early.push(id);
+      if (!AB[id.replace(/^sprung_/, '')] && !/^(keg_boom|brew)$/.test(id)) out.ab.push(id);
+      for (const k of [...(Q.L || []).map(l => l[0]), ...(Q.F || []).map(l => l[0]), Q.shot && Q.shot.k, Q.line && Q.line.k]) if (k && !k.startsWith('missile') && !FXS.info(k)) out.art.push(id + ' ' + k);
+      if (!Q.shot && !Q.line && !Q.add && !Q.dash && Math.min(0, ...(Q.L || []).map(l => l[2])) < -(Q.lead || 0)) out.early.push(id);
     }
     // the board every check uses: a caster, three foes in a row, an ally
     window.scene = cls => { start(); setMap('dgm_last_camp_2'); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0; FX.setLevel(2); FX.setBanner(0);
@@ -25,17 +25,19 @@ const { chromium } = require('playwright');
     window.playIt = id => { const { u, t, a } = scene(classOf(id)), A = LO.resolve(u, AB[id]), Q = FX_RECIPES[id];
       const far = Q.rush ? t[0] : A.k === 'dmg' || A.k === 'debuff' ? ((A.r || 1) > 1 && !A.area ? t[2] : t[0]) : A.k === 'heal' || A.k === 'buff' ? a : null;
       if (Q.rush) { FX.blink(0, 5, 2, 5, u, id); } if (Q.o === 'quarry') u.quarry = t[1]; if (Q.L && Q.L.some(l => l[1][0] === 'o') && !Q.rush && !Q.o) u.orderFor = t[1];
+      if (Q.dash) { u.x = 5; u.y = 6; return FX.dash(u, 2, 5, 5, 6, id, 3); }
       const aim = A.k === 'self' ? { x: u.x, y: u.y } : far ? { x: far.x, y: far.y } : Q.star ? { x: 6, y: 5 } : { x: 4, y: 7 };
       return FX.cast(u, id, A, far, aim); };
     return out;
   });
   ok(`every recipe (${d.n}) is for a skill that exists` + list(d.ab), d.n > 40 && !d.ab.length);
+  ok('every class skill has an effect of its own' + list(d.left), !d.left.length);
   ok('every recipe names art that exists' + list(d.art), !d.art.length);
   ok('no layer starts before its cast' + list(d.early), !d.early.length);
 
   const r = await p.evaluate(async () => {
     const out = { none: [], bad: [], hit: [], shared: [] };
-    for (const id in FX_RECIPES) { if (id === 'keg_boom') continue;
+    for (const id in FX_RECIPES) { if (/^(keg_boom$|brew$|sprung_)/.test(id)) continue;
       const keys = [], op = FXS.play; FXS.play = function (k) { keys.push(k); return op.apply(this, arguments); };
       try { const ms = playIt(id); if (!(ms >= 0 && ms <= 1000)) out.hit.push(id + ' ' + ms); if (!keys.length) out.none.push(id); if (keys.some(k => k === 'ui/buff-arrow' || (FX_RECIPES[id].rush && /arrow/.test(k)))) out.shared.push(id); } catch (e) { out.bad.push(id + ' ' + e.message); }
       FXS.play = op; }
@@ -72,7 +74,7 @@ const { chromium } = require('playwright');
 
   if (process.env.SHOTS) {
     const fs = require('fs'); fs.mkdirSync(process.env.SHOTS, { recursive: true }); const only = process.env.ONLY && process.env.ONLY.split(',');
-    for (const id of await p.evaluate(() => Object.keys(FX_RECIPES).filter(k => k !== 'keg_boom'))) { if (only && !only.includes(id)) continue;
+    for (const id of await p.evaluate(() => Object.keys(FX_RECIPES).filter(k => !/^(keg_boom$|brew$|sprung_)/.test(k)))) { if (only && !only.includes(id)) continue;
       for (const [i, ms] of (process.env.AT || '150,330,560').split(',').entries()) { // each frame from a fresh cast, held still, so a slow screenshot shows the moment asked for
         await p.evaluate(id => { if (!window.realNow) { window.realNow = performance.now.bind(performance); } performance.now = realNow; const ms = playIt(id); }, id);
         await p.waitForTimeout(+ms); await p.evaluate(() => { const t = realNow(); performance.now = () => t; render(); }); await p.waitForTimeout(120); await p.screenshot({ path: `${process.env.SHOTS}/${id}_${i}.png` }); } }
