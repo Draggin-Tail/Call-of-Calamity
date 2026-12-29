@@ -14,6 +14,9 @@
     boss_pity: { circle: 'arcane/magic-circle:ember', cast: 'derived/pact_blood', hit: 'derived/pact_blood', drainFly: 'derived/drain_wisp' },
     boss_mercy: { circle: 'arcane/magic-circle:ember', cast: 'derived/pact_blood' },
     boss_hurt: { circle: 'arcane/magic-circle:ember', cast: 'derived/pact_blood' },
+    boss_still: { circle: 'arcane/magic-circle:spirit', cast: 'water/water-cast' }, boss_wave: { circle: 'arcane/magic-circle:spirit', cast: 'water/water-geyser' },
+    boss_drops: { circle: 'arcane/magic-circle:spirit', cast: 'water/water-cast' }, boss_spill: { circle: 'arcane/magic-circle:spirit', cast: 'water/water-cast' },
+    boss_knife: { circle: 'arcane/magic-circle:ember', cast: 'derived/pact_blood' }, boss_spikes: { circle: 'arcane/magic-circle:ember', cast: 'derived/pact_blood' },
     boss_fold: { hit: 'derived/void_slash' }
   };
   if (window.FX_MAP) window.FX_MAP.byAbility = Object.assign({}, window.FX_MAP.byAbility, ART);
@@ -88,9 +91,9 @@
   const FXB = window.FXB = {
     gather(u, kind) {
       const k = K(); if (!k) return;
-      if (kind === 'pour') { stream(k, u, { n: 34, dur: 1500, turn: 2.2, col: '#58b8e0', core: '#e4fbff' }); splash(k, u.x, u.y, 300, '#9fe2f5', 9, .5); splash(k, u.x, u.y, 900, '#9fe2f5', 12, .7); k.sheetAt('water/water-cast', u.x, u.y, { at: k.T(700) }); }
+      if (kind === 'pour' || kind === 'wave' || kind === 'still') { stream(k, u, { n: 34, dur: 1500, turn: 2.2, col: '#58b8e0', core: '#e4fbff' }); splash(k, u.x, u.y, 300, '#9fe2f5', 9, .5); splash(k, u.x, u.y, 900, '#9fe2f5', 12, .7); k.sheetAt('water/water-cast', u.x, u.y, { at: k.T(700) }); }
       else if (kind === 'mercy') { stream(k, u, { n: 26, dur: 1500, turn: 1.1, col: '#e8dcc0', core: '#ffffff' }); wave(k, u, { at: 0, dur: 900, reach: 2.6, col: '#c9b98f' }); k.addT(500, 1000, (g, p) => { const [x, y, R] = heart(k, u); g.globalAlpha = Math.sin(p * Math.PI); g.strokeStyle = '#fff6dd'; g.lineWidth = R * .06; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x - s * R * .9, y - R * (.3 + p * .5)); g.lineTo(x + s * R * .9, y - R * (1.7 + p * .3)); g.stroke(); } }); }
-      else if (kind === 'beams' || kind === 'dawn' || kind === 'weep') { stream(k, u, { n: 34, dur: 1500, turn: kind === 'weep' ? -1.8 : 1.8, col: '#ffbf4d', core: '#fffdf0' }); k.sheetAt('holy/holy-cast', u.x, u.y, { at: k.T(500), big: u.size ? 1.7 : 1 }); if (kind === 'beams') for (const s of units.filter(q => q.obj === 'lamp' && q.hp > 0)) k.sheetAt('holy/divine-beam', s.x, s.y, { at: k.T(700), big: .9 }); }
+      else if (kind === 'beams' || kind === 'dawn' || kind === 'weep' || kind === 'halo' || kind === 'flare') { stream(k, u, { n: 34, dur: 1500, turn: kind === 'weep' ? -1.8 : 1.8, col: '#ffbf4d', core: '#fffdf0' }); k.sheetAt('holy/holy-cast', u.x, u.y, { at: k.T(500), big: u.size ? 1.7 : 1 }); if (kind === 'beams') for (const s of units.filter(q => q.obj === 'lamp' && q.hp > 0)) k.sheetAt('holy/divine-beam', s.x, s.y, { at: k.T(700), big: .9 }); }
       else if (kind === 'hurt') { stream(k, u, { n: 40, dur: 1700, turn: -2.8, col: '#a01428', core: '#ff9a86' }); k.sheetAt('derived/pact_blood', u.x, u.y, { at: k.T(500), big: 1.4 }); }
       else return;
       k.settle(900);
@@ -128,6 +131,16 @@
         k.addT(at + 300, 1300, (g, p) => { const [x, y, R] = heart(k, u); k.glow(g, x, y, R * (1 + Math.sin(p * Math.PI) * 1.7), '#e0263f', .8 * Math.sin(p * Math.PI)); });
         k.quake(at + 120, 900, 4); k.settle(2100); return k.T(at + 260);
       }
+      const foes = hit.filter(v => v.team !== u.team);
+      if (kind === 'drops') { k.flash(200, '#7fd4f2', .12); tiles.forEach(([x, y], i) => { k.addT(i * 70, 240, (g, p) => { const [px, py, R] = k.pt(x, y, 0), h = R * 5 * (1 - p * p); g.globalAlpha = .9; g.fillStyle = '#8fdcf4'; g.beginPath(); g.ellipse(px, py - h, R * .22, R * .5, 0, 0, 7); g.fill(); g.fillStyle = '#e6fbff'; g.beginPath(); g.ellipse(px, py - h + R * .12, R * .1, R * .24, 0, 0, 7); g.fill(); }); const at = 230 + i * 70; ground(k, x, y, at, 700, 'rgba(70,180,225,.95)', .9); splash(k, x, y, at, '#bff0ff', 12, 1.1); k.sheetAt('water/water-geyser', x, y, { at: k.T(at + 160), big: .55 }); }); k.quake(230, 220, 2.5); k.settle(800); return k.T(260); }
+      if (kind === 'spill' || kind === 'wave') { const wide = kind === 'wave', by = tiles.slice().sort((a, b) => far(a) - far(b)); by.forEach(([x, y], i) => { const at = 80 + far([x, y]) * (wide ? 70 : 60); ground(k, x, y, at, wide ? 1200 : 750, 'rgba(70,180,225,.95)', .9); splash(k, x, y, at + 40, i % 2 ? '#8fdcf4' : '#e6fbff', wide ? 12 : 8, wide ? 1.3 : .8); if (wide && i % 3 === 0) k.sheetAt('water/water-geyser', x, y, { at: k.T(at + 120), big: .8 }); }); foes.forEach((v, i) => k.sheetAt('impacts/crit-hit:spirit', v.x, v.y, { at: k.T(260 + i * 50) })); if (wide) { k.flash(200, '#7fd4f2', .28); wave(k, u, { at: 0, dur: 900, reach: 6, col: '#3c9ccc', core: '#d8f8ff' }); } k.quake(200, wide ? 700 : 220, wide ? 6 : 2.5); k.settle(wide ? 1500 : 800); return k.T(wide ? 380 : 240); }
+      if (kind === 'still') { k.flash(150, '#cfe6ee', .3); tiles.forEach(([x, y], i) => ground(k, x, y, 60 + (i % 5) * 50, 1500, 'rgba(190,225,240,.95)', .8)); foes.forEach((v, i) => { wave(k, v, { at: 200 + i * 90, dur: 900, reach: 1.9, col: '#a8d8ea', core: '#ffffff' }); k.sheetAt('derived/soothe_motes', v.x, v.y, { at: k.T(200) }); }); k.settle(1300); return k.T(300); }
+      if (kind === 'knife') { ((more && more.rays) || []).forEach(([a, b], i) => k.addT(60 + i * 120, 420, (g, p) => { const A = k.pt(a[0], a[1], 0), Z = k.pt(b[0], b[1], 0), R = A[2], h = ease(Math.min(1, p * 2.4)), t = Math.max(0, p * 1.6 - .6), P = q => [A[0] + (Z[0] - A[0]) * q, A[1] + (Z[1] - A[1]) * q - R * .5]; const s = P(t), e = P(h), nx = -(Z[1] - A[1]), ny = Z[0] - A[0], l = Math.hypot(nx, ny) || 1; for (const [w, c] of [[.42, '#8c1220'], [.26, '#f4ead2'], [.1, '#ffffff']]) { g.fillStyle = c; g.beginPath(); g.moveTo(...s); g.lineTo((s[0] + e[0]) / 2 + nx / l * R * w, (s[1] + e[1]) / 2 + ny / l * R * w); g.lineTo(...e); g.lineTo((s[0] + e[0]) / 2 - nx / l * R * w * .4, (s[1] + e[1]) / 2 - ny / l * R * w * .4); g.fill(); } })); tiles.forEach(([x, y]) => ground(k, x, y, 120, 600, 'rgba(190,30,40,.9)', .7)); foes.forEach((v, i) => k.sheetAt('impacts/blood-splat', v.x, v.y, { at: k.T(220 + i * 60), big: .5 })); k.quake(160, 220, 3.5); k.settle(800); return k.T(200); }
+      if (kind === 'spikes') { tiles.forEach(([x, y], i) => { ground(k, x, y, i * 25, 800, 'rgba(120,16,30,.95)', .85); k.sheetAt('derived/bone_spikes', x, y, { at: k.T(200 + i * 30), big: .85 }); }); k.quake(190, 280, 4); k.settle(900); return k.T(240); }
+      if (kind === 'spark' || kind === 'sparks') { k.flash(180, '#fff0b8', .14); tiles.forEach(([x, y], i) => { ground(k, x, y, 120 + i * 20, 800, 'rgba(255,214,110,.95)', .85); splash(k, x, y, 200 + i * 20, '#ffe9a8', 7, .9); }); foes.forEach((v, i) => k.sheetAt('holy/holy-smite', v.x, v.y, { at: k.T(240 + i * 50), big: .8 })); k.quake(220, 220, 2.5); k.settle(850); return k.T(260); }
+      if (kind === 'lance' || kind === 'lances') { k.flash(80, '#fff0b8', .16); ((more && more.rays) || []).forEach(([a, b], i) => beam(k, a, b, 40 + i * 120)); tiles.forEach(([x, y]) => ground(k, x, y, 100, 700, 'rgba(255,214,110,.95)', .7)); k.quake(120, 220, 3); k.settle(900); return k.T(180); }
+      if (kind === 'flare') { const at = 200; k.flash(at, '#fff3c8', .4); tiles.forEach(([x, y], i) => ground(k, x, y, at + (i % 7) * 30, 1200, 'rgba(255,224,140,.95)', .85)); foes.forEach((v, i) => { wave(k, v, { at: at + i * 90, dur: 800, reach: 2, col: '#ffc85a', core: '#fffbe8' }); k.sheetAt('holy/holy-nova', v.x, v.y, { at: k.T(at + 60 + i * 90), big: .8 }); }); k.quake(at, 420, 4); k.settle(1300); return k.T(at + 100); }
+      if (kind === 'halo') { const at = 220; k.flash(at, '#fff0b8', .45); for (const [t, reach] of [[at, 4], [at + 160, 6.5], [at + 320, 9]]) wave(k, u, { at: t, dur: 1000, reach, col: '#ffc85a', core: '#fffbe8' }); tiles.forEach(([x, y], i) => { ground(k, x, y, at + far([x, y]) * 50, 1300, 'rgba(255,196,90,.95)', .85); if (i % 3 === 0) splash(k, x, y, at + far([x, y]) * 50, '#ffe9a8', 9, 1.4); }); foes.forEach((v, i) => k.sheetAt('holy/holy-smite', v.x, v.y, { at: k.T(at + 120 + i * 50) })); k.quake(at, 620, 6); k.settle(1600); return k.T(at + 140); }
       if (kind === 'beams') { // every lit pillar throws a bar of daylight along its lane
         const at = 260; k.flash(at, '#fff0b8', .5); ((more && more.rays) || []).forEach(([a, b], i) => beam(k, a, b, at + i * 110));
         tiles.forEach(([x, y], i) => ground(k, x, y, at + (i % 7) * 40, 1300, 'rgba(255,214,110,.95)', .75));
@@ -147,6 +160,20 @@
       return 0;
     },
 
+    // what is lit pours into whoever it mends
+    mend(lamps, who) {
+      const k = K(); if (!k) return; const from = lamps.map(s => [s.x, s.y]);
+      who.forEach((u, j) => { const near = u.size ? from : from.slice().sort((a, b) => k.dist(u, { x: a[0], y: a[1] }) - k.dist(u, { x: b[0], y: b[1] })).slice(0, 1);
+        near.forEach((s, i) => k.addT(i * 110 + j * 60, 1300, (g, p) => { const A = k.pt(s[0], s[1], 0), [hx, hy, R] = heart(k, u), x0 = A[0], y0 = A[1] - R * 2.1, mx = (x0 + hx) / 2, my = Math.min(y0, hy) - R * 1.1, f = Math.min(1, p * 5, (1 - p) * 3.5), P = q => [(1 - q) * (1 - q) * x0 + 2 * q * (1 - q) * mx + q * q * hx, (1 - q) * (1 - q) * y0 + 2 * q * (1 - q) * my + q * q * hy], head = Math.min(1, p * 2.4);
+          g.lineCap = 'round'; for (const [w, c, al] of [[.42, '#ffb43a', .3], [.2, '#ffd873', .75], [.07, '#fffdf0', 1]]) { g.globalAlpha = al * f; g.strokeStyle = c; g.lineWidth = R * w; g.beginPath(); for (let n = 0; n <= 18; n++) { const q = P(head * n / 18); n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); } g.stroke(); }
+          for (let n = 0; n < 4; n++) { const t = (p * 1.7 + n / 4) % 1; if (t > head) continue; const q = P(t); g.globalAlpha = f; g.fillStyle = '#fffdf0'; g.beginPath(); g.arc(q[0], q[1], R * .12, 0, 7); g.fill(); }
+          g.globalAlpha = 1; k.glow(g, x0, y0, R * 1.1, '#ffe9a8', .8 * f); }));
+        k.addT(420 + j * 60, 1000, (g, p) => { const [x, y, R] = heart(k, u); k.glow(g, x, y, R * (u.size ? 2.4 : 1.2), '#ffe28a', .75 * Math.sin(p * Math.PI)); }); });
+      k.settle(1100);
+    },
+
+    // a dark pillar catches
+    light(s) { const k = K(); if (!k) return; const at = 700 + (s.x + s.y) % 4 * 220; k.sheetAt('holy/divine-beam', s.x, s.y, { at: k.T(at), big: 1.3 }); splash(k, s.x, s.y, at, '#ffe9a8', 14, 1.8); wave(k, s, { at, dur: 900, reach: 3, col: '#ffc85a', core: '#fffbe8' }); k.settle(at + 700); },
     // a lamp-pillar breaks; the last one lets the night in
     out(s, last) {
       const k = K(); if (!k) return; k.sheetAt('impacts/rock-shatter', s.x, s.y, { big: 1.5 }); splash(k, s.x, s.y, 0, '#ffd98a', 22, 1.5); splash(k, s.x, s.y, 120, '#8a8478', 14, .9); k.flash(0, '#fff0b8', .35); wave(k, s, { at: 40, dur: 1100, reach: 6, col: '#3a3a78', core: '#ffe9b0' }); k.quake(0, 420, 5); k.settle(700);

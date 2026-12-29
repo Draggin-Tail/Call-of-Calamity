@@ -40,9 +40,9 @@
   // Paint a warned attack; it lands only after every foe has had a turn to get clear.
   function paint(u, R, what, line) {
     const wait = Math.max(0, ...alive().filter(f => f.team !== u.team && !f.obj && !f.follows).map(f => (CR.turn.meterThreshold - f.meter) / sp(f)));
-    u.cast = { a: R.ability, t: null, tile: null, meter: 0, need: Math.max(R.need, Math.floor(wait * sp(u)) + 1), meta: null, conf: false, boss: what };
-    u.rushWait = B.def.phases[B.phase].rushEvery - 1;
-    u.hasMovedThisTurn = true; // it stands while the attack builds
+    u.cast = { a: R.ability, t: null, tile: null, meter: 0, need: R.quick || Math.max(R.need, Math.floor(wait * sp(u)) + 1), meta: null, conf: false, boss: what };
+    if (!R.quick) u.rushWait = B.def.phases[B.phase].rushEvery - 1;
+    if (!R.quick) u.hasMovedThisTurn = true; // it stands while the attack builds
     say(line);
     EV({ ev: 'cast', actor: u.n, ab: R.ability });
     if (window.FX && FX.chargeStart) FX.chargeStart(u, R.ability, null);
@@ -395,10 +395,15 @@
     if (!B.loose) for (const s of fallen()) { s.down = (s.down || 0) + 1; if (s.down >= B.def.rise.turns) { rise(s, B.def.rise.hp); if (window.FX && window.FXB) FXB.rise(s); say(`${s.n} gets up again`); } }
     if (F.size && B.def.hold) { await guard(u); if (u.hp <= 0 || over || !B) return; }
     if (u.cast || !F.plan || u.st.confused > 0 || u.st.charm > 0) return;
-    if (u.rushWait > 0) { u.rushWait--; return; }
+    const big = !(u.rushWait > 0); if (!big) u.rushWait--;
     if (isBlocked(u, 'ability') || apNow() - spent < 2) return;
     const foes = prey(u); if (!foes.length) return;
+    if (!big) return quick(u, F, foes);
     let what = F.plan[(B.step || 0) % F.plan.length];
+    for (let i = 0; B.def[what].shape; i++) { // with no one in its reach, the next of its great attacks; failing those, a small one
+      const S = shape(u, B.def[what].shape, foes); if (S.tiles.length) return marked(u, what, S);
+      B.step = (B.step || 0) + 1; if (i >= F.plan.length) return quick(u, F, foes); what = F.plan[B.step % F.plan.length];
+    }
     if (B.def.lamps) return lightTurn(u, F, foes, what);
     if (what === 'mercy' && !foes.some(f => dist(u, f) <= 3)) what = 'hurt'; // no one near enough for the blades
     B.step = (B.step || 0) + 1;
@@ -407,6 +412,33 @@
     spent += AB[R.ability].c;
     paint(u, R, { tiles: [...tiles.values()], kind: what, pose: R.pose }, R.warn);
     return begin(u, R, what);
+  }
+  // Between the great attacks (F.plan) come small ones (F.quick), one each of its turns: a few hexes, and a short cast that only the
+  // quickest get clear of (def[kind].quick: the meter it needs, 100 being a whole turn of its own). It still moves and strikes in the same turn.
+  function quick(u, F, foes) {
+    if (!F.quick) return;
+    for (let i = 0; i < F.quick.length; i++) { const what = F.quick[(B.qstep || 0) % F.quick.length], S = shape(u, B.def[what].shape, foes); B.qstep = (B.qstep || 0) + 1; if (S.tiles.length) return marked(u, what, S); }
+  }
+  function marked(u, what, S) {
+    const R = B.def[what]; if (!R.quick) B.step = (B.step || 0) + 1; if (!S.tiles.length) return;
+    spent += AB[R.ability].c;
+    paint(u, R, { tiles: S.tiles, kind: what, pose: R.pose, rays: S.rays, quick: !!R.quick }, R.warn);
+    if (!R.quick) return begin(u, R, what);
+    const A = AB[R.ability]; if (window.FX && FX.announce && FX.wantsPrelude && FX.wantsPrelude(A)) { FX.announce(A.n, FX.incantFor(R.ability)); return sleep(650); } // a word or two, without holding up the fight
+  }
+  // The ground a marked attack covers. type: 'spots' (the hex under each), 'tri' (that and two beside it), 'disc', 'lane' (from it, through them, len hexes), 'ring' (lo to hi).
+  // marks: how many foes; pick: 'near', 'far', 'hurt', or each in turn.
+  function shape(u, S, foes) {
+    const tiles = new Map(), rays = [], add = t => { if (!covers(u, ...t) && inb(...t) && !VOID.has(t.join()) && open(...t)) tiles.set(t.join(), t); };
+    if (S.type === 'ring') { ring(u, [S.lo, S.hi]).forEach(add); return { tiles: foes.some(f => dist(u, f) <= S.hi + 1) ? [...tiles.values()] : [], rays }; }
+    let by = foes.filter(f => !f.guest && (S.type !== 'lane' || dist(u, f) <= S.len));
+    if (S.pick) by.sort((a, b) => S.pick === 'hurt' ? a.hp / a.max - b.hp / b.max : (S.pick === 'far' ? -1 : 1) * (dist(u, a) - dist(u, b))); else { const n = (B.qstep || 0) % Math.max(1, by.length); by = by.slice(n).concat(by.slice(0, n)); }
+    by.slice(0, S.marks || 1).forEach((f, i) => {
+      if (S.type === 'lane') { const from = bodyCells(u).map(([x, y]) => ({ x, y })).sort((a, b) => hexDist(a, f) - hexDist(b, f))[0], t = ray(from, f, S.len); t.forEach(add); if (t.length) rays.push([[from.x, from.y], t[t.length - 1]]); return; }
+      if (S.type === 'disc') return disc(f, 1).forEach(add);
+      add([f.x, f.y]); if (S.type === 'tri') { const N = nbrs(f.x, f.y), k = ((B.qstep || 0) + i * 2) % 6, a = N[k], b = N.find(t => t !== a && a && hexDist({ x: t[0], y: t[1] }, { x: a[0], y: a[1] }) === 1); if (a) add(a); if (b) add(b); }
+    });
+    return { tiles: [...tiles.values()], rays };
   }
   // It says what it is about to do, as a caster would, while the ground lights up.
   function begin(u, R, what) {
@@ -428,6 +460,7 @@
       if (o.team === u.team) { if (k === 'pour') { const g = Math.min(o.max - o.hp, Math.round(o.max * 0.3)); if (g > 0) { o.hp += g; if (window.FX) FX.num(o, g, { heal: 1 }); } } continue; }
       const h0 = o.hp; hurt(u, o, Math.max(1, Math.round(LO.base(u, A))), A, c.a); took += h0 - Math.max(0, o.hp);
       if (o.hp > 0 && R.fx) applyFx(o, R.fx);
+      if (o.hp > 0 && R.push && !o.guest) forcedMove(o, u, R.push, 'push', { src: u });
       if ((k === 'hurt' || R.pull) && o.hp > 0 && !o.guest) forcedMove(o, u, 2, 'pull', { src: u });
     }
     if (k === 'hurt' && !B.loose && took > 0 && u.hp > 0) { const g = Math.min(u.max - u.hp, Math.round(took * 0.5)); if (g > 0) { u.hp += g; if (window.FX) FX.num(u, g, { heal: 1 }); say(`${u.n} keeps what it took (+${g})`); } }
@@ -435,7 +468,7 @@
     checkEnd();
   }
   // ---- The false dawn (relic_iriel.js): lamp-pillars light the board, throw beams and mend the angel. In the last form they can be broken, and each
-  // one that goes out takes some of the day with it. def.lamps = { at, name, hp, mend, faithful, night }, def.sky = { start, kindled, day: [none lit .. all lit] }.
+  // one that goes out takes some of the day with it. def.lamps = { at, name, hp, mend, grief, night }, def.sky = { start, kindled, day: [none lit .. all lit] }.
   const lamps = () => units.filter(s => s.obj === 'lamp' && s.hp > 0);
   const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   function sky(ms) {
@@ -446,7 +479,7 @@
       const v = B.sky = { wash: mix(from.wash, to.wash, t), top: mix(from.top, to.top, t), low: mix(from.low, to.low, t), stars: from.stars + (to.stars - from.stars) * t, moon: (from.moon || 0) + ((to.moon || 0) - (from.moon || 0)) * t, tint: from.tint && to.tint ? mix(from.tint, to.tint, t) : null, glow: from.glow + (to.glow - from.glow) * t };
       const [r, g, b, a] = v.wash; MOOD = `rgba(${r | 0},${g | 0},${b | 0},${a.toFixed(3)})`;
       if (v.tint) GLOWS = (LOFM.glow || []).map(q => [q[0], q[1], q[2], q[3], v.tint.map(n => n | 0).join(), q[5] * v.glow]);
-      else GLOWS = lamps().map(s => [s.x, s.y, 4.6, 3.4, '255,205,120', v.glow]);
+      else GLOWS = lamps().filter(s => !s.unlit).map(s => [s.x, s.y, 4.6, 3.4, '255,205,120', v.glow]);
       if (B.u.size && !v.tint) GLOWS.push([B.u.x, B.u.y, 3, 5, '255,226,150', v.glow * 0.6 * (lamps().length / S.day.length)]);
       BOSS.backdrop(v);
     };
@@ -458,16 +491,23 @@
     const n = lamps().length; if (n >= B.lit) return;
     for (const s of units.filter(q => q.obj === 'lamp' && q.hp <= 0)) { const k = s.x + ',' + s.y; if (!ROCKS.includes(k)) { if (window.FX && window.FXB) FXB.out(s, !n); ROCKS.push(k); PROPS[k] = 'lamp_ruin'; TSIG = null; } }
     B.lit = n; sky(1400);
-    if (n) { said(L.lines[n - 1]); return; }
-    B.loose = true; const u = B.u, m = B.spared, kept = !!(m && m.hp > 0);
+    const u = B.u, m = B.spared, kept = !!(m && m.hp > 0);
+    if (n) { said(L.lines[n - 1]); if (kept) speak(m.n, L.grief[n - 1]); return; }
+    B.loose = true; speak(u.n.split(',')[0], L.cry);
     said(L.night); u.pa *= kept ? L.power : L.alone; u.ma *= kept ? L.power : L.alone; u.cast = null; u.rushWait = 1;
     if (kept) { const go = units.filter(q => q.baseTeam === 'E' && q !== u && !q.obj && q.hp > 0 && q !== active); if (go.length) { units = units.filter(q => !go.includes(q)); said(L.leave); } }
   }
-  // Every turn of hers, what is lit mends: her own people in the second form, herself in the last.
-  function mend(u) {
-    const L = B.def.lamps, n = lamps().length; if (!n || !B.phase) return;
-    const last = B.phase === B.def.phases.length - 1, who = last ? [u] : alive().filter(q => q.team === u.team && q !== u && !q.obj);
-    for (const q of who) { const g = Math.min(q.max - q.hp, Math.round(q.max * (last ? L.mend : L.faithful) * n)); if (g > 0) { q.hp += g; if (window.FX) FX.num(q, g, { heal: 1 }); if (last) say(`${q.n} mends (+${g})`); } }
+  // In the last form what is lit mends her on every turn of hers.
+  // Someone speaks in the middle of the fight, in the banner a caster's words use.
+  function speak(name, line) {
+    if (!line) return; const me = B; say(`${name}: "${line}"`);
+    if (window.FX && FX.announce) setTimeout(() => { if (B === me && !over) FX.announce(name, line, 1400); }, 600);
+  }
+  function mend(u) { // only what is lit, and they light in the last form
+    const L = B.def.lamps, n = lamps().length; if (!n || B.phase < B.def.phases.length - 1) return;
+    const g = Math.min(u.max - u.hp, Math.round(u.max * L.mend * n)); if (g <= 0) return;
+    u.hp += g; if (window.FX) FX.num(u, g, { heal: 1 }); say(`The lamps feed ${u.n} (+${g})`);
+    if (window.FX && window.FXB) FXB.mend(lamps(), [u]);
   }
   // The straight run of hexes from a through b and on, until rock, a wall or the edge.
   function ray(a, b, len) {
@@ -485,7 +525,7 @@
     const lit = lamps(), rays = [], tiles = new Map(), add = t => { if (!covers(u, ...t)) tiles.set(t.join(), t); };
     if (what === 'beams' && !lit.length) what = 'dawn';
     if (what === 'beams') for (const s of lit) { // from each lamp, through the nearest foe it can see
-      const f = foes.slice().sort((a, b) => hexDist(s, a) - hexDist(s, b)).find(f => hexDist(s, f) <= B.def.beams.len && ray(s, f, B.def.beams.len).some(t => covers(f, ...t)));
+      const f = foes.filter(f => !f.guest).sort((a, b) => hexDist(s, a) - hexDist(s, b)).find(f => hexDist(s, f) <= B.def.beams.len && ray(s, f, B.def.beams.len).some(t => covers(f, ...t)));
       if (f) { const t = ray(s, f, B.def.beams.len); t.forEach(add); rays.push([[s.x, s.y], t[t.length - 1]]); }
     }
     if (what === 'weep') { // whoever grieves, then whoever is hurt worst
@@ -540,14 +580,16 @@
     form(i); BOSS.setFloor();
     for (const s of fallen()) rise(s, 1);
     for (const a of F.arrive || []) follower(a);
-    if (F.bare) for (const s of lamps()) s.shut = false;
+    if (F.bare) for (const s of lamps()) { s.shut = s.unlit = false; if (window.FX && window.FXB) FXB.light(s); }
     if (F.leaves && F.leaves.hide) { // the man it came through: it will not leave him lying where anyone can reach him
       const L = F.leaves, p = free(old.x, old.y + 1) || free(old.x, old.y), s = mk(Object.assign({}, toBuild(L.class), { level: B.u.lvl, name: L.name, race: L.race, sex: L.sex }), 'E', p[0], p[1]);
       s.guest = L.id; s.follows = true; s.spared = s.prone = s.pushImmune = s.veiled = true; s.mv = 0; s.sex = L.sex; s.max = Math.round(s.max * L.hp); s.hp = Math.round(s.max * L.left); s.ab = []; s.meter = 0; units.push(s); B.spared = s; // follows no one: he never gets a turn
       if (SCENE) { SCENE.cast[L.id] = s; s.cid = L.id; s.inScene = true; }
     } else if (F.leaves) { // the man it came through lies where it left him
       const L = F.leaves, p = (L.at ? free(...L.at) : free(B.u.x - 2, B.u.y + 2)) || free(old.x, old.y), s = mk(Object.assign({}, toBuild(L.class), { level: B.u.lvl, name: L.name, race: L.race, sex: L.sex }), 'P', p[0], p[1]);
-      s.guest = L.id; s.gmode = 'stay'; s.spared = true; s.prone = !L.sits; s.mv = 0; s.sex = L.sex; s.max = Math.round(s.max * L.hp); s.hp = Math.round(s.max * L.left); s.meter = 0; units.push(s); B.spared = s;
+      const was = SCENE && SCENE.cast[L.id]; if (was && was !== s) { s.x = was.x; s.y = was.y; units = units.filter(q => q !== was); SCENE.cast[L.id] = s; s.cid = L.id; s.inScene = true; s.portrait = was.portrait; } // she was in the scene already
+      s.guest = L.id; s.follows = true; s.spared = true; // follows no one: never a turn of her own
+      s.prone = !L.sits; s.mv = 0; s.sex = L.sex; s.max = Math.round(s.max * L.hp); s.hp = Math.round(s.max * L.left); s.meter = 0; units.push(s); B.spared = s;
     }
     dress(i);
     if (!(window.FX && window.FXB && FXB.change(B.u, i)) && window.FX && FX.summon) for (const [x, y] of bodyCells(B.u)) FX.summon(x, y);
@@ -610,7 +652,7 @@
       const level = (BATTLE.enemyBuilds[0] || {}).level || 1; // the boss comes at the party's average level
       const sc = BOSS.scale(def, level, foes.length);
       B = { u, def, phase: 0, sc, foeSpd: foes.reduce((n, f) => n + f.spd, 0) / Math.max(1, foes.length) };
-      if (def.lamps) { PROPS = Object.assign({}, PROPS); for (const s of lamps()) s.shut = s.veiled = true; B.lit = lamps().length; } // out of reach until the last form (F.bare)
+      if (def.lamps) { PROPS = Object.assign({}, PROPS); for (const s of lamps()) s.shut = s.veiled = s.unlit = true; B.lit = lamps().length; } // dark, and out of reach, until the last form (F.bare)
       if (def.forms) { u.bossDef = def; steady(u); form(0); u.sex = def.phases[0].sex; def.company.filter(a => !(spec.without || []).includes(a.id)).forEach(follower); sky(0); return BOSS.setFloor(); }
       u.bossDef = def; u.n = def.name;
       steady(u);
@@ -702,7 +744,7 @@
       const A = AB[c.a]; if (!A.show || !window.FX || !FX.wantsPrelude(A)) return null;
       const T0 = c.boss.tiles, near = c.boss.kind === 'mercy' || c.boss.kind === 'dawn', n = Math.max(1, T0.length), mx = T0.reduce((a, t) => a + t[0], 0) / n, my = T0.reduce((a, t) => a + t[1], 0) / n;
       const aim = near ? [u.x, u.y] : T0.slice().sort((a, b) => Math.hypot(a[0] - mx, a[1] - my) - Math.hypot(b[0] - mx, b[1] - my))[0];
-      return FX.prelude(u, c.a, A, null, { x: aim[0], y: aim[1] }, { tiles: T0 });
+      return FX.prelude(u, c.a, A, null, { x: aim[0], y: aim[1] }, { tiles: T0, quick: c.boss.quick });
     },
     // Between two turns: the form has fallen, so its scene plays and the next one rises. True while it does; the turns go on when it ends.
     interlude() {

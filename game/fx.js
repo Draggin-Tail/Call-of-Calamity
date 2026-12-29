@@ -600,12 +600,12 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
         else if (u.fxCharge) u.fxCharge.aim = aim;
         let tiles = [[aim.x, aim.y]]; if (o && o.tiles) tiles = o.tiles; else if (A.area && ctx.footprint) { try { tiles = ctx.footprint(u, A, aim) || tiles; } catch (e) { } }
         lit = [u, t].concat(tiles.map(([x, y]) => ctx.unitOn && ctx.unitOn(x, y))).filter((v, i, a) => v && a.indexOf(v) === i);
-        const line = FX.banner === 2 && (A.ct || 0) > 0 ? (FX.incantFor(id) || INCANT[el] || '') : '';
+        const line = FX.banner === 2 && (A.ct || 0) > 0 && !(o && o.quick) ? (FX.incantFor(id) || INCANT[el] || '') : '';
         if (FX.banner) banner(A.n, line);
         const n = banT;
         sheetAt(P('cast'), u.x, u.y);
         // reading time, not scaled by Fast: about 1.2 s plus 55 ms a character for an incantation (a 60-character line holds 4.5 s)
-        await wait(FX.banner ? (line ? 1200 + 55 * line.length : 900) : T(260));
+        await wait(o && o.quick ? T(420) : FX.banner ? (line ? 1200 + 55 * line.length : 900) : T(260)); // quick: a boss's small attack, its name only
         bannerOff(n);
         if (cam) { // the circle goes off, then on to the target, and there the spell lands
           FX.chargeEnd(u); freed = true; if (seen && (aim.x !== u.x || aim.y !== u.y)) await wait(T(260));
