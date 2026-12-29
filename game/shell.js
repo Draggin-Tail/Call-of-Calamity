@@ -1306,7 +1306,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   function findAct(id, f, a) { // a choice at a place a rumor led to (data/rumor_finds.js)
     const r = C.findAct(ST, f.id, a.id); if (!r.ok) { toast(r.reason, true); return; } if (r.enc) return briefing(r.enc);
-    autosave(); render(); sheet(f.title, () => [h('div', { text: r.text }), r.gold ? h('div', { class: 'gold', style: 'margin-top:6px', text: '+' + r.gold + ' gold' }) : null,
+    autosave(); render(); sheet(f.title, () => [h('div', { text: r.text }), r.gold ? h('div', { class: 'gold', style: 'margin-top:6px', text: '+' + r.gold + ' gold' }) : null, r.item ? h('div', { class: 'gold', text: 'You find: ' + iname(r.item) }) : null,
       S.visibleChanges(ST, r.changes || []).map(c => h('div', { class: 'dim', text: fname(c.faction) + ' ' + (c.delta > 0 ? '+' : '') + c.delta + ' (now ' + S.tierOf(c.to).name + ')' })), h('div', { style: 'height:8px' }), btn('Continue', () => nodeSheet(id), 'pri full')]);
   }
   function informantAct(id, k, how) {
@@ -1332,6 +1332,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const g = r.regular; if (g) { L.push(g.name + ', ' + g.desc.replace(/\.$/, '') + '.', ...spoken(g.name, g.line)); if (g.aside) L.push(...spoken(g.name, g.aside)); if (g.text) L.push(g.text); L.push(...ch(S.visibleChanges(ST, g.changes || []))); }
     if (r.wanderer) L.push(...spoken(r.wanderer.name, r.wanderer.text));
     const t = r.talk; if (t) L.push(t.who.charAt(0).toUpperCase() + t.who.slice(1) + (t.faction ? ', talking about ' + C.tvName(t.faction) : '') + ':', { who: 'A drinker', text: t.text }, t.narr + (t.saved ? ' (In your dossier.)' : ''));   // who and which faction, then the line
+    if (r.find) L.push({ who: r.find.who, text: r.find.text }, r.find.narr);   // the next piece of a torn map (data/rumor_finds.js)
     (sc.lines || []).forEach(l => L.push({ who: l.who, text: l.text })); if (sc.narr) L.push(sc.narr);
     if (sc.found && sc.found.length) L.push('On your map: ' + sc.found.join(', '));
     if (sc.choice) L.push(sc.choice.text);
@@ -1622,6 +1623,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       r.proof ? h('div', { class: 'card ' + (r.proof.kept ? 'good' : 'badc'), text: r.proof.text }) : null,
       r.wager ? h('div', { class: 'card ' + (r.wager.result === 'won' ? 'good' : 'dim'), text: r.wager.result === 'won' ? 'Your wager came in: ' + C.ARENA_BETS[r.wager.type].name + '. The bookmaker pays ' + r.wager.payout + ' g.' : r.wager.result === 'draw' ? 'A draw: the bookmaker returns your ' + r.wager.stake + ' g.' : 'Your wager on ' + C.ARENA_BETS[r.wager.type].name.toLowerCase() + ' lost (' + r.wager.why + '). The stake is gone.' }) : null,
       r.tourney ? h('div', { class: 'card ' + (r.tourney.out || r.tourney.draw ? 'dim' : 'good') }, h('b', { text: r.tourney.draw ? 'A draw' : r.tourney.out ? 'Out of the Tourney' : r.tourney.champion ? 'Champions of the Sandring' : 'Through to round ' + r.tourney.next }), h('div', { class: 'dim', text: r.tourney.draw ? 'Nobody wins a draw. The round is fought again.' : r.tourney.out ? 'The other teams carry on without you.' : r.tourney.champion ? 'The crowd is on its feet.' : 'The crowd will see you again.' }), r.tourney.stake ? h('div', { class: 'dim', text: r.tourney.stake.payout ? 'Your stake pays ' + r.tourney.stake.payout + ' g.' : 'Your stake on the run is lost.' }) : null) : null,
+      r.findText ? h('div', { class: 'card', text: r.findText }) : null,   // how a rumor's find ended
       (r.bestiary || []).length ? h('div', { class: 'card' }, h('b', { text: 'Bestiary updated' }), r.bestiary.map(x => h('div', { class: 'dim', text: C.BEASTS[x.id].name + ': ' + (x.tier === 1 ? 'now known' : x.tier === 2 ? 'you have seen how it fights' : 'you have learned what hurts it') }))) : null,
       stand.length ? h('div', { class: 'card' }, h('b', { text: 'Reputation' }), stand.map(c => h('div', { class: 'row' }, h('span', { class: 'grow', text: fname(c.faction) }), h('span', { class: c.delta > 0 ? 'good' : 'badc', text: (c.delta > 0 ? '+' : '') + c.delta + ' (' + S.tierOf(c.to).name + ')' })))) : null
     ].filter(Boolean);

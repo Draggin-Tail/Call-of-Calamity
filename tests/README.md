@@ -160,7 +160,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tai_trace AI regression: the tparity fights, each engine's board after every action saved (`SAVE=file`) or compared with a saved run (`BASE=file`), to show an AI change that should change nothing changes nothing. Save the baseline from the old code with `GAME_DIR`. Same env as tparity (`N`, `SIZE`, `SEC`, `PAS`, `WET`, `VERBOSE`) | browser (own server, port 8799) | pass |
 | tbig 7-hex bodies (range, areas, movement, no pushing), the Frost Colossus (stomp rings, ice walls, phases), the Frozen Heart and its hunt | browser | pass |
 | taxe Stairbreaker, the first mythic: the charging Attack, friendly hits, throwing aside, growth with level, no charge on a counter | browser | pass |
-| trumor_finds rumor finds: the Named Beast and the Battlefield Dead: when they are talked of, the place, the choices, the pay, lapsing, saves | node | pass |
+| trumor_finds rumor finds: the Named Beast, the Battlefield Dead, the Wrong Cart, the Torn Map: when they are talked of, the place, the choices, the pay, lapsing, saves | node | pass |
 | trumor_finds_ui the same on the place sheet, the Journal, the briefing, a won fight and stripping the dead | browser | pass |
 | thunt hunts: the tavern rumour, the marked lair, the boss at the party's level and size, the prize, staying dead | browser | pass |
 | tmire the Crowned Mire: warned patches, bog, fire drying it, splitting; the Mire Crown | browser | pass |
