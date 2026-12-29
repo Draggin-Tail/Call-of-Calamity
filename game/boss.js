@@ -424,6 +424,7 @@
     spent += AB[R.ability].c;
     paint(u, R, { tiles: S.tiles, kind: what, pose: R.pose, rays: S.rays, quick: !!R.quick }, R.warn);
     if (!R.quick) return begin(u, R, what);
+    const A = AB[R.ability]; if (window.FX && FX.announce && FX.wantsPrelude && FX.wantsPrelude(A)) { FX.announce(A.n, FX.incantFor(R.ability)); return sleep(650); } // a word or two, without holding up the fight
   }
   // The ground a marked attack covers. type: 'spots' (the hex under each), 'tri' (that and two beside it), 'disc', 'lane' (from it, through them, len hexes), 'ring' (lo to hi).
   // marks: how many foes; pick: 'near', 'far', 'hurt', or each in turn.

@@ -14,6 +14,13 @@ window.FX_INCANT = {
     'Do not hold on. It is only water.',
     'All the hurt in the world, and it runs downhill.'
   ],
+  // the small, quick ones: a few words, said as the ground lights up
+  boss_drops: ['Only water.', 'There, now.', 'Drink.', 'Hush.'],
+  boss_spill: ['Let it run.', 'Mind your feet.', 'It will not hurt.', 'Here. Take some.'],
+  boss_knife: ['Hold still.', 'Nearly done.', 'Just the one cut.', 'Do not look.'],
+  boss_spikes: ['Lie down.', 'Rest here.', 'The ground is soft.', 'Stay a while.'],
+  boss_spark: ['Look up!', 'Catch one!', 'Is it not pretty?', 'Smile!'],
+  boss_lance: ['I see you!', 'You, there! Smile!', 'No hiding!', 'Let me look at you!'],
   boss_flare: [
     'Look here. Look at the light.',
     'You have been in the dark too long.',
