@@ -136,7 +136,7 @@
   // art: Seraphine, her possessed form, Rhys, the Vigil's ranks and Iriel wear stand-ins until their sheets come (matched on the name; Iriel: skin 'iriel').
   const drawn = window.SPR && SPR.hasMon && SPR.hasMon('iriel');
   D.bosses.iriel = {
-    name: 'Seraphine Dawnmere', class: 'cleric', map: 'boss_harrowmere', forms: true, scene: { drop: { form: 2, prop: 'lamp_fallen', at: [6, 6] } }, recover: 1,
+    name: 'Seraphine Dawnmere', class: 'cleric', map: 'boss_harrowmere', forms: true, slows: 0.08, scene: { drop: { form: 2, prop: 'lamp_fallen', at: [6, 6] } }, recover: 1,
     testLevel: 40, partyLv: 40, testGear: 9, gear: 9, // as at the Pilgrim's Well; the party is the user's pick (2026-12-28): class, name, sex, race, passives, secondary
     testParty: [['blood_knight', 'Garrod', 'm', , ['dark_pact', 'bloodied_rage'], 'berserker'], ['ranger', 'Brida', 'f', , ['sharpshooter', 'predator_instinct'], 'tracker'], ['inquisitor', 'Maude', 'f', , ['overflowing_grace', 'absolution'], 'cleric'],
       ['shadowmage', 'Cador', 'm', , ['charge_rush', 'afterimage'], 'wizard'], ['shadowknight', 'Hulda', 'f', , ['dread_armor', 'fortified'], 'necro'], ['assassin', 'Ludo', 'm', , ['opportunist', 'predator_instinct'], 'rogue']],
@@ -157,17 +157,17 @@
     spark: { ability: 'boss_spark', quick: 45, shape: { type: 'tri', marks: 2 }, warn: 'Sparks drift down.', lands: 'The sparks catch.' },
     lance: { ability: 'boss_lance', quick: 45, shape: { type: 'lane', marks: 1, len: 6 }, warn: 'The lamp turns toward someone.', lands: 'The light goes through.' },
     sparks: { ability: 'boss_spark', quick: 45, shape: { type: 'tri', marks: 4 }, warn: 'Sparks drift down.', lands: 'The sparks catch.' },
-    lances: { ability: 'boss_lance', quick: 45, shape: { type: 'lane', marks: 3, len: 6 }, warn: 'Iriel looks at three of you, one after another.', lands: 'The light goes through.' },
+    lances: { ability: 'boss_lance', quick: 45, shape: { type: 'sun', marks: 1, len: 3 }, warn: 'Iriel turns her face up, and light gathers at the tips of her wings.', lands: 'The light bursts out of her, six ways at once.' },
     dawn: { ability: 'boss_dawn', need: 80, pose: 'special1', fx: { blind: 1 }, warn: 'Iriel folds up every wing, like a flower at evening.', lands: 'Every wing opens at once!' },
     weep: { ability: 'boss_weep', need: 80, pose: 'special2', pull: 2, warn: '"You are hurt!" says Iriel, and opens her arms.', lands: 'The light closes round them, and draws them in!' },
     company: [ // blows only, and no one with a name (user, 2026-12-28)
-      { id: 'sentinel', name: 'Vigil Sentinel', kind: 'warrior', sex: 'm', race: 'dwarf', at: [5, 7], hp: 0.9, power: 0.75, skills: ['pommel', 'shield_charge', 'shatter'] },
-      { id: 'spear', name: 'Vigil Sentinel', kind: 'warrior', sex: 'f', at: [7, 7], hp: 0.8, power: 0.75, skills: ['cleave', 'execute', 'break_line'] }],
+      { id: 'sentinel', name: 'Vigil Sentinel', kind: 'warrior', sex: 'm', race: 'dwarf', at: [5, 7], hp: 0.45, power: 0.75, skills: ['pommel', 'shield_charge', 'shatter'] },
+      { id: 'spear', name: 'Vigil Sentinel', kind: 'warrior', sex: 'f', at: [7, 7], hp: 0.4, power: 0.75, skills: ['cleave', 'execute', 'break_line'] }],
     phases: [
       { name: 'Seraphine Dawnmere', is: 'Lamplighter', class: 'cleric', sex: 'f', hp: 2.2, power: 1.06, pace: 1.9, mv: 2, skills: ['boss_lamplight', 'boss_kindle'], plan: ['flare'], quick: ['spark', 'lance'], rushEvery: 2 },
-      { name: 'Seraphine, possessed', is: 'Possessed', class: 'cleric', sex: 'f', hp: 2.6, power: 1.44, pace: 2.2, mv: 3, skills: ['boss_gaze', 'boss_kindle'], plan: ['halo', 'flare'], quick: ['spark', 'lance'], rushEvery: 2,
+      { name: 'Seraphine, possessed', is: 'Possessed', class: 'cleric', sex: 'f', hp: 4.2, power: 1.44, pace: 2.2, mv: 3, skills: ['boss_gaze', 'boss_kindle'], plan: ['halo', 'flare'], quick: ['spark', 'lance'], rushEvery: 2,
         falls: 'Seraphine falls to her knees.', scene: kindle },
-      { name: 'Iriel, the Dawn That Never Sets', is: 'Angel', class: 'cleric', skin: drawn ? 'iriel' : 'dread_wraith', size: 3, hp: 6.5, power: 1.8, pace: 2.4, mv: 4, skills: ['boss_radiance', 'boss_gaze'], plan: ['beams', 'dawn', 'weep', 'halo'], quick: ['sparks', 'lances'], rushEvery: 2, first: 0, marks: 2,
+      { name: 'Iriel, the Dawn That Never Sets', is: 'Angel', class: 'cleric', skin: drawn ? 'iriel' : 'dread_wraith', size: 3, hp: 8.5, power: 1.8, pace: 2.4, mv: 4, skills: ['boss_radiance', 'boss_gaze'], plan: ['beams', 'dawn', 'weep', 'halo'], quick: ['sparks', 'lances'], rushEvery: 2, first: 0, marks: 2,
         falls: 'The lamp falls from her hand.', scene: dawn, bare: true, leaves: { id: 'maelle', name: 'Maelle Orrin', class: 'acolyte', sex: 'f', hp: 3, left: 1, at: [3, 9] } }],
     react: { ability: 'boss_glare', far: 4, say: 'The light answers.' }
   };

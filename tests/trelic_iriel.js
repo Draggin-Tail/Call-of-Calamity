@@ -42,6 +42,9 @@ ok('each pillar out dims the board; the last brings night: she weakens, mends no
 ok('with Maelle dead the fight goes on, and night takes less from her',!r.dead.lost&&Math.abs(r.dead.power-.85)<.01&&r.dead.foes>1&&r.dead.won,r);
 ok('the broken pillars are not left on the map for the next fight',r.clean,r);
 
+ok('Iriel\'s ray is a sun of six',await run(()=>{go();const d=BOSS.state().def;return d.lances.shape.type==='sun'&&d.lance.shape.type==='lane'}));
+r=await run(()=>{const g=go(),u=g.u,all=u.spd;g.party[0].hp=0;g.party[1].hp=0;BOSS.interlude();const two=u.spd;g.party[0].hp=g.party[1].hp=50;BOSS.interlude();return{all,two,back:u.spd}});
+ok('she slows as the party falls, and quickens when they stand again',Math.abs(r.two/r.all-.84)<.03&&r.back===r.all,r);
 r=await run(()=>{const n=h=>{const g=go(h);return{foes:alive().filter(q=>q.baseTeam==='E'&&!q.obj).length,rhys:units.some(q=>/Rhys/.test(q.n)),blows:units.filter(q=>q.baseTeam==='E'&&!q.obj&&!q.bossDef).every(q=>q.ab.every(a=>AB[a].k==='dmg')),hurt:g.party.every(q=>q.hp<q.max)}};return{record:n('record'),bargain:n('bargain'),force:n('force')}});
 ok('the answers: a Sentinel walks away; a Sentinel goes to the Captain and the light burns you; or all of them',r.record.foes===2&&!r.record.hurt&&r.bargain.foes===2&&r.bargain.hurt&&r.force.foes===3&&!r.force.hurt&&!r.force.rhys&&r.force.blows,r);
 

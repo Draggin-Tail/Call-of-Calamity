@@ -132,7 +132,7 @@
   // ---- the fight ----
   const healed = (id, name, kind, sex, xy, hp, race, skills) => ({ id, name, kind, sex, race, skills, at: xy, hp: hp || 0.8, power: 0.6, healed: true });
   D.bosses.oth_merrow = {
-    name: 'Brother Aldous Wray', class: 'cleric', map: 'boss_pilgrims_well', forms: true, scene: { well: { at: [5, 3], forms: [0, 2, 3] }, drop: { form: 2, prop: 'bowl_spilt' } }, recover: 1,
+    name: 'Brother Aldous Wray', class: 'cleric', map: 'boss_pilgrims_well', forms: true, slows: 0.08, scene: { well: { at: [5, 3], forms: [0, 2, 3] }, drop: { form: 2, prop: 'bowl_spilt' } }, recover: 1,
     testLevel: 40, partyLv: 40, testGear: 9, gear: 9, // everyone on the board is level 40, in gear of that level (user, 2026-12-28)
     // class, name, sex, race, passives, secondary (the user's pick, 2026-12-28)
     testParty: [['warlord', 'Brannock', 'm', , ['fortified', 'shield_brother'], 'warrior'], ['spellbow', 'Isla', 'f', , ['spell_primer', 'predator_instinct'], 'archer'], ['inquisitor', 'Oswin', 'm', , ['overflowing_grace', 'absolution'], 'cleric'],
@@ -149,8 +149,8 @@
     still: { ability: 'boss_still', need: 80, shape: { type: 'disc', marks: 2 }, fx: { slow: 2 }, warn: 'Aldous holds the bowl out to you.', lands: 'It goes very quiet.' },
     wave: { ability: 'boss_wave', need: 80, shape: { type: 'lane', marks: 3, len: 8, pick: 'far' }, push: 2, warn: 'Water begins to run uphill, toward him.', lands: 'The tide comes in!' },
     drops: { ability: 'boss_drops', quick: 45, shape: { type: 'spots', marks: 4 }, warn: 'Water gathers overhead.', lands: 'The water falls.' },
-    spill: { ability: 'boss_spill', quick: 45, shape: { type: 'lane', marks: 2, len: 5 }, warn: 'He tips the bowl.', lands: 'The water runs.' },
-    knife: { ability: 'boss_knife', quick: 45, shape: { type: 'lane', marks: 2, len: 5 }, fx: { bleed: [2, 4] }, warn: 'Oth-Merrow draws one blade back.', lands: 'The blade goes in.' },
+    spill: { ability: 'boss_spill', quick: 45, shape: { type: 'stream', marks: 1, len: 8 }, warn: 'He tips the bowl.', lands: 'The water runs.' },
+    knife: { ability: 'boss_knife', quick: 45, shape: { type: 'cross', marks: 1, len: 3 }, fx: { bleed: [2, 4] }, warn: 'Oth-Merrow draws both blades back, one over the other.', lands: 'The blades cross.' },
     spikes: { ability: 'boss_spikes', quick: 45, shape: { type: 'tri', marks: 3 }, warn: 'The ground creaks.', lands: 'Bone comes up through the grass.' },
     mercy: { ability: 'boss_mercy', need: 80, pose: 'special1', warn: 'Oth-Merrow lifts both blades and crosses them above its head.', lands: 'The blades open!' },
     hurt: { ability: 'boss_hurt', need: 80, pose: 'special2', warn: 'Oth-Merrow\'s ribs begin to open.', lands: 'The ribs stand open, and draw everything in!' },
@@ -159,9 +159,9 @@
       healed('woman', 'Healed woman', 'rogue', 'f', [4, 7], 0.9, 'goblin', ['backstab', 'cheap_shot', 'fan_knives'])],
     phases: [
       { name: 'Brother Aldous Wray', is: 'Healer', class: 'cleric', sex: 'm', hp: 2.2, power: 1.12, pace: 1.9, mv: 3, skills: ['boss_water', 'boss_touch'], plan: ['still'], quick: ['drops', 'spill'], rushEvery: 2 },
-      { name: 'Brother Aldous, possessed', is: 'Possessed', class: 'cleric', sex: 'm', hp: 2.6, power: 1.08, pace: 2.2, mv: 4, skills: ['boss_touch'], plan: ['pour', 'wave'], quick: ['drops', 'spill'], rushEvery: 2, marks: 3,
+      { name: 'Brother Aldous, possessed', is: 'Possessed', class: 'cleric', sex: 'm', hp: 4.4, power: 1.08, pace: 2.2, mv: 4, skills: ['boss_touch'], plan: ['pour', 'wave'], quick: ['drops', 'spill'], rushEvery: 2, marks: 3,
         falls: 'Aldous falls to one knee.', scene: drink },
-      { name: 'Oth-Merrow, the Kind Knife', is: 'Demon', class: 'barrow_king', skin: 'oth_merrow', size: 3, hp: 2.6, power: 0.98, pace: 2.3, mv: 4, skills: ['boss_reap', 'boss_pity'], plan: ['mercy', 'hurt'], quick: ['knife', 'spikes'], rushEvery: 2, marks: 3,
+      { name: 'Oth-Merrow, the Kind Knife', is: 'Demon', class: 'barrow_king', skin: 'oth_merrow', size: 3, hp: 2.1, power: 0.98, pace: 2.3, mv: 4, skills: ['boss_reap', 'boss_pity'], plan: ['mercy', 'hurt'], quick: ['knife', 'spikes'], rushEvery: 2, marks: 3,
         falls: 'The bowl slips from his fingers.', scene: cross, leaves: { id: 'aldous', name: 'Brother Aldous Wray', class: 'cleric', sex: 'm', hp: 2, left: 0.8, hide: [6, 1] } }],
     react: { ability: 'boss_fold', near: 1, say: 'Something answers the blow.' }
   };
