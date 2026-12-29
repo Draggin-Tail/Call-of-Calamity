@@ -535,14 +535,14 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
   FX.statusFit = (key, place) => FIT[key] || (place === 0 ? (FXS.info(key).ground ? ST_SIZE.wrap : ST_SIZE.aim) : place === 2 ? ST_SIZE.head : ST_SIZE.on);
   const placeOf = s => (WRAP[s] ? 0 : HEAD[s] ? 2 : 1);
   // -> [x, y, scale, how it goes, opacity, foot line, size of the figure, middle of what is drawn]
-  function spotOf(u, key, e, i) {
+  function statusSpot(u, key, e, i) {
     const f = shapeOf(u), at = ctx.stand ? ctx.stand(u) : null, [x0, y0, R] = at || pt(u.x, u.y, 0), H = (f.head - f.foot) * R, m = Math.max(.8, Math.min(1.6, H / R / ST_SIZE.person)), foot = y0 - R * f.foot - (at ? at[3] : 0);
     const [how, w, h, up] = FX.statusFit(key, i), b = boxOf(key, e), bw = b[2] - b[0], bh = b[3] - b[1];
     let s = R * w * m / bw, x = x0, y, alpha = ST_SIZE.alpha; if (h) s = Math.min(s, H * h / bh); // x, y: the middle of what is drawn
     if (how === 'in') y = foot + R * .24 * m - bh * s / 2;
     else if (how === 'floor') y = foot;
     else if (how === 'on') y = foot - H * up;
-    else if (how === 'crown') y = foot - H * .94 + bh * s * (bh > 20 ? .26 : .3);
+    else if (how === 'crown') y = foot - H * .94 + bh * s * (bh > 20 ? .33 : .3);
     else if (how === 'side') { x -= R * .5 * m + bw * s / 2; y = foot - H * .55; }
     else if (how === 'head') { x += R * .3 * m + bw * s / 2; y = foot - H * .84; }
     else { alpha = ST_SIZE.wrapAlpha; if (e.ground) { s = Math.max(H * w / bh, R * 1.15 / bw); y = foot + R * .2 * m - bh * s / 2; } else y = foot - H * .52; }
@@ -557,7 +557,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     places.forEach((p, i) => {
       if (!p.length) return; const key = p[Math.floor(t / 1600) % p.length], e = FXS.info(key), how = FX.statusFit(key, i)[0];
       if (PASS[how] !== pass && !(how === 'in' && pass === 0)) return;
-      const [x, y, s, , alpha, foot, size, mid] = spotOf(u, key, e, i);
+      const [x, y, s, , alpha, foot, size, mid] = statusSpot(u, key, e, i);
       if (how === 'in') { const line = foot - size * ST_SIZE.lip; g.save(); g.beginPath(); g.rect(mid - size * 4, pass ? line : line - size * 9, size * 8, size * 9); g.clip(); }
       FXS.paint(g, { key, e, alpha, flip: false }, Math.floor((t + (u.x * 7 + u.y * 13) * 37) / e.ms) % e.n, x, y, s, 0);
       if (how === 'in') g.restore();
@@ -995,7 +995,7 @@ const hold = o && o.quick || A.show ? T(420) : line ? 1200 + 55 * line.length : 
     if (!ctx || !sp() || !u) return; const m = MOTIF[name], d = (FX.lag || 0) / (sp() || 1) + 60;
     const key = !m && sheetsOk() && window.FX_MAP && FX_MAP.status && FX_MAP.status[name], e = key && FXS.info(key);
     if (e) { // no drawn motif: one pass of its loop, larger, with the ring under it
-      const h = FXS.play(key, () => { const q = (now() - h.t0) / 800; if (q >= 1) { FXS.stop(h); return null; } h.alpha = Math.sin(3.14 * Math.max(0, Math.min(1, q))); const [x, y, z] = spotOf(u, key, e, placeOf(name)); return [x, y, z * FLARE]; }, { loop: true, delay: T(d), alpha: 0 });
+      const h = FXS.play(key, () => { const q = (now() - h.t0) / 800; if (q >= 1) { FXS.stop(h); return null; } h.alpha = Math.sin(3.14 * Math.max(0, Math.min(1, q))); const [x, y, z] = statusSpot(u, key, e, placeOf(name)); return [x, y, z * FLARE]; }, { loop: true, delay: T(d), alpha: 0 });
       kick();
     }
     if (!m) { ringPulse([u.x, u.y], kind === 'debuff' ? '#c58bff' : '#ffd24c', kind !== 'debuff', d); return; }
