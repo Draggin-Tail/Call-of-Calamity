@@ -1034,3 +1034,132 @@ M('dgm_rootdark_4', 'The heartroot', 'deepwood', [
     '00000000000000 | .....PPPP.....',
     '#000000000000# | #r...PPPP...r#',
 ], dungeon=True, note='Boss: the Thorn Mother stands at the foot of the heartroot (3). One broad slope climbs to her, with root steps on both flanks; two sinkholes narrow the floor before it.')
+
+# ---- High-level dungeons, phase 3: the Unburnt Library and the Drake Stair ----
+M('dgm_unburnt_library_1', 'The ash steps', 'ash', [
+    '44444444444444 | f....PPPP....f',
+    '44444444444444 | .....PPPP.....',
+    '4444DDDDDD4444 | ..............',
+    '3333CCCCCC3333 | .d..........d.',
+    '3333BBBBBB3333 | ..............',
+    '2222AAAAAA2222 | ..............',
+    '11110000001111 | ...x......x...',
+    '00000000000000 | ..............',
+    '000##0000##000 | ......b.......',
+    '000##0000##000 | ..............',
+    '00000000000000 | .d..........d.',
+    '00000000000000 | .....LEEE.....',
+    '00000000000000 | f....EEEE....f',
+], dungeon=True, note='A broad slope of packed ash runs down (4 to 0) between stepped terraces. The slope is quick and open; the terraces are slow, but they look down on it.')
+
+M('dgm_unburnt_library_2', 'The cinder stacks', 'ruins', [
+    '00000000000000 | .....LEEE.....',
+    '00000000000000 | .....EEEE.....',
+    '00000000000000 | ..............',
+    '00000000000000 | .hhh.hhhh.hhh.',
+    '00000000000000 | ..............',
+    '00000000000000 | ....f....f....',
+    '00000000000000 | .hhhh....hhhh.',
+    '00000000000000 | ..............',
+    '00000000000000 | ....f....f....',
+    '00000000000000 | .hhh.hhhh.hhh.',
+    '00000000000000 | ..............',
+    '00000000000000 | .....PPPP.....',
+    '00000000000000 | .....PPPP.....',
+], dungeon=True, note='Three rows of tall shelves cross the room, each with its gaps in other places. Every aisle is a long line of sight, and every gap is a doorway to be held.')
+
+M('dgm_unburnt_library_3', 'The closed shelves', 'ruins', [
+    '22222222222222 | h....LEEE....h',
+    '22222222222222 | .....EEEE.....',
+    '22222222222222 | ..............',
+    '1BB111##111BB1 | ..............',
+    '1AA111##111AA1 | ....h....h....',
+    '000000##000000 | ....h....h....',
+    '00000000000000 | ....h....h....',
+    '00000000000000 | ..............',
+    '000000##000000 | ..h...........',
+    '000000##000000 | ..h....h...h..',
+    '00000000000000 | ..h....h...h..',
+    '00000000000000 | ......PPPP....',
+    '00000000000000 | f.....PPPP...f',
+], dungeon=True, note='Shelves stand end-on, so each one hides a whole lane from the reading gallery (2). A light-well splits the middle; the gallery is climbed at the two far corners or by its low front.')
+
+M('dgm_unburnt_library_4', 'The reading room', 'ruins', [
+    '#222222222222# | #.....LE.....#',
+    '#222222222222# | #....EEEE....#',
+    '22222222222222 | .o....EE....o.',
+    '2222BBBBBB2222 | ..............',
+    '1111AAAAAA1111 | ..............',
+    '11000000000011 | ....h....h....',
+    '00000000000000 | ..............',
+    '00001111110000 | .......a......',
+    '00001111110000 | ..............',
+    '00000000000000 | ....h....h....',
+    '00000000000000 | .o..........o.',
+    '#000000000000# | #....PPPP....#',
+    '#000000000000# | #f...PPPP...f#',
+], dungeon=True, note='Boss: the Reader looks down from the lectern stage (2) over one wide slope. Four short shelves and the book block in the middle (1) are the only cover on the floor.')
+
+M('dgm_drake_stair_1', 'The lower steps', 'snow', [
+    '44444444444444 | i....LEEE....i',
+    '44444444444444 | .....EEEE.....',
+    '444DD444444444 | ..............',
+    '333CC333333322 | .........b....',
+    '222BB222222222 | ..............',
+    '222AA222221111 | ..............',
+    '11110011111111 | .b..........i.',
+    '11110000111111 | ..............',
+    '00000000000000 | ....i....b....',
+    '00000000000000 | ..............',
+    '00000000000000 | .i..........b.',
+    '00000000000000 | .....PPPP.....',
+    '00000000000000 | b....PPPP....i',
+], dungeon=True, note='The foot of the stair: steps cut a level high, for something with longer legs. A drift of snow makes one slope up the west side; the foes begin at the top (4).')
+
+M('dgm_drake_stair_2', 'The ice landing', 'snow', [
+    '55555555555555 | i....LEEE....i',
+    '55555555555555 | .....EEEE.....',
+    '55555555555EE5 | ..............',
+    '444444444444D4 | ..i......i....',
+    '22222##22223C3 | ..............',
+    '22222##2222232 | ..............',
+    '22222222222222 | ...i.....i....',
+    '2222222##22222 | ..............',
+    '2BB1111##11111 | ..............',
+    '1AA11111111111 | ......b.......',
+    '00000000000000 | ..............',
+    '00000000000000 | .....PPPP.....',
+    '00000000000000 | i....PPPP....b',
+], dungeon=True, note='A landing halfway up (2) with two crevasses in it, under a sheer ice wall. The way on is the ramp in the far east corner, so the party crosses the whole landing under the eyes above.')
+
+M('dgm_drake_stair_3', 'The brood shelf', 'snow', [
+    '#444444444444# | #x...LEEE...x#',
+    '#444444444444# | #....EEEE....#',
+    '44444444444444 | ..............',
+    '333DD3333DD333 | .x..........x.',
+    '222CC2222CC222 | ..............',
+    '222BB2222BB222 | ......i.......',
+    '111AA1111AA111 | ..............',
+    '00000000000000 | ..b........b..',
+    '000##0000##000 | ..............',
+    '000##0000##000 | ......x.......',
+    '00000000000000 | ..............',
+    '00000000000000 | i....PPPP....i',
+    '00000000000000 | .....PPPP.....',
+], dungeon=True, note='Two worn slides run down from the nests (4), with ledges between them and at the sides. The young come down the slides; two crevasses below split the party from its flanks.')
+
+M('dgm_drake_stair_4', 'The top step', 'snow', [
+    '##5555555555## | ##i.......i.##',
+    '#555555555555# | #....LEEE....#',
+    '55555555555555 | .....EEEE.....',
+    '4444EEEEEE4444 | i............i',
+    '3333DDDDDD3333 | ..............',
+    '3333CCCCCC3333 | ..............',
+    '2222BBBBBB2222 | .b..........b.',
+    '1111AAAAAA1111 | ..............',
+    '00000000000000 | ..............',
+    '00000000000000 | ...i......i...',
+    '00000000000000 | ..............',
+    '#000000000000# | #....PPPP....#',
+    '##0000000000## | ##b..PPPP.b.##',
+], dungeon=True, note='Boss: the Winter Sire has the top step (5). A wide ice slope leads straight up to him; the stepped shoulders are slower, but they break up his breath.')

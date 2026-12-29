@@ -114,6 +114,15 @@
     effect: 'Your first hit each turn slows the target for a turn.',
     triggers: [T('onHit', null, 'oncePerTurn', [{ type: 'applyStatus', target: 'victim', status: 'slow', turns: 1 }])] });
 
+  make('marginalia', { base: 'spellbook', tier: 9, name: 'Marginalia',
+    lore: 'The text is gone. The notes in the margins are still arguing about it.',
+    effect: 'The first spell you cast each battle gives back 25% of your mana.',
+    triggers: [T('onAbilityUsed', { abilityTag: 'spell' }, 'oncePerBattle', [{ type: 'gainManaPct', target: 'self', pct: 25 }])] });
+  make('wintersires_fang', { base: 'greatsword', tier: 10, name: "Wintersire's Fang",
+    lore: 'One tooth, longer than a man is tall. Snow settles on it in summer.',
+    effect: 'When you kill, every enemy within 2 hexes of you gains a Chill stack, once a turn.',
+    triggers: [T('onKill', null, 'oncePerTurn', [{ type: 'applyStatus', target: 'enemiesWithin', radius: 2, status: 'chill', turns: 2 }])] });
+
   // ------------------------------------------------------------------ faction ranks and a job
   make('bannerets_rampart', { base: 'tower_shield', tier: 5, name: "Banneret's Rampart",
     lore: 'Voss handed it over in the yard without a speech. The strap is old and the paint is new.',
@@ -244,7 +253,7 @@
       oathbreaker: first('oathstone_crypt'), crown_of_the_old_king: first('kings_barrow_depths'), the_master_batch: first('bubbling_vats_undercellar'),
       right_of_the_pit: first('bonehall_pit'), the_first_ward: first('fading_wards_vault'), hushbell: first('voldun_undercity'),
       paymasters_hand: first('carrow_dig'), colors_of_the_fallen: first('muster_below'),
-      echo_plate: first('lowest_gallery'), heartthorn: first('rootdark'),
+      echo_plate: first('lowest_gallery'), heartthorn: first('rootdark'), marginalia: first('unburnt_library'), wintersires_fang: first('drake_stair'),
       bannerets_rampart: rank('crown', 3), stewards_seal: rank('crown', 4), widows_needle: rank('syndicate', 3), ledger_hood: rank('syndicate', 4),
       inquisitors_rod: rank('synod', 3), robe_of_the_quiet_hour: rank('synod', 4), pike_of_the_old_line: rank('broken_banner', 3), the_red_standard: rank('broken_banner', 4),
       hearthwardens_lamp: st => !!(C.jobDone && C.jobDone(st, 'hw_q4')),
@@ -276,6 +285,8 @@
       colors_of_the_fallen: "The Marshal falls, and all across the field below the dead lay down their arms. One of them holds the colors out to you, and then he is only bones.",
       echo_plate: "Grindmaw's scales ring when your blade touches them. There is enough of him for one good suit of plate.",
       heartthorn: "The Thorn Mother comes apart into dry leaves. One branch of the heartroot is still green, and it bends in your hand like a bow.",
+      marginalia: "The Reader's eye closes. All over the room pages settle, and one book slides from the lectern to your feet, open at a blank page.",
+      wintersires_fang: "The Winter Sire lies down across the top step like snow off a roof. One tooth comes away in your hand, and your breath begins to smoke.",
       bannerets_rampart: "Voss hands you a shield in the yard and makes no speech. The paint is fresh. The strap is not.",
       stewards_seal: "Harrow's seal, in brass. A Hand is expected to carry it, and to go where it is told.",
       widows_needle: "A Syndicate dagger with no name on it, only a debt. Someone has already written the debt in your column.",
