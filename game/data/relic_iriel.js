@@ -60,12 +60,12 @@
       { narrate: 'The flame in the lamp is leaning toward you. There is no wind.' },
       { choose: [{ id: 'record', label: 'Show her the page she wanted burned.', hint: 'Someone was seen in this square, the night before.' }, { id: 'bargain', label: 'Call on Captain Haldane.', hint: 'He wants your word about the pilgrims.' },
         { id: 'force', label: 'Enough. Put out her light.', hint: 'Her guard is ready for that.' }], text: 'Seraphine waits, smiling, for your answer.' },
-      { narrate: 'The sun goes down behind the ruin. The pilgrims are drawing back from the square, and Captain Haldane with them. Round the square, the four great lamp-pillars stand dark.' }]) });
+      { narrate: 'The sun goes down behind the ruin. The pilgrims are drawing back from the square. Round the square, the four great lamp-pillars stand dark.' }]) });
   const answers = {
     record: { lines: [{ who: 'p0', text: 'The night before it burned, a bright stranger stood in this square. The children followed it, singing. Your own chronicler wrote it down.' },
       'The lamp gutters. For the length of a breath there is a girl of twelve standing on those steps, with soot on her face.',
       { who: 'seraphine', text: 'It came to save them. It came, and it was too late. That is all that means. That is all it can mean!' },
-      'One of the Sentinels looks at her, and at the lamp. Then she lays her spear down on the stones and walks away into the crowd.', { who: 'dunmore', text: 'Well, that\'s one. The rest\'ll want hitting.' }] },
+      'One of the Sentinels looks at her, and at the lamp. Then she lays her spear down on the stones and walks away into the crowd. The Captain does not call her back. He turns to the pilgrims, and begins to herd them out of the square.', { who: 'dunmore', text: 'Well, that\'s one. The rest\'ll want hitting.' }] },
     bargain: { lines: [{ who: 'p0', text: 'Captain. No pilgrim will be harmed. You have my word.' }, { who: 'rhys', text: 'Then may I be forgiven for it. My lady, I have followed you gladly, but I will not help you do this. Come away from the lamp.' },
       { who: 'seraphine', text: 'Oh, Rhys. You are only tired. Look here.' },
       'She lifts the lamp. It is like the door of a furnace opening. When you can see again your hands are blistered, and the Captain is on his knees with his arm across his eyes. One of his Sentinels drops his shield and runs to him.', { who: 'dunmore', text: 'One sword less! Move, damn you, before she does it twice!' }] },
@@ -140,7 +140,7 @@
     testLevel: 40, partyLv: 40, testGear: 9, gear: 9, // as at the Pilgrim's Well; the party is the user's pick (2026-12-28): class, name, sex, race, passives, secondary
     testParty: [['blood_knight', 'Garrod', 'm', , ['dark_pact', 'bloodied_rage'], 'berserker'], ['ranger', 'Brida', 'f', , ['sharpshooter', 'predator_instinct'], 'tracker'], ['inquisitor', 'Maude', 'f', , ['overflowing_grace', 'absolution'], 'cleric'],
       ['shadowmage', 'Cador', 'm', , ['charge_rush', 'afterimage'], 'wizard'], ['shadowknight', 'Hulda', 'f', , ['dread_armor', 'fortified'], 'necro'], ['assassin', 'Ludo', 'm', , ['opportunist', 'predator_instinct'], 'rogue']],
-    breath: { hp: 0.3, mana: 0.5, fallen: 0.4, haste: 2 },
+    breath: { hp: 0, mana: 0.5, fallen: 0, ready: true },
     lamps: { at: LAMPS, name: 'Lamp-Pillar', hp: 1, mend: 0.01,   // dark until the last form (user); then each lit pillar gives her this share of health on each of her turns
       power: 0.65, alone: 0.85,                                                     // all out: her power falls to this; less of it if Maelle is dead
       lines: ['Three lamps are out. There is a star over the ruin.', 'Two lamps are out. Somewhere in the crowd, someone sobs.', 'A lamp goes out, and the morning grows dimmer.'],

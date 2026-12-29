@@ -26,7 +26,7 @@ r=await run(async()=>{const g=go(),u=g.u,first={party:g.party.length,n:u.n,size:
   fell(u,w);const id2=await next();const s=BOSS.state().spared,three={foes:alive().filter(q=>q.baseTeam==='E'&&!q.guest).length,n:u.n,size:u.size,skin:u.skin,cells:bodyCells(u).length,mine:bodyCells(u).every(([x,y])=>at(x,y)===u),shared:alive().some(q=>q!==u&&covers(u,q.x,q.y)),aldous:s&&s.hp>0&&s.prone&&!isPartyU(s)&&s.y<3&&dist(u,s)>1};
   fell(u,w);return{first,held,id1,two,id2,three,over,won:Battle.last&&Battle.last.won,lives:Battle.last.guests.some(q=>q.id==='aldous'&&q.alive)}});
 ok('it opens with Aldous, his circle and the healed',r.first.n==='Brother Aldous Wray'&&r.first.size===1&&r.first.party===6&&r.first.foes===3&&r.first.healed===2,r);
-ok('no blow skips a form: he stops at his last point, and a scene brings the next with health of its own',r.held.hp===1&&!r.held.over&&r.held.paused&&r.id1==='relic_well_drink'&&/possessed/.test(r.two.n)&&r.two.hp&&r.two.phase===1&&r.two.w>10,r);
+ok('no blow skips a form: he stops at his last point, and a scene brings the next with health of its own; nobody is healed between them',r.held.hp===1&&!r.held.over&&r.held.paused&&r.id1==='relic_well_drink'&&/possessed/.test(r.two.n)&&r.two.hp&&r.two.phase===1&&r.two.w===10,r);
 ok('Oth-Merrow fills three hexes, shares none of them, and carries Aldous off behind the well',r.id2==='relic_well_cross'&&/^Oth-Merrow/.test(r.three.n)&&r.three.size===3&&r.three.cells===3&&r.three.mine&&!r.three.shared&&r.three.aldous&&r.two.foes<=3&&r.three.foes<=3,r);
 ok('only the last form ends the fight, and Aldous is told alive',r.over&&r.won&&r.lives,r);
 

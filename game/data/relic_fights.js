@@ -61,7 +61,7 @@
       { choose: [{ id: 'man', label: 'Speak to the man, not the saint.', hint: 'Ask about the first one he could not save.' }, { id: 'bargain', label: 'Offer to carry the bowl in his place.', hint: 'He might simply hand it over.' },
         { id: 'force', label: 'Enough. Take it from him.', hint: 'His circle is ready for that.' }], text: 'Aldous waits for your answer.' },
       { say: 'aldous', text: 'Please do not hurt them. They will not feel it. I will.' },
-      { narrate: 'Dunmore is already backing away into the crowd. He has never cared to do his own fighting.' }] });
+      { narrate: 'Dunmore comes round the well with his blade out. Three of Sabine\'s Watchers meet him halfway, and they go down together among the crowd.' }] });
   const answers = {
     man: { lines: [{ who: 'p0', text: 'Who was the first one you could not save?' }, 'His mouth opens. For a moment there is no saint in his face at all, only a tired man on a bad road.',
       { who: 'aldous', text: 'I had nothing with me. Only my hands. I held on until morning, and it was not enough. It has never once been enough.' },
@@ -141,7 +141,7 @@
       forms: [{ wash: [58, 32, 92, .26], top: [34, 26, 62], low: [122, 70, 92], stars: 0, moon: 0, tint: [255, 176, 90], glow: 1 }, { wash: [14, 58, 84, .38], top: [8, 20, 38], low: [34, 84, 100], stars: 0, moon: 0, tint: [120, 214, 240], glow: 1.15 },
         { wash: [78, 8, 24, .34], top: [16, 4, 14], low: [92, 18, 30], stars: 0, moon: 1, tint: [255, 84, 48], glow: 1.25 }],
       loose: { wash: [18, 24, 70, .36], top: [8, 11, 30], low: [30, 40, 72], stars: 1, moon: 0, tint: [255, 190, 110], glow: 1.2 } },
-    breath: { hp: 0.3, mana: 0.5, fallen: 0.4, haste: 2 },   // what the party gets back at each scene
+    breath: { hp: 0, mana: 0.5, fallen: 0, ready: true },   // what the party gets back at each scene
     rise: { turns: 4, hp: 0.4 },                     // the healed get up after this many of his turns
     hold: { power: 0.7 },                            // once the man it hid is dead its power falls to this
     lines: { loose: 'The healed sit down where they are, and weep.', cry: 'No. No, he was sleeping. I had only just got him to sleep.' },

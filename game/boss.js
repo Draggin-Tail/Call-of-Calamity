@@ -564,14 +564,15 @@
     return ty - r * 1.42;
   }
 
-  // The party catches its breath while the scene plays; whoever fell gets up.
+  // The party catches its breath while the scene plays: what comes back is in `def.breath`.
   function breath() {
     const S = B.def.breath;
     for (const f of units.filter(isPartyU)) {
+      if (f.hp <= 0 && !S.fallen) continue; // no one is healed or stood up between forms (user, 2026-12-28)
       if (f.hp <= 0) { const at0 = [f.x, f.y]; const c = corpses.findIndex(q => q.who === f); if (c >= 0) corpses.splice(c, 1); const p = at(...at0) ? free(...at0) : at0; if (!p) continue; f.x = p[0]; f.y = p[1]; f.hp = Math.round(f.max * S.fallen); f.dead = false; f.meter = 0; for (const k of Object.keys(f.st)) f.st[k] = CR.statuses[k] && CR.statuses[k].tick ? null : 0; if (window.SPR && SPR.revive) SPR.revive(f); }
       else f.hp = Math.min(f.max, f.hp + Math.round(f.max * S.hp));
       f.mana = Math.min(f.manaMax, f.mana + Math.round(f.manaMax * S.mana));
-      if (S.haste) { f.cd = {}; f.st.haste = Math.max(f.st.haste || 0, S.haste); } // and comes back at it: every skill ready, and quick for a while
+      if (S.ready) f.cd = {}; // every skill is ready again
     }
   }
   function onAct(what) {
