@@ -1147,6 +1147,16 @@ window.GAME_DATA.classes = {
     traits: { ap: 3, armor: 25, rangedReduce: 10, elemRes: { holy: 60, dark: -30, electric: -10 }, k: { m_tail: 1.39643, m_maul: 1.56072, m_radiant_breath: 3.46115 } },
     signature: 'Worshipped once, and still expects it.'
   },
+  winter_drake: {
+    name: 'Elder Winter Drake', command: 'Dragonkin', g: 'Id', role: 'melee',
+    hp: 200, pa: 14, ma: 10, attackK: 1.07143, spd: 8, mv: 4, jump: 5, guard: 2,
+    ab: ['m_winter_breath', 'm_tail', 'm_maul', 'm_howl'],
+    arch: 'martial',
+    equip: { weapons: [], offhand: [], armor: [] },
+    selectable: false, monster: true, family: 'dragon', boss: true,
+    traits: { ap: 3, armor: 25, rangedReduce: 10, elemRes: { cold: 60, fire: -30, electric: -10 }, k: { m_tail: 1.39643, m_maul: 1.56072, m_winter_breath: 3.46115 } },
+    signature: 'It came over the ice, and it has not been cold since.'
+  },
   mire_basilisk: {
     name: 'Mire Basilisk', command: 'Horror', g: 'Mb', role: 'melee',
     wild: 0.95, hp: 58, pa: 19, ma: 8, attackK: 0.39, spd: 7, mv: 3, jump: 2, guard: 1,

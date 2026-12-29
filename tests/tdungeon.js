@@ -18,7 +18,7 @@ for(const [did,d] of Object.entries(C.DUNGEONS).filter(([,d])=>!d.plot))d.floors
  if(seen.size!==W*H-R.size)bad.push(id+' cut off');
  if(m.asym)nAsym++;else for(const [x,y] of m.rocks.concat(V,WL))if(!R.has((W-1-x)+','+(H-1-y)))bad.push(id+' not symmetric');
  const sig=JSON.stringify([HT,m.rocks,m.voids,m.props]);if(seenSig.has(sig))bad.push(id+' duplicate');seenSig.add(sig);});
-ok(n+' dungeon floor maps ('+nAsym+' hand-drawn asymmetric): size, heights, steps, spawns, one area, symmetric unless asym, all different'+(bad.length?' ['+bad.slice(0,5)+']':''),bad.length===0&&n===67);
+ok(n+' dungeon floor maps ('+nAsym+' hand-drawn asymmetric): size, heights, steps, spawns, one area, symmetric unless asym, all different'+(bad.length?' ['+bad.slice(0,5)+']':''),bad.length===0&&n===75);
 ok('C.validate empty',C.validate().length===0);
 process.stdout.write("");const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:420,height:860}});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
