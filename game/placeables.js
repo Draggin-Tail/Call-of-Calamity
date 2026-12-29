@@ -4,13 +4,18 @@
 // ground (`flat`, from drawTile). Used up or broken, a thing is simply gone: no remains (user). The fourth frame of most strips is unused.
 (() => {
   // h: how tall the tallest frame stands, in tile radii (a person is 2.3; totems at half a person's height: user, 2026-12-29); dy: how far below the hex's middle its foot is
-  const ART = { ward: { h: 1.18, dy: .26 }, flame: { h: 1.3, dy: .24 }, tide: { h: 1.1, dy: .24 }, keg: { h: 1.45, dy: .4 }, rod: { h: 3.1, dy: .16 }, banner: { h: 3.5, dy: .2 }, living_wall: { h: 1.95, dy: .55 }, tree: { h: 4.3, dy: .3 },
+  const ART = { ward: { h: 1.18, dy: .26 }, flame: { h: 1.3, dy: .24 }, tide: { h: 1.1, dy: .24 }, keg: { h: 1.2, dy: .32 }, rod: { h: 3.1, dy: .16 }, banner: { h: 3.5, dy: .2 }, living_wall: { h: 1.95, dy: .55 }, tree: { h: 2.8, dy: .3, ghost: 1 },
     seedling: { h: 1.9, dy: .3 }, shields: { h: 1.62, dy: .72 }, cart: { h: 2.05, dy: .5 }, bear_trap: { h: 1.12, dy: .5 }, explosive_trap: { h: 1.25, dy: .5 }, oil_trap: { h: 1.25, dy: .45 }, caltrops: { h: 1.05, dy: .5 } };
   const strip = n => window.PROPART && PROPART.strip('sk_' + n), hash = (x, y, n) => ((x * 7 + y * 13 + x * y) % n + n) % n, born = new WeakMap();
+  const GHOST = {};
+  function ghostly(kind, im) { // the Tree of Life is a spirit of a tree (user, 2026-12-29): its picture washed in pale green, once
+    if (GHOST[kind]) return GHOST[kind]; const c = GHOST[kind] = document.createElement('canvas'), q = c.getContext('2d'); c.width = im.width; c.height = im.height;
+    q.drawImage(im, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = 'rgba(165,255,222,.42)'; q.fillRect(0, 0, c.width, c.height); return c;
+  }
   function draw(g, kind, i, cx, cy, R) { // returns the screen height of its top, or null while the picture is on its way
-    const im = strip(kind), A = ART[kind]; if (!im) return null;
+    const pic = strip(kind), A = ART[kind]; if (!pic) return null; const im = A.ghost ? ghostly(kind, pic) : pic;
     const fw = im.width / 4, k = R * A.h / im.height, foot = cy + R * A.dy;
-    g.save(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, i * fw, 0, fw, im.height, cx - fw * k / 2, foot - im.height * k, fw * k, im.height * k); g.restore();
+    g.save(); if (A.ghost) g.globalAlpha = .74 + .08 * Math.sin(performance.now() / 700); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, i * fw, 0, fw, im.height, cx - fw * k / 2, foot - im.height * k, fw * k, im.height * k); g.restore();
     return foot - im.height * k;
   }
   // what a totem shows: cracked at half health, awake while the one whose turn it is stands in its reach, else at rest
