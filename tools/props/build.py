@@ -1,7 +1,8 @@
 """Cuts the prop sheets made in Google Gemini (src/*.jpg, one prop a row, its versions side by side, on magenta) into strips:
 game/props/<name>.png, equal frames, each prop standing on the middle of its frame's bottom edge. How tall each stands on the board is set in PICS (props.js), not here; H below only caps the strip's height in pixels.
-python3 tools/props/build.py"""
+python3 tools/props/build.py [sheet ...]: only the sheets named, so that the other strips are not written again"""
 import os
+import sys
 import cv2
 import numpy as np
 from PIL import Image
@@ -24,6 +25,10 @@ SHEETS = {
     'walls': (4, [('wall_shelf', 1, 'box'), ('wall_hearth', 1, 'box'), ('wall_night', 1, 'box'), ('wall_glass', 1, 'box'), ('wall_cloth', 1, 'box'), ('wall_door', 1, 'box')]),
     # the two relic boss fights (user, 2026-12-28). 'same': four states of one thing, cut at the same place so that they swap without a jump
     'relics': (4, [('holy_well', 1, 'same'), ('lamp_pillar', 1, 'same'), ('broken_arch', 1, 'box'), ('burned_house', 1, 'box'), ('left_behind', 1, 'box'), ('relic_things', 1, 'box')]),
+    # what skills put on the board (user, 2026-12-29; Project doc design/art_prompts_skills.md); drawn by game/placeables.js
+    'skill_traps': (4, [('sk_bear_trap', 1, 'same'), ('sk_caltrops', 1, 'box'), ('sk_explosive_trap', 1, 'same'), ('sk_oil_trap', 1, 'same'), ('sk_keg', 1, 'same')]),
+    'skill_totems': (4, [('sk_ward', 1, 'same'), ('sk_flame', 1, 'same'), ('sk_tide', 1, 'same'), ('sk_rod', 1, 'same'), ('sk_banner', 1, 'same')]),
+    'skill_walls': (4, [('sk_living_wall', 1, 'box'), ('sk_tree', 1, 'same'), ('sk_seedling', 1, 'same'), ('sk_shields', 1, 'box'), ('sk_cart', 1, 'same')]),
     'wagons': (3, [('cart', None, 0), ('wagon', 1, 'box'), ('wagon2', None, 0)]),
 }
 
@@ -337,9 +342,12 @@ def turning(sheet):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for sheet in [*TURN, *FLAT]:
+    only = sys.argv[1:]
+    for sheet in [s for s in [*TURN, *FLAT] if not only or s in only]:
         turning(sheet)
     for sheet, (n, rows) in SHEETS.items():
+        if only and sheet not in only:
+            continue
         rgb = cv2.imread(os.path.join(HERE, 'src', sheet + '.jpg'))[..., ::-1]
         p = key(rgb)
         if sheet == 'walls':
@@ -352,6 +360,10 @@ def main():
         for (name, tall, mid), (y0, y1) in zip(rows, row_bands(m, len(rows))):
             if not tall:
                 continue
+            if name in ('sk_banner', 'sk_shields'):  # crimson is close to magenta
+                c = rgb[y0:y1].astype(np.int16)
+                red = (c[..., 0] > 70) & (c[..., 2] < c[..., 0] * .5)
+                p[y0:y1][red] = np.dstack([c, np.full(c.shape[:2], 255)])[red]
             cells = []
             if mid == 'same':
                 half = max(max(abs(x - (i + .5) * p.shape[1] / n) for x in b) for i, b in enumerate(bands(m[y0:y1].any(0), n)))
@@ -359,7 +371,7 @@ def main():
             for x0, x1 in bands(m[y0:y1].any(0), n) if mid != 'same' else ():
                 ys = np.flatnonzero(m[y0:y1, x0:x1].any(1))
                 cells.append(p[y0 + ys[0]:y0 + ys[-1] + 1, x0:x1])
-            k = min(1, (170 if sheet == 'furniture' else 330 if sheet == 'walls' else H) / max(c.shape[0] for c in cells))
+            k = min(1, (170 if sheet == 'furniture' or name.startswith('sk_') else 330 if sheet == 'walls' else H) / max(c.shape[0] for c in cells))
             out = []
             for c in cells:
                 c = cv2.resize(c, (round(c.shape[1] * k), round(c.shape[0] * k)), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC)
