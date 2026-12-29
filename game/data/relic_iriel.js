@@ -60,7 +60,7 @@
       { narrate: 'The flame in the lamp is leaning toward you. There is no wind.' },
       { choose: [{ id: 'record', label: 'Show her the page she wanted burned.', hint: 'Someone was seen in this square, the night before.' }, { id: 'bargain', label: 'Call on Captain Haldane.', hint: 'He wants your word about the pilgrims.' },
         { id: 'force', label: 'Enough. Put out her light.', hint: 'Her guard is ready for that.' }], text: 'Seraphine waits, smiling, for your answer.' },
-      { narrate: 'The sun goes down behind the ruin. Round the square, the four great lamp-pillars stand dark.' }]) });
+      { narrate: 'The sun goes down behind the ruin. The pilgrims are drawing back from the square, and Captain Haldane with them. Round the square, the four great lamp-pillars stand dark.' }]) });
   const answers = {
     record: { lines: [{ who: 'p0', text: 'The night before it burned, a bright stranger stood in this square. The children followed it, singing. Your own chronicler wrote it down.' },
       'The lamp gutters. For the length of a breath there is a girl of twelve standing on those steps, with soot on her face.',
@@ -68,7 +68,7 @@
       'One of the Sentinels looks at her, and at the lamp. Then she lays her spear down on the stones and walks away into the crowd.', { who: 'dunmore', text: 'Well, that\'s one. The rest\'ll want hitting.' }] },
     bargain: { lines: [{ who: 'p0', text: 'Captain. No pilgrim will be harmed. You have my word.' }, { who: 'rhys', text: 'Then may I be forgiven for it. My lady, I have followed you gladly, but I will not help you do this. Come away from the lamp.' },
       { who: 'seraphine', text: 'Oh, Rhys. You are only tired. Look here.' },
-      'She lifts the lamp. It is like the door of a furnace opening. When you can see again your hands are blistered, and the Captain is on his knees with his arm across his eyes.', { who: 'dunmore', text: 'One sword less! Move, damn you, before she does it twice!' }] },
+      'She lifts the lamp. It is like the door of a furnace opening. When you can see again your hands are blistered, and the Captain is on his knees with his arm across his eyes. One of his Sentinels drops his shield and runs to him.', { who: 'dunmore', text: 'One sword less! Move, damn you, before she does it twice!' }] },
     force: { lines: [{ who: 'p0', text: 'We did not come here to talk.' }, { who: 'seraphine', text: 'No. People so seldom do. I will be glad with you afterwards.' }, { who: 'rhys', text: 'Shields! Get those pilgrims back behind the wall!' }] } };
 
   const kindle = { id: 'relic_dawn_kindle', place: 'Harrowmere', time: 'Nightfall', cast: [at(dunmore, [6, 12], 'up')], steps: [
@@ -140,8 +140,8 @@
     testLevel: 40, partyLv: 40, testGear: 9, gear: 9, // as at the Pilgrim's Well; the party is the user's pick (2026-12-28): class, name, sex, race, passives, secondary
     testParty: [['blood_knight', 'Garrod', 'm', , ['dark_pact', 'bloodied_rage'], 'berserker'], ['ranger', 'Brida', 'f', , ['sharpshooter', 'predator_instinct'], 'tracker'], ['inquisitor', 'Maude', 'f', , ['overflowing_grace', 'absolution'], 'cleric'],
       ['shadowmage', 'Cador', 'm', , ['charge_rush', 'afterimage'], 'wizard'], ['shadowknight', 'Hulda', 'f', , ['dread_armor', 'fortified'], 'necro'], ['assassin', 'Ludo', 'm', , ['opportunist', 'predator_instinct'], 'rogue']],
-    breath: { hp: 0.25, mana: 0.35, fallen: 0.3 },
-    lamps: { at: LAMPS, name: 'Lamp-Pillar', hp: 1, mend: 0.015,   // dark until the last form (user); then each lit pillar gives her this share of health on each of her turns
+    breath: { hp: 0.3, mana: 0.5, fallen: 0.4, haste: 2 },
+    lamps: { at: LAMPS, name: 'Lamp-Pillar', hp: 1, mend: 0.01,   // dark until the last form (user); then each lit pillar gives her this share of health on each of her turns
       power: 0.65, alone: 0.85,                                                     // all out: her power falls to this; less of it if Maelle is dead
       lines: ['Three lamps are out. There is a star over the ruin.', 'Two lamps are out. Somewhere in the crowd, someone sobs.', 'A lamp goes out, and the morning grows dimmer.'],
       grief: ['He\'s dead. Oh, gods, he\'s dead, and I never cried.', 'He ain\'t cold. He don\'t like the cold. Where\'s his blanket?', 'It\'s gone dim. Where\'s me lad?'], cry: 'No! No, not the dark! You will all be so sad!',
@@ -160,18 +160,18 @@
     lances: { ability: 'boss_lance', quick: 45, shape: { type: 'lane', marks: 3, len: 6 }, warn: 'Iriel looks at three of you, one after another.', lands: 'The light goes through.' },
     dawn: { ability: 'boss_dawn', need: 80, pose: 'special1', fx: { blind: 1 }, warn: 'Iriel folds up every wing, like a flower at evening.', lands: 'Every wing opens at once!' },
     weep: { ability: 'boss_weep', need: 80, pose: 'special2', pull: 2, warn: '"You are hurt!" says Iriel, and opens her arms.', lands: 'The light closes round them, and draws them in!' },
-    company: [
-      { id: 'rhys', name: 'Captain Rhys Haldane', kind: 'paladin', sex: 'm', at: [6, 7], hp: 1.6, power: 0.85 },
-      { id: 'spear', name: 'Vigil Sentinel', kind: 'warrior', sex: 'f', at: [8, 7], hp: 1, power: 0.68 }],
+    company: [ // blows only, and no one with a name (user, 2026-12-28)
+      { id: 'sentinel', name: 'Vigil Sentinel', kind: 'warrior', sex: 'm', race: 'dwarf', at: [5, 7], hp: 0.9, power: 0.75, skills: ['pommel', 'shield_charge', 'shatter'] },
+      { id: 'spear', name: 'Vigil Sentinel', kind: 'warrior', sex: 'f', at: [7, 7], hp: 0.8, power: 0.75, skills: ['cleave', 'execute', 'break_line'] }],
     phases: [
-      { name: 'Seraphine Dawnmere', is: 'Lamplighter', class: 'cleric', sex: 'f', hp: 5.5, power: 0.85, pace: 1.7, mv: 2, skills: ['boss_lamplight', 'boss_kindle'], plan: ['flare'], quick: ['spark', 'lance'], rushEvery: 3 },
-      { name: 'Seraphine, possessed', is: 'Possessed', class: 'cleric', sex: 'f', hp: 8.5, power: 1.15, pace: 2.1, mv: 3, skills: ['boss_gaze', 'boss_kindle'], plan: ['halo', 'flare'], quick: ['spark', 'lance'], rushEvery: 3,
+      { name: 'Seraphine Dawnmere', is: 'Lamplighter', class: 'cleric', sex: 'f', hp: 4.4, power: 1.06, pace: 1.9, mv: 2, skills: ['boss_lamplight', 'boss_kindle'], plan: ['flare'], quick: ['spark', 'lance'], rushEvery: 2 },
+      { name: 'Seraphine, possessed', is: 'Possessed', class: 'cleric', sex: 'f', hp: 6.8, power: 1.44, pace: 2.2, mv: 3, skills: ['boss_gaze', 'boss_kindle'], plan: ['halo', 'flare'], quick: ['spark', 'lance'], rushEvery: 2,
         falls: 'Seraphine falls to her knees.', scene: kindle },
-      { name: 'Iriel, the Dawn That Never Sets', is: 'Angel', class: 'cleric', skin: drawn ? 'iriel' : 'dread_wraith', size: 3, hp: 16, power: 1.45, pace: 2.3, mv: 4, skills: ['boss_radiance', 'boss_gaze'], plan: ['beams', 'dawn', 'weep', 'halo'], quick: ['sparks', 'lances'], rushEvery: 3, first: 0, marks: 2,
+      { name: 'Iriel, the Dawn That Never Sets', is: 'Angel', class: 'cleric', skin: drawn ? 'iriel' : 'dread_wraith', size: 3, hp: 12.8, power: 1.8, pace: 2.4, mv: 4, skills: ['boss_radiance', 'boss_gaze'], plan: ['beams', 'dawn', 'weep', 'halo'], quick: ['sparks', 'lances'], rushEvery: 2, first: 0, marks: 2,
         falls: 'The lamp falls from her hand.', scene: dawn, bare: true, leaves: { id: 'maelle', name: 'Maelle Orrin', class: 'acolyte', sex: 'f', hp: 3, left: 1, at: [3, 9] } }],
     react: { ability: 'boss_glare', far: 4, say: 'The light answers.' }
   };
   R.fights.iriel = { boss: 'iriel', opening, answers, ending, fates, first: 'record', guest: 'maelle',
-    // `record`: a Sentinel walks away; `bargain`: the Captain stands aside, and the light burns you for it; `force`: all of them.
-    twist: how => how === 'record' ? { without: ['spear'] } : how === 'bargain' ? { without: ['rhys'], wounded: 0.8 } : {} };
+    // `record`: a Sentinel walks away; `bargain`: the Captain stands aside and a Sentinel goes to him, and the light burns you for it; `force`: all of them.
+    twist: how => how === 'record' ? { without: ['spear'] } : how === 'bargain' ? { without: ['sentinel'], wounded: 0.8 } : {} };
 })();

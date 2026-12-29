@@ -356,7 +356,7 @@
   // Someone who comes to stand with the boss: { kind, name, sex, at, hp, power, healed }.
   function follower(a) {
     const s = mk(Object.assign({}, geared(a.kind), { level: B.u.lvl, name: a.name, race: a.race, sex: a.sex, passives: a.passives || [] }), 'E', ...(free(...a.at) || a.at));
-    s.max = s.hp = Math.max(1, Math.round(s.max * a.hp)); s.pa *= a.power; s.ma *= a.power; s.healed = !!a.healed; s.sex = a.sex; s.meter = 0; units.push(s);
+    s.max = s.hp = Math.max(1, Math.round(s.max * a.hp)); s.pa *= a.power; s.ma *= a.power; s.healed = !!a.healed; if (a.skills) s.ab = a.skills.filter(k => AB[k]); s.sex = a.sex; s.meter = 0; units.push(s);
     return s;
   }
   function rise(s, share) {
@@ -571,6 +571,7 @@
       if (f.hp <= 0) { const at0 = [f.x, f.y]; const c = corpses.findIndex(q => q.who === f); if (c >= 0) corpses.splice(c, 1); const p = at(...at0) ? free(...at0) : at0; if (!p) continue; f.x = p[0]; f.y = p[1]; f.hp = Math.round(f.max * S.fallen); f.dead = false; f.meter = 0; for (const k of Object.keys(f.st)) f.st[k] = CR.statuses[k] && CR.statuses[k].tick ? null : 0; if (window.SPR && SPR.revive) SPR.revive(f); }
       else f.hp = Math.min(f.max, f.hp + Math.round(f.max * S.hp));
       f.mana = Math.min(f.manaMax, f.mana + Math.round(f.manaMax * S.mana));
+      if (S.haste) { f.cd = {}; f.st.haste = Math.max(f.st.haste || 0, S.haste); } // and comes back at it: every skill ready, and quick for a while
     }
   }
   function onAct(what) {
@@ -744,7 +745,7 @@
       const A = AB[c.a]; if (!A.show || !window.FX || !FX.wantsPrelude(A)) return null;
       const T0 = c.boss.tiles, near = c.boss.kind === 'mercy' || c.boss.kind === 'dawn', n = Math.max(1, T0.length), mx = T0.reduce((a, t) => a + t[0], 0) / n, my = T0.reduce((a, t) => a + t[1], 0) / n;
       const aim = near ? [u.x, u.y] : T0.slice().sort((a, b) => Math.hypot(a[0] - mx, a[1] - my) - Math.hypot(b[0] - mx, b[1] - my))[0];
-      return FX.prelude(u, c.a, A, null, { x: aim[0], y: aim[1] }, { tiles: T0, quick: c.boss.quick });
+      return FX.prelude(u, c.a, A, null, { x: aim[0], y: aim[1] }, { tiles: T0, quick: true }); // it has said its piece while the ground lit up
     },
     // Between two turns: the form has fallen, so its scene plays and the next one rises. True while it does; the turns go on when it ends.
     interlude() {

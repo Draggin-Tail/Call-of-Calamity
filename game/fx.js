@@ -605,7 +605,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
         const n = banT;
         sheetAt(P('cast'), u.x, u.y);
         // reading time, not scaled by Fast: about 1.2 s plus 55 ms a character for an incantation (a 60-character line holds 4.5 s)
-        await wait(o && o.quick ? T(420) : FX.banner ? (line ? 1200 + 55 * line.length : 900) : T(260)); // quick: a boss's small attack, its name only
+        await wait(o && o.quick || A.show ? T(420) : FX.banner ? (line ? 1200 + 55 * line.length : 900) : T(260)); // quick: a boss's small attack, its name only
         bannerOff(n);
         if (cam) { // the circle goes off, then on to the target, and there the spell lands
           FX.chargeEnd(u); freed = true; if (seen && (aim.x !== u.x || aim.y !== u.y)) await wait(T(260));
@@ -619,7 +619,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
   const AB0 = id => (window.GAME_DATA && GAME_DATA.abilities && GAME_DATA.abilities[id]) || (typeof AB !== 'undefined' ? AB[id] : null);
 
   // A name (and a spoken line) over the board without a casting sequence: a boss beginning a marked attack. A promise: resolved when it has been read.
-  FX.announce = (name, line, more) => { if (!ctx || !sp() || !FX.banner) return Promise.resolve(); if (FX.banner < 2) line = ''; banner(name, line); const n = banT; return new Promise(r => setTimeout(() => { bannerOff(n); r(); }, (line ? 1000 + 45 * line.length : 900) + (more || 0))); };
+  FX.announce = (name, line, more) => { if (!ctx || !sp() || !FX.banner) return Promise.resolve(); if (FX.banner < 2) line = ''; banner(name, line); const n = banT; return new Promise(r => setTimeout(() => { bannerOff(n); r(); }, (line ? 800 + 34 * line.length : 700) + (more || 0))); };
   // A flash over the whole screen, not only the board's own canvas (which leaves the sky behind it bare).
   function glare(delay, col, a, dur) {
     if (calm()) return; const id = setTimeout(() => {

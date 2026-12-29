@@ -42,8 +42,8 @@ ok('each pillar out dims the board; the last brings night: she weakens, mends no
 ok('with Maelle dead the fight goes on, and night takes less from her',!r.dead.lost&&Math.abs(r.dead.power-.85)<.01&&r.dead.foes>1&&r.dead.won,r);
 ok('the broken pillars are not left on the map for the next fight',r.clean,r);
 
-r=await run(()=>{const n=h=>{const g=go(h);return{foes:alive().filter(q=>q.baseTeam==='E'&&!q.obj).length,rhys:units.some(q=>/Rhys/.test(q.n)),hurt:g.party.every(q=>q.hp<q.max)}};return{record:n('record'),bargain:n('bargain'),force:n('force')}});
-ok('the answers: a Sentinel walks away; the Captain stands aside and the light burns you; or all of them',r.record.foes===2&&r.record.rhys&&!r.record.hurt&&r.bargain.foes===2&&!r.bargain.rhys&&r.bargain.hurt&&r.force.foes===3&&!r.force.hurt,r);
+r=await run(()=>{const n=h=>{const g=go(h);return{foes:alive().filter(q=>q.baseTeam==='E'&&!q.obj).length,rhys:units.some(q=>/Rhys/.test(q.n)),blows:units.filter(q=>q.baseTeam==='E'&&!q.obj&&!q.bossDef).every(q=>q.ab.every(a=>AB[a].k==='dmg')),hurt:g.party.every(q=>q.hp<q.max)}};return{record:n('record'),bargain:n('bargain'),force:n('force')}});
+ok('the answers: a Sentinel walks away; a Sentinel goes to the Captain and the light burns you; or all of them',r.record.foes===2&&!r.record.hurt&&r.bargain.foes===2&&r.bargain.hurt&&r.force.foes===3&&!r.force.hurt&&!r.force.rhys&&r.force.blows,r);
 
 await p.reload();await p.waitForTimeout(2500);await p.click('text=Boss fight: Harrowmere');await p.waitForTimeout(500);await p.click('button:text-is("Continue")');await p.waitForTimeout(600);
 for(let i=0;i<150;i++){const s=await run(()=>SCENE&&{ch:document.querySelectorAll('#scDlg .ch button').length});if(!s)break;if(s.ch)await p.click('#scDlg .ch button >> nth=0');else await run(()=>sceneTap());await p.waitForTimeout(90)}
