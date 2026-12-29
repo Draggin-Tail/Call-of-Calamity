@@ -3368,7 +3368,9 @@ if(window.FX){
     footprint:(u,A,tile)=>[...aoeFootprint(u,A,tile).tiles].map(k=>k.split(',').map(Number)),
     // the camera (index.html CAM): to the caster with a slight push in, then to the target; look: an effect about to play must be in sight. ms each takes.
     cam:{caster:u=>{if(!camOn())return 0;CAM.on=true;camZoom(CAM_PUSH);return camGlide(camAt(u.x,u.y))},
-      target:(u,aim,now)=>{const ms=camLook(u,aim,true);if(now&&ms){const G=CAM.g;if(G)G.ms=1;return 0}return ms},look:(u,aim)=>camLook(u,aim)},
+      target:(u,aim,now)=>{const ms=camLook(u,aim,true);if(now&&ms){const G=CAM.g;if(G)G.ms=1;return 0}return ms},look:(u,aim)=>camLook(u,aim),
+      // a quick cast: [ms until the caster is in view, whether the target is seen with it]
+      quick:(u,aim)=>{if(!camOn())return[0,true];CAM.on=true;if(inOpen(u.x,u.y)&&inOpen(aim.x,aim.y))return[0,true];const O=openArea(),p=camAt(aim.x,aim.y),q=camAt(u.x,u.y),fit=!!(p&&q&&Math.abs(p[0]-q[0])<(O.r-O.l)*.55&&Math.abs(p[1]-q[1])<(O.b-O.t)*.45);return fit?[camLook(u,aim,true),true]:[inOpen(u.x,u.y)?0:camGlide(q),false]}},
     shape:u=>{const s=!u.totem&&!u.art&&!u.mount&&window.SPR&&SPR.shape(u,VMODE==='top');if(!s)return null;const k=big(u)?bigK(u):1,o=big(u)?-.4:0;return{foot:s.foot*k+o,head:s.head*k+o}}, // a giant is drawn 2.7 times as large, a little low
     units:()=>units&&!PL&&!SCENE?alive():[],mine:u=>tm(u)===VIEWER,hidden:u=>hidE(u),stepMs:CR.ai.moveStepMs,dist:(a,b)=>dist(a,b),unitAt:(x,y)=>!!alive().find(v=>v.x===x&&v.y===y),unitOn:(x,y)=>alive().find(v=>v.x===x&&v.y===y)||null,
     ground:()=>groundList(),
