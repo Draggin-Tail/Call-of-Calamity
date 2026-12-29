@@ -4,7 +4,7 @@
    - The Battlefield Dead: only talked of near a place where an attack was settled lately. Lay them to rest (a fight, and both sides think better
      of you) or strip them (gold, and both sides think worse). The player is never told what brings a rumour up (user, 2026-12-29).
    - The Wrong Cart: a rich cart with careless guards, for a few days. Rob it, guard it or warn its captain. One in three is bait for robbers, and the
-     only sign of it is in the card's words (the bottle is still full); the briefing must not give it away, so the strongbox is paid after the fight.
+     only sign of it is a detail in the middle of the card's words (CART_LOOK: honest, then bait); the briefing must not give it away, so the strongbox is paid after the fight.
    - The Torn Map: a piece is handed over with the rumour, the next two wait at two more taverns (f.stops), and the whole map marks a cache. f.at is always the next stop.
    State: st.world.finds = { seq, list: [{ id, kind, at, day, until, map, ... }], next: { beast: day }, names: [names used], fields: [{ at, by, on, day, told? }] }, made on first use.
    Needs hunts.js (C.huntRumour is where a tavern visit asks), relations.js (the daily tick), attacks.js (calls C.onBattlefield), gear_tiers.js. */
@@ -46,6 +46,13 @@
     const MAP_SAY = 'Me da left me this, and he left me his cough. It\'s a bit of a map, see, tore off at the edge. The rest went to his mates. One of \'em drinks at {p}. You have it. I\'m done walking for that man.';
     const MAP_NEXT = 'That scrap in your hand. Where\'d you get it? No, don\'t say. Here\'s mine. It ain\'t brought me a day\'s luck. The last piece is with a fella who drinks at {p}.';
     const MAP_LAST = 'So you\'ve got the other two. I always said I\'d know the face when it came in. Go on, put \'em together. There. That\'s {p}, that is, and that\'s where they buried it.';
+    // how a cart looks: [the scene, the detail on an honest cart, the same detail on bait]. Four scenes, so no one line gives bait away (user, 2026-12-29: subtler)
+    const CART_LOOK = C.FIND_CARTS = [
+      ['One cart, two tired horses, and a strongbox under a sheet of canvas. The guards are passing a bottle round and {x}, and the horses have had nobody to water them. The captain is off somewhere, haggling over a wheel.', 'getting louder', 'keeping their voices down'],
+      ['The cart is drawn up by a wall with its strongbox half covered. One of the guards has {x}, another is picking burrs off his cloak, and the rest are telling the captain a story she has clearly heard before.', 'his boots off', 'his boots up on the wheel'],
+      ['Two of the guards are at dice on the lid of the strongbox. Another is stretched out under the cart, his hat over his face and his sword {x}, and a small dog is eating somebody\'s dinner. The captain has given up shouting.', 'hung on the tailboard', 'under his hand'],
+      ['The guards have lit a fire beside the cart and are burning their supper on it. They sit in a row {x}, elbow to elbow, with the strongbox for a table. The captain is mending a strap and does not look up.', 'with their backs to the road', 'with their backs to the cart']];
+    const look = f => { const l = CART_LOOK[(parseInt(String(f.id).slice(1), 10) || 0) % CART_LOOK.length]; return l[0].replace('{x}', l[f.bait ? 2 : 1]); };
     const raceOf = id => (C.BEAST_RACES.find(r => r.of.includes(id)) || {}).id;
     const day = st => Math.max(1, st.world.day | 0), nm = id => (C.NODES[id] || {}).name || id;
     const store = st => st.world.finds || (st.world.finds = { seq: 0, list: [], next: {}, names: [], fields: [] });
@@ -131,7 +138,7 @@
       dead: () => ({ text: 'They lie where they fell, in two colors gone the same brown. Here and there one of them is moving.', acts: [
         { id: 'rest', label: 'Lay them to rest', hint: 'Some of them will fight you. Both sides had friends in this field.', fight: true },
         { id: 'strip', label: 'Strip the dead', hint: 'There is good coin in dead men\'s purses. Both sides had friends in this field.' }] }),
-      cart: f => ({ text: 'One cart, two tired horses, and a strongbox under a sheet of canvas. The guards are passing a bottle round and nobody is watching the road. ' + (f.bait ? 'The bottle is still full.' : 'The bottle is nearly empty.'), acts: [
+      cart: f => ({ text: look(f), acts: [
         { id: 'rob', label: 'Rob the cart', hint: 'The strongbox is yours if you can take it. ' + cap(C.tvName(f.by)) + ' will hear who did it.', fight: true },
         { id: 'guard', label: 'Offer to guard it', hint: 'You are not the only one who has heard. Others will come for it.', fight: true },
         { id: 'warn', label: 'Warn the captain', hint: 'No fight, and a few coins for your trouble.' }] }),
