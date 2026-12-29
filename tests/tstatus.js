@@ -43,7 +43,7 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
  ok(lr&&jp0!==null&&jp1<jp0,o+': Learn spends JP on the picked skill ('+jp0+' to '+jp1+')');
  await p.evaluate(()=>[...document.querySelectorAll('#stv .stv-hdr button')].find(x=>x.textContent==='Back').click());await p.waitForTimeout(200);s=await st();ok(s&&!s.sheet&&s.mode==='stv-status',o+': Back returns to Status');
  // long press an equipment row
- const hold=async sel=>{const el=await p.$(sel);const bb=await el.boundingBox();await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await p.mouse.down();await p.waitForTimeout(650);await p.mouse.up();await p.waitForTimeout(150)};
+ const hold=async sel=>{const el=await p.$(sel);const bb=await el.boundingBox();await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await p.mouse.down({button:'right'});await p.mouse.up({button:'right'});await p.waitForTimeout(150)};
  await hold('#stv .stv-eq .stv-row');s=await st();
  ok(/Shortsword/.test(s.det)&&/Attack uses Physical/.test(s.det)&&/\+4 Physical/.test(s.det)&&/Worn by/.test(s.det),o+': holding an item shows its details');
  ok(s.mode==='stv-status',o+': a long press does not also tap (stays on Status)');

@@ -71,7 +71,7 @@ async function run(b,w,h,tag){
   ok(tag+': the target is lit in the turn bar, and in plain sight',st.lit&&st.seen);ok(tag+': the popup is on screen, clear of the cards and the pill',st.on);
   // ---- inspect: tap a unit for its card, hold a card for the Status screen, hold a tag for what it does
   const vis=sel=>p.evaluate(q=>{const e=document.querySelector(q);return!!e&&e.offsetHeight>0},sel);
-  const hold=async sel=>{const r=await (await p.$(sel)).boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down();await p.waitForTimeout(550);await p.mouse.up();await p.waitForTimeout(450)};
+  const hold=async sel=>{const r=await (await p.$(sel)).boundingBox();await p.mouse.move(r.x+r.width/2,r.y+r.height/2);await p.mouse.down({button:'right'});await p.mouse.up({button:'right'});await p.waitForTimeout(450)};
   await p.evaluate(()=>{const e=document.getElementById('coach');if(e)e.remove();COACHQ=[]});
   const foe=await p.evaluate(async()=>{const f=units.find(u=>u.team==='E');Object.assign(f.st,{bleed:{n:3,d:4},slow:2});await tap(f.x,f.y);await new Promise(r=>setTimeout(r,700));return{n:f.n,cards:document.querySelectorAll('#cards .uc').length,each:LO.dotDefence(f,'bleed',4),turn:Math.round(LO.dotDefence(f,'bleed',4)),all:Math.round(LO.dotDefence(f,'bleed',4)*3)}});
   ok(tag+': tapping a unit puts its card with yours and hides the menu',foe.cards===2&&!(await vis('#info')));

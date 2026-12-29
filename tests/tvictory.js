@@ -57,7 +57,7 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
   ok(v.rows.every(r=>/calc|%/.test(r.w)&&r.w!=='0px'&&r.w!=='0'),o+': XP bars fill in ('+v.rows.map(r=>r.w)+')');
   if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/vic_'+o+'.png'});
   // hold the level-up row: what can be learned
-  const el=await p.$('#vic .vic-u');const bb=await el.boundingBox();await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await p.mouse.down();await p.waitForTimeout(650);await p.mouse.up();await p.waitForTimeout(150);
+  const el=await p.$('#vic .vic-u');const bb=await el.boundingBox();await p.mouse.move(bb.x+bb.width/2,bb.y+bb.height/2);await p.mouse.down({button:'right'});await p.mouse.up({button:'right'});await p.waitForTimeout(150);
   v=await view(p);ok(/can now learn/.test(v.det),o+': holding a unit with a new skill lists it');
   await p.evaluate(()=>document.querySelector('#vic .stv-det').click());
   // tap a unit: Status opens above, Back returns to the victory screen

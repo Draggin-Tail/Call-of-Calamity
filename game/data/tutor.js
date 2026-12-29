@@ -118,8 +118,8 @@
     const coachFor = (st, id) => COACH[id] || (C.guideOf(st).at[id] ? (s, ui) => walkTo(ui, C.guideOf(s).at[id], '', s) : null);
     // the map lesson: four taps of the controls before the checklist starts. Quiet for saves that are already under way (any checklist step done).
     const LESSON = [
-      { id: 'mc_zoom', say: 'The map opens zoomed in close. Zoom out to see more: put two fingers on the map and slide them together (pinch). Or tap the gold − button at the top right of the map.', hl: { sel: '.zc button[aria-label="Zoom out"]' } },
-      { id: 'mc_move', say: 'Now look around. Put one finger on the map and swipe. The map slides under your finger. Try it now.' },
+      { id: 'mc_zoom', say: 'The map opens zoomed in close. Zoom out to see more: put two fingers on the map and slide them together (pinch). Or tap the gold − button at the top right of the map.', mouse: 'The map opens zoomed in close. Zoom out to see more: turn the mouse wheel toward you. Or click the gold − button at the top right of the map.', hl: { sel: '.zc button[aria-label="Zoom out"]' } },
+      { id: 'mc_move', say: 'Now look around. Put one finger on the map and swipe. The map slides under your finger. Try it now.', mouse: 'Now look around. Hold the left mouse button on the map and drag. The map slides with the pointer. Try it now.' },
       { id: 'mc_centre', say: 'Lost? Tap the ◎ button at the top right of the map. It brings your party back to the middle of the screen.', hl: { sel: '.zc button[aria-label="Back to your party"]' } },
       { id: 'mc_key', say: 'Last one. Tap the ? button at the top right of the map. It is the map key, and it tells you what every marker means.', hl: { sel: '.zc button[aria-label="Map key"]' } }
     ];
@@ -134,7 +134,7 @@
       if (ls) { ui = ui || {}; const n = LESSON.indexOf(ls), head = { lesson: 1, id: ls.id, step: 'Learn the map', n, of: LESSON.length, title: 'Map controls' };
         if (ui.sheet) { const g = generic(ui); return Object.assign(head, { say: g.say, hl: g.hl || null }); }
         if (ui.tab !== 'map') return Object.assign(head, { say: 'Tap Map at the bottom of the screen to see the world.', hl: { tab: 'Map' } });
-        return Object.assign(head, { say: ls.say, hl: ls.hl || null }); }
+        return Object.assign(head, { say: (ui.mouse && ls.mouse) || ls.say, hl: ls.hl || null }); }
       const gs = C.guideState(st), 
         // nobody can afford anything (the JP sits in a class they left): coach the next step rather than one that cannot be done now
         nx = gs.steps.find(x => !x.done && !(x.id === 'skills' && !st.roster.some(u => C.guideTaught(u) || canLearn(u)))); if (!nx || !coachFor(st, nx.id)) return null; ui = ui || {};

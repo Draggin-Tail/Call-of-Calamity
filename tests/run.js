@@ -79,6 +79,7 @@ const RULES = [
   [/^item_icons\.js$|^icons\.png$/, 'ticons'],
   [/^(sprites\.js|sprites\/)/, 'tlpc_sprites tmonster_art tkey_sprites telf_art trelic_busts'],
   [/^(portraits\.js|portraits)/, 'tnpc telf_art trelic_busts'],
+  [/^(mouse|shell)\.js$|^index\.html$/, 'tmouse'],
   [/^data\/meet_classes\.js$/, 'tmeet_classes'],
 ];
 // shell.js, story_screens.js and index.html hold many screens: name that screen's test as well.

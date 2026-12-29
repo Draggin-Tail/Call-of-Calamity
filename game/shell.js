@@ -446,7 +446,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   let tipCtx = null;
   // What the player sees as help, in one stack at the top of whatever they are reading: the first-time tip, then the crossroads coach.
   // On the map it floats in the upper left of the map; in a sheet it is the first thing in the sheet; on other tabs it is the first thing on the page.
-  function uiCtx() { return { tab, moving: !!(walkAnim && Date.now() - walkAnim.t0 < HOP_MS * Math.max(1, walkAnim.trail.length - 1) + 150), victory: !!(VIC && document.getElementById('vic')), sheet: sheetFn ? { title: sheetTitle, node: sheetNodeId } : null,
+  function uiCtx() { return { tab, mouse: GAME_MOUSE.on, moving: !!(walkAnim && Date.now() - walkAnim.t0 < HOP_MS * Math.max(1, walkAnim.trail.length - 1) + 150), victory: !!(VIC && document.getElementById('vic')), sheet: sheetFn ? { title: sheetTitle, node: sheetNodeId } : null,
     status: SV && !SV.fight ? { id: SV.id, mode: SV.mode, lt: SV.lt || 'skills', lc: SV.lc, pick: SV.pick } : null,
     btns: sheetFn ? [...document.querySelectorAll('#sh-sheet.on button')].map(b => b.textContent.trim()).filter(Boolean) : [] }; }
   function tipCard(t) {
@@ -981,6 +981,12 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     box.addEventListener('touchmove', e => { if (p0 && e.touches.length === 2) { e.preventDefault(); p0.k = dist(e.touches) / p0.d; inner.style.transformOrigin = (box.scrollLeft + p0.cx) + 'px ' + (box.scrollTop + p0.cy) + 'px'; inner.style.transform = 'scale(' + Math.min(maxZ / p0.z, Math.max(minZ / p0.z, p0.k)) + ')'; } }, { passive: false });
     const endPinch = e => { if (p0 && e.touches.length < 2) { const q = p0; p0 = null; inner.style.transform = ''; setZ(q.z * q.k, q.cx, q.cy); } };
     box.addEventListener('touchend', endPinch); box.addEventListener('touchcancel', endPinch);
+    // a mouse: drag to pan, wheel to zoom on the pointer (shown at once, drawn sharp when the wheel rests)
+    GAME_MOUSE.drag(box);
+    let w0 = null;
+    box.addEventListener('wheel', e => { e.preventDefault(); if (!w0) { const r = box.getBoundingClientRect(); w0 = { cx: e.clientX - r.left, cy: e.clientY - r.top, k: 1 }; }
+      w0.k = Math.min(maxZ / Z, Math.max(minZ / Z, w0.k * GAME_MOUSE.wheel(e))); inner.style.transformOrigin = (box.scrollLeft + w0.cx) + 'px ' + (box.scrollTop + w0.cy) + 'px'; inner.style.transform = 'scale(' + w0.k + ')';
+      clearTimeout(w0.t); w0.t = setTimeout(() => { const q = w0; w0 = null; inner.style.transform = ''; if (inner.isConnected) setZ(Z * q.k, q.cx, q.cy); }, 140); }, { passive: false });
     main.appendChild(wrap);
     mapCentre = () => { quiet = Date.now() + 700; if (mapView) { const v = mapView; mapView = null; box.scrollLeft = v.fx * W - v.cx; box.scrollTop = v.fy * H - v.cy; return; } const n = focusNode && C.NODES[focusNode] ? C.NODES[focusNode] : (T && here !== mode ? null : loc()); focusNode = null; centre(n ? n.pos : T ? [(crop[0] + crop[2]) / 2, (crop[1] + crop[3]) / 2] : [0.5, 0.45]); };
     const warn = ST.world.flags.marches_warned && !ST.world.flags.marches_defended && !ST.world.flags.marches_lost ? 'Raiders are massing near the Free Marches. They will strike around day 24.' : (ST.world.flags.marches_lost && !ST.world.flags.marches_defended ? 'The Free Marches have fallen to raiders. Retake them.' : null);
@@ -1726,15 +1732,15 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (cell) s.appendChild(h('i', { class: 'ii', style: '--c:' + cell[0] + ';--r:' + cell[1] })); else if (url) s.appendChild(h('img', { alt: '', src: url })); else s.appendChild(h('b', { text: (D.gear[id].name || '?')[0] }));
     s.appendChild(h('em', { text: t === 12 ? 'M' : t ? String(t) : 'U' })); return s;
   }
-  // Long press: hold an element with ._lp (a function returning the detail content) to open the detail panel.
+  // Long press, or a right-click: hold an element with ._lp (a function returning the detail content) to open the detail panel.
   let lpT = null, lpFired = false;
   function lpBind(root) {
-    root.addEventListener('pointerdown', e => { const el = e.target.closest('[data-lp]'); if (!el || !el._lp) return; lpFired = false; const x = e.clientX, y = e.clientY; clearTimeout(lpT);
+    root.addEventListener('pointerdown', e => { const el = e.target.closest('[data-lp]'); if (!el || !el._lp) return; lpFired = false; if (GAME_MOUSE.is(e)) return; const x = e.clientX, y = e.clientY; clearTimeout(lpT);
       lpT = setTimeout(() => { lpFired = true; detail(el._lp()); }, 450);
       const cancel = ev => { if (ev.type === 'pointermove' && Math.hypot(ev.clientX - x, ev.clientY - y) < 10) return; clearTimeout(lpT); root.removeEventListener('pointermove', cancel); };
       root.addEventListener('pointermove', cancel); root.addEventListener('pointerup', cancel, { once: true }); root.addEventListener('pointercancel', cancel, { once: true }); });
     root.addEventListener('click', e => { if (lpFired) { e.stopPropagation(); e.preventDefault(); lpFired = false; } }, true);
-    root.addEventListener('contextmenu', e => { if (e.target.closest('[data-lp]')) e.preventDefault(); });
+    root.addEventListener('contextmenu', e => { const el = e.target.closest('[data-lp]'); if (!el) return; e.preventDefault(); if (GAME_MOUSE.mouseLast && el._lp) detail(el._lp()); });
   }
   const lp = (el, fn) => { el.setAttribute('data-lp', ''); el._lp = fn; return el; };
   function detail(content) {
@@ -1926,8 +1932,8 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         cls.ab.map(a => { const A = D.abilities[a] || {}, ok = known.has(a), c = S.skillCost(cid, a);
           return lrow('a:' + a, abIcon(ok ? '✓' : '✦', ok ? 'k' : 's'), aname(a), (A.c !== undefined ? A.c + ' AP · ' : '') + LO.resolve(cu, A).desc, ok ? knownTag : S.storyStep(a) ? h('span', { class: 'stv-jp no', text: 'Story' }) : cost(c, pool >= c), () => skillDetail(a, u)); }));
       const a = pick && pick.startsWith('a:') ? pick.slice(2) : null, A = a ? D.abilities[a] || {} : null, c = a ? S.skillCost(cid, a) : 0, ok = a && known.has(a);
-      det = a ? [GAME_CARD.build(A, { id: a, name: aname(a), unit: cu }), h('div', { class: 'dim stv-hint', text: (ok ? 'Already learned.' : S.storyStep(a) ? S.storyLine(u, a) + '.' : c + ' JP of ' + pool + ' in ' + cname(cid) + '.') + ' Hold the skill for your numbers.' })]
-        : [colHead('SKILL'), h('div', { class: 'dim', style: 'padding:4px 0', text: 'Tap a skill to read it. Skills are learned with JP earned in this class. Hold one for your numbers.' })];
+      det = a ? [GAME_CARD.build(A, { id: a, name: aname(a), unit: cu }), h('div', { class: 'dim stv-hint', text: (ok ? 'Already learned.' : S.storyStep(a) ? S.storyLine(u, a) + '.' : c + ' JP of ' + pool + ' in ' + cname(cid) + '.') + ' ' + GAME_MOUSE.hold + ' the skill for your numbers.' })]
+        : [colHead('SKILL'), h('div', { class: 'dim', style: 'padding:4px 0', text: 'Tap a skill to read it. Skills are learned with JP earned in this class. ' + GAME_MOUSE.hold + ' one for your numbers.' })];
       acts = h('div', { class: 'stv-acts' }, btn(a && !ok ? (S.storyStep(a) ? 'Opens with the story' : 'Learn · ' + c + ' JP') : 'Learn', () => { const r = S.learnSkill(ST, u.id, a, cid); if (!r.ok) { toast(r.reason, true); return; } autosave(); render();
         toast(r.unlocked.length ? 'Unlocked: ' + r.unlocked.map(cname).join(', ') : r.mastered ? cname(cid) + ' mastered!' : 'Learned ' + aname(a)); drawStatus(); }, 'pri', !a || ok || pool < c || !!S.storyStep(a)));
     } else {
@@ -1960,7 +1966,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function canUse(u) { const e = D.classes[u.primary].equip || {}; return [].concat(e.weapons || [], e.offhand || [], (e.armor || []).map(a => a + ' armour')).join(', ') || 'little'; }
   function compare(u, sl, pick) {
     const cur = u.gear[sl];
-    if (!pick || pick === cur) return [colHead('IF EQUIPPED'), h('div', { class: 'dim', style: 'padding:4px 0', text: 'Tap an item to see what it would change. Hold it for its details.' })];
+    if (!pick || pick === cur) return [colHead('IF EQUIPPED'), h('div', { class: 'dim', style: 'padding:4px 0', text: 'Tap an item to see what it would change. ' + GAME_MOUSE.hold + ' it for its details.' })];
     const next = LO.cleanGear(u.primary, Object.assign({}, u.gear, { [sl]: pick }), u.passives), a = statsOf(u, u.gear), b = statsOf(u, next);
     const rows = [['Physical', 'pa'], ['Magic', 'ma'], ['Armor', 'armor', '%'], ['Resist', 'res', '%'], ['HP', 'hp'], ['MP', 'mp'], ['Speed', 'spd'], ['Move', 'mv'], ['Crit', 'crit', '%']];
     const lost = SLOTS.filter(x => x !== sl && u.gear[x] && next[x] !== u.gear[x]);
@@ -2038,7 +2044,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       reqRows.length && !s.un ? h('div', { class: 'stv-req' }, reqRows) : null,
       h('div', { class: 'stv-blurb', text: s.known ? (C0.signature || '') + (s.un ? '' : ' Master ' + (s.req.length > 1 ? 'both classes' : cname(s.req[0])) + ' to unlock.') : 'Unlock ' + (s.req.length > 1 ? 'both of the classes it needs' : 'the class it needs') + ' to learn more.' }),
       s.known && innatesOf(c).length ? h('div', { class: 'dim', text: 'Innate: ' + innatesOf(c).map(p => nm(D.passives, p)).join(', ') }) : null,
-      s.known ? h('div', { class: 'dim stv-hint', text: 'Hold a class to see all of its skills.' }) : null, acts];
+      s.known ? h('div', { class: 'dim stv-hint', text: GAME_MOUSE.hold + ' a class to see all of its skills.' }) : null, acts];
   }
   function setClassFromTree(u, p, s) {
     const r = S.setClass(ST, u.id, p, s || null); if (!r.ok) { toast(r.reason, true); return; }
