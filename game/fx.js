@@ -255,6 +255,9 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     }, { flip: !!((o.flip || (o.aim && pt(o.aim.x, o.aim.y, 0)[0] < pt(x, y, 0)[0])) && e.dir), speed: 1 / s, delay, loop: false, skip: o.land ? e.impact : 0 }); // land: our own shot just flew in, so the sheet's lead-in (its own incoming arrow or fireball) stays hidden // a looping sheet (auras, bubbles) plays one pass here, or it never ends
     kick(); return delay + hitIn;
   }
+  const EACH = { // element -> what an area spell leaves on each one struck: key, height, size, layer options
+    fire: ['fire/ground-flames', 'g', .7, { for: 700 }], frost: ['ice/ice-shatter', 'g', .6], lightning: ['lightning/static-burst', 'b', .45], holy: ['impacts/crit-hit#fabe3c', 'b', .45], shadow: ['shadow/shadow-tendrils', 'g', .75],
+    poison: ['projectiles/acid-glob-impact', 'b', .7], nature: ['nature/vine-snare', 'g', .85], arcane: ['impacts/crit-hit:void', 'b', .5], mind: ['impacts/crit-hit#f06eaa', 'b', .45], spirit: ['impacts/crit-hit:spirit', 'b', .45], song: ['impacts/crit-hit#fabe3c', 'b', .4] };
   function spellFx(u, id, A, aim, st) {
     if (!sheetsOk() || !st.spell || A.k === 'trap') return -1;
     const el = st.el === 'physical' ? 'arcane' : st.el, wk = /^atk_(?:t\d+_)?(wand|staff)_/.exec(id), // a wand or staff attack flies its own bolt (a wand quick and small, a staff a slow orb)
@@ -266,6 +269,8 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     const struck = tiles.filter(([x, y]) => { const v = ctx.unitOn ? ctx.unitOn(x, y) : (ctx.unitAt && ctx.unitAt(x, y) ? {} : null); return v && v !== u && (!v.team || (v.team !== u.team) === hostile); });
     const each = (key, list, gap) => { let fl = 0; (list.length ? list : [[aim.x, aim.y]]).slice(0, 8).forEach(([x, y], i) => { const f = sheetAt(key, x, y, { at: i * gap, flip: leftward }); if (!i) fl = f; }); return fl; };
     const sparks = (list, at, skip) => list.forEach(([x, y]) => { if (skip && x === skip.x && y === skip.y) return; sheetAt(P('spark'), x, y, { at }); });
+    // an area spell is one main effect, then a smaller one on everybody it caught, one after another (as FFT's big spells do)
+    const caught = (list, at) => { const E = EACH[el] || EACH.arcane, e = FXS.info(E[0]); if (!e) return sparks(list, at); list.slice(0, 8).forEach(([x, y], i) => layer(E[0], Math.max(0, at + T(i * 60) - e.impact * (sp() || 1)), E[2], spotOf(E[1], x, y, 0, 0), E[3], leftward)); };
     let fl = 0; const toss = A.mix || A.vial ? flight({ ...st, proj: 'lob' }, u.x, u.y, aim.x, aim.y, 0) : 0;
     if (toss) { const key = A.k === 'heal' ? P('heal') : A.k === 'buff' ? P(A.fx && A.fx.shield ? 'shield' : 'buff') : A.k === 'debuff' ? P('debuff') : P('hit'); (A.area ? (struck.length ? struck : [[aim.x, aim.y]]) : [[aim.x, aim.y]]).slice(0, 8).forEach(([x, y], i) => { const f = sheetAt(key, x, y, { at: toss + i * 60, flip: leftward }); if (!i) fl = f; }); return fl > 0 ? fl : toss; }
     if (A.k === 'totem' || A.k === 'rift' || A.k === 'rod' || A.k === 'terrain') fl = sheetAt(P('summon') || P('buff'), aim.x, aim.y);
@@ -301,11 +306,11 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
         const k = P('line'), e = FXS.info(k);
         fl = e && e.dir ? sheetAt(k, u.x, u.y, { aim }) : sheetAt(k, aim.x, aim.y); sparks(struck, fl);
       } else if (A.area && (A.self || A.area === 'all' || A.area === 'ring')) {
-        fl = sheetAt(P('ring'), u.x, u.y, { fit: 0 }); sparks(struck, fl);
+        fl = sheetAt(P('ring'), u.x, u.y, { fit: 0 }); caught(struck, fl);
       } else if (A.skyfall && A.area === 'splash' && el === 'lightning') { // Skyfall: Lightning comes straight down on every hex it covers
         fl = each(P('hit'), tiles, 60);
       } else if (A.area === 'splash') {
-        fl = sheetAt(P('area'), aim.x, aim.y, { fit: 0 }); sparks(struck, fl, aim);
+        fl = sheetAt(P('area'), aim.x, aim.y, { fit: 0 }); caught(struck, fl);
       } else if (A.area) { // cones, stars, crosses, walls: a hit on each struck unit, nearest first
         const d = (a) => ctx.dist({ x: a[0], y: a[1] }, aim), order = struck.slice().sort((a, b) => d(a) - d(b));
         fl = order.length ? each(P('hit'), order, 70) : sheetAt(P('area'), aim.x, aim.y);
@@ -594,7 +599,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
   FX.bannerLabel = () => ['Banner off', 'Banner: names', 'Banner: full'][FX.banner];
 
   const charges = new Map(); // caster -> its magic circle (drawn under the unit by sprites.js)
-  let dimA = 0, dimT = 0, lit = [], seqOn = false, skip = false, wake = [], ban = null, banT = 0;
+  let dimA = 0, dimT = 0, dimCol = '4,6,14', lit = [], seqOn = false, skip = false, wake = [], ban = null, banT = 0;
   const isSpell = A => !!A && ((A.tags || []).includes('spell') || A.show) && /* show: a boss's move, staged like a spell */ A.k !== 'trap' && A.k !== 'move';
   const elOf = A => { const e = FX.elementOf(A); return e === 'physical' ? 'arcane' : e; };
   FX.isSpell = isSpell;
@@ -607,7 +612,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     const A = AB0(id); if (!u || !FX.wantsPrelude(A)) return;
     FX.chargeEnd(u, true);
     const h = FXS.charge(FXS.pick(elOf(A), 'circle', id), null, { speed: 1 / (sp() || 1), layer: 'under' });
-    if (h) { charges.set(u, h); u.fxCharge = { aim: aim || null }; if (window.SPR && SPR.kick) SPR.kick(); }
+    if (h) { h.el = elOf(A); charges.set(u, h); u.fxCharge = { aim: aim || null }; if (window.SPR && SPR.kick) SPR.kick(); }
   };
   FX.chargeEnd = function (u, quiet) { // the spell goes off: the circle plays its pillar and fades (quiet: just remove it)
     const h = charges.get(u); if (u) u.fxCharge = null; if (!h) return;
@@ -616,7 +621,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
   FX.chargeBreak = function (u) { // interrupted or killed: the circle shatters
     const h = charges.get(u); if (u) u.fxCharge = null; if (!h) return;
     FXS.stop(h); charges.delete(u);
-    if (sheetsOk() && sp()) { sheetAt(FXS.pick('default', 'broken'), u.x, u.y); }
+    if (sheetsOk() && sp()) { sheetAt(FXS.pick('default', 'broken'), u.x, u.y); if (!(ctx.hidden && ctx.hidden(u))) scatter(u, h.el); }
   };
   FX.charging = u => charges.has(u);
   FX.underBusy = () => charges.size > 0;
@@ -647,10 +652,10 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
   function drawDim(g, t) {
     const want = (seqOn || settleAt > t) && lit.length ? 1 : 0, dt = Math.min(64, t - (dimT || t)); dimT = t;
     dimA = want ? Math.min(1, dimA + dt / T(160)) : Math.max(0, dimA - dt / T(220));
-    const veil = dimA > 0.005 ? '0 0 0 3000px rgba(4,6,14,' + (0.45 * dimA).toFixed(2) + ')' : ''; if (ov.veil !== veil) ov.style.boxShadow = ov.veil = veil; // the sky round the board goes dark with it
+    const veil = dimA > 0.005 ? '0 0 0 3000px rgba(' + dimCol + ',' + (0.5 * dimA).toFixed(2) + ')' : ''; if (ov.veil !== veil) ov.style.boxShadow = ov.veil = veil; // the sky round the board goes dark with it
     if (dimA <= 0.005) { if (!want) lit = []; return; }
     const W = ov.width, H = ov.height;
-    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(4,6,14,' + (0.45 * dimA).toFixed(3) + ')'; g.fillRect(0, 0, W, H); g.restore();
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = 'rgba(' + dimCol + ',' + (0.5 * dimA).toFixed(3) + ')'; g.fillRect(0, 0, W, H); g.restore();
     g.save(); g.globalCompositeOperation = 'destination-out';
     for (const u of lit) { // soft cut-outs: the caster and its targets stay lit
       if (!u || u.hp <= 0 && !u.dead) continue; const [x, y, R0] = body(u.x, u.y), R = R0 * figK(figAt(u.x, u.y));
@@ -661,34 +666,88 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     g.restore();
   }
 
+  // ---- the gathering: the element drawn into the caster's hand as particles, then the release (Project doc design/vfx_overhaul.md, "Casting tiers") ----
+  // Quick (instant, up to 2 AP): 0.3 s, no dim, the name shows without holding anything up. Full (charged, or 3 AP and more): the circle, the scene
+  // darkened in the element's colour, about a second (an incantation keeps its reading time). Drawn in code, in pixels of the board's own scale.
+  const CAST = { quick: 300, full: 960, maxQuickAP: 2 };
+  const RAMP = { // white-hot, light, main, dark: a particle runs from dark to white as it nears the hand
+    fire: ['#fffad2', '#ffc846', '#ff6e1e', '#961e14'], frost: ['#ffffff', '#c8f0ff', '#6ebeff', '#325abe'], lightning: ['#ffffff', '#fffaaa', '#ffd732', '#7864dc'], holy: ['#ffffff', '#fff5be', '#facd5a', '#b47828'],
+    shadow: ['#f0d2ff', '#af64f0', '#692daf', '#230c3c'], poison: ['#ebffb4', '#aae646', '#5fa528', '#2d5019'], nature: ['#f0ffc8', '#8cdc5a', '#41a541', '#6e4b28'], arcane: ['#fff0ff', '#e1a0ff', '#a55ffa', '#502daa'],
+    mind: ['#fff0fa', '#ffa0d7', '#eb55aa', '#78236e'], spirit: ['#f5ffff', '#a0f5eb', '#46c3c3', '#1e5f7d'], song: ['#fffadc', '#ffd278', '#f08caa', '#8c4682'] };
+  const rampOf = el => RAMP[el] || RAMP.arcane;
+  const tintOf = el => { const n = parseInt(rampOf(el)[3].slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v * .22)).join(','); }; // the dim, coloured
+  const px2 = (g, x, y, r) => g.fillRect(Math.round(x / 2) * 2 - r, Math.round(y / 2) * 2 - r, r * 2, r * 2);
+  // sets g so that (0, 0) is the caster's feet and one unit is the pixel the effects are drawn in at half size; returns the raised hand
+  function atCaster(g, u, left) { const f = shapeOf(u), [x, y, R] = pt(u.x, u.y, 0), k = R / 37.6 * figBig(f), long = u.wpn && /staff|wand|spear|polearm/.test(u.wpn.family || ''); g.translate(x, y - R * Math.max(0, f.foot)); g.scale(k, k); return [(left ? -1 : 1) * (long ? 24 : 13), long ? -94 : -84]; }
+  function mote(g, el, C, i, p, q, hx, hy, big) { // particle i of the gathering at its own progress p (0 born, 1 in the hand); q: the whole gathering's
+    const b = rr(i, 21), c = rr(i, 22), an = b * 6.283, e = p * p * (3 - 2 * p), z = c < .6 ? 2 : 3; g.fillStyle = g.strokeStyle = C[Math.max(0, Math.min(3, 3 - Math.floor(p * 4)))]; g.lineWidth = 2; g.globalAlpha = 1;
+    if (el === 'fire') { const sx = (b - .5) * 70 * big; px2(g, sx + (hx - sx) * e + Math.sin(p * 9 + i) * 5 * (1 - p), -4 + (hy + 4) * e, z); }
+    else if (el === 'frost') { const r = 58 * big * (1 - e); shard(g, hx + Math.cos(an) * r, hy + Math.sin(an) * r * .9, z + 5, (z + 1), 1.571); }
+    else if (el === 'lightning') { const fr = Math.floor(q * 14), r = 50 * big * (1 - .5 * p); if ((fr + i) % 3) return; g.beginPath(); for (let j = 0; j < 5; j++) { const v = 1 - j / 4, w = j && j < 4 ? 14 : 0; g.lineTo(hx + Math.cos(an) * r * v + (rr(i * 9 + j, fr) - .5) * w, hy + Math.sin(an) * r * v + (rr(i * 9 + j, fr + 50) - .5) * w); } g.strokeStyle = C[2]; g.lineWidth = 4; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.stroke(); }
+    else if (el === 'holy') { const sx = hx + (b - .5) * 60 * big, x = sx + (hx - sx) * e, y = hy - 78 * big * (1 - e); g.globalAlpha = .75; g.fillRect(x - 1, y - 12 * (1 - p) - 4, 2, 12 * (1 - p) + 4); g.globalAlpha = 1; g.fillRect(x - 5, y - 1, 10, 2); }
+    else if (el === 'shadow') { const r = 62 * big * (1 - e), w = an + p * 3.2, x = hx + Math.cos(w) * r, y = hy - hy * .55 * (1 - e) + Math.sin(w) * r * .4; const c0 = g.fillStyle; g.fillStyle = C[3]; px2(g, x, y, z + 2); g.fillStyle = c0; px2(g, x, y, z); }
+    else if (el === 'poison') { g.beginPath(); g.arc((b - .5) * 60 * big * (1 - e) + hx * e + Math.sin(p * 8 + i) * 4, -2 + (hy + 2) * e, 2 + z * (1.3 - p * .4), 0, 7); g.stroke(); g.globalAlpha = .4; g.fill(); g.globalAlpha = 1; }
+    else if (el === 'nature') { const r = 54 * big * (1 - e), w = an + p * 4.5; g.fillStyle = i % 3 ? C[1] : C[2]; leaf(g, hx + Math.cos(w) * r, hy + (1 - e) * 40 + Math.sin(w) * r * .45, 4, w * 2); }
+    else if (el === 'spirit') { const r = 46 * big * (1 - q), w = (i % 3) * 2.094 + q * 9 - Math.floor(i / 3) % 6 * .2; px2(g, hx + Math.cos(w) * r, hy + 18 * (1 - q) + Math.sin(w) * r * .5, z); }
+    else if (el === 'song') note(g, (b - .5) * 74 * big * (1 - e * .7) + hx * e * .7, -10 + (hy + 10) * e + Math.sin(p * 7 + i) * 5, 6);
+    else if (el === 'mind') { if (i % 4) return; const r = 48 * big * (1 - e); g.beginPath(); g.ellipse(hx, hy, r, r * .8, 0, 0, 7); g.stroke(); }
+    else { const r = 50 * big * (1 - e * .95), w = an + p * 5; g.strokeRect(hx + Math.cos(w) * r - z, hy + Math.sin(w) * r - z, z * 2 + 1, z * 2 + 1); } // arcane: small squares on a closing orbit
+  }
+  function gather(u, el, aim, wait0, ms, n, big) { // ms real, starting wait0 from now; returns its entry in the draw list
+    const C = rampOf(el), left = pt(aim.x, aim.y, 0)[0] < pt(u.x, u.y, 0)[0] - 1, still = calm(), en = { t0: now() + wait0, dur: ms, draw(g, q) {
+      const [hx, hy] = atCaster(g, u, left); glow(g, hx, hy, (8 + 22 * q) * big, C[1], .6 * q); if (still) return; // reduced motion: only the light grows
+      for (let i = 0; i < n; i++) { const p = (q - rr(i, 20) * .55) / .45; if (p > 0 && p < 1) mote(g, el, C, i, p, q, hx, hy, big); } } };
+    list.push(en); kick(); return en;
+  }
+  function release(u, el, aim, big) { // the light lets go: a star in the hand, a ring at the feet
+    const C = rampOf(el), left = pt(aim.x, aim.y, 0)[0] < pt(u.x, u.y, 0)[0] - 1; if (calm()) return;
+    addT(0, 140, (g, q) => { const [hx, hy] = atCaster(g, u, left), r = (15 + 12 * q) * big, w = Math.max(2, 5 * (1 - q)), z = (16 + 24 * q) * big; glow(g, hx, hy, r, C[1], .9 * (1 - q)); g.globalAlpha = 1 - q * .6; g.fillStyle = C[0]; g.fillRect(hx - r, hy - w / 2, r * 2, w); g.fillRect(hx - w / 2, hy - r, w, r * 2);
+      g.globalAlpha = .9 * (1 - q); g.strokeStyle = C[1]; g.lineWidth = 3; g.beginPath(); g.ellipse(0, 0, z, z * .36, 0, 0, 7); g.stroke(); });
+  }
+  function scatter(u, el) { // a broken cast: what was gathered falls and goes out
+    const C = rampOf(el); if (calm()) return;
+    addT(0, 620, (g, q) => { const [, hy] = atCaster(g, u, false); for (let i = 0; i < 26; i++) { const an = rr(i, 31) * 6.283, d = 20 + 50 * rr(i, 32); g.fillStyle = C[1 + i % 3]; g.globalAlpha = 1 - q; px2(g, Math.cos(an) * d * q, Math.min(0, hy * .8 + Math.sin(an) * d * q + 110 * q * q), i % 3 ? 2 : 3); } });
+  }
+  const quickCast = (A, o) => !(A.ct > 0) && !A.show && !o && (A.c || 0) <= CAST.maxQuickAP;
+  FX.castTier = (A, o) => quickCast(A, o) ? 'quick' : 'full';
+
   // Plays before a spell resolves: the wind-up (instant spells; a charged spell's circle is already up), the dim with the caster and
-  // targets lit, the camera, the banner and the element's cast effect at the caster, then the circle's release. Rules wait for it.
+  // targets lit, the camera, the banner and the gathering, then the circle's release. Rules wait for it. A quick cast is only the gathering.
   FX.prelude = function (u, id, A, t, aim, o) { // o.tiles: the ground it will strike, when the caller knows (a boss's marked attack)
     if (!u || !FX.wantsPrelude(A)) return Promise.resolve();
     aim = aim || (t ? { x: t.x, y: t.y } : { x: u.x, y: u.y });
-    const el = elOf(A), P = r => FXS.pick(el, r, id);
-    seqOn = true; skip = false; kick();
-    const cam = ctx.cam, seen = !(ctx.hidden && ctx.hidden(u)); let freed = false;
+    const el = elOf(A); seqOn = true; skip = false; kick();
+    const cam = ctx.cam, seen = !(ctx.hidden && ctx.hidden(u)); let freed = false, light = null;
+    if (quickCast(A, o) && !charges.has(u)) return (async () => {
+      try {
+        lit = []; const [ms, both] = !cam ? [0, true] : seen ? cam.quick(u, aim) : [cam.target(u, aim) || 0, true], d = T(CAST.quick), w0 = Math.max(0, ms - d); // caster and target in view together when they fit; the light gathers as the camera arrives
+        if (FX.banner) { banner(A.n, ''); const n = banT; setTimeout(() => bannerOff(n), w0 + d + T(500)); }
+        if (seen) { u.fxCharge = { aim }; if (window.SPR && SPR.kick) SPR.kick(); light = gather(u, el, aim, w0, d, 20, 1); }
+        await wait(w0 + d); if (seen && !skip) release(u, el, aim, 1);
+        if (!both) { if (seen) await wait(T(140)); const far = cam.target(u, aim, skip); if (far) await wait(far); } // too far apart for one view: the caster first, then over to the target
+      } finally { if (light) { light.dur = 0; u.fxCharge = null; } seqOn = false; kick(); }
+    })();
     return (async () => {
       try {
         if (cam && seen) { const ms = cam.caster(u); if (ms) await wait(ms); } // first the caster
-        if (!charges.has(u)) { FX.chargeStart(u, id, aim); await wait(T(420)); }
+        if (!charges.has(u)) FX.chargeStart(u, id, aim);
         else if (u.fxCharge) u.fxCharge.aim = aim;
         let tiles = [[aim.x, aim.y]]; if (o && o.tiles) tiles = o.tiles; else if (A.area && ctx.footprint) { try { tiles = ctx.footprint(u, A, aim) || tiles; } catch (e) { } }
         lit = [u, t].concat(tiles.map(([x, y]) => ctx.unitOn && ctx.unitOn(x, y))).filter((v, i, a) => v && a.indexOf(v) === i);
         const line = FX.banner === 2 && (A.ct || 0) > 0 && !(o && o.quick) ? (FX.incantFor(id) || INCANT[el] || '') : '';
         if (FX.banner) banner(A.n, line);
         const n = banT;
-        sheetAt(P('cast'), u.x, u.y);
-        // reading time, not scaled by Fast: about 1.2 s plus 55 ms a character for an incantation (a 60-character line holds 4.5 s)
-        await wait(o && o.quick || A.show ? T(420) : FX.banner ? (line ? 1200 + 55 * line.length : 900) : T(260)); // quick: a boss's small attack, its name only
+        // an incantation has reading time, not scaled by Fast: about 1.2 s plus 55 ms a character (a 60-character line holds 4.5 s)
+const hold = o && o.quick || A.show ? T(420) : line ? 1200 + 55 * line.length : T(CAST.full), d = Math.min(hold, T(CAST.full)); // quick: a boss's small attack, its name only
+        dimCol = tintOf(el); if (seen) light = gather(u, el, aim, hold - d, d, 46, 1.25);
+        await wait(hold); if (light) { light.dur = 0; if (!skip) release(u, el, aim, 1.25); }
         bannerOff(n);
         if (cam) { // the circle goes off, then on to the target, and there the spell lands
           FX.chargeEnd(u); freed = true; if (seen && (aim.x !== u.x || aim.y !== u.y)) await wait(T(260));
           const ms = cam.target(u, aim, skip); if (ms) await wait(ms);
         }
       } finally {
-        if (!freed) FX.chargeEnd(u); seqOn = false; settleAt = Math.max(settleAt, now() + T(200)); kick();
+        if (light) light.dur = 0; if (!freed) FX.chargeEnd(u); seqOn = false; settleAt = Math.max(settleAt, now() + T(200)); kick();
       }
     })();
   };

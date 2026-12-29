@@ -73,17 +73,21 @@ const { chromium } = require('playwright');
     const u = mk('wizard', 'P', 2, 6), t = mk('squire', 'E', 5, 2), a = mk('cleric', 'P', 3, 6);
     units.push(u, t, a); units.forEach(x => { x.hp = x.max = 999; x.mana = x.manaMax = 999; }); active = u; spent = 0; render();
     FX.setLevel(2); FX.setBanner(2); FX.clear(); over = false;
-    // an instant spell: the rules wait for the sequence, the banner names the spell (no incantation), the field dims
+    // a quick cast (instant, up to 2 AP): the rules wait for the gathering, the banner names the spell without holding it up, no circle
     let hp0 = t.hp; const pr = act(u, 'fire', t);
     out.promise = !!(pr && pr.then); out.waitsHit = t.hp === hp0;
-    await sleep(800); out.seq = FX.seqBusy(); out.ban1 = FX.bannerText(); out.circle1 = FX.charging(u);
-    await pr; out.hitAfter = t.hp < hp0; out.seqAfter = FX.seqBusy(); out.banAfter = FX.bannerText();
-    await fxSettle(); FX.clear();
+    await sleep(150); out.seq = FX.seqBusy(); out.ban1 = FX.bannerText(); out.circle1 = FX.charging(u); out.tier = FX.castTier(AB.fire); out.poseQ = !!u.fxCharge;
+    await pr; out.hitAfter = t.hp < hp0; out.seqAfter = FX.seqBusy() || !!u.fxCharge;
+    await fxSettle(); await sleep(600); out.banAfter = FX.bannerText(); FX.clear();
+    // the same again, the camera already there: a third of a second
+    { const t1 = performance.now(); await act(u, 'fire', t); out.quickMs = performance.now() - t1; await fxSettle(); FX.clear(); }
+    // a full cast (instant, 3 AP): the circle, about a second
+    { hp0 = t.hp; const A3 = 'cleansing_fire', t1 = performance.now(), pf = FX.prelude(u, A3, AB[A3], null, { x: t.x, y: t.y }); await sleep(500); out.full = FX.castTier(AB[A3]) === 'full' && FX.charging(u) && FX.bannerText() === AB[A3].n; await pf; out.fullMs = performance.now() - t1; await sleep(900); FX.clear(); }
     // a tap cuts it short
     hp0 = t.hp; let t0 = performance.now(); const pr2 = act(u, 'frost', t); await sleep(80); out.skipped = FX.skipSeq(); await pr2; out.skipMs = performance.now() - t0; out.skipHit = t.hp < hp0;
     await fxSettle(); FX.clear();
     // banner off: no banner, the sequence still plays
-    FX.setBanner(0); const pr3 = act(u, 'fire', t); await sleep(450); out.banOff = FX.bannerText(); out.seqOff = FX.seqBusy(); await pr3; FX.setBanner(2);
+    FX.setBanner(0); const pr3 = act(u, 'fire', t); await sleep(150); out.banOff = FX.bannerText(); out.seqOff = FX.seqBusy(); await pr3; FX.setBanner(2);
     out.label = FX.cycleBanner(); FX.setBanner(2); await fxSettle(); FX.clear();
     // a charged spell: the circle goes up and stays through other turns, the caster holds the casting pose
     act(u, 'meteor', null, { x: t.x, y: t.y }); out.cast = !!u.cast; out.circle = FX.charging(u); out.pose = !!u.fxCharge;
@@ -103,7 +107,9 @@ const { chromium } = require('playwright');
     return out;
   });
   ok('an instant spell: the rules wait for the casting sequence (act returns a promise, no damage yet)', q.promise && q.waitsHit);
-  ok(`the sequence plays: wind-up circle, dim, the name banner with no incantation ("${q.ban1}")`, q.seq && q.circle1 && q.ban1 === AB_N('fire'));
+  ok(`a quick cast plays: the casting pose, the name banner with no incantation, no circle ("${q.ban1}")`, q.tier === 'quick' && q.seq && q.poseQ && !q.circle1 && q.ban1 === AB_N('fire'));
+  ok(`a quick cast holds the hit for about 0.3 s (${Math.round(q.quickMs)} ms)`, q.quickMs >= 290 && q.quickMs < 500);
+  ok(`a full cast puts up its circle and takes about a second and the way to the target (${Math.round(q.fullMs)} ms)`, q.full && q.fullMs > 1100 && q.fullMs < 2600);
   ok('then the spell resolves and the banner and dim clear', q.hitAfter && !q.seqAfter && q.banAfter === '');
   ok(`a tap cuts the sequence short (${Math.round(q.skipMs)} ms) and the spell still lands`, q.skipped && q.skipMs < 400 && q.skipHit);
   ok(`banner setting off: no banner, the sequence still plays; the toggle cycles ("${q.label}")`, q.banOff === '' && q.seqOff && /Banner/.test(q.label));
@@ -247,6 +253,20 @@ const { chromium } = require('playwright');
   ok(`a move from the menu draws the terrain once, at its start (${rv.mv} terrain draws)`, rv.mv === 1);
 
   // a few casts on screen (for review)
+  // the gathering: every element draws something of its own round the caster, quick and full, and it is gone when the spell goes off
+  const ga = await p.evaluate(async () => {
+    const out = { none: [], left: [], same: new Set() }, sleep = ms => new Promise(r => setTimeout(r, ms)), cv = document.getElementById('fxc');
+    const tag = { fire: 'fire', frost: 'cold', lightning: 'electric', holy: 'holy', shadow: 'dark', poison: 'poison', nature: 'nature', arcane: 'arcane', spirit: 'spirit', song: 'song', mind: 'mind' };
+    start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0; const u = mk('wizard', 'P', 2, 6), t = mk('squire', 'E', 4, 6); units.push(u, t); active = u; busy = true; render(); FX.setLevel(2); FX.setBanner(0);
+    for (const el in tag) for (const ap of [1, 3]) { FX.clear(); const A = { n: 'x', c: ap, k: 'dmg', r: 4, tags: ['spell', 'magic', tag[el]], parts: [] }; if (FX.elementOf(A) !== el) { out.none.push(el + ' element'); continue; }
+      const pr = FX.prelude(u, 'x_' + el, A, t, { x: t.x, y: t.y }); let n = 0, col = [0, 0, 0];
+      for (let i = 0; i < 40 && FX.seqBusy(); i++) { await sleep(30); const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let m = 0; for (let j = 3; j < d.length; j += 16) if (d[j] > 200) { m++; if (ap === 1) for (let q = 0; q < 3; q++) col[q] += d[j - 3 + q]; } n = Math.max(n, m); }
+      await pr; if (n < 6) out.none.push(el + ' ' + ap + ' (' + n + ')'); if (ap === 1) out.same.add(col.map(c => Math.round(c / (col[0] + col[1] + col[2] + 1) * 20)).join()); }
+    await sleep(900); out.left = FX.busy() || FX.seqBusy() || !!u.fxCharge; out.same = out.same.size; FX.setBanner(2); FX.clear(); return out;
+  });
+  ok(`every element gathers in its own way, quick and full (${ga.same} colours of 11)` + (ga.none.length ? ': ' + ga.none.join(', ') : ''), !ga.none.length && ga.same >= 8);
+  ok('and nothing of it is left afterwards', !ga.left);
+
   if (process.env.SHOTS) {
     const fs = require('fs'); fs.mkdirSync(process.env.SHOTS, { recursive: true });
     await p.getByText('Skirmish (battle prototype)').click(); await p.waitForTimeout(1200);
