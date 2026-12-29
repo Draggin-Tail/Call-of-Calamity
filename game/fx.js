@@ -270,7 +270,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     const each = (key, list, gap) => { let fl = 0; (list.length ? list : [[aim.x, aim.y]]).slice(0, 8).forEach(([x, y], i) => { const f = sheetAt(key, x, y, { at: i * gap, flip: leftward }); if (!i) fl = f; }); return fl; };
     const sparks = (list, at, skip) => list.forEach(([x, y]) => { if (skip && x === skip.x && y === skip.y) return; sheetAt(P('spark'), x, y, { at }); });
     // an area spell is one main effect, then a smaller one on everybody it caught, one after another (as FFT's big spells do)
-    const caught = (list, at) => { const E = EACH[el] || EACH.arcane, e = FXS.info(E[0]); if (!e) return sparks(list, at); list.slice(0, 8).forEach(([x, y], i) => layer(E[0], Math.max(0, at + T(i * 60) - e.impact * (sp() || 1)), E[2], spotOf(E[1], x, y, 0, 0), E[3], leftward)); };
+    const caught = (list, at) => { if (layered) return; const E = EACH[el] || EACH.arcane, e = FXS.info(E[0]); if (!e) return sparks(list, at); list.slice(0, 8).forEach(([x, y], i) => layer(E[0], Math.max(0, at + T(i * 60) - e.impact * (sp() || 1)), E[2], spotOf(E[1], x, y, 0, 0), E[3], leftward)); };
     let fl = 0; const toss = A.mix || A.vial ? flight({ ...st, proj: 'lob' }, u.x, u.y, aim.x, aim.y, 0) : 0;
     if (toss) { const key = A.k === 'heal' ? P('heal') : A.k === 'buff' ? P(A.fx && A.fx.shield ? 'shield' : 'buff') : A.k === 'debuff' ? P('debuff') : P('hit'); (A.area ? (struck.length ? struck : [[aim.x, aim.y]]) : [[aim.x, aim.y]]).slice(0, 8).forEach(([x, y], i) => { const f = sheetAt(key, x, y, { at: toss + i * 60, flip: leftward }); if (!i) fl = f; }); return fl > 0 ? fl : toss; }
     if (A.k === 'totem' || A.k === 'rift' || A.k === 'rod' || A.k === 'terrain') fl = sheetAt(P('summon') || P('buff'), aim.x, aim.y);
@@ -354,20 +354,22 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
       return [c[0], c[1], fxScale(A[2]) * size, Math.atan2(n[1] - c[1], n[0] - c[0]) + (o.spin ? (now() - h.t0) / 60 * o.spin * Math.PI / 180 : 0)];
     }, { loop: true, delay: at, speed: 1 / (sp() || 1) });
   }
+  let layered = false; // the cast being drawn has a second layer of its own for each one struck
   const swing = k => /^(melee\/(?!shadow-claw)|scifi\/laser-sword)/.test(k); // art of a blade or shield in the hand
-  function recipe(u, id, A, aim, Q) { // plays it; returns the real ms until the hit on the aimed tile
+  function recipe(u, id, A, aim, Q, base) { // base: the real ms until the hit, when the skill's own art has already set it (add, dash); // plays it; returns the real ms until the hit on the aimed tile
     if (Q.hide && ctx.mine && !ctx.mine(u)) return 0; // a trap moved, a double stepping out: the other side is told nothing
     const self = A.k === 'self', foe = Q.foe || (!Q.ally && (A.k === 'dmg' || A.k === 'debuff'));
-    const from = leapt.get(u), o0 = Q.o === 'quarry' && u.quarry ? { x: u.quarry.x, y: u.quarry.y } : Q.rush && from && now() - from.t < 900 ? from : u.orderFor && u.orderFor.x !== undefined ? { x: u.orderFor.x, y: u.orderFor.y } : { x: u.x, y: u.y };
+    const from = leapt.get(u), o0 = Q.dash ? { x: u.x0, y: u.y0 } : Q.o === 'quarry' && u.quarry ? { x: u.quarry.x, y: u.quarry.y } : Q.rush && from && now() - from.t < 900 ? from : u.orderFor && u.orderFor.x !== undefined ? { x: u.orderFor.x, y: u.orderFor.y } : { x: u.x, y: u.y };
     let link = null; try { link = window.GAME_LOADOUT && GAME_LOADOUT.linkOf && GAME_LOADOUT.linkOf(u); } catch (e) { } // the Ascetic's linked ally, for what flows to them
-    const U = { x: u.x, y: u.y }, X = (a, b) => pt(b.x, b.y, 0)[0] - pt(a.x, a.y, 0)[0], left = X(Q.rush ? o0 : U, aim) < -1, D = (a, b) => ctx.dist(a, b);
+    const U = { x: u.x, y: u.y }, X = (a, b) => pt(b.x, b.y, 0)[0] - pt(a.x, a.y, 0)[0], left = X(Q.rush || Q.dash ? o0 : U, aim) < -1, D = (a, b) => ctx.dist(a, b);
     let tiles = [[aim.x, aim.y]]; if (A.area && ctx.footprint) { try { tiles = ctx.footprint(u, A, aim) || tiles; } catch (e) { } }
     const side = v => v && v !== u && (!v.team || (v.team !== u.team) === !!foe);
     let hit = Q.star ? window.GAME_LOADOUT.nw.places.star.hits(u, A, aim).map(v => ({ x: v.x, y: v.y })) // Falling Star: whoever the leap passes over
       : Q.near ? (ctx.units ? ctx.units() : []).filter(v => side(v) && !v.totem && !v.obj && !(ctx.hidden && ctx.hidden(v)) && D(v, U) <= Q.near).map(v => ({ x: v.x, y: v.y }))
       : A.area ? tiles.filter(([x, y]) => side(ctx.unitOn && ctx.unitOn(x, y))).map(([x, y]) => ({ x, y })) : [self ? U : aim];
     hit = hit.sort((a, b) => D(a, aim) - D(b, aim)).slice(0, 8);
-    let H = T(Q.lead || 0), at = () => 0; const sh = Q.shot, ln = Q.line;
+    let H = base === undefined ? T(Q.lead || 0) : base, at = () => 0; const ln = Q.line; let sh = Q.shot;
+    if (sh && sh.k.startsWith('missile')) sh = Object.assign({}, sh, { k: ((u.wpn && u.wpn.ranged && S(u.wpn.family + 'Flight')) || S('arrowFlight') || 'projectiles/arrow-flight') + sh.k.slice(7) }); // whatever the weapon in hand fires
     if (ln) { // it runs from the caster down the whole line; each foe is struck as it passes
       let end = aim, far = D(U, aim); const [ax, ay] = pt(U.x, U.y, 0), [bx, by] = pt(aim.x, aim.y, 0), dl = Math.hypot(bx - ax, by - ay) || 1;
       for (const [x, y] of tiles) { const [cx, cy] = pt(x, y, 0), vl = Math.hypot(cx - ax, cy - ay), d = D(U, { x, y }); if (vl > 1e-6 && d > far && ((cx - ax) * (bx - ax) + (cy - ay) * (by - ay)) / (vl * dl) > .9) { far = d; end = { x, y }; } }
@@ -404,7 +406,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     kick(); return ln ? H + at(aim) : H;
   }
   // An effect of its own at a tile, outside any cast: a keg going off
-  FX.burst = function (x, y, name) { const Q = RX(name); if (!ctx || !sp() || !Q) return; const H = FX.lag || 0; for (const [key, w, t, size, o] of Q.L) layer(key, H + T(Math.max(0, t)), size, spotOf(w[1], x, y, (o && o.dx) || 0, (o && o.dy) || 0), o, false);
+  FX.burst = function (x, y, name) { const Q = RX(name); if (!ctx || !sp() || !Q) return; const H = FX.lag || 0; for (const [key, w, t, size, o] of Q.L) if ('atw'.includes(w[0])) layer(key, H + T(Math.max(0, t)), size, spotOf(w[1], x, y, (o && o.dx) || 0, (o && o.dy) || 0), o, false);
     if (Q.sh) shake = { t0: now() + H, dur: T(320), amp: Q.sh[0] }; settleAt = Math.max(settleAt, now() + H + T(500)); kick(); };
   // A thing that stands on the board in a picture of its own (the powder keg); false when there is no art
   FX.thing = (g, key, x, y, R) => { const e = sheetsOk() && FXS.info(key); if (!e || !FXS.ready(key)) return false; FXS.paint(g, { key, e, alpha: 1, flip: false }, 0, x, y, fxScale(R), 0); return true; };
@@ -571,6 +573,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
   FX.dash = function (u, x0, y0, x1, y1, id, steps) {
     if (!ctx || !sp() || !sheetsOk() || !u || (ctx.hidden && ctx.hidden(u))) return 0;
     const A = AB0(id) || {}, st = styleOf(id, A), Mv = r => FXS.pick('move', r);
+    const D = RX(id); if (D && D.dash) { const ms = T((steps || 1) * (ctx.stepMs || 120)); recipe(Object.create(u, { x: { value: x1 }, y: { value: y1 }, x0: { value: x0 }, y0: { value: y0 } }), id, A, { x: x1, y: y1 }, D, ms); settleAt = Math.max(settleAt, now() + ms + T(200)); return ms; }
     const flip = pt(x1, y1, 0)[0] < pt(x0, y0, 0)[0] - 1, walk = (steps || 1) * (ctx.stepMs || 120), tags = A.tags || [];
     const mid = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
     let fl;
@@ -857,7 +860,7 @@ const hold = o && o.quick || A.show ? T(420) : line ? 1200 + 55 * line.length : 
     if (ctx.cam && !vi) try { ctx.cam.look(u, aim); } catch (e) { } // never play out of sight
     if (!vi && !isSpell(A) && FX.banner && A.k !== 'move' && id !== u.attackId && A.n) { banner(A.n, ''); const n = banT; setTimeout(() => bannerOff(n), T(700)); }
     if (u.metaNow && isSpell(A) && A.k !== 'self' && A.k !== 'summon') metaFx(u, u.metaNow, aim);
-    const Q = RX(id); let fl = Q ? recipe(u, id, A, aim, Q) : -1;
+    const Q = A.mix || A.vial ? RX('brew') : RX(id); let fl = Q && !Q.add ? recipe(u, id, A, aim, Q) : -1; layered = !!(Q && Q.add && (Q.L || []).some(l => l[1][0] === 't'));
     if (!Q && A.k === 'summon') { fl = 0; if (window.FX_MAP && FX_MAP.byAbility && FX_MAP.byAbility[id]) FX.summon(aim.x, aim.y, id); } // a placing skill (index.html resolveSummon)
     if (fl < 0) fl = spellFx(u, id, A, aim, st);
     if (fl < 0) fl = physFx(u, id, A, aim, st);
@@ -882,6 +885,7 @@ const hold = o && o.quick || A.show ? T(420) : line ? 1200 + 55 * line.length : 
       } else if (A.k === 'heal') { const col = '#8ff0a8'; let tiles = [[aim.x, aim.y]]; if (A.area && ctx.footprint) { try { tiles = ctx.footprint(u, A, aim) || tiles; } catch (e) { } } tiles.forEach(([x, y]) => { if (!ctx.unitAt || ctx.unitAt(x, y)) healMotes(x, y, fl / (sp() || 1)); }); }
       else if (A.k === 'buff') { let tiles = [[aim.x, aim.y]]; if (A.area && ctx.footprint) { try { tiles = ctx.footprint(u, A, aim) || tiles; } catch (e) { } } tiles.forEach(([x, y]) => { if (!ctx.unitAt || ctx.unitAt(x, y)) ringPulse([x, y], st.col === ELEMENT.physical ? '#8fc8ff' : st.col, true, fl / (sp() || 1)); }); }
     }
+    if (Q && Q.add) { fl = Math.min(fl, T(A.k === 'dmg' ? 1000 : 700)); recipe(u, id, A, aim, Q, fl); } layered = false; // a long blessing plays on, but the turn does not wait for all of it // the spell's second layers, round the moment its own art lands
     FX.lag = fl; setTimeout(() => { FX.lag = 0; }, 0); // the hit effects, numbers and deaths from this same resolve land when the projectile does
     return fl;
   };
@@ -1008,14 +1012,14 @@ const hold = o && o.quick || A.show ? T(420) : line ? 1200 + 55 * line.length : 
       });
     }
   };
-  FX.spring = function (x, y, col) { // trap going off
-    if (!ctx || !sp()) return; const d = (FX.lag || 0) / (sp() || 1); col = col || '#ffb347';
+  FX.spring = function (x, y, id, col) { // trap going off
+    if (!ctx || !sp()) return; if (RX('sprung_' + id)) return FX.burst(x, y, 'sprung_' + id); const d = (FX.lag || 0) / (sp() || 1); col = col || '#ffb347';
     addT(d, 480, (g, p) => { const [px, py, R] = pt(x, y, 0); ringW(g, px, py, R * (.4 + 1.1 * p), 3, col, 1 - p); g.fillStyle = col; g.globalAlpha = 1 - p; for (let i = 0; i < 8; i++) { const an = i * .785; shard(g, px + Math.cos(an) * R * .7 * p, py + Math.sin(an) * R * .35 * p - R * .2 * p, R * .22 * (1 - p * .5), R * .06, an); } g.globalAlpha = 1; });
     if (FX.level) { shake = { t0: now() + T(d), dur: T(130), amp: 2 }; kick(); }
   };
   FX.summon = function (x, y, id) { // id: the summoning skill, for its own art
     if (!ctx || !sp()) return;
-    if (RX(id)) return FX.burst(x, y, id);
+    if (RX(id)) { FX.burst(x, y, id); if (!RX(id).add) return; }
     if (sheetsOk() && FXS.pick('default', 'summon', id)) { const f = sheetAt(FXS.pick('default', 'summon', id), x, y); settleAt = Math.max(settleAt, now() + f + T(350)); return; }
     addT(0, 600, (g, p) => { const [px, py, R] = pt(x, y, 0); g.strokeStyle = '#c28bff'; g.lineWidth = 2.5; g.globalAlpha = 1 - p; for (const k of [0, 1]) { g.beginPath(); g.ellipse(px, py, R * (.4 + .6 * p + k * .25), R * (.4 + .6 * p + k * .25) * .5, 0, 0, 7); g.stroke(); } g.globalAlpha = 1; glow(g, px, py - R * .4, R, '#c28bff', .5 * (1 - p)); });
   };

@@ -300,11 +300,11 @@ const { chromium } = require('playwright');
     const u = mk('necro', 'P', 1, 5), t = mk('squire', 'E', 4, 5); units.push(u, t); units.forEach(x => x.hp = x.max = 999); active = u; busy = true; render();
     FX.clear(); const fr = FX.cast(u, 'soul_rend', AB.soul_rend, t, { x: t.x, y: t.y }), flying = FXS.count();
     FX.clear(); FX.cast(u, 'drain', AB.drain, t, { x: t.x, y: t.y }); const drain = FXS.count();
-    FX.clear(); FX.summon(2, 5, 'skel'); const sk = FXS.count();
+    FX.clear(); const own = [], op = FXS.play; FXS.play = function (k) { own.push(k); return op.apply(this, arguments); }; FX.summon(2, 5, 'skel'); FXS.play = op; const sk = own.filter(k => k === 'derived/bone_spikes').length; // its own art, once; the layers on top are its recipe's
     return { keys, distinct: new Set(keys).size === keys.length, notGeneric: keys.every(k => k && !generic.includes(k)), fr, flying, drain, sk };
   });
   ok('each Necromancer spell has its own art (' + nc.keys.join(', ') + ')', nc.distinct && nc.notGeneric);
-  ok('Soul Rend flies, Drain Life plays, a raise plays its own art (' + [nc.flying, nc.drain, nc.sk].join(', ') + ' effects live)', nc.fr > 0 && nc.flying >= 2 && nc.drain >= 1 && nc.sk === 1);
+  ok('Soul Rend flies, Drain Life plays, a raise plays its own art once (' + [nc.flying, nc.drain, nc.sk].join(', ') + ')', nc.fr > 0 && nc.flying >= 2 && nc.drain >= 1 && nc.sk === 1);
   // Wizard spells: a flying bolt each, a lightning arc, a vortex, three different metamagic looks, a mana swirl
   const wz = await p.evaluate(() => {
     const want = { fire: ['fly', 'fire'], ice_blast: ['fly', 'cold'], bolt: ['line', 'electric'], gravity_well: ['area', 'arcane'], widen: ['buff', 'arcane'], reach: ['buff', 'arcane'], twin: ['buff', 'arcane'], arcane_ward: ['self', 'arcane'] };
