@@ -15,7 +15,7 @@ for (const [id, [rec, n, min, uni, purse, again]] of Object.entries(LIST)) {
   const arrive = lv => { const st = at(id, lv); st.world.flags.guide_off = 1; st.world.rbNext = 9999; st.world.calm = 99; st.world.location = near; C.discover(st, par); C.travel(st, par); return !!st.world.flags['reveal_' + id]; };
   ok(d.name + ': arriving finds it only from level ' + min, C.NODES[id].hidden && !arrive(min - 1) && arrive(min));
   const rumour = lv => { const st = at(id, lv); for (const k in C.NODES) if (C.NODES[k].hidden && k !== id) st.world.flags['reveal_' + k] = true; const town = lv === rec ? lodging(par) : FAR(par); st.world.location = town; C.discover(st, town);
-    for (let i = 0; i < 60; i++) { st.world.day++; st.inventory.gold = 999; const v = C.tavernVisit(st, town); if (st.world.flags['reveal_' + id]) { told = { text: JSON.stringify(v), map: C.isDiscovered(st, id) && C.isDiscovered(st, par) }; return true; } } return false; };
+    for (let i = 0; i < 200; i++) { st.world.day++; st.inventory.gold = 999; const v = C.tavernVisit(st, town); if (st.world.flags['reveal_' + id]) { told = { text: JSON.stringify(v), map: C.isDiscovered(st, id) && C.isDiscovered(st, par) }; return true; } } return false; };
   const first = Math.max(1, rec - C.RUMOR_AHEAD);
   ok(d.name + ': any tavern, near or at the far end of the world, tells of it from level ' + first + ', 15 levels below it, and not before', rumour(rec) && rumour(first) && (first === 1 || !rumour(first - 1)));
   ok(d.name + ': the talk names where it is and its level, and puts both places on the map', told && told.text.includes(C.NODES[par].name.replace(/^The /, 'the ')) && told.text.includes('level ' + rec) && told.map);
@@ -29,5 +29,8 @@ for (const [id, [rec, n, min, uni, purse, again]] of Object.entries(LIST)) {
 }
 function FAR(from) { const seen = { [from]: 0 }, q = [from]; let far = from; while (q.length) { const x = q.shift(); if (C.hasTavern(x)) far = x; for (const y of Object.keys(C.NODES[x].links)) if (!(y in seen)) { seen[y] = seen[x] + 1; q.push(y); } } return far; }
 function lodging(from) { let q = [from]; const seen = new Set(q); while (q.length) { const x = q.shift(); if (C.hasTavern(x)) return x; for (const y of Object.keys(C.NODES[x].links)) if (!seen.has(y)) { seen.add(y); q.push(y); } } }
+{ let cups = 0, told = 0, first = 0; for (let g = 0; g < 300; g++) { const st = at('', 1); st.world.location = 'kingsway_cross'; C.discover(st, 'kingsway_cross');
+    for (let i = 1; i <= 40; i++) { st.world.day++; st.inventory.gold = 999; C.tavernVisit(st, 'kingsway_cross'); cups++; if (st.world.flags.reveal_carrow_dig) { told++; if (i === 1) first++; break; } } }
+  ok('it is a chance on each cup, not a certainty: about ' + C.RUMOR_ODDS * 100 + '% (' + Math.round(1000 * told / cups) / 10 + '%), the first cup of a game too (' + first + ' of 300)', Math.abs(told / cups - C.RUMOR_ODDS) < 0.025 && first < 60); }
 ok('no unknown trigger words in the new uniques', TR.validate(D).filter(p => /paymasters_hand|colors_of_the_fallen/.test(JSON.stringify(p))).length === 0);
 console.log(fails ? fails + ' FAILED' : 'ALL OK'); process.exit(fails ? 1 : 0);
