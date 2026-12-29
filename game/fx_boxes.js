@@ -2,7 +2,7 @@
 window.FX_BOXES = {"ambient/magic-motes:frost":[2,20,64,50],
   "ambient/magic-motes:solar":[2,20,64,50],
   "ambient/magic-motes:venom":[2,20,64,50],
-  "derived/blind":[2,3,36,29],
+  "derived/blinded":[2,0,28,26],
   "derived/condemn":[7,6,29,35],
   "derived/disarm":[11,13,35,23],
   "derived/ember_motes":[2,20,64,50],

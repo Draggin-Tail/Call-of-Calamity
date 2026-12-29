@@ -528,7 +528,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     'derived/steeled': ['wrap', .98],
     'derived/watch': ['floor', 1.7],
     'derived/exposed': ['side', .33], 'derived/wither': ['side', .33], 'derived/orders': ['side', .32], 'derived/guard': ['side', .42, .36], 'derived/grievous': ['side', .54],
-    'holy/halo-crown': ['crown', .78], 'status/blessed': ['crown', 1.05], 'derived/disarm': ['head', .8], 'status/stun-stars': ['head', .7], 'status/charm-hearts': ['head', .7], 'derived/shared_fate': ['head', .7], 'status/confused': ['head', .75], 'derived/madness': ['head', .75]
+    'holy/halo-crown': ['crown', .78], 'status/blessed': ['crown', 1.05], 'derived/disarm': ['head', .8], 'status/stun-stars': ['head', .7], 'derived/blinded': ['head', .72], 'status/charm-hearts': ['head', .7], 'derived/shared_fate': ['head', .7], 'status/confused': ['head', .75], 'derived/madness': ['head', .75]
   };
   const ST_SIZE = { on: ['on', 1.6, .8, .36], head: ['head', .56], wrap: ['wrap', 1.04], aim: ['wrap', 1.05], person: 2.3, wrapAlpha: .6, alpha: .85, lip: .16 };
   const boxOf = (key, e) => (window.FX_BOXES && FX_BOXES[key.split('#')[0]]) || [0, 0, e.w, e.h];
