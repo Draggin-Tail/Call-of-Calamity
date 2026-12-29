@@ -47,7 +47,7 @@ const RULES = [
   [/^data\/taverns\.js$/, 'ttavern ttavern_ui'],
   [/^data\/regulars\.js$/, 'tregulars tregulars_ui'],
   [/^data\/folk_talk\.js$/, 'tfolk_talk tfolk_talk_ui'],
-  [/^data\/tavern_talk\.js$/, 'ttalk ttalk_ui'],
+  [/^data\/tavern_talk\.js$/, 'ttalk ttalk_ui ttavern_luck'],
   [/^data\/(warden_quests|faction_quests)\.js$/, 'twardens twardens_ui tscenes'],
   [/^data\/tutor\.js$/, 'ttutor ttutor_elf ttutor_elf_ui ttutor_ui ttutor_guide_ui ttutor_map_ui ttutor_battle_ui ttutor_fight_ui'],
   [/^data\/comrades_join\.js$/, 'tcomrade tcomrade_join'],
