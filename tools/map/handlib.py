@@ -10,7 +10,7 @@ A map is a list of rows, each 'heights | marks' (same length; spaces are ignored
                      slopes that rise half a level a tile; a run K k L l M ... climbs 1 level every 2 tiles
              '#' a void (a hole in the footprint)
     marks    '.' plain ground
-             a prop letter (t d b w l p c f g h r i k v x n e y j a u o) - a blocked tile, except 'h' (a stone wall, raised by
+             a prop letter (t d b w l p c f g h r i k v x n e y j a u o R M) - a blocked tile, except 'h' (a stone wall, raised by
              wallsPass in data/maps.js to 2 above the highest open ground beside its run; write its height as 0)
              'P' player spawn, 'E' enemy spawn, 'L' the enemy leader's spawn (listed first in E); spawns are listed row by row
              'Z' a zone tile (the map's `zone` name; also plain ground)
@@ -29,7 +29,7 @@ only) and cliffs (2 or more).
 import json, heapq
 from smooth import smooth
 
-PROPS = set('tdbwlpcfghrikvxneyjauo')
+PROPS = set('tdbwlpcfghrikvxneyjauoRM')              # R great root, M giant mushrooms (the Rootdark)
 LIQUID = set('wly')
 SLOPE_CH = 'ABCDEFGHIJ'                     # A = 0.5 ... J = 9.5 (steep slopes)
 HALF_CH = 'abcdefghij'                      # a = 0.5 ... j = 9.5 (flat half blocks)

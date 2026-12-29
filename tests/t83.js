@@ -3,7 +3,7 @@
 let fails=0;const ok=(n,c)=>{console.log((c?'PASS':'FAIL')+' '+n);if(!c)fails++};
 const w=require(process.env.LD||'./real_ld.js')();const C=w.GAME_CAMPAIGN,D=w.GAME_DATA,G=D.gear,T=D.gearTiers,LO=w.GAME_LOADOUT,S=w.GAME_SAVE,TR=w.GAME_TRIGGERS;
 const ids=Object.keys(D.uniques||{});
-ok('loaded: about 30 uniques (40 since phase 4d: five capitals, four plotter leaders; 42 with the first two high-level dungeons)',ids.length===42);
+ok('loaded: about 30 uniques (40 since phase 4d: five capitals, four plotter leaders; 44 with the first four high-level dungeons)',ids.length===44);
 ok('every unique is in the gear table and flagged',ids.every(i=>G[i]&&G[i].unique===1));
 ok('every unique has a name, a lore line, an effect line and a description that contains both',ids.every(i=>{const x=G[i];return x.name&&x.lore&&x.effect&&x.desc.includes(x.lore)&&x.desc.includes(x.effect)}));
 ok('names are unique among all gear',(()=>{const n={};Object.keys(G).forEach(i=>{n[G[i].name]=(n[G[i].name]||0)+1});return ids.every(i=>n[G[i].name]===1)})());
@@ -17,7 +17,7 @@ ok('both sides of the two-hand choice have uniques: 2H weapons and 1H weapons, s
 ok('weapons span at least 7 families',new Set(ids.filter(i=>G[i].weapon).map(i=>G[i].weapon.family)).size>=7);
 // ---- numbers match the tier they stand for ----
 ok('a weapon unique has the strike of its tier equivalent, never above band + 1 of where it is found',ids.filter(i=>G[i].weapon).every(i=>{const x=G[i],b=x.weapon.family;const base=Object.keys(G).find(k=>G[k].tier>=1&&!G[k].unique&&G[k].weapon&&G[k].weapon.family===b&&G[k].tier===x.equiv&&G[k].weapon.p===x.weapon.p&&G[k].weapon.r===x.weapon.r);return !!base}));
-ok('equiv tiers run 2 to 7 (levels 5 to 30)',ids.every(i=>G[i].equiv>=2&&G[i].equiv<=7));
+ok('equiv tiers run 2 to 8 (levels 5 to 35)',ids.every(i=>G[i].equiv>=2&&G[i].equiv<=8));
 // ---- effects are in the vocabulary ----
 ok('GAME_TRIGGERS.validate finds nothing wrong with any gear trigger',(()=>{const v=TR.validate(D).filter(m=>/^gear /.test(m));if(v.length)console.log(v.join('\n'));return v.length===0})());
 ok('every unique with an effect has triggers, and every accessory unique with a plain effect has stats',ids.every(i=>G[i].triggers?G[i].triggers.length>0:!!(G[i].statMods||G[i].armor||G[i].res)));

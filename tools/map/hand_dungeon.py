@@ -910,3 +910,127 @@ M('dgm_muster_below_4', "The Marshal's tent", 'crypt', [
     '00000000000000 | .....PPPP.....',
     '00000000000000 | n....PPPP....n',
 ], dungeon=True, note='Boss: the Marshal holds a command mound at the head of the camp, between his tents. The parade ground (0) below is marked out in graves, rank and file; the slope in the middle is the way he expects you.')
+
+# ---- High-level dungeons, phase 2: the Lowest Gallery and the Rootdark ----
+M('dgm_lowest_gallery_1', 'The dead lift', 'cave', [
+    '444444444444 | f...PPPP...c',
+    '444444444444 | ....PPPP....',
+    '4DD4##444444 | ............',
+    '3CC3###44333 | ............',
+    '2BB2###33333 | ..........b.',
+    '1AA1###32222 | ............',
+    '0000###22222 | b...........',
+    '0000###11111 | .......b....',
+    '00000##11100 | ............',
+    '000000000000 | ..c.......b.',
+    '000000000000 | ....LEEE....',
+    '000000000000 | c...EEEE...f',
+], dungeon=True, note='The lift shaft is an open hole through the middle of the floor. A spoil ramp goes down in the west; in the east the old lift stages step down a level at a time beside the drop.')
+
+M('dgm_lowest_gallery_2', 'The crystal cut', 'cave', [
+    '333333333333 | k...LEEE...k',
+    '333333333333 | ....EEEE....',
+    '333333333CC3 | ..k.........',
+    '311111111BB3 | ............',
+    '311111111113 | ...k....k...',
+    '1111####1111 | ............',
+    '1111####1111 | ............',
+    '311111111113 | ..k....k....',
+    '3BB111111113 | ............',
+    '3CC333333333 | .........k..',
+    '333333333333 | ....PPPP....',
+    '333333333333 | k...PPPP...k',
+], dungeon=True, note='Two shelves (3) face each other across a worked-out seam (1), with a hole in its floor. Each shelf has one ramp, at opposite corners; everywhere else the way down is a fall.')
+
+M('dgm_lowest_gallery_3', 'The chewed hall', 'cave', [
+    '222222222222 | b...LEEE...b',
+    '222222222222 | ....EEEE....',
+    '2222222BB222 | ............',
+    '1##112AA1122 | ............',
+    '1##111111##1 | ....x.......',
+    '111111111##1 | ............',
+    '1111##111111 | ..b.......x.',
+    '1111##111111 | ............',
+    '1##1111##111 | ............',
+    '1##1111##111 | ....b.......',
+    '111111111111 | ....PPPP....',
+    '111111111111 | b...PPPP...x',
+], dungeon=True, note='Worm holes, two hexes across, bitten out of the floor of a miners hall. Every path runs between two of them, so a shove is worth more than a blow; the worms hold the raised end (2).')
+
+M('dgm_lowest_gallery_4', 'The lowest gallery', 'cave', [
+    '##3333333333## | ##b........b##',
+    '#333333333333# | #...LEEE.....#',
+    '33333333333333 | ....EEEE......',
+    '33CC332233CC33 | ..............',
+    '22BB221122BB22 | .x............',
+    '11AA111111AA11 | ..............',
+    '10000000000001 | .....x....b...',
+    '10000###000001 | ..............',
+    '10000###000001 | ..b...........',
+    '11000000000011 | ..........x...',
+    '11110000001111 | ..............',
+    '#111111111111# | #....PPPP....#',
+    '##1111111111## | ##f..PPPP..f##',
+], dungeon=True, note='Boss: Grindmaw waits on the top terrace (3) of a pit it dug itself. Two slopes and a middle stair climb to it from the pit floor (0), past the hole it came up.')
+
+M('dgm_rootdark_1', 'The leaf mouth', 'deepwood', [
+    '000000000000 | M...LEEE...M',
+    '000000000000 | ....EEEE....',
+    '001100001100 | .........R..',
+    '001100001100 | ..R.........',
+    '000000000000 | ......r.....',
+    '000111111000 | r.........d.',
+    'AA01111110AA | ....R..R....',
+    'BB11111111BB | ............',
+    'CC22222222CC | .....d......',
+    '333333333333 | d..........d',
+    '333333333333 | ....PPPP....',
+    '333333333333 | t...PPPP...t',
+], dungeon=True, note='The way in under the Greatwood: a bank of leaf mould (3) falling to the first root hall (0). Slopes run down both sides, the middle goes down in steps, and great roots split the floor below into lanes.')
+
+M('dgm_rootdark_2', 'The hanging garden', 'deepwood', [
+    '111111111111 | M...LEEE...M',
+    '111111111111 | ....EEEE....',
+    '11#111111#11 | .....r......',
+    '1##112211##1 | ............',
+    '1##122221##1 | .....R......',
+    '1##122221##1 | ............',
+    '111112211111 | r.........r.',
+    '11#111111#11 | ....M..M....',
+    '1##11##11##1 | ............',
+    '1##11##11##1 | ............',
+    '111111111111 | ....PPPP....',
+    '111111111111 | r...PPPP...r',
+], dungeon=True, note='Woven roots hung over nothing. Three narrow ways lead up from the south, and all of them pass the knot of roots (2) in the middle, within reach of whatever is planted there.')
+
+M('dgm_rootdark_3', 'The root hall', 'deepwood', [
+    '00000000000000 | M....LEEE....M',
+    '00000000000000 | .....EEEE.....',
+    '000000AA000000 | ..............',
+    'AB200ABBA002BA | ..............',
+    '02220BCCB02220 | ...R......R...',
+    '0022AB33BA2200 | ..............',
+    '00000B33B00000 | r............r',
+    '0022AB33BA2200 | ..............',
+    '02220BCCB02220 | ...R......R...',
+    'AB200ABBA002BA | ..............',
+    '000000AA000000 | ..............',
+    '00000000000000 | .....PPPP.....',
+    '00000000000000 | M....PPPP....M',
+], dungeon=True, note='A long back of root (3) lies down the middle of the hall, easy to climb from any side, with four sheer root ends (2) in the aisles. The high ground is in the open; the cover is below.')
+
+M('dgm_rootdark_4', 'The heartroot', 'deepwood', [
+    '#333333333333# | #R....RR....R#',
+    '#333333333333# | #....LEEE....#',
+    '33333333333333 | .....EEEE.....',
+    '32233CCC332233 | M............M',
+    '11122BBB221111 | ..............',
+    '11111AAA111111 | ...R......R...',
+    '00000000000000 | ..............',
+    '000##000##0000 | ......r.......',
+    '000##000##0000 | ..............',
+    '00000000000000 | r............r',
+    '00000000000000 | ....M....M....',
+    '00000000000000 | .....PPPP.....',
+    '#000000000000# | #r...PPPP...r#',
+], dungeon=True, note='Boss: the Thorn Mother stands at the foot of the heartroot (3). One broad slope climbs to her, with root steps on both flanks; two sinkholes narrow the floor before it.')
