@@ -15,6 +15,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(/Raise a company/.test(txt) && /placeholders/.test(txt) && /How will you answer the call\?/.test(txt), 'the screen shows the store text');
   ok(!/Synod|Syndicate|Broken Banner|Hearthwatch/.test(txt), 'no faction names are listed');
   ok(!/peoples/.test(txt), 'it says races, not peoples');
+  ok(/sandbox tactical RPG/.test(txt) && /dungeons/i.test(txt) && /secrets/i.test(txt) && /bosses/i.test(txt), 'it says sandbox and names dungeons, secrets and bosses');
+  ok(!/high ground|sky breaks|Calamity/i.test(txt.replace(/Call of Calamity/g, '')), 'no high-ground line and no open hint of the Calamity');
   await p.screenshot({ path: path.join(os.tmpdir(), 'tdescription.png') });
   await p.locator('#sh-col button', { hasText: /^Back$/ }).click(); await p.waitForTimeout(300);
   ok(await p.locator('#sh-col button', { hasText: /^New campaign$/ }).count() === 1, 'Back returns to the title menu');
