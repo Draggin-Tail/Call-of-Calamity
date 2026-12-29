@@ -332,9 +332,11 @@
   // hops from here to each place (hidden places included), for "nearby" rumours
   function tvDist(from) { const d = { [from]: 0 }, q = [from]; while (q.length) { const x = q.shift(); Object.keys((C.NODES[x] || { links: {} }).links).forEach(y => { if (d[y] === undefined) { d[y] = d[x] + 1; q.push(y); } }); } return d; }
   function tvJobGated() { const s = new Set(); Object.values(C.JOBS).forEach(j => ((j.reward || {}).reveal || []).forEach(d => s.add(d))); return s; }
+  // a high-level dungeon (reveal.late) is not spoken of until the party is near its level
+  function tooEarly(st, k) { const v = (C.DUNGEONS[k] || {}).reveal; return !!(v && v.late && partyLevel(st) < (v.minLevel || 1)); }
   function tvRumour(st, id, r) {
     const dist = tvDist(id), gated = tvJobGated(), out = [];
-    const hid = Object.keys(C.NODES).filter(k => C.NODES[k].hidden && !st.world.flags['reveal_' + k] && !gated.has(k) && !(C.rumourSkip && C.rumourSkip(st, k)) && dist[k] !== undefined && dist[k] <= 3);
+    const hid = Object.keys(C.NODES).filter(k => C.NODES[k].hidden && !st.world.flags['reveal_' + k] && !gated.has(k) && !tooEarly(st, k) && !(C.rumourSkip && C.rumourSkip(st, k)) && dist[k] !== undefined && dist[k] <= 3);
     const told = st.world.tvSeen || (st.world.tvSeen = {}), jobs = Object.entries(C.JOBS).filter(([k, j]) => !told['job_' + k] && !C.jobsOf(st)[k] && j.at !== id && C.isDiscovered(st, j.at) && (!j.after || C.jobDone(st, j.after)) && !(C.jobHidden && C.jobHidden(st, k)));
     const opts = []; if (hid.length) opts.push('place'); if (jobs.length) opts.push('job'); if (!opts.length) return null;
     const who = tvPick(r, (C.TV_PEOPLE[C.areaOf(id)] || []).concat(C.TV_PEOPLE.any)), kind = tvPick(r, opts);
@@ -1289,7 +1291,7 @@
       if (ob.type === 'leader' && !(ob.leader >= 0 && ob.leader < (o.enemies || []).length)) p.push(where + ': leader index out of range');
       if ((ob.type === 'reach' || ob.type === 'hold') && !ob.tiles && !['centre', 'enemy_camp', 'player_camp'].includes(ob.zone)) p.push(where + ': needs a zone or tiles');
       if (ob.limit !== undefined && !(ob.limit > 0)) p.push(where + ': bad round limit'); };
-    const checkEnc = (where, o) => { if (!o.enemies || !o.enemies.length || o.enemies.length > (o.scatter ? 12 : 3)) p.push(where + ': needs 1-3 enemies'); (o.enemies || []).forEach(u => unit(where, u)); if (o.enemyFaction !== 'outlaws' && o.enemyFaction !== 'wild' && !D.factions[o.enemyFaction]) p.push(where + ': unknown enemy faction');
+    const checkEnc = (where, o) => { if (!o.enemies || !o.enemies.length || o.enemies.length > (o.scatter ? 12 : o.dungeon ? 6 : 3)) p.push(where + ': needs 1-3 enemies (a dungeon floor up to 6)'); (o.enemies || []).forEach(u => unit(where, u)); if (o.enemyFaction !== 'outlaws' && o.enemyFaction !== 'wild' && !D.factions[o.enemyFaction]) p.push(where + ': unknown enemy faction');
       for (const g of Object.keys((o.reward && o.reward.items) || {})) if (!D.gear[g]) p.push(where + ': unknown reward item ' + g);
       for (const f of Object.keys(o.standing || {})) if (!D.factions[f]) p.push(where + ': unknown standing faction ' + f); };
     for (const [id, e] of Object.entries(C.ENCOUNTERS)) {

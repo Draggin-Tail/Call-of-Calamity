@@ -96,6 +96,15 @@
     effect: 'Once a battle, the first hit of at least 25% of your max HP you take is halved.',
     triggers: [T('onDamaged', { damageAtLeast: { hp: 0.25 } }, 'oncePerBattle', [{ type: 'modifyDamage', mult: 0.5 }])] });
 
+  make('paymasters_hand', { equiv: 5, name: "The Paymaster's Hand",
+    lore: 'A gilded hand, closed on nothing. It always takes its share before it pays.',
+    effect: 'Your first hit each turn takes a little time from the target and gives it to you: it acts later, and you act sooner.',
+    acc: { armor: 4, res: 4, triggers: [T('onHit', null, 'oncePerTurn', [{ type: 'stealMeter', target: 'victim', amount: 10 }])] } });
+  make('colors_of_the_fallen', { base: 'halberd', tier: 7, name: 'Colors of the Fallen',
+    lore: 'The last banner of an army nobody dismissed. Those who stand under it stand together.',
+    effect: 'At the start of battle, you and your allies gain a Shield worth 30% Physical.',
+    triggers: [T('onBattleStart', null, null, [{ type: 'shield', target: 'self', amount: { x: 0.3, stat: 'physical' } }, { type: 'shield', target: ALL, amount: { x: 0.3, stat: 'physical' } }])] });
+
   // ------------------------------------------------------------------ faction ranks and a job
   make('bannerets_rampart', { base: 'tower_shield', tier: 5, name: "Banneret's Rampart",
     lore: 'Voss handed it over in the yard without a speech. The strap is old and the paint is new.',
@@ -225,6 +234,7 @@
       dockside_arbalest: first('silt_wharf_undercroft'), cerecloth_of_applecourt: first('applecourt_cellars'), bone_splitter: first('skull_quarry_pits'),
       oathbreaker: first('oathstone_crypt'), crown_of_the_old_king: first('kings_barrow_depths'), the_master_batch: first('bubbling_vats_undercellar'),
       right_of_the_pit: first('bonehall_pit'), the_first_ward: first('fading_wards_vault'), hushbell: first('voldun_undercity'),
+      paymasters_hand: first('carrow_dig'), colors_of_the_fallen: first('muster_below'),
       bannerets_rampart: rank('crown', 3), stewards_seal: rank('crown', 4), widows_needle: rank('syndicate', 3), ledger_hood: rank('syndicate', 4),
       inquisitors_rod: rank('synod', 3), robe_of_the_quiet_hour: rank('synod', 4), pike_of_the_old_line: rank('broken_banner', 3), the_red_standard: rank('broken_banner', 4),
       hearthwardens_lamp: st => !!(C.jobDone && C.jobDone(st, 'hw_q4')),
@@ -252,6 +262,8 @@
       right_of_the_pit: "The Bonehall pit is yours now. The greatsword was left standing in the sand, for whoever was left.",
       hushbell: "A bell hangs in the Undercity, made so it could never be rung. You take it down as quietly as you can, which is very.",
       the_first_ward: "In the vault of the fading wards, a book whose first page refuses to be read. It lets you carry it anyway.",
+      paymasters_hand: "The Paymaster's lid falls shut for the last time, on its own hand. You pry the hand loose. The fingers close, very gently, on your sleeve.",
+      colors_of_the_fallen: "The Marshal falls, and all across the field below the dead lay down their arms. One of them holds the colors out to you, and then he is only bones.",
       bannerets_rampart: "Voss hands you a shield in the yard and makes no speech. The paint is fresh. The strap is not.",
       stewards_seal: "Harrow's seal, in brass. A Hand is expected to carry it, and to go where it is told.",
       widows_needle: "A Syndicate dagger with no name on it, only a debt. Someone has already written the debt in your column.",
