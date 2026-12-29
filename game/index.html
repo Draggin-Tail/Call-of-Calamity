@@ -2479,23 +2479,25 @@ function hzRound(){ // a new round starts: tiles that light now catch whoever st
   for(const [k,kind] of nxt)if(!now.has(k)&&HZK[kind].lit)soon.add(kind);
   for(const kind of soon)say(`${HZK[kind].n} next round`);
 }
-// Everything lying on the ground that stays (for FX.groundOn): holy ground, wilds, storms, rods, song zones, wells, walls, banners, oil, my own lingering traps, lit arena hazards
+// Everything lying on the ground that stays, hex by hex, for the terrain picture (GMARK.patches): one tint, outline and turn count for each patch
+function groundCells(){
+  if(!units||PL||SCENE)return [];
+  const L=[],foe=t=>t!==VIEWER,add=(kind,q,o)=>L.push(Object.assign({kind,x:q.x,y:q.y,foe:foe(q.team),turns:q.turns},o)),area=(kind,q,id,has)=>{for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(has(x,y)&&!VOID.has(x+','+y))L.push({kind,x,y,foe:foe(q.team),turns:q.turns,one:id,radius:q.radius,mid:x===q.x&&y===q.y})};
+  for(const q of wilds)add(q.kind,q,q.kind==='thorn'||q.kind==='burn'?{foe:true}:{}); // thorns and fire hurt both sides
+  for(const q of oils)add('oil',q);for(const q of mires)add('mire',q);for(const q of holyGround)add('holy',q);
+  rains.forEach((q,i)=>{if(q.kind==='arrow'&&foe(q.team))return;area(q.kind||'mark',q,'r'+i,(x,y)=>q.tiles.has(x+','+y))});
+  storms.forEach((q,i)=>area('storm',q,'s'+i,(x,y)=>dist({x,y},q)<=q.radius));wells.forEach((q,i)=>area('well',q,'w'+i,(x,y)=>dist({x,y},q)<=q.radius));
+  try{for(const [k,z] of songZones()){const [x,y]=k.split(',').map(Number);L.push({kind:'song',x,y,foe:foe(z)})}}catch(e){}
+  if(HZ)for(const [k,kind] of hzLit(ROUND())){const [x,y]=k.split(',').map(Number);L.push({kind:'hz_'+kind,x,y,foe:true})}
+  for(const q of rods)add('rod',q,{bare:true});for(const q of banners)add('banner',q,{bare:true,turns:0});
+  for(const q of traps)if(q.team===VIEWER||q.seen===VIEWER)add(AB[q.a].persist?'caltrops':'trap',q,{bare:true,turns:0,one:q.x+','+q.y}); // only the owner's side sees a trap
+  return L;
+}
+// What of it has art of its own (for FX.groundOn): one for each hex, or one in the middle of a storm or well
 function groundList(){
   if(!units||PL||SCENE)return [];
-  const L=[],mine=t=>t===VIEWER;
-  for(const q of holyGround)L.push({kind:'holy',x:q.x,y:q.y,mine:mine(q.team)});
-  for(const q of mires)L.push({kind:'mire',x:q.x,y:q.y,mine:mine(q.team)});
-  if(window.GSTYLE){if(GSTYLE==='b'){const seen=new Set();for(const q of wilds){if(seen.has(q))continue;const P=patchOf(wilds.filter(e=>e.kind===q.kind&&e.team===q.team&&e.turns===q.turns),q.x,q.y);P.forEach(e=>seen.add(e));const ax=P.reduce((a,e)=>a+e.x,0)/P.length,ay=P.reduce((a,e)=>a+e.y,0)/P.length,m=P.reduce((a,e)=>Math.hypot(e.x-ax,e.y-ay)<Math.hypot(a.x-ax,a.y-ay)?e:a);L.push({kind:m.kind,x:m.x,y:m.y,mine:mine(m.team),small:.7})}}}
-  else for(const q of wilds)L.push({kind:q.kind,x:q.x,y:q.y,mine:mine(q.team)});
-  for(const q of storms)L.push({kind:'storm',x:q.x,y:q.y,mine:mine(q.team),radius:q.radius});
-  for(const q of rods)L.push({kind:'rod',x:q.x,y:q.y,mine:mine(q.team)});
-  for(const q of wells)L.push({kind:'well',x:q.x,y:q.y,mine:mine(q.team),radius:q.radius});
-  for(const q of walls)L.push({kind:'wall',x:q.x,y:q.y,mine:mine(q.team)});
-  for(const q of banners)L.push({kind:'banner',x:q.x,y:q.y,mine:mine(q.team)});
-  for(const q of oils)L.push({kind:'oil',x:q.x,y:q.y,mine:mine(q.team)});
-  if(!window.GSTYLE)for(const q of traps)if(mine(q.team))L.push({kind:'trap',x:q.x,y:q.y,mine:true});
-  try{for(const [k,z] of songZones())L.push({kind:'song',x:+k.split(',')[0],y:+k.split(',')[1],mine:z===VIEWER})}catch(e){}
-  if(HZ)for(const [k,kind] of hzLit(ROUND()))L.push({kind:'hz_'+kind,x:+k.split(',')[0],y:+k.split(',')[1],mine:false});
+  const L=groundCells().filter(q=>GMARK.art[q.kind]&&(q.kind!=='well'&&q.kind!=='storm'||q.mid));
+  for(const q of walls)if(!q.live)L.push({kind:'wall',x:q.x,y:q.y,foe:q.team!==VIEWER});
   return L;
 }
 function hzTurn(u){const r=ROUND(),k=u.x+','+u.y,kind=hzLit(r).get(k);if(kind&&HZK[kind].turn&&hzLit(r-1).get(k)===kind)hzHit(u,kind,'turn')} // standing in fire: it burns again at your turn start
@@ -2799,7 +2801,6 @@ function texImg(n){let i=TEXI[n];if(!i){i=TEXI[n]=new Image();i.onload=()=>{i.ok
 // Everything the terrain layer (TCV) depends on, as one string. drawBoard skips the terrain when it has not changed:
 // two renders in a row (the end of a move, then the menu) cost one full draw. Anything new that drawTile reads must go in here.
 let TSIG=null,TDRAWS=0;const OBJID=new WeakMap();let OBJN=0;const oid=o=>o&&typeof o==='object'?(OBJID.get(o)||(OBJID.set(o,++OBJN),OBJN)):String(o);
-const ZONEC={tree:'rgba(120,205,120,.2)',null:'rgba(120,110,190,.32)',mark:'rgba(90,70,140,.4)',smoke:'rgba(150,155,165,.55)',seed:'rgba(110,190,90,.22)',linger:'rgba(190,120,235,.26)',fumes:'rgba(150,200,90,.3)'};
 function boardSig(mm,tg,stl,A,w,hh,dpr){
   const aim=!!(A||(tg&&tg.length)); // only aiming reads where units stand (range, targets); glyphs under units are hidden in COMPOSE
   const U=(units||[]).concat(totems).map(u=>[aim?u.x+','+u.y+','+(u.hp>0?1:0)+','+(seenU(u)?1:0):'',u.cast?[u.cast.a,u.cast.tile&&u.cast.tile.x,u.cast.tile&&u.cast.tile.y,u.cast.t&&u.cast.t.hp>0?u.cast.t.x+','+u.cast.t.y:'',u.cast.boss?BOSS.danger(u).join(';'):''].join(':'):''].join(','));
@@ -2808,10 +2809,8 @@ function boardSig(mm,tg,stl,A,w,hh,dpr){
     [...mm.keys()].join(' '),(tg||[]).map(u=>u.x+','+u.y).join(' '),(stl||[]).join(' '),A?oid(A):'',aim&&active?active.x+','+active.y:'',
     PREV?[[...PREV.tiles].join(' '),[...PREV.hit].join(' '),PREV.ally?1:0].join('|'):'',SPLASH?[...SPLASH.tiles].join(' ')+'|'+[...SPLASH.hit].map(f=>f.x+','+f.y).join(' '):'',
     OBJ&&OBJ.set?[...OBJ.set].join(' '):'',PL?[PL.sel?PL.sel.x+','+PL.sel.y:'',POS.P.join(' ')].join('|'):'',HZ?ROUND():'',
-    traps.filter(q=>q.team===VIEWER||q.seen===VIEWER).map(q=>q.x+','+q.y+','+q.a).join(' '),walls.concat(banners,oils).map(q=>q.x+','+q.y+','+q.team).join(' '),oils.length,holyGround.map(q=>q.x+','+q.y+','+q.team).join(' '),rains.map(q=>[...q.tiles].join(' ')+q.team+q.kind).join('|'),mires.map(q=>q.x+','+q.y+','+q.team).join(' '),wilds.map(q=>q.x+','+q.y+','+q.team+','+q.kind+','+q.turns).join(' '),rods.concat(storms).map(q=>q.x+','+q.y+','+q.team+','+q.turns).join(' '),[...songZones()].join(' '),wells.map(q=>q.x+','+q.y+','+q.team+','+q.radius).join(' '),corpses.map(q=>q.x+','+q.y).join(' '),rifts.map(q=>q.x+','+q.y+','+q.team).join(' '),U.join(';')].join('#');
+    traps.filter(q=>q.team===VIEWER||q.seen===VIEWER).map(q=>q.x+','+q.y+','+q.a).join(' '),walls.concat(banners).map(q=>q.x+','+q.y+','+q.team).join(' '),oils.map(q=>q.x+','+q.y+','+q.team+','+q.turns).join(' '),holyGround.map(q=>q.x+','+q.y+','+q.team+','+q.turns).join(' '),rains.map(q=>[...q.tiles].join(' ')+q.team+q.kind+q.turns).join('|'),mires.map(q=>q.x+','+q.y+','+q.team+','+q.turns).join(' '),wilds.map(q=>q.x+','+q.y+','+q.team+','+q.kind+','+q.turns).join(' '),rods.concat(storms).map(q=>q.x+','+q.y+','+q.team+','+q.turns).join(' '),[...songZones()].join(' '),wells.map(q=>q.x+','+q.y+','+q.team+','+q.radius+','+q.turns).join(' '),corpses.map(q=>q.x+','+q.y).join(' '),rifts.map(q=>q.x+','+q.y+','+q.team).join(' '),U.join(';')].join('#');
 }
-const patchOf=(L,x,y)=>{const out=[L.find(q=>q.x===x&&q.y===y)];for(const c of out)for(const [a,b] of NB6(c.x,c.y)){const q=L.find(e=>e.x===a&&e.y===b);if(q&&!out.includes(q))out.push(q)}return out};
-const WILD_LOOK={thorn:{g:'✱',rgb:'120,200,110'},burn:{g:'♨',rgb:'255,140,60'},vine:{g:'§',rgb:'80,180,150'},briar:{g:'❋',rgb:'170,190,80'}};
 function songZones(){const m=new Map();if(units)for(const u of alive())for(const s of u.songs||[])if(AB[s.a].k==='dmg')for(const [x,y] of SH.footprint(AB[s.a],u,s,inb))m.set(x+','+y,u.baseTeam);return m} // where damage songs will sound again
 // a giant on the board needs more sky above the far row, or its raised fists are cut off
 const headroom=()=>HEADROOM+Math.max(units&&units.some(big)?2.4:0,tallTop());
@@ -2821,7 +2820,6 @@ function tallTop(){if(!window.PROPART||VMODE==='top'||ARENA)return 0;let m=0;con
   return m}
 const HEXR=()=>(upright()?38:33.4)*Math.max(1,Math.min(1.6,Math.min(innerWidth,innerHeight)/430)); // a hex's radius at the default zoom (user, 2026-12-22: about 1.1x the board art upright, .95x sideways)
 function drawBoard(mm,tg,stl,A){
-  const SONGZONES=songZones();
   const cv=$('cv'),bww=boardBase(),dpr0=DRAFT?1:Math.min(2,window.devicePixelRatio||1),th=VIEW.a,{mx,my}=extent();
   const zfit=SCENE&&LANDS.length?1:Math.max(1,mx/EXT8.mx),zmin=SCENE||PL?zfit:Math.max(1,HEXR()*(2*mx+.3)/bww); // a battle opens at a set hex size, whatever the map's
   ZMAX=Math.max(4,zmin*1.3);const zoom=Math.min(SCENE&&LANDS.length?6:ZMAX,ZOOM===null?zmin:Math.max(1,ZOOM)),w=Math.round(bww*zoom);ZEFF=zoom;if(cv.style.width!==w+'px')cv.style.width=w+'px';
@@ -2972,6 +2970,7 @@ function drawBoard(mm,tg,stl,A){
     if(K.crate){g.strokeStyle='rgba(40,24,10,.6)';g.lineWidth=Math.max(1,R*.05);ln2(C[0],C[3]);ln2(C[1],C[4])}
   };
   const HZN=HZ?hzLit(ROUND()):null,HZX=HZ?hzLit(ROUND()+1):null,HZC={spikes:['rgba(150,160,170,.3)','#b4bec7'],quicksand:['rgba(200,160,80,.45)','#d2ad62'],fire:['rgba(255,100,30,.42)','#ff7a28'],jet:['rgba(255,120,40,.45)','#ff8a30'],vent:['rgba(205,228,242,.36)','#d4eaf6']};
+  const GROUND=GMARK.patches(groundCells(),NB6);
   const ART={g:null,P2,R,th,KY,rot,pat,theme:THEME,s:1,dpr,draft:DRAFT,key:[MAPKEY,th,R,dpr,KY,THEME,Object.values(TEXI).filter(i=>i.ok).length].join()}; // props.js
   const ramp=k=>SLOPE.has(k)&&!STAIR.has(k)&&!FLIGHT.has(k); // sloping ground: a stair is a solid block of steps (stairs.js), and the ground beside it stays as it is
   const soft=k=>!!PROPS[k]&&!'wlyh'.includes(PROPS[k])&&!BLDG.has(k);
@@ -3179,47 +3178,26 @@ function drawBoard(mm,tg,stl,A){
     if(preview&&preview.land&&preview.land.x===x&&preview.land.y===y)poly(HX,'rgba(150,235,160,.62)','#f4fff0',4); // the hex a blink will land on
     if(DEP&&DEP.has(k)&&!ROCKS.includes(k))poly(HX,PL.sel&&PL.sel.x===x&&PL.sel.y===y?'rgba(226,178,76,.35)':'rgba(78,165,204,.32)',PL.sel&&PL.sel.x===x&&PL.sel.y===y?'#e2b24c':'#4ea5cc',2.5);
     if(OBJ&&OBJ.set&&OBJ.set.has(k)){poly(HX,'rgba(226,178,76,.2)','#e2b24c',2.5);gl=1;if(!nolab){g.fillStyle='#e2b24c';g.font=`700 ${Math.round(R*.62)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',cx,cy+R*.05)}}
-    if(HZN){const kn=HZN.get(k),kx=HZX.get(k);if(kn){poly(HX,HZC[kn][0],HZC[kn][1],1.5);gl=1;if(!nolab){g.fillStyle=HZC[kn][1];g.font=`700 ${Math.round(R*.46)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kn].g,cx,cy-R*.12)}}else if(kx&&HZK[kx].lit){g.setLineDash([5,4]);poly(HX,'rgba(255,170,60,.1)',HZC[kx][1],2);g.setLineDash([]);gl=1;if(!nolab){g.globalAlpha=.65;g.fillStyle=HZC[kx][1];g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kx].g,cx,cy-R*.12);g.globalAlpha=1}}} // hazards: lit now (filled), lighting next round (dashed)
+    if(HZN){const kn=HZN.get(k),kx=HZX.get(k);if(!kn&&kx&&HZK[kx].lit){g.setLineDash([5,4]);poly(HX,'rgba(255,170,60,.1)',HZC[kx][1],2);g.setLineDash([]);gl=1;if(!nolab){g.globalAlpha=.65;g.fillStyle=HZC[kx][1];g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kx].g,cx,cy-R*.12);g.globalAlpha=1}}} // hazards: lit now (GROUND), lighting next round (dashed)
     if(castFp.has(k)&&!castAt.has(k))poly(HX,'rgba(168,120,255,.16)','#a878ff',1.5);
     if(castAt.has(k))poly(HX,'rgba(168,120,255,.32)','#a878ff',3);
     if(danger.has(k)){poly(HX,'rgba(232,48,32,.45)','#ff5a3c',3);gl=1}
     if(PREV&&PREV.tiles.has(k)){const hit=PREV.hit.has(k);poly(HX,PREV.ally?(hit?'rgba(90,200,150,.5)':'rgba(90,200,150,.2)'):(hit?'rgba(255,110,60,.5)':'rgba(255,140,60,.2)'),PREV.ally?'#5ac896':'#ff8c3c',hit?3:2)} // targeting preview
     if(SPLASH&&SPLASH.tiles.has(k)&&!(PREV&&PREV.hit.has(k))){let on=false;for(const f of SPLASH.hit)if(f.x===x&&f.y===y)on=true;poly(HX,on?'rgba(255,110,60,.5)':'rgba(255,140,60,.2)','#ff8c3c',on?3:2)} // sprays and jumps
     if(HT[y][x]>0&&!SCENE&&VMODE==='top'){gl=1;if(!nolab){g.font=`800 ${Math.round(R*.46)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=Math.max(2,R*.1);g.strokeStyle='rgba(0,0,0,.8)';g.strokeText(fmtH(HT[y][x]),cx,cy);g.fillStyle='#fff6dc';g.fillText(fmtH(HT[y][x]),cx,cy)}} // height numbers: the flat view only (the 3D view shows height as it is)
-    for(const q of rains)if(q.tiles.has(k)&&!(q.kind==='arrow'&&q.team!==VIEWER)){if(q.kind==='tree'&&q.x===x&&q.y===y){g.fillStyle='#6b4a2c';g.fillRect(cx-R*.07,cy-R*.55,R*.14,R*.6);g.fillStyle='#4f9a52';for(const [a,b,c2] of [[0,-.85,.36],[-.28,-.62,.27],[.28,-.62,.27]]){g.beginPath();g.arc(cx+R*a,cy+R*b,R*c2,0,7);g.fill()}}if(q.kind==='arrow'){g.fillStyle='#d8c8ff';g.font=`700 ${Math.round(R*.6)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('↓',cx,cy-R*.2)}const mine=q.team===VIEWER,c=ZONEC[q.kind];poly(HX,c||(mine?'rgba(120,160,215,.2)':'rgba(215,120,120,.2)'),mine?'#8fb4e0':'#e09a8f',1.6,q.kind==='smoke'?[]:[5,4])} // Rain Mark, Smoke Pot, Seedling, Linger
-    const wl=walls.find(q=>q.x===x&&q.y===y),bn=banners.find(q=>q.x===x&&q.y===y);
+    {const gm=GROUND.get(k);if(gm)GMARK.paint(g,gm,{at:(a,b)=>P2(wx+a,wy+b,d),HX,R,x,y,cx,cy})} // everything that lies here and stays (ground_marks.js)
+    for(const q of rains)if(q.tiles.has(k)&&!(q.kind==='arrow'&&q.team!==VIEWER)){if(q.kind==='tree'&&q.x===x&&q.y===y){g.fillStyle='#6b4a2c';g.fillRect(cx-R*.07,cy-R*.55,R*.14,R*.6);g.fillStyle='#4f9a52';for(const [a,b,c2] of [[0,-.85,.36],[-.28,-.62,.27],[.28,-.62,.27]]){g.beginPath();g.arc(cx+R*a,cy+R*b,R*c2,0,7);g.fill()}}if(q.kind==='arrow'){g.fillStyle='#d8c8ff';g.font=`700 ${Math.round(R*.6)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('↓',cx,cy-R*.2)}} // Rain Mark and the grown tree
+    const wl=walls.find(q=>q.x===x&&q.y===y);
     if(wl&&wl.live){g.strokeStyle='#3f7a3c';g.fillStyle='#5a9a4e';g.lineWidth=2;for(let i=-2;i<3;i++){g.beginPath();g.ellipse(cx+R*.3*i,cy-R*(.35+(i&1?.14:0)),R*.24,R*.5,0,0,7);g.fill();g.stroke()}}
-    else if(wl){const c=wl.team===VIEWER?'#8fb8e0':'#e0907a';poly(HX,wl.team===VIEWER?'rgba(110,160,210,.34)':'rgba(210,120,100,.34)',c,3.5);g.fillStyle=c;g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('▦',cx+R*.55,cy+R*.05)}
-    if(bn){g.fillStyle=bn.team===VIEWER?'#8fb8e0':'#e0907a';g.font=`700 ${Math.round(R*.66)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',cx-R*.5,cy+R*.1)}
-    const wd=wilds.length&&wilds.find(q=>q.x===x&&q.y===y);
-    if(wd&&window.GSTYLE){const W=WILD_LOOK[wd.kind],mineT=wd.team===VIEWER&&wd.kind!=='thorn'&&wd.kind!=='burn',same=q=>q.kind===wd.kind&&q.team===wd.team&&q.turns===wd.turns,col=mineT?`rgb(${W.rgb})`:'#ff6e82';
-      if(GSTYLE!=='c')GMARK.paint(g,wd.kind,{at:(a,b)=>P2(wx+a,wy+b,d),R,x,y});poly(HX,`rgba(${W.rgb},${GSTYLE==='c'?.16:.1})`);
-      const ps=patchOf(wilds.filter(same),x,y);GMARK.edge(g,HX,NB6(x,y).map(([a,b])=>!ps.some(q=>q.x===a&&q.y===b)),col,2);
-      const m=ps.reduce((a,b)=>b.y>a.y||b.y===a.y&&b.x<a.x?b:a);if(m.x===x&&m.y===y)GMARK.badge(g,cx-R*.4,cy+R*.3,R,wd.turns,col)}
-    else if(wd){const mineT=wd.team===VIEWER&&wd.kind!=='thorn'&&wd.kind!=='burn',W=WILD_LOOK[wd.kind];poly(HX,`rgba(${W.rgb},.26)`,mineT?`rgba(${W.rgb},.9)`:'rgba(255,110,130,.9)',1.5);g.fillStyle=`rgb(${W.rgb})`;g.font=`700 ${Math.round(R*.44)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(W.g+wd.turns,cx+R*.42,cy+R*.28)} // Wilds, vines and briars; a red edge marks the foe's
+    else if(wl){const c=wl.team===VIEWER?'#8fb8e0':'#e0907a';poly(HX,wl.team===VIEWER?'rgba(110,160,210,.34)':'rgba(210,120,100,.34)',c,3.5)}
     if(ICE.has(k)&&ICE.get(k).turns===Infinity){if(!(TXF&&texTop(C,'snow',d,'rgba(120,195,240,.42)')))poly(HX,'rgba(196,228,246,.95)');poly(HX,null,'rgba(240,250,255,.5)',1)} // river ice
     else if(ICE.has(k)){poly(HX,'rgba(214,240,252,.86)','#f4fcff',1.5);g.strokeStyle='rgba(120,170,200,.8)';g.lineWidth=1;ln2([cx-R*.4,cy-R*.1],[cx-R*.05,cy+R*.05]);ln2([cx-R*.05,cy+R*.05],[cx+R*.12,cy-R*.16]);ln2([cx-R*.05,cy+R*.05],[cx+R*.3,cy+R*.18])}
-    const mr=mires.length&&mires.find(q=>q.x===x&&q.y===y);
-    if(mr){const mineM=mr.team===VIEWER;poly(HX,mineM?'rgba(110,190,90,.3)':'rgba(130,150,40,.42)',mineM?'rgba(150,230,120,.85)':'rgba(190,210,70,.9)',1.5);g.fillStyle=mineM?'#b8f0a0':'#d8e86a';g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';if(!(window.FX&&FX.groundArt&&FX.groundArt()))g.fillText('≈',cx,cy)}   // the bubbling art replaces the mark
-    const hl=holyGround.find(q=>q.x===x&&q.y===y);
-    if(hl){const mineH=hl.team===VIEWER;poly(HX,mineH?'rgba(255,226,130,.24)':'rgba(255,160,110,.24)',mineH?'rgba(255,226,130,.85)':'rgba(255,150,100,.85)',1.5);g.fillStyle=mineH?'#ffe282':'#ffa06e';g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✚',cx-R*.5,cy-R*.2)} // holy ground
-    const st0=storms.length&&storms.find(q=>dist({x,y},q)<=q.radius);
-    if(st0){const mineS=st0.team===VIEWER;poly(HX,mineS?'rgba(90,170,255,.18)':'rgba(255,120,200,.18)',mineS?'rgba(140,200,255,.6)':'rgba(255,150,220,.6)',st0.x===x&&st0.y===y?3:1);if(st0.x===x&&st0.y===y){g.fillStyle='#cfe8ff';g.font=`800 ${Math.round(R*.55)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('☇'+st0.turns,cx,cy)}} // Thunderstorm
     const rd=rods.length&&rods.find(q=>q.x===x&&q.y===y);
-    if(rd){g.fillStyle=rd.team===VIEWER?'#9fd4ff':'#ff9ad8';g.font=`800 ${Math.round(R*.6)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('†'+rd.turns,cx+R*.3,cy-R*.15)} // Lightning Rod
-    const zn=SONGZONES.get(x+','+y);
-    if(zn){poly(HX,zn===VIEWER?'rgba(255,200,90,.16)':'rgba(255,110,140,.16)',zn===VIEWER?'rgba(255,210,120,.7)':'rgba(255,130,160,.7)',1);g.fillStyle='#ffe0a0';g.font=`700 ${Math.round(R*.36)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('♪',cx-R*.45,cy+R*.3)} // a damage song will sound here again
-    const gw=wells.length&&wells.find(q=>dist({x,y},q)<=q.radius);
-    if(gw){const mineW=gw.team===VIEWER,mid=gw.x===x&&gw.y===y;poly(HX,mineW?'rgba(150,110,235,.26)':'rgba(215,90,190,.26)',mineW?'rgba(180,150,255,.85)':'rgba(240,130,220,.85)',mid?3:1.5);if(mid){g.strokeStyle=mineW?'#cdb8ff':'#ffa8ea';g.lineWidth=2;for(const k2 of [.5,.32,.15]){g.beginPath();g.ellipse(cx,cy,R*k2,R*k2*.55,0,0,7);g.stroke()}}} // Gravity Well: tinted ground, rings at its centre
+    if(rd){g.strokeStyle='#1a2430';g.lineWidth=R*.14;ln2([cx,cy+R*.05],[cx,cy-R*.8]);g.strokeStyle=rd.team===VIEWER?'#9fd4ff':'#ff9ad8';g.lineWidth=R*.07;ln2([cx,cy+R*.05],[cx,cy-R*.8])} // Lightning Rod
     const rf=rifts.length&&rifts.find(q=>q.x===x&&q.y===y);
     if(rf&&!(window.FX&&FX.riftArt&&FX.riftArt())){const linked=!!LO.riftTwin(rifts,rf);poly(HX,'rgba(90,40,150,.4)',rf.team===VIEWER?'#b48cff':'#ff8ad0',linked?3:1.5);g.strokeStyle=rf.team===VIEWER?'#d6c2ff':'#ffb8e4';g.lineWidth=Math.max(2,R*.09);g.beginPath();g.ellipse(cx,cy,R*.22,R*.4,0,0,7);g.stroke();if(linked){g.beginPath();g.ellipse(cx,cy,R*.09,R*.2,0,0,7);g.stroke()}} // Shadowmage's rifts
     if(PACKS.length&&PACKS.some(q=>q.x===x&&q.y===y)){g.save();g.fillStyle='#b88a3d';g.strokeStyle='#141018';g.lineWidth=2;const s=R*.3;g.fillRect(cx-s,cy-s*.8,s*2,s*1.6);g.strokeRect(cx-s,cy-s*.8,s*2,s*1.6);g.restore()}
 
-    const ol=oils.find(q=>q.x===x&&q.y===y);
-    if(ol){poly(HX,'rgba(40,24,8,.5)','rgba(190,140,60,.8)',1.5);g.fillStyle='#d8a85a';g.font=`700 ${Math.round(R*.42)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('●',cx+R*.5,cy-R*.2)}
-    const trp=traps.find(q=>q.x===x&&q.y===y&&(q.team===VIEWER||q.seen===VIEWER));
-    if(trp&&window.GSTYLE)GMARK.paint(g,'trap',{at:(a,b)=>P2(wx+a,wy+b,d),R,x,y});
-    else if(trp){g.fillStyle='rgba(226,178,76,.9)';g.font=`700 ${Math.round(R*.62)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(AB[trp.a].persist?'▲':'⚠',cx,cy+R*.05)} // only the owner's team can see a trap
     if(castAt.has(k)){g.fillStyle='#d6c2ff';g.font=`${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✦',cx-R*.55,cy+R*.05)}
     if(hz)for(const q of polys)poly(q,`rgba(150,178,214,${hz*.8})`);
     clipOff();let eup=0;

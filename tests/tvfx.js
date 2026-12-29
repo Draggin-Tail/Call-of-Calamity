@@ -391,11 +391,19 @@ const { chromium } = require('playwright');
     holyGround.push({ x: 2, y: 4, team: 'P', turns: 3 }); wilds.push({ x: 3, y: 4, team: 'P', kind: 'vine', turns: 3 }); storms.push({ x: 4, y: 4, team: 'P', radius: 1, turns: 3, owner: u }); wells.push({ x: 5, y: 4, team: 'P', radius: 1, turns: 3, owner: u });
     HZ = [{ kind: 'fire', tiles: [[1, 5]] }]; render();
     const list = groundList(), kindsLive = list.map(q => q.kind);
+    // smaller and calmer (user, 2026-12-29): art stays inside its hex, plants and oil hold still, one turn count for each patch
+    const art = Object.keys(GMARK.art).filter(k => { const G = GMARK.art[k], e = FXS.info(FXS.pick('ground', G.as || k)); return !e || (G.still !== undefined && G.still >= e.n); }); // art missing, or a still frame past its end
+    const wide = ['burn', 'mire', 'holy', 'thorn', 'vine', 'briar', 'oil'].filter(k => FXS.info(FXS.pick('ground', k)).w * GMARK.art[k].z > 40);
+    const still = ['thorn', 'vine', 'briar', 'oil'].every(k => GMARK.art[k].still !== undefined) && ['burn', 'mire', 'holy', 'seed', 'tree'].every(k => GMARK.art[k].still === undefined);
+    const seven = [[8, 4], ...NB6(8, 4)].map(([x, y]) => ({ kind: 'burn', x, y, foe: true, turns: 3 })), M = [...GMARK.patches(seven, NB6).values()].flat();
+    const patch = M.filter(m => m.badge).length === 1 && M.reduce((n, m) => n + m.sides.filter(Boolean).length, 0) === 18; // seven hexes together have 18 outer sides
     const on = FX.groundArt(); HZ = null; holyGround.length = wilds.length = storms.length = wells.length = 0;
-    return { keys, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean), on, kindsLive };
+    return { keys, distinct: new Set(keys).size === keys.length, all: keys.every(Boolean), on, kindsLive, art, wide, still, patch };
   });
-  ok('every ground effect (' + gr.keys.length + ' kinds) has its own looping art', gr.all && gr.distinct && gr.on);
+  ok('every ground effect (' + gr.keys.length + ' kinds) has its own art', gr.all && gr.distinct && gr.on);
   ok('the board lists holy ground, a wild, a storm, a well and a lit hazard as ground effects (' + gr.kindsLive.join(', ') + ')', ['holy', 'vine', 'storm', 'well', 'hz_fire'].every(k => gr.kindsLive.includes(k)));
+  ok('ground art is small, plants and oil are still, fire, poison and healing move' + [...gr.art, ...gr.wide].map(k => ' ' + k), gr.still && !gr.art.length && !gr.wide.length);
+  ok('a patch of ground has one outline and one turn count', gr.patch);
   // Multi-hit skills play one staggered cast per hit: Rapid Fire's three shots (even at one foe) and Flurry's strikes, each hit's numbers timed to its own landing
   const mh = await p.evaluate(() => {
     start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0; rifts.length = 0; corpses.length = 0;

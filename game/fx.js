@@ -550,20 +550,19 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
       FXS.paint(g, { key, e, alpha: a * (r.fading ? .6 : 1), flip: false }, f, x0, y0 + R * .2 - (e.h - e.py) * s, s, 0);
     }
   };
-  // Ground effects that stay (holy ground, wilds, storms, rods, wells, walls, banners, oil, my traps, song zones, arena hazards): looping art on each tile, under the units
+  // Ground effects that stay: the small art on each hex, under the units (GMARK.art in ground_marks.js says which kinds move). Tint, outline and turn count are drawn with the terrain
   let gLive = false;
-  FX.groundArt = () => !!(ctx && ctx.ground && sp() && sheetsOk() && FXS.info(FXS.pick('ground', 'holy')));
+  FX.groundArt = () => !!(ctx && ctx.ground && window.GMARK && sheetsOk() && FXS.info(FXS.pick('ground', 'wall')));
   FX.groundOn = g => {
     gLive = false; const t1 = now(); ground = ground.filter(h => !h.done);
     for (const h of ground) { const p = h.pos(), f = FXS.frameOf(h, t1); if (f !== null && f >= 0) FXS.paint(g, h, f, p[0], p[1], p[2], p[3]); }
     gLive = ground.length > 0; if (!FX.groundArt()) return;
-    const list = ctx.ground(); if (!list.length) return; gLive = true; const t = now();
+    const list = ctx.ground(); if (!list.length) return; const t = now();
     for (const it of list) {
-      const key = FXS.pick('ground', it.kind), e = FXS.info(key); if (!e) continue;
-      const [x0, y0, R] = pt(it.x, it.y, 0), big = it.radius ? .6 + .45 * it.radius : 1, s = fxScale(R) * big * (e.gs || 1) * (it.small || 1);
-      if (it.radius && !(it.kind === 'storm' || it.kind === 'well')) continue;
-      const f = Math.floor((t + (it.x * 7 + it.y * 13) * 53) / e.ms) % e.n;
-      FXS.paint(g, { key, e, alpha: it.mine === false && it.kind !== 'storm' && it.kind !== 'well' && !it.kind.startsWith('hz_') ? .85 : 1, flip: false }, f, x0, y0 + R * .2 - (e.h - e.py) * s, s, 0);
+      const G = GMARK.art[it.kind]; let key = G && FXS.pick('ground', G.as || it.kind); if (!key) continue; if (G.tint) key += G.tint; const e = FXS.info(key); if (!e) continue;
+      const [x0, y0, R] = pt(it.x, it.y, 0), s = fxScale(R) * G.z * (it.radius ? .6 + .45 * it.radius : 1), still = G.still !== undefined;
+      FXS.paint(g, { key, e, alpha: 1, flip: still && it.kind !== 'wall' && (it.x * 3 + it.y * 5) % 2 === 1 }, still ? G.still : sp() ? Math.floor((t + (it.x * 7 + it.y * 13) * 53) / e.ms) % e.n : e.n >> 1, x0, it.kind === 'well' ? y0 + (e.py - e.h / 2) * s : y0 + R * (.2 + (it.radius ? .6 * it.radius : 0)) - (e.h - e.py) * s, s, 0);
+      if (!still && sp()) gLive = true;
     }
   };
   FX.statusLive = () => stLive || rLive || gLive;
