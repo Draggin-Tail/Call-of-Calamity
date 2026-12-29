@@ -3670,7 +3670,7 @@ $('cv').addEventListener('pointermove',e=>{
  bw.addEventListener('touchend',e=>{if(pd&&e.touches.length<2){const q=pd;pd=null;if(Math.abs(q.t)>25&&!SCENE)rotateView(q.t>0?1:-1);else if(q.k)setZoom(q.z*q.k)}},{passive:true});}
 $('cv').addEventListener('click',e=>{const t=pickTile(e);if(t)tap(t.x,t.y)});
 $('bw').addEventListener('click',e=>{if(FOCUS&&!mode&&!PL&&!(e.target.id==='cv'&&pickTile(e))&&!e.target.closest('#ask')){FOCUS=null;inspect='';render()}}); // off the board: back to your turn
-let UPR=upright();window.addEventListener('resize',()=>{if(!units)return;render();if(upright()!==UPR){UPR=upright();if(!SCENE)focusActive()}}); // the phone was turned: find the unit again
+let UPR=upright();window.addEventListener('resize',()=>{if(!units||!active&&!SCENE&&!PL)return;render();if(upright()!==UPR){UPR=upright();if(!SCENE)focusActive()}}); // the phone was turned: find the unit again (after a scene there are units left but no battle to draw)
 const endHold=e=>{if(GAME_MOUSE.is(e))return;if(held)suppress=Date.now()+400;hideTip()};
 ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,endHold,true));
 document.addEventListener('scroll',()=>hideTip(true),true);
