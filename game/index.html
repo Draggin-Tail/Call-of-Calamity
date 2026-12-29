@@ -330,6 +330,7 @@ body{display:block}
 <script src="skillcard.js"></script>
 <script src="shell.js"></script>
 <script src="fx_index.js"></script>
+<script src="fx_boxes.js"></script>
 <script src="fx_sprites.js"></script>
 <script src="fx_boss.js"></script>
 <script src="fx_incant.js"></script>
@@ -3287,6 +3288,7 @@ function drawBoard(mm,tg,stl,A){
       if(veil)ell(cx,cy,R*.8,null,'#b49cf0',2,[2,4]);
       if((u===active||masked(u)&&u.owner===active)&&liv&&!giant&&!wet)ell(cx,cy,R*.74,null,'#e2b24c',2.5);
       if(u.guard&&liv)ell(cx,cy,R*.84,null,'#8da1af',2,[4,3]);
+      if(liv&&!SCENE&&window.FX&&FX.statusUnit)try{FX.statusUnit(g,u,0)}catch(err){} // flames, vines and the like: the unit stands in them
       g.globalAlpha=(veil?.72:u.st.vanish?.5:1)*(trip?trip.alpha:1);
       if(u.art){topY=cy-R*1.7;by=topY+r}
       else if(spr&&u.mount){const f=u.hdg||1,nw=art&&PROPART.pics['{'],seat=cy-R*(nw?.85:1.02),sx=cx+f*R*(nw?.74:.1); // on the wagon's bench, legs out of sight
@@ -3315,6 +3317,7 @@ function drawBoard(mm,tg,stl,A){
         g.beginPath();g.arc(cx,by,r,0,7);g.fillStyle=team?'#1f5f7c':'#7a2f25';g.fill();g.strokeStyle=team?'#4ea5cc':'#cc6150';g.lineWidth=2;g.stroke();
         g.fillStyle='#fff';g.font=`700 ${Math.round(R*.4)}px Palatino,Georgia,serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(u.g,cx,by);
       }
+      if(liv&&!SCENE&&window.FX&&FX.statusUnit)try{FX.statusUnit(g,u,1)}catch(err){} // and what goes round it, before whoever stands nearer
       const bw=giant?R*3:r*1.9,bx=cx-bw/2,bY=topY-7;
       if(SCENE){SCENE.pts.set(u,{x:cx,y:topY,foot:cy});if(SCENE.speaker===u){g.fillStyle='#e2b24c';g.strokeStyle='#000';g.lineWidth=1.5;const ty=topY-6-Math.abs(Math.sin(performance.now()/260))*4;g.beginPath();g.moveTo(cx-6,ty-9);g.lineTo(cx+6,ty-9);g.lineTo(cx,ty);g.closePath();g.fill();g.stroke()}
         if(SCENE.emote&&SCENE.emote.u===u){g.font=`800 ${Math.round(R*.7)}px system-ui`;g.textAlign='center';g.textBaseline='bottom';g.lineWidth=4;g.strokeStyle='#000';g.strokeText(SCENE.emote.mark,cx,topY-4);g.fillStyle='#fff';g.fillText(SCENE.emote.mark,cx,topY-4)}}
@@ -3357,6 +3360,7 @@ function drawBoard(mm,tg,stl,A){
 }
 if(window.FX){
   FX.init({host:$('bw'),canvas:()=>$('cv'),
+    stand:u=>{const p=!SCENE&&!big(u)?TRIP.at(u):null;if(!p)return null;const [px,py]=FXP.P2(p.x,p.y,p.h*LV*FXP.R);return[px,py,FXP.R,p.lift*FXP.R,p.alpha]}, // where a unit on its way is seen
     proj:(x,y,lift)=>{const [wx,wy]=wpos(x,y),d=hv(x,y)*LV*FXP.R,[px,py]=FXP.P2(wx,wy,d+(lift||0));return[px,py,FXP.R]},
     footprint:(u,A,tile)=>[...aoeFootprint(u,A,tile).tiles].map(k=>k.split(',').map(Number)),
     // the camera (index.html CAM): to the caster with a slight push in, then to the target; look: an effect about to play must be in sight. ms each takes.

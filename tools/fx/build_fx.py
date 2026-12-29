@@ -26,7 +26,7 @@ else:
     E = {e['id']: e for e in json.load(open(os.path.join(pack, 'pack.json')))['effects']}
 M = json.load(open(os.path.join(here, 'fx_map.json')))
 D = M.get('_derive', {})
-ids = sorted(({v for k, roles in M.items() if not k.startswith('_') for v in roles.values()} |
+ids = sorted(({v.split('#')[0] for k, roles in M.items() if not k.startswith('_') for v in roles.values()} |   # 'key#rrggbb' is a sheet recoloured in the game
               {v for roles in M.get('_ability', {}).values() for v in roles.values()} | set(M.get('_extra', []))) - {'derived/' + k for k in D})
 
 os.makedirs(os.path.join(game, 'fx'), exist_ok=True)

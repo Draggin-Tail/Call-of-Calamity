@@ -61,7 +61,7 @@ const RULES = [
   [/^data\/hunts\.js$/, 'thunt'],
   [/^data\/arena\w*\.js$/, 'tarena_scenes tscene_arena'],
   [/^data\/(scenes|scene_talk|meetings)\.js$/, 'tscenes tscene tscene_meet'],
-  [/^fx(_\w+)?\.js$/, 'tvfx tcamera'],
+  [/^fx(_\w+)?\.js$/, 'tvfx tcamera ttravel'],
   [/^fx(_recipes|_sprites)?\.js$/, 'tfx_recipes'],
   [/^ground_marks\.js$/, 'tvfx'],
   [/^travel\.js$/, 'ttravel'],

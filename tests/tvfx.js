@@ -156,6 +156,12 @@ const { chromium } = require('playwright');
     // effects follow the figure: art on a body plays higher on a tall sheet than on a low one
     const wolf = mk('dire_wolf', 'E', 3, 5); units.push(wolf); t.race = 'human'; t.build = Object.assign({}, t.build, { race: 'human' }); for (const z of [t, wolf]) SPR.ready(z); await sleep(900);
     out.tall = [SPR.shape(t, false), SPR.shape(wolf, false)].map(s => s && +(s.head - s.foot).toFixed(2)); units.pop();
+    // each is fitted to the figure: what is drawn stays round it, in sheet pixels measured by tools/fx/boxes.py
+    { const F = SPR.shape(t), P = FXS.paint, bad = [], g0 = document.createElement('canvas').getContext('2d'); let seen = []; FXS.paint = (g, h, f, x, y, s) => { const b = FX_BOXES[h.key.split('#')[0]]; seen.push(b ? { l: x + (b[0] - h.e.px) * s, t: y + (b[1] - h.e.py) * s, r: x + (b[2] - h.e.px) * s, b: y + (b[3] - h.e.py) * s } : null); };
+      const [cx, cy, R] = (() => { const [wx, wy] = wpos(t.x, t.y), p = FXP.P2(wx, wy, hv(t.x, t.y) * LV * FXP.R); return [p[0], p[1], FXP.R]; })(), foot = cy - F.foot * R, head = cy - F.head * R, H = foot - head;
+      for (const k of Object.keys(map)) { t.st = newSt(); t.guard = k === 'guard'; t.charge = k === 'charge' ? 2 : 0; if (k !== 'guard' && k !== 'charge') t.st[k] = 2; seen = []; for (const n of [0, 1]) FX.statusUnit(g0, t, n); const low = seen.slice(); FX.statusOn(g0);
+        const how = FX.statusFit(map[k], 1)[0]; if (!seen.length || seen.some(q => !q || q.r - q.l > R * 2.9 || Math.abs((q.l + q.r) / 2 - cx) > R * 1.3 || q.b > foot + R * .6 || q.t < head - R * .5) || how === 'in' && low.some(q => q.t < head - H * .15)) bad.push(k); }
+      FXS.paint = P; t.guard = false; t.charge = 0; out.stFit = bad; }
     out.stN = Object.keys(map).length; t.st = newSt(); t.st.stun = 1; out.stShown = FX.statusKeys(t).length === 1;
     return out;
   });
@@ -168,6 +174,7 @@ const { chromium } = require('playwright');
   ok(`all ${c.stN} mapped statuses show a loop over the unit` + (c.stMissing.length ? ': missing ' + c.stMissing.join(', ') : ''), c.stN >= 15 && !c.stMissing.length);
 
 
+  ok('every status loop fits the figure it is on' + (c.stFit.length ? ': ' + c.stFit.join(', ') : ''), !c.stFit.length);
   ok('every status has a loop' + (c.stBare.length ? ': missing ' + c.stBare.join(', ') : ''), !c.stBare.length);
   ok(`effects read each figure's height from its sheet (a squire ${c.tall[0]}, a wolf ${c.tall[1]} tile radii)`, c.tall[0] > 2 && c.tall[1] > .5 && c.tall[1] < c.tall[0]);
 

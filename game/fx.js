@@ -95,6 +95,8 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
   }
   const body = (x, y) => { const f = figAt(x, y), R = pt(x, y, 0)[2]; return pt(x, y, (f.foot + (f.head - f.foot) * 0.46) * R); };
   // the figure's feet and a radius in proportion to it: for drawings laid out over a body from the feet up
+  // the same for a unit, wherever it is seen: on its hex, or on its way to it (ctx.stand)
+  const figPtOf = u => { const p = ctx.stand && ctx.stand(u); if (!p) return figPt(u.x, u.y); const f = shapeOf(u); return [p[0], p[1] - p[3] - f.foot * p[2], p[2] * figK(f)]; };
   const figPt = (x, y) => { const f = figAt(x, y), p = pt(x, y, 0); return [p[0], p[1] - f.foot * p[2], p[2] * figK(f)]; };
 
   // ---------- drawing helpers ----------
@@ -513,30 +515,59 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     return Object.keys(M).filter(k => (ON[k] ? ON[k](u) : stOn(u.st[k])) && FXS.info(M[k]));
   }
   let stLive = false;
-  const ST_SIZE = { scale: 0.5, headX: 0.62, headDown: 0.3, footY: 0.05, wrap: 1.12, wrapAlpha: 0.6, aim: 0.75, wide: 1.9 };
-  function drawStatus(g, t) {
-    stLive = false;
-    if (!ctx || !ctx.units || !sp() || !sheetsOk()) return;
-    for (const u of ctx.units()) {
-      if (!u || u.hp <= 0 || stOn(u.st && u.st.vanish)) continue;
-      const ks = statusKeys(u); if (!ks.length) continue; stLive = true;
-      const f = shapeOf(u), k = figK(f), [x0, y0, R] = pt(u.x, u.y, 0), places = [[], [], []];
-      for (const s of ks) { const key = FX_MAP.status[s], p = places[WRAP[s] ? 0 : HEAD[s] ? 2 : 1]; if (!p.includes(key)) p.push(key); } // statuses that share art show it once
-      places.forEach((p, i) => {
-        if (!p.length) return; const key = p[Math.floor(t / 1600) % p.length], e = FXS.info(key), fr = Math.floor((t + (u.x * 7 + u.y * 13) * 37) / e.ms) % e.n;
-        // Kept out of the way (user, 2026-11-30): foot loops low, head loops beside the head and below the health bar, and what surrounds the figure is see-through.
-        let x = x0, y = y0 - R * f.foot, s = fxScale(R) * ST_SIZE.scale * Math.min(1.3, k), alpha = 0.85;
-        if (i === 0 && !e.ground) { s = (f.head - f.foot) * R * ST_SIZE.aim / e.h; y = y0 - R * (f.foot + f.head) / 2; alpha = ST_SIZE.wrapAlpha; }
-        else if (i === 0) { s = (f.head - f.foot) * R * ST_SIZE.wrap / e.h; y += (e.h - e.py) * s - R * .1; alpha = ST_SIZE.wrapAlpha; if (y > y0 - R * f.foot + R * .2) y = y0 - R * f.foot + R * .2; }
-        else if (i === 1) { s = Math.min(s, R * ST_SIZE.wide / e.w); y += R * ST_SIZE.footY + (e.ground ? 0 : -R * .35 * k); } // no wider than its hex
-        else { x += R * ST_SIZE.headX * Math.min(1.25, k); y = y0 - R * (f.head - ST_SIZE.headDown * k) - (e.h / 2 - e.py) * s; }
-        FXS.paint(g, { key, e, alpha, flip: false }, fr, x, y, s, 0);
-      });
-    }
+  // Where each art goes and how big it is (user, 2026-12-29: refitted to the taller sprites). Sizes are of what is really drawn (FX_BOXES), not of its sheet.
+  //   in     the unit stands in it: w tile radii wide, at most h of its height; behind the body, with only its front edge over the boots
+  //   on     over the body, for thin art: w wide, at most h of its height, its middle at up of its height
+  //   wrap   round the whole figure, see-through (a target: w wide on the chest)
+  //   floor  flat on the hex, under the unit        side  a mark by the chest, on the left        head  a mark by the head, on the right        crown  round the top of the head
+  const FIT = {
+    'status/poisoned': ['in', 1.45, .5], 'status/burning-aura': ['in', 1.5, .75], 'derived/scorched': ['in', 1.4, .6], 'derived/rot': ['in', 1.4, .55], 'status/power-up-aura': ['in', 1.5, .7], 'status/power-up-aura:void': ['in', 1.5, .7],
+    'derived/jade_aura': ['in', 1.5, .7], 'derived/taunt': ['in', 1.5, .6], 'status/berserk': ['in', 1.45, .75], 'holy/regen-aura': ['in', 1.4, .65], 'derived/gloom': ['in', 1.6, .5], 'derived/sickened': ['in', 1.6, .5],
+    'derived/thorns': ['in', 1.6, .4], 'derived/updraft': ['in', 1.2, 1.1], 'status/haste': ['in', 1.7, .5], 'status/frozen-chill': ['in', 1.4, .6], 'derived/frostbite': ['in', 1.4, .6],
+    'derived/pin': ['on', 1.2, .4, .16], 'derived/root': ['on', 1.2, .4, .16], 'status/slowed': ['on', 1.4, .6, .28], 'status/bleeding': ['on', 1, .6, .32], 'status/electrified': ['on', 1.4, .85, .45], 'derived/static': ['on', 1.4, .85, .45], 'derived/spores': ['on', .8, .6, .45], 'derived/tempo_whirl': ['on', 1, .55, .22],
+    'derived/steeled': ['wrap', .98],
+    'derived/watch': ['floor', 1.7],
+    'derived/exposed': ['side', .33], 'derived/wither': ['side', .33], 'derived/orders': ['side', .32], 'derived/guard': ['side', .42, .36], 'derived/grievous': ['side', .54],
+    'holy/halo-crown': ['crown', .78], 'status/blessed': ['crown', 1.05], 'derived/disarm': ['head', .8], 'status/stun-stars': ['head', .7], 'derived/blinded': ['head', .72], 'status/charm-hearts': ['head', .7], 'derived/shared_fate': ['head', .7], 'status/confused': ['head', .75], 'derived/madness': ['head', .75]
+  };
+  const ST_SIZE = { on: ['on', 1.6, .8, .36], head: ['head', .56], wrap: ['wrap', 1.04], aim: ['wrap', 1.05], person: 2.3, wrapAlpha: .6, alpha: .85, lip: .16 };
+  const boxOf = (key, e) => (window.FX_BOXES && FX_BOXES[key.split('#')[0]]) || [0, 0, e.w, e.h];
+  FX.statusFit = (key, place) => FIT[key] || (place === 0 ? (FXS.info(key).ground ? ST_SIZE.wrap : ST_SIZE.aim) : place === 2 ? ST_SIZE.head : ST_SIZE.on);
+  const placeOf = s => (WRAP[s] ? 0 : HEAD[s] ? 2 : 1);
+  // -> [x, y, scale, how it goes, opacity, foot line, size of the figure, middle of what is drawn]
+  function statusSpot(u, key, e, i) {
+    const f = shapeOf(u), at = ctx.stand ? ctx.stand(u) : null, [x0, y0, R] = at || pt(u.x, u.y, 0), H = (f.head - f.foot) * R, m = Math.max(.8, Math.min(1.6, H / R / ST_SIZE.person)), foot = y0 - R * f.foot - (at ? at[3] : 0);
+    const [how, w, h, up] = FX.statusFit(key, i), b = boxOf(key, e), bw = b[2] - b[0], bh = b[3] - b[1];
+    let s = R * w * m / bw, x = x0, y, alpha = ST_SIZE.alpha; if (h) s = Math.min(s, H * h / bh); // x, y: the middle of what is drawn
+    if (how === 'in') y = foot + R * .24 * m - bh * s / 2;
+    else if (how === 'floor') y = foot;
+    else if (how === 'on') y = foot - H * up;
+    else if (how === 'crown') y = foot - H * .94 + bh * s * (bh > 20 ? .33 : .3);
+    else if (how === 'side') { x -= R * .5 * m + bw * s / 2; y = foot - H * .55; }
+    else if (how === 'head') { x += R * .3 * m + bw * s / 2; y = foot - H * .84; }
+    else { alpha = ST_SIZE.wrapAlpha; if (e.ground) { s = Math.max(H * w / bh, R * 1.15 / bw); y = foot + R * .2 * m - bh * s / 2; } else y = foot - H * .52; }
+    return [x - (b[0] + bw / 2 - e.px) * s, y - (b[1] + bh / 2 - e.py) * s, s, how, alpha * (at ? at[4] : 1), foot, R * m, x];
   }
+  // Three passes: 0 just before the unit is drawn (what is behind it), 1 just after (what is on or round it, so whoever stands nearer covers it), 2 over the whole board (the marks
+  // by the head and chest). An art the unit stands in is cut at its boots between 0 and 1, so nothing is painted twice.
+  const PASS = { in: 1, on: 1, wrap: 1, floor: 0, side: 2, head: 2, crown: 2 };
+  function statusOf(g, u, t, pass) {
+    const ks = statusKeys(u); if (!ks.length) return; stLive = true; const places = [[], [], []];
+    for (const s of ks) { const key = FX_MAP.status[s], p = places[placeOf(s)]; if (!p.includes(key)) p.push(key); } // statuses that share art show it once
+    places.forEach((p, i) => {
+      if (!p.length) return; const key = p[Math.floor(t / 1600) % p.length], e = FXS.info(key), how = FX.statusFit(key, i)[0];
+      if (PASS[how] !== pass && !(how === 'in' && pass === 0)) return;
+      const [x, y, s, , alpha, foot, size, mid] = statusSpot(u, key, e, i);
+      if (how === 'in') { const line = foot - size * ST_SIZE.lip; g.save(); g.beginPath(); g.rect(mid - size * 4, pass ? line : line - size * 9, size * 8, size * 9); g.clip(); }
+      FXS.paint(g, { key, e, alpha, flip: false }, Math.floor((t + (u.x * 7 + u.y * 13) * 37) / e.ms) % e.n, x, y, s, 0);
+      if (how === 'in') g.restore();
+    });
+  }
+  const stReady = () => !!(ctx && ctx.units && sp() && sheetsOk()), stShown = u => !!u && u.hp > 0 && !stOn(u.st && u.st.vanish);
   FX.statusKeys = statusKeys;
   // status loops are drawn on the board canvas by its unit pass (index.html COMPOSE), so a board with statuses needs no overlay
-  FX.statusOn = g => drawStatus(g, now());
+  FX.statusOn = g => { stLive = false; if (stReady()) for (const u of ctx.units()) if (stShown(u)) statusOf(g, u, now(), 2); };
+  FX.statusUnit = (g, u, pass) => { if (stReady() && stShown(u) && ctx.units().includes(u)) statusOf(g, u, now(), pass); };
   // Shadowmage rifts: a looping tear stands on each rift's hex (the board's own marker is only the fallback when there is no art)
   let rLive = false;
   const RIFT = { scale: 0.6 };
@@ -948,12 +979,12 @@ const hold = o && o.quick || A.show ? T(420) : line ? 1200 + 55 * line.length : 
     floatLines(u, [{ t: text, col: col || '#e9e4d3', k: .46 }], { rise: .7, dur: 1100, gap: 200 });
   };
   FX.shield = function (u, n) { // dome flash + "+N Shield"
-    if (!ctx || !sp() || !u) return; const x = u.x, y = u.y, d = (FX.lag || 0) / (sp() || 1);
-    addT(d, 650, (g, p) => { const [px, py, R] = figPt(x, y), a = Math.sin(Math.min(1, p) * 3.14) * .8; g.globalAlpha = a * .45; g.fillStyle = '#7fc4ff'; g.beginPath(); g.ellipse(px, py - R * .68, R * .6, R * .85, 0, 0, 7); g.fill(); g.globalAlpha = a; g.strokeStyle = '#d6efff'; g.lineWidth = 2.5; g.stroke(); g.globalAlpha = 1; });
+    if (!ctx || !sp() || !u) return; const d = (FX.lag || 0) / (sp() || 1); // it stays on the unit, which may be on its way elsewhere (Cover Me)
+    addT(d, 650, (g, p) => { const [px, py, R] = figPtOf(u), a = Math.sin(Math.min(1, p) * 3.14) * .8; g.globalAlpha = a * .45; g.fillStyle = '#7fc4ff'; g.beginPath(); g.ellipse(px, py - R * .68, R * .6, R * .85, 0, 0, 7); g.fill(); g.globalAlpha = a; g.strokeStyle = '#d6efff'; g.lineWidth = 2.5; g.stroke(); g.globalAlpha = 1; });
     if (n > 0) FX.num(u, n, { shield: 1 });
   };
   // per-status motif drawn over the unit; falls back to the generic rising/sinking ring
-  const FLARE = 0.8; // the size of a status's own art as it takes hold (loops afterwards are smaller)
+  const FLARE = 1.15; // a status's own art as it takes hold, against its loop afterwards
   const MOTIF = {
     slow: ['#7fb8ff', 'chev', -1], haste: ['#ffe27a', 'chev', 1], stun: ['#ffe14d', 'stars'], mez: ['#ff8fd0', 'stars'], confused: ['#ffb86b', 'stars'],
     root: ['#6fae5a', 'vines'], pin: ['#6fae5a', 'vines'], burn: ['#ff7a33', 'flames'], poison: ['#8bd04a', 'drips'], bleed: ['#d94141', 'drips'],
@@ -964,15 +995,14 @@ const hold = o && o.quick || A.show ? T(420) : line ? 1200 + 55 * line.length : 
     if (!ctx || !sp() || !u) return; const m = MOTIF[name], d = (FX.lag || 0) / (sp() || 1) + 60;
     const key = !m && sheetsOk() && window.FX_MAP && FX_MAP.status && FX_MAP.status[name], e = key && FXS.info(key);
     if (e) { // no drawn motif: one pass of its loop, larger, with the ring under it
-      const x = u.x, y = u.y, h = FXS.play(key, () => { const f = figAt(x, y), [px, py, R] = pt(x, y, 0), q = (now() - h.t0) / 800; if (q >= 1) { FXS.stop(h); return null; } h.alpha = Math.sin(3.14 * Math.max(0, Math.min(1, q)));
-        return [px, py - R * (e.ground ? f.foot : (f.foot + f.head) / 2), fxScale(R) * figK(f) * FLARE]; }, { loop: true, delay: T(d), alpha: 0 });
+      const h = FXS.play(key, () => { const q = (now() - h.t0) / 800; if (q >= 1) { FXS.stop(h); return null; } h.alpha = Math.sin(3.14 * Math.max(0, Math.min(1, q))); const [x, y, z] = statusSpot(u, key, e, placeOf(name)); return [x, y, z * FLARE]; }, { loop: true, delay: T(d), alpha: 0 });
       kick();
     }
     if (!m) { ringPulse([u.x, u.y], kind === 'debuff' ? '#c58bff' : '#ffd24c', kind !== 'debuff', d); return; }
     const [col, sh, dir] = m, x = u.x, y = u.y;
     if (sh === 'ring') { ringPulse([x, y], col, kind !== 'debuff', d); return; }
     addT(d, 700, (g, p) => {
-      const [px, py, R] = figPt(x, y), a = Math.sin(Math.min(1, p) * 3.14); g.fillStyle = col; g.strokeStyle = col; g.globalAlpha = a;
+      const [px, py, R] = figPtOf(u), a = Math.sin(Math.min(1, p) * 3.14); g.fillStyle = col; g.strokeStyle = col; g.globalAlpha = a;
       if (sh === 'chev') for (let i = 0; i < 3; i++) { const ph = (p + i / 3) % 1, yy = py - R * (dir > 0 ? .1 + 1.2 * ph : 1.3 - 1.2 * ph), w = R * .35; g.globalAlpha = a * Math.sin(ph * 3.14); g.lineWidth = 3; g.beginPath(); g.moveTo(px - w, yy + (dir > 0 ? w * .5 : -w * .5)); g.lineTo(px, yy); g.lineTo(px + w, yy + (dir > 0 ? w * .5 : -w * .5)); g.stroke(); }
       else if (sh === 'stars') for (let i = 0; i < 3; i++) { const an = p * 6 + i * 2.094; star4(g, px + Math.cos(an) * R * .55, py - R * 1.35 + Math.sin(an) * R * .2, R * .2); }
       else if (sh === 'vines') { g.lineWidth = 3; for (let i = 0; i < 3; i++) { const bx = px + (i - 1) * R * .4; g.beginPath(); g.moveTo(bx, py); g.quadraticCurveTo(bx + R * .25 * Math.sin(i * 2), py - R * .5 * Math.min(1, p * 2), bx - R * .1, py - R * .9 * Math.min(1, p * 2)); g.stroke(); leaf(g, bx - R * .1, py - R * .9 * Math.min(1, p * 2), R * .12, i); } }
