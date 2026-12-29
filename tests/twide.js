@@ -26,6 +26,11 @@ for(const [n,w,h,touch,wide] of SCREENS){
     await E(()=>GAME_SHELL.factionSheet('crown'));await W(300);q=await R();ok(n+': any other sheet dims the map behind it',q.pan&&!/look/.test(q.cls)&&await E(()=>{const b=getComputedStyle(document.getElementById('sh-sheet'));return b.pointerEvents!=='none'&&/0\.62/.test(b.backgroundColor)}),q);
   }else{ok(n+': a place opens in a sheet from the bottom',q.pan&&near(q.pan.l,0)&&near(q.pan.r,q.iw)&&near(q.pan.b,q.ih)&&q.pan.t>q.ih*.1,q)}
   await p.keyboard.press('Escape');await W(200);
+  // a road stop: it has to be answered, so on a wide screen it is a window in the middle, not the side panel
+  await E(()=>{const C=GAME_CAMPAIGN,t=C.travel,to=Object.keys(C.NODES[GAME_SHELL.state().world.location].links)[0];C.travel=st=>({ok:true,events:[],days:1,wander:{kind:'gift',text:'A patrol waves you over.',gold:5}});try{GAME_SHELL.travelPath([GAME_SHELL.state().world.location,to])}finally{setTimeout(()=>{C.travel=t},50)}});await W(900);q=await R();
+  ok(n+': a road stop '+(wide?'is a window in the middle, the map whole behind it':'comes up from the bottom'),q.title==='A friendly patrol'&&(wide?near(q.pan.l,q.iw-q.pan.r)&&near(q.pan.t,q.ih-q.pan.b)&&q.pan.t>8&&near(q.map.r,q.iw):near(q.pan.b,q.ih)&&near(q.pan.l,0)),q);
+  if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/stop_'+n.replace(/ /g,'_')+'.png'});
+  await p.keyboard.press('Escape');await W(200);
   await p.locator('.sh-tabs button',{hasText:'Roster'}).click();await W(300);const c=await E(()=>[...document.querySelectorAll('.card[data-unit]')].slice(0,2).map(e=>{const r=e.getBoundingClientRect();return[r.left,r.top,r.right]}));
   ok(n+': the roster is in '+(wide?'two columns':'one column'),wide?c[1][0]>=c[0][2]&&near(c[0][1],c[1][1]):near(c[0][0],c[1][0]),c);
   await p.locator('.sh-tabs button',{hasText:'Map'}).click();await W(400);

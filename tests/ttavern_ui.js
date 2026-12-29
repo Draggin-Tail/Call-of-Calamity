@@ -15,6 +15,7 @@ let t=await sheet();ok('the place sheet names the keeper and how well they know 
 ok('...and has no keeper job yet',!/Squires' Tab/.test(t));
 ok('the cup can be bought',await click(/Sit down for a cup/));await p.waitForTimeout(300);
 t=await sheet();ok('the scene opens with the keeper\'s card',/Odda Ferrant/.test(t)&&/The keeper/i.test(t),t.slice(0,600));
+const mid=await p.evaluate(()=>{const r=document.querySelector('#tk .tk-dlg').getBoundingClientRect(),t=document.querySelector('#tk .tk-top').getBoundingClientRect();return[r.top-t.bottom,innerHeight-r.bottom]});ok('...in the middle of the screen, under the top bar',mid[0]>0&&Math.abs(mid[0]-mid[1])<24,mid.join());
 ok('...says you are now a friend of the house',/You are a friend of the house here now\./.test(t));
 ok('...and that the keeper has a favour to ask',/The keeper has a favour to ask: The Squires' Tab\./.test(t));
 ok('...with no numbers about familiarity',!/familiar|\d+ visits/i.test(t));
