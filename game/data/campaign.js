@@ -317,7 +317,7 @@
     'Some places, trouble finds you. The word is on the map. Walk in and out a few times and you will see.',
     'Rest at a Hearthwatch sanctuary and old trails go cold. They ask nothing in return.',
     'The deeper floors of a dungeon pay more, but if you lose, you start over from the top. Know when to leave.',
-    'Do not fight a dungeon far above your level; the people with the money say it is not worth the ride.'
+    'Do not go down a hole that has eaten better folk than you. It will still be there when you are ready for it.'
   ];
   C.tvName = f => { const F = window.GAME_DATA.factions[f], n = F ? F.name : f; return /^the /i.test(n) ? n : 'the ' + n; };
   const tvRng = seed => { let a = 7; for (const c of seed) a = (Math.imul(a, 31) + c.charCodeAt(0)) | 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
@@ -332,17 +332,31 @@
   // hops from here to each place (hidden places included), for "nearby" rumours
   function tvDist(from) { const d = { [from]: 0 }, q = [from]; while (q.length) { const x = q.shift(); Object.keys((C.NODES[x] || { links: {} }).links).forEach(y => { if (d[y] === undefined) { d[y] = d[x] + 1; q.push(y); } }); } return d; }
   function tvJobGated() { const s = new Set(); Object.values(C.JOBS).forEach(j => ((j.reward || {}).reveal || []).forEach(d => s.add(d))); return s; }
-  // a high-level dungeon (reveal.late) is not spoken of until the party is near its level
-  function tooEarly(st, k) { const v = (C.DUNGEONS[k] || {}).reveal; return !!(v && v.late && partyLevel(st) < (v.minLevel || 1)); }
+  // High-level dungeons (reveal.rumor) are heard of early, as something to build towards (user, 2026-12-29): in any tavern, however far off, once they are
+  // no more than RUMOR_AHEAD levels above the party. Each cup has a chance (RUMOR_ODDS) to bring one up, like the hunts. The talk names the place and the land
+  // they lie by, and puts the place on the map too.
+  const farTold = k => !!((C.DUNGEONS[k] || {}).reveal || {}).rumor, the = n => n.replace(/^(The )?(?!Vol)/, 'the ');
+  C.RUMOR_AHEAD = 15; C.RUMOR_ODDS = 0.1;
+  // How hard a dungeon is, as folk say it: by how far it lies above the party, never as a number (user, 2026-12-29: "level 15 work" is not immersive).
+  C.dangerWords = (st, rec) => { const up = rec - partyLevel(st);
+    return up >= 10 ? 'Better than you went down there. We drank to the lot of \'em after.' : up >= 5 ? 'You\'d want a few more scars on you before you try it.' : up >= 2 ? 'It\'s hard going, but I\'ve seen worse than you walk back out.'
+      : up >= -3 ? 'Your sort\'d manage it, I reckon.' : 'It\'d hardly trouble the likes of you.'; };
+  C.dungeonRumour = function (st, id, r) {
+    const open = Object.keys(C.DUNGEONS).filter(k => farTold(k) && !st.world.flags['reveal_' + k] && C.DUNGEONS[k].rec - partyLevel(st) <= C.RUMOR_AHEAD);
+    if (!open.length || r() >= C.RUMOR_ODDS) return null;
+    const t = tvPick(r, open), d = C.DUNGEONS[t], n = C.NODES[t], by = C.NODES[d.parent]; C.reveal(st, t); C.discover(st, d.parent);
+    return { kind: 'rumour', title: 'A rumour', lines: [{ who: tvPick(r, (C.TV_PEOPLE[C.areaOf(id)] || []).concat(C.TV_PEOPLE.any)), text: n.name + ', by ' + by.name.replace(/^The /, 'the ') + ', in ' + the(C.landName(C.areaOf(d.parent))) + '. ' + n.desc + ' ' + C.dangerWords(st, d.rec) }],
+      found: [n.name], narr: n.name + ' is now on your map.' };
+  };
   function tvRumour(st, id, r) {
     const dist = tvDist(id), gated = tvJobGated(), out = [];
-    const hid = Object.keys(C.NODES).filter(k => C.NODES[k].hidden && !st.world.flags['reveal_' + k] && !gated.has(k) && !tooEarly(st, k) && !(C.rumourSkip && C.rumourSkip(st, k)) && dist[k] !== undefined && dist[k] <= 3);
+    const hid = Object.keys(C.NODES).filter(k => C.NODES[k].hidden && !st.world.flags['reveal_' + k] && !gated.has(k) && !farTold(k) && !(C.rumourSkip && C.rumourSkip(st, k)) && dist[k] !== undefined && dist[k] <= 3);
     const told = st.world.tvSeen || (st.world.tvSeen = {}), jobs = Object.entries(C.JOBS).filter(([k, j]) => !told['job_' + k] && !C.jobsOf(st)[k] && j.at !== id && C.isDiscovered(st, j.at) && (!j.after || C.jobDone(st, j.after)) && !(C.jobHidden && C.jobHidden(st, k)));
     const opts = []; if (hid.length) opts.push('place'); if (jobs.length) opts.push('job'); if (!opts.length) return null;
     const who = tvPick(r, (C.TV_PEOPLE[C.areaOf(id)] || []).concat(C.TV_PEOPLE.any)), kind = tvPick(r, opts);
     if (kind === 'job') { const [k, j] = tvPick(r, jobs); told['job_' + k] = 1; return { kind: 'rumour', title: 'A rumour', lines: [{ who, text: j.giver === 'general' ? 'I hear folk at ' + C.NODES[j.at].name + ' need a hand with something. Honest work, modest pay.' : 'I hear ' + C.tvName(j.giver) + ' have work going at ' + C.NODES[j.at].name + '. Quiet work, the paying kind.' }], found: [] }; }
     const t = tvPick(r, hid), n = C.NODES[t]; C.reveal(st, t);
-    const d = C.DUNGEONS[t], text = d ? n.name + '. ' + n.desc + ' Folk say it is level ' + d.rec + ' work, and no kinder.' : 'Have you heard of ' + n.name + '? ' + n.desc;
+    const d = C.DUNGEONS[t], text = d ? n.name + '. ' + n.desc + ' ' + C.dangerWords(st, d.rec) : 'Have you heard of ' + n.name + '? ' + n.desc;
     return { kind: 'rumour', title: 'A rumour', lines: [{ who, text }], found: [n.name], narr: n.name + ' is now on your map.' };
   }
   function tvPool(st, id) { // factions the talk can name: the local owner, those you have met, and owners of nearby places
@@ -378,7 +392,7 @@
   function tvHint(st, id, r) {
     const ds = Object.keys(C.DUNGEONS).filter(d => C.isDiscovered(st, d) && !(() => { try { return C.dungeonStatus(st, d).cleared; } catch (e) { return false; } })());
     const who = tvPick(r, (C.TV_PEOPLE[C.areaOf(id)] || []).concat(C.TV_PEOPLE.any));
-    if (ds.length && r() < 0.5) { const d = C.DUNGEONS[tvPick(r, ds)]; return { kind: 'hint', title: 'A word of advice', lines: [{ who, text: d.name + '? Go in at level ' + d.rec + ' or not at all. ' + (d.why || '') }] }; }
+    if (ds.length && r() < 0.5) { const d = C.DUNGEONS[tvPick(r, ds)]; return { kind: 'hint', title: 'A word of advice', lines: [{ who, text: d.name + '? ' + C.dangerWords(st, d.rec) + ' ' + (d.why || '') }] }; }
     const sn = st.world.tvSeen || (st.world.tvSeen = {}); let fresh = C.TV_HINTS.filter((h, i) => !sn['h' + i]); if (!fresh.length) { C.TV_HINTS.forEach((h, i) => delete sn['h' + i]); fresh = C.TV_HINTS; } const h = tvPick(r, fresh); sn['h' + C.TV_HINTS.indexOf(h)] = 1;
     return { kind: 'hint', title: 'A word of advice', lines: [{ who, text: h }] };
   }
@@ -403,6 +417,8 @@
     while (bag.length) { const tot = bag.reduce((s, k) => s + W[k] * (k === recent[recent.length - 1] ? .3 : 1), 0); let x = r() * tot, ch = bag[0]; for (const k of bag) { x -= W[k] * (k === recent[recent.length - 1] ? .3 : 1); if (x <= 0) { ch = k; break; } } order.push(ch); bag.splice(bag.indexOf(ch), 1); }
     if (first) order.unshift('rumour');
     if (C.huntRumour) sc = C.huntRumour(st, tvRng('hunt|' + id + '|' + st.world.day + '|' + st.world.tvCount));   // now and then a new hunt is the talk of the house (data/hunts.js)
+    const salt = st.world.tvSalt || (st.world.tvSalt = 1 + Math.floor(Math.random() * 1e9));   // each game's own luck: the other draws here are the same in every game
+    if (!sc) sc = C.dungeonRumour(st, id, tvRng('deep|' + salt + '|' + id + '|' + st.world.day + '|' + st.world.tvCount));   // or a great dungeon, far off
     for (const k of sc ? [] : order) {
       if (k === 'rumour') sc = tvRumour(st, id, r); else if (k === 'whisper') sc = tvWhisper(st, id, r); else if (k === 'overheard') { sc = (r() < 0.4 ? tvGossip(st, r) : null) || tvSquabble(st, id, r) || tvGossip(st, r); } else sc = tvHint(st, id, r);
       if (sc) break;

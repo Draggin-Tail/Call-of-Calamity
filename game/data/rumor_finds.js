@@ -5,7 +5,7 @@
      of you) or strip them (gold, and both sides think worse). The player is never told what brings a rumour up (user, 2026-12-29).
    - The Wrong Cart: a rich cart with careless guards, for a few days. Rob it, guard it or warn its captain. One in three is bait for robbers, and the
      only sign of it is a detail in the middle of the card's words (CART_LOOK: honest, then bait); the briefing must not give it away, so the strongbox is paid after the fight.
-   - The Torn Map: a piece is handed over with the rumour, the next two wait at two more taverns (f.stops), and the whole map marks a cache. f.at is always the next stop.
+   - The Torn Map: three torn maps, each handed over by chance over a cup. None says where another is; the third shows where the cache is (f.at is null until then).
    State: st.world.finds = { seq, list: [{ id, kind, at, day, until, map, ... }], next: { beast: day }, names: [names used], fields: [{ at, by, on, day, told? }] }, made on first use.
    Needs hunts.js (C.huntRumour is where a tavern visit asks), relations.js (the daily tick), attacks.js (calls C.onBattlefield), gear_tiers.js. */
 (function () {
@@ -16,8 +16,8 @@
       reach: 6,                                                                   // roads from the tavern
       beast: { odds: 0.08, minLv: 4, days: 24, quiet: 20, up: 2, pay: 2 },        // days it stays, days before another is talked of
       dead: { odds: 0.25, minLv: 3, after: 4, within: 60, days: 30, rest: 20, strip: -10, gold: 1.5, maps: ['muster_field', 'hollow_fields', 'warbanner_hill'] },
-      cart: { odds: 0.08, minLv: 3, days: 8, quiet: 25, reach: 3, bait: 1 / 3, box: 2.5, guard: 1.25, warn: 0.4, rob: -15, thanks: 15, word: 8 },
-      map: { odds: 0.06, minLv: 2, days: 120, quiet: 40, rivals: 0.5, gold: 2.5, share: 1 }
+      cart: { odds: 0.10, minLv: 3, days: 8, quiet: 25, reach: 3, bait: 1 / 3, box: 2.5, guard: 1.25, warn: 0.4, rob: -15, thanks: 15, word: 8 },
+      map: { odds: 0.08, minLv: 2, days: 120, quiet: 40, rivals: 0.5, gold: 2.5, share: 1 }
     };
     // by race of creature (C.BEAST_RACES): the names it can carry, and what a drinker says. {n} the name, {p} the place.
     const BEASTS = C.FIND_BEASTS = {
@@ -43,9 +43,10 @@
     const CART_SAY = [
       'There\'s a cart at {p} belongs to {f}, sat so low the axle\'s groaning. Whatever\'s in it ain\'t turnips. And the lads minding it couldn\'t mind a cat.',
       'I seen a strongbox go on a cart at {p}. {f} owns it, and there\'s a few half-asleep guards and no more. Somebody\'s going to have that. I ain\'t saying who.'];
-    const MAP_SAY = 'Me da left me this, and he left me his cough. It\'s a bit of a map, see, tore off at the edge. The rest went to his mates. One of \'em drinks at {p}. You have it. I\'m done walking for that man.';
-    const MAP_NEXT = 'That scrap in your hand. Where\'d you get it? No, don\'t say. Here\'s mine. It ain\'t brought me a day\'s luck. The last piece is with a fella who drinks at {p}.';
-    const MAP_LAST = 'So you\'ve got the other two. I always said I\'d know the face when it came in. Go on, put \'em together. There. That\'s {p}, that is, and that\'s where they buried it.';
+    // one line for each torn map handed over; none of them says what it is for or where another might be (user, 2026-12-29)
+    const MAP_SAY = ['Me da left me this, and he left me his cough. It\'s a map, see, only it\'s tore. I\'m done carrying it about for that man. You have it.',
+      'This were in the lining of a dead man\'s coat. It\'s a good coat, so I can\'t complain. The map\'s tore, though, and I\'ve no use for half a map. Here.',
+      'Take this off me, will you? I won it at dice, and I ain\'t won since. Torn map. Nobody in here can make head nor tail of it.'];
     // how a cart looks: [the scene, the detail on an honest cart, the same detail on bait]. Four scenes, so no one line gives bait away (user, 2026-12-29: subtler)
     const CART_LOOK = C.FIND_CARTS = [
       ['One cart, two tired horses, and a strongbox under a sheet of canvas. The guards are passing a bottle round and {x}, and the horses have had nobody to water them. The captain is off somewhere, haggling over a wheel.', 'getting louder', 'keeping their voices down'],
@@ -109,30 +110,28 @@
       return { f, text: fill(at(CART_SAY, roll), f) };
     }
     // ---- the Torn Map ----
+    // Three torn maps, each by chance in any tavern and kept for good (f.step 0 and 1: one and two in hand, nowhere to go yet: f.at is null). The third marks the cache.
     function mapRumour(st, from, roll) {
-      if (!idle(st, 'map') || roll() >= F.map.odds) return null;
-      const here = C.NODES[from].region, pickNear = (o, ok) => { const d = near(st, o), l = Object.keys(d).filter(id => d[id] && id !== from && C.NODES[id].region === here && !taken(st, id) && ok(id)); return l.length ? at(l, roll) : null; };
-      const open = id => !!C.tavernState(st, id), b = pickNear(from, open), c = b && pickNear(b, id => id !== b && open(id)), end = c && pickNear(c, id => id !== b && C.NODES[id].type === 'zone' && !!D.maps[id]); if (!end) return null;
-      const f = add(st, { kind: 'map', at: b, until: day(st) + F.map.days, map: end, stops: [b, c, end], step: 0, set: raiders(C.areaOf(end), C.fightLevel(st), roll), rivals: roll() < F.map.rivals ? 1 : 0 });
-      return { f, text: fill(MAP_SAY, f) };
+      const f = store(st).list.find(x => x.kind === 'map'); if (f ? f.step > 1 : !idle(st, 'map')) return null; if (roll() >= F.map.odds) return null;
+      if (!f) return { f: add(st, { kind: 'map', at: null, until: 0, step: 0 }), text: MAP_SAY[0], found: [], narr: 'You have a torn map.' };
+      if (!f.step) { f.step = 1; return { f, text: MAP_SAY[1], found: [], narr: 'You have two torn maps now.' }; }
+      const d = near(st, from), spots = Object.keys(d).filter(id => d[id] && C.NODES[id].region === C.NODES[from].region && C.NODES[id].type === 'zone' && D.maps[id] && !taken(st, id)); if (!spots.length) return null;
+      const to = at(spots, roll); Object.assign(f, { step: 2, at: to, map: to, day: day(st), until: day(st) + F.map.days, set: raiders(C.areaOf(to), C.fightLevel(st), roll), rivals: roll() < F.map.rivals ? 1 : 0 }); C.discover(st, to);
+      return { f, text: MAP_SAY[2], found: [nm(to)], narr: 'You lay your three torn maps side by side, and the edges fit. Together they mark a spot at ' + nm(to) + '.' };
     }
-    { const tv0 = C.tavernVisit; C.tavernVisit = function (st, id) {   // a cup where the next piece is
-        const f = st.world.finds && st.world.finds.list.find(x => x.kind === 'map' && x.step < 2 && x.at === id), r = tv0.apply(this, arguments); if (!f || !r || !r.ok) return r;
-        f.step++; f.at = f.stops[f.step]; f.until = day(st) + F.map.days; C.discover(st, f.at);
-        r.find = { who: 'A stranger', text: fill(f.step === 1 ? MAP_NEXT : MAP_LAST, f), narr: f.step === 1 ? 'You have two pieces of the map.' : 'The map is whole. You mark ' + nm(f.at) + '.' }; return r; }; }
     { const hr0 = C.huntRumour; C.huntRumour = function (st, roll) {
         const h = hr0.apply(this, arguments); if (h) return h; const from = st.world.location; roll = roll || Math.random;
         const r = deadRumour(st, from, roll) || beastRumour(st, from, roll) || cartRumour(st, from, roll) || mapRumour(st, from, roll); if (!r) return null;
         const who = at((C.TV_PEOPLE[C.areaOf(from)] || []).concat(C.TV_PEOPLE.any), roll);
-        return { kind: 'rumour', title: 'A rumour', lines: [{ who, text: r.text }], found: [nm(r.f.at)], narr: 'You mark ' + nm(r.f.at) + ' on your map, and make a note of it in your journal.' };
+        return { kind: 'rumour', title: 'A rumour', lines: [{ who, text: r.text }], found: r.found || [nm(r.f.at)], narr: r.narr || 'You mark ' + nm(r.f.at) + ' on your map, and make a note of it in your journal.' };
       }; }
 
     // ---- what the screens show ----
-    const title = f => ({ beast: f.name, dead: 'The dead at ' + nm(f.at), cart: 'The cart at ' + nm(f.at), map: f.step === 2 ? 'The buried cache' : 'The torn map' })[f.kind];
+    const title = f => ({ beast: f.name, dead: 'The dead at ' + nm(f.at), cart: 'The cart at ' + nm(f.at), map: ['A torn map', 'Two torn maps', 'The buried cache'][f.step] })[f.kind];
     const time = (st, f) => { const n = f.until - day(st); return n <= 4 ? 'You may already be too late.' : n <= 12 ? 'It will not wait much longer.' : 'There is time yet.'; };
-    C.findList = st => (st.world.finds ? st.world.finds.list : []).map(f => ({ id: f.id, kind: f.kind, at: f.at, title: title(f), soon: f.until - day(st) <= 12, time: time(st, f),
+    C.findList = st => (st.world.finds ? st.world.finds.list : []).map(f => ({ id: f.id, kind: f.kind, at: f.at, title: title(f), soon: !!f.at && f.until - day(st) <= 12, time: f.at ? time(st, f) : '',
       text: f.kind === 'cart' ? 'A heavy cart is standing at ' + nm(f.at) + ', and it belongs to ' + C.tvName(f.by) + '. They say it is badly guarded. It will not stand there long.'
-        : f.kind === 'map' ? (f.step === 2 ? 'The three pieces fit. They mark a spot at ' + nm(f.at) + '.' : ['You have one piece of a map. ', 'You have two pieces of a map. '][f.step] + 'Whoever has the next one drinks at the tavern in ' + nm(f.at) + '.')
+        : f.kind === 'map' ? (f.step === 2 ? 'The three torn maps fit together. They mark a spot at ' + nm(f.at) + '.' : ['Most of the drawing is missing, and there is no telling what it shows.', 'They came off the same sheet. Part of the drawing is still missing.'][f.step])
         : f.kind === 'beast' ? 'They say it dens at ' + nm(f.at) + '. It is worse than others of its kind, and it does not hunt alone.' : 'Nobody buried the fallen after the fighting at ' + nm(f.at) + '. They say the field is not quiet.' }));
     const cardFor = { beast: f => ({ text: 'The ground is trampled and the bones are fresh. ' + f.name + ' is close, and so is its pack. This will be a hard fight, and you choose when to start it.', acts: [{ id: 'fight', label: 'Hunt it', fight: true }] }),
       dead: () => ({ text: 'They lie where they fell, in two colors gone the same brown. Here and there one of them is moving.', acts: [
@@ -142,8 +141,7 @@
         { id: 'rob', label: 'Rob the cart', hint: 'The strongbox is yours if you can take it. ' + cap(C.tvName(f.by)) + ' will hear who did it.', fight: true },
         { id: 'guard', label: 'Offer to guard it', hint: 'You are not the only one who has heard. Others will come for it.', fight: true },
         { id: 'warn', label: 'Warn the captain', hint: 'No fight, and a few coins for your trouble.' }] }),
-      map: f => f.step < 2 ? { text: 'Somebody who drinks here has the next piece of the map. Sit down for a cup at the tavern.', acts: [] }
-        : f.rivals ? { text: 'The marked spot is easy to find. There are men standing in it with shovels, up to their knees in the hole. They have a map of their own.', acts: [
+      map: f => f.rivals ? { text: 'The marked spot is easy to find. There are men standing in it with shovels, up to their knees in the hole. They have a map of their own.', acts: [
           { id: 'dig', label: 'Drive them off', hint: 'Everything in the hole is yours if you win.', fight: true }, { id: 'share', label: 'Offer to split it', hint: 'A smaller share, and nobody bleeds.' }] }
         : { text: 'Three stones in a row, just as the map has them. The ground between them has sunk a little.', acts: [{ id: 'open', label: 'Dig' }] } };
     const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
@@ -206,13 +204,14 @@
         return out; }; }
     // each day: what has waited too long is gone
     { const rt0 = C.relTick; C.relTick = function (st) { const r = rt0.apply(this, arguments), s = st.world.finds; if (!s || !s.list.length) return r;
-        s.list.filter(f => f.until < day(st)).forEach(f => { end(st, f);
+        s.list.filter(f => f.at && f.until < day(st)).forEach(f => { end(st, f);
           C.relNews(st, f.kind === 'beast' ? f.name + ' has moved on from ' + nm(f.at) + '. Nobody saw where.' : f.kind === 'cart' ? 'The cart at ' + nm(f.at) + ' has rolled on, strongbox and all.' : f.kind === 'map' ? 'The trail of the torn map has gone cold.' : 'The field at ' + nm(f.at) + ' has been burned over. Nobody will say who lit it.', 'news'); });
         return r; }; }
     { const rp0 = S.repair; S.repair = function () { const r = rp0.apply(this, arguments), st = r && r.state, s = st && st.world && st.world.finds; if (!s) return r;
         const arr = v => Array.isArray(v) ? v : []; s.seq = s.seq | 0; s.next = s.next || {}; s.names = arr(s.names);
         s.fields = arr(s.fields).filter(x => x && C.NODES[x.at]);
-        s.list = arr(s.list).filter(f => f && C.NODES[f.at] && D.maps[f.map] && f.until && (f.kind === 'dead' || (f.kind === 'cart' && squadOf(f.by) && C.FOE_SETS.some(m => m.id === f.set)) || (f.kind === 'map' && arr(f.stops).length === 3 && f.stops.every(x => C.NODES[x]) && f.step >= 0 && f.step <= 2 && C.FOE_SETS.some(m => m.id === f.set)) || (f.kind === 'beast' && f.name && D.classes[f.cls] && C.MONSTER_SETS.some(m => m.id === f.set)))); return r; }; }
+        s.list = arr(s.list).filter(f => f && (f.kind === 'map' && (f.step === 0 || f.step === 1) || C.NODES[f.at] && D.maps[f.map] && f.until && (f.kind === 'dead' || (f.kind === 'cart' && squadOf(f.by) && C.FOE_SETS.some(m => m.id === f.set)) || (f.kind === 'map' && f.step === 2 && C.FOE_SETS.some(m => m.id === f.set)) || (f.kind === 'beast' && f.name && D.classes[f.cls] && C.MONSTER_SETS.some(m => m.id === f.set)))));
+        s.list.forEach(f => { if (f.kind === 'map' && f.step < 2) { f.at = null; f.until = 0; delete f.stops; delete f.map; delete f.set; delete f.rivals; } }); return r; }; }   // an older save's piece pointed at the next tavern
     C.validateFinds = function () {
       const p = [], names = Object.values(BEASTS).flatMap(b => b.names); if (new Set(names).size !== names.length) p.push('a beast name is used twice');
       Object.entries(BEASTS).forEach(([r, b]) => { if (!C.BEAST_RACES.some(x => x.id === r)) p.push('unknown race ' + r); if (!/\{n\}/.test(b.say) || !/\{p\}/.test(b.say)) p.push(r + ': needs the name and the place'); });
