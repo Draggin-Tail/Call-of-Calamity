@@ -1,0 +1,47 @@
+from tab import *
+def sp(n,sub,who,el,wp='staff',x=0):
+    c=Cell(n,sub);r=quick(c,el,X(x),100,280,wp);c.unit('ally/'+who,X(x),True,((0,0),(90,4),(r-40,5),(r+420,0)),wp);return c,r
+def foe(n,sub,who,el,exs,wp='staff',pj=None,h=160,shake=0,**k):
+    c,r=sp(n,sub,who,el,wp)
+    if pj:h=240;c.fly(pj[0],(X(0)+42,MID-8),(X(3)-4,MID),r,240,pj[1],pj[2] if len(pj)>2 else None)
+    c.foe(X(3),r+h,**k);put(c,exs,X(3),r+h);return c.shake(r+h,shake) if shake else c
+def ally(n,sub,who,el,exs,wp='staff',o='warrior',h=160,pj=None):
+    c,r=sp(n,sub,who,el,wp);c.unit('ally/'+o,X(3),False)
+    if pj:h=280;c.fly(pj[0],(X(0)+42,MID-8),(X(3),MID),r,280,pj[1],pj[2],arc=26)
+    return put(c,exs,X(3),r+h)
+C=[]
+c,r=sp('Seedling','Druid: a seed sprouts, then heals','druid','nature');c.unit('ally/warrior',X(2),True).foe(X(4)-10,1300);C.append(c.fly('ui/star-burst-pickup',(X(0)+40,MID),(X(3),GY),r,260,.5,GRN,arc=40).fx('nature/sprout-burst',X(3),GY+4,r+360,.9).fx('nature/bloom-heal',X(3),GY+4,1300,1.3).fx('nature/bloom-heal',X(2),GY+4,1340,.9).fx('nature/vine-snare',X(4)-10,GY+4,1320,1.0))
+c,r=sp('Tree of Life','Druid: a great light-tree rises','druid','nature');c.unit('ally/warrior',X(2)-6,True).unit('ally/archer',X(4)-12,False);C.append(c.fx('nature/sprout-burst',X(3)-10,GY+4,r+120,1.0).fx('arcane/portal-summon:venom',X(3)-10,GY+6,r+420,.95).fx('nature/pollen-drift',X(3)-10,GY+4,r+300,1.0,land=False,until=2450).fx('holy/regen-aura',X(2)-6,GY+4,r+700,.9,GRN,land=False).fx('holy/regen-aura',X(4)-12,GY+4,r+760,.9,GRN,land=False))
+c,r=sp('Living Wall','Warden: a hedge bursts up','warden','nature',None);c.unit('enemy/squire',X(4)-6,False,((0,0),(300,1),(500,2),(720,6),(1200,0)),xf=dash(X(4)+20,X(3)+34,300,700));C.append(c.fx('nature/fissure',X(0)+34,GY,r+160,1.0).fx('nature/thorn-wall',X(2)+20,GY+8,r+260,.85).fx('nature/leaf-storm',X(2)+20,MID+10,r+260,1.2).fx('nature/vine-snare',X(2)-4,GY+4,r+400,.9).fx('nature/vine-snare',X(2)+44,GY+4,r+460,.9).shake(r+260,4))
+c,r=sp('Shared Fate','Enchanter: a thread ties two foes','enchanter','mind','wand');c.foe(X(2)+10,r+200,1500).foe(X(4)-20,r+200,1500);C.append(c.fx('shadow/hex-sigil',X(2)+10,MID,r+200,.65,PINK).fx('shadow/hex-sigil',X(4)-20,MID,r+200,.65,PINK).fx('lightning/chain-lightning',X(2)+14,MID,r+420,.5,PINK).fx('lightning/chain-lightning',X(2)+14,MID,1500,.5,RED).fx(CR,X(2)+10,MID,1480,.5,RED).fx(CR,X(4)-20,MID,1520,.5,RED))
+c,r=sp('Puppet String','Enchanter: strings jerk the foe about','enchanter','arcane','wand');c.unit('enemy/warrior',X(2)+16,True,((0,0),(r+160,6),(r+340,4),(r+520,5),(r+900,0)),'sword').foe(X(3)+12,r+560);C.append(c.fx('arcane/arcane-rain',X(2)+16,GY+2,r+300,.45).fx('status/confused',X(2)+16,GY,r+160,.9,PINK,land=False,until=r+1100).fx(SL,X(3)+2,MID,r+560,.7,PINK).fx(SP,X(3)+12,MID,r+560,.8))
+c,r=sp('Shadow Double','Shadowmage: a second self steps out','shadowmage','dark',None);c.unit('ally/shadowmage',X(2)+6,True,((0,0),(r+420,4),(r+560,5),(r+1000,0)),al=lambda t,r=r:0 if t<r+200 else .7 if t<r+1300 else max(0,.7-(t-r-1300)/400)).foe(X(3)+6,r+600);C.append(c.fx('shadow/void-rift',X(2)+6,MID,r+40,.62,land=False,until=r+420).fx('shadow/shadow-step',X(2)+6,MID+10,r+200,.7,skip=300).fx('melee/dagger-slash',X(3),MID,r+600,1.2,VIO).fx(CR,X(3)+6,MID,r+610,.5,VIO))
+c,r=sp('Waymark Arrow','Spellbow: arrow lands, you follow it','spellbow','arcane',None);c.u[0].update(xf=lambda t,r=r:X(0) if t<r+640 else X(3),al=lambda t,r=r:0 if r+560<t<r+720 else 1);C.append(c.fly('g:derived/frost_arrow',(X(0)+26,MID),(X(3),GY),r,280,.9,VIO,arc=36).fx('arcane/rune-trap',X(3),GY,r+280,.9,land=False,rng=(0,5),until=r+620,under=True).fx('arcane/blink-out',X(0),GY+2,r+540,.8,land=False).fx('arcane/teleport-in',X(3),GY+2,r+660,1.1,VIO,land=False).fx('arcane/arcane-beam',X(0)+20,MID,r+600,.55,land=False))
+c,r=sp('Stopped Arrow','Spellbow: it hangs in the air, waiting','spellbow','arcane',None);c.unit('enemy/squire',X(4)-6,False,((0,0),(1150,1),(1300,2),(1500,6),(1950,0)),xf=dash(X(4)-6,X(3)+10,1120,1480),hits=(1500,));C.append(c.fly('g:derived/frost_arrow',(X(0)+26,MID),(X(2)+16,MID),r,220,.9,VIO).fly('g:derived/frost_arrow',(X(2)+16,MID),(X(2)+18,MID),r+220,1420-r-220,.9,VIO).fx('arcane/time-stop',X(2)+4,MID,r+220,.3,land=False,until=1400).fly('g:derived/frost_arrow',(X(2)+18,MID),(X(3)+6,MID),1420,90,.9,VIO).fx('explosions/arcane-burst',X(3)+8,MID,1500,.8))
+c,r=sp('Eye of the Storm','Stormcaller: the storm walks and drags','stormcaller','lightning');c.foe(X(2)+30,r+520,xf=dash(X(2)+30,X(3)-14,r+420,r+760)).foe(X(4)-6,r+520,xf=dash(X(4)-6,X(3)+32,r+420,r+760));C.append(c.fx('lightning/thunder-cloud',X(3)+6,GY-86,r+200,1.3,land=False,until=2450).fx('wind/vacuum-pull',X(3)+6,MID,r+620,.9).fx('lightning/lightning-strike',X(3)+6,GY+4,r+780,.75).fx('lightning/static-burst',X(3)+6,MID,r+800,.6).shake(r+780,4))
+C+= [
+foe('Smite Evil','Paladin: a hammer of light','paladin','holy',[('g:derived/smite_hammer','g',0,1.0),('holy/holy-nova','b',60,.6),(RING+':solar','g',60,.8,None,dict(under=True))],wp='mace',shake=6),
+ally('Heal','Cleric: light pours down, motes rise','cleric','holy',[('holy/holy-heal','g',240,1.0),('holy/regen-aura','g',300,1.0,None,dict(land=False)),('ui/heal-plus','b',360,.9),(RING+':solar','g',240,.7,None,dict(under=True))]),
+foe('Curse','Necromancer: skull above, hands below','necro','dark',[('shadow/doom-mark','h',0,1.0,None,dict(dy=14)),('shadow/shadow-tendrils','g',80,1.0),('g:derived/wither','b',300,.9,None,F(1000))],wp='wand'),
+ally('Flame Enchant','Enchanter: the blade catches fire','enchanter','fire',[('fire/fire-tornado','g',0,.75,None,F(500)),('fire/incinerate','b',420,.7,None,dict(dx=-22)),('fire/ground-flames','g',460,.7,None,F(1000,under=True))],wp='wand'),
+foe('Earth Shock','Shaman: the ground jumps up','shaman','nature',[('nature/earth-spike','g',0,.65),('impacts/rock-shatter','b',60,1.0),('impacts/crater-impact','g',0,.8,None,dict(under=True))],shake=7),
+None,
+foe('Siren Song','Songweaver: hearts and pink waves','songweaver','song',[(RING,'g',0,.9,PINK,dict(under=True)),('status/charm-hearts','h',40,1.1,None,F(1300,dy=10)),('status/sleep','h',400,.8,PINK,F(900))],wp=None),
+None,
+foe('Squall','Stormcaller: wind and rain with teeth','stormcaller','lightning',[('wind/wind-gust','b',-60,1.1,BLU,dict(dx=-40)),('wind/tornado','g',0,.5,BLU,F(700)),('lightning/static-burst','b',60,.55)],push=None if False else None) if False else foe('Squall','Stormcaller: a gust with lightning in it','stormcaller','lightning',[('wind/wind-gust','b',-60,1.1,BLU,dict(dx=-40)),('wind/tornado','g',0,.5,BLU,F(700)),('lightning/static-burst','b',60,.55)],shake=4),
+None,
+foe('Condemn','Inquisitor: a burning verdict','inquisitor','holy',[('holy/holy-sword-fall','g',0,.85),('g:derived/judged','h',160,1.0,None,F(1300)),('fire/flame-ring','g',120,.6,GOLD)],wp='mace',shake=5),
+ally('Laying Hands','Paladin: wings close round the ally','paladin','holy',[('holy/angel-feathers','b',60,1.1),('holy/shield-bubble','g',0,.62,GOLD,F(900)),('holy/holy-heal','g',300,.85)],wp=None),
+None,
+ally('Rejuvenation','Druid: flowers climb and bloom','druid','nature',[('nature/bloom-heal','g',160,1.1),('nature/pollen-drift','g',200,.8,None,F(1300)),('nature/sprout-burst','g',0,.8)]),
+foe('Drain Life','Necromancer: life torn out in ribbons','necro','dark',[('shadow/shadow-burst','b',0,.45),('shadow/shadow-tendrils','g',40,.8)],wp='wand'),
+]
+c,r=sp('Blink Strike','Shadowmage: gone, then behind you','shadowmage','dark',None);c.u[0].update(p=((0,0),(90,4),(r+220,4),(r+340,5),(r+800,0)),xf=lambda t,r=r:X(0) if t<r+140 else X(3)-52,al=lambda t,r=r:0 if r+40<t<r+230 else 1);C[14]=c.foe(X(3)+10,r+360).fx('shadow/void-rift',X(0),MID,r,.55,land=False,until=r+220).fx('shadow/void-rift',X(3)-52,MID,r+120,.55,land=False,until=r+400).fx('g:derived/void_slash',X(3),MID,r+360,.8).fx(CR+':void',X(3)+10,MID,r+370,.6).shake(r+360,4)
+c,r=sp('Rune Strike','Rune Guard: the runes fire on impact','sentinel','arcane',None);c.u[0].update(p=((0,0),(90,4),(r+80,4),(r+200,5),(r+700,0)),xf=dash(X(0),X(2)+4,r-60,r+180),wp='sword');C[16]=c.foe(X(3),r+220).fx(ARC,X(3)-10,MID,r+220,.65,VIO).fx('arcane/dispel',X(3),MID,r+240,.7).fx('fire/lava-burst',X(3)-20,GY+4,r+320,.6).fx('ice/ice-spike',X(3),GY+4,r+400,.45).fx('lightning/lightning-strike',X(3)+16,GY+4,r+480,.5).shake(r+220,5)
+c,r=sp('Lightning Rod','Stormcaller: the rod draws the sky','stormcaller','lightning');C[18]=c.foe(X(4)-10,r+640).fx('impacts/ground-slam',X(3)-10,GY+4,r+120,.55).fx('status/electrified',X(3)-10,GY,r+100,1.1,land=False,until=2300).fx('lightning/lightning-strike',X(3)-10,GY+4,r+520,1.0).fx('lightning/arc-discharge',X(3)+20,MID+8,r+640,.7).shake(r+520,5)
+c,r=sp('Raise Skeleton','Necromancer: bones climb from the grave','necro','dark','wand');c.unit('mon/skeleton' if __import__('os').path.exists(RP+'game/sprites/key/mon/skeleton.png') else 'ally/necro',X(3)-10,True,((0,0),),al=lambda t,r=r:max(0,min(1,(t-r-420)/260)),yf=lambda t,r=r:-22*max(0,1-max(0,t-r-420)/300));C[21]=c.fx('impacts/crater-impact',X(3)-10,GY+4,r+200,.75,under=True).fx('g:derived/bone_spikes',X(3)-10,GY+6,r+260,.7).fx('shadow/hex-sigil',X(3)-10,GY-10,r+160,.8).fx('shadow/shadow-tendrils',X(3)-10,GY+4,r+460,.9).shake(r+260,4)
+c=C[23]
+for j in range(4):c.fly('projectiles/water-bolt-flight',(X(3),MID-10+j*7),(X(0)+4,MID),760+j*110,380,.5,(120,220,90),arc=(-1)**j*20)
+c.fx('holy/regen-aura',X(0),GY+4,1180,1.0,GRN,land=False)
+C=C[:24]
+if __name__=='__main__':sheet_out('vfx_12_spells',C,4)

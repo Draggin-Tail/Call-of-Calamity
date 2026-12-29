@@ -13,14 +13,31 @@
    FXS.drawAt(g, h, x, y, s, t)    -> draws one effect at a point (o.layer 'under' effects are drawn this way, by the board
                                       under a unit); false once it has finished
    FXS.preload(keys) / FXS.preloadAll()
-   FXS.info(key)                   -> the index entry (w, h, px, py, n, ms, impact, loop, ground, dir, hold) */
+   FXS.info(key)                   -> the index entry (w, h, px, py, n, ms, impact, loop, ground, dir, hold)
+   A key may carry a colour: 'impacts/crit-hit#d7121e' is that sheet recoloured (light and shade kept), '#d7121e*.8' darker too.
+   It is baked on a canvas the first time it is used, by the same sum as tools/fx/build_fx.py's tint.
+   play also takes o.rng [a, b] (only those frames) and o.life (ms, real: a loop that ends by itself). */
 (function () {
   const IDX = window.FX_INDEX || {}, MAP = window.FX_MAP || {};
   const ORDER = ['fire', 'frost', 'lightning', 'holy', 'shadow', 'poison', 'nature', 'arcane', 'mind', 'spirit', 'bleed', 'song', 'physical'];
   const imgs = {}, live = [];
   const now = () => performance.now();
+  function entry(key) { // the index entry; a recoloured key gets its own on first use
+    if (!key || IDX[key]) return IDX[key] || null;
+    const i = key.indexOf('#'), b = i > 0 && IDX[key.slice(0, i)]; if (!b) return null;
+    const n = parseInt(key.slice(i + 1, i + 7), 16), dim = key[i + 7] === '*' ? +key.slice(i + 8) : 1;
+    return (IDX[key] = Object.assign({}, b, { from: key.slice(0, i), tint: [n >> 16 & 255, n >> 8 & 255, n & 255, dim] }));
+  }
+  function bake(c, src, [r, gg, b, dim]) {
+    c.width = src.width; c.height = src.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0); c.ok = true;
+    let d; try { d = g.getImageData(0, 0, c.width, c.height); } catch (e) { return; } // a page opened from disk can't read pixels: the sheet keeps its own colours
+    const p = d.data, T = [0, 1, 2].map(j => { const t = [r, gg, b][j], o = new Uint8ClampedArray(256); for (let v = 0; v < 256; v++) { const l = v / 255 * dim; o[v] = (l < .5 ? 2 * l * t / 255 : 1 - 2 * (1 - l) * (1 - t / 255)) * 255; } return o; });
+    for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const l = p[i] * .299 + p[i + 1] * .587 + p[i + 2] * .114 | 0; p[i] = T[0][l]; p[i + 1] = T[1][l]; p[i + 2] = T[2][l]; }
+    g.putImageData(d, 0, 0);
+  }
   function img(key) {
-    let i = imgs[key];
+    let i = imgs[key]; const e = i ? null : entry(key);
+    if (e && e.tint) { const c = imgs[key] = document.createElement('canvas'), s = img(e.from); if (s.ok) bake(c, s, e.tint); else s.addEventListener('load', () => bake(c, s, e.tint)); return c; }
     if (!i && IDX[key]) { i = new Image(); i.onload = () => { i.ok = true; }; i.src = IDX[key].src; imgs[key] = i; }
     return i;
   }
@@ -31,18 +48,18 @@
       const k = (by && by[role]) || (MAP[el] && MAP[el][role]) || (MAP.default && MAP.default[role]) || null;
       return k && IDX[k] ? k : null;
     },
-    info(key) { return IDX[key] || null; },
+    info(key) { return entry(key); },
     mark() { return live.length; }, // effects started after this call can be moved later in time as a group (Twin's repeat cast)
     shiftSince(m, ms) { for (let i = m; i < live.length; i++) live[i].t0 += ms; },
     ready(key) { const i = img(key); return !!(i && i.ok); },
     preload(keys) { for (const k of keys) if (k) img(k); },
     preloadAll() { FXS.preload(Object.keys(IDX)); },
     play(key, pos, o) {
-      o = o || {}; const e = IDX[key];
+      o = o || {}; const e = entry(key);
       if (!e) return null;
       img(key);
       const h = { key, e, pos, t0: now() + (o.delay || 0), scale: o.scale || 1, flip: !!o.flip, angle: o.angle || 0, under: o.layer === 'under', loop: o.loop != null ? o.loop : e.loop,
-                  speed: o.speed || 1, skip: o.skip || 0, onImpact: o.onImpact, onDone: o.onDone, hit: false, alpha: o.alpha == null ? 1 : o.alpha };
+                  speed: o.speed || 1, skip: o.skip || 0, onImpact: o.onImpact, onDone: o.onDone, rng: o.rng, life: o.life || 0, hit: false, alpha: o.alpha == null ? 1 : o.alpha };
       live.push(h); return h;
     },
     charge(key, pos, o) {
@@ -66,8 +83,10 @@
       if (h.skip && el < h.skip) return -1; // a hidden lead-in (an incoming arrow or fireball our own shot already flew)
       if (!h.hit && el >= e.impact) { h.hit = true; if (h.onImpact) try { h.onImpact(); } catch (er) { } }
       let f = Math.floor(el / e.ms);
+      if (h.life && t - h.t0 >= h.life) h.dead = true;
+      if (h.rng) { const n = h.rng[1] - h.rng[0] + 1; f = h.loop ? h.rng[0] + f % n : f < n ? h.rng[0] + f : e.n; }
       if (h.held && f > e.hold[1]) { const a = e.hold[0], span = e.hold[1] - a + 1; f = a + ((f - a) % span); }
-      else if (h.loop && !h.dead) f %= e.n;
+      else if (h.loop && !h.dead && !h.rng) f %= e.n;
       if (h.dead || f >= e.n) {
         if (!h.done) { h.done = true; const i = live.indexOf(h); if (i >= 0) live.splice(i, 1);
           if (!h.hit && h.onImpact) try { h.onImpact(); } catch (er) { }
