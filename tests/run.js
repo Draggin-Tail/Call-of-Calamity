@@ -62,6 +62,7 @@ const RULES = [
   [/^data\/(scenes|scene_talk|meetings)\.js$/, 'tscenes tscene tscene_meet'],
   [/^fx(_\w+)?\.js$/, 'tvfx tcamera'],
   [/^fx(_recipes|_sprites)?\.js$/, 'tfx_recipes'],
+  [/^ground_marks\.js$/, 'tvfx'],
   [/^(city\.js|palace\.js|data\/city_maps\.js)$/, 'tcity'],
   [/^data\/(city_places|place_maps)\.js$/, 'tcity tplaces twater tscenes'],
   [/^data\/battle_cities\.js$/, 'tcity twater'],
