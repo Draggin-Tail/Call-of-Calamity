@@ -56,6 +56,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 | tquestfight_once a quest fight is settled at once (no second prompt), and one from the "Something needs you" sheet gets the full victory screen | browser | pass |
 | tstoryfight_ui a story fight from the "Something needs you" sheet lets you deploy anyone at home, up to the fight's limit | browser | pass |
 | teffects effect values (design/effect_values.md): every status field, status, trigger and skill key has a price (`game/data/effect_values.js`); harmful statuses cost their bearer, helpful ones are worth something; stun, fade, stacks, damage over time; every player skill prices. `LIST=1` prints each player skill's extras at the balance reference | node | pass |
+| tmouse mouse controls on the battle board and the world map: drag pans, the wheel zooms on the pointer, a right-click explains, a held left button does not; a finger still holds | browser | pass |
 | tcostcurve the AP curve lives in the skill coefficients: plain damage skills (no riders) average 4.7 / 5.2 / 6.0 per AP at 1 / 2 / 3 AP, within 10% (`VERBOSE=1` lists them); no hidden multiplier; cards match the parts; damage over time ticks as written | node | fail (see below) |
 | tguide_fixes Stone Toss needs no ranged weapon; the guided first fight is debt-collectors and the Syndicate's word matches what was fought | node | pass |
 | telf_art wood elf class art: every listed sheet and portrait exists, wood elves use them on the board and in portraits, humans and unfinished classes keep the human art | browser | pass |

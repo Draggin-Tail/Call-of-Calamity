@@ -263,7 +263,7 @@ body{display:block}
 
 <div id="app">
   <div id="top"><h1>Tactics Prototype</h1><button class="a sm" id="mnb" aria-label="Battle menu" data-d="Menu: centring, effects, the combat log and leaving the battle." onclick="this.parentNode.classList.toggle('open')">⋯</button><span><div class="zm"><button data-d="Centre on the active unit." aria-label="Centre" onclick="focusActive(true)">◎</button></div><button class="a sm" id="fxb" onclick="this.textContent=FX.cycle()">FX</button> <button class="a sm" id="fxbn" onclick="this.textContent=FX.cycleBanner()">Banner</button> <button class="a sm" id="txb" onclick="this.textContent='Text: '+TXT.cycle()">Text</button> <button class="a sm" onclick="openLog()">Log</button> <button class="a sm skirm" onclick="showSetup()">Parties</button></span></div>
-  <div id="cam"><button class="vt" id="vtb" data-d="Change the camera: low 3D, high 3D, then flat top-down. The high view looks over hills. Top-down shows heights as shading and numbers, and nothing can hide behind a hill." onclick="toggleView()">3D</button><button aria-label="Rotate left" class="rot l" data-d="Rotate the view 60° counter-clockwise. You can also twist two fingers on the board, or swipe across it when zoomed right out." onclick="rotateView(-1)">↺</button><button aria-label="Rotate right" class="rot r" data-d="Rotate the view 60° clockwise. You can also twist two fingers on the board, or swipe across it when zoomed right out." onclick="rotateView(1)">↻</button><button data-d="Zoom in. Drag the board to look around when zoomed; pinch to zoom too." aria-label="Zoom in" onclick="zoomBy(1.25)">+</button><button data-d="Zoom out." aria-label="Zoom out" onclick="zoomBy(.8)">−</button></div>
+  <div id="cam"><button class="vt" id="vtb" data-d="Change the camera: low 3D, high 3D, then flat top-down. The high view looks over hills. Top-down shows heights as shading and numbers, and nothing can hide behind a hill." onclick="toggleView()">3D</button><button aria-label="Rotate left" class="rot l" data-d="Rotate the view 60° counter-clockwise. On a touch screen you can also twist two fingers on the board, or swipe across it when zoomed right out." onclick="rotateView(-1)">↺</button><button aria-label="Rotate right" class="rot r" data-d="Rotate the view 60° clockwise. On a touch screen you can also twist two fingers on the board, or swipe across it when zoomed right out." onclick="rotateView(1)">↻</button><button data-d="Zoom in. Drag the board to look around when zoomed; pinch or turn the mouse wheel to zoom too." aria-label="Zoom in" onclick="zoomBy(1.25)">+</button><button data-d="Zoom out." aria-label="Zoom out" onclick="zoomBy(.8)">−</button></div>
   <div id="bar"></div>
   <div id="obj"></div>
   <div id="hgt"><small>Height</small><b></b></div>
@@ -282,6 +282,7 @@ body{display:block}
   <div id="setupBody"></div>
   <button class="a end" style="width:100%" onclick="begin()">Start battle</button></div></div>
 
+<script src="mouse.js"></script>
 <script src="data/combatRules.js"></script>
 <script src="data/maps.js"></script>
 <script src="data/place_maps.js"></script>
@@ -2689,8 +2690,8 @@ function placeHint(){ // the pill goes below the objective, however many lines i
   const i=R($('info')),q=R(g);if(i.height&&i.top<q.bottom&&i.right>q.left)g.style.visibility='hidden';
   if(!upright())return;let y=Math.max(t,R($('obj')).bottom+8);h.style.top=y-t+'px';const b=R(h);if(b.right>q.left&&b.top<q.bottom)h.style.top=Math.max(0,q.bottom+2-t)+'px';
 }
-function setZoom(z){ // the middle of the screen stays put
-  const bw=$('bw'),cv=$('cv'),mx=bw.clientWidth/2,my=bw.clientHeight/2,fx=(bw.scrollLeft+mx-cv.offsetLeft)/cv.offsetWidth,fy=(bw.scrollTop+my-cv.offsetTop)/cv.offsetHeight;
+function setZoom(z,at){ // the middle of the screen stays put, or the point `at` in the board's box (the mouse wheel)
+  const bw=$('bw'),cv=$('cv'),mx=at?at[0]:bw.clientWidth/2,my=at?at[1]:bw.clientHeight/2,fx=(bw.scrollLeft+mx-cv.offsetLeft)/cv.offsetWidth,fy=(bw.scrollTop+my-cv.offsetTop)/cv.offsetHeight;
   camStop();ZOOM=Math.min(ZMAX,Math.max(1,z));if(!units)return;render();if(SCENE)return;
   bw.scrollLeft=cv.offsetLeft+fx*cv.offsetWidth-mx;bw.scrollTop=cv.offsetTop+fy*cv.offsetHeight-my;askMenu();
 }
@@ -3385,7 +3386,7 @@ async function tap(x,y){
   if(busy&&CAM.on&&FX.settle()<=0){CAM.cut=true;return} // or the wait on its numbers
   if(PL){placeTap(x,y);return}
   const ut=atR(x,y);
-  if(!mode||busy||isAI(active)){const ut=atR(x,y)&&!atR(x,y).veiled?atR(x,y):null,same=ut&&(ut===FOCUS||ut===active);FOCUS=same?null:ut||null;TAPT=ut?null:{x,y};inspect=same?'':ut&&inspectable(ut)?'Hold a card for full status':ut?`${ut.n}: ${ut.hp}/${ut.max} HP · height ${fmtH(ht(x,y))}${stText(ut)?' · '+stText(ut):''}`:ICE.has(x+','+y)?'Ice':wet(x,y)?'Water: '+WADES[wet(x,y)].toLowerCase():(BLDG.has(x+','+y)?bldText(x+','+y):`Height ${fmtH(ht(x,y))} tile.${fieldText(x,y)} Hold a tile to read the height rules.`);render();return}
+  if(!mode||busy||isAI(active)){const ut=atR(x,y)&&!atR(x,y).veiled?atR(x,y):null,same=ut&&(ut===FOCUS||ut===active);FOCUS=same?null:ut||null;TAPT=ut?null:{x,y};inspect=same?'':ut&&inspectable(ut)?GAME_MOUSE.hold+' a card for full status':ut?`${ut.n}: ${ut.hp}/${ut.max} HP · height ${fmtH(ht(x,y))}${stText(ut)?' · '+stText(ut):''}`:ICE.has(x+','+y)?'Ice':wet(x,y)?'Water: '+WADES[wet(x,y)].toLowerCase():(BLDG.has(x+','+y)?bldText(x+','+y):`Height ${fmtH(ht(x,y))} tile.${fieldText(x,y)} ${GAME_MOUSE.hold} a tile to read the height rules.`);render();return}
   const k=x+','+y;
   // Double tap: tapping the pending target or tile again does the same as the Confirm button
   if(preview&&landSpots().some(q=>q.x===x&&q.y===y)&&!(preview.self&&x===active.x&&y===active.y)){ // a gold hex: land there. Again, or Confirm, does it
@@ -3619,7 +3620,7 @@ async function ai(){
   if(over)return;
   if(u.hp<=0)nextTurn();else endTurn(); // a unit that died on its own turn (counter) just passes the turn on
 }
-// Hold any button, unit, turn chip or point pip to read what it does.
+// Hold any button, unit, turn chip or point pip (or right-click it) to read what it does.
 let holdT=null,held=false,suppress=0,holdUnit=false; // holdUnit: a hold on a unit's card is under way; a redraw or a sliding map does not end it
 const tipEl=$('tip');
 function hideTip(soft){if(soft===true&&holdUnit&&!held)return;holdUnit=false;clearTimeout(holdT);tipEl.style.display='none';held=false}
@@ -3632,11 +3633,9 @@ function showTip(el,text){
 }
 const fieldText=(x,y)=>(LO.corpseAt(corpses,x,y)?' A corpse lies here (a Necromancer can raise or burst it; a healer can call an ally back).':'')+wells.filter(w=>dist({x,y},w)<=w.radius).map(w=>` ${w.owner.n}'s Gravity Well covers it.`).join('');
 const tileTip=(x,y)=>`Height ${fmtH(ht(x,y))} tile.${fieldText(x,y)}\n`+HEIGHT_RULES;
-document.addEventListener('pointerdown',e=>{
+function explain(e,wait){ // what a hold shows (wait: ms), or a right-click (at once)
   const el=e.target.closest('[data-tag],[data-u],[data-d],#cv');if(!el||el.closest('#over'))return;
-  const cx=e.clientX,cy=e.clientY;
-  clearTimeout(holdT);holdUnit=!!(el.dataset.u&&!el.dataset.tag);
-  holdT=setTimeout(()=>{
+  const cx=e.clientX,cy=e.clientY,go=()=>{
     const hold=u=>{hideTip();openInspect(u);held=true};
     if(el.dataset.tag){showWhy(el);held=true;return}
     if(el.dataset.u){const n=+el.dataset.u,u=n>=1000?totems[n-1000]:units&&units[n];if(u)hold(u);return}
@@ -3648,12 +3647,18 @@ document.addEventListener('pointerdown',e=>{
       if(k){const u=atR(k.x,k.y);if(u&&inspectable(u)){hold(u);return}t=u&&!u.veiled?unitTip(u):tileTip(k.x,k.y);anchor={getBoundingClientRect:()=>({top:cy-28,bottom:cy+28,left:cx,width:0})}}
     }
     if(t)showTip(anchor,t);
-  },350);
-});
+  };
+  clearTimeout(holdT);holdUnit=!!(wait&&el.dataset.u&&!el.dataset.tag);
+  if(wait)holdT=setTimeout(go,wait);else{go();held=false}
+}
+document.addEventListener('pointerdown',e=>{if(GAME_MOUSE.is(e))hideTip();else explain(e,350)}); // a mouse has the right button for this; any press puts the last tip away
 let sw=null;
 {let q=0;$('bw').addEventListener('scroll',()=>{if(!q&&preview)q=requestAnimationFrame(()=>{q=0;askMenu()})},{passive:true})} // the popup stays beside its tile, and on screen, while the board pans
 $('bw').addEventListener('pointerdown',()=>$('top').classList.remove('open'));
-$('cv').addEventListener('pointerdown',e=>{sw={x:e.clientX,done:false}});
+$('cv').addEventListener('pointerdown',e=>{if(!GAME_MOUSE.is(e))sw={x:e.clientX,done:false}});
+GAME_MOUSE.drag($('bw'),{ok:e=>!SCENE&&!e.target.closest('button'),start:()=>{camStop();hideTip()}}); // a mouse pans; the view turns with its buttons
+{let q=0,k=1,at=null;$('bw').addEventListener('wheel',e=>{if(SCENE||!units)return;e.preventDefault();const r=$('bw').getBoundingClientRect();k*=GAME_MOUSE.wheel(e);at=[e.clientX-r.left,e.clientY-r.top];
+ if(!q)q=requestAnimationFrame(()=>{const z=ZEFF*k;q=0;k=1;hideTip();setZoom(z,at)})},{passive:false})}
 $('cv').addEventListener('pointermove',e=>{
   if(!sw||sw.done||ZEFF>1.02)return;const dx=e.clientX-sw.x;
   if(Math.abs(dx)>45){sw.done=true;clearTimeout(holdT);suppress=Date.now()+400;rotateView(dx>0?1:-1)}
@@ -3666,10 +3671,10 @@ $('cv').addEventListener('pointermove',e=>{
 $('cv').addEventListener('click',e=>{const t=pickTile(e);if(t)tap(t.x,t.y)});
 $('bw').addEventListener('click',e=>{if(FOCUS&&!mode&&!PL&&!(e.target.id==='cv'&&pickTile(e))&&!e.target.closest('#ask')){FOCUS=null;inspect='';render()}}); // off the board: back to your turn
 let UPR=upright();window.addEventListener('resize',()=>{if(!units)return;render();if(upright()!==UPR){UPR=upright();if(!SCENE)focusActive()}}); // the phone was turned: find the unit again
-const endHold=()=>{if(held)suppress=Date.now()+400;hideTip()};
+const endHold=e=>{if(GAME_MOUSE.is(e))return;if(held)suppress=Date.now()+400;hideTip()};
 ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,endHold,true));
 document.addEventListener('scroll',()=>hideTip(true),true);
-document.addEventListener('contextmenu',e=>{if(e.target.closest('#app,#why,#stv'))e.preventDefault()});
+document.addEventListener('contextmenu',e=>{if(e.target.closest('#why'))closeWhy();if(e.target.closest('#app,#why,#stv'))e.preventDefault();if(GAME_MOUSE.mouseLast&&!SCENE)explain(e)});
 document.addEventListener('click',e=>{
   if(Date.now()<suppress||e.target.closest('.dis')){e.stopPropagation();e.preventDefault()}
 },true);
