@@ -161,7 +161,7 @@
 .gc-note{margin-top:6px;font-size:12px;color:#e2b24c}
 .gc-maths{color:#a9c8ef;font-size:12.5px}
 .gc-back{position:fixed;inset:0;z-index:45;background:#0009;display:flex;align-items:center;justify-content:center;padding:12px}
-.gc-box{width:min(360px,100%);max-height:88vh;overflow:auto;background:#152331;border:1px solid #e2b24c;border-radius:10px;padding:12px 14px;box-shadow:0 8px 28px #000c}
+.gc-box{width:min(360px,100%);max-height:calc(var(--vh,1vh)*88);overflow:auto;background:#152331;border:1px solid #e2b24c;border-radius:10px;padding:12px 14px;box-shadow:0 8px 28px #000c}
 .gc-close{display:block;width:100%;margin-top:10px;min-height:36px;border-radius:6px;border:1px solid #3a5266;background:#22344a;color:#e9e4d3;font:600 13px system-ui}
 .gc-kit>.gc{border-top:1px solid #e2b24c66;padding:9px 0}
 .gc-kit>.gc.no{opacity:.6}

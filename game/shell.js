@@ -130,7 +130,7 @@
 #tk .tx{flex:1;min-width:0}#tk b.nm{display:inline-block;font:600 12px/1.2 var(--serif);font-variant:small-caps;letter-spacing:.12em;color:#f1e7cb;margin-bottom:5px;padding:0 18px 3px 0;background:linear-gradient(90deg,#e2b24c,rgba(226,178,76,0)) bottom left/100% 1px no-repeat}
 #tk p{margin:0;font:500 16px/1.38 var(--serif);white-space:pre-line}#tk p .hd{visibility:hidden}
 #tk .more{position:absolute;right:10px;bottom:6px;color:#e2b24c;font-style:normal;font-size:12px;animation:tkb 1s ease-in-out infinite}@keyframes tkb{0%,100%{opacity:1}50%{opacity:.35;transform:translateY(3px)}}
-#tk .ch{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:46vh;overflow-y:auto}#tk .ch .sb{min-height:42px;font:600 14px system-ui;text-align:left}#tk .ch .sb.heard{opacity:.7}
+#tk .ch{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:calc(var(--vh,1vh)*46);overflow-y:auto}#tk .ch .sb{min-height:42px;font:600 14px system-ui;text-align:left}#tk .ch .sb.heard{opacity:.7}
 #tk .ch small{display:block;margin:-2px 4px 2px;font:italic 12px/1.3 system-ui;color:rgba(232,224,206,.6)}#tk.typing .more,#tk.typing .ch{visibility:hidden}
 #sh-sheet.on{display:flex}
 #sh-sheet .p{background:var(--bg);border-top:2px solid var(--line);border-radius:16px 16px 0 0;width:100%;max-height:88%;display:flex;flex-direction:column}
@@ -305,7 +305,7 @@ body.campaign #top .skirm{display:none}
 .stv-cdet .stv-acts{margin-top:2px}.stv-cdet .stv-acts .sb{white-space:normal!important;line-height:1.1;padding-left:4px!important;padding-right:4px!important;min-width:0}
 .stv-pen{font-style:normal;font-size:12px;color:#9aa3ad;margin-left:auto}
 .stv-nm[role=button]{cursor:pointer}
-@media (orientation:portrait){.stv-cdet{max-height:44vh;overflow:hidden}}
+@media (orientation:portrait){.stv-cdet{max-height:calc(var(--vh,1vh)*44);overflow:hidden}}
 @media (orientation:landscape){
   .stv-classes .stv-screen{display:grid;grid-template-columns:1fr 240px;grid-template-rows:auto 1fr}
   .stv-classes .stv-c{min-height:0}.stv-classes .stv-cdet{flex:1;overflow:hidden}
