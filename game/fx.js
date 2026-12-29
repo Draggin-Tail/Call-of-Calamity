@@ -368,7 +368,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
       : Q.near ? (ctx.units ? ctx.units() : []).filter(v => side(v) && !v.totem && !v.obj && !(ctx.hidden && ctx.hidden(v)) && D(v, U) <= Q.near).map(v => ({ x: v.x, y: v.y }))
       : A.area ? tiles.filter(([x, y]) => side(ctx.unitOn && ctx.unitOn(x, y))).map(([x, y]) => ({ x, y })) : [self ? U : aim];
     hit = hit.sort((a, b) => D(a, aim) - D(b, aim)).slice(0, 8);
-    let H = base === undefined ? T(Q.lead || 0) : base, at = () => 0; const ln = Q.line; let sh = Q.shot;
+    let H = base === undefined ? T(Q.lead || 0) : base, at = () => 0; const run = Q.rush && from && now() - from.t < 900 && from.ms || 0; if (run > H) H = run; /* a charge strikes when it gets there */ const ln = Q.line; let sh = Q.shot;
     if (sh && sh.k.startsWith('missile')) sh = Object.assign({}, sh, { k: ((u.wpn && u.wpn.ranged && S(u.wpn.family + 'Flight')) || S('arrowFlight') || 'projectiles/arrow-flight') + sh.k.slice(7) }); // whatever the weapon in hand fires
     if (ln) { // it runs from the caster down the whole line; each foe is struck as it passes
       let end = aim, far = D(U, aim); const [ax, ay] = pt(U.x, U.y, 0), [bx, by] = pt(aim.x, aim.y, 0), dl = Math.hypot(bx - ax, by - ay) || 1;
@@ -389,7 +389,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
       H = Math.max(H, dur); if (k) fly(k + (c ? '#' + c : ''), spotOf('b', U.x, U.y, (left ? -1 : 1) * .5, 0), spotOf('b', aim.x, aim.y, 0, 0), H - dur, dur, 1);
     }
     const t0 = p => ln ? H + at(p) : H + at(p) + T(hit.indexOf(p) * (Q.gap || (A.area ? 70 : 0)));
-    for (const [key, w, t1, size, o] of Q.L || []) { if (bow && swing(key)) continue; const t = bow && w[0] === 't' && !key.startsWith('status/') ? Math.max(t1, -60) : t1; // nothing bursts before the arrow is there
+    for (const [key, w, t1, size, o] of Q.L || []) { if (bow && swing(key)) continue; const t = run && w[0] === 'o' ? t1 - H / T(1) + (Q.lead || 0) : bow && w[0] === 't' && !key.startsWith('status/') ? Math.max(t1, -60) : t1; // nothing bursts before the arrow is there
       const dx = ((o && o.dx) || 0) * (left ? -1 : 1), dy = (o && o.dy) || 0, y = w[1];
       if (w[0] === 't') hit.forEach(p => layer(key, Math.max(0, t0(p) + T(t)), size, spotOf(y, p.x, p.y, dx, dy), o, left));
       else if (w[0] === 'w') tiles.forEach(([x, y], i) => layer(key, Math.max(0, H + T(t + i * (Q.gap || 70))), size, spotOf(w[1], x, y, dx, dy), o, left)); // every hex it covers
@@ -986,14 +986,23 @@ const hold = o && o.quick || A.show ? T(420) : line ? 1200 + 55 * line.length : 
       g.globalAlpha = 1;
     });
   };
+  // How a skill moves whoever it moves (travel.js). By name where it matters, else a spell blinks and anything else runs.
+  const HOW = { savage_pounce: 'leap', heavens_descent: 'leap', tiger_pounce: 'leap', flying_kick: 'leap', falling_star: 'leap', skyward_leap: 'leap', hit_and_fade: 'leap', parting_shot: 'leap', or_parting_shot: 'leap', guard_order: 'leap', shadowstep: 'blink', bolt_rush: 'run', zealous_charge: 'run' };
+  const howOf = id => { const A = AB0(id); return HOW[id] || (A && (A.tags || []).includes('spell') ? 'blink' : null); };
+  // FX.travel(u, x0, y0, kind, id): u now stands on its new hex; show it getting there. Waits for the blow that throws it (shove). -> ms until it lands
+  FX.travel = function (u, x0, y0, kind, id) {
+    if (!ctx || !sp() || !window.TRIP) return 0; const ms = TRIP.start(u, x0, y0, kind || howOf(id) || 'run', kind === 'shove' ? FX.lag || 0 : 0, sp());
+    if (ms) settleAt = Math.max(settleAt, now() + ms + 80); return ms;
+  };
+  FX.howOf = howOf;
   FX.blink = function (x0, y0, x1, y1, u, id) { // u, id: who moved, by which skill: a charge leaves its own trail (recipe), not a blink. teleport: vanish puff at the origin, arrival ring + streak at the destination
-    if (!ctx || !sp()) return; { const Q = u && RX(id); if (Q && Q.rush) { leapt.set(u, { x: x0, y: y0, t: now() }); return; } } const d = (FX.lag || 0) / (sp() || 1);
+    if (!ctx || !sp()) return; { const Q = u && RX(id); if (Q && Q.rush) { leapt.set(u, { x: x0, y: y0, t: now(), ms: FX.travel(u, x0, y0, null, id) }); return; } } if (u && FX.travel(u, x0, y0, howOf(id) || (id ? 'run' : 'blink')) && id && howOf(id) !== 'blink') return; const d = (FX.lag || 0) / (sp() || 1);
     addT(d, 420, (g, p) => { const [px, py, R] = figPt(x0, y0); glow(g, px, py - R * .5, R * (1 - .5 * p), '#c28bff', .7 * (1 - p)); sparks(g, px, py - R * .4, R, '#e0c8ff', p, 10, 1); });
     addT(d + 120, 480, (g, p) => { const [px, py, R] = pt(x1, y1, 0); ringW(g, px, py, R * (.3 + .9 * p), 3, '#e0c8ff', 1 - p); glow(g, px, py - R * .5, R * (.5 + .5 * p), '#c28bff', .6 * (1 - p)); });
     addT(d, 360, (g, p) => { const a = pt(x0, y0, 0), b = pt(x1, y1, 0); g.strokeStyle = '#e0c8ff'; g.globalAlpha = (1 - p) * .6; g.lineWidth = 3; g.setLineDash([6, 8]); g.beginPath(); g.moveTo(a[0], a[1] - a[2] * .8); g.lineTo(b[0], b[1] - b[2] * .8); g.stroke(); g.globalAlpha = 1; });
   };
-  FX.shove = function (x0, y0, x1, y1) { // forced move: dust streak along the path and a puff where it lands
-    if (!ctx || !sp()) return; const d = (FX.lag || 0) / (sp() || 1);
+  FX.shove = function (x0, y0, x1, y1, u) { // forced move: u slides along the path (travel.js), with a dust streak and a puff where it lands
+    if (!ctx || !sp()) return; if (u) FX.travel(u, x0, y0, 'shove'); const d = (FX.lag || 0) / (sp() || 1);
     addT(d, 360, (g, p) => { const a = pt(x0, y0, 0), b = pt(x1, y1, 0); g.strokeStyle = '#e9e4d3'; g.globalAlpha = (1 - p) * .7; g.lineWidth = 4 * (1 - p) + 1; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(a[0] + (b[0] - a[0]) * Math.min(1, p * 1.6), a[1] + (b[1] - a[1]) * Math.min(1, p * 1.6)); g.stroke(); g.globalAlpha = 1; sparks(g, b[0], b[1], b[2] * .8, '#cfc6ad', p, 7, 3); });
   };
   FX.slam = function (u, tiles, at) { // a giant's fists land: a hard shake, a shockwave, snow and ice thrown up across the marked ground

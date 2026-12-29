@@ -64,6 +64,7 @@ const RULES = [
   [/^fx(_\w+)?\.js$/, 'tvfx tcamera'],
   [/^fx(_recipes|_sprites)?\.js$/, 'tfx_recipes'],
   [/^ground_marks\.js$/, 'tvfx'],
+  [/^travel\.js$/, 'ttravel'],
   [/^(placeables\.js|props\/sk_)/, 'tplaceables'],
   [/^(city\.js|palace\.js|data\/city_maps\.js)$/, 'tcity'],
   [/^data\/(city_places|place_maps)\.js$/, 'tcity tplaces twater tscenes'],

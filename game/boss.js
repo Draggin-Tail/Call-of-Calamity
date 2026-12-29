@@ -828,7 +828,7 @@
           if (u.hp <= 0) break;
           if (o.hp > 0) { // thrown clear of the lane
             const side = nbrs(o.x, o.y).find(([a, b]) => inb(a, b) && !path.has(a + ',' + b) && !ROCKS.includes(a + ',' + b) && !at(a, b) && !noStop(a, b) && Math.abs(TER.cliff(o.x, o.y, a, b)) <= jumpOf(o));
-            if (side && !o.pushImmune && !isBlocked(o, 'forcedMove')) { const fx = o.x, fy = o.y; o.x = side[0]; o.y = side[1]; if (window.FX) FX.shove(fx, fy, o.x, o.y); trapCheck(o); }
+            if (side && !o.pushImmune && !isBlocked(o, 'forcedMove')) { const fx = o.x, fy = o.y; o.x = side[0]; o.y = side[1]; if (window.FX) FX.shove(fx, fy, o.x, o.y, o); trapCheck(o); }
           }
           if (at(x, y)) { if (o.hp > 0) break; }
         }
@@ -836,7 +836,7 @@
       }
       if (u.hp > 0) {
         u.x = end[0]; u.y = end[1];
-        if (window.FX && (u.x !== sx || u.y !== sy)) FX.shove(sx, sy, u.x, u.y);
+        if (window.FX && (u.x !== sx || u.y !== sy)) { FX.shove(sx, sy, u.x, u.y); FX.travel(u, sx, sy, 'run'); }
         if (u.x !== sx || u.y !== sy) trapCheck(u);
       }
       if (stunned && window.FX && FX.spring) FX.spring(u.x, u.y);
