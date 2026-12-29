@@ -120,12 +120,11 @@
 .sh-map .bdg.b-scene{background:var(--gold);color:#1a1205}.sh-map .bdg.b-dungeon{background:#5b1f1f;color:#ffd0c0;border:1px solid var(--foe)}.sh-map .bdg.b-hunt{background:#6b3a10;color:#ffe0a8;border:1px solid var(--gold)}.sh-map .n.w-hunt{box-shadow:0 0 0 3px rgba(226,140,40,.95)}
 .sh-map .n.w-fight{box-shadow:0 0 0 3px rgba(209,74,74,.85)}.sh-map .n.w-scene{box-shadow:0 0 0 3px rgba(226,176,64,.9)}.sh-map .n.w-dungeon{box-shadow:0 0 0 3px rgba(150,40,40,.95)}.sh-map .n.w-siege{box-shadow:0 0 0 3px rgba(255,90,60,1)}
 #sh-sheet{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;z-index:20}
-#tk{position:absolute;inset:0;z-index:25;background:rgba(4,7,11,.62);display:flex;flex-direction:column;justify-content:flex-end;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;--serif:'Cardo','Palatino Linotype',Palatino,Georgia,serif;color:#e9e4d3}
+#tk{position:absolute;inset:0;z-index:25;background:rgba(4,7,11,.62);display:flex;flex-direction:column;justify-content:safe center;padding:calc(env(safe-area-inset-top) + 56px) 0 12px;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;--serif:'Cardo','Palatino Linotype',Palatino,Georgia,serif;color:#e9e4d3}
 #tk .tk-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px 16px;background:#000;box-shadow:0 2px 12px #000}
-#tk.mid{justify-content:safe center;padding-top:calc(env(safe-area-inset-top) + 56px);padding-bottom:12px}#tk.mid .tk-dlg{margin-bottom:0}   /* a cup at the tavern: the box in the middle of the screen (user, 2026-12-29) */
 #shell:has(#tk) #sh-coach{display:none}
 #tk .tk-top i{flex:1;font:italic 600 17px var(--serif)}#tk .tk-top .sb{background:#0c131b;border:1px solid rgba(226,178,76,.7);color:#e9e4d3;border-radius:6px;font:700 12px system-ui;min-height:34px;padding:4px 12px}
-#tk .tk-dlg{position:relative;margin:0 8px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:10px;padding:12px;background:rgba(16,24,34,.97);border:1px solid rgba(217,178,90,.7);border-radius:6px;box-shadow:inset 0 0 0 3px rgba(12,19,27,.9),inset 0 0 0 4px rgba(217,178,90,.22),0 8px 22px rgba(0,0,0,.6)}
+#tk .tk-dlg{position:relative;margin:0 8px;display:flex;gap:10px;padding:12px;background:rgba(16,24,34,.97);border:1px solid rgba(217,178,90,.7);border-radius:6px;box-shadow:inset 0 0 0 3px rgba(12,19,27,.9),inset 0 0 0 4px rgba(217,178,90,.22),0 8px 22px rgba(0,0,0,.6)}
 #tk .tk-dlg.nar{background:rgba(6,9,13,.95)}#tk .tk-dlg.nar p{font-style:italic;font-size:15px;text-align:center}
 #tk .pt{flex:none;align-self:flex-start;padding:3px;border:1px solid rgba(217,178,90,.75);border-radius:4px;background:linear-gradient(#1a2633,#0b1118)}#tk .pt img{display:block;width:64px;height:64px}
 #tk .tx{flex:1;min-width:0}#tk b.nm{display:inline-block;font:600 12px/1.2 var(--serif);font-variant:small-caps;letter-spacing:.12em;color:#f1e7cb;margin-bottom:5px;padding:0 18px 3px 0;background:linear-gradient(90deg,#e2b24c,rgba(226,178,76,0)) bottom left/100% 1px no-repeat}
@@ -425,6 +424,7 @@ body .sh-nh h2{font:700 22px var(--serif);color:var(--sg)}
 #shell.wide .sh-tab>.pad{max-width:1040px;margin:0 auto}#shell.wide .sh-tab :is(.pad,.rgroup){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:start}#shell.wide .sh-tab :is(.pad,.rgroup)>*{grid-column:1/-1}#shell.wide .sh-tab :is(.pad,.rgroup)>.card{grid-column:auto}#shell.wide .sh-tab :is(.pad,.rgroup)>:not(.card)+.card:not(:has(+.card)){grid-column:1/-1}
 #shell.wide #sh-sheet{justify-content:flex-end;align-items:stretch}
 body #shell.wide #sh-sheet .p{width:var(--side);max-height:none;height:100%;border-radius:0;border-width:0 0 0 1px;padding-top:env(safe-area-inset-top);padding-right:env(safe-area-inset-right);box-shadow:inset 3px 0 0 rgba(12,19,27,.95),inset 4px 0 0 rgba(217,178,90,.25),-8px 0 24px rgba(0,0,0,.5)}
+body #shell.wide.stop #sh-sheet{justify-content:center;align-items:center}body #shell.wide.stop #sh-sheet .p{width:min(560px,calc(100% - 24px));height:auto;max-height:calc(100% - 24px);padding:0;border-width:1px;border-radius:10px;box-shadow:inset 0 0 0 3px rgba(12,19,27,.95),inset 0 0 0 4px rgba(217,178,90,.25),0 8px 24px rgba(0,0,0,.5)}
 #shell.side .sh-hud,#shell.side .sh-main,#shell.side .sh-tabs{margin-right:var(--side)}
 body #shell.side.look #sh-sheet{background:none;pointer-events:none}#shell.side.look #sh-sheet .p{pointer-events:auto}
 #shell.wide #sh-coach.ov{right:auto;width:min(420px,calc(100% - 66px))}
@@ -517,10 +517,10 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     tutRing(el, coach && coach.hl ? coach.id + '|' + JSON.stringify(coach.hl, (k, v) => v instanceof RegExp ? v.source : v) : null);
   }
   function tipPing(ctx) { if (C.tipNext && C.tipNext(ST, ctx)) { tipCtx = ctx; tipDraw(); } }
-  // Wide screens: sheets open as a panel on the right (`side`: beside the map, which shrinks to make room). While a place's card is open (`look`) the map stays live, so another place can be tapped.
+  // Wide screens: sheets open as a panel on the right (`side`: beside the map, which shrinks to make room). While a place's card is open (`look`) the map stays live, so another place can be tapped. A road stop (`stop`) has to be answered, so it is a window in the middle.
   const isWide = () => innerWidth >= 700;
-  function fitWide() { const r = document.getElementById('shell'); if (!r) return; const w = isWide(), side = w && view === 'game' && tab === 'map' && !!sheetFn;
-    r.classList.toggle('wide', w); r.classList.toggle('side', side); r.classList.toggle('look', side && !sheetForced && !!sheetNodeId); }
+  function fitWide() { const r = document.getElementById('shell'); if (!r) return; const w = isWide(), stop = w && !!sheetFn && sheetForced, side = w && !stop && view === 'game' && tab === 'map' && !!sheetFn;
+    r.classList.toggle('wide', w); r.classList.toggle('side', side); r.classList.toggle('stop', stop); r.classList.toggle('look', side && !!sheetNodeId); }
   const looking = () => document.getElementById('shell').classList.contains('look');
   function mapSee(id) { // a place whose card opens beside the map is not left under its edge
     const b = document.querySelector('.sh-map'), e = b && C.NODES[id] && [...b.querySelectorAll('button.n')].find(x => x.getAttribute('aria-label') === C.NODES[id].name); if (!e) return;
@@ -1062,11 +1062,11 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       p ? btn('Follow the road (' + pathDays(ST.world.location, p) + ' day' + (pathDays(ST.world.location, p) > 1 ? 's' : '') + ')', () => travel(p), 'pri full') : h('div', { class: 'dim', text: 'You cannot get there from here yet.' })]);
   }
   // ---------- talk as scenes (design/scene_polish.md, phase 5): a conversation plays in the scene's dialogue box over the dimmed map ----------
-  // talkScene({ place, lines: [{ who, text } | 'narration'], choices: [{ label, fn, sub, need, pri, heard }], onLeave, mid }) (mid: the box in the middle, not at the bottom). Lines type out at the
+  // talkScene({ place, lines: [{ who, text } | 'narration'], choices: [{ label, fn, sub, need, pri, heard }], onLeave }). The box is in the middle of the screen (user, 2026-12-29). Lines type out at the
   // scene text speed (window.TXT): a tap finishes a line, the next goes on. The choices come with the last line. Leave closes it at any time.
   let TK = null;
   function talkScene(o) {
-    closeTalk(); closeSheet(); const root = $('shell') || document.body, el = h('div', { id: 'tk', class: o.mid ? 'mid' : '' });
+    closeTalk(); closeSheet(); const root = $('shell') || document.body, el = h('div', { id: 'tk' });
     const lines = (o.lines || []).filter(l => l && (typeof l === 'string' || l.text)).map(l => typeof l === 'string' ? { who: null, text: l } : l);
     const all = lines.map(l => (l.who ? l.who + ': ' : '') + l.text).concat((o.choices || []).map(c => '[' + c.label + (c.need ? ' \u2014 ' + c.need : '') + ']'));
     el.dataset.all = all.join(' | ');
@@ -1327,7 +1327,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     (sc.lines || []).forEach(l => L.push({ who: l.who, text: l.text })); if (sc.narr) L.push(sc.narr);
     if (sc.found && sc.found.length) L.push('On your map: ' + sc.found.join(', '));
     if (sc.choice) L.push(sc.choice.text);
-    talkScene({ place: ((C.NODES[id] || {}).name || sc.title), mid: true, lines: L,
+    talkScene({ place: ((C.NODES[id] || {}).name || sc.title), lines: L,
       choices: (sc.choice ? sc.choice.options.map(o => ({ label: o.label, sub: o.hint || null, fn: () => tavernChoose(o.id, id) })) : []).concat([{ label: 'Finish your drink', fn: () => { closeTalk(); render(); } }]),
       onLeave: () => render() });
   }
@@ -1337,7 +1337,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const L = r.rumour ? r.rumour.lines.map(l => ({ who: l.who, text: l.text })) : ['Nothing more is said. The evening goes on.'];
     if (r.found.length) L.push('On your map: ' + r.found.join(', ')); if (r.gold) L.push((r.gold > 0 ? '+' : '') + r.gold + ' g');
     S.visibleChanges(ST, r.changes).forEach(c => L.push(fname(c.faction) + ' ' + (c.delta > 0 ? '+' : '') + c.delta + ' (now ' + S.tierOf(c.to).name + ')'));
-    talkScene({ place: 'The room reacts', mid: true, lines: L, choices: [{ label: 'Close', fn: () => { closeTalk(); render(); } }], onLeave: () => render() });
+    talkScene({ place: 'The room reacts', lines: L, choices: [{ label: 'Close', fn: () => { closeTalk(); render(); } }], onLeave: () => render() });
   }
   function decide(choiceId, optId) {
     const ch0 = C.CHOICES[choiceId];
