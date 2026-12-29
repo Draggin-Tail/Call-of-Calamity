@@ -62,6 +62,7 @@
     if (hc && G().classes[opts.heroClass].tier === 1 && G().classes[opts.heroClass].selectable !== false) recruits[0].primary = opts.heroClass;
     if (opts.name && String(opts.name).trim()) recruits[0].name = String(opts.name).trim().slice(0, 16);
     const st = S().newGame({ name: opts.name, race, slot: opts.slot, location: T.location, standing: T.standing, recruits, gold: opts.gold });
+    C.tavernLuck(st);
     T.discovered.forEach(id => C.discover(st, id));
     Object.keys(C.NODES[T.location].links).forEach(id => C.discover(st, id)); // you know the roads out of where you stand
     T.discovered.forEach(id => { const seen = { [T.location]: null }, q = [T.location]; while (q.length) { const x = q.shift(); if (x === id) break; Object.keys(C.NODES[x].links).forEach(y => { if (!(y in seen)) { seen[y] = x; q.push(y); } }); } // you know the way to places you have heard of
