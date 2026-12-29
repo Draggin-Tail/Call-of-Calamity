@@ -122,7 +122,7 @@ r=await run(async()=>{setup(['squire'],['archer']);const [sq,f]=units;P(sq,1,3);
 ok('a shot from range does not trigger Parry',r.p===1&&r.g===0,r);
 
 r=await run(()=>{setup(['scout'],['warrior']);const u=units[0],A={k:'dmg',parts:[{stat:'physical',k:1,weapon:1}]};u.crit=50;const c0=LO.critChance(u,A,false);u.st.blind=1;const c1=LO.critChance(u,A,false);u.st.blind=0;u.st.feral=2;const m=LO.critMult(u);LO.spendCritStatus(u);return{c0,c1,m,after:u.st.feral,base:LO.critMult(u)}});
-ok('Blind takes 20 crit; Feral makes the next crit x2.5 and is spent',r.c0-r.c1===20&&r.m===2.5&&r.after===0&&r.base===1.5,r);
+ok('Blind takes 20 crit; Feral makes the next crit x2 and is spent',r.c0-r.c1===20&&r.m===2&&r.after===0&&r.base===1.5,r);
 
 r=await run(async()=>{setup(['scout'],['warrior']);const [sc,f]=units;P(sc,3,3);P(f,4,3);sc.wpn=Object.assign({},sc.wpn,{r:1,ranged:false});await cast(sc,'hit_and_fade',f);
   const at={x:sc.x,y:sc.y},fer=sc.st.feral,m=stepMap(sc),far=[...m.keys()].map(k=>k.split(',').map(Number)).sort((a,b)=>dist({x:b[0],y:b[1]},f)-dist({x:a[0],y:a[1]},f))[0];

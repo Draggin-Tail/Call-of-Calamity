@@ -195,7 +195,7 @@ window.GAME_DATA.combatRules = {
     dizzy:     { negative: true, label: 'Dizzy', weaponCostDelta: 1, decrement: 'ownTurnEnd', desc: 'Dizzy: basic Attack and weapon skills cost 1 more AP.' },
     disrupt:   { negative: true, label: 'Disrupt', freezeCooldowns: 1, decrement: 'ownTurnEnd', desc: 'Disrupt: cooldowns do not count down.' },
     parry:     { label: 'Parry', parryMultiplier: 0.5, clearsAtTurnStart: 1, desc: 'Parry: the next melee hit is halved and the unit strikes back with its basic Attack if in reach. Lasts until its next turn.' },
-    feral:     { label: 'Feral', critMultiplier: 2.5, decrement: 'ownTurnEnd', desc: 'Feral: its next critical hit does x2.5.' },
+    feral:     { label: 'Feral', critMultiplier: 2, decrement: 'ownTurnEnd', desc: 'Feral: its next critical hit does x2.' },
     spotted:   { negative: true, label: 'Spotted', ignoresVanish: true, decrement: 'ownTurnEnd', desc: 'Spotted: cannot hide from the other side.' },
     suppressed: { negative: true, label: 'Suppressed', blocks: ['guard'], clearsAtTurnStart: true, desc: 'Suppressed: cannot Guard or strike back until its next turn.' },
     quick:     { label: 'Quick', moveDelta: 1, decrement: 'ownTurnEnd', desc: 'Quick: +1 Move.' },
