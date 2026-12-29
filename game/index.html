@@ -336,6 +336,7 @@ body{display:block}
 <script src="fx_recipes.js"></script>
 <script src="ground_marks.js"></script>
 <script src="placeables.js"></script>
+<script src="travel.js"></script>
 <script src="fx.js"></script>
 <script src="sprites.js"></script>
 <script src="data/relic_fights.js"></script>
@@ -1155,7 +1156,7 @@ const riftLand=(u,x,y,entry)=>{const r=rifts.find(q=>q.x===x&&q.y===y&&q.team===
 // Shadowmage: stepping into a rift of your side brings you out beside the other one, on the side opposite the one you came in from.
 // the hexes a unit may come out on: any free side of the far rift (user, 2026-12-25: the player picks)
 const riftOuts=(u,x,y)=>{const r=rifts.find(q=>q.x===x&&q.y===y&&q.team===u.baseTeam),o=r&&LO.riftTwin(rifts,r);return o?nbrs(o.x,o.y).filter(([a,b])=>riftFreeSpot(u,a,b)&&LO.fearOk(LO.fearOf(u),u,a,b,dist)).map(([a,b])=>({x:a,y:b})):[]};
-function riftStep(u,entry){const want=u.riftAt;u.riftAt=null;let to=rifts.length&&riftLand(u,u.x,u.y,entry);if(!to)return;if(want&&riftOuts(u,u.x,u.y).some(q=>q.x===want.x&&q.y===want.y))to=[want.x,want.y];const r=rifts.find(q=>q.x===u.x&&q.y===u.y&&q.team===u.baseTeam);u.x=to[0];u.y=to[1];if(LO.pv.has(u,'afterimage'))u.afterimg=true;say(`${u.n} steps through a rift`);if(r&&r.owner===u)LO.shadeGain(u,1);trapCheck(u);syncField()}
+function riftStep(u,entry){const want=u.riftAt;u.riftAt=null;let to=rifts.length&&riftLand(u,u.x,u.y,entry);if(!to)return;if(want&&riftOuts(u,u.x,u.y).some(q=>q.x===want.x&&q.y===want.y))to=[want.x,want.y];const r=rifts.find(q=>q.x===u.x&&q.y===u.y&&q.team===u.baseTeam),x0=u.x,y0=u.y;u.x=to[0];u.y=to[1];if(window.FX)FX.blink(x0,y0,u.x,u.y,u);if(LO.pv.has(u,'afterimage'))u.afterimg=true;say(`${u.n} steps through a rift`);if(r&&r.owner===u)LO.shadeGain(u,1);trapCheck(u);syncField()}
 // a creature that started unseen shows itself once a foe stands beside it, or when its opening rounds are over
 function unlurk(){
   for(const u of alive())if(u.lurk){
@@ -1168,7 +1169,7 @@ function lastSeen(team){
   const left=alive().filter(u=>u.baseTeam===team&&!u.obj&&!u.totem);
   if(left.length&&left.every(u=>u.lurk||u.owner))for(const u of left)if(u.lurk){u.st.vanish=0;u.lurk=false;say(`${u.n} comes out of hiding`)}
 }
-function leapTo(u,x,y){if(u===active)u.hexMoved=(u.hexMoved||0)+dist(u,{x,y});u.x=x;u.y=y;u.movedAny=true;u.aim=0;trapCheck(u);syncField();unlurk();checkEnd()}
+function leapTo(u,x,y,how){const x0=u.x,y0=u.y;if(u===active)u.hexMoved=(u.hexMoved||0)+dist(u,{x,y});u.x=x;u.y=y;if(window.FX&&FX.travel)FX.travel(u,x0,y0,how||'leap');u.movedAny=true;u.aim=0;trapCheck(u);syncField();unlurk();checkEnd()}
 const slipMap=(u,a)=>{const o=new Map(),A=LO.resolve(u,AB[a]);if(A.cartDrive)return cartLines(u,A); // the Carter drives her cart, not herself
 
   if(A.freeLeap){if(!isBlocked(u,'dash'))for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=dist(u,{x,y});if(d<1||d>A.mv||!LO.fearOk(LO.fearOf(u),u,x,y,dist)||ROCKS.includes(x+','+y)||at(x,y)||noStop(x,y)||LO.wallBlocks(walls,x,y,u.team))continue;if(Math.abs(GAME_TERRAIN.free(ht(x,y)-ht(u.x,u.y)))<=jumpOf(u,A.climbBonus||0)||(u.st.featherfall>0&&ht(x,y)<ht(u.x,u.y)))o.set(x+','+y,[[x,y]])}return o} // Skyward Leap: over anything
@@ -1310,7 +1311,7 @@ function forcedMove(t,from,hexes,dir,opts){ // push / pull effects; Rooted units
   if(dir==='push'&&t.pushImmune){say(`${t.n} cannot be pushed`);return}
   const fx0=t.x,fy0=t.y,P=pushPath(t,from,hexes,dir);
   for(const[a,b]of P.steps){t.x=a;t.y=b}
-  if(window.FX&&(t.x!==fx0||t.y!==fy0))FX.shove(fx0,fy0,t.x,t.y);
+  if(window.FX&&(t.x!==fx0||t.y!==fy0))FX.shove(fx0,fy0,t.x,t.y,t);
   if(t.x!==fx0||t.y!==fy0){say(`${t.n} is ${dir==='push'?'pushed':'pulled'}`);FORCED=true;try{trapCheck(t)}finally{FORCED=false}}
   const src=opts&&opts.src;
   if(P.fall>0&&t.hp>0){say(`${t.n} falls ${Math.floor(P.steps.reduce((n,s)=>n+s[2],0))} level${Math.floor(P.steps.reduce((n,s)=>n+s[2],0))>1?'s':''}`);directLoss(t,P.fall,src)}
@@ -1628,16 +1629,18 @@ function cartLines(u,A){const o=new Map(),c=LO.cartOf(u);if(!c||isBlocked(u,'das
 // shove o off the cart's way, n hexes out from (nx,ny), never onto the way itself; false if there is no room (the cart stops short)
 function shoveAside(o,nx,ny,n,path){if(o.pushImmune||big(o)||o.totem)return false;const on=new Set(path.map(p=>p[0]+','+p[1]));let p=[nx,ny],moved=0;
   for(let i=0;i<n;i++){const nb=nbrs(p[0],p[1]).filter(([a,b])=>inb(a,b)&&!on.has(a+','+b)&&!ROCKS.includes(a+','+b)&&!at(a,b)&&!noStop(a,b)&&dist({x:a,y:b},{x:nx,y:ny})===i+1&&canStep(p[0],p[1],a,b,jumpOf(o)))[0];if(!nb)break;p=nb;moved++}
-  if(!moved)return false;o.x=p[0];o.y=p[1];say(`${o.n} is shoved aside`);trapCheck(o);return true}
+  if(!moved)return false;{const fx=o.x,fy=o.y;o.x=p[0];o.y=p[1];if(window.FX&&FX.travel)FX.travel(o,fx,fy,'shove')}say(`${o.n} is shoved aside`);trapCheck(o);return true}
 function driveCart(u,aid,x,y){
   const A=LO.resolve(u,AB[aid]),c=LO.cartOf(u);if(!c)return;const path=cartLines(u,A).get(x+','+y);if(!path)return;
+  const cx0=c.x,cy0=c.y;
   const riders=alive().filter(m=>m!==c&&m.st.riding>0&&m.rideOn===c&&dist(m,c)===1),keep=CUR;CUR={u,a:aid};say(`${u.n} ${A.cartDrive>4?'lets the cart run':'whips up the cart'}`);
   for(const [nx,ny] of path){const o=at(nx,ny);
     if(o&&o!==c&&!riders.includes(o)){
       if(o.team!==u.team&&!o.obj&&LO.hasPower(A)){hurt(u,o,Math.max(1,Math.round(LO.base(u,A))),A,aid);if(o.hp>0&&A.fxHit)applyFx(o,A.fxHit)}
       if(o.hp>0&&!shoveAside(o,nx,ny,A.shove||1,path))break}
     c.x=nx;c.y=ny}
-  for(const m of riders){if(m.hp<=0)continue;const spot=nbrs(c.x,c.y).find(([a,b])=>inb(a,b)&&!at(a,b)&&!ROCKS.includes(a+','+b)&&!noStop(a,b));if(spot){m.x=spot[0];m.y=spot[1];say(`${m.n} rides along`)}m.st.riding=0;m.rideOn=null}
+  if(window.FX&&FX.travel)FX.travel(c,cx0,cy0,'run');
+  for(const m of riders){if(m.hp<=0)continue;const spot=nbrs(c.x,c.y).find(([a,b])=>inb(a,b)&&!at(a,b)&&!ROCKS.includes(a+','+b)&&!noStop(a,b));if(spot){const mx=m.x,my=m.y;m.x=spot[0];m.y=spot[1];if(window.FX&&FX.travel)FX.travel(m,mx,my,'run');say(`${m.n} rides along`)}m.st.riding=0;m.rideOn=null}
   CUR=keep;syncField();checkEnd()}
 // her turn starts: the cart mends allies beside it (Lantern Hung: twice as much, within 2)
 function cartTurnStart(u){const c=LO.cartOf(u);if(!c)return;const R=CR.cart,lan=u.st.lantern>0,reach=lan?R.lanternReach:1,amt=Math.max(1,Math.round(LO.base(u,{parts:[{stat:'magic',k:R.mend}]})*(lan?R.lanternMult:1)));
@@ -1693,7 +1696,7 @@ function spendAllCharge(u){
 }
 const echoed=u=>u.usedAb.size>=2; // already used a DIFFERENT ability this turn (the current one is already counted)
 let EXO=0; // statuses removed by the Exorcism being resolved
-function swapPlaces(a,b){if(big(a)||big(b)){say('Too big to move');return}const x=a.x,y=a.y;a.x=b.x;a.y=b.y;b.x=x;b.y=y}
+function swapPlaces(a,b){if(big(a)||big(b)){say('Too big to move');return}const x=a.x,y=a.y,bx=b.x,by=b.y;a.x=bx;a.y=by;b.x=x;b.y=y;if(window.FX&&FX.travel){const how=CUR&&FX.howOf(CUR.a)==='blink'?'blink':'swap';FX.travel(a,x,y,how);FX.travel(b,bx,by,how)}}
 function abBonus(u,A,h,amb,chg){ // flat power bonuses (passives and the few distance-style ones); percentage bonuses are in abPct
   let b=0;
   if(u.painPower&&A.k==='dmg')b+=u.painPower*LO.selfDebuffs(u); // Berserker: Pain Is Power
@@ -1869,7 +1872,7 @@ function resolveAct(u,a,t,tile,over0){
   if(mires.length&&(A.parts||[]).some(p=>p.element==='fire')){const at=tile||ctr,fp=new Set(aoeFootprint(u,A,at).tiles);if(at)fp.add(at.x+','+at.y);mireDry(fp)}   // a single-target spell dries the hex it hits
   waterAct(u,A,tile||ctr,hits.map(h=>h[0]));
   if(A.breaksWalls||A.siegeRaze&&LO.emplaced(u)){const set=A.siegeRaze?aoeFootprint(u,A,tile||ctr).tiles:new Set(SH.footprint(A,u,aimed,inb).map(([x,y])=>x+','+y));const n=LO.raze(A.siegeRaze?[walls,wilds,holyGround,wells,rifts,oils,traps]:[walls],u,set);if(n)say(`${u.n} blows the ground clear`)}
-  if(A.ontoWild&&t&&t.hp>0&&!isBlocked(t,'forcedMove')){const spot=LO.ontoWild(wilds,u,t,nbrs,(x,y)=>freeHex(t,x,y)&&!noStop(x,y));if(spot){t.x=spot[0];t.y=spot[1];say(`${t.n} is dragged into the briars`);FORCED=true;try{trapCheck(t)}finally{FORCED=false}}}
+  if(A.ontoWild&&t&&t.hp>0&&!isBlocked(t,'forcedMove')){const spot=LO.ontoWild(wilds,u,t,nbrs,(x,y)=>freeHex(t,x,y)&&!noStop(x,y));if(spot){const fx=t.x,fy=t.y;t.x=spot[0];t.y=spot[1];if(window.FX)FX.shove(fx,fy,t.x,t.y,t);say(`${t.n} is dragged into the briars`);FORCED=true;try{trapCheck(t)}finally{FORCED=false}}}
   if(A.shotBlink&&!A.ct||A.flickerBlink)shotBlink(u,A);
   if(A.well&&u.hp>0){ // Gravity Well: the well opens and drags what it caught toward its centre (Twin: twice)
     const c={x:aimed.x,y:aimed.y,into:true},passes=u.metaNow&&u.metaNow.twin?2:1;LO.wellLay(wells,u,c,metaA(u,A).radius,passes>1);
@@ -1938,7 +1941,7 @@ const PVENV={units:()=>units?alive():[],dist:(a,b)=>dist(a,b),ht:(x,y)=>ht(x,y),
   apply:(t,fx,src)=>{if(t.hp<=0)return;const k=CUR;CUR={u:src,a:k&&k.a||null};applyFx(t,fx);CUR=k},
   heal:(t,n,src)=>{const h=Math.min(t.max-t.hp,Math.round(n*LO.healMult(t)));if(h>0){t.hp+=h;if(window.FX)FX.num(t,h,{heal:1});say(`${t.n} recovers ${h}`,{dup:1})}},
   shield:(t,n)=>{addShield(t,n);say(`${t.n} gains ${n} shield`)},loss:(t,n,src)=>directLoss(t,n,src),elem:(s,t,p,el,l)=>elemStrike(s,t,p,el,l),strike:reactStrike,push:(t,from,n,src)=>forcedMove(t,from,n,'push',{src}),pull:(t,to,n,src)=>forcedMove(t,to,n,'pull',{src}),turn:()=>TURN,strip:(t,n)=>TA.stripBuffs(t,n),
-  banners:()=>banners,traps:()=>traps,wilds:()=>wilds,rains:()=>rains,reach:(u,n)=>reach(u,n),walk:(u,x,y,n)=>moveTo(u,x,y,0,n,false),leap:(u,x,y)=>leapTo(u,x,y),pushPath:(t,from,n)=>pushPath(t,from,n,'push'),blocked:(u,k)=>isBlocked(u,k),inRange:(u,A,x,y)=>inRange(u,A,x,y),
+  banners:()=>banners,traps:()=>traps,wilds:()=>wilds,rains:()=>rains,reach:(u,n)=>reach(u,n),walk:(u,x,y,n)=>moveTo(u,x,y,0,n,false),leap:(u,x,y)=>leapTo(u,x,y,CUR&&CUR.u===u&&window.FX&&FX.howOf&&FX.howOf(CUR.a)||undefined),pushPath:(t,from,n)=>pushPath(t,from,n,'push'),blocked:(u,k)=>isBlocked(u,k),inRange:(u,A,x,y)=>inRange(u,A,x,y),
   chain:r=>{springChain(r,null);checkEnd()},free:(u,x,y)=>freeHex(u,x,y)&&!noStop(x,y),canAttack:(w,t)=>{if(t.hp<=0||w.hp<=0||!LO.canRiposte(w,t)||blockReason(w,w.attackId)||hidden(t,w))return false;const A=LO.resolve(w,AB[w.attackId]);return canHit(w,A,w,t)&&!(A.throwAside&&dist(w,t)>1)},
   show:(A,el,u,aim)=>{if(window.FX)FX.cast(u,'rune_release',Object.assign({k:'dmg',tags:['spell','area',el],parts:[{stat:'magic',k:1,element:el}]},A),null,A.self?{x:u.x,y:u.y}:{x:aim.x,y:aim.y})},
   // a charge runs along the ground: not through a shut gate, nor up the wall it stands in (a sheer face of 2 levels or more; stairs are fine)
@@ -1949,7 +1952,7 @@ const PVENV={units:()=>units?alive():[],dist:(a,b)=>dist(a,b),ht:(x,y)=>ht(x,y),
   strikeAs:(w,a,t)=>{const A=LO.resolve(w,AB[a]);EV({ev:'ab',actor:w.n,tt:tm(w),ab:a,tgt:t.n,cost:A.c,left:0}); // Shadow Double: the log and the show are those of the real one
     const run=()=>{if(over||w.hp<=0||t.hp<=0)return;const k=CUR,f=FLK;CUR={u:w,a};resolveActM(w,a,t,undefined,null);CUR=k;FLK=f;checkEnd();render()};
     if(window.FX&&FX.wantsPrelude&&FX.wantsPrelude(A))return FX.prelude(w,a,A,t,{x:t.x,y:t.y}).then(run);run()},
-  rods:()=>rods,toss:(t,x,y)=>{t.x=x;t.y=y;FORCED=true;try{trapCheck(t)}finally{FORCED=false}syncField();checkEnd()},
+  rods:()=>rods,toss:(t,x,y)=>{const fx=t.x,fy=t.y;t.x=x;t.y=y;if(window.FX&&FX.travel)FX.travel(t,fx,fy,'leap');FORCED=true;try{trapCheck(t)}finally{FORCED=false}syncField();checkEnd()},
   corpses:()=>corpses,totems:()=>totems,storms:()=>storms,rifts:()=>rifts,walls:()=>walls,inb:(x,y)=>inb(x,y),rock:(x,y)=>ROCKS.includes(x+','+y),pet:u=>petOf(u),
   take:p=>{units.splice(units.indexOf(p),1)},put:(p,x,y)=>{p.x=x;p.y=y;units.push(p);syncField()},swap:(a,b)=>{swapPlaces(a,b);trapCheck(a);trapCheck(b);syncField();checkEnd()},songs:u=>songsPlay(u),
   canHit:(w,A,t)=>canHit(w,A,w,t),shape:(u,A,aim)=>[...aoeFootprint(u,A,aim).tiles].map(k=>k.split(',').map(Number)).filter(([x,y])=>inb(x,y)&&!ROCKS.includes(x+','+y)),
@@ -2056,14 +2059,16 @@ function throwAside(u,A,aim,struck){ // those still standing in the lane are kno
   for(const o of struck){
     if(o===u||o.hp<=0||o.pushImmune||o.totem||!lane.has(o.x+','+o.y)||isBlocked(o,'forcedMove'))continue;
     const side=nbrs(o.x,o.y).find(([a,b])=>inb(a,b)&&!lane.has(a+','+b)&&!(a===u.x&&b===u.y)&&!ROCKS.includes(a+','+b)&&!at(a,b)&&!noStop(a,b)&&Math.abs(TER.cliff(o.x,o.y,a,b))<=jumpOf(o));
-    if(side){const fx=o.x,fy=o.y;o.x=side[0];o.y=side[1];if(window.FX)FX.shove(fx,fy,o.x,o.y);trapCheck(o)}
+    if(side){const fx=o.x,fy=o.y;o.x=side[0];o.y=side[1];if(window.FX)FX.shove(fx,fy,o.x,o.y,o);trapCheck(o)}
   }
 }
 function trampleMove(u,A,aim){ // Overrun, Bolt Rush: charge down the struck line to the furthest open tile
   const path=dashCells(u,A,aim);let dest=null;path.forEach((c,i)=>{if(!at(c.x,c.y)&&!noStop(c.x,c.y))dest=i+1});
   if(!dest||isBlocked(u,'dash'))return;
   const cut=LO.nw.rushCut(u,path.slice(0,dest),(x,y)=>!at(x,y)&&!noStop(x,y));if(cut){dest=cut.n;say(`${u.n} is stopped by ${cut.by.n}`)} // None Shall Pass
-  for(const c of path.slice(0,dest)){if(zoneCheck(u))return;u.x=c.x;u.y=c.y}
+  const x0=u.x,y0=u.y,ride=()=>{if(window.FX&&FX.travel)FX.travel(u,x0,y0,'run')};
+  for(const c of path.slice(0,dest)){if(zoneCheck(u)){ride();return}u.x=c.x;u.y=c.y}
+  ride();
   u.movedAny=true;u.aim=0;trapCheck(u);
 }
 function resolveRevive(u,a,x,y){ // a healer brings a fallen ally back from its body
@@ -2512,7 +2517,7 @@ async function moveTo(u,x,y,mcost=moveCost(u),mvr=moveRange(u),std=true,jb=0,aid
   spent+=mcost;u.movedAny=true;if(!(aid&&AB[aid].keepAim))u.aim=0;if(std)u.hasMovedThisTurn=true;say(`${u.n} moves`,{dup:1});EV({ev:'move',actor:u.n,tt:tm(u),fx:u.x,fy:u.y,x:x,y:y,steps:path.length,cost:mcost,dash:!std,hid:hidE(u)});mode=null;menu=null;
   if(std)LO.pv.trail(u,path);
   const was=busy;busy=true;
-  let first=true,ent=null;for(const [px,py] of path){if(zoneCheck(u)||LO.rw.warn(u,{x:px,y:py}))break;ent=[u.x,u.y];u.x=px;u.y=py;if(u===active&&camOn()&&!hidE(u))camFollow(px,py);if(big(u))trample(u);if(u===active)u.hexMoved=(u.hexMoved||0)+1;if(first||!(COMPOSE&&COMPOSE()))render();first=false;await sleep(CR.ai.moveStepMs);if(trapCheck(u)||LO.nw.halt(u,ent)||moveTriggers(u)||over)break} // interrupts stop the mover
+  let first=true,ent=null;for(const [px,py] of path){if(zoneCheck(u)||LO.rw.warn(u,{x:px,y:py}))break;ent=[u.x,u.y];u.x=px;u.y=py;if(window.TRIP)TRIP.start(u,ent[0],ent[1],aid&&AB[aid]&&AB[aid].freeLeap?'leap':'step');if(u===active&&camOn()&&!hidE(u))camFollow(px,py);if(big(u))trample(u);if(u===active)u.hexMoved=(u.hexMoved||0)+1;if(first||!(COMPOSE&&COMPOSE()))render();first=false;await sleep(CR.ai.moveStepMs);if(trapCheck(u)||LO.nw.halt(u,ent)||moveTriggers(u)||over)break} // interrupts stop the mover
   if(u.hp>0&&!over)riftStep(u,ent);
   douse(u);
   if(u.hp>0&&!over)fire('onMove',u,{byOwner:true});
@@ -3256,7 +3261,7 @@ function drawBoard(mm,tg,stl,A){
     if(window.FX&&FX.groundOn)try{FX.groundOn(g)}catch(err){} // ground effects lie under the units
     if(units&&!SCENE)for(const u of alive()){const l=LO.linkOf(u);if(!l||!seenU(u)||!seenU(l))continue;const p=TL.find(q=>q.t.x===u.x&&q.t.y===u.y),q=TL.find(q=>q.t.x===l.x&&q.t.y===l.y);if(!p||!q)continue; // the Ascetic's Tether
       g.save();g.lineCap='round';for(const [w,c] of [[6,'rgba(120,230,200,.22)'],[2,'rgba(190,255,230,.85)']]){g.lineWidth=w;g.strokeStyle=c;g.beginPath();g.moveTo(p.cx,p.cy-R*.35);g.lineTo(q.cx,q.cy-R*.35);g.stroke()}g.restore()}
-    const lying=new Set(corpses.map(c=>c.who)),on=new Map();for(const u of (window.SPR?units.filter(u=>u.hp>0?seenU(u):(SPR.dying(u)||lying.has(u)&&seenU(u)&&SPR.ready(u))):alive().filter(u=>seenU(u))).concat(totems)){const q=big(u)?frontOf(u):u.x+','+u.y;if(!on.has(q))on.set(q,[]);on.get(q).push(u)}
+    const lying=new Set(corpses.map(c=>c.who)),on=new Map();for(const u of (window.SPR?units.filter(u=>u.hp>0?seenU(u):(SPR.dying(u)||lying.has(u)&&seenU(u)&&SPR.ready(u))):alive().filter(u=>seenU(u))).concat(totems)){let q=big(u)?frontOf(u):u.x+','+u.y;if(!SCENE&&!big(u)&&TRIP.at(u)){const h=TRIP.hex(u),a=TL.find(t=>t.t.x===h[0]&&t.t.y===h[1]),b=TL.find(t=>t.t.x===u.x&&t.t.y===u.y);if(a&&b&&a.t.depth>b.t.depth)q=h[0]+','+h[1]}if(!on.has(q)) /* on its way: drawn with the nearer of the two hexes, so what it passes doesn't cover it */on.set(q,[]);on.get(q).push(u)}
     const STAND=units&&!PL&&!SCENE?PLACE.at({viewer:VIEWER,banners,rods,storms,walls,rains}):new Map(),reaches=(t,u)=>u.hp>0&&LO.totemAura([t],u,t.totem,t.totem!=='flame',dist)===t;
     for(const e of TL)e.hit.polys.length=e.base;
     for(let i=0;i<TL.length;i++){
@@ -3269,10 +3274,11 @@ function drawBoard(mm,tg,stl,A){
       if(here0&&e.gl){g.save();g.beginPath();g.rect(cx-R*.5,cy-R*.5,R,R*.95);g.clip();drawTile(e.t,false,true);g.restore()} // the terrain has the tile's glyphs; a unit standing there hides them
       stand(false);
     for(const u of here){
-      const giant=big(u),body=giant?bodyCells(u).map(([a,b])=>TL.find(t=>t.t.x===a&&t.t.y===b)).filter(Boolean):null,mid=!giant?null:u.size===3?{cx:body.reduce((n,t)=>n+t.cx,0)/body.length,cy:body.reduce((n,t)=>n+t.cy,0)/body.length}:TL.find(t=>t.t.x===u.x&&t.t.y===u.y),{cx,cy}=mid||e,Z=giant?R*bigK(u):R; // Z: how large this unit is drawn
+      const giant=big(u),body=giant?bodyCells(u).map(([a,b])=>TL.find(t=>t.t.x===a&&t.t.y===b)).filter(Boolean):null,mid=!giant?null:u.size===3?{cx:body.reduce((n,t)=>n+t.cx,0)/body.length,cy:body.reduce((n,t)=>n+t.cy,0)/body.length}:TL.find(t=>t.t.x===u.x&&t.t.y===u.y),trip=SCENE||giant?null:TRIP.at(u),own=trip?TL.find(t=>t.t.x===u.x&&t.t.y===u.y)||e:e,tp=trip&&P2(trip.x,trip.y,trip.h*LV*R),{cx,cy}=tp?{cx:tp[0],cy:tp[1]}:mid||e,hit=own.hit,air=trip?trip.lift*R:0,Z=giant?R*bigK(u):R; // Z: how large this unit is drawn
       const r=R*.5,team=u.team==='P',spr=(!u.totem||u.totem==='decoy')&&window.SPR&&SPR.ready(u),liv=u.hp>0,veil=u.totem==='decoy'&&!masked(u);
       if(giant&&liv){for(const c of body){poly(c.hit.polys[0],u===active?'rgba(226,178,76,.22)':'rgba(204,70,58,.2)',u===active?'#e2b24c':'#cc463a',1.5);for(const [qx,qy] of c.hit.polys[0])box=box?[Math.min(box[0],qx),Math.min(box[1],qy),Math.max(box[2],qx),Math.max(box[3],qy+1)]:[qx,qy,qx,qy+1]}} // so what stands in front covers these too
-      let by=cy-r*(VMODE==='top'?.15:1.1),topY=by-r;
+      if(trip){if(!trip.alpha)continue;g.globalAlpha=trip.alpha;const to=P2(trip.x+(trip.dx||0),trip.y+(trip.dy||0),trip.h*LV*R);if(spr)SPR.glide(u,cx,cy-air,to[0]-cx,to[1]-cy,trip.kind==='blink'||!trip.on?null:trip.kind)}
+      let by=cy-air-r*(VMODE==='top'?.15:1.1),topY=by-r;
       const art=u.art||u.mount; // a scene's wagon: drawn as a prop that moves with its unit; `mount` seats the unit on it
       if(art&&window.PROPART){PROPART.draw(Object.assign(ART,{g,wx:(u.x+.5*(u.y&1))*SQ3,wy:u.y*1.5,d:hv(u.x,u.y)*LV*R,x:u.x,y:u.y,s:PROPART.pics['{']?1:1.3,oy:0,gx:0,gy:0,haze:0,fade:0,flip:u.hdg||1,ride:!!u.mount}),'{');delete ART.ride}
       const wet=spr&&liv&&!art&&!giant&&!u.mount&&depthOf(u)||0;
@@ -3281,12 +3287,12 @@ function drawBoard(mm,tg,stl,A){
       if(veil)ell(cx,cy,R*.8,null,'#b49cf0',2,[2,4]);
       if((u===active||masked(u)&&u.owner===active)&&liv&&!giant&&!wet)ell(cx,cy,R*.74,null,'#e2b24c',2.5);
       if(u.guard&&liv)ell(cx,cy,R*.84,null,'#8da1af',2,[4,3]);
-      g.globalAlpha=veil?.72:u.st.vanish?.5:1;
+      g.globalAlpha=(veil?.72:u.st.vanish?.5:1)*(trip?trip.alpha:1);
       if(u.art){topY=cy-R*1.7;by=topY+r}
       else if(spr&&u.mount){const f=u.hdg||1,nw=art&&PROPART.pics['{'],seat=cy-R*(nw?.85:1.02),sx=cx+f*R*(nw?.74:.1); // on the wagon's bench, legs out of sight
         g.save();g.beginPath();g.rect(cx-R*3,cy-R*6,R*6,seat-(cy-R*6));g.clip();topY=SPR.draw(g,u,sx,seat+R*.5,R,VMODE==='top');g.restore();by=topY+r;}
       else if(wet){topY=wade(g,u,cx,cy,hit.polys[0],wet,team);by=topY+r}
-      else if(spr){topY=SPR.draw(g,u,cx,cy+(giant?R*.4:0),Z,VMODE==='top');by=topY+r} // a giant's feet sit a little low, so it stands in the middle of its seven hexes
+      else if(spr){topY=SPR.draw(g,u,cx,cy-air+(giant?R*.4:0),Z,VMODE==='top');by=topY+r} // a giant's feet sit a little low, so it stands in the middle of its seven hexes
       else if(u.gate){hit.polys.push([[cx-R*.85,cy-R*2.2],[cx+R*.85,cy-R*2.2],[cx+R*.85,cy+R*.5],[cx-R*.85,cy+R*.5]]);g.globalAlpha=1;continue} // the gate is its landmark: tap the doors; one bar for both below
       else if(u.totem&&PLACE.ART[u.totem]&&(ell(cx,cy,R*.62,u.baseTeam==='P'?'rgba(61,107,224,.24)':'rgba(204,70,58,.24)',u.baseTeam==='P'?'#3d6be0':'#cc463a',2.5),topY=PLACE.draw(g,u.totem,PLACE.totem(u,active,reaches),cx,cy,R),topY!==null))by=topY+r; // on its side's ring, as a unit is
       else if(u.totem){ // a carved post in its element's colour, banded in its side's
@@ -3454,7 +3460,7 @@ async function confirmAct(how){ // how: 'follow' or 'spot', for a cast on a hex 
   const ask=isMove(mode)?null:castAsk(LO.resolve(active,AB[mode]));if(ask&&!how){const e=$('ask');e.classList.remove('nudge');void e.offsetWidth;e.classList.add('nudge');return} // it waits for the answer, and points at the menu
   if(isMove(mode)){ // Move and dash skills: walk to the confirmed tile
     const m=mode,pv=preview;preview=null;if(!mvMap().has(pv.x+','+pv.y)){mode=null;render();return}
-    if(m==='step'){const leap=active.freeStep&&active.freeStep.leap;if(active.freeStep&&active.freeStep.shot)active.blinked=true;const sh=active.freeStep&&active.freeStep.shade;active.freeStep=false;if(leap){leapTo(active,pv.x,pv.y);if(sh)LO.shadeGain(active,1)}else await moveTo(active,pv.x,pv.y,0,2,false);mode=null;inspect='';if(!over&&active.hp<=0){say(`${active.n} falls`);nextTurn();return}render();return}
+    if(m==='step'){const leap=active.freeStep&&active.freeStep.leap;if(active.freeStep&&active.freeStep.shot)active.blinked=true;const sh=active.freeStep&&active.freeStep.shade,how=active.freeStep&&active.freeStep.blink?'blink':'leap';active.freeStep=false;if(leap){leapTo(active,pv.x,pv.y,how);if(sh)LO.shadeGain(active,1)}else await moveTo(active,pv.x,pv.y,0,2,false);mode=null;inspect='';if(!over&&active.hp<=0){say(`${active.n} falls`);nextTurn();return}render();return}
     const dashId=m==='move'?null:m;active.riftAt=pv.land||null;
     await moveTo(active,pv.x,pv.y,m==='move'?moveCost(active):cost(active,m),m==='move'?moveRange(active):LO.resolve(active,AB[m]).mv,m==='move',m==='move'?0:(AB[m].climbBonus||0),m==='move'?null:m);
     if(dashId)noteAbility(active,dashId);

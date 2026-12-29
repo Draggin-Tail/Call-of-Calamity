@@ -413,6 +413,11 @@
     },
     wide(u) { return !!(img(u) || {}).key; }, // a lunge or a fallen body reaches over the next hex
     dying(u) { const s = st.get(u); return !!(s && s.deathAt && now() < s.deathAt + (s.deathMs || 0) + DEATH_HOLD); },
+    glide(u, x, y, dx, dy, how) { // on its way (travel.js): drawn at (x, y), so no slide of its own; facing where it goes, running, or thrown back
+      const s = S(u), t = now(); s.tile = [u.x, u.y]; s.pos = [x, y]; s.from = null; if (!how) return;
+      if (how === 'shove') { if (!s.act || t >= s.act.t0 + s.act.dur) s.act = { name: 'hit', t0: t, dur: ANIM.hit.n * ANIM.hit.ms }; return; }
+      const d = dirOf(dx, dy); if (d) { s.face = d; s.vec = [dx, dy]; } if (!(s.walkUntil > t)) s.moveT0 = t; s.walkUntil = t + 60;
+    },
     down(u) { const s = st.get(u); return !!(s && s.deathAt && now() >= s.deathAt); }, // drawn in its death pose
     setRedraw(fn) { redraw = fn; },
     frame(projector) { proj = projector; },
@@ -480,7 +485,7 @@
       g.imageSmoothingEnabled = sm;
       return dy + size * (sh.head || 0.12);
     },
-    busy() {
+    busy() { if (window.TRIP && TRIP.busy()) return true;
       const t = now();
       for (const u of SPR.units()) {
         const s = st.get(u); if (!s) continue;

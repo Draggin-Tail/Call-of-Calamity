@@ -197,7 +197,7 @@
     brace: { sh: [2], L: [[LAND, 'ug', 0, .7, U], ['impacts/block-guard', 'ub', 0, .9, { dx: .5 }], [DOME + STEEL, 'ug', 80, .55, { for: 900 }]] },
     rally: { lead: 120, L: [['wind/sonic-boom' + GOLD, 'ub', -120, .45, { dx: .7 }], ['wind/updraft' + GOLD, 'tg', 60, .9, { for: 800 }], ['ui/level-up' + GOLD, 'tg', 40, .65]] },
     second_wind: { L: [['wind/air-burst' + GRN, 'ug', 0, .5], ['wind/updraft' + GRN, 'ug', 40, .85, { for: 800 }], ['ui/heal-plus', 'ub', 160, .8]] },
-    cover_me: { L: [[DUST, 'ug', 0, .8], ['impacts/block-guard', 'tb', 0, .9], [DOME + BLU, 'tg', 60, .62, { for: 1000 }]] },
+    cover_me: { L: [[DUST, 'ug', 0, .8], [DUST, 'tg', 0, .8, { flip: 1 }], ['impacts/block-guard', 'ub', 340, .9], [DOME + BLU, 'ug', 340, .62, { for: 900 }]] }, // the ally lands where the caster stood
     quickstep: { dash: 1, L: [[DUST, 'og', 0, .9], ['wind/wind-gust', 'ob', 0, .55], ['status/haste', 'ag', 0, .8]] },
     pocket_sand: { lead: 120, L: [['smoke/dust-puff' + GOLD, 'ub', -120, .6, { dx: .6 }], ['smoke/dust-puff' + BRN, 'tb', -40, .95, { dy: -.5 }], ['derived/blind', 'th', 120, .9, { for: 900 }]] },
     // ---- Warrior, Bulwark ----
