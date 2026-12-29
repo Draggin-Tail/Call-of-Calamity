@@ -30,21 +30,21 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
   await tap();await p.waitForTimeout(3500);s=await st();
   // party has walked in, the clerk has come up and is speaking
   for(let i=0;i<10&&s.s.speaker!=='clerk';i++){await p.waitForTimeout(500);s=await st()}
-  ok(s.s.speaker==='clerk'&&/halfpenny/.test(s.dlg)&&/Toll-clerk/i.test(s.dlg),o+': the clerk speaks, named in the box ('+s.s.speaker+')');
+  ok(s.s.speaker==='clerk'&&/The toll can wait/.test(s.dlg)&&/Toll-clerk/i.test(s.dlg),o+': the clerk speaks, named in the box ('+s.s.speaker+')');
   ok(s.s.units.filter(u=>/^p\d/.test(u.id)).length===3&&s.s.units.find(u=>u.id==='p0').y===22,o+': the party walked in to the crossroads ('+JSON.stringify(s.s.units)+')');
   ok(s.dvis&&/^[tblr]$/.test(s.tail),o+': the box is on screen with a tail toward the speaker ('+s.tail+')');
   const tailOk=await p.evaluate(()=>{const d=document.getElementById('scDlg'),t=d.querySelector('.tail').getBoundingClientRect();return t.width>0});ok(tailOk,o+': the tail is drawn');
   if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/scene_'+o+'_2.png'});
   await p.evaluate(()=>document.getElementById('scLog').click());await p.waitForTimeout(100);
-  const lg=await p.evaluate(()=>document.getElementById('scLogP').textContent);ok(/three roads/.test(lg)&&/halfpenny/.test(lg),o+': Log lists the lines so far');
+  const lg=await p.evaluate(()=>document.getElementById('scLogP').textContent);ok(/three roads/.test(lg)&&/The toll can wait/.test(lg),o+': Log lists the lines so far');
   await p.evaluate(()=>document.querySelector('#scLogP button').click());
   await tap();await p.waitForTimeout(1000);
   const ch=await p.evaluate(()=>({n:document.querySelectorAll('#scDlg .ch button').length,who:(document.querySelector('#scDlg b')||{}).textContent||'',labels:[...document.querySelectorAll('#scDlg .ch button')].map(b=>b.textContent)}));
-  ok(ch.n===3&&/halfpence/.test(ch.labels.join(' ')),o+': the leader\'s reply is the player\'s choice: three options ('+ch.labels.join(' | ')+')');
+  ok(ch.n===3&&/What do we owe you/.test(ch.labels.join(' ')),o+': the leader\'s reply is the player\'s choice: three options ('+ch.labels.join(' | ')+')');
   const pick=i=>p.evaluate(i=>document.querySelectorAll('#scDlg .ch button')[i].click(),i);
   await pick(1);await p.waitForTimeout(1000);s=await st();
-  ok(s.s.speaker==='p0'&&/as carefully as the boots/.test(s.dlg)&&s.s.choice===null,o+': the leader says the picked line, and it is not the scene\'s answer');
-  await tap();await p.waitForTimeout(900);s=await st();ok(s.s.speaker==='clerk'&&/I always do/.test(s.dlg),o+': the clerk answers that choice');
+  ok(s.s.speaker==='p0'&&/What do we owe you/.test(s.dlg)&&s.s.choice===null,o+': the leader says the picked line, and it is not the scene\'s answer');
+  await tap();await p.waitForTimeout(900);s=await st();ok(s.s.speaker==='clerk'&&/dry throat/.test(s.dlg),o+': the clerk answers that choice');
   for(let i=0;i<10;i++){const n=await p.evaluate(()=>document.querySelectorAll('#scDlg .ch button').length);if(n){await pick(1)}else await tap();await p.waitForTimeout(900);s=await st();if(!s.s.speaker&&/crier is nailing/.test(s.dlg))break}
   ok(!s.s.speaker&&/crier is nailing/.test(s.dlg)&&/No town after it/.test(s.s.log.map(l=>l.text).join(' ')),o+': after the name for the book, the narration moves on');
   await p.evaluate(()=>document.getElementById('scAuto').click());await p.waitForTimeout(400);

@@ -146,8 +146,8 @@
   const extra = (id, name, primary, at, face, more) => Object.assign({ id, name, primary, team: 'E', at, face }, ['enchanter', 'songweaver', 'druid'].includes(primary) && !/\bLord\b/.test(name) ? { fem: true } : {}, more || {});
   const elf = (id, name, primary, sex, at, face, more) => Object.assign({ id, name, primary, sex, race: 'wood_elf', team: 'P', at, face }, more || {});   // the clans stand with the player: no red on them
   C.SCENES = {
-    // The human opening at Kingsway Cross: the party walks up the road and the Crown's toll-clerk steps out to count them.
-    // The opening at Kingsway Cross: the clerk counts boots, then the crossroads shows the realm instead of telling it (2026-11-29):
+    // The human opening at Kingsway Cross: the party walks up the road and the Crown's toll-clerk steps out to greet them.
+    // The opening at Kingsway Cross: the clerk makes them welcome (reworded 2026-12-29, no more counting boots), then the crossroads shows the realm instead of telling it (2026-11-29):
     // a Crown crier posts the Interval, a Syndicate wagon rolls through unstopped, a Synod registrar walks a chalk-handed girl to Vol'Dun
     // past a Hearthwatch sister with a cup, and Banner riders watch from the ridge. The opening's first and last paragraphs stay as narration.
     opening_human: { map: 'scn_kingsway_cross', place: 'Kingsway Cross', time: 'Morning', story: st => st.world.flags.opening,
@@ -179,14 +179,14 @@
         { zoom: 4.8, at: [9, 25], ms: 2400 }, // in on the south road where the party comes in; the camera then walks up with them
         { enter: 'p0', from: [9, 27], at: [9, 22], wait: false }, { wait: 250 }, { enter: 'p1', from: [10, 27], at: [8, 23], wait: false }, { wait: 250 }, { enter: 'p2', from: [9, 27], at: [10, 23] },
         { emote: 'clerk', mark: '!' }, { walk: 'clerk', to: [9, 21] }, { face: 'clerk', to: 'p0' }, ...look('clerk'),
-        { say: 'clerk', text: 'A halfpenny a head for the Crown\'s road. Three of you, and six boots. I count the boots.' },
-        talk({ label: 'Here. Three halfpence, and one for your trouble.', then: [{ say: 'clerk', text: 'Trouble\'s free. I\'ll take the halfpenny anyway.' }] },
-          { label: 'Three halfpence. Count them as carefully as the boots.', then: [{ say: 'clerk', text: 'I always do.' }] },
-          { label: '[Pay without a word.]', silent: true, then: [{ narrate: 'You set three coins on the post.' }, { say: 'clerk', text: 'Talkative. I like that in a traveller.' }] }),
-        { say: 'clerk', text: 'And a name for the book.' },
-        talk({ label: name + '. Glad to be in it.', then: [{ say: 'clerk', text: name + '. Don\'t be glad. The book is mostly debts.' }] },
-          { label: name + '. That\'s all you need.', then: [{ say: 'clerk', text: name + '. No town after it? Suits me. The book only asks.' }] },
-          { label: 'Write what you like.', then: [{ say: 'clerk', text: 'Then you\'re "three halfpence, six boots." I\'ve written worse.' }] }),
+        { say: 'clerk', text: 'Morning. You three look like you\'ve come a long way. There\'s a well just there, and the water\'s good. Drink first. The toll can wait.' },
+        talk({ label: 'Thank you. You look like you could use a rest yourself.', then: [{ say: 'clerk', text: 'Since about last spring, yes. Kind of you to notice. Most people only see the toll-box.' }] },
+          { label: 'What do we owe you?', then: [{ say: 'clerk', text: 'Same as everyone, and it\'ll keep until you\'ve had a drink. Nobody should have to count coins with a dry throat.' }] },
+          { label: '[Nod, and say nothing.]', silent: true, then: [{ say: 'clerk', text: 'Not a talker before noon. My wife\'s the same.' }] }),
+        { say: 'clerk', text: 'I\'m meant to put a name in the book. The Crown likes to know who\'s on its roads. Me, I just like to know who I\'m talking to.' },
+        talk({ label: name + '. Good to meet you.', then: [{ say: 'clerk', text: name + '. Good to meet you, too. Go carefully out there, will you? I hate crossing names out.' }] },
+          { label: name + '. That\'s all you need.', then: [{ say: 'clerk', text: name + '. No town after it? Well, that\'s your business. You\'re welcome here all the same.' }] },
+          { label: 'Write what you like.', then: [{ say: 'clerk', text: 'Then I\'ll put "a friend." There aren\'t many of those in here.' }] }),
         // the Crown: the Interval, and nobody says how long
         { narrate: 'Behind him, a crier is nailing a notice to the post by the well.' },
         { focus: 'crier' }, { face: 'crier', to: 'down' }, ...look('crier'), { face: 'carter', to: 'crier' }, { face: 'sister', to: 'crier' },
@@ -228,7 +228,7 @@
         { narrate: 'Up on the ridge, two riders under a torn banner sit their horses and watch the crossroads. Then they turn away.' },
         { exit: 'rider1', to: [8, 0], wait: false }, { exit: 'rider2', to: [10, 0] }, { zoom: 4.8, at: 'p0', ms: 2000 },
         { say: 'clerk', text: 'Broken Banner. Deserters or heroes, depends who you ask. Don\'t wave. They remember faces.' },
-        talk({ label: 'Heroes to someone, then. Most people are.', then: [{ say: 'clerk', text: 'Debtors to someone, too. I\'d rather count them.' }] },
+        talk({ label: 'Heroes to someone, then. Most people are.', then: [{ say: 'clerk', text: 'Maybe so. They\'ve mothers somewhere, same as the rest of us.' }] },
           { label: 'And what do you say they are?', then: [{ say: 'clerk', text: 'I say they don\'t pay the toll.' }] },
           { label: 'I wasn\'t going to wave.', then: [{ say: 'clerk', text: 'Good. A face kept to yourself is a cheap one.' }] }),
         // and you, with no colours

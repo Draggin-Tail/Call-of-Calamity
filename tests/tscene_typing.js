@@ -27,7 +27,7 @@ for(const [w,h,o] of [[390,664,'portrait'],[780,350,'landscape']]){
   await p.evaluate(()=>{TXT.set(3)});
   // Auto waits for the line, then goes on; at Instant the line is whole at once
   for(let i=0;i<30;i++){const on=await p.evaluate(()=>Battle.sceneState().speaker==='clerk'&&document.getElementById('scDlg').classList.contains('on'));if(on)break;await p.evaluate(()=>document.getElementById('scn').click());await p.waitForTimeout(400)}
-  c=await box();ok(!c.typing&&/halfpenny/.test(c.shown)&&c.rest==='',o+': Instant shows the clerk\'s line whole');
+  c=await box();ok(!c.typing&&/The toll can wait/.test(c.shown)&&c.rest==='',o+': Instant shows the clerk\'s line whole');
   await p.evaluate(()=>{TXT.set(2)});const i0=await p.evaluate(()=>Battle.sceneState().i);
   await p.evaluate(()=>document.getElementById('scAuto').click());
   await p.waitForFunction(i=>Battle.sceneState().i>i,i0,{timeout:15000});ok(true,o+': Auto moves on by itself');
