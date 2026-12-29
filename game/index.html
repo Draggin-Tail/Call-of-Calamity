@@ -333,6 +333,7 @@ body{display:block}
 <script src="fx_boss.js"></script>
 <script src="fx_incant.js"></script>
 <script src="fx_recipes.js"></script>
+<script src="ground_marks.js"></script>
 <script src="fx.js"></script>
 <script src="sprites.js"></script>
 <script src="data/relic_fights.js"></script>
@@ -2484,14 +2485,15 @@ function groundList(){
   const L=[],mine=t=>t===VIEWER;
   for(const q of holyGround)L.push({kind:'holy',x:q.x,y:q.y,mine:mine(q.team)});
   for(const q of mires)L.push({kind:'mire',x:q.x,y:q.y,mine:mine(q.team)});
-  for(const q of wilds)L.push({kind:q.kind,x:q.x,y:q.y,mine:mine(q.team)});
+  if(window.GSTYLE){if(GSTYLE==='b'){const seen=new Set();for(const q of wilds){if(seen.has(q))continue;const P=patchOf(wilds.filter(e=>e.kind===q.kind&&e.team===q.team&&e.turns===q.turns),q.x,q.y);P.forEach(e=>seen.add(e));const ax=P.reduce((a,e)=>a+e.x,0)/P.length,ay=P.reduce((a,e)=>a+e.y,0)/P.length,m=P.reduce((a,e)=>Math.hypot(e.x-ax,e.y-ay)<Math.hypot(a.x-ax,a.y-ay)?e:a);L.push({kind:m.kind,x:m.x,y:m.y,mine:mine(m.team),small:.7})}}}
+  else for(const q of wilds)L.push({kind:q.kind,x:q.x,y:q.y,mine:mine(q.team)});
   for(const q of storms)L.push({kind:'storm',x:q.x,y:q.y,mine:mine(q.team),radius:q.radius});
   for(const q of rods)L.push({kind:'rod',x:q.x,y:q.y,mine:mine(q.team)});
   for(const q of wells)L.push({kind:'well',x:q.x,y:q.y,mine:mine(q.team),radius:q.radius});
   for(const q of walls)L.push({kind:'wall',x:q.x,y:q.y,mine:mine(q.team)});
   for(const q of banners)L.push({kind:'banner',x:q.x,y:q.y,mine:mine(q.team)});
   for(const q of oils)L.push({kind:'oil',x:q.x,y:q.y,mine:mine(q.team)});
-  for(const q of traps)if(mine(q.team))L.push({kind:'trap',x:q.x,y:q.y,mine:true});
+  if(!window.GSTYLE)for(const q of traps)if(mine(q.team))L.push({kind:'trap',x:q.x,y:q.y,mine:true});
   try{for(const [k,z] of songZones())L.push({kind:'song',x:+k.split(',')[0],y:+k.split(',')[1],mine:z===VIEWER})}catch(e){}
   if(HZ)for(const [k,kind] of hzLit(ROUND()))L.push({kind:'hz_'+kind,x:+k.split(',')[0],y:+k.split(',')[1],mine:false});
   return L;
@@ -2808,6 +2810,7 @@ function boardSig(mm,tg,stl,A,w,hh,dpr){
     OBJ&&OBJ.set?[...OBJ.set].join(' '):'',PL?[PL.sel?PL.sel.x+','+PL.sel.y:'',POS.P.join(' ')].join('|'):'',HZ?ROUND():'',
     traps.filter(q=>q.team===VIEWER||q.seen===VIEWER).map(q=>q.x+','+q.y+','+q.a).join(' '),walls.concat(banners,oils).map(q=>q.x+','+q.y+','+q.team).join(' '),oils.length,holyGround.map(q=>q.x+','+q.y+','+q.team).join(' '),rains.map(q=>[...q.tiles].join(' ')+q.team+q.kind).join('|'),mires.map(q=>q.x+','+q.y+','+q.team).join(' '),wilds.map(q=>q.x+','+q.y+','+q.team+','+q.kind+','+q.turns).join(' '),rods.concat(storms).map(q=>q.x+','+q.y+','+q.team+','+q.turns).join(' '),[...songZones()].join(' '),wells.map(q=>q.x+','+q.y+','+q.team+','+q.radius).join(' '),corpses.map(q=>q.x+','+q.y).join(' '),rifts.map(q=>q.x+','+q.y+','+q.team).join(' '),U.join(';')].join('#');
 }
+const patchOf=(L,x,y)=>{const out=[L.find(q=>q.x===x&&q.y===y)];for(const c of out)for(const [a,b] of NB6(c.x,c.y)){const q=L.find(e=>e.x===a&&e.y===b);if(q&&!out.includes(q))out.push(q)}return out};
 const WILD_LOOK={thorn:{g:'✱',rgb:'120,200,110'},burn:{g:'♨',rgb:'255,140,60'},vine:{g:'§',rgb:'80,180,150'},briar:{g:'❋',rgb:'170,190,80'}};
 function songZones(){const m=new Map();if(units)for(const u of alive())for(const s of u.songs||[])if(AB[s.a].k==='dmg')for(const [x,y] of SH.footprint(AB[s.a],u,s,inb))m.set(x+','+y,u.baseTeam);return m} // where damage songs will sound again
 // a giant on the board needs more sky above the far row, or its raised fists are cut off
@@ -3189,7 +3192,11 @@ function drawBoard(mm,tg,stl,A){
     else if(wl){const c=wl.team===VIEWER?'#8fb8e0':'#e0907a';poly(HX,wl.team===VIEWER?'rgba(110,160,210,.34)':'rgba(210,120,100,.34)',c,3.5);g.fillStyle=c;g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('▦',cx+R*.55,cy+R*.05)}
     if(bn){g.fillStyle=bn.team===VIEWER?'#8fb8e0':'#e0907a';g.font=`700 ${Math.round(R*.66)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',cx-R*.5,cy+R*.1)}
     const wd=wilds.length&&wilds.find(q=>q.x===x&&q.y===y);
-    if(wd){const mineT=wd.team===VIEWER&&wd.kind!=='thorn'&&wd.kind!=='burn',W=WILD_LOOK[wd.kind];poly(HX,`rgba(${W.rgb},.26)`,mineT?`rgba(${W.rgb},.9)`:'rgba(255,110,130,.9)',1.5);g.fillStyle=`rgb(${W.rgb})`;g.font=`700 ${Math.round(R*.44)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(W.g+wd.turns,cx+R*.42,cy+R*.28)} // Wilds, vines and briars; a red edge marks the foe's
+    if(wd&&window.GSTYLE){const W=WILD_LOOK[wd.kind],mineT=wd.team===VIEWER&&wd.kind!=='thorn'&&wd.kind!=='burn',same=q=>q.kind===wd.kind&&q.team===wd.team&&q.turns===wd.turns,col=mineT?`rgb(${W.rgb})`:'#ff6e82';
+      if(GSTYLE!=='c')GMARK.paint(g,wd.kind,{at:(a,b)=>P2(wx+a,wy+b,d),R,x,y});poly(HX,`rgba(${W.rgb},${GSTYLE==='c'?.16:.1})`);
+      const ps=patchOf(wilds.filter(same),x,y);GMARK.edge(g,HX,NB6(x,y).map(([a,b])=>!ps.some(q=>q.x===a&&q.y===b)),col,2);
+      const m=ps.reduce((a,b)=>b.y>a.y||b.y===a.y&&b.x<a.x?b:a);if(m.x===x&&m.y===y)GMARK.badge(g,cx-R*.4,cy+R*.3,R,wd.turns,col)}
+    else if(wd){const mineT=wd.team===VIEWER&&wd.kind!=='thorn'&&wd.kind!=='burn',W=WILD_LOOK[wd.kind];poly(HX,`rgba(${W.rgb},.26)`,mineT?`rgba(${W.rgb},.9)`:'rgba(255,110,130,.9)',1.5);g.fillStyle=`rgb(${W.rgb})`;g.font=`700 ${Math.round(R*.44)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(W.g+wd.turns,cx+R*.42,cy+R*.28)} // Wilds, vines and briars; a red edge marks the foe's
     if(ICE.has(k)&&ICE.get(k).turns===Infinity){if(!(TXF&&texTop(C,'snow',d,'rgba(120,195,240,.42)')))poly(HX,'rgba(196,228,246,.95)');poly(HX,null,'rgba(240,250,255,.5)',1)} // river ice
     else if(ICE.has(k)){poly(HX,'rgba(214,240,252,.86)','#f4fcff',1.5);g.strokeStyle='rgba(120,170,200,.8)';g.lineWidth=1;ln2([cx-R*.4,cy-R*.1],[cx-R*.05,cy+R*.05]);ln2([cx-R*.05,cy+R*.05],[cx+R*.12,cy-R*.16]);ln2([cx-R*.05,cy+R*.05],[cx+R*.3,cy+R*.18])}
     const mr=mires.length&&mires.find(q=>q.x===x&&q.y===y);
@@ -3211,7 +3218,8 @@ function drawBoard(mm,tg,stl,A){
     const ol=oils.find(q=>q.x===x&&q.y===y);
     if(ol){poly(HX,'rgba(40,24,8,.5)','rgba(190,140,60,.8)',1.5);g.fillStyle='#d8a85a';g.font=`700 ${Math.round(R*.42)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('●',cx+R*.5,cy-R*.2)}
     const trp=traps.find(q=>q.x===x&&q.y===y&&(q.team===VIEWER||q.seen===VIEWER));
-    if(trp){g.fillStyle='rgba(226,178,76,.9)';g.font=`700 ${Math.round(R*.62)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(AB[trp.a].persist?'▲':'⚠',cx,cy+R*.05)} // only the owner's team can see a trap
+    if(trp&&window.GSTYLE)GMARK.paint(g,'trap',{at:(a,b)=>P2(wx+a,wy+b,d),R,x,y});
+    else if(trp){g.fillStyle='rgba(226,178,76,.9)';g.font=`700 ${Math.round(R*.62)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(AB[trp.a].persist?'▲':'⚠',cx,cy+R*.05)} // only the owner's team can see a trap
     if(castAt.has(k)){g.fillStyle='#d6c2ff';g.font=`${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✦',cx-R*.55,cy+R*.05)}
     if(hz)for(const q of polys)poly(q,`rgba(150,178,214,${hz*.8})`);
     clipOff();let eup=0;
