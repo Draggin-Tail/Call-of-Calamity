@@ -285,7 +285,7 @@
         C.relNews(st, 'The ' + by + ' has taken ' + sn + ' at ' + T + (side && !a.direct ? ', with your help' : '') + '. ' + cap1(C.stageName(a)) + ' is next.', 'attack', { at: a.target, quiet: !!side, who: [a.by, a.on] });
         return { won: true, taken: false, stage: stage, stages, stageName: sn, side: side || null };
       }
-      drop(st, a); bleed(st, a.from);
+      drop(st, a); bleed(st, a.from); if (C.onBattlefield) C.onBattlefield(st, a.target, a.by, a.on);   // the field it leaves behind (data/rumor_finds.js)
       let fell = null;
       if (won) { const wasCap = isCap(a.target); take(st, a); C.relNews(st, T + ' has fallen to the ' + by + (side && !a.direct ? ', with your help.' : '.'), 'attack', { at: a.target, quiet: !!side, who: [a.by, a.on] });
         if (wasCap && (!holdsOther(st, a.on, null) || tn(st, 'capitalFalls', false))) fell = wipeOut(st, a.on, a.by, side === 'attack', a.target, a); }
