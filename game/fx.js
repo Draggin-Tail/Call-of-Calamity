@@ -643,7 +643,7 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
     if (!ctx || !ctx.host) return;
     if (!ban) {
       const st = document.createElement('style');
-      st.textContent = '#fxban{position:fixed;left:50%;transform:translateX(-50%);z-index:40;width:min(92vw,460px);padding:8px 14px;text-align:center;pointer-events:none;' +
+      st.textContent = '#fxban{position:fixed;left:50%;transform:translateX(-50%);z-index:40;width:min(calc(var(--vw,1vw)*92),460px);padding:8px 14px;text-align:center;pointer-events:none;' +
         'background:rgba(16,24,34,.86);border:1px solid rgba(217,178,90,.7);border-radius:6px;box-shadow:inset 0 0 0 3px rgba(12,19,27,.9),inset 0 0 0 4px rgba(217,178,90,.22),0 8px 22px rgba(0,0,0,.5);' +
         'opacity:0;transition:opacity .12s}#fxban.on{opacity:1}#fxban b{display:block;color:#e2b24c;font:700 15px Palatino,Georgia,serif;letter-spacing:.05em}' +
         '#fxban i{display:block;margin-top:3px;color:#e9e4d3;font:italic 13px Palatino,Georgia,serif}#fxban i:empty{display:none}';

@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{padding:0;}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* ---- Scenes (design/cinematics.md): letterbox, dialogue box with a tail to the speaker, Log / Auto / Skip ---- */
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="screen_scale.js"></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{padding:0;}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* ---- Scenes (design/cinematics.md): letterbox, dialogue box with a tail to the speaker, Log / Auto / Skip ---- */
 #app.scene #top,#app.scene #bar,#app.scene #obj,#app.scene #hud{display:none!important}
 #app.scene{--padT:64px;--padB:40px;--padL:0px;--padR:0px}
 #scn{position:fixed;inset:0;z-index:40;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;--sg:#e2b24c;--serif:'Cardo','Palatino Linotype',Palatino,Georgia,serif;color:#e9e4d3}
@@ -7,7 +7,7 @@
 #scn .lbb{bottom:0;height:calc(34px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px #000}
 #scn .pl{flex:1;min-width:0;display:flex;flex-direction:column}#scn .pl i{font:italic 600 17px var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#scn .pl small{font:700 9px system-ui;letter-spacing:.16em;text-transform:uppercase;color:#9aa3ad}
 #scn .lbt .sb{background:#0c131b;border:1px solid rgba(226,178,76,.7);color:#e9e4d3;border-radius:6px;font:700 12px system-ui;min-height:34px;padding:4px 10px}#scn .lbt .sb.on{background:var(--sg);color:#10161d}
-#scn .dlg{position:absolute;z-index:2;display:none;width:min(94vw,460px);gap:10px;padding:10px 12px;background:rgba(16,24,34,.96);border:1px solid rgba(217,178,90,.7);border-radius:6px;box-shadow:inset 0 0 0 3px rgba(12,19,27,.9),inset 0 0 0 4px rgba(217,178,90,.22),0 8px 22px rgba(0,0,0,.6)}
+#scn .dlg{position:absolute;z-index:2;display:none;width:min(calc(var(--vw,1vw)*94),460px);gap:10px;padding:10px 12px;background:rgba(16,24,34,.96);border:1px solid rgba(217,178,90,.7);border-radius:6px;box-shadow:inset 0 0 0 3px rgba(12,19,27,.9),inset 0 0 0 4px rgba(217,178,90,.22),0 8px 22px rgba(0,0,0,.6)}
 #scn .dlg.on{display:flex}#scn .dlg.nar{background:rgba(6,9,13,.94);text-align:center}
 #scn .dlg .pt img,#scn .dlg .pt span{width:64px;height:64px;display:grid;place-items:center;image-rendering:pixelated;border:1px solid #000;border-radius:3px;background:#0b1118;font:700 22px var(--serif)}
 #scn .dlg .tx{flex:1;min-width:0}
@@ -26,13 +26,13 @@
 .scfx{position:absolute;inset:0;z-index:5;background:#000;opacity:0;pointer-events:none;transition:opacity .45s ease;display:grid;place-items:center;text-align:center}.scfx.on{opacity:1}#scn.intro .scfx,#scn.closing .scfx{pointer-events:auto}
 .scveil{position:fixed;z-index:60}
 .scfx .ttl{opacity:0;transform:translateY(8px);transition:opacity .5s ease,transform .7s ease-out;padding:0 24px;max-width:560px}.scfx .ttl.on{opacity:1;transform:none}
-.scfx .ttl i{display:block;font:italic 600 clamp(28px,8vmin,46px)/1.15 var(--serif);color:#f1e7cb;text-shadow:0 2px 14px rgba(226,178,76,.35)}
-.scfx .ttl hr{border:0;height:1px;width:min(70vw,340px);margin:12px auto;background:linear-gradient(90deg,transparent,var(--sg),transparent);transform:scaleX(0);transition:transform .8s ease-out}.scfx .ttl.on hr{transform:scaleX(1)}
+.scfx .ttl i{display:block;font:italic 600 clamp(28px,calc(min(var(--vh,1vh),var(--vw,1vw))*8),46px)/1.15 var(--serif);color:#f1e7cb;text-shadow:0 2px 14px rgba(226,178,76,.35)}
+.scfx .ttl hr{border:0;height:1px;width:min(calc(var(--vw,1vw)*70),340px);margin:12px auto;background:linear-gradient(90deg,transparent,var(--sg),transparent);transform:scaleX(0);transition:transform .8s ease-out}.scfx .ttl.on hr{transform:scaleX(1)}
 .scfx .ttl small{display:block;font:700 11px system-ui;letter-spacing:.34em;text-transform:uppercase;color:#9aa3ad;padding-left:.34em}
 .scfx .ttl .own{display:inline-flex;align-items:center;gap:10px;margin-top:18px;font:600 17px var(--serif);color:#e9e4d3}
 .scfx .ttl .own::before,.scfx .ttl .own::after{content:'';width:9px;height:9px;transform:rotate(45deg);background:var(--own);box-shadow:0 0 0 1px rgba(241,231,203,.65)}
 #scn .slog.on{display:block}#scn .slog>b{display:block;font:700 10px system-ui;letter-spacing:.16em;color:var(--sg);margin-bottom:6px}#scn .slog em{font-style:normal;color:var(--sg);font-weight:700}#scn .slog .sb{margin-top:8px}
-@media (orientation:landscape){#app.scene{--padT:44px;--padB:22px}#scn .lbt{height:calc(40px + env(safe-area-inset-top));padding-top:calc(env(safe-area-inset-top) + 3px);padding-bottom:3px}#scn .lbb{height:calc(18px + env(safe-area-inset-bottom))}#scn .pl{flex-direction:row;align-items:baseline;gap:10px}#scn .dlg{width:min(52vw,440px)}#scn .slog{top:46px;bottom:20px}#scn .dlg .pt img,#scn .dlg .pt span{width:54px;height:54px}#scn .dlg p{font-size:15px}}
+@media (orientation:landscape){#app.scene{--padT:44px;--padB:22px}#scn .lbt{height:calc(40px + env(safe-area-inset-top));padding-top:calc(env(safe-area-inset-top) + 3px);padding-bottom:3px}#scn .lbb{height:calc(18px + env(safe-area-inset-bottom))}#scn .pl{flex-direction:row;align-items:baseline;gap:10px}#scn .dlg{width:min(calc(var(--vw,1vw)*52),440px)}#scn .slog{top:46px;bottom:20px}#scn .dlg .pt img,#scn .dlg .pt span{width:54px;height:54px}#scn .dlg p{font-size:15px}}
 </style></head><body>
 <title>Call of Calamity</title>
 <style>
@@ -107,10 +107,10 @@ button.a.dis{opacity:.35}
 #ask.nudge{animation:asknudge .3s}@keyframes asknudge{40%{transform:scale(1.07)}}
 /* What a status tag means: hold one, on a card or on the Status screen */
 #why{position:fixed;inset:0;z-index:60;background:rgba(4,8,12,.35);-webkit-user-select:none;user-select:none}
-#why>div{position:absolute;width:min(270px,calc(100vw - 16px));box-sizing:border-box;padding:11px 13px 12px;color:#e9e4d3;background:linear-gradient(100deg,rgba(22,34,47,.98),rgba(30,48,64,.98));border:1px solid var(--gold);border-radius:9px;box-shadow:0 6px 20px #000c}
+#why>div{position:absolute;width:min(270px,calc(calc(var(--vw,1vw)*100) - 16px));box-sizing:border-box;padding:11px 13px 12px;color:#e9e4d3;background:linear-gradient(100deg,rgba(22,34,47,.98),rgba(30,48,64,.98));border:1px solid var(--gold);border-radius:9px;box-shadow:0 6px 20px #000c}
 #why h4{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:700 17px Palatino,Georgia,serif;color:#9fe3a6}#why .bad h4{color:#ff9a8a}#why h4 small{flex:none;font:700 10px system-ui;letter-spacing:.08em;text-transform:uppercase}
 #why p{margin:6px 0 8px;font:400 13.5px/1.4 system-ui}#why p:last-child{margin-bottom:0}#why .rw{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px solid #ffffff22;font:600 13px system-ui}#why .rw span{color:#c3d0da}
-#tip{position:fixed;display:none;z-index:30;pointer-events:none;background:var(--panel);border:1px solid var(--gold);border-radius:8px;padding:9px 12px;font-size:13px;line-height:1.4;white-space:pre-line;width:max-content;max-width:min(340px,calc(100vw - 16px));box-shadow:0 4px 16px #000a}
+#tip{position:fixed;display:none;z-index:30;pointer-events:none;background:var(--panel);border:1px solid var(--gold);border-radius:8px;padding:9px 12px;font-size:13px;line-height:1.4;white-space:pre-line;width:max-content;max-width:min(340px,calc(calc(var(--vw,1vw)*100) - 16px));box-shadow:0 4px 16px #000a}
 button.end{grid-column:1/-1;background:var(--ally);color:#06141c;font-weight:700;justify-content:center}
 button.sm{min-height:0;padding:4px 10px}
 
@@ -174,7 +174,7 @@ body{display:block}
 #top{position:absolute;z-index:7;top:calc(6px + env(safe-area-inset-top));right:8px;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 #top h1{display:none}
 #mnb{width:40px;height:40px;min-height:0;padding:0;border-radius:50%;justify-content:center;font:700 18px system-ui;background:var(--frame);border-color:var(--fline)}
-#top>span{display:none;flex-direction:column;align-items:stretch;gap:6px;padding:8px;max-width:220px;max-height:calc(100vh - 60px);overflow-y:auto}
+#top>span{display:none;flex-direction:column;align-items:stretch;gap:6px;padding:8px;max-width:220px;max-height:calc(calc(var(--vh,1vh)*100) - 60px);overflow-y:auto}
 #top.open>span{display:flex}
 #top>span>button{min-height:38px;justify-content:center;white-space:normal;text-align:center}
 #bar{position:absolute;z-index:6;top:calc(6px + env(safe-area-inset-top));left:8px;max-width:calc(100% - 66px);padding:4px 6px;gap:4px;align-items:center}
@@ -220,7 +220,7 @@ body{display:block}
 #app.placing{--padB:330px}
 /* Confirm step: your card, the forecast, the target's card. The answer is given beside the target (#ask), so the menu goes */
 #app.confirming #info{display:none}
-#app.confirming #cards>.uc.now{order:1}#app.confirming #cards>.pred{order:2;margin:0 34px;max-height:34vh;overflow-y:auto}#app.confirming #cards>.uc{order:3}
+#app.confirming #cards>.uc.now{order:1}#app.confirming #cards>.pred{order:2;margin:0 34px;max-height:calc(var(--vh,1vh)*34);overflow-y:auto}#app.confirming #cards>.uc{order:3}
 /* The chosen tile's height, top right */
 #app>#hgt{position:absolute;z-index:4;right:8px;top:calc(54px + env(safe-area-inset-top));width:52px;text-align:center;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none}
 #hgt small{display:block;font:700 10px system-ui;letter-spacing:.08em;text-transform:uppercase}#hgt b{font:700 34px/34px Palatino,Georgia,serif;color:#9fe3a6}
@@ -247,7 +247,7 @@ body{display:block}
   #obj{max-width:210px}
   #app.confirming #hud{flex-direction:column;align-items:stretch;justify-content:flex-end}
   #app.confirming #cards{order:3;width:auto;flex-direction:row;align-items:flex-end}
-  #app.confirming #cards>.uc{flex:0 1 347px}#app.confirming #cards>.pred{flex:1 1 150px;min-width:150px;max-width:340px;align-self:center;margin:0;max-height:52vh}
+  #app.confirming #cards>.uc{flex:0 1 347px}#app.confirming #cards>.pred{flex:1 1 150px;min-width:150px;max-width:340px;align-self:center;margin:0;max-height:calc(var(--vh,1vh)*52)}
   .atk{left:174px;max-width:330px}.pred .fp{flex-wrap:wrap;gap:0 10px;padding:4px 18px}.pred .ex,.pred .pr{margin:2px 4px 0}
   /* a second card stands across from yours */
   #app.inspecting #cards,#app.foeturn #cards.two{order:3;width:100%;flex-direction:row;justify-content:space-between}#app.inspecting #cards>.uc,#app.foeturn #cards.two>.uc{flex:0 1 400px}
@@ -2815,9 +2815,9 @@ const headroom=()=>HEADROOM+Math.max(units&&units.some(big)?2.4:0,tallTop());
 function tallTop(){if(!window.PROPART||VMODE==='top'||ARENA)return 0;let m=0;const {my}=extent();
   for(const k in PROPS){const up=PROPART.high(PROPS[k]);if(up<=2.8)continue;const [x,y]=k.split(',').map(Number),[wx,wy]=wpos(x,y),ry=rot(wx-CEN.x,wy-CEN.y,VIEW.a)[1];m=Math.max(m,up-(ry+my)*KY-(MAXH-hv(x,y))*LV)}
   return m}
-const HEXR=()=>(upright()?38:33.4)*Math.max(1,Math.min(1.6,Math.min(innerWidth,innerHeight)/430)); // a hex's radius at the default zoom (user, 2026-12-22: about 1.1x the board art upright, .95x sideways)
+const HEXR=()=>{const s=GAME_SCALE.s;return(upright()?38:33.4)*Math.max(1,Math.min(1.6,Math.min(innerWidth,innerHeight)*s/430))/Math.max(1,s)}; // a hex's radius at the default zoom (user, 2026-12-22: about 1.1x the board art upright, .95x sideways)
 function drawBoard(mm,tg,stl,A){
-  const cv=$('cv'),bww=boardBase(),dpr0=DRAFT?1:Math.min(2,window.devicePixelRatio||1),th=VIEW.a,{mx,my}=extent();
+  const cv=$('cv'),bww=boardBase(),dpr0=DRAFT?1:Math.min(Math.max(2,2*GAME_SCALE.s),(window.devicePixelRatio||1)*GAME_SCALE.s),th=VIEW.a,{mx,my}=extent();
   const zfit=SCENE&&LANDS.length?1:Math.max(1,mx/EXT8.mx),zmin=SCENE||PL?zfit:Math.max(1,HEXR()*(2*mx+.3)/bww); // a battle opens at a set hex size, whatever the map's
   ZMAX=Math.max(4,zmin*1.3);const zoom=Math.min(SCENE&&LANDS.length?6:ZMAX,ZOOM===null?zmin:Math.max(1,ZOOM)),w=Math.round(bww*zoom);ZEFF=zoom;if(cv.style.width!==w+'px')cv.style.width=w+'px';
   {const b=$('bw'),M=!SCENE&&!PL&&zoom>1.02?[.36*b.clientHeight,.6*b.clientWidth,.45*b.clientHeight,.4*b.clientWidth].map(v=>Math.round(v)+'px').join(' '):'';if(cv.dataset.m!==M){cv.dataset.m=M;cv.style.margin=M}} // room to pan any tile out from under the panels
