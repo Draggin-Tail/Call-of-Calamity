@@ -354,10 +354,12 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
       return [c[0], c[1], fxScale(A[2]) * size, Math.atan2(n[1] - c[1], n[0] - c[0]) + (o.spin ? (now() - h.t0) / 60 * o.spin * Math.PI / 180 : 0)];
     }, { loop: true, delay: at, speed: 1 / (sp() || 1) });
   }
+  const swing = k => /^(melee\/(?!shadow-claw)|scifi\/laser-sword)/.test(k); // art of a blade or shield in the hand
   function recipe(u, id, A, aim, Q) { // plays it; returns the real ms until the hit on the aimed tile
     if (Q.hide && ctx.mine && !ctx.mine(u)) return 0; // a trap moved, a double stepping out: the other side is told nothing
     const self = A.k === 'self', foe = Q.foe || (!Q.ally && (A.k === 'dmg' || A.k === 'debuff'));
     const from = leapt.get(u), o0 = Q.o === 'quarry' && u.quarry ? { x: u.quarry.x, y: u.quarry.y } : Q.rush && from && now() - from.t < 900 ? from : u.orderFor && u.orderFor.x !== undefined ? { x: u.orderFor.x, y: u.orderFor.y } : { x: u.x, y: u.y };
+    let link = null; try { link = window.GAME_LOADOUT && GAME_LOADOUT.linkOf && GAME_LOADOUT.linkOf(u); } catch (e) { } // the Ascetic's linked ally, for what flows to them
     const U = { x: u.x, y: u.y }, X = (a, b) => pt(b.x, b.y, 0)[0] - pt(a.x, a.y, 0)[0], left = X(Q.rush ? o0 : U, aim) < -1, D = (a, b) => ctx.dist(a, b);
     let tiles = [[aim.x, aim.y]]; if (A.area && ctx.footprint) { try { tiles = ctx.footprint(u, A, aim) || tiles; } catch (e) { } }
     const side = v => v && v !== u && (!v.team || (v.team !== u.team) === !!foe);
@@ -379,18 +381,23 @@ let lookSeed = 54321; const lookRnd = () => { lookSeed = (lookSeed * 1664525 + 1
       many.forEach((p, j) => { for (let i = 0; i < (sh.n || 1); i++) { const v = (i - ((sh.n || 1) - 1) / 2) * (sh.gap ? .2 : 0); fly(sh.k, spotOf('b', U.x, U.y, (left ? -1 : 1) * .5, y0 + v), spotOf(sh.to || 'b', p.x, p.y, 0, v), H + T(i * (sh.gap || 0) + j * (Q.gap || 0)), dur(p), sh.s || 1, sh); } });
       const d0 = dur(to); at = p => (sh.each ? dur(p) - d0 : 0); H += d0;
     }
+    const bow = !sh && !ln && !Q.rush && !A.area && !!A.wr && A.k !== 'self' && !!(u.wpn && u.wpn.ranged); // a weapon-range skill with a bow or gun in hand: the weapon's own missile, in the skill's colour, in place of the swing
+    if (bow) {
+      const c = ((Q.L || []).find(l => swing(l[0]) && l[0].includes('#')) || [''])[0].split('#')[1], dur = T(110 + D(U, aim) * 45), k = S(u.wpn.family + 'Flight') || S('arrowFlight');
+      H = Math.max(H, dur); if (k) fly(k + (c ? '#' + c : ''), spotOf('b', U.x, U.y, (left ? -1 : 1) * .5, 0), spotOf('b', aim.x, aim.y, 0, 0), H - dur, dur, 1);
+    }
     const t0 = p => ln ? H + at(p) : H + at(p) + T(hit.indexOf(p) * (Q.gap || (A.area ? 70 : 0)));
-    for (const [key, w, t, size, o] of Q.L || []) {
+    for (const [key, w, t1, size, o] of Q.L || []) { if (bow && swing(key)) continue; const t = bow && w[0] === 't' && !key.startsWith('status/') ? Math.max(t1, -60) : t1; // nothing bursts before the arrow is there
       const dx = ((o && o.dx) || 0) * (left ? -1 : 1), dy = (o && o.dy) || 0, y = w[1];
       if (w[0] === 't') hit.forEach(p => layer(key, Math.max(0, t0(p) + T(t)), size, spotOf(y, p.x, p.y, dx, dy), o, left));
       else if (w[0] === 'w') tiles.forEach(([x, y], i) => layer(key, Math.max(0, H + T(t + i * (Q.gap || 70))), size, spotOf(w[1], x, y, dx, dy), o, left)); // every hex it covers
       else if (w[0] === 'm') { // half way along a charge, laid along its path
         const n = D(o0, U); if (!n) continue; const a = spotOf(y, o0.x, o0.y, 0, dy), b = spotOf(y, U.x, U.y, 0, dy), [x1, y1] = a(), [x2, y2] = b();
         layer(key, Math.max(0, H + T(t)), size * Math.max(.6, Math.min(1.3, n / 3)), () => { const p = a(), q = b(); return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, p[2], 1]; }, Object.assign({}, o, { ang: Math.atan2(y2 - y1, Math.abs(x2 - x1)) }), x2 < x1);
-      } else { const p = w[0] === 'u' ? U : w[0] === 'o' ? o0 : aim; layer(key, Math.max(0, (w[0] === 'a' && ln ? t0(aim) : H) + T(t)), size, spotOf(y, p.x, p.y, dx, dy), o, left); }
+      } else { const p = w[0] === 'u' ? U : w[0] === 'o' ? o0 : w[0] === 'l' ? link : aim; if (!p) continue; layer(key, Math.max(0, (w[0] === 'a' && ln ? t0(aim) : H) + T(t)), size, spotOf(y, p.x, p.y, dx, dy), o, left); }
     }
     for (const [key, a, b, t, dur, size, o] of Q.F || []) { // smaller flights: life pulled back, a coin paid out
-      const P = (w, p) => w === 'u' ? U : w === 'o' ? o0 : w === 't' ? p : aim, n = (o && o.n) || 1;
+      if ((a === 'l' || b === 'l') && !link) continue; const P = (w, p) => w === 'l' ? link : w === 'u' ? U : w === 'o' ? o0 : w === 't' ? p : aim, n = (o && o.n) || 1;
       (a === 't' || b === 't' ? hit : [aim]).forEach(p => { for (let i = 0; i < n; i++) fly(key, a === 's' ? spotOf('b', p.x, p.y, -.7, -4) : spotOf('b', P(a, p).x, P(a, p).y, 0, (i - (n - 1) / 2) * .16), spotOf('b', P(b, p).x, P(b, p).y, 0, 0), Math.max(0, t0(p) + T(t + i * ((o && o.gap) || 110))), T(dur), size, o && o.arc ? Object.assign({}, o, { arc: i % 2 ? -o.arc : o.arc }) : o); });
     }
     if (Q.sh && FX.level) shake = { t0: now() + H + T(Q.sh[1] || 0), dur: T(240), amp: Q.sh[0] };
