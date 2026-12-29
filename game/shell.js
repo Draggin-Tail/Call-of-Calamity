@@ -844,7 +844,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     { const ms = C.mootState ? C.mootState(ST) : null; if (ms && ms.called && !ms.resolved && !ST.world.realm) put('crown_keep', 'goal', ms.open ? 'The Moot is sitting' : 'The Moot waits here'); }
     { const sm = C.summonsOpen && C.summonsOpen(ST); if (sm) put(sm.hall, 'goal', 'Summoned by ' + C.asksApi.mentorName(ST, sm.f)); }   // your faction's mentor sent for you
     { const fv = C.favorOpen && C.favorOpen(ST); if (fv) put(fv.at, 'goal', 'A favor for ' + fv.who); }   // a faction favor you agreed to (data/faction_asks.js)
-    if (C.findList) C.findList(ST).forEach(f => put(f.at, 'goal', f.title));   // heard of over a cup (data/rumor_finds.js)
+    if (C.findList) C.findList(ST).forEach(f => f.at && put(f.at, 'goal', f.title));   // heard of over a cup (data/rumor_finds.js)
     if (C.factionNext) C.factionNext(ST).forEach(x => { if (x.at) put(x.at, x.kind === 'offer' ? 'report' : x.kind === 'tryout' ? 'offer' : 'goal', fname(x.faction) + ': ' + (x.kind === 'offer' ? x.title + ' offered' : x.kind === 'induct' ? 'your induction' : 'a try-out')); });
     return m;
   }
@@ -1342,7 +1342,6 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const g = r.regular; if (g) { L.push(g.name + ', ' + g.desc.replace(/\.$/, '') + '.', ...spoken(g.name, g.line)); if (g.aside) L.push(...spoken(g.name, g.aside)); if (g.text) L.push(g.text); L.push(...ch(S.visibleChanges(ST, g.changes || []))); }
     if (r.wanderer) L.push(...spoken(r.wanderer.name, r.wanderer.text));
     const t = r.talk; if (t) L.push(t.who.charAt(0).toUpperCase() + t.who.slice(1) + (t.faction ? ', talking about ' + C.tvName(t.faction) : '') + ':', { who: 'A drinker', text: t.text }, t.narr + (t.saved ? ' (In your dossier.)' : ''));   // who and which faction, then the line
-    if (r.find) L.push({ who: r.find.who, text: r.find.text }, r.find.narr);   // the next piece of a torn map (data/rumor_finds.js)
     (sc.lines || []).forEach(l => L.push({ who: l.who, text: l.text })); if (sc.narr) L.push(sc.narr);
     if (sc.found && sc.found.length) L.push('On your map: ' + sc.found.join(', '));
     if (sc.choice) L.push(sc.choice.text);
@@ -2344,7 +2343,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       gs.steps.map(x => h('div', { class: x.done ? 'dim' : '', text: (x.done ? '\u2713 ' : (x === nx ? '\u25b6 ' : '\u25cb ')) + x.title })), nx ? h('div', { class: 'dim', style: 'margin-top:4px', text: nx.hint }) : null, nx && guideAt(nx.id) ? goLine(guideAt(nx.id), 'Next: go to') : null)); }
     const fx = C.factionNext ? C.factionNext(ST).filter(x => x.at || x.kind === 'progress') : [];
     const asks = askCards(); if (fx.length || asks.length) out.push(h('div', { class: 'sh-h', text: 'Your factions' }), asks, fx.map(factionStepCard));
-    const finds = C.findList ? C.findList(ST) : []; if (finds.length) out.push(h('div', { class: 'sh-h', text: 'Heard over a cup' }), finds.map(f => h('div', { class: 'card' }, h('b', { text: f.title }), h('div', { text: f.text }), h('div', { class: f.soon ? 'badc' : 'dim', text: f.time }), goLine(f.at, 'Next: go to'))));
+    const finds = C.findList ? C.findList(ST) : []; if (finds.length) out.push(h('div', { class: 'sh-h', text: 'Heard over a cup' }), finds.map(f => h('div', { class: 'card' }, h('b', { text: f.title }), h('div', { text: f.text }), f.at ? [h('div', { class: f.soon ? 'badc' : 'dim', text: f.time }), goLine(f.at, 'Next: go to')] : null)));
     const jobs = C.jobList(ST), act = jobs.filter(j => j.state === 'active').sort((a, b) => (b.ready ? 1 : 0) - (a.ready ? 1 : 0)), done = jobs.filter(j => j.state === 'done'), mine = C.contracts ? C.contracts(ST) : [];
     out.push(h('div', { class: 'sh-h', text: 'Active (' + (act.length + mine.length) + ')' }));
     if (!act.length && !mine.length) out.push(h('div', { class: 'card dim', text: 'Nothing taken on yet. A yellow ! on the map marks a place with work. Towns post jobs, and castles and halls post contracts for their own people. Tap one to see who is asking, and why.' }));

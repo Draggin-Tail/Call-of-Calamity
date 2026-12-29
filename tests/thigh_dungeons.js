@@ -18,7 +18,7 @@ for (const [id, [rec, n, min, uni, purse, again]] of Object.entries(LIST)) {
     for (let i = 0; i < 200; i++) { st.world.day++; st.inventory.gold = 999; const v = C.tavernVisit(st, town); if (st.world.flags['reveal_' + id]) { told = { text: JSON.stringify(v), map: C.isDiscovered(st, id) && C.isDiscovered(st, par) }; return true; } } return false; };
   const first = Math.max(1, rec - C.RUMOR_AHEAD);
   ok(d.name + ': any tavern, near or at the far end of the world, tells of it from level ' + first + ', 15 levels below it, and not before', rumour(rec) && rumour(first) && (first === 1 || !rumour(first - 1)));
-  ok(d.name + ': the talk names where it is and its level, and puts both places on the map', told && told.text.includes(C.NODES[par].name.replace(/^The /, 'the ')) && told.text.includes('level ' + rec) && told.map);
+  ok(d.name + ': the talk names where it is, says no level, and puts both places on the map', told && told.text.includes(C.NODES[par].name.replace(/^The /, 'the ')) && told.text.includes(C.dangerWords(at(id, rec), rec)) === false && !/level/i.test(told.text) && told.map);
   { const e = at(id, first); C.reveal(e, id); ok(d.name + ': a party that hears of it early may go in', C.dungeonFight(e, id) === 'dg_' + id + '_1'); }
   const st = at(id, rec); let last; const res = { won: true, turns: 6, kills: [], unitStats: {}, factionKills: {} }; let gold = 0;
   for (let i = 1; i <= 4; i++) { const e = C.dungeonFight(st, id); if (i === 4) gold = E(4).reward.gold; last = C.applyEncounterResult(st, e, null, res); }
