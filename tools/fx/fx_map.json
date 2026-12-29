@@ -1,4 +1,5 @@
 {
+  "_extra": ["impacts/block-guard", "impacts/parry", "explosions/barrel-explosion", "explosions/small-explosion", "ambient/rising-embers", "fire/fire-cast", "projectiles/holy-lance-flight", "projectiles/magic-missile:solar", "projectiles/water-bolt-flight", "projectiles/water-bolt-impact", "ui/mana-pickup", "impacts/crit-hit:void", "lightning/thunder-cloud", "wind/vacuum-pull", "nature/pollen-drift", "arcane/portal-summon:venom", "arcane/arcane-rain", "impacts/crater-impact", "ui/coin-pickup", "arcane/teleport-in", "lightning/chain-lightning"],
   "_ability": {
     "meteor": { "area": "fire/meteor-strike" },
     "void_lance": { "lineFly": "derived/void_lance" },
@@ -269,6 +270,7 @@
     "judged": "derived/judged", "quarry": "derived/quarry", "shield": "derived/shield", "taunt": "derived/taunt", "guard": "derived/guard",
     "unmovable": "derived/unmovable", "intercept": "derived/guard", "thorns": "derived/thorns", "standfast": "derived/steeled", "steeled": "derived/steeled",
     "farsight": "derived/watch", "orders": "derived/orders", "warded": "derived/warded", "evasion": "scifi/cloak-shimmer", "overwatch": "derived/watch",
+    "mx_strong": "ambient/magic-motes:solar", "mx_wide": "ambient/magic-motes:frost", "mx_fumes": "ambient/magic-motes:venom", "fire_tonic": "derived/ember_motes",
     "clarity": "ambient/magic-motes:frost", "deathSave": "holy/halo-crown", "charge": "ambient/magic-motes:solar",
     "rot": "derived/rot", "scorched": "derived/scorched", "frostbite": "derived/frostbite", "shock": "status/electrified",
     "static": "derived/static", "condemn": "derived/condemn", "gloom": "derived/gloom", "sickened": "derived/sickened",
@@ -296,6 +298,15 @@
   },
   "_doc_gaps": "Statuses and moves with no art of their own: pack sheets recoloured, cropped and rescaled in _derive (built as derived/<name>), plus one hand-made sheet (fear).",
   "_derive": {
+    "bk_wavy_purple": {"file": "bk_wavy_purple.png", "w": 62, "h": 46, "n": 30, "ms": 45, "px": 31, "py": 45, "loop": true},
+    "bk_wavy_blue": {"file": "bk_wavy_blue.png", "w": 44, "h": 44, "n": 30, "ms": 45, "px": 22, "py": 43, "loop": true},
+    "bk_impact_white": {"file": "bk_impact_white.png", "w": 64, "h": 66, "n": 9, "ms": 45, "px": 32, "py": 33, "loop": false},
+    "bk_big_hit": {"file": "bk_big_hit.png", "w": 84, "h": 83, "n": 6, "ms": 45, "px": 42, "py": 42, "loop": false},
+    "bk_electric_ring": {"file": "bk_electric_ring.png", "w": 42, "h": 42, "n": 30, "ms": 45, "px": 21, "py": 21, "loop": true},
+    "bk_blood_impact": {"file": "bk_blood_impact.png", "w": 58, "h": 50, "n": 25, "ms": 45, "px": 29, "py": 25, "loop": false},
+    "hand_knife": {"file": "hand_knife.png", "w": 17, "h": 7, "n": 1, "ms": 100, "px": 8, "py": 3, "loop": true},
+    "hand_keg": {"file": "hand_keg.png", "w": 20, "h": 25, "n": 1, "ms": 100, "px": 10, "py": 24, "loop": true},
+    "hand_shield": {"file": "hand_shield.png", "w": 22, "h": 29, "n": 1, "ms": 100, "px": 11, "py": 28, "loop": true},
     "void_lance": {"from": "projectiles/holy-lance-flight", "tint": [125, 60, 225], "scale": 1.6, "loop": true},
     "rift_foe": {"from": "shadow/void-rift", "tint": [235, 85, 150], "loop": true},
     "drain_wisp": {"from": "projectiles/magic-missile:spirit", "tint": [150, 235, 150], "loop": true},

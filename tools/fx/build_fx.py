@@ -5,6 +5,7 @@ Copies the lit/grid sheet of every effect named in fx_map.json into game/fx/ and
 Effects without impact_ms get the frame with the most visible pixels as their impact.
 Fields: w, h (cell), px, py (pivot), n (frames), ms (per frame), impact (ms to the hit), loop, ground (pivot on the ground),
 dir (faces right; flip toward the target), hold (frames that loop while a charge waits).
+_extra lists sheets only the layered recipes use (game/fx_recipes.js).
 The _derive section bakes new sheets, keyed derived/<name>, from a pack effect ("from") or a hand-made sheet in
 tools/fx/custom/ ("file", with w, h, n, ms, px, py): frames [a, b] (inclusive), pingpong (a..b..a, for a smooth loop),
 tint [r, g, b] (recolour, keeping the shading) or hue (degrees) / sat / val (multipliers), alpha, scale (nearest), ms, loop.
@@ -26,7 +27,7 @@ else:
 M = json.load(open(os.path.join(here, 'fx_map.json')))
 D = M.get('_derive', {})
 ids = sorted(({v for k, roles in M.items() if not k.startswith('_') for v in roles.values()} |
-              {v for roles in M.get('_ability', {}).values() for v in roles.values()}) - {'derived/' + k for k in D})
+              {v for roles in M.get('_ability', {}).values() for v in roles.values()} | set(M.get('_extra', []))) - {'derived/' + k for k in D})
 
 os.makedirs(os.path.join(game, 'fx'), exist_ok=True)
 index, missing = {}, []
