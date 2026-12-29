@@ -96,7 +96,7 @@
       return f;
     },
     paint(g, h, f, x, y, s, ang) {
-      const e = h.e, im = imgs[h.key]; if (!im || !im.ok) return;
+      const e = h.e, im = img(h.key); if (!im || !im.ok) return; // a recoloured sheet is made the first time it is drawn
       g.save(); g.imageSmoothingEnabled = false; g.globalAlpha = h.alpha;
       g.translate(Math.round(x), Math.round(y));
       if (h.flip) g.scale(-1, 1);
