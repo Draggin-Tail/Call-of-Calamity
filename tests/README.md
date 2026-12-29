@@ -85,6 +85,7 @@ NODE_PATH=$(npm root -g) node tparty_ui.js
 `tinstincts.js` (node) covers the monster instincts' weights (`data/instincts.js`); `tinstincts_ui.js` (browser) covers stealth, hit and run and the guardian's post in a real battle; `tinstincts_sim.js` (browser) prints creature win rates with instincts on and off (about 5 minutes).
 `tspawns.js` (node) covers the rolled road and wild fights (`data/spawns.js`) up to what reaches the field: size, rare finds, level, pay, and the fights that are not rolled; `tspawns_ui.js` (browser) covers scattered starts on every road, zone and place map, and a fight played out.
 | tdungeon | browser | pass |
+| thigh_dungeons | rules | pass |
 | tledge | browser | pass |
 | tterrain | node | pass |
 | tplaces (place maps: spawns, Jump 1 reach to every roof, bridges with no cliff, region copies, C.mapFor by place type) | node | pass |
