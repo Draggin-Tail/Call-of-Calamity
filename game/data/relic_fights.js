@@ -60,11 +60,12 @@
       { narrate: 'He holds the bowl in both hands. His hands are shaking. The water in it is perfectly still.' },
       { choose: [{ id: 'man', label: 'Speak to the man, not the saint.', hint: 'Ask about the first one he could not save.' }, { id: 'bargain', label: 'Offer to carry the bowl in his place.', hint: 'He might simply hand it over.' },
         { id: 'force', label: 'Enough. Take it from him.', hint: 'His circle is ready for that.' }], text: 'Aldous waits for your answer.' },
-      { say: 'aldous', text: 'Please do not hurt them. They will not feel it. I will.' }] });
+      { say: 'aldous', text: 'Please do not hurt them. They will not feel it. I will.' },
+      { narrate: 'Dunmore comes round the well with his blade out. Three of Sabine\'s Watchers meet him halfway, and they go down together among the crowd.' }] });
   const answers = {
     man: { lines: [{ who: 'p0', text: 'Who was the first one you could not save?' }, 'His mouth opens. For a moment there is no saint in his face at all, only a tired man on a bad road.',
       { who: 'aldous', text: 'I had nothing with me. Only my hands. I held on until morning, and it was not enough. It has never once been enough.' },
-      'Captain Everard takes one step toward you, and stops. He looks at the sword in his hand. Then he sits down in the grass and covers his face.', { who: 'dunmore', text: 'That\'s done it. Get between them, damn you!' }] },
+      'One of the healed, a big orc with straw still in his hair, takes a step toward you and stops. Then he sits down in the grass and covers his face.', { who: 'dunmore', text: 'That\'s done it. Get between them, damn you!' }] },
     bargain: { lines: [{ who: 'p0', text: 'Then let me carry it. You have carried it long enough.' }, { who: 'aldous', text: 'Would you? Could you heal more than I have? Say that you could.' },
       'He comes down from the well and holds it out. You put a hand to the rim. It is cold, and it drinks.', 'Something goes out of you and all your companions, as quick as a breath. The face in the water smiles. It is not his face.',
       { who: 'sabine', text: 'Let go of it! That was not Aldous asking!' }, { who: 'dunmore', text: 'Should\'ve let it finish. Take them.' }] },
@@ -129,7 +130,7 @@
       next: [{ exit: 'aldous' }] } };
 
   // ---- the fight ----
-  const healed = (id, name, kind, sex, xy, hp, race) => ({ id, name, kind, sex, race, at: xy, hp: hp || 0.8, power: 0.6, healed: true });
+  const healed = (id, name, kind, sex, xy, hp, race, skills) => ({ id, name, kind, sex, race, skills, at: xy, hp: hp || 0.8, power: 0.6, healed: true });
   D.bosses.oth_merrow = {
     name: 'Brother Aldous Wray', class: 'cleric', map: 'boss_pilgrims_well', forms: true, scene: { well: { at: [5, 3], forms: [0, 2, 3] }, drop: { form: 2, prop: 'bowl_spilt' } }, recover: 1,
     testLevel: 40, partyLv: 40, testGear: 9, gear: 9, // everyone on the board is level 40, in gear of that level (user, 2026-12-28)
@@ -140,7 +141,7 @@
       forms: [{ wash: [58, 32, 92, .26], top: [34, 26, 62], low: [122, 70, 92], stars: 0, moon: 0, tint: [255, 176, 90], glow: 1 }, { wash: [14, 58, 84, .38], top: [8, 20, 38], low: [34, 84, 100], stars: 0, moon: 0, tint: [120, 214, 240], glow: 1.15 },
         { wash: [78, 8, 24, .34], top: [16, 4, 14], low: [92, 18, 30], stars: 0, moon: 1, tint: [255, 84, 48], glow: 1.25 }],
       loose: { wash: [18, 24, 70, .36], top: [8, 11, 30], low: [30, 40, 72], stars: 1, moon: 0, tint: [255, 190, 110], glow: 1.2 } },
-    breath: { hp: 0.25, mana: 0.35, fallen: 0.3 },   // what the party gets back at each scene
+    breath: { hp: 0, mana: 0.5, fallen: 0, ready: true },   // what the party gets back at each scene
     rise: { turns: 4, hp: 0.4 },                     // the healed get up after this many of his turns
     hold: { power: 0.7 },                            // once the man it hid is dead its power falls to this
     lines: { loose: 'The healed sit down where they are, and weep.', cry: 'No. No, he was sleeping. I had only just got him to sleep.' },
@@ -153,14 +154,14 @@
     spikes: { ability: 'boss_spikes', quick: 45, shape: { type: 'tri', marks: 3 }, warn: 'The ground creaks.', lands: 'Bone comes up through the grass.' },
     mercy: { ability: 'boss_mercy', need: 80, pose: 'special1', warn: 'Oth-Merrow lifts both blades and crosses them above its head.', lands: 'The blades open!' },
     hurt: { ability: 'boss_hurt', need: 80, pose: 'special2', warn: 'Oth-Merrow\'s ribs begin to open.', lands: 'The ribs stand open, and draw everything in!' },
-    company: [
-      { id: 'dunmore', name: 'Dunmore the Hand', kind: 'blood_knight', sex: 'm', at: [7, 6], hp: 1.4, power: 0.8, passives: ['dark_pact', 'bloodied_rage'] },
-      healed('everard', 'Captain Everard Strake', 'warrior', 'm', [5, 7], 1.1)],
+    company: [ // no one with a name fights beside him (user, 2026-12-28); skills: blows only, so they come on instead of hanging back
+      healed('man', 'Healed man', 'berserker', 'm', [6, 7], 0.8, 'orc', ['axe', 'reckless', 'rending', 'reaving_charge']),
+      healed('woman', 'Healed woman', 'rogue', 'f', [4, 7], 0.9, 'goblin', ['backstab', 'cheap_shot', 'fan_knives'])],
     phases: [
-      { name: 'Brother Aldous Wray', is: 'Healer', class: 'cleric', sex: 'm', hp: 5.5, power: 0.9, pace: 1.8, mv: 3, skills: ['boss_water', 'boss_touch'], plan: ['still'], quick: ['drops', 'spill'], rushEvery: 3 },
-      { name: 'Brother Aldous, possessed', is: 'Possessed', class: 'cleric', sex: 'm', hp: 8, power: 0.86, pace: 2.1, mv: 4, skills: ['boss_touch'], plan: ['pour', 'wave'], quick: ['drops', 'spill'], rushEvery: 3, marks: 3,
+      { name: 'Brother Aldous Wray', is: 'Healer', class: 'cleric', sex: 'm', hp: 2.2, power: 1.12, pace: 1.9, mv: 3, skills: ['boss_water', 'boss_touch'], plan: ['still'], quick: ['drops', 'spill'], rushEvery: 2 },
+      { name: 'Brother Aldous, possessed', is: 'Possessed', class: 'cleric', sex: 'm', hp: 2.6, power: 1.08, pace: 2.2, mv: 4, skills: ['boss_touch'], plan: ['pour', 'wave'], quick: ['drops', 'spill'], rushEvery: 2, marks: 3,
         falls: 'Aldous falls to one knee.', scene: drink },
-      { name: 'Oth-Merrow, the Kind Knife', is: 'Demon', class: 'barrow_king', skin: 'oth_merrow', size: 3, hp: 5.4, power: 0.78, pace: 2.2, mv: 4, skills: ['boss_reap', 'boss_pity'], plan: ['mercy', 'hurt'], quick: ['knife', 'spikes'], rushEvery: 3, marks: 3,
+      { name: 'Oth-Merrow, the Kind Knife', is: 'Demon', class: 'barrow_king', skin: 'oth_merrow', size: 3, hp: 2.6, power: 0.98, pace: 2.3, mv: 4, skills: ['boss_reap', 'boss_pity'], plan: ['mercy', 'hurt'], quick: ['knife', 'spikes'], rushEvery: 2, marks: 3,
         falls: 'The bowl slips from his fingers.', scene: cross, leaves: { id: 'aldous', name: 'Brother Aldous Wray', class: 'cleric', sex: 'm', hp: 2, left: 0.8, hide: [6, 1] } }],
     react: { ability: 'boss_fold', near: 1, say: 'Something answers the blow.' }
   };
@@ -168,8 +169,8 @@
   // One of these for each fight: { boss, opening(party), answers, ending(party, how it went), fates, twist(how) -> { without, wounded, positions } }.
   const F = {}, R = window.GAME_RELIC = { opening, answers, ending, fates, fights: F };
   F.oth_merrow = { boss: 'oth_merrow', opening, answers, ending: (party, w) => ending(party, w.lives), fates, first: 'man', guest: 'aldous',
-    // `man` leaves Captain Everard out, `bargain` brings Aldous down to you but costs the party a fifth of its health, `force` meets them all.
-    twist: how => how === 'man' ? { without: ['everard'] } : how === 'bargain' ? { wounded: 0.8, positions: [[5, 9]] } : {} };
+    // `man` leaves one of the healed out, `bargain` brings Aldous down to you but costs the party a fifth of its health, `force` meets them all.
+    twist: how => how === 'man' ? { without: ['man'] } : how === 'bargain' ? { wounded: 0.8, positions: [[5, 9]] } : {} };
   R.party = id => { const def = D.bosses[id || 'oth_merrow'], L = window.GAME_LOADOUT;
     return def.testParty.map(([primary, name, sex, race, passives, secondary], i) => ({ id: 'r' + i, primary, secondary: secondary || null, name, sex, race: race || 'human', level: def.partyLv, passives: passives || [], gear: D.gearTiers.tierGear(L.defaultGear(primary), def.testGear) })); };
   // The battle after an answer.
