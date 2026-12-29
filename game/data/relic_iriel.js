@@ -164,10 +164,10 @@
       { id: 'sentinel', name: 'Vigil Sentinel', kind: 'warrior', sex: 'm', race: 'dwarf', at: [5, 7], hp: 0.9, power: 0.75, skills: ['pommel', 'shield_charge', 'shatter'] },
       { id: 'spear', name: 'Vigil Sentinel', kind: 'warrior', sex: 'f', at: [7, 7], hp: 0.8, power: 0.75, skills: ['cleave', 'execute', 'break_line'] }],
     phases: [
-      { name: 'Seraphine Dawnmere', is: 'Lamplighter', class: 'cleric', sex: 'f', hp: 4.4, power: 1.06, pace: 1.9, mv: 2, skills: ['boss_lamplight', 'boss_kindle'], plan: ['flare'], quick: ['spark', 'lance'], rushEvery: 2 },
-      { name: 'Seraphine, possessed', is: 'Possessed', class: 'cleric', sex: 'f', hp: 6.8, power: 1.44, pace: 2.2, mv: 3, skills: ['boss_gaze', 'boss_kindle'], plan: ['halo', 'flare'], quick: ['spark', 'lance'], rushEvery: 2,
+      { name: 'Seraphine Dawnmere', is: 'Lamplighter', class: 'cleric', sex: 'f', hp: 2.2, power: 1.06, pace: 1.9, mv: 2, skills: ['boss_lamplight', 'boss_kindle'], plan: ['flare'], quick: ['spark', 'lance'], rushEvery: 2 },
+      { name: 'Seraphine, possessed', is: 'Possessed', class: 'cleric', sex: 'f', hp: 2.6, power: 1.44, pace: 2.2, mv: 3, skills: ['boss_gaze', 'boss_kindle'], plan: ['halo', 'flare'], quick: ['spark', 'lance'], rushEvery: 2,
         falls: 'Seraphine falls to her knees.', scene: kindle },
-      { name: 'Iriel, the Dawn That Never Sets', is: 'Angel', class: 'cleric', skin: drawn ? 'iriel' : 'dread_wraith', size: 3, hp: 12.8, power: 1.8, pace: 2.4, mv: 4, skills: ['boss_radiance', 'boss_gaze'], plan: ['beams', 'dawn', 'weep', 'halo'], quick: ['sparks', 'lances'], rushEvery: 2, first: 0, marks: 2,
+      { name: 'Iriel, the Dawn That Never Sets', is: 'Angel', class: 'cleric', skin: drawn ? 'iriel' : 'dread_wraith', size: 3, hp: 6.5, power: 1.8, pace: 2.4, mv: 4, skills: ['boss_radiance', 'boss_gaze'], plan: ['beams', 'dawn', 'weep', 'halo'], quick: ['sparks', 'lances'], rushEvery: 2, first: 0, marks: 2,
         falls: 'The lamp falls from her hand.', scene: dawn, bare: true, leaves: { id: 'maelle', name: 'Maelle Orrin', class: 'acolyte', sex: 'f', hp: 3, left: 1, at: [3, 9] } }],
     react: { ability: 'boss_glare', far: 4, say: 'The light answers.' }
   };

@@ -158,10 +158,10 @@
       healed('man', 'Healed man', 'berserker', 'm', [6, 7], 0.8, 'orc', ['axe', 'reckless', 'rending', 'reaving_charge']),
       healed('woman', 'Healed woman', 'rogue', 'f', [4, 7], 0.9, 'goblin', ['backstab', 'cheap_shot', 'fan_knives'])],
     phases: [
-      { name: 'Brother Aldous Wray', is: 'Healer', class: 'cleric', sex: 'm', hp: 4.4, power: 1.12, pace: 1.9, mv: 3, skills: ['boss_water', 'boss_touch'], plan: ['still'], quick: ['drops', 'spill'], rushEvery: 2 },
-      { name: 'Brother Aldous, possessed', is: 'Possessed', class: 'cleric', sex: 'm', hp: 6.4, power: 1.08, pace: 2.2, mv: 4, skills: ['boss_touch'], plan: ['pour', 'wave'], quick: ['drops', 'spill'], rushEvery: 2, marks: 3,
+      { name: 'Brother Aldous Wray', is: 'Healer', class: 'cleric', sex: 'm', hp: 2.2, power: 1.12, pace: 1.9, mv: 3, skills: ['boss_water', 'boss_touch'], plan: ['still'], quick: ['drops', 'spill'], rushEvery: 2 },
+      { name: 'Brother Aldous, possessed', is: 'Possessed', class: 'cleric', sex: 'm', hp: 2.6, power: 1.08, pace: 2.2, mv: 4, skills: ['boss_touch'], plan: ['pour', 'wave'], quick: ['drops', 'spill'], rushEvery: 2, marks: 3,
         falls: 'Aldous falls to one knee.', scene: drink },
-      { name: 'Oth-Merrow, the Kind Knife', is: 'Demon', class: 'barrow_king', skin: 'oth_merrow', size: 3, hp: 4.3, power: 0.98, pace: 2.3, mv: 4, skills: ['boss_reap', 'boss_pity'], plan: ['mercy', 'hurt'], quick: ['knife', 'spikes'], rushEvery: 2, marks: 3,
+      { name: 'Oth-Merrow, the Kind Knife', is: 'Demon', class: 'barrow_king', skin: 'oth_merrow', size: 3, hp: 2.6, power: 0.98, pace: 2.3, mv: 4, skills: ['boss_reap', 'boss_pity'], plan: ['mercy', 'hurt'], quick: ['knife', 'spikes'], rushEvery: 2, marks: 3,
         falls: 'The bowl slips from his fingers.', scene: cross, leaves: { id: 'aldous', name: 'Brother Aldous Wray', class: 'cleric', sex: 'm', hp: 2, left: 0.8, hide: [6, 1] } }],
     react: { ability: 'boss_fold', near: 1, say: 'Something answers the blow.' }
   };
