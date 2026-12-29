@@ -372,7 +372,7 @@
     C.hearsayAt = function (st, at) { const h = (st.world.tvGen || {}).heard || {}, area = C.areaOf ? C.areaOf(at) : null;
       return C.HEARSAY.filter(e => !h[e.id] && e.visit !== at && (e.kind !== 'local' || e.area === area) && !(e.kind === 'abroad' && e.visit && regionOf(e.visit) === regionOf(at))); };
     C.talkAt = function (st, at) {
-      if ((hsh(at + '|talk|' + st.world.day + '|' + (st.world.tvCount || 0)) % 100) >= C.TALK.chance) return null;
+      if ((hsh(C.tavernLuck(st) + at + '|talk|' + st.world.day + '|' + (st.world.tvCount || 0)) % 100) >= C.TALK.chance) return null;
       const got = (st.world.dossier || {}).got || {}, own = C.ownerOf(st, at), opts = [];
       C.talkFactions(st).forEach(f => { const fw = (f === own ? 3 : 1) + (S.isMet && S.isMet(st, f) ? 1 : 0);
         Object.entries(C.TALK.weights).forEach(([k, w]) => {
@@ -380,19 +380,19 @@
             if (t && !l.some(e => e.text === t)) opts.push({ f, k, w: w * fw, t }); return; }
           const fresh = Object.values(C.LORE).filter(e => e.talk && e.faction === f && e.kind === LKIND[k] && !got[e.id]); if (fresh.length) opts.push({ f, k, w: w * fw, fresh }); }); });
       const hs = C.hearsayAt(st, at), who = pick((C.TV_PEOPLE[C.areaOf ? C.areaOf(at) : ''] || []).concat(C.TV_PEOPLE.any), at + '|tkwho|' + st.world.day);
-      if (hs.length && (!opts.length || hsh(at + '|tkgen|' + st.world.day) % 100 < C.TALK.hearsay)) {
+      if (hs.length && (!opts.length || hsh(C.tavernLuck(st) + at + '|tkgen|' + st.world.day) % 100 < C.TALK.hearsay)) {
         const kw = C.TALK.hearsayWeights, kinds = Object.keys(kw).filter(k => hs.some(e => e.kind === k)), kt = kinds.reduce((s, k) => s + kw[k], 0);
-        let y = hsh(at + '|tkgk|' + st.world.day) % kt, kind = kinds[0]; for (const k of kinds) { y -= kw[k]; if (y < 0) { kind = k; break; } }
-        const pool = hs.filter(e => e.kind === kind), e = pool[hsh(at + '|tkg|' + st.world.day) % pool.length]; gw(st).heard[e.id] = st.world.day;
+        let y = hsh(C.tavernLuck(st) + at + '|tkgk|' + st.world.day) % kt, kind = kinds[0]; for (const k of kinds) { y -= kw[k]; if (y < 0) { kind = k; break; } }
+        const pool = hs.filter(e => e.kind === kind), e = pool[hsh(C.tavernLuck(st) + at + '|tkg|' + st.world.day) % pool.length]; gw(st).heard[e.id] = st.world.day;
         return { who, faction: null, kind: 'hearsay', sub: e.kind, id: e.id, text: e.text, saved: false, rumour: false,
           narr: pick(['Somebody laughs.', 'A few heads nod.', 'The talk moves on.', 'Nobody can swear to it.', 'Somebody says they heard it different.', 'The room has heard stranger.'], at + '|tkn|' + st.world.day) };
       }
       if (!opts.length) return null;
-      const tot = opts.reduce((s, o) => s + o.w, 0); let x = hsh(at + '|tkpick|' + st.world.day) % tot, o = opts[0]; for (const p of opts) { x -= p.w; if (x < 0) { o = p; break; } }
+      const tot = opts.reduce((s, o) => s + o.w, 0); let x = hsh(C.tavernLuck(st) + at + '|tkpick|' + st.world.day) % tot, o = opts[0]; for (const p of opts) { x -= p.w; if (x < 0) { o = p; break; } }
       const out = { who, faction: o.f, kind: o.k };
       if (LIVE[o.k]) { out.text = o.t; const list = ww(st)[o.k][o.f] = ww(st)[o.k][o.f] || [];
         list.push({ day: st.world.day, at, text: out.text }); while (list.length > C.TALK.keep) list.shift(); out.saved = true; }
-      else { const e = o.fresh.sort((a, b) => (a.id < b.id ? -1 : 1))[hsh(at + '|tkl|' + st.world.day) % o.fresh.length]; out.text = e.text; out.id = e.id;
+      else { const e = o.fresh.sort((a, b) => (a.id < b.id ? -1 : 1))[hsh(C.tavernLuck(st) + at + '|tkl|' + st.world.day) % o.fresh.length]; out.text = e.text; out.id = e.id;
         out.saved = C.learn(st, e.id, 'Heard at ' + nm(at)).ok; out.rumour = e.truth !== undefined; }
       out.narr = out.rumour ? pick(['Whether it is true is another matter. Somebody there would know.', 'Half the room nods. The other half looks at its cups.', 'It sounds like a story that has been told more than once.'], at + '|tkn|' + st.world.day)
         : pick(['Nobody argues.', 'A few heads nod.', 'The talk moves on.'], at + '|tkn|' + st.world.day);

@@ -32,11 +32,11 @@
     const OPEN = [t => 'They are saying ' + lead(t), t => 'Word came up the road: ' + lead(t), t => 'Have you heard? ' + t];
     { const ta0 = C.talkAt; C.talkAt = function (st, at) {
       const h = heard(st);
-      if (hash(at + '|warword|' + day(st) + '|' + (st.world.tvCount || 0)) % 100 < W.rumour.chance) {
+      if (hash(C.tavernLuck(st) + at + '|warword|' + day(st) + '|' + (st.world.tvCount || 0)) % 100 < W.rumour.chance) {
         const fresh = C.warWordItems(st, W.rumour.days).filter(n => !h[key(n)]);
         if (fresh.length) {
-          const n = fresh[hash(at + '|warpick|' + day(st)) % fresh.length], k = key(n); h[k] = day(st);
-          const people = (C.TV_PEOPLE[C.areaOf ? C.areaOf(at) : ''] || []).concat(C.TV_PEOPLE.any), who = people[hash(at + '|warwho|' + day(st)) % people.length];
+          const n = fresh[hash(C.tavernLuck(st) + at + '|warpick|' + day(st)) % fresh.length], k = key(n); h[k] = day(st);
+          const people = (C.TV_PEOPLE[C.areaOf ? C.areaOf(at) : ''] || []).concat(C.TV_PEOPLE.any), who = people[hash(C.tavernLuck(st) + at + '|warwho|' + day(st)) % people.length];
           return { who, faction: null, kind: 'hearsay', sub: 'war', text: OPEN[hash(k) % OPEN.length](n.text), saved: false, rumour: false, narr: 'The room mutters over it for a while.' };
         } }
       return ta0.apply(this, arguments); }; }

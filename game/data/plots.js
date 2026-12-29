@@ -162,7 +162,7 @@
     { const tv0 = C.tavernVisit; C.tavernVisit = function (st, id) {
         const r = tv0.apply(this, arguments); if (!r || !r.ok || !live(st)) return r;
         const d = reachable(id, 3), near = openCells(st).filter(c => !c.found && d[c.at] !== undefined);
-        if (!near.length || hsh('plot|' + id + '|' + day(st) + '|' + (st.world.tvCount || 0)) % 100 >= P.rumour * 100) return r;
+        if (!near.length || hsh('plot|' + C.tavernLuck(st) + id + '|' + day(st) + '|' + (st.world.tvCount || 0)) % 100 >= P.rumour * 100) return r;
         const c = C.findCell(st, id); if (!c) return r;
         st.world.tvPending = null;
         r.scene = { kind: 'rumour', title: 'A rumour', lines: [{ who: 'A drinker by the fire', text: 'Strangers have taken a room at ' + nm(c.at) + ', and they pay in old coin. ' + cap(groupName(c.f)) + ', if you ask me. Nobody asks me.' }], found: [nm(c.at)], narr: 'A cell of the ' + groupName(c.f) + ' at ' + nm(c.at) + '.' };

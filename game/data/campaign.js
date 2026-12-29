@@ -321,6 +321,8 @@
   ];
   C.tvName = f => { const F = window.GAME_DATA.factions[f], n = F ? F.name : f; return /^the /i.test(n) ? n : 'the ' + n; };
   const tvRng = seed => { let a = 7; for (const c of seed) a = (Math.imul(a, 31) + c.charCodeAt(0)) | 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+  // Each game's own luck (user, 2026-12-29): a number kept in the save goes into every tavern draw, so two new games don't hear the same things in the same order.
+  C.tavernLuck = st => (st.world.tvSalt || (st.world.tvSalt = 1 + Math.floor(Math.random() * 1e9))) + '|';
   const tvPick = (r, a) => a[Math.floor(r() * a.length)];
   C.hasTavern = id => !!(C.NODES[id] && C.TAVERN.types.includes(C.NODES[id].type));
   C.tavernState = function (st, id, sv) {
@@ -411,14 +413,13 @@
     if (ts.doneToday) return { ok: false, reason: 'You have had your fill here today' };
     if (st.inventory.gold < ts.cost) return { ok: false, reason: 'You cannot afford a cup (' + ts.cost + ' gold)' };
     st.world.tavern = st.world.tavern || {}; st.world.tvCount = (st.world.tvCount || 0) + 1; st.world.tavern[id] = st.world.day; st.inventory.gold -= ts.cost;
-    const r = tvRng(id + '|' + st.world.day + '|' + st.world.tvCount), recent = st.world.tvRecent || (st.world.tvRecent = []), W = C.TAVERN.weights;
+    const r = tvRng(C.tavernLuck(st) + id + '|' + st.world.day + '|' + st.world.tvCount), recent = st.world.tvRecent || (st.world.tvRecent = []), W = C.TAVERN.weights;
     const kinds = Object.keys(W).filter(k => k !== 'choice'); let sc = null, sq = null;
     const first = st.world.tvCount === 1; const order = []; const bag = kinds.slice(); // weighted draw without the kind used last time
     while (bag.length) { const tot = bag.reduce((s, k) => s + W[k] * (k === recent[recent.length - 1] ? .3 : 1), 0); let x = r() * tot, ch = bag[0]; for (const k of bag) { x -= W[k] * (k === recent[recent.length - 1] ? .3 : 1); if (x <= 0) { ch = k; break; } } order.push(ch); bag.splice(bag.indexOf(ch), 1); }
     if (first) order.unshift('rumour');
-    if (C.huntRumour) sc = C.huntRumour(st, tvRng('hunt|' + id + '|' + st.world.day + '|' + st.world.tvCount));   // now and then a new hunt is the talk of the house (data/hunts.js)
-    const salt = st.world.tvSalt || (st.world.tvSalt = 1 + Math.floor(Math.random() * 1e9));   // each game's own luck: the other draws here are the same in every game
-    if (!sc) sc = C.dungeonRumour(st, id, tvRng('deep|' + salt + '|' + id + '|' + st.world.day + '|' + st.world.tvCount));   // or a great dungeon, far off
+    if (C.huntRumour) sc = C.huntRumour(st, tvRng('hunt|' + C.tavernLuck(st) + id + '|' + st.world.day + '|' + st.world.tvCount));   // now and then a new hunt is the talk of the house (data/hunts.js)
+    if (!sc) sc = C.dungeonRumour(st, id, tvRng('deep|' + C.tavernLuck(st) + id + '|' + st.world.day + '|' + st.world.tvCount));   // or a great dungeon, far off
     for (const k of sc ? [] : order) {
       if (k === 'rumour') sc = tvRumour(st, id, r); else if (k === 'whisper') sc = tvWhisper(st, id, r); else if (k === 'overheard') { sc = (r() < 0.4 ? tvGossip(st, r) : null) || tvSquabble(st, id, r) || tvGossip(st, r); } else sc = tvHint(st, id, r);
       if (sc) break;
@@ -436,7 +437,7 @@
     if (o.gold < 0 && st.inventory.gold < -o.gold) return { ok: false, reason: 'Not enough gold' };
     const changes = []; for (const [f, d] of Object.entries(o.standing || {})) changes.push(...S().changeStanding(st, f, d, { reason: 'Tavern talk' }));
     if (o.gold) st.inventory.gold += o.gold; for (const [a, b, d, both] of o.relations || []) S().shiftRelation(st, a, b, d, { both });
-    let found = []; if (o.rumour) { const r = tvRng(p.at + '|' + st.world.day + '|' + st.world.tvCount + '|c'), rr = tvRumour(st, p.at, r); if (rr) found = rr.found; var rumour = rr; }
+    let found = []; if (o.rumour) { const r = tvRng(C.tavernLuck(st) + p.at + '|' + st.world.day + '|' + st.world.tvCount + '|c'), rr = tvRumour(st, p.at, r); if (rr) found = rr.found; var rumour = rr; }
     st.world.tvPending = null; return { ok: true, changes, found, rumour: rumour || null, gold: o.gold || 0 };
   };
 
@@ -545,7 +546,7 @@
     const reacts = p.react.filter(r => r.if(st)), line = reacts.length && n > 0 && hsh(npcId + st.world.day) % 2 ? reacts[hsh(npcId + st.world.day + 'r') % reacts.length].text : p.lines[n < p.lines.length ? n : Math.max(0, p.lines.length - 2) + ((n - p.lines.length) % Math.min(2, p.lines.length))];
     met[npcId] = n + 1; talk[npcId] = st.world.day; C.lore(st, 'npc:' + npcId + ':' + (n + 1));
     const out = { ok: true, name: p.name, desc: p.desc, text: line, found: [], gold: 0, first: n === 0 };
-    if (n >= 1 && n % 2 === 1) { const rr = tvRumour(st, id, tvRng(npcId + '|' + st.world.day + '|' + n)); if (rr) { out.tip = rr.lines[0].text; out.found = rr.found || []; } }
+    if (n >= 1 && n % 2 === 1) { const rr = tvRumour(st, id, tvRng(C.tavernLuck(st) + npcId + '|' + st.world.day + '|' + n)); if (rr) { out.tip = rr.lines[0].text; out.found = rr.found || []; } }
     if (n >= 3 && n % 3 === 0) { out.gold = 10 + n * 2; st.inventory.gold += out.gold; out.gift = 'They press a few coins into your hand. "For the road."'; }
     return out;
   };

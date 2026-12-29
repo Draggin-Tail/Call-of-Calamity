@@ -74,8 +74,8 @@ ok('north and south', C.talkDir('crown_keep', 'deepdelve') === 'north' && C.talk
   ok('general rumours go in no dossier', ['crown', 'syndicate', 'synod', 'broken_banner', 'hearthwatch'].every(f => C.dossier(st, f).every(e => !/^hs_/.test(e.id))));
   ok('every line in the talk data was heard in time', Object.values(C.LORE).filter(talkOf).every(e => C.knows(st, e.id)));
   ok('the same place gives no repeat where-line', (st.world.tvTalk.where.crown || []).length <= 1); }
-{ const a = fresh(), b = fresh(); const ra = visit(a, 'rivermeet', 5), rb = visit(b, 'rivermeet', 5);
-  ok('talk is the same on reload (by place and day)', JSON.stringify(ra.talk || null) === JSON.stringify(rb.talk || null)); }
+{ const a = fresh(); C.tavernLuck(a); const b = JSON.parse(JSON.stringify(a)), ra = visit(a, 'rivermeet', 5), rb = visit(b, 'rivermeet', 5);
+  ok('talk is the same on reload (by save, place and day)', JSON.stringify(ra.talk || null) === JSON.stringify(rb.talk || null)); }
 { const st = fresh(); const r = until(st, 'crown_keep', t => t.kind === 'story');
   ok('a story has a speaker, the faction and a note that it may not be true', r && r.talk.who && r.talk.faction && r.talk.rumour && /true|told more than once|cups/.test(r.talk.narr), JSON.stringify(r && r.talk));
   const ds = C.dossier(st, r.talk.faction).find(e => e.id === r.talk.id);
