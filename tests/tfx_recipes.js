@@ -47,6 +47,8 @@ const { chromium } = require('playwright');
     const seen = [], op = FXS.play; FXS.play = function (k) { seen.push(k); return op.apply(this, arguments); }; const got = f => { seen.length = 0; f(); return seen.slice(); };
     { const { u } = scene('siegebreaker'); out.keg = got(() => resolveSummon(u, 'powder_keg', 3, 7)).includes('derived/hand_keg'); const k = totems.find(t => t.totem === 'keg'); out.boom = !!k && got(() => hurt(u, k, 5, LO.resolve(u, AB[u.attackId]), u.attackId)).includes('explosions/barrel-explosion') && !totems.includes(k); }
     { const { u, a } = scene('paladin'); a.hp = 0; a.dead = true; LO.corpseAdd(corpses, a, ROUND()); const c = corpses[corpses.length - 1]; if (c) c.who = a; out.revive = got(() => resolveSummon(u, 'martyrs_return', a.x, a.y)).includes('derived/martyr_return'); }
+    { const { u, t } = scene('ranger'), A = LO.resolve(u, AB.hawkeye_shot), shot = got(() => FX.cast(u, 'hawkeye_shot', A, t[2], t[2])); u.wpn = Object.assign({}, u.wpn, { ranged: false, family: 'sword' }); const cut = got(() => FX.cast(u, 'hawkeye_shot', A, t[0], t[0])); // a bow shoots, a blade swings
+      out.bow = shot.some(k => /arrow-flight#/.test(k)) && !shot.some(k => /laser-sword/.test(k)) && cut.some(k => /laser-sword/.test(k)) && !cut.some(k => /arrow/.test(k)); }
     { const { u, t } = scene('berserker'); t[0].hp = t[1].hp = 0; const g = got(() => { act(u, 'reaving_charge', t[2]); }); out.charge = g.some(k => k.startsWith('fire/fire-dash#')) && !g.some(k => /arrow|blink/.test(k)); }
     { const { u, t } = scene('blood_knight'); const g = got(() => resolveActM(u, 'sanguine_lance', null, { x: 3, y: 5 })); out.lance = g.filter(k => k.startsWith('projectiles/holy-lance-flight')).length === 2 && g.filter(k => k === 'impacts/blood-splat').length === 3 && t.every(x => x.hp < 999); out.lanceMs = FX.lag; }
     FXS.play = op; FX.clear();
@@ -65,6 +67,7 @@ const { chromium } = require('playwright');
   ok('Reaving Charge leaves a trail: no arrow, no blink', r.charge);
   ok(`Sanguine Lance: two lances, three struck (first hit ${Math.round(r.lanceMs)} ms)`, r.lance && r.lanceMs < 300);
   ok(`loops end by themselves (${r.left} left)`, r.live0 && !r.live1 && !r.left);
+  ok('a weapon-range skill fires an arrow from a bow and swings with a blade', r.bow);
   ok('effects off: nothing plays', !r.off);
 
   if (process.env.SHOTS) {
