@@ -16,7 +16,7 @@ for(const id of ids){const m=D.maps[id],{HT,tr}=terr(m),cap=m.tall?10:8,H=m.heig
  if(W<10||H<10||W>(m.sky?30:m.scene?18:14)||H>(m.sky?30:m.scene?18:14))bad.push(id+' size'); // story vistas (sky) may be far bigger than a battlefield
  if(m.spawns.P.length<8||m.spawns.E.length<8)bad.push(id+' spawns');
  for(const s of [...m.spawns.P,...m.spawns.E])if(blocked(s+''))bad.push(id+' spawn blocked '+s);
- for(const side of ['P','E'])if(new Set(m.spawns[side].map(([x,y])=>HT[y][x])).size!==1)bad.push(id+' '+side+' not one level');
+ for(const side of ['P','E'])if(!m.staged&&new Set(m.spawns[side].map(([x,y])=>HT[y][x])).size!==1)bad.push(id+' '+side+' not one level'); // staged: each side starts where a scene left it (first_scenes_human.js)
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=x+','+y;if(V.has(k))continue;if(HT[y][x]>(wall.has(k)?cap+2:cap))bad.push(id+' too tall '+k)}
  const land=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!V.has(x+','+y))land.push(x+','+y);const free=land.filter(k=>!blocked(k));
  if(!m.sky&&free.length<0.5*land.length)bad.push(id+' free '+free.length+'/'+land.length);

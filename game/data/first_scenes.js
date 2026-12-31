@@ -2,6 +2,7 @@
    - C.FIRST[place] = { scene, fight?, gate?, foes?, map, P, E }: a wild zone's scene takes the place of the road roll on the way in; a gate's plays out the border stop.
      The foes of the scene are the very units of the fight (the cast is made from its builds), on the same map, on the same tiles: a { seam } step cuts straight to deployment.
    - A place's scene waits until it is cleared: a quiet one seen, a fight won, a gate passed. Losing or turning back leaves it, and the next try plays the short '<scene>_again'.
+     The human land's other zones are in first_scenes_human.js, written with C.FIRST_KIT.
      '<scene>_won' plays before the results. Once cleared it never stops the party again. Places an older save has already walked through have none.
    - C.firstWaiting(st, id) is what the map marks with the gold star; C.firstWarning(st, path) says so before setting out.
    - Only the leader speaks for the party, as choices. A class has a line only where it truly fits the scene (classLine): spoken by that member, or an extra choice when it is the leader.
@@ -44,7 +45,7 @@
 
     // ---- the fight, made before the scene so its people can stand in it ----
     function encOf(st, id) {
-      const X = F[id], lv = level(st) + (X.up || 0), foes = typeof X.foes === 'function' ? X.foes() : X.foes;
+      const X = F[id], lv = level(st) + (X.up || 0), all = typeof X.foes === 'function' ? X.foes() : X.foes, foes = X.beasts && lv < 3 ? all.slice(0, 2) : all;   // creatures hit harder than men: a new party meets two
       return { name: X.name, map: X.map, rec: lv, enemyFaction: X.faction, enemies: foes.map(e => Object.assign({}, e)), objective: null, once: false, wander: true, noFlee: true, first: id, obstacle: X.gate ? 'gate' : null, gate: X.gate ? id : null,
         positions: { P: X.P, E: X.E }, reward: { xp: Math.round((40 + 14 * lv) * (X.gate ? 0.7 : 1)), gold: X.gate ? 12 + 5 * lv : 15 + 6 * lv } };
     }
@@ -54,7 +55,10 @@
         if (X && !X.gate && C.firstWaiting(st, to)) {
           const again = !!rec(st, to).met, w = { kind: 'first', first: to, again, region: C.areaOf(to), from, to, day: st.world.day };
           book(st)[to] = { met: today(st) }; st.world.calm = 0;
-          if (X.fight) { w.enc = encOf(st, to); C.ENCOUNTERS.wander = w.enc; }
+          if (X.fight) {
+            // the guided first fight waits here: its own soft foes, with the scene played before them (C.GUIDE_FOES, campaign.js)
+            const f = st.world.flags, gd = C.guideOf(st), g = f.opening && !f.guide_none && !f.guide_off && !f.guide_done && !f[gd.won] && to === gd.zone ? rw0.apply(this, arguments) : null;
+            w.enc = g && g.enc && g.enc.guideFoes ? Object.assign(g.enc, { map: X.map, positions: { P: X.P, E: X.E }, closeFoe: false, noFlee: true, first: to }) : encOf(st, to); C.ENCOUNTERS.wander = w.enc; }
           if (X.road) w.road = Object.keys(C.NODES[to].links).find(l => l !== from && !C.isDiscovered(st, l) && !C.NODES[l].hidden && !C.NODES[l].dungeon) || null;
           st.world.wander = w; return w;
         }
@@ -174,6 +178,8 @@
       if (oid === 'fight') return { lines: [W('Then you have chosen for everyone who comes after you. Loose!')], next: [{ seam: 1 }] };
       return { lines: [W('The stone will still be here. So will we.')], next: [] };
     };
+
+    C.FIRST_KIT = { say, nar, face, T, all, P6, company, enter, foesOf, classLine, partyOf };
 
     C.validateFirst = function () {
       const p = [];

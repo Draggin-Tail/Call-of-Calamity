@@ -7,7 +7,7 @@ const url=process.env.GAME_URL||'http://localhost:8766/index.html';
 const boot=async()=>{await p.goto(url);await p.waitForTimeout(2500);await p.click('text=New campaign');await p.waitForTimeout(400);await p.click('button:has-text("Begin")',{force:true});await p.evaluate(()=>Battle.skipScene());await p.waitForTimeout(800);
   await p.evaluate(()=>{const x=[...document.querySelectorAll('#sh-sheet button')].find(x=>/Onward|Close/.test(x.innerText));if(x)x.click()});await p.waitForTimeout(300);
   await p.evaluate(()=>{const s=GAME_SHELL.state();s.world.rbNext=1e9;['t_map','t_road'].forEach(k=>s.world.flags['tip_'+k]=1);GAME_SHELL.travelPath(['golden_reach'])});await p.waitForTimeout(1200);
-  await p.evaluate(()=>{[...document.querySelectorAll('#sh-sheet button')].find(x=>x.innerText.trim()==='Fight').click()});await p.waitForTimeout(1500)};
+  await p.evaluate(()=>Battle.skipScene());await p.waitForTimeout(1500)};
 const coach=()=>p.evaluate(()=>{const e=document.querySelector('#coach');return e?e.innerText.replace(/\n+/g,' | '):''});
 const wait=async re=>{for(let i=0;i<60;i++){const t=await coach();if(re.test(t))return t;await p.waitForTimeout(250)}return await coach()};
 const btn=n=>p.evaluate(n=>{const x=[...document.querySelectorAll('#coach button')].find(x=>x.innerText.trim()===n);if(x){x.click();return true}return false},n);

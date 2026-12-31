@@ -53,9 +53,9 @@ const vis=await p.evaluate(()=>!!GAME_SHELL.state().world.nodes.rivermeet.visite
 // 5. the fight: the guide gets as far as the briefing
 t=await say();ok('then it points at the Golden Reach',/Golden Reach/.test(t),t);
 ok('tap the marker, then Travel here',await follow(5,(r)=>/^Travel here/.test(r)));await tapRing();await p.waitForTimeout(1800);
-ok('trouble rings Fight',await follow(6,(r)=>r==='Fight'));await shot('7_fight');await tapRing();await p.waitForTimeout(900);
+ok('trouble is the place\'s scene',await p.evaluate(()=>{const s=Battle.sceneState();return !!s&&s.id==='first_golden_reach'}));await shot('7_fight');await p.evaluate(()=>Battle.skipScene());await p.waitForTimeout(900);
 ok('the fight starts straight away, with its own hints',await p.evaluate(()=>typeof BATTLE!=='undefined'&&!!document.querySelector('#coach')));await shot('7b_battle');
-await p.evaluate(()=>finishBattle(true));await p.waitForTimeout(1200);
+await p.evaluate(()=>finishBattle(true));await p.waitForFunction(()=>Battle.sceneState(),null,{timeout:9000});await p.evaluate(()=>Battle.skipScene());await p.waitForTimeout(1200);
 ok('after the win the guide rings the way on until the dashed road to Pennant Green is next',await follow(14,(r,t)=>/Pennant Green/.test(t)&&r==='Unmarked road'));await shot('7d_next');
 t=await say();ok('then Pennant Green',/Pennant Green/.test(t),t);
 ok('tapping the ? road rings Follow the road',await follow(5,(r)=>/^Follow the road/.test(r)));await shot('7e_road');await tapRing();await p.waitForTimeout(1800);

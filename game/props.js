@@ -370,6 +370,7 @@ const PICS={t:[6,.2,(E,r)=>(TREES[E.theme]||(WET.has(E.theme)?WETT:r=>{const k=r
   c:[3,0,(E,r)=>!DARK.has(E.theme)&&!COURT.has(E.theme)&&r()<.22?'handcart':r()<.5?'crates_a':'crates_b',{sh:.95}],
   // elk that stand in a scene (tools/props/elk.py): grazing, head up with a torn ear, a bull
   elk:[3,.3,()=>['elk',[0]],{sh:1}],elk_up:[3,.3,()=>['elk',[1]],{sh:1}],elk_bull:[3,.3,()=>['elk',[2]],{sh:1}],
+  hay_cart:[3,.9,()=>['wagon',[2]],{sh:1.7}],
   // a wagon that moves in a scene (seen from one side only) is the hay one, or the covered one under its driver
   '{':[3,.9,(E,r)=>E.ride!==undefined?['wagon',[E.ride?1:2]]:'wagon_cover',{sh:1.7}],
   1:[3,0,(E,r)=>WET.has(E.theme)||E.theme==='forest'||E.theme==='deepwood'?'well_moss':E.theme==='city'?one(['well_iron','well_brick','well_tile'],r):one(['well_tile','well_moss','well_brick'],r),{sh:.95}],
@@ -389,8 +390,8 @@ const PICS={t:[6,.2,(E,r)=>(TREES[E.theme]||(WET.has(E.theme)?WETT:r=>{const k=r
 // the Pilgrim's Well, one letter a state: 0 dry, 1 still black water, 2 running over, 3 lit from below
 for(const i of [0,1,2,3])PICS['holy_well'+i]=[4,.72,()=>['holy_well',[i]],Object.assign({sh:1.1,nf:1},i===3?{glow:[1.4,1.9,'120,205,255',.5]}:i===2?{glow:[1,1.5,'120,205,255',.22]}:{})];
 const POOL=2.18; // a pool seven hexes wide, against a fountain on one
-const HIGH={elk:3.6,elk_up:3.6,elk_bull:3.6,'{':4.6,1:3.6,2:3,3:4,4:4,t:6.7,T:7,'^':8.4,d:4.7,e:4.4,n:4.1,'<':4.1,L:4.1,z:4.6,o:4.8,S:3.7,i:3.6,p:3.3,H:3,N:3.6,ruin_corner:3.7,ruin_hearth:4,ruin_door:3.6}; // letters that stand over a person's head: how high
-for(const k in PICS){const h=HIGH[k]||(k==='c'?3.3:2.8);PICS[k].box=[k==='T'||k==='^'?4.8:k==='t'?4:k==='d'?3.1:k==='e'?2.5:k==='{'?3.1:'234'.includes(k)?2.8:k==='c'?2.4:k==='H'?1.9:k==='N'?2:/^elk/.test(k)?2.6:/^ruin/.test(k)?2.6:/^holy/.test(k)?2.2:1.6,h+.2,1.1]}
+const HIGH={hay_cart:4.6,elk:3.6,elk_up:3.6,elk_bull:3.6,'{':4.6,1:3.6,2:3,3:4,4:4,t:6.7,T:7,'^':8.4,d:4.7,e:4.4,n:4.1,'<':4.1,L:4.1,z:4.6,o:4.8,S:3.7,i:3.6,p:3.3,H:3,N:3.6,ruin_corner:3.7,ruin_hearth:4,ruin_door:3.6}; // letters that stand over a person's head: how high
+for(const k in PICS){const h=HIGH[k]||(k==='c'?3.3:2.8);PICS[k].box=[k==='T'||k==='^'?4.8:k==='t'?4:k==='d'?3.1:k==='e'?2.5:k==='{'||k==='hay_cart'?3.1:'234'.includes(k)?2.8:k==='c'?2.4:k==='H'?1.9:k==='N'?2:/^elk/.test(k)?2.6:/^ruin/.test(k)?2.6:/^holy/.test(k)?2.2:1.6,h+.2,1.1]}
 // paints letter k's picture; false when it has none ready
 // a strip's picture for the way the thing faces: [frame, mirrored]
 const viewOf=(E,d)=>{const a=d*Math.PI/3,q=E.rot(Math.cos(a),Math.sin(a),E.th);return[[1,1],[0,1],[0,0],[1,0],[2,0],[2,1]][(Math.round(Math.atan2(q[1],q[0])*3/Math.PI)+6)%6]};

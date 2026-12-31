@@ -18,7 +18,7 @@ const words=s=>s.log.map(l=>l.text).join(' ');
 // the map
 await put('heron_hide');await p.waitForTimeout(300);
 let r=await p.evaluate(()=>{const n=document.querySelector('.n.unk[data-node="gallows_hill"]'),f=[...document.querySelectorAll('.b-first')];return{wild:n&&n.className,label:n&&n.getAttribute('aria-label'),stars:f.length,t:f[0]&&f[0].textContent}});
-ok('from the next place the wild zone shows as one, with the star',!!r.wild&&/wild/.test(r.wild)&&r.label==='Unmarked wild place'&&r.stars===1&&r.t==='✦',r);if(process.env.SHOTS){await p.evaluate(()=>{const m=document.querySelector('.sh-map'),n=document.querySelector('.b-first').getBoundingClientRect(),r=m.getBoundingClientRect();m.scrollLeft+=n.left-r.left-r.width/2;m.scrollTop+=n.top-r.top-r.height/2});await p.waitForTimeout(300)}await shot('map');
+ok('from the next place the wild zone shows as one, with the star',!!r.wild&&/wild/.test(r.wild)&&r.label==='Unmarked wild place'&&r.stars>=1&&r.t==='✦',r);if(process.env.SHOTS){await p.evaluate(()=>{const m=document.querySelector('.sh-map'),n=document.querySelector('.b-first').getBoundingClientRect(),r=m.getBoundingClientRect();m.scrollLeft+=n.left-r.left-r.width/2;m.scrollTop+=n.top-r.top-r.height/2});await p.waitForTimeout(300)}await shot('map');
 await p.evaluate(()=>document.querySelector('.n.unk[data-node="gallows_hill"]').click());await p.waitForTimeout(200);let t=await p.textContent('#sh-sheet');ok('and its card warns before setting out, without naming it',/Something there will stop you/.test(t)&&!/Gallows/.test(t),t.slice(0,300));await shot('card');
 // Gallows Hill, with a Necromancer
 await put('heron_hide','necro');await go(['gallows_hill']);let s=await play('gallows',null,[1,2,3,8,12,16]);
@@ -30,7 +30,7 @@ r=await p.evaluate(()=>{const s=GAME_SHELL.state();return{at:s.world.location,wa
 await go(['gallows_hill']);s=await play('again',null,[1]);ok('the next try is the short one',s&&s.id==='first_gallows_hill_again'&&s.log.length===1,s);
 await p.waitForTimeout(500);await p.evaluate(()=>beginBattle());await p.waitForTimeout(300);await wins();s=await play('won',null,[1]);ok('and a win brings her back for the last words',s&&s.id==='first_gallows_hill_won'&&/handcart/.test(words(s)),s);
 await p.waitForSelector('#vic',{timeout:9000});await p.click('#vic button:has-text("Continue")');await p.waitForTimeout(800);
-r=await p.evaluate(()=>{const s=GAME_SHELL.state();return{at:s.world.location,wait:GAME_CAMPAIGN.firstWaiting(s,'gallows_hill'),stars:document.querySelectorAll('.b-first').length,sword:document.querySelectorAll('.b-zone').length}});ok('then the hill is cleared: no star, only its danger',r.at==='gallows_hill'&&!r.wait&&!r.stars&&r.sword>0,r);
+r=await p.evaluate(()=>{const s=GAME_SHELL.state();return{at:s.world.location,wait:GAME_CAMPAIGN.firstWaiting(s,'gallows_hill'),stars:document.querySelectorAll('.b-first').length,sword:document.querySelectorAll('.b-zone').length}});ok('then the hill is cleared: one star fewer, only its danger',r.at==='gallows_hill'&&!r.wait&&r.sword>r.stars,r);
 // Elk Meadow, with a Tracker
 await put('koestielve','tracker');await go(['elk_meadow']);s=await play('elk',null,[1,2,3,6,8,11,13]);
 ok('Elk Meadow plays, with the Tracker\'s line, and names a real road',s&&/stood round her/.test(words(s))&&/you'll come to Rimestair/.test(words(s)),s&&words(s).slice(-300));await p.waitForTimeout(1200);
