@@ -415,6 +415,7 @@ window.GAME_DATA.combatRules = {
       unspentAPAtLeast: 'owner has at least N points left',
       damageAtLeast: 'the damage in the event is at least N',
       isOwnTurn: 'true/false: it is currently the owner\'s turn',
+      statusIsNegative: 'true/false: the status in the event (onStatusApplied, onStatusExpired) is a bad one',
       selfHasMoved: 'true/false: owner has moved (any move or dash) this turn',
       isFlanking: 'true/false: owner is flanking the other unit in the event',
       targetCountWithin: 'N, or {count, radius?, who?: enemy|ally}: at least that many units within radius (default 1 hex, enemies)'
