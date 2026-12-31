@@ -1,4 +1,4 @@
-// Loot and shops (design/loot_and_shops.md): shop sizes and mixes, regional favour, specialist stock, drops and purses.
+// Loot and shops (design/loot_and_shops.md, design/shops_and_merchants.md): the three shop styles, drops and purses.
 // Run: LD=./real_ld.js node tloot.js | grep -v ^PASS    (loads the harness with the change, without it (NOLOOT=1), and with the arena (ARENA=1))
 // Bands are as in design/item_bands.md (1, 8, 15, 22, 29, 37, 45; enemies 60/33/7 behind/at/ahead).
 let fails = 0; const ok = (n, c) => { console.log((c ? 'PASS ' : 'FAIL ') + n); if (!c) fails++; };
@@ -6,25 +6,29 @@ const LD = require(process.env.LD || './real_ld.js'); const W = LD(); process.en
 const C = W.GAME_CAMPAIGN, D = W.GAME_DATA, G = D.gear, T = D.gearTiers, C0 = W0.GAME_CAMPAIGN, L = C.LOOT;
 const shops = Object.entries(C.NODES).filter(([k, n]) => n.shop);
 // ---- shops ----
-{ const size = { hamlet: 8, village: 8, town: 9, market: 10, capital: 12 };
-  ok('every shop meets its size (' + shops.length + ' shops), at most one over', shops.every(([k, n]) => n.shop.length >= size[n.type] && n.shop.length <= size[n.type] + 2));
-  ok('every shop meets its slot mix (written core kept)', shops.every(([k, n]) => { const q = L.mix[n.type] || L.mix.village; return Object.keys(q).every(s => n.shop.filter(i => G[i].slot === s && !(L.specialty[k] || []).includes(i)).length >= q[s]); }));
-  ok('no shop lists an item twice, and every item exists and has a price', shops.every(([k, n]) => new Set(n.shop).size === n.shop.length && n.shop.every(i => G[i] && G[i].price)));
-  ok('the written stock of every shop is kept', shops.every(([k, n]) => C0.NODES[k].shop.every(i => n.shop.includes(i)))); }
-{ const W2 = LD(); ok('the fill is the same every time (seeded by the place)', shops.every(([k, n]) => JSON.stringify(W2.GAME_CAMPAIGN.NODES[k].shop) === JSON.stringify(n.shop))); }
-{ const spec = { staff_cold: ['frostgate', 'koestielve'], wand_fire: ['bilgeport'], wand_arcane: ['scriptorium_row'], staff_storm: ['cogsmith_row'], claws: ['slagmarket'], siphon_band: ['toadstool_market'] };
-  ok('each specialty item is stocked where the design says', Object.entries(spec).every(([i, ps]) => ps.every(p => C.NODES[p].shop.includes(i))));
-  const ld = C.NODES.low_docks; ok('the Gloom pair is Friendly-only at Low Docks, and in no other shop', !ld.shop.includes('wand_shadow') && ld.shopFriendly.includes('wand_shadow') && ld.shopFriendly.includes('staff_shadow') && shops.every(([k, n]) => !n.shop.includes('staff_shadow') && !n.shop.includes('wand_shadow')));
-  const rare = ['claws', 'wand_fire', 'wand_arcane', 'staff_cold', 'staff_storm', 'siphon_band']; const everywhere = rare.filter(i => shops.filter(([k, n]) => n.shop.includes(i)).length > 4);
-  ok('the specialty items stay specialty (not in more than 4 shops)', !everywhere.length, everywhere.join()); }
-{ let fav = 0, fill = 0, rand = 0, cnt = 0;
-  shops.forEach(([k, n]) => { const f = new Set((L.favoured[(n.area || n.region)] || '').split(' ').filter(Boolean)); const added = n.shop.filter(i => !C0.NODES[k].shop.includes(i) && !(L.specialty[k] || []).includes(i)); fill += added.length; fav += added.filter(i => f.has(i)).length; rand += f.size / 47; cnt++; });
-  ok('favoured items fill well over their chance share (' + Math.round(100 * fav / fill) + '% against ' + Math.round(100 * rand / cnt) + '%), but not all', fav / fill > 1.6 * rand / cnt && fav / fill < 0.8); }
-{ const caster = i => /staff|wand|spellbook|tome|relic|robe|hood|pendant|mana_ring/.test(i), syn = shops.filter(([k, n]) => (n.area || n.region) === 'voldun'), all = shops.filter(([k, n]) => (n.area || n.region) !== 'voldun');
-  const share = a => a.reduce((s, [k, n]) => s + n.shop.filter(caster).length, 0) / a.reduce((s, [k, n]) => s + n.shop.length, 0);
-  ok('Vol\'Dun shops lean to casters (' + Math.round(100 * share(syn)) + '% against ' + Math.round(100 * share(all)) + '% elsewhere) and still sell other gear', share(syn) > 0.5 && share(syn) > 1.5 * share(all) && syn.every(([k, n]) => n.shop.filter(i => !caster(i)).length >= 1) && syn.reduce((a, [k, n]) => a + n.shop.filter(i => !caster(i)).length, 0) / syn.length >= 2.5); }
-{ const dw = shops.filter(([k, n]) => (n.area || n.region) === 'dwarven_holds'), heavy = i => ['maul', 'greatsword', 'halberd', 'crossbow', 'tower_shield', 'plate_armor', 'plate_helm'].includes(i);
-  ok('every region has its own lean (a favoured item in every shop of the region)', shops.every(([k, n]) => !L.favoured[(n.area || n.region)] || n.shop.some(i => L.favoured[(n.area || n.region)].split(' ').includes(i)))); }
+// design/shops_and_merchants.md: three styles, each with its whole line; an arcanum's elemental wands and staves are drawn, two of each
+{ const styles = Object.keys(L.styles), arc = L.styles.arcanum, wands = arc.wands.split(' '), staves = arc.staves.split(' '), at = (st, k) => { st.world.location = k; return C.nodeServices(st, k).shop; };
+  const bases = Object.keys(G).filter(i => !(G[i].tier > 1) && !G[i].unique && !G[i].token && G[i].price), all = styles.flatMap(s => [L.styles[s].items, L.styles[s].wands, L.styles[s].staves].filter(Boolean).join(' ').split(' '));
+  ok('every sellable base item is in exactly one line (' + bases.length + ')', all.length === new Set(all).size && bases.length === all.length && bases.every(i => all.includes(i) && C.shopStyle(i)));
+  ok('a higher tier is in the same line as its base', C.shopStyle('t5_greatsword') === 'smith' && C.shopStyle('t3_wand_fire') === 'arcanum');
+  ok('every shop has styles (' + shops.length + '): three in a capital, one anywhere else', shops.every(([k, n]) => n.shopStyles && n.shopStyles.every(s => styles.includes(s)) && n.shopStyles.length === (n.type === 'capital' ? 3 : 1)));
+  ok('every shop outside a capital has its style written in L.places', shops.every(([k, n]) => n.type === 'capital' || L.places[k]));
+  ok('Outlaw\'s Rest, the Banner\'s capital, has all three', C.NODES.outlaws_rest.shopStyles.length === 3 && !!C.nodeServices(C.newGame({ race: 'human' }), 'outlaws_rest').shop);
+  { const far = k => { const d = { [k]: 0 }, open = new Set(Object.keys(C.NODES)); for (;;) { let u = null; open.forEach(x => { if (d[x] !== undefined && (u === null || d[x] < d[u])) u = x; }); if (u === null) return d; open.delete(u); for (const v in C.NODES[u].links) if (d[v] === undefined || d[v] > d[u] + C.NODES[u].links[v]) d[v] = d[u] + C.NODES[u].links[v]; } };
+    const one = shops.filter(([k, n]) => n.type !== 'capital').map(x => x[0]), same = one.filter(k => { const d = far(k), o = one.filter(x => x !== k && d[x] !== undefined), m = Math.min(...o.map(x => d[x])); return o.some(x => d[x] === m && L.places[x] === L.places[k]); });
+    ok('no shop is the same as the nearest one by road', !same.length, same.join()); }
+  ok('every place in L.places is a shop', Object.keys(L.places).every(k => C.NODES[k] && C.NODES[k].shop));
+  { const by = {}; shops.filter(([k]) => !['mire_born', 'bilge_rats'].includes(C.defaultOwner(k))).forEach(([k, n]) => { const f = C.defaultOwner(k); n.shopStyles.forEach(s => (by[f] = by[f] || new Set()).add(s)); }); ok('every faction with three or more shops has all three styles somewhere', Object.values(by).every(x => x.size === 3)); }
+  const st = C.newGame({ race: 'human' }); st.roster.forEach(u => u.level = 15);
+  let full = true, two = true, own = true, notes = true; for (let d = 1; d <= 41; d += 4) { st.world.day = d; shops.forEach(([k, n]) => { const sh = at(st, k), b = sh.stock.map(T.baseOf);
+    if (!n.shopStyles.every(s => L.styles[s].items.split(' ').every(i => b.includes(i)))) full = false; if (new Set(b).size !== b.length || !b.every(i => n.shopStyles.includes(C.shopStyle(i)))) own = false; if (sh.notes.length) notes = false;
+    const w = b.filter(i => wands.includes(i)).length, s = b.filter(i => staves.includes(i)).length; if (n.shopStyles.includes('arcanum') ? w !== 2 || s !== 2 : w + s) two = false; }); }
+  ok('a shop always has its whole line', full); ok('...nothing from another line, and nothing twice', own); ok('...and no sellouts or pedlars', notes); ok('an arcanum has two elemental wands and two staves', two);
+  const el = d => { st.world.day = d; return C.shopElements(st, 'voldun').join(); }; ok('the elements hold for four days, then change', el(4) === el(7) && new Set(Array.from({ length: 10 }, (_, i) => el(4 + 4 * i))).size > 5);
+  { const seen = new Set(); for (let d = 0; d < 200; d += 4) el(d).split(',').forEach(i => seen.add(i)); ok('every element turns up in time', seen.size === 16); }
+  { const s2 = JSON.parse(JSON.stringify(st)); s2.world.tvSalt = (st.world.tvSalt || 1) + 12345; ok('another game draws differently', Array.from({ length: 6 }, (_, i) => { st.world.day = s2.world.day = 4 * i; return C.shopElements(st, 'voldun').join() !== C.shopElements(s2, 'voldun').join(); }).some(Boolean)); }
+  { st.world.day = 1; st.factions.standing.syndicate = 300; let good = true; for (let d = 1; d < 60; d += 4) { st.world.day = d; const b = at(st, 'low_docks').stock.map(T.baseOf); if (!b.includes('wand_shadow') || !b.includes('staff_shadow')) good = false; } ok('Low Docks always has the shadow pair at Friendly', good); }
+  ok('each race\'s first shop has something to buy with the starting gold', ['human', 'dwarf', 'wood_elf'].every(r => { const s = C.newGame({ race: r }); return at(s, s.world.location).stock.some(i => G[i].price <= s.inventory.gold && s.roster.some(u => W.GAME_LOADOUT.canEquip(u.primary, i, u.passives))); })); }
 { const st = C.newGame({ race: 'human' }); st.roster.forEach(u => u.level = 9); st.inventory.gold = 9999;
   ok('shops still tier their stock and sell (buy works, stock all priced)', shops.every(([k, n]) => { st.world.location = k; const sv = C.nodeServices(st, k); return !sv.shop || (sv.shop.stock.length >= 5 && sv.shop.stock.every(i => G[i] && G[i].price)); }));
   ok('data still validates', C.validate().length === 0 && C.validateQuests().length === 0 && C.validateWork().length === 0 && C.validateCast().length === 0);
