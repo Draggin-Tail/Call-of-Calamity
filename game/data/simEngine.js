@@ -902,11 +902,18 @@ window.GAME_DATA = window.GAME_DATA || {};
     for (const c of line) { if (rockAt(c.x, c.y) || !LD().fearOk(LD().fearOf(u), u, c.x, c.y, dist) || LD().wallBlocks(walls, c.x, c.y, u.team) || !TER.canStep(prev.x, prev.y, c.x, c.y, jumpOf(u)) || (A.dashLine && ht(prev.x, prev.y) - ht(c.x, c.y) > jumpOf(u))) break; path.push(c); prev = c; }
     return path;
   }
+  // Stopped part way on a hex it was only passing over: back along the way it came, else the nearest free hex (index.html standClear)
+  function standClear(u, trail) {
+    if (!u || u.hp <= 0 || !(standing().some(o => o !== u && o.x === u.x && o.y === u.y) || bodyAt(u.x, u.y))) return;
+    const ok = ([x, y]) => freeHex(u, x, y) && !noStop(x, y); let to = (trail || []).slice().reverse().find(ok);
+    if (!to) { const seen = new Set([u.x + ',' + u.y]); let ring = [[u.x, u.y]]; while (ring.length && !to) { const nx = []; for (const [x, y] of ring) for (const c of nbrs(x, y)) if (inb(...c) && !seen.has(c + '')) { seen.add(c + ''); nx.push(c); } to = nx.find(ok); ring = nx; } }
+    if (to) { u.x = to[0]; u.y = to[1]; }
+  }
   function trampleMove(u, A, aim) { // Overrun, Bolt Rush: charge down the struck line to the furthest open tile
     const path = dashCells(u, A, aim); let dest = 0; path.forEach((c, i) => { if (!at(c.x, c.y) && !noStop(c.x, c.y)) dest = i + 1; });
     if (!dest || isBlocked(u, 'dash')) return;
     const cut = LD().nw.rushCut(u, path.slice(0, dest), (x, y) => !at(x, y) && !noStop(x, y)); if (cut) dest = cut.n;   // None Shall Pass
-    for (const c of path.slice(0, dest)) { if (zoneCheck(u)) return; u.x = c.x; u.y = c.y; }
+    const way = [[u.x, u.y]]; for (const c of path.slice(0, dest)) { if (zoneCheck(u)) { standClear(u, way); return; } u.x = c.x; u.y = c.y; way.push([c.x, c.y]); }
     u.movedAny = true; u.aim = 0; trapCheck(u);
   }
   function plantTotem(u, A, a, tile) { // a solid object: it fills its hex, takes blows, and casts its aura
@@ -1008,7 +1015,8 @@ window.GAME_DATA = window.GAME_DATA || {};
   function moveTo(u, x, y, mcost = moveCost(u), mvr = moveRange(u), std = true, jb = 0, aid = null) { // std=false for dash abilities
     const path = aid && AB[aid] && AB[aid].freeLeap ? [[x, y]] : reach(u, mvr, jb).get(x + ',' + y); LD().lawMoved(u);
     spent += mcost; u.movedAny = true; if (!(aid && AB[aid].keepAim)) u.aim = 0; if (std) { u.hasMovedThisTurn = true; if (TEL) { const c = cls(u); if (c && !u.owner) c.moveAp += mcost; } }
-    let ent = null; for (const [px, py] of path) { if (zoneCheck(u) || LD().rw.warn(u, { x: px, y: py })) break; ent = [u.x, u.y]; u.x = px; u.y = py; if (u === active) u.hexMoved = (u.hexMoved || 0) + 1; if (trapCheck(u) || LD().nw.halt(u, ent) || moveTriggers(u) || over) break; }
+    const way = [[u.x, u.y]]; let ent = null; for (const [px, py] of path) { if (zoneCheck(u) || LD().rw.warn(u, { x: px, y: py })) break; ent = [u.x, u.y]; u.x = px; u.y = py; way.push([px, py]); if (u === active) u.hexMoved = (u.hexMoved || 0) + 1; if (trapCheck(u) || LD().nw.halt(u, ent) || moveTriggers(u) || over) break; }
+    if (!over) standClear(u, way);
     if (u.hp > 0 && !over) riftStep(u, ent);
     if (u.hp > 0 && !over) fire('onMove', u, { byOwner: true });
     syncField(); checkEnd();

@@ -12,7 +12,7 @@
     const A = C.asksApi, ASK = C.ASKS;
     const KIND_LINE = {
       escort: 'Someone has to be walked safely to the far end of the road.', hold: 'A place has to be held until the work behind it is done.', 'hold ford': 'A ford has to be held while the foe comes across in waves.', 'ford waves': 'The foe will come across the ford in waves, and you must still hold it after the last.',
-      ambush: 'You will lie in wait and strike first.', 'break out': 'You will be caught in a trap and must fight clear.', rescue: 'Someone is caged, and the guards must be beaten before they can be let out.',
+      ambush: 'You will lie in wait on both sides of them and strike first.', 'break out': 'You will be caught in a trap and must fight clear.', rescue: 'Someone is caged, and the guards must be beaten before they can be let out.',
       defend: 'Someone must be kept on their feet until their work is done.', waves: 'The foe will come in waves, and you must still be standing after the last.', 'two points': 'Two places must be held at once.',
       sabotage: 'Things must be broken before the foe can use them.', courier: 'Something heavy must be carried across to the far side.', recover: 'Something stolen must be carried back.', snatch: 'Something must be taken from the foe and brought home.',
       contraband: 'Several loads must be run across ground the foe is watching.', 'behind lines': 'You will start inside the foe\'s camp, take what is wanted, and get out before the alarm brings the rest.',

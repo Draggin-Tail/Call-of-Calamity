@@ -126,14 +126,44 @@
     { const ae0 = C.applyEncounterResult; C.applyEncounterResult = function (st, encId, optionId, res) { const E = C.ENCOUNTERS[encId], out = ae0.apply(this, arguments);
         if (E && E.peace && res && res.won && !res.draw && String(E.peace).startsWith('road_')) { fl(st)[E.peace] = day(st); RD(st).nudge += E.peace === 'road_envoy' ? 1 : -1; if (E.peace === 'road_muster') C.warAct(st, 1); }
         return out; }; }
-    add([beat('road_offer_war', 'harte', 'kingsway_cross', st => at(st, 2) && way(st) === 'war' && !fl(st).road_offer,
-      'An officer\'s tent has gone up by the crossroads. Harte holds the flap.', [S_('harte', 'There\'s a war coming that won\'t wait for you to have an opinion. Pick up a spear or get off the road.')],
-      [B('take', 'Take a side', 'You become one of the reasons it happens.', st => { fl(st).road_offer = day(st); RD(st).nudge -= 1; C.warAct(st, 2); return said([S_('harte', 'Good. Or not good. Either way, fall in.')]); }),
-        B('refuse', 'Refuse', 'It may happen without you.', st => { fl(st).road_offer = day(st); return said([S_('harte', 'Then keep your head down.')]); })]),
+    // The offer comes from your own faction's officer (Harte for the Crown and for anyone unsworn). It is about the war, never about whom you serve, and the hints say so (user, 2026-12-31).
+    const NO_OATH = 'No oath is asked: you serve whom you served this morning. ';
+    const WAR_OFFERS = {
+      crown: { who: 'harte', setup: 'An officer\'s tent has gone up by the crossroads, with a brazier at the door and a line of wagons behind it that was not there last week. Captain Harte holds the flap. He has been counting who goes by, and he has been waiting for you.',
+        lines: [S_('harte', 'Come in out of the road. You have seen it, I think. Smiths at work past midnight. Envoys riding home with nothing signed.'),
+          'A map covers the whole table. Someone has set a stone on every bridge and granary between here and the hills.',
+          S_('harte', 'There is a war coming that will not wait for you to have an opinion. It wants only a few more people of name to call it certain, and yours is a name now. Say it is certain, and men will march on it. Or walk on, and I will say you were never here.')],
+        take: ['Harte moves one of the stones a finger\'s width toward the border.', S_('harte', 'Good. Or not good. Either way, it is said. Keep your blades oiled.'), 'By nightfall the drovers at the well are telling it as settled.'],
+        refuse: [S_('harte', 'Then keep your head down. I would, if I were let.'), 'He holds the flap for you, and goes back to counting the road.'] },
+      syndicate: { who: 'dov', setup: 'A counting table has been set up under an awning by the crossroads, with a rug beneath it and two very large clerks behind. Dov Quill waves you over as if you were late for dinner.',
+        lines: [S_('dov', 'Sit, sit. I have three lists. Who is buying iron, who is buying grain, and who has stopped paying their debts because they expect their creditors to be dead by spring. It is the third one that worries me.'),
+          'He turns a page and smooths it flat. Your name is at the top, with nothing written beside it.',
+          S_('dov', 'A war is a thing people agree on, like a price. The house would like to know whether you think it is coming. If you say yes, others will buy at that price. If you say no, I leave the line blank, and we part friends.')],
+        take: ['Dov writes one word beside your name and blots it with great care.', S_('dov', 'There. Now it is worth more than it was this morning. I do wish that cheered me.'), 'Before you have reached the road, a clerk is riding hard with a copy.'],
+        refuse: [S_('dov', 'Blank it is. A blank line is the cheapest thing in this whole ledger. Do keep it that way.'), 'He pours you a cup for the road, and does not write that down either.'] },
+      synod: { who: 'vell', setup: 'A Synod tent stands by the crossroads inside a ring of fresh chalk. Warden Vell sits on the step with her sleeves rolled up, and there is more chalk on her than on the ground.',
+        lines: [S_('vell', 'Mind the line, it is still wet. I was sent to ward a crossroads. One wards a crossroads when one expects an army to use it.'),
+          'Behind her, crates of bandages are stacked higher than the crates of books.',
+          S_('vell', 'The Chantry wants people of name to say aloud that the war is coming, so that nobody can call us hasty when it does. I am asked to ask you. I am not asked to tell you what I think of it.')],
+        take: [S_('vell', 'Then I will write that you said so.'), 'She writes it. The chalk breaks halfway through your name, and she finishes with the stub.', S_('vell', 'Go carefully. I have only so many bandages.')],
+        refuse: [S_('vell', 'Good. That is one letter I need not send.'), 'She wipes her hands and goes back to her line, a little faster than before.'] },
+      broken_banner: { who: 'rook', setup: 'A patched tent has gone up by the crossroads, with a dozen horses tied behind it and no colors showing. Sergeant Rook is at the flap with a tally stick. She looks up and down the road, and then she waves you in.',
+        lines: [S_('rook', 'Close that behind you. You\'ve heard it same as me. Smiths workin\' nights. Envoys ridin\' home with damn all signed. Every banner in the land\'s countin\' spears, and gods help me, so am I.'),
+          'A map is spread over an upturned saddle, with a pebble on every ford and granary. She has run out of pebbles and started using buttons.',
+          S_('rook', 'Half the camp wants to ride before the Crown does. The other half\'s waitin\' to hear what you say. So say it. Tell \'em the war\'s on, and they\'ll saddle up. Tell \'em no, and I\'ll sit on the bastards a while longer.')],
+        take: ['Rook cuts a notch in the tally stick. It takes her two tries.', S_('rook', 'Right. That\'s that, then. I\'ll want every one of \'em back, mind. I\'ve counted.'), 'By nightfall the whole camp is sharpening something.'],
+        refuse: [S_('rook', 'Good. Hells, good. I\'d have had to find more buttons.'), 'She puts the tally stick away uncut, and holds the flap for you.'] }
+    };
+    const offerWar = (f, o) => beat('road_offer_war' + (f === 'crown' ? '' : '_' + f), o.who, 'kingsway_cross',
+      st => at(st, 2) && way(st) === 'war' && !fl(st).road_offer && (f === 'crown' ? !(sworn(st) !== 'crown' && WAR_OFFERS[sworn(st)]) : sworn(st) === f), o.setup, o.lines,
+      [B('take', '"The war is coming. You can say I said so."', NO_OATH + 'But your word is repeated: the war comes closer, and peace gets harder to make.', st => { fl(st).road_offer = day(st); RD(st).nudge -= 1; C.warAct(st, 2); return said(o.take); }),
+        B('refuse', '"You will not hear it from me."', NO_OATH + 'Nobody holds it against you. The war may still come without your help.', st => { fl(st).road_offer = day(st); return said(o.refuse); })]);
+    add(Object.entries(WAR_OFFERS).map(([f, o]) => offerWar(f, o)));
+    add([
       beat('road_offer_moot', 'agathe', 'whitestone_abbey', st => at(st, 2) && way(st) === 'moot' && !fl(st).road_offer,
         'Mother Agathe is folding a blanket. She does not look up.', [S_('agathe', 'Someone has to walk to every door and ask them to stop. You have legs.')],
-        [B('take', '"Tell me who."', 'Every seat will want something from you.', st => { fl(st).road_offer = day(st); RD(st).invited = day(st); const r = C.peaceBegin(st); return said([r.ok ? S_('agathe', 'Voss. Crane. The Archon. Me. Go.') : r.reason]); }),
-          B('refuse', 'Refuse', 'It may happen without you.', st => { fl(st).road_offer = day(st); return said([S_('agathe', 'Close the door.')]); })])]);
+        [B('take', '"Tell me who."', 'You set out to make a peace, seat by seat. Every one of them will want something from you.', st => { fl(st).road_offer = day(st); RD(st).invited = day(st); const r = C.peaceBegin(st); return said([r.ok ? S_('agathe', 'Voss. Crane. The Archon. Me. Go.') : r.reason]); }),
+          B('refuse', 'Refuse', 'Nothing changes between you. The bell may still ring without your help.', st => { fl(st).road_offer = day(st); return said([S_('agathe', 'Close the door.')]); })])]);
     C.LEADS.road_job = { name: 'Rumours on the road', who: 'Travellers', text: 'Someone at Kingsway Cross is looking for hands.', done: st => !at(st, 1) || !!(fl(st).road_muster || fl(st).road_envoy) };
 
     function worldDecides(st) {

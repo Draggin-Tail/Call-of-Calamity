@@ -943,6 +943,16 @@ function renderCards(tg,A){
 
 // ---- Deployment (FFT style): a strip of roster cards with names. Tap a card to bring that unit in (up to the fight's limit) or select it,
 // then tap a blue tile to place it; tap a unit on the board to select it, or another of yours to swap. 'Begin battle' starts the fight.
+// An ambush of ours (firstStrike 'P') can be laid from more than one place: the blue tiles fall into areas, each with its own tint and, from positions.names, its own name.
+const AREA_TINT=[['rgba(78,165,204,.32)','#4ea5cc'],['rgba(94,196,140,.34)','#5ec48c'],['rgba(176,132,220,.34)','#b084dc']];
+const ambushP=()=>!!BATTLE&&BATTLE.firstStrike==='P';
+let AREAS=null;
+function depAreas(){ // [{name, set}], the area of the first tile first; one area unless it is an ambush
+  if(AREAS&&AREAS.of===POS.P)return AREAS.list;
+  const left=POS.P.slice(),list=[],names=BATTLE&&BATTLE.positions&&BATTLE.positions.names||[];
+  while(left.length){const g=ambushP()?[left.shift()]:left.splice(0);for(let i=0;i<g.length;i++)for(let j=left.length-1;j>=0;j--)if(hexDist({x:g[i][0],y:g[i][1]},{x:left[j][0],y:left[j][1]})<=2)g.push(left.splice(j,1)[0]);
+    list.push({name:names[list.length]||'Side '+(list.length+1),set:new Set(g.map(t=>t[0]+','+t[1]))})}
+  AREAS={of:POS.P,list};return list}
 const mineU=()=>units.filter(isPartyU);
 const plN=()=>PL.pool.filter(e=>e.u).length,plEntry=u=>PL.pool.find(e=>e.u===u);
 const freeSpawn=()=>POS.P.find(([x,y])=>!ROCKS.includes(x+','+y)&&!units.some(u=>u.x===x&&u.y===y));
@@ -972,6 +982,7 @@ function beginBattle(){
   if(!PL||!plN())return;const ids=mineU().map(u=>u.uid).filter(id=>id!==null&&id!==undefined);
   NP=mineU().length;PL=null;inspect='';FOCUS=null;
   if(BATTLE&&BATTLE.onDeploy)BATTLE.onDeploy(ids);
+  if(ambushP()){say('Ambush! The foe is caught off guard');if(window.FX&&FX.text)units.forEach(u=>{if(u.baseTeam==='E'&&!u.obj&&!hidE(u))FX.text(u,'Ambushed!','#e2b24c')})}
   units.forEach(u=>fire('onBattleStart',u,{}));nextTurn();
 }
 function rosterCard(e,i){
@@ -982,9 +993,9 @@ function renderPlace(){
   coach('b_place');
   $('app').classList.remove('foeturn','confirming','skills','inspecting');$('app').classList.add('placing');$('bar').innerHTML='';$('obj').textContent=units?objText():'';drawBoard(new Map(),[],[],null);if(FOCUSED!=='pl'){FOCUSED='pl';focusActive()}
   const n=plN(),f=FOCUS&&units.includes(FOCUS)?FOCUS:null; // a foe you tapped; your own selection is shown on the strip
-  setCards((f?`<div style="grid-column:1/-1">${unitCard(f)}</div>`:'')+`<div id="deploy"><div class="hd"><span>Your party</span><span>Deployed <b>${n}/${PL.limit}</b></span></div><div class="strip">${PL.pool.map(rosterCard).join('')}</div></div>`);
+  setCards((f?`<div style="grid-column:1/-1">${unitCard(f)}</div>`:'')+`<div id="deploy"><div class="hd"><span>Your party</span><span>Deployed <b>${n}/${PL.limit}</b></span></div>${depAreas().length>1?`<div class="hd areas">${depAreas().map((a,i)=>`<span style="color:${AREA_TINT[i%3][1]}">⬢ ${esc(a.name)} <b style="color:inherit">${mineU().filter(u=>a.set.has(u.x+','+u.y)).length}</b></span>`).join('')}</div>`:''}<div class="strip">${PL.pool.map(rosterCard).join('')}</div></div>`);
   $('who').innerHTML='<span>Place your party</span>';
-  $('hint').textContent=inspect||(PL.pool.length>PL.limit?'Tap a card to bring a unit in or select it, then tap a blue tile. Units you bring in are who fights.':'Tap one of your units, then a blue tile to move it. Tap another unit to swap places.');
+  $('hint').textContent=inspect||(depAreas().length>1?'Ambush: they have not seen you, and you strike first. Split your party between the colored areas, or keep it together.':PL.pool.length>PL.limit?'Tap a card to bring a unit in or select it, then tap a blue tile. Units you bring in are who fights.':'Tap one of your units, then a blue tile to move it. Tap another unit to swap places.');
   $('acts').innerHTML=`<button class="a" onclick="autoPlace()"><span>Auto-arrange</span></button><button class="a ${PL.sel&&n>1?'':'dis'}" onclick="sendBack()"><span>Send back</span></button><button class="a end" onclick="beginBattle()"><span>Begin battle</span></button>`;
   fitTags();placeHint();placeCoach();
 }
@@ -2063,12 +2074,21 @@ function throwAside(u,A,aim,struck){ // those still standing in the lane are kno
     if(side){const fx=o.x,fy=o.y;o.x=side[0];o.y=side[1];if(window.FX)FX.shove(fx,fy,o.x,o.y,o);trapCheck(o)}
   }
 }
+// Whoever stops a mover part way (Held Line, a trap, an interrupt) can stop it on a hex it was only passing over: a foe's it charged through, an ally's, a body's.
+// Two never share a hex: it falls back along the way it came, else to the nearest free hex. Mirrored in simEngine.js.
+const crowded=u=>standing().some(o=>o!==u&&covers(o,u.x,u.y))||bodyAt(u.x,u.y);
+function standClear(u,trail){
+  if(!u||u.hp<=0||big(u)||!crowded(u))return;
+  const ok=([x,y])=>freeHex(u,x,y)&&!noStop(x,y);let to=(trail||[]).slice().reverse().find(ok);
+  if(!to){const seen=new Set([u.x+','+u.y]);let ring=[[u.x,u.y]];while(ring.length&&!to){const nx=[];for(const [x,y] of ring)for(const c of nbrs(x,y))if(inb(...c)&&!seen.has(c+'')){seen.add(c+'');nx.push(c)}to=nx.find(ok);ring=nx}}
+  if(!to)return;const x0=u.x,y0=u.y;u.x=to[0];u.y=to[1];if(window.FX&&FX.travel)FX.travel(u,x0,y0,'shove');
+}
 function trampleMove(u,A,aim){ // Overrun, Bolt Rush: charge down the struck line to the furthest open tile
   const path=dashCells(u,A,aim);let dest=null;path.forEach((c,i)=>{if(!at(c.x,c.y)&&!noStop(c.x,c.y))dest=i+1});
   if(!dest||isBlocked(u,'dash'))return;
   const cut=LO.nw.rushCut(u,path.slice(0,dest),(x,y)=>!at(x,y)&&!noStop(x,y));if(cut){dest=cut.n;say(`${u.n} is stopped by ${cut.by.n}`)} // None Shall Pass
   const x0=u.x,y0=u.y,ride=()=>{if(window.FX&&FX.travel)FX.travel(u,x0,y0,'run')};
-  for(const c of path.slice(0,dest)){if(zoneCheck(u)){ride();return}u.x=c.x;u.y=c.y}
+  const way=[[u.x,u.y]];for(const c of path.slice(0,dest)){if(zoneCheck(u)){ride();standClear(u,way);return}u.x=c.x;u.y=c.y;way.push([c.x,c.y])}
   ride();
   u.movedAny=true;u.aim=0;trapCheck(u);
 }
@@ -2517,8 +2537,9 @@ async function moveTo(u,x,y,mcost=moveCost(u),mvr=moveRange(u),std=true,jb=0,aid
   const path=aid&&AB[aid]&&AB[aid].freeLeap?[[x,y]]:reach(u,mvr,jb).get(x+','+y);LO.lawMoved(u);if(!std&&aid&&window.FX&&FX.dash)FX.dash(u,u.x,u.y,x,y,aid,path.length);
   spent+=mcost;u.movedAny=true;if(!(aid&&AB[aid].keepAim))u.aim=0;if(std)u.hasMovedThisTurn=true;say(`${u.n} moves`,{dup:1});EV({ev:'move',actor:u.n,tt:tm(u),fx:u.x,fy:u.y,x:x,y:y,steps:path.length,cost:mcost,dash:!std,hid:hidE(u)});mode=null;menu=null;
   if(std)LO.pv.trail(u,path);
-  const was=busy;busy=true;
-  let first=true,ent=null;for(const [px,py] of path){if(zoneCheck(u)||LO.rw.warn(u,{x:px,y:py}))break;ent=[u.x,u.y];u.x=px;u.y=py;if(window.TRIP)TRIP.start(u,ent[0],ent[1],aid&&AB[aid]&&AB[aid].freeLeap?'leap':'step');if(u===active&&camOn()&&!hidE(u))camFollow(px,py);if(big(u))trample(u);if(u===active)u.hexMoved=(u.hexMoved||0)+1;if(first||!(COMPOSE&&COMPOSE()))render();first=false;await sleep(CR.ai.moveStepMs);if(trapCheck(u)||LO.nw.halt(u,ent)||moveTriggers(u)||over)break} // interrupts stop the mover
+  const was=busy;busy=true;const way=[[u.x,u.y]];
+  let first=true,ent=null;for(const [px,py] of path){if(zoneCheck(u)||LO.rw.warn(u,{x:px,y:py}))break;ent=[u.x,u.y];u.x=px;u.y=py;way.push([px,py]);if(window.TRIP)TRIP.start(u,ent[0],ent[1],aid&&AB[aid]&&AB[aid].freeLeap?'leap':'step');if(u===active&&camOn()&&!hidE(u))camFollow(px,py);if(big(u))trample(u);if(u===active)u.hexMoved=(u.hexMoved||0)+1;if(first||!(COMPOSE&&COMPOSE()))render();first=false;await sleep(CR.ai.moveStepMs);if(trapCheck(u)||LO.nw.halt(u,ent)||moveTriggers(u)||over)break} // interrupts stop the mover
+  if(!over)standClear(u,way);
   if(u.hp>0&&!over)riftStep(u,ent);
   douse(u);
   if(u.hp>0&&!over)fire('onMove',u,{byOwner:true});
@@ -2769,7 +2790,8 @@ function camAct(u,a,t,aim,how){
 }
 ['touchmove','wheel'].forEach(n=>$('bw').addEventListener(n,()=>{CAM.g=CAM.f=null;clearTimeout(CAM.tm)},{passive:true})); // your own hand on the board wins
 function focusActive(force){ // the active unit (or your deployment area) in the middle of the open area
-  const p=PL?POS.P[0]&&{x:POS.P[0][0],y:POS.P[0][1]}:active;if(p)panTo(p.x,p.y,force?'smooth':'auto',true);
+  const mid=PL&&depAreas().length>1?(l=>[0,1].map(i=>Math.round(l.reduce((n,t)=>n+t[i],0)/l.length)))(POS.P.concat(units.map(u=>[u.x,u.y]))):POS.P[0]; // areas on both sides of the foe: the middle of them all
+  const p=PL?mid&&{x:mid[0],y:mid[1]}:active;if(p)panTo(p.x,p.y,force?'smooth':'auto',true);
 }
 // the turn takes a fixed time (ROT_MS), however many frames the phone manages, so a slow phone draws fewer frames, not a slower turn
 const ROT_MS=320;let rotA=null;
@@ -2879,7 +2901,7 @@ function drawBoard(mm,tg,stl,A){
     pt.setTransform(new DOMMatrix([a*TS,b*TS,c*TS,e*TS,O[0]-a*wx-c*wy,O[1]-b*wx-e*wy]));poly(S,pt);if(tint)poly(S,tint);return true};
   // a sloped tile's top as a fan of triangles from its centre: ring = world points around it, with their heights in levels
   const texFan=(ring,zr,c,zc,n,tint)=>{for(let i=0;i<ring.length;i++){const j=(i+1)%ring.length;if(!texPlane([c,ring[i],ring[j]],[zc,zr[i],zr[j]],n,tint))return false}return true};
-  const TH=THEMES[THEME]||THEMES.steel,DEP=PL?new Set(POS.P.map(([a,b])=>a+','+b)):null;
+  const TH=THEMES[THEME]||THEMES.steel,DEP=PL?new Map(depAreas().flatMap((a,i)=>[...a.set].map(k=>[k,AREA_TINT[i%3]]))):null;
   const danger=new Set();for(const c of alive())if(c.cast&&c.cast.boss)BOSS.danger(c).forEach(([x,y])=>danger.add(x+','+y)); // a boss's painted attack
   const tiles=[];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const [wx,wy]=wpos(x,y);tiles.push({x,y,wx,wy,depth:P2(wx,wy,0)[2]})}
@@ -3180,7 +3202,7 @@ function drawBoard(mm,tg,stl,A){
     if(col&&A&&!mm.has(k)&&!stl.includes(k)&&lofBlock(active,LO.siegeA(active,A),active,x,y))col=['rgba(150,45,45,.36)','#c96a62']; // no clear shot there
     if(col)poly(HX,col[0],col[1],2);
     if(preview&&preview.land&&preview.land.x===x&&preview.land.y===y)poly(HX,'rgba(150,235,160,.62)','#f4fff0',4); // the hex a blink will land on
-    if(DEP&&DEP.has(k)&&!ROCKS.includes(k))poly(HX,PL.sel&&PL.sel.x===x&&PL.sel.y===y?'rgba(226,178,76,.35)':'rgba(78,165,204,.32)',PL.sel&&PL.sel.x===x&&PL.sel.y===y?'#e2b24c':'#4ea5cc',2.5);
+    if(DEP&&DEP.has(k)&&!ROCKS.includes(k))poly(HX,PL.sel&&PL.sel.x===x&&PL.sel.y===y?'rgba(226,178,76,.35)':DEP.get(k)[0],PL.sel&&PL.sel.x===x&&PL.sel.y===y?'#e2b24c':DEP.get(k)[1],2.5);
     if(OBJ&&OBJ.set&&OBJ.set.has(k)){poly(HX,'rgba(226,178,76,.2)','#e2b24c',2.5);gl=1;if(!nolab){g.fillStyle='#e2b24c';g.font=`700 ${Math.round(R*.62)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('⚑',cx,cy+R*.05)}}
     if(HZN){const kn=HZN.get(k),kx=HZX.get(k);if(!kn&&kx&&HZK[kx].lit){g.setLineDash([5,4]);poly(HX,'rgba(255,170,60,.1)',HZC[kx][1],2);g.setLineDash([]);gl=1;if(!nolab){g.globalAlpha=.65;g.fillStyle=HZC[kx][1];g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kx].g,cx,cy-R*.12);g.globalAlpha=1}}} // hazards: lit now (GROUND), lighting next round (dashed)
     if(castFp.has(k)&&!castAt.has(k))poly(HX,'rgba(168,120,255,.16)','#a878ff',1.5);
@@ -3386,7 +3408,7 @@ function pick(m){
   if(m==='move'&&CR.movement.standardMoveOncePerTurn&&active.hasMovedThisTurn)return;
   if(m!=='move'&&m!=='step'&&AB[m].k==='self'){mode=mode===m?null:m;preview=mode?{self:true}:null;if(preview)landFirst();inspect='';render();return} // self skills also wait for Confirm
   mode=mode===m?null:m;inspect='';
-  if(mode&&!isMove(mode)&&groundTargeted(AB[mode])&&AB[mode].self)preview={x:active.x,y:active.y}; // self-centred shapes show straight away; tap yourself to cast
+  if(mode&&!isMove(mode)&&groundTargeted(LO.resolve(active,AB[mode]))&&AB[mode].self)preview={x:active.x,y:active.y}; // self-centred shapes show straight away; tap yourself to cast
   render();
 }
 function guard(){menu=null;const gcost=guardCost(active);if(gcost===null||isBlocked(active,'guard'))return;spent+=gcost;active.guard=true;say(`${active.n} guards`);fire('onGuard',active,{});mode=null;render()}
@@ -3411,7 +3433,7 @@ async function tap(x,y){
   }else if(AB[mode].place&&!(active.orderFor&&summonTiles(active,mode).includes(k))&&(LO.rw.firsts(active,LO.resolve(active,AB[mode]))||[]).some(f=>f===ut||f.a&&f.x===x&&f.y===y)){active.orderFor=(LO.rw.firsts(active,LO.resolve(active,AB[mode]))||[]).find(f=>f===ut||f.a&&f.x===x&&f.y===y);preview=null;render();return; // first the ally, then where they go
   }else if(AB[mode].k==='summon'){
     if(!summonTiles(active,mode).includes(k)||LO.rw.firsts(active,LO.resolve(active,AB[mode]))&&!active.orderFor)return;preview={x,y};render();return;
-  }else if(groundTargeted(AB[mode])){
+  }else if(groundTargeted(LO.resolve(active,AB[mode]))){ // as resolved: Double Batch turns a one-target mixture into an area
     const A=LO.resolve(active,AB[mode]),aim=A.self?{x:active.x,y:active.y}:{x,y};
     if((A.riftAim&&!LO.ownRift(rifts,active,{x,y}))||(A.k==='trap'?!trapTileOk(active,A,x,y):A.k==='rift'?!riftTileOk(active,A,x,y):A.k==='totem'?!totemTileOk(active,A,x,y):A.self?(x!==active.x||y!==active.y):((A.area?VOID.has(k):ROCKS.includes(k))||!inRange(active,aimSpec(A),x,y)||(A.corpse&&!LO.corpseAt(corpses,x,y)))))return; // aim at any tile in range: empty ground, and for an area also water or an obstacle
     preview={x:aim.x,y:aim.y};render();return; // tap previews the footprint and the result; Confirm casts

@@ -85,6 +85,8 @@ const RULES = [
   [/^shell\.js$/, 'trare_ui'],
   [/^(mouse|shell)\.js$|^index\.html$/, 'tmouse'],
   [/^data\/meet_classes\.js$/, 'tmeet_classes'],
+  [/^data\/world_road\.js$/, 'tswitch tplaytest_dec31'],
+  [/^data\/(favor_jobs\w*|intrigue_cast)\.js$/, 'tplaytest_dec31'],
 ];
 // shell.js, story_screens.js and index.html hold many screens: name that screen's test as well.
 const SCREENS = /^(shell|story_screens)\.js$|^index\.html$/;

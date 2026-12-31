@@ -211,7 +211,7 @@
       options: [O('mine', '"I am one of yours."', st => { C.learn(st, 's_prince_p', 'Given by Old Standard'); return said([S_('old_standard', 'So you are. Do not make me regret it.'), 'He hands over the Naming Ring.']); }, st => rankOf(st, 'broken_banner') >= 2),
         O('duel', 'Duel him', st => Object.assign(said([S_('old_standard', 'First blood. Win and you get the Ring, and my respect, which is rarer.'), 'He sets the pot down and stands up.']), startFight(st, 'old_standard_duel'))),
         O('bargain', 'Bargain', st => { if (mootOn(st)) { fl(st).old_standard_bargain = day(st); return said([S_('old_standard', 'A pardon. In writing. Then we talk.'), 'Ask him for the job at Outlaw\'s Rest.']); } const g = 400; if (st.inventory.gold < g) return said([S_('old_standard', 'Come back with more than that.')], { repeat: true }); st.inventory.gold -= g; C.learn(st, 's_prince_p', 'Bought from Old Standard'); return said([S_('old_standard', 'Coin is a pardon of sorts.'), 'He puts the ring on the table.'], { gold: -g }); })] },
-    { id: 'wil_crown', who: 'wil', at: 'outlaws_rest', meet: 'fig_wil', trip: st => C.knows(st, 's_prince_r1'),
+    { id: 'wil_crown', who: 'wil', at: 'outlaws_rest', meet: 'fig_wil', trip: st => C.knows(st, 's_prince_r1') && wilStage(st) > (fl(st).wil_seen || 0),   // once for each thing you can bring him: the rumor, the page, the proof
       setup: 'Wil Fenn, a young Banner rider, is shoeing a horse badly and laughing about it. The horse is not laughing.', lines: [],
       view: st => proofHeld(st, 'lost_prince') ? ['He turns the ring over. It fits. He takes it off again as if it burned.', S_('wil', 'My mother had one like it. She told me it was tin.'), S_('wil', 'If I stand, what do I owe them? The men, I mean. Everyone.')]
         : C.knows(st, 's_prince_e') ? ['He reads the page twice.', S_('wil', 'It is a name. Lots of people have names.'), 'He hands it back too quickly.']
@@ -219,7 +219,7 @@
       options: [O('everything', '"Everything."', st => wilYes(st, 'everything'), st => proofHeld(st, 'lost_prince')),
         O('better', '"Only to be better than the others."', st => wilYes(st, 'better'), st => proofHeld(st, 'lost_prince')),
         O('his_choice', '"That is yours to decide."', st => wilYes(st, 'his_choice'), st => proofHeld(st, 'lost_prince')),
-        O('leave', 'Leave it', () => said(['You leave him to the horse.'], { repeat: true }), st => !proofHeld(st, 'lost_prince'))] },
+        O('leave', 'Leave it', st => { fl(st).wil_seen = wilStage(st); return said(['You leave him to the horse. He will not believe it on your word alone. It would take something he can hold in his hand.'], { repeat: true }); }, st => !proofHeld(st, 'lost_prince'))] },
     // The Archon's Ward: knowing what sleeps under Vol'Dun, an Inquisitor can carry Ilvane's claim to the Moot
     { id: 'archons_ward', who: 'ilvane', at: 'voldun', meet: 'fig_ilvane', trip: st => mootOn(st) && !C.moot(st).declared && proofHeld(st, 'forbidden_hoard') && rankOf(st, 'synod') >= 3,
       setup: 'The Archon receives you below the cathedral, where the floor is warm and the walls hum very faintly.',
@@ -229,6 +229,7 @@
         O('refuse', 'Refuse', st => { fl(st).archons_ward_refused = day(st); return said([S_('ilvane', 'Then the Sleeper will have to trust someone else\'s appetite.')]); })] },
   ];
   const byId = id => C.MOVES.find(m => m.id === id);
+  function wilStage(st) { return proofHeld(st, 'lost_prince') ? 3 : C.knows(st, 's_prince_e') ? 2 : 1; }
   function wilYes(st, a) { fl(st).wil_consents = day(st); fl(st).wil_answer = a; C.gainLeverage(st, 'lev_old_standard', 'Wil\'s mother told him it was tin');
     const W = { everything: 'Everything. Right. Nobody ever asks for a little.', better: 'Better than the others. That, I can try.', his_choice: 'Mine. Nobody has ever said that to me before.' };
     return said([S_('wil', W[a]), 'He puts the ring back on, and leaves it there.']); }
