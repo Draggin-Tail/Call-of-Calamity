@@ -13,7 +13,7 @@ const { chromium } = require('playwright');
     const t = (hp, kind) => ({ totem: kind || 'ward', hp, max: 10 }); out.totem = [PLACE.totem(t(10), u, () => false), PLACE.totem(t(10), u, () => true), PLACE.totem(t(4), u, () => true), PLACE.totem(t(1, 'keg'), u, () => true)].join();
     const S = o => PLACE.at(Object.assign({ viewer: 'P', banners: [], rods: [], storms: [], walls: [], rains: [] }, o)), one = o => [...S(o).values()][0][0];
     out.side = one({ banners: [{ x: 1, y: 1, team: 'P' }] }).i < 2 && one({ banners: [{ x: 1, y: 1, team: 'E' }] }).i > 1 && one({ walls: [{ x: 1, y: 1, team: 'P', turns: 2 }] }).i === 0 && one({ walls: [{ x: 1, y: 1, team: 'E', turns: 1 }] }).i === 3 && one({ walls: [{ x: 1, y: 1, team: 'P', turns: 2 }] }).front === true;
-    const tiles = new Set(['3,3', ...NB6(3, 3).map(q => q.join())]), seed = { kind: 'seed', tiles, n: 2, turns: 99, team: 'P', owner: u }; out.seed = [...S({ rains: [seed] }).keys()].join('|');
+    const tiles = new Set(['3,3', ...NB6(3, 3).map(q => q.join())]), seed = { kind: 'seed', tiles, n: 2, turns: 99, team: 'P', owner: u }; out.seed = [...S({ rains: [seed] }).keys()].join('|'); try { out.bare = S({ rains: [Object.assign({}, seed, { tiles: new Set() })] }).size; } catch (e) { out.bare = String(e); }
     out.cart = [PLACE.cart({ st: {}, cartOf: u }), PLACE.cart({ st: { braced: 1 }, cartOf: u }), PLACE.cart({ st: {}, cartOf: { st: { lantern: 1 } } })].join();
     rains.push(seed); out.count = [...GMARK.patches(groundCells(), NB6).values()].flat().map(m => m.badge).filter(Boolean).join(); rains.length = 0;
     // on the board: seen while it is there, gone without a trace after
@@ -25,6 +25,7 @@ const { chromium } = require('playwright');
   });
   ok('every placeable has its four pictures ' + r.none, !r.none.length); ok('every trap skill has a picture ' + r.traps, !r.traps.length);
   ok('a totem rests, wakes and cracks; a keg stays whole (' + r.totem + ')', r.totem === '0,1,2,0'); ok('banners and shields show their side, and shields stand in front', r.side);
+  ok('a seed with no hexes left is not drawn, and breaks nothing (' + r.bare + ')', r.bare === 0);
   ok('a seedling stands in the middle of its hexes (' + r.seed + ') and shows its own count (' + r.count + ')', r.seed === '3,3' && r.count === '2'); ok('the cart: sound, braced, lantern lit (' + r.cart + ')', r.cart === '0,1,2');
   ok(`drawn while there (${r.shown} px), nothing left after (${r.left}), a foe's unseen trap not drawn (${r.hid})`, r.shown > 500 && !r.left && !r.hid); ok('no page errors ' + errs.join(' | '), !errs.length);
   console.log(o.join('\n')); await b.close(); process.exit(o.some(x => x.startsWith('FAIL')) ? 1 : 0);
