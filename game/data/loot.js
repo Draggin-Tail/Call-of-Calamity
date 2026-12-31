@@ -1,7 +1,7 @@
-/* Loot and shops (design/loot_and_shops.md).
-   - Shops: every shop is filled to a size by settlement type (village 8, town 9, market 10, capital 12), keeping its written stock as the core.
-     Each region has favoured items (weight 4 against 1), never an exclusive list. The fill is seeded by the place's id, so a place keeps its character.
-     Eight items that no shop sold are stocked by named specialist places (L.specialty); the Gloom pair at Low Docks only at Friendly standing with the Syndicate.
+/* Loot and shops (design/loot_and_shops.md; shops: design/shops_and_merchants.md).
+   - Shops: three styles, smith, outfitter and arcanum (L.styles). A shop always carries its style's whole line; only the tier varies (gear_tiers.js).
+     The one exception is the arcanum's elemental wands and staves: it holds L.elements of each, drawn again every four days.
+     A market or a capital has all three styles, a town two and a village one (L.places). C.NODES[id].shopStyles lists them; C.shopStyle(item) says whose line an item is in.
    - Drops: after a won fight, one chance at one item a slain foe was wearing (even weights), plus a separate chance at a small purse of gold.
      Wild monsters, summons and the arena drop nothing (but see the tier 11 finds below). The roll is seeded by the fight, the day, the foes slain and the battle count, so a reload does not reroll it.
    - Tier 11 (design/gear_tiers_11.md) is only found, by a party of level 50: a won road or war fight (L.elite.chance, more when its leader fell),
@@ -13,26 +13,30 @@
     if (!C || !S || !D || !C.STORY_WORLD || !C.GOLD || !C.applyEncounterResult || !C.encounterBuilds || !D.gearTiers || C.LOOT) return false;
     const G = D.gear, T = D.gearTiers;
     const L = C.LOOT = {
-      mix: {
-        village: { MainHand: 3, OffHand: 1, Head: 1, Body: 1, Accessory: 2 }, town: { MainHand: 3, OffHand: 2, Head: 1, Body: 1, Accessory: 2 },
-        market: { MainHand: 4, OffHand: 2, Head: 1, Body: 1, Accessory: 2 }, hall: { MainHand: 4, OffHand: 2, Head: 2, Body: 1, Accessory: 2 },
-        capital: { MainHand: 4, OffHand: 2, Head: 2, Body: 2, Accessory: 2 }
+      styles: {                                                                           // every sellable tier 1 item is in one line, in the order it is shown
+        smith: { name: 'Smith', desc: 'Swords, axes, hammers, polearms, shields and plate.',
+          items: 'iron_sword iron_mace hand_axe spear halberd greatsword battle_axe maul runeblade scepter spellcleaver round_shield tower_shield plate_helm plate_armor vigor_ring' },
+        outfitter: { name: 'Outfitter', desc: 'Bows, crossbows, daggers, fist weapons, bucklers and leather.',
+          items: 'steel_dagger javelin longbow hand_crossbow crossbow katana wraps knuckles claws hexblade runebow buckler chain_coif chain_hauberk traveler_boots swift_charm focus_charm' },
+        arcanum: { name: 'Arcanum', desc: 'Wands, staves, books, relics, robes and charms. The wands and staves change every few days.',
+          items: 'lute warstaff spellbook battle_codex tome_focus holy_relic totem warding_totem silk_hood mystic_robe mana_ring sage_pendant healer_locket siphon_band warding_amulet ember_ward frost_ward storm_ward',
+          wands: 'wand_fire wand_cold wand_storm wand_arcane wand_holy wand_shadow wand_nature wand_poison', staves: 'staff_fire staff_cold staff_storm staff_arcane staff_holy staff_shadow staff_nature staff_poison' }
       },
-      fixedShops: ['the_sandring'],                                                      // places that set their own stock (the arena stall) are never filled
-      favourWeight: 4,                                                                    // a favoured item against 1 for any other
-      favoured: {
-        crownlands: 'iron_sword iron_mace longbow spear round_shield chain_hauberk chain_coif healer_locket',
-        free_marches: 'iron_sword longbow javelin spear hand_crossbow round_shield traveler_boots swift_charm',
-        dwarven_holds: 'maul greatsword halberd crossbow tower_shield plate_armor plate_helm knuckles vigor_ring ember_ward',
-        iceflow: 'spear javelin longbow katana wand_cold frost_ward warding_amulet chain_hauberk round_shield',
-        river_cities: 'steel_dagger hand_crossbow buckler swift_charm traveler_boots focus_charm mana_ring chain_coif lute',
-        voldun: 'staff_holy staff_arcane staff_fire wand_holy wand_arcane wand_fire spellbook tome_focus holy_relic mystic_robe silk_hood sage_pendant mana_ring warding_amulet iron_mace',
-        elven_realms: 'longbow katana wand_nature staff_nature warding_totem silk_hood mystic_robe traveler_boots swift_charm lute tome_focus',
-        orc_lands: 'greatsword maul halberd knuckles wraps iron_mace plate_armor chain_hauberk tower_shield vigor_ring',
-        goblin_fens: 'hand_crossbow steel_dagger javelin wand_nature wand_storm buckler healer_locket ember_ward storm_ward'
+      elements: 2,                                                                        // how many elemental wands, and how many staves, an arcanum holds at a time
+      restockDays: 4,
+      byType: { market: 'smith outfitter arcanum', hall: 'smith outfitter arcanum', capital: 'smith outfitter arcanum', town: 'smith outfitter', village: 'smith' },
+      places: {                                                                           // villages and towns, by the lean of whoever founded them; every faction's land has all three
+        kingsway_cross: 'outfitter', pennant_green: 'smith', driftmoor_farm: 'smith', hobbs_reach: 'outfitter',
+        rivermeet: 'smith arcanum', harrow_farms: 'smith outfitter', wayfarers_rest: 'smith outfitter', pilgrims_well: 'smith arcanum',
+        tollhouse_quay: 'outfitter', canalgate: 'outfitter arcanum', barge_landing: 'outfitter arcanum', tollbridge_camp: 'smith outfitter', greywater_landing: 'smith outfitter',
+        pilgrims_stair: 'arcanum', orchard_row: 'smith arcanum', lamplighters_rest: 'outfitter arcanum',
+        seedwatch: 'outfitter', cradlepine: 'outfitter', tanglewick: 'smith', bramblewick: 'arcanum',
+        pickaxe_row: 'smith', stonehearth: 'smith', glimmer_vein: 'smith arcanum', frostgate: 'smith outfitter',
+        frozen_ford: 'smith outfitter', rimewater: 'outfitter',
+        barley_wharf: 'smith', copperfield: 'smith', peat_cuts: 'outfitter', marshlight: 'arcanum'
       },
-      specialty: { frostgate: ['staff_cold'], koestielve: ['staff_cold'], bilgeport: ['wand_fire'], scriptorium_row: ['wand_arcane'], cogsmith_row: ['staff_storm'], slagmarket: ['claws'], toadstool_market: ['siphon_band', 'wand_poison'], low_docks: ['staff_poison'] },
-      specialtyFriendly: { low_docks: ['wand_shadow', 'staff_shadow'] },                  // stocked only at Friendly or Allied standing (the place's existing shopFriendly list)
+      fixedShops: ['the_sandring'],                                                      // places that set their own stock (the arena stall) have no style
+      friendly: { low_docks: ['wand_shadow', 'staff_shadow'] },                           // always there at Friendly or Allied standing, whatever the draw (joins the place's shopFriendly list)
       drop: {
         ordinary: 0.30, leaderFell: 0.50, named: 1, floor: 0.35, boss: 1, bossRepeat: 0.5, replay: 0.5,   // chance of one item
         leaderAccessory: 0.25                                                             // when a leader fell and an item drops, the share that is an accessory instead
@@ -48,32 +52,32 @@
       },
       iceFaction: 'ivory'                                                                 // any caster of this faction can drop the Frost Staff
     };
-    const RARE = ['claws', 'wand_fire', 'wand_arcane', 'wand_shadow', 'wand_poison', 'staff_poison', 'staff_cold', 'staff_storm', 'staff_shadow', 'siphon_band'];
+    const NOT_LEADERS = ['siphon_band'];                                                 // never a leader's accessory: it has its own carriers (L.signature)
     const hsh = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
     const rng = seed => { let x = hsh(seed) || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; };
     const baseItems = Object.keys(G).filter(i => !(G[i].tier > 1) && !G[i].unique && !G[i].token && G[i].price);
-    const sellable = baseItems.filter(i => !RARE.includes(i));
-    const favSets = {}; Object.keys(L.favoured).forEach(r => { favSets[r] = new Set(L.favoured[r].split(' ')); });
-    const unknown = []; Object.values(L.favoured).forEach(s => s.split(' ').forEach(i => { if (!G[i]) unknown.push(i); })); if (unknown.length) throw new Error('loot: unknown favoured item ' + unknown.join(', '));
+    const sellable = baseItems.filter(i => !NOT_LEADERS.includes(i));
 
-    // ---- shops: filled once, at load ----
-    C.fillShop = function (id) {
-      const n = C.NODES[id]; if (!n || !n.shop || n.arena || n.fixedShop || L.fixedShops.includes(id)) return null;
-      const q = L.mix[n.type] || L.mix.village, fav = favSets[C.areaOf(id)] || new Set(), r = rng('shop|' + id), spec = (L.specialty[id] || []).filter(i => G[i]);
-      const out = n.shop.slice(); spec.forEach(i => { if (!out.includes(i)) out.push(i); });
-      const have = new Set(out);
-      for (const slot of Object.keys(q)) {
-        let cnt = out.filter(i => G[i] && G[i].slot === slot && !spec.includes(i)).length;
-        while (cnt < q[slot]) {
-          const pool = sellable.filter(i => G[i].slot === slot && !have.has(i)); if (!pool.length) break;
-          const wts = pool.map(i => fav.has(i) ? L.favourWeight : 1), tot = wts.reduce((a, b) => a + b, 0); let x = r() * tot, k = 0; while (k < pool.length - 1 && x >= wts[k]) { x -= wts[k]; k++; }
-          have.add(pool[k]); out.push(pool[k]); cnt++;
-        }
-      }
-      n.shop = out; return out;
+    // ---- shops: three styles ----
+    const lines = {}, styleOf = {};
+    Object.entries(L.styles).forEach(([s, x]) => { lines[s] = x.items.split(' '); [x.items, x.wands, x.staves].filter(Boolean).forEach(l => l.split(' ').forEach(i => { styleOf[i] = s; })); });
+    { const bad = Object.keys(styleOf).filter(i => !G[i]).concat(baseItems.filter(i => !styleOf[i])); if (bad.length) throw new Error('loot: not in exactly one shop line, or unknown: ' + bad.join(', ')); }
+    C.shopStyle = id => styleOf[T.baseOf(id)] || null;
+    Object.keys(C.NODES).forEach(id => {
+      const n = C.NODES[id]; if (!n.shop || n.arena || n.fixedShop || L.fixedShops.includes(id)) return;
+      n.shopStyles = (L.places[id] || L.byType[n.type] || L.byType.village).split(' '); n.shop = [].concat(...n.shopStyles.map(s => lines[s]));
+    });
+    Object.entries(L.friendly).forEach(([id, items]) => { const n = C.NODES[id]; if (n && n.shop) n.shopFriendly = [...new Set((n.shopFriendly || []).concat(items))]; });
+    // the wands and staves an arcanum holds now: a draw per place, per game and per restock
+    C.shopElements = (st, id) => {
+      const x = L.styles.arcanum, r = rng('elements|' + C.tavernLuck(st) + id + '|' + Math.floor(st.world.day / L.restockDays));
+      return [].concat(...[x.wands, x.staves].map(l => { const pool = l.split(' '), out = []; while (out.length < L.elements && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]); return out; }));
     };
-    Object.keys(C.NODES).forEach(id => { if (C.NODES[id].shop && !C.NODES[id]._lootFilled) { C.fillShop(id); C.NODES[id]._lootFilled = true; } });
-    Object.entries(L.specialtyFriendly).forEach(([id, items]) => { const n = C.NODES[id]; if (n && n.shop) n.shopFriendly = (n.shopFriendly || []).concat(items.filter(i => G[i] && !(n.shopFriendly || []).includes(i))); });
+    // a styled shop never sells out and takes no pedlar's odds and ends; the core rotation is left to places with their own stock
+    { const rs0 = C.rotateStock; C.rotateStock = function (st, id, base) {
+        const n = C.NODES[id]; if (!n || !n.shopStyles) return rs0.apply(this, arguments);
+        const has = i => n.shopStyles.includes(styleOf[i]); return { stock: [...new Set((n.shopStyles.includes('arcanum') ? C.shopElements(st, id) : []).concat(base.filter(has)))], notes: [] };
+      }; }
 
     // ---- tier 11 finds ----
     // the element first (the land's two weigh more), then any piece of that element
