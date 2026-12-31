@@ -35,6 +35,11 @@ r=await p.evaluate(()=>{const s=GAME_SHELL.state();return{at:s.world.location,wa
 await put('koestielve','tracker');await go(['elk_meadow']);s=await play('elk',null,[1,2,3,6,8,11,13]);
 ok('Elk Meadow plays, with the Tracker\'s line, and names a real road',s&&/stood round her/.test(words(s))&&/you'll come to Rimestair/.test(words(s)),s&&words(s).slice(-300));await p.waitForTimeout(1200);
 r=await p.evaluate(()=>{const s=GAME_SHELL.state();return{at:s.world.location,wait:GAME_CAMPAIGN.firstWaiting(s,'elk_meadow'),known:GAME_CAMPAIGN.isDiscovered(s,'rimestair'),w:s.world.wander,shell:document.querySelector('#shell').classList.contains('on')}});ok('no fight: the meadow is cleared and the road is on the map',r.at==='elk_meadow'&&!r.wait&&r.known&&!r.w&&r.shell,r);
+// a longer road ends at the scene: quiet, won and paid alike
+const stopped=async(from,path,run)=>{await put(from);await p.evaluate(x=>x.forEach(id=>GAME_CAMPAIGN.discover(GAME_SHELL.state(),id)),path);await go(path);await run();await p.waitForTimeout(2200);return p.evaluate(()=>{const s=GAME_SHELL.state();return{at:s.world.location,w:!!s.world.wander,scene:!!Battle.sceneState()}})};
+r=await stopped('koestielve',['elk_meadow','rimestair'],()=>play('stop'));ok('a journey through the meadow ends there',r.at==='elk_meadow'&&!r.w&&!r.scene,r);
+r=await stopped('carrow_tower',['kings_mile','dewfall_glade'],()=>play('stop2','pay'));ok('so does one through the gate',r.at==='kings_mile'&&!r.w&&!r.scene,r);
+r=await stopped('heron_hide',['gallows_hill','lamp_stairs'],async()=>{await play('stop3');await p.waitForTimeout(500);await p.evaluate(()=>beginBattle());await p.waitForTimeout(300);await wins();await play('stop4');await p.waitForSelector('#vic',{timeout:9000});await p.click('#vic button:has-text("Continue")')});ok('and one through a fight that was won',r.at==='gallows_hill'&&!r.w&&!r.scene,r);
 // King's Mile: turn back, pay, force
 await put('carrow_tower');await go(['kings_mile']);s=await play('mile','turn',[2,4,7]);ok('King\'s Mile asks, and offers only what can be done',s&&s.opts.join()==='pay,fight,turn',s&&s.opts);await p.waitForTimeout(900);
 r=await p.evaluate(()=>{const s=GAME_SHELL.state();return{at:s.world.location,wait:GAME_CAMPAIGN.firstWaiting(s,'kings_mile')}});ok('turning back leaves the gate shut and marked',r.at==='carrow_tower'&&r.wait,r);

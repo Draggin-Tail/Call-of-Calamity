@@ -1456,8 +1456,11 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   // the first time through a place (data/first_scenes.js): its scene, then its fight with no screen between, or the road again
   function firstScene(w) {
     const over = () => { const r = C.firstPlayed(ST); if (r.fight) return runBattle('wander', null); if (r.found) toast(C.NODES[r.found].name + ' is on your map'); resume(); };
-    if (w.kind === 'first') { if (!playScene(C.firstScene(w), { onDone: over })) over(); return true; }
-    return playScene(C.firstScene(w), { onChoose: id => C.firstGateReply(ST, id), onDone: id => id ? obstacle(id, true) : wanderSheet(Object.assign(w, { first: null })) });
+    // the journey ends where the scene was, whatever came of it (user, 2026-12-31): the party arrives there and sets out again when the player says so
+    if (w.kind === 'first') { pending = null; if (!playScene(C.firstScene(w), { onDone: over })) over(); return true; }
+    const on = pending; pending = null;
+    const staged = playScene(C.firstScene(w), { onChoose: id => C.firstGateReply(ST, id), onDone: id => id ? obstacle(id, true) : wanderSheet(Object.assign(w, { first: null })) });
+    if (!staged) pending = on; return staged;
   }
   function wanderSheet(w) {
     C.activeWander(ST);
