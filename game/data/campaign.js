@@ -942,7 +942,7 @@
       kind = 'event'; base.kind = 'event';
     }
     if (kind === 'fight') { const enc = wanderFight(st, region, 'fight', { to }); return setWander(st, Object.assign(base, { enc, text: C.ambushLine(enc) })); }
-    if (kind === 'trader') return setWander(st, Object.assign(base, { trader: makeTrader(st), text: 'A wandering trader has pulled his cart off the road and is open for business.' }));
+    if (kind === 'trader') return setWander(st, Object.assign(base, { trader: (C.makeTrader || makeTrader)(st), text: 'A merchant\'s wagon has pulled off the road and is open for business.' }));
     const ev = pickRoadEvent(st, region);
     if (!ev) { const enc = wanderFight(st, region, 'fight', { to }); return setWander(st, Object.assign(base, { kind: 'fight', enc, text: C.ambushLine(enc) })); }
     return setWander(st, Object.assign(base, { kind: 'event', choice: ev }));

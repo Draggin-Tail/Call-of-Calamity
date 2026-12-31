@@ -7,7 +7,7 @@ const fresh = lv => { const st = C.newGame({ race: 'human', name: 'T' }); st.wor
 const zero = () => 0, win = { won: true, kills: [], unitStats: {}, factionKills: {}, turns: 3 }, loss = Object.assign({}, win, { won: false });
 ok('the data checks pass', C.validateFinds().length === 0 && C.validate().length === 0, C.validateFinds());
 const inns = Object.keys(C.NODES).filter(id => C.hasTavern(id) && !C.NODES[id].hidden && C.NODES[id].region === 'human');
-C.HUNT_ODDS = 0; const ODDS = { cart: C.FINDS.cart.odds, map: C.FINDS.map.odds }; C.FINDS.cart.odds = C.FINDS.map.odds = 0;
+C.HUNT_ODDS = 0; C.MERCHANTS.odds = 0; const ODDS = { cart: C.FINDS.cart.odds, map: C.FINDS.map.odds }; C.FINDS.cart.odds = C.FINDS.map.odds = 0;
 // ---- the beast ----
 { const low = fresh(3), hit = []; for (const at of inns) { low.world.location = at; if (C.huntRumour(low, zero)) hit.push(at); } ok('no beast below level 4', !hit.length, hit); }
 let told = 0; const bad = [];

@@ -39,6 +39,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     unspentAPAtLeast: (A, o, c, v) => A.unspentAP(o) >= v,
     damageAtLeast: (A, o, c, v) => (c.damage || 0) >= v,
     isOwnTurn: (A, o, c, v) => A.isOwnTurn(o) === !!v,
+    statusIsNegative: (A, o, c, v) => !!((((window.GAME_DATA || {}).combatRules || {}).statuses || {})[c.status] || {}).negative === !!v,
     selfHasMoved: (A, o, c, v) => A.hasMoved(o) === !!v,
     isFlanking: (A, o, c, v) => { const s = subjectOf(c); return !!s && A.flanking(o, s) === !!v; },
     // N  (enemies within 1 hex)   or   { count: N, radius: R, who: 'enemy' | 'ally' }
