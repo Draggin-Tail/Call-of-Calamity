@@ -1,7 +1,7 @@
 /* Loot and shops (design/loot_and_shops.md; shops: design/shops_and_merchants.md).
    - Shops: three styles, smith, outfitter and arcanum (L.styles). A shop always carries its style's whole line; only the tier varies (gear_tiers.js).
      The one exception is the arcanum's elemental wands and staves: it holds L.elements of each, drawn again every four days.
-     A market or a capital has all three styles, a town two and a village one (L.places). C.NODES[id].shopStyles lists them; C.shopStyle(item) says whose line an item is in.
+     A capital has all three styles, every other place one, never the same as its nearest neighbor's (L.places). C.NODES[id].shopStyles lists them; C.shopStyle(item) says whose line an item is in.
    - Drops: after a won fight, one chance at one item a slain foe was wearing (even weights), plus a separate chance at a small purse of gold.
      Wild monsters, summons and the arena drop nothing (but see the tier 11 finds below). The roll is seeded by the fight, the day, the foes slain and the battle count, so a reload does not reroll it.
    - Tier 11 (design/gear_tiers_11.md) is only found, by a party of level 50: a won road or war fight (L.elite.chance, more when its leader fell),
@@ -24,16 +24,16 @@
       },
       elements: 2,                                                                        // how many elemental wands, and how many staves, an arcanum holds at a time
       restockDays: 4,
-      byType: { market: 'smith outfitter arcanum', hall: 'smith outfitter arcanum', capital: 'smith outfitter arcanum', town: 'smith outfitter', village: 'smith' },
-      places: {                                                                           // villages and towns, by the lean of whoever founded them; every faction's land has all three
-        kingsway_cross: 'outfitter', pennant_green: 'smith', driftmoor_farm: 'smith', hobbs_reach: 'outfitter',
-        rivermeet: 'smith arcanum', harrow_farms: 'smith outfitter', wayfarers_rest: 'smith outfitter', pilgrims_well: 'smith arcanum',
-        tollhouse_quay: 'outfitter', canalgate: 'outfitter arcanum', barge_landing: 'outfitter arcanum', tollbridge_camp: 'smith outfitter', greywater_landing: 'smith outfitter',
-        pilgrims_stair: 'arcanum', orchard_row: 'smith arcanum', lamplighters_rest: 'outfitter arcanum',
-        seedwatch: 'outfitter', cradlepine: 'outfitter', tanglewick: 'smith', bramblewick: 'arcanum',
-        pickaxe_row: 'smith', stonehearth: 'smith', glimmer_vein: 'smith arcanum', frostgate: 'smith outfitter',
-        frozen_ford: 'smith outfitter', rimewater: 'outfitter',
-        barley_wharf: 'smith', copperfield: 'smith', peat_cuts: 'outfitter', marshlight: 'arcanum'
+      byType: { capital: 'smith outfitter arcanum', other: 'smith' },                     // a capital has all three; every other place has one, below
+      places: {                                                                           // chosen so that no shop is the same as the nearest one by road (tests/tloot.js checks it)
+        harrow_farms: 'outfitter', wayfarers_rest: 'arcanum', driftmoor_farm: 'arcanum', hobbs_reach: 'smith', kingsway_cross: 'outfitter', rivermeet: 'arcanum', pennant_green: 'smith', pilgrims_well: 'arcanum',
+        stonebridge: 'smith', low_docks: 'arcanum', greywater_landing: 'outfitter', tollhouse_quay: 'outfitter', stilt_market: 'arcanum', grain_exchange: 'smith', canalgate: 'smith', mercers_row: 'outfitter', tollbridge_camp: 'arcanum', barge_landing: 'outfitter',
+        synod_gardens: 'arcanum', orchard_row: 'outfitter', pilgrims_stair: 'smith', scriptorium_row: 'arcanum', lamplighters_rest: 'smith',
+        cradlepine: 'outfitter', bramblewick: 'arcanum', seedwatch: 'outfitter', tanglewick: 'smith',
+        anvil_works: 'smith', glimmer_vein: 'arcanum', frostgate: 'outfitter', pickaxe_row: 'arcanum', stonehearth: 'smith', cogsmith_row: 'outfitter',
+        koestielve: 'outfitter', frozen_ford: 'smith', rimewater: 'arcanum',
+        barley_wharf: 'outfitter', copperfield: 'smith', peat_cuts: 'arcanum', slagmarket: 'smith',
+        marshlight: 'smith', bilgeport: 'outfitter', toadstool_market: 'arcanum'
       },
       fixedShops: ['the_sandring'],                                                      // places that set their own stock (the arena stall) have no style
       friendly: { low_docks: ['wand_shadow', 'staff_shadow'] },                           // always there at Friendly or Allied standing, whatever the draw (joins the place's shopFriendly list)
@@ -65,7 +65,7 @@
     C.shopStyle = id => styleOf[T.baseOf(id)] || null;
     Object.keys(C.NODES).forEach(id => {
       const n = C.NODES[id]; if (!n.shop || n.arena || n.fixedShop || L.fixedShops.includes(id)) return;
-      n.shopStyles = (L.places[id] || L.byType[n.type] || L.byType.village).split(' '); n.shop = [].concat(...n.shopStyles.map(s => lines[s]));
+      n.shopStyles = (L.byType[n.type] || L.places[id] || L.byType.other).split(' '); n.shop = [].concat(...n.shopStyles.map(s => lines[s]));
     });
     Object.entries(L.friendly).forEach(([id, items]) => { const n = C.NODES[id]; if (n && n.shop) n.shopFriendly = [...new Set((n.shopFriendly || []).concat(items))]; });
     // the wands and staves an arcanum holds now: a draw per place, per game and per restock
