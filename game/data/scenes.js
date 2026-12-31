@@ -775,7 +775,7 @@
   // ---- the faction a scene represents, for its title card (design/scene_openings.md): whose story it is, whoever holds the ground.
   // None for scenes about no one power (the opening, Hask, the Sandring) and for the plot reveals, whose card would give the answer away.
   const ABOUT = {
-    canopy: 'offer_canopy fq_induct_canopy',
+    canopy: 'offer_canopy fq_induct_canopy first_kings_mile first_kings_mile_again first_kings_mile_won',
     crown: 'fq_induct_crown meet_crown_keep offer_crown crown_banneret crown_marches crown_barrow_writ crown_lords_hand harrow_supper harrow_price harrow_in_person harrow_office stewards_offer voss_rearguard crown_knighting realm_court comrade_corley',
     syndicate: 'fq_induct_syndicate meet_gildhaven offer_syndicate synd_factor synd_hand synd_knives synd_partner crane_cipher crane_buyer synd_agent comrade_marsh cs_marsh_1 cs_marsh_1b cs_marsh_2 cs_marsh_3 cs_marsh_3b',
     synod: 'fq_induct_synod meet_voldun offer_synod synod_inquisitor synod_initiation synod_tithe synod_adept ilvane_ward archons_ward ilvane_return synod_warden thorne_parley comrade_thorne cs_thorne_1 cs_thorne_1b cs_thorne_2 cs_thorne_2b cs_thorne_3 cs_thorne_3b',
@@ -803,6 +803,6 @@
     const ids = new Set(cast.map(c => c.id)), stepsIn0 = (C.withTalk || ((s, i, x) => x))(st, id, typeof sc.steps === 'function' ? sc.steps(st, beat) : sc.steps), stepsIn = beat ? fromBeat(stepsIn0, beat, ids) : stepsIn0;
     const steps = stepsIn.filter(s => { const who = s.say || s.walk || s.face || s.enter || s.exit || s.emote || s.focus; return !who || typeof who !== 'string' || ids.has(who) || s.narrate !== undefined; });   // a missing party member just isn't in the scene
     const st0 = steps.map(s => s.face && typeof s.to === 'string' && /^p\d$/.test(s.to) && !ids.has(s.to) ? Object.assign({}, s, { to: 'down' }) : s);   // facing a missing party member: face the near side instead
-    return { id, map, place: typeof sc.place === 'function' ? sc.place(st) : sc.place, time: sc.time, zoom: sc.zoom, talkZoom: sc.talkZoom, watch: !!sc.watch, cast: placed(cast), steps: placed(st0) };
+    return { id, map, place: typeof sc.place === 'function' ? sc.place(st) : sc.place, time: sc.time, zoom: sc.zoom, talkZoom: sc.talkZoom, watch: !!sc.watch, brief: !!sc.brief, cast: placed(cast), steps: placed(st0) };
   };
 })();
