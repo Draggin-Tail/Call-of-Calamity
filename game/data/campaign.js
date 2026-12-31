@@ -729,6 +729,11 @@
   // Random meetings: ordinary roads are nearly quiet (base). Arriving in a zone rolls zoneBase (25%) + perDanger x the zone's danger. In a region whose owner is Hostile to you the roads are hunted (huntBase and up, growing with each patrol, forgotten after huntForget quiet days); border road stops become checkpoints. After bountyAt patrols the faction puts a bounty on you and hunters can find you anywhere (bountyBase per bounty) until it lapses (bountyDecay days) or is settled.
   C.WANDER = { base: 0.02, zoneBase: 0.25, perDanger: 0.07, calmBonus: 0.02, cooldown: 1, cap: 0.5, weights: { fight: 45, trader: 15, event: 25, patrol: 15 }, fleeGoldFraction: 0.1, fleeDays: 1, robBase: 20, robPerLevel: 10,
     huntBase: 0.2, huntStep: 0.08, huntCap: 0.55, huntForget: 6, bountyAt: 3, bountyBase: 0.12, bountyCap: 0.3, bountyDecay: 20, checkpointDays: 5, tollBase: 20, tollPerLevel: 10, settleBase: 100, settlePerLevel: 30, penanceDays: 5 };
+  // Wild zones the party has a road through (user, 2026-12-31): fewer meetings when it only passes, far more, and nearly all of them fights, when it is going there.
+  // C.leg is set by the journey around each C.travel ('through' or 'dest'); without it (tests, older callers) the zone rolls as written above.
+  // The Golden Reach, beside the start, keeps the old odds as a destination.
+  C.ZONE_LEG = { through: { base: 0.10, perDanger: 0.02 }, dest: { base: 0.55, perDanger: 0.10 }, cap: 0.85, fights: 7 }; C.leg = null;
+  const legOdds = (id, leg) => { const L = C.ZONE_LEG, k = L[leg]; return k && !(leg === 'dest' && id === C.GUIDE_ZONE) ? Math.min(L.cap, k.base + k.perDanger * nodeDanger(id)) : null; };
   function rnd(st) { // small seeded generator kept in the save, so reloading a save gives the same road
     let t = st.world.rng; if (!(t >= 0)) t = (Math.random() * 4294967296) >>> 0;
     t = (t + 0x6D2B79F5) >>> 0; st.world.rng = t; let x = t; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
@@ -849,7 +854,7 @@
     return setWander(st, { kind: 'fight', region, from, to, day: st.world.day, enc, text: 'Someone has been paid to find you. They have.' });
   }
   // Chance (0..1) that arriving in this place starts a meeting, for the map and the node sheet.
-  C.zoneChance = function (id) { const n = C.NODES[id], W = C.WANDER; return n && n.type === 'zone' && n.danger > 0 ? Math.min(W.cap, W.zoneBase + W.perDanger * nodeDanger(id)) : 0; };
+  C.zoneChance = function (id, leg) { const n = C.NODES[id], W = C.WANDER; if (!(n && n.type === 'zone' && n.danger > 0)) return 0; const p = legOdds(id, leg); return p !== null ? p : Math.min(W.cap, W.zoneBase + W.perDanger * nodeDanger(id)); };
   C.GUIDE_ZONE = C.GUIDES.human.zone;   // where the human guided first fight waits (each race's own is in C.GUIDES)
   C.rollWander = function (st, from, to, days) {
     const W = C.WANDER, n = C.NODES[to], region = C.areaOf(to), calm0 = st.world.calm || 0; let calm = calm0;   // region here is the area: foes, scenes and terrain were written per area
@@ -867,10 +872,11 @@
     for (let d = 1; d <= days; d++) {
       if (nb && W.bountyBase && rnd(st) < Math.min(W.bountyCap, W.bountyBase * nb)) { st.world.calm = 0; return hunterFight(st, region, from, to); }
       if (hostile && W.huntBase) { const hs = huntState(st, hostile); if (rnd(st) < Math.min(W.huntCap, W.huntBase + W.huntStep * hs.n)) { st.world.calm = 0; return patrolFight(st, hostile, region, from, to); } continue; }
-      if (calm < W.cooldown) { calm++; continue; }
-      const zone = n.type === 'zone' && n.danger > 0, p = (zone ? Math.min(W.cap, W.zoneBase + W.perDanger * nodeDanger(to) + W.calmBonus * (calm - W.cooldown)) : W.base) * fightAdj(st, to);
+      const zone = n.type === 'zone' && n.danger > 0, leg = zone ? legOdds(to, C.leg) : null, bound = leg !== null && C.leg === 'dest';
+      if (calm < W.cooldown && !bound) { calm++; continue; }   // the quiet day after a meeting doesn't hold where the party goes looking for one
+      const p = (leg !== null ? leg : zone ? Math.min(W.cap, W.zoneBase + W.perDanger * nodeDanger(to) + W.calmBonus * (calm - W.cooldown)) : W.base) * fightAdj(st, to);
       if (!(p > 0) || rnd(st) >= p) { calm++; continue; }
-      st.world.calm = 0; return makeWander(st, region, from, to);
+      st.world.calm = 0; return makeWander(st, region, from, to, bound);
     }
     st.world.calm = calm; return null;
   };
@@ -930,8 +936,8 @@
   const fightM = (st, to) => C.fightMult ? C.fightMult(st, to) : 1;
   function wanderKinds(st, to) { const fac = patrolFac(st, to), m = fightM(st, to); return Object.entries(C.WANDER.weights).filter(([k]) => k !== 'patrol' || (fac && C.PATROLS[fac])).map(([k, w]) => [k, k === 'fight' ? w * m : w]); }
   function fightAdj(st, to) { const m = fightM(st, to); if (m === 1) return 1; const ks = wanderKinds(st, to), f = ks.find(([k]) => k === 'fight'); if (!f) return 1; const T = ks.reduce((a, [, w]) => a + w, 0); return T / (T - f[1] + f[1] / m); }
-  function makeWander(st, region, from, to) {
-    const W = C.WANDER, fac = patrolFac(st, to); let kinds = wanderKinds(st, to);
+  function makeWander(st, region, from, to, bound) {
+    const W = C.WANDER, fac = patrolFac(st, to); let kinds = wanderKinds(st, to); if (bound) kinds = kinds.map(([k, w]) => [k, k === 'fight' ? w * C.ZONE_LEG.fights : w]);
     let total = kinds.reduce((a, [, w]) => a + w, 0), r = rnd(st) * total, kind = kinds[kinds.length - 1][0];
     for (const [k, w] of kinds) { if (r < w) { kind = k; break; } r -= w; }
     const base = { kind, region, from, to, day: st.world.day };

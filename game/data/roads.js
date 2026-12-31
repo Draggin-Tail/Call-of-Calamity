@@ -26,8 +26,8 @@
   C.gateAt = function (st, from, to) {
     if (!N(from) || !N(to) || N(from).region === N(to).region) return null;
     const stop = gateStop(from, to); if (fl(st)['gate_' + stop]) return null;
-    // been in that land before (an older save, or coming home): no gate
-    if (Object.keys(st.world.nodes).some(id => visited(st, id) && N(id) && N(id).region === N(to).region)) { fl(st)['gate_' + stop] = Math.max(1, st.world.day); return null; }
+    // been in that land before (an older save, or coming home): no gate. Its border roads don't count: a party that turned back there never got in
+    if (Object.keys(st.world.nodes).some(id => visited(st, id) && N(id) && N(id).region === N(to).region && N(id).type !== 'road')) { fl(st)['gate_' + stop] = Math.max(1, st.world.day); return null; }
     const holder = C.factionOwner(st, to) || 'outlaws';   // unclaimed or monster ground: raiders keep the border road
     return { stop, holder, region: N(to).region, human: N(to).region === 'human' };
   };

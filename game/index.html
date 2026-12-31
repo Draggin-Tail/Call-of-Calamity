@@ -2273,7 +2273,8 @@ function sceneSwing(S,ms){
 }
 function sceneCamReset(){const cv=$('cv');cv.style.transform=cv.style.transformOrigin='';VIEW.a=VIEW.t;DRAFT=false}
 async function sceneFinish(S){
-  S.closing=true;S.wake=null;hideDlg();const o=$('scn');o.classList.add('closing');$('scFx').classList.add('on');
+  S.closing=true;S.wake=null;hideDlg();if(S.seam)return sceneEnd(); // its people are the coming fight's: no fade, straight to deployment (data/first_scenes.js)
+  const o=$('scn');o.classList.add('closing');$('scFx').classList.add('on');
   await sleep(INTRO.out);if(SCENE!==S)return;
   const v=document.createElement('div');v.className='scfx scveil on';document.body.appendChild(v);
   try{sceneEnd()}finally{setTimeout(()=>v.classList.remove('on'),60);setTimeout(()=>v.remove(),60+INTRO.out+50)}
@@ -2377,6 +2378,7 @@ async function sceneRun(){
     else if(st.zoom){hideDlg();await sceneCamera(st)} // pull the camera out, push it in, or glide across the map
     else if(st.emote){const u=scU(st.emote);S.emote={u,mark:st.mark||'!',until:performance.now()+900};render();await scWait(900);S.emote=null;render()}
     else if(st.act){hideDlg();if(S.cb.onAct)S.cb.onAct(st.act,S.fast);render();await scWait(st.ms||900)}
+    else if(st.seam)S.seam=true;
     else if(st.wait){hideDlg();await scWait(st.wait)}
     else if(st.focus){const u=scU(st.focus);if(u){hideDlg();sceneFocus(u);await scWait(st.ms||500)}}
     else if(st.choose&&st.talk){ // the leader's words, picked by the player (design/scene_polish.md): the pick is spoken, then that option's own steps play.
@@ -3303,7 +3305,7 @@ function drawBoard(mm,tg,stl,A){
       if(trip){if(!trip.alpha)continue;g.globalAlpha=trip.alpha;const to=P2(trip.x+(trip.dx||0),trip.y+(trip.dy||0),trip.h*LV*R);if(spr)SPR.glide(u,cx,cy-air,to[0]-cx,to[1]-cy,trip.kind==='blink'||!trip.on?null:trip.kind)}
       let by=cy-air-r*(VMODE==='top'?.15:1.1),topY=by-r;
       const art=u.art||u.mount; // a scene's wagon: drawn as a prop that moves with its unit; `mount` seats the unit on it
-      if(art&&window.PROPART){PROPART.draw(Object.assign(ART,{g,wx:(u.x+.5*(u.y&1))*SQ3,wy:u.y*1.5,d:hv(u.x,u.y)*LV*R,x:u.x,y:u.y,s:PROPART.pics['{']?1:1.3,oy:0,gx:0,gy:0,haze:0,fade:0,flip:u.hdg||1,ride:!!u.mount}),'{');delete ART.ride}
+      if(art&&window.PROPART){PROPART.draw(Object.assign(ART,{g,wx:(u.x+.5*(u.y&1))*SQ3,wy:u.y*1.5,d:hv(u.x,u.y)*LV*R,x:u.x,y:u.y,s:PROPART.pics['{']?1:1.3,oy:0,gx:0,gy:0,haze:0,fade:0,flip:u.hdg||1,ride:!!u.mount}),typeof art==='string'&&PROPART.pics[art]?art:'{');delete ART.ride}
       const wet=spr&&liv&&!art&&!giant&&!u.mount&&depthOf(u)||0;
       if(!art&&!u.gate&&!wet)ell(cx,cy,Z*.55,'rgba(0,0,0,.35)');
       if(spr&&liv&&!art&&!giant&&!wet&&!u.veiled&&(!SCENE||team))ell(cx,cy,R*.62,team?'rgba(61,107,224,.24)':'rgba(204,70,58,.24)',team?'#3d6be0':'#cc463a',2.5); // team ring at the unit's feet
