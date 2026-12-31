@@ -285,8 +285,10 @@
   const KEY_GRIP = { 4: [.36, .085, -42], 5: [.115, .51, 158], 12: [.635, .095, -138], 13: [.885, .5, -16] };
   const KEY_ART = GAI && !/[?&](lpc|key)=0/.test(location.search);
   const KEY_TRY = /[?&]key=try/.test(location.search); // ?key=try dresses the classes without a new sheet in one of the others', to look at them in a battle
+  // whose new sheet a race wears for a look: its own, else its stand-in's (portraits.js STAND_IN), else none
+  const keyRace = (race, look) => !KEY_ART ? null : KEY_LOOKS[race + '/' + look] ? race : (r => KEY_LOOKS[r + '/' + look] ? r : null)(window.PORT && PORT.standIn ? PORT.standIn(race) : race);
   const keySheet = (race, team, look, u) => { if (KEY_TRY && !KEY_LOOKS[race + '/' + look]) { const all = Object.keys(KEY_LOOKS), n = [...look].reduce((a, c) => a + c.charCodeAt(0), 0); [race, look] = all[n % all.length].split('/'); }
-    const L = KEY_ART && KEY_LOOKS[race + '/' + look]; if (!L) return undefined;
+    race = keyRace(race, look); const L = race && KEY_LOOKS[race + '/' + look]; if (!L) return undefined;
     return poseSheet('key/' + race + '/' + team + '/' + look, L, u); };
   const poseSheet = (path, L, u) => { const q = load(path), arm = L.weapon === false ? null : armOf(u, L.weapon); if (arm) load('key/weapon/' + arm);
     return q.ok ? { im: q, key: L, arm, anim: /bow$/.test(arm) ? KEY_AIM : KEY, f: 300, k: 1.7, at: [.5, .84], tall: L.tall || .8 } : q.bad ? undefined : null; };
@@ -401,7 +403,7 @@
   }
 
   const SPR = {
-    keyLooks: KEY_ART ? KEY_LOOKS : {}, lpc: LPC, lpcRaces: LPC_RACES, // the story screens draw the same sheets (shell.js)
+    keyLooks: KEY_ART ? KEY_LOOKS : {}, keyRace, lpc: LPC, lpcRaces: LPC_RACES, // the story screens draw the same sheets (shell.js)
     units: () => getUnits() || [],
     setUnits(fn) { getUnits = fn; },
     hasMon: id => !!KEY_MON[id], // is there a sheet for this creature yet

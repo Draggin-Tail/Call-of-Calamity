@@ -395,6 +395,7 @@
       return boardCards(st, here(), true).concat(contractCards(st));
     }
     const rew = r => [r.gold ? r.gold + ' gold' : '', r.standing ? '+' + r.standing + ' standing' : '', r.goodwill ? '+' + r.goodwill + ' goodwill' : ''].filter(Boolean).join(', ');
+    const CHOICE_PAY = 'What it earns you depends on what you decide there.';   // a contract settled by a choice pays on the spot, by the option taken
     // the contract board posted at a place: shown in that place's sheet on the map, beside its jobs
     function boardCards(st, at, always) {
       const board = C.contractBoard(st, at), mine = C.contracts(st), out = [];
@@ -402,7 +403,7 @@
       out.push(h('div', { class: 'sh-h', text: 'Contract board' }));
       if (!board.length) out.push(h('div', { class: 'dim', text: 'No work posted here. Faction castles and halls post contracts for their own people; the Hearthwatch post theirs for anyone they trust. Boards change every four days.' }));
       board.forEach(o => out.push(h('div', { class: 'card' + (o.taken ? '' : '') }, h('div', { class: 'row' }, h('b', { class: 'grow', text: o.name }), h('span', { class: 'shchip', text: fname(o.faction) })), h('div', { class: 'dim', style: 'margin:4px 0', text: o.brief }),
-        h('div', { class: 'dim', text: 'Pays ' + rew(o.reward) }), gap(),
+        h('div', { class: 'dim', text: rew(o.reward) ? 'Pays ' + rew(o.reward) : CHOICE_PAY }), gap(),
         o.taken ? h('div', { class: 'good', text: 'Taken' }) : btn('Take the contract', () => { const r = C.takeContract(st, at, o.slot); if (!r.ok) return toast(r.reason, true); (r.contract.steps || []).forEach(x => { if (x.at && C.discoverRoute) C.discoverRoute(st, at, x.at); }); toast('Contract taken: ' + o.name + '. Its places are marked on your map.'); save(); draw(); }, 'pri full', mine.length >= C.MAX_CONTRACTS))));
       if (board.some(o => !o.taken) && mine.length >= C.MAX_CONTRACTS) out.push(why('You can carry ' + C.MAX_CONTRACTS + ' contracts at a time.'));
       return out;
@@ -410,7 +411,7 @@
     // finished contracts are handed in here, at the place, never from a menu
     function reportCards(st, at) {
       return C.contractsReportableAt(st, at).map(c => h('div', { class: 'card urg' }, h('div', { class: 'row' }, h('b', { class: 'grow', text: c.name + ' \u2713' }), h('span', { class: 'shchip', text: fname(c.faction) })),
-        h('div', { class: 'dim', style: 'margin:4px 0', text: 'All done. Report back for your pay: ' + rew(c.reward) + '.' }), gap(),
+        h('div', { class: 'dim', style: 'margin:4px 0', text: rew(c.reward) ? 'All done. Report back for your pay: ' + rew(c.reward) + '.' : 'All done, and what you earned is already yours. Report back to close it.' }), gap(),
         btn('Report back', () => { const r = C.reportContract(st, c.id); if (!r.ok) return toast(r.reason, true); did(r, c.name + ' ✓'); }, 'pri full')));
     }
     function contractTarget(st, c) { const s = c.steps.find(x => !x.done); return c.ready ? c.giver : s && s.at ? s.at : null; }
