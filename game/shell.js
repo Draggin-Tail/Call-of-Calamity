@@ -112,6 +112,7 @@
 .rgroup{margin:8px 0}.rhead{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font:700 15px system-ui;cursor:pointer}.rhead.on{border-color:var(--gold)}
 .sh-map .n.cur{box-shadow:0 0 0 4px rgba(226,178,76,.55);border-color:var(--gold)}
 .sh-map .n.unk{opacity:.55;width:30px;height:30px;font-size:13px;border-style:dashed;cursor:pointer}
+.sh-map .n.unk.wild{opacity:.9;width:36px;height:36px}.sh-map .bdg.b-zone.b-first.b-first{background:var(--gold);color:#1a1205;border:2px solid #c58a2b;font-size:15px;padding:0 6px;animation:firstglow 2s ease-in-out infinite}.sh-map .bdg.b-zone.b-first.b-first.z2{border-color:#e0702b}.sh-map .bdg.b-zone.b-first.b-first.z3{border-color:#d8281c}@keyframes firstglow{50%{box-shadow:0 0 0 2px #0e1620,0 0 12px 5px rgba(226,176,64,.75)}}
 .zc{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:4px;z-index:3}
 .zb{width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:rgba(27,42,56,.82);color:var(--ink);font:700 15px system-ui;display:grid;place-items:center;padding:0}
 .sh-map .lbl{position:absolute;transform:translate(-50%,0);font-size:11px;color:#dfe8ee;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap;pointer-events:none;text-align:center}
@@ -884,7 +885,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       row(mk('\u2713', '#6fd36f', '#08200a'), 'Report back', 'Finished work to hand in.'),
       row(mk('?', '#c79cff', '#1a0a2a'), 'A lead', 'A place named in a rumour or lead.'),
       row(mk('\u2694', 'var(--foe)', '#fff'), 'A fight waiting', 'A set battle you can start here.'),
-      row(mk('\u2726', 'var(--gold)', '#1a1205'), 'A scene', 'A choice or story scene.'),
+      row(mk('\u2726', 'var(--gold)', '#1a1205'), 'A scene', 'A choice or story scene. On a wild place or a border, something will stop you the first time through; a redder edge means more danger.'),
       row(mk('\u2620', '#5b1f1f', '#ffd0c0', ';border:1px solid var(--foe)'), 'Dungeon open', 'A dungeon run you can enter.'),
       row(mk('\u2694', '#4a2410', '#ffb070', ';border:1px solid #e0702b'), 'Danger', 'In a wild zone: the darker, the more dangerous.'),
       row(mk('hunt', '#6b3a10', '#ffe0a8', ';border:1px solid var(--gold)'), 'A hunt', 'Something great lairs here. You choose when to fight it.'),
@@ -974,16 +975,19 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       }));
       svg += '</svg>'; inner.insertAdjacentHTML('beforeend', svg);
     }
+    // a wild place's crossed swords, or the gold star while its first scene waits (data/first_scenes.js), edged by its danger; a border with one has the star too
+    const zoneBadge = (id, n, x, y) => { const first = C.firstWaiting && C.firstWaiting(ST, id), wild = n.type === 'zone' && n.danger > 0; if (!first && !wild) return;
+      inner.appendChild(h('div', { class: 'bdg b-zone z' + Math.min(3, C.landDanger(id)) + (first ? ' b-first' : ''), style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns, text: first ? '✦' : '⚔' })); };
     nodes.forEach(([id, n]) => {
       const [x, y] = px(n), disc = C.isDiscovered(ST, id), far = show[id] === 2;
-      if (!disc) { const linked = !n.hidden && Object.keys(n.links).some(l => C.isDiscovered(ST, l) && ((ST.world.nodes[l] || {}).visited || ST.world.location === l)); if (!linked) return; inner.appendChild(h('button', { class: 'n unk', style: 'left:' + x + 'px;top:' + y + 'px', text: '?', 'aria-label': 'Unmarked road', 'data-node': id, onclick: e => { e.stopPropagation(); unknownSheet(id); } }));
+      if (!disc) { const linked = !n.hidden && Object.keys(n.links).some(l => C.isDiscovered(ST, l) && ((ST.world.nodes[l] || {}).visited || ST.world.location === l)); if (!linked) return; const wild = n.type === 'zone' && n.danger > 0; inner.appendChild(h('button', { class: 'n unk' + (wild ? ' wild t-zone' : ''), style: 'left:' + x + 'px;top:' + y + 'px', 'aria-label': wild ? 'Unmarked wild place' : 'Unmarked road', 'data-node': id, onclick: e => { e.stopPropagation(); unknownSheet(id); } }, wild ? typeIcon('zone') : '?')); zoneBadge(id, n, x, y);
         const uq = marks[id]; if (uq) inner.appendChild(h('div', { class: 'qm qm-unk q-' + uq.kind, style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns, title: uq.why.join(', '), text: QM_ICON[uq.kind] }));   // a next step on a place you have not found yet still shows, over its ?
         return; }
       const sv = C.nodeServices(ST, id), cur = ST.world.location === id, atk = sv.attack || null;
       const dgOpen = sv.dungeon && !sv.dungeon.cleared, hu = C.huntAt && C.huntAt(ST, id), bk = sv.besieged ? 'siege' : sv.encounter ? 'fight' : sv.choice ? 'scene' : dgOpen ? 'dungeon' : hu && !hu.killed ? 'hunt' : null;   // what is waiting here: fight, story scene, dungeon run, or a siege
       inner.appendChild(h('button', { class: 'n t-' + n.type + (cur ? ' cur' : '') + (bk ? ' w-' + bk : '') + (far ? ' far' : '') + (marks[id] && (marks[id].kind === 'goal' || marks[id].kind === 'report') ? ' q-ring' : '') + (atk ? ' contested' : ''), style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns + ';border-color:' + (cur ? 'var(--gold)' : ownerColor(id)) + (atk ? ';--atk:' + ((D.factions[atk.by] || {}).color || '#c0392b') : ''), onclick: e => { e.stopPropagation(); nodeSheet(id); }, 'aria-label': n.name }, typeIcon(n.type)));
       if (cur || n.type === 'capital' || Zn >= 1.6 || (!n.route && (MAJOR[n.type] || LABEL_MID[n.type])) || far) inner.appendChild(h('div', { class: 'lbl' + (n.type === 'capital' ? ' cap' : n.type === 'zone' ? ' zn' : ''), style: 'left:' + x + 'px;top:' + (y + 26 * ns) + 'px', text: n.name }));
-      if (n.type === 'zone' && n.danger > 0) inner.appendChild(h('div', { class: 'bdg b-zone z' + Math.min(3, C.landDanger(id)), style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns, text: '⚔' }));
+      zoneBadge(id, n, x, y);
       const qm = marks[id]; if (qm) inner.appendChild(h('div', { class: 'qm q-' + qm.kind, style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns, title: qm.why.join(', '), text: QM_ICON[qm.kind] }));
       if (bk) inner.appendChild(h('div', { class: 'bdg b-' + bk, style: 'left:' + x + 'px;top:' + y + 'px;--ns:' + ns, text: { siege: 'under attack', fight: '⚔', scene: '✦', dungeon: '☠', hunt: 'hunt' }[bk] }));
     });
@@ -1070,14 +1074,17 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     choicePlayed[cid] = 1;
     return playScene(cid, { onChoose: oid => { const x = C.gateSceneChoose(ST, oid); autosave(); return x; }, onDone: () => { autosave(); render(); nodeSheet(id); } });
   }
+  // before setting out: the places on the way whose first scene waits (data/first_scenes.js)
+  const firstLine = p => { const t = p && C.firstWarning && C.firstWarning(ST, p); return t ? h('div', { style: 'margin:4px 0;color:var(--gold)', text: '✦ ' + t }) : null; };
   // a road out of somewhere you have been, to somewhere you have not: no name, no details, only the way there
   function unknownSheet(id) {
     const n = C.NODES[id], via = Object.keys(n.links).filter(l => C.isDiscovered(ST, l) && ((ST.world.nodes[l] || {}).visited || ST.world.location === l)), p = pathTo(ST.world.location, id);
     const leaves = via.length && C.NODES[via[0]].region !== n.region;
-    sheet('An unmarked road', () => [h('div', { text: 'A road leads off from ' + via.map(l => C.NODES[l].name).join(' and ') + ' toward somewhere you have not been.' }),
+    const wild = n.type === 'zone' && n.danger > 0;
+    sheet(wild ? 'A wild place' : 'An unmarked road', () => [h('div', { text: 'A road leads off from ' + via.map(l => C.NODES[l].name).join(' and ') + (wild ? ' into wild ground you have never walked.' : ' toward somewhere you have not been.') }),
       (() => { const qm = questMarks()[id]; return qm ? h('div', { class: 'card', style: 'margin-top:6px;border-color:' + ({ offer: '#f2c14e', goal: '#59c2ff', report: '#6fd36f', lead: '#c79cff' })[qm.kind] }, h('b', { text: ({ offer: 'Work here', goal: 'Your next step is down this road', report: 'Report back here', lead: 'Named in a lead' })[qm.kind] }), qm.why.map(t => h('div', { class: 'dim', text: '\u2022 ' + t }))) : null; })(),
       leaves ? h('div', { class: 'dim', style: 'margin-top:6px', text: 'It crosses out of ' + (C.landName(C.NODES[via[0]].region) || 'this land') + '. Borders are watched.' }) : null, h('div', { style: 'height:8px' }),
-      p && C.ambushWarning(ST, p) ? h('div', { class: 'dim', style: 'margin:4px 0;color:#ffb0a0', text: C.ambushWarning(ST, p) }) : null,
+      firstLine(p), p && C.ambushWarning(ST, p) ? h('div', { class: 'dim', style: 'margin:4px 0;color:#ffb0a0', text: C.ambushWarning(ST, p) }) : null,
       p ? btn('Follow the road (' + pathDays(ST.world.location, p) + ' day' + (pathDays(ST.world.location, p) > 1 ? 's' : '') + ')', () => travel(p), 'pri full') : h('div', { class: 'dim', text: 'You cannot get there from here yet.' })]);
   }
   // ---------- talk as scenes (design/scene_polish.md, phase 5): a conversation plays in the scene's dialogue box over the dimmed map ----------
@@ -1164,7 +1171,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     { const ev = C.placeEvent(ST, id), cal = C.calendar(ST.world.day); if (ev || (cal.festival && ['town', 'village', 'market', 'capital'].includes(n.type))) out.push(h('div', { style: 'margin:4px 0' }, ev ? h('span', { class: 'shchip', text: ev.name + ' until day ' + ev.until }) : null, cal.festival ? h('span', { class: 'shchip', style: 'border-color:var(--gold);color:var(--gold)', text: cal.festival }) : null)); }
     if (n.capital) out.push(h('div', { style: 'margin:6px 0' }, h('span', { class: 'shchip', style: 'border-color:var(--gold);color:var(--gold)', text: 'Capital of ' + fname(n.capital) }), n.danger >= 2 ? h('span', { class: 'shchip', text: 'Dangerous country' }) : null));
     else if (n.type === 'dungeon') out.push(h('div', { style: 'margin:6px 0' }, h('span', { class: 'shchip', style: 'border-color:var(--foe);color:#ffb0a0', text: 'Dungeon · tier ' + C.DUNGEONS[id].tier })));
-    else if (n.type === 'zone' || n.danger >= 2) out.push(h('div', { style: 'margin:6px 0' }, n.type === 'zone' ? (C.zoneChance(id) ? [h('span', { class: 'shchip', style: 'border-color:var(--foe);color:#ffb0a0', text: '\u2694 Encounter zone' }), h('span', { class: 'shchip', text: 'about ' + Math.round(C.zoneChance(id) * 100) + '% each visit' }), h('div', { class: 'dim', style: 'margin-top:4px', text: 'Walk in and trouble may find you: ' + (nodeRisk(id)) + ' Other roads are nearly quiet.' })] : h('span', { class: 'shchip', text: 'Named area · safe' })) : h('span', { class: 'shchip', text: 'Wild' }), n.type !== 'zone' && n.danger >= 2 ? h('span', { class: 'shchip', text: 'Dangerous country' }) : null));
+    else if (n.type === 'zone' || n.danger >= 2) out.push(h('div', { style: 'margin:6px 0' }, n.type === 'zone' ? (C.zoneChance(id) ? [h('span', { class: 'shchip', style: 'border-color:var(--foe);color:#ffb0a0', text: '\u2694 Encounter zone' }), C.firstWaiting && C.firstWaiting(ST, id) ? h('span', { class: 'shchip', style: 'border-color:var(--gold);color:var(--gold)', text: '✦ Something waits here' }) : h('span', { class: 'shchip', text: 'about ' + Math.round(C.zoneChance(id, 'dest') * 100) + '% if you go there, ' + Math.round(C.zoneChance(id, 'through') * 100) + '% passing through' }), h('div', { class: 'dim', style: 'margin-top:4px', text: 'Walk in and trouble may find you: ' + (nodeRisk(id)) + ' Other roads are nearly quiet.' })] : h('span', { class: 'shchip', text: 'Named area · safe' })) : h('span', { class: 'shchip', text: 'Wild' }), n.type !== 'zone' && n.danger >= 2 ? h('span', { class: 'shchip', text: 'Dangerous country' }) : null));
     { const qm = questMarks()[id]; if (qm) out.push(h('div', { class: 'card', style: 'border-color:' + ({ offer: '#f2c14e', goal: '#59c2ff', report: '#6fd36f', lead: '#c79cff' })[qm.kind] }, h('b', { text: ({ offer: 'Work here', goal: 'Your next step is here', report: 'Report back here', lead: 'Named in a lead' })[qm.kind] }), qm.why.map(t => h('div', { class: 'dim', text: '\u2022 ' + t })))); }
     if (sv.owner) out.push(h('div', { style: 'margin:6px 0' }, h('span', { class: 'shchip', text: sv.owner === 'neutral' ? 'Unclaimed' : 'Held by ' + fname(sv.owner) }), n.faction ? h('span', { class: 'shchip', text: fname(n.faction) + ': ' + tierName(n.faction) + ' (' + fmtStand(n.faction) + ')' }) : null));
     if (n.shopStyles) out.push(h('div', { class: 'dim', style: 'margin:0 2px 8px', text: 'Shops here: ' + styleNames(n.shopStyles).join(', ') + '.' }));
@@ -1182,7 +1189,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     { const c = assaultCard(id, sv); if (c) out.push(c); }
     if (!here) {
       const p = pathTo(ST.world.location, id);
-      { const aw = p && C.ambushWarning(ST, p); if (aw) out.push(h('div', { class: 'dim', style: 'margin:4px 0;color:#ffb0a0', text: aw })); }   // marked ground on the way
+      out.push(firstLine(p)); { const aw = p && C.ambushWarning(ST, p); if (aw) out.push(h('div', { class: 'dim', style: 'margin:4px 0;color:#ffb0a0', text: aw })); }   // marked ground on the way
       out.push(p ? btn('Travel here (' + pathDays(ST.world.location, p) + ' day' + (pathDays(ST.world.location, p) > 1 ? 's' : '') + (p.length > 1 ? ', ' + p.length + ' stops' : '') + ' · road risk ' + C.routeRisk(p, ST.world.location) + ')', () => travel(p), 'pri full') : h('div', { class: 'dim', text: 'No known road leads here yet.' }));
       return out;
     }
@@ -1423,7 +1430,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function step() {
     if (!pending || !pending.length) return;
     // one leg at a time: the party walks the leg on the map, and only then does whatever waits on that road happen
-    const leg = ++journey, from = ST.world.location, to = pending.shift(), r = C.travel(ST, to);
+    const leg = ++journey, from = ST.world.location, to = pending.shift(); C.leg = pending.length ? 'through' : 'dest'; let r; try { r = C.travel(ST, to); } finally { C.leg = null; }
     if (!r.ok) { toast(r.reason, true); pending = null; autosave(); render(); return; }
     trip = { from: r.from, to }; walkTrail.push(to); walkAnim = { trail: [from, to], t0: Date.now() }; if (r.revealed && r.revealed.length) heard = heard.concat(r.revealed);
     const after = fn => { sheetFn = null; render(); setTimeout(() => { if (leg === journey) fn(); }, HOP_MS); };
@@ -1447,8 +1454,18 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     C.endWander(ST); autosave(); sheetFn = null; render();
     if (pending && pending.length) step(); else arrival(trip && trip.to);
   }
+  // the first time through a place (data/first_scenes.js): its scene, then its fight with no screen between, or the road again
+  function firstScene(w) {
+    const over = () => { const r = C.firstPlayed(ST); if (r.fight) return runBattle('wander', null); if (r.found) toast(C.NODES[r.found].name + ' is on your map'); resume(); };
+    // the journey ends where the scene was, whatever came of it (user, 2026-12-31): the party arrives there and sets out again when the player says so
+    if (w.kind === 'first') { pending = null; if (!playScene(C.firstScene(w), { onDone: over })) over(); return true; }
+    const on = pending; pending = null;
+    const staged = playScene(C.firstScene(w), { onChoose: id => C.firstGateReply(ST, id), onDone: id => id ? obstacle(id, true) : wanderSheet(Object.assign(w, { first: null })) });
+    if (!staged) pending = on; return staged;
+  }
   function wanderSheet(w) {
     C.activeWander(ST);
+    if (w.kind === 'first' || (w.kind === 'obstacle' && w.first)) { if (firstScene(w)) return; }
     if (w.kind === 'fight') {
       const e = w.enc, info = C.encounterBuilds('wander', null), party = homeUnits(), fleeGold = Math.min(ST.inventory.gold, Math.max(ST.inventory.gold ? 5 : 0, Math.round(ST.inventory.gold * C.WANDER.fleeGoldFraction)));
       return forcedSheet(e.name, () => [h('div', { text: w.text || 'Trouble on the road.' }), e.rare ? h('div', { class: 'gold', text: e.dread ? 'Something dreadful is among them, far worse than its kind. Few walk away from it, and those who do come home rich.' : 'Something unusual is among them. The pickings will be better.' }) : null, h('div', { class: 'dim', style: 'margin:6px 0', text: 'Enemies: ' + info.builds.map(b => cname(b.primary) + ' Lv ' + b.level).join(', ') + ' · your company: ' + party.map(u => 'Lv ' + u.level).join(', ') }),
@@ -1482,10 +1499,12 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   }
   // a choice's stakes, in words: who it helps or hurts (no numbers)
   function stakes(o) { return o.hint ? h('div', { class: 'dim', style: 'font-size:12px;margin:3px 4px 8px;font-style:italic', text: o.hint }) : h('div', { style: 'height:6px' }); }
-  function obstacle(choice) {
-    const r = C.resolveObstacle(ST, choice); if (!r.ok) { toast(r.reason, true); return; }
+  function obstacle(choice, staged) { // staged: answered in a scene, which has said it all
+    const g0 = ST.inventory.gold, r = C.resolveObstacle(ST, choice); if (!r.ok) { toast(r.reason, true); return; }
     if (r.turned) { pending = null; autosave(); sheetFn = null; render(); toast('You turn back'); return; }
+    if (r.fight && staged) return runBattle('wander', null);
     if (r.fight) { render(); return wanderSheet(ST.world.wander); }
+    if (staged) { if (g0 > ST.inventory.gold) toast('You pay ' + (g0 - ST.inventory.gold) + ' gold'); return resume(); }
     render(); forcedSheet('On the road', () => [h('div', { text: r.text }), h('div', { style: 'height:8px' }), btn('Continue', resume, 'pri full')]);
   }
   function checkpoint(choice) {
@@ -1612,7 +1631,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const sc = typeof id === 'object' ? id : C.sceneScript && C.sceneScript(ST, id); if (!sc || !window.Battle || !window.Battle.scene) return false;
     sheetFn = null; refreshSheet(); window.__campaignBattle = true;
     // the title card's extras: the faction the scene is about, and a quick opening for a scene seen before. The shell stays up until the screen has faded to black.
-    const seen = ST.world.sceneSeen || (ST.world.sceneSeen = {}), intro = { faction: C.sceneFaction ? C.sceneFaction(ST, sc.id) : null, brief: !!seen[sc.id] }; if (sc.id) seen[sc.id] = 1;
+    const seen = ST.world.sceneSeen || (ST.world.sceneSeen = {}), intro = { faction: C.sceneFaction ? C.sceneFaction(ST, sc.id) : null, brief: !!seen[sc.id] || !!sc.brief }; if (sc.id) seen[sc.id] = 1;
     window.Battle.scene(Object.assign({}, sc, { intro }), { onCovered: () => showShell(false), onChoose: cb && cb.onChoose, onDone: ch => { window.__campaignBattle = false; showShell(true); render(); if (cb && cb.onDone) cb.onDone(ch); } });
     return true;
   }
@@ -1668,7 +1687,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       line: [(e ? e.name : 'The fight'), res.won ? 'won in round ' + (res.rounds || res.turns) : 'round ' + (res.rounds || res.turns), (res.fallen || []).length ? (res.fallen || []).length + ' fell' : 'no one fell'].join(' · '),
       spoils, company, best: best && score(best) > 0 ? { u: unit(best), s: st[best] || {} } : null,
       bench: (aw.benchAwards || []).map(b => unit(b.unit)).filter(Boolean), shared: (aw.sharedAwards || []).length, reports, page: 0, goOn, anim: true };
-    const after = C.arenaAfterScene && C.arenaAfterScene(ST, encId, r, res, wasRep);
+    const after = (C.arenaAfterScene && C.arenaAfterScene(ST, encId, r, res, wasRep)) || (C.firstAfterScene && C.firstAfterScene(encId, res));
     if (after && playScene(after, { onDone: () => drawVictory() })) return;
     drawVictory();
   }
