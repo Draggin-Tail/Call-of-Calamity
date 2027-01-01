@@ -81,9 +81,9 @@
         'A barefoot man comes through the crowd with a wooden bowl. He kneels in the mud as though it were a good floor, and pours a little water over the hand.',
         P('bare', 'There. Close it for me. Now open it. You will want to rest it a day, and you will not, so mind the left side.'),
         P('bare', 'You have walked further than any of them, I think. May I see to your feet?')],
-      answers: [A('accept', 'Let him.', { heralds: 8, keepers: -2 }, ['He looks, and ties a strip of clean rag round one heel. He does not use the bowl.', P('bare', 'Only a blister. I am always glad when it is only a blister.'), 'He smiles at that, and then for a moment he looks very tired.']),
-        A('pay', 'Offer him a coin for the carter.', { heralds: 4, vigil: 2 }, [P('bare', 'Give it to him. He will lose the day\'s work.'), P('carter', 'I ain\'t losing nothing. Look at it! It don\'t even hurt. It don\'t feel like anything.')]),
-        A('watch', 'Say no, and watch the bowl.', { keepers: 6 }, ['There was a cupful of water in the bowl when he knelt. There is a cupful of water in it now.', P('bare', 'You have careful eyes. That is no bad thing to have.')])] });
+      answers: [A('accept', 'Let him.', { heralds: 8, keepers: -2 }, ['He looks, and ties a strip of clean rag round one heel. He does not use the bowl.', P('bare', 'Only a blister. I am always glad when it is only a blister.'), 'Then the smile goes, all at once, like a lamp being carried out of a room. He holds on to your foot.', P('bare', 'Do not drink from it. Whatever I say to you, after this, do not drink.'), 'The smile comes back. He does not seem to know that it was gone.']),
+        A('pay', 'Offer him a coin for the carter.', { heralds: 4, vigil: 2 }, [P('bare', 'Give it to him. He will lose the day\'s work.'), P('carter', 'I ain\'t losing nothing. Look at it! It don\'t even hurt. It don\'t feel like anything.'), 'His little girl has come running. He pats her head, politely, as you would a neighbor\'s.']),
+        A('watch', 'Say no, and watch the bowl.', { keepers: 6 }, ['There was a cupful of water in the bowl when he knelt. There is a cupful of water in it now.', 'There is a small smear of ash on the carter\'s forehead. It was not there before.', P('bare', 'You have careful eyes. We could find a use for those.')])] });
 
     const pay = (st, share) => { const g = Math.max(5, Math.round(C.goldFor(S.leaderLevel(st)) * share / 5) * 5); st.inventory.gold += g; return { gold: g }; };
     meet('rl_box', 'scholar', { small: true, trip: due('rl_box', inn, st => did(st, 'rl_forget') !== undefined),
@@ -122,11 +122,11 @@
         return out; }; }
     meet('rl_hoods', 'lamp', { trip: due('rl_hoods', human),
       setup: 'Dusk, on the road outside the gate. Two lantern people have put their backs to a cart. Men in ash-colored hoods stand across the road from them, and none of the men is in a hurry.',
-      lines: [P('hood', 'We only want the one in the cart. He\'s one of ours. He wandered off.'), P('lamp', 'He asked us not to give him back.'),
-        'Something under the cart\'s canvas is trying very hard to breathe quietly.', P('hood', 'You there. This ain\'t your road and he ain\'t your friend. Walk round.')],
+      lines: [P('hood', 'We only want the one in the cart. He drank, so he\'s ours. That\'s how it goes.'), P('lamp', 'He is not anybody\'s. He came to us on his hands and knees and asked us to hide him.'),
+        'Something under the cart\'s canvas is trying very hard to breathe quietly.', P('hood', 'You there. Walk round. Or don\'t. We ain\'t had any fun since Tuesday.')],
       answers: [Object.assign(A('fight', 'Stand with the lantern people.', null, []), { hint: 'A fight. Lose, and you can come back to it.' }),
         A('round', 'Walk round.', { vigil: -6, heralds: 3 }, ['You walk round. Behind you somebody puts a lantern down on the road, carefully, so that it will not go out.', 'In the morning there is a broken cart outside the gate. People are already taking it for firewood.']),
-        A('ask', 'Ask the man in the cart what he wants.', { vigil: 2, heralds: 2, keepers: 2 }, ['The canvas moves. A very ordinary face looks out.', 'He says he wants to go home. He says he can\'t remember which way it was. Both sides start talking at once, and while they do he climbs down on the far side and runs.', P('hood', 'Well, that\'s that, then. He\'ll come back. They do.')])] });
+        A('ask', 'Ask the man in the cart what he wants.', { vigil: 2, heralds: 2, keepers: 2 }, ['The canvas moves. A very ordinary face looks out.', 'He says he wants to go home. He says he can\'t remember which way it was. Both sides start talking at once, and while they do he climbs down on the far side and runs.', P('hood', 'Let him run. He\'ll be back by morning, and he\'ll bring his family. They all do.')])] });
     { const o = C.MOVES.find(m => m.id === 'rl_hoods').options[0]; o.go = st => { hoods(st); return said([P('lamp', 'Then mind the one at the back. He has not moved his hands.')], { fight: 'The Ash Hoods', repeat: true }); }; }
     meet('rl_hoods_won', 'lamp', { small: true, trip: st => did(st, 'rl_hoods') === 'fight' && did(st, 'rl_hoods_won') === undefined,
       setup: 'The road is quiet. The man has come out from under the canvas. He is asking, very politely, whether anyone has seen his shoes.',
@@ -147,34 +147,34 @@
       setup: 'A man has you by the sleeve. There is chalk on his hands and down his coat. On the wall behind him somebody has written the same four words all the way to the corner: IT HEARS US DIGGING.',
       lines: [P('chalk', 'There\'s two men after me. They\'ll be ever so polite. They took a friend of mine off a crossroads and nobody said boo. Please. I only write it down.'),
         'Two men in plum coats turn into the street. They stop to read the wall, and one of them sighs and takes out a cloth.'],
-      answers: [A('hide', 'Hide him.', { heralds: 8, keepers: -5 }, ['You put him behind you and talk loudly about the price of oats until the plum coats have gone by.', P('chalk', 'You\'re a good soul. I\'ll put you down as one. He likes to know who was good.'), 'He is round the corner before you can ask who.']),
+      answers: [A('hide', 'Hide him.', { heralds: 8, keepers: -5 }, ['You put him behind you and talk loudly about the price of oats until the plum coats have gone by.', P('chalk', 'I\'ll put your name down, I will. There\'s to be a place for some of us, after. Up high. He promised. The rest can burn.'), 'He is round the corner before you can ask who.']),
         A('give', 'Call the men over.', { keepers: 8, heralds: -8 }, [P('plum', 'Thank you. He will be fed, and he will be warm. I am sorry about your sleeve.'), 'The man with the chalk does not struggle. He watches you all the way down the street.']),
-        A('ask', 'Ask what it means.', { heralds: 3 }, [P('chalk', 'I don\'t know! I don\'t know. I wake up and it\'s on me hands.'), 'He sees the coats, and runs. Behind you the two men go on washing the wall, one word at a time.'])] });
+        A('ask', 'Ask what it means.', { heralds: 3 }, [P('chalk', 'It means it\'s close. They said we\'d be let sit and watch.'), 'He is smiling. He has chalk on his teeth.', 'He sees the coats, and runs. Behind you the two men go on washing the wall, one word at a time.'])] });
 
     meet('rl_widow', 'widow', { small: true, trip: due('rl_widow', town),
-      setup: 'They are burying a man on the edge of the village. The lantern people are there, holding their brass lights very straight. The widow is at the front, and she is smiling.',
-      lines: [P('widow', 'I were dreading it. I couldn\'t get up off the floor, and then they come and sat with me and they brought the light in. Now it\'s ever so nice. Look at the sun on everything.'),
-        P('widow', 'Thirty years, we had. I keep reaching for the sad bit and it ain\'t there. Ain\'t that a mercy?')],
-      answers: [A('yes', 'I am glad you have some peace.', { vigil: 6 }, [P('widow', 'So am I. I\'m glad all the time.'), 'She waves to the men with the shovels. After a moment one of them waves back.']),
-        A('him', 'Tell me about him.', { keepers: 3 }, ['She opens her mouth, and stops. Her hand goes up to her collar and holds on to it.', P('widow', 'He used to... It\'s gone. It were right there.'), 'A lantern comes round beside her, and the smile comes back.']),
-        A('lamps', 'Ask the lantern people what they did.', { vigil: -4, keepers: 3 }, [P('lamp', 'We sat with her. Would you rather she were on the floor?'), 'She means it. She would truly like to know.'])] });
+      setup: 'They are burying a man on the edge of the village. The lantern people dug the grave, because there was nobody else to do it. Now they stand round it with their brass lights, and one of them has an arm about the widow.',
+      lines: [P('widow', 'Three days I were on that floor. Nobody come. Then they come. They lit the stove and they washed him, and they sat up with me all night and let me talk.'),
+        P('widow', 'I thought I\'d never get up again. And look at me. I\'m stood up.')],
+      answers: [A('yes', 'I am glad they found you.', { vigil: 6 }, [P('widow', 'So am I. There\'s good people in the world. You forget.'), 'She goes along the line of them and kisses every one.']),
+        A('him', 'Tell me about him.', { vigil: 2, keepers: 2 }, [P('widow', 'He sang. Dreadful, it was. He sang to the pigs.'), 'She laughs until she has to hold on to the gate. You wait for the rest of it, the part that usually comes after the laughing. It does not come.']),
+        A('lamps', 'Help them fill in the grave.', { vigil: 8 }, [P('lamp', 'Thank you. There are always more graves than there are of us.'), 'She works until her hands bleed, and she does not mention it.'])] });
 
     meet('rl_candle', 'soldier', { small: true, trip: due('rl_candle', inn),
       setup: 'Soldiers are laying bets at the long table. One of them has his hand in the candle. He is talking to the man beside him about boots.',
       lines: [P('soldier', 'It\'s no trick. I took a spear through here in the spring, clean out the other side. Barefoot fellow came along the ditch and gave me a drink of water. Haven\'t felt a damn thing since.'),
-        P('soldier', 'Good trade, if you ask me. I see him some nights. Asleep, I mean. He\'s walking, and there\'s a great lot of us walking behind him, and nobody\'s feet hurt.')],
+        P('soldier', 'Good trade, if you ask me. I hear him, nights. He tells me things to do, and I get up and I\'ve done \'em. Funny, that.')],
       answers: [A('hand', 'Take his hand out of the flame.', { vigil: 3, keepers: 2 }, [P('soldier', 'Oh. Is it? So it is. Thanks.'), 'He wraps it in his scarf and goes on about the boots. He does not look at it again.']),
-        A('where', 'Where are you all walking to?', { heralds: 5 }, [P('soldier', 'Never thought to ask.'), 'The others have stopped laying bets.', P('soldier', 'I\'ll ask him tonight.')]),
+        A('where', 'What does he tell you to do?', { heralds: 5 }, [P('soldier', 'Couldn\'t say. There\'s generally mud on my boots.'), 'The others have stopped laying bets. One of them looks at the boots. It is not mud.']),
         A('leave', 'Win a coin on him and go to bed.', { heralds: 2 }, ['You win. It smells of burning all the way up the stairs.'])] });
 
     meet('rl_three', 'scholar', { trip: due('rl_three', human, st => ['rl_washing', 'rl_forget', 'rl_barefoot'].every(x => did(st, x) !== undefined) && (did(st, 'rl_stone') === undefined || did(st, 'rl_gone') !== undefined)),
       setup: 'Evening. The square is nearly empty. The quiet scholar is reading by the fountain. The lantern woman is trimming her wick by the lamp. The barefoot man is washing a beggar\'s feet. They are each pretending, quite well, that the other two are not there.',
-      lines: [P('scholar', 'I had hoped to find you alone. It appears that we all had.'), P('lamp', 'You have been on the road for some time now, and you have seen what is on it. We notice who stops.'),
-        P('bare', 'They are both going to tell you to be careful of me. They are quite right. Be careful of everyone.'),
+      lines: [P('scholar', 'I had hoped to find you alone. It appears that we all had.'), P('lamp', 'You have been on the road for some time now, and you have seen what is on it. We notice who stops to help.'),
+        P('bare', 'They are both going to tell you to be careful of me. They are quite right. It will not help, but they are quite right.'),
         'Nobody raises a hand. The scholar closes his book. Somewhere under the square, very low, something hums, and all three of them look down at the same moment.'],
       answers: [A('scholar', 'Look to the scholar.', { keepers: 10 }, [P('scholar', 'Not tonight, and not here. Go on as you are. When it matters, one of us will ask you for something, and you will not like it.')]),
-        A('lamp', 'Look to the lantern woman.', { vigil: 10 }, [P('lamp', 'Do not be afraid of it. There will be a light. I promise you that, whatever else you hear.')]),
-        A('bare', 'Look to the barefoot man.', { heralds: 10 }, [P('bare', 'You heard it too, then. I am so sorry. I had hoped it was only me.')]),
+        A('lamp', 'Look to the lantern woman.', { vigil: 10 }, [P('lamp', 'Do not be afraid of it. We will be between it and you. I promise you that, and I have not broken one yet.')]),
+        A('bare', 'Look to the barefoot man.', { heralds: 10 }, [P('bare', 'You heard it too. Good.'), 'He is still smiling. His hands, in the water, are shaking.']),
         A('down', 'Look down.', { heralds: 2, vigil: 2, keepers: 2 }, ['The humming stops. When you look up, there is a wet place on the stones, a warm smell of lamp oil, and a page torn very neatly out of a small book. It is blank.'])] });
     { const m = C.MOVES.find(x => x.id === 'rl_three'); m.options.forEach(o => { const g0 = o.go; o.go = st => { const r = g0(st); mine(st).ready = Math.max(1, day(st)); return r; }; }); }   // the chapter's offers can come after this (phase 2)
 
