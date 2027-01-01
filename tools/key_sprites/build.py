@@ -5,7 +5,7 @@ A source picture is a 4x4 grid on magenta (#FF00FF). Rows 1-2 are the front (fac
   stand, step, passing, other step / wind-up, strike, hit, down.
 Out: game/sprites/key/<race>/{ally,enemy}/<look>.png, the same 4x4 grid in 300 px cells. The point between the feet of every pose
 sits at ANCHOR in its cell; sprites.js puts that point on the hex centre. The enemy sheet turns the grey-blue cloth red.
-Run: python3 tools/key_sprites/build.py
+Run: python3 tools/key_sprites/build.py [race or race/look ...]
 """
 import os
 import cv2
@@ -208,6 +208,19 @@ for k, more in {'rhys': {'steel_boots': 'dark'}, 'vigil_sentinel_f': {'steel_boo
 # the named elves of the Vigil and the Heralds, and the Keepers; drawn on green
 LOOKS.update({('npc', k): {'src': f'npc_{k}.jpg'} for k in ('nerise', 'caerwyn', 'ruvane', 'ossandre', 'velisse', 'teague', 'ivo', 'keeper_tender')})
 LOOKS[('npc', 'healed_f')]['shift'] = {(1, 2): 26}          # hit, her raised foot pulled her to one side
+# the dwarves, all drawn in the wood elves' places, so 'head' works for them. Some sheets in src are mended (2027-01-01): the Squire man's trousers were
+# dark red, the Enchanter woman's coat burgundy, the Assassin man had lost his mask (hit) and the Blood Knight man his helmet (last step).
+# Still to be drawn: the Druid woman again (her hood was up in front and down behind), and the six classes of batches 16 to 18.
+LOOKS.update({('dwarf', k): {'src': f'dwarf_{k}.jpg', 'sat': 14, 'teal': True, 'bit': 60, 'head': 0, 'neck': 22} for k in (
+    'squire', 'squire_f', 'scout', 'scout_f', 'acolyte', 'acolyte_f', 'apprentice', 'apprentice_f', 'warrior', 'warrior_f', 'archer', 'archer_f',
+    'rogue', 'rogue_f', 'cleric', 'cleric_f', 'monk', 'monk_f', 'wizard', 'wizard_f', 'sentinel', 'sentinel_f', 'bard', 'bard_f', 'berserker',
+    'berserker_f', 'druid_m', 'bulwark', 'bulwark_f', 'marksman', 'marksman_f', 'tracker', 'tracker_f', 'shaman', 'shaman_f', 'ranger', 'ranger_f',
+    'enchanter_m', 'enchanter', 'shadowmage', 'shadowmage_f', 'necro', 'necro_f', 'assassin', 'assassin_f', 'shadowknight', 'shadowknight_f',
+    'paladin', 'paladin_f', 'warlord', 'warlord_f', 'songweaver_m', 'songweaver', 'spellbow', 'spellbow_f', 'blood_knight', 'blood_knight_f',
+    'warden', 'warden_f')})
+for k, more in {'enchanter': {'teal': False}, 'wizard': {'tall': 250, 'hat': 'peak', 'head': 20}, 'wizard_f': {'tall': 250, 'hat': 'peak'}, 'bard': {'hat': True}, 'bard_f': {'hat': True}, 'warlord': {'tall': 250, 'hat': True, 'steel_boots': 'dark'},
+                'warlord_f': {'steel_boots': 'dark'}, 'sentinel': {'steel_boots': 'dark'}, 'berserker': {'tall': 244}, 'berserker_f': {'tall': 244}, 'necro_f': {'tall': 244}, 'songweaver': {'tall': 246}}.items():
+    LOOKS[('dwarf', k)].update(more)
 
 
 def cut_one(rgb):
@@ -381,14 +394,18 @@ TUNIC = {(0, 0): STAND, (0, 1): by(STAND, 483), (0, 2): by(STAND, 967), (0, 3): 
          (3, 2): [(1135, 1640), (1195, 1645), (1208, 1700), (1252, 1745), (1242, 1782), (1153, 1782), (1155, 1715)], (3, 3): [(1650, 1788), (1742, 1786), (1747, 1872), (1655, 1862)]}
 
 
-def zones(key, at, shape, W, down, hat):
-    """where this figure's head is (hood, hat and hair; 'down': this much longer), and its tunic"""
+def zones(key, at, shape, W, down, hat, neck=0):
+    """where this figure's head is (hood, hat and hair; 'down': this much longer; 'neck': ends this much higher, for a dwarf's short neck), and its tunic"""
     k, (x, y) = W / 1932, at
     pic = lambda draw: (draw(m := Image.new('L', (shape[1], shape[0]))), np.array(m) > 0)[1]
     pt = lambda a, b: (a * k - x, b * k - y)
     cx, cy = HEADS[key]
     lying = key[0] % 2 and key[1] == 3
     rx, ry = (50, 60) if lying else (47, 49 if key[0] < 2 else 45)
+    if neck and lying:
+        cx, rx = cx - neck / 2, rx - neck / 2
+    elif neck:
+        cy, ry = cy - neck / 2, ry - neck / 2
     def head(m):
         d = ImageDraw.Draw(m)
         d.ellipse([pt(cx - rx, cy - ry), pt(cx + rx, cy + ry)], fill=255)
@@ -397,7 +414,7 @@ def zones(key, at, shape, W, down, hat):
         if hat and not lying:                                                # a wide brim, or a ponytail
             d.ellipse([pt(cx - 78, cy - 55), pt(cx + 78, cy + 12)], fill=255)
         if hat == 'peak':                                                    # a pointed hat
-            d.rectangle([pt(cx - 68, cy - 80), pt(cx + 48, cy + 45)] if lying else [pt(cx - 80, cy - 90), pt(cx + 90, cy + (34 if key[0] > 1 else 8))], fill=255)
+            d.rectangle([pt(cx - 68, cy - 80), pt(cx + 48, cy + 45)] if lying else [pt(cx - 80, cy - 90), pt(cx + 90, cy + (34 - neck if key[0] > 1 else 8))], fill=255)
     return pic(head), pic(lambda m: ImageDraw.Draw(m).polygon([pt(*q) for q in TUNIC[key]], fill=255))
 
 
@@ -574,6 +591,14 @@ PIECES = {(r, l): p for r, sets in {
         'blue belt cape': 'berserker_f ranger scout necro necro_f bard_f druid druid_m tracker_f wizard wizard_f rogue_f',
         'scarf belt': 'inquisitor inquisitor_f',
     },
+    'dwarf': {
+        'blue': 'squire squire_f acolyte acolyte_f cleric cleric_f monk monk_f marksman marksman_f shadowmage shadowmage_f assassin assassin_f songweaver_m songweaver bard bard_f',
+        'blue robe': 'wizard wizard_f paladin paladin_f warlord warlord_f',
+        'blue belt cape': 'scout scout_f archer_f necro_f',
+        'blue belt': 'apprentice apprentice_f warrior warrior_f archer rogue rogue_f sentinel sentinel_f berserker druid_m bulwark bulwark_f shaman shaman_f '
+                     'enchanter_m enchanter necro shadowknight shadowknight_f spellbow spellbow_f warden',
+        'blue belt greyscarf': 'ranger ranger_f tracker tracker_f berserker_f warden_f blood_knight blood_knight_f',
+    },
 }.items() for p, ls in sets.items() for l in ls.split()}
 # Where the pieces are, in the finished 300 px cell: every sheet copies the same poses, so one map does for all.
 COLLAR = {
@@ -702,7 +727,7 @@ def pieces(f, full, parts, key, s, ax, ay, zone, d):
             x, y = np.mean(HAT[key], 0)
             m &= ~(area([[(x - 50, y - 40), (x + 50, y - 40), (x + 50, y + 82), (x - 50, y + 82)]]) & (cv2.medianBlur(V.astype(np.uint8), 7) > (172 if 'full' in parts else 150)))
             if key[0] > 1:                                                       # and its shadow under the brim
-                m &= ~(area([[(x - 36, y - 10), (x + 36, y - 10), (x + 34, y + 68), (x - 34, y + 68)]]) & (cv2.GaussianBlur(V, (0, 0), 4) > 128))
+                m &= ~(area([[(x - 36, y - 10), (x + 36, y - 10), (x + 34, y + 68), (x - 34, y + 68)]]) & (cv2.GaussianBlur(V, (0, 0), 4) > 128) & ((cv2.GaussianBlur(S, (0, 0), 4) < 60) if d.get('neck') else True))
         if zone:
             m &= ~zone[0]
         elif 'hat' in parts:
@@ -718,6 +743,12 @@ def pieces(f, full, parts, key, s, ax, ay, zone, d):
             up = m & ((red[..., 0] > 165) | (red[..., 0] < 8)) & (red[..., 1] > 24)
             red[..., 1] = np.where(up, np.maximum(red[..., 1], 138), red[..., 1])
             o[up, :3] = cv2.cvtColor(red, cv2.COLOR_HSV2RGB)[up]
+    if 'greyscarf' in parts:                                                     # the same, too grey for the blue rule
+        m = area([[(x, y + (45 if y > 110 and key[0] < 2 else 0)) for x, y in q] for q in COLLAR[key]] if key not in ((1, 3), (3, 3)) else COLLAR[key]) & ~zone[0]
+        m &= ((S < 62) & (V > 45) & (V < 175) | (H > 72) & (H < 130) & (S > 20)) & ~((H < 20) & (S > 38)) & (f[..., 3] > 0)
+        m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
+        red = np.dstack([np.full_like(H, 177), np.clip(S * .4 + 118, 0, 190), V])
+        o[m, :3] = cv2.cvtColor(red.astype(np.uint8), cv2.COLOR_HSV2RGB)[m]
     if 'scarf' in parts:
         m = area(COLLAR[key])
         if zone:
@@ -760,11 +791,11 @@ def build(race, look, d):
     for (r, c), f in figs.items():
         ax, ay = stands_at(f, c == 3 and r % 2)
         ax -= d.get('shift', {}).get((r, c), 0) / s                              # moved right by this much in the cell
-        zone = zones((r, c), at[(r, c)], f.shape, pic.shape[1], d['head'], d.get('hat') or look in ('inquisitor', 'inquisitor_f', 'ranger_f')) if at else None
+        zone = zones((r, c), at[(r, c)], f.shape, pic.shape[1], d['head'], d.get('hat') or look in ('inquisitor', 'inquisitor_f', 'ranger_f') and race != 'dwarf', d.get('neck', 0)) if at else None
         for t, sh in sheets.items():
             g = red_cloth(f, d.get('green'), d.get('sat', 24), d.get('deep'), d.get('cloth'), d.get('bit', 250), d.get('both'), d.get('beard', 0), zone, d.get('teal')) if t == 'enemy' else f
             if t == 'enemy' and (race, look) in PIECES:
-                g = pieces(f, g, PIECES[(race, look)].split(), (r, c), s, ax, ay, zones((r, c), at[(r, c)], f.shape, pic.shape[1], 0, d.get('hat')) if zone else None, d)
+                g = pieces(f, g, PIECES[(race, look)].split(), (r, c), s, ax, ay, zones((r, c), at[(r, c)], f.shape, pic.shape[1], 0, d.get('hat'), d.get('neck', 0)) if zone else None, d)
             if t == 'enemy' and d.get('glow'):                               # flames and sparks stay blue
                 h = cv2.cvtColor(np.ascontiguousarray(f[..., :3]), cv2.COLOR_RGB2HSV)
                 keep = (h[..., 2] > 165) & (h[..., 0] > 82) & (h[..., 0] < 125)
@@ -824,6 +855,10 @@ def weapons():
 
 
 if __name__ == '__main__':
-    weapons()
+    import sys
+    only = sys.argv[1:]                                                      # races or race/look: dwarf wood_elf/squire; none: everything
+    if not only:
+        weapons()
     for (race, look), d in LOOKS.items():
-        build(race, look, d)
+        if not only or race in only or race + '/' + look in only:
+            build(race, look, d)
