@@ -268,7 +268,7 @@
   // Arriving still opens the first one by itself; these are what the place's own sheet lists, so you never have to leave and come back.
   C.movesHere = function (st, at) {
     const M = mv(st); at = at || st.world.location; noteCrossed(st);
-    return C.MOVES.filter(m => m.at === at && (M.pending === m.id || (M.crossed[m.id] !== undefined && M.fired[m.id] === undefined && !M.cancelled[m.id] && m.trip(st)))).map(m => ({ id: m.id, who: m.who, pending: M.pending === m.id }));
+    return C.MOVES.filter(m => (m.at === at || (m.small && M.pending === m.id)) && (M.pending === m.id || (M.crossed[m.id] !== undefined && M.fired[m.id] === undefined && !M.cancelled[m.id] && m.trip(st)))).map(m => ({ id: m.id, who: m.who, pending: M.pending === m.id }));
   };
   C.startMove = function (st, id) {
     const M = mv(st); if (M.pending && M.pending !== id) return C.moveBeat(st);
