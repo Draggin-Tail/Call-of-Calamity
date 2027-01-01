@@ -7,7 +7,7 @@
   const J = window.GAME_FAVOR_JOBS; if (!J || J.jobs.realm) return;
   const R = (primary, name, n) => ({ primary, name, n });
   const H = J.HUMAN_AREAS;
-  const clerks = [[5, 6], [6, 6], [7, 6], [5, 7], [6, 7], [7, 7]].map(([x, y], i) => ({ id: 'c' + i, name: ['Clerk Aldwin', 'Clerk Mirren', 'Scribe Tobe', 'Page Lissa', 'Herald Osbert', 'Clerk Dova'][i], class: 'acolyte', at: [x, y], goal: [0, 10], mode: 'walk', mv: 2 }));
+  const clerks = [[5, 6], [6, 6], [7, 6], [5, 7], [6, 7], [7, 7]].map(([x, y], i) => ({ id: 'c' + i, name: ['Clerk Aldwin', 'Clerk Mirren', 'Scribe Tobe', 'Usher Lissa', 'Herald Osbert', 'Clerk Dova'][i], class: 'acolyte', at: [x, y], goal: [0, 10], mode: 'walk', mv: 2 }));
   J.add('realm', [
     // ---- anywhere in the human lands ----
     { id: 'champion_duel', name: 'The champion\'s duel', kind: 'duel', map: 'muster_field', areas: H, partyLimit: 1, dx: 1,

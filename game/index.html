@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="screen_scale.js"></script><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{padding:0;}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}/* ---- Scenes (design/cinematics.md): letterbox, dialogue box with a tail to the speaker, Log / Auto / Skip ---- */
-#app.scene #top,#app.scene #bar,#app.scene #obj,#app.scene #hud{display:none!important}
+#app.scene #coach,#app.scene #top,#app.scene #bar,#app.scene #obj,#app.scene #hud{display:none!important}
 #app.scene{--padT:64px;--padB:40px;--padL:0px;--padR:0px}
 #scn{position:fixed;inset:0;z-index:40;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;--sg:#e2b24c;--serif:'Cardo','Palatino Linotype',Palatino,Georgia,serif;color:#e9e4d3}
 #scn .lbt,#scn .lbb{position:absolute;left:0;right:0;background:#000;z-index:1}
@@ -2423,7 +2423,7 @@ window.Battle={
     if(window.FX)FX.clear();camStop();$('setup').style.display='none';start();
   },
   abort(){if(!ENDED){PL=null;over=true;finishBattle(false,true)}}, // retreat: counts as a loss
-  scene(sc,cb){sceneStart(sc,cb)},live(sc,cb){sceneLive(sc,cb)},skipScene(){if(SCENE)sceneEnd()},sceneState:()=>SCENE&&{intro:SCENE.intro,closing:SCENE.closing,view:VIEW.a-VIEW.t,id:SCENE.sc.id,i:SCENE.i,speaker:SCENE.speaker&&SCENE.speaker.cid,choice:SCENE.choice,cam:{mode:VMODE,angle:VIEW.t},follow:SCENE.follow&&SCENE.follow.cid,log:SCENE.log.slice(),units:units.map(u=>({id:u.cid,x:u.x,y:u.y}))},
+  scene(sc,cb){sceneStart(sc,cb)},live(sc,cb){sceneLive(sc,cb)},redraw(){render()},skipScene(){if(SCENE)sceneEnd()},sceneState:()=>SCENE&&{intro:SCENE.intro,closing:SCENE.closing,view:VIEW.a-VIEW.t,id:SCENE.sc.id,i:SCENE.i,speaker:SCENE.speaker&&SCENE.speaker.cid,choice:SCENE.choice,cam:{mode:VMODE,angle:VIEW.t},follow:SCENE.follow&&SCENE.follow.cid,log:SCENE.log.slice(),units:units.map(u=>({id:u.cid,x:u.x,y:u.y}))},
   last:null
 };
 // ---- Traps: hidden hex state. Only the owner's team sees them; the first enemy to end a step on one springs it (area effect around the tile).
