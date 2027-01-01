@@ -29,7 +29,8 @@
     for (const w of S.walls) w.live ? put(w.x, w.y, 'living_wall', hash(w.x, w.y, 4)) : put(w.x, w.y, 'shields', (mine(w.team) ? 0 : 2) + (w.turns <= 1 ? 1 : 0), true);
     for (const q of S.rains) {
       if (q.kind === 'tree') { if (!born.has(q)) born.set(q, now); put(q.x, q.y, 'tree', now - born.get(q) < 600 ? 0 : q.turns <= 1 ? 3 : q.turns === 2 ? 2 : 1); }
-      else if (q.kind === 'seed') { const c = middle(q); put(c[0], c[1], 'seedling', q.n > 1 ? 0 : 2); }
+      else if (q.kind === 'seed' && q.tiles.size) {   // a seed whose hexes are all off the board has nowhere to stand
+        const c = middle(q); put(c[0], c[1], 'seedling', q.n > 1 ? 0 : 2); }
     }
     return M;
   }
