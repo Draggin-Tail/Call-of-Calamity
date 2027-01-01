@@ -292,15 +292,13 @@
       props: [[3, 2, 'W'], [10, 2, 'J'], [2, 4, 'x'], [0, 0, 'b'], [1, 0, 'b'], [12, 5, 'x'], [13, 6, 'b'], [0, 3, 'f'], [11, 4, 'f'], [8, 0, 'b']],
       P, E }); }
 
-  // ---------------- The Cooling Fields: orc smallholdings on the new black ground, green plots between seams that still glow
-  { const P = rows(4, 7, 10, 11), E = rows(4, 7, 0, 1);
-    const seam = [[0, 4], [1, 4], [2, 4], [2, 5], [9, 7], [10, 7], [11, 7], [9, 6], [0, 8], [11, 3]];
-    const plots = rows(2, 4, 7, 8).concat(rows(7, 9, 3, 4), rows(1, 3, 2));
-    build('cooling_fields', { name: 'The Cooling Fields', theme: 'volcanic',
-      ground: grid(12, 12, (x, y) => has(seam, x, y) ? 'l' : 1),
-      buildings: [line('terrace', plots, 0), hut('barn', 9, 9, 2, 2.5)],
-      props: [[1, 6, 'B'], [2, 6, 'B'], [3, 6, 'B'], [4, 6, 'B'], [7, 5, 'B'], [8, 5, 'B'], [9, 5, 'B'], [10, 5, 'B'], [1, 10, 'e'], [2, 11, 'e'], [10, 1, 'e'], [3, 9, 'f'], [5, 5, 'H'], [6, 6, 'H'], [8, 2, 'H'], [0, 0, 'b'], [0, 11, 'v'], [11, 0, 'v'], [5, 3, 'x'], [1, 1, 'n']],
-      P, E, extra: { paths: [[5, 9], [5, 8], [6, 7], [5, 6], [6, 5], [5, 4], [6, 3], [5, 2]] } }); }
+  // ---------------- The Burnt Fields: nothing but black ground from one side to the other, a few low swells, burnt stumps, and the cart track through it
+  { const P = rows(4, 7, 10, 11), E = rows(4, 7, 0, 1), flat = rows(2, 9, 4, 5, 6, 7, 8, 9);
+    build('cooling_fields', { name: 'The Burnt Fields', theme: 'volcanic',
+      ground: shape(12, 12, (x, y) => 1 + Math.max(0, 1.5 - Math.min(spot(x, y, 1, 2), spot(x, y, 10, 3), spot(x, y, 11, 10)) * .5), [[P, 1], [E, 1], [flat, 1]]),
+      buildings: [],
+      props: [[3, 3, 'U'], [9, 5, 'U'], [2, 8, 'U'], [0, 0, 'd'], [11, 6, 'd'], [1, 10, 'd'], [8, 2, 'd'], [0, 6, 'b'], [9, 11, 'b'], [2, 5, 'x'], [9, 8, 'c'], [11, 0, 'b']],
+      P, E, extra: { paths: [[6, 11], [6, 10], [6, 9], [7, 8], [7, 7], [7, 6], [7, 5], [7, 4], [6, 3], [6, 2], [5, 1], [5, 0]] } }); }
 
   // ---------------- Rotwood: a drowned wood of dead trees, boardwalks strung between the hummocks
   { const P = [[0, 2], [1, 2], [0, 3], [1, 3], [0, 4], [1, 4], [0, 6], [1, 6]], E = [[10, 6], [11, 6], [10, 7], [11, 7], [10, 8], [11, 8], [10, 10], [11, 10]];

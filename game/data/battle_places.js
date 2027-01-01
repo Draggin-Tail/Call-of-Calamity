@@ -368,6 +368,7 @@
   dress('ash_stair', { basalt: h => h >= 2 });                                        // the hillside of broken basalt columns
   dress('golden_reach', { field: h => h >= 2 });                                      // wheat terraces behind stone retaining walls
   dress('ashfall_reach', { paving: among([[3, 2], [5, 2], [6, 2], [3, 3], [4, 3], [5, 3], [8, 6], [7, 7], [8, 7], [6, 8], [7, 8], [8, 8]]) }); // the buried houses' floors
+  Object.assign(window.GAME_DATA.maps.ashfall_reach, { name: 'Dustfall Reach', theme: 'redrock' });   // the dust is red (user, 2026-12-31)
   dress('pyre_field', { paving: h => h >= 3, scaffold: h => h === 2 });               // timber pyre platforms round a stone mound
   // ---------------- the farm: a barn on a rise behind a stair, the sunken track running clear between the fields, an orchard in rows
   build('road_plains_b', { name: 'Farm Track', theme: 'wheat',
