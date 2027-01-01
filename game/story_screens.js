@@ -41,7 +41,7 @@
     const node = id => (C.NODES[id] ? C.NODES[id].name : id);
     const cname = id => (D.classes && D.classes[id] ? D.classes[id].name : id);
     const WHO = { voss: 'Lord Marshal Voss', crane: 'Factor Crane', ilvane: 'Archon Ilvane', agathe: 'Mother Agathe', old_standard: 'Captain Old Standard', osric: 'Lord Osric', corisande: 'Lady Corisande', thorne: 'Inquisitor-Captain Thorne', harrow: 'Steward Harrow', wil: 'Wil Fenn', brielle: 'Brielle Hale', hask: 'Hask', dov: 'Dov Quill', vell: 'Warden Vell', rook: 'Sergeant Rook', teodor: 'Brother Teodor', calloway: 'Lady Idony Calloway', brask: 'Factor Lucan Brask', hesketh: 'Examiner Hesketh', greaves: 'Captain Corvin Greaves', council: 'The council', rhosyn: 'Captain Rhosyn', captain_rhosyn: 'Captain Rhosyn' };
-    const who = id => WHO[id] || (id ? String(id).replace(/_/g, ' ').replace(/(^| )./g, c => c.toUpperCase()) : '');
+    const who = id => WHO[id] || (C.strangerName && C.strangerName(id)) || (id ? String(id).replace(/_/g, ' ').replace(/(^| )./g, c => c.toUpperCase()) : '');
     // the speaker's name, with their portrait when they are a named NPC
     const whoEl = t => { const src = window.PORT && PORT.npcSrc ? PORT.npcSrc(t) : ''; return h('div', { class: 'who' + (src ? ' wp' : '') }, src ? h('img', { src, alt: '' }) : null, h('span', { text: t })); };
     const claimName = c => (c === 'broken' ? 'No one (a broken Moot)' : C.MOOT.claimants[c] ? C.MOOT.claimants[c].name : c);
@@ -475,8 +475,19 @@
     // ---------- scenes: a beat with a script plays on the board instead of opening as a card (design/cinematics.md) ----------
     // It plays once a session by itself; a scene skipped before its choice leaves the beat waiting, and the card shows it as before.
     const played = {};
+    // a small meeting (data/strangers.js): played in the talk box over the map, not on the board. Leaving it keeps it waiting, like any other scene.
+    function smallTalk(mv) {
+      const m = C.MOVES.find(x => x.id === mv.id); if (!m || !m.small || !SH.talkScene) return false;
+      const line = l => { const n = typeof l === 'object' && C.SPEAKERS[l.who]; return !n ? l : { who: n.title, text: l.text, src: n.look && window.PORT ? PORT.url(n.look, 'E') : '' }; };
+      if (open) closeSheet();
+      SH.talkScene({ place: node(here()), lines: [mv.setup].concat(mv.lines).map(line), onLeave: () => SH.render(),
+        choices: mv.options.map(o => ({ label: o.label, sub: o.hint, fn: () => { takeSnap(); const r = C.chooseMove(ST(), o.id); if (!r || r.ok === false) { SH.closeTalk(); toast((r && r.reason) || 'Not now.', true); return; } save();
+          SH.talkScene({ place: node(here()), lines: (r.lines || []).map(line), onLeave: () => { lastAuto = ''; did(Object.assign({}, r, { text: '' }), who(mv.who), [], true); } }); } })) });
+      return true;
+    }
     function playMove(st, asked) {
-      const mv = C.moveBeat(st); if (!mv || !C.SCENES || !C.SCENES[mv.id] || !SH.playScene || (played[mv.id] && !asked)) return false;
+      const mv = C.moveBeat(st); if (mv && smallTalk(mv)) return true;
+      if (!mv || !C.SCENES || !C.SCENES[mv.id] || !SH.playScene || (played[mv.id] && !asked)) return false;
       played[mv.id] = 1; if (open) closeSheet(); let res = null;
       return SH.playScene(mv.id, {
         onChoose: id => { takeSnap(); const r = C.chooseMove(ST(), id); if (!r || r.ok === false) return { text: (r && r.reason) || 'Not now.', end: true }; res = r; save(); return { lines: r.lines, text: r.text, end: true }; },
