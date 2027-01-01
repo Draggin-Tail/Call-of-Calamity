@@ -31,9 +31,11 @@
     }
     const pay = (st, share) => { const g = Math.round(C.goldFor(S.leaderLevel(st)) * share / 5) * 5; st.inventory.gold += g; return { gold: g }; };
     function fight(st, enc, text) {
-      const at = st.world.location, lv = S.leaderLevel(st); Object.assign(enc, { rec: lv, objective: null, once: false, wander: true, reward: { xp: 70 + 14 * lv, gold: 15 + 5 * lv } });
+      const at = st.world.location, lv = S.leaderLevel(st); Object.assign(enc, { rec: lv, objective: enc.objective || null, once: false, wander: true, reward: { xp: 70 + 14 * lv, gold: 15 + 5 * lv } });
       st.world.wander = { kind: 'fight', region: C.NODES[at].region, from: at, to: at, day: day(st), enc, text }; C.ENCOUNTERS.wander = enc;
     }
+
+    K.kit = { call, then, fight };   // for the quests that follow (vigil_road.js)
 
     // ===== 1. the road gives way =====
     beat('rm_fall', 'sitter', { trip: st => S.leaderLevel(st) >= K.level && (!M(st) || (M(st).state === 'fell' && !st.world.wander)) && !otherDue(st),
@@ -152,7 +154,7 @@
     C.mothCard = function (st) {
       const m = M(st), s = st.world.secret; if (!m || m.state === 'fell') return null;
       const names = { keepers: 'Teague Rowe and the Keepers', vigil: 'Averil Linden and the Vigil', heralds: 'Brother Aldous and the Heralds' };
-      if (s) return { title: RANK[s.side] + ', in secret', text: 'You have given your word to ' + names[s.side] + '. ' + (m.given ? 'They have the silver moth. ' : 'You still carry the silver moth, and the other two want it. ') + 'You will be sent for.' };
+      if (s) return { title: RANK[s.side] + ', in secret', text: 'You have given your word to ' + names[s.side] + '. ' + (m.given ? 'They have the silver moth. ' : 'You still carry the silver moth, and the other two want it. ') + ((C.secretNext && C.secretNext(st)) || 'You will be sent for.') };
       const v = SIDES.filter(f => m.seen[f]).map(f => names[f]);
       return { title: 'The silver moth', text: m.state === 'held' ? 'It came out of the hall under the road with you. It is always warm. You have not slept since.' : !v.length ? 'You dreamed, and it came true. People are talking about it on the road, and somebody will have heard.' : v.length < 3 ? 'They know you have it. You have heard from ' + v.join(', and from ') + '. They will not be the last.' : 'You have heard from ' + v.join(', from ') + '. ' + (m.none ? 'You have not answered, and they are done waiting politely.' : 'They are waiting for your answer.') };
     };

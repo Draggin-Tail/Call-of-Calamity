@@ -3589,7 +3589,7 @@ function spawnExtras(){
   (X.guests||[]).forEach(g=>{const s=mk(Object.assign({},toBuild(g.class||'acolyte'),{level:lv,name:g.name}),'P',g.at[0],g.at[1]);
     s.guest=g.id||g.name||'guest';s.gmode=g.mode||'walk';s.goal=g.goal||null;s.mv=Math.min(s.mv,g.mv||2);s.max=s.hp=Math.max(1,Math.round(s.max*(g.hp||1)));s.n=g.name||s.n;units.push(s)});
   (X.objects||[]).forEach(o=>{const s=mk(Object.assign({},toBuild('prop_object'),{level:lv,name:o.name}),o.team||'E',o.at[0],o.at[1]);
-    s.obj=o.kind||'crate';s.g=OBJ_GLYPH[s.obj]||'▣';s.id=o.id||o.name;s.tag=o.tag||null;s.keep=!!o.keep;s.work=o.work?{ap:o.work.ap,times:o.work.times,done:0,paced:!!o.work.paced,last:0}:null;s.pushImmune=true;s.mv=0;s.meter=0;
+    s.obj=o.kind||'crate';s.g=OBJ_GLYPH[s.obj]||'▣';s.id=o.id||o.name;s.tag=o.tag||null;s.keep=!!o.keep;if(o.unlit)s.unlit=true;s.work=o.work?{ap:o.work.ap,times:o.work.times,done:0,paced:!!o.work.paced,last:0}:null;s.pushImmune=true;s.mv=0;s.meter=0;
     s.max=s.hp=Math.max(1,Math.round(s.max*(o.hp||1)));s.n=o.name||s.n;units.push(s)});
   if(X.boss&&window.BOSS)BOSS.setup(X.boss);
   (X.packs||[]).forEach(p=>PACKS.push({id:p.id||p.name,name:p.name,x:p.at[0],y:p.at[1]}));
@@ -3616,7 +3616,7 @@ function spawnTick(){
     for(let i=0;i<n;i++){
       const free=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if((rowEnd(x-1,y)||y===0||rowEnd(x+1,y)||y===H-1)&&(!sp.side||(sp.side==='top'?y===0:sp.side==='bottom'?y===H-1:rowEnd(sp.side==='left'?x-1:x+1,y)))&&!VOID.has(x+','+y)&&!ROCKS.includes(x+','+y)&&!at(x,y))free.push([x,y]);
       if(!free.length)break;const [x,y]=free[Math.floor(Math.random()*free.length)],k=sp.kinds[SPAWNSEQ++%sp.kinds.length];
-      const b=typeof k==='string'?Object.assign({},toBuild(k),{level:lv,faction:fac}):k;
+      const b=typeof k==='string'?Object.assign({},toBuild(k),{level:lv,faction:fac},sp.name?{name:sp.name}:{}):k;
       const s=mk(b,'E',x,y);s.spawned=true;s.meter=0;units.push(s);made++;if(window.FX)FX.summon(x,y)}
     if(made){say(sp.say||'More foes arrive');EV({ev:'spawn',n:made,round:r})}
   }

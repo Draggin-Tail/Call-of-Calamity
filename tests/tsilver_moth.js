@@ -3,7 +3,7 @@
 // that no stranger comes once it has begun. Run: cd tests && node tsilver_moth.js | grep -v ^PASS
 const w=require(process.env.LD||'./real_ld.js')();const C=w.GAME_CAMPAIGN,S=w.GAME_SAVE,D=w.GAME_DATA,LO=w.GAME_LOADOUT;let fails=0;
 const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===undefined?'':'  ['+JSON.stringify(info)+']'));if(!c)fails++};
-const all=C.MOVES.slice(),mine=all.filter(m=>m.stranger);C.MOVES.length=0;C.MOVES.push(...mine);   // the strangers and the moth by themselves
+const all=C.MOVES.slice(),mine=all.filter(m=>m.stranger&&!/^vr_/.test(m.id));C.MOVES.length=0;C.MOVES.push(...mine);   // the strangers and the moth by themselves
 const mk=(lv,at)=>{const st=C.newGame({race:'human',name:'T'});st.world.flags.guide_off=1;st.roster[0].level=lv;st.roster[0].xp=LO.xpForLevel(lv);st.world.location=at||'rivermeet';st.world.day=10;return st};
 const arrive=(st,at,days)=>{st.world.location=at;st.world.day+=days===undefined?2:days;return C.checkMoves(st,at)};
 const pick=(st,o)=>C.chooseMove(st,o),id=b=>b&&b.id,res=won=>({won,kills:[],unitStats:{}});
