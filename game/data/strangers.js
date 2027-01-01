@@ -16,7 +16,7 @@
     if (!C || !S || !D || !C.MOVES || !C.SCENES || !C.SPEAKERS || !C.sceneFlow || !C.chooseMove || !C.areaOf || !C.hasTavern || !C.goldFor || !D.maps.scn_kingsway_cross) return false;
     if (C.STRANGERS) return true;
     const K = C.STRANGERS = { sides: ['heralds', 'vigil', 'keepers'], gap: 3,   // days between two meetings
-      level: { rl_stone: 4, rl_washing: 5, rl_forget: 6, rl_barefoot: 7, rl_box: 8, rl_box_night: 8, rl_box_given: 8, rl_hoods: 9, rl_hoods_won: 9, rl_gone: 10, rl_chalk: 11, rl_widow: 12, rl_candle: 13, rl_three: 14 } };
+      level: { rl_stone: 10, rl_washing: 13, rl_forget: 16, rl_barefoot: 19, rl_box: 22, rl_box_night: 22, rl_box_given: 22, rl_hoods: 25, rl_hoods_won: 25, rl_gone: 28, rl_chalk: 31, rl_widow: 34, rl_candle: 36, rl_three: 38 } };   // a long lead-in: the chapter itself is late game and opens at 40 (user, 2027-01-01)
     const day = st => st.world.day, mine = st => st.world.strangers || (st.world.strangers = { did: {} }), did = (st, id) => ((st.world.strangers || {}).did || {})[id];
     C.regard = (st, side) => (st.factions.standing || {})[side] || 0;
     const regard = (st, by) => Object.entries(by || {}).forEach(([f, n]) => { st.factions.standing[f] = Math.max(S.RULES.standingMin, Math.min(S.RULES.standingMax, C.regard(st, f) + n)); });   // kept out of the history and off every screen on purpose

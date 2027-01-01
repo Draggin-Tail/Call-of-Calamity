@@ -9,7 +9,7 @@ await p.addInitScript(()=>localStorage.setItem('coc_text','3'));
 await p.goto(process.env.GAME_URL||'http://localhost:8766/index.html');await p.waitForTimeout(2500);
 await p.click('text=New campaign');await p.waitForTimeout(400);await p.click('button:has-text("Begin")',{force:true});await p.evaluate(()=>window.Battle&&Battle.skipScene&&Battle.skipScene());await p.waitForTimeout(1200);
 const shot=n=>process.env.SHOTS&&p.screenshot({path:process.env.SHOTS+'/'+n+'.png'});
-await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();s.world.flags.guide_off=1;s.roster.forEach(u=>{u.level=14});window.RLM=C.MOVES.filter(m=>m.stranger);C.MOVES.length=0;});
+await p.evaluate(()=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state();s.world.flags.guide_off=1;s.roster.forEach(u=>{u.level=40});window.RLM=C.MOVES.filter(m=>m.stranger);C.MOVES.length=0;});
 // bring one meeting due, by itself, where it happens
 const call=(id,at,prep)=>p.evaluate(([id,at,prep])=>{const C=GAME_CAMPAIGN,s=GAME_SHELL.state(),M=s.world.moves||(s.world.moves={crossed:{},fired:{},cancelled:{},pending:null});s.world.wander=null;M.pending=null;M.fired={};M.crossed={};s.world.day=40;s.world.location=at;
   s.world.strangers=Object.assign({did:{rl_stone:1,rl_washing:1,rl_forget:1,rl_barefoot:1,rl_gone:1}},prep||{});delete s.world.strangers.did[id];(s.world.nodes[at]=s.world.nodes[at]||{}).visited=true;s.world.nodes[at].discovered=true;
