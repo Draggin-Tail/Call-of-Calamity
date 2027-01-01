@@ -104,19 +104,19 @@
         ...classLine(st, 'necro', 'It is not a warning. It is practicing, so that it says you properly.', [{ wait: 600 }, say('keeper', '...That is the kindest thing I ever heard about it.')]),
         say('keeper', (r ? 'Go on to ' + r + '. ' : 'Go on. ') + 'Do a few things. It is a dull book if they have not done anything.'), face('keeper', 'up'), nar('He blots the page. It has dried a little crooked. He looks at it for a while before he turns it over.')]; } });
 
-    const farmer = one('farmer', 'A farmer', 'siegebreaker', 'm', [6, 6], 'down', Object.assign({ portrait: 'squire' }, orc));
-    zone('cooling_fields', { fight: true, beasts: true, map: dress('first_cooling_fields', 'road_volcanic_b', { '7,6': 'sprout', '8,2': null, '3,3': null }), name: 'Worms in the field', faction: 'wild', text: 'The leaf trembles. Then the ground around it does.',
+    const farmer = one('farmer', 'A farmer', 'squire', 'm', [5, 6], 'down', orc);
+    zone('cooling_fields', { fight: true, beasts: true, map: dress('first_cooling_fields', 'cooling_fields', { '6,5': 'sprout' }), name: 'Worms in the field', faction: 'wild', text: 'The leaf trembles. Then the ground around it does.',
       foes: [beast('cave_worm', 'Field Worm'), beast('cave_worm', 'Field Worm'), beast('cave_worm', 'Field Worm')],
-      P: [[4, 7], [3, 7], [5, 7], [3, 6], [3, 8], [2, 7], [2, 8], [4, 6]], E: [[9, 6], [6, 3], [10, 6], [8, 3], [5, 3], [9, 3], [7, 3], [10, 3]] }, {
-      from: [1, 9], cast: [farmer],
+      P: [[5, 9], [6, 9], [4, 9], [5, 10], [6, 10], [4, 10], [7, 10], [7, 9]], E: [[8, 6], [3, 5], [6, 4], [8, 4], [4, 4], [3, 6], [5, 4], [7, 4]] }, {
+      from: [5, 11], cast: [farmer],
       steps: (st, walk) => [nar('Everything here is black, from one side of the sky to the other, except for one green leaf. An orc farmer is standing beside it with a club.'),
         ...walk, ...look('farmer'), face('farmer', 'p0'), say('farmer', 'That is close enough.'),
         T(opt('It is a fine turnip.', say('farmer', 'It is. You have a good eye. It is very fine.')), opt('Is that all there is?', say('farmer', 'That is all there is so far.')), opt('You are guarding a turnip.', say('farmer', 'I am guarding next year.'))),
         say('farmer', 'Three years I have carried water here. My neighbors said, the ground is dead, and they went to be soldiers. In the first year, nothing. In the second year, nothing, but it was a better nothing.'), say('farmer', 'And now look. I have not slept since it came up. I have told it about my whole family.'),
         T(opt('What are you afraid of?', say('farmer', 'If one thing can live here, then so can another. And I am not the only one who has been waiting for a turnip.')), opt('Pull it up and eat it.', say('farmer', 'Eat him? He is the father! He is for seed!')), opt('All that for one meal.', say('farmer', 'You have never been hungry properly. It gives you plans.'))),
-        nar('The leaf trembles. Then the ground around it does.'), ...come()(st, 'cooling_fields'), ...look('f0'), face('farmer', 'f0'), say('farmer', 'Not him! Take me! Take them!'), { exit: 'farmer', to: [1, 8] }, { focus: 'f0', ms: 400 }, SEAM],
-      againCast: [at(farmer, { at: [5, 6] })], again: [say('farmer', 'He is still here! He lost a leaf. He is being very brave.')],
-      wonCast: [at(farmer, gone)], won: [{ enter: 'farmer', from: [1, 8], at: [6, 6] }, ...look('farmer'), nar('The farmer digs in the broken earth with his hands. He stops. Then he laughs out loud.'), face('farmer', 'p0'),
+        nar('The leaf trembles. Then the ground around it does.'), ...come()(st, 'cooling_fields'), ...look('f0'), face('farmer', 'f0'), say('farmer', 'Not him! Take me! Take them!'), { exit: 'farmer', to: [2, 10] }, { focus: 'f0', ms: 400 }, SEAM],
+      againCast: [at(farmer, { at: [4, 7] })], again: [say('farmer', 'He is still here! He lost a leaf. He is being very brave.')],
+      wonCast: [at(farmer, gone)], won: [{ enter: 'farmer', from: [2, 10], at: [5, 6] }, ...look('farmer'), nar('The farmer digs in the broken earth with his hands. He stops. Then he laughs out loud.'), face('farmer', 'p0'),
         say('farmer', 'They have turned the whole field over! Do you see? I could not have plowed it better! Worms! Who would have thought of worms?')] });
 
     // ===================================================== The goblin fens =====================================================

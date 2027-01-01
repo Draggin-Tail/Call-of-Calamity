@@ -63,12 +63,6 @@
     props: [[1, 0, 't'], [7, 0, 'b'], [0, 0, 't'], [1, 1, 't'], [6, 0, 't'], [3, 1, '#'], [1, 7, '#'], [0, 5, 'H'], [11, 4, 'H'], [8, 11, 'B'], [9, 11, 'B'], [10, 11, 'B'], [11, 12, 'H'], [1, 11, 'H'], [2, 13, 't'], [0, 14, 'b'], [10, 14, 't'], [7, 10, 'c'], [3, 9, 'b']],
     P: two(4, 7, 14), E: row(3, 1, 2, 3, 4, 5, 6, 7, 8) });
 
-  city('cooling_fields', { name: 'The Cooling Fields', theme: 'volcanic', size: [12, 16], swap: DARK, // farms on cooled rock; two necks of stone cross the lava
-    ground: g => { g.fill(0, 11, 0, 4, 3); g.fill(0, 11, 5, 15, 1); g.fill(0, 11, 8, 9, 'l'); g.fill(3, 4, 8, 9, 1); g.fill(9, 9, 8, 9, 1); g.path(3, 3, 7, 15); g.path(3, 9, 7, 7); g.path(9, 9, 7, 11); g.ramp(6, 7, 1.5, 'n', 3); g.ramp(5, 7, 1.5, 'n', 3); },
-    blocks: [B('barn', 7, 10, 0, 2, 's', 5.5), ...up(6, 2, 3), B('croft', 1, 3, 0, 2, 'gable', 5.5), ...up(4, 2, 3), B('barn', 9, 11, 5, 6, 'n', 3.5), B('croft', 0, 2, 11, 13, 's', 3.5), ...up(3, 13, 1), B('store', 8, 10, 12, 14, 's', 3.5), ...up(7, 14, 1)],
-    props: [[6, 0, 'b'], [0, 7, 'b'], [0, 0, 'v'], [11, 0, 'b'], [2, 1, '#'], [1, 12, '#'], [0, 6, 'v'], [2, 5, 'H'], [1, 7, 'b'], [11, 10, 'v'], [6, 11, 'b'], [5, 0, 'x'], [0, 15, 'b'], [11, 15, 'H'], [7, 6, 'c'], [6, 13, 'e']],
-    P: two(3, 6, 14), E: row(3, 1, 2, 3, 4, 5, 6, 7, 8) });
-
   const planks = (q0, q1, y0, y1, h) => { const o = []; for (let y = y0; y <= y1; y++) for (let q = q0; q <= q1; q++) o.push([q, y, h]); return o; };
   city('saltmere', { name: 'The Saltmere', theme: 'salt', size: [13, 16], depth: 1, // the salt works: sheds on piles and boardwalks over knee-deep brine
     ground: g => { g.fill(0, 12, 0, 3, 2); g.fill(0, 12, 4, 12, 'w'); g.fill(0, 12, 13, 15, 1); g.pave(0, 12, 3, 3); },
