@@ -19,7 +19,7 @@ const shops = Object.entries(C.NODES).filter(([k, n]) => n.shop);
     ok('no shop is the same as the nearest one by road', !same.length, same.join()); }
   ok('every place in L.places is a shop', Object.keys(L.places).every(k => C.NODES[k] && C.NODES[k].shop));
   { const by = {}; shops.filter(([k]) => !['mire_born', 'bilge_rats'].includes(C.defaultOwner(k))).forEach(([k, n]) => { const f = C.defaultOwner(k); n.shopStyles.forEach(s => (by[f] = by[f] || new Set()).add(s)); }); ok('every faction with three or more shops has all three styles somewhere', Object.values(by).every(x => x.size === 3)); }
-  const st = C.newGame({ race: 'human' }); st.roster.forEach(u => u.level = 15);
+  const st = C.newGame({ race: 'human' }); st.roster.forEach(u => u.level = 15); st.world.shops = { un: {}, quiet: {}, last: {} }; [...new Set(Object.keys(C.NODES).map(k => C.factionOwner(st, k) || C.NODES[k].faction || 'none'))].forEach(f => { st.world.shops.un[f] = { smith: 4, outfitter: 4, arcanum: 4 }; });   // everything unlocked: the Swift Charm needs tier 4
   let full = true, two = true, own = true, notes = true; for (let d = 1; d <= 41; d += 4) { st.world.day = d; shops.forEach(([k, n]) => { const sh = at(st, k), b = sh.stock.map(T.baseOf);
     if (!n.shopStyles.every(s => L.styles[s].items.split(' ').every(i => b.includes(i)))) full = false; if (new Set(b).size !== b.length || !b.every(i => n.shopStyles.includes(C.shopStyle(i)))) own = false; if (sh.notes.length) notes = false;
     const w = b.filter(i => wands.includes(i)).length, s = b.filter(i => staves.includes(i)).length; if (n.shopStyles.includes('arcanum') ? w !== 2 || s !== 2 : w + s) two = false; }); }

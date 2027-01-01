@@ -61,6 +61,7 @@ const RULES = [
   [/^data\/hunts\.js$/, 'thunt'],
   [/^data\/(first_scenes\w*|roads)\.js$/, 'tfirst_scenes tfirst_scenes_ui tfirst_scenes_human_ui'],
   [/^data\/rumor_finds\.js$/, 'trumor_finds trumor_finds_ui'],
+  [/^data\/shop_unlocks\.js$/, 'tshop_unlocks tshop_unlocks_ui tloot tbands tmerchants'],
   [/^data\/merchants\.js$/, 'tmerchants tmerchants_ui trumor_finds'],
   [/^data\/arena\w*\.js$/, 'tarena_scenes tscene_arena'],
   [/^data\/(scenes|scene_talk|meetings)\.js$/, 'tscenes tscene tscene_meet'],
