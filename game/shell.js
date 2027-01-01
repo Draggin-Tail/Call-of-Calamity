@@ -1175,7 +1175,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     { const qm = questMarks()[id]; if (qm) out.push(h('div', { class: 'card', style: 'border-color:' + ({ offer: '#f2c14e', goal: '#59c2ff', report: '#6fd36f', lead: '#c79cff' })[qm.kind] }, h('b', { text: ({ offer: 'Work here', goal: 'Your next step is here', report: 'Report back here', lead: 'Named in a lead' })[qm.kind] }), qm.why.map(t => h('div', { class: 'dim', text: '\u2022 ' + t })))); }
     if (sv.owner) out.push(h('div', { style: 'margin:6px 0' }, h('span', { class: 'shchip', text: sv.owner === 'neutral' ? 'Unclaimed' : 'Held by ' + fname(sv.owner) }), n.faction ? h('span', { class: 'shchip', text: fname(n.faction) + ': ' + tierName(n.faction) + ' (' + fmtStand(n.faction) + ')' }) : null));
     { const cv = C.caravanAt && C.caravanAt(ST, id); if (cv) out.push(h('div', { class: 'card', style: 'border-color:var(--gold)' }, h('b', { text: cv.title }), h('div', { style: 'margin:4px 0 8px', text: cv.text }), here && cv.open ? btn('See the goods', () => merchantSheet(id), 'full pri') : null)); }
-    if (n.shopStyles) out.push(h('div', { class: 'dim', style: 'margin:0 2px 8px', text: 'Shops here: ' + styleNames(n.shopStyles).join(', ') + '.' }));
+    if (n.shopStyles) out.push(h('div', { class: 'dim', style: 'margin:0 2px 8px', text: 'Shops here: ' + styleNames(n.shopStyles).join(', ') + '.' + (() => { const w = C.shopJobs ? styleNames(C.shopJobs(ST, id).map(x => x.style)) : []; return w.length ? ' Work on offer: ' + w.join(', ') + '.' : ''; })() }));
     if (sv.garrison) { const co = sv.cutOff, cap = C.NODES[Object.keys(C.NODES).find(k => C.NODES[k].type === 'capital' && C.NODES[k].capital === sv.owner)];
       out.push(h('div', { class: 'dim', style: 'margin:0 2px 8px' + (co && co.cut ? ';color:var(--foe)' : '') }, 'Garrison: ' + sv.garrison + (sv.weakened ? ' (below strength)' : '') + '.',
         co && co.cut ? ' Cut off from ' + (cap ? cap.name : 'its capital') + ' for ' + Math.round(co.days) + ' days.' + (co.stage >= 3 ? ' Its people are talking of opening the gates.' : co.stage >= 2 ? ' Its garrison is dwindling.' : co.stage >= 1 ? ' The shelves are thinning.' : '') : co ? ' Supply has come back; it is still recovering.' : '')); }
@@ -1561,6 +1561,14 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   // ---------- shop and recruit ----------
   let shopTab = 'buy', shopStyle = null;
   const styleNames = l => l.map(s => C.LOOT.styles[s].name.toLowerCase());
+  // the shopkeeper's job, when the party could use better than this shop sells (data/shop_unlocks.js)
+  function shopJobCard(id, style) {
+    const w = C.shopJob(ST, id, style); if (!w) return null; const nm = C.LOOT.styles[style].name.toLowerCase();
+    if (w.wait) return h('div', { class: 'dim', style: 'margin:0 2px 8px', text: 'The ' + nm + ' may have work for you again in ' + w.wait + ' day' + (w.wait > 1 ? 's' : '') + '.' });
+    return h('div', { class: 'card', style: 'border-color:var(--gold)' }, h('b', { text: 'Better goods: ' + w.job.name }), h('div', { style: 'margin:4px 0', text: w.job.text }),
+      h('div', { class: 'dim', style: 'margin-bottom:8px', text: 'One fight. Win it, and ' + C.shopWhose(ST, w.faction, style) + ' sells the next tier of goods.' }),
+      btn('Take the job', () => { const r = C.shopJobStart(ST, id, style); if (!r.ok) { toast(r.reason, true); return; } briefing(r.enc); }, 'full pri'));
+  }
   function shopSheet(id) {
     sheet(C.NODES[id].name + ' shop', () => {
       const sv = C.nodeServices(ST, id); if (!sv.shop) return h('div', { text: sv.owner === 'outlaws' ? 'Raiders hold this place now. There is no shop, only what they have not yet carried off.' : sv.tier === 'hostile' ? 'The shutters stay down. The keeper knows the name on the notices, and it is yours.' : 'The shop is closed.' });
@@ -1572,6 +1580,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         const styles = C.NODES[id].shopStyles || [], cur = styles.includes(shopStyle) ? shopStyle : styles[0], list = cur ? sv.shop.stock.filter(g => C.shopStyle(g) === cur) : sv.shop.stock;
         if (styles.length > 1) out.push(h('div', { class: 'sh-sub' }, styles.map(s => btn(C.LOOT.styles[s].name, () => { shopStyle = s; refreshSheet(); }, s === cur ? 'on' : ''))));
         if (cur) out.push(h('div', { class: 'dim', style: 'margin:0 2px 8px', text: (styles.length > 1 ? '' : C.LOOT.styles[cur].name + '. ') + C.LOOT.styles[cur].desc }));
+        if (cur && C.shopJob) out.push(shopJobCard(id, cur));
         SLOTS.forEach(sl => { const row = list.filter(g => D.gear[g].slot === sl); if (cur && row.length) out.push(h('div', { class: 'gold', style: 'margin:10px 2px 4px;font-weight:700', text: SLOT_NAME[sl] })); row.forEach(g => { const p = S.priceOf(g, mult); out.push(itemRow(g, btn(p + ' g', () => { const r = C.buy(ST, id, g); if (!r.ok) toast(r.reason, true); else { toast('Bought ' + iname(g)); autosave(); render(); guideCheck(); } }, 'sm pri', ST.inventory.gold < p))); }); });
       }
       else { const items = Object.entries(ST.inventory.items); if (!items.length) out.push(h('div', { class: 'dim', text: 'Your stash is empty. Only items in the stash can be sold, not gear a unit is wearing.' })); items.forEach(([g, n]) => out.push(itemRow(g, btn('Sell ' + S.sellValue(g) + ' g', () => { const r = C.sell(ST, id, g); if (!r.ok) toast(r.reason, true); else { toast('Sold ' + iname(g)); autosave(); render(); } }, 'sm'), n))); }

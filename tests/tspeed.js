@@ -18,9 +18,9 @@ ok('cover stacks with a race\'s own (10% and 15% make 23.5%)', unit('bulwark', u
   ok('cover cuts a bow shot and leaves a melee swing', Math.abs(pct(bow, tgt({ rangedReduce: 15 })) - 49) < 0.01 && pct(bow, tgt({})) === 40 && pct(melee, tgt({ rangedReduce: 15 })) === pct(melee, tgt({}))); }
 ok('the Swift Charm has one grade', !Object.keys(G).some(i => /^t\d_swift_charm$/.test(i)) && [1, 3, 7].every(t => T.tierItem('swift_charm', t) === 'swift_charm'));
 { const shops = Object.keys(C.NODES).filter(i => C.NODES[i].shop && C.NODES[i].shop.includes('swift_charm'));
-  const stock = lv => { let n = 0; for (let day = 1; day < 60; day += 4) { const st = C.newGame({ race: 'human' }); st.world.day = day; st.roster.forEach(u => u.level = lv); for (const id of shops) { st.world.location = id; const sv = C.nodeServices(st, id); if (sv && sv.shop) { if (sv.shop.stock.includes('swift_charm')) n++; if (lv < 15 && (sv.shop.notes || []).some(x => (x.out || x.pedlar) === 'swift_charm')) return -1; } } } return n; };
+  const stock = lv => { let n = 0; for (let day = 1; day < 60; day += 4) { const st = C.newGame({ race: 'human' }); st.world.day = day; st.roster.forEach(u => u.level = lv); if (C.SHOPS) ['crown', 'syndicate', 'synod', 'ironbound', 'anvil', 'ivory', 'canopy', 'blood_iron', 'mire_born', 'bilge_rats', 'broken_banner'].forEach(f => { st.world.shops.un[f] = { outfitter: 10 }; }); for (const id of shops) { st.world.location = id; const sv = C.nodeServices(st, id); if (sv && sv.shop) { if (sv.shop.stock.includes('swift_charm')) n++; if (lv < 15 && (sv.shop.notes || []).some(x => (x.out || x.pedlar) === 'swift_charm')) return -1; } } } return n; };
   ok('no shop sells it below level 15 (' + shops.length + ' shops list it)', shops.length > 0 && stock(14) === 0);
-  ok('shops sell it from level 15', stock(15) > 0); }
+  ok('shops that have unlocked it sell it from level 15', stock(15) > 0); }
 ok('no first-clear reward below tier 3 gives it', !Object.values(C.DUNGEONS).some(d => d.first && d.first.items && d.first.items.swift_charm && T.tierForLevel(d.rec) < 3));
 { const st = C.newGame({ race: 'human' }); st.inventory.items.swift_charm = 1; st.inventory.items.t5_swift_charm = 2; st.roster[0].gear = Object.assign({}, st.roster[0].gear, { Accessory: 't3_swift_charm' });
   const r = S.repair(JSON.parse(JSON.stringify(st))).state;

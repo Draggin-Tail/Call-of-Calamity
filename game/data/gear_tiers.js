@@ -272,7 +272,7 @@
     const C = window.GAME_CAMPAIGN; if (!C || !C.nodeServices || C.GEAR_TIERS) return false; C.GEAR_TIERS = true;
     const hsh = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
     const topLevel = st => Math.max(1, ...(st.party || []).map(id => ((st.roster || []).find(u => u.id === id) || {}).level || 1));
-    // the top tier a shop stocks: the party's level band, capped by the size of the settlement, one more at Friendly or Allied standing
+    // a shop without a style (the arena stall) only. The top tier it stocks: the party's level band, capped by the size of the settlement, one more at Friendly or Allied standing
     C.shopTier = function (st, nodeId, standing) {
       const n = C.NODES[nodeId] || {}, cap = T.shopCap[n.type] || 3, t = Math.min(T.tierForLevel(topLevel(st)), cap) + (standing === 'friendly' || standing === 'allied' ? 1 : 0);
       return clampTier(t);
@@ -281,7 +281,11 @@
     C.promoteStock = (stock, top, seed) => stock.map(id => T.tierItem(id, top - (hsh(seed + '|' + id) % 2 ? 1 : 0)));
     const ns = C.nodeServices;
     C.nodeServices = function (st, id) {
-      const sv = ns.apply(this, arguments); if (sv && sv.shop) { const top = C.shopTier(st, id, sv.tier), band = T.tierForLevel(topLevel(st)); sv.shop.stock = sv.shop.stock.filter(i => T.reached(i, band)); if (sv.shop.notes) sv.shop.notes = sv.shop.notes.filter(n => T.reached(n.out || n.pedlar, band)); sv.shop.stock = C.promoteStock(sv.shop.stock, top, id + '|' + Math.floor(st.world.day / 4)); sv.shop.topTier = top; }
+      const sv = ns.apply(this, arguments); if (sv && sv.shop) { 
+        const styled = C.shopLevel && (C.NODES[id] || {}).shopStyles, band = T.tierForLevel(topLevel(st));
+        if (styled) {   // a smith, an outfitter or an arcanum: the whole line at the tier unlocked for it (data/shop_unlocks.js)
+          const at = i => C.shopLevel(st, id, C.shopStyle(i)); sv.shop.stock = sv.shop.stock.filter(i => T.reached(i, at(i))).map(i => T.tierItem(i, at(i))); sv.shop.topTier = Math.max(...styled.map(s => C.shopLevel(st, id, s))); return sv; }
+        const top = C.shopTier(st, id, sv.tier); sv.shop.stock = sv.shop.stock.filter(i => T.reached(i, band)); if (sv.shop.notes) sv.shop.notes = sv.shop.notes.filter(n => T.reached(n.out || n.pedlar, band)); sv.shop.stock = C.promoteStock(sv.shop.stock, top, id + '|' + Math.floor(st.world.day / 4)); sv.shop.topTier = top; }
       return sv;
     };
     // reward items take the tier of the fight's level band; a dungeon's last floor is one above
