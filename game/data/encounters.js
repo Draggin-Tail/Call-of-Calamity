@@ -173,11 +173,11 @@
       enemies: [{ primary: 'ghoul', name: 'Ghoul' }, { primary: 'ghoul', name: 'Ghoul' }, { primary: 'bone_archer', name: 'Grave Archer' }] },
     { id: 'm_restless', name: 'Restless dead', faction: 'wild', monster: true, minLv: 5, maxLv: 16, regions: null, zones: ['last_cairn', 'pyre_field', 'vent_of_the_dead', 'bone_bridge', 'bargemans_cairn', 'lowmeadows', 'saltmere', 'fogwater', 'muster_field', 'hollow_fields', 'hungry_mile', 'quicklime_pits', 'rotwood', 'gallows_hill', 'warbanner_hill', 'leech_ford', 'mist_trail', 'signal_tower'],
       enemies: [{ primary: 'banshee', name: 'Banshee' }, { primary: 'bone_archer', name: 'Barrow Archer' }, { primary: 'ghoul', name: 'Barrow Ghoul' }] },
-    { id: 'm_embers', name: 'Embers loose', faction: 'wild', monster: true, minLv: 4, maxLv: 14, regions: null, zones: ['ember_gallery', 'vent_of_the_dead', 'cooling_fields', 'sulphur_springs', 'ash_stair', 'ashfall_reach', 'molten_run'],
+    { id: 'm_embers', name: 'Embers loose', faction: 'wild', monster: true, minLv: 4, maxLv: 14, regions: null, zones: ['ember_gallery', 'vent_of_the_dead', 'cooling_fields', 'sulphur_springs', 'ash_stair', 'ashfall_reach', 'molten_run'], less: ['brazier_peak'],
       enemies: [{ primary: 'fire_elemental', name: 'Ember Elemental' }, { primary: 'fire_elemental', name: 'Ember Elemental' }] },
-    { id: 'm_storm', name: 'Storm-spirits', faction: 'wild', monster: true, minLv: 5, maxLv: 14, regions: null, zones: ['signal_tower', 'beacon_hill', 'greycrown_peak', 'brazier_peak', 'giants_tooth', 'frostmarch', 'long_stair'],
+    { id: 'm_storm', name: 'Storm-spirits', faction: 'wild', monster: true, minLv: 5, maxLv: 14, regions: null, zones: ['signal_tower', 'beacon_hill', 'greycrown_peak', 'brazier_peak', 'giants_tooth', 'frostmarch', 'long_stair'], less: ['glass_hollow'],
       enemies: [{ primary: 'storm_elemental', name: 'Storm Elemental' }, { primary: 'storm_elemental', name: 'Storm Elemental' }] },
-    { id: 'm_golem', name: 'Waking guardian', faction: 'wild', monster: true, minLv: 6, maxLv: 50, regions: null, zones: ['ember_gallery', 'signal_tower', 'ash_stair', 'warbanner_hill', 'brazier_peak', 'giants_tooth', 'obsidian_terraces', 'long_stair', 'beacon_hill', 'elk_meadow', 'frostmarch', 'elderwood', 'greatwood'],
+    { id: 'm_golem', name: 'Waking guardian', faction: 'wild', monster: true, minLv: 6, maxLv: 50, regions: null, zones: ['ember_gallery', 'signal_tower', 'ash_stair', 'warbanner_hill', 'brazier_peak', 'giants_tooth', 'obsidian_terraces', 'long_stair', 'beacon_hill', 'elk_meadow', 'frostmarch', 'elderwood', 'greatwood'], less: ['last_cairn'],
       enemies: [{ primary: 'stone_golem', name: 'Stone Guardian' }] },
     { id: 'm_drake', name: 'Drake hunting', faction: 'wild', monster: true, minLv: 8, maxLv: 50, regions: null, zones: ['ash_stair', 'vent_of_the_dead', 'cooling_fields', 'greycrown_peak', 'reed_marsh', 'brazier_peak', 'frostmarch', 'ashfall_reach', 'obsidian_terraces', 'molten_run', 'last_cairn', 'sulphur_springs', 'snowmelt_tarn'],
       enemies: [{ primary: 'drake_whelp', name: 'Ash Drake' }, { primary: 'drake_whelp', name: 'Ash Drake' }] },
@@ -199,13 +199,17 @@
       enemies: [{ primary: 'bog_ooze', name: 'Bog Ooze' }, { primary: 'bog_ooze', name: 'Bog Ooze' }] },
     { id: 'm_worms', name: 'The ground moves', faction: 'wild', monster: true, minLv: 5, maxLv: 50, regions: null, zones: ['the_sump', 'quicklime_pits', 'gallows_hill', 'last_cairn', 'ember_gallery', 'hungry_mile', 'pyre_field'],
       enemies: [{ primary: 'cave_worm', name: 'Cave Worm' }, { primary: 'cave_worm', name: 'Cave Worm' }] },
-    { id: 'm_imps', name: 'Imps at mischief', faction: 'wild', monster: true, minLv: 2, maxLv: 20, regions: null, zones: ['glass_hollow', 'signal_tower', 'beacon_hill', 'brazier_peak', 'reed_marsh', 'mist_trail'],
+    { id: 'm_imps', name: 'Imps at mischief', faction: 'wild', monster: true, minLv: 2, maxLv: 20, regions: null, zones: ['glass_hollow', 'signal_tower', 'beacon_hill', 'brazier_peak', 'reed_marsh', 'mist_trail'], less: ['pyre_field'],
       enemies: [{ primary: 'imp', name: 'Imp' }, { primary: 'imp', name: 'Imp' }, { primary: 'imp', name: 'Imp' }] },
     { id: 'm_eyes', name: 'Something watching', faction: 'wild', monster: true, minLv: 6, maxLv: 50, regions: null, zones: ['signal_tower', 'beacon_hill', 'glass_hollow', 'long_stair'],
       enemies: [{ primary: 'watching_eye', name: 'Watching Eye' }, { primary: 'watching_eye', name: 'Watching Eye' }] },
     { id: 'm_mimic', name: 'A chest in the road', faction: 'wild', monster: true, minLv: 5, maxLv: 50, regions: null, zones: ['long_stair', 'glass_hollow', 'last_cairn', 'bargemans_cairn', 'hungry_mile'],
-      enemies: [{ primary: 'mimic', name: 'Mimic' }, { primary: 'mimic', name: 'Mimic' }] }
+      enemies: [{ primary: 'mimic', name: 'Mimic' }, { primary: 'mimic', name: 'Mimic' }] },
+    { id: 'm_dryad', name: 'The lonely wood', faction: 'wild', monster: true, minLv: 5, maxLv: 50, regions: null, zones: [], less: ['greatwood'],
+      enemies: [{ primary: 'mourning_dryad', name: 'Mourning Dryad' }, { primary: 'vine_scorpion', name: 'Vine Scorpion' }, { primary: 'nightshade', name: 'Nightshade' }] }
   ] });
+  // A set's `less` zones: creatures first met there in the zone's scene (first_scenes*.js), which turn up afterward less often than the ones at home there (user, 2026-12-31).
+  C.LESS_SHARE = 0.5;   // against 1 for a set in `zones`
   // The versions of each creature and their home ground: there, each place in a pack may be the version instead of the plain kind.
   C.BEAST_HOMES = {
     snow_wolf: ['dire_wolf', 'frostmarch giants_tooth snowmelt_tarn last_cairn greycrown_peak elk_meadow'],
@@ -240,7 +244,7 @@
     jade_basilisk: ['basilisk', 'elderwood'],
     void_maw: ['maw_horror', 'glass_hollow bone_bridge'],
     fungal_maw: ['maw_horror', 'rotwood the_sump'],
-    storm_imp: ['imp', 'signal_tower beacon_hill brazier_peak'],
+    storm_imp: ['imp', 'signal_tower beacon_hill brazier_peak glass_hollow'],
     venom_imp: ['imp', 'reed_marsh mist_trail'],
     storm_eye: ['watching_eye', 'signal_tower beacon_hill'],
     radiant_eye: ['watching_eye', 'long_stair beacon_hill'],

@@ -2,7 +2,7 @@
    - C.FIRST[place] = { scene, fight?, gate?, foes?, map, P, E }: a wild zone's scene takes the place of the road roll on the way in; a gate's plays out the border stop.
      The foes of the scene are the very units of the fight (the cast is made from its builds), on the same map, on the same tiles: a { seam } step cuts straight to deployment.
    - A place's scene waits until it is cleared: a quiet one seen, a fight won, a gate passed. Losing or turning back leaves it, and the next try plays the short '<scene>_again'.
-     The human land's other zones are in first_scenes_human.js, written with C.FIRST_KIT.
+     The human land's other zones are in first_scenes_human.js, the other lands' in first_scenes_lands.js, written with C.FIRST_KIT; the borders' one scene is in first_scenes_gates.js.
      '<scene>_won' plays before the results. Once cleared it never stops the party again. Places an older save has already walked through have none.
    - C.firstWaiting(st, id) is what the map marks with the gold star; C.firstWarning(st, path) says so before setting out.
    - Only the leader speaks for the party, as choices. A class has a line only where it truly fits the scene (classLine): spoken by that member, or an extra choice when it is the leader.
@@ -29,30 +29,30 @@
 
     // ---- what still waits ----
     const beenIn = (st, land) => Object.keys(st.world.nodes).some(id => st.world.nodes[id].visited && C.NODES[id] && C.NODES[id].region === land && C.NODES[id].type !== 'road');
-    C.firstWaiting = (st, id) => {
-      const X = F[id]; if (!X || rec(st, id).done) return false;
-      if (X.gate) return !st.world.flags['gate_' + id] && !beenIn(st, X.land) && C.factionOwner(st, id) === X.holder;
-      return !!rec(st, id).met || !((st.world.nodes[id] || {}).visited);
-    };
+    // a border plays out on the way into the land beyond it, so what waits is the first place on the far side: the road stop itself, or the place after it. C.FIRST_GATES: first_scenes_gates.js
+    let over = null; const crossings = () => { if (!over && C.FIRST_GATES) { over = {}; Object.keys(C.FIRST_GATES).forEach(stop => Object.keys(C.NODES[stop].links).forEach(l => { if (C.NODES[l] && C.NODES[l].region !== C.NODES[stop].region) [stop, l].forEach(to => (over[to] = over[to] || []).push(stop)); })); } return over || {}; };
+    const gateWaits = (st, id) => (crossings()[id] || []).find(stop => !st.world.flags['gate_' + stop] && !beenIn(st, C.NODES[id].region)) || null;
+    const zoneWaits = (st, id) => { const X = F[id]; return !!X && !X.gate && !rec(st, id).done && (!!rec(st, id).met || !((st.world.nodes[id] || {}).visited)); };
+    C.firstWaiting = (st, id) => zoneWaits(st, id) || !!gateWaits(st, id);
     C.firstClear = (st, id) => { const b = book(st); b[id] = Object.assign({}, b[id], { done: today(st) }); };
     // said before setting out: what on this route will stop the party, by name where the name is known
     C.firstWarning = (st, path) => {
       const L = [...new Set(path || [])].filter(id => C.firstWaiting(st, id)); if (!L.length) return null;
-      const n = L.map(id => C.isDiscovered(st, id) ? C.NODES[id].name : F[id].gate ? 'the border ahead' : 'the wild ground ahead'), list = n.length === 1 ? n[0] : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
+      const n = [...new Set(L.map(id => { const g = !zoneWaits(st, id) && gateWaits(st, id); return g ? C.isDiscovered(st, g) ? 'the border at ' + C.NODES[g].name : 'the border ahead' : C.isDiscovered(st, id) ? C.NODES[id].name : 'the wild ground ahead'; }))], list = n.length === 1 ? n[0] : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
       return 'You have never been through ' + list + '. Something there will stop you.';
     };
     { const ra0 = C.routeAmbushes; C.routeAmbushes = (st, path) => ra0(st, (path || []).filter(id => !C.firstWaiting(st, id))); }   // named once, by the warning above
 
     // ---- the fight, made before the scene so its people can stand in it ----
-    function encOf(st, id) {
-      const X = F[id], lv = level(st) + (X.up || 0), all = typeof X.foes === 'function' ? X.foes() : X.foes, foes = X.beasts && lv < 3 ? all.slice(0, 2) : all;   // creatures hit harder than men: a new party meets two
-      return { name: X.name, map: X.map, rec: lv, enemyFaction: X.faction, enemies: foes.map(e => Object.assign({}, e)), objective: null, once: false, wander: true, noFlee: true, first: id, obstacle: X.gate ? 'gate' : null, gate: X.gate ? id : null,
+    function encOf(st, id, X0) {
+      const X = X0 || F[id], lv = level(st) + (X.up || 0), all = typeof X.foes === 'function' ? X.foes() : X.foes, foes = X.beasts && lv < 3 ? all.slice(0, 2) : all;   // creatures hit harder than men: a new party meets two
+      return { name: X.name, map: X.map, rec: lv, enemyFaction: X.faction, enemies: foes.map(e => Object.assign({}, e)), objective: null, once: false, wander: true, noFlee: true, first: id, gen: !!X.gen, obstacle: X.gate ? 'gate' : null, gate: X.gate ? id : null,
         positions: { P: X.P, E: X.E }, reward: { xp: Math.round((40 + 14 * lv) * (X.gate ? 0.7 : 1)), gold: X.gate ? 12 + 5 * lv : 15 + 6 * lv } };
     }
     // the way in: the scene comes before anything the road would have rolled; a gate keeps its own event and gains its scene
     { const rw0 = C.rollWander; C.rollWander = function (st, from, to, days) {
         const X = F[to];
-        if (X && !X.gate && C.firstWaiting(st, to)) {
+        if (zoneWaits(st, to)) {   // a wild place just over a border: its own scene comes before the gate's
           const again = !!rec(st, to).met, w = { kind: 'first', first: to, again, region: C.areaOf(to), from, to, day: st.world.day };
           book(st)[to] = { met: today(st) }; st.world.calm = 0;
           if (X.fight) {
@@ -62,22 +62,22 @@
           if (X.road) w.road = Object.keys(C.NODES[to].links).find(l => l !== from && !C.isDiscovered(st, l) && !C.NODES[l].hidden && !C.NODES[l].dungeon) || null;
           st.world.wander = w; return w;
         }
-        const w = rw0.apply(this, arguments), G = w && w.obstacle === 'gate' && F[w.gate];
-        if (G && w.holder === G.holder && w.to === w.gate) { w.first = w.gate; w.again = !!rec(st, w.gate).met; book(st)[w.gate] = { met: today(st) }; w.enc = encOf(st, w.gate); C.ENCOUNTERS.wander = w.enc; }
+        const w = rw0.apply(this, arguments), K = w && w.obstacle === 'gate' && F[w.gate], G = K && w.holder === K.holder && w.to === w.gate ? K : w && w.obstacle === 'gate' && C.gateEntry ? C.gateEntry(w) : null;   // King's Mile with its Wardens has its own scene; every other border shares one
+        if (G) { w.gen = !!G.gen; w.first = w.gate; w.again = !!rec(st, w.gate).met; book(st)[w.gate] = { met: today(st) }; w.enc = encOf(st, w.gate, G); C.ENCOUNTERS.wander = w.enc; }
         return w; }; }
     { const ro0 = C.resolveObstacle; C.resolveObstacle = function (st, choice) {
         const w = st.world.wander, id = w && w.obstacle === 'gate' && w.first, enc = id && w.enc, r = ro0.apply(this, arguments);
         if (id && r.fight) { st.world.wander.enc = enc; C.ENCOUNTERS.wander = enc; } else if (id && r.passed) C.firstClear(st, id);
         return r; }; }
     // the scene over: its fight begins, or the place is cleared
-    C.firstScene = w => w && w.first && F[w.first] ? F[w.first].scene + (w.again && C.SCENES[F[w.first].scene + '_again'] ? '_again' : '') : null;
+    C.firstScene = w => w && w.gen ? 'first_gate' + (w.again ? '_again' : '') : w && w.first && F[w.first] ? F[w.first].scene + (w.again && C.SCENES[F[w.first].scene + '_again'] ? '_again' : '') : null;
     C.firstPlayed = st => {
       const w = st.world.wander; if (!w || w.kind !== 'first') return { ok: false };
       if (w.enc) { st.world.wander = Object.assign({}, w, { kind: 'fight', text: F[w.first].text }); return { ok: true, fight: true }; }
       C.firstClear(st, w.first); let found = null; if (w.road) { C.discover(st, w.road); found = w.road; } st.world.wander = null; return { ok: true, found };
     };
     { const ae0 = C.applyEncounterResult; C.applyEncounterResult = function (st, encId, opt, res) { const E = C.ENCOUNTERS[encId], out = ae0.apply(this, arguments); if (E && E.first && res && res.won) C.firstClear(st, E.first); return out; }; }
-    C.firstAfterScene = (encId, res) => { const E = C.ENCOUNTERS[encId], X = E && E.first && F[E.first]; return X && res && res.won && C.SCENES[X.scene + '_won'] ? X.scene + '_won' : null; };
+    C.firstAfterScene = (encId, res) => { const E = C.ENCOUNTERS[encId], X = E && E.first && !E.gen && F[E.first]; return X && res && res.won && C.SCENES[X.scene + '_won'] ? X.scene + '_won' : null; };
 
     // ===== the scenes =====
     const say = (id, text) => ({ say: id, text }), nar = text => ({ narrate: text }), face = (id, to) => ({ face: id, to });
@@ -86,7 +86,7 @@
     const company = (tiles, more) => six.map(i => Object.assign({ party: i, at: tiles[i] }, more || {}));
     const enter = (from, tiles) => six.flatMap(i => [{ enter: 'p' + i, from, at: tiles[i], wait: i === 0 ? undefined : false }].concat(i ? [{ wait: 120 }] : []));
     // the fight's own units as cast: f0 is their leader
-    const foesOf = (st, id, shown) => { const X = F[id], w = st.world.wander, now = C.ENCOUNTERS.wander; C.ENCOUNTERS.wander = w && w.enc && w.enc.first === id ? w.enc : now && now.first === id ? now : encOf(st, id);
+    const foesOf = (st, id, shown, X0) => { const X = X0 || F[id], w = st.world.wander, now = C.ENCOUNTERS.wander; C.ENCOUNTERS.wander = w && w.enc && w.enc.first === id ? w.enc : now && now.first === id ? now : encOf(st, id, X0);
       return C.encounterBuilds('wander', null).builds.map((b, i) => Object.assign({ id: 'f' + i, name: b.name, race: b.race, primary: b.primary, sex: b.sex, team: 'E', at: X.E[i] }, shown || {})); };
     // a line for one class: that member says it; when it is the leader, it is a choice like all the leader's words
     const classLine = (st, cls, line, then) => { const i = partyOf(st).slice(0, 6).findIndex(u => u.primary === cls); if (i < 0) return [];
@@ -171,6 +171,7 @@
       steps: [...all(P6, 'f0'), face('f0', 'p0'), say('f0', 'Go, then. The road is open. We will remember how.'), { exit: 'f0', to: [3, 1] }] };
     // what the answer brings, for the scene's onChoose
     C.firstGateReply = (st, oid) => {
+      if ((st.world.wander || {}).gen) return C.gateReply(st, oid);
       const f = st.world.flags, friend = (S.getRank && S.getRank(st, 'canopy')) || S.getStanding(st, 'canopy') >= 100, W = text => ({ who: 'f0', text });
       const pass = [{ walk: 'f0', to: [6, 3] }, ...six.map(i => ({ exit: 'p' + i, to: [4, 1], wait: false })), { wait: 900 }];
       if (oid === 'known') return { lines: [!friend && f.banner_contact ? 'Hask\'s name opens the way. A Banner scout leads you round the Wardens by a deer path.' : W('We know that name. Walk on. Keep left of the stream. The right bank is newly planted.')], next: !friend && f.banner_contact ? [] : pass };
@@ -179,11 +180,11 @@
       return { lines: [W('The stone will still be here. So will we.')], next: [] };
     };
 
-    C.FIRST_KIT = { say, nar, face, T, all, P6, company, enter, foesOf, classLine, partyOf };
+    C.FIRST_KIT = { ways, say, nar, face, T, all, P6, company, enter, foesOf, classLine, partyOf };
 
     C.validateFirst = function () {
       const p = [];
-      Object.entries(F).forEach(([id, X]) => {
+      Object.entries(F).concat(Object.keys(C.FIRST_GATES || {}).map(id => [id, C.gateEntry({ gate: id, holder: 'outlaws' })])).forEach(([id, X]) => {
         const n = C.NODES[id]; if (!n) { p.push(id + ': no such place'); return; } if (!C.SCENES[X.scene]) p.push(id + ': no scene');
         if (X.gate ? n.type !== 'road' : n.type !== 'zone') p.push(id + ': not a ' + (X.gate ? 'road stop' : 'wild zone'));
         if (!X.foes) return; const M = D.maps[X.map]; if (!M) { p.push(id + ': no map'); return; } const rocks = new Set((M.rocks || []).map(String)), seen = new Set();

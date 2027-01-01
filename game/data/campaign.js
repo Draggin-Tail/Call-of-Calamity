@@ -739,6 +739,7 @@
     t = (t + 0x6D2B79F5) >>> 0; st.world.rng = t; let x = t; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
   }
   const pick = (st, arr) => arr[Math.floor(rnd(st) * arr.length)];
+  const pickBy = (st, arr, weight) => { let r = rnd(st) * arr.reduce((a, x) => a + weight(x), 0); return arr.find(x => (r -= weight(x)) < 0) || arr[arr.length - 1]; };
   const nodeDanger = id => C.landDanger(id); // the land, the old human area, or a named wild area, whichever is nastiest
   const dangerOf = (a, b) => Math.max(nodeDanger(a), nodeDanger(b));
   // The marked ground on a route (the wild zones with the crossed-swords badge), by name: where ambushes are likely (design/unskippable_fights.md).
@@ -771,8 +772,8 @@
     if (kind === 'patrol') { const p = C.PATROLS[opts.faction]; name = p.name; faction = opts.faction; enemies = p.enemies; }
     else if (kind === 'hunters') { name = opts.set.name; faction = 'outlaws'; enemies = opts.set.enemies; }
     else if (kind === 'scripted') { const sp = opts.spec, set = sp.set ? C.FOE_SETS.concat(C.MONSTER_SETS).find(x => x.id === sp.set) : null; name = sp.name || (set && set.name); setId = set ? set.id : null; faction = sp.faction || (set && set.faction) || 'outlaws'; enemies = sp.enemies || set.enemies; }
-    else { const here = C.MONSTER_SETS.filter(x => lv >= x.minLv && (x.zones || []).includes(opts.to)), band = here.filter(x => lv <= x.maxLv), fitM = band.length ? band : here, zoneM = fitM.length && rnd(st) < C.ZONE_CREATURES, roam = !fitM.length && lv >= 3 && rnd(st) < 0.05;
-      const fit = zoneM ? fitM : C.FOE_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv && (!x.regions || x.regions.includes(region)) && (!C.foeOk || C.foeOk(st, x, opts.to))); const set = pick(st, roam ? C.MONSTER_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv) : fit.length ? fit : C.FOE_SETS.slice(0, 1)); from = set; setId = set.id; name = set.name; faction = set.faction; enemies = set.monster && !rolled ? C.mixBeasts(set.enemies, opts.to, () => rnd(st)) : set.enemies; }
+    else { const less = x => (x.less || []).includes(opts.to), here = C.MONSTER_SETS.filter(x => lv >= x.minLv && ((x.zones || []).includes(opts.to) || less(x))), band = here.filter(x => lv <= x.maxLv), fitM = band.length ? band : here, zoneM = fitM.length && rnd(st) < C.ZONE_CREATURES, roam = !fitM.length && lv >= 3 && rnd(st) < 0.05;
+      const fit = zoneM ? fitM : C.FOE_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv && (!x.regions || x.regions.includes(region)) && (!C.foeOk || C.foeOk(st, x, opts.to))); const set = zoneM ? pickBy(st, fit, x => less(x) ? C.LESS_SHARE : 1) : pick(st, roam ? C.MONSTER_SETS.filter(x => lv >= x.minLv && lv <= x.maxLv) : fit.length ? fit : C.FOE_SETS.slice(0, 1)); from = set; setId = set.id; name = set.name; faction = set.faction; enemies = set.monster && !rolled ? C.mixBeasts(set.enemies, opts.to, () => rnd(st)) : set.enemies; }
     const roll = rnd(st), objective = roll < 0.25 ? { type: 'survive', turns: 4 } : roll < 0.5 ? { type: 'leader', leader: 0 } : null;
     const map = C.mapFor(st, region, opts.to), roll1 = () => rnd(st), squad = rolled ? C.rollSquad({ st, kind, set: from, enemies, to: opts.to, region, lv, size: C.squadSize(C.fightParty(st, map), lv, roll1), roll: roll1 }) : null;
     if (squad) enemies = squad.enemies;

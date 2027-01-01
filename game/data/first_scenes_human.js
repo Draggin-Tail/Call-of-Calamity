@@ -5,7 +5,9 @@
   function go() {
     const C = window.GAME_CAMPAIGN, D = window.GAME_DATA; if (!C || !D || !C.FIRST_KIT || C.FIRST.beacon_hill) return false;
     const { say, nar, face, T, all, P6, company, enter, foesOf, classLine } = C.FIRST_KIT, F = C.FIRST;
-    const dress = (id, base, props) => { const M = D.maps[base]; D.maps[id] = Object.assign({}, M, { staged: true, props: Object.assign({}, M.props, props), rocks: (M.rocks || []).concat(Object.keys(props).map(k => k.split(',').map(Number))) }); return id; };   // its starting tiles are set by zone()
+    // a null takes the thing that stood there away
+    const dress = (id, base, props) => { const M = D.maps[base], all = Object.assign({}, M.props, props); Object.keys(all).forEach(k => { if (!all[k]) delete all[k]; });
+      D.maps[id] = Object.assign({}, M, { staged: true, pool: undefined, props: all, rocks: (M.rocks || []).filter(r => !(String(r) in props)).concat(Object.keys(props).filter(k => props[k]).map(k => k.split(',').map(Number))) }); return id; };   // its starting tiles are set by zone()
     const one = (id, name, primary, sex, at, dir, more) => Object.assign({ id, name, primary, sex, team: 'P', at, face: dir || 'down' }, more || {});
     const opt = (label, ...then) => ({ label, silent: /^\[/.test(label) || undefined, then });
     const come = (from, who) => (st, id) => { const n = foesOf(st, id).length, at = F[id].E; return (who || at.map((x, i) => i)).filter(i => i < n).map((i, k, L) => ({ enter: 'f' + i, from: from ? from[i % from.length] : undefined, at: at[i], wait: k === L.length - 1 ? undefined : false })); };
@@ -23,6 +25,8 @@
     }
     const roadTo = st => { const r = (st.world.wander || {}).road; return r ? C.NODES[r].name : null; };
     const man = (primary, name, sex) => ({ primary, name, race: 'human', sex: sex || 'm' }), beast = (primary, name) => ({ primary, name });
+
+    Object.assign(C.FIRST_KIT, { dress, one, opt, come, look, SEAM, zone, roadTo, beast });
 
     // ===================================================== The Crownlands =====================================================
     zone('golden_reach', { fight: true, map: dress('first_golden_reach', 'golden_reach', { '5,7': 'hay_cart' }), name: 'Debt-collectors', faction: 'outlaws', text: 'Up you get, lads.',
