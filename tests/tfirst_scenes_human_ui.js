@@ -1,9 +1,12 @@
 // The human wild zones' first-visit scenes, each played in the real game: the class line, the fight starting where the scene stopped, the last words, and the guided first fight in the Golden Reach.
-// Run with serve.js. ONLY=<place,...> plays some; SHOTS=<folder> saves pictures.
+// SET=lands (tfirst_scenes_lands_ui.js) plays the other lands' zones and every border instead. Run with serve.js. ONLY=<place,...> plays some; SHOTS=<folder> saves pictures.
 const {chromium}=require('playwright');let fails=0;const ok=(n,c,i)=>{console.log((c?'PASS ':'FAIL ')+n+(c||i===undefined?'':'  ['+JSON.stringify(i)+']'));if(!c)fails++};
 const Z={golden_reach:['',/Home's|eleven gold/,/ledger/],beacon_hill:['',/counting chimneys/],hollow_fields:['cleric',/Say 'em loud/],muster_field:['',/That's ink/,/names wrote down/],signal_tower:['',/marchin' the wrong way/,/stacked and dry/],
   lowmeadows:['beastlord',/Then you tell 'em/,/never looked back/],hungry_mile:['',/chairs scrape/,/It was always ash/],greycrown_peak:['druid',/Tell it I've stopped/,/ask for somebody else/],mirefen:['rogue',/other forty/,/Good for her/],
   fogwater:['cleric',/that in writing/,/"Paid\."/],bargemans_cairn:['',/picks up her stone/],long_stair:['',/counting again/],pyre_field:['wizard',/beside your foot/,/For the record/]};
+const LANDS={dewfall_glade:['',/right-handed man/],elderwood:['druid',/very polite/],glass_hollow:['',/in sales|ever so sorry|All of it/,/put it back!/],greatwood:['',/your name, Rowan/,/always this quiet/],ember_gallery:['',/very small sock/],brazier_peak:['',/taste of|made of roof/,/Nobody is angry/],
+  giants_tooth:['',/tidy up/,/fewest boots/],snowmelt_tarn:['',/Nine hundred and eight/],frostmarch:['',/door to open/,/your mam/],last_cairn:['',/breathes in/,/spelled it wrong/]};
+if(process.env.SET==='lands'){Object.keys(Z).forEach(k=>delete Z[k]);Object.assign(Z,LANDS)}
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:1.5,hasTouch:true}),errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.addInitScript(()=>localStorage.setItem('coc_text','3'));await p.goto(process.env.GAME_URL||'http://localhost:8766/index.html');await p.waitForTimeout(3000);
 const shot=async n=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+n+'.png'})};
@@ -23,4 +26,22 @@ for(const [id,[cls,line,after]] of Object.entries(Z)){if(process.env.ONLY&&!proc
   await p.evaluate(()=>beginBattle());await p.waitForTimeout(250);await p.evaluate(()=>{units.filter(u=>u.baseTeam==='E').forEach(u=>u.hp=0);finishBattle(true)});
   s=await play(id+'_won',[1]);ok(id+': last words',s&&s.id==='first_'+id+'_won'&&after.test(s.log),s&&s.log);await p.waitForSelector('#vic',{timeout:9000});
   ok(id+': cleared',await p.evaluate(id=>!GAME_CAMPAIGN.firstWaiting(GAME_SHELL.state(),id),id));await p.evaluate(()=>{const b=[...document.querySelectorAll('#vic button')].find(x=>/Continue/.test(x.textContent));if(b)b.click()});await p.waitForTimeout(500)}
+// every border, both ways: forced one way, paid the other (data/first_scenes_gates.js)
+if(process.env.SET==='lands'&&(!process.env.ONLY||/gates/.test(process.env.ONLY))){
+  const list=await p.evaluate(()=>{const C=GAME_CAMPAIGN,o=[];for(const g in C.FIRST_GATES)for(const l in C.NODES[g].links)if(C.NODES[l].region!==C.NODES[g].region)o.push([g,l,g],[g,g,l]);return o});ok('twelve borders, each with two ways',list.length===24,list.length);
+  for(const [g,from,to] of list){const how=to===g?'Force':'toll',tag=g+', into '+to,own=g==='kings_mile'&&to===g;
+    await p.evaluate(([from,to])=>{const C=GAME_CAMPAIGN,s=C.newGame({race:'human',name:'Rowan'}),f=s.world.flags;f.tips_off=1;f.guide_off=1;s.world.rbNext=1e9;s.world.day=3;s.inventory.gold=900;s.world.nodes={};if(C.FIRST[to]&&!C.FIRST[to].gate)(s.world.first=s.world.first||{})[to]={done:1};
+      s.world.location=from;C.discover(s,from);s.world.nodes[from].visited=true;C.discover(s,to);s.roster.forEach(u=>u.level=5);GAME_SHELL._set(s);GAME_SHELL.render()},[from,to]);
+    const mark=await p.evaluate(to=>GAME_CAMPAIGN.firstWaiting(GAME_SHELL.state(),to),to);await p.evaluate(to=>GAME_SHELL.travelPath([to]),to);
+    await p.waitForFunction(()=>Battle.sceneState&&Battle.sceneState(),null,{timeout:8000}).catch(()=>{});let last=null,pic=0;
+    for(let i=0;i<260;i++){const s=await p.evaluate(()=>{const s=Battle.sceneState();return s&&{id:s.id,log:s.log.map(l=>l.text).join(' '),n:s.log.length,units:s.units}});if(!s)break;last=s;const ask=await p.evaluate(()=>[...document.querySelectorAll('#scDlg .ch button')].some(b=>/toll/i.test(b.textContent)));
+      if(ask&&!pic){pic=1;await p.waitForTimeout(500);await shot('gate_'+g+(how==='toll'?'_out':''))}
+      await p.evaluate(how=>{const B=[...document.querySelectorAll('#scDlg .ch button')];if(B.length)(B.find(b=>b.textContent.includes(how))||B[0]).click();else{const o=document.querySelector('#scn');if(o)o.click()}},how);await p.waitForTimeout(40)}
+    await p.waitForTimeout(how==='Force'?450:1100);
+    const r=await p.evaluate(to=>{const s=GAME_SHELL.state(),w=s.world.wander||{},C=GAME_CAMPAIGN;return{at:s.world.location,wait:C.firstWaiting(s,to),gold:s.inventory.gold,place:!!PL,foes:PL?units.filter(u=>u.baseTeam==='E').map(u=>u.x+','+u.y):[],race:PL?[...new Set(units.filter(u=>u.baseTeam==='E').map(u=>u.build&&u.build.race))].join():'',fac:(w.enc||{}).enemyFaction,stuck:PL?units.some(u=>ROCKS.includes(u.x+','+u.y)):false,walk:PL?units.filter(u=>u.baseTeam==='E').every(e=>units.filter(isPartyU).some(q=>{const d=aiWalk(e,units.filter(isPartyU))(e.x,e.y);return d>=0&&d<40})):true,want:(C.factionOwner(s,to)||'outlaws'),people:(GAME_DATA.factions[C.factionOwner(s,to)]||{}).race||'human'}},to);
+    ok(tag+': marked, and its scene plays',mark&&last&&last.id===(own?'first_kings_mile':'first_gate'),{mark,id:last&&last.id});
+    if(how==='toll')ok(tag+': paid, and the party is through',r.at===to&&!r.wait&&r.gold<900&&!r.place,r);
+    else{const stage=last?last.units.filter(u=>/^f\d/.test(u.id)).map(u=>u.x+','+u.y):[];ok(tag+': forced, and the fight is the guards\' own, where they stood',r.place&&r.foes.join()===stage.join()&&r.fac===r.want&&r.race===r.people&&!r.stuck&&r.walk,{r,stage});await shot('gate_'+g+'_fight');
+      await p.evaluate(()=>beginBattle());await p.waitForTimeout(250);await p.evaluate(()=>{units.filter(u=>u.baseTeam==='E').forEach(u=>u.hp=0);finishBattle(true)});if(own)await play('mile_won');
+      await p.waitForSelector('#vic',{timeout:9000});ok(tag+': and a win opens it',await p.evaluate(g=>!!GAME_SHELL.state().world.flags['gate_'+g],g));await p.evaluate(()=>{const b=[...document.querySelectorAll('#vic button')].find(x=>/Continue/.test(x.textContent));if(b)b.click()});await p.waitForTimeout(450)}}}
 ok('no page errors',!errs.length,errs);await b.close();console.log(fails?fails+' FAILED':'ALL PASS');process.exit(fails?1:0)})().catch(e=>{console.log('FAIL '+e.stack);process.exit(1)});
