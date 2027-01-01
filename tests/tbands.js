@@ -23,12 +23,10 @@ C.ENCOUNTERS.wander={name:'Ambush',map:'classic_ridge',rec:10,enemyFaction:'outl
   ok('level 10 fights: enemy gear is tier 1 to 4 (accessories by grade), kept between briefing and battle',okT&&same);ok('the leader never wears below the band; gearTier 6 is honoured',lead&&forced);}
 // ---- shops ----
 {const st=C.newGame({race:'human'});const shops=Object.keys(C.NODES).filter(n=>C.NODES[n].shop);const town=shops.find(n=>C.NODES[n].type==='town'),cap=shops.find(n=>C.NODES[n].type==='capital'),vil=shops.find(n=>!['town','market','capital','hall'].includes(C.NODES[n].type)),mkt=shops.find(n=>['market','hall'].includes(C.NODES[n].type));
-  const tier=(n,lv,s)=>{st.roster.forEach(u=>u.level=lv);return C.shopTier(st,n,s)};
+  const tier=(n,lv)=>{st.roster.forEach(u=>u.level=lv);return C.nodeServices(st,n).shop.topTier};
   ok('levels 1 to 4: every shop is tier 1 only',shops.every(n=>{st.roster.forEach(u=>u.level=4);st.world.location=n;const sv=C.nodeServices(st,n);return !sv.shop||sv.shop.stock.every(i=>T.tierOfItem(i)===1||G[i].slot==='Accessory'||G[i].token)}));
-  ok('a village tops out at tier 3 and a town at tier 5',tier(vil,10)===3&&tier(vil,40)===3&&tier(town,19)===4&&tier(town,20)===5&&tier(town,50)===5);
-  ok('a market or hall tops out at tier 7; a capital follows the band to 10',tier(mkt,29)===6&&tier(mkt,50)===7&&tier(cap,35)===8&&tier(cap,40)===9&&tier(cap,45)===10);
-  ok('Friendly or Allied standing adds one tier',tier(town,10,'neutral')===3&&tier(town,10,'friendly')===4&&tier(town,10,'allied')===4&&tier(cap,50,'allied')===10);
-  ok('Friendly standing opens tier 2 even in the first band (level 4)',tier(town,4,'friendly')===2&&tier(town,4,'neutral')===1); }
+  ok('the size of a place does not matter: two tiers behind the party, from tier 1 (tshop_unlocks.js has the rest)',[town,cap,vil,mkt].every(n=>tier(n,4)===1&&tier(n,10)===1&&tier(n,20)===3&&tier(n,45)===8));
+  const t0=tier(town,20),f=C.factionOwner(st,town);st.factions.standing[f]=300;ok('standing does not change the tier',tier(town,20)===t0); }
 // ---- reward items ----
 C.ENCOUNTERS.__t={name:'t',map:'classic_ridge',rec:10,enemyFaction:'outlaws',enemies:[{primary:'squire'}],reward:{xp:10,gold:5,items:{iron_sword:1,vigor_ring:1}}};
 {const ri=C.encounterBuilds('__t',null).reward.items;ok('reward items take the band (level 10 = tier 3: a Sabre; accessories only grade at 1, 4, 7, 10)',ri.t3_iron_sword===1&&G.t3_iron_sword.name==='Sabre'&&C.ENCOUNTERS.__t.reward.items.iron_sword===1);}
