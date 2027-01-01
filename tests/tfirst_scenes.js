@@ -3,7 +3,7 @@ process.env.ROADS='on';let fails=0;const ok=(n,c,i)=>{console.log((c?'PASS ':'FA
 const w=require('./real_ld.js')();setTimeout(()=>{const C=w.GAME_CAMPAIGN,S=w.GAME_SAVE;C.attackTick=()=>{};
 const mk=(at,race)=>{const s=C.newGame({race:race||'human',name:'Rowan'});s.world.flags.guide_off=1;s.world.flags.opening=0;s.world.rbNext=1e9;s.world.day=9;s.inventory.gold=500;s.world.location=at;C.discover(s,at);s.world.nodes[at].visited=true;return s};
 ok('the data holds together',!C.validateFirst().length,C.validateFirst());
-let s=mk('heron_hide');ok('a new game has all three waiting',['gallows_hill','elk_meadow','kings_mile'].every(x=>C.firstWaiting(s,x))&&!C.firstWaiting(s,'mirefen'));
+let s=mk('heron_hide');ok('a new game has all three waiting',['gallows_hill','elk_meadow','kings_mile'].every(x=>C.firstWaiting(s,x))&&!C.firstWaiting(s,'frostmarch'));
 ok('the warning names a known place and not an unknown one',/wild ground ahead/.test(C.firstWarning(s,['gallows_hill']))&&(C.discover(s,'gallows_hill'),/Gallows Hill/.test(C.firstWarning(s,['gallows_hill'])))&&!C.ambushWarning(s,['gallows_hill'])&&!C.firstWarning(s,['heron_hide']));
 let r=C.travel(s,'gallows_hill');ok('the way in is the scene, never a roll, with its fight ready',r.wander.kind==='first'&&r.wander.enc.enemyFaction==='outlaws'&&C.firstScene(r.wander)==='first_gallows_hill',r.wander);
 let sc=C.sceneScript(s,'first_gallows_hill');const b=C.encounterBuilds('wander',null).builds;ok('its foes are the fight\'s own units',b.every((x,i)=>{const c=sc.cast.find(y=>y.id==='f'+i);return c&&c.primary===x.primary&&c.name===x.name&&c.sex===x.sex&&String(c.at)===String(C.FIRST.gallows_hill.E[i])}));

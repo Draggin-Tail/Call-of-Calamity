@@ -14,18 +14,18 @@ const fresh = () => { const st = C.newGame({ race: 'human', name: 'T' }); st.wor
 const enc = C.GUIDE_FOES.enc(fresh());
 ok('the guided fight is debt-collectors', /Debt-collectors/.test(enc.name) && enc.enemies.some(e => /Debt-Collector/.test(e.name)) && enc.guideFoes);
 { const st = fresh(); st.world.location = 'kingsway_cross'; st.world.nodes.kingsway_cross = Object.assign(st.world.nodes.kingsway_cross || {}, { visited: true });
-  let wv = null; for (let i = 0; i < 20 && !(wv && wv.kind === 'fight'); i++) { const s2 = JSON.parse(JSON.stringify(st)); const r = C.travel(s2, 'golden_reach'); wv = (r && r.wander) || s2.world.wander; }
-  ok('walking into the Golden Reach in crossroads week turns up the collectors', wv && wv.kind === 'fight' && wv.enc && wv.enc.guideFoes && /Road fee/.test(wv.text)); }
+  let wv = null; for (let i = 0; i < 20 && !(wv && wv.kind === 'first'); i++) { const s2 = JSON.parse(JSON.stringify(st)); const r = C.travel(s2, 'golden_reach'); wv = (r && r.wander) || s2.world.wander; }
+  ok('walking into the Golden Reach in crossroads week turns up the collectors', wv && wv.kind === 'first' && wv.enc && wv.enc.guideFoes && C.firstScene(wv) === 'first_golden_reach'); }
 
 { // only the Golden Reach forces the guided fight; other zones roll as usual, even before the first win
   const zones = Object.keys(C.NODES).filter(id => C.NODES[id].type === 'zone' && C.NODES[id].danger > 0 && id !== 'golden_reach');
   let n = 0, fights = 0;
   for (let rep = 0; rep < 20; rep++) for (const z of zones) { const nb = Object.keys(C.NODES[z].links || {}).filter(x => C.NODES[x] && C.NODES[x].type !== 'zone'); if (!nb.length) continue;
-    const st = fresh(); Object.keys(C.NODES).forEach(id => { st.world.flags['gate_' + id] = 1; }); st.world.location = nb[0]; st.world.calm = 5;
+    const st = fresh(); Object.keys(C.NODES).forEach(id => { st.world.flags['gate_' + id] = 1; }); st.world.first = {}; Object.keys(C.FIRST).forEach(id => { st.world.first[id] = { done: 1 }; }); st.world.location = nb[0]; st.world.calm = 5;
     C.travel(st, z); n++; const wv = st.world.wander; if (wv && wv.kind === 'fight') fights++; if (wv && wv.enc && wv.enc.guideFoes) fights += 1000; }
   ok(`before the first win, other zones roll as usual (${fights} fights in ${n} entries, none of them the collectors)`, n > 200 && fights > 0 && fights < n * 0.5); }
 { const st = fresh(); st.world.location = 'kingsway_cross'; let all = true;
-  for (let i = 0; i < 10; i++) { const s2 = JSON.parse(JSON.stringify(st)); C.travel(s2, 'golden_reach'); const wv = s2.world.wander; if (!(wv && wv.kind === 'fight' && wv.enc && wv.enc.guideFoes)) all = false; }
+  for (let i = 0; i < 10; i++) { const s2 = JSON.parse(JSON.stringify(st)); C.travel(s2, 'golden_reach'); const wv = s2.world.wander; if (!(wv && wv.kind === 'first' && wv.enc && wv.enc.guideFoes)) all = false; }
   ok('the Golden Reach turns up the collectors every time before the first win', all); }
 { const st = fresh(); st.world.flags.g_fight = 1; st.world.location = 'kingsway_cross'; let g = 0;
   for (let i = 0; i < 20; i++) { const s2 = JSON.parse(JSON.stringify(st)); C.travel(s2, 'golden_reach'); const wv = s2.world.wander; if (wv && wv.enc && wv.enc.guideFoes) g++; }

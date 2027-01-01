@@ -7,7 +7,7 @@ const url=process.env.GAME_URL||'http://localhost:8766/index.html';
 const boot=async()=>{await p.goto(url);await p.waitForTimeout(2000);await p.click('text=New campaign');await p.waitForTimeout(300);await p.click('button:has-text("Begin")',{force:true});await p.evaluate(()=>Battle.skipScene());await p.waitForTimeout(600);
   await p.evaluate(()=>{const x=[...document.querySelectorAll('#sh-sheet button')].find(x=>/Onward|Close/.test(x.innerText));if(x)x.click()});await p.waitForTimeout(200);
   await p.evaluate(()=>{const s=GAME_SHELL.state();s.world.rbNext=1e9;['t_map','t_road'].forEach(k=>s.world.flags['tip_'+k]=1);GAME_SHELL.travelPath(['golden_reach'])});await p.waitForTimeout(1200);
-  await p.evaluate(()=>{[...document.querySelectorAll('#sh-sheet button')].find(x=>x.innerText.trim()==='Fight').click()});await p.waitForTimeout(1200)};
+  await p.evaluate(()=>Battle.skipScene());await p.waitForTimeout(1200)};
 const seen=new Set();let allClose=true,all3=true,lite=true,nobody=true,detail=[];
 for(let i=0;i<8;i++){await boot();
   const r=await p.evaluate(()=>{const E=units.filter(u=>u.baseTeam==='E'),dn=Math.min(...E.flatMap(e=>POS.P.map(([x,y])=>dist(e,{x,y}))));return{n:E.length,dn,map:MAPKEY,sk:E.map(e=>e.ab.length),body:E.map(e=>!!(e.gear&&e.gear.Body)),names:E.map(e=>e.n||e.name)}});

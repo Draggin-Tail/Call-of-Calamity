@@ -796,7 +796,7 @@
   // The script for a scene id, with the party filled in, or null (then the caller shows the old sheet).
   C.sceneScript = function (st, id) {
     const sc = C.SCENES[id], map = sc && (typeof sc.map === 'function' ? sc.map(st) : sc.map); if (!sc || !window.GAME_DATA.maps[map]) return null;
-    const placed = v => window.GAME_DATA.maps[map].city ? window.GAME_CITY.leanAll(map, v) : v; // a leaning board (city_maps.js): the same columns and rows, along its lean
+    const placed = v => window.GAME_DATA.maps[map].city && !sc.raw ? window.GAME_CITY.leanAll(map, v) : v; // a leaning board (city_maps.js): the same columns and rows, along its lean; raw: the scene is written in stored tiles
     const beat = sc.move ? beatFor(st, id) : null; if (sc.move && (!beat || !beat.options.length)) return null;
     const party = (st.party && st.party.length ? st.party : st.roster.map(u => u.id)).map(pid => st.roster.find(u => u.id === pid)).filter(Boolean);
     const cast = []; (typeof sc.cast === 'function' ? sc.cast(st) : sc.cast).forEach(c => { if (c.party === undefined) { cast.push(Object.assign({}, c)); return; } const u = party[c.party]; if (u) cast.push(Object.assign({ id: 'p' + c.party, name: u.name, race: u.race, primary: u.primary, sex: u.sex, team: 'P' }, c)); });

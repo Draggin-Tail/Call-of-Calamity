@@ -686,7 +686,7 @@ function scatterTiles(seed,n){
 }
 let CITYV=null; // the player's own camera angle, kept while a city map is up: a leaning board opens turned, a corner toward the camera (user, 2026-12-24)
 function start(){
-  if(LOFM&&LOFM.city){if(!CITYV)CITYV={t:VIEW.t};VIEW.a=VIEW.t=-60}else if(CITYV){VIEW.a=VIEW.t=CITYV.t;CITYV=null}
+  if(LOFM&&LOFM.city){if(!CITYV)CITYV={t:VIEW.t};VIEW.a=VIEW.t=BATTLE&&BATTLE.straight?0:-60}else if(CITYV){VIEW.a=VIEW.t=CITYV.t;CITYV=null}
   LO.pv.reset(PVENV);
   if(BATTLE&&BATTLE.scatter)POS={P:POS.P,E:scatterTiles(BATTLE.scatter,party.E.length)};
   units=[];['P','E'].forEach(t=>party[t].forEach((b,i)=>units.push(mk(b,t,...POS[t][i]))));
@@ -2220,7 +2220,8 @@ function sceneStart(sc,cb){
   SCENE={sc,cb:cb||{},cast:{},i:0,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null,intro:true,cut:false,closing:false,follow:null,fRaf:0,
     prevView:{m:VMODE,t:VIEW.t}}; // scenes are staged in the 3D view at the angle they were made at; the battle's own view comes back at the end
   setView('iso');VIEW.a=VIEW.t=0;if(rotRaf){cancelAnimationFrame(rotRaf);rotRaf=0;rotA=null}
-  (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;if(c.obj){u.obj=c.obj;u.unlit=!!c.unlit}u.sceneFace=c.face||null;u.title=c.title||'';if(c.fem)u.fem=true;if(c.art)u.art=c.art;if(c.mount)u.mount=c.mount;u.hdg=c.face==='left'?-1:1;if(c.sex)u.sex=c.sex;u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary,fem:!!c.fem,sex:c.sex};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
+  (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;if(c.obj){u.obj=c.obj;u.unlit=!!c.unlit}u.sceneFace=c.face||null;u.title=c.title||'';if(c.fem)u.fem=true;if(c.art)u.art=c.art;if(c.mount)u.mount=c.mount;if(c.wee)u.wee=c.wee;/* a child, a cub */u.hdg=c.face==='left'?-1:1;if(c.sex)u.sex=c.sex;u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary,fem:!!c.fem,sex:c.sex};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
+  if(window.SPR&&SPR.ready)Object.values(SCENE.cast).forEach(u=>{if(!u.art)SPR.ready(u)}); // art for those who come on later starts loading now
   camStop();$('cv').style.transform='';ZOOM=sc.zoom||(innerHeight>innerWidth?1.8:null);if(window.FX)FX.clear();$('setup').style.display='none';$('over').style.display='none';
   $('app').classList.add('scene');sceneUI();render();sceneIntro(SCENE);
 }
@@ -3299,7 +3300,7 @@ function drawBoard(mm,tg,stl,A){
       if(here0&&e.gl){g.save();g.beginPath();g.rect(cx-R*.5,cy-R*.5,R,R*.95);g.clip();drawTile(e.t,false,true);g.restore()} // the terrain has the tile's glyphs; a unit standing there hides them
       stand(false);
     for(const u of here){
-      const giant=big(u),body=giant?bodyCells(u).map(([a,b])=>TL.find(t=>t.t.x===a&&t.t.y===b)).filter(Boolean):null,mid=!giant?null:u.size===3?{cx:body.reduce((n,t)=>n+t.cx,0)/body.length,cy:body.reduce((n,t)=>n+t.cy,0)/body.length}:TL.find(t=>t.t.x===u.x&&t.t.y===u.y),trip=SCENE||giant?null:TRIP.at(u),own=trip?TL.find(t=>t.t.x===u.x&&t.t.y===u.y)||e:e,tp=trip&&P2(trip.x,trip.y,trip.h*LV*R),{cx,cy}=tp?{cx:tp[0],cy:tp[1]}:mid||e,hit=own.hit,air=trip?trip.lift*R:0,Z=giant?R*bigK(u):R; // Z: how large this unit is drawn
+      const giant=big(u),body=giant?bodyCells(u).map(([a,b])=>TL.find(t=>t.t.x===a&&t.t.y===b)).filter(Boolean):null,mid=!giant?null:u.size===3?{cx:body.reduce((n,t)=>n+t.cx,0)/body.length,cy:body.reduce((n,t)=>n+t.cy,0)/body.length}:TL.find(t=>t.t.x===u.x&&t.t.y===u.y),trip=SCENE||giant?null:TRIP.at(u),own=trip?TL.find(t=>t.t.x===u.x&&t.t.y===u.y)||e:e,tp=trip&&P2(trip.x,trip.y,trip.h*LV*R),{cx,cy}=tp?{cx:tp[0],cy:tp[1]}:mid||e,hit=own.hit,air=trip?trip.lift*R:0,Z=giant?R*bigK(u):R*(u.wee||1); // Z: how large this unit is drawn
       const r=R*.5,team=u.team==='P',spr=(!u.totem||u.totem==='decoy')&&window.SPR&&SPR.ready(u),liv=u.hp>0,veil=u.totem==='decoy'&&!masked(u);
       if(giant&&liv){for(const c of body){poly(c.hit.polys[0],u===active?'rgba(226,178,76,.22)':'rgba(204,70,58,.2)',u===active?'#e2b24c':'#cc463a',1.5);for(const [qx,qy] of c.hit.polys[0])box=box?[Math.min(box[0],qx),Math.min(box[1],qy),Math.max(box[2],qx),Math.max(box[3],qy+1)]:[qx,qy,qx,qy+1]}} // so what stands in front covers these too
       if(trip){if(!trip.alpha)continue;g.globalAlpha=trip.alpha;const to=P2(trip.x+(trip.dx||0),trip.y+(trip.dy||0),trip.h*LV*R);if(spr)SPR.glide(u,cx,cy-air,to[0]-cx,to[1]-cy,trip.kind==='blink'||!trip.on?null:trip.kind)}
@@ -3712,7 +3713,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('#why'))closeWhy
 document.addEventListener('click',e=>{
   if(Date.now()<suppress||e.target.closest('.dis')){e.stopPropagation();e.preventDefault()}
 },true);
-$('mapSel').innerHTML=opt('','Default map','')+Object.entries(GD.maps||{}).filter(([k,m])=>!m.arena&&!m.scene).map(([k,m])=>opt(k,m.name||k,'')).join('');
+$('mapSel').innerHTML=opt('','Default map','')+Object.entries(GD.maps||{}).filter(([k,m])=>!m.arena&&!m.scene&&!m.staged).map(([k,m])=>opt(k,m.name||k,'')).join('');
 buildSetup();
 
 // ---- Combat log panel: detailed event history, filters, per-unit / per-ability stats, export
