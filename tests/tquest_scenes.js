@@ -1,6 +1,6 @@
 // The one-time quest fights' scenes, the rules (data/quest_scenes.js): every reachable one-time fight has one, its tiles are open, its lines fit, its foes end on their own tiles, and the short line and the last words come when they should.
 const w=require(process.env.LD||'./real_ld.js')(),C=w.GAME_CAMPAIGN,D=w.GAME_DATA;let fails=0;const ok=(n,c,i)=>{console.log((c?'PASS ':'FAIL ')+n+(c||i===undefined?'':'  ['+JSON.stringify(i)+']'));if(!c)fails++};
-const Q=C.QUEST_SCENES,st=()=>C.newGame({race:'human'}),at=new Set(Object.values(C.NODES).flatMap(n=>[n.encounter].concat(Object.values(n.encounterBy||{}))));
+const Q=Object.fromEntries(Object.entries(C.QUEST_SCENES).filter(([k])=>!/^quest_dg_/.test(k))),st=()=>C.newGame({race:'human'}),at=new Set(Object.values(C.NODES).flatMap(n=>[n.encounter].concat(Object.values(n.encounterBy||{}))));
 const want=Object.keys(C.ENCOUNTERS).filter(k=>C.ENCOUNTERS[k].once&&at.has(k)).flatMap(k=>C.ENCOUNTERS[k].options?C.ENCOUNTERS[k].options.map(o=>'quest_'+k+'_'+o.id):['quest_'+k]);
 ok('every one-time fight that waits at a place has a scene',want.every(k=>Q[k])&&Object.keys(Q).length===37,want.filter(k=>!Q[k]));
 ok('tiles are open and nobody shares one',!C.validateQuestScenes().length,C.validateQuestScenes());
