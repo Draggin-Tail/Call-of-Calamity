@@ -166,7 +166,7 @@
         A('leave', 'Win a coin on him and go to bed.', { heralds: 2 }, ['You win. It smells of burning all the way up the stairs.'])] });
 
     meet('rl_three', 'scholar', { trip: due('rl_three', human, st => ['rl_washing', 'rl_forget', 'rl_barefoot'].every(x => did(st, x) !== undefined) && (did(st, 'rl_stone') === undefined || did(st, 'rl_gone') !== undefined)),
-      setup: 'Evening. The square is nearly empty. The quiet scholar is reading by the well. The lantern woman is trimming her wick by the lamp. The barefoot man is washing a beggar\'s feet. They are each pretending, quite well, that the other two are not there.',
+      setup: 'Evening. The square is nearly empty. The quiet scholar is reading by the fountain. The lantern woman is trimming her wick by the lamp. The barefoot man is washing a beggar\'s feet. They are each pretending, quite well, that the other two are not there.',
       lines: [P('scholar', 'I had hoped to find you alone. It appears that we all had.'), P('lamp', 'You have been on the road for some time now, and you have seen what is on it. We notice who stops.'),
         P('bare', 'They are both going to tell you to be careful of me. They are quite right. Be careful of everyone.'),
         'Nobody raises a hand. The scholar closes his book. Somewhere under the square, very low, something hums, and all three of them look down at the same moment.'],
@@ -198,7 +198,7 @@
         cast: party([1, 6], [0, 6], [0, 5]).map(c => Object.assign(c, { off: true })).concat([cast('lamp', 'archer', [4, 5], 'right', { sex: 'f' }), cast('lampman', 'sentinel', [4, 4], 'right'), cast('hood', 'warrior', [8, 5], 'left'), extra('h2', 'Ash Hood', 'rogue', 'm', [9, 5], 'left'), extra('h3', 'Ash Hood', 'apprentice', 'm', [10, 5], 'left')]),
         steps: () => [{ setup: true }, { enter: 'p0', from: [0, 6], at: [2, 6], wait: false }, { wait: 250 }, { enter: 'p1', from: [0, 6], at: [1, 6], wait: false }, { wait: 250 }, { enter: 'p2', from: [0, 5], at: [1, 5] }, ...look('rl_hood'), { line: 0 }, { line: 1 }, { line: 2 }, { walk: 'rl_hood', to: [7, 5] }, { face: 'rl_hood', to: 'p0' }, ...look('p0', 'rl_lamp', 'rl_lampman'), { ask: 3 }] },
       rl_three: { map: 'scn_old_town', place: HERE, zoom: 2.4, talkZoom: 3.4, time: 'Evening',
-        cast: party([6, 9], [5, 9], [6, 10]).concat([cast('scholar', 'enchanter', [6, 7], 'left'), cast('lamp', 'archer', [9, 5], 'down', { sex: 'f' }), cast('bare', 'cleric', [3, 7], 'down'), extra('x1', 'Beggar', 'squire', 'm', [4, 8], 'up')]),
+        cast: party([6, 9], [5, 9], [6, 10]).concat([cast('scholar', 'enchanter', [6, 7], 'left'), cast('lamp', 'archer', [9, 5], 'down', { sex: 'f' }), cast('bare', 'cleric', [3, 9], 'left'), extra('x1', 'Beggar', 'squire', 'm', [2, 9], 'right')]),
         steps: () => [{ setup: true }, { face: 'rl_scholar', to: 'p0' }, ...look('rl_scholar'), { line: 0 }, { walk: 'rl_lamp', to: [8, 7] }, { face: 'rl_lamp', to: 'p0' }, { face: 'p0', to: 'rl_lamp' }, { line: 1 }, { face: 'rl_bare', to: 'p0' }, { face: 'p0', to: 'rl_bare' }, { line: 2 }, ...['rl_scholar', 'rl_lamp', 'rl_bare'].map(f => ({ face: f, to: 'down' })), { ask: 3 }] }
     };
     Object.entries(SC).forEach(([id, sc]) => { C.SCENES[id] = Object.assign({ move: true }, sc); });
