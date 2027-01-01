@@ -1450,6 +1450,14 @@
   // Blood Scent: extra hexes, only to a hex nearer to a Bloodied foe. mv: the move asked for
   PV.scent = (u, mv, walk) => { if (!on() || !has(u, 'blood_scent') || mv !== walk || u.hasMovedThisTurn) return null; const B = G().combatRules.resourceCosts.bloodiedThreshold, fs = on().units().filter(f => f.team !== u.team && f.hp > 0 && f.hp <= f.max * B && !f.obj && !on().hidden(f, u)); if (!fs.length) return null;
     return { mv: num('blood_scent').mv, ok: (x, y) => fs.some(f => on().dist({ x, y }, f) < on().dist(u, f)) }; };
+  // Teleport (user, 2027-01-01; as in FFT): a Move goes straight to its hex. Sure within Move, then `miss`% less for each hex beyond.
+  PV.warps = u => has(u, 'teleport');
+  PV.warpOdds = (u, x, y, mv, scent) => { if (scent === undefined) scent = PV.scent(u, mv, mv); return Math.max(0, 100 - num('teleport').miss * Math.max(0, on().dist(u, { x, y }) - mv - (scent && scent.ok(x, y) ? scent.mv : 0))); };
+  // hex -> the one-step path reach() would give, nearest first; .odds: hex -> its chance. free(x, y): may it stand there. far: the gambles too (the AI takes only sure ones)
+  PV.warpMap = (u, W, H, mv, free, far) => { const out = new Map(), odds = new Map(), scent = PV.scent(u, mv, mv), scare = L.fearOf(u), c = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (x === u.x && y === u.y) continue; const p = PV.warpOdds(u, x, y, mv, scent); if (p > 0 && (far || p >= 100) && free(x, y) && L.fearOk(scare, u, x, y, on().dist)) c.push([on().dist(u, { x, y }), x, y, p]); }
+    for (const [, x, y, p] of c.sort((a, b) => a[0] - b[0])) { out.set(x + ',' + y, [[x, y]]); odds.set(x + ',' + y, p); }
+    out.odds = odds; return out; };
   // Shared Soul: what a summon is given
   PV.shared = (owner, slotted) => has(owner, 'shared_soul') ? (slotted || []).filter(p => p !== 'shared_soul').slice(0, 1) : [];
   // ---- what the screens say ----
