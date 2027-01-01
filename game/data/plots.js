@@ -48,7 +48,7 @@
         syndicate: { group: 'Ledger-Lords', rebel: 'Ledger-Lords', leader: 'Factor Crane', color: '#2f6b5f',
           squad: [E('assassin', 'Ledger Knife'), E('rogue', 'Debt Collector'), E('marksman', 'Hired Dead-Eye')],
           cell: 'A counting-room behind a shut shop. Two clerks, three ledgers, and more hired blades than a shop that sells nothing should need.',
-          cause: '"The Factor\'s got the Second Book. Half the lords who swore to you owe him the roofs over their heads. When he calls them debts in, you see who stands with you then."',
+          cause: '"The Factor\'s got the Second Book. Half the lords who swore to you owe her the roofs over their heads. When she calls them debts in, you see who stands with you then."',
           stronghold: { id: 'second_counting_house', name: 'The Second Counting-House', parent: 'debtors_tower', from: 'silt_wharf_undercroft', floors: [1, 2, 3],
             desc: 'Under the debtors\' tower, a counting-house that was never on any map. The books down there are the ones that matter.',
             fl: [['The strongroom door', E('rogue', 'Debt Collector'), E('marksman', 'Hired Dead-Eye'), E('warrior', 'Vault Guard')], ['The long ledger', E('assassin', 'Ledger Knife'), E('enchanter', 'Seal-Keeper'), E('rogue', 'Debt Collector')]],

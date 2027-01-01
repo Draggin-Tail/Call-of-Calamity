@@ -6,12 +6,13 @@
      foes { i: { race, sex, show (the name over its words), pose } }, on (true or [i]: foes on stage from the start; those with a place in `stand` are too), stand [tile by foe: where it talks from],
      come (where foes walk in from), cast, out { id: tile or null (stays to the last) }, won (who is there after a win).
    - Words, a line each: "* narration", "who: words", "? answer | who: reply", "@ class words" with "> who: reply" under it (only with that class in the party),
+     "= faction who: words" (only if the player once served that faction),
      and "! order": party, come [i], stroll/walk/exit who x,y, enter who x,y from x,y, face who who, focus who, emote who mark, pose who [lie|hang], look who.
      Whoever speaks is looked at, without being told.
    Nobody here may be a child something bad happens to (user, 2026-12-31). Foes, objectives and rewards are the fight's own. */
 (function () {
   function go() {
-    const C = window.GAME_CAMPAIGN, D = window.GAME_DATA, K = C && C.FIRST_KIT; if (!K || !K.zone || !C.ENCOUNTERS.gq_deep_drake || !C.ENCOUNTERS.rookwood_armoury || C.QUEST_SCENES) return false;
+    const C = window.GAME_CAMPAIGN, S = window.GAME_SAVE, D = window.GAME_DATA, K = C && C.FIRST_KIT; if (!S || !K || !K.zone || !C.ENCOUNTERS.gq_deep_drake || !C.ENCOUNTERS.rookwood_armoury || C.QUEST_SCENES) return false;
     const { say, nar, face, T, company, enter, classLine, dress, one, look, SEAM } = K;
     const Q = C.QUEST_SCENES = {}, keyOf = (enc, opt) => 'quest_' + enc + (opt ? '_' + opt : ''), xy = s => s.split(',').map(Number);
     const tilesOf = X => D.maps[X.at].spawns;
@@ -30,6 +31,7 @@
         if (s[0] === '!') order(s.slice(2));
         else if (s[0] === '?') { const opts = []; for (; i < lines.length && lines[i][0] === '?'; i++) { const p = lines[i].slice(2).split(' | '); opts.push({ label: p[0], silent: /^\[/.test(p[0]) || undefined, then: p.slice(1).map(x => talk(x, true)) }); } i--; put(T(...opts)); }
         else if (s[0] === '@') { const m = /^@ (\w+) (.*)$/.exec(s), then = []; while (lines[i + 1] && lines[i + 1][0] === '>') then.push(talk(lines[++i].slice(2), true)); put(...classLine(st, m[1], m[2], then)); G.last = null; }
+        else if (s[0] === '=') { const m = /^= (\w+) (.*)$/.exec(s); if (C.servedOnce(st, m[1])) { const t = talk(m[2]); put(t); } }
         else { const t = talk(s); put(t); }
       }
       // the end of a scene that turns into the fight: everyone who only talks leaves, and every foe is where the fight has it
@@ -39,27 +41,35 @@
         put(...[...Array(n).keys()].map(i => face('f' + i, 'p0')), ...look('f0'), { focus: 'f0', ms: 500 }, SEAM); return out.slice(before); };
       return out;
     }
-    const foes = (st, X, how) => C.encounterBuilds(X.enc, X.opt || null).builds.map((b, i) => { const F = (X.foes || {})[i] || {}; return Object.assign({ id: 'f' + i, name: F.show || b.name, race: b.race, primary: b.primary, sex: b.sex, team: 'E', at: tilesOf(X).E[i], face: 'down' }, how(i, F)); });
+    const foes = (st, X, how) => C.encounterBuilds(X.enc, X.opt || null).builds.map((b, i) => { const F = (X.foes || {})[i] || {}; return Object.assign({ id: 'f' + i, name: F.show || b.name, race: b.race, primary: b.primary, sex: b.sex, team: 'E', at: tilesOf(X).E[i], face: F.face || 'down' }, how(i, F)); });
 
     function quest(enc, X, words) {
       const e = C.ENCOUNTERS[enc], key = keyOf(enc, X.opt), part = { main: [], won: [], again: [] }; let to = 'main';
       words.trim().split('\n').forEach(l => { if (part[l]) to = l; else part[to].push(l); });
-      if (X.map) e.map = X.map; if (X.props) e.map = dress(key, e.map, X.props);
+      if (X.map) e.map = X.map; if (X.props) e.map = dress(e.dungeon ? e.map : key, e.map, X.props);   // a dungeon's floor keeps its own map's name
       const list = (X.opt ? e.options.find(o => o.id === X.opt) : e).enemies; Object.entries(X.foes || {}).forEach(([i, F]) => ['race', 'sex'].forEach(k => { if (F[k]) list[i][k] = F[k]; }));   // who speaks looks like what they say
-      X = Q[key] = Object.assign({ enc, at: e.map, cast: [] }, X); e.staged = true;
+      X = Q[key] = Object.assign({ enc, at: e.map, cast: [], ends: part.won.length > 0, retry: part.again.length > 0 }, X); e.staged = true;
       const stage = { map: e.map, place: C.questPlace(enc), time: X.time || 'Morning', raw: true }, ids = new Set(X.cast.map(c => c.id)), here = (i, n) => X.on === true || (X.on ? X.on.includes(i) : !!(X.stand && X.stand[i] && !part.main.some(l => l === '! come' || l === '! come ' + i)));
       const G = (st, on) => { const n = C.encounterBuilds(enc, X.opt || null).builds.length; return { n, cast: ids, last: null, on: new Set([...Array(n).keys()].filter(on)) }; };
       C.SCENES[key] = Object.assign({}, stage, { cast: st => company(tilesOf(X).P, { off: true }).concat(foes(st, X, (i, F) => here(i) ? { at: X.stand && X.stand[i] || tilesOf(X).E[i], pose: F.pose } : { off: true }), X.cast),
         steps: st => { const g = G(st, here), s = read(st, X, part.main, g); return s.concat(g.close()); } });
       const speaks = part.again.map(l => (/^(\w+): /.exec(l) || [])[1]), XA = Object.assign({}, X, { stand: null });
-      C.SCENES[key + '_again'] = Object.assign({}, stage, { cast: st => company(tilesOf(X).P).concat(foes(st, X, () => ({})), X.cast.filter(c => speaks.includes(c.id))),
+      if (X.retry) C.SCENES[key + '_again'] = Object.assign({}, stage, { cast: st => company(tilesOf(X).P).concat(foes(st, X, () => ({})), X.cast.filter(c => speaks.includes(c.id))),
         steps: st => { const g = Object.assign(G(st, () => true), { cast: new Set(speaks) }), s = read(st, XA, part.again, g); return s.concat(g.close()); } });
-      C.SCENES[key + '_won'] = Object.assign({}, stage, { brief: true, cast: st => company(tilesOf(X).P).concat(X.won || []), steps: st => read(st, X, part.won, { n: 0, cast: ids, last: null, on: new Set() }) });
+      if (X.ends) C.SCENES[key + '_won'] = Object.assign({}, stage, { brief: true, cast: st => company(tilesOf(X).P).concat(X.won || []), steps: st => read(st, X, part.won, { n: 0, cast: ids, last: null, on: new Set() }) });
     }
-    C.questPlace = enc => { if (enc === 'marches_defence') return 'The Marches'; const id = Object.keys(C.NODES).find(k => C.NODES[k].encounter === enc || Object.values(C.NODES[k].encounterBy || {}).includes(enc)); return id ? C.NODES[id].name : C.ENCOUNTERS[enc].name; };
+    C.questPlace = enc => { if (enc === 'marches_defence') return 'The Marches'; const dg = C.ENCOUNTERS[enc].dungeon; if (dg) return C.DUNGEONS[dg].name; const id = Object.keys(C.NODES).find(k => C.NODES[k].encounter === enc || Object.values(C.NODES[k].encounterBy || {}).includes(enc)); return id ? C.NODES[id].name : C.ENCOUNTERS[enc].name; };
     // what Start battle plays first. The full scene once; after that, until the fight is won, its short line
-    C.questScene = (st, enc, opt) => { const key = keyOf(enc, opt); if (!Q[key]) return null; const b = st.world.first || (st.world.first = {}), met = b[key]; b[key] = { met: Math.max(1, st.world.day) }; return key + (met ? '_again' : ''); };
-    C.questAfterScene = (enc, opt, res) => { const key = keyOf(enc, opt); return Q[key] && res && res.won ? key + '_won' : null; };
+    C.questScene = (st, enc, opt) => { const key = keyOf(enc, opt), dg = (C.ENCOUNTERS[enc] || {}).dungeon; if (!Q[key]) return null; const b = st.world.first || (st.world.first = {}), met = b[key];
+      if (dg && (((st.world.dungeons || {})[dg] || {}).clears || met && (met.done || !Q[key].retry))) return null;   // a dungeon floor's belongs to the time before it is first beaten
+      b[key] = { met: Math.max(1, st.world.day) }; return key + (met ? '_again' : ''); };
+    // a dungeon's last words come after its last floor, the first time it is cleared, and belong to its mouth
+    C.questAfterScene = (enc, opt, res, st) => { const E = C.ENCOUNTERS[enc], dg = E && E.dungeon, key = dg ? 'quest_dg_' + dg + '_1' : keyOf(enc, opt); if (!Q[key] || !Q[key].ends || !res || !res.won) return null;
+      return dg && !(st && E.floor === C.DUNGEONS[dg].floors.length && st.world.dungeons[dg].clears === 1) ? null : key + '_won'; };
+    { const ae0 = C.applyEncounterResult; C.applyEncounterResult = function (st, enc, opt, res) { const E = C.ENCOUNTERS[enc], out = ae0.apply(this, arguments), key = keyOf(enc, null);
+        if (E && E.dungeon && Q[key] && res && res.won) (st.world.first || (st.world.first = {}))[key] = { met: Math.max(1, st.world.day), done: 1 }; return out; }; }
+    // somebody who wore that faction's colors: now, before the union, or before leaving its ranks
+    C.servedOnce = (st, f) => S.sworn(st) === f || ((C.union && C.union(st) || {}).former || {}).faction === f || ((st.factions || {}).history || []).some(x => x.faction === f && /left the ranks|that rank ended/.test(x.reason || ''));
     K.quest = quest;
 
     C.validateQuestScenes = function () {

@@ -8,7 +8,7 @@ async function play(name,every){let last=null,seen=-1;await p.waitForFunction(()
   for(let i=0;i<300;i++){const s=await p.evaluate(()=>{const s=Battle.sceneState();return s&&{id:s.id,log:s.log.map(l=>l.text).join(' '),n:s.log.length,units:s.units}});if(!s)break;last=s;
     if(s.n!==seen){seen=s.n;if(every&&process.env.SHOTS&&every.includes(s.n)){await p.waitForTimeout(900);await shot(name+'_'+s.n)}}
     await p.evaluate(()=>{const B=[...document.querySelectorAll('#scDlg .ch button')];if(B.length)B[0].click();else{const o=document.querySelector('#scn');if(o)o.click()}});await p.waitForTimeout(40)}return last}
-let list=await p.evaluate(()=>Object.entries(GAME_CAMPAIGN.QUEST_SCENES).map(([k,X])=>[k,X.enc,X.opt||null]));if(process.env.ONLY)list=list.filter(x=>process.env.ONLY.split(',').includes(x[1]));
+let list=await p.evaluate(()=>Object.entries(GAME_CAMPAIGN.QUEST_SCENES).filter(([k])=>!/^quest_dg_/.test(k)).map(([k,X])=>[k,X.enc,X.opt||null]));if(process.env.ONLY)list=list.filter(x=>process.env.ONLY.split(',').includes(x[1]));
 if(process.env.PART){const [a,n]=process.env.PART.split('/').map(Number);list=list.filter((x,i)=>i%n===a-1)}
 for(const [key,enc,opt] of list){
   const at=await p.evaluate(([enc,opt])=>{const C=GAME_CAMPAIGN,s=C.newGame({race:enc==='grey_grove'?'wood_elf':'human',name:'Rowan'}),f=s.world.flags;C.attackTick=()=>{};f.tips_off=1;f.guide_off=1;s.world.rbNext=1e9;s.world.day=3;

@@ -1713,7 +1713,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       line: [(e ? e.name : 'The fight'), res.won ? 'won in round ' + (res.rounds || res.turns) : 'round ' + (res.rounds || res.turns), (res.fallen || []).length ? (res.fallen || []).length + ' fell' : 'no one fell'].join(' · '),
       spoils, company, best: best && score(best) > 0 ? { u: unit(best), s: st[best] || {} } : null,
       bench: (aw.benchAwards || []).map(b => unit(b.unit)).filter(Boolean), shared: (aw.sharedAwards || []).length, reports, page: 0, goOn, anim: true };
-    const after = (C.arenaAfterScene && C.arenaAfterScene(ST, encId, r, res, wasRep)) || (C.firstAfterScene && C.firstAfterScene(encId, res)) || (C.questAfterScene && C.questAfterScene(encId, optId, res));
+    const after = (C.arenaAfterScene && C.arenaAfterScene(ST, encId, r, res, wasRep)) || (C.firstAfterScene && C.firstAfterScene(encId, res)) || (C.questAfterScene && C.questAfterScene(encId, optId, res, ST));
     if (after && playScene(after, { onDone: () => drawVictory() })) return;
     drawVictory();
   }
