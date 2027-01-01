@@ -57,6 +57,7 @@ ok('the dials as agreed', JSON.stringify(Object.keys(P.byFlavour).map(f => Objec
 { const st = united('osric'); st.roster.forEach(u => { u.level = 5; }); st.world.flags.guide_off = 1;
   const zone = Object.keys(C.NODES).find(id => C.NODES[id].type === 'zone' && C.NODES[id].danger > 0 && C.ownerOf(st, id) === 'realm');
   const from = Object.keys(C.NODES[zone].links)[0];
+  if (C.firstClear) C.firstClear(st, zone);   // a zone's first-visit scene comes before anything the road would roll (data/first_scenes.js)
   const roll = (f, n) => { as(st, f); const out = { fight: 0, other: 0, hedge: 0 }; st.world.seed = 12345;
     for (let i = 0; i < n; i++) { st.world.calm = 99; st.world.wander = null; st.world.realmToll = st.world.day; const r = C.rollWander(st, from, zone, 1);
       if (r && r.kind === 'fight') { out.fight++; if (/Hedge mages/.test(r.enc.name)) out.hedge++; } else if (r) out.other++; }
