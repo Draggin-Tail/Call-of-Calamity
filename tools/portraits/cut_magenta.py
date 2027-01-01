@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cuts Google's portraits off their magenta (#FF00FF) ground into 512 px cutouts for pack.py.
+"""Cuts Google's portraits off their magenta (#FF00FF) ground, or a green one (#00FF00: violet skin and purple clothes), into 512 px cutouts for pack.py.
 A list file has one line per picture: <picture> <id> for one creature filling the picture, or
 <picture> <id> <id> <id> <id> for a 2x2 (top left, top right, bottom left, bottom right); '-' skips a quarter, an id ending in '<' is mirrored.
 Run: python3 tools/portraits/cut_magenta.py <list file> <folder for the cutouts>
@@ -20,17 +20,21 @@ SIDE = 928
 
 def cut(im):
     a = np.asarray(im).astype(np.float32)
-    m = np.minimum(a[..., 0], a[..., 2]) - a[..., 1]        # how magenta a pixel is
+    green = a[4, 4, 1] > 200 and a[4, 4, 0] < 80
+    m = a[..., 1] - np.maximum(a[..., 0], a[..., 2]) if green else np.minimum(a[..., 0], a[..., 2]) - a[..., 1]        # how much of the ground is in a pixel
     ground = (m > 170).astype(np.uint8)
     near = cv2.dilate(ground, np.ones((13, 13), np.uint8)) > 0
     low = np.where(near, 12., 70.)                          # a blend with the ground only at its edge; reds and violets inside stay
     clear = np.clip((m - low) / (235. - low), 0, 1)
     solid = 1 - clear
-    f = (a - clear[..., None] * np.array([255., 0., 255.])) / np.maximum(solid, .12)[..., None]
+    f = (a - clear[..., None] * np.array([0., 255., 0.] if green else [255., 0., 255.])) / np.maximum(solid, .12)[..., None]
     f = np.clip(f, 0, 255)
-    spill = np.clip(np.minimum(f[..., 0], f[..., 2]) - f[..., 1], 0, None) * near
-    f[..., 0] -= spill * .8
-    f[..., 2] -= spill
+    if green:
+        f[..., 1] -= np.clip(f[..., 1] - np.maximum(f[..., 0], f[..., 2]), 0, None) * near
+    else:
+        spill = np.clip(np.minimum(f[..., 0], f[..., 2]) - f[..., 1], 0, None) * near
+        f[..., 0] -= spill * .8
+        f[..., 2] -= spill
     pre = np.dstack([f * solid[..., None], solid * 255]).astype(np.float32)
     small = cv2.resize(pre, (512, 512), interpolation=cv2.INTER_AREA)
     al = small[..., 3:] / 255
