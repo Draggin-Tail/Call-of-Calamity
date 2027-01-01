@@ -32,12 +32,12 @@
     // a border plays out on the way into the land beyond it, so what waits is the first place on the far side: the road stop itself, or the place after it. C.FIRST_GATES: first_scenes_gates.js
     let over = null; const crossings = () => { if (!over && C.FIRST_GATES) { over = {}; Object.keys(C.FIRST_GATES).forEach(stop => Object.keys(C.NODES[stop].links).forEach(l => { if (C.NODES[l] && C.NODES[l].region !== C.NODES[stop].region) [stop, l].forEach(to => (over[to] = over[to] || []).push(stop)); })); } return over || {}; };
     const gateWaits = (st, id) => (crossings()[id] || []).find(stop => !st.world.flags['gate_' + stop] && !beenIn(st, C.NODES[id].region)) || null;
-    const zoneWaits = (st, id) => { const X = F[id]; return !!X && !X.gate && !rec(st, id).done && (!!rec(st, id).met || !((st.world.nodes[id] || {}).visited)); };
+    const zoneWaits = (st, id) => { const X = F[id]; return !!X && !X.gate && !(X.only && C.ownerOf(st, id) !== X.only) && !rec(st, id).done && (!!rec(st, id).met || !((st.world.nodes[id] || {}).visited)); };
     C.firstWaiting = (st, id) => zoneWaits(st, id) || !!gateWaits(st, id);
     C.firstClear = (st, id) => { const b = book(st); b[id] = Object.assign({}, b[id], { done: today(st) }); };
     // said before setting out: what on this route will stop the party, by name where the name is known
     C.firstWarning = (st, path) => {
-      const L = [...new Set(path || [])].filter(id => C.firstWaiting(st, id)); if (!L.length) return null;
+      const all = [...new Set(path || [])].filter(id => C.firstWaiting(st, id)), city = all.find(id => (F[id] || {}).capital), L = all.filter(id => !(F[id] || {}).capital); if (!L.length) return city ? 'You have never seen ' + C.NODES[city].name + '. You will want to stop and look.' : null;
       const n = [...new Set(L.map(id => { const g = !zoneWaits(st, id) && gateWaits(st, id); return g ? C.isDiscovered(st, g) ? 'the border at ' + C.NODES[g].name : 'the border ahead' : C.isDiscovered(st, id) ? C.NODES[id].name : 'the wild ground ahead'; }))], list = n.length === 1 ? n[0] : n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1];
       return 'You have never been through ' + list + '. Something there will stop you.';
     };
@@ -54,7 +54,7 @@
         const X = F[to];
         if (zoneWaits(st, to)) {   // a wild place just over a border: its own scene comes before the gate's
           const again = !!rec(st, to).met, w = { kind: 'first', first: to, again, region: C.areaOf(to), from, to, day: st.world.day };
-          book(st)[to] = { met: today(st) }; st.world.calm = 0;
+          book(st)[to] = { met: today(st) }; if (!X.capital) st.world.calm = 0;
           if (X.fight) {
             // the guided first fight waits here: its own soft foes, with the scene played before them (C.GUIDE_FOES, campaign.js)
             const f = st.world.flags, gd = C.guideOf(st), g = f.opening && !f.guide_none && !f.guide_off && !f.guide_done && !f[gd.won] && to === gd.zone ? rw0.apply(this, arguments) : null;
@@ -74,7 +74,7 @@
     C.firstPlayed = st => {
       const w = st.world.wander; if (!w || w.kind !== 'first') return { ok: false };
       if (w.enc) { st.world.wander = Object.assign({}, w, { kind: 'fight', text: F[w.first].text }); return { ok: true, fight: true }; }
-      C.firstClear(st, w.first); let found = null; if (w.road) { C.discover(st, w.road); found = w.road; } st.world.wander = null; return { ok: true, found };
+      C.firstClear(st, w.first); let found = null; if (w.road) { C.discover(st, w.road); found = w.road; } st.world.wander = null; if (F[w.first].capital && C.checkMoves) C.checkMoves(st, w.first); return { ok: true, found };   // a capital's own first meeting follows on the same visit
     };
     { const ae0 = C.applyEncounterResult; C.applyEncounterResult = function (st, encId, opt, res) { const E = C.ENCOUNTERS[encId], out = ae0.apply(this, arguments); if (E && E.first && res && res.won) C.firstClear(st, E.first); return out; }; }
     C.firstAfterScene = (encId, res) => { const E = C.ENCOUNTERS[encId], X = E && E.first && !E.gen && F[E.first]; return X && res && res.won && C.SCENES[X.scene + '_won'] ? X.scene + '_won' : null; };
@@ -186,7 +186,7 @@
       const p = [];
       Object.entries(F).concat(Object.keys(C.FIRST_GATES || {}).map(id => [id, C.gateEntry({ gate: id, holder: 'outlaws' })])).forEach(([id, X]) => {
         const n = C.NODES[id]; if (!n) { p.push(id + ': no such place'); return; } if (!C.SCENES[X.scene]) p.push(id + ': no scene');
-        if (X.gate ? n.type !== 'road' : n.type !== 'zone') p.push(id + ': not a ' + (X.gate ? 'road stop' : 'wild zone'));
+        if (X.gate ? n.type !== 'road' : X.capital ? !n.capital && n.type !== 'castle' : n.type !== 'zone') p.push(id + ': not a ' + (X.gate ? 'road stop' : X.capital ? 'capital' : 'wild zone'));
         if (!X.foes) return; const M = D.maps[X.map]; if (!M) { p.push(id + ': no map'); return; } const rocks = new Set((M.rocks || []).map(String)), seen = new Set();
         ['P', 'E'].forEach(t => { if (X[t].length < 8) p.push(id + ': ' + t + ' needs 8 tiles'); X[t].forEach(xy => { const k = String(xy); if (rocks.has(k) || !(M.heights[xy[1]] && M.heights[xy[1]][xy[0]] !== undefined)) p.push(id + ': ' + t + ' tile ' + k + ' is blocked'); if (seen.has(k)) p.push(id + ': tile ' + k + ' twice'); seen.add(k); }); });
         (typeof X.foes === 'function' ? X.foes() : X.foes).forEach(e => { if (!D.classes[e.primary]) p.push(id + ': no class ' + e.primary); });
