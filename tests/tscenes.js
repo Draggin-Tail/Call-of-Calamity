@@ -138,7 +138,7 @@ for (const id of D5) {
 }
 { // the title card's faction: every scene names the one it is about, unless it is about none or would give a secret away
   const st = fresh(), none = Object.keys(C.SCENES).filter(id => !C.sceneFaction(st, id));
-  ok('faction: only the opening, Hask, the plot reveals, the wild zones, the quest fights, the strangers and the Sandring name none', none.every(id => /^(opening_human|opening_wood_elf|meet_hask|plot_reveal_\w+|sandring_\w+|first_(?!kings_mile)\w+|quest_\w+|rl_\w+)$/.test(id)), none.join(' '));
+  ok('faction: only the opening, Hask, the plot reveals, the wild zones, the quest fights, the strangers and the Sandring name none', none.every(id => /^(opening_human|opening_wood_elf|meet_hask|plot_reveal_\w+|sandring_\w+|first_(?!kings_mile)\w+|quest_\w+|r[lm]_\w+)$/.test(id)), none.join(' '));
   ok('faction: a Hearthwatch scene on Crown ground names the Hearthwatch', C.sceneFaction(st, 'meet_whitestone').text === 'Hearthwatch');
   ok('faction: Osric\'s early scenes name his house', C.sceneFaction(st, 'meet_aldermere').text === 'House Aldermere');
   ok('faction: a plot\'s rising names the plotters', C.sceneFaction(st, 'plot_rising_crown').text === C.PLOT.by.crown.group);

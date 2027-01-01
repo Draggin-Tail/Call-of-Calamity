@@ -30,14 +30,14 @@
     person('rl_chalk', 'The man with the chalk', { primary: 'apprentice', sex: 'm', race: 'human' }); person('rl_plum', 'The man in the plum coat', { primary: 'rogue', sex: 'm', race: 'human' });
     person('rl_widow', 'The widow', { primary: 'acolyte', sex: 'f', race: 'human' }); person('rl_soldier', 'The soldier who does not flinch', { primary: 'warrior', sex: 'm', race: 'human' });
     person('rl_hood', 'Ash Hood'); person('rl_baker', 'The baker', { primary: 'acolyte', sex: 'f', race: 'human' });
-    C.strangerName = id => /^rl_/.test(id || '') && C.SPEAKERS[id] ? C.SPEAKERS[id].title : null;
+    C.strangerName = id => /^r[lm]_/.test(id || '') && C.SPEAKERS[id] ? C.SPEAKERS[id].title : null;
 
     // ---- when one may come ----
     const TOWN = ['town', 'village', 'market', 'hamlet', 'capital'], here = st => C.NODES[st.world.location] || {};
     const town = st => TOWN.includes(here(st).type), inn = st => town(st) && C.hasTavern(st.world.location), human = st => town(st) && here(st).region === 'human';
     const otherDue = st => { const M = st.world.moves || { fired: {}, cancelled: {} }, at = st.world.location; return C.MOVES.some(m => !m.stranger && M.fired[m.id] === undefined && !M.cancelled[m.id] && (!m.at || m.at === at) && m.trip(st)); };
     const rested = st => { const l = (st.world.strangers || {}).last; return l === undefined || day(st) - l >= K.gap; };
-    const due = (id, where, more, soon) => st => S.leaderLevel(st) >= K.level[id] && did(st, id) === undefined && where(st) && (!more || more(st)) && (soon || rested(st)) && !otherDue(st);
+    const due = (id, where, more, soon) => st => (soon || !st.world.moth) /* once the chapter has begun (silver_moth.js) no new stranger comes */ && S.leaderLevel(st) >= K.level[id] && did(st, id) === undefined && where(st) && (!more || more(st)) && (soon || rested(st)) && !otherDue(st);
 
     const P = (who, text) => ({ who: 'rl_' + who, text });
     const said = (lines, more) => Object.assign({ lines, text: C.lineStrings(lines, true).join(' ') }, more || {});
@@ -47,6 +47,8 @@
       C.MOVES.push({ id, who: 'rl_' + who, at: X.at || null, stranger: true, urgent: !!X.at || undefined, /* one tied to a place comes before one that can happen anywhere */ small: !!X.small, trip: X.trip, setup: X.setup, lines: X.lines, options: X.answers.map(a => ({ id: a.id, label: a.label, hint: a.hint || null, if: a.if,
         go: st => { const s = mine(st), extra = a.more ? a.more(st) : null; (s.did = s.did || {})[id] = a.id; s.last = day(st); regard(st, a.by); return said(typeof a.lines === 'function' ? a.lines(st) : a.lines, extra); } })) });
     }
+
+    C.STRANGER_KIT = { person, regard, said, otherDue, town, TOWN };   // silver_moth.js goes on from here
 
     // ===== the meetings, in the order the levels open them =====
     meet('rl_stone', 'stone', { at: 'kingsway_cross', trip: due('rl_stone', () => true),
@@ -204,7 +206,7 @@
     Object.entries(SC).forEach(([id, sc]) => { C.SCENES[id] = Object.assign({ move: true }, sc); });
 
     C.validateStrangers = function () {
-      const p = [], L = C.MOVES.filter(m => m.stranger);
+      const p = [], L = C.MOVES.filter(m => /^rl_/.test(m.id));
       L.forEach(m => {
         if (!K.level[m.id]) p.push(m.id + ': no level'); if (m.at && !C.NODES[m.at]) p.push(m.id + ': no place'); if (!!m.small === !!C.SCENES[m.id]) p.push(m.id + ': small talk or acted scene, one of the two');
         const all = [m.setup].concat(m.lines.map(l => l.text || l), m.options.map(o => o.label));

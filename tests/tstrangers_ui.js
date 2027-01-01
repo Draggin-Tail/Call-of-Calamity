@@ -28,6 +28,8 @@ for(const [id,at,pick] of [['rl_stone','kingsway_cross','Put your hand'],['rl_go
   if(id==='rl_hoods'){ok('the fight card is up',/Ash Hoods/.test(after),after.slice(0,200));await shot('rl_hoods_card');await p.click('#ss-sheet button:has-text("Fight")');await p.waitForTimeout(2500);
     const foes=await p.evaluate(()=>{const s=GAME_SHELL.state();return s.world.wander.enc.map});ok('the fight starts',await p.evaluate(()=>!!window.__campaignBattle),foes);await shot('rl_hoods_fight');
     await p.evaluate(()=>{Battle.abort&&Battle.abort()});await p.waitForTimeout(800);
+    for(let i=0;i<4&&await p.evaluate(()=>!!document.getElementById('vic'));i++){await p.evaluate(()=>{const b=[...document.querySelectorAll('#vic button')].filter(b=>/^(Next|Continue|Done)/.test(b.textContent)).pop();if(b)b.click()});await p.waitForTimeout(500)}   // small talks wait until the results are closed
+    
     await p.evaluate(()=>{const s=GAME_SHELL.state(),C=GAME_CAMPAIGN;window.__campaignBattle=false;s.world.strangers.did.rl_hoods='fight';s.world.wander=null;s.world.location='rivermeet';s.world.moves.pending='rl_hoods_won';const x=document.querySelector('#sh-sheet .ph button');if(x)x.click();GAME_SHELL.render()});await p.waitForTimeout(1200);
     const t=await body();ok('the thanks play in the talk box',/shoes/.test(t),t.slice(0,160)); await p.evaluate(()=>{const b=document.getElementById('tkLeave');if(b)b.click()});}
   await p.evaluate(()=>{const b=[...document.querySelectorAll('#ss-sheet.on button')].pop();if(b)b.click()});}

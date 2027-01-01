@@ -3,7 +3,7 @@
 // and old saves. Run: cd tests && node tstrangers.js | grep -v ^PASS
 const w=require(process.env.LD||'./real_ld.js')();const C=w.GAME_CAMPAIGN,S=w.GAME_SAVE,D=w.GAME_DATA,LO=w.GAME_LOADOUT;let fails=0;
 const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===undefined?'':'  ['+JSON.stringify(info)+']'));if(!c)fails++};
-const mine=C.MOVES.filter(m=>m.stranger),others=C.MOVES.filter(m=>!m.stranger);
+const mine=C.MOVES.filter(m=>/^rl_/.test(m.id)),others=C.MOVES.filter(m=>!m.stranger);
 const alone=go=>{C.MOVES.length=0;C.MOVES.push(...mine);try{return go()}finally{C.MOVES.length=0;C.MOVES.push(...others,...mine)}};   // the strangers by themselves
 const mk=(lv,at)=>{const st=C.newGame({race:'human',name:'T'});st.world.flags.guide_off=1;st.roster[0].level=lv;st.roster[0].xp=LO.xpForLevel(lv);st.world.location=at||'rivermeet';st.world.day=10;return st};
 const arrive=(st,at,days)=>{st.world.location=at;st.world.day+=days===undefined?3:days;return C.checkMoves(st,at)};
