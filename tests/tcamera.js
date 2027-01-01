@@ -45,6 +45,22 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   log('instant', r);
   ok(r.hit && r.L[5].c && !r.L[5].tgt && during(r, 'tgt', r.num - 100, r.num + 600) && r.L[r.L.length - 1].c, 'an instant spell: caster, target until the numbers are read, back to the caster');
 
+  // the player's own Confirm: the camera stays where it is while the unit is in sight, and comes back only when it is not (user, 2027-01-01)
+  for (const far of [false, true]) {
+    r = await p.evaluate(async far => {
+      const [c, t] = board([['wizard', 'P', far ? 0 : W >> 1, far ? 0 : H >> 1], ['squire', 'E', W - 1, H - 1]]), F = LO.resolve(c, AB.fire), R0 = Math.random; Math.random = () => .5; CAM.on = false; camGlide(camAt(c.x, c.y)); await zz(800);
+      const d = h => Math.hypot(h.cx - HITS.find(q => q.x === c.x && q.y === c.y).cx, h.cy - HITS.find(q => q.x === c.x && q.y === c.y).cy);
+      const spots = HITS.filter(h => (h.x !== c.x || h.y !== c.y) && sees(h) !== far && inRange(c, F, h.x, h.y) && !lofBlock(c, F, c, h.x, h.y)).sort((a, b) => d(a) - d(b)), spot = spots[far ? spots.length - 1 : 0]; t.x = spot.x; t.y = spot.y; render(); await zz(100);
+      mode = 'fire'; preview = { x: t.x, y: t.y, unit: t }; render(); await zz(700);
+      const w = $('bw'), pos = []; let run = true, at = 0; const n0 = FX.num; FX.num = function () { at = at || performance.now() + (FX.lag || 0); return n0.apply(this, arguments); };
+      const tick = (async () => { while (run) { pos.push([performance.now(), w.scrollLeft, w.scrollTop, inOpen(c.x, c.y)]); await zz(30); } })();
+      await confirmAct(); await zz(3200); run = false; await tick; FX.num = n0; Math.random = R0;
+      const hit = pos.filter(q => q[0] >= at)[0], end = pos[pos.length - 1], mid = camAt(c.x, c.y); return { off: Math.round(Math.hypot(end[1] - mid[0], end[2] - mid[1])), ran: at > 0, inAtHit: hit[3], moved: Math.round(Math.hypot(end[1] - hit[1], end[2] - hit[2])), end: inOpen(c.x, c.y), z: CAM.z, on: CAM.on };
+    }, far);
+    if (process.env.LOG) console.log(far ? 'far' : 'near', r);
+    ok(r.ran && r.end && r.z === 1 && !r.on && (far ? !r.inAtHit && r.moved > 20 : r.inAtHit && r.moved < 3 && r.off > 6), far ? 'after your action the camera comes back to a unit that went out of sight' : 'after your action the camera stays put while the unit is in sight ' + JSON.stringify(r));
+  }
+
   // an AI's shot: the camera is there before it lands
   r = await p.evaluate(async () => {
     const [a, t] = board([['archer', 'E', 0, 0], ['squire', 'P', W - 1, H - 1]]);

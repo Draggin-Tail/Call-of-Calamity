@@ -2782,10 +2782,10 @@ function camLook(u,aim,force){
   let p=camAt(aim.x,aim.y);const q=near?null:camAt(u.x,u.y),O=openArea();if(p&&q&&Math.abs(p[0]-q[0])<(O.r-O.l)*.55&&Math.abs(p[1]-q[1])<(O.b-O.t)*.45)p=[(p[0]+q[0])/2,(p[1]+q[1])/2];
   return camGlide(p);
 }
-function camTurn(){ // to the active unit, once whatever is playing has been seen
-  if(!camOn()){focusActive();return}
-  clearTimeout(CAM.tm);const w=CAM.on?camHold():0;if(w>0){CAM.tm=setTimeout(camTurn,w);return}
-  CAM.on=false;camZoom(1);if(active&&!hidE(active))camGlide(camAt(active.x,active.y));
+function camTurn(stay){ // to the active unit, once whatever is playing has been seen; stay: only if it is out of sight
+  if(!camOn()){if(stay&&active)reveal(active.x,active.y);else focusActive();return}
+  clearTimeout(CAM.tm);const w=CAM.on?camHold():0;if(w>0){CAM.tm=setTimeout(()=>camTurn(stay),w);return}
+  CAM.on=false;camZoom(1);if(active&&!hidE(active)&&!(stay&&inOpen(active.x,active.y)))camGlide(camAt(active.x,active.y));
 }
 const camWait=ms=>ms>0?sleep(ms):Promise.resolve();
 async function camRest(){CAM.cut=false;for(let i=0,w;i<40&&(w=camHold())>0;i++)await sleep(Math.min(w,80));CAM.cut=false} // the board stays as it is until the hit and its numbers are seen; a tap cuts it short
@@ -3509,7 +3509,7 @@ async function confirmAct(how){ // how: 'follow' or 'spot', for a cast on a hex 
   if(!over&&active.hp<=0){say(`${active.n} falls`);nextTurn();return}
   render();
   if(!over&&window.FX&&FX.settle&&FX.settle()>0){busy=true;await fxSettle();busy=false;render()} // let the spell's hit land first
-  if(!over&&CAM.on)camTurn(); // and once its numbers are read, back to the unit
+  if(!over&&CAM.on)camTurn(true); // and once its numbers are read, back to the unit if it went out of sight
 }
 // Waits (at most 4 s) until the last spell effect's hit has played. Visual only: rules have already resolved.
 async function fxSettle(){if(!window.FX||!FX.settle)return;let w=FX.settle();for(let i=0;w>0&&i<40;i++){await sleep(Math.min(w,100));w=FX.settle()}}
