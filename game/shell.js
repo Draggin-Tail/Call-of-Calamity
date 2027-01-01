@@ -1635,13 +1635,15 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
           h('div', { class: 'dim', text: 'Reward: ' + [info.reward.xp ? info.reward.xp + ' XP' : '', info.reward.gold ? info.reward.gold + ' gold' : '', ...Object.keys(info.reward.items || {}).map(iname)].filter(Boolean).join(', ') }),
           party.length > lim ? h('div', { class: 'dim', text: 'This ground holds ' + lim + ' of you. You choose who deploys on the next screen.' }) : null,
           fielded < info.builds.length ? h('div', { class: 'badc', text: 'They outnumber you: ' + info.builds.length + ' against your ' + fielded + '.' }) : null,
-          h('div', { style: 'height:8px' }), btn('Start battle', () => runBattle(encId, optId), 'pri full', !party.length));
+          h('div', { style: 'height:8px' }), btn('Start battle', () => startFight(encId, optId), 'pri full', !party.length));
       };
       if (e.options) e.options.forEach(o => out.push(h('div', {}, h('b', { text: o.label }), start(o.id)))); else out.push(start(null));
       out.push(btn('Roster', () => { closeSheet(); tab = 'party'; render(); }, 'full'));
       return out;
     });
   }
+  // a one-time quest fight opens with its scene, which turns straight into the fight (data/quest_scenes.js)
+  function startFight(encId, optId) { const sc = C.questScene && C.questScene(ST, encId, optId); if (sc) autosave(); if (!sc || !playScene(sc, { onDone: () => runBattle(encId, optId) })) runBattle(encId, optId); }
   // A story scene on the battle board (design/cinematics.md). Returns false when there is no script, so the caller shows its sheet instead.
   function playScene(id, cb) {
     const sc = typeof id === 'object' ? id : C.sceneScript && C.sceneScript(ST, id); if (!sc || !window.Battle || !window.Battle.scene) return false;
@@ -1658,7 +1660,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const bench = all.slice(lim); sheetFn = null; refreshSheet();
     window.__campaignBattle = true; showShell(false); document.body.classList.add('campaign');
     addRetreat();
-    window.Battle.start({ coach: C.tipCoach && C.tipCoach(ST) ? { get: id => C.tipGet(ST, id), mark: id => { C.tipMark(ST, id); autosave(); }, skip: () => { C.tipSkip(ST); autosave(); } } : undefined, map: info.map, hazards: info.hazards, swapSides: info.swap, objective: info.objective, extras: info.extras || undefined, positions: info.positions || undefined, closeFoe: info.closeFoe || undefined, straight: !!(C.ENCOUNTERS[encId] || {}).first, /* a first-visit scene's fight keeps the scene's view */ scatter: info.scatter || undefined, firstStrike: info.firstStrike || undefined, hideOverlay: true, placement: true, ease: info.ease, playerBuilds: builds, benchBuilds: bench, limit: lim, onDeploy: ids => { if (ids.length && ids.join() !== ST.party.join()) S.setParty(ST, ids); }, enemyBuilds: info.builds, onEnd: res => { window.__campaignBattle = false; removeRetreat(); afterBattle(encId, optId, res); } });
+    window.Battle.start({ coach: C.tipCoach && C.tipCoach(ST) ? { get: id => C.tipGet(ST, id), mark: id => { C.tipMark(ST, id); autosave(); }, skip: () => { C.tipSkip(ST); autosave(); } } : undefined, map: info.map, hazards: info.hazards, swapSides: info.swap, objective: info.objective, extras: info.extras || undefined, positions: info.positions || undefined, closeFoe: info.closeFoe || undefined, straight: !!((C.ENCOUNTERS[encId] || {}).first || (C.ENCOUNTERS[encId] || {}).staged), /* a first-visit scene's fight keeps the scene's view */ scatter: info.scatter || undefined, firstStrike: info.firstStrike || undefined, hideOverlay: true, placement: true, ease: info.ease, playerBuilds: builds, benchBuilds: bench, limit: lim, onDeploy: ids => { if (ids.length && ids.join() !== ST.party.join()) S.setParty(ST, ids); }, enemyBuilds: info.builds, onEnd: res => { window.__campaignBattle = false; removeRetreat(); afterBattle(encId, optId, res); } });
   }
   function addRetreat() { const top = document.querySelector('#top span'); if (!top || document.getElementById('sh-retreat')) return; const b = h('button', { id: 'sh-retreat', class: 'a sm', text: 'Retreat', onclick: e => { const b = e.currentTarget; if (b.dataset.arm) { window.Battle.abort(); return; } b.dataset.arm = '1'; b.textContent = 'Tap again to retreat (counts as a defeat)'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = 'Retreat'; } }, 3000); } }); top.appendChild(b); }
   function removeRetreat() { const b = document.getElementById('sh-retreat'); if (b) b.remove(); }
@@ -1703,7 +1705,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       line: [(e ? e.name : 'The fight'), res.won ? 'won in round ' + (res.rounds || res.turns) : 'round ' + (res.rounds || res.turns), (res.fallen || []).length ? (res.fallen || []).length + ' fell' : 'no one fell'].join(' · '),
       spoils, company, best: best && score(best) > 0 ? { u: unit(best), s: st[best] || {} } : null,
       bench: (aw.benchAwards || []).map(b => unit(b.unit)).filter(Boolean), shared: (aw.sharedAwards || []).length, reports, page: 0, goOn, anim: true };
-    const after = (C.arenaAfterScene && C.arenaAfterScene(ST, encId, r, res, wasRep)) || (C.firstAfterScene && C.firstAfterScene(encId, res));
+    const after = (C.arenaAfterScene && C.arenaAfterScene(ST, encId, r, res, wasRep)) || (C.firstAfterScene && C.firstAfterScene(encId, res)) || (C.questAfterScene && C.questAfterScene(encId, optId, res));
     if (after && playScene(after, { onDone: () => drawVictory() })) return;
     drawVictory();
   }
@@ -2472,6 +2474,6 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       h('div', { class: 'dim', style: 'margin-top:14px', text: S.storageOk() ? 'Saves are kept in this browser. Download a file to keep a backup.' : 'Browser storage is blocked here: saves last only until you close this page. Download a file to keep your progress.' })));
   }
 
-  window.GAME_SHELL = { inspect, inspectClose, state: () => ST, render, playScene, talkState: tkState, talkTap: () => TK && TK.tap(), _ownerField: () => ({ builds: ownerField.builds, key: ownerField.key }), showOnMap, nodeSheet: id => nodeSheet(id), factionSheet: f => factionSheet(f), openJournal: sub => { if (window.GAME_STORY_SCREENS) window.GAME_STORY_SCREENS.close(); jTab = sub || 'quests'; tab = 'quests'; render(); }, pathTo, travelPath: p => travel(p), fightHere: () => { hereFight = true; runBattle('wander', null); }, open: () => { showShell(true); }, _set: s => { ST = s; view = 'game'; } };
+  window.GAME_SHELL = { inspect, inspectClose, state: () => ST, render, playScene, talkState: tkState, talkTap: () => TK && TK.tap(), _ownerField: () => ({ builds: ownerField.builds, key: ownerField.key }), showOnMap, nodeSheet: id => nodeSheet(id), factionSheet: f => factionSheet(f), openJournal: sub => { if (window.GAME_STORY_SCREENS) window.GAME_STORY_SCREENS.close(); jTab = sub || 'quests'; tab = 'quests'; render(); }, pathTo, travelPath: p => travel(p), fightHere: () => { hereFight = true; runBattle('wander', null); }, open: () => { showShell(true); }, _brief: briefing, _set: s => { ST = s; view = 'game'; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();

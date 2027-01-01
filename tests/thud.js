@@ -13,7 +13,7 @@ async function run(b,w,h,tag){
   await clickT('#sh-col button','Map');
   await p.evaluate(()=>document.querySelector('button.n[aria-label="Thornfield"]').click());await p.waitForTimeout(400);
   await p.evaluate(()=>[...document.querySelectorAll('#sh-sheet button')].find(x=>/^Fight:/.test(x.innerText.trim())).click());await p.waitForTimeout(400);
-  await p.evaluate(()=>[...document.querySelectorAll('#sh-sheet button')].find(x=>/Start battle/.test(x.innerText)).click());await p.waitForTimeout(2500);
+  await p.evaluate(()=>[...document.querySelectorAll('#sh-sheet button')].find(x=>/Start battle/.test(x.innerText)).click());await p.evaluate(()=>{if(Battle.sceneState())Battle.skipScene()});/* a quest fight's scene (quest_scenes.js) */await p.waitForTimeout(2500);
   const inView=sel=>p.evaluate(s=>{const e=document.querySelector(s);if(!e||!e.offsetParent)return false;const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.left>=0&&r.right<=innerWidth+1},sel);
   ok(tag+': placement shows Begin battle on screen',await p.evaluate(()=>{const x=[...document.querySelectorAll('#acts button')].find(x=>/Begin battle/.test(x.innerText));if(!x)return false;const r=x.getBoundingClientRect();return r.bottom<=innerHeight+1}));
   const tip=()=>p.evaluate(()=>{const e=document.getElementById('coach');if(!e)return true;const r=e.getBoundingClientRect(),b=[...e.querySelectorAll('button')].pop().getBoundingClientRect(),t=document.elementFromPoint((b.left+b.right)/2,(b.top+b.bottom)/2);return r.top>=0&&r.bottom<=innerHeight&&e.contains(t)});
