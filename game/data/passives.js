@@ -104,7 +104,6 @@ window.GAME_DATA.passives = {
   spirit_ward:     { name: 'Spirit Ward',     desc: '+4% Resist.', res: 4 },
   warding_drum:    { name: 'Warding Drum',    desc: 'At the start of the battle every ally gains a shield of 30% Magic.',
     triggers: [ { on: 'onBattleStart', effects: [ { type: 'shield', target: 'allAllies', amount: { x: 0.3, stat: 'magic' } } ] } ] },
-  elemental_focus: { name: 'Elemental Focus', desc: '+8% Fire, Cold and Electric Resist.', elemRes: { fire: 8, cold: 8, electric: 8 } },
   life_tap:        { name: 'Life Tap',        desc: 'Heal 15% Magic as HP when you deal damage (once per turn).',
     triggers: [ { on: 'onHit', limit: 'oncePerTurn', effects: [ { type: 'heal', target: 'self', amount: { x: 0.15, stat: 'magic' } } ] } ] },
   festering_touch: { name: 'Festering Touch', desc: 'Your first hit each turn poisons the target: 15% Magic as damage for 4 turns.',
@@ -192,6 +191,7 @@ window.GAME_DATA.passives = {
   lasting_ground:  { name: 'Lasting Ground',  desc: 'Ground effects and zones you make last 1 turn longer.', n: { turns: 1 } },
   walking_totem:   { name: 'Walking Totem',   desc: 'You carry the aura of the last totem you planted, at 30% strength, wherever you go.', n: { share: 0.3 } },
   shatter_point:   { name: 'Shatter Point',   desc: 'Foes you Freeze can be shattered: the next weapon hit on one from your side deals 50% more damage and ends the Freeze.', n: { mult: 1.5 } },
+  teleport:        { name: 'Teleport',        desc: 'Your Move takes you straight there: height, walls, water and foes in the way do not matter. You can aim past your Move range, but each extra hex has a 10% chance to fail. A failed Teleport leaves you where you are and uses up your Move. Root and Pin still stop it.', n: { miss: 10 }, jpCost: 1000 },   // user, 2027-01-01: as in FFT
   standing_ritual: { name: 'Standing Ritual', desc: 'If you have not moved this turn, your casts land sooner: 20% off the cast time.', n: { haste: 20 } },
   shared_soul:     { name: 'Shared Soul',     desc: 'Creatures you summon have the passive in your other slot.' },
   reflected:       { name: 'Reflected',       desc: 'Buffs you give to others also touch you, for half as long (shields at half strength).' },
@@ -253,7 +253,7 @@ window.GAME_DATA.passiveLists = {
   cleric:       ['overflowing_grace', 'vow_of_mercy', 'purity', 'light_training'],
   druid:        ['verdant_mantle', 'creeping_growth', 'lasting_ground', 'nature_bond'],
   shaman:       ['walking_totem', 'ancestral_link', 'warding_drum', 'spirit_ward'],
-  wizard:       ['spellweaver', 'shatter_point', 'standing_ritual', 'elemental_focus'],
+  wizard:       ['spellweaver', 'shatter_point', 'standing_ritual', 'teleport'],
   necro:        ['soul_harvest', 'shared_soul', 'life_tap', 'festering_touch'],
   enchanter:    ['hex_weaver', 'reflected', 'fleet_mind', 'clear_mind'],
   alchemist:    ['practiced_mixer', 'resonance', 'chorus', 'iron_stomach'],
@@ -286,12 +286,12 @@ window.GAME_DATA.passiveLists = {
   const tierOf = { squire: 1, scout: 1, acolyte: 1, apprentice: 1 };
   const T3 = ['paladin','warlord','warden','siegebreaker','shadowknight','blood_knight','beastlord','ranger','zen_archer','assassin','bard','spellbow','ascetic','inquisitor','stormcaller','shadowmage'];
   T3.forEach(c => tierOf[c] = 3);
-  for (const c of Object.keys(L)) { const t = tierOf[c] || 2; L[c].forEach(id => { if (P[id]) { P[id].teacher = c; P[id].jp = base[t]; } }); }
+  for (const c of Object.keys(L)) { const t = tierOf[c] || 2; L[c].forEach(id => { if (P[id]) { P[id].teacher = c; P[id].jp = P[id].jpCost || base[t]; } }); }   // jpCost: a passive priced on its own
   // the first of four is the class's innate
   const C = window.GAME_DATA.classes || {};
   for (const c of Object.keys(L)) if (L[c].length === 4 && P[L[c][0]]) { P[L[c][0]].innate = c; if (C[c]) C[c].innate = Array.from(new Set([L[c][0], ...(C[c].innate || [])])); }
   // Passives the overhaul dropped, by the class that taught them: an old save gets the JP back (GAME_SAVE.repair)
-  window.GAME_DATA.passivesGone = { sentinel: ['steady_guard', 'stalwart'], warrior: ['keen_edge'], bulwark: ['unyielding', 'iron_resolve'], berserker: ['scarred_hide'], monk: ['sure_footed', 'focus_chi'], druid: ['wild_growth'], wizard: ['arcane_power'],
+  window.GAME_DATA.passivesGone = { sentinel: ['steady_guard', 'stalwart'], warrior: ['keen_edge'], bulwark: ['unyielding', 'iron_resolve'], berserker: ['scarred_hide'], monk: ['sure_footed', 'focus_chi'], druid: ['wild_growth'], wizard: ['arcane_power', 'elemental_focus'],
     bard: ['rallying_tune', 'nimble_fingers', 'resonant_voice', 'mellow_ward', 'harmony', 'war_poet'], warlord: ['battle_hardened'], warden: ['rooted'], siegebreaker: ['siege_craft', 'breaker_force'], shadowknight: ['unholy_vigor'], beastlord: ['feral_instinct'], ranger: ['trail_sense'],
     zen_archer: ['high_ground'], assassin: ['lethal_precision'], spellbow: ['temporal_grace', 'blink_step'], ascetic: ['lotus_step'], stormcaller: ['tempest_mind'], shadowmage: ['shadow_veil'] };
   window.GAME_DATA.passiveJP = c => base[tierOf[c] || 2];

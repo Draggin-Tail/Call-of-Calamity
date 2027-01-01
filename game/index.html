@@ -920,9 +920,11 @@ function placeSay(A){ // what a place skill of the class overhaul's phase 5 will
   return 'You teleport here when the cast ends, if the hex is still free.'}
 function placeAsk(A){const o=active.orderFor;return {plant:'Tap the side to face. Allies behind you are covered.',rites:'Tap a fallen ally.',totem:o?`Tap where ${o.n} should go.`:'Tap the totem to move.',puppet:o?`Tap the foe ${o.n} should strike.`:'Tap the foe to control.',
   keg:'Tap a gold hex for the keg. Your next hit on it sets it off.',trade:o?`Tap who ${o.n} should trade with.`:'Tap a unit beside one of your rifts.',star:'Tap a gold hex below you to land on.',eye:'Tap where the storm should go.',waymark:'Tap a gold hex to mark.',reposition:o?'Tap where the trap should go.':'Tap the trap to move.',shatterTotem:'Tap the totem to break.',toll:o?'Tap who to heal: yourself or an ally.':'Tap the minion to give up.',fate:o?`Tap the foe to bind to ${o.n}.`:'Tap the first foe.',double:o?`Tap where your double appears beside ${o.n}.`:'Tap the foe it should strike.',hang:'Tap a gold hex for the arrow.',ride:'Tap a gold hex to land on.'}[A.place]}
+const warpOdds=()=>mode==='move'&&preview&&active&&LO.pv.warps(active)?LO.pv.warpOdds(active,preview.x,preview.y,moveRange(active)):null; // the chance of the pending Teleport, or null
 function moveHint(){
   const A=mode==='move'||mode==='step'?null:AB[mode],d=dist(active,preview),dh=ht(preview.x,preview.y)-ht(active.x,active.y),n=alive().filter(f=>f.team!==active.team&&!hidden(f)&&dist(f,preview)<=1).length;
-  return`${A?A.n:'Move'} ${d} tile${d===1?'':'s'}${dh?` · ${dh>0?'up':'down'} ${fmtH(Math.abs(dh))}`:''} · ${n?n+' foe'+(n>1?'s':'')+' beside you':'no foe beside you'}`;
+  const wo=warpOdds();
+  return`${A?A.n:wo===null?'Move':'Teleport'} ${d} tile${d===1?'':'s'}${wo===null||wo>=100?'':` · ${wo}% chance, or the Move is lost`}${dh?` · ${dh>0?'up':'down'} ${fmtH(Math.abs(dh))}`:''} · ${n?n+' foe'+(n>1?'s':'')+' beside you':'no foe beside you'}`;
 }
 // ...and while a skill does
 function aimHint(A){
@@ -1160,6 +1162,8 @@ function reach(u,mv=moveRange(u),jb=0,av=null){const scent=LO.pv.scent(u,mv,move
     out.set(k,path.slice(1))}
   return out;
 }
+// Where a Move can take it: on foot, or straight there with Teleport. Your own map shows the gambles too; a hex where a foe hides looks free, and the jump fails.
+const moveMap=(u,av)=>LO.pv.warps(u)?LO.pv.warpMap(u,W,H,moveRange(u),(x,y)=>{if(ROCKS.includes(x+','+y)||noStop(x,y)||LO.wallBlocks(walls,x,y,u.team)||av&&av.has(x+','+y)||big(u)&&!fits(u,x,y))return false;const o=at(x,y);return!o||big(u)&&o===u||!isAI(u)&&hidE(o)},!isAI(u)):av?reach(u,moveRange(u),0,av):reach(u);
 const stepMap=u=>{if(u.freeStep&&u.freeStep.leap)return leapMap(u);const o=new Map();if(u.freeStep&&!isBlocked(u,'move'))for(const [k,v] of reach(u,2)){const [x,y]=k.split(',').map(Number);if(v.length===1&&dist(u,{x,y})===1)o.set(k,v)}return o}; // Skirmish: the free 1-hex step
 const leapMap=u=>{const o=new Map();if(isBlocked(u,u.freeStep.blink?'blink':'dash'))return o;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!ROCKS.includes(x+','+y)&&!at(x,y)&&!noStop(x,y)&&!LO.wallBlocks(walls,x,y,u.team)&&dist(u,{x,y})<=u.freeStep.leap&&LO.fearOk(LO.fearOf(u),u,x,y,dist))o.set(x+','+y,[[x,y]]);return o}; // Hit and Fade
 // Shadowmage: ending a move on a linked rift of your side brings you out of the other.
@@ -1187,7 +1191,7 @@ const slipMap=(u,a)=>{const o=new Map(),A=LO.resolve(u,AB[a]);if(A.cartDrive)ret
   if(A.freeLeap){if(!isBlocked(u,'dash'))for(let y=0;y<H;y++)for(let x=0;x<W;x++){const d=dist(u,{x,y});if(d<1||d>A.mv||!LO.fearOk(LO.fearOf(u),u,x,y,dist)||ROCKS.includes(x+','+y)||at(x,y)||noStop(x,y)||LO.wallBlocks(walls,x,y,u.team))continue;if(Math.abs(GAME_TERRAIN.free(ht(x,y)-ht(u.x,u.y)))<=jumpOf(u,A.climbBonus||0)||(u.st.featherfall>0&&ht(x,y)<ht(u.x,u.y)))o.set(x+','+y,[[x,y]])}return o} // Skyward Leap: over anything
   if(A.beside==='none')return reach(u,A.mv);
   for(const [k,v] of reach(u,A.mv,A.climbBonus||0)){const [x,y]=k.split(',').map(Number);if(alive().some(f=>f!==u&&(A.beside==='hurt'?f.team===u.team&&!f.totem&&!f.obj&&f.hp<=f.max/2:(A.beside||f.team!==u.team))&&dist(f,{x,y})===1))o.set(k,v)}return o};
-const mvMap=()=>mode==='move'?reach(active):mode==='step'?stepMap(active):(isMove(mode)?slipMap(active,mode):new Map());
+const mvMap=()=>mode==='move'?moveMap(active):mode==='step'?stepMap(active):(isMove(mode)?slipMap(active,mode):new Map());
 function inRange(from,A,x,y){
   [x,y]=nearCell(from,x,y);
   const d=dist(from,{x,y});if(d===0)return true;
@@ -2540,11 +2544,14 @@ function moveTriggers(mover){ // onEnemyMoveNear: every enemy of the mover gets 
 }
 async function moveTo(u,x,y,mcost=moveCost(u),mvr=moveRange(u),std=true,jb=0,aid=null){ // std=false for dash abilities (aid: the dash, for its effect)
   if(aid&&AB[aid]&&AB[aid].cartDrive){spent+=mcost;mode=null;menu=null;driveCart(u,aid,x,y);render();return} // Whip Up, Runaway Cart
-  const path=aid&&AB[aid]&&AB[aid].freeLeap?[[x,y]]:reach(u,mvr,jb).get(x+','+y);LO.lawMoved(u);if(!std&&aid&&window.FX&&FX.dash)FX.dash(u,u.x,u.y,x,y,aid,path.length);
-  spent+=mcost;u.movedAny=true;if(!(aid&&AB[aid].keepAim))u.aim=0;if(std)u.hasMovedThisTurn=true;say(`${u.n} moves`,{dup:1});EV({ev:'move',actor:u.n,tt:tm(u),fx:u.x,fy:u.y,x:x,y:y,steps:path.length,cost:mcost,dash:!std,hid:hidE(u)});mode=null;menu=null;
-  if(std)LO.pv.trail(u,path);
+  const warp=std&&!aid&&LO.pv.warps(u);
+  if(warp){const odds=LO.pv.warpOdds(u,x,y,mvr);if(odds<100&&Math.random()*100>=odds||at(x,y)&&at(x,y)!==u){ // it fails: the Move is spent, the unit has not moved
+    spent+=mcost;u.hasMovedThisTurn=true;mode=null;menu=null;say(`${u.n}'s Teleport fails`);if(window.FX&&!hidE(u)){FX.blink(u.x,u.y,u.x,u.y,u);FX.text(u,'Teleport failed','#ffb86b')}render();await sleep(CR.ai.moveStepMs);return}}
+  const path=warp||aid&&AB[aid]&&AB[aid].freeLeap?[[x,y]]:reach(u,mvr,jb).get(x+','+y),len=warp?dist(u,{x,y}):path.length;LO.lawMoved(u);if(!std&&aid&&window.FX&&FX.dash)FX.dash(u,u.x,u.y,x,y,aid,path.length);
+  spent+=mcost;u.movedAny=true;if(!(aid&&AB[aid].keepAim))u.aim=0;if(std)u.hasMovedThisTurn=true;say(`${u.n} ${warp?'teleports':'moves'}`,{dup:1});EV({ev:'move',actor:u.n,tt:tm(u),fx:u.x,fy:u.y,x:x,y:y,steps:len,cost:mcost,dash:!std,hid:hidE(u)});mode=null;menu=null;
+  if(std&&!warp)LO.pv.trail(u,path);
   const was=busy;busy=true;const way=[[u.x,u.y]];
-  let first=true,ent=null;for(const [px,py] of path){if(zoneCheck(u)||LO.rw.warn(u,{x:px,y:py}))break;ent=[u.x,u.y];u.x=px;u.y=py;way.push([px,py]);if(window.TRIP)TRIP.start(u,ent[0],ent[1],aid&&AB[aid]&&AB[aid].freeLeap?'leap':'step');if(u===active&&camOn()&&!hidE(u))camFollow(px,py);if(big(u))trample(u);if(u===active)u.hexMoved=(u.hexMoved||0)+1;if(first||!(COMPOSE&&COMPOSE()))render();first=false;await sleep(CR.ai.moveStepMs);if(trapCheck(u)||LO.nw.halt(u,ent)||moveTriggers(u)||over)break} // interrupts stop the mover
+  let first=true,ent=null;for(const [px,py] of path){if(!warp&&zoneCheck(u)||LO.rw.warn(u,{x:px,y:py}))break;ent=[u.x,u.y];u.x=px;u.y=py;way.push([px,py]);if(warp){if(window.FX&&!hidE(u))FX.blink(ent[0],ent[1],px,py,u);if(LO.pv.has(u,'afterimage'))u.afterimg=true}else if(window.TRIP)TRIP.start(u,ent[0],ent[1],aid&&AB[aid]&&AB[aid].freeLeap?'leap':'step');if(u===active&&camOn()&&!hidE(u))camFollow(px,py);if(big(u))trample(u);if(u===active)u.hexMoved=(u.hexMoved||0)+(warp?len:1);if(first||!(COMPOSE&&COMPOSE()))render();first=false;await sleep(CR.ai.moveStepMs);if(trapCheck(u)||!warp&&LO.nw.halt(u,ent)||moveTriggers(u)||over)break} // interrupts stop the mover
   if(!over)standClear(u,way);
   if(u.hp>0&&!over)riftStep(u,ent);
   douse(u);
@@ -2611,6 +2618,7 @@ function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHEL
   const TEACH=!!(BATTLE&&BATTLE.coach);let hint; // a fight with first-week tips spells the taps out
   if(over)hint='';
   else if(mine&&preview&&preview.land&&isMove(mode))hint='Through the rift: you come out on the bright hex. Tap a gold hex to change it, or Confirm.';
+  else if(mine&&mode==='move'&&mm.odds&&!preview)hint='Green tiles are sure. Orange tiles may fail: tap one to see the chance.';
   else if(mine&&preview&&mode&&isMove(mode)){hint=TEACH?'Confirm, or tap the same tile again, to move there. Tap another green tile to change.':moveHint();
     const g=wilds.find(e=>e.x===preview.x&&e.y===preview.y&&e.team===active.baseTeam&&(e.kind==='thorn'||e.kind==='burn'));if(g)hint=`Your side's ${g.kind==='burn'?'fire':'thorns'} would hurt you there. Confirm to move anyway, or tap another green tile.`}
   else if(mine&&A&&preview&&preview.shots)hint=preview.shots.length<A.shots?`Shot ${preview.shots.length} of ${A.shots} aimed. Tap a foe for the next, or Confirm to send the rest at ${preview.unit.n}.`:`All ${A.shots} shots aimed. Confirm, or tap a foe to start over.`;
@@ -2646,7 +2654,7 @@ function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHEL
   if(SPLASH){const more=[...SPLASH.hit].filter(h=>h.team!==active.team&&!SPLASH.prim.includes(h));if(more.length)hint+=` Also reaches: ${more.map(h=>h.n).join(', ')}.`}
   $('hint').textContent=hint;
   const mc=moveCost(active),gc=guardCost(active),gBlock=blocker(active,'guard'),GC=CR.damage.guardCounter,counters=GC.classes.includes(active.job);
-  let b=`<button class="a ${mode==='move'?'sel':''} ${mine&&L>=mc&&!pinned&&!movedLock?'':'dis'}" ${dd(`Move: walk up to ${active.mv} tiles for a flat ${mc} points, however far. You can pass through allies, but not enemies. Each step can climb or drop at most ${active.jump} level${active.jump>1?'s':''}.`+(mine&&pinned?' ('+blocker(active,'move')+'.)':mine&&movedLock?' (Already moved this turn. Dash skills still work.)':mine&&L<mc?' (Not enough points.)':''))} onclick="pick('move')"><span>Move<small>${active.mv} tiles</small></span><b>${mc}</b></button>`;
+  let b=`<button class="a ${mode==='move'?'sel':''} ${mine&&L>=mc&&!pinned&&!movedLock?'':'dis'}" ${dd((LO.pv.warps(active)?`Teleport: go straight to any free tile within ${active.mv} for a flat ${mc} points. Farther works too, but each extra tile has a 10% chance to fail, and a failed Teleport uses up your Move.`:`Move: walk up to ${active.mv} tiles for a flat ${mc} points, however far. You can pass through allies, but not enemies. Each step can climb or drop at most ${active.jump} level${active.jump>1?'s':''}.`)+(mine&&pinned?' ('+blocker(active,'move')+'.)':mine&&movedLock?' (Already moved this turn. Dash skills still work.)':mine&&L<mc?' (Not enough points.)':''))} onclick="pick('move')"><span>${LO.pv.warps(active)?'Teleport':'Move'}<small>${active.mv} tiles</small></span><b>${mc}</b></button>`;
   if(active.freeStep){const lp=active.freeStep.leap,bk=active.freeStep.blink;b+=`<button class="a ${mode==='step'?'sel':''} ${mine&&stepMap(active).size?'':'dis'}" ${dd(lp?(bk?'Blink: a free blink of up to '+lp+(lp>1?' hexes':' hex')+'. You never have to take it.':'Hit and Fade: a free leap of up to '+lp+' hexes. You never have to take it.'):'Skirmish: a free step of 1 hex after attacking. You never have to take it.')} onclick="pick('step')"><span>${lp?(bk?'Blink':'Free leap'):'Free step'}<small>${lp?lp+(lp>1?' hexes':' hex'):'1 hex'}</small></span><b>0</b></button>`}
   const abBtn=(a,rep)=>{
     const X=LO.resolve(active,AB[a]),c=cost(active,a),pw=X.k==='dmg'?powerBonus(active,X,a):0;
@@ -2838,7 +2846,7 @@ function boardSig(mm,tg,stl,A,w,hh,dpr){
   const U=(units||[]).concat(totems).map(u=>[aim?u.x+','+u.y+','+(u.hp>0?1:0)+','+(seenU(u)?1:0):'',u.cast?[u.cast.a,u.cast.tile&&u.cast.tile.x,u.cast.tile&&u.cast.tile.y,u.cast.t&&u.cast.t.hp>0?u.cast.t.x+','+u.cast.t.y:'',u.cast.boss?BOSS.danger(u).join(';'):''].join(':'):''].join(','));
   let tex=(window.PROPART?PROPART.arrived():0)+(window.ROOMS?ROOMS.loaded():0)+(window.CITY?CITY.loaded():0);for(const k in TEXI)if(TEXI[k].ok)tex++;
   return [preview&&preview.land?preview.land.x+','+preview.land.y:'',ARENA?ARENA.sig():'',PACKS.map(p=>p.x+','+p.y).join(' '),w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
-    [...mm.keys()].join(' '),(tg||[]).map(u=>u.x+','+u.y).join(' '),(stl||[]).join(' '),A?oid(A):'',aim&&active?active.x+','+active.y:'',
+    [...mm.keys()].join(' '),mm.odds?[...mm.odds.values()].join(' '):'',(tg||[]).map(u=>u.x+','+u.y).join(' '),(stl||[]).join(' '),A?oid(A):'',aim&&active?active.x+','+active.y:'',
     PREV?[[...PREV.tiles].join(' '),[...PREV.hit].join(' '),PREV.ally?1:0].join('|'):'',SPLASH?[...SPLASH.tiles].join(' ')+'|'+[...SPLASH.hit].map(f=>f.x+','+f.y).join(' '):'',
     OBJ&&OBJ.set?[...OBJ.set].join(' '):'',PL?[PL.sel?PL.sel.x+','+PL.sel.y:'',POS.P.join(' ')].join('|'):'',HZ?ROUND():'',
     traps.filter(q=>q.team===VIEWER||q.seen===VIEWER).map(q=>q.x+','+q.y+','+q.a).join(' '),walls.concat(banners).map(q=>q.x+','+q.y+','+q.team).join(' '),oils.map(q=>q.x+','+q.y+','+q.team+','+q.turns).join(' '),holyGround.map(q=>q.x+','+q.y+','+q.team+','+q.turns).join(' '),rains.map(q=>[...q.tiles].join(' ')+q.team+q.kind+q.turns+'.'+q.n).join('|'),mires.map(q=>q.x+','+q.y+','+q.team+','+q.turns).join(' '),wilds.map(q=>q.x+','+q.y+','+q.team+','+q.kind+','+q.turns).join(' '),rods.concat(storms).map(q=>q.x+','+q.y+','+q.team+','+q.turns).join(' '),[...songZones()].join(' '),wells.map(q=>q.x+','+q.y+','+q.team+','+q.radius+','+q.turns).join(' '),corpses.map(q=>q.x+','+q.y).join(' '),rifts.map(q=>q.x+','+q.y+','+q.team).join(' '),U.join(';')].join('#');
@@ -3203,7 +3211,7 @@ function drawBoard(mm,tg,stl,A){
     const lit=u&&tg.includes(u)&&(!u.veiled||preview&&preview.unit===u);
     if(lit&&odd(AB[mode],u))col=['rgba(232,126,60,.28)','#e87e3c']; // your own under an attack, or a foe under a heal: marked apart
     else if(lit||stl.includes(k))col=['rgba(226,178,76,.5)','#e2b24c'];
-    else if(mm.has(k))col=['rgba(124,196,128,.45)','#7cc480'];
+    else if(mm.has(k))col=mm.odds&&mm.odds.get(k)<100?['rgba(232,160,70,.24)','#d99a4a']:['rgba(124,196,128,.45)','#7cc480']; // a Teleport that may fail
     else if(A&&A.r&&inRange(active,aimSpec(A),x,y)&&(x!==active.x||y!==active.y||A.k==='heal'||A.k==='buff'))col=['rgba(78,165,204,.4)','#4ea5cc'];
     if(col&&A&&!mm.has(k)&&!stl.includes(k)&&lofBlock(active,LO.siegeA(active,A),active,x,y))col=['rgba(150,45,45,.36)','#c96a62']; // no clear shot there
     if(col)poly(HX,col[0],col[1],2);
@@ -3470,7 +3478,7 @@ function askMenu(){
   if(!on){if(el.style.display!=='none'){el.style.display='none';el.innerHTML='';el.dataset.h=''}return}
   const c0=mode==='move'?moveCost(active):mode==='step'?0:cost(active,mode),ap=c0?` · ${c0} AP`:' · free';
   const at0=preview.unit||(preview.x!==undefined?preview:active),h=HITS.find(q=>q.x===at0.x&&q.y===at0.y);if(!h)return;
-  const html=(!t?`<button role="menuitem" onclick="confirmAct()">${isMove(mode)?'Move here':'Confirm'}${ap}</button>`:`<button role="menuitem" onclick="confirmAct('follow')">${t===active?'Follow me':'Follow '+esc(t.n)}</button><button role="menuitem" onclick="confirmAct('spot')">This spot</button>`)+'<button role="menuitem" onclick="cancelAct()">Cancel</button>';
+  const html=(!t?`<button role="menuitem" onclick="confirmAct()">${isMove(mode)?(warpOdds()===null?'Move here':'Teleport'+(warpOdds()<100?` · ${warpOdds()}%`:'')):'Confirm'}${ap}</button>`:`<button role="menuitem" onclick="confirmAct('follow')">${t===active?'Follow me':'Follow '+esc(t.n)}</button><button role="menuitem" onclick="confirmAct('spot')">This spot</button>`)+'<button role="menuitem" onclick="cancelAct()">Cancel</button>';
   if(el.dataset.h!==html||!el.innerHTML){el.innerHTML=html;el.dataset.h=html}
   el.style.display='flex';
   const bw=$('bw'),cv=$('cv'),box=bw.getBoundingClientRect(),c=cv.getBoundingClientRect(),R=FXP?FXP.R:24,w=el.offsetWidth,hh=el.offsetHeight,m=8;
@@ -3531,8 +3539,8 @@ function aiWalk(u,foes){
   while(pq.length){let bi=0;for(let i=1;i<pq.length;i++)if(pd.get(pq[i][0]+','+pq[i][1])<pd.get(pq[bi][0]+','+pq[bi][1]))bi=i;const [x,y]=pq.splice(bi,1)[0],k0=x+','+y;if(pdDone.has(k0))continue;pdDone.add(k0);const d=pd.get(k0);for(const [nx,ny] of nbrs(x,y)){const k=nx+','+ny;if(!inb(nx,ny)||pdDone.has(k)||ROCKS.includes(k)||(GATE&&u.team===GATE.team&&gateAt(nx,ny))||LO.wallBlocks(walls,nx,ny,u.team)||!canStep(nx,ny,x,y,pdJ))continue;pdSet(k,d+TER.stepCost(nx,ny,x,y),nx,ny)}for(const l of hops(u,x,y,pdJ)){const k=l.x+','+l.y;if(pdDone.has(k)||ROCKS.includes(k)||LO.wallBlocks(walls,l.x,l.y,u.team)||Math.abs(GAME_TERRAIN.free(ht(l.x,l.y)-ht(x,y)))>pdJ)continue;pdSet(k,d+l.n+TER.rise(ht(l.x,l.y),ht(x,y)),l.x,l.y)}}
   return (x,y)=>{const v=pd.get(x+','+y);return v===undefined?-1:v};
 }
-function aiEnv(){return {mayWait:!OBJ&&!GATE,EFX:window.GAME_EFFECTS,AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,abBonus,abMult,abPct,act:camAct,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,byWinch,petOf,pushPath,reach,reviveSpots,riftTileOk,rifts,rods,shareAt,shoreSteps,slipMap,sp,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walls,wells,wet,wilds,
-  seq:(x,f)=>Promise.resolve(x).then(f),openGateBy:u=>{spent+=AB.open_gate.c;openGate(u);checkEnd()},walkDist:aiWalk,reachSafe:u=>reach(u,moveRange(u),0,hzAvoid()),
+function aiEnv(){return {mayWait:!OBJ&&!GATE,EFX:window.GAME_EFFECTS,AB,AI_OWN,CR,GATE,H,HZ,LO,NEG,ROUND,SH,TR,TURN,W,abBonus,abMult,abPct,act:camAct,aiConfused,aimSpec,alive,aoeFootprint,areaUnits,at,blockReason,canHit,canStep,corpseAims,corpses,cost,covers,dashCells,dist,effP,enchantOfCast,flank,gateShut,groundTargeted,hidden,holyGround,ht,hzRisk,inRange,inb,isBlocked,jumpOf,leapMap,left,lofBlock,manaCost,moveCost,moveTo,nbrs,noStop,noteAbility,onTiles,byWinch,petOf,pushPath,reach:(u,...a)=>a.length?reach(u,...a):moveMap(u),reviveSpots,riftTileOk,rifts,rods,shareAt,shoreSteps,slipMap,sp,standing,stepMap,storms,summon,summonTiles,targets,totemTileOk,totems,trapTileOk,traps,under,units,walls,wells,wet,wilds,
+  seq:(x,f)=>Promise.resolve(x).then(f),openGateBy:u=>{spent+=AB.open_gate.c;openGate(u);checkEnd()},walkDist:aiWalk,reachSafe:u=>moveMap(u,hzAvoid()),
   rockAt:(x,y)=>ROCKS.includes(x+','+y),leapTo:(u,x,y)=>{leapTo(u,x,y);render()}}}
 // Confused: acts on its own with a random attack, debuff, heal or buff on a random unit of EITHER team in range; with nothing in range it walks toward the nearest unit (lowest HP breaks ties).
 async function aiConfused(u,L){
@@ -3550,7 +3558,7 @@ async function aiConfused(u,L){
   if(plays.length){const [a,pool]=plays[Math.floor(Math.random()*plays.length)];await camAct(u,a,pool[Math.floor(Math.random()*pool.length)]);return true}
   if(L>=moveCost(u)&&!isBlocked(u,'move')&&!(CR.movement.standardMoveOncePerTurn&&u.hasMovedThisTurn)){
     let best=null,bd=n0.d;
-    for(const k of reach(u).keys()){const [x,y]=k.split(',').map(Number),d=dist({x,y},n0.f);if(d<bd){bd=d;best=[x,y]}}
+    for(const k of moveMap(u).keys()){const [x,y]=k.split(',').map(Number),d=dist({x,y},n0.f);if(d<bd){bd=d;best=[x,y]}}
     if(best){await moveTo(u,best[0],best[1]);return true}
   }
   return false;
@@ -3592,7 +3600,7 @@ async function guestTurn(u){
   if(u.gmode==='stay'||!u.goal||isBlocked(u,'move'))return;
   if(alive().some(f=>f.team!==u.team&&!f.obj&&dist(f,u)<=1))return;
   let best=null,bd=dist(u,{x:u.goal[0],y:u.goal[1]});
-  for(const k of reach(u).keys()){const [x,y]=k.split(',').map(Number),d=dist({x,y},{x:u.goal[0],y:u.goal[1]});if(d<bd){bd=d;best=[x,y]}}
+  for(const k of moveMap(u).keys()){const [x,y]=k.split(',').map(Number),d=dist({x,y},{x:u.goal[0],y:u.goal[1]});if(d<bd){bd=d;best=[x,y]}}
   if(best){await sleep(CR.ai.thinkDelayMs);await moveTo(u,best[0],best[1]);checkEnd()}
 }
 // Reinforcements: BATTLE.extras.spawns = [{ from (round, 2 or later), every, count, ramp, until, kinds:[class id | build], say }]. At each new round that matches,
@@ -3623,7 +3631,7 @@ function resolveWork(u,a,x,y){const o=units.find(q=>q.obj&&q.work&&q.x===x&&q.y=
   if(o.work.paced&&o.work.last===ROUND()){say(`${o.n} was worked this round already`);return}
   o.work.last=ROUND();o.work.done++;say(o.work.done>=o.work.times?`${u.n} finishes work on ${o.n}`:`${u.n} works ${o.n} (${o.work.done}/${o.work.times})`);EV({ev:'work',src:u.n,st:tm(u),tgt:o.n,n:o.work.done});checkEnd()}
 // The Warder follows its master's pack order: move, then one bite.
-function warderTiles(u){const tiles=[{x:u.x,y:u.y}];if(!isBlocked(u,'move'))for(const k of reach(u).keys()){const [x,y]=k.split(',').map(Number);tiles.push({x,y})}return tiles}
+function warderTiles(u){const tiles=[{x:u.x,y:u.y}];if(!isBlocked(u,'move'))for(const k of moveMap(u).keys()){const [x,y]=k.split(',').map(Number);tiles.push({x,y})}return tiles}
 function orderNow(o,pt,order){ // Beastlord orders: the Warder acts at once (simEngine orderNow)
   const foes=alive().filter(f=>f.team!==pt.team&&!hidden(f,pt)&&!LO.fears(pt,f));
   const r=LO.orderNow({owner:o,foes,tiles:warderTiles(pt),dist,flankAt:(p,f)=>{const x=pt.x,y=pt.y;pt.x=p.x;pt.y=p.y;const v=flank(pt,f);pt.x=x;pt.y=y;return v}},pt,order);
@@ -3633,7 +3641,7 @@ function orderNow(o,pt,order){ // Beastlord orders: the Warder acts at once (sim
 }
 async function warderTurn(u){
   const o=u.owner,foes=alive().filter(f=>f.team!==u.team&&!hidden(f,u)&&!LO.fears(u,f));
-  const tiles=[{x:u.x,y:u.y}];if(!isBlocked(u,'move'))for(const k of reach(u).keys()){const [x,y]=k.split(',').map(Number);tiles.push({x,y})}
+  const tiles=[{x:u.x,y:u.y}];if(!isBlocked(u,'move'))for(const k of moveMap(u).keys()){const [x,y]=k.split(',').map(Number);tiles.push({x,y})}
   const P=o&&LO.warderPlan({owner:o,foes,tiles,dist,flankAt:(p,f)=>{const x=u.x,y=u.y;u.x=p.x;u.y=p.y;const v=flank(u,f);u.x=x;u.y=y;return v}},u);if(!P)return;
   await sleep(CR.ai.thinkDelayMs);
   if(P.x!==u.x||P.y!==u.y){await moveTo(u,P.x,P.y);render()}
