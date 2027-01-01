@@ -266,32 +266,30 @@
       props: [[5, 5, 'I'], [4, 5, 'C'], [6, 4, 'C'], [5, 7, 'C'], [2, 3, 'C'], [7, 8, 'C'], [1, 7, 'C'], [4, 3, 'n'], [6, 6, 'n'], [0, 0, 't'], [1, 1, 't'], [0, 4, 't'], [0, 9, 'b'], [1, 11, 't'], [8, 10, 'i'], [8, 1, 'i'], [8, 8, 'b']],
       P, E, extra: { paths: [[4, 9], [4, 8], [3, 7], [3, 6], [3, 5], [3, 4], [4, 2]] } }); }
 
-  // ---------------- Reedmarch: the cart causeway through reeds taller than a man, plank bridge over the cut, a stuck wagon
-  { const P = rows(5, 8, 10, 11), E = rows(4, 7, 0, 1), bar = [[1, 5], [2, 5], [1, 6], [2, 6]];
-    const water = rows(0, 11, 5, 6).filter(([x, y]) => !has(bar, x, y)).concat([[1, 3], [2, 3], [10, 3], [0, 4], [1, 4], [2, 4], [3, 4], [10, 4], [11, 4], [2, 7], [3, 7], [10, 7], [11, 7], [9, 3], [9, 4]]);
-    build('reed_marsh', { name: 'Reedmarch', theme: 'marsh',
-      ground: grid(12, 12, (x, y) => has(water, x, y) ? 'w' : 1),
-      buildings: [line('bridge', [[6, 5], [7, 5], [6, 6], [7, 6]], 1)],
-      props: [[0, 0, 'r'], [1, 1, 'r'], [3, 2, 'r'], [10, 0, 'r'], [11, 1, 'r'], [4, 3, 'r'], [9, 2, 'r'], [0, 8, 'r'], [1, 9, 'r'], [2, 9, 'r'], [10, 8, 'r'], [9, 9, 'r'], [10, 9, 'r'], [3, 11, 'r'], [11, 11, 'r'], [4, 4, 'r'], [9, 8, 'c'], [5, 4, 'L'], [8, 9, 'L'], [0, 10, 'd'], [3, 1, 'r'], [4, 8, 'r']],
-      P, E, extra: { paths: rows(6, 7, 0, 1, 2, 3, 4, 7, 8, 9, 10, 11) } }); }
+  // ---------------- Redmarch: a cart track through a red canyon, its north wall sheer but for one ramp; flat rocks to stand on, and the bones of what did not
+  build('reed_marsh', { name: 'Redmarch', theme: 'redrock',
+    ground: ['1BCD4444444444', '1BCD4444444444', '1BCD4444444444', '11111112111111', '11111111111111', '11111111111111', '11111111112111', '11121111111111', '11111111111111', '22222222221111', '22222222221111', '22222222221111'],
+    buildings: [],
+    props: [[6, 1, 'J'], [10, 0, 'C'], [13, 2, 'b'], [4, 2, 'b'], [5, 6, 'W'], [9, 7, 'c'], [12, 9, 'W'], [2, 10, 'd'], [7, 11, 'b'], [6, 9, 'x'], [13, 11, 'd']],
+    P: rows(0, 1, 4, 5, 6, 7), E: rows(12, 13, 4, 5, 6, 7) });
 
-  // ---------------- Obsidian Terraces: black glass stepping up to a long crest, sheer risers with a ramp at either end
+  // ---------------- The Red Terraces: red rock stepping up to a long crest, sheer risers with a ramp at either end
   { const P = rows(0, 1, 2, 3, 4, 5), E = rows(12, 13, 5, 6, 7, 8);
     const g = grid(14, 12, (x, y) => { const w = x + Math.round(Math.sin(y * .75) * .9), d = Math.abs(w - 6.5);
       if (x < 2 || x > 11) return 1;
       return (y === 1 || y === 10) ? 1 + Math.round(clamp((5.5 - d) * .5, 0, 2) * 2) / 2 : d < 1.6 ? 3 : d < 3.6 ? 2 : 1; });
-    build('obsidian_terraces', { name: 'Obsidian Terraces', theme: 'obsidian', ground: g,
-      buildings: [line('basalt', [[6, 2], [7, 7]], 1), line('glass', [[6, 5], [7, 5], [6, 6], [5, 3], [8, 8]], 0)],
-      props: [[6, 4, 'G'], [7, 9, 'G'], [4, 2, 'k'], [9, 3, 'k'], [3, 7, 'k'], [10, 9, 'k'], [1, 8, 'G'], [12, 2, 'G'], [0, 0, 'b'], [13, 11, 'b'], [2, 10, 'k'], [11, 0, 'k']],
+    build('obsidian_terraces', { name: 'The Red Terraces', theme: 'redrock', ground: g,
+      buildings: [],
+      props: [[6, 4, 'S'], [7, 9, 'S'], [4, 2, 'b'], [9, 3, 'x'], [3, 7, 'b'], [10, 9, 'd'], [1, 8, 'S'], [12, 2, 'S'], [0, 0, 'b'], [13, 11, 'b'], [2, 10, 'd'], [11, 0, 'W']],
       P, E }); }
 
-  // ---------------- Molten Run: a river of slow fire; the orcs' bone arch, and the stones they cross on dares
+  // ---------------- Rust Run: a dry riverbed of red grit, the orcs' bone arch over it, where they race their wolves on dares
   { const P = rows(0, 1, 6, 7, 8, 9), E = rows(12, 13, 0, 1, 2, 3), river = (x, y) => lineD(x, y, [[4, 0], [6, 4], [11, 9]]) < 1.35;
-    const stones = rows(0, 13, 8).filter(([x, y]) => river(x, y)), span = rows(0, 13, 3).filter(([x, y]) => river(x, y));
-    build('molten_run', { name: 'Molten Run', theme: 'volcanic',
-      ground: shape(14, 10, (x, y) => has(stones, x, y) ? 1 : river(x, y) ? 'l' : 1 + Math.max(0, 1.5 - Math.min(spot(x, y, 10, 3), spot(x, y, 2, 2)) * .5), [[P, 1], [E, 1], [span.map(([x, y]) => [x - 1, y]).slice(0, 1).concat([[span[span.length - 1][0] + 1, 3]]), 1]]),
+    const span = rows(0, 13, 3).filter(([x, y]) => river(x, y));
+    build('molten_run', { name: 'Rust Run', theme: 'redrock',
+      ground: shape(14, 10, (x, y) => river(x, y) ? '0' : 1 + Math.max(0, 1.5 - Math.min(spot(x, y, 10, 3), spot(x, y, 2, 2)) * .5), [[P, 1], [E, 1], [span.map(([x, y]) => [x - 1, y]).slice(0, 1).concat([[span[span.length - 1][0] + 1, 3]]), 1]]),
       buildings: [line('bone', span.slice(0, 1).concat(span.slice(-1)), .5), line('bone', span.slice(1, -1), 1)].filter(b => b[1].length).map(([k, t]) => [k, t.map(([x, y, h]) => [x, y, h + 1])]),
-      props: [[3, 2, 'W'], [10, 2, 'J'], [2, 4, 'x'], [13, 9, 'v'], [0, 0, 'b'], [1, 0, 'b'], [12, 5, 'x'], [3, 9, 'v'], [13, 6, 'b'], [0, 3, 'f'], [11, 4, 'f'], [8, 0, 'b']],
+      props: [[3, 2, 'W'], [10, 2, 'J'], [2, 4, 'x'], [0, 0, 'b'], [1, 0, 'b'], [12, 5, 'x'], [13, 6, 'b'], [0, 3, 'f'], [11, 4, 'f'], [8, 0, 'b']],
       P, E }); }
 
   // ---------------- The Cooling Fields: orc smallholdings on the new black ground, green plots between seams that still glow

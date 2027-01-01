@@ -3,15 +3,14 @@
    Creatures the zone's road fights did not have are in them now, less often (`less`, encounters.js). */
 (function () {
   function go() {
-    const C = window.GAME_CAMPAIGN, D = window.GAME_DATA, K = C && C.FIRST_KIT; if (!K || !K.zone || C.FIRST.reed_marsh) return false;
+    const C = window.GAME_CAMPAIGN, K = C && C.FIRST_KIT; if (!K || !K.zone || C.FIRST.reed_marsh) return false;
     const { say, nar, face, T, classLine, partyOf, dress, one, opt, come, look, SEAM, zone, roadTo, beast } = K;
     const orc = { race: 'orc' }, goblin = { race: 'goblin' }, foe = (race, primary, name, sex) => ({ primary, name, race, sex: sex || 'm' });
     const at = (c, where) => Object.assign({}, c, where), gone = { off: true };
-    const ground = (map, theme, heights) => { const M = D.maps[map]; if (theme) M.theme = theme; if (heights) { M.heights = M.heights.map(r => r.slice()); Object.entries(heights).forEach(([k, h]) => { const [x, y] = k.split(','); M.heights[y][x] = h; }); } return map; };
 
     // ===================================================== The orc lands =====================================================
     const carter = one('carter', 'A carter', 'warrior', 'f', [7, 3], 'left', orc);
-    zone('reed_marsh', { fight: true, beasts: true, map: ground(dress('first_reed_marsh', 'giants_tooth', { '8,4': '{' }), 'redrock', { '7,3': 2 }), name: 'What feels feet', faction: 'wild', text: 'The sand dimples in a line, and the line is coming closer.',
+    zone('reed_marsh', { fight: true, beasts: true, map: dress('first_reed_marsh', 'reed_marsh', { '8,4': '{' }), name: 'What feels feet', faction: 'wild', text: 'The sand dimples in a line, and the line is coming closer.',
       foes: [beast('scorpion', 'Red Scorpion'), beast('scorpion', 'Red Scorpion'), beast('scorpion', 'Red Scorpion')],
       P: [[3, 4], [2, 4], [3, 3], [1, 4], [1, 3], [4, 3], [0, 4], [0, 3]], E: [[6, 4], [8, 3], [9, 4], [10, 3], [10, 4], [11, 4], [11, 3], [12, 4]] }, {
       from: [0, 5], cast: [carter],
@@ -36,9 +35,8 @@
           opt('They are not coming back.', say('sweeper', 'You have said it to my face. Good. Nobody else has dared. Now move. You are on the clean part.'))),
         say('sweeper', (r ? r + ' is that way. ' : '') + 'Walk where it is hard. Where it is soft, there is a chimney.'), face('sweeper', 'down'), nar('When you look back, you cannot see the woman for the dust. You can hear the broom.')]; } });
 
-    const spires = Object.fromEntries(Object.entries(D.maps.obsidian_terraces.props).map(([k, v], i) => [k, v === 'b' ? 'b' : i % 3 ? null : 'S']));   // the same steps, as red rock
     const hunter = one('hunter', 'A hunter', 'berserker', 'f', [5, 6], 'left', orc);
-    zone('obsidian_terraces', { fight: true, beasts: true, map: ground(dress('first_obsidian_terraces', 'obsidian_terraces', spires), 'redrock'), name: 'It had a mate', faction: 'wild', text: 'Something heavy is coming down the steps. It is looking for whoever did that.',
+    zone('obsidian_terraces', { fight: true, beasts: true, name: 'It had a mate', faction: 'wild', text: 'Something heavy is coming down the steps. It is looking for whoever did that.',
       foes: [beast('basilisk', 'The Mate'), beast('sun_scorpion', 'Sun Scorpion'), beast('sun_scorpion', 'Sun Scorpion')],
       P: [[3, 6], [2, 5], [3, 5], [2, 6], [2, 4], [1, 6], [1, 5], [3, 4]], E: [[8, 6], [7, 4], [7, 8], [8, 5], [8, 8], [9, 6], [9, 5], [9, 7]] }, {
       from: [0, 7], cast: [at(hunter, { at: [6, 6], off: true })],
@@ -53,9 +51,8 @@
         T(opt('Show us where yours fell. We will say we saw it.', say('hunter', 'You would lie for me? That is a terrible thing to offer. Thank you. No.')), opt('Show us the body.', say('hunter', 'The body. The body! It is still up there! Help me up! Help me up the steps!')),
           opt('We had help. It was tired.', say('hunter', 'Ha! It was tired. Yes. I will take that.')))] });
 
-    const dry = Object.fromEntries(Object.entries(D.maps.molten_run.props).filter(([, v]) => v === 'l' || v === 'v').map(([k]) => [k, null]));   // a riverbed with nothing in it
     const crowd = [[5, 5], [7, 4], [5, 9], [8, 9]].map((xy, i) => one('crowd' + i, 'A young orc', ['squire', 'scout', 'warrior', 'rogue'][i], i % 2 ? 'f' : 'm', xy, i < 2 ? 'down' : 'up', orc));
-    zone('molten_run', { fight: true, map: ground(dress('first_molten_run', 'molten_run', dry), 'redrock'), name: 'Nobody walks the Run', faction: 'outlaws', text: 'They said fine! Everybody heard it!',
+    zone('molten_run', { fight: true, name: 'Nobody walks the Run', faction: 'outlaws', text: 'They said fine! Everybody heard it!',
       foes: [foe('orc', 'berserker', 'Dare-leader'), foe('orc', 'squire', 'His Cousin'), foe('orc', 'rogue', 'Loudest Friend', 'f')],
       P: [[3, 7], [2, 7], [3, 6], [2, 6], [2, 8], [3, 8], [1, 7], [1, 6]], E: [[7, 7], [8, 6], [7, 8], [8, 7], [9, 6], [9, 7], [10, 7], [9, 8]] }, {
       from: [0, 8], foes: gone, lead: 'Dare-leader', cast: crowd,
