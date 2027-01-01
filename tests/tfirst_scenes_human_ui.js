@@ -1,12 +1,15 @@
 // The human wild zones' first-visit scenes, each played in the real game: the class line, the fight starting where the scene stopped, the last words, and the guided first fight in the Golden Reach.
-// SET=lands (tfirst_scenes_lands_ui.js) plays the other lands' zones and every border instead. Run with serve.js. ONLY=<place,...> plays some; SHOTS=<folder> saves pictures.
+// SET=lands (tfirst_scenes_lands_ui.js) plays the elven, dwarven and Iceflow zones and every border instead, SET=south (tfirst_scenes_south_ui.js) the orc and goblin zones. Run with serve.js. ONLY=<place,...> plays some; SHOTS=<folder> saves pictures.
 const {chromium}=require('playwright');let fails=0;const ok=(n,c,i)=>{console.log((c?'PASS ':'FAIL ')+n+(c||i===undefined?'':'  ['+JSON.stringify(i)+']'));if(!c)fails++};
 const Z={golden_reach:['',/Home's|eleven gold/,/ledger/],beacon_hill:['',/counting chimneys/],hollow_fields:['cleric',/Say 'em loud/],muster_field:['',/That's ink/,/names wrote down/],signal_tower:['',/marchin' the wrong way/,/stacked and dry/],
   lowmeadows:['beastlord',/Then you tell 'em/,/never looked back/],hungry_mile:['',/chairs scrape/,/It was always ash/],greycrown_peak:['druid',/Tell it I've stopped/,/ask for somebody else/],mirefen:['rogue',/other forty/,/Good for her/],
   fogwater:['cleric',/that in writing/,/"Paid\."/],bargemans_cairn:['',/picks up her stone/],long_stair:['',/counting again/],pyre_field:['wizard',/beside your foot/,/For the record/]};
 const LANDS={dewfall_glade:['',/right-handed man/],elderwood:['druid',/very polite/],glass_hollow:['',/in sales|ever so sorry|All of it/,/put it back!/],greatwood:['',/your name, Rowan/,/always this quiet/],ember_gallery:['',/very small sock/],brazier_peak:['',/taste of|made of roof/,/Nobody is angry/],
   giants_tooth:['',/tidy up/,/fewest boots/],snowmelt_tarn:['',/Nine hundred and eight/],frostmarch:['',/door to open/,/your mam/],last_cairn:['',/breathes in/,/spelled it wrong/]};
-if(process.env.SET==='lands'){Object.keys(Z).forEach(k=>delete Z[k]);Object.assign(Z,LANDS)}
+const SOUTH={reed_marsh:['',/feel feet|Under\./,/better than it was/],ashfall_reach:['',/hear the broom/],obsidian_terraces:['',/had a mate/,/slow on the left/],molten_run:['',/Nobody walks the Run/,/tooth loose/],warbanner_hill:['',/pole free/],ash_stair:['shaman',/Oh, no/,/That one was mine/],
+  vent_of_the_dead:['necro',/it says: "Rowan\."[^]*kindest thing/],cooling_fields:['',/Take them!/,/thought of worms/],saltmere:['',/not reed beds/,/not hurting my husband/],quicklime_pits:['',/a bookkeeper!/,/added it up right/],rotwood:['',/Forty-eight\./,/Forty-seven\./],the_sump:['rogue',/your gran/,/Please return/],
+  sulphur_springs:['alchemist',/lovely thing/],bone_bridge:['',/like being carried/],leech_ford:['',/SALE'S OFF/,/TOWELS/],mist_trail:['',/Mind the puddle/]};
+if(process.env.SET){Object.keys(Z).forEach(k=>delete Z[k]);Object.assign(Z,process.env.SET==='south'?SOUTH:LANDS)}
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:1.5,hasTouch:true}),errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.addInitScript(()=>localStorage.setItem('coc_text','3'));await p.goto(process.env.GAME_URL||'http://localhost:8766/index.html');await p.waitForTimeout(3000);
 const shot=async n=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/'+n+'.png'})};

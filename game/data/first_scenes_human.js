@@ -15,7 +15,7 @@
     // a zone: X is its C.FIRST entry; S its scenes { time, party (quiet: where they stand), from (where they walk in), cast, foes (how the fight's units stand at first), lead (what the talk calls their leader), steps(st), again, won }
     function zone(id, X, S) {
       F[id] = Object.assign({ scene: 'first_' + id, map: id }, X); if (!X.fight) F[id].road = true;
-      if (X.map) D.maps[X.map].spawns = { P: X.P, E: X.E };
+      if (X.map && X.fight) D.maps[X.map].spawns = { P: X.P, E: X.E };
       const base = { map: F[id].map, place: C.NODES[id].name, time: S.time || 'Morning', raw: true }, tiles = X.P || S.party;
       const cast = st => typeof S.cast === 'function' ? S.cast(st) : S.cast || [], foes = (st, how) => X.fight ? foesOf(st, id, how).map((c, i) => i || !S.lead ? c : Object.assign(c, { name: S.lead })) : [];
       C.SCENES['first_' + id] = Object.assign({}, base, { cast: st => company(tiles, { off: true }).concat(foes(st, S.foes || { off: true }), cast(st)), steps: st => S.steps(st, enter(S.from, tiles)) });

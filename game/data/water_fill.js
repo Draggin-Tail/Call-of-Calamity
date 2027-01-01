@@ -5,7 +5,7 @@
   const D = window.GAME_DATA; if (!D || !D.maps) return;
   const ROWS = {
     // marshes, fens and swamps
-    sunken_causeway: [1, 3], lowmeadows: [1, 1, 'gentle'], mirefen: [1, 2], fogwater: [1, 3, 'beach'], bargemans_cairn: [1, 3], reed_marsh: [1, 2, 'gentle'],
+    sunken_causeway: [1, 3], lowmeadows: [1, 1, 'gentle'], mirefen: [1, 2], fogwater: [1, 3, 'beach'], bargemans_cairn: [1, 3],
     rotwood: [1, 2, 'beach'], bone_bridge: [2, 3], mist_trail: [1, 1], road_marsh_a: [1, 2], road_marsh_b: [1, 1, 'gentle'],
     // pools, brooks and coast
     dewfall_glade: [1, 1, 'steps'], heartwood_poachers: [1, 1, 'steps'], road_forest_a: [1, 1], saltmere: [1, 1], quicklime_pits: [2, 3],
