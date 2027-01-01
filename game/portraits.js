@@ -351,7 +351,10 @@
   const NIMG = {};
   // "Osric's man" or "Harrow's clerk" is someone else
   const NPC_OTHERS = /\b(Voss|Harrow|Osric|Corisande|Ilvane|Thorne|Crane|Agathe|Old Standard|Hask|Wil|Brielle|Harte|Teodor|Marsh|Vell|Rook|Kit|Nell|Tobin|Aldo|Aldric|Corley|Maren|Tobb|Wen|Dov|Ysolde)['’]s\b/;
-  const npcOf = name => { if (!name || NPC_OTHERS.test(name)) return null; for (const k in NPC) if (NPC[k].test(name)) return RELIC[k] && RELIC_OTHERS.test(name) ? null : k; return null; };
+  // People of the relic chapter met before anyone says who they are (data/strangers.js): an exact plain name, and whose picture it wears.
+  const UNNAMED = { 'The man on the stone': 'herald_crier', 'The barefoot man': 'aldous',
+    'Ash Hood': 'herald_listener', 'The lantern woman': 'vigil_watcher_f', 'The lantern man': 'vigil_sentinel' };
+  const npcOf = name => { if (UNNAMED[name]) return UNNAMED[name]; if (!name || NPC_OTHERS.test(name)) return null; for (const k in NPC) if (NPC[k].test(name)) return RELIC[k] && RELIC_OTHERS.test(name) ? null : k; return null; };
   // a unit's own art: a comrade's id first (design/comrade_classes.md: their own bust and figure in any class, whatever their name), else the name
   const artOf = (u, b) => { const c = (b && b.comrade) || (u && (u.comrade || (u.build && u.build.comrade))); if (c && NPC[c]) return c;
     const k = npcOf((b && b.name) || (u && (u.n || u.name))); return NPC_F.includes(k) && (isFem(u) || isFem(b)) ? k + '_f' : k; };

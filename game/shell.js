@@ -1103,7 +1103,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     function choices() { return h('div', { class: 'ch' }, (o.choices || []).map(c => c.need ? h('small', { text: c.label + ' \u2014 ' + c.need + '.' })
       : [btn(c.label, e => { e.stopPropagation(); if (TK === T) c.fn(); }, (c.pri ? 'pri ' : '') + (c.heard ? 'heard ' : '') + 'full'), c.sub ? h('small', { text: c.sub }) : null])); }
     function show(i) {
-      T.i = i; const l = lines[i] || { who: null, text: '' }, last = i >= lines.length - 1, src = l.who && window.PORT && PORT.npcSrc ? PORT.npcSrc(l.who) : '';
+      T.i = i; const l = lines[i] || { who: null, text: '' }, last = i >= lines.length - 1, src = l.src || (l.who && window.PORT && PORT.npcSrc ? PORT.npcSrc(l.who) : '');
       dlg.className = 'tk-dlg' + (l.who ? '' : ' nar'); dlg.innerHTML = '';
       const sh = h('span', { class: 'sh' }), hd = h('span', { class: 'hd', text: l.text });
       dlg.append(src ? h('div', { class: 'pt' }, h('img', { src, alt: '' })) : '', h('div', { class: 'tx' }, l.who ? h('b', { class: 'nm', text: l.who }) : null, h('p', null, sh, hd), last && (o.choices || []).length ? choices() : null), last && (o.choices || []).length ? '' : h('i', { class: 'more', text: '\u25bc' }));
@@ -2482,6 +2482,6 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       h('div', { class: 'dim', style: 'margin-top:14px', text: S.storageOk() ? 'Saves are kept in this browser. Download a file to keep a backup.' : 'Browser storage is blocked here: saves last only until you close this page. Download a file to keep your progress.' })));
   }
 
-  window.GAME_SHELL = { inspect, inspectClose, state: () => ST, render, playScene, talkState: tkState, talkTap: () => TK && TK.tap(), _ownerField: () => ({ builds: ownerField.builds, key: ownerField.key }), showOnMap, nodeSheet: id => nodeSheet(id), factionSheet: f => factionSheet(f), openJournal: sub => { if (window.GAME_STORY_SCREENS) window.GAME_STORY_SCREENS.close(); jTab = sub || 'quests'; tab = 'quests'; render(); }, pathTo, travelPath: p => travel(p), fightHere: () => { hereFight = true; runBattle('wander', null); }, open: () => { showShell(true); }, _brief: briefing, _set: s => { ST = s; view = 'game'; } };
+  window.GAME_SHELL = { inspect, inspectClose, state: () => ST, render, playScene, talkScene, closeTalk, talkState: tkState, talkTap: () => TK && TK.tap(), _ownerField: () => ({ builds: ownerField.builds, key: ownerField.key }), showOnMap, nodeSheet: id => nodeSheet(id), factionSheet: f => factionSheet(f), openJournal: sub => { if (window.GAME_STORY_SCREENS) window.GAME_STORY_SCREENS.close(); jTab = sub || 'quests'; tab = 'quests'; render(); }, pathTo, travelPath: p => travel(p), fightHere: () => { hereFight = true; runBattle('wander', null); }, open: () => { showShell(true); }, _brief: briefing, _set: s => { ST = s; view = 'game'; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();
