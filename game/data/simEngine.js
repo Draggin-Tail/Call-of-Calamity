@@ -210,6 +210,8 @@ window.GAME_DATA = window.GAME_DATA || {};
     for (const i of order) { if (i === i0 || occ[i]) continue; if (scent && dd[i] > mv0 && !scent.ok(i % W, (i - i % W) / W)) continue; const path = []; for (let c = i; c >= 0; c = prev[c]) path.unshift([c % W, (c - c % W) / W]); const [kx, ky] = path[path.length - 1]; if (riftAtHex(kx, ky)) { const l = riftLand(u, kx, ky, path[path.length - 2]); if (!l || !LD().fearOk(scare, u, l[0], l[1], dist)) continue; } out.set(key[i], path.slice(1)); }
     return out;
   }
+  // where a Move can take it: on foot, or straight there with Teleport (only the sure hexes: nobody gambles here)
+  const moveMap = u => LD().pv.warps(u) ? LD().pv.warpMap(u, W, H, moveRange(u), (x, y) => !rockAt(x, y) && !at(x, y) && !noStop(x, y) && !LD().wallBlocks(walls, x, y, u.team)) : reach(u);
   const stepMap = u => { if (u.freeStep && u.freeStep.leap) return leapMap(u); const o = new Map(); if (u.freeStep && !isBlocked(u, 'move')) for (const [k, v] of reach(u, 2)) { const [x, y] = k.split(',').map(Number); if (v.length === 1 && dist(u, { x, y }) === 1) o.set(k, v); } return o; };   // Skirmish: the free 1-hex step
   const leapMap = u => { const o = new Map(); if (isBlocked(u, u.freeStep.blink ? 'blink' : 'dash')) return o; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (!rockAt(x, y) && !at(x, y) && !noStop(x, y) && !LD().wallBlocks(walls, x, y, u.team) && dist(u, { x, y }) <= u.freeStep.leap && LD().fearOk(LD().fearOf(u), u, x, y, dist)) o.set(x + ',' + y, [[x, y]]); return o; };
   const slipMap = (u, a) => { const o = new Map(), A = LD().resolve(u, AB[a]); if (A.cartDrive) return o;   // the Carter's cart is in the game engine only
@@ -707,7 +709,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (A.selfFx) applyFx(u, A.selfFx);
       return;
     }
-    const amb = u.st.vanish > 0; u.nowhere = amb; u.st.vanish = 0;
+    const amb = u.st.vanish > 0; u.nowhere = amb; if (!A.keepsVanish) u.st.vanish = 0;
     const bld = !!A.bloodied && u.hp <= u.max * CR.resourceCosts.bloodiedThreshold;
     const aimed = tile || (t ? { x: t.x, y: t.y } : { x: u.x, y: u.y });
     const ground = groundTargeted(A), ctr = t || tile || { x: u.x, y: u.y }, hits = (!ground && t) ? [[t, 1]] : [], foes = alive().filter(f => (u.st.confused > 0 ? f !== u : f.team !== u.team) && f !== t);
@@ -1013,9 +1015,9 @@ window.GAME_DATA = window.GAME_DATA || {};
   const riftLand = (u, x, y, entry) => { const r = rifts.find(q => q.x === x && q.y === y && q.team === u.baseTeam); return r ? LD().riftLanding(rifts, r, entry, (a, b) => riftFreeSpot(u, a, b), nbrs) : null; };
   function riftStep(u, entry) { const to = rifts.length && riftLand(u, u.x, u.y, entry); if (!to) return; const r = rifts.find(q => q.x === u.x && q.y === u.y && q.team === u.baseTeam); u.x = to[0]; u.y = to[1]; if (r && r.owner === u) LD().shadeGain(u, 1); trapCheck(u); syncField(); }
   function moveTo(u, x, y, mcost = moveCost(u), mvr = moveRange(u), std = true, jb = 0, aid = null) { // std=false for dash abilities
-    const path = aid && AB[aid] && AB[aid].freeLeap ? [[x, y]] : reach(u, mvr, jb).get(x + ',' + y); LD().lawMoved(u);
+    const warp = std && !aid && LD().pv.warps(u), path = warp || aid && AB[aid] && AB[aid].freeLeap ? [[x, y]] : reach(u, mvr, jb).get(x + ',' + y); LD().lawMoved(u);
     spent += mcost; u.movedAny = true; if (!(aid && AB[aid].keepAim)) u.aim = 0; if (std) { u.hasMovedThisTurn = true; if (TEL) { const c = cls(u); if (c && !u.owner) c.moveAp += mcost; } }
-    const way = [[u.x, u.y]]; let ent = null; for (const [px, py] of path) { if (zoneCheck(u) || LD().rw.warn(u, { x: px, y: py })) break; ent = [u.x, u.y]; u.x = px; u.y = py; way.push([px, py]); if (u === active) u.hexMoved = (u.hexMoved || 0) + 1; if (trapCheck(u) || LD().nw.halt(u, ent) || moveTriggers(u) || over) break; }
+    const way = [[u.x, u.y]]; let ent = null; for (const [px, py] of path) { if (!warp && zoneCheck(u) || LD().rw.warn(u, { x: px, y: py })) break; ent = [u.x, u.y]; u.x = px; u.y = py; way.push([px, py]); if (u === active) u.hexMoved = (u.hexMoved || 0) + (warp ? dist({ x: ent[0], y: ent[1] }, u) : 1); if (warp && LD().pv.has(u, 'afterimage')) u.afterimg = true; if (trapCheck(u) || !warp && LD().nw.halt(u, ent) || moveTriggers(u) || over) break; }
     if (!over) standClear(u, way);
     if (u.hp > 0 && !over) riftStep(u, ent);
     if (u.hp > 0 && !over) fire('onMove', u, { byOwner: true });
@@ -1028,10 +1030,10 @@ window.GAME_DATA = window.GAME_DATA || {};
   function leapTo(u, x, y) { if (u === active) u.hexMoved = (u.hexMoved || 0) + dist(u, { x, y }); u.x = x; u.y = y; u.movedAny = true; u.aim = 0; trapCheck(u); syncField(); checkEnd(); }
   function aiStep(u) { return window.GAME_AI.step(aiEnv(), u); }
   function aiEnv() {
-    return { AB, CR, H, NEG, ROUND, SH, TURN, W, abBonus, abMult, abPct, act, aiConfused, aimSpec, alive, aoeFootprint, areaUnits, at, blockReason, canHit, corpseAims, corpses, cost, dashCells, dist, effP, enchantOfCast, flank, groundTargeted, hidden, holyGround, ht, inRange, inb, isBlocked, jumpOf, leapMap, left, lofBlock, manaCost, moveCost, moveTo, nbrs, noStop, noteAbility, petOf, pushPath, reach, reviveSpots, riftTileOk, rifts, rockAt, rods, shareAt, slipMap, sp, standing, stepMap, storms, summon, summonTiles, targets, totemTileOk, totems, trapTileOk, traps, units, walls, wells, wilds,
+    return { AB, CR, H, NEG, ROUND, SH, TURN, W, abBonus, abMult, abPct, act, aiConfused, aimSpec, alive, aoeFootprint, areaUnits, at, blockReason, canHit, corpseAims, corpses, cost, dashCells, dist, effP, enchantOfCast, flank, groundTargeted, hidden, holyGround, ht, inRange, inb, isBlocked, jumpOf, leapMap, left, lofBlock, manaCost, moveCost, moveTo, nbrs, noStop, noteAbility, petOf, pushPath, reach: (u, ...a) => a.length ? reach(u, ...a) : moveMap(u), reviveSpots, riftTileOk, rifts, rockAt, rods, shareAt, slipMap, sp, standing, stepMap, storms, summon, summonTiles, targets, totemTileOk, totems, trapTileOk, traps, units, walls, wells, wilds,
       EFX: window.GAME_EFFECTS, LO: LD(), TR: TR(), AI_OWN: 1.5, GATE: null, mayWait: true, HZ: null, gateShut: () => false, byWinch: () => false, openGateBy: () => {}, hzRisk: () => 0, wet: () => 0, under: () => false, shoreSteps: () => new Map(),
       covers: (f, x, y) => f.x === x && f.y === y, onTiles: (f, tiles) => tiles.has(f.x + ',' + f.y), canStep: (...a) => TER.canStep(...a),
-      walkDist: (u, foes) => { const pd = walkMap(foes, jumpOf(u), u.team); return (x, y) => inb(x, y) ? pd[y * W + x] : -1; }, reachSafe: u => reach(u),
+      walkDist: (u, foes) => { const pd = walkMap(foes, jumpOf(u), u.team); return (x, y) => inb(x, y) ? pd[y * W + x] : -1; }, reachSafe: u => moveMap(u),
       seq: (x, f) => f(x), trace: window.AI_TRACE || null,
       leapTo };
   }
@@ -1052,7 +1054,7 @@ window.GAME_DATA = window.GAME_DATA || {};
     if (plays.length) { const [a, pool] = plays[Math.floor(Math.random() * plays.length)]; act(u, a, pool[Math.floor(Math.random() * pool.length)]); return true; }
     if (L >= moveCost(u) && !isBlocked(u, 'move') && !(CR.movement.standardMoveOncePerTurn && u.hasMovedThisTurn)) {
       let best = null, bd = n0.d;
-      for (const k of reach(u).keys()) { const [x, y] = k.split(',').map(Number), d = dist({ x, y }, n0.f); if (d < bd) { bd = d; best = [x, y]; } }
+      for (const k of moveMap(u).keys()) { const [x, y] = k.split(',').map(Number), d = dist({ x, y }, n0.f); if (d < bd) { bd = d; best = [x, y]; } }
       if (best) { moveTo(u, best[0], best[1]); return true; }
     }
     return false;
@@ -1060,7 +1062,7 @@ window.GAME_DATA = window.GAME_DATA || {};
 
   // ------------------------------------------------------------------ turn order and the battle loop (index.html advance / nextTurn / endTurn)
   const evSort = (a, b) => (Math.abs(a.t - b.t) > 1e-9 ? a.t - b.t : 0) || a.p - b.p || a.team - b.team;
-  function warderTiles(u) { const tiles = [{ x: u.x, y: u.y }]; if (!isBlocked(u, 'move')) for (const k of reach(u).keys()) { const [x, y] = k.split(',').map(Number); tiles.push({ x, y }); } return tiles; }
+  function warderTiles(u) { const tiles = [{ x: u.x, y: u.y }]; if (!isBlocked(u, 'move')) for (const k of moveMap(u).keys()) { const [x, y] = k.split(',').map(Number); tiles.push({ x, y }); } return tiles; }
   function warderFlankAt(u) { return (p, f) => { const x = u.x, y = u.y; u.x = p.x; u.y = p.y; const v = flank(u, f); u.x = x; u.y = y; return v; }; }
   function orderNow(o, pt, order) {   // Beastlord orders: the Warder acts at once (index.html orderNow)
     const foes = alive().filter(f => f.team !== pt.team && !hidden(f, pt) && !LD().fears(pt, f));
@@ -1071,7 +1073,7 @@ window.GAME_DATA = window.GAME_DATA || {};
   }
   function warderTurn(u) {
     const o = u.owner, foes = alive().filter(f => f.team !== u.team && !hidden(f, u) && !LD().fears(u, f));
-    const tiles = [{ x: u.x, y: u.y }]; if (!isBlocked(u, 'move')) for (const k of reach(u).keys()) { const [x, y] = k.split(',').map(Number); tiles.push({ x, y }); }
+    const tiles = [{ x: u.x, y: u.y }]; if (!isBlocked(u, 'move')) for (const k of moveMap(u).keys()) { const [x, y] = k.split(',').map(Number); tiles.push({ x, y }); }
     const P = o && LD().warderPlan({ owner: o, foes, tiles, dist, flankAt: (p, f) => { const x = u.x, y = u.y; u.x = p.x; u.y = p.y; const v = flank(u, f); u.x = x; u.y = y; return v; } }, u); if (!P) return;
     if (P.x !== u.x || P.y !== u.y) moveTo(u, P.x, P.y);
     const A = u.hp > 0 && !over && LD().resolve(u, AB.spirit_bite), t = P.t;

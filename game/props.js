@@ -348,7 +348,7 @@ const TREES={snow:()=>'snowpine',highland:()=>'pine',deepwood:r=>r()<.55?'pine':
 // How tall the tallest version of each stands, in hex units. A person is 2.3 of them, a hex 1.7 across.
 const TALL={oak:5.6,bush:1.9,pine:6.6,birch:5.6,snowpine:6.3,dead:4.6,boulder:1.9,boulder_snow:1.9,reeds:1.8,stump:1.15,barrels:1.55,brazier:1.75,tent:3.5,banner:4,signpost:2.7,lantern:4,hay:3,logs:1.9,
   pillar:3.2,column:4.5,grave:1.6,bones:.95,standing:3.6,obelisk:4.7,cairn:2.3,ice:3.5,crystal:2.3,table:1.5,table_rough:1.45,table_round:1.45,table_stone:1.45,armchair:1.75,chair:1.6,stool:.85,altar:2,lectern:2.05,candles:2.75,throne:2.75,cupboard:2.1,wagon:3.9,
-  fountain:2.3,fountain_top:2.3,fountain_lion:2.7,crates_a:1.95,crates_b:2,well_tile:3.5,well_moss:3.5,well_iron:3.6,well_brick:3.7,cart_pies:4.55,cart_fruit:4.41,cart_soup:4.25,cart_spice:4.46,cart_bread:4.25,handcart:2.53,elk:3.3,frozen:1.9,brazier_cold:4.2,chest:1.25,sprout:1.5,sack:1.9,wagon_cover:4.98,stall_red:4.63,stall_blue:4.63,winch:1.42,winch_iron:1.46,holy_well:2.5,lamp_pillar:4,broken_arch:3.9,burned_house:4.4,left_behind:1.05,relic_things:.85},NV={wagon:3,elk:3,brazier_cold:1,chest:1,sprout:1,sack:1}; // NV: versions, where a strip has another number than its letter
+  fountain:2.3,fountain_top:2.3,fountain_lion:2.7,crates_a:1.95,crates_b:2,well_tile:3.5,well_moss:3.5,well_iron:3.6,well_brick:3.7,cart_pies:4.55,cart_fruit:4.41,cart_soup:4.25,cart_spice:4.46,cart_bread:4.25,handcart:2.53,goose:1.75,elk:3.3,frozen:1.9,brazier_cold:4.2,chest:1.25,sprout:1.5,sack:1.9,wagon_cover:4.98,stall_red:4.63,stall_blue:4.63,winch:1.42,winch_iron:1.46,holy_well:2.5,lamp_pillar:4,broken_arch:3.9,burned_house:4.4,left_behind:1.05,relic_things:.85},NV={wagon:3,elk:3,brazier_cold:1,chest:1,sprout:1,sack:1}; // NV: versions, where a strip has another number than its letter
 // Props that turn with the board (user, 2026-12-24): a strip of three views of one thing, its front to the lower left, straight left and to the
 // upper left; the right-hand views are these mirrored. The number: where in the frame's height the middle of its tile lies (printed by build.py).
 const TURN={fountain:.712,fountain_top:.712,fountain_lion:.783,crates_a:.759,crates_b:.759,well_tile:.858,well_moss:.826,well_iron:.861,well_brick:.819,cart_pies:0.791,cart_fruit:0.799,cart_soup:0.831,cart_spice:0.793,handcart:0.806,
@@ -373,6 +373,8 @@ const PICS={t:[6,.2,(E,r)=>(TREES[E.theme]||(WET.has(E.theme)?WETT:r=>{const k=r
   hay_cart:[3,.9,()=>['wagon',[2]],{sh:1.7}],
   // first-visit scenes (tools/props/frozen.py): people who sat down in the snow, and the great brazier with its fire gone
   frozen:[4,.45,E=>['frozen',[(E.x*2+E.y)%4]],{sh:.9,nf:1}],brazier_cold:[1,.5,()=>'brazier_cold',{sh:1.6,nf:1}],
+  // the Keep's petition queue (tools/props/goose.py)
+  goose:[1,.3,()=>'goose',{sh:.5,nf:1}],
   // (tools/props/fens.py) a shut chest, the Burnt Fields' one turnip, a sack with somebody in it
   chest:[1,.42,()=>'chest',{sh:.9,nf:1}],sprout:[1,.3,()=>'sprout',{sh:.4,nf:1}],sack:[1,.35,()=>'sack',{sh:.8,nf:1}],
   // a wagon that moves in a scene (seen from one side only) is the hay one, or the covered one under its driver

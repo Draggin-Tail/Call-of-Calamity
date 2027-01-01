@@ -423,7 +423,7 @@ function step(E,u){
     if(A.coat){const v=coatValue(a,A);if(v>0)C.push([v,()=>act(u,a,u),a]);continue}
     if(A.k==='rift'){const p=riftPlan(a,A);if(p)C.push([p[0],()=>act(u,a,null,p[1]),a]);continue}
     if(A.linkAlly){const cur=LO.linkOf(u),now=cur?linkNeed(cur):0;for(const t of targets(u,a)){const v=cur?linkNeed(t)-now-3:linkNeed(t)+3;if(v>1)C.push([Math.min(14,v),()=>act(u,a,t),a])}continue}
-    if(A.contract){if(u.contract&&u.contract.hp>0&&u.contract.st.contract>0||amb)continue;for(const t of pick(a,targets(u,a)))if(!t.totem&&dist(t,u)<=u.mv+3)C.push([6+(1-t.hp/t.max)*5+(t.max<=u.max*1.2?2:0),()=>act(u,a,t),a]);continue}
+    if(A.contract){if(u.contract&&u.contract.hp>0&&u.contract.st.contract>0||amb&&!A.keepsVanish)continue;for(const t of pick(a,targets(u,a)))if(!t.totem&&dist(t,u)<=u.mv+3)C.push([6+(1-t.hp/t.max)*5+(t.max<=u.max*1.2?2:0),()=>act(u,a,t),a]);continue}
     if(A.freeLeap){const shot=u.ab.filter(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r>=AI.rangedMinRange).map(x=>LO.resolve(u,AB[x]));
       if(shot.length&&!(u.st.quick>0&&!near(u,1))){const worth=(x,y)=>{let b=0;for(const f of foes)if(!hidden(f,u)&&shot.some(S=>canHit(u,S,{x,y,st:u.st,size:u.size},f)))b=Math.max(b,2+Math.min(3,Math.max(0,ht(x,y)-ht(f.x,f.y)))*2.5);return b-foes.filter(f=>dist(f,{x,y})===1).length*4};
         let best=null,bv=worth(u.x,u.y)+2;for(const k of slipMap(u,a).keys()){const [x,y]=k.split(',').map(Number),v=worth(x,y)-hzRisk(x,y);if(v>bv){bv=v;best=[x,y]}}
@@ -613,7 +613,7 @@ function step(E,u){
     const upOver=(x,y)=>{if(!ranged)return 0;let b=0;for(const f of bold)if(dmgA.some(A=>canHit(u,A,{x,y,st:u.st,size:u.size},f)))b=Math.max(b,ht(x,y)-ht(f.x,f.y));return Math.min(AI.rangedHeightCap,Math.max(0,b))*AI.rangedHeightPerLevel};
     const score0=(x,y)=>{const hit=bold.some(f=>dmgA.some(A=>canHit(u,A,{x,y,st:u.st,size:u.size},f)));return(hit?AI.canHitScoreBonus+nd(x,y)+upOver(x,y):-nd(x,y))+(ins.kind||ins.hitRun?INS.tileBias(ins,u,{x,y},hit,ictx):0)+ht(x,y)*AI.heightScorePerLevel-(mad?0:hzRisk(x,y))-(holyGround.length&&holyGround.some(g=>g.x===x&&g.y===y&&g.team!==u.team)?8:0)-(wilds.length&&wilds.some(g=>g.x===x&&g.y===y&&(g.team!==u.baseTeam||g.kind==='thorn'||g.kind==='burn'))?8:0)};
     const score=(x,y)=>PLAN&&PLAN.waiting?planV(x,y)-LAMBDA*D(x,y)+ht(x,y)*AI.heightScorePerLevel-hzRisk(x,y):score0(x,y)+(mad?0:planV(x,y))-(EF&&!mad&&!inFight&&others.length?Math.max(0,Math.hypot(x-cx,(y-cy)*0.87)-2):0);   // closing in: keep with the side (phase 5)
-    const zRisk=path=>{let at0={x:u.x,y:u.y},n=0;for(const [px,py] of path){n+=LO.zoneStrikers(u,at0,alive(),dist,walls,ROUND()).length;at0={x:px,y:py}}return mad?0:n*35}; // walking out of a zone costs a blow
+    const zRisk=path=>{if(LO.pv.warps(u))return 0;let at0={x:u.x,y:u.y},n=0;for(const [px,py] of path){n+=LO.zoneStrikers(u,at0,alive(),dist,walls,ROUND()).length;at0={x:px,y:py}}return mad?0:n*35}; // walking out of a zone costs a blow
     if(u.aim>0&&bold.some(f=>!hidden(f,u)&&dmgA.some(A=>canHit(u,A,u,f)))){if(fin.length&&fin[0][0]>0.5){return seq(fin[0][1](),()=>true)}return false} // Aim is worth more than a better tile while a shot is on
     let best=null,bs=score(u.x,u.y);
     for(const [k,path] of mad?reach(u):reachSafe(u)){const [x,y]=k.split(',').map(Number);if(wet(x,y)===3)continue;const s=score(x,y)-zRisk(path);if(s>bs){bs=s;best=[x,y]}}

@@ -63,6 +63,7 @@ const RULES = [
   [/^data\/(first_scenes\w*|roads)\.js$/, 'tfirst_scenes tfirst_scenes_ui tfirst_scenes_human_ui tfirst_scenes_lands_ui tfirst_scenes_south_ui'],
   [/^data\/strangers\.js$/, 'tstrangers tstrangers_ui tscenes'],
   [/^data\/(dungeon_scenes|quest_scenes)\.js$/, 'tdungeon_scenes tdungeon_scenes_ui tscenes'],
+  [/^data\/first_scenes_capitals\.js$/, 'tfirst_scenes_capitals tfirst_scenes_capitals_ui tscenes'],
   [/^data\/rumor_finds\.js$/, 'trumor_finds trumor_finds_ui'],
   [/^data\/shop_unlocks\.js$/, 'tshop_unlocks tshop_unlocks_ui tloot tbands tmerchants'],
   [/^data\/merchants\.js$/, 'tmerchants tmerchants_ui trumor_finds'],

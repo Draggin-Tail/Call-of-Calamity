@@ -25,6 +25,10 @@ const turn=()=>{CUR=null;PV.turnStart(u)};
  units.length=0;units.push(m);m.max=100;m.hp=60;m.st.slow=3;active=m;PV.reset(PVENV);directLoss(m,15,null);ok('Not Today: cleansed and healed once',m.hp>45&&!m.st.slow,[m.hp,m.max]);const h=m.hp;m.hp=60;directLoss(m,15,null);ok('and only once',m.hp===45,m.hp)}
 setup();a.x=2;a.y=3;a.pas.add('shield_brother');ok('Shield Brother cuts damage to the one beside it',PV.cut(u)===10&&PV.cut(a)===10&&PV.cut(f)===0);a.y=7;ok('not at a distance',PV.cut(u)===0);
 setup('light_feet');f.st.holdline=3;f.wpn=LO.weaponOf('iron_sword')||f.wpn;ok('Light Feet leaves a zone unstruck',!LO.zoneStrikers(u,{x:3,y:3},alive(),dist,walls,1).length&&LO.zoneStrikers(a,{x:3,y:3},alive(),dist,walls,1).length===1);
+{setup();f.st.holdline=3;f.wpn=LO.weaponOf('iron_sword')||f.wpn;const z=()=>LO.zoneStrikers(u,{x:3,y:3},alive(),dist,walls,1).length,seen=z();u.st.vanish=2;const hid=z();u.st.marked=2;const mk1=z();u.st.marked=0;f.contract=u;const con=z();f.contract=null;ok('a Zone of Control does not strike a Vanished foe, unless Marked or its contract',seen===1&&hid===0&&mk1===1&&con===1,[seen,hid,mk1,con]);
+ const h=u.hp;await moveTo(u,1,3);ok('and it walks out unhurt and unseen',u.x===1&&u.hp===h&&u.st.vanish>0)}
+{setup();u.st.vanish=2;act1('sign_contract',f);ok('Sign Contract does not end Vanish',u.contract===f&&f.st.contract>0&&u.st.vanish>0);act1(u.attackId,f);ok('an attack still does',!u.st.vanish)}
+setup('light_feet');
 {placeTrap(f,'bear_trap',{x:2,y:3});u.x=2;const h=u.hp;trapCheck(u);ok('and springs no trap',u.hp===h&&traps.length===1)}
 {setup();const m=mk({primary:'scout',passives:['spotter'],gear:{}},'P',3,3);m.crit=0;m.ab=[m.attackId];units.push(m);u.x=1;u.y=1;f.st.vanish=2;ok('a vanished foe is hidden',hidden(f));active=m;CUR=null;act1(m.attackId,f,m);ok('Spotter: a foe it damages cannot hide',f.st.spotted>0&&!!f.st.vanish&&!hidden(f),f.st)}
 setup('lifted_spirits');a.hp=500;AB.mend&&act1('mend',a);ok('Lifted Spirits quickens the healed',a.st.quick>0);
@@ -89,8 +93,25 @@ setup();a.x=2;a.y=3;a.pas.add('serene_aura');u.st.slow=3;PV.fade(u,DEC,()=>{});o
 setup('death_rattle');LO.addDot(f,'poison',[3,7],null,null);f.st.slow=2;f.st.stun=1;f.hp=1;hit();ok('Death Rattle passes them on, not the Stun',g.st.poison&&g.st.poison.d===7&&g.st.slow===2&&!g.st.stun);
 setup('chain_reaction');g.x=5;g.y=3;CUR={u,a:'x'};f.st.static=3;f.stk={static:2};applyFx(f,{static:3});ok('Chain Reaction spreads Static',g.st.static>0);
 setup('tailwind');PV.used(u,AB.spark);ok('Tailwind',u.st.quick===2);
+// ---- Teleport (user, 2027-01-01)
+ok('Teleport costs 1,000 JP, the Wizard\'s other passives what they did',D.passives.teleport.jp===1000&&D.passives.standing_ritual.jp===250&&D.passives.teleport.teacher==='wizard');
+{const free=()=>{setup('teleport');u.mv=3;u.jump=1;a.x=9;a.y=9;a.hp=0;g.hp=0};free();
+ for(let y=0;y<H;y++)HT[y][4]=8;f.x=9;f.y=0; // a cliff across the map
+ const mm=moveMap(u),walk=reach(u),far=[...mm.odds].filter(([,p])=>p<100);
+ ok('it lands past a cliff that stops a walk',mm.odds.get('5,3')===100&&!walk.has('5,3'),[mm.odds.get('5,3')]);
+ ok('sure within Move, 10% less a hex beyond, none at 0',[...mm.odds].every(([k,p])=>{const [x,y]=k.split(',').map(Number),d=dist(u,{x,y});return p===100-10*Math.max(0,d-3)&&p>0})&&far.length>0,far.length);
+ await moveTo(u,5,3);ok('the Move takes it there',u.x===5&&u.y===3&&u.hasMovedThisTurn&&u.hexMoved===2&&spent===moveCost(u),[u.x,u.y,u.hexMoved,spent]);
+ free();const t=[...moveMap(u).odds].find(([,p])=>p===80)[0].split(',').map(Number);rnd=0.81;await moveTo(u,...t);
+ ok('a failed one leaves it there, the Move spent',u.x===3&&u.y===3&&u.hasMovedThisTurn&&!u.movedAny&&spent===moveCost(u),[u.x,u.y]);
+ free();rnd=0.79;await moveTo(u,...t);ok('a lucky one lands',u.x===t[0]&&u.y===t[1],[u.x,u.y]);
+ free();f.x=5;f.y=3;f.st.vanish=3;ok('a hidden foe is not given away',moveMap(u).has('5,3'));await moveTo(u,5,3);ok('and the jump onto it fails',u.x===3&&u.hasMovedThisTurn);
+ f.st.vanish=0;ok('a foe in the open blocks the hex',!moveMap(u).has('5,3'));
+ free();u.st.root=2;ok('Root stops it',isBlocked(u,'move'));
+ free();f.x=4;f.y=3;f.st.holdline=3;f.wpn=LO.weaponOf('iron_sword')||f.wpn;const h=u.hp;await moveTo(u,1,3);ok('it leaves a guarded hex unstruck',u.x===1&&u.hp===h);
+ free();u.team=u.baseTeam='E';ok('the AI takes only the sure ones',[...moveMap(u).odds.values()].every(p=>p===100))}
 setup();for(const x of D.passiveLists.rogue)u.pas.add(x);ok('the screens can say it all',typeof unitTip(u)==='string');
 // ---- saves
+{const st={v:S.VERSION,inventory:{gold:0,items:{}},roster:[{id:'u1',name:'W',primary:'wizard',learned:{},jp:{wizard:5},passives:['elemental_focus'],passivesKnown:['elemental_focus'],gear:{}}],party:['u1']},q=S.repair(st),x=(q.state||st).roster[0];ok('Elemental Focus gives its 250 JP back',x.jp.wizard===255&&!x.passivesKnown.length,[x.jp,x.passivesKnown])}
 {const st={v:S.VERSION,inventory:{gold:0,items:{}},roster:[{id:'u1',name:'A',primary:'warrior',learned:{},jp:{warrior:10},passives:['keen_edge','counterstrike'],passivesKnown:['keen_edge','counterstrike','trail_sense'],gear:{}}],party:['u1']};
  const q=S.repair(st),x=(q.state||st).roster[0];ok('old saves: dropped passives go, their JP comes back',x.jp.warrior===260&&x.jp.ranger===400&&x.passives.join()==='counterstrike'&&x.passivesKnown.join()==='counterstrike',[x.jp,x.passives,x.passivesKnown]);
  const j=JSON.stringify(x.jp);S.repair(q.state||st);ok('only once',JSON.stringify((q.state||st).roster[0].jp)===j)}

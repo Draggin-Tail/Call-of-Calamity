@@ -810,9 +810,10 @@
   // Needs a melee weapon and a unit able to act; the weapon's range is the zone's reach. One Opportunity Strike per foe per round.
   // Hold the Line (its `lockdown`) also works with a javelin, out to the javelin's range (user, 2026-12-25).
   L.zoneWeapon = (z, held) => L.meleeWeapon(z.wpn) || (!!held && !!z.wpn && z.wpn.family === 'javelin');
+  // Nobody strikes at a mover they cannot see (user, 2027-01-01): Vanished, unless Marked, or this one's contract.
   L.zoneStrikers = (mover, from, units, dist, walls, round) => units.filter(z => z.hp > 0 && z.team !== mover.team
     && (z.st.holdline > 0 || z.st.stance_riposte > 0 || (walls || []).some(w => w.team === z.baseTeam && w.x === z.x && w.y === z.y))
-    && L.zoneWeapon(z, z.st.holdline > 0 && z.st.lockdown > 0) && !L.fears(z, mover) && !(z.st.suppressed > 0) && !L.pv.has(mover, 'light_feet') && !(z.st.stun > 0 || z.st.dontAct > 0 || z.st.mez > 0 || z.st.charm > 0)
+    && L.zoneWeapon(z, z.st.holdline > 0 && z.st.lockdown > 0) && !L.fears(z, mover) && !(L.pv.env && mover.st && mover.st.vanish > 0 && L.pv.env.hidden(mover, z)) && !(z.st.suppressed > 0) && !L.pv.has(mover, 'light_feet') && !(z.st.stun > 0 || z.st.dontAct > 0 || z.st.mez > 0 || z.st.charm > 0)
     && dist(z, from) <= (z.wpn.r || 1) && !(z.zoneHit && z.zoneHit.get(mover) === round));
   L.zoneMark = (z, mover, round) => { (z.zoneHit || (z.zoneHit = new Map())).set(mover, round); };
   // Walls and banners are board objects { x, y, team, owner, turns }. A wall stops only the other side's movement (shots and spells pass over).
@@ -1450,6 +1451,14 @@
   // Blood Scent: extra hexes, only to a hex nearer to a Bloodied foe. mv: the move asked for
   PV.scent = (u, mv, walk) => { if (!on() || !has(u, 'blood_scent') || mv !== walk || u.hasMovedThisTurn) return null; const B = G().combatRules.resourceCosts.bloodiedThreshold, fs = on().units().filter(f => f.team !== u.team && f.hp > 0 && f.hp <= f.max * B && !f.obj && !on().hidden(f, u)); if (!fs.length) return null;
     return { mv: num('blood_scent').mv, ok: (x, y) => fs.some(f => on().dist({ x, y }, f) < on().dist(u, f)) }; };
+  // Teleport (user, 2027-01-01; as in FFT): a Move goes straight to its hex. Sure within Move, then `miss`% less for each hex beyond.
+  PV.warps = u => has(u, 'teleport');
+  PV.warpOdds = (u, x, y, mv, scent) => { if (scent === undefined) scent = PV.scent(u, mv, mv); return Math.max(0, 100 - num('teleport').miss * Math.max(0, on().dist(u, { x, y }) - mv - (scent && scent.ok(x, y) ? scent.mv : 0))); };
+  // hex -> the one-step path reach() would give, nearest first; .odds: hex -> its chance. free(x, y): may it stand there. far: the gambles too (the AI takes only sure ones)
+  PV.warpMap = (u, W, H, mv, free, far) => { const out = new Map(), odds = new Map(), scent = PV.scent(u, mv, mv), scare = L.fearOf(u), c = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (x === u.x && y === u.y) continue; const p = PV.warpOdds(u, x, y, mv, scent); if (p > 0 && (far || p >= 100) && free(x, y) && L.fearOk(scare, u, x, y, on().dist)) c.push([on().dist(u, { x, y }), x, y, p]); }
+    for (const [, x, y, p] of c.sort((a, b) => a[0] - b[0])) { out.set(x + ',' + y, [[x, y]]); odds.set(x + ',' + y, p); }
+    out.odds = odds; return out; };
   // Shared Soul: what a summon is given
   PV.shared = (owner, slotted) => has(owner, 'shared_soul') ? (slotted || []).filter(p => p !== 'shared_soul').slice(0, 1) : [];
   // ---- what the screens say ----
