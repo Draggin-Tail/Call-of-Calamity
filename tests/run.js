@@ -59,7 +59,7 @@ const RULES = [
   [/^fx_boss\.js$/, 'trelic_fight trelic_iriel teffects'],
   [/^data\/relic_(fights|iriel)\.js$/, 'trelic_fight trelic_iriel'],
   [/^data\/hunts\.js$/, 'thunt'],
-  [/^data\/(first_scenes\w*|roads)\.js$/, 'tfirst_scenes tfirst_scenes_ui tfirst_scenes_human_ui tfirst_scenes_lands_ui'],
+  [/^data\/(first_scenes\w*|roads)\.js$/, 'tfirst_scenes tfirst_scenes_ui tfirst_scenes_human_ui tfirst_scenes_lands_ui tfirst_scenes_south_ui'],
   [/^data\/rumor_finds\.js$/, 'trumor_finds trumor_finds_ui'],
   [/^data\/shop_unlocks\.js$/, 'tshop_unlocks tshop_unlocks_ui tloot tbands tmerchants'],
   [/^data\/merchants\.js$/, 'tmerchants tmerchants_ui trumor_finds'],

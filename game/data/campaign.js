@@ -799,6 +799,8 @@
     m_ghouls: 'Ghouls crawl out of the ditches, hungry for the living.',
     m_restless: 'A cold wail rises. The dead are walking.',
     m_embers: 'The air shimmers, and living fire spills across the road.',
+    m_dryad: 'Somebody in the trees calls you by name, and the brambles close behind you.',
+    m_ghosts: 'The ash lifts off the ground, and there are faces in it.',
     m_storm: 'The wind screams, and lightning takes shape before you.',
     m_golem: 'A heap of stone beside the road stands up.',
     m_drake: 'A shadow sweeps overhead. Drakes are hunting.',

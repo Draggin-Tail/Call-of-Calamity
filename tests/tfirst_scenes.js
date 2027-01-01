@@ -3,7 +3,7 @@ process.env.ROADS='on';let fails=0;const ok=(n,c,i)=>{console.log((c?'PASS ':'FA
 const w=require('./real_ld.js')();setTimeout(()=>{const C=w.GAME_CAMPAIGN,S=w.GAME_SAVE;C.attackTick=()=>{};
 const mk=(at,race)=>{const s=C.newGame({race:race||'human',name:'Rowan'});s.world.flags.guide_off=1;s.world.flags.opening=0;s.world.rbNext=1e9;s.world.day=9;s.inventory.gold=500;s.world.location=at;C.discover(s,at);s.world.nodes[at].visited=true;return s};
 ok('the data holds together',!C.validateFirst().length,C.validateFirst());
-let s=mk('heron_hide');ok('a new game has all three waiting',['gallows_hill','elk_meadow','kings_mile'].every(x=>C.firstWaiting(s,x))&&!C.firstWaiting(s,'rotwood'));
+let s=mk('heron_hide');ok('a new game has all three waiting',['gallows_hill','elk_meadow','kings_mile'].every(x=>C.firstWaiting(s,x))&&C.firstWaiting(s,'rotwood')&&!C.firstWaiting(s,'heron_hide'));
 ok('the warning names a known place and not an unknown one',/wild ground ahead/.test(C.firstWarning(s,['gallows_hill']))&&(C.discover(s,'gallows_hill'),/Gallows Hill/.test(C.firstWarning(s,['gallows_hill'])))&&!C.ambushWarning(s,['gallows_hill'])&&!C.firstWarning(s,['heron_hide']));
 let r=C.travel(s,'gallows_hill');ok('the way in is the scene, never a roll, with its fight ready',r.wander.kind==='first'&&r.wander.enc.enemyFaction==='outlaws'&&C.firstScene(r.wander)==='first_gallows_hill',r.wander);
 let sc=C.sceneScript(s,'first_gallows_hill');const b=C.encounterBuilds('wander',null).builds;ok('its foes are the fight\'s own units',b.every((x,i)=>{const c=sc.cast.find(y=>y.id==='f'+i);return c&&c.primary===x.primary&&c.name===x.name&&c.sex===x.sex&&String(c.at)===String(C.FIRST.gallows_hill.E[i])}));
@@ -37,6 +37,8 @@ const livesAt=(z,k)=>C.MONSTER_SETS.some(m=>((m.zones||[]).includes(z)||(m.less|
 const strays=Object.entries(C.FIRST).filter(([z,X])=>X.fight&&X.faction==='wild').flatMap(([z,X])=>X.foes.filter(e=>!livesAt(z,e.primary)).map(e=>z+':'+e.primary));ok('every creature in a scene also lives in its zone',!strays.length,strays);
 {const n={};s=mk('elk_meadow');s.roster.forEach(u=>u.level=8);for(let i=0;i<4000;i++){s.world.calm=0;s.world.rbNext=1e9;C.firstClear(s,'brazier_peak');C.leg='dest';const x=C.rollWander(s,Object.keys(C.NODES.brazier_peak.links)[0],'brazier_peak',1);C.leg=null;if(x&&x.enc&&x.enc.foeSet&&/^m_/.test(x.enc.foeSet))n[x.enc.foeSet]=(n[x.enc.foeSet]||0)+1;s.world.wander=null}
 ok('and the scene\'s own kind is met there again, about half as often as the rest',n.m_embers/n.m_bear>.3&&n.m_embers/n.m_bear<.75,n);}
+const wilds=Object.keys(C.NODES).filter(i=>C.NODES[i].type==='zone');ok('every wild zone in the world has its scene',wilds.length===41&&wilds.every(z=>C.FIRST[z]),wilds.filter(z=>!C.FIRST[z]));
+const crowd=Object.entries(C.FIRST).filter(([z,X])=>X.fight&&X.foes.filter(e=>C.SPAWN.HEAVY.includes(e.primary)).length>1).map(([z])=>z);ok('no scene has more than one heavy creature, as on the road',!crowd.length,crowd);
 // odds
 const rate=(leg,at,from)=>{let hit=0,fight=0;const n=1500;s=mk(from);s.world.nodes[at]={discovered:true,visited:true};for(let i=0;i<n;i++){s.world.calm=0;s.world.flags.guide_off=1;C.leg=leg;const x=C.rollWander(s,from,at,1);C.leg=null;if(x){hit++;if(x.kind==='fight')fight++}s.world.wander=null}return[hit/n,fight/Math.max(1,hit)]};
 let d=rate('dest','lowmeadows',Object.keys(C.NODES.lowmeadows.links)[0]);ok('a zone the party is bound for is nearly always a meeting, nearly always a fight',Math.abs(d[0]-.85)<.05&&d[1]>.75,d);
