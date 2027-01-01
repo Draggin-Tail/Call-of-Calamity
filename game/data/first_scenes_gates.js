@@ -25,7 +25,7 @@
       gate('ash_verge', 'road_volcanic_a', {}, flats, 'The snow stops and the red dust starts, in a line as straight as a ruler. Both sides have been sweeping.'),
       gate('saltpan_row', 'road_highland_b', {}, { P: [[4, 8], [3, 8], [5, 8], [4, 9], [3, 9], [5, 9], [6, 8], [6, 9]], E: [[4, 4], [2, 4], [6, 4], [3, 3], [5, 3], [6, 3], [1, 4], [7, 4]], from: [4, 11], out: [5, 0], aside: [5, 4], theme: 'salt' },
         'White salt lies in heaps on both sides of the road. The workers raking it do not look up. The guards do.'),
-      gate('greenway_ford', 'road_forest_a', { '1,5': 'T' }, rowsA, 'The last field ends at the ford, and the first tree stands in it, up to its ankles, as if it had been about to cross.'),
+      gate('greenway_ford', 'road_forest_a', { '0,5': 'T' }, rowsA, 'The last field ends at the ford, and the first tree stands in it, up to its ankles, as if it had been about to cross.'),
       gate('herb_terrace', 'road_marsh_b', {}, { P: [[5, 7], [4, 8], [6, 7], [4, 9], [6, 8], [5, 9], [7, 8], [7, 7]], E: [[4, 3], [2, 3], [6, 3], [4, 2], [5, 2], [3, 2], [6, 2], [5, 3]], from: [6, 9], out: [4, 0], aside: [3, 3] },
         'Thyme, then mint, then something that hisses. At the bottom terrace, the dry ground gives up.'),
       gate('burnt_ford', 'road_marsh_a', { '4,3': 'd' }, { P: [[2, 6], [1, 6], [3, 6], [1, 7], [2, 8], [1, 8], [1, 5], [4, 6]], E: [[2, 2], [1, 1], [3, 1], [2, 1], [4, 1], [2, 0], [3, 0], [1, 0]], from: [1, 9], out: [5, 0], aside: [1, 2] },

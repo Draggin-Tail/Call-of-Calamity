@@ -94,9 +94,9 @@
         say('tender', 'We feed it, and we talk to it, and we never let it sleep. I thought it was happy. And there it goes, down to the villages, where everything is made of roof.'),
         T(opt('We will help you bring it home.', say('tender', 'Do not shout at it. It is only young. It is two hundred.')), opt('We will put it out.', say('tender', 'Save me one coal. One! I can bring it up again from a coal.')),
           opt('You should have skipped the egg.', say('tender', 'I know it. I will taste that egg until I die.'))),
-        ...come([[11, 8], [11, 6], [11, 7]])(st, 'brazier_peak'), ...look('f0'), face('tender', 'f0'), { focus: 'f0', ms: 500 }, nar('Something bright comes back over the ridge. It has seen the bucket.'), { exit: 'tender', to: [0, 6] }, SEAM],
+        ...come([[11, 8], [11, 6], [11, 7]])(st, 'brazier_peak'), ...look('f0'), face('tender', 'f0'), { focus: 'f0', ms: 500 }, nar('Something bright comes back over the ridge. It has seen the bucket.'), { exit: 'tender', to: [1, 8] }, SEAM],
       againCast: [tender({ at: [1, 8] })], again: [say('tender', 'It has been up and down all night. I think it is enjoying itself.')],
-      wonCast: [tender({ off: true })], won: [{ enter: 'tender', from: [0, 6], at: [5, 7] }, ...look('tender'), face('tender', 'down'), nar('The dwarf finds one coal in the slush and blows on it, with his hands cupped round it.'), say('tender', 'There. There, now. Nobody is angry.')] });
+      wonCast: [tender({ off: true })], won: [{ enter: 'tender', from: [1, 8], at: [5, 7] }, ...look('tender'), face('tender', 'down'), nar('The dwarf finds one coal in the slush and blows on it, with his hands cupped round it.'), say('tender', 'There. There, now. Nobody is angry.')] });
 
     zone('giants_tooth', { fight: true, map: dress('first_giants_tooth', 'giants_tooth', { '7,3': '(' }), name: 'The men who move the signs', faction: 'outlaws', text: 'Pick up the other things.',
       foes: [{ primary: 'warrior', name: 'Foreman', race: 'dwarf', sex: 'm' }, { primary: 'rogue', name: 'Ladder Hand', race: 'dwarf', sex: 'm' }, { primary: 'scout', name: 'Ladder Hand', race: 'dwarf', sex: 'f' }],
@@ -125,7 +125,7 @@
         face('widow', 'up'), nar('You have gone some way before you hear her start again. "Nine hundred and eight."')]; } });
 
     const carter = more => one('carter', 'A carter', 'squire', 'm', [6, 7], 'down', Object.assign({ portrait: 'marksman' }, human, more || {}));
-    zone('frostmarch', { fight: true, beasts: true, map: dress('first_frostmarch', 'frostmarch', { '8,6': 'Q', '7,6': 'frozen', '9,6': 'frozen', '8,5': 'frozen', '9,5': null, '7,5': 'frozen', '9,7': 'frozen' }), name: 'The patient pack', faction: 'wild', text: 'The carter sits down. Every wolf stands up.',
+    zone('frostmarch', { fight: true, beasts: true, map: dress('first_frostmarch', 'frostmarch', { '8,6': 'Q', '7,6': 'frozen', '9,6': 'frozen', '8,5': 'frozen', '7,5': 'frozen', '9,7': 'frozen' }), name: 'The patient pack', faction: 'wild', text: 'The carter sits down. Every wolf stands up.',
       foes: [beast('snow_wolf', 'Patient Wolf'), beast('snow_wolf', 'Patient Wolf'), beast('snow_wolf', 'Patient Wolf')],
       P: [[6, 9], [7, 9], [5, 9], [6, 10], [7, 10], [5, 10], [8, 9], [7, 11]], E: [[6, 4], [10, 7], [3, 6], [10, 4], [2, 6], [11, 6], [9, 4], [1, 6]] }, {
       from: [7, 11], cast: [carter()], foes: { off: true },
