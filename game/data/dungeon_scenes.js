@@ -441,7 +441,7 @@ f2: I have written you a very good death. Do stop spoiling it.`);
 ! party
 f0: I am told that it has been a wet spring. One misses weather. I had them do me a window, but it is always the same Thursday.
 ? Come up and see it, then. | f0: What a kind thing to say. And who would mind things down here, while I stood about in the rain?
-? What is it that you are so afraid of? | f0: I? I am only an old woman who sleeps badly. Ask me what sleeps well.
+? What is it that you are so afraid of? | f0: I? I am only a woman who sleeps badly. Ask me what sleeps well.
 ? Your people are finished. | f0: Yes. They have been very good about it. Some of them have even stopped looking at the door.
 = synod f0: You used to borrow books, and bring them back. You have no idea how rare that is. I had such hopes of you.
 * She turns down the lamp behind the window, carefully, and the afternoon goes out. "There," she says. "Now we are all in the same weather."`);
