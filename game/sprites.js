@@ -165,7 +165,23 @@
     'human/ascetic': {}, 'human/ascetic_f': { tall: .82 }, 'human/zen_archer': { weapon: 'bow', tall: .82 }, 'human/zen_archer_f': { weapon: 'bow' },
     'human/necro': { weapon: 'wand', grip: 'B' }, 'human/necro_f': { weapon: 'wand', grip: 'B' }, 'human/enchanter_m': { weapon: 'wand', grip: 'B' }, 'human/enchanter': { weapon: 'wand', grip: 'B' },
     'human/beastlord': { weapon: 'claws', tall: .82 }, 'human/beastlord_f': { weapon: 'claws', tall: .82 }, 'human/siegebreaker': { weapon: 'crossbow' }, 'human/siegebreaker_f': { weapon: 'crossbow' },
-    'human/apprentice': { weapon: 'wand', grip: 'B' }, 'human/apprentice_f': { weapon: 'wand', grip: 'B' }, 'human/archer': { weapon: 'bow', grip: 'B' }, 'human/archer_f': { weapon: 'bow', grip: 'B' } }; // sentinel: Rune Guard; a Monk and an Ascetic fight with bare fists
+    'human/apprentice': { weapon: 'wand', grip: 'B' }, 'human/apprentice_f': { weapon: 'wand', grip: 'B' }, 'human/archer': { weapon: 'bow', grip: 'B' }, 'human/archer_f': { weapon: 'bow', grip: 'B' },
+    // dwarves (size: they stand as small as the named ones); the Druid woman and the last six classes are still to be drawn
+    'dwarf/squire': { weapon: 'sword', grip: 'B', size: .86 }, 'dwarf/squire_f': { weapon: 'sword', grip: 'B', size: .86 }, 'dwarf/scout': { weapon: 'bow', grip: 'B', size: .86 }, 'dwarf/scout_f': { weapon: 'bow', grip: 'B', size: .86 },
+    'dwarf/acolyte': { weapon: 'mace', grip: 'B', size: .86 }, 'dwarf/acolyte_f': { weapon: 'mace', grip: 'B', size: .86 }, 'dwarf/apprentice': { weapon: 'wand', grip: 'B', size: .86 }, 'dwarf/apprentice_f': { weapon: 'wand', grip: 'B', size: .86 },
+    'dwarf/warrior': { weapon: 'sword', grip: 'B', size: .86 }, 'dwarf/warrior_f': { weapon: 'sword', grip: 'B', size: .86 }, 'dwarf/archer': { weapon: 'bow', grip: 'B', size: .86 }, 'dwarf/archer_f': { weapon: 'bow', grip: 'B', size: .86 },
+    'dwarf/rogue': { weapon: 'dagger', grip: 'B', size: .86 }, 'dwarf/rogue_f': { weapon: 'dagger', grip: 'B', size: .86 }, 'dwarf/cleric': { weapon: 'mace', grip: 'B', size: .86 }, 'dwarf/cleric_f': { weapon: 'mace', grip: 'B', size: .86 },
+    'dwarf/monk': { grip: 'B', size: .86 }, 'dwarf/monk_f': { grip: 'B', size: .86 }, 'dwarf/wizard': { weapon: 'staff', grip: 'B', size: .86, tall: .83 }, 'dwarf/wizard_f': { weapon: 'staff', grip: 'B', size: .86, tall: .83 },
+    'dwarf/sentinel': { weapon: 'sword', grip: 'B', size: .86 }, 'dwarf/sentinel_f': { weapon: 'sword', grip: 'B', size: .86 }, 'dwarf/bard': { weapon: 'lute', grip: 'B', size: .86 }, 'dwarf/bard_f': { weapon: 'lute', grip: 'B', size: .86 },
+    'dwarf/berserker': { weapon: 'greatsword', grip: 'B', size: .86 }, 'dwarf/berserker_f': { weapon: 'greatsword', grip: 'B', size: .86 }, 'dwarf/druid_m': { weapon: 'staff', grip: 'B', size: .86 }, 'dwarf/bulwark': { weapon: 'mace', grip: 'B', size: .86 },
+    'dwarf/bulwark_f': { weapon: 'mace', grip: 'B', size: .86 }, 'dwarf/marksman': { weapon: 'crossbow', grip: 'B', size: .86 }, 'dwarf/marksman_f': { weapon: 'crossbow', grip: 'B', size: .86 }, 'dwarf/tracker': { weapon: 'bow', grip: 'B', size: .86 },
+    'dwarf/tracker_f': { weapon: 'bow', grip: 'B', size: .86 }, 'dwarf/shaman': { weapon: 'wand', grip: 'B', size: .86 }, 'dwarf/shaman_f': { weapon: 'wand', grip: 'B', size: .86 }, 'dwarf/ranger': { weapon: 'bow', grip: 'B', size: .86 },
+    'dwarf/ranger_f': { weapon: 'bow', grip: 'B', size: .86 }, 'dwarf/enchanter_m': { weapon: 'wand', grip: 'B', size: .86 }, 'dwarf/enchanter': { weapon: 'wand', grip: 'B', size: .86 }, 'dwarf/shadowmage': { weapon: 'dagger', grip: 'B', size: .86 },
+    'dwarf/shadowmage_f': { weapon: 'dagger', grip: 'B', size: .86 }, 'dwarf/necro': { weapon: 'wand', grip: 'B', size: .86 }, 'dwarf/necro_f': { weapon: 'wand', grip: 'B', size: .86 }, 'dwarf/assassin': { weapon: 'dagger', grip: 'B', size: .86 },
+    'dwarf/assassin_f': { weapon: 'dagger', grip: 'B', size: .86 }, 'dwarf/shadowknight': { weapon: 'sword', grip: 'B', size: .86 }, 'dwarf/shadowknight_f': { weapon: 'sword', grip: 'B', size: .86 }, 'dwarf/paladin': { weapon: 'mace', grip: 'B', size: .86 },
+    'dwarf/paladin_f': { weapon: 'mace', grip: 'B', size: .86 }, 'dwarf/warlord': { weapon: 'sword', grip: 'B', size: .86, tall: .83 }, 'dwarf/warlord_f': { weapon: 'sword', grip: 'B', size: .86 }, 'dwarf/songweaver_m': { weapon: 'lute', grip: 'B', size: .86 },
+    'dwarf/songweaver': { weapon: 'lute', grip: 'B', size: .86 }, 'dwarf/spellbow': { weapon: 'bow', grip: 'B', size: .86 }, 'dwarf/spellbow_f': { weapon: 'bow', grip: 'B', size: .86 }, 'dwarf/blood_knight': { weapon: 'greatsword', grip: 'B', size: .86 },
+    'dwarf/blood_knight_f': { weapon: 'greatsword', grip: 'B', size: .86 }, 'dwarf/warden': { weapon: 'mace', grip: 'B', size: .86 }, 'dwarf/warden_f': { weapon: 'mace', grip: 'B', size: .86 }, }; // sentinel: Rune Guard; a Monk and an Ascetic fight with bare fists
   // Monsters (tools/key_sprites/monsters.py, which prints this table): one sheet for both sides, key/mon/<id>.png. k: the cell's drawn size;
   // tall: how far the standing head is above the hex centre, as a share of the cell; fly: it hovers and flaps where it stands
   const KEY_MON = { dire_wolf: { k: 1.747, tall: 0.517 },
@@ -291,7 +307,7 @@
   const keyRace = (race, look) => !KEY_ART ? null : KEY_LOOKS[race + '/' + look] ? race : (r => KEY_LOOKS[r + '/' + look] ? r : null)(window.PORT && PORT.standIn ? PORT.standIn(race) : race);
   const keySheet = (race, team, look, u) => { if (KEY_TRY && !KEY_LOOKS[race + '/' + look]) { const all = Object.keys(KEY_LOOKS), n = [...look].reduce((a, c) => a + c.charCodeAt(0), 0); [race, look] = all[n % all.length].split('/'); }
     race = keyRace(race, look); const L = race && KEY_LOOKS[race + '/' + look]; if (!L) return undefined;
-    return poseSheet('key/' + race + '/' + team + '/' + look, L, u); };
+    const ks = poseSheet('key/' + race + '/' + team + '/' + look, L, u); if (ks) ks.k *= L.size || 1; return ks; };
   const poseSheet = (path, L, u) => { const q = load(path), arm = L.weapon === false ? null : armOf(u, L.weapon); if (arm) load('key/weapon/' + arm);
     return q.ok ? { im: q, key: L, arm, anim: /bow$/.test(arm) ? KEY_AIM : KEY, f: 300, k: 1.7, at: [.5, .84], tall: L.tall || .8 } : q.bad ? undefined : null; };
   // A beast turned by the Greywither (its name starts with "Greyed") is its own sheet with the color drained out, made once per sheet.
