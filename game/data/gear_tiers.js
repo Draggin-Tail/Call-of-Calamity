@@ -284,7 +284,7 @@
       const sv = ns.apply(this, arguments); if (sv && sv.shop) { 
         const styled = C.shopLevel && (C.NODES[id] || {}).shopStyles, band = T.tierForLevel(topLevel(st));
         if (styled) {   // a smith, an outfitter or an arcanum: the whole line at the tier unlocked for it (data/shop_unlocks.js)
-          const at = i => C.shopLevel(st, id, C.shopStyle(i)); sv.shop.stock = sv.shop.stock.filter(i => T.reached(i, at(i))).map(i => T.tierItem(i, at(i))); sv.shop.topTier = Math.max(...styled.map(s => C.shopLevel(st, id, s))); return sv; }
+          const at = i => C.shopLevel(st, id, C.shopStyleAt(id, i)); sv.shop.stock = sv.shop.stock.filter(i => T.reached(i, at(i))).map(i => T.tierItem(i, at(i))); sv.shop.topTier = Math.max(...styled.map(s => C.shopLevel(st, id, s))); return sv; }
         const top = C.shopTier(st, id, sv.tier); sv.shop.stock = sv.shop.stock.filter(i => T.reached(i, band)); if (sv.shop.notes) sv.shop.notes = sv.shop.notes.filter(n => T.reached(n.out || n.pedlar, band)); sv.shop.stock = C.promoteStock(sv.shop.stock, top, id + '|' + Math.floor(st.world.day / 4)); sv.shop.topTier = top; }
       return sv;
     };

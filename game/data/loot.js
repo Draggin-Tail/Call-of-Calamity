@@ -1,7 +1,7 @@
 /* Loot and shops (design/loot_and_shops.md; shops: design/shops_and_merchants.md).
    - Shops: three styles, smith, outfitter and arcanum (L.styles). A shop always carries its style's whole line; only the tier varies (gear_tiers.js).
      The one exception is the arcanum's elemental wands and staves: it holds L.elements of each, drawn again every four days.
-     A capital has all three styles, every other place one, never the same as its nearest neighbor's (L.places). C.NODES[id].shopStyles lists them; C.shopStyle(item) says whose line an item is in.
+     A capital has all three styles, a market one, a village or a town one narrower kind (L.kinds, L.places), never the same as its nearest neighbor's. C.NODES[id].shopStyles lists the styles, .shopKind the kind; C.shopStyle(item) says whose line an item is in.
    - Drops: after a won fight, one chance at one item a slain foe was wearing (even weights), plus a separate chance at a small purse of gold.
      Wild monsters, summons and the arena drop nothing (but see the tier 11 finds below). The roll is seeded by the fight, the day, the foes slain and the battle count, so a reload does not reroll it.
    - Tier 11 (design/gear_tiers_11.md) is only found, by a party of level 50: a won road or war fight (L.elite.chance, more when its leader fell),
@@ -22,18 +22,28 @@
           items: 'lute warstaff spellbook battle_codex tome_focus holy_relic totem warding_totem silk_hood mystic_robe mana_ring sage_pendant healer_locket siphon_band warding_amulet ember_ward frost_ward storm_ward',
           wands: 'wand_fire wand_cold wand_storm wand_arcane wand_holy wand_shadow wand_nature wand_poison', staves: 'staff_fire staff_cold staff_storm staff_arcane staff_holy staff_shadow staff_nature staff_poison' }
       },
+      kinds: {                                                                            // a village or a town sells one narrower kind; `style` is the line whose jobs and tier it goes by (shop_unlocks.js)
+        blades: { style: 'smith', name: 'Blades', desc: 'Swords, daggers and everything else with an edge and a hilt.', items: 'iron_sword steel_dagger greatsword katana runeblade hexblade spellcleaver' },
+        axes: { style: 'smith', name: 'Axes and hammers', desc: 'Axes, maces, mauls, spears and halberds.', items: 'iron_mace hand_axe spear halberd battle_axe maul scepter' },
+        heavy: { style: 'smith', name: 'Heavy armor', desc: 'Plate, and the shields that go with it.', items: 'round_shield tower_shield plate_helm plate_armor' },
+        bows: { style: 'outfitter', name: 'Bows', desc: 'Bows, crossbows and javelins.', items: 'javelin longbow hand_crossbow crossbow runebow' },
+        leather: { style: 'outfitter', name: 'Leather', desc: 'Leather armor, bucklers, and wraps and claws for the hands.', items: 'wraps knuckles claws buckler chain_coif chain_hauberk' },
+        wands: { style: 'arcanum', name: 'Wands and staves', desc: 'Wands and staves. Most of them change every few days.', items: 'warstaff', elements: 3 },
+        robes: { style: 'arcanum', name: 'Robes and relics', desc: 'Robes, books, relics, totems and lutes.', items: 'lute spellbook battle_codex tome_focus holy_relic totem warding_totem silk_hood mystic_robe' },
+        accessories: { style: 'arcanum', name: 'Accessories', desc: 'Rings, charms, amulets and boots.', items: 'vigor_ring mana_ring traveler_boots swift_charm focus_charm sage_pendant healer_locket siphon_band warding_amulet ember_ward frost_ward storm_ward' }
+      },
       elements: 2,                                                                        // how many elemental wands, and how many staves, an arcanum holds at a time
       restockDays: 4,
-      byType: { capital: 'smith outfitter arcanum', other: 'smith' },                     // a capital has all three; every other place has one, below
-      places: {                                                                           // chosen so that no shop is the same as the nearest one by road (tests/tloot.js checks it)
-        harrow_farms: 'outfitter', wayfarers_rest: 'arcanum', driftmoor_farm: 'arcanum', hobbs_reach: 'smith', kingsway_cross: 'outfitter', rivermeet: 'arcanum', pennant_green: 'smith', pilgrims_well: 'arcanum',
-        stonebridge: 'smith', low_docks: 'arcanum', greywater_landing: 'outfitter', tollhouse_quay: 'outfitter', stilt_market: 'arcanum', grain_exchange: 'smith', canalgate: 'smith', mercers_row: 'outfitter', tollbridge_camp: 'arcanum', barge_landing: 'outfitter',
-        synod_gardens: 'arcanum', orchard_row: 'outfitter', pilgrims_stair: 'smith', scriptorium_row: 'arcanum', lamplighters_rest: 'smith',
-        cradlepine: 'outfitter', bramblewick: 'arcanum', seedwatch: 'outfitter', tanglewick: 'smith',
-        anvil_works: 'smith', glimmer_vein: 'arcanum', frostgate: 'outfitter', pickaxe_row: 'arcanum', stonehearth: 'smith', cogsmith_row: 'outfitter',
-        koestielve: 'outfitter', frozen_ford: 'smith', rimewater: 'arcanum',
-        barley_wharf: 'outfitter', copperfield: 'smith', peat_cuts: 'arcanum', slagmarket: 'smith',
-        marshlight: 'smith', bilgeport: 'outfitter', toadstool_market: 'arcanum'
+      byType: { capital: 'smith outfitter arcanum', market: 'smith', other: 'blades' },   // a capital has all three; the rest are fallbacks for a place not listed below
+      places: {                                                                           // a market has a whole style, a village or a town a kind; never the same as the nearest shop by road (tests/tloot.js checks it)
+        harrow_farms: 'wands', wayfarers_rest: 'axes', driftmoor_farm: 'heavy', hobbs_reach: 'robes', kingsway_cross: 'blades', rivermeet: 'accessories', pennant_green: 'bows', pilgrims_well: 'axes',
+        stonebridge: 'smith', low_docks: 'arcanum', greywater_landing: 'bows', tollhouse_quay: 'bows', stilt_market: 'arcanum', grain_exchange: 'smith', canalgate: 'blades', mercers_row: 'outfitter', tollbridge_camp: 'leather', barge_landing: 'robes',
+        synod_gardens: 'arcanum', orchard_row: 'leather', pilgrims_stair: 'heavy', scriptorium_row: 'arcanum', lamplighters_rest: 'axes',
+        cradlepine: 'blades', bramblewick: 'wands', seedwatch: 'bows', tanglewick: 'accessories',
+        anvil_works: 'smith', glimmer_vein: 'leather', frostgate: 'robes', pickaxe_row: 'wands', stonehearth: 'blades', cogsmith_row: 'outfitter',
+        koestielve: 'outfitter', frozen_ford: 'heavy', rimewater: 'accessories',
+        barley_wharf: 'leather', copperfield: 'axes', peat_cuts: 'wands', slagmarket: 'smith',
+        marshlight: 'heavy', bilgeport: 'outfitter', toadstool_market: 'arcanum'
       },
       fixedShops: ['the_sandring'],                                                      // places that set their own stock (the arena stall) have no style
       friendly: { low_docks: ['wand_shadow', 'staff_shadow'] },                           // always there at Friendly or Allied standing, whatever the draw (joins the place's shopFriendly list)
@@ -62,21 +72,26 @@
     const lines = {}, styleOf = {};
     Object.entries(L.styles).forEach(([s, x]) => { lines[s] = x.items.split(' '); [x.items, x.wands, x.staves].filter(Boolean).forEach(l => l.split(' ').forEach(i => { styleOf[i] = s; })); });
     { const bad = Object.keys(styleOf).filter(i => !G[i]).concat(baseItems.filter(i => !styleOf[i])); if (bad.length) throw new Error('loot: not in exactly one shop line, or unknown: ' + bad.join(', ')); }
+    { const seen = {}; Object.entries(L.kinds).forEach(([k, x]) => x.items.split(' ').forEach(i => { seen[i] = (seen[i] || 0) + 1; })); const fixed = [].concat(...Object.values(lines)), bad = fixed.filter(i => seen[i] !== 1).concat(Object.keys(seen).filter(i => !fixed.includes(i))); if (bad.length) throw new Error('loot: not in exactly one shop kind: ' + bad.join(', ')); }
     C.shopStyle = id => styleOf[T.baseOf(id)] || null;
+    C.shopKind = id => L.kinds[(C.NODES[id] || {}).shopKind] || null;
+    C.shopStyleAt = (id, item) => { const k = C.shopKind(id); return k ? k.style : C.shopStyle(item); };   // whose jobs and tier an item goes by at this place: a blade shop's daggers go by the smith
     Object.keys(C.NODES).forEach(id => {
       const n = C.NODES[id]; if (!n.shop || n.arena || n.fixedShop || L.fixedShops.includes(id)) return;
-      n.shopStyles = (L.byType[n.type] || L.places[id] || L.byType.other).split(' '); n.shop = [].concat(...n.shopStyles.map(s => lines[s]));
+      const own = n.type === 'capital' ? L.byType.capital : L.places[id] || L.byType[n.type] || L.byType.other, kind = L.kinds[own];
+      if (kind) { n.shopKind = own; n.shopStyles = [kind.style]; n.shop = kind.items.split(' '); return; }
+      n.shopStyles = own.split(' '); n.shop = [].concat(...n.shopStyles.map(s => lines[s]));
     });
     Object.entries(L.friendly).forEach(([id, items]) => { const n = C.NODES[id]; if (n && n.shop) n.shopFriendly = [...new Set((n.shopFriendly || []).concat(items))]; });
     // the wands and staves an arcanum holds now: a draw per place, per game and per restock
     C.shopElements = (st, id) => {
-      const x = L.styles.arcanum, r = rng('elements|' + C.tavernLuck(st) + id + '|' + Math.floor(st.world.day / L.restockDays));
-      return [].concat(...[x.wands, x.staves].map(l => { const pool = l.split(' '), out = []; while (out.length < L.elements && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]); return out; }));
+      const x = L.styles.arcanum, kind = C.shopKind(id), count = (kind && kind.elements) || L.elements, r = rng('elements|' + C.tavernLuck(st) + id + '|' + Math.floor(st.world.day / L.restockDays));
+      return [].concat(...[x.wands, x.staves].map(l => { const pool = l.split(' '), out = []; while (out.length < count && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]); return out; }));
     };
     // a styled shop never sells out and takes no pedlar's odds and ends; the core rotation is left to places with their own stock
     { const rs0 = C.rotateStock; C.rotateStock = function (st, id, base) {
         const n = C.NODES[id]; if (!n || !n.shopStyles) return rs0.apply(this, arguments);
-        const has = i => n.shopStyles.includes(styleOf[i]); return { stock: [...new Set((n.shopStyles.includes('arcanum') ? C.shopElements(st, id) : []).concat(base.filter(has)))], notes: [] };
+        const kind = C.shopKind(id), has = i => kind || n.shopStyles.includes(styleOf[i]); return { stock: [...new Set(((kind ? kind.elements : n.shopStyles.includes('arcanum')) ? C.shopElements(st, id) : []).concat(base.filter(has)))], notes: [] };
       }; }
 
     // ---- tier 11 finds ----
