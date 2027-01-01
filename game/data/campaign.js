@@ -86,7 +86,7 @@
   C.guideJP = function (st, n) { const f = st.world.flags; if (f.g_jp) return 0; f.g_jp = 1;
     st.roster.forEach(u => { if (st.party.includes(u.id)) u.jp[u.primary] = S().jpOf(u, u.primary) + n; }); return n; };
   C.GUIDE = [
-    { id: 'gear', title: 'Gear up', hint: 'Kingsway Cross has a shop. Buy anything: a blade, a pair of boots.', done: st => fl(st, 'g_buy'), jp: 150,
+    { id: 'gear', title: 'Gear up', hint: 'Kingsway Cross has a shop that sells blades. Buy anything: a sword, a dagger.', done: st => fl(st, 'g_buy'), jp: 150,
       talk: 'The shopkeeper weighs your coin and your companions together. "First time on the crossroads? Then learn this: every road belongs to somebody. Rivermeet, south on the river road, is where the Crown keeps its garrison. Go and see whose roads these are before you get lost on one."' },
     { id: 'skills', title: 'Choose skills for your party', hint: 'Everyone in your party has JP to spend. Open the Roster and choose some skills for each of them.', done: st => st.roster.some(C.guideTaught),
       talk: st => { const left = st.roster.filter(u => !C.guideTaught(u) && C.guideCanLearn(u)).map(u => u.name);   // anyone passed over is named, as a suggestion
@@ -111,7 +111,7 @@
   // The two walks count only after the grove has fallen, on arrival, because their words are about it.
   const after = (st, id) => fl(st, 'g_grove') && st.world.location === id;
   C.GUIDE_ELF = [
-    { id: 'gear', title: 'Gear up', hint: 'Fernwake has opened its stores at Seedwatch. Buy anything: a bow, a pair of boots.', done: st => fl(st, 'g_buy'), jp: 150,
+    { id: 'gear', title: 'Gear up', hint: 'Fernwake has opened its stores at Seedwatch. Buy anything: a bow, a javelin.', done: st => fl(st, 'g_buy'), jp: 150,
       talk: 'The storekeeper writes down what you took, and then what it was being saved for. "A bad year," she says, and closes the book. "We count this as one."\n\nThe coin goes into the clan\'s jar. Whatever is in the jar goes south with the children tonight.' },
     { id: 'skills', title: C.GUIDE[1].title, hint: C.GUIDE[1].hint, done: C.GUIDE[1].done, talk: st => C.GUIDE[1].talk(st).replace('behind the stables', 'between the seedling rows') },
     { id: 'fight', title: 'Hold the grove', hint: 'The grove stands at the edge of the Greatwood, one road from Seedwatch. Go up and hold it.', done: st => fl(st, 'g_grove'), lead: ['sylvan_watch'],

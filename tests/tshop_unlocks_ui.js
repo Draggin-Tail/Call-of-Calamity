@@ -11,16 +11,17 @@ let fails = 0; const ok = (n, c, info) => { console.log((c ? 'PASS ' : 'FAIL ') 
   await click('#sh-sheet button', 'Close'); await click('#ss-sheet button', 'Onward');
   await p.evaluate(() => { const C = GAME_CAMPAIGN, st = GAME_SHELL.state(); st.world.flags.guide_off = 1; st.world.rbNext = 1e9; st.world.day = 20; st.inventory.gold = 500; st.roster.forEach(u => { u.level = 15; u.xp = GAME_LOADOUT.xpForLevel(15); }); C.discover(st, 'harrow_farms'); st.world.location = 'harrow_farms'; GAME_SHELL.render(); });
   const place = async () => { await click('#sh-sheet button', 'Close'); await p.evaluate(() => document.querySelector('button.n[aria-label="Harrow Farms"]').click()); await p.waitForTimeout(500); };
-  await place(); let t = await text('#sh-sheet'); ok('the place says there is work', /Shops here: outfitter\. Work on offer: outfitter\./.test(t), t.slice(0, 500));
-  await click('#sh-sheet button', 'Shop'); t = await text('#sh-sheet'); ok('the shop offers the job and says what it opens', /Better goods:/.test(t) && /every outfitter of the Royalist Crown sells the next tier/.test(t), t.slice(0, 600)); await shot('job_offer');
+  await place(); let t = await text('#sh-sheet'); ok('the place says there is work', /Shops here: wands and staves\. The shopkeeper has work for you\./.test(t), t.slice(0, 500));
+  await click('#sh-sheet button', 'Shop'); t = await text('#sh-sheet'); ok('the shop offers the job and says what it opens', /Better goods:/.test(t) && /every arcanum, wand, robe and accessory shop of the Royalist Crown sells the next tier/.test(t), t.slice(0, 600)); await shot('job_offer');
+  ok('only wands and staves on the shelf', await p.evaluate(() => GAME_CAMPAIGN.nodeServices(GAME_SHELL.state(), 'harrow_farms').shop.stock.every(i => ['wand', 'staff'].includes(GAME_DATA.gear[i].weapon.family))) && /Wands and staves\./.test(t));
   await click('#sh-sheet button', 'Take the job'); t = await text('#sh-sheet'); ok('it opens a briefing', /Start battle/.test(t), t.slice(0, 300)); await shot('job_brief');
   await p.evaluate(() => { window.ai = async () => {}; }); await click('#sh-sheet button', 'Start battle'); await click('#acts button', 'Begin battle'); await p.waitForTimeout(2500); await shot('job_battle');
   ok('three foes against three', await p.evaluate(() => units.filter(u => u.baseTeam === 'E' && !u.obj).length) === 3);
   // the rules' ending is covered in tshop_unlocks.js; here the result is handed in
   await p.evaluate(() => { const C = GAME_CAMPAIGN, st = GAME_SHELL.state(); window.__r = C.applyEncounterResult(st, 'shop_job', null, { won: true, kills: [], unitStats: {}, factionKills: {}, turns: 3 }); });
-  ok('a win opens the next tier', await p.evaluate(() => GAME_CAMPAIGN.shopLevel(GAME_SHELL.state(), 'harrow_farms', 'outfitter')) === 3);
+  ok('a win opens the next tier', await p.evaluate(() => GAME_CAMPAIGN.shopLevel(GAME_SHELL.state(), 'harrow_farms', 'arcanum')) === 3);
   // every job on its board, with the foes' AI at work for some turns
   const r = await p.evaluate(() => { const C = GAME_CAMPAIGN, J = GAME_FAVOR_JOBS, S = GAME_SAVE, st = GAME_SHELL.state(), out = []; window.ai = async () => {};
     for (const j of Object.values(C.SHOPS.jobs).flat()) { try { const b = J.build(Object.assign({}, j, { map: j.map || 'classic_ridge' }), 15, null, 3); Battle.start({ map: b.map, playerBuilds: st.roster.slice(0, 3).map(u => S.toBuild(u)), enemyBuilds: b.enemyBuilds.slice(0, 3), objective: b.objective, extras: b.extras, positions: b.positions, hideOverlay: true });
       const g = units.filter(u => u.baseTeam === 'E').length; if (!g || over) out.push([j.id, g, over]); } catch (e) { out.push([j.id, String(e)]); } } return out; });
-  ok('all twelve jobs start', !r.length, r); ok('no page errors', !errs.length, errs.slice(0, 3)); await b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0); })();
+  ok('all eighteen jobs start', !r.length, r); ok('no page errors', !errs.length, errs.slice(0, 3)); await b.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0); })();

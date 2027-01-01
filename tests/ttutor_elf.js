@@ -7,7 +7,7 @@ ok('data checks pass', !C.validateTutor().length && !C.validate().length, C.vali
 { const st = elf(); ok('starts at Seedwatch with a scout, a squire and an acolyte, and no ties', st.world.location === 'seedwatch' && st.roster.map(u => u.primary).join() === 'scout,squire,acolyte' && ['canopy', 'crown', 'syndicate'].every(f => !S.getStanding || !S.getStanding(st, f)));
   ok('has tips and the map lesson, like a human', C.tipOn(st) && !!C.lessonStep(st) && !st.world.flags.guide_none);
   ok('no loggers in the opening', !/logger|axe/i.test(st.world.flags.opening));
-  ok('Seedwatch has a shop', C.NODES.seedwatch.shop.length >= 8 && C.nodeServices(st, 'seedwatch').shop, String(C.NODES.seedwatch.shop.length));
+  ok('Seedwatch has a shop', C.NODES.seedwatch.shop.length >= 4 && C.nodeServices(st, 'seedwatch').shop, String(C.NODES.seedwatch.shop.length));
   st.world.flags.mc_done = 1; let c = C.guideCoach(st, ui()); ok('the coach starts at Seedwatch', c.id === 'gear' && c.hl.node === 'seedwatch' && c.title === 'The fallen grove', JSON.stringify(c));
   st.world.flags.g_buy = 1; let r = C.guideCheck(st); ok('gearing up pays the same JP', r[0].jp === 150);
   st.world.flags.gd_skills = 1; c = C.guideCoach(st, ui()); ok('then the grove, already on the map', c.id === 'fight' && c.hl.node === 'greatwood', JSON.stringify(c));
