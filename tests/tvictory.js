@@ -15,7 +15,7 @@ async function fight(b,w,h,o,win){
   await clickT('#sh-col button','Map');
   await p.evaluate(()=>document.querySelector('button.n[aria-label="Thornfield"]').click());await p.waitForTimeout(400);
   await p.evaluate(()=>[...document.querySelectorAll('#sh-sheet button')].find(x=>/^Fight:/.test(x.innerText.trim())).click());await p.waitForTimeout(400);
-  await p.evaluate(()=>[...document.querySelectorAll('#sh-sheet button')].find(x=>/Start battle/.test(x.innerText)).click());await p.waitForTimeout(2500);
+  await p.evaluate(()=>[...document.querySelectorAll('#sh-sheet button')].find(x=>/Start battle/.test(x.innerText)).click());await p.evaluate(()=>{if(Battle.sceneState())Battle.skipScene()});/* a quest fight's scene (quest_scenes.js) */await p.waitForTimeout(2500);
   await clickT('#acts button','Begin battle');
   for(let i=0;i<20;i++){if(await p.evaluate(()=>!!document.querySelector('#acts button.cmd')))break;await p.waitForTimeout(1000)}
   // end the fight: the second unit did the most damage and felled two
@@ -31,6 +31,7 @@ async function fight(b,w,h,o,win){
   ok(mid.ban&&(win?/Victory/.test(mid.ban):/Defeat/.test(mid.ban))&&mid.hud==='0'&&!mid.vic&&!mid.shell,o+': a banner holds over the field, the HUD is gone, no results or map yet ('+JSON.stringify(mid)+')');
   await p.waitForTimeout(2200);
   ok(await p.evaluate(()=>!document.getElementById('endban')&&!document.getElementById('endfade')),o+': the banner and the fade are cleared');
+  await p.evaluate(()=>{if(Battle.sceneState())Battle.skipScene()});await p.waitForTimeout(300); // the quest fight's last words come before the results
   return {p,errs};
 }
 const view=p=>p.evaluate(()=>{const r=document.getElementById('vic');if(!r)return null;const sc=r.querySelector('.vic-screen');

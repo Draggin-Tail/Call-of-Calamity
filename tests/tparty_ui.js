@@ -56,6 +56,6 @@ await p.evaluate(()=>document.querySelector('button.n[aria-label="Thornfield"]')
 await p.evaluate(()=>[...document.querySelectorAll('#sh-sheet button')].find(x=>/^Fight:/.test(x.innerText.trim())).click());await p.waitForTimeout(500);
 sh=await p.evaluate(()=>document.querySelector('#sh-sheet').innerText.replace(/\n+/g,' | '));ok('with 3 against 4 the briefing warns',/They outnumber you: 4 against your 3/.test(sh));
 await p.evaluate(()=>{const s=GAME_SHELL.state();s.dispatch.out.pop();s.party=s.roster.slice(0,4).map(u=>u.id)});
-await p.evaluate(()=>[...document.querySelectorAll('#sh-sheet button')].find(x=>/Start battle/.test(x.innerText)).click());await p.waitForTimeout(2500);
+await p.evaluate(()=>[...document.querySelectorAll('#sh-sheet button')].find(x=>/Start battle/.test(x.innerText)).click());await p.evaluate(()=>{if(Battle.sceneState())Battle.skipScene()});/* a quest fight's scene (quest_scenes.js) */await p.waitForTimeout(2500);
 const inB=await p.evaluate(()=>document.body.classList.contains('campaign')&&!!window.__campaignBattle);ok('the battle starts with no engine error',inB);
 console.log('page errors:',errs.length?errs:'none');await b.close();})().catch(e=>{console.log('ERR',e.message.split('\n')[0]);process.exit(1)});

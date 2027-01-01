@@ -74,16 +74,16 @@
         say('vet', r ? 'If you\'re goin\' on, ' + r + ' is that way. Go round the stones, not through.' : 'If you\'re goin\' on, go round the stones, not through.'),
         { walk: 'vet', to: [7, 5] }, face('vet', 'up'), nar('You can hear him for a long way behind you. "Stand down, lads. Stand down."')]; } });
 
-    const boys = [[9, 5], [10, 4], [9, 3]].map((at, i) => one('boy' + i, 'A boy', ['apprentice', 'squire', 'scout'][i], 'm', at, 'left', { wee: .8 }));
+    const boys = [[9, 5], [10, 4], [9, 3]].map((at, i) => one('boy' + i, 'A farmhand', ['apprentice', 'squire', 'scout'][i], 'm', at, 'left'));
     zone('muster_field', { fight: true, map: dress('first_muster_field', 'muster_field', { '5,5': 'E' }), name: 'The recruiter\'s men', faction: 'outlaws', text: 'You untie them, then. Step right up.',
       foes: [man('warrior', 'Recruiter'), man('rogue', 'Rope Man'), man('scout', 'Recruiter\'s Bowman')],
       P: [[4, 8], [5, 8], [3, 8], [4, 9], [6, 8], [5, 9], [3, 9], [6, 9]], E: [[5, 4], [7, 5], [2, 5], [10, 5], [3, 5], [9, 5], [8, 5], [1, 5]] }, {
       from: [5, 9], foes: { face: 'down' }, cast: boys,
-      steps: (st, walk) => [nar('A table stands by itself in the trampled grass, with a man behind it. Beside him, some boys are tied to one long rope.'),
+      steps: (st, walk) => [nar('A table stands by itself in the trampled grass, with a man behind it. Beside him, three farmhands are tied to one long rope.'),
         ...walk, ...look('f0'), face('f0', 'p0'), say('f0', 'Sign here, or make your mark! Bread, boots and silver every week!'),
-        T(opt('[To the boys] Are you all right?', { focus: 'boy0' }, face('p0', 'boy0'), say('boy0', 'He said there\'d be boots.'), face('p0', 'f0')),
+        T(opt('[To the farmhands] Are you all right?', { focus: 'boy0' }, face('p0', 'boy0'), say('boy0', 'He said there\'d be boots.'), face('p0', 'f0')),
           opt('Whose army is this?', say('f0', 'Whoever\'s payin\' by the head. Ain\'t settled yet.')),
-          opt('Those boys are tied.', say('f0', 'That\'s drill, that is. Keeps \'em in step.'))),
+          opt('Those men are tied.', say('f0', 'That\'s drill, that is. Keeps \'em in step.'))),
         say('f0', 'You lot have good arms on you. I could get double for that. In fact, I\'ve already put you down. See? There you are. That\'s ink.'),
         T(opt('Let them go, and you can walk away.', say('f0', 'Walk where? I\'ve promised them boots to three different lords.')),
           opt('Untie them.', say('f0', 'You untie \'em. Step right up.')),

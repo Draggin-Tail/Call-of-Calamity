@@ -2220,7 +2220,7 @@ function sceneStart(sc,cb){
   SCENE={sc,cb:cb||{},cast:{},i:0,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null,intro:true,cut:false,closing:false,follow:null,fRaf:0,
     prevView:{m:VMODE,t:VIEW.t}}; // scenes are staged in the 3D view at the angle they were made at; the battle's own view comes back at the end
   setView('iso');VIEW.a=VIEW.t=0;if(rotRaf){cancelAnimationFrame(rotRaf);rotRaf=0;rotA=null}
-  (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;if(c.obj){u.obj=c.obj;u.unlit=!!c.unlit}u.sceneFace=c.face||null;u.title=c.title||'';if(c.fem)u.fem=true;if(c.art)u.art=c.art;if(c.noFace)u.noFace=true;/* a thing that talks, with no face to show */if(c.mount)u.mount=c.mount;if(c.wee)u.wee=c.wee;/* a child, a cub */u.hdg=c.face==='left'?-1:1;if(c.sex)u.sex=c.sex;u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary,fem:!!c.fem,sex:c.sex};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
+  (sc.cast||[]).forEach(c=>{const u=mk({primary:c.primary,race:c.race,name:c.name,level:1},c.team==='P'?'P':'E',c.at?c.at[0]:0,c.at?c.at[1]:0);u.cid=c.id;u.inScene=true;if(c.obj){u.obj=c.obj;u.unlit=!!c.unlit}u.sceneFace=c.face||null;u.title=c.title||'';if(c.fem)u.fem=true;if(c.art)u.art=c.art;if(c.noFace)u.noFace=true;/* a thing that talks, with no face to show */if(c.mount)u.mount=c.mount;if(c.wee)u.wee=c.wee;/* a child, a cub */if(c.pose)u.pose=c.pose;/* lie: on the ground; hang: by the feet (quest_scenes.js) */u.hdg=c.face==='left'?-1:1;if(c.sex)u.sex=c.sex;u.portrait={name:c.name,race:c.race||'human',primary:c.portrait||c.primary,fem:!!c.fem,sex:c.sex};SCENE.cast[c.id]=u;if(!c.off)units.push(u)});
   if(window.SPR&&SPR.ready)Object.values(SCENE.cast).forEach(u=>{if(!u.art)SPR.ready(u)}); // art for those who come on later starts loading now
   camStop();$('cv').style.transform='';ZOOM=sc.zoom||(innerHeight>innerWidth?1.8:null);if(window.FX)FX.clear();$('setup').style.display='none';$('over').style.display='none';
   $('app').classList.add('scene');sceneUI();render();sceneIntro(SCENE);
@@ -2297,7 +2297,8 @@ function sceneTap(force){if(!SCENE)return;if(scTyping()){SCENE.typing.finish();i
 const scTyping=()=>!!(SCENE&&SCENE.typing&&!SCENE.typing.done);
 const scWait=ms=>new Promise(r=>{if(SCENE.fast)return r();const t=setTimeout(()=>{SCENE.wake=null;r()},ms);SCENE.wake=()=>{clearTimeout(t);r()}});
 const scTapWait=(len)=>new Promise(r=>{if(SCENE.fast)return r();let t=null;const go=()=>{clearTimeout(t);SCENE.wake=null;r()};SCENE.wake=go;SCENE.autoArm=()=>{clearTimeout(t);if(SCENE.auto&&!scTyping())t=setTimeout(go,1000+len*16)};SCENE.autoArm()}); // Auto waits for the typing, then gives time to read
-async function sceneWalk(u,to){
+async function sceneWalk(u,to){const S=SCENE;if(S)S.afoot=(S.afoot||0)+1;try{await sceneWalkTo(u,to)}finally{if(S)S.afoot--}}
+async function sceneWalkTo(u,to){
   if(!u||!to)return;u.sceneFace=null;u.faceAt=null; // no jump to the destination: a walk the scene waits for has the camera follow the walker (sceneFollow)
   if(SCENE.fast){u.x=to[0];u.y=to[1];render();return}
   const p=reach(u,99,9).get(to[0]+','+to[1])||[[to[0],to[1]]];
@@ -2373,6 +2374,8 @@ async function sceneRun(){
     if(st.say!==undefined){const u=scU(st.say),tz=S.sc.talkZoom;if(u&&tz){if(S.camOn!==st.say){hideDlg();await sceneCamera({zoom:tz,at:st.say,ms:550,low:.66});if(SCENE!==S)return;S.camOn=st.say}}else if(u)sceneFocus(u); /* a big map: the camera goes in to whoever talks */sceneLine(st.say,st.text);await scTapWait(st.text.length)}
     else if(st.narrate!==undefined){sceneLine(null,st.narrate);await scTapWait(st.narrate.length)}
     else if(st.walk){const u=scU(st.walk);hideDlg();const p=sceneWalk(u,st.to);if(st.wait!==false)await sceneTrail(S,u,p)}
+    else if(st.settle){while(S.afoot>0&&SCENE===S)await sleep(60)} // everyone still walking gets where they were going
+    else if(st.pose){const u=scU(st.pose);if(u){u.pose=st.to||null;render()}}
     else if(st.face){const u=scU(st.face),t=scU(st.to);if(u){u.sceneFace=t?null:st.to;u.faceAt=t||null;render()}}
     else if(st.enter){const u=scU(st.enter);if(u&&!units.includes(u)){const f=st.from||st.at;u.x=f[0];u.y=f[1];units.push(u);render();if(st.from){const p=sceneWalk(u,st.at);if(st.wait!==false)await sceneTrail(S,u,p)}}}
     else if(st.exit){const u=scU(st.exit);if(u){hideDlg();if(st.to){const p=sceneWalk(u,st.to);if(st.wait!==false)await sceneTrail(S,u,p);else await p}units=units.filter(x=>x!==u);render()}}
@@ -3319,6 +3322,7 @@ function drawBoard(mm,tg,stl,A){
       else if(spr&&u.mount){const f=u.hdg||1,nw=art&&PROPART.pics['{'],seat=cy-R*(nw?.85:1.02),sx=cx+f*R*(nw?.74:.1); // on the wagon's bench, legs out of sight
         g.save();g.beginPath();g.rect(cx-R*3,cy-R*6,R*6,seat-(cy-R*6));g.clip();topY=SPR.draw(g,u,sx,seat+R*.5,R,VMODE==='top');g.restore();by=topY+r;}
       else if(wet){topY=wade(g,u,cx,cy,hit.polys[0],wet,team);by=topY+r}
+      else if(spr&&u.pose){const lie=u.pose==='lie';g.save();g.translate(cx,lie?cy-R*.1:cy-R*3.1);g.rotate(lie?-Math.PI/2*(u.hdg||1):Math.PI);SPR.draw(g,u,0,lie?Z*1.1:0,Z,false);g.restore();topY=cy-R*(lie?1:3);by=topY+r}
       else if(spr){topY=SPR.draw(g,u,cx,cy-air+(giant?R*.4:0),Z,VMODE==='top');by=topY+r} // a giant's feet sit a little low, so it stands in the middle of its seven hexes
       else if(u.gate){hit.polys.push([[cx-R*.85,cy-R*2.2],[cx+R*.85,cy-R*2.2],[cx+R*.85,cy+R*.5],[cx-R*.85,cy+R*.5]]);g.globalAlpha=1;continue} // the gate is its landmark: tap the doors; one bar for both below
       else if(u.totem&&PLACE.ART[u.totem]&&(ell(cx,cy,R*.62,u.baseTeam==='P'?'rgba(61,107,224,.24)':'rgba(204,70,58,.24)',u.baseTeam==='P'?'#3d6be0':'#cc463a',2.5),topY=PLACE.draw(g,u.totem,PLACE.totem(u,active,reaches),cx,cy,R),topY!==null))by=topY+r; // on its side's ring, as a unit is

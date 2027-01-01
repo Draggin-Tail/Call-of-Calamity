@@ -33,7 +33,7 @@ for (const [id0, prep, vi] of variants) {
   const id = id0, mapId = typeof sc.map === 'function' ? sc.map(st) : sc.map, m = D.maps[mapId], tag = vi ? id + '#' + vi : id;
   ok(tag + ': its map exists', !!m);
   if (mapId.startsWith('scn_')) ok(tag + ': its map is a scene map, kept out of fights and skirmishes', !!m.scene && !m.place && !m.placeOf && !m.pool);
-  const s = C.sceneScript(st, id); ok(tag + ': builds a script', !!s && s.steps.length > (/^first_\w+_(won|again)$/.test(id) ? 0 : 3));
+  const s = C.sceneScript(st, id); ok(tag + ': builds a script', !!s && s.steps.length > (/^(first|quest)_\w+_(won|again)$/.test(id) ? 0 : 3));
   if (!s) continue;
   const ids = new Set(s.cast.map(c => c.id)), bad = s.steps.filter(x => { const who = x.say || x.walk || x.face || x.enter || x.exit || x.emote || x.focus; return who && !ids.has(who); });
   ok(tag + ': every step names someone on stage', !bad.length, JSON.stringify(bad.slice(0, 2)));
@@ -138,7 +138,7 @@ for (const id of D5) {
 }
 { // the title card's faction: every scene names the one it is about, unless it is about none or would give a secret away
   const st = fresh(), none = Object.keys(C.SCENES).filter(id => !C.sceneFaction(st, id));
-  ok('faction: only the opening, Hask, the plot reveals, the wild zones and the Sandring name none', none.every(id => /^(opening_human|opening_wood_elf|meet_hask|plot_reveal_\w+|sandring_\w+|first_(?!kings_mile)\w+)$/.test(id)), none.join(' '));
+  ok('faction: only the opening, Hask, the plot reveals, the wild zones, the quest fights and the Sandring name none', none.every(id => /^(opening_human|opening_wood_elf|meet_hask|plot_reveal_\w+|sandring_\w+|first_(?!kings_mile)\w+|quest_\w+)$/.test(id)), none.join(' '));
   ok('faction: a Hearthwatch scene on Crown ground names the Hearthwatch', C.sceneFaction(st, 'meet_whitestone').text === 'Hearthwatch');
   ok('faction: Osric\'s early scenes name his house', C.sceneFaction(st, 'meet_aldermere').text === 'House Aldermere');
   ok('faction: a plot\'s rising names the plotters', C.sceneFaction(st, 'plot_rising_crown').text === C.PLOT.by.crown.group);
