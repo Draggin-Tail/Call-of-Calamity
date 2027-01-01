@@ -55,8 +55,7 @@
       view: st => [M(st).lost ? 'You do not remember climbing out. You remember cold hands, and somebody tucking a blanket round you, and being told to lie still. You were not meant to get up again. Something in your fist would not let you sleep.' : 'When the last of them lay down again the hall was only a hall. The steps were behind the altar all along.',
         'You open your hand. It is a moth, made of silver, no longer than the top joint of your thumb. The wings are folded. It is as warm as a coin somebody else has been holding.'],
       lines: ['You open your hand. It is a moth, made of silver. The wings are folded.'],
-      answers: [A('keep', 'Put it somewhere safe.', null, ['It goes into the pack, wrapped twice. When you look back, the hole in the road is full of earth, and there is grass on it.'], st => { M(st).looked = 1; return null; }),
-        A('throw', 'Throw it into the field.', null, ['You throw it a long way. You hear it land.', 'That evening you find it in your boot.'], st => { M(st).looked = 1; M(st).threw = 1; return null; })] });
+      answers: [A('keep', 'Put it somewhere safe.', null, ['It goes into the pack, wrapped twice. When you look back, the hole in the road is full of earth, and there is grass on it.'], st => { M(st).looked = 1; return null; })] });
 
     // ===== 2. the dream: the next sleep, the next cup, or the third night on the road =====
     C.mothSleep = function (st) { const m = M(st); if (!m || m.state !== 'held' || mv(st).pending) return false; m.sleep = 1; m.looked = 1; call(st, 'rm_dream'); return mv(st).pending === 'rm_dream'; };

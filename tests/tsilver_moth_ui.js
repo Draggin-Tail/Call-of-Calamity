@@ -27,7 +27,7 @@ await st(()=>Battle.abort&&Battle.abort());await p.waitForTimeout(900);await sho
 ok('its end leaves them with the moth',await st(()=>{const m=GAME_SHELL.state().world.moth;return m.state==='held'&&!GAME_SHELL.state().world.wander}),JSON.stringify(await st(()=>GAME_SHELL.state().world.moth)));
 ok('the results come first',await st(()=>!!document.getElementById('vic')&&!GAME_SHELL.talkState()));
 for(let i=0;i<4&&await st(()=>!!document.getElementById('vic'));i++){await st(()=>{const b=[...document.querySelectorAll('#vic button')].filter(b=>/^(Next|Continue|Done)/.test(b.textContent)).pop();if(b)b.click()});await p.waitForTimeout(400)}await p.waitForTimeout(900);
-await small('rm_moth','field',EARLY);await shut();
+await small('rm_moth','somewhere safe',EARLY);await shut();
 await arrive('rivermeet',1);await p.waitForTimeout(500);await st(()=>GAME_SHELL.nodeSheet('rivermeet'));await p.waitForTimeout(500);const gold=await st(()=>GAME_SHELL.state().inventory.gold);
 await st(()=>{const b=[...document.querySelectorAll('#sh-sheet button')].find(b=>/Sit down for a cup/.test(b.textContent));if(b)b.click()});await scene('rm_dream','Open your hand',EARLY);ok('the cup was never paid for',await st(()=>GAME_SHELL.state().inventory.gold)===gold);
 await shut();await small('rm_wake','Show them',EARLY);await shut();
