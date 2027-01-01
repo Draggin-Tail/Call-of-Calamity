@@ -68,6 +68,22 @@
     back: 'BWWBWWBWWBWW', rugs: [['rug_round_0', 6, 6, 'q', 6.4, 6.4], ['rug_1', 5.2, 10.2, 'y', 3, 2.2]], mood: 'rgba(16,14,52,.28)',
     beams: [[6, 6, '120,255,215', 4.5, .2], [3, 1, MOON, 2.4, .14], [8, 1, MOON, 2.4, .14]] });
 
+  // Deepdelve: the hall of pillars, a small plain door in its near wall, and a chair beside the door (the capital's first scene)
+  room('scn_deepdelve_hall', { name: 'The hall of pillars', theme: 'wardhall', h: 6.6, look: { m: 'dkash', pier: 3 },
+    rows: ['............',
+           '........P...',
+           'z..........z',
+           '............',
+           '..z.....z...',
+           '............',
+           'f..........f',
+           '..z..z..z...',
+           '............',
+           '............',
+           '..z..z..z..z',
+           '............'],
+    back: '.c..D..c..c.', mood: 'rgba(40,26,14,.24)', beams: [[4, 1, WARM, 2.6, .2], [8, 4, WARM, 2.2, .14]] });
+
   // Hearthstone Priory: a plain warm room, a table, the hearth, one candle in the window
   room('scn_priory', { name: 'Hearthstone Priory', theme: 'parlor', h: 3.9, top: 'table_1', set: 'food', look: HOME,
     rows: ['Zs....QPs.',

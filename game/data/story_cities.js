@@ -119,6 +119,13 @@
       [3, 0, 'd'], [4, 1, 'd'], [5, 0, 'd'], [8, 1, 'd'], [9, 0, 'd'], [10, 1, 'd'], [11, 0, 'd'], [2, 1, 'd'], [9, 2, 'd'], [12, 2, 'd'], [3, 2, 'd'], [1, 2, 'T'], [0, 1, 'd'], [11, 3, 'T'], [13, 3, 't'], [8, 3, 'M'], [0, 9, 'T'], [14, 5, 'T'], [14, 9, 't'], [13, 11, 'T'], [0, 14, 't'], [1, 16, 'T'], [3, 17, 't'], [14, 14, 't'], [12, 3, 'R'], [9, 16, 'M']],
     light: [[6, 10, 4.5, '255,140,50', .3], [11, 8, 2, '255,190,100', .2], [2, 14, 2, '255,190,100', .2]], P: two(5, 8, 15), E: two(5, 8, 4) });
 
+  // Ironforge Bastion: the foundry gate, its yard of furnaces behind the wall, a crane outside (the capital's first scene)
+  story('scn_ironforge_gate', { name: 'The foundry gate', theme: 'stone', size: [13, 13], cut: [0, 0],
+    ground: g => { g.pave(0, 12, 0, 12); },
+    blocks: [B('tower', 3, 4, 2, 3, 'flat', 7.5), B('tower', 8, 9, 2, 3, 'flat', 7.5), B('wall', 0, 2, 2, 3, 'flat', 4.5, { crenel: 1 }), B('wall', 10, 12, 2, 3, 'flat', 4.5, { crenel: 1 }), B('brick', 9, 12, 0, 0, 'flat', 6, { m: 'dkash' }), B('brick', 1, 3, 0, 0, 'flat', 6, { m: 'dkash' })],
+    props: [[2, 0, '#'], [10, 0, '#'], [11, 0, '#'], [4, 1, '!'], [8, 1, '!'], [4, 0, 'V'], [8, 0, 'c'], [5, 7, 'O'], [10, 7, 'winch'], [11, 8, 'c'], [11, 6, 'V'], [1, 5, 'c'], [2, 6, 'V'], [3, 4, 'f'], [9, 4, 'f'], [2, 9, 'hay_cart'], [10, 11, 'V']],
+    light: [[6, 1, 5, '255,120,40', .4]], P: two(5, 8, 9), E: two(5, 8, 5), mood: 'rgba(255,130,50,.12)' });
+
   // Sylvan Watch: a wide deck built among the great trees, the captain's map table, and a higher deck behind it for the beacon. Two states: before the
   // Council's vote, and the night the beacon burns.
   for (const lit of [0, 1]) story(lit ? 'scn_sylvan_beacon' : 'scn_sylvan_watch', { name: 'Sylvan Watch', theme: 'forest', size: [13, 15], cut: [2, 2], haze: 8,

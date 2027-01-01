@@ -15,17 +15,18 @@
     const C = window.GAME_CAMPAIGN, S = window.GAME_SAVE, D = window.GAME_DATA, K = C && C.FIRST_KIT; if (!S || !K || !K.zone || !C.ENCOUNTERS.gq_deep_drake || !C.ENCOUNTERS.rookwood_armoury || C.QUEST_SCENES) return false;
     const { say, nar, face, T, company, enter, classLine, dress, one, look, SEAM } = K;
     const Q = C.QUEST_SCENES = {}, keyOf = (enc, opt) => 'quest_' + enc + (opt ? '_' + opt : ''), xy = s => s.split(',').map(Number);
-    const tilesOf = X => D.maps[X.at].spawns;
+    const tilesOf = X => X.tiles || D.maps[X.at].spawns;
 
     // one order or line becomes steps; G carries who is on stage and who spoke last
     function read(st, X, lines, G) {
       const out = [], n = G.n, E = tilesOf(X).E, put = (...s) => out.push(...s);
-      const spot = i => X.stand && X.stand[i] || E[i], foeIn = L => L.filter(i => i < n && !G.on.has(i)).forEach((i, k, all) => { G.on.add(i); put({ enter: 'f' + i, from: X.come ? X.come[i % X.come.length] : E[(i + 3) % 8], at: spot(i), wait: k === all.length - 1 ? undefined : false }); });
+      const at = X.lean || (t => t), spot = i => X.stand && X.stand[i] || E[i], foeIn = L => L.filter(i => i < n && !G.on.has(i)).forEach((i, k, all) => { G.on.add(i); put({ enter: 'f' + i, from: X.come ? X.come[i % X.come.length] : E[(i + 3) % 8], at: spot(i), wait: k === all.length - 1 ? undefined : false }); });
       const talk = (s, plain) => { const m = /^(\w+): (.*)$/.exec(s); if (!m) return nar(s.replace(/^\* /, '')); if (!plain && G.last !== m[1]) { G.last = m[1]; put(...look(m[1]), face(m[1], 'p0')); } return say(m[1], m[2]); };
       const order = s => { const [v, a, b, c, d] = s.split(' ');
         if (v === 'party') put(...enter(X.from, tilesOf(X).P)); else if (v === 'come') foeIn(a === undefined ? [0, 1, 2, 3, 4, 5, 6, 7] : [+a]);
-        else if (v === 'stroll') put({ walk: a, to: xy(b), wait: false }); else if (v === 'walk') put({ walk: a, to: xy(b) }); else if (v === 'exit') put({ exit: a, to: xy(b), wait: false }); else if (v === 'enter') put({ enter: a, at: xy(b), from: c && xy(d) });
-        else if (v === 'face') put(face(a, b)); else if (v === 'focus') put({ focus: a, ms: 700 }); else if (v === 'emote') put({ emote: a, mark: b }); else if (v === 'pose') put({ pose: a, to: b || null }); else if (v === 'look') put(...look(a)); };
+        else if (v === 'stroll') put({ walk: a, to: at(xy(b)), wait: false }); else if (v === 'walk') put({ walk: a, to: at(xy(b)) }); else if (v === 'exit') put({ exit: a, to: at(xy(b)), wait: false }); else if (v === 'enter') put({ enter: a, at: at(xy(b)), from: c && at(xy(d)) });
+        else if (v === 'face') put(face(a, b)); else if (v === 'focus') put({ focus: a, ms: 700 }); else if (v === 'emote') put({ emote: a, mark: b }); else if (v === 'pose') put({ pose: a, to: b || null }); else if (v === 'look') put(...look(a));
+        else if (v === 'zoom') put({ zoom: +a, at: /,/.test(b) ? at(xy(b)) : b, ms: +c || undefined }); else if (v === 'march' || v === 'lift') { const T = s.split(' ').slice(1).map(t => at(xy(t))); if (v === 'lift') T.forEach((t, i) => put({ exit: 'p' + i })); [...T.keys()].reverse().forEach(i => put(v === 'lift' ? { enter: 'p' + i, at: T[i] } : { walk: 'p' + i, to: T[i], wait: i ? false : undefined })); if (v === 'march') put({ settle: true }); } };   // capitals (first_scenes_capitals.js)
       for (let i = 0; i < lines.length; i++) {
         const s = lines[i];
         if (s[0] === '!') order(s.slice(2));
@@ -70,7 +71,7 @@
         if (E && E.dungeon && Q[key] && res && res.won) (st.world.first || (st.world.first = {}))[key] = { met: Math.max(1, st.world.day), done: 1 }; return out; }; }
     // somebody who wore that faction's colors: now, before the union, or before leaving its ranks
     C.servedOnce = (st, f) => S.sworn(st) === f || ((C.union && C.union(st) || {}).former || {}).faction === f || ((st.factions || {}).history || []).some(x => x.faction === f && /left the ranks|that rank ended/.test(x.reason || ''));
-    K.quest = quest;
+    K.quest = quest; K.read = (st, X, lines) => read(st, X, lines, { n: 0, cast: new Set(), last: null, on: new Set() });   // the same words, for a scene that is no fight
 
     C.validateQuestScenes = function () {
       const p = [];
