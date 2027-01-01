@@ -205,6 +205,8 @@ for k, more in {'rhys': {'steel_boots': 'dark'}, 'vigil_sentinel_f': {'steel_boo
                 'vigil_pilgrim': {'swap': {(3, 1): 'npc_vigil_pilgrim_31.png', (3, 3): 'npc_vigil_pilgrim_33.png'}},     # his straw hat was gone
                 'seraphine_possessed': {'tall': 243}, 'sabine_possessed': {'tall': 256}, 'vesk_possessed': {'tall': 245}}.items():
     LOOKS[('npc', k)].update(more)
+# the named elves of the Vigil and the Heralds, and the Keepers; drawn on green
+LOOKS.update({('npc', k): {'src': f'npc_{k}.jpg'} for k in ('nerise', 'caerwyn', 'ruvane', 'ossandre', 'velisse', 'teague', 'ivo', 'keeper_tender')})
 LOOKS[('npc', 'healed_f')]['shift'] = {(1, 2): 26}          # hit, her raised foot pulled her to one side
 
 

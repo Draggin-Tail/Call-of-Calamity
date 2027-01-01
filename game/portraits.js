@@ -342,17 +342,18 @@
     lamp_bearer: /^Lamp-[Bb]earer\b/, vigil_pilgrim: /^Vigil Pilgrim\b/, vigil_watcher: /^Vigil Watcher\b/, vigil_sentinel: /^Vigil Sentinel\b/,
     vigil_sealbearer: /^Vigil Sealbearer\b/, vigil_lightbearer: /^Vigil Lightbearer\b/, herald_listener: /^Herald Listener\b/, herald_crier: /^Herald Crier\b/,
     herald: /^Herald of the Last Day\b/, hand_of_the_saint: /^Hand of the Saint\b/, healed_f: /^(The )?Healed [Ww]oman\b/, healed: /^(The )?Healed ([Mm]an|[Oo]ne)\b/,
+    nerise: /\bNerise\b/, caerwyn: /\bCaerwyn\b/, ruvane: /\bRuvane\b/, ossandre: /\bOssandre\b/, velisse: /\bVelisse\b/, teague: /\bTeague Rowe\b/, ivo: /\bIvo Marrin\b/, keeper_tender: /^Keeper Tender\b/,
     sel_vaurith: /\bSel-Vaurith\b/, oth_merrow: /\bOth-Merrow\b/, karnagh: /\bKarnagh\b/, morgrath: /\bMorgrath\b/, dravenna: /\bDravenna\b/, ysmerel: /\bYsmerel\b/,
     uhl: /\bUhl\b/, vorumak: /\bVorumak\b/, aurael: /\bAurael\b/, thessariel: /\bThessariel\b/, veridan: /\bVeridan\b/, halvorel: /\bHalvorel\b/,
     iriel: /\bIriel\b/, sapharel: /\bSapharel\b/, caelith: /\bCaelith\b/, nethrael: /\bNethrael\b/ };
   const NPC_FIRST = Object.keys(NPC); Object.assign(NPC, RELIC);
   const NPC_F = ['vigil_watcher', 'vigil_sentinel', 'vigil_sealbearer', 'vigil_lightbearer', 'herald_listener', 'herald_crier', 'herald', 'hand_of_the_saint', 'healed'];
-  const RELIC_OTHERS = /\b(Seraphine|Rhys|Haldane|Sabine|Corr|Ancel|Varr|Lambert|Quarrie|Maelle|Aldous|Wray|Vesk|Tarrow|Holloway|Everard|Strake|Hand|Saint|Sel-Vaurith|Oth-Merrow|Karnagh|Morgrath|Dravenna|Ysmerel|Uhl|Vorumak|Aurael|Thessariel|Veridan|Halvorel|Iriel|Sapharel|Caelith|Nethrael)['’]s\b/;
+  const RELIC_OTHERS = /\b(Seraphine|Rhys|Haldane|Sabine|Corr|Ancel|Varr|Lambert|Quarrie|Maelle|Aldous|Wray|Vesk|Tarrow|Holloway|Everard|Strake|Nerise|Caerwyn|Ruvane|Ossandre|Velisse|Teague|Rowe|Ivo|Marrin|Hand|Saint|Sel-Vaurith|Oth-Merrow|Karnagh|Morgrath|Dravenna|Ysmerel|Uhl|Vorumak|Aurael|Thessariel|Veridan|Halvorel|Iriel|Sapharel|Caelith|Nethrael)['’]s\b/;
   const NIMG = {};
   // "Osric's man" or "Harrow's clerk" is someone else
   const NPC_OTHERS = /\b(Voss|Harrow|Osric|Corisande|Ilvane|Thorne|Crane|Agathe|Old Standard|Hask|Wil|Brielle|Harte|Teodor|Marsh|Vell|Rook|Kit|Nell|Tobin|Aldo|Aldric|Corley|Maren|Tobb|Wen|Dov|Ysolde)['’]s\b/;
   // People of the relic chapter met before anyone says who they are (data/strangers.js): an exact plain name, and whose picture it wears.
-  const UNNAMED = { 'The man on the stone': 'herald_crier', 'The barefoot man': 'aldous',
+  const UNNAMED = { 'The man on the stone': 'herald_crier', 'The barefoot man': 'aldous', 'The quiet scholar': 'teague',
     'Ash Hood': 'herald_listener', 'The lantern woman': 'vigil_watcher_f', 'The lantern man': 'vigil_sentinel' };
   const npcOf = name => { if (UNNAMED[name]) return UNNAMED[name]; if (!name || NPC_OTHERS.test(name)) return null; for (const k in NPC) if (NPC[k].test(name)) return RELIC[k] && RELIC_OTHERS.test(name) ? null : k; return null; };
   // a unit's own art: a comrade's id first (design/comrade_classes.md: their own bust and figure in any class, whatever their name), else the name
@@ -387,7 +388,7 @@
   const FEM_NAMES = [/\bAgathe\b/, /\bCalloway\b/, /\bHester\b/, /^Agent Marsh$/, /^Marsh$/, /\bCrane\b/, /\bVell\b/, /\bCassia\b/, /\bCorisande\b/, /\bIlvane\b/, /\bTavi\b/, /\bBrielle\b/, /\bHedda\b/, /\bMags\b/,
     /^(Sergeant )?Rook$/, /\bTamsin\b/, /\bNess Tolliver\b/, /^Ness$/, /\bOrsolya\b/, /\bOttoline\b/, /\bIsaura\b/, /\bTessaly\b/, /\bYselle\b/, /\bIvy\b/, /\bEnid\b/,
     /\bMavis\b/, /\bMother Sable\b/, /\bNeve\b/, /\bOndine\b/, /\bRhea\b/, /\bSister (Moll|Wick)\b/, /\bTess Rooke\b/,
-    /^Hearthwatch sister$/, /^(A |The )?[Gg]irl$/, /^The (girl's )?mother$/, /^Townswoman$/, /^Lady$/, /^Queen\b/, /\bSeraphine\b/, /\bMother Sabine\b/, /\bSister Ancel\b/, /\bMaelle\b/, /\bWren Holloway\b/, /^Lamp-[Bb]earer\b/, /^The eldest Partner$/, /^A Factor$/];
+    /^Hearthwatch sister$/, /^(A |The )?[Gg]irl$/, /^The (girl's )?mother$/, /^Townswoman$/, /^Lady$/, /^Queen\b/, /\bSeraphine\b/, /\bMother Sabine\b/, /\bSister Ancel\b/, /\bMaelle\b/, /\bWren Holloway\b/, /\bNerise\b/, /\bOssandre\b/, /\bVelisse\b/, /^Keeper Tender\b/, /^Lamp-[Bb]earer\b/, /^The eldest Partner$/, /^A Factor$/];
   const GAI_CLS = ['squire','scout','acolyte','apprentice','warrior','sentinel','bulwark','rogue','monk','berserker','archer','marksman','tracker','cleric','druid','shaman','wizard','necro','enchanter','bard',
     'shadowknight','shadowmage','warlord','assassin','songweaver','spellbow','paladin','blood_knight','warden','siegebreaker','zen_archer','ranger','beastlord','ascetic','inquisitor','stormcaller'];
   const BASE_F = ['enchanter', 'songweaver', 'druid'];   // classes whose first art is a woman

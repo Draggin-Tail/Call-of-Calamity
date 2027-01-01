@@ -3,7 +3,7 @@
    - They are secret. Nobody out in the world says what they are or who they serve, and neither does the screen: no faction on the title card, no standing
      shown, a plain description for a name. Notes about who is who belong in this comment and nowhere the player can read:
      the man on the stone, the man with the chalk, the barefoot man and the soldier are the Heralds'; the lantern people are the Vigil's;
-     the quiet scholar and the men in plum coats are the Keepers'; the Ash Hoods are the Heralds' inner circle.
+     the quiet scholar (Teague Rowe, who once walked with the barefoot man as his friend) and the men in plum coats are the Keepers'; the Ash Hoods are the Heralds' inner circle.
    - It is opened by the leader's level, never by a land faction's rank (user, 2027-01-01), and no meeting belongs to a land faction.
    - Each meeting is a Move (intrigue_cast.js): the key ones are acted scenes, the small ones (`small`) a talk over the map (talkScene, shell.js).
      Only one at a time, with some days between, and never while another story scene is due at the same place.
@@ -25,7 +25,7 @@
     const person = (id, name, look) => { C.SPEAKERS[id] = { full: name, short: name, title: name, look }; };
     person('rl_stone', 'The man on the stone'); person('rl_guard', 'Toll guard', { primary: 'warrior', sex: 'm', race: 'human' });
     person('rl_lamp', 'The lantern woman'); person('rl_lampman', 'The lantern man');
-    person('rl_scholar', 'The quiet scholar', { primary: 'enchanter', sex: 'm', race: 'human' });
+    person('rl_scholar', 'The quiet scholar');
     person('rl_bare', 'The barefoot man'); person('rl_carter', 'The carter', { primary: 'squire', sex: 'm', race: 'human' });
     person('rl_chalk', 'The man with the chalk', { primary: 'apprentice', sex: 'm', race: 'human' }); person('rl_plum', 'The man in the plum coat', { primary: 'rogue', sex: 'm', race: 'human' });
     person('rl_widow', 'The widow', { primary: 'acolyte', sex: 'f', race: 'human' }); person('rl_soldier', 'The soldier who does not flinch', { primary: 'warrior', sex: 'm', race: 'human' });
