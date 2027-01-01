@@ -504,6 +504,7 @@
       if (st && shellSheetUp()) brielleHook();
       if (st) document.querySelectorAll('#shell .card div').forEach(d => { if (/strike around day \d+/.test(d.textContent)) d.textContent = 'Raiders are massing in the Free Marches. They will strike when you ride into the Marches.'; });
       if (!show) return;
+      if (document.getElementById('vic')) { const b = C.moveBeat(st), m = b && C.MOVES.find(x => x.id === b.id); if (m && m.small) return; }   // a small talk waits until the battle's results are closed
       const w = waiting(st).filter(x => x !== 'can_call');   // being able to call the Moot is shown in the Journal, not pushed at you
       const key = w.join('|');
       if (w.length && key !== lastAuto) { lastAuto = key; if (!playMove(st)) openSheet('now'); } else if (!w.length) lastAuto = '';

@@ -1243,7 +1243,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (sv.shop) out.push(btn('Shop', () => shopSheet(id), 'full'), h('div', { style: 'height:8px' }));
     if (sv.recruit) out.push(btn('Recruit (' + S.recruitCost(ST) + ' g)', () => recruitSheet(id), 'full'), h('div', { style: 'height:8px' }));
     if (sv.recruit) out.push(btn('Train ' + ST.roster[0].name + ' (' + S.trainCost(ST) + ' g)', () => trainSheet(id), 'full'), h('div', { style: 'height:8px' }));
-    if (C.sanctuaryAt ? C.sanctuaryAt(ST, id) : n.owner === 'hearthwatch') out.push(h('div', { class: 'card' }, h('b', { text: n.refuge ? 'Hearthwatch refuge' : 'Hearthwatch sanctuary' }), h('div', { class: 'dim', text: 'A bed, a fire and no questions. Your wounds are tended and old trails go cold. Takes a day.' }), h('div', { style: 'height:6px' }), btn('Rest here', () => { S.advanceDay(ST, 1); S.sanctuary(ST); S.changeGoodwill(ST, 1, 'rested at a chapel'); toast('You rest. The road feels a little further behind you.'); autosave(); render(); }, 'pri full')));
+    if (C.sanctuaryAt ? C.sanctuaryAt(ST, id) : n.owner === 'hearthwatch') out.push(h('div', { class: 'card' }, h('b', { text: n.refuge ? 'Hearthwatch refuge' : 'Hearthwatch sanctuary' }), h('div', { class: 'dim', text: 'A bed, a fire and no questions. Your wounds are tended and old trails go cold. Takes a day.' }), h('div', { style: 'height:6px' }), btn('Rest here', () => { S.advanceDay(ST, 1); S.sanctuary(ST); S.changeGoodwill(ST, 1, 'rested at a chapel'); if (!(C.mothSleep && C.mothSleep(ST))) toast('You rest. The road feels a little further behind you.'); autosave(); render(); }, 'pri full')));
     return out;
   }
   // ---------- the Sandring (data/arena.js) ----------
@@ -1358,6 +1358,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       choices: [{ label: 'Part ways', fn: () => { closeTalk(); render(); } }], onLeave: () => render() });
   }
   function tavernVisit(id) {
+    if (C.mothSleep && C.mothSleep(ST)) { closeSheet(); autosave(); render(); return; }   // the first sleep or cup with the silver moth in the pack (silver_moth.js): the dream takes its place
     const r = C.tavernVisit(ST, id); if (!r.ok) { toast(r.reason, true); return; }
     autosave(); render(); tavernSheet(r.scene, id, r.keeper, r);
   }
@@ -2416,6 +2417,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const out = [], urgent = ss ? ss.urgent(ST) : [];
     if (urgent.length) out.push(h('div', { class: 'sh-h', text: 'Needs you now' }), urgent);
     if (ss && ss.mootPlan) { const mp = ss.mootPlan(ST); if (mp) out.push(h('div', { class: 'sh-h', text: 'The Moot' }), mp); }
+    const mc = C.mothCard && C.mothCard(ST); if (mc) out.push(h('div', { class: 'sh-h', text: 'Only you know' }), h('div', { class: 'card' }, h('b', { text: mc.title }), h('div', { text: mc.text })));
     const gs = C.guideState(ST);
     if (!gs.off) { const nx = gs.steps.find(x => !x.done); out.push(h('div', { class: 'sh-h', text: 'Getting started' }), h('div', { class: 'card' }, h('b', { text: gs.title }),
       gs.steps.map(x => h('div', { class: x.done ? 'dim' : '', text: (x.done ? '\u2713 ' : (x === nx ? '\u25b6 ' : '\u25cb ')) + x.title })), nx ? h('div', { class: 'dim', style: 'margin-top:4px', text: nx.hint }) : null, nx && guideAt(nx.id) ? goLine(guideAt(nx.id), 'Next: go to') : null)); }
