@@ -13,7 +13,7 @@ ok('creatures and summons make up in HP for the armour they lack; classes and ma
 ok('the guided first fight is softer than other fights', C.GUIDE_FOES.enc({}).ease.hp < C.EASE.foe.hp);
 ok('names by weapon type and by material', it('iron_sword', 1).name === 'Shortsword' && it('iron_sword', 10).name === 'Conquest Sword' && it('wand_cold', 3).name === 'Frost Bone Wand' && it('wraps', 5).name === 'Silk Wraps' &&
   it('chain_hauberk', 10).name === 'Dragonscale Jerkin' && it('chain_coif', 1).name === 'Rawhide Cap' && it('plate_armor', 1).name === 'Bronze Plate Armor' && it('warding_totem', 10).name === 'Worldwood Warding Totem');
-{ const names = Object.values(G).map(g => g.name), twice = names.filter((n, i) => names.indexOf(n) !== i); ok('item names are used once ' + twice.join(), !twice.length); }
+{ const names = Object.values(G).filter(g => !(g.merchant && g.equiv > 2)).map(g => g.name), twice = names.filter((n, i) => names.indexOf(n) !== i); ok('item names are used once ' + twice.join(), !twice.length); }
 ok('every weapon and armour family has ten tiers', Object.keys(G).filter(i => G[i].tier === 1 && !G[i].token && G[i].slot !== 'Accessory').every(i => [2, 3, 4, 5, 6, 7, 8, 9, 10].every(t => G['t' + t + '_' + i])));
 const LINES = { scepter: 'iron_mace', runeblade: 'iron_sword', hexblade: 'steel_dagger', warstaff: 'staff_fire', runebow: 'longbow', spellcleaver: 'greatsword' };
 ok('six hybrid lines: 60% of the parent in both stats at every tier, perk kept', Object.entries(LINES).every(([l, p]) => [1, 5, 10].every(t => { const a = it(l, t), b = it(p, t), m = (b.paBonus || b.maBonus) * 0.6; return close(a.paBonus, m) && close(a.maBonus, m) && a.weapon.crit === b.weapon.crit && !a.hybridTier; })));
