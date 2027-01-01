@@ -709,7 +709,7 @@ window.GAME_DATA = window.GAME_DATA || {};
       if (A.selfFx) applyFx(u, A.selfFx);
       return;
     }
-    const amb = u.st.vanish > 0; u.nowhere = amb; u.st.vanish = 0;
+    const amb = u.st.vanish > 0; u.nowhere = amb; if (!A.keepsVanish) u.st.vanish = 0;
     const bld = !!A.bloodied && u.hp <= u.max * CR.resourceCosts.bloodiedThreshold;
     const aimed = tile || (t ? { x: t.x, y: t.y } : { x: u.x, y: u.y });
     const ground = groundTargeted(A), ctr = t || tile || { x: u.x, y: u.y }, hits = (!ground && t) ? [[t, 1]] : [], foes = alive().filter(f => (u.st.confused > 0 ? f !== u : f.team !== u.team) && f !== t);

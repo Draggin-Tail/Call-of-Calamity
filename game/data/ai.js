@@ -423,7 +423,7 @@ function step(E,u){
     if(A.coat){const v=coatValue(a,A);if(v>0)C.push([v,()=>act(u,a,u),a]);continue}
     if(A.k==='rift'){const p=riftPlan(a,A);if(p)C.push([p[0],()=>act(u,a,null,p[1]),a]);continue}
     if(A.linkAlly){const cur=LO.linkOf(u),now=cur?linkNeed(cur):0;for(const t of targets(u,a)){const v=cur?linkNeed(t)-now-3:linkNeed(t)+3;if(v>1)C.push([Math.min(14,v),()=>act(u,a,t),a])}continue}
-    if(A.contract){if(u.contract&&u.contract.hp>0&&u.contract.st.contract>0||amb)continue;for(const t of pick(a,targets(u,a)))if(!t.totem&&dist(t,u)<=u.mv+3)C.push([6+(1-t.hp/t.max)*5+(t.max<=u.max*1.2?2:0),()=>act(u,a,t),a]);continue}
+    if(A.contract){if(u.contract&&u.contract.hp>0&&u.contract.st.contract>0||amb&&!A.keepsVanish)continue;for(const t of pick(a,targets(u,a)))if(!t.totem&&dist(t,u)<=u.mv+3)C.push([6+(1-t.hp/t.max)*5+(t.max<=u.max*1.2?2:0),()=>act(u,a,t),a]);continue}
     if(A.freeLeap){const shot=u.ab.filter(x=>AB[x]&&AB[x].k==='dmg'&&AB[x].r>=AI.rangedMinRange).map(x=>LO.resolve(u,AB[x]));
       if(shot.length&&!(u.st.quick>0&&!near(u,1))){const worth=(x,y)=>{let b=0;for(const f of foes)if(!hidden(f,u)&&shot.some(S=>canHit(u,S,{x,y,st:u.st,size:u.size},f)))b=Math.max(b,2+Math.min(3,Math.max(0,ht(x,y)-ht(f.x,f.y)))*2.5);return b-foes.filter(f=>dist(f,{x,y})===1).length*4};
         let best=null,bv=worth(u.x,u.y)+2;for(const k of slipMap(u,a).keys()){const [x,y]=k.split(',').map(Number),v=worth(x,y)-hzRisk(x,y);if(v>bv){bv=v;best=[x,y]}}

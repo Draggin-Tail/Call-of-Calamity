@@ -1734,7 +1734,7 @@ function resolveAct(u,a,t,tile,over0){
   let A=LO.siegeA(u,LO.resolve(u,over0||AB[a]));CUR={u,a,tile:tile||(t?{x:t.x,y:t.y}:{x:u.x,y:u.y})};
   let stop=t&&!groundTargeted(A)&&!A.shots?lofBlock(u,A,u,t.x,t.y):null; // the shot flies as far as what stops it
   if(stop&&stop.unit){say(`${stop.name} is in the way of ${u.n}'s ${A.n}`);t=stop.unit;CUR.tile={x:t.x,y:t.y};stop=null} // and whoever is in the way takes it
-  if(window.FX){if(stop)FX.cast(u,a,A,undefined,{x:stop.x,y:stop.y});else FX.cast(u,a,A,t,tile)}
+  if(window.FX&&!(A.keepsVanish&&hidE(u))){if(stop)FX.cast(u,a,A,undefined,{x:stop.x,y:stop.y});else FX.cast(u,a,A,t,tile)}
   if(window.BOSS)BOSS.purge(u,A,t,tile);
   ZAP=0;
   if(A.encore)LO.songStart(u,a,A,t,tile); // a song will sound again next turn
@@ -1811,7 +1811,7 @@ function resolveAct(u,a,t,tile,over0){
     say(A.k==='heal'?`${u.n} heals ${out.join(', ')}`:`${u.n} ${A.mix||A.vial?'throws':'casts'} ${A.n} on ${out.join(', ')}`,{dup:1});
     return;
   }
-  const amb=u.st.vanish>0;u.nowhere=amb;u.st.vanish=0; // nowhere: From Nowhere
+  const amb=u.st.vanish>0;u.nowhere=amb;if(!A.keepsVanish)u.st.vanish=0; // nowhere: From Nowhere
   const sneak=amb&&u.lurk;u.lurk=false; // a creature that started the fight unseen
   const bld=!!A.bloodied&&u.hp<=u.max*CR.resourceCosts.bloodiedThreshold; // Bloodied: caster at or below the HP threshold
   const aimed=tile||(t?{x:t.x,y:t.y}:{x:u.x,y:u.y}); // where the skill was pointed (the charge follows it)

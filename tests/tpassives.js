@@ -25,6 +25,10 @@ const turn=()=>{CUR=null;PV.turnStart(u)};
  units.length=0;units.push(m);m.max=100;m.hp=60;m.st.slow=3;active=m;PV.reset(PVENV);directLoss(m,15,null);ok('Not Today: cleansed and healed once',m.hp>45&&!m.st.slow,[m.hp,m.max]);const h=m.hp;m.hp=60;directLoss(m,15,null);ok('and only once',m.hp===45,m.hp)}
 setup();a.x=2;a.y=3;a.pas.add('shield_brother');ok('Shield Brother cuts damage to the one beside it',PV.cut(u)===10&&PV.cut(a)===10&&PV.cut(f)===0);a.y=7;ok('not at a distance',PV.cut(u)===0);
 setup('light_feet');f.st.holdline=3;f.wpn=LO.weaponOf('iron_sword')||f.wpn;ok('Light Feet leaves a zone unstruck',!LO.zoneStrikers(u,{x:3,y:3},alive(),dist,walls,1).length&&LO.zoneStrikers(a,{x:3,y:3},alive(),dist,walls,1).length===1);
+{setup();f.st.holdline=3;f.wpn=LO.weaponOf('iron_sword')||f.wpn;const z=()=>LO.zoneStrikers(u,{x:3,y:3},alive(),dist,walls,1).length,seen=z();u.st.vanish=2;const hid=z();u.st.marked=2;const mk1=z();u.st.marked=0;f.contract=u;const con=z();f.contract=null;ok('a Zone of Control does not strike a Vanished foe, unless Marked or its contract',seen===1&&hid===0&&mk1===1&&con===1,[seen,hid,mk1,con]);
+ const h=u.hp;await moveTo(u,1,3);ok('and it walks out unhurt and unseen',u.x===1&&u.hp===h&&u.st.vanish>0)}
+{setup();u.st.vanish=2;act1('sign_contract',f);ok('Sign Contract does not end Vanish',u.contract===f&&f.st.contract>0&&u.st.vanish>0);act1(u.attackId,f);ok('an attack still does',!u.st.vanish)}
+setup('light_feet');
 {placeTrap(f,'bear_trap',{x:2,y:3});u.x=2;const h=u.hp;trapCheck(u);ok('and springs no trap',u.hp===h&&traps.length===1)}
 {setup();const m=mk({primary:'scout',passives:['spotter'],gear:{}},'P',3,3);m.crit=0;m.ab=[m.attackId];units.push(m);u.x=1;u.y=1;f.st.vanish=2;ok('a vanished foe is hidden',hidden(f));active=m;CUR=null;act1(m.attackId,f,m);ok('Spotter: a foe it damages cannot hide',f.st.spotted>0&&!!f.st.vanish&&!hidden(f),f.st)}
 setup('lifted_spirits');a.hp=500;AB.mend&&act1('mend',a);ok('Lifted Spirits quickens the healed',a.st.quick>0);

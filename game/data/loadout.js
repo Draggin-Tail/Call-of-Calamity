@@ -810,9 +810,10 @@
   // Needs a melee weapon and a unit able to act; the weapon's range is the zone's reach. One Opportunity Strike per foe per round.
   // Hold the Line (its `lockdown`) also works with a javelin, out to the javelin's range (user, 2026-12-25).
   L.zoneWeapon = (z, held) => L.meleeWeapon(z.wpn) || (!!held && !!z.wpn && z.wpn.family === 'javelin');
+  // Nobody strikes at a mover they cannot see (user, 2027-01-01): Vanished, unless Marked, or this one's contract.
   L.zoneStrikers = (mover, from, units, dist, walls, round) => units.filter(z => z.hp > 0 && z.team !== mover.team
     && (z.st.holdline > 0 || z.st.stance_riposte > 0 || (walls || []).some(w => w.team === z.baseTeam && w.x === z.x && w.y === z.y))
-    && L.zoneWeapon(z, z.st.holdline > 0 && z.st.lockdown > 0) && !L.fears(z, mover) && !(z.st.suppressed > 0) && !L.pv.has(mover, 'light_feet') && !(z.st.stun > 0 || z.st.dontAct > 0 || z.st.mez > 0 || z.st.charm > 0)
+    && L.zoneWeapon(z, z.st.holdline > 0 && z.st.lockdown > 0) && !L.fears(z, mover) && !(L.pv.env && mover.st && mover.st.vanish > 0 && L.pv.env.hidden(mover, z)) && !(z.st.suppressed > 0) && !L.pv.has(mover, 'light_feet') && !(z.st.stun > 0 || z.st.dontAct > 0 || z.st.mez > 0 || z.st.charm > 0)
     && dist(z, from) <= (z.wpn.r || 1) && !(z.zoneHit && z.zoneHit.get(mover) === round));
   L.zoneMark = (z, mover, round) => { (z.zoneHit || (z.zoneHit = new Map())).set(mover, round); };
   // Walls and banners are board objects { x, y, team, owner, turns }. A wall stops only the other side's movement (shots and spells pass over).
