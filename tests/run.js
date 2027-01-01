@@ -43,7 +43,7 @@ const RULES = [
   [/^data\/faction_asks\.js$/, 'tfaction_asks tfaction_asks_ui'],
   [/^data\/faction_dilemmas\.js$/, 'tfaction_dilemmas tfaction_dilemmas_ui'],
   [/^data\/faction_favors\.js$/, 'tfaction_favors tfaction_favors_ui'],
-  [/^data\/favor_\w+\.js$/, 'tfavor_fights tfavor_fights_ui tfavor_jobs'],
+  [/^data\/favor_\w+\.js$/, 'tfavor_fights tfavor_fights_ui tfavor_jobs tfavor_talk'],
   [/^data\/taverns\.js$/, 'ttavern ttavern_ui'],
   [/^data\/regulars\.js$/, 'tregulars tregulars_ui'],
   [/^data\/folk_talk\.js$/, 'tfolk_talk tfolk_talk_ui'],

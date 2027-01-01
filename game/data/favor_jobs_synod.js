@@ -3,7 +3,7 @@
 (function () {
   const J = window.GAME_FAVOR_JOBS; if (!J || J.jobs.synod) return;
   const R = (primary, name, n) => ({ primary, name, n });
-  const villagers = [[5, 6], [6, 6], [7, 6], [5, 7], [6, 7], [7, 7]].map(([x, y], i) => ({ id: 'v' + i, name: ['Old Maret', 'Goodwife Tam', 'Ned the Cooper', 'Little Wynn', 'Brother Ode', 'Hanna Reed'][i], class: 'acolyte', at: [x, y], goal: [0, 10], mode: 'walk', mv: 2 }));
+  const villagers = [[5, 6], [6, 6], [7, 6], [5, 7], [6, 7], [7, 7]].map(([x, y], i) => ({ id: 'v' + i, name: ['Old Maret', 'Goodwife Tam', 'Ned the Cooper', 'Wynn the Weaver', 'Brother Ode', 'Hanna Reed'][i], class: 'acolyte', at: [x, y], goal: [0, 10], mode: 'walk', mv: 2 }));
   J.add('synod', [
     { id: 'pilgrim_road', name: 'The pilgrim road', kind: 'escort', map: 'muster_field',
       foes: [R('warrior', 'Zealot Hermit'), R('rogue', 'Cutpurse Penitent', 2), R('archer', 'Hedge Bowman', 2)],

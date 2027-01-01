@@ -40,6 +40,7 @@
       }
     };
     const jobOf = (f, id) => J.get(f, id);
+    const built = (st, v, lv, size) => { const b = J.build(jobOf(v.f, v.job), lv, v.flav || null, size); return C.favorCast ? C.favorCast(st, v, b) : b; };   // a favor done before has new foes (favor_talk.js)
     C.favorJobText = function (st, offer) {
       const f = A.sync(st).f, j = jobOf(f, offer.job), b = J.build(j, 1, offer.flav || null);
       return `${A.askerName(st, f)} has an errand for you: ${b.name}. ${KIND_LINE[j.kind] || ''} It is at ${C.NODES[offer.at].name}, and it is settled in one fight.`;
@@ -49,7 +50,7 @@
       return `You agreed to take on "${j.name}" at ${C.NODES[v.at].name}. ${KIND_LINE[j.kind] || ''} It is settled in one fight, win or lose. No hurry, but it will not wait forever.`;
     };
     C.favorJobCard = function (st) {
-      const a = A.sync(st), v = a.favor; if (!v || !v.job) return null; const j = jobOf(v.f, v.job); if (!j) return null; const b = J.build(j, lvl(st), v.flav || null);
+      const a = A.sync(st), v = a.favor; if (!v || !v.job) return null; const j = jobOf(v.f, v.job); if (!j) return null; const b = built(st, v, lvl(st));
       return { kind: 'fight', title: b.name, text: b.text + ' ' + (KIND_LINE[j.kind] || '') + ' Win or lose, it ends here.', action: 'Take it on' };
     };
     // Builds the fight as an encounter and returns it.
@@ -57,16 +58,16 @@
       const a = A.sync(st), v = a.favor; if (!v || !v.job) return { ok: false, reason: 'No errand open' };
       if (st.world.location !== v.at) return { ok: false, reason: 'You are not there' };
       const j = jobOf(v.f, v.job); if (!j) return { ok: false, reason: 'The errand is gone' };
-      const lv = lvl(st), b = J.build(j, lv, v.flav || null, Math.min(8, (st.party || []).length || 3)), rec = lv + (j.dx || 0);
+      const lv = lvl(st), b = built(st, v, lv, Math.min(8, (st.party || []).length || 3)), rec = lv + (j.dx || 0);
       C.ENCOUNTERS.favor_fight = { name: b.name, map: b.map, rec, enemyFaction: 'outlaws', small: true, favorFight: true, once: false, text: b.text,
-        enemies: b.enemyBuilds.map(e => ({ primary: e.primary, name: e.name, keepClass: true })), objective: b.objective, extras: b.extras, positions: b.positions || null, firstStrike: b.firstStrike || null,
+        enemies: b.enemyBuilds.map(e => ({ primary: e.primary, name: e.name, race: e.race, sex: e.sex, keepClass: true })), objective: b.objective, extras: b.extras, positions: b.positions || null, firstStrike: b.firstStrike || null,
         swap: !!b.swapSides, partyLimit: b.partyLimit || 0, reward: { xp: 50 + 12 * rec, gold: 10 + 4 * rec } };
       return { ok: true, enc: 'favor_fight' };
     };
     // The outcome: a win earns the favor; a loss or a retreat spends the errand.
     { const ae0 = C.applyEncounterResult; C.applyEncounterResult = function (st, encId, opt, res) {
         const out = ae0.apply(this, arguments); if (encId !== 'favor_fight') return out;
-        const a = A.sync(st), v = a.favor; if (!v || !v.job) return out; const j = jobOf(v.f, v.job), b = j ? J.build(j, 1, v.flav || null) : null;
+        const a = A.sync(st), v = a.favor; if (!v || !v.job) return out; const j = jobOf(v.f, v.job), b = j ? built(st, v, 1) : null; if (j && C.favorSettled) C.favorSettled(st, v);
         a.favor = null; a.favorQuiet = A.day(st) + ASK.favorQuiet; (a.lastJob = a.lastJob || {})[v.f] = v.job;
         if (res && res.won) { a.owed[v.f] = (a.owed[v.f] | 0) + 1; a.fresh = { at: v.at, day: A.day(st), text: b ? b.win : '', title: 'A favor done' }; if (b) C.relNews(st, b.win, 'news'); out.favor = { won: true, text: b ? b.win : '' }; }
         else { a.fresh = { at: v.at, day: A.day(st), text: b ? b.lose : '', title: 'A favor lost' }; out.favor = { won: false, text: b ? b.lose : '' }; }

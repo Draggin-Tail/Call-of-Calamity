@@ -1661,6 +1661,14 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     window.__campaignBattle = true; showShell(false); document.body.classList.add('campaign');
     addRetreat();
     window.Battle.start({ coach: C.tipCoach && C.tipCoach(ST) ? { get: id => C.tipGet(ST, id), mark: id => { C.tipMark(ST, id); autosave(); }, skip: () => { C.tipSkip(ST); autosave(); } } : undefined, map: info.map, hazards: info.hazards, swapSides: info.swap, objective: info.objective, extras: info.extras || undefined, positions: info.positions || undefined, closeFoe: info.closeFoe || undefined, straight: !!((C.ENCOUNTERS[encId] || {}).first || (C.ENCOUNTERS[encId] || {}).staged), /* a first-visit scene's fight keeps the scene's view */ scatter: info.scatter || undefined, firstStrike: info.firstStrike || undefined, hideOverlay: true, placement: true, ease: info.ease, playerBuilds: builds, benchBuilds: bench, limit: lim, onDeploy: ids => { if (ids.length && ids.join() !== ST.party.join()) S.setParty(ST, ids); }, enemyBuilds: info.builds, onEnd: res => { window.__campaignBattle = false; removeRetreat(); afterBattle(encId, optId, res); } });
+    if (encId === 'favor_fight') favorTalk();
+  }
+  // what the people on the field say before a favor fight (data/favor_talk.js): over the board as it stands, then the party is placed
+  function favorTalk() {
+    const L = C.favorOpening && C.favorOpening(ST); if (!L || !L.length || !window.Battle.live) return; autosave();
+    const foes = units.filter(u => u.baseTeam === 'E' && !u.obj), guests = units.filter(u => u.guest), all = foes.concat(guests), cast = all.map((u, i) => ({ id: 'u' + i, unit: u })), last = new Set(); if (!foes.length) return;
+    const who = w => { let u = w === -1 ? foes[Math.floor(Math.random() * foes.length)] : typeof w === 'number' ? foes[w] : all.find(x => x.n === w); if (!u) u = foes.find(x => !last.has(x)) || foes[0]; last.add(u); return 'u' + all.indexOf(u); };   // a small party meets fewer foes: another one says it
+    window.Battle.live({ id: 'favor_talk', cast, steps: L.map(l => l.who === '' ? { narrate: l.text } : { say: who(l.who), text: l.text }) }, { onDone: () => window.Battle.redraw() });
   }
   function addRetreat() { const top = document.querySelector('#top span'); if (!top || document.getElementById('sh-retreat')) return; const b = h('button', { id: 'sh-retreat', class: 'a sm', text: 'Retreat', onclick: e => { const b = e.currentTarget; if (b.dataset.arm) { window.Battle.abort(); return; } b.dataset.arm = '1'; b.textContent = 'Tap again to retreat (counts as a defeat)'; setTimeout(() => { if (b.isConnected) { delete b.dataset.arm; b.textContent = 'Retreat'; } }, 3000); } }); top.appendChild(b); }
   function removeRetreat() { const b = document.getElementById('sh-retreat'); if (b) b.remove(); }

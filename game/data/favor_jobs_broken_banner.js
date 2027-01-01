@@ -3,7 +3,7 @@
 (function () {
   const J = window.GAME_FAVOR_JOBS; if (!J || J.jobs.broken_banner) return;
   const R = (primary, name, n) => ({ primary, name, n });
-  const followers = [[5, 6], [6, 6], [7, 6], [5, 7], [6, 7], [7, 7]].map(([x, y], i) => ({ id: 'f' + i, name: ['Old Tobiah', 'Marta the Laundress', 'Pip', 'Sister Glen', 'Cook Hob', 'Little Ansa'][i], class: 'acolyte', at: [x, y], goal: [0, 10], mode: 'walk', mv: 2 }));
+  const followers = [[5, 6], [6, 6], [7, 6], [5, 7], [6, 7], [7, 7]].map(([x, y], i) => ({ id: 'f' + i, name: ['Old Tobiah', 'Marta the Laundress', 'Pip the Drover', 'Sister Glen', 'Cook Hob', 'Ansa Halfpenny'][i], class: 'acolyte', at: [x, y], goal: [0, 10], mode: 'walk', mv: 2 }));
   J.add('broken_banner', [
     { id: 'supply_raid', name: 'The supply camp', kind: 'behind lines', map: 'job_marches', swapSides: true,
       foes: [R('warrior', 'Quartermaster Sergeant'), R('squire', 'Camp Guard', 3), R('archer', 'Camp Bowman', 2)],
@@ -117,7 +117,7 @@
       foes: [R('warrior', 'Pursuit Captain'), R('squire', 'Pursuer', 2), R('archer', 'Pursuit Bowman', 1)],
       objective: { type: 'evacuate', need: 4, tiles: [[0, 9], [0, 10], [0, 11]], limit: 12, label: 'Lead the camp-followers out' },
       extras: { guests: followers },
-      text: 'The Banner has struck its camp, and six of the followers are too old or too young to ride. The Crown is coming up behind.',
+      text: 'The Banner has struck its camp, and six of the followers are too old or too sick to ride. The Crown is coming up behind.',
       win: 'They walk out in a straggling line, and the riders at the hedge take them up on their saddles one by one.',
       lose: 'Too many are lost on the road. The Banner will speak of it by the fire for a long while.' },
   ]);
