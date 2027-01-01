@@ -226,7 +226,7 @@ window.GAME_DATA.combatRules = {
     breath:         { label: 'Shared Breath', apDelta: 1, decrement: 'ownTurnEnd', desc: 'Shared Breath: 1 extra action point on its next turn.' },
     vessel:         { label: 'Empty Vessel', decrement: 'ownTurnEnd', desc: 'Empty Vessel: takes every blow and harmful status aimed at its linked ally.' },
     grounding:      { label: 'Grounding', decrement: 'ownTurnEnd', desc: 'Grounding: takes half the damage of elemental spells that hit allies next to it.' },
-    holdline:  { label: 'Zone of Control', zone: 1, decrement: 'ownTurnEnd', desc: 'Zone of Control: strikes foes that move out of its weapon\'s reach (once each a round). Needs a melee weapon; Hold the Line also works with a javelin.' },
+    holdline:  { label: 'Zone of Control', zone: 1, decrement: 'ownTurnEnd', desc: 'Zone of Control: strikes foes that move out of its weapon\'s reach (once each a round), but not Vanished ones. Needs a melee weapon; Hold the Line also works with a javelin.' },
     lockdown:  { label: 'Held Line', decrement: 'ownTurnEnd', desc: 'Held Line: a foe struck for leaving its reach is stopped there.' },   // the Bulwark's Hold the Line (user, 2026-12-23)
     doc_blitz:        { label: 'Blitz', damageDealtMultiplier: 1.2, killRefund: 1, desc: 'Blitz doctrine: +20% damage; a kill returns 1 AP once a turn.' },
     doc_blitz_cost:   { label: 'Blitz drawback', armorBonus: -10, resBonus: -10, desc: 'Blitz drawback: -10 armor and Resist.' },
@@ -241,7 +241,7 @@ window.GAME_DATA.combatRules = {
     wither:  { negative: true, label: 'Wither',  damageMultiplier: 0.7, decrement: 'ownTurnEnd', desc: 'Wither: deals 30% less damage.' },
     pin:     { negative: true, label: 'Pinned',  blocks: ['move', 'dash'], decrement: 'ownTurnEnd', desc: 'Pinned: cannot move, dash, charge or leap on its next turn. Blinks and teleports still work.' },
     taunt:   { label: 'Taunt',   decrement: 'ownTurnEnd', desc: 'Taunt: enemies prefer to attack this unit.' },
-    vanish:  { label: 'Vanished', untargetable: true, clearedBy: 'offensiveAction', desc: 'Vanished: cannot be targeted until it attacks.' },
+    vanish:  { label: 'Vanished', untargetable: true, clearedBy: 'offensiveAction', desc: 'Vanished: cannot be targeted until it attacks. It leaves a Zone of Control unstruck.' },
     charge:  { label: 'Charge',  storedOn: 'unit', desc: 'Charge: bonus points banked for its next turn.' },
     guard:   { label: 'Guarding', storedOn: 'unit', clearedAt: 'ownTurnStart', desc: 'Guarding: halves damage until its next turn.' },
 
