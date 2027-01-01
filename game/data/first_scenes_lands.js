@@ -1,6 +1,6 @@
 /* First-visit scenes of the other lands' wild zones (design/first_visit_scenes.md, phase 3): the elven realms, the dwarven holds and the Iceflow.
    Written like the human land's (first_scenes_human.js: zone, dress, come); tiles are the map's stored ones. Elves, dwarves and the rest speak in their own voices.
-   No foe here is the creature of that zone's own job. */
+   No foe here is the creature of that zone's own job. A creature the zone's road fights did not have is in them now, less often (`less`, encounters.js). */
 (function () {
   function go() {
     const C = window.GAME_CAMPAIGN, K = C && C.FIRST_KIT; if (!K || !K.zone || C.FIRST.dewfall_glade) return false;
@@ -141,7 +141,7 @@
 
     const groom = more => one('groom', 'A bridegroom', 'scout', 'm', [4, 6], 'down', Object.assign({ portrait: 'squire' }, human, more || {}));
     zone('last_cairn', { fight: true, beasts: true, name: 'What the cairn was holding down', faction: 'wild', text: 'The cairn breathes in.',
-      foes: [beast('stone_golem', 'The Cairn'), beast('stone_golem', 'Cairn Stone'), beast('stone_golem', 'Cairn Stone')],
+      foes: [beast('stone_golem', 'The Cairn'), beast('giant_bat', 'Cairn Bat'), beast('giant_bat', 'Cairn Bat')],
       P: [[3, 9], [4, 9], [2, 9], [3, 10], [4, 10], [5, 10], [5, 9], [2, 10]], E: [[4, 4], [6, 5], [5, 4], [5, 3], [3, 3], [6, 3], [4, 2], [5, 2]] }, {
       from: [3, 11], cast: [groom()],
       steps: (st, walk) => [nar('Every traveler who comes this far adds a stone. A man is halfway up the cairn, throwing the stones down one by one.'),
@@ -150,7 +150,7 @@
         say('groom', 'I come through here at nineteen, all in love, and I carved her name on a stone and said it\'d stand as long as we did. Well. It\'s stood a sight longer.'), say('groom', 'I\'m gettin\' married Thursday, to her sister, and she wants to come and see the cairn.'),
         T(opt('Tell her the truth. She may laugh.', say('groom', 'You ain\'t met her. You ain\'t met either of \'em.')), opt('Come down before it falls.', say('groom', 'It ain\'t goin\' to fall. It\'s been here hundreds of... did it just move?')),
           opt('Perhaps something is under there for a reason.', say('groom', 'It\'s a pile of rocks! What\'d be under it? More rocks!'))),
-        { emote: 'groom', mark: '!' }, { exit: 'groom', to: [0, 8], wait: false }, ...come()(st, 'last_cairn'), ...look('f0'), { focus: 'f0', ms: 500 }, nar('The cairn breathes in. The stones that are left begin to fit themselves together.'), SEAM],
+        { emote: 'groom', mark: '!' }, { exit: 'groom', to: [0, 8], wait: false }, ...come()(st, 'last_cairn'), ...look('f0'), { focus: 'f0', ms: 500 }, nar('The cairn breathes in. Bats pour out of the gaps, and the stones that are left begin to fit themselves together.'), SEAM],
       againCast: [groom({ at: [1, 9] })], again: [say('groom', 'It\'s sat back down. I think if we\'re very quiet... no. No, it\'s heard us.')],
       wonCast: [groom({ off: true })], won: [{ enter: 'groom', from: [0, 8], at: [3, 7] }, face('groom', 'p0'), ...look('groom'), say('groom', 'Found it! Look! That\'s her name. I spelled it wrong. All these years, and I spelled it wrong.'),
         nar('He helps you stack the stones again. You each put one on top, and you press it down hard.')] });

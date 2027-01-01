@@ -28,7 +28,8 @@ ok('rare finds are uncommon', rares / total > 0.04 && rares / total < 0.14);
 ok('a bigger or rarer squad pays more', C.squadPay(6, null) > C.squadPay(3, null) && C.squadPay(3, 'x') > C.squadPay(3, null));
 // what reaches the field, through every wrapper (the easing trims other fights to your number; the gold and kits layers too)
 const S = w.GAME_SAVE; let cur = null; w.GAME_SHELL = { state: () => cur };
-const mk = (n, lv, lead) => { const st = cur = C.newGame({ name: 'T', race: 'human' }); st.world.flags.guide_off = 1; st.world.rbNext = 1e9;
+const mk = (n, lv, lead) => { const st = cur = C.newGame({ name: 'T', race: 'human' }); st.world.flags.guide_off = 1; st.world.rbNext = 1e9; Object.keys(C.FIRST).forEach(z => C.firstClear(st, z));   // the zones' first-visit scenes are over, so the road rolls
+ 
   while (st.roster.length < n) { const u = JSON.parse(JSON.stringify(st.roster[0])); u.id = 'x' + st.roster.length; st.roster.push(u); } st.roster.length = n;
   st.roster.forEach((u, i) => { u.level = i ? lv : lead || lv; }); st.party = st.roster.map(u => u.id); return st; };
 const field = (n, lv, lead, runs) => { const o = { over: {}, cut: 0, n: 0, rare: 0, rareLost: 0, lv: new Set(), small: 0, bad: [] };
