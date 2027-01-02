@@ -350,6 +350,7 @@ body{display:block}
 <script src="stairs.js"></script>
 <script src="palace.js"></script><script src="city.js"></script>
 <script src="arena_tooth.js"></script>
+<script src="ambience.js"></script>
 <script src="portraits.js"></script>
 <script src="item_icons.js"></script>
 <script>
@@ -612,7 +613,7 @@ function buildSetup(){
   }).join('')).join('');
 }
 const readBuild=(t,i)=>({primary:$('pr'+t+i).value,secondary:$('sc'+t+i).value||null,passives:[...Array(BLD.passiveSlots)].map((_,k)=>$('pa'+t+i+k).value||null),gear:Object.fromEntries(BLD.equipmentSlots.map(sl=>[sl,$('g'+t+i+sl).value||null]))});
-function begin(){BATTLE=null;setMap($('mapSel').value);party={P:[0,1,2].map(i=>readBuild('P',i)),E:[0,1,2].map(i=>readBuild('E',i))};$('setup').style.display='none';start()}
+function begin(){BATTLE=null;setMap($('mapSel').value);if(window.AMBIENCE)AMBIENCE.battle();party={P:[0,1,2].map(i=>readBuild('P',i)),E:[0,1,2].map(i=>readBuild('E',i))};$('setup').style.display='none';start()}
 // Objectives: rout (default, defeat all) | leader (defeat the marked foe) | survive N rounds | reach a zone | hold a zone for N rounds. Any of them may have a round limit (a loss when passed).
 // A round is one turn for each party member (counted from the party's own turns), so it reads the same however fast anyone is.
 // spec: {type, turns, limit, leader:enemyIndex, zone:'centre'|'enemy_camp'|'player_camp', size, tiles:[[x,y]], label}
@@ -2220,7 +2221,7 @@ function coachCheck(L){ // the moments that matter, asked on every redraw of the
 }
 const scU=id=>SCENE&&SCENE.cast[id];
 function sceneStart(sc,cb){
-  setMap(sc.map);applySky(window.GAME_DATA.maps[sc.map],sc.time);units=[];active=null;PL=null;OBJ=null;KEEP=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];mires=[];ICE=mapIce();wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];rains=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
+  setMap(sc.map);applySky(window.GAME_DATA.maps[sc.map],sc.time);if(window.AMBIENCE)AMBIENCE.scene(sc.map,sc.time);units=[];active=null;PL=null;OBJ=null;KEEP=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];mires=[];ICE=mapIce();wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];rains=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
   SCENE={sc,cb:cb||{},cast:{},i:0,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null,intro:true,cut:false,closing:false,follow:null,fRaf:0,
     prevView:{m:VMODE,t:VIEW.t}}; // scenes are staged in the 3D view at the angle they were made at; the battle's own view comes back at the end
   setView('iso');VIEW.a=VIEW.t=0;if(rotRaf){cancelAnimationFrame(rotRaf);rotRaf=0;rotA=null}
@@ -2421,6 +2422,7 @@ function sceneEnd(){
 window.Battle={
   start(o){
     BATTLE=o||{};setMap(BATTLE.map);if(BATTLE.swapSides)POS={P:POS.E,E:POS.P};if(BATTLE.positions)POS={P:BATTLE.positions.P||POS.P,E:BATTLE.positions.E||POS.E};
+    if(window.AMBIENCE)AMBIENCE.battle(BATTLE); // the hour and what drifts in the air (ambience.js)
     if(BATTLE.closeFoe)closeFoeSpawn(); // the guided first fight: one foe starts two tiles from the party's side, so the first hit can be taught // a favor fight can set where each side starts // zone and random encounters: half the time the party starts on the map's far side
     party={P:(BATTLE.playerBuilds||DEF.P).map(normBuild),E:(BATTLE.enemyBuilds||DEF.E).map(normBuild)};
     ['P','E'].forEach(t=>{if(party[t].length>POS[t].length)throw new Error('Map '+MAPKEY+' has '+POS[t].length+' spawn tiles for team '+t+', got '+party[t].length+' units')});

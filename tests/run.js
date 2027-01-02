@@ -11,6 +11,7 @@ const here = __dirname, root = path.join(here, '..');
 const RULES = [
   [/^index\.html$/, 'tparity trules thud tcamera'],
   [/^screen_scale\.js$/, 'tscreen_scale'],
+  [/^ambience\.js$/, 'tambience'],
   [/^data\/simEngine\.js$/, 'tparity'],
   [/^data\/ai\.js$/, 'tai_vs'],
   [/^data\/effect_values\.js$/, 'teffects tai_vs'],
