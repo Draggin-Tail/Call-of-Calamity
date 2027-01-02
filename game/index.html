@@ -279,6 +279,7 @@ body{display:block}
 <div id="setup"><div><h2>Choose parties</h2>
   <p style="color:var(--dim);font-size:13px;margin:0 0 10px">Open a unit's Loadout to pick a secondary class, passives and gear. Hold any item to read what it does.</p>
   <label style="display:block;margin:0 0 10px;color:var(--dim);font-size:13px">Map <select id="mapSel"></select></label>
+  <label style="display:block;margin:0 0 10px;color:var(--dim);font-size:13px">Time <select id="hourSel"></select> Weather <select id="skySel"></select></label>
   <div id="setupBody"></div>
   <button class="a end" style="width:100%" onclick="begin()">Start battle</button></div></div>
 
@@ -352,6 +353,7 @@ body{display:block}
 <script src="stairs.js"></script>
 <script src="palace.js"></script><script src="city.js"></script>
 <script src="arena_tooth.js"></script>
+<script src="ambience.js"></script>
 <script src="portraits.js"></script>
 <script src="item_icons.js"></script>
 <script>
@@ -614,7 +616,7 @@ function buildSetup(){
   }).join('')).join('');
 }
 const readBuild=(t,i)=>({primary:$('pr'+t+i).value,secondary:$('sc'+t+i).value||null,passives:[...Array(BLD.passiveSlots)].map((_,k)=>$('pa'+t+i+k).value||null),gear:Object.fromEntries(BLD.equipmentSlots.map(sl=>[sl,$('g'+t+i+sl).value||null]))});
-function begin(){BATTLE=null;setMap($('mapSel').value);party={P:[0,1,2].map(i=>readBuild('P',i)),E:[0,1,2].map(i=>readBuild('E',i))};$('setup').style.display='none';start()}
+function begin(){BATTLE=null;setMap($('mapSel').value);if(window.AMBIENCE)AMBIENCE.battle({time:$('hourSel').value,weather:$('skySel').value});party={P:[0,1,2].map(i=>readBuild('P',i)),E:[0,1,2].map(i=>readBuild('E',i))};$('setup').style.display='none';start()}
 // Objectives: rout (default, defeat all) | leader (defeat the marked foe) | survive N rounds | reach a zone | hold a zone for N rounds. Any of them may have a round limit (a loss when passed).
 // A round is one turn for each party member (counted from the party's own turns), so it reads the same however fast anyone is.
 // spec: {type, turns, limit, leader:enemyIndex, zone:'centre'|'enemy_camp'|'player_camp', size, tiles:[[x,y]], label}
@@ -2223,7 +2225,7 @@ function coachCheck(L){ // the moments that matter, asked on every redraw of the
 }
 const scU=id=>SCENE&&SCENE.cast[id];
 function sceneStart(sc,cb){
-  setMap(sc.map);applySky(window.GAME_DATA.maps[sc.map],sc.time);units=[];active=null;PL=null;OBJ=null;KEEP=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];mires=[];ICE=mapIce();wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];rains=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
+  setMap(sc.map);applySky(window.GAME_DATA.maps[sc.map],sc.time);if(window.AMBIENCE)AMBIENCE.scene(sc.map,sc.time,sc.weather);units=[];active=null;PL=null;OBJ=null;KEEP=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];mires=[];ICE=mapIce();wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];rains=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
   SCENE={sc,cb:cb||{},cast:{},i:0,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null,intro:true,cut:false,closing:false,follow:null,fRaf:0,
     prevView:{m:VMODE,t:VIEW.t}}; // scenes are staged in the 3D view at the angle they were made at; the battle's own view comes back at the end
   setView('iso');VIEW.a=VIEW.t=0;if(rotRaf){cancelAnimationFrame(rotRaf);rotRaf=0;rotA=null}
@@ -2390,6 +2392,7 @@ async function sceneRun(){
     else if(st.emote){const u=scU(st.emote);S.emote={u,mark:st.mark||'!',until:performance.now()+900};render();await scWait(900);S.emote=null;render()}
     else if(st.act){hideDlg();if(S.cb.onAct)S.cb.onAct(st.act,S.fast);render();await scWait(st.ms||900)}
     else if(st.seam)S.seam=true;
+    else if(st.flash){if(window.AMBIENCE)AMBIENCE.flash()} // the storm's lightning, on a line that speaks of it
     else if(st.wait){hideDlg();await scWait(st.wait)}
     else if(st.focus){const u=scU(st.focus);if(u){hideDlg();sceneFocus(u);await scWait(st.ms||500)}}
     else if(st.choose&&st.talk){ // the leader's words, picked by the player (design/scene_polish.md): the pick is spoken, then that option's own steps play.
@@ -2417,13 +2420,14 @@ async function sceneRun(){
 }
 function hideDlg(){const d=$('scDlg');if(d)d.className='dlg';if(SCENE)SCENE.speaker=null}
 function sceneEnd(){
-  const S=SCENE;if(!S)return;if(S.wake){const w=S.wake;S.wake=null;w()}S.follow=null;if(S.fRaf)cancelAnimationFrame(S.fRaf);if(S.typing)S.typing.finish(true);SCENE=null;sceneCamReset();
+  const S=SCENE;if(!S)return;if(S.wake){const w=S.wake;S.wake=null;w()}S.follow=null;if(S.fRaf)cancelAnimationFrame(S.fRaf);if(S.typing)S.typing.finish(true);SCENE=null;if(!S.live&&window.AMBIENCE)AMBIENCE.stop();sceneCamReset();
   if(S.prevView){setView(S.prevView.m);VIEW.a=VIEW.t=S.prevView.t;viewButton()}if(S.intro&&S.cb.onCovered)S.cb.onCovered();const o=$('scn');if(o)o.remove();$('app').classList.remove('scene');if(S.live)sceneLiveEnd(S);else{units=[];ZOOM=null}
   if(S.cb.onDone)S.cb.onDone(S.choice);
 }
 window.Battle={
   start(o){
     BATTLE=o||{};setMap(BATTLE.map);if(BATTLE.swapSides)POS={P:POS.E,E:POS.P};if(BATTLE.positions)POS={P:BATTLE.positions.P||POS.P,E:BATTLE.positions.E||POS.E};
+    if(window.AMBIENCE)AMBIENCE.battle(BATTLE); // the hour and what drifts in the air (ambience.js)
     if(BATTLE.closeFoe)closeFoeSpawn(); // the guided first fight: one foe starts two tiles from the party's side, so the first hit can be taught // a favor fight can set where each side starts // zone and random encounters: half the time the party starts on the map's far side
     party={P:(BATTLE.playerBuilds||DEF.P).map(normBuild),E:(BATTLE.enemyBuilds||DEF.E).map(normBuild)};
     ['P','E'].forEach(t=>{if(party[t].length>POS[t].length)throw new Error('Map '+MAPKEY+' has '+POS[t].length+' spawn tiles for team '+t+', got '+party[t].length+' units')});
@@ -3730,6 +3734,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('#why'))closeWhy
 document.addEventListener('click',e=>{
   if(Date.now()<suppress||e.target.closest('.dis')){e.stopPropagation();e.preventDefault()}
 },true);
+if(window.AMBIENCE){const cap=k=>k[0].toUpperCase()+k.slice(1);$('hourSel').innerHTML=opt('','Any','')+Object.keys(AMBIENCE.HOURS).map(k=>opt(k,k,'')).join('');$('skySel').innerHTML=opt('','Any','')+Object.keys(AMBIENCE.SKY).map(k=>opt(k,cap(k),'')).join('')}
 $('mapSel').innerHTML=opt('','Default map','')+Object.entries(GD.maps||{}).filter(([k,m])=>!m.arena&&!m.scene&&!m.staged).map(([k,m])=>opt(k,m.name||k,'')).join('');
 buildSetup();
 

@@ -794,6 +794,27 @@
   };
 
   // The script for a scene id, with the party filled in, or null (then the caller shows the old sheet).
+  // ---- weather in scenes (pictures only: game/ambience.js; design/living_boards.md) ----
+  // Most scenes have none. Give a scene weather only where it serves the moment, and read its lines first: no rain on someone who says the sky is clear.
+  // A first-visit or quest scene's `_again` and `_won` share their scene's weather, unless they have a line of their own (null: it has cleared).
+  // A scene can carry its own `weather` instead. The fight that follows on the same ground keeps it.
+  C.SCENE_SKY = {
+    // rain and storms
+    synd_knives: 'rain', cs_thorne_1: 'rain', rookwood_choice: 'storm', quest_gq_thunder_bull: 'storm', quest_gq_thunder_bull_won: null,
+    // fog
+    hw_graves: 'fog', plot_end_broken_banner: 'fog', rl_gone: 'fog', rl_hoods: 'fog', vr_plague: 'fog', first_mirefen: 'fog', first_fogwater: 'fog', first_mist_trail: 'fog', first_rotwood: 'fog', quest_gq_ghouls: 'fog',
+    // wind
+    voss_rearguard: 'gale', plot_rising_broken_banner: 'gale', first_signal_tower: 'gale', first_giants_tooth: 'gale', first_warbanner_hill: 'gale',
+    // snow, and what fire leaves in the air
+    first_frostmarch: 'blizzard', quest_river_watch: 'blizzard', crown_banneret: 'ashfall', osric_steel: 'ashfall', first_hungry_mile: 'ashfall', first_pyre_field: 'ashfall', first_ash_stair: 'ashfall', first_ashfall_reach: 'dustfall',
+    // a low grey sky
+    crown_marches: 'overcast', synod_inquisitor: 'overcast', meet_hask: 'overcast', thorne_parley: 'overcast', cs_thorne_3: 'overcast', rm_heralds: 'overcast', hc_arrive: 'overcast', hc_parley: 'overcast', hc_nolan: 'overcast',
+    first_gallows_hill: 'overcast', quest_ashen_obelisk: 'overcast', quest_gq_bats: 'overcast'
+  };
+  // a line that lightning lights: it flashes as the line comes up
+  C.SCENE_FLASH = { quest_gq_thunder_bull: /^The lightning shows/ };
+  C.sceneSky = id => { const sc = C.SCENES[id], T = C.SCENE_SKY; if (sc && sc.weather) return sc.weather; if (id in T) return T[id] || undefined; return T[id.replace(/_(again|won)$/, '')] || undefined; };
+
   C.sceneScript = function (st, id) {
     const sc = C.SCENES[id], map = sc && (typeof sc.map === 'function' ? sc.map(st) : sc.map); if (!sc || !window.GAME_DATA.maps[map]) return null;
     const placed = v => window.GAME_DATA.maps[map].city && !sc.raw ? window.GAME_CITY.leanAll(map, v) : v; // a leaning board (city_maps.js): the same columns and rows, along its lean; raw: the scene is written in stored tiles
@@ -803,6 +824,7 @@
     const ids = new Set(cast.map(c => c.id)), stepsIn0 = (C.withTalk || ((s, i, x) => x))(st, id, typeof sc.steps === 'function' ? sc.steps(st, beat) : sc.steps), stepsIn = beat ? fromBeat(stepsIn0, beat, ids) : stepsIn0;
     const steps = stepsIn.filter(s => { const who = s.say || s.walk || s.face || s.enter || s.exit || s.emote || s.focus; return !who || typeof who !== 'string' || ids.has(who) || s.narrate !== undefined; });   // a missing party member just isn't in the scene
     const st0 = steps.map(s => s.face && typeof s.to === 'string' && /^p\d$/.test(s.to) && !ids.has(s.to) ? Object.assign({}, s, { to: 'down' }) : s);   // facing a missing party member: face the near side instead
-    return { id, map, place: typeof sc.place === 'function' ? sc.place(st) : sc.place, time: sc.time, zoom: sc.zoom, talkZoom: sc.talkZoom, watch: !!sc.watch, brief: !!sc.brief, cast: placed(cast), steps: placed(st0) };
+    const fl = C.SCENE_FLASH[id], at = fl ? st0.findIndex(s => s.narrate && fl.test(s.narrate)) : -1; if (at >= 0) st0.splice(at, 0, { flash: 1 });
+    return { id, map, weather: C.sceneSky(id), place: typeof sc.place === 'function' ? sc.place(st) : sc.place, time: sc.time, zoom: sc.zoom, talkZoom: sc.talkZoom, watch: !!sc.watch, brief: !!sc.brief, cast: placed(cast), steps: placed(st0) };
   };
 })();
