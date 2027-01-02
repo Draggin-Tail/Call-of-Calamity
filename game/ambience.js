@@ -33,6 +33,7 @@
     gale: { air: [['leaf', 34], ['dust', 14]], gust: 6 },
     blizzard: { wash: [196, 212, 230, .15], air: [['snow', 170]], gust: 5, bank: ['232,241,250', .2, 120] },
     sandstorm: { wash: [176, 128, 66, .24], air: [['sand', 150]], gust: 5, bank: ['204,160,98', .42, 150] },
+    dustfall: { wash: [150, 78, 44, .16], air: [['reddust', 90]], bank: ['178,96,58', .16, 12] }, // red dust coming down as softly as snow (told in scenes only)
     ashfall: { wash: [66, 58, 56, .22], air: [['ash', 130], ['ember', 8]], gust: 2, bank: ['120,110,106', .2, 26] }
   };
   // chances in 100 by theme; what is left over is a clear sky
@@ -62,6 +63,7 @@
   const KIND = {
     snow: { vy: 34, vx: 7, sway: 10, r: [1.7, 3.3], col: ['#f6fbff'], a: .95, rim: 'rgba(70,100,140,.55)' },
     ash: { vy: 15, vx: 9, sway: 9, r: [1.3, 2.5], col: ['#cfc8c0', '#8f8983'], a: .6 },
+    reddust: { vy: 17, vx: 5, sway: 10, r: [1.2, 2.3], col: ['#c9744a', '#9a4a2c'], a: .75 },
     ember: { vy: -30, vx: 6, sway: 9, r: [1, 1.9], col: ['#ffb04a', '#ff7a33'], a: .95, glow: 3.4, blink: 1 },
     pollen: { vy: -3, vx: 7, sway: 12, r: [.8, 1.5], col: ['#fff3c0'], a: .55, glow: 2 },
     firefly: { vy: -2, vx: 2, sway: 26, r: [1.3, 1.9], col: ['#d8ff7a'], a: 1, glow: 5, blink: 1 },
@@ -76,26 +78,36 @@
   const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const roofed = (bf, key) => !!(bf.shell || bf.rails) || /^(dgm|rm)_/.test(key) || UNDER.has(bf.theme);
 
+  const reset = () => { bits = []; shade = []; drops = []; rings = []; banks = []; bolt = 0; };
+  const go = () => { if (!going) { going = true; tick(performance.now()); } };
+  const laid = (weather, time) => { const w = SKY[weather].wash; if (w) MOOD = over(MOOD, [w[0], w[1], w[2], DARK[time] ? w[3] * .5 : w[3]]); }; // the weather's color over the light there is: half as strong after dark, or the board is lost
   const AMB = {
     HOURS, AIR, KIND, SKY, WEATHER, flash() { bolt = -1; }, state: () => ({ time: now.time, weather: now.weather, rain: drops.length, air: now.air.map(a => a[0]), clouds: now.clouds, shown: !!cv, bits: bits.length }),
-    // a scene has been set on this ground at this hour
-    scene(map, time) { from = { map, time }; },
+    // A scene has been set on this ground at this hour. Most are still; one that asks for weather (C.SCENE_SKY, data/scenes.js) gets it, and so does
+    // the fight that follows on the same ground. Ground with no light for the hour (no `sky`, no `mood`) then takes the hour's too: no storm at bright noon that says Night.
+    scene(map, time, weather) {
+      const bf = LOFM || {}, W = SKY[weather] && !ARENA && !roofed(bf, map) ? weather : null; from = { map, time, weather: W }; now = NONE; reset();
+      if (!W) return;
+      if (!bf.sky && !bf.mood && HOURS[time]) { applySky(Object.assign({}, bf, { sky: true }), time); MOOD = HOURS[time][1]; }
+      laid(W, time); now = { time, weather: W, sky: SKY[W], air: SKY[W].air || [], clouds: false, scene: true }; go();
+    },
     // a battle starts on the map just set (setMap); o: Battle.start's own settings
     battle(o) {
       const bf = LOFM || {}, key = MAPKEY, own = !!(ARENA || MOOD || bf.mood), after = from && from.map === key ? from : null; from = null;
       const under = roofed(bf, key);
       let time = null, weather = null;
+      const told = after && after.weather; // the scene's own weather goes on into the fight, also where the ground has its own light
       if (!own && !under) {
         // the guided first fight is always in clear light
-        time = o && HOURS[o.time] ? o.time : o && o.coach ? 'Midday' : after ? (bf.sky && HOURS[after.time] ? after.time : 'Midday') : roll();
-        applySky(Object.assign({}, bf, { sky: true }), time); 
-        weather = o && SKY[o.weather] ? o.weather : o && o.coach || after ? 'clear' : rollSky(bf.theme);
-        const w = SKY[weather].wash; MOOD = over(HOURS[time][1], w && [w[0], w[1], w[2], DARK[time] ? w[3] * .5 : w[3]]); // half as strong after dark, or the board is lost
-      }
+        time = o && HOURS[o.time] ? o.time : o && o.coach ? 'Midday' : after ? ((bf.sky || told) && HOURS[after.time] ? after.time : 'Midday') : roll();
+        applySky(Object.assign({}, bf, { sky: true }), time); MOOD = HOURS[time][1];
+        weather = o && SKY[o.weather] ? o.weather : told ? told : o && o.coach || after ? 'clear' : rollSky(bf.theme);
+        laid(weather, time);
+      } else if (told && !under && !ARENA) { weather = told; time = after.time; laid(told, 'Night'); }
       const dark = !!DARK[time], set = AIR[bf.theme];
       const sky = SKY[weather] || SKY.clear;
       now = { time, weather, sky, air: sky.air ? sky.air : ARENA ? [] : under ? [['mote', 16]] : set ? set[dark ? 1 : 0] : [], clouds: weather === 'clear' && !dark && time !== 'Dawn' && CLOUDS.has(bf.theme) };
-      bits = []; shade = []; drops = []; rings = []; banks = []; bolt = 0; if (!going) { going = true; tick(performance.now()); }
+      reset(); go();
     },
     stop() { now = NONE; }
   };
@@ -128,7 +140,7 @@
   function tick(t) {
     const board = document.getElementById('cv'), host = document.getElementById('bwo'), S = now.sky, some = now.air.length || now.clouds || S.rain || S.bank;
     if (!some) { clear(); going = false; return; }
-    const on = host && board && board.offsetParent && !SCENE && !document.hidden && !calm() && !(window.FX && FX.level === 0);
+    const on = host && board && board.offsetParent && (!SCENE || now.scene || SCENE.live) && !document.hidden && !calm() && !(window.FX && FX.level === 0);
     if (!on) { clear(); setTimeout(() => tick(performance.now()), 400); return; } // the board is out of sight, a scene plays, or effects are off: look again shortly
     requestAnimationFrame(tick);
     if (t - last < 32) return; // 30 a second is plenty for what drifts
@@ -145,7 +157,7 @@
     for (const c of shade) { c.x += c.v * dt + mx; c.y += my; const s = c.s; if (c.x > w + s) { c.x = -s; c.y = h * (.15 + rnd() * .7); } else if (c.x < -s * 1.2) c.x = w + s * .9; g.globalAlpha = .24; g.drawImage(cloud(), c.x - s / 2, c.y - s / 4, s, s / 2); }
     const gust = (S.gust || 1) * (S.gust > 3 ? .8 + .35 * Math.sin(t / 2300) : 1);
     if (S.bank) {
-      const [col, a, v] = S.bank; if (!banks.length) for (let i = 0; i < 7; i++) banks.push({ x: rnd() * w * 1.6 - w * .3, y: h * (i + rnd() * .6) / 7, s: w * (1 + rnd() * .7), q: .6 + rnd() * .8 });
+      const [col, a, v] = S.bank; if (!banks.length) for (let i = 0; i < 10; i++) banks.push({ x: rnd() * w * 1.6 - w * .3, y: h * (i + rnd() * .6) / 10, s: w * (1 + rnd() * .7), q: .6 + rnd() * .8 });
       for (const c of banks) { const H2 = c.s * .42; c.x += v * c.q * dt + mx; c.y += my; if (c.x > w) c.x = -c.s; else if (c.x < -c.s * 1.05) c.x = w - 1; if (c.y > h) c.y = -H2; else if (c.y < -H2) c.y = h; g.globalAlpha = a * (.8 + .2 * Math.sin(t / 2600 + c.q * 9)); g.drawImage(bank(col), c.x, c.y, c.s, H2); }
     }
     if (S.rain) {
@@ -157,7 +169,7 @@
         g.stroke();
       }
       // drops break on the tiles themselves, never on the dark round the board
-      const H0 = typeof HITS !== 'undefined' ? HITS : []; for (let n = S.rain * k * dt * .4; H0.length && (n >= 1 || rnd() < n); n--) { const q = H0[Math.floor(rnd() * H0.length)], a = rnd() * TAU, e = rnd() * .6 * (ZEFF || 1) * 14; rings.push({ x: board.offsetLeft + q.cx + Math.cos(a) * e, y: board.offsetTop + q.cy + Math.sin(a) * e * .5, t }); }
+      const H0 = typeof HITS !== 'undefined' ? HITS : []; for (let n = S.rain * k * dt * .4; H0.length && !board.style.transform && (n >= 1 || rnd() < n); n--) { const q = H0[Math.floor(rnd() * H0.length)], a = rnd() * TAU, e = rnd() * .6 * (ZEFF || 1) * 14; rings.push({ x: board.offsetLeft + q.cx + Math.cos(a) * e, y: board.offsetTop + q.cy + Math.sin(a) * e * .5, t }); }
       rings = rings.filter(c => t - c.t < 360); g.strokeStyle = '#dcebfa'; g.lineWidth = 1;
       for (const c of rings) { const x = c.x - sx, y = c.y - sy, q = (t - c.t) / 360; if (x < 0 || y < 0 || x > w || y > h) continue; g.globalAlpha = .6 * (1 - q); g.beginPath(); g.ellipse(x, y, 1 + 5 * q, .5 + 2.5 * q, 0, 0, TAU); g.stroke(); }
     }

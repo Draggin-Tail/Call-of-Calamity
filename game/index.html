@@ -2222,7 +2222,7 @@ function coachCheck(L){ // the moments that matter, asked on every redraw of the
 }
 const scU=id=>SCENE&&SCENE.cast[id];
 function sceneStart(sc,cb){
-  setMap(sc.map);applySky(window.GAME_DATA.maps[sc.map],sc.time);if(window.AMBIENCE)AMBIENCE.scene(sc.map,sc.time);units=[];active=null;PL=null;OBJ=null;KEEP=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];mires=[];ICE=mapIce();wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];rains=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
+  setMap(sc.map);applySky(window.GAME_DATA.maps[sc.map],sc.time);if(window.AMBIENCE)AMBIENCE.scene(sc.map,sc.time,sc.weather);units=[];active=null;PL=null;OBJ=null;KEEP=null;HZ=null;traps=[];walls=[];banners=[];oils=[];totems=[];holyGround=[];mires=[];ICE=mapIce();wells=[];rifts=[];corpses=[];rods=[];storms=[];wilds=[];rains=[];FOLLOW=null;over=true;busy=true;ENDED=true;LOG=[];logs=[];
   SCENE={sc,cb:cb||{},cast:{},i:0,log:[],auto:false,fast:false,speaker:null,emote:null,pts:new Map(),wake:null,choice:null,intro:true,cut:false,closing:false,follow:null,fRaf:0,
     prevView:{m:VMODE,t:VIEW.t}}; // scenes are staged in the 3D view at the angle they were made at; the battle's own view comes back at the end
   setView('iso');VIEW.a=VIEW.t=0;if(rotRaf){cancelAnimationFrame(rotRaf);rotRaf=0;rotA=null}
@@ -2389,6 +2389,7 @@ async function sceneRun(){
     else if(st.emote){const u=scU(st.emote);S.emote={u,mark:st.mark||'!',until:performance.now()+900};render();await scWait(900);S.emote=null;render()}
     else if(st.act){hideDlg();if(S.cb.onAct)S.cb.onAct(st.act,S.fast);render();await scWait(st.ms||900)}
     else if(st.seam)S.seam=true;
+    else if(st.flash){if(window.AMBIENCE)AMBIENCE.flash()} // the storm's lightning, on a line that speaks of it
     else if(st.wait){hideDlg();await scWait(st.wait)}
     else if(st.focus){const u=scU(st.focus);if(u){hideDlg();sceneFocus(u);await scWait(st.ms||500)}}
     else if(st.choose&&st.talk){ // the leader's words, picked by the player (design/scene_polish.md): the pick is spoken, then that option's own steps play.
@@ -2416,7 +2417,7 @@ async function sceneRun(){
 }
 function hideDlg(){const d=$('scDlg');if(d)d.className='dlg';if(SCENE)SCENE.speaker=null}
 function sceneEnd(){
-  const S=SCENE;if(!S)return;if(S.wake){const w=S.wake;S.wake=null;w()}S.follow=null;if(S.fRaf)cancelAnimationFrame(S.fRaf);if(S.typing)S.typing.finish(true);SCENE=null;sceneCamReset();
+  const S=SCENE;if(!S)return;if(S.wake){const w=S.wake;S.wake=null;w()}S.follow=null;if(S.fRaf)cancelAnimationFrame(S.fRaf);if(S.typing)S.typing.finish(true);SCENE=null;if(!S.live&&window.AMBIENCE)AMBIENCE.stop();sceneCamReset();
   if(S.prevView){setView(S.prevView.m);VIEW.a=VIEW.t=S.prevView.t;viewButton()}if(S.intro&&S.cb.onCovered)S.cb.onCovered();const o=$('scn');if(o)o.remove();$('app').classList.remove('scene');if(S.live)sceneLiveEnd(S);else{units=[];ZOOM=null}
   if(S.cb.onDone)S.cb.onDone(S.choice);
 }
