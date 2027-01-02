@@ -33,7 +33,7 @@
     // ===== the two fights =====
     D.maps.vr_square = Object.assign({}, D.maps.pl_village_a_plains, { name: 'The square', staged: true, mood: 'rgba(70,34,92,.28)' });
     D.maps.vr_lane = Object.assign({}, D.maps.pl_hamlet_a_plains, { name: 'The lane', staged: true, mood: 'rgba(8,16,62,.40)' });
-    for (const k of ['vr_square', 'vr_lane']) { delete D.maps[k].placeOf; delete D.maps[k].placePool; }   // not part of the towns' own draw
+    for (const k of ['vr_square', 'vr_lane']) { delete D.maps[k].place; delete D.maps[k].placeOf; delete D.maps[k].placePool; }   // not part of the towns' own draw
     const PILLAR = [9, 7], men = (primary, n) => Array.from({ length: n }, () => ({ primary, name: 'Ash Hood', sex: 'm' }));
     const bearer = (id, name, cls, at) => ({ id, name, class: cls, at, goal: [1, 15], mode: 'walk', mv: 3, hp: 1.2 });
     const FIGHTS = {
