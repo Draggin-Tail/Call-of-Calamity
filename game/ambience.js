@@ -32,6 +32,7 @@
     fog: { wash: [176, 190, 198, .17], air: [], bank: ['206,216,222', .46, 9] },
     gale: { air: [['leaf', 34], ['dust', 14]], gust: 6 },
     blizzard: { wash: [196, 212, 230, .15], air: [['snow', 170]], gust: 5, bank: ['232,241,250', .2, 120] },
+    snowfall: { wash: [196, 212, 230, .10], air: [['snow', 90]] }, // plain, quiet snow (told in scenes only)
     sandstorm: { wash: [176, 128, 66, .24], air: [['sand', 150]], gust: 5, bank: ['204,160,98', .42, 150] },
     dustfall: { wash: [150, 78, 44, .16], air: [['reddust', 90]], bank: ['178,96,58', .16, 12] }, // red dust coming down as softly as snow (told in scenes only)
     ashfall: { wash: [66, 58, 56, .22], air: [['ash', 130], ['ember', 8]], gust: 2, bank: ['120,110,106', .2, 26] }

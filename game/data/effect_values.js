@@ -172,7 +172,7 @@
     'siegeRaze', 'breaksWalls', 'throwAside', 'fxHit', 'fxUnless', 'fxVsStatus', 'groundStartOnly', 'compound', 'ledgerHeal', 'onlyStatus', 'exorcism']);
   // Group 6: limits on when the skill can be used
   const LIMIT = new Set(['needs', 'needsSay', 'needsPet', 'needsBloodied', 'needsDebt', 'minR', 'onlyCart', 'story', 'nearCart', 'beside', 'besideAlly', 'myLien',
-    'hpCostMax', 'pickup', 'winch', 'work', 'linkReach', 'swap', 'transferStatus', 'follows', 'packCd', 'corpse', 'ontoWild', 'climbBonus']);
+    'hpCostMax', 'pickup', 'putdown', 'winch', 'work', 'linkReach', 'swap', 'transferStatus', 'follows', 'packCd', 'corpse', 'ontoWild', 'climbBonus']);
   // Group 4: riders with a direct price, value to the side that uses the skill. (A: the resolved skill, dmg: its expected damage)
   const RIDER = {
     // stagger pushes the foe back in the turn order: worth over twice its share of the meter (checked), plus a cast it breaks

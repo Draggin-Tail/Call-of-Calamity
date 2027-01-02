@@ -345,6 +345,7 @@ body{display:block}
 <script src="data/relic_iriel.js"></script>
 <script src="data/relic_uhl.js"></script>
 <script src="data/relic_karnagh.js"></script>
+<script src="data/relic_vorumak.js"></script>
 <script src="boss.js"></script>
 <script src="props.js"></script>
 <script src="scenery.js"></script>
@@ -456,7 +457,9 @@ function roofPlan(b){const wp=(x,y)=>[(x+.5*(y&1))*SQ3,y*1.5],top=b._top;let R0=
   const dist=(px,py)=>Math.min(...segs.map(([p,q])=>{const vx=q[0]-p[0],vy=q[1]-p[1],L=vx*vx+vy*vy,t=L?Math.max(0,Math.min(1,((px-p[0])*vx+(py-p[1])*vy)/L)):0;return Math.hypot(px-p[0]-t*vx,py-p[1]-t*vy)}));
   let maxD=0;for(const [x,y] of b.tiles){const [wx,wy]=wp(x,y);for(let i=0;i<6;i++){const an=(-90+60*i)*Math.PI/180;maxD=Math.max(maxD,dist(wx+Math.cos(an),wy+Math.sin(an)))}}
   const k=(top-(b._wall-.5))/Math.max(.5,maxD);b._roofZ=(px,py)=>top-k*dist(px,py)}
-const TURF=k=>LOFM&&LOFM.turf&&LOFM.turf[k]; // a tile with ground of its own: { 'x,y': [texture, tint] } (hollow_vale.js: where the green stops)
+const DEADT=k=>window.BOSS&&BOSS.turf(k),TURF=k=>DEADT(k)||LOFM&&LOFM.turf&&LOFM.turf[k];
+const BARREN=p=>!!(window.BOSS&&BOSS.barren(p)); // ground that Vorumak has killed: no mana, no healing, nobody called back (boss.js)
+ // a tile with ground of its own: { 'x,y': [texture, tint] } (hollow_vale.js: where the green stops)
 function applyBuildings(bf){BLDG=new Map();PATH=new Set((bf.paths||[]).map(([x,y])=>x+','+y));PAVE=new Set((bf.paved||[]).map(([x,y])=>x+','+y));for(const b of (bf.buildings||[]).concat(bf.courts||[])){if(!b.tiles.length)continue;const hs=b.tiles.map(([x,y])=>HT[y][x]);b._wall=Math.min(...hs);b._top=Math.max(...hs);if(KIT[b.kind].pitch)roofPlan(b);for(const [x,y] of b.tiles)BLDG.set(x+','+y,b)}
   // a hex of a stone-banked field that something stands on is part of the bank like the hexes beside it
   const on=new Map((bf.solids||[]).flatMap(s=>s.tiles.map(t=>[t+'',s.base])));for(const k in bf.props||{})if(!'wlyh'.includes(bf.props[k])&&!on.has(k)){const [x,y]=k.split(',').map(Number);on.set(k,HT[y][x])}
@@ -1064,7 +1067,7 @@ function nextTurn(){
     if(over)render();else if(camHold()>0){const U0=units;busy=true;FOCUSED=active;render();camRest().then(()=>{if(over||units!==U0)return;busy=false;nextTurn()})} // it fell to poison and the like: see it fall
     else nextTurn();return}
   say(`${active.n}'s turn`+(active.st.charm>0?' (charmed)':''));EV({ev:'turn',actor:active.n,tt:tm(active),hp:active.hp,max:active.max,ap:apNow()+bonus,stat:stText(active)});
-  if(!(active.st.empty_mind>0))active.mana=Math.min(active.manaMax,active.mana+active.manaRegen+LO.manaRegenBonus(active)+(LO.totemAura(totems,active,'tide',true,dist)?CR.totems.tideMana:0)); // mana trickles back at the start of your turn
+  if(!(active.st.empty_mind>0)&&!BARREN(active))active.mana=Math.min(active.manaMax,active.mana+active.manaRegen+LO.manaRegenBonus(active)+(LO.totemAura(totems,active,'tide',true,dist)?CR.totems.tideMana:0)); // mana trickles back at the start of your turn
   if(!over&&active.hp>0)skyTurn(active);
   if(!over&&active.hp>0)songsPlay(active);
   fire('onTurnStart',active,{});checkEnd();
@@ -1258,11 +1261,11 @@ function landFirst(){if(!landSpots().length)return;if(isMove(mode)){const p=mvMa
 const freeHex=(u,x,y)=>inb(x,y)&&!ROCKS.includes(x+','+y)&&!LO.wallBlocks(walls,x,y,u.team)&&!at(x,y);
 const raiseSpots=(u,a)=>corpses.length&&AB[a]&&AB[a].corpseRaise?LO.raiseSpots(corpses,u,AB[a],dist,(x,y)=>freeHex(u,x,y)):[]; // Necromancer: corpse hexes a raise can use now
 // Where a summon can go: the corpses in reach when a raise has them (it rises there), otherwise the free hexes beside the summoner (a Bone Golem needs corpses).
-const summonTiles=(u,a)=>{if(a&&AB[a]&&AB[a].place)return LO.rw.tiles(u,LO.resolve(u,AB[a])).map(p=>p.join());if(a&&AB[a]&&AB[a].cart)return cartSpots(u,a);if(a&&AB[a]&&AB[a].winch)return gateShut()&&byWinch(u)?[GATE.winch+'']:[];if(a&&AB[a]&&AB[a].pickup)return packsNear(u).map(p=>p.x+','+p.y);if(a&&AB[a]&&AB[a].work)return workNear(u,AB[a].work).map(o=>o.x+','+o.y);if(a&&AB[a]&&AB[a].revive)return reviveSpots(u,a).map(q=>q.x+','+q.y);const c=a?raiseSpots(u,a):[];if(c.length)return c.map(q=>q.x+','+q.y);if(a&&AB[a].corpseRaise&&AB[a].corpseRaise.only)return[];
+const summonTiles=(u,a)=>{if(a&&AB[a]&&AB[a].place)return LO.rw.tiles(u,LO.resolve(u,AB[a])).map(p=>p.join());if(a&&AB[a]&&AB[a].cart)return cartSpots(u,a);if(a&&AB[a]&&AB[a].winch)return gateShut()&&byWinch(u)?[GATE.winch+'']:[];if(a&&AB[a]&&AB[a].putdown)return window.BOSS?BOSS.putSpots(u):[];if(a&&AB[a]&&AB[a].pickup)return packsNear(u).map(p=>p.x+','+p.y);if(a&&AB[a]&&AB[a].work)return workNear(u,AB[a].work).map(o=>o.x+','+o.y);if(a&&AB[a]&&AB[a].revive)return reviveSpots(u,a).map(q=>q.x+','+q.y);const c=a?raiseSpots(u,a):[];if(c.length)return c.map(q=>q.x+','+q.y);if(a&&AB[a].corpseRaise&&AB[a].corpseRaise.only)return[];
   return nbrs(u.x,u.y).filter(([x,y])=>freeHex(u,x,y)&&!noStop(x,y)&&canStep(u.x,u.y,x,y,CR.summons.maxHeightStep)).map(([x,y])=>x+','+y)};
 const corpseAims=(u,A)=>corpses.filter(c=>inRange(u,A,c.x,c.y)); // Corpse Burst
 // Healers' revives: the bodies of allies in reach whose hex is clear. As often as its mana allows (user, 2026-12-24).
-const reviveSpots=(u,a)=>{const A=AB[a];if(!A||!A.revive||!corpses.length)return[];const R=LO.resolve(u,A);return corpses.filter(c=>c.who&&c.who.team===u.team&&!c.who.owner&&inRange(u,R,c.x,c.y)&&freeHex(u,c.x,c.y))};
+const reviveSpots=(u,a)=>{const A=AB[a];if(!A||!A.revive||!corpses.length)return[];const R=LO.resolve(u,A);return corpses.filter(c=>c.who&&c.who.team===u.team&&!c.who.owner&&inRange(u,R,c.x,c.y)&&freeHex(u,c.x,c.y)&&!BARREN(c))};
 
 // ---- status rules read from combatRules.statuses (blocks, rangeDelta, skipsTurn, ignoresVanish, ...)
 const stActive=(u,pred)=>Object.keys(CR.statuses).find(k=>u.st[k]>0&&pred(CR.statuses[k]));
@@ -1282,6 +1285,7 @@ const blockReason=(u,a)=>{
   if(A.corpse&&!corpseAims(u,LO.resolve(u,A)).length)return 'No corpse in range.';
   if(A.corpseRaise&&A.corpseRaise.only&&!raiseSpots(u,a).length)return 'Needs '+A.corpseRaise.n+' corpses within '+CR.corpses.reach+' hexes, one of them clear.';
   if(A.winch){if(!gateShut())return 'The gate is already open.';if(!byWinch(u))return 'Stand on the wall beside the winch, level with it, to work it.'}
+  if(A.putdown&&!u.carrying)return 'You are not carrying it.';
   if(A.pickup){if(u.carrying)return 'You are already carrying something.';if(!packsNear(u).length)return 'Nothing to pick up within reach.'}
   if(A.work&&!workNear(u,A.work).length)return 'Nothing to work within reach.';
   if(A.revive){if(!reviveSpots(u,a).length)return 'No fallen ally in reach, with a clear hex.'}
@@ -1371,7 +1375,7 @@ const TA={
   },
   cleanse:(t,n,list)=>cleanse(t,n,list),
   refundAP(u,n){if(u===active){spent=Math.max(0,spent-n);say(`${u.n} refunds ${n} AP`)}},
-  gainCharge(t,n){t.charge=Math.min(CR.charge.max,t.charge+n)},gainMana(t,n){if(t.manaMax)t.mana=Math.max(0,Math.min(t.manaMax,t.mana+n))},
+  gainCharge(t,n){t.charge=Math.min(CR.charge.max,t.charge+n)},gainMana(t,n){if(t.manaMax&&!(n>0&&BARREN(t)))t.mana=Math.max(0,Math.min(t.manaMax,t.mana+n))},
   reduceCooldown(t,ab,n){for(const k in t.cd)if(!ab||k===ab)t.cd[k]=Math.max(0,t.cd[k]-n)},
   stagger(t,n){t.meter-=n;t.charge=0;cancelCast(t)},
   cancelCast:t=>cancelCast(t),
@@ -1802,7 +1806,7 @@ function resolveAct(u,a,t,tile,over0){
         const ctx={target:m,subject:m,amount:h,overflow:over,ability:a,byOwner:true};
         if(!foe){LO.pv.healed(u,m);fire('onHeal',u,ctx);if(over>0)fire('onHealOverflow',u,ctx)} // e.g. Overflowing Grace shields the target
         if(over>0&&A.sanctify&&!foe)spill.push([m.x,m.y]); // Cleric: wasted healing sanctifies the hex
-      }else{if(A.enchant)giveEnchant(u,m,A);if(A.fx){const f0=LO.rimFx(A,LO.wardFx(u,A),m,aim0);applyFx(m,f0.tranquil&&m===u?Object.assign({},f0,{tranquil:f0.tranquil+1}):f0)}if(A.thornsElement)m.thornsEl=A.thornsElement;if(ch&&SC.shieldPer)addShield(m,ch*SC.shieldPer);if(volts)addShield(m,Math.round(volts*A.spendVolts.shieldPer));if(A.linkBleed)m.linkBleed=A.linkBleed;if(A.giveMana&&m.manaMax)m.mana=Math.min(m.manaMax,m.mana+Math.round(A.giveMana*LO.areaShare(A,m,aim0)));if(A.cdCut)for(const k in m.cd)if(m.cd[k]>0)m.cd[k]=Math.max(0,m.cd[k]-A.cdCut);out.push(m.n)}
+      }else{if(A.enchant)giveEnchant(u,m,A);if(A.fx){const f0=LO.rimFx(A,LO.wardFx(u,A),m,aim0);applyFx(m,f0.tranquil&&m===u?Object.assign({},f0,{tranquil:f0.tranquil+1}):f0)}if(A.thornsElement)m.thornsEl=A.thornsElement;if(ch&&SC.shieldPer)addShield(m,ch*SC.shieldPer);if(volts)addShield(m,Math.round(volts*A.spendVolts.shieldPer));if(A.linkBleed)m.linkBleed=A.linkBleed;if(A.giveMana&&m.manaMax&&!BARREN(m))m.mana=Math.min(m.manaMax,m.mana+Math.round(A.giveMana*LO.areaShare(A,m,aim0)));if(A.cdCut)for(const k in m.cd)if(m.cd[k]>0)m.cd[k]=Math.max(0,m.cd[k]-A.cdCut);out.push(m.n)}
       if(A.linkAlly&&m!==u){u.link=m;say(`${u.n} links to ${m.n}`)}
       if(A.cleanse&&!foe)cleanse(m,A.cleanse);
       if(A.echo&&A.echo.shield&&echoed(u)&&!foe){addShield(m,A.echo.shield)}
@@ -2118,6 +2122,7 @@ function resolveSummon(u,a,x,y){
   if(AB[a].cart)return placeCart(u,a,x,y);
   if(AB[a].place){const A=LO.resolve(u,AB[a]);if(window.FX)FX.cast(u,a,A,null,{x,y});return LO.rw.place(u,A,{x,y})} // its effect starts from where everybody stood
   if(AB[a].winch){openGate(u);checkEnd();return}
+  if(AB[a].putdown)return BOSS.putDown(u,x,y);
   if(AB[a].pickup)return resolvePickup(u,a,x,y);
   if(AB[a].work)return resolveWork(u,a,x,y);
   if(AB[a].revive)return resolveRevive(u,a,x,y);
@@ -2601,7 +2606,7 @@ const unitTip=u=>{if(u.totem&&!masked(u))return`${u.n} (${u.baseTeam===VIEWER?'y
   return o.join('\n')};
 const dd=t=>`data-d="${t.replace(/"/g,'&quot;')}"`;
 const ICON={emplaced:'⌂',entrench:'⛰',empty_mind:'◌',contract:'◎',featherfall:'❦',cloudstep:'☁',freeze:'❆',static:'ϟ',madness:'※',flame_enchant:'♦',frost_enchant:'❅',storm_enchant:'Ϟ',gloom:'◑',exalted:'☼',tranquil:'☘',unmovable:'⚓',empowered:'⚔',mez:'❂',intercept:'⛨',deathSave:'✚',thorns:'✱',zoc:'⌖',siege:'▣',steeled:'▤',standfast:'▣',parry:'‡',feral:'✺',farsight:'◉',burn:'♨',stun:'✸',silence:'⊘',root:'⚓',blind:'◐',marked:'◎',charm:'♥',confused:'?',dontAct:'∅',exposed:'▽',chill:'❄',reckless:'⚡',winded:'≈',dazed:'✧',fear:'☠',grievous:'⊖',disarm:'✕',fatigue:'⏷',orders:'⏶',warded:'◈',evasion:'↯',overwatch:'⌖',clarity:'✦',bloodthirst:'☥',quarry:'⌾',widen:'⇔',reach:'⇢',twin:'⧉',judged:'⚖',tempo1:'♪',tempo2:'♫',dizzy:'◎',disrupt:'⌛',quick:'»',rage:'▲',holdline:'⛊',stance_riposte:'⛉',stance_breaker:'⛏',stance_vanguard:'➠',ward_aegis:'⬖',ward_spell:'⬗',ward_thorn:'⬘',ward_sanctuary:'⬙',doc_blitz:'♜',doc_bastion:'♜',doc_skirmish:'♜',focus:'✪'};
-const badge=u=>{const s=u.st;return(s.shield?'◈':'')+(s.poison?'☠':'')+(s.bleed?'≋':'')+(s.regen?'✚':'')+(s.slow?'▼':'')+(s.pin?'×':'')+(s.wither?'▽':'')+(s.taunt?'!':'')+(s.vanish?'~':'')+(u.charge?'⚡'+u.charge:'')+(u.cold?'❄'+u.cold:'')+(u.volts?'☇'+u.volts:'')+(u.debt?'Ð'+u.debt:'')+(u.songs&&u.songs.length?'♬'+u.songs.length:'')+(u.verse?'♪'+u.verse:'')+(u.bless?'✧'+u.bless:'')+(u.aim?'⊕'+u.aim:'')+(u.arrow?'➶':'')+(LO.rune.total(u)?'◆'+LO.rune.total(u):'')+(u.command?'⚑'+u.command:'')+(u.karma?'◍'+u.karma:'')+(u.cast?'✦':'')+(u.armed.length?'◉':'')+Object.keys(ICON).filter(k=>s[k]).map(k=>ICON[k]).join('')};
+const badge=u=>{const s=u.st;return(s.shield?'◈':'')+(s.poison?'☠':'')+(s.bleed?'≋':'')+(s.regen?'✚':'')+(s.slow?'▼':'')+(s.pin?'×':'')+(s.wither?'▽':'')+(s.taunt?'!':'')+(s.vanish?'~':'')+(u.carrying&&u.carrying.id==='locket'?'❀':'')+(u.charge?'⚡'+u.charge:'')+(u.cold?'❄'+u.cold:'')+(u.volts?'☇'+u.volts:'')+(u.debt?'Ð'+u.debt:'')+(u.songs&&u.songs.length?'♬'+u.songs.length:'')+(u.verse?'♪'+u.verse:'')+(u.bless?'✧'+u.bless:'')+(u.aim?'⊕'+u.aim:'')+(u.arrow?'➶':'')+(LO.rune.total(u)?'◆'+LO.rune.total(u):'')+(u.command?'⚑'+u.command:'')+(u.karma?'◍'+u.karma:'')+(u.cast?'✦':'')+(u.armed.length?'◉':'')+Object.keys(ICON).filter(k=>s[k]).map(k=>ICON[k]).join('')};
 const hpNote=X=>(X.hpCostPct?` Costs ${Math.round(X.hpCostPct*100)}% of your current HP (never lethal).`:'')+(X.bloodied?` Bloodied (HP at or below ${Math.round(CR.resourceCosts.bloodiedThreshold*100)}%):${X.bloodied.p?' +'+Math.round(X.bloodied.p*100)+'% damage':''}${X.bloodied.drainMult?' heal x'+X.bloodied.drainMult:''}.`:'');
 const calcNote=(u,A,a)=>{const t=u&&LO.skillCalcText(u,A,a);return t?` ${LO.typeLabel(A)}${A.k==='dmg'?' skill':''}. YOUR NUMBERS: ${t.head}${t.detail?' ('+t.detail+')':''}${t.head?'. ':''}${t.says}${t.extra.length?' '+t.extra.join('. ')+'.':''}${A.k==='dmg'?' Enemy Armor and Resist reduce damage.':''}`:''};
 const sum=(A,u,a)=>A.tip?esc(A.tip):window.GAME_CARD.row(A,{id:a,unit:u,mana:LO.manaCost(A,u),fit:32})+(A.charge?' · +1 pt next turn':'');
@@ -2674,12 +2679,12 @@ function render(){if(over&&window.GAME_SHELL&&GAME_SHELL.inspectClose){GAME_SHEL
     const why=L<c?'Not enough points.':blockReason(active,a)?blockReason(active,a):(active.cd[a]>0)?'Cooldown: '+active.cd[a]+' more turn'+(active.cd[a]>1?'s':'')+'.':(X.ct>0&&active.cast&&!raiseSpots(active,a).length)?'Already casting '+AB[active.cast.a].n+'.':(X.k==='move'&&!slipMap(active,a).size)?'No enemy within dash range to land next to.':(X.charge&&active.charge>=CR.charge.max)?'Charge is full.':(X.k==='summon'&&!summonTiles(active,a).length)?'No free tile next to you.':'';
     const dis=!mine||!!why,quick=raiseSpots(active,a).length>0,notes=(quick?' A corpse is in reach: the minion rises there at once.':'')+(A0=>A0?` It casts ${CR.statuses[A0].label}.`:'')(X.enchant==='last'?enchantOfCast(active,X):null)+(c!==X.c&&!quick?` Base cost ${X.c}, now ${c} from your loadout.`:'')+(active.secAbs.has(a)?' Secondary-class skill.':'')+(pw?` Loadout bonus: +${pw} power.`:'')+(X.ct>0&&!quick?` Cast time ${Math.min(CR.cast.maxCt,X.ct)}%: lands after a delay shown on the turn bar; a stagger hit cancels it.`:'')+hpNote(X)+(manaCost(active,a)>active.mana&&LO.pv.bloodPays(active,manaCost(active,a)-active.mana)?` Short of mana: Blood Casting pays ${LO.pv.bloodCost(active,manaCost(active,a)-active.mana)} HP.`:'');
     SKNOTES[a]={ap:c,notes:[mine&&why?why:'',notes.trim()]};
-    return `<button class="a ${rep?'rep':''} ${mode===a?'sel':''} ${dis?'dis':''}" data-sk="${a}" ${dd(`${rep?'Repeat your last action. ':''}${X.n} (${c} pt): ${LO.pctDesc(X,active)}${X.tags&&X.tags.length?' Tags: '+LO.tagLine(X)+'.':''}`+calcNote(active,X,a)+notes+(mine&&why?' ('+why+')':''))} onclick="pick('${a}')"><span>${rep?'↻ Repeat: ':''}${SUB&&!rep&&X.mix&&AB[SUB].ingredient?'+ '+AB['mix_'+(X.mix[0]===AB[SUB].ingredient?X.mix[1]:X.mix[0])].n+': ':''}${X.n}${X.equip&&active.arrow===X.equip?' ✓':''}<small>${sum(X,active,a)}</small></span><b>${c}</b></button>`;
+    return `<button class="a ${rep?'rep':''} ${mode===a?'sel':''} ${dis?'dis':''}" data-sk="${a}" ${dd(`${rep?'Repeat your last action. ':''}${X.n} (${c} pt): ${LO.pctDesc(X,active)}${X.tags&&X.tags.length?' Tags: '+LO.tagLine(X)+'.':''}`+calcNote(active,X,a)+notes+(mine&&why?' ('+why+')':''))} onclick="pick('${a}')"><span>${rep?'↻ Repeat: ':''}${SUB&&!rep&&X.mix&&AB[SUB].ingredient?'+ '+AB['mix_'+(X.mix[0]===AB[SUB].ingredient?X.mix[1]:X.mix[0])].n+': ':''}${X.n}${X.equip&&active.arrow===X.equip?' ✓':''}<small>${X.free&&(X.pickup||X.putdown)?'free':sum(X,active,a)}</small></span><b>${c}</b></button>`;
   };
-  if(active.lastAb&&AB[active.lastAb]&&active.ab.includes(LO.rw.parent(active.lastAb)))b=abBtn(active.lastAb,true)+b; // repeat last action: the skill this unit used last, one tap to pick it again
+  if(active.lastAb&&AB[active.lastAb]&&!AB[active.lastAb].putdown&&!AB[active.lastAb].pickup&&active.ab.includes(LO.rw.parent(active.lastAb)))b=abBtn(active.lastAb,true)+b; // repeat last action: the skill this unit used last, one tap to pick it again
   // One command button per class (primary, then secondary); each opens that class's skill list.
   b+=abBtn(active.attackId);
-  active.ab.filter(a=>AB[a]&&(AB[a].pickup||AB[a].work||AB[a].winch)).forEach(a=>{b+=abBtn(a)}); // favor fights: lift an item, work a marked object
+  active.ab.filter(a=>AB[a]&&(AB[a].pickup&&!(AB[a].free&&active.carrying)||AB[a].putdown&&active.carrying||AB[a].work||AB[a].winch)).forEach(a=>{b+=abBtn(a)}); // favor fights: lift an item, work a marked object
   const cmds=[{k:'p',cls:active.build.primary,abs:JOBS[active.build.primary].ab.filter(a=>active.ab.includes(a)&&!active.secAbs.has(a))}]; // only skills this unit actually has (campaign units know just what they learned)
   const secList=active.ab.filter(a=>active.secAbs.has(a));
   if(active.build.secondary&&secList.length)cmds.push({k:'s',cls:active.build.secondary,abs:secList});
@@ -2858,7 +2863,7 @@ function boardSig(mm,tg,stl,A,w,hh,dpr){
   const aim=!!(A||(tg&&tg.length)); // only aiming reads where units stand (range, targets); glyphs under units are hidden in COMPOSE
   const U=(units||[]).concat(totems).map(u=>[aim?u.x+','+u.y+','+(u.hp>0?1:0)+','+(seenU(u)?1:0):'',u.cast?[u.cast.a,u.cast.tile&&u.cast.tile.x,u.cast.tile&&u.cast.tile.y,u.cast.t&&u.cast.t.hp>0?u.cast.t.x+','+u.cast.t.y:'',u.cast.boss?BOSS.danger(u).join(';'):''].join(':'):''].join(','));
   let tex=(window.PROPART?PROPART.arrived():0)+(window.ROOMS?ROOMS.loaded():0)+(window.CITY?CITY.loaded():0);for(const k in TEXI)if(TEXI[k].ok)tex++;
-  return [window.BOSS?[...BOSS.dusk()].join(' '):'',preview&&preview.land?preview.land.x+','+preview.land.y:'',ARENA?ARENA.sig():'',PACKS.map(p=>p.x+','+p.y).join(' '),w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
+  return [window.BOSS?[...BOSS.dusk()].join(' ')+BOSS.deadSig():'',preview&&preview.land?preview.land.x+','+preview.land.y:'',ARENA?ARENA.sig():'',PACKS.map(p=>p.x+','+p.y).join(' '),w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
     [...mm.keys()].join(' '),mm.odds?[...mm.odds.values()].join(' '):'',(tg||[]).map(u=>u.x+','+u.y).join(' '),(stl||[]).join(' '),A?oid(A):'',aim&&active?active.x+','+active.y:'',
     PREV?[[...PREV.tiles].join(' '),[...PREV.hit].join(' '),PREV.ally?1:0].join('|'):'',SPLASH?[...SPLASH.tiles].join(' ')+'|'+[...SPLASH.hit].map(f=>f.x+','+f.y).join(' '):'',
     OBJ&&OBJ.set?[...OBJ.set].join(' '):'',PL?[PL.sel?PL.sel.x+','+PL.sel.y:'',POS.P.join(' ')].join('|'):'',HZ?ROUND():'',
@@ -3182,10 +3187,10 @@ function drawBoard(mm,tg,stl,A){
             for(const [c0,w] of rim?[['#2a1e10',.2],['#cfc4a6',.12]]:[['#3e2c14',.08]]){g.strokeStyle=c0;g.lineWidth=Math.max(1.5,R*w);for(let n=1;n<E.length;n++)ln2(E[n-1],E[n])}}
           else if(zc-lip(x,y)>=PB._top-1e-6&&inb(a,b)&&ht(a,b)===PB._top&&PB._top>PB._wall){const m=P2(...ring[2*i+1],zr[2*i+1]*LV*R);g.strokeStyle=KIT[PB.kind].rim?'#cfc4a6':'#5a4220';g.lineWidth=Math.max(2,R*.12);ln2(c,m)}})}}
     else if(sl&&TXF&&pk!=='y'&&(!pk||soil)&&!STAIR.has(k)){const z=[0,1,2,3,4,5].map(cz),G=[(z[1]+z[2]-z[4]-z[5])/(2*Math.sqrt(3)),(z[3]+(z[2]+z[4])/2-z[0]-(z[1]+z[5])/2)/3]; // G from the six corners
-      sdone=groundTop(C,wx,wy,d,G,PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TURF(k)?TURF(k)[0]:TXF[0],TURF(k)&&!PATH.has(k)?TURF(k)[1]:`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.03})`);
+      sdone=groundTop(C,wx,wy,d,G,DEADT(k)?DEADT(k)[0]:PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TURF(k)?TURF(k)[0]:TXF[0],TURF(k)&&(DEADT(k)||!PATH.has(k))?TURF(k)[1]:`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.03})`);
       if(sdone){grad=G;const m=Math.hypot(...G);if(m>1e-4){const [vx,vy]=rot(-G[0]/m,-G[1]/m,th),b2=(-.6*vx+.8*vy)*Math.min(1,m*LV_ISO*1.2);poly(C,b2>0?`rgba(255,240,210,${.16*b2})`:`rgba(0,0,0,${.3*-b2})`)}}} // one soft light a tile
     if(FT)STAIRS.tile(k,wx,wy,Object.assign(ART,{g,LV,fade:0,top:VMODE==='top'}));
-    const tdone=FT?true:ROOF?(ROOF.heap||ROOF.hood||ROOF.nave||ROOF.gothic||ROOF.prop&&ROOF.prop!=='pool'||poly(C,null,ROOF.stair?'rgba(20,10,6,.16)':'rgba(20,10,6,.4)',1),true):sdone||(PB&&TXF?false:TXF&&texTop(TP,WATER.has(k)||pk==='w'||pk==='y'?'water':pk==='l'?'lava':pk==='h'?'wall':FLIGHT.has(k)?KIT.court.top:BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TURF(k)?TURF(k)[0]:TXF[0],d,FLIGHT.has(k)?KIT.court.tint:BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':pk==='y'?'rgba(222,196,24,.68)':TURF(k)&&!PATH.has(k)?TURF(k)[1]:`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.03})`));
+    const tdone=FT?true:ROOF?(ROOF.heap||ROOF.hood||ROOF.nave||ROOF.gothic||ROOF.prop&&ROOF.prop!=='pool'||poly(C,null,ROOF.stair?'rgba(20,10,6,.16)':'rgba(20,10,6,.4)',1),true):sdone||(PB&&TXF?false:TXF&&texTop(TP,WATER.has(k)||pk==='w'||pk==='y'?'water':pk==='l'?'lava':pk==='h'?'wall':FLIGHT.has(k)?KIT.court.top:BK?(KIT[BK.kind].roof||KIT[BK.kind].top||TXF[0]):DEADT(k)?DEADT(k)[0]:PATH.has(k)?'dirt':PAVE.has(k)?'cobble':TURF(k)?TURF(k)[0]:TXF[0],d,FLIGHT.has(k)?KIT.court.tint:BK?KIT[BK.kind].tint||null:pk==='l'?null:pk==='w'?'rgba(14,44,78,.5)':pk==='y'?'rgba(222,196,24,.68)':TURF(k)&&(DEADT(k)||!PATH.has(k))?TURF(k)[1]:`hsla(${TH.h} ${TH.s}% 45% / ${TXF[2]||.03})`));
     if(WATER.has(k)){const d=WATER.get(k);poly(TP,WATER_TINT[d],'rgba(190,232,255,.24)',.8);if(LOFM.courts)poly(TP,'rgba(104,206,164,.34)')}
     else if(tdone&&!FT&&!ROOF&&pk!=='w'&&pk!=='l'&&pk!=='y'){const lite=['snow','salt','quarry'].includes(THEME),sh=(h-2)*.06-(lite?.12:0);poly(TP,sh<0?`rgba(0,0,0,${Math.min(.4,-sh)})`:`rgba(255,240,210,${Math.min(.18,sh)})`);if((x+y)%2)poly(HX,'rgba(255,240,210,.025)')} // height reads as light: low ground darker, high ground brighter
     if(ROOF);else if(tdone)poly(HX,null,sl||ARENA?'rgba(8,12,16,.2)':'rgba(8,12,16,.34)',.8);else if(!rdone)poly(TP,pk==='w'?`hsl(205 45% ${22+((x+y)%2?3:0)}%)`:pk==='y'?`hsl(${62+((x*5+y)%3)*5} 68% ${34+((x+y)%2?4:0)}%)`:pk==='l'?`hsl(${14+((x*3+y)%3)*4} 90% ${34+((x+y)%2?4:0)}%)`:pk==='h'?`hsl(40 10% ${(x+y)%2?60:57}%)`:`hsl(${TH.h} ${TH.s}% ${lt+TH.l}%)`,'#0c141b');
@@ -3206,7 +3211,7 @@ function drawBoard(mm,tg,stl,A){
     if(art){
       if(!DRAFT)lips.forEach(([a,b])=>PROPART.fringe(ART,a,b,TXF[0]));
       if(pk==='h'){PROPART.cap(ART,C,i=>{const [a,b]=NB6(x,y)[i];return!inb(a,b)||PROPS[a+','+b]!=='h'});poly(HX,null,'rgba(20,10,6,.45)',1)}
-      else if(!pk&&!ROOF&&THEME!=='city'&&(!sl||grad)&&!BK&&!PATH.has(k)&&!PAVE.has(k)&&!ROCKS.includes(k)&&!SCENE&&!DRAFT){if(grad){ART.gx=grad[0]*LV*R;ART.gy=grad[1]*LV*R}PROPART.ground(ART)}}
+      else if(!pk&&!ROOF&&!DEADT(k)&&THEME!=='city'&&(!sl||grad)&&!BK&&!PATH.has(k)&&!PAVE.has(k)&&!ROCKS.includes(k)&&!SCENE&&!DRAFT){if(grad){ART.gx=grad[0]*LV*R;ART.gy=grad[1]*LV*R}PROPART.ground(ART)}}
     if(art&&!ROOF&&THINGS.length){const me=ORD.has(t)?ORD.get(t):1e9,F=polys.flat(),x0=Math.min(...F.map(q=>q[0])),x1=Math.max(...F.map(q=>q[0])),y0=Math.min(...F.map(q=>q[1])),y1=Math.max(...F.map(q=>q[1]));
       const near=THINGS.filter(q=>q.h>=h-.3&&q.bb[0]<x1&&q.bb[2]>x0&&q.bb[1]<y1&&q.bb[3]>y0);
       if(near.length){const on=near.filter(q=>q.sh&&q.h<=h+.3);
@@ -3235,6 +3240,7 @@ function drawBoard(mm,tg,stl,A){
     if(HZN){const kn=HZN.get(k),kx=HZX.get(k);if(!kn&&kx&&HZK[kx].lit){g.setLineDash([5,4]);poly(HX,'rgba(255,170,60,.1)',HZC[kx][1],2);g.setLineDash([]);gl=1;if(!nolab){g.globalAlpha=.65;g.fillStyle=HZC[kx][1];g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kx].g,cx,cy-R*.12);g.globalAlpha=1}}} // hazards: lit now (GROUND), lighting next round (dashed)
     if(castFp.has(k)&&!castAt.has(k))poly(HX,'rgba(168,120,255,.16)','#a878ff',1.5);
     if(castAt.has(k))poly(HX,'rgba(168,120,255,.32)','#a878ff',3);
+    if(BARREN({x,y}))poly(HX,'rgba(40,32,28,.3)','rgba(30,22,18,.55)',1.5); // dead ground
     if(DUSK.has(k)&&!ROCKS.includes(k))poly(HX,'rgba(16,10,46,.55)','rgba(96,72,170,.55)',1.5);
     if(danger.has(k)){poly(HX,'rgba(232,48,32,.45)','#ff5a3c',3);gl=1}
     if(PREV&&PREV.tiles.has(k)){const hit=PREV.hit.has(k);poly(HX,PREV.ally?(hit?'rgba(90,200,150,.5)':'rgba(90,200,150,.2)'):(hit?'rgba(255,110,60,.5)':'rgba(255,140,60,.2)'),PREV.ally?'#5ac896':'#ff8c3c',hit?3:2)} // targeting preview
@@ -3249,7 +3255,8 @@ function drawBoard(mm,tg,stl,A){
     else if(ICE.has(k)){poly(HX,'rgba(214,240,252,.86)','#f4fcff',1.5);g.strokeStyle='rgba(120,170,200,.8)';g.lineWidth=1;ln2([cx-R*.4,cy-R*.1],[cx-R*.05,cy+R*.05]);ln2([cx-R*.05,cy+R*.05],[cx+R*.12,cy-R*.16]);ln2([cx-R*.05,cy+R*.05],[cx+R*.3,cy+R*.18])}
     const rf=rifts.length&&rifts.find(q=>q.x===x&&q.y===y);
     if(rf&&!(window.FX&&FX.riftArt&&FX.riftArt())){const linked=!!LO.riftTwin(rifts,rf);poly(HX,'rgba(90,40,150,.4)',rf.team===VIEWER?'#b48cff':'#ff8ad0',linked?3:1.5);g.strokeStyle=rf.team===VIEWER?'#d6c2ff':'#ffb8e4';g.lineWidth=Math.max(2,R*.09);g.beginPath();g.ellipse(cx,cy,R*.22,R*.4,0,0,7);g.stroke();if(linked){g.beginPath();g.ellipse(cx,cy,R*.09,R*.2,0,0,7);g.stroke()}} // Shadowmage's rifts
-    if(PACKS.length&&PACKS.some(q=>q.x===x&&q.y===y)){g.save();g.fillStyle='#b88a3d';g.strokeStyle='#141018';g.lineWidth=2;const s=R*.3;g.fillRect(cx-s,cy-s*.8,s*2,s*1.6);g.strokeRect(cx-s,cy-s*.8,s*2,s*1.6);g.restore()}
+    if(PACKS.length&&PACKS.some(q=>q.id==='locket'&&q.x===x&&q.y===y))BOSS.locketArt(g,cx,cy,R);
+    else if(PACKS.length&&PACKS.some(q=>q.x===x&&q.y===y)){g.save();g.fillStyle='#b88a3d';g.strokeStyle='#141018';g.lineWidth=2;const s=R*.3;g.fillRect(cx-s,cy-s*.8,s*2,s*1.6);g.strokeRect(cx-s,cy-s*.8,s*2,s*1.6);g.restore()}
 
     if(castAt.has(k)){g.fillStyle='#d6c2ff';g.font=`${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✦',cx-R*.55,cy+R*.05)}
     if(hz)for(const q of polys)poly(q,`rgba(150,178,214,${hz*.8})`);
@@ -3693,7 +3700,7 @@ function showTip(el,text){
   tipEl.style.top=top+'px';
   tipEl.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';
 }
-const fieldText=(x,y)=>(LO.corpseAt(corpses,x,y)?' A corpse lies here (a Necromancer can raise or burst it; a healer can call an ally back).':'')+wells.filter(w=>dist({x,y},w)<=w.radius).map(w=>` ${w.owner.n}'s Gravity Well covers it.`).join('');
+const fieldText=(x,y)=>(BARREN({x,y})?' The ground here is dead: nothing on it heals, gets mana back or can be called back to life.':'')+(LO.corpseAt(corpses,x,y)?' A corpse lies here (a Necromancer can raise or burst it; a healer can call an ally back).':'')+wells.filter(w=>dist({x,y},w)<=w.radius).map(w=>` ${w.owner.n}'s Gravity Well covers it.`).join('');
 const tileTip=(x,y)=>`Height ${fmtH(ht(x,y))} tile.${fieldText(x,y)}\n`+HEIGHT_RULES;
 function explain(e,wait){ // what a hold shows (wait: ms), or a right-click (at once)
   const el=e.target.closest('[data-tag],[data-u],[data-d],#cv');if(!el||el.closest('#over'))return;

@@ -1,8 +1,8 @@
-// The Sleeping Seed, part A, on screen (data/hollow_vale.js): the lead, the valley, supper, the gate, the edge, and Bess's three answers.
+// The Sleeping Seed, on screen (data/hollow_vale.js): the lead, the valley, supper, the gate, the edge, Bess's three answers, the threshing yard, the snow and the letter.
 // Serve the game folder on 8766 first (node serve.js &), then: NODE_PATH=$(npm root -g) node thollow_vale_ui.js   (SHOTS=<folder> saves pictures)
 const {chromium}=require('playwright');
 let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||!info?'':'  ['+info+']'));if(!c)fails++};
-const NEXT={hv_arrive:/evening/i,hv_supper:/night/i};
+const NEXT={hv_arrive:/evening/i,hv_supper:/night/i,hv_knows:/dawn/i};
 const NEVER=/\bangel|\bdemon|calamity/i;
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:393,height:852}});const errs=[];p.on('pageerror',e=>errs.push(String(e)));
 await p.addInitScript(()=>localStorage.setItem('coc_text','3'));
@@ -32,8 +32,12 @@ await battle('gate',['seven people outside, and the way in behind the party',()=
 const waits=async(n,re)=>{await p.waitForTimeout(700);const t=await text();ok(n,re.test(t),t.slice(0,150));await shot(n.replace(/ /g,'_'));await st(()=>{const b=document.getElementById('tkLeave');if(b)b.click()});await p.waitForTimeout(400)};await waits('lost, and asked again',/gate shut in the end/);
 await jump('hv_morning',{step:3,lost:undefined});await small('hv_morning','Bring them in');await shut();await scene('hv_walk','Stay behind me');
 await battle('edge',['Tolly to bring home, and only beasts',()=>OBJ.type==='escort'&&units.some(u=>u.guest&&u.n==='Tolly Sill')]);await st(()=>Battle.abort&&Battle.abort());await p.waitForTimeout(900);await results();await waits('driven back, and asked again',/boots off/);
-await jump('hv_knows',{step:4,lost:undefined});await scene('hv_knows','First we share');await shut();
-ok('the answer is kept',await st(()=>{const v=GAME_SHELL.state().world.vale;return v.step===5&&v.plan==='share'}));
-await p.evaluate(()=>{const b=[...document.querySelectorAll('#sh-col button')].find(b=>/Journal/.test(b.textContent));if(b)b.click()});await p.waitForTimeout(600);ok('the Journal says where things stand',/has not let go of it/.test(await st(()=>document.getElementById('sh-col').innerText)));
+await jump('hv_knows',{step:4,lost:undefined});await scene('hv_knows','It stays until');
+ok('the answer is kept',await st(()=>{const v=GAME_SHELL.state().world.vale;return v.step===5&&v.plan==='spring'}));
+await scene('hv_yard','You were hungry');
+await battle('yard',['Bess, and one barn hand who is still standing by her',()=>/^Elder Bess/.test(BOSS.state().u.n)&&units.filter(u=>u.baseTeam==='E'&&!u.obj).length===2]);await st(()=>Battle.abort&&Battle.abort());await p.waitForTimeout(900);await results();await waits('beaten and asked again',/come round in a cart/);
+await jump('hv_after',{step:6,plan:'share',soldiers:'in',bess:true,lost:undefined});await st(()=>{GAME_SHELL.state().world.wander=null});await scene('hv_after','in your packs');await small('hv_road','Averil may be right');await shut();
+ok('the letter',await arrive('rivermeet',15)==='hv_spring');await small('hv_spring','I am sorry, Averil');await shut();
+await p.evaluate(()=>{const b=[...document.querySelectorAll('#sh-col button')].find(b=>/Journal/.test(b.textContent));if(b)b.click()});await p.waitForTimeout(600);ok('the Journal says where things stand',/The seed is asleep/.test(await st(()=>document.getElementById('sh-col').innerText)));
 ok('no page errors',errs.length===0,errs.join(' | '));
 console.log(fails?fails+' FAILED':'all passed');await b.close();process.exit(fails?1:0)})();
