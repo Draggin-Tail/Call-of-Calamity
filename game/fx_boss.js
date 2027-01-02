@@ -17,6 +17,8 @@
     boss_still: { circle: 'arcane/magic-circle:spirit', cast: 'water/water-cast' }, boss_wave: { circle: 'arcane/magic-circle:spirit', cast: 'water/water-geyser' },
     boss_drops: { circle: 'arcane/magic-circle:spirit', cast: 'water/water-cast' }, boss_spill: { circle: 'arcane/magic-circle:spirit', cast: 'water/water-cast' },
     boss_knife: { circle: 'arcane/magic-circle:ember', cast: 'derived/pact_blood' }, boss_spikes: { circle: 'arcane/magic-circle:ember', cast: 'derived/pact_blood' },
+    boss_thin_knife: { circle: 'arcane/magic-circle:ember', hit: 'derived/void_slash' }, boss_word: { circle: 'arcane/magic-circle:spirit', hit: 'derived/void_slash' }, boss_long_arm: { circle: 'arcane/magic-circle:ember', hit: 'derived/void_slash' },
+    boss_cold_knives: { circle: 'arcane/magic-circle:spirit' }, boss_long_shadow: { circle: 'arcane/magic-circle:spirit' }, boss_cry: { circle: 'arcane/magic-circle:spirit' }, boss_lie_down: { circle: 'arcane/magic-circle:spirit' }, boss_evening: { circle: 'arcane/magic-circle:ember' },
     boss_fold: { hit: 'derived/void_slash' }
   };
   if (window.FX_MAP) window.FX_MAP.byAbility = Object.assign({}, window.FX_MAP.byAbility, ART);
@@ -141,6 +143,13 @@
       if (kind === 'lance' || kind === 'lances') { k.flash(80, '#fff0b8', .16); ((more && more.rays) || []).forEach(([a, b], i) => beam(k, a, b, 40 + i * 120)); tiles.forEach(([x, y]) => ground(k, x, y, 100, 700, 'rgba(255,214,110,.95)', .7)); k.quake(120, 220, 3); k.settle(900); return k.T(180); }
       if (kind === 'flare') { const at = 200; k.flash(at, '#fff3c8', .4); tiles.forEach(([x, y], i) => ground(k, x, y, at + (i % 7) * 30, 1200, 'rgba(255,224,140,.95)', .85)); foes.forEach((v, i) => { wave(k, v, { at: at + i * 90, dur: 800, reach: 2, col: '#ffc85a', core: '#fffbe8' }); k.sheetAt('holy/holy-nova', v.x, v.y, { at: k.T(at + 60 + i * 90), big: .8 }); }); k.quake(at, 420, 4); k.settle(1300); return k.T(at + 100); }
       if (kind === 'halo') { const at = 220; k.flash(at, '#fff0b8', .45); for (const [t, reach] of [[at, 4], [at + 160, 6.5], [at + 320, 9]]) wave(k, u, { at: t, dur: 1000, reach, col: '#ffc85a', core: '#fffbe8' }); tiles.forEach(([x, y], i) => { ground(k, x, y, at + far([x, y]) * 50, 1300, 'rgba(255,196,90,.95)', .85); if (i % 3 === 0) splash(k, x, y, at + far([x, y]) * 50, '#ffe9a8', 9, 1.4); }); foes.forEach((v, i) => k.sheetAt('holy/holy-smite', v.x, v.y, { at: k.T(at + 120 + i * 50) })); k.quake(at, 620, 6); k.settle(1600); return k.T(at + 140); }
+      if (kind === 'shade' || kind === 'rest' || kind === 'evening') { // the last dusk: the dark stands up out of the ground, and nothing about it is quick but the small ones
+        const big = kind === 'evening', at = kind === 'shade' ? 90 : 260; k.flash(at - 60, '#0a0820', big ? .8 : kind === 'rest' ? .5 : .2, big ? 1100 : 500);
+        tiles.forEach(([x, y], i) => { const t = at + (big ? far([x, y]) * 90 : (i % 6) * 35); ground(k, x, y, t, kind === 'shade' ? 800 : 1700, 'rgba(58,40,120,.95)', .9); if (big ? i % 3 === 0 : i % 2 === 0) k.sheetAt('shadow/shadow-tendrils', x, y, { at: k.T(t + 60), big: big ? 1.1 : .85 }); });
+        if (big) for (const [t, reach] of [[at, 4], [at + 260, 7]]) wave(k, u, { at: t, dur: 1200, reach, col: '#3a2878', core: '#ff8a4a' });
+        foes.forEach((v, i) => { if (kind !== 'shade') wave(k, v, { at: at + 120 + i * 80, dur: 900, reach: 1.8, col: '#4a3a96', core: '#c8b8ff' }); k.sheetAt('derived/void_slash', v.x, v.y, { at: k.T(at + 120 + i * 50), big: .8 }); });
+        k.quake(at, big ? 600 : 240, big ? 6 : 2.5); k.settle(kind === 'shade' ? 900 : 1700); return k.T(at + (big ? 180 : 100));
+      }
       if (kind === 'beams') { // every lit pillar throws a bar of daylight along its lane
         const at = 260; k.flash(at, '#fff0b8', .5); ((more && more.rays) || []).forEach(([a, b], i) => beam(k, a, b, at + i * 110));
         tiles.forEach(([x, y], i) => ground(k, x, y, at + (i % 7) * 40, 1300, 'rgba(255,214,110,.95)', .75));
@@ -198,6 +207,11 @@
         for (const [at, reach, col] of [[460, 5.5, '#ff5a3c'], [640, 8, '#a3121f'], [860, 11, '#5a0a1a']]) wave(k, u, { at, dur: 1100, reach, col, core: '#ffd8c4' });
         k.quake(430, 1200, 11); k.settle(2000); return true;
       }
+      if (/^(Vesk|Uhl)\b/.test(u.n)) { // the light goes out of things, and something is left standing in it
+        const uhl = /^Uhl/.test(u.n); k.flash(0, '#06041a', .95, uhl ? 1900 : 1300); stream(k, u, { n: uhl ? 46 : 30, dur: 900, turn: 1.4, col: '#3a2878', core: '#ff8a4a' });
+        cells(u).forEach(([x, y], i) => { k.sheetAt('shadow/shadow-tendrils', x, y, { at: k.T(500 + i * 120), big: uhl ? 1.7 : 1.2 }); ground(k, x, y, 260, 2000, 'rgba(58,40,120,.95)', .9); });
+        for (const [at, reach] of uhl ? [[420, 6], [800, 10], [1180, 15]] : [[420, 4], [760, 7]]) wave(k, u, { at, dur: 1600, reach, col: '#3a2878', core: '#8a6ae0' }); k.quake(380, uhl ? 900 : 400, uhl ? 5 : 3); k.settle(uhl ? 2200 : 1700); return true;
+      }
       if (form === 1) { // the bowl runs over, and he drinks
         k.flash(0, '#0a2a40', .6); k.flash(560, '#a8ecff', .6); stream(k, u, { n: 44, dur: 700, turn: 2.6, col: '#3fa8d8', core: '#e8fdff' });
         pillar(k, u, { at: 520, dur: 1300, col: '#3fa8d8', core: '#eafcff', w: 1, high: 6 }); k.sheetAt('water/water-geyser', u.x, u.y, { at: k.T(640), big: 1.7 });
@@ -207,6 +221,9 @@
       }
       return false;
     },
+    // the lamp is lit again in the middle of the dusk
+    lit(s) { const k = K(); if (!k) return; k.flash(120, '#ffe9b0', .7, 900); k.sheetAt('holy/divine-beam', s.x, s.y, { at: k.T(160), big: 1.4 }); splash(k, s.x, s.y, 200, '#ffd98a', 20, 1.6); for (const [at, reach] of [[200, 5], [480, 9], [800, 15]]) wave(k, s, { at, dur: 1500, reach, col: '#ffc85a', core: '#fffbe8' }); k.settle(1700); },
+    wake(s) { const k = K(); if (!k) return; splash(k, s.x, s.y, 0, '#ffe9a8', 10, 1); wave(k, s, { at: 0, dur: 800, reach: 2.2, col: '#ffd98a', core: '#fffbe8' }); k.settle(700); },
     rise(s) { const k = K(); if (!k) return; ground(k, s.x, s.y, 0, 1100, 'rgba(190,200,210,.9)', .8); k.sheetAt('derived/spirit_return', s.x, s.y); },
     // it carries him to a safe place
     carry(u, from, man) {

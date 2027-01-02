@@ -26,6 +26,24 @@ window.FX_INCANT = {
     'You have been in the dark too long.',
     'There now. Is that not better?'
   ],
+  // the pass (relic_uhl.js): never unkind, never loud
+  boss_cold_knives: ['Too late.', 'Leave it.', 'Why get up?', 'Not long now.'],
+  boss_long_shadow: ['Sit down.', 'Let go.', 'No hurry.', 'It is late.'],
+  boss_cry: [
+    'You have tried so hard. Look what came of it.',
+    'It will be the same tomorrow. You know that.',
+    'Go on, then. Tell me what it was all for.'
+  ],
+  boss_lie_down: [
+    'You are hurt. You need not get up again.',
+    'Hush. Nobody is waiting for you.',
+    'That was the last of it. Shut your eyes.'
+  ],
+  boss_evening: [
+    'There. That was the last of the light.',
+    'It always ends. It may as well be now.',
+    'No morning. I promise. No more mornings.'
+  ],
   boss_halo: [
     'Come closer! Closer! It is lovely in here!',
     'Everyone join hands! Everyone smile!',
