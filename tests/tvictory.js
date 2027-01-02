@@ -32,6 +32,12 @@ async function fight(b,w,h,o,win){
   await p.waitForTimeout(2200);
   ok(await p.evaluate(()=>!document.getElementById('endban')&&!document.getElementById('endfade')),o+': the banner and the fade are cleared');
   await p.evaluate(()=>{if(Battle.sceneState())Battle.skipScene()});await p.waitForTimeout(300); // the quest fight's last words come before the results
+  // the first look counts up one fighter at a time; a tap shows it all, and does not open what was tapped
+  const mid2=await p.evaluate(()=>{const r=[...document.querySelectorAll('#vic .vic-u')];return {n:r.length,wait:r.filter(e=>e.classList.contains('wait')).length,going:r.some(e=>/now|wait/.test(e.className))}});
+  if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/vic_count_'+o+'.png'});
+  if(win)ok(mid2.going,o+': the company is counted one by one ('+JSON.stringify(mid2)+')');
+  await p.evaluate(()=>document.querySelector('#vic .vic-u').click());await p.waitForTimeout(80);
+  if(mid2.going)ok(await p.evaluate(()=>!document.querySelector('#vic .wait,#vic .now')&&!document.getElementById('stv')),o+': a tap shows it all at once and opens nothing');
   return {p,errs};
 }
 const view=p=>p.evaluate(()=>{const r=document.getElementById('vic');if(!r)return null;const sc=r.querySelector('.vic-screen');
