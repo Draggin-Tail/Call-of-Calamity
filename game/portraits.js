@@ -337,6 +337,7 @@
   const RELIC = { seraphine_possessed: /^(?=.*\bpossessed\b).*\bSeraphine\b/i, sabine_possessed: /^(?=.*\bpossessed\b).*\bMother Sabine\b/i,
     aldous_possessed: /^(?=.*\bpossessed\b).*\bBrother Aldous\b/i, vesk_possessed: /^(?=.*\bpossessed\b).*\bVesk\b/i, haldis_possessed: /^(?=.*\bpossessed\b).*\bHaldis\b/i,
     haldis: /\bHaldis\b/, nolan: /\bNolan Arden\b/, urzok: /\bUrzok\b/,
+    bess_possessed: /^(?=.*\bpossessed\b).*\bBess Pennick\b/i, bess: /\bBess Pennick\b/, tolly: /\bTolly Sill\b/, orla: /\bOrla Morrow\b/,
     seraphine: /\bSeraphine\b/, rhys: /\bCaptain Rhys\b|\bRhys Haldane\b/, sabine: /\bMother Sabine\b|\bSabine Corr\b/, ancel: /\bSister Ancel\b|\bAncel Varr\b/,
     lambert: /\bBrother Lambert\b|\bLambert Quarrie\b/, maelle: /\bMaelle\b/, aldous: /\bBrother Aldous\b|\bAldous Wray\b/, dunmore: /\bDunmore the Hand\b/,
     vesk: /\bVesk\b/, pell_tarrow: /\bPell Tarrow\b/, wren_holloway: /\bWren Holloway\b/, everard: /\bCaptain Everard\b|\bEverard Strake\b/,

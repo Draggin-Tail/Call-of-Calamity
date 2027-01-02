@@ -68,6 +68,7 @@ const RULES = [
   [/^data\/silver_moth\.js$/, 'tsilver_moth tsilver_moth_ui tstrangers tscenes'],
   [/^data\/vigil_road\.js$/, 'tvigil_road tvigil_road_ui tsilver_moth tscenes'],
   [/^data\/hollowcrest\.js$/, 'thollowcrest thollowcrest_ui tvigil_road tscenes'],
+  [/^data\/hollow_vale\.js$/, 'thollow_vale thollow_vale_ui tscenes'],
   [/^data\/strangers\.js$/, 'tsilver_moth tstrangers tstrangers_ui tscenes'],
   [/^data\/(dungeon_scenes|quest_scenes)\.js$/, 'tdungeon_scenes tdungeon_scenes_ui tscenes'],
   [/^data\/first_scenes_capitals\.js$/, 'tfirst_scenes_capitals tfirst_scenes_capitals_ui tscenes'],

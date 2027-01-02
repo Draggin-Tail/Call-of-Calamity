@@ -208,7 +208,8 @@ for k, more in {'rhys': {'steel_boots': 'dark'}, 'vigil_sentinel_f': {'steel_boo
 # the named elves of the Vigil and the Heralds, and the Keepers; drawn on green
 LOOKS.update({('npc', k): {'src': f'npc_{k}.jpg'} for k in ('nerise', 'caerwyn', 'ruvane', 'ossandre', 'velisse', 'teague', 'ivo', 'keeper_tender')})
 # Hollowcrest (2027-01-01); 'tall' leaves the possessed Haldis's body as big as her own, under the horns
-LOOKS.update({('npc', k): {'src': f'npc_{k}.jpg'} for k in ('haldis', 'haldis_possessed', 'nolan', 'urzok')})
+LOOKS.update({('npc', k): {'src': f'npc_{k}.jpg'} for k in ('haldis', 'haldis_possessed', 'nolan', 'urzok', 'bess', 'bess_possessed', 'tolly', 'orla')})
+LOOKS[('npc', 'bess_possessed')].update(tall=236, shift={(1, 1): 24, (3, 1): -24})   # her long claw just fits
 LOOKS[('npc', 'healed_f')]['shift'] = {(1, 2): 26}          # hit, her raised foot pulled her to one side
 # the dwarves, all drawn in the wood elves' places, so 'head' works for them. Some sheets in src are mended (2027-01-01): the Squire man's trousers were
 # dark red, the Enchanter woman's coat burgundy, the Assassin man had lost his mask (hit) and the Blood Knight man his helmet (last step).
