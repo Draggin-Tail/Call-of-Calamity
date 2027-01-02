@@ -15,7 +15,7 @@ window.GAME_LOF = (function () {
     b: [1, 'a boulder'], c: [1, 'crates'], g: [1, 'a gravestone'], e: [2, 'a tent'], j: [1, 'a throne'], a: [1, 'an altar'], u: [1, 'a vat'], x: [1, 'bones'], f: [1, 'a brazier'],
     E: [1, 'a table'], V: [1, 'barrels'], '#': [2, 'a chimney'], 1: [1, 'a well'], 2: [2, 'a fountain'], 3: [2, 'a market stall'], 4: [2, 'a market stall'], '{': [2, 'a wagon'], H: [2, 'a haystack'], L: [2, 'a lantern post'], C: [1, 'a cairn'], Q: [1, 'a log stack'], K: [1, 'a lime kiln'],
     '&': [2, 'a hearth'], '$': [2, 'a door'], ')': [1, 'a notice post'], '(': [1, 'a signpost'], '<': [1, 'a banner'],
-    lamp_ruin: [1, 'a broken pillar'], ruin_corner: [2, 'a burned house'], ruin_hearth: [2, 'a burned house'], ruin_door: [2, 'a burned house'], ruin_heap: [1, 'burned timbers'], holy_well0: [1, 'a well'], holy_well1: [1, 'a well'], holy_well2: [1, 'a well'], holy_well3: [1, 'a well'] };
+    stair_column: [2, 'a pillar'], lamp_ruin: [1, 'a broken pillar'], ruin_corner: [2, 'a burned house'], ruin_hearth: [2, 'a burned house'], ruin_door: [2, 'a burned house'], ruin_heap: [1, 'burned timbers'], holy_well0: [1, 'a well'], holy_well1: [1, 'a well'], holy_well2: [1, 'a well'], holy_well3: [1, 'a well'] };
   const SOLID = { palisade: [2, 'the palisade'], well: [1, 'a well'], fountain: [1, 'a fountain'] };
   const key = (x, y) => x + ',' + y, keyOf = r => Array.isArray(r) ? r.join(',') : r;
   const cube = (x, y) => [x - ((y - (y & 1)) >> 1), y];

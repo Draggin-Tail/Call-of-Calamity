@@ -6,7 +6,7 @@ let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===u
 await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(2500);
 await p.evaluate(()=>{window.ai=async()=>{};window.FX=null;GAME_DATA.combatRules.ai.thinkDelayMs=0;Math.random=()=>0.5;
   window.go=()=>{const s=BOSS.fight('stair_bull');s.hideOverlay=true;delete s.coach;Battle.start(s);const u=units.find(q=>q.bossDef);
-    units.forEach(q=>q.crit=null);return{u,party:mineU(),pillar:(x,y)=>ROCKS.includes(x+','+y)&&PROPS[x+','+y]==='z'}};
+    units.forEach(q=>q.crit=null);return{u,party:mineU(),pillar:(x,y)=>ROCKS.includes(x+','+y)&&PROPS[x+','+y]==='stair_column'}};
   window.P=(u,x,y)=>{u.x=x;u.y=y};
   window.turn=u=>{active=u;spent=0;bonus=0;u.cd={};u.team=u.baseTeam;u.hasMovedThisTurn=false;u.rushWait=0};
   // the party far from the lane under test
@@ -14,7 +14,7 @@ await p.evaluate(()=>{window.ai=async()=>{};window.FX=null;GAME_DATA.combatRules
 const run=fn=>p.evaluate(fn);
 
 let r=await run(()=>{const g=go(),u=g.u;return{n:u.n,hp:u.hp,lvl:u.lvl,pl:g.party.map(q=>q.lvl),pillars:GAME_DATA.bosses.stair_bull.pillars.filter(([x,y])=>g.pillar(x,y)).length,objs:units.filter(q=>q.obj).length,obj:objText(),ab:u.ab,floor:u.bossFloor,max:u.max}});
-ok('the fight starts with the Bull, four level-8 allies and five pillars',r.n==='The Stair Bull'&&r.lvl===8&&r.pillars===5&&r.objs===0&&r.pl.join()==='8,8,8,8'&&/Stair Bull/.test(r.obj),r);
+ok('the fight starts with the Bull, four level-8 allies and seven pillars',r.n==='The Stair Bull'&&r.lvl===8&&r.pillars===7&&r.objs===0&&r.pl.join()==='8,8,8,8'&&/Stair Bull/.test(r.obj),r);
 ok('the Bull has a floor at two thirds health and only its first skills',r.floor===Math.ceil(r.max*0.67)&&r.ab.join()==='m_great_cleave,boss_toss',r);
 
 // Pace and the new skills

@@ -10,14 +10,14 @@
       stamp: { ability: 'boss_stamp', need: 80, radius: 2 },
       react: { ability: 'boss_kick', near: 1, push: 2, say: 'The Bull kicks back!' },
       rush: { ability: 'boss_rush', need: 80, stun: 1 },
-      pillars: [[2, 4], [7, 4], [4, 6], [2, 8], [7, 8]], // columns standing on the map: he is stunned when he runs into one, and it stands
+      pillars: [[4, 6], [8, 6], [3, 9], [7, 9], [11, 9], [5, 12], [9, 12]], // columns standing on the map: he is stunned when he runs into one, and it stands
       testLevel: 8, testGear: 2, testParty: [['warrior', 'Warrior'], ['archer', 'Archer'], ['cleric', 'Cleric'], ['wizard', 'Wizard']],
       phases: [
         { at: 1, skills: ['m_great_cleave', 'boss_toss'], rushEvery: 4 },
         { at: 0.67, skills: ['m_great_cleave', 'boss_toss', 'm_bellow'], rushEvery: 4, say: 'The Bull bellows, and something answers from the stair!',
-          arrive: [{ kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[3, 0], [2, 1], [1, 1]] }, { kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[6, 0], [7, 1], [8, 1]] }] },
+          arrive: [{ kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[3, 1], [3, 0], [2, 1]] }, { kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[9, 1], [9, 0], [10, 1]] }] },
         { at: 0.34, skills: ['m_great_cleave', 'boss_toss', 'm_bellow'], rushEvery: 3, say: 'Blood in its eyes, the Bull calls up the stair again!',
-          arrive: [{ kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[3, 0], [2, 1], [1, 1]] }, { kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[6, 0], [7, 1], [8, 1]] }] }
+          arrive: [{ kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[3, 1], [3, 0], [2, 1]] }, { kind: 'dire_wolf', name: 'Stair Hound', hp: 0.6, at: [[9, 1], [9, 0], [10, 1]] }] }
       ]
     },
     // A Calamity: a giant of 7 hexes that comes at its own level. Its stomps strike rings around it; its ice walls cut the arena in two.
@@ -140,16 +140,36 @@
   { const m = D.maps.boss_mire_heart;
     for (const k in m.water) { const [x, y] = k.split(',').map(Number), o = y & 1 ? 1 : -1;
       for (const [a, b] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1], [x + o, y - 1], [x + o, y + 1]]) if (m.heights[b] && m.heights[b][a] < m.heights[y][x]) m.heights[b][a] = m.heights[y][x]; } }
-  // The landing: a terrace at the head of a broken stair, a floor of five pillars below it, drops along the sides.
+  // The head of the Long Stair, in a storm (user, 2027-01-02: one kind of pillar, more of them and further apart, a more exciting map). The Bull's lair is
+  // a terrace (5) over a great flight that has fallen away at its east end into a chasm. A gallery (4) leads off it down the west side to the floor (2),
+  // where seven whole columns stand, each three hexes or more from the next. Letters are slopes, a half level: E 4.5, D 3.5, C 2.5; . is a drop.
   D.maps = D.maps || {};
-  const rows = [2, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0];
-  const voids = [[0, 0], [9, 0], [0, 4], [0, 5], [9, 6], [9, 7], [0, 11], [9, 11]];
+  const ground = [
+    '..555555555..',
+    '.55555555555.',
+    '.EE5EEEEE55..',
+    '4422DDDD.....',
+    '4422CCCC.....',
+    '442222222....',
+    '4422222222...',
+    '4422222222...',
+    'DD22222222222',
+    'CC22222222222',
+    '2222222222222',
+    '2222222222222',
+    '2222222222222',
+    '..222222222..'];
+  const SL = { E: 4.5, D: 3.5, C: 2.5 }, heights = [], voids = [], slopes = [], stairs = [];
+  ground.forEach((row, y) => heights.push([...row].map((c, x) => { if (c === '.') { voids.push([x, y]); return 0; } if (SL[c]) { slopes.push([x, y, SL[c]]); stairs.push([x, y, 0, -1]); return Math.floor(SL[c]); } return +c; })));
+  const props = { '6,0': 'a', '2,0': 'x', '10,0': 'x', '3,2': 'f', '9,2': 'f', '1,1': 'n', '11,1': 'n', '0,3': 'd', '9,7': 'b', '2,5': 'x', '0,11': 'N', '12,11': 'N', '2,13': 'f', '10,13': 'f' };
+  D.bosses.stair_bull.pillars.forEach(p => { props[p.join()] = 'stair_column'; });
   D.maps.boss_stair_landing = {
-    name: 'The Broken Stair', theme: 'ruins', asym: true, boss: true,
-    heights: rows.map(h => Array(10).fill(h)), voids, rocks: D.bosses.stair_bull.pillars.slice(), props: Object.fromEntries(D.bosses.stair_bull.pillars.map(p => [p.join(), 'z'])),
+    name: 'The Broken Stair', theme: 'ruins', asym: true, boss: true, weather: 'storm', hour: 'Dusk', heights, voids, slopes, stairs, props, rocks: Object.keys(props).map(k => k.split(',').map(Number)),
+    mood: 'rgba(46,34,74,.18)', backdrop: { top: [22, 24, 44], low: [92, 66, 82], stars: 0 },
+    glow: [[3, 2, 6.2, 2.6, '255,160,70', .36], [9, 2, 6.2, 2.6, '255,160,70', .36], [2, 13, 3.2, 2.4, '255,160,70', .32], [10, 13, 3.2, 2.4, '255,160,70', .32], [6, 0, 5.6, 2, '255,90,60', .24]],
     spawns: {
-      P: [[3, 11], [4, 11], [5, 11], [6, 11], [3, 10], [4, 10], [5, 10], [6, 10]],
-      E: [[4, 1], [5, 1], [4, 0], [5, 0], [3, 1], [6, 1], [4, 2], [5, 2]]
+      P: [[5, 13], [6, 13], [7, 13], [4, 13], [8, 13], [3, 13], [9, 13], [6, 12]],
+      E: [[6, 1], [5, 1], [7, 1], [4, 1], [8, 1], [5, 0], [7, 0], [4, 0]]
     }
   };
 })();
