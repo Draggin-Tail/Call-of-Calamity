@@ -79,6 +79,7 @@
   }
   // Start of a turn: Rot bites, or mends the Mire. Fire on the Mire halves that; a wound that bleeds lets a stack out.
   function rotTurn(u) {
+    if (B && B.def.dread && !over) dreadStart(u);
     if (!B || !B.def.rot || over || u.hp <= 0) return;
     const b = B.u, R = B.def.rot;
     if (u === b && u.st.bleed && rotOf(u)) rotAdd(u, -1);
@@ -102,6 +103,7 @@
   const spring = (x, y) => wet(x, y) > 0; // the clear springs are real water
   function ground(u) {
     if (B && B.def.dusk && !over) duskEnd(u);
+    if (B && B.def.dread && !over && u.hp > 0) dreadEnd(u);
     if (!B || !B.def.rot || over || u.hp <= 0 || u.obj) return;
     const foot = q => q.x === u.x && q.y === u.y;
     if (spring(u.x, u.y)) { if (rotOf(u)) { rotAdd(u, -1); say(`The spring washes ${u.n}`); } }
@@ -253,9 +255,9 @@
   const open = (x, y) => inb(x, y) && !ROCKS.includes(x + ',' + y);
   const disc = (c, r) => { const out = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (hexDist({ x: c.x, y: c.y }, { x, y }) <= r && open(x, y)) out.push([x, y]); return out; };
   // The hexes ahead of the giant, toward a foe: a fan, len hexes out from its body.
-  function fan(u, f, len) {
+  function fan(u, f, len, wide) {
     const at2 = (x, y) => [x + .5 * (y & 1), y * .866], o = at2(u.x, u.y), t = at2(f.x, f.y), aim = Math.atan2(t[1] - o[1], t[0] - o[0]);
-    return ring(u, [1, len]).filter(([x, y]) => { const p = at2(x, y); let d = Math.abs(Math.atan2(p[1] - o[1], p[0] - o[0]) - aim); if (d > Math.PI) d = 2 * Math.PI - d; return d <= .62; });
+    return ring(u, [1, len]).filter(([x, y]) => { const p = at2(x, y); let d = Math.abs(Math.atan2(p[1] - o[1], p[0] - o[0]) - aim); if (d > Math.PI) d = 2 * Math.PI - d; return d <= (wide || .62); });
   }
   function stampUp(u) {
     const S = B.def.stamp, tiles = disc(u, S.radius).filter(([x, y]) => x !== u.x || y !== u.y);
@@ -430,6 +432,7 @@
     const R = B.def[what]; if (!R.quick) B.step = (B.step || 0) + 1; if (!S.tiles.length) return;
     spent += AB[R.ability].c;
     paint(u, R, { tiles: S.tiles, kind: what, pose: R.pose, rays: S.rays, quick: !!R.quick }, R.warn);
+    if (R.stand) u.cast.boss.stood = new Map(prey(u).filter(o => S.tiles.some(t => covers(o, ...t))).map(o => [o, o.x + ',' + o.y]));
     if (!R.quick) return begin(u, R, what);
     const A = AB[R.ability]; if (window.FX && FX.announce && FX.wantsPrelude && FX.wantsPrelude(A)) { FX.announce(A.n, FX.incantFor(R.ability)); return sleep(650); } // a word or two, without holding up the fight
   }
@@ -439,7 +442,9 @@
   function shape(u, S, foes) {
     const tiles = new Map(), rays = [], add = t => { if (!covers(u, ...t) && inb(...t) && !VOID.has(t.join()) && open(...t)) tiles.set(t.join(), t); };
     if (S.type === 'ring') { ring(u, [S.lo, S.hi]).forEach(add); return { tiles: foes.some(f => dist(u, f) <= S.hi + 1) ? [...tiles.values()] : [], rays }; }
-    let by = foes.filter(f => !f.guest && (!['lane', 'stream', 'sun'].includes(S.type) || dist(u, f) <= S.len));
+    if (S.type === 'front') { // the ground before it, on the side of whoever it just dragged in, or the nearest
+      const near = foes.filter(f => !f.guest && dist(u, f) <= S.len).sort((a, b) => (b === B.chained) - (a === B.chained) || dist(u, a) - dist(u, b))[0]; if (near) fan(u, near, S.len, S.wide).forEach(add); return { tiles: [...tiles.values()], rays }; }
+    let by = foes.filter(f => !f.guest && !(S.fresh && f === B.chained && foes.filter(q => !q.guest).length > 1) && (!['lane', 'stream', 'sun'].includes(S.type) || dist(u, f) <= S.len));
     if (S.pick) by.sort((a, b) => S.pick === 'hurt' ? a.hp / a.max - b.hp / b.max : (S.pick === 'far' ? -1 : 1) * (dist(u, a) - dist(u, b))); else { const n = (B.qstep || 0) % Math.max(1, by.length); by = by.slice(n).concat(by.slice(0, n)); }
     by.slice(0, S.marks || 1).forEach((f, i) => {
       if (S.type === 'lane') { const from = bodyCells(u).map(([x, y]) => ({ x, y })).sort((a, b) => hexDist(a, f) - hexDist(b, f))[0], t = ray(from, f, S.len); t.forEach(add); if (t.length) rays.push([[from.x, from.y], t[t.length - 1]]); return; }
@@ -465,16 +470,19 @@
     if (window.SPR) sp ? SPR.special(u, sp) : SPR.attack(u, null, { x: c.boss.tiles[0][0], y: c.boss.tiles[0][1] });
     const lag = window.FX ? FX.lag : 0; if (window.FX) FX.lag = sp ? 390 : 210;
     const grand = window.FX && window.FXB ? FXB.land(R.look || k, u, c.boss.tiles, c.boss) : 0; if (grand) FX.lag = grand; // ms until the blow is seen to fall
-    let took = 0;
-    for (const o of alive().filter(q => q !== u && !q.obj && onTiles(q, on))) {
+    let took = 0; const firm = [], T = B.def.dread; let who = alive().filter(q => q !== u && !q.obj && onTiles(q, on));
+    if (R.first) { who = who.filter(q => q.team !== u.team && !q.guest).sort((a, b) => dist(u, a) - dist(u, b)).slice(0, 1); B.chained = who[0] || null; }   // the chain stops at the first one in its way
+    for (const o of who) {
       if (u.hp <= 0) break;
       if (k === 'pour' && window.FX && !grand) FX.summon(o.x, o.y);
       if (o.team === u.team) { if (k === 'pour') { const g = Math.min(o.max - o.hp, Math.round(o.max * 0.3)); if (g > 0) { o.hp += g; if (window.FX) FX.num(o, g, { heal: 1 }); } } continue; }
-      const h0 = o.hp; hurt(u, o, Math.max(1, Math.round(LO.base(u, A))), A, c.a); took += h0 - Math.max(0, o.hp);
+      const h0 = o.hp, brave = !!(R.stand && c.boss.stood && c.boss.stood.get(o) === o.x + ',' + o.y), part = brave ? T.firm : 1; if (brave) firm.push(o);
+      if (R.cap) u.hitCap = R.cap * part; hurt(u, o, Math.max(1, Math.round(LO.base(u, A) * part)), A, c.a); delete u.hitCap; took += h0 - Math.max(0, o.hp);
       if (o.hp > 0 && R.fx) applyFx(o, R.fx);
       if (o.hp > 0 && R.push && !o.guest) forcedMove(o, u, R.push, 'push', { src: u });
-      if ((k === 'hurt' || R.pull) && o.hp > 0 && !o.guest) forcedMove(o, u, 2, 'pull', { src: u });
+      if ((k === 'hurt' || R.pull) && o.hp > 0 && !o.guest) forcedMove(o, u, R.pull || 2, 'pull', { src: u });
     }
+    if (firm.length && u.hp > 0) held(u, firm);
     if (k === 'hurt' && !B.loose && took > 0 && u.hp > 0) { const g = Math.min(u.max - u.hp, Math.round(took * 0.5)); if (g > 0) { u.hp += g; if (window.FX) FX.num(u, g, { heal: 1 }); say(`${u.n} keeps what it took (+${g})`); } }
     if (window.FX) FX.lag = lag;
     checkEnd();
@@ -576,6 +584,19 @@
     return ty - r * 1.42;
   }
 
+  // ---- The iron fear (relic_karnagh.js). Giving ground: whoever ends their own turn farther from it than they began it takes more from its blows until their next turn.
+  // Being shoved, swapped or dragged in someone else's turn is nobody's fault. Standing firm is in formLand (def[kind].stand).
+  const dreads = () => !!(B && B.def.dread && B.def.phases[B.phase].dread && B.u.hp > 0);
+  function dreadStart(u) { if (u === B.u) { u.faltered = false; return; } u.gaveGround = false; u.stoodAt = dreads() ? [u.x, u.y, dist(u, B.u), B.phase] : null; }
+  function dreadEnd(u) {
+    const s = u.stoodAt; if (!s || !dreads() || u === B.u || u.obj || u.team === B.u.team || s[3] !== B.phase || (u.x === s[0] && u.y === s[1]) || dist(u, B.u) <= s[2]) return;
+    u.gaveGround = true; say(`${u.n} ${B.def.dread.ran}`); if (window.FX) FX.text(u, 'Gave ground', '#9fc8ff');
+  }
+  function held(u, who) { // somebody stood where they were, and it came down on them anyway
+    const T = B.def.dread; u.faltered = true; for (const o of who) say(`${o.n} ${T.held}`); if (window.FX) FX.text(u, 'Falters', '#ffd98a');
+    speak(u.n.split(',')[0], T.ask[(B.asks = (B.asks || 0) + 1) - 1]);
+  }
+
   // ---- The last dusk (relic_uhl.js): the dark round him tires whoever ends a turn in it, and grows. People lie down in the road to sleep: someone of the
   // party who ends a turn beside one shakes them awake, and the dark draws in a hex. The one marked `last` only gets up when nobody else is left lying there;
   // then the lamp is lit and the dusk is gone. Nobody is told what it is worth: the sleepers only look like people who need waking.
@@ -631,7 +652,8 @@
     const i = ++B.phase, F = B.def.phases[i], old = { x: B.u.x, y: B.u.y };
     form(i); BOSS.setFloor();
     for (const s of fallen()) rise(s, 1);
-    for (const a of F.arrive || []) follower(a);
+    if (F.alone) { units = units.filter(q => q === B.u || q.baseTeam !== 'E' || q.obj); corpses = corpses.filter(q => !q.who || q.who.baseTeam !== 'E'); }
+    for (const a of F.arrive || []) if (!B.without.includes(a.id)) follower(a);
     if (F.bare) for (const s of lamps()) { s.shut = s.unlit = false; if (window.FX && window.FXB) FXB.light(s); }
     if (F.leaves && F.leaves.hide) { // the man it came through: it will not leave him lying where anyone can reach him
       const L = F.leaves, p = free(old.x, old.y + 1) || free(old.x, old.y), s = mk(Object.assign({}, toBuild(L.class), { level: B.u.lvl, name: L.name, race: L.race, sex: L.sex }), 'E', p[0], p[1]);
@@ -703,7 +725,7 @@
       const foes = units.filter(q => q.baseTeam !== u.baseTeam && !q.obj);
       const level = (BATTLE.enemyBuilds[0] || {}).level || 1; // the boss comes at the party's average level
       const sc = BOSS.scale(def, level, foes.length);
-      B = { u, def, phase: 0, sc, men: foes.filter(isPartyU), foeSpd: foes.reduce((n, f) => n + f.spd, 0) / Math.max(1, foes.length) };
+      B = { u, def, phase: 0, sc, without: spec.without || [], men: foes.filter(isPartyU), foeSpd: foes.reduce((n, f) => n + f.spd, 0) / Math.max(1, foes.length) };
       if (def.lamps) { PROPS = Object.assign({}, PROPS); for (const s of lamps()) s.shut = s.veiled = s.unlit = true; B.lit = lamps().length; } // dark, and out of reach, until the last form (F.bare)
       if (def.forms) { u.bossDef = def; steady(u); form(0); u.sex = def.phases[0].sex; def.company.filter(a => !(spec.without || []).includes(a.id)).forEach(follower); sky(0); return BOSS.setFloor(); }
       u.bossDef = def; u.n = def.name;
@@ -726,7 +748,9 @@
     cap(t, d) { return t.bossFloor ? Math.min(d, Math.max(0, t.hp - t.bossFloor)) : d; },
     // No single blow of a boss, or of what it calls up, takes more than this share of a fighter's health.
     MAXHIT: 0.4,
-    hit(u, t, d) { return (u.bossDef || u.bossAdd) && u.team !== t.team && !t.obj ? Math.min(d, Math.max(1, Math.floor(t.max * BOSS.MAXHIT))) : d; },
+    hit(u, t, d) {
+      if (dreads() && u.team !== t.team) { if (u === B.u && t.gaveGround) d = Math.round(d * B.def.dread.more); if (t === B.u && t.faltered) d = Math.round(d * B.def.dread.open); }
+      return (u.bossDef || u.bossAdd) && u.team !== t.team && !t.obj ? Math.min(d, Math.max(1, Math.floor(t.max * (u.hitCap || BOSS.MAXHIT)))) : d; },
     // A boss answers the first blow that fits, once between its turns.
     react(u, hits) {
       if (!B || over || B.reacted) return;

@@ -115,7 +115,7 @@
       night: ['You dream that night that you are sitting in a high place. Everyone you have ever known is on their knees below you, in rows. None of them is afraid. None of them is anything.', 'Behind your chair, something is breathing.'] });
 
     // ===== 4. the answer =====
-    const RANK = { keepers: 'Tender', vigil: 'Watcher', heralds: 'Listener' };
+    const RANK = { keepers: 'Tender', vigil: 'Watcher', heralds: 'Listener' }, RANK2 = { vigil: 'Sentinel' };   // the second rank, where its story is written (hollowcrest.js)
     C.SECRET_RANKS = { keepers: ['Tender', 'Steward', 'Keeper', 'Elder Keeper'], vigil: ['Watcher', 'Sentinel', 'Sealbearer', 'Lightbearer'], heralds: ['Listener', 'Crier', 'Herald', 'Hand of the Saint'] };
     C.secret = st => st.world.secret || null;
     const join = f => st => { st.world.secret = { side: f, rank: 1, day: Math.max(1, day(st)) }; M(st).last = day(st); then(st, 'rm_give'); return null; };
@@ -154,7 +154,7 @@
     C.mothCard = function (st) {
       const m = M(st), s = st.world.secret; if (!m || m.state === 'fell') return null;
       const names = { keepers: 'Teague Rowe and the Keepers', vigil: 'Averil Linden and the Vigil', heralds: 'Brother Aldous and the Heralds' };
-      if (s) return { title: RANK[s.side] + ', in secret', text: 'You have given your word to ' + names[s.side] + '. ' + (m.given ? 'They have the silver moth. ' : 'You still carry the silver moth, and the other two want it. ') + ((C.secretNext && C.secretNext(st)) || 'You will be sent for.') };
+      if (s) return { title: ((s.rank || 1) > 1 && RANK2[s.side] || RANK[s.side]) + ', in secret', text: 'You have given your word to ' + names[s.side] + '. ' + (m.given ? 'They have the silver moth. ' : 'You still carry the silver moth, and the other two want it. ') + ((C.secretNext && C.secretNext(st)) || 'You will be sent for.') };
       const v = SIDES.filter(f => m.seen[f]).map(f => names[f]);
       return { title: 'The silver moth', text: m.state === 'held' ? 'It came out of the hall under the road with you. It is always warm. You have not slept since.' : !v.length ? 'You dreamed, and it came true. People are talking about it on the road, and somebody will have heard.' : v.length < 3 ? 'They know you have it. You have heard from ' + v.join(', and from ') + '. They will not be the last.' : 'You have heard from ' + v.join(', from ') + '. ' + (m.none ? 'You have not answered, and they are done waiting politely.' : 'They are waiting for your answer.') };
     };
