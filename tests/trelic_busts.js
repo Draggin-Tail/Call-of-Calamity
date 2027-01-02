@@ -2,7 +2,7 @@
 // Run: node serve.js &  then  NODE_PATH=$(npm root -g) node trelic_busts.js   (SHOTS=dir to save a picture)
 const {chromium}=require('playwright');const fs=require('fs');
 let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
-const WHO={seraphine:'Seraphine Dawnmere',rhys:'Captain Rhys Haldane',sabine:'Mother Sabine Corr',ancel:'Sister Ancel Varr',lambert:'Brother Lambert Quarrie',maelle:'Maelle Orrin',aldous:'Brother Aldous Wray',dunmore:'Dunmore the Hand',
+const WHO={haldis:'Haldis Brenn',haldis_possessed:'Haldis Brenn, possessed',nolan:'Nolan Arden',urzok:'Urzok',seraphine:'Seraphine Dawnmere',rhys:'Captain Rhys Haldane',sabine:'Mother Sabine Corr',ancel:'Sister Ancel Varr',lambert:'Brother Lambert Quarrie',maelle:'Maelle Orrin',aldous:'Brother Aldous Wray',dunmore:'Dunmore the Hand',
   vesk:'Vesk, the Dusk-Crier',pell_tarrow:'Pell Tarrow',wren_holloway:'Wren Holloway',everard:'Captain Everard Strake',nerise:'Nerise Ithrel',caerwyn:'Caerwyn Omareth',ruvane:'Ruvane Sholt',ossandre:'Ossandre Lethane',velisse:'Velisse Maruvel',teague:'Teague Rowe',ivo:'Ivo Marrin',keeper_tender:'Keeper Tender',lamp_bearer:'Lamp-Bearer',vigil_pilgrim:'Vigil Pilgrim',
   seraphine_possessed:'Seraphine, possessed by Iriel',sabine_possessed:'Mother Sabine, possessed by Caelith',aldous_possessed:'Brother Aldous, possessed by Oth-Merrow',vesk_possessed:'Vesk, possessed by Uhl',
   sel_vaurith:'Sel-Vaurith, the Unbinder',oth_merrow:'Oth-Merrow, the Kind Knife',karnagh:'Karnagh, the Iron Fear',morgrath:'Morgrath, the Grave-Breaker',dravenna:'Dravenna, the Coveting Queen',ysmerel:'Ysmerel, the Fair Face',uhl:'Uhl, the Last Dusk',vorumak:'Vorumak, the Ever-Mouth',
@@ -11,7 +11,7 @@ const RANKS={vigil_watcher:'Vigil Watcher',vigil_sentinel:'Vigil Sentinel',vigil
 const OTHERS=['Lady Idony Calloway','Odo Brandle','Sandmaster Tamsin Reeve','Tamsin','Factor Lucan Brask','Pilgrim','Crier','Brother Aldous\'s man','Hand of the Saint\'s man'];
 (async()=>{
   const files=Object.keys(WHO).concat(...Object.keys(RANKS).map(k=>[k,k+'_f']));
-  ok(files.length===60&&files.every(k=>fs.existsSync(__dirname+'/../game/portraits/npc/'+k+'.png')),'all 60 busts are in game/portraits/npc/');
+  ok(files.length===64&&files.every(k=>fs.existsSync(__dirname+'/../game/portraits/npc/'+k+'.png')),'all 64 busts are in game/portraits/npc/');
   const b=await chromium.launch(),p=await b.newPage({viewport:{width:390,height:664}}),errs=[],got=[];p.on('pageerror',e=>errs.push(String(e)));p.on('request',r=>{const m=/portraits\/npc\/(\w+)\.png/.exec(r.url());if(m)got.push(m[1])});
   await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(2500);
   ok(got.length>=28&&!got.some(k=>files.includes(k)),'none of them load with the page ('+got.length+' older busts do)');

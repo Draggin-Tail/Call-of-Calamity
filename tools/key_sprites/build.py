@@ -207,18 +207,22 @@ for k, more in {'rhys': {'steel_boots': 'dark'}, 'vigil_sentinel_f': {'steel_boo
     LOOKS[('npc', k)].update(more)
 # the named elves of the Vigil and the Heralds, and the Keepers; drawn on green
 LOOKS.update({('npc', k): {'src': f'npc_{k}.jpg'} for k in ('nerise', 'caerwyn', 'ruvane', 'ossandre', 'velisse', 'teague', 'ivo', 'keeper_tender')})
+# Hollowcrest (2027-01-01); 'tall' leaves the possessed Haldis's body as big as her own, under the horns
+LOOKS.update({('npc', k): {'src': f'npc_{k}.jpg'} for k in ('haldis', 'haldis_possessed', 'nolan', 'urzok')})
 LOOKS[('npc', 'healed_f')]['shift'] = {(1, 2): 26}          # hit, her raised foot pulled her to one side
 # the dwarves, all drawn in the wood elves' places, so 'head' works for them. Some sheets in src are mended (2027-01-01): the Squire man's trousers were
 # dark red, the Enchanter woman's coat burgundy, the Assassin man had lost his mask (hit) and the Blood Knight man his helmet (last step).
-# Still to be drawn: the Druid woman again (her hood was up in front and down behind), and the six classes of batches 16 to 18.
+# The Siegebreaker man's gloves came and went as he walked, so he has bare hands throughout.
 LOOKS.update({('dwarf', k): {'src': f'dwarf_{k}.jpg', 'sat': 14, 'teal': True, 'bit': 60, 'head': 0, 'neck': 22} for k in (
     'squire', 'squire_f', 'scout', 'scout_f', 'acolyte', 'acolyte_f', 'apprentice', 'apprentice_f', 'warrior', 'warrior_f', 'archer', 'archer_f',
     'rogue', 'rogue_f', 'cleric', 'cleric_f', 'monk', 'monk_f', 'wizard', 'wizard_f', 'sentinel', 'sentinel_f', 'bard', 'bard_f', 'berserker',
     'berserker_f', 'druid_m', 'bulwark', 'bulwark_f', 'marksman', 'marksman_f', 'tracker', 'tracker_f', 'shaman', 'shaman_f', 'ranger', 'ranger_f',
     'enchanter_m', 'enchanter', 'shadowmage', 'shadowmage_f', 'necro', 'necro_f', 'assassin', 'assassin_f', 'shadowknight', 'shadowknight_f',
     'paladin', 'paladin_f', 'warlord', 'warlord_f', 'songweaver_m', 'songweaver', 'spellbow', 'spellbow_f', 'blood_knight', 'blood_knight_f',
-    'warden', 'warden_f')})
-for k, more in {'enchanter': {'teal': False}, 'wizard': {'tall': 250, 'hat': 'peak', 'head': 20}, 'wizard_f': {'tall': 250, 'hat': 'peak'}, 'bard': {'hat': True}, 'bard_f': {'hat': True}, 'warlord': {'tall': 250, 'hat': True, 'steel_boots': 'dark'},
+    'warden', 'warden_f', 'druid', 'siegebreaker', 'siegebreaker_f', 'zen_archer', 'zen_archer_f', 'beastlord', 'beastlord_f', 'ascetic', 'ascetic_f',
+    'inquisitor', 'inquisitor_f', 'stormcaller', 'stormcaller_f')})
+for k, more in {'inquisitor': {'hat': True}, 'inquisitor_f': {'hat': True}, 'stormcaller': {'glow': 'sparks'}, 'stormcaller_f': {'glow': 'sparks'}, 'ascetic': {'tall': 231},
+                'enchanter': {'teal': False}, 'wizard': {'tall': 250, 'hat': 'peak', 'head': 20}, 'wizard_f': {'tall': 250, 'hat': 'peak'}, 'bard': {'hat': True}, 'bard_f': {'hat': True}, 'warlord': {'tall': 250, 'hat': True, 'steel_boots': 'dark'},
                 'warlord_f': {'steel_boots': 'dark'}, 'sentinel': {'steel_boots': 'dark'}, 'berserker': {'tall': 244}, 'berserker_f': {'tall': 244}, 'necro_f': {'tall': 244}, 'songweaver': {'tall': 246}}.items():
     LOOKS[('dwarf', k)].update(more)
 
@@ -287,6 +291,11 @@ def glow(path, kind):
         if kind == 'sparks':                                                 # too thin to have kept their colour
             own[:] = (176, 228, 242)
         g[z] = np.dstack([own, lit * 255])[z]
+        if kind == 'sparks':                                                 # the background's pink at their edge
+            hv = cv2.cvtColor(np.ascontiguousarray(g[..., :3]), cv2.COLOR_RGB2HSV)
+            pink = (hv[..., 0] > 118) & (hv[..., 0] < 170) & (hv[..., 1] > 15) & (hv[..., 2] > 120)
+            pink[int(h * .5) + py:] = False
+            g[pink, :3] = (176, 228, 242)
         ys, xs = np.where(g[..., 3] > 0)
         out[key] = g[ys.min():, xs.min():xs.max() + 1]
     return out
@@ -595,9 +604,10 @@ PIECES = {(r, l): p for r, sets in {
         'blue': 'squire squire_f acolyte acolyte_f cleric cleric_f monk monk_f marksman marksman_f shadowmage shadowmage_f assassin assassin_f songweaver_m songweaver bard bard_f',
         'blue robe': 'wizard wizard_f paladin paladin_f warlord warlord_f',
         'blue belt cape': 'scout scout_f archer_f necro_f',
-        'blue belt': 'apprentice apprentice_f warrior warrior_f archer rogue rogue_f sentinel sentinel_f berserker druid_m bulwark bulwark_f shaman shaman_f '
-                     'enchanter_m enchanter necro shadowknight shadowknight_f spellbow spellbow_f warden',
-        'blue belt greyscarf': 'ranger ranger_f tracker tracker_f berserker_f warden_f blood_knight blood_knight_f',
+        'blue belt': 'apprentice apprentice_f warrior warrior_f archer rogue rogue_f sentinel sentinel_f berserker druid_m druid bulwark bulwark_f shaman shaman_f '
+                     'enchanter_m enchanter necro shadowknight shadowknight_f spellbow spellbow_f warden siegebreaker siegebreaker_f '
+                     'zen_archer zen_archer_f beastlord ascetic ascetic_f inquisitor stormcaller stormcaller_f',
+        'blue belt greyscarf': 'ranger ranger_f tracker tracker_f berserker_f warden_f blood_knight blood_knight_f beastlord_f inquisitor_f',
     },
 }.items() for p, ls in sets.items() for l in ls.split()}
 # Where the pieces are, in the finished 300 px cell: every sheet copies the same poses, so one map does for all.
@@ -799,6 +809,8 @@ def build(race, look, d):
             if t == 'enemy' and d.get('glow'):                               # flames and sparks stay blue
                 h = cv2.cvtColor(np.ascontiguousarray(f[..., :3]), cv2.COLOR_RGB2HSV)
                 keep = (h[..., 2] > 165) & (h[..., 0] > 82) & (h[..., 0] < 125)
+                if d.get('neck') and d['glow'] == 'sparks':                    # with their light on the cloth, which would turn pink
+                    keep |= (cv2.dilate(keep.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0) & (h[..., 2] > 125) & (h[..., 0] > 82) & (h[..., 0] < 125)
                 g[keep] = f[keep]
             im = Image.fromarray(g).convert('RGBa').resize((round(g.shape[1] * s), round(g.shape[0] * s)), Image.LANCZOS).convert('RGBA')
             x, y = round(ANCHOR[0] - ax * s), round(ANCHOR[1] - ay * s)

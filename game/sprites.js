@@ -181,7 +181,10 @@
     'dwarf/assassin_f': { weapon: 'dagger', grip: 'B', size: .86 }, 'dwarf/shadowknight': { weapon: 'sword', grip: 'B', size: .86 }, 'dwarf/shadowknight_f': { weapon: 'sword', grip: 'B', size: .86 }, 'dwarf/paladin': { weapon: 'mace', grip: 'B', size: .86 },
     'dwarf/paladin_f': { weapon: 'mace', grip: 'B', size: .86 }, 'dwarf/warlord': { weapon: 'sword', grip: 'B', size: .86, tall: .83 }, 'dwarf/warlord_f': { weapon: 'sword', grip: 'B', size: .86 }, 'dwarf/songweaver_m': { weapon: 'lute', grip: 'B', size: .86 },
     'dwarf/songweaver': { weapon: 'lute', grip: 'B', size: .86 }, 'dwarf/spellbow': { weapon: 'bow', grip: 'B', size: .86 }, 'dwarf/spellbow_f': { weapon: 'bow', grip: 'B', size: .86 }, 'dwarf/blood_knight': { weapon: 'greatsword', grip: 'B', size: .86 },
-    'dwarf/blood_knight_f': { weapon: 'greatsword', grip: 'B', size: .86 }, 'dwarf/warden': { weapon: 'mace', grip: 'B', size: .86 }, 'dwarf/warden_f': { weapon: 'mace', grip: 'B', size: .86 }, }; // sentinel: Rune Guard; a Monk and an Ascetic fight with bare fists
+    'dwarf/blood_knight_f': { weapon: 'greatsword', grip: 'B', size: .86 }, 'dwarf/warden': { weapon: 'mace', grip: 'B', size: .86 }, 'dwarf/warden_f': { weapon: 'mace', grip: 'B', size: .86 }, 'dwarf/druid': { weapon: 'staff', grip: 'B', size: .86 },
+    'dwarf/siegebreaker': { weapon: 'crossbow', grip: 'B', size: .86 }, 'dwarf/siegebreaker_f': { weapon: 'crossbow', grip: 'B', size: .86 }, 'dwarf/zen_archer': { weapon: 'bow', grip: 'B', size: .86 }, 'dwarf/zen_archer_f': { weapon: 'bow', grip: 'B', size: .86 },
+    'dwarf/beastlord': { weapon: 'claws', grip: 'B', size: .86 }, 'dwarf/beastlord_f': { weapon: 'claws', grip: 'B', size: .86 }, 'dwarf/ascetic': { grip: 'B', size: .86 }, 'dwarf/ascetic_f': { grip: 'B', size: .86 },
+    'dwarf/inquisitor': { weapon: 'mace', grip: 'B', size: .86 }, 'dwarf/inquisitor_f': { weapon: 'mace', grip: 'B', size: .86 }, 'dwarf/stormcaller': { weapon: 'staff', grip: 'B', size: .86 }, 'dwarf/stormcaller_f': { weapon: 'staff', grip: 'B', size: .86 } }; // sentinel: Rune Guard; a Monk and an Ascetic fight with bare fists
   // Monsters (tools/key_sprites/monsters.py, which prints this table): one sheet for both sides, key/mon/<id>.png. k: the cell's drawn size;
   // tall: how far the standing head is above the hex centre, as a share of the cell; fly: it hovers and flaps where it stands
   const KEY_MON = { dire_wolf: { k: 1.747, tall: 0.517 },
@@ -268,6 +271,8 @@
     morgrath: { k: 2.764, tall: 0.647, boss: true },
     dravenna: { k: 2.315, tall: 0.873, boss: true },
     ysmerel: { k: 3.864, tall: 0.523, boss: true },
+    uhl: { k: 2.469, tall: 0.862, boss: true },
+    vorumak: { k: 3.352, tall: 0.533, boss: true },
     iriel: { k: 2.370, tall: 0.849, boss: true } }; // boss: 1, if a boss's sheet of special moves is still to come: it strikes instead
   // Named characters: one sheet for both sides, key/npc/<id>.png, and the weapon each attacks with (Aldo and Teodor use their fists)
   const KEY_NPC = { aldo: null, teodor: null, agathe: 'mace', aldric: 'mace', brielle: 'staff', corisande: 'wand', corley: 'sword', crane: 'dagger', dov: 'dagger', harrow: 'staff', harte: 'sword', hask: 'sword', ilvane: 'wand', kit: 'bow', maren: 'mace', marsh: 'crossbow', nell: 'bow', old_standard: 'halberd', osric: 'halberd', rook: 'sword', thorne: 'mace', tobb: 'mace', tobin: 'bow', vell: 'axe', voss: 'sword', wen: 'staff', wil: 'dagger', ysolde: 'rapier', aldous: false, aldous_possessed: false }; // false: his hands stay empty whatever he carries
@@ -285,6 +290,7 @@
     vigil_lightbearer: { weapon: 'wand' }, vigil_lightbearer_f: { weapon: 'wand' },
     nerise: { weapon: 'bow' }, caerwyn: { weapon: 'wand' }, ruvane: { weapon: 'staff' }, ossandre: { weapon: false },
     velisse: { weapon: 'staff' }, teague: { weapon: 'dagger' }, ivo: { weapon: 'spear' }, keeper_tender: { weapon: 'mace', size: .86 },
+    haldis: { weapon: 'axe', size: 1.05 }, haldis_possessed: { weapon: false, size: 1.05 }, nolan: { weapon: 'spear' }, urzok: { weapon: 'axe', size: 1.08 },
     seraphine_possessed: { weapon: false }, sabine_possessed: { weapon: false }, vesk_possessed: { weapon: false, size: 1.03 } };
   // where the fist closes on each picture, px in from its left end (tools/key_sprites/build.py weapons() prints these)
   const KEY_HOLD = { sword: 17, dagger: 16, axe: 21, mace: 18, katana: 17, greatsword: 22, maul: 31, spear: 80, halberd: 78, javelin: 68, claws: 38, bow: 28, crossbow: 51, handxbow: 15, staff: 74, wand: 15, lute: 25, rapier: 17 };

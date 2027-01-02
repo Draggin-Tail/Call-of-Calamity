@@ -26,6 +26,48 @@ window.FX_INCANT = {
     'You have been in the dark too long.',
     'There now. Is that not better?'
   ],
+  // the pass (relic_uhl.js): never unkind, never loud
+  boss_cold_knives: ['Too late.', 'Leave it.', 'Why get up?', 'Not long now.'],
+  boss_long_shadow: ['Sit down.', 'Let go.', 'No hurry.', 'It is late.'],
+  boss_cry: [
+    'You have tried so hard. Look what came of it.',
+    'It will be the same tomorrow. You know that.',
+    'Go on, then. Tell me what it was all for.'
+  ],
+  boss_lie_down: [
+    'You are hurt. You need not get up again.',
+    'Hush. Nobody is waiting for you.',
+    'That was the last of it. Shut your eyes.'
+  ],
+  boss_evening: [
+    'There. That was the last of the light.',
+    'It always ends. It may as well be now.',
+    'No morning. I promise. No more mornings.'
+  ],
+  // Hollowcrest (relic_karnagh.js): Haldis herself, then what holds her, then the thing itself
+  boss_hew: ['Stand, damn you!', 'Get back!', 'Off my wall!', 'Not one step!'],
+  boss_order: [
+    'You\'ll stand where you\'re put!',
+    'Nobody moves till I say they move!',
+    'Hold your ground, the lot of you!'
+  ],
+  boss_rime: ['Stay.', 'Be still.', 'Stand there.', 'No farther.'],
+  boss_bar: [
+    'The gate is shut. It stays shut.',
+    'Nobody goes out. Nobody ever went out.',
+    'You will stand here until you are bones.'
+  ],
+  boss_chain: ['COME BACK.', 'WHERE ARE YOU GOING?', 'CLOSER.', 'NOT SO FAR.'],
+  boss_big_arm: [
+    'RUN. YOU KNOW THAT YOU WANT TO.',
+    'LISTEN TO YOUR LEGS.',
+    'THEY ALL RUN. EVERY ONE.'
+  ],
+  boss_cold_roar: [
+    'I HAVE NEVER LOST A WALL.',
+    'KNEEL, AND IT WILL BE QUICK.',
+    'I AM WHAT YOU RAN FROM.'
+  ],
   boss_halo: [
     'Come closer! Closer! It is lovely in here!',
     'Everyone join hands! Everyone smile!',

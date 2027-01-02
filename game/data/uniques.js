@@ -233,6 +233,11 @@
     effect: 'The first time you drop to half health in a battle, a ward of 65% Magic rises around you.',
     triggers: [T('onBloodied', null, 'oncePerBattle', [{ type: 'shield', target: 'self', amount: { x: 0.65, stat: 'magic' } }])] });
 
+  make('cord_of_hollowcrest', { equiv: 10, name: 'The Cord of Hollowcrest',
+    lore: 'The clay hung on this for two hundred years. There was never any courage in it. It was only ever tied to some.',
+    effect: 'The first time you drop to half health in a battle, a ward of 60% Physical rises around you, and one of 30% around every ally within 2.',
+    acc: { statMods: { hp: 26 }, triggers: [T('onBloodied', null, 'oncePerBattle', [{ type: 'shield', target: 'self', amount: { x: 0.6, stat: 'physical' } }, { type: 'shield', target: 'alliesWithin', radius: 2, amount: { x: 0.3, stat: 'physical' } }])] } });
+
   // Uniques never show in the skirmish lists (the stash and the shops use item ids directly).
   const LO = window.GAME_LOADOUT;
   if (LO && LO.itemsFor && !LO._uniquesWrapped) { LO._uniquesWrapped = true; const f = LO.itemsFor; LO.itemsFor = function () { return f.apply(this, arguments).filter(id => !(G[id] && G[id].unique)); }; }
@@ -247,6 +252,7 @@
     const seen = p => st => !!(st.world.nodes && st.world.nodes[p] && st.world.nodes[p].visited);
     const cap = f => st => !!(st.world.flags && st.world.flags['capgear_' + f]);
     C.UNIQUE_AWARDS = {
+      cord_of_hollowcrest: st => !!(st.world.hollow && st.world.hollow.did && st.world.hollow.did.hc_after),   // tied on by Nolan (hollowcrest.js)
       rat_kings_tooth: first('rat_run_warren'), tollkeepers_cudgel: first('old_toll_cellars'), wellwater_charm: first('thistledown_well'),
       rimeheart: first('frozen_falls_cave'), bog_priests_censer: first('drowned_idol_depths'), cantors_lute: first('sunken_cloister_crypt'),
       dockside_arbalest: first('silt_wharf_undercroft'), cerecloth_of_applecourt: first('applecourt_cellars'), bone_splitter: first('skull_quarry_pits'),

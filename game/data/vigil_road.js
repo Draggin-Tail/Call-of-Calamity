@@ -1,16 +1,17 @@
-/* The relic chapter, phase 3a: the Lamplighter's Road, the Vigil's first quest (design/relic_questlines.md, quest 3, "The Vigil's opener"; heralds_and_vigil.md, Round 12).
+/* The relic chapter, phase 3: the Lamplighter's Road, the Vigil's first quest (design/relic_questlines.md, quest 3, "The Vigil's opener"; heralds_and_vigil.md, Round 12).
    Only for a player who has given the Vigil their word. Five meetings, some days apart, in any town or village of the human land, where the procession walks:
    received by Seraphine; an evening with the pilgrims; the lighting (a fight: keep the pillar standing); the plague village (a fight: get the lamp-bearers out);
-   the voice in the night. The pass, Vesk and the boss are phase 3b.
+   the voice in the night. Then the pass (phase 3b): the ambush, Vesk and what comes through him (the fight and its two scenes are relic_uhl.js), Jem's death, and the morning after.
+   Averil's line about her mother at the grave is her first small sign: she is the one who will turn. Never point at it.
    How it should read: these are good people doing good, and the player ought to feel like a hero among them. What is wrong is only ever a small thing in passing
    (Maelle has not cried since; nobody is frightened near the lamp; "did we wake you"). Notes the player must never be told: who answers her, and that the light takes the grief with the hurt.
    Maelle's son is a grown man of nineteen: nothing bad may happen to a child in this game (user, 2026-12-31), and he dies at the pass.
-   A lost fight is not the end of the road: the same fight is offered again in the next town.
-   State: st.world.vroad = { step: 0..5, last: day, lost: 'lighting' | 'bearers' | undefined, did: { meeting: answer } }. */
+   A lost fight is not the end of the road: the same fight is offered again in the next town (a lost pass has not happened yet: Jem is alive until it is won).
+   State: st.world.vroad = { step: 0..6, last: day, lost: 'lighting' | 'bearers' | 'pass' | undefined, did: { meeting: answer }, pass: { woken, sunk } (who got up and who did not) }. */
 (function () {
   function go() {
     const C = window.GAME_CAMPAIGN, S = window.GAME_SAVE, D = window.GAME_DATA;
-    if (!C || !S || !D || !C.MOTH || !C.MOTH.kit || !C.STRANGER_KIT || !D.maps.pl_village_a_plains || !D.maps.pl_hamlet_a_plains || !D.maps.scn_farmyard || !D.maps.scn_chapel) return false;
+    if (!C || !S || !D || !C.MOTH || !C.MOTH.kit || !C.STRANGER_KIT || !D.maps.pl_village_a_plains || !D.maps.pl_hamlet_a_plains || !D.maps.scn_farmyard || !D.maps.scn_chapel || !D.maps.boss_pass) return false;
     if (C.VROAD) return true;
     const { person, regard, said, otherDue, town } = C.STRANGER_KIT, { call, then, fight } = C.MOTH.kit;
     const K = C.VROAD = { gap: 2 };   // days between two meetings
@@ -26,7 +27,7 @@
     const A = (id, label, by, lines, more, hint) => ({ id, label, by, lines, more, hint });
     function beat(id, who, X) {
       C.MOVES.push({ id, who: 'vr_' + who, at: null, stranger: true, urgent: true, small: !!X.small, trip: X.trip, setup: X.setup, lines: X.lines, options: X.answers.map(a => ({ id: a.id, label: a.label, hint: a.hint || null,
-        go: st => { const r = a.more ? a.more(st) : null; mine(st).did[id] = a.id; regard(st, a.by); return said(a.lines, r); } })) });
+        go: st => { const r = a.more ? a.more(st) : null; mine(st).did[id] = a.id; regard(st, a.by); return said(typeof a.lines === 'function' ? a.lines(st) : a.lines, r); } })) });
     }
     const next = step => st => { on(st, step); return null; };
 
@@ -45,14 +46,17 @@
       bearers: { name: 'The Lamp-Bearers', map: 'vr_lane', step: 3, won: 'vr_bearers_in', again: 'vr_lane_again', enemies: fewer => men('warrior', fewer ? 1 : 2).concat(men('rogue', 2), men('archer', 1)),
         objective: { type: 'evacuate', need: 3, tiles: [[0, 15], [1, 15], [2, 15], [2, 14], [3, 14], [1, 13], [2, 13]], limit: 14, label: 'Bring the lamp-bearers down the lane' },
         extras: { guests: [bearer('b1', 'Lamp-bearer', 'acolyte', [9, 8]), bearer('b2', 'Lamp-bearer', 'squire', [10, 7]), bearer('b3', 'Lamp-bearer', 'acolyte', [8, 9]), bearer('b4', 'Lamp-bearer', 'squire', [11, 6])], spawns: [{ from: 3, every: 3, count: 1, kinds: ['rogue'], name: 'Ash Hood', say: 'Another Ash Hood steps out from between the houses.' }] },
-        text: 'The lamp-bearers are strung out along the lane with the Ash Hoods behind them. Three of the four, at the least, must reach the chapel end of the village.' } };
+        text: 'The lamp-bearers are strung out along the lane with the Ash Hoods behind them. Three of the four, at the least, must reach the chapel end of the village.' },
+      pass: { name: 'The Pass', map: 'boss_pass', step: 5, won: 'vr_dusk_over', again: 'vr_pass_again', enemies: () => [{ primary: 'cleric', name: 'Vesk, the Dusk-Crier', sex: 'm', race: 'human' }], pay: 2.5,
+        objective: { type: 'leader', leader: 0 }, extras: { boss: { id: 'uhl' }, objects: [] },
+        text: 'Vesk has the road, and there is no other way over the mountains. The wagons are behind you, with everybody in them who cannot walk.' } };
     const copy = o => JSON.parse(JSON.stringify(o));
-    const begin = (id, first, fewer) => st => { const F = FIGHTS[id]; fight(st, { name: F.name, map: F.map, enemyFaction: 'outlaws', vroad: id, small: true, objective: copy(F.objective), extras: copy(F.extras), positions: F.positions ? copy(F.positions) : null, firstStrike: first || null, enemies: F.enemies(fewer) }, F.text); return { fight: F.name, repeat: true }; };
+    const begin = (id, first, fewer) => st => { const F = FIGHTS[id]; fight(st, { name: F.name, map: F.map, enemyFaction: 'outlaws', vroad: id, small: true, objective: copy(F.objective), extras: copy(F.extras), positions: F.positions ? copy(F.positions) : null, firstStrike: first || null, enemies: F.enemies(fewer) }, F.text); if (F.pay) { const w = C.ENCOUNTERS.wander.reward; w.xp = Math.round(w.xp * F.pay); w.gold = Math.round(w.gold * F.pay); } return { fight: F.name, repeat: true }; };
     { const ae0 = C.applyEncounterResult; C.applyEncounterResult = function (st, encId, opt, res) {
         const E = C.ENCOUNTERS[encId], id = E && E.vroad, out = ae0.apply(this, arguments); if (!id || !res) return out;
         const F = FIGHTS[id], r = mine(st); if (st.world.wander && st.world.wander.enc && st.world.wander.enc.vroad) st.world.wander = null;
         if (r.step !== F.step) return out;
-        if (res.won) { on(st, F.step + 1); regard(st, { vigil: 10, heralds: -5 }); call(st, F.won); } else { r.lost = id; r.last = day(st); const m = st.world.moves; if (m) delete m.fired[F.again]; }
+        if (res.won) { on(st, F.step + 1); if (id === 'pass') { const b = window.BOSS && window.BOSS.state(); r.pass = { woken: b && b.woken || 0, sunk: b && b.sunk || 0 }; } regard(st, { vigil: 10, heralds: -5 }); call(st, F.won); } else { r.lost = id; r.last = day(st); const m = st.world.moves; if (m) delete m.fired[F.again]; }
         return out; }; }
 
     // ===== 1. received =====
@@ -122,13 +126,57 @@
         A('water', 'I only came for some water.', { vigil: 4 }, ['She pours it out for you herself, and puts her own shawl round you. You sleep like a stone until somebody shakes you.', PASS], next(5)),
         A('me', 'What does it say about me?', { vigil: 5 }, [P('seraphine', 'That you carry a great deal. And that you need not.'), 'It is a kind thing to say. You think about it for the rest of the night, and you cannot find what it is that bothers you.', PASS], next(5))] });
 
+    // ===== 6. the pass =====
+    beat('vr_pass', 'vesk', { trip: due(5),
+      setup: 'On the third day the road goes up between two walls of rock, and the wagons have to take it one at a time. The sun is behind the ridge already.',
+      lines: [P('jem', 'Captain says I\'m to swear in, soon as we\'re down the other side. Tomorrow! Ma\'s made me a yellow scarf for it. I ain\'t meant to know.'),
+        P('seraphine', 'You shall stand beside me for it, Jem. I would like to have somebody there who is not too solemn.'),
+        'At the front, a man puts up his hand, and the wagons stop. There is somebody sitting in the middle of the road with his hat in his lap, as if he were waiting for a coach.',
+        P('vesk', 'Good evening. I had rather hoped that you would be late. One does get tired, going up. And there is only ever another hill behind it.'),
+        P('rhys', 'Ash Hoods on both walls. He has chosen his ground well, damn him. Averil, get the sick down behind the wagons. I have the rear.'),
+        P('vesk', 'You might simply sit down, you know. All of you. Nobody would think any the less of you.')],
+      answers: [A('clear', 'Get out of the road.', { vigil: 4 }, [P('vesk', 'No. I did not think that you would. It is always the ones with the best boots.'), 'Behind you Jem Orrin has armed himself with a tent pole. His mother takes hold of him by the collar, and puts him behind a wagon.'], begin('pass'), 'A fight, and a long one.'),
+        A('jem', 'Stay by the wagons, Jem.', { vigil: 6 }, [P('jem', 'I ain\'t a baby.'), 'He goes, though. On the way he looks back at the lamp, twice, to see that it is all right.'], begin('pass'), 'A fight, and a long one.'),
+        A('why', 'What do you get out of this?', { vigil: 3 }, [P('vesk', 'I? I like the moment when they stop. You can see it in the face. It is really very peaceful. I expect that I shall see it in yours.')], begin('pass'), 'A fight, and a long one.')] });
+    beat('vr_pass_again', 'rhys', { small: true, trip: due(5, 'pass'), setup: 'The procession is camped where the road begins to climb. Nobody has felt like lighting a fire.',
+      lines: [P('rhys', 'He has the pass, and he knows that we must come back to it. He wished us a good night when we carried you down. I could have borne it better if he had laughed.'), P('rhys', 'I mean to go up again at dusk. Are you fit?')],
+      answers: [A('stand', 'We go at dusk.', { vigil: 3 }, [P('rhys', 'Good. Then let us spoil his evening.')], begin('pass'), 'A fight, and a long one.'), A('wait', 'Not yet.', null, [P('rhys', 'Then not yet. The mountain is not going anywhere, and nor, I am afraid, is he.')], st => { mine(st).last = day(st); return { repeat: true }; })] });
+    const lostSome = st => (R(st).pass || {}).sunk ? ['There are some who do not sit up. Averil goes from one to the next with a blanket, until she has run out of blankets.'] : [];
+    const grave = st => { then(st, 'vr_grave'); return null; };
+    beat('vr_dusk_over', 'maelle', { trip: () => false,
+      setup: 'It goes down the way the sun does. Nobody could say at what moment it was gone. Then there are stars over the pass, a great many of them.',
+      lines: ['The road shakes. A long way down, something very large turns over in its sleep. It does not wake.',
+        'A light comes up between the wagons. Seraphine has the lamp in her hands, and it is burning higher than you have ever seen it. All along the road people are sitting up, and asking each other what they are doing there.',
+        P('seraphine', 'It came back. I thought that I had lost it, and it came back to me. Look! Is everybody here? Is everybody well?'),
+        P('maelle', 'Jem? Jem, love. It\'s over. You can get up now.'),
+        'Nobody says anything. Maelle sits down in the road and takes his head into her lap. She has the yellow scarf inside her coat. She puts it round his neck, and takes some time over the knot, to get it straight.',
+        P('rhys', 'Vesk is alive. He is over there against the wall, and there is nobody at home behind his eyes. I have wanted this for six towns. Now I find that I do not know what to do with it. What do you say?')],
+      answers: [A('bring', 'Take him down alive.', { vigil: 4, keepers: 2 }, st => [P('rhys', 'Then he walks in front, where I can see him.'), 'Somebody puts a blanket round Vesk. It is Averil. He does not seem to know what it is for.'].concat(lostSome(st)), grave),
+        A('captain', 'He is yours, Captain.', { vigil: 4 }, st => ['Haldane goes over to the wall, and stands there for some time. When he comes back he has not drawn his sword.', P('rhys', 'It would be like hitting a coat. Somebody find me a rope.')].concat(lostSome(st)), grave),
+        A('leave', 'Leave him to the mountain.', { heralds: -3 }, st => [P('rhys', 'Very well.'), 'In the morning there is nobody sitting against the wall. There is one set of footprints, and they go up.'].concat(lostSome(st)), grave)] });
+
+    // ===== 7. the morning after =====
+    beat('vr_grave', 'seraphine', { trip: () => false,
+      setup: 'They bury Jem Orrin in the morning, where the road starts down, and you can see the whole of the plain from it.',
+      lines: [P('rhys', 'Jem Orrin. Watcher of the Vigil. I swore him in an hour ago, and if anybody wishes to tell me that it does not count, they may come and do it now.'),
+        P('seraphine', 'He carried the oil all the way from Stonebridge, and he never once let the lamp go dry. Maelle, my dear. Come here to me. Come and stand in it.'),
+        'She lifts the lamp. You can feel it from where you are, warm on your face, like being told that it was all a mistake. Maelle stands in the middle of it and looks at the new earth.',
+        'She makes a small sound. You take it for a sob. Then she makes it again, and it is not a sob. Maelle Orrin is laughing.',
+        P('maelle', 'Oh, don\'t. Oh, I can\'t... He\'s got his good boots on! Down there! He\'ll be that cross!'),
+        P('seraphine', 'There. There, you see? It does not hurt her at all.')],
+      answers: [A('hold', 'Hold on to Maelle.', { vigil: 3, keepers: 3 }, ['She shakes against you with it, and it goes on for a long time. Her hands have got hold of your sleeves. They are not laughing.', P('maelle', 'I want to stop, love. How do I stop?'), 'By noon the procession is on the road again, and they are singing. The best voice in it is Maelle\'s.']),
+        A('cry', 'She ought to be able to cry.', { keepers: 5, vigil: -2 }, [P('seraphine', 'Why?'), 'She is not angry. She would really like to know. You look round for somebody to answer her.', P('averil', 'My mother sings in the mornings.'), 'She says it to nobody, and goes to see to the horses. By noon the procession is on the road again, and the best voice in it is Maelle\'s.']),
+        A('mercy', 'At least it does not hurt.', { vigil: 5 }, [P('seraphine', 'No. That is all that I have ever wanted, for anybody.'), 'Captain Haldane puts his hat back on. He watches Maelle for a little longer than he needs to. By noon the procession is on the road again, and the best voice in it is hers.'])] });
+
     // ===== where the player stands: a line for the Journal card (silver_moth.js, C.mothCard) =====
     C.secretNext = function (st) {
       if (!C.secret(st) || C.secret(st).side !== 'vigil') return null; const r = R(st), land = C.landName('human');
-      return r.lost ? 'The Ash Hoods had the better of it. The procession has gone on, and means to try again. Look for it in any town or village of the ' + land + '.'
+      return r.lost === 'pass' ? 'Vesk still holds the pass. The procession is camped below it, and the Captain means to try again. Look for it in any town or village of the ' + land + '.'
+        : r.lost ? 'The Ash Hoods had the better of it. The procession has gone on, and means to try again. Look for it in any town or village of the ' + land + '.'
         : [ 'Averil will take you to the one who carries the lamp. Look for her in any town or village of the ' + land + '.', 'You have a place in the procession\'s guard. Look for it in any town or village of the ' + land + '.',
           'They mean to light the lamp in the next town. Look for the procession in the ' + land + '.', 'There is plague in the villages, and the lamp-bearers are out among it. Look for them in the ' + land + '.',
-          'The sick are well, and Vesk is still out there. The procession is resting. Look for it in any town or village of the ' + land + '.', 'The procession is making for the mountains, and there is only the one road through. Captain Haldane will send for you.' ][Math.min(5, r.step)];
+          'The sick are well, and Vesk is still out there. The procession is resting. Look for it in any town or village of the ' + land + '.', 'The procession is making for the mountains, and there is only the one road through. Look for it in any town or village of the ' + land + '.',
+          'The procession is over the mountains. Jem Orrin is buried where the road starts down. Captain Haldane will send word when there is work for you.' ][Math.min(6, r.step)];
     };
 
     // ===== the staging =====
@@ -150,7 +198,16 @@
         cast: party([2, 6], [1, 6], [1, 5]).concat([averil([0, 6], 'right', OFF), cast('vr_vesk', 'The thin man', 'rogue', [10, 5], 'left', OFF), cast('b1', 'Vigil Watcher', 'archer', [3, 4], 'right', F), cast('b2', 'Vigil Watcher', 'archer', [4, 6], 'right'), cast('w', 'Village woman', 'acolyte', [5, 4], 'right', F), cast('h', 'Her husband', 'squire', [4, 4], 'right'), cast('h1', 'Ash Hood', 'warrior', [11, 5], 'left', OFF), cast('h2', 'Ash Hood', 'rogue', [11, 6], 'left', OFF)]),
         steps: () => [{ setup: true }, { enter: 'vr_vesk', from: [10, 5], at: [7, 4] }, ...look('vr_vesk'), { line: 0 }, { face: 'vr_vesk', to: 'w' }, { face: 'w', to: 'vr_vesk' }, { line: 1 }, { face: 'w', to: 'h' }, { focus: 'w', ms: 600 }, { line: 2 }, { enter: 'vr_averil', from: [0, 6], at: [3, 6] }, { face: 'vr_averil', to: 'p0' }, ...look('vr_averil'), { line: 3 }, { enter: 'h1', from: [11, 5], at: [8, 5], wait: false }, { enter: 'h2', from: [11, 6], at: [9, 5] }, ...look('vr_vesk', 'p0', 'p1', 'p2', 'vr_averil', 'b1', 'b2'), { face: 'vr_vesk', to: 'p0' }, { ask: 4 }] },
       vr_voice: { map: 'scn_chapel', place: 'A chapel', time: 'Before dawn', cast: [{ party: 0, at: [5, 11] }, sera([5, 4], 'up')],
-        steps: () => [{ setup: true }, { walk: 'p0', to: [5, 8] }, { face: 'p0', to: 'vr_seraphine' }, { line: 0 }, { wait: 500 }, { line: 1 }, { face: 'vr_seraphine', to: 'p0' }, { ask: 2 }] }
+        steps: () => [{ setup: true }, { walk: 'p0', to: [5, 8] }, { face: 'p0', to: 'vr_seraphine' }, { line: 0 }, { wait: 500 }, { line: 1 }, { face: 'vr_seraphine', to: 'p0' }, { ask: 2 }] },
+      vr_pass: { map: 'boss_pass', place: 'The pass', time: 'Dusk', zoom: 2, talkZoom: 3,
+        cast: party([6, 9], [5, 10], [7, 10]).concat([sera([7, 11], 'up'), jem([6, 11], 'up'), cast('vr_maelle', 'Maelle Orrin', 'acolyte', [8, 11], 'left', F), rhys([5, 8], 'up'), averil([4, 11], 'up'), cast('vr_vesk', 'The thin man', 'rogue', [6, 5], 'down'), cast('h1', 'Ash Hood', 'warrior', [4, 3], 'down', OFF), cast('h2', 'Ash Hood', 'rogue', [8, 3], 'down', OFF), cast('x1', 'Pilgrim', 'scout', [4, 13], 'up', F), cast('x2', 'Pilgrim', 'squire', [8, 13], 'up')]),
+        steps: () => [{ setup: true }, { face: 'vr_jem', to: 'p0' }, ...look('vr_jem'), { line: 0 }, { face: 'vr_seraphine', to: 'vr_jem' }, { line: 1 }, ...look('vr_vesk', 'p0', 'p1', 'p2', 'vr_jem', 'vr_seraphine', 'vr_maelle'), { focus: 'vr_vesk', ms: 700 }, { line: 2 }, { line: 3 }, { enter: 'h1', from: [4, 2], at: [5, 4], wait: false }, { enter: 'h2', from: [8, 2], at: [8, 4] }, { face: 'vr_rhys', to: 'vr_averil' }, { line: 4 }, { face: 'vr_rhys', to: 'vr_vesk' }, { ask: 5 }] },
+      vr_dusk_over: { map: 'boss_pass_night', place: 'The pass', time: 'Night', zoom: 2, talkZoom: 3,
+        cast: party([6, 8], [5, 9], [7, 7]).concat([sera([6, 11], 'up', OFF), jem([8, 9], 'down', { pose: 'lie' }), cast('vr_maelle', 'Maelle Orrin', 'acolyte', [8, 12], 'up', F), rhys([4, 7], 'up'), averil([4, 10], 'right'), cast('vr_vesk', 'The thin man', 'rogue', [2, 5], 'right'), cast('x1', 'Pilgrim', 'scout', [3, 9], 'right', F), cast('x2', 'Pilgrim', 'squire', [10, 9], 'left')]),
+        steps: () => [{ setup: true }, { line: 0 }, { enter: 'vr_seraphine', from: [6, 12], at: [6, 10] }, ...look('vr_seraphine', 'p0', 'p1', 'p2', 'vr_rhys', 'vr_averil', 'x1', 'x2'), { line: 1 }, { line: 2 }, { walk: 'vr_maelle', to: [8, 10] }, { face: 'vr_maelle', to: 'vr_jem' }, { line: 3 }, ...look('vr_jem', 'p0', 'p1', 'p2', 'vr_seraphine', 'vr_averil'), { focus: 'vr_jem', ms: 700 }, { line: 4 }, { walk: 'vr_rhys', to: [5, 7] }, { face: 'vr_rhys', to: 'p0' }, ...look('vr_rhys'), { ask: 5 }] },
+      vr_grave: { map: 'boss_pass_day', place: 'The far side of the pass', time: 'Morning', zoom: 2.2, talkZoom: 3.2,
+        cast: party([6, 8], [5, 9], [6, 9]).concat([rhys([7, 5], 'down'), sera([9, 6], 'left'), cast('vr_maelle', 'Maelle Orrin', 'acolyte', [9, 8], 'up', F), averil([4, 7], 'right'), cast('x1', 'Pilgrim', 'scout', [5, 5], 'right', F), cast('x2', 'Pilgrim', 'squire', [4, 5], 'right'), cast('x3', 'Vigil Watcher', 'archer', [10, 9], 'left')]),
+        steps: () => [{ setup: true }, ...look('vr_rhys', 'p0', 'p1', 'p2', 'vr_averil', 'x1', 'x2'), { line: 0 }, { face: 'vr_seraphine', to: 'vr_maelle' }, ...look('vr_seraphine'), { line: 1 }, { walk: 'vr_maelle', to: [8, 7] }, { face: 'vr_maelle', to: 'vr_seraphine' }, { line: 2 }, ...look('vr_maelle', 'p0', 'p1', 'p2', 'vr_rhys', 'vr_averil'), { focus: 'vr_maelle', ms: 700 }, { line: 3 }, { emote: 'vr_maelle', mark: '!' }, { line: 4 }, { face: 'vr_seraphine', to: 'p0' }, { ask: 5 }] }
     }).forEach(([id, sc]) => { C.SCENES[id] = Object.assign({ move: true }, sc); });
 
     C.validateVroad = function () {

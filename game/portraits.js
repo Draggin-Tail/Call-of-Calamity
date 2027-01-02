@@ -335,7 +335,8 @@
   // Full names, or a title with the first name, so a recruit or a passer-by who shares one does not get the face.
   // The rank and file are matched on the start of the name ('Vigil Watcher'), and a woman gets the id with _f (NPC_F). Loaded only when first needed.
   const RELIC = { seraphine_possessed: /^(?=.*\bpossessed\b).*\bSeraphine\b/i, sabine_possessed: /^(?=.*\bpossessed\b).*\bMother Sabine\b/i,
-    aldous_possessed: /^(?=.*\bpossessed\b).*\bBrother Aldous\b/i, vesk_possessed: /^(?=.*\bpossessed\b).*\bVesk\b/i,
+    aldous_possessed: /^(?=.*\bpossessed\b).*\bBrother Aldous\b/i, vesk_possessed: /^(?=.*\bpossessed\b).*\bVesk\b/i, haldis_possessed: /^(?=.*\bpossessed\b).*\bHaldis\b/i,
+    haldis: /\bHaldis\b/, nolan: /\bNolan Arden\b/, urzok: /\bUrzok\b/,
     seraphine: /\bSeraphine\b/, rhys: /\bCaptain Rhys\b|\bRhys Haldane\b/, sabine: /\bMother Sabine\b|\bSabine Corr\b/, ancel: /\bSister Ancel\b|\bAncel Varr\b/,
     lambert: /\bBrother Lambert\b|\bLambert Quarrie\b/, maelle: /\bMaelle\b/, aldous: /\bBrother Aldous\b|\bAldous Wray\b/, dunmore: /\bDunmore the Hand\b/,
     vesk: /\bVesk\b/, pell_tarrow: /\bPell Tarrow\b/, wren_holloway: /\bWren Holloway\b/, everard: /\bCaptain Everard\b|\bEverard Strake\b/,
@@ -348,7 +349,7 @@
     iriel: /\bIriel\b/, sapharel: /\bSapharel\b/, caelith: /\bCaelith\b/, nethrael: /\bNethrael\b/ };
   const NPC_FIRST = Object.keys(NPC); Object.assign(NPC, RELIC);
   const NPC_F = ['vigil_watcher', 'vigil_sentinel', 'vigil_sealbearer', 'vigil_lightbearer', 'herald_listener', 'herald_crier', 'herald', 'hand_of_the_saint', 'healed'];
-  const RELIC_OTHERS = /\b(Seraphine|Rhys|Haldane|Sabine|Corr|Ancel|Varr|Lambert|Quarrie|Maelle|Aldous|Wray|Vesk|Tarrow|Holloway|Everard|Strake|Nerise|Caerwyn|Ruvane|Ossandre|Velisse|Teague|Rowe|Ivo|Marrin|Hand|Saint|Sel-Vaurith|Oth-Merrow|Karnagh|Morgrath|Dravenna|Ysmerel|Uhl|Vorumak|Aurael|Thessariel|Veridan|Halvorel|Iriel|Sapharel|Caelith|Nethrael)['’]s\b/;
+  const RELIC_OTHERS = /\b(Haldis|Nolan|Urzok|Seraphine|Rhys|Haldane|Sabine|Corr|Ancel|Varr|Lambert|Quarrie|Maelle|Aldous|Wray|Vesk|Tarrow|Holloway|Everard|Strake|Nerise|Caerwyn|Ruvane|Ossandre|Velisse|Teague|Rowe|Ivo|Marrin|Hand|Saint|Sel-Vaurith|Oth-Merrow|Karnagh|Morgrath|Dravenna|Ysmerel|Uhl|Vorumak|Aurael|Thessariel|Veridan|Halvorel|Iriel|Sapharel|Caelith|Nethrael)['’]s\b/;
   const NIMG = {};
   // "Osric's man" or "Harrow's clerk" is someone else
   const NPC_OTHERS = /\b(Voss|Harrow|Osric|Corisande|Ilvane|Thorne|Crane|Agathe|Old Standard|Hask|Wil|Brielle|Harte|Teodor|Marsh|Vell|Rook|Kit|Nell|Tobin|Aldo|Aldric|Corley|Maren|Tobb|Wen|Dov|Ysolde)['’]s\b/;
@@ -404,8 +405,7 @@
   // with the same keys as the human art. RACE_ART lists the classes that have it (both sexes); any other class shows the human art.
   const ELF_BOARD = ['squire', 'scout', 'acolyte', 'apprentice', 'warrior', 'sentinel', 'bulwark', 'rogue', 'monk', 'berserker', 'archer', 'marksman', 'tracker', 'cleric', 'druid', 'shaman'];
   // the dwarves' (2027-01-01): every class but the six still to be drawn, which borrow the human's
-  const DWARF_BUST = GAI_CLS.filter(k => !['siegebreaker', 'zen_archer', 'beastlord', 'ascetic', 'inquisitor', 'stormcaller'].includes(k));
-  const RACE_ART = { wood_elf: { board: ELF_BOARD, bust: GAI_CLS }, dwarf: { board: [], bust: DWARF_BUST } }; // wood elf busts: all 36 classes, drawn by Google (design/art_replacement_google.md)
+  const RACE_ART = { wood_elf: { board: ELF_BOARD, bust: GAI_CLS }, dwarf: { board: [], bust: GAI_CLS } }; // busts: all 36 classes, drawn by Google (design/art_replacement_google.md)
   // the art folder-and-key for a unit of this race: '<race>/<key>' where the race has that class (kind 'board' or 'bust'), else the key
   // Races whose new art isn't drawn yet borrow it, so nobody clashes on the board (user, 2026-12-31): elves the wood elves', the rest the humans'. Drop a race here when its own art is in.
   const STAND_IN = { high_elf: 'wood_elf', dark_elf: 'wood_elf', dwarf: 'human', orc: 'human', goblin: 'human' }, standIn = race => STAND_IN[race] || race;
