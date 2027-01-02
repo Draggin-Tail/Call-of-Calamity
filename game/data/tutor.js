@@ -9,7 +9,7 @@
     // ctx is the screen the tip belongs to; the shell asks for the next unseen tip of that screen.
     const TIPS = [
       { id: 't_map', ctx: 'map', title: 'The map', text: 'Tap a place to see what it offers. Gold markers have work for you. A dashed ? is a road you have not walked yet.' },
-      { id: 't_place', ctx: 'place', title: 'A place', text: 'A shop, a tavern, recruits and jobs show here, but only while your party stands in the place. Walk there first.' },
+      { id: 't_place', ctx: 'place', title: 'A place', text: 'Every place has its own shop, tavern, people to hire or jobs. They are open to you only while your party stands there.' },
       { id: 't_road', ctx: 'road', title: 'On the road', text: 'Each road takes a day, and the road can bring trouble or a lucky find. Zones marked with crossed swords are where trouble finds travellers.' },
       { id: 't_roster', ctx: 'party', title: 'Your roster', text: 'The people you take into a fight are your party. The rest wait at home and still learn from your wins. Tap anyone to teach them skills or change their gear and class. Do it between fights, never in one.' },
       { id: 't_journal', ctx: 'quests', title: 'The journal', text: 'Every job shows its next step and where to go. Show on map points the way. A red dot on this tab means something is waiting for you.' },
