@@ -10,7 +10,7 @@
       stamp: { ability: 'boss_stamp', need: 80, radius: 2 },
       react: { ability: 'boss_kick', near: 1, push: 2, say: 'The Bull kicks back!' },
       rush: { ability: 'boss_rush', need: 80, stun: 1 },
-      pillars: [[2, 4], [7, 4], [4, 6], [2, 8], [7, 8]], pillarHp: 1.5,
+      pillars: [[2, 4], [7, 4], [4, 6], [2, 8], [7, 8]], // columns standing on the map: he is stunned when he runs into one, and it stands
       testLevel: 8, testGear: 2, testParty: [['warrior', 'Warrior'], ['archer', 'Archer'], ['cleric', 'Cleric'], ['wizard', 'Wizard']],
       phases: [
         { at: 1, skills: ['m_great_cleave', 'boss_toss'], rushEvery: 4 },
@@ -146,7 +146,7 @@
   const voids = [[0, 0], [9, 0], [0, 4], [0, 5], [9, 6], [9, 7], [0, 11], [9, 11]];
   D.maps.boss_stair_landing = {
     name: 'The Broken Stair', theme: 'ruins', asym: true, boss: true,
-    heights: rows.map(h => Array(10).fill(h)), voids, rocks: [], props: {},
+    heights: rows.map(h => Array(10).fill(h)), voids, rocks: D.bosses.stair_bull.pillars.slice(), props: Object.fromEntries(D.bosses.stair_bull.pillars.map(p => [p.join(), 'z'])),
     spawns: {
       P: [[3, 11], [4, 11], [5, 11], [6, 11], [3, 10], [4, 10], [5, 10], [6, 10]],
       E: [[4, 1], [5, 1], [4, 0], [5, 0], [3, 1], [6, 1], [4, 2], [5, 2]]

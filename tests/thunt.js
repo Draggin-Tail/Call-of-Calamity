@@ -27,9 +27,9 @@ if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/hunt_card.png'
 await run(()=>[...document.querySelectorAll('#sh-sheet button')].find(x=>/Hunt the Stair Bull/.test(x.innerText)).click());await p.waitForTimeout(500);
 if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/hunt_brief.png'});
 await run(()=>{window.ai=async()=>{};[...document.querySelectorAll('#sh-sheet button')].find(x=>/Start battle/.test(x.innerText)).click()});await p.waitForTimeout(2500);
-r=await run(()=>{const u=units.find(q=>q.bossDef),foes=units.filter(q=>q.team!==u.team&&!q.obj);return{name:u.n,level:BATTLE.enemyBuilds[0].level,want:Math.round(u.bossDef.hp*BOSS.scale(u.bossDef,11,foes.length).hp*GAME_LOADOUT.derive('minotaur',GAME_LOADOUT.defaultGear('minotaur'),[],null,11).hpMax),hp:u.max,n:foes.length,pillars:units.concat(typeof objs!=='undefined'?objs:[]).filter(q=>q.obj==='pillar').length,map:BOSS.state()&&BOSS.state().def.map,
+r=await run(()=>{const u=units.find(q=>q.bossDef),foes=units.filter(q=>q.team!==u.team&&!q.obj);return{name:u.n,level:BATTLE.enemyBuilds[0].level,want:Math.round(u.bossDef.hp*BOSS.scale(u.bossDef,11,foes.length).hp*GAME_LOADOUT.derive('minotaur',GAME_LOADOUT.defaultGear('minotaur'),[],null,11).hpMax),hp:u.max,n:foes.length,pillars:u.bossDef.pillars.filter(([x,y])=>ROCKS.includes(x+','+y)&&PROPS[x+','+y]==='z').length,objs:units.filter(q=>q.obj).length,map:BOSS.state()&&BOSS.state().def.map,
   k:[BOSS.scale(u.bossDef,8,4).hp,BOSS.scale(u.bossDef,11,4).hp,BOSS.scale(u.bossDef,11,6).hp,BOSS.scale(u.bossDef,31,6).hp]}});
-ok('the fight is the Stair Bull at the party level with its pillars',r.name==='The Stair Bull'&&r.level===11&&Math.abs(r.hp-r.want)<=r.want*0.02&&r.map==='boss_stair_landing',r);
+ok('the fight is the Stair Bull at the party level with its pillars',r.name==='The Stair Bull'&&r.level===11&&Math.abs(r.hp-r.want)<=r.want*0.02&&r.map==='boss_stair_landing'&&r.pillars===5&&r.objs===0,r);
 ok('unchanged at the level and size it was tuned for, harder with level and size',Math.abs(r.k[0]-1)<1e-9&&r.k[1]>1&&r.k[2]>r.k[1]&&r.k[3]>r.k[2],r.k);
 if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/hunt_fight.png'});
 // the second hunt, the same way: a later tavern visit, the Mirefen, its own fight

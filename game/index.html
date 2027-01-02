@@ -3365,10 +3365,6 @@ function drawBoard(mm,tg,stl,A){
         const up=u.born?Math.max(.02,Math.min(1,(performance.now()-u.born)/260)):1;topY=ARENA_TOOTH.wall(g,cx,cy,R,u.x,u.y,up);by=topY+r}
       else if(u.obj==='cart'&&(topY=PLACE.draw(g,'cart',PLACE.cart(u),cx,cy,R))!==null)by=topY+r;
       else if(u.obj==='lamp'){topY=BOSS.lamp(g,cx,cy,r,!u.unlit);by=topY+r}
-      else if(u.obj==='pillar'){ // a stone column, taller than a man
-        const w2=r*.95,h2=r*3,ty=cy-h2;g.fillStyle='#8d877b';g.fillRect(cx-w2/2,ty,w2,h2);g.fillStyle='rgba(0,0,0,.28)';g.fillRect(cx+w2*.08,ty,w2*.42,h2);
-        g.strokeStyle='rgba(40,36,30,.55)';g.lineWidth=1;for(let i=1;i<4;i++){g.beginPath();g.moveTo(cx-w2/2,ty+h2*i/4);g.lineTo(cx+w2/2,ty+h2*i/4);g.stroke()}
-        g.fillStyle='#b3ab9a';g.fillRect(cx-w2*.68,ty-r*.3,w2*1.36,r*.36);g.fillRect(cx-w2*.68,cy-r*.22,w2*1.36,r*.34);topY=ty-r*.3;by=topY+r}
       else if(u.obj){ // a crate-like block in its side's colour, with its kind's glyph
         const w2=r*1.15,h2=r*1.25,ty=cy-h2*1.1;g.fillStyle=team?'#2c5a73':'#6f3a2e';g.strokeStyle=team?'#4ea5cc':'#cc6150';g.lineWidth=2.5;g.beginPath();g.rect(cx-w2/2,ty,w2,h2);g.fill();g.stroke();
         g.fillStyle='#fff';g.font=`700 ${Math.round(R*.5)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(u.g,cx,ty+h2/2);topY=ty;by=topY+r}
@@ -3587,7 +3583,7 @@ async function aiConfused(u,L){
 }
 // ---- Favor fights: guests, map objects and carried items (design/faction_favor_fights.md). BATTLE.extras = { guests:[{id,name,class,at,mode:'walk'|'stay',goal,mv,hp}],
 //   objects:[{id,name,kind,team:'P'|'E',at,hp,tag:'target',keep,work:{ap,times}}], packs:[{id,name,at}] }. Guests walk by AI; objects are units that never act.
-const OBJ_GLYPH={cart:'◫',barrel:'▤',stone:'◈',beacon:'✦',cage:'▥',shrine:'✚',engine:'⚙',crate:'▣',bar:'▬',pillar:'▮'};
+const OBJ_GLYPH={cart:'◫',barrel:'▤',stone:'◈',beacon:'✦',cage:'▥',shrine:'✚',engine:'⚙',crate:'▣',bar:'▬'};
 // A siege gate (design/siege_maps.md): the map's `gate` = { tiles, winch, hp, name }. One pool of health across its leaves, shut to both
 // sides, opened by breaking it or by an attacker working the winch from beside it. The defenders are the side that holds the place.
 let GATE=null;
