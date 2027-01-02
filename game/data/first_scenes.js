@@ -32,7 +32,10 @@
     // a border plays out on the way into the land beyond it, so what waits is the first place on the far side: the road stop itself, or the place after it. C.FIRST_GATES: first_scenes_gates.js
     let over = null; const crossings = () => { if (!over && C.FIRST_GATES) { over = {}; Object.keys(C.FIRST_GATES).forEach(stop => Object.keys(C.NODES[stop].links).forEach(l => { if (C.NODES[l] && C.NODES[l].region !== C.NODES[stop].region) [stop, l].forEach(to => (over[to] = over[to] || []).push(stop)); })); } return over || {}; };
     const gateWaits = (st, id) => (crossings()[id] || []).find(stop => !st.world.flags['gate_' + stop] && !beenIn(st, C.NODES[id].region)) || null;
-    const zoneWaits = (st, id) => { const X = F[id]; return !!X && !X.gate && !(X.only && C.ownerOf(st, id) !== X.only) && !rec(st, id).done && (!!rec(st, id).met || !((st.world.nodes[id] || {}).visited)); };
+    // A race's guided start may fight on ground that has a scene of its own. Only a scene written for that fight (`guided`) plays before it; any other
+    // is held back until the guide is done, and then waits for the next visit: the wood elves' grove falls in the Greatwood, and the voice there comes later.
+    const held = (st, id) => { const f = st.world.flags, gd = C.guideOf && C.guideOf(st); return !!gd && gd.zone === id && !F[id].guided && !!f.opening && !f.guide_none && !f.guide_off && !f.guide_done; };
+    const zoneWaits = (st, id) => { const X = F[id]; return !!X && !X.gate && !held(st, id) && !(X.only && C.ownerOf(st, id) !== X.only) && !rec(st, id).done && (!!rec(st, id).met || !!rec(st, id).held || !((st.world.nodes[id] || {}).visited)); };
     C.firstWaiting = (st, id) => zoneWaits(st, id) || !!gateWaits(st, id);
     C.firstClear = (st, id) => { const b = book(st); b[id] = Object.assign({}, b[id], { done: today(st) }); };
     // said before setting out: what on this route will stop the party, by name where the name is known
@@ -62,6 +65,7 @@
           if (X.road) w.road = Object.keys(C.NODES[to].links).find(l => l !== from && !C.isDiscovered(st, l) && !C.NODES[l].hidden && !C.NODES[l].dungeon) || null;
           st.world.wander = w; return w;
         }
+        if (X && !X.gate && held(st, to) && !rec(st, to).held) book(st)[to] = { held: today(st) };
         const w = rw0.apply(this, arguments), K = w && w.obstacle === 'gate' && F[w.gate], G = K && w.holder === K.holder && w.to === w.gate ? K : w && w.obstacle === 'gate' && C.gateEntry ? C.gateEntry(w) : null;   // King's Mile with its Wardens has its own scene; every other border shares one
         if (G) { w.gen = !!G.gen; w.first = w.gate; w.again = !!rec(st, w.gate).met; book(st)[w.gate] = { met: today(st) }; w.enc = encOf(st, w.gate, G); C.ENCOUNTERS.wander = w.enc; }
         return w; }; }
