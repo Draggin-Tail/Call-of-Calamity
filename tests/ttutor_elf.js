@@ -37,5 +37,12 @@ ok('no label words or colour in the texts', !/\b(gray|dark|colour|moot)\b/i.test
   const b = C.encounterBuilds('grey_grove'); ok('...a bear and two wolves, all greyed', b.builds.map(x => x.primary).join() === 'cave_bear,dire_wolf,dire_wolf' && b.builds.every(x => /^Greyed /.test(x.name)) && b.map === 'felled_grove');
   const c0 = (s.factions.standing || {}).canopy || 0; C.applyEncounterResult(s, 'grey_grove', null, { won: true, kills: [], turns: 3 });
   ok('...won once, and the Wardens notice', !C.nodeServices(s, 'felled_grove').encounter && ((s.factions.standing || {}).canopy || 0) > c0, JSON.stringify(s.factions.standing)); }
+{ // the Greatwood has a first-visit scene of its own (first_scenes_lands.js): it must not play over the fall of the grove, and comes on a later visit
+  const s = elf(), f = s.world.flags; s.world.location = 'seedwatch'; ok('the Greatwood\'s own scene waits while the grove stands', !C.firstWaiting(s, 'greatwood') && !C.firstWarning(s, ['greatwood']));
+  const w1 = C.rollWander(s, 'seedwatch', 'greatwood', 1); ok('the first walk there is the grove\'s fight, with no other scene', w1 && w1.kind === 'fight' && !C.firstScene(w1) && w1.enc.guideFoes === 'g_grove' && w1.enc.enemies.every(e => /^Greyed /.test(e.name)) && !C.firstAfterScene('wander', { won: true }), JSON.stringify(w1 && [w1.kind, w1.first, w1.enc && w1.enc.guideFoes]));
+  s.world.wander = null; f.g_grove = 1; (s.world.nodes.greatwood = s.world.nodes.greatwood || {}).visited = true; ok('...nor right after it', !C.firstWaiting(s, 'greatwood'));
+  f.guide_done = 1; ok('once the guide is done the scene waits there, though the place is known', C.firstWaiting(s, 'greatwood'));
+  const w2 = C.rollWander(s, 'seedwatch', 'greatwood', 1); ok('...and plays on the next visit', w2 && w2.kind === 'first' && C.firstScene(w2) === 'first_greatwood', JSON.stringify(w2 && w2.kind));
+  const h = C.newGame({ race: 'human', name: 'H' }); h.world.rbNext = 1e9; const w3 = C.rollWander(h, 'kingsway_cross', 'golden_reach', 1); ok('the human guided fight keeps the scene written for it', w3 && w3.kind === 'first' && C.firstScene(w3) === 'first_golden_reach' && !!w3.enc.guideFoes, JSON.stringify(w3 && [w3.kind, w3.enc && w3.enc.guideFoes])); }
 { const d = C.newGame({ race: 'dwarf', name: 'D' }); ok('a dwarf has none', C.guideState(d).off && !C.tipOn(d)); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASS'); process.exit(fails ? 1 : 0);
