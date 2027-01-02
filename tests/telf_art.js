@@ -15,9 +15,9 @@ const keys=l=>l.flatMap(c=>[c,c+(c==='druid'||c==='enchanter'||c==='songweaver'?
   const m=await p.evaluate(()=>{const u=(primary,race,sex)=>PORT.url({primary,race,sex,name:'Test'},'P');
     return[u('squire','wood_elf','m'),u('druid','wood_elf','m'),u('wizard','wood_elf','f'),u('paladin','wood_elf','m'),u('squire','human','f'),u('squire',undefined,'m')]});
   ok(m.join()===['wood_elf/squire','wood_elf/druid_m','wood_elf/wizard_f','wood_elf/paladin','squire_f','squire'].map(k=>'portraits_gai/'+k+'.png').join(),'portraits follow the race ('+m+')');
-  // dwarves (2027-01-01): their own busts and sheets, the human's for the Druid woman's sheet and the six classes not drawn yet
+  // dwarves (2027-01-01): their own busts and sheets
   const dw=await p.evaluate(()=>['squire/m','alchemist/f','druid/f','siegebreaker/m'].map(s=>{const[j,x]=s.split('/');const u={job:j,sex:x,race:'dwarf',build:{primary:j,race:'dwarf',sex:x,name:'Zed'}};const k=PORT.look(j,u);return PORT.raceArt('dwarf',k,'bust')+' '+SPR.keyRace('dwarf',k)}));
-  ok(dw.join()==='dwarf/squire dwarf,dwarf/songweaver dwarf,dwarf/druid human,siegebreaker human','dwarves show their own art, or the human one where it is not drawn ('+dw+')');
+  ok(dw.join()==='dwarf/squire dwarf,dwarf/songweaver dwarf,dwarf/druid dwarf,dwarf/siegebreaker dwarf','dwarves show their own art ('+dw+')');
   ok(await p.evaluate(()=>{const n=performance.getEntriesByType('resource').filter(r=>/portraits_gai\/wood_elf\//.test(r.name)).length;return n<=3}),'elf portraits load only when a unit needs them');
   await p.click('text=New campaign');await p.waitForTimeout(400);await p.click('button:has-text("Begin")',{force:true});await p.evaluate(()=>window.Battle&&Battle.skipScene&&Battle.skipScene());await p.waitForTimeout(800);
   const cast=[['squire','wood_elf','P'],['warrior','wood_elf','E'],['wizard','wood_elf','P'],['squire','human','E']];
