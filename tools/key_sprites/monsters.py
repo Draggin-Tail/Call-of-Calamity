@@ -40,7 +40,7 @@ LOOKS = {'dire_wolf': ('four', 1.65), 'snow_wolf': ('four', 1.75), 'shadow_wolf'
          'watching_eye': ('wing', 1.6), 'storm_eye': ('wing', 1.55), 'radiant_eye': ('wing', 1.35),
          'mimic': ('chest', 1.65), 'iron_mimic': ('chest', 1.6), 'gilded_mimic': ('chest', 1.65)}
 # the Heralds' and the Vigil's demons and angels (design/art_prompts_heralds_vigil.md in the Project)
-BOSSES = {'karnagh': ('two', 3.2), 'sel_vaurith': ('two', 3.2), 'oth_merrow': ('two', 3.1), 'morgrath': ('two', 3.2), 'dravenna': ('float', 3.3), 'ysmerel': ('two', 3.2), 'iriel': ('float', 3.3), 'uhl': ('float', 3.5)}
+BOSSES = {'karnagh': ('two', 3.2), 'sel_vaurith': ('two', 3.2), 'oth_merrow': ('two', 3.1), 'morgrath': ('two', 3.2), 'dravenna': ('float', 3.3), 'ysmerel': ('two', 3.2), 'iriel': ('float', 3.3), 'uhl': ('float', 3.5), 'vorumak': ('two', 3.2)}
 LOOKS.update(BOSSES)
 SHADE = {'maw_horror': 14, 'void_maw': 14, 'fungal_maw': 14, 'uhl': 105, 'uhl_sp': 105}     # sheets with a shadow on the ground: how green a pixel may be before it is background
 WOLVES = ('dire_wolf', 'snow_wolf', 'shadow_wolf', 'spirit_warder')
@@ -291,6 +291,8 @@ def build(k, kind, high):
             x = p[..., :3].astype(float)
             ex = np.maximum(np.minimum(x[..., 0], x[..., 2]) - x[..., 1] - 6, 0)
             p[..., 0], p[..., 2] = x[..., 0] - ex * .6, x[..., 2] - ex
+    if k == 'vorumak':                                   # from behind, the second special's first step lost an arm and a side: he stands instead
+        boss[3][0] = boss[2][0].copy()
     if k == 'ysmerel':
         for p in (p for row in boss for p in row):       # a ribbon's end from the next square, streaks
             biggest(p)

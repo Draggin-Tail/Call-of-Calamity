@@ -272,6 +272,7 @@
     dravenna: { k: 2.315, tall: 0.873, boss: true },
     ysmerel: { k: 3.864, tall: 0.523, boss: true },
     uhl: { k: 2.469, tall: 0.862, boss: true },
+    vorumak: { k: 3.352, tall: 0.533, boss: true },
     iriel: { k: 2.370, tall: 0.849, boss: true } }; // boss: 1, if a boss's sheet of special moves is still to come: it strikes instead
   // Named characters: one sheet for both sides, key/npc/<id>.png, and the weapon each attacks with (Aldo and Teodor use their fists)
   const KEY_NPC = { aldo: null, teodor: null, agathe: 'mace', aldric: 'mace', brielle: 'staff', corisande: 'wand', corley: 'sword', crane: 'dagger', dov: 'dagger', harrow: 'staff', harte: 'sword', hask: 'sword', ilvane: 'wand', kit: 'bow', maren: 'mace', marsh: 'crossbow', nell: 'bow', old_standard: 'halberd', osric: 'halberd', rook: 'sword', thorne: 'mace', tobb: 'mace', tobin: 'bow', vell: 'axe', voss: 'sword', wen: 'staff', wil: 'dagger', ysolde: 'rapier', aldous: false, aldous_possessed: false }; // false: his hands stay empty whatever he carries
