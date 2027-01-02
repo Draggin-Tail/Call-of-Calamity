@@ -342,6 +342,7 @@ body{display:block}
 <script src="sprites.js"></script>
 <script src="data/relic_fights.js"></script>
 <script src="data/relic_iriel.js"></script>
+<script src="data/relic_uhl.js"></script>
 <script src="boss.js"></script>
 <script src="props.js"></script>
 <script src="scenery.js"></script>
@@ -2845,7 +2846,7 @@ function boardSig(mm,tg,stl,A,w,hh,dpr){
   const aim=!!(A||(tg&&tg.length)); // only aiming reads where units stand (range, targets); glyphs under units are hidden in COMPOSE
   const U=(units||[]).concat(totems).map(u=>[aim?u.x+','+u.y+','+(u.hp>0?1:0)+','+(seenU(u)?1:0):'',u.cast?[u.cast.a,u.cast.tile&&u.cast.tile.x,u.cast.tile&&u.cast.tile.y,u.cast.t&&u.cast.t.hp>0?u.cast.t.x+','+u.cast.t.y:'',u.cast.boss?BOSS.danger(u).join(';'):''].join(':'):''].join(','));
   let tex=(window.PROPART?PROPART.arrived():0)+(window.ROOMS?ROOMS.loaded():0)+(window.CITY?CITY.loaded():0);for(const k in TEXI)if(TEXI[k].ok)tex++;
-  return [preview&&preview.land?preview.land.x+','+preview.land.y:'',ARENA?ARENA.sig():'',PACKS.map(p=>p.x+','+p.y).join(' '),w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
+  return [window.BOSS?[...BOSS.dusk()].join(' '):'',preview&&preview.land?preview.land.x+','+preview.land.y:'',ARENA?ARENA.sig():'',PACKS.map(p=>p.x+','+p.y).join(' '),w,hh,dpr,VIEW.a,VMODE,KY,THEME,MAPKEY,oid(HT),oid(PROPS),oid(BLDG),oid(VOID),oid(ROCKS),tex,SCENE?1:0,
     [...mm.keys()].join(' '),mm.odds?[...mm.odds.values()].join(' '):'',(tg||[]).map(u=>u.x+','+u.y).join(' '),(stl||[]).join(' '),A?oid(A):'',aim&&active?active.x+','+active.y:'',
     PREV?[[...PREV.tiles].join(' '),[...PREV.hit].join(' '),PREV.ally?1:0].join('|'):'',SPLASH?[...SPLASH.tiles].join(' ')+'|'+[...SPLASH.hit].map(f=>f.x+','+f.y).join(' '):'',
     OBJ&&OBJ.set?[...OBJ.set].join(' '):'',PL?[PL.sel?PL.sel.x+','+PL.sel.y:'',POS.P.join(' ')].join('|'):'',HZ?ROUND():'',
@@ -2916,6 +2917,7 @@ function drawBoard(mm,tg,stl,A){
   // a sloped tile's top as a fan of triangles from its centre: ring = world points around it, with their heights in levels
   const texFan=(ring,zr,c,zc,n,tint)=>{for(let i=0;i<ring.length;i++){const j=(i+1)%ring.length;if(!texPlane([c,ring[i],ring[j]],[zc,zr[i],zr[j]],n,tint))return false}return true};
   const TH=THEMES[THEME]||THEMES.steel,DEP=PL?new Map(depAreas().flatMap((a,i)=>[...a.set].map(k=>[k,AREA_TINT[i%3]]))):null;
+  const DUSK=window.BOSS&&!SCENE?BOSS.dusk():new Set(); // the dark round Uhl (boss.js)
   const danger=new Set();for(const c of alive())if(c.cast&&c.cast.boss)BOSS.danger(c).forEach(([x,y])=>danger.add(x+','+y)); // a boss's painted attack
   const tiles=[];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const [wx,wy]=wpos(x,y);tiles.push({x,y,wx,wy,depth:P2(wx,wy,0)[2]})}
@@ -3221,6 +3223,7 @@ function drawBoard(mm,tg,stl,A){
     if(HZN){const kn=HZN.get(k),kx=HZX.get(k);if(!kn&&kx&&HZK[kx].lit){g.setLineDash([5,4]);poly(HX,'rgba(255,170,60,.1)',HZC[kx][1],2);g.setLineDash([]);gl=1;if(!nolab){g.globalAlpha=.65;g.fillStyle=HZC[kx][1];g.font=`700 ${Math.round(R*.4)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(HZK[kx].g,cx,cy-R*.12);g.globalAlpha=1}}} // hazards: lit now (GROUND), lighting next round (dashed)
     if(castFp.has(k)&&!castAt.has(k))poly(HX,'rgba(168,120,255,.16)','#a878ff',1.5);
     if(castAt.has(k))poly(HX,'rgba(168,120,255,.32)','#a878ff',3);
+    if(DUSK.has(k)&&!ROCKS.includes(k))poly(HX,'rgba(16,10,46,.55)','rgba(96,72,170,.55)',1.5);
     if(danger.has(k)){poly(HX,'rgba(232,48,32,.45)','#ff5a3c',3);gl=1}
     if(PREV&&PREV.tiles.has(k)){const hit=PREV.hit.has(k);poly(HX,PREV.ally?(hit?'rgba(90,200,150,.5)':'rgba(90,200,150,.2)'):(hit?'rgba(255,110,60,.5)':'rgba(255,140,60,.2)'),PREV.ally?'#5ac896':'#ff8c3c',hit?3:2)} // targeting preview
     if(SPLASH&&SPLASH.tiles.has(k)&&!(PREV&&PREV.hit.has(k))){let on=false;for(const f of SPLASH.hit)if(f.x===x&&f.y===y)on=true;poly(HX,on?'rgba(255,110,60,.5)':'rgba(255,140,60,.2)','#ff8c3c',on?3:2)} // sprays and jumps

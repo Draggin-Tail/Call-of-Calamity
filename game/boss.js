@@ -101,6 +101,7 @@
   // End of a turn: a clear spring washes a stack off whoever stands in it; bog lays one on.
   const spring = (x, y) => wet(x, y) > 0; // the clear springs are real water
   function ground(u) {
+    if (B && B.def.dusk && !over) duskEnd(u);
     if (!B || !B.def.rot || over || u.hp <= 0 || u.obj) return;
     const foot = q => q.x === u.x && q.y === u.y;
     if (spring(u.x, u.y)) { if (rotOf(u)) { rotAdd(u, -1); say(`The spring washes ${u.n}`); } }
@@ -349,7 +350,7 @@
     if (F.size) {
       u.size = F.size; u.pushImmune = true;
       const p = near(u.x, u.y, (a, b) => bodyCells(u, a, b).every(([c, d]) => inb(c, d) && !VOID.has(c + ',' + d) && open(c, d) && !noStop(c, d))); if (p) { u.x = p[0]; u.y = p[1]; }
-      for (const o of alive()) if (o !== u && !o.obj && covers(u, o.x, o.y)) { const q = free(o.x, o.y); if (q) { o.x = q[0]; o.y = q[1]; } } // whoever stood there is thrown clear
+      for (const o of alive()) if (o !== u && (!o.obj || o.obj === 'sleeper') && covers(u, o.x, o.y)) { const q = free(o.x, o.y); if (q) { o.x = q[0]; o.y = q[1]; } } // whoever stood there is thrown clear
     }
   }
   // What a form does to the ground: def.scene = { well: { at, forms: [a picture a form] }, drop: { form, prop, at } }; without `at` it falls beside the one the being came through.
@@ -397,6 +398,7 @@
     if (u.cast) u.hasMovedThisTurn = true;
     if (u !== B.u) return;
     if (B.def.lamps) mend(u);
+    if (B.def.dusk) nightfall();
     if (!B.loose) for (const s of fallen()) { s.down = (s.down || 0) + 1; if (s.down >= B.def.rise.turns) { rise(s, B.def.rise.hp); if (window.FX && window.FXB) FXB.rise(s); say(`${s.n} gets up again`); } }
     if (F.size && B.def.hold) { await guard(u); if (u.hp <= 0 || over || !B) return; }
     if (u.cast || !F.plan || u.st.confused > 0 || u.st.charm > 0) return;
@@ -462,7 +464,7 @@
     CUR = { u, a: c.a, tile: { x: u.x, y: u.y } }; say(R.lands);
     if (window.SPR) sp ? SPR.special(u, sp) : SPR.attack(u, null, { x: c.boss.tiles[0][0], y: c.boss.tiles[0][1] });
     const lag = window.FX ? FX.lag : 0; if (window.FX) FX.lag = sp ? 390 : 210;
-    const grand = window.FX && window.FXB ? FXB.land(k, u, c.boss.tiles, c.boss) : 0; if (grand) FX.lag = grand; // ms until the blow is seen to fall
+    const grand = window.FX && window.FXB ? FXB.land(R.look || k, u, c.boss.tiles, c.boss) : 0; if (grand) FX.lag = grand; // ms until the blow is seen to fall
     let took = 0;
     for (const o of alive().filter(q => q !== u && !q.obj && onTiles(q, on))) {
       if (u.hp <= 0) break;
@@ -574,6 +576,41 @@
     return ty - r * 1.42;
   }
 
+  // ---- The last dusk (relic_uhl.js): the dark round him tires whoever ends a turn in it, and grows. People lie down in the road to sleep: someone of the
+  // party who ends a turn beside one shakes them awake, and the dark draws in a hex. The one marked `last` only gets up when nobody else is left lying there;
+  // then the lamp is lit and the dusk is gone. Nobody is told what it is worth: the sleepers only look like people who need waking.
+  const sleepers = () => units.filter(s => s.obj === 'sleeper' && s.hp > 0 && !s.husk);
+  function dusk() { // the hexes it lies on
+    const F = B && B.def.dusk && !B.loose && B.u.hp > 0 && B.def.phases[B.phase].dusk, out = new Set(); if (!F) return out;
+    const r = Math.min(F.most, F.from + Math.floor((B.night || 0) / F.every)) - (B.woken || 0); if (r < 1) return out;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (open(x, y) && !VOID.has(x + ',' + y) && dist(B.u, { x, y }) <= r) out.add(x + ',' + y);
+    return out;
+  }
+  function nightfall() { // each of his turns
+    B.night = (B.night || 0) + 1; const on = dusk();
+    for (const s of sleepers()) { if (s.last || !on.has(s.x + ',' + s.y)) continue; s.sunk = (s.sunk || 0) + 1; if (s.sunk < B.def.dusk.sink) continue; s.husk = true; B.sunk = (B.sunk || 0) + 1; say(B.def.dusk.sunk); }
+  }
+  function duskEnd(u) { // the end of anyone's turn
+    const T = B.def.dusk; if (u.hp <= 0 || u.obj || u.team === B.u.team) return;
+    if (isPartyU(u)) for (const s of sleepers().filter(s => dist(u, s) <= 1).sort((a, b) => !!a.last - !!b.last)) { if (s.last && sleepers().some(q => q !== s)) { if (!B.asked) { B.asked = true; say(T.turned); } } else wake(u, s); }
+    if (!dusk().has(u.x + ',' + u.y)) { u.tired = 0; return; }
+    u.tired = (u.tired || 0) + 1; say(`${u.n} is growing tired`);
+    applyFx(u, u.tired > 2 ? { mez: 1 } : u.tired > 1 ? { fatigue: 1, slow: 1 } : { fatigue: 1 }); if (u.tired > 2) u.tired = 0;
+  }
+  function wake(u, s) {
+    const T = B.def.dusk, n = B.woken = (B.woken || 0) + 1; say(`${u.n} shakes ${s.last ? s.n : 'a sleeper'} awake`);
+    if (!s.last) { B.u.pa *= T.power; B.u.ma *= T.power; speak(s.n, T.wake[(n - 1) % T.wake.length]); if (window.FX && window.FXB) FXB.wake(s); units = units.filter(q => q !== s); return; }
+    s.prone = false; s.husk = true; B.loose = true; B.u.pa *= T.lamp; B.u.ma *= T.lamp; B.u.cast = null; B.u.rushWait = 1; speak(s.n, T.last); say(T.lit); if (window.FX && window.FXB) FXB.lit(s); sky(1800);
+    const me = B; if (window.FX && FX.announce) setTimeout(() => { if (B === me && !over) FX.announce(B.u.n.split(',')[0], T.cry, 1400); }, 2300);
+  }
+  // Someone lies down where they stand: out of reach, in the way, and no one's turn.
+  function lay(a, more) {
+    const was = SCENE && SCENE.cast[a.id], p = was ? [was.x, was.y] : free(...a.at) || a.at; if (was) units = units.filter(q => q !== was);
+    const s = mk(Object.assign({}, toBuild(a.class), { level: B.u.lvl, name: a.name, race: a.race || 'human', sex: a.sex }), 'P', p[0], p[1]);
+    Object.assign(s, { obj: 'sleeper', prone: true, shut: true, veiled: true, follows: true, pushImmune: true, mv: 0, meter: 0, ab: [], sex: a.sex, last: !!a.last }, more || {}); units.push(s);
+    if (was) { SCENE.cast[a.id] = s; s.cid = a.id; s.inScene = true; s.portrait = was.portrait; }
+  }
+
   // The party catches its breath while the scene plays: what comes back is in `def.breath`.
   function breath() {
     const S = B.def.breath;
@@ -587,6 +624,9 @@
   }
   function onAct(what) {
     if (what === 'carry') return carry();
+    if (/^to him /.test(what)) { const c = SCENE && SCENE.cast[what.slice(7)], p = c && free(B.u.x, B.u.y + 1); if (!p) return; const x0 = c.x, y0 = c.y; c.x = p[0]; c.y = p[1]; if (window.FX && FX.travel) FX.travel(c, x0, y0, 'run'); return; }
+    if (/^down /.test(what)) return lay(B.def.fallen[what.slice(5)], { husk: true });
+    if (what === 'lie') { units = units.filter(q => q === B.u || q.baseTeam !== 'E' || q.obj); corpses = corpses.filter(q => !q.who || q.who.baseTeam !== 'E'); B.def.sleepers.forEach(a => lay(a)); TSIG = null; return; }
     if (what !== 'change') return;
     const i = ++B.phase, F = B.def.phases[i], old = { x: B.u.x, y: B.u.y };
     form(i); BOSS.setFloor();
@@ -632,7 +672,7 @@
 
   const BOSS = window.BOSS = {
     lane, state: () => B, lamp: lampArt, poisoned, purge, purges, rotTurn, ground, spring,
-    reset() { B = null; },
+    reset() { B = null; }, dusk,
     // The sky behind the board: { top, low: [r,g,b], stars: 0..1, moon: 0..1 (a red one) }, or nothing for the plain dark.
     backdrop(v) {
       const el = document.getElementById('bwo'); if (!el) return; if (!v) { el.style.background = ''; return; }
