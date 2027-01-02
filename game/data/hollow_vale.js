@@ -55,8 +55,8 @@
             spawns: [{ from: 3, every: 3, count: 1, side: 'bottom', kinds: ['warrior', 'archer'], name: 'Starving soldier', say: 'More soldiers come up out of the dark.' }] },
           enemies: men('warrior', V(st).truce ? 1 : 2, 'Starving soldier').concat(men('archer', 1, 'Starving soldier'), men('rogue', 1, 'Starving soldier'), men('squire', 1, 'Starving soldier')) }) },
       edge: { step: 3, to: 4, won: 'hv_knows', again: 'hv_walk_again', text: 'Whatever still lives out here has not eaten since autumn. It will not set foot on the green. Get Tolly back there.',
-        enc: () => ({ name: 'The Edge', map: 'hv_edge', enemyFaction: 'wild', objective: { type: 'escort', tiles: [[0, 5], [0, 6], [0, 7], [1, 5], [1, 6], [1, 7], [0, 8]], limit: 12, label: 'Get Tolly back to the green' },
-          extras: { guests: [{ id: 'tolly', name: 'Tolly Sill', class: 'squire', sex: 'm', at: [10, 8], goal: [0, 6], mode: 'walk', mv: 2, hp: 1.3 }], spawns: [{ from: 2, every: 3, count: 1, side: 'top', kinds: ['dire_wolf'], name: 'Starved wolf', say: 'Another one gets up out of the dead grass.' }] },
+        enc: () => ({ name: 'The Edge', map: 'hv_edge', enemyFaction: 'wild', objective: { type: 'escort', tiles: [[0, 5], [0, 6], [0, 7], [1, 5], [1, 6], [1, 7], [0, 8]], limit: 12, noRout: true, label: 'Get Tolly back to the green' },
+          extras: { guests: [{ id: 'tolly', name: 'Tolly Sill', class: 'squire', sex: 'm', at: [10, 8], goal: [0, 6], mode: 'walk', mv: 2, hp: 2.2 }], spawns: [{ from: 2, every: 3, count: 1, side: 'top', kinds: ['dire_wolf'], name: 'Starved wolf', say: 'Another one gets up out of the dead grass.' }] },
           enemies: men('dire_wolf', 3, 'Starved wolf', { sex: undefined }).concat(men('cave_bear', 1, 'Starved bear', { sex: undefined })) }) },
       yard: { step: 5, to: 6, won: 'hv_after', again: 'hv_yard_again', pay: 2.5, text: 'Bess Pennick is standing in front of the granary with a flail in her hands, and she cannot put down the locket.',
         enc: st => ({ name: 'The Threshing Yard', map: 'boss_yard', enemyFaction: 'outlaws', objective: { type: 'leader', leader: 0 }, extras: { boss: { id: 'vorumak', without: V(st).plan === 'share' ? ['g1', 'g2'] : V(st).plan === 'spring' ? ['g2'] : [] }, objects: [] },
@@ -238,7 +238,7 @@
     C.validateVale = function () {
       const p = []; C.MOVES.filter(m => /^hv_/.test(m.id)).forEach(m => { if (!!m.small === !!C.SCENES[m.id]) p.push(m.id + ': small talk or acted scene, one of the two'); m.lines.forEach(l => { if (l.who && !C.SPEAKERS[l.who]) p.push(m.id + ': who is ' + l.who); });
         const t = [m.setup].concat(m.lines.map(l => l.text || l), m.options.map(o => o.label + ' ' + (o.hint || ''))).join(' '); if (/\b(angels?|demons?|calamity|possess\w*|ancients?|gr[ae]y|colour)\b/i.test(t)) p.push(m.id + ': says too much'); });
-      for (const id in FIGHTS) { const e = FIGHTS[id].enc({ world: {} }), m = D.maps[e.map], shut = new Set(m.rocks.concat(m.voids).map(String)); (e.extras.guests || []).flatMap(o => [o.at, o.goal]).concat(e.objective.tiles || [], m.spawns.P, m.spawns.E).forEach(t => { if (shut.has(String(t)) || m.heights[t[1]][t[0]] === undefined) p.push(id + ': nothing can stand at ' + t); }); }
+      for (const id in FIGHTS) { const e = FIGHTS[id].enc({ world: {} }), m = D.maps[e.map], shut = new Set(m.rocks.concat(m.voids).map(String)); e.enemies.forEach(q => { if (!D.classes[q.primary]) p.push(id + ': no class ' + q.primary); }); (e.extras.guests || []).flatMap(o => [o.at, o.goal]).concat(e.objective.tiles || [], m.spawns.P, m.spawns.E).forEach(t => { if (shut.has(String(t)) || m.heights[t[1]][t[0]] === undefined) p.push(id + ': nothing can stand at ' + t); }); }
       return p;
     };
     return true;

@@ -30,7 +30,7 @@
     person('rl_chalk', 'The man with the chalk', { primary: 'apprentice', sex: 'm', race: 'human' }); person('rl_plum', 'The man in the plum coat', { primary: 'rogue', sex: 'm', race: 'human' });
     person('rl_widow', 'The widow', { primary: 'acolyte', sex: 'f', race: 'human' }); person('rl_soldier', 'The soldier who does not flinch', { primary: 'warrior', sex: 'm', race: 'human' });
     person('rl_hood', 'Ash Hood'); person('rl_baker', 'The baker', { primary: 'acolyte', sex: 'f', race: 'human' });
-    C.strangerName = id => /^(r[lm]|vr|hc|hv)_/.test(id || '') && C.SPEAKERS[id] ? C.SPEAKERS[id].title : null;
+    C.strangerName = id => /^(r[lm]|vr|hc|hv|wk)_/.test(id || '') && C.SPEAKERS[id] ? C.SPEAKERS[id].title : null;
 
     // ---- when one may come ----
     const TOWN = ['town', 'village', 'market', 'hamlet', 'capital'], here = st => C.NODES[st.world.location] || {};

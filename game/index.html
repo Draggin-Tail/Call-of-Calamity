@@ -3613,6 +3613,7 @@ function spawnExtras(){
   (X.objects||[]).forEach(o=>{const s=mk(Object.assign({},toBuild('prop_object'),{level:lv,name:o.name}),o.team||'E',o.at[0],o.at[1]);
     s.obj=o.kind||'crate';s.g=OBJ_GLYPH[s.obj]||'▣';s.id=o.id||o.name;s.tag=o.tag||null;s.keep=!!o.keep;if(o.unlit)s.unlit=true;s.work=o.work?{ap:o.work.ap,times:o.work.times,done:0,paced:!!o.work.paced,last:0}:null;s.pushImmune=true;s.mv=0;s.meter=0;
     s.max=s.hp=Math.max(1,Math.round(s.max*(o.hp||1)));s.n=o.name||s.n;units.push(s)});
+  if(X.chief){const L=units.find(u=>u.leader)||units.find(u=>u.baseTeam==='E'&&!u.obj);if(L){L.max=L.hp=Math.round(L.max*(X.chief.hp||1));L.pa*=X.chief.power||1;L.ma*=X.chief.power||1;L.pushImmune=!!X.chief.firm}} // a named enemy who is harder than his men (wick_house.js)
   if(X.boss&&window.BOSS)BOSS.setup(X.boss);
   (X.packs||[]).forEach(p=>PACKS.push({id:p.id||p.name,name:p.name,x:p.at[0],y:p.at[1]}));
   if(PACKS.length||(X.objects||[]).some(o=>o.work))units.filter(isPartyU).forEach(u=>{if(PACKS.length)u.ab.push('pick_up');[...new Set((X.objects||[]).filter(o=>o.work).map(o=>o.work.ap))].forEach(n=>{if(AB['work_'+n])u.ab.push('work_'+n)})});
