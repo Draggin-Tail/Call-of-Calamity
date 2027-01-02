@@ -44,10 +44,10 @@
       { say: 'dunmore', text: 'Hear that? A graveyard full of folk, and not one of the poor bastards crying.' },
       { face: 'p0', to: 'maelle' }, { face: 'maelle', to: 'p0' },
       { narrate: 'At the edge of the square a woman sits beside a small new grave. The earth on it is still dark. She is laughing.' },
-      talk({ label: 'Whose grave is it?', then: [{ say: 'maelle', text: 'Me lad\'s. Six days, now. Ain\'t it daft? I can\'t stop.' }] },
+      talk({ label: 'Whose grave is it?', then: [{ say: 'maelle', text: 'Me lad\'s. Jem. Nineteen, he were. Six days, now. Ain\'t it daft? I can\'t stop.' }] },
         { label: 'Are you all right?', then: [{ say: 'maelle', text: 'I\'m that happy I could burst. I hate it. I hate it, and I can\'t stop.' }] },
         { label: '[Put a hand on her shoulder.]', silent: true, then: [{ say: 'maelle', text: 'Don\'t, love. Please. I\'ll only laugh at you.' }] }),
-      { face: 'dunmore', to: 'p0' }, { say: 'dunmore', text: 'Maelle Orrin. Her boy died on their road, and they\'ve took the mourning off her. That\'s what that lamp does.' },
+      { face: 'dunmore', to: 'p0' }, { say: 'dunmore', text: 'Maelle Orrin. Her son died on their road, and they\'ve took the mourning off her. That\'s what that lamp does.' },
       { say: 'dunmore', text: 'Now. You\'ve got old Quarrie\'s page in your coat, the one he was told to burn. And Haldane\'s sick of all this. He\'ll stand aside, if you swear the pilgrims come to no harm. Or there\'s my way.' },
       { walk: 'p0', to: [6, 7] }, { face: 'p0', to: 'seraphine' }, { walk: 'dunmore', to: [7, 8] }, { face: 'dunmore', to: 'seraphine' }, { face: 'seraphine', to: 'p0' },
       { say: 'seraphine', text: 'You came in by the south road. It is the prettiest way, or it was. Good evening, friends. I am so glad you are here.' },
@@ -91,7 +91,7 @@
     { say: 'boss', text: 'Good morning! Good morning, all of you! No, do not get up. You need never get up again, nor lie down, nor be tired, nor be sad!' },
     { narrate: 'An old man in a scholar\'s robe takes Seraphine by the mantle and drags her clear of the steps. She is still looking at her hands.' },
     { say: 'boss', text: 'And you poor gloomy darlings have walked all this way in the dark. Come here to me. I shall hold you until you smile.' },
-    { face: 'maelle', to: 'boss' }, { narrate: 'Maelle Orrin has stopped laughing. She lies down beside the small grave and puts her arm across it.' },
+    { face: 'maelle', to: 'boss' }, { narrate: 'Maelle Orrin has stopped laughing. She lies down beside the grave and puts her arm across it.' },
     { say: 'dunmore', text: 'Sun up at midnight. Right. I\'ve seen enough. Kill it!' }] };
 
   const ending = (party, w) => ({ id: 'relic_dawn_end', map: 'boss_harrowmere_night', place: 'Harrowmere', time: 'Night',
@@ -104,12 +104,12 @@
       { narrate: 'Nobody can tell him. But the steps have split, and there are marks in the rock beneath: four furrows, side by side, each as deep as a man is tall.' },
       { narrate: 'Then it is night. An ordinary night, with stars in it. And all over Harrowmere, people begin to weep.' }]
       .concat(w.lives ? [
-        { emote: 'maelle', mark: '!' }, { say: 'maelle', text: 'He\'s dead. Me little lad\'s dead. He\'s down there in the cold, and I sat here and I laughed at him.' },
+        { emote: 'maelle', mark: '!' }, { say: 'maelle', text: 'He\'s dead. Me lad\'s dead. Me Jem. He\'s down there in the cold, and I sat here and I laughed at him.' },
         { walk: 'p0', to: [4, 9] }, { face: 'p0', to: 'maelle' }, { face: 'maelle', to: 'p0' },
         talk({ label: 'Cry for him now.', then: [{ say: 'maelle', text: 'I can. Oh, gods, I can. I thought I\'d never.' }] },
           { label: 'He would not have minded your laughing.', then: [{ say: 'maelle', text: 'No. No, he liked me laughing. He were always after making me do it.' }] },
           { label: '[Kneel down at the grave with her.]', silent: true, then: [{ narrate: 'She puts her forehead against your shoulder, and it is a long time before she lifts it.' }] })]
-        : [{ walk: 'p0', to: [4, 9] }, { narrate: 'Maelle Orrin is lying across the small grave, where the light took hold of her. She had got as far as the first sob.' },
+        : [{ walk: 'p0', to: [4, 9] }, { narrate: 'Maelle Orrin is lying across the grave, where the light took hold of her. She had got as far as the first sob.' },
           { narrate: 'A pilgrim you do not know sits down beside her, and does the rest of it for her.' }],
       [{ walk: 'p0', to: [6, 6] }, { face: 'p0', to: 'rhys' }, { face: 'rhys', to: 'p0' },
         { say: 'rhys', text: 'I told people it was warm. I stood at the gates of nine towns and told them to come and stand in it.' }],
@@ -144,7 +144,7 @@
     lamps: { at: LAMPS, name: 'Lamp-Pillar', hp: 1, mend: 0.01,   // dark until the last form (user); then each lit pillar gives her this share of health on each of her turns
       power: 0.65, alone: 0.85,                                                     // all out: her power falls to this; less of it if Maelle is dead
       lines: ['Three lamps are out. There is a star over the ruin.', 'Two lamps are out. Somewhere in the crowd, someone sobs.', 'A lamp goes out, and the morning grows dimmer.'],
-      grief: ['He\'s dead. Oh, gods, he\'s dead, and I never cried.', 'He ain\'t cold. He don\'t like the cold. Where\'s his blanket?', 'It\'s gone dim. Where\'s me lad?'], cry: 'No! No, not the dark! You will all be so sad!',
+      grief: ['He\'s dead. Oh, gods, he\'s dead, and I never cried.', 'He ain\'t cold. He don\'t like the cold. Where\'s his coat?', 'It\'s gone dim. Where\'s me lad?'], cry: 'No! No, not the dark! You will all be so sad!',
       night: 'The last lamp goes out. Night falls on Harrowmere!', leave: 'The Vigil\'s people lay down their arms, and go to look for their dead.' },
     sky: { // the colour over the board, the sky behind it, how strong the lamps shine
       start: { wash: [96, 40, 66, .32], top: [38, 26, 58], low: [122, 62, 58], stars: 0, glow: .4 }, kindled: { wash: [255, 170, 80, .2], top: [92, 58, 74], low: [226, 140, 78], stars: 0, glow: .5 },
