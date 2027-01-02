@@ -1,4 +1,4 @@
-// The Sleeping Seed, part A (data/hollow_vale.js; design/sleeping_seed_quest.md): only for the Vigil's own and only some days after Hollowcrest, the lead shows the place,
+// The Sleeping Seed (data/hollow_vale.js; design/sleeping_seed_quest.md): only for the Vigil's own and only some days after Hollowcrest, the lead shows the place,
 // the two fights are offered again when lost, each answer is remembered, saves. Run: cd tests && node thollow_vale.js | grep -v ^PASS
 const w=require(process.env.LD||'./real_ld.js')();const C=w.GAME_CAMPAIGN,S=w.GAME_SAVE,LO=w.GAME_LOADOUT;let fails=0;
 const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===undefined?'':'  ['+JSON.stringify(info)+']'));if(!c)fails++};
@@ -16,7 +16,14 @@ const there=(bell)=>{const st=mk('vigil',11);ok('the lead',arrive(st,'rivermeet'
  st.world.moves.pending=null;delete st.world.moves.fired.hv_morning;ok('morning waits for them',arrive(st,C.VALE.at)==='hv_morning');
  pick(st,'in');ok('the soldiers are remembered',st.world.vale.soldiers==='in'&&now(st)==='hv_walk');pick(st,'back');const e=C.encounterBuilds('wander',null);ok('the edge: bring Tolly back, beasts only',e.objective.type==='escort'&&e.extras.guests[0].name==='Tolly Sill'&&C.ENCOUNTERS.wander.enemies.length===4);
  end(st,false);ok('lost: offered again',now(st)==='hv_walk_again');pick(st,'go');end(st,true);ok('then Bess, with three answers',now(st)==='hv_knows'&&C.moveBeat(st).options.length===3);pick(st,'share');
- const r=S.repair(JSON.parse(JSON.stringify(st))).state;ok('the answer is kept, in a save too, and nothing more comes yet',r.world.vale.plan==='share'&&r.world.vale.step===5&&C.isDiscovered(r,C.VALE.at)&&!/^hv_/.test(arrive(st,C.VALE.at))&&/has not let go/.test(C.mothCard(st).text));}
+ const r=S.repair(JSON.parse(JSON.stringify(st))).state;ok('the answer is kept, in a save too, and then the yard',r.world.vale.plan==='share'&&r.world.vale.step===5&&C.isDiscovered(r,C.VALE.at)&&now(st)==='hv_yard'&&/has not let go/.test(C.mothCard(st).text));}
 {const st=there('time');ok('asked for time: one soldier less',C.ENCOUNTERS.wander.enemies.length===4,[C.ENCOUNTERS.wander.enemies.length,C.encounterBuilds('wander',null).builds.length,st.world.vale])}
 for(const [o,p] of [['now','now'],['spring','spring']]){const st=mk('vigil',11);st.world.vale={step:4,did:{}};ok('Bess waits',arrive(st,C.VALE.at)==='hv_knows');pick(st,o);ok('the plan: '+p,st.world.vale.plan===p)}
+const say=st=>JSON.stringify(C.moveBeat(st).lines);
+for(const [plan,without,soldiers,dead] of [['now','','in',0],['spring','g2','fed',0],['share','g1,g2','left',1]]){const st=mk('vigil',11);st.world.vale={step:5,plan,soldiers,did:{}};ok(plan+': the yard',arrive(st,C.VALE.at)==='hv_yard');pick(st,'hand');const b=C.encounterBuilds('wander',null);
+ ok(plan+': Bess, with the boss rules, and who stands by her',b.builds.length===1&&b.extras.boss.id==='vorumak'&&b.extras.boss.without.join()===without&&b.objective.type==='leader'&&C.ENCOUNTERS.wander.reward.xp>1500,b.extras.boss);
+ end(st,false);ok(plan+': lost, and offered again',now(st)==='hv_yard_again');pick(st,'go');w.BOSS={state:()=>({spared:{hp:dead?0:9}})};end(st,true);delete w.BOSS;
+ ok(plan+': won, and who lived is remembered',now(st)==='hv_after'&&st.world.vale.bess===!dead&&(dead?/not melting/:/Is that snow/).test(say(st))&&(soldiers==='left')===/Nobody has seen the quartermaster/.test(say(st)),say(st));
+ pick(st,'now');ok(plan+': the road back',now(st)==='hv_road'&&(plan==='spring')===/until the sowing/.test(say(st)));pick(st,'sleep');ok(plan+': the news comes later, in a town',!/^hv_/.test(arrive(st,'rivermeet'))&&(st.world.day+=14,arrive(st,'rivermeet')==='hv_spring'));
+ ok(plan+': and says what it cost',({now:/four of the old people/i,spring:/took their doors/,share:/nine sacks/})[plan].test(say(st)));pick(st,'sorry');const r=S.repair(JSON.parse(JSON.stringify(st))).state;ok(plan+': over, and kept',r.world.vale.step===8&&!/^hv_/.test(arrive(st,'rivermeet'))&&/seed is asleep/.test(C.mothCard(st).text));}
 console.log(fails?fails+' FAILED':'ALL PASS');

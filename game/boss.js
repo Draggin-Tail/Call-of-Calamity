@@ -40,7 +40,7 @@
   // Paint a warned attack; it lands only after every foe has had a turn to get clear.
   function paint(u, R, what, line) {
     const wait = Math.max(0, ...alive().filter(f => f.team !== u.team && !f.obj && !f.follows).map(f => (CR.turn.meterThreshold - f.meter) / sp(f)));
-    u.cast = { a: R.ability, t: null, tile: null, meter: 0, need: R.quick || Math.max(R.need, Math.floor(wait * sp(u)) + 1), meta: null, conf: false, boss: what };
+    u.cast = { a: R.ability, t: null, tile: null, meter: 0, need: R.quick || R.soon || Math.max(R.need, Math.floor(wait * sp(u)) + 1), meta: null, conf: false, boss: what };
     if (!R.quick) u.rushWait = B.def.phases[B.phase].rushEvery - 1;
     if (!R.quick) u.hasMovedThisTurn = true; // it stands while the attack builds
     say(line);
@@ -80,6 +80,7 @@
   // Start of a turn: Rot bites, or mends the Mire. Fire on the Mire halves that; a wound that bleeds lets a stack out.
   function rotTurn(u) {
     if (B && B.def.dread && !over) dreadStart(u);
+    if (B && B.def.hunger && u === B.u) B.stood = [u.x, u.y];
     if (!B || !B.def.rot || over || u.hp <= 0) return;
     const b = B.u, R = B.def.rot;
     if (u === b && u.st.bleed && rotOf(u)) rotAdd(u, -1);
@@ -103,6 +104,7 @@
   const spring = (x, y) => wet(x, y) > 0; // the clear springs are real water
   function ground(u) {
     if (B && B.def.dusk && !over) duskEnd(u);
+    if (B && B.def.hunger && !over) hungerEnd(u);
     if (B && B.def.dread && !over && u.hp > 0) dreadEnd(u);
     if (!B || !B.def.rot || over || u.hp <= 0 || u.obj) return;
     const foot = q => q.x === u.x && q.y === u.y;
@@ -403,6 +405,7 @@
     if (B.def.dusk) nightfall();
     if (!B.loose) for (const s of fallen()) { s.down = (s.down || 0) + 1; if (s.down >= B.def.rise.turns) { rise(s, B.def.rise.hp); if (window.FX && window.FXB) FXB.rise(s); say(`${s.n} gets up again`); } }
     if (F.size && B.def.hold) { await guard(u); if (u.hp <= 0 || over || !B) return; }
+    if (B.def.hunger) { await hunt(u, F); if (u.hp <= 0 || over || !B) return; }
     if (u.cast || !F.plan || u.st.confused > 0 || u.st.charm > 0) return;
     const big = !(u.rushWait > 0); if (!big) u.rushWait--;
     if (isBlocked(u, 'ability') || apNow() - spent < 2) return;
@@ -440,12 +443,14 @@
   // 'cross' (two blades that meet on them, `len` hexes to each side), 'stream' (winds from it to them and pools there), 'sun' (six rays from it, the first through them).
   // marks: how many foes; pick: 'near', 'far', 'hurt', or each in turn.
   function shape(u, S, foes) {
+    if (S.type === 'gulp') { const f = B.belly ? null : morsel(u, foes), R = B.def.hunger.reach; return { tiles: f && dist(u, f) <= R ? disc(f, 1).filter(t => !covers(u, ...t) && !VOID.has(t.join())) : [], rays: [] }; }
     const tiles = new Map(), rays = [], add = t => { if (!covers(u, ...t) && inb(...t) && !VOID.has(t.join()) && open(...t)) tiles.set(t.join(), t); };
     if (S.type === 'ring') { ring(u, [S.lo, S.hi]).forEach(add); return { tiles: foes.some(f => dist(u, f) <= S.hi + 1) ? [...tiles.values()] : [], rays }; }
     if (S.type === 'front') { // the ground before it, on the side of whoever it just dragged in, or the nearest
       const near = foes.filter(f => !f.guest && dist(u, f) <= S.len).sort((a, b) => (b === B.chained) - (a === B.chained) || dist(u, a) - dist(u, b))[0]; if (near) fan(u, near, S.len, S.wide).forEach(add); return { tiles: [...tiles.values()], rays }; }
     let by = foes.filter(f => !f.guest && !(S.fresh && f === B.chained && foes.filter(q => !q.guest).length > 1) && (!['lane', 'stream', 'sun'].includes(S.type) || dist(u, f) <= S.len));
     if (S.pick) by.sort((a, b) => S.pick === 'hurt' ? a.hp / a.max - b.hp / b.max : (S.pick === 'far' ? -1 : 1) * (dist(u, a) - dist(u, b))); else { const n = (B.qstep || 0) % Math.max(1, by.length); by = by.slice(n).concat(by.slice(0, n)); }
+    if (u.wants && by.includes(u.wants)) by = [u.wants].concat(by.filter(f => f !== u.wants));
     by.slice(0, S.marks || 1).forEach((f, i) => {
       if (S.type === 'lane') { const from = bodyCells(u).map(([x, y]) => ({ x, y })).sort((a, b) => hexDist(a, f) - hexDist(b, f))[0], t = ray(from, f, S.len); t.forEach(add); if (t.length) rays.push([[from.x, from.y], t[t.length - 1]]); return; }
       if (S.type === 'disc') return disc(f, 1).forEach(add);
@@ -472,6 +477,7 @@
     const grand = window.FX && window.FXB ? FXB.land(R.look || k, u, c.boss.tiles, c.boss) : 0; if (grand) FX.lag = grand; // ms until the blow is seen to fall
     let took = 0; const firm = [], T = B.def.dread; let who = alive().filter(q => q !== u && !q.obj && onTiles(q, on));
     if (R.first) { who = who.filter(q => q.team !== u.team && !q.guest).sort((a, b) => dist(u, a) - dist(u, b)).slice(0, 1); B.chained = who[0] || null; }   // the chain stops at the first one in its way
+    if (R.gulp) { const v = morsel(u, who.filter(q => q.team !== u.team)); if (v) { who = who.filter(q => q !== v); swallow(u, v); } }
     for (const o of who) {
       if (u.hp <= 0) break;
       if (k === 'pour' && window.FX && !grand) FX.summon(o.x, o.y);
@@ -483,6 +489,7 @@
       if ((k === 'hurt' || R.pull) && o.hp > 0 && !o.guest) forcedMove(o, u, R.pull || 2, 'pull', { src: u });
     }
     if (firm.length && u.hp > 0) held(u, firm);
+    if (R.blight && u.hp > 0) wither(c.boss.tiles);
     if (k === 'hurt' && !B.loose && took > 0 && u.hp > 0) { const g = Math.min(u.max - u.hp, Math.round(took * 0.5)); if (g > 0) { u.hp += g; if (window.FX) FX.num(u, g, { heal: 1 }); say(`${u.n} keeps what it took (+${g})`); } }
     if (window.FX) FX.lag = lag;
     checkEnd();
@@ -597,6 +604,71 @@
     speak(u.n.split(',')[0], T.ask[(B.asks = (B.asks || 0) + 1) - 1]);
   }
 
+  // ---- The empty belly (relic_vorumak.js). The ground dies where it goes: on a dead hex nothing heals, gets mana back or is called back to life (barren; the
+  // checks are in index.html). The seed fell when Bess changed: anyone of the party picks it up and puts it down for free. On the ground it mends its own hex and
+  // those next to it, and keeps them from dying. It goes for whoever carries the seed, or carried it last, until its next turn is over. Its blows are softer while it
+  // stands on ground the seed has touched, and nobody is told. The swallow: one of the party is off the board till everyone else has had a turn. Hurt enough
+  // by then, it lets them go alive; if not, it gives back a body. Nobody is told how close it is.
+  const key = (x, y) => x + ',' + y, seed = () => B && B.def.hunger ? PACKS.find(p => p.id === 'locket') : null;
+  const barren = p => !!(B && B.dead && B.dead.has(key(p.x, p.y)));
+  const onMended = u => !!B.mended && bodyCells(u).some(([x, y]) => B.mended.has(key(x, y)));
+  { const LO0 = window.GAME_LOADOUT, hm = LO0.healMult; LO0.healMult = t => B && B.dead && t && t.x !== undefined && barren(t) ? 0 : hm(t); }
+  function wither(tiles) {
+    B.dead = B.dead || new Set(); B.mended = B.mended || new Set(); const s = seed();
+    for (const [x, y] of tiles) { if (!inb(x, y) || !open(x, y) || VOID.has(key(x, y)) || s && hexDist(s, { x, y }) <= 1) continue; B.mended.delete(key(x, y)); B.dead.add(key(x, y)); }
+  }
+  function mendRound() { const s = seed(); if (!s) return; B.dead = B.dead || new Set(); B.mended = B.mended || new Set(); for (const [x, y] of disc(s, 1)) { B.dead.delete(key(x, y)); B.mended.add(key(x, y)); } }
+  function lie(x, y, by) { const p = by && by.carrying && by.carrying.id === 'locket' ? by.carrying : { id: 'locket', name: B.def.hunger.seed }; if (by) { by.carrying = null; B.hadIt = by; } PACKS.push(Object.assign({}, p, { x, y })); mendRound(); }
+  function dropSeed(at0) {
+    const p = near(at0.x, at0.y + 2, (a, b) => open(a, b) && !VOID.has(key(a, b)) && !at(a, b)) || [at0.x, at0.y]; lie(p[0], p[1]);
+    for (const q of units.filter(isPartyU)) for (const a of ['locket_take', 'locket_drop']) if (!q.ab.includes(a)) q.ab.push(a);
+  }
+  const putSpots = u => u && u.carrying ? nbrs(u.x, u.y).filter(([x, y]) => inb(x, y) && open(x, y) && !VOID.has(key(x, y))).map(([x, y]) => key(x, y)) : [];
+  function putDown(u, x, y) { if (!B || !u.carrying) return; lie(x, y, u); say(`${u.n} puts down ${B.def.hunger.seed}`); render(); }
+  // whoever has the seed, or had it last, as long as it can see them
+  const wanted = u => [units.find(q => q.hp > 0 && q.carrying && q.carrying.id === 'locket'), B.hadIt].find(q => q && q.hp > 0 && units.includes(q) && q.team !== u.team && !hidden(q, u)) || null;
+  // who it would swallow: the one it wants, else the nearest; never the same one twice running, and never the last one standing
+  function morsel(u, foes) {
+    const own = foes.filter(f => isPartyU(f)); if (alive().filter(isPartyU).length < 2) return null;
+    const ok = own.filter(f => f !== B.ate); return (u.wants && ok.includes(u.wants) ? u.wants : ok.sort((a, b) => dist(u, a) - dist(u, b))[0]) || null;
+  }
+  async function hunt(u, F) { // it goes straight for them; and with its mouth about to open, for somebody
+    u.wants = wanted(u); const next = F.plan && !(u.rushWait > 0) && B.def[F.plan[(B.step || 0) % F.plan.length]], f = u.wants || (next && next.gulp && !B.belly ? morsel(u, prey(u)) : null);
+    if (!f || u.cast || u.hasMovedThisTurn || isBlocked(u, 'move') || apNow() - spent < moveCost(u) || dist(u, f) <= 1) return;
+    const go = [...reach(u).keys()].map(k => k.split(',').map(Number)).map(([x, y]) => ({ x, y, d: Math.min(...bodyCells(u, x, y).map(([a, b]) => hexDist({ x: a, y: b }, f))) })).filter(p => p.d < dist(u, f)).sort((a, b) => a.d - b.d)[0];
+    if (go) { await moveTo(u, go.x, go.y); u.hasMovedThisTurn = true; }
+  }
+  function swallow(u, v) {
+    const H0 = B.def.hunger, others = alive().filter(q => isPartyU(q) && q !== v); v.cast = null; if (v.carrying) lie(v.x, v.y, v); B.hadIt = null;
+    B.belly = { who: v, at: units.indexOf(v), hp0: u.hp, need: u.max * H0.need * others.length, left: new Set(others), half: others.length / 2 }; units = units.filter(q => q !== v); if (u.wants === v) u.wants = null;
+    u.full = true; say(`${u.n.split(',')[0]} swallows ${v.n} whole!`); if (window.FX) FX.text(u, 'Swallowed', '#ffb59a'); const T = H0.took; speak(u.n.split(',')[0], T[(B.meals = (B.meals || 0) + 1) % T.length]);
+  }
+  function letGo(whole) { // alive, or what is left
+    const { who: v, at: i } = B.belly, u = B.u, p = near(u.x, u.y + 1, (a, b) => !VOID.has(key(a, b)) && open(a, b) && !at(a, b) && !noStop(a, b)) || [v.x, v.y]; B.belly = null; B.ate = v; u.full = false;
+    v.x = p[0]; v.y = p[1]; units.splice(Math.min(i, units.length), 0, v); if (window.FX) FX.summon(v.x, v.y);
+    if (whole) { v.meter = 0; say(`${u.n.split(',')[0]} spits ${v.n} out, alive`); if (u.hp > 0) speak(u.n.split(',')[0], B.def.hunger.out); return; }
+    say(`${u.n.split(',')[0]} spits out what is left of ${v.n}`); v.hp = 0; onDeath(v, u, 'boss_gulp'); speak(u.n.split(',')[0], B.def.hunger.bones);
+  }
+  function bellyCheck() { const b = B.belly; if (!b) return; if (!alive().some(isPartyU)) return letGo(false); if (B.u.hp <= 0 || b.hp0 - B.u.hp >= b.need) letGo(true); }
+  function hungerEnd(u) { // the end of anyone's turn
+    const F = B.def.phases[B.phase], b = B.belly;
+    if (u === B.u && u.hp > 0) {
+      B.hadIt = null; u.wants = null;
+      if (F.withers) { const s = B.stood || [u.x, u.y], way = s[0] === u.x && s[1] === u.y ? [] : ray({ x: s[0], y: s[1] }, u, hexDist({ x: s[0], y: s[1] }, u)); wither(bodyCells(u, ...s).concat(...way.map(([x, y]) => bodyCells(u, x, y)), bodyCells(u))); }
+    }
+    if (!b) return; b.left.delete(u); for (const q of b.left) if (q.hp <= 0) b.left.delete(q);
+    if (!b.struck && b.left.size <= b.half) { // whoever is in there has not given up
+      b.struck = true; const v = b.who, n = Math.max(1, Math.round(LO.base(v, LO.resolve(v, AB[v.attackId])) * B.def.hunger.inside)); say(`${v.n} is cutting at it from inside`); directLoss(B.u, n, v); checkEnd(); if (over || !B || !B.belly) return;
+    }
+    if (!b.left.size) { letGo(false); checkEnd(); }
+  }
+  function locketArt(g, cx, cy, R) { // an acorn on a broken cord, and a little green light
+    g.save(); const s = R * .34, gr = g.createRadialGradient(cx, cy, 0, cx, cy, R * .95); gr.addColorStop(0, 'rgba(170,240,120,.75)'); gr.addColorStop(1, 'rgba(120,220,90,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(cx, cy, R * .95, R * .6, 0, 0, 7); g.fill();
+    g.strokeStyle = '#4a2e1c'; g.lineWidth = Math.max(1.5, R * .06); g.beginPath(); g.moveTo(cx, cy - s * 1.1); g.bezierCurveTo(cx - s * 2.2, cy - s * 1.6, cx - s * 2, cy + s, cx - s * .9, cy + s * 1.2); g.stroke();
+    g.fillStyle = '#a8642c'; g.strokeStyle = '#2c1a10'; g.beginPath(); g.moveTo(cx - s * .8, cy - s * .2); g.bezierCurveTo(cx - s * .8, cy + s, cx - s * .2, cy + s * 1.1, cx, cy + s * 1.5); g.bezierCurveTo(cx + s * .2, cy + s * 1.1, cx + s * .8, cy + s, cx + s * .8, cy - s * .2); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = '#6b4326'; g.beginPath(); g.ellipse(cx, cy - s * .35, s * .98, s * .52, 0, 0, 7); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,236,190,.6)'; g.beginPath(); g.ellipse(cx - s * .3, cy + s * .35, s * .16, s * .4, .3, 0, 7); g.fill(); g.restore();
+  }
+
   // ---- The last dusk (relic_uhl.js): the dark round him tires whoever ends a turn in it, and grows. People lie down in the road to sleep: someone of the
   // party who ends a turn beside one shakes them awake, and the dark draws in a hex. The one marked `last` only gets up when nobody else is left lying there;
   // then the lamp is lit and the dusk is gone. Nobody is told what it is worth: the sleepers only look like people who need waking.
@@ -653,6 +725,7 @@
     form(i); BOSS.setFloor();
     for (const s of fallen()) rise(s, 1);
     if (F.alone) { units = units.filter(q => q === B.u || q.baseTeam !== 'E' || q.obj); corpses = corpses.filter(q => !q.who || q.who.baseTeam !== 'E'); }
+    if (F.drops) dropSeed(old);
     for (const a of F.arrive || []) if (!B.without.includes(a.id)) follower(a);
     if (F.bare) for (const s of lamps()) { s.shut = s.unlit = false; if (window.FX && window.FXB) FXB.light(s); }
     if (F.leaves && F.leaves.hide) { // the man it came through: it will not leave him lying where anyone can reach him
@@ -694,7 +767,7 @@
 
   const BOSS = window.BOSS = {
     lane, state: () => B, lamp: lampArt, poisoned, purge, purges, rotTurn, ground, spring,
-    reset() { B = null; }, dusk,
+    reset() { B = null; }, dusk, barren, putSpots, putDown, locketArt, turf: k => B && B.dead && B.dead.has(k) ? ['ash', 'hsla(34 12% 40% / .22)'] : null, deadSig: () => B && B.dead ? '|' + [...B.dead].join(' ') : '',
     // The sky behind the board: { top, low: [r,g,b], stars: 0..1, moon: 0..1 (a red one) }, or nothing for the plain dark.
     backdrop(v) {
       const el = document.getElementById('bwo'); if (!el) return; if (!v) { el.style.background = ''; return; }
@@ -749,6 +822,7 @@
     // No single blow of a boss, or of what it calls up, takes more than this share of a fighter's health.
     MAXHIT: 0.4,
     hit(u, t, d) {
+      if (B && B.def.hunger && u === B.u && u.team !== t.team && onMended(u)) d = Math.max(1, Math.round(d * B.def.hunger.soft));
       if (dreads() && u.team !== t.team) { if (u === B.u && t.gaveGround) d = Math.round(d * B.def.dread.more); if (t === B.u && t.faltered) d = Math.round(d * B.def.dread.open); }
       return (u.bossDef || u.bossAdd) && u.team !== t.team && !t.obj ? Math.min(d, Math.max(1, Math.floor(t.max * (u.hitCap || BOSS.MAXHIT)))) : d; },
     // A boss answers the first blow that fits, once between its turns.
@@ -790,7 +864,7 @@
       if (!B || over) return;
       const u = B.u, next = B.def.phases[B.phase + 1];
       if (B.def.forms) {
-        dimmed(); snapped();
+        dimmed(); snapped(); bellyCheck();
         if (!next && u.hp <= 0 && !B.fallen) { B.fallen = true; if (window.FX && window.FXB) FXB.fall(u); }
         if (!next || B.pending || u.hp > u.bossFloor) return;
         B.pending = true; u.cast = null; said(next.falls);

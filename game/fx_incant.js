@@ -44,6 +44,29 @@ window.FX_INCANT = {
     'It always ends. It may as well be now.',
     'No morning. I promise. No more mornings.'
   ],
+  // the threshing yard (relic_vorumak.js)
+  boss_flail: ['Get off!', 'Out of me yard!', 'Leave it be!', 'Mind your feet!'],
+  boss_sweep: [
+    'I\'ve fed every one of you!',
+    'Nobody touches that door!',
+    'I\'ve done this floor since I were ten!'
+  ],
+  boss_grab: ['GIVE.', 'MINE.', 'COME TO TABLE.', 'A LITTLE MORE.'],
+  boss_blight: [
+    'It won\'t stop. I can\'t make it stop.',
+    'There\'s nowt left. There\'s nowt left in it.',
+    'Just a bit more. Just that bit there.'
+  ],
+  boss_roots: [
+    'THERE WAS A FIELD HERE. I REMEMBER IT.',
+    'I WILL LEAVE THE STONES.',
+    'NOTHING IS EVER ENOUGH. I HAVE TRIED EVERYTHING.'
+  ],
+  boss_gulp: [
+    'OPEN WIDE. NO. THAT IS ME.',
+    'YOU WILL NOT GO TO WASTE.',
+    'ONLY A MOUTHFUL.'
+  ],
   // Hollowcrest (relic_karnagh.js): Haldis herself, then what holds her, then the thing itself
   boss_hew: ['Stand, damn you!', 'Get back!', 'Off my wall!', 'Not one step!'],
   boss_order: [

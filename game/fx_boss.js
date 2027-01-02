@@ -20,6 +20,8 @@
     boss_thin_knife: { circle: 'arcane/magic-circle:ember', hit: 'derived/void_slash' }, boss_word: { circle: 'arcane/magic-circle:spirit', hit: 'derived/void_slash' }, boss_long_arm: { circle: 'arcane/magic-circle:ember', hit: 'derived/void_slash' },
     boss_cold_knives: { circle: 'arcane/magic-circle:spirit' }, boss_long_shadow: { circle: 'arcane/magic-circle:spirit' }, boss_cry: { circle: 'arcane/magic-circle:spirit' }, boss_lie_down: { circle: 'arcane/magic-circle:spirit' }, boss_evening: { circle: 'arcane/magic-circle:ember' },
     boss_iron_blow: { circle: 'arcane/magic-circle:ember', hit: 'impacts/ground-slam' }, boss_bark: { circle: 'arcane/magic-circle:ember', hit: 'impacts/crit-hit:spirit' }, boss_hew: { circle: 'arcane/magic-circle:ember' }, boss_order: { circle: 'arcane/magic-circle:ember' },
+    boss_flail_blow: { circle: 'arcane/magic-circle:ember', hit: 'impacts/ground-slam' }, boss_gnaw: { circle: 'arcane/magic-circle:ember', hit: 'impacts/blood-splat' }, boss_flail: { circle: 'arcane/magic-circle:ember' }, boss_sweep: { circle: 'arcane/magic-circle:ember' },
+    boss_grab: { circle: 'arcane/magic-circle:ember' }, boss_blight: { circle: 'arcane/magic-circle:ember' }, boss_roots: { circle: 'arcane/magic-circle:ember' }, boss_gulp: { circle: 'arcane/magic-circle:ember' },
     boss_rime: { circle: 'arcane/magic-circle:spirit' }, boss_bar: { circle: 'arcane/magic-circle:spirit' }, boss_chain: { circle: 'arcane/magic-circle:ember' }, boss_big_arm: { circle: 'arcane/magic-circle:ember' }, boss_cold_roar: { circle: 'arcane/magic-circle:spirit' },
     boss_fold: { hit: 'derived/void_slash' }
   };
@@ -160,6 +162,12 @@
       }
       if (kind === 'rime') { const at = 140; k.flash(at, '#bfe4ff', .25); tiles.forEach(([x, y], i) => { const t = at + far([x, y]) * 55; ground(k, x, y, t, 1400, 'rgba(150,210,255,.95)', .9); splash(k, x, y, t, i % 2 ? '#d8f0ff' : '#8fc8ff', 7, 1); });
         foes.forEach((v, i) => k.sheetAt('impacts/crit-hit:spirit', v.x, v.y, { at: k.T(at + 120 + i * 50) })); k.quake(at, 300, 3); k.settle(1200); return k.T(at + 120); }
+      if (kind === 'root') { // it comes up from below, and takes the green with it
+        const at = 120; tiles.forEach(([x, y], i) => { const t = at + (i % 6) * 40; ground(k, x, y, t, 1500, 'rgba(70,58,46,.95)', .9); if (i % 2 === 0) k.sheetAt('derived/bone_spikes', x, y, { at: k.T(t + 40), big: .8 }); splash(k, x, y, t, i % 2 ? '#7a6a52' : '#4a3c2e', 7, .9); });
+        foes.forEach((v, i) => k.sheetAt('impacts/rock-shatter', v.x, v.y, { at: k.T(at + 60 + i * 45), big: .8 })); k.quake(at, 360, 4); k.settle(1000); return k.T(at + 80); }
+      if (kind === 'gulp') { // the lunge, and the jaws
+        const at = 330; k.flash(at, '#3a0a10', .6, 420); tiles.forEach(([x, y]) => { ground(k, x, y, at, 900, 'rgba(120,24,30,.95)', .9); splash(k, x, y, at + 30, '#6a5844', 8, 1.1); });
+        k.sheetAt('impacts/ground-slam', tiles[0][0], tiles[0][1], { at: k.T(at), big: 2 }); k.quake(at, 620, 10); k.settle(1500); return k.T(at + 60); }
       if (kind === 'chain') { // it goes out link by link, and comes back taut
         const v = foes.slice().sort((a, b) => k.dist(u, a) - k.dist(u, b))[0], end = v ? [v.x, v.y] : tiles[tiles.length - 1];
         k.addT(40, 760, (g, p) => { const [hx, hy, R] = heart(k, u), Z = k.pt(end[0], end[1], 0), h = Math.min(1, p * 3), n = 16; g.lineWidth = R * .07; for (let i = 0; i < n * h; i++) { const q = i / n, x = hx + (Z[0] - hx) * q, y = hy + (Z[1] - R * .6 - hy) * q + Math.sin(q * Math.PI) * R * .5 * (1 - Math.min(1, p * 2)); g.globalAlpha = p > .8 ? (1 - p) * 5 : 1; g.strokeStyle = i % 2 ? '#8fa4bd' : '#4a5668'; g.beginPath(); g.ellipse(x, y, R * .16, R * (i % 2 ? .05 : .1), Math.atan2(Z[1] - hy, Z[0] - hx), 0, 7); g.stroke(); } });

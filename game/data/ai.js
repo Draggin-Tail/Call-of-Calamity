@@ -198,7 +198,8 @@ function step(E,u){
     const to={x:end[0],y:end[1]},now=near(t,1),then=near(to,1);if(then>=now)return 0;return (now-then)*(t.hp<t.max*0.5?7:t.hp<t.max*0.75?3:0.5)-P.fall/lvl};
   // will f act, free to move, before u's cast of A lands? STAY: the chance that one who may move is still there
   const STAY=0.4,mayMove=(A,f)=>A.ct>0&&f!==u&&!f.totem&&!f.obj&&!isBlocked(f,'move')&&!(f.st.stun>0||f.st.freeze>0||f.st.mez>0)&&(CR.turn.meterThreshold-f.meter)/sp(f)<LO.castNeed(u,A)/sp(u);
-  const pick=(a,all)=>{const R=LO.resolve(u,AB[a]),list=all.filter(x=>!lofBlock(u,R,u,x.x,x.y)),tn=list.filter(x=>x.st.taunt>0&&x.team!==u.team);return tn.length?tn:list}; // no one spends a turn on a shot the ground stops
+  const pick=(a,all)=>{const R=LO.resolve(u,AB[a]),list=all.filter(x=>!lofBlock(u,R,u,x.x,x.y));if(u.wants&&list.includes(u.wants))return[u.wants]; // a boss set on one of them (boss.js, "The empty belly")
+    const tn=list.filter(x=>x.st.taunt>0&&x.team!==u.team);return tn.length?tn:list}; // no one spends a turn on a shot the ground stops
   // Archer: an arrow is worth what it adds to the next shot, times the shots that can still follow it this turn (it costs 1 AP and lasts the turn). One nock a turn.
   const shotValue=()=>{const A=LO.resolve(u,AB[u.attackId]);let b=0,on=false;for(const t of foes){if(hidden(t))continue;const hit=canHit(u,A,u,t);const v=(est(u.attackId,t)/lvl+rider(A,t)+(est(u.attackId,t)>=t.hp?12:0))*(hit?1:0.5);if(v>b){b=v;on=hit}}return[b,on]};
   const arrowValue=(a,A)=>{if(u.arrowTurn===TURN||u.arrow===A.equip||!LO.shooter(u.wpn))return 0;const was=u.arrow,now=shotValue()[0];u.arrow=A.equip;const [then,on]=shotValue();u.arrow=was;
@@ -418,6 +419,7 @@ function step(E,u){
     if(A.cart){const c=LO.cartOf(u),mates=alive().filter(m=>m.team===u.team&&m!==u&&!m.obj&&!m.totem);if(c&&mates.some(m=>dist(m,c)<=2))continue; // the Carter: bring the cart where her people are
       let best=null,bv=0;for(const k of summonTiles(u,a)){const [x,y]=k.split(',').map(Number),v=(c?2:5)+mates.filter(m=>dist(m,{x,y})===1).length*2+(foes.some(f=>dist(f,{x,y})<=4)?1:0);if(v>bv){bv=v;best=[x,y]}}
       if(best)C.push([bv,()=>summon(u,a,best[0],best[1]),a]);continue}
+    if(A.pickup||A.putdown)continue;
     if(A.revive){for(const c of reviveSpots(u,a)){const w=c.who,v=riseV(A,c);C.push([v,()=>summon(u,a,c.x,c.y),a])}continue}
     if(A.k==='summon'){const pets=units.filter(s=>s.owner===u&&s.hp>0),room=A.minion?LO.minionRoom(units,u)>=A.minion||(A.minion>1&&pets.every(s=>s.minion<2)&&pets.some(s=>s.hp<s.max*0.5)):!pets.length;if(room){const back=A.spot==='back',ts=summonTiles(u,a).map(k=>k.split(',').map(Number)).sort((x,y)=>back?nd(...y)-nd(...x):nd(...x)-nd(...y)),sid=A.summonId||'skeleton',d0=nd(u.x,u.y),sv=sid==='bone_golem'?(d0<=3?26:19):sid==='skeleton_archer'?(d0>6?24:d0>3?22:17):(d0>3&&d0<=6?24:d0<=3?21:20) /* pick the pet that fits: close fight golem, mid skeleton, far archer */*(pets.length?0.8:1);if(ts.length)C.push([sv,()=>summon(u,a,...ts[0]),a])}continue}
     if(A.coat){const v=coatValue(a,A);if(v>0)C.push([v,()=>act(u,a,u),a]);continue}
