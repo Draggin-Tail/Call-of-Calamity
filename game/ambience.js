@@ -4,7 +4,9 @@
    - What drifts in the air, by the map's theme: snow, ash, embers, leaves, pollen, fireflies, dust, and cloud shadows by day.
      Drawn on a small canvas of its own the size of the screen, so the board is never redrawn for it. Off with the effects setting
      and on devices that ask for reduced motion.
-   Never Math.random here: it is the battle's own random. Battle.start({ time: 'Dusk' }) sets the hour. */
+   - The weather, rolled with the hour: rain, storms with lightning, fog, gales, overcast skies, blizzards, sandstorms and ashfalls,
+     each only where it belongs (WEATHER). It darkens or pales the picture and replaces what drifts on a clear day.
+   Never Math.random here: it is the battle's own random. Battle.start({ time: 'Dusk', weather: 'storm' }) sets them. */
 (function () {
   const TAU = Math.PI * 2;
   let seed = (Date.now() ^ 0x5bd1e995) >>> 0;
@@ -18,6 +20,30 @@
   };
   const DARK = { Evening: 1, Dusk: 1, Night: 1 };
   const roll = () => { let n = rnd() * 100; for (const k in HOURS) { n -= HOURS[k][0]; if (n < 0) return k; } return 'Midday'; };
+
+  // ---- the weather ----
+  // wash: the color it lays over the hour's; air: what drifts instead of the clear day's; rain: streaks on a phone screen, wind: their slant;
+  // bank: [color, strength, px a second] of the soft banks that roll by; gust: how much faster the air moves; flash: lightning
+  const SKY = {
+    clear: {},
+    overcast: { wash: [70, 84, 100, .16] },
+    rain: { wash: [44, 62, 88, .22], air: [], rain: 170, wind: .12 },
+    storm: { wash: [24, 34, 62, .34], air: [], rain: 300, wind: .34, flash: 1 },
+    fog: { wash: [176, 190, 198, .17], air: [], bank: ['206,216,222', .46, 9] },
+    gale: { air: [['leaf', 34], ['dust', 14]], gust: 6 },
+    blizzard: { wash: [196, 212, 230, .15], air: [['snow', 170]], gust: 5, bank: ['232,241,250', .2, 120] },
+    sandstorm: { wash: [176, 128, 66, .24], air: [['sand', 150]], gust: 5, bank: ['204,160,98', .42, 150] },
+    ashfall: { wash: [66, 58, 56, .22], air: [['ash', 130], ['ember', 8]], gust: 2, bank: ['120,110,106', .2, 26] }
+  };
+  // chances in 100 by theme; what is left over is a clear sky
+  const GREEN = { overcast: 9, rain: 16, storm: 9, fog: 6, gale: 6 }, WET = { overcast: 8, rain: 18, storm: 9, fog: 15 }, HIGH = { overcast: 9, rain: 13, storm: 11, fog: 8, gale: 9 }, DRY = { sandstorm: 24, overcast: 6 }, BURNT = { ashfall: 28 };
+  const WEATHER = {
+    plains: GREEN, meadow: GREEN, wheat: GREEN, forest: GREEN, deepwood: { overcast: 8, rain: 17, storm: 8, fog: 13 }, marsh: WET, fen: WET, swamp: WET, highland: HIGH, stone: HIGH, ruins: HIGH,
+    city: { overcast: 10, rain: 18, storm: 9, fog: 9 }, camp: GREEN, snow: { blizzard: 24, fog: 7, overcast: 10 }, redrock: DRY, salt: DRY, quarry: DRY, glass: DRY, ash: BURNT, obsidian: BURNT, volcanic: BURNT
+  };
+  const rollSky = th => { let n = rnd() * 100; const W = WEATHER[th] || {}; for (const k in W) { n -= W[k]; if (n < 0) return k; } return 'clear'; };
+  // one see-through color laid over another, as a single color (MOOD holds only one)
+  const over = (base, top) => { if (!top) return base; const b = base ? base.match(/[\d.]+/g).map(Number) : [0, 0, 0, 0], a = top[3] + b[3] * (1 - top[3]); return `rgba(${[0, 1, 2].map(i => Math.round((top[i] * top[3] + b[i] * b[3] * (1 - top[3])) / a)).join(',')},${a.toFixed(3)})`; };
 
   // ---- the air ----
   const UNDER = new Set(['cave', 'crypt', 'chapel', 'counting', 'wardhall', 'parlor', 'greenroom', 'library', 'hall', 'undercroft', 'circle']);
@@ -40,33 +66,38 @@
     pollen: { vy: -3, vx: 7, sway: 12, r: [.8, 1.5], col: ['#fff3c0'], a: .55, glow: 2 },
     firefly: { vy: -2, vx: 2, sway: 26, r: [1.3, 1.9], col: ['#d8ff7a'], a: 1, glow: 5, blink: 1 },
     dust: { vy: 2, vx: 20, sway: 7, r: [.8, 1.6], col: ['#e6d6b4'], a: .45 },
+    sand: { vy: 9, vx: 70, sway: 5, r: [.6, 1.1], col: ['#7d562a', '#f4dcaa'], a: .6, long: 13 },
     mote: { vy: -3, vx: 3, sway: 9, r: [.8, 1.5], col: ['#d9d2bd'], a: .38 },
     leaf: { vy: 23, vx: 17, sway: 20, r: [5, 7.5], col: LEAVES, a: .9 }
   };
 
-  let now = { time: null, air: [], clouds: false }, cv = null, bits = [], shade = [], last = 0, going = false, from = null, was = null;
+  const NONE = { time: null, weather: null, air: [], clouds: false, sky: SKY.clear };
+  let drops = [], rings = [], banks = [], bolt = 0, now = NONE, cv = null, bits = [], shade = [], last = 0, going = false, from = null, was = null;
   const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   const roofed = (bf, key) => !!(bf.shell || bf.rails) || /^(dgm|rm)_/.test(key) || UNDER.has(bf.theme);
 
   const AMB = {
-    HOURS, AIR, KIND, state: () => ({ time: now.time, air: now.air.map(a => a[0]), clouds: now.clouds, shown: !!cv, bits: bits.length }),
+    HOURS, AIR, KIND, SKY, WEATHER, flash() { bolt = -1; }, state: () => ({ time: now.time, weather: now.weather, rain: drops.length, air: now.air.map(a => a[0]), clouds: now.clouds, shown: !!cv, bits: bits.length }),
     // a scene has been set on this ground at this hour
     scene(map, time) { from = { map, time }; },
     // a battle starts on the map just set (setMap); o: Battle.start's own settings
     battle(o) {
       const bf = LOFM || {}, key = MAPKEY, own = !!(ARENA || MOOD || bf.mood), after = from && from.map === key ? from : null; from = null;
       const under = roofed(bf, key);
-      let time = null;
+      let time = null, weather = null;
       if (!own && !under) {
         // the guided first fight is always in clear light
         time = o && HOURS[o.time] ? o.time : o && o.coach ? 'Midday' : after ? (bf.sky && HOURS[after.time] ? after.time : 'Midday') : roll();
-        applySky(Object.assign({}, bf, { sky: true }), time); MOOD = HOURS[time][1];
+        applySky(Object.assign({}, bf, { sky: true }), time); 
+        weather = o && SKY[o.weather] ? o.weather : o && o.coach || after ? 'clear' : rollSky(bf.theme);
+        const w = SKY[weather].wash; MOOD = over(HOURS[time][1], w && [w[0], w[1], w[2], DARK[time] ? w[3] * .5 : w[3]]); // half as strong after dark, or the board is lost
       }
       const dark = !!DARK[time], set = AIR[bf.theme];
-      now = { time, air: ARENA ? [] : under ? [['mote', 16]] : set ? set[dark ? 1 : 0] : [], clouds: !own && !under && !dark && time !== 'Dawn' && CLOUDS.has(bf.theme) };
-      bits = []; shade = []; if (!going) { going = true; tick(performance.now()); }
+      const sky = SKY[weather] || SKY.clear;
+      now = { time, weather, sky, air: sky.air ? sky.air : ARENA ? [] : under ? [['mote', 16]] : set ? set[dark ? 1 : 0] : [], clouds: weather === 'clear' && !dark && time !== 'Dawn' && CLOUDS.has(bf.theme) };
+      bits = []; shade = []; drops = []; rings = []; banks = []; bolt = 0; if (!going) { going = true; tick(performance.now()); }
     },
-    stop() { now = { time: null, air: [], clouds: false }; }
+    stop() { now = NONE; }
   };
   window.AMBIENCE = AMB;
 
@@ -87,9 +118,15 @@
     g.scale(1, .5); const gr = g.createRadialGradient(64, 64, 6, 64, 64, 62); gr.addColorStop(0, 'rgba(6,14,26,1)'); gr.addColorStop(.5, 'rgba(6,14,26,.7)'); gr.addColorStop(1, 'rgba(6,14,26,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
     return pics.cloud = c;
   }
-  const clear = () => { if (cv) { cv.remove(); cv = null; } bits = []; shade = []; was = null; };
+  function bank(col) { // a long soft bank of fog, snow or sand
+    const id = 'bank' + col; if (pics[id]) return pics[id];
+    const c = document.createElement('canvas'); c.width = 256; c.height = 96; const g = c.getContext('2d');
+    for (const [x, y, rx, ry] of [[128, 50, 126, 40], [80, 42, 74, 34], [180, 56, 72, 32], [120, 60, 90, 28]]) { g.save(); g.translate(x, y); g.scale(rx, ry); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(${col},.5)`); gr.addColorStop(.55, `rgba(${col},.24)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(-1, -1, 2, 2); g.restore(); }
+    return pics[id] = c;
+  }
+  const clear = () => { if (cv) { cv.remove(); cv = null; } bits = []; shade = []; drops = []; rings = []; banks = []; was = null; };
   function tick(t) {
-    const board = document.getElementById('cv'), host = document.getElementById('bwo'), some = now.air.length || now.clouds;
+    const board = document.getElementById('cv'), host = document.getElementById('bwo'), S = now.sky, some = now.air.length || now.clouds || S.rain || S.bank;
     if (!some) { clear(); going = false; return; }
     const on = host && board && board.offsetParent && !SCENE && !document.hidden && !calm() && !(window.FX && FX.level === 0);
     if (!on) { clear(); setTimeout(() => tick(performance.now()), 400); return; } // the board is out of sight, a scene plays, or effects are off: look again shortly
@@ -98,7 +135,7 @@
     const dt = Math.min(.08, Math.max(0, (t - last) / 1000)); last = t;
     if (!cv) { cv = document.createElement('canvas'); cv.id = 'ambience'; cv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1'; host.appendChild(cv); }
     const w = host.clientWidth, h = host.clientHeight, d = Math.min(2, window.devicePixelRatio || 1), W = Math.round(w * d), H = Math.round(h * d); if (!w || !h) return;
-    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; bits = []; shade = []; }
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; bits = []; shade = []; drops = []; rings = []; banks = []; }
     // the air belongs to the place, so it goes along when the board is dragged
     const sc = document.getElementById('bw'), sx = sc.scrollLeft, sy = sc.scrollTop, mx = was ? was[0] - sx : 0, my = was ? was[1] - sy : 0; was = [sx, sy];
     const k = Math.min(2, Math.max(.7, Math.sqrt(w * h / 300000)));
@@ -106,14 +143,36 @@
     if (now.clouds && !shade.length) for (let i = 0; i < 2; i++) shade.push({ x: w * (i * .9 + rnd() * .4), y: h * (.2 + .45 * i + rnd() * .15), s: 300 + rnd() * 160, v: 9 + rnd() * 5 });
     const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
     for (const c of shade) { c.x += c.v * dt + mx; c.y += my; const s = c.s; if (c.x > w + s) { c.x = -s; c.y = h * (.15 + rnd() * .7); } else if (c.x < -s * 1.2) c.x = w + s * .9; g.globalAlpha = .24; g.drawImage(cloud(), c.x - s / 2, c.y - s / 4, s, s / 2); }
+    const gust = (S.gust || 1) * (S.gust > 3 ? .8 + .35 * Math.sin(t / 2300) : 1);
+    if (S.bank) {
+      const [col, a, v] = S.bank; if (!banks.length) for (let i = 0; i < 7; i++) banks.push({ x: rnd() * w * 1.6 - w * .3, y: h * (i + rnd() * .6) / 7, s: w * (1 + rnd() * .7), q: .6 + rnd() * .8 });
+      for (const c of banks) { const H2 = c.s * .42; c.x += v * c.q * dt + mx; c.y += my; if (c.x > w) c.x = -c.s; else if (c.x < -c.s * 1.05) c.x = w - 1; if (c.y > h) c.y = -H2; else if (c.y < -H2) c.y = h; g.globalAlpha = a * (.8 + .2 * Math.sin(t / 2600 + c.q * 9)); g.drawImage(bank(col), c.x, c.y, c.s, H2); }
+    }
+    if (S.rain) {
+      if (!drops.length) for (let i = 0; i < Math.round(S.rain * k); i++) drops.push({ x: rnd() * w * 1.4 - w * .4, y: rnd() * h, q: .7 + rnd() * .6 });
+      g.globalAlpha = 1; g.lineCap = 'round';
+      for (const far of [1, 0]) { // the far drops thin and faint, the near ones longer
+        g.strokeStyle = far ? 'rgba(190,212,236,.3)' : 'rgba(214,230,248,.5)'; g.lineWidth = far ? .8 : 1.2; g.beginPath();
+        for (const b of drops) { if ((b.q < 1) !== !!far) continue; const v = 760 * b.q, L = 17 * b.q; b.y += v * dt + my; b.x += v * S.wind * dt + mx; if (b.y > h + 20) { b.y = -20 - rnd() * 40; b.x = rnd() * w * 1.4 - w * .4; } else if (b.y < -70) b.y = h; if (b.x > w + 20) b.x -= w * 1.4; else if (b.x < -w * .5) b.x += w * 1.4; g.moveTo(b.x, b.y); g.lineTo(b.x - L * S.wind, b.y - L); }
+        g.stroke();
+      }
+      // drops break on the tiles themselves, never on the dark round the board
+      const H0 = typeof HITS !== 'undefined' ? HITS : []; for (let n = S.rain * k * dt * .4; H0.length && (n >= 1 || rnd() < n); n--) { const q = H0[Math.floor(rnd() * H0.length)], a = rnd() * TAU, e = rnd() * .6 * (ZEFF || 1) * 14; rings.push({ x: board.offsetLeft + q.cx + Math.cos(a) * e, y: board.offsetTop + q.cy + Math.sin(a) * e * .5, t }); }
+      rings = rings.filter(c => t - c.t < 360); g.strokeStyle = '#dcebfa'; g.lineWidth = 1;
+      for (const c of rings) { const x = c.x - sx, y = c.y - sy, q = (t - c.t) / 360; if (x < 0 || y < 0 || x > w || y > h) continue; g.globalAlpha = .6 * (1 - q); g.beginPath(); g.ellipse(x, y, 1 + 5 * q, .5 + 2.5 * q, 0, 0, TAU); g.stroke(); }
+    }
+    if (S.flash) { // sheet lightning: one soft swell of light and a fainter one behind it, far apart; no bolt, which would look like somebody's spell
+      if (!bolt) bolt = t + 2500 + rnd() * 3000; else if (bolt < 0) bolt = t; const q = (t - bolt) / 900;
+      if (q > 1) bolt = t + 8000 + rnd() * 9000; else if (q >= 0) { const a = q < .1 ? q / .1 : q < .45 ? 1 - (q - .1) / .35 : q < .55 ? (q - .45) * 4 : .4 * (1 - q) / .45; g.globalAlpha = .3 * a; g.fillStyle = '#dfe9ff'; g.fillRect(0, 0, w, h); }
+    }
     const sec = t / 1000, M = 20, wrap = (v, n) => ((v + M) % (n + 2 * M) + n + 2 * M) % (n + 2 * M) - M;
     for (const b of bits) {
-      const K = b.K; b.y = wrap(b.y + K.vy * b.q * dt + my, h); b.x = wrap(b.x + K.vx * b.q * dt + mx, w);
+      const K = b.K; b.y = wrap(b.y + K.vy * b.q * dt + my, h); b.x = wrap(b.x + K.vx * gust * b.q * dt + mx, w);
       const s = Math.sin(sec * .9 * b.q + b.p), x = b.x + s * K.sway, y = b.y + (K.blink && K.vy > -10 ? Math.cos(sec * .7 * b.q + b.p * 2) * K.sway * .6 : 0);
       g.globalAlpha = K.a * (K.blink ? Math.max(0, .5 + .6 * Math.sin(sec * 1.7 * b.q + b.p * 3)) : 1); if (g.globalAlpha < .02) continue;
       const r = b.r * (K.glow || 1);
       if (b.leaf) { g.save(); g.translate(x, y); g.rotate(s * 1.1 + b.p); g.scale(1, .35 + .65 * Math.abs(Math.cos(sec * 1.6 * b.q + b.p))); g.drawImage(b.im, -r, -r, 2 * r, 2 * r); g.restore(); }
-      else g.drawImage(b.im, x - r, y - r, 2 * r, 2 * r);
+      else g.drawImage(b.im, x - r * (K.long || 1), y - r, 2 * r * (K.long || 1), 2 * r);
     }
     g.globalAlpha = 1;
   }

@@ -279,6 +279,7 @@ body{display:block}
 <div id="setup"><div><h2>Choose parties</h2>
   <p style="color:var(--dim);font-size:13px;margin:0 0 10px">Open a unit's Loadout to pick a secondary class, passives and gear. Hold any item to read what it does.</p>
   <label style="display:block;margin:0 0 10px;color:var(--dim);font-size:13px">Map <select id="mapSel"></select></label>
+  <label style="display:block;margin:0 0 10px;color:var(--dim);font-size:13px">Time <select id="hourSel"></select> Weather <select id="skySel"></select></label>
   <div id="setupBody"></div>
   <button class="a end" style="width:100%" onclick="begin()">Start battle</button></div></div>
 
@@ -613,7 +614,7 @@ function buildSetup(){
   }).join('')).join('');
 }
 const readBuild=(t,i)=>({primary:$('pr'+t+i).value,secondary:$('sc'+t+i).value||null,passives:[...Array(BLD.passiveSlots)].map((_,k)=>$('pa'+t+i+k).value||null),gear:Object.fromEntries(BLD.equipmentSlots.map(sl=>[sl,$('g'+t+i+sl).value||null]))});
-function begin(){BATTLE=null;setMap($('mapSel').value);if(window.AMBIENCE)AMBIENCE.battle();party={P:[0,1,2].map(i=>readBuild('P',i)),E:[0,1,2].map(i=>readBuild('E',i))};$('setup').style.display='none';start()}
+function begin(){BATTLE=null;setMap($('mapSel').value);if(window.AMBIENCE)AMBIENCE.battle({time:$('hourSel').value,weather:$('skySel').value});party={P:[0,1,2].map(i=>readBuild('P',i)),E:[0,1,2].map(i=>readBuild('E',i))};$('setup').style.display='none';start()}
 // Objectives: rout (default, defeat all) | leader (defeat the marked foe) | survive N rounds | reach a zone | hold a zone for N rounds. Any of them may have a round limit (a loss when passed).
 // A round is one turn for each party member (counted from the party's own turns), so it reads the same however fast anyone is.
 // spec: {type, turns, limit, leader:enemyIndex, zone:'centre'|'enemy_camp'|'player_camp', size, tiles:[[x,y]], label}
@@ -3727,6 +3728,7 @@ document.addEventListener('contextmenu',e=>{if(e.target.closest('#why'))closeWhy
 document.addEventListener('click',e=>{
   if(Date.now()<suppress||e.target.closest('.dis')){e.stopPropagation();e.preventDefault()}
 },true);
+if(window.AMBIENCE){const cap=k=>k[0].toUpperCase()+k.slice(1);$('hourSel').innerHTML=opt('','Any','')+Object.keys(AMBIENCE.HOURS).map(k=>opt(k,k,'')).join('');$('skySel').innerHTML=opt('','Any','')+Object.keys(AMBIENCE.SKY).map(k=>opt(k,cap(k),'')).join('')}
 $('mapSel').innerHTML=opt('','Default map','')+Object.entries(GD.maps||{}).filter(([k,m])=>!m.arena&&!m.scene&&!m.staged).map(([k,m])=>opt(k,m.name||k,'')).join('');
 buildSetup();
 

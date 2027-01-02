@@ -6,8 +6,8 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
   const b=await chromium.launch(),errs=[];
   const open=async o=>{const p=await b.newPage(Object.assign({viewport:{width:390,height:780},deviceScaleFactor:2,hasTouch:true},o));p.on('pageerror',e=>errs.push(String(e)));await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(2500);return p};
   const p=await open();
-  const start=(q,map,time)=>q.evaluate(([map,time])=>{const sh=document.getElementById('shell');if(sh)sh.style.display='none';Battle.start({map,time});return {st:AMBIENCE.state(),mood:MOOD}},[map,time]);
-  const pick=await p.evaluate(()=>{const M=GAME_DATA.maps,f=(t,re)=>Object.keys(M).find(k=>M[k].theme===t&&re.test(k)&&!M[k].mood&&!M[k].shell&&!M[k].sky&&!M[k].arena);return {snow:f('snow',/^pl_/),forest:f('forest',/^pl_/),fen:f('fen',/^pl_/),plains:f('plains',/^pl_/),volcanic:f('volcanic',/./),crypt:f('crypt',/^dgm_/),own:Object.keys(M).find(k=>M[k].mood&&/^first_/.test(k)),sky:Object.keys(M).find(k=>M[k].sky&&M[k].theme==='plains')}});
+  const start=(q,map,time,weather='clear')=>q.evaluate(([map,time,weather])=>{const sh=document.getElementById('shell');if(sh)sh.style.display='none';Battle.start({map,time,weather});return {st:AMBIENCE.state(),mood:MOOD}},[map,time,weather]);
+  const pick=await p.evaluate(()=>{const M=GAME_DATA.maps,f=(t,re)=>Object.keys(M).find(k=>M[k].theme===t&&re.test(k)&&!M[k].mood&&!M[k].shell&&!M[k].sky&&!M[k].arena);return {snow:f('snow',/^pl_/),forest:f('forest',/^pl_/),fen:f('fen',/^pl_/),plains:f('plains',/^pl_/),volcanic:f('volcanic',/./),crypt:f('crypt',/^dgm_/),salt:f('salt',/^pl_/),ash:f('ash',/^pl_/),own:Object.keys(M).find(k=>M[k].mood&&/^first_/.test(k)),sky:Object.keys(M).find(k=>M[k].sky&&M[k].theme==='plains')}});
   const cases=[['snow','Morning','snow'],['forest','Afternoon','leaf'],['fen','Night','firefly'],['plains','Midday','pollen'],['plains','Dusk','firefly'],['volcanic','Evening','ember'],['crypt',null,'mote']];
   for(const [t,time,air] of cases){
     const r=await start(p,pick[t],time);ok(r.st.air.includes(air)&&(r.st.time||null)===time,t+' at '+time+': '+air+' ('+JSON.stringify(r.st)+')');
@@ -15,6 +15,13 @@ let fails=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fails++};
     if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/amb_'+t+'_'+(time||'under')+'.png'});
   }
   ok(await p.evaluate(()=>getComputedStyle(document.getElementById('ambience')).pointerEvents)==='none','taps go through it');
+  for(const [t,time,w] of [['plains','Midday','rain'],['plains','Evening','storm'],['fen','Morning','fog'],['forest','Afternoon','gale'],['snow','Midday','blizzard'],['salt','Afternoon','sandstorm'],['ash','Midday','ashfall'],['plains','Night','storm'],['plains','Midday','overcast']]){
+    const r=await start(p,pick[t],time,w);await p.waitForTimeout(1300);const st=await p.evaluate(()=>AMBIENCE.state());
+    ok(r.st.weather===w&&!st.clouds&&(w==='overcast'||st.shown)&&(!/rain|storm$/.test(w)||w==='sandstorm'||st.rain>50),w+' over '+t+' at '+time+' ('+r.mood+')');
+    const al=r.mood?+r.mood.match(/[\d.]+/g)[3]:0;ok(al<.5,w+': the board stays clear enough to read ('+al+')');
+    if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/sky_'+w+'_'+time+'.png'});
+  }
+  ok(await p.evaluate(()=>{const W=AMBIENCE.WEATHER,S=AMBIENCE.SKY;return Object.values(W).every(o=>Object.keys(o).every(k=>S[k])&&Object.values(o).reduce((a,b)=>a+b,0)<=50)&&!W.snow.rain&&!W.salt.rain}),'every weather is known, at least half the days are clear, no rain on snow or salt');
   const own=await start(p,pick.own,'Night');ok(own.st.time===null&&own.mood===await p.evaluate(k=>GAME_DATA.maps[k].mood,pick.own),'ground with its own light keeps it');
   ok((await p.evaluate(k=>{AMBIENCE.scene(k,'Dusk');Battle.start({map:k});return AMBIENCE.state().time},pick.sky))==='Dusk','a fight after a scene keeps the scene\'s hour');
   ok((await p.evaluate(k=>{Battle.start({map:k,coach:{get(){return null},mark(){},skip(){}}});return AMBIENCE.state().time},pick.plains))==='Midday','the guided first fight is in clear light');
