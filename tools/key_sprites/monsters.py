@@ -40,9 +40,9 @@ LOOKS = {'dire_wolf': ('four', 1.65), 'snow_wolf': ('four', 1.75), 'shadow_wolf'
          'watching_eye': ('wing', 1.6), 'storm_eye': ('wing', 1.55), 'radiant_eye': ('wing', 1.35),
          'mimic': ('chest', 1.65), 'iron_mimic': ('chest', 1.6), 'gilded_mimic': ('chest', 1.65)}
 # the Heralds' and the Vigil's demons and angels (design/art_prompts_heralds_vigil.md in the Project)
-BOSSES = {'karnagh': ('two', 3.2), 'sel_vaurith': ('two', 3.2), 'oth_merrow': ('two', 3.1), 'morgrath': ('two', 3.2), 'dravenna': ('float', 3.3), 'ysmerel': ('two', 3.2), 'iriel': ('float', 3.3)}
+BOSSES = {'karnagh': ('two', 3.2), 'sel_vaurith': ('two', 3.2), 'oth_merrow': ('two', 3.1), 'morgrath': ('two', 3.2), 'dravenna': ('float', 3.3), 'ysmerel': ('two', 3.2), 'iriel': ('float', 3.3), 'uhl': ('float', 3.5)}
 LOOKS.update(BOSSES)
-SHADE = {'maw_horror': 14, 'void_maw': 14, 'fungal_maw': 14}     # sheets with a shadow on the ground: how green a pixel may be before it is background
+SHADE = {'maw_horror': 14, 'void_maw': 14, 'fungal_maw': 14, 'uhl': 105, 'uhl_sp': 105}     # sheets with a shadow on the ground: how green a pixel may be before it is background
 WOLVES = ('dire_wolf', 'snow_wolf', 'shadow_wolf', 'spirit_warder')
 HOVER = .55      # how high a flier hangs, in tile radii
 LOW = {'imp': .1, 'storm_imp': .1, 'venom_imp': .1, 'watching_eye': .15, 'storm_eye': .2, 'radiant_eye': .25}     # the bigger ones hang lower, or they seem to be in the hex behind
@@ -281,6 +281,16 @@ def build(k, kind, high):
         p[..., 3][m] = 0
         biggest(p)
         warm(boss)
+    if k == 'uhl':
+        for r, q in ((r, q) for r in range(4) for q in range(4)):      # a feather from the next square; the specials came with redder antlers
+            p = boss[r][q]
+            lab, _ = nd.label(nd.binary_dilation(p[..., 3] > 0, iterations=4))
+            p[..., 3][lab != np.bincount(lab[p[..., 3] > 0]).argmax()] = 0
+            match(p, c[r // 2 * 2][0])
+        for p in (p for row in c + boss for p in row):                 # the background's pink, in his antlers and between the feathers
+            x = p[..., :3].astype(float)
+            ex = np.maximum(np.minimum(x[..., 0], x[..., 2]) - x[..., 1] - 6, 0)
+            p[..., 0], p[..., 2] = x[..., 0] - ex * .6, x[..., 2] - ex
     if k == 'ysmerel':
         for p in (p for row in boss for p in row):       # a ribbon's end from the next square, streaks
             biggest(p)

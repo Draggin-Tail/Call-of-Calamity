@@ -404,8 +404,7 @@
   // with the same keys as the human art. RACE_ART lists the classes that have it (both sexes); any other class shows the human art.
   const ELF_BOARD = ['squire', 'scout', 'acolyte', 'apprentice', 'warrior', 'sentinel', 'bulwark', 'rogue', 'monk', 'berserker', 'archer', 'marksman', 'tracker', 'cleric', 'druid', 'shaman'];
   // the dwarves' (2027-01-01): every class but the six still to be drawn, which borrow the human's
-  const DWARF_BUST = GAI_CLS.filter(k => !['siegebreaker', 'zen_archer', 'beastlord', 'ascetic', 'inquisitor', 'stormcaller'].includes(k));
-  const RACE_ART = { wood_elf: { board: ELF_BOARD, bust: GAI_CLS }, dwarf: { board: [], bust: DWARF_BUST } }; // wood elf busts: all 36 classes, drawn by Google (design/art_replacement_google.md)
+  const RACE_ART = { wood_elf: { board: ELF_BOARD, bust: GAI_CLS }, dwarf: { board: [], bust: GAI_CLS } }; // busts: all 36 classes, drawn by Google (design/art_replacement_google.md)
   // the art folder-and-key for a unit of this race: '<race>/<key>' where the race has that class (kind 'board' or 'bust'), else the key
   // Races whose new art isn't drawn yet borrow it, so nobody clashes on the board (user, 2026-12-31): elves the wood elves', the rest the humans'. Drop a race here when its own art is in.
   const STAND_IN = { high_elf: 'wood_elf', dark_elf: 'wood_elf', dwarf: 'human', orc: 'human', goblin: 'human' }, standIn = race => STAND_IN[race] || race;

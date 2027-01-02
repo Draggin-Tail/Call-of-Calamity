@@ -51,7 +51,7 @@
     { say: 'boss', text: 'There is no tomorrow to get ready for. Lie down. I will stay until you are all asleep.' }] };
 
   // ---- the fight ----
-  // art: Uhl wears a stand-in until his sheets come (skin 'uhl' in sprites.js is all it takes).
+  // art: sheets 'uhl' and 'uhl_sp' (sprites.js); the wraith if they are ever missing.
   const drawn = window.SPR && SPR.hasMon && SPR.hasMon('uhl');
   D.bosses.uhl = {
     name: 'Vesk, the Dusk-Crier', class: 'cleric', map: 'boss_pass', forms: true, slows: 0.08, recover: 1, testLevel: 40, partyLv: 40, testGear: 9, gear: 9,
