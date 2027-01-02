@@ -391,12 +391,13 @@ const PICS={t:[6,.2,(E,r)=>(TREES[E.theme]||(WET.has(E.theme)?WETT:r=>{const k=r
   s:[4,.24,E=>['candles',DARK.has(E.theme)?[2,3]:[0,1]],{sh:.42,nf:1,glow:[2.3,1.2,'255,190,100',.36]}],j:[4,.42,(E,r)=>against(E)?null:['throne',DARK.has(E.theme)?[3]:E.theme==='city'?[2]:[0,1]],{sh:.85,nf:1}],Z:[4,.4,E=>against(E)?null:'cupboard',{sh:.95,nf:1}],
   P:[4,.4,(E,r)=>COURT.has(E.theme)?'armchair':r()<.6?'chair':'stool',{sh:.5}],N:[4,.5,()=>'broken_arch',{sh:.95}],
   // the two relic boss fights: a broken lamp-pillar (whole ones are drawn by boss.js), what is left of Harrowmere's houses, what the healed left at the well, the saint's bowl and the Lamplighter's lamp
+  stair_column:[4,.45,()=>['column',[0]],{sh:.75,dark:1,nf:1}], // one and the same column each time (the Stair Bull's floor)
   lamp_ruin:[4,.3,()=>['lamp_pillar',[3]],{sh:.9,nf:1}],ruin_corner:[4,.95,()=>['burned_house',[0]],{sh:1.3}],ruin_hearth:[4,.5,()=>['burned_house',[1]],{sh:1}],ruin_door:[4,.6,()=>['burned_house',[2]],{sh:.9}],ruin_heap:[4,.75,()=>['burned_house',[3]],{sh:1.2}],
   left_behind:[4,.3,E=>['left_behind',[((E.x>>1)+E.y)%4]],{sh:.5}],bowl_spilt:[4,.25,()=>['relic_things',[1]],{sh:.4,nf:1}],lamp_fallen:[4,.25,()=>['relic_things',[3]],{sh:.4,nf:1,glow:[.3,.7,'90,150,255',.35]}]};
 // the Pilgrim's Well, one letter a state: 0 dry, 1 still black water, 2 running over, 3 lit from below
 for(const i of [0,1,2,3])PICS['holy_well'+i]=[4,.72,()=>['holy_well',[i]],Object.assign({sh:1.1,nf:1},i===3?{glow:[1.4,1.9,'120,205,255',.5]}:i===2?{glow:[1,1.5,'120,205,255',.22]}:{})];
 const POOL=2.18; // a pool seven hexes wide, against a fountain on one
-const HIGH={hay_cart:4.6,brazier_cold:4.4,elk:3.6,elk_up:3.6,elk_bull:3.6,'{':4.6,1:3.6,2:3,3:4,4:4,t:6.7,T:7,'^':8.4,d:4.7,e:4.4,n:4.1,'<':4.1,L:4.1,z:4.6,o:4.8,S:3.7,i:3.6,p:3.3,H:3,N:3.6,ruin_corner:3.7,ruin_hearth:4,ruin_door:3.6}; // letters that stand over a person's head: how high
+const HIGH={hay_cart:4.6,brazier_cold:4.4,elk:3.6,elk_up:3.6,elk_bull:3.6,'{':4.6,1:3.6,2:3,3:4,4:4,t:6.7,T:7,'^':8.4,d:4.7,e:4.4,n:4.1,'<':4.1,L:4.1,z:4.6,stair_column:4.6,o:4.8,S:3.7,i:3.6,p:3.3,H:3,N:3.6,ruin_corner:3.7,ruin_hearth:4,ruin_door:3.6}; // letters that stand over a person's head: how high
 for(const k in PICS){const h=HIGH[k]||(k==='c'?3.3:2.8);PICS[k].box=[k==='T'||k==='^'?4.8:k==='t'?4:k==='d'?3.1:k==='e'?2.5:k==='{'||k==='hay_cart'||k==='brazier_cold'?3.1:'234'.includes(k)?2.8:k==='c'?2.4:k==='H'?1.9:k==='N'?2:/^elk/.test(k)?2.6:/^ruin/.test(k)?2.6:/^holy/.test(k)?2.2:1.6,h+.2,1.1]}
 // paints letter k's picture; false when it has none ready
 // a strip's picture for the way the thing faces: [frame, mirrored]

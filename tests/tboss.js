@@ -6,15 +6,15 @@ let fails=0;const ok=(n,c,info)=>{console.log((c?'PASS ':'FAIL ')+n+(c||info===u
 await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(2500);
 await p.evaluate(()=>{window.ai=async()=>{};window.FX=null;GAME_DATA.combatRules.ai.thinkDelayMs=0;Math.random=()=>0.5;
   window.go=()=>{const s=BOSS.fight('stair_bull');s.hideOverlay=true;delete s.coach;Battle.start(s);const u=units.find(q=>q.bossDef);
-    units.forEach(q=>q.crit=null);return{u,party:mineU(),pillar:(x,y)=>units.find(q=>q.obj==='pillar'&&q.x===x&&q.y===y)}};
+    units.forEach(q=>q.crit=null);return{u,party:mineU(),pillar:(x,y)=>ROCKS.includes(x+','+y)&&PROPS[x+','+y]==='stair_column'}};
   window.P=(u,x,y)=>{u.x=x;u.y=y};
   window.turn=u=>{active=u;spent=0;bonus=0;u.cd={};u.team=u.baseTeam;u.hasMovedThisTurn=false;u.rushWait=0};
   // the party far from the lane under test
   window.park=party=>party.forEach((q,i)=>P(q,3+i,11))});
 const run=fn=>p.evaluate(fn);
 
-let r=await run(()=>{const g=go(),u=g.u;return{n:u.n,hp:u.hp,lvl:u.lvl,pl:g.party.map(q=>q.lvl),pillars:units.filter(q=>q.obj==='pillar').length,obj:objText(),ab:u.ab,floor:u.bossFloor,max:u.max}});
-ok('the fight starts with the Bull, four level-8 allies and five pillars',r.n==='The Stair Bull'&&r.lvl===8&&r.pillars===5&&r.pl.join()==='8,8,8,8'&&/Stair Bull/.test(r.obj),r);
+let r=await run(()=>{const g=go(),u=g.u;return{n:u.n,hp:u.hp,lvl:u.lvl,pl:g.party.map(q=>q.lvl),pillars:GAME_DATA.bosses.stair_bull.pillars.filter(([x,y])=>g.pillar(x,y)).length,objs:units.filter(q=>q.obj).length,obj:objText(),ab:u.ab,floor:u.bossFloor,max:u.max}});
+ok('the fight starts with the Bull, four level-8 allies and seven pillars',r.n==='The Stair Bull'&&r.lvl===8&&r.pillars===7&&r.objs===0&&r.pl.join()==='8,8,8,8'&&/Stair Bull/.test(r.obj),r);
 ok('the Bull has a floor at two thirds health and only its first skills',r.floor===Math.ceil(r.max*0.67)&&r.ab.join()==='m_great_cleave,boss_toss',r);
 
 // Pace and the new skills
@@ -44,11 +44,11 @@ r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;park(g.party);P(u,4,2);P(w,
 ok('stepping out of the lane avoids it',r.lost===0,r);
 
 // Pillars
-r=await run(()=>{const g=go(),u=g.u;park(g.party);const pil=g.pillar(4,6);let hit=null;
+r=await run(()=>{const g=go(),u=g.u;park(g.party);let hit=null;
   for(let y=4;y<6&&!hit;y++)for(let x=2;x<7&&!hit;x++)for(let d=0;d<6&&!hit;d++){const l=BOSS.lane(u,x,y,d,6),e=l[l.length-1];if(l.length>1&&e&&e[0]===4&&e[1]===6)hit={x,y,d,lane:l}}
   if(!hit)return{d:'none'};P(u,hit.x,hit.y);const d=hit.d,lane=hit.lane,from=hit.x+','+hit.y;u.cast={a:'boss_rush',t:null,tile:null,meter:0,need:80,boss:{d}};resolveCast(u);
-  return{d,last:lane[lane.length-1].join(),gone:pil.hp<=0,stun:u.st.stun,at:u.x+','+u.y,from}});
-ok('a lane ends at a pillar; charging into it breaks the pillar and stuns the Bull',r.last==='4,6'&&r.gone&&r.stun===1&&r.at!=='4,6'&&r.at!==r.from,r);
+  return{d,last:lane[lane.length-1].join(),stands:g.pillar(4,6),stun:u.st.stun,at:u.x+','+u.y,from}});
+ok('a lane ends at a pillar; charging into it stuns the Bull, and the pillar stands',r.last==='4,6'&&r.stands&&r.stun===1&&r.at!=='4,6'&&r.at!==r.from,r);
 
 // What holds it
 r=await run(async()=>{const g=go(),u=g.u,[w]=g.party;park(g.party);P(u,4,2);P(w,4,5);turn(u);await BOSS.turn(u);cancelCast(u);

@@ -106,6 +106,8 @@
         laid(weather, time);
       } else if (told && !under && !ARENA) { weather = told; time = after.time; laid(told, 'Night'); }
       const dark = !!DARK[time], set = AIR[bf.theme];
+      // a map can name its own weather and hour (`weather`, `hour`): a boss's storm
+      if (bf.weather && SKY[bf.weather] && own && !under && !ARENA && !told) { weather = bf.weather; time = bf.hour || null; laid(weather, 'Night'); }
       const sky = SKY[weather] || SKY.clear;
       now = { time, weather, sky, air: sky.air ? sky.air : ARENA ? [] : under ? [['mote', 16]] : set ? set[dark ? 1 : 0] : [], clouds: weather === 'clear' && !dark && time !== 'Dawn' && CLOUDS.has(bf.theme) };
       reset(); go();

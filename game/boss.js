@@ -8,7 +8,8 @@
   const DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
   let B = null; // { u, def, phase }
 
-  const isPillar = o => !!o && o.obj === 'pillar';
+  // The boss's pillars are columns of the map itself (rocks with a prop, data/bosses.js): nothing can target or break them (user, 2027-01-02).
+  const isPillar = (x, y) => !!(B && B.def.pillars) && B.def.pillars.some(p => p[0] === x && p[1] === y);
   // The hexes a rush from (x,y) in direction d crosses: straight until the map, rock or a ledge it cannot climb stops it.
   // A pillar is the last hex of the lane.
   function lane(u, x, y, d, len) {
@@ -16,9 +17,9 @@
     for (let i = 0; i < len; i++) {
       q += DIRS[d][0]; r += DIRS[d][1];
       const [nx, ny] = fromCube(q, r);
-      if (!inb(nx, ny) || ROCKS.includes(nx + ',' + ny) || Math.abs(TER.cliff(px, py, nx, ny)) > jumpOf(u)) break;
+      if (!inb(nx, ny) || ROCKS.includes(nx + ',' + ny) && !isPillar(nx, ny) || Math.abs(TER.cliff(px, py, nx, ny)) > jumpOf(u)) break;
       out.push([nx, ny]); px = nx; py = ny;
-      if (isPillar(at(nx, ny))) break;
+      if (isPillar(nx, ny)) break;
     }
     return out;
   }
@@ -783,8 +784,7 @@
       return { map: def.map, playerBuilds: builds, enemyBuilds: [Object.assign({}, toBuild(def.class), { name: def.name, level })],
         objective: { type: 'leader', leader: 0 }, extras: BOSS.extras(id, how) };
     },
-    extras(id, how) { const def = defs()[id], L = def.lamps; return { boss: Object.assign({ id }, how), objects: (def.pillars || []).map((at, i) => ({ id: 'pillar' + i, name: 'Stair Pillar', kind: 'pillar', at, hp: def.pillarHp }))
-      .concat(L ? L.at.map((at, i) => ({ id: 'lamp' + i, name: L.name, kind: 'lamp', at, hp: L.hp })) : []) }; },
+    extras(id, how) { const def = defs()[id], L = def.lamps; return { boss: Object.assign({ id }, how), objects: L ? L.at.map((at, i) => ({ id: 'lamp' + i, name: L.name, kind: 'lamp', at, hp: L.hp })) : [] }; },
     // How much harder than the fight it was tuned as (testLevel, testGear units of 4). Monsters wear no gear and gear grows about twice as
     // fast as units, so the boss makes up the difference; its health also follows the number of party members fielded.
     scale(def, level, size) {
@@ -955,8 +955,7 @@
       const sx = u.x, sy = u.y; let end = [sx, sy], stunned = false;
       for (const [x, y] of tiles) {
         const o = at(x, y);
-        if (isPillar(o)) {
-          o.hp = 0; onDeath(o, u, c.a);
+        if (isPillar(x, y)) {
           u.selfStun = true; u.st.stun = R.stun; u.selfStun = false; stunned = true; // the pillar is the one thing that can
           say(`${u.n} crashes into the pillar and is stunned!`); EV({ ev: 'crash', actor: u.n });
           break;
