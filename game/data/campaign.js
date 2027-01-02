@@ -1129,7 +1129,7 @@
     const e = C.ENCOUNTERS[encId]; if (!e) return null;
     const o = e.options ? e.options.find(x => x.id === optionId) : e; if (!o) return null;
     return { map: e.map, swap: !!(e.swap || o.swap), name: e.name, rec: e.rec, level: e.rec, objective: o.objective || e.objective || null, reward: o.reward || e.reward, standing: o.standing || null,
-      extras: e.extras || null, positions: e.positions || null, closeFoe: !!e.closeFoe, firstStrike: e.firstStrike || null, partyLimit: e.partyLimit || 0, scatter: e.scatter || 0, // favor fights (favor_fights.js)
+      extras: e.extras || null, positions: e.positions || null, closeFoe: !!e.closeFoe, firstStrike: e.firstStrike || null, wounded: e.wounded || 0, partyLimit: e.partyLimit || 0, scatter: e.scatter || 0, // favor fights (favor_fights.js)
       builds: C.scaleEnemies(e, o).map((u, i) => ({ id: 'e' + (i + 1), race: e.arena || e.wander ? u.race : C.enemyRace(u, o.enemyFaction, fightPlace(encId, e), raceRoll(encId + '|' + i + '|' + (u.name || ''))), level: (e.rec || 1) + (u.up || 0), dread: u.dread || 0, name: u.name || G().classes[u.primary].name, sex: C.enemySex(encId, e, u, i), faction: o.enemyFaction, primary: u.primary, secondary: u.secondary || null, passives: u.passives || [],
         gear: LO().cleanGear(u.primary, u.gear || LO().defaultGear(u.primary), u.passives || []) })) };
   };
