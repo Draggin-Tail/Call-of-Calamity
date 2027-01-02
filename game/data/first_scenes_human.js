@@ -29,7 +29,7 @@
     Object.assign(C.FIRST_KIT, { dress, one, opt, come, look, SEAM, zone, roadTo, beast });
 
     // ===================================================== The Crownlands =====================================================
-    zone('golden_reach', { fight: true, map: dress('first_golden_reach', 'golden_reach', { '5,7': 'hay_cart' }), name: 'Debt-collectors', faction: 'outlaws', text: 'Up you get, lads.',
+    zone('golden_reach', { fight: true, guided: true, map: dress('first_golden_reach', 'golden_reach', { '5,7': 'hay_cart' }), name: 'Debt-collectors', faction: 'outlaws', text: 'Up you get, lads.',
       foes: [man('rogue', 'Debt-Collector'), man('squire', 'Hired Fist'), man('scout', 'Ledger Lookout')],
       P: [[3, 10], [2, 10], [3, 11], [2, 11], [1, 10], [1, 11], [0, 10], [0, 11]], E: [[5, 8], [4, 8], [6, 6], [6, 8], [4, 6], [7, 6], [3, 7], [7, 8]] }, {
       from: [0, 11], foes: { face: 'down' }, lead: 'Collector',
