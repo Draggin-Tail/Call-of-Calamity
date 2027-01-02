@@ -270,7 +270,14 @@ body.campaign #top .skirm{display:none}
 #rare .rare-b{flex:0 1 auto;min-height:0;font-size:14px}.rare-f{font-style:italic;margin-bottom:4px}
 #rare .good{color:var(--ok)}#rare .gold{color:var(--gold)}#rare .dim{color:var(--dim)}
 .rare-go{flex:none;padding:10px 14px 14px;text-align:center}.rare-go .good{margin-bottom:8px}
-@keyframes rare-in{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){#rare{animation:none}}
+@keyframes rare-in{from{opacity:0}to{opacity:1}}
+#cnew{--rc:#e2b24c;--sg:#e2b24c;--sl:rgba(217,178,90,.55);--serif:'Cardo','Palatino Linotype',Palatino,Georgia,serif;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);color:var(--ink);font:15px/1.45 system-ui,sans-serif;animation:rare-in .25s ease-out}
+#cnew *{box-sizing:border-box}#cnew .rare-p{width:100%;max-width:420px;max-height:100%;display:flex;flex-direction:column;background:#101822;border:2px solid var(--rc);box-shadow:0 0 28px 2px rgba(226,178,76,.6)}#cnew .rare-h{font-size:27px}#cnew .rare-h small{display:block;font:600 13px/1.3 system-ui;color:var(--dim);margin-bottom:2px}
+.cnew-b{min-height:0;overflow:auto;padding:14px 16px 4px;text-align:center}.cnew-b img{width:148px;height:148px;image-rendering:pixelated;display:block;margin:0 auto 10px;border:1px solid var(--sl);background:radial-gradient(circle at 50% 40%,#3a3320,#0b1118 75%);animation:cnewin .6s ease-out .15s backwards}.cnew-b p{margin:10px 0 0}.cnew-i{font-style:italic;color:var(--dim)}
+@media (max-height:480px){#cnew .rare-p{max-width:680px}#cnew .rare-h{padding:8px 14px 6px;font-size:22px}.cnew-b{text-align:left;padding:12px 16px 0}.cnew-b img{float:left;width:128px;height:128px;margin:0 16px 6px 0}#cnew .rare-go{display:flex;gap:8px}#cnew .rare-go>div{display:none}}
+@keyframes cnewin{from{filter:brightness(0);transform:scale(.9)}60%{filter:brightness(1.9)}}
+.card.got,.stv-row.got{animation:gotit .9s ease-out}@keyframes gotit{0%{box-shadow:0 0 0 2px #ffd77a,0 0 18px #ffd77a}100%{box-shadow:0 0 0 2px transparent,0 0 18px transparent}}.gpurse{display:inline-block;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){#rare,#cnew,.cnew-b img,.card.got,.stv-row.got,.lvn.hop,.vic-u.told .vic-sub>*{animation:none}}
 .stv-kit{display:flex;flex-direction:column;gap:5px}.stv-kit .no{opacity:.55}
 .stv-close{display:flex;justify-content:flex-end}
 /* ---- Class tree (UI pass phase 3) ---- */
@@ -326,7 +333,7 @@ body.campaign #top .skirm{display:none}
 }
 /* ---- Victory (UI pass phase 4) ---- */
 :is(#vic,#vic-out){position:absolute;inset:0;z-index:14;background:radial-gradient(ellipse at 50% 0%,#2a2414,#0a0f15 70%);color:var(--ink);font:13px/1.3 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--sg:#e2b24c;--sl:rgba(217,178,90,.55);--serif:'Cardo','Palatino Linotype',Palatino,Georgia,serif}
-#vic>*{animation:vicIn .35s ease-out}@keyframes vicIn{from{opacity:0}to{opacity:1}}#vic-out{position:absolute;inset:0;z-index:14;pointer-events:none;opacity:0;transition:opacity .35s}
+#vic>*{animation:vicIn .35s ease-out}#vic.shown>*{animation:none}@keyframes vicIn{from{opacity:0}to{opacity:1}}#vic-out{position:absolute;inset:0;z-index:14;pointer-events:none;opacity:0;transition:opacity .35s}
 :is(#vic,#vic-out).lost{background:radial-gradient(ellipse at 50% 0%,#2a1616,#0a0f15 70%)}
 :is(#vic,#vic-out) *{box-sizing:border-box}:is(#vic,#vic-out) .dim{color:#9aa3ad}
 .vic-screen{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 8px) calc(env(safe-area-inset-bottom) + 8px) calc(env(safe-area-inset-left) + 8px);max-width:760px;margin:0 auto}
@@ -358,6 +365,10 @@ body.campaign #top .skirm{display:none}
 .vic-bar{position:relative;height:6px;border-radius:2px;background:#0008;border:1px solid #0009;overflow:hidden}
 .vic-bar i{position:absolute;top:0;bottom:0;left:0}.vic-bar .old{background:#9b7424}.vic-bar .gain{background:linear-gradient(90deg,#f3d27e,#fff1c4);transition:width 1.1s cubic-bezier(.2,.7,.2,1) .25s}
 .vic-sub{display:flex;gap:4px 10px;font:500 10.5px system-ui;white-space:nowrap;overflow:hidden}.vic-sub span{font-size:10.5px!important}.vic-sub .jp{color:#8fd0ff}.vic-sub .new{color:#9be08f;overflow:hidden;text-overflow:ellipsis}
+.vic-u.wait .vic-lv,.vic-u.wait .xp,.vic-u.wait .vic-sub,.vic-u.now .vic-sub,.vic-u.now:not(.rose) .vic-lv{visibility:hidden}.vic-u.wait{opacity:.55}.vic-u{transition:opacity .2s}.vic-u.now{background:rgba(226,178,76,.1)}
+.vic-u.told .vic-sub>*{animation:vicpop .3s ease-out backwards}.vic-u.told .vic-sub>:nth-child(2){animation-delay:.08s}.vic-u.told .vic-sub>:nth-child(3){animation-delay:.16s}@keyframes vicpop{from{opacity:0;transform:translateY(5px) scale(.92)}}
+.lvn{display:inline-block}.lvn.hop{color:#ffd77a;animation:lvhop .34s ease-out}@keyframes lvhop{40%{transform:scale(1.35)}}
+:is(#vic,#vic-out):is(.n1,.n2,.n3,.n4) .vic-u{max-height:84px}:is(#vic,#vic-out):is(.n1,.n2,.n3,.n4) .vic-sub{flex-wrap:wrap}:is(#vic,#vic-out):is(.n1,.n2,.n3,.n4) .vic-sub .new{flex:1 0 100%}
 .vic-foot{display:flex;flex-direction:column;gap:6px;flex:none}.vic-bench{text-align:center;font-size:11px}
 .vic-foot .sb{min-height:44px}.vic-go{font-weight:700}
 .vic-rep .vic-foot{flex-direction:row}.vic-rep .vic-foot .sb{flex:1}
@@ -553,7 +564,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     // in game
     c.appendChild(h('div', { class: 'sh-hud' },
       h('span', {}, 'Day ', h('b', { text: ST.world.day }), ' · ', h('span', { class: 'dim', text: C.calendar(ST.world.day).season.name + (C.calendar(ST.world.day).festival ? ' · ' + C.calendar(ST.world.day).festival : '') + ' · ' + (loc() ? loc().name : '') })),
-      h('span', {}, h('b', { text: ST.inventory.gold + ' g' }))));
+      h('span', {}, purse(''))));
     const main = h('div', { class: 'sh-main' + (tab === 'map' ? '' : ' sh-tab'), id: 'sh-main' });
     c.appendChild(main);
     if (tab === 'map') mapScreen(main); else if (tab === 'party') partyScreen(main); else if (tab === 'quests') journalScreen(main); else if (tab === 'factions') factionScreen(main); else menuScreen(main);
@@ -1335,9 +1346,9 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function merchantBody() {
     const v = C.merchantView(ST); if (!v) return h('div', { text: 'The wagons have gone.' });
     return [h('div', { class: 'card' }, npcHead(v.name), v.desc ? h('div', { class: 'dim', style: 'margin:2px 0 6px', text: 'You see ' + v.desc + '.' }) : null, v.greet ? h('div', { style: 'font-style:italic', text: '\u201c' + v.greet + '\u201d' }) : null),
-      h('div', { class: 'row', style: 'margin:0 2px 8px' }, h('span', { class: 'dim grow', text: v.leaves }), h('b', { class: 'gold', text: ST.inventory.gold + ' g' })),
+      h('div', { class: 'row', style: 'margin:0 2px 8px' }, h('span', { class: 'dim grow', text: v.leaves }), purse('gold')),
       v.items.length ? null : h('div', { class: 'dim', style: 'margin:0 2px 8px', text: 'There is nothing left to sell.' }),
-      v.items.map(x => { const r = itemRow(x.id, btn(x.price + ' g', () => { const b = C.merchantBuy(ST, x.id); if (!b.ok) return toast(b.reason, true); toast('Bought ' + iname(x.id)); autosave(); render(); refreshSheet(); guideCheck(); }, 'sm pri', ST.inventory.gold < x.price));
+      v.items.map(x => { const r = itemRow(x.id, btn(x.price + ' g', () => { const had = ST.inventory.gold, b = C.merchantBuy(ST, x.id); if (!b.ok) return toast(b.reason, true); toast('Bought ' + iname(x.id)); autosave(); render(); refreshSheet(); dealt(had, x.id); guideCheck(); }, 'sm pri', ST.inventory.gold < x.price));
         if (x.unique) { r.style.borderColor = 'var(--gold)'; r.prepend(h('div', { class: 'gold', style: 'font-size:12px;margin-bottom:4px', text: 'Kept off the table. There is only one.' })); } return r; })];
   }
   function merchantSheet(id) { sheet(C.caravanAt(ST, id) ? C.caravanAt(ST, id).title : 'The wagons', () => [merchantBody(), btn('Back', () => nodeSheet(id), 'full')]); }
@@ -1573,7 +1584,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function shopSheet(id) {
     sheet(C.NODES[id].name + ' shop', () => {
       const sv = C.nodeServices(ST, id); if (!sv.shop) return h('div', { text: sv.owner === 'outlaws' ? 'Raiders hold this place now. There is no shop, only what they have not yet carried off.' : sv.tier === 'hostile' ? 'The shutters stay down. The keeper knows the name on the notices, and it is yours.' : 'The shop is closed.' });
-      const mult = sv.shop.priceMult, out = [h('div', { class: 'row' }, h('span', { class: 'dim grow', text: mult !== 1 ? (mult < 1 ? Math.round(100 - mult * 100) + '% off' : Math.round(mult * 100 - 100) + '% dearer') + (sv.shop.event ? ' (' + sv.shop.event + ')' : '') + (sv.shop.festival ? ' (' + sv.shop.festival + ')' : '') : 'Standard prices' }), h('b', { class: 'gold', text: ST.inventory.gold + ' g' })),
+      const mult = sv.shop.priceMult, out = [h('div', { class: 'row' }, h('span', { class: 'dim grow', text: mult !== 1 ? (mult < 1 ? Math.round(100 - mult * 100) + '% off' : Math.round(mult * 100 - 100) + '% dearer') + (sv.shop.event ? ' (' + sv.shop.event + ')' : '') + (sv.shop.festival ? ' (' + sv.shop.festival + ')' : '') : 'Standard prices' }), purse('gold')),
         h('div', { class: 'sh-sub', style: 'margin-top:8px' }, btn('Buy', () => { shopTab = 'buy'; refreshSheet(); }, shopTab === 'buy' ? 'on' : ''), btn('Sell', () => { shopTab = 'sell'; refreshSheet(); }, shopTab === 'sell' ? 'on' : '')),
         btn('Outfit a character', () => openOutfit(id), 'full'), h('div', { style: 'height:8px' })];
       if (shopTab === 'buy') {
@@ -1582,9 +1593,9 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         if (styles.length > 1) out.push(h('div', { class: 'sh-sub' }, styles.map(s => btn(C.LOOT.styles[s].name, () => { shopStyle = s; refreshSheet(); }, s === cur ? 'on' : ''))));
         if (cur) out.push(h('div', { class: 'dim', style: 'margin:0 2px 8px', text: (styles.length > 1 || C.shopKind(id) ? '' : about.name + '. ') + about.desc }));
         if (cur && C.shopJob) out.push(shopJobCard(id, cur));
-        SLOTS.forEach(sl => { const row = list.filter(g => D.gear[g].slot === sl); if (cur && row.length) out.push(h('div', { class: 'gold', style: 'margin:10px 2px 4px;font-weight:700', text: SLOT_NAME[sl] })); row.forEach(g => { const p = S.priceOf(g, mult); out.push(itemRow(g, btn(p + ' g', () => { const r = C.buy(ST, id, g); if (!r.ok) toast(r.reason, true); else { toast('Bought ' + iname(g)); autosave(); render(); guideCheck(); } }, 'sm pri', ST.inventory.gold < p))); }); });
+        SLOTS.forEach(sl => { const row = list.filter(g => D.gear[g].slot === sl); if (cur && row.length) out.push(h('div', { class: 'gold', style: 'margin:10px 2px 4px;font-weight:700', text: SLOT_NAME[sl] })); row.forEach(g => { const p = S.priceOf(g, mult); out.push(itemRow(g, btn(p + ' g', () => { const had = ST.inventory.gold, r = C.buy(ST, id, g); if (!r.ok) toast(r.reason, true); else { toast('Bought ' + iname(g)); autosave(); render(); dealt(had, g); guideCheck(); } }, 'sm pri', ST.inventory.gold < p), 0, true)); }); });
       }
-      else { const items = Object.entries(ST.inventory.items); if (!items.length) out.push(h('div', { class: 'dim', text: 'Your stash is empty. Only items in the stash can be sold, not gear a unit is wearing.' })); items.forEach(([g, n]) => out.push(itemRow(g, btn('Sell ' + S.sellValue(g) + ' g', () => { const r = C.sell(ST, id, g); if (!r.ok) toast(r.reason, true); else { toast('Sold ' + iname(g)); autosave(); render(); } }, 'sm'), n))); }
+      else { const items = Object.entries(ST.inventory.items); if (!items.length) out.push(h('div', { class: 'dim', text: 'Your stash is empty. Only items in the stash can be sold, not gear a unit is wearing.' })); items.forEach(([g, n]) => out.push(itemRow(g, btn('Sell ' + S.sellValue(g) + ' g', () => { const had = ST.inventory.gold, r = C.sell(ST, id, g); if (!r.ok) toast(r.reason, true); else { toast('Sold ' + iname(g)); autosave(); render(); dealt(had); } }, 'sm'), n))); }
       return out;
     });
   }
@@ -1592,11 +1603,20 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
   function openOutfit(id) { closeSheet(); openStatus(ST.roster[0].id, 'equip', 'MainHand'); SV.shop = id; drawStatus(); }
   function buyAndEquip(u, sl, g) {
     if (LO.cleanGear(u.primary, Object.assign({}, u.gear, { [sl]: g }), u.passives)[sl] !== g) { toast(u.name + ' cannot use ' + iname(g) + ' with what they hold', true); return; }
-    const b = C.buy(ST, SV.shop, g); if (!b.ok) { toast(b.reason, true); return; }
+    const had = ST.inventory.gold, b = C.buy(ST, SV.shop, g); if (!b.ok) { toast(b.reason, true); return; }
     const r = S.equip(ST, u.id, g); toast(!r.ok ? r.reason : u.name + ' wears ' + iname(g) + (r.returned && r.returned.length ? '; ' + r.returned.map(iname).join(', ') + ' went to the stash' : ''), !r.ok);
-    autosave(); SV.pick = null; drawStatus(); guideCheck();
+    autosave(); SV.pick = null; drawStatus(); dealt(had); const e = document.querySelector('#stv .stv-list .stv-e'), w = e && e.closest('.stv-row'); if (w) w.classList.add('got'); guideCheck();
   }
-  function itemRow(g, action, count) { const it = D.gear[g]; return h('div', { class: 'card' }, h('div', { class: 'row' }, slotIcon(g), h('div', { class: 'grow' }, h('b', { text: it.name + (count > 1 ? ' ×' + count : '') }), h('div', { class: 'dim', text: SLOT_NAME[it.slot] + (it.weapon ? ' · ' + it.weapon.family + (it.weapon.hands === 2 ? ' (2h)' : '') : it.weight ? ' · ' + it.weight : '') }), h('div', { class: 'dim', text: it.desc })), action)); }
+  // Gold on show, and what a buy or a sale looks like: the figure runs to its new value and the goods light up.
+  const purse = cls => h('b', { class: (cls ? cls + ' ' : '') + 'gpurse', text: ST.inventory.gold + ' g' });
+  let purseT = 0;
+  function dealt(from, g) {
+    if (g) document.querySelectorAll('#shell [data-item="' + g + '"]').forEach(e => e.classList.add('got'));
+    const to = ST.inventory.gold, t0 = performance.now(), me = ++purseT, put = v => document.querySelectorAll('.gpurse').forEach(e => { e.textContent = v + ' g'; }); if (from === to || still()) return;
+    const step = () => { if (me !== purseT) return; if (!ST || ST.inventory.gold !== to) return ST && put(ST.inventory.gold); const k = Math.min(1, (performance.now() - t0) / 450); put(Math.round(from + (to - from) * (1 - (1 - k) ** 2))); if (k < 1) requestAnimationFrame(step); }; step();
+  }
+  const ownLine = g => { const n = ST.inventory.items[g] || 0; return n ? h('div', { class: 'good', text: n + ' in your stash' }) : null; };
+  function itemRow(g, action, count, own) { const it = D.gear[g]; return h('div', { class: 'card', 'data-item': g }, h('div', { class: 'row' }, slotIcon(g), h('div', { class: 'grow' }, h('b', { text: it.name + (count > 1 ? ' ×' + count : '') }), h('div', { class: 'dim', text: SLOT_NAME[it.slot] + (it.weapon ? ' · ' + it.weapon.family + (it.weapon.hands === 2 ? ' (2h)' : '') : it.weight ? ' · ' + it.weight : '') }), h('div', { class: 'dim', text: it.desc }), own ? ownLine(g) : null), action)); }
   function trainSheet(id) {
     sheet('Training', () => {
       const u = ST.roster[0], cost = S.trainCost(ST); if (!C.nodeServices(ST, id).recruit) return [h('div', { class: 'dim', text: 'No one will train you here right now.' })];
@@ -1726,10 +1746,36 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     // closing: fade the results out over the map beneath (no hard cut); the id changes at once, so nothing else sees it as open
     if (!VIC) { if (root) { root.id = 'vic-out'; setTimeout(() => root.remove(), 400); } return; }
     if (!root) { root = h('div', { id: 'vic' }); lpBind(root); document.getElementById('shell').appendChild(root); }
-    root.innerHTML = ''; root.className = (VIC.won ? 'won' : 'lost') + ' n' + VIC.company.length;
+    root.innerHTML = ''; root.className = (VIC.won ? 'won' : 'lost') + ' n' + VIC.company.length + (VIC.seen ? ' shown' : ''); VIC.seen = true;   // it fades in once only
     root.appendChild(VIC.page ? vicReports() : vicMain());
-    if (VIC.anim && !VIC.page) { VIC.anim = false; requestAnimationFrame(() => requestAnimationFrame(() => root.querySelectorAll('[data-to]').forEach(i => { i.style.width = i.dataset.to; }))); }
-    else root.querySelectorAll('[data-to]').forEach(i => { i.style.transition = 'none'; i.style.width = i.dataset.to; });
+    VIC.run = null;   // a redraw ends the count wherever it stands
+    if (VIC.anim && !VIC.page) { VIC.anim = false; if (!still()) { vicPlay(root); return; } }
+    root.querySelectorAll('[data-to]').forEach(i => { i.style.transition = 'none'; i.style.width = i.dataset.to; });
+  }
+  // The first look at the results: one fighter after another, the bar filling level by level, then what they gained (user, 2027-01-01).
+  // A tap anywhere shows it all at once; Continue goes on as always. Everything is in the page from the start, only hidden, so nothing moves about.
+  const still = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  async function vicPlay(root) {
+    const run = VIC.run = {}, me = VIC, rows = [...root.querySelectorAll('.vic-u')], on = () => VIC === me && me.run === run && root.id === 'vic', nap = ms => new Promise(f => setTimeout(f, ms));
+    const top = LO.levelMods(999).level, part = (lv, xp) => { const a = LO.xpForLevel(lv); return lv >= top ? 100 : Math.max(0, Math.min(100, 100 * (xp - a) / Math.max(1, LO.xpForLevel(lv + 1) - a))); };
+    rows.forEach((e, i) => { const c = me.company[i], lv = c.x && c.x.levelUps, n = e.querySelector('.lvn'); e.classList.add('wait'); e.querySelector('.old').style.width = part(lv ? c.x.from : c.u.level, c.b.xp || 0) + '%'; if (lv) n.textContent = 'Lv ' + c.x.from; });
+    if (!root.skips) { root.skips = true; root.addEventListener('click', e => { if (VIC && VIC.run && !VIC.page && !e.target.closest('.vic-go')) { e.stopPropagation(); e.preventDefault(); drawVictory(); } }, true); }
+    await nap(450);
+    for (let i = 0; i < rows.length; i++) {
+      if (!on()) return; const e = rows[i], c = me.company[i], x = c.x, old = e.querySelector('.old'), bar = e.querySelector('.gain'), n = e.querySelector('.lvn');
+      e.classList.remove('wait'); e.classList.add('now');
+      const fill = async (a, b, ms) => { bar.style.transition = 'none'; bar.style.left = a + '%'; bar.style.width = '0'; void bar.offsetWidth; bar.style.transition = 'width ' + ms + 'ms ease-out'; bar.style.width = (b - a) + '%'; await nap(ms + 40); };
+      if (x && x.levelUps) {
+        const ms = Math.max(170, 460 - 70 * (x.to - x.from));
+        for (let lv = x.from; lv < x.to; lv++) {
+          await fill(lv === x.from ? part(lv, c.b.xp || 0) : 0, 100, ms); if (!on()) return;
+          old.style.width = '0'; n.textContent = 'Lv ' + (lv + 1); e.classList.add('rose'); n.classList.remove('hop'); void n.offsetWidth; n.classList.add('hop');
+        }
+        await fill(0, part(x.to, c.u.xp), ms); if (!on()) return; n.textContent = n.dataset.full;
+      } else if (x) { await fill(part(c.u.level, c.b.xp || c.u.xp), part(c.u.level, c.u.xp), 380); if (!on()) return; }
+      e.classList.remove('now'); e.classList.add('told'); await nap(x && x.levelUps ? 340 : 120);
+    }
+    if (on()) drawVictory();
   }
   // a named NPC's portrait beside their name (portraits/npc/), or just the name
   const npcHead = name => { const src = window.PORT && PORT.npcSrc ? PORT.npcSrc(name) : ''; return src ? h('div', { style: 'display:flex;align-items:center;gap:10px;margin-bottom:2px' }, h('img', { src, alt: '', style: 'width:52px;height:52px;border:1px solid var(--gold);border-radius:4px;background:#1a1f2a;flex:none' }), h('b', { text: name })) : h('b', { text: name }); };
@@ -1757,7 +1803,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const subs = [h('span', { class: 'jp', text: '+' + c.jp + ' JP in ' + cname(u.primary) }), lv && (c.dhp || c.dmp) ? h('span', { class: 'dim', text: [c.dhp ? 'HP +' + c.dhp : '', c.dmp ? 'MP +' + c.dmp : ''].filter(Boolean).join(' · ') }) : null,
       c.learn.length ? h('span', { class: 'new', text: '✦ ' + c.learn[0] + (c.learn.length > 1 ? ' +' + (c.learn.length - 1) : '') + ' can be learned' }) : null];
     const r = h('div', { class: 'vic-u' + (lv ? ' up' : ''), role: 'button', onclick: () => openStatus(u.id) }, portImg(u, 'vic-p'),
-      h('div', { class: 'vic-ut' }, h('div', { class: 'vic-un' }, h('b', { class: 'stv-serif', text: u.name }), h('span', { class: 'dim', text: cname(u.primary) + ' · Lv ' + (lv ? x.from + ' → ' + x.to : u.level) }), lv ? h('em', { class: 'vic-lv', text: 'LEVEL UP' }) : null, h('span', { class: 'xp', text: x ? '+' + x.gained + ' XP' : '' })),
+      h('div', { class: 'vic-ut' }, h('div', { class: 'vic-un' }, h('b', { class: 'stv-serif', text: u.name }), h('span', { class: 'dim' }, cname(u.primary) + ' · ', h('span', { class: 'lvn', 'data-full': 'Lv ' + (lv ? x.from + ' → ' + x.to : u.level), text: 'Lv ' + (lv ? x.from + ' → ' + x.to : u.level) })), lv ? h('em', { class: 'vic-lv', text: 'LEVEL UP' }) : null, h('span', { class: 'xp', text: x ? '+' + x.gained + ' XP' : '' })),
         h('div', { class: 'vic-bar' }, h('i', { class: 'old', style: 'width:' + from }), h('i', { class: 'gain', style: 'left:' + from + ';width:0', 'data-to': 'calc(' + to + ' - ' + from + ')' })),
         h('div', { class: 'vic-sub' }, subs)));
     return c.learn.length ? lp(r, () => [h('b', { class: 'stv-serif', text: u.name + ' can now learn' }), c.learn.map(n => h('div', { text: '✦ ' + n })), h('div', { class: 'dim', text: 'Spend JP with Learn on the Status screen (tap the unit), or in any unlocked class under Classes.' })]) : r;
@@ -1910,6 +1956,19 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       h('div', { class: 'rare-go' }, ST.inventory.items[id] ? h('div', { class: 'good', text: 'It is in your stash.' }) : null, ok)));
     document.body.appendChild(box);
   }
+  // A class just opened to a unit: a pop-up with the unit in its colors, its "Meet the ..." hook and a way straight to it. Several come one after another.
+  function classNews(u, ids, from) {
+    const id = ids.shift(); if (!id) return; const had = document.getElementById('cnew'); if (had) had.remove();
+    const say = (D.meet || {})[id] || [], play = (say.join('\n').match(/Play the .*/) || [])[0], t0 = Date.now(), face = portOf({ name: u.name, comrade: null, race: u.race, primary: id, sex: u.sex });
+    const go = then => { if (Date.now() - t0 < 400) return; box.remove(); if (then) then(); else classNews(u, ids, from); };   // a tap meant for the screen beneath does not close it unread
+    const box = h('div', { id: 'cnew', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'New class: ' + cname(id) }, h('div', { class: 'stv-frame rare-p' },
+      h('div', { class: 'rare-h' }, h('small', { text: 'New class' }), cname(id)),
+      h('div', { class: 'cnew-b' }, face ? h('img', { src: face, alt: '' }) : null,
+        h('div', { class: 'dim', text: u.name + ' has mastered the ' + cname(from) + '. The way of the ' + cname(id) + ' is open.' }),
+        say[0] ? h('p', { text: say[0] }) : D.classes[id].signature ? h('p', { text: D.classes[id].signature }) : null, play ? h('p', { class: 'cnew-i', text: play }) : null),
+      h('div', { class: 'rare-go' }, btn('See the ' + cname(id), () => go(() => { openStatus(u.id, 'classes'); SV.cls = id; drawStatus(); }), 'pri full'), h('div', { style: 'height:8px' }), btn(ids.length ? 'Next (' + ids.length + ' more)' : 'Continue', () => go(), 'full'))));
+    document.body.appendChild(box);
+  }
   function skillDetail(a, u) {
     const A = D.abilities[a] || {};
     return [GAME_CARD.build(A, { id: a, name: aname(a), unit: calcUnit(u), maths: true })];
@@ -1964,7 +2023,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     keepList(root); tipDraw();
   }
   const frame = (cls, ...kids) => h('div', { class: 'stv-frame ' + (cls || '') }, ...kids);
-  const colHead = (t, r) => h('h3', {}, h('span', { text: t }), r ? h('span', { class: 'dim', text: r }) : null);
+  const colHead = (t, r) => h('h3', {}, h('span', { text: t }), r ? r.nodeType ? r : h('span', { class: 'dim', text: r }) : null);
   function statusHeader(title, u, nav) {
     const F = SV.fight, i = F ? F.i : ST.roster.indexOf(u), n = F ? F.list.length : ST.roster.length, go = d => { if (F) { F.i = (i + d + n) % n; drawStatus(); return; } const v = ST.roster[(i + d + n) % n]; SV.id = v.id; SV.pick = null; SV.cls = null; drawStatus(); };
     return frame('stv-hdr', h('h1', {}, title, SV.mode === 'classes' ? h('span', { class: 'stv-who' }, h('b', { text: u.name }), h('small', { text: 'Lv ' + u.level })) : null), nav && n > 1 ? h('div', { class: 'stv-nav' }, h('button', { class: 'stv-arr', 'aria-label': 'Previous unit', onclick: () => go(-1), text: '◂' }), h('span', { text: (i + 1) + ' / ' + n }), h('button', { class: 'stv-arr', 'aria-label': 'Next unit', onclick: () => go(1), text: '▸' })) : null,
@@ -2041,7 +2100,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const list = [].concat(cur ? [cur] : [], opts.filter(g => g !== cur).sort(sort), sale.slice().sort(sort));
     const strip = frame('stv-strip', SLOTS.map(x => h('button', { class: x === sl ? 'on' : '', onclick: () => { SV.slot = x; SV.pick = null; drawStatus(); } }, slotIcon(u.gear[x]), h('small', { text: SLOT_NAME[x] }))));
     const slotList = frame('stv-col stv-eq', colHead('EQUIPMENT'), SLOTS.map(x => { const g = u.gear[x]; const r = h('div', { class: 'stv-row' + (x === sl ? ' sel' : ''), role: 'button', onclick: () => { SV.slot = x; SV.pick = null; drawStatus(); } }, slotIcon(g), h('span', { class: 't' }, h('small', { text: SLOT_NAME[x] }), h('b', { text: g ? iname(g) : '—' }), h('i', { text: g ? itemLine(g, u) : 'Empty' }))); return g ? lp(r, () => itemDetail(g, u)) : r; }));
-    const items = frame('stv-col stv-list', colHead(SLOT_NAME[sl].toUpperCase(), SV.shop ? ST.inventory.gold + ' g' : opts.length + ' in the stash'),
+    const items = frame('stv-col stv-list', colHead(SLOT_NAME[sl].toUpperCase(), SV.shop ? purse('dim') : opts.length + ' in the stash'),
       list.length ? list.map(g => lp(h('div', { class: 'stv-row' + (g === pick ? ' sel' : ''), role: 'button', onclick: () => { SV.pick = g === pick ? null : g; drawStatus(); } }, slotIcon(g), h('span', { class: 't' }, h('b', { text: iname(g) }), h('i', { text: itemLine(g, u) })),
         g === cur ? h('span', { class: 'stv-e', text: 'E' }) : sale.includes(g) ? h('span', { class: price(g) > ST.inventory.gold ? 'bad' : 'gold', text: price(g) + ' g' }) : ST.inventory.items[g] > 1 ? h('span', { class: 'dim', text: '×' + ST.inventory.items[g] }) : null), () => itemDetail(g, u)))
         : h('div', { class: 'dim', style: 'padding:8px', text: SV.shop ? 'Nothing here or in the stash that ' + cname(u.primary) + ' can use in this slot.' : 'Nothing in the stash that ' + cname(u.primary) + ' can use here. Shops and fights bring more.' }));
@@ -2072,7 +2131,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       det = a ? [GAME_CARD.build(A, { id: a, name: aname(a), unit: cu }), h('div', { class: 'dim stv-hint', text: (ok ? 'Already learned.' : S.storyStep(a) ? S.storyLine(u, a) + '.' : c + ' JP of ' + pool + ' in ' + cname(cid) + '.') + ' ' + GAME_MOUSE.hold + ' the skill for your numbers.' })]
         : [colHead('SKILL'), h('div', { class: 'dim', style: 'padding:4px 0', text: 'Tap a skill to read it. Skills are learned with JP earned in this class. ' + GAME_MOUSE.hold + ' one for your numbers.' })];
       acts = h('div', { class: 'stv-acts' }, btn(a && !ok ? (S.storyStep(a) ? 'Opens with the story' : 'Learn · ' + c + ' JP') : 'Learn', () => { const r = S.learnSkill(ST, u.id, a, cid); if (!r.ok) { toast(r.reason, true); return; } autosave(); render();
-        toast(r.unlocked.length ? 'Unlocked: ' + r.unlocked.map(cname).join(', ') : r.mastered ? cname(cid) + ' mastered!' : 'Learned ' + aname(a)); drawStatus(); }, 'pri', !a || ok || pool < c || !!S.storyStep(a)));
+        toast(r.mastered ? cname(cid) + ' mastered!' : 'Learned ' + aname(a)); drawStatus(); if (r.unlocked.length) classNews(u, r.unlocked.slice(), cid); }, 'pri', !a || ok || pool < c || !!S.storyStep(a)));
     } else {
       const setSlot = (i, id) => { const ids = [u.passives[0], u.passives[1]]; ids[i] = id; if (id && ids[1 - i] === id) ids[1 - i] = null; const r = S.setPassives(ST, u.id, ids); if (!r.ok) toast(r.reason, true); else { toast(r.returned && r.returned.length ? 'Gear the unit can no longer wear went to the stash' : id ? nm(P, id) + ' set' : 'Slot emptied'); autosave(); render(); } drawStatus(); };
       const inn = innatesOf(u.primary), innTag = h => h('span', { class: 'stv-known', text: 'Innate' });
