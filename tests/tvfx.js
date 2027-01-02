@@ -276,7 +276,7 @@ const { chromium } = require('playwright');
 
   if (process.env.SHOTS) {
     const fs = require('fs'); fs.mkdirSync(process.env.SHOTS, { recursive: true });
-    await p.getByText('Skirmish (battle prototype)').click(); await p.waitForTimeout(1200);
+    await p.click('button:text-is("Extras")');await p.waitForTimeout(200);await p.getByText('Skirmish (battle prototype)').click(); await p.waitForTimeout(1200);
     await p.getByText('Start battle').click(); await p.waitForTimeout(1500);
     await p.evaluate(() => { start(); over = true; for (const row of HT) row.fill(0); ROCKS.length = 0; units.length = 0;
       const u = mk('wizard', 'P', 2, 6), t = mk('squire', 'E', 4, 3), t2 = mk('squire', 'E', 5, 3), a = mk('cleric', 'P', 3, 6);

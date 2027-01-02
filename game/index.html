@@ -2205,8 +2205,13 @@ function coachShow(){
 function placeCoach(){ // above the panels it would cover, and never off the top; every redraw calls it, since the panels change height
   const el=$('coach');if(!el)return;const a=$('app').getBoundingClientRect(),w=el.getBoundingClientRect();
   const tops=['info','cards'].concat(PL?['hud']:[]).map($).filter(e=>e.offsetHeight).map(e=>e.getBoundingClientRect()).filter(b=>b.left<w.right&&b.right>w.left).map(b=>b.top);
-  el.style.bottom=Math.max(8,Math.min(a.height-w.height-52,a.bottom-Math.min(a.bottom,...tops)+6))+'px';
+  const low=Math.max(8,Math.min(a.height-w.height-52,a.bottom-Math.min(a.bottom,...tops)+6)),hp=$('hint')&&$('hint').offsetHeight?$('hint').getBoundingClientRect().bottom-a.top+6:92,high=Math.max(low,a.height-w.height-(hp>a.height/3?92:Math.max(92,hp)));
+  // at the top instead when that hides fewer of the units and, while placing, of the blue tiles it speaks of
+  const c=$('cv').getBoundingClientRect(),k=c.width/($('cv').clientWidth||1),pts=HITS.filter(h=>PL&&POS.P.some(([x,y])=>x===h.x&&y===h.y)||units.some(u=>u.hp>0&&u.x===h.x&&u.y===h.y&&seenU(u))).map(h=>[c.left+h.cx*k,c.top+h.cy*k-14]);
+  const hides=b=>{const bot=a.bottom-b,top=bot-w.height;return pts.filter(([x,y])=>x>w.left&&x<w.right&&y>top-10&&y<bot+10).length};
+  el.style.bottom=(hides(high)<hides(low)?high:low)+'px';
 }
+$('bw').addEventListener('scroll',()=>{if(!COACHCUR)return;clearTimeout(placeCoach.t);placeCoach.t=setTimeout(placeCoach,140)},{passive:true}); // the camera has come to rest somewhere else
 function coachDone(){const e=$('coach');if(e)e.remove();COACHCUR=null;setTimeout(coachShow,150)}
 function coachClear(){COACHQ=[];COACHCUR=null;const e=$('coach');if(e)e.remove()}
 function closeFoeSpawn(){ // put the first foe on the open tile two steps from the nearest player spawn, at a height they can climb

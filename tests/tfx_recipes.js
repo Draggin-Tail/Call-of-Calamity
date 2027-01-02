@@ -8,7 +8,7 @@ const { chromium } = require('playwright');
   await p.addInitScript(() => { let s = 7919; Math.random = () => { s = s * 48271 % 2147483647; return s / 2147483647; }; });
   await p.goto(process.env.GAME_URL || 'http://localhost:8766/index.html'); await p.waitForTimeout(2500);
   const o = [], ok = (n, c) => o.push((c ? 'PASS ' : 'FAIL ') + n), list = a => a.length ? ': ' + a.join(', ') : '';
-  if (process.env.SHOTS) { await p.getByText('Skirmish (battle prototype)').click(); await p.waitForTimeout(1000); await p.getByText('Start battle').click(); await p.waitForTimeout(1200); }
+  if (process.env.SHOTS) { await p.click('button:text-is("Extras")');await p.waitForTimeout(200);await p.getByText('Skirmish (battle prototype)').click(); await p.waitForTimeout(1000); await p.getByText('Start battle').click(); await p.waitForTimeout(1200); }
 
   const d = await p.evaluate(() => {
     const out = { art: [], ab: [], early: [], n: 0 }; out.left = [...new Set(Object.values(GAME_DATA.classes).filter(c => c.ab && (c.tier || c.comrade)).flatMap(c => c.ab))].filter(id => AB[id] && !FX_RECIPES[id]);

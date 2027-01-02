@@ -71,7 +71,7 @@ r=await run(()=>{const g=go(),T=GAME_DATA.gear,lv=units.filter(q=>!q.obj).map(q=
 ok('everyone is level 40 in level-40 gear, the party with a secondary class, and every move of his is staged, the great ones with a line',r.lv==='40'&&r.want===9&&!r.low.length&&r.dressed>30&&r.passives&&!r.show.length&&!r.lines.length,r);
 
 // from the title menu: the opening, an answer, the battle, retreat, back to the title
-await p.reload();await p.waitForTimeout(2500);await p.click('text=Boss fight: the Pilgrim');await p.waitForTimeout(500);ok('the title button warns of spoilers first',await p.isVisible('text=Spoilers for deep in a potential path. Continue?')&&!(await run(()=>!!SCENE)));await p.click('button:text-is("Continue")');await p.waitForTimeout(600);
+await p.reload();await p.waitForTimeout(2500);await p.click('button:text-is("Extras")');await p.waitForTimeout(200);await p.click('text=Boss fight: the Pilgrim');await p.waitForTimeout(500);ok('the title button warns of spoilers first',await p.isVisible('text=Spoilers for deep in a potential path. Continue?')&&!(await run(()=>!!SCENE)));await p.click('button:text-is("Continue")');await p.waitForTimeout(600);
 for(let i=0;i<150;i++){const s=await run(()=>SCENE&&{ch:document.querySelectorAll('#scDlg .ch button').length});if(!s)break;if(s.ch)await p.click('#scDlg .ch button >> nth=0');else await run(()=>sceneTap());await p.waitForTimeout(90)}
 await p.waitForTimeout(900);r=await run(()=>({foes:units.filter(u=>u.baseTeam==='E').length,obj:objText(),healed:units.filter(q=>q.healed).length}));
 ok('the title button plays the opening and starts the fight the answer gives',r.healed===1&&/Aldous/.test(r.obj),r);

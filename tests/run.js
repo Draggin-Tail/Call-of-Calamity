@@ -97,7 +97,7 @@ const RULES = [
   [/^(sprites\.js|sprites\/)/, 'tlpc_sprites tmonster_art tkey_sprites telf_art trelic_busts'],
   [/^(portraits\.js|portraits)/, 'tnpc telf_art trelic_busts'],
   [/^(shell|story_screens)\.js$/, 'twide'],
-  [/^shell\.js$/, 'trare_ui trewards_ui tvictory'],
+  [/^shell\.js$/, 'trare_ui trewards_ui tvictory tfirst_hour_ui'],
   [/^(mouse|shell)\.js$|^index\.html$/, 'tmouse'],
   [/^data\/meet_classes\.js$/, 'tmeet_classes'],
   [/^data\/world_road\.js$/, 'tswitch tplaytest_dec31'],

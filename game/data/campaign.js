@@ -46,7 +46,7 @@
     const R = G().races[raceId]; if (!R) return []; const o = [], m = R.statMods || {};
     if (m.hp) o.push((m.hp > 0 ? '+' : '') + m.hp + ' max HP'); if (m.mv) o.push((m.mv > 0 ? '+' : '') + m.mv + ' move'); if (m.jump) o.push((m.jump > 0 ? '+' : '') + m.jump + ' jump'); if (m.spd) o.push((m.spd > 0 ? '+' : '') + m.spd + ' speed');
     if (R.armor) o.push('+' + R.armor + '% armor'); if (R.rangedReduce) o.push(R.rangedReduce + '% less damage from ranged attacks'); if (R.pushImmune) o.push('Cannot be pushed');
-    if (R.jpRate && R.jpRate !== 1) o.push('JP gain ×' + R.jpRate);
+    if (R.jpRate && R.jpRate !== 1) o.push('Earns skill points ' + Math.round(100 * (R.jpRate - 1)) + '% faster');
     return o;
   };
   // Create a new campaign for a race: recruits named from the race list, standing, location and the discovered nodes of that start.

@@ -223,6 +223,7 @@ body.campaign #top .skirm{display:none}
 .stv-row .t small{display:block;font:500 9px system-ui;color:#9aa3ad;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stv-row .t b{display:block;font:600 12px system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stv-row .t i{display:block;font:500 10px system-ui;font-style:normal;color:#b9c3cc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stv-list.roomy .stv-row .t i{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}   /* nothing picked yet: there is room to read */
 .stv-row.sel{background:rgba(217,178,90,.14);box-shadow:inset 0 0 0 1px var(--sg)}
 .stv-slot{position:relative;width:38px;height:38px;flex:none;border-radius:5px;background:radial-gradient(circle at 50% 40%,#22344a,#0b1118 75%);border:1px solid var(--tc,#6d6d72);box-shadow:inset 0 0 0 1px #000a;display:grid;place-items:center}
 .stv-slot img{width:32px;height:32px;image-rendering:pixelated}
@@ -561,6 +562,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (view === 'new') return newScreen(c);
     if (view === 'about') return descriptionScreen(c);
     if (view === 'meet') return meetScreen(c);
+    if (view === 'extras') return extrasScreen(c);
     // in game
     c.appendChild(h('div', { class: 'sh-hud' },
       h('span', {}, 'Day ', h('b', { text: ST.world.day }), ' · ', h('span', { class: 'dim', text: C.calendar(ST.world.day).season.name + (C.calendar(ST.world.day).festival ? ' · ' + C.calendar(ST.world.day).festival : '') + ' · ' + (loc() ? loc().name : '') })),
@@ -622,11 +624,19 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         btn('New campaign', () => { view = 'new'; render(); }, 'pri full'), h('div', { style: 'height:8px' }),
         btn('Meet the classes', () => { view = 'meet'; render(); }, 'full'), h('div', { style: 'height:8px' }),
         btn('Description', () => { view = 'about'; render(); }, 'full'), h('div', { style: 'height:8px' }),
-        btn('Skirmish (battle prototype)', skirmish, 'full'), h('div', { style: 'height:8px' }),
-        window.GAME_RELIC ? Object.keys(RELIC_FIGHT).map(id => [btn('Boss fight: ' + RELIC_FIGHT[id].name, () => spoilerAsk(id), 'full'), h('div', { style: 'height:8px' })]) : null,
-        btn('Balance simulator', openSim, 'full'), h('div', { style: 'height:8px' }),
-        btn('Import a save file', importFile, 'full')));
+        btn('Import a save file', importFile, 'full'), h('div', { style: 'height:8px' }),
+        btn('Extras', () => { view = 'extras'; render(); }, 'full')));
     c.appendChild(wrap); c.appendChild(h('div', { id: 'sh-sheet', onclick: e => { if (e.target.id === 'sh-sheet') userClose(); } }));
+  }
+  // ---------- extras: what is not part of the campaign (user, 2027-01-01) ----------
+  function extrasScreen(c) {
+    const row = (name, text, go) => h('div', { style: 'margin-bottom:18px' }, btn(name, go, 'full'), h('div', { class: 'dim', style: 'margin:6px 4px 0', text }));
+    c.appendChild(h('div', { class: 'sh-main pad sh-col1' },
+      h('div', { class: 'row sh-nh', style: 'margin-bottom:8px' }, btn('Back', () => { view = 'title'; render(); }, 'sm'), h('h2', { style: 'margin:0', text: 'Extras' })),
+      row('Skirmish (battle prototype)', 'A single battle with the classes, gear, map, time of day and weather you choose.', skirmish),
+      window.GAME_RELIC ? Object.keys(RELIC_FIGHT).map(id => row('Boss fight: ' + RELIC_FIGHT[id].name, 'A late fight from the story, with a party ready for it. Holds spoilers.', () => spoilerAsk(id))) : null,
+      row('Balance simulator', 'Lets the computer play many battles by itself and counts who wins.', openSim)));
+    c.appendChild(h('div', { id: 'sh-sheet', onclick: e => { if (e.target.id === 'sh-sheet') userClose(); } }));
   }
   // ---------- description (the store page text, opened from the title menu) ----------
   // Kinds: t = tagline, p = paragraph, h = heading, l = bullet, c = closing line. Text matches design/store_page.md in the Project.
@@ -786,7 +796,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
         h('div', { class: 'dim', style: 'margin-top:4px', text: 'Starts at ' + C.NODES[o.location].name }))),
       h('div', { class: 'sh-h', text: 'Your calling' }),
       h('div', { class: 'dim', text: 'You begin as this class. Anyone can change class later.' }),
-      entry.map(id => { const k = D.classes[id]; return h('div', { class: 'card' + (id === newClass ? ' sel' : ''), onclick: () => { newClass = id; render(); } }, h('b', { text: k.name }), h('span', { class: 'dim', text: '  ' + k.role }), h('div', { class: 'dim', text: k.signature })); }),
+      entry.map(id => { const k = D.classes[id]; return h('div', { class: 'card' + (id === newClass ? ' sel' : ''), onclick: () => { newClass = id; render(); } }, h('b', { text: k.name }), h('div', { class: 'dim', text: (((D.meet || {})[id] || []).join(' ').match(new RegExp('The ' + k.name + ' is [^.]*\\.')) || [k.signature])[0] })); }),
       h('div', { class: 'sh-h', text: 'Your companions' }),
       comps.map(o => h('div', { class: 'card sh-comp', 'data-i': o.i }, h('div', { class: 'row', style: 'gap:10px;align-items:center' }, face(o.primary, o.sex, o.name),
         h('div', { class: 'grow' }, h('b', { text: o.name }), h('div', { class: 'dim', text: cname(o.primary) })), sexPick(o.i)))),
@@ -1071,8 +1081,25 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
       jl.slice(0, 2).map(j => { const t = jobTarget(j.id); return h('div', { style: 'margin-top:4px' }, h('b', { text: j.name + ': ' }), h('span', { class: j.ready ? 'good' : 'dim', text: j.ready ? 'report back at ' + C.NODES[j.at].name : (t && t.text) || ((j.steps.find(x => !x.done) || {}).text) }), t ? btn('\u25ce', () => { mapView = null; focusNode = t.at; mapRegion = terrOf(t.at); render(); }, 'sm') : null); }),
       kl.slice(0, Math.max(0, 3 - Math.min(2, jl.length))).map(c => { const at = SS() && SS().contractTarget(ST, c); return h('div', { style: 'margin-top:4px' }, h('b', { text: c.name + ': ' }), h('span', { class: c.ready ? 'good' : 'dim', text: c.ready ? 'report back at ' + C.NODES[c.giver].name : at ? 'go to ' + C.NODES[at].name : '' }), at ? btn('\u25ce', () => { mapView = null; focusNode = at; mapRegion = terrOf(at); render(); }, 'sm') : null); })));
     if (warn) under.appendChild(h('div', { class: 'card', style: 'margin:8px;border-color:var(--foe)' }, h('b', { class: 'badc', text: 'Warning' }), h('div', { text: warn })));
+    // with nothing under the map it takes the whole height down to the tabs
+    const fillDown = () => { if (roomy || !wrap.isConnected || main.lastElementChild !== wrap) return; const spare = main.getBoundingClientRect().top + main.clientHeight - wrap.getBoundingClientRect().bottom; if (spare > 1 && spare < 80) box.style.height = Math.min(H, box.clientHeight + Math.floor(spare)) + 'px'; };
+    clearLabels(inner);
     // centre on the current node once
-    requestAnimationFrame(() => { mapCentre(); note(); });
+    requestAnimationFrame(() => { fillDown(); mapCentre(); note(); });
+  }
+
+  // Names on the map step aside for the markers, badges and names already there: under their own place if that is free, else above, right, left
+  // or a little lower, whichever covers least. Everything is measured as drawn, so a new kind of badge needs nothing here.
+  function clearLabels(inner) {
+    if (!inner.isConnected) return; const o = inner.getBoundingClientRect(), box = e => { const r = e.getBoundingClientRect(); return [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]; };
+    const L = [...inner.querySelectorAll('.lbl')].map(e => ({ e, r: box(e), x: parseFloat(e.style.left), y: parseFloat(e.style.top) })), full = [...inner.querySelectorAll('.n,.bdg,.qm,.me')].map(box);
+    const hit = (a, b) => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
+    L.sort((a, b) => a.y - b.y).forEach(l => {
+      const w = l.r[2] - l.r[0], t = l.r[3] - l.r[1], own = full.filter(b => l.x > b[0] && l.x < b[2] && l.y - b[3] < 14 && b[1] < l.y && l.y - b[1] < 74).sort((a, b) => a[3] - b[3])[0], up = own ? own[1] : l.y - 50, mid = own ? (own[1] + own[3]) / 2 - t / 2 : l.y - 30, out = own ? (own[2] - own[0]) / 2 + 5 : 28;
+      const at = [[0, l.y], [0, l.y + 11], [0, up - t - 1], [out + w / 2, mid], [-out - w / 2, mid], [out + w / 2, l.y - 4], [-out - w / 2, l.y - 4]];
+      let best = null; at.forEach(([dx, y], i) => { const r = [l.x + dx - w / 2, y, l.x + dx + w / 2, y + t], c = full.reduce((s, b) => s + hit(r, b), 0) + i * 6; if (!best || c < best.c) best = { c, r, x: l.x + dx, y }; });
+      l.e.style.left = best.x + 'px'; l.e.style.top = best.y + 'px'; full.push(best.r);
+    });
   }
 
   // ---------- node sheet ----------
@@ -1240,6 +1267,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (sv.arena) out.push(arenaCard());
     (sv.bounty || []).forEach(o => out.push(h('div', { class: 'card' }, h('b', { text: 'A price on your head' }), h('div', { class: 'dim', text: o.how === 'pay' ? 'The Syndicate can make ' + fname(o.faction) + '\'s hunters look elsewhere, for a price.' : 'Do penance for ' + o.days + ' days. The Hearthwatch will vouch for you, and the hunters lose the scent.' }), h('div', { style: 'height:6px' }),
       btn(o.how === 'pay' ? 'Pay ' + o.cost + ' g' : 'Do penance (' + o.days + ' days)', () => { const r = C.settleBounty(ST, id, o.faction, o.how); if (!r.ok) { toast(r.reason, true); return; } toast('The hunt is called off'); autosave(); render(); refreshSheet(); }, 'pri full', !o.ok))));
+    if (sv.shop) out.push(btn('Shop', () => shopSheet(id), 'full'), h('div', { style: 'height:8px' }));   // first: it is what people come to a town for, and it sat under everything
     if (sv.tavern) out.push(h('div', { class: 'card' }, h('b', { text: 'The tavern' }), (() => { const k = C.keeperAt && C.keeperAt(ST, id); return k ? h('div', { style: 'margin-top:4px', text: k.name + ', ' + k.desc + '. You are ' + k.word + ' here.' }) : null; })(), (() => { const g = C.regularAt && C.regularAt(ST, id); return g ? h('div', { class: 'dim', style: 'margin-top:4px', text: (g.met ? g.name + ' is in tonight.' : 'Someone new is in tonight: ' + g.desc + '.') }) : null; })(), h('div', { class: 'dim', style: 'margin:4px 0 8px', text: sv.tavern.doneToday ? 'You have had your fill here today. Come back tomorrow.' : 'Rumours, gossip and the odd quarrel. ' + (sv.tavern.cost ? 'A cup costs ' + sv.tavern.cost + ' g.' : 'The first cup is free on a festival day.') }),
       (() => { const fk = C.folkAt && C.folkAt(ST, id); return fk ? btn('Talk with ' + fk.name, () => folkSheet(id, fk.key), 'full') : null; })(),
       btn(sv.tavern.cost ? 'Sit down for a cup (' + sv.tavern.cost + ' g)' : 'Sit down for a cup (free today)', () => tavernVisit(id), 'full', sv.tavern.doneToday || ST.inventory.gold < sv.tavern.cost)));
@@ -1251,7 +1279,6 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     if (here && C.folkPeople) C.folkPeople(ST, id).forEach(fp => out.push(btn('Ask ' + fp.name + ' about themselves', () => folkSheet(id, fp.key), 'full')));
     { const nb = C.noticeBoard(ST, id); if (nb) out.push(h('details', { class: 'card' }, h('summary', { text: 'Notice board' }), nb.map(t => h('div', { class: 'dim', style: 'margin:4px 0', text: '• ' + t })))); }
     if (sv.open && (sv.shop || n.recruit) && (sv.rival === 'uneasy' || sv.rival === 'opposed') && S.sworn(ST)) out.push(h('div', { class: 'dim', style: 'margin:0 2px 8px', text: 'They know you serve the ' + fname(S.sworn(ST)) + '. ' + (sv.rival === 'opposed' ? 'Their prices are steep for you, and their recruiters will not deal with you.' : 'Their prices are a little steeper for you.') }));
-    if (sv.shop) out.push(btn('Shop', () => shopSheet(id), 'full'), h('div', { style: 'height:8px' }));
     if (sv.recruit) out.push(btn('Recruit (' + S.recruitCost(ST) + ' g)', () => recruitSheet(id), 'full'), h('div', { style: 'height:8px' }));
     if (sv.recruit) out.push(btn('Train ' + ST.roster[0].name + ' (' + S.trainCost(ST) + ' g)', () => trainSheet(id), 'full'), h('div', { style: 'height:8px' }));
     if (C.sanctuaryAt ? C.sanctuaryAt(ST, id) : n.owner === 'hearthwatch') out.push(h('div', { class: 'card' }, h('b', { text: n.refuge ? 'Hearthwatch refuge' : 'Hearthwatch sanctuary' }), h('div', { class: 'dim', text: 'A bed, a fire and no questions. Your wounds are tended and old trails go cold. Takes a day.' }), h('div', { style: 'height:6px' }), btn('Rest here', () => { S.advanceDay(ST, 1); S.sanctuary(ST); S.changeGoodwill(ST, 1, 'rested at a chapel'); if (!(C.mothSleep && C.mothSleep(ST))) toast('You rest. The road feels a little further behind you.'); autosave(); render(); }, 'pri full')));
@@ -2124,7 +2151,7 @@ body :is(#shell,#ss-sheet) .sh-sub .sb.on{background:linear-gradient(#f0c35e,#c9
     const strip = frame('stv-strip', [['skills', '✦', 'Skills'], ['passives', '◆', 'Passives']].map(([k, ic, l]) => h('button', { class: k === lt ? 'on' : '', onclick: () => { SV.lt = k; SV.pick = null; drawStatus(); } }, abIcon(ic, k === 'skills' ? 'k' : 'p'), h('small', { text: l }))));
     let list, det = [], acts;
     if (lt === 'skills') {
-      list = frame('stv-col stv-list', colHead(cname(cid).toUpperCase() + (S.isMastered(u, cid) ? ' · MASTERED' : ''), pool + ' JP'),
+      list = frame('stv-col stv-list' + (pick ? '' : ' roomy'), colHead(cname(cid).toUpperCase() + (S.isMastered(u, cid) ? ' · MASTERED' : ''), pool + ' JP'),
         cls.ab.map(a => { const A = D.abilities[a] || {}, ok = known.has(a), c = S.skillCost(cid, a);
           return lrow('a:' + a, abIcon(ok ? '✓' : '✦', ok ? 'k' : 's'), aname(a), (A.c !== undefined ? A.c + ' AP · ' : '') + LO.resolve(cu, A).desc, ok ? knownTag : S.storyStep(a) ? h('span', { class: 'stv-jp no', text: 'Story' }) : cost(c, pool >= c), () => skillDetail(a, u)); }));
       const a = pick && pick.startsWith('a:') ? pick.slice(2) : null, A = a ? D.abilities[a] || {} : null, c = a ? S.skillCost(cid, a) : 0, ok = a && known.has(a);
