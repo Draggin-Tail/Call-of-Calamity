@@ -19,6 +19,8 @@
     boss_knife: { circle: 'arcane/magic-circle:ember', cast: 'derived/pact_blood' }, boss_spikes: { circle: 'arcane/magic-circle:ember', cast: 'derived/pact_blood' },
     boss_thin_knife: { circle: 'arcane/magic-circle:ember', hit: 'derived/void_slash' }, boss_word: { circle: 'arcane/magic-circle:spirit', hit: 'derived/void_slash' }, boss_long_arm: { circle: 'arcane/magic-circle:ember', hit: 'derived/void_slash' },
     boss_cold_knives: { circle: 'arcane/magic-circle:spirit' }, boss_long_shadow: { circle: 'arcane/magic-circle:spirit' }, boss_cry: { circle: 'arcane/magic-circle:spirit' }, boss_lie_down: { circle: 'arcane/magic-circle:spirit' }, boss_evening: { circle: 'arcane/magic-circle:ember' },
+    boss_iron_blow: { circle: 'arcane/magic-circle:ember', hit: 'impacts/ground-slam' }, boss_bark: { circle: 'arcane/magic-circle:ember', hit: 'impacts/crit-hit:spirit' }, boss_hew: { circle: 'arcane/magic-circle:ember' }, boss_order: { circle: 'arcane/magic-circle:ember' },
+    boss_rime: { circle: 'arcane/magic-circle:spirit' }, boss_bar: { circle: 'arcane/magic-circle:spirit' }, boss_chain: { circle: 'arcane/magic-circle:ember' }, boss_big_arm: { circle: 'arcane/magic-circle:ember' }, boss_cold_roar: { circle: 'arcane/magic-circle:spirit' },
     boss_fold: { hit: 'derived/void_slash' }
   };
   if (window.FX_MAP) window.FX_MAP.byAbility = Object.assign({}, window.FX_MAP.byAbility, ART);
@@ -150,6 +152,18 @@
         foes.forEach((v, i) => { if (kind !== 'shade') wave(k, v, { at: at + 120 + i * 80, dur: 900, reach: 1.8, col: '#4a3a96', core: '#c8b8ff' }); k.sheetAt('derived/void_slash', v.x, v.y, { at: k.T(at + 120 + i * 50), big: .8 }); });
         k.quake(at, big ? 600 : 240, big ? 6 : 2.5); k.settle(kind === 'shade' ? 900 : 1700); return k.T(at + (big ? 180 : 100));
       }
+      if (kind === 'iron' || kind === 'arm') { // weight: the ground jumps, and the stones come up
+        const big = kind === 'arm', at = big ? 340 : 120; if (big) k.flash(at, '#cfe6ff', .5, 400);
+        tiles.forEach(([x, y], i) => { ground(k, x, y, at + far([x, y]) * 30, big ? 1300 : 800, 'rgba(120,150,190,.95)', .85); if (big || i % 2 === 0) k.sheetAt('impacts/rock-shatter', x, y, { at: k.T(at + 20 + i * 18), big: big ? 1.1 : .75 }); });
+        if (big) { k.sheetAt('impacts/ground-slam', tiles[0][0], tiles[0][1], { at: k.T(at), big: 2.4 }); wave(k, u, { at, dur: 800, reach: 5, col: '#5a7aa8', core: '#dff0ff' }); }
+        foes.forEach((v, i) => k.sheetAt('impacts/ground-slam', v.x, v.y, { at: k.T(at + 40 + i * 40), big: .9 })); k.quake(at, big ? 800 : 260, big ? 12 : 4); k.settle(big ? 1700 : 900); return k.T(at + 60);
+      }
+      if (kind === 'rime') { const at = 140; k.flash(at, '#bfe4ff', .25); tiles.forEach(([x, y], i) => { const t = at + far([x, y]) * 55; ground(k, x, y, t, 1400, 'rgba(150,210,255,.95)', .9); splash(k, x, y, t, i % 2 ? '#d8f0ff' : '#8fc8ff', 7, 1); });
+        foes.forEach((v, i) => k.sheetAt('impacts/crit-hit:spirit', v.x, v.y, { at: k.T(at + 120 + i * 50) })); k.quake(at, 300, 3); k.settle(1200); return k.T(at + 120); }
+      if (kind === 'chain') { // it goes out link by link, and comes back taut
+        const v = foes.slice().sort((a, b) => k.dist(u, a) - k.dist(u, b))[0], end = v ? [v.x, v.y] : tiles[tiles.length - 1];
+        k.addT(40, 760, (g, p) => { const [hx, hy, R] = heart(k, u), Z = k.pt(end[0], end[1], 0), h = Math.min(1, p * 3), n = 16; g.lineWidth = R * .07; for (let i = 0; i < n * h; i++) { const q = i / n, x = hx + (Z[0] - hx) * q, y = hy + (Z[1] - R * .6 - hy) * q + Math.sin(q * Math.PI) * R * .5 * (1 - Math.min(1, p * 2)); g.globalAlpha = p > .8 ? (1 - p) * 5 : 1; g.strokeStyle = i % 2 ? '#8fa4bd' : '#4a5668'; g.beginPath(); g.ellipse(x, y, R * .16, R * (i % 2 ? .05 : .1), Math.atan2(Z[1] - hy, Z[0] - hx), 0, 7); g.stroke(); } });
+        if (v) k.sheetAt('impacts/crit-hit:spirit', v.x, v.y, { at: k.T(260) }); k.quake(240, 200, 3); k.settle(900); return k.T(280); }
       if (kind === 'beams') { // every lit pillar throws a bar of daylight along its lane
         const at = 260; k.flash(at, '#fff0b8', .5); ((more && more.rays) || []).forEach(([a, b], i) => beam(k, a, b, at + i * 110));
         tiles.forEach(([x, y], i) => ground(k, x, y, at + (i % 7) * 40, 1300, 'rgba(255,214,110,.95)', .75));
@@ -206,6 +220,11 @@
         pillar(k, u, { at: 380, dur: 1500, col: '#d8202e', core: '#ffd9c2', w: 1.7, high: 7 }); k.sheetAt('impacts/ground-slam', u.x, u.y, { at: k.T(560), big: 2.2 }); splash(k, u.x, u.y, 460, '#c41e36', 26, 1.6); splash(k, u.x, u.y, 700, '#7a0f20', 22, 1.2);
         for (const [at, reach, col] of [[460, 5.5, '#ff5a3c'], [640, 8, '#a3121f'], [860, 11, '#5a0a1a']]) wave(k, u, { at, dur: 1100, reach, col, core: '#ffd8c4' });
         k.quake(430, 1200, 11); k.settle(2000); return true;
+      }
+      if (/^(Haldis|Karnagh)\b/.test(u.n)) { // the gate comes down; then something steps out of the armor
+        const big = /^Karnagh/.test(u.n); k.flash(0, '#0a1222', .8, 900); k.flash(520, '#cfe6ff', .6, 500); stream(k, u, { n: big ? 46 : 30, dur: 700, turn: 1.2, col: '#3c5a86', core: '#cfe8ff' });
+        cells(u).forEach(([x, y], i) => { k.sheetAt('impacts/rock-shatter', x, y, { at: k.T(480 + i * 110), big: big ? 1.7 : 1.2 }); ground(k, x, y, 260, 1900, 'rgba(150,210,255,.95)', .9); });
+        for (const [at, reach] of big ? [[500, 6], [760, 10], [1040, 15]] : [[500, 5], [760, 9]]) wave(k, u, { at, dur: 1300, reach, col: '#5a86c0', core: '#e8f6ff' }); k.sheetAt('impacts/ground-slam', u.x, u.y, { at: k.T(520), big: big ? 2.6 : 1.6 }); k.quake(500, big ? 1200 : 700, big ? 12 : 7); k.settle(big ? 2200 : 1700); return true;
       }
       if (/^(Vesk|Uhl)\b/.test(u.n)) { // the light goes out of things, and something is left standing in it
         const uhl = /^Uhl/.test(u.n); k.flash(0, '#06041a', .95, uhl ? 1900 : 1300); stream(k, u, { n: uhl ? 46 : 30, dur: 900, turn: 1.4, col: '#3a2878', core: '#ff8a4a' });

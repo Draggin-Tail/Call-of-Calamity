@@ -343,6 +343,7 @@ body{display:block}
 <script src="data/relic_fights.js"></script>
 <script src="data/relic_iriel.js"></script>
 <script src="data/relic_uhl.js"></script>
+<script src="data/relic_karnagh.js"></script>
 <script src="boss.js"></script>
 <script src="props.js"></script>
 <script src="scenery.js"></script>
@@ -760,6 +761,7 @@ function tagsOf(u){
   const s=u.st,o=[],S=CR.statuses,P=window.GAME_DATA.passives||{},text=d=>String(d||'').replace(/^[^:.]{1,32}: */,''),add=(t,n,bad,d,rows,st)=>o.push({t:LO.cap(String(t)),n:n||'',bad:!!bad,d:LO.cap(d||''),rows:rows||[],st:!!st});
   const sign=(n,x)=>(n>0?'+':n<0?'−':'')+Math.abs(Math.round(n*100)/100)+(x||'');
   if(u.cast){const A=AB[u.cast.a];add('Casting '+A.n,'',false,`${LO.pctDesc(LO.resolve(u,A),u)}`,[['Charged',Math.min(100,Math.round(u.cast.meter/u.cast.need*100))+'%']].concat(u.cast.boss||!LO.castAims(A)?[]:[['Aimed at',u.cast.t?(u.cast.t===u?'itself':u.cast.t.n)+', wherever they go':'one spot']]))}
+  if(u.gaveGround)add('Gave ground','',true,'Ended a turn farther from the iron than it began. Blows from it land harder until their next turn.');if(u.faltered)add('Faltering','',true,'Somebody did not run. Blows on it land harder until its next turn.');
   if(s.shield)add(S.shield.label,s.shield,false,text(S.shield.desc),[['Amount left',s.shield]],true);
   for(const k in S){const D=S[k],v=s[k];if(!v||k==='shield'||D.storedOn||/_cost$/.test(k))continue;
     if(D.tick){ // damage or healing over time: what it really does to this unit, after its defences

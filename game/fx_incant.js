@@ -44,6 +44,30 @@ window.FX_INCANT = {
     'It always ends. It may as well be now.',
     'No morning. I promise. No more mornings.'
   ],
+  // Hollowcrest (relic_karnagh.js): Haldis herself, then what holds her, then the thing itself
+  boss_hew: ['Stand, damn you!', 'Get back!', 'Off my wall!', 'Not one step!'],
+  boss_order: [
+    'You\'ll stand where you\'re put!',
+    'Nobody moves till I say they move!',
+    'Hold your ground, the lot of you!'
+  ],
+  boss_rime: ['Stay.', 'Be still.', 'Stand there.', 'No farther.'],
+  boss_bar: [
+    'The gate is shut. It stays shut.',
+    'Nobody goes out. Nobody ever went out.',
+    'You will stand here until you are bones.'
+  ],
+  boss_chain: ['COME BACK.', 'WHERE ARE YOU GOING?', 'CLOSER.', 'NOT SO FAR.'],
+  boss_big_arm: [
+    'RUN. YOU KNOW THAT YOU WANT TO.',
+    'LISTEN TO YOUR LEGS.',
+    'THEY ALL RUN. EVERY ONE.'
+  ],
+  boss_cold_roar: [
+    'I HAVE NEVER LOST A WALL.',
+    'KNEEL, AND IT WILL BE QUICK.',
+    'I AM WHAT YOU RAN FROM.'
+  ],
   boss_halo: [
     'Come closer! Closer! It is lovely in here!',
     'Everyone join hands! Everyone smile!',

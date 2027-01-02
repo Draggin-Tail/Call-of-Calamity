@@ -3,7 +3,7 @@
 let fails=0;const ok=(n,c)=>{console.log((c?'PASS':'FAIL')+' '+n);if(!c)fails++};
 const w=require(process.env.LD||'./real_ld.js')();const C=w.GAME_CAMPAIGN,D=w.GAME_DATA,G=D.gear,T=D.gearTiers,LO=w.GAME_LOADOUT,S=w.GAME_SAVE,TR=w.GAME_TRIGGERS;
 const ids=Object.keys(D.uniques||{});
-ok('loaded: about 30 uniques (40 since phase 4d: five capitals, four plotter leaders; 46 with the six high-level dungeons)',ids.length===46);
+ok('loaded: about 30 uniques (40 since phase 4d: five capitals, four plotter leaders; 46 with the six high-level dungeons; 47 with Hollowcrest)',ids.length===47);
 ok('every unique is in the gear table and flagged',ids.every(i=>G[i]&&G[i].unique===1));
 ok('every unique has a name, a lore line, an effect line and a description that contains both',ids.every(i=>{const x=G[i];return x.name&&x.lore&&x.effect&&x.desc.includes(x.lore)&&x.desc.includes(x.effect)}));
 ok('names are unique among all gear',(()=>{const n={};Object.keys(G).forEach(i=>{n[G[i].name]=(n[G[i].name]||0)+1});return ids.every(i=>n[G[i].name]===1)})());
