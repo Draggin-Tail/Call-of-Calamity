@@ -290,6 +290,7 @@
     vigil_lightbearer: { weapon: 'wand' }, vigil_lightbearer_f: { weapon: 'wand' },
     nerise: { weapon: 'bow' }, caerwyn: { weapon: 'wand' }, ruvane: { weapon: 'staff' }, ossandre: { weapon: false },
     velisse: { weapon: 'staff' }, teague: { weapon: 'dagger' }, ivo: { weapon: 'spear' }, keeper_tender: { weapon: 'mace', size: .86 },
+    haldis: { weapon: 'axe', size: 1.05 }, haldis_possessed: { weapon: false, size: 1.05 }, nolan: { weapon: 'spear' }, urzok: { weapon: 'axe', size: 1.08 },
     seraphine_possessed: { weapon: false }, sabine_possessed: { weapon: false }, vesk_possessed: { weapon: false, size: 1.03 } };
   // where the fist closes on each picture, px in from its left end (tools/key_sprites/build.py weapons() prints these)
   const KEY_HOLD = { sword: 17, dagger: 16, axe: 21, mace: 18, katana: 17, greatsword: 22, maul: 31, spear: 80, halberd: 78, javelin: 68, claws: 38, bow: 28, crossbow: 51, handxbow: 15, staff: 74, wand: 15, lute: 25, rapier: 17 };
